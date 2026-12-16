@@ -4,11 +4,12 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { listFiles, readJson, writeAtomic } from '../files.mjs';
+import { tierKey } from '../ladder/ladder.mjs';
 
 const VERDICTS = ['PASS', 'GAPS', 'BLOCKED'];
 const STATUSES = ['shown', 'not-present', 'failed'];
 const SIZES = ['small', 'large'];
-const MODELS = ['Haiku', 'Sonnet', 'Opus'];
+const PLANNED = ['Tier 1', 'Tier 2', 'Tier 3'];
 
 /** What the runner keeps out of Git: the proof folders and the throwaway clones of a demo. */
 const EXCLUDED = ['.claude/swarm/proofs/', '.tmp-demo/'];
@@ -108,7 +109,7 @@ export function validateProof(obj) {
       text(errors, g[field], `${at}.${field}`);
     }
     oneOf(errors, g.size, SIZES, `${at}.size`);
-    oneOf(errors, g.planned, MODELS, `${at}.planned`);
+    expect(errors, tierKey(g.planned) !== null, `${at}.planned`, `must be one of ${PLANNED.join(', ')}`);
   });
   expect(errors, isOptionalText(obj.script), 'script', 'must be a file name');
   expect(errors, obj.cost === undefined || obj.cost === null || Number.isFinite(obj.cost), 'cost', 'must be a number');

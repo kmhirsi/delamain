@@ -2,10 +2,9 @@
 // border is lit in the colour of the model while the orchestrator thinks), a cell around it stands for each agent
 // role (lit in the colour of the model while that agent thinks), a dashed cell for each free slot. The styles are
 // in `agents.css`. The import has no DOM access.
-import { MODELS } from '../../../../runner/interface-ladder.mjs';
 import { s } from '../../shell/dom.mjs';
 import { capital } from './agents-marks.mjs';
-import { modelName } from '../../shell/marks.mjs';
+import { modelName, tierClass } from '../../shell/marks.mjs';
 
 /** The radius of a cell and the distance of two cells, in units of the view box. */
 const R = 7;
@@ -14,7 +13,7 @@ const D = R * Math.sqrt(3) + 1.5;
 const C = 22;
 const BOX = 44;
 /** The model of an optimizer run: its own tier. */
-const OPTIMIZER_MODEL = 'sonnet';
+const OPTIMIZER_MODEL = 'tier2';
 
 /**
  * The agents that think now, by role: `{ model, count }`. `hive` is the part of the view model with the agents
@@ -81,7 +80,7 @@ const titled = (text) => s('title', {}, text);
 
 /** The cell of a role: lit with one pip per agent while it thinks. */
 function roleCell({ role, live }, [x, y], i, models) {
-  const tone = live && MODELS.includes(live.model) ? live.model : 'blue';
+  const tone = (live && tierClass(live.model)) || 'blue';
   const shown = Math.min(live?.count ?? 0, 3);
   const pips = Array.from({ length: shown }, (_, k) =>
     s('circle', { class: 'pip', cx: (x + (k - (shown - 1) / 2) * 4).toFixed(2), cy: y.toFixed(2), r: 1.4 }),
@@ -106,7 +105,7 @@ export function hiveCore(live, models) {
   const on = turn?.model ? ` on ${modelName(turn.model, models)}` : '';
   return {
     lit: Boolean(turn),
-    tone: turn && MODELS.includes(turn.model) ? turn.model : 'blue',
+    tone: (turn && tierClass(turn.model)) || 'blue',
     title: turn ? `Orchestrator: thinks${on}` : 'Orchestrator: idle',
   };
 }

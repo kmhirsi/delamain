@@ -110,7 +110,7 @@ void test('POST /action runs the argv of each action', { timeout: 30e3 }, async 
   const { url, calls } = await actionServer(t);
   /** @type {[string, object, string[]][]} */
   const cases = [
-    ['retry', { n: 202, model: 'opus' }, ['retry', 'p200', '202', '--model', 'opus']],
+    ['retry', { n: 202, model: 'opus' }, ['retry', 'p200', '202', '--model', 'tier3']],
     ['slots', { k: 3 }, ['slots', 'p200', '3']],
     ['drain', {}, ['drain', 'p200']],
     ['catchup', { note: 'a; b && c' }, ['catchup', '200', '--note', 'a; b && c']],

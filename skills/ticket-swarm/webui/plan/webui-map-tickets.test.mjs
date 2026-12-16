@@ -17,8 +17,8 @@ function sessionIn(home, session) {
 }
 
 const TICKETS = [
-  { id: 't1', title: 'Server', body: '', model: 'Sonnet', blockedBy: [], screens: [] },
-  { id: 't2', title: 'Client', body: '', model: 'Sonnet', blockedBy: ['t1'], screens: [] },
+  { id: 't1', title: 'Server', body: '', model: 'Tier 2', blockedBy: [], screens: [] },
+  { id: 't2', title: 'Client', body: '', model: 'Tier 2', blockedBy: ['t1'], screens: [] },
 ];
 
 const FULL = {
@@ -42,9 +42,9 @@ void test('mapTickets gives one ticket per stale map, each blocked by every feat
   assert.deepEqual(
     got.map((t) => [t.id, t.model]),
     [
-      ['map-design', 'Sonnet'],
-      ['map-ui', 'Sonnet'],
-      ['map-code', 'Haiku'],
+      ['map-design', 'Tier 2'],
+      ['map-ui', 'Tier 2'],
+      ['map-code', 'Tier 1'],
     ],
   );
   for (const t of got) {
@@ -139,7 +139,7 @@ void test('withMapTickets keeps the draft with no impact, no draft, or a map tic
   const draft = { tickets: TICKETS };
   assert.deepEqual(withMapTickets(draft, {}).tickets, TICKETS);
   assert.equal(withMapTickets(undefined, { impact: FULL }), undefined);
-  const own = { id: 'map-code', title: 'Own', body: '', model: 'Opus', blockedBy: [], screens: [] };
+  const own = { id: 'map-code', title: 'Own', body: '', model: 'Tier 3', blockedBy: [], screens: [] };
   const got = withMapTickets({ tickets: [...TICKETS, own] }, { impact: FULL });
   assert.deepEqual(
     got.tickets.map((t) => [t.id, t.title]),

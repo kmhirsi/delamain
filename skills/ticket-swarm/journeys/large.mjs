@@ -66,7 +66,7 @@ const NOUNS = [
   'audit',
 ];
 const VERBS = ['Show', 'Validate', 'Cache', 'Export', 'Rework', 'Speed up', 'Paginate', 'Translate', 'Log', 'Fix'];
-const MODELS = ['Haiku', 'Sonnet', 'Sonnet', 'Opus'];
+const MODELS = ['Tier 1', 'Tier 2', 'Tier 2', 'Tier 3'];
 
 const slug = (name) => name.toLowerCase();
 const cap = (word) => word[0].toUpperCase() + word.slice(1);

@@ -12,7 +12,8 @@ B=.claude/skills/update-gh-board/board.mjs
 node $B show <n>                  # status, planned, rounds, cost, open blockers, children
 node $B json <parent>             # parent and children as one JSON document (read only)
 node $B status <n> <Status>       # Backlog | Ready | In progress | In review | Done
-node $B planned <n> <Model>       # Opus | Sonnet | Haiku | Human | Parent
+node $B planned <n> <Model>       # Tier 1 | Tier 2 | Tier 3 | Human | Parent
+node $B migrate-tiers [--apply]   # rename old options Haiku/Sonnet/Opus to Tier 1/2/3; dry run by default
 node $B rounds <n> <k> / cost <n> <usd>
 node $B done <n> [rounds] [msg]   # close with msg, set Rounds and Done
 node $B sync <parent> [--dry]     # children: closed->Done, held->Backlog, unblocked->Ready, blocked->Backlog
@@ -27,17 +28,17 @@ If `docs/agents/board.json` is missing: either create and link a new project in 
 
 ## Planned model
 
-Every ticket gets a planned model when it is created (`to-tickets`). The swarm starts its ladder there. Choose by what makes the ticket hard:
+Every ticket gets a planned model when it is created (`to-tickets`): a tier, so the board names no model of any Provider (each Provider maps a tier to its model). `planned` also reads the old names Haiku, Sonnet and Opus, in any case, as Tier 1, 2 and 3, and writes the tier. `migrate-tiers` renames a board's old options in place, so every item keeps its value, and rewrites `board.json`. The swarm starts its ladder there. Choose by what makes the ticket hard:
 
 | Planned | Pick when                                                                                                                                                               |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Haiku   | One module, logic or wiring. A test seam already exists. Each acceptance item is a unit-test assertion.                                                                 |
-| Sonnet  | Visual layout judged by a screenshot or pixel values. Work across process, thread or service boundaries. Persistence or wire format changes. A new test seam is needed. |
-| Opus    | A change to an interface many modules share. The expand step of a wide refactor. A design choice the ticket leaves open. Performance diagnosis.                         |
+| Tier 1  | One module, logic or wiring. A test seam already exists. Each acceptance item is a unit-test assertion.                                                                 |
+| Tier 2  | Visual layout judged by a screenshot or pixel values. Work across process, thread or service boundaries. Persistence or wire format changes. A new test seam is needed. |
+| Tier 3  | A change to an interface many modules share. The expand step of a wide refactor. A design choice the ticket leaves open. Performance diagnosis.                         |
 | Human   | Needs human sign-off, taste, credentials, or a decision only the user can make. Never swarmed.                                                                          |
 | Parent  | The issue only groups sub-issues. Never swarmed.                                                                                                                        |
 
-Then read the swarm log (`swarm.log` in `board.json`) and the repo notes in `docs/agents/board.md`, if present. If a similar past ticket needed 3 or more rounds at a tier, plan one model higher. A ticket is held only when its planned model is Human or Parent; the user's go-ahead covers everything else.
+Then read the swarm log (`swarm.log` in `board.json`) and the repo notes in `docs/agents/board.md`, if present. If a similar past ticket needed 3 or more rounds at a tier, plan one tier higher. A ticket is held only when its planned model is Human or Parent; the user's go-ahead covers everything else.
 
 ## Status meaning
 

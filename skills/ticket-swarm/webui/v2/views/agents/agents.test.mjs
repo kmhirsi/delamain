@@ -120,7 +120,7 @@ register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 const { render } = await import('./agents.mjs');
 
 const tierEntries = (labels) =>
-  ['haiku', 'sonnet', 'opus'].map((tier, i) => ({ tier, model: `${labels[i].toLowerCase()}-id`, label: labels[i] }));
+  ['tier1', 'tier2', 'tier3'].map((tier, i) => ({ tier, model: `${labels[i].toLowerCase()}-id`, label: labels[i] }));
 const CLAUDE = { id: 'claude', displayName: 'Claude Code', models: tierEntries(['Haiku', 'Sonnet', 'Opus']) };
 const ANTIGRAVITY = {
   id: 'antigravity',
@@ -130,7 +130,7 @@ const ANTIGRAVITY = {
 
 const modelEntry = (model) => ({
   model,
-  tier: model.toLowerCase(),
+  tier: `tier${model.slice(-1)}`,
   meanCost: 0.5,
   passed: 1,
   rounds: 2,
@@ -155,10 +155,10 @@ const roleEntry = (role, more = {}) => ({
 /** The page model, with `active` as the Provider of the repo. */
 const pageModel = (active = CLAUDE, more = {}) => ({
   roster: {
-    models: ['Haiku', 'Sonnet', 'Opus'].map((m) => modelEntry(m)),
+    models: ['Tier 1', 'Tier 2', 'Tier 3'].map((m) => modelEntry(m)),
     roles: [
       roleEntry('coder', { runs: 3, meanMs: 120_000, meanCost: 0.25, spawnTokens: 18_230, compactions: 1.26 }),
-      roleEntry('merger', { pinned: 'sonnet' }),
+      roleEntry('merger', { pinned: 'tier2' }),
       roleEntry('optimizer'),
       roleEntry('orchestrator'),
     ],
@@ -219,8 +219,8 @@ const thrice = (list) => list.flatMap((item) => [item, item, item]);
 void test('the head has the hive mark with the agents at work and the free slots', async () => {
   const hive = {
     agents: [
-      { role: 'coder', model: 'sonnet' },
-      { role: 'coder', model: 'sonnet' },
+      { role: 'coder', model: 'tier2' },
+      { role: 'coder', model: 'tier2' },
     ],
     free: [{ key: 'p1' }],
   };
@@ -244,12 +244,12 @@ void test('with no agent at work, no cell is lit and the count is not in progres
 void test('the ladder names each tier by its number, whatever the Provider, beside the model of the Provider', async () => {
   const { el } = await draw(pageModel(ANTIGRAVITY));
   assert.deepEqual(badgesOf(el), thrice(['T1', 'T2', 'T3']));
-  assert.match(factText(el, 'haiku'), /^Tier 1/u);
-  assert.match(factText(el, 'haiku'), /hydrogen-id/u);
-  assert.match(factText(el, 'sonnet'), /\$0\.50per run/u);
-  assert.match(factText(el, 'sonnet'), /50%1 of 2/u);
+  assert.match(factText(el, 'tier1'), /^Tier 1/u);
+  assert.match(factText(el, 'tier1'), /hydrogen-id/u);
+  assert.match(factText(el, 'tier2'), /\$0\.50per run/u);
+  assert.match(factText(el, 'tier2'), /50%1 of 2/u);
   assert.match(el.querySelector('.stop').textContent, /after Tier 3/u);
-  assert.match(factText(el, 'sonnet'), /Merger is pinned here/u);
+  assert.match(factText(el, 'tier2'), /Merger is pinned here/u);
 });
 
 void test('the header of the ladder says after how many soft FAILs a tier climbs', async () => {
@@ -259,13 +259,13 @@ void test('the header of the ladder says after how many soft FAILs a tier climbs
 
 void test('the Provider switch shows the models of the other Provider, without the numbers of the first', async () => {
   const { el } = await draw(pageModel());
-  assert.match(factText(el, 'opus'), /^Tier 3/u);
+  assert.match(factText(el, 'tier3'), /^Tier 3/u);
   button(el, 'Antigravity').click();
-  assert.match(factText(el, 'opus'), /^Tier 3.*carbon-id/u);
-  assert.doesNotMatch(factText(el, 'opus'), /\$0\.50/u);
+  assert.match(factText(el, 'tier3'), /^Tier 3.*carbon-id/u);
+  assert.doesNotMatch(factText(el, 'tier3'), /\$0\.50/u);
   assert.equal(button(el, 'Antigravity').getAttribute('aria-pressed'), 'true');
   button(el, 'Claude Code').click();
-  assert.match(factText(el, 'opus'), /\$0\.50/u);
+  assert.match(factText(el, 'tier3'), /\$0\.50/u);
 });
 
 void test('a row says where the agent runs, its context at spawn, its compactions and its numbers', async () => {

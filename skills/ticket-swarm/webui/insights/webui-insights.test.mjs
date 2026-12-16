@@ -134,7 +134,7 @@ void test('the six tiles: spend, landed, first-pass rate, rounds to PASS, cost p
 void test('spend per day is split by model', () => {
   const { spendByDay } = insights(scene());
   const shown = JSON.stringify(spendByDay);
-  assert.ok(shown.includes('haiku') && shown.includes('sonnet'), 'both models appear');
+  assert.ok(shown.includes('tier1') && shown.includes('tier2'), 'both models appear, the old names as their tiers');
   // Day 1: haiku 4. Day 2: sonnet 2 and haiku 4.
   assert.ok(has(spendByDay, 4) && has(spendByDay, 2), 'the spend of each model on each day');
 });
@@ -402,7 +402,7 @@ void test('the spend per day carries each Provider and each model', () => {
   const [day] = spendByDay;
   assert.equal(day.costUsd, 8);
   const shown = JSON.stringify(day);
-  for (const name of ['claude', 'antigravity', 'haiku', 'sonnet', 'gemini']) {
+  for (const name of ['claude', 'antigravity', 'tier1', 'tier2', 'gemini']) {
     assert.ok(shown.includes(name), `the day names ${name}`);
   }
   assert.ok(has(day, 3) && has(day, 5), 'the spend of each Provider on the day');

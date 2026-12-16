@@ -9,7 +9,7 @@ import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { listFiles, readJson, readText } from '../files.mjs';
 import { logLines } from '../run-files/runlog.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
-import { MODELS } from '../ladder/ladder.mjs';
+import { TIERS, tierTitle } from '../ladder/ladder.mjs';
 
 /** @typedef {{ run?: string[][], url?: string }} Action */
 /**
@@ -102,9 +102,8 @@ export function permissionRule(asked) {
 const option = (label, ...run) => ({ label, action: { run } });
 
 function plannedOptions({ ticket }) {
-  return MODELS.map((m) => {
-    const name = `${m[0].toUpperCase()}${m.slice(1)}`;
-    return option(name, ['board.mjs', 'planned', String(ticket), name]);
+  return TIERS.map((m) => {
+    return option(tierTitle(m), ['board.mjs', 'planned', String(ticket), m]);
   });
 }
 
@@ -130,7 +129,7 @@ function exhaustedOptions({ key, ticket }) {
   const retry = ['retry', key, String(ticket)];
   return [
     option('Retry', retry),
-    ...MODELS.map((m) => option(`Retry on ${m}`, [...retry, '--model', m])),
+    ...TIERS.map((m) => option(`Retry on ${tierTitle(m)}`, [...retry, '--model', m])),
     option('Hold'),
   ];
 }

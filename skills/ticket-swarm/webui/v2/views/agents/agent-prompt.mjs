@@ -1,7 +1,7 @@
 // The Prompt tab of the agent inspector: the definition file with Write and Preview, its save through
 // `POST /agent-file` (a dry run with the diff first, then the write), and the model, effort and Provider of the
 // agent. The view `v` is that of `agent-editor.mjs`.
-import { EFFORTS, MODELS } from '../../../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { action, choice, field, request, segments } from './agent-form.mjs';
@@ -201,7 +201,7 @@ function modelSection(v) {
   const many = entries.length > 1 ? ` It runs in ${entries.length} stages: each gets the value.` : '';
   const stageFields = entry
     ? [
-        tier('model', MODELS, `ladder: the tier of the ticket. A fixed model does not climb.${many}`),
+        tier('model', TIERS, `ladder: the tier of the ticket. A fixed model does not climb.${many}`),
         tier('effort', EFFORTS, null),
       ]
     : [h('p', {}, 'No stage of the pipeline has an entry of this agent, so its model and effort are not set here.')];

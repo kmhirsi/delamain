@@ -1,6 +1,6 @@
 // Apply the answer of the swarm-optimizer to the issue tracker. A second apply of the same answer repeats nothing.
 import { comment, getIssue, gh, setPlanned, setStatus } from '../../../update-gh-board/board.mjs';
-import { MODELS } from '../ladder/ladder.mjs';
+import { TIERS, tierKey, tierTitle } from '../ladder/ladder.mjs';
 import { checkSplit } from './optimizer.mjs';
 
 /** @typedef {import('./optimizer.mjs').Child & { title?: string, what?: string }} SubTicket */
@@ -54,7 +54,7 @@ function acceptanceOf(body) {
 /** The hidden line that finds a sub-issue of an earlier apply. */
 const markerOf = (source, id) => `<!-- swarm-split ${source} ${encodeURIComponent(String(id))} -->`;
 
-const titleOf = (name) => name[0].toUpperCase() + name.slice(1).toLowerCase();
+const titleOf = (name) => tierTitle(name) ?? name[0].toUpperCase() + name.slice(1).toLowerCase();
 
 /**
  * @param {number} source
@@ -87,8 +87,8 @@ function errorsOf(answer, issue) {
     }
     errors.push(...checkSplit({ acceptance }, answer.children ?? []));
   } else if (answer.action === 'replan') {
-    if (!MODELS.includes(String(answer.model).toLowerCase())) {
-      errors.push(`the new planned model "${answer.model ?? ''}" is not one of: ${MODELS.join(', ')}`);
+    if (!tierKey(answer.model)) {
+      errors.push(`the new planned model "${answer.model ?? ''}" is not one of: ${TIERS.join(', ')}`);
     }
   } else if (answer.action !== 'keep') {
     errors.push(`unknown action "${answer.action}"`);

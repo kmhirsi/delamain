@@ -1,5 +1,6 @@
 // A second Provider for tests: the Claude Code adapter under another id and name. Production code never imports it.
 import { claudeProvider, providerOverride, registerProvider } from '../providers/index.mjs';
+import { asTier } from '../../update-gh-board/tiers.mjs';
 
 export const STAND_IN_ID = 'standin';
 
@@ -12,7 +13,8 @@ function findBin(cfg) {
   return bin;
 }
 
-const mapModel = (tier, cfg) => providerOverride(cfg, STAND_IN_ID, 'modelMap', tier) ?? `${STAND_IN_ID}-${tier}`;
+// A tier in any spelling (`tier2`, or the old `sonnet`) maps to `standin-tier2`.
+const mapModel = (tier, cfg) => providerOverride(cfg, STAND_IN_ID, 'modelMap', tier) ?? `${STAND_IN_ID}-${asTier(tier)}`;
 
 /** Overrides that give the stand-in its own models, co-author and cost, to tell it apart from Claude Code. */
 export const OWN_CHOICES = {

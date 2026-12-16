@@ -7,6 +7,7 @@ import { tierName } from '../../shell/marks.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from '../plan/plan-ticket.mjs';
 import { TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
+import { tierTitle } from '../../../../runner/interface-ladder.mjs';
 import { timeline } from './timeline.mjs';
 import { uiCheckTab } from './ui-check-tab.mjs';
 import { failureOf } from '../../shell/failure.mjs';
@@ -100,7 +101,7 @@ function ticketLinks(numbers, { feature }) {
 const fieldsOf = (b) => ({
   title: b.title ?? '',
   body: (b.body ?? '').replaceAll('\r\n', '\n'),
-  model: b.model ?? '',
+  model: tierTitle(b.model) ?? b.model ?? '',
   blockedBy: b.blockedBy.join(', '),
 });
 

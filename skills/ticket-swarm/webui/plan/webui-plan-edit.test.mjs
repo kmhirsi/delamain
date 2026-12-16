@@ -195,7 +195,7 @@ const names = (text, id) => text.includes(id) || text.includes(TICKETS.find((t) 
 const EDITS = {
   title: 'Bravo layout, renamed',
   body: bodyOf('edited-body-marker'),
-  model: 'Opus',
+  model: 'Tier 3',
   blockedBy: ['tk-echo'],
 };
 
@@ -220,7 +220,7 @@ void test('two edits of one ticket add up and the spec does not change', async (
   await ok({ ticket: 'tk-bravo', edit: { model: 'Haiku' } });
   const after = await read();
   assert.equal(ticketOf(after, 'tk-bravo').title, EDITS.title);
-  assert.equal(ticketOf(after, 'tk-bravo').model, 'Haiku');
+  assert.equal(ticketOf(after, 'tk-bravo').model, 'Tier 1');
   assert.equal(after.draft.title, SPEC.title);
   assert.equal(after.draft.body, SPEC.body);
 });

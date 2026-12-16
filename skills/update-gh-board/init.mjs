@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PLANNED, STATUSES, configPath, gh, repoRoot } from './github.mjs';
+import { tierKey } from './tiers.mjs';
 
 const VALID_COLORS = new Set(['GRAY', 'BLUE', 'GREEN', 'YELLOW', 'ORANGE', 'RED', 'PINK', 'PURPLE']);
 const STATUS_COLORS = {
@@ -22,6 +23,25 @@ function optionIds(f, names) {
       throw new Error(`Field "${f.name}" lacks option "${nm}". Add it in the board UI, then rerun init.`);
     }
     o[nm] = hit.id;
+  }
+  return o;
+}
+
+/**
+ * The option ids of the Planned model field. A board not yet migrated names a tier by its old model name (Opus for
+ * Tier 3): that option stands for the tier, under its own name, until `board.mjs migrate-tiers --apply`.
+ */
+function plannedIds(f) {
+  const options = f.options || [];
+  const o = {};
+  for (const nm of PLANNED) {
+    const hit =
+      options.find((x) => x.name.toLowerCase() === nm.toLowerCase()) ??
+      options.find((x) => tierKey(nm) && tierKey(x.name) === tierKey(nm));
+    if (!hit) {
+      throw new Error(`Field "${f.name}" lacks option "${nm}". Add it in the board UI, then rerun init.`);
+    }
+    o[hit.name] = hit.id;
   }
   return o;
 }
@@ -224,7 +244,7 @@ export function init({ owner, number, repo, root = repoRoot(), create = false, t
     projectId,
     fields: {
       status: { id: status.id, options: optionIds(status, STATUSES) },
-      planned: { id: planned.id, options: optionIds(planned, PLANNED) },
+      planned: { id: planned.id, options: plannedIds(planned) },
       rounds: { id: find('Rounds').id },
       cost: { id: find('Cost').id },
     },

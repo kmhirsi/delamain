@@ -112,9 +112,9 @@ const state = {
   /** The parents whose swarm this page started. */
   started: new Set(),
   /** The fields of the quick ticket; a new draw keeps them. */
-  quick: { title: '', body: '', model: 'Sonnet', unit: '' },
+  quick: { title: '', body: '', model: 'Tier 2', unit: '' },
   /** The pending state of the planned model select of the quick ticket. */
-  modelState: modelState('Sonnet'),
+  modelState: modelState('Tier 2'),
   modelError: '',
   /** What the last quick ticket made. */
   quickMade: '',

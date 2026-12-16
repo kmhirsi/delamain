@@ -304,19 +304,19 @@ browserTest('the inspector sets the model and effort of an agent; blank leaves t
     ),
     '',
   );
-  await model.selectOption('opus');
+  await model.selectOption('tier3');
   await effort.selectOption('high');
   const set = stageOf(await save(page, root), 'build').agents[0];
-  assert.equal(set.model, 'opus');
+  assert.equal(set.model, 'tier3');
   assert.equal(set.effort, 'high');
   // Wait for the page to settle on the saved file before the next change.
   assert.equal(await until(() => saveButton(page).isDisabled(), Boolean), true);
   assert.equal(
     await until(
       () => model.inputValue(),
-      (v) => v === 'opus',
+      (v) => v === 'tier3',
     ),
-    'opus',
+    'tier3',
   );
   assert.equal(
     await until(

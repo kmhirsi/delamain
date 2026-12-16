@@ -6,9 +6,9 @@ import './agent-test-dom.mjs';
 const { ladderCard, ladderSteps } = await import('./agents-ladder.mjs');
 
 const MODELS = [
-  { tier: 'haiku', model: 'h-id', label: 'Hydrogen' },
-  { tier: 'sonnet', model: 's-id', label: 'Neon' },
-  { tier: 'opus', model: 'o-id', label: 'Carbon', maxEffort: 'high' },
+  { tier: 'tier1', model: 'h-id', label: 'Hydrogen' },
+  { tier: 'tier2', model: 's-id', label: 'Neon' },
+  { tier: 'tier3', model: 'o-id', label: 'Carbon', maxEffort: 'high' },
 ];
 
 void test('there are 9 steps, each higher than the one before', () => {
@@ -18,16 +18,16 @@ void test('there are 9 steps, each higher than the one before', () => {
     [1, 2, 3, 4, 5, 6, 7, 8, 9],
   );
   assert.deepEqual(steps.map((s) => `${s.tier} ${s.effort}`).slice(2, 5), [
-    'haiku xhigh',
-    'sonnet medium',
-    'sonnet high',
+    'tier1 xhigh',
+    'tier2 medium',
+    'tier2 high',
   ]);
   assert.ok(steps.every((s, i) => i === 0 || s.height > steps[i - 1].height));
   assert.equal(steps[3].modelId, 's-id');
 });
 
 void test('with no numbers of a rung, a step has none', () => {
-  const [step] = ladderSteps({ stats: [{ tier: 'haiku', meanCost: 1 }], models: MODELS });
+  const [step] = ladderSteps({ stats: [{ tier: 'tier1', meanCost: 1 }], models: MODELS });
   assert.deepEqual([step.landed, step.pass, step.cost, step.starts], [null, null, null, null]);
 });
 
@@ -36,7 +36,7 @@ void test('a step has the numbers of its rung, and the first step of a model the
     { effort: 'medium', landed: 16, passed: 5, rounds: 16, meanCost: 0.11 },
     { effort: 'high', landed: 0, passed: 0, rounds: 0, meanCost: 0 },
   ];
-  const steps = ladderSteps({ stats: [{ tier: 'haiku', starts: 96, rungs }], models: MODELS });
+  const steps = ladderSteps({ stats: [{ tier: 'tier1', starts: 96, rungs }], models: MODELS });
   assert.deepEqual(
     [steps[0].landed, steps[0].pass, steps[0].cost, steps[0].starts],
     [16, '31% pass', '$0.11 per run', 96],
@@ -46,8 +46,8 @@ void test('a step has the numbers of its rung, and the first step of a model the
 });
 
 void test('the rungs outside the ladder of a unit are off and have no start', () => {
-  const stats = [{ tier: 'opus', starts: 9 }];
-  const steps = ladderSteps({ stats, models: MODELS, used: ['haiku', 'sonnet'] });
+  const stats = [{ tier: 'tier3', starts: 9 }];
+  const steps = ladderSteps({ stats, models: MODELS, used: ['tier1', 'tier2'] });
   assert.deepEqual(
     steps.map((s) => s.off),
     [false, false, false, false, false, false, true, true, true],
@@ -84,7 +84,7 @@ const treadOf = (card, rung) =>
 
 void test('a tread with runs shows what landed, the pass rate and the cost of a run, and its flag the starts', () => {
   const rungs = [{ effort: 'medium', landed: 16, passed: 5, rounds: 16, meanCost: 0.11 }];
-  const card = cardOf([{ tier: 'haiku', starts: 96, rungs, meanCost: 0.14, passed: 27, rounds: 83 }], { stopped: 1 });
+  const card = cardOf([{ tier: 'tier1', starts: 96, rungs, meanCost: 0.14, passed: 27, rounds: 83 }], { stopped: 1 });
   const lines = treadOf(card, 1)
     .children.slice(1)
     .map((c) => c.textContent);
@@ -95,7 +95,7 @@ void test('a tread with runs shows what landed, the pass rate and the cost of a 
 
 void test('a tread with no run says so, and the treads of another Provider say they have no numbers', () => {
   const rungs = [{ effort: 'high', landed: 0, passed: 0, rounds: 0, meanCost: 0 }];
-  const card = cardOf([{ tier: 'haiku', rungs }, { tier: 'sonnet' }]);
+  const card = cardOf([{ tier: 'tier1', rungs }, { tier: 'tier2' }]);
   for (const rung of [1, 2, 4, 9]) {
     const lines = treadOf(card, rung).children.slice(1);
     assert.deepEqual(
@@ -110,12 +110,12 @@ void test('a tread with no run says so, and the treads of another Provider say t
 
 void test('a model where no ticket starts has no flag, and a rung with no landed count shows the rest', () => {
   const rungs = [{ effort: 'medium', passed: 1, rounds: 2, meanCost: null }];
-  const steps = ladderSteps({ stats: [{ tier: 'haiku', starts: 0, rungs }], models: MODELS });
+  const steps = ladderSteps({ stats: [{ tier: 'tier1', starts: 0, rungs }], models: MODELS });
   assert.deepEqual(
     [steps[0].starts, steps[0].landed, steps[0].pass, steps[0].cost, steps[0].idle],
     [null, null, '50% pass', null, null],
   );
-  const card = cardOf([{ tier: 'haiku', starts: 0, rungs }]);
+  const card = cardOf([{ tier: 'tier1', starts: 0, rungs }]);
   assert.doesNotMatch(card.textContent, /start/u);
   assert.deepEqual(
     treadOf(card, 1)

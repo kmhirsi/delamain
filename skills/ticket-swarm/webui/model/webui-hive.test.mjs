@@ -102,8 +102,8 @@ void test('the hive has one cell per agent at work, with run, ticket, role, tier
   assert.deepEqual(
     hive.agents.map((a) => [a.key, a.ticket, a.role, a.model, a.effort]).toSorted((a, b) => a[2].localeCompare(b[2])),
     [
-      ['p200', 201, 'coder', 'sonnet', 'high'],
-      ['p200', 201, 'tester', 'sonnet', 'high'],
+      ['p200', 201, 'coder', 'tier2', 'high'],
+      ['p200', 201, 'tester', 'tier2', 'high'],
     ],
   );
   const tool = (role) => JSON.stringify(hive.agents.find((a) => a.role === role).tool);

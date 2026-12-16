@@ -1,6 +1,6 @@
 // The New agent form of the Agents view: a dialog that sends `POST /agents/new`. A refusal opens the dialog again
 // with the typed values and marks the field. The import has no DOM access.
-import { MODELS } from '../../../../runner/interface-ladder.mjs';
+import { TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { reloadAgents } from './pipeline-editor.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
@@ -13,7 +13,7 @@ function controls() {
     name: h('input', { required: true, value: 'swarm-', spellcheck: 'false', autocomplete: 'off' }),
     kind: h('select', {}, ...options(['worker', 'reviewer'])),
     description: h('input', { required: true, placeholder: 'What does the agent do?' }),
-    model: h('select', {}, ...options(MODELS)),
+    model: h('select', {}, ...options(TIERS)),
     prompt: h('textarea', { rows: 6, placeholder: 'What the agent must know and do' }),
   };
 }

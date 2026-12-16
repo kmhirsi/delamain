@@ -11,7 +11,7 @@ const STATUSES = new Set(['pass', 'warn', 'fail', 'skip']);
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
 const FIELDS = {
   status: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'],
-  planned: ['Opus', 'Sonnet', 'Haiku', 'Human', 'Parent'],
+  planned: ['Tier 3', 'Tier 2', 'Tier 1', 'Human', 'Parent'],
 };
 
 const CONFIG = {
@@ -151,8 +151,8 @@ function ghAnswer(line, { issues, labels }) {
 }
 
 const PLANNED_ISSUES = [
-  { n: 11, planned: 'Sonnet' },
-  { n: 12, planned: 'Haiku' },
+  { n: 11, planned: 'Tier 2' },
+  { n: 12, planned: 'Tier 1' },
 ];
 
 /** A fake `exec`. `custom-ok` and `custom-bad` in a command are the custom checks of a test. */
@@ -350,6 +350,15 @@ void test('board-config fails when a configured field is not in the project', (t
   const check = rowOf(run(repo(t, { config: { ...CONFIG, fields } })), 'board-config');
   assert.equal(check.status, 'fail', check.detail);
   assert.match(check.detail, /cost/u);
+});
+
+void test('board-config warns while the Planned model field names models, and names migrate-tiers', (t) => {
+  const options = { Opus: 'p-3', Sonnet: 'p-2', Haiku: 'p-1', Human: 'p-Human', Parent: 'p-Parent' };
+  const fields = { ...CONFIG.fields, planned: { ...CONFIG.fields.planned, options } };
+  const check = rowOf(run(repo(t, { config: { ...CONFIG, fields } })), 'board-config');
+  assert.equal(check.status, 'warn', check.detail);
+  assert.match(check.detail, /Opus, Sonnet, Haiku/u);
+  assert.match(JSON.stringify(check), /migrate-tiers/u);
 });
 
 const GB = 1024 ** 3;

@@ -51,7 +51,7 @@ export default {
       trigger: '#quick-model',
       go: async ({ tap, page }) => {
         await tap('#quick-model');
-        await page.selectOption('#quick-model', 'Opus');
+        await page.selectOption('#quick-model', 'Tier 3');
       },
       clip: true,
       caption: 'The planned model of the ticket: the first one that tries it.',

@@ -5,14 +5,18 @@ import { tierName } from '../../shell/marks.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
 import { specNote, switcher } from './plan-ticket.mjs';
 import { RUBRIC } from '../../../../runner/ladder/rubric.mjs';
+import { TIERS, tierTitle } from '../../../../runner/interface-ladder.mjs';
 
-const CHOICES = ['Haiku', 'Sonnet', 'Opus'];
+const CHOICES = TIERS.map(tierTitle);
 
 /** The fields of the form for `ticket`. */
 const fieldsOf = (ticket) => ({
   title: ticket.title,
   body: ticket.body,
-  model: RUBRIC.find(([m]) => m.toLowerCase() === ticket.model.toLowerCase())?.[0] ?? ticket.model,
+  model:
+    tierTitle(ticket.model) ??
+    RUBRIC.find(([m]) => m.toLowerCase() === ticket.model.toLowerCase())?.[0] ??
+    ticket.model,
   blockedBy: [...ticket.blockedBy],
 });
 

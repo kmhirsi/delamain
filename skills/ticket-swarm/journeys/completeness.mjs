@@ -28,7 +28,7 @@ const FAMILIES = [
     'a ticket card of the board',
   ],
   // A select is told in a sweep by the names of its options, and in a story by its label.
-  [/^haikusonnetopushuman$/u, 'planned model'],
+  [/^(haikusonnetopus|tier 0tier 0tier 0)human$/u, 'planned model'],
   // The red lead of the status bar says "A ticket stopped" with no stopped ticket in view, else the count.
   [/^an? ticket stopped$/u, '0 ticket stopped'],
   // The command box of the top bar, with or without its ellipsis and its key.
@@ -37,7 +37,7 @@ const FAMILIES = [
   [/^(repo|notes)$/u, 'the repo crumb of the codebase'],
   // The toggle of a chart says what it stacks by next: one control, two words.
   [/^stack by (model|provider)$/u, 'the stack toggle of a chart'],
-  [/ladder ?haiku ?sonnet ?opus$/u, 'a model list of a stage'],
+  [/ladder ?(haiku ?sonnet ?opus$|tier 0 ?tier)/u, 'a model list of a stage'],
   [/ladder ?medium ?high ?xhigh$/u, 'an effort list of a stage'],
   [/soft ?hard$/u, 'a list of what a fail does'],
   [/(^| )default ?a/u, 'a list of the checks that run again'],

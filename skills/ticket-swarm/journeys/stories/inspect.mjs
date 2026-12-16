@@ -39,7 +39,7 @@ export default {
         { on: 'state', text: 'The state of the ticket, in words.' },
         {
           on: 'ladder',
-          text: 'The ladder rail: nine steps from Haiku to Opus. Round 1 failed on a step; round 2 runs one step up.',
+          text: 'The ladder rail: nine steps from Tier 1 to Tier 3. Round 1 failed on a step; round 2 runs one step up.',
         },
         { on: 'numbers', text: 'The round, a pip per round, the cost, and the model that was planned.' },
         { on: 'actions', text: 'What the owner can do with the ticket.' },

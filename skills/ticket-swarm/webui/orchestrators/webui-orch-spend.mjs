@@ -32,7 +32,7 @@ function turnsOf(provider, text) {
 
 /** The record of one turn: what it used since the running totals of the `previous` one. */
 function recordOf({ provider, cfg, record, text }, turn, previous) {
-  const model = resolveModelChoice(record.model, cfg, provider.id) ?? 'opus';
+  const model = resolveModelChoice(record.model, cfg, provider.id) ?? 'tier3';
   const before = previous
     ? { usd: provider.costOf(previous.stream, model, cfg).usd, usage: previous.stream.usage }
     : NONE;

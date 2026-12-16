@@ -9,11 +9,12 @@ import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
 import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './shared.mjs';
 import { onPath } from './find-bin.mjs';
 import { providerOverride } from './overrides.mjs';
+import { TIERS, tierKey } from '../../update-gh-board/tiers.mjs';
 
 export const ANTIGRAVITY_ID = 'antigravity';
 
-/** The Gemini model of each ladder model. */
-export const MODEL_MAP = { haiku: 'gemini-4-hydrogen', sonnet: 'gemini-4-neon', opus: 'gemini-4-carbon' };
+/** The Gemini model of each tier: the only place the Gemini models are named for a tier. */
+export const MODEL_MAP = { tier1: 'gemini-4-hydrogen', tier2: 'gemini-4-neon', tier3: 'gemini-4-carbon' };
 
 /** Efforts `agy` takes, lowest first, and the highest each model offers. */
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
@@ -210,9 +211,9 @@ const sessionsDir = (home = homedir()) => path.join(home, '.gemini', 'antigravit
 /** The transcript of conversation `id` in `dir`. */
 const sessionFile = (dir, id) => path.join(dir, id, '.system_generated', 'logs', 'transcript.jsonl');
 
-/** Map a ladder model to the Gemini model passed to `agy`. */
+/** Map a tier (`tier1`, or a legacy name such as `haiku`) to the Gemini model passed to `agy`. */
 function mapModel(tierModel, cfg) {
-  return providerOverride(cfg, ANTIGRAVITY_ID, 'modelMap', tierModel) ?? MODEL_MAP[tierModel] ?? tierModel;
+  return providerOverride(cfg, ANTIGRAVITY_ID, 'modelMap', tierModel) ?? MODEL_MAP[tierKey(tierModel)] ?? tierModel;
 }
 
 /** `effort` lowered to the highest `model` offers. */
@@ -628,7 +629,7 @@ export const antigravityProvider = {
   id: ANTIGRAVITY_ID,
   displayName: 'Antigravity',
   mode: 'turbo',
-  models: ['haiku', 'sonnet', 'opus'],
+  models: TIERS,
   capabilities: {
     proactiveUsage: true,
     interactivePermissions: false,
