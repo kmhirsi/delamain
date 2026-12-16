@@ -13,6 +13,7 @@ export const KINDS = {
   died: { word: 'Runner crashed', icon: 'died', tone: 'red' },
   pr: { word: 'PR ready', icon: 'pr', tone: 'purple' },
   cleanup: { word: 'Clean up', icon: 'trash', tone: 'grey' },
+  flaky: { word: 'Flaky tests', icon: 'need', tone: 'amber' },
   orch: { word: 'Orchestrator crashed', icon: 'died', tone: 'red' },
   human: { word: 'Your turn', icon: 'need', tone: 'amber' },
 };

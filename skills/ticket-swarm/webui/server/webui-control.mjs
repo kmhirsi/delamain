@@ -179,6 +179,10 @@ async function parse(root, req, tools) {
     const argv = toArgv(body, null, boardConfig(root));
     return { key: null, action: 'gc', kind: 'gc', n: null, runs: [argv], log: { argv } };
   }
+  if (body?.key === null && body.action === 'flaky') {
+    const argv = toArgv(body, null, boardConfig(root));
+    return { key: null, action: 'flaky', kind: 'flaky', n: null, runs: [argv], log: { argv } };
+  }
   if (body?.key === null && body.action === 'testSlots') {
     const argv = toArgv(body, null, boardConfig(root));
     return { key: null, action: 'testSlots', kind: 'testSlots', n: null, runs: [argv], log: { argv } };

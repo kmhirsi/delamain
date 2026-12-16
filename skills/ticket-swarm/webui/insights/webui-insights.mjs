@@ -165,13 +165,14 @@ export function landedOf(root) {
 }
 
 export function insightsOf(root, range, now = new Date()) {
-  const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
-  const tickets = ticketsOf(root);
+  const roots = [root].flat();
+  const usage = roots.flatMap((r) => readLines(path.join(r, '.claude', 'swarm', 'usage.jsonl')));
+  const tickets = roots.flatMap((r) => ticketsOf(r));
   const rows = tickets.map((t) => rowOf(t.key, t.ticket, t.history)).filter(Boolean);
   const history = tickets.flatMap((t) => t.history);
   const to = now.getTime();
   const span = RANGES[range];
-  const input = { usage, rows, history, locks: lockLines(root) };
+  const input = { usage, rows, history, locks: roots.flatMap((r) => lockLines(r)) };
   if (!Number.isFinite(span)) {
     return { ...insights({ ...input, to }), previous: null };
   }

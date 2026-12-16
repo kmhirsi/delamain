@@ -41,6 +41,8 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   undo <key> <n> [<answer id>]                   take back the optimizer's split or replan while no sub-ticket has started
   slots <key> <k>                                run k tickets at once in a live run, within a few seconds
   test-slots [--gates <k>] [--files <m|default>]  show or set gates at once and test files per gate
+  flaky [--issues|--dismiss|--json]             tests that failed in a gate and then passed: list them, open a needs-triage
+                                                 issue for each, or dismiss them until they are flaky again
   peers [--json]                                live runs: key, base, pid, running tickets and the files they change
   drain <key>                                    the live run starts no new ticket, finishes the running ones and exits
   provider <key> [--priority <id>] [--backup|--no-backup]

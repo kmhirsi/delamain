@@ -4,6 +4,7 @@ import { affectedTests } from './affected.mjs';
 import { retestAt } from '../files.mjs';
 import { SELF } from '../loop/agents.mjs';
 import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
+import { recordFlaky } from './flaky.mjs';
 import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from '../ladder/ladder.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
@@ -260,10 +261,13 @@ export class SwarmGates extends SwarmWorktrees {
     progress?.start(i, { locked: Boolean(lockName) });
     const watch = () => (progress ? { onOut: lineSplitter((text) => progress.line(text)) } : {});
     let r = await sh(line, [], { ...opts, ...watch() });
-    let flaky = '';
+    let flaky = [];
+    let how = 'alone';
     if (r.code !== 0 && heavy) {
+      const first = `${r.out}${r.err}`;
       const retest = retestAt(p, this.sw.retest);
-      const files = retest ? failedTestFiles(`${r.out}${r.err}`, p) : [];
+      const named = failedTestFiles(first, p);
+      const files = retest ? named : [];
       if (files.length) {
         const again = await sh(locked(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`), [], {
           ...opts,
@@ -271,13 +275,20 @@ export class SwarmGates extends SwarmWorktrees {
           ...watch(),
         });
         if (again.code === 0) {
-          flaky = files.join(' ');
+          flaky = files;
         }
         r = again;
       } else {
         this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
         progress?.start(i, { locked: Boolean(lockName) });
         r = await sh(line, [], { ...opts, ...watch() });
+        if (r.code === 0) {
+          flaky = named.length > 0 ? named : [cmd];
+          how = 'on a rerun';
+        }
+      }
+      if (flaky.length > 0) {
+        this.recordFlaky({ files: flaky, n, cmd, output: gateTail(first) });
       }
     }
     const ms = Date.now() - t0;
@@ -292,8 +303,8 @@ export class SwarmGates extends SwarmWorktrees {
       const out = `${r.out}${r.err}${killed}`;
       return { cmd, tail: gateTail(out), failedTests: failedTestNames(out) };
     }
-    if (flaky) {
-      this.emit(`#${n} check flaky (${times}): ${cmd}${note}: failed, then passed alone: ${flaky}`);
+    if (flaky.length > 0) {
+      this.emit(`#${n} check flaky (${times}): ${cmd}${note}: failed, then passed ${how}: ${flaky.join(' ')}`);
       return null;
     }
     if (key) {
@@ -301,6 +312,14 @@ export class SwarmGates extends SwarmWorktrees {
     }
     this.emit(`#${n} check ok (${times}): ${cmd}${note}`);
     return null;
+  }
+
+  recordFlaky({ files, n, cmd, output }) {
+    try {
+      recordFlaky(this.root, { files, ticket: Number(n) || null, key: this.key, cmd, output });
+    } catch (error) {
+      this.emit(`#${n} the flaky record could not be written: ${error.message}`);
+    }
   }
 
   async gateStage({ n, tier }, stage, merge) {

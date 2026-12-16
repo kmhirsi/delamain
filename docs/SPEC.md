@@ -263,15 +263,16 @@ The inspector replaces the Events panel, the Worktrees panel and the ticket menu
 
 All that stops and waits for a person, in one list. It replaces the banners and the Decisions panel.
 
-| Kind           | Source                           | Answers                                        |
-| -------------- | -------------------------------- | ---------------------------------------------- |
-| Permission     | `NEED permission`, `ask-mcp`     | Allow once, Always allow (adds the rule), Deny |
-| Question       | `ask-mcp` `ask`, `swarm.mjs ask` | The options of the question                    |
-| Stop           | exhausted, blocked, critical     | Retry, Retry on a model, Ask for a split, Hold |
-| Runner crashed | no heartbeat past the grace      | Restart runner                                 |
-| PR ready       | every child is done              | See proof, Review PR                           |
-| Your turn      | a ready Human ticket has a proof | See proof                                      |
-| Clean up       | stale worktrees and branches     | Clean up (shows the list first)                |
+| Kind           | Source                                                          | Answers                                                  |
+| -------------- | --------------------------------------------------------------- | -------------------------------------------------------- |
+| Permission     | `NEED permission`, `ask-mcp`                                    | Allow once, Always allow (adds the rule), Deny           |
+| Question       | `ask-mcp` `ask`, `swarm.mjs ask`                                | The options of the question                              |
+| Stop           | exhausted, blocked, critical                                    | Retry, Retry on a model, Ask for a split, Hold           |
+| Runner crashed | no heartbeat past the grace                                     | Restart runner                                           |
+| PR ready       | every child is done                                             | See proof, Review PR                                     |
+| Your turn      | a ready Human ticket has a proof                                | See proof                                                |
+| Clean up       | stale worktrees and branches                                    | Clean up (shows the list first)                          |
+| Flaky tests    | test files that failed in a gate and then passed, with new hits | Open issues (one `needs-triage` issue per file), Dismiss |
 
 Questions (both Providers): the Orchestrator and chats ask through the `ask` tool of `ask-mcp` (`question`, `options`, `default`). A question opens as a pop-up (Later closes it; it stays in the Inbox) and its answer goes back to the same session. An Orchestrator question takes its safe default after 30 minutes; a chat question (a turn the owner's message started) waits. When the tool call no longer waits (it timed out or its turn ended), the Web UI sends the answer to the conversation as the next message. Claude Code's own question tool is refused by the permission prompt; `agy` skips its own in headless mode. Swarm agents cannot ask: the tool refuses them, and a question they need stops their ticket with the question as the reason.
 
@@ -416,7 +417,7 @@ Later: a table of ticket kind against model with the first-pass rate, when ticke
 
 ![Insights](mocks/07-insights.png)
 
-Filters: time range (24 h, 7 d, 30 d, all) and scope (this repo, all repos). Each chart has a tooltip and a table view.
+Filters: time range (24 h, 7 d, 30 d, all) and scope (this repo, all repos: the sum of every repo on the Home list). Each chart has a tooltip and a table view.
 
 | Block                | Form                                                      | Question it answers                                                                          |
 | -------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
