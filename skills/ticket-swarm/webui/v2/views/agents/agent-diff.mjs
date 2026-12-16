@@ -1,9 +1,6 @@
-// What changed between two drafts of the assistant canvas: the lines of a text, the keys of an object, and what a
-// unit does to the pipeline, in words. No DOM and no Node, so a test can import it.
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const list = (v) => (Array.isArray(v) ? v : []);
 
-/** The length of the longest common run of lines from each place of `a` and `b` to their ends. */
 function commonFrom(a, b) {
   const table = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
   for (let i = a.length - 1; i >= 0; i--) {
@@ -14,12 +11,6 @@ function commonFrom(a, b) {
   return table;
 }
 
-/**
- * The lines of the text `after`, each `{ n, text, mark }` with its number, and in their old place the lines of
- * `before` that it lost. `mark` is `new`, `old` (with no number) or null. With no `before`, no line has a mark.
- * @param {string | null} before
- * @param {string} after
- */
 export function lineDiff(before, after) {
   const b = after.split('\n');
   if (before === null || before === undefined) {
@@ -36,7 +27,6 @@ export function lineDiff(before, after) {
       i += 1;
       k += 1;
     } else if (i < a.length && (k === b.length || table[i + 1][k] >= table[i][k + 1])) {
-      // A lost line comes before the lines in its place.
       out.push({ n: null, text: a[i], mark: 'old' });
       i += 1;
     } else {
@@ -47,10 +37,6 @@ export function lineDiff(before, after) {
   return out;
 }
 
-/**
- * The keys that differ between the objects `before` and `after`: `new` (only in `after`), `changed`, or `old`
- * (only in `before`). With no `before`, an empty object.
- */
 export function changedKeys(before, after) {
   if (!isObject(before) || !isObject(after)) {
     return {};
@@ -71,7 +57,6 @@ const roles = (agents) =>
     .map((a) => a?.role)
     .join(', ');
 
-/** What the unit object `unit` does to the pipeline, one sentence per change. */
 export function unitChanges(unit) {
   if (!isObject(unit)) {
     return [];

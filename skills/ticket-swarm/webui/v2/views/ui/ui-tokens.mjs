@@ -1,13 +1,7 @@
-// The colour tokens that the UI view shows, with what each one means and how much contrast it needs. The values are
-// not here: the view reads them from the stylesheet, so this list and the app cannot disagree. Pure: no DOM.
-// SPEC section 2 and 5.15.
-
 import { NEED, alphaOf, contrast, hexOf, parseColor } from '../../../plan/webui-colour.mjs';
 
-// The colour maths moved to the server side, so the server can compare mockups too; the views keep these names.
 export { NEED, alphaOf, contrast, hexOf, parseColor };
 
-/** The groups of the tokens, in the order the view shows them: `[token, meaning, need]`. */
 export const GROUPS = [
   {
     id: 'states',
@@ -51,7 +45,6 @@ export const GROUPS = [
   },
 ];
 
-/** The surfaces and the greys of lines: `[token, what it is for]`. */
 export const SURFACES = [
   ['chrome', 'Title bar, activity bar, status bar'],
   ['canvas', 'A view, with a dot grid'],
@@ -61,22 +54,12 @@ export const SURFACES = [
   ['line-soft', 'A border inside a card'],
 ];
 
-/** The two colour schemes, in the order a value is written: light, then dark. */
 export const SCHEMES = ['light', 'dark'];
-/**
- * What a token is measured on: text and the mark sit on the canvas, a panel or a raised control; `--on-solid` sits on
- * each solid state colour.
- */
 export const BEHIND = {
   surfaces: ['canvas', 'panel', 'raised'],
   solids: ['grey', 'blue', 'purple', 'green', 'amber', 'red'],
 };
 
-/**
- * Each token of `GROUPS` measured on each colour it sits on, in each scheme; the row keeps the worst.
- * `values` is `{ light: { token: colour }, dark: … }`. A row is
- * `{ token, meaning, need, group, light: { hex, ratio, ok, on }, dark: … }`, where `on` names the colour of the worst.
- */
 export function measure(values) {
   return GROUPS.flatMap((group) =>
     group.tokens.map(([token, meaning, need, behind = 'surfaces']) => {
@@ -101,7 +84,6 @@ export function measure(values) {
   );
 }
 
-/** What the head of the view says of the rows of `measure`: the words and the tone. */
 export function auditOf(rows) {
   const checks = rows.flatMap((row) => SCHEMES.map((scheme) => row[scheme]));
   const failed = checks.filter((check) => !check.ok).length;
@@ -113,22 +95,16 @@ export function auditOf(rows) {
     : { text: `${failed} of ${checks.length} colour checks fail`, tone: 'red' };
 }
 
-/** Every token the view shows, in order. */
 export const allTokens = () => [
   ...GROUPS.flatMap((group) => group.tokens.map(([token]) => token)),
   ...SURFACES.map(([t]) => t),
 ];
 
-/** The tokens of `SCALE` that `scale` (from the stylesheet) gives a value, in order. */
 const scaled = (scale) =>
   Object.values(SCALE)
     .flatMap((list) => list.map(([token]) => token))
     .filter((token) => scale[token]);
 
-/**
- * The tokens as the CSS of a `:root` rule: each colour as `light-dark(<light>, <dark>)`, then each token of shape,
- * space and type of `scale`.
- */
 export function cssOf(values, scale = {}) {
   const lines = allTokens().map(
     (token) => `  --${token}: light-dark(${hexOf(values.light?.[token])}, ${hexOf(values.dark?.[token])});`,
@@ -137,7 +113,6 @@ export function cssOf(values, scale = {}) {
   return [':root {', '  color-scheme: light dark;', ...lines, ...sizes, '}', ''].join('\n');
 }
 
-/** The tokens as JSON: `{ token: { light, dark } }` for a colour, `{ token: { value } }` for one of `scale`. */
 export function jsonOf(values, scale = {}) {
   const tokens = Object.fromEntries([
     ...allTokens().map((token) => [token, { light: hexOf(values.light?.[token]), dark: hexOf(values.dark?.[token]) }]),
@@ -146,10 +121,6 @@ export function jsonOf(values, scale = {}) {
   return `${JSON.stringify(tokens, null, 2)}\n`;
 }
 
-/**
- * The tokens of shape, space and type (SPEC 5.15): `[token, what it is for]`. The values are read from the stylesheet,
- * as the colours are; `ui-rules.test.mjs` keeps the stylesheets from writing them out by hand.
- */
 export const SCALE = {
   radius: [
     ['radius-mark', 'A mark: a key, a swatch, a bar'],
@@ -182,7 +153,6 @@ export const SCALE = {
   shadow: [['shadow-float', 'What floats over the page: a menu, a popover, a dialog, a toast']],
 };
 
-/** The components of the UI view (`#ui/components`), in its order: the names a plan's UI lens checks against. */
 export const COMPONENTS = [
   'Buttons',
   'Chips',

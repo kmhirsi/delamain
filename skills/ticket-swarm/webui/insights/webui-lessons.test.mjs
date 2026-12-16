@@ -1,4 +1,3 @@
-// The lessons store and the retro: headless Claude with a fake `spawn`, the store, the status steps and the routes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -22,7 +21,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** A repo root (a copy of the Web UI fixture) and a user home, apart. */
 function places(t) {
   const root = tempDir(t, 'webui-lessons-root-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -30,7 +28,6 @@ function places(t) {
   return { root, home };
 }
 
-/** Every file below `dir`, with its text. */
 function filesOf(dir) {
   const out = [];
   const walk = (d) => {
@@ -66,10 +63,8 @@ function lesson(id, over = {}) {
 
 const statusOf = (lessons, id) => lessons.find((l) => l.id === id)?.status;
 
-/** The insights shape of `webui-insights.mjs`, with these tile values. */
 const insightsWith = (values) => ({ tiles: Object.entries(values).map(([id, value]) => ({ id, value })) });
 
-/** A retro answer as headless Claude prints it in stream-json: the last line is the result. */
 function resultLines(structured, extra = {}) {
   const result = {
     type: 'result',
@@ -90,10 +85,6 @@ function resultLines(structured, extra = {}) {
     .join('');
 }
 
-/**
- * A `spawn` that starts no process. The child prints `output` on its stdout (stream or file descriptor), then exits
- * with `code`. Each call is kept with its stdin.
- */
 function fakeSpawn(output, code = 0) {
   const calls = [];
   const spawn = (command, argv, options = {}) => {
@@ -140,8 +131,6 @@ async function outcomeOf(run) {
     return { error };
   }
 }
-
-// --- the store ---
 
 void test('a saved lesson lists back with its fields, as New', (t) => {
   const { root, home } = places(t);
@@ -242,8 +231,6 @@ void test('a dismissed lesson does not come back when the retro gives it again',
   }
 });
 
-// --- the retro ---
-
 void test('the retro runs headless Claude with a result schema and stores the lessons it returns', async (t) => {
   const { root, home } = places(t);
   const claude = fakeSpawn(resultLines(GOOD));
@@ -289,9 +276,6 @@ void test('a bad retro result is an error and stores nothing', async (t) => {
   assert.deepEqual(listLessons({ root, home }), []);
 });
 
-// --- the routes ---
-
-/** An `exec` that runs nothing. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };

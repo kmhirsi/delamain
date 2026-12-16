@@ -1,4 +1,3 @@
-// A run that logged its end is finished: the Web UI must not take it for a runner that died.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { logLines, unfinished } from './runlog.mjs';

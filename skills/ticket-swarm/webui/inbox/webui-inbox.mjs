@@ -1,5 +1,3 @@
-// The inbox of the Web UI: every item that waits for the owner, newest first (SPEC 5.4). Pure: the open decisions,
-// the features and the stale items come in as arguments.
 import path from 'node:path';
 import { landingView } from './webui-landing.mjs';
 import { featuresModel } from '../model/webui-features.mjs';
@@ -18,17 +16,13 @@ import {
 import { TIERS, tierTitle } from '../../runner/interface-ladder.mjs';
 import { answeredIds, stampTime } from '../../runner/interface-decisions.mjs';
 
-// The page keeps `G` (go to a view), `J` and `K` (move) and `O` (open the ticket).
 const LETTERS = 'ABCDEFHILMNPQRSTUVWXYZ';
-/** The actions of `<key>.actions.jsonl` that answer an item of the inbox. */
 const ANSWERS = new Set(['answer', 'retry', 'split', 'restart', 'gc']);
-/** The time of an item that no source dates: older than every dated one. */
 const UNDATED = new Date(0).toISOString();
 
 const newest = (times) => times.filter(Boolean).toSorted().at(-1) ?? UNDATED;
 const lettered = (answers) => answers.map((answer, i) => ({ letter: LETTERS[i], ...answer }));
 
-/** The kind of an open decision: a runner's NEED or STOP, or a request of an orchestrator or a permission. */
 function kindOf(d) {
   if (d.source === 'permission' || d.text.startsWith('NEED permission')) {
     return 'permission';
@@ -39,7 +33,6 @@ function kindOf(d) {
   return 'question';
 }
 
-/** The answers of a decision: each option is a `POST /action` of `answer`, or a link. */
 function optionAnswers(d) {
   return d.options.map(({ label, action }) => ({
     label,
@@ -47,7 +40,6 @@ function optionAnswers(d) {
   }));
 }
 
-/** The answers of a stop that run a command: retry, retry on each model, ask for a split. */
 function stopAnswers(key, ticket) {
   return [
     { label: 'Retry', action: { key, action: 'retry', args: { n: ticket } } },
@@ -59,11 +51,6 @@ function stopAnswers(key, ticket) {
   ];
 }
 
-/**
- * The answers of a stop with a decision: those of `stopAnswers`, each through the decision where it has that
- * option (so the decision closes), then its other options (Hold, Edit ticket). The server runs a direct action
- * only for a ticket of a run: with no such run, only the options are left.
- */
 function decidedStopAnswers(d, run) {
   const options = optionAnswers(d);
   const all = run?.tickets?.[d.ticket] ? stopAnswers(d.key, d.ticket) : [];
@@ -71,10 +58,8 @@ function decidedStopAnswers(d, run) {
   return [...merged, ...options.filter((o) => !merged.includes(o))];
 }
 
-/** The sources whose question opens as a pop-up: the question tool, and `swarm.mjs ask` with answers to press. */
 const POPUPS = new Set(['question', 'ask']);
 
-/** An item of an open decision; `run` is the one that has its key. A question with answers is a pop-up too. */
 function decisionItem(d, title, run) {
   const kind = kindOf(d);
   return {
@@ -94,10 +79,6 @@ function decisionItem(d, title, run) {
   };
 }
 
-/**
- * The answers of a stop that no decision covers: those of `stopAnswers` and Hold. A permission stop can only be
- * retried (no allow action). The server runs a direct action only for a ticket of the run.
- */
 function alertAnswers({ key, lines, tickets }, alert) {
   const { kind, ticket } = alert;
   if (kind === 'need') {
@@ -108,15 +89,10 @@ function alertAnswers({ key, lines, tickets }, alert) {
   return [...direct, { label: 'Hold', action: { key, action: 'answer', args } }];
 }
 
-/**
- * The items of the stops of a run that no decision covers: a critical stop, and a stopped ticket of the state
- * that the log has no NEED or STOP line of. A stop with the answer Hold is no item.
- */
 function alertItems(run, { now, titleOf, asks, closed, answered }) {
   const decided = new Set(asks.filter((d) => d.source === 'runner' && d.key === run.key).map((d) => d.ticket));
   return ticketAlerts({ key: run.key, lines: run.lines, tickets: run.tickets, rerun: null })
     .filter((a) => {
-      // An alert from the state alone has no time in its id.
       const stateOnly = a.id === alertId(run.key, { kind: a.kind, ticket: a.ticket });
       return !closed.has(a.ticket) && !decided.has(a.ticket) && (a.kind === 'critical' || stateOnly);
     })
@@ -139,7 +115,6 @@ function alertItems(run, { now, titleOf, asks, closed, answered }) {
     });
 }
 
-/** The item of a run whose runner crashed. */
 function diedItem(run) {
   return {
     id: `${run.key}|died`,
@@ -155,13 +130,10 @@ function diedItem(run) {
   };
 }
 
-/** The answer that opens the proof of a milestone. */
 const seeProof = (parent, milestone) => ({ label: 'See proof', action: { proof: { parent, milestone } } });
 
-/** `running`, or the verdict of the newest attempt of a milestone; null with none. */
 const demoOf = ([latest] = []) => (latest?.running ? 'running' : (latest?.verdict ?? null));
 
-/** The item of a feature whose tickets are all done and whose PR is open; as old as the last change of its runs. */
 function prItem(feature, runs, proofs = {}) {
   const held = new Set((feature.tickets ?? []).map((t) => t.run));
   const own = new RegExp(`^p${feature.n}(?:-catchup)?$`, 'u');
@@ -180,13 +152,8 @@ function prItem(feature, runs, proofs = {}) {
   };
 }
 
-/** Orders the `[milestone, attempts]` of a parent, the newest attempt first. */
 const byStart = ([, [a]], [, [b]]) => String(b.startedAt).localeCompare(String(a.startedAt));
 
-/**
- * The items of the ready Human tickets of a feature with a proof: not done, and no open blocker. Each shows the
- * proof of its own milestone, else the newest one of the parent.
- */
 function humanItems(feature, proofs = {}, closed) {
   const all = Object.entries(proofs).toSorted(byStart);
   if (all.length === 0) {
@@ -213,7 +180,6 @@ function humanItems(feature, proofs = {}, closed) {
     });
 }
 
-/** The one item of the stale worktrees and branches that nothing keeps; null with none. It needs no run. */
 function cleanupItem(stale) {
   const items = stale.filter((i) => !i.keep);
   if (items.length === 0) {
@@ -233,22 +199,12 @@ function cleanupItem(stale) {
   };
 }
 
-/**
- * The inbox: the open decisions (`asks`), the died runs, the stops, the PRs ready, the Human tickets with a proof,
- * the dead `orchestrators` and the clean up, newest first. `proofs` holds `listProofs` of each parent by number. A stop of a `closed` issue needs nobody.
- * @param {{ runs?: object[], features?: { features?: object[], loose?: object[] } | null,
- *   stale?: (import('../../runner/interface-files.mjs').StaleItem & { at?: string })[], now: Date,
- *   asks?: import('../../runner/interface-decisions.mjs').Decision[], answered?: Set<string>,
- *   closed?: Set<number>, orchestrators?: import('../orchestrators/webui-orch-life.mjs').OrchInfo[],
- *   proofs?: Record<number, ReturnType<typeof listProofs>> }} input
- */
 export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
   const { asks = [], answered = new Set(), closed = new Set(), orchestrators = [], proofs = {} } = known;
   const cards = [...(features?.features ?? []), { tickets: features?.loose ?? [] }].flatMap((f) => f.tickets ?? []);
   const titleOf = (n) => cards.find((t) => t.n === n)?.title ?? `#${n}`;
   const runOf = (key) => runs.find((r) => r.key === key);
   const titled = asks.map((d) => decisionItem(d, d.ticket === null ? d.key : titleOf(d.ticket), runOf(d.key)));
-  // An old run asks for nothing.
   const current = runs.filter((r) => !r.old);
   const found = [
     ...titled,
@@ -256,7 +212,6 @@ export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
     ...current.flatMap((r) => alertItems(r, { now, titleOf, asks, closed, answered })),
     ...(features?.features ?? [])
       .filter((f) => f.pr?.state === 'OPEN' && f.total > 0 && f.done === f.total)
-      // A PR that lands by itself waits for nobody.
       .filter((f) => landingView(f.landing, now)?.tone !== 'run')
       .map((f) => prItem(f, runs, proofs[f.n])),
     ...(features?.features ?? []).flatMap((f) => humanItems(f, proofs[f.n], closed)),
@@ -269,13 +224,11 @@ export function inboxModel({ runs = [], features, stale = [], now, ...known }) {
   return items.toSorted((a, b) => String(b.at).localeCompare(String(a.at)));
 }
 
-/** A stale item with the time its worktree folder last changed; a branch alone has none. */
 function dated(root, item) {
   const ms = item.path ? changedMs(path.resolve(root, item.path)) : 0;
   return ms ? { ...item, at: new Date(ms).toISOString() } : item;
 }
 
-/** The time of the last answer in the swarm folder `dir`; null with none. */
 function lastAnswer(dir) {
   const asked = listFiles(path.join(dir, 'ask'))
     .filter((f) => f.endsWith('.answer.json'))
@@ -295,7 +248,6 @@ function lastAnswer(dir) {
   return times.length > 0 ? newest(times) : null;
 }
 
-/** Sets `asks` on each ticket that has an item: its node and its lane show it. */
 function markAsking({ features = [], loose = [] }, inbox) {
   for (const ticket of [...features.flatMap((f) => f.tickets), ...loose]) {
     if (inbox.some((i) => i.ticket === ticket.n && (!ticket.run || ticket.run === i.key))) {
@@ -304,10 +256,6 @@ function markAsking({ features = [], loose = [] }, inbox) {
   }
 }
 
-/**
- * `featuresModel` of the root, its `inbox` (the open decisions with the rest of `inboxModel`) and `answeredAt`,
- * the time of the last answer.
- */
 export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, decisions = [], read, ...live }) {
   const features = featuresModel({ root, runs, boards, closed, now, read });
   const dir = path.join(root, '.claude', 'swarm');

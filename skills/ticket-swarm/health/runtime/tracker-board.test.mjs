@@ -1,4 +1,3 @@
-// The tracker checks that read the Board: the GitHub API card with the rate-limit waits, and the Board size.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -9,7 +8,6 @@ import { RATE_WAIT, gh, recordWait } from '../../../update-gh-board/github.mjs';
 import { boardRoot, clock, failure, fakeGh } from '../../fixtures/fake-board.mjs';
 import { trackerChecks } from './tracker.mjs';
 
-// `recordWait` writes under the repo of the cwd, so each test runs in its own temporary repo.
 const home = process.cwd();
 const dirs = [];
 function sandbox() {
@@ -32,7 +30,6 @@ after(() => {
 
 const LIMITED = 'gh: You have exceeded a secondary rate limit.';
 
-/** A gh that fails with each of `errors` in turn, then prints `ok`. */
 function flaky(errors) {
   let count = 0;
   return () => {
@@ -44,7 +41,6 @@ function flaky(errors) {
   };
 }
 
-/** Makes `count` rate-limit waits of `args`, recorded by `recordWait`, as a real `gh` call is. */
 function waitOut(args, count) {
   for (let left = count; left > 0; left -= RATE_WAIT.tries) {
     const call = flaky(Array.from({ length: Math.min(left, RATE_WAIT.tries) }, () => LIMITED));
@@ -52,7 +48,6 @@ function waitOut(args, count) {
   }
 }
 
-/** The GitHub API check of the repo `root` at the time `at`, with half of each budget used. */
 function card(root, at) {
   const check = trackerChecks.find((c) => c.title === 'GitHub API');
   assert.ok(check, 'a tracker check titled "GitHub API"');
@@ -80,7 +75,6 @@ void test('the card shows the waits of the last hour, and warns for 10 minutes a
   assert.doesNotMatch(JSON.stringify(gone), /issue\W+view/u);
 });
 
-/** The Board size check of a fake board with the item limit `limit`. */
 function boardSize(limit) {
   const check = trackerChecks.find((c) => c.title === 'Board size');
   assert.ok(check, 'a tracker check titled "Board size"');

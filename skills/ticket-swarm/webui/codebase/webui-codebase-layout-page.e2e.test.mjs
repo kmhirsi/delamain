@@ -1,5 +1,3 @@
-// The page command of the Codebase layout (#230): the page it writes of this repo and of a grown fixture, read at the
-// window of the ticket.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -30,7 +28,6 @@ const filesOf = (world) =>
 const MAP_READ = (world) => world.parts.some((part) => part.name !== 'Not on the map');
 const NO_MAP = 'this repo has no part but Not on the map: its docs/MAP.md is not read';
 
-/** This repo at the checked-out commit, so its docs/MAP.md (after #253) is read and not the one of main. */
 let repoSnapshot;
 async function thisRepo() {
   if (!repoSnapshot) {
@@ -68,13 +65,8 @@ test('this repo fitted to 1440x900 shows each part name at 12 px or more, the wo
   assert.ok(aspect >= 4 / 3 - 1e-9 && aspect <= 2 + 1e-9, `the world is ${aspect.toFixed(2)}:1`);
 });
 
-/** The window of the ticket. */
 const WINDOW = { width: 1440, height: 900 };
 
-/**
- * Run in the page: for each name its largest size on screen among the texts that read it and are wholly in the window
- * with nothing over them, and how many shapes of the map reach out of the window.
- */
 function seenOnScreen(names) {
   const { innerWidth, innerHeight } = window;
   const within = (r) => r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
@@ -113,13 +105,8 @@ test('the page of this repo in a 1440x900 window shows the whole map, each part 
   assert.deepEqual(small, [], 'each part name is in the window, uncovered, at 12 px or more (0 px: not seen)');
 });
 
-/** Files per area of the files a grown fixture gains. */
 const AREA_FILES = 8;
 
-/**
- * The snapshot of the fixture repo grown to `count` files or more of `lines` lines each, shared out over its parts in
- * new areas of the map.
- */
 async function grownSnapshot(count, lines) {
   const repo = makeArchitectureRepo();
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
@@ -136,7 +123,6 @@ async function grownSnapshot(count, lines) {
     for (let i = 0; i < count; i++) {
       const p = i % dirs.length;
       const n = Math.floor(i / dirs.length / AREA_FILES);
-      // The globs of the fixture map already hold these two folders, so their new files carry their own prefix.
       const file = `${dirs[p]}-more/${n}/file-${i}.mjs`;
       areas[p][n] = `- **Extra ${dirs[p]} ${n}**: More of the part. \`${dirs[p]}-more/${n}/\`\n`;
       write(file, Array.from({ length: lines }, (_, line) => `export const v${line} = ${line};\n`).join(''));
@@ -150,7 +136,6 @@ async function grownSnapshot(count, lines) {
   }
 }
 
-/** The page of the snapshot in the window of the ticket shows the whole map, each part name at 12 px or more. */
 async function assertNamesReadable(t, snapshot) {
   const world = layoutWorld(structuredClone(snapshot));
   const browser = await launchBrowser();
@@ -169,7 +154,6 @@ async function assertNamesReadable(t, snapshot) {
 test('this repo with 25% more files shows each part name at 12 px or more at 1440x900', async (t) => {
   const snapshot = await thisRepo();
   assert.ok(MAP_READ(layoutWorld(structuredClone(snapshot))), NO_MAP);
-  // Every fourth file once more, in the same part and area.
   const more = snapshot.files
     .filter((_, i) => i % 4 === 0)
     .map((file) => Object.assign(structuredClone(file), { path: file.path.replace(/(\.[^./]*)?$/, '-more$1') }));

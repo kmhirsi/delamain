@@ -1,4 +1,3 @@
-// The UI check readiness (SPEC 5.13): `swarm.shot` has every placeholder, and the `ui-check` row says so.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,7 +9,6 @@ const ALL = ['{out}', '{view}', '{width}', '{theme}', '{fixture}', '{probe}'];
 const FULL =
   'node shot.mjs --out {out} --view {view} --width {width} --theme {theme} --fixture {fixture} --probe {probe}';
 
-/** A temp repo whose docs/agents/board.json is `config` (null for no file). */
 function repo(config) {
   const root = mkdtempSync(path.join(tmpdir(), 'ui-check-'));
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });

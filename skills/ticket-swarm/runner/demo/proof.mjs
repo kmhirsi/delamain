@@ -1,5 +1,3 @@
-// The proof record of a demo: `.claude/swarm/proofs/p<parent>/<milestone>-<k>/proof.json`, with its media
-// files beside it. `<k>` counts the attempts of a milestone from 1.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -11,7 +9,6 @@ const STATUSES = ['shown', 'not-present', 'failed'];
 const SIZES = ['small', 'large'];
 const PLANNED = ['Tier 1', 'Tier 2', 'Tier 3'];
 
-/** What the runner keeps out of Git: the proof folders and the throwaway clones of a demo. */
 const EXCLUDED = ['.claude/swarm/proofs/', '.tmp-demo/'];
 
 const milestoneDir = (root, parent) => path.join(root, '.claude', 'swarm', 'proofs', `p${parent}`);
@@ -19,7 +16,6 @@ const milestoneDir = (root, parent) => path.join(root, '.claude', 'swarm', 'proo
 export const proofDir = (root, parent, milestone, attempt) =>
   path.join(milestoneDir(root, parent), `${milestone}-${attempt}`);
 
-/** The attempt numbers of a milestone that have a folder, newest first. */
 function attempts(root, parent, milestone) {
   const prefix = `${milestone}-`;
   return listFiles(milestoneDir(root, parent))
@@ -35,7 +31,6 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isCount = (v) => Number.isInteger(v) && v > 0;
 const isOptionalText = (v) => v === undefined || v === null || typeof v === 'string';
 
-/** Adds `<field>: <what>` to `errors` unless `ok`. */
 const expect = (errors, ok, field, what) => {
   if (!ok) {
     errors.push(`${field}: ${what}`);
@@ -47,7 +42,6 @@ const oneOf = (errors, value, list, field) =>
 
 const text = (errors, value, field) => expect(errors, isText(value), field, 'must be a non-empty string');
 
-/** Checks each object of the list `value` with `check`. */
 function each(errors, value, field, check) {
   if (!Array.isArray(value)) {
     errors.push(`${field}: must be a list`);
@@ -77,7 +71,6 @@ function checkSide(errors, side, field) {
   expect(errors, isOptionalText(side.text), `${field}.text`, 'must be a string');
 }
 
-/** The faults of a proof record, one `<field>: <what>` each; none when it is valid. */
 export function validateProof(obj) {
   if (!isObject(obj)) {
     return ['proof: must be an object'];
@@ -121,10 +114,8 @@ export function writeProof(dir, proof) {
   writeAtomic(path.join(dir, 'proof.json'), `${JSON.stringify(proof, null, 2)}\n`);
 }
 
-/** The record in `dir`, not validated; null when it is missing or unreadable. */
 export const readProof = (dir) => readJson(path.join(dir, 'proof.json'));
 
-/** The valid proof of the newest attempt of a milestone, of commit `head` when given; null with none. */
 export function latestProof(root, parent, milestone, { head } = {}) {
   for (const attempt of attempts(root, parent, milestone)) {
     const proof = readProof(proofDir(root, parent, milestone, attempt));
@@ -135,7 +126,6 @@ export function latestProof(root, parent, milestone, { head } = {}) {
   return null;
 }
 
-/** The PR comment of a valid proof: text only, so it names no media file. */
 export function proofPrText(proof) {
   const lines = [
     `## Proof: ${proof.verdict}`,
@@ -160,10 +150,6 @@ export function proofPrText(proof) {
   return `${lines.join('\n')}\n`;
 }
 
-/**
- * Add the proof folders and demo clones to the repo's own exclude file, so no tracked file changes. Nothing
- * happens outside a Git repo, and a failed write is ignored: it must never stop a run.
- */
 export function excludeProofs(root) {
   const git = spawnSync('git', ['-C', root, 'rev-parse', '--show-prefix', '--git-path', 'info/exclude'], {
     encoding: 'utf8',
@@ -183,7 +169,5 @@ export function excludeProofs(root) {
       const start = existing && !existing.endsWith('\n') ? '\n' : '';
       appendFileSync(file, `${start}${missing.join('\n')}\n`);
     }
-  } catch {
-    // The next run writes them.
-  }
+  } catch {}
 }

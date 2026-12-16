@@ -1,5 +1,3 @@
-// The versions of a mockup (SPEC 5.12): each one names the version it was drawn from, a designer turn on a screen
-// edits that parent's HTML, and a restore copies an older version forward with no turn.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,3 @@
-// `npm run test:unit` runs every test file that is not end-to-end, plus the files it is given.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -25,7 +24,6 @@ import {
 } from './test-unit.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
-/** A recorded run of a file with content `hash`. */
 const run = (hash, ms) => ({ hash, ms });
 
 const TRACKED = [
@@ -76,8 +74,6 @@ void test('a file is expected to take its longest recorded passing run of its co
   assert.equal(MARGIN_MS, 30e3);
 });
 
-// A long end-to-end file slows with the load of the full suite in proportion to its time: a flat 30 s stopped files of
-// 200 s that ran 15 % over in every full run.
 void test('a long file may take half its expected time more, a short one 30 s', () => {
   const times = { 'skills/a/flow.e2e.test.mjs': [{ hash: 'h1', ms: 214e3 }] };
   assert.equal(fileLimitMs('skills/a/flow.e2e.test.mjs', times, 'h1'), 214e3 + 107e3);
@@ -86,8 +82,6 @@ void test('a long file may take half its expected time more, a short one 30 s', 
   assert.equal(marginMs(500, 500), 500, 'a floor given by the caller stays the floor');
 });
 
-// The worktrees of every branch share one record: a branch with an older, shorter copy of a file recorded 1 s for it,
-// and the 9 s of its newer copy on main was stopped at 31 s in the full suite.
 void test('the runs of another content of the file set no expectation for this one', () => {
   const times = {
     'skills/a/lib.test.mjs': [
@@ -154,7 +148,6 @@ void test('recordTimes keeps the runs of the other contents of a file, a few con
   );
 });
 
-// A hung file held the gates lock for the 20 min of the gate, and its output named no test.
 void test('runFiles stops a file that runs over its time limit, fails, and names the file for a rerun', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
@@ -226,7 +219,6 @@ const END_TO_END = [
   'webui/server/webui-refresh',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
-// These keep their fast tests in a unit file of the same name.
 const SPLIT = new Set(
   [
     'health/registry/health',
@@ -334,8 +326,6 @@ void test('runFiles prints the total line before any file output, then one done 
   );
 });
 
-// The load of two swarms on the machine slowed whole files 2 to 3 times over their recorded time: the push of a
-// passing branch was refused for files that pass alone.
 void test('runFiles runs a timed-out file again alone with twice its limit, and it passes then', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));

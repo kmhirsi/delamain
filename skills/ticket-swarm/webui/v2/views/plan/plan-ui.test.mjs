@@ -1,10 +1,7 @@
-// The UI part of a plan session: its kinds, the screen in focus and its versions, Approve, the swipe, Colour with
-// its fixes, Components drawn alone, and the facts of the screen in the side panel.
 import assert from 'node:assert/strict';
 import { register } from 'node:module';
 import { test } from 'node:test';
 
-// The Web UI server serves the orb engine at `/orbs.js`: here it is an empty module.
 const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
@@ -14,7 +11,6 @@ const { assetCard, colourFixes, screenFacts, swipe, uiFocus, uiHead, uiKind, uiS
 const { planFrame } = await import('./plan-frame.mjs');
 const { nextThings, subRows } = await import('./plan-rail.mjs');
 
-/** An element of the fake page: its tag, attributes, children, style and listeners, and the text in it. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -69,7 +65,6 @@ const click = (el) => el.on.click?.({ preventDefault() {} });
 
 const versions = (...parents) => parents.map((parent, i) => ({ version: i + 1, parent }));
 
-/** A session with two views and one component, the home view at v3 with v2 approved; `over` replaces its fields. */
 function session(over = {}) {
   return {
     id: 'shelf',
@@ -129,12 +124,10 @@ test('uiFocus: the screen that needs the owner first, the screen picked, and the
   const at = uiFocus(session(), {});
   assert.deepEqual([at.kind, at.screen.id, at.shown, at.newest], ['screens', 'home', 3, 3]);
   assert.equal(uiFocus(session(), { focusScreen: 'edit' }).screen.id, 'edit');
-  // A component is not a screen of Screens: the focus stays on a view.
   assert.equal(uiFocus(session(), { focusScreen: 'card' }).screen.id, 'home');
   assert.equal(uiFocus(session(), { sub: 'components', focusScreen: 'card' }).screen.id, 'card');
   assert.equal(uiFocus(session(), { shown: { home: 1 } }).shown, 1);
   assert.equal(uiFocus(session(), { shown: { home: 9 } }).shown, 3);
-  // Colour reads the version that ships, whatever the stepper picked: the approved one, else the newest.
   assert.equal(uiFocus(session(), { sub: 'colour', shown: { home: 3 } }).shown, 2);
   const unapproved = session();
   delete unapproved.mockups[0].approved;
@@ -240,7 +233,6 @@ test('swipe: the bar is a slider that moves with the arrows, Page keys, Home and
   assert.equal(bar.attrs.get('aria-valuenow'), '0');
   assert.equal(bar.attrs.get('aria-valuetext'), '0% shows v2');
   assert.equal(wrap.style.vars['--at'], '0%');
-  // A drag reads where the pointer is on the box.
   wrap.getBoundingClientRect = () => ({ left: 100, width: 400 });
   wrap.on.pointerdown({ clientX: 200, pointerId: 1, preventDefault() {} });
   wrap.on.pointermove({ clientX: 300 });
@@ -264,7 +256,6 @@ test('uiStage Components: each component drawn alone with its version and its ap
   assert.match(stage.textContent, /Checked against the UI view/);
 });
 
-/** The PNG of the first component card of `stage`. */
 const fit = (stage) => all(stage).find((el) => el.tag === 'img' && el.attrs.get('class') === 'pu-png');
 
 test('uiStage Components: a cropped PNG shows whole as its sheet; an older one, the width of a page, as before', () => {

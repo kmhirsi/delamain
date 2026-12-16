@@ -1,26 +1,19 @@
-// The chat of the Home view: `POST /home/chat` runs one read-only agent turn per message, on the default Provider
-// of the repo. The agent knows what Delamain is, the passport of the repo and what the Home view shows now; it
-// answers in text, and points at a view through the `show` tool. It can read the repo and it changes nothing.
 import { spawn as nodeSpawn } from 'node:child_process';
 import path from 'node:path';
 import { checkShow, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
 import { ID, runTurn, sessionRoute, TurnError, turnText } from '../plan/webui-plan-turn.mjs';
 import { passportOf } from './webui-passport.mjs';
 
-/** The longest a turn of the chat may run. */
 const TURN_MS = 10 * 60e3;
 const MESSAGE_MAX = 20_000;
-/** The most lines of the Home view a message brings, and the longest of them. */
 const CONTEXT_MAX = 24;
 const LINE_MAX = 240;
-/** The `show` tool of a turn, as `runTurn` takes it. */
 const SHOW = {
   server: SERVER,
   tool: TOOL,
   command: { command: process.execPath, args: [path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs')] },
 };
 
-/** What each view is for, as the agent tells a lost owner. */
 export const VIEW_GUIDE = [
   ['inbox', 'Inbox', 'what waits for the owner: questions of agents, permissions, reviews and merges'],
   ['codebase', 'Architecture', 'the map of the code: its parts, their links, code quality and security findings'],
@@ -33,7 +26,6 @@ export const VIEW_GUIDE = [
   ['insights', 'Insights', 'the numbers: cost, time, rounds and lessons'],
 ];
 
-/** The passport as lines of the first message. */
 function passportLines(passport) {
   const { name, kind, about, targets, madeOf } = passport;
   const made = [
@@ -53,11 +45,6 @@ function passportLines(passport) {
   ];
 }
 
-/**
- * The message of one turn. The first turn of a session (`first`) gets what Delamain is, the views, the passport and
- * the rules of the answer; every turn gets what the Home view shows now.
- * @param {{ passport: object, context: string[], message: string, first: boolean }} options
- */
 export function homeMessage({ passport, context, message, first }) {
   const now = context.length > 0 ? ['WHAT THE HOME VIEW SHOWS NOW:', ...context.map((line) => `- ${line}`), ''] : [];
   const tail = [...now, 'MESSAGE OF THE OWNER:', message];
@@ -87,7 +74,6 @@ export function homeMessage({ passport, context, message, first }) {
   ].join('\n');
 }
 
-/** The request body with each field checked; throws a refusal for a wrong one. */
 function requestOf(body) {
   const { id, message, context = [] } = typeof body === 'object' && body !== null ? body : {};
   if (typeof message !== 'string' || !message.trim() || message.length > MESSAGE_MAX) {
@@ -103,17 +89,9 @@ function requestOf(body) {
   return { id, message: message.trim(), context: lines };
 }
 
-/**
- * One turn of the chat. `id` of the answer is the session, to send with the next message; `shown` are the views the
- * agent pointed at, each with its reason; `cost` is the cost of the turn in dollars. Nothing is written to the repo.
- * @param {{ root: string, spawn?: Function, ms?: number, passport?: (root: string) => Promise<object> }} context
- * @param {{ id?: string, message: string, context?: string[] }} body
- * @returns {Promise<{ id: string | null, reply: string, shown: { view: string, why: string }[], cost: number }>}
- */
 export async function homeChat({ root, spawn = nodeSpawn, ms = TURN_MS, passport = passportOf }, body) {
   const { id, message, context } = requestOf(body);
   const first = id === undefined;
-  // A later turn has the passport in its session.
   const text = homeMessage({ passport: first ? await passport(root) : null, context, message, first });
   const turn = await runTurn({ root, spawn, ms, tool: SHOW }, id ?? null, text);
   const answer = turnText(turn);
@@ -128,5 +106,4 @@ export async function homeChat({ root, spawn = nodeSpawn, ms = TURN_MS, passport
   };
 }
 
-/** The handler of `POST /home/chat`. One turn runs at a time for each session. */
 export const homeChatRoute = ({ root, spawn }) => sessionRoute(async (body) => homeChat({ root, spawn }, body));

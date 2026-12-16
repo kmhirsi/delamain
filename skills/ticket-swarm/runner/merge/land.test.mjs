@@ -21,7 +21,6 @@ const cfg = {
 
 const noop = () => null;
 
-/** Replace every child process with `answer(args)`, so no real `gh` runs. */
 function fakeExec(t, answer) {
   const real = childProcess.execFileSync;
   childProcess.execFileSync = (cmd, args) => answer(args);

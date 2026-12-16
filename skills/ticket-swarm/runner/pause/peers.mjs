@@ -1,17 +1,10 @@
-// Peers: the other live runs of this repo, the files they change and the lines they tell each other.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-/**
- * @typedef {{ key: string, base: string, pid: number, running: number[], files: string[] }} Peer
- */
-
-/** A heartbeat older than this belongs to a runner that hangs or died (it beats every 10 s). */
 const FRESH_MS = 30e3;
 const SHOWN_FILES = 5;
 
-/** True when a process with this id exists. */
 export function pidAlive(pid) {
   try {
     process.kill(pid, 0);
@@ -21,7 +14,6 @@ export function pidAlive(pid) {
   }
 }
 
-/** The lines of a git command run in `cwd`; none when it fails (no repo, no such ref). */
 function gitLines(cwd, ...args) {
   const r = spawnSync('git', ['-c', 'core.quotepath=off', ...args], { cwd, encoding: 'utf8', windowsHide: true });
   return r.status === 0 ? r.stdout.split(/\r?\n/u).filter(Boolean) : [];
@@ -33,7 +25,6 @@ function defaultBranch(cwd) {
   return names.find((b) => gitLines(cwd, 'rev-parse', '--verify', b).length > 0);
 }
 
-/** The paths that `base` and the branches of the `running` tickets change against the default branch. */
 export function changedFiles(cwd, base, running) {
   const main = defaultBranch(cwd);
   if (!main) {
@@ -44,7 +35,6 @@ export function changedFiles(cwd, base, running) {
   return [...new Set(files)].toSorted();
 }
 
-/** The content of a JSON file, or null when it is missing or half written. */
 function readJson(file) {
   try {
     return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
@@ -53,13 +43,6 @@ function readJson(file) {
   }
 }
 
-/**
- * The runs of swarm folder `dir` with a fresh heartbeat and a live process.
- * @param {string} dir
- * @param {Date} now
- * @param {(pid: number) => boolean} isAlive
- * @returns {Peer[]}
- */
 export function livePeers(dir, now, isAlive) {
   return liveRuns(dir, now, isAlive).map(({ key, base, pid, state }) => {
     const running = Object.entries(state?.tickets ?? {})
@@ -69,31 +52,16 @@ export function livePeers(dir, now, isAlive) {
   });
 }
 
-/**
- * The base branches of the live runs of swarm folder `dir`: cheap, with no git call.
- * @param {string} dir
- * @param {Date} now
- * @param {(pid: number) => boolean} isAlive
- * @returns {string[]}
- */
 export function liveBases(dir, now, isAlive) {
   return liveRuns(dir, now, isAlive)
     .map((r) => r.base)
     .filter(Boolean);
 }
 
-/**
- * The keys of the live runs of swarm folder `dir`: cheap, with no git call.
- * @param {string} dir
- * @param {Date} now
- * @param {(pid: number) => boolean} isAlive
- * @returns {string[]}
- */
 export function liveKeys(dir, now, isAlive) {
   return liveRuns(dir, now, isAlive).map((r) => r.key);
 }
 
-/** The runs of `dir` with a fresh heartbeat and a live process, with their state file. */
 function liveRuns(dir, now, isAlive) {
   if (!existsSync(dir)) {
     return [];
@@ -111,11 +79,6 @@ function liveRuns(dir, now, isAlive) {
   return runs;
 }
 
-/**
- * The paths in both lists, once each, in the order of `a`.
- * @param {string[]} a
- * @param {string[]} b
- */
 export function overlap(a, b) {
   const other = new Set(b);
   return [...new Set(a)].filter((f) => other.has(f));
@@ -123,7 +86,6 @@ export function overlap(a, b) {
 
 const ticketList = (running) => running.map((n) => `#${n}`).join(' ') || 'none';
 
-/** `swarm.mjs peers [--json]`: print the live runs of the repo. */
 export function showPeers(cfg, a) {
   const live = livePeers(path.join(cfg.root, '.claude', 'swarm'), new Date(), pidAlive);
   if (a.includes('--json')) {
@@ -146,12 +108,6 @@ function overlapLine(key, files) {
   return `PEER overlap: ${key} ${files.length} files: ${files.slice(0, SHOWN_FILES).join(', ')}${more}`;
 }
 
-/**
- * What a starting run writes: `own` for its log, `others[key]` for the log of each other live run.
- * @param {Peer} self
- * @param {Peer[]} peers
- * @returns {{ own: string[], others: Record<string, string[]> }}
- */
 export function peerLines(self, peers) {
   const rest = peers.filter((p) => p.key !== self.key);
   const own = [];

@@ -1,8 +1,5 @@
-// The keys of Web UI v2 on the page: no key acts in a text field; the arrows move the focus between the nodes of
-// a graph. `commands.mjs` says what each key does.
 import { keyAction } from './commands.mjs';
 
-/** How long `G` waits for its second key. */
 const CHORD_MS = 1500;
 const NOT_TEXT = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file']);
 
@@ -12,7 +9,6 @@ const inTextField = (el) =>
     el.matches('textarea, select') ||
     (el instanceof HTMLInputElement && !NOT_TEXT.has(el.type)));
 
-/** The key as `keyAction` reads it, or null for one the browser keeps. */
 function keyOf(e) {
   if (e.altKey || e.metaKey || ['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) {
     return null;
@@ -20,7 +16,6 @@ function keyOf(e) {
   return e.ctrlKey ? `ctrl+${e.key}` : e.key;
 }
 
-/** A focused control keeps its own `Enter` and `Space`. */
 function isNative(action, target) {
   if (!(target instanceof Element)) {
     return false;
@@ -31,10 +26,6 @@ function isNative(action, target) {
   return action === 'pause' && target.matches('button, summary');
 }
 
-/**
- * Calls `perform(action)` for each key that has one in the view; a false result leaves the key to the browser.
- * @param {{ view: () => string, busy: () => boolean, perform: (action: string) => boolean }} page
- */
 export function listenKeys({ view, busy, perform }) {
   let chord = 0;
   addEventListener('keydown', (e) => {
@@ -48,10 +39,8 @@ export function listenKeys({ view, busy, perform }) {
       chord = Date.now();
       return;
     }
-    // In the inbox, any other letter is the key of an answer button. A held key answers once.
     const letter = view() === 'inbox' && !e.repeat && /^[a-z]$/iu.test(key) ? `answer:${key.toUpperCase()}` : null;
     const action = second ?? keyAction([key], view()) ?? letter;
-    // A held `Y` accepts one answer.
     if (action === 'accept' && e.repeat) {
       return;
     }
@@ -61,19 +50,16 @@ export function listenKeys({ view, busy, perform }) {
   });
 }
 
-/** A node of a graph, mini or full. */
 const NODES = ':is(.mini, .node)';
 
 const nodesOf = (group) => [...group.querySelectorAll(NODES)];
 
-/** The nodes that an edge joins with `node` on the side `direction`, the nearest row first. */
 function along(group, node, direction) {
   if (group.matches('.loose')) {
     const all = nodesOf(group);
     return [all[all.indexOf(node) + (direction === 'right' ? 1 : -1)]];
   }
   const [own, other] = direction === 'right' ? ['from', 'to'] : ['to', 'from'];
-  // The folded node has no number; its edges carry 0.
   const edges = group.querySelectorAll(`path[data-${own}="${node.dataset.n ?? 0}"]`);
   return Array.from(edges, (edge) => {
     const n = edge.getAttribute(`data-${other}`);
@@ -83,7 +69,6 @@ function along(group, node, direction) {
     .toSorted((a, b) => Math.abs(a.offsetTop - node.offsetTop) - Math.abs(b.offsetTop - node.offsetTop));
 }
 
-/** The node above or below in the column; past its end, the next graph. */
 function across(root, node, direction) {
   const group = node.closest('.graph, .loose');
   const step = direction === 'down' ? 1 : -1;
@@ -99,7 +84,6 @@ function across(root, node, direction) {
   return near ? nodesOf(near).at(step === 1 ? 0 : -1) : null;
 }
 
-/** Moves the focus from its node in `direction`; with no node in focus, to the first one. */
 export function moveFocus(root, direction) {
   const node = document.activeElement?.closest(NODES);
   if (!node || !root.contains(node)) {
@@ -114,7 +98,6 @@ export function moveFocus(root, direction) {
   return true;
 }
 
-/** A selector that finds the focused element of `root` again after a new draw, or null. */
 export function focusMark(root) {
   const el = document.activeElement;
   if (!el || !root.contains(el)) {

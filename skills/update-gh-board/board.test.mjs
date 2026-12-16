@@ -1,4 +1,3 @@
-// Tests for board.mjs: pure JSON builder, init(), and detectSwarmDefaults().
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +18,6 @@ import { PLANNED, STATUSES } from './github.mjs';
 import { boardJson } from './board-json.mjs';
 import { detectSwarmDefaults, init } from './init.mjs';
 
-// An Issue as getIssue returns it. Only the fields boardJson reads are set.
 function issue({ n, title = `Ticket ${n}`, state = 'OPEN', item = null, openBlockers = [] } = {}) {
   return { n, title, state, item, openBlockers, blockers: [], children: [] };
 }
@@ -112,8 +110,6 @@ void test('no children gives an empty array', () => {
   assert.deepEqual(boardJson(issue({ n: 4 }), []).children, []);
 });
 
-// ensureItem with a fake gh: `state.onBoard` says whether the issue has its item. `onAdd` runs on each
-// item-add and may flip onBoard or throw; `showAfterReads` makes the item appear on that re-read.
 function ensureCfg() {
   return {
     repo: 'o/r',
@@ -305,9 +301,7 @@ function extractGraphqlOptionNames(args) {
         if (Array.isArray(parsed) && parsed.every((o) => typeof o?.name === 'string')) {
           return parsed.map((o) => o.name);
         }
-      } catch {
-        // Ignore non-JSON args.
-      }
+      } catch {}
     }
   }
   return [];
@@ -710,9 +704,7 @@ function makeSkillLink(t, targetDir, linkName) {
     } catch {
       try {
         rmdirSync(linkPath);
-      } catch {
-        // Already removed.
-      }
+      } catch {}
     }
     rmSync(dir, { recursive: true, force: true });
   });

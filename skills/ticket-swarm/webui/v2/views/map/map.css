@@ -1,4 +1,3 @@
-/* The Map view; sizes and colours of docs/mock.html. */
 .map {
   min-width: 0;
 }
@@ -16,7 +15,6 @@
   background: var(--canvas);
 }
 
-/* The count of a filter, hidden when the filter keeps nothing. */
 .map-head .seg b {
   color: var(--blue);
 }
@@ -25,7 +23,6 @@
   display: none;
 }
 
-/* The state colours as dots: each has its word as a tooltip. */
 .legend {
   display: flex;
   gap: var(--space-2);
@@ -85,7 +82,6 @@
   text-decoration: underline;
 }
 
-/* The branch line from the trunk, in the colour of the lane. */
 .lane::before {
   content: '';
   position: absolute;
@@ -181,7 +177,6 @@
   margin-left: auto;
 }
 
-/* The hive of a lane, along its bottom: its orchestrator, its slot stepper and its slots. */
 .lane-hive {
   flex: 0 0 100%;
   margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
@@ -338,13 +333,11 @@ a.mini:hover {
   white-space: nowrap;
 }
 
-/* The phase track of a mini node: thinner, in the colour of its state. */
 .mini .progress {
   --fill: var(--st);
   height: 0.1875rem;
 }
 
-/* The orbs of the agents at work on a ticket, at the corner of its node: they hover there like bees. */
 .bees {
   display: flex;
   position: absolute;
@@ -362,7 +355,6 @@ a.mini:hover {
   box-shadow: 0 0 0 1px var(--line);
 }
 
-/* Every bee drifts on the same small, slow loop, a step behind the one before it. An idle bee drifts slower. */
 @media (prefers-reduced-motion: no-preference) {
   .bee {
     animation: bee 4s ease-in-out infinite;
@@ -486,7 +478,6 @@ a.mini:hover {
   font-size: var(--text-small);
 }
 
-/* The section label is a shell class; here it keeps its room above and below. */
 .caps {
   margin: var(--space-4) 0 var(--space-1);
 }
@@ -497,7 +488,6 @@ a.mini:hover {
   gap: var(--space-2);
 }
 
-/* One column per number: the Shipped lines read as a table. */
 .commit {
   position: relative;
   display: grid;
@@ -514,7 +504,6 @@ a.mini:hover {
   text-decoration: none;
 }
 
-/* A merged feature is a commit dot on the trunk. */
 .commit::before {
   content: '';
   position: absolute;
@@ -539,7 +528,6 @@ a.mini:hover {
   text-align: right;
 }
 
-/* The logo alone names the Provider of a Shipped line; its name is the tooltip. */
 .commit .provider-tag {
   gap: 0;
   font-size: 0;
@@ -583,7 +571,6 @@ a.commit:focus-visible b {
   text-decoration: underline;
 }
 
-/* The mark of a line that opens outside the app. A touch screen has no hover: it shows it always. */
 .commit > svg {
   flex: none;
   width: 0.875rem;
@@ -625,7 +612,6 @@ a.commit:focus-visible > svg {
   color: var(--purple);
 }
 
-/* A stuck landing wins over the purple of an open PR. */
 .land[data-landing='bad'] {
   border-color: var(--red);
 }

@@ -1,14 +1,11 @@
-// The graph of a Map lane: columns by dependency depth and the edges between the mini nodes. SPEC section 4.7.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { layout } from './graph.mjs';
 
-/** A ticket of the view model, with the fields a graph reads. */
 const ticket = (n, ...blockedBy) => ({ n, title: `Ticket ${n}`, state: 'Ready', blockedBy });
 
 const columns = ({ nodes }) => Object.fromEntries(nodes.map((node) => [node.n, node.col]));
 
-/** The edges as `from>to`, with `~` after one that skips a column; sorted. */
 const links = ({ edges }) => edges.map((e) => `${e.from}>${e.to}${e.skips ? '~' : ''}`).toSorted();
 
 function assertCells({ nodes }) {

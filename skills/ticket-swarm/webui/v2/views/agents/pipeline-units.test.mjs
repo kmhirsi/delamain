@@ -1,4 +1,3 @@
-// What an edit leaves of a unit: a part that changes nothing is not written.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unitEdit } from './pipeline-units.mjs';

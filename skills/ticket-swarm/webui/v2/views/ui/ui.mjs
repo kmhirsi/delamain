@@ -1,7 +1,3 @@
-// The UI view of the Delamain Web UI: the rules of the interface, as a brand guideline. The mark and its lockups, the
-// colours with their meaning and their measured contrast, the type, the space, the components (drawn with the
-// classes and the marks of the app itself), the motion, the words, and the files. It shows no data of a run: the
-// values come from the stylesheet of the shell. SPEC section 5.15.
 import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
 import { ICONS, LOGOS, h, icon } from '../../shell/dom.mjs';
 import { LANGUAGES, logoOf } from '../codebase/codebase-language.mjs';
@@ -39,7 +35,6 @@ import { KINDS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 import { readScale, readTokens } from './ui-read.mjs';
 import { GROUPS, SCALE, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
 
-/** The sections of the view, by group of the rail: `[id, name]`. The address of one is `#ui/<id>`. */
 const RAIL = [
   [
     'Identity',
@@ -73,12 +68,8 @@ const THEMES = [
   ['light', 'Light'],
   ['dark', 'Dark'],
 ];
-/** Where the shell keeps the theme a person chose. */
 const THEME_KEY = 'webui.theme';
-/** How long a Copy button says what it did, in ms. */
 const SAID = 1600;
-
-// ---- Identity
 
 function markSection() {
   const sizes = [
@@ -215,8 +206,6 @@ function lockupSection() {
   );
 }
 
-// ---- Foundations
-
 function colourRow(row) {
   return h(
     'tr',
@@ -283,10 +272,8 @@ function colourSection(rows) {
   );
 }
 
-/** A token of shape, space or type with the value the stylesheet gives it: `--text-body 0.8125rem`. */
 const scaled = (scale, token) => `--${token} ${scale[token] || '(not read)'}`;
 
-/** The pixels of a length in rem or px, as the 4 px grid counts them. */
 const pixels = (length) => (length.endsWith('rem') ? Number.parseFloat(length) * 16 : Number.parseFloat(length));
 
 function typeSection(scale) {
@@ -343,7 +330,6 @@ function typeSection(scale) {
   );
 }
 
-/** A card of the Space and shape section: a label, then what it shows. */
 const card = (label, ...body) => h('div', { class: 'ui-card' }, h('h3', { class: 'ui-label' }, label), ...body);
 
 function spaceSection(scale) {
@@ -437,8 +423,6 @@ function spaceSection(scale) {
   );
 }
 
-// ---- Expression
-
 const chip = (tone, text, fill = null) => h('span', { class: 'chip', 'data-tone': tone, 'data-fill': fill }, text);
 const node = (tone, title, text, held) =>
   h(
@@ -454,7 +438,6 @@ const BRANCH_WHY =
 const STRIP_WHY =
   'One line under the title bar, owned by the shell, while the tab views a branch that is not checked out: Home, Health and Architecture show that branch, read from git, and the other views say they show the checkout. A quiet line, not a warning; its button goes back to the checkout. On Health, a row that is the same on every branch wears the grey this machine chip.';
 
-/** A sample of what an agent writes, for the markdown sample. */
 const MARKDOWN_SAMPLE = [
   '### Round 2',
   '',
@@ -466,17 +449,14 @@ const MARKDOWN_SAMPLE = [
   '> Keep the radius of a card at 12 px.',
 ].join('\n');
 
-/** The gate of each runner label: a count, a guess from a past run, and a pass. */
 const RUNNER_GATES = {
   gates: { mode: 'count', pct: 62, done: 62, total: 100, cmd: 'npm run test:unit' },
   catchup: { mode: 'estimate', pct: 40, eta: 95e3, cmd: 'npm run check' },
   end: { mode: 'pass', pct: 100, total: 412, cmd: 'npm test' },
 };
 
-/** The cell of an orchestrator, full or compact, drawn by the hive. */
 const hiveCell = (orch, compact) => orchCells({ hive: { orchestrators: [orch] } }, { compact, redraw() {} })[0];
 
-/** One orchestrator in each state, and one runner at each gate, in hive bars that do not stick to the page. */
 function hiveSample() {
   const orchs = Object.keys(STATUS).map((state, i) => ({
     parent: 402 + i,
@@ -494,7 +474,6 @@ function hiveSample() {
   ];
 }
 
-/** A stamp as the shell draws it, in its place instead of on a node. */
 function stampSample(entry, kind, options) {
   const el = stampOf(entry, kind, options);
   el.classList.add('ui-stamp');
@@ -505,14 +484,12 @@ const AGO = (minutes) => new Date(Date.now() - minutes * 60e3).toISOString();
 const SOON = (minutes) => new Date(Date.now() + minutes * 60e3).toISOString();
 const PR_SAMPLE = 'https://github.com/owner/name/pull/9';
 
-/** The Inbox tray of `data`, drawn by the shell as a picture. */
 function trayOf(data) {
   const el = h('div', { class: 'popover ui-tray' });
   drawInboxTray(el, data, { post: () => Promise.resolve(true), sample: true });
   return el;
 }
 
-/** The Inbox tray with things that need the owner and things for information, and the tray with neither. */
 function trayPictures() {
   const model = {
     inbox: [
@@ -558,7 +535,6 @@ function trayPictures() {
   return [trayOf(model), trayOf({ inbox: [], shipped: [], hive: {} })];
 }
 
-/** The repo menu with a repo open here, one that runs, one that does not, and a refused open, from a fake server. */
 function repoPictures() {
   const repos = [
     { name: 'delamain', root: 'C:\\Users\\Khalil\\Documents\\repos\\delamain', current: true, running: true },
@@ -574,7 +550,6 @@ function repoPictures() {
   const menu = (refuse) => {
     const el = h('div', { class: 'popover ui-repo-pop' });
     const { draw } = repoMenu(el, { ask, go() {} });
-    // The refusal comes from the menu itself: a folder is typed and sent, and the fake server turns it down.
     void draw().then(() => {
       if (refuse) {
         el.querySelector('.repo-path').value = 'C:\\no\\repo';
@@ -593,10 +568,8 @@ const PLAN_PROVIDERS = [
   { id: 'antigravity', displayName: 'Antigravity' },
 ];
 
-/** A plan window as the stream of a Provider names it, `used` of it spent. */
 const windowOf = (name, used, extra) => ({ name, used, spendUsd: used * 40, resetsAt: NOW_PLUS(4), ...extra });
 
-/** The model of the shell with these plan windows of the default Provider. */
 const planModel = (windows) => ({
   providers: PLAN_PROVIDERS,
   defaultProvider: 'claude',
@@ -605,7 +578,6 @@ const planModel = (windows) => ({
   status: { providers: [{ provider: 'claude', spendPerHour: 3.2 }] },
 });
 
-/** The usage panel of `data`, on the tab of Provider `chosen`, drawn by the shell as a picture. */
 function usagePanelOf(data, chosen) {
   const el = h('div', { class: 'popover ui-usage-pop' });
   const inner = h('div', { class: 'ui-usage' });
@@ -614,7 +586,6 @@ function usagePanelOf(data, chosen) {
   return el;
 }
 
-/** The usage panel: windows in every tone with their stop lines, and a Provider with no reading. */
 function usagePictures() {
   return [
     usagePanelOf(
@@ -630,21 +601,18 @@ function usagePictures() {
   ];
 }
 
-/** The three tiers of a Provider, the last as the CLI lists it or not. */
 const tiersOf = (listed) => [
   { tier: 'tier1', model: 'tier1', label: 'Tier 1', listed: true },
   { tier: 'tier2', model: 'tier2', label: 'Tier 2', listed: true },
   { tier: 'tier3', model: 'tier3', label: 'Tier 3', listed },
 ];
 
-/** The Provider menu of `providers`, drawn by the shell as a picture. */
 function providerMenuOf(providers, defaultProvider) {
   const el = h('div', { class: 'popover ui-provider-pop' });
   drawProviderMenu(el, { providers, defaultProvider }, () => Promise.resolve(true));
   return el;
 }
 
-/** The Provider menu: the default selected, one unavailable with its fix, and one in Turbo mode. */
 function providerPictures() {
   const claude = { id: 'claude', displayName: 'Claude Code', available: true, models: tiersOf(true) };
   const antigravity = {
@@ -666,7 +634,6 @@ function providerPictures() {
   return [providerMenuOf([claude, antigravity], 'claude'), providerMenuOf([claude, turbo], 'antigravity')];
 }
 
-/** The branch picker of the title bar, viewing a branch that is not checked out, drawn by its own code. */
 function branchSample() {
   const head = {
     sha: '3f9c2a14e0',
@@ -689,7 +656,6 @@ function branchSample() {
   ];
 }
 
-/** The branch strip of the shell, on a view that follows the branch and on one that shows the checkout. */
 function stripSample() {
   const head = {
     sha: '3f9c2a14e0',
@@ -1127,9 +1093,6 @@ function componentsSection() {
   );
 }
 
-// ---- Orbs and the gate
-
-/** Whose work each pattern of the orb is. */
 const ORB_WORK = {
   working: 'Coder: writes the code of a ticket',
   composing: 'Tester: writes the tests of a ticket',
@@ -1142,7 +1105,6 @@ const ORB_WORK = {
   breathing: 'No role: the mark of a role, and the brand',
 };
 const MODEL_NAMES = ['tier1', 'tier2', 'tier3'];
-/** The sizes of the orb, in px, and where each one is. */
 const ORB_SIZES = [
   [20, 'A ticket node; each agent at the corner of a mini node; a lookup of the assistant'],
   [22, 'An agent of a stage card (Agents)'],
@@ -1152,7 +1114,6 @@ const ORB_SIZES = [
   [40, 'A cell of the hive bar; the orchestrator of a lane'],
   [96, 'The session while Claude writes the next round (Plan); the Retro card (Insights)'],
 ];
-/** The modes of the gate mark: `[mode, what it says, a gate in that mode]`. */
 const GATE_MODES = [
   [
     'count',
@@ -1171,10 +1132,8 @@ const GATE_SIZES = [
   ['big', '108 px: the Inspector'],
 ];
 
-/** The role whose pattern `pattern` is, for the name of its orb; the pattern itself for one that is no role. */
 const roleOf = (pattern) => Object.keys(PATTERNS).find((role) => PATTERNS[role] === pattern) ?? pattern;
 
-/** A table of the UI view: its caption, the heads of its columns, and its rows. */
 const grid = (caption, heads, rows) =>
   h(
     'table',
@@ -1304,7 +1263,6 @@ function motionSection() {
   );
 }
 
-/** A table of two columns, with its caption. */
 const wordsTable = (caption, heads, lines, className) =>
   h(
     'table',
@@ -1346,9 +1304,6 @@ function wordsSection() {
   );
 }
 
-// ---- Files
-
-/** A button that copies what `text()` gives, and says for a moment that it did. */
 function copyButton(label, text) {
   const button = h('button', { type: 'button', 'data-kind': label }, label);
   button.addEventListener('click', async () => {
@@ -1468,7 +1423,6 @@ function assetsSection(values, scale) {
 
 const hexOfToken = (values, scheme, token) => hexOf(values[scheme]?.[token]);
 
-/** The languages of the passport whose logo the Codebase view does not show already, each logo file once. */
 function passportLanguages() {
   const shown = new Set(LANGUAGES.map(({ id }) => logoOf(id)));
   const seen = new Map();
@@ -1481,7 +1435,6 @@ function passportLanguages() {
   return [...seen.values()];
 }
 
-/** Every logo of a group, by its name, each a link that downloads its file. */
 const logoStrip = (logos) =>
   h(
     'ul',
@@ -1500,12 +1453,8 @@ const logoStrip = (logos) =>
     ),
   );
 
-// ---- Exceptions
-
-/** Where the stylesheets of the app are served: a stylesheet's name in the rules is its path under it. */
 const V2 = '/v2/';
 
-/** The rules of every stylesheet the page loads from the app, read again from the server, as the rule test reads them. */
 async function loadedRules() {
   const hrefs = [...document.styleSheets]
     .map((sheet) => sheet.href && new URL(sheet.href))
@@ -1522,7 +1471,6 @@ async function loadedRules() {
   return texts.flat();
 }
 
-/** One kind of the ratchet: its count now against the approved count, and each value written by hand. */
 function kindRow(kind, found) {
   const mine = found.filter((one) => one.kind === kind);
   const count = countsOf(mine)[kind];
@@ -1559,7 +1507,6 @@ function kindRow(kind, found) {
   );
 }
 
-/** The kinds of the ratchet, read from the stylesheets the page loads, into `list`; a banner over it if one is over. */
 async function fillRatchet(list, banner) {
   try {
     const found = handWritten(await loadedRules());
@@ -1621,8 +1568,6 @@ function exceptionsSection() {
   );
 }
 
-// ---- The view
-
 function themeNow() {
   const { theme } = document.documentElement.dataset;
   return theme === 'light' || theme === 'dark' ? theme : 'system';
@@ -1670,10 +1615,8 @@ function rail(current) {
 
 const SECTIONS = RAIL.flatMap(([, links]) => links.map(([id]) => id));
 
-/** The section the address names; the first one for none or for one that is not there. */
 const sectionOf = (arg) => (SECTIONS.includes(arg) ? arg : SECTIONS[0]);
 
-/** Marks the section of the address in the rail, and scrolls to it when the address names one. */
 function reveal(root, arg) {
   const current = sectionOf(arg);
   for (const link of root.querySelectorAll('.ui-rail a')) {
@@ -1690,10 +1633,6 @@ function reveal(root, arg) {
   }
 }
 
-/**
- * The UI view. The page does not depend on the model, so a new model keeps what is drawn (and where it is
- * scrolled): only the section of the address changes.
- */
 export function render(el, _model, nav) {
   const arg = nav?.view === 'ui' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;
   const drawn = el.querySelector(':scope > .ui');

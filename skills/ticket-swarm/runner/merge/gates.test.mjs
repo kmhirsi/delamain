@@ -1,4 +1,3 @@
-// The slow tests of this subject are in gates.e2e.test.mjs.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -65,7 +64,6 @@ void test('a gate that fails again after a tester-only round goes to every worke
 const CODER_FILE = 'ticket-swarm/runner/merge/gates.mjs';
 const TESTER_FILE = 'ticket-swarm/runner/merge/gates.test.mjs';
 
-/** `gateRoles` of a pipeline with `workers`, for a gate output that names `files`. */
 function gateRolesOf(files, { workers = ['coder', 'tester'], lastGate } = {}) {
   const T = { lastGate };
   const self = {
@@ -112,7 +110,6 @@ void test('with no coder worker, an unclear gate failure goes to every worker', 
   assert.deepEqual(gateRolesOf([CODER_FILE, TESTER_FILE], { workers }), workers);
 });
 
-/** `handoffTo` of a coder + tester ticket whose blocker names `files`. */
 function handoffOf(files, { role = 'coder', handoffs } = {}) {
   const self = {
     t: () => ({ handoffs }),
@@ -144,14 +141,12 @@ void test('the board config of this repo runs one full test suite at a time (gat
 
 const gitIn = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' }).stdout.trim();
 
-/** The gate script: appends its arguments, one JSON line per run, to `runs.jsonl` next to it. */
 const GATE_SCRIPT = `
 import { appendFileSync } from 'node:fs';
 import path from 'node:path';
 appendFileSync(path.join(import.meta.dirname, 'runs.jsonl'), JSON.stringify(process.argv.slice(2)) + '\\n');
 `;
 
-/** A temp repo on branch `ticket/1`, cut from `base` which holds `files`, and the gate script outside it. */
 function ticketRepo(t, files) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gate-affected-'));
   const tools = mkdtempSync(path.join(tmpdir(), 'swarm-gate-script-'));
@@ -207,7 +202,6 @@ void test('failedTestFiles reads the files of node --test failures that exist un
 
 void test('failedTestFiles reads the absolute locations of TAP failures under the dir', (t) => {
   const { root } = ticketRepo(t, E2E_FILES);
-  // `node --test {files}` off a terminal prints TAP; YAML escapes each backslash of a Windows path.
   const at = (f) => path.join(root, f).replaceAll('\\', '\\\\');
   const out = [
     'not ok 615 - importGraph: lists every module',
@@ -228,7 +222,6 @@ void test('failedTestFiles reads the absolute locations of TAP failures under th
 
 void test('namedFiles reads escaped Windows separators in an assertion message as one', (t) => {
   const { root } = ticketRepo(t, E2E_FILES);
-  // node:assert quotes a string with each backslash escaped, as #295's architecture check printed it.
   const out =
     "+   'lib\\\\a.mjs imports ../webui/x.mjs',\n  location: 'lib\\a.test.mjs:3:1'\n see lib/a.mjs and gone/b.mjs";
   assert.deepEqual(namedFiles(out, root), ['lib/a.mjs', 'lib/a.test.mjs']);
@@ -256,7 +249,6 @@ void test('gateEnv carries SWARM_TEST_JOBS only when files is set', (t) => {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, undefined);
   mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
-  // Slots are capped at the CPU count, so a run on a small machine uses fewer.
   const slots = Math.min(4, availableParallelism());
   writeFileSync(path.join(root, '.claude', 'swarm', 'test-slots.json'), JSON.stringify({ files: slots }));
   assert.equal(gateEnv(root, 1).SWARM_TEST_JOBS, String(slots));

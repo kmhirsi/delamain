@@ -1,4 +1,3 @@
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -9,10 +8,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SWARM = fileURLToPath(new URL('../../swarm.mjs', import.meta.url));
 
-/**
- * A preload that fakes every `gh` call so no test reaches GitHub: it waits FAKE_GH_WAIT ms
- * (a runner that stays live meanwhile), then fails.
- */
 const FAKE_GH = `import cp from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 const wait = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Number(process.env.FAKE_GH_WAIT ?? 0));
@@ -28,7 +23,6 @@ for (const name of ['execFileSync', 'spawnSync', 'execFile', 'spawn']) {
 syncBuiltinESMExports();
 `;
 
-// cspell:ignore NOSYSTEM
 const BASE_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 const ENV = { ...BASE_ENV, GIT_CONFIG_GLOBAL: path.join(tmpdir(), 'no-such-gitconfig'), GIT_CONFIG_NOSYSTEM: '1' };
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, env: ENV, encoding: 'utf8', stdio: 'pipe' }).trim();
@@ -36,7 +30,6 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, env: ENV, encodin
 function identity(cwd) {
   git(cwd, 'config', 'user.name', 'T');
   git(cwd, 'config', 'user.email', 't@example.com');
-  // cspell:ignore gpgsign
   git(cwd, 'config', 'commit.gpgsign', 'false');
   git(cwd, 'config', 'core.hooksPath', path.join(cwd, 'no-hooks'));
 }
@@ -48,7 +41,6 @@ function commitFile(cwd, file) {
   return git(cwd, 'rev-parse', 'HEAD');
 }
 
-/** Windows holds a folder while a child process runs in it. A folder left in temp is no failure. */
 async function removeDir(dir) {
   try {
     await promises.rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
@@ -59,10 +51,6 @@ async function removeDir(dir) {
   }
 }
 
-/**
- * A clone `repo` of the bare `origin`. Origin's main has `merged` (work merged on GitHub) that the
- * clone never fetched; the clone's local main has its own commit `localOnly`: a stale, diverged main.
- */
 function fixture(t) {
   const top = mkdtempSync(path.join(tmpdir(), 'one-runner-'));
   t.after(async () => removeDir(top));
@@ -89,12 +77,10 @@ function fixture(t) {
   mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
   const preload = path.join(top, 'fake-gh.mjs');
   writeFileSync(preload, FAKE_GH);
-  // CI has no claude CLI. No agent starts here: the faked `gh` fails first.
   const env = { ...ENV, CLAUDE_BIN: process.execPath, NODE_OPTIONS: `--import ${pathToFileURL(preload).href}` };
   return { root, origin, start, merged, localOnly, env };
 }
 
-/** Start `swarm.mjs <args>` in the repo. Resolves with its exit code and output; killed after `ms`. */
 function swarm({ root, env }, args, { wait = 0, ms = 60e3 } = {}) {
   const child = spawn(process.execPath, [SWARM, ...args, '--no-install'], {
     cwd: root,
@@ -115,7 +101,6 @@ function swarm({ root, env }, args, { wait = 0, ms = 60e3 } = {}) {
   return { pid: child.pid, done };
 }
 
-/** True when the output of run `x` names the runner `other`. */
 const names = (x, other) => x.out.includes(String(other.pid));
 
 const aliveFile = (root, key) => path.join(root, '.claude', 'swarm', `${key}.alive`);

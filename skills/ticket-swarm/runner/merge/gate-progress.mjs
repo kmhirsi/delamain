@@ -1,16 +1,12 @@
-// Live progress of the gates of one `runChecks`: `.claude/swarm/gates/<key>-<label>.json`, read by the Web UI.
-// Finished commands also leave their time in `.claude/swarm/gate-times.jsonl` (the last 20 lines per command).
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { readText, writeAtomic } from '../files.mjs';
 
 const PREFIX = '# swarm-progress ';
-/** The line `swarm.mjs lock --announce` prints once it holds the lock; the command starts right after it. */
 export const LOCK_TAKEN = '# swarm-lock taken';
 const KEEP_RECENT = 6;
 const KEEP_TIMES = 20;
 
-/** A function that takes stream chunks and calls `onLine(text)` for each whole line; a line can span chunks. */
 export function lineSplitter(onLine) {
   let rest = '';
   return (chunk) => {
@@ -23,7 +19,6 @@ export function lineSplitter(onLine) {
   };
 }
 
-/** The event object of a `# swarm-progress {json}` line; null for any other line or bad JSON. */
 export function parseProgress(line) {
   const text = String(line).trim();
   if (!text.startsWith(PREFIX)) {
@@ -37,7 +32,6 @@ export function parseProgress(line) {
   }
 }
 
-/** The median time of the passing runs of `cmd` in the parsed `lines` of gate-times.jsonl; undefined with none. */
 export function estimateMs(lines, cmd) {
   const times = lines
     .filter((l) => l && l.cmd === cmd && l.ok === true && Number.isFinite(l.ms))
@@ -62,12 +56,7 @@ const parseLines = (text) =>
       }
     });
 
-/**
- * The progress of the gate commands `cmds` for run `key` and `label`, under swarm dir `dir`. `now` is the clock;
- * the file is written at most once per `writeEvery` ms, but `finish`, `cached` and `end` always write.
- */
 export function gateProgress({ dir, key, label, cmds, now = Date.now, writeEvery = 1000 }) {
-  // without a swarm dir (a bare gate object) there is nothing to write: progress stays in memory
   const live = typeof dir === 'string' && dir !== '';
   const file = live ? path.join(dir, 'gates', `${key}-${label}.json`) : '';
   const timesFile = live ? path.join(dir, 'gate-times.jsonl') : '';
@@ -100,9 +89,7 @@ export function gateProgress({ dir, key, label, cmds, now = Date.now, writeEvery
     try {
       mkdirSync(path.dirname(file), { recursive: true });
       writeAtomic(file, JSON.stringify(state));
-    } catch {
-      // progress is a display only: a failed write never fails a gate
-    }
+    } catch {}
   };
 
   const remember = (entry) => {
@@ -131,14 +118,10 @@ export function gateProgress({ dir, key, label, cmds, now = Date.now, writeEvery
             .join('\n')}\n`,
         );
       }
-    } catch {
-      // the history is an estimate only
-    }
+    } catch {}
   };
 
   return {
-    // `locked`: the command waits for a lock first. It stays `wait`, with `cmdStartedAt` 0, until `line` reads the
-    // LOCK_TAKEN line: the time spent waiting is not test time.
     start(i, { locked = false } = {}) {
       const cmd = cmds[i];
       const expect = estimateMs(parseLines(readText(timesFile)), cmd);

@@ -1,6 +1,3 @@
-// The orchestrator processes: their records, their start and end, and the messages that wait for a turn to end.
-// A Provider with live input runs one long-lived process that takes each message on an inbox file; any other
-// starts a turn per message, and a message waits in a queue while a turn runs.
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, writeFileSync } from 'node:fs';
 import { uptime } from 'node:os';
 import path from 'node:path';
@@ -12,27 +9,13 @@ import { INBOX_ENV } from '../../runner/interface-processes.mjs';
 import { turnState } from '../../agent-streams/stream/stream.mjs';
 import { readPart } from '../model/webui-transcripts.mjs';
 
-/** @typedef {{ sessionId: string | null, stream: string, startedAt: string, provider?: string }} Session */
-/** @typedef {Session & { parent: number, pid: number, model?: string, mode?: 'orch' | 'chat', stopped?: boolean,
- *   moved?: boolean, ledger?: boolean, earlier?: Session[], ended?: boolean, newSession?: boolean,
- *   permissionMode?: string,
- *   runner?: { death: string | null, restarts: number, asked?: boolean, question?: string } }} Orch */
-/** @typedef {{ mediaType: string, data: string }} Image */
-/** @typedef {'live' | 'idle' | 'ended' | 'stopped' | 'dead'} OrchState */
-
-/** The start of a message that the Web UI itself sends: its turn is one of the Orchestrator, not a chat. */
 export const NOTICE = 'Swarm watch:';
 
-/**
- * The prompt that starts the orchestrator of `parent`, whose runner then uses Provider `provider`; `note` is the
- * owner's note to it.
- */
 export const orchPrompt = (parent, provider, note) => {
   const command = `/orchestrate-parent ${parent} --provider ${provider}`;
   return note ? `${command}\n\nNote from the owner: ${note}` : command;
 };
 
-/** A request that the orchestrators refuse, with its HTTP status. */
 export class OrchError extends Error {
   constructor(status, message) {
     super(message);
@@ -49,30 +32,25 @@ function safeConfig(root) {
   }
 }
 
-/** The Provider `id` of the repo `root`; its default for a record that has none. */
 function providerOf(root, id) {
   return getProvider(safeConfig(root), id);
 }
 
-/** The line that keeps the owner's message in the stream: headless print turns do not write it. */
 function userLine(text, sessionId) {
   const line = { type: 'user', message: { role: 'user', content: text }, timestamp: new Date().toISOString() };
   return `\n${JSON.stringify(sessionId ? { ...line, session_id: sessionId } : line)}\n`;
 }
 
-/** The CLI binary of Provider `id` (else the repo default) for the repo `root`. */
 export function agentBin(root, id) {
   const cfg = safeConfig(root);
   const provider = getProvider(cfg, id);
   try {
     return provider.findBin(cfg);
   } catch {
-    // The start then fails with the error of the system.
     return provider.id;
   }
 }
 
-/** The records in `.claude/swarm/orch/`. */
 export function records(dir) {
   const file = (parent) => path.join(dir, `p${parent}.json`);
   return {
@@ -86,7 +64,6 @@ export function records(dir) {
   };
 }
 
-/** The record with the session id of its stream, written once the stream names it. */
 function withSession({ root, store }, record) {
   if (!record || record.sessionId) {
     return record;
@@ -101,16 +78,10 @@ function withSession({ root, store }, record) {
   return next;
 }
 
-/** The MCP tool timeout of a turn: 31 min for the Orchestrator, a day for a chat whose question waits. */
 const TOOL_TIMEOUT_MS = { orch: '1860000', chat: '86400000' };
 
-/** The autocompact window of an Orchestrator turn, in tokens: it compacts well before its context is full. */
 const ORCH_COMPACT_WINDOW = '150000';
 
-/**
- * The environment of a turn: it asks in the Web UI. The Orchestrator's turn (`orch`) takes the safe default of a
- * question after 30 min; a turn that the owner's message started (`chat`) waits for the answer.
- */
 function turnEnv(parent, mode = 'orch', inbox = null) {
   const env = {
     ...process.env,
@@ -122,7 +93,6 @@ function turnEnv(parent, mode = 'orch', inbox = null) {
   if (inbox) {
     env[INBOX_ENV] = inbox;
   }
-  // A headless turn asks as the Orchestrator by itself: only a chat names its mode.
   if (mode !== 'orch') {
     env.SWARM_ASK_MODE = mode;
   }
@@ -130,7 +100,6 @@ function turnEnv(parent, mode = 'orch', inbox = null) {
   return env;
 }
 
-/** Run the CLI of Provider `provider` detached, with its output in `stream`. `inbox` is its input file. Returns its pid. */
 function launch({ root, spawn, hosted, ended, changed }, { parent, provider, argv, stream, mode, inbox = null }) {
   providerOf(root, provider).prepareOrch?.({ root });
   const out = openSync(stream, 'a');
@@ -152,7 +121,6 @@ function launch({ root, spawn, hosted, ended, changed }, { parent, provider, arg
     ended.delete(`${parent}:${child.pid}`);
     child.on?.('exit', () => {
       ended.add(`${parent}:${child.pid}`);
-      // The queued message goes out, and the open pages see the end of the turn.
       changed();
     });
     child.unref?.();
@@ -163,7 +131,6 @@ function launch({ root, spawn, hosted, ended, changed }, { parent, provider, arg
   }
 }
 
-/** True while the process of `record` runs. One from before the last boot does not. */
 function isLive({ root, ended, alive }, record) {
   if (!record?.pid || ended.has(`${record.parent}:${record.pid}`)) {
     return false;
@@ -171,7 +138,6 @@ function isLive({ root, ended, alive }, record) {
   return processLive(root, record, alive);
 }
 
-/** True while `alive` finds the process of `record`, started or heard of since the last boot. */
 export function processLive(root, record, alive) {
   if (!record.pid) {
     return false;
@@ -180,11 +146,9 @@ export function processLive(root, record, alive) {
   return used > Date.now() - uptime() * 1000 && alive(record.pid);
 }
 
-/** True when the last turn in the stream of `record` ended with a result that is no error. */
 function endedWell(root, record) {
   const provider = providerOf(root, record.provider);
   const tail = readPart(path.resolve(root, record.stream), 64 * 1024, false);
-  // A live process that ended inside a turn never finished it, however early its last result.
   if (provider.capabilities?.liveInput && turnState(tail) === 'busy') {
     return false;
   }
@@ -192,10 +156,8 @@ function endedWell(root, record) {
   for (const line of lines.toReversed()) {
     const stream = line.includes('"result"') ? provider.readStream(line) : null;
     if (stream?.result) {
-      // Claude marks a failed turn in its result; Antigravity has only the `isError` of its stream.
       return stream.result.is_error !== true && stream.isError !== true;
     }
-    // The message that started the turn: no result follows it.
     if (line.includes('"type":"user"') && line.includes('"content":"')) {
       return false;
     }
@@ -203,11 +165,6 @@ function endedWell(root, record) {
   return false;
 }
 
-/**
- * What the orchestrator of `record` does. `idle`: its turn ended well. `dead`: its process is gone, and nobody
- * stopped or ended it.
- * @returns {OrchState}
- */
 function stateOf(ctx, record) {
   if (isLive(ctx, record)) {
     return 'live';
@@ -221,19 +178,14 @@ function stateOf(ctx, record) {
   return endedWell(ctx.root, record) ? 'idle' : 'dead';
 }
 
-/** `stateOf` for a reader of the files only, who saw no process end. */
 export const storedState = (root, record, alive) => stateOf({ root, alive, ended: new Set() }, record);
 
-/** How long a live process may wait with no turn before its input is closed and it exits. */
 export const IDLE_CLOSE_MS = 30 * 60 * 1000;
 
-/** True when Provider `id` of `root` runs one long-lived process that reads its messages from an inbox file. */
 const takesLiveInput = (root, id) => providerOf(root, id).capabilities?.liveInput === true;
 
-/** The inbox file of the live process that writes `stream` (a path of the record). */
 const inboxOf = (root, stream) => `${path.resolve(root, stream)}.in.jsonl`;
 
-/** True when `record` is of a live-input process that runs now, with an inbox that is open for a message. */
 function hasInbox(ctx, record) {
   return (
     Boolean(record) &&
@@ -244,10 +196,6 @@ function hasInbox(ctx, record) {
   );
 }
 
-/**
- * Whether `record` works: a live-input process whose stream ends inside a turn, or the process of a turn of any other
- * Provider.
- */
 function busyOf(ctx, record) {
   if (record && !takesLiveInput(ctx.root, record.provider)) {
     return isLive(ctx, record);
@@ -257,15 +205,10 @@ function busyOf(ctx, record) {
   );
 }
 
-/**
- * Start the live process of the session of `record` (a new session without `sessionId`): its first message is the
- * first line of a fresh inbox. Returns its pid.
- */
 function launchLive(ctx, { record, model, first, mode }) {
   const stream = path.resolve(ctx.root, record.stream);
   const provider = providerOf(ctx.root, record.provider).id;
   const inbox = inboxOf(ctx.root, record.stream);
-  // The host reads the inbox from its start: a file left from an earlier process is emptied.
   writeFileSync(inbox, '');
   const argv = ctx.argv.live({ sessionId: record.sessionId, model, provider, permissionMode: record.permissionMode });
   const pid = launch(ctx, { parent: record.parent, provider, argv, stream, mode, inbox });
@@ -273,7 +216,6 @@ function launchLive(ctx, { record, model, first, mode }) {
   return pid;
 }
 
-/** Start a turn of the session of `record` with `text`, as a live process that takes it first when it can. */
 function resume(ctx, record, text, images = []) {
   const stream = path.resolve(ctx.root, record.stream);
   const provider = providerOf(ctx.root, record.provider).id;
@@ -289,7 +231,6 @@ function resume(ctx, record, text, images = []) {
   ctx.store.put({ ...record, provider, pid, mode, stopped: false, newSession: false });
 }
 
-/** A stream file of `parent` that no session wrote yet. */
 function newStream(dir, parent, startedAt) {
   const name = `p${parent}-${startedAt.replaceAll(/[:.]/gu, '-')}`;
   let file = path.join(dir, `${name}.jsonl`);
@@ -299,10 +240,6 @@ function newStream(dir, parent, startedAt) {
   return file;
 }
 
-/**
- * Start a new orchestrator session on Provider `provider`, whose runner uses `run`, and return its record. `model`
- * is its CLI model; `choice` the one the owner picked, kept for a later session on another Provider.
- */
 function open(ctx, { parent, model, choice, provider, run = provider, note }) {
   mkdirSync(ctx.dir, { recursive: true });
   const startedAt = new Date().toISOString();
@@ -339,10 +276,6 @@ function start(ctx, { parent, model, choice, provider, note }) {
   return record;
 }
 
-/**
- * Replace the session of `old` with a new one (see `open`). The old one is ended and stays readable; the queued
- * messages go to the new one.
- */
 function move(ctx, old, next) {
   const { sessionId, stream, startedAt, provider, earlier = [] } = withSession(ctx, old);
   const record = open(ctx, { ...next, parent: old.parent });
@@ -355,10 +288,6 @@ function move(ctx, old, next) {
   ctx.store.put({ ...record, runner, ended, moved: record.provider !== next.run, earlier: [...earlier, session] });
 }
 
-/**
- * Bring a dead or stopped orchestrator back: resume its session, else start a new one (see `open`) that is marked
- * `newSession`.
- */
 function bringBack(ctx, parent, text, next) {
   const record = withSession(ctx, ctx.store.get(parent));
   if (!record) {
@@ -377,13 +306,8 @@ function bringBack(ctx, parent, text, next) {
   return { resumed: false };
 }
 
-/** The text of a message with `images`, which may have no words: the model needs a text block. */
 const wordsOf = (text, images) => text || (images.length > 0 ? 'See the attached image.' : '');
 
-/**
- * Send `text` (and `images`, for a Provider with live input) now: into the inbox of a live process at any time, else
- * as a new turn. A Provider with no live input queues it while a turn runs.
- */
 function send(ctx, parent, text, images = []) {
   const record = withSession(ctx, ctx.store.get(parent));
   if (!record) {
@@ -391,7 +315,6 @@ function send(ctx, parent, text, images = []) {
   }
   const words = wordsOf(text, images);
   if (hasInbox(ctx, record)) {
-    // The stream line first: its replay in the stream is then no second message.
     appendFileSync(path.resolve(ctx.root, record.stream), userLine(words, record.sessionId));
     appendFileSync(inboxOf(ctx.root, record.stream), inputLine(words, images));
     return { queued: false };
@@ -401,7 +324,6 @@ function send(ctx, parent, text, images = []) {
   }
   const queue = ctx.queues.get(parent) ?? [];
   if (isLive(ctx, record) || queue.length > 0) {
-    // A live process that is closing no longer takes input: the message waits for its end.
     if (images.length > 0) {
       throw new OrchError(409, 'The orchestrator is closing: send the image again in a moment.');
     }
@@ -415,7 +337,6 @@ function send(ctx, parent, text, images = []) {
   return { queued: false };
 }
 
-/** The record of `parent` whose live process takes input now, else a 409. */
 function liveRecord(ctx, parent) {
   const record = ctx.store.get(parent);
   if (!hasInbox(ctx, record)) {
@@ -424,14 +345,12 @@ function liveRecord(ctx, parent) {
   return record;
 }
 
-/** Interrupt the turn of the live process of `parent`. */
 function interrupt(ctx, parent) {
   const record = liveRecord(ctx, parent);
   appendFileSync(inboxOf(ctx.root, record.stream), interruptLine());
   return { interrupted: true };
 }
 
-/** Set the permission mode of `parent`: of its live process now, and of each process that resumes it. */
 function setMode(ctx, parent, mode) {
   if (!ORCH_MODES.includes(mode)) {
     throw new OrchError(400, `The permission mode must be one of ${ORCH_MODES.join(', ')}.`);
@@ -450,7 +369,6 @@ function setMode(ctx, parent, mode) {
   return { mode };
 }
 
-/** Ends the input of the live idle process of `record`: it exits, and the next message resumes its session. */
 function closeRecord(ctx, record) {
   if (busyOf(ctx, record)) {
     throw new OrchError(409, `The orchestrator of #${record.parent} is in a turn.`);
@@ -460,28 +378,20 @@ function closeRecord(ctx, record) {
   return { closing: true };
 }
 
-/** End the input of the idle live process of `parent`: it exits, and the next message resumes its session. */
 function idleClose(ctx, parent) {
   return closeRecord(ctx, liveRecord(ctx, parent));
 }
 
-/** Close each live process that has had no turn for `IDLE_CLOSE_MS` and waits for no message. */
 function closeIdle(ctx) {
   for (const record of ctx.store.all()) {
     const stale =
       hasInbox(ctx, record) && changedMs(path.resolve(ctx.root, record.stream)) < Date.now() - IDLE_CLOSE_MS;
-    // The record in hand is the one that was checked: a read of the store again may meet a file being written, and
-    // an error here would end the server.
     if (stale && !ctx.queues.has(record.parent) && !busyOf(ctx, record)) {
       closeRecord(ctx, record);
     }
   }
 }
 
-/**
- * Ends the orchestrator process only: no process tree, so the runner it started keeps running. `mark` goes to its
- * record: `stopped` by the owner, or `ended` with its feature. Neither starts again by itself.
- */
 function stop(ctx, parent, mark = { stopped: true }) {
   const record = ctx.store.get(parent);
   ctx.queues.delete(parent);
@@ -497,7 +407,6 @@ function stop(ctx, parent, mark = { stopped: true }) {
   return { stopped: live };
 }
 
-/** Send the next queued message of each orchestrator whose turn ended. */
 function drain(ctx) {
   closeIdle(ctx);
   for (const [parent, queued] of ctx.queues) {
@@ -505,7 +414,6 @@ function drain(ctx) {
     if (isLive(ctx, record)) {
       continue;
     }
-    // A notice of the Web UI does not bring a dead orchestrator back: the owner does.
     const dead = record && stateOf(ctx, record) === 'dead';
     const [text, ...rest] = dead ? queued.filter((t) => !t.startsWith(NOTICE)) : queued;
     if (text === undefined) {
@@ -528,17 +436,7 @@ function drain(ctx) {
   }
 }
 
-/**
- * The orchestrator processes of `ctx.root`. `argv` builds the CLI arguments of a Provider; `hosted` starts a process
- * that reads an inbox (`spawn` when absent).
- * @param {{ root: string, dir: string, store: ReturnType<typeof records>, spawn: Function, hosted?: Function,
- *   kill: (pid: number) => void, alive: (pid: number) => boolean, changed: () => void,
- *   argv: { start: (parent: number, model: string, provider: string, run: string, note?: string) => string[],
- *     resume: (sessionId: string, text: string, provider: string) => string[],
- *     live: (request: { sessionId: string | null, model?: string, provider: string, permissionMode?: string }) => string[] } }} options
- */
 export function processes(options) {
-  // `ended` holds `<parent>:<pid>` of each process that ended: the system can give its pid to another one.
   const ctx = {
     ...options,
     hosted: options.hosted ?? options.spawn,

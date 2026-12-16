@@ -1,16 +1,9 @@
-// What the Home view says about a view model: one tile per view of the status row, the one message of the agent
-// above the chat box, and the lines the chat sends with a message. No DOM. A tile only tells a state and opens its
-// view: nothing is managed from the Home view.
 import { healthMark, inboxCount } from '../../shell/status.mjs';
 import { sourcePending } from '../../shell/pending.mjs';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
-/**
- * The views of the status row, in the order of the activity bar: the axis name the owner reads, and the group it
- * stands in (`design`: what the product is; `build`: how it gets made; `watch`: how it goes).
- */
 export const AXES = [
   { view: 'inbox', name: 'Inbox', group: 'you' },
   { view: 'codebase', name: 'Architecture', group: 'design' },
@@ -25,7 +18,6 @@ export const AXES = [
 
 const features = (model, lane) => (model.features ?? []).filter((f) => f.lane === lane);
 
-/** The one line and the tone of each view, by view. `drafts` is the count of plan drafts; null while unread. */
 const LINES = {
   inbox: (model) => {
     const n = inboxCount(model);
@@ -78,12 +70,6 @@ const LINES = {
   insights: (model) => ({ line: `${money(model.status?.spendToday)} today`, tone: 'grey' }),
 };
 
-/**
- * The tiles of the status row.
- * @param {object} model the view model
- * @param {{ drafts?: number | null }} [extra] the count of plan drafts
- * @returns {{ view: string, name: string, group: string, hash: string, line: string, tone: string }[]}
- */
 export function tilesOf(model, extra = {}) {
   return AXES.map(({ view, name, group }) => {
     const { line, tone } = LINES[view](model, extra);
@@ -91,13 +77,6 @@ export function tilesOf(model, extra = {}) {
   });
 }
 
-/**
- * The one message of the agent above the chat box: what matters most now, and the view that holds it (null with
- * none). A repo with nothing in progress gets the first step.
- * @param {object} model
- * @param {{ drafts?: number | null }} [extra]
- * @returns {{ text: string, view: string | null }}
- */
 export function briefOf(model, extra = {}) {
   const tiles = new Map(tilesOf(model, extra).map((t) => [t.view, t]));
   const waits = inboxCount(model);
@@ -129,10 +108,8 @@ export function briefOf(model, extra = {}) {
 
 const any = (list) => (list ?? []).length > 0;
 
-/** True when the repo has no feature, no run and no draft yet: the Home view welcomes, and offers the first step. */
 export function isFresh(model, extra = {}) {
   return !any(model.features) && !any(model.runs) && !any(model.shipped) && !(extra.drafts > 0);
 }
 
-/** The lines a chat message brings: what the status row shows now, one line per view. */
 export const contextLines = (model, extra = {}) => tilesOf(model, extra).map((t) => `${t.name}: ${t.line}`);

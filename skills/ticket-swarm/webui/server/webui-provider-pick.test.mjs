@@ -1,4 +1,3 @@
-// The Provider picker of Delegate: availability, the locked Provider, the picker state and the start.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,18 +17,14 @@ const SKILLS_DIR = path.join(import.meta.dirname, '..', '..', '..');
 const SKILL_NAMES = readdirSync(SKILLS_DIR, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
-// The checks of a named Provider run in a child process, which registers the stand-in itself.
 const REGISTER = pathToFileURL(path.join(import.meta.dirname, '../..', 'fixtures', 'stand-in-register.mjs')).href;
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'];
 
-// The modules under test load in each test, so one that is missing fails only its own tests.
-// No model list is asked of a CLI: a refresh left running would hold the working folder of the test.
 const noList = () => null;
 const status = async (root, cfg, options) =>
   (await import('../model/webui-providers.mjs')).providerStatus(root, cfg, { models: noList, ...options });
 
 const cleanups = new WeakMap();
-/** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */
 function defer(t, fn) {
   if (!cleanups.has(t)) {
     const stack = [];
@@ -49,7 +44,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** Sets the environment for test `t`; `undefined` removes a variable. */
 function setEnv(t, values) {
   for (const [key, value] of Object.entries(values)) {
     const before = process.env[key];
@@ -70,7 +64,6 @@ function write(file, text = '') {
   writeFileSync(file, text);
 }
 
-/** Installs what `delamain init --target <id>` installs, as far as a check looks. */
 function installSkills(root, id) {
   for (const name of SKILL_NAMES) {
     write(path.join(root, `.${id}`, 'skills', name, 'SKILL.md'), `---\nname: ${name}\n---\n`);
@@ -82,7 +75,6 @@ function installSkills(root, id) {
   }
 }
 
-/** The stand-in is checked as Claude Code is: `node auth status` runs the `auth.js` of the working folder. */
 function signIn(t) {
   const dir = tempDir(t, 'provider-pick-cli-');
   write(
@@ -95,9 +87,6 @@ function signIn(t) {
   defer(t, () => process.chdir(before));
 }
 
-/**
- * A repo with its own empty user home. Node stands in for every CLI: it answers `--version`.
- */
 function makeRepo(t, { provider = 'claude', installed = [] } = {}) {
   const home = tempDir(t, 'provider-pick-home-');
   setEnv(t, { HOME: home, USERPROFILE: home, CLAUDE_BIN: undefined });
@@ -110,7 +99,6 @@ function makeRepo(t, { provider = 'claude', installed = [] } = {}) {
   write(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify(cfg));
   signIn(t);
   setEnv(t, { NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${REGISTER}` });
-  // The recorded health has a failing blocking check, which would turn every Start off.
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
   data.health.checks = data.health.checks.filter((c) => !(c.blocking && c.status === 'fail'));
@@ -212,7 +200,6 @@ void test('runChecks with provider claude looks for the claude skills', (t) => {
   assert.equal(skills().status, 'pass', skills().detail);
 });
 
-/** The first model of the event stream that has the features and the health result. */
 async function firstModel(url) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 10e3);
@@ -243,7 +230,6 @@ const exec = async () => {
   return { code: 0, out: '' };
 };
 
-/** A server on the repo that starts no process: `spawned` holds each one it was asked to start. */
 async function webui(t, repo) {
   const spawned = [];
   const spawn = (command, argv) => {
@@ -251,7 +237,6 @@ async function webui(t, repo) {
     return { pid: process.pid, on: () => {}, unref: () => {} };
   };
   const { root, home } = repo;
-  // A list is cached for each Provider, so the server asks no CLI: that would hold the working folder.
   for (const id of listProviders()) {
     cachedModels(getProvider(repo.cfg, id), repo.cfg, { list: async () => [] });
   }
@@ -273,7 +258,6 @@ async function webui(t, repo) {
   return { model, post, spawned };
 }
 
-/** The saved state of run `p<parent>` of Provider `provider`, with one ticket per phase. */
 function seedRun(root, parent, provider, phases) {
   const tickets = Object.fromEntries(
     phases.map((phase, i) => [201 + i, { phase, failures: 0, rounds: 1, rows: [], findings: [] }]),
@@ -325,7 +309,6 @@ const start = (more = {}) => ({ action: 'start', parent: 200, model: 'tier3', ..
 const isStandIn = ({ argv }) => argv.some((a) => a.includes('--provider standin'));
 
 void test('start with provider standin runs its checks and starts it on a claude repo', async (t) => {
-  // The default Provider has a CLI that does not run: its checks must not stop a stand-in start.
   const repo = makeRepo(t, { provider: 'claude', installed: ['claude'] });
   const broken = path.join(repo.root, 'broken-claude');
   write(broken);
@@ -357,7 +340,6 @@ void test('start refuses a Provider whose skills are not installed', async (t) =
 
 void test('start refuses a Provider whose CLI does not run', async (t) => {
   const repo = makeRepo(t, { provider: 'claude', installed: ['claude'] });
-  // The file exists, so it is found, but it is no program.
   const broken = path.join(repo.root, 'broken-standin');
   write(broken);
   repo.cfg.swarm.standinBin = broken;
@@ -388,7 +370,6 @@ void test('the Web UI data shows the Provider of each attempt, and the time and 
   defer(t, () => server.close());
   await server.loaded();
   const url = server.url.replace(/\/$/u, '');
-  // What the page gets of the ticket: its entry in the run and its detail.
   const abort = new AbortController();
   defer(t, () => abort.abort());
   const events = await fetch(`${url}/events?key=p312`, { signal: abort.signal });
@@ -436,7 +417,6 @@ void test('Antigravity with no skills is fixed by delamain init', async (t) => {
   assert.equal(p.fix, 'delamain init --target antigravity');
 });
 
-/** A repo where Antigravity is installed: node stands in for `agy`, and `agy usage` says it is signed in. */
 function makeAgyRepo(t) {
   const repo = makeRepo(t, { installed: ['claude'] });
   setEnv(t, { AGY_BIN: undefined });
@@ -452,7 +432,6 @@ function makeAgyRepo(t) {
 void test('an installed Antigravity can be picked, with no repair command', async (t) => {
   const { root, cfg } = makeAgyRepo(t);
   const providers = await status(root, cfg, { findBin: found });
-  // The picker turns this status into an option: v2/views/feature/provider-pick.test.mjs.
   const agy = byId(providers, 'antigravity');
   assert.deepEqual([agy.displayName, agy.available, agy.fix], ['Antigravity', true, null]);
 });

@@ -1,5 +1,3 @@
-// `panelOf(snapshot, target)` (#235, SPEC 5.10): the rows of the panel of a file and of a part. The snapshot is the
-// answer of the real `GET /codebase` on the architecture fixture repo with a quality record of its HEAD.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -68,7 +66,6 @@ after(() => {
   repo?.cleanup();
 });
 
-/** Every object and array in `value` that holds, as its own value, a string with the word `word`. */
 function holders(value, word, found = []) {
   if (value && typeof value === 'object') {
     const own = Object.values(value);
@@ -80,7 +77,6 @@ function holders(value, word, found = []) {
   return found;
 }
 
-/** The rows of one name only, as text. */
 const rowsOf = (rows, name) =>
   holders(rows, name)
     .map((row) => JSON.stringify(row))
@@ -126,7 +122,6 @@ void test('panelOf is pure: the same rows on each call, and the snapshot stays a
   assert.deepEqual(snapshot, copy);
 });
 
-/** A snapshot with one system outside and one kind of data, as `GET /codebase` gives them. */
 const OUTER = {
   files: [
     { path: 'core/board.mjs', part: 'Board' },

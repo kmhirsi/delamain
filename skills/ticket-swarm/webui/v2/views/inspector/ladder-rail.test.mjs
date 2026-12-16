@@ -1,5 +1,3 @@
-// The ladder rail: the 9 rungs of a ticket and the rungs left before a stop. SPEC section 4.2. The inspector in
-// the page is in inspector.test.mjs, which is at the line limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rungs } from './ladder-rail.mjs';

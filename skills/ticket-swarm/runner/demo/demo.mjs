@@ -1,5 +1,3 @@
-// One demo of a parent's milestone: two throwaway clones (base and head) under `.tmp-demo/p<parent>-<milestone>/`,
-// the `swarm-demonstrator` agent on them, and its proof record. `gc` removes the clones of a demo that ended.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,11 +8,9 @@ import { git as gitSync } from '../run-files/proc.mjs';
 import { nextAttempt, proofDir, proofPrText, validateProof, writeProof } from './proof.mjs';
 
 export const DEMO_ROLE = 'swarm-demonstrator';
-/** The demonstrator runs on Tier 3 whatever the ladder says. */
 const PINNED = { model: 'tier3', effort: 'high' };
 const MARKER = 'demo.json';
 
-/** The structured result of the demonstrator: a proof record, which `validateProof` checks in full. */
 export const DEMO_SCHEMA = {
   type: 'object',
   properties: {
@@ -36,7 +32,6 @@ export const DEMO_SCHEMA = {
   required: ['version', 'parent', 'milestone', 'attempt', 'head', 'base', 'verdict', 'scenarios', 'gaps'],
 };
 
-/** `pr`, `human:<n>` or `human-<n>` as the milestone of a proof record: `pr` or `human-<n>`. */
 export function milestoneName(at) {
   const value = String(at ?? '').trim();
   if (value === 'pr') {
@@ -51,7 +46,6 @@ export function milestoneName(at) {
 
 export const demoDir = (root, parent, milestone) => path.join(root, '.tmp-demo', `p${parent}-${milestone}`);
 
-/** The lines of the `## Acceptance` section of an issue body. */
 function acceptanceOf(body) {
   const lines = String(body ?? '').split(/\r?\n/u);
   const start = lines.findIndex((l) => /^#+\s*Acceptance\b/iu.test(l));
@@ -80,10 +74,6 @@ function childLines(child) {
   return [head, ...(items.length > 0 ? items.map((i) => `- ${i}`) : ['- (no acceptance items)'])];
 }
 
-/**
- * The demonstrator's prompt. `dir` is the demo folder: the clones are its `base` and `head` folders. `proof` (the
- * proof folder) and `attempt` are named when given.
- */
 export function demoPrompt({ parent, milestone, spec, children, base, head, dir, proof, attempt }) {
   const lines = [
     `Demo of parent #${parent}, milestone ${milestone}${attempt ? `, attempt ${attempt}` : ''}.`,
@@ -117,7 +107,6 @@ export function demoPrompt({ parent, milestone, spec, children, base, head, dir,
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
-/** The text of a `gh` result: a string, or `{ code, out, err }` (a failed call throws). */
 async function ghOut(deps, args) {
   const r = await deps.gh(args);
   if (r === null || r === undefined || typeof r === 'string') {
@@ -137,7 +126,6 @@ const parseJson = (text, fallback) => {
   }
 };
 
-/** The parent's spec and its children (number, title, body). A failed read gives none. */
 async function readIssues(cfg, parent, deps) {
   const repo = cfg.repo ? ['--repo', cfg.repo] : [];
   let spec = '';
@@ -145,15 +133,11 @@ async function readIssues(cfg, parent, deps) {
   try {
     const issue = parseJson(await ghOut(deps, ['issue', 'view', String(parent), ...repo, '--json', 'title,body']), {});
     spec = [issue.title, issue.body].filter(Boolean).join('\n\n');
-  } catch {
-    // The prompt says there is no spec.
-  }
+  } catch {}
   try {
     const list = parseJson(await ghOut(deps, ['api', `repos/${cfg.repo}/issues/${parent}/sub_issues`]), []);
     children = Array.isArray(list) ? list.map((c) => ({ n: c.number, title: c.title, body: c.body })) : [];
-  } catch {
-    // The prompt says there are no children.
-  }
+  } catch {}
   return { spec, children };
 }
 
@@ -165,13 +149,10 @@ async function defaultRef(deps, root) {
     if (remote) {
       return remote;
     }
-  } catch {
-    // No origin HEAD: a local default branch.
-  }
+  } catch {}
   return 'main';
 }
 
-/** The base (merge-base of `parent/<n>` with the default branch) and the head (the milestone commit). */
 async function commits(deps, root, parent) {
   const branch = `parent/${parent}`;
   const head = await gitText(deps, root, 'rev-parse', `${branch}^{commit}`);
@@ -187,10 +168,8 @@ const iso = (deps) => {
   return new Date(t).toISOString();
 };
 
-/** True while the demo of marker `m` runs: it has not ended and its process exists. */
 export const demoRunning = (m, pidAlive = processAlive) => Boolean(m && !m.endedAt && m.pid && pidAlive(m.pid));
 
-/** The demos of this process that run now, by folder: a second call waits for their head, not for a marker. */
 const running = new Map();
 
 function blockedProof(fields, reason) {
@@ -199,7 +178,6 @@ function blockedProof(fields, reason) {
 
 const IDENTITY = ['parent', 'milestone', 'attempt', 'head', 'base'];
 
-/** The agent's result as a valid proof, else a BLOCKED proof that names its faults. */
 function takeResult(result, fields, endedAt) {
   const proof = typeof result === 'string' ? parseJson(result, result) : result;
   const errors = validateProof(proof);
@@ -215,7 +193,6 @@ function takeResult(result, fields, endedAt) {
   return proof;
 }
 
-/** Make one clone at `ref` and install its dependencies; a fault throws. */
 async function prepareClone(cfg, into, ref, deps) {
   rmSync(into, { recursive: true, force: true });
   await deps.clone(cfg.root, into, ref);
@@ -225,7 +202,6 @@ async function prepareClone(cfg, into, ref, deps) {
   }
 }
 
-/** Make the two clones, `base` and `head`, side by side. */
 async function prepareClones({ cfg, dir, base, head }, deps) {
   await Promise.all([
     prepareClone(cfg, path.join(dir, 'base'), base, deps),
@@ -233,7 +209,6 @@ async function prepareClones({ cfg, dir, base, head }, deps) {
   ]);
 }
 
-/** The run settings of the demonstrator: `agents['swarm-demonstrator']` of the pipeline. */
 function runSettings(cfg) {
   try {
     return loadPipeline(cfg.root, cfg.swarm ?? {})?.agents?.[DEMO_ROLE] ?? {};
@@ -298,10 +273,6 @@ async function demoBody({ cfg, parent, milestone, base, head, dir }, deps) {
   return proof;
 }
 
-/**
- * One demo of milestone `pr` or `human:<n>` of parent `parent`. A second call for the same milestone and head while
- * one runs is a no-op: it gives null.
- */
 export async function runDemo({ cfg, parent, milestone }, deps) {
   const n = Number(parent);
   const name = milestoneName(milestone);
@@ -340,7 +311,6 @@ export async function runDemo({ cfg, parent, milestone }, deps) {
   }
 }
 
-/** True when `p` holds a Git worktree (a `.git` file), at its top or in its `base` or `head` folder. */
 function holdsWorktree(p) {
   return ['', 'base', 'head'].some((sub) => {
     try {
@@ -351,10 +321,6 @@ function holdsWorktree(p) {
   });
 }
 
-/**
- * Remove the `.tmp-demo/` folders of demos that ended. A demo that runs stays, and so does a folder that holds a
- * Git worktree: only clones go. `dry` only lists them.
- */
 export function gcDemos(root, { dry = false, pidAlive = processAlive } = {}) {
   const home = path.join(root, '.tmp-demo');
   const out = [];
@@ -381,7 +347,6 @@ export function gcDemos(root, { dry = false, pidAlive = processAlive } = {}) {
   return out;
 }
 
-/** A command that must work: its output, else it throws with its error text. */
 function mustRun(command, args, { cwd, shell = false } = {}) {
   const r = spawnSync(command, args, { cwd, shell, encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 });
   if (r.status !== 0) {
@@ -392,12 +357,10 @@ function mustRun(command, args, { cwd, shell = false } = {}) {
   return r.stdout ?? '';
 }
 
-/** The deps of a real demo: Git, gh, clones, the install command and the agent of run `p<parent>`. */
 export async function realDeps(cfg, parent) {
   const { SwarmTicket } = await import('../loop/ticket.mjs');
   const key = `p${parent}`;
   class SwarmDemo extends SwarmTicket {
-    /** A demo never writes the run state: a live runner holds it. */
     readOnly = true;
     agentTier() {
       return { ...PINNED };
@@ -428,7 +391,6 @@ export async function realDeps(cfg, parent) {
   };
 }
 
-/** `swarm.mjs demo <parent> --at pr|human:<n>`: one demo; prints the verdict. */
 export async function demoCommand(cfg, [count, ...a]) {
   const parent = Number(count);
   const at = opt(a, '--at');

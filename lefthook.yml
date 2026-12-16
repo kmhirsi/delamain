@@ -8,7 +8,6 @@ pre-commit:
     lint:
       run: npm run check:lint
 
-# The full test suite CI runs, before a push. `DELAMAIN_SKIP_PREPUSH_TESTS=1 git push` skips it (see bin/pre-push.mjs).
 pre-push:
   commands:
     tests:

@@ -1,6 +1,3 @@
-// Runs in the page of a journey before the app's own scripts (`watch.mjs`): `window.journeyProbe` describes an
-// element as a control, lists the controls on the screen, and counts the changes of the DOM. The rings and key caps
-// that the clips draw do not count. A plain script, in a block of its own: none of its names reach the page.
 {
   const CONTROL = [
     'button',
@@ -29,7 +26,6 @@
     'dialog, nav, header, footer, aside, form, table, details, [popover], [role=toolbar], [role=tablist], [role=listbox], [role=menu], [role=dialog], [role=group]';
   const SURFACE = 'dialog, [popover], [role=dialog], #inspector, #panel';
   const NOT_TEXT = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file']);
-  /** What reads the DOM alone, kept on an object so the block keeps it to itself. */
   const dom = {};
   dom.overlay = (node) => node.parentNode === document.body && node.style?.zIndex === '99999';
   let mutations = 0;
@@ -38,7 +34,6 @@
       if (dom.overlay(m.target)) {
         continue;
       }
-      // A text that changes (a clock, a count) is no change of the page's shape.
       if (
         m.type === 'childList' &&
         [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType !== 1 || dom.overlay(n))
@@ -61,7 +56,6 @@
       'checked',
       'disabled',
       'class',
-      // A drag that pans a canvas moves it by its style.
       'style',
     ],
   });
@@ -72,7 +66,6 @@
     cls: [...el.classList].filter((c) => !/\d/u.test(c)),
     data: { ...el.dataset },
   });
-  /** The text of an element, a space between the texts of its children. */
   dom.text = (el) => {
     if (!el) {
       return '';
@@ -98,7 +91,6 @@
       ''
     );
   };
-  /** The place of a control: the surface it sits on, the view, or the shell around it. */
   const placeOf = (el) => {
     const surface = el.closest(SURFACE);
     if (surface) {
@@ -107,7 +99,6 @@
     return el.closest('#view') ? 'view' : 'shell';
   };
   dom.telling = (el) => [...el.classList].some((c) => !/\d|^is-|^has-/u.test(c));
-  /** The nearest container with a name: an id, a landmark, or a class that says what it is. */
   const scopeOf = (el) => {
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       if (p.id === 'view') {
@@ -140,7 +131,6 @@
   };
   dom.pointing = (el) =>
     getComputedStyle(el).cursor === 'pointer' && getComputedStyle(el.parentElement).cursor !== 'pointer';
-  /** Every control on the screen, and the boxes with a hand cursor that are no control of the page's markup. */
   const onScreen = () => {
     const found = [...document.querySelectorAll(CONTROL)].filter(dom.visible);
     const inside = new Set(found);
@@ -153,7 +143,6 @@
     return found;
   };
   const inventory = () => ({ hash: location.hash, controls: onScreen().map(describe) });
-  /** Every control on the screen with its box, as shares of the width and the height of the screen. */
   const spots = () =>
     onScreen().map((el) => {
       const box = el.getBoundingClientRect();
@@ -174,17 +163,14 @@
       dom.text(el).slice(0, 30),
     ]);
   };
-  /** A surface, with the title of a details and what a docked panel shows (its first child): a ticket, a stage. */
   const surfaceOf = (el) =>
     Object.assign(dom.info(el), {
       summary: el.localName === 'details' ? dom.text(el.querySelector('summary')) : null,
       shows: el.matches('#inspector, #panel') && el.firstElementChild ? dom.info(el.firstElementChild) : null,
-      // One dialog element can ask many things: its heading tells them apart.
       title: el.matches('dialog:not([id])')
         ? el.getAttribute('aria-label') || dom.text(el.querySelector('h1, h2, h3, legend')) || null
         : null,
     });
-  /** The hash, the open dialogs, menus, panels and details, the focus, and the count of changes so far. */
   const snapshot = () => {
     const open = [
       ...document.querySelectorAll(
@@ -201,7 +187,6 @@
     (el.isContentEditable ||
       el.matches('textarea, select') ||
       (el instanceof HTMLInputElement && !NOT_TEXT.has(el.type)));
-  /** What a key meets: a text field, a focused link or button, the chosen entry of the command box. */
   const keyContext = () => {
     const el = document.activeElement;
     const option = document.querySelector('dialog.command-box[open] [role=option][aria-selected=true]');

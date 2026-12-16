@@ -1,4 +1,3 @@
-// The plan usage and the seven charts of the Insights view (SPEC section 5.7), each with its table view.
 import { TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { tierClass, tierName } from '../../shell/marks.mjs';
@@ -8,7 +7,6 @@ const STAGES = { build: 'Build', merge: 'Merge', gates: 'Repo gates', review: 'R
 
 const DAY_MS = 24 * 3600e3;
 
-/** The top of a scale for the largest value: 1, 2 or 5 times a power of ten. */
 function niceMax(value) {
   if (value <= 0) {
     return 1;
@@ -16,8 +14,6 @@ function niceMax(value) {
   const power = 10 ** Math.floor(Math.log10(value));
   return [1, 2, 5, 10].map((n) => n * power).find((n) => n >= value);
 }
-
-// ---- Plan usage ----
 
 const usedText = (usage) => (usage === null ? 'no reading' : percent(usage));
 
@@ -36,7 +32,6 @@ function planBar({ provider, usage, rateLimit, costUsd }, name) {
   return h('li', { 'data-provider': provider }, marked('div', { tip }, line, track, h('small', {}, detail)));
 }
 
-/** The used share of the plan of each Provider, and the merged spend of the range. */
 export function planBlock({ providers, total: merged }, { tables, providerName }) {
   const note = `Total spend in range: ${money(merged.costUsd)} · ${compact.format(merged.tokens)} tokens`;
   const rows = () => [
@@ -63,11 +58,8 @@ export function planBlock({ providers, total: merged }, { tables, providerName }
   return blockOf(block, tables);
 }
 
-// ---- Spend per day ----
-
 const noon = (day) => Date.parse(`${day}T12:00:00Z`);
 
-/** The days from the first to the last day of `list`; a day it does not hold is `none` of that day. */
 function daysOf(list, none) {
   if (list.length === 0) {
     return [];
@@ -83,10 +75,8 @@ function daysOf(list, none) {
 
 const noSpend = (day) => ({ day, costUsd: 0, models: {}, providers: {} });
 
-/** The field of a day that holds the costs of each `stack`. */
 const FIELD = { provider: 'providers', model: 'models' };
 
-/** The series of the spend: the ladder models in order, then any other key of the data. */
 function seriesOf(days, stack) {
   const seen = new Set(days.flatMap((d) => Object.keys(d[FIELD[stack]] ?? {})));
   const known = stack === 'model' ? TIERS : [];
@@ -94,7 +84,6 @@ function seriesOf(days, stack) {
   return [...known.filter((k) => seen.has(k)), ...others];
 }
 
-/** The attributes that colour series `k`: its key, and its tier when the columns stack by model. */
 const seriesAttrs = (stack, k) => ({ [`data-${stack}`]: k, 'data-tier': stack === 'model' ? tierClass(k) : null });
 
 const legend = ({ series, stack, name }) =>
@@ -107,7 +96,6 @@ function yAxis(max, text = dollars) {
   return h('div', { class: 'y-axis', 'aria-hidden': 'true' }, ...ticks);
 }
 
-/** The column of a day, on the scale of `series` and `max`; `label` is the text below it. */
 function dayColumn(d, { series, max, stack, name }, label) {
   const costs = d[FIELD[stack]] ?? {};
   const parts = series.filter((k) => costs[k] > 0);
@@ -130,7 +118,6 @@ function spendRow(d, { series, stack }) {
   return [d.day, costs, money(d.costUsd)].flat();
 }
 
-/** The button that changes what the columns stack by. */
 function stackToggle({ stack, onStack }) {
   const next = stack === 'provider' ? 'model' : 'provider';
   const button = h('button', { type: 'button', class: 'stack-toggle' }, `Stack by ${next === 'model' ? 'tier' : next}`);
@@ -152,8 +139,6 @@ function spendBlock({ spendByDay }, { stack, onStack, providerName }) {
     rows: () => days.map((d) => spendRow(d, look)),
   };
 }
-
-// ---- Round that passed ----
 
 function passColumn({ bucket, count }, { max, all }) {
   const share = percent(count / all);
@@ -180,8 +165,6 @@ function passBlock({ passRound }) {
   };
 }
 
-// ---- Why rounds fail ----
-
 const stageName = (stage) => STAGES[stage] ?? capital(stage);
 
 function causeBar({ stage, count }, { max, all }) {
@@ -191,7 +174,6 @@ function causeBar({ stage, count }, { max, all }) {
   return h('li', {}, marked('div', { tip }, line, bar));
 }
 
-/** The causes come sorted, the largest first. */
 function causesBlock({ causes }) {
   const scale = { all: total(causes.map((c) => c.count)), max: causes[0]?.count };
   return {
@@ -204,9 +186,6 @@ function causesBlock({ causes }) {
   };
 }
 
-// ---- Planned model and model that passed ----
-
-/** The label of a model: its colour and its name. */
 const chip = (model) => h('span', { class: `mp ${tierClass(model) ?? ''}` }, tierName(model));
 
 function countCell(n, max, text) {
@@ -243,8 +222,6 @@ function matrixBlock({ plannedPassed }) {
     rows: () => models.map((m, i) => [tierName(m), counts[i]].flat()),
   };
 }
-
-// ---- Tokens per agent run ----
 
 const leftAt = (share) => `left:${100 * share}%`;
 
@@ -285,8 +262,6 @@ function tokensBlock({ tokensByRole }) {
   };
 }
 
-// ---- Code search vs grep ----
-
 const TOOLS = { search: 'Code search', grep: 'Grep+Glob' };
 
 function toolColumn(d, max, label) {
@@ -319,8 +294,6 @@ function searchBlock({ searchByDay }) {
   };
 }
 
-// ---- Waiting for locks ----
-
 const minutesOf = (ms) => Number((ms / 60e3).toFixed(1));
 
 function waitColumn(d, max, label) {
@@ -349,18 +322,11 @@ function locksBlock({ lockWaits = [] }) {
   };
 }
 
-/**
- * The three rows of charts. `tables` shows each chart as its table; `spend` says how the spend columns stack.
- * @param {object} data
- * @param {{ tables: boolean, stack: 'provider' | 'model', onStack: (stack: string) => void,
- *   providerName: (id: string) => string }} options
- */
 export function charts(data, { tables, ...spend }) {
   const draw = (block) => blockOf(block(data, spend), tables);
   return [
     h('div', { class: 'row-top' }, draw(spendBlock), draw(passBlock)),
     h('div', { class: 'row-low' }, draw(causesBlock), draw(matrixBlock), draw(tokensBlock)),
-    // With no recorded wait, the locks block is left out.
     h('div', { class: 'row-search' }, draw(searchBlock), data.lockWaits?.length ? draw(locksBlock) : null),
   ];
 }

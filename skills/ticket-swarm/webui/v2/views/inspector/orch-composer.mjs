@@ -1,13 +1,8 @@
-// The composer of the Orchestrator tab: a text box that grows, images from the clipboard, a drop or a file, and
-// Enter to send. It is built once for a feature and stays in the page: the feed draws around it, so the draft, the
-// focus and the caret survive a redraw.
 import { h } from '../../shell/dom.mjs';
 import { refuseImage, IMAGES_MAX, IMAGE_TYPES } from './orch-compose.mjs';
 
-/** The tallest the text box grows before it scrolls, in px. */
 const GROW_MAX = 200;
 
-/** The base64 data of `file`, and its data URL for a thumbnail. */
 function readFile(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -20,16 +15,10 @@ function readFile(file) {
   });
 }
 
-/** The image files of a `DataTransfer`, or nothing. */
 const imagesOf = (transfer) => [...(transfer?.files ?? [])].filter((f) => f.type.startsWith('image/'));
 
 let counter = 0;
 
-/**
- * The composer of one orchestrator. `onSend()` runs when the owner sends (Enter or the button); it reads `text()`
- * and `images()`, then calls `clear()`.
- * @param {{ onSend: () => void }} options
- */
 export function composer({ onSend }) {
   const state = { images: [], reading: 0, enabled: true, start: 0, end: 0, focused: false };
   const box = h('textarea', {
@@ -48,7 +37,6 @@ export function composer({ onSend }) {
     '+',
   );
   const send = h('button', { type: 'submit', class: 'primary orch-send' }, 'Send');
-  // The tab puts its permission mode and its Stop turn button in these two slots.
   const slots = { mode: h('span', { class: 'orch-slot' }), stop: h('span', { class: 'orch-slot' }) };
   const form = h(
     'form',
@@ -101,7 +89,6 @@ export function composer({ onSend }) {
     error.hidden = !text;
   };
 
-  /** Adds the image files `files` that the limits of the server allow; the first refusal shows. */
   async function add(files) {
     say(null);
     const taken = [];
@@ -158,7 +145,6 @@ export function composer({ onSend }) {
     state.focused = true;
   });
   box.addEventListener('blur', () => {
-    // A box that left the page lost its focus without the owner leaving it: `reclaim` gives it back.
     state.focused = !box.isConnected && state.focused;
   });
   form.addEventListener('dragover', (event) => {
@@ -197,7 +183,6 @@ export function composer({ onSend }) {
     slots,
     text: () => box.value,
     images: () => state.images.map(({ mediaType, data, name, url }) => ({ mediaType, data, name, url })),
-    /** Empties the box and the images: a message was sent. */
     clear() {
       box.value = '';
       state.images = [];
@@ -205,7 +190,6 @@ export function composer({ onSend }) {
       grow();
       drawThumbs();
     },
-    /** Puts back a message that was not sent, unless the owner has begun a new one. */
     restore({ text, images = [] }) {
       if (box.value.trim() !== '' || state.images.length > 0) {
         return false;
@@ -216,7 +200,6 @@ export function composer({ onSend }) {
       drawThumbs();
       return true;
     },
-    /** What the status allows: `enabled`, a `hint` under the box and the `placeholder`. */
     setState({ enabled, hint: note, placeholder, sendLabel = 'Send' }) {
       state.enabled = enabled;
       box.disabled = !enabled;
@@ -227,7 +210,6 @@ export function composer({ onSend }) {
       form.dataset.enabled = String(enabled);
       refresh();
     },
-    /** Gives the focus and the caret back to a box that a redraw of the page took them from. */
     reclaim() {
       if (state.focused && box.isConnected && globalThis.document.activeElement !== box) {
         box.focus({ preventScroll: true });

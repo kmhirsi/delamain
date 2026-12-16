@@ -1,19 +1,14 @@
-// What the Provider usage panel of the status bar shows, from a view model. No DOM.
-
 import { tierName } from './marks.mjs';
 
 const HOUR = 3600e3;
 const SHORT = new Set(['five_hour', 'session']);
 
-/** The tier of each Claude model family, as Claude Code names its weekly plan windows after them. */
 const CLAUDE_FAMILY_TIER = { haiku: 'tier1', sonnet: 'tier2', opus: 'tier3' };
 
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 
-/** A dollar figure with no cents from $10 up. */
 const roughMoney = (usd) => (usd >= 10 ? `$${Math.round(usd)}` : money(usd));
 
-/** The label of a plan window, from its stream name (`seven_day_opus`) or its `/usage` name (`week (Opus)`), with a tier in place of a model name. */
 export function windowLabel(name) {
   if (SHORT.has(name)) {
     return '5-hour window';
@@ -28,7 +23,6 @@ export function windowLabel(name) {
   return name.charAt(0).toUpperCase() + name.slice(1).replaceAll('_', ' ');
 }
 
-/** `13:10` today, else `Tue 13:10`. */
 function clock(ms, now) {
   const date = new Date(ms);
   const time = date.toTimeString().slice(0, 5);
@@ -37,7 +31,6 @@ function clock(ms, now) {
     : `${date.toLocaleDateString('en-GB', { weekday: 'short' })} ${time}`;
 }
 
-/** `in 1 h 40`, `in 25 min`, `in 3 d`. */
 function inText(ms) {
   const minutes = Math.max(0, Math.round(ms / 60e3));
   if (minutes < 60) {
@@ -61,7 +54,6 @@ function tone(percent, pauseAt, short) {
   return short ? 'blue' : 'green';
 }
 
-/** When the window reaches its stop at the swarm's hourly spend; null when no figure gives it. */
 function stopLine({ percent, pauseAt, perPercent, reset, short }, perHour, now) {
   const what = short && pauseAt < 100 ? `the swarm pauses at ${pauseAt}%` : 'the window runs out';
   if (percent >= pauseAt) {
@@ -80,7 +72,6 @@ function windowRow(w, perHour, now) {
   const short = SHORT.has(w.name);
   const reset = w.resetsAt ? Date.parse(w.resetsAt) : null;
   const resets = reset && reset > now ? `resets ${clock(reset, now)} · ${inText(reset - now)}` : '';
-  // A percent of 1 or less gives no fair price: the swarm may have spent its dollars before the count moved.
   const perPercent = percent > 1 && w.spendUsd > 0 ? w.spendUsd / percent : null;
   const price = perPercent ? `1% ≈ ${money(perPercent)} · window ≈ ${roughMoney(perPercent * 100)}` : '';
   const pauseAt = w.pauseAt ?? 100;
@@ -99,14 +90,6 @@ function windowRow(w, perHour, now) {
 
 const highest = (entry) => Math.max(0, ...(entry?.windows ?? []).map((w) => w.used ?? 0));
 
-/**
- * The usage panel of Provider `chosen` (default: the default Provider): one tab per Provider, the windows of the
- * chosen one, its swarm spend this week and the backup Provider. `badge` is the share the status bar badge shows:
- * the highest window of the default Provider, null with no reading.
- * @param {object} model the view model
- * @param {string | null} chosen
- * @param {number} now
- */
 export function usagePanel(model, chosen, now = Date.now()) {
   const plans = new Map((model?.planUsage ?? []).map((p) => [p.provider, p]));
   const providers = model?.providers?.length ? model.providers : [model?.provider].filter(Boolean);

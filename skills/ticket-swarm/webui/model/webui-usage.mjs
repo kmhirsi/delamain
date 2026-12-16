@@ -1,4 +1,3 @@
-// The spend figures of the Web UI, from the records of `usage.jsonl`.
 import path from 'node:path';
 import { readLines } from '../../runner/interface-files.mjs';
 import { DEFAULT_PROVIDER } from '../../providers/index.mjs';
@@ -14,20 +13,16 @@ const tokensOf = (r) => sum(Object.values(r.usage ?? {}), (x) => x);
 
 export const totals = (list) => ({ costUsd: sum(list, (r) => r.costUsd), tokens: sum(list, tokensOf) });
 
-/** The spend and tokens of the orchestrator of each parent, by parent number. */
 export function orchestratorSpend(records) {
   const own = records.filter((r) => r.role === 'orchestrator');
   const groups = Map.groupBy(own, (r) => r.parent ?? Number(String(r.key).slice(1)));
   return new Map(Array.from(groups, ([parent, list]) => [parent, totals(list)]));
 }
 
-/** True for the record of an optimizer run. The runner drops the `swarm-` of the agent name. */
 const isOptimizer = (r) => r.role === 'optimizer' || r.role === 'swarm-optimizer';
 
-/** The parent of a record of a parent's run; null for another one. */
 const parentOfKey = (r) => Number(/^p(?<n>\d+)(?:-catchup)?$/u.exec(r.key ?? '')?.groups.n) || null;
 
-/** The optimizer's spend of each feature, by parent number, from the records of its runs. */
 export function optimizerSpend(records) {
   const groups = Map.groupBy(records.filter(isOptimizer), parentOfKey);
   return new Map(Array.from(groups, ([parent, list]) => [parent, totals(list)]));
@@ -42,7 +37,6 @@ function byModel(list) {
   return split.toSorted((a, b) => b.costUsd - a.costUsd);
 }
 
-/** The cost per 10 minutes, oldest first; a bucket with no run is left out. */
 function series(list) {
   const buckets = Map.groupBy(list, (r) => Math.floor(r.ms / BUCKET) * BUCKET);
   return [...buckets]
@@ -50,10 +44,6 @@ function series(list) {
     .map(([ms, rs]) => ({ t: new Date(ms).toISOString(), costUsd: totals(rs).costUsd }));
 }
 
-/** @typedef {{ t: string, key?: string, provider?: string, costUsd?: number, usage?: object,
- *   rateLimit?: { utilization: number | null, resetsAt?: string | null } | null }} UsageRecord */
-
-/** The records with a readable time, oldest first. */
 const dated = (records) =>
   records
     .map((r) => Object.assign(r, { ms: Date.parse(r.t) }))
@@ -66,14 +56,8 @@ const lastHour = (list, end) => list.filter((r) => r.ms > end - HOUR && r.ms <= 
 
 const newestLimit = (list) => list.findLast((r) => r.rateLimit)?.rateLimit ?? null;
 
-/** The Provider of a record. A record from before Providers is one of claude. */
 export const providerOf = (r) => r.provider ?? 'claude';
 
-/**
- * The spend, the tokens and the newest plan limit reading of each Provider, by Provider id. `usage` is the used
- * share of that reading, null when there is none.
- * @param {UsageRecord[]} records
- */
 export function byProvider(records) {
   const oldestFirst = records.toSorted((a, b) => Date.parse(a.t) - Date.parse(b.t));
   return [...Map.groupBy(oldestFirst, providerOf)]
@@ -84,12 +68,6 @@ export function byProvider(records) {
     });
 }
 
-/**
- * The spend of all runs, today (local time) and in the last hour, the same for each Provider with their merged
- * `total`, and the highest used share of a plan limit with its Provider (both null when no run read one).
- * @param {UsageRecord[]} records
- * @param {Date} now
- */
 export function spendModel(records, now) {
   const end = now.getTime();
   const all = dated(records);
@@ -105,7 +83,6 @@ export function spendModel(records, now) {
   return {
     ...spendOf(all),
     total: totals(all),
-    // A line of its own; `total` holds it too.
     optimizer: totals(all.filter(isOptimizer)),
     providers,
     usage: highest?.usage ?? null,
@@ -113,10 +90,6 @@ export function spendModel(records, now) {
   };
 }
 
-/**
- * The usage of run `key`, of today (local time) and of the last 7 days, as of `now`. The plan limits are the
- * newest reading of any run.
- */
 export function usageModel(records, key, now) {
   const end = now.getTime();
   const midnight = new Date(end).setHours(0, 0, 0, 0);
@@ -136,23 +109,16 @@ export function usageModel(records, key, now) {
   };
 }
 
-/**
- * The agent roster of the repo at `root`, from `usage.jsonl` and the rounds and tickets of the runs `runs`, counted
- * for the active Provider (`swarm.provider`, else the default).
- */
 export function rosterModel(root, runs, now, { read, cfg } = {}) {
   const usage = readLines(path.join(root, '.claude', 'swarm', 'usage.jsonl'));
   const provider = (cfg ?? configOf(root))?.swarm?.provider || DEFAULT_PROVIDER;
   return roster({ root, usage, history: roundsOf(runs), tickets: ticketsOf(runs), now, provider, read });
 }
 
-/** The names of the 5-hour window: in an agent stream, and in the `/usage` text. */
 const SHORT_WINDOWS = new Set(['five_hour', 'session']);
 
-/** The length of a plan window: 5 hours for the short one, a week for each other one. */
 const windowLength = (name) => (SHORT_WINDOWS.has(name) ? 5 * HOUR : 7 * 24 * HOUR);
 
-/** The windows of the newest `plan-usage` check of Provider `id`; else the newest reading of its runs. */
 function windowsOf(id, checks, list) {
   const checked = checks.find((c) => c.id === 'plan-usage' && c.provider === id && c.windows?.length);
   if (checked) {
@@ -164,14 +130,6 @@ function windowsOf(id, checks, list) {
     : [{ name: limit.rateLimitType ?? 'five_hour', used: limit.utilization, resetsAt: limit.resetsAt ?? null }];
 }
 
-/**
- * The plan windows of each Provider for the usage panel: the used share (0 to 1), the reset time, the percent at
- * which the swarm stops (`pauseAt`: `swarm.autoPause.atPercent` on the 5-hour window, 100 elsewhere) and what the
- * swarm spent since the window started. `weekUsd` is the swarm spend of the Provider in the last 7 days.
- * @param {UsageRecord[]} records
- * @param {{ id: string, provider?: string, windows?: { name: string, used: number, resetsAt: string | null }[] }[]} checks
- * @param {{ now: Date, autoPause?: false | { atPercent?: number } }} opts
- */
 export function planUsageModel(records, checks, { now, autoPause }) {
   const end = now.getTime();
   const all = dated(records);

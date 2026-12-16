@@ -1,6 +1,3 @@
-// The story `Check whether the repo is ready for agents` of docs/STORIES.md, on the demo repo with a blocking
-// check that fails (`../demo.mjs`, scene `unhealthy`). The fix is shown and not run.
-// The shape of a step is in `idea-to-merge.mjs`.
 import { inOrder } from '../in-order.mjs';
 import { FEATURE } from '../demo.mjs';
 

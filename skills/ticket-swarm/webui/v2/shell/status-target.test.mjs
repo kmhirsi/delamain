@@ -1,4 +1,3 @@
-// The status bar warns when the PR of a parent targets another branch than the expected one.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { targetWarning } from './status.mjs';

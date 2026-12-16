@@ -1,5 +1,3 @@
-// The ticket inspector: its head, the round cards, the actions and Esc. SPEC sections 4.2 and 5.3.
-// The rungs of the ladder rail are in ladder-rail.test.mjs.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -25,7 +23,6 @@ const round = (n, effort, verdict) => ({
 });
 const agent = (role, mins, costUsd) => ({ role, model: 'haiku', effort: 'medium', ms: mins * 60e3, costUsd });
 
-/** Round 1 is a review FAIL, round 2 a soft FAIL of a repo gate, round 3 a stop at the review. */
 const HISTORY = [
   {
     ...round(1, 'medium', 'fail'),
@@ -58,7 +55,6 @@ const RUN = {
   },
 };
 
-/** The fake `exec` and `spawn`: the page starts no process. */
 const exec = async () => {
   await sleep(0);
   return { code: 0, out: '' };
@@ -71,13 +67,11 @@ function tempDir(prefix) {
   return mkdtempSync(path.join(tmpdir(), prefix));
 }
 
-// The files that the branch of ticket 316 changes, and their places on the map.
 const CHANGED = [
   { path: 'src/camera.mjs', part: 'Rendering', area: 'Camera' },
   { path: 'src/slots.mjs', part: 'Saves', area: 'Slots' },
 ];
 
-/** Makes `root` a git repo where `ticket/316` changed the files of `CHANGED`, with a map snapshot of them. */
 function changeFiles(root) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
   git('init', '-q', '-b', 'parent/312');
@@ -95,7 +89,6 @@ function changeFiles(root) {
   git('commit', '-q', '-m', 'work');
   git('checkout', '-q', 'parent/312');
   const head = git('rev-parse', 'HEAD').trim();
-  // With its work tree elsewhere, `root` is no checkout for the server: it keeps the recorded data of the fixture.
   mkdirSync(path.join(root, 'tree'));
   git('config', 'core.worktree', path.join(root, 'tree'));
   const parts = CHANGED.map(({ part }) => ({ name: part, interfaceFiles: [] }));
@@ -104,14 +97,9 @@ function changeFiles(root) {
   writeFileSync(path.join(root, '.claude', 'swarm', 'architecture.json'), JSON.stringify(snapshot));
 }
 
-/**
- * A server on a copy of the fixture with the run p312. It starts no process. `phase` is that of ticket 316;
- * with `changed`, its branch changed the files of `CHANGED`.
- */
 async function webui(t, { phase = 'blocked', changed = false, testJobs } = {}) {
   const root = tempDir('webui-inspector-');
   const home = tempDir('webui-inspector-home-');
-  // The server ends first: on Windows a folder that a read of the server holds cannot be removed.
   let server = null;
   t.after(async () => {
     await server?.close();
@@ -154,7 +142,6 @@ const HAS_PLAYWRIGHT = (() => {
   }
 })();
 
-// The reason to skip the browser tests, or false. The browser that starts here serves the whole file.
 const SKIP = HAS_PLAYWRIGHT
   ? await (chrome = launchBrowser()).then(
       () => false,
@@ -168,15 +155,10 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/**
- * The page with ticket 316 selected. Each `/action` request is caught: `sent` holds its body. `before(page)` runs
- * before the page loads: the tab bar reads `GET /ticket` as soon as the inspector is drawn, so a route is set here.
- */
 async function open(t, run, before = null) {
   chrome ??= launchBrowser();
   const browser = await chrome;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  // Registered before the server's cleanup: the page closes first, then the server ends and its folder is removed.
   t.after(() => context.close());
   const url = await webui(t, run);
   const page = await context.newPage();
@@ -188,7 +170,6 @@ async function open(t, run, before = null) {
     sent.push(route.request().postDataJSON());
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
-  // The confirm of the page, if it is a native one.
   page.on('dialog', (dialog) => void dialog.accept('Look at the edges'));
   await before?.(page);
   await page.goto(`${url}/#feature/312?sel=316`);
@@ -198,13 +179,11 @@ async function open(t, run, before = null) {
   return { page, inspector, errors, sent };
 }
 
-/** The visible text of the inspector on one line. */
 const textOf = async (locator) => {
   const text = await locator.innerText();
   return text.replaceAll(/\s+/gu, ' ');
 };
 
-/** The text of the card of round `n`: from its head to the head of the next (older) card. */
 async function card(inspector, n) {
   const text = await textOf(inspector);
   const heads = [3, 2, 1].map((k) => ({ k, at: text.search(new RegExp(`Round ${k}\\b(?! ?[✕≈●✓·])`, 'iu')) }));
@@ -289,7 +268,6 @@ void test('a soft FAIL says why the tier does not climb', OPTIONS, async (t) => 
 void test('Retry sends the retry action of the run', OPTIONS, async (t) => {
   const { page, inspector, sent } = await open(t);
   await control(inspector, /^\W*retry\W*$/iu).click();
-  // Retry opens a menu: the plain retry is "Retry now".
   await inspector.getByRole('button', { name: /^retry now$/iu }).click();
   const body = await sentAfter(page, sent);
   assert.equal(body.key, 'p312');
@@ -301,7 +279,6 @@ void test('Retry sends the retry action of the run', OPTIONS, async (t) => {
 void test('Retry on a model sends the retry action with the model', OPTIONS, async (t) => {
   const { page, inspector, sent } = await open(t);
   const model = () => control(page.locator('body'), /^\W*(?:retry on )?tier 3\W*$/iu);
-  // The menu opens from "on a model", or from Retry itself.
   const opener = control(inspector, /on (?:a )?model/iu);
   if (await opener.isVisible()) {
     await opener.click();
@@ -324,7 +301,6 @@ void test('Debug asks for a prompt and sends the debug action', OPTIONS, async (
   await control(inspector, /^\W*debug/iu).click();
   const prompt = page.locator('textarea:visible').last();
   await prompt.fill('Look at the edges');
-  // The dialog of v1 confirms in 2 steps.
   for await (const _ of loopWhile((step) => step < 2 && sent.length === 0)) {
     await page
       .getByRole('button', { name: /^(?:next|run agent|run|start|send|debug)$/iu })
@@ -362,11 +338,8 @@ void test('Esc closes the inspector and drops the selection', OPTIONS, async (t)
   assert.deepEqual(errors, []);
 });
 
-// --- editing from the Brief tab ---
-
 const UPDATED = '2026-11-29T10:00:00Z';
 
-/** What `GET /ticket` gives for ticket 316. */
 const ticketData = (editable) => ({
   brief: {
     body: 'The old text.',
@@ -384,7 +357,6 @@ const ticketData = (editable) => ({
   transcripts: [],
 });
 
-/** The Brief tab of ticket 316. `posted` holds the body of each `POST /ticket/edit`. */
 async function openBrief(t, editable) {
   const posted = [];
   const view = await open(t, undefined, async (page) => {
@@ -428,7 +400,6 @@ void test('Edit shows for a Todo ticket, and Save sends the edit', OPTIONS, asyn
   await inspector.getByLabel(/model/iu).selectOption('Tier 2');
   await inspector.getByRole('button', { name: /^\W*save\b/iu }).click();
   await page.waitForTimeout(500);
-  // Save may ask once before it writes.
   if (posted.length === 0) {
     await page
       .getByRole('button', { name: /^(?:save|confirm|write)\b/iu })
@@ -446,11 +417,8 @@ void test('Edit shows for a Todo ticket, and Save sends the edit', OPTIONS, asyn
   assert.deepEqual(errors, []);
 });
 
-// --- Fix on the Brief tab ---
-
 const PROPOSED = 'The old text.\n\n## Test seam\n\n`graph.mjs` exports `layout`.';
 
-/** The Brief tab with `POST /ticket/fix` answered by `reply`. `asked` holds the body of each request. */
 async function openFix(t, reply = { json: { body: PROPOSED } }) {
   const view = await openBrief(t, true);
   const asked = [];
@@ -517,8 +485,6 @@ void test('a failed Fix says why and leaves the brief as it was', OPTIONS, async
   assert.deepEqual(errors, []);
 });
 
-// --- the places of a ticket (SPEC 5.10) ---
-
 const linkTo = (inspector, { part, area }) => inspector.locator(`a[href="#codebase/${part}/${area}"]`);
 const codebaseLinks = (inspector) => inspector.locator('a[href^="#codebase"]');
 
@@ -559,8 +525,6 @@ void test('a done ticket has no places in the inspector', OPTIONS, async (t) => 
   assert.deepEqual(errors, []);
 });
 
-// --- the UI check tab ---
-
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
 const UI_CHECKS = [
   { id: 'a', kind: 'present', text: 'The title is shown', state: 'pass', judge: 'DOM' },
@@ -575,7 +539,6 @@ const UI_CHECKS = [
   { id: 'c', kind: 'look', text: 'The tones match', state: 'waived', reason: 'The tones are a draft', judge: 'vision' },
 ];
 
-/** What `GET /ticket/ui-check` gives for ticket 316: one screen, shot in both themes. */
 const UI_CHECK = {
   round: 1,
   verdict: 'FAIL',
@@ -592,10 +555,6 @@ const UI_CHECK = {
   ],
 };
 
-/**
- * The tabs of ticket 316 once `GET /ticket` said `uiTab`, and `GET /ticket/ui-check` gave `check`. The Brief tab is
- * opened and the Timeline tab again, so the tab bar is drawn from the detail.
- */
 async function openTabs(t, uiTab, check = null) {
   const view = await open(t, undefined, async (page) => {
     await page.route(
@@ -707,7 +666,6 @@ void test('the Test files at once menu shows Default when the ticket has no valu
   assert.match(await menu.innerText(), /default/iu);
 });
 
-// The live gate panel in the running round of the Timeline (#317, SPEC 5.3). A fake DOM, no browser.
 await import('../agents/agent-test-dom.mjs');
 const { gatePanel, updateGatePanel } = await import('./timeline.mjs');
 const { showTicket } = await import('./inspector.mjs');
@@ -720,7 +678,6 @@ const CMDS = [
   { cmd: 'node health/suppressions.mjs', state: 'wait', ms: 0 },
 ];
 
-/** The gate of a ticket at its third command, `done` of 1000 files. */
 const liveGate = (recent, done = 412) => ({
   mode: 'count',
   pct: done / 10,
@@ -745,7 +702,6 @@ const LOCK_WAIT = {
   waitedMs: 180e3,
 };
 
-/** Ticket `n` in its first round, running at its gates, with the fields of `more`. */
 const gateTicket = (n, more = {}) => ({
   n,
   title: 'Feature graph: ticket nodes and edges',
@@ -772,10 +728,8 @@ const gateTicket = (n, more = {}) => ({
 const flat = (el) => el.textContent.replaceAll(/\s+/gu, ' ');
 const countOf = (text, part) => text.split(part).length - 1;
 
-/** The deepest element under `el` whose text holds `text`. */
 const holderOf = (el, text) => el.all().findLast((c) => c.textContent.includes(text));
 
-/** The running round of the Timeline of `ticket` in a fresh inspector. */
 function runningRound(ticket) {
   const inspector = new document.body.constructor('aside');
   const feature = { n: 300, title: 'Test motion', tickets: [ticket] };

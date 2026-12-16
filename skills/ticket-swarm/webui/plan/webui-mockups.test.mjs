@@ -1,4 +1,3 @@
-// Mockups of a plan session (SPEC 5.12): the outside-resource check, the version store, the designer turn and the routes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';

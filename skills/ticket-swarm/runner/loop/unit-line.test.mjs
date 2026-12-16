@@ -1,4 +1,3 @@
-// The `Unit:` line of a ticket text, as the answer of a `NEED unit` decision rewrites it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unitOf } from '../pipeline/pipeline-profiles.mjs';

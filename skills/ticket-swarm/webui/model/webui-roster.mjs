@@ -1,6 +1,3 @@
-// The agent roster of the Web UI view model: the roles and the models with their numbers of the last 30 days.
-// The roles come from the `swarm-*.md` of `agents/` and `.claude/agents/`, and the orchestrator; "Plan it when" is the rubric of
-// `update-gh-board`.
 import path from 'node:path';
 import { roundHistory } from './webui-history.mjs';
 import { listFiles, readJson, readText } from '../../runner/interface-files.mjs';
@@ -19,10 +16,6 @@ const ORCHESTRATOR = {
 const RUBRIC = '.claude/skills/update-gh-board/SKILL.md';
 const RUBRIC_FALLBACK = 'skills/update-gh-board/SKILL.md';
 
-/**
- * The rounds of every ticket of the `runs` (the run summaries with their ticket states), oldest first. Each round
- * carries the `provider` of its run; a run with none is the default Provider.
- */
 export const roundsOf = (runs) =>
   runs.flatMap((r) =>
     Object.values(r.tickets).flatMap((T) =>
@@ -30,12 +23,9 @@ export const roundsOf = (runs) =>
     ),
   );
 
-/** The log line that names the unit of a ticket (`profileEvents` of the runner writes it). */
 const UNIT_LINE = /^(?:profile (?<unit>[^\s,]+)|Tests: none, no tester(?: \(profile (?<builtin>[^)]+)\))?)/u;
-/** The name of the pipeline as written: a ticket with no unit ran with it. */
 const DEFAULT_UNIT = 'default';
 
-/** The unit of each ticket that the log `lines` of a run name, by ticket number: the last one the log says. */
 function unitsOf(lines) {
   const units = new Map();
   for (const { ticket, text } of lines) {
@@ -50,12 +40,6 @@ function unitsOf(lines) {
   return units;
 }
 
-/**
- * The tickets of the `runs` (the run summaries with their ticket states and log lines): each with its `phase`,
- * its `rounds` (oldest first), its `cost`, its `provider` (its own, else that of its run) and its `unit`. The
- * unit is the one the log of the run names, `default` when the log has lines of the ticket and names none, and
- * null when the log has no line of the ticket.
- */
 export const ticketsOf = (runs) =>
   runs.flatMap((r) => {
     const units = unitsOf(r.lines ?? []);
@@ -71,19 +55,15 @@ export const ticketsOf = (runs) =>
 const mean = (xs) => (xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const num = (x) => Number(x) || 0;
 const same = (a, b) => String(a ?? '').toLowerCase() === b.toLowerCase();
-/** Whether `a` names the tier `tier`, in any spelling of it. */
 const sameTier = (a, tier) => tierKey(a) === tier;
-/** The Provider of a record or a round; one with none is the default Provider. */
 const providerOf = (x) => x.provider || DEFAULT_PROVIDER;
 
-/** The items whose time, `at(item)`, is in the 30 days up to `now`. */
 const recent = (items, at, now) =>
   items.filter((x) => {
     const ms = Date.parse(at(x));
     return ms > now.getTime() - WINDOW && ms <= now.getTime();
   });
 
-/** A value in double quotes, as the New agent form writes one with ": ", without them. */
 function unquoted(value) {
   if (!value.startsWith('"')) {
     return value;
@@ -95,7 +75,6 @@ function unquoted(value) {
   }
 }
 
-/** The `key: value` lines of the frontmatter of a markdown text. */
 export function frontmatter(text) {
   const block = /^---\r?\n(?<body>[\s\S]*?)\r?\n---/u.exec(text)?.groups.body ?? '';
   return Object.fromEntries(
@@ -107,7 +86,6 @@ export function frontmatter(text) {
   );
 }
 
-/** The "Plan it when" text of each planned model by tier key, from the rubric table of `update-gh-board`. */
 function planWhenOf(text) {
   const rows = text
     .split(/\r?\n/u)
@@ -116,7 +94,6 @@ function planWhenOf(text) {
   return Object.fromEntries(rows.map((r) => [tierKey(r.model) ?? r.model, r.when.trim()]));
 }
 
-/** The access of a role: the orchestrator has no worktree; a read-only agent says so in its description. */
 function accessOf(role, description = '') {
   if (role === 'orchestrator') {
     return ORCHESTRATOR.access;
@@ -124,13 +101,7 @@ function accessOf(role, description = '') {
   return /read-only/iu.test(description) ? 'read-only' : 'own worktree';
 }
 
-/**
- * The roles: each `swarm-*.md` agent definition, then the orchestrator, with its description and file.
- * `definition` is the name of the agent definition, the key of its run settings in the pipeline file; the
- * orchestrator, a skill with no definition file, has `orchestrator`.
- */
 export function definitions(root) {
-  // A definition in `.claude/agents` replaces the one of the same name in `agents`.
   const files = new Map(
     ['agents', '.claude/agents'].flatMap((dir) =>
       listFiles(path.join(root, dir)).map((name) => [name, `${dir}/${name}`]),
@@ -149,17 +120,11 @@ export function definitions(root) {
   });
 }
 
-/** The mean of the first-turn tokens (`spawnTokens`) of the `runs` that have them; null when none has. */
 function spawnMean(runs) {
   const found = runs.map((r) => r.spawnTokens).filter((x) => Number.isFinite(x));
   return found.length > 0 ? mean(found) : null;
 }
 
-/**
- * The numbers of each rung of `model`, lowest effort first: the tickets that landed there (only with `landed`,
- * the tiers at which the tickets landed), the rounds with a verdict and those that passed, and the mean cost of
- * an agent run (null with no run).
- */
 function rungsOf(model, { runs, closed, landed }) {
   return EFFORTS.map((effort) => {
     const mine = runs.filter((r) => sameTier(r.model, model) && same(r.effort, effort));
@@ -175,7 +140,6 @@ function rungsOf(model, { runs, closed, landed }) {
   });
 }
 
-/** The tickets and their mean cost of each unit that a ticket of `tickets` ran with, by unit name. */
 function unitStats(tickets) {
   const groups = Map.groupBy(
     tickets.filter((T) => T.unit),
@@ -189,15 +153,8 @@ function unitStats(tickets) {
   );
 }
 
-/** The last round of a ticket. */
 const last = (T) => T.rounds.at(-1);
 
-/**
- * What the `tickets` (`ticketsOf`) of the Provider `active` say as of `now`: the first rounds of those that
- * started in the 30 days (`started`), the tiers at which those that landed did (`landed`), the count that
- * stopped after the last rung (`stopped`) and the numbers of the units. A ticket counts by its last round: one
- * with no round has no time, and is left out.
- */
 function ticketStats(tickets, active, now) {
   const mine = tickets.filter((T) => providerOf(T) === active && T.rounds.length > 0);
   const ran = recent(mine, (T) => last(T).startedAt, now);
@@ -215,23 +172,6 @@ const rank = (role) => {
   return i === -1 ? ROLE_ORDER.length : i;
 };
 
-/**
- * The roster of the agents as of `now`: `roles` from the agent definitions with the runs, mean time, mean cost,
- * mean `compactions` per run and mean `spawnTokens` (the tokens of the first turn; null when no record has
- * them) of each role over 30 days, and its `definition` name (`orchestrator` for the orchestrator); `models` with the mean cost per agent run, the round pass rate (`passed` of
- * `rounds`, the rounds with a verdict) and the "Plan it when" rubric. A pinned role has its model in `pinned`.
- * Only the records and rounds of the active `provider` count; one with no provider is the default Provider.
- * Each model has its `tier` ('tier1' | 'tier2' | 'tier3'), its `model` ('Tier 1' to 'Tier 3') and its `rungs`, one per effort: `{ effort, passed,
- * rounds, meanCost }` (`meanCost` is null with no run at the rung).
- * With `tickets`, each rung also has `landed` (the tickets that landed there), each model has `starts` (the
- * tickets whose first round ran on it: the planned model they started at), and the roster has `stopped` (the
- * tickets that stopped after the last rung) and `units` (`{ tickets, meanCost }` by unit name, for each unit a
- * ticket ran with).
- * `baseDeny` and `baseTools` are the deny rules and the tools that the runner gives every swarm agent.
- * @param {{ root: string, usage: object[], history: object[], now: Date, provider?: string, tickets?: object[] }}
- *   opts `usage` are the records of `usage.jsonl`, `history` the rounds of every ticket (`roundsOf`), `tickets`
- *   the tickets of the runs (`ticketsOf`)
- */
 export function roster({ root, usage, history, now, provider, tickets, read = readJson }) {
   const active = provider || DEFAULT_PROVIDER;
   const pins = read(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.roleModels ?? {};

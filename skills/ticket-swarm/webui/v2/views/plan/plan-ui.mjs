@@ -1,7 +1,3 @@
-// The UI part of a plan session (SPEC 5.5, 5.12): one kind at a time, as the rail picks it. Screens shows one mockup
-// in focus with its versions (a stepper, Approve, Compare as a swipe of two versions); Components draws each
-// component's own mockup; Colour is one table per mockup, its failing rows with their fixes; Assets and Decisions are
-// those of the UI lens. `fx` is what the frame reads and does (`plan.mjs`); every part of it is optional.
 import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { NEED } from '../ui/ui-tokens.mjs';
@@ -27,7 +23,6 @@ export { swipe, swipeTags };
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The kinds of the UI part, as the rows of the rail name them. */
 export const UI_KINDS = [
   ['screens', 'Screens'],
   ['components', 'Components'],
@@ -42,20 +37,13 @@ function button(item, click, props, ...kids) {
   return el;
 }
 
-/** The screens that are views of the app, and those that draw one component alone. */
 export const viewsOf = (session) => list(session.screens).filter((s) => !s.component);
 export const componentsOf = (session) => list(session.screens).filter((s) => s.component);
 
-/** The mockup of screen `id`, with no version before the first draw. */
 export const mockupOf = (session, id) => list(session.mockups).find((m) => m.screen === id) ?? { versions: [] };
 
-/** True while the mockup of `screen` is not approved as it stands (`approvedNow`). */
 const needs = (session, screen) => !approvedNow(mockupOf(session, screen.id));
 
-/**
- * The kind of the UI part shown: the one the rail picked, else the first that needs the owner (a view to approve, a
- * component to approve, a decision to take), else Screens.
- */
 export function uiKind(session, sub) {
   if (UI_KINDS.some(([key]) => key === sub)) {
     return sub;
@@ -74,7 +62,6 @@ export function uiKind(session, sub) {
   return views.length > 0 || comps.length === 0 ? 'screens' : 'components';
 }
 
-/** The screens a kind is about: the views, the components, every screen for Colour, none for Assets and Decisions. */
 const poolOf = (session, kind) =>
   kind === 'screens'
     ? viewsOf(session)
@@ -84,11 +71,6 @@ const poolOf = (session, kind) =>
         ? list(session.screens)
         : [];
 
-/**
- * What the UI part shows: `{ kind, pool, screen, mockup, shown, newest }`. The screen in focus is the one the owner
- * picked when the kind has it, else the first that needs the owner, else the first; `shown` is the version picked on
- * its stepper, else the newest of a take that is not folded (0 before the first draw).
- */
 export function uiFocus(session, fx = {}) {
   const kind = uiKind(session, fx.sub);
   const pool = poolOf(session, kind);
@@ -96,17 +78,12 @@ export function uiFocus(session, fx = {}) {
   const mockup = screen ? mockupOf(session, screen.id) : null;
   const newest = defaultShown(mockup);
   const picked = screen ? Number(fx.shown?.[screen.id]) : 0;
-  // Colour reads the version that ships: the approved one, else the newest.
   const ships = mockup?.approved || newest;
   const valid = list(mockup?.versions).some((v) => v.version === picked);
   const shown = kind === 'colour' ? ships : valid ? picked : newest;
   return { kind, pool, screen, mockup, shown, newest };
 }
 
-/**
- * Where version `v` of `mockup` stands, as a chip: approved, to approve, change asked, an older one, or to draw. With
- * takes, `v` is to approve when it is the newest of its own take.
- */
 export function versionState(mockup, v) {
   if (latestOf(mockup) === 0) {
     return mockup?.running ? { kind: 'waiting', word: 'drawing' } : { kind: 'blocked', word: 'to draw' };
@@ -127,9 +104,6 @@ export function versionState(mockup, v) {
 
 const chipOf = (state) => kindChip(state.kind, mark(state.kind), state.word);
 
-// ---- The head
-
-/** The breadcrumb of the head: `UI › Screens › <title> ▾`, the caret listing the other screens of the kind. */
 function crumbs(session, fx, at) {
   const kindName = UI_KINDS.find(([key]) => key === at.kind)[1];
   const many = at.pool.length > 1 && (at.kind === 'screens' || at.kind === 'components');
@@ -178,7 +152,6 @@ function crumbs(session, fx, at) {
   );
 }
 
-/** The stepper of the versions of the screen in focus, within the take shown: `‹ v3 of 3 ›`, `‹ B2 of 2 ›`. */
 function stepper(fx, at) {
   const versions = takeOfV(at.mockup, at.shown)?.versions ?? list(at.mockup?.versions).map((v) => v.version);
   const i = versions.indexOf(at.shown);
@@ -197,11 +170,6 @@ function stepper(fx, at) {
   );
 }
 
-/**
- * The head of the UI part, as `{ crumbs, summary, right, sign }`: on Screens the stepper, the state of the version
- * shown, Open and its one main action (Draw, Approve vN, Approve vN instead, or the sign-off once it is approved); on
- * the other kinds their state and the sign-off. `sign` asks the frame for the main action of the lens.
- */
 export function uiHead(session, fx = {}) {
   const at = fx.uiAt ?? uiFocus(session, fx);
   const lead = crumbs(session, fx, at);
@@ -240,7 +208,6 @@ export function uiHead(session, fx = {}) {
       return { crumbs: lead, summary: null, right, sign: false };
     }
     if (mockup.approved && mockup.approved !== shown && approvedNow(mockup) && hasTakes(mockup)) {
-      // Another take is shown while one is approved: approving it moves the approval.
       right.push(
         button(
           `approve:${screen.id}:${shown}`,
@@ -309,9 +276,6 @@ export function uiHead(session, fx = {}) {
   };
 }
 
-// ---- Compare: a swipe of two versions
-
-/** The bar over the swipe: the version it is compared with, how to move it, and Close. */
 function compareBar(fx, at, a) {
   const others = list(at.mockup.versions).filter((v) => v.version !== at.shown);
   const name = (v) => vLabel(at.mockup, v);
@@ -333,9 +297,6 @@ function compareBar(fx, at, a) {
   );
 }
 
-// ---- The stage of each kind
-
-/** The line under the mockup shown: how its version came, and the ask that made it. */
 function captionOf(session, at) {
   const v = list(at.mockup.versions).find((one) => one.version === at.shown) ?? {};
   const turn = list(session.mockupChat).findLast((c) => c.screen === at.screen.id && c.version === at.shown);
@@ -354,7 +315,6 @@ function captionOf(session, at) {
   ];
 }
 
-/** The screen in focus: its mockup shown big (or open live, or compared), its caption and its checks once approved. */
 function screensStage(session, fx, at) {
   const views = at.pool;
   const tail = fx.adding
@@ -447,14 +407,9 @@ function screensStage(session, fx, at) {
   );
 }
 
-/**
- * The PNG of version `v` of a component: a cropped one holds only its sheet and is shown whole (`data-fit`), an
- * older one, the width of a page, from its top.
- */
 const componentPng = (session, fx, screen, v) =>
   png(fx, screen, v, session.mockupVersions?.[screen.id]?.[v]?.cropped ? { 'data-fit': 'sheet' } : {});
 
-/** One card of Components: the component drawn alone, its version and its approval. */
 function componentCard(session, fx, screen, focused) {
   const mockup = mockupOf(session, screen.id);
   const newest = defaultShown(mockup);
@@ -515,7 +470,6 @@ function componentCard(session, fx, screen, focused) {
   return card;
 }
 
-/** Components: each component's own mockup, then each component checked against those of the UI view. */
 function componentsStage(session, fx, at) {
   const opened = at.pool.find((s) => s.id === fx.opened?.screen);
   return h(
@@ -537,7 +491,6 @@ function componentsStage(session, fx, at) {
   );
 }
 
-/** The fixes of a row of colour that fails, as `[text, ask]`: each one fills the ask bar, nothing runs by itself. */
 export function colourFixes(kind, name) {
   return kind === 'fresh'
     ? [
@@ -555,7 +508,6 @@ export function colourFixes(kind, name) {
       ];
 }
 
-/** Colour: one table per mockup, open when a row fails; each failing row is followed by its fixes. */
 function colourStage(session, fx) {
   const screens = list(session.screens);
   return h(
@@ -593,7 +545,6 @@ function colourStage(session, fx) {
   );
 }
 
-/** What an asset is, drawn in its thumbnail: `Aa` for a font, else its kind or the extension of its file. */
 function thumbOf(asset) {
   const kind = String(asset.kind ?? '').toLowerCase();
   const ext = String(asset.path ?? '')
@@ -608,7 +559,6 @@ function thumbOf(asset) {
   return (ext || kind || 'file').toUpperCase().slice(0, 5);
 }
 
-/** Who uses an asset, in words: `Shelf row and Chips`. */
 function usedByLine(usedBy) {
   const names = (Array.isArray(usedBy) ? usedBy : [usedBy]).filter(Boolean).map(String);
   if (names.length === 0) {
@@ -617,10 +567,6 @@ function usedByLine(usedBy) {
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-/**
- * One card of Assets: a thumbnail of what the asset is, its name and folder, what uses it, and its state: the change
- * it makes (new, replace, remove), or why its check fails.
- */
 export function assetCard(asset) {
   const parts = String(asset.path ?? '').split('/');
   const name = parts.pop() || String(asset.path ?? '');
@@ -650,7 +596,6 @@ export function assetCard(asset) {
   );
 }
 
-/** Assets: one card per icon, image or font the feature adds, replaces or removes. */
 function assetsStage(session) {
   const assets = list(session.impact.assets);
   return h(
@@ -667,7 +612,6 @@ function assetsStage(session) {
   );
 }
 
-/** The stage of the UI part: the kind the rail picked, or the first that needs the owner. */
 export function uiStage(session, fx = {}) {
   const at = fx.uiAt ?? uiFocus(session, fx);
   const lensFirst = !session.impact && ['colour', 'assets', 'decisions'].includes(at.kind);
@@ -705,12 +649,6 @@ export function uiStage(session, fx = {}) {
   );
 }
 
-// ---- The side panel
-
-/**
- * The facts of the screen in focus for the Sign-off tab, as `[name, value]`: its place on the app map, its size and
- * theme, the tickets that name it, and its checks. Empty with no screen in focus.
- */
 export function screenFacts(session, at) {
   const screen = at?.screen;
   if (!screen || at.kind === 'colour') {
@@ -732,7 +670,6 @@ export function screenFacts(session, at) {
   ];
 }
 
-/** The `This screen` block of the Sign-off tab. */
 export function screenBlock(session, at) {
   const facts = screenFacts(session, at);
   return facts.length > 0

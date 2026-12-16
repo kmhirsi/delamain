@@ -1,5 +1,3 @@
-// The structured results the agents return.
-
 const PERMISSION_FIELD = {
   type: 'string',
   description:

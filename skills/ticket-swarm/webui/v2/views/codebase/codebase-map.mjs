@@ -1,17 +1,11 @@
-// Write the map and Update the map in the Codebase view (SPEC 5.10). A click asks for a dry run; its cost and the
-// diff of `docs/MAP.md` show, and the owner accepts or discards it. Nothing runs without a click.
 import { h } from '../../shell/dom.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
-/** The findings that Update the map repairs, by their kind or the prefix of their id. */
 const UPDATES = new Set(['map', 'not-on-the-map', 'gone-from-map']);
 
-/** The run on screen: it is kept while the view draws again. `diff` is null until the answer. */
 const state = { mode: null, busy: false, diff: null, cost: 0, note: '', failed: false };
-/** Draws the panel on screen again. */
 let paint = () => {};
 
-/** The answer of the server to a run; a refusal and a failure are `{ error }`. */
 async function ask(body) {
   try {
     const response = await fetch('/codebase/map', {
@@ -37,7 +31,6 @@ async function send(dryRun) {
   state.busy = false;
   if (answer.error) {
     Object.assign(state, { note: answer.error, failed: true });
-    // A refused Accept drops the diff: the server has no proposal for it any more.
     if (!dryRun) {
       state.diff = null;
     }
@@ -65,7 +58,6 @@ function action(label, act, disabled = false) {
   return el;
 }
 
-/** Update the map, for a finding about the files of the map; null for another finding. */
 export function mapButton(finding) {
   const kind = finding.kind ?? String(finding.id ?? '').split(':')[0];
   return UPDATES.has(kind) ? action('Update the map', () => start('update')) : null;
@@ -96,7 +88,6 @@ function proposal() {
   ];
 }
 
-/** The panel over the map: Write the map with no map doc, and the run on screen with its diff. */
 export function mapPanel(snapshot) {
   const el = h('section', { class: 'cb-map', 'aria-label': 'Map doc' });
   const first = (snapshot.findings ?? []).some((one) => one.kind === 'no-map');

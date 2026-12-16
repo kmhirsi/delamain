@@ -1,5 +1,3 @@
-// What the runner reports after an agent: changes to the main checkout, foreign branches and the remote.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,7 +24,6 @@ test('a new commit in the main checkout is reported', async (t) => {
 
 test('a main checkout switched to another branch is reported', async (t) => {
   const { root } = repo(t);
-  // Same commit: only what HEAD points at differs.
   const changes = await report(root, () => git(root, 'checkout', '-q', 'release'));
   assertNames(changes, /HEAD|release/iu);
 });

@@ -1,5 +1,3 @@
-// The retro of the Web UI (SPEC 5.7): a headless Claude reads the rounds, findings, stops, usage records and optimizer
-// counts of a time range and returns lessons. A result that does not match the schema stores nothing.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { closeSync, mkdirSync, openSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -12,13 +10,10 @@ import { KINDS, lessonOf, METRICS, ROLES, saveLessons } from './webui-lessons.mj
 import { claudeBin } from '../model/webui-providers.mjs';
 
 const RETRO_MODEL = claudeProvider.mapModel('tier2');
-/** The longest a retro may run. */
 const RETRO_MS = 10 * 60e3;
-/** The most characters of data the prompt carries. */
 const DATA_MAX = 60_000;
 const FINDING_MAX = 300;
 
-/** The result schema of the retro. */
 export const RETRO_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -66,7 +61,6 @@ The action text is the exact line to add. Give no lesson without evidence in the
 DATA:
 `;
 
-/** A refused retro; `status` is the HTTP status. */
 export class RetroError extends Error {
   constructor(status, message) {
     super(message);
@@ -90,7 +84,6 @@ function roundOf(R) {
   };
 }
 
-/** The usage records by role: the runs, the cost and the mean tokens. */
 function usageOf(records) {
   return Object.fromEntries(
     [...Map.groupBy(records, (r) => r.role ?? 'unknown')].map(([role, rs]) => {
@@ -101,12 +94,6 @@ function usageOf(records) {
   );
 }
 
-/**
- * What the retro reads: the data of the range `range` that ends at `now`, and its counts.
- * @param {string} root
- * @param {string} range a key of RANGES
- * @param {Date} now
- */
 export function retroInput(root, range, now = new Date()) {
   const dir = path.join(root, '.claude', 'swarm');
   const to = now.getTime();
@@ -127,7 +114,6 @@ export function retroInput(root, range, now = new Date()) {
       }
     }
     const log = path.join(dir, `${key}.log`);
-    // The lines of a log have no date: the log counts when it changed in the range.
     if (inRange(statSync(log, { throwIfNoEntry: false })?.mtimeMs ?? Number.NaN)) {
       const lines = logLines(readText(log)).filter((l) => l.text.startsWith('STOP '));
       stops.push(...lines.map((l) => ({ key, ticket: l.ticket, text: l.text.slice(0, FINDING_MAX) })));
@@ -145,7 +131,6 @@ export function retroInput(root, range, now = new Date()) {
   return { read, data: { range, tiles, usage: usageOf(usage), optimizer, stops, tickets } };
 }
 
-/** The prompt text of the data: the newest tickets first, cut to DATA_MAX characters. */
 function promptOf(data) {
   const tickets = data.tickets.toSorted((a, b) => at(b.rounds[0].startedAt) - at(a.rounds[0].startedAt));
   let text = JSON.stringify({ ...data, tickets });
@@ -156,7 +141,6 @@ function promptOf(data) {
   return `${PROMPT}${text.slice(0, DATA_MAX)}\n`;
 }
 
-/** The `claude` arguments of the retro. The prompt goes in on stdin: it is too long for a command line. */
 export function retroArgv() {
   return [
     '-p',
@@ -177,7 +161,6 @@ function retroEnv() {
   return env;
 }
 
-/** Run Claude with `prompt` on stdin. Its output goes to `file`; a child with a stdout pipe adds that too. */
 async function runClaude({ root, spawn }, prompt, file) {
   writeFileSync(file, '');
   const out = openSync(file, 'a');
@@ -210,9 +193,7 @@ async function runClaude({ root, spawn }, prompt, file) {
       });
       child.on?.('exit', end);
       child.on?.('close', end);
-      child.stdin?.on?.('error', () => {
-        // Claude ended before it read the prompt: its exit gives the error.
-      });
+      child.stdin?.on?.('error', () => {});
       child.stdin?.end?.(prompt);
     });
     return { code, text: `${readText(file)}\n${piped}` };
@@ -222,7 +203,6 @@ async function runClaude({ root, spawn }, prompt, file) {
   }
 }
 
-/** The JSON values of the output: the whole text, or one value a line. */
 function valuesOf(text) {
   try {
     return [JSON.parse(text)].flat();
@@ -237,7 +217,6 @@ function valuesOf(text) {
   }
 }
 
-/** The lessons and the cost of the result line of the output. Throws a RetroError for a bad result. */
 function resultOf(text, code) {
   const result = valuesOf(text.trim()).findLast((v) => v?.type === 'result');
   if (!result || result.is_error) {
@@ -263,14 +242,8 @@ function resultOf(text, code) {
   }
 }
 
-/** The last retro of the repo: `{ at, range, read, costUsd, lessons }`; null before the first. */
 export const lastRetro = (root) => readJson(path.join(root, '.claude', 'swarm', 'retro.json'));
 
-/**
- * Run the retro of the range `range` (a key of RANGES) and store its lessons. A bad result throws a RetroError
- * and stores nothing. Returns `{ at, range, read, costUsd, count, lessons }`: `lessons` are all stored lessons.
- * @param {{ root: string, home: string, range: string, spawn?: Function, now?: Date }} input
- */
 export async function runRetro({ root, home, range, spawn = nodeSpawn, now = new Date() }) {
   if (!Object.hasOwn(RANGES, range ?? '')) {
     throw new RetroError(400, 'The range is 24h, 7d, 30d or all.');

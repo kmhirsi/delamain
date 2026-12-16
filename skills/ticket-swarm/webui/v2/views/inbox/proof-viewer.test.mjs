@@ -1,9 +1,7 @@
-// The Proof viewer pop-up: the rows it draws, what it shows, its buttons and how it closes.
 import { FakeEl, buttonOf } from '../agents/agent-test-dom.mjs';
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
-// The fake DOM has no <dialog> methods, no scrolling and no document listeners.
 Object.assign(FakeEl.prototype, {
   showModal() {
     this.modal = true;
@@ -94,7 +92,6 @@ const summaryOf = (attempt) => ({
   gaps: 1,
 });
 
-/** The proof routes of the server; returns the calls. */
 function serve() {
   const calls = [];
   globalThis.fetch = (url, options = {}) => {
@@ -126,7 +123,6 @@ function serve() {
   return calls;
 }
 
-/** Waits until the fake answers are read and drawn. */
 const drain = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 async function open(args = { parent: 267, milestone: 'pr' }) {
@@ -144,7 +140,6 @@ const sources = (tag) =>
     .filter((el) => el.tagName === tag)
     .map((el) => attr(el, 'src'));
 
-/** True while the viewer is on the page: attached, not hidden, and an open <dialog> if it is one. */
 const shown = () =>
   body().children.some(
     (el) =>
@@ -242,7 +237,6 @@ void test('Escape closes the viewer', async () => {
   for (const listener of onDocument.get('keydown') ?? []) {
     listener({ type: 'keydown', target: root, ...event });
   }
-  // The browser closes a modal <dialog> on Escape itself.
   if (!prevented && root.modal) {
     root.fire('cancel');
     root.close();
@@ -255,7 +249,6 @@ void test('a click on the backdrop closes the viewer', async () => {
   const [root] = body().children;
   const backdrops = root.all().filter((el) => el.className.includes('backdrop'));
   for (const el of [root, ...backdrops]) {
-    // A point outside every box, for a handler that compares the click with the dialog box.
     el.getBoundingClientRect = () => ({ left: 100, top: 100, right: 500, bottom: 500, width: 400, height: 400 });
     el.fire('click', { target: el, clientX: 5, clientY: 5 });
   }

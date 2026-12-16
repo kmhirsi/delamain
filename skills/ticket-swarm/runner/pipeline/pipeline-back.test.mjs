@@ -1,4 +1,3 @@
-// A check stage's `back`: who works again after its FAIL, and which checks run again in the next round.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { routed } from '../loop/findings.mjs';
@@ -6,7 +5,6 @@ import { checksFrom, validatePipeline, DEFAULT_PIPELINE } from './pipeline.mjs';
 
 const WORKERS = ['coder', 'tester'];
 
-/** The findings, usable both as a list and as a ticket with `findings`. */
 const findingsOf = (...roles) => {
   const list = roles.map((role, i) => ({ role, file: `${role}.txt`, problem: `problem ${i}` }));
   return Object.assign([...list], { findings: list });
@@ -14,7 +12,6 @@ const findingsOf = (...roles) => {
 
 const sorted = (xs) => xs.toSorted();
 
-/** The default pipeline with `checks` between the merge and the land. */
 function withChecks(...checks) {
   const p = structuredClone(DEFAULT_PIPELINE);
   const of = (kind) => p.stages.find((s) => s.kind === kind);

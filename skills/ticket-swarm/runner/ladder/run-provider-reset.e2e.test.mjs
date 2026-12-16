@@ -1,5 +1,3 @@
-// The wait for a usage reset against a switch to the backup: the real runner and git, fake agents and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -77,7 +75,6 @@ void test('a limit hit by a running ticket with a near reset is waited for, not 
   };
   const { runs, log, state } = await runWithBackup(t, root, { claude });
   assert.deepEqual(binsOf(runs), ['claude'], log);
-  // The coder and the tester start together; neither runs again before the reset.
   const early = runs.filter((r) => r.at < reset).map((r) => r.role);
   assert.equal(new Set(early).size, early.length, `nothing runs again before the reset\n${log}`);
   assert.equal(state.tickets[N].phase, 'done', log);
@@ -89,7 +86,6 @@ void test('a ticket on the backup finishes there; a new one goes back to the pri
   const reset = inMinutes(180);
   const standin = {
     run: (role, cwd) => {
-      // The priority gets its usage back while the first ticket runs on the backup.
       if (cwd.includes(String(N)) && Date.now() < reset) {
         t.mock.timers.setTime(reset + MIN);
       }

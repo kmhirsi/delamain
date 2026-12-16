@@ -1,5 +1,3 @@
-// The "Orchestrator #n" tab of the inspector: a conversation with the orchestrator of a feature. The feed is read
-// from `GET /orch/feed`; the composer at the bottom talks to it at any time, also in the middle of a turn.
 import { switchRow } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
@@ -10,16 +8,11 @@ import { feedModel, filterFeed, FILTERS } from './orch-feed.mjs';
 import { questionCard } from './question-card.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-/** A live orchestrator writes with no change of the model: its feed is read again after this time. */
 const LIVE_MS = 5000;
-/** While a turn runs, or just after a message, the feed is read this often. */
 const BUSY_MS = 1000;
-/** How long after a message the feed is read fast, whatever the status says. */
 const AFTER_SEND_MS = 8000;
-/** The distance from the end at which the feed follows new rows, in px. */
 const FOLLOW_PX = 80;
 
-/** The feed of each parent: `{ el, parent, data, stamp, filter, open, post, autoMerge, shipped, pending, ... }`. */
 const panels = new Map();
 
 let sequence = 0;
@@ -34,9 +27,6 @@ function button(text, click, props = {}) {
   return el;
 }
 
-// --- what the panel knows ---
-
-/** The status and abilities of the orchestrator, from the feed (fresh) over the model of the page. */
 function derive(panel) {
   const { data, own } = panel;
   const chats = data ? Boolean(data.chats) : panel.chats;
@@ -48,7 +38,6 @@ function derive(panel) {
   return { chats, live, busy, mode, status, started, queued: own?.queued ?? 0 };
 }
 
-/** The element that scrolls the feed: the inspector. */
 const scroller = (panel) => panel.el.closest?.('#inspector') ?? null;
 
 const gapOf = (el) => el.scrollHeight - el.scrollTop - el.clientHeight;
@@ -59,8 +48,6 @@ function toEnd(panel) {
     el.scrollTop = el.scrollHeight;
   }
 }
-
-// --- rows ---
 
 function actionRow(panel, row, id) {
   const text = h('span', {}, row.text);
@@ -109,7 +96,6 @@ function rowOf(panel, row, session, i) {
   return row.type === 'action' ? actionRow(panel, row, `${session.id}|${i}|${row.t}|${row.text}`) : messageRow(row);
 }
 
-/** The divider of a session with its spend, then its rows when it is open. */
 function sessionOf(panel, session, i) {
   const open = panel.open.get(session.id) ?? !session.collapsed;
   const at = session.startedAt ? new Date(session.startedAt).toLocaleString() : '';
@@ -124,7 +110,6 @@ function sessionOf(panel, session, i) {
     draw(panel);
   });
   const list = (rows) => h('ul', { class: 'orch-rows' }, ...rows.map((row, at2) => rowOf(panel, row, session, at2)));
-  // Questions with no session have no divider.
   if (session.id === 'questions') {
     return h('section', {}, list(session.rows));
   }
@@ -135,7 +120,6 @@ function sessionOf(panel, session, i) {
 }
 
 function filterBar(panel, feed, chats) {
-  // With the chats off there is no message to filter.
   const filters = chats ? FILTERS : [];
   const buttons = filters.map(({ id, name }) => {
     const el = h('button', { type: 'button', 'data-filter': id, 'aria-pressed': String(panel.filter === id) }, name);
@@ -153,7 +137,6 @@ function filterBar(panel, feed, chats) {
   return h('div', { class: 'orch-filter' }, seg, h('span', { class: 'total' }, money(feed.usd, estimate)));
 }
 
-/** The bubble of a message that the feed has not echoed yet. */
 function pendingRow(panel, entry) {
   const failed = entry.status === 'failed';
   const pics =
@@ -176,7 +159,6 @@ function pendingRow(panel, entry) {
   );
 }
 
-/** The rows after the sessions: messages on their way, the streaming message, and what the orchestrator does. */
 function tailOf(panel, feed, d) {
   const rows = [];
   const showBubbles = panel.filter !== 'actions' || !d.chats;
@@ -251,20 +233,15 @@ function logOf(panel, d) {
   return { nodes, sig };
 }
 
-// --- head, composer and its slots ---
-
-/** Sends a change, then reads the feed again: a refused one shows the saved value. */
 async function change(panel, path, body) {
   await panel.post(path, body);
   await read(panel);
 }
 
-/** The switches of the feature, as the Delegate dialog has them; none once it shipped. */
 function settingsOf(panel) {
   if (panel.shipped) {
     return null;
   }
-  // The read after the post draws the switch again: it shows the new value, not the one of the last model.
   const autoMerge = (on) => {
     panel.autoMerge = on;
     void change(panel, '/settings', { autoMerge: on });
@@ -331,7 +308,6 @@ function drawHead(panel, d) {
   const chip = h(
     'span',
     { class: 'chip orch-status', 'data-tone': TONES[id], 'data-status': id, role: 'status' },
-    // A spinner while the orchestrator works; the tone and the words say every other state.
     id === 'working' ? h('span', { class: 'spinner', 'aria-hidden': 'true' }) : null,
     label,
   );
@@ -354,7 +330,6 @@ function drawHead(panel, d) {
   );
 }
 
-/** The segmented control of the permission mode; disabled for a Provider with none. */
 function modeControl(panel, d) {
   const group = h('div', { class: 'seg', 'data-size': 'small', role: 'radiogroup', 'aria-label': 'Permission mode' });
   for (const { id, name, title } of MODES) {
@@ -397,7 +372,6 @@ function drawSlots(panel, d) {
   slots.stop.replaceChildren(...(canStop ? [stopButton(panel)] : []));
 }
 
-/** Gives the composer to the dock when the chats are on, else the note that turns them on. */
 function drawDock(panel, d) {
   const kind = !panel.data && !panel.chats ? 'loading' : d.chats ? 'composer' : 'off';
   if (panel.dockKind !== kind) {
@@ -421,8 +395,6 @@ function drawDock(panel, d) {
   }
 }
 
-// --- actions ---
-
 async function bringBack(panel) {
   await panel.post('/orch', { action: 'bring-back', parent: panel.parent });
   panel.fastUntil = Date.now() + AFTER_SEND_MS;
@@ -436,7 +408,6 @@ async function stopTurn(panel, el) {
   await read(panel);
 }
 
-/** Posts the message of `entry`: the orchestrator comes back first when it is dead or stopped. */
 async function deliver(panel, entry) {
   const { parent } = panel;
   entry.status = 'sending';
@@ -444,7 +415,6 @@ async function deliver(panel, entry) {
   let ok = true;
   if (entry.restart) {
     ok = await panel.post('/orch', { action: 'bring-back', parent });
-    // Back already: a retry sends the message only.
     entry.restart = !ok;
   }
   if (ok) {
@@ -456,7 +426,6 @@ async function deliver(panel, entry) {
   await read(panel);
 }
 
-/** Takes the message of a failed `entry` back into the composer. */
 function edit(panel, entry) {
   panel.pending = panel.pending.filter((p) => p !== entry);
   panel.composer.restore({ text: entry.text, images: entry.images });
@@ -464,7 +433,6 @@ function edit(panel, entry) {
   draw(panel);
 }
 
-/** Shows the message in the feed at once, then posts it. */
 async function submit(panel) {
   const { composer: box } = panel;
   const text = box.text().trim();
@@ -485,8 +453,6 @@ async function submit(panel) {
   await deliver(panel, entry);
 }
 
-// --- drawing and reading ---
-
 function draw(panel) {
   const d = derive(panel);
   const { nodes, sig } = logOf(panel, d);
@@ -500,12 +466,10 @@ function draw(panel) {
   const top = scroll?.scrollTop ?? 0;
   panel.log.replaceChildren(...nodes);
   if (scroll) {
-    // The log is shorter for a moment while it is replaced: the end or the place is set again at once.
     scroll.scrollTop = panel.stick ? scroll.scrollHeight : top;
   }
 }
 
-/** Follows the end of the feed while the owner stays there; the pill brings them back. */
 function watchScroll(panel) {
   const scroll = scroller(panel);
   if (!scroll || panel.watched === scroll) {
@@ -549,7 +513,6 @@ async function fetchFeed(panel) {
   draw(panel);
 }
 
-/** One read, then another when one was asked for during it: that one may know a newer change. */
 async function readAgain(panel) {
   panel.again = false;
   await fetchFeed(panel);
@@ -558,7 +521,6 @@ async function readAgain(panel) {
   }
 }
 
-/** Reads the feed now, or after the read in progress. */
 function read(panel) {
   if (panel.reading) {
     panel.again = true;
@@ -571,7 +533,6 @@ function read(panel) {
   return panel.reading;
 }
 
-/** What follows each call: the page puts the element in, then the composer takes its focus back. */
 function settle(panel) {
   watchScroll(panel);
   panel.composer?.reclaim();
@@ -623,11 +584,6 @@ function build(parent) {
   return panel;
 }
 
-/**
- * The element of the feed of parent `parent`. It stays between two draws, and is read again when the orchestrator
- * of `model`, its open questions or a setting changed; while a turn runs it is read each second. `post` sends an
- * answer, a switch or a message; `nav` (optional) opens the other chats.
- */
 export function orchPanel(parent, model, post, nav = null) {
   const fresh = !panels.has(parent);
   const panel = panels.get(parent) ?? build(parent);
@@ -643,7 +599,6 @@ export function orchPanel(parent, model, post, nav = null) {
   if (fresh) {
     draw(panel);
   }
-  // An offered Undo goes away when the runner takes it, or starts a sub-ticket.
   const offered = panel.data?.optimizerRows?.some((r) => r.undo);
   const tick = own?.live || offered ? Math.floor(Date.now() / LIVE_MS) : 0;
   const asked = (model.decisions ?? []).filter((d) => d.key === `p${parent}`).map((d) => d.id);
@@ -658,7 +613,6 @@ export function orchPanel(parent, model, post, nav = null) {
     panel.demonstrator,
     panel.shipped,
   ]);
-  // Keep no transcript text in the page while the setting is off.
   if (!chats && panel.data?.chats) {
     panel.data = null;
     panel.seen = {};

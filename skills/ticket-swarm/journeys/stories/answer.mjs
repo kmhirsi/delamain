@@ -1,10 +1,7 @@
-// The story `Answer what an agent asks` of docs/STORIES.md, on the demo repo while an agent waits for a
-// permission (`../demo.mjs`, scene `asks`). The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
 const full = 'a[href="#inbox"]:has-text("Open full page")';
-// The Inbox tab of the bar at the bottom of a phone.
 const tab = 'nav.activity a.phone[href="#inbox"]';
 
 export default {
@@ -39,7 +36,6 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: full,
-      // A phone has the Inbox as a tab of the bar at the bottom, and no bell.
       on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab opens the full page.' } },
       clip: true,
       caption: 'The Inbox tray: the question, and its answers, with no change of view.',

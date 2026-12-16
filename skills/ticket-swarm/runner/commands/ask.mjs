@@ -1,4 +1,3 @@
-// `swarm.mjs ask` and `swarm.mjs allow`, and the request that waits for the owner's answer.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configPath } from '../../../update-gh-board/board.mjs';
@@ -26,7 +25,6 @@ function askArgs(a) {
   return { key, text, ticket, options, fallback, timeoutMin };
 }
 
-/** `ask --key <key> --question <text> ...`: prints the owner's answer, or the default after the timeout. */
 export async function ask(cfg, a) {
   const { fallback, ...fields } = askArgs(a);
   const dir = path.join(cfg.root, '.claude', 'swarm');
@@ -40,10 +38,6 @@ const UNIT = 2;
 const STRING = /"(?:[^"\\]|\\.)*"/uy;
 const SCALAR = /-?\d[\d.eE+-]*|true|false|null/uy;
 
-/**
- * A JSON text as a tree: objects keep their members, arrays their items, and other values their text. `newline`
- * is set when the first key of an object sits on a line after its `{`; prettier keeps such an object expanded.
- */
 function parseJson(text) {
   let i = 0;
   const skip = () => {
@@ -114,7 +108,6 @@ function parseJson(text) {
   return value();
 }
 
-/** Whether prettier must break `n`: an object expanded in the source, or one holding such an object. */
 function forced(n) {
   if (n.kind === 'raw') {
     return false;
@@ -125,7 +118,6 @@ function forced(n) {
   return (n.newline && n.members.length > 0) || n.members.some((m) => forced(m.value));
 }
 
-/** `n` on one line, as prettier prints it when it fits. */
 function flat(n) {
   if (n.kind === 'raw') {
     return n.text;
@@ -136,10 +128,6 @@ function flat(n) {
   return n.members.length ? `{ ${n.members.map((m) => `${m.raw}: ${flat(m.value)}`).join(', ')} }` : '{}';
 }
 
-/**
- * `n` as prettier prints it: `ind` is the indent of the line its opening bracket sits on, `col` the column `n`
- * starts at, and `tail` the characters that follow `n` on its last line.
- */
 function print(n, ind, col, tail) {
   if (n.kind === 'raw') {
     return n.text;
@@ -160,7 +148,6 @@ function print(n, ind, col, tail) {
   return `{\n${members.join(',\n')}${close}}`;
 }
 
-/** The board config text with `rule` first in `swarm.allow`, laid out the way prettier lays out the file. */
 function withRule(text, rule) {
   const root = parseJson(text);
   let swarm = root.members.find((m) => m.key === 'swarm')?.value;
@@ -177,7 +164,6 @@ function withRule(text, rule) {
   return `${print(root, 0, 0, 0)}\n`;
 }
 
-/** `allow <rule>`: add a permission rule to `swarm.allow` of the board config. */
 export function allow(cfg, [rule]) {
   if (!rule || rule.startsWith('--')) {
     throw new Error('allow needs a permission rule, like: allow "Bash(npm run:*)"');
@@ -189,7 +175,7 @@ export function allow(cfg, [rule]) {
     return;
   }
   const next = withRule(text, rule);
-  JSON.parse(next); // never write a config that cannot be read
+  JSON.parse(next);
   writeFileSync(file, next);
   console.log(`swarm.allow: added ${rule}`);
 }

@@ -1,13 +1,9 @@
-// The pop-up of a question of the Orchestrator or a chat (`popup` inbox items): its answers are those of the
-// Inbox. "Later" closes it; the question stays in the Inbox.
 import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 
 const STORE = 'webui.v2.popped';
-/** The pop-up that is open: its item id and its dialog. */
 const open = { id: null, dialog: null };
 
-/** The ids that this tab has shown as a pop-up. A reload does not show them again. */
 function load() {
   try {
     return new Set(JSON.parse(sessionStorage.getItem(STORE)) ?? []);
@@ -22,12 +18,9 @@ function remember(id) {
   shown.add(id);
   try {
     sessionStorage.setItem(STORE, JSON.stringify([...shown]));
-  } catch {
-    /* no storage: a reload shows it again */
-  }
+  } catch {}
 }
 
-/** The line under the question: when its default applies, or that it waits. */
 function waitNote(item) {
   if (!item.deadline) {
     return 'The chat waits for your answer.';
@@ -36,7 +29,6 @@ function waitNote(item) {
   return `With no answer, "${item.fallback}" is taken at ${at}.`;
 }
 
-/** An answer: a full-width option that wraps a long label; the default of the timer is tagged. */
 function option(answer, item, pick) {
   const button = h('button', { type: 'button', class: 'question-option' });
   button.append(h('span', { class: 'question-label' }, answer.label));
@@ -72,7 +64,6 @@ function show(item, post) {
     body,
   );
   later.addEventListener('click', () => dialog.close());
-  // The pop-up does not block the page. `Esc` in it closes it only, not the inspector below it.
   dialog.addEventListener('keydown', (event) => {
     event.stopPropagation();
     if (event.key === 'Escape') {
@@ -91,13 +82,8 @@ function show(item, post) {
   dialog.show();
 }
 
-/**
- * Show the oldest new question of `model.inbox` as a pop-up; `post` sends the answer. A pop-up whose question
- * left the Inbox (answered elsewhere, or its default taken) closes. Another open dialog goes first.
- */
 export function popQuestions(model, post, route = {}) {
   const items = model?.inbox ?? [];
-  // On the Map the lane of the orchestrator holds the question, and in its chat the card does.
   const there = route.view === 'map' || (route.view === 'feature' && route.query?.tab === 'orch');
   if (open.dialog && (there || !items.some((i) => i.id === open.id))) {
     open.dialog.close();

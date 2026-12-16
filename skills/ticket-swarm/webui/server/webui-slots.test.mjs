@@ -1,4 +1,3 @@
-// The live swarm size of the Web UI: the request file, the `slots` command and the Apply request.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -24,12 +23,10 @@ import { loopWhile } from '../../runner/loop/loop-while.mjs';
 const FIXTURE = fileURLToPath(new URL('../../fixtures/webui', import.meta.url));
 const SWARM = fileURLToPath(new URL('../../swarm.mjs', import.meta.url));
 
-/** An environment with no GIT_* variable, so git works on the temporary repo (also inside a commit hook). */
 const ENV = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
 
 const cleanups = new WeakMap();
 
-/** Runs `fn` after test `t`, the last one first: the stream and the server end before the root goes. */
 function defer(t, fn) {
   if (!cleanups.has(t)) {
     const stack = [];
@@ -43,7 +40,6 @@ function defer(t, fn) {
   cleanups.get(t).push(fn);
 }
 
-/** A private copy of the fixture that is a repo with a board config. Run p200 is live; p100 is not. */
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-slots-'));
   defer(t, async () => {
@@ -63,7 +59,6 @@ function repo(t) {
 
 const request = (file, key) => JSON.parse(readFileSync(file(`${key}.slots.json`), 'utf8'));
 
-/** The first value of `find` that is not undefined, within `ms`. */
 async function within(ms, find, what) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile()) {
@@ -76,14 +71,12 @@ async function within(ms, find, what) {
   }
 }
 
-/** A server with the real `swarm.mjs` commands. */
 async function serve(t, root) {
   const server = await startServer({ root, port: 0 });
   defer(t, () => server.close());
   return server.url.replace(/\/$/u, '');
 }
 
-/** Apply of the page: POST the `slots` action. */
 async function apply(url, key, k) {
   const response = await fetch(`${url}/action`, {
     method: 'POST',
@@ -94,7 +87,6 @@ async function apply(url, key, k) {
   return { status: response.status, body: await response.json() };
 }
 
-/** The `slots` of each model that the event stream of run `key` sends. */
 async function slotEvents(t, url, key) {
   const abort = new AbortController();
   defer(t, () => abort.abort());
@@ -112,7 +104,6 @@ async function slotEvents(t, url, key) {
       }
     }
   };
-  // The abort at the end of the test ends the read with an error.
   void Promise.allSettled([read()]);
   return seen;
 }
@@ -141,7 +132,6 @@ void test(
     const seen = await slotEvents(t, url, 'p200');
     const first = await within(90e3, () => seen[0], 'first event');
     assert.deepEqual(first, { now: 3, pending: null, max: 4 });
-    // A live runner beats all the time: a slow machine never sees its heartbeat go stale.
     const beat = () => {
       const alive = { pid: process.pid, t: new Date().toISOString(), cmd: 'run 200' };
       writeFileSync(file('p200.alive'), JSON.stringify(alive));
@@ -153,7 +143,6 @@ void test(
     assert.equal(status, 202);
     await within(30e3, () => (existsSync(file('p200.slots.json')) ? true : undefined), 'the request file');
     await within(30e3, () => seen.find((s) => s.pending === 4 && s.now === 3), 'the pending state');
-    // The runner takes the request: it removes the file and logs the new count.
     await sleep(700);
     rmSync(file('p200.slots.json'));
     appendFileSync(file('p200.log'), '11:50 slots now 4\n');

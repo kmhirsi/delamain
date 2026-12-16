@@ -1,4 +1,3 @@
-// The Refresh button of the status bar: disabled while a refresh runs, and what it says of the last read of GitHub.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as status from './status.mjs';

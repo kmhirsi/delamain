@@ -1,6 +1,3 @@
-// The sound and the desktop notice of a new inbox item. `webui.sound.<name>` = `off` in the storage mutes one.
-
-// A note is [frequency, start, length, end frequency]; times are in seconds.
 const SOUNDS = {
   needs: {
     label: 'Needs you',
@@ -12,13 +9,11 @@ const SOUNDS = {
   },
   died: { label: 'Runner crashed', gain: 0.15, notes: [[520, 0, 0.6, 160]] },
 };
-/** An item of these kinds has the same id each time: it is new again after it left the inbox. */
 const REPEATS = /^cleanup$|\|died$/u;
 const STORE = 'webui.v2.played';
 
 let context = null;
 
-/** The one audio context; null when the browser has none. It runs only after a click or a key. */
 function audio() {
   try {
     context ??= new AudioContext();
@@ -31,21 +26,16 @@ function audio() {
 async function resume() {
   try {
     await audio()?.resume();
-  } catch {
-    /* the browser blocks it until a click */
-  }
+  } catch {}
 }
 
 function play(name) {
   let on = true;
   try {
     on = localStorage.getItem(`webui.sound.${name}`) !== 'off';
-  } catch {
-    /* no storage: the sound stays on */
-  }
+  } catch {}
   const ctx = on ? audio() : null;
   if (ctx?.state !== 'running') {
-    // A blocked context drops the sound: no late one.
     void resume();
     return;
   }
@@ -67,16 +57,13 @@ function play(name) {
   }
 }
 
-/** `granted`, `denied`, `default`, or `none` where the browser cannot ask: no Notification, or a page that is not secure. */
 export const permission = () =>
   'Notification' in globalThis && globalThis.isSecureContext !== false ? Notification.permission : 'none';
 
 export async function askPermission() {
   try {
     await Notification.requestPermission();
-  } catch {
-    /* the browser refuses to ask */
-  }
+  } catch {}
 }
 
 function notice(name, item) {
@@ -85,14 +72,10 @@ function notice(name, item) {
   }
   try {
     const body = `${item.title}\n${item.reason}`;
-    // The notice shows itself; nothing keeps it.
     void new Notification(`Delamain: ${SOUNDS[name].label}`, { body, tag: item.id });
-  } catch {
-    /* some browsers allow notifications only from a service worker */
-  }
+  } catch {}
 }
 
-/** The ids that this tab has seen; null in a new tab. A reload does not repeat them. */
 function load() {
   try {
     const ids = JSON.parse(sessionStorage.getItem(STORE));
@@ -104,7 +87,6 @@ function load() {
 
 let seen = load();
 
-/** Sounds and notifies each item of `model` that is new. The first read of a new tab is not news. */
 export function alarm(model) {
   const items = model.inbox ?? [];
   const ready = Boolean(model.webui?.ready);
@@ -118,17 +100,13 @@ export function alarm(model) {
   for (const item of items) {
     known.add(item.id);
   }
-  // Until the boards are read, the inbox of a new tab is not whole.
   if (!seen && !ready) {
     return;
   }
   seen = known;
   try {
     sessionStorage.setItem(STORE, JSON.stringify([...seen]));
-  } catch {
-    /* no storage: a reload starts anew */
-  }
-  // One sound for a batch: the worst kind names it.
+  } catch {}
   if (fresh.length > 0) {
     play(fresh.some((i) => i.kind === 'died') ? 'died' : 'needs');
   }

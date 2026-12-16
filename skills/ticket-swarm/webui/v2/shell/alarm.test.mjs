@@ -1,4 +1,3 @@
-// The alarm of the page: it sounds once for each new "Runner crashed" item of the inbox.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
@@ -11,15 +10,11 @@ import { alarm } from './alarm.mjs';
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const PID = 4242;
 
-/**
- * Removes `root`. A git command of the server may still hold it on Windows: the async `rm` retries, `rmSync` does not.
- */
 const remove = (root) => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
 const pidAlive = (pid) => pid === PID;
 const view = (root, opts = {}) => snapshot(root, NOW, { pidAlive, ...opts });
 
-/** An empty swarm root. `t` removes it at the end of the test. */
 function emptyRoot(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'inbox-ask-'));
   t.after(() => remove(root));
@@ -29,14 +24,9 @@ function emptyRoot(t) {
 const ORCH_PID = 5555;
 const orchAlive = (pid) => pid === ORCH_PID;
 const before = (sec) => new Date(NOW.getTime() - sec * 1000);
-/** The local HH:MM stamp of a log line written `sec` seconds before NOW. */
 const stampBefore = (sec) => before(sec).toTimeString().slice(0, 5);
 const startLine = (sec) => `${stampBefore(sec)} START parent #200 base parent/200 slots 2`;
 
-/**
- * A root whose run p200 has a stale heartbeat and no FINISHED line after its last START, `ago` seconds old.
- * `orch` is `live`, `dead` or null (no orchestrator record). `grace` sets `swarm.diedGraceSec`.
- */
 function staleRoot(t, { ago, orch = null, grace, lines = [startLine(ago)] }) {
   const { root } = emptyRoot(t);
   const dir = path.join(root, '.claude', 'swarm');
@@ -67,7 +57,6 @@ function staleRoot(t, { ago, orch = null, grace, lines = [startLine(ago)] }) {
 
 const staleView = (root) => view(root, { pidAlive: orchAlive, key: 'p200' });
 
-/** Gives the inbox of `root` to the alarm of the page. */
 const sound = (root) => alarm({ inbox: staleView(root).inbox, webui: { ready: true } });
 
 void test('runner crashed: the alarm sounds only for a new alert id', (t) => {

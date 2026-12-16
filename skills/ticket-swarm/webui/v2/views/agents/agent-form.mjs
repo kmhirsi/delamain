@@ -1,14 +1,8 @@
-// The form parts that the agent inspector and the assistant canvas share: a labelled row, a text box with its
-// unit, a choice, a switch, a segmented choice and the mark of a Provider. The styles are in `agent-editor.css`.
 import { h, icon } from '../../shell/dom.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 const PROVIDER_LABEL = { claude: 'Claude Code', antigravity: 'Antigravity' };
 
-/**
- * The small mark of a setting that works with one Provider only: its logo and `text`. Its title says why: another
- * Provider has no such setting, or the runner does it for it.
- */
 export const only = (id, text = 'only', why = null) =>
   h(
     'span',
@@ -20,13 +14,8 @@ export const only = (id, text = 'only', why = null) =>
     ` ${text}`,
   );
 
-/**
- * A row with its label. `path` is the path of the field in the pipeline file, so a check can mark the row;
- * `hint` is a text or a list of texts and nodes. A row whose control is no input is a `div`.
- */
 export function field(label, control, { hint = null, path = null, tag = 'label' } = {}) {
   const small = hint ? h('small', {}, ...[hint].flat().filter(Boolean)) : null;
-  // A small shell field, laid out as a row of the editor.
   return h(
     tag,
     { class: 'field ae-field', 'data-size': 'small', 'data-field': path },
@@ -36,7 +25,6 @@ export function field(label, control, { hint = null, path = null, tag = 'label' 
   );
 }
 
-/** A text box of `value` with its `unit`; `set` takes each typed text. */
 export function textBox(value, { set, unit = null, placeholder = null, disabled = false, name = null } = {}) {
   const input = h('input', { placeholder, disabled, spellcheck: 'false', autocomplete: 'off', 'aria-label': name });
   input.value = value ?? '';
@@ -44,7 +32,6 @@ export function textBox(value, { set, unit = null, placeholder = null, disabled 
   return h('span', { class: 'field-box ae-inp' }, input, unit ? h('em', {}, unit) : null);
 }
 
-/** A choice of `options` (`[value, label]` pairs). A value that is not in them stays as a choice. */
 export function choice(value, options, set, { disabled = false, name = null } = {}) {
   const held = value ?? '';
   const all = options.some(([v]) => v === held) ? options : [[held, held], ...options];
@@ -58,7 +45,6 @@ export function choice(value, options, set, { disabled = false, name = null } = 
   return el;
 }
 
-/** A switch with its label, its hint and a text at the right; `set` takes the new state. */
 export function toggle(on, label, { hint = null, right = null, set, path = null, disabled = false }) {
   const input = h('input', { type: 'checkbox', checked: on, disabled });
   input.checked = on;
@@ -73,7 +59,6 @@ export function toggle(on, label, { hint = null, right = null, set, path = null,
   );
 }
 
-/** A segmented choice of `options` (`[value, label]` pairs); `pick` takes the value of the pressed one. */
 export function segments(options, value, pick, label) {
   const buttons = options.map(([v, text]) => {
     const el = h('button', { type: 'button', 'aria-pressed': String(v === value), 'data-seg': v }, text);
@@ -83,7 +68,6 @@ export function segments(options, value, pick, label) {
   return h('span', { class: 'seg', 'data-size': 'small', role: 'group', 'aria-label': label }, ...buttons);
 }
 
-/** A shell button of the kind `kind` (`primary`, `ghost` or none), small unless `size` says not, that runs `click`. */
 export function action(
   text,
   click,
@@ -98,7 +82,6 @@ export function action(
   return el;
 }
 
-/** The answer of a JSON request; a refusal and a failure are `{ error }`. With a `body`, it is a POST. */
 export async function request(url, body = null) {
   const options = body
     ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }

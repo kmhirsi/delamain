@@ -1,10 +1,8 @@
-// The phase track and the phase line of a full ticket node. SPEC sections 4.4 and 4.5.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
 import { coinState, gatesOf, phaseOf, started, ticketNode } from './node.mjs';
 
-/** A ticket of the view model that is Ready, with the fields in `over`. */
 const ticket = (over = {}) => ({
   n: 317,
   title: 'Ticket 317',
@@ -39,7 +37,6 @@ const running = (step, over = {}) =>
 
 const track = (segments) => segments.join(' ');
 
-// The five segments: build, merge, gates, review, land.
 const STEPS = [
   ['code+test', 'build', 'active todo todo todo todo'],
   ['code', 'build', 'active todo todo todo todo'],
@@ -156,13 +153,11 @@ void test('the function does not change its input', () => {
   assert.deepEqual(input, copy);
 });
 
-// The places of a ticket (SPEC 5.10).
 const PLACES = [
   { part: 'Rendering', area: 'Camera', files: ['src/camera.mjs'], interface: false },
   { part: 'Saves', area: 'Slots', files: ['src/slots.mjs'], interface: true },
 ];
 
-/** The text of the node of `one`. */
 const nodeText = (one) =>
   ticketNode(one, { feature: { n: 312, tickets: [one] }, model: {}, selected: null }).textContent;
 
@@ -190,11 +185,9 @@ void test('a done node shows nothing extra', () => {
   assert.equal(nodeText(done({ places: PLACES })), nodeText(done()));
 });
 
-// The gate mark of a ticket at the runner's gates (#314). The gate comes from `gateOf`, as the model builds it.
 const { gateOf } = await import('../../../model/webui-ticket.mjs');
 const CMDS = ['npm run check', 'npm run test:unit', 'node health.mjs'];
 
-/** The gate of a progress file at command 2 of 3, with the fields of `over`. */
 const gateAt = (over = {}) => {
   const now = Date.now();
   const progress = {
@@ -257,7 +250,6 @@ void test('a redraw of the node with a new percentage keeps the same mark elemen
   );
 });
 
-// A ticket that waits for the test lock (#315): the queue bubble, the foot line that names the holder, the phase line.
 const nodeMod = await import('./node.mjs');
 const { lockWaitText } = await import('../../shell/status.mjs');
 const { queueBubble } = nodeMod;

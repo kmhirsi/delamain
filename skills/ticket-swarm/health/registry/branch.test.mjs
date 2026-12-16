@@ -1,4 +1,3 @@
-// The health of a branch that is not checked out: its own rows, then the rows of this machine.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { branchHealth, ofBranch } from './branch.mjs';

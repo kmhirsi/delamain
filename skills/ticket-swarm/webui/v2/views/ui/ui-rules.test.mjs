@@ -1,4 +1,3 @@
-// The rules of the UI view (SPEC 5.15) that a stylesheet can break, held over every stylesheet of the Web UI.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,7 +7,6 @@ import { COUNTS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 
-/** Every rule of every stylesheet under `webui/v2`, innermost blocks only (`rulesOf` of ui-ratchet.mjs). */
 function rules() {
   return readdirSync(ROOT, { recursive: true })
     .filter((name) => name.endsWith('.css'))
@@ -42,7 +40,6 @@ test('every animation stops with reduced motion', () => {
       .filter((rule) => within(rule, REDUCE) && rule.decls.animation === 'none')
       .flatMap((rule) => parts(rule.selector)),
   );
-  // An animation on a scroll timeline follows the hand on the scroll, not the clock.
   const moving = all.filter(
     (rule) =>
       (rule.decls.animation ?? rule.decls['animation-name'] ?? 'none') !== 'none' &&
@@ -50,7 +47,6 @@ test('every animation stops with reduced motion', () => {
       !within(rule, MAY_MOVE) &&
       !within(rule, REDUCE),
   );
-  // The stop must name the same selector, or a weaker one loses to the animation and it goes on moving.
   const wrong = moving.filter((rule) => parts(rule.selector).some((part) => !stopped.has(part)));
   assert.deepEqual(wrong.map(where), []);
 });
@@ -65,12 +61,6 @@ test('the brand colours are only in the mark', () => {
   );
   assert.deepEqual(wrong.map(where), []);
 });
-
-// ---- The ratchet of shape, space and type: what is written out by hand instead of with a token of SPEC 5.15 may
-// only go down. Each count is the number of declarations (or lengths, for the grid) over every stylesheet.
-
-// The counting is in ui-ratchet.mjs, shared with the Exceptions of the UI view; the approved counts are BASELINE of
-// ui-exceptions.mjs.
 
 test('the stylesheets write no more radii, shadows, font sizes, spaces, colours or borders by hand than the baseline', () => {
   const counts = countsOf(handWritten(rules()));

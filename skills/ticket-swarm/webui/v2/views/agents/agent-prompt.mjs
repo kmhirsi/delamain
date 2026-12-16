@@ -1,6 +1,3 @@
-// The Prompt tab of the agent inspector: the definition file with Write and Preview, its save through
-// `POST /agent-file` (a dry run with the diff first, then the write), and the model, effort and Provider of the
-// agent. The view `v` is that of `agent-editor.mjs`.
 import { EFFORTS, TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
@@ -8,13 +5,8 @@ import { action, choice, field, request, segments } from './agent-form.mjs';
 import { PROVIDER_NAMES, setStageKey, stageEntries, thousands, tokenGuess } from './agent-settings.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 
-/** The most characters `GET /agent-file` gives: a longer file comes cut. */
 const FILE_MAX = 100_000;
 
-/**
- * The definition files that the inspector read, by definition name: `saved` is the text on disk and `text` the
- * edited one, so a text that is not saved stays when the inspector is drawn again.
- */
 const files = new Map();
 
 function fileOf(name) {
@@ -24,10 +16,8 @@ function fileOf(name) {
   return files.get(name);
 }
 
-/** True when the agent has a definition file: the orchestrator is a skill and has none. */
 const hasFile = (v) => v.name.startsWith('swarm-');
 
-/** Reads the definition file of the agent, unless an edit of it waits. Draws the tab again when it came. */
 export async function loadPrompt(v) {
   const state = fileOf(v.name);
   if (!hasFile(v) || (state.saved !== null && state.text !== state.saved)) {
@@ -44,7 +34,6 @@ export async function loadPrompt(v) {
   }
 }
 
-/** True when the inspector can save the file: it came whole. */
 const editable = (state) => state.saved !== null && state.saved.length < FILE_MAX;
 
 const countOf = (text) =>
@@ -52,7 +41,6 @@ const countOf = (text) =>
 
 const errorsOf = (answer) => (answer.error ? [answer.error] : answer.errors);
 
-/** The dry run of the save: its errors and its diff come under the text. */
 async function check(v) {
   const state = fileOf(v.name);
   const answer = await request('/agent-file', { name: v.name, text: state.text, dryRun: true });
@@ -74,7 +62,6 @@ async function write(v) {
   v.redraw();
 }
 
-/** The errors and the diff of the last dry run, with the button that writes. */
 function checkBox(v, state) {
   const box = h('div', { class: 'ae-check' });
   if (!state.check) {
@@ -98,7 +85,6 @@ function checkBox(v, state) {
   return box;
 }
 
-/** The text of the file: an editable area, or its Markdown. */
 function fileSection(v) {
   const state = fileOf(v.name);
   if (!hasFile(v)) {
@@ -122,7 +108,6 @@ function fileSection(v) {
   area.value = state.text;
   area.addEventListener('input', () => {
     state.text = area.value;
-    // A check of an older text says nothing of this one.
     state.check = null;
     state.message = '';
     box.replaceChildren();
@@ -157,7 +142,6 @@ function fileSection(v) {
   );
 }
 
-/** The models of each Provider that the view gives, as the mock shows them; else what the entry says. */
 function runsAs(v, entry) {
   const fixed = entry?.agent.model;
   const providers = Array.isArray(v.ctx.providers) ? v.ctx.providers : [];
@@ -174,7 +158,6 @@ function runsAs(v, entry) {
   return h('span', {}, v.agent.pinned ? `pinned ${v.agent.pinned}, from the board config` : 'the tier of the ticket');
 }
 
-/** Model and effort live in the entry of the agent in a stage; the Provider is a run setting. */
 function modelSection(v) {
   if (!v.draft) {
     return h('section', { class: 'ae-sec' }, h('h3', {}, 'Model'), h('p', {}, 'The pipeline is not read yet.'));
@@ -195,7 +178,6 @@ function modelSection(v) {
       set,
     );
     const label = key === 'model' ? 'Model' : 'Effort';
-    // In a unit, the entries of a stage are one field of the file.
     return field(label, control, { hint, path: v.unit ? entry.path : `${entry.path}.${key}` });
   };
   const many = entries.length > 1 ? ` It runs in ${entries.length} stages: each gets the value.` : '';

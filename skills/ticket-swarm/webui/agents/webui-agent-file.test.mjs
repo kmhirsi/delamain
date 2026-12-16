@@ -1,4 +1,3 @@
-// POST /agent-file of the Web UI server: the agent inspector checks a definition file, shows the diff and saves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -20,7 +19,6 @@ function tempDir(t, prefix = 'agent-file-') {
   return dir;
 }
 
-/** A repo with the definition of `swarm-coder` in `dir`. */
 function repo(t, { dir = '.claude/agents', text = textOf(NAME) } = {}) {
   const root = tempDir(t);
   mkdirSync(path.join(root, dir), { recursive: true });
@@ -126,7 +124,6 @@ test('a definition only in agents/ is saved there', (t) => {
   assert.equal(read(root, 'agents'), textOf(NAME, { model: 'sonnet' }));
 });
 
-/** A link, or false where the system does not let the test make one. */
 function link(target, at, type) {
   try {
     symlinkSync(target, at, type);
@@ -164,7 +161,6 @@ test('a link that leaves the repo is refused and its target stays', (t) => {
   assert.equal(readFileSync(path.join(outside, `${NAME}.md`), 'utf8'), textOf(NAME));
 });
 
-/** A server with only the route. */
 async function serve(t, root, changed) {
   const route = agentFileRoute({ root, changed });
   const server = createServer((req, res) => void route(req, res));

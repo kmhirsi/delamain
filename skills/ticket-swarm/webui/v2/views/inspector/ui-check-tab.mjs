@@ -1,5 +1,3 @@
-// The UI check tab of the inspector (SPEC 5.3, 5.13): the last round of `ui-check.json`, the mockup and the built
-// screen side by side, over each other or as changed pixels, and the list of checks.
 import { h } from '../../shell/dom.mjs';
 
 const VIEWS = [
@@ -12,7 +10,6 @@ const STATES = { pass: 'pass', fail: 'fail', waived: 'waived' };
 
 const image = (src, alt) => h('img', { src, alt, loading: 'lazy' });
 
-/** The money of a reviewer's cost, or an empty text. */
 const money = (usd) => (typeof usd === 'number' ? `$${usd.toFixed(2)}` : '');
 
 function head(data) {
@@ -55,7 +52,6 @@ function checkRow(check, onWaive) {
   );
 }
 
-/** The two panes for the view `view`: Mockup and Built, with the slider of the overlay. */
 function panes(screen, view, theme, round) {
   const built = screen.shots[theme];
   const mock = screen.mockup;
@@ -100,11 +96,6 @@ function panes(screen, view, theme, round) {
   return h('div', { class: 'uic-panes', 'data-view': view }, stack);
 }
 
-/**
- * The UI check tab for `data`, the result of `GET /ticket/ui-check`. `actions` is `{ onPick?(screenId),
- * accept?(screenId), waive?(screenId, checkId, reason) }`: `onPick` is called when the owner picks another screen;
- * `accept` and `waive` post after a confirm and resolve when the server did it, and the tab then shows the new state.
- */
 export function uiCheckTab(data, actions = {}) {
   if (!data) {
     return h('div', { class: 'uic' }, h('p', { class: 'muted' }, 'No UI check yet.'));
@@ -194,7 +185,6 @@ ${reason}`)
         }
       : null;
     const passed = checks.filter((c) => c.state === 'pass').length;
-    // `replaceChildren` turns a null into the text "null".
     root.replaceChildren(
       ...[
         head(data),

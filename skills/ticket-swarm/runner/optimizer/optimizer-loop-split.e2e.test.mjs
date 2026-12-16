@@ -1,5 +1,3 @@
-// The run after an optimizer split: the real runner and git, a fake agent runner and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -33,7 +31,6 @@ void test('after a split a parent run takes the sub-tickets and closes the sourc
   splitRanToTheEnd(run);
 });
 
-/** The first coder run commits half of its work and leaves a file uncommitted, then hangs. */
 function halfDone(it) {
   commitFile(it.cwd, 'source.txt', 'half\n');
   writeFileSync(path.join(it.cwd, 'wip.txt'), 'not committed\n');
@@ -47,7 +44,7 @@ void test('uncommitted work of a timed-out attempt is not lost in a split', OPTI
         return { hang: true, before: halfDone };
       }
       if (r.n === SOURCE && r.role === 'coder') {
-        return { out: work }; // a retry that commits nothing
+        return { out: work };
       }
       return r.role === 'reviewer' && r.n === SOURCE ? { out: fail } : null;
     },

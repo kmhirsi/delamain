@@ -1,5 +1,3 @@
-// Publish a draft and make a quick ticket (SPEC 5.5), with a fake tracker behind `exec`: the functions, and the plan
-// routes on their own server. The tests that start the whole Web UI are in webui-draft.e2e.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -28,8 +26,6 @@ import {
   tempDir,
 } from '../../fixtures/draft-harness.mjs';
 
-// --- publishDraft ---
-
 void test('publish makes the parent, the sub-issues, the blocked-by links and the planned models', async (t) => {
   const tracker = fakeTracker();
   const result = await publishDraft({ root: rootDir(t), draft: draft(), exec: tracker.exec });
@@ -44,7 +40,6 @@ void test('publish creates the tickets in blocker order', async (t) => {
   assert.equal(result.parent, FIRST_NUMBER);
 });
 
-/** Publish with a failure, then retry with what the failure says was created. */
 async function failThenRetry(t, fail) {
   const tracker = fakeTracker();
   const root = rootDir(t);
@@ -80,9 +75,6 @@ void test('a retry after a failed link makes no duplicates and finishes the link
   assertPublished(tracker, draft(), result);
 });
 
-// --- the health recheck after a tracker write ---
-
-/** The plan routes on their own server; `saved` counts its calls and gives what `result` gives. */
 async function routes(t, result = async () => null) {
   const tracker = fakeTracker();
   const root = gitInit(rootDir(t));
@@ -109,7 +101,6 @@ async function routes(t, result = async () => null) {
   return { tracker, calls, post: poster(url), session: sessionSaver({ root, home }) };
 }
 
-/** The calls of `saved` after the work that follows a reply had time to run. */
 async function savedCalls(calls) {
   await sleep(100);
   return calls.saved;
@@ -158,18 +149,14 @@ void test('a warnings request writes nothing, so it starts no recheck', async (t
 });
 
 void test('the reply of a tracker write does not wait for the recheck', async (t) => {
-  // A recheck that never ends.
   const { calls, post, session } = await routes(t, () => new Promise(() => null));
   ok(await post('/plan/publish', publishBody(session())));
   ok(await post('/ticket/quick', { ...QUICK, confirm: true }));
   assert.equal(await savedCalls(calls), 2);
 });
 
-// --- the unit of a ticket ---
-
 const unitLines = (body) => body.split(/\r?\n/u).filter((l) => /^unit:/iu.test(l));
 
-/** Publishes a draft of one ticket with these fields; gives the body of its issue. */
 async function publishedBody(t, fields) {
   const tracker = fakeTracker();
   const ticket = { id: 'a', title: 'One ticket', body: 'body-a', model: 'Tier 2', blockedBy: [], ...fields };
@@ -177,7 +164,6 @@ async function publishedBody(t, fields) {
   return tracker.byTitle('One ticket')[0].body;
 }
 
-/** Makes a quick ticket with these fields; gives the body of its issue. */
 async function quickBody(t, fields) {
   const tracker = fakeTracker();
   const ticket = { title: 'One ticket', body: 'body-a', model: 'Tier 2', ...fields };
@@ -224,7 +210,6 @@ void test('a unit of the pipeline, or no unit, gives no unit warning', () => {
   assert.deepEqual(unitTexts({ unit: '' }), []);
 });
 
-// --- the mockup gate (SPEC 5.12) ---
 const MOCK_SCREENS = JSON.stringify([
   { id: 'map', title: 'Map', view: 'map', width: 1440, fixture: 'f/map', exists: true },
 ]);

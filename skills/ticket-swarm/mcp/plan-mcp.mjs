@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// A stdio MCP server for the plan session (SPEC 5.5): Claude asks the owner through its `ask` tool, not through
-// text. The Web UI reads the tool input from the stream of the turn; the tool only checks it.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { TICKET_MODELS } from '../runner/ladder/rubric.mjs';
@@ -12,7 +10,6 @@ export const PLAN_TOOL = `mcp__${SERVER}__${TOOL}`;
 
 const ids = { type: 'array', items: { type: 'string' } };
 
-/** The input schema of the `ask` tool: one round of questions, the fact lookups and the spec outline. */
 export const ASK_SCHEMA = {
   type: 'object',
   required: ['questions'],
@@ -86,11 +83,6 @@ export const ASK_SCHEMA = {
   },
 };
 
-/**
- * The tool result for the input `args`: an error text when a question has no id, text or recommended answer.
- * @param {{ questions?: unknown }} args
- * @returns {{ isError: boolean, text: string }}
- */
 export function checkAsk(args) {
   const questions = Array.isArray(args?.questions) ? args.questions : null;
   if (!questions) {
@@ -108,15 +100,13 @@ export function checkAsk(args) {
 
 const TOOLS = [{ name: TOOL, description: 'Ask the owner one round of questions.', inputSchema: ASK_SCHEMA }];
 
-/** The JSON-RPC answer to one line; null for a notification or a line that is not JSON. */
 export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check: checkAsk });
 
-/** Whether this file is the script that node runs, through any link. */
 function isMain() {
   try {
     return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
   } catch {
-    return false; // No script, or one that does not resolve.
+    return false;
   }
 }
 

@@ -1,4 +1,3 @@
-// The UI check of a ticket with a `Mockup:` line (SPEC 5.13): the shots per screen and theme, the DOM checks, ui-check.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -28,7 +27,6 @@ const OLD = {
 };
 const CHECKS = [BELL, ROW, LOOK, OLD];
 
-/** The probe input expected for `checks`: each side's selector of every check but `look` ones (#293). */
 function probeSelectors(checks) {
   const out = {};
   for (const check of checks) {
@@ -48,7 +46,6 @@ const WRAPPED = {
   'row.a': { boxes: [box(0, 50, 'Rerun'), box(0, 90, 'Open the ticket again')], overflow: [] },
 };
 
-/** A repo with the mockup's checks.json and the fixture folder (unless `fixture` is the name of a missing one). */
 function makeRepo(t, { fixture = 'fixtures/home', makeFixture = true, checks = CHECKS } = {}) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'ui-review-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -80,23 +77,17 @@ function makeRepo(t, { fixture = 'fixtures/home', makeFixture = true, checks = C
   return { cwd, dir };
 }
 
-/** The value of `--name` in a command, quoted or not. */
 const arg = (cmd, name) => {
   const m = new RegExp(`--${name} (?:"([^"]*)"|(\\S+))`, 'u').exec(cmd);
   return m ? (m[1] ?? m[2]) : undefined;
 };
 
-/** The command string of a `run` call, whatever its form. */
 const commandOf = (args) =>
   args
     .filter((a) => typeof a === 'string' || Array.isArray(a))
     .flat()
     .join(' ');
 
-/**
- * Deps over the real file system, with a fake shot: it writes the image and `probe.json` in `{out}`, the probe of
- * `probes[theme]`. `code` is its exit code; `write: false` writes nothing.
- */
 function fakeDeps(cwd, { probes = { dark: GOOD, light: GOOD }, code = 0, out = '', write = true } = {}) {
   const at = (p) => path.resolve(cwd, p);
   const calls = [];
@@ -131,7 +122,6 @@ function fakeDeps(cwd, { probes = { dark: GOOD, light: GOOD }, code = 0, out = '
   return { deps, calls };
 }
 
-/** Every object in `value` (deeply) for which `pred` is true. */
 function collect(value, pred, found = []) {
   if (value && typeof value === 'object') {
     if (!Array.isArray(value) && pred(value)) {
@@ -145,8 +135,6 @@ function collect(value, pred, found = []) {
 }
 
 const check = (cwd, dir, deps, swarm = { shot: SHOT }) => uiCheck({ n: 7, cwd, dir, screens: [MOCKUP], swarm }, deps);
-
-// --- mockupLines ---
 
 void test('mockupLines gives the path of each Mockup: line', () => {
   const text = [
@@ -163,8 +151,6 @@ void test('mockupLines gives nothing for a ticket with no Mockup: line', () => {
   assert.deepEqual(mockupLines('Build the tray.\n\n## Acceptance criteria\n'), []);
   assert.deepEqual(mockupLines(''), []);
 });
-
-// --- shotFor ---
 
 void test('shotFor fills all six placeholders', () => {
   const cmd = shotFor(
@@ -202,8 +188,6 @@ void test('shotFor is null with no swarm.shot', () => {
   assert.equal(shotFor({}, { out: 'o/', view: 'v', width: 1, theme: 'dark', fixture: 'f', probe: 'p' }), null);
   assert.equal(shotFor(undefined, { out: 'o/', view: 'v', width: 1, theme: 'dark', fixture: 'f', probe: 'p' }), null);
 });
-
-// --- uiCheck ---
 
 void test('uiCheck shoots each screen once per theme with the screen of checks.json and the probe input', async (t) => {
   const { cwd, dir } = makeRepo(t);
@@ -314,8 +298,6 @@ void test('a Mockup: screen with no swarm.shot blocks', async (t) => {
   assert.ok(r.blocked, 'blocked');
   assert.equal(calls.length, 0);
 });
-
-// --- after Accept and Waive (#297) ---
 
 void test('the next UI check skips a waived check and gives the reviewer the accepted PNG', async (t) => {
   const { cwd, dir } = makeRepo(t);

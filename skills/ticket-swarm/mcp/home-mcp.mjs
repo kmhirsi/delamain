@@ -1,18 +1,13 @@
 #!/usr/bin/env node
-// A stdio MCP server for the chat of the Home view: the agent points the owner at a view through its `show` tool.
-// The Web UI reads the tool input from the stream of the turn and shows it as a card with a way to the view; the
-// tool only checks its shape, and it changes nothing.
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
 export const SERVER = 'swarm-home';
 export const TOOL = 'show';
-/** The views the agent can point at: the hash of each is `#<view>`. */
 export const SHOWN = ['inbox', 'codebase', 'design', 'ui', 'plan', 'map', 'agents', 'health', 'insights'];
 const WHY_MAX = 300;
 
-/** The input schema of the `show` tool: one view, and why the owner should look there. */
 export const SHOW_SCHEMA = {
   type: 'object',
   required: ['view', 'why'],
@@ -22,11 +17,6 @@ export const SHOW_SCHEMA = {
   },
 };
 
-/**
- * The tool result for the input `args`: an error text when it names no view or gives no reason.
- * @param {{ view?: unknown, why?: unknown }} args
- * @returns {{ isError: boolean, text: string }}
- */
 export function checkShow(args) {
   if (!SHOWN.includes(args?.view)) {
     return { isError: true, text: `Give "view" as one of: ${SHOWN.join(', ')}.` };
@@ -45,15 +35,13 @@ const TOOLS = [
   },
 ];
 
-/** The JSON-RPC answer to one line; null for a notification or a line that is not JSON. */
 export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check: checkShow });
 
-/** Whether this file is the script that node runs, through any link. */
 function isMain() {
   try {
     return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
   } catch {
-    return false; // No script, or one that does not resolve.
+    return false;
   }
 }
 

@@ -1,5 +1,3 @@
-// A small Markdown renderer that sanitises. It builds elements with text only, never from HTML: no script, no raw
-// HTML and no handler can reach the page.
 import { h } from './dom.mjs';
 
 const BLOCKED = /<(script|style|iframe|object|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/giu;
@@ -8,7 +6,6 @@ const TAGS =
   'hr|html|i|iframe|img|input|kbd|li|link|math|meta|object|ol|p|pre|s|script|section|source|span|strong|style|sub|' +
   'summary|sup|svg|table|tbody|td|textarea|th|thead|tr|u|ul|video';
 const ATTRS = `(?:"[^"]*"|'[^']*'|[^'">])*`;
-// A known HTML tag, any tag with an inline handler, or a comment. A placeholder like `<value>` stays as text.
 const HTML = new RegExp(
   `<!--[\\s\\S]*?-->|</?(?:${TAGS})(?![\\w-])${ATTRS}>|<[a-z][\\w:-]*(?=[^>]*[\\s/]on\\w+\\s*=)${ATTRS}>`,
   'giu',
@@ -23,7 +20,6 @@ const RULE = /^[ \t]*(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/u;
 const TABLE_RULE = /^[ \t]*\|?[ \t:]*-{2,}[-| \t:]*$/u;
 const QUOTE = /^[ \t]*>[ \t]?/u;
 
-/** `text` with no script, no other raw HTML and no comment. */
 const clean = (text) => text.replaceAll(BLOCKED, '').replaceAll(HTML, '');
 
 function link(label, url) {
@@ -48,9 +44,7 @@ function piece({ code, label, url, strong, em, under, auto }) {
   return strong ? h('strong', {}, ...inline(strong)) : h('em', {}, ...inline(em ?? under));
 }
 
-/** The nodes and texts of one run of inline Markdown. Code spans keep their text; other text loses its HTML. */
 function inline(text) {
-  // The code spans step aside while the HTML goes, so that a tag inside one stays.
   const codes = [];
   const held = text.replaceAll(/(`+)[\s\S]*?\1/gu, (code) => `${codes.push(code) - 1}`);
   const safe = clean(held).replaceAll(/(\d+)/gu, (_, at) => codes[Number(at)]);
@@ -92,7 +86,6 @@ function table(lines, at) {
   return [h('table', {}, h('thead', {}, tableRow(lines[at], 'th')), h('tbody', {}, ...body)), end];
 }
 
-/** A list and the lists nested in it. */
 function list(lines, at) {
   const first = ITEM.exec(lines[at]).groups;
   const depth = first.indent.length;
@@ -124,7 +117,6 @@ const startsTable = (lines, at) => lines[at].includes('|') && TABLE_RULE.test(li
 const startsBlock = (lines, at) =>
   [HEADING, FENCE, RULE, ITEM, QUOTE].some((pattern) => pattern.test(lines[at])) || startsTable(lines, at);
 
-/** The block that starts at line `at`, and the line after it. */
 function block(lines, at) {
   const line = lines[at];
   if (FENCE.test(line)) {
@@ -172,7 +164,6 @@ function blocks(lines) {
   return out;
 }
 
-/** `text` without the raw HTML blocks that span lines; fenced code stays as written. */
 function strip(text) {
   const fences = [];
   const held = text.replaceAll(/^[ \t]*(```|~~~)[\s\S]*?(?:^[ \t]*\1.*$|(?![\s\S]))/gmu, (code) => {
@@ -185,7 +176,6 @@ function strip(text) {
   return safe.replaceAll(/^[ \t]*<!--[\s\S]*?-->/gmu, '').replaceAll(/(\d+)/gu, (_, at) => fences[Number(at)]);
 }
 
-/** The elements of the Markdown text `text`, without its frontmatter. */
 export function renderMarkdown(text) {
   const body = text.replaceAll('\r\n', '\n').replace(/^---\n[\s\S]*?\n---(?:\n|$)/u, '');
   return blocks(strip(body).split('\n'));

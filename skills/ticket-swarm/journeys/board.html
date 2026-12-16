@@ -78,7 +78,6 @@
         display: flex;
         align-items: flex-start;
       }
-      /* The size of a shot: 960 px wide for a desktop screen, 800 px high for a phone (set from the journey). */
       .frame {
         width: var(--shot-w, 960px);
         flex: none;
@@ -352,8 +351,6 @@
       };
       const world = $('world');
 
-      // The shots keep the shape of the screen: a desktop one is 960 px wide, a phone one 800 px high. The boxes
-      // of the anchors are fractions of the screen, so they hold at any size and any scale of the screen.
       const screen = journey.size ?? { width: 1280, height: 800 };
       const tall = screen.height > screen.width;
       const shotH = tall ? 800 : (960 * screen.height) / screen.width;
@@ -406,7 +403,6 @@
         return el('div', { className: i === 0 ? 'edge first' : 'edge' }, label);
       }
 
-      // The camera: the wheel zooms at the pointer, a drag moves the world.
       const cam = { x: 0, y: 0, k: 1 };
       const apply = () => (world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`);
       function fit() {
@@ -419,7 +415,6 @@
 
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-      /** Move the camera to `cam` in one glide. */
       async function glide(ms = still ? 0 : 700) {
         world.style.transition = `transform ${ms}ms cubic-bezier(0.4, 0, 0.2, 1)`;
         apply();
@@ -427,8 +422,6 @@
         world.style.transition = '';
       }
 
-      // The walk: one frame is in focus; a step plays its clip in the frame it starts from, then the camera
-      // glides to the frame it ends on. Any move of the owner stops a walk that plays.
       const frames = () => [...world.querySelectorAll('.frame')];
       const reel = el('img', { className: 'reel', draggable: false });
       const bar = el('div', { className: 'bar' });
@@ -455,7 +448,6 @@
         world.querySelectorAll('.playing, .live').forEach((n) => n.classList.remove('playing', 'live'));
       }
 
-      /** Run `walk` as the one walk that plays. It ends early when another starts or the owner moves. */
       async function run(walk) {
         stop();
         const mine = turn;
@@ -472,7 +464,6 @@
         }
       }
 
-      /** Play the step into frame `i`: its clip in frame `i - 1`, then the glide to frame `i`. */
       async function transition(i, live) {
         const step = journey.steps[i];
         if (!step || i === 0) {
@@ -487,7 +478,6 @@
         const shot = frames()[i - 1].querySelector('.shot');
         const edge = world.querySelectorAll('.edge')[i];
         if (step.clip && !still) {
-          // Every frame is loaded and decoded before the first shows, so the clip never waits on one.
           const images = await Promise.all(
             step.clip.map(async ({ file }) => {
               const image = new Image();
@@ -579,19 +569,16 @@
       world.append(el('div', { className: 'entry', textContent: 'delamain webui' }));
       journey.steps.forEach((step, i) => world.append(edge(step, i), frame(step, i)));
 
-      // The wires: from the element the owner acts on, through the action, to what it opens in the next frame.
       const NS = 'http://www.w3.org/2000/svg';
       const svg = (tag, attrs) => {
         const node = document.createElementNS(NS, tag);
         Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
         return node;
       };
-      /** The place of `box` (fractions of a shot) in the world. With no box, the whole shot. */
       function place(shot, box = { x: 0, y: 0, w: 1, h: 1 }) {
         const { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = shot;
         return { x: l + box.x * w, y: t + box.y * h, w: box.w * w, h: box.h * h };
       }
-      /** The arrow from the note in a list to its element on the shot. With nothing, no arrow. */
       function point(target) {
         document.getElementById('pointer')?.remove();
         const wires = document.getElementById('wires');
@@ -607,7 +594,6 @@
         wires.append(svg('path', { id: 'pointer', d, 'marker-end': 'url(#head)' }));
       }
 
-      /** Show the wire of a step in full while the pointer is on one of `nodes`. */
       function lights(nodes, group) {
         const set = (on) => [group, ...nodes].forEach((n) => n.classList.toggle('on', on));
         for (const node of nodes) {
@@ -654,7 +640,6 @@
           const label = labels[i];
           const mid = { x: label.offsetLeft, y: label.offsetTop + label.offsetHeight / 2, w: label.offsetWidth };
           const group = svg('g', { 'data-step': i });
-          // The wire leaves the element on its right side, and ends on the left side of what it opens.
           const start = { x: from.x + from.w, y: from.y + from.h / 2 };
           const end = { x: to.x, y: step.lands ? to.y + Math.min(to.h / 2, 60) : to.y + to.h / 2 };
           group.append(svg('path', { d: curve(start, mid) }));
@@ -666,10 +651,8 @@
           ];
           lights([label, ...ends.filter(Boolean)], group);
         });
-        // Over the frames: a wire ends on an element inside a shot.
         world.append(wires);
       }
-      /** The frame of the step named in the hash (`#<step>`, as the coverage map links), or the whole journey. */
       function arrive() {
         const named = decodeURIComponent(location.hash.slice(1));
         const i = journey.steps.findIndex((step) => step.id === named);

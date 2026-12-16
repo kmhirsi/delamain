@@ -1,6 +1,3 @@
-// The reader of the map doc (`docs/MAP.md`, SPEC 5.10): its `##` parts and their areas, the surface, tier, interface
-// files and contracts of each, the systems of its `## Outside` section, and the tracked files that no area holds.
-
 import path from 'node:path';
 
 const BACKTICK = /`(?<span>[^`]+)`(?:\s*[([](?<purpose>[^)\]]+)[)\]])?/gu;
@@ -9,14 +6,10 @@ const AREA = /^[-*+]\s+\*\*(?<name>[^*]+?)\*\*[\s:.—–-]*(?<rest>.*)$/u;
 const BULLET = /^[-*+]\s+/u;
 const KEYS = ['Surface', 'Interface', 'Contract', 'Tier'];
 const NEXT_KEY = /(?<=\s)(?:Surface|Interface|Contract|Tier):\s/u;
-/** The tiers a part may name, from the user inward; `support` is what is no part of the running product. */
 export const TIERS = ['front', 'middle', 'back', 'support'];
-/** The `##` section of the systems outside the repo: it is no part. */
 const OUTSIDE = /^outside$/iu;
-/** A test file: `<stem>.test.<ext>`, `.spec.` or `.e2e.test.`. */
 export const TEST_NAME = /^(?<stem>.+?)(?:\.e2e)?\.(?:test|spec)(?<ext>\.[^./]+)$/u;
 
-/** A regular expression of a glob over repo paths: `**` crosses folders, `*` and `?` do not. */
 export function globRegex(glob) {
   let source = '';
   for (let i = 0; i < glob.length; i++) {
@@ -38,7 +31,6 @@ export function globRegex(glob) {
   return new RegExp(`^${source}$`, 'u');
 }
 
-/** The tracked files a path of the doc names: the file, the files under a folder, or those a glob matches. */
 export function filesOf(span, tracked, set = new Set(tracked)) {
   const name = span.trim().replace(/^\.\//u, '');
   if (!name || /\s/u.test(name)) {
@@ -55,14 +47,12 @@ export function filesOf(span, tracked, set = new Set(tracked)) {
   return tracked.filter((file) => file.startsWith(folder));
 }
 
-/** The first sentence of a text. */
 export function firstSentence(text) {
   const clean = text.trim();
   const end = /[.!?](?=\s|$)/u.exec(clean);
   return end ? clean.slice(0, end.index + 1) : clean;
 }
 
-/** `Contract: <kind>, <where>, for <part>`. */
 function contractOf(value) {
   const match = /^(?<kind>[^,]+),\s*(?<where>.+?),\s*for\s+(?<part>.+?)\.?$/u.exec(value.trim());
   if (!match) {
@@ -72,7 +62,6 @@ function contractOf(value) {
   return { kind: kind.trim(), where: where.replaceAll('`', '').trim(), for: part.trim() };
 }
 
-/** `text` with the content of its backtick spans blanked, so no keyword or sentence end is found in a path. */
 const mask = (text) => text.replace(/`[^`]*`/gu, (span) => `\`${'x'.repeat(span.length - 2)}\``);
 
 function keep(into, key, value) {
@@ -91,7 +80,6 @@ function keep(into, key, value) {
   }
 }
 
-/** The text with the inline `<key>: …` sentences of `keys` cut off and read into `into`. */
 function inline(text, keys, into) {
   const start = new RegExp(`(?:^|\\s)(?<key>${keys.join('|')}):\\s+`, 'u');
   let rest = text;
@@ -108,12 +96,10 @@ function inline(text, keys, into) {
   return rest;
 }
 
-/** The text with its `Surface:`, `Interface:` and `Contract:` lines read into `into`; returns the other lines. */
 function keywords(lines, into) {
   const rest = [];
   for (const line of lines) {
     const match = KEYWORD.exec(line.trim());
-    // A line with a second keyword, or a list that goes on, is read inline with its paragraph.
     if (!match || NEXT_KEY.test(mask(match.groups.value)) || match.groups.value.endsWith(',')) {
       rest.push(line);
       continue;
@@ -123,10 +109,8 @@ function keywords(lines, into) {
   return rest;
 }
 
-/** The text of a bullet with an inline `Surface: …` cut off into `into.surface`. */
 const inlineSurface = (text, into) => inline(text, ['Surface'], into);
 
-/** An area of a bullet: its name, purpose, surface, entry and files, and the purpose of each named file. */
 function areaOf(name, lines, tracked, set) {
   const into = { surface: null, interface: [], contracts: [] };
   const text = keywords(lines, into)
@@ -158,7 +142,6 @@ function areaOf(name, lines, tracked, set) {
   };
 }
 
-/** The sections of the doc: each `##` heading with its lines up to the next one. */
 function sections(text) {
   const found = [];
   for (const line of text.split(/\r?\n/u)) {
@@ -172,7 +155,6 @@ function sections(text) {
   return found;
 }
 
-/** The paragraph lines of a part (before its first bullet) and its bullets, each with its continuation lines. */
 function blocks(lines) {
   const paragraphs = [];
   const bullets = [];
@@ -190,7 +172,6 @@ function blocks(lines) {
   return { paragraphs, bullets };
 }
 
-/** A part of a `##` section. A file goes to the first area that names it. */
 function partOf({ name, lines }, tracked, set, taken) {
   const { paragraphs, bullets } = blocks(lines);
   const into = { surface: null, interface: [], contracts: [] };
@@ -202,7 +183,6 @@ function partOf({ name, lines }, tracked, set, taken) {
       blocked.at(-1).push(line.trim());
     }
   }
-  // Every block is read for its keywords; the first with text left is the purpose.
   const first = blocked.map((block) => inline(block.join(' '), KEYS, into)).find(Boolean) ?? '';
   const interfaceFiles = [];
   for (const value of into.interface) {
@@ -244,7 +224,6 @@ function partOf({ name, lines }, tracked, set, taken) {
   };
 }
 
-/** The code names after `<key>:` in `text`, as far as the end of its sentence, and the text without them. */
 function listed(text, key) {
   const masked = mask(text);
   const found = new RegExp(`(?:^|\\s)${key}s?:\\s+`, 'u').exec(masked);
@@ -258,7 +237,6 @@ function listed(text, key) {
   return { names, rest: `${text.slice(0, found.index)} ${text.slice(end + 1)}`.trim() };
 }
 
-/** The parts after `Used by:` in `text`, as far as the end of its sentence, and the text without them. */
 function usedBy(text) {
   const found = /(?:^|\s)Used by:\s+(?<parts>[^.;]*)[.;]?/u.exec(text);
   if (!found) {
@@ -271,7 +249,6 @@ function usedBy(text) {
   return { parts, rest: `${text.slice(0, found.index)} ${text.slice(found.index + found[0].length)}`.trim() };
 }
 
-/** The words after `<key>:` in `text`, as far as the end of its sentence, and the text without them. */
 function said(text, key) {
   const found = new RegExp(`(?:^|\\s)${key}:\\s+(?<value>[^.;]*)[.;]?`, 'u').exec(text);
   if (!found) {
@@ -281,23 +258,12 @@ function said(text, key) {
   return { value: found.groups.value.replace(/`/gu, '').trim() || null, rest };
 }
 
-/** The kinds of operation on a system outside the repo, by the key that lists them in the map doc. */
 const OPERATIONS = [
   ['Read', 'read'],
   ['Change', 'change'],
   ['Hard to undo', 'hard'],
 ];
 
-/**
- * The systems of the `## Outside` section: each bullet is one, with its purpose, the commands the code runs to reach
- * it (`Commands: \`gh\``), the packages it imports for it (`Packages: \`pg\``), and the parts that reach it in a way
- * the code does not show, such as a command whose name is in a config (`Used by: Runner, Providers`). Its interface is
- * the operations the code runs on it, by kind (`Reads:`, `Changes:` and `Hard to undo:`, each with code names), the one
- * part that is meant to reach it (`Door: Board`), and what comes in from it that the repo does not write
- * (`Brings in: issue text that anyone can write`). What it is there for follows: `Role:` with one or more of the
- * roles of a dependency (`Role: product, storage`), and `Why:` with the reason the repo relies on it, in one
- * sentence.
- */
 function outsideOf({ lines }) {
   const systems = [];
   for (const bullet of blocks(lines).bullets) {
@@ -347,17 +313,12 @@ const dashes = (name) => name.split('-');
 const stemOf = (file) => path.posix.basename(file, path.posix.extname(file));
 const isTest = (file) => TEST_NAME.test(path.posix.basename(file));
 
-/** The number of leading dash segments that two stems share. */
 function shared(a, b) {
   const [x, y] = [dashes(a), dashes(b)];
   const at = x.findIndex((segment, i) => segment !== y[i]);
   return at < 0 ? x.length : at;
 }
 
-/**
- * The file that the test `file` tests, among the files beside it: the one of its name, else of the start or the end
- * of its name, else the mapped one with the closest name. Null with no file beside it.
- */
 function testedBy(file, siblings, areaOfFile) {
   const { stem, ext } = TEST_NAME.exec(path.posix.basename(file)).groups;
   const words = dashes(stem);
@@ -376,7 +337,6 @@ function testedBy(file, siblings, areaOfFile) {
   return mapped.toSorted((a, b) => shared(stem, stemOf(b)) - shared(stem, stemOf(a)))[0] ?? null;
 }
 
-/** Puts each test file that no area names into the area of the file it tests. */
 function placeTests(parts, tracked, taken) {
   const areaOfFile = new Map(parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((f) => [f, area]))));
   const beside = new Map();
@@ -393,19 +353,11 @@ function placeTests(parts, tracked, taken) {
   }
 }
 
-/** The end of a source, doc or config file name: a dotted code name such as `process.env` has none of these. */
 const FILE_END =
   /\.(?:[cm]?[jt]sx?|json[5c]?|md|mdx|txt|ya?ml|toml|ini|cfg|conf|lock|xml|html?|s?css|less|svg|vue|svelte|astro|py|rb|go|rs|java|kts?|swift|cs|cpp|hpp|c|h|php|sh|bash|ps1|cmd|bat|sql|graphql|proto|tf)$/u;
 
-/** A backtick span that is a path and no command, route or code name. */
 const isPath = (span) => !/\s|:\/\/|^[#/<-]/u.test(span) && (span.includes('/') || FILE_END.test(span));
 
-/**
- * The paths that a part of the map doc `text` names and no tracked file has: no file, folder or glob, and no file
- * whose path ends with it.
- * @param {string} text
- * @param {string[]} tracked
- */
 export function goneOf(text, tracked) {
   const set = new Set(tracked);
   const spans = sections(String(text ?? '')).flatMap(({ lines }) =>
@@ -416,18 +368,6 @@ export function goneOf(text, tracked) {
   return [...new Set(spans)].filter((span) => isPath(span) && !there(span));
 }
 
-/**
- * The parts and areas of the map doc `text` over the repo's `trackedFiles`, and the tracked files that no area
- * holds. A doc with no `##` part gives no parts.
- * @param {string} text
- * @param {string[]} trackedFiles
- * @returns {{ parts: Array<{ name: string, purpose: string, surface: string | null, interfaceFiles: string[],
- *   contracts: Array<{ kind: string, where: string, for: string }>, areas: Array<{ name: string, purpose: string,
- *   surface: string | null, entry: string | null, files: string[], purposes: Record<string, string> }> }>,
- *   outside: Array<{ name: string, purpose: string, commands: string[], packages: string[], usedBy: string[],
- *     operations: Array<{ name: string, kind: 'read' | 'change' | 'hard' }>, door: string | null,
- *     brings: string | null, roles: string[], why: string | null }>, unmapped: string[] }}
- */
 export function readMap(text, trackedFiles) {
   const tracked = [...trackedFiles];
   const set = new Set(tracked);

@@ -1,9 +1,5 @@
-// The story `Start from Home` of docs/STORIES.md, on the demo repo while its feature runs (`../demo.mjs`, scene
-// `tour`): the first page of a repo with its passport, a question to the agent (the stand-in answers it), a tile of
-// the status row, and the menu of the repos. The shape of a step is in `idea-to-merge.mjs`.
 const MENU = { id: 'repos', name: 'Repo menu', in: 'home' };
 const ROW = '#repo-menu:popover-open .repo-row';
-/** A phone hides the name of the title bar: the name on Home opens the same menu. */
 const PHONE = {
   trigger: '.home-repo',
   go: async ({ page, tap }) => {

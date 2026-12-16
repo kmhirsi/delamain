@@ -1,5 +1,3 @@
-// The reads that follow the viewed branch (SPEC 5.1): Home's passport and Health's checks of another branch come from
-// its tree, the checked-out branch keeps the live ones, and a name that is no local branch is a 400.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -19,7 +17,6 @@ for (const name of Object.keys(process.env)) {
 
 const gitIn = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 
-/** A repo on `main` whose README says "Alpha: on main", and a branch `side` whose README says "Beta: on side". */
 async function repo(t) {
   const root = await mkdtemp(path.join(tmpdir(), 'tree-routes-'));
   gitIn(root, 'init', '-q', '-b', 'main');
@@ -40,7 +37,6 @@ async function repo(t) {
   return root;
 }
 
-/** Calls `handler` with `?branch=` and returns `{ status, body }`. */
 async function read(handler, branch) {
   const url = new URL(`http://127.0.0.1/x${branch ? `?branch=${encodeURIComponent(branch)}` : ''}`);
   const out = {};

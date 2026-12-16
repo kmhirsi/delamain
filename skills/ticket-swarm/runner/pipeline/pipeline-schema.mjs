@@ -1,4 +1,3 @@
-// Checks a value against `pipeline.schema.json`: only the JSON schema keywords that file uses.
 import { readFileSync } from 'node:fs';
 
 const SCHEMA = JSON.parse(readFileSync(new URL('pipeline.schema.json', import.meta.url), 'utf8'));
@@ -37,7 +36,6 @@ function scalarError(s, v) {
   return s.minimum !== undefined && v < s.minimum ? `must be ${s.minimum} or more` : null;
 }
 
-// `at` is `{ field, out }`: where the value is, and the list that takes the errors.
 function checkArray(s, v, { field, out }) {
   if (v.length < (s.minItems ?? 0)) {
     out.push({ field, message: `needs ${s.minItems} or more entries` });
@@ -66,7 +64,6 @@ function checkObject(s, v, { field, out }) {
   }
 }
 
-/** The `oneOf` of this schema is a choice by `kind`. */
 function checkKind(choices, v, { field, out }) {
   if (!isObject(v)) {
     out.push({ field, message: 'must be an object' });
@@ -101,21 +98,18 @@ function check(schema, v, at) {
   }
 }
 
-/** The errors of the shape of one stage, with their fields under `field`. */
 export function stageErrors(stage, field) {
   const out = [];
   check(SCHEMA.properties.stages.items, stage, { field, out });
   return out;
 }
 
-/** The errors of the shape of `value` against the definition `name` (`worker`, `reviewer`, ...). */
 export function defErrors(name, value, field) {
   const out = [];
   check(SCHEMA.$defs[name], value, { field, out });
   return out;
 }
 
-/** The errors of the shape of `value`, as `[{ field, message }]`. */
 export function schemaErrors(value) {
   const out = [];
   check(SCHEMA, value, { field: '', out });

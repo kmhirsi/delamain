@@ -1,4 +1,3 @@
-// A slot raise in a live run: the real runner and git, with a fake agent runner and a fake tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -19,24 +18,20 @@ const REAL = {
   sleep: timers.setTimeout,
 };
 
-// No GIT_* variable, so git works on the temporary repo (also inside a commit hook).
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_') || name === 'CLAUDE_BIN' || name === 'SWARM_EFFORT') {
     Reflect.deleteProperty(process.env, name);
   }
 }
-// The idle wait of the run loop must not keep the test process alive.
 timers.setTimeout = async (ms, value, options) => REAL.sleep(ms, value, { ...options, ref: false });
 syncBuiltinESMExports();
 
 const TICKETS = [100, 101];
 const KEY = 't100-101';
-/** "A few seconds": far below the 2 min of the idle wait of the run loop. */
 const FEW_SECONDS = 10_000;
 
 const git = (cwd, ...args) => REAL.execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
 
-/** The fake tracker (`gh`): two open Ready tickets. */
 function fakeTracker() {
   const status = new Map(TICKETS.map((n) => [n, 'Ready']));
   const issue = (n) => ({
@@ -88,10 +83,6 @@ function fakeTracker() {
   };
 }
 
-/**
- * A fake `claude`: it holds each agent until `gate` resolves, then answers with a blocker, so the tickets stop and
- * the run ends. `started` collects the working folder of each agent.
- */
 function fakeClaude(started, gate) {
   return (args, opts) => {
     started.push(String(opts.cwd));
@@ -144,7 +135,6 @@ function makeRepo(t) {
   return root;
 }
 
-/** Waits until `check` is true, at most `ms`. Returns whether it became true. */
 async function until(ms, check) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile(() => !check())) {
@@ -206,7 +196,6 @@ void test(
     try {
       assert.ok(await until(60_000, () => works(100)), `the first ticket did not start\n${log()}`);
       await REAL.sleep(500);
-      // Slots are an agent budget: the coder and the tester of one ticket use both.
       assert.equal(works(101), false, 'two agent slots run one ticket');
 
       requestSlots(root, KEY, 4);

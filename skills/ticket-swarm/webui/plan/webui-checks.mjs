@@ -1,5 +1,3 @@
-// The checks of a mockup (SPEC 5.12): the schema, the owner's edits, Approve (a designer turn that writes the checks of
-// the approved version) and the save of an edited list.
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { addCost, loadSession, patchSession, PlanError } from './webui-plan.mjs';
@@ -54,7 +52,6 @@ function layoutErrors(check, where) {
   return errors;
 }
 
-/** The reasons that `checks` does not validate; an empty list when it does. */
 export function checksErrors(checks) {
   if (!Array.isArray(checks)) {
     return ['The checks are not a list'];
@@ -94,11 +91,6 @@ export function checksErrors(checks) {
 const roots = (sel) => (sel ? [`${sel.role}|${sel.name ?? ''}`, ...roots(sel.within)] : []);
 const selectorsOf = (check) => [check.a, check.b].filter(Boolean);
 
-/**
- * The new checks with the owner's edits kept. `edited` lists the ids of the rows the owner edited or added. An edited
- * row stays, in place of its rewrite, when each of its selectors (role and name) still appears in the new checks; a
- * `look` row has none and stays. `dropped` lists the ids of the edited rows that no longer apply.
- */
 export function keepEdits(oldChecks, newChecks, edited) {
   const ids = new Set(edited ?? []);
   const fresh = newChecks ?? [];
@@ -125,7 +117,6 @@ export function keepEdits(oldChecks, newChecks, edited) {
   return { checks, dropped };
 }
 
-/** The checks in the text of an answer: a json fence or the bare JSON; a list, or `{ checks }`. Null with none. */
 function checksOf(text) {
   const s = String(text ?? '');
   for (const raw of [s.match(FENCE)?.[1], s]) {
@@ -135,9 +126,7 @@ function checksOf(text) {
       if (Array.isArray(list)) {
         return list;
       }
-    } catch {
-      // try the next candidate
-    }
+    } catch {}
   }
   return null;
 }
@@ -169,11 +158,6 @@ async function asked(ctx, sessionId, input) {
   };
 }
 
-/**
- * Approve `version` of `screen`: a designer turn writes the checks, validated against the schema (one more answer when
- * they do not validate). The owner's edits are kept where they still apply. Saves the checks and the approval.
- * @returns {Promise<{ checks: object[], dropped: string[] }>}
- */
 export async function approve({ home = homedir(), root, id, screen, version, spawn, cfg }) {
   const session = loadSession({ home, id });
   if (!session) {
@@ -209,7 +193,6 @@ export async function approve({ home = homedir(), root, id, screen, version, spa
   return { checks, dropped };
 }
 
-/** Save an edited list of checks when it validates; the rows that differ from the saved ones count as the owner's edits. */
 export function saveChecks({ home = homedir(), id, screen, checks }) {
   const errors = checksErrors(checks);
   if (errors.length > 0) {

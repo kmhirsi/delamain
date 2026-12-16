@@ -1,4 +1,3 @@
-// Accept and Waive in the UI check tab (SPEC 5.13): commits to `parent/<n>` in a temp git repo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +12,6 @@ const BELL = { id: 'bell', kind: 'present', text: 'A bell button', a: { role: 'b
 
 const run = (cwd, ...args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8' }).trim();
 
-/** A temp repo on `main` with `parent/5` holding the mockup folder, and `parent/5` not checked out. */
 function makeRepo(t) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'ui-accept-')));
   t.after(() => rmSync(root, { recursive: true, force: true }));

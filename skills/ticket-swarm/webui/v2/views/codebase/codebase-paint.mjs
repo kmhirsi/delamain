@@ -1,15 +1,6 @@
-// Paints the display list of `codebase-draw.mjs` on the canvas of the Codebase view (SPEC 5.10), and finds the tip under
-// the pointer. Text grows with the scale; lines, edges and dashes keep their width on the screen. A text with a `max`
-// is measured and cut with an ellipsis to that width, so no glyph is cut at an edge. The row of a part title (its
-// language logos and its state) is fitted by measure at each paint (`headFit`), so nothing there lies on the name.
 import { LANGUAGES, logoOf } from './codebase-language.mjs';
 import { MARK_MOST, MARKS, markLeft } from './codebase-marks.mjs';
 
-/**
- * The look of each class; `fill` and `stroke` are colour tokens of the page, `width`, `dash` and `round` (the
- * radius of the corners of a line) screen pixels. A text with `px` is never smaller than that on the screen: far out
- * it grows in the world, up to `most`. One that is still under `hide` screen pixels is left out, or says its `short`.
- */
 const STYLE = {
   'cb-part': { fill: 'panel', stroke: 'line', width: 1.5 },
   'cb-part.stray': { dash: [6, 4] },
@@ -46,7 +37,6 @@ const STYLE = {
   'cb-area-name': { fill: 'text', size: 8, weight: 600, px: 8.5, most: 16, hide: 6.5, plate: 'panel' },
   'cb-area-purpose': { fill: 'muted', size: 4.5 },
   'cb-tag': { fill: 'cb-tag-fill', stroke: 'blue', width: 1 },
-  // The pin of a system outside says its operation as soon as it can be read.
   'cb-tag-name.out': { mono: true, hide: 6 },
   'cb-tag.out': { stroke: 'cb-wire-out' },
   'cb-tag.hard': { stroke: 'red' },
@@ -98,7 +88,6 @@ const STYLE = {
   'cb-more': { fill: 'muted', size: 6, align: 'center' },
   'cb-work': { fill: 'blue', stroke: 'canvas', width: 1 },
   'cb-work-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
-  // The impact of a plan (codebase-impact.mjs).
   'cb-impact': { stroke: 'amber', width: 2.5 },
   'cb-impact.remove': { stroke: 'red', dash: [5, 3] },
   'cb-impact.new': { stroke: 'green' },
@@ -114,20 +103,16 @@ const STYLE = {
 for (const { id } of LANGUAGES) {
   STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };
 }
-/** How much of its colour an item that dims keeps. */
 const FAINT = 0.2;
 const LEVEL_OF_CLASS = { l2: 2, l3: 3 };
-/** How near a line the pointer is on it, in screen pixels. */
 const NEAR = 4;
 
-/** The style and the level of a class list: the first class is the base, the others change it. */
 function look(cls) {
   const [base, ...rest] = cls.split(' ');
   const level = Math.max(1, ...rest.map((one) => LEVEL_OF_CLASS[one] ?? 1));
   return { style: Object.assign({}, STYLE[base], ...rest.map((one) => STYLE[`${base}.${one}`])), level };
 }
 
-/** The colours and fonts of the theme that `canvas` is in: a token resolves only as the style of an element. */
 function theme(canvas) {
   const computed = getComputedStyle(canvas);
   const sans = computed.fontFamily;
@@ -143,8 +128,6 @@ function theme(canvas) {
   return { colour, sans, mono };
 }
 
-/** Fills and strokes the path of `ctx` as `style` says. */
-/** The shades of the wires of one colour, so that two side by side are told apart: a wire has that of its part. */
 const SHADES = [
   'none',
   'brightness(1.3)',
@@ -167,11 +150,8 @@ function ink({ ctx, colour, scale }, style) {
   }
 }
 
-/** The radius of the dot and the length of the arrow at the end of a line, in screen pixels. */
 const END = { dot: 2.75, arrow: 6 };
-/** The room around the text of a label on its plate, in world units. */
 const PLATE = { x: 3, y: 2 };
-/** The widths of the texts that were measured, by font and text. */
 const measured = new Map();
 
 function widthOf(ctx, value) {
@@ -185,7 +165,6 @@ function widthOf(ctx, value) {
   return measured.get(key);
 }
 
-/** `value` cut with an ellipsis to `max` in the font of `ctx`; empty when fewer than `least` of its characters fit. */
 function cut(ctx, value, max, least = 3) {
   if (max === undefined || widthOf(ctx, value) <= max) {
     return value;
@@ -202,13 +181,11 @@ function cut(ctx, value, max, least = 3) {
   return low >= Math.min(least, value.length) ? `${value.slice(0, low).trimEnd()}…` : '';
 }
 
-/** The size of a text in the world: its own, or more far out so it is `style.px` on the screen, up to `style.most`. */
 function sizeOf({ scale }, item, style) {
   const size = item.size ?? style.size;
   return style.px ? Math.min(style.most ?? size, Math.max(size, style.px / scale)) : size;
 }
 
-/** Sets the font of `item` and returns the size and what of its text shows: none when its room is too low. */
 function shown(pen, item, style) {
   const size = sizeOf(pen, item, style);
   pen.ctx.font = `${style.weight ?? 400} ${size}px ${style.mono ? pen.mono : pen.sans}`;
@@ -219,7 +196,6 @@ function shown(pen, item, style) {
   return { size, value: low || !wanted ? '' : cut(pen.ctx, wanted, item.max, item.least) };
 }
 
-/** The path of the line through `points`, its corners round by `radius` where the segments are long enough. */
 function trace(ctx, points, radius) {
   ctx.beginPath();
   ctx.moveTo(points[0].x, points[0].y);
@@ -232,7 +208,6 @@ function trace(ctx, points, radius) {
   ctx.lineTo(last.x, last.y);
 }
 
-/** The dot or the arrow at the end of a line, in the colour of the line. */
 function lineEnd({ ctx, colour, scale }, { points, end }, style) {
   const [from, to] = points.slice(-2);
   ctx.fillStyle = colour(style.stroke);
@@ -251,13 +226,9 @@ function lineEnd({ ctx, colour, scale }, { points, end }, style) {
   ctx.fill();
 }
 
-/** The least size of a language logo and of a share beside it on the screen, in pixels; under it they are left out. */
 const LOGO = { px: 13, least: 9, share: 7 };
-/** The size that a risk mark keeps on the screen while it has the room, and the least at which it shows, in pixels. */
 const GLYPH = { px: 12, least: 6 };
-/** The logos by their address: `ready` once the file is read. A logo that arrives paints the canvas again. */
 const logos = new Map();
-/** The last paint, to do again when a logo arrives. */
 let last = null;
 let again = 0;
 
@@ -280,18 +251,6 @@ function logoImage(src) {
   return found?.ready ? found.img : null;
 }
 
-/**
- * What of the row of a part title shows right of its name in `room`: the state in `full` or as its `short` icon, how
- * many of the `logos` (their widths, the main language first), and whether each has its share (`shares`, the widths
- * of the share texts, or null when they are too small to read). What goes first for want of room: the shares, then
- * the logos after the first. Then, close up, the first logo goes before the words of the state; far out (`far`),
- * where the words have grown to stay readable and the edge of the part says its state, the words go before the logo
- * and leave the icon. Pure.
- * @param {{ room: number, full: number | null, short: number | null, logo: number, logos: number,
- *   shares: number[] | null, gap: number, far?: boolean }} row `full` is null for a state too small to read,
- *   `short` for no state
- * @returns {{ state: 'full' | 'short' | null, logos: number, shares: boolean, width: number }}
- */
 export function headFit({ room, full, short, logo, logos: count, shares, gap, far = false }) {
   const logosWidth = (n, withShares) => {
     if (n === 0) {
@@ -307,7 +266,6 @@ export function headFit({ room, full, short, logo, logos: count, shares, gap, fa
     ...(count > 1 ? [{ n: 1, shares: false }] : []),
   ];
   const none = { n: 0, shares: false };
-  // Close up, each state is tried with its logos and then alone; far out, every row with a logo comes first.
   const order = [];
   const alone = [];
   for (const state of states) {
@@ -328,15 +286,10 @@ export function headFit({ room, full, short, logo, logos: count, shares, gap, fa
   return { state: null, logos: 0, shares: false, width: 0 };
 }
 
-/** The path of a mark, read once. */
 const paths = new Map();
 const pathOf = (d) => paths.get(d) ?? paths.set(d, new Path2D(d)).get(d);
 
 const SHAPES = {
-  /**
-   * The row of a part title right of its name: the logos of its languages after the name, each with its share, and
-   * the state at the right edge. The name is measured, and what does not fit is left out (`headFit`).
-   */
   badges(pen, item, style) {
     const { ctx, scale } = pen;
     const name = STYLE['cb-part-name'];
@@ -349,7 +302,6 @@ const SHAPES = {
     const shareFont = `500 ${shareSize}px ${pen.sans}`;
     ctx.font = shareFont;
     const shares = shareSize * scale >= LOGO.share ? langs.map((one) => widthOf(ctx, one.share)) : null;
-    // The state has the size of its class: `item.size` is that of the name.
     const size = sizeOf(pen, {}, style);
     const stateFont = `${style.weight ?? 400} ${size}px ${pen.sans}`;
     ctx.font = stateFont;
@@ -362,7 +314,6 @@ const SHAPES = {
       logos: langs.length,
       shares,
       gap,
-      // Far out the state has grown in the world to stay readable.
       far: size > style.size,
     });
     if (fit.state) {
@@ -370,7 +321,6 @@ const SHAPES = {
       ctx.fillStyle = pen.colour(style.fill);
       ctx.fillText(fit.state === 'full' ? item.state : item.short, item.right, item.y - 2);
     }
-    // The logos sit on the middle of the capitals of the name.
     const top = item.y - item.size * 0.36 - logo / 2;
     let x = item.x + nameWidth + gap;
     for (const [at, lang] of langs.slice(0, fit.logos).entries()) {
@@ -394,10 +344,6 @@ const SHAPES = {
       x += logo * 0.4;
     }
   },
-  /**
-   * A risk mark, the `at`th of `count` that end at `right`: a stroke that keeps its width on the screen. Far out it
-   * grows up to `MARK_MOST` to stay readable; one that is still too small to read is left out.
-   */
   glyph(pen, item, style) {
     const { ctx, scale } = pen;
     const size = Math.min(MARK_MOST, Math.max(item.size, GLYPH.px / scale));
@@ -446,7 +392,6 @@ const SHAPES = {
       ctx.fillText(value, item.x, item.y);
     }
   },
-  /** A text on a plate of its own size, from its top left corner: the name of an area over its files. */
   label(pen, item, style) {
     const { ctx } = pen;
     const { size, value } = shown(pen, { ...item, room: item.room - 2 * PLATE.y }, style);
@@ -490,12 +435,6 @@ function paint(pen, item) {
   }
 }
 
-/**
- * Paints `items` on `canvas` as `camera` sees them.
- * @param {HTMLCanvasElement} canvas
- * @param {Array<object>} items
- * @param {{ x: number, y: number, scale: number }} camera
- */
 export function paintWorld(canvas, items, camera) {
   const ratio = globalThis.devicePixelRatio || 1;
   const width = Math.round(canvas.clientWidth * ratio);
@@ -523,7 +462,6 @@ function distance(p, a, b) {
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
 
-/** The size of the shape of `item` that `point` is on, or null; the smaller shape is the nearer one. */
 function sizeAt(item, point, near) {
   if (item.kind === 'rect') {
     return inside(item.rect, point) ? item.rect.width * item.rect.height : null;
@@ -536,7 +474,6 @@ function sizeAt(item, point, near) {
   return on ? 0 : null;
 }
 
-/** Every tip under `point` with the size of its shape, into `found`. */
 function tipsAt(items, point, near, found) {
   for (const group of items.filter((one) => one.kind === 'group')) {
     const { clip } = group;
@@ -555,12 +492,6 @@ function tipsAt(items, point, near, found) {
   }
 }
 
-/**
- * The tip of the smallest shape under the screen point `point`, or an empty text.
- * @param {Array<object>} items
- * @param {{ x: number, y: number, scale: number }} camera
- * @param {{ x: number, y: number }} point
- */
 export function tipAt(items, camera, point) {
   const world = { x: (point.x - camera.x) / camera.scale, y: (point.y - camera.y) / camera.scale };
   const found = [];

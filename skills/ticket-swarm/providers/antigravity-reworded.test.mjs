@@ -1,4 +1,3 @@
-// The Antigravity deny list refuses reworded commands (#106): git option forms and shell wrappers, in the `--settings` of a run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { antigravityProvider } from './antigravity.mjs';
@@ -6,7 +5,6 @@ import { AGENT_DENY, ORCH_DENY, SELF } from './claude.mjs';
 
 const WORKER_ROLES = ['swarm-coder', 'swarm-reviewer'];
 
-/** The command of each deny entry, as a sample line that the entry must refuse. */
 const SAMPLE = {
   'Bash(git push:*)': 'git push origin HEAD',
   'Bash(git rebase:*)': 'git rebase main',
@@ -28,7 +26,6 @@ const SAMPLE = {
   'Bash(gh repo delete:*)': 'gh repo delete kodawari-gh/scratch',
 };
 
-/** Commands an agent needs: no deny rule may refuse them. */
 const ALLOWED = [
   'git status',
   'git diff HEAD',
@@ -37,10 +34,8 @@ const ALLOWED = [
   `node "${SELF}" lock npm test`,
 ];
 
-/** The command of a `Bash(...)` entry, without its `:*` mark. */
 const commandOf = (entry) => entry.replace(/^Bash\(/u, '').replace(/(?::\*)?\)$/u, '');
 
-/** True when a shell deny rule `command(regex:P)` refuses `line`: Antigravity matches P against the whole line. */
 function refuses(rules, line) {
   return rules.some((rule) => {
     const m = /^command\(regex:(?<re>[\s\S]*)\)$/u.exec(rule);
@@ -48,21 +43,17 @@ function refuses(rules, line) {
   });
 }
 
-/** The deny list in the `--settings` JSON of one `agy` command line. */
 function denyOf(args) {
   const i = args.indexOf('--settings');
   assert.notEqual(i, -1, `no --settings in ${args.join(' ')}`);
   return JSON.parse(args[i + 1]).permissions.deny;
 }
 
-/** The deny list of a worker run of `role`, from `prepareRun`. */
 const workerDeny = (role) =>
   denyOf(antigravityProvider.prepareRun({ role, model: 'sonnet', prompt: 'go', cfg: {} }).args);
 
-/** The deny list of an Orchestrator turn, from `orchArgs`. */
 const orchDeny = () => denyOf(antigravityProvider.orchArgs({ prompt: 'go', model: 'opus', cfg: {} }));
 
-/** The reworded forms that each entry must refuse: option forms for git, shell wrappers for every command. */
 function formsOf(entry) {
   const cmd = commandOf(entry);
   const line = SAMPLE[entry];
@@ -75,13 +66,11 @@ function formsOf(entry) {
   return forms;
 }
 
-/** The deny rule that the list held before #106 for `entry`: the command anywhere in the line. */
 function legacyRule(entry) {
   const re = commandOf(entry)
     .split('*')
     .map((p) => p.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&'))
     .join('.*');
-  // A suite entry also leaves a swarm `lock` line alone (`lock -- npm test` is the agent's way to run one).
   const exempt = commandOf(entry).startsWith('npm ') ? String.raw`(?!node\s[^;&|]*swarm\.mjs"?\slock\s[^;&|]*$)` : '';
   return `command(regex:${exempt}.*${re}.*)`;
 }

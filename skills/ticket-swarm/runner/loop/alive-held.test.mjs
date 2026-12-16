@@ -1,4 +1,3 @@
-// A heartbeat file read while it is being written still holds the run (#187: two runners on one run).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import cp from 'node:child_process';

@@ -1,4 +1,3 @@
-// The escalation order of the ladder.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LADDER, EFFORTS, TIERS, agentTier, applyRetry, ladderTier, tierAt, tierName } from './ladder.mjs';

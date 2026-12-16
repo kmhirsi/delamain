@@ -1,12 +1,8 @@
-// A place of a ticket at work links to the Codebase. Then #15 stops (scene `stopped`) and the owner opens its Debug
-// dialog: the role, the model and the effort of one agent. Last, the small cards of the zoomed graph. Nothing is sent:
-// the dialog is cancelled. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
 const insp = '#inspector';
 const dialog = 'dialog.ask[open]';
-/** Taps a list of the Debug dialog, and picks its second value. */
 const pick = async ({ page, tap }, n) => {
   await tap(`${dialog} select >> nth=${n}`);
   await page.locator(`${dialog} select`).nth(n).selectOption({ index: 1 });
@@ -79,7 +75,6 @@ export default {
       action: 'presses Debug, then picks a role, a model and an effort',
       trigger: `${insp} [data-act="Debug…"]`,
       go: async (hands) => {
-        // The first press only opens the dialog; the lists are pressed once it is open.
         await hands.tap(`${insp} [data-act="Debug…"]`);
         await hands.page.locator(dialog).waitFor();
         await pick(hands, 0);

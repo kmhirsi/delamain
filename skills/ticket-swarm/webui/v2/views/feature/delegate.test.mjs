@@ -1,4 +1,3 @@
-// Delegate: the start of a parent's orchestrator, its dialog on the Map, the command box and the Plan view.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,7 +12,6 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { matchCommands } from '../../shell/commands.mjs';
 
 registerStandInProvider({ mapModel: OWN_CHOICES.mapModel });
-// The orb engine is served by the Web UI server: here it is an empty module.
 registerHooks({
   resolve: (specifier, context, next) =>
     specifier === '/orbs.js'
@@ -31,7 +29,6 @@ const NOTE = 'Merge the small tickets first.\nKeep the API stable.';
 const GATE = { id: 'standards-main', title: 'Standards on main' };
 
 const cleanups = new WeakMap();
-/** Runs `fn` after test `t`, the last one first: the server closes before the folders go. */
 function defer(t, fn) {
   if (!cleanups.has(t)) {
     const stack = [];
@@ -64,8 +61,6 @@ function setEnv(t, key, value) {
   defer(t, () => put(before));
 }
 
-// --- the server ---------------------------------------------------------------------------------------
-
 const healthOf = (status) => ({
   checks: [{ ...GATE, group: 'standards', blocking: true, status, detail: 'detail' }],
   score: status === 'fail' ? 40 : 100,
@@ -77,10 +72,8 @@ const exec = async () => {
   return { code: 0, out: '' };
 };
 
-/** A server on a copy of `fixtures/webui`, with a fake CLI for each Provider and no real process. */
 async function serve(t, { orchestrator, gate = 'pass' } = {}) {
   setEnv(t, 'CLAUDE_BIN', undefined);
-  // A named Provider is checked in a child process, which registers the stand-in itself.
   setEnv(t, 'NODE_OPTIONS', `${process.env.NODE_OPTIONS ?? ''} --import=${REGISTER}`);
   const root = tempDir(t, 'delegate-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -115,7 +108,6 @@ async function serve(t, { orchestrator, gate = 'pass' } = {}) {
     });
     return { status: response.status, text: await response.text() };
   };
-  /** The prompt of each orchestrator that started: in its arguments, or as the first line of its inbox. */
   const orchs = () =>
     spawned
       .map(({ command, argv, inbox }) => ({ command, argv: [...argv, ...inboxTexts(inbox)] }))
@@ -123,7 +115,6 @@ async function serve(t, { orchestrator, gate = 'pass' } = {}) {
   return { root, url, post, orchs };
 }
 
-/** The messages that a live process got in its inbox, as arguments: the prompt is the first. */
 const inboxTexts = (inbox) =>
   inbox && existsSync(inbox)
     ? readFileSync(inbox, 'utf8')
@@ -155,7 +146,6 @@ void test('a start with the model of the dialog spawns that model', { timeout: 3
   assert.equal(run.argv[run.argv.indexOf('--model') + 1], 'haiku');
 });
 
-/** Everything that a start leaves for the orchestrator and its runner: the argv and the files, not the logs. */
 function footprint(s) {
   const dir = path.join(s.root, '.claude', 'swarm');
   const files = existsSync(dir)
@@ -186,9 +176,6 @@ for (const [optimizer, off] of [
   );
 }
 
-// --- a fake DOM, only what a person reads and does ----------------------------------------------------
-
-/** Whether `el` matches one compound selector: tag, `#id`, `.class`, `[attr]`, `[attr="v"]`, `:checked`. */
 function matchesOne(el, compound) {
   const parts = compound.match(/\[[^\]]*\]|[#.:]?[\w-]+|\*/gu) ?? [];
   return parts.every((part) => {
@@ -238,7 +225,6 @@ function matches(el, selector) {
 
 const dataName = (name) => `data-${String(name).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
 
-/** The `dataset` of `el`: its `data-*` attributes by their camel-case names. */
 const datasetOf = (el) =>
   new Proxy(
     {},
@@ -251,7 +237,6 @@ const datasetOf = (el) =>
     },
   );
 
-/** The `classList` of `el`, kept in its `class` attribute. */
 function classListOf(el) {
   const names = () => new Set(el.className.split(' ').filter(Boolean));
   const write = (set) => el.setAttribute('class', [...set].join(' '));
@@ -471,7 +456,6 @@ class El extends AttrElement {
     );
   }
 
-  /** Runs the listeners of `type` here and, for a bubbling one, in every ancestor. */
   emit(type, bubbles = true) {
     const event = {
       type,
@@ -551,10 +535,6 @@ class El extends AttrElement {
   }
 }
 
-/**
- * Installs the DOM and a `fetch` that records each POST. A GET goes to `get(path)`. Returns the page, the
- * posted requests and the `nav` of a view.
- */
 function browser(t, get) {
   const body = new El('body');
   const main = new El('main');
@@ -567,7 +547,6 @@ function browser(t, get) {
     matchMedia: globalThis.matchMedia,
     MutationObserver: globalThis.MutationObserver,
   };
-  // The orb of an agent reads these. The page is hidden, so no orb asks for a frame.
   globalThis.matchMedia = () => ({ matches: false, addEventListener: () => {} });
   globalThis.MutationObserver = class {
     observe() {}
@@ -627,7 +606,6 @@ const buttonNamed = (root, re) => buttons(root).find((b) => re.test(b.textConten
 const dialogOf = (body, n) =>
   body.all().find((e) => e.tag === 'dialog' && e.textContent.includes(`Delegate #${n} to an orchestrator`));
 
-/** The text that names a control: its aria-label, its `<label>` or the `<label for>` it. */
 function nameOf(root, control) {
   const bound = control.id ? root.all().find((e) => e.tag === 'label' && e.getAttribute('for') === control.id) : null;
   return [control.getAttribute('aria-label'), control.closest('label')?.textContent, bound?.textContent]
@@ -656,10 +634,8 @@ const flip = (sw, on) => {
   }
 };
 
-// The tiers the dialog offers; an option's value or text names its tier.
 const MODEL = /^tier\s*([123])\b/iu;
 
-/** The model control of the dialog: a select, radios or a group of pressed buttons. */
 function modelControl(dialog) {
   const select = dialog.all().find((e) => e.tag === 'select' && e.options.some((o) => MODEL.test(o.value)));
   const radios = dialog.all().filter((e) => e.tag === 'input' && e.type === 'radio' && MODEL.test(e.value));
@@ -700,9 +676,6 @@ function writeNote(dialog, text) {
   box.emit('change');
 }
 
-// --- the Map and the dialog ---------------------------------------------------------------------------
-
-/** The first model of the event stream that has the health result. */
 async function viewModel(url) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), 10e3);
@@ -758,7 +731,6 @@ const feature = (n) => ({
   ],
 });
 
-/** The view model of a server with one feature `n` that is due a start, and every Provider available. */
 async function modelFor(url, n) {
   const real = await viewModel(url);
   return {
@@ -774,7 +746,6 @@ async function modelFor(url, n) {
   };
 }
 
-/** The Map with feature `n` on a server, and the browser it draws in. */
 async function mapPage(t, n, options) {
   const s = await serve(t, options);
   const model = await modelFor(s.url, n);
@@ -846,7 +817,6 @@ void test('confirm posts the model, Provider, backup, Auto merge, optimizer and 
   const n = 406;
   const page = await mapPage(t, n);
   await openFromLane(page, n);
-  // Each change can draw the dialog again: find each control anew.
   const dialog = () => dialogOf(page.body, n);
   const provider = buttonNamed(dialog(), /^Stand-in/u);
   assert.ok(provider, `the dialog has no Provider choice: ${dialog().textContent}`);
@@ -878,8 +848,6 @@ void test('a failing blocking check gives "Delegate anyway" and override true', 
   assert.equal(body.override, true);
 });
 
-// --- the command box ----------------------------------------------------------------------------------
-
 for (const gate of ['pass', 'fail']) {
   void test(`the command box says Delegate and opens no start by itself (${gate})`, { timeout: 30e3 }, async (t) => {
     const n = gate === 'pass' ? 408 : 409;
@@ -890,7 +858,6 @@ for (const gate of ['pass', 'fail']) {
     assert.match(command.label, /^Delegate/u);
     assert.ok(!matchCommands('', page.model).some((c) => /start swarm|start anyway/iu.test(c.label)));
     const calls = [];
-    // Any method of the app counts: the command opens the dialog itself or asks the app to.
     const app = new Proxy(
       {},
       {
@@ -910,8 +877,6 @@ for (const gate of ['pass', 'fail']) {
   });
 }
 
-// --- Plan ---------------------------------------------------------------------------------------------
-
 void test('Publish and delegate publishes, then opens the dialog of the new parent', { timeout: 30e3 }, async (t) => {
   const s = await serve(t);
   const model = await modelFor(s.url, 410);
@@ -928,7 +893,6 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
     outline: [],
     published: null,
     estimate: null,
-    // Every plan has a contract (SPEC 5.12): a lean one, Story and Code signed, no screen.
     impact: { story: { stories: [] }, places: [], files: [], interfaces: [], components: [], decisions: [] },
     signoff: { story: true, code: true },
   };
@@ -949,8 +913,6 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
     return post(url, body);
   };
   draw();
-  // Once every lens is signed, the gate at the foot of the rail opens the Tickets step, and its Create on the board
-  // asks how to publish (SPEC 5.5).
   const gate = await until('the open gate', () => buttonNamed(page.body, /^Create \d+ tickets?/iu));
   gate.click();
   const create = await until('Create on the board', () => buttonNamed(page.body, /^Create .*on the board/iu));
@@ -967,8 +929,6 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
   const body = await confirm(page, NEW);
   assert.equal(body.parent, NEW);
 });
-
-// --- the docs -----------------------------------------------------------------------------------------
 
 void test('the glossary defines Orchestrator and Delegate, and the spec says Delegate', () => {
   const glossary = readFileSync(path.join(REPO, 'GLOSSARY.md'), 'utf8');

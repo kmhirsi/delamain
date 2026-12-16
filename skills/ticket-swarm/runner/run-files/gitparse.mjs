@@ -1,12 +1,5 @@
-// Reads git output. The runner and the Web UI share it.
 import path from 'node:path';
 
-/**
- * @typedef {{ name: string, branch: string, sha: string, subject: string, dirtyFiles: number, added: number,
- *   deleted: number, wipRef: string | null, total?: { added: number, deleted: number } }} Worktree
- */
-
-/** The files, added lines and deleted lines of `git diff --numstat` output. A binary file adds no line. */
 export function diffTotals(text) {
   const totals = { dirtyFiles: 0, added: 0, deleted: 0 };
   for (const row of text.split(/\r?\n/u).filter(Boolean)) {
@@ -18,13 +11,6 @@ export function diffTotals(text) {
   return totals;
 }
 
-/**
- * The worktrees of `git worktree list --porcelain`. `numstat` holds the `git diff --numstat` output of each
- * worktree, by its path or its folder name. The subject and the wip ref are empty: git names them elsewhere.
- * @param {string} porcelain
- * @param {Record<string, string>} numstat
- * @returns {Worktree[]}
- */
 export function parseWorktrees(porcelain, numstat) {
   return porcelain.split(/\r?\n\r?\n/u).flatMap((block) => {
     const lines = block.split(/\r?\n/u);

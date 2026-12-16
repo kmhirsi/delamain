@@ -1,18 +1,11 @@
-// The outline of the Codebase view without the canvas (SPEC 5.10): the same data as a tree of links, for a screen
-// reader and for a window under 900 px. The stories first, each with its steps; then the parts in the order of the map
-// doc, each with its interface names and who relies on them, its areas and their files; then the findings of the lens.
-// Each story, part, area and file is a link to its focus. No DOM and no clock: the same snapshot gives the same tree.
 import { roleNames } from './codebase-outside.mjs';
 
-/** The findings of the lens: a list of findings, or the lenses of `GET /codebase` (its Structure findings are read). */
 const findingsOf = (lens) => (Array.isArray(lens) ? lens : (lens?.structure ?? []));
 
-/** A file is a query value: its slashes stay, every other character is escaped. */
 const fileHref = (path) => `?file=${path.split('/').map(encodeURIComponent).join('/')}`;
 const partHref = (part) => `#codebase/${part}`;
 const areaHref = (part, area) => `#codebase/${part}/${area}`;
 
-/** A story is focused on its part, traced with its id; a story with no part is traced on the whole repo. */
 function storyNode(story) {
   const trace = `?story=${encodeURIComponent(story.id)}`;
   const steps = (story.steps ?? []).map((step) => ({
@@ -27,7 +20,6 @@ function storyNode(story) {
   };
 }
 
-/** A part: its interface names with the parts that rely on each, then its areas with their files. */
 function partNode(snapshot, name, files) {
   const face = (snapshot.interfaces ?? []).find((one) => one.part === name);
   const names = (face?.names ?? []).map((one) => {
@@ -62,9 +54,7 @@ function partNode(snapshot, name, files) {
   };
 }
 
-/** A finding is focused on its first file, or else on its first part. */
 function findingNode(finding) {
-  // A Code quality finding names its file as its place.
   const file = finding.files?.[0] ?? (finding.lens === 'quality' ? finding.places?.[0] : undefined);
   const part = finding.parts?.[0];
   let href = null;
@@ -76,7 +66,6 @@ function findingNode(finding) {
   return { label: finding.text, href, children: [] };
 }
 
-/** A system outside the repo: its name, what it is, and a link to each part that reaches it. */
 function outsideNode(system) {
   return {
     label: [system.purpose ? `${system.name}: ${system.purpose}` : system.name, roleNames(system)]
@@ -87,15 +76,6 @@ function outsideNode(system) {
   };
 }
 
-/**
- * The outline of a snapshot of `GET /codebase`: a tree of `{ label, href, children }`. The root has the groups
- * `Stories`, `Parts` (in the order of the map doc, then the parts that only files name), `Outside` when a part
- * reaches a system outside the repo, and `Findings` of the lens.
- * A group has no href.
- * @param {{ parts?: object[], areas?: object[], files?: object[], interfaces?: object[], stories?: object[] }} snapshot
- * @param {object[] | { structure?: object[] }} [lens] the findings of the lens, or the lenses of the snapshot
- * @returns {{ label: string, href: string | null, children: object[] }}
- */
 export function outlineOf(snapshot, lens) {
   const files = snapshot.files ?? [];
   const names = [];
@@ -120,7 +100,6 @@ export function outlineOf(snapshot, lens) {
           ),
         ),
       },
-      // What is outside the repo, when a part reaches any: each system with what it is and the parts that use it.
       ...((snapshot.outside ?? []).length > 0
         ? [{ label: 'Outside', href: null, children: snapshot.outside.map(outsideNode) }]
         : []),

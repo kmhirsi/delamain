@@ -1,5 +1,3 @@
-// Unit tests of the impact of a plan session (SPEC 5.12): the checks against the repo, the sign-offs and the lines
-// Create adds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -241,7 +239,6 @@ test('checkImpact checks stories, places, files and routes against the repo', ()
   const problems = problemsOf(checked);
   assert.equal(problems.story.length, 2);
   assert.equal(problems.code.length, 6 + 2 + 4);
-  // Two screens fail with no screens to check against: one named twice, one on no place of the map.
   assert.equal(testing.failures(checked).length, 8 + 2 + 4 + 2);
 });
 
@@ -249,7 +246,6 @@ test('checkImpact passes every item, with a why, when the repo has nothing to ch
   const checked = checkImpact(cleanImpact(RAW), { stories: null, map: null, places: null, tracked: [] }, readFile);
   const problems = problemsOf(checked);
   assert.deepEqual([problems.story, problems.code], [[], []]);
-  // A screen named twice fails whatever the repo has.
   assert.deepEqual(
     problems.ui.map((p) => p.id),
     ['mockups'],

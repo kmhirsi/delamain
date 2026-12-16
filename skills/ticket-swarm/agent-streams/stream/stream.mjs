@@ -1,12 +1,3 @@
-// Reads the stream-json output of an agent run, also while the run still writes it.
-// The rate-limit data comes in stream events of type `rate_limit_event`, in their `rate_limit_info`.
-
-/**
- * @typedef {{ name: string, target: string }} ToolCall
- * @typedef {{ status: string, utilization: number | null, resetsAt: string | null }} RateLimit
- */
-
-/** Every JSON line of a stream. Other lines, and a cut-off last line, are left out. */
 export function streamEvents(text) {
   const events = [];
   for (const line of String(text).split(/\r?\n/u)) {
@@ -22,7 +13,6 @@ export function streamEvents(text) {
   return events;
 }
 
-/** The last `tool_use` block of an assistant message, as its name and a short target; null when it has none. */
 function toolCall(event) {
   const content = event.message?.content;
   const block = Array.isArray(content) ? content.findLast((c) => c.type === 'tool_use') : null;
@@ -32,7 +22,6 @@ function toolCall(event) {
   return { name: block.name, target: targetOf(block.input) };
 }
 
-/** Add the `tool_use` blocks of an assistant event to `tools`, by name; a subagent's calls are left out. */
 function countTools(tools, event) {
   const content = event.message?.content;
   if (event.isSidechain || event.parent_tool_use_id || !Array.isArray(content)) {
@@ -45,7 +34,6 @@ function countTools(tools, event) {
   }
 }
 
-/** The file, command or pattern of a tool input, on one line. */
 function targetOf(input) {
   const target = input?.file_path ?? input?.command ?? input?.pattern ?? '';
   return String(target)
@@ -53,7 +41,6 @@ function targetOf(input) {
     .slice(0, 100);
 }
 
-/** A `rate_limit_info` in short. The stream gives the reset time in seconds; this gives it as ISO text. */
 function rateLimitOf(info) {
   const at = info.resetsAt;
   return {
@@ -63,7 +50,6 @@ function rateLimitOf(info) {
   };
 }
 
-/** The token counts of a result line; 0 for each count it does not carry. */
 function tokens(usage) {
   return {
     input: usage?.input_tokens ?? 0,
@@ -73,7 +59,6 @@ function tokens(usage) {
   };
 }
 
-/** The fields of the final result line, with empty values while the stream has none. */
 function resultFields(result) {
   return {
     result,
@@ -87,20 +72,12 @@ function resultFields(result) {
   };
 }
 
-/** Price in US dollars per million tokens, by model family: input, output, cache read, cache write. */
 const PRICE = {
   opus: { input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 },
   sonnet: { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
   haiku: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
 };
 
-/**
- * The cost of an agent run in US dollars. The stream's final cost when it has one; otherwise an estimate
- * from the token counts of its assistant turns, at the price of `model`.
- * @param {ReturnType<typeof readStream>} stream
- * @param {string} model
- * @returns {{ usd: number, estimate: boolean }}
- */
 export function costOf(stream, model) {
   if (typeof stream.result?.total_cost_usd === 'number') {
     return { usd: stream.result.total_cost_usd, estimate: false };
@@ -118,21 +95,11 @@ export function costOf(stream, model) {
 
 const SEARCH_TOOL = /^mcp__.*cocoindex/iu;
 
-/**
- * The code search, Grep and Glob calls in the `tools` counts of a usage record. A search tool is any
- * `mcp__*cocoindex*` name.
- * @param {Record<string, number>} [tools]
- */
 export function searchCalls(tools = {}) {
   const search = Object.entries(tools).reduce((n, [name, calls]) => n + (SEARCH_TOOL.test(name) ? calls : 0), 0);
   return { search, grep: tools.Grep ?? 0, glob: tools.Glob ?? 0 };
 }
 
-/**
- * One line of `usage.jsonl`: what an agent run used.
- * @param {ReturnType<typeof readStream>} stream
- * @param {{ t: string, key: string, ticket: number, role: string, model: string, effort: string, limitWaitMs: number }} ctx
- */
 export function usageRecord(stream, { t, key, ticket, role, model, effort, limitWaitMs }, costFn = costOf) {
   const { usd, estimate } = costFn(stream, model);
   const { usage, durationMs, rateLimit, compactions, tools = {} } = stream;
@@ -154,25 +121,16 @@ export function usageRecord(stream, { t, key, ticket, role, model, effort, limit
   };
 }
 
-/** The content of a runner's `<key>.alive` file. */
 export function heartbeat(pid, now, cmd) {
   return { pid, t: now.toISOString(), cmd };
 }
 
-/**
- * What a stream says so far: its result, the last tool call, the tool calls counted by name (`tools`),
- * the last rate-limit data, the number of context compactions, and the token counts of its assistant turns (`turn`, each message counted once).
- */
 export function readStream(text) {
   let result = null;
-  /** @type {ToolCall | null} */
   let lastTool = null;
-  /** @type {RateLimit | null} */
   let rateLimit = null;
   let compactions = 0;
-  /** @type {Map<string, number>} */
   const tools = new Map();
-  /** @type {Map<string, object>} */
   const turns = new Map();
   for (const event of streamEvents(text)) {
     if (event.type === 'result') {
@@ -200,21 +158,15 @@ export function readStream(text) {
   return { ...resultFields(result), lastTool, tools: Object.fromEntries(tools), rateLimit, compactions, turn };
 }
 
-/** @typedef {{ t: string | null, kind: 'user' | 'assistant' | 'tool' | 'result', text: string, tool?: { name: string, input: unknown } }} Message */
-
-/** Keeps a long tool output from filling the page. */
 const MESSAGE_MAX = 4000;
 const ENDS = new Set(['end_turn', 'stop_sequence', 'max_tokens']);
-/** Text that Claude Code puts in a user line by itself: no one wrote it. */
 const INJECTED = /^<(?:local-command-\w+|task-notification|system-reminder|agent-message)\b/u;
 
 export const clip = (text) => (text.length > MESSAGE_MAX ? `${text.slice(0, MESSAGE_MAX)}…` : text);
 
-/** The input of a tool call, with its long strings cut. */
 const clipInput = (input) =>
   Object.fromEntries(Object.entries(input ?? {}).map(([k, v]) => [k, typeof v === 'string' ? clip(v) : v]));
 
-/** The text of a content: a string, or the text blocks of a list. */
 function textOf(content) {
   if (typeof content === 'string') {
     return content;
@@ -227,7 +179,6 @@ function textOf(content) {
     : '';
 }
 
-/** What the owner wrote; a slash command as its name and arguments; '' for text that Claude Code added. */
 function promptText(content) {
   const text = textOf(content).trim();
   const command = /<command-name>(?<name>[^<]*)<\/command-name>/u.exec(text)?.groups.name;
@@ -238,7 +189,6 @@ function promptText(content) {
   return INJECTED.test(text) ? '' : text;
 }
 
-/** The messages of a user line: the tool results it carries, and what the owner wrote. */
 function userMessages(content) {
   const blocks = Array.isArray(content) ? content : [];
   const results = blocks
@@ -262,7 +212,6 @@ function assistantMessages(content) {
   });
 }
 
-/** The messages of one line, and whether a turn runs after it (`undefined`: the line does not say). */
 function readLine(event) {
   const content = event.message?.content;
   switch (event.type) {
@@ -287,17 +236,10 @@ function readLine(event) {
   }
 }
 
-/**
- * The chat of a stream of `claude -p` or of an interactive session transcript. Lines of subagents and lines
- * that Claude Code adds for itself are left out, and so is a cut-off last line.
- * @param {string} text
- * @returns {{ sessionId: string | null, busy: boolean, messages: Message[] }}
- */
 export function readTranscript(text) {
   let sessionId = null;
   let busy = false;
   const messages = [];
-  /** Texts of user lines the host wrote itself: the replay of the same text (`--replay-user-messages`) is its echo. */
   const written = [];
   for (const event of streamEvents(text)) {
     sessionId = event.session_id ?? event.sessionId ?? sessionId;
@@ -324,12 +266,6 @@ export function readTranscript(text) {
   return { sessionId, busy, messages };
 }
 
-/**
- * Whether the turn of a live process runs: 'busy' after a user line, an assistant line or a partial (`stream_event`)
- * until a `result`; 'idle' before any line and after a `result`. Status, task, control and subagent lines say nothing.
- * @param {string | Array<string | object>} lines The stream text, or its lines (text or parsed).
- * @returns {'busy' | 'idle'}
- */
 export function turnState(lines) {
   const events =
     typeof lines === 'string'

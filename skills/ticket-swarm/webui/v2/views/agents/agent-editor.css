@@ -1,7 +1,3 @@
-/* The agent inspector (`ae-`) and the assistant canvas (`ac-`) of the Agents view. Each class has its prefix, so
-   it cannot meet a class of another view. */
-
-/* ---------- shared parts ---------- */
 .ae-row {
   display: flex;
   align-items: center;
@@ -36,7 +32,6 @@
   white-space: nowrap;
 }
 
-/* A Provider logo in a setting or in "Runs as": sized here, since a bare `img` has its natural size. */
 .ae-only :is(img, svg),
 .ae-stack :is(img, svg) {
   flex: none;
@@ -68,7 +63,6 @@
   padding: var(--space-2) var(--space-4);
 }
 
-/* ---------- form fields ---------- */
 .ae-sec {
   display: grid;
   gap: var(--space-2);
@@ -98,7 +92,6 @@
   font-size: var(--text-label);
 }
 
-/* A shell field (.field[data-size='small']) laid out as a row: its name at the left. */
 .ae-field {
   grid-template-columns: 8.5rem minmax(0, 1fr);
   gap: var(--space-half) var(--space-3);
@@ -300,7 +293,6 @@
   white-space: pre;
 }
 
-/* ---------- the agent inspector ---------- */
 #inspector:has(> .ae) {
   display: flex;
   flex-direction: column;
@@ -366,7 +358,6 @@
   flex-wrap: wrap;
 }
 
-/* ---------- the assistant canvas ---------- */
 .ac {
   display: flex;
   flex-direction: column;
@@ -719,7 +710,6 @@
   }
 }
 
-/* The message of an invalid field, in its row. */
 .ae-field-error {
   grid-column: 2;
   color: var(--red);

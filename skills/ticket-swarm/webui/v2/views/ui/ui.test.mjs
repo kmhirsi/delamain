@@ -1,5 +1,3 @@
-// The UI view in a browser: its sections, the audit of the colours, the address of a section, the theme switch and
-// the Copy buttons. SPEC section 5.15.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -66,7 +64,6 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-/** A page on `hash` of a server that starts no process, with its errors. */
 async function open(t, hash, { theme = 'dark' } = {}) {
   const root = tempDir(t, 'webui-ui-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -101,7 +98,6 @@ void test('the view has its eleven sections, each named in the rail, and every c
   assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
-  // The samples are pictures: no control of them can be reached.
   assert.equal(await page.locator('.ui-samples button').count(), 54);
   assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 54);
   assert.deepEqual(errors, []);
@@ -188,7 +184,6 @@ void test(
     assert.equal(await part('Stamp').locator('.stamp svg').count(), 1, 'a read has the eye');
     const rest = ['Inbox tray', 'Repo menu', 'Usage panel', 'Provider menu'];
     const tone = (name) => list(name, '.progress', (all) => all.map((el) => el.dataset.tone));
-    // The tray: the two sections, and a tray with nothing.
     const trays = part('Inbox tray').locator('.ui-tray');
     assert.equal(await trays.count(), 2);
     assert.deepEqual(await trays.first().locator('h3').allTextContents(), ['Needs you', 'For information']);
@@ -202,7 +197,6 @@ void test(
         .count(),
       1,
     );
-    // The repo menu is drawn from a fake server, after the page: wait for its rows and its refusal.
     const repos = part('Repo menu').locator('.ui-repo-pop');
     await repos.last().locator('.banner.repo-status').waitFor();
     assert.deepEqual(await repos.first().locator('.repo-row-state').allTextContents(), [
@@ -217,7 +211,6 @@ void test(
       'only a repo of another Web UI that runs has Stop',
     );
     assert.match(await repos.last().locator('.banner.repo-status').textContent(), /no git repo in that folder/u);
-    // The usage panel: every tone, the stop lines, and the empty line.
     assert.deepEqual(new Set(await tone('Usage panel')), new Set(['blue', 'amber', 'green', 'red']));
     assert.ok((await part('Usage panel').locator('.usage-stop-line').count()) >= 2);
     assert.equal(
@@ -229,7 +222,6 @@ void test(
       await part('Usage panel').locator('.empty', { hasText: 'No plan usage reading for Antigravity yet.' }).count(),
       1,
     );
-    // The Provider menu: selected, off with its note and fix, and the Turbo warning.
     const menus = part('Provider menu').locator('.ui-provider-pop');
     assert.equal(await menus.count(), 2);
     assert.equal(await menus.first().locator('button[aria-pressed="true"]').textContent(), 'Claude Code');
@@ -293,10 +285,8 @@ void test(
     assert.deepEqual(await current(), ['#ui/words']);
     await page.waitForFunction(() => document.querySelector('#view').scrollTop > 200);
     await page.locator('.ui-rail a[href="#ui/assets"]').click();
-    // The rail marks the section after the hash changes: wait for the mark itself.
     await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash === '#ui/assets');
     assert.deepEqual(await current(), ['#ui/assets']);
-    // A draw for a new model does not build the page again, so the scroll stays.
     const kept = await page.evaluate(async () => {
       const view = document.querySelector('#view');
       const before = { node: view.querySelector('.ui'), top: view.scrollTop };
@@ -306,8 +296,6 @@ void test(
     });
     assert.equal(kept, true);
     await page.goto(page.url().replace(/#.*$/u, '#ui/nope'));
-    // A new hash alone loads no page: wait for the rail to mark the first section, not merely to drop the old mark,
-    // which it does for a moment first (the race that failed on macOS).
     await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash === '#ui/mark');
     assert.deepEqual(await current(), ['#ui/mark'], 'an unknown section is the first one');
   },
@@ -337,7 +325,6 @@ void test('Copy puts the tokens, the mark and a lockup on the clipboard, and say
     await button.click();
     await page.getByRole('button', { name: 'Copied', exact: true }).waitFor();
     const text = await page.evaluate(() => navigator.clipboard.readText());
-    // The button says its own name again before the next one is pressed.
     await button.waitFor();
     return text;
   };
@@ -355,7 +342,6 @@ void test('Copy puts the tokens, the mark and a lockup on the clipboard, and say
   assert.equal(file, 'delamain-lockup-light.svg');
 });
 
-/** The logo files of the folder `dir`, the mark of Delamain aside. */
 const logoFiles = (dir) =>
   readdirSync(new URL(dir, import.meta.url)).filter((name) => /\.(?:svg|png)$/u.test(name) && name !== 'delamain.svg');
 

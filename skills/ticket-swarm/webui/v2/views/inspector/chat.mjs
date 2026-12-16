@@ -1,14 +1,10 @@
-// The orchestrator chat of a feature in the inspector: start, stop, send, attach and the stream of messages.
-// The chat of a feature stays open, with its drafts, until the owner closes it. SPEC section 5.2.
 import { draw, parentProvider } from './chat-draw.mjs';
 import { stillSending, userCount } from './chat-pending.mjs';
 import { h } from '../../shell/dom.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
 
-/** What the page keeps per feature, `{ open, pick }`, and the unsent text of each chat id. */
 const kept = new Map();
 const drafts = new Map();
-/** The chat in the page, or the last one: only it has an event stream. */
 let current = null;
 
 function memory(parent) {
@@ -37,19 +33,15 @@ async function readSessions(chat) {
       chat.sessions = sessions;
       redraw(chat);
     }
-  } catch {
-    // The next read tries again.
-  }
+  } catch {}
 }
 
 function takeModel(chat, { webui, provider, providers, runs }) {
   const turned = Boolean(webui.chats) !== Boolean(chat.webui?.chats);
   chat.webui = webui;
   Object.assign(chat, { providers, runs, defaultProvider: provider });
-  // The model list of the Start row is that of the Provider a start uses.
   chat.provider = parentProvider(chat, chat.parent);
   if (!webui.chats) {
-    // Keep no transcript text in the page while the setting is off.
     chat.data = null;
   }
   redraw(chat);
@@ -58,7 +50,6 @@ function takeModel(chat, { webui, provider, providers, runs }) {
   }
 }
 
-/** Follows the picked chat in a new event stream. */
 function connect(chat) {
   chat.source?.close();
   const query = new URLSearchParams({ chat: memory(chat.parent).pick });
@@ -94,7 +85,6 @@ async function send(chat, post) {
   }
   drafts.delete(id);
   showDraft(chat);
-  // The message shows at once, until the chat event echoes it or the send is refused.
   const entry = {
     text,
     before: userCount(chat.data?.messages ?? []) + chat.pending.length,
@@ -106,7 +96,6 @@ async function send(chat, post) {
     chat.pending = chat.pending.filter((p) => p !== entry);
     redraw(chat);
   }
-  // A refused text comes back, unless the owner has written a new one.
   if (!sent && !drafts.get(id)) {
     drafts.set(id, text);
     showDraft(chat);
@@ -130,12 +119,10 @@ function sendForm(chat, post) {
   return { box, form };
 }
 
-/** Asks before it ends the orchestrator of the picked chat. */
 function confirmStop(chat, post) {
   confirmEnd(Number(memory(chat.parent).pick.slice(1)), post);
 }
 
-/** Asks before it ends the orchestrator of `parent`, and whether to pause its runner too. */
 export function confirmEnd(parent, post) {
   const pause = h('input', { type: 'checkbox' });
   const dialog = h(
@@ -190,7 +177,6 @@ const MODES = [
   ['auto', 'Auto mode'],
 ];
 
-/** The permission mode of the orchestrators; a change counts from their next turn. */
 function modeSelect(post) {
   const mode = h(
     'select',
@@ -201,7 +187,6 @@ function modeSelect(post) {
   return mode;
 }
 
-/** The setting `swarm.autoMerge`: merge a finished parent into the default branch with no question. */
 function autoMergeBox(post) {
   const box = h('input', { type: 'checkbox', 'aria-label': 'Auto merge' });
   box.addEventListener('change', () => void post('/settings', { autoMerge: box.checked }));
@@ -265,7 +250,6 @@ function build({ inspector, post, redraw: redrawView }, parent) {
     dismissChat(inspector);
     chat.el.remove();
     inspector.hidden = true;
-    // A selected ticket comes back at once.
     redrawView();
   };
   chat.el = h(
@@ -306,23 +290,17 @@ function show(nav, parent) {
   inspector.hidden = false;
 }
 
-/**
- * Opens the chat of `parent` in the aside `nav.inspector`. `nav.post(path, body)` resolves to true when it ran;
- * `nav.redraw()` draws the view again after a close.
- */
 export function openChat(nav, parent) {
   memory(parent).open = true;
   show(nav, parent);
 }
 
-/** Shows the chat of `parent` again when the owner left it open. */
 export function restoreChat(nav, parent) {
   if (memory(parent).open) {
     show(nav, parent);
   }
 }
 
-/** The owner closes what `inspector` shows: a chat in it stays closed. */
 export function dismissChat(inspector) {
   if (current && current.el.parentElement === inspector && !inspector.hidden) {
     memory(current.parent).open = false;

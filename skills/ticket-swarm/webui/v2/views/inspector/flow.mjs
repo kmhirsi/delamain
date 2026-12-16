@@ -1,22 +1,14 @@
-// The round flow of a ticket: the loop of its pipeline as a small graph, with the arrows of each FAIL back to
-// the roles that work again. SPEC section 4.10; the styles are in `flow.css`. The import has no DOM access, so
-// Node can test it.
 import { h, s } from '../../shell/dom.mjs';
 import { layoutOf, SIZES } from './flow-layout.mjs';
 import { isDone } from '../map/lanes.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { checkStages, stageIndex, workersOf } from '../../../agents/webui-stages.mjs';
 
-/** The roles that the findings of `round` name. A finding for no worker of the pipeline is for all of them. */
 function namedRoles(workers, round) {
   const names = new Set((round.findings ?? []).flatMap(({ role }) => (workers.includes(role) ? [role] : workers)));
   return workers.filter((role) => names.has(role));
 }
 
-/**
- * The roles that work after `previous`, the last earlier round with findings (a stopped round has none): those
- * its findings name, else every worker.
- */
 function launched(workers, previous) {
   const named = previous ? namedRoles(workers, previous) : [];
   return named.length > 0 ? named : workers;
@@ -33,7 +25,6 @@ function workerState(ticket, role, workers) {
   const asked = launched(workers, previous).includes(role);
   const building = round.verdict === 'running' && (round.stage ?? 'build') === 'build';
   if (building) {
-    // The runner records every attempt, also a cut or failed one: a live agent still works.
     if ((ticket.agents ?? []).some((agent) => agent.role === role)) {
       return 'active';
     }
@@ -45,7 +36,6 @@ function workerState(ticket, role, workers) {
   return ran || asked ? 'done' : 'skip';
 }
 
-/** The state of check stage number `own` of `stages`. */
 function stageState(ticket, stages, own) {
   if (isDone(ticket) || ticket.step === 'squash') {
     return 'done';
@@ -71,7 +61,6 @@ function landState(ticket) {
   return ticket.step === 'squash' ? 'active' : 'todo';
 }
 
-/** The arrows of one failed round: from the stage that failed to each role the findings name. */
 function backsOf(round, { workers, stages }) {
   const failed = round.verdict === 'fail' || round.verdict === 'soft';
   const from = failed ? stages[stageIndex(stages, round.stage, round)]?.id : null;
@@ -82,14 +71,6 @@ function backsOf(round, { workers, stages }) {
   return namedRoles(workers, round).map((to) => ({ from, to, round: round.round, soft }));
 }
 
-/**
- * The nodes of the loop of `ticket` with their states (`skip`: not run in this round), and the arrows of its
- * failed rounds.
- * @param {import('../../../model/webui-features.mjs').Ticket} ticket
- * @param {import('../../../agents/webui-stages.mjs').WebuiPipeline | null} [pipeline] that of the run; the default with none
- * @returns {{ nodes: { id: string, state: 'done' | 'active' | 'skip' | 'todo' }[],
- *   backs: { from: string, to: string, round: number, soft: boolean }[] }}
- */
 export function flowModel(ticket, pipeline = ticket.pipeline) {
   const workers = workersOf(ticket, pipeline);
   const stages = checkStages(pipeline);
@@ -107,7 +88,6 @@ const NODE_HEIGHT = 22;
 
 const EDGE_CLASS = { done: 'ok', active: 'flow', skip: 'wait', todo: 'wait' };
 
-/** The lines from the workers to the first part, and from each part to the next. */
 function edgesOf(states, { places, count, middle }) {
   const chain = places.slice(count);
   const [{ x: nextX }] = chain;
@@ -132,7 +112,6 @@ const markOf = ({ round, soft }) => `R${round} ${soft ? '≈' : '✕'}`;
 
 let markers = 0;
 
-/** The red arrows and, per role, one line of text with the rounds and their marks. */
 function backArrows(backs, layout) {
   const id = `flow-back-${++markers}`;
   const head = s(
@@ -141,7 +120,6 @@ function backArrows(backs, layout) {
     s('path', { class: 'flow-head', d: 'M0 0 6 3 0 6z' }),
   );
   const parts = [s('defs', {}, head)];
-  // The upper half of the workers gets its arrows above the nodes, the rest below.
   const used = { above: 0, below: 0 };
   const { places, count, middle, height, width } = layout;
   for (const [i, { id: to, x, w, y }] of places.slice(0, count).entries()) {
@@ -152,7 +130,6 @@ function backArrows(backs, layout) {
     const above = i < count / 2;
     const side = above ? -1 : 1;
     const bend = above ? 6 : height - 6;
-    // An arrow to a worker between two others ends at its right side, clear of the outer nodes.
     const inner = i > 0 && i < count - 1;
     const end = x + w / 2;
     const into = inner ? `${x + w + 16},${y} ${x + w},${y}` : `${end},${bend} ${end},${y + (side * NODE_HEIGHT) / 2}`;
@@ -177,7 +154,6 @@ function backArrows(backs, layout) {
   return parts;
 }
 
-/** The roles of the agents whose orbs a node shows: gates and land are no work of a model. */
 function rolesAt(ticket, { kind, roles }) {
   if (kind === 'merge') {
     return ticket.step === 'merger' ? ['merger'] : [];
@@ -185,7 +161,6 @@ function rolesAt(ticket, { kind, roles }) {
   return kind === 'work' || kind === 'review' ? roles : [];
 }
 
-/** The orbs of the agents of an active node. With a list of live agents, only an agent in it has one. */
 function orbsOf(ticket, place, { agents, models }) {
   return rolesAt(ticket, place).flatMap((role) => {
     if (!agents) {
@@ -216,7 +191,6 @@ function nodeOf(ticket, { state, place }, { width, agents, models }) {
       'data-state': state,
       title: label,
       'aria-label': label,
-      // The orb is an image of its own, with the name of the agent.
       role: orbs.length > 0 ? 'group' : 'img',
       style: `left:${unit(x)};top:${unit(top)};width:${unit(w)};height:${unit(NODE_HEIGHT)};font-size:${unit(note ? 10 : 11)}`,
     },
@@ -226,16 +200,6 @@ function nodeOf(ticket, { state, place }, { width, agents, models }) {
   );
 }
 
-/**
- * The round flow of `ticket` as an element.
- * @param {import('../../../model/webui-features.mjs').Ticket} ticket
- * @param {{ wide?: boolean, agents?: { role: string, model: string | null }[] | null,
- *   pipeline?: import('../../../agents/webui-stages.mjs').WebuiPipeline | null,
- *   models?: { tier: string, label: string }[] }} [options] `wide` fills the width of its place;
- * `agents` are those at work now, else the orbs take the model of the round; `pipeline` is that of the run and
- * `models` name its tiers
- * @returns {HTMLElement}
- */
 export function roundFlow(ticket, { wide = false, agents = null, pipeline = ticket.pipeline, models } = {}) {
   const { nodes, backs } = flowModel(agents ? { ...ticket, agents } : ticket, pipeline);
   const workers = workersOf(ticket, pipeline).map((id) => ({ id, kind: 'work', roles: [id] }));

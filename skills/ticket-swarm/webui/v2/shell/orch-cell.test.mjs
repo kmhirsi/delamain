@@ -1,5 +1,3 @@
-// The orchestrator in the hive, the lane head, the Feature head and the compact cells of the Map. The view model
-// comes from `snapshot`, so these tests name none of its fields.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,7 +19,6 @@ const STATES = {
   dead: { result: false },
 };
 
-/** The record, stream and spend of the orchestrator of `parent`, as the Web UI server writes them. */
 function writeOrch(root, parent, { pid = DEAD_PID, result = true, stopped = false, usd = 2.5 } = {}) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   mkdirSync(dir, { recursive: true });
@@ -59,20 +56,17 @@ function tempRoot(t) {
 
 const alive = (pid) => pid === process.pid;
 
-/** The model of the page: the snapshot of `root` with what the server adds. */
 function modelOf(root, parents) {
   const model = snapshot(root, new Date(), { boards: parents.map((n) => board(n)), pidAlive: alive });
   return { ...model, webui: { selected: `p${parents[0]}`, ready: true, repo: 'acme/demo', orchestrators: [] } };
 }
 
-/** A model with the orchestrator of #300 in `state`. */
 function stateModel(t, state) {
   const root = tempRoot(t);
   writeOrch(root, 300, STATES[state]);
   return modelOf(root, [300]);
 }
 
-/** A view element in the page. */
 function page() {
   document.body.replaceChildren();
   const el = new FakeEl('div');
@@ -88,10 +82,8 @@ const buttons = (el) => all(el).filter((e) => e.tagName === 'BUTTON');
 const hasLetter = (el, letter) => all(el).some((e) => e.textContent.trim() === letter);
 const nav = (arg = '') => ({ arg, query: {}, go: () => {}, post: async () => {} });
 
-/** The clock of the frames: each run starts long after the last, so no orb takes its speed from an earlier test. */
 let clock = 0;
 
-/** Run the animation loop of the orbs for some frames. */
 async function animate(count = 6) {
   await sleep(20);
   clock += 10_000;
@@ -141,7 +133,6 @@ for (const state of ['stopped', 'dead']) {
   void test(`no orb animates for a ${state} orchestrator`, async (t) => {
     const hive = bar(t, state);
     assert.match(hive.textContent, /\$2\.50/u);
-    // An orb that moved before slows to a halt, and then holds its frame.
     await animate(40);
     const painted = orchOrbs(hive).map((orb) => orb.paints);
     await animate();
@@ -288,11 +279,8 @@ void test('the lane of an orchestrator with an open question says that it needs 
   assert.match(asking.textContent, /needs you/u);
 });
 
-// The orbs of the agents at their tickets on the Map.
-
 const { featureGraph } = await import('../views/map/mini-graph.mjs');
 
-/** A feature with one ticket in progress, and a model whose hive has `agents` at work on it. */
 function working(agents) {
   const ticket = { n: 301, title: 'A ticket', state: 'In progress', run: 'p300', blockedBy: [] };
   const feature = { n: 300, total: 1, tickets: [ticket] };

@@ -1,5 +1,3 @@
-// The Mockups step of a plan session (SPEC 5.5, 5.12): the chat with the designer, one card per screen and the files
-// that the step stores. `actions` is the state of the view and what it can do; every part of it is optional.
 import { h } from '../../shell/dom.mjs';
 import { checksList, coverage } from './plan-checks.mjs';
 import { LENSES, lensView, signoffStrip, unsignedLenses } from './plan-lenses.mjs';
@@ -8,10 +6,8 @@ import { orb } from '../../shell/marks.mjs';
 const query = (id, screen, v) =>
   `id=${encodeURIComponent(id)}&screen=${encodeURIComponent(screen)}&v=${encodeURIComponent(v)}`;
 
-/** The newest version number of a mockup; 0 for none. */
 export const latestOf = (mockup) => Math.max(0, ...(mockup?.versions ?? []).map((v) => v.version));
 
-/** `to draw` (no version, no turn), `drawing`, `to approve`, `change asked` or `approved`. */
 export function stateOf(mockup) {
   const latest = latestOf(mockup);
   if (mockup?.running) {
@@ -29,10 +25,8 @@ function button(text, item, click, { kind = null, off = false } = {}) {
   return el;
 }
 
-/** The tone of the chip of each state of a mockup: blue unless named here. */
 const STATE_TONES = { approved: 'green', 'to approve': 'amber', 'change asked': 'amber' };
 
-/** One card: the PNG, the title, `v<k> · <width> px`, the state chip, and Open, Versions and Approve. */
 export function mockupCard(screen, mockup, actions = {}) {
   const version = latestOf(mockup);
   const state = stateOf(mockup);
@@ -43,7 +37,6 @@ export function mockupCard(screen, mockup, actions = {}) {
       alt: `${screen.title}, version ${version}`,
       src: `/plan/mockup.png?${query(actions.id, screen.id, version)}`,
     });
-    // The HTML of a version can be saved while its render failed: say so, not a broken image.
     img.addEventListener('error', () =>
       img.replaceWith(
         h('div', { class: 'mockup-png no-png' }, 'No preview image was rendered. Open shows the mockup itself.'),
@@ -97,7 +90,6 @@ export function mockupCard(screen, mockup, actions = {}) {
           }),
     ),
   );
-  // A click on the card, not on one of its buttons, selects it, or lets go of it when it is the selected one.
   card.addEventListener('click', (e) => {
     if (!e.target?.closest?.('button')) {
       select();
@@ -106,7 +98,6 @@ export function mockupCard(screen, mockup, actions = {}) {
   return card;
 }
 
-/** The iframe of one version: scripts run, no same origin, and the server's CSP allows no network. */
 export function frame(actions, screen, v) {
   const el = h('iframe', {
     class: 'mockup-frame',
@@ -152,7 +143,6 @@ const FIELDS = [
   ['exists', 'The view exists today', 'checkbox'],
 ];
 
-/** The form of a new screen: the same fields as a screen; its submit starts one designer turn. */
 export function screenForm(actions) {
   const values = { title: '', view: '', width: '1440', theme: 'dark', fixture: '', exists: false };
   const rows = FIELDS.map(([name, text, type]) => {
@@ -183,7 +173,6 @@ export function screenForm(actions) {
   return form;
 }
 
-/** The chat: each ask and answer names its screen and version. */
 function chat(session, screens) {
   const title = (id) => screens.find((s) => s.id === id)?.title ?? id;
   const lines = (session.mockupChat ?? []).flatMap((c) => {
@@ -198,13 +187,8 @@ function chat(session, screens) {
   return h('ul', { class: 'mockup-chat', 'aria-label': 'Mockup chat' }, ...lines);
 }
 
-/**
- * The change box: on a lens tab it asks the planner to change the impact through that lens, else the designer to
- * change the selected mockup. On the UI lens a selected mockup goes to the designer.
- */
 function changeBox(actions, screens, session) {
   const lens = LENSES.find(([name]) => name === actions.tab);
-  // On the UI lens a selected mockup takes the change to the designer; with none selected it goes to the planner.
   const toDesigner = actions.tab === 'ui' && screens.some((s) => s.id === actions.selected);
   const onLens = Boolean(lens) && Boolean(session.impact) && !toDesigner;
   const target = screens.find((s) => s.id === actions.selected) ?? screens[0];
@@ -247,10 +231,8 @@ function changeBox(actions, screens, session) {
   return form;
 }
 
-/** `n` and `word`, plural unless one. */
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The weight of the contract, as `contractFile` of the server writes it: lean with no mockup, else what it holds. */
 export function weightOf(screens) {
   const views = screens.filter((s) => !s.component).length;
   const parts = screens.length - views;
@@ -260,7 +242,6 @@ export function weightOf(screens) {
   return [`full, ${count(views, 'screen')}`, ...(parts > 0 ? [count(parts, 'component mockup')] : [])].join(', ');
 }
 
-/** The files of the contract that Create commits to `parent/<n>`: the lean three always, the screens when there are some. */
 function files(session, screens) {
   const names = ['contract.md', 'story.md', 'impact.json']
     .concat(screens.length > 0 ? ['checks.json'] : [])
@@ -279,30 +260,20 @@ function files(session, screens) {
   );
 }
 
-/** The checks of the selected mockup, under the cards. */
 function selectedChecks(session, screens, actions) {
   const screen = screens.find((s) => s.id === actions.selected);
   const mockup = (session.mockups ?? []).find((m) => m.screen === screen?.id);
   return screen && mockup?.approved ? checksList(screen, mockup.checks, { ...actions, dropped: mockup.dropped }) : null;
 }
 
-/** Whether tab `name` shows: UI needs screens. */
 const tabShown = (screens, name) => screens.length > 0 || name !== 'ui';
 
-/**
- * The tab shown: the one asked for when it shows, else UI for a plan with screens and Story for one with none. The
- * mockups are part of the UI lens, so an old `mockups` tab is UI.
- */
 export function tabOf(session, asked) {
   const screens = session.screens ?? [];
   const named = asked === 'mockups' ? 'ui' : asked;
   return named && tabShown(screens, named) ? named : screens.length > 0 ? 'ui' : 'story';
 }
 
-/**
- * The screens with no version and no turn, such as the mockups of the components the impact added after the first
- * draw. Nothing draws them unasked: the bar says how many and its button starts one designer turn for each.
- */
 export function undrawnBar(session, screens, actions = {}) {
   const undrawn = screens.filter(
     (s) => stateOf((session.mockups ?? []).find((m) => m.screen === s.id) ?? { versions: [] }) === 'to draw',
@@ -326,7 +297,6 @@ export function undrawnBar(session, screens, actions = {}) {
   );
 }
 
-/** The screens of the UI lens: one card per screen, the versions, the open mockup, its checks and Add a screen. */
 function screensPart(session, screens, actions) {
   const cards = screens.map((screen) =>
     mockupCard(screen, (session.mockups ?? []).find((m) => m.screen === screen.id) ?? { versions: [] }, actions),
@@ -351,10 +321,6 @@ function screensPart(session, screens, actions) {
   );
 }
 
-/**
- * The UI lens with the cards of the screens in it. With no impact yet it is the screens alone, so the mockups can be
- * drawn and approved meanwhile. The frame of the plan (`plan-frame.mjs`) shows it as its UI part.
- */
 export function uiPart(session, actions) {
   const screens = session.screens ?? [];
   return !session.impact && !session.impactRunning && !actions.impacting
@@ -362,7 +328,6 @@ export function uiPart(session, actions) {
     : lensView(session, { ...actions, screens: () => screensPart(session, screens, actions) }, 'ui');
 }
 
-/** The middle column: the sign-off strip, the tabs and the tab shown. The UI lens holds the mockups. */
 function middle(session, screens, actions) {
   const tab = actions.tab;
   const tabButton = (name, text) => {
@@ -390,14 +355,12 @@ function middle(session, screens, actions) {
   return h('section', { class: 'plan-mockups', 'aria-label': 'Lenses' }, strip, tabs, note, shown);
 }
 
-/** The screens of `session` whose mockup is not approved. */
 export function unapproved(session) {
   return (session.screens ?? []).filter(
     (s) => stateOf((session.mockups ?? []).find((m) => m.screen === s.id) ?? { versions: [] }) !== 'approved',
   );
 }
 
-/** The note of a repo whose `swarm.shot` cannot run the UI check. */
 function noUiCheck(session) {
   if (!session.uiCheck || session.uiCheck.ready) {
     return null;
@@ -413,7 +376,6 @@ function noUiCheck(session) {
   );
 }
 
-/** Warning while a mockup is not approved or a lens is not signed off. */
 function warning(session, screens) {
   const open = unapproved({ ...session, screens });
   const lenses = unsignedLenses({ ...session, screens }).map((lens) => LENSES.find(([name]) => name === lens)[1]);
@@ -431,10 +393,6 @@ function warning(session, screens) {
     : null;
 }
 
-/**
- * The Mockups step: the left column (idea, chat and change box), the middle (tabs and cards) and the right (spec draft,
- * files, ticket preview and the warning). It has no box of its own: the three columns lay out in the grid of the view.
- */
 export function mockupsStep(session, given = {}) {
   const screens = session.screens ?? [];
   const actions = { ...given, tab: tabOf(session, given.tab) };

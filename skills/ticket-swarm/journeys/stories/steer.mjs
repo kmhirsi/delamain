@@ -1,15 +1,10 @@
-// The controls of a run, on the demo repo while two tickets are built (`../demo.mjs`, scene `running`): pause,
-// the slots, the orchestrator and the Provider. Every control is shown and none is used: no run is steered.
-// The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 import { inOrder } from '../in-order.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
-// The Map while a feature runs: its lane has the hive bar, which the first shot of the Map (no run) has not.
 const MAP_RUN = { id: 'map-run', name: 'A lane with a run', in: 'map' };
 const pause = '.feature-head details.menu';
 const PAUSE = { id: 'pause', name: 'Pause menu', in: 'feature' };
-/** Closes the Pause menu, whatever its state. */
 const closeMenu = (page) =>
   page.evaluate(() => document.querySelector('.feature-head details.menu')?.removeAttribute('open'));
 
@@ -110,7 +105,6 @@ export default {
           'One file less per gate',
         ];
         await inOrder(labels, async (label) => {
-          // Each press starts a job of the machine; the next press of the same stepper waits for it.
           await page.locator(`.hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
           await tap(`.hive [aria-label="${label}"]`);
         });
@@ -232,7 +226,6 @@ export default {
       place: MAP_RUN,
       action: 'goes back to the Map',
       go: async ({ page, open }) => {
-        // The story goes by the address, which no click dismisses: close the menu as a click elsewhere would.
         await page.evaluate(() => document.getElementById('provider-menu')?.hidePopover?.());
         await page.keyboard.press('Escape');
         await open('map');
@@ -268,7 +261,6 @@ export default {
           'One slot more',
         ];
         await inOrder(labels, async (label) => {
-          // Each press starts a job of the machine; the next press of the same stepper waits for it.
           await page.locator(`${lane} .hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
           await tap(`${lane} .hive [aria-label="${label}"]`);
         });
@@ -284,7 +276,6 @@ export default {
       action: 'turns on the backup Provider of the lane',
       trigger: `${lane} input[data-backup]`,
       go: async ({ page, tap }) => {
-        // The presses above started jobs; the switch waits for them.
         await page.locator(`${lane} input[data-backup]:enabled`).waitFor({ timeout: 90_000 });
         await tap(`${lane} input[data-backup]`);
       },
@@ -304,7 +295,6 @@ export default {
       action: 'picks the Provider of the repo from the status bar',
       trigger: '#status-provider',
       go: async ({ page, tap }) => {
-        // The first press of a step still belongs to the place before it; the next ones belong to the Map.
         await tap(`${lane} button[data-provider="antigravity"]`);
         await tap(`${lane} button[data-provider="claude"]`);
         await tap('#status-provider');

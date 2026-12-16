@@ -1,4 +1,3 @@
-// The demo command: base and head, throwaway clones, the demonstrator run, proof.json, the log and the PR comment.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -25,7 +24,6 @@ const cfgOf = (root) => ({
   swarm: { install: 'npm ci' },
 });
 
-/** A valid agent result for `milestone`. */
 function agentProof(milestone, over = {}) {
   return {
     version: 1,
@@ -54,13 +52,11 @@ function agentProof(milestone, over = {}) {
   };
 }
 
-/** A `gh` result of `value`. */
 const ok = (value) => {
   const out = typeof value === 'string' ? value : JSON.stringify(value);
   return { code: 0, out, err: '', stdout: out, stderr: '' };
 };
 
-/** `promise`, or a failure after 2 s. */
 const within = (promise, what) =>
   Promise.race([
     promise,
@@ -71,7 +67,6 @@ const within = (promise, what) =>
 
 const flat = (args) => args.flat(Infinity).map(String);
 
-/** Fake deps; `agent` gives the agent result (or a promise of it). */
 function fakeDeps(agent) {
   const calls = { git: [], gh: [], clone: [], install: [], agent: [], log: [], emit: [] };
   const deps = {
@@ -131,7 +126,6 @@ function fakeDeps(agent) {
 
 const commentCalls = (calls) => calls.gh.filter((a) => a.includes('comment'));
 
-/** The text of a `gh pr comment`: its `--body`, or the file of its `--body-file`. */
 function commentText(args) {
   const at = args.findIndex((a) => a === '--body' || a === '-b');
   if (at >= 0) {

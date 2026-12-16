@@ -1,5 +1,3 @@
-// What the runner reports after an agent: remote branches, parallel tickets and landed commits.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
@@ -69,11 +67,9 @@ test('the branches and worktrees of parallel tickets cause no report', async (t)
   git(root, 'branch', 'ticket/2');
   git(root, 'branch', 'ticket/2-coder');
   const changes = await report(root, () => {
-    // A new ticket starts in its worktree and commits there.
     const wt = path.join(tmp, 'wt-3');
     git(root, 'worktree', 'add', '-q', wt, '-b', 'ticket/3-tester', 'parent/9');
     commit(wt, 'app.txt', 'ticket work\n');
-    // Another one lands on the parent branch and is cleaned up.
     git(root, 'update-ref', 'refs/heads/parent/9', looseCommit(root, 'landed'));
     git(root, 'update-ref', 'refs/heads/ticket/2', looseCommit(root, 'merged'));
     git(root, 'branch', '-q', '-D', 'ticket/2-coder');

@@ -1,5 +1,3 @@
-// The Inbox tray of Web UI v2: the items that wait for the owner, under the bell of the title bar. An item with a
-// plain answer takes it here; each item opens in the Inbox view.
 import { h, icon } from './dom.mjs';
 import { elapsed } from '../views/feature/node.mjs';
 import { pendingNote, sourcePending } from './pending.mjs';
@@ -7,23 +5,18 @@ import { demoBadge, openProof } from '../views/inbox/proof-viewer.mjs';
 import { ageOf, KINDS, place, timerText } from '../views/inbox/inbox.mjs';
 
 const MINUTE = 60e3;
-/** How long an answered item takes no second answer while the model still has it. */
 const PENDING_MS = 10e3;
 
-/** The answered items that the model may still have, and what the tray shows now. */
 const state = { pending: new Set(), seen: null, redraw: null };
 
-/** How many answers of an item the tray shows: the Inbox view has all of them. */
 const SHOWN = 2;
 
-/** The answers of `item` that need no dialog and no other page: the tray sends them as they are. */
 export const plainAnswers = (item) =>
   item.kind === 'cleanup' ? [] : (item.answers ?? []).filter(({ action }) => !action.url && !action.proof);
 
 async function send(item, action, post) {
   state.pending.add(item.id);
   state.redraw();
-  // An action of an orchestrator names its parent.
   const ran = await post(action.parent === undefined ? '/action' : '/orch', action);
   if (ran) {
     setTimeout(() => {
@@ -36,10 +29,8 @@ async function send(item, action, post) {
   state.redraw();
 }
 
-/** The items with a proof: the tray has all their answers, also those that open the viewer or a page. */
 const PROVEN = new Set(['pr', 'human']);
 
-/** Takes one answer: the viewer, a page, else an action to send. */
 function take(item, action, { tray, post }) {
   if (action.proof) {
     tray.hidePopover?.();
@@ -59,7 +50,6 @@ function answers(item, tray, post) {
     button.addEventListener('click', () => take(item, action, { tray, post }));
     return button;
   });
-  // A question takes its answer in words in the Inbox view.
   if (item.kind === 'question') {
     const words = h('a', { class: 'button ghost', href: itemHref(item) }, 'Answer in words');
     words.addEventListener('click', () => tray.hidePopover());
@@ -90,13 +80,8 @@ const DAY = 24 * 3600e3;
 const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** The parent number of a run key: `p12` and `p12-catchup` give 12. */
 const parentOfKey = (key) => /^p(?<n>\d+)/u.exec(String(key))?.groups.n ?? null;
 
-/**
- * What the tray shows for information, newest first: the features merged in the last day and the optimizer runs
- * at work. `readAt` (ms) hides what came before the owner marked all read.
- */
 export function trayNotices(model, { now = Date.now(), readAt = 0 } = {}) {
   const merged = (model?.shipped ?? [])
     .filter((f) => Date.parse(f.closedAt) > Math.max(now - DAY, readAt))
@@ -154,19 +139,13 @@ function storedReadAt() {
 function markRead() {
   try {
     globalThis.localStorage?.setItem(READ_KEY, String(Date.now()));
-  } catch {
-    // No storage: the notices stay.
-  }
+  } catch {}
   state.redraw();
 }
 
 const section = (name, tone, rows) =>
   rows.length > 0 ? h('section', {}, h('h3', { class: 'caps tray-section', 'data-tone': tone }, name), ...rows) : null;
 
-/**
- * Draws the Inbox items of `model` in `tray`; `post(path, body)` sends an answer. An unchanged tray stays. A
- * `sample` is a picture of the tray in the UI view: it reads and writes none of the state of the real tray.
- */
 export function drawInboxTray(tray, model, { post, sample = false }) {
   const items = model?.inbox ?? [];
   const notices = trayNotices(model, { readAt: sample ? 0 : storedReadAt() });
@@ -187,14 +166,12 @@ export function drawInboxTray(tray, model, { post, sample = false }) {
   const counts = `${items.length} need${items.length === 1 ? 's' : ''} you · ${notices.length} for information`;
   const head = h('header', {}, h('h2', {}, 'Inbox'), h('span', { class: 'tray-counts' }, counts), all);
   const empty = items.length === 0 && notices.length === 0 ? h('p', {}, 'Nothing needs you') : null;
-  // The cleanup items come from the stale list: until it is read, the tray says so.
   const pending = reading ? pendingNote(['stale'], model) : null;
   const read = h('button', { type: 'button', class: 'ghost', disabled: notices.length === 0 }, 'Mark all read');
   read.addEventListener('click', markRead);
   const foot = h('footer', {}, h('span', {}, 'A question also shows on its lane in the Map'), read);
   const needs = items.map((item) => entry(item, tray, post));
   const info = notices.map((item) => notice(item, tray));
-  // `replaceChildren` writes a null as the text "null".
   tray.replaceChildren(
     ...[
       head,

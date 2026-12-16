@@ -1,5 +1,3 @@
-// The card of a question of an orchestrator, in its feed and on its lane: the answers and the time until it decides
-// alone. An answered one folds to one line.
 import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { countdown } from './orch-feed.mjs';
@@ -8,7 +6,6 @@ let ticking = false;
 
 const waitText = (deadline, fallback) => `Decides "${fallback}" alone in ${countdown(deadline)}`;
 
-/** Counts down every card of the page, once a second. */
 function tick() {
   if (ticking) {
     return;
@@ -30,10 +27,6 @@ function waitLine({ deadline, fallback }) {
   return h('p', props, waitText(deadline, fallback));
 }
 
-/**
- * The card of `question` `{ id, text, answers, deadline, fallback, answer? }`; `post` sends the answer, once.
- * @param {(path: string, body: object) => unknown} post
- */
 export function questionCard(question, post) {
   const { id, text, answers, answer = null } = question;
   if (answer !== null) {

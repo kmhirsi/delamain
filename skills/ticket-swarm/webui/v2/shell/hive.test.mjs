@@ -1,12 +1,9 @@
-// The slot stepper of the hive bar: one click counts while agents work, and a pending count is marked. A fake DOM
-// that, as a browser, gives no click to a button that left the page while it was pressed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { setImmediate as tick } from 'node:timers/promises';
 import { FakeElement } from '../../../fixtures/view-dom-node.mjs';
 
-// The orb engine is served by the Web UI server: here it is an empty module.
 registerHooks({
   resolve: (specifier, context, next) =>
     specifier === '/orbs.js'
@@ -29,7 +26,6 @@ class FakeEl extends FakeElement {
     this.title = '';
     this.disabled = false;
     this.hidden = false;
-    /** How many times this element was taken out of its parent. */
     this.detached = 0;
   }
 
@@ -48,7 +44,6 @@ class FakeEl extends FakeElement {
     return name === 'class' ? this.className : (this.attrs.get(name) ?? null);
   }
 
-  /** Takes `child` out of this element, and counts it on the child. */
   detach(child) {
     const had = child instanceof FakeEl && this.childNodes.includes(child);
     super.detach(child);
@@ -57,7 +52,6 @@ class FakeEl extends FakeElement {
     }
   }
 
-  /** Simple selectors only: `:scope > x`, a tag, `.class`, `[attr="value"]` and `:not(x)`. */
   matches(selector) {
     return selector.split(',').some((one) => {
       const parts = one.trim().match(/:not\([^)]*\)|^[a-z]+|\.[\w-]+|\[[^\]]+\]/giu) ?? [];
@@ -91,7 +85,6 @@ class FakeEl extends FakeElement {
   focus() {}
 }
 
-/** Send event `type` to `target`; it bubbles to the ancestors. */
 function fire(target, type) {
   const event = { type, target, button: 0, preventDefault: () => {}, stopPropagation: () => {} };
   const path = [];
@@ -131,7 +124,6 @@ globalThis.cancelAnimationFrame = () => {};
 
 const { hiveBar } = await import('./hive.mjs');
 
-/** The model of a live run with one agent at work. */
 function model(key, { slots = { now: 2, pending: null, max: 8 }, target = 'a.mjs' } = {}) {
   return {
     hive: {
@@ -144,7 +136,6 @@ function model(key, { slots = { now: 2, pending: null, max: 8 }, target = 'a.mjs
   };
 }
 
-/** Record the `slots` requests the page sends; the server accepts each one. */
 function fakeFetch(t) {
   const sent = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -156,7 +147,6 @@ function fakeFetch(t) {
 
 const button = (view, label) => view.querySelector(`button[aria-label="${label}"]`);
 
-/** The elements from `el` up to `view`, with the times each one left its parent. */
 function place(view, el) {
   const chain = [];
   for (let at = el; at && at !== view; at = at.parentElement) {
@@ -165,10 +155,6 @@ function place(view, el) {
   return chain;
 }
 
-/**
- * Press the button, let the model change under the pointer, then release. As in a browser, the click comes only
- * when the button stayed in the page all the time.
- */
 function clickAcrossUpdate(view, el, update) {
   const chain = place(view, el);
   fire(el, 'pointerdown');
@@ -231,7 +217,6 @@ void test('a pending count is marked until the runner takes it', () => {
   assert.doesNotMatch(view.textContent, /changes from/u);
   hiveBar(view, model(key, { slots: { now: 2, pending: 3, max: 8 } }));
   assert.match(view.textContent, /changes from 2 to 3/u);
-  // An agent changes while the request waits: the mark stays.
   hiveBar(view, model(key, { slots: { now: 2, pending: 3, max: 8 }, target: 'b.mjs' }));
   assert.match(view.textContent, /changes from 2 to 3/u);
   hiveBar(view, model(key, { slots: { now: 3, pending: null, max: 8 } }));
@@ -251,10 +236,8 @@ void test('a click on a pending count asks for one more than the pending one', a
   );
 });
 
-/** The text a person sees: no hidden element. */
 const seenText = (el) => (el.hidden ? '' : el.childNodes.map((c) => (c instanceof FakeEl ? seenText(c) : c)).join(' '));
 
-/** A model whose status holds the highest used share of a plan limit and its Provider. */
 const withUsage = (key, usage, usageProvider) => ({
   ...model(key),
   status: { usage, usageProvider },
@@ -269,7 +252,6 @@ void test('the hive bar shows the highest used share and names its Provider, as 
   hiveBar(view, withUsage('p206', 0.87, 'codex'));
   assert.match(seenText(view), /87\s*%/u);
   assert.match(seenText(view), /Codex CLI/u);
-  // Only the reading changes: the bar follows it.
   hiveBar(view, withUsage('p206', 0.91, 'codex'));
   assert.match(seenText(view), /91\s*%/u);
   assert.doesNotMatch(seenText(view), /87\s*%/u);
@@ -282,13 +264,11 @@ void test('the hive bar shows no usage when there is no reading', () => {
   const view = new FakeEl('div');
   hiveBar(view, withUsage('p207', null, null));
   assert.doesNotMatch(seenText(view), /%|Claude Code|Codex CLI/u);
-  // A reading that goes away leaves the bar.
   hiveBar(view, withUsage('p207', 0.87, 'codex'));
   hiveBar(view, withUsage('p207', null, null));
   assert.doesNotMatch(seenText(view), /%|Codex CLI/u);
 });
 
-/** The model with the gates stepper of the run. */
 const withGates = (key, gates) => ({ ...model(key), run: { ...model(key).run, tests: { gates } } });
 
 void test('the gates stepper shows the value and posts the testSlots action', async (t) => {
@@ -316,7 +296,6 @@ void test('the gates stepper shows a pending change until the next snapshot', ()
   assert.doesNotMatch(view.textContent, /changes from 1 to 2/u);
 });
 
-/** The model with the gates and files steppers of the run. */
 const withTests = (key, tests) => ({ ...model(key), run: { ...model(key).run, tests } });
 const GATES = { now: 1, pending: null, max: 16 };
 const atFiles = (files) => withTests('p319b', { gates: GATES, files, cpus: 24 });
@@ -338,7 +317,7 @@ void test('the files stepper shows auto with the CPU count and posts the testSlo
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0], { url: '/action', key: null, action: 'testSlots', args: { files: sent[0].args.files } });
   assert.ok(Number.isInteger(sent[0].args.files));
-  hiveBar(view, atFiles({ now: sent[0].args.files, pending: null, max: 24 })); // the snapshot has it: clears the asked value
+  hiveBar(view, atFiles({ now: sent[0].args.files, pending: null, max: 24 }));
 });
 
 void test('the files stepper shows the value, and a pending change until the next snapshot', () => {
@@ -364,7 +343,6 @@ void test('the hive warns exactly when gates × files is over the CPUs', () => {
   assert.match(view.textContent, /5 × 5 files > 24 CPUs/u);
 });
 
-// The runner cell, the wait cell and the status bar (#321). Imported by name so the other tests run without them.
 const hiveModule = await import('./hive.mjs');
 const statusModule = await import('./status.mjs');
 globalThis.location ??= { hash: '' };
@@ -386,13 +364,10 @@ const runner318 = (pct = 62) => ({
   },
 });
 
-/** Every element under `el`, `el` first. */
 const allOf = (el) => [el, ...el.children.flatMap((c) => allOf(c))];
 
-/** A number `pct` alone, not part of a longer number. */
 const pctRe = (pct) => new RegExp(String.raw`(^|\D)${pct}(%|$|\D)`, 'u');
 
-/** True when some element under `el` draws `pct` as a bar: a width, a value or a CSS variable. */
 const drawsPct = (el, pct) =>
   allOf(el).some(
     (e) =>
@@ -403,7 +378,6 @@ const drawsPct = (el, pct) =>
       }),
   );
 
-/** The model of a live run with one agent at work, one free slot, and the runner testing #318. */
 function runnerModel(key, runners = [runner318()], waits = []) {
   const m = model(key);
   return { ...m, hive: { ...m.hive, runners, waits } };

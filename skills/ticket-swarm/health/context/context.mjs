@@ -1,4 +1,3 @@
-// The health checks of the agent context: the files an agent reads before it works in a repo.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { configOf, result } from '../registry/shared.mjs';
@@ -6,9 +5,7 @@ import { configOf, result } from '../registry/shared.mjs';
 const CLAUDE_BUDGET = 10 * 1024;
 const DOC_BUDGET = 20 * 1024;
 const SKIPPED = new Set(['node_modules', 'dist', 'build', 'vendor', 'coverage', 'legacy']);
-/** The folders that hold one folder per feature. */
 const FEATURE_DIRS = ['src/features', 'features'];
-/** The most names one detail line lists. */
 const LISTED = 5;
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
@@ -20,7 +17,6 @@ function listed(names) {
   return `${names.slice(0, LISTED).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
 }
 
-/** The size of the rules file `name` against its budget; `fix` repairs a missing one. */
 function rulesFile(root, name, fix) {
   if (!existsSync(path.join(root, name))) {
     return result('fail', `${name} is missing`, fix);
@@ -30,11 +26,9 @@ function rulesFile(root, name, fix) {
   return size > CLAUDE_BUDGET ? result('warn', detail, { open: name }) : result('pass', detail);
 }
 
-/** The rules file of `provider`, else of the config's: `agy` does not read `CLAUDE.md`. */
 export const rulesName = (root, provider) =>
   (provider || configOf(root)?.swarm?.provider) === 'antigravity' ? 'AGENTS.md' : 'CLAUDE.md';
 
-/** `CLAUDE.md`; on Antigravity `AGENTS.md`, since `agy` does not read `CLAUDE.md`. */
 function claudeMd(root, { provider } = {}) {
   if (rulesName(root, provider) === 'CLAUDE.md') {
     return rulesFile(root, 'CLAUDE.md', { skill: '/init' });
@@ -45,10 +39,6 @@ function claudeMd(root, { provider } = {}) {
 
 const slashed = (root, file) => path.relative(root, file).replaceAll('\\', '/');
 
-/**
- * `outcome` of a doc row, with the size of the largest of `files` against the budget. It warns over the budget,
- * unless `health.docSizeIgnore` lists the doc.
- */
 function sized(root, files, outcome) {
   const ignore = docSizeIgnore(root);
   const docs = files
@@ -102,7 +92,6 @@ function adrs(root) {
     : result('warn', 'no ADR in docs/adr', { skill: '/domain-modeling' });
 }
 
-/** Every Markdown file below `dir`, with no hidden, install or build folder. */
 function markdown(dir) {
   return entries(dir).flatMap((e) => {
     const full = path.join(dir, e.name);
@@ -113,7 +102,6 @@ function markdown(dir) {
   });
 }
 
-/** The `health` section of the board config of `root`; {} with none, or with one that cannot be read. */
 export function healthConfig(root) {
   const file = path.join(root, 'docs', 'agents', 'board.json');
   if (!existsSync(file)) {
@@ -136,7 +124,6 @@ function docSizeIgnore(root) {
   );
 }
 
-/** The docs that no other row covers. `rules` names the file of the rules row. */
 function otherDocs(root, { provider } = {}) {
   const rules = rulesName(root, provider);
   const covered = new Set([rules, 'docs/MAP.md', 'GLOSSARY.md', ...adrFiles(root).map((f) => slashed(root, f))]);

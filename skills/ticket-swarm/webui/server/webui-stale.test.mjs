@@ -1,4 +1,3 @@
-// The stale worktrees in the Web UI: the real server on a real repository, with a fake `gh`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -10,11 +9,9 @@ import { startServer } from './webui-server.mjs';
 
 const KEEP = 'keep: unsaved work';
 
-/** The first model of the event stream of p277 that passes `ok`, within `ms`. */
 const modelWhere = (url, ok, ms) =>
   streamWhere(`${url}/events?key=p277`, ok, ms, (last) => JSON.stringify(last?.run?.worktrees));
 
-/** Run the Web UI server of the repo, with the fake `gh` in this process and in its child processes. */
 async function webui(t, r) {
   const before = { FAKE_GH: process.env.FAKE_GH, NODE_OPTIONS: process.env.NODE_OPTIONS };
   Object.assign(process.env, { FAKE_GH: r.env.FAKE_GH, NODE_OPTIONS: r.env.NODE_OPTIONS });
@@ -37,7 +34,7 @@ const named = (model, name) => model.run?.worktrees.find((w) => w.name === name)
 
 void test(
   'the Web UI marks the same worktrees, and Clean up runs gc and updates them',
-  { timeout: 300e3 }, // the stale read is slow while the other end-to-end files run
+  { timeout: 300e3 },
   async (t) => {
     const r = repo(t);
     const url = await webui(t, r);

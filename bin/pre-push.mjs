@@ -1,17 +1,8 @@
-// `git push` runs this (lefthook `pre-push`): the full `npm test` that CI runs, on the commit about to be pushed.
-// The tree CI tests is the branch merged with `origin/main`. When the branch already holds `origin/main`, that merge
-// is the branch itself, so the run here is the run CI does. When it does not, the push is refused until it is merged.
-// `DELAMAIN_SKIP_PREPUSH_TESTS=1 git push` skips the run; the skip is named in the output.
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const SKIP_ENV = 'DELAMAIN_SKIP_PREPUSH_TESTS';
 
-/**
- * Decide whether the push may go on. Returns the exit status.
- * @param {{ env?: object, git?: (args: string[]) => { status: number, stderr?: string },
- *   npmTest?: () => number, log?: (line: string) => void, now?: () => number }} io
- */
 export function prePush({
   env = process.env,
   git = gitStatus,
@@ -45,11 +36,6 @@ function gitStatus(args) {
   return { status: result.status ?? 1, stderr: result.stderr };
 }
 
-/**
- * The environment `npm test` runs with: this one without git's `GIT_*` variables. Git sets GIT_DIR, GIT_INDEX_FILE
- * and others for a hook; a fixture test that runs `git` in its own temp repo would act on this repo with them.
- * @param {object} env
- */
 export function testEnv(env) {
   return Object.fromEntries(Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')));
 }

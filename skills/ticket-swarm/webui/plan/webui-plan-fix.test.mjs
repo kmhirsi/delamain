@@ -1,4 +1,3 @@
-// Fix and Fix all of a Plan draft (SPEC 5.5), through the routes, with a fake Claude that plays recorded streams.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -70,10 +69,8 @@ const DRAFT = turn(draftOf(ONE, TWO, THREE));
 
 const FIXED_ONE = { ...ONE, body: `${ONE.body}\n\n## Test seam\n\nadded-seam-marker` };
 const FIXED_TWO = { ...TWO, body: bodyOf('two-smaller') };
-/** The fake Claude also rewrites the clean ticket: Fix did not ask for that. */
 const FIXED = turn(draftOf(FIXED_ONE, FIXED_TWO, { ...THREE, title: 'Rewritten three' }));
 
-/** A `spawn` that starts no process. Each plan turn plays the next recorded stream and records its call. */
 function fakeClaude(streams) {
   const calls = [];
   const queue = [...streams];
@@ -120,7 +117,6 @@ function tempDir(t, prefix) {
   return dir;
 }
 
-/** A session with the draft of three tickets; `rest` plays after the draft turn. */
 async function withDraft(t, rest = [FIXED]) {
   const root = tempDir(t, 'webui-plan-fix-root-');
   cpSync(FIXTURE, root, { recursive: true });
@@ -163,7 +159,6 @@ const ticketOf = (session, id) => session.draft.tickets.find((x) => x.id === id)
 const kindsOf = (t) => t.warnings.map((w) => w.kind);
 const names = (stdin, t) => stdin.includes(t.id) || stdin.includes(t.title);
 
-/** Ticket `now` has the text of `was` and is not marked as edited. */
 function untouched(now, was) {
   assert.equal(now.title, was.title);
   assert.equal(now.body, was.body);

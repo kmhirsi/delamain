@@ -1,4 +1,3 @@
-// A cheap read-only agent run with a cached verdict (`cheapRun`), driven through the stand-in Provider.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,7 +14,6 @@ const SCHEMA = {
   required: ['status', 'detail', 'findings'],
 };
 
-/** The CLI of the stand-in: prints a stream-json result with the answer of `answer.txt`, and counts its runs. */
 const FAKE_CLI = `
 const { appendFileSync, readFileSync } = require('node:fs');
 const [answerFile, runsFile] = process.argv.slice(2);
@@ -64,7 +62,6 @@ function setup(t, answer) {
     findBin: () => process.execPath,
     workerArgs: (ctx = {}) => {
       calls.push(ctx);
-      // The model flag carries the adapter's mapped ID of the tier the run was asked for.
       const args = [cli, answerFile, runsFile, '--model', ctx.model ? OWN_CHOICES.mapModel(ctx.model, ctx.cfg) : ''];
       argvs.push(args);
       return args;

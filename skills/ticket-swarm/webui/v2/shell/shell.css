@@ -1,4 +1,3 @@
-/* The tokens of docs/SPEC.md section 2, and the shell of the Delamain Web UI. */
 :root {
   color-scheme: light dark;
   --grey: light-dark(#636c76, #858d98);
@@ -29,10 +28,6 @@
   --scrim-deep: rgb(0 0 0 / 85%);
   --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
-  /*
-   * The shape, the space and the type of SPEC 5.15: a radius per kind of thing, a grid of 4 px with a half step, a
-   * scale of type, two line weights and one shadow. A stylesheet writes these, never a length of its own.
-   */
   --radius-mark: 0.25rem;
   --radius-control: 0.375rem;
   --radius-node: 0.5rem;
@@ -70,7 +65,6 @@
   box-sizing: border-box;
 }
 
-/* No italics (SPEC 5.15): emphasis is weight 600. Zero specificity, so a class can still set its own weight. */
 :where(em, i, cite, var, dfn, address) {
   font-style: normal;
 }
@@ -91,7 +85,6 @@ body {
   font: var(--text-body)/1.4 var(--ui);
 }
 
-/* A button: default, primary or ghost, and a link drawn as one has the class `button`. */
 button,
 .button,
 .primary {
@@ -115,14 +108,12 @@ button:disabled {
   cursor: default;
 }
 
-/* A small button, in a dense row: a card head, a toolbar, a list. */
 :is(button, .button, .primary)[data-size='small'] {
   height: 1.5rem;
   padding: 0 var(--space-2);
   font-size: var(--text-small);
 }
 
-/* A control whose request waits for its answer shows it from the press on. */
 [data-sent] {
   opacity: 0.65;
   cursor: progress;
@@ -142,14 +133,12 @@ button:disabled {
   animation: spin 0.8s linear infinite;
 }
 
-/* The one turn of everything that spins: a spinner, a control that waits, a gate that has no count yet. */
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
 
-/* A spinner: a wait of the page itself, beside the words that say what it waits for. */
 .spinner {
   display: inline-block;
   flex: none;
@@ -166,10 +155,6 @@ button:disabled {
   }
 }
 
-/*
- * A banner: what holds for a whole view or lane, in the tone of that state (amber unless data-tone says other),
- * with what to do about it. The one-line form sits in a row, tinted, and is a link.
- */
 .banner {
   --tone: var(--amber);
 
@@ -243,18 +228,12 @@ button:disabled {
   border-color: currentcolor;
 }
 
-/* A toggle: one button that stays pressed while what it shows is on (aria-pressed). A group of them is a .seg. */
 .toggle[aria-pressed='true'] {
   border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
   background: color-mix(in srgb, var(--blue) 12%, var(--raised));
   color: var(--text);
 }
 
-/*
- * A chip: a state, in the tone of that state (grey unless data-tone says other), and the words say it too. Tinted in
- * dark; in light a tint leaves its text under 4.5:1, so there it is an outline. A solid one (data-fill='solid') sits
- * on a picture.
- */
 .chip {
   --tone: var(--grey);
 
@@ -299,7 +278,6 @@ button:disabled {
   color: var(--on-solid);
 }
 
-/* A pill: a git ref or a PR. Mono, round, never a button. */
 .ref {
   display: inline-flex;
   align-items: center;
@@ -445,7 +423,6 @@ pre {
   cursor: pointer;
 }
 
-/* The branch name, and its amber chip while the views show a branch that is not checked out. */
 .titlebar .branch {
   display: inline-flex;
   align-items: center;
@@ -461,10 +438,6 @@ pre {
   height: 0.875rem;
 }
 
-/*
- * The strip under the title bar while the views show a branch that is not checked out: whether the open view shows
- * that branch or the checkout, and a button back to the checkout. A quiet line, not a warning: nothing is wrong.
- */
 .branch-note {
   display: flex;
   grid-area: note;
@@ -505,10 +478,6 @@ pre {
   color: var(--text);
 }
 
-/*
- * The menu of the repo name, a .popover: the repos that were opened, and a folder to open. The menu of the branch
- * name beside it lists the local branches in the same rows; the script puts it under its button.
- */
 #repo-menu,
 #branch-menu {
   inset: 2.75rem auto auto 0.75rem;
@@ -534,7 +503,6 @@ pre {
   margin-bottom: var(--space-2);
 }
 
-/* A running repo of another Web UI has its Stop beside its row. */
 .repo-item {
   display: flex;
   align-items: center;
@@ -641,7 +609,6 @@ pre {
   padding: var(--space-2) var(--space-3);
 }
 
-/* An icon button of the title bar: Refresh with the time of the last read, and the bell of the Inbox. */
 .titlebar .tool {
   position: relative;
   padding: 0 var(--space-2);
@@ -672,7 +639,6 @@ pre {
   color: var(--muted);
 }
 
-/* A dialog: a question or a tool over the page, which waits until it is answered or shut. */
 .dialog {
   padding: var(--space-4);
   border: 1px solid var(--line);
@@ -692,7 +658,6 @@ pre {
   padding: var(--space-2);
 }
 
-/* A form field: its name over it, the control the width of its column, and a hint under it. */
 .field {
   display: grid;
   gap: var(--space-1);
@@ -711,8 +676,6 @@ pre {
   font-size: var(--text-body);
 }
 
-/* The states of a field (#413): blue in focus, red when its value is wrong. A small field is the dense form of
-   an editor row. A field box holds a control and its unit as one control. */
 .field :is(input, textarea, select):focus-visible,
 .field .field-box:focus-within {
   border-color: var(--blue);
@@ -751,7 +714,6 @@ pre {
   background: none;
 }
 
-/* The section label: the small capital name over a group. */
 .caps {
   margin: 0;
   color: var(--muted);
@@ -802,7 +764,6 @@ pre {
   color: var(--muted);
 }
 
-/* Read by a screen reader, not shown. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -836,7 +797,6 @@ pre {
   color: var(--faint);
 }
 
-/* The line between two groups of views. */
 .activity-sep {
   flex: none;
   width: 1.25rem;
@@ -872,7 +832,6 @@ pre {
   bottom: 0.375rem;
 }
 
-/* The Inbox and New feature are in the title bar: their two tabs show on a phone only. */
 .activity a.phone {
   display: none;
 }
@@ -906,7 +865,6 @@ main {
   color: var(--blue);
 }
 
-/* The empty state of a list, a card or a pane: one muted line where its items would be. */
 .empty[data-size='line'] {
   display: block;
   height: auto;
@@ -967,7 +925,6 @@ main {
   white-space: pre-wrap;
 }
 
-/* The status bar: the lead segment, then the segments with a gap and no rule between them. */
 .statusbar {
   display: flex;
   grid-area: status;
@@ -991,7 +948,6 @@ main {
   text-decoration: none;
 }
 
-/* "1 run live · 3 agents": one segment to the eye. */
 .statusbar > #status-agents {
   margin-left: calc(-1 * var(--space-4));
 }
@@ -1066,7 +1022,6 @@ main {
   stroke-width: 1.25;
 }
 
-/* The used share of the plan, on the badge: a .progress. */
 #usage {
   width: 2.25rem;
   margin-left: var(--space-1);
@@ -1077,7 +1032,6 @@ main {
   display: none;
 }
 
-/* The Provider usage panel, a .popover above the badge. */
 #provider-menu {
   inset: auto auto 1.75rem 0.5rem;
   width: min(25.25rem, calc(100vw - 1rem));
@@ -1126,7 +1080,6 @@ main {
   color: var(--text);
 }
 
-/* Where the swarm pauses. */
 .usage-stop {
   position: absolute;
   top: -0.125rem;
@@ -1187,7 +1140,6 @@ main {
   align-self: flex-start;
 }
 
-/* The icon and name of the Provider of a run or chat. */
 .provider-tag {
   display: inline-flex;
   align-items: center;
@@ -1218,14 +1170,12 @@ main {
   content: '· ';
 }
 
-/* A session that approves every action. */
 .turbo-warning,
 .provider-badge[data-mode='turbo'] {
   color: var(--amber);
   font-weight: 600;
 }
 
-/* Only a styled select shows the icon of an option. */
 @supports (appearance: base-select) {
   .chat select[aria-label='Chat to follow'],
   .chat select[aria-label='Chat to follow']::picker(select) {
@@ -1249,7 +1199,6 @@ main {
   --tone: var(--grey);
 }
 
-/* The hive bar: it holds the bottom of the Map and Feature views. */
 main:has(> .hive) {
   display: flex;
   flex-direction: column;
@@ -1310,7 +1259,6 @@ main:has(> .hive) > .map {
   color: var(--muted);
 }
 
-/* A gate the runner has in progress: it takes no slot, and opens its ticket. */
 .hive > .runner {
   background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 9%, transparent), transparent);
   cursor: pointer;
@@ -1346,12 +1294,10 @@ main:has(> .hive) > .map {
   }
 }
 
-/* An agent that waits for a lock. */
 .hive > .agent.lock .who small {
   color: var(--amber);
 }
 
-/* A free slot: a dashed ring with no motion. */
 .hive .ring {
   width: 2rem;
   height: 2rem;
@@ -1368,7 +1314,6 @@ main:has(> .hive) > .map {
   color: var(--red);
 }
 
-/* A slot change the runner has not taken yet. */
 .hive .waits {
   padding: 0 var(--space-2);
   border: 1px dashed var(--grey);
@@ -1381,7 +1326,6 @@ main:has(> .hive) > .map {
   display: none;
 }
 
-/* The orchestrators, left of the slots. */
 .hive > .orch.compact {
   display: flex;
   position: relative;
@@ -1398,7 +1342,6 @@ main:has(> .hive) > .map {
   font-weight: 600;
 }
 
-/* An orchestrator at work is green; a dead one is red. */
 .orch[data-state='turn'] .orch-status {
   color: var(--green);
 }
@@ -1407,7 +1350,6 @@ main:has(> .hive) > .map {
   color: var(--red);
 }
 
-/* The slot of an agent whose orb is at its ticket on the Map. */
 .hive .ring.away {
   border-style: solid;
   border-color: currentcolor;
@@ -1454,7 +1396,6 @@ main:has(> .hive) > .map {
   background: var(--line);
 }
 
-/* The shared marks of `marks.mjs`. A model colour shows only on its label, its orbs and its chart series. */
 .c-tier-1,
 .mp.tier-1 {
   --c: var(--tier-1);
@@ -1553,11 +1494,6 @@ main:has(> .hive) > .map {
   height: 0.75rem;
 }
 
-/*
- * The coin of a ticket that a person does, at the top right corner of its node. Light and neutral while the
- * ticket waits on others; amber and pulsing once it is ready and nobody has taken it. No hue of its own: pink,
- * purple and teal already mean agents and review.
- */
 .human-coin {
   --coin: var(--text);
 
@@ -1606,7 +1542,6 @@ main:has(> .hive) > .map {
   }
 }
 
-/* The effort: bars of rising height, like a signal meter. */
 .eff {
   display: inline-flex;
   flex: none;
@@ -1678,7 +1613,6 @@ main:has(> .hive) > .map {
   }
 }
 
-/* The motion of a change (`choreography.mjs`): an orb in flight, a dot on an edge and the toasts. */
 .flight {
   position: fixed;
   top: 0;
@@ -1688,11 +1622,6 @@ main:has(> .hive) > .map {
   pointer-events: none;
 }
 
-/*
- * A stamp or an eye tag on the top border of a node: a chip of the shell, blue, or grey for a read. It sits across the
- * border, so it is solid with the panel and keeps a ring of the canvas; its words stay in the colour of the text.
- * `stamps.mjs` gives its place and its largest width.
- */
 .stamp {
   position: absolute;
   z-index: 5;
@@ -1762,7 +1691,6 @@ main:has(> .hive) > .map {
   margin-left: var(--space-2);
 }
 
-/* The unit of a ticket: its select, and its name on a card. */
 .unit-picker {
   display: grid;
   gap: var(--space-1);
@@ -1804,7 +1732,6 @@ main:has(> .hive) > .map {
   justify-self: start;
 }
 
-/* The cell of an orchestrator, its orb first, opens its chat. */
 .orch[role='button'] {
   position: relative;
   border-radius: var(--radius-node);
@@ -1821,14 +1748,12 @@ main:has(> .hive) > .map {
   right: 0.25rem;
 }
 
-/* A section whose source is not read yet: an unread list is not an empty one. */
 .source-pending {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-body);
 }
 
-/* The gate mark: a flask in a progress ring, while the runner tests a ticket (gate-mark.mjs). */
 .gate {
   --size: 1.875rem;
   --tone: var(--blue);
@@ -1917,7 +1842,6 @@ main:has(> .hive) > .map {
   transform-origin: 18px 17px;
 }
 
-/* The text sits in a big ring only; a small one has it in its label and on the phase line. */
 .gate .center {
   display: none;
 }
@@ -1969,7 +1893,6 @@ main:has(> .hive) > .map {
   display: none;
 }
 
-/* A ticket that waits for the test lock: a dashed amber ring that turns slowly, and a still flask. */
 .gate.waiting {
   --tone: var(--amber);
 }
@@ -1985,7 +1908,6 @@ main:has(> .hive) > .map {
   animation-delay: var(--phase, 0s);
 }
 
-/* The place in line of a wait: an hourglass, `2nd in line`, and a dot per wait before it. */
 .queue-bubble {
   display: inline-flex;
   align-items: center;
@@ -2041,13 +1963,6 @@ main:has(> .hive) > .map {
   }
 }
 
-/* ---- The components of the UI view that the views share (SPEC 5.15). */
-
-/*
- * A segmented control: one of a few modes of the same view, side by side in one box; the one on is raised. Its parts
- * are buttons (aria-pressed), links (aria-current) or radios (aria-checked). data-size='small' fits a row of small
- * controls; data-fill spreads it over its row.
- */
 .seg {
   display: inline-flex;
   flex: none;
@@ -2115,13 +2030,11 @@ main:has(> .hive) > .map {
   flex: 1;
 }
 
-/* A count in a tab: muted, after its name. */
 .tabs [role='tab'] small {
   color: var(--muted);
   font-weight: 400;
 }
 
-/* A menu: a details whose summary opens a list of actions under it. data-align='start' opens it to the right. */
 details.menu {
   position: relative;
 }
@@ -2167,7 +2080,6 @@ details.menu[data-align='start'] > div {
   left: 0;
 }
 
-/* A switch: a label with a checkbox of role switch, drawn as a track and a knob, then its words. */
 .switch {
   display: inline-flex;
   align-items: center;
@@ -2222,7 +2134,6 @@ details.menu[data-align='start'] > div {
   outline: 1px solid var(--red);
 }
 
-/* A switch that fills its row: its words grow, a text at the right sits at the end. */
 .switch[data-fill] {
   display: flex;
 }
@@ -2232,11 +2143,6 @@ details.menu[data-align='start'] > div {
   flex: 1;
 }
 
-/*
- * A stepper, of two kinds. A count with − and + to change it (span.stepper); it dims while its change is on its way
- * (aria-busy). Or the steps of a job in their order (ol.stepper): a state mark (stepMark), a name and a time each,
- * and data-s says done, run, wait, fail, loop, skip or todo. No dot: a dot means only that a question waits.
- */
 span.stepper {
   display: inline-flex;
   align-items: center;
@@ -2279,7 +2185,6 @@ ol.stepper > li {
   font-size: var(--text-label);
 }
 
-/* The link to the step before: green once that step is behind. */
 ol.stepper > li + li::before {
   content: '';
   position: absolute;
@@ -2294,7 +2199,6 @@ ol.stepper > li:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fa
   background: var(--green);
 }
 
-/* The state mark of a step covers the link behind it. */
 ol.stepper > li > .state-mark {
   position: relative;
   border-radius: 50%;
@@ -2317,10 +2221,6 @@ ol.stepper > li > small {
   white-space: nowrap;
 }
 
-/*
- * A progress bar: the share done, as a fill (an i, as wide as --used); data-tone colours it. With data-parts it is a
- * track of parts instead, one i each: done parts are pale, the active one shimmers.
- */
 .progress {
   --fill: var(--blue);
   --shine: #fff;
@@ -2388,7 +2288,6 @@ ol.stepper > li > small {
   }
 }
 
-/* A card: a box of its own on a page, with a header row if it has one. A card that is one link is padded and lit on hover. */
 .card {
   min-width: 0;
   border: 1px solid var(--line);
@@ -2435,7 +2334,6 @@ a.card[data-lit] {
   border-color: var(--blue);
 }
 
-/* A tooltip: words about the thing under the pointer, over the page; it takes no click. */
 .tooltip {
   position: fixed;
   z-index: 10;
@@ -2450,7 +2348,6 @@ a.card[data-lit] {
   pointer-events: none;
 }
 
-/* A count badge: a small count on a button or a tab, amber unless data-tone says red, green or blue. */
 .badge {
   display: inline-block;
   box-sizing: border-box;
@@ -2479,7 +2376,6 @@ a.card[data-lit] {
   background: var(--blue);
 }
 
-/* A stat tile: one number of a page, its name over it and a line under it; .good and .bad colour a change. */
 .stat {
   min-width: 0;
   padding: var(--space-3) var(--space-4);
@@ -2516,7 +2412,6 @@ a.card[data-lit] {
   color: var(--red);
 }
 
-/* A popover: a panel that floats over the page from a control, until a click outside closes it. The view places it. */
 .popover {
   margin: 0;
   padding: 0;

@@ -1,6 +1,3 @@
-// cspell:words gpgsign
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
-// Pipeline profiles: the choice of one profile for a ticket, and a run that names it in its events.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -27,18 +24,13 @@ for (const name of Object.keys(process.env)) {
 timers.setTimeout = async (ms, value, options) => REAL.sleep(ms, value, { ...options, ref: false });
 syncBuiltinESMExports();
 
-// A dynamic import: the runner loads after the timer patch.
 const { Swarm } = await import('../loop/loop.mjs');
-
-// --- resolve ---
 
 const stage = (p, kind) => p.stages.find((s) => s.kind === kind);
 const workers = (p) => stage(p, 'work').agents.map((a) => a.role);
 
-/** The default with the `profiles` of a file, in this order. */
 const withProfiles = (profiles) => ({ ...structuredClone(DEFAULT_PIPELINE), profiles });
 
-/** A profile that replaces one setting of the review stage and removes no worker. */
 const smallReview = (when) => ({ when, remove: [], stages: { review: { splitAbove: 111 } } });
 
 const ticket = ({ body = 'Do it.', labels = [] } = {}) => ({ body, labels });
@@ -122,10 +114,7 @@ void test('Tests: none works with a file that has no profiles', () => {
   assert.deepEqual(workers(p), ['coder']);
 });
 
-// --- a run: the real runner and git, a fake agent runner and a fake tracker ---
-
 const N = 100;
-/** A safety limit, not a wait: a loaded machine runs a whole ticket in minutes. */
 const OPTIONS = { timeout: 300_000 };
 const BODY = ['## What to build', '', 'Files.', '', '## Acceptance criteria', '', '- [ ] the files exist'].join('\n');
 const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
@@ -200,7 +189,6 @@ function fakeTracker({ body, labels }) {
 
 const emitter = () => new EventEmitter();
 
-/** A fake `claude` process: each worker commits one file of its role, the reviewer passes. */
 function fakeProcess(pid, role, cwd) {
   const play = () => {
     if (role === 'reviewer') {
@@ -256,7 +244,6 @@ function makeRepo(t) {
   return root;
 }
 
-/** Run the loop on ticket N. Returns the roles that ran, the events and the issue. */
 async function runSwarm(t, { pipeline = null, body = BODY, labels = [] } = {}) {
   const root = makeRepo(t);
   if (pipeline) {
@@ -314,7 +301,6 @@ void test('a run of a Tests: none ticket names the built-in profile in the event
 });
 
 void test('a unit ladder climbs after one soft FAIL, and a reviewer with a model keeps it', OPTIONS, async (t) => {
-  // A dynamic import: this harness has gates and review verdicts, which the fake of this file has not.
   const ladderRun = await import('../../fixtures/pipeline-ladder-harness.mjs');
   const pipeline = ladderRun.softGate(2);
   ladderRun.stageOf(pipeline, 'review').agents[0].model = 'tier3';
@@ -323,13 +309,11 @@ void test('a unit ladder climbs after one soft FAIL, and a reviewer with a model
   const body = `${ladderRun.BODY}\n\nUnit: quick`;
   const done = await ladderRun.runSwarm(t, { pipeline, verdicts: fails(1), body });
   closed(done);
-  // The repo goes when the test ends, so the cost records are read now.
   const [root] = done.runs[0].cwd.split(`${path.sep}.claude${path.sep}`);
   const usage = readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line));
-  // One soft gate FAIL climbs, then the reviewer's hard FAIL climbs the workers again.
   assert.deepEqual(tiers(done, 'coder'), ['sonnet medium', 'sonnet high', 'sonnet xhigh'], done.log);
   assert.deepEqual(tiers(done, 'reviewer'), ['opus high', 'opus xhigh'], done.log);
   const recorded = usage.filter((r) => r.role === 'reviewer').map((r) => `${r.model} ${r.effort}`);

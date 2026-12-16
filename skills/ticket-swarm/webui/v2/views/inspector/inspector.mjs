@@ -1,5 +1,3 @@
-// The ticket inspector: state, title, ladder rail, round count and cost, actions, branches and the tabs. SPEC
-// section 5.3.
 import { branchBox, branchesOf } from './branches.mjs';
 import { sourcePending } from '../../shell/pending.mjs';
 import { openChat } from './chat.mjs';
@@ -27,10 +25,8 @@ const STATE_NAMES = {
   stopped: 'Stopped',
 };
 
-/** The tone of the state chip of each state; blocked, held and ready are grey. */
 const STATE_TONES = { progress: 'blue', review: 'purple', done: 'green', needs: 'amber', stopped: 'red' };
 
-/** Each attempt with its Provider; a switch with its time and reason. Null with no recorded attempt. */
 function attemptList(ticket, model) {
   const { attempts = [] } = ticket;
   const name = (id) => model.providers?.find((p) => p.id === id)?.displayName ?? id;
@@ -43,7 +39,6 @@ function attemptList(ticket, model) {
   return rows.length > 0 ? h('ul', { class: 'insp-attempts' }, ...rows) : null;
 }
 
-/** The places of the ticket, each a link to its area in the Codebase view. Null with none. */
 function placeList(ticket, look) {
   const rows = placeLinks(ticket, look).map(({ name, href }) => h('li', {}, h('a', { href }, name)));
   return rows.length > 0 ? h('ul', { class: 'insp-places', 'aria-label': 'Places' }, ...rows) : null;
@@ -52,12 +47,10 @@ function placeList(ticket, look) {
 function closeButton(feature, nav) {
   const close = h('button', { type: 'button', class: 'ghost', 'data-act': 'close', title: 'Close (Esc)' }, '✕');
   close.setAttribute('aria-label', 'Close');
-  // A chat opened from the Map closes to the Map.
   close.addEventListener('click', () => nav.go(nav.view === 'map' ? '#map' : `#feature/${feature}`));
   return close;
 }
 
-/** The proof of a person's ticket: the button that opens it, and its badge. Null for another ticket. */
 function proofLine(ticket, parent, model) {
   if (!isHuman(ticket)) {
     return null;
@@ -115,7 +108,6 @@ function headOf(ticket, { feature, model, nav }) {
   );
 }
 
-/** The Branches box, with the confirm of a clean up. */
 function branchesFor(branches, { model, nav, key }) {
   const clean = (name) => {
     const submit = () => nav.post('/action', { key, action: 'gc', args: { only: name } });
@@ -126,10 +118,6 @@ function branchesFor(branches, { model, nav, key }) {
   return branchBox(branches, { root: model.webui?.root ?? '', clean, staleRead });
 }
 
-/**
- * Shows ticket `ticket` of `feature` in the aside of `nav`. An open chat stays. An unchanged ticket stays, and
- * so does one with an open menu.
- */
 export function showTicket(ticket, { feature, model, nav }) {
   const aside = nav.inspector;
   if (aside.querySelector(':scope > .chat')) {
@@ -138,13 +126,10 @@ export function showTicket(ticket, { feature, model, nav }) {
   const live = agentsOf(ticket, model);
   const run = model.runs?.find((r) => r.key === ticket.run);
   const decisions = (model.decisions ?? []).filter((d) => d.ticket === ticket.n);
-  // The time of a live agent changes each minute.
   const minute = live.length > 0 ? Math.floor(Date.now() / MINUTE) : 0;
   const look = lookOf(ticket, feature.tickets);
   const branches = branchesOf(ticket.n, model);
-  // A gc action needs a run: that of the ticket, else that of the feature.
   const key = ticket.run ?? `p${feature.n}`;
-  // The UI check tab and its badge come with the detail of the ticket.
   const shown = [branches, chosenTab(), uiTabOf(key, ticket.n)];
   const seen = JSON.stringify([
     ticket,
@@ -161,7 +146,6 @@ export function showTicket(ticket, { feature, model, nav }) {
   ]);
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;
-  // The feed updates in place: it is no part of what makes the ticket draw again.
   const orch = chosenTab() === 'Orchestrator' ? orchPanel(feature.n, model, nav.post, nav) : null;
   if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
     return;
@@ -191,7 +175,6 @@ export function showTicket(ticket, { feature, model, nav }) {
   }
 }
 
-/** Opens the orchestrator chat in place of the tab; none once the feature shipped. */
 function chatButton(parent, model, nav) {
   if (!model.features?.some((f) => f.n === parent)) {
     return null;
@@ -201,10 +184,6 @@ function chatButton(parent, model, nav) {
   return el;
 }
 
-/**
- * Shows the "Orchestrator #n" tab of parent `parent` with no ticket selected, in the aside of `nav`; also after
- * the feature shipped. An open chat stays.
- */
 export function showOrchestrator(parent, { model, nav }) {
   const aside = nav.inspector;
   if (aside.querySelector(':scope > .chat')) {

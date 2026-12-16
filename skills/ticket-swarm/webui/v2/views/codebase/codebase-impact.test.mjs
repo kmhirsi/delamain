@@ -1,11 +1,9 @@
-// The marks of the impact of a plan on the map of the code (SPEC 5.12), on a small world laid out by hand.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileSays, impactAreas, impactBounds, impactItems, placeImpact, touchedParts } from './codebase-impact.mjs';
 
 const rect = (x, y, width, height) => ({ x, y, width, height });
 
-/** Two parts: Web UI with an area of two files and a tag, and Runner with one area of one file. */
 const world = {
   width: 1000,
   height: 600,
@@ -143,7 +141,6 @@ test('impactAreas: one area per part and area the files land in, in the order of
     ],
   );
   const loop = areas[0].rect;
-  // Half the area's size on each side: 190 around a box 380 wide.
   assert.deepEqual([loop.x, loop.width], [320, 760]);
   assert.deepEqual(impactAreas(world, { files: [], interfaces: [] }), []);
 });

@@ -1,4 +1,3 @@
-// The large repo of the benchmark: its size, its imports, its docs and its board.
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';

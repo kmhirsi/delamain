@@ -1,4 +1,3 @@
-// Create with mockups (SPEC 5.12): the commit to parent/<n> in a temp git repo, and the ticket text.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

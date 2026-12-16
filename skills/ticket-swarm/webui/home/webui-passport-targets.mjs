@@ -1,17 +1,6 @@
-// Where a repo runs, for its passport: the devices, the operating systems, the CPU architectures, the runtime and
-// what it ships as. No rule names a repo: each reads a file that many repos have. A value says how it is known:
-// `ci` (a CI workflow tests it), `declared` (a file of the repo says it) or `inferred` (a file suggests it).
-
-/**
- * @typedef {{ value: string, proof: 'ci' | 'declared' | 'inferred', source: string }} TargetValue
- * @typedef {{ id: 'devices' | 'os' | 'cpu' | 'runtime' | 'ships', label: string, values: TargetValue[] }} TargetRow
- */
-
-/** The most values a row shows; the rest are one count. */
 const ROW_MAX = 8;
 const CI_FILE =
   /^(?:\.github\/workflows\/[^/]+\.ya?ml|\.gitlab-ci\.yml|azure-pipelines\.yml|\.circleci\/config\.yml)$/u;
-/** The most CI files the passport reads. */
 const CI_MAX = 20;
 const CI_OS = [
   [/\bubuntu-[\w.]+/iu, 'Linux'],
@@ -37,7 +26,6 @@ const NODE_CPU = {
   riscv64: 'RISC-V 64',
   wasm32: 'WebAssembly',
 };
-/** The packages that make a repo a page in a browser. */
 const WEB = ['react', 'vue', 'svelte', 'next', 'nuxt', '@angular/core', 'solid-js', 'astro', 'vite', 'preact'];
 const DESKTOP = ['electron', '@tauri-apps/api', '@tauri-apps/cli', 'nw'];
 const PHONE = ['react-native', 'expo', '@capacitor/core', '@ionic/core'];
@@ -47,7 +35,6 @@ const base = (file) => file.slice(file.lastIndexOf('/') + 1);
 const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
 const isTop = (file) => !file.includes('/');
 
-/** The values of `row` with no double, at most `ROW_MAX`: the rest are a count. */
 function capped(values) {
   const seen = new Set();
   const own = values.filter((v) => !seen.has(v.value) && seen.add(v.value));
@@ -58,7 +45,6 @@ function capped(values) {
   return [...own.slice(0, ROW_MAX), { value: `${own.length - ROW_MAX} more`, proof, source }];
 }
 
-/** What the files and the manifests of the repo say it is, as flags with the file that says so. */
 function signsOf({ files, manifest, read }) {
   const top = new Set(files.filter(isTop));
   const first = (test) => files.find(test) ?? null;
@@ -95,7 +81,6 @@ function signsOf({ files, manifest, read }) {
   };
 }
 
-/** The CI files of the repo with their text. */
 function ciOf({ files, read }) {
   return files
     .filter((f) => CI_FILE.test(f))
@@ -103,7 +88,6 @@ function ciOf({ files, read }) {
     .map((file) => ({ file, text: read(file) ?? '' }));
 }
 
-/** One value per pattern of `table` that a CI file holds, with that file as its source. */
 const fromCi = (ci, table) =>
   table.flatMap(([pattern, value]) => {
     const hit = ci.find(({ text }) => pattern.test(text));
@@ -113,7 +97,6 @@ const fromCi = (ci, table) =>
 const declared = (value, source) => ({ value, proof: 'declared', source });
 const inferred = (value, source) => ({ value, proof: 'inferred', source });
 
-/** The runtime the repo needs, from the manifest of each language it has one for. */
 function runtimeOf(s) {
   const found = [];
   const node = s.manifest?.engines?.node;
@@ -148,7 +131,6 @@ function runtimeOf(s) {
   return found;
 }
 
-/** The devices the repo is used on. */
 function devicesOf(s) {
   const cli = s.nodeBin ?? s.rustBin ?? s.goMain ?? s.pyScript;
   return [
@@ -164,7 +146,6 @@ function devicesOf(s) {
   ].filter(Boolean);
 }
 
-/** The operating systems: those a CI workflow tests, then those a file declares. */
 function osOf(s, ci) {
   return [
     ...fromCi(ci, CI_OS),
@@ -177,7 +158,6 @@ function osOf(s, ci) {
   ].filter(Boolean);
 }
 
-/** The CPU architectures: those a file declares, then those a CI workflow names. */
 function cpuOf(s, ci) {
   return [
     ...(s.kernel ? s.arches.map((name) => declared(name, `arch/${name}`)) : []),
@@ -188,7 +168,6 @@ function cpuOf(s, ci) {
   ];
 }
 
-/** What the repo ships as. */
 function shipsOf(s) {
   const { manifest } = s;
   const bins = typeof manifest?.bin === 'string' ? [manifest.name] : Object.keys(manifest?.bin ?? {});
@@ -205,7 +184,6 @@ function shipsOf(s) {
   ].filter(Boolean);
 }
 
-/** The kind of the repo, in two or three words. */
 function kindOf(s, ships) {
   const kinds = [
     [s.kernel, 'Operating system kernel'],
@@ -220,18 +198,11 @@ function kindOf(s, ships) {
   return kinds.find(([yes]) => yes)?.[1] ?? 'Codebase';
 }
 
-/**
- * The kind of a repo and the rows of its targets. `files` are the paths of the repo with `/` between the parts,
- * `manifest` its `package.json` (null with none), and `read` gives the text of a file, or null.
- * @param {{ files: string[], manifest: object | null, read: (file: string) => string | null }} repo
- * @returns {{ kind: string, rows: TargetRow[] }}
- */
 export function targetsOf(repo) {
   const s = signsOf(repo);
   const ci = ciOf(repo);
   const runtime = runtimeOf(s);
   const [from] = runtime;
-  // A repo that names no system runs where its runtime does: said as a guess, with the file that names the runtime.
   const open = (values) => (values.length === 0 && from && !s.native ? [inferred(ANY, from.source)] : values);
   const ships = shipsOf(s);
   const rows = [

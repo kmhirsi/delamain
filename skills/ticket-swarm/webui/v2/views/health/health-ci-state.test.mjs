@@ -1,4 +1,3 @@
-// `repo-gates` reads the latest CI run of main (#182): a fake `gh` answers, and no gate runs in `ci` mode.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -14,7 +13,6 @@ const GATES = ['gate-one --all', 'gate-two'];
 const RUN_URL = 'https://github.com/acme/widget/actions/runs/4242';
 const JOB = 'test (windows-latest)';
 
-/** A temporary repo with a CI workflow, unless `workflow` is false. */
 function repo(t, { health, workflow = true } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'health-ci-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -33,7 +31,6 @@ function repo(t, { health, workflow = true } = {}) {
   return root;
 }
 
-/** The CI run that the fake `gh` knows, in each field a caller may ask for. */
 function ciRun({ status, conclusion, headSha }) {
   const jobs = [
     { name: 'lint', status: 'completed', conclusion: 'success', url: `${RUN_URL}/job/1`, databaseId: 1 },
@@ -63,7 +60,6 @@ const green = { status: 'completed', conclusion: 'success', headSha: SHA };
 const red = { status: 'completed', conclusion: 'failure', headSha: SHA };
 const busy = { status: 'in_progress', conclusion: '', headSha: SHA };
 
-/** The answer of the fake `gh`. `world.ci` is the latest run, null for none; `world.down` makes `gh` fail. */
 function gh(line, world) {
   if (world.down) {
     throw Object.assign(new Error('gh: could not connect to api.github.com'), {
@@ -88,7 +84,6 @@ function gh(line, world) {
   return /\blist\b/u.test(line) ? '[]' : '{}';
 }
 
-/** A fake world: `exec`, a clock and a lock that records its names. */
 function fakeWorld(ci, changes = {}) {
   const world = { ci, time: Date.parse('2026-12-05T12:00:00Z'), calls: [], locks: [], ...changes };
   const answer = (command, line) => {
@@ -132,7 +127,6 @@ const gatesOf = (schedule) => {
   return found;
 };
 
-/** One tick of a schedule of a new repo, with `ci` as the latest CI run. */
 async function start(t, ci, { setup, changes } = {}) {
   const world = fakeWorld(ci, changes);
   const schedule = scheduleChecks({ root: repo(t, setup), exec: world.exec, now: world.now, lock: world.lock });
@@ -140,7 +134,6 @@ async function start(t, ci, { setup, changes } = {}) {
   return { world, schedule, check: gatesOf(schedule) };
 }
 
-/** No gate, no coverage run, no gates worktree and no lock. */
 function nothingRan(world) {
   const ran = world.calls.filter(
     (line) =>
@@ -227,7 +220,6 @@ void test('gates "local" is ignored: the CI state is shown, with no run and no l
   nothingRan(world);
 });
 
-/** Just enough of an element for the view. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -258,7 +250,6 @@ class El {
 
 const all = (node) => (node instanceof El ? [node, ...node.children.flatMap(all)] : []);
 
-/** The Health view of the outcomes `health`, as its elements. */
 function view(t, health) {
   const before = globalThis.document;
   globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_, tag) => new El(tag) };
@@ -273,7 +264,6 @@ function view(t, health) {
 for (const [name, ci] of Object.entries({ green, failed: red, pending: busy })) {
   void test(`the Health view links the CI run of the repo gates: ${name}`, async (t) => {
     const { schedule } = await start(t, ci);
-    // The page gets the outcomes as JSON.
     const elements = view(t, JSON.parse(JSON.stringify(schedule.result())));
     const row = elements.find((e) => e.attrs.get('data-check') === 'repo-gates');
     assert.ok(row, 'no repo-gates row');

@@ -1,12 +1,7 @@
-// The uses of the architecture record (SPEC 5.10): from the syntax tree of each JS and TS file (`oxc-parser`, the
-// parse of the quality engine) the names it exports and, for each import, the file or package and the names taken.
-// Uses roll up from files to parts. From them: what each part offers, who relies on each name, the uses around an
-// interface, the parts with no interface, the tops, the base, the packages of each part and the names no part uses.
 import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { TEST_NAME } from './map-reader.mjs';
 
-/** The name of `import *` and of a dynamic import: one use of all names. */
 export const ALL_NAMES = 'all names';
 export const NO_PART_USES = 'No part uses it';
 export const DECLARED = 'declared';
@@ -14,12 +9,10 @@ const JS_TS = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
 const EXTENSIONS = ['', '.mjs', '.js', '.cjs', '.ts', '.mts', '.cts', '.tsx', '.jsx', '.json'];
 const BUILTINS = new Set(builtinModules);
 
-/** True for a file whose uses are read. */
 export const isReadable = (file) => JS_TS.test(file);
 
 const nameOf = (node) => (node?.type === 'Literal' ? String(node.value) : (node?.name ?? null));
 
-/** The names that a binding pattern declares. */
 function patternNames(pattern, into = []) {
   if (!pattern) {
     return into;
@@ -37,7 +30,6 @@ function patternNames(pattern, into = []) {
   return into;
 }
 
-/** The names that the declaration of an `export` declares. */
 function declaredNames(declaration) {
   if (!declaration) {
     return [];
@@ -48,7 +40,6 @@ function declaredNames(declaration) {
   return declaration.id ? [declaration.id.name] : [];
 }
 
-/** The import declarations of dynamic `import()` calls anywhere under `node`. */
 function dynamicImports(node, into) {
   if (Array.isArray(node)) {
     node.forEach((child) => dynamicImports(child, into));
@@ -71,13 +62,11 @@ const importedName = (spec) => {
   return spec.type === 'ImportNamespaceSpecifier' ? ALL_NAMES : nameOf(spec.imported);
 };
 
-/** The parameters of the functions that an `export` declaration declares. */
 function paramCount(declaration) {
   const functions = (declaration?.declarations ?? [declaration]).map((one) => (one?.init ? one.init : one));
   return functions.reduce((sum, one) => sum + (one?.params?.length ?? 0), 0);
 }
 
-/** What one top-level statement adds: names exported, names passed on from a source, names imported. */
 function readStatement(node, into) {
   const source = node.source?.value;
   if (node.type === 'ImportDeclaration') {
@@ -101,7 +90,6 @@ function readStatement(node, into) {
 const TEST_FILE = /\.test\.[cm]?[jt]s$/u;
 const SCRIPT_JOINS = new Set(['join', 'resolve']);
 
-/** The text of a string literal or the head of a template literal; null for any other node. */
 function textOf(node) {
   if (node?.type === 'Literal' && typeof node.value === 'string') {
     return node.value;
@@ -109,13 +97,11 @@ function textOf(node) {
   return node?.type === 'TemplateLiteral' ? (node.quasis[0]?.value?.cooked ?? null) : null;
 }
 
-/** The route in a string: its path without the query, or null when it is no route. */
 const routeOf = (text) => {
   const route = text?.split('?')[0];
   return route && /^\/[\w./-]*$/u.test(route) && route.length > 1 ? route : null;
 };
 
-/** Collect the routes a file fetches, the routes it names and the script paths it joins, into `into`. */
 function linkClues(node, into) {
   if (Array.isArray(node)) {
     node.forEach((child) => linkClues(child, into));
@@ -163,7 +149,6 @@ function linkClues(node, into) {
   }
 }
 
-/** The exports and imports of one file; null when it cannot be parsed. */
 function parseFile(parser, file, text) {
   let program;
   try {
@@ -188,7 +173,6 @@ function parseFile(parser, file, text) {
   return into;
 }
 
-/** The tracked file that the relative import `source` of `from` names; null when none. */
 function resolve(from, source, tracked) {
   const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), source));
   const swapped = base.replace(/\.[cm]?js$/u, (ext) => ext.replace('js', 'ts'));
@@ -198,7 +182,6 @@ function resolve(from, source, tracked) {
   return candidates.find((candidate) => tracked.has(candidate)) ?? null;
 }
 
-/** The package that `source` names, and whether it is a built-in module. */
 function packageOf(source) {
   const parts = source.split('/');
   const name = source.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
@@ -206,7 +189,6 @@ function packageOf(source) {
   return { name: source.startsWith('node:') ? source : name, builtin };
 }
 
-/** All the names that `file` offers, with the names it passes on. */
 function offered(file, parsed, tracked, seen = new Set()) {
   const info = parsed.get(file);
   if (!info || seen.has(file)) {
@@ -229,7 +211,6 @@ function offered(file, parsed, tracked, seen = new Set()) {
   return names;
 }
 
-/** The part of each file; a test file belongs to the part of the file it tests. */
 function partsOf(files, parts) {
   const own = new Map();
   for (const part of parts) {
@@ -260,7 +241,6 @@ function partsOf(files, parts) {
   return result;
 }
 
-/** The imports of every file, each with the file or package it reaches. */
 function importsOf(parsed, tracked, partOf) {
   const out = [];
   for (const [file, info] of parsed) {
@@ -286,10 +266,6 @@ function importsOf(parsed, tracked, partOf) {
   return out;
 }
 
-/**
- * The links that no import carries: a file that fetches a route is linked to each file that names the route and does
- * not fetch it (the server), and a file that joins the path of a script is linked to that script.
- */
 function routeAndScriptLinks(parsed, tracked, partOf) {
   const out = [];
   const add = (file, target) =>
@@ -327,11 +303,9 @@ function routeAndScriptLinks(parsed, tracked, partOf) {
   });
 }
 
-/** The uses of a file of one part by a file of another, one record for each user file and target file. */
 function fineUses(imports) {
   const found = new Map();
   for (const one of imports) {
-    // A test is the test surface of what it imports, not a use of it by its part.
     const test = TEST_NAME.test(path.posix.basename(one.file));
     if (test || !one.target || !one.part || !one.targetPart || one.part === one.targetPart) {
       continue;
@@ -343,7 +317,6 @@ function fineUses(imports) {
   return [...found.values()];
 }
 
-/** The uses of one user part and target file: the file, the names taken, the user part and the number of uses. */
 function rollUp(fine, interfaceOf) {
   const rolled = new Map();
   for (const use of fine) {
@@ -369,7 +342,6 @@ function rollUp(fine, interfaceOf) {
   return [...rolled.values()].map((one) => Object.assign(one, { names: [...one.names].toSorted() }));
 }
 
-/** The packages that the files of one part import, with the number of files that import each. */
 function packagesOf(imports, part) {
   const packages = new Map();
   for (const one of imports.filter((entry) => entry.part === part && entry.package)) {
@@ -382,7 +354,6 @@ function packagesOf(imports, part) {
     .toSorted((a, b) => b.files - a.files);
 }
 
-/** The names that one interface file offers, with the parts that rely on each. */
 function namesOfInterface(file, names, fine) {
   const users = fine.filter((use) => use.file === file);
   return [...names].toSorted().map((name) => {
@@ -399,7 +370,6 @@ function namesOfInterface(file, names, fine) {
   });
 }
 
-/** The files of a part with no interface that other parts reach, with the number of names each takes. */
 function reachedOf(part, fine) {
   const files = new Map();
   for (const use of fine.filter((one) => one.part === part)) {
@@ -412,13 +382,6 @@ function reachedOf(part, fine) {
   return [...files.values()].map((one) => Object.assign(one, { names: one.names.size, parts: [...one.parts] }));
 }
 
-/**
- * The exports, imports, interfaces and uses of the JS and TS files.
- * @param {{ root?: string, files: Array<{ path: string, text?: string, part?: string }>,
- *   parts: Array<{ name: string, surface?: string | null, interfaceFiles?: string[],
- *   contracts?: Array<{ kind: string, where: string, for: string }>, areas?: Array<{ files?: string[] }> }>,
- *   parser: { parseSync: Function } | null }} opts
- */
 export function usesOf({ files, parts, parser }) {
   const tracked = new Set(files.map((file) => file.path));
   const partOf = partsOf(files, parts);

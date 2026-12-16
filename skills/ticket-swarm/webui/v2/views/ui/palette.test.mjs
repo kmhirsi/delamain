@@ -1,4 +1,3 @@
-// The model colours of the shell can be told apart, by everyone, and none reads as a state (#407).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,7 +6,6 @@ import { CVD_TARGET, NORMAL_FLOOR, checkPalette, deltaE, lightChroma } from './p
 
 const CSS = readFileSync(path.join(import.meta.dirname, '..', '..', 'shell', 'shell.css'), 'utf8');
 
-/** The light and dark value of a token of the shell. */
 function token(name) {
   const match = CSS.match(new RegExp(`--${name}: light-dark\\((#[\\da-f]{6}), (#[\\da-f]{6})\\);`, 'iu'));
   assert.ok(match, `--${name} is declared with light-dark()`);
@@ -33,7 +31,6 @@ for (const scheme of ['light', 'dark']) {
 }
 
 test('the checks catch the colours #407 replaced', () => {
-  // The light model colours before #407: Sonnet read as grey, and Opus sat ΔE 12 from red.
   const before = checkPalette(['#467500', '#04758a', '#b5267a'], 'light');
   assert.equal(before.chroma, false);
   assert.ok(before.cvd < CVD_TARGET);

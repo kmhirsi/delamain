@@ -1,5 +1,3 @@
-// The stage a round stops at, and the running round: the real runner and git, fake agents.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -35,7 +33,6 @@ void test('a round that stops at the round merge names the stage merge', OPTIONS
       if (r.role !== 'coder') {
         return null;
       }
-      // The base takes another source.txt while the coder works: a conflict the merger cannot settle.
       const before = () => {
         const wt = path.join(root, '.claude', 'base-edit');
         git(root, 'worktree', 'add', '-q', wt, 'base');

@@ -1,4 +1,3 @@
-// The Review step of the Plan view (SPEC 5.5, 5.12): the step bar, the cards, the actions and the sandboxed iframe.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,7 +39,6 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-/** A page of the Web UI; `run(fn, arg)` evaluates `fn(modules, arg)` in it, with the two modules imported. */
 async function open(t) {
   const server = await startServer({ root: FIXTURE, port: 0, home: FIXTURE });
   t.after(() => server.close());

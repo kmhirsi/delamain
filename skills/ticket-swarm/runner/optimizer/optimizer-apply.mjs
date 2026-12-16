@@ -1,35 +1,7 @@
-// Apply the answer of the swarm-optimizer to the issue tracker. A second apply of the same answer repeats nothing.
 import { comment, getIssue, gh, setPlanned, setStatus } from '../../../update-gh-board/board.mjs';
 import { TIERS, tierKey, tierTitle } from '../ladder/ladder.mjs';
 import { checkSplit } from './optimizer.mjs';
 
-/** @typedef {import('./optimizer.mjs').Child & { title?: string, what?: string }} SubTicket */
-
-/** @typedef {{ action: 'split' | 'replan' | 'keep', reason: string, model?: string, children?: SubTicket[] }} Answer */
-
-/**
- * The tracker the apply step writes to. `addSubIssue` and `addBlockedBy` do nothing when the link exists.
- * `findIssue` returns the number of the issue whose body has the text, or null. `createIssue` adds `labels` to
- * `ready-for-agent`, and makes the ones the repo lacks.
- * @typedef {{
- *   getIssue: (n: number) => { title: string, body: string },
- *   findIssue: (text: string) => number | null,
- *   createIssue: (issue: { title: string, body: string, labels?: string[] }) => number,
- *   addSubIssue: (parent: number, child: number) => void,
- *   addBlockedBy: (n: number, blocker: number) => void,
- *   setPlanned: (n: number, model: string) => void,
- *   setStatus: (n: number, status: string) => void,
- *   comments: (n: number) => string[],
- *   comment: (n: number, body: string) => void,
- *   closeIssue: (n: number) => void,
- *   reopenIssue: (n: number) => void,
- * }} Tracker
- */
-
-/**
- * The list items of the "Acceptance criteria" section of an issue body.
- * @param {string} body
- */
 function acceptanceOf(body) {
   const items = [];
   let inside = false;
@@ -43,7 +15,7 @@ function acceptanceOf(body) {
       items.push(item.trim());
       open = true;
     } else if (open && /^\s+\S/u.test(line)) {
-      items.push(`${items.pop()} ${line.trim()}`); // a wrapped item
+      items.push(`${items.pop()} ${line.trim()}`);
     } else {
       open = false;
     }
@@ -51,15 +23,10 @@ function acceptanceOf(body) {
   return items;
 }
 
-/** The hidden line that finds a sub-issue of an earlier apply. */
 const markerOf = (source, id) => `<!-- swarm-split ${source} ${encodeURIComponent(String(id))} -->`;
 
 const titleOf = (name) => tierTitle(name) ?? name[0].toUpperCase() + name.slice(1).toLowerCase();
 
-/**
- * @param {number} source
- * @param {SubTicket} child
- */
 function childBody(source, child) {
   return [
     `## Parent\n\n#${source}`,
@@ -217,10 +184,8 @@ export function ghTracker(cfg) {
   return {
     getIssue: (n) => getIssue(cfg, n),
     findIssue(text) {
-      // A list, not a search: the search index is late for a new issue.
       const fields = 'number,body,stateReason';
       const args = ['issue', 'list', '--repo', cfg.repo, '--state', 'all', '--limit', '300', '--json', fields];
-      // An undone sub-ticket was closed as not planned: a later split makes a new one.
       const live = JSON.parse(gh(args)).filter((issue) => issue.stateReason !== 'NOT_PLANNED');
       return live.find((issue) => issue.body.includes(text))?.number ?? null;
     },

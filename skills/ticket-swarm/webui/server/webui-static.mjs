@@ -1,5 +1,3 @@
-// Static files of the Web UI: kept in memory with a strong ETag, dropped when the file changes on disk, and the module
-// graph of the page entry (for `modulepreload`).
 import { createHash } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -14,10 +12,6 @@ const TYPES = {
 };
 const IMPORT = /(?:\bfrom\s*|\bimport\s*\(?\s*)(?<q>['"])(?<spec>\.{1,2}\/[^'"]*)\k<q>/gu;
 
-/**
- * The cache of the files under `dir` (a relative `file` resolves against it, an absolute one stays): `get(file)` is
- * `{ body, etag, type }`, or null for no such file. A changed mtime or size reloads the file.
- */
 export function staticFiles(dir) {
   const cache = new Map();
   function get(file) {
@@ -41,10 +35,6 @@ export function staticFiles(dir) {
   return { get };
 }
 
-/**
- * The files the entry imports, directly or through other modules, in discovery order, without the entry. `read(file)`
- * is the source of a file, or null/undefined for none.
- */
 export function importGraph(entryFile, read) {
   const lib = path.isAbsolute(entryFile) ? path : path.posix;
   const entry = entryFile;

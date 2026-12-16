@@ -1,13 +1,9 @@
-// The code quality engine: a Code Climate style maintainability grade for each tracked source file and for the
-// repo. Local only. `oxc-parser` reads JS and TS, `jscpd` finds duplicated blocks; both load only here, so a
-// failed install leaves the other checks running and names itself in `note`.
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { configOf } from '../registry/shared.mjs';
 
-/** The default thresholds; an issue is a value above one, a duplicated block one from its threshold up. */
 export const THRESHOLDS = {
   'argument-count': 5,
   'complex-logic': 5,
@@ -54,12 +50,10 @@ const JSCPD_IGNORE = [
 
 const require = createRequire(import.meta.url);
 
-/** The letter of a debt ratio. */
 export function gradeOf(ratio) {
   return BANDS.find(([, top]) => ratio <= top)?.[0] ?? 'F';
 }
 
-/** The thresholds of the repo: the defaults with `health.quality` of its board config over them. */
 function thresholdsOf(root) {
   const own = configOf(root)?.health?.quality;
   const merged = { ...THRESHOLDS };
@@ -90,7 +84,6 @@ function walkFiles(root, dir = '', out = []) {
   return out;
 }
 
-/** The tracked and unignored files of `root`; every file under it when git cannot tell. */
 function listFiles(root, exec) {
   let out = '';
   try {
@@ -105,7 +98,6 @@ function listFiles(root, exec) {
   return files.length > 0 ? [...new Set(files)] : walkFiles(root);
 }
 
-/** The source files to grade, with their text: no vendored, generated, binary or oversized one. */
 function sourceFiles(root, exec) {
   const files = [];
   for (const file of listFiles(root, exec)) {
@@ -127,7 +119,6 @@ function sourceFiles(root, exec) {
 
 const nonBlank = (lines) => lines.filter((line) => line.trim() !== '').length;
 
-/** Maps a character offset to its 1-based line. */
 function lineIndex(text) {
   const starts = [0];
   for (let i = 0; i < text.length; i++) {
@@ -155,7 +146,6 @@ const LOOPS = new Set(['ForStatement', 'ForInStatement', 'ForOfStatement', 'Whil
 const LOGICAL = new Set(['&&', '||', '??']);
 const BOOLEAN = new Set(['&&', '||']);
 const CLASS_MEMBERS = new Set(['MethodDefinition', 'TSAbstractMethodDefinition', 'PropertyDefinition']);
-/** Parents that give a function a name of its own, so it counts in `method-count` of the file. */
 const NAMING = new Set(['VariableDeclarator', 'Property', 'AssignmentExpression', 'ExportDefaultDeclaration']);
 
 function children(node) {
@@ -178,7 +168,6 @@ function children(node) {
   return out;
 }
 
-/** The operators of a chain of logical expressions, left to right, through parentheses. */
 function logicalChain(node, ops = []) {
   if (node.type === 'ParenthesizedExpression') {
     return logicalChain(node.expression, ops);
@@ -192,7 +181,6 @@ function logicalChain(node, ops = []) {
   return ops;
 }
 
-/** The operands of a chain of logical expressions: where the chain ends. */
 function chainLeaves(node, out = []) {
   if (node.type === 'ParenthesizedExpression' && logicalChain(node.expression).length > 0) {
     return chainLeaves(node.expression, out);
@@ -206,7 +194,6 @@ function chainLeaves(node, out = []) {
   return out;
 }
 
-/** The checks of the syntax tree of one JS or TS file. */
 class TreeChecks {
   constructor(text, limits) {
     this.lines = text.split(/\r?\n/u);
@@ -238,7 +225,6 @@ class TreeChecks {
     }
   }
 
-  /** Enters a control block: one level deeper, and the nesting issue of the first level above the limit. */
   control(node, state, nests = true) {
     const depth = state.depth + 1;
     let deep = state.deep;
@@ -289,7 +275,6 @@ class TreeChecks {
       return;
     }
     if (type === 'TryStatement') {
-      // A try block is one level deeper, but only its catch adds to the cognitive nesting.
       const inner = this.control(node, plain, false);
       this.visit(node.block, inner, node);
       if (node.handler) {
@@ -322,7 +307,6 @@ class TreeChecks {
     this.visitAll(children(node), plain, node);
   }
 
-  /** A whole chain of logical operators: one complexity point per change of operator, and its boolean count. */
   logic(node, state) {
     const ops = logicalChain(node);
     state.frame.complexity += ops.filter((op, i) => LOGICAL.has(op) && op !== ops[i - 1]).length;
@@ -348,7 +332,6 @@ class TreeChecks {
   }
 }
 
-/** The issues of the syntax tree of one file; none when it cannot be parsed. */
 function treeIssues(parser, file, text, limits) {
   let program;
   try {
@@ -361,11 +344,8 @@ function treeIssues(parser, file, text, limits) {
   return checks.issues;
 }
 
-// The text from a clone's first token to its line end that moves its start to the next line: `jscpd` can open a
-// clone on the closing `;` or bracket of the line above.
 const TAIL = /^[\s;,)\]}]*$/u;
 
-/** The first line of one side of a clone, past a start line that holds only a closing token of it. */
 function cloneStart(side, text) {
   const start = side.startLoc?.line ?? side.start;
   const line = text.split(/\r?\n/u)[start - 1];
@@ -373,7 +353,6 @@ function cloneStart(side, text) {
   return line !== undefined && Number.isInteger(column) && TAIL.test(line.slice(column)) ? start + 1 : start;
 }
 
-/** The duplicated blocks of the repo by file, from the JSON report of `jscpd`; `wanted` maps a file to its text. */
 function duplicates(root, exec, limits, wanted) {
   const script = require.resolve('jscpd/run-jscpd.js');
   const out = mkdtempSync(path.join(os.tmpdir(), 'delamain-jscpd-'));
@@ -413,11 +392,6 @@ const minutesOf = (issues) =>
 
 const reason = (error) => String(error?.message ?? error).split('\n')[0];
 
-/**
- * The maintainability grade of the repo `root` and of each of its source files (a promise; `oxc-parser` loads by import).
- * @param {string} root
- * @param {{ exec: import('../index.mjs').Exec }} tools
- */
 export async function qualityOf(root, { exec }) {
   const limits = thresholdsOf(root);
   const files = sourceFiles(root, exec);

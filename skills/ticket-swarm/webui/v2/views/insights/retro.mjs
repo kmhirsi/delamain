@@ -1,10 +1,7 @@
-// The Retro card of the Insights view (SPEC 5.7): what the last retro read and its cost, and its lessons with
-// Apply and Dismiss. Apply first shows the change; a second press writes it. The data comes from `GET /lessons`.
 import { h } from '../../shell/dom.mjs';
 import { money, plural } from './viz.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-/** How old the lessons can be before a draw reads them again. */
 const MAX_AGE = 30_000;
 const STATES = {
   new: { tone: 'blue', name: 'New' },
@@ -31,7 +28,6 @@ async function read(redraw) {
   redraw();
 }
 
-/** Send `body` to `path`; the answer, or null after a failure that the card shows. */
 async function send(path, body) {
   try {
     const headers = { 'content-type': 'application/json' };
@@ -48,7 +44,6 @@ async function send(path, body) {
   return null;
 }
 
-/** Run the retro of `range`; the card shows the new lessons, or the error with nothing stored. */
 async function runRetro(range, redraw) {
   state.running = true;
   state.preview = null;
@@ -74,7 +69,6 @@ function button(label, props, run) {
   return el;
 }
 
-/** What the last retro read and its cost. */
 function summaryOf(retro) {
   if (state.running) {
     return 'Claude reads the rounds of this range. This can take a few minutes.';
@@ -87,7 +81,6 @@ function summaryOf(retro) {
   return `Claude read ${counts} of ${SPANS[retro.range] ?? retro.range}. Cost of this retro: ${money(retro.costUsd)}.`;
 }
 
-/** The change of Apply, before it is written. */
 function previewOf(lesson, redraw) {
   const { file, line, present } = state.preview;
   return h(
@@ -139,13 +132,8 @@ function lessonOf(lesson, redraw) {
   );
 }
 
-/** The key of what the card shows: the view draws again when it changes. */
 export const retroSeen = () => JSON.stringify([state.data, state.error, state.running, state.preview, state.failure]);
 
-/**
- * The Retro card. `range` is the range of the view: a run reads it.
- * @param {{ range: string, redraw: () => void }} options
- */
 export function retroCard({ range, redraw }) {
   if (!state.pending && Date.now() - state.at > MAX_AGE) {
     void read(redraw);

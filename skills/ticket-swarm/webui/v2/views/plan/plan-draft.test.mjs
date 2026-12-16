@@ -1,10 +1,7 @@
-// Unit tests of the ticket preview of a plan (SPEC 5.12): the map-update tickets, their Drop and Keep, and the
-// count of Create.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { keptMapTickets, mapList, preview } from './plan-draft.mjs';
 
-/** An element of the fake page: its tag, its attributes, its children and its click handler. */
 class El {
   constructor(tag) {
     this.tag = tag;
@@ -26,7 +23,6 @@ class El {
   }
 }
 
-/** A fake page for the length of test `t`. */
 function fakePage(t) {
   const before = globalThis.document;
   globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_ns, tag) => new El(tag) };

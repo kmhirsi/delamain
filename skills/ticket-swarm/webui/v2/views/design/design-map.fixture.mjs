@@ -1,5 +1,3 @@
-// A small map of the journeys for the tests of the Design view: a loop Map -> Plan -> Session -> Map, a panel over
-// the Map, and a way of the shell.
 const use = (story, step, label, shell = false) => ({ story, step, label, shell });
 
 const step = (id, place, hops, here = []) => ({

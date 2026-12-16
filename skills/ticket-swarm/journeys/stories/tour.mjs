@@ -1,5 +1,3 @@
-// A tour of the eight views, on the demo repo while its feature runs (`../demo.mjs`, scene `tour`): where each
-// view is, how the owner gets there, and what they read. The shape of a step is in `idea-to-merge.mjs`.
 import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
@@ -265,7 +263,6 @@ export default {
       trigger: view('codebase'),
       go: ({ tap }) => tap(view('codebase')),
       settle: '.cb-finding',
-      // A phone shows the map and the lenses, and no list of findings.
       on: { 'web-mobile': { settle: 'button[data-lens="stories"]' } },
       rest: 2500,
       clip: true,

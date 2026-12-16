@@ -1,20 +1,7 @@
-// The approved exceptions to the UI rules (SPEC 5.15): what the owner accepted to keep when #402 closed. The
-// Exceptions section of the UI view shows them; `ui-rules.test.mjs` holds them (a count over its baseline fails, and
-// each kept piece must still be in a stylesheet, or it leaves this list).
-
-/** When and where the owner approved them. */
 export const APPROVAL = { date: '15 December 2026', ticket: '#402' };
 
-/**
- * The count of each kind of the ratchet that is written by hand and approved. It may only go down: a new hand-written
- * value fails the test, and a count under it asks for it to be lowered here.
- */
 export const BASELINE = { radius: 0, shadow: 0, fontSize: 0, space: 0, colour: 0, border: 0 };
 
-/**
- * The pieces a view keeps of its own in place of a shell class: `{ selector, file, view, why }`. Each selector must
- * be a rule of `file` (under `webui/v2`).
- */
 export const KEPT = [
   {
     selector: '.ae-ctxbar',

@@ -1,4 +1,3 @@
-// The commands of manual mode: the owner drives a run with them, from the CLI or from the Web UI.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -17,21 +16,18 @@ import { listProviders } from '../../providers/index.mjs';
 
 const stateDir = (root) => path.join(root, '.claude', 'swarm');
 
-/** Ask the runner of run `key` to start no new ticket: it takes the file at its next queue scan. */
 export function requestDrain(root, key) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${key}.drain.json`), JSON.stringify({ t: new Date().toISOString() }));
 }
 
-/** Ask the runner of run `key` to run `k` tickets at once: it takes the file within a few seconds. */
 export function requestSlots(root, key, k) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${key}.slots.json`), JSON.stringify({ slots: k }));
 }
 
-/** Ask the runner of run `key` to run the gates of #`n` with `value` test files at once (a number, or `default`). */
 export function requestTestJobs(root, key, n, value) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
@@ -39,13 +35,6 @@ export function requestTestJobs(root, key, n, value) {
   writeFileSync(path.join(dir, `${key}.jobs-${n}.json`), JSON.stringify({ jobs }));
 }
 
-/**
- * Ask the runner of run `key` for another priority Provider (`priority`), backup switch (`backup`) or optimizer
- * switch (`optimizer`): it applies them from the next ticket attempt. A run that is not live takes them when it starts. Returns all that is pending.
- * @param {string} root
- * @param {string} key
- * @param {{ priority?: string, backup?: boolean, optimizer?: boolean }} change
- */
 export function requestProvider(root, key, { priority, backup, optimizer }) {
   const dir = stateDir(root);
   mkdirSync(dir, { recursive: true });
@@ -84,19 +73,16 @@ function provider(cfg, [key, ...a]) {
   console.log(`${key}: priority ${choice.priority ?? 'repo default'}, backup ${on ? 'on' : 'off'}${when}`);
 }
 
-/** Leave `request` for the runner of a stopped ticket. Returns the state of the ticket. */
 function requestResume(cfg, { command, key, n }, request) {
   const dir = stateDir(cfg.root);
   const T = readJson(path.join(dir, `${key}.json`))?.tickets[n];
   if (!T || !STOPPED.has(T.phase)) {
     throw new Error(`${command}: #${n} in ${key} is not a stopped ticket`);
   }
-  // A request file, not a state edit: a live runner would overwrite the edit. The runner applies it on load or at its next queue scan.
   writeFileSync(path.join(dir, `${key}.retry-${n}.json`), JSON.stringify(request));
   return T;
 }
 
-/** Mark a stopped ticket to resume on the next run, from the branches its stop kept. */
 function retry(cfg, [key, n, ...rest]) {
   const given = opt(rest, '--model');
   const model = given ? tierKey(given) : given;
@@ -109,7 +95,6 @@ function retry(cfg, [key, n, ...rest]) {
   );
 }
 
-/** Run the optimizer on a stopped ticket: its runner does it, so a dead or finished one starts again. */
 function split(cfg, [key, n]) {
   requestResume(cfg, { command: 'split', key, n }, { model: null, split: true });
   console.log(`#${n}: the runner starts the optimizer on its next queue scan`);
@@ -119,7 +104,6 @@ function split(cfg, [key, n]) {
   }
 }
 
-/** Take back an optimizer answer: the runner does it, so a dead or finished one starts again. */
 function undo(cfg, [key, n, id]) {
   const dir = stateDir(cfg.root);
   const state = key ? readJson(path.join(dir, `${key}.json`)) : null;
@@ -149,12 +133,10 @@ function slots(cfg, [key, count]) {
   if (!key || !(k > 0)) {
     throw new Error('slots needs a run key and a number, like: slots p115 3');
   }
-  // A request file, as for retry: the live runner takes it at its next queue scan.
   requestSlots(cfg.root, key, k);
   console.log(`${key}: ${k} slots within a few seconds; a new run uses swarm.slots or --slots`);
 }
 
-/** `test-jobs <key> <n> <m|default>`: set the test files at once for the gates of one ticket. */
 function testJobsCommand(cfg, [key, n, value]) {
   const cpus = availableParallelism();
   const m = Number(value);
@@ -168,10 +150,6 @@ function testJobsCommand(cfg, [key, n, value]) {
   console.log(`${key}: #${n} test files at once: ${value}; a live runner takes it within a few seconds`);
 }
 
-/**
- * `test-slots [--gates k] [--files m|default]`: print the live test-slot setting, or set `gates` and `files` and
- * print the new values. `--files default` removes the key; `m` is from 1 to the CPU count.
- */
 function testSlotsCommand(cfg, a) {
   const file = path.join(stateDir(cfg.root), 'test-slots.json');
   const next = { ...readJson(file) };
@@ -204,7 +182,6 @@ function testSlotsCommand(cfg, a) {
   console.log(JSON.stringify(testSlots(cfg.root)));
 }
 
-/** The pause file name that `<key>|--all` stands for. */
 function pauseTarget(cmd, target) {
   if (target === '--all') {
     return ALL;
@@ -232,7 +209,6 @@ function pause(cfg, [target, ...a]) {
   console.log(`${target}: ${request.mode} pause; ${what} (a live run takes it within 10 s)`);
 }
 
-/** `resume --all` removes every pause file; `resume <key>` that of one run. */
 function resume(cfg, [target]) {
   const key = pauseTarget('resume', target);
   const dir = stateDir(cfg.root);
@@ -244,7 +220,6 @@ function resume(cfg, [target]) {
   console.log(held ? `${target}: still paused by --all; run: resume --all` : `${target}: resumed`);
 }
 
-/** Set the `Unit:` line of issue `n` to `name`; `default` removes the line. */
 function unit(cfg, [n, name]) {
   if (!(Number(n) > 0) || !name) {
     throw new Error('unit needs an issue number and a unit name or "default", like: unit 12 ui');
@@ -252,7 +227,6 @@ function unit(cfg, [n, name]) {
   const { body } = getIssue(cfg, Number(n));
   const dir = mkdtempSync(path.join(tmpdir(), 'swarm-unit-'));
   try {
-    // A file, not an argument: a long issue text does not fit a Windows command line.
     const file = path.join(dir, 'body.md');
     writeFileSync(file, setUnitLine(body, name === 'default' ? null : name));
     gh(['issue', 'edit', String(n), '--repo', cfg.repo, '--body-file', file]);

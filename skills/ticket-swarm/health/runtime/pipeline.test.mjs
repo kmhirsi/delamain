@@ -11,7 +11,6 @@ const PIPELINE = 'docs/agents/pipeline.json';
 const BOARD = 'docs/agents/board.json';
 const json = (value) => JSON.stringify(value, null, 2);
 
-/** A valid base pipeline: the loop of today, with the reviewer as the review stage's agent. */
 const BASE = {
   version: 1,
   stages: [
@@ -43,7 +42,6 @@ const BASE = {
   back: { to: 'build', who: 'roles-in-findings' },
 };
 
-/** A review stage with the UI reviewer, as a unit adds it. */
 const uiStage = (agent) => ({
   id: 'ui-review',
   kind: 'review',
@@ -54,10 +52,6 @@ const uiStage = (agent) => ({
 const git = (cwd, args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: 'pipe' });
 const exec = (root) => (cmd, args) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: 'pipe' });
 
-/**
- * A git repo in a new temp folder. `agents` are the agent definitions in `.claude/agents`; `pipeline` and `board`
- * are the files written to `docs/agents`, as objects (null for none).
- */
 function repo({ agents = AGENTS, pipeline = null, board = null }) {
   const root = mkdtempSync(path.join(tmpdir(), 'pipeline-units-health-'));
   git(root, ['init', '-q']);
@@ -75,17 +69,14 @@ function repo({ agents = AGENTS, pipeline = null, board = null }) {
   return root;
 }
 
-/** The outcome rows of the pipeline health checks in the repo `root`: each check run, with its id. */
 function rowsOf(root) {
   const checks = pipelineChecks({ root, exec: exec(root) });
   assert.ok(Array.isArray(checks), 'pipelineChecks(ctx) returns a list of checks');
   return checks.map((check) => Object.assign({ id: check.id }, check.run(root, { exec: exec(root) })));
 }
 
-/** The rows that mention `unit`, in their text. */
 const rowsFor = (rows, unit) => rows.filter((row) => JSON.stringify(row).includes(unit));
 
-/** The rows that warn about the missing `swarm.shot`. */
 const shotWarnings = (rows) => rows.filter((row) => row.status === 'warn' && /swarm\.shot/u.test(JSON.stringify(row)));
 
 void test('a unit whose pipeline resolves and whose agents exist: its row passes', (t) => {

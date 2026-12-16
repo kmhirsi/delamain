@@ -15,7 +15,6 @@ const SECRET = 'TOP-SECRET-OUTSIDE-THE-PROOFS';
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true });
 
-/** A repo with branch `parent/267` and a secret file outside the proofs folder. */
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'proofs-'));
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -46,7 +45,6 @@ function addProof(root, { milestone = 'pr', attempt = 1, verdict = 'PASS', paren
   return dir;
 }
 
-/** The marker of a demo of milestone `pr`; it runs while it has no `endedAt` and its process lives. */
 function marker(root, head, over = {}) {
   const dir = path.join(root, '.tmp-demo', `p${PARENT}-pr`);
   mkdirSync(dir, { recursive: true });
@@ -57,7 +55,6 @@ function marker(root, head, over = {}) {
   );
 }
 
-/** A `spawn` that starts nothing: its child has the pid of this process, so it counts as alive. */
 function fakeSpawn() {
   const calls = [];
   const spawn = (command, args = [], options = {}) => {
@@ -76,7 +73,6 @@ function fakeSpawn() {
   return { spawn, demos };
 }
 
-/** Every object of `value` that has an `attempt`, in order, with the milestone it stands under. */
 function attemptsIn(value, milestone = null, out = []) {
   if (value === null || typeof value !== 'object') {
     return out;
@@ -199,9 +195,7 @@ void test('startDemo starts nothing while a demo runs for that head', async (t) 
   const { spawn, demos } = fakeSpawn();
   try {
     await startDemo(root, PARENT, 'pr', spawn);
-  } catch {
-    // A refusal may throw.
-  }
+  } catch {}
   assert.equal(demos().length, 0);
 });
 
@@ -220,7 +214,6 @@ async function server(t, root) {
   const started = await startServer({ root, port: 0, exec, spawn: fake.spawn, kill: () => null, home: root });
   t.after(() => started.close());
   const url = started.url.replace(/\/$/u, '');
-  /** GET with the path as written: `fetch` would resolve its dots. */
   const raw = (route) =>
     new Promise((resolve, reject) => {
       const { hostname, port } = new URL(url);

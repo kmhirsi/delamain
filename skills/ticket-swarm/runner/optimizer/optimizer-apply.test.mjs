@@ -1,4 +1,3 @@
-// Tests for applying the optimizer's answer to the tracker, with a fake tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -35,15 +34,10 @@ const splitAnswer = (over = {}) => ({
   action: 'split',
   reason: 'the ticket is too big for one run',
   model: '',
-  children: [
-    // The blocked child comes first: the links must not depend on the order of the answer.
-    child('save', ACCEPTANCE[1], { blockedBy: ['render'], model: 'tier1' }),
-    child('render', ACCEPTANCE[0]),
-  ],
+  children: [child('save', ACCEPTANCE[1], { blockedBy: ['render'], model: 'tier1' }), child('render', ACCEPTANCE[0])],
   ...over,
 });
 
-/** A write counter that throws once, at write `failAt` (1-based). */
 function writeCounter(failAt) {
   let writes = 0;
   return {
@@ -57,14 +51,12 @@ function writeCounter(failAt) {
   };
 }
 
-/** The issue `n`, which must exist. */
 function existing(issues, n) {
   const issue = issues.get(n);
   assert.ok(issue, `no issue #${n}`);
   return issue;
 }
 
-/** An in-memory tracker. `failAt` makes that write throw once, before it changes anything. */
 function fakeTracker({ failAt = 0 } = {}) {
   const issues = new Map([[SOURCE, { n: SOURCE, title: 'Source', body: SOURCE_BODY }]]);
   const parents = new Map();
@@ -140,7 +132,6 @@ function apply(tracker, answer) {
 const hasReport = (comments, reason) =>
   comments.some((c) => c.n === SOURCE && c.body.includes(reason) && c.body.includes('compactions: 7'));
 
-/** The full end state of the valid split of `splitAnswer`. */
 function assertApplied(tracker) {
   const { issues, parents, planned, links, comments } = tracker.state;
   assert.equal(issues.size, 3, 'two sub-issues and no other issue');
@@ -174,7 +165,6 @@ void test('a valid split makes the sub-issues, links, models, the Parent source 
   assertApplied(tracker);
 });
 
-/** An invalid answer must write nothing and log an error that matches `pattern`. */
 function rejects(what, answer, pattern) {
   void test(`an answer that ${what} changes nothing and logs the errors`, () => {
     const tracker = fakeTracker();
@@ -206,7 +196,6 @@ rejects('has no children', split([]), /children/u);
 rejects('has no reason', splitAnswer({ reason: '' }), /reason/u);
 rejects('plans an unknown model', { action: 'replan', model: 'gpt', reason: 'try it' }, /model/u);
 
-// A full apply makes 9 writes: 2 issues, 2 sub-issue links, 1 blocked-by link, 3 planned models, 1 comment.
 for (let failAt = 1; failAt <= 9; failAt++) {
   void test(`a second apply after write ${failAt} failed completes the split with no duplicate`, () => {
     const tracker = fakeTracker({ failAt });
@@ -264,7 +253,7 @@ void test('the agent definition exists and points to the rubric and the swarm lo
 void test('undo of a split closes the children and restores the source ticket', () => {
   const tracker = fakeTracker();
   const { children } = apply(tracker, splitAnswer());
-  tracker.closeIssue(SOURCE); // the run closes a split source
+  tracker.closeIssue(SOURCE);
   undoAnswer({ source: SOURCE, action: 'split', children, planned: 'Tier 2', tracker, log: () => null });
   const { planned, closed } = tracker.state;
   assert.deepEqual(

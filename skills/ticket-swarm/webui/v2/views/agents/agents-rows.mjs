@@ -1,5 +1,3 @@
-// The rows of the Agents view: one per agent with how it runs and its numbers of 30 days, and one per unit. The
-// styles are in `agents.css`. The import has no DOM access.
 import { tierKey } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { perRun } from './agent-settings.mjs';
@@ -7,11 +5,8 @@ import { capital, chip, glyph, money, pill, plogo } from './agents-marks.mjs';
 import { modelName, orb } from '../../shell/marks.mjs';
 
 const DASH = '–';
-/** The files a role with its own worktree writes. */
 const FILES = { coder: 'source and docs', tester: 'test files', merger: 'files in conflict' };
-/** The model of a role that does not climb the ladder and has no pin. */
 const OWN_MODEL = { optimizer: 'tier2' };
-/** The bar of the context at spawn is full at this many tokens, or at the largest value of the roster. */
 const FULL_CONTEXT = 32_000;
 
 const duration = (ms) => (ms < 60_000 ? `${Math.round(ms / 1000)}s` : `${Math.round(ms / 60_000)}m`);
@@ -20,16 +15,11 @@ const isNumber = (x) => typeof x === 'number' && Number.isFinite(x);
 const list = (v) => (Array.isArray(v) ? v : []);
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** The first sentence of a description that says what the agent does. */
 export function jobOf(description) {
   const all = (description ?? '').split(/(?<=\.)\s+/u);
   return all.find((line) => !/^(?:Ticket-swarm|Read-only|Used only)/u.test(line)) ?? description ?? '';
 }
 
-/**
- * The run settings of the agent definition `definition` in the pipeline `draft`: its entry of `agents`, with
- * what the unit `unit` sets over it.
- */
 export function settingsOf(draft, definition, unit = null) {
   const base = draft?.agents?.[definition];
   const own = unit ? draft?.profiles?.[unit]?.settings?.[definition] : null;
@@ -53,17 +43,12 @@ const CHIPS = {
   staticPrompt: (v) => (v ? 'static prompt' : 'dynamic prompt'),
 };
 
-/** One short text for each run setting of `settings` that the view knows. `names` are the Providers by id. */
 export function ownChips(settings, names = {}) {
   return Object.entries(settings ?? {})
     .filter(([key, value]) => Object.hasOwn(CHIPS, key) && value !== undefined && value !== null)
     .map(([key, value]) => CHIPS[key](value, names));
 }
 
-/**
- * What the unit `profile` changes, in one line: `−role` for a removed agent, `−stage` for a dropped stage,
- * `+stage after x` for an added one, the stages and agents it sets, and its ladder.
- */
 export function unitChanges(profile, models) {
   const added = list(profile?.add).map((e) => `+${e?.stage?.id} after ${e?.after}`);
   const more = Object.entries(profile?.agents ?? {}).flatMap(([id, agents]) =>
@@ -84,7 +69,6 @@ export function unitChanges(profile, models) {
 const row = (...kids) => h('span', { class: 'row' }, ...kids);
 const muted = (text) => h('span', { class: 'muted' }, text);
 
-/** Where the agent runs: the logo of its Provider, then the ladder, its pinned model or the session model. */
 function runsAt({ role, pinned }, provider, models) {
   const logo = plogo(provider);
   if (role === 'orchestrator') {
@@ -97,7 +81,6 @@ function runsAt({ role, pinned }, provider, models) {
   return row(logo, muted('ladder tier'));
 }
 
-/** The tokens of the first turn with their bar; a dash with no record of them. */
 function contextCell(tokens, full) {
   if (!isNumber(tokens)) {
     return h('span', { class: 'faint' }, DASH);
@@ -121,7 +104,6 @@ const numbersOf = ({ runs, meanMs, meanCost }) =>
     ? h('span', { class: 'num' }, `${runs} · ${duration(meanMs)} · ${money(meanCost)}`)
     : h('span', { class: 'faint' }, 'no run');
 
-/** Makes `el` a row that `open` opens, with the mouse and with the keyboard. */
 function opens(el, open) {
   el.setAttribute('role', 'button');
   el.setAttribute('tabindex', '0');
@@ -135,11 +117,6 @@ function opens(el, open) {
   return el;
 }
 
-/**
- * The row of one agent. `look` is `{ live, models, providers, active, draft, unit, full, selected }`: the agents
- * at work by role, the models and the Providers, the id of the default Provider, the pipeline draft with the
- * picked unit, the tokens of a full context bar and the role whose inspector is open.
- */
 function agentRow(entry, look, open) {
   const { role, description, access } = entry;
   const at = look.live[role];
@@ -178,7 +155,6 @@ function agentRow(entry, look, open) {
 
 const HEAD = ['', 'Agent', 'Runs at', 'Access', 'Context at spawn', 'Compact.', 'Runs · time · cost', 'Own settings'];
 
-/** The Agents card: one row per role of the roster. `open(role)` opens the inspector of an agent. */
 export function agentsCard(roles, look, open) {
   const most = Math.max(FULL_CONTEXT, ...roles.map((r) => (isNumber(r.spawnTokens) ? r.spawnTokens : 0)));
   const head = h(
@@ -204,7 +180,6 @@ export function agentsCard(roles, look, open) {
 
 const cell = (text, more = 'cut') => h('span', { class: more, title: text }, text);
 
-/** The numbers of a unit over 30 days, when the roster has them. */
 function unitNumbers(stat) {
   if (!stat || !(stat.tickets > 0)) {
     return h('span', { class: 'faint' }, DASH);
@@ -212,11 +187,6 @@ function unitNumbers(stat) {
   return h('span', { class: 'num' }, `${stat.tickets} tickets · ${money(stat.meanCost)} each`);
 }
 
-/**
- * The Units card: the default, then each unit of the pipeline `draft`. `picked` is the unit that the flow shows,
- * `stats` the numbers of the units by name when the roster has them, `pick(name)` shows a unit (null: the
- * default).
- */
 export function unitsCard({ draft, picked, models, stats = {} }, pick) {
   const units = Object.entries(draft?.profiles ?? {}).filter(([, profile]) => isObject(profile));
   const line = (name, cells, key) => {

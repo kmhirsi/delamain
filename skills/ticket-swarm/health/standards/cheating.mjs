@@ -1,5 +1,3 @@
-// The no-cheating checks of the standards on main: the gates cover every kind of check, the lint config is not
-// weakened, there is no suppression, and the coding standards doc exists.
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -7,7 +5,6 @@ import { configOf, result } from '../registry/shared.mjs';
 import { scanSuppressions } from '../suppressions.mjs';
 
 export const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
-/** The most suppressions the detail line lists. */
 const LISTED = 5;
 
 const require = createRequire(import.meta.url);
@@ -17,25 +14,19 @@ const read = (root, name) => {
   return existsSync(file) ? readFileSync(file, 'utf8') : null;
 };
 
-// --- the commands of the gates ---
-
-/** The package.json of the repo; empty with none. */
 const packageOf = (root) => JSON.parse(read(root, 'package.json') ?? '{}');
 
 const SCRIPT_CALL =
   /^(?:(?:npm|pnpm|yarn|bun)(?:\s+(?:run|run-script))?|node\s+--run)(?:\s+(?:-s|--silent))*\s+([\w:.-]+)/u;
-/** The runner of every `check:*` script (`skills/setup-coding-standards/check.mjs`). */
 const CHECK_RUNNER = /\bcheck\.mjs\b|\bdelamain\s+check\b/u;
 const GLOB_RUNNER = /\b(?:run-p|run-s|npm-run-all)\b/u;
 
-/** The script names that match `pattern`, where `*` is any text. */
 function matching(scripts, pattern) {
   const source = pattern.split('*').map((part) => part.replaceAll(/[.+?^${}()|[\]\\]/gu, '\\$&'));
   const re = new RegExp(`^${source.join('.*')}$`, 'u');
   return Object.keys(scripts).filter((name) => re.test(name));
 }
 
-/** The names of the scripts that one command runs, and the arguments it adds to them. */
 function called(command, scripts) {
   if (CHECK_RUNNER.test(command)) {
     const only = /--only[\s=]+([\w:,-]+)/u.exec(command)?.[1].split(',');
@@ -54,7 +45,6 @@ function called(command, scripts) {
   return { names: [name], extra: command.split(/\s--\s/u)[1] ?? '' };
 }
 
-/** The programs that `command` runs in the end, each script call replaced by the script. */
 function leaves(command, scripts, seen = new Set()) {
   return command
     .split(/&&|\|\||;|\|/u)
@@ -72,14 +62,11 @@ function leaves(command, scripts, seen = new Set()) {
     });
 }
 
-/** The programs of `swarm.checks`. */
 function gateLeaves(root) {
   const checks = [configOf(root)?.swarm?.checks ?? []].flat().filter((c) => typeof c === 'string');
   const scripts = packageOf(root).scripts ?? {};
   return checks.flatMap((command) => leaves(command, scripts));
 }
-
-// --- gates-cover ---
 
 const GATES = {
   format:
@@ -90,7 +77,6 @@ const GATES = {
   types: /(?:^|[\s/])(?:tsc|vue-tsc|tsgo|mypy|pyright|svelte-check)(?=\s|$)|--type-?check\b|\bastro\s+check\b/u,
 };
 
-/** A tsconfig, or a jsconfig that checks its JavaScript. */
 const typed = (root) =>
   existsSync(path.join(root, 'tsconfig.json')) ||
   /^[^/\n]*"checkJs"\s*:\s*true/mu.test(read(root, 'jsconfig.json') ?? '');
@@ -106,8 +92,6 @@ function gatesCover(root) {
     ? result('fail', `swarm.checks does not cover: ${missing.join(', ')}`, { open: 'docs/agents/board.json' })
     : result('pass', `swarm.checks covers ${wanted.join(', ')}`);
 }
-
-// --- lint-strict ---
 
 const LINT_CONFIGS = [
   '.oxlintrc.json',
@@ -125,7 +109,6 @@ const keyOf = (property) => String(property.key?.name ?? property.key?.value ?? 
 const propertiesOf = (node) => (node?.type === 'ObjectExpression' ? node.properties.filter((p) => p.key) : []);
 const valueOf = (node, key) => propertiesOf(node).find((p) => keyOf(p) === key)?.value;
 
-/** The severity a rule value sets; undefined when it sets none. */
 function severity(node) {
   if (node?.type === 'ArrayExpression') {
     return severity(node.elements[0]);
@@ -136,7 +119,6 @@ function severity(node) {
   return node?.type === 'TemplateLiteral' ? node.quasis[0].value.cooked : node?.value;
 }
 
-/** The weakened entries of a `rules` or `categories` object. A biome rule group nests one level. */
 function weakEntries(node, prefix) {
   return propertiesOf(node).flatMap((property) => {
     const name = `${prefix}${keyOf(property)}`;
@@ -152,7 +134,6 @@ function weakEntries(node, prefix) {
   });
 }
 
-/** The files an override applies to; '' for none. */
 function scopeOf(node) {
   const files = valueOf(node, 'files') ?? valueOf(node, 'includes') ?? valueOf(node, 'include');
   const nodes = files?.type === 'ArrayExpression' ? files.elements : [files];
@@ -162,7 +143,6 @@ function scopeOf(node) {
     .join(' ');
 }
 
-/** The weakened rules anywhere below the syntax node `node`. */
 function weakened(node, oxlint, scope = '') {
   if (Array.isArray(node)) {
     return node.flatMap((child) => weakened(child, oxlint, scope));
@@ -189,7 +169,6 @@ function weakened(node, oxlint, scope = '') {
   return node.type === 'ObjectExpression' ? [...found, ...children] : children;
 }
 
-/** The syntax tree of a lint config. JSON, with or without comments, reads as an expression. */
 function treeOf(name, text) {
   const script = /\.[cm]?[jt]s$/u.test(name);
   const { parseSync } = require('oxc-parser');
@@ -200,7 +179,6 @@ function treeOf(name, text) {
   return program;
 }
 
-/** The lint configs of the repo root, each as `{ name, tree }`; `tree` is null for YAML, which is not read. */
 function lintConfigs(root) {
   const found = LINT_CONFIGS.flatMap((name) => {
     const text = read(root, name);
@@ -222,7 +200,6 @@ const LINTERS = [
 
 const lints = (programs) => programs.filter((program) => LINTERS.some(({ re }) => re.test(program)));
 
-/** The lint programs of the gates; with none there, those of the `check:*` and `lint` scripts. */
 function lintPrograms(root) {
   const gates = lints(gateLeaves(root));
   if (gates.length > 0) {
@@ -233,7 +210,6 @@ function lintPrograms(root) {
   return lints(names.flatMap((name) => leaves(String(scripts[name]), scripts)));
 }
 
-/** The oxlint config option that denies warnings with no flag. */
 const deniesByConfig = (configs) =>
   configs.some(({ tree }) => {
     const options = valueOf(tree?.body[0]?.expression?.expression ?? tree?.body[0]?.expression, 'options');
@@ -267,8 +243,6 @@ function lintStrict(root) {
     : result('warn', 'no lint command denies warnings', { skill: '/setup-coding-standards' });
 }
 
-// --- suppressions and the doc ---
-
 function suppressions(root) {
   let hits;
   try {
@@ -280,7 +254,7 @@ function suppressions(root) {
     throw error;
   }
   if (hits.length === 0) {
-    return result('pass', 'no suppression');
+    return result('pass', 'no suppression or comment');
   }
   const shown = hits.slice(0, LISTED).map(({ file, line }) => `${file}:${line}`);
   const more = hits.length > LISTED ? ` and ${hits.length - LISTED} more` : '';
@@ -299,6 +273,6 @@ const check = (id, title, run, blocking = false) => ({ id, group: 'standards', t
 export const cheatingChecks = [
   check('gates-cover', 'Gates cover format, lint, tests and types', gatesCover),
   check('lint-strict', 'Lint rules not weakened', lintStrict),
-  check('suppressions', 'No suppressions', suppressions, true),
+  check('suppressions', 'No suppressions or comments', suppressions, true),
   check('coding-standards-doc', 'Coding standards doc', codingStandardsDoc),
 ];

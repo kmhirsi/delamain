@@ -1,5 +1,3 @@
-// The switch of the default Provider of a repo, which the orchestrator settings make: the runs, orchestrators and
-// Plan sessions that ran on the old default keep it.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { configPath } from '../../../update-gh-board/board.mjs';
@@ -7,7 +5,6 @@ import { DEFAULT_PROVIDER, listProviders } from '../../providers/index.mjs';
 import { listFiles, readJson } from '../../runner/interface-files.mjs';
 import { pinSessions } from '../plan/webui-plan.mjs';
 
-/** Move the flat `swarm.modelMap` and `swarm.coAuthor` to Provider `old`; its own keys win. */
 function scopeOverrides(swarm, old) {
   for (const kind of ['modelMap', 'coAuthor']) {
     if (swarm[kind] !== undefined) {
@@ -19,7 +16,6 @@ function scopeOverrides(swarm, old) {
   }
 }
 
-/** A run or Orchestrator record saved with no Provider ran on the default `old`: it keeps it. */
 function pinRecords(root, old) {
   const runs = path.join(root, '.claude', 'swarm');
   for (const dir of [runs, path.join(runs, 'orch')]) {
@@ -33,7 +29,6 @@ function pinRecords(root, old) {
   }
 }
 
-/** Make `id` the `swarm.provider` of the board config of repo `root`; throws on an unknown id. */
 export function setDefaultProvider(root, id, { home } = {}) {
   if (!listProviders().includes(id)) {
     throw new Error(`The provider must be one of ${listProviders().join(', ')}.`);

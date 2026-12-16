@@ -1,4 +1,3 @@
-// The tier vocabulary: the keys and the board names.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TIERS, asTier, tierKey, tierTitle } from './tiers.mjs';

@@ -1,5 +1,3 @@
-// The slow tests; the fast ones are in gates.test.mjs.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,7 +13,6 @@ import { defaultPipeline } from '../pipeline/pipeline.mjs';
 void test('a locked check that hangs is killed at its time limit and exits 124', (t) => {
   const swarm = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
   const hang = `node -e "setInterval(() => {}, 1000)"`;
-  // A repo of its own: from this checkout the lock would record in the real `.claude/swarm`, as the running ticket.
   const cwd = mkdtempSync(path.join(tmpdir(), 'gates-hang-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(?:GIT|SWARM)_/u.test(name)));
@@ -26,13 +23,11 @@ void test('a locked check that hangs is killed at its time limit and exits 124',
     encoding: 'utf8',
     timeout: 120e3,
   });
-  // The lock ends the check, not the time limit of this test: on a loaded machine node starts late.
   assert.equal(r.error, undefined, 'the check ran to the time limit of the test');
   assert.equal(r.status, TIMED_OUT);
   assert.match(r.stderr, /ran over 0\.02 min and was killed/u);
 });
 
-/** Ticket 1 in its own new repo, so its lock, its lock records and its wait files belong to this test alone. */
 function gateRepo(t, { cmd, name }) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gate-test-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -51,7 +46,6 @@ function gateRepo(t, { cmd, name }) {
   });
   const run = () => self.runCheck(1, root, { cmd });
   const waits = path.join(swarm, 'lock-wait');
-  /** True while a call for a lock of this repo waits. */
   const waiting = () => existsSync(waits) && readdirSync(waits).some((f) => f.endsWith('.json'));
   const records = () =>
     readFileSync(path.join(swarm, 'locks.jsonl'), 'utf8')
@@ -61,7 +55,6 @@ function gateRepo(t, { cmd, name }) {
   return { root, lines, run, waiting, records, self };
 }
 
-/** Every file under `dir`, relative to it. */
 function filesUnder(dir, sub = '') {
   return readdirSync(path.join(dir, sub), { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? filesUnder(dir, path.join(sub, e.name)) : [path.join(sub, e.name)],
@@ -101,7 +94,6 @@ void test('a gate whose command prints progress lines writes a count progress fi
   assert.match(repo.lines.at(-1), /^#1 check ok \(\d+s\): node print-progress\.mjs(?: \(full gate\))?$/u);
 });
 
-/** Wait until `done()` is true. The limit is wide: a loaded machine starts a process late. */
 async function until(done, what) {
   const end = Date.now() + 60e3;
   for await (const _ of loopWhile(() => !done() && Date.now() < end)) {
@@ -110,7 +102,6 @@ async function until(done, what) {
   assert.ok(done(), what);
 }
 
-/** Hold the lock `name` of the repo at `root` until `leave()`, or until the test ends. */
 function holdLock(t, name, root) {
   const gate = Promise.withResolvers();
   const state = { entered: false, leave: gate.resolve };
@@ -129,10 +120,6 @@ function holdLock(t, name, root) {
   return state;
 }
 
-/**
- * Run the gate of `repo` while the test holds its lock `name`, and let go `HELD_MS` after the gate began to wait:
- * the wait does not depend on how fast the gate process starts. Returns the time the whole gate took.
- */
 async function runBehindHolder(t, repo, name) {
   const holder = holdLock(t, name, repo.root);
   await until(() => holder.entered, 'the test holds the lock');
@@ -147,7 +134,6 @@ async function runBehindHolder(t, repo, name) {
 
 const HELD_MS = 1500;
 
-/** The record of the gate of ticket 1, not that of the holder. */
 const gateRecord = (repo) => repo.records().find((r) => r.ticket === 1);
 
 void test('a gate that waited for its lock logs the test and the wait time apart', async (t) => {
@@ -161,7 +147,6 @@ void test('a gate that waited for its lock logs the test and the wait time apart
   assert.equal(gate?.by, 'runner', 'the runner records its ticket and itself');
   assert.ok(gate.waitedMs >= HELD_MS, `the gate waited ${gate.waitedMs}`);
   assert.ok(Number(waited) >= 1, line);
-  // The test time leaves the wait out, however long the gate process took to start.
   assert.ok(Number(tests) <= Math.ceil((elapsed - gate.waitedMs) / 1000), `${line} in ${elapsed} ms`);
 });
 
@@ -206,7 +191,7 @@ void test('with 2 lock slots a third gate waits while two hold the lock', async 
   await until(() => second.entered, 'the second holds it at the same time');
   const third = repo.run();
   await until(repo.waiting, 'the third gate waits');
-  await sleep(2500); // longer than one poll of the lock
+  await sleep(2500);
   assert.deepEqual(repo.lines, [], 'it has not run');
   second.leave();
   assert.equal(await third, null);
@@ -222,7 +207,6 @@ void test('a gate that did not wait logs one time', async (t) => {
 
 const gitIn = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' }).stdout.trim();
 
-/** The gate script: appends its arguments, one JSON line per run, to `runs.jsonl` next to it. */
 const GATE_SCRIPT = `
 import { appendFileSync } from 'node:fs';
 import path from 'node:path';
@@ -240,7 +224,6 @@ const REPO_FILES = {
   'lib/c.test.mjs': "import { test } from 'node:test';\nimport { c } from './c.mjs';\ntest('c', () => c);\n",
 };
 
-/** A temp repo on branch `ticket/1`, cut from `base` which holds `files`, and the gate script outside it. */
 function ticketRepo(t, files) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gate-affected-'));
   const tools = mkdtempSync(path.join(tmpdir(), 'swarm-gate-script-'));
@@ -278,7 +261,6 @@ function commitAll(root, message) {
   gitIn(root, 'commit', '-q', '-m', message);
 }
 
-/** The gates of ticket 1 in `root` with the swarm config `sw`. Returns them and their event lines. */
 function gatesOf(root, sw, { base = 'base' } = {}) {
   const lines = [];
   const T = { rows: [], findings: [] };
@@ -302,7 +284,6 @@ function gatesOf(root, sw, { base = 'base' } = {}) {
   return { self, lines, failures };
 }
 
-/** The argument lists of the runs of the gate script in `tools`. */
 function scriptRuns(tools) {
   const log = path.join(tools, 'runs.jsonl');
   return existsSync(log)
@@ -315,11 +296,6 @@ function scriptRuns(tools) {
 
 const TIER = { model: 'sonnet', effort: 'low' };
 
-/**
- * Run the gate stage of ticket 1 in a temp repo whose HEAD changes `changed` against branch `base`. The stage runs
- * a test gate and a second gate; `affected` maps the test gate to its affected form, or is left out.
- * Returns the event lines, the gate runs (argument lists) and the stage result.
- */
 async function gateStageOf(t, { changed, affected }) {
   const { root, tools, script } = ticketRepo(t, REPO_FILES);
   writeFiles(root, Object.fromEntries(changed.map((f) => [f, `${REPO_FILES[f]}// changed\n`])));
@@ -393,10 +369,6 @@ const E2E_FILES = {
   'e2e/base-only.e2e.test.mjs': '// base\n',
 };
 
-/**
- * A ticket repo with the two gate levels: `checks` runs the gate script with `all`, `ticketChecks` with `unit {e2e}`.
- * `change(root)` makes the diff of the ticket.
- */
 function twoLevels(t, change) {
   const { root, tools, script } = ticketRepo(t, E2E_FILES);
   change(root);
@@ -413,7 +385,6 @@ function twoLevels(t, change) {
   return { root, tools, script, sw };
 }
 
-/** Run the gate stage of the default pipeline of `sw`. */
 async function ticketGate(root, sw, options) {
   const { self, lines } = gatesOf(root, sw, options);
   const stage = defaultPipeline(sw).stages.find((s) => s.kind === 'gates');
@@ -422,7 +393,6 @@ async function ticketGate(root, sw, options) {
   return lines;
 }
 
-/** The log lines without the path of the gate script. */
 const levelsOf = (lines, script) => lines.map((l) => l.replaceAll(script, ''));
 
 void test('{e2e} holds the end-to-end files the ticket added or changed, and the ticket gate says so', async (t) => {
@@ -496,10 +466,6 @@ if (!existsSync(mark)) {
   assert.match(readFileSync(path.join(root, '.claude', 'swarm', 'locks.jsonl'), 'utf8'), /"gates"/u);
 });
 
-/**
- * A rerun gate whose first run fails and names `lib/a.test.mjs` as `node --test` does. `retest` is a script that
- * exits 0 when `pass`, else 1 and names the test that fails alone, and records its arguments in `retest.args`.
- */
 function retestRepo(t, pass) {
   const { root, tools, sw } = twoLevels(t, (dir) => writeFiles(dir, { 'lib/a.mjs': 'export const a = 2;\n' }));
   const gate = path.join(tools, 'gate.mjs');
@@ -554,7 +520,6 @@ void test('a failed rerun gate whose failed test files fail again alone fails wi
   assert.match(failures[0].tail, /lib\\a\.test\.mjs:7:1/u, 'the finding is the output of the files run alone');
 });
 
-/** A repo with one commit and a fake check that appends to `runs.log` each time it runs. */
 function cacheRepo(t, { nocache = [] } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'swarm-gate-cache-run-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -630,7 +595,6 @@ void test('a command starting with a nocache entry always runs', async (t) => {
   assert.ok(!r.lines.some((l) => l.includes('same tree, cached')));
 });
 
-/** A gate command that records the `SWARM_TEST_JOBS` it sees, or `unset`. */
 function jobsRepo(t) {
   const repo = gateRepo(t, { cmd: 'node jobs.mjs', name: 'plain' });
   writeFileSync(
@@ -657,7 +621,6 @@ function jobsRepo(t) {
 
 void test('a gate command sees SWARM_TEST_JOBS from test-slots.json, read on each gate', async (t) => {
   const { set, seen } = jobsRepo(t);
-  // Slots are capped at the CPU count, so the values fit this machine.
   const first = Math.min(4, availableParallelism());
   const second = Math.min(2, availableParallelism());
   assert.equal(await seen(), 'unset');

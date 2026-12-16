@@ -1,5 +1,3 @@
-// The tickets of the Web UI view model, from the state, the log and the board, the detail of one ticket, and the
-// edit and the proposed fix of a ticket that has not started.
 import { spawn as nodeSpawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -31,13 +29,8 @@ import { readdirSync } from 'node:fs';
 
 export { gateOf } from './webui-gate-progress.mjs';
 
-/** Every tier, tier1 medium first. */
 const LADDER = Array.from({ length: TIERS.length * 3 }, (_, i) => tierAt(TIERS[0], i));
 
-/**
- * The tickets of a state. One that was closed on GitHub shows `closed`: the state keeps the phase it had when
- * the run ended. A live runner still works on its tickets, so there only a stopped one changes.
- */
 export function ticketStates(state, { live, closed }) {
   const entries = Object.entries(state?.tickets ?? {}).filter(([, T]) => T && typeof T === 'object');
   return Object.fromEntries(
@@ -48,16 +41,13 @@ export function ticketStates(state, { live, closed }) {
   );
 }
 
-/** What the Web UI draws of the pipeline copy in `state`, a run's. */
 export const runPipeline = (state) => webuiPipeline(state?.pipeline);
 
-/** The place of a tier on the ladder: tier1 medium is 0, tier3 xhigh is 8. Null for no known tier. */
 function ladderIndex(tier) {
   const i = LADDER.findIndex((t) => t.model === asTier(tier?.model) && t.effort === tier.effort);
   return i === -1 ? null : i;
 }
 
-/** The tier of the last logged round; before the first round, the one the board's planned model gives. */
 function ticketTier(logged, T, planned) {
   if (logged || !tierKey(planned)) {
     return logged;
@@ -65,7 +55,6 @@ function ticketTier(logged, T, planned) {
   return ladderTier({ failures: T.failures ?? 0, restart: T.restart }, planned);
 }
 
-/** The ticket `key` of a run; with `dir`, `run` and `now`, its live gate from the progress file. */
 export function ticketModel(lines, [key, T], cards, { dir, run, now = Date.now(), read } = {}) {
   const n = Number(key);
   const gate = gateFile(T, n, { dir, run, now, read });
@@ -90,15 +79,12 @@ export function ticketModel(lines, [key, T], cards, { dir, run, now = Date.now()
     ...(T.waited && { waited: T.waited }),
     ...(gate && { gate }),
     ...(T.provider && { attempts: attemptsOf(T) }),
-    // The resolved pipeline of the ticket: without the roles that its profiles remove.
     ...(T.pipeline && { pipeline: webuiPipeline(T.pipeline) }),
   };
 }
 
-/** The diff of the inspector shows at most this many lines. */
 const DIFF_LINES = 2000;
 
-/** The lines of the section `## <title>` of an issue body. */
 function section(body, title) {
   const lines = body.split(/\r?\n/u);
   const heading = new RegExp(String.raw`^#+\s+${title}\s*$`, 'iu');
@@ -111,7 +97,6 @@ function section(body, title) {
   return end === -1 ? rest : rest.slice(0, end);
 }
 
-/** The list items of the acceptance section, a wrapped item joined; `checked` is its box in the text. */
 function acceptanceItems(body) {
   const items = [];
   let open = false;
@@ -129,13 +114,8 @@ function acceptanceItems(body) {
   return items;
 }
 
-/** A review passed the round, or failed it with findings, also softly. A stop in the review leaves none. */
 const isReview = (round) => round.verdict === 'pass' || (round.stage === 'review' && round.findings?.length > 0);
 
-/**
- * The acceptance list, ticked by the last review: a PASS ticks all of it, a FAIL each item that no finding
- * of that review names. With no review, the box of the text counts.
- */
 function acceptanceOf(body, T) {
   const last = roundHistory(T).findLast((round) => isReview(round));
   const passed = T?.phase === 'done' || last?.verdict === 'pass';
@@ -147,7 +127,6 @@ function acceptanceOf(body, T) {
   });
 }
 
-/** The JSON object in the output of a command; null when there is none. */
 function jsonIn(text) {
   try {
     return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
@@ -156,29 +135,23 @@ function jsonIn(text) {
   }
 }
 
-/** The issue `n` from `board.mjs issue`; with `error` when it cannot be read. */
 async function readIssue(exec, n) {
   let streamed = '';
   const { code, out = '' } = await exec(['board.mjs', 'issue', String(n)], (chunk) => {
     streamed += chunk;
   });
-  // `out` keeps only the end of a long output.
   const text = streamed.length > out.length ? streamed : out;
   const issue = code === 0 ? jsonIn(text) : null;
   return issue ?? { error: `The ticket text was not read: ${text.trim().slice(-300) || `exit ${code}`}` };
 }
 
-/** The board statuses of a ticket that waits for its start. */
 const WAITING = new Set(['Todo', 'Backlog', 'Ready']);
 
-/** Whether a stage of the ticket started, by its run state. */
 const started = (T) =>
   Boolean(T && ((T.phase && T.phase !== 'new') || T.rounds || T.step || T.history?.length || T.switches?.length));
 
-/** The parent of run `key`; null when there is none. */
 const parentOf = (key, state) => Number(/^p(?<n>\d+)$/u.exec(key)?.groups.n ?? state?.parent) || null;
 
-/** The tickets of the parent from `board.mjs json`; null when they cannot be read. */
 async function siblingsOf(exec, parent) {
   if (!parent) {
     return null;
@@ -187,10 +160,6 @@ async function siblingsOf(exec, parent) {
   return (code === 0 ? jsonIn(out)?.children : null) ?? null;
 }
 
-/**
- * The issue `n` with its board `status` and `planned` model. An issue output without them takes those of the
- * parent's board. `siblings` is set when that board was read.
- */
 async function boardIssue({ exec, n, parent }) {
   const issue = await readIssue(exec, n);
   if (issue.error || issue.status !== undefined) {
@@ -223,7 +192,6 @@ async function briefOf({ exec, n, T, parent, lessons, units }) {
   };
 }
 
-/** The arguments of `git diff` for the integration branch; after it landed, for its commit. Null for neither. */
 async function diffRange(root, n, { base, commit }) {
   const exists = async (ref) => (await git(root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`)) !== '';
   const branch = `ticket/${n}`;
@@ -242,14 +210,12 @@ async function diffOf(root, n, state) {
   return { text: lines.slice(0, DIFF_LINES).join('\n'), cut: lines.length > DIFF_LINES };
 }
 
-/** The round that ran when a stream was last written: the last one that had started then. */
 function roundAt(T, ms) {
   const history = roundHistory(T);
   const found = history.findLast((r) => Date.parse(r.startedAt) <= ms) ?? history[0];
   return found?.round ?? T?.rounds ?? 1;
 }
 
-/** The agent streams of ticket `n` in run `key`, with those of earlier rounds in `old/`. */
 function transcriptsOf({ root, key }, n, T) {
   const name = new RegExp(String.raw`^${n}-(?<role>[a-z]+)(?:-[a-z\d]+)?(?:\.\d+)?\.jsonl$`, 'u');
   const found = ['', 'old'].flatMap((sub) => {
@@ -266,7 +232,6 @@ function transcriptsOf({ root, key }, n, T) {
   return found.toSorted((a, b) => a.round - b.round || a.path.localeCompare(b.path));
 }
 
-/** The checked ticket number and run key, with the state of the run. A run `p<parent>` may have no state yet. */
 function target({ root, key, n }) {
   if (!/^[1-9]\d{0,8}$/u.test(String(n))) {
     throw new ActionError('The ticket must be a number.');
@@ -282,11 +247,6 @@ function target({ root, key, n }) {
   return { number, state, T: state?.tickets?.[number], parent: parentOf(key, state) };
 }
 
-/**
- * The brief, diff and transcripts of ticket `n` of run `key`. `exec` runs `board.mjs`; `home` holds the lessons
- * for all repos. Throws an `ActionError` for bad input.
- * @param {{ root: string, key: unknown, n: unknown, exec: import('../server/webui-control.mjs').Exec, home?: string }} input
- */
 export async function ticketDetail({ root, key, n, exec, home = homedir() }) {
   const { number, state, T, parent } = target({ root, key, n });
   const lessons = listLessons({ root, home });
@@ -307,7 +267,6 @@ export async function ticketDetail({ root, key, n, exec, home = homedir() }) {
   };
 }
 
-/** The URL that serves the PNG `file` of the UI check (a path in the repo or an absolute one inside it). */
 function imageUrl(root, file) {
   if (!file) {
     return null;
@@ -316,7 +275,6 @@ function imageUrl(root, file) {
   return `/ticket/ui-image?${new URLSearchParams({ path: rel.split(path.sep).join('/') })}`;
 }
 
-/** The round folders of ticket `n` in run `key`, as numbers. */
 function shotRounds(dir) {
   try {
     return readdirSync(dir)
@@ -327,7 +285,6 @@ function shotRounds(dir) {
   }
 }
 
-/** The run key whose shots hold ticket `n`: the last by name. Null for none. */
 function runOfShots(root, n) {
   try {
     const dir = path.join(root, '.claude', 'swarm', 'shots');
@@ -342,7 +299,6 @@ function runOfShots(root, n) {
   }
 }
 
-/** The UI reviewer of round `round` from the history of the ticket: `{ name, model, costUsd }` or null. */
 function reviewerOf(T, round) {
   const agent = roundHistory(T)
     .find((r) => r.round === round)
@@ -350,10 +306,6 @@ function reviewerOf(T, round) {
   return agent ? { name: agent.role, model: agent.model ?? null, costUsd: agent.costUsd ?? null } : null;
 }
 
-/**
- * The results of the UI check of ticket `n` in run `key`: the last round, or `round`. Null before the first.
- * @returns {{ round: number, verdict: 'PASS' | 'FAIL', reviewer: object | null, screens: object[] } | null}
- */
 export function uiCheckOf({ root, key: given, n, round }) {
   const key = given ?? runOfShots(root, n);
   if (!key) {
@@ -392,7 +344,6 @@ export function uiCheckOf({ root, key: given, n, round }) {
 
 const refuse = (status, message) => Object.assign(new ActionError(message), { status });
 
-/** The checked fields of an edit: only those it has. */
 function checkEdit(edit, n) {
   const out = {};
   try {
@@ -406,7 +357,6 @@ function checkEdit(edit, n) {
       out.model = modelField(edit.model, 'the ticket');
     }
     if (edit?.unit !== undefined) {
-      // An empty unit removes the line.
       out.unit = unitField(edit.unit, 'the ticket') || null;
     }
   } catch (error) {
@@ -425,7 +375,6 @@ function checkEdit(edit, n) {
   return out;
 }
 
-/** The path of a loop of blockers through ticket `n`, as `[n, …, n]`; null for none. */
 function loopThrough(n, blockersOf) {
   const seen = new Set();
   const walk = (at, trail) => {
@@ -455,7 +404,6 @@ function checkLoop({ n, blockedBy, siblings }) {
   }
 }
 
-/** `edit` with its unit written as the `Unit:` line of the new text, or of the text of the issue. */
 function withUnitLine(edit, issue) {
   if (edit.unit === undefined) {
     return edit;
@@ -471,7 +419,6 @@ function withUnitLine(edit, issue) {
   return { ...edit, body };
 }
 
-/** The commands that write `edit` of ticket `n`; `was` are its blockers now. */
 function editCommands({ root, n, edit, was }) {
   const gh = ['gh', 'issue', 'edit', String(n), ...repoArgs(root)];
   const commands = [];
@@ -499,15 +446,6 @@ function editCommands({ root, n, edit, was }) {
   return commands;
 }
 
-/**
- * Saves `edit` of ticket `n` of run `key` on GitHub. `updatedAt` is the issue time the brief was read with. All
- * checks come before the first write. Throws an `ActionError` with `status`: 400 for a refused edit, 409 when the
- * issue changed since, 502 when a write failed.
- * @param {{ root: string, key: unknown, n: unknown, updatedAt: unknown,
- *   edit: { title?: string, body?: string, model?: string, unit?: string | null, blockedBy?: number[] },
- *   exec: import('../server/webui-control.mjs').Exec }} input
- * @returns {Promise<{ number: number }>}
- */
 export async function editTicket({ root, key, n, edit, updatedAt, exec }) {
   let found;
   try {
@@ -550,10 +488,8 @@ export async function editTicket({ root, key, n, edit, updatedAt, exec }) {
   return { number };
 }
 
-/** The longest the call of a fix may run. */
 const FIX_MS = 5 * 60e3;
 
-/** The message of the call that fixes the warnings of a ticket; `spec` is the parent issue body. */
 function fixMessage({ n, title, body, found, spec }) {
   return [
     `Fix the warnings of ticket #${n} "${title}". You may read the code; change nothing.`,
@@ -565,7 +501,6 @@ function fixMessage({ n, title, body, found, spec }) {
   ].join('\n');
 }
 
-/** The ticket text of a turn; throws when the turn failed or gave none. */
 function proposalOf({ result, timedOut }) {
   const failed = !result || result.is_error || result.status === 'error' || result.status === 'failed' || result.error;
   const text = typeof result?.result === 'string' ? result.result.trim() : '';
@@ -584,14 +519,6 @@ function proposalOf({ result, timedOut }) {
   }
 }
 
-/**
- * The text that one read-only agent call proposes to clear the warnings of ticket `n` of run `key`. It writes
- * nothing. Throws an `ActionError` with `status`: 400 for a ticket with no warning or one that cannot be edited,
- * 502 when a read or the call failed.
- * @param {{ root: string, key: unknown, n: unknown, exec: import('../server/webui-control.mjs').Exec, spawn?: Function,
- *   home?: string, ms?: number }} input
- * @returns {Promise<{ body: string }>}
- */
 export async function fixTicket({ root, key, n, exec, spawn = nodeSpawn, home = homedir(), ms = FIX_MS }) {
   let found;
   try {

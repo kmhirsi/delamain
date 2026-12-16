@@ -1,5 +1,3 @@
-// Tests for when the runner starts a demo at a ready Human ticket (#274): once per head, never with an open
-// blocker, never for a Human ticket with no built sibling to show, and never with `swarm.demonstrator` off.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { demoDue } from '../loop/loop.mjs';
@@ -7,13 +5,10 @@ import { demoDue } from '../loop/loop.mjs';
 const HEAD = 'a'.repeat(40);
 const NEXT_HEAD = 'b'.repeat(40);
 
-/** A run state as the loop keeps it: a fresh run of parent 267 with no tickets yet. */
 const freshState = () => ({ key: 'p267', base: 'c'.repeat(40), tickets: {} });
 
-/** The children of parent 267: the Human ticket 300 and the built ticket 299 that blocks it. */
 const SIBLINGS = new Set([299, 300]);
 
-/** An open Human child of the parent, blocked only by its closed sibling 299. */
 const humanTicket = (over = {}) => ({
   n: 300,
   state: 'OPEN',
@@ -23,10 +18,6 @@ const humanTicket = (over = {}) => ({
   ...over,
 });
 
-/**
- * One loop tick: ask `demoDue`, and when it says due, record the head the way the loop does
- * (`state.demos[n] = head`) before the next tick.
- */
 const tick = (state, issue, head, on = true) => {
   const due = demoDue(state, issue, { on, head, siblings: SIBLINGS });
   if (due) {

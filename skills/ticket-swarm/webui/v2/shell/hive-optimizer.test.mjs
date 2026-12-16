@@ -1,6 +1,3 @@
-// cspell:words gpgsign
-// The optimizer at work in the Web UI: the hive cell, the feed and timeline rows, Undo and the spend line. The runner
-// writes the files (`optimize` with a fake `claude` and a fake tracker); the views are read back from them.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -15,7 +12,6 @@ import { snapshot } from '../../model/webui-model.mjs';
 import { orchestrators } from '../../orchestrators/webui-orch.mjs';
 import { spendModel } from '../../model/webui-usage.mjs';
 
-// The orb engine is served by the Web UI server: here it draws nothing.
 const ENGINE = `export const MODE_FRAMES = { m: () => ({ dots: [], lines: [] }) };
 export const resolvePreset = () => ({ mode: 'm', speed: 1, opts: {} });`;
 registerHooks({
@@ -25,14 +21,11 @@ registerHooks({
       : next(specifier, context),
 });
 
-// No GIT_* variable, so git works on the temporary repo (also inside a commit hook).
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_') || name === 'CLAUDE_BIN' || name === 'SWARM_EFFORT') {
     Reflect.deleteProperty(process.env, name);
   }
 }
-
-// --- a small DOM ---
 
 const nothing = () => {};
 
@@ -151,7 +144,6 @@ class FakeEl {
     this.append(...kids);
   }
 
-  /** Only `.class`, `:scope > .class` and `:scope > :not(.class)`. */
   querySelectorAll(selector) {
     const not = /:not\(\.([\w-]+)\)/u.exec(selector)?.[1];
     const name = /\.([\w-]+)/u.exec(selector)?.[1];
@@ -204,15 +196,12 @@ const { timeline } = await import('../views/inspector/timeline.mjs');
 
 const all = (el) => [el, ...el.children.flatMap((c) => all(c))];
 
-/** The rows of `el` for the answer with reason `text`: the innermost elements with that reason and the trigger. */
 const rowsWith = (el, text) => {
   const holds = (e) => e.textContent.includes(text) && TRIGGER.test(e.textContent);
   return all(el).filter((e) => holds(e) && !all(e).some((c) => c !== e && holds(c)));
 };
 
 const undoButtons = (el) => all(el).filter((e) => e.tagName === 'BUTTON' && /^\s*Undo/u.test(e.textContent));
-
-// --- the repo, the run and the optimizer ---
 
 const PARENT = 1;
 const KEY = `p${PARENT}`;
@@ -276,7 +265,6 @@ after(() => {
   }
 });
 
-/** Replace the `claude` process: each run calls `during`, then answers with `act.out` at the cost `act.cost`. */
 function fakeClaude(bin, act) {
   const real = childProcess.spawn;
   childProcess.spawn = (cmd, args, opts) => {
@@ -313,7 +301,6 @@ function fakeClaude(bin, act) {
   });
 }
 
-/** The record and stream of the orchestrator of the parent: the feed has a session. */
 function writeOrch(root) {
   const dir = path.join(root, '.claude', 'swarm', 'orch');
   mkdirSync(dir, { recursive: true });
@@ -324,7 +311,6 @@ function writeOrch(root) {
   writeFileSync(path.join(dir, `${KEY}.json`), JSON.stringify({ ...record, model: 'tier3', stopped: true }));
 }
 
-/** A repo with a run of parent #1 whose ticket #100 is in its first round. */
 async function setup() {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), 'optimizer-view-')));
   cleanups.push(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -347,7 +333,7 @@ async function setup() {
   writeFileSync(path.join(agents, 'swarm-optimizer.md'), '---\nname: swarm-optimizer\n---\nfake\n');
   const bin = path.join(root, '.claude', 'claude-fake');
   writeFileSync(bin, '');
-  console.log = nothing; // the runner prints each log line
+  console.log = nothing;
 
   const swarmCfg = { claudeBin: bin, autoPause: false, agentTimeoutMin: 10 };
   const swarm = new Swarm({ root, repo: 'o/r', swarm: swarmCfg }, KEY, BASE);
@@ -391,9 +377,6 @@ function modelOf(root, childStatus = 'Ready') {
   return { ...model, webui: { selected: KEY, ready: true, repo: 'o/r', chats: false, orchestrators: orch } };
 }
 
-// --- the hive ---
-
-/** The 28 px orbs of the optimizer in the hive of the page. */
 function optimizerCells(root) {
   const view = new FakeEl('div');
   hiveBar(view, modelOf(root));
@@ -405,15 +388,11 @@ function optimizerCells(root) {
   );
 }
 
-// --- the two runs that every test reads ---
-
-/** Make `work` run once, at its first call. */
 const once = (work) => {
   let made = null;
   return () => (made ??= work());
 };
 
-/** A run with a keep answer, then a replan answer; `cells` counts the optimizer cells around the first. */
 const keptThenReplanned = once(async () => {
   const run = await setup();
   const cells = { before: optimizerCells(run.root).length, during: null, after: null };
@@ -426,7 +405,6 @@ const keptThenReplanned = once(async () => {
   return { ...run, cells };
 });
 
-/** A run with a split answer. */
 const splitRun = once(async () => {
   const run = await setup();
   await run.optimize(SPLIT);
@@ -438,15 +416,11 @@ void test('the hive has a 28 px optimizer cell while the optimizer has not answe
   assert.deepEqual(cells, { before: 0, during: 1, after: 0 });
 });
 
-// --- the rows ---
-
-/** The feed of the orchestrator of the parent, as the Orchestrator tab draws it. */
 async function feedOf(root, childStatus = 'Ready') {
   globalThis.fetch = async () => {
     const data = orchestrators({ root, home: root }).feed(PARENT);
     return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(data)) };
   };
-  // A new module: the tab keeps its panels.
   const { orchPanel } = await import(
     `../views/inspector/orch-tab.mjs?${encodeURIComponent(`${root}-${childStatus}-${Math.random()}`)}`
   );
@@ -490,8 +464,6 @@ for (const { name, run, out, answer, cost } of ANSWERS) {
   });
 }
 
-// --- Undo ---
-
 const rowUndo = (el, reason) => rowsWith(el, reason).flatMap((row) => undoButtons(row));
 
 void test('Undo is offered on the row of a replan', async () => {
@@ -512,9 +484,6 @@ void test('Undo is offered on the row of a split while no new child has started,
   assert.equal(rowUndo(feed, SPLIT.reason).length, 0, 'Undo after a child started');
 });
 
-// --- spend ---
-
-/** The value of the first property with "optimizer" in its name, at any depth. */
 function optimizerLine(value) {
   if (value === null || typeof value !== 'object') {
     return undefined;

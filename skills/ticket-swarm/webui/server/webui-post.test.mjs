@@ -1,4 +1,3 @@
-// POST /action of the Web UI server. Apart from webui.test.mjs, which is at the line limit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,16 +11,13 @@ import { loopWhile } from '../../runner/loop/loop-while.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../../fixtures/webui', import.meta.url));
 
-/** A private copy of the fixture. */
 function fixtureCopy(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-post-'));
-  // A git command of the server may still hold the root on Windows: the async `rm` retries, `rmSync` does not.
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
   cpSync(FIXTURE, root, { recursive: true });
   return root;
 }
 
-/** The first value of `find` that is not undefined, within `ms`. */
 async function within(ms, find, what) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile()) {
@@ -34,7 +30,6 @@ async function within(ms, find, what) {
   }
 }
 
-/** An `exec` answer that stays open until `release` runs. */
 function heldAnswer() {
   const waiting = [];
   const answer = async () =>
@@ -54,16 +49,13 @@ const drainOnlySucceeds = async (argv) => {
   return { code: argv[0] === 'drain' ? 0 : 3, out: '' };
 };
 
-/** An `exec` answer that ends well with the output `out`. */
 const printing = (out) => async () => {
   await sleep(0);
   return { code: 0, out };
 };
 
-/** True for a Server-Sent Events block that is an `action` event with the output of the fake `exec`. */
 const isOutput = (block) => /^event: ?action$/mu.test(block) && block.includes('drain-output-marker');
 
-/** A server with a fake `exec` on a copy of the fixture, where both runs are live. */
 async function actionServer(t, answer = printing('done')) {
   const root = fixtureCopy(t);
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
@@ -84,7 +76,6 @@ async function actionServer(t, answer = printing('done')) {
   return { root, url, calls };
 }
 
-/** POST /action as the Web UI page does. `headers` replaces a header; an undefined value removes it. */
 async function post(url, body, headers = {}) {
   const all = { origin: url, 'content-type': 'application/json', ...headers };
   const response = await fetch(`${url}/action`, {
@@ -108,7 +99,6 @@ const DRAIN = { key: 'p200', action: 'drain', args: {} };
 
 void test('POST /action runs the argv of each action', { timeout: 30e3 }, async (t) => {
   const { url, calls } = await actionServer(t);
-  /** @type {[string, object, string[]][]} */
   const cases = [
     ['retry', { n: 202, model: 'opus' }, ['retry', 'p200', '202', '--model', 'tier3']],
     ['slots', { k: 3 }, ['slots', 'p200', '3']],
@@ -178,7 +168,6 @@ void test('POST /action refuses a second action of one kind while one runs', { t
   const second = await post(url, DRAIN);
   assert.ok(rejected(second), `second drain: status ${second}`);
   assert.equal(calls.length, 1);
-  // Another kind in the same run, and the same kind in another run, still run.
   const kind = post(url, { key: 'p200', action: 'slots', args: { k: 2 } });
   await within(5000, () => calls[1], 'exec of another kind');
   const run = post(url, { key: 'p100', action: 'drain', args: {} });

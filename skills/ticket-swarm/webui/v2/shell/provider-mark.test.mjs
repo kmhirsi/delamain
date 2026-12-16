@@ -1,5 +1,3 @@
-// The Provider of each run on the page: its tag and mode, the run badges, the picker, the models of an action and
-// the cards of the Provider menu.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,7 +24,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** A repo with default Provider `provider` and one run per entry of `runs`: key to saved Provider. */
 function makeRepo(t, { provider = 'claude', swarm = {}, runs }) {
   const root = tempDir(t);
   write(path.join(root, 'docs', 'agents', 'board.json'), { repo: 'acme/demo', swarm: { provider, ...swarm } });
@@ -55,7 +52,6 @@ void test('providerModels falls back to the default models when the run has none
 
 const info = (id, cfg = {}) => providerInfo(getProvider(cfg, id), cfg);
 
-/** Just enough of an element for the views: its attributes and its children. */
 function element() {
   const attrs = [];
   const children = [];
@@ -76,10 +72,8 @@ function fakeDom(t) {
   });
 }
 
-/** The texts a reader sees under `node`. */
 const texts = (node) => (typeof node === 'string' ? [node] : node.children.flatMap(texts));
 const seen = (node) => texts(node).join(' ');
-/** Those texts, and what a tooltip or a screen reader adds. */
 const told = (node) => {
   if (typeof node === 'string') {
     return node;
@@ -125,7 +119,6 @@ void test('the picker shows why Antigravity is unavailable and the command that 
   assert.ok(seen(picker).includes(fix), seen(picker));
 });
 
-/** A menu element that keeps what it draws. */
 function drawMenu(providers) {
   const menu = { kids: [], replaceChildren: (...kids) => menu.kids.push(...kids), hidePopover: () => {} };
   drawProviderMenu(menu, { providers, defaultProvider: providers[0].id }, async () => {});

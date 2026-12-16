@@ -1,4 +1,3 @@
-/* Below 900 px: SPEC section 9. This sheet loads last, so it wins over the sheets of the views. */
 @media (width < 900px) {
   .app {
     grid-template:
@@ -33,7 +32,6 @@
     display: none;
   }
 
-  /* The activity bar is at the bottom, with the Inbox first. */
   .activity {
     flex-direction: row;
     justify-content: space-around;
@@ -58,7 +56,6 @@
     display: none;
   }
 
-  /* The tab bar has the Inbox: the bell and the repo name leave their room to the command box. */
   #inbox-bell,
   .titlebar .repo {
     display: none;
@@ -73,10 +70,6 @@
     height: 2px;
   }
 
-  /*
-   * The repo menu is a sheet under the title bar, with rows a finger can press; its way here is the Home head. The
-   * branch menu is the same sheet; its way here is Switch branch in the command box.
-   */
   #repo-menu,
   #branch-menu {
     inset: 2.75rem 0.5rem auto;
@@ -100,7 +93,6 @@
     border: 1px solid var(--line);
   }
 
-  /* The inspector is a full sheet between the title bar and the status bar. */
   #inspector {
     position: fixed;
     z-index: 20;
@@ -110,7 +102,6 @@
     border-left: 0;
   }
 
-  /* The status bar keeps the lead segment, the last event and the bell. */
   .statusbar > span:not(.last) {
     display: none;
   }
@@ -119,7 +110,6 @@
     overflow-wrap: anywhere;
   }
 
-  /* The Map is the list of the lane heads; a lane opens its graph. */
   .map {
     min-width: 0;
   }
@@ -178,7 +168,6 @@
     display: none;
   }
 
-  /* Loose tickets have no feature to open: they stay. */
   .lane .loose {
     flex-wrap: wrap;
     min-width: 0;
@@ -205,7 +194,6 @@
     min-width: 0;
   }
 
-  /* The tabs of the inspector are at the top of the sheet. */
   #inspector > :is(.ticket, .orch) {
     display: flex;
     flex-direction: column;

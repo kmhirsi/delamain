@@ -1,4 +1,3 @@
-// The start of the Plan view (SPEC 5.5): the form of a new feature and the saved sessions.
 import { h } from '../../shell/dom.mjs';
 import { quickForm } from './plan-draft.mjs';
 import { titleOf, writing } from './plan-session.mjs';

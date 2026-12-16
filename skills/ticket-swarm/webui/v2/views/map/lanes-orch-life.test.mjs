@@ -1,5 +1,3 @@
-// The life of an orchestrator in the Web UI (#166): what it shows when it or its runner dies, Bring back,
-// Stop with pause, its end, and the terminal lock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -33,7 +31,6 @@ const FIXTURE = path.join(import.meta.dirname, '..', '..', '..', '..', 'fixtures
 const PARENT = 312;
 const KEY = `p${PARENT}`;
 const SESSION = '0a1b2c3d-1111-4222-8333-444455556666';
-/** A process id that no system gives out. */
 const DEAD_PID = 2 ** 30;
 const BRING_BACK = /bring the orchestrator back/iu;
 
@@ -41,7 +38,6 @@ const swarmDir = (root) => path.join(root, '.claude', 'swarm');
 const recordFile = (root) => path.join(swarmDir(root), 'orch', `${KEY}.json`);
 const recordOf = (root) => JSON.parse(readFileSync(recordFile(root), 'utf8'));
 
-/** The run of the parent: with a fresh heartbeat of this process when `live`, else dead and unfinished. */
 function writeRun(root, live) {
   const dir = swarmDir(root);
   const ticket = { phase: 'running', failures: 0, rounds: 1, rows: [], findings: [] };
@@ -49,7 +45,6 @@ function writeRun(root, live) {
     path.join(dir, `${KEY}.json`),
     JSON.stringify({ key: KEY, base: `parent/${PARENT}`, tickets: { 315: ticket } }),
   );
-  // The stamp has no date: an hour ago is past the restart grace at any time of day.
   const started = new Date(Date.now() - 3600e3).toTimeString().slice(0, 5);
   writeFileSync(path.join(dir, `${KEY}.log`), `${started} START parent #${PARENT} base parent/${PARENT} slots 2\n`);
   const beat = live
@@ -58,7 +53,6 @@ function writeRun(root, live) {
   writeFileSync(path.join(dir, `${KEY}.alive`), JSON.stringify(beat));
 }
 
-/** The record of an orchestrator that the Web UI started: its process runs when `live`, else it died. */
 function writeOrchestrator(root, { live, sessionId = SESSION, provider = 'claude', result, ended }) {
   const dir = path.join(swarmDir(root), 'orch');
   mkdirSync(dir, { recursive: true });
@@ -72,7 +66,6 @@ function writeOrchestrator(root, { live, sessionId = SESSION, provider = 'claude
   return record;
 }
 
-/** Changes the recorded board of the parent; the server reads it from the start. */
 function editData(root, change) {
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
@@ -83,7 +76,6 @@ function editData(root, change) {
   writeFileSync(file, JSON.stringify(data));
 }
 
-/** A server on a copy of `fixtures/webui` that `prepare` changed, with a fake CLI and no real process. */
 async function serve(t, prepare) {
   const saved = process.env.CLAUDE_BIN;
   delete process.env.CLAUDE_BIN;
@@ -97,11 +89,9 @@ async function serve(t, prepare) {
   writeFileSync(board, JSON.stringify({ repo: 'acme/demo', swarm: { provider: 'claude', claudeBin: bin } }));
   prepare(root);
   const spawned = [];
-  /** The exit handler of each fake process: calling it ends the turn. */
   const exits = [];
   const killed = [];
   const calls = [];
-  /** The inbox file of each fake process that has one. */
   const inboxes = [];
   const spawn = (command, argv, options) => {
     spawned.push(Array.isArray(argv) ? argv.map(String) : []);
@@ -141,12 +131,10 @@ async function serve(t, prepare) {
     });
     return { status: response.status, text: await response.text() };
   };
-  /** The text that process `n` got in its inbox. */
   const inbox = (n) => (inboxes[n] && existsSync(inboxes[n]) ? readFileSync(inboxes[n], 'utf8') : '');
   return { root, url, post, spawned, inbox, exits, killed, calls };
 }
 
-/** The model of the page: the first message of a new event stream that has the features. */
 async function modelOf({ url }) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 20e3);
@@ -176,7 +164,6 @@ const laneOf = (model) =>
     model.features.find((f) => f.n === PARENT),
     model,
   );
-/** The inbox items of the parent: those of its run and of its tickets, and those that name it. */
 function itemsOfParent(model) {
   const tickets = new Set(model.features.find((f) => f.n === PARENT).tickets.map((c) => c.n));
   return model.inbox.filter(
@@ -185,7 +172,6 @@ function itemsOfParent(model) {
 }
 const bringBackItem = (model) => itemsOfParent(model).find((i) => BRING_BACK.test(JSON.stringify(i)));
 
-/** Posts the first answer of the "Bring the orchestrator back" item, as the page does. */
 async function bringBack(server) {
   const item = bringBackItem(await modelOf(server));
   assert.ok(item, 'the inbox has no "Bring the orchestrator back" item');
@@ -327,7 +313,6 @@ void test('Bring back with no session starts a new one, marked as new', { timeou
   assert.ok(s.inbox(0).includes(`/orchestrate-parent ${PARENT}`), s.inbox(0));
   const record = recordOf(s.root);
   assert.notEqual(record.stream, old.stream);
-  // As after a Provider switch: the old session stays, so the feed can draw a divider before the new one.
   assert.ok(
     record.earlier?.some((e) => e.stream === old.stream),
     JSON.stringify(record),
@@ -424,7 +409,6 @@ void test('a Catch up from the Web UI is no terminal orchestrator', { timeout: 6
   const { status, text } = await s.post('/action', { key: KEY, action: 'catchup', args: {} });
   assert.ok(status >= 200 && status < 300, `status ${status}: ${text}`);
   await until(() => s.calls.some((argv) => argv.includes('catchup')), 'no catch-up started');
-  // The runner that the action starts: the heartbeat of one that the Web UI started says `webui`.
   const dir = swarmDir(s.root);
   const key = `${KEY}-catchup`;
   writeFileSync(path.join(dir, `${key}.json`), JSON.stringify({ key, base: `parent/${PARENT}`, tickets: {} }));

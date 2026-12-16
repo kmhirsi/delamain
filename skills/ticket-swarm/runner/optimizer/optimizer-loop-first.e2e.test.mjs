@@ -1,5 +1,3 @@
-// A trigger starts the optimizer before any ladder step: the real runner and git, fake agents.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -27,7 +25,6 @@ void test('a FAIL for work left undone by size starts the optimizer before any s
   const run = await runSwarm(t, {
     script: (r) => {
       if (r.role === 'coder' && r.n === SOURCE) {
-        // Too big: the context filled many times and part of the work is left.
         return {
           compactions: 7,
           before: (it) => commitFile(it.cwd, 'source.txt', `half ${it.index}\n`),

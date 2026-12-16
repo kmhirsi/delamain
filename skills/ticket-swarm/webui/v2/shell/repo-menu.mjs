@@ -1,16 +1,12 @@
-// The menu of the repo name: the repos the owner opened, and a folder to open. Each repo has its own Web UI server,
-// so to switch is to go to the address the server gives.
 import { h } from './dom.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 import { stateMark } from './marks.mjs';
 
-/** The folders above the repo, short enough for the menu: the end of a long path says more than its start. */
 export function shortPath(root, max = 44) {
   const text = String(root ?? '');
   return text.length > max ? `…${text.slice(text.length - max + 1)}` : text;
 }
 
-/** The word at the right of a repo of the menu. */
 export const stateOf = (repo) => {
   if (repo.current) {
     return 'Open here';
@@ -18,7 +14,6 @@ export const stateOf = (repo) => {
   return repo.running ? 'Running' : 'Not running';
 };
 
-/** The answer of a POST to the server of this page: an object with its fields, or `{ error }`. */
 async function post(path, body, ask) {
   try {
     const response = await ask(path, {
@@ -33,11 +28,6 @@ async function post(path, body, ask) {
   }
 }
 
-/**
- * Draws the menu in `menu` each time it opens. `ask` is `fetch`; `go(url)` leaves for the other Web UI.
- * @param {HTMLElement} menu the popover
- * @param {{ ask?: typeof fetch, go?: (url: string) => void }} [io]
- */
 export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) => location.assign(url) } = {}) {
   const list = h('div', { class: 'repo-list', role: 'group', 'aria-label': 'Opened repos' });
   const status = h('p', { class: 'repo-status', role: 'status' });
@@ -59,7 +49,6 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
     status,
   );
 
-  /** Says `text` under the menu: a refusal in a red banner, anything else in a quiet line. */
   const say = (text, refused = false) => {
     status.className = refused ? 'banner repo-status' : 'repo-status';
     status.dataset.tone = refused ? 'red' : '';
@@ -84,7 +73,6 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
     say(answer.error, true);
   };
 
-  /** Asks the Web UI of another repo to end, then draws the list again. */
   const stop = async (repo) => {
     say(`Stopping ${repo.name}…`);
     busy(true);
@@ -120,7 +108,6 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
       h('span', { class: 'repo-row-path mono' }, shortPath(repo.root)),
     );
     button.addEventListener('click', () => void open(repo.root, repo.name));
-    // A button inside a button is no markup: the Stop sits beside the row. Only another repo that runs has it.
     if (repo.current || !repo.running) {
       return button;
     }

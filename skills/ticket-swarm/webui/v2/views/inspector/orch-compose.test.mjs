@@ -1,5 +1,3 @@
-// The pure parts of the Orchestrator tab: its status, what the composer allows, the limits of a message, the echo of
-// a sent message in the feed, and the fields of the feed that the conversation needs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { partialOf } from '../../../orchestrators/webui-orch-feed.mjs';
@@ -27,7 +25,6 @@ void test('the status of an orchestrator follows live, busy and its state', () =
   assert.equal(statusOf({ live: false, state: 'dead' }).id, 'dead');
   assert.equal(statusOf({ live: false, state: 'stopped' }).id, 'stopped');
   assert.equal(statusOf({ live: false, state: 'ended' }).id, 'ended');
-  // A process that ended after a turn waits: the next message resumes it.
   assert.equal(statusOf({ live: false, state: 'idle' }).id, 'waiting');
   assert.equal(statusOf({ started: false }).id, 'none');
 });
@@ -69,7 +66,6 @@ void test('a message of images with no words is shown as the text that the serve
   assert.equal(shownText('x'.repeat(5000)).length, 4001, 'cut like the feed cuts it');
 });
 
-/** A feed with the owner messages `texts`. */
 const feedOf = (...texts) =>
   feedModel([
     { sessionId: 's', messages: texts.map((text) => ({ kind: 'user', text, t: '2026-11-01T10:00:00.000Z' })) },
@@ -134,7 +130,6 @@ void test('the feed carries the partial text of the latest session, and the inpu
   const [row] = feed.sessions[0].rows;
   assert.equal(row.type, 'action');
   assert.match(row.input, /gh issue edit 7 --add-label held/u);
-  // With the chats off no text leaves: no partial and no input.
   const bare = feedModel(records, { chats: false, parent: 1 });
   assert.equal(bare.sessions[1].partial, '');
   assert.equal(bare.sessions[0].rows[0].input, null);

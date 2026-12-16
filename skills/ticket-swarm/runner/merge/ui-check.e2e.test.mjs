@@ -1,5 +1,3 @@
-// The UI check end to end (SPEC 5.13): a ticket with a `Mockup:` line, a fake shot command, stand-in agents and tracker.
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
@@ -33,7 +31,6 @@ const CHECKS = [ROW, LOOK, OLD];
 const box = (x, y, name) => ({ x, y, width: 40, height: 20, name });
 const WRAPPED = { 'row.a': { boxes: [box(0, 50, 'Rerun'), box(0, 90, 'Open the ticket again')], overflow: [] } };
 
-/** The fake shot: the row wraps until the coder's second round. It writes the image and probe.json in `--out`. */
 const SHOT_SCRIPT = [
   "import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';",
   "import path from 'node:path';",
@@ -56,7 +53,6 @@ const SHOT_SCRIPT = [
 
 const REVIEWERS = new Set(['reviewer', 'ui-reviewer']);
 
-/** Stand-in agents: a worker commits its file, a reviewer passes. */
 function standIns({ tracker, bin }) {
   const runs = [];
   let pid = 910_000_000;

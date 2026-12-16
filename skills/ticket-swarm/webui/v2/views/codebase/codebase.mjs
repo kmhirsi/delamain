@@ -1,7 +1,3 @@
-// The Codebase view of Web UI v2 (SPEC 5.10): the head, and the world of the repo on one canvas that pans on a
-// drag and zooms on the wheel. The snapshot of `GET /codebase` is of the branch the title bar shows (the checked-out
-// one by default, `shell/branch-menu.mjs`), read once for each commit of it (`model.webui.head`). The route is the place in focus; the camera is no part of it: it glides to a new place and is
-// kept while the view stays open.
 import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from './codebase-camera.mjs';
 import { drawWorld } from './codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from './codebase-focus.mjs';
@@ -41,29 +37,16 @@ import { branchPill, branchQuery, viewedBranch } from '../../shell/branch-menu.m
 const STEP = 1.25;
 const WHEEL = 0.0015;
 const GLIDE_MS = 500;
-/** The room of the bar of controls at the bottom of the canvas, which the fit keeps clear. */
 const CONTROLS_ROOM = 60;
-/** How far a pointer moves before a press is a drag and no click. */
 const SLIP = 4;
-/** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
 const NARROW = '(max-width: 899px)';
 
-/** The snapshot with its world; `asked` is the branch and commit of the last read (`askedOf`). */
 const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
-/** The coverage run that this page asked for. */
 const coverage = { pending: false, error: null };
-/**
- * The camera (null until the first draw of the canvas), whether it is still that of the place for the window of
- * `size`, and the key of that place.
- */
 const view = { camera: null, fitted: true, size: '', place: '' };
-/** The sync with the route of each drawn view. */
 const syncs = new WeakMap();
-/** What each drawn element shows: a snapshot or an error. */
 const drawn = new WeakMap();
-/** Whether the legend of the map is open: it stays as it was left while the page is. */
 const legend = { open: false };
-/** Paints the canvas on screen again, for a new theme. */
 let repaint = () => {};
 
 if (globalThis.document) {
@@ -79,10 +62,8 @@ globalThis.addEventListener?.('hashchange', () => {
   }
 });
 
-/** The layout functions: the snapshot is laid out once, and each lens only takes its pins. */
 const LAYING = { layout: layoutWorld, pins: layoutPins };
 
-/** The key of a read: the `branch` asked for (empty for the checked-out one) and its commit. */
 const askedOf = (branch, sha) => `${branch ?? ''}@${sha}`;
 
 async function load(viewed, redraw) {
@@ -101,14 +82,12 @@ async function load(viewed, redraw) {
   redraw();
 }
 
-/** Reads the snapshot when there is none, or when the branch it shows is another or has a new commit. */
 function readFor(model, redraw) {
   const viewed = viewedBranch(model.webui?.head);
   const asked = askedOf(viewed.query, viewed.sha);
   const snapshot = read.snapshot && askedOf(read.snapshot.branch ?? null, read.snapshot.sha);
   const moved = viewed.sha !== null && asked !== read.asked && asked !== snapshot;
   const none = read.snapshot === null && read.error === null;
-  // A coverage run changes the file states of the same commit.
   const at = model.quality?.at(-1)?.coverageAt ?? null;
   const measured = at !== null && at !== read.measured;
   if (!read.pending && (none || moved || measured)) {
@@ -117,12 +96,10 @@ function readFor(model, redraw) {
   }
 }
 
-/** The tone of the number of a finding, by its severity. */
 const SEVERITY_TONES = { warning: 'amber', error: 'red', info: 'blue' };
 
 const plural = (value, word) => `${value.toLocaleString('en-US')} ${word}${value === 1 ? '' : 's'}`;
 
-/** `7 parts · 36 files · 7,638 lines · 7 stories`. */
 function sizeLine(world) {
   const files = world.parts.flatMap((part) => part.areas.flatMap((area) => area.files));
   const lines = files.reduce((sum, file) => sum + file.lines, 0);
@@ -135,13 +112,11 @@ function sizeLine(world) {
   ].join(' · ');
 }
 
-/** `repo › part › area` of the route. */
 function crumbs(model, arg) {
   const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
   const place = placeOf(arg);
   const { lens } = parseHash(location.hash).query;
   const viewed = viewedBranch(model?.webui?.head);
-  // The branch is said here too, for a phone has no branch button: a branch that is not checked out gets its chip.
   const links = [
     h('a', { href: hashOf(null, { lens }) }, repo),
     ...(viewed.sha ? [' ', ...branchPill(viewed, 'The branch the map is of')] : []),
@@ -155,16 +130,13 @@ function crumbs(model, arg) {
   return h('nav', { class: 'cb-crumbs', 'aria-label': 'Breadcrumb' }, ...links);
 }
 
-/** Whether the route is in the Stories lens: a traced story is one too. */
 const inStories = (query) => query.lens === 'stories' || Boolean(query.story);
 
-/** Traces the story `id`: the lens is Stories, and no place is in focus. */
 function trace(id) {
   const { query } = parseHash(location.hash);
   location.hash = hashOf(null, { lens: 'stories', story: id, layer: query.layer });
 }
 
-/** The lens of a route: `stories`, `quality`, `security`, or null for Structure. */
 function lensOf(query) {
   if (inStories(query)) {
     return 'stories';
@@ -172,16 +144,12 @@ function lensOf(query) {
   return ['quality', 'security'].includes(query.lens) ? query.lens : null;
 }
 
-/**
- * Shows `el` pressed and the other buttons of its group not, at once: the route and the body follow on the next draw.
- */
 function pressNow(el) {
   for (const one of el.parentElement?.querySelectorAll(':scope > button') ?? []) {
     one.setAttribute('aria-pressed', String(one === el));
   }
 }
 
-/** What a lens has to show, as the count on its button: its findings with the tone of the worst, or the stories. */
 function lensCount(value) {
   const snapshot = read.snapshot;
   if (!snapshot) {
@@ -195,7 +163,6 @@ function lensCount(value) {
   return { n: found.length, tone: { error: 'red', warning: 'amber' }[worst] ?? null, word: 'to look at' };
 }
 
-/** The switch of the lens, in the head: one control of four, each with its icon and its count. */
 function lensSwitch() {
   const on = lensOf(parseHash(location.hash).query);
   const lens = (label, value) => {
@@ -230,13 +197,10 @@ function lensSwitch() {
   );
 }
 
-/** The languages of the files of the map, with their shares; none before the first read. */
 const languages = () => (read.world ? languageShares(filesOf(read.world)) : []);
 
-/** The language that the route picks, when the repo has it; else null. */
 const langOf = (query) => (languages().some((one) => one.id === query.lang) ? query.lang : null);
 
-/** The filter by language, in the head: all, or one language with its logo and its share. None for one language. */
 function langSwitch() {
   const found = languages();
   if (found.length < 2) {
@@ -266,7 +230,6 @@ function langSwitch() {
   );
 }
 
-/** The sample of a row of the legend: a risk mark, or a swatch that `codebase.css` draws by its key. */
 function legendSample(one) {
   if (one.mark) {
     const { path, tone } = MARKS[one.mark];
@@ -279,7 +242,6 @@ function legendSample(one) {
   return h('i', { class: 'cb-key', 'data-key': one.key, 'aria-hidden': 'true' });
 }
 
-/** The rows of the legend of a lens. */
 function legendItems(lens) {
   return legendOf(lens).map((section) =>
     h(
@@ -291,7 +253,6 @@ function legendItems(lens) {
   );
 }
 
-/** The legend over the map, closed until its button opens it: `show` draws that of the lens. */
 function legendPanel() {
   const el = h('aside', { class: 'cb-legend', id: 'cb-legend', 'aria-label': 'Legend', hidden: !legend.open });
   const toggle = h(
@@ -308,7 +269,6 @@ function legendPanel() {
   return { el, toggle, show };
 }
 
-/** `7 fewer than a week ago`, or null when no record is a week old. */
 function changeText(change) {
   if (change === null) {
     return null;
@@ -319,7 +279,6 @@ function changeText(change) {
   return `${Math.abs(change)} ${change < 0 ? 'fewer' : 'more'} than a week ago`;
 }
 
-/** Asks for one coverage run, and draws again when it starts and when it ends. */
 async function measure(redraw) {
   Object.assign(coverage, { pending: true, error: null });
   redraw();
@@ -340,7 +299,6 @@ async function measure(redraw) {
   redraw();
 }
 
-/** `Coverage B, measured at 1a2b3c4d on 2026-01-31`, with a mark when the grades are of a newer HEAD. */
 function coverageText({ sha, coverageGrade, coverageSha, coverageAt, coverageNote }) {
   const measured = coverageSha
     ? [
@@ -351,7 +309,6 @@ function coverageText({ sha, coverageGrade, coverageSha, coverageAt, coverageNot
   return [...measured, coverageNote].filter(Boolean).join(' · ');
 }
 
-/** The last coverage and the Measure coverage action. */
 function coverageItems(record, redraw) {
   const act = h(
     'button',
@@ -363,7 +320,6 @@ function coverageItems(record, redraw) {
   return [h('span', { class: 'cb-coverage' }, text), act];
 }
 
-/** The grade, the issues and their change over a week, and the coverage, at the head of the Code quality lens. */
 function qualityLine(records, redraw) {
   if (!records?.length) {
     return h('span', { class: 'cb-quality' }, 'No code quality record yet.', ...coverageItems(null, redraw));
@@ -384,7 +340,6 @@ function qualityLine(records, redraw) {
   );
 }
 
-/** The size of the repo, at the head of the other lenses. */
 const sizeNote = () => h('span', { class: 'cb-size' }, read.world ? sizeLine(read.world) : '');
 
 function header(model, nav) {
@@ -399,7 +354,6 @@ function header(model, nav) {
   );
 }
 
-/** The wheel zooms at the pointer; a drag moves the world; a press with no drag is a click. */
 function listen(canvas, { move, zoom, click }) {
   canvas.addEventListener(
     'wheel',
@@ -452,7 +406,6 @@ function button(label, name, act) {
   return el;
 }
 
-/** The terms of the glossary for a place, each with a link to it and its meaning. */
 function termsLine(snapshot, names) {
   if (!names?.length) {
     return null;
@@ -468,10 +421,8 @@ function termsLine(snapshot, names) {
   );
 }
 
-/** The query of a route with no panel open. */
 const NO_PANEL = { file: null, panel: null, out: null, data: null };
 
-/** Opens the panel of the part in focus. */
 function numbersButton() {
   const el = h('button', { type: 'button' }, 'Details');
   el.addEventListener('click', () => {
@@ -481,16 +432,11 @@ function numbersButton() {
   return el;
 }
 
-/** Closes the panel: its query goes, the place and so the camera stay. */
 function closePanel() {
   const route = parseHash(location.hash);
   location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
-/**
- * The panel of the route over the right of the canvas, so the canvas keeps its size. `show` draws it when its target
- * changes.
- */
 function panelSlot(snapshot) {
   const el = h('div', {});
   let shownFor = '';
@@ -506,7 +452,6 @@ function panelSlot(snapshot) {
   return { el, show };
 }
 
-/** The target of the panel of a route: its file, its outside system, its kind of data, or the part in focus; null for none. */
 function panelTarget(query, place) {
   if (query.file) {
     return { file: query.file };
@@ -517,7 +462,6 @@ function panelTarget(query, place) {
   return query.panel && place ? { part: place.part, area: place.area } : null;
 }
 
-/** The share of the lines of the place in each file state, as a bar with the shares as its label. */
 function healthBar(snapshot, place) {
   const shares = healthShares(filesIn(snapshot, place));
   const states = [
@@ -535,7 +479,6 @@ function healthBar(snapshot, place) {
   );
 }
 
-/** What the bar says: of the repo with no focus, or else the place in focus with the way out. */
 function barItems(snapshot, place, lens) {
   const debt = lens === 'quality' ? qualityBar(snapshot, place) : null;
   if (!place && lens === 'security') {
@@ -574,13 +517,10 @@ function barItems(snapshot, place, lens) {
   ];
 }
 
-/** What the findings list keeps while the view stays open: its filter, the groups that were opened or shut, the row that is open. */
 const list = { query: '', picked: new Map(), more: new Set(), row: null, draw: () => {}, point: () => {} };
 
-/** The most files and names that the detail of a finding lists. */
 const DETAIL_MOST = 8;
 
-/** A list of the detail of a finding: its first items, and how many more there are. */
 function detailList(label, items, show = (one) => one) {
   if (items.length === 0) {
     return null;
@@ -599,13 +539,11 @@ function detailList(label, items, show = (one) => one) {
   );
 }
 
-/** A file of a detail: its name, then its folder. */
 const fileLine = (file) => {
   const at = file.lastIndexOf('/');
   return h('span', {}, h('code', {}, file.slice(at + 1)), at > 0 ? h('small', {}, file.slice(0, at)) : null);
 };
 
-/** What an open row says under its title: the sentence, its names and files, and the ways to a fix. */
 function findingDetail(finding) {
   const seed = seedOf(finding);
   const copy = h('button', { type: 'button' }, 'Copy the fix for an agent');
@@ -629,10 +567,6 @@ function findingDetail(finding) {
   );
 }
 
-/**
- * A row of the findings list: the number of its pin, its title and its measure. A click opens it and focuses the place
- * of the pin; pointing at it lights its part on the map.
- */
 function findingRow(finding) {
   const open = list.row === keyOf(finding);
   const row = h(
@@ -659,7 +593,6 @@ function findingRow(finding) {
   });
   row.addEventListener('pointerenter', () => list.point(finding.at?.part ?? null));
   row.addEventListener('pointerleave', () => list.point(null));
-  // The sentence is in the row when it is shut too, for a reader that does not see the page.
   return h(
     'li',
     {},
@@ -669,7 +602,6 @@ function findingRow(finding) {
   );
 }
 
-/** A group of the list: its name and its count, and when it is open what it is and its rows. */
 function findingGroup(groups, at) {
   const group = groups[at];
   const open = isOpen(groups, at, list.picked);
@@ -706,10 +638,6 @@ function findingGroup(groups, at) {
   );
 }
 
-/**
- * What the list at the right says of the place in focus: its findings as groups by kind of problem, the worst kind
- * first, with a filter.
- */
 function listItems(snapshot, place, lens) {
   const found = findingsOf(snapshot, lens ?? 'structure', place);
   const filter = h('input', {
@@ -745,7 +673,6 @@ function listItems(snapshot, place, lens) {
   ];
 }
 
-/** A button of the layer switch: it sets `layer` in the route. */
 function layerButton(label, layer) {
   const el = h('button', { type: 'button', 'aria-pressed': 'false' }, label);
   el.addEventListener('click', () => {
@@ -756,7 +683,6 @@ function layerButton(label, layer) {
   return el;
 }
 
-/** The switch between the whole map and its contracts only. */
 function layerSwitch() {
   const all = layerButton('Everything', null);
   const only = layerButton('Interfaces only', 'interfaces');
@@ -768,10 +694,6 @@ function layerSwitch() {
   return { el, show };
 }
 
-/**
- * The bar, the canvas with its controls, the findings list, and the moves of the camera. `sync` follows the route, `shown` draws once
- * the canvas has a size. `working` takes the tickets in progress; `changed` is told the snapshot with their findings.
- */
 function stage(base, laid, changed) {
   let snapshot = base;
   let world = laid;
@@ -782,13 +704,11 @@ function stage(base, laid, changed) {
   let frame = 0;
   let stories = false;
   let quality = false;
-  /** The lens that has findings: `quality`, `security`, or null for Structure. */
   let lens = null;
   let story = null;
   let hover = null;
   let pointed = null;
   let layer = false;
-  /** The language that is picked, or null for all. */
   let lang = null;
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(NARROW);
@@ -820,7 +740,6 @@ function stage(base, laid, changed) {
     Object.assign(view, { camera, fitted });
     apply();
   };
-  /** The world with the pins of the lens: a lens change lays nothing out. */
   const shownWorld = () => lensWorld(world, lens);
   const redraw = () => {
     const focus = { place, layer, stories, story, hover, quality, work, trace: pointed, lang };
@@ -835,7 +754,6 @@ function stage(base, laid, changed) {
       }
     }
   };
-  /** The part or the outside system under the screen point `at`, or null. */
   const partAt = (at) => {
     const { x, y, scale } = view.camera;
     const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
@@ -845,7 +763,6 @@ function stage(base, laid, changed) {
       );
     return [...world.parts, ...(world.outside ?? []), ...(world.data ?? [])].find(holds)?.name ?? null;
   };
-  /** The query that opens the panel of the outside system or of the kind of data under the screen point `at`, or null. */
   const boxAt = (at) => {
     const name = partAt(at);
     if ((world.outside ?? []).some((one) => one.name === name)) {
@@ -853,7 +770,6 @@ function stage(base, laid, changed) {
     }
     return (world.data ?? []).some((one) => one.name === name) ? { data: name } : null;
   };
-  /** Pointing at a part lights its wires and dims the others; nothing moves. */
   const traceTo = (name) => {
     if (name !== pointed) {
       pointed = name;
@@ -865,7 +781,6 @@ function stage(base, laid, changed) {
   };
   list.point = traceTo;
   const panel = storyPanel(snapshot, { hover: pointTo, pick: trace });
-  /** The tag of the story under the screen point `at`, or null. */
   const storyAt = (at) => {
     const { x, y, scale } = view.camera;
     const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
@@ -874,13 +789,11 @@ function stage(base, laid, changed) {
     );
     return tag?.id ?? null;
   };
-  /** The camera of the place, or of the traced path, for the window as it is now. */
   const target = () => {
     view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
     if (place || !story) {
       return focusCamera(world, place, size());
     }
-    // The path is fitted beside the list and under the bar, which lie over the canvas.
     const top = panel.bar.offsetHeight;
     const camera = pathCamera(world, story, {
       width: Math.max(1, canvas.clientWidth - panel.list.offsetWidth),
@@ -910,7 +823,6 @@ function stage(base, laid, changed) {
     };
     frame = requestAnimationFrame(step);
   };
-  // Fit shows the repo; with a place in focus a new window size then leaves the camera where it is.
   const fitAll = () => move(fitCamera(world, size()), place === null && story === null);
   const zoom = (factor, point) => {
     const { width, height } = size();
@@ -928,7 +840,6 @@ function stage(base, laid, changed) {
     const route = parseHash(location.hash);
     const opened = boxAt(point);
     if (opened) {
-      // A system outside and a kind of data have a panel and no inside: the camera stays.
       location.hash = hashOf(place, { ...route.query, ...NO_PANEL, ...opened });
       return;
     }
@@ -970,7 +881,6 @@ function stage(base, laid, changed) {
     const moved = key !== view.place;
     view.place = key;
     panel.show(stories, story);
-    // The Stories lens has its own bar and list; a place in focus keeps its bar in each lens.
     bar.hidden = stories && place === null;
     findings.hidden = stories;
     const shows = `${key}
@@ -999,14 +909,12 @@ ${lang}`;
     }
   };
   const row = workRow();
-  /** New work moves nothing: the pins, the tags, the lists and the row follow it. */
   const working = (next) => {
     if (JSON.stringify(next) === JSON.stringify(work)) {
       return;
     }
     work = next;
     snapshot = withWork(base, work);
-    // The findings on the work move no part: only the pins change.
     world = repinned(world, snapshot, layoutPins);
     drawnFor = null;
     row.show(work);
@@ -1047,10 +955,8 @@ ${lang}`;
   return { bar, el: h('div', { class: 'cb-body' }, map, findings), row: row.el, sync, working };
 }
 
-/** A link of the outline to a file is a query alone: it opens the panel on this view, with no new page. */
 const routeOf = (href) => (href.startsWith('?') ? `#codebase${href}` : href);
 
-/** A tree of the outline as nested lists: each group is a heading with its items, each link goes to its focus. */
 function outlineList(nodes) {
   return h(
     'ul',
@@ -1066,7 +972,6 @@ function outlineList(nodes) {
   );
 }
 
-/** The outline of the snapshot, shown under 900 px (`codebase.css`). */
 function outline(snapshot) {
   const quality = lensOf(parseHash(location.hash).query) === 'quality';
   const tree = outlineOf(snapshot, quality ? snapshot.lenses?.quality : snapshot.lenses);
@@ -1077,12 +982,6 @@ function outline(snapshot) {
   );
 }
 
-/**
- * Draws the view. A new draw with the same snapshot keeps the canvas and changes the head only.
- * @param {HTMLElement} el
- * @param {object | null} model
- * @param {{ arg: string | null, redraw: () => void }} nav
- */
 export function render(el, model, nav) {
   if (model) {
     readFor(model, () => nav.redraw());

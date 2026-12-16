@@ -8,20 +8,14 @@ import { DEFAULT_PIPELINE } from '../../runner/interface-files.mjs';
 import { runChecks } from '../index.mjs';
 import { CHECKS, summarize } from '../registry.mjs';
 
-// The check of the pipeline file is found by its id: it must contain "pipeline".
 const check = CHECKS.find((c) => c.id.includes('pipeline'));
 
 const AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-merger', 'swarm-reviewer'];
 
-/** A valid pipeline: the default loop of today, with no `ladder` or `profiles`. */
 const { ladder: _ladder, profiles: _profiles, ...VALID } = structuredClone(DEFAULT_PIPELINE);
 
 const git = (cwd, args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: 'pipe' });
 
-/**
- * A git repo at a new temp folder, removed when the test `t` ends. `files` maps a path to its text. Each file is
- * committed, unless `commit` is false.
- */
 function repo(t, { files = {}, commit = true, agents = AGENTS } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'pipeline-health-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -43,7 +37,6 @@ function repo(t, { files = {}, commit = true, agents = AGENTS } = {}) {
 
 const exec = (root) => (cmd, args) => execFileSync(cmd, args, { cwd: root, encoding: 'utf8', stdio: 'pipe' });
 
-/** The outcome of the pipeline check in the repo `root`. */
 function run(root) {
   assert.ok(check, 'a health check with "pipeline" in its id is registered in health/index.mjs');
   return check.run(root, { exec: exec(root) });
@@ -113,7 +106,6 @@ const BOARD = 'docs/agents/board.json';
 const FULL_SHOT =
   'node shot.mjs --out {out} --view {view} --width {width} --theme {theme} --fixture {fixture} --probe {probe}';
 
-/** The ui-check row of the repo `root`, from the health run. */
 function uiRow(root) {
   const health = runChecks({ root, exec: exec(root), only: 'ui-check' });
   assert.equal(health.checks.length, 1, JSON.stringify(health.checks));

@@ -1,5 +1,3 @@
-// The background `git fetch` of the Web UI: the fetch itself, its cache and what the server shows.
-// The slow tests of this subject are in webui-fetch.e2e.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
@@ -19,7 +17,6 @@ for (const key of ['GH_TOKEN', 'GITHUB_TOKEN', 'GIT_SSH_COMMAND', 'GIT_SSH']) {
   Reflect.deleteProperty(process.env, key);
 }
 
-/** Windows holds a folder while a child process runs in it. A folder left in temp is no failure. */
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-fetch-'));
   t.after(async () => {
@@ -34,7 +31,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** A fake `spawn`. `run` gets the child and ends it; a child that is killed ends too. */
 function fakeSpawn(run = () => {}) {
   const calls = [];
   const spawn = (file, args, options) => {
@@ -103,7 +99,6 @@ void test('recorded data has no fetch', async (t) => {
   assert.equal(source.fetch, undefined);
 });
 
-/** A link to the folder `target`. A junction needs no admin rights on Windows; other systems ignore the type. */
 function linkTo(t, target) {
   const link = path.join(tempDir(t), 'link');
   symlinkSync(target, link, 'junction');
@@ -119,7 +114,6 @@ void test('recorded data reached through a link has no fetch', async (t) => {
 
 const none = async () => [];
 
-/** A fake source. `data` is what the next read gives; `reads` counts the reads. */
 function fakeSource(fetch) {
   const data = { branches: [{ name: 'old', remote: false }], features: [{ n: 1 }] };
   const reads = { branches: 0, features: 0 };
@@ -149,7 +143,6 @@ async function until(ok, message) {
   }
 }
 
-/** The cache of a fake source after its first read of the branches and features. */
 async function loadedCache(fetch) {
   const fake = fakeSource(fetch);
   const seen = { changed: 0 };
@@ -249,7 +242,6 @@ const noSpawn = () => {
 };
 const noExec = async () => ({ code: 0, out: '' });
 
-/** A running server of `root` that starts no agent. Returns its URL with no final slash. */
 async function webui(t, root) {
   const options = { exec: noExec, spawn: noSpawn, kill: () => {}, home: tempDir(t) };
   const server = await startServer({ root, port: 0, ...options });
@@ -258,10 +250,8 @@ async function webui(t, root) {
   return server.url.replace(/\/$/u, '');
 }
 
-/** The origin error and warnings of the last model read, for a failed wait. */
 const seen = (last) => JSON.stringify({ originError: last?.webui.originError, warnings: last?.warnings });
 
-/** The first model of the event stream at `url` that passes `ok`, within `ms`. */
 function modelAt(url, ok, ms) {
   return modelWhere(`${url}/events`, ok, ms, seen);
 }

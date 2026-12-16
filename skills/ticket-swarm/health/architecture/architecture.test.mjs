@@ -1,5 +1,3 @@
-// The architecture record (#225): the map doc, the stories doc and the glossary read into the snapshot of the last
-// HEAD of main. The readers run on texts; the record runs on small git repos and on the shared fixture repo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,7 +10,6 @@ import { architectureOf } from './architecture.mjs';
 import { recordQuality } from '../quality/quality-history.mjs';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 
-// No GIT_* variable, so git works on the temporary repos (also inside a commit hook).
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
     Reflect.deleteProperty(process.env, name);
@@ -22,10 +19,8 @@ for (const name of Object.keys(process.env)) {
 const exec = (cmd, args, options) => execFileSync(cmd, args, { encoding: 'utf8', stdio: 'pipe', ...options });
 const git = (cwd, ...args) => exec('git', args, { cwd }).trim();
 
-/** A file of `n` lines of code. */
 const code = (n) => Array.from({ length: n }, (_, i) => `export const v${i} = ${i};\n`).join('');
 
-/** A git repo on `main` with the files committed. */
 function repoOf(t, files) {
   const root = mkdtempSync(path.join(tmpdir(), 'architecture-'));
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -51,7 +46,6 @@ async function fixture(t) {
 const pathOf = (file) => (typeof file === 'string' ? file : (file?.path ?? file?.file ?? file?.name));
 const sentence = (finding) => (typeof finding === 'string' ? finding : JSON.stringify(finding));
 
-/** The purposes given to `file` anywhere in a tree: `{ path: file, purpose }` or `{ [file]: purpose }`. */
 function purposesOf(tree, file) {
   const found = [];
   const walk = (value) => {
@@ -76,10 +70,8 @@ function purposesOf(tree, file) {
 }
 
 const label = (term) => (typeof term === 'string' ? term : (term.term ?? term.name));
-/** The fields of a glossary entry that are its own text, not the places it is attached to. */
 const OWN_TEXT = new Set(['term', 'name', 'definition', 'text', 'meaning', 'avoid']);
 
-/** The glossary terms attached to the part or area `name` of a snapshot. */
 function termsOf(snapshot, name) {
   const places = [...snapshot.parts, ...snapshot.areas].filter((place) => place.name === name);
   const found = new Set(places.flatMap((place) => place.terms ?? []).map(label));
@@ -99,8 +91,6 @@ function termsOf(snapshot, name) {
 }
 
 const fileRow = (snapshot, file) => snapshot.files.find((row) => pathOf(row) === file);
-
-// --- the map doc ---
 
 const MAP = `# Map
 
@@ -194,8 +184,6 @@ test('the map doc: a tracked file in no area is unmapped', () => {
   );
 });
 
-// --- the stories doc ---
-
 const STORIES = `# Stories
 
 What the app is for, as the user sees it.
@@ -259,8 +247,6 @@ test('the stories doc: ## is a surface, ### a story, a numbered list its steps',
   );
   assert.equal(new Set(ids).size, ids.length, 'each story has its own id');
 });
-
-// --- the record on a small repo ---
 
 const SMALL_MAP = `# Map
 
@@ -403,8 +389,6 @@ test('with no map doc the parts are the top folders and the first finding says t
   assert.match(first, /map/iu, `the first finding: ${first}`);
 });
 
-// --- the record on the fixture repo ---
-
 test('the fixture repo: the snapshot of its HEAD, with a file not on the map and a story with no path', async (t) => {
   const { root, sha } = await fixture(t);
   const snapshot = await architectureOf(root, { exec });
@@ -452,8 +436,6 @@ test('an ADR records the local architecture record', () => {
   assert.ok(existsSync(adr), 'docs/adr/0007-local-architecture-record.md');
   assert.match(readFileSync(adr, 'utf8'), /local/iu);
 });
-
-// --- tests beside their file, one finding for unmapped files, inline interfaces (#253) ---
 
 const lostPart = (snapshot) => snapshot.parts.find((part) => part.name === 'Not on the map');
 

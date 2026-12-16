@@ -1,4 +1,3 @@
-// The end of a ticket: land it as one commit on the base, or stop it.
 import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -13,7 +12,6 @@ import { loopWhile } from '../loop/loop-while.mjs';
 
 const LOG_HEADER = '| Ticket | Round | Tier | Result | Notes |\n| --- | --- | --- | --- | --- |\n';
 
-/** Squash `ref` into the branch checked out in `p`. Returns the new commit. */
 function squashIn(p, ref, msgFile) {
   try {
     git(p, 'merge', '--squash', ref);
@@ -22,10 +20,8 @@ function squashIn(p, ref, msgFile) {
     throw critical(`merge --squash refused in ${p}: ${String(error.stderr || error.message).slice(0, 300)}`);
   }
   try {
-    // The subject starts with "#<n>": the default cleanup would drop it as a comment line.
     git(p, 'commit', '--cleanup=whitespace', '-F', msgFile);
   } catch (error) {
-    // Leave the checkout as it was: unstage the squash and restore the files.
     gitOk(p, 'reset', '--merge');
     throw critical(`squash commit refused in ${p}: ${`${error.stdout ?? ''}${error.stderr ?? ''}`.slice(-300)}`);
   }
@@ -40,7 +36,6 @@ export class SwarmLand extends SwarmCatchUp {
     this.setStep(n, 'merge');
     await this.mergeBranch({ n, tier, issue, ref: this.baseOf(n), side: 'base' });
     this.setStep(n, 'squash');
-    // Swarm log rows land with the squash.
     if (this.sw.log && T.rows.length > 0) {
       this.commitLog(n, merge);
     }
@@ -57,14 +52,12 @@ export class SwarmLand extends SwarmCatchUp {
     this.removeWorktrees(n, { branches: true });
     T.phase = 'done';
     T.commit = sha;
-    this.setStep(n, null); // saves the state
+    this.setStep(n, null);
     this.emit(`#${n} DONE rounds=${T.rounds} cost=$${cost.toFixed(2)}`);
   }
 
-  /** Append the ticket's rows to the swarm log and commit it on the integration branch. */
   commitLog(n, merge) {
     const lp = path.join(merge, this.sw.log);
-    // A rerun after a failed log commit starts from the committed log, so rows do not repeat.
     spawnSync('git', ['checkout', 'HEAD', '--', this.sw.log], { ...gitOptions(merge), windowsHide: true });
     if (!existsSync(lp)) {
       mkdirSync(path.dirname(lp), { recursive: true });
@@ -75,7 +68,6 @@ export class SwarmLand extends SwarmCatchUp {
     git(merge, 'commit', '-m', `Swarm log for #${n}`);
   }
 
-  /** Squash ticket/<n> onto its base as one commit, without touching unrelated staged work. */
   async squash(n, msg) {
     const ref = branchName(n, this.intRole(n));
     const base = this.baseOf(n);
@@ -92,12 +84,10 @@ export class SwarmLand extends SwarmCatchUp {
     }
     await this.waitForIndex(n, dir);
     const sha = squashIn(dir, ref, msgFile);
-    // A file, not memory: runs at the same time in this repo read it too.
     appendFileSync(path.join(this.dir, 'landed'), `${sha}\n`);
     return sha;
   }
 
-  /** Wait until checkout `p` has no staged changes. An index left behind by a moved branch is moved first. */
   async waitForIndex(n, p) {
     const old = syncMovedCheckout(p);
     if (old) {
@@ -118,11 +108,10 @@ export class SwarmLand extends SwarmCatchUp {
     const T = this.t(n);
     T.phase = err instanceof StopError ? err.kind : 'critical';
     T.reason = err.message;
-    // A retry after a stop is a new round, also when a pause had cut this one.
     delete T.heldRound;
     delete T.roundDone;
-    this.history.closeRound(T, 'fail'); // a stop cut the round: it names the stage the stop was in
-    this.setStep(n, null); // saves the state
+    this.history.closeRound(T, 'fail');
+    this.setStep(n, null);
     let line = `STOP ${T.phase}: ${err.message}`;
     if (T.phase === 'permission') {
       line = `NEED permission: ${err.message} (add a rule to swarm.allow in board.json, then rerun)`;

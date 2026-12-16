@@ -1,9 +1,6 @@
-// The unit edits of the Agents view (#211): an edit made with a unit picked becomes that unit's diff in
-// `profiles`, and the base `stages` stay. `docs/PIPELINE.md` 3.4.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PIPELINE } from '../../../../runner/pipeline/pipeline.mjs';
-// A namespace import: a missing export then fails its own test, not the whole file.
 import * as draftModule from './pipeline-draft.mjs';
 
 const ABOUT = 'Screens that a person looks at';
@@ -11,7 +8,6 @@ const UI_REVIEW = { id: 'ui-review', kind: 'review', agents: [{ role: 'eyes', ag
 
 const stageOf = (p, id) => p.stages.find((s) => s.id === id);
 
-/** The default pipeline with two reviewers and the unit `ui`, which has `changes`. */
 function pipelineWith(changes = {}) {
   const p = structuredClone(DEFAULT_PIPELINE);
   stageOf(p, 'review').agents.push({ role: 'second', agent: 'swarm-reviewer' });
@@ -19,9 +15,6 @@ function pipelineWith(changes = {}) {
   return p;
 }
 
-// ---- The model ----
-
-/** `value` as text, also when it holds a Map or a Set. */
 const asText = (value) =>
   JSON.stringify(value, (_, v) => (v instanceof Map || v instanceof Set ? [...v] : v)) ?? 'undefined';
 
@@ -53,7 +46,6 @@ void test('unitFlow marks what the unit adds and drops', () => {
   assert.notEqual(changed, plain);
 });
 
-/** The unit `ui` after `edit`; the base stages and the given pipeline must stay as they were. */
 function diffOf(edit) {
   const p = pipelineWith();
   const before = structuredClone(p);

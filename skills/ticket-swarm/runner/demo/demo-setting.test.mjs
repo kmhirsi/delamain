@@ -1,4 +1,3 @@
-// The demonstrator setting (#269): swarm.demonstrator in the board config, on when the key is missing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +15,6 @@ const BOARD = `{
 }
 `;
 
-/** The part that differs between two texts: what was removed from `before` and what was added to `after`. */
 function changed(before, after) {
   let start = 0;
   while (start < before.length && start < after.length && before[start] === after[start]) {
@@ -81,7 +79,6 @@ void test('setDemonstrator writes docs/agents/board.json and keeps the rest of t
   }
 });
 
-/** Run `body` with a temporary repo whose board config is `text`. */
 function withBoard(text, body) {
   const root = mkdtempSync(path.join(tmpdir(), 'demo-setting-'));
   try {

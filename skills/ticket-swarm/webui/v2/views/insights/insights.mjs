@@ -1,6 +1,3 @@
-// The Insights view of Web UI v2: the tiles and the charts of SPEC section 5.7, each with a tooltip and a table view,
-// for a time range and a scope, and the Retro card with its lessons. The numbers come from `GET /insights`; the
-// styles are in `insights.css`.
 import { h } from '../../shell/dom.mjs';
 import { charts, planBlock } from './insights-charts.mjs';
 import { tileBlock } from './insights-tiles.mjs';
@@ -10,7 +7,6 @@ import { providerNameOf } from '../../shell/status.mjs';
 import { emptyText, listenTips } from './viz.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-/** The id, the label and the span in words of each time range. */
 const RANGES = [
   { id: '24h', name: '24 h', span: '24 hours' },
   { id: '7d', name: '7 d', span: '7 days' },
@@ -21,10 +17,8 @@ const SCOPES = [
   { id: 'repo', name: 'This repo' },
   { id: 'all', name: 'All repos' },
 ];
-/** How old the numbers of a range can be before a draw reads them again. */
 const MAX_AGE = 30_000;
 
-/** The read numbers of each `range scope`: `{ data, error, at, pending }`. */
 const cache = new Map();
 const page = { tables: false, stack: 'provider', shown: null };
 
@@ -55,12 +49,10 @@ function entryOf(query, redraw) {
 
 const hrefOf = (query) => `#insights?${new URLSearchParams(query)}`;
 
-/** A row of links, one for each value of the filter `key` of the query. */
 function filter(label, options, { query, key }) {
   const links = options.map(({ id, name }) => {
     const current = id === query[key] ? 'true' : null;
     const link = h('a', { href: hrefOf({ ...query, [key]: id }), 'aria-current': current }, name);
-    // The press shows at once; the route and the numbers follow.
     link.addEventListener('click', () => {
       markSelected(links, link);
       page.shown = pendingRange(query, { [key]: id });
@@ -87,7 +79,6 @@ function headOf(query, redraw) {
   );
 }
 
-/** The blocks of the numbers `data`: the plan usage on top, then the tiles and the charts. */
 function blocksOf(data, { model, span, redraw }) {
   const { tables, stack } = page;
   const providerName = (id) => providerNameOf(model, id);
@@ -109,7 +100,6 @@ export function render(el, model, nav) {
   const { data, error, pending } = entryOf(query, nav.redraw);
   const loading = Boolean(pending || (page.shown?.loading && !data));
   const seen = JSON.stringify([query, page.tables, page.stack, loading, error, data, model?.providers, retroSeen()]);
-  // An unchanged view stays, so that a mark keeps its focus and its tooltip.
   if (el.querySelector(':scope > .insights')?.dataset.seen === seen) {
     return;
   }

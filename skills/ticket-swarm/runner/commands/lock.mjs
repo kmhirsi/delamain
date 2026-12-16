@@ -1,4 +1,3 @@
-// `swarm.mjs lock`: run a command under a machine-wide lock that admits one holder per slot.
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,10 +12,6 @@ import { loopWhile } from '../loop/loop-while.mjs';
 const STALE_MS = 30 * 60e3;
 let seq = 0;
 
-/**
- * Join argv into one shell line and quote each word that holds a space or a shell character,
- * so `--click "a|b"` stays one argument and the shell never sees the `|` as a pipe.
- */
 export function shellJoin(args, platform = process.platform) {
   if (args.length === 1) {
     return args[0];
@@ -33,7 +28,6 @@ export function shellJoin(args, platform = process.platform) {
     .join(' ');
 }
 
-/** True when the holder of lock `dir` is gone or held it too long. */
 function isDead(dir) {
   try {
     const o = JSON.parse(readFileSync(path.join(dir, 'owner.json'), 'utf8'));
@@ -45,12 +39,11 @@ function isDead(dir) {
     }
     return dead || Date.now() - o.t > STALE_MS;
   } catch {
-    const stat = statSync(dir, { throwIfNoEntry: false }); // none: released since the caller saw it
+    const stat = statSync(dir, { throwIfNoEntry: false });
     return stat !== undefined && Date.now() - stat.mtimeMs > 60e3;
   }
 }
 
-/** True while process `pid` runs. */
 function alive(pid) {
   try {
     process.kill(pid, 0);
@@ -60,10 +53,6 @@ function alive(pid) {
   }
 }
 
-/**
- * The waiters of lock `dir` in arrival order. Each waiter is a file `<time>-<pid>` in `<dir>.q`; the files
- * of dead waiters are removed here.
- */
 function waiters(queue) {
   const live = [];
   for (const f of readdirSync(queue).toSorted()) {
@@ -77,10 +66,8 @@ function waiters(queue) {
   return live;
 }
 
-/** The folder of slot `i` of lock `dir`. Slot 0 is `dir` itself, so older code still excludes others from it. */
 const slotDir = (dir, i) => (i === 0 ? dir : `${dir}.${i}`);
 
-/** True when a live holder is in slot folder `dir`; the folder of a dead or stale holder is removed. */
 function held(dir) {
   if (!existsSync(dir)) {
     return false;
@@ -92,10 +79,6 @@ function held(dir) {
   return false;
 }
 
-/**
- * Take a free slot of lock `dir` and return its number, or null while `slots` or more holders are in. Every slot
- * counts, also one above `slots`: after the number is lowered, none gets in until enough holders have left.
- */
 function takeSlot(dir, slots) {
   const busy = Array.from({ length: MAX_SLOTS }, (_, i) => held(slotDir(dir, i)));
   if (busy.filter(Boolean).length >= slots) {
@@ -113,10 +96,6 @@ function takeSlot(dir, slots) {
   }
 }
 
-/**
- * Take one of the `slots` of lock `dir` in arrival order and return its number: a waiter tries only when it is the
- * first live entry of the queue, so a ticket that waits long is never passed by one that came later.
- */
 export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = () => {} } = {}) {
   const queue = `${dir}.q`;
   mkdirSync(queue, { recursive: true });
@@ -139,9 +118,7 @@ export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = ()
   }
 }
 
-/** Take the lock `name` of the repo at `cwd` for `cmd`, and record the wait. Returns the release function. */
 async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
-  // Before the git calls below: a loaded machine runs them slowly, and the holder's time passes meanwhile.
   const t0 = Date.now();
   const common = commonDir(cwd);
   const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
@@ -162,7 +139,6 @@ async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
   };
 }
 
-/** Run the function `job` under the lock `name` of the repo at `cwd`. `ticket` and `by` go to the record. */
 export async function withLock(name, job, { cwd, ticket, by } = {}) {
   const release = await take(name, 'withLock', { cwd, ticket, by });
   try {
@@ -172,14 +148,8 @@ export async function withLock(name, job, { cwd, ticket, by } = {}) {
   }
 }
 
-/** Exit code of a command the lock killed at its time limit, as `timeout(1)` gives. */
 export const TIMED_OUT = 124;
 
-/**
- * Run `cmd` under the lock `name`. With `timeoutMin`, the command tree is killed that long after the lock
- * is taken (the wait does not count): a hung command must not hold the lock for every other ticket. With `announce`,
- * it prints the `LOCK_TAKEN` line once it holds the lock, before the command starts.
- */
 export async function lock(name, cmd, { timeoutMin = 0, ticket, by, announce = false } = {}) {
   const release = await take(name, cmd, { ticket, by });
   if (announce) {

@@ -30,7 +30,6 @@ function clearClaudeBinEnv(t) {
   });
 }
 
-/** Build a config through board.json, as the runner does, with binaries pointed at node. */
 function cfgOf(t, swarm = {}) {
   clearClaudeBinEnv(t);
   const root = tempRepo(t, {
@@ -40,7 +39,6 @@ function cfgOf(t, swarm = {}) {
   return loadConfig(root);
 }
 
-/** Plain config object for adapter-level calls (no board.json needed). */
 const plain = (swarm) => ({ swarm });
 
 const claude = () => getProvider({ swarm: { provider: 'claude' } });
@@ -82,7 +80,6 @@ void test('for the default Provider, a per-Provider modelMap key wins over the f
 });
 
 void test('flat swarm.modelMap is ignored by a non-default Provider', () => {
-  // Default Provider is claude (provider omitted); the stand-in adapter must not receive the Claude-keyed flat ID.
   const cfg = plain({ modelMap: { sonnet: 'flat-x' } });
   assert.notEqual(standin().mapModel('sonnet', cfg), 'flat-x');
 });

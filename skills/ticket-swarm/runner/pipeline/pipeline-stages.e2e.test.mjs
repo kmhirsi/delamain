@@ -1,6 +1,3 @@
-// cspell:words gpgsign
-// End-to-end: the file is stopped 30 s over its slowest recorded passing run (`bin/test-unit.mjs`).
-// The check stages run in the order of the pipeline: the real runner and git, a fake agent runner and tracker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,8 +17,6 @@ import {
   overlap,
   twoReviewers,
 } from '../../fixtures/pipeline-stages-harness.mjs';
-
-// --- tests ---
 
 void test('with no file, a failing board gate fails the round before any reviewer runs', OPTIONS, async (t) => {
   const run = await runSwarm(t, { checks: [GATE_CMD] });

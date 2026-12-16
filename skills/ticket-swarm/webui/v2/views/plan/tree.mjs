@@ -1,7 +1,3 @@
-// The design tree of a plan session (SPEC 5.5): where each decision goes, and what a changed answer opens again.
-// Pure: no DOM.
-
-/** The column of each decision: one after the last of the decisions it depends on. A cycle ends at its start. */
 function columns(parents) {
   const found = new Map();
   const visiting = new Set();
@@ -20,10 +16,6 @@ function columns(parents) {
   return found;
 }
 
-/**
- * The row of each decision in its column, near the rows of the decisions it depends on. Columns are centred on each
- * other, so the rows of two columns compare by their distance from the middle.
- */
 function rows(parents, column) {
   const row = new Map();
   const middle = new Map();
@@ -42,12 +34,6 @@ function rows(parents, column) {
   return row;
 }
 
-/**
- * The layout of the tree. Each node is its decision with a `column` and a `row` (from 0); each edge goes from a
- * decision to one that names it in `after`. `reopens(id)` gives the ids of the decisions after `id`, also through
- * other decisions: a changed answer of `id` opens them again.
- * @param {{ id: string, after?: string[] }[]} decisions
- */
 export function treeLayout(decisions) {
   const known = new Set(decisions.map((d) => d.id));
   const parents = new Map(
@@ -58,7 +44,6 @@ export function treeLayout(decisions) {
   const edges = [...parents].flatMap(([to, list]) => list.map((from) => ({ from, to })));
   const reopens = (id) => {
     const found = new Set([id]);
-    // A set also visits what is added during the loop.
     for (const from of found) {
       for (const edge of edges) {
         if (edge.from === from) {

@@ -1,22 +1,16 @@
-// Plays the plan of `flightPlan`: a flight from the cell of the orchestrator or the optimizer to the ticket, the
-// stamp it lands as, the eye tag of a read, and the highlight that replaces the flight with reduced motion.
 import { flightPlan } from '../views/map/changes.mjs';
 import { h, icon } from './dom.mjs';
 import { animate, centre, flightAt, highlight, nodeOf, state } from '../views/map/effects.mjs';
 import { orb } from './marks.mjs';
 
-/** An action older than this has no part in a plan. */
 const KEPT = 30_000;
-/** A stamp of 20 px and its two rings of 3 px. */
 const STEP = 26;
 
-/** Adds the new actions, each at the time the page got it. */
 export function addActions(actions) {
   const now = performance.now();
   state.actions = [...state.actions.filter((a) => a.t > now - KEPT), ...actions.map((a) => ({ ...a, t: now }))];
 }
 
-/** Reads, before a redraw, where the cells are: that of the optimizer goes with its answer. */
 export function readCells(view) {
   for (const el of view.querySelectorAll('.hive [data-optimizer]')) {
     state.cells.set(`optimizer:${el.dataset.optimizer}`, el.getBoundingClientRect());
@@ -28,7 +22,6 @@ export function readCells(view) {
 
 const laneNumber = (ticket) => state.model.features?.find((f) => f.tickets.some((t) => t.n === ticket))?.n ?? null;
 
-/** The node of the ticket; with none on the screen, the row of its lane. */
 function hostOf(view, ticket) {
   const lane = laneNumber(ticket);
   const node = nodeOf(view, { ticket, lane });
@@ -41,7 +34,6 @@ function remove(el, end) {
   }, end - performance.now());
 }
 
-/** The first place, from the top border of `host` down, that no tag at `left` covers. */
 function topOf(host, left) {
   const taken = [...host.parentElement.children]
     .filter((el) => el.classList.contains('stamp') && el.style.left === left)
@@ -53,10 +45,6 @@ function topOf(host, left) {
   return top;
 }
 
-/**
- * The stamp of one action: blue for a `change`, grey with an eye for a `read`. `named` puts the ticket in its
- * words. It is not placed: `tag` places it.
- */
 export function stampOf(entry, kind, { key = null, named = false } = {}) {
   const text = [named ? `#${entry.ticket}` : null, entry.from, entry.text].filter(Boolean).join(' · ');
   return h(
@@ -73,10 +61,6 @@ export function stampOf(entry, kind, { key = null, named = false } = {}) {
   );
 }
 
-/**
- * A tag on the top border of the node. The node clips what is in it, so the tag is its sibling. Tags that share a
- * place stack down. A tag on a row, or on a lane or fold that stands for the node, names its ticket.
- */
 function tag(view, entry, kind) {
   const host = hostOf(view, entry.ticket);
   const key = `${kind}-${entry.ticket}-${entry.start}`;
@@ -96,7 +80,6 @@ function tag(view, entry, kind) {
   remove(el, entry.start + entry.duration);
 }
 
-/** The orb of the one who acted leaves its cell and goes to the ticket. */
 function fly(view, flight) {
   const key = `flight-${flight.ticket}-${flight.start}`;
   const who = flight.from === 'optimizer' ? flight.ticket : flight.parent;
@@ -114,7 +97,6 @@ function fly(view, flight) {
   remove(el, flight.start + flight.duration);
 }
 
-/** Puts the plan of the actions that are not over on the elements of `view`. */
 export function playActions(view, reducedMotion) {
   if (state.actions.length === 0) {
     return;

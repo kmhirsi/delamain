@@ -1,9 +1,5 @@
-// The plumbing every route module of the Web UI shares: who may ask, the JSON body, the JSON answer and the
-// errors that carry an HTTP status.
-
 const BODY_MAX = 64 * 1024;
 
-/** A request that runs nothing, with its HTTP status. */
 export class RefusalError extends Error {
   constructor(status, message) {
     super(message);
@@ -12,7 +8,6 @@ export class RefusalError extends Error {
   }
 }
 
-/** Bad input; the message is for the owner. */
 export class ActionError extends Error {
   constructor(message) {
     super(message);
@@ -20,7 +15,6 @@ export class ActionError extends Error {
   }
 }
 
-/** A page of another site can reach this server by a name that it points here: only the own address reads. */
 export const ownHost = (req) => req.headers.host === `127.0.0.1:${req.socket.localPort}`;
 
 export async function readBody(req, max = BODY_MAX) {
@@ -40,7 +34,6 @@ export async function readBody(req, max = BODY_MAX) {
   }
 }
 
-/** Only the page of this server may act: a browser sends the origin of the page, and a page cannot fake it. */
 export function guard(req, origin) {
   if (req.headers.origin !== origin) {
     throw new RefusalError(403, 'Only the Web UI page can run an action.');

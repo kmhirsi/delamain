@@ -1,4 +1,3 @@
-// The status bar and the ticket node say when the runner tests a ticket at the gates with no agent at work. SPEC 4.4.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statusTexts } from './status.mjs';
@@ -6,14 +5,12 @@ import { ticketNode } from '../views/feature/node.mjs';
 
 const AT = '2026-11-29T10:00:00.000Z';
 
-/** A Ready ticket of the view model with the fields in `over`. */
 const ticket = (n, over = {}) => {
   const base = { n, title: `Ticket ${n}`, state: 'Ready', status: 'Ready', planned: 'sonnet', round: 0, costUsd: 0 };
   const empty = { phase: null, run: null, tier: null, step: null, stepAt: null, reason: null };
   return { ...base, ...empty, blockedBy: [], openBlockers: [], history: [], ...over };
 };
 
-/** A ticket of the live run `p200` at the gates, in round 1, with no agent at work. */
 const atGates = (n, over = {}) =>
   ticket(n, {
     state: 'running',
@@ -27,10 +24,8 @@ const atGates = (n, over = {}) =>
     ...over,
   });
 
-/** A ticket of the live run `p200` at the code and test step. */
 const atBuild = (n) => atGates(n, { step: 'code+test' });
 
-/** A view model with `tickets` on the selected live run `p200`, `agents` at work and `free` free slots. */
 const model = ({ tickets = [], agents = 0, free = 2, live = true } = {}) => ({
   status: { live: 1, agents, free, usage: null, spendToday: 0, spendPerHour: 0, lastEvent: null, lead: 'blue' },
   provider: { displayName: 'Claude Code', mode: 'auto', capabilities: { proactiveUsage: false } },
@@ -78,7 +73,6 @@ test('a ticket at the gates of a run that is not live does not count', () => {
   assert.equal(texts.agents, '0 agents · 2 free slots');
 });
 
-// A minimal element tree: enough for `h()` to build a node and for the test to read its text back.
 class FakeEl {
   constructor(tag) {
     this.tag = tag;

@@ -1,5 +1,3 @@
-// Publish a draft, make a quick ticket and ask for its warnings through the whole Web UI (SPEC 5.5, 5.12), with a fake
-// tracker behind `exec`; the health score after a tracker write. The functions alone are in webui-draft.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -80,7 +78,6 @@ void test('POST /plan/publish says what was created on a failure, and a retry ma
   for (const n of tracker.issues.keys()) {
     assert.match(first.text, new RegExp(`\\b${n}\\b`, 'u'), `the answer names #${n}`);
   }
-  // The session keeps what was made, so the page sends the same request again.
   const second = await post('/plan/publish', publishBody(id));
   ok(second);
   assertPublished(tracker, draft(), second.body);
@@ -178,8 +175,6 @@ void test('POST /ticket/quick from another origin writes nothing', async (t) => 
   assert.deepEqual(tracker.writes, []);
 });
 
-// --- the live warnings of the quick ticket form ---
-
 const SEAM_KINDS = new Set(['no-seam', 'empty-seam', 'docs-only']);
 
 void test('POST /ticket/warnings gives the warnings of the ticket, lessons included, and writes nothing', async (t) => {
@@ -231,14 +226,12 @@ void test('POST /ticket/warnings from another origin is refused and writes nothi
   assert.deepEqual(tracker.writes, []);
 });
 
-/** The recorded data of `root` with a health result of this score. */
 function recordHealth(root, score) {
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
   writeFileSync(file, JSON.stringify({ ...data, health: { checks: [], score, blocking: 0 } }));
 }
 
-/** The health score of the first model of a new event stream; undefined when none comes within `ms`. */
 async function shownScore(url, ms = 5000) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), ms);
@@ -255,7 +248,6 @@ async function shownScore(url, ms = 5000) {
     }
     throw new Error('the event stream ended with no model');
   } catch (error) {
-    // A busy machine may send no model in time: the caller asks again until its own end.
     if (abort.signal.aborted) {
       return undefined;
     }
@@ -266,7 +258,6 @@ async function shownScore(url, ms = 5000) {
   }
 }
 
-/** Waits until the Web UI shows the health score; fails after `ms`. */
 async function untilScore(url, score, ms) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile()) {
@@ -286,12 +277,9 @@ for (const route of ['/plan/publish', '/ticket/quick']) {
     await untilScore(url, 11, 60e3);
     recordHealth(root, 77);
     ok(await post(route, route === '/plan/publish' ? publishBody(session()) : { ...QUICK, confirm: true }));
-    // Shorter than the age (10 s) at which the server reads the health result again by itself.
     await untilScore(url, 77, 8000);
   });
 }
-
-// --- the unit of a ticket ---
 
 const unitLines = (body) => body.split(/\r?\n/u).filter((l) => /^unit:/iu.test(l));
 
@@ -303,7 +291,6 @@ void test('POST /plan/publish writes the "Unit:" line of a draft ticket with a u
   assert.deepEqual(unitLines(tracker.byTitle(a.title)[0].body), ['Unit: ui']);
   assert.equal(tracker.byTitle(b.title)[0].body, `${b.body}\n\nContract: docs/mockups/p501/contract.md`);
 });
-// --- the mockup gate (SPEC 5.12) ---
 const MOCK_SCREENS = JSON.stringify([
   { id: 'map', title: 'Map', view: 'map', width: 1440, fixture: 'f/map', exists: true },
 ]);
@@ -333,9 +320,6 @@ void test('POST /plan/publish refuses approved mockups while a lens is not signe
   ok(await post('/plan/publish', { ...publishBody(id), withoutMockups: true }));
 });
 
-// --- the contract of every plan (SPEC 5.12) ---
-
-/** The files of `branch` under `dir` in the repo at `root`. */
 const filesOn = (root, branch, dir) =>
   git(root, 'ls-tree', '-r', '--name-only', branch, '--', dir).split('\n').filter(Boolean).toSorted();
 
@@ -372,7 +356,6 @@ void test('POST /plan/publish refuses a session with no contract, unsigned lense
   const open = await post('/plan/publish', publishBody(session({ impact: { ...leanImpact(), decisions } })));
   refused(open);
   assert.match(open.text, /Choose first/u);
-  // withoutMockups drops the UI lens only: Story and Code still hold.
   refused(await post('/plan/publish', { ...publishBody(session({ signoff: {} })), withoutMockups: true }));
   assert.equal(tracker.issues.size, 0);
 });

@@ -1,5 +1,3 @@
-// The unit picker of the Agents view and the unit edits (#211): an edit made with a unit picked becomes that
-// unit's diff in `profiles`, and the base `stages` stay. `docs/PIPELINE.md` 3.4.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -18,15 +16,12 @@ const UI_REVIEW = { id: 'ui-review', kind: 'review', agents: [{ role: 'eyes', ag
 
 const stageOf = (p, id) => p.stages.find((s) => s.id === id);
 
-/** The default pipeline with two reviewers and the unit `ui`, which has `changes`. */
 function pipelineWith(changes = {}) {
   const p = structuredClone(DEFAULT_PIPELINE);
   stageOf(p, 'review').agents.push({ role: 'second', agent: 'swarm-reviewer' });
   p.profiles = { ui: { about: ABOUT, ...changes } };
   return p;
 }
-
-// ---- The page ----
 
 const HAS_PLAYWRIGHT = (() => {
   try {
@@ -67,7 +62,6 @@ function tempDir(t) {
   return dir;
 }
 
-/** The Agents view on a repo whose pipeline file is `pipeline`. */
 async function open(t, pipeline, viewport = { width: 1440, height: 900 }) {
   const root = tempDir(t);
   const home = tempDir(t);
@@ -86,7 +80,6 @@ async function open(t, pipeline, viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport });
   t.after(() => context.close());
   const page = await context.newPage();
-  // A busy machine renders slowly: the waits allow for it, within the time of a test.
   page.setDefaultTimeout(20e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -95,10 +88,8 @@ async function open(t, pipeline, viewport = { width: 1440, height: 900 }) {
   return { page, root, errors };
 }
 
-/** The node of the stage `id` in the round flow of the editor. */
 const node = (page, id) => page.getByRole('button', { name: new RegExp(`Settings of the ${id} stage`, 'iu') }).first();
 
-/** The picker, as a select or as a set of radios, tabs or buttons: picks the entry that starts with `name`. */
 async function pick(page, name) {
   const start = new RegExp(String.raw`^\s*${name}(?![\w-])`, 'iu');
   const select = page.locator('select').filter({ has: page.locator('option', { hasText: /^\s*Default/u }) });
@@ -120,7 +111,6 @@ async function pick(page, name) {
   }
 }
 
-/** Polls `read` until `ok(value)` holds, for 15 s at most; returns the last value. */
 async function until(read, ok, end = Date.now() + 15e3) {
   const value = await read();
   if (ok(value) || Date.now() >= end) {
@@ -132,7 +122,6 @@ async function until(read, ok, end = Date.now() + 15e3) {
 
 const saveButton = (page) => page.getByRole('button', { name: /^Save…$/u });
 
-/** Waits until the text of the file is not `before`, for `tries` times 50 ms at most. */
 async function written(root, before, tries = 100) {
   if (tries > 0 && readFileSync(fileOf(root), 'utf8') === before) {
     await sleep(50);
@@ -140,7 +129,6 @@ async function written(root, before, tries = 100) {
   }
 }
 
-/** Saves through the diff dialog, and returns the file after it changed. */
 async function save(page, root) {
   const before = readFileSync(fileOf(root), 'utf8');
   await saveButton(page).click();
@@ -150,7 +138,6 @@ async function save(page, root) {
   return saved(root);
 }
 
-/** True when `locator`, a part of it or a box around it is struck through. */
 const struck = (locator) =>
   locator.evaluate((el) => {
     const around = [];
@@ -309,7 +296,6 @@ browserTest('the inspector sets the model and effort of an agent; blank leaves t
   const set = stageOf(await save(page, root), 'build').agents[0];
   assert.equal(set.model, 'tier3');
   assert.equal(set.effort, 'high');
-  // Wait for the page to settle on the saved file before the next change.
   assert.equal(await until(() => saveButton(page).isDisabled(), Boolean), true);
   assert.equal(
     await until(
@@ -373,7 +359,6 @@ browserTest('New unit takes a name, about and when', async (t) => {
   assert.deepEqual(file.stages, base.stages);
 });
 
-/** What a person sees of the field around `control`: its frame, fill and text colour, not those of the control. */
 async function lookOfField(page, control) {
   await control.waitFor();
   await page.mouse.move(0, 0);
@@ -383,7 +368,6 @@ async function lookOfField(page, control) {
       .filter((e) => e.textContent.trim())
       .map((e) => {
         const s = getComputedStyle(e);
-        // `prefix` is `outline` or `border<Side>`; a line of no width or style is not seen.
         const line = (prefix) =>
           s[`${prefix}Style`] === 'none' || Number.parseFloat(s[`${prefix}Width`]) === 0
             ? 'none'
@@ -425,7 +409,6 @@ browserTest('the error for a stage with no agent marks the removed agents and bl
   const { page } = await open(t, pipelineWith());
   await pick(page, 'ui');
   await node(page, 'review').click();
-  // One removed agent each: the mark may be on either of them.
   const restores = page.getByRole('complementary', { name: 'Inspector' }).getByRole('button', { name: /^Restore / });
   await page.getByRole('button', { name: 'Remove agent' }).nth(1).click();
   const valid = await lookOfField(page, restores);

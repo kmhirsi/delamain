@@ -1,15 +1,11 @@
-// The Proof viewer of Web UI v2: a modal with the proof of a demo, one row per scenario with `before | after`,
-// and the gaps with their tickets. The import has no DOM access, so Node can test it.
 import { lineDiff } from '../agents/agent-diff.mjs';
 import { h } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-/** How often a viewer with a running demo reads again. */
 const POLL_MS = 5000;
 
 const KINDS = { png: 'image', webm: 'video', txt: 'text' };
 
-/** The words and tone of the badge of a demo: `running`, or a verdict. */
 const BADGES = {
   running: { text: 'Demonstrating…', tone: 'blue' },
   PASS: { text: 'Passed', tone: 'green' },
@@ -17,7 +13,6 @@ const BADGES = {
   BLOCKED: { text: 'Blocked', tone: 'red' },
 };
 
-/** The badge of the demo of a milestone; null with none. */
 export function demoBadge(demo) {
   const badge = BADGES[demo];
   return badge ? h('span', { class: 'chip proof-badge', 'data-tone': badge.tone }, badge.text) : null;
@@ -41,7 +36,6 @@ function sideOf(side, when, base) {
   return { status: side?.status ?? null, label: labelOf(side?.status, when), text: side?.text ?? null, files };
 }
 
-/** The rows the viewer draws for a proof record: one per scenario, each with its two sides. */
 export function proofModel(proof) {
   const base = proof ? folderUrl(proof) : '';
   return (proof?.scenarios ?? []).map((s) => ({
@@ -54,14 +48,11 @@ export function proofModel(proof) {
   }));
 }
 
-/** What opens the proof of Human ticket `n` of `parent`: the proof its Inbox item shows, else its own. */
 export function humanProof(model, parent, n) {
   const item = model?.inbox?.find((i) => i.id === `p${parent}|human-${n}`);
   const milestone = item?.answers?.find((a) => a.action.proof)?.action.proof.milestone ?? `human-${n}`;
   return { parent, milestone, demo: item?.demo ?? null };
 }
-
-// --- the transcripts -----------------------------------------------------------------------------------
 
 async function textOf(url) {
   try {
@@ -72,7 +63,6 @@ async function textOf(url) {
   }
 }
 
-/** The transcript of a side: its text and its `.txt` files; null with none. */
 async function transcript(side) {
   const files = await Promise.all(side.files.filter((f) => f.kind === 'text').map((f) => textOf(f.url)));
   const parts = [side.text, ...files].filter((t) => typeof t === 'string' && t !== '');
@@ -87,15 +77,12 @@ function diffBlock(before, after) {
   return h('pre', { class: 'proof-diff', tabindex: 0, 'aria-label': 'Transcript diff' }, ...lines);
 }
 
-/** Adds the diff of the two transcripts to `row` once their files are read. */
 async function addDiff(row, { before, after }) {
   const [old, now] = await Promise.all([transcript(before), transcript(after)]);
   if (old !== null || now !== null) {
     row.append(diffBlock(old, now));
   }
 }
-
-// --- the rows -------------------------------------------------------------------------------------------
 
 function image(file, alt) {
   const button = h(
@@ -142,7 +129,6 @@ function scenario(row, waits) {
   return el;
 }
 
-/** The gaps, each with a link to its ticket when `tickets` (in the order of the gaps) names it. */
 function gapList(parent, gaps, tickets, leave) {
   const items = gaps.map((gap, i) => {
     const n = gap.ticket ?? tickets?.[i];
@@ -161,9 +147,6 @@ function gapList(parent, gaps, tickets, leave) {
   return h('section', { class: 'proof-gaps' }, h('h3', {}, 'Gaps'), h('ul', {}, ...items));
 }
 
-// --- the viewer -----------------------------------------------------------------------------------------
-
-/** The viewer that is open; null with none. */
 let open = null;
 
 function close() {
@@ -177,7 +160,6 @@ function close() {
   dialog.remove();
 }
 
-/** Keeps Tab in the dialog: from the last control it goes to the first, and back. */
 function trap(dialog, event) {
   const controls = [...dialog.querySelectorAll('button, [href], select, video, [tabindex="0"]')].filter(
     (el) => !el.disabled,
@@ -190,7 +172,6 @@ function trap(dialog, event) {
 }
 
 function keys(dialog, event) {
-  // The keys of the viewer do not reach the page below it.
   event.stopPropagation();
   if (event.key === 'Tab') {
     trap(dialog, event);
@@ -208,7 +189,6 @@ function keys(dialog, event) {
 function frame(parent, milestone) {
   const dialog = h('dialog', { class: 'dialog proof', 'aria-label': `Proof of #${parent} (${milestone})` });
   dialog.addEventListener('keydown', (event) => keys(dialog, event));
-  // A click on the dialog itself is a click on the backdrop: the box fills the dialog.
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) {
       close();
@@ -242,7 +222,6 @@ async function demonstrate(view) {
     if (!response.ok) {
       throw new Error((await response.json()).error);
     }
-    // The new attempt is the one to follow. Its record may take a moment to be there.
     view.attempt = undefined;
     view.starting = Date.now() + 3 * POLL_MS;
   } catch (error) {
@@ -291,7 +270,6 @@ function header(view, { list, chosen, running }) {
   );
 }
 
-/** Draws what was read; the same data stays, so a video goes on playing. Resolves once the diffs are in. */
 async function draw(view, data) {
   const seen = JSON.stringify([data, view.error]);
   if (view.seen === seen) {
@@ -313,7 +291,6 @@ async function draw(view, data) {
     proof?.gaps?.length > 0 ? gapList(view.parent, proof.gaps, chosen?.tickets, close) : null,
   );
   view.dialog.replaceChildren(h('div', { class: 'proof-box' }, header(view, data), body));
-  // A new draw drops the focused control: the focus stays in the viewer.
   if (view.dialog.contains?.(document.activeElement) === false) {
     view.dialog.querySelector('.proof-head .ghost')?.focus();
   }
@@ -329,7 +306,6 @@ async function read(view) {
   return { list, chosen, running, proof: url ? await getJson(url) : null };
 }
 
-/** Reads the proof of the viewer and draws it; it reads again while a demo runs. */
 async function load(view) {
   clearTimeout(view.timer);
   const turn = (view.turn = (view.turn ?? 0) + 1);
@@ -350,10 +326,6 @@ async function load(view) {
   await draw(view, data);
 }
 
-/**
- * Opens the viewer on the proof of `milestone` of parent `parent`: attempt `attempt`, else the newest one.
- * @param {{ parent: number, milestone: string, attempt?: number }} at
- */
 export async function openProof({ parent, milestone, attempt }) {
   close();
   const dialog = frame(parent, milestone);

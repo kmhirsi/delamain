@@ -35,7 +35,7 @@ test('waiters take the lock in arrival order', async () => {
           rmSync(dir, { recursive: true, force: true });
         }),
       );
-      await sleep(3); // each waiter arrives in a later ms
+      await sleep(3);
     }
     rmSync(dir, { recursive: true, force: true });
     await Promise.all(waits);
@@ -51,7 +51,7 @@ test('a dead waiter at the head of the queue does not block the lock', async () 
   const dir = path.join(root, 'y.lock');
   try {
     mkdirSync(`${dir}.q`);
-    writeFileSync(path.join(`${dir}.q`, '000000000000001-999999999-0'), ''); // pid that does not run
+    writeFileSync(path.join(`${dir}.q`, '000000000000001-999999999-0'), '');
     await acquire(dir, 'y', { pollMs: 5 });
     assert.deepEqual(readdirSync(`${dir}.q`), []);
   } finally {
@@ -59,11 +59,8 @@ test('a dead waiter at the head of the queue does not block the lock', async () 
   }
 });
 
-// The record of the lock waits: `.claude/swarm/locks.jsonl` and `lock-wait/<pid>.json` of the main checkout.
-
 const SWARM = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
 
-/** A git repo (`main`) with a linked worktree of each name in `names`, all removed after the test. */
 function checkout(t, ...names) {
   const root = tmp();
   t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
@@ -95,7 +92,6 @@ const waitFiles = (swarm) => {
   return existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.json')) : [];
 };
 
-/** Run `swarm.mjs lock <flags> -- node -e "process.exit(<code>)"` in `cwd`. */
 function lockRun(cwd, { name, flags = [], code = 0 }) {
   const command = `node -e "process.exit(${code})"`;
   const child = spawn(process.execPath, [SWARM, 'lock', '--name', name, ...flags, '--', command], {
@@ -116,7 +112,6 @@ test('the second of two calls records the wait for the first, which records none
     'two',
     async () => {
       held.resolve();
-      // Count the hold from when the second waits: a loaded machine reaches that late.
       await until(() => waitFiles(swarm).length > 0, 'the second waits');
       await sleep(2500);
     },
@@ -132,7 +127,6 @@ test('the second of two calls records the wait for the first, which records none
   assert.equal(a.waitedMs, 0, 'the first did not wait');
   assert.ok(a.heldMs >= 2400, `the first held ${a.heldMs}`);
   assert.ok(b.waitedMs >= 2400, `the second waited ${b.waitedMs}`);
-  // The wait and the hold are apart, so together they fit in the call, however slow the machine is.
   assert.ok(b.waitedMs + b.heldMs <= elapsed, `waited ${b.waitedMs}, held ${b.heldMs} in ${elapsed} ms`);
   assert.ok(!Number.isNaN(new Date(a.t).getTime()), 'the record has a time');
 });
@@ -158,7 +152,7 @@ test('a call from a worktree records in the main checkout, with the ticket and r
 test('each spelling of the repo path names the same lock', (t) => {
   const { main, trees } = checkout(t, 't160-coder');
   const link = path.join(path.dirname(main), 'link');
-  symlinkSync(main, link, 'junction'); // a symlink off Windows
+  symlinkSync(main, link, 'junction');
   assert.equal(commonDir(link), commonDir(main));
   assert.equal(commonDir(trees[0]), commonDir(main));
 });
@@ -205,22 +199,16 @@ test('with the record unwritable the command runs and gives its own exit code', 
   assert.equal(await withLock('ro', () => 'done', { cwd: main }), 'done');
 });
 
-// Slots: `swarm.lockSlots` of the board config lets a lock admit more than one holder.
-
-/** A temporary lock folder `dir`; `slot(i)` is the folder of slot `i`. */
 function slotLock(t) {
   const root = tmp();
-  // A waiter that is still queued fails once its folder is gone, so a failed test does not hang.
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 's.lock');
   const slot = (i) => (i === 0 ? dir : `${dir}.${i}`);
   const leave = (i) => rmSync(slot(i), { recursive: true, force: true });
-  /** Put a holder in slot `i`, as another process would. */
   const holder = (i, { pid = process.pid, at = Date.now() } = {}) => {
     mkdirSync(slot(i));
     writeFileSync(path.join(slot(i), 'owner.json'), JSON.stringify({ pid, t: at }));
   };
-  /** One call for the lock; `entered` turns true when it gets in. */
   const call = (slots) => {
     const state = { entered: false };
     acquire(dir, 's', { pollMs: 5, slots }).then(
@@ -234,7 +222,6 @@ function slotLock(t) {
   return { dir, slot, leave, holder, call };
 }
 
-/** Wait until `done()` is true, at most 20 s. */
 async function until(done, what) {
   for await (const _ of loopWhile((i) => i < 2000 && !done())) {
     await sleep(10);
@@ -264,7 +251,7 @@ test('with 2 slots the waiters get slots in the order they came', async (t) => {
   const waiting = [];
   for await (const _ of [1, 2, 3]) {
     waiting.push(call(2));
-    await sleep(3); // each waiter arrives in a later ms
+    await sleep(3);
   }
   const entered = () => waiting.map((w) => w.entered);
   for await (const [i, left] of [0, 1, 0].entries()) {
@@ -331,7 +318,6 @@ test('with the number lowered to 1 a holder in a later slot keeps the call out',
   await until(() => a.entered, 'it gets in after the holder');
 });
 
-/** Write the board config of the checkout `root`: an object, or the raw text. */
 function boardConfig(root, config) {
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   const text = typeof config === 'string' ? config : JSON.stringify(config);
@@ -369,7 +355,6 @@ test('lockSlots reads the main checkout, also from a worktree', (t) => {
   assert.equal(lockSlots(trees[0], 'gates'), 3);
 });
 
-/** Take the lock `name` with `withLock` and stay in until `leave()`, or until the test ends. */
 function stayIn(t, name, cwd) {
   const gate = Promise.withResolvers();
   const state = { entered: false, leave: gate.resolve };
@@ -439,8 +424,6 @@ test('a change of the setting applies to the next call, and to the lock command'
   const [command, first] = records(swarm);
   assert.deepEqual([first.slot, command.slot].toSorted(), [0, 1]);
 });
-
-// Live setting: `.claude/swarm/test-slots.json` of the main checkout.
 
 const writeTestSlots = (main, value) => {
   mkdirSync(path.join(main, '.claude', 'swarm'), { recursive: true });
