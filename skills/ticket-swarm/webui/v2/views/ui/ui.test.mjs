@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { BASELINE, KEPT } from './ui-exceptions.mjs';
+import { ORB_PATTERNS } from '../../shell/marks.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
 const SECTIONS = [
@@ -19,6 +20,7 @@ const SECTIONS = [
   'type',
   'space',
   'components',
+  'orbs',
   'motion',
   'words',
   'assets',
@@ -80,7 +82,7 @@ async function open(t, hash, { theme = 'dark' } = {}) {
   return { page, errors };
 }
 
-void test('the view has its ten sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
+void test('the view has its eleven sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
   const { page, errors } = await open(t, '#ui');
   const ids = await page.locator('.ui-section').evaluateAll((all) => all.map((el) => el.id));
   assert.deepEqual(
@@ -101,6 +103,44 @@ void test('the view has its ten sections, each named in the rail, and every colo
   assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 27);
   assert.deepEqual(errors, []);
 });
+
+void test(
+  'every pattern of the orb is shown in each model, in each motion and tone, and every gate mode at each size',
+  OPTIONS,
+  async (t) => {
+    const { page, errors } = await open(t, '#ui/orbs');
+    const orbs = page.locator('#ui-orbs');
+    const rows = await orbs.locator('tr[data-pattern]').evaluateAll((all) => all.map((el) => el.dataset.pattern));
+    assert.deepEqual(new Set(rows), new Set(ORB_PATTERNS));
+    assert.equal(rows.length, ORB_PATTERNS.length);
+    const cells = await orbs
+      .locator('tr[data-pattern]')
+      .evaluateAll((all) =>
+        all.map((row) => [...row.querySelectorAll('canvas')].map((el) => [el.dataset.pattern, el.classList[1]])),
+      );
+    for (const [i, pattern] of rows.entries()) {
+      assert.deepEqual(cells[i], [
+        [pattern, 'c-haiku'],
+        [pattern, 'c-sonnet'],
+        [pattern, 'c-opus'],
+      ]);
+    }
+    const motions = await orbs.locator('canvas[data-motion]').evaluateAll((all) => all.map((el) => el.dataset.motion));
+    assert.deepEqual(new Set(motions), new Set(['live', 'slow', 'still']));
+    assert.ok(await orbs.locator('canvas.c-blue').count(), 'an orb with no model is shown');
+    assert.ok(await orbs.locator('canvas.c-text').count(), 'the plain mark of a role is shown');
+    assert.equal(await orbs.locator('.ui-orb-size').count(), 7);
+    const modes = await orbs.locator('tr[data-mode]').evaluateAll((all) => all.map((el) => el.dataset.mode));
+    assert.deepEqual(new Set(modes), new Set(['count', 'estimate', 'unknown', 'waiting', 'pass', 'fail']));
+    const gates = await orbs
+      .locator('tr[data-mode]')
+      .evaluateAll((all) => all.map((row) => [...row.querySelectorAll('.gate')].map((el) => el.dataset.size)));
+    for (const [i, mode] of modes.entries()) {
+      assert.deepEqual(gates[i], ['mini', 'node', 'big'], `the ${mode} gate at each size`);
+    }
+    assert.deepEqual(errors, []);
+  },
+);
 
 void test('the approved exceptions are marked, and the page counts what the rule test counts', OPTIONS, async (t) => {
   const { page, errors } = await open(t, '#ui/exceptions');

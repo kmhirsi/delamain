@@ -1004,3 +1004,73 @@ details.ui-menu > div {
 .ui-markdown {
   max-width: 32rem;
 }
+
+/* Orbs and the gate. */
+.ui-grid-wrap {
+  overflow-x: auto;
+}
+
+.ui-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.ui-grid caption {
+  padding: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.ui-grid :is(td, th) {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ui-grid thead th {
+  color: var(--faint);
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.ui-grid td:nth-child(n + 3),
+.ui-grid thead th:nth-child(n + 3) {
+  text-align: center;
+}
+
+.ui-orb-sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-4);
+}
+
+.ui-orb-size {
+  display: grid;
+  grid-template-rows: 6rem auto;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.ui-orb-size .ui-show {
+  min-height: 0;
+}
+
+.ui-orb-size figcaption {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.ui-orb-size figcaption b {
+  display: block;
+  color: var(--text);
+}
+
+#ui-orbs > :is(.ui-tiles, .ui-orb-sizes, .ui-grid-wrap + .ui-grid-wrap, .ui-orb-sizes + .ui-grid-wrap) {
+  margin-top: var(--space-5);
+}

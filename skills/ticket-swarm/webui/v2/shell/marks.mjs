@@ -14,6 +14,9 @@ export const PATTERNS = {
   lock: 'shaping',
 };
 
+/** Every pattern of the orb engine: those of the roles, then `listening` (Claude waits for you) and `breathing` (no role). */
+export const ORB_PATTERNS = [...Object.values(PATTERNS), 'listening', 'breathing'];
+
 const rung = ({ model, effort }) => MODELS.indexOf(model) * EFFORTS.length + EFFORTS.indexOf(effort);
 
 /**
@@ -384,6 +387,8 @@ export function orb({ model, models, role, size = 20, still = false, idle = fals
   canvas.style.height = canvas.style.width;
   const pattern = work ?? (Object.hasOwn(PATTERNS, role) ? PATTERNS[role] : 'breathing');
   const rate = still ? 0 : idle ? IDLE_RATE : 1;
+  canvas.setAttribute('data-pattern', pattern);
+  canvas.setAttribute('data-motion', still ? 'still' : idle ? 'slow' : 'live');
   const key = `${pattern} ${size} ${tone}`;
   orbs.set(canvas, { canvas, key, size, pattern, still, idle, rate, seen: false, painted: false });
   schedule();
