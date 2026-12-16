@@ -6,7 +6,7 @@ import { readJson } from '../files.mjs';
 import { gc } from '../worktrees/gc.mjs';
 import { realDeps, runDemo } from '../demo/demo.mjs';
 import { demonstratorOn } from '../demo/demo-setting.mjs';
-import { MODELS, RESUMABLE } from '../ladder/ladder.mjs';
+import { RESUMABLE, tierKey } from '../ladder/ladder.mjs';
 import { git } from '../run-files/proc.mjs';
 import { blockerElsewhere } from './blocker-code.mjs';
 import { followBase } from '../pipeline/base-defs.mjs';
@@ -320,12 +320,12 @@ export class Swarm extends SwarmTicket {
   }
 
   hasModel(n, planned, warned) {
-    if (planned && MODELS.includes(planned.toLowerCase())) {
+    if (tierKey(planned)) {
       return true;
     }
     if (!warned.has(n)) {
       warned.add(n);
-      this.emit(`#${n} NEED planned model (board.mjs planned ${n} <Haiku|Sonnet|Opus>)`);
+      this.emit(`#${n} NEED planned model (board.mjs planned ${n} <tier1|tier2|tier3>)`);
     }
     return false;
   }

@@ -27,7 +27,7 @@
   ],
   "profiles": {
     "ui": {
-      "about": "Checks the built screen against its stored mockup after the review: the runner's DOM checks, then the look on Sonnet.",
+      "about": "Checks the built screen against its stored mockup after the review: the runner's DOM checks, then the look on Tier 2.",
       "when": "Mockup:",
       "add": [
         {
@@ -35,7 +35,7 @@
           "stage": {
             "id": "ui-review",
             "kind": "review",
-            "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "sonnet" }],
+            "agents": [{ "role": "ui-reviewer", "agent": "swarm-ui-reviewer", "model": "tier2" }],
             "fail": "hard",
             "back": { "who": ["coder", "tester"], "recheck": "from-failed" }
           }

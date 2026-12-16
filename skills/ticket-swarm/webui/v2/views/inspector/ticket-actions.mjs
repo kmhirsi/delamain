@@ -1,10 +1,10 @@
 // The actions of a ticket in the inspector. Each one sends a `POST /action` request.
-import { EFFORTS, MODELS, STOPPED } from '../../../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS, STOPPED } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 
 const ROLES = ['coder', 'tester', 'merger'];
-const DEFAULT_MODELS = MODELS.map((tier) => ({
+const DEFAULT_MODELS = TIERS.map((tier) => ({
   tier,
   model: tier,
   label: tierName(tier),
@@ -18,8 +18,8 @@ export const providerModels = (model) =>
   [model?.run?.provider?.models, model?.provider?.models].find((m) => Array.isArray(m) && m.length > 0) ??
   DEFAULT_MODELS;
 
-/** The tier that an orchestrator start picks by itself: the configured one, else Opus. */
-export const presetTier = (models) => models.find((m) => m.preset)?.tier ?? 'opus';
+/** The tier that an orchestrator start picks by itself: the configured one, else Tier 3. */
+export const presetTier = (models) => models.find((m) => m.preset)?.tier ?? 'tier3';
 
 function button(text, { disabled = false, title = null, click } = {}) {
   const el = h('button', { type: 'button', 'data-act': text, disabled, title }, text);

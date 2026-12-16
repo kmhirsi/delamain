@@ -10,8 +10,8 @@ import { git as gitSync } from '../run-files/proc.mjs';
 import { nextAttempt, proofDir, proofPrText, validateProof, writeProof } from './proof.mjs';
 
 export const DEMO_ROLE = 'swarm-demonstrator';
-/** The demonstrator runs on Opus whatever the ladder says. */
-const PINNED = { model: 'opus', effort: 'high' };
+/** The demonstrator runs on Tier 3 whatever the ladder says. */
+const PINNED = { model: 'tier3', effort: 'high' };
 const MARKER = 'demo.json';
 
 /** The structured result of the demonstrator: a proof record, which `validateProof` checks in full. */

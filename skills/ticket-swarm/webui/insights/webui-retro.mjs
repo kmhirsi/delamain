@@ -11,7 +11,7 @@ import { insightsOf, RANGES } from './webui-insights.mjs';
 import { KINDS, lessonOf, METRICS, ROLES, saveLessons } from './webui-lessons.mjs';
 import { claudeBin } from '../model/webui-providers.mjs';
 
-const RETRO_MODEL = 'sonnet';
+const RETRO_MODEL = claudeProvider.mapModel('tier2');
 /** The longest a retro may run. */
 const RETRO_MS = 10 * 60e3;
 /** The most characters of data the prompt carries. */

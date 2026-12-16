@@ -145,7 +145,7 @@ void test('orchArgv with a Provider uses its flags, whatever the repo default', 
   const standin = orchArgv(7, 'opus', { swarm: { provider: 'claude' } }, 'standin');
   assertStandInArgv(standin);
   assert.equal(after(standin, '-p'), prompt(7, 'standin'));
-  assert.equal(after(standin, '--model'), 'standin-opus');
+  assert.equal(after(standin, '--model'), 'standin-tier3');
 
   const claude = orchArgv(7, 'opus', { swarm: { provider: 'standin' } }, 'claude');
   assertClaudeArgv(claude);

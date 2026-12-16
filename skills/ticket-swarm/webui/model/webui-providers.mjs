@@ -11,7 +11,7 @@ import {
   tierModels,
 } from '../../providers/index.mjs';
 import { findClaude } from '../../runner/interface-commands.mjs';
-import { EFFORTS, MODELS } from '../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS, tierKey } from '../../runner/interface-ladder.mjs';
 import { listExec } from '../../runner/interface-processes.mjs';
 
 /** A search of a CLI starts a program: its answer stays this long. */
@@ -111,17 +111,17 @@ export function claudeBin(root) {
 /** Allowed model names for Provider `id` (else the active one): canonical tiers plus mapped model IDs. */
 export function allowedModels(cfg, id) {
   const provider = getProvider(cfg, id);
-  const mapped = MODELS.map((tier) => provider.mapModel(tier, cfg));
-  return [...new Set([...MODELS, ...mapped])];
+  const mapped = TIERS.map((tier) => provider.mapModel(tier, cfg));
+  return [...new Set([...TIERS, ...mapped])];
 }
 
 /** Canonical tier for a model choice (tier name or a mapped model ID of Provider `id`); null if invalid. */
 export function resolveModelChoice(value, cfg, id) {
-  if (MODELS.includes(value)) {
-    return value;
+  if (tierKey(value)) {
+    return tierKey(value);
   }
   const provider = getProvider(cfg, id);
-  for (const tier of MODELS) {
+  for (const tier of TIERS) {
     if (provider.mapModel(tier, cfg) === value) {
       return tier;
     }

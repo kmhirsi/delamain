@@ -30,6 +30,8 @@ const FILES = {
   '/runner/interface-ladder.mjs': ['../runner/interface-ladder.mjs', 'text/javascript; charset=utf-8'],
   // It imports `./ladder/ladder.mjs`, which a browser resolves to `/runner/ladder/ladder.mjs`.
   '/runner/ladder/ladder.mjs': ['../runner/ladder/ladder.mjs', 'text/javascript; charset=utf-8'],
+  // It imports `../../../update-gh-board/tiers.mjs`, the tier names, which a browser resolves to `/update-gh-board/tiers.mjs`.
+  '/update-gh-board/tiers.mjs': ['../../update-gh-board/tiers.mjs', 'text/javascript; charset=utf-8'],
   // `v2/views/agents/pipeline-units.mjs` resolves a unit as the runner does, through `./pipeline/pipeline-shape.mjs`.
   '/runner/pipeline/pipeline-shape.mjs': ['../runner/pipeline/pipeline-shape.mjs', 'text/javascript; charset=utf-8'],
   // `v2/` imports it as `../../server/webui-ready.mjs`: which sources each view needs.

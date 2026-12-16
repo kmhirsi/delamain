@@ -333,7 +333,7 @@ void test('a unit ladder climbs after one soft FAIL, and a reviewer with a model
   assert.deepEqual(tiers(done, 'coder'), ['sonnet medium', 'sonnet high', 'sonnet xhigh'], done.log);
   assert.deepEqual(tiers(done, 'reviewer'), ['opus high', 'opus xhigh'], done.log);
   const recorded = usage.filter((r) => r.role === 'reviewer').map((r) => `${r.model} ${r.effort}`);
-  assert.deepEqual(recorded, ['opus high', 'opus xhigh'], 'the cost records carry the model used');
+  assert.deepEqual(recorded, ['tier3 high', 'tier3 xhigh'], 'the cost records carry the tier used');
 });
 
 void test('a run with no matching profile names none', OPTIONS, async (t) => {

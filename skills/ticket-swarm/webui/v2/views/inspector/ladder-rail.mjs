@@ -1,20 +1,20 @@
 // The ladder rail of the inspector: the 9 rungs of the model and effort ladder, and where a ticket stands on
 // them. SPEC section 4.2. The import has no DOM access, so Node can test it.
-import { EFFORTS, MODELS, tierAt } from '../../../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS, tierAt, tierKey } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { modelName, tierClass } from '../../shell/marks.mjs';
 
-const LADDER = Array.from({ length: MODELS.length * EFFORTS.length }, (_, i) => tierAt(MODELS[0], i));
+const LADDER = Array.from({ length: TIERS.length * EFFORTS.length }, (_, i) => tierAt(TIERS[0], i));
 
-/** The place of a tier on the ladder: haiku medium is 0. -1 for no known tier. */
+/** The place of a tier on the ladder: tier1 medium is 0. -1 for no known tier. */
 function indexOf(tier) {
-  const model = tier?.model?.toLowerCase();
+  const model = tierKey(tier?.model);
   return LADDER.findIndex((t) => t.model === model && t.effort === tier.effort);
 }
 
 /** The first rung of the planned model; -1 for a person or no plan. */
 function plannedIndex(planned) {
-  const m = MODELS.indexOf(String(planned ?? '').toLowerCase());
+  const m = TIERS.indexOf(tierKey(planned));
   return m === -1 ? -1 : m * EFFORTS.length;
 }
 
@@ -31,7 +31,7 @@ function failedRungs(history, { plan, now }) {
 }
 
 /**
- * The state of each rung, haiku medium first, and the rungs left before a stop.
+ * The state of each rung, tier1 medium first, and the rungs left before a stop.
  * @param {{ planned?: string | null, tier?: { model: string, effort: string } | null, phase?: string | null,
  *   history?: { tier: { model: string, effort: string }, verdict: string }[] }} ticket
  * @returns {{ rungs: { model: string, effort: string,
@@ -86,7 +86,7 @@ function words(list, left, models) {
 /** The ladder rail of `ticket`. */
 export function ladderRail(ticket, models) {
   const { rungs: list, left } = rungs(ticket);
-  const groups = MODELS.map((model, m) => {
+  const groups = TIERS.map((model, m) => {
     const own = list.slice(m * EFFORTS.length, (m + 1) * EFFORTS.length);
     const bars = own.map((r, i) => bar(r, m * EFFORTS.length + i, models));
     return h(

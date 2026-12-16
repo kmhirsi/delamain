@@ -1,6 +1,6 @@
 // The settings of one stage or of one unit, in the inspector. Each control has the path of its field in
 // `data-field`, so an error of the server can mark it.
-import { EFFORTS, MODELS } from '../../../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { canMove, moveStage } from './pipeline-draft.mjs';
@@ -102,7 +102,7 @@ function agentBox(k, { target, editing }) {
     disabled: !target.ownAgent(k),
   });
   const definition = choice(agent.agent, editing.agents, (value) => set('agent', value));
-  const model = choice(agent.model ?? '', MODELS, (value) => set('model', blankless(value)), 'ladder', tierName);
+  const model = choice(agent.model ?? '', TIERS, (value) => set('model', blankless(value)), 'ladder', tierName);
   const effort = choice(agent.effort ?? '', EFFORTS, (value) => set('effort', blankless(value)), 'ladder');
   return h(
     'fieldset',

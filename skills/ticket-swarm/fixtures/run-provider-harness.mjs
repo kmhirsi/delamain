@@ -202,7 +202,7 @@ export function fakeCli(t, root, fakes = {}) {
 }
 
 /** Overrides of the default Provider (claude): a stand-in run must use none of them. */
-export const FLAT = { modelMap: { sonnet: 'flat-sonnet' }, coAuthor: { sonnet: 'Flat Author' } };
+export const FLAT = { modelMap: { tier2: 'flat-tier2' }, coAuthor: { tier2: 'Flat Author' } };
 
 /** The usage records of the run. */
 export function usageRecords(root) {
@@ -222,11 +222,11 @@ export function assertStandInRound(root, key, runs, { runProvider = 'standin' } 
   assert.deepEqual(runs.map((r) => r.role).toSorted(), ['coder', 'reviewer', 'tester'], log);
   for (const r of runs) {
     assert.equal(r.bin, 'standin', `${r.role} must run on the stand-in`);
-    assert.equal(r.model, 'standin-sonnet', `${r.role} must not get the flat modelMap`);
+    assert.equal(r.model, 'standin-tier2', `${r.role} must not get the flat modelMap`);
     assert.match(r.settings, new RegExp(STAND_IN_RULES, 'u'), `${r.role} must get the stand-in permissions`);
     assert.doesNotMatch(r.prompt, /Flat Author|noreply@anthropic\.com/u);
   }
-  assert.match(runs.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Stand-in \(standin-sonnet\)/u);
+  assert.match(runs.find((r) => r.role === 'coder').prompt, /Co-Authored-By: Stand-in \(standin-tier2\)/u);
   const records = usageRecords(root);
   assert.equal(records.length, 3);
   for (const rec of records) {

@@ -1,7 +1,7 @@
 // The features of the GitHub board for the Web UI: each parent with its children, blockers, PR and the commits
 // its base branch is behind the default branch, and the warning of a parent PR with a wrong target.
 import { existsSync } from 'node:fs';
-import { configPath, historyPath, loadConfig, readHistory } from '../../../update-gh-board/board.mjs';
+import { configPath, historyPath, loadConfig, plannedName, readHistory } from '../../../update-gh-board/board.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
 import { unitOf } from '../../runner/interface-files.mjs';
 
@@ -153,7 +153,7 @@ function cardOf({ content, fieldValues }, cfg) {
     title: content.title,
     state: content.state,
     status: value(status)?.name ?? null,
-    planned: value(planned)?.name ?? null,
+    planned: plannedName(value(planned)?.name ?? null),
     rounds: value(rounds)?.number ?? null,
     cost: value(cost)?.number ?? null,
     blockedBy: content.blockedBy.nodes.map((b) => b.number),

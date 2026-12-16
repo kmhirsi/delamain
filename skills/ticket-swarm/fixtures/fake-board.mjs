@@ -28,7 +28,7 @@ export const ARCHIVE_CFG = {
 };
 
 /** A fake issue: `closed` is days ago, or null for open. */
-function issue(n, { title = `Ticket ${n}`, closed = null, parent = null, kids = [], planned = 'Sonnet' } = {}) {
+function issue(n, { title = `Ticket ${n}`, closed = null, parent = null, kids = [], planned = 'Tier 2' } = {}) {
   return { n, title, closed, parent, kids, planned, rounds: (n % 3) + 1, cost: (n % 7) + 0.25 };
 }
 
@@ -39,8 +39,8 @@ function issue(n, { title = `Ticket ${n}`, closed = null, parent = null, kids = 
 export function fakeIssues() {
   const list = [
     issue(300, { closed: 30, kids: [301, 302], planned: 'Parent' }),
-    issue(301, { closed: 20, parent: 300, planned: 'Opus' }),
-    issue(302, { closed: 25, parent: 300, planned: 'Haiku' }),
+    issue(301, { closed: 20, parent: 300, planned: 'Tier 3' }),
+    issue(302, { closed: 25, parent: 300, planned: 'Tier 1' }),
     issue(310, { closed: 2, kids: [311], planned: 'Parent' }),
     issue(311, { closed: 3, parent: 310 }),
     issue(320, { kids: [321, 322], planned: 'Parent' }),

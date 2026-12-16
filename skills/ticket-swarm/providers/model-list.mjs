@@ -1,11 +1,11 @@
 // The models each Provider's CLI offers, cached, and the tier labels the Web UI shows.
+import { TIERS, tierTitle } from '../../update-gh-board/tiers.mjs';
 
 /** The label of each tier, the same for every Provider: the Web UI names a tier by its number, never by a model. */
-export const TIER_LABELS = { haiku: 'Tier 1', sonnet: 'Tier 2', opus: 'Tier 3' };
+export const TIER_LABELS = Object.fromEntries(TIERS.map((tier) => [tier, tierTitle(tier)]));
 
 /** A cached list is refreshed once it is older than this. */
 const TTL_MS = 10 * 60e3;
-const TIERS = ['haiku', 'sonnet', 'opus'];
 
 const entries = new Map();
 const refreshing = new Set();

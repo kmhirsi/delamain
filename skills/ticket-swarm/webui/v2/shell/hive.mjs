@@ -413,7 +413,7 @@ function runnerCells(el, runners = []) {
 
 /** The optimizer takes no slot: its cell is small and stays only until its answer. */
 function optimizerCell({ key, ticket, reason }) {
-  const mark = orb({ model: 'sonnet', role: 'optimizer', size: 28 });
+  const mark = orb({ model: 'tier2', role: 'optimizer', size: 28 });
   const el = cell('optimizer', { mark, head: element('b', '', `optimizer · #${ticket}`), line: reason ?? '' });
   el.title = `${key}: ${reason ?? ''}`;
   el.dataset.optimizer = ticket;

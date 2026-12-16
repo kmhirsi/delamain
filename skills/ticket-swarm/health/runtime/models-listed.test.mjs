@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { modelsListed } from './models-listed.mjs';
 
-const FIX = 'set swarm.providers.claude.modelMap.haiku in docs/agents/board.json';
+const FIX = 'set swarm.providers.claude.modelMap.tier1 in docs/agents/board.json';
 
 /** An exec that fails the test when called: the check reads only the cache and never runs the CLI. */
 const noExec = () => {
@@ -44,11 +44,11 @@ test('a mapped ID missing from the list warns and names its tier and ID', (t) =>
   });
   const outcome = outcomeOf(checks, root, 'claude');
   assert.equal(outcome.status, 'warn');
-  assert.match(outcome.detail, /haiku/u);
+  assert.match(outcome.detail, /tier1 \(haiku\)/u);
   assert.ok(outcome.detail.includes(FIX), `detail names the fix: ${outcome.detail}`);
 });
 
-test('a missing override ID names the overridden tier and the ID it maps to', (t) => {
+test('a missing override ID, under its old key, names the overridden tier and the ID it maps to', (t) => {
   const cfg = {
     swarm: {
       provider: 'antigravity',
@@ -62,10 +62,10 @@ test('a missing override ID names the overridden tier and the ID it maps to', (t
   ]);
   const outcome = outcomeOf(modelsListed(root, cfg, { models }), root, 'antigravity');
   assert.equal(outcome.status, 'warn');
-  assert.match(outcome.detail, /sonnet/u);
+  assert.match(outcome.detail, /tier2/u);
   assert.match(outcome.detail, /gemini-9-neon/u);
   assert.ok(
-    outcome.detail.includes('set swarm.providers.antigravity.modelMap.sonnet in docs/agents/board.json'),
+    outcome.detail.includes('set swarm.providers.antigravity.modelMap.tier2 in docs/agents/board.json'),
     `detail names the fix: ${outcome.detail}`,
   );
 });

@@ -1,5 +1,6 @@
 // The checks of the fields of a draft ticket (SPEC 5.5): the publish and the direct edit use the same ones.
 import { TICKET_MODELS } from '../../runner/ladder/rubric.mjs';
+import { tierTitle } from '../../runner/interface-ladder.mjs';
 
 const TITLE_MAX = 250;
 /** Keeps a command line under the limit of Windows. */
@@ -35,9 +36,9 @@ export function unitField(value, name) {
   return unit;
 }
 
-/** The planned model of the board for `value`, in any letter case. */
+/** The planned model of the board for `value`, in any letter case; a tier in any spelling (`tier2`, `Sonnet`) is its `Tier N`. */
 export function modelField(value, name) {
-  const model = TICKET_MODELS.find((m) => m.toLowerCase() === String(value).toLowerCase());
+  const model = tierTitle(value) ?? TICKET_MODELS.find((m) => m.toLowerCase() === String(value).toLowerCase());
   if (!model) {
     throw new PlanError(400, `The planned model of ${name} must be one of ${TICKET_MODELS.join(', ')}.`);
   }

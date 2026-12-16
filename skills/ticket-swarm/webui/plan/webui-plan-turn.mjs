@@ -7,7 +7,7 @@ import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 
-const PLAN_MODEL = 'opus';
+const PLAN_MODEL = 'tier3';
 /** The longest a turn may run. */
 const TURN_MS = 30 * 60e3;
 export const ID = /^[\w-]{1,64}$/u;

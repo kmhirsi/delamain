@@ -33,7 +33,7 @@ Learn the current state of the code. Use the domain glossary vocabulary and resp
 
 Give each ticket its **blocking edges**: the tickets that must complete before it can start.
 
-Give each ticket a **planned model** from the rubric in `update-gh-board`. When one slice mixes a Haiku part and a Sonnet part, split it so the Haiku part can land on Haiku.
+Give each ticket a **planned model** from the rubric in `update-gh-board`. When one slice mixes a Tier 1 part and a Tier 2 part, split it so the Tier 1 part can land on Tier 1.
 
 **Wide refactors are the exception to vertical slicing.** A **wide refactor** is one mechanical change whose **blast radius** fans across the codebase, so no vertical slice can land green. Sequence it as **expand–contract**: expand (add the new form beside the old), migrate call sites in batches sized by blast radius (each batch a ticket blocked by the expand), then contract (delete the old form, blocked by every batch). When the batches cannot stay green alone, let them share an integration branch that blocks a final integrate-and-verify ticket.
 

@@ -80,7 +80,7 @@ export const OPTIMIZER_SCHEMA = {
       description: 'split into sub-tickets, set one new planned model, or change nothing',
     },
     reason: { type: 'string', description: 'why this action and these models, at most 3 sentences' },
-    model: { type: 'string', enum: ['', 'haiku', 'sonnet', 'opus'], description: 'replan: the new model; else empty' },
+    model: { type: 'string', enum: ['', 'tier1', 'tier2', 'tier3'], description: 'replan: the new model; else empty' },
     children: {
       type: 'array',
       description: 'split: the sub-tickets; else empty',
@@ -97,7 +97,7 @@ export const OPTIMIZER_SCHEMA = {
           },
           testSeam: { type: 'string', description: 'module paths, exported signatures and test files' },
           files: { ...TEXT_LIST, description: 'the files this sub-ticket owns' },
-          model: { type: 'string', enum: ['haiku', 'sonnet', 'opus'] },
+          model: { type: 'string', enum: ['tier1', 'tier2', 'tier3'] },
           blockedBy: { ...TEXT_LIST, description: 'ids of the sibling sub-tickets that must finish first' },
         },
         required: ['id', 'title', 'what', 'acceptance', 'covers', 'testSeam', 'files', 'model', 'blockedBy'],

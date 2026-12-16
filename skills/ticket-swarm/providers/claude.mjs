@@ -6,10 +6,11 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { agentFiles } from '../agent-streams/agent-files/agent-files.mjs';
 import { ASK_SERVER, ASK_SERVER_LAUNCH, PROMPT_TOOL } from '../agent-streams/ask-server/ask-server.mjs';
-import { costOf, readStream, readTranscript, turnState } from '../agent-streams/stream/stream.mjs';
+import { costOf as streamCost, readStream, readTranscript, turnState } from '../agent-streams/stream/stream.mjs';
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../agent-streams/usage/usage.mjs';
 import { onPath } from './find-bin.mjs';
 import { providerOverride } from './overrides.mjs';
+import { TIERS, tierKey } from '../../update-gh-board/tiers.mjs';
 import { AGENT_ALLOW, AGENT_DENY, AGENT_TOOLS, ORCH_DENY, SELF, agentsJson } from './shared.mjs';
 
 export { AGENT_ALLOW, AGENT_DENY, AGENT_TOOLS, ORCH_DENY, SELF, agentsJson };
@@ -46,10 +47,16 @@ export function findClaude(cfg = {}) {
 
 const RATE_LIMIT_RE = /hit your .*limit|usage limit reached|(?:5-hour|session|weekly|opus) limit reached/iu;
 
-/** Map a ladder tier model name to the model ID passed to the Claude CLI. */
+/** The Claude Code model of each tier: the only place the Claude models are named for a tier. */
+export const MODEL_MAP = { tier1: 'haiku', tier2: 'sonnet', tier3: 'opus' };
+
+/** Map a tier (`tier1`, or a legacy name such as `haiku`) to the model ID passed to the Claude CLI. */
 function mapModel(tierModel, cfg) {
-  return providerOverride(cfg, claudeProvider.id, 'modelMap', tierModel) ?? tierModel;
+  return providerOverride(cfg, claudeProvider.id, 'modelMap', tierModel) ?? MODEL_MAP[tierKey(tierModel)] ?? tierModel;
 }
+
+/** The cost of a run of `model` (a tier or a Claude model), priced as the Claude model it runs as. */
+const costOf = (stream, model, cfg) => streamCost(stream, mapModel(model, cfg));
 
 /** True when `text` reports a Claude usage/rate limit error. */
 function isRateLimited(text) {
@@ -236,7 +243,7 @@ function planArgs({ sessionId, model, planTool, mcpServers }) {
 export const claudeProvider = {
   id: 'claude',
   displayName: 'Claude Code',
-  models: ['haiku', 'sonnet', 'opus'],
+  models: TIERS,
   capabilities: {
     proactiveUsage: true,
     interactivePermissions: true,

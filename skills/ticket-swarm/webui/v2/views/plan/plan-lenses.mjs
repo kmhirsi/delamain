@@ -1225,7 +1225,7 @@ export function lensView(session, actions, lens) {
     return h(
       'section',
       { class: 'lens lens-empty empty', 'data-lens': lens, role: 'status' },
-      orb({ role: 'planner', model: 'opus', size: 40 }),
+      orb({ role: 'planner', model: 'tier3', size: 40 }),
       h(
         'p',
         {},

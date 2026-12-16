@@ -19,7 +19,7 @@ import {
 import path from 'node:path';
 import { optimizerSpend, orchestratorSpend } from './webui-usage.mjs';
 import { roundHistory } from './webui-history.mjs';
-import { ladderTier, MODELS } from '../../runner/interface-ladder.mjs';
+import { ladderTier, tierKey } from '../../runner/interface-ladder.mjs';
 import { gateFile } from './webui-gate-progress.mjs';
 
 /** @typedef {{ role: string, model: string | null, tool: { name: string, target: string } | null }} Worker */
@@ -93,7 +93,7 @@ function tierOf(card, run) {
     return null;
   }
   const logged = loggedTier(run.lines, card.n);
-  if (logged || !MODELS.includes(String(card.planned).toLowerCase())) {
+  if (logged || !tierKey(card.planned)) {
     return logged ?? null;
   }
   const { failures = 0, restart } = run.tickets[card.n];
