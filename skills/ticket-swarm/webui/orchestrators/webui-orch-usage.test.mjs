@@ -227,7 +227,7 @@ for (const [name, orchestrator, asked, expected] of [
 void test('the setting is mapped to the model of the asked Provider', { timeout: 30e3 }, async (t) => {
   const s = await setup(t, { orchestrator: { model: 'haiku' } });
   await s.start({ provider: 'standin' });
-  assert.equal(modelOf(s.turns[0]), 'standin-haiku');
+  assert.equal(modelOf(s.turns[0]), 'standin-tier1');
 });
 
 void test('two results in one turn append records of the differences', { timeout: 30e3 }, async (t) => {
@@ -251,7 +251,7 @@ void test('a record has the shape of an agent record, with the parent and sessio
   assert.ok(!('ticket' in record), JSON.stringify(record));
   assert.equal(record.parent, PARENT);
   assert.equal(record.key, `p${PARENT}`);
-  assert.ok(['sonnet', 'standin-sonnet'].includes(record.model), record.model);
+  assert.ok(['tier2', 'standin-tier2'].includes(record.model), record.model);
   assert.equal(record.provider, 'standin');
   assert.equal(record.sessionId, FIRST);
   assertSpend(record, 1, TOTAL_1.usage);

@@ -1,6 +1,6 @@
 // The rows of the Agents view: one per agent with how it runs and its numbers of 30 days, and one per unit. The
 // styles are in `agents.css`. The import has no DOM access.
-import { MODELS } from '../../../../runner/interface-ladder.mjs';
+import { tierKey } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { perRun } from './agent-settings.mjs';
 import { capital, chip, glyph, money, pill, plogo } from './agents-marks.mjs';
@@ -10,7 +10,7 @@ const DASH = '–';
 /** The files a role with its own worktree writes. */
 const FILES = { coder: 'source and docs', tester: 'test files', merger: 'files in conflict' };
 /** The model of a role that does not climb the ladder and has no pin. */
-const OWN_MODEL = { optimizer: 'sonnet' };
+const OWN_MODEL = { optimizer: 'tier2' };
 /** The bar of the context at spawn is full at this many tokens, or at the largest value of the roster. */
 const FULL_CONTEXT = 32_000;
 
@@ -91,8 +91,8 @@ function runsAt({ role, pinned }, provider, models) {
     return row(logo, muted('session model'));
   }
   const fixed = pinned ?? OWN_MODEL[role];
-  if (MODELS.includes(fixed)) {
-    return row(logo, pill(fixed, models), muted(pinned ? 'pinned' : 'own tier'));
+  if (tierKey(fixed)) {
+    return row(logo, pill(tierKey(fixed), models), muted(pinned ? 'pinned' : 'own tier'));
   }
   return row(logo, muted('ladder tier'));
 }

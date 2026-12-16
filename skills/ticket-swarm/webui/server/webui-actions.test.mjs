@@ -24,7 +24,7 @@ function refused(action, args, why) {
 
 void test('retry maps to the retry command, with the ticket and the optional model', () => {
   assert.deepEqual(argv('retry', { n: 201 }), ['retry', 'p200', '201']);
-  assert.deepEqual(argv('retry', { n: 202, model: 'opus' }), ['retry', 'p200', '202', '--model', 'opus']);
+  assert.deepEqual(argv('retry', { n: 202, model: 'opus' }), ['retry', 'p200', '202', '--model', 'tier3']);
 });
 
 void test('slots maps to the slots command, from 1 to slotsMax', () => {
@@ -58,7 +58,7 @@ void test('debug maps to the debug command and keeps the prompt as one argument'
   assert.deepEqual(full.slice(0, 3), ['debug', 'p200', '202']);
   assert.equal(valueOf(full, '--prompt'), prompt);
   assert.equal(valueOf(full, '--role'), 'tester');
-  assert.equal(valueOf(full, '--model'), 'sonnet');
+  assert.equal(valueOf(full, '--model'), 'tier2');
   assert.equal(valueOf(full, '--effort'), 'high');
   assert.equal(full.length, 11);
 });
@@ -157,16 +157,24 @@ void test('health-fix for a skill check uses the stand-in or claude according to
 
 void test('retry and debug accept all canonical tiers and reject invalid models for any provider', () => {
   for (const cfg of [CFG, { root: '.', swarm: { provider: 'standin' } }]) {
-    for (const model of ['haiku', 'sonnet', 'opus']) {
+    // An old model name reads as its tier.
+    for (const [model, tier] of [
+      ['tier1', 'tier1'],
+      ['tier2', 'tier2'],
+      ['tier3', 'tier3'],
+      ['haiku', 'tier1'],
+      ['Sonnet', 'tier2'],
+      ['OPUS', 'tier3'],
+    ]) {
       assert.deepEqual(toArgv({ key: 'p200', action: 'retry', args: { n: 201, model } }, RUN, cfg), [
         'retry',
         'p200',
         '201',
         '--model',
-        model,
+        tier,
       ]);
       const debugArgv = toArgv({ key: 'p200', action: 'debug', args: { n: 201, prompt: 'check it', model } }, RUN, cfg);
-      assert.equal(valueOf(debugArgv, '--model'), model);
+      assert.equal(valueOf(debugArgv, '--model'), tier);
     }
     for (const bad of ['gpt', 'unknown-model', 'opus medium', '--dry']) {
       assert.throws(() => toArgv({ key: 'p200', action: 'retry', args: { n: 201, model: bad } }, RUN, cfg), {

@@ -10,7 +10,7 @@ import { modelCheck } from './model-check.mjs';
 import { scheduleChecks } from '../registry/schedule.mjs';
 
 const AGY = 'antigravity';
-const IDS = { haiku: 'gemini-4-hydrogen', sonnet: 'gemini-4-neon', opus: 'gemini-4-carbon' };
+const IDS = { tier1: 'gemini-4-hydrogen', tier2: 'gemini-4-neon', tier3: 'gemini-4-carbon' };
 const TIERS = Object.keys(IDS);
 
 /** An empty home and PATH, so no agent CLI of the test machine joins the Providers or runs. */
@@ -122,17 +122,17 @@ test('the judge passes a tier whose stream has a result and no error', async (t)
 test('a tier with an error result fails and the row names the tier and its ID', async (t) => {
   const refused = 'model gemini-4-neon is not available to this account';
   const bad = { run: GOOD.run, stream: { result: { type: 'result' }, isError: true, resultText: refused } };
-  const runner = fakeRunner((tier) => (tier === 'sonnet' ? bad : GOOD));
+  const runner = fakeRunner((tier) => (tier === 'tier2' ? bad : GOOD));
   const check = modelCheck(repo(t, { provider: AGY }), { cheapRun: runner.cheapRun });
   await check.run(AGY);
-  assert.equal(runner.verdicts.get('sonnet').status, 'fail');
-  assert.ok(runner.verdicts.get('sonnet').detail.includes(refused), runner.verdicts.get('sonnet').detail);
+  assert.equal(runner.verdicts.get('tier2').status, 'fail');
+  assert.ok(runner.verdicts.get('tier2').detail.includes(refused), runner.verdicts.get('tier2').detail);
   const row = rowOf(check.checks(), AGY);
   assert.equal(row.status, 'fail');
-  assert.ok(row.detail.includes('sonnet'), row.detail);
-  assert.ok(row.detail.includes(IDS.sonnet), row.detail);
-  assert.ok(!row.detail.includes(IDS.haiku), row.detail);
-  assert.ok(!row.detail.includes(IDS.opus), row.detail);
+  assert.ok(row.detail.includes('tier2'), row.detail);
+  assert.ok(row.detail.includes(IDS.tier2), row.detail);
+  assert.ok(!row.detail.includes(IDS.tier1), row.detail);
+  assert.ok(!row.detail.includes(IDS.tier3), row.detail);
 });
 
 test('a run with no result fails with the error tail of the run', async (t) => {

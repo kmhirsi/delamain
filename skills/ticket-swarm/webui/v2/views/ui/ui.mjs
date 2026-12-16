@@ -631,9 +631,9 @@ function usagePictures() {
 
 /** The three tiers of a Provider, the last as the CLI lists it or not. */
 const tiersOf = (listed) => [
-  { tier: 'haiku', model: 'haiku', label: 'Tier 1', listed: true },
-  { tier: 'sonnet', model: 'sonnet', label: 'Tier 2', listed: true },
-  { tier: 'opus', model: 'opus', label: 'Tier 3', listed },
+  { tier: 'tier1', model: 'tier1', label: 'Tier 1', listed: true },
+  { tier: 'tier2', model: 'tier2', label: 'Tier 2', listed: true },
+  { tier: 'tier3', model: 'tier3', label: 'Tier 3', listed },
 ];
 
 /** The Provider menu of `providers`, drawn by the shell as a picture. */
@@ -762,10 +762,10 @@ function componentsSection() {
     [
       'Tier badge',
       [
-        tierBadge(null, 'Haiku'),
-        tierBadge(null, 'Sonnet'),
-        tierBadge({ model: 'opus', effort: 'xhigh' }, 'Sonnet'),
-        tierBadge(null, 'Sonnet', { mini: true }),
+        tierBadge(null, 'Tier 1'),
+        tierBadge(null, 'Tier 2'),
+        tierBadge({ model: 'tier3', effort: 'xhigh' }, 'Tier 2'),
+        tierBadge(null, 'Tier 2', { mini: true }),
         tierBadge(null, 'Human'),
       ],
       'The colour and the name are the tier, the bars the effort, and ↑ the rungs above the plan.',
@@ -781,9 +781,9 @@ function componentsSection() {
     [
       'Orb',
       [
-        orb({ model: 'haiku', role: 'coder', size: 24, still: true }),
-        orb({ model: 'sonnet', role: 'tester', size: 24, still: true }),
-        orb({ model: 'opus', role: 'reviewer', size: 24, still: true }),
+        orb({ model: 'tier1', role: 'coder', size: 24, still: true }),
+        orb({ model: 'tier2', role: 'tester', size: 24, still: true }),
+        orb({ model: 'tier3', role: 'reviewer', size: 24, still: true }),
         humanCoin(),
         humanCoin({ due: true }),
       ],
@@ -1140,7 +1140,7 @@ const ORB_WORK = {
   listening: 'Claude waits for you: the answer box of Plan, the ask box of an assistant',
   breathing: 'No role: the mark of a role, and the brand',
 };
-const MODEL_NAMES = ['haiku', 'sonnet', 'opus'];
+const MODEL_NAMES = ['tier1', 'tier2', 'tier3'];
 /** The sizes of the orb, in px, and where each one is. */
 const ORB_SIZES = [
   [20, 'A ticket node; each agent at the corner of a mini node; a lookup of the assistant'],
@@ -1215,17 +1215,17 @@ function orbsSection() {
       'div',
       { class: 'ui-tiles', inert: true },
       tile({
-        show: orb({ model: 'sonnet', role: 'coder', size: 40 }),
+        show: orb({ model: 'tier2', role: 'coder', size: 40 }),
         name: 'At work',
         text: 'Its agent runs: the orb moves at full speed.',
       }),
       tile({
-        show: orb({ model: 'sonnet', role: 'coder', size: 40, idle: true }),
+        show: orb({ model: 'tier2', role: 'coder', size: 40, idle: true }),
         name: 'Slowed',
         text: 'The run is paused, or the agent waits for a lock: a tenth of the speed.',
       }),
       tile({
-        show: orb({ model: 'sonnet', role: 'orchestrator', size: 40, still: true }),
+        show: orb({ model: 'tier2', role: 'orchestrator', size: 40, still: true }),
         name: 'Held',
         text: 'A stopped or dead orchestrator holds one frame. The speed eases between states; it never jumps.',
       }),
@@ -1247,7 +1247,7 @@ function orbsSection() {
         h(
           'figure',
           { class: 'ui-orb-size', 'data-size': String(size) },
-          h('div', { class: 'ui-show' }, orb({ model: 'opus', role: 'reviewer', size })),
+          h('div', { class: 'ui-show' }, orb({ model: 'tier3', role: 'reviewer', size })),
           h('figcaption', {}, h('b', {}, `${size} px`), where),
         ),
       ),
@@ -1281,7 +1281,7 @@ function motionSection() {
         bg: 'chrome',
       }),
       tile({
-        show: orb({ model: 'sonnet', role: 'coder', size: 32 }),
+        show: orb({ model: 'tier2', role: 'coder', size: 32 }),
         name: 'An orb that thinks',
         text: 'It moves while its agent runs, and is still when the agent waits.',
       }),

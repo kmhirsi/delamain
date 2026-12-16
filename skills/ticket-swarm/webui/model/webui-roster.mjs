@@ -4,13 +4,13 @@
 import path from 'node:path';
 import { roundHistory } from './webui-history.mjs';
 import { listFiles, readJson, readText } from '../../runner/interface-files.mjs';
-import { EFFORTS } from '../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS, tierKey, tierTitle } from '../../runner/interface-ladder.mjs';
 import { AGENT_DENY, AGENT_TOOLS, DEFAULT_PROVIDER } from '../../providers/index.mjs';
 
 const DAY = 24 * 3600e3;
 const WINDOW = 30 * DAY;
 const ROLE_ORDER = ['coder', 'tester', 'reviewer', 'merger', 'optimizer', 'orchestrator'];
-const MODEL_ORDER = ['Haiku', 'Sonnet', 'Opus'];
+const MODEL_ORDER = TIERS;
 const ORCHESTRATOR = {
   file: '.claude/skills/orchestrate-parent/SKILL.md',
   fallback: 'skills/orchestrate-parent/SKILL.md',
@@ -71,6 +71,8 @@ export const ticketsOf = (runs) =>
 const mean = (xs) => (xs.length > 0 ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const num = (x) => Number(x) || 0;
 const same = (a, b) => String(a ?? '').toLowerCase() === b.toLowerCase();
+/** Whether `a` names the tier `tier`: a tier key, or an old model name of a record made before tiers. */
+const sameTier = (a, tier) => tierKey(a) === tier;
 /** The Provider of a record or a round; one with none is the default Provider. */
 const providerOf = (x) => x.provider || DEFAULT_PROVIDER;
 
@@ -105,13 +107,13 @@ export function frontmatter(text) {
   );
 }
 
-/** The "Plan it when" text of each planned model, from the rubric table of `update-gh-board`. */
+/** The "Plan it when" text of each planned model by tier key, from the rubric table of `update-gh-board`. */
 function planWhenOf(text) {
   const rows = text
     .split(/\r?\n/u)
-    .map((line) => /^\|\s*(?<model>[A-Za-z]+)\s*\|(?<when>.*)\|\s*$/u.exec(line)?.groups)
+    .map((line) => /^\|\s*(?<model>[A-Za-z][\w ]*?)\s*\|(?<when>.*)\|\s*$/u.exec(line)?.groups)
     .filter(Boolean);
-  return Object.fromEntries(rows.map((r) => [r.model, r.when.trim()]));
+  return Object.fromEntries(rows.map((r) => [tierKey(r.model) ?? r.model, r.when.trim()]));
 }
 
 /** The access of a role: the orchestrator has no worktree; a read-only agent says so in its description. */
@@ -160,9 +162,11 @@ function spawnMean(runs) {
  */
 function rungsOf(model, { runs, closed, landed }) {
   return EFFORTS.map((effort) => {
-    const mine = runs.filter((r) => same(r.model, model) && same(r.effort, effort));
-    const rounds = closed.filter((R) => same(R.tier?.model, model) && same(R.tier.effort, effort));
-    const here = landed ? { landed: landed.filter((t) => same(t.model, model) && same(t.effort, effort)).length } : {};
+    const mine = runs.filter((r) => sameTier(r.model, model) && same(r.effort, effort));
+    const rounds = closed.filter((R) => sameTier(R.tier?.model, model) && same(R.tier.effort, effort));
+    const here = landed
+      ? { landed: landed.filter((t) => sameTier(t.model, model) && same(t.effort, effort)).length }
+      : {};
     return Object.assign({ effort }, here, {
       passed: rounds.filter((R) => R.verdict === 'pass').length,
       rounds: rounds.length,
@@ -217,7 +221,7 @@ const rank = (role) => {
  * them) of each role over 30 days, and its `definition` name (`orchestrator` for the orchestrator); `models` with the mean cost per agent run, the round pass rate (`passed` of
  * `rounds`, the rounds with a verdict) and the "Plan it when" rubric. A pinned role has its model in `pinned`.
  * Only the records and rounds of the active `provider` count; one with no provider is the default Provider.
- * Each model has its `tier` ('haiku' | 'sonnet' | 'opus') and its `rungs`, one per effort: `{ effort, passed,
+ * Each model has its `tier` ('tier1' | 'tier2' | 'tier3'), its `model` ('Tier 1' to 'Tier 3') and its `rungs`, one per effort: `{ effort, passed,
  * rounds, meanCost }` (`meanCost` is null with no run at the rung).
  * With `tickets`, each rung also has `landed` (the tickets that landed there), each model has `starts` (the
  * tickets whose first round ran on it: the planned model they started at), and the roster has `stopped` (the
@@ -255,14 +259,14 @@ export function roster({ root, usage, history, now, provider, tickets, read = re
   const counted = tickets ? ticketStats(tickets, active, now) : null;
   const finished = rounds.filter((R) => R.verdict !== 'running');
   const models = MODEL_ORDER.map((model) => {
-    const mine = runs.filter((r) => same(r.model, model));
-    const closed = finished.filter((R) => same(R.tier?.model, model));
+    const mine = runs.filter((r) => sameTier(r.model, model));
+    const closed = finished.filter((R) => sameTier(R.tier?.model, model));
     const starts = counted
-      ? { starts: counted.started.filter((T) => same(T.rounds[0].tier?.model, model)).length }
+      ? { starts: counted.started.filter((T) => sameTier(T.rounds[0].tier?.model, model)).length }
       : {};
     return Object.assign(starts, {
-      model,
-      tier: model.toLowerCase(),
+      model: tierTitle(model),
+      tier: model,
       meanCost: mean(mine.map((r) => num(r.costUsd))),
       passed: closed.filter((R) => R.verdict === 'pass').length,
       rounds: closed.length,

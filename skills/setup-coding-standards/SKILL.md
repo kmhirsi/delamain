@@ -66,7 +66,7 @@ Inline suppressions need a reason (`-- <why>` or the tool's equivalent), enforce
 
 ### 7. Burn down
 
-Group the baseline by rule, then by folder, into tickets small enough for one agent context. Each ticket: remove its slice from the baseline and fix the code. Plan mechanical rules on Haiku and type-level rules on Sonnet. Publish them under one parent issue with `to-tickets` conventions (when the repo has a tracker).
+Group the baseline by rule, then by folder, into tickets small enough for one agent context. Each ticket: remove its slice from the baseline and fix the code. Plan mechanical rules on Tier 1 and type-level rules on Tier 2. Publish them under one parent issue with `to-tickets` conventions (when the repo has a tracker).
 
 ### 8. Document
 

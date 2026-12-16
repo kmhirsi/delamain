@@ -77,7 +77,7 @@ test('listUnits names the ui unit with its about', () => {
   assert.ok(ui.about.trim().length > 0);
 });
 
-test('profiles.ui adds a ui-review stage after review, run by swarm-ui-reviewer on sonnet', () => {
+test('profiles.ui adds a ui-review stage after review, run by swarm-ui-reviewer on tier2', () => {
   const { profiles } = loadPipeline(ROOT);
   const ui = profiles.ui;
   assert.ok(ui, 'no profiles.ui');
@@ -92,7 +92,7 @@ test('profiles.ui adds a ui-review stage after review, run by swarm-ui-reviewer 
   assert.equal(entry.stage.agents.length, 1);
   const [agent] = entry.stage.agents;
   assert.equal(agent.agent, 'swarm-ui-reviewer');
-  assert.equal(agent.model, 'sonnet');
+  assert.equal(agent.model, 'tier2');
 });
 
 test('the ui unit is a unit of the file with no other keys that change the stages', () => {

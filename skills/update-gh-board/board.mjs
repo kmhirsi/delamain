@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Board CLI for a GitHub Projects board. Config: <repo>/docs/agents/board.json.
-// Usage: node board.mjs <show|json|status|planned|rounds|done|sync|archive|init> ...  (run with no args for help)
+// Usage: node board.mjs <show|json|status|planned|rounds|done|sync|archive|init|migrate-tiers> ...  (run with no args for help)
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -20,6 +20,7 @@ import {
 } from './github.mjs';
 import { boardJson } from './board-json.mjs';
 import { init } from './init.mjs';
+import { migrateTiers } from './migrate-tiers.mjs';
 
 export {
   ARCHIVE_DAYS,
@@ -33,6 +34,7 @@ export {
   getIssue,
   historyPath,
   loadConfig,
+  plannedName,
   readHistory,
   readWaits,
   repoRoot,
@@ -42,14 +44,16 @@ export {
   setStatus,
   sync,
 } from './github.mjs';
-export { init };
+export { init, migrateTiers };
+export { TIERS, tierKey, tierTitle } from './tiers.mjs';
 
 const HELP = `board.mjs: GitHub Projects board CLI (config docs/agents/board.json)
   show <n>                 status, planned model, rounds, open blockers, children
   json <parent>            parent and children as one JSON document (read only)
   issue <n>                text, board fields and blockers as one JSON document (read only)
   status <n> <Status>      ${STATUSES.join(' | ')}
-  planned <n> <Model>      ${PLANNED.join(' | ')}
+  planned <n> <Model>      ${PLANNED.join(' | ')} (also tier1 | tier2 | tier3; Haiku | Sonnet | Opus read as
+                           Tier 1 | Tier 2 | Tier 3)
   rounds <n> <k>
   cost <n> <usd>
   done <n> [rounds] [msg]  close with msg, set Rounds and Done
@@ -57,7 +61,9 @@ const HELP = `board.mjs: GitHub Projects board CLI (config docs/agents/board.jso
   archive [--dry] [--before <days>]  move finished items (closed, parent closed, ${ARCHIVE_DAYS}+ days) to
                            docs/agents/board-history.jsonl and off the board
   init <owner> <number> <owner/repo>                  write board.json (configures fields & Status options)
-  init --create <owner> <owner/repo> [--title <name>] create & link project, then write board.json`;
+  init --create <owner> <owner/repo> [--title <name>] create & link project, then write board.json
+  migrate-tiers [--apply]  rename the Planned model options Haiku | Sonnet | Opus to Tier 1 | Tier 2 | Tier 3,
+                           in place (items keep their values), and board.json with them; a dry run without --apply`;
 
 function show(cfg, n) {
   const is = getIssue(cfg, n);
@@ -147,6 +153,23 @@ const COMMANDS = {
   sync: showSync,
 };
 
+/** `migrate-tiers [--apply]`: print the renames, and make them with --apply. */
+function showMigrate(cfg, a) {
+  const apply = a.includes('--apply');
+  const r = migrateTiers(cfg, { apply });
+  if (r.renames.length === 0) {
+    console.log('Planned model: no option to rename; the board names its tiers Tier 1, Tier 2 and Tier 3.');
+    return;
+  }
+  for (const { from, to, id } of r.renames) {
+    console.log(`${r.applied ? 'renamed' : 'would rename'} ${from} -> ${to} (option ${id}; its items keep it)`);
+  }
+  console.log(`board.json fields.planned.options${r.applied ? '' : ' would be'}: ${JSON.stringify(r.options)}`);
+  if (!r.applied) {
+    console.log('Dry run: nothing changed. Run again with --apply to rename.');
+  }
+}
+
 function parseInitArgs(argv) {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -178,6 +201,10 @@ function main(argv) {
   }
   if (cmd === 'archive') {
     showArchive(loadConfig(), a);
+    return;
+  }
+  if (cmd === 'migrate-tiers') {
+    showMigrate(loadConfig(), a);
     return;
   }
   if (cmd === 'init') {

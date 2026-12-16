@@ -26,7 +26,7 @@ const child = (id, acceptance, over = {}) => ({
   covers: [],
   testSeam: `src/${id}/${id}.test.ts`,
   files: [`src/${id}/${id}.ts`],
-  model: 'sonnet',
+  model: 'tier2',
   blockedBy: [],
   ...over,
 });
@@ -37,7 +37,7 @@ const splitAnswer = (over = {}) => ({
   model: '',
   children: [
     // The blocked child comes first: the links must not depend on the order of the answer.
-    child('save', ACCEPTANCE[1], { blockedBy: ['render'], model: 'haiku' }),
+    child('save', ACCEPTANCE[1], { blockedBy: ['render'], model: 'tier1' }),
     child('render', ACCEPTANCE[0]),
   ],
   ...over,
@@ -68,7 +68,7 @@ function existing(issues, n) {
 function fakeTracker({ failAt = 0 } = {}) {
   const issues = new Map([[SOURCE, { n: SOURCE, title: 'Source', body: SOURCE_BODY }]]);
   const parents = new Map();
-  const planned = new Map([[SOURCE, 'Sonnet']]);
+  const planned = new Map([[SOURCE, 'Tier 2']]);
   const links = new Set();
   const comments = [];
   const closed = new Set();
@@ -157,8 +157,8 @@ function assertApplied(tracker) {
     assert.ok(issue.body.includes(`src/${id}/${id}.test.ts`), `${id}: test seam in the body`);
     assert.ok(issue.body.includes(`src/${id}/${id}.ts`), `${id}: owned file in the body`);
   }
-  assert.equal(planned.get(render.n), 'Sonnet');
-  assert.equal(planned.get(save.n), 'Haiku');
+  assert.equal(planned.get(render.n), 'Tier 2');
+  assert.equal(planned.get(save.n), 'Tier 1');
   assert.deepEqual([...links], [`${save.n}<-${render.n}`]);
   assert.equal(planned.get(SOURCE), 'Parent');
   assert.equal(comments.length, 1, 'one comment');
@@ -225,10 +225,10 @@ void test('applying a finished split again makes no duplicate sub-issue or comme
 
 void test('a new model sets the planned model of the source and comments the reason', () => {
   const tracker = fakeTracker();
-  apply(tracker, { action: 'replan', model: 'haiku', reason: 'the work is simple' });
+  apply(tracker, { action: 'replan', model: 'tier1', reason: 'the work is simple' });
   const { issues, planned, comments } = tracker.state;
   assert.equal(issues.size, 1);
-  assert.equal(planned.get(SOURCE), 'Haiku');
+  assert.equal(planned.get(SOURCE), 'Tier 1');
   assert.ok(hasReport(comments, 'the work is simple'));
 });
 
@@ -238,7 +238,7 @@ void test('keep changes no ticket and comments the reason', () => {
   const { issues, planned, links, comments } = tracker.state;
   assert.equal(issues.size, 1);
   assert.equal(links.size, 0);
-  assert.equal(planned.get(SOURCE), 'Sonnet');
+  assert.equal(planned.get(SOURCE), 'Tier 2');
   assert.ok(hasReport(comments, 'one file, no way to cut it'));
 });
 
@@ -265,19 +265,25 @@ void test('undo of a split closes the children and restores the source ticket', 
   const tracker = fakeTracker();
   const { children } = apply(tracker, splitAnswer());
   tracker.closeIssue(SOURCE); // the run closes a split source
-  undoAnswer({ source: SOURCE, action: 'split', children, planned: 'Sonnet', tracker, log: () => null });
+  undoAnswer({ source: SOURCE, action: 'split', children, planned: 'Tier 2', tracker, log: () => null });
   const { planned, closed } = tracker.state;
   assert.deepEqual(
     [...closed].toSorted((a, b) => a - b),
     children.toSorted((a, b) => a - b),
   );
-  assert.equal(planned.get(SOURCE), 'Sonnet');
+  assert.equal(planned.get(SOURCE), 'Tier 2');
 });
 
 void test('undo of a replan restores the planned model', () => {
   const tracker = fakeTracker();
   apply(tracker, { action: 'replan', model: 'haiku', reason: 'the work is simple' });
-  undoAnswer({ source: SOURCE, action: 'replan', planned: 'Sonnet', tracker, log: () => null });
-  assert.equal(tracker.state.planned.get(SOURCE), 'Sonnet');
+  undoAnswer({ source: SOURCE, action: 'replan', planned: 'Tier 2', tracker, log: () => null });
+  assert.equal(tracker.state.planned.get(SOURCE), 'Tier 2');
   assert.equal(tracker.state.closed.size, 0);
+});
+
+void test('a replan that names an old model sets its tier', () => {
+  const tracker = fakeTracker();
+  apply(tracker, { action: 'replan', model: 'Opus', reason: 'a design choice is left open' });
+  assert.equal(tracker.state.planned.get(SOURCE), 'Tier 3');
 });

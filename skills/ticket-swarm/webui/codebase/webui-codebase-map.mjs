@@ -97,7 +97,7 @@ async function propose({ root, mode, run }) {
   const tracked = await trackedOf(root);
   const cfg = configOf(root);
   let prompt;
-  let model = 'opus';
+  let model = 'tier3';
   if (mode === 'first') {
     prompt = firstPrompt(text, tracked);
   } else {
@@ -126,7 +126,7 @@ async function propose({ root, mode, run }) {
 }
 
 /**
- * Write the map (`first`, on Opus) or Update the map (`update`, on the cheapest model). With `dryRun` it returns the
+ * Write the map (`first`, on Tier 3) or Update the map (`update`, on the cheapest model). With `dryRun` it returns the
  * diff of the map doc and the cost, and writes nothing. Without it, it writes the proposal of the last dry run with no
  * new run; it refuses (409) when there is none or the doc changed since.
  * @param {{ root: string, mode: 'first' | 'update', dryRun: boolean, run?: (options: object) => Promise<any> }} options

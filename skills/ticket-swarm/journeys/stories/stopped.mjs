@@ -99,13 +99,13 @@ export default {
       action: 'opens the Retry menu',
       trigger: retry,
       go: ({ tap }) => tap(retry),
-      settle: '#inspector details[open] [data-act="Retry on Opus"]',
+      settle: '#inspector details[open] [data-act="Retry on Tier 3"]',
       clip: true,
       caption: 'Retry now, or retry on a model.',
-      anchors: { now: '#inspector [data-act="Retry now"]', opus: '#inspector [data-act="Retry on Opus"]' },
+      anchors: { now: '#inspector [data-act="Retry now"]', tier3: '#inspector [data-act="Retry on Tier 3"]' },
       notes: [
         { on: 'now', text: 'The ticket gets one more round on its last model.' },
-        { on: 'opus', text: 'Starts the ladder again from the model picked here.' },
+        { on: 'tier3', text: 'Starts the ladder again from the model picked here.' },
       ],
     },
     {
@@ -115,7 +115,7 @@ export default {
       trigger: '#inspector [data-act="Retry now"]',
       go: async ({ tap }) => {
         await tap('#inspector [data-act="Retry now"]');
-        await inOrder(['Haiku', 'Sonnet', 'Opus'], async (model) => {
+        await inOrder(['Tier 1', 'Tier 2', 'Tier 3'], async (model) => {
           await tap(retry);
           await tap(`#inspector [data-act="Retry on ${model}"]`);
         });

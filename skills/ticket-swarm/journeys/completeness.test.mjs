@@ -75,6 +75,7 @@ test('a control that the data repeats is one control, told by its kind', () => {
   assert.equal(keyOf('show the sync of inventory3mall…'), keyOf('#14 Toggle in Settings'));
   assert.equal(keyOf('Allow A'), keyOf('AllowA'));
   assert.equal(keyOf('Model ladder haiku sonnet opus'), keyOf('ladderhaikusonnetopus'));
+  assert.equal(keyOf('Model ladder Tier 1 Tier 2 Tier 3'), keyOf('ladderTier 1Tier 2Tier 3'));
   assert.equal(keyOf('Stack by model'), keyOf('Stack by provider'));
   assert.equal(keyOf('A FAIL is soft hard'), keyOf('softhard'));
   assert.equal(keyOf('The runner Ask the optimizer (d…'), keyOf('ask the optimizer (default)ask …'));

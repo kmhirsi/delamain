@@ -3,7 +3,8 @@
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
-import { MODELS } from '../../runner/interface-ladder.mjs';
+import { TIERS, tierKey } from '../../runner/interface-ladder.mjs';
+import { claudeProvider } from '../../providers/index.mjs';
 
 export const NAME = /^swarm-[a-z][a-z0-9-]*$/u;
 const KINDS = new Set(['worker', 'reviewer']);
@@ -23,8 +24,8 @@ function badField({ name, kind, description, model, prompt }) {
   if (!text(description)) {
     return refusal(400, 'description', 'Give a description.');
   }
-  if (!MODELS.includes(text(model).toLowerCase())) {
-    return refusal(400, 'model', `The model is one of ${MODELS.join(', ')}.`);
+  if (!tierKey(text(model))) {
+    return refusal(400, 'model', `The model is one of ${TIERS.join(', ')}.`);
   }
   if (prompt !== undefined && typeof prompt !== 'string') {
     return refusal(400, 'prompt', 'The prompt is a text.');
@@ -83,7 +84,8 @@ export function newAgent({ root, name, kind, description, model, prompt }) {
   const content = fill(kind, {
     name,
     description: /[.!?]$/u.test(line) ? line : `${line}.`,
-    model: text(model).toLowerCase(),
+    // Claude Code reads the frontmatter: it names the Claude model of the tier.
+    model: claudeProvider.mapModel(tierKey(text(model))),
     prompt: text(prompt).replaceAll('\r\n', '\n'),
   });
   mkdirSync(path.join(root, '.claude', 'agents'), { recursive: true });

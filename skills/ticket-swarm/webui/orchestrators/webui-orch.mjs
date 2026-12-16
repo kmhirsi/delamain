@@ -44,8 +44,8 @@ function safeConfig(root) {
   }
 }
 
-/** The model of a start that names none: `swarm.orchestrator.model`, else Opus. */
-const defaultModel = (cfg) => cfg?.swarm?.orchestrator?.model || 'opus';
+/** The model of a start that names none: `swarm.orchestrator.model`, else Tier 3. */
+const defaultModel = (cfg) => cfg?.swarm?.orchestrator?.model || 'tier3';
 
 /**
  * The CLI arguments that start the orchestrator of `parent` on Provider `providerId` (else the repo default); its
@@ -177,8 +177,8 @@ function follower({ root, store, procs, readCfg }) {
     }
     try {
       const cfg = readCfg();
-      const choice = record.model ?? 'opus';
-      const model = resolveModelChoice(choice, cfg, due.provider) ?? resolveModelChoice('opus', cfg, due.provider);
+      const choice = record.model ?? 'tier3';
+      const model = resolveModelChoice(choice, cfg, due.provider) ?? resolveModelChoice('tier3', cfg, due.provider);
       procs.move(record, { ...due, model, choice });
     } catch (error) {
       failed.add(key);
@@ -197,7 +197,7 @@ function successor(root, readCfg, record) {
   const cfg = readCfg();
   const id = getProvider(cfg, record.provider).id;
   const choice = record.model ?? defaultModel(cfg);
-  const model = resolveModelChoice(choice, cfg, id) ?? resolveModelChoice('opus', cfg, id);
+  const model = resolveModelChoice(choice, cfg, id) ?? resolveModelChoice('tier3', cfg, id);
   const run = readJson(path.join(root, '.claude', 'swarm', `p${record.parent}.json`))?.provider ?? id;
   return { model, choice, provider: id, run };
 }

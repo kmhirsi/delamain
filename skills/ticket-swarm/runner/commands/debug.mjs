@@ -3,7 +3,7 @@ import { rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getIssue } from '../../../update-gh-board/board.mjs';
 import { SwarmBase } from '../loop/base.mjs';
-import { EFFORTS, MODELS, ladderTier } from '../ladder/ladder.mjs';
+import { EFFORTS, TIERS, ladderTier, tierKey } from '../ladder/ladder.mjs';
 import { opt } from './options.mjs';
 import { MERGE_SCHEMA, WORK_SCHEMA } from '../loop/schemas.mjs';
 import { SwarmTicket } from '../loop/ticket.mjs';
@@ -12,8 +12,8 @@ export const DEBUG_ROLES = ['coder', 'tester', 'merger'];
 
 /** The model and effort the ladder gives ticket `T` now; the top model when it gives none. */
 function ladderOr(T, planned, ladder) {
-  const p = String(planned).toLowerCase();
-  const tier = MODELS.includes(p) || T.restart ? ladderTier(T, p, ladder) : null;
+  const p = tierKey(planned) ?? String(planned).toLowerCase();
+  const tier = tierKey(planned) || T.restart ? ladderTier(T, p, ladder) : null;
   return tier ?? { model: ladder.models.at(-1), effort: ladder.efforts[0] };
 }
 
@@ -114,6 +114,15 @@ function choice(a, name, list) {
   return value;
 }
 
+/** `--model`: a tier (tier1, tier2, tier3; Haiku, Sonnet and Opus are read as the same tiers). */
+function tierChoice(a) {
+  const value = opt(a, '--model');
+  if (a.includes('--model') && !tierKey(value)) {
+    throw new Error(`debug: --model must be one of ${TIERS.join(', ')}`);
+  }
+  return value ? tierKey(value) : value;
+}
+
 export async function debug(cfg, [key, count, ...a]) {
   const n = Number(count);
   const prompt = opt(a, '--prompt', '').trim();
@@ -121,7 +130,7 @@ export async function debug(cfg, [key, count, ...a]) {
     throw new Error('debug needs a run key, a ticket and a text, like: debug p115 120 --prompt "..."');
   }
   const role = choice(a, '--role', DEBUG_ROLES) ?? 'coder';
-  const model = choice(a, '--model', MODELS);
+  const model = tierChoice(a);
   const effort = choice(a, '--effort', EFFORTS);
   const swarm = new SwarmDebug(cfg, key);
   swarm.chosen = { ...(model && { model }), ...(effort && { effort }) };

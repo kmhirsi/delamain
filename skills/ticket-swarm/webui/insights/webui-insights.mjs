@@ -2,6 +2,7 @@
 // planned and the passed model, the tokens of each agent run, and the code search calls. `insights` is pure; `insightsOf` reads the repo.
 import path from 'node:path';
 import { readJson, readLines, runKeys, lockLines } from '../../runner/interface-files.mjs';
+import { TIERS, tierKey } from '../../runner/interface-ladder.mjs';
 import { searchCalls } from '../../agent-streams/stream/stream.mjs';
 import { roundHistory } from '../model/webui-history.mjs';
 import { byProvider, providerOf, totals } from '../model/webui-usage.mjs';
@@ -9,7 +10,7 @@ import { byProvider, providerOf, totals } from '../model/webui-usage.mjs';
 /** The time ranges of the page, in ms before now. `all` has no start. */
 export const RANGES = { '24h': 24 * 3600e3, '7d': 7 * 24 * 3600e3, '30d': 30 * 24 * 3600e3, all: Infinity };
 
-const MODELS = ['haiku', 'sonnet', 'opus'];
+const MODELS = TIERS;
 const PASS_BUCKETS = ['1', '2', '3', '4', '5+'];
 
 const num = (x) => Number(x) || 0;
@@ -27,7 +28,7 @@ const inRange = (v, lo, hi) => {
   return ms >= lo && ms <= hi;
 };
 
-const modelOf = (m) => String(m ?? '').toLowerCase() || 'unknown';
+const modelOf = (m) => tierKey(m) ?? (String(m ?? '').toLowerCase() || 'unknown');
 const failed = (R) => R.verdict === 'fail' || R.verdict === 'soft';
 const tokensOf = (r) => sum(Object.values(r.usage ?? {}).map((x) => num(x)));
 const bucketOf = (round) => (round >= 5 ? '5+' : String(round));

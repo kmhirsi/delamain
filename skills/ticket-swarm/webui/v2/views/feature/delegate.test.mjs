@@ -656,7 +656,8 @@ const flip = (sw, on) => {
   }
 };
 
-const MODEL = /^(?:claude[- ])?(opus|sonnet|haiku)\b/iu;
+// The tiers the dialog offers; an option's value or text names its tier.
+const MODEL = /^tier\s*([123])\b/iu;
 
 /** The model control of the dialog: a select, radios or a group of pressed buttons. */
 function modelControl(dialog) {
@@ -673,12 +674,13 @@ function chosenModel(dialog) {
     ? select.value
     : (radios.find((r) => r.checked)?.value ??
       group.find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent.trim());
-  return MODEL.exec(value ?? '')?.[1].toLowerCase();
+  const n = MODEL.exec(value ?? '')?.[1];
+  return n && `tier${n}`;
 }
 
 function chooseModel(dialog, model) {
   const { select, radios, group } = modelControl(dialog);
-  const is = (text) => MODEL.exec(text.trim())?.[1].toLowerCase() === model;
+  const is = (text) => `tier${MODEL.exec(text.trim())?.[1]}` === model;
   if (select) {
     select.value = select.options.find((o) => is(o.value)).value;
     select.emit('input');
@@ -821,8 +823,8 @@ void test('the Provider and backup switches moved off the lane', { timeout: 30e3
 });
 
 for (const [n, setting, expected] of [
-  [403, undefined, 'opus'],
-  [404, { model: 'sonnet' }, 'sonnet'],
+  [403, undefined, 'tier3'],
+  [404, { model: 'sonnet' }, 'tier2'],
 ]) {
   void test(`the dialog preselects ${expected}`, { timeout: 30e3 }, async (t) => {
     const page = await mapPage(t, n, { orchestrator: setting });
@@ -852,11 +854,11 @@ void test('confirm posts the model, Provider, backup, Auto merge, optimizer and 
   flip(switchNamed(dialog(), /backup/iu), true);
   flip(switchNamed(dialog(), /auto.?merge/iu), true);
   flip(switchNamed(dialog(), /optimi[sz]er/iu), false);
-  chooseModel(dialog(), 'haiku');
+  chooseModel(dialog(), 'tier1');
   writeNote(dialog(), NOTE);
   const body = await confirm(page, n);
   assert.equal(body.parent, n);
-  assert.match(String(body.model), /haiku/iu);
+  assert.equal(body.model, 'tier1');
   assert.equal(body.provider, 'standin');
   assert.equal(body.backup, true);
   assert.equal(body.optimizer, false);

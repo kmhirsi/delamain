@@ -339,7 +339,7 @@ void test('the brief has the warnings, title, model, blockers, editable and upda
   const brief = await briefFor(editRoot(t, fake), fake);
   assert.deepEqual(brief.warnings, []);
   assert.equal(brief.title, 'Title of 316');
-  assert.match(brief.model, /^haiku$/iu);
+  assert.match(brief.model, /^Tier 1$/u);
   assert.deepEqual(numbers(brief.blockedBy), [314]);
   assert.equal(brief.editable, true);
   assert.equal(brief.updatedAt, UPDATED);
@@ -380,13 +380,13 @@ void test('an edit writes title and body with gh, the model with board.mjs and t
   );
   assert.deepEqual(flagged(fake.writes, '--add-blocked-by'), ['315']);
   assert.deepEqual(flagged(fake.writes, '--remove-blocked-by'), ['314']);
-  assert.deepEqual(planned(fake.writes), [['board.mjs', 'planned', '316', 'Sonnet']]);
+  assert.deepEqual(planned(fake.writes), [['board.mjs', 'planned', '316', 'Tier 2']]);
 });
 
 void test('a partial edit writes only what it names', async (t) => {
   const fake = tracker();
   await save(editRoot(t, fake), fake, { model: 'Opus' });
-  assert.deepEqual(fake.writes, [['board.mjs', 'planned', '316', 'Opus']]);
+  assert.deepEqual(fake.writes, [['board.mjs', 'planned', '316', 'Tier 3']]);
 });
 
 /** `save` is refused with an `ActionError` of one of `statuses`, and nothing is written. */

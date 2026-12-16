@@ -15,7 +15,7 @@ import {
   holdId,
   ticketAlerts,
 } from '../../runner/interface-files.mjs';
-import { MODELS } from '../../runner/interface-ladder.mjs';
+import { TIERS, tierTitle } from '../../runner/interface-ladder.mjs';
 import { answeredIds, stampTime } from '../../runner/interface-decisions.mjs';
 
 // The page keeps `G` (go to a view), `J` and `K` (move) and `O` (open the ticket).
@@ -51,8 +51,8 @@ function optionAnswers(d) {
 function stopAnswers(key, ticket) {
   return [
     { label: 'Retry', action: { key, action: 'retry', args: { n: ticket } } },
-    ...MODELS.map((model) => ({
-      label: `Retry on ${model}`,
+    ...TIERS.map((model) => ({
+      label: `Retry on ${tierTitle(model)}`,
       action: { key, action: 'retry', args: { n: ticket, model } },
     })),
     { label: 'Ask for a split', action: { key, action: 'split', args: { n: ticket } } },

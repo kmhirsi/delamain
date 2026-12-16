@@ -42,7 +42,7 @@ void test('POST /plan/publish after an edit and a drop creates the merged draft'
   ok(got);
   const [c, a] = draft().tickets;
   const tickets = [
-    { ...c, title: 'Show the new layout', model: 'Sonnet', blockedBy: [] },
+    { ...c, title: 'Show the new layout', model: 'Tier 2', blockedBy: [] },
     { ...a, body: 'edited-body-a', blockedBy: ['c'] },
   ];
   assertPublished(tracker, { ...draft(), tickets }, got.body);
@@ -63,7 +63,7 @@ void test('POST /plan/publish adds the kept map tickets, each blocked by every f
     id: 'map-code',
     title: 'Refresh the Codebase map (docs/MAP.md)',
     body: '- [ ] docs/MAP.md names src/rooms.mjs',
-    model: 'Haiku',
+    model: 'Tier 1',
     blockedBy: ids,
   };
   assertPublished(tracker, { ...draft(), tickets: [...draft().tickets, code] }, got.body);
@@ -159,7 +159,7 @@ void test('POST /ticket/quick makes one ticket with its title, text and planned 
   const [issue] = tracker.byTitle(QUICK.title);
   assert.ok(issue, 'the ticket has the title');
   assert.ok(issue.body.includes('quick-body-marker'), 'the ticket has the text');
-  assert.equal(issue.planned, 'sonnet');
+  assert.equal(issue.planned, 'tier 2');
   assert.equal(issue.parent, null);
   assert.match(got.text, new RegExp(`\\b${issue.number}\\b`, 'u'), 'the answer names the new issue');
 });

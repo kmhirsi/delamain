@@ -1,6 +1,6 @@
 // The ladder card of the Agents view: the Provider switch, the stairs with one step per rung, and the facts of each
 // model under them. The styles are in `agents.css`. The import has no DOM access.
-import { EFFORTS, MODELS } from '../../../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS, tierKey } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { capital, chip, glyph, money, pill, plogo } from './agents-marks.mjs';
 import { modelName, orb, tierBadge } from '../../shell/marks.mjs';
@@ -25,8 +25,8 @@ function cappedAt(entry, effort) {
  * there is one), else
  * null for each. `idle` is why a step has no number to show: `no run` at its rung, or `no numbers` of the Provider.
  */
-export function ladderSteps({ stats, models, used = MODELS }) {
-  return MODELS.flatMap((tier, k) => {
+export function ladderSteps({ stats, models, used = TIERS }) {
+  return TIERS.flatMap((tier, k) => {
     const stat = stats?.find((m) => m.tier === tier);
     const entry = models?.find((m) => m.tier === tier);
     return EFFORTS.map((effort, j) => {
@@ -180,9 +180,9 @@ export function ladderCard({ roster, providers, picked, active, unit = null, sof
   const { models } = provider;
   // The roster counts the runs of the active Provider only.
   const stats = provider.id === active ? roster.models : null;
-  const used = unit?.models?.filter((m) => MODELS.includes(m)) ?? MODELS;
+  const used = unit?.models?.map(tierKey).filter(Boolean) ?? TIERS;
   const steps = ladderSteps({ stats, models, used });
-  const last = modelName(used.at(-1) ?? MODELS.at(-1), models);
+  const last = modelName(used.at(-1) ?? TIERS.at(-1), models);
   const labels = steps.map((step) =>
     h('span', {}, step.runsAt ? `${step.effort} · runs at ${step.runsAt}` : step.effort),
   );
@@ -212,6 +212,6 @@ export function ladderCard({ roster, providers, picked, active, unit = null, sof
       stopStep(last, roster.stopped),
     ),
     h('div', { class: 'stairs-x' }, ...labels, h('span', {})),
-    h('div', { class: 'ag-ladder' }, ...MODELS.map((tier) => factsOf(tier, context)), h('div', {})),
+    h('div', { class: 'ag-ladder' }, ...TIERS.map((tier) => factsOf(tier, context)), h('div', {})),
   );
 }

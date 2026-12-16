@@ -21,7 +21,7 @@ function adapter(extra = {}) {
 }
 
 test('TIER_LABELS names each tier by its number, for every Provider', () => {
-  assert.deepEqual(TIER_LABELS, { haiku: 'Tier 1', sonnet: 'Tier 2', opus: 'Tier 3' });
+  assert.deepEqual(TIER_LABELS, { tier1: 'Tier 1', tier2: 'Tier 2', tier3: 'Tier 3' });
 });
 
 test('cachedModels gives null before the first answer, then the entry', async () => {
@@ -87,12 +87,12 @@ test('with no list the labels are the tiers and the source is defaults', () => {
   assert.deepEqual(
     out.models.map((m) => [m.tier, m.label, m.listed]),
     [
-      ['haiku', 'Tier 1', null],
-      ['sonnet', 'Tier 2', null],
-      ['opus', 'Tier 3', null],
+      ['tier1', 'Tier 1', null],
+      ['tier2', 'Tier 2', null],
+      ['tier3', 'Tier 3', null],
     ],
   );
-  assert.equal(out.models[0].model, a.mapModel('haiku', {}));
+  assert.equal(out.models[0].model, a.mapModel('tier1', {}));
 });
 
 test('an unknown Provider gets the same tier labels', () => {
@@ -106,17 +106,17 @@ test('an unknown Provider gets the same tier labels', () => {
 
 test('with a list, a model missing from it is listed: false, the label is the tier and the CLI name is kept', () => {
   const a = adapter({ id: 'antigravity' });
-  const cfg = { swarm: { providers: { antigravity: { modelMap: { opus: 'not-in-list' } } } } };
-  const haiku = a.mapModel('haiku', cfg);
-  const models = [{ id: haiku, name: 'CLI Haiku Name' }];
+  const cfg = { swarm: { providers: { antigravity: { modelMap: { tier3: 'not-in-list' } } } } };
+  const tier1 = a.mapModel('tier1', cfg);
+  const models = [{ id: tier1, name: 'CLI Haiku Name' }];
   const out = tierModels(a, cfg, models);
   assert.equal(out.modelsSource, 'cli');
   const byTier = Object.fromEntries(out.models.map((m) => [m.tier, m]));
-  assert.equal(byTier.opus.model, 'not-in-list');
-  assert.equal(byTier.opus.listed, false);
-  assert.equal(byTier.opus.label, 'Tier 3');
-  assert.equal(byTier.opus.name, null);
-  assert.equal(byTier.haiku.listed, true);
-  assert.equal(byTier.haiku.label, 'Tier 1');
-  assert.equal(byTier.haiku.name, 'CLI Haiku Name');
+  assert.equal(byTier.tier3.model, 'not-in-list');
+  assert.equal(byTier.tier3.listed, false);
+  assert.equal(byTier.tier3.label, 'Tier 3');
+  assert.equal(byTier.tier3.name, null);
+  assert.equal(byTier.tier1.listed, true);
+  assert.equal(byTier.tier1.label, 'Tier 1');
+  assert.equal(byTier.tier1.name, 'CLI Haiku Name');
 });

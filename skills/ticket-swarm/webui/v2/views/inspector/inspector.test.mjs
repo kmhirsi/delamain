@@ -316,7 +316,7 @@ void test('Retry on a model sends the retry action with the model', OPTIONS, asy
   const body = await sentAfter(page, sent);
   assert.equal(body.key, 'p312');
   assert.equal(body.action, 'retry');
-  assert.deepEqual(body.args, { n: 316, model: 'opus' });
+  assert.deepEqual(body.args, { n: 316, model: 'tier3' });
 });
 
 void test('Debug asks for a prompt and sends the debug action', OPTIONS, async (t) => {
@@ -376,7 +376,7 @@ const ticketData = (editable) => ({
     blocks: [],
     warnings: [{ kind: 'no-seam', text: 'No test seam' }],
     title: 'Feature graph: ticket nodes and edges',
-    model: 'Haiku',
+    model: 'Tier 1',
     editable,
     updatedAt: UPDATED,
   },
@@ -425,7 +425,7 @@ void test('Edit shows for a Todo ticket, and Save sends the edit', OPTIONS, asyn
   assert.match(await textOf(inspector), /stage/iu, 'the note says when Edit goes away');
   await title.fill('A new title');
   await text.fill('A new text.');
-  await inspector.getByLabel(/model/iu).selectOption('Sonnet');
+  await inspector.getByLabel(/model/iu).selectOption('Tier 2');
   await inspector.getByRole('button', { name: /^\W*save\b/iu }).click();
   await page.waitForTimeout(500);
   // Save may ask once before it writes.
@@ -442,7 +442,7 @@ void test('Edit shows for a Todo ticket, and Save sends the edit', OPTIONS, asyn
   assert.equal(body.updatedAt, UPDATED);
   assert.equal(body.edit.title, 'A new title');
   assert.equal(body.edit.body, 'A new text.');
-  assert.equal(body.edit.model, 'Sonnet');
+  assert.equal(body.edit.model, 'Tier 2');
   assert.deepEqual(errors, []);
 });
 

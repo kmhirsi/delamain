@@ -6,6 +6,7 @@ import { getProvider, providerEnv, stdinLine } from '../../providers/index.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
 import { configOf } from '../registry/shared.mjs';
+import { TIERS } from '../../../update-gh-board/tiers.mjs';
 
 /** The tools of a Claude-like probe run: it reads, it never edits. */
 export const READ_TOOLS = 'Read,Grep,Glob';
@@ -18,9 +19,9 @@ const PROBE_TIMEOUT_MS = 5 * 60e3;
 const swarmDir = (root) => path.join(root, '.claude', 'swarm');
 export const cachePath = (root) => path.join(swarmDir(root), 'health-cache.json');
 
-/** The cheapest model of `provider`: the first of its ladder models (Haiku on Claude). */
+/** The cheapest model of `provider`: the first of its ladder tiers (`tier1`). */
 export function cheapestModel(provider) {
-  return provider.models?.[0] ?? 'haiku';
+  return provider.models?.[0] ?? TIERS[0];
 }
 
 /** The provider adapter of `provider`: an adapter as it is, else the one registered under that id or the config's. */
