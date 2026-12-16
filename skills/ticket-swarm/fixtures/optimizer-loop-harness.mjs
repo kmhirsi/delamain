@@ -438,7 +438,7 @@ export function noLadderStep({ agents, log }) {
     (r) =>
       r.n === SOURCE &&
       ['coder', 'tester', 'reviewer'].includes(r.role) &&
-      !(r.model === 'tier2' && r.effort === 'medium'),
+      !(r.model === 'sonnet' && r.effort === 'medium'),
   );
   assert.deepEqual(
     climbed.map((r) => `${r.role} ${r.model} ${r.effort}`),

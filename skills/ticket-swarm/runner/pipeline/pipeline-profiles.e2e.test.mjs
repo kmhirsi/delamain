@@ -317,7 +317,7 @@ void test('a unit ladder climbs after one soft FAIL, and a reviewer with a model
   // A dynamic import: this harness has gates and review verdicts, which the fake of this file has not.
   const ladderRun = await import('../../fixtures/pipeline-ladder-harness.mjs');
   const pipeline = ladderRun.softGate(2);
-  ladderRun.stageOf(pipeline, 'review').agents[0].model = 'opus';
+  ladderRun.stageOf(pipeline, 'review').agents[0].model = 'tier3';
   pipeline.profiles = { quick: { when: 'Kind: quick', ladder: { softFailsPerTier: 1 } } };
   const { fails, tiers, closed } = ladderRun;
   const body = `${ladderRun.BODY}\n\nUnit: quick`;
