@@ -78,7 +78,7 @@ function raise(cfg, parent, text) {
 
 function startPrDemo(cfg, parent) {
   if (demoRunning(readJson(path.join(demoDir(cfg.root, parent, 'pr'), 'demo.json')))) {
-    return false;
+    return 'runs';
   }
   const swarm = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
   const child = hiddenSpawn(process.execPath, [swarm, 'demo', String(parent), '--at', 'pr'], {
@@ -88,7 +88,7 @@ function startPrDemo(cfg, parent) {
   });
   child.on('error', () => {});
   child.unref();
-  return true;
+  return child.pid ? 'started' : 'failed';
 }
 
 export const AUTO_MERGE_DEPS = {
@@ -118,7 +118,9 @@ export async function proofGate({ cfg, parent, head }, d) {
   const proof = d.latestProof(root, parent, 'pr', { head });
   if (!proof) {
     d.log(`#${parent} automerge: no proof of ${head.slice(0, 8)} yet`);
-    await d.startDemo(cfg, parent);
+    if ((await d.startDemo(cfg, parent)) === 'failed') {
+      d.log(`#${parent} automerge: the demo of ${head.slice(0, 8)} did not start`);
+    }
     return 'wait';
   }
   if (proof.verdict === 'PASS') {
