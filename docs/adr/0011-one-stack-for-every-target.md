@@ -1,33 +1,33 @@
 # One stack for every target
 
-Status: proposed. The front end is still to be picked and validated (below).
+Status: accepted.
 
-Delamain is the example repo: what it learns, other repos take over. So it supports one stack, and that stack must reach every target we care about:
+Delamain is the example repo: what it learns, other repos take over. So it names one stack per target: languages agents write well, that run fast, and that test and build fast. The pick follows what large engineering teams run in production: TypeScript for every UI, Go for servers and tools, Rust where speed or native work counts, protobuf for contracts.
 
-| Target                          | How it is reached                                                                    |
-| ------------------------------- | ------------------------------------------------------------------------------------ |
-| Web on a computer and on mobile | the web front end, served by Node, responsive                                        |
-| Desktop: Windows, Linux, macOS  | the same front end in a Tauri 2 shell, Rust backend                                  |
-| Mobile app: Android, iOS        | the same front end in a Tauri 2 mobile shell, if one is needed beyond the mobile web |
+| Target                             | Language                                     | Framework or shell                                             | Tests                                  | Build            |
+| ---------------------------------- | -------------------------------------------- | -------------------------------------------------------------- | -------------------------------------- | ---------------- |
+| Web, on a PC and a phone           | TypeScript                                   | React with Vite, React Router 7, connect-query                 | Vitest, Playwright (WebKit included)   | Vite, pnpm       |
+| Web server and APIs                | Go                                           | net/http with Connect RPC; serves the built front end          | go test                                | go build         |
+| Server rendering, only when needed | TypeScript                                   | Node 24 LTS with React Router 7 server rendering               | Vitest                                 | Vite             |
+| Hot-path services                  | Rust                                         | axum                                                           | cargo nextest                          | cargo            |
+| Desktop, by default                | TypeScript UI, Rust                          | Tauri 2                                                        | Playwright, `tauri build` per system   | cargo, Vite      |
+| Desktop, same Chromium everywhere  | TypeScript UI, TypeScript main               | Electron                                                       | Playwright                             | electron-builder |
+| Phone                              | TypeScript                                   | an installable web app first, then Tauri 2 mobile or Capacitor | Playwright phone viewports, simulators | —                |
+| Command-line tools                 | Go; Rust where speed is critical             | cobra, clap                                                    | go test, cargo nextest                 | static binaries  |
+| Native libraries                   | Rust; C++ only to wrap a library that exists | —                                                              | cargo test, GoogleTest                 | cargo, CMake     |
+| Contracts                          | protobuf                                     | Buf                                                            | buf breaking                           | Buf              |
+| Apple builds                       | —                                            | macOS CI runners, Developer ID signing and notarisation        | —                                      | —                |
 
 ## The decision
 
-- **TypeScript and Node first.** All web code is TypeScript (or JavaScript with JSDoc types, as delamain is today) on Node: servers, tooling, scripts and front ends.
-- **Rust only for a desktop backend.** Rust is used where a desktop app needs native work behind its window, through Tauri 2. It is not used for web servers or tooling.
-- **One front end for every target.** The same TypeScript front end runs in the browser and inside Tauri; a target never gets its own UI code.
-
-## The front end to validate
-
-The pick is open. The proposal is **React with Vite**, because agents write it most reliably, it has the largest set of parts to take, and the UI census (`docs/UI-CENSUS.md`) reads JSX and TSX as it is. Svelte and Solid are the alternatives if React's weight shows up on mobile.
-
-The pick is validated, not argued: one real screen (the Health view) is built in the candidate and shipped to the web, to the three desktops and to Android, with CI building each target. The pick is made when:
-
-- every target builds in CI and opens the screen;
-- the screen keeps the design tokens and passes the UI rule test (ADR 0010);
-- the mobile web and the Tauri mobile shell both stay usable on a phone.
+- **One UI language.** Every UI is TypeScript and React, in the browser, in Tauri and in Electron; a target never gets UI code of its own.
+- **Servers are Go.** A web server or API is Go, with Connect RPC over contracts in protobuf; it serves the built front end itself. Node runs only where a page must be rendered on the server.
+- **Rust for speed and native work.** Rust is for hot paths, for the backend of a Tauri app and for native libraries. C++ only wraps a library that exists.
+- **Tauri by default, Electron when the same Chromium must run everywhere.**
+- **Phones start as an installable web app.** A store app comes after, from the same front end.
 
 ## Consequences
 
-- The current Web UI stays plain JavaScript modules until the pick is validated; this ADR does not start a migration.
-- A new repo that takes delamain over starts on this stack, and a repo on another stack is not one delamain's skills promise to support.
-- When the front end is validated, this ADR is updated to accepted, with the pick and the evidence.
+- Delamain itself stays plain JavaScript with JSDoc types; this ADR does not start a migration.
+- The passport says how well Delamain supports a repo, by the standards pack of each language (`docs/STACKS.md`). TypeScript, JavaScript and Python have verified packs; Go, Rust, C++ and protobuf are verified next. Python is not in the table, but a repo in it can be Supported.
+- A new repo that takes Delamain over starts on this stack.

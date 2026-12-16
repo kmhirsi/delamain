@@ -1,0 +1,5 @@
+"""The sum of two numbers."""
+
+
+def add(a: int, b: int) -> int:
+    return a + b
