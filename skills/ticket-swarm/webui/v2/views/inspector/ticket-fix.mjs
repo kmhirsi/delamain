@@ -1,6 +1,7 @@
 // The Fix button of the Brief tab: it asks for a proposed ticket text (`POST /ticket/fix`) and shows the sections
 // it changes, to discard or to save through `POST /ticket/edit`. SPEC section 5.3.
 import { h } from '../../shell/dom.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** The fix of each ticket: `{ busy, body, updatedAt, error }`; `body` is null until a proposal came. */
 const fixes = new Map();
@@ -24,7 +25,7 @@ async function post(path, data) {
     const reply = await response.json();
     return response.ok ? reply : { error: reply.error };
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 
@@ -96,7 +97,7 @@ export function proposalOf(b, at) {
   if (!fix) {
     return [];
   }
-  const error = fix.error ? h('p', { class: 'edit-error', role: 'alert' }, fix.error) : null;
+  const error = fix.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, fix.error) : null;
   if (fix.body === null) {
     return [error];
   }

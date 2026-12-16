@@ -64,7 +64,7 @@ function timedCaches(source, changed, done, readHead) {
     await health.refresh(true);
   };
   return {
-    head: cache({ read: readHead, ms: HEAD_MS, label: 'main HEAD', empty: null }),
+    head: cache({ read: readHead, ms: HEAD_MS, label: 'branches and HEAD', empty: null }),
     stale: cache({ read: source.stale, ms: STALE_MS, label: 'stale worktrees' }),
     closed: cache({ read: source.closed, ms: BOARD_MS, label: 'closed issues', done }),
     branches: cache({ read: source.branches, ms: STALE_MS, label: 'merged branches', done }),

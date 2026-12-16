@@ -166,7 +166,7 @@ function toolChips(v) {
       );
       v.redraw();
     };
-    return action(tool, flip, { kind: 'ae-tool' });
+    return action(tool, flip, { kind: 'ae-tool toggle', size: null });
   });
   for (const [i, chip] of chips.entries()) {
     chip.setAttribute('aria-pressed', String(on.has(all[i])));
@@ -212,7 +212,7 @@ function ruleList(v, key, title) {
       'div',
       {},
       h('span', {}, rule),
-      action('✕', () => change(rules.filter((r) => r !== rule)), { kind: 'ae-sm ae-ghost', label: `Remove ${rule}` }),
+      action('✕', () => change(rules.filter((r) => r !== rule)), { kind: 'ghost', label: `Remove ${rule}` }),
     ),
   );
   const input = h('input', {

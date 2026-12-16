@@ -1,30 +1,61 @@
 /* The tokens of docs/SPEC.md section 2, and the shell of the Delamain Web UI. */
 :root {
   color-scheme: light dark;
-  --grey: light-dark(#636c76, #7d8590);
+  --grey: light-dark(#636c76, #858d98);
   --text: light-dark(#1f2328, #e6edf3);
   --blue: light-dark(#0969da, #4493f8);
   --purple: light-dark(#8250df, #a371f7);
   --green: light-dark(#1a7f37, #3fb950);
-  --amber: light-dark(#9a6700, #d29922);
+  --amber: light-dark(#976500, #d29922);
   --red: light-dark(#cf222e, #f85149);
-  --haiku: light-dark(#467500, #7fae28);
-  --sonnet: light-dark(#04758a, #2aa9bd);
-  --opus: light-dark(#b5267a, #d24d96);
-  --brand-haiku: light-dark(#4c8c00, #82c91e);
-  --brand-sonnet: light-dark(#0891b2, #22b8cf);
-  --brand-opus: light-dark(#c2255c, #e64980);
+  --tier-1: light-dark(#477502, #7dae1e);
+  --tier-2: light-dark(#077a9a, #1a9dc7);
+  --tier-3: light-dark(#8b2766, #f94cb6);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
   --chrome: light-dark(#eaeef2, #010409);
   --canvas: light-dark(#f6f8fa, #0d1117);
   --panel: light-dark(#fff, #161b22);
   --raised: light-dark(#f3f5f8, #1c2128);
   --line: light-dark(#d0d7de, #30363d);
   --line-soft: light-dark(#e4e8ec, #21262d);
-  --muted: light-dark(#59636e, #8d96a0);
-  --faint: light-dark(#818b98, #6e7681);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
   --on-solid: light-dark(#fff, #0d1117);
+  --primary: light-dark(#1f883d, #238636);
+  --on-primary: #fff;
+  --scrim: rgb(0 0 0 / 30%);
+  --scrim-deep: rgb(0 0 0 / 85%);
   --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+  /*
+   * The shape, the space and the type of SPEC 5.15: a radius per kind of thing, a grid of 4 px with a half step, a
+   * scale of type, two line weights and one shadow. A stylesheet writes these, never a length of its own.
+   */
+  --radius-mark: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-node: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-pill: 999px;
+  --space-half: 0.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --text-label: 0.6875rem;
+  --text-small: 0.75rem;
+  --wordmark: 0.77rem;
+  --text-body: 0.8125rem;
+  --text-section: 0.875rem;
+  --text-title: 0.9375rem;
+  --text-heading: 1.25rem;
+  --text-display: 1.5rem;
+  --bar: 0.1875rem;
+  --shadow-float: 0 4px 12px rgb(0 0 0 / 25%);
 }
 
 :root[data-theme='light'] {
@@ -39,6 +70,15 @@
   box-sizing: border-box;
 }
 
+/* No italics (SPEC 5.15): emphasis is weight 600. Zero specificity, so a class can still set its own weight. */
+:where(em, i, cite, var, dfn, address) {
+  font-style: normal;
+}
+
+:where(em) {
+  font-weight: 600;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -48,18 +88,20 @@ body {
   overflow: hidden;
   background: var(--canvas);
   color: var(--text);
-  font: 0.8125rem/1.4 var(--ui);
+  font: var(--text-body)/1.4 var(--ui);
 }
 
+/* A button: default, primary or ghost, and a link drawn as one has the class `button`. */
 button,
+.button,
 .primary {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   height: 1.75rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--raised);
   color: inherit;
   font: inherit;
@@ -69,7 +111,15 @@ button,
 }
 
 button:disabled {
+  opacity: 0.5;
   cursor: default;
+}
+
+/* A small button, in a dense row: a card head, a toolbar, a list. */
+:is(button, .button, .primary)[data-size='small'] {
+  height: 1.5rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
 }
 
 /* A control whose request waits for its answer shows it from the press on. */
@@ -85,36 +135,180 @@ button:disabled {
   width: 0.7em;
   height: 0.7em;
   margin-right: 0.4em;
-  border: 2px solid currentcolor;
+  border: var(--bar) solid currentcolor;
   border-top-color: transparent;
   border-radius: 50%;
   vertical-align: -0.05em;
-  animation: sent-spin 0.8s linear infinite;
+  animation: spin 0.8s linear infinite;
 }
 
-@keyframes sent-spin {
+/* The one turn of everything that spins: a spinner, a control that waits, a gate that has no count yet. */
+@keyframes spin {
   to {
     transform: rotate(360deg);
   }
 }
 
+/* A spinner: a wait of the page itself, beside the words that say what it waits for. */
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: var(--bar) solid var(--line);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 0.9s linear infinite;
+  }
+}
+
+/*
+ * A banner: what holds for a whole view or lane, in the tone of that state (amber unless data-tone says other),
+ * with what to do about it. The one-line form sits in a row, tinted, and is a link.
+ */
+.banner {
+  --tone: var(--amber);
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--line));
+  border-left: var(--bar) solid var(--tone);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  font-size: var(--text-section);
+  line-height: 1.45;
+}
+
+.banner[data-tone='blue'] {
+  --tone: var(--blue);
+}
+
+.banner[data-tone='red'] {
+  --tone: var(--red);
+}
+
+.banner b {
+  color: var(--tone);
+}
+
+.banner p {
+  margin: var(--space-half) 0 0;
+  color: var(--muted);
+}
+
+.banner[data-size='line'] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-half) var(--space-2);
+  border: 1px solid var(--tone);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+  color: var(--tone);
+  font-size: var(--text-small);
+  line-height: inherit;
+  text-decoration: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  [data-sent]::before {
+  :is(button, [role='button'], [role='menuitem'], label, summary, a)[data-sent]::before {
     animation: none;
   }
 }
 
-button.ghost {
+:is(button, .button).ghost {
   border-color: transparent;
   background: none;
   color: var(--muted);
 }
 
+:is(button, .button).ghost:hover:not(:disabled) {
+  color: var(--text);
+}
+
 .primary {
   border-color: transparent;
-  background: light-dark(#1f883d, #238636);
-  color: #fff;
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 600;
+}
+
+.primary kbd {
+  border-color: currentcolor;
+}
+
+/* A toggle: one button that stays pressed while what it shows is on (aria-pressed). A group of them is a .seg. */
+.toggle[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+  background: color-mix(in srgb, var(--blue) 12%, var(--raised));
+  color: var(--text);
+}
+
+/*
+ * A chip: a state, in the tone of that state (grey unless data-tone says other), and the words say it too. Tinted in
+ * dark; in light a tint leaves its text under 4.5:1, so there it is an outline. A solid one (data-fill='solid') sits
+ * on a picture.
+ */
+.chip {
+  --tone: var(--grey);
+
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  --chip-ring: light-dark(color-mix(in srgb, var(--tone) 50%, transparent), transparent);
+  border-radius: var(--radius-pill);
+  background: light-dark(transparent, color-mix(in srgb, var(--tone) 15%, transparent));
+  box-shadow: inset 0 0 0 1px var(--chip-ring);
+  color: var(--tone);
+  font-size: var(--text-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip[data-tone='green'] {
+  --tone: var(--green);
+}
+
+.chip[data-tone='blue'] {
+  --tone: var(--blue);
+}
+
+.chip[data-tone='red'] {
+  --tone: var(--red);
+}
+
+.chip[data-tone='purple'] {
+  --tone: var(--purple);
+}
+
+.chip[data-tone='amber'] {
+  --tone: var(--amber);
+}
+
+.chip[data-fill='solid'] {
+  background: var(--tone);
+  box-shadow: none;
+  color: var(--on-solid);
+}
+
+/* A pill: a git ref or a PR. Mono, round, never a button. */
+.ref {
+  display: inline-flex;
+  align-items: center;
+  height: 1.375rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--text);
+  color: var(--canvas);
+  font: 600 var(--text-label) var(--mono);
 }
 
 :focus-visible {
@@ -134,23 +328,24 @@ svg {
 }
 
 kbd {
-  padding: 0 0.3rem;
+  padding: 0 var(--space-1);
   border: 1px solid var(--line);
-  border-bottom-width: 2px;
-  border-radius: 0.25rem;
-  font: 0.6875rem var(--mono);
+  border-bottom-width: var(--bar);
+  border-radius: var(--radius-mark);
+  font: var(--text-label) var(--mono);
 }
 
 .mono,
 pre {
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .app {
   display: grid;
   grid-template:
     'title title title' 2.75rem
+    'act note insp' auto
     'act main insp' minmax(0, 1fr)
     'act panel panel' auto
     'status status status' 1.5rem / 3rem minmax(0, 1fr) auto;
@@ -161,8 +356,8 @@ pre {
   display: flex;
   grid-area: title;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.75rem;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
   border-bottom: 1px solid var(--line-soft);
   background: var(--chrome);
 }
@@ -171,7 +366,7 @@ pre {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.4375rem;
+  gap: var(--space-2);
 }
 
 .brand-mark {
@@ -182,19 +377,19 @@ pre {
 }
 
 .brand-cell-h {
-  fill: var(--brand-haiku);
+  fill: var(--brand-tier-1);
 }
 
 .brand-cell-s {
-  fill: var(--brand-sonnet);
+  fill: var(--brand-tier-2);
 }
 
 .brand-cell-o {
-  fill: var(--brand-opus);
+  fill: var(--brand-tier-3);
 }
 
 .brand-name {
-  font-size: 0.77rem;
+  font-size: var(--wordmark);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -241,57 +436,109 @@ pre {
 
 .titlebar .repo {
   height: auto;
-  padding: 0.125rem 0.375rem;
+  padding: var(--space-half) var(--space-2);
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--muted);
   font-size: inherit;
   cursor: pointer;
 }
 
+/* The branch name, and its amber chip while the views show a branch that is not checked out. */
+.titlebar .branch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.titlebar .branch .chip {
+  margin-left: var(--space-1);
+}
+
+.titlebar .branch svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/*
+ * The strip under the title bar while the views show a branch that is not checked out: whether the open view shows
+ * that branch or the checkout, and a button back to the checkout. A quiet line, not a warning: nothing is wrong.
+ */
+.branch-note {
+  display: flex;
+  grid-area: note;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.branch-note[hidden] {
+  display: none;
+}
+
+.branch-note p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.75;
+}
+
+.branch-note > svg {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.branch-note > button {
+  flex: none;
+}
+
 .titlebar .repo:hover,
-.app:has(#repo-menu:popover-open) .titlebar .repo {
+.app:has(#repo-menu:popover-open) #repo-name,
+.app:has(#branch-menu:popover-open) #branch-name {
   background: var(--raised);
   color: var(--text);
 }
 
-/* The menu of the repo name: the repos that were opened, and a folder to open. */
-#repo-menu {
+/*
+ * The menu of the repo name, a .popover: the repos that were opened, and a folder to open. The menu of the branch
+ * name beside it lists the local branches in the same rows; the script puts it under its button.
+ */
+#repo-menu,
+#branch-menu {
   inset: 2.75rem auto auto 0.75rem;
   overflow: auto;
   width: min(24rem, calc(100vw - 1.5rem));
   max-height: 70vh;
-  margin: 0;
-  padding: 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+  padding: var(--space-2);
 }
 
 .repo-label {
-  padding: 0.375rem 0.5rem 0.25rem;
+  padding: var(--space-2) var(--space-2) var(--space-1);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .repo-list {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-half);
+  margin-bottom: var(--space-2);
 }
 
 /* A running repo of another Web UI has its Stop beside its row. */
 .repo-item {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .repo-item .repo-row {
@@ -301,19 +548,19 @@ pre {
 
 .repo-stop {
   height: 1.5rem;
-  padding: 0 0.5rem;
-  font-size: 0.75rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
 }
 
 .repo-row {
   display: grid;
   height: auto;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.125rem 0.75rem;
+  gap: var(--space-half) var(--space-3);
   align-items: baseline;
-  padding: 0.375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--text);
   font: inherit;
@@ -321,7 +568,8 @@ pre {
   cursor: pointer;
 }
 
-.repo-row:hover:not(:disabled) {
+.repo-row:hover:not(:disabled),
+.repo-row[aria-current='true'] {
   background: var(--raised);
 }
 
@@ -331,84 +579,73 @@ pre {
 
 .repo-row-name {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--text-section);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .repo-row-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
-.repo-row-state::before {
-  content: '';
-  display: inline-block;
-  width: 0.4375rem;
-  height: 0.4375rem;
-  margin-right: 0.375rem;
-  border: 1px solid var(--grey);
-  border-radius: 50%;
-}
-
-.repo-row[data-running='true'] .repo-row-state::before {
-  border-color: var(--green);
-  background: var(--green);
-}
-
-.repo-row[data-current='true'] .repo-row-state::before {
-  border-color: var(--blue);
-  background: var(--blue);
+.repo-row-state .icon {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 
 .repo-row-path {
   grid-column: 1 / -1;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .repo-open {
   display: flex;
-  gap: 0.375rem;
-  padding: 0 0.5rem 0.375rem;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
 }
 
 .repo-path {
   flex: 1;
   min-width: 0;
-  padding: 0.3125rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--text);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .repo-status {
   margin: 0;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .repo-status:not(:empty) {
-  padding-bottom: 0.375rem;
+  padding-bottom: var(--space-2);
 }
 
-.repo-status[data-tone='red'] {
-  color: var(--red);
+.banner.repo-status {
+  margin: 0 var(--space-2) var(--space-2);
+  padding: var(--space-2) var(--space-3);
 }
 
 /* An icon button of the title bar: Refresh with the time of the last read, and the bell of the Inbox. */
 .titlebar .tool {
   position: relative;
-  padding: 0 0.375rem;
-  font-size: 0.75rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
 }
 
 .titlebar .tool:hover:not(:disabled) {
@@ -424,14 +661,6 @@ pre {
   position: absolute;
   top: -0.125rem;
   right: -0.25rem;
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.25rem;
-  border-radius: 0.5rem;
-  background: var(--amber);
-  color: var(--on-solid);
-  font: 700 0.625rem/1rem var(--ui);
-  text-align: center;
 }
 
 .cmd {
@@ -443,27 +672,101 @@ pre {
   color: var(--muted);
 }
 
-.command-box {
-  width: min(36rem, 90vw);
-  margin-top: 4rem;
-  padding: 0.5rem;
+/* A dialog: a question or a tool over the page, which waits until it is answered or shut. */
+.dialog {
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 1rem 3rem rgb(0 0 0 / 35%);
+  box-shadow: var(--shadow-float);
 }
 
-.command-box::backdrop {
-  background: rgb(0 0 0 / 30%);
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.command-box {
+  width: min(36rem, 90vw);
+  margin-top: calc(var(--space-8) * 2);
+  padding: var(--space-2);
+}
+
+/* A form field: its name over it, the control the width of its column, and a hint under it. */
+.field {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.field :is(input, textarea, select) {
+  min-height: 2.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-body);
+}
+
+/* The states of a field (#413): blue in focus, red when its value is wrong. A small field is the dense form of
+   an editor row. A field box holds a control and its unit as one control. */
+.field :is(input, textarea, select):focus-visible,
+.field .field-box:focus-within {
+  border-color: var(--blue);
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.field[data-size='small'] :is(input, textarea, select),
+.field[data-size='small'] .field-box {
+  min-height: 1.75rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-small);
+}
+
+.field .field-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.field .field-box :is(input, textarea, select),
+.field[data-size='small'] .field-box :is(input, textarea, select) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* The section label: the small capital name over a group. */
+.caps {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .command-box input {
   width: 100%;
   height: 2.25rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: inherit;
   font: inherit;
@@ -471,14 +774,14 @@ pre {
 
 .command-box [role='listbox'] {
   max-height: 20rem;
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
   overflow-y: auto;
 }
 
 .command-box [role='option'] {
   overflow: hidden;
-  padding: 0.375rem 0.625rem;
-  border-radius: 0.375rem;
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-control);
   white-space: nowrap;
   text-overflow: ellipsis;
   cursor: pointer;
@@ -495,7 +798,7 @@ pre {
 
 .command-box p {
   margin: 0;
-  padding: 0.375rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   color: var(--muted);
 }
 
@@ -514,8 +817,8 @@ pre {
   grid-area: act;
   flex-direction: column;
   align-items: center;
-  gap: 0.125rem;
-  padding: 0.375rem 0;
+  gap: var(--space-half);
+  padding: var(--space-2) 0;
   border-right: 1px solid var(--line-soft);
   background: var(--chrome);
 }
@@ -538,7 +841,7 @@ pre {
   flex: none;
   width: 1.25rem;
   height: 1px;
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
   background: var(--line-soft);
 }
 
@@ -567,14 +870,6 @@ pre {
   position: absolute;
   right: 0.375rem;
   bottom: 0.375rem;
-  min-width: 1rem;
-  height: 1rem;
-  padding: 0 0.25rem;
-  border-radius: 0.5rem;
-  background: var(--amber);
-  color: var(--on-solid);
-  font: 700 0.625rem/1rem var(--ui);
-  text-align: center;
 }
 
 /* The Inbox and New feature are in the title bar: their two tabs show on a phone only. */
@@ -595,19 +890,32 @@ main {
   display: grid;
   place-content: center;
   height: 100%;
+  margin: 0;
   text-align: center;
   color: var(--muted);
 }
 
-.empty h1 {
+.empty :is(h1, h2) {
   margin: 0;
   color: var(--text);
-  font-size: 1.25rem;
+  font-size: var(--text-heading);
 }
 
-.empty a {
-  margin: 0 0.5rem;
+.empty a:not(.primary) {
+  margin: 0 var(--space-2);
   color: var(--blue);
+}
+
+/* The empty state of a list, a card or a pane: one muted line where its items would be. */
+.empty[data-size='line'] {
+  display: block;
+  height: auto;
+  text-align: start;
+  font-size: var(--text-small);
+}
+
+.empty[data-size='line'] a:not(.primary) {
+  margin: 0;
 }
 
 #inspector {
@@ -629,14 +937,14 @@ main {
 
 .tabs {
   display: flex;
-  gap: 0.5rem;
-  padding: 0 0.5rem;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
   border-bottom: 1px solid var(--line-soft);
 }
 
 .tabs [role='tab'] {
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: var(--bar) solid transparent;
   border-radius: 0;
   background: none;
   color: var(--muted);
@@ -655,7 +963,7 @@ main {
   flex: 1;
   overflow: auto;
   margin: 0;
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   white-space: pre-wrap;
 }
 
@@ -664,20 +972,20 @@ main {
   display: flex;
   grid-area: status;
   align-items: stretch;
-  gap: 1rem;
+  gap: var(--space-4);
   overflow: hidden;
-  padding-right: 0.75rem;
+  padding-right: var(--space-3);
   border-top: 1px solid var(--line-soft);
   background: var(--chrome);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .statusbar > span,
 .statusbar > a {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   color: inherit;
   white-space: nowrap;
   text-decoration: none;
@@ -685,12 +993,12 @@ main {
 
 /* "1 run live · 3 agents": one segment to the eye. */
 .statusbar > #status-agents {
-  margin-left: -1rem;
+  margin-left: calc(-1 * var(--space-4));
 }
 
 .statusbar > #status-agents::before {
   content: '·';
-  margin: 0 0.125rem 0 0.375rem;
+  margin: 0 var(--space-half) 0 var(--space-2);
 }
 
 .statusbar > :is(#status-pipeline, #status-origin) {
@@ -713,7 +1021,7 @@ main {
 }
 
 .statusbar > #lead {
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   background: var(--tone);
   color: var(--on-solid);
   font-weight: 600;
@@ -722,10 +1030,10 @@ main {
 .statusbar > .provider-badge {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   height: auto;
-  margin: 0 -0.5rem;
-  padding: 0 0.5rem;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
   border: 0;
   border-radius: 0;
   background: none;
@@ -758,105 +1066,54 @@ main {
   stroke-width: 1.25;
 }
 
-/* The used share of the plan, on the badge. */
-.mini-bar {
-  display: block;
-  overflow: hidden;
+/* The used share of the plan, on the badge: a .progress. */
+#usage {
   width: 2.25rem;
-  height: 0.25rem;
-  margin-left: 0.25rem;
-  border-radius: 0.125rem;
-  background: var(--line);
+  margin-left: var(--space-1);
 }
 
-.mini-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--blue);
-}
-
-.mini-bar[data-tone='amber'] > span {
-  background: var(--amber);
-}
-
-.mini-bar[data-tone='red'] > span {
-  background: var(--red);
-}
-
-.mini-bar[hidden],
+#usage[hidden],
 #usage-text[hidden] {
   display: none;
 }
 
-/* The Provider usage panel, above the badge. */
+/* The Provider usage panel, a .popover above the badge. */
 #provider-menu {
   inset: auto auto 1.75rem 0.5rem;
   width: min(25.25rem, calc(100vw - 1rem));
   max-height: calc(100vh - 5rem);
   overflow: auto;
-  margin: 0;
-  padding: 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+  padding: var(--space-4);
 }
 
-#usage-panel {
+:is(#usage-panel, .ui-usage) {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
-  font-size: 0.75rem;
-}
-
-.usage-tabs {
-  display: flex;
-  align-self: stretch;
-}
-
-.usage-tabs button {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-}
-
-.usage-tabs :is(img, svg) {
-  width: 0.875rem;
-  height: 0.875rem;
-  object-fit: contain;
-}
-
-.usage-tabs svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.25;
+  gap: var(--space-4);
+  font-size: var(--text-small);
 }
 
 .tab-default {
   color: var(--green);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .tab-note {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .usage-window {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .usage-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-3);
   color: var(--muted);
 }
 
@@ -867,37 +1124,6 @@ main {
 
 .usage-window .caps {
   color: var(--text);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.usage-bar {
-  position: relative;
-  height: 0.5rem;
-  border-radius: 0.25rem;
-  background: var(--line);
-}
-
-.usage-fill {
-  display: block;
-  width: var(--used);
-  height: 100%;
-  border-radius: inherit;
-  background: var(--blue);
-}
-
-.usage-bar[data-tone='green'] .usage-fill {
-  background: var(--green);
-}
-
-.usage-bar[data-tone='amber'] .usage-fill {
-  background: var(--amber);
-}
-
-.usage-bar[data-tone='red'] .usage-fill {
-  background: var(--red);
 }
 
 /* Where the swarm pauses. */
@@ -915,22 +1141,18 @@ main {
 }
 
 .usage-week {
-  padding-top: 0.625rem;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--line-soft);
 }
 
-#usage-panel p {
+:is(#usage-panel, .ui-usage) p {
   margin: 0;
 }
 
-.usage-empty {
-  color: var(--muted);
-}
-
-#usage-panel .usage-note {
-  padding: 0.5rem 0.625rem;
+:is(#usage-panel, .ui-usage) .usage-note {
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--muted);
   line-height: 1.45;
@@ -941,10 +1163,10 @@ main {
 }
 
 .provider-change {
-  margin-top: 0.875rem;
-  padding-top: 0.625rem;
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--line-soft);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .provider-change summary {
@@ -953,15 +1175,15 @@ main {
 }
 
 .provider-change[open] summary {
-  margin-bottom: 0.625rem;
+  margin-bottom: var(--space-2);
 }
 
-#provider-menu .provider-pick {
+:is(#provider-menu, .ui-provider-pop) .provider-pick {
   align-items: stretch;
   text-align: left;
 }
 
-#provider-menu .provider-pick .seg {
+:is(#provider-menu, .ui-provider-pop) .provider-pick .seg {
   align-self: flex-start;
 }
 
@@ -969,9 +1191,9 @@ main {
 .provider-tag {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -998,7 +1220,6 @@ main {
 
 /* A session that approves every action. */
 .turbo-warning,
-.provider-pick p.turbo-warning,
 .provider-badge[data-mode='turbo'] {
   color: var(--amber);
   font-weight: 600;
@@ -1058,11 +1279,11 @@ main:has(> .hive) > .map {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 3.375rem;
-  padding: 0.4375rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-right: 1px solid var(--line-soft);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .hive .who {
@@ -1073,7 +1294,7 @@ main:has(> .hive) > .map {
 .hive .who b {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   font-weight: 600;
 }
 
@@ -1081,7 +1302,7 @@ main:has(> .hive) > .map {
   overflow: hidden;
   max-width: 11rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   text-overflow: ellipsis;
 }
 
@@ -1098,7 +1319,7 @@ main:has(> .hive) > .map {
 .hive > .runner .gate {
   --size: 2rem;
 
-  margin: 0.25rem;
+  margin: var(--space-1);
 }
 
 .hive .slot-bar {
@@ -1106,8 +1327,8 @@ main:has(> .hive) > .map {
   overflow: hidden;
   width: 10rem;
   height: 2px;
-  margin-top: 0.25rem;
-  border-radius: 2px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-mark);
   background: var(--line);
 }
 
@@ -1134,34 +1355,13 @@ main:has(> .hive) > .map {
 .hive .ring {
   width: 2rem;
   height: 2rem;
-  margin: 0.25rem;
-  border: 1.5px dashed var(--grey);
+  margin: var(--space-1);
+  border: 1px dashed var(--grey);
   border-radius: 50%;
 }
 
 .hive .caps {
   margin: 0;
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.hive .step {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.hive .step button {
-  justify-content: center;
-  width: 1.375rem;
-  height: 1.375rem;
-  padding: 0;
-}
-
-.hive .step button:disabled {
-  opacity: 0.45;
 }
 
 .hive .refused {
@@ -1170,11 +1370,11 @@ main:has(> .hive) > .map {
 
 /* A slot change the runner has not taken yet. */
 .hive .waits {
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   border: 1px dashed var(--grey);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .hive [hidden] {
@@ -1187,10 +1387,10 @@ main:has(> .hive) > .map {
   position: relative;
   flex: none;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.4375rem 0.625rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   color: inherit;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-decoration: none;
 }
 
@@ -1217,8 +1417,8 @@ main:has(> .hive) > .map {
 .orch-ring {
   display: inline-flex;
   flex: none;
-  padding: 0.125rem;
-  border: 2px solid transparent;
+  padding: var(--space-half);
+  border: var(--bar) solid transparent;
   border-radius: 50%;
 }
 
@@ -1242,9 +1442,9 @@ main:has(> .hive) > .map {
 
 .hive > .orch-more {
   align-self: center;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .hive > .orch-divider {
@@ -1254,31 +1454,25 @@ main:has(> .hive) > .map {
   background: var(--line);
 }
 
-.orch-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
 /* The shared marks of `marks.mjs`. A model colour shows only on its label, its orbs and its chart series. */
-.c-haiku,
-.mp.haiku {
-  --c: var(--haiku);
+.c-tier-1,
+.mp.tier-1 {
+  --c: var(--tier-1);
 }
 
-.c-sonnet,
-.mp.sonnet {
-  --c: var(--sonnet);
+.c-tier-2,
+.mp.tier-2 {
+  --c: var(--tier-2);
 }
 
-.c-opus,
-.mp.opus {
-  --c: var(--opus);
+.c-tier-3,
+.mp.tier-3 {
+  --c: var(--tier-3);
 }
 
-.c-haiku,
-.c-sonnet,
-.c-opus {
+.c-tier-1,
+.c-tier-2,
+.c-tier-3 {
   color: var(--c);
 }
 
@@ -1334,7 +1528,7 @@ main:has(> .hive) > .map {
 .tier {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
@@ -1344,14 +1538,14 @@ main:has(> .hive) > .map {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 0.3rem;
+  gap: var(--space-1);
   height: 1.125rem;
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--c) 15%, transparent);
   color: var(--c);
-  font: 600 0.6875rem/1 var(--ui);
+  font: 600 var(--text-label)/1 var(--ui);
 }
 
 .mp .icon {
@@ -1373,16 +1567,16 @@ main:has(> .hive) > .map {
   top: -0.6875rem;
   right: -0.5rem;
   align-items: center;
-  gap: 0.1875rem;
+  gap: var(--space-half);
   min-width: 1.5rem;
   height: 1.5rem;
-  padding: 0 0.3125rem;
-  border: 2px solid var(--canvas);
-  border-radius: 0.75rem;
+  padding: 0 var(--space-1);
+  border: var(--bar) solid var(--canvas);
+  border-radius: var(--radius-card);
   background: var(--coin);
   box-shadow: 0 0 0 1px var(--coin);
   color: var(--canvas);
-  font: 700 0.6875rem/1 var(--ui);
+  font: 700 var(--text-label)/1 var(--ui);
   justify-content: center;
   pointer-events: auto;
 }
@@ -1399,6 +1593,7 @@ main:has(> .hive) > .map {
 
 @media (prefers-reduced-motion: no-preference) {
   .human-coin.due {
+    --halo: color-mix(in srgb, var(--coin) 35%, transparent);
     animation: coin 2s ease-in-out infinite;
   }
 }
@@ -1407,7 +1602,7 @@ main:has(> .hive) > .map {
   50% {
     box-shadow:
       0 0 0 1px var(--coin),
-      0 0 0.875rem var(--coin);
+      0 0 0 var(--space-1) var(--halo);
   }
 }
 
@@ -1416,13 +1611,13 @@ main:has(> .hive) > .map {
   display: inline-flex;
   flex: none;
   align-items: flex-end;
-  gap: 0.125rem;
+  gap: var(--space-half);
   height: 0.75rem;
 }
 
 .eff i {
   width: 0.1875rem;
-  border-radius: 1px;
+  border-radius: var(--radius-mark);
   background: color-mix(in srgb, var(--c) 30%, transparent);
 }
 
@@ -1446,13 +1641,13 @@ main:has(> .hive) > .map {
 
 .climb {
   color: var(--amber);
-  font: 600 0.6875rem var(--mono);
+  font: 600 var(--text-label) var(--mono);
 }
 
 .pips {
   display: inline-flex;
-  gap: 0.125rem;
-  font: 700 0.75rem/1 var(--mono);
+  gap: var(--space-half);
+  font: 700 var(--text-small)/1 var(--mono);
 }
 
 .pips .fail {
@@ -1493,30 +1688,27 @@ main:has(> .hive) > .map {
   pointer-events: none;
 }
 
-/* A stamp or an eye tag on the top border of a node: `stamps.mjs` gives its place and its largest width. */
+/*
+ * A stamp or an eye tag on the top border of a node: a chip of the shell, blue, or grey for a read. It sits across the
+ * border, so it is solid with the panel and keeps a ring of the canvas; its words stay in the colour of the text.
+ * `stamps.mjs` gives its place and its largest width.
+ */
 .stamp {
-  display: flex;
   position: absolute;
   z-index: 5;
   box-sizing: border-box;
-  align-items: center;
-  gap: 0.25rem;
   height: 20px;
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   visibility: hidden;
-  border: 1px solid var(--blue);
-  border-radius: 10px;
   background: var(--panel);
-  box-shadow: 0 0 0 3px var(--canvas);
+  box-shadow:
+    inset 0 0 0 1px var(--tone),
+    0 0 0 3px var(--canvas);
   color: var(--text);
-  font-size: 0.6875rem;
+  font-weight: 400;
   white-space: nowrap;
   transform: translateX(-100%);
   pointer-events: none;
-}
-
-.stamp[data-kind='read'] {
-  border-color: var(--line);
 }
 
 .stamp > svg {
@@ -1545,17 +1737,17 @@ main:has(> .hive) > .map {
   bottom: 2.5rem;
   z-index: 30;
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .toast {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--green);
-  border-radius: 0.5rem;
+  border-left: var(--bar) solid var(--green);
+  border-radius: var(--radius-node);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 25%);
+  box-shadow: var(--shadow-float);
 }
 
 .toast[data-tone='green'] {
@@ -1567,26 +1759,26 @@ main:has(> .hive) > .map {
 }
 
 .toast button {
-  margin-left: 0.5rem;
+  margin-left: var(--space-2);
 }
 
 /* The unit of a ticket: its select, and its name on a card. */
 .unit-picker {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
   justify-items: start;
 }
 
 .unit-picker label {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .unit-picker select {
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--panel);
   color: inherit;
   font: inherit;
@@ -1601,10 +1793,10 @@ main:has(> .hive) > .map {
 }
 
 .unit-name {
-  padding: 0 0.375rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  font-size: 0.75rem;
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -1615,7 +1807,7 @@ main:has(> .hive) > .map {
 /* The cell of an orchestrator, its orb first, opens its chat. */
 .orch[role='button'] {
   position: relative;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   cursor: pointer;
 }
 
@@ -1633,8 +1825,7 @@ main:has(> .hive) > .map {
 .source-pending {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
-  font-style: italic;
+  font-size: var(--text-body);
 }
 
 /* The gate mark: a flask in a progress ring, while the runner tests a ticket (gate-mark.mjs). */
@@ -1740,20 +1931,20 @@ main:has(> .hive) > .map {
   position: absolute;
   inset: 0;
   place-content: center;
-  padding-top: 1.375rem;
+  padding-top: var(--space-6);
   line-height: 1.15;
   text-align: center;
 }
 
 .gate[data-size='big'] .gate-text {
   font-family: var(--mono);
-  font-size: 1.125rem;
+  font-size: var(--text-heading);
 }
 
 .gate[data-size='big'] .gate-sub {
   display: block;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: var(--text-label);
 }
 
 .gate.spin .arc {
@@ -1798,13 +1989,13 @@ main:has(> .hive) > .map {
 .queue-bubble {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0 0.375rem;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
   border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--panel);
   color: var(--amber);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
   line-height: 1.125rem;
   white-space: nowrap;
@@ -1812,7 +2003,7 @@ main:has(> .hive) > .map {
 
 .queue-bubble .queue {
   display: inline-flex;
-  gap: 0.1875rem;
+  gap: var(--space-half);
 }
 
 .queue-bubble .queue i {
@@ -1825,15 +2016,12 @@ main:has(> .hive) > .map {
 
 @media (prefers-reduced-motion: reduce) {
   .gate .arc,
-  .gate .bubble {
+  .gate .bubble,
+  .gate.spin .arc,
+  .gate.turn .arc,
+  .gate.bubbles .bubble {
     transition: none;
     animation: none;
-  }
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(270deg);
   }
 }
 
@@ -1853,7 +2041,488 @@ main:has(> .hive) > .map {
   }
 }
 
-/* A stepper whose job runs: the count dims until the runner answers. */
-.step[aria-busy] b {
+/* ---- The components of the UI view that the views share (SPEC 5.15). */
+
+/*
+ * A segmented control: one of a few modes of the same view, side by side in one box; the one on is raised. Its parts
+ * are buttons (aria-pressed), links (aria-current) or radios (aria-checked). data-size='small' fits a row of small
+ * controls; data-fill spreads it over its row.
+ */
+.seg {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.seg > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.seg > :is(button, a) + :is(button, a) {
+  border-left: 1px solid var(--line);
+}
+
+.seg > :is(button, a):hover:not(:disabled) {
+  color: var(--text);
+}
+
+.seg > :is([aria-pressed='true'], [aria-current='true'], [aria-checked='true']) {
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.seg > :disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.seg :is(img, svg) {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  object-fit: contain;
+}
+
+.seg[data-size='small'] > :is(button, a) {
+  height: 1.5rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
+}
+
+.seg[data-fill] {
+  display: flex;
+}
+
+.seg[data-fill] > :is(button, a) {
+  flex: 1;
+}
+
+/* A count in a tab: muted, after its name. */
+.tabs [role='tab'] small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* A menu: a details whose summary opens a list of actions under it. data-align='start' opens it to the right. */
+details.menu {
+  position: relative;
+}
+
+details.menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 1.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  list-style: none;
+  cursor: pointer;
+}
+
+details.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.menu > summary::after {
+  content: '▾';
+}
+
+details.menu > div {
+  display: grid;
+  position: absolute;
+  right: 0;
+  z-index: 10;
+  gap: var(--space-1);
+  min-width: 10rem;
+  margin-top: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+}
+
+details.menu[data-align='start'] > div {
+  right: auto;
+  left: 0;
+}
+
+/* A switch: a label with a checkbox of role switch, drawn as a track and a knob, then its words. */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.switch > input {
+  flex: none;
+  position: relative;
+  width: 1.75rem;
+  height: 1rem;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch > input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.switch > input:checked {
+  background: var(--blue);
+}
+
+.switch > input:checked::after {
+  left: calc(100% - 0.75rem - 2px);
+  background: var(--on-solid);
+}
+
+.switch > input:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.switch > input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.switch[data-invalid] > input {
+  outline: 1px solid var(--red);
+}
+
+/* A switch that fills its row: its words grow, a text at the right sits at the end. */
+.switch[data-fill] {
+  display: flex;
+}
+
+.switch[data-fill] > span:first-of-type {
+  display: grid;
+  flex: 1;
+}
+
+/*
+ * A stepper, of two kinds. A count with − and + to change it (span.stepper); it dims while its change is on its way
+ * (aria-busy). Or the steps of a job in their order (ol.stepper): a state mark (stepMark), a name and a time each,
+ * and data-s says done, run, wait, fail, loop, skip or todo. No dot: a dot means only that a question waits.
+ */
+span.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+span.stepper > button {
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+}
+
+span.stepper > button:disabled {
+  opacity: 0.45;
+}
+
+.stepper[aria-busy] b {
   opacity: 0.55;
+}
+
+ol.stepper {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ol.stepper > li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 3.5rem;
+  position: relative;
+  color: var(--faint);
+  font-size: var(--text-label);
+}
+
+/* The link to the step before: green once that step is behind. */
+ol.stepper > li + li::before {
+  content: '';
+  position: absolute;
+  top: 0.4375rem;
+  right: calc(50% + 0.625rem);
+  left: calc(-50% + 0.625rem);
+  height: 2px;
+  background: var(--line);
+}
+
+ol.stepper > li:is([data-s='done'], [data-s='skip'], [data-s='run'], [data-s='fail'], [data-s='loop'])::before {
+  background: var(--green);
+}
+
+/* The state mark of a step covers the link behind it. */
+ol.stepper > li > .state-mark {
+  position: relative;
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+ol.stepper > li:is([data-s='done'], [data-s='run'], [data-s='wait'], [data-s='fail'], [data-s='loop']) {
+  color: var(--text);
+}
+
+ol.stepper > li[data-s='skip'] {
+  opacity: 0.45;
+}
+
+ol.stepper > li > small {
+  height: 0.8125rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-label);
+  white-space: nowrap;
+}
+
+/*
+ * A progress bar: the share done, as a fill (an i, as wide as --used); data-tone colours it. With data-parts it is a
+ * track of parts instead, one i each: done parts are pale, the active one shimmers.
+ */
+.progress {
+  --fill: var(--blue);
+  --shine: #fff;
+  position: relative;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+
+.progress > i {
+  display: block;
+  width: var(--used, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fill);
+}
+
+.progress[data-tone='green'] {
+  --fill: var(--green);
+}
+
+.progress[data-tone='amber'] {
+  --fill: var(--amber);
+}
+
+.progress[data-tone='red'] {
+  --fill: var(--red);
+}
+
+.progress[data-parts] {
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-half);
+  background: none;
+}
+
+.progress[data-parts] > i {
+  width: auto;
+  background: var(--line);
+}
+
+.progress[data-parts] > .done {
+  background: color-mix(in srgb, var(--fill) 45%, var(--line));
+}
+
+.progress[data-parts] > .active {
+  background: linear-gradient(
+    90deg,
+    var(--fill) 0 40%,
+    color-mix(in srgb, var(--fill) 35%, var(--shine)) 50%,
+    var(--fill) 60%
+  );
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress[data-parts] > .active {
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* A card: a box of its own on a page, with a header row if it has one. A card that is one link is padded and lit on hover. */
+.card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.card > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-soft);
+  font-weight: 600;
+}
+
+.card > header :is(img, svg) {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.card > header :is(h2, h3) {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+a.card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--text-small);
+  text-decoration: none;
+}
+
+a.card:hover {
+  border-color: var(--muted);
+}
+
+a.card[data-lit] {
+  border-color: var(--blue);
+}
+
+/* A tooltip: words about the thing under the pointer, over the page; it takes no click. */
+.tooltip {
+  position: fixed;
+  z-index: 10;
+  max-width: 20rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-small);
+  pointer-events: none;
+}
+
+/* A count badge: a small count on a button or a tab, amber unless data-tone says red, green or blue. */
+.badge {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-node);
+  background: var(--amber);
+  color: var(--on-solid);
+  font-size: var(--text-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1rem;
+  text-align: center;
+}
+
+.badge[data-tone='red'] {
+  background: var(--red);
+}
+
+.badge[data-tone='green'] {
+  background: var(--green);
+}
+
+.badge[data-tone='blue'] {
+  background: var(--blue);
+}
+
+/* A stat tile: one number of a page, its name over it and a line under it; .good and .bad colour a change. */
+.stat {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.stat > h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.stat > strong {
+  display: block;
+  margin: var(--space-1) 0;
+  font-size: var(--text-display);
+  line-height: 1.2;
+}
+
+.stat > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.stat .good {
+  color: var(--green);
+}
+
+.stat .bad {
+  color: var(--red);
+}
+
+/* A popover: a panel that floats over the page from a control, until a click outside closes it. The view places it. */
+.popover {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-float);
 }

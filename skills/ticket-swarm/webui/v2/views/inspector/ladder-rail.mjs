@@ -2,7 +2,7 @@
 // them. SPEC section 4.2. The import has no DOM access, so Node can test it.
 import { EFFORTS, MODELS, tierAt } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
-import { modelName } from '../../shell/marks.mjs';
+import { modelName, tierClass } from '../../shell/marks.mjs';
 
 const LADDER = Array.from({ length: MODELS.length * EFFORTS.length }, (_, i) => tierAt(MODELS[0], i));
 
@@ -91,9 +91,9 @@ export function ladderRail(ticket, models) {
     const bars = own.map((r, i) => bar(r, m * EFFORTS.length + i, models));
     return h(
       'div',
-      { class: `grp c-${model}` },
+      { class: `grp c-${tierClass(model)}` },
       h('div', { class: 'rungs' }, ...bars),
-      h('span', { class: `mp ${model}` }, modelName(model, models)),
+      h('span', { class: `mp ${tierClass(model) ?? ''}` }, modelName(model, models)),
     );
   });
   return h('div', { class: 'ladder' }, ...groups, h('div', { class: 'say' }, ...words(list, left, models)));

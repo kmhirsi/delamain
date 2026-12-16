@@ -55,6 +55,7 @@
           <span class="brand-name">Delamain</span>
         </span>
         <button type="button" class="mono repo" id="repo-name" popovertarget="repo-menu" title="Switch repo"></button>
+        <button type="button" class="mono repo branch" id="branch-name" popovertarget="branch-menu" hidden></button>
         <button class="cmd" id="command"><span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd></button>
         <button class="ghost tool" id="refresh" aria-label="Read GitHub and git again">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>
@@ -136,6 +137,7 @@
           </svg>
         </a>
       </nav>
+      <div id="branch-note" class="branch-note" role="note" hidden></div>
       <main id="view"></main>
       <aside id="inspector" aria-label="Inspector" hidden></aside>
       <section id="panel" aria-label="Panel" hidden>
@@ -156,7 +158,7 @@
           title="Plan usage and the default Provider"
         >
           <span id="status-logo"></span><span id="status-provider-name"></span>
-          <span class="mini-bar" id="usage" hidden><span id="usage-fill"></span></span>
+          <span class="progress" id="usage" hidden><i></i></span>
           <span id="usage-text" hidden></span>
         </button>
         <span id="status-live"></span>
@@ -166,15 +168,16 @@
         <a id="status-origin" href="#map" hidden>Fetch from origin failed</a>
         <span class="last" id="status-last"></span>
       </footer>
-      <div id="provider-menu" popover aria-label="Provider usage">
+      <div id="provider-menu" class="popover" popover aria-label="Provider usage">
         <div id="usage-panel"></div>
         <details class="provider-change">
           <summary>Change the default Provider</summary>
           <div id="provider-choice"></div>
         </details>
       </div>
-      <div id="inbox-tray" popover aria-label="Inbox"></div>
-      <div id="repo-menu" popover aria-label="Repos"></div>
+      <div id="inbox-tray" class="popover" popover aria-label="Inbox"></div>
+      <div id="repo-menu" class="popover" popover aria-label="Repos"></div>
+      <div id="branch-menu" class="popover" popover aria-label="Branches"></div>
     </div>
   </body>
 </html>

@@ -8,6 +8,7 @@ import { markSelected, pendingRange } from './insights-range.mjs';
 import { retroCard, retroSeen } from './retro.mjs';
 import { providerNameOf } from '../../shell/status.mjs';
 import { emptyText, listenTips } from './viz.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** The id, the label and the span in words of each time range. */
 const RANGES = [
@@ -35,7 +36,7 @@ async function read(entry, query, redraw) {
     entry.error = response.ok ? null : body.error;
     entry.data = response.ok ? body : null;
   } catch (error) {
-    entry.error = error.message;
+    entry.error = failureOf(error);
   }
   entry.at = Date.now();
   entry.pending = false;
@@ -71,7 +72,7 @@ function filter(label, options, { query, key }) {
 
 function headOf(query, redraw) {
   const pressed = String(page.tables);
-  const button = h('button', { type: 'button', class: 'table-toggle', 'aria-pressed': pressed }, 'Table view');
+  const button = h('button', { type: 'button', class: 'table-toggle toggle', 'aria-pressed': pressed }, 'Table view');
   button.addEventListener('click', () => {
     page.tables = !page.tables;
     redraw();
@@ -113,9 +114,10 @@ export function render(el, model, nav) {
     return;
   }
   page.shown = loading ? page.shown : null;
+  const failed = error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error) : null;
   const parts = data
     ? blocksOf(data, { model, span: range.span, redraw: nav.redraw })
-    : [emptyText(error ?? 'Reading the numbers.')];
+    : [failed ?? emptyText('Reading the numbers.')];
   const main = h('div', { class: 'insights-main' }, ...parts);
   const retro = retroCard({ range: range.id, redraw: nav.redraw });
   const body = h(
@@ -129,7 +131,7 @@ export function render(el, model, nav) {
     main,
     retro,
   );
-  const tip = h('div', { class: 'viz-tip', role: 'tooltip', hidden: true });
+  const tip = h('div', { class: 'tooltip', role: 'tooltip', hidden: true });
   listenTips(body, tip);
   el.replaceChildren(headOf(query, nav.redraw), body, tip);
 }

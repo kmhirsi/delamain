@@ -1,6 +1,6 @@
 // The Codebase view of Web UI v2 (SPEC 5.10): the head, and the world of the repo on one canvas that pans on a
-// drag and zooms on the wheel. The snapshot of `GET /codebase` is read once for each HEAD of main
-// (`model.webui.head`). The route is the place in focus; the camera is no part of it: it glides to a new place and is
+// drag and zooms on the wheel. The snapshot of `GET /codebase` is of the branch the title bar shows (the checked-out
+// one by default, `shell/branch-menu.mjs`), read once for each commit of it (`model.webui.head`). The route is the place in focus; the camera is no part of it: it glides to a new place and is
 // kept while the view stays open.
 import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from './codebase-camera.mjs';
 import { drawWorld } from './codebase-draw.mjs';
@@ -35,6 +35,8 @@ import { workOf, workRow } from './codebase-work.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
+import { failureOf } from '../../shell/failure.mjs';
+import { branchPill, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
@@ -46,7 +48,7 @@ const SLIP = 4;
 /** Under this width the outline is shown and the canvas is hidden from assistive technology (SPEC 5.10). */
 const NARROW = '(max-width: 899px)';
 
-/** The snapshot with its world; `asked` is the HEAD of the last read. */
+/** The snapshot with its world; `asked` is the branch and commit of the last read (`askedOf`). */
 const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
 /** The coverage run that this page asked for. */
 const coverage = { pending: false, error: null };
@@ -80,35 +82,43 @@ globalThis.addEventListener?.('hashchange', () => {
 /** The layout functions: the snapshot is laid out once, and each lens only takes its pins. */
 const LAYING = { layout: layoutWorld, pins: layoutPins };
 
-async function load(head, redraw) {
-  Object.assign(read, { asked: head, pending: true, error: null });
+/** The key of a read: the `branch` asked for (empty for the checked-out one) and its commit. */
+const askedOf = (branch, sha) => `${branch ?? ''}@${sha}`;
+
+async function load(viewed, redraw) {
+  Object.assign(read, { asked: askedOf(viewed.query, viewed.sha), pending: true, error: null });
   try {
-    const response = await fetch('/codebase');
+    const response = await fetch(`/codebase${branchQuery(viewed)}`);
     const body = await response.json();
     if (!response.ok) {
       throw new Error(body.error);
     }
     Object.assign(read, { snapshot: body, world: worldFor(body, LAYING) });
   } catch (error) {
-    read.error = error.message;
+    read.error = failureOf(error);
   }
   read.pending = false;
   redraw();
 }
 
-/** Reads the snapshot when there is none, or when main has a new HEAD. */
+/** Reads the snapshot when there is none, or when the branch it shows is another or has a new commit. */
 function readFor(model, redraw) {
-  const head = model.webui?.head ?? null;
-  const moved = head !== null && head !== read.asked && head !== read.snapshot?.sha;
+  const viewed = viewedBranch(model.webui?.head);
+  const asked = askedOf(viewed.query, viewed.sha);
+  const snapshot = read.snapshot && askedOf(read.snapshot.branch ?? null, read.snapshot.sha);
+  const moved = viewed.sha !== null && asked !== read.asked && asked !== snapshot;
   const none = read.snapshot === null && read.error === null;
-  // A coverage run changes the file states of the same HEAD.
+  // A coverage run changes the file states of the same commit.
   const at = model.quality?.at(-1)?.coverageAt ?? null;
   const measured = at !== null && at !== read.measured;
   if (!read.pending && (none || moved || measured)) {
     read.measured = at;
-    void load(head, redraw);
+    void load(viewed, redraw);
   }
 }
+
+/** The tone of the number of a finding, by its severity. */
+const SEVERITY_TONES = { warning: 'amber', error: 'red', info: 'blue' };
 
 const plural = (value, word) => `${value.toLocaleString('en-US')} ${word}${value === 1 ? '' : 's'}`;
 
@@ -130,7 +140,12 @@ function crumbs(model, arg) {
   const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
   const place = placeOf(arg);
   const { lens } = parseHash(location.hash).query;
-  const links = [h('a', { href: hashOf(null, { lens }) }, repo)];
+  const viewed = viewedBranch(model?.webui?.head);
+  // The branch is said here too, for a phone has no branch button: a branch that is not checked out gets its chip.
+  const links = [
+    h('a', { href: hashOf(null, { lens }) }, repo),
+    ...(viewed.sha ? [' ', ...branchPill(viewed, 'The branch the map is of')] : []),
+  ];
   if (place) {
     links.push(' › ', h('a', { href: hashOf({ part: place.part }, { lens }) }, place.part));
   }
@@ -191,7 +206,11 @@ function lensSwitch() {
       icon(value ?? 'structure'),
       h('span', {}, label),
       count && count.n > 0
-        ? h('span', { class: 'cb-count', 'data-tone': count.tone, title: `${count.n} ${count.word}` }, `${count.n}`)
+        ? h(
+            'span',
+            { class: 'chip cb-count', 'data-tone': count.tone, title: `${count.n} ${count.word}` },
+            `${count.n}`,
+          )
         : null,
     );
     el.addEventListener('click', () => {
@@ -203,7 +222,7 @@ function lensSwitch() {
   };
   return h(
     'div',
-    { class: 'cb-lens', role: 'group', 'aria-label': 'Lens' },
+    { class: 'seg', role: 'group', 'aria-label': 'Lens' },
     lens('Structure', null),
     lens('Stories', 'stories'),
     lens('Code quality', 'quality'),
@@ -234,12 +253,12 @@ function langSwitch() {
   };
   return h(
     'div',
-    { class: 'cb-lens cb-lang', role: 'group', 'aria-label': 'Language' },
+    { class: 'seg', role: 'group', 'aria-label': 'Language' },
     pick(null, h('span', {}, 'All')),
     ...found.map((one) =>
       pick(
         one.id,
-        h('img', { src: logoOf(one.id), alt: '', width: 16, height: 16 }),
+        h('img', { class: 'cb-logo', src: logoOf(one.id), alt: '', width: 16, height: 16 }),
         h('span', {}, one.name),
         h('span', { class: 'cb-share', title: `${one.lines.toLocaleString('en-US')} lines` }, shareText(one.share)),
       ),
@@ -315,7 +334,7 @@ async function measure(redraw) {
       throw new Error(body.error);
     }
   } catch (error) {
-    coverage.error = error.message;
+    coverage.error = failureOf(error);
   }
   coverage.pending = false;
   redraw();
@@ -454,7 +473,7 @@ const NO_PANEL = { file: null, panel: null, out: null, data: null };
 
 /** Opens the panel of the part in focus. */
 function numbersButton() {
-  const el = h('button', { type: 'button' }, 'Numbers and review');
+  const el = h('button', { type: 'button' }, 'Details');
   el.addEventListener('click', () => {
     const route = parseHash(location.hash);
     location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL, panel: 'numbers' });
@@ -480,7 +499,7 @@ function panelSlot(snapshot) {
     if (key !== shownFor) {
       shownFor = key;
       const panel = target && panelOf(snapshot, target);
-      const review = panel?.kind === 'part' ? reviewSection(target) : null;
+      const review = panel?.kind === 'part' ? reviewSection({ ...target, branch: snapshot.branch ?? null }) : null;
       el.replaceChildren(...(panel ? [drawPanel(panel, closePanel, review)] : []));
     }
   };
@@ -589,7 +608,7 @@ const fileLine = (file) => {
 /** What an open row says under its title: the sentence, its names and files, and the ways to a fix. */
 function findingDetail(finding) {
   const seed = seedOf(finding);
-  const copy = h('button', { type: 'button' }, 'Copy fix prompt');
+  const copy = h('button', { type: 'button' }, 'Copy the fix for an agent');
   copy.addEventListener('click', () => {
     void navigator.clipboard?.writeText(seedIdea(seed)).then(() => {
       copy.textContent = 'Copied';
@@ -604,7 +623,7 @@ function findingDetail(finding) {
     h(
       'div',
       { class: 'cb-finding-acts' },
-      h('a', { class: 'cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
+      h('a', { class: 'primary cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
       copy,
     ),
   );
@@ -619,7 +638,15 @@ function findingRow(finding) {
   const row = h(
     'button',
     { type: 'button', class: 'cb-finding', 'aria-expanded': String(open) },
-    h('span', { class: `cb-n ${finding.severity ?? 'warning'}` }, finding.n ?? '–'),
+    h(
+      'span',
+      {
+        class: `chip cb-n ${finding.severity ?? 'warning'}`,
+        'data-fill': 'solid',
+        'data-tone': SEVERITY_TONES[finding.severity] ?? 'amber',
+      },
+      finding.n ?? '–',
+    ),
     h('span', { class: 'cb-finding-title' }, titleOf(finding)),
     finding.measure ? h('span', { class: 'cb-finding-measure' }, finding.measure) : null,
   );
@@ -650,7 +677,7 @@ function findingGroup(groups, at) {
     'button',
     { type: 'button', class: 'cb-group', 'aria-expanded': String(open) },
     h('span', { class: 'cb-group-name' }, group.name),
-    h('span', { class: 'cb-count' }, group.rows.length),
+    h('span', { class: 'chip cb-count' }, group.rows.length),
   );
   head.addEventListener('click', () => {
     list.picked.set(group.kind, !open);
@@ -660,7 +687,7 @@ function findingGroup(groups, at) {
   const rows = all ? group.rows : group.rows.slice(0, GROUP_ROWS);
   const more = all
     ? null
-    : h('button', { type: 'button', class: 'cb-more' }, `Show ${group.rows.length - rows.length} more`);
+    : h('button', { type: 'button', class: 'ghost cb-more' }, `Show ${group.rows.length - rows.length} more`);
   more?.addEventListener('click', () => {
     list.more.add(group.kind);
     list.draw();
@@ -710,10 +737,10 @@ function listItems(snapshot, place, lens) {
     h(
       'div',
       { class: 'cb-list-head' },
-      h('h2', {}, 'To look at', h('span', { class: 'cb-count' }, found.length)),
+      h('h2', {}, 'To look at', h('span', { class: 'chip cb-count' }, found.length)),
       h('span', { class: 'cb-scope' }, place ? (place.area ?? place.part) : 'Whole repo'),
     ),
-    found.length > 0 ? filter : null,
+    found.length > 0 ? h('label', { class: 'field cb-find', 'data-size': 'small' }, filter) : null,
     body,
   ];
 }
@@ -733,7 +760,7 @@ function layerButton(label, layer) {
 function layerSwitch() {
   const all = layerButton('Everything', null);
   const only = layerButton('Interfaces only', 'interfaces');
-  const el = h('div', { class: 'cb-lens', role: 'group', 'aria-label': 'Layer' }, all, only);
+  const el = h('div', { class: 'seg', role: 'group', 'aria-label': 'Layer' }, all, only);
   const show = (layer) => {
     all.setAttribute('aria-pressed', String(!layer));
     only.setAttribute('aria-pressed', String(layer));
@@ -1085,8 +1112,15 @@ export function render(el, model, nav) {
     next.append(mapPanel(read.snapshot), made.bar, made.el, made.row, outline(read.snapshot));
   }
   if (read.error || !read.world) {
-    const message = read.error ? `The codebase was not read: ${read.error}` : 'Reading the codebase…';
-    next.append(h('p', { class: 'cb-note' }, message));
+    next.append(
+      read.error
+        ? h(
+            'p',
+            { class: 'banner cb-note', 'data-tone': 'red', role: 'alert' },
+            `The codebase was not read: ${read.error}`,
+          )
+        : h('p', { class: 'empty cb-note' }, 'Reading the codebase…'),
+    );
   }
   el.replaceChildren(next);
   canvas?.sync(model);

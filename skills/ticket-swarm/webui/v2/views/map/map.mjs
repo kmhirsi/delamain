@@ -126,7 +126,7 @@ function actionOf(feature, action) {
   if (action === 'review') {
     const { url } = feature.pr;
     const href = /^https?:/u.test(url) ? url : null;
-    return h('a', { class: 'button accent', href, target: '_blank', rel: 'noopener' }, 'Review PR');
+    return h('a', { class: 'primary', href, target: '_blank', rel: 'noopener' }, 'Review PR');
   }
   // A failing blocking check is named here; the dialog asks to delegate anyway.
   const why = view.blocker ? `"${view.blocker.title}" fails` : null;
@@ -278,11 +278,7 @@ function shippedLine(line, model) {
   const orchestrated = model.webui?.orchestrators?.some((o) => o.parent === n);
   const name = `Orchestrator #${n}`;
   const feed = orchestrated
-    ? h(
-        'a',
-        { class: 'commit-orch', href: `#feature/${n}?tab=orch`, title: name, 'aria-label': name },
-        icon('question'),
-      )
+    ? h('a', { class: 'commit-orch', href: `#feature/${n}?tab=orch`, title: name, 'aria-label': name }, icon('feed'))
     : null;
   return h('div', { class: 'shipped-line' }, commit, feed);
 }
@@ -339,7 +335,7 @@ function header(counts) {
 const noFeature = () =>
   h(
     'div',
-    { class: 'no-feature' },
+    { class: 'empty no-feature' },
     h('h2', {}, 'No feature yet'),
     h('a', { class: 'primary', href: '#plan' }, 'New feature'),
   );
@@ -386,7 +382,7 @@ function draw(el, model, nav) {
   const features = model?.features ?? [];
   const lanes = features.map((feature) => [feature, laneInfo(feature, model)]);
   const counts = countsOf(lanes, model?.shipped?.length ?? 0);
-  const body = waits ? h('p', { class: 'no-feature' }, 'Loading') : trunk(model, lanes, nav);
+  const body = waits ? h('p', { class: 'empty no-feature' }, 'Loading') : trunk(model, lanes, nav);
   const map = h('div', { class: 'map' }, header(counts), waits ? null : pendingNote(['stale'], model), body);
   // The hive bar stays in place: a moved or new one would drop the focus of its stepper.
   const old = el.querySelector(':scope > .map');

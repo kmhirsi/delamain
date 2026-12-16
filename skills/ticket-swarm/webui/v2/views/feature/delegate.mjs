@@ -4,6 +4,7 @@ import { h } from '../../shell/dom.mjs';
 import { blockingFailOf } from '../map/lanes.mjs';
 import { pickerState, providerPicker } from './provider-pick.mjs';
 import { presetTier, providerModels } from '../inspector/ticket-actions.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const NOTE_MAX = 8000;
 
@@ -107,14 +108,14 @@ async function confirmStart(fields, save) {
     }
     return await send('/action', delegateRequest(fields));
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 
 export function switchRow(label, checked, change, title) {
   const box = h('input', { type: 'checkbox', role: 'switch', 'aria-label': label, checked });
   box.addEventListener('change', () => change(box.checked));
-  return h('label', { class: 'delegate-switch', title }, box, ` ${label}`);
+  return h('label', { class: 'switch', title }, box, h('span', {}, label));
 }
 
 function healthBlock({ known, checks, warnings, blocker }) {
@@ -126,7 +127,7 @@ function healthBlock({ known, checks, warnings, blocker }) {
   return h(
     'section',
     { class: 'delegate-health', 'aria-label': 'Health' },
-    h('h3', {}, 'Health'),
+    h('h3', { class: 'caps' }, 'Health'),
     blocker ? null : h('p', {}, summary),
     h(
       'ul',
@@ -181,7 +182,7 @@ export function openDelegate(parent, { model, done = () => {} }) {
   let busy = false;
   let error = null;
   const form = h('form', {});
-  const dialog = h('dialog', { class: 'ask delegate' }, form);
+  const dialog = h('dialog', { class: 'dialog ask delegate' }, form);
   const read = () => delegateModel(parent, model(), picked);
   const keep = (values) => Object.assign(picked, values);
   let drawn = null;

@@ -166,7 +166,7 @@ test('a stale capture: the banner names the places that changed, Show the N, and
   assert.equal(
     await text(banner.locator('.dz-text')),
     'This map may be out of date. 13 commits landed since it was captured at b044e023, and 3 of its places changed: ' +
-      'Plan, Plan session and Map. Their shots show the app as it was on 13 Dec. Run journeys to capture them again ' +
+      'Plan, Plan session and Map. Their shots show the app as it was on 13 Dec. Capture the screens again to update them ' +
       '(a few minutes).',
   );
   assert.match(
@@ -224,7 +224,7 @@ test('the side of a stale place lists its commits and files, and Re-capture take
   await page.locator('.dz-age[data-state="running"]').waitFor();
   assert.deepEqual(spawned[0].args.slice(1), ['loop']);
   assert.equal(await text(side.locator('button')), 'Re-capturing…');
-  assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Re-capturing…');
+  assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Capturing again…');
   assert.deepEqual(errors, []);
 });
 
@@ -237,11 +237,11 @@ test('a capture from before the stamps has a banner of unknown age that asks for
   assert.equal(
     await text(banner.locator('.dz-text')),
     'This map may be out of date. It was captured before captures were stamped, so the Design view cannot tell ' +
-      'which places changed since. Run journeys once to capture every story again (a few minutes).',
+      'which places changed since. Capture the screens once to update every story (a few minutes).',
   );
   assert.equal(await banner.getByRole('button', { name: /^Show/ }).count(), 0);
   assert.equal(await page.locator('.dz-place[data-stale]').count(), 0);
-  await banner.getByRole('button', { name: 'Run journeys' }).click();
+  await banner.getByRole('button', { name: 'Capture the screens' }).click();
   await page.locator('.dz-age[data-state="running"]').waitFor();
   assert.deepEqual(spawned[0].args.slice(1), []);
   assert.equal(await text(page.locator('.dz-age')), 'Capturing every story…');
@@ -261,7 +261,7 @@ test('while a re-capture after a landing runs, the head says how far it got and 
   await age.waitFor();
   assert.equal(await text(age), 'Re-capturing 1 story after #400 landed… 1 of 1 · Glance at the map');
   const start = page.locator('[data-act="run-journeys"]');
-  assert.equal(await start.textContent(), 'Re-capturing…');
+  assert.equal(await start.textContent(), 'Capturing again…');
   assert.equal(await start.isDisabled(), true);
   assert.equal(await page.locator('.dz-banner').count(), 0);
   // Map is on the story taken again: blue; the other stale places keep their amber badges.
@@ -280,7 +280,7 @@ test('a fresh capture says so in the head, with no banner and no marks', async (
   assert.match(await text(age), /^Captured \d+ days? ago at b044e023 · up to date$/);
   assert.equal(await page.locator('.dz-banner').count(), 0);
   assert.equal(await page.locator('.dz-place[data-stale]').count(), 0);
-  assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Run journeys');
+  assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Capture the screens');
   assert.deepEqual(errors, []);
 });
 
@@ -367,7 +367,7 @@ test('the Story lens warns that places of the plan changed since the capture, an
   assert.equal(await text(page.locator('.dx-place[data-id="plan"] .dx-old')), '◷ old shot · 13 Dec');
   assert.equal(await page.locator('.dx-place[data-stale]').count(), 3);
   assert.equal(await page.locator('.dx-place[data-id="ticket"]').getAttribute('data-stale'), null);
-  await warn.getByRole('button', { name: 'Run journeys' }).click();
+  await warn.getByRole('button', { name: 'Capture the screens' }).click();
   await warn.getByRole('button', { name: 'Re-capturing…' }).waitFor();
   assert.deepEqual(spawned[0].args.slice(1), ['loop']);
   assert.deepEqual(errors, []);

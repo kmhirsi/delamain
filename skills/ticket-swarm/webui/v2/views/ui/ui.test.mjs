@@ -2,16 +2,33 @@
 // the Copy buttons. SPEC section 5.15.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
+import { BASELINE, KEPT } from './ui-exceptions.mjs';
+import { ICONS } from '../../shell/dom.mjs';
+import { RUNNER_WORDS } from '../../shell/hive.mjs';
+import { ORB_PATTERNS, STATES } from '../../shell/marks.mjs';
+import { STATUS } from '../../shell/orch-cell.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
-const SECTIONS = ['mark', 'lockups', 'colour', 'type', 'space', 'components', 'motion', 'words', 'assets'];
+const SECTIONS = [
+  'mark',
+  'lockups',
+  'colour',
+  'type',
+  'space',
+  'components',
+  'orbs',
+  'motion',
+  'words',
+  'assets',
+  'exceptions',
+];
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
@@ -68,7 +85,7 @@ async function open(t, hash, { theme = 'dark' } = {}) {
   return { page, errors };
 }
 
-void test('the view has its nine sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
+void test('the view has its eleven sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
   const { page, errors } = await open(t, '#ui');
   const ids = await page.locator('.ui-section').evaluateAll((all) => all.map((el) => el.id));
   assert.deepEqual(
@@ -80,13 +97,180 @@ void test('the view has its nine sections, each named in the rail, and every col
     links,
     SECTIONS.map((id) => `#ui/${id}`),
   );
-  assert.equal(await page.locator('.ui-head .chip').textContent(), '13 colours pass in light and dark');
+  assert.equal(await page.locator('.ui-head .chip').textContent(), '16 colours pass in light and dark');
   assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
-  assert.equal(await page.locator('.ui-check').count(), 26);
+  assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
   // The samples are pictures: no control of them can be reached.
-  assert.equal(await page.locator('.ui-samples button').count(), 4);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 4);
+  assert.equal(await page.locator('.ui-samples button').count(), 54);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 54);
+  assert.deepEqual(errors, []);
+});
+
+void test(
+  'every pattern of the orb is shown in each tier, in each motion and tone, and every gate mode at each size',
+  OPTIONS,
+  async (t) => {
+    const { page, errors } = await open(t, '#ui/orbs');
+    const orbs = page.locator('#ui-orbs');
+    const rows = await orbs.locator('tr[data-pattern]').evaluateAll((all) => all.map((el) => el.dataset.pattern));
+    assert.deepEqual(new Set(rows), new Set(ORB_PATTERNS));
+    assert.equal(rows.length, ORB_PATTERNS.length);
+    const cells = await orbs
+      .locator('tr[data-pattern]')
+      .evaluateAll((all) =>
+        all.map((row) => [...row.querySelectorAll('canvas')].map((el) => [el.dataset.pattern, el.classList[1]])),
+      );
+    for (const [i, pattern] of rows.entries()) {
+      assert.deepEqual(cells[i], [
+        [pattern, 'c-tier-1'],
+        [pattern, 'c-tier-2'],
+        [pattern, 'c-tier-3'],
+      ]);
+    }
+    const motions = await orbs.locator('canvas[data-motion]').evaluateAll((all) => all.map((el) => el.dataset.motion));
+    assert.deepEqual(new Set(motions), new Set(['live', 'slow', 'still']));
+    assert.ok(await orbs.locator('canvas.c-blue').count(), 'an orb with no model is shown');
+    assert.ok(await orbs.locator('canvas.c-text').count(), 'the plain mark of a role is shown');
+    assert.equal(await orbs.locator('.ui-orb-size').count(), 7);
+    const modes = await orbs.locator('tr[data-mode]').evaluateAll((all) => all.map((el) => el.dataset.mode));
+    assert.deepEqual(new Set(modes), new Set(['count', 'estimate', 'unknown', 'waiting', 'pass', 'fail']));
+    const gates = await orbs
+      .locator('tr[data-mode]')
+      .evaluateAll((all) => all.map((row) => [...row.querySelectorAll('.gate')].map((el) => el.dataset.size)));
+    for (const [i, mode] of modes.entries()) {
+      assert.deepEqual(gates[i], ['mini', 'node', 'big'], `the ${mode} gate at each size`);
+    }
+    assert.deepEqual(errors, []);
+  },
+);
+
+void test(
+  'Components shows every icon, state, hive cell and stamp, and the four popovers of the shell',
+  OPTIONS,
+  async (t) => {
+    const { page, errors } = await open(t, '#ui/components');
+    const part = (name) =>
+      page.locator('.ui-samples > div', { has: page.locator('dt', { hasText: new RegExp(`^${name}$`, 'u') }) });
+    const list = (name, selector, read) => part(name).locator(selector).evaluateAll(read);
+    assert.deepEqual(
+      await list('Icons', '.ui-icon', (all) => all.map((el) => el.dataset.icon)),
+      Object.keys(ICONS),
+      'every icon of the app, each by its name',
+    );
+    assert.deepEqual(
+      await list('Icons', '.ui-icon figcaption', (all) => all.map((el) => el.textContent)),
+      Object.keys(ICONS),
+    );
+    assert.equal(await part('Icons').locator('.ui-icon svg').count(), Object.keys(ICONS).length);
+    assert.deepEqual(
+      await list('State marks', '.state-mark', (all) => all.map((el) => el.getAttribute('aria-label'))),
+      Object.values(STATES).map(({ text }) => text),
+      'every state, held included',
+    );
+    const states = Object.keys(STATUS);
+    assert.deepEqual(
+      await list('Hive cells', '.orch:not(.compact)', (all) => all.map((el) => el.dataset.state)),
+      states,
+    );
+    assert.deepEqual(await list('Hive cells', '.orch.compact', (all) => all.map((el) => el.dataset.state)), states);
+    assert.equal(await part('Hive cells').locator('.orch button', { hasText: 'Bring back' }).count(), 1);
+    assert.deepEqual(
+      await list('Hive cells', '.runner', (all) => all.map((el) => el.dataset.label)),
+      Object.keys(RUNNER_WORDS),
+    );
+    const heads = await list('Hive cells', '.runner .who b', (all) => all.map((el) => el.textContent));
+    for (const [i, word] of Object.values(RUNNER_WORDS).entries()) {
+      assert.match(heads[i], new RegExp(`#${318 + i} ${word}$`, 'u'));
+    }
+    const kinds = await list('Stamp', '.stamp', (all) => all.map((el) => el.dataset.kind));
+    assert.deepEqual(kinds, ['change', 'read', 'change'], 'the kinds that the shell sets');
+    assert.equal(await part('Stamp').locator('.stamp svg').count(), 1, 'a read has the eye');
+    const rest = ['Inbox tray', 'Repo menu', 'Usage panel', 'Provider menu'];
+    const tone = (name) => list(name, '.progress', (all) => all.map((el) => el.dataset.tone));
+    // The tray: the two sections, and a tray with nothing.
+    const trays = part('Inbox tray').locator('.ui-tray');
+    assert.equal(await trays.count(), 2);
+    assert.deepEqual(await trays.first().locator('h3').allTextContents(), ['Needs you', 'For information']);
+    assert.ok((await trays.first().locator('.tray-item').count()) >= 4);
+    assert.ok(await trays.first().getByText('auto-deny in', { exact: false }).count());
+    assert.equal(await trays.last().locator('h3').count(), 0);
+    assert.equal(
+      await trays
+        .last()
+        .locator('p', { hasText: /^Nothing needs you$/u })
+        .count(),
+      1,
+    );
+    // The repo menu is drawn from a fake server, after the page: wait for its rows and its refusal.
+    const repos = part('Repo menu').locator('.ui-repo-pop');
+    await repos.last().locator('.banner.repo-status').waitFor();
+    assert.deepEqual(await repos.first().locator('.repo-row-state').allTextContents(), [
+      'Open here',
+      'Running',
+      'Not running',
+    ]);
+    assert.equal(await repos.first().locator('.repo-row[aria-current="true"]').count(), 1);
+    assert.equal(
+      await repos.first().locator('.repo-stop').count(),
+      1,
+      'only a repo of another Web UI that runs has Stop',
+    );
+    assert.match(await repos.last().locator('.banner.repo-status').textContent(), /no git repo in that folder/u);
+    // The usage panel: every tone, the stop lines, and the empty line.
+    assert.deepEqual(new Set(await tone('Usage panel')), new Set(['blue', 'amber', 'green', 'red']));
+    assert.ok((await part('Usage panel').locator('.usage-stop-line').count()) >= 2);
+    assert.equal(
+      await part('Usage panel').locator('.usage-stop').count(),
+      2,
+      'the mark of the stop on a window that pauses',
+    );
+    assert.equal(
+      await part('Usage panel').locator('.empty', { hasText: 'No plan usage reading for Antigravity yet.' }).count(),
+      1,
+    );
+    // The Provider menu: selected, off with its note and fix, and the Turbo warning.
+    const menus = part('Provider menu').locator('.ui-provider-pop');
+    assert.equal(await menus.count(), 2);
+    assert.equal(await menus.first().locator('button[aria-pressed="true"]').textContent(), 'Claude Code');
+    assert.equal(await menus.first().locator('button:disabled').textContent(), 'Antigravity');
+    assert.match(await menus.first().textContent(), /Antigravity is unavailable: its CLI is not on the PATH/u);
+    assert.equal(await menus.first().locator('code', { hasText: 'agy --version' }).count(), 1);
+    assert.equal(await menus.first().locator('.banner').count(), 0);
+    assert.match(await menus.last().locator('.banner[role="note"]').textContent(), /Turbo/u);
+    assert.equal(await menus.last().locator('button[aria-pressed="true"]').textContent(), 'Antigravity');
+    assert.deepEqual(
+      await Promise.all(rest.map((name) => part(name).count())),
+      rest.map(() => 1),
+      'each has its own row',
+    );
+    assert.deepEqual(errors, []);
+  },
+);
+
+void test('the approved exceptions are marked, and the page counts what the rule test counts', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui/exceptions');
+  const kept = page.locator('#ui-exceptions [data-kept]');
+  assert.deepEqual(
+    await kept.evaluateAll((all) => all.map((el) => el.dataset.kept)),
+    KEPT.map(({ selector }) => selector),
+  );
+  assert.deepEqual(new Set(await kept.locator('.chip').allTextContents()), new Set(['Approved exception']));
+  const kinds = page.locator('#ui-exceptions [data-kind]');
+  await kinds.first().waitFor();
+  const counts = await kinds.evaluateAll((all) =>
+    Object.fromEntries(
+      all.map((el) => [el.dataset.kind, Number.parseInt(el.querySelector('.ui-exc-count').textContent)]),
+    ),
+  );
+  assert.deepEqual(counts, BASELINE, 'the stylesheets the page loads are the ones the rule test reads');
+  const none = Object.keys(BASELINE).filter((kind) => BASELINE[kind] === 0);
+  assert.deepEqual(
+    await page.locator(`#ui-exceptions [data-kind] .chip`, { hasText: /^None$/u }).count(),
+    none.length,
+    'a kind with no value written by hand says None, in green',
+  );
+  assert.equal(await page.locator('#ui-exceptions .banner').isHidden(), true);
   assert.deepEqual(errors, []);
 });
 
@@ -122,13 +306,16 @@ void test(
     });
     assert.equal(kept, true);
     await page.goto(page.url().replace(/#.*$/u, '#ui/nope'));
+    // A new hash alone loads no page: wait for the rail to mark the first section, not merely to drop the old mark,
+    // which it does for a moment first (the race that failed on macOS).
+    await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash === '#ui/mark');
     assert.deepEqual(await current(), ['#ui/mark'], 'an unknown section is the first one');
   },
 );
 
 void test('the theme switch sets the theme of the app and keeps it', OPTIONS, async (t) => {
   const { page } = await open(t, '#ui');
-  const pressed = () => page.locator('.ui-seg button[aria-pressed="true"]').allTextContents();
+  const pressed = () => page.locator('[aria-label="Theme of the app"] button[aria-pressed="true"]').allTextContents();
   const theme = () =>
     page.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem('webui.theme')]);
   assert.deepEqual(await pressed(), ['System']);
@@ -156,7 +343,7 @@ void test('Copy puts the tokens, the mark and a lockup on the clipboard, and say
   };
   const css = await copied('Copy the tokens as CSS');
   assert.match(css, /--blue: light-dark\(#0969da, #4493f8\);/u);
-  assert.match(css, /--brand-opus: light-dark\(#c2255c, #e64980\);/u);
+  assert.match(css, /--brand-tier-3: light-dark\(#c2255c, #e64980\);/u);
   const json = JSON.parse(await copied('Copy the tokens as JSON'));
   assert.deepEqual(json.canvas, { light: '#f6f8fa', dark: '#0d1117' });
   const mark = await copied('Copy the mark as SVG');
@@ -166,4 +353,24 @@ void test('Copy puts the tokens, the mark and a lockup on the clipboard, and say
   assert.match(lockup, /fill="#e6edf3"[^>]*>DELAMAIN<\/text>/u);
   const file = await page.getByRole('link', { name: 'Download the light lockup' }).getAttribute('download');
   assert.equal(file, 'delamain-lockup-light.svg');
+});
+
+/** The logo files of the folder `dir`, the mark of Delamain aside. */
+const logoFiles = (dir) =>
+  readdirSync(new URL(dir, import.meta.url)).filter((name) => /\.(?:svg|png)$/u.test(name) && name !== 'delamain.svg');
+
+void test('Assets shows every logo file of the app, each to download', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui/assets');
+  await page.waitForSelector('.ui .ui-logos img');
+  const files = [...logoFiles('../codebase/logos/'), ...logoFiles('../../shell/logos/')].toSorted();
+  const shown = await page
+    .locator('.ui-logos a')
+    .evaluateAll((links) => links.map((a) => a.getAttribute('download')).toSorted());
+  assert.deepEqual(shown, files, 'each logo file is on the page once, and nothing else');
+  await page.waitForFunction(() => [...document.querySelectorAll('.ui-logos img')].every((img) => img.complete));
+  const broken = await page
+    .locator('.ui-logos img')
+    .evaluateAll((imgs) => imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src));
+  assert.deepEqual(broken, [], 'every logo loads');
+  assert.deepEqual(errors, []);
 });

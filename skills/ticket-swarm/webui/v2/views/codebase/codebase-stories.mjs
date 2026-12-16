@@ -45,7 +45,7 @@ export function storyPanel(snapshot, { hover, pick }) {
   );
   const list = h('aside', { class: 'cb-side', 'aria-label': 'Stories', hidden: true });
   const item = (story, traced) => {
-    const name = h('button', { type: 'button', 'aria-pressed': String(traced) }, story.name);
+    const name = h('button', { type: 'button', class: 'toggle', 'aria-pressed': String(traced) }, story.name);
     name.addEventListener('click', () => pick(story.id));
     for (const [type, id] of [
       ['pointerenter', story.id],

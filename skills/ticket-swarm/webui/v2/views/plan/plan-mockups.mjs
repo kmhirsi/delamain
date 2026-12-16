@@ -29,6 +29,9 @@ function button(text, item, click, { kind = null, off = false } = {}) {
   return el;
 }
 
+/** The tone of the chip of each state of a mockup: blue unless named here. */
+const STATE_TONES = { approved: 'green', 'to approve': 'amber', 'change asked': 'amber' };
+
 /** One card: the PNG, the title, `v<k> · <width> px`, the state chip, and Open, Versions and Approve. */
 export function mockupCard(screen, mockup, actions = {}) {
   const version = latestOf(mockup);
@@ -72,7 +75,7 @@ export function mockupCard(screen, mockup, actions = {}) {
       { class: 'mockup-meta' },
       h('h3', {}, screen.title),
       h('span', { class: 'mockup-version' }, `v${version} · ${screen.width} px`),
-      h('span', { class: 'plan-chip mockup-state', 'data-state': state }, state),
+      h('span', { class: 'chip mockup-state', 'data-tone': STATE_TONES[state] ?? 'blue', 'data-state': state }, state),
       h('span', { class: 'mockup-checks-count' }, coverage(mockup.checks)),
     ),
     h(
@@ -82,14 +85,14 @@ export function mockupCard(screen, mockup, actions = {}) {
       button('Versions', `versions:${screen.id}`, () => actions.versions?.(screen.id), { off: none }),
       state === 'to draw'
         ? button('Draw', `draw:${screen.id}`, () => actions.draw?.(screen.id), {
-            kind: 'solid',
+            kind: 'primary',
             off: Boolean(actions.sending),
           })
         : null,
       state === 'approved' || state === 'to draw'
         ? null
         : button('Approve', `approve:${screen.id}`, () => actions.approve?.(screen.id, version), {
-            kind: 'solid',
+            kind: 'primary',
             off: none || state === 'change asked',
           }),
     ),
@@ -168,7 +171,7 @@ export function screenForm(actions) {
     'form',
     { class: 'screen-form', 'aria-label': 'Add a screen' },
     ...rows,
-    h('button', { type: 'submit', class: 'solid', 'data-item': 'screen-submit' }, 'Draw it'),
+    h('button', { type: 'submit', class: 'primary', 'data-item': 'screen-submit' }, 'Draw it'),
     button('Cancel', 'screen-cancel', () => actions.cancelScreen?.()),
   );
   form.addEventListener('submit', (e) => {
@@ -221,11 +224,11 @@ function changeBox(actions, screens, session) {
   const form = h(
     'form',
     { class: 'answer-box change-box mockup-change' },
-    h('span', { class: 'change-pill plan-chip' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
+    h('span', { class: 'chip', 'data-tone': 'blue' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
     input,
     h(
       'button',
-      { type: 'submit', class: 'solid', 'data-item': onLens ? 'send-planner' : 'send-designer', disabled: busy },
+      { type: 'submit', class: 'primary', 'data-item': onLens ? 'send-planner' : 'send-designer', disabled: busy },
       onLens ? 'Send to the planner' : 'Send to the designer',
     ),
   );
@@ -317,7 +320,7 @@ export function undrawnBar(session, screens, actions = {}) {
       `${undrawn.length} ${many ? 'mockups are' : 'mockup is'} not drawn yet: ${undrawn.map((s) => s.title).join(', ')}.`,
     ),
     button(many ? `Draw all ${undrawn.length}` : 'Draw it', 'draw-undrawn', () => actions.drawUndrawn?.(), {
-      kind: 'solid',
+      kind: 'primary',
       off: Boolean(actions.sending) || (session.mockups ?? []).some((m) => m.running),
     }),
   );
@@ -371,7 +374,7 @@ function middle(session, screens, actions) {
   const counts = { story: null, code: fileCount || null, ui: screens.length || null };
   const tabs = h(
     'div',
-    { class: 'plan-toggle', role: 'group', 'aria-label': 'Middle column' },
+    { class: 'seg', role: 'group', 'aria-label': 'Middle column' },
     tabButton('tree', 'Design tree'),
     ...LENSES.filter(([name]) => tabShown(screens, name)).map(([name, text]) =>
       tabButton(name, counts[name] ? `${text} (${counts[name]})` : text),
@@ -422,7 +425,7 @@ function warning(session, screens) {
   return said.length > 0
     ? h(
         'p',
-        { class: 'draft-warn mockup-warning', role: 'status' },
+        { class: 'banner draft-warn mockup-warning', role: 'status' },
         `${said.join('; ')}: Create on the board stays off.`,
       )
     : null;

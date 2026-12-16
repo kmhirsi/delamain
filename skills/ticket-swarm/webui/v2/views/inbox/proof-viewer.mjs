@@ -2,6 +2,7 @@
 // and the gaps with their tickets. The import has no DOM access, so Node can test it.
 import { lineDiff } from '../agents/agent-diff.mjs';
 import { h } from '../../shell/dom.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 /** How often a viewer with a running demo reads again. */
 const POLL_MS = 5000;
@@ -11,9 +12,9 @@ const KINDS = { png: 'image', webm: 'video', txt: 'text' };
 /** The words and tone of the badge of a demo: `running`, or a verdict. */
 const BADGES = {
   running: { text: 'Demonstrating…', tone: 'blue' },
-  PASS: { text: 'PASS', tone: 'green' },
-  GAPS: { text: 'GAPS', tone: 'amber' },
-  BLOCKED: { text: 'BLOCKED', tone: 'red' },
+  PASS: { text: 'Passed', tone: 'green' },
+  GAPS: { text: 'Gaps', tone: 'amber' },
+  BLOCKED: { text: 'Blocked', tone: 'red' },
 };
 
 /** The badge of the demo of a milestone; null with none. */
@@ -205,7 +206,7 @@ function keys(dialog, event) {
 }
 
 function frame(parent, milestone) {
-  const dialog = h('dialog', { class: 'proof', 'aria-label': `Proof of #${parent} (${milestone})` });
+  const dialog = h('dialog', { class: 'dialog proof', 'aria-label': `Proof of #${parent} (${milestone})` });
   dialog.addEventListener('keydown', (event) => keys(dialog, event));
   // A click on the dialog itself is a click on the backdrop: the box fills the dialog.
   dialog.addEventListener('click', (event) => {
@@ -245,7 +246,7 @@ async function demonstrate(view) {
     view.attempt = undefined;
     view.starting = Date.now() + 3 * POLL_MS;
   } catch (error) {
-    view.error = error.message;
+    view.error = failureOf(error);
   }
   view.seen = null;
   await load(view);
@@ -280,9 +281,9 @@ function header(view, { list, chosen, running }) {
     'header',
     { class: 'proof-head' },
     h('h2', {}, `Proof of #${view.parent}`),
-    h('span', { class: 'chip', 'data-tone': 'grey' }, view.milestone),
+    h('span', { class: 'proof-milestone' }, view.milestone),
     picker(view, list, chosen),
-    chosen?.head ? h('code', { title: chosen.head }, chosen.head.slice(0, 7)) : null,
+    chosen?.head ? h('span', { class: 'ref', title: chosen.head }, chosen.head.slice(0, 7)) : null,
     demoBadge(running ? 'running' : chosen?.verdict),
     h('span', { class: 'grow' }),
     demo,
@@ -336,7 +337,7 @@ async function load(view) {
   try {
     data = await read(view);
   } catch (error) {
-    view.error = error.message;
+    view.error = failureOf(error);
     data = { list: [], chosen: null, running: false, proof: null };
   }
   if (open !== view || view.turn !== turn) {

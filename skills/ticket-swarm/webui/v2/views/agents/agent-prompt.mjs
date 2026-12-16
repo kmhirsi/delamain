@@ -3,6 +3,7 @@
 // agent. The view `v` is that of `agent-editor.mjs`.
 import { EFFORTS, MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h, icon } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { action, choice, field, request, segments } from './agent-form.mjs';
 import { PROVIDER_NAMES, setStageKey, stageEntries, thousands, tokenGuess } from './agent-settings.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
@@ -91,7 +92,7 @@ function checkBox(v, state) {
       'div',
       { class: 'ae-row' },
       action('Cancel', cancel),
-      action('Write file', () => void write(v), { kind: 'ae-sm ae-accent', disabled: errors.length > 0 || !diff }),
+      action('Write file', () => void write(v), { kind: 'primary', disabled: errors.length > 0 || !diff }),
     ),
   );
   return box;
@@ -150,7 +151,7 @@ function fileSection(v) {
     state.mode === 'preview' ? h('div', { class: 'markdown ae-preview' }, ...renderMarkdown(state.text)) : area,
     count,
     can ? null : h('small', {}, whyNot),
-    state.error ? h('p', { class: 'ae-error', role: 'alert' }, state.error) : null,
+    state.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, state.error) : null,
     h('div', { class: 'ae-row' }, h('small', {}, state.message), save),
     box,
   );
@@ -188,7 +189,11 @@ function modelSection(v) {
       v.redraw();
     };
     const none = inherited?.[key] && !entry.agent[key] ? `${inherited[key]} (inherited)` : 'ladder';
-    const control = choice(entry.agent[key], [['', none], ...values.map((value) => [value, value])], set);
+    const control = choice(
+      entry.agent[key],
+      [['', none], ...values.map((value) => [value, key === 'model' ? tierName(value) : value])],
+      set,
+    );
     const label = key === 'model' ? 'Model' : 'Effort';
     // In a unit, the entries of a stage are one field of the file.
     return field(label, control, { hint, path: v.unit ? entry.path : `${entry.path}.${key}` });

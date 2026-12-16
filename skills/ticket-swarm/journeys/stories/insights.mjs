@@ -23,7 +23,7 @@ export default {
         usage: title('Plan usage'),
         spend: title('Spend'),
         first: title('First-pass rate'),
-        rounds: title('Rounds to PASS'),
+        rounds: title('Rounds to pass'),
         cost: title('Cost per landed ticket'),
         wasted: title('Wasted spend'),
       },

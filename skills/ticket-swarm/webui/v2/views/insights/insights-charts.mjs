@@ -1,6 +1,7 @@
 // The plan usage and the seven charts of the Insights view (SPEC section 5.7), each with its table view.
 import { MODELS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
+import { tierClass, tierName } from '../../shell/marks.mjs';
 import { blockOf, capital, compact, marked, money, percent, plural, total } from './viz.mjs';
 
 const STAGES = { build: 'Build', merge: 'Merge', gates: 'Repo gates', review: 'Review', unknown: 'Unknown' };
@@ -93,8 +94,11 @@ function seriesOf(days, stack) {
   return [...known.filter((k) => seen.has(k)), ...others];
 }
 
+/** The attributes that colour series `k`: its key, and its tier when the columns stack by model. */
+const seriesAttrs = (stack, k) => ({ [`data-${stack}`]: k, 'data-tier': stack === 'model' ? tierClass(k) : null });
+
 const legend = ({ series, stack, name }) =>
-  h('ul', { class: 'viz-legend' }, ...series.map((k) => h('li', { [`data-${stack}`]: k }, name(k))));
+  h('ul', { class: 'viz-legend' }, ...series.map((k) => h('li', seriesAttrs(stack, k), name(k))));
 
 const dollars = (v) => `$${Number(v.toFixed(2))}`;
 
@@ -109,7 +113,7 @@ function dayColumn(d, { series, max, stack, name }, label) {
   const parts = series.filter((k) => costs[k] > 0);
   const detail = parts.map((k) => `${name(k)} ${money(costs[k])}`).join(', ');
   const tip = `${d.day}: ${money(d.costUsd)}${detail ? ` (${detail})` : ''}`;
-  const marks = parts.map((k) => h('i', { [`data-${stack}`]: k, style: `height:${(100 * costs[k]) / max}%` }));
+  const marks = parts.map((k) => h('i', { ...seriesAttrs(stack, k), style: `height:${(100 * costs[k]) / max}%` }));
   return h('li', {}, marked('div', { class: 'stack', tip }, ...marks), h('span', { 'aria-hidden': 'true' }, label));
 }
 
@@ -129,14 +133,14 @@ function spendRow(d, { series, stack }) {
 /** The button that changes what the columns stack by. */
 function stackToggle({ stack, onStack }) {
   const next = stack === 'provider' ? 'model' : 'provider';
-  const button = h('button', { type: 'button', class: 'stack-toggle' }, `Stack by ${next}`);
+  const button = h('button', { type: 'button', class: 'stack-toggle' }, `Stack by ${next === 'model' ? 'tier' : next}`);
   button.addEventListener('click', () => onStack(next));
   return button;
 }
 
 function spendBlock({ spendByDay }, { stack, onStack, providerName }) {
   const days = daysOf(spendByDay, noSpend);
-  const name = stack === 'model' ? capital : providerName;
+  const name = stack === 'model' ? tierName : providerName;
   const look = { series: seriesOf(days, stack), stack, name };
   return {
     id: 'spend',
@@ -202,7 +206,8 @@ function causesBlock({ causes }) {
 
 // ---- Planned model and model that passed ----
 
-const chip = (model) => h('span', { class: 'model-chip', 'data-model': model }, capital(model));
+/** The label of a model: its colour and its name. */
+const chip = (model) => h('span', { class: `mp ${tierClass(model) ?? ''}` }, tierName(model));
 
 function countCell(n, max, text) {
   const heat = n > 0 ? 12 + Math.round((33 * n) / max) : 0;
@@ -216,11 +221,11 @@ function matrix({ models, counts }) {
   const head = h('tr', {}, h('td'), ...columns);
   const rows = models.map((planned, row) => {
     const cells = models.map((passed, col) =>
-      countCell(counts[row][col], max, `Planned ${capital(planned)}, passed on ${capital(passed)}`),
+      countCell(counts[row][col], max, `Planned ${tierName(planned)}, passed on ${tierName(passed)}`),
     );
     return h('tr', {}, h('th', { scope: 'row' }, chip(planned)), ...cells);
   });
-  const caption = h('caption', { class: 'sr-only' }, 'Rows: planned model. Columns: model that passed.');
+  const caption = h('caption', { class: 'sr-only' }, 'Rows: planned tier. Columns: tier that passed.');
   return h('table', { class: 'matrix' }, caption, h('thead', {}, head), h('tbody', {}, ...rows));
 }
 
@@ -231,11 +236,11 @@ function matrixBlock({ plannedPassed }) {
   const note = `Rows: planned. Columns: passed. Right of the diagonal: planned too low. ${climbed} of ${plural(all, 'ticket')} climbed.`;
   return {
     id: 'planned',
-    title: 'Planned model → model that passed',
+    title: 'Planned tier, and the tier that passed',
     empty: all === 0,
     chart: () => [matrix(plannedPassed), h('p', { class: 'viz-note' }, note)],
-    head: ['Planned → passed', ...models.map((m) => capital(m))],
-    rows: () => models.map((m, i) => [capital(m), counts[i]].flat()),
+    head: ['Planned, passed', ...models.map((m) => tierName(m))],
+    rows: () => models.map((m, i) => [tierName(m), counts[i]].flat()),
   };
 }
 

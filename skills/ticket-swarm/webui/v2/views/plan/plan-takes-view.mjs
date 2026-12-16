@@ -4,7 +4,7 @@
 import { h, s } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { takeFacts } from './plan-lenses.mjs';
-import { glyph, mark } from './plan-rail.mjs';
+import { glyph, kindChip, mark } from './plan-rail.mjs';
 import { overlay, png, swipe, swipeTags } from './plan-shot.mjs';
 import {
   answerWords,
@@ -122,7 +122,7 @@ export function branchChip(mockup, v) {
   }
   return h(
     'span',
-    { class: 'pf-chip pu-branched', 'data-kind': 'info' },
+    { class: 'chip pu-branched', 'data-tone': 'blue', 'data-kind': 'info' },
     glyph('branch'),
     `branched from ${vLabel(mockup, parent)}`,
   );
@@ -165,7 +165,7 @@ export function compareHead(fx, at) {
     right: [
       h(
         'div',
-        { class: 'pf-seg pu-modes', role: 'group', 'aria-label': 'Compare the takes' },
+        { class: 'seg', role: 'group', 'aria-label': 'Compare the takes' },
         ...modes.map(([key, icon, text]) =>
           button(
             `takes-mode:${key}`,
@@ -179,7 +179,7 @@ export function compareHead(fx, at) {
       button(
         'takes-close',
         () => fx.takesTo?.(screen.id, { off: true }),
-        { class: 'pf-link pu-close' },
+        { class: 'ghost pf-link pu-close' },
         h('span', { 'aria-hidden': 'true' }, '×'),
         'Close compare',
       ),
@@ -258,11 +258,11 @@ function takeCard(session, fx, at, take) {
       takeBadge(take.id),
       h('b', {}, takeName(take)),
       drawing
-        ? h('span', { class: 'pf-chip', 'data-kind': 'waiting' }, mark('waiting'), 'drawing')
+        ? kindChip('waiting', mark('waiting'), 'drawing')
         : v === newest && !approved
-          ? h('span', { class: 'pf-chip', 'data-kind': 'info' }, 'just drawn')
+          ? kindChip('info', 'just drawn')
           : null,
-      approved ? h('span', { class: 'pf-chip', 'data-kind': 'done' }, mark('done'), 'approved') : null,
+      approved ? kindChip('done', mark('done'), 'approved') : null,
       take.versions.length > 1 ? cardStepper(fx, at, take, v) : h('span', { class: 'pu-label' }, vLabel(mockup, v)),
     ),
     button(
@@ -286,7 +286,7 @@ function takeCard(session, fx, at, take) {
       button(
         `take-fold:${take.id}`,
         () => fx.foldTake?.(screen.id, take.id, true),
-        { class: 'pf-link pu-fold', disabled: fx.saving || drawing ? true : null },
+        { class: 'ghost pf-link pu-fold', disabled: fx.saving || drawing ? true : null },
         glyph('fold'),
         'Fold',
       ),
@@ -315,12 +315,7 @@ function pendingCard(fx, at, take) {
       {},
       takeBadge(take.id),
       h('b', {}, takeName(take)),
-      h(
-        'span',
-        { class: 'pf-chip', 'data-kind': drawing ? 'waiting' : 'blocked' },
-        mark(drawing ? 'waiting' : 'blocked'),
-        drawing ? 'drawing' : 'waits',
-      ),
+      kindChip(drawing ? 'waiting' : 'blocked', mark(drawing ? 'waiting' : 'blocked'), drawing ? 'drawing' : 'waits'),
     ),
     h(
       'div',
@@ -392,7 +387,7 @@ function takesSide(fx, at, a, b) {
               : button(
                   `take-left:${t.id}`,
                   () => fx.takesTo?.(screen.id, { a: t.id, b: t.id === b.id ? a.id : b.id }),
-                  { class: 'pf-link' },
+                  { class: 'ghost pf-link' },
                   'Show left',
                 ),
             t.id === b.id
@@ -400,13 +395,13 @@ function takesSide(fx, at, a, b) {
               : button(
                   `take-right:${t.id}`,
                   () => fx.takesTo?.(screen.id, { b: t.id, a: t.id === a.id ? b.id : a.id }),
-                  { class: 'pf-link' },
+                  { class: 'ghost pf-link' },
                   'Show right',
                 ),
             button(
               `take-go:${t.id}`,
               () => fx.continueWith?.(screen.id, t.id, newestOfTake(t)),
-              { class: 'pf-link', disabled: fx.saving ? true : null },
+              { class: 'ghost pf-link', disabled: fx.saving ? true : null },
               `Continue with ${t.id}`,
             ),
           ),
@@ -527,7 +522,7 @@ export function optionsPanel(session, fx, at) {
   return h(
     'div',
     {
-      class: 'pu-options',
+      class: 'popover pu-options',
       role: 'dialog',
       'aria-label': 'Options: other takes of this screen',
       'data-item': 'options-panel',
@@ -537,7 +532,7 @@ export function optionsPanel(session, fx, at) {
       {},
       glyph('takes'),
       h('b', {}, more ? 'Options: more takes of this screen' : 'Options: other takes of this screen'),
-      button('options-close', () => fx.optionsTo?.(null), { class: 'pf-link', 'aria-label': 'Close' }, '×'),
+      button('options-close', () => fx.optionsTo?.(null), { class: 'ghost pf-link', 'aria-label': 'Close' }, '×'),
     ),
     more
       ? null
@@ -552,7 +547,7 @@ export function optionsPanel(session, fx, at) {
       h('span', {}, more ? 'Takes to add' : 'Takes in all'),
       h(
         'div',
-        { class: 'pf-seg', role: 'group', 'aria-label': more ? 'Takes to add' : 'Takes in all' },
+        { class: 'seg', role: 'group', 'aria-label': more ? 'Takes to add' : 'Takes in all' },
         ...(more ? [1, 2] : [2, 3]).map((n) =>
           button(`takes-n:${n}`, () => set({ n }), { 'aria-pressed': String((more ? k : k + 1) === n) }, String(n)),
         ),
@@ -564,7 +559,7 @@ export function optionsPanel(session, fx, at) {
       h('span', {}, 'Start from'),
       h(
         'div',
-        { class: 'pf-seg', role: 'group', 'aria-label': 'Start from' },
+        { class: 'seg', role: 'group', 'aria-label': 'Start from' },
         button(
           'takes-from:shown',
           () => set({ from: 'shown' }),

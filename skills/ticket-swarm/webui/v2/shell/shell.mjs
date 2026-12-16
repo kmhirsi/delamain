@@ -11,6 +11,7 @@ import { focusMark, listenKeys } from './keys.mjs';
 import { h, icon } from './dom.mjs';
 import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
+import { branchMenu, drawBranchButton, drawBranchNote } from './branch-menu.mjs';
 import { repoMenu } from './repo-menu.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
@@ -18,6 +19,7 @@ import { parseHash } from './router.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
+import { failureOf, refusalWords } from './failure.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 // `focus` is the ticket of a new route that waits for its node.
@@ -52,6 +54,7 @@ async function renderView() {
   }
   const view = byId('view');
   view.dataset.view = route.view;
+  drawBranchNote(byId('branch-note'), state.model?.webui.head, route.view, { changed: branchChanged });
   // A new draw replaces the nodes: the focus stays on the same one.
   const mark = focusMark(view);
   stage.before(view);
@@ -70,7 +73,7 @@ async function renderView() {
   }
 }
 
-// A dead runner writes no more `beat`, so no new model comes: the age of a landing and `runner died` need a draw.
+// A dead runner writes no more `beat`, so no new model comes: the age of a landing and `runner crashed` need a draw.
 setInterval(() => {
   if (state.model?.features?.some((f) => f.landing?.state === 'run')) {
     void renderView();
@@ -133,6 +136,7 @@ function renderBars() {
   // A repo with no tracker has no `owner/name`: the name of its folder stands for it.
   const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
   byId('repo-name').textContent = model?.webui.repo || folder || 'Repos';
+  drawBranchButton(byId('branch-name'), model?.webui.head);
   byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));
   drawInboxTray(byId('inbox-tray'), model, { post });
@@ -170,7 +174,7 @@ function renderBadge(model, text, { share, usageName }) {
   const percent = `${Math.round((used ?? 0) * 100)}%`;
   byId('usage').hidden = used === null;
   byId('usage-text').hidden = used === null;
-  byId('usage-fill').style.width = percent;
+  byId('usage').style.setProperty('--used', percent);
   const tones = [
     [0.9, 'red'],
     [0.75, 'amber'],
@@ -253,7 +257,7 @@ function notice(text, tone, withOutput) {
 /** What a command that was taken says; the rest say only its name. */
 const TAKEN = {
   pause: 'Paused: the running agents stop now.',
-  drain: 'Draining: the running agents finish, then the run ends.',
+  drain: 'Finishing: the running agents finish, then the run ends.',
   resume: 'Resumed.',
   retry: 'Retry started.',
   catchup: 'Catching up with the base branch.',
@@ -267,10 +271,10 @@ async function send(path, body) {
     const response = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) });
     if (!response.ok) {
       const { error } = await response.json();
-      failure = { code: response.status, out: error };
+      failure = { code: response.status, out: refusalWords(error) };
     }
   } catch (error) {
-    failure = { code: 1, out: error.message };
+    failure = { code: 1, out: failureOf(error) };
   }
   if (failure) {
     const action = body.action ?? path.slice(1);
@@ -290,6 +294,7 @@ const app = {
   },
   panel: togglePanel,
   repos: () => byId('repo-menu').showPopover(),
+  branches: () => byId('branch-menu').showPopover(),
   post: (path, body) => post(path, body),
   delegate: (parent) => openDelegate(parent, { model: () => state.model }),
   open: (url) => {
@@ -297,10 +302,17 @@ const app = {
   },
 };
 
+// A new branch to show draws the title bar and the view again: nothing else changes, and no other tab.
+function branchChanged() {
+  renderBars();
+  void renderView();
+}
+
 function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
   repoMenu(byId('repo-menu'));
+  branchMenu(byId('branch-menu'), { head: () => state.model?.webui.head, changed: branchChanged });
   listenKeys({
     view: () => state.route.view,
     // An open modal dialog keeps its keys; the question pop-up does not block the page.

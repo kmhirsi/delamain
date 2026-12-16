@@ -1,12 +1,12 @@
 // The hive bar of Web UI v2 (SPEC section 4.8): the slot stepper of the selected run, one cell per agent at work,
 // one per optimizer run, one per gate the runner has in progress and one per free slot.
-import { MODELS } from '../../../runner/interface-ladder.mjs';
 import { gateMark, gateText, updateGateMark } from '../views/feature/gate-mark.mjs';
-import { orb } from './marks.mjs';
+import { orb, tierClass } from './marks.mjs';
 import { queueBubble } from '../views/feature/node.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { providerNameOf } from './status.mjs';
+import { failureOf } from './failure.mjs';
 
 /** The slot count sent for a run and not yet in the model, and why the last request failed. */
 const asked = { key: null, k: null, busy: false, error: null };
@@ -32,7 +32,7 @@ export function refusalOf(message) {
 
 /** Records a refusal on `ask` and clears it after a while, so it never outlives its news. */
 function refuse(ask, el, error) {
-  const text = refusalOf(error.message);
+  const text = refusalOf(failureOf(error));
   Object.assign(ask, { k: null, error: text });
   setTimeout(() => {
     if (ask.error === text) {
@@ -104,7 +104,7 @@ function stepper(el) {
   count.setAttribute('aria-live', 'polite');
   const waits = element('span', 'waits');
   waits.setAttribute('role', 'status');
-  const step = element('span', 'step', less, count, more);
+  const step = element('span', 'stepper', less, count, more);
   return element('div', 'slots', element('span', 'caps'), step, waits, element('span', 'c-red refused'));
 }
 
@@ -124,7 +124,7 @@ function fill(box, el) {
     : 'Only a live run can change its slots.';
   // The runner has not taken the shown count yet.
   waits.hidden = !run.live || k === run.slots.now;
-  waits.textContent = waits.hidden ? '' : `pending: ${run.slots.now} → ${k}`;
+  waits.textContent = waits.hidden ? '' : `changes from ${run.slots.now} to ${k}`;
   markBusy(step, waits, asked.busy, 'applying…');
   refused.hidden = !asked.error;
   refused.textContent = asked.error ?? '';
@@ -176,7 +176,7 @@ function gatesStepper(el) {
   count.setAttribute('aria-live', 'polite');
   const waits = element('span', 'waits');
   waits.setAttribute('role', 'status');
-  const step = element('span', 'step', less, count, more);
+  const step = element('span', 'stepper', less, count, more);
   step.title = 'Lowering the count does not stop a running gate; a raise lets a waiting gate in at once.';
   return element(
     'div',
@@ -198,7 +198,7 @@ function fillGates(box, el) {
   less.disabled = off || k <= 1;
   more.disabled = off || k >= gates.max;
   waits.hidden = k === gates.now;
-  waits.textContent = waits.hidden ? '' : `${gates.now} → ${k}`;
+  waits.textContent = waits.hidden ? '' : `changes from ${gates.now} to ${k}`;
   markBusy(step, waits, off, 'applying…');
   refused.hidden = !gatesAsked.error;
   refused.textContent = gatesAsked.error ?? '';
@@ -255,7 +255,7 @@ function filesStepper(el) {
   count.setAttribute('aria-live', 'polite');
   const waits = element('span', 'waits');
   waits.setAttribute('role', 'status');
-  const step = element('span', 'step', less, count, more);
+  const step = element('span', 'stepper', less, count, more);
   step.title = 'How many test files one gate runs at once; a change applies to the next gate.';
   const auto = button('auto', { label: 'Files per gate: the default', click: async () => changeFiles(el, 'default') });
   const warn = element('span', 'c-red warn');
@@ -285,7 +285,7 @@ function fillFiles(box, el) {
   more.disabled = off || eff >= files.max;
   auto.disabled = off || k === null;
   waits.hidden = k === files.now;
-  waits.textContent = waits.hidden ? '' : `${files.now ?? 'auto'} → ${k ?? 'auto'}`;
+  waits.textContent = waits.hidden ? '' : `changes from ${files.now ?? 'auto'} to ${k ?? 'auto'}`;
   markBusy(step, waits, off, 'applying…');
   refused.hidden = !filesAsked.error;
   refused.textContent = filesAsked.error ?? '';
@@ -303,7 +303,7 @@ function cell(className, { mark, head, line }) {
 
 /** The ring of a slot whose agent is at its ticket, in the colour of its model. */
 function awayRing(model) {
-  const ring = element('span', `ring away c-${MODELS.includes(model) ? model : 'blue'}`);
+  const ring = element('span', `ring away c-${tierClass(model) ?? 'blue'}`);
   ring.setAttribute('aria-hidden', 'true');
   return ring;
 }
@@ -338,7 +338,7 @@ function agentCell({ key, ticket, role, model, tool, lockWait }, { run, runs, we
 }
 
 /** What the runner does at a gate, by the label of its progress file. */
-const RUNNER_WORDS = { gates: 'gates', catchup: 'catch-up', end: 'end gates' };
+export const RUNNER_WORDS = { gates: 'gates', catchup: 'catch-up', end: 'end gates' };
 
 /** The place a runner cell opens: the ticket in its feature; a catch-up or end gate opens the feature. */
 function runnerHash({ parent, ticket, label }) {

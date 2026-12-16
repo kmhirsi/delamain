@@ -10,6 +10,7 @@ import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
 import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
 import { journeysStatus, oldShots, storyWarning } from './plan-fresh.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 /** The lenses, in the order the owner signs them off, with the name of each. */
 export const LENSES = [
@@ -31,8 +32,11 @@ const CHIP = {
   reused: 'same',
 };
 
+/** The tone of the chip of each kind of change. */
+const TONES = { new: 'green', ext: 'blue', mod: 'amber', del: 'red', same: 'grey' };
+
 /** A chip of one change: new, extend, modify, remove or reused. */
-export const chip = (change) => h('span', { class: `lens-chip c-${CHIP[change] ?? 'same'}` }, change);
+export const chip = (change) => h('span', { class: 'chip', 'data-tone': TONES[CHIP[change] ?? 'same'] }, change);
 
 /** The line under an item that does not check, or nothing. */
 const why = (one) =>
@@ -204,7 +208,7 @@ function head(session, actions, lens, title, line, [linkText, href]) {
       { class: 'lens-approve' },
       link(linkText, href),
       button(label, `signoff:${lens}`, () => actions.signoff?.(lens, !signed), {
-        kind: signed ? null : 'solid',
+        kind: signed ? null : 'primary',
         off: Boolean(actions.saving) || (!signed && left.length > 0),
         pressed: String(signed),
       }),
@@ -248,7 +252,7 @@ function journeysWorld(actions) {
           import('../design/design-canvas.mjs'),
         ]);
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          throw new Error(refusalWords());
         }
         journeysRead = {
           at: status.at,
@@ -259,7 +263,7 @@ function journeysWorld(actions) {
           journeyCanvas: canvas.journeyCanvas,
         };
       } catch (error) {
-        journeysRead = { error: error.message };
+        journeysRead = { error: failureOf(error) };
       }
       actions.refresh?.();
     })();
@@ -319,10 +323,14 @@ function storyLens(session, actions) {
     places.length + ways.length === 0
       ? null
       : journeysRead?.error
-        ? h('p', { class: 'plan-note' }, `▲ The map of the journeys could not be read (${journeysRead.error}).`)
+        ? h(
+            'p',
+            { class: 'banner', 'data-size': 'line' },
+            `▲ The map of the journeys could not be read (${journeysRead.error}).`,
+          )
         : journeysRead?.data
-          ? h('p', { class: 'plan-note' }, '▲ The journeys have no map to draw.')
-          : h('p', { class: 'plan-note' }, 'Drawing the map of the journeys…');
+          ? h('p', { class: 'banner', 'data-size': 'line' }, '▲ The journeys have no map to draw.')
+          : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Drawing the map of the journeys…');
   const outside = drawn?.outside ?? [];
   return h(
     'section',
@@ -375,7 +383,7 @@ function storyLens(session, actions) {
           { class: 'lens-table', 'aria-label': 'Stories it changes' },
           ...rows(story.stories, (one) => one.name),
         )
-      : h('p', { class: 'plan-note' }, 'It names no story of docs/STORIES.md.'),
+      : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'It names no story of docs/STORIES.md.'),
     h(
       'table',
       { class: 'lens-table', 'aria-label': 'Places it changes' },
@@ -422,7 +430,7 @@ function fileRows(parts) {
             'td',
             { class: 'lens-path' },
             f.path,
-            unread(f) ? h('span', { class: 'lens-guess' }, 'not read') : null,
+            unread(f) ? h('span', { class: 'chip lens-guess', 'data-tone': 'amber' }, 'not read') : null,
             why(f),
           ),
           h('td', { class: 'lens-num' }, f.delta === null ? '' : sign(f.delta)),
@@ -456,7 +464,7 @@ function codeWorld(actions) {
         ]);
         const body = await response.json();
         if (!response.ok) {
-          throw new Error(body.error ?? `HTTP ${response.status}`);
+          throw new Error(refusalWords(body.error));
         }
         codeRead = {
           snapshot: body,
@@ -466,7 +474,7 @@ function codeWorld(actions) {
           mapCanvas: canvas.mapCanvas,
         };
       } catch (error) {
-        codeRead = { error: error.message };
+        codeRead = { error: failureOf(error) };
       }
       actions.refresh?.();
     })();
@@ -638,7 +646,13 @@ function codeLens(session, actions) {
       h(
         'div',
         { class: 'lens-part' },
-        h('h3', {}, part, ' ', h('span', { class: 'lens-chip c-mod' }, `${[...areas.values()].flat().length} files`)),
+        h(
+          'h3',
+          {},
+          part,
+          ' ',
+          h('span', { class: 'chip', 'data-tone': 'amber' }, `${[...areas.values()].flat().length} files`),
+        ),
         ...[...areas].map(([area, rows]) =>
           h(
             'div',
@@ -674,8 +688,12 @@ function codeLens(session, actions) {
   // The map of the code with the marks; the list by part stands in while it loads or when it cannot be read.
   const drawn = codeMap(session, actions);
   const mapNote = codeRead?.error
-    ? h('p', { class: 'plan-note' }, `▲ The map of the code could not be read (${codeRead.error}); the files by part:`)
-    : h('p', { class: 'plan-note' }, 'Drawing the map of the code…');
+    ? h(
+        'p',
+        { class: 'banner', 'data-size': 'line' },
+        `▲ The map of the code could not be read (${codeRead.error}); the files by part:`,
+      )
+    : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Drawing the map of the code…');
   const outside = drawn?.outside ?? [];
   const outsideCard =
     outside.length > 0
@@ -745,11 +763,11 @@ function deltaFor(actions, screen, v) {
       try {
         const response = await fetch(`/plan/mockup?${q}`);
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          throw new Error(refusalWords());
         }
         deltas.set(key, { delta: deltaOf(await response.text(), await appOf()) });
       } catch (error) {
-        deltas.set(key, { error: error.message });
+        deltas.set(key, { error: failureOf(error) });
       }
       actions.refresh?.();
     })();
@@ -864,7 +882,7 @@ function colourRows(delta, fixes = null) {
         c.colour,
         c.colour,
         c.colour,
-        [h('span', { class: `lens-chip c-${c.ok ? 'same' : 'del'}` }, 'no token'), ` used ${c.count}×`],
+        [h('span', { class: 'chip', 'data-tone': c.ok ? 'grey' : 'red' }, 'not a token'), ` used ${c.count}×`],
         [cell('light', c.colour, c.light), cell('dark', c.colour, c.dark)],
       ),
       ...(c.ok ? [] : fixRow('raw', c.colour)),
@@ -1002,7 +1020,7 @@ export function componentMockup(session, name) {
  */
 export function componentTiles(components, session = {}) {
   if (components.length === 0) {
-    return [h('p', { class: 'plan-note' }, 'It names no component.')];
+    return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'It names no component.')];
   }
   return KINDS.flatMap(([kind, name, line]) => {
     const some = components.filter((c) => (CHIP[c.change] ?? 'same') === (CHIP[kind] ?? 'same'));
@@ -1044,7 +1062,7 @@ export function assetRows(assets) {
   if (assets.length === 0) {
     return h(
       'p',
-      { class: 'plan-note' },
+      { class: 'empty plan-note', 'data-size': 'line' },
       'It names no new asset: the icons, the marks and the fonts are those of the app.',
     );
   }
@@ -1127,7 +1145,7 @@ export function screenPlaces(session) {
         h('b', {}, screen.title ?? screen.id),
         ' at ',
         at ? h('span', { class: 'lens-place-name' }, at.name ?? at.place) : h('i', {}, 'no place yet'),
-        at?.fresh ? h('span', { class: 'lens-chip c-new' }, 'new place') : null,
+        at?.fresh ? h('span', { class: 'chip', 'data-tone': 'green' }, 'new place') : null,
         bad ? why(bad) : null,
       );
     }),
@@ -1194,7 +1212,7 @@ function uiLens(session, actions) {
         'lens-decisions',
         'Decisions',
         'The choices the mockups leave open. A choice takes the sign-off of the UI back.',
-        decisions.length > 0 ? null : h('p', { class: 'plan-note' }, 'No decision to take.'),
+        decisions.length > 0 ? null : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No decision to take.'),
         h('div', { class: 'lens-decisions' }, ...decisions.map(decision)),
       ),
     ),
@@ -1206,7 +1224,7 @@ export function lensView(session, actions, lens) {
   if (session.impactRunning || actions.impacting) {
     return h(
       'section',
-      { class: 'lens lens-empty', 'data-lens': lens, role: 'status' },
+      { class: 'lens lens-empty empty', 'data-lens': lens, role: 'status' },
       orb({ role: 'planner', model: 'opus', size: 40 }),
       h(
         'p',
@@ -1218,14 +1236,14 @@ export function lensView(session, actions, lens) {
   if (!session.impact) {
     return h(
       'section',
-      { class: 'lens lens-empty', 'data-lens': lens },
+      { class: 'lens lens-empty empty', 'data-lens': lens },
       h(
         'p',
         {},
         'No impact yet. One planner turn writes the story the feature serves, the places of the app it changes, the files it edits and the components it adds; code checks each one against the repo.',
       ),
       button('Estimate the impact', 'estimate-impact', () => actions.impact?.(''), {
-        kind: 'solid',
+        kind: 'primary',
         off: Boolean(actions.sending),
       }),
     );

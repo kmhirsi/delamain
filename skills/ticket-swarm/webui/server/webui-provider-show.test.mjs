@@ -201,9 +201,9 @@ void test('the Antigravity models show by name', () => {
   assert.deepEqual(
     info('antigravity').models.map((m) => [m.tier, m.model, m.label]),
     [
-      ['haiku', 'gemini-4-hydrogen', 'Hydrogen'],
-      ['sonnet', 'gemini-4-neon', 'Neon'],
-      ['opus', 'gemini-4-carbon', 'Carbon'],
+      ['haiku', 'gemini-4-hydrogen', 'Tier 1'],
+      ['sonnet', 'gemini-4-neon', 'Tier 2'],
+      ['opus', 'gemini-4-carbon', 'Tier 3'],
     ],
   );
 });

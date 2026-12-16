@@ -3,11 +3,10 @@
 // and the ask bar, scoped to that part; or, from History on the rail, the History of the whole plan. `fx` is what the
 // frame reads and does (`plan.mjs`); every part is optional.
 import { h } from '../../shell/dom.mjs';
-import { orb } from '../../shell/marks.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
 import { asking, label } from './plan-session.mjs';
-import { glyph, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
+import { glyph, kindChip, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
 import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { compareOn, optionsPanel } from './plan-takes-view.mjs';
@@ -60,9 +59,8 @@ export function summaryOf(session, part) {
   return `${plural(list(session.screens).length, 'screen')} · ${plural(list(impact.components).length, 'component')}`;
 }
 
-/** The chip of a state, an outline in the colour of its kind. */
-export const stateChip = (state) =>
-  h('span', { class: 'pf-chip', 'data-kind': state.kind }, mark(state.kind), state.word);
+/** The chip of a state, in the tone of its kind. */
+export const stateChip = (state) => kindChip(state.kind, mark(state.kind), state.word);
 
 /**
  * The one main action of lens `lens`: take the signature back, sign again, or sign; off while something blocks it,
@@ -261,7 +259,7 @@ function signoffTab(session, fx, lens) {
     );
   }
   if (!session.impact) {
-    out.push(h('p', { class: 'pf-note' }, 'No impact yet: estimate it to sign this part.'));
+    out.push(h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No impact yet: estimate it to sign this part.'));
   }
   if (lens === 'ui') {
     out.push(...screenBlock(session, fx.uiAt));
@@ -317,7 +315,7 @@ function interviewTab(session, fx) {
   return [
     effects.length > 0
       ? h('h3', {}, 'If you send this answer')
-      : sideCard('done', 'Every question is settled', 'Ask the planner below to change the draft.'),
+      : sideCard('done', 'You answered every question', 'Ask the planner below to change the draft.'),
     ...effects.map(([kind, title, line], i) => {
       const el = sideCard(kind, title, line);
       // The first card says the answer being typed: the ask bar writes it there as it changes.
@@ -335,7 +333,7 @@ function interviewTab(session, fx) {
             status === 'done' ? 'written' : (status ?? 'locked'),
           ),
         )
-      : [h('p', { class: 'pf-note' }, 'The outline comes with the first round.')]),
+      : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'The outline comes with the first round.')]),
     h('p', { class: 'pf-note' }, 'The tickets open once every part is signed: Create on the rail opens them.'),
   ];
 }
@@ -379,7 +377,7 @@ function side(session, fx, part) {
     tab === 'thread'
       ? turns.length > 0
         ? [h('ol', { class: 'pf-turns' }, ...turns.map((r) => receipt(fx, r)))]
-        : [h('p', { class: 'pf-note' }, 'No turn on this part yet.')]
+        : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No turn on this part yet.')]
       : tab === 'history'
         ? partHistory(session, fx, part)
         : part === 'interview'
@@ -390,7 +388,7 @@ function side(session, fx, part) {
     { class: 'pf-side', 'aria-label': `${partName(part)}: ${tab}` },
     h(
       'div',
-      { class: 'pf-tabs', role: 'tablist' },
+      { class: 'tabs', role: 'tablist' },
       ...tabs.map(([key, text, n]) =>
         button(
           `side:${key}`,
@@ -526,7 +524,7 @@ function dockTurns(session, fx, part) {
       h('b', {}, partName(part)),
       h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
       turns.length > 0
-        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'pf-link' }, 'Read the thread')
+        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'ghost pf-link' }, 'Read the thread')
         : null,
     ),
     last.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...last.map((r) => receipt(fx, r))) : null,
@@ -575,8 +573,7 @@ function dock(session, fx, part) {
   const form = h(
     'form',
     { class: 'pf-ask' },
-    orb({ role: 'listener', pattern: 'listening', model: 'opus', size: 22 }),
-    h('span', { class: 'pf-scope' }, `@ ${scope.scope}`),
+    h('span', { class: 'chip pf-scope', 'data-tone': 'blue' }, `@ ${scope.scope}`),
     input,
     options,
     h(

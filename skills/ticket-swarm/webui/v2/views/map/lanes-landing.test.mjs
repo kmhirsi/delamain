@@ -108,9 +108,9 @@ const titles = (node) =>
 const dump = (node) =>
   typeof node === 'string' ? node : { attrs: [...node.attrs], children: node.children.map(dump) };
 
-/** The "PR → main" node of a graph. */
+/** The "PR to main" node of a graph. */
 function landOf(graph) {
-  const node = graph.children.find((child) => /^\s*PR (?:→|#)/u.test(textOf(child).trim()));
+  const node = graph.children.find((child) => /^\s*PR (?:to main|#)/u.test(textOf(child).trim()));
   assert.ok(node, 'the graph has no PR node');
   return node;
 }
@@ -260,10 +260,9 @@ for (const [name, graph] of GRAPHS) {
 
 // --- the catch-up banner on the Map -----------------------------------------------------------------
 
+// The step marks: each keeps its step state as data-s.
 const dotsOf = (node) =>
-  typeof node === 'string'
-    ? []
-    : [...(/dot/u.test(node.attrs.get('class') ?? '') ? [node] : []), ...node.children.flatMap(dotsOf)];
+  typeof node === 'string' ? [] : [...(node.attrs.has('data-s') ? [node] : []), ...node.children.flatMap(dotsOf)];
 const stateOf = (dot) => [...dot.attrs.values()].join(' ');
 
 const bannerOf = (t, catchUp) => {

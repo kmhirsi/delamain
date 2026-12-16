@@ -1,7 +1,7 @@
 // The tickets of the Plan view (SPEC 5.5): the preview of the draft with its create button, and the quick ticket
 // form. Each tracker write comes after a dialog that shows what it makes.
 import { h } from '../../shell/dom.mjs';
-import { tierBadge, unitMark } from '../../shell/marks.mjs';
+import { tierBadge, tierName, unitMark } from '../../shell/marks.mjs';
 import { pendingModel } from './plan-model.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { RUBRIC, TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
@@ -18,7 +18,8 @@ function blockers(tickets, ticket) {
 }
 
 /** The warnings of a draft ticket, each in amber; nothing for none. */
-const warned = (ticket) => (ticket.warnings ?? []).map((w) => h('small', { class: 'draft-warn' }, w.text));
+const warned = (ticket) =>
+  (ticket.warnings ?? []).map((w) => h('small', { class: 'banner draft-warn', 'data-size': 'line' }, w.text));
 
 /**
  * The pending suggestion of a ticket with Keep and Discard; nothing for none. `full` also shows the suggested text.
@@ -138,7 +139,7 @@ function createButton(ui, session) {
   const disabled = open || total === 0 || ui.state.publishing || waiting;
   const create = h(
     'button',
-    { type: 'button', class: 'solid', 'data-item': 'create', disabled },
+    { type: 'button', class: 'primary', 'data-item': 'create', disabled },
     ui.state.publishing ? 'Creating…' : text,
   );
   create.addEventListener('click', () => confirmCreate(ui, session));
@@ -175,7 +176,7 @@ function withoutButton(ui, session) {
 /** Delegate: off until the draft is fully on the board, and after this page started it. */
 function delegateButton(ui, { published }) {
   const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
-  const props = { type: 'button', class: published?.complete ? 'solid' : null, 'data-item': 'delegate' };
+  const props = { type: 'button', class: published?.complete ? 'primary' : null, 'data-item': 'delegate' };
   const el = h('button', { ...props, disabled: !ready }, 'Delegate');
   el.addEventListener('click', () => ui.delegate(published.parent));
   return el;
@@ -189,7 +190,7 @@ function openWarnings(ui, session) {
     return [];
   }
   const text = `${total} open ${total === 1 ? 'warning' : 'warnings'}`;
-  const shown = h('span', { class: 'draft-warn', 'data-item': 'warning-count' }, text);
+  const shown = h('span', { class: 'banner draft-warn', 'data-size': 'line', 'data-item': 'warning-count' }, text);
   if (published) {
     return [shown];
   }
@@ -295,7 +296,7 @@ export function preview(ui, session, selected = null) {
   const started = done && ui.state.started.has(published.parent);
   const status = done && !started ? 'Todo' : null;
   const none = draft?.dropped?.length ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
-  const empty = h('p', { class: 'plan-note' }, none);
+  const empty = h('p', { class: 'empty plan-note', 'data-size': 'line' }, none);
   const items = (draft?.tickets ?? []).map((t) => choice(ui, session, t, { selected, status }));
   const first = done ? parentRow(session, status) : null;
   const note = started ? 'The swarm start is sent.' : 'On the board. The swarm has not started.';
@@ -316,13 +317,15 @@ export function preview(ui, session, selected = null) {
 
 function quickConfirm(ui) {
   const { title, body, model, unit } = ui.state.quick;
-  const lines = (ui.state.quickWarnings ?? []).map((w) => h('p', { class: 'draft-warn' }, w.text));
+  const lines = (ui.state.quickWarnings ?? []).map((w) =>
+    h('p', { class: 'banner draft-warn', 'data-size': 'line' }, w.text),
+  );
   ask(
     'Create this ticket?',
     [
       h('p', {}, h('b', {}, title)),
       h('p', { class: 'draft-text' }, body),
-      h('p', {}, `Planned model: ${model}`),
+      h('p', {}, `Planned model: ${tierName(model)}`),
       unit ? h('p', {}, `Unit: ${unit}`) : null,
       ...lines,
     ],
@@ -336,7 +339,7 @@ const quickWarned = (warnings) =>
     ? h(
         'ul',
         { class: 'quick-warnings', 'aria-label': 'Warnings' },
-        ...warnings.map((w) => h('li', { class: 'draft-warn' }, w.text)),
+        ...warnings.map((w) => h('li', { class: 'banner draft-warn', 'data-size': 'line' }, w.text)),
       )
     : null;
 
@@ -363,7 +366,7 @@ export function quickForm(ui) {
   const model = h(
     'select',
     { id: 'quick-model', 'data-item': 'quick-model' },
-    ...TICKET_MODELS.map((m) => h('option', {}, m)),
+    ...TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m))),
   );
   // Typing asks the warnings again, once it stops; the warnings never block the ticket.
   title.addEventListener('input', () => ui.warnQuick());
@@ -391,12 +394,16 @@ export function quickForm(ui) {
       state.quick.unit = unit;
       ui.warnQuick();
     }),
-    h('button', { type: 'submit', class: 'solid', 'data-item': 'quick', disabled: state.publishing }, 'Create ticket'),
+    h(
+      'button',
+      { type: 'submit', class: 'primary', 'data-item': 'quick', disabled: state.publishing },
+      'Create ticket',
+    ),
   );
   const rubric = h(
     'dl',
     { class: 'rubric', 'aria-label': 'Which planned model' },
-    ...RUBRIC.flatMap(([name, when]) => [h('dt', {}, name), h('dd', {}, when)]),
+    ...RUBRIC.flatMap(([name, when]) => [h('dt', {}, tierName(name)), h('dd', {}, when)]),
   );
   const form = h('form', { class: 'plan-quick' }, fields, rubric);
   form.addEventListener('submit', (e) => {

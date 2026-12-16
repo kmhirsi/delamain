@@ -4,7 +4,6 @@
 // parent and Restore. Nothing here deletes: a restore copies a revision, or a version, forward. `fx` is what the
 // frame reads and does (`plan.mjs`); every part is optional.
 import { h } from '../../shell/dom.mjs';
-import { orb } from '../../shell/marks.mjs';
 import { latestOf } from './plan-mockups.mjs';
 import { glyph, mark, partName, partsOf } from './plan-rail.mjs';
 import { seg } from './plan-stages.mjs';
@@ -183,7 +182,7 @@ export function questionTurns(session, { asked = null, n = 2 } = {}) {
           h(
             'span',
             { class: 'pf-what', 'data-state': 'reading' },
-            `Reading the History${asked.rev ? ` from r${asked.rev}` : ''}…`,
+            `Reading the history${asked.rev ? ` from r${asked.rev}` : ''}…`,
           ),
         ),
       ]
@@ -246,21 +245,14 @@ function revisionRow(session, fx, r) {
       ),
     ),
     h('td', { class: 'ph-time' }, clock(r)),
-    h(
-      'td',
-      { class: 'ph-by' },
-      r.by === 'you'
-        ? null
-        : orb({ role: r.by === 'designer' ? 'designer' : 'planner', model: 'opus', size: 14, still: true }),
-      byName(r.by),
-    ),
+    h('td', { class: 'ph-by' }, byName(r.by)),
     h(
       'td',
       { class: 'ph-what' },
       r.what || '—',
       r.restored ? h('small', {}, ` · restored r${r.restored}`) : null,
-      now ? h('span', { class: 'ph-tag', 'data-kind': 'now' }, 'now') : null,
-      picked && !now ? h('span', { class: 'ph-tag' }, 'compared with now') : null,
+      now ? h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'now') : null,
+      picked && !now ? h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'compared with now') : null,
     ),
     h('td', { class: 'ph-parts' }, ...list(r.parts).map((part) => partChip(r, part))),
     h('td', { class: 'ph-cost' }, r.costUsd ? money(r.costUsd) : '—'),
@@ -277,10 +269,10 @@ function compareSide(session, fx) {
   const cmp = fx.histData?.from === rev ? fx.histData : null;
   const head = h('h3', {}, `r${rev} compared with now`);
   if (fx.histError) {
-    return [head, h('p', { class: 'pf-note', role: 'status' }, fx.histError)];
+    return [head, h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, fx.histError)];
   }
   if (!cmp) {
-    return [head, h('p', { class: 'pf-note' }, `Reading r${rev}…`)];
+    return [head, h('p', { class: 'empty pf-note', 'data-size': 'line' }, `Reading r${rev}…`)];
   }
   const cards = compareCards(session, cmp);
   const moved = cards.filter((c) => c.changed);
@@ -415,7 +407,11 @@ export function historyStage(session, fx = {}) {
               ),
               h('tbody', {}, ...rows.map((r) => revisionRow(session, fx, r))),
             )
-          : h('p', { class: 'pf-note' }, filter ? `No revision changed ${partName(filter)}.` : 'No revision yet.'),
+          : h(
+              'p',
+              { class: 'empty pf-note', 'data-size': 'line' },
+              filter ? `No revision changed ${partName(filter)}.` : 'No revision yet.',
+            ),
         h(
           'p',
           { class: 'ph-foot' },
@@ -474,9 +470,9 @@ function versionRow(session, fx, m, v, shownV) {
   const name = vLabel(m, v.version);
   const time = timeOfV(session, m.screen, v.version);
   const tag = approved
-    ? h('span', { class: 'ph-tag', 'data-kind': 'done' }, 'approved')
+    ? h('span', { class: 'chip ph-tag', 'data-tone': 'green' }, 'approved')
     : here
-      ? h('span', { class: 'ph-tag', 'data-kind': 'ready' }, 'to approve')
+      ? h('span', { class: 'chip ph-tag', 'data-tone': 'amber' }, 'to approve')
       : null;
   const links = here
     ? []
@@ -484,7 +480,7 @@ function versionRow(session, fx, m, v, shownV) {
         button(
           `compare-v:${m.screen}:${v.version}`,
           () => fx.compareTo?.(m.screen, v.version),
-          { class: 'pf-link', title: `Compare ${name} with ${vLabel(m, shownV)}, the version shown` },
+          { class: 'ghost pf-link', title: `Compare ${name} with ${vLabel(m, shownV)}, the version shown` },
           glyph('swipe'),
           'Compare',
         ),
@@ -493,14 +489,14 @@ function versionRow(session, fx, m, v, shownV) {
           : button(
               `restore-v:${m.screen}:${v.version}`,
               () => fx.restoreVersion?.(m.screen, v.version),
-              { class: 'pf-link', disabled: busy, title: `Copy ${name} forward in its take; no turn runs` },
+              { class: 'ghost pf-link', disabled: busy, title: `Copy ${name} forward in its take; no turn runs` },
               glyph('undo'),
               'Restore',
             ),
         button(
           `branch-v:${m.screen}:${v.version}`,
           () => fx.branch?.(m.screen, v.version),
-          { class: 'pf-link', disabled: busy, title: `A new take from ${name}, with what the ask bar says` },
+          { class: 'ghost pf-link', disabled: busy, title: `A new take from ${name}, with what the ask bar says` },
           glyph('branch'),
           'Branch',
         ),
@@ -515,7 +511,7 @@ function versionRow(session, fx, m, v, shownV) {
       time ? h('small', {}, ` ${time}`) : null,
       v.costUsd ? h('small', {}, ` · ${money(v.costUsd)}`) : null,
       here ? h('small', {}, ' · shown') : null,
-      branched ? h('span', { class: 'ph-tag', 'data-kind': 'from' }, `from ${vLabel(m, v.parent)}`) : null,
+      branched ? h('small', {}, ` · from ${vLabel(m, v.parent)}`) : null,
       tag,
     ),
     h('p', { class: 'ph-parent' }, vLine(session, m, v)),
@@ -534,7 +530,7 @@ function foldedRow(fx, m, take) {
     button(
       `unfold:${m.screen}:${take.id}`,
       () => fx.foldTake?.(m.screen, take.id, false),
-      { class: 'pf-link', disabled: fx.saving ? true : null },
+      { class: 'ghost pf-link', disabled: fx.saving ? true : null },
       'Unfold',
     ),
   );
@@ -616,19 +612,19 @@ export function partHistory(session, fx, part) {
                   'span',
                   { class: 'ph-links' },
                   ...(r.n === now
-                    ? [h('span', { class: 'ph-tag', 'data-kind': 'now' }, 'now')]
+                    ? [h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'now')]
                     : [
                         button(
                           `compare-rev:${r.n}`,
                           () => fx.historyOpen?.(r.n, part),
-                          { class: 'pf-link' },
+                          { class: 'ghost pf-link' },
                           'Compare',
                         ),
                         button(
                           `restore-rev:${part}:${r.n}`,
                           () => fx.restore?.({ rev: r.n, part }),
                           {
-                            class: 'pf-link',
+                            class: 'ghost pf-link',
                             disabled: fx.saving ? true : null,
                             title: `${name} as it stood at r${r.n}, as a new revision`,
                           },
@@ -640,7 +636,7 @@ export function partHistory(session, fx, part) {
             ),
           ),
         ]
-      : [h('p', { class: 'pf-note' }, 'No revision of this part yet.')];
+      : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No revision of this part yet.')];
   // On UI the versions of the mockups come first: they are what the owner picks among.
   return part === 'ui' ? [...versionLists(session, fx), ...out] : out;
 }

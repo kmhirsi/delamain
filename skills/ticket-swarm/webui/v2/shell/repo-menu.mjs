@@ -1,6 +1,8 @@
 // The menu of the repo name: the repos the owner opened, and a folder to open. Each repo has its own Web UI server,
 // so to switch is to go to the address the server gives.
 import { h } from './dom.mjs';
+import { failureOf, refusalWords } from './failure.mjs';
+import { stateMark } from './marks.mjs';
 
 /** The folders above the repo, short enough for the menu: the end of a long path says more than its start. */
 export function shortPath(root, max = 44) {
@@ -25,9 +27,9 @@ async function post(path, body, ask) {
       body: JSON.stringify(body),
     });
     const answer = await response.json();
-    return response.ok ? answer : { error: answer.error ?? `The server answered ${response.status}.` };
+    return response.ok ? answer : { error: refusalWords(answer.error) };
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 
@@ -57,6 +59,13 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
     status,
   );
 
+  /** Says `text` under the menu: a refusal in a red banner, anything else in a quiet line. */
+  const say = (text, refused = false) => {
+    status.className = refused ? 'banner repo-status' : 'repo-status';
+    status.dataset.tone = refused ? 'red' : '';
+    status.textContent = text;
+  };
+
   const busy = (on) => {
     for (const control of menu.querySelectorAll('button, input')) {
       control.disabled = on || control.dataset.current === 'true';
@@ -64,8 +73,7 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
   };
 
   const open = async (root, name) => {
-    status.dataset.tone = '';
-    status.textContent = `Opening ${name}…`;
+    say(`Opening ${name}…`);
     busy(true);
     const answer = await post('/repos/open', { root }, ask);
     if (answer.url) {
@@ -73,24 +81,21 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
       return;
     }
     busy(false);
-    status.dataset.tone = 'red';
-    status.textContent = answer.error;
+    say(answer.error, true);
   };
 
   /** Asks the Web UI of another repo to end, then draws the list again. */
   const stop = async (repo) => {
-    status.dataset.tone = '';
-    status.textContent = `Stopping ${repo.name}…`;
+    say(`Stopping ${repo.name}…`);
     busy(true);
     const answer = await post('/repos/stop', { root: repo.root }, ask);
     busy(false);
     if (answer.error) {
-      status.dataset.tone = 'red';
-      status.textContent = answer.error;
+      say(answer.error, true);
       return;
     }
     await draw();
-    status.textContent = `${repo.name} stopped.`;
+    say(`${repo.name} stopped.`);
   };
 
   const row = (repo) => {
@@ -106,7 +111,12 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
         disabled: repo.current,
       },
       h('span', { class: 'repo-row-name' }, repo.name),
-      h('span', { class: 'repo-row-state' }, stateOf(repo)),
+      h(
+        'span',
+        { class: 'repo-row-state' },
+        stateMark(repo.current || repo.running ? 'progress' : 'todo', stateOf(repo)),
+        stateOf(repo),
+      ),
       h('span', { class: 'repo-row-path mono' }, shortPath(repo.root)),
     );
     button.addEventListener('click', () => void open(repo.root, repo.name));
@@ -124,15 +134,18 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
   };
 
   const draw = async () => {
-    status.textContent = '';
-    status.dataset.tone = '';
+    say('');
     try {
       const response = await ask('/repos');
       const { repos = [] } = await response.json();
       list.replaceChildren(...repos.map(row));
     } catch {
       list.replaceChildren(
-        h('p', { class: 'repo-status', 'data-tone': 'red' }, 'The list of repos could not be read.'),
+        h(
+          'p',
+          { class: 'banner repo-status', 'data-tone': 'red' },
+          'Delamain cannot read the list of repos. Reload the page.',
+        ),
       );
     }
   };

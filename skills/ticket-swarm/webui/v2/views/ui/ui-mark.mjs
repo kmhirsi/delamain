@@ -8,9 +8,9 @@ export const MARK_FILE = '/v2/shell/logos/delamain.svg';
 /** The box of the mark, and the middle and the radius of each cell in it. */
 export const BOX = { x: 8, y: 8, size: 48 };
 export const CELLS = [
-  { id: 'h', name: 'Haiku', cx: 21.69, cy: 41.61, r: 7.6 },
-  { id: 's', name: 'Sonnet', cx: 21.58, cy: 24.12, r: 9.6 },
-  { id: 'o', name: 'Opus', cx: 40.03, cy: 34.77, r: 12 },
+  { id: 'h', name: 'Tier 1', cx: 21.69, cy: 41.61, r: 7.6 },
+  { id: 's', name: 'Tier 2', cx: 21.58, cy: 24.12, r: 9.6 },
+  { id: 'o', name: 'Tier 3', cx: 40.03, cy: 34.77, r: 12 },
 ];
 
 const PATHS = {
@@ -95,12 +95,12 @@ export function lockupSvg(colours) {
   const paths = CELLS.map(({ id }) => `    <path fill="${fills[id]}" fill-rule="evenodd" d="${PATHS[id]}" />`);
   const dot = CELLS.find(({ id }) => id === 'o');
   return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 60" width="264" height="60" role="img" aria-label="Delamain">',
-    '  <g transform="translate(-2 -2)">',
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 60" width="264" height="60" fill="none" role="img" aria-label="Delamain">',
+    '  <g transform="translate(2 2) scale(1.1667) translate(-8 -8)">',
     ...paths,
     `    <circle fill="${fills.o}" cx="${dot.cx}" cy="${dot.cy}" r="2.3" />`,
     '  </g>',
-    `  <text x="68" y="39" fill="${colours.text}" font-family="'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="3.36">DELAMAIN</text>`,
+    `  <text x="66" y="31" fill="${colours.text}" font-family="'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif" font-size="24" font-weight="700" letter-spacing="0.14em" dominant-baseline="central">DELAMAIN</text>`,
     '</svg>',
     '',
   ].join('\n');

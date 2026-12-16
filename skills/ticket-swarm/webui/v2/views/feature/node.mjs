@@ -104,14 +104,14 @@ function doneLine({ round }) {
 }
 
 /**
- * Why the run of `ticket` cannot work on it now: its runner died, or a pause holds it with no agent. Null when
+ * Why the run of `ticket` cannot work on it now: its runner crashed, or a pause holds it with no agent. Null when
  * the run can.
  * @returns {string | null}
  */
 export function haltOf(ticket, model) {
   const run = model.runs?.find((r) => r.key === ticket.run);
   if (run?.died) {
-    return 'waits for you: runner died';
+    return 'waits for you: the runner crashed';
   }
   if (!run?.pause || agentsOf(ticket, model).length > 0) {
     return null;
@@ -234,7 +234,7 @@ export function queueBubble(lockWait) {
   const lock = lockWait?.name === 'browser' ? 'browser' : 'test';
   return h(
     'span',
-    { class: 'queue-bubble', 'data-ahead': ahead, title: `${place} for the ${lock} lock` },
+    { class: 'queue-bubble', 'data-ahead': ahead, title: `${place} in the ${lock} queue` },
     h('span', { class: 'hourglass', 'aria-hidden': 'true' }, '⧗'),
     ` ${place}`,
     ...(ahead > 0 ? [h('span', { class: 'queue', 'aria-hidden': 'true' }, ...dots)] : []),
@@ -309,7 +309,7 @@ function holderText(holder) {
 function lockFoot({ holder, queue = [] }) {
   const ahead = [holderText(holder), ...queue.map((n) => (n ? `#${n}` : 'a command'))].filter(Boolean);
   const text = ahead.join(' · ');
-  const words = ahead.length > 0 ? [h('b', {}, 'behind'), ` ${text}`] : ['next for the lock'];
+  const words = ahead.length > 0 ? [h('b', {}, 'behind'), ` ${text}`] : ['next in the queue'];
   return h('div', { class: 'node-foot lock-foot' }, h('span', { class: 'cut', title: `behind ${text}` }, ...words));
 }
 
@@ -325,7 +325,7 @@ export function phaseBar(pipeline, segments) {
   const cells = segments.map((segment) => h('i', { class: segment }));
   const shares = phasesOf(pipeline).map(({ kind }) => `${SHARES[kind] ?? 1}fr`);
   const columns = `grid-template-columns:${shares.join(' ')}`;
-  return h('span', { class: 'phases', 'aria-hidden': 'true', style: columns }, ...cells);
+  return h('span', { class: 'progress', 'data-parts': true, 'aria-hidden': 'true', style: columns }, ...cells);
 }
 
 /** The places of a ticket in progress, each with its `Part › Area` name and the link to its area; none when done. */

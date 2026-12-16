@@ -25,8 +25,8 @@
 }
 
 .pf h3 {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-body);
 }
 
 /* The marks: a check signed, an open ring changed, a dashed ring asking, a cross failing, a lock blocked. */
@@ -79,10 +79,10 @@
 .pf-rail {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 0;
   overflow: auto;
-  padding: 0.75rem 0.625rem 0.625rem;
+  padding: var(--space-3) var(--space-2) var(--space-2);
   border-right: 1px solid var(--line);
   background: var(--panel);
 }
@@ -90,13 +90,13 @@
 .pf-top {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .pf-top .back {
-  padding: 0 0.25rem;
+  padding: 0 var(--space-1);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-decoration: none;
 }
 
@@ -105,8 +105,8 @@
 }
 
 .pf-title {
-  padding: 0 0.25rem;
-  font-size: 0.875rem;
+  padding: 0 var(--space-1);
+  font-size: var(--text-section);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -114,49 +114,43 @@
 .pf-meta {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  padding-left: 0.25rem;
+  gap: var(--space-2);
+  padding-left: var(--space-1);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf-history {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   margin-left: auto;
   height: 1.5rem;
-  padding: 0 0.5rem;
-  font-size: 0.75rem;
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
 }
 
 .pf-history b {
   color: var(--text);
 }
 
-.pf-history[aria-pressed='true'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  color: var(--blue);
-}
-
 .pf-parts {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.125rem;
-  margin-top: 0.25rem;
+  gap: var(--space-half);
+  margin-top: var(--space-1);
 }
 
 .pf-row,
 .pf-sub {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   width: 100%;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border: 0;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: none;
   color: inherit;
   text-align: left;
@@ -176,7 +170,7 @@
   min-width: 0;
   margin-left: auto;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -197,19 +191,19 @@
 }
 
 .pf .pf-subs {
-  margin: 0 0 0.25rem 0.9375rem;
-  padding-left: 0.4375rem;
+  margin: 0 0 var(--space-1) var(--space-4);
+  padding-left: var(--space-2);
   border-left: 1px solid var(--line);
 }
 
 .pf-sub {
-  gap: 0.375rem;
+  gap: var(--space-2);
   height: 1.625rem;
 }
 
 .pf-sub .pf-count {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf-sub[data-kind='need'] .pf-word,
@@ -245,18 +239,18 @@
 .pf-foot {
   display: flex;
   flex-direction: column;
-  gap: 0.4375rem;
+  gap: var(--space-2);
 }
 
 .pf-next {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   width: 100%;
   height: 2rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border: 1px solid color-mix(in srgb, var(--blue) 60%, var(--line));
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--blue) 10%, var(--panel));
   color: var(--text);
   text-align: left;
@@ -276,16 +270,16 @@
 .pf-next .pf-word {
   margin-left: auto;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
 .pf-next kbd {
-  padding: 0 0.25rem;
+  padding: 0 var(--space-1);
   border: 1px solid var(--line);
-  border-radius: 0.1875rem;
+  border-radius: var(--radius-mark);
   color: var(--muted);
-  font: 0.6875rem var(--mono);
+  font: var(--text-label) var(--mono);
 }
 
 .pf-next.pf-none {
@@ -297,14 +291,14 @@
 .pf-gatebar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.1875rem;
+  gap: var(--space-half);
   height: 0.25rem;
-  margin-top: 0.25rem;
+  margin-top: var(--space-1);
   padding-top: 0;
 }
 
 .pf-gatebar i {
-  border-radius: 2px;
+  border-radius: var(--radius-mark);
   background: var(--line);
 }
 
@@ -319,16 +313,16 @@
 .pf-gate {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0.25rem 0.25rem 0;
+  padding: var(--space-1) var(--space-1) 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf-gate .pf-name {
   color: var(--text);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
@@ -339,9 +333,9 @@
 .pf-gate.pf-create {
   justify-content: center;
   height: 2rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--blue);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--blue);
   color: var(--on-solid);
 }
@@ -362,16 +356,16 @@
 .pf-head {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-height: 3.25rem;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   background: var(--canvas);
 }
 
 .pf-head h2 {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-section);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -379,7 +373,7 @@
 .pf-summary {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -388,111 +382,41 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
-.pf-chip {
-  --c: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  color: var(--c);
-  font-size: 0.75rem;
-  line-height: 1.375rem;
-  white-space: nowrap;
-}
-
-.pf-chip .pf-mark {
+/* The mark of a state in its chip takes the tone of the chip. */
+.chip .pf-mark {
   color: inherit;
 }
 
-.pf-chip[data-kind='signed'],
-.pf-chip[data-kind='done'] {
-  --c: var(--green);
-}
-
-.pf-chip[data-kind='changed'] {
-  --c: var(--amber);
-}
-
-.pf-chip[data-kind='asking'],
-.pf-chip[data-kind='waiting'],
-.pf-chip[data-kind='ready'] {
-  --c: var(--blue);
-}
-
-.pf-chip[data-kind='blocked'] {
-  --c: var(--grey);
-}
-
-.pf-link {
+/* A link of the plan; a button with this class is a ghost button of the shell, and the class only places it. */
+a.pf-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   color: var(--blue);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   white-space: nowrap;
 }
 
-button.pf-link {
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.pf-act,
 .pf-restore,
 .pf-undo,
 .pf-diff-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   white-space: nowrap;
-}
-
-.pf-seg {
-  display: inline-flex;
-  flex: none;
-}
-
-.pf-seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 1.75rem;
-  border-radius: 0;
-}
-
-.pf-seg button:first-child {
-  border-radius: 0.375rem 0 0 0.375rem;
-}
-
-.pf-seg button:last-child {
-  border-radius: 0 0.375rem 0.375rem 0;
-}
-
-.pf-seg button + button {
-  margin-left: -1px;
-}
-
-.pf-seg button[aria-pressed='true'] {
-  z-index: 1;
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  color: var(--blue);
 }
 
 .pf-work {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
-  gap: 1rem;
+  gap: var(--space-4);
   min-height: 0;
   overflow: hidden;
-  padding: 1rem;
+  padding: var(--space-4);
 }
 
 .pf-work[data-compare='takes'] {
@@ -502,7 +426,7 @@ button.pf-link {
 .pf-work > .pf-main {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   min-width: 0;
   min-height: 0;
   overflow: auto;
@@ -547,44 +471,15 @@ button.pf-link {
 .pf-side {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-width: 0;
   min-height: 0;
-}
-
-.pf-tabs {
-  display: flex;
-  flex: none;
-  gap: 1rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.pf-tabs button {
-  height: 1.875rem;
-  margin-bottom: -1px;
-  padding: 0 0.125rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: none;
-  color: var(--muted);
-}
-
-.pf-tabs button[aria-selected='true'] {
-  border-bottom-color: var(--blue);
-  color: var(--text);
-  font-weight: 600;
-}
-
-.pf-tabs small {
-  color: var(--muted);
-  font-weight: 400;
 }
 
 .pf-side-body {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 0;
   overflow: auto;
 }
@@ -592,10 +487,10 @@ button.pf-link {
 .pf-card {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.4375rem 0.625rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
@@ -625,15 +520,15 @@ button.pf-link {
 
 .pf-card-text span {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf .pf-diff {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
-  margin-top: 0.25rem;
-  font: 0.75rem/1.4 var(--mono);
+  gap: var(--space-half);
+  margin-top: var(--space-1);
+  font: var(--text-small)/1.4 var(--mono);
 }
 
 .pf-diff li {
@@ -647,13 +542,13 @@ button.pf-link {
   border: 0;
   background: none;
   color: var(--blue);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf-note {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf-restore {
@@ -663,15 +558,15 @@ button.pf-link {
 .pf-history-list {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .pf-history-list li {
-  padding: 0.4375rem 0.625rem;
+  padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .pf-history-list small {
@@ -682,13 +577,13 @@ button.pf-link {
 .pf-turns {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .pf-turn {
   display: grid;
   grid-template-columns: 7.375rem minmax(0, 1fr);
-  gap: 0.25rem 0.5rem;
+  gap: var(--space-1) var(--space-2);
   align-items: start;
 }
 
@@ -698,7 +593,7 @@ button.pf-link {
 
 .pf-who {
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -713,15 +608,15 @@ button.pf-link {
 .pf-rcpt {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   justify-self: start;
   height: 1.5rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line-soft);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
@@ -732,17 +627,17 @@ button.pf-link {
 
 .pf-undo {
   height: 1.375rem;
-  margin-left: 0.25rem;
-  padding: 0 0.375rem;
-  font-size: 0.75rem;
+  margin-left: var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--text-small);
 }
 
 /* ---- The ask bar: the chat of the part in focus. With the thread open beside it, the box alone. */
 .pf-dock {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  padding: 0.375rem 1rem 0.75rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-3);
   border-top: 1px solid var(--line);
   background: var(--panel);
 }
@@ -750,38 +645,38 @@ button.pf-link {
 .pf-dock-head {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 1.75rem;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf-dock-head > b {
   color: var(--text);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
   font-weight: 600;
 }
 
 .pf-dock-head .pf-link {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pf-turns.pf-last {
-  gap: 0.375rem;
+  gap: var(--space-2);
   max-height: 9rem;
   overflow: auto;
-  padding-bottom: 0.375rem;
+  padding-bottom: var(--space-2);
 }
 
 .pf-ask {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   height: 2.75rem;
-  padding: 0 0.5rem 0 0.625rem;
+  padding: 0 var(--space-2) 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.625rem;
+  border-radius: var(--radius-node);
   background: var(--canvas);
 }
 
@@ -798,23 +693,11 @@ button.pf-link {
   border-color: var(--blue);
 }
 
-.pf-scope {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-}
-
 /* ---- Interview as a thread: settled questions one line, the open one a card, the waiting ones dashed. */
 .pf-thread-stage {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
   width: 100%;
   max-width: 46rem;
 }
@@ -822,17 +705,17 @@ button.pf-link {
 .pf-questions {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .pf-q {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 2rem;
-  padding: 0 0.625rem;
+  padding: 0 var(--space-2);
   border: 1px solid transparent;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
 }
 
 .pf-q[data-status='settled'] {
@@ -847,14 +730,14 @@ button.pf-link {
 .pf-q[data-status='asking'] {
   flex-direction: column;
   align-items: stretch;
-  padding: 0.5rem 0;
+  padding: var(--space-2) 0;
 }
 
 .pf-qn {
   flex: none;
   min-width: 1.75rem;
   color: var(--muted);
-  font: 0.75rem var(--mono);
+  font: var(--text-small) var(--mono);
 }
 
 .pf-qtext {
@@ -876,39 +759,35 @@ button.pf-link {
 
 .pf-q .pf-word {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* ---- Code: the real Codebase map, the area switch moving its camera, the legend, and the files. */
 .pf-code {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .pf-code-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
 }
 
 .pf-strip {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-  font-size: 0.8125rem;
-}
-
-.pf-warn {
-  color: var(--amber);
+  gap: var(--space-2);
+  font-size: var(--text-body);
 }
 
 /* Under the map, its legend on one line. */
 .pf-code .lens-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-4);
   padding: 0;
   border: 0;
 }
@@ -921,16 +800,16 @@ button.pf-link {
   display: flex;
   flex-direction: column;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
 }
 
 .pf-file {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--space-2);
   min-height: 2rem;
-  padding: 0.25rem 0.625rem;
-  font-size: 0.8125rem;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-body);
 }
 
 .pf-file + .pf-file {
@@ -955,7 +834,7 @@ button.pf-link {
   min-width: 0;
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -963,24 +842,20 @@ button.pf-link {
 .pf-was {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   color: var(--amber);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: nowrap;
 }
 
 .pf-file .lens-num {
   min-width: 2.5rem;
   color: var(--muted);
-  font: 0.75rem var(--mono);
+  font: var(--text-small) var(--mono);
   text-align: right;
 }
 
 /* ---- The UI part (`plan-ui.mjs`): where in the UI, the screen in focus and its versions, the swipe, the kinds. */
-.pf-chip[data-kind='fail'] {
-  --c: var(--red);
-}
-
 .pu-head {
   position: relative;
 }
@@ -988,9 +863,9 @@ button.pf-link {
 .pu-crumbs {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-section);
   white-space: nowrap;
 }
 
@@ -1002,14 +877,14 @@ button.pf-link {
 .pu-pick {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 button.pu-pick {
-  padding: 0.125rem 0.375rem;
+  padding: var(--space-half) var(--space-2);
   border: 1px solid transparent;
   background: none;
   font: inherit;
@@ -1022,7 +897,7 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-caret {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pu-menu {
@@ -1032,20 +907,20 @@ button.pu-pick[aria-expanded='true'] {
   z-index: 5;
   min-width: 16rem;
   margin: 0;
-  padding: 0.25rem;
+  padding: var(--space-1);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 25%);
+  box-shadow: var(--shadow-float);
   list-style: none;
 }
 
 .pu-menu button {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   width: 100%;
-  padding: 0.375rem 0.5rem;
+  padding: var(--space-2) var(--space-2);
   border: 0;
   background: none;
   text-align: left;
@@ -1064,8 +939,8 @@ button.pu-pick[aria-expanded='true'] {
 .pu-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  font-size: 0.8125rem;
+  gap: var(--space-1);
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1074,15 +949,15 @@ button.pu-pick[aria-expanded='true'] {
   place-items: center;
   min-width: 1.75rem;
   height: 1.75rem;
-  padding: 0 0.25rem;
-  font-size: 1rem;
+  padding: 0 var(--space-1);
+  font-size: var(--text-title);
   line-height: 1;
 }
 
 .pu-stage {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .pu-figure {
@@ -1110,7 +985,7 @@ button.pu-pick[aria-expanded='true'] {
   width: 100%;
   height: auto;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
@@ -1118,10 +993,10 @@ button.pu-pick[aria-expanded='true'] {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.5rem;
-  margin-top: 0.5rem;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .pu-figure figcaption b {
@@ -1137,9 +1012,9 @@ button.pu-pick[aria-expanded='true'] {
 .pu-none {
   display: grid;
   place-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 14rem;
-  padding: 1rem;
+  padding: var(--space-4);
   border-style: dashed;
   color: var(--muted);
   text-align: center;
@@ -1153,21 +1028,21 @@ button.pu-pick[aria-expanded='true'] {
 .pu-compare {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .pu-compare-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-body);
 }
 
 .pu-compare-bar label {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .pu-compare-bar .pf-act {
@@ -1177,7 +1052,7 @@ button.pu-pick[aria-expanded='true'] {
 .pu-swipe {
   position: relative;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
@@ -1199,23 +1074,23 @@ button.pu-pick[aria-expanded='true'] {
 .pu-tags {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .pu-tag {
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: var(--radius-pill);
   background: var(--panel);
   color: var(--text);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 600;
   line-height: 1.375rem;
 }
 
 .pu-tag small {
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 400;
 }
 
@@ -1249,18 +1124,18 @@ button.pu-pick[aria-expanded='true'] {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  border: 2px solid var(--blue);
+  border: var(--bar) solid var(--blue);
   border-radius: 50%;
   background: var(--canvas);
   color: var(--blue);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* Components: one card per component, drawn alone. */
 .pu-comps {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 /* The component's mockup fills the width of its card, at the shape of a mockup, from its top. */
@@ -1273,7 +1148,7 @@ button.pu-pick[aria-expanded='true'] {
 /* A cropped one holds only its sheet: it shows whole, in the middle of the card, never larger than drawn. */
 .pu-comp .pu-png[data-fit='sheet'] {
   box-sizing: border-box;
-  padding: 0.5rem;
+  padding: var(--space-2);
   object-fit: scale-down;
   object-position: center;
   background: var(--canvas);
@@ -1282,10 +1157,10 @@ button.pu-pick[aria-expanded='true'] {
 .pu-comp {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.625rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
@@ -1301,20 +1176,20 @@ button.pu-pick[aria-expanded='true'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .pu-comp-meta h3 {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--text-section);
 }
 
 .pu-v {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
-.pu-comp-meta .pf-chip {
+.pu-comp-meta .chip {
   margin-left: auto;
 }
 
@@ -1322,23 +1197,23 @@ button.pu-pick[aria-expanded='true'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 /* Assets: one card per asset, its thumbnail, its name, what uses it and its state. */
 .pu-assets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .pu-asset {
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.625rem;
+  gap: var(--space-3);
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
@@ -1353,19 +1228,19 @@ button.pu-pick[aria-expanded='true'] {
   width: 3.5rem;
   height: 3.5rem;
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--blue);
-  font: 600 0.75rem var(--mono);
+  font: 600 var(--text-small) var(--mono);
 }
 
 .pu-asset-text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: var(--space-half);
   min-width: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .pu-asset-text b {
@@ -1377,7 +1252,7 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-asset-text code {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pu-asset-text span {
@@ -1388,32 +1263,32 @@ button.pu-pick[aria-expanded='true'] {
   color: var(--red);
 }
 
-.pu-asset .pf-chip {
+.pu-asset .chip {
   flex: none;
 }
 
 .pu-checked h3 {
-  margin: 0.5rem 0;
-  font-size: 0.875rem;
+  margin: var(--space-2) 0;
+  font-size: var(--text-section);
 }
 
 /* Colour: one table per mockup; the fixes under the row that fails. */
 .pu-colour {
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
 .pu-colour > summary {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   cursor: pointer;
 }
 
 .pu-colour > :not(summary) {
-  margin: 0 0.75rem 0.75rem;
+  margin: 0 var(--space-3) var(--space-3);
 }
 
 .lens-fix td {
@@ -1421,21 +1296,21 @@ button.pu-pick[aria-expanded='true'] {
 }
 
 .lens-fix td > * {
-  margin-right: 0.375rem;
+  margin-right: var(--space-2);
 }
 
 .lens-fix span {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 /* The facts of the screen in focus, in the Sign-off tab. */
 .pu-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.25rem 0.75rem;
+  gap: var(--space-1) var(--space-3);
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .pu-facts dt {
@@ -1450,25 +1325,25 @@ button.pu-pick[aria-expanded='true'] {
 .ph-table {
   width: 100%;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   border-spacing: 0;
   background: var(--panel);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .ph-table th {
-  padding: 0.5rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-align: left;
   text-transform: uppercase;
 }
 
 .ph-table td {
-  padding: 0.625rem 0.75rem;
+  padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--line-soft);
   vertical-align: middle;
 }
@@ -1510,12 +1385,6 @@ button.pu-pick[aria-expanded='true'] {
   white-space: nowrap;
 }
 
-.ph-by .orb {
-  display: inline-block;
-  margin-right: 0.375rem;
-  vertical-align: -0.125rem;
-}
-
 .ph-what small {
   color: var(--muted);
 }
@@ -1526,20 +1395,20 @@ button.pu-pick[aria-expanded='true'] {
 
 .ph-part {
   display: inline-block;
-  margin-right: 0.25rem;
-  padding: 0 0.375rem;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   line-height: 1.25rem;
 }
 
 .ph-part[data-signed] {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding-left: 0.25rem;
+  gap: var(--space-1);
+  padding-left: var(--space-1);
   color: var(--text);
 }
 
@@ -1557,34 +1426,21 @@ button.pu-pick[aria-expanded='true'] {
 }
 
 .ph .pf-diff ul {
-  padding-left: 1rem;
+  padding-left: var(--space-4);
   color: var(--muted);
 }
 
 .ph-tag {
-  --c: var(--blue);
-  display: inline-block;
-  margin-left: 0.5rem;
-  padding: 0 0.5rem;
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--c) 14%, transparent);
-  color: var(--c);
-  font-size: 0.75rem;
-  line-height: 1.25rem;
-  white-space: nowrap;
-}
-
-.ph-tag[data-kind='done'] {
-  --c: var(--green);
+  margin-left: var(--space-2);
 }
 
 .ph-foot {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--space-4);
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .ph-foot b {
@@ -1595,31 +1451,31 @@ button.pu-pick[aria-expanded='true'] {
 .ph-restores {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .ph-links {
   display: inline-flex;
-  gap: 0.75rem;
-  margin-left: 0.5rem;
+  gap: var(--space-3);
+  margin-left: var(--space-2);
 }
 
 .ph-versions ol {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.375rem;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
 }
 
 /* A version of a mockup is a card: its name and time, its tags, what it is, then Compare, Restore and Branch. */
 .ph-versions li {
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
-  padding: 0.5rem 0.75rem;
+  gap: var(--space-half);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
+  border-radius: var(--radius-node);
+  font-size: var(--text-body);
 }
 
 .ph-versions li[aria-current='true'] {
@@ -1633,7 +1489,7 @@ button.pu-pick[aria-expanded='true'] {
 .ph-versions .ph-vhead {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: var(--space-1);
   align-items: baseline;
 }
 
@@ -1649,18 +1505,10 @@ button.pu-pick[aria-expanded='true'] {
   margin-left: 0;
 }
 
-.ph-tag[data-kind='ready'] {
-  --c: var(--amber);
-}
-
-.ph-tag[data-kind='from'] {
-  --c: var(--muted);
-}
-
 /* A folded take keeps its versions: a dashed row with its badge, its name, how many versions, and Unfold. */
 .ph-versions li.ph-folded {
   flex-direction: row;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
   border-style: dashed;
   color: var(--muted);
@@ -1671,29 +1519,11 @@ button.pu-pick[aria-expanded='true'] {
 }
 
 .ph-versions .pu-track {
-  margin: 0.5rem 0;
+  margin: var(--space-2) 0;
 }
 
 .ph-parent {
   color: var(--muted);
-}
-
-/* On the light canvas a tinted chip leaves its text under 4.5:1: there it is an outline. */
-.pf .lens-guess {
-  --c: var(--amber);
-}
-
-:root[data-theme='light'] :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
-  background: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
-}
-
-/* The same when the system asks for light and the owner picked no theme. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']) :is(.pf-chip, .pf-scope, .ph-tag, .pf .lens-guess) {
-    background: none;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--blue)) 50%, transparent);
-  }
 }
 
 @media (width <= 60rem) {
@@ -1716,10 +1546,10 @@ button.pu-pick[aria-expanded='true'] {
   height: 1.25rem;
   box-sizing: border-box;
   border: 1px solid var(--line);
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   color: var(--text);
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   font-weight: 600;
 }
 
@@ -1736,15 +1566,15 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-takes {
   display: inline-flex;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .pu-take {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   height: 1.75rem;
-  padding: 0 0.25rem;
+  padding: 0 var(--space-1);
 }
 
 .pu-take[aria-pressed='true'] {
@@ -1763,12 +1593,12 @@ button.pu-pick[aria-expanded='true'] {
 .pu-folded {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
   height: 1.75rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border-style: dashed;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pu-folded-at .pu-menu {
@@ -1777,24 +1607,18 @@ button.pu-pick[aria-expanded='true'] {
   left: auto;
 }
 
-.pf-chip[data-kind='info'] {
-  --c: var(--blue);
-}
-
 .pu-branched .pf-glyph {
   width: 0.875rem;
   height: 0.875rem;
 }
 
-.pu-modes .pf-glyph,
 .pu-figure figcaption .pf-glyph {
   width: 0.875rem;
   height: 0.875rem;
 }
 
 .pu-close {
-  gap: 0.375rem;
-  color: var(--muted);
+  gap: var(--space-2);
 }
 
 .pu-figure figcaption .pf-link + .pf-link {
@@ -1806,19 +1630,19 @@ button.pu-pick[aria-expanded='true'] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   align-items: start;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .pu-take-card {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
-  padding: 0.625rem;
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .pu-take-card[data-state='drawing'] {
@@ -1828,7 +1652,7 @@ button.pu-pick[aria-expanded='true'] {
 .pu-take-card header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-height: 1.75rem;
 }
 
@@ -1846,7 +1670,7 @@ button.pu-pick[aria-expanded='true'] {
 .pu-label {
   color: var(--text);
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -1884,7 +1708,7 @@ button.pu-pick[aria-expanded='true'] {
 .pu-take-facts {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.25rem 1rem;
+  gap: var(--space-1) var(--space-4);
   margin: 0;
 }
 
@@ -1895,7 +1719,7 @@ button.pu-pick[aria-expanded='true'] {
 .pu-take-facts dd {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
   margin: 0;
 }
 
@@ -1903,7 +1727,7 @@ button.pu-pick[aria-expanded='true'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   margin-top: auto;
 }
 
@@ -1914,11 +1738,11 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-take-card footer .pf-note {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pu-takes-note {
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pu-takes-note b {
@@ -1930,26 +1754,27 @@ button.pu-pick[aria-expanded='true'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
   align-items: start;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .pu-takes-main {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   min-width: 0;
 }
 
 .pu-takes-side {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .pu-takes-side h3 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -1957,12 +1782,12 @@ button.pu-pick[aria-expanded='true'] {
 .pu-takes-row {
   display: grid;
   grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: 0.625rem;
-  padding: 0.5rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .pu-takes-row[aria-current='true'] {
@@ -1973,7 +1798,7 @@ button.pu-pick[aria-expanded='true'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.5rem;
+  gap: var(--space-1) var(--space-2);
   margin: 0;
 }
 
@@ -1990,14 +1815,14 @@ button.pu-pick[aria-expanded='true'] {
 .pu-overlay-box {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .pu-fader {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
+  gap: var(--space-2);
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -2009,7 +1834,7 @@ button.pu-pick[aria-expanded='true'] {
 .pu-overlay {
   position: relative;
   overflow: hidden;
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
 }
 
 .pu-overlay .pu-over {
@@ -2029,26 +1854,20 @@ button.pu-pick[aria-expanded='true'] {
   z-index: 6;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: var(--space-2);
   width: min(30rem, calc(100% - 2rem));
-  padding: 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 0.625rem;
-  background: var(--panel);
-  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
-  font-size: 0.8125rem;
+  padding: var(--space-4);
+  font-size: var(--text-body);
 }
 
 .pu-options header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .pu-options header .pf-link {
   margin-left: auto;
-  color: var(--muted);
-  font-size: 1rem;
 }
 
 .pu-options .pf-note {
@@ -2059,34 +1878,34 @@ button.pu-pick[aria-expanded='true'] {
   display: grid;
   grid-template-columns: 6rem minmax(0, 1fr);
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   color: var(--muted);
 }
 
-.pu-opt-row .pf-seg {
+.pu-opt-row .seg {
   justify-self: start;
 }
 
 .pu-opt-row input {
   height: 2rem;
-  padding: 0 0.5rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--canvas);
   color: var(--text);
   font: inherit;
 }
 
 .pu-opt-hint {
-  padding-left: 6.75rem;
-  font-size: 0.75rem;
+  padding-left: calc(3 * var(--space-8) + var(--space-3));
+  font-size: var(--text-small);
 }
 
 .pu-options footer {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding-top: 0.625rem;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--line);
 }
 
@@ -2097,7 +1916,7 @@ button.pu-pick[aria-expanded='true'] {
 
 .pu-est small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pu-options footer button {
@@ -2106,11 +1925,11 @@ button.pu-pick[aria-expanded='true'] {
 
 /* The track map of the History tab: a lane per take, a dot per version. */
 .pu-track {
-  margin: 0 0 0.75rem;
-  padding: 0.625rem;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2);
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  border-radius: var(--radius-node);
   background: var(--panel);
 }
 
@@ -2124,7 +1943,7 @@ button.pu-pick[aria-expanded='true'] {
   fill: var(--muted);
   stroke: none;
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 11px;
+  font-size: var(--text-label);
   font-weight: 700;
 }
 
@@ -2183,16 +2002,16 @@ button.pu-pick[aria-expanded='true'] {
 .pu-track-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.5rem;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .pu-track-key span {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .pu-track-key svg {

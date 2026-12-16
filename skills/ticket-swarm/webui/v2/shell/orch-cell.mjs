@@ -1,11 +1,13 @@
 // The orchestrator in Web UI v2: its cell in the hive, full or compact, and its mark.
 import { orb, tierBadge } from './marks.mjs';
 import { modelsOf } from './provider-mark.mjs';
+import { failureOf, refusalWords } from './failure.mjs';
 
 /** How many compact cells the Map shows. */
 const SHOWN = 3;
 
-const STATUS = { turn: 'taking a turn', idle: 'idle', stopped: 'stopped', dead: 'ended with no result' };
+/** What the cell of an orchestrator says of each of its states. */
+export const STATUS = { turn: 'taking a turn', idle: 'idle', stopped: 'stopped', dead: 'ended with no result' };
 
 /** The error of the last Bring back of each parent. */
 const refused = new Map();
@@ -57,10 +59,10 @@ async function bringBack({ parent }, redraw) {
     });
     if (!response.ok) {
       const { error } = await response.json();
-      refused.set(parent, error);
+      refused.set(parent, refusalWords(error));
     }
   } catch (error) {
-    refused.set(parent, error.message);
+    refused.set(parent, failureOf(error));
   }
   redraw();
 }

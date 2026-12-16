@@ -3,81 +3,51 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
 }
 
 .insights-head h1 {
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: var(--text-title);
 }
 
 .insights-head .table-toggle {
   margin-left: auto;
 }
 
-.table-toggle[aria-pressed='true'] {
-  border-color: var(--blue);
-  box-shadow: inset 0 -2px var(--blue);
-}
-
-.seg {
-  display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-}
-
-.seg a {
-  padding: 0.25rem 0.75rem;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.seg a + a {
-  border-left: 1px solid var(--line);
-}
-
-.seg a[aria-current='true'] {
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: inset 0 -2px var(--blue);
-}
-
 .insights {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21rem;
   align-items: start;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
 }
 
 .insights-main {
   display: grid;
   align-content: start;
-  gap: 1rem;
+  gap: var(--space-4);
   min-width: 0;
 }
 
 /* The Retro card: what the last retro read, then its lessons. */
-.retro .retro-read,
-.retro .retro-error {
-  padding: 0.625rem 0.875rem;
+.retro .retro-read {
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .retro .retro-error {
-  color: var(--red);
+  margin: var(--space-3);
 }
 
 .lesson {
   display: grid;
-  gap: 0.375rem;
-  padding: 0.75rem 0.875rem;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .lesson + .lesson {
@@ -87,44 +57,39 @@
 .lesson h3 {
   flex: 1;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-body);
 }
 
 .lesson p,
-.lesson-done {
+.lesson-done,
+.lesson-scope {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .lesson-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  gap: var(--space-2);
 }
 
 .lesson-row .grow {
   flex: 1;
 }
 
-.lesson button.accent {
-  border-color: transparent;
-  background: var(--blue);
-  color: #fff;
-}
-
 .lesson-change {
   display: grid;
-  gap: 0.375rem;
-  padding: 0.5rem;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 0.375rem;
+  border-radius: var(--radius-control);
   background: var(--raised);
 }
 
 .lesson-change pre {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -155,16 +120,16 @@
   --series: var(--muted);
 }
 
-.insights [data-model='haiku'] {
-  --series: var(--haiku);
+.insights [data-tier='tier-1'] {
+  --series: var(--tier-1);
 }
 
-.insights [data-model='sonnet'] {
-  --series: var(--sonnet);
+.insights [data-tier='tier-2'] {
+  --series: var(--tier-2);
 }
 
-.insights [data-model='opus'] {
-  --series: var(--opus);
+.insights [data-tier='tier-3'] {
+  --series: var(--tier-3);
 }
 
 .insights [data-provider] {
@@ -181,83 +146,45 @@
 
 .insights .plan-usage {
   display: grid;
-  gap: 0.625rem;
+  gap: var(--space-2);
 }
 
 .insights .plan-usage p {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .insights .plan-usage-track {
   height: 0.5rem;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   background: var(--line-soft);
 }
 
 .insights .plan-usage-track i {
   display: block;
   height: 100%;
-  border-radius: 0.25rem;
+  border-radius: var(--radius-mark);
   background: var(--series);
 }
 
 .insights .plan-usage small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .viz-extra {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .tiles {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.tile,
-.viz-card {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--panel);
-}
-
-.tile {
-  padding: 0.75rem 0.875rem;
-}
-
-.tile h2 {
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 400;
-}
-
-.tile strong {
-  display: block;
-  margin: 0.25rem 0;
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-
-.tile p {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.tile .good {
-  color: var(--green);
-}
-
-.tile .bad {
-  color: var(--red);
+  gap: var(--space-3);
 }
 
 .row-top,
@@ -265,53 +192,44 @@
 .row-search {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .row-low {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
 }
 
-.viz-card {
+/* A card of a chart (a .card of the shell): its body fills it, and the head puts its switch at the right. */
+.insights .card {
   display: flex;
   flex-direction: column;
 }
 
-.viz-card > header {
-  display: flex;
+.insights .card > header {
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.625rem 0.875rem;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.viz-card h2 {
-  font-size: 0.8125rem;
 }
 
 .viz-body {
   display: grid;
   flex: 1;
   align-content: start;
-  gap: 0.625rem;
+  gap: var(--space-2);
   overflow-x: auto;
-  padding: 0.875rem;
+  padding: var(--space-4);
 }
 
-.viz-empty,
 .viz-note,
 .viz-key {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .viz-legend {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .viz-legend li::before {
@@ -319,16 +237,16 @@
   display: inline-block;
   width: 0.625rem;
   height: 0.625rem;
-  margin-right: 0.3rem;
-  border-radius: 0.125rem;
+  margin-right: var(--space-1);
+  border-radius: var(--radius-mark);
   background: var(--series);
 }
 
 /* Columns: the plot is 11rem high; the labels sit below it. */
 .columns {
   display: flex;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
 }
 
 .y-axis {
@@ -336,7 +254,7 @@
   width: 2.5rem;
   height: 11rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .y-axis span {
@@ -348,7 +266,7 @@
 .insights .columns ol {
   display: flex;
   flex: 1;
-  gap: 0.25rem;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -362,9 +280,9 @@
 
 .columns li > span {
   height: 1.25rem;
-  padding-top: 0.25rem;
+  padding-top: var(--space-1);
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
   white-space: nowrap;
 }
 
@@ -390,35 +308,35 @@
 
 /* A surface gap between two segments, and a round data end. */
 .columns .stack i + i {
-  border-bottom: 2px solid var(--panel);
+  border-bottom: var(--bar) solid var(--panel);
   background-clip: padding-box;
 }
 
 .columns .stack i:last-child {
-  border-radius: 0.25rem 0.25rem 0 0;
+  border-radius: var(--radius-mark) var(--radius-mark) 0 0;
 }
 
 .columns.single .stack b {
-  margin-bottom: 0.25rem;
-  font-size: 0.75rem;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-small);
 }
 
 .bars {
   display: grid;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
 .bars p {
   display: flex;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 
 .bars i {
   display: block;
   height: 0.375rem;
-  border-radius: 0 0.25rem 0.25rem 0;
+  border-radius: 0 var(--radius-mark) var(--radius-mark) 0;
   background: var(--blue);
 }
 
@@ -429,26 +347,15 @@
 }
 
 .matrix th {
-  padding: 0.125rem;
+  padding: var(--space-half);
   text-align: center;
 }
 
 .matrix td div {
-  padding: 0.5rem 0;
-  border-radius: 0.25rem;
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-mark);
   background: color-mix(in srgb, var(--blue) var(--heat), var(--panel));
   font-weight: 600;
-}
-
-.model-chip {
-  display: inline-block;
-  padding: 0 0.375rem;
-  border: 1px solid var(--series);
-  border-radius: 0.25rem;
-  background: color-mix(in srgb, var(--series) 12%, transparent);
-  color: color-mix(in srgb, var(--series) 65%, var(--text));
-  font-size: 0.75rem;
-  font-weight: 400;
 }
 
 .sr-only {
@@ -462,7 +369,7 @@
 
 .dots {
   display: grid;
-  gap: 0.25rem;
+  gap: var(--space-1);
 }
 
 .dots li,
@@ -470,14 +377,14 @@
   display: grid;
   grid-template-columns: 5rem minmax(0, 1fr);
   align-items: center;
-  gap: 0.75rem;
-  padding-right: 0.75rem;
+  gap: var(--space-3);
+  padding-right: var(--space-3);
 }
 
 .dots li > span {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-small);
   text-align: right;
   text-overflow: ellipsis;
 }
@@ -515,7 +422,7 @@
   grid-column: 2;
   height: 1rem;
   color: var(--muted);
-  font-size: 0.6875rem;
+  font-size: var(--text-label);
 }
 
 .x-axis span {
@@ -531,7 +438,7 @@
 
 .viz-table th,
 .viz-table td {
-  padding: 0.25rem 0.5rem;
+  padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--line-soft);
   text-align: right;
 }
@@ -546,20 +453,7 @@
 
 .viz-table thead th {
   color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.viz-tip {
-  position: fixed;
-  z-index: 10;
-  max-width: 20rem;
-  padding: 0.375rem 0.625rem;
-  border: 1px solid var(--line);
-  border-radius: 0.375rem;
-  background: var(--raised);
-  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 25%);
-  font-size: 0.75rem;
-  pointer-events: none;
+  font-size: var(--text-small);
 }
 
 @media (width < 1100px) {

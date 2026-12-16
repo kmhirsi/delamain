@@ -3,11 +3,13 @@
 // SPEC section 5.3. The Brief tab also edits a ticket that has not started (`POST /ticket/edit`) and fixes its warnings.
 import { codeLink } from './branches.mjs';
 import { h } from '../../shell/dom.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from '../plan/plan-ticket.mjs';
 import { TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
 import { timeline } from './timeline.mjs';
 import { uiCheckTab } from './ui-check-tab.mjs';
+import { failureOf } from '../../shell/failure.mjs';
 
 const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
 const UI_TAB = 'UI check';
@@ -38,7 +40,7 @@ async function read({ key, n }) {
     const data = await response.json();
     return response.ok ? data : { error: data.error };
   } catch (error) {
-    return { error: error.message };
+    return { error: failureOf(error) };
   }
 }
 
@@ -159,7 +161,7 @@ function field(open, name, label, control) {
 
 /** The edit mode of the Brief tab, with the fields of the draft editor. */
 function editor(open, at) {
-  const models = TICKET_MODELS.map((m) => h('option', { value: m }, m));
+  const models = TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m)));
   const unset = open.was.model ? null : h('option', { value: '' }, 'Not set');
   const cancel = () => {
     edits.delete(at.id);
@@ -178,7 +180,7 @@ function editor(open, at) {
       { class: 'muted' },
       'Save writes the title, text, planned model and blockers to GitHub. Edit goes away once a stage starts.',
     ),
-    open.error ? h('p', { class: 'edit-error', role: 'alert' }, open.error) : null,
+    open.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, open.error) : null,
     h(
       'div',
       { class: 'edit-buttons' },
@@ -199,7 +201,11 @@ function warningBar(list = []) {
   if (list.length === 0) {
     return null;
   }
-  return h('ul', { class: 'ticket-warnings', 'aria-label': 'Warnings' }, ...list.map((w) => h('li', {}, w.text)));
+  return h(
+    'ul',
+    { class: 'banner ticket-warnings', 'aria-label': 'Warnings' },
+    ...list.map((w) => h('li', {}, w.text)),
+  );
 }
 
 function editButton(b, at) {
@@ -270,7 +276,7 @@ function brief({ brief: b }, at) {
     b.error ? note(b.error) : null,
     part('Ticket', prose(b.body, 'No text.')),
     part('Acceptance', items.length > 0 ? h('ul', { class: 'accept' }, ...items) : note('None')),
-    part('Test seam', prose(b.seam, 'None')),
+    part('Where to test', prose(b.seam, 'None')),
     part('Blocked by', ticketLinks(b.blockedBy, at)),
     part('Blocks', ticketLinks(b.blocks, at)),
   ];
@@ -288,7 +294,9 @@ function diff({ diff: d }) {
     return [note('No diff: the ticket has no integration branch and no commit.')];
   }
   const lines = d.text.split('\n').map((line) => h('span', { 'data-kind': lineKind(line) }, `${line}\n`));
-  const cut = d.cut ? h('p', { class: 'cut-note' }, 'The diff is cut: only the first 2000 lines show.') : null;
+  const cut = d.cut
+    ? h('p', { class: 'banner cut-note', 'data-size': 'line' }, 'The diff is cut: only the first 2000 lines show.')
+    : null;
   return [cut, h('pre', { class: 'diff', tabindex: '0' }, ...lines)];
 }
 
@@ -337,7 +345,7 @@ function uiCheck(_detail, at) {
         uiChecks.set(at.id, data);
         show(data);
       } catch (error) {
-        body.replaceChildren(note(error.message));
+        body.replaceChildren(note(failureOf(error)));
       }
     })();
   }
@@ -364,7 +372,11 @@ function tabBar(redraw, feature, ui) {
     };
     const button = h('button', props, text);
     if (name === UI_TAB && ui.failed > 0) {
-      button.replaceChildren(name, ' ', h('span', { class: 'badge', 'data-badge': 'ui-check' }, String(ui.failed)));
+      button.replaceChildren(
+        name,
+        ' ',
+        h('span', { class: 'badge', 'data-tone': 'red', 'data-badge': 'ui-check' }, String(ui.failed)),
+      );
     }
     button.addEventListener('click', () => {
       chosen = name;
