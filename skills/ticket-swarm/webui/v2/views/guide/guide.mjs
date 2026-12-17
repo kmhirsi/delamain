@@ -340,6 +340,17 @@ function uxSection() {
       ['Capture', 'Frames, coverage, interactions', code('.claude/journeys/')],
       ['UX view', 'Places and the ways between them', sub('Load times from the benchmark')],
     ]),
+    flow('How another repo is walked', [
+      ['Find the app', 'Vite, Next.js, Astro, Flask, FastAPI or static pages', code('package.json')],
+      ['Start it', 'Its own dev server, on a free port', sub('Stopped when the walk ends')],
+      [
+        'Walk',
+        'Every route, then every control, breadth first',
+        sub('Saves and sends held back, outside sites blocked'),
+      ],
+      ['Capture', 'The walk again in the 3 other variants', code('<repo>/.claude/journeys/')],
+      ['UX view', 'Places, ways, and what the walk found', sub('A banner for skipped controls, errors, a login')],
+    ]),
     h(
       'div',
       { class: 'gd-two' },
@@ -371,8 +382,8 @@ function uxSection() {
         'What it cannot see',
         list('no', [
           'A place no story walks. Coverage counts the places reached against the places the app has.',
-          'Real data: every frame is of the demo repo.',
-          "Any app but Delamain's own Web UI, today.",
+          'Real data: here every frame is of the demo repo, and elsewhere saves and sends are held back.',
+          'Behind a login, in another repo: the walk does not sign in.',
           'Anything that happened after the last capture.',
         ]),
       ),
@@ -427,20 +438,25 @@ const mark = (text, no) => h('span', { class: 'gd-mark', 'data-no': no ? '' : nu
 
 const limits = () => [
   ['Reads', ['Code and git history'], ['The running app'], ['Style code']],
-  ['Any repo', [mark('Yes')], [mark('Delamain only, today', true)], [mark('Yes')]],
-  ['Runs the app', [mark('No', true)], [mark('Yes, on a demo repo')], [mark('No', true)]],
+  ['Any repo', [mark('Yes')], [mark('Yes, with a web app')], [mark('Yes')]],
+  ['Runs the app', [mark('No', true)], [mark('Yes'), ' on a demo repo here, as it is elsewhere'], [mark('No', true)]],
   [
     'Uses an agent',
     [tier3, ' once, for the first map'],
     [mark('No', true), ' a stand-in plays the agents'],
     [mark('No', true)],
   ],
-  ['Needs you', [dot, 'Approve the map and the stories'], [dot, 'Approve the stories'], ['Nothing']],
+  [
+    'Needs you',
+    [dot, 'Approve the map and the stories'],
+    [dot, 'Approve the stories here; nothing elsewhere'],
+    ['Nothing'],
+  ],
   ['Kept fresh by', ['Every commit, by code'], ['A re-capture after a feature lands'], ['Read again per commit']],
   [
     'Blind to',
     ['Design judgement: is an interface the right one'],
-    ['Any place no story walks; real data'],
+    ['Any place no walk reaches; behind a login; real data'],
     ['Pixels: contrast as drawn, text inside components, layout on a phone'],
   ],
 ];
@@ -480,7 +496,7 @@ function limitsSection() {
     banner(
       null,
       'UI reads the code, not the pages',
-      'Until the Journeys can walk any repo, the design spec cannot see a page: its contrast is of the colours the code pairs, not of what a browser draws.',
+      'The design spec reads the code: its contrast is of the colours the code pairs, not of what a browser draws. The frames of a walk show what is drawn.',
     ),
   );
 }

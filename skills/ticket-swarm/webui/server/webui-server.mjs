@@ -320,7 +320,7 @@ function watchSwarm(root, changed) {
   return () => watcher.close();
 }
 
-async function parts({ root, exec, spawn, kill, home, quit, journeysGit }) {
+async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journeysOwn }) {
   const source = await dataSource(root);
   let hub = null;
   const turnEnded = () => {
@@ -368,6 +368,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit }) {
       home,
       quit,
       journeysGit,
+      journeysOwn,
     }),
   };
 }

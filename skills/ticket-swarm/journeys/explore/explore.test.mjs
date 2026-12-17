@@ -1,0 +1,227 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { VARIANTS } from '../targets.mjs';
+import { kindOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
+import { appsOf, foldersOf } from './detect.mjs';
+import { DANGER, lockFlags } from './explore.mjs';
+import { budgetOf, cleanRoute, routesIn, routesOf } from './routes.mjs';
+
+const repo = (t, files) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'explore-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    writeFileSync(path.join(root, name), typeof text === 'string' ? text : JSON.stringify(text));
+  }
+  return root;
+};
+
+const bin = process.platform === 'win32' ? '.cmd' : '';
+
+void test('appsOf finds a Vite app in a workspace folder and starts it on the port it is given', (t) => {
+  const root = repo(t, {
+    'package.json': { name: 'mono', devDependencies: { typescript: '5' } },
+    'apps/web/package.json': { name: 'web', devDependencies: { vite: '6' } },
+    'apps/web/index.html': '<!doctype html>',
+    [`node_modules/.bin/vite${bin}`]: '',
+  });
+  assert.deepEqual(foldersOf(root), ['.', 'apps/web']);
+  const [app] = appsOf(root);
+  assert.equal(app.dir, 'apps/web');
+  assert.equal(app.framework, 'Vite');
+  assert.equal(app.missing, null);
+  const run = app.command('4173');
+  assert.match(run.file, /vite(?:\.cmd)?$/u);
+  assert.deepEqual(run.args, ['--port', '4173', '--strictPort', '--host', '127.0.0.1']);
+});
+
+void test('appsOf names a missing install instead of starting nothing', (t) => {
+  const root = repo(t, { 'package.json': { name: 'site', dependencies: { next: '15' } } });
+  const [app] = appsOf(root);
+  assert.equal(app.framework, 'Next.js');
+  assert.match(app.missing, /no node_modules/u);
+});
+
+void test('appsOf finds Flask and plain static pages, and nothing in an empty repo', (t) => {
+  const flask = repo(t, { 'app.py': 'from flask import Flask\napp = Flask(__name__)\n' });
+  const [one] = appsOf(flask);
+  assert.equal(one.framework, 'Flask');
+  assert.deepEqual(one.command('5001').args, ['-m', 'flask', '--app', 'app', 'run', '--port', '5001']);
+  const pages = repo(t, { 'docs/index.html': '<!doctype html>' });
+  assert.deepEqual(
+    appsOf(pages).map((app) => [app.dir, app.kind]),
+    [['docs', 'static']],
+  );
+  assert.deepEqual(appsOf(repo(t, { 'README.md': '# Notes' })), []);
+});
+
+void test('cleanRoute keeps plain pages and drops parameters, files and API paths', () => {
+  assert.equal(cleanRoute('settings/'), '/settings');
+  assert.equal(cleanRoute('/about?tab=1'), '/about');
+  assert.equal(cleanRoute('#/cards'), '#/cards');
+  assert.equal(cleanRoute('/users/:id'), null);
+  assert.equal(cleanRoute('/blog/[slug]'), null);
+  assert.equal(cleanRoute('/logo.svg'), null);
+  assert.equal(cleanRoute('/api/items'), null);
+});
+
+void test('routesIn reads routes from router tables, links and server decorators', () => {
+  const text = [
+    "const routes = [{ path: '/decks' }, { path: '/decks/:id' }];",
+    '<Route path="/settings" element={<Settings />} />',
+    "createRoute('/play')",
+    '<a href="/help">Help</a>',
+    "navigate('/login')",
+    "@app.get('/health')",
+  ].join('\n');
+  assert.deepEqual(routesIn(text).toSorted(), ['/decks', '/health', '/help', '/login', '/play', '/settings']);
+});
+
+void test('routesOf reads file routes and leaves out tests and the first page', (t) => {
+  const root = repo(t, {
+    'src/pages/index.astro': '',
+    'src/pages/about.astro': '',
+    'src/pages/blog/[slug].astro': '',
+    'src/app.test.js': "navigate('/hidden')",
+    'src/nav.js': "navigate('/contact')",
+  });
+  assert.deepEqual(routesOf(root), { routes: ['/about', '/contact'], files: 4 });
+});
+
+void test('budgetOf grows with the app and stays inside its bounds', () => {
+  const small = budgetOf({ routes: 0, files: 10 });
+  assert.equal(small.states, 24);
+  assert.equal(small.seconds, 150);
+  assert.equal(small.depth, 3);
+  assert.equal(small.perRoot, 24);
+  const large = budgetOf({ routes: 40, files: 5000 });
+  assert.equal(large.states, 200);
+  assert.equal(large.seconds, 1200);
+  assert.equal(large.depth, 2);
+  assert.equal(large.danger, 30);
+  assert.equal(budgetOf({ routes: 2, files: 100, slow: 3 }).seconds, budgetOf({ routes: 2, files: 100 }).seconds * 3);
+});
+
+void test('DANGER marks controls that could change data, and leaves the rest', () => {
+  for (const label of ['Delete deck', 'Log out', 'Sign out', 'Send', 'Buy now']) {
+    assert.match(label, DANGER);
+  }
+  for (const label of ['Decks', 'Open settings', 'Sender address', 'Next']) {
+    assert.doesNotMatch(label, DANGER);
+  }
+});
+
+const box = { x: 0.1, y: 0.1, w: 0.1, h: 0.05 };
+const explored = {
+  states: [
+    {
+      index: 0,
+      route: '/',
+      heading: 'Home',
+      dialog: '',
+      title: 'App',
+      parent: null,
+      root: '/',
+      via: null,
+      file: 'explore/000.jpg',
+      walk: { route: '/', presses: [] },
+      controls: [],
+    },
+    {
+      index: 1,
+      route: '/',
+      heading: 'Home',
+      dialog: 'New deck',
+      title: 'App',
+      parent: 0,
+      root: '/',
+      via: { tag: 'button', label: 'New', nth: 0, box },
+      file: 'explore/001.jpg',
+      walk: { route: '/', presses: [{ tag: 'button', label: 'New', nth: 0 }] },
+      controls: [],
+    },
+    {
+      index: 2,
+      route: '/settings',
+      heading: 'Settings',
+      dialog: '',
+      title: 'App',
+      parent: null,
+      root: '/settings',
+      via: null,
+      file: 'explore/002.jpg',
+      walk: { route: '/settings', presses: [] },
+      controls: [],
+    },
+  ],
+};
+
+void test('walkOf names each place and keeps one story per start', () => {
+  assert.equal(slugOf('New deck!', new Set(['new-deck'])), 'new-deck-2');
+  assert.equal(nameOf({ heading: '', dialog: '', title: '', route: '/' }), 'Start');
+  assert.equal(kindOf({ dialog: 'x' }, null), 'dialog');
+  assert.equal(kindOf({ route: '/', expanded: true }, { route: '/' }), 'panel');
+  const walk = walkOf(explored);
+  assert.deepEqual(
+    walk.places.map((place) => [place.id, place.kind]),
+    [
+      ['home', 'view'],
+      ['new-deck', 'dialog'],
+      ['settings', 'view'],
+    ],
+  );
+  assert.deepEqual(
+    walk.stories.map((story) => [story.id, story.places.length]),
+    [
+      ['visit-start', 2],
+      ['visit-settings', 1],
+    ],
+  );
+});
+
+void test('mapsOf draws the way pressed between places, and the stamp lists what was reached', () => {
+  const walk = walkOf(explored);
+  const seen = new Map(
+    walk.places.map((place) => [
+      place.id,
+      {
+        shot: place.state.file,
+        via: place.state.via,
+        controls: [
+          { box, label: 'New' },
+          { box, label: 'Help' },
+        ],
+      },
+    ]),
+  );
+  const maps = mapsOf(walk, { [VARIANTS[0].key]: { seen, size: { width: 1280, height: 800 } } });
+  const map = maps.maps[VARIANTS[0].key];
+  assert.deepEqual(
+    map.edges.map((edge) => edge.key),
+    ['home>new-deck'],
+  );
+  const home = map.places.find((place) => place.id === 'home');
+  assert.deepEqual(
+    home.spots.map((spot) => [spot.label, spot.to]),
+    [['New', 'new-deck']],
+  );
+  assert.deepEqual(
+    home.gaps.map((gap) => gap.label),
+    ['Help'],
+  );
+  assert.ok(map.stories.every((story) => story.base === 'explore'));
+  const stamp = stampOf({ maps, folder: 'apps/web/', commit: 'abc', at: 'now' });
+  assert.deepEqual(stamp.places, { home: ['apps/web/'], 'new-deck': ['apps/web/'], settings: ['apps/web/'] });
+  assert.deepEqual(stamp.stories['visit-start'].places, ['home', 'new-deck']);
+});
+
+void test('lockFlags starts a second Vite beside the owner dev server only when Vite asks for it', () => {
+  const held =
+    'error when starting dev server:\nFound another Vite dev process for this project at http://localhost:5199/ (PID 27420). Pass --bypass-lock to bypass this check.';
+  assert.deepEqual(lockFlags(held), ['--bypass-lock']);
+  assert.equal(lockFlags('Error: Port 5173 is already in use'), null);
+  assert.equal(lockFlags(''), null);
+});

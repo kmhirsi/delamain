@@ -298,14 +298,32 @@ async function healthRun({ runHealth, changed }, { req, res }) {
 }
 
 export function pageRoutes(options) {
-  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home, quit, journeysGit } = options;
+  const {
+    root,
+    exec = swarmExec(root),
+    orch,
+    health,
+    changed,
+    saved,
+    spawn,
+    home,
+    quit,
+    journeysGit,
+    journeysOwn,
+  } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
-  const journeys = journeyRoutes({ root, spawn, changed, ...(journeysGit ? { git: journeysGit } : {}) });
+  const journeys = journeyRoutes({
+    root,
+    spawn,
+    changed,
+    ...(journeysGit ? { git: journeysGit } : {}),
+    ...(journeysOwn === undefined ? {} : { own: journeysOwn }),
+  });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
     '/ticket/ui-check/accept': uiAccept({ root, changed }),

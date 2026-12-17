@@ -20,6 +20,8 @@ const SCRIPTS = {
   design: path.join(PKG_ROOT, 'skills', 'design-spec', 'spec.mjs'),
 };
 
+const EXPLORE = path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'explore', 'explore.mjs');
+
 const ICONS = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP' };
 
 function printHelp() {
@@ -32,6 +34,7 @@ Usage:
   delamain board <args...>     Read or update the GitHub Projects board
   delamain check [args...]     Run repo coding-standards gates
   delamain journeys [story...] Build the journeys of the Web UI: shots and clips on a demo repo
+  delamain journeys --repo <dir>  Walk another repo's web app and map its screens into <dir>/.claude/journeys
   delamain design [repo]       Read a repo's design spec from its code, grade it, write docs/design
   delamain init [options]      Install agent skills (Claude Code, Antigravity) into a repo
   delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
@@ -137,7 +140,10 @@ if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
 } else if (cmd === 'setup') {
   await runSetup(rest);
 } else if (Object.hasOwn(SCRIPTS, cmd)) {
-  forward(SCRIPTS[cmd], rest);
+  forward(
+    cmd === 'journeys' && rest.some((arg) => arg === '--repo' || arg.startsWith('--repo=')) ? EXPLORE : SCRIPTS[cmd],
+    rest,
+  );
 } else {
   console.error(`Unknown command: ${cmd}\n`);
   printHelp();

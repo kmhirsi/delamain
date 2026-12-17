@@ -21,6 +21,10 @@
       "reason": "The design-spec reader itself"
     },
     {
+      "match": "skills/ticket-swarm/journeys/explore/**",
+      "reason": "The explorer: its report page is written into the repo it walks, not the Web UI"
+    },
+    {
       "match": "**/agent-test-dom.mjs",
       "reason": "Test DOM"
     }
