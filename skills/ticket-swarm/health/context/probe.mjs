@@ -131,6 +131,7 @@ async function runOnce(options) {
     input: input(text),
     timeoutMs: options.timeoutMs ?? PROBE_TIMEOUT_MS,
     env: providerEnv(adapter, undefined),
+    onOut: options.onOut,
   });
   const stream = adapter.readStream(r.out ?? '');
   const at = new Date().toISOString();

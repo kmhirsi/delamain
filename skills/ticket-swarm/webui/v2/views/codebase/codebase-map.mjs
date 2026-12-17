@@ -3,6 +3,7 @@ import { failureOf, refusalWords } from '../../shell/failure.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { countChips } from './codebase-draft.mjs';
 import { hashOf } from './codebase-focus.mjs';
+import { discardRun, runEnded, runStarted } from './codebase-runs.mjs';
 
 const DOCS = {
   map: {
@@ -109,7 +110,9 @@ async function send(name, dryRun, remark = '') {
   const reading = remark ? 'The agent is redrafting with your remark…' : doc.reading;
   Object.assign(state, { busy: true, failed: false, note: dryRun ? reading : doc.writing });
   paint();
+  runStarted();
   const answer = await ask(doc.route, { mode: state.mode, dryRun, ...(remark ? { remark } : {}) });
+  runEnded();
   state.busy = false;
   if (answer.error) {
     Object.assign(state, { note: answer.error, failed: true });
@@ -142,6 +145,14 @@ function start(name, mode) {
     void send(name, true);
   }
 }
+
+export function joinRun(name, mode) {
+  if (DOCS[name] && !runs[name].busy && runs[name].diff === null) {
+    start(name, mode);
+  }
+}
+
+export const hasDraft = (name) => runs[name]?.diff != null;
 
 function action(label, act, disabled = false) {
   const el = h('button', { type: 'button', disabled }, label);
@@ -194,6 +205,7 @@ function proposal(name) {
     Object.assign(state, { diff: null, notes: '', note: '', failed: false, remark: '' });
     setDraft(name, null);
     paint();
+    void discardRun(name);
   };
   const remark = DOCS[name].remarks ? remarkOf(name) : null;
   return [

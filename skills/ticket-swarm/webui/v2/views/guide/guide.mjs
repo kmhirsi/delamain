@@ -512,7 +512,7 @@ export const OWN = [
   [
     '.claude/swarm/',
     'Execution, Health, Architecture',
-    'Each run: logs, rounds and proofs; the caches',
+    'Each run: logs, rounds and proofs; the map and stories draft runs; the caches',
     '10 to 70 MB a feature',
   ],
   ['.claude/journeys/', 'UX', 'Each walk: frames, the map of places, the report', 'Reported after each walk'],
