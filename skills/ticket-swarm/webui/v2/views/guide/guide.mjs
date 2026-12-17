@@ -306,6 +306,7 @@ function architectureSection() {
           'Uses around an interface, forbidden uses, cycles',
           'Files that change together but never import each other',
           'Missing tests and line coverage, when you measure it',
+          'Wires from JS, TS and Python imports, path aliases and workspace packages included; files in other languages get no wires',
         ]),
         h('h4', { class: 'gd-h4' }, 'Only a review can judge'),
         list('no', [
