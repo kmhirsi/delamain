@@ -103,6 +103,7 @@ export async function dropTrees(root) {
           removeTree(root, dir),
     ),
   );
+  rmSync(path.join(treesOf(root), String(process.pid)), { recursive: true, force: true });
 }
 
 function foldersOf(dir) {

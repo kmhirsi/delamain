@@ -82,6 +82,7 @@ test(`only ${TREES_KEPT} trees are kept for a repo, and dropTrees removes them`,
   assert.ok(dirs.slice(1).every((dir) => existsSync(dir)));
   await dropTrees(root);
   assert.ok(dirs.every((dir) => !existsSync(dir)));
+  assert.equal(existsSync(path.dirname(dirs[1])), false, 'the folder of this server goes too');
   assert.equal(gitIn(root, 'worktree', 'list', '--porcelain').match(/^worktree /gmu).length, 1);
 });
 
