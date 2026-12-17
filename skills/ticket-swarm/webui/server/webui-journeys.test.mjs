@@ -74,6 +74,8 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
     freshness: null,
     capture: null,
     walk: null,
+    run: null,
+    earlier: [],
   });
   const post = () =>
     fetch(`${base}/journeys/run`, {
@@ -89,9 +91,12 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
   assert.equal(busy.running, true);
   assert.deepEqual(busy.capture.stories, [], 'every story');
   assert.equal(busy.capture.parent, null);
+  assert.deepEqual([busy.run.kind, busy.run.status], ['capture', 'running'], 'the run panel shows the capture');
   assert.equal((await post()).status, 409, 'a second run waits for the first');
   spawned[0].child.emit('exit', 0);
-  assert.equal((await (await fetch(`${base}/journeys/status`)).json()).running, false);
+  const ended = await (await fetch(`${base}/journeys/status`)).json();
+  assert.equal(ended.running, false);
+  assert.equal(ended.run.status, 'failed', 'it ended without writing the report');
   const foreign = await fetch(`${base}/journeys/run`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: 'http://evil.example' },
@@ -216,6 +221,8 @@ void test('the status says how far a capture got, and which landing started it',
     story: null,
   });
   const out = [
+    'capture: stories a, b, c',
+    'capture: screens desktop-dark, mobile-dark',
     'desktop-dark: Plan a feature',
     '  step one',
     'mobile-dark: Plan a feature',

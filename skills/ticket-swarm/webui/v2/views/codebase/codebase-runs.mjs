@@ -1,11 +1,13 @@
 import { h } from '../../shell/dom.mjs';
+import { ago, duration, runPanel } from '../../shell/run-panel.mjs';
+
+export { ago, clock, duration } from '../../shell/run-panel.mjs';
 
 const POLL_MS = 1000;
 const IDLE_MS = 5000;
 const FRESH_MS = 15 * 60e3;
 const READING_MOST = 8;
 const EARLIER_MOST = 5;
-const FEED_SHOWN = 14;
 
 const KINDS = {
   map: {
@@ -54,47 +56,12 @@ const state = {
   redraw: () => {},
   join: () => {},
   hasDraft: () => true,
-  box: null,
-  feed: null,
-  hows: {},
 };
+
+const panel = runPanel({ name: 'cb-run', label: 'What Delamain is doing', feedLabel: 'What the agent does' });
 
 export const money = (usd) => (usd > 0 && usd < 0.005 ? 'under $0.01' : `$${(usd ?? 0).toFixed(2)}`);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-export function duration(ms) {
-  const seconds = Math.max(0, ms) / 1000;
-  if (seconds < 10) {
-    return `${seconds.toFixed(1)} s`;
-  }
-  if (seconds < 60) {
-    return `${Math.round(seconds)} s`;
-  }
-  const minutes = Math.floor(seconds / 60);
-  return minutes < 60
-    ? `${minutes} m ${String(Math.floor(seconds % 60)).padStart(2, '0')} s`
-    : `${Math.floor(minutes / 60)} h ${minutes % 60} m`;
-}
-
-export function clock(ms) {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
-
-export function ago(at, now = Date.now()) {
-  const minutes = Math.round((now - Date.parse(at)) / 60e3);
-  if (!(minutes >= 1)) {
-    return 'just now';
-  }
-  if (minutes < 60) {
-    return `${minutes} min ago`;
-  }
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) {
-    return `${hours} h ago`;
-  }
-  return hours < 48 ? 'yesterday' : `${Math.round(hours / 24)} days ago`;
-}
 
 export function modelWords(run) {
   if (!run.model) {
@@ -177,127 +144,36 @@ function facts(run, now) {
   );
 }
 
-function stepTime(step, now) {
-  if (step.state === 'running' || (step.state === 'waiting' && step.startedAt)) {
-    return duration(now - Date.parse(step.startedAt));
-  }
-  return step.startedAt && step.endedAt ? duration(Date.parse(step.endedAt) - Date.parse(step.startedAt)) : '';
-}
-
-function steps(run, now) {
-  return h(
-    'ol',
-    { class: 'cb-run-steps', 'aria-label': 'Steps' },
-    ...run.steps.map((step) =>
-      h(
-        'li',
-        { 'data-state': step.state },
-        h('span', { class: 'cb-run-dot', 'aria-hidden': 'true' }),
-        h('b', {}, step.name),
-        h('span', { class: 'cb-run-t' }, stepTime(step, now)),
-        h('span', { class: 'cb-run-what' }, step.detail || step.what),
-      ),
-    ),
-  );
-}
-
-function feedOf(run) {
-  const rows = (run.feed ?? []).slice(-FEED_SHOWN);
-  state.feed ??= h('ul', { class: 'cb-run-feed', 'aria-label': 'What the agent does', tabindex: '0' });
-  if (rows.length === 0) {
-    return null;
-  }
-  const atEnd = state.feed.scrollTop + state.feed.clientHeight >= state.feed.scrollHeight - 4;
-  const start = Date.parse(run.startedAt);
-  state.feed.replaceChildren(
-    ...rows.map((row, at) =>
-      h(
-        'li',
-        run.status === 'running' && at === rows.length - 1 ? { 'data-now': '' } : {},
-        h('span', { class: 'cb-run-t' }, row.t ? clock(Date.parse(row.t) - start) : ''),
-        h('span', { class: 'cb-run-verb' }, row.verb),
-        h('span', row.verb === 'thinks' ? { class: 'cb-run-say' } : { class: 'cb-run-one', title: row.text }, row.text),
-      ),
-    ),
-  );
-  if (atEnd) {
-    queueMicrotask(() => {
-      state.feed.scrollTop = state.feed.scrollHeight;
-    });
-  }
-  return state.feed;
-}
-
-function howOf(kind) {
-  const about = KINDS[kind];
-  state.hows[kind] ??= h(
-    'details',
-    { class: 'cb-run-how' },
-    h('summary', {}, about.how),
-    h('ol', {}, ...about.flow.map((line) => h('li', {}, line))),
-  );
-  return state.hows[kind];
-}
-
-function earlier(runs, now) {
-  return runs.length === 0
-    ? null
-    : h(
-        'section',
-        { class: 'cb-run-earlier', 'aria-label': 'Earlier runs' },
-        h('h3', {}, 'Earlier runs'),
-        h(
-          'ul',
-          {},
-          ...runs.map((run) =>
-            h(
-              'li',
-              {},
-              h('span', {}, runName(run)),
-              h(
-                'span',
-                {},
-                [
-                  (STATUS[run.status]?.[1] ?? run.status).split(':')[0].toLowerCase(),
-                  money(run.costUsd),
-                  ago(run.startedAt, now),
-                ].join(' · '),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
 export function runItems(runs, now = Date.now()) {
   const run = currentRun(runs, now);
-  const rest = runs.filter((one) => one !== run).slice(0, EARLIER_MOST);
-  if (!run) {
-    return rest.length === 0 ? [] : [earlier(rest, now)];
-  }
-  const about = KINDS[run.kind] ?? { sub: '' };
-  return [
-    h('header', {}, h('h2', {}, run.title), h('p', { class: 'cb-run-sub' }, about.sub)),
-    facts(run, now),
-    run.error ? h('p', { class: 'banner', 'data-size': 'line', 'data-tone': 'red', role: 'alert' }, run.error) : null,
-    steps(run, now),
-    feedOf(run),
-    KINDS[run.kind] ? howOf(run.kind) : null,
-    earlier(rest, now),
-  ].filter(Boolean);
+  const earlier = runs
+    .filter((one) => one !== run)
+    .slice(0, EARLIER_MOST)
+    .map((one) => ({
+      name: runName(one),
+      words: [
+        (STATUS[one.status]?.[1] ?? one.status).split(':')[0].toLowerCase(),
+        money(one.costUsd),
+        ago(one.startedAt, now),
+      ].join(' · '),
+    }));
+  return panel.items({
+    run,
+    title: run?.title,
+    sub: KINDS[run?.kind]?.sub ?? '',
+    facts: run ? facts(run, now) : null,
+    how: KINDS[run?.kind] ?? null,
+    earlier,
+    now,
+  });
 }
 
-export function runBox() {
-  state.box ??= h('section', { class: 'cb-run', 'aria-label': 'What Delamain is doing', 'aria-live': 'polite' });
-  return state.box;
-}
+export const runBox = () => panel.box();
 
 export const runShown = () => state.runs.length > 0;
 
 function paint() {
-  const items = runItems(state.runs);
-  runBox().replaceChildren(...items);
-  runBox().hidden = items.length === 0;
+  panel.paint(runItems(state.runs));
 }
 
 function later(ms) {

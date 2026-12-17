@@ -354,7 +354,8 @@
 .plan-saved b,
 .pf-qtext,
 .dz-side .dz-fresh li span,
-.cb-run-one {
+.cb-run-one,
+.dz-run-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

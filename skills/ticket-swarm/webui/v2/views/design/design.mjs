@@ -34,10 +34,11 @@ import {
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { walkFailed, walkNotes } from './design-walk.mjs';
+import { captureBox, paintCapture } from './design-run.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 
 const REPORT = '/journeys/index.html';
-const POLL = 3000;
+const POLL = 2000;
 const GLIDE_MS = 450;
 const WHEEL = 0.0015;
 const MOST = 2.5;
@@ -377,6 +378,7 @@ function emptyPage(el, state, redraw) {
         h('span', { class: 'dz-fill' }),
         ...runBar(state, redraw),
       ),
+      captureBox(),
       walkBanner(state.walk) ?? text,
     ),
   );
@@ -1351,7 +1353,7 @@ function drawSide(focus) {
   const story = map.stories.find((one) => one.id === focus.story);
   const one = map.places.find((p) => p.id === focus.place);
   const kids = story ? storySide(story, focus) : one ? placeSide(one, focus) : wholeSide(focus);
-  nodes.side.replaceChildren(...kids.filter(Boolean));
+  nodes.side.replaceChildren(captureBox(), ...kids.filter(Boolean));
   nodes.side.scrollTop = 0;
 }
 
@@ -1491,6 +1493,7 @@ export async function render(el, _model, nav) {
   if (mine !== turns) {
     return;
   }
+  paintCapture(state);
   const route = nav?.arg === undefined ? parseHash(location.hash) : nav;
   if (!view.root || view.at !== state.at) {
     view.at = state.at;
@@ -1538,7 +1541,7 @@ export async function render(el, _model, nav) {
       follow(focus, before);
     }
   }
-  if (state.running) {
+  if (state.running || state.run?.status === 'running') {
     timer = setTimeout(() => {
       if (el.isConnected && location.hash.startsWith('#design')) {
         redraw();
