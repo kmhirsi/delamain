@@ -1,0 +1,226 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { MAP_DOC } from '../../health/architecture-record.mjs';
+import { cheapestModel, cheapRun, configOf, ownSkills, skillText } from '../../health/index.mjs';
+import { getProvider } from '../../providers/index.mjs';
+import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { codebaseOf } from './webui-codebase.mjs';
+import { diffOf } from './webui-codebase-map.mjs';
+
+export const STORIES_DOC = 'docs/STORIES.md';
+export const GAP_KINDS = new Set(['surface-no-story', 'story-step-broken', 'story-no-path']);
+
+const SKILL = 'map-codebase';
+const MODES = new Set(['first', 'update']);
+const TIMEOUT_MS = 20 * 60e3;
+const REMARK_MOST = 4000;
+const PLACES_MOST = 150;
+const SCHEMA = {
+  type: 'object',
+  properties: { stories: { type: 'string' }, notes: { type: 'string' } },
+  required: ['stories', 'notes'],
+};
+
+const proposals = new Map();
+
+function textOf(root, file) {
+  try {
+    return readFileSync(path.join(root, file), 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+const docOf = (file, text) => (text === null ? [] : [`<doc path="${file}">`, text, '</doc>']);
+
+const listed = (title, rows) => (rows.length > 0 ? [title, ...rows.map((row) => `- ${row}`)] : []);
+
+export function placesOf(root) {
+  let read;
+  try {
+    read = JSON.parse(readFileSync(path.join(root, '.claude', 'journeys', 'map.json'), 'utf8'));
+  } catch {
+    return [];
+  }
+  const map = Object.values(read?.maps ?? {}).find((one) => !one?.absent && (one?.places ?? []).length > 0);
+  return (map?.places ?? [])
+    .filter((place) => !place.absent)
+    .slice(0, PLACES_MOST)
+    .map(
+      (place) =>
+        `${place.id}: ${place.name ?? place.id} (${place.kind ?? 'view'}${place.in ? `, in ${place.in}` : ''})`,
+    );
+}
+
+const ANSWER = [
+  `Write no file. This run writes the stories doc only, not the map doc.`,
+  `Answer in \`stories\` with the full new text of ${STORIES_DOC}.`,
+  'Answer in `notes` with what the owner should check, in short lines: each story with no path in the code, each place of the running app that no story reaches, and each guess you made.',
+];
+
+const PLACES = 'The places a walk of the running app reached (id: name (kind, in)):';
+
+function firstPrompt({ map, stories, places }) {
+  return [
+    `Mode: First stories. Write ${STORIES_DOC} of this repo as the skill above says: at least one story for each surface on the map, and steps that name the files that do the work.`,
+    'Use the places of the running app below as evidence of what a user can do. Name a story for what the user does, not for a place.',
+    ...ANSWER,
+    ...listed(PLACES, places),
+    ...docOf(MAP_DOC, map),
+    ...docOf(STORIES_DOC, stories),
+  ].join('\n');
+}
+
+function updatePrompt({ map, stories, places, gaps }) {
+  return [
+    `Mode: Update. Only close the gaps listed below in ${STORIES_DOC}: add a story for each surface that has none, and fix or empty the steps that are broken.`,
+    'Keep every other story and every other line as it is, word for word.',
+    ...ANSWER,
+    ...listed('The gaps:', gaps),
+    ...listed(PLACES, places),
+    ...docOf(MAP_DOC, map),
+    ...docOf(STORIES_DOC, stories),
+  ].join('\n');
+}
+
+function revisePrompt({ map, places, draft, notes, remark }) {
+  return [
+    `Mode: Revise. The owner read your draft of ${STORIES_DOC} and asks for changes. Apply the remark to the draft, and change nothing else.`,
+    'If the remark asks for something the code does not do, keep the story with no steps and say so in `notes`.',
+    ...ANSWER,
+    '<remark>',
+    remark,
+    '</remark>',
+    ...(notes ? ['Your notes on the draft:', notes] : []),
+    ...docOf(`${STORIES_DOC} (your draft)`, draft),
+    ...listed(PLACES, places),
+    ...docOf(MAP_DOC, map),
+  ].join('\n');
+}
+
+async function gapsOf(root, snapshotOf) {
+  const snapshot = await snapshotOf(root);
+  return (snapshot.findings ?? []).filter((one) => GAP_KINDS.has(one.kind)).map((one) => one.text);
+}
+
+const asText = (text, like) => {
+  const lines = `${text.replaceAll('\r\n', '\n').trimEnd()}\n`;
+  return like?.includes('\r\n') ? lines.replaceAll('\n', '\r\n') : lines;
+};
+
+async function ask({ root, prompt, model, run }) {
+  const cfg = configOf(root);
+  const skill = ownSkills(root).map ?? SKILL;
+  if (!skillText(root, skill)) {
+    throw new Error(`The skill "${skill}" has no SKILL.md.`);
+  }
+  const answer = await run({ root, cfg, prompt, skill, model, schema: SCHEMA, timeoutMs: TIMEOUT_MS });
+  if (answer.status === 'fail' || typeof answer.stories !== 'string' || !answer.stories.trim()) {
+    throw new Error(`The run gave no stories. ${answer.detail ?? ''}`.trim());
+  }
+  return { stories: answer.stories, notes: String(answer.notes ?? '').trim(), cost: answer.costUsd ?? 0 };
+}
+
+async function propose({ root, mode, run, snapshotOf }) {
+  const stories = textOf(root, STORIES_DOC);
+  const base = { map: textOf(root, MAP_DOC), stories, places: placesOf(root) };
+  let prompt;
+  let model = 'tier3';
+  if (mode === 'first') {
+    prompt = firstPrompt(base);
+  } else {
+    if (stories === null) {
+      throw new Error(`There is no ${STORIES_DOC} to update: write the stories first.`);
+    }
+    const gaps = await gapsOf(root, snapshotOf);
+    if (gaps.length === 0) {
+      return null;
+    }
+    prompt = updatePrompt({ ...base, gaps });
+    model = cheapestModel(getProvider(configOf(root)));
+  }
+  const answer = await ask({ root, prompt, model, run });
+  const after = asText(answer.stories, stories);
+  return { before: stories, after, model, notes: answer.notes, cost: answer.cost };
+}
+
+async function revise({ root, kept, remark, run }) {
+  const prompt = revisePrompt({
+    map: textOf(root, MAP_DOC),
+    places: placesOf(root),
+    draft: kept.after,
+    notes: kept.notes,
+    remark,
+  });
+  const answer = await ask({ root, prompt, model: kept.model, run });
+  return { ...kept, after: asText(answer.stories, kept.before), notes: answer.notes, cost: kept.cost + answer.cost };
+}
+
+const conflict = (message) => Object.assign(new Error(message), { status: 409 });
+
+async function shown(proposal) {
+  return {
+    diff: await diffOf(proposal.before, proposal.after, STORIES_DOC),
+    cost: proposal.cost,
+    notes: proposal.notes,
+  };
+}
+
+export async function storiesRun({ root, mode, dryRun, remark = '', run = cheapRun, snapshotOf = codebaseOf }) {
+  const key = `${path.resolve(root)}\n${mode}`;
+  const kept = proposals.get(key);
+  if (kept && (remark || !dryRun) && kept.before !== textOf(root, STORIES_DOC)) {
+    proposals.delete(key);
+    throw conflict(`${STORIES_DOC} changed since this draft: run it again.`);
+  }
+  if (dryRun) {
+    let proposal;
+    if (remark) {
+      if (!kept) {
+        throw conflict('There is no draft to change: run it again.');
+      }
+      proposal = await revise({ root, kept, remark, run });
+    } else {
+      proposal = await propose({ root, mode, run, snapshotOf });
+    }
+    if (!proposal) {
+      proposals.delete(key);
+      return { diff: '', cost: 0, notes: '' };
+    }
+    proposals.set(key, proposal);
+    return shown(proposal);
+  }
+  if (!kept) {
+    throw conflict('There is no draft to accept: run it again.');
+  }
+  mkdirSync(path.dirname(path.join(root, STORIES_DOC)), { recursive: true });
+  writeFileSync(path.join(root, STORIES_DOC), kept.after);
+  proposals.delete(key);
+  return shown(kept);
+}
+
+export function codebaseStoriesRoute({ root, run, snapshotOf }) {
+  return async (req, res) => {
+    try {
+      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      const { mode, dryRun, remark = '' } = (await readBody(req)) ?? {};
+      const words = typeof remark === 'string' ? remark.trim() : null;
+      if (!MODES.has(mode) || typeof dryRun !== 'boolean' || words === null || words.length > REMARK_MOST) {
+        reply(res, 400, {
+          error: `Send a mode (first or update), dryRun, and a remark of at most ${REMARK_MOST} characters.`,
+        });
+        return;
+      }
+      if (words && !dryRun) {
+        reply(res, 400, { error: 'A remark asks for a new draft: send it with dryRun.' });
+        return;
+      }
+      reply(res, 200, await storiesRun({ root, mode, dryRun, remark: words, run, snapshotOf }));
+    } catch (error) {
+      reply(res, error.status ?? 500, { error: error.message });
+    }
+  };
+}

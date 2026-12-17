@@ -8,6 +8,7 @@ import { assistRoute } from '../agents/webui-assist.mjs';
 import { chatRoutes } from '../orchestrators/webui-chat.mjs';
 import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-codebase.mjs';
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
+import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { designSpecRoutes } from './webui-design-spec.mjs';
@@ -314,6 +315,7 @@ export function pageRoutes(options) {
     '/agents/assist': assistRoute({ root, spawn }),
     '/agent-file': agentFileRoute({ root, changed }),
     '/codebase/map': codebaseMapRoute({ root }),
+    '/codebase/stories': codebaseStoriesRoute({ root }),
     '/codebase/review': codebaseReviewRoute({ root }),
     '/codebase/coverage': coverageRoute({ root, changed }),
     '/design-spec': design.post,

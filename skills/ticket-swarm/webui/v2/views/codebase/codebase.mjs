@@ -517,7 +517,15 @@ function barItems(snapshot, place, lens) {
   ];
 }
 
-const list = { query: '', picked: new Map(), more: new Set(), row: null, draw: () => {}, point: () => {} };
+const list = {
+  query: '',
+  picked: new Map(),
+  more: new Set(),
+  row: null,
+  stories: true,
+  draw: () => {},
+  point: () => {},
+};
 
 const DETAIL_MOST = 8;
 
@@ -598,7 +606,7 @@ function findingRow(finding) {
     {},
     row,
     open ? findingDetail(finding) : h('p', { class: 'cb-finding-text', hidden: true }, finding.text),
-    mapButton(finding),
+    mapButton(finding, list.stories),
   );
 }
 
@@ -640,6 +648,7 @@ function findingGroup(groups, at) {
 
 function listItems(snapshot, place, lens) {
   const found = findingsOf(snapshot, lens ?? 'structure', place);
+  list.stories = (snapshot.stories ?? []).length > 0;
   const filter = h('input', {
     type: 'search',
     class: 'cb-filter',
