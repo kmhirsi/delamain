@@ -18,6 +18,7 @@ export const RAIL = [
       ['ux', 'UX and the Journeys'],
       ['ui', 'UI and the design spec'],
       ['limits', 'Limits at a glance'],
+      ['files', 'Files it reads and writes'],
     ],
   ],
   [
@@ -77,8 +78,10 @@ function flow(label, steps) {
   return h('ol', { class: 'gd-flow', 'aria-label': label }, ...items);
 }
 
-const card = (title, ...body) =>
-  h('article', { class: 'card' }, h('header', {}, h('h3', {}, title)), h('div', { class: 'gd-in' }, ...body));
+const tagged = (title, tag, ...body) =>
+  h('article', { class: 'card' }, h('header', {}, h('h3', {}, title), tag), h('div', { class: 'gd-in' }, ...body));
+
+const card = (title, ...body) => tagged(title, null, ...body);
 
 const list = (kind, items) =>
   h('ul', { class: `gd-list gd-${kind}` }, ...items.map((item) => h('li', {}, ...[item].flat())));
@@ -470,6 +473,92 @@ function limitsSection() {
   );
 }
 
+export const KEPT = [
+  ['docs/MAP.md', 'Architecture', 'You press Accept on the map diff', 'About 40 KB'],
+  ['docs/STORIES.md', 'Architecture and UX', 'You press Accept on the stories diff', 'About 20 KB'],
+  ['docs/design/', 'UI', 'You press Write or Update', '100 to 200 KB'],
+  ['docs/agents/', 'Setup', 'Once, by npx delamain setup', 'A few KB'],
+];
+
+export const OWN = [
+  [
+    '.claude/swarm/',
+    'Execution, Health, Architecture',
+    'Each run: logs, rounds and proofs; the caches',
+    '10 to 70 MB a feature',
+  ],
+  ['.claude/journeys/', 'UX', 'Each walk: frames, the map of places, the report', 'Reported after each walk'],
+  ['.claude/journeys.out', 'UX', 'The log of the last walk', 'A few KB'],
+];
+
+export const READS = [
+  ['codebase', 'Architecture', 'Git history, the tracked source, docs/MAP.md, docs/STORIES.md, GLOSSARY.md'],
+  ['design', 'UX', 'The running app, docs/STORIES.md, .claude/journeys/'],
+  ['ui', 'UI', 'The style code: CSS, tokens, theme files and components; docs/design/'],
+  ['map', 'Map, Plan, Feature', 'The project board on GitHub, docs/agents/board.json, .claude/swarm/'],
+  ['health', 'Health', 'The repo docs, its config and package files'],
+];
+
+const fileRows = (rows) =>
+  rows.map(([file, view, when, size]) =>
+    h(
+      'tr',
+      {},
+      h('th', { scope: 'row' }, code(file)),
+      h('td', { 'data-k': 'Written by' }, view),
+      h('td', { 'data-k': 'When' }, when),
+      h('td', { 'data-k': 'Size' }, size),
+    ),
+  );
+
+const fileTable = (label, rows) =>
+  h(
+    'table',
+    { class: 'gd-table gd-files', 'aria-label': label },
+    h(
+      'thead',
+      {},
+      h('tr', {}, ...['File', 'Written by', 'When', 'Size'].map((name) => h('th', { scope: 'col' }, name))),
+    ),
+    h('tbody', {}, ...fileRows(rows)),
+  );
+
+function filesSection() {
+  return section(
+    'files',
+    'Files it reads and writes',
+    lead(
+      'Delamain writes two kinds of file. Docs go into git, and only when you press a button. Its own working files never go into git: on start it lists them in ',
+      code('.git/info/exclude'),
+      ', so your ',
+      code('.gitignore'),
+      ' stays as it is.',
+    ),
+    tagged('Into git, when you accept', chip('Committed', 'green'), fileTable('Docs in git', KEPT)),
+    tagged('Out of git, always', chip('Ignored', 'blue'), fileTable('Working files out of git', OWN)),
+    tagged(
+      'What each view reads',
+      null,
+      h(
+        'table',
+        { class: 'gd-table', 'aria-label': 'What each view reads' },
+        h(
+          'tbody',
+          {},
+          ...READS.map(([view, name, what]) =>
+            h('tr', {}, h('th', { scope: 'row' }, glyph(view), name), h('td', {}, what)),
+          ),
+        ),
+      ),
+    ),
+    banner(
+      'blue',
+      'To take the space back',
+      'Delete .claude/journeys/ at any time: the next walk makes it again. Delete .claude/swarm/ only when no swarm runs, and remove old worktrees with npx delamain swarm gc, never by hand.',
+    ),
+  );
+}
+
 export const WORDS = [
   ['Feature', 'A parent issue whose child tickets a swarm builds.'],
   ['Ticket', 'A child issue of a feature, with a status and a planned model on the board.'],
@@ -566,6 +655,7 @@ export function render(el, model, nav) {
         uxSection(),
         uiSection(),
         limitsSection(),
+        filesSection(),
         wordsSection(),
         commandsSection(),
       ),

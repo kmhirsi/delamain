@@ -140,6 +140,10 @@
   gap: var(--space-4);
 }
 
+.gd .ui-section > .card + .card {
+  margin-top: var(--space-4);
+}
+
 .gd .card > .gd-in {
   display: grid;
   gap: var(--space-3);
@@ -202,11 +206,15 @@
   vertical-align: top;
 }
 
+.gd-table:last-child {
+  margin-bottom: 0;
+}
+
 .gd-table thead th {
   font-weight: 600;
 }
 
-.gd-table thead .gd-ico {
+.gd-table .gd-ico {
   margin-right: var(--space-2);
 }
 
@@ -287,5 +295,30 @@
 
   .activity a.gd-guide {
     margin-top: 0;
+  }
+
+  .gd-files thead {
+    display: none;
+  }
+
+  .gd-files :is(tr, th, td) {
+    display: block;
+    width: auto;
+  }
+
+  .gd-files tbody :is(th, td) {
+    padding-block: var(--space-1);
+    border-bottom: 0;
+  }
+
+  .gd-files tbody td::before {
+    display: block;
+    color: var(--muted);
+    font-size: var(--text-small);
+    content: attr(data-k);
+  }
+
+  .gd-files tbody tr {
+    border-bottom: 1px solid var(--line-soft);
   }
 }
