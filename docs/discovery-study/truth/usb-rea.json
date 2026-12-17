@@ -1,0 +1,43 @@
+{
+  "repo": "usb-rea",
+  "head": "2fd1917",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC"],
+    "os": ["Linux", "Windows"],
+    "ships": ["Python package", "Command"],
+    "languages": ["Python"],
+    "about": "usb-rea reads a USB capture (usbmon or USBPcap pcap) and infers the command protocol from labelled actions, then writes a Markdown report and a standalone pyusb driver.",
+    "evidence": {
+      "kind": ["README.md", "pyproject.toml", "src/usb_rea/cli.py"],
+      "devices": ["README.md"],
+      "os": ["README.md", "src/usb_rea/capture.py", "docs/faq.md"],
+      "ships": ["README.md", "pyproject.toml", ".github/workflows/publish.yml"],
+      "languages": ["src/usb_rea/cli.py"]
+    },
+    "notes": "Languages: Python 70 of 71 source files; Shell 1 (1.4%, scripts/gadget_e2e.sh) left out. OS: capture is Linux usbmon and Windows USBPcap (README, capture.py); no macOS sign; CI is ubuntu only. The same package serves an MCP server over stdio (usb-rea mcp) but it is a subcommand and the README leads with the CLI; not deployed, so no Server or container. Dockerfile exists for Glama builds and is not pushed to a registry, so no Container image. docs/index.html is a landing page, not the deliverable."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["src/usb_rea/cli.py"]],
+    "outside": [
+      ["tshark", "dumpcap", "Wireshark"],
+      ["USBPcap", "USBPcapCMD"],
+      ["usbmon"],
+      ["pyusb", "libusb", "USB device", "USB devices"],
+      ["MCP", "Model Context Protocol", "MCP client"]
+    ]
+  }
+}

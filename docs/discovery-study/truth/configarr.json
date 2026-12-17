@@ -1,0 +1,56 @@
+{
+  "repo": "configarr",
+  "head": "239612d",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC", "Server or container"],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Container image", "Release binary"],
+    "languages": ["TypeScript"],
+    "about": "Configarr syncs TRaSH-Guides and user-defined custom formats, quality profiles and other settings into Sonarr, Radarr and other *arr apps, run as a Docker container, Kubernetes job or standalone binary.",
+    "evidence": {
+      "kind": ["README.md", "src/index.ts", "package.json"],
+      "devices": [
+        "README.md",
+        "Dockerfile",
+        "docs/docs/installation/docker.md",
+        "docs/docs/installation/kubernetes.md",
+        "docs/docs/installation/binary.md"
+      ],
+      "os": [".github/workflows/cli-release.yml", "docs/docs/installation/binary.md"],
+      "ships": ["README.md", ".github/workflows/release.yml", ".github/workflows/cli-release.yml"],
+      "languages": ["src/index.ts"]
+    },
+    "notes": "Languages: TypeScript 272 of 272 source files after excluding src/__generated__ (97 generated API clients); Shell 5 (1.8%) and one .mjs file left out. Docs-site .ts files are docusaurus config. README introduces a sync tool run by container, k8s CronJob or binary; it runs and exits, so Command-line tool, not Service. Container image pushed to GHCR and Docker Hub by release.yml docker job. Bun-compiled binaries for linux, darwin, windows (x64, arm64) attached to releases (cli-release.yml), counted as Release binary. No Command: binary is extracted, not installed as a named command; container is the main route. Not an npm package (package.json has no publish)."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["src/index.ts"]],
+    "outside": [
+      ["Sonarr"],
+      ["Radarr"],
+      ["Prowlarr"],
+      ["Lidarr"],
+      ["Readarr"],
+      ["Whisparr"],
+      ["Chaptarr"],
+      ["Seerr", "Jellyseerr", "Overseerr"],
+      ["TRaSH-Guides", "TRaSH Guides", "trash guides", "Guides repo"],
+      ["Recyclarr", "recyclarr templates", "config-templates"],
+      ["git", "simple-git"],
+      ["PostHog", "telemetry"]
+    ]
+  }
+}

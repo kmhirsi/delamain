@@ -403,5 +403,30 @@
       "repo": "weston-embedded/uC-OS2",
       "drop": null
     }
-  ]
+  ],
+  "picks": [
+    {
+      "stratum": "C",
+      "kind": "Firmware",
+      "repo": "RadioFoundry/RadioFoundry",
+      "why": "first in order; its Makefile builds a .bin image per board (boards/: 14 radios)"
+    },
+    {
+      "stratum": "C",
+      "kind": "Operating system kernel",
+      "repo": "rizonesoft/impossible-os",
+      "why": "third in order; its Makefile builds a UEFI kernel image with a qemu-system-x86_64 run target",
+      "skipped": [
+        {
+          "repo": "weston-embedded/uC-OS3",
+          "why": "RTOS kernel source with CPU ports but no board startup or image build: it does not boot on its own"
+        },
+        {
+          "repo": "gma1k/podtrace",
+          "why": "an eBPF observability tool for Kubernetes, not a kernel"
+        }
+      ]
+    }
+  ],
+  "picked": "Read from each repo build files, not by running a build: the host has no cross toolchain or QEMU."
 }

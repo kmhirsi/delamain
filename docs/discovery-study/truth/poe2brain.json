@@ -1,0 +1,61 @@
+{
+  "repo": "poe2brain",
+  "head": "4830fd5",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": ["Command-line tool", "Service"],
+    "devices": ["Terminal on a PC"],
+    "os": ["Windows", "macOS", "Linux"],
+    "ships": ["Python package", "Command"],
+    "languages": ["Python"],
+    "about": "An agent-native Path of Exile 2 intelligence engine that exposes game data, headless Path of Building calculations, trade pricing, crafting math and loot filters as an MCP server and a `poe2` command line.",
+    "evidence": {
+      "kind": ["README.md", "pyproject.toml", "server.json", "smithery.yaml"],
+      "devices": ["README.md", "pyproject.toml", "smithery.yaml"],
+      "os": ["README.md", ".github/workflows/ci.yml", "Formula/poe2brain.rb", "bucket/poe2brain.json"],
+      "ships": ["pyproject.toml", "README.md", ".github/workflows/release.yml", "server.json"],
+      "languages": ["src/poe2brain/cli/__init__.py", "src/poe2brain/mcp/common.py"]
+    },
+    "readings": {
+      "Command-line tool": {
+        "devices": ["Terminal on a PC"],
+        "os": ["Windows", "macOS", "Linux"],
+        "ships": ["Python package", "Command"]
+      },
+      "Service": {
+        "devices": ["Terminal on a PC"],
+        "os": ["Windows", "macOS", "Linux"],
+        "ships": ["Python package", "Command"]
+      }
+    },
+    "notes": "Real tie on kind: README introduces one engine with 64 MCP tools (`poe2brain-mcp`, a stdio MCP server) and 148 CLI commands (`poe2`), and pyproject [project.scripts] lists poe2 first; quickstart uses `uvx --from poe2brain poe2 ...`. The MCP server is stdio, launched by the client (smithery.yaml type stdio, server.json pypi package), not a deployed long-running server, so devices is Terminal on a PC for both readings. The Dockerfile (ENTRYPOINT poe2brain-mcp) is never pushed to a registry (no workflow or README docker pull), so no Container image. `poe2 web` serves a local browser workbench (src/poe2brain/web_app.py, web_workbench.html) as a secondary feature, so Browser is not listed. Homebrew formula and Scoop manifest wrap the PyPI wheel (no prebuilt binary); release.yml also uploads .mcpb and PoB2 engine assets to GitHub releases and publishes to PyPI. OS: README badge and CI matrix windows-latest, macos-latest; pyproject says OS Independent. Languages: 634 tracked files; source files are 475 Python (src 274, tests 168, scripts 22, benchmarks 11), 19 Lua (src/poe2brain/pob/lua, 3.8%), 6 Rust (rust/poe2_craft_core, 1.2%), 2 Shell (0.4%): 502 source files. Python 94.6%. Lua 3.8% is under 5% but the nearest to the line (not within 1 point); the main entry files are Python."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["src/poe2brain/cli/__init__.py", "src/poe2brain/cli/__main__.py"],
+      ["src/poe2brain/mcp/common.py"],
+      ["src/poe2brain/web_app.py"]
+    ],
+    "outside": [
+      ["poe.ninja", "ninja"],
+      ["Trade2", "trade2", "Path of Exile trade", "pathofexile.com", "GGG API", "api.pathofexile.com", "OAuth"],
+      ["poe2db", "poe2db.tw"],
+      ["poe2scout"],
+      ["PathOfBuilding-PoE2", "PoB2", "Path of Building", "LuaJIT"],
+      ["SQLite", "poe2.sqlite"],
+      ["GitHub", "raw.githubusercontent.com"]
+    ]
+  }
+}
