@@ -1,0 +1,40 @@
+{
+  "repo": "bat",
+  "head": "b6818f5",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC"],
+    "os": ["Linux", "macOS", "Windows", "FreeBSD"],
+    "ships": ["Rust crate", "Rust binary", "Command"],
+    "languages": ["Rust", "Shell"],
+    "about": "bat, a cat(1) clone for the terminal that adds syntax highlighting, Git change markers and automatic paging.",
+    "evidence": {
+      "kind": ["README.md", "Cargo.toml"],
+      "devices": ["README.md"],
+      "os": ["README.md", ".github/workflows/CICD.yml"],
+      "ships": ["README.md", "Cargo.toml", ".github/workflows/CICD.yml"],
+      "languages": ["src/bin/bat/main.rs", "assets/completions/bat.bash.in", "diagnostics/info.sh"]
+    },
+    "notes": "tests/syntax-tests and other test fixtures in many languages not counted. Shell about 10% (bash, zsh and fish completions, diagnostics and CI scripts) over 63 Rust files. The crate is also a library, but the README sells the command. Release .deb files are counted under Rust binary, not Desktop installer."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "more than two",
+    "tokens": ["assets/themes/ansi.tmTheme", "assets/themes/base16.tmTheme", "assets/themes/base16-256.tmTheme"]
+  },
+  "arch": {
+    "entries": [["src/bin/bat/main.rs"]],
+    "outside": [
+      ["git", "gix", "Git repository"],
+      ["less", "pager", "PAGER", "BAT_PAGER"]
+    ]
+  }
+}

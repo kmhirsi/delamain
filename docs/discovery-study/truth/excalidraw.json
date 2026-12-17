@@ -1,0 +1,54 @@
+{
+  "repo": "excalidraw",
+  "head": "339dc59",
+  "written": "2026-12-17",
+  "stratum": "dev",
+  "passport": {
+    "kind": ["Web app", "Library"],
+    "devices": ["Browser", "Server or container"],
+    "os": ["Any system with a web browser"],
+    "ships": ["npm package", "Container image"],
+    "languages": ["TypeScript"],
+    "about": "A virtual hand-drawn style whiteboard web app, also published as the @excalidraw/excalidraw React component.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["Dockerfile", ".github/workflows/publish-docker.yml"],
+      "ships": ["packages/excalidraw/package.json", ".github/workflows/publish-docker.yml"],
+      "languages": ["excalidraw-app/index.tsx"]
+    },
+    "readings": {
+      "Web app": {
+        "devices": ["Browser", "Server or container"],
+        "os": ["Any system with a web browser"],
+        "ships": ["Container image"]
+      },
+      "Library": {
+        "devices": [],
+        "os": ["Any system with a web browser"],
+        "ships": ["npm package"]
+      }
+    }
+  },
+  "ux": {
+    "class": "web",
+    "run": "2026-12-17 fresh copy, root pnpm install ok (the extra excalidraw-app npm install failed, see dev-changes 4), pnpm start answered 200 on :3001 in 51 s. The whiteboard renders with its toolbar, menu and canvas, no page errors. Screenshot runs/ux-truth/excalidraw.png."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "React",
+    "styling": "Sass",
+    "themes": "light and dark",
+    "tokens": ["packages/excalidraw/css/theme.scss", "packages/excalidraw/css/variables.module.scss"]
+  },
+  "arch": {
+    "entries": [["excalidraw-app/index.tsx", "excalidraw-app/App.tsx"], ["packages/excalidraw/index.tsx"]],
+    "outside": [
+      ["Firebase", "Firestore"],
+      ["excalidraw-room", "collaboration server", "socket.io", "WebSocket"],
+      ["json.excalidraw.com", "JSON backend", "share backend"],
+      ["Sentry"],
+      ["libraries.excalidraw.com", "Excalidraw libraries", "library"],
+      ["AI backend", "AI", "text-to-diagram"]
+    ]
+  }
+}

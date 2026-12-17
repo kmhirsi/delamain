@@ -1,0 +1,35 @@
+{
+  "repo": "next-commerce",
+  "head": "f7521d5",
+  "written": "2026-12-17",
+  "stratum": "dev",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser"],
+    "os": ["Any system with a web browser"],
+    "ships": [],
+    "languages": ["TypeScript"],
+    "about": "A Next.js App Router ecommerce storefront template backed by Shopify.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["README.md"],
+      "languages": ["app/page.tsx"]
+    },
+    "notes": "A Vercel deploy is not a server of its own."
+  },
+  "ux": {
+    "class": "web-needs-env",
+    "run": "2026-12-17 fresh copy, pnpm install --frozen-lockfile ok, pnpm dev answered 200 on :3000. The page shell renders (header, search, footer, welcome toast) with no products; the Shopify Storefront cart call fails (POST / 500, pageerror status 500). README asks for SHOPIFY_STORE_DOMAIN and SHOPIFY_STOREFRONT_ACCESS_TOKEN in .env. Screenshot runs/ux-truth/next-commerce.png."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Next.js",
+    "styling": "Tailwind",
+    "themes": "light and dark",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["app/page.tsx", "app/layout.tsx"]],
+    "outside": [["Shopify", "Shopify Storefront API"]]
+  }
+}
