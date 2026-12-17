@@ -380,6 +380,31 @@ const QUESTIONS = [
 
 const OUTLINE = ['Themes and tokens', 'The switch', 'Remembering the choice'];
 
+const IMPACT = {
+  story: {
+    text: 'As a reader, I want a dark theme, so that the notes are easy on the eyes at night.',
+    category: 'Plan',
+    stories: [],
+  },
+  places: [],
+  ways: [],
+  files: [
+    { change: 'edit', path: 'src/theme.js', part: 'Theme', area: 'Tokens', tickets: ['a'], read: true, ok: true },
+    {
+      change: 'edit',
+      path: 'src/settings.js',
+      part: 'Pages',
+      area: 'Settings page',
+      tickets: ['b', 'c'],
+      read: true,
+      ok: true,
+    },
+  ],
+  interfaces: [],
+  components: [],
+  decisions: [],
+};
+
 function session(root, state, draft = DRAFT) {
   const settled = state === 'done';
   return {
@@ -395,7 +420,7 @@ function session(root, state, draft = DRAFT) {
     state,
     decisions: QUESTIONS.map((q) => (settled ? Object.assign({}, q, { status: 'settled', answer: q.recommended }) : q)),
     outline: OUTLINE.map((title, i) => ({ title, status: settled || i === 0 ? 'done' : 'waiting' })),
-    ...(settled ? { draft } : {}),
+    ...(settled ? { draft, impact: IMPACT, signoff: { story: true, code: true } } : {}),
   };
 }
 
