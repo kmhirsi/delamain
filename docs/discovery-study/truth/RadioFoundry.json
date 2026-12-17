@@ -1,0 +1,52 @@
+{
+  "repo": "RadioFoundry",
+  "head": "841a760",
+  "written": "2026-12-17",
+  "stratum": "C",
+  "passport": {
+    "kind": "Firmware",
+    "devices": ["Microcontroller"],
+    "os": [],
+    "ships": ["Release binary", "Container image"],
+    "languages": ["C", "Python", "JavaScript"],
+    "about": "Free MIT-licensed multi-mode firmware (DMR, P25, NXDN, FM) for affordable digital handheld and mobile radios, with a web installer, codeplug editor and the rfoundry flashing tool.",
+    "evidence": {
+      "kind": ["README.md", "core/radio", "platform/stm32f4/main.c"],
+      "devices": ["README.md", "boards/d578uv/board.toml"],
+      "ships": ["README.md", ".github/workflows/release.yml", ".github/workflows/csky-image.yml"],
+      "languages": [
+        "platform/stm32f4/main.c",
+        "tools/rfoundry/rfoundry/__main__.py",
+        "site/static/js/codeplug/model.js"
+      ]
+    },
+    "notes": "git ls-files, source extensions, minus third_party (only submodule gitlinks) and site/static/vendor and site/static/js/flasher/vendorfile.js: C 1344 of 1815 (842 .c + 502 .h; 74%), Python 260 (14.3%), JavaScript 176 (.js and .mjs, 9.7%), Shell 35 (1.9%, left out), asm .S 3 (left out). No language within 1 point of 5%. Kind: README introduces firmware first; the web installer and rfoundry tool are its other deliverables (tie-break: first). Devices is the radio itself (Microcontroller); the web installer (Browser) and rfoundry (Terminal on a PC) are tooling that installs it, left out as not the firmware. OS: README says releases carry rfoundry for Windows, macOS and Linux; the firmware itself has no host OS. Ships: release.yml attaches firmware and per-system rfoundry files (Release binary); csky-image.yml pushes a toolchain image to ghcr.io (Container image by the codebook's literal rule, though it is a build image). rfoundry also installs by pipx from a git path, not a registry. Author review: os empty. The firmware runs on the radio, not on a host system; Windows, macOS and Linux are where its rfoundry installer tool runs, which is not the deliverable."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Other",
+    "styling": ["none", "platform widgets"],
+    "themes": "more than two",
+    "tokens": ["core/ui/ui_screens.c", "core/ui/gfx.c"]
+  },
+  "arch": {
+    "entries": [
+      ["platform/stm32f4/main.c"],
+      ["platform/gd32f30x/main.c"],
+      ["platform/at32f43x/main.c"],
+      ["platform/hrc7000/main.c"],
+      ["tools/rfoundry/rfoundry/__main__.py"]
+    ],
+    "outside": [
+      ["GitHub", "GitHub releases", "api.github.com"],
+      ["AMSAT", "TLE", "amsat.org"],
+      ["radioid.net", "DMR ID database", "DMR ID"],
+      ["USB", "libusb", "pyusb", "serial", "pyserial"],
+      ["Cloudflare", "Cloudflare Pages"]
+    ]
+  }
+}

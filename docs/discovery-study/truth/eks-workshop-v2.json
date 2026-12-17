@@ -1,0 +1,54 @@
+{
+  "repo": "eks-workshop-v2",
+  "head": "9959a89",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser"],
+    "os": ["Any system with a web browser"],
+    "ships": [],
+    "languages": ["Shell", "HCL", "JavaScript"],
+    "about": "The source of the Amazon EKS Workshop website (a Docusaurus site of hands-on Kubernetes labs) together with the Terraform and scripts that set up its lab environment in an AWS account.",
+    "evidence": {
+      "kind": ["README.md", "website/docusaurus.config.js", "package.json"],
+      "devices": ["README.md", "netlify.toml"],
+      "os": ["README.md"],
+      "languages": ["website/src/pages/index.js", "hack/run-tests.sh", "cluster/terraform/eks.tf"]
+    },
+    "notes": "Kind: the README introduces first the source of the workshop website (a docusaurus site in website/), then the infrastructure code; the site is a static build a person opens in a browser. Codebase was considered and rejected because a Web app fits. Devices: static site published to S3/CloudFront and Netlify (netlify.toml, publish-content.yaml), no long-running server; lab/Dockerfile is the learner environment image, not published by a workflow in the repo, so no Container image. Ships: nothing for others to install. os: no platform list for the site; CI is ubuntu-only, so the Web app None rule applies. Languages: counted over about 516 source files left after excluding docs, fixtures and tool configs (babel.config.js, docusaurus.config.js, sidebars.js): Shell about 290 (279 .sh plus 11 extensionless lab/bin scripts, 56%), HCL 184 (.tf, 36%), JavaScript 23 (4.5%, counted because it holds the main entry file, website/src/pages/index.js), TypeScript 14 (2.7%, testing/util and website components), Python 5 (1%). JavaScript is within 1 point of 5% and is close; it counts here by the main-entry rule. Markdown, YAML (Kubernetes manifests, CloudFormation) and images left out."
+  },
+  "ux": {
+    "class": "web",
+    "run": "Pending truth run",
+    "uxStart": { "command": "yarn start", "cwd": ".", "url": "http://localhost:3000/" },
+    "notes": "The README gives no start command; the Makefile has make start and the root package.json start script is LAB_TIMES_ENABLED=true yarn workspace website start (docusaurus start). The root is a yarn workspace (website, releaser) with yarn.lock, packageManager yarn@4.12.0 (.yarnrc.yml, committed .yarn/releases), Node >=18 in website/package.json. Needs before it starts: nothing documented beyond install (no database, no env vars, no login); the inline LAB_TIMES_ENABLED=true is POSIX shell syntax and may not work in a Windows shell, which the run decides."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["React", "Other"],
+    "styling": ["Sass", "CSS modules"],
+    "themes": "light and dark",
+    "tokens": ["website/src/css/custom.scss"],
+    "notes": "Docusaurus 3 (React 18) site; React is the base, Other for Docusaurus. Styling: website/src/css/custom.scss overrides Infima variables and the components use *.module.css (14 css files); the one most screens use is the Infima theme override in custom.scss, with CSS modules a tie. Themes: colorMode in docusaurus.config.js has disableSwitch false with a [data-theme=\"dark\"] block in custom.scss."
+  },
+  "arch": {
+    "entries": [
+      ["website/src/pages/index.js"],
+      ["testing/util/src/cli.ts"],
+      ["releaser/index.js"],
+      ["lab/scripts/entrypoint.sh"]
+    ],
+    "outside": [
+      ["AWS", "Amazon Web Services", "EKS", "Amazon EKS"],
+      ["Kubernetes", "kubectl", "Helm"],
+      ["Terraform", "OpenTofu"],
+      ["GitHub", "Octokit", "GitHub API"],
+      ["CloudFront", "S3", "Amazon S3"],
+      ["Netlify"],
+      ["CloudFormation"],
+      ["Docker", "ECR", "ECR Public", "public.ecr.aws", "container image"]
+    ],
+    "notes": "AWS and EKS: cluster/terraform/eks.tf with hashicorp/aws provider, lab/iam policies, the eks-workshop-vscode-cfn.yaml, workshop content. Kubernetes: kubectl in hack/lib/kubectl-version.sh, website/netlify-build.sh and the testing shell runner (testing/util/src/lib/shell/shell.ts spawns commands with child_process). Terraform: hack/validate-terraform.sh, Makefile terraform_dirs, 184 .tf files. GitHub: releaser/index.js uses @octokit/rest. S3 and CloudFront: publish-content.yaml, hack/publish-content.sh. Netlify: netlify.toml. CloudFormation: lab/cfn and hack/build-ide-cfn.sh. ECR Public and Docker: Makefile ecr login, lab/Dockerfile base public.ecr.aws."
+  }
+}

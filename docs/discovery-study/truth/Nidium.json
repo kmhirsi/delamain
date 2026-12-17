@@ -1,0 +1,46 @@
+{
+  "repo": "Nidium",
+  "head": "fa82cd4",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app", "Server or container"],
+    "os": ["macOS", "Linux"],
+    "ships": [],
+    "languages": ["C++", "JavaScript"],
+    "about": "nidium, a from-scratch C++ rendering engine that runs JavaScript apps and games (SpiderMonkey and Skia) in its own window, plus a headless nidium-server for server-side JavaScript.",
+    "evidence": {
+      "kind": ["README.md", "src/Frontend/app/linux/main.cpp"],
+      "devices": ["README.md", "src/Frontend/app/osx/main.mm", "src/Server/app/main.cpp"],
+      "os": ["README.md", "CLAUDE.md", "resources/osx/Info.plist", "resources/linux/nidium.desktop"],
+      "ships": ["README.md", "tools/package.py"],
+      "languages": ["src/Frontend/app/linux/main.cpp", "src/Server/app/main.cpp"]
+    },
+    "notes": "README introduces the engine for apps and games on desktop first (nidium.app frontend); nidium-server is 'also' offered, so kind is Desktop app by the tie-break (a Command-line tool reading for the server is not accepted). Server run for server-side apps, so Server or container; the REPL and CLI use were left out of devices. OS: README build section is macOS and Linux (Ubuntu); Windows listed as missing, Android removed (CLAUDE.md). Ships: tools/package.py builds packages locally, but no release or publish workflow and no download link (README says do not download from nidium.com), so empty. Languages by git ls-files minus third-party/ and patch/ (vendored), minus CMake, markdown, JSON, NML markup: C++ about 309 (149 .cpp, 158 .h, 1 .cc and the C++ headers), JavaScript 111 (about 24%), Objective-C++ .mm 8 (1.7%), Python 15 (3.2%), Shell 16 (3.4%), TypeScript 7 (1.5%), Rust 3, C 1: none within 1 point of 5%; C++ holds the main entry file."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Other",
+    "styling": "plain CSS",
+    "themes": "dark only",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["src/Frontend/app/linux/main.cpp", "src/Frontend/app/osx/main.mm"], ["src/Server/app/main.cpp"]],
+    "outside": [
+      ["SpiderMonkey", "Mozilla JavaScript engine", "mozjs"],
+      ["Skia"],
+      ["ANGLE", "OpenGL", "Metal", "GPU"],
+      ["SDL3", "SDL"],
+      ["FFmpeg"],
+      ["libapenetwork", "network", "sockets", "TCP", "UDP"],
+      ["LevelDB"],
+      ["OpenSSL", "TLS"]
+    ]
+  }
+}

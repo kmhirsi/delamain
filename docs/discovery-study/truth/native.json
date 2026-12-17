@@ -1,0 +1,60 @@
+{
+  "repo": "native",
+  "head": "28c6735",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Library",
+    "devices": [],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Dart package"],
+    "languages": ["Dart", "C", "Java"],
+    "about": "The Dart team's monorepo of packages for FFI and native assets: build hooks, code assets, FFI, JNI and Objective-C support libraries and the ffigen, jnigen and swift bindings generators.",
+    "evidence": {
+      "kind": ["README.md", "pubspec.yaml"],
+      "os": [".github/workflows/ffigen.yml"],
+      "ships": ["README.md", ".github/workflows/publish.yaml"],
+      "languages": ["pkgs/ffi/lib/ffi.dart", "pkgs/jnigen/java/src", "pkgs/objective_c/src"]
+    },
+    "notes": "README: 'home to Dart packages related to FFI and native assets', a table of pub.dev packages, so Library; ffigen and jnigen are also run as commands (dart run ffigen) but the README sells packages, so Command is not listed. os from the ffigen.yml matrix (ubuntu, macos, windows); Android and iOS do not count for a library. Languages: of 1103 own source files left after exclusions (generated bindings by header, third_party, test_data, jnigen large_java_test, simple_package_test, stub_test, swift2objc and ffigen test inputs, native_toolchain_c test C files, legacy runner Java): Dart 927 (84.0%), C family 74 (.h 61, .c 13; 6.7%), Java 55 (5.0%, CLOSE: jnigen's ApiSummarizer plus the jni Java support; 4.5 to 5.3% depending on whether the example and Android runner files count), Kotlin 17 (1.5%), Swift 14 (1.3%), C++ 8 and Objective-C 8 left out. C vs C++ for the .h headers is by their .c companions (objective_c/src, jni/src), so C."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["pkgs/ffi/lib/ffi.dart"],
+      ["pkgs/hooks/lib/hooks.dart"],
+      ["pkgs/hooks_runner/lib/hooks_runner.dart"],
+      ["pkgs/code_assets/lib/code_assets.dart"],
+      ["pkgs/data_assets/lib/data_assets.dart"],
+      ["pkgs/ffigen/lib/ffigen.dart"],
+      ["pkgs/ffigen/bin/ffigen.dart"],
+      ["pkgs/jni/lib/jni.dart"],
+      ["pkgs/jnigen/lib/jnigen.dart"],
+      ["pkgs/jnigen/bin/jnigen.dart"],
+      ["pkgs/native_toolchain_c/lib/native_toolchain_c.dart"],
+      ["pkgs/objective_c/lib/objective_c.dart"],
+      ["pkgs/swift2objc/lib/swift2objc.dart"],
+      ["pkgs/swiftgen/lib/swiftgen.dart"],
+      ["pkgs/record_use/lib/record_use.dart"]
+    ],
+    "outside": [
+      ["C compiler", "clang", "gcc", "MSVC", "cl.exe", "native compiler", "C toolchain"],
+      ["libclang", "LLVM", "Clang"],
+      ["Java", "JVM", "JDK"],
+      ["Gradle", "Maven", "Maven Central"],
+      ["Swift compiler", "swiftc", "swift", "Xcode"],
+      ["Dart SDK", "dart", "Flutter"]
+    ],
+    "notes": "native_toolchain_c spawns clang, gcc, cl.exe and the Android NDK (lib/src/cbuilder/run_cbuilder.dart, lib/src/native_toolchain/android_ndk.dart). ffigen parses C and Objective-C headers with libclang (pkgs/ffigen/README.md install step). jnigen runs a Java ApiSummarizer, Gradle and Maven (lib/src/tools/gradle_tools.dart, java/src). swift2objc spawns swiftc and swift (lib/src/config.dart). hooks_runner spawns the dart executable to run hook/build.dart and hook/link.dart."
+  }
+}

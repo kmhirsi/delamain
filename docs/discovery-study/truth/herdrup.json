@@ -1,0 +1,51 @@
+{
+  "repo": "herdrup",
+  "head": "70873ad",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Mobile app",
+    "devices": ["iPhone or iPad"],
+    "os": ["iOS"],
+    "ships": ["iOS app"],
+    "languages": ["Swift", "TypeScript"],
+    "about": "herdrup, an iPhone and iPad app that shows the AI coding agents running on your own computer as a status board and lets you answer them or open their terminal over SSH.",
+    "evidence": {
+      "kind": ["README.md", "project.yml"],
+      "devices": ["README.md", "project.yml"],
+      "os": ["README.md", "project.yml"],
+      "ships": ["README.md", ".github/workflows/testflight.yml"],
+      "languages": ["App/HerdrApp.swift", "AccountService/src/index.ts"]
+    },
+    "notes": "README badges: App Store link and iOS and iPadOS 17+. project.yml builds an iOS application plus widget, notification and share extensions; no Android or Mac target. Ships iOS app (App Store, TestFlight lane testflight.yml). Package.swift defines the HerdrKit library but it is not published (no registry workflow), so no Swift package. Three Cloudflare Workers (AccountService, GuestRelay, PushRelay) are deployed by deploy-guest-relay.yml and wrangler.toml files: a real tie on Server or container, left out because the product the README sells is the app and the relays are optional helpers (the README says there is no herdrup account). Languages over about 625 source files after excluding Vendor/, generated bundles (GuestRelay/public/web/assets, mermaid.min.js), and JS configs: Swift 535 (85.6%), TypeScript 51 (8.2%, workers), Python 19 (3.0%, CI tooling) and Shell 15 (2.4%) left out. No language within 1 point of 5%."
+  },
+  "ux": {
+    "class": "emulator",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "SwiftUI",
+    "styling": "platform widgets",
+    "themes": "dark only",
+    "tokens": ["design/tokens.json", "App/Generated/DesignTokens.swift"]
+  },
+  "arch": {
+    "entries": [
+      ["App/HerdrApp.swift"],
+      ["HerdrWidgets/HerdrWidgetBundle.swift"],
+      ["HerdrNotificationService/NotificationService.swift"],
+      ["HerdrShareExtension/ShareViewController.swift"],
+      ["AccountService/src/index.ts"],
+      ["GuestRelay/src/index.ts"],
+      ["PushRelay/src/index.ts"]
+    ],
+    "outside": [
+      ["herdr", "herdr server", "herdr JSON API", "SSH", "remote machine", "Citadel"],
+      ["APNs", "Apple Push Notification", "Apple Push", "push notifications", "push"],
+      ["Cloudflare", "Cloudflare Workers", "Workers", "D1"],
+      ["Sign in with Apple", "Apple", "Google", "ID token", "account sign-in"]
+    ],
+    "notes": "herdr over SSH: README and Package.swift (jerryfane/Citadel and swift-nio-ssh forks), Sources/HerdrKit. APNs: PushRelay/src/relay.ts and the notification extension. Cloudflare Workers and a D1 database: the three wrangler.toml files and deploy-guest-relay.yml. Apple and Google ID-token sign-in: AccountService/src/idtoken.ts (appleid.apple.com, accounts.google.com)."
+  }
+}

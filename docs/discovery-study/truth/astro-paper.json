@@ -13,7 +13,7 @@
     "evidence": {
       "kind": ["README.md"],
       "devices": ["README.md", "Dockerfile"],
-      "languages": ["src/pages/index.astro", "src/config.ts", "scripts/copy-pagefind.mjs"]
+      "languages": ["src/pages/index.astro", "src/config.ts", "copy-pagefind.mjs"]
     },
     "notes": "Server or container: the Dockerfile builds the site into an nginx runtime image (production, not a dev container; compose.yaml is the dev one). Not shipped: users copy it with create astro --template. JavaScript left out at 3 of 61 source files (4.9%): copy-pagefind.mjs is a build step and astro.config.ts and eslint.config.js are tool configs; JS would pass 5% if the build script counted."
   },
