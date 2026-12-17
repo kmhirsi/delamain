@@ -758,6 +758,7 @@
 .cb-legend ul,
 .cb-stories,
 .cb-panel ul,
+.cb-draft-gone,
 .dz-side ul {
   margin: 0;
   padding: 0;
@@ -1226,7 +1227,10 @@
 .pu-comp-act,
 .ui-row,
 .ui-exc-head,
-.ui-exc summary {
+.ui-exc summary,
+.cb-map-actions,
+.cb-draft-counts,
+.cb-story-name {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

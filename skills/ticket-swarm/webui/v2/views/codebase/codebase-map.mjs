@@ -1,11 +1,17 @@
 import { h } from '../../shell/dom.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { parseHash } from '../../shell/router.mjs';
+import { countChips } from './codebase-draft.mjs';
+import { hashOf } from './codebase-focus.mjs';
 
 const DOCS = {
   map: {
     route: '/codebase/map',
     kinds: new Set(['map', 'not-on-the-map', 'gone-from-map']),
     first: 'Write the map',
+    title: 'Draft of the map',
+    hint: 'The new and changed parts are marked on the map. Nothing is written until you accept.',
+    lens: null,
     update: 'Update the map',
     reading: 'The agent is reading the code…',
     writing: 'Writing the map…',
@@ -17,6 +23,9 @@ const DOCS = {
     route: '/codebase/stories',
     kinds: new Set(['surface-no-story', 'story-step-broken', 'story-no-path']),
     first: 'Write the stories',
+    title: 'Draft of the stories',
+    hint: 'Pick a story to trace it on the map. Nothing is written until you accept.',
+    lens: 'stories',
     update: 'Update the stories',
     reading: 'The agent is reading the code and the places of the app…',
     writing: 'Writing the stories…',
@@ -31,10 +40,54 @@ const NAMES = Object.keys(DOCS);
 const runs = Object.fromEntries(
   NAMES.map((name) => [
     name,
-    { mode: null, busy: false, diff: null, cost: 0, notes: '', note: '', failed: false, remark: '' },
+    {
+      mode: null,
+      busy: false,
+      diff: null,
+      draft: null,
+      cost: 0,
+      notes: '',
+      note: '',
+      failed: false,
+      remark: '',
+      box: null,
+    },
   ]),
 );
 let paint = () => {};
+let opened = () => {};
+
+export function onDraft(act) {
+  opened = act;
+}
+
+export function draftShown() {
+  const name = NAMES.find((one) => runs[one].draft);
+  return name ? { name, snapshot: runs[name].draft, changes: runs[name].draft.changes, box: boxOf(name) } : null;
+}
+
+function showLens(name) {
+  const { view, arg, query } = parseHash(location.hash);
+  const lens = DOCS[name].lens;
+  if (view === 'codebase' && ((query.lens ?? null) !== lens || arg)) {
+    location.hash = hashOf(null, { lens, layer: query.layer });
+  }
+}
+
+function setDraft(name, draft) {
+  const state = runs[name];
+  const was = state.draft;
+  state.draft = draft;
+  if (draft) {
+    for (const other of NAMES.filter((one) => one !== name)) {
+      Object.assign(runs[other], { diff: null, draft: null, notes: '', remark: '' });
+    }
+    showLens(name);
+  }
+  if (was !== draft) {
+    opened();
+  }
+}
 
 async function ask(route, body) {
   try {
@@ -62,6 +115,7 @@ async function send(name, dryRun, remark = '') {
     Object.assign(state, { note: answer.error, failed: true });
     if (!dryRun) {
       state.diff = null;
+      setDraft(name, null);
     }
   } else if (dryRun) {
     const nothing = answer.diff === '';
@@ -72,8 +126,10 @@ async function send(name, dryRun, remark = '') {
       remark: '',
     });
     state.note = nothing ? doc.nothing : '';
+    setDraft(name, nothing ? null : (answer.draft ?? null));
   } else {
     Object.assign(state, { diff: null, notes: '', note: doc.written });
+    setDraft(name, null);
   }
   paint();
 }
@@ -82,6 +138,7 @@ function start(name, mode) {
   const state = runs[name];
   if (!state.busy) {
     Object.assign(state, { mode, diff: null, cost: 0, notes: '', remark: '' });
+    setDraft(name, null);
     void send(name, true);
   }
 }
@@ -135,12 +192,13 @@ function proposal(name) {
   const lines = state.diff.split('\n').map((line) => h('span', { 'data-kind': lineKind(line) }, `${line}\n`));
   const discard = () => {
     Object.assign(state, { diff: null, notes: '', note: '', failed: false, remark: '' });
+    setDraft(name, null);
     paint();
   };
   const remark = DOCS[name].remarks ? remarkOf(name) : null;
   return [
-    h('p', {}, `Cost of this run: $${state.cost.toFixed(2)}`),
-    h('pre', { class: 'diff', tabindex: '0' }, ...lines),
+    h('p', {}, `Cost of this run: ${state.cost.toFixed(2)}`),
+    state.draft ? null : h('pre', { class: 'diff', tabindex: '0' }, ...lines),
     state.notes
       ? h(
           'p',
@@ -156,7 +214,65 @@ function proposal(name) {
       action('Accept', () => void send(name, false), state.busy),
       action('Discard', discard, state.busy),
     ),
+    state.draft
+      ? h(
+          'details',
+          { class: 'cb-draft-text' },
+          h('summary', {}, 'Show as text'),
+          h('pre', { class: 'diff', tabindex: '0' }, ...lines),
+        )
+      : null,
   ].filter(Boolean);
+}
+
+const noteOf = (state) =>
+  state.note
+    ? h(
+        'p',
+        { class: 'banner', 'data-size': 'line', 'data-tone': state.failed ? 'red' : 'blue', role: 'status' },
+        state.note,
+      )
+    : null;
+
+function goneParts(changes) {
+  const parts = changes.parts ? (changes.removed ?? []) : [];
+  return parts.length === 0
+    ? null
+    : h(
+        'ul',
+        { class: 'cb-draft-gone', 'aria-label': 'Parts removed' },
+        ...parts.map((part) =>
+          h(
+            'li',
+            {},
+            h('s', {}, part.name),
+            ' ',
+            h('span', { class: 'chip', 'data-tone': 'red' }, 'Removed'),
+            part.purpose ? h('p', { class: 'cb-where' }, part.purpose) : null,
+          ),
+        ),
+      );
+}
+
+function boxItems(name) {
+  const doc = DOCS[name];
+  const state = runs[name];
+  const { changes } = state.draft;
+  return [
+    h('p', { class: 'banner', 'data-tone': 'blue', role: 'status' }, doc.title),
+    h('div', { class: 'cb-draft-counts' }, ...countChips(changes)),
+    h('p', { class: 'cb-where' }, doc.hint),
+    goneParts(changes),
+    noteOf(state),
+    ...proposal(name),
+  ].filter(Boolean);
+}
+
+function boxOf(name) {
+  const state = runs[name];
+  state.box ??= h('section', { class: 'cb-draft', 'aria-label': DOCS[name].title });
+  state.box.replaceChildren(...(state.draft ? boxItems(name) : []));
+  return state.box;
 }
 
 function itemsOf(name, snapshot) {
@@ -164,14 +280,8 @@ function itemsOf(name, snapshot) {
   const state = runs[name];
   return [
     doc.wants(snapshot) && state.diff === null ? action(doc.first, () => start(name, 'first'), state.busy) : null,
-    state.note
-      ? h(
-          'p',
-          { class: 'banner', 'data-size': 'line', 'data-tone': state.failed ? 'red' : 'blue', role: 'status' },
-          state.note,
-        )
-      : null,
-    ...(state.diff === null ? [] : proposal(name)),
+    state.draft ? null : noteOf(state),
+    ...(state.diff === null || state.draft ? [] : proposal(name)),
   ].filter(Boolean);
 }
 
@@ -181,6 +291,9 @@ export function mapPanel(snapshot) {
     const items = NAMES.flatMap((name) => itemsOf(name, snapshot));
     el.hidden = items.length === 0;
     el.replaceChildren(...items);
+    for (const name of NAMES.filter((one) => runs[one].draft)) {
+      boxOf(name);
+    }
   };
   paint();
   return el;

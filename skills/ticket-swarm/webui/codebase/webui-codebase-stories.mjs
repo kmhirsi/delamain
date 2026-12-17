@@ -5,6 +5,7 @@ import { cheapestModel, cheapRun, configOf, ownSkills, skillText } from '../../h
 import { getProvider } from '../../providers/index.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { codebaseOf } from './webui-codebase.mjs';
+import { draftOf } from './webui-codebase-draft.mjs';
 import { diffOf } from './webui-codebase-map.mjs';
 
 export const STORIES_DOC = 'docs/STORIES.md';
@@ -161,15 +162,24 @@ async function revise({ root, kept, remark, run }) {
 
 const conflict = (message) => Object.assign(new Error(message), { status: 409 });
 
-async function shown(proposal) {
+async function shown(proposal, draw = null) {
   return {
     diff: await diffOf(proposal.before, proposal.after, STORIES_DOC),
     cost: proposal.cost,
     notes: proposal.notes,
+    ...(draw ? { draft: await draw({ file: STORIES_DOC, before: proposal.before, after: proposal.after }) } : {}),
   };
 }
 
-export async function storiesRun({ root, mode, dryRun, remark = '', run = cheapRun, snapshotOf = codebaseOf }) {
+export async function storiesRun({
+  root,
+  mode,
+  dryRun,
+  remark = '',
+  run = cheapRun,
+  snapshotOf = codebaseOf,
+  draw = (doc) => draftOf(root, doc),
+}) {
   const key = `${path.resolve(root)}\n${mode}`;
   const kept = proposals.get(key);
   if (kept && (remark || !dryRun) && kept.before !== textOf(root, STORIES_DOC)) {
@@ -191,7 +201,7 @@ export async function storiesRun({ root, mode, dryRun, remark = '', run = cheapR
       return { diff: '', cost: 0, notes: '' };
     }
     proposals.set(key, proposal);
-    return shown(proposal);
+    return shown(proposal, draw);
   }
   if (!kept) {
     throw conflict('There is no draft to accept: run it again.');
@@ -202,7 +212,7 @@ export async function storiesRun({ root, mode, dryRun, remark = '', run = cheapR
   return shown(kept);
 }
 
-export function codebaseStoriesRoute({ root, run, snapshotOf }) {
+export function codebaseStoriesRoute({ root, run, snapshotOf, draw }) {
   return async (req, res) => {
     try {
       guard(req, `http://127.0.0.1:${req.socket.localPort}`);
@@ -218,7 +228,7 @@ export function codebaseStoriesRoute({ root, run, snapshotOf }) {
         reply(res, 400, { error: 'A remark asks for a new draft: send it with dryRun.' });
         return;
       }
-      reply(res, 200, await storiesRun({ root, mode, dryRun, remark: words, run, snapshotOf }));
+      reply(res, 200, await storiesRun({ root, mode, dryRun, remark: words, run, snapshotOf, draw }));
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

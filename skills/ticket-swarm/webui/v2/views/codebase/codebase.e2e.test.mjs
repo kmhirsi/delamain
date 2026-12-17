@@ -1366,6 +1366,69 @@ void test('a story finding gives Update the stories', OPTIONS, async (t) => {
   assert.deepEqual(storyCalls, [{ mode: 'update', dryRun: true }]);
 });
 
+const answering = (page, file, answer) =>
+  page.route(
+    (url) => url.pathname === file,
+    (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) }),
+  );
+
+const visibleText = (page, text) => page.getByText(text).filter({ visible: true }).first();
+
+void test(
+  'a map draft marks the new part on the canvas, lists the removed one, and keeps the text behind a toggle',
+  OPTIONS,
+  async (t) => {
+    const snapshot = JSON.parse(snapshotText);
+    const part = snapshot.parts[0].name;
+    const changes = {
+      file: 'docs/MAP.md',
+      parts: { [part]: 'new' },
+      areas: {},
+      removed: [{ name: 'Old tools', purpose: 'Scripts nobody runs' }],
+    };
+    const { page } = await open(t, { body: await noMap(t) });
+    await answering(page, '/codebase/map', { diff: '+## Proposed part', cost: 0.42, draft: { ...snapshot, changes } });
+    await action(page, WRITE).click();
+    await visibleText(page, 'Draft of the map').waitFor();
+    await visibleText(page, '1 new').waitFor();
+    await visibleText(page, 'Old tools').waitFor();
+    await page.waitForFunction(() => globalThis.drawn.texts.some((one) => one.text === 'New part'));
+    assert.equal(
+      await page.getByText('Proposed part').filter({ visible: true }).count(),
+      0,
+      'the text waits behind the toggle',
+    );
+    await page.getByText('Show as text').click();
+    await visibleText(page, 'Proposed part').waitFor();
+  },
+);
+
+void test('a stories draft opens the Stories lens with a chip on each story and step', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const [first, ...rest] = snapshot.stories;
+  const stories = {
+    [first.id]: { mark: 'changed', steps: first.steps.map((_, at) => (at === 0 ? 'changed' : 'same')), dropped: 0 },
+    ...Object.fromEntries(
+      rest.map((story) => [story.id, { mark: 'new', steps: story.steps.map(() => 'new'), dropped: 0 }]),
+    ),
+  };
+  const removed = [{ id: 'old-story', name: 'Print a save', surface: 'cli', text: 'Gone now.', steps: [] }];
+  snapshot.findings.push({ ...snapshot.findings[0], id: 'surface-no-story:extra', kind: 'surface-no-story' });
+  const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
+  await answering(page, '/codebase/stories', {
+    diff: '+## Story: Save a game',
+    cost: 0.3,
+    draft: { ...snapshot, changes: { file: 'docs/STORIES.md', stories, removed } },
+  });
+  await action(page, UPDATE_STORIES).first().click();
+  await page.waitForFunction(() => /lens=stories/u.test(location.hash));
+  await visibleText(page, 'Draft of the stories').waitFor();
+  await page.locator('.cb-side .cb-story-name button').filter({ hasText: first.name }).first().click();
+  await visibleText(page, 'Words changed').waitFor();
+  await visibleText(page, 'Print a save').waitFor();
+  assert.ok((await page.locator('.cb-side .chip').filter({ hasText: /^New$/u }).count()) >= rest.length);
+});
+
 const QUALITY = '#codebase?lens=quality';
 const historyFile = (root) => path.join(root, '.claude', 'swarm', 'quality.jsonl');
 

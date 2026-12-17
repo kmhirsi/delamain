@@ -77,6 +77,8 @@ void test('a first draft returns the diff, the cost and the notes, and writes no
   assert.match(answer.diff, /^\+### Export a save/mu);
   assert.equal(answer.cost, 0.25);
   assert.equal(answer.notes, 'notes 1');
+  assert.equal(answer.draft.changes.stories['export-a-save'].mark, 'new');
+  assert.ok(answer.draft.stories.some((story) => story.name === 'Export a save'));
   assert.equal(read(root), null);
   assert.equal(status(root), '');
   assert.equal(calls[0].model, 'tier3');

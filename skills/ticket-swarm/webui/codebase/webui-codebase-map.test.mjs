@@ -70,6 +70,8 @@ void test('a dry run returns the diff of the map and the cost, and writes nothin
   assert.match(answer.diff, /^-.*cli\/gone\.mjs/mu);
   assert.equal(typeof answer.cost, 'number');
   assert.ok(answer.cost >= 0);
+  assert.equal(answer.draft.changes.file, 'docs/MAP.md');
+  assert.ok(answer.draft.parts.length > 0);
   assert.equal(read(root), OLD_MAP);
   assert.equal(status(root), '');
 });

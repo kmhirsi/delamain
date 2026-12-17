@@ -6,6 +6,7 @@ import { cheapestModel, cheapRun, configOf, goneOf, ownSkills, readMap, skillTex
 import { getProvider } from '../../providers/index.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { draftOf } from './webui-codebase-draft.mjs';
 
 const SKILL = 'map-codebase';
 const MODES = new Set(['first', 'update']);
@@ -117,7 +118,7 @@ async function propose({ root, mode, run }) {
   return { before: text, after, diff: await diffOf(text, after), cost: answer.costUsd ?? 0 };
 }
 
-export async function mapRun({ root, mode, dryRun, run = cheapRun }) {
+export async function mapRun({ root, mode, dryRun, run = cheapRun, draw = (drafted) => draftOf(root, drafted) }) {
   const key = `${path.resolve(root)}\n${mode}`;
   if (dryRun) {
     const proposal = await propose({ root, mode, run });
@@ -126,7 +127,8 @@ export async function mapRun({ root, mode, dryRun, run = cheapRun }) {
       return { diff: '', cost: 0 };
     }
     proposals.set(key, proposal);
-    return { diff: proposal.diff, cost: proposal.cost };
+    const draft = await draw({ file: MAP_DOC, before: proposal.before, after: proposal.after });
+    return { diff: proposal.diff, cost: proposal.cost, draft };
   }
   const kept = proposals.get(key);
   if (!kept) {
@@ -142,7 +144,7 @@ export async function mapRun({ root, mode, dryRun, run = cheapRun }) {
   return { diff: kept.diff, cost: kept.cost };
 }
 
-export function codebaseMapRoute({ root, run }) {
+export function codebaseMapRoute({ root, run, draw }) {
   return async (req, res) => {
     try {
       guard(req, `http://127.0.0.1:${req.socket.localPort}`);
@@ -151,7 +153,7 @@ export function codebaseMapRoute({ root, run }) {
         reply(res, 400, { error: 'Send a mode (first or update) and dryRun.' });
         return;
       }
-      reply(res, 200, await mapRun({ root, mode, dryRun, run }));
+      reply(res, 200, await mapRun({ root, mode, dryRun, run, draw }));
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

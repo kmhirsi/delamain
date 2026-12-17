@@ -1,5 +1,6 @@
 import { litSet, onPlace } from './codebase-focus.mjs';
 import { impactItems, touchedParts } from './codebase-impact.mjs';
+import { draftItems } from './codebase-draft.mjs';
 import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
 import { filesOf, languageOf, languageShares, shareText } from './codebase-language.mjs';
 import { CHAR_W, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
@@ -796,6 +797,7 @@ export function drawWorld(
     trace = null,
     lang = null,
     impact = null,
+    draft = null,
   } = {},
 ) {
   const traced = place ? null : story;
@@ -859,5 +861,6 @@ export function drawWorld(
     ...(path ? pathItems(path) : []),
     ...workItems(world, work),
     ...impactItems(world, impact),
+    ...draftItems(world, draft),
   ];
 }
