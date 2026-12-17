@@ -131,12 +131,6 @@
   font-size: var(--text-body);
 }
 
-.health-group ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .check {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -209,12 +203,6 @@
 
 .health-left .banner {
   align-items: center;
-}
-
-.left-text {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .left-text p {

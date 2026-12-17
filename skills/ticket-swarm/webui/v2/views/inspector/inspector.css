@@ -1,4 +1,5 @@
-.insp-head {
+.insp-head,
+.ae-sec {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4) var(--space-4);
@@ -11,12 +12,6 @@
   line-height: 1.3;
 }
 
-.insp-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .insp-line .grow,
 .round .grow {
   flex: 1;
@@ -27,13 +22,7 @@
   color: var(--muted);
 }
 
-.insp-attempts {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-small);
-}
-
+.insp-attempts,
 .insp-places {
   margin: 0;
   padding: 0;
@@ -188,12 +177,6 @@
   font-size: var(--text-body);
 }
 
-.insp-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .insp-actions button:disabled {
   opacity: 0.5;
 }
@@ -202,12 +185,6 @@
   display: grid;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4) var(--space-6);
-}
-
-.round {
-  overflow: hidden;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-card);
 }
 
 .round header {
@@ -225,13 +202,6 @@
 
 .soft-note {
   margin: var(--space-2) var(--space-3);
-}
-
-.events,
-.findings {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .events li,
@@ -268,7 +238,9 @@
   color: var(--muted);
 }
 
-.ev-text {
+.node-foot .cut,
+.ev-text,
+.cb-finding-title {
   flex: 1;
   overflow: hidden;
   min-width: 0;
@@ -276,6 +248,7 @@
   text-overflow: ellipsis;
 }
 
+.feature-head .numbers,
 .ev-end {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -352,33 +325,16 @@
   text-align: left;
 }
 
+.round,
 .branches {
   overflow: hidden;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-card);
 }
 
-.branches h3,
-.tab-body h3 {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .branches h3 {
   padding: var(--space-2) var(--space-3);
   background: var(--raised);
-}
-
-.branches ul,
-.accept,
-.streams {
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .branches li {
@@ -390,7 +346,14 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.branch-name {
+.branch-name,
+.tray-item .cut,
+.plan-session > header h1,
+.tree-node b,
+.tree-node small,
+.plan-saved b,
+.pf-qtext,
+.dz-side .dz-fresh li span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -454,6 +417,7 @@
   list-style: none;
 }
 
+.confirm div,
 .edit-buttons {
   display: flex;
   justify-content: flex-end;
@@ -473,7 +437,11 @@
 
 .ticket-edit input,
 .ticket-edit textarea,
-.ticket-edit select {
+.ticket-edit select,
+.plan .quick-fields input,
+.plan .quick-fields select,
+.plan .plan-edit input[type='text'],
+.plan .plan-edit select {
   padding: var(--space-2) var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
@@ -578,7 +546,7 @@
 .question-popup header small {
   color: var(--amber);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-label);
   font-size: var(--text-label);
   text-transform: uppercase;
 }
@@ -645,12 +613,6 @@
   justify-content: space-between;
   padding: var(--space-2) var(--space-3) var(--space-2);
   border-top: 1px solid var(--line-soft);
-}
-
-.question-popup .question-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
 }
 
 .question-later {
@@ -747,12 +709,6 @@
   flex: 1;
 }
 
-.orch-status {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
 .orch-switches {
   display: grid;
   gap: var(--space-2);
@@ -767,12 +723,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4) var(--space-4);
-}
-
-.orch-filter {
-  display: flex;
-  gap: var(--space-1);
-  align-items: center;
 }
 
 .orch-filter .total,
@@ -793,7 +743,22 @@
   text-align: left;
 }
 
-.orch-rows {
+.events,
+.findings,
+.branches ul,
+.accept,
+.streams,
+.orch-rows,
+.health-group ul,
+.plan ul,
+.pf ol,
+.pf ul,
+.cb-findings ol,
+.cb-findings ul,
+.cb-legend ul,
+.cb-stories,
+.cb-panel ul,
+.dz-side ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -865,12 +830,6 @@
   color: var(--muted);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
-}
-
-.q-answers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 .q-answer {
@@ -977,7 +936,8 @@
   padding: 0 var(--space-2);
 }
 
-.orch-pics {
+.orch-pics,
+.lens-files {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -1083,7 +1043,8 @@
   font-size: var(--text-small);
 }
 
-.orch-working {
+.orch-working,
+.inbox-meta {
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -1150,6 +1111,7 @@
   outline-offset: -4px;
 }
 
+.chat-send,
 .orch-input {
   display: flex;
   gap: var(--space-2);
@@ -1175,7 +1137,14 @@
   justify-content: center;
 }
 
-.orch-thumbs {
+.home-proofs,
+.chips,
+.insp-actions,
+.q-answers,
+.orch-thumbs,
+.tree-choices,
+.lens-ui-rail,
+.ph-restores {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -1206,12 +1175,6 @@
   line-height: 1;
 }
 
-.orch-foot {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
 .orch-foot .orch-slot {
   display: inline-flex;
 }
@@ -1224,7 +1187,9 @@
   font-size: var(--text-label);
 }
 
-.orch-error {
+.orch-error,
+.ae-error,
+.ae-errors {
   margin: 0;
   color: var(--red);
   font-size: var(--text-small);
@@ -1240,14 +1205,25 @@
   gap: var(--space-3);
 }
 
-.uic-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.uic-bar {
+.home-value,
+.chat header,
+.chat-bar,
+.uic-head,
+.uic-bar,
+.pipe-tools,
+.pipe-buttons,
+.lesson-row,
+.plan-actions,
+.edit-blockers,
+.mockup-meta,
+.mockup-actions,
+.signoff,
+.pf-code-top,
+.pu-comp-meta,
+.pu-comp-act,
+.ui-row,
+.ui-exc-head,
+.ui-exc summary {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -1260,7 +1236,8 @@
   margin-left: auto;
 }
 
-.uic-panes {
+.uic-panes,
+.proof-sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
@@ -1299,7 +1276,10 @@
   mix-blend-mode: difference;
 }
 
-.uic-checks {
+.uic-checks,
+.plan .draft-list,
+.ask .draft-list,
+.ui-assets {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1432,14 +1412,6 @@ body.uic-shot #inspector {
   overflow: hidden;
   border-radius: var(--radius-mark);
   background: var(--line);
-}
-
-.gate-panel .cmds .bar i {
-  display: block;
-  width: var(--p, 0%);
-  height: 100%;
-  background: var(--blue);
-  transition: width 0.45s ease;
 }
 
 .gate-panel .cmds li[data-s='done'] .bar i {
