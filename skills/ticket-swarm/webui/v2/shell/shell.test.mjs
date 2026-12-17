@@ -12,7 +12,20 @@ import { startServer } from '../../server/webui-server.mjs';
 const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', '..', '..', 'fixtures', 'webui');
 const V2 = path.join(HERE, '..');
-const VIEWS = ['home', 'map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
+const VIEWS = [
+  'home',
+  'map',
+  'feature',
+  'inbox',
+  'plan',
+  'agents',
+  'insights',
+  'health',
+  'codebase',
+  'design',
+  'ui',
+  'guide',
+];
 const TYPES = {
   '.mjs': /^text\/javascript/u,
   '.css': /^text\/css/u,

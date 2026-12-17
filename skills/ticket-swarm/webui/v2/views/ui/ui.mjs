@@ -30,7 +30,7 @@ import { stampOf } from '../../shell/stamps.mjs';
 import { drawUsagePanel } from '../../shell/usage-panel.mjs';
 import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
-import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
+import { assetRow, check, revealSection, rich, rules, section, sectionRail, tile } from './ui-parts.mjs';
 import { KINDS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 import { readScale, readTokens } from './ui-read.mjs';
 import { renderSpec } from './ui-spec.mjs';
@@ -1603,36 +1603,11 @@ function themeSwitch() {
   return group;
 }
 
-function rail(current) {
-  return h(
-    'nav',
-    { class: 'ui-rail', 'aria-label': 'Sections of the UI rules' },
-    ...RAIL.flatMap(([group, links]) => [
-      h('h2', { class: 'ui-label' }, group),
-      ...links.map(([id, name]) => h('a', { href: `#ui/${id}`, 'aria-current': id === current ? 'true' : null }, name)),
-    ]),
-  );
-}
-
 const SECTIONS = RAIL.flatMap(([, links]) => links.map(([id]) => id));
 
 const sectionOf = (arg) => (SECTIONS.includes(arg) ? arg : SECTIONS[0]);
 
-function reveal(root, arg) {
-  const current = sectionOf(arg);
-  for (const link of root.querySelectorAll('.ui-rail a')) {
-    if (link.hash === `#ui/${current}`) {
-      link.setAttribute('aria-current', 'true');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-  }
-  if (root.dataset.section !== (arg ?? '')) {
-    root.dataset.section = arg ?? '';
-    const target = arg ? root.querySelector(`#ui-${current}`) : root;
-    target?.scrollIntoView?.({ block: 'start' });
-  }
-}
+const reveal = (root, arg) => revealSection(root, 'ui', RAIL, arg);
 
 export function render(el, model, nav) {
   const arg = nav?.view === 'ui' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;
@@ -1673,7 +1648,7 @@ export function render(el, model, nav) {
     h(
       'div',
       { class: 'ui-body' },
-      rail(sectionOf(arg)),
+      sectionRail('ui', 'Sections of the UI rules', RAIL, sectionOf(arg)),
       h(
         'div',
         { class: 'ui-main' },

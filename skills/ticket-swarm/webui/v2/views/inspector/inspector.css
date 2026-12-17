@@ -937,7 +937,9 @@
 }
 
 .orch-pics,
-.lens-files {
+.lens-files,
+.gd-variants,
+.gd-grades {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -1280,7 +1282,8 @@
 .uic-checks,
 .plan .draft-list,
 .ask .draft-list,
-.ui-assets {
+.ui-assets,
+.gd-list {
   list-style: none;
   margin: 0;
   padding: 0;

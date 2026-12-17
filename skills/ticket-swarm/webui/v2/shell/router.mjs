@@ -10,6 +10,7 @@ export const VIEWS = [
   'health',
   'design',
   'ui',
+  'guide',
 ];
 
 export function issueUrl(repo, n) {
