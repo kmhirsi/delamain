@@ -293,6 +293,33 @@ pre { font-family: var(--f-mono); max-width: var(--reading-width); transition: o
     assert.ok(!spec.unused.some((u) => u.name === '--text-xs'), 'a Tailwind theme token is used by its class');
   });
 
+  test('a style property or a colour passed to a call is not a token', () => {
+    const spec = specOf({
+      'index.html': CLEAN_HTML,
+      'app.css': CLEAN_CSS,
+      'Chart.jsx': [
+        "const theme = { accent: '#ff8800' };",
+        "const TYPES = [{ name: 'fire', color: '#e06558' }, { name: 'water', color: '#3fb6ff' }];",
+        "const shell = '#141c30';",
+        "const colours = { shell, hi: mix(shell, '#ffffff', 0.1) };",
+        'export const Chart = ({ lit }) => (',
+        '  <mesh>',
+        '    <meshStandardMaterial',
+        "      color={lit ? '#e6d3be' : '#4a2e1d'}",
+        '    />',
+        '    <stop offset="0%" stopColor="#10B981" style={{ color: theme.accent }} />',
+        '  </mesh>',
+        ');',
+        '',
+      ].join('\n'),
+    });
+    const names = new Set(spec.tokens.map((t) => t.name));
+    for (const name of ['stopColor', 'color', 'TYPES.color', 'colours']) {
+      assert.ok(!names.has(name), `${name} is not a token`);
+    }
+    assert.ok(names.has('theme.accent'), 'a key of a theme object is still a token');
+  });
+
   test('a folder that is not there is refused', () => {
     const script = fileURLToPath(new URL('spec.mjs', import.meta.url));
     let failed = null;
