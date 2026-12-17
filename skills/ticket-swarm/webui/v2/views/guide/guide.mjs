@@ -270,9 +270,9 @@ function architectureSection() {
             'li',
             {},
             h('b', {}, 'You approve.'),
-            ' The draft is a diff of ',
+            ' The draft of ',
             code('docs/MAP.md'),
-            ', with its cost shown first. Nothing is written until you accept it.',
+            ' shows on the map itself, with a tag on each new or changed part and its cost shown first. Nothing is written until you accept it.',
           ),
           h(
             'li',
@@ -486,8 +486,8 @@ function limitsSection() {
 }
 
 export const KEPT = [
-  ['docs/MAP.md', 'Architecture', 'You press Accept on the map diff', 'About 40 KB'],
-  ['docs/STORIES.md', 'Architecture and UX', 'You press Accept on the stories diff', 'About 20 KB'],
+  ['docs/MAP.md', 'Architecture', 'You press Accept on the map draft', 'About 40 KB'],
+  ['docs/STORIES.md', 'Architecture and UX', 'You press Accept on the stories draft', 'About 20 KB'],
   ['docs/design/', 'UI', 'You press Write or Update', '100 to 200 KB'],
   ['docs/agents/', 'Setup', 'Once, by npx delamain setup', 'A few KB'],
 ];

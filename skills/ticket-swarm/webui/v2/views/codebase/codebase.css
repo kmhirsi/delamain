@@ -615,7 +615,7 @@ svg.cb-key {
 }
 
 .cb-story-bar {
-  right: 20rem;
+  right: min(20rem, 60%);
   left: 0;
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
@@ -839,12 +839,42 @@ svg.cb-key {
 }
 
 .cb-map .diff,
+.cb-draft .diff,
 .cb-map-remark {
   align-self: stretch;
   max-height: 40vh;
 }
 
-.cb-map-actions {
+.cb-draft {
   display: flex;
+  flex-direction: column;
   gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.cb-draft p {
+  margin: 0;
+}
+
+.cb-draft-gone li,
+.cb-removed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--muted);
+}
+
+.cb-draft-text summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.cb-draft-below:empty {
+  display: none;
+}
+
+.cb-draft-below {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line-soft);
 }

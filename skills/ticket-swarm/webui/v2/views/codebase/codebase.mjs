@@ -7,7 +7,7 @@ import { GROUP_ROWS, filesOf as findingFiles, groupsOf, isOpen, keyOf, seedOf, t
 import { layoutPins, layoutWorld } from './codebase-layout.mjs';
 import { legendOf } from './codebase-legend.mjs';
 import { MARKS } from './codebase-marks.mjs';
-import { mapButton, mapPanel } from './codebase-map.mjs';
+import { draftShown, mapButton, mapPanel, onDraft } from './codebase-map.mjs';
 import {
   filesIn,
   findingsOf,
@@ -46,6 +46,7 @@ const coverage = { pending: false, error: null };
 const view = { camera: null, fitted: true, size: '', place: '' };
 const syncs = new WeakMap();
 const drawn = new WeakMap();
+const draftWorlds = new WeakMap();
 const legend = { open: false };
 let repaint = () => {};
 
@@ -703,7 +704,7 @@ function layerSwitch() {
   return { el, show };
 }
 
-function stage(base, laid, changed) {
+function stage(base, laid, changed, draft = null) {
   let snapshot = base;
   let world = laid;
   let work = [];
@@ -751,7 +752,7 @@ function stage(base, laid, changed) {
   };
   const shownWorld = () => lensWorld(world, lens);
   const redraw = () => {
-    const focus = { place, layer, stories, story, hover, quality, work, trace: pointed, lang };
+    const focus = { place, layer, stories, story, hover, quality, work, trace: pointed, lang, draft: draft?.changes };
     items = drawWorld(shownWorld(), snapshot, focus);
   };
   const pointTo = (id) => {
@@ -789,7 +790,9 @@ function stage(base, laid, changed) {
     }
   };
   list.point = traceTo;
-  const panel = storyPanel(snapshot, { hover: pointTo, pick: trace });
+  const panel = storyPanel(snapshot, { hover: pointTo, pick: trace, draft: draft?.name === 'stories' ? draft : null });
+  const below = h('div', { class: 'cb-draft-below' });
+  const mapDraft = () => (draft?.name === 'map' && !narrow.matches ? [draft.box] : []);
   const storyAt = (at) => {
     const { x, y, scale } = view.camera;
     const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
@@ -889,7 +892,7 @@ function stage(base, laid, changed) {
     }
     const moved = key !== view.place;
     view.place = key;
-    panel.show(stories, story);
+    panel.show(stories, story, !narrow.matches);
     bar.hidden = stories && place === null;
     findings.hidden = stories;
     const shows = `${key}
@@ -903,10 +906,11 @@ ${lang}`;
       hover = null;
       redraw();
       bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, lens)));
-      findings.replaceChildren(...listItems(snapshot, place, lens));
+      findings.replaceChildren(...mapDraft(), ...listItems(snapshot, place, lens));
       layers.show(layer);
       mapKey.show(stories ? 'stories' : lens);
     }
+    below.replaceChildren(...(draft && narrow.matches ? [draft.box] : []));
     side.show(panelTarget(route.query, place));
     if (!sized()) {
       return;
@@ -929,6 +933,12 @@ ${lang}`;
     row.show(work);
     changed(snapshot);
   };
+  narrow.addEventListener('change', () => {
+    drawnFor = null;
+    if (canvas.isConnected) {
+      sync();
+    }
+  });
   canvas.addEventListener('fit', fitAll);
   canvas.addEventListener('pointermove', (e) => {
     const { left, top } = canvas.getBoundingClientRect();
@@ -961,7 +971,7 @@ ${lang}`;
     mapKey.toggle,
   );
   const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, mapKey.el, controls, side.el);
-  return { bar, el: h('div', { class: 'cb-body' }, map, findings), row: row.el, sync, working };
+  return { bar, el: h('div', { class: 'cb-body' }, map, findings), below, row: row.el, sync, working };
 }
 
 const routeOf = (href) => (href.startsWith('?') ? `#codebase${href}` : href);
@@ -995,7 +1005,10 @@ export function render(el, model, nav) {
   if (model) {
     readFor(model, () => nav.redraw());
   }
-  const shows = read.error ?? read.snapshot;
+  onDraft(() => nav.redraw());
+  const draft = read.snapshot ? draftShown() : null;
+  const shown = draft?.snapshot ?? read.snapshot;
+  const shows = read.error ?? shown;
   const root = el.querySelector(':scope > .codebase');
   if (root && drawn.get(root) === shows) {
     root.querySelector('.cb-head').replaceWith(header(model, nav));
@@ -1006,9 +1019,18 @@ export function render(el, model, nav) {
   drawn.set(next, shows);
   let canvas = null;
   if (read.world) {
-    const made = stage(read.snapshot, read.world, (snapshot) => {
-      next.querySelector(':scope > .cb-outline').replaceWith(outline(snapshot));
-    });
+    if (draft && !draftWorlds.has(draft.snapshot)) {
+      draftWorlds.set(draft.snapshot, worldFor(draft.snapshot, LAYING));
+    }
+    const world = draft ? draftWorlds.get(draft.snapshot) : read.world;
+    const made = stage(
+      shown,
+      world,
+      (snapshot) => {
+        next.querySelector(':scope > .cb-outline').replaceWith(outline(snapshot));
+      },
+      draft,
+    );
     const sync = (latest) => {
       if (latest) {
         made.working(workOf(latest));
@@ -1017,7 +1039,7 @@ export function render(el, model, nav) {
     };
     canvas = { sync };
     syncs.set(next, sync);
-    next.append(mapPanel(read.snapshot), made.bar, made.el, made.row, outline(read.snapshot));
+    next.append(mapPanel(read.snapshot), made.bar, made.el, made.below, made.row, outline(shown));
   }
   if (read.error || !read.world) {
     next.append(

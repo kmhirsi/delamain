@@ -259,7 +259,7 @@ function placesOf(parts, lines, terms) {
   return { parts: outParts, areas, files };
 }
 
-export async function architectureOf(root, { exec, sha: given, parser: givenParser } = {}) {
+export async function architectureOf(root, { exec, sha: given, parser: givenParser, texts = {} } = {}) {
   const sha = given ?? (await mainSha(root, exec));
   if (!sha) {
     const empty = {
@@ -278,7 +278,9 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
   const tree = await treeOf(root, sha, exec);
   const { tracked, lines } = tree;
   const [mapText, storiesText, glossaryText] = await Promise.all(
-    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) => textAt(root, sha, file, tree, exec)),
+    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) =>
+      Object.hasOwn(texts, file) ? texts[file] : textAt(root, sha, file, tree, exec),
+    ),
   );
   const terms = readGlossary(glossaryText);
   const map = mapOf(mapText, tracked);
