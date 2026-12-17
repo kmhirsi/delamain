@@ -130,3 +130,23 @@ test('a module that spawns a script is linked to that script', async (t) => {
   const snapshot = await snapshotOf(t, ROUTE_FILES);
   assert.ok(linked(snapshot, 'bin/cli.mjs', 'tool/board.mjs'));
 });
+
+const PYTHON_AND_ALIAS_FILES = {
+  'py/app/__init__.py': '',
+  'py/app/core.py': 'def run(job):\n    return job\n',
+  'py/app/cli.py': 'from app.core import run\n\n\ndef main():\n    return run(1)\n',
+  'web/tsconfig.json':
+    '{\n  // aliases\n  "compilerOptions": { "baseUrl": ".", "paths": { "@lib/*": ["lib/*"] } },\n}\n',
+  'web/lib/util.ts': 'export const util = 1;\n',
+  'web/main.ts': "import { util } from '@lib/util';\n\nexport const main = () => util;\n",
+};
+
+test('a Python import and a tsconfig path alias are each linked to the file they name', async (t) => {
+  const snapshot = await snapshotOf(t, PYTHON_AND_ALIAS_FILES);
+  assert.ok(linked(snapshot, 'py/app/cli.py', 'py/app/core.py'), 'the Python import');
+  assert.ok(linked(snapshot, 'web/main.ts', 'web/lib/util.ts'), 'the alias import');
+  assert.ok(!text(snapshot.imports).includes('"package":"@lib'), 'the alias is not an outside package');
+  const python = entriesWith(snapshot, '"path":"py/app/cli.py"').at(0);
+  assert.ok(python, 'the Python file is in the record');
+  assert.ok(!text(python).includes('Uses not read'), 'the Python file is read');
+});
