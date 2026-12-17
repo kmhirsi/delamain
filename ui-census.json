@@ -1,10 +1,25 @@
 {
   "exclude": [
-    { "match": "docs/mock.html", "reason": "Design mockup of the Web UI, not the product" },
-    { "match": "docs/mockups/**", "reason": "Design mockups of past tickets" },
-    { "match": "docs/mocks/**", "reason": "Screenshots of the Web UI for the docs" },
-    { "match": "skills/ui-census/**", "reason": "The census itself" },
-    { "match": "**/agent-test-dom.mjs", "reason": "Test DOM" }
+    {
+      "match": "docs/mock.html",
+      "reason": "Design mockup of the Web UI, not the product"
+    },
+    {
+      "match": "docs/mockups/**",
+      "reason": "Design mockups of past tickets"
+    },
+    {
+      "match": "docs/mocks/**",
+      "reason": "Screenshots of the Web UI for the docs"
+    },
+    {
+      "match": "skills/ui-census/**",
+      "reason": "The census itself"
+    },
+    {
+      "match": "**/agent-test-dom.mjs",
+      "reason": "Test DOM"
+    }
   ],
   "shown": [
     {
@@ -26,6 +41,16 @@
       "match": "docs/brand/*",
       "kinds": ["asset"],
       "where": "The README lockups, written by lockupSvg, which Assets in the UI view draws"
+    },
+    {
+      "match": "skills/ticket-swarm/journeys/**",
+      "kinds": ["component", "rule"],
+      "where": "The journeys report, which the Design view opens (/journeys/index.html): its index and board pages inline the shell's tokens (shell/tokens.mjs) and follow the light and dark theme; capture.mjs draws its click rings and key caps on the app with the same tokens"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/codebase/**",
+      "kinds": ["component", "rule"],
+      "where": "The codebase layout page (webui-codebase-layout-page.mjs --out), which inlines the shell's tokens (shell/tokens.mjs) and draws in the light and dark theme"
     }
   ],
   "excused": [
@@ -40,21 +65,17 @@
       "reason": "A part of one view, built from the shell: its view's journeys show it in each target and theme (skills/ticket-swarm/journeys), not the UI view (ADR 0012)"
     },
     {
-      "match": "skills/ticket-swarm/journeys/**",
-      "kinds": ["component", "rule"],
-      "reason": "The journeys board and report pages are a tool's output, outside the Web UI's design system; bringing them onto the tokens is a follow-up"
-    },
-    {
-      "match": "skills/ticket-swarm/webui/codebase/**",
-      "kinds": ["component", "rule"],
-      "reason": "The codebase layout page is a tool's report, outside the Web UI's design system; bringing it onto the tokens is a follow-up"
-    },
-    {
       "match": "skills/ticket-swarm/health/architecture/map-reader.mjs#TIERS",
       "reason": "Not UI: the tiers of the architecture map's data"
     },
-    { "match": "skills/ticket-swarm/health/runtime/tracker.mjs#INIT", "reason": "Not UI: the tracker's first state" },
-    { "match": "skills/ticket-swarm/swarm.mjs#HELP", "reason": "Not UI: the CLI's help text" },
+    {
+      "match": "skills/ticket-swarm/health/runtime/tracker.mjs#INIT",
+      "reason": "Not UI: the tracker's first state"
+    },
+    {
+      "match": "skills/ticket-swarm/swarm.mjs#HELP",
+      "reason": "Not UI: the CLI's help text"
+    },
     {
       "match": "skills/ticket-swarm/webui/home/webui-passport.mjs#plain",
       "reason": "Not UI: plain-text output of the passport"
@@ -64,5 +85,9 @@
       "reason": "Not UI: the GPU renderer's name of a screenshot"
     }
   ],
-  "baseline": { "literal": 170, "inline": 45, "duplicate": 219 }
+  "baseline": {
+    "literal": 49,
+    "inline": 44,
+    "duplicate": 217
+  }
 }
