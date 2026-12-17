@@ -236,7 +236,12 @@ export function assertStandInRound(root, key, runs, { runProvider = 'standin' } 
   assert.ok(state.tickets[N].cost > 0);
 }
 
-export const LIMIT_TEXT = "You've hit your session limit · resets 3am";
+function hoursAhead(hours) {
+  const at = new Date(Date.now() + hours * 3_600e3).getHours();
+  return `${at % 12 || 12}${at < 12 ? 'am' : 'pm'}`;
+}
+
+export const LIMIT_TEXT = `You've hit your session limit · resets ${hoursAhead(6)}`;
 export const CLAUDE_COST = 0.25;
 
 /** True when `commit` is reachable from `ref` in `root`. */
