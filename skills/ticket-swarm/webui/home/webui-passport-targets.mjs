@@ -7,6 +7,11 @@ const CI_OS = [
   [/\bwindows-[\w.]+/iu, 'Windows'],
   [/\bmacos-[\w.]+/iu, 'macOS'],
 ];
+const TARGET_OS = [
+  [/-(?:unknown-)?linux-(?:gnu|musl)\w*/iu, 'Linux'],
+  [/-pc-windows-\w+/iu, 'Windows'],
+  [/-apple-darwin\b/iu, 'macOS'],
+];
 const CPUS = [
   [/\b(?:x86_64|amd64|x64)\b/iu, 'x86-64'],
   [/\b(?:aarch64|arm64)\b/iu, 'ARM64'],
@@ -30,6 +35,11 @@ const WEB = ['react', 'vue', 'svelte', 'next', 'nuxt', '@angular/core', 'solid-j
 const DESKTOP = ['electron', '@tauri-apps/api', '@tauri-apps/cli', 'nw'];
 const PHONE = ['react-native', 'expo', '@capacitor/core', '@ionic/core'];
 const ANY = 'Any CPU the runtime supports';
+const ANY_OS = 'Any system the runtime supports';
+const ANY_BROWSER = 'Any system with a web browser';
+const ASIDE = /^(?:docs?|examples?|tests?|fixtures?|vendor)\//u;
+const SERVED = /^[^/]+\/index\.html$|(?:^|\/)templates\/.+\.html$/u;
+const NATIVE_GUI = /\bfind_package\s*\(\s*Qt\d?\b|\bQt\d?::Widgets\b|\bgtk[+\d-]*\b|\bwxWidgets\b/iu;
 
 const base = (file) => file.slice(file.lastIndexOf('/') + 1);
 const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
@@ -50,10 +60,16 @@ function signsOf({ files, manifest, read }) {
   const first = (test) => files.find(test) ?? null;
   const deps = { ...manifest?.dependencies, ...manifest?.devDependencies, ...manifest?.peerDependencies };
   const has = (names) => names.some((name) => Object.hasOwn(deps, name));
+  const used = (names) => names.some((name) => Object.hasOwn(manifest?.dependencies ?? {}, name));
+  const own = (test) => first((f) => !ASIDE.test(f) && test(f));
   const text = (file) => (top.has(file) ? (read(file) ?? '') : '');
   const cargo = text('Cargo.toml');
   const pyproject = text('pyproject.toml');
-  const pubspec = text('pubspec.yaml');
+  const pubspecFile = first((f) => base(f) === 'pubspec.yaml' && f.split('/').length <= 2);
+  const pubspec = pubspecFile ? (read(pubspecFile) ?? '') : '';
+  const setupCfg = text('setup.cfg');
+  const setupPy = text('setup.py');
+  const native = first((f) => isTop(f) && /^(?:CMakeLists\.txt|Makefile|meson\.build|configure\.ac)$/u.test(f));
   const arches = [...new Set(files.filter((f) => /^arch\/[^/]+\//u.test(f)).map((f) => f.split('/')[1]))];
   return {
     top,
@@ -61,22 +77,34 @@ function signsOf({ files, manifest, read }) {
     cargo,
     pyproject,
     pubspec,
+    setupCfg,
+    setupPy,
     goMod: text('go.mod'),
     arches,
     kernel: arches.length > 1 && top.has('Kconfig'),
     android: first((f) => base(f) === 'AndroidManifest.xml'),
     ios: first((f) => /\.xcodeproj\//u.test(f) || base(f) === 'Podfile'),
-    flutter: /^\s*flutter:/mu.test(pubspec) ? 'pubspec.yaml' : null,
+    flutter: /^\s*flutter:/mu.test(pubspec) ? pubspecFile : null,
     phonePackage: manifest && has(PHONE) ? 'package.json' : null,
-    desktop: (manifest && has(DESKTOP) ? 'package.json' : null) ?? first((f) => f.startsWith('src-tauri/')),
-    web: (manifest && has(WEB) ? 'package.json' : null) ?? (top.has('index.html') ? 'index.html' : null),
+    desktop:
+      (manifest && has(DESKTOP) ? 'package.json' : null) ??
+      first((f) => f.startsWith('src-tauri/')) ??
+      own((f) => f.endsWith('.desktop')) ??
+      (native && NATIVE_GUI.test(text(native)) ? native : null),
+    web:
+      (manifest && (manifest.bin ? used(WEB) : has(WEB)) ? 'package.json' : null) ??
+      (top.has('index.html') ? 'index.html' : null) ??
+      own((f) => SERVED.test(f)),
     board: (top.has('platformio.ini') ? 'platformio.ini' : null) ?? first((f) => f.endsWith('.ino')),
     container: first((f) => isTop(f) && /^(?:Dockerfile|Containerfile|docker-compose\.ya?ml|compose\.ya?ml)$/u.test(f)),
     nodeBin: manifest?.bin ? 'package.json' : null,
     rustBin: /^\[\[bin\]\]/mu.test(cargo) || files.includes('src/main.rs') ? 'Cargo.toml' : null,
     goMain: top.has('go.mod') ? first((f) => f === 'main.go' || /^cmd\/[^/]+\/main\.go$/u.test(f)) : null,
-    pyScript: /^\[project\.scripts\]/mu.test(pyproject) ? 'pyproject.toml' : null,
-    native: first((f) => isTop(f) && /^(?:CMakeLists\.txt|Makefile|meson\.build|configure\.ac)$/u.test(f)),
+    pyScript:
+      (/^\[project\.scripts\]/mu.test(pyproject) ? 'pyproject.toml' : null) ??
+      (/\bconsole_scripts\b/u.test(setupCfg) ? 'setup.cfg' : null) ??
+      (/\bconsole_scripts\b/u.test(setupPy) ? 'setup.py' : null),
+    native,
     jvm: first((f) => isTop(f) && /^(?:pom\.xml|build\.gradle(?:\.kts)?)$/u.test(f)),
   };
 }
@@ -108,8 +136,10 @@ function runtimeOf(s) {
   const python = /^\s*requires-python\s*=\s*["'](?<range>[^"']+)["']/mu.exec(s.pyproject)?.groups.range;
   if (python) {
     found.push(declared(`Python ${python}`, 'pyproject.toml'));
-  } else if (s.pyproject || s.top.has('requirements.txt') || s.top.has('setup.py')) {
-    found.push(inferred('Python', s.pyproject ? 'pyproject.toml' : 'requirements.txt'));
+  } else if (s.pyproject || ['requirements.txt', 'setup.py', 'setup.cfg'].some((f) => s.top.has(f))) {
+    found.push(
+      inferred('Python', ['pyproject.toml', 'setup.py', 'setup.cfg'].find((f) => s.top.has(f)) ?? 'requirements.txt'),
+    );
   }
   const go = /^go\s+(?<version>[\d.]+)/mu.exec(s.goMod)?.groups.version;
   if (go) {
@@ -120,7 +150,7 @@ function runtimeOf(s) {
     found.push(rust ? declared(`Rust ${rust}`, 'Cargo.toml') : inferred('Rust (compiled)', 'Cargo.toml'));
   }
   if (s.pubspec) {
-    found.push(declared(s.flutter ? 'Flutter' : 'Dart', 'pubspec.yaml'));
+    found.push(declared(s.flutter ? 'Flutter' : 'Dart', s.flutter ?? 'pubspec.yaml'));
   }
   if (s.jvm) {
     found.push(inferred('JVM', s.jvm));
@@ -139,7 +169,7 @@ function devicesOf(s) {
     s.ios && inferred('iPhone or iPad', s.ios),
     !s.android && !s.ios && (s.flutter ?? s.phonePackage) && declared('Phone', s.flutter ?? s.phonePackage),
     s.desktop && declared('Desktop app', s.desktop),
-    s.web && inferred('Browser', s.web),
+    s.web && !s.desktop && inferred('Browser', s.web),
     cli && declared('Terminal on a PC', cli),
     s.container && inferred('Server or container', s.container),
     s.board && declared('Microcontroller', s.board),
@@ -147,8 +177,10 @@ function devicesOf(s) {
 }
 
 function osOf(s, ci) {
+  const runners = fromCi(ci, CI_OS);
   return [
-    ...fromCi(ci, CI_OS),
+    ...(runners.length > 1 ? runners : []),
+    ...fromCi(ci, TARGET_OS),
     ...strings(s.manifest?.os)
       .filter((name) => Object.hasOwn(NODE_OS, name))
       .map((name) => declared(NODE_OS[name], 'package.json')),
@@ -164,7 +196,7 @@ function cpuOf(s, ci) {
     ...strings(s.manifest?.cpu)
       .filter((name) => Object.hasOwn(NODE_CPU, name))
       .map((name) => declared(NODE_CPU[name], 'package.json')),
-    ...fromCi(ci, CPUS),
+    ...(s.android || s.ios ? [] : fromCi(ci, CPUS)),
   ];
 }
 
@@ -177,6 +209,9 @@ function shipsOf(s) {
     manifest?.name && manifest.private !== true && declared('npm package', 'package.json'),
     s.cargo && declared(s.rustBin ? 'Rust binary' : 'Rust crate', 'Cargo.toml'),
     /^\[project\]/mu.test(s.pyproject) && declared('Python package', 'pyproject.toml'),
+    !/^\[project\]/mu.test(s.pyproject) &&
+      (/^\s*name\s*=/mu.test(s.setupCfg) || /\bsetup\s*\(/u.test(s.setupPy)) &&
+      declared('Python package', s.setupCfg ? 'setup.cfg' : 'setup.py'),
     s.goMod && declared(s.goMain ? 'Go binary' : 'Go module', 'go.mod'),
     s.android && declared('Android app', s.android),
     s.ios && inferred('iOS app', s.ios),
@@ -203,12 +238,15 @@ export function targetsOf(repo) {
   const ci = ciOf(repo);
   const runtime = runtimeOf(s);
   const [from] = runtime;
-  const open = (values) => (values.length === 0 && from && !s.native ? [inferred(ANY, from.source)] : values);
+  const open = (values, any) => (values.length === 0 && from && !s.native ? [inferred(any, from.source)] : values);
+  const browserOnly = s.web && !s.desktop && !s.android && !s.ios;
+  const systems = (values) =>
+    values.length === 0 && browserOnly ? [inferred(ANY_BROWSER, s.web)] : open(values, ANY_OS);
   const ships = shipsOf(s);
   const rows = [
     { id: 'devices', label: 'Used on', values: devicesOf(s) },
-    { id: 'os', label: 'Operating system', values: open(osOf(s, ci)) },
-    { id: 'cpu', label: 'CPU', values: open(cpuOf(s, ci)) },
+    { id: 'os', label: 'Operating system', values: systems(osOf(s, ci)) },
+    { id: 'cpu', label: 'CPU', values: open(cpuOf(s, ci), ANY) },
     { id: 'runtime', label: 'Runtime', values: runtime },
     { id: 'ships', label: 'Ships as', values: ships },
   ];

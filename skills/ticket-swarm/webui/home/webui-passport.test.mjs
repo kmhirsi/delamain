@@ -47,6 +47,26 @@ test('readmeOf gives the title and the first paragraph of prose, past the badges
   assert.deepEqual(readmeOf(''), { title: null, about: null });
 });
 
+test('readmeOf finds the about past lists, notes, setup steps and pointers, and reads setext and HTML titles', () => {
+  assert.deepEqual(readmeOf('Grep\n====\n\nA tool that greps fast.\n'), {
+    title: 'Grep',
+    about: 'A tool that greps fast.',
+  });
+  assert.deepEqual(readmeOf('<div align="center">\n<h1>Mark</h1>\n<p>A fast markdown editor</p>\n</div>\n'), {
+    title: 'Mark',
+    about: 'A fast markdown editor',
+  });
+  assert.equal(readmeOf('# X\n\n> ### A quoted tagline here\n').about, 'A quoted tagline here');
+  assert.equal(readmeOf('# X\n\n- one item\n- two items here\n\nReal prose is here.\n').about, 'Real prose is here.');
+  assert.equal(readmeOf('# X\n\n**Note:** this is a warning line\n\nThe actual about.\n').about, 'The actual about.');
+  assert.equal(
+    readmeOf('# X\n\n## Install\n\nRun npm install now.\n\n## About\n\nThe real thing.\n').about,
+    'The real thing.',
+  );
+  assert.equal(readmeOf('# X\n\nDocs live in docs/README.md.\n\nA tool for widgets.\n').about, 'A tool for widgets.');
+  assert.equal(readmeOf('# X\n\n## License\n\nX is licensed under MIT.\n').about, null);
+});
+
 test('readmeOf cuts a long paragraph at a word', () => {
   const { about } = readmeOf(`# T\n\n${'word '.repeat(200)}`);
 
@@ -55,7 +75,7 @@ test('readmeOf cuts a long paragraph at a word', () => {
 });
 
 test('languagesOf ranks the known languages by their share of the files', () => {
-  const found = languagesOf(['a.mjs', 'b.js', 'c.ts', 'd.css', 'README.md', 'logo.png']);
+  const found = languagesOf(['a.mjs', 'b.js', 'c.ts', 'd.css', 'README.md', 'logo.png', 'package.json']);
 
   assert.deepEqual(found, [
     { name: 'JavaScript', share: 0.5 },
@@ -63,6 +83,13 @@ test('languagesOf ranks the known languages by their share of the files', () => 
     { name: 'TypeScript', share: 0.25 },
   ]);
   assert.deepEqual(languagesOf(['README.md']), []);
+});
+
+test('a .h header follows the C family around it, and .ts is TypeScript only beside a JavaScript manifest', () => {
+  assert.deepEqual(languagesOf(['a.h', 'b.c']), [{ name: 'C', share: 1 }]);
+  assert.deepEqual(languagesOf(['a.h', 'b.cpp']), [{ name: 'C++', share: 1 }]);
+  assert.deepEqual(languagesOf(['a.h', 'b.m']), [{ name: 'Objective-C', share: 1 }]);
+  assert.deepEqual(languagesOf(['main.cpp', 'translations/app_fr.ts']), [{ name: 'C++', share: 1 }]);
 });
 
 test('the passport of a git repo: name, README paragraph, targets, files, history and licence', async (t) => {
@@ -107,7 +134,7 @@ test('a folder that is no git repo and has no manifest still has a passport', as
 
   const passport = await passportOf(root);
 
-  assert.equal(passport.name, path.basename(root));
+  assert.equal(passport.name, 'Thing', 'the setext title of the README');
   assert.equal(passport.about, 'A thing in C.');
   assert.equal(passport.madeOf.commits, null);
   assert.equal(passport.madeOf.people, null);
