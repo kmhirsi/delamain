@@ -1,15 +1,15 @@
-import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { TEST_NAME } from './map-reader.mjs';
+import { ALL_NAMES, PYTHON, isPythonTest, parsePython, pythonResolver } from './architecture-python.mjs';
+import { isConfigFile, jsResolver } from './architecture-resolve.mjs';
 
-export const ALL_NAMES = 'all names';
+export { ALL_NAMES };
 export const NO_PART_USES = 'No part uses it';
 export const DECLARED = 'declared';
 const JS_TS = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
-const EXTENSIONS = ['', '.mjs', '.js', '.cjs', '.ts', '.mts', '.cts', '.tsx', '.jsx', '.json'];
-const BUILTINS = new Set(builtinModules);
 
-export const isReadable = (file) => JS_TS.test(file);
+export const isReadable = (file) => JS_TS.test(file) || PYTHON.test(file);
+export const isTestFile = (file) => TEST_NAME.test(path.posix.basename(file)) || isPythonTest(file);
 
 const nameOf = (node) => (node?.type === 'Literal' ? String(node.value) : (node?.name ?? null));
 
@@ -87,7 +87,6 @@ function readStatement(node, into) {
   }
 }
 
-const TEST_FILE = /\.test\.[cm]?[jt]s$/u;
 const SCRIPT_JOINS = new Set(['join', 'resolve']);
 
 function textOf(node) {
@@ -173,23 +172,17 @@ function parseFile(parser, file, text) {
   return into;
 }
 
-function resolve(from, source, tracked) {
-  const base = path.posix.normalize(path.posix.join(path.posix.dirname(from), source));
-  const swapped = base.replace(/\.[cm]?js$/u, (ext) => ext.replace('js', 'ts'));
-  const candidates = [base, swapped, base.replace(/\.[cm]?js$/u, '')].flatMap((stem) =>
-    EXTENSIONS.flatMap((ext) => [`${stem}${ext}`, `${stem}/index${ext}`]),
-  );
-  return candidates.find((candidate) => tracked.has(candidate)) ?? null;
+function resolverOf(tracked, texts) {
+  const js = jsResolver({ tracked, texts });
+  const python = pythonResolver(tracked);
+  const pick = (file) => (PYTHON.test(file) ? python : js);
+  return {
+    module: (file, source) => pick(file).module(file, source),
+    imports: (file, one) => pick(file).imports(file, one),
+  };
 }
 
-function packageOf(source) {
-  const parts = source.split('/');
-  const name = source.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
-  const builtin = source.startsWith('node:') || BUILTINS.has(name);
-  return { name: source.startsWith('node:') ? source : name, builtin };
-}
-
-function offered(file, parsed, tracked, seen = new Set()) {
+function offered(file, parsed, resolver, seen = new Set()) {
   const info = parsed.get(file);
   if (!info || seen.has(file)) {
     return new Set();
@@ -202,9 +195,9 @@ function offered(file, parsed, tracked, seen = new Set()) {
     } else if (pass.as) {
       names.add(pass.as);
     } else {
-      const target = pass.source.startsWith('.') ? resolve(file, pass.source, tracked) : null;
+      const target = resolver.module(file, pass.source);
       if (target) {
-        offered(target, parsed, tracked, seen).forEach((name) => names.add(name));
+        offered(target, parsed, resolver, seen).forEach((name) => names.add(name));
       }
     }
   }
@@ -241,26 +234,23 @@ function partsOf(files, parts) {
   return result;
 }
 
-function importsOf(parsed, tracked, partOf) {
+function importsOf(parsed, resolver, partOf) {
   const out = [];
   for (const [file, info] of parsed) {
     for (const one of info.imports) {
-      const relative = one.source.startsWith('.');
-      const target = relative ? resolve(file, one.source, tracked) : null;
-      if (relative && !target) {
-        continue;
+      for (const found of resolver.imports(file, one)) {
+        const taken = found.names ?? one.names;
+        const target = found.target ?? null;
+        out.push({
+          file,
+          part: partOf.get(file) ?? null,
+          target,
+          targetPart: target ? (partOf.get(target) ?? null) : null,
+          package: found.package ?? null,
+          builtin: found.builtin ?? false,
+          names: [...new Set(taken.length === 0 ? [ALL_NAMES] : taken)],
+        });
       }
-      const outside = relative ? null : packageOf(one.source);
-      const names = [...new Set(one.names.length === 0 ? [ALL_NAMES] : one.names)];
-      out.push({
-        file,
-        part: partOf.get(file) ?? null,
-        target,
-        targetPart: target ? (partOf.get(target) ?? null) : null,
-        package: outside?.name ?? null,
-        builtin: outside?.builtin ?? false,
-        names,
-      });
     }
   }
   return out;
@@ -282,7 +272,7 @@ function routeAndScriptLinks(parsed, tracked, partOf) {
   for (const [file, info] of parsed) {
     for (const route of info.fetched) {
       for (const [other, there] of parsed) {
-        if (other !== file && !TEST_FILE.test(other) && there.fetched.size === 0 && there.named.has(route)) {
+        if (other !== file && !isTestFile(other) && there.fetched.size === 0 && there.named.has(route)) {
           add(file, other);
         }
       }
@@ -306,8 +296,7 @@ function routeAndScriptLinks(parsed, tracked, partOf) {
 function fineUses(imports) {
   const found = new Map();
   for (const one of imports) {
-    const test = TEST_NAME.test(path.posix.basename(one.file));
-    if (test || !one.target || !one.part || !one.targetPart || one.part === one.targetPart) {
+    if (isTestFile(one.file) || !one.target || !one.part || !one.targetPart || one.part === one.targetPart) {
       continue;
     }
     const key = `${one.file}\n${one.target}`;
@@ -382,24 +371,39 @@ function reachedOf(part, fine) {
   return [...files.values()].map((one) => Object.assign(one, { names: one.names.size, parts: [...one.parts] }));
 }
 
-export function usesOf({ files, parts, parser }) {
-  const tracked = new Set(files.map((file) => file.path));
+function readOne(parser, file) {
+  if (file.text == null || !isReadable(file.path)) {
+    return null;
+  }
+  if (PYTHON.test(file.path)) {
+    return parsePython(file.text, file.path);
+  }
+  return parser ? parseFile(parser, file.path, file.text) : null;
+}
+
+export function usesOf({ files, parts, parser, configs = new Map() }) {
+  const tracked = new Set([...files.map((file) => file.path), ...configs.keys()]);
+  const texts = new Map(
+    files.filter((file) => file.text != null && isConfigFile(file.path)).map((file) => [file.path, file.text]),
+  );
+  configs.forEach((text, file) => texts.set(file, text));
+  const resolver = resolverOf(tracked, texts);
   const partOf = partsOf(files, parts);
   const parsed = new Map();
   for (const file of files) {
-    const info = parser && isReadable(file.path) && file.text != null ? parseFile(parser, file.path, file.text) : null;
+    const info = readOne(parser, file);
     if (info) {
       parsed.set(file.path, info);
     }
   }
-  const imports = [...importsOf(parsed, tracked, partOf), ...routeAndScriptLinks(parsed, tracked, partOf)];
+  const imports = [...importsOf(parsed, resolver, partOf), ...routeAndScriptLinks(parsed, tracked, partOf)];
   const interfaceOf = new Map(parts.map((part) => [part.name, part.interfaceFiles ?? []]));
   const fine = fineUses(imports);
   const uses = rollUp(fine, interfaceOf);
   const exports = [...parsed.keys()].map((file) => ({
     file,
     part: partOf.get(file) ?? null,
-    names: [...offered(file, parsed, tracked)].toSorted(),
+    names: [...offered(file, parsed, resolver)].toSorted(),
     own: parsed.get(file).own.length,
     params: parsed.get(file).params,
     importers: imports.filter((one) => one.target === file).length,
@@ -410,7 +414,7 @@ export function usesOf({ files, parts, parser }) {
     const names = interfaceFiles.flatMap((file) =>
       namesOfInterface(
         file,
-        offered(file, parsed, tracked),
+        offered(file, parsed, resolver),
         fine.filter((use) => use.part === part.name),
       ),
     );

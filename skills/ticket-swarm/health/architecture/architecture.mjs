@@ -13,6 +13,7 @@ import {
 import { docLinksOf, isLinkDoc, pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { isReadable, usesOf } from './architecture-uses.mjs';
+import { isConfigFile } from './architecture-resolve.mjs';
 import { goneOf, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
 import { mainBranch } from '../registry/shared.mjs';
@@ -24,7 +25,7 @@ export const GLOSSARY_DOC = 'GLOSSARY.md';
 export const NOT_ON_THE_MAP = 'Not on the map';
 export const TOP_LEVEL = 'Top level';
 const BUFFER = { maxBuffer: 256 << 20 };
-export const OTHER_LANGUAGE = 'Uses not read: not JS or TS';
+export const OTHER_LANGUAGE = 'Uses not read: not JS, TS or Python';
 
 async function loadParser() {
   try {
@@ -259,7 +260,7 @@ function placesOf(parts, lines, terms) {
   return { parts: outParts, areas, files };
 }
 
-export async function architectureOf(root, { exec, sha: given, parser: givenParser } = {}) {
+export async function architectureOf(root, { exec, sha: given, parser: givenParser, texts = {} } = {}) {
   const sha = given ?? (await mainSha(root, exec));
   if (!sha) {
     const empty = {
@@ -278,7 +279,9 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
   const tree = await treeOf(root, sha, exec);
   const { tracked, lines } = tree;
   const [mapText, storiesText, glossaryText] = await Promise.all(
-    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) => textAt(root, sha, file, tree, exec)),
+    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) =>
+      Object.hasOwn(texts, file) ? texts[file] : textAt(root, sha, file, tree, exec),
+    ),
   );
   const terms = readGlossary(glossaryText);
   const map = mapOf(mapText, tracked);
@@ -357,16 +360,21 @@ async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   const readable = places.files.filter((file) => isReadable(file.path));
   const texts = await Promise.all(readable.map((file) => textAt(root, sha, file.path, tree, exec)));
   const withText = new Map(readable.map((file, at) => [file.path, texts[at]]));
+  const configFiles = tree.tracked.filter(isConfigFile);
+  const configTexts = await Promise.all(configFiles.map((file) => textAt(root, sha, file, tree, exec)));
   const result = usesOf({
     files: places.files.map((file) => ({ ...file, text: withText.get(file.path) })),
     parts: places.parts,
     parser,
+    configs: new Map(configFiles.map((file, at) => [file, configTexts[at]]).filter(([, text]) => text !== null)),
   });
   const other = places.files.filter((file) => !isReadable(file.path));
   if (!parser) {
-    notes.push('No uses: oxc-parser could not load');
+    notes.push('No uses of JS and TS files: oxc-parser could not load');
   } else if (other.length > 0) {
-    notes.push(`${other.length} files of other languages carry a state and no uses: only JS and TS files are read`);
+    notes.push(
+      `${other.length} files of other languages carry a state and no uses: only JS, TS and Python files are read`,
+    );
   }
   const files = places.files.map((file) =>
     isReadable(file.path) ? file : { ...file, state: OTHER_LANGUAGE, uses: [] },

@@ -4,17 +4,9 @@
     <meta charset="utf-8" />
     <title>Journey board</title>
     <style>
-      :root {
-        color-scheme: dark;
-        --bg: #0b0d12;
-        --panel: #141821;
-        --line: #2a3140;
-        --text: #e6edf3;
-        --dim: #8b949e;
-        --blue: #58a6ff;
-        --amber: #d29922;
-        --red: #f85149;
-      }
+      __TOKENS__
+    </style>
+    <style>
       * {
         box-sizing: border-box;
       }
@@ -22,30 +14,31 @@
         margin: 0;
         height: 100vh;
         overflow: hidden;
-        background: var(--bg);
+        background: var(--canvas);
         color: var(--text);
-        font:
-          14px/1.45 system-ui,
-          sans-serif;
+        font: var(--text-section) / 1.45 var(--ui);
       }
       header {
         position: fixed;
         inset: 0 0 auto 0;
         z-index: 5;
         display: flex;
-        gap: 16px;
+        gap: var(--space-4);
         align-items: center;
-        padding: 10px 16px;
-        background: #0b0d12ee;
+        padding: var(--space-3) var(--space-4);
+        background: color-mix(in srgb, var(--canvas) 93%, transparent);
         border-bottom: 1px solid var(--line);
       }
       header h1 {
         margin: 0;
-        font-size: 15px;
+        font-size: var(--text-title);
       }
       header .dim,
       .dim {
-        color: var(--dim);
+        color: var(--muted);
+      }
+      header .home {
+        text-decoration: none;
       }
       header .stale {
         color: var(--red);
@@ -56,10 +49,10 @@
       button {
         font: inherit;
         color: var(--text);
-        background: var(--panel);
+        background: var(--raised);
         border: 1px solid var(--line);
-        border-radius: 6px;
-        padding: 4px 10px;
+        border-radius: var(--radius-control);
+        padding: var(--space-1) var(--space-3);
         cursor: pointer;
       }
       button:hover {
@@ -69,7 +62,7 @@
         position: absolute;
         inset: 0;
         cursor: grab;
-        background-image: radial-gradient(#1c2230 1px, transparent 1px);
+        background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
         background-size: 24px 24px;
       }
       #world {
@@ -83,20 +76,20 @@
         flex: none;
       }
       .frame h2 {
-        margin: 0 0 8px;
-        font-size: 18px;
+        margin: 0 0 var(--space-2);
+        font-size: var(--text-heading);
       }
       .frame h2 span {
-        color: var(--dim);
+        color: var(--muted);
         font-weight: 400;
-        margin-right: 8px;
+        margin-right: var(--space-2);
       }
       .shot {
         position: relative;
         border: 1px solid var(--line);
-        border-radius: 8px;
+        border-radius: var(--radius-node);
         overflow: hidden;
-        box-shadow: 0 12px 40px #0008;
+        box-shadow: var(--shadow-float);
       }
       .shot img {
         display: block;
@@ -104,9 +97,9 @@
       }
       .box {
         position: absolute;
-        border: 2px solid var(--blue);
-        border-radius: 6px;
-        background: #58a6ff14;
+        border: var(--bar) solid var(--blue);
+        border-radius: var(--radius-control);
+        background: color-mix(in srgb, var(--blue) 8%, transparent);
         opacity: 0;
         pointer-events: none;
         transition: opacity 0.15s;
@@ -118,32 +111,32 @@
         position: absolute;
         width: 26px;
         height: 26px;
-        margin: -13px 0 0 -13px;
+        translate: -50% -50%;
         border-radius: 50%;
-        border: 2px solid #fff;
+        border: var(--bar) solid var(--panel);
         background: var(--blue);
-        color: #04101f;
+        color: var(--on-solid);
         font-weight: 700;
-        font-size: 13px;
+        font-size: var(--text-body);
         display: grid;
         place-items: center;
         cursor: default;
-        box-shadow: 0 2px 8px #000a;
+        box-shadow: var(--shadow-float);
       }
       .caption {
-        margin: 10px 0 6px;
-        color: var(--dim);
+        margin: var(--space-3) 0 var(--space-1);
+        color: var(--muted);
       }
       ol.notes {
-        list-style: none;
         margin: 0;
         padding: 0;
+        list-style: none;
       }
       ol.notes li {
         display: flex;
-        gap: 8px;
-        padding: 5px 8px;
-        border-radius: 6px;
+        gap: var(--space-2);
+        padding: var(--space-1) var(--space-2);
+        border-radius: var(--radius-control);
       }
       ol.notes li.on {
         background: var(--panel);
@@ -154,14 +147,14 @@
         height: 22px;
         border-radius: 50%;
         background: var(--blue);
-        color: #04101f;
+        color: var(--on-solid);
         display: grid;
         place-items: center;
-        font-size: 12px;
+        font-size: var(--text-small);
       }
       ol.notes li.stale b {
         background: var(--red);
-        color: #fff;
+        color: var(--on-solid);
       }
       ol.notes li.stale {
         color: var(--red);
@@ -170,7 +163,7 @@
         flex: none;
         width: 260px;
         margin-top: calc(var(--shot-h, 600px) / 2);
-        padding: 0 14px;
+        padding: 0 var(--space-3);
         text-align: center;
       }
       .shot {
@@ -209,9 +202,9 @@
       }
       .hot {
         position: absolute;
-        border: 2px solid var(--blue);
-        border-radius: 6px;
-        background: #58a6ff30;
+        border: var(--bar) solid var(--blue);
+        border-radius: var(--radius-control);
+        background: color-mix(in srgb, var(--blue) 19%, transparent);
         opacity: 0.3;
         transition: opacity 0.15s;
       }
@@ -219,7 +212,7 @@
         opacity: 1;
       }
       .edge .label.on {
-        box-shadow: 0 0 0 2px var(--blue);
+        box-shadow: 0 0 0 var(--bar) var(--blue);
       }
       .hot.to {
         border-style: dashed;
@@ -232,11 +225,11 @@
         display: inline-flex;
         flex-direction: column;
         align-items: center;
-        gap: 8px;
-        padding: 10px 12px;
+        gap: var(--space-2);
+        padding: var(--space-3);
         background: var(--panel);
         border: 1px solid var(--blue);
-        border-radius: 10px;
+        border-radius: var(--radius-card);
       }
       .edge.first .label {
         display: none;
@@ -245,25 +238,25 @@
         display: none;
         height: 2px;
         background: var(--blue);
-        margin: 10px 0;
+        margin: var(--space-3) 0;
         position: relative;
       }
       .edge .arrow::after {
         content: '';
         position: absolute;
         right: -2px;
-        top: -5px;
-        border: 6px solid transparent;
+        top: -3px;
+        border: var(--space-1) solid transparent;
         border-left-color: var(--blue);
       }
       .entry {
         flex: none;
-        margin: calc(var(--shot-h, 600px) / 2 - 10px) 0 0;
-        padding: 8px 14px;
+        margin: calc(var(--shot-h, 600px) / 2 - var(--space-3)) 0 0;
+        padding: var(--space-2) var(--space-3);
         border: 1px dashed var(--line);
-        border-radius: 20px;
-        color: var(--dim);
-        font-family: ui-monospace, monospace;
+        border-radius: var(--radius-pill);
+        color: var(--muted);
+        font-family: var(--mono);
       }
       .edge.first {
         width: 140px;
@@ -295,8 +288,8 @@
       .frame.at .shot {
         border-color: var(--blue);
         box-shadow:
-          0 0 0 2px var(--blue),
-          0 12px 40px #0008;
+          0 0 0 var(--bar) var(--blue),
+          var(--shadow-float);
       }
       .frame h2 {
         cursor: pointer;
@@ -305,11 +298,11 @@
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        font-size: 15px;
+        font-size: var(--text-title);
         padding: 0;
       }
       .edge.live .arrow {
-        box-shadow: 0 0 10px var(--blue);
+        box-shadow: 0 0 var(--space-3) var(--blue);
       }
       header .keys {
         margin-left: auto;
@@ -319,17 +312,15 @@
       }
       kbd {
         border: 1px solid var(--line);
-        border-radius: 4px;
-        padding: 0 5px;
-        font:
-          12px ui-monospace,
-          monospace;
+        border-radius: var(--radius-mark);
+        padding: 0 var(--space-1);
+        font: var(--text-small) var(--mono);
       }
     </style>
   </head>
   <body>
     <header>
-      <a class="dim" href="../index.html" style="text-decoration: none">Journeys /</a>
+      <a class="dim home" href="../index.html">Journeys /</a>
       <h1 id="title"></h1>
       <span class="dim" id="count"></span>
       <span class="stale" id="stale"></span>

@@ -1,5 +1,6 @@
 import { litSet, onPlace } from './codebase-focus.mjs';
 import { impactItems, touchedParts } from './codebase-impact.mjs';
+import { draftItems } from './codebase-draft.mjs';
 import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
 import { filesOf, languageOf, languageShares, shareText } from './codebase-language.mjs';
 import { CHAR_W, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
@@ -735,8 +736,7 @@ function pathItems({ marks }) {
   return [...lines, ...dots];
 }
 
-function workTag(r, { at, y, n, says, left = false }) {
-  const label = `#${n}`;
+function workTag(r, { at, y, n, says, left = false, label = `#${n}` }) {
   const width = label.length * WORK_SIZE * CHAR_W + 6;
   const x = left ? r.x + 2 + at * (width + 2) : r.x + r.width - (at + 1) * (width + 2);
   return group(
@@ -754,15 +754,55 @@ function workedIn(one, part, area) {
 }
 
 const workSays = (one, files) =>
-  `#${one.n}${one.roles?.length ? ` · ${one.roles.join(', ')}` : ''}: ${files.join(', ')}`;
+  one.tag
+    ? `${one.tag}: ${files.join(', ')}`
+    : `#${one.n}${one.roles?.length ? ` · ${one.roles.join(', ')}` : ''}: ${files.join(', ')}`;
+
+const fileWords = (n) => `${n} ${n === 1 ? 'file' : 'files'}`;
+const workLabel = (one, files) => (one.tag ? `${one.tag} · ${fileWords(files.length)}` : `#${one.n}`);
+const fileLabel = (one) => (one.tag ? one.short : `#${one.n}`);
+
+function foldedWork(part, work) {
+  const folded = part.areas.filter((area) => area.rect.height < ROOMY);
+  const here = work
+    .filter((one) => one.tag)
+    .map((one) => ({ one, files: folded.flatMap((area) => workedIn(one, part, area)) }))
+    .filter((on) => on.files.length > 0);
+  return here.length === 0
+    ? []
+    : [
+        box(part.rect, 'cb-reading', { rx: 10 }),
+        ...here.map(({ one, files }, at) =>
+          workTag(part.rect, {
+            at,
+            y: part.rect.y - WORK_H - 2,
+            n: one.n,
+            label: workLabel(one, files),
+            says: workSays(one, files),
+          }),
+        ),
+      ];
+}
 
 function workItems(world, work) {
-  return world.parts.flatMap((part) =>
-    part.areas.flatMap((area) => {
-      const here = work.map((one) => ({ one, files: workedIn(one, part, area) })).filter((on) => on.files.length > 0);
+  return world.parts.flatMap((part) => [
+    ...foldedWork(part, work),
+    ...part.areas.flatMap((area) => {
+      const roomy = area.rect.height >= ROOMY;
+      const here = work
+        .filter((one) => roomy || !one.tag)
+        .map((one) => ({ one, files: workedIn(one, part, area) }))
+        .filter((on) => on.files.length > 0);
       return [
+        ...(here.some(({ one }) => one.tag) ? [box(area.rect, 'cb-reading', { rx: 4 })] : []),
         ...here.map(({ one, files }, at) =>
-          workTag(area.rect, { at, y: area.rect.y - WORK_H + 1, n: one.n, says: workSays(one, files) }),
+          workTag(area.rect, {
+            at,
+            y: area.rect.y - WORK_H + 1,
+            n: one.n,
+            label: workLabel(one, files),
+            says: workSays(one, files),
+          }),
         ),
         ...area.files.flatMap((file) =>
           here
@@ -773,13 +813,14 @@ function workItems(world, work) {
                 left: true,
                 y: file.rect.y + file.rect.height - WORK_H - 1,
                 n: one.n,
+                label: fileLabel(one),
                 says: workSays(one, [file.path]),
               }),
             ),
         ),
       ];
     }),
-  );
+  ]);
 }
 
 export function drawWorld(
@@ -796,6 +837,7 @@ export function drawWorld(
     trace = null,
     lang = null,
     impact = null,
+    draft = null,
   } = {},
 ) {
   const traced = place ? null : story;
@@ -859,5 +901,6 @@ export function drawWorld(
     ...(path ? pathItems(path) : []),
     ...workItems(world, work),
     ...impactItems(world, impact),
+    ...draftItems(world, draft),
   ];
 }

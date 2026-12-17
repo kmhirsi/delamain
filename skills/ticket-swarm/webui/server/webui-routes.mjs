@@ -8,8 +8,11 @@ import { assistRoute } from '../agents/webui-assist.mjs';
 import { chatRoutes } from '../orchestrators/webui-chat.mjs';
 import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-codebase.mjs';
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
+import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
+import { codebaseRunsRead, codebaseRunsRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
+import { designSpecRoutes } from './webui-design-spec.mjs';
 import { homeChatRoute } from '../home/webui-home-chat.mjs';
 import { passportRoute } from '../home/webui-passport.mjs';
 import { hereRoute, openRoute, quitRoute, repoRoots, reposRoute, stopRoute } from '../home/webui-repos.mjs';
@@ -296,13 +299,32 @@ async function healthRun({ runHealth, changed }, { req, res }) {
 }
 
 export function pageRoutes(options) {
-  const { root, exec = swarmExec(root), orch, health, changed, saved, spawn, home, quit, journeysGit } = options;
+  const {
+    root,
+    exec = swarmExec(root),
+    orch,
+    health,
+    changed,
+    saved,
+    spawn,
+    home,
+    quit,
+    journeysGit,
+    journeysOwn,
+  } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
-  const journeys = journeyRoutes({ root, spawn, changed, ...(journeysGit ? { git: journeysGit } : {}) });
+  const design = designSpecRoutes({ root });
+  const journeys = journeyRoutes({
+    root,
+    spawn,
+    changed,
+    ...(journeysGit ? { git: journeysGit } : {}),
+    ...(journeysOwn === undefined ? {} : { own: journeysOwn }),
+  });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
     '/ticket/ui-check/accept': uiAccept({ root, changed }),
@@ -312,8 +334,12 @@ export function pageRoutes(options) {
     '/agents/assist': assistRoute({ root, spawn }),
     '/agent-file': agentFileRoute({ root, changed }),
     '/codebase/map': codebaseMapRoute({ root }),
+    '/codebase/stories': codebaseStoriesRoute({ root }),
     '/codebase/review': codebaseReviewRoute({ root }),
+    '/codebase/runs': codebaseRunsRoute({ root }),
     '/codebase/coverage': coverageRoute({ root, changed }),
+    '/design-spec': design.post,
+    '/design-spec/write': design.write,
     '/home/chat': homeChatRoute({ root, spawn }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
@@ -329,6 +355,9 @@ export function pageRoutes(options) {
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root, home: home ?? homedir() }, request)),
     '/codebase': own(codebaseRoute({ root })),
+    '/codebase/runs': own(codebaseRunsRead({ root })),
+    '/design-spec': own(design.read),
+    '/design-spec/run': own(design.status),
     '/branches': own(branchesRoute({ root })),
     '/passport': own(passportRoute({ root })),
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),

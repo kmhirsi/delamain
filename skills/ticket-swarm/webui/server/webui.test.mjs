@@ -8,6 +8,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseWorktrees } from '../model/webui-git.mjs';
+import { endOnSignal } from '../../webui.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
 
 const WEBUI = fileURLToPath(new URL('../../webui.mjs', import.meta.url));
@@ -279,4 +280,34 @@ void test('the page and the orb engine are served with no network use', { timeou
   const engine = await orbs.text();
   assert.ok(engine.length > 1000, 'the orb engine is empty');
   assert.doesNotMatch(engine, /(?:\bfrom|\bimport\()\s*["']https?:/u);
+});
+
+test('a signal closes the server, so its hidden trees go, then exits; a second one exits at once', async () => {
+  const { EventEmitter } = await import('node:events');
+  const on = new EventEmitter();
+  const exits = [];
+  let closed = 0;
+  let finish;
+  const server = {
+    close: () => {
+      closed += 1;
+      return new Promise((done) => {
+        finish = done;
+      });
+    },
+  };
+  endOnSignal(server, { on, exit: (code) => exits.push(code) });
+  assert.deepEqual(
+    ['SIGINT', 'SIGTERM', 'SIGHUP'].map((signal) => on.listenerCount(signal)),
+    [1, 1, 1],
+  );
+  on.emit('SIGINT');
+  assert.equal(closed, 1);
+  assert.deepEqual(exits, []);
+  on.emit('SIGTERM');
+  assert.deepEqual(exits, [130]);
+  finish();
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(exits, [130, 0]);
+  assert.equal(closed, 1);
 });

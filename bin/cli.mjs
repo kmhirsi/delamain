@@ -17,7 +17,10 @@ const SCRIPTS = {
   board: path.join(PKG_ROOT, 'skills', 'update-gh-board', 'board.mjs'),
   check: path.join(PKG_ROOT, 'skills', 'setup-coding-standards', 'check.mjs'),
   journeys: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'capture.mjs'),
+  design: path.join(PKG_ROOT, 'skills', 'design-spec', 'spec.mjs'),
 };
+
+const EXPLORE = path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'explore', 'explore.mjs');
 
 const ICONS = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP' };
 
@@ -31,6 +34,8 @@ Usage:
   delamain board <args...>     Read or update the GitHub Projects board
   delamain check [args...]     Run repo coding-standards gates
   delamain journeys [story...] Build the journeys of the Web UI: shots and clips on a demo repo
+  delamain journeys --repo <dir>  Walk another repo's web app and map its screens into <dir>/.claude/journeys
+  delamain design [repo]       Read a repo's design spec from its code, grade it, write docs/design
   delamain init [options]      Install agent skills (Claude Code, Antigravity) into a repo
   delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
 
@@ -39,6 +44,11 @@ Health options:
   --only <id|group>            Filter checks by id or group
   --root <dir>                 Target repo root (default: current directory)
   --strict                     Exit 1 if any blocking check fails
+
+Design options:
+  --out <dir>                  Where to write DESIGN-REPORT.md and design-spec.json (default: <repo>/docs/design)
+  --json                       Print the spec as JSON and write nothing
+  --strict                     Exit 1 if the repo has no working design system
 
 Init options:
   --target <name>              claude, antigravity or all (default: claude)
@@ -130,7 +140,10 @@ if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
 } else if (cmd === 'setup') {
   await runSetup(rest);
 } else if (Object.hasOwn(SCRIPTS, cmd)) {
-  forward(SCRIPTS[cmd], rest);
+  forward(
+    cmd === 'journeys' && rest.some((arg) => arg === '--repo' || arg.startsWith('--repo=')) ? EXPLORE : SCRIPTS[cmd],
+    rest,
+  );
 } else {
   console.error(`Unknown command: ${cmd}\n`);
   printHelp();

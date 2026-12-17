@@ -22,12 +22,6 @@
   padding: var(--space-4);
 }
 
-:is(.ag-head, .ag-page, .pflow-box) .i {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-}
-
 :is(.ag-head, .ag-page, .pflow-box) .muted {
   color: var(--muted);
 }
@@ -40,22 +34,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-:is(.ag-head, .ag-page, .pflow-box) .cut {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 :is(.ag-head, .ag-page, .pflow-box) .caps {
   margin: 0;
-}
-
-:is(.ag-head, .ag-page) .row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
 }
 
 :is(.ag-head, .ag-page) .row.top {
@@ -86,14 +66,6 @@
 
 :is(.ag-head, .ag-page, .pflow-box) button:hover:enabled {
   border-color: var(--grey);
-}
-
-.plogo {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  object-fit: contain;
-  vertical-align: -0.125rem;
 }
 
 .hive-mark {
@@ -239,12 +211,6 @@
   font-size: var(--text-body);
 }
 
-.step .tread small {
-  color: var(--muted);
-  font-size: var(--text-label);
-  white-space: nowrap;
-}
-
 .step .tread .idle {
   color: var(--faint);
 }
@@ -349,7 +315,7 @@
 
 .ag-rows > .on {
   background: color-mix(in srgb, var(--blue) 10%, transparent);
-  box-shadow: inset 2px 0 0 var(--blue);
+  box-shadow: inset var(--edge) 0 0 var(--blue);
 }
 
 .ag-rows > div:focus-visible {

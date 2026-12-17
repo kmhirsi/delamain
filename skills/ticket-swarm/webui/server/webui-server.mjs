@@ -1,8 +1,8 @@
-import { mkdirSync, statSync, watch } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
-import { fileCache } from '../../runner/interface-files.mjs';
+import { fileCache, ignoreOwnFiles } from '../../runner/interface-files.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
@@ -14,7 +14,7 @@ import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
 import { ownHost } from './webui-http.mjs';
-import { dropTrees } from './webui-tree.mjs';
+import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
@@ -51,6 +51,19 @@ const V2_TYPES = {
 };
 
 const parentOf = (base) => Number(/^parent\/(?<n>\d+)$/u.exec(base ?? '')?.groups.n) || null;
+
+const selves = new Map();
+
+export function selfOf(root) {
+  if (!selves.has(root)) {
+    try {
+      selves.set(root, JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).name === 'delamain');
+    } catch {
+      selves.set(root, false);
+    }
+  }
+  return selves.get(root);
+}
 
 async function rereadAfter(cache, event) {
   if (event.action === 'health-fix' && event.done) {
@@ -108,6 +121,7 @@ function message({ root, cache, orch, files, clock }, key) {
     parent,
     root,
     repo: repoOf(dir),
+    self: selfOf(root),
     ...auto,
     ready,
     head: cache.head.items(),
@@ -306,7 +320,7 @@ function watchSwarm(root, changed) {
   return () => watcher.close();
 }
 
-async function parts({ root, exec, spawn, kill, home, quit, journeysGit }) {
+async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journeysOwn }) {
   const source = await dataSource(root);
   let hub = null;
   const turnEnded = () => {
@@ -354,11 +368,13 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit }) {
       home,
       quit,
       journeysGit,
+      journeysOwn,
     }),
   };
 }
 
 export async function startServer({ root, port, ...options }) {
+  ignoreOwnFiles(root);
   const { hub, act, chat } = await parts({ root, ...options });
   const server = createServer((req, res) => route({ hub, act, chat }, req, res));
   await new Promise((resolve, reject) => {
@@ -368,6 +384,7 @@ export async function startServer({ root, port, ...options }) {
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;
   const timed = [cache.stale, cache.closed, cache.branches, cache.features, cache.head];
+  const swept = sweepTrees(root).catch(() => {});
   const loaded = Promise.all([cache.refreshWorktrees(), ...timed.map((c) => c.refresh(true))]);
   void cache.health.refresh(true);
   void cache.origin.refresh(true);
@@ -386,7 +403,7 @@ export async function startServer({ root, port, ...options }) {
     stopWatch();
     server.close();
     server.closeAllConnections();
-    await Promise.all([cache.close(), chat.close()]);
+    await Promise.all([cache.close(), chat.close(), swept]);
     await dropTrees(root);
   };
   const done = async () => {

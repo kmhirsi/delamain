@@ -24,6 +24,7 @@ export {
 } from './commands/lockrecord.mjs';
 export { readFlaky, openFlaky } from './merge/flaky.mjs';
 export { fileCache } from './run-files/file-cache.mjs';
+export { ignoreOwnFiles, OWN_FILES } from './run-files/own-files.mjs';
 export { readRuns, staleList } from './worktrees/gc.mjs';
 export { leftBehind } from './worktrees/stale.mjs';
 export { depsDir, depsHash, linkedDeps, unlinkDeps } from './worktrees/deps.mjs';

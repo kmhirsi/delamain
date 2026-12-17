@@ -93,19 +93,23 @@ export function branchesRoute({ root }) {
   };
 }
 
+export function servedOf(root, snapshot, branch = null) {
+  const record = lastQualityRecord(root);
+  const records = record?.sha === snapshot.sha ? [record] : [];
+  const lenses = lensesOf(snapshot, { records });
+  const rows = records[0]?.files ?? [];
+  const fileStates = Object.fromEntries(
+    rows.map(({ file, grade, coverage, issues, churn }) => [file, { grade, coverage, issues, churn }]),
+  );
+  return { ...snapshot, branch, lenses, fileStates };
+}
+
 export function codebaseRoute({ root, exec = execFile }) {
   return async ({ res, url }) => {
     try {
       const branch = url?.searchParams.get('branch') || null;
       const snapshot = await codebaseOf(root, { exec, branch });
-      const record = lastQualityRecord(root);
-      const records = record?.sha === snapshot.sha ? [record] : [];
-      const lenses = lensesOf(snapshot, { records });
-      const rows = records[0]?.files ?? [];
-      const fileStates = Object.fromEntries(
-        rows.map(({ file, grade, coverage, issues, churn }) => [file, { grade, coverage, issues, churn }]),
-      );
-      reply(res, 200, { ...snapshot, branch, lenses, fileStates });
+      reply(res, 200, servedOf(root, snapshot, branch));
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

@@ -50,6 +50,9 @@
   --text-heading: 1.25rem;
   --text-display: 1.5rem;
   --bar: 0.1875rem;
+  --edge: 2px;
+  --track-label: 0.06em;
+  --track-wordmark: 0.14em;
   --shadow-float: 0 4px 12px rgb(0 0 0 / 25%);
 }
 
@@ -106,12 +109,6 @@ button,
 button:disabled {
   opacity: 0.5;
   cursor: default;
-}
-
-:is(button, .button, .primary)[data-size='small'] {
-  height: 1.5rem;
-  padding: 0 var(--space-2);
-  font-size: var(--text-small);
 }
 
 [data-sent] {
@@ -294,17 +291,6 @@ button:disabled {
   outline-offset: 1px;
 }
 
-svg {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 kbd {
   padding: 0 var(--space-1);
   border: 1px solid var(--line);
@@ -340,7 +326,9 @@ pre {
   background: var(--chrome);
 }
 
-.brand {
+.brand,
+.lens-fresh-acts,
+.dz-banner .dz-acts {
   display: flex;
   flex: none;
   align-items: center;
@@ -369,7 +357,7 @@ pre {
 .brand-name {
   font-size: var(--wordmark);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--track-wordmark);
   text-transform: uppercase;
 }
 
@@ -423,7 +411,9 @@ pre {
   cursor: pointer;
 }
 
-.titlebar .branch {
+.titlebar .branch,
+.legend span,
+.pu-track-key span {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -492,7 +482,7 @@ pre {
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
 }
 
@@ -503,7 +493,9 @@ pre {
   margin-bottom: var(--space-2);
 }
 
-.repo-item {
+.repo-item,
+.orch-filter,
+.tree-legend span {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -512,12 +504,6 @@ pre {
 .repo-item .repo-row {
   flex: 1;
   min-width: 0;
-}
-
-.repo-stop {
-  height: 1.5rem;
-  padding: 0 var(--space-2);
-  font-size: var(--text-small);
 }
 
 .repo-row {
@@ -714,12 +700,19 @@ pre {
   background: none;
 }
 
-.caps {
+.caps,
+.branches h3,
+.tab-body h3,
+.plan .plan-from h3,
+.lens-head h2,
+.lens-legend h3,
+.pu-takes-side h3,
+.ui-label {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
 }
 
@@ -755,7 +748,7 @@ pre {
 }
 
 .command-box [role='option'][aria-selected='true'] {
-  box-shadow: inset 2px 0 var(--blue);
+  box-shadow: inset var(--edge) 0 var(--blue);
 }
 
 .command-box p {
@@ -971,7 +964,7 @@ main {
   flex: 1;
   overflow: hidden;
   min-width: 0;
-  line-height: 1.5rem;
+  line-height: var(--space-6);
   text-align: right;
   text-overflow: ellipsis;
 }
@@ -1057,7 +1050,17 @@ main {
   font-size: var(--text-label);
 }
 
-.usage-window {
+.usage-window,
+.mockup-head,
+.mockup-open,
+.mockup-versions,
+.pf-top,
+.pf-foot,
+.pf-history-list,
+.pf-questions,
+.pu-compare,
+.pu-takes-side,
+.pu-overlay-box {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -1156,14 +1159,6 @@ main {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.25;
-}
-
-.provider-tag img,
-.chat option img {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  object-fit: contain;
 }
 
 .provider-mode::before {
@@ -1280,7 +1275,8 @@ main:has(> .hive) > .map {
   background: var(--line);
 }
 
-.hive .slot-bar i {
+.hive .slot-bar i,
+.gate-panel .cmds .bar i {
   display: block;
   width: var(--p, 0%);
   height: 100%;
@@ -1450,6 +1446,7 @@ main:has(> .hive) > .map {
   flex: none;
 }
 
+svg,
 .icon {
   width: 1rem;
   height: 1rem;
@@ -1632,7 +1629,7 @@ main:has(> .hive) > .map {
   background: var(--panel);
   box-shadow:
     inset 0 0 0 1px var(--tone),
-    0 0 0 3px var(--canvas);
+    0 0 0 var(--bar) var(--canvas);
   color: var(--text);
   font-weight: 400;
   white-space: nowrap;
@@ -1697,7 +1694,20 @@ main:has(> .hive) > .map {
   justify-items: start;
 }
 
-.unit-picker label {
+.unit-picker label,
+.home-passport header,
+.shipped-line,
+.insp-line,
+.orch-foot,
+.pipe-changes li,
+.pipe-removed,
+.tree-node b,
+.round.change,
+.mockup-versions li,
+.lens-legend li,
+.pu-options header,
+.ui-spec .ui-rail a,
+.gd-who {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1748,7 +1758,8 @@ main:has(> .hive) > .map {
   right: 0.25rem;
 }
 
-.source-pending {
+.source-pending,
+.ae-head p {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-body);
@@ -1865,7 +1876,8 @@ main:has(> .hive) > .map {
   font-size: var(--text-heading);
 }
 
-.gate[data-size='big'] .gate-sub {
+.gate[data-size='big'] .gate-sub,
+.dz-bubble small {
   display: block;
   color: var(--muted);
   font-size: var(--text-label);
@@ -1919,7 +1931,7 @@ main:has(> .hive) > .map {
   color: var(--amber);
   font-size: var(--text-label);
   font-weight: 600;
-  line-height: 1.125rem;
+  line-height: calc(var(--space-4) + var(--space-half));
   white-space: nowrap;
 }
 
@@ -2009,14 +2021,20 @@ main:has(> .hive) > .map {
   cursor: default;
 }
 
-.seg :is(img, svg) {
+.provider-tag img,
+.chat option img,
+.seg :is(img, svg),
+.provider-pick img {
   flex: none;
   width: 0.875rem;
   height: 0.875rem;
   object-fit: contain;
 }
 
-.seg[data-size='small'] > :is(button, a) {
+:is(button, .button, .primary)[data-size='small'],
+.repo-stop,
+.seg[data-size='small'] > :is(button, a),
+.pipe-picker > button {
   height: 1.5rem;
   padding: 0 var(--space-2);
   font-size: var(--text-small);
@@ -2143,7 +2161,9 @@ details.menu[data-align='start'] > div {
   flex: 1;
 }
 
-span.stepper {
+span.stepper,
+.orch-status,
+.pu-compare-bar label {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -2304,7 +2324,8 @@ ol.stepper > li > small {
   font-weight: 600;
 }
 
-.card > header :is(img, svg) {
+.card > header :is(img, svg),
+:is(.ag-head, .ag-page, .pflow-box) .i {
   flex: none;
   width: 1rem;
   height: 1rem;
@@ -2360,7 +2381,7 @@ a.card[data-lit] {
   font-size: var(--text-label);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1rem;
+  line-height: var(--space-4);
   text-align: center;
 }
 
@@ -2398,7 +2419,14 @@ a.card[data-lit] {
   line-height: 1.2;
 }
 
-.stat > p {
+.stat > p,
+.provider-pick p,
+.question-popup .question-note,
+.ae-sec p,
+.ac-body p,
+.ae-note,
+.pf-note,
+.ui-spec-saved {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-small);
