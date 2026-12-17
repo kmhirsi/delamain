@@ -7,7 +7,8 @@ import { GROUP_ROWS, filesOf as findingFiles, groupsOf, isOpen, keyOf, seedOf, t
 import { layoutPins, layoutWorld } from './codebase-layout.mjs';
 import { legendOf } from './codebase-legend.mjs';
 import { MARKS } from './codebase-marks.mjs';
-import { draftShown, mapButton, mapPanel, onDraft } from './codebase-map.mjs';
+import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft } from './codebase-map.mjs';
+import { readingWork, runBox, runShown, watchRuns } from './codebase-runs.mjs';
 import {
   filesIn,
   findingsOf,
@@ -894,8 +895,10 @@ function stage(base, laid, changed, draft = null) {
     view.place = key;
     panel.show(stories, story, !narrow.matches);
     bar.hidden = stories && place === null;
-    findings.hidden = stories;
+    const running = runShown() && !narrow.matches;
+    findings.hidden = stories && !running;
     const shows = `${key}
+${running}
 ${layer}
 ${stories}
 ${lens}
@@ -906,11 +909,17 @@ ${lang}`;
       hover = null;
       redraw();
       bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, lens)));
-      findings.replaceChildren(...mapDraft(), ...listItems(snapshot, place, lens));
+      findings.replaceChildren(
+        ...(running ? [runBox()] : []),
+        ...(stories ? [] : [...mapDraft(), ...listItems(snapshot, place, lens)]),
+      );
       layers.show(layer);
       mapKey.show(stories ? 'stories' : lens);
     }
-    below.replaceChildren(...(draft && narrow.matches ? [draft.box] : []));
+    below.replaceChildren(
+      ...(runShown() && narrow.matches ? [runBox()] : []),
+      ...(draft && narrow.matches ? [draft.box] : []),
+    );
     side.show(panelTarget(route.query, place));
     if (!sized()) {
       return;
@@ -927,10 +936,11 @@ ${lang}`;
       return;
     }
     work = next;
-    snapshot = withWork(base, work);
+    const tickets = work.filter((one) => !one.tag);
+    snapshot = withWork(base, tickets);
     world = repinned(world, snapshot, layoutPins);
     drawnFor = null;
-    row.show(work);
+    row.show(tickets);
     changed(snapshot);
   };
   narrow.addEventListener('change', () => {
@@ -1006,6 +1016,7 @@ export function render(el, model, nav) {
     readFor(model, () => nav.redraw());
   }
   onDraft(() => nav.redraw());
+  watchRuns({ redraw: () => nav.redraw(), join: joinRun, hasDraft });
   const draft = read.snapshot ? draftShown() : null;
   const shown = draft?.snapshot ?? read.snapshot;
   const shows = read.error ?? shown;
@@ -1033,7 +1044,7 @@ export function render(el, model, nav) {
     );
     const sync = (latest) => {
       if (latest) {
-        made.working(workOf(latest));
+        made.working([...workOf(latest), ...readingWork()]);
       }
       made.sync();
     };

@@ -10,6 +10,7 @@ import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-c
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
+import { codebaseRunsRead, codebaseRunsRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { designSpecRoutes } from './webui-design-spec.mjs';
 import { homeChatRoute } from '../home/webui-home-chat.mjs';
@@ -335,6 +336,7 @@ export function pageRoutes(options) {
     '/codebase/map': codebaseMapRoute({ root }),
     '/codebase/stories': codebaseStoriesRoute({ root }),
     '/codebase/review': codebaseReviewRoute({ root }),
+    '/codebase/runs': codebaseRunsRoute({ root }),
     '/codebase/coverage': coverageRoute({ root, changed }),
     '/design-spec': design.post,
     '/design-spec/write': design.write,
@@ -353,6 +355,7 @@ export function pageRoutes(options) {
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root, home: home ?? homedir() }, request)),
     '/codebase': own(codebaseRoute({ root })),
+    '/codebase/runs': own(codebaseRunsRead({ root })),
     '/design-spec': own(design.read),
     '/branches': own(branchesRoute({ root })),
     '/passport': own(passportRoute({ root })),

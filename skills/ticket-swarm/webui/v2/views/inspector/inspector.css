@@ -353,7 +353,8 @@
 .tree-node small,
 .plan-saved b,
 .pf-qtext,
-.dz-side .dz-fresh li span {
+.dz-side .dz-fresh li span,
+.cb-run-one {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

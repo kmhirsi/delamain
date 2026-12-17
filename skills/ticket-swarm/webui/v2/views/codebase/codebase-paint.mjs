@@ -87,6 +87,7 @@ const STYLE = {
   'cb-wire-n': { fill: 'text', size: 7, weight: 600, px: 9.5, most: 22, plate: 'canvas' },
   'cb-more': { fill: 'muted', size: 6, align: 'center' },
   'cb-work': { fill: 'blue', stroke: 'canvas', width: 1 },
+  'cb-reading': { stroke: 'blue', width: 2.5 },
   'cb-work-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
   'cb-impact': { stroke: 'amber', width: 2.5 },
   'cb-impact.remove': { stroke: 'red', dash: [5, 3] },

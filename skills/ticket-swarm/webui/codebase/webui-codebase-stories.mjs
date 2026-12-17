@@ -7,6 +7,7 @@ import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { codebaseOf } from './webui-codebase.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
 import { diffOf } from './webui-codebase-map.mjs';
+import { joined, settleRuns, withRun } from './webui-codebase-runs.mjs';
 
 export const STORIES_DOC = 'docs/STORIES.md';
 export const GAP_KINDS = new Set(['surface-no-story', 'story-step-broken', 'story-no-path']);
@@ -23,6 +24,10 @@ const SCHEMA = {
 };
 
 const proposals = new Map();
+
+const quiet = { step() {}, note() {}, model() {}, onOut: undefined };
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const storyCount = (text) => (text ?? '').split(/\r?\n/u).filter((line) => /^###\s/u.test(line)).length;
 
 function textOf(root, file) {
   try {
@@ -112,43 +117,72 @@ const asText = (text, like) => {
   return like?.includes('\r\n') ? lines.replaceAll('\n', '\r\n') : lines;
 };
 
-async function ask({ root, prompt, model, run }) {
+async function ask({ root, prompt, model, run, record = quiet }) {
   const cfg = configOf(root);
   const skill = ownSkills(root).map ?? SKILL;
   if (!skillText(root, skill)) {
     throw new Error(`The skill "${skill}" has no SKILL.md.`);
   }
-  const answer = await run({ root, cfg, prompt, skill, model, schema: SCHEMA, timeoutMs: TIMEOUT_MS });
+  record.model(model);
+  record.step('agent');
+  const answer = await run({
+    root,
+    cfg,
+    prompt,
+    skill,
+    model,
+    schema: SCHEMA,
+    timeoutMs: TIMEOUT_MS,
+    onOut: record.onOut,
+  });
+  record.step('check');
   if (answer.status === 'fail' || typeof answer.stories !== 'string' || !answer.stories.trim()) {
     throw new Error(`The run gave no stories. ${answer.detail ?? ''}`.trim());
   }
+  const notes = String(answer.notes ?? '').trim();
+  record.note(
+    'check',
+    `${plural(storyCount(answer.stories), 'story', 'stories')}${notes ? ' · with notes to check' : ''}`,
+  );
   return { stories: answer.stories, notes: String(answer.notes ?? '').trim(), cost: answer.costUsd ?? 0 };
 }
 
-async function propose({ root, mode, run, snapshotOf }) {
+async function propose({ root, mode, run, snapshotOf, record = quiet }) {
+  record.step('read');
   const stories = textOf(root, STORIES_DOC);
   const base = { map: textOf(root, MAP_DOC), stories, places: placesOf(root) };
+  record.note(
+    'read',
+    [
+      base.map === null ? 'no map' : 'the map',
+      stories === null ? 'no stories yet' : plural(storyCount(stories), 'story', 'stories'),
+      plural(base.places.length, 'place'),
+    ].join(' · '),
+  );
   let prompt;
   let model = 'tier3';
   if (mode === 'first') {
+    record.step('gaps');
     prompt = firstPrompt(base);
   } else {
     if (stories === null) {
       throw new Error(`There is no ${STORIES_DOC} to update: write the stories first.`);
     }
     const gaps = await gapsOf(root, snapshotOf);
+    record.step('gaps', gaps.length > 0 ? plural(gaps.length, 'gap') : 'No gaps: every surface has a story');
     if (gaps.length === 0) {
       return null;
     }
     prompt = updatePrompt({ ...base, gaps });
     model = cheapestModel(getProvider(configOf(root)));
   }
-  const answer = await ask({ root, prompt, model, run });
+  const answer = await ask({ root, prompt, model, run, record });
   const after = asText(answer.stories, stories);
   return { before: stories, after, model, notes: answer.notes, cost: answer.cost };
 }
 
-async function revise({ root, kept, remark, run }) {
+async function revise({ root, kept, remark, run, record = quiet }) {
+  record.step('read', `"${remark.length > 120 ? `${remark.slice(0, 117)}…` : remark}"`);
   const prompt = revisePrompt({
     map: textOf(root, MAP_DOC),
     places: placesOf(root),
@@ -156,7 +190,7 @@ async function revise({ root, kept, remark, run }) {
     notes: kept.notes,
     remark,
   });
-  const answer = await ask({ root, prompt, model: kept.model, run });
+  const answer = await ask({ root, prompt, model: kept.model, run, record });
   return { ...kept, after: asText(answer.stories, kept.before), notes: answer.notes, cost: kept.cost + answer.cost };
 }
 
@@ -187,21 +221,23 @@ export async function storiesRun({
     throw conflict(`${STORIES_DOC} changed since this draft: run it again.`);
   }
   if (dryRun) {
-    let proposal;
-    if (remark) {
-      if (!kept) {
-        throw conflict('There is no draft to change: run it again.');
-      }
-      proposal = await revise({ root, kept, remark, run });
-    } else {
-      proposal = await propose({ root, mode, run, snapshotOf });
+    if (remark && !kept) {
+      throw conflict('There is no draft to change: run it again.');
     }
-    if (!proposal) {
-      proposals.delete(key);
-      return { diff: '', cost: 0, notes: '' };
-    }
-    proposals.set(key, proposal);
-    return shown(proposal, draw);
+    return joined(`${key}\n${remark}`, () =>
+      withRun(root, { kind: 'stories', mode, revise: Boolean(remark) }, async (record) => {
+        const proposal = remark
+          ? await revise({ root, kept, remark, run, record })
+          : await propose({ root, mode, run, snapshotOf, record });
+        if (!proposal) {
+          proposals.delete(key);
+          return { diff: '', cost: 0, notes: '', nothing: true };
+        }
+        proposals.set(key, proposal);
+        record.step('draw');
+        return shown(proposal, draw);
+      }),
+    );
   }
   if (!kept) {
     throw conflict('There is no draft to accept: run it again.');
@@ -209,6 +245,7 @@ export async function storiesRun({
   mkdirSync(path.dirname(path.join(root, STORIES_DOC)), { recursive: true });
   writeFileSync(path.join(root, STORIES_DOC), kept.after);
   proposals.delete(key);
+  settleRuns(root, 'stories', 'accepted');
   return shown(kept);
 }
 
