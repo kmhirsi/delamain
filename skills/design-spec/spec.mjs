@@ -122,11 +122,12 @@ function commitOf(root) {
   }
 }
 
-export function designSpec(root, { now = new Date() } = {}) {
+export function designSpec(root, { now = new Date(), progress = () => {} } = {}) {
   const absolute = path.resolve(root);
   const all = listFiles(absolute);
   const exclude = [...excludeOf(configOf(absolute)), NOT_PRODUCT];
   const files = all.filter((file) => !isSkipped(file) && !exclude.some((re) => re.test(file)));
+  progress({ at: 'list', listed: all.length, excluded: all.length - files.length, scanned: files.length });
   const cache = new Map();
   const read = (file) => {
     if (!cache.has(file)) {
@@ -135,6 +136,7 @@ export function designSpec(root, { now = new Date() } = {}) {
     return cache.get(file);
   };
   const stacks = detectStacks(files, read);
+  progress({ at: 'stacks', stacks: stacks.map((s) => ({ label: s.label, files: s.files, read: s.read })) });
   const surfacesOf = new Map();
   for (const stack of stacks) {
     for (const file of stack.paths) {
@@ -162,6 +164,9 @@ export function designSpec(root, { now = new Date() } = {}) {
     readCount += 1;
     const before = records.length;
     readValues(file, text, own, records, cliStats, surfaces);
+    if (records.length > before) {
+      progress({ at: 'read', file, values: records.length - before, read: readCount });
+    }
     const found = themeMarks(file, text);
     if (found.length > 0 && (records.length > before || /\.(css|scss|less)$/u.test(file))) {
       marks.push({ file, marks: found });
@@ -170,13 +175,25 @@ export function designSpec(root, { now = new Date() } = {}) {
       parts.push(...partsOf(file, text, surfaces));
     }
   }
+  progress({ at: 'values', read: readCount, values: records.length, scanned: files.length });
   const web = has(surfaces, 'web', 'tailwind');
   const inventory = web ? censusOf(absolute, exclude) : null;
+  progress(
+    inventory
+      ? { at: 'census', components: inventory.components, rules: inventory.rules, duplicates: inventory.duplicates }
+      : { at: 'census', skipped: true },
+  );
   if (inventory) {
     parts.push(...inventory.parts);
   }
   const cliFiles = stacks.find((s) => s.surface === 'cli')?.paths ?? [];
   const inferred = infer({ records, marks, cliStats, cliFiles });
+  progress({
+    at: 'infer',
+    tokens: inferred.tokens.length,
+    literals: inferred.literals.length,
+    near: inferred.nearDuplicates?.length ?? 0,
+  });
   const docs = all.filter((file) => DOCS.test(file));
   const drawn = files.filter((file) => has(surfacesOf.get(file) ?? new Set(), 'web', 'tailwind', 'canvas'));
   const visual = stacks.some((s) => s.surface !== 'cli' && s.read);
@@ -216,6 +233,14 @@ export function designSpec(root, { now = new Date() } = {}) {
   spec.tokens = spec.tokens.slice(0, 400);
   spec.grade = grade({ stacks, infer: inferred, census: inventory });
   spec.sections = sectionsOf(spec);
+  const { letter, score, verdict, checks } = spec.grade;
+  progress({
+    at: 'grade',
+    letter,
+    score,
+    verdict,
+    checks: checks.map((c) => ({ title: c.title, weight: c.weight, score: c.score, status: c.status })),
+  });
   return spec;
 }
 
@@ -245,6 +270,8 @@ export function writeSpec(spec, outDir) {
   return { json, md };
 }
 
+const told = (event) => process.stderr.write(`${JSON.stringify({ ...event, t: new Date().toISOString() })}\n`);
+
 function main(argv) {
   const args = argv.slice(2);
   const flag = (name) => args.includes(name);
@@ -258,7 +285,7 @@ function main(argv) {
     process.exitCode = 2;
     return;
   }
-  const spec = designSpec(root);
+  const spec = designSpec(root, flag('--progress') ? { progress: told } : {});
   if (flag('--json')) {
     process.stdout.write(`${JSON.stringify(spec, null, 2)}\n`);
   } else {

@@ -63,6 +63,43 @@ export function runSteps(run, now) {
   );
 }
 
+export function runBars(label, bars) {
+  if (bars.length === 0) {
+    return null;
+  }
+  return h(
+    'section',
+    { class: 'cb-run-part', 'aria-label': label },
+    h('h3', {}, label),
+    h(
+      'ul',
+      { class: 'cb-run-bars' },
+      ...bars.map((bar) =>
+        h(
+          'li',
+          { 'data-state': bar.state },
+          h('span', { class: 'cb-run-name', title: bar.name }, bar.name),
+          h('span', { class: 'cb-run-n' }, bar.count),
+          h(
+            'span',
+            {
+              class: 'progress cb-run-meter',
+              'data-tone': bar.tone,
+              style: `--used: ${(Math.min(1, Math.max(0, bar.share)) * 100).toFixed(1)}%`,
+              role: 'progressbar',
+              'aria-label': bar.name,
+              'aria-valuemin': '0',
+              'aria-valuemax': String(bar.max),
+              'aria-valuenow': String(bar.now),
+            },
+            h('i'),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 function earlierList(rows) {
   return rows.length === 0
     ? null

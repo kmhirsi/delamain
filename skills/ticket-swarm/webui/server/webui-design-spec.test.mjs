@@ -59,9 +59,37 @@ test('designSpecOf runs the spec script on the repo and writes its report', asyn
   const answer = await designSpecOf(root, { exec });
   assert.equal(calls.length, 1);
   assert.ok(calls[0][0].endsWith('spec.mjs'));
-  assert.deepEqual(calls[0].slice(1), [root, '--json']);
+  assert.deepEqual(calls[0].slice(1), [root, '--json', '--progress']);
   assert.equal(answer.spec.kind, 'visual');
   assert.match(answer.report, /^# /u);
+});
+
+test('designSpecOf streams each step of the spec script as it reads', async (t) => {
+  const root = repo(t);
+  const steps = [];
+  const answer = await designSpecOf(root, { told: (event) => steps.push(event.at) });
+  assert.equal(answer.spec.kind, 'visual');
+  assert.deepEqual(
+    steps.filter((at) => at !== 'read'),
+    ['list', 'stacks', 'values', 'census', 'infer', 'grade'],
+  );
+  assert.ok(steps.includes('read'));
+});
+
+test('the run route shows the read under way and keeps the finished ones', async (t) => {
+  const root = repo(t);
+  const routes = designSpecRoutes({ root, exec: counted(root).exec });
+  const before = response();
+  routes.status({ res: before });
+  assert.deepEqual(before.body, { run: null, earlier: [] });
+  await routes.read({ url: new URL('http://127.0.0.1/design-spec'), res: response() });
+  const after = response();
+  routes.status({ res: after });
+  assert.equal(after.body.run.status, 'done');
+  await routes.post(posted({}), response());
+  const again = response();
+  routes.status({ res: again });
+  assert.equal(again.body.earlier.length, 1);
 });
 
 test('a read is kept, and Read again reads the code again', async (t) => {

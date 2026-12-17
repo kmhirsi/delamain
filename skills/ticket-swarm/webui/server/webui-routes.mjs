@@ -357,6 +357,7 @@ export function pageRoutes(options) {
     '/codebase': own(codebaseRoute({ root })),
     '/codebase/runs': own(codebaseRunsRead({ root })),
     '/design-spec': own(design.read),
+    '/design-spec/run': own(design.status),
     '/branches': own(branchesRoute({ root })),
     '/passport': own(passportRoute({ root })),
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),

@@ -1080,39 +1080,6 @@ span.dz-tag {
   margin: var(--space-4) var(--space-8) 0;
 }
 
-.dz-run h3 {
-  margin: 0 0 var(--space-1);
-}
-
-.dz-run-bars {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dz-run-bars li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-half) var(--space-2);
-  font-size: var(--text-small);
-}
-
-.dz-run-bars li[data-state='next'] .dz-run-name,
-.dz-run-n {
-  color: var(--muted);
-}
-
-.dz-run-n {
-  font: var(--text-label) var(--mono);
-}
-
-.dz-run-meter {
-  grid-column: 1 / -1;
-}
-
 .dz-run-frames {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1143,8 +1110,4 @@ span.dz-tag {
 .dz-run-frames a[data-new] {
   border-color: var(--blue);
   box-shadow: 0 0 0 1px var(--blue);
-}
-
-.dz-run .cb-run-feed li {
-  grid-template-columns: auto auto minmax(0, 1fr);
 }
