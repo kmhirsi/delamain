@@ -11,12 +11,6 @@
   font-weight: 400;
 }
 
-.pipe-picker > button {
-  height: 1.5rem;
-  padding: 0 var(--space-2);
-  font-size: var(--text-small);
-}
-
 .pflow-box {
   overflow: auto hidden;
   padding: var(--space-3) var(--space-4);
@@ -265,13 +259,6 @@
   display: none;
 }
 
-.pipe-changes li,
-.pipe-removed {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .pipe-changes li {
   min-height: 2rem;
   padding: var(--space-1) var(--space-4);
@@ -309,14 +296,6 @@
   background: var(--panel);
   box-shadow: var(--shadow-float);
   font-size: var(--text-small);
-}
-
-.pipe-tools,
-.pipe-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .pipe-tools .pipe-status {

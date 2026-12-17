@@ -1,10 +1,25 @@
 {
   "exclude": [
-    { "match": "docs/mock.html", "reason": "Design mockup of the Web UI, not the product" },
-    { "match": "docs/mockups/**", "reason": "Design mockups of past tickets" },
-    { "match": "docs/mocks/**", "reason": "Screenshots of the Web UI for the docs" },
-    { "match": "skills/ui-census/**", "reason": "The census itself" },
-    { "match": "**/agent-test-dom.mjs", "reason": "Test DOM" }
+    {
+      "match": "docs/mock.html",
+      "reason": "Design mockup of the Web UI, not the product"
+    },
+    {
+      "match": "docs/mockups/**",
+      "reason": "Design mockups of past tickets"
+    },
+    {
+      "match": "docs/mocks/**",
+      "reason": "Screenshots of the Web UI for the docs"
+    },
+    {
+      "match": "skills/ui-census/**",
+      "reason": "The census itself"
+    },
+    {
+      "match": "**/agent-test-dom.mjs",
+      "reason": "Test DOM"
+    }
   ],
   "shown": [
     {
@@ -53,8 +68,14 @@
       "match": "skills/ticket-swarm/health/architecture/map-reader.mjs#TIERS",
       "reason": "Not UI: the tiers of the architecture map's data"
     },
-    { "match": "skills/ticket-swarm/health/runtime/tracker.mjs#INIT", "reason": "Not UI: the tracker's first state" },
-    { "match": "skills/ticket-swarm/swarm.mjs#HELP", "reason": "Not UI: the CLI's help text" },
+    {
+      "match": "skills/ticket-swarm/health/runtime/tracker.mjs#INIT",
+      "reason": "Not UI: the tracker's first state"
+    },
+    {
+      "match": "skills/ticket-swarm/swarm.mjs#HELP",
+      "reason": "Not UI: the CLI's help text"
+    },
     {
       "match": "skills/ticket-swarm/webui/home/webui-passport.mjs#plain",
       "reason": "Not UI: plain-text output of the passport"
@@ -62,7 +83,121 @@
     {
       "match": "skills/ticket-swarm/webui/server/webui-shot.mjs#rendererName",
       "reason": "Not UI: the GPU renderer's name of a screenshot"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/**#.style.setProperty(",
+      "kinds": ["inline"],
+      "reason": "Passes a number known only at run time (a percent, a zoom, a count) into a custom property that the stylesheet reads; the rule itself stays in the stylesheet"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs#.style.left =",
+      "kinds": ["inline"],
+      "reason": "Places the branch menu under its button, measured at run time"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/shell/marks.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Sizes the orb canvas to the size its caller asks for, in rem"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/shell/stamps.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Places a stamp over the element it marks, measured at run time"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/agents/pipeline-flow.mjs#.style.zoom =",
+      "kinds": ["inline"],
+      "reason": "Zooms the pipeline flow to fit the width of its box, measured at run time"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/codebase/codebase-canvas.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Places the tooltip at the pointer"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/codebase/codebase-paint.mjs#.style.color =",
+      "kinds": ["inline"],
+      "reason": "A hidden probe that reads a token's computed colour for the canvas painter; it styles nothing shown"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/design/design-canvas.mjs#.style.transform =",
+      "kinds": ["inline"],
+      "reason": "The camera of the design canvas: pan and zoom from the pointer"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/design/design.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "The camera of the design view (pan and zoom from the pointer) and the width of its progress bar, both known only at run time"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/feature/canvas.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "The height and camera of the feature canvas, from its laid-out graph and the pointer"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/insights/viz.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Places the chart tooltip next to the hovered mark"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/inspector/orch-composer.mjs#.style.height =",
+      "kinds": ["inline"],
+      "reason": "Grows the composer with its text, up to a cap"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/inspector/ui-check-tab.mjs#.style.opacity =",
+      "kinds": ["inline"],
+      "reason": "The opacity slider of the overlay: the value is the slider's"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/map/map.mjs#.style.flex =",
+      "kinds": ["inline"],
+      "reason": "A part of the state bar is as wide as its count of tickets"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/shell/shell.css#*[data-sent]::before length",
+      "kinds": ["literal"],
+      "reason": "The gap after the sent tick is in em, so it scales with the text of whatever control wears it"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/home/home.css#.home-repo::after length",
+      "kinds": ["literal"],
+      "reason": "The chevron after the repo name is drawn in em from its borders, so it scales with the heading"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/home/home.css#.home-hero h1 length",
+      "kinds": ["literal"],
+      "reason": "The one display heading of Home is tracked tight, a one-off"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/home/home.css#.home-who length",
+      "kinds": ["literal"],
+      "reason": "The byline under the Home hero is tracked open, a one-off"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/design/design.css#.dz-nums i, .dz-step i length",
+      "kinds": ["literal"],
+      "reason": "The line height centres the digit in its round badge, whose size is fixed in px"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/design/design.css#.dz-chips* length",
+      "kinds": ["literal"],
+      "reason": "The chips under a place are in em, so they follow the text size of the place they sit on"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/design/design.css#.dz-side .dz-slow length",
+      "kinds": ["literal"],
+      "reason": "The gap is in em, so it scales with the text of the slow note"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/inspector/flow.css#.flow-name small length",
+      "kinds": ["literal"],
+      "reason": "The small part of a flow name is in em, relative to the name it follows in any size"
     }
   ],
-  "baseline": { "literal": 170, "inline": 45, "duplicate": 219 }
+  "baseline": {
+    "literal": 121,
+    "inline": 10,
+    "duplicate": 6
+  }
 }

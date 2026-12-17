@@ -125,9 +125,8 @@ function stateBar(tickets) {
     if (count === 0) {
       return [];
     }
-    const part = h('i', { title: `${count} ${word}` });
+    const part = h('i', { class: `c-${color}`, title: `${count} ${word}` });
     part.style.flex = String(count);
-    part.style.background = `var(--${color})`;
     return [part];
   });
   return h('div', { class: 'state-bar', role: 'img', 'aria-label': parts.map((p) => p.title).join(', ') }, ...parts);
@@ -286,8 +285,7 @@ function header(counts) {
     return button;
   });
   const legend = LEGEND.map((id) => {
-    const dot = h('i');
-    dot.style.background = `var(--${STATES[id].color})`;
+    const dot = h('i', { class: `c-${STATES[id].color}` });
     return h('span', { title: STATES[id].word }, dot, h('span', { class: 'sr-only' }, STATES[id].word));
   });
   return h(

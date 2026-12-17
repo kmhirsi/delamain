@@ -57,15 +57,6 @@
   font-weight: 600;
 }
 
-.ui-label {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .ui-rail .ui-label {
   margin: var(--space-3) 0 var(--space-1) var(--space-2);
 }
@@ -352,17 +343,6 @@
   width: 13rem;
 }
 
-.ui-colours caption,
-.ui-words caption {
-  padding: 0 0 var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-label);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-align: left;
-  text-transform: uppercase;
-}
-
 .ui-colours thead th {
   padding: 0 var(--space-2);
   color: var(--faint);
@@ -619,13 +599,6 @@
   font-weight: 600;
 }
 
-.ui-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .ui-why {
   color: var(--muted);
   font-size: var(--text-label);
@@ -797,13 +770,7 @@ details.ui-menu > div {
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--blue) 12%, transparent);
-  box-shadow: inset 0 0 0 2px var(--blue);
-}
-
-.ui-words {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-small);
+  box-shadow: inset 0 0 0 var(--edge) var(--blue);
 }
 
 .ui-words :is(td, th) {
@@ -811,12 +778,6 @@ details.ui-menu > div {
   border-bottom: 1px solid var(--line-soft);
   text-align: left;
   vertical-align: top;
-}
-
-.ui-words th {
-  color: var(--faint);
-  font-size: var(--text-label);
-  font-weight: 500;
 }
 
 .ui-words.pairs td:first-child {
@@ -827,14 +788,6 @@ details.ui-menu > div {
 
 .ui-words.shapes td:first-child {
   font-weight: 600;
-}
-
-.ui-assets {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ui-assets li {
@@ -979,14 +932,6 @@ details.ui-menu > div {
   margin: var(--space-1) 0;
 }
 
-.ui-exc-head,
-.ui-exc summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .ui-exc summary {
   cursor: pointer;
 }
@@ -1032,18 +977,21 @@ details.ui-menu > div {
   overflow-x: auto;
 }
 
+.ui-words,
 .ui-grid {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-small);
 }
 
+.ui-colours caption,
+.ui-words caption,
 .ui-grid caption {
   padding: 0 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-label);
   text-align: left;
   text-transform: uppercase;
 }
@@ -1055,6 +1003,7 @@ details.ui-menu > div {
   vertical-align: middle;
 }
 
+.ui-words th,
 .ui-grid thead th {
   color: var(--faint);
   font-size: var(--text-label);
