@@ -1,6 +1,7 @@
 import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { drawnSection, withDrawn } from './ui-drawn.mjs';
 import { paintSpecRun, specRunBox } from './ui-run.mjs';
 import { readOf, specRail, specSections } from './ui-spec-sections.mjs';
 
@@ -22,10 +23,33 @@ export const TITLES = {
   'no-ui': 'No user interface found',
 };
 
-const state = { key: null, answer: null, error: null, busy: false, writing: false, polling: null };
+const state = {
+  key: null,
+  answer: null,
+  error: null,
+  busy: false,
+  writing: false,
+  polling: null,
+  walk: null,
+  pick: {},
+};
 
 const POLL_MS = 600;
 const FIRST_MS = 150;
+
+async function readWalk() {
+  try {
+    const status = await fetch('/journeys/status', { cache: 'no-store' });
+    const walked = status.ok ? await status.json() : null;
+    if (!walked?.report) {
+      return null;
+    }
+    const response = await fetch(`/journeys/map.json?at=${encodeURIComponent(walked.at ?? '')}`, { cache: 'no-store' });
+    return response.ok ? { ...(await response.json()), at: walked.at } : null;
+  } catch {
+    return null;
+  }
+}
 
 async function runStatus() {
   try {
@@ -170,10 +194,11 @@ function load(el, model, nav, method) {
   state.busy = true;
   state.error = null;
   watchRun();
-  ask(method, viewed).then(
-    (answer) => {
+  Promise.all([ask(method, viewed), readWalk()]).then(
+    ([answer, walk]) => {
       if (state.key === key) {
         state.answer = answer;
+        state.walk = walk;
         state.busy = false;
         draw(el, model, nav);
         watchRun();
@@ -220,6 +245,10 @@ function draw(el, model, nav) {
   if (state.answer) {
     const { spec } = state.answer;
     const sections = specSections(spec);
+    const colour = sections.findIndex((one) => one.id === 'ui-colour');
+    if (colour !== -1) {
+      sections.splice(colour + 1, 0, drawnSection(state.walk, state.pick));
+    }
     const main = h('div', { class: 'ui-main' }, ...sections);
     const pick = (id) => main.querySelector(`#ui-${id}`)?.scrollIntoView?.({ block: 'start' });
     parts.push(
@@ -227,7 +256,13 @@ function draw(el, model, nav) {
       savedBannerOf(state.answer, () => write(el, model, nav), state.writing, state.busy),
       readOf(spec),
     );
-    body = h('div', { class: 'ui-body ui-ran' }, specRail(spec, pick), main, specRunBox());
+    body = h(
+      'div',
+      { class: 'ui-body ui-ran' },
+      specRail({ ...spec, sections: withDrawn(spec.sections ?? [], state.walk) }, pick),
+      main,
+      specRunBox(),
+    );
   } else {
     if (!state.error) {
       parts.push(h('p', { class: 'ui-spec-wait', role: 'status' }, 'Reading every file of the repo…'));

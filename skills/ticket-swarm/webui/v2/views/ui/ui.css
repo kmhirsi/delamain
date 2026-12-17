@@ -1449,3 +1449,77 @@ details.ui-menu > div {
 .ui-spec-site {
   word-break: break-all;
 }
+
+.ui-drawn {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ui-drawn-looks,
+.ui-drawn-places {
+  flex-wrap: wrap;
+  justify-self: start;
+}
+
+.ui-drawn-frame {
+  position: relative;
+  max-width: 100%;
+  margin: 0;
+  justify-self: start;
+}
+
+.ui-drawn-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 32rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.ui-drawn-frame svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: calc(100% - var(--space-6));
+  pointer-events: none;
+}
+
+.ui-drawn-frame figcaption {
+  height: var(--space-6);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.ui-drawn-box {
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.ui-drawn-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: var(--text-small);
+}
+
+.ui-drawn-rows b {
+  color: var(--red);
+}
+
+.ui-drawn-rows q {
+  color: var(--muted);
+}
+
+.ui-drawn-swatch {
+  width: var(--space-8);
+  height: var(--space-5);
+  font-weight: 600;
+  font-size: var(--text-small);
+}
+
+.ui-note[data-tone='red'] {
+  color: var(--red);
+}

@@ -130,5 +130,109 @@
     }
     return found?.el ?? null;
   };
-  window.delamainExplore = { look, pick };
+  const paints = new Map();
+  let painter = null;
+  const paintOf = (value) => {
+    if (!paints.has(value)) {
+      painter ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      painter.clearRect(0, 0, 1, 1);
+      painter.fillStyle = 'rgba(0,0,0,0)';
+      painter.fillStyle = value;
+      painter.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = painter.getImageData(0, 0, 1, 1).data;
+      paints.set(value, [r, g, b, a / 255]);
+    }
+    return paints.get(value);
+  };
+  const fades = new Map();
+  const fadeOf = (el) => {
+    if (!el || el.nodeType !== 1) {
+      return 1;
+    }
+    if (!fades.has(el)) {
+      const own = Number(getComputedStyle(el).opacity);
+      fades.set(el, (Number.isFinite(own) ? own : 1) * fadeOf(el.parentElement));
+    }
+    return fades.get(el);
+  };
+  const inkOf = (el, style) => {
+    if (el.closest('svg')) {
+      return style.fill.startsWith('rgb') ? paintOf(style.fill) : null;
+    }
+    const drawn = style.webkitTextFillColor;
+    return paintOf(drawn && drawn !== style.color ? drawn : style.color);
+  };
+  kit.atop = (el, x, y) => {
+    const hit = document.elementFromPoint(x, y);
+    return Boolean(hit) && (hit === el || el.contains(hit) || hit.contains(el));
+  };
+  const texts = (limit) => {
+    fades.clear();
+    const found = [];
+    const walker = document.createTreeWalker(document.body ?? document.documentElement, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node && found.length < limit; node = walker.nextNode()) {
+      const words = node.textContent.trim().replace(/\s+/gu, ' ');
+      const el = node.parentElement;
+      if (!words || !el || ['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'TITLE'].includes(el.tagName)) {
+        continue;
+      }
+      const style = getComputedStyle(el);
+      if (style.visibility !== 'visible') {
+        continue;
+      }
+      const ink = inkOf(el, style);
+      const alpha = ink ? ink[3] * fadeOf(el) : 0;
+      if (alpha < 0.05) {
+        continue;
+      }
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        const inside =
+          r.width > 1 && r.height > 1 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+        if (inside && found.length < limit && kit.atop(el, r.x + r.width / 2, r.y + r.height / 2)) {
+          found.push({
+            text: words.slice(0, 40),
+            x: Math.max(0, r.x),
+            y: Math.max(0, r.y),
+            w: Math.min(r.right, innerWidth) - Math.max(0, r.x),
+            h: Math.min(r.bottom, innerHeight) - Math.max(0, r.y),
+            fg: [ink[0], ink[1], ink[2], Math.round(alpha * 1000) / 1000],
+            size: Number.parseFloat(style.fontSize) || 16,
+            bold: Number(style.fontWeight) >= 600,
+          });
+        }
+      }
+    }
+    const canvases = [...document.querySelectorAll('canvas')].filter((one) => {
+      const r = one.getBoundingClientRect();
+      return kit.shown(one) && r.width * r.height > 4000;
+    }).length;
+    return { texts: found, canvases, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+  };
+  kit.frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const still = async (ms) => {
+    const finite = document
+      .getAnimations()
+      .filter((one) => one.playState === 'running' && Number.isFinite(one.effect?.getComputedTiming?.().endTime));
+    await Promise.race([
+      Promise.all(finite.map((one) => one.finished.catch(() => null))),
+      new Promise((done) => setTimeout(done, ms)),
+    ]);
+    await kit.frames();
+  };
+  let veil = null;
+  const hide = async (css) => {
+    if (css) {
+      veil ??= new CSSStyleSheet();
+      veil.replaceSync(css);
+      if (!document.adoptedStyleSheets.includes(veil)) {
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, veil];
+      }
+    } else if (veil) {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== veil);
+    }
+    await kit.frames();
+  };
+  window.delamainExplore = { look, pick, texts, still, hide };
 }

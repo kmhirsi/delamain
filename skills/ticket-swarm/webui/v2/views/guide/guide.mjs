@@ -425,7 +425,7 @@ function uiSection() {
       card(
         'What it cannot see',
         list('no', [
-          'Pages: contrast is of the colour pairs the code declares, not of pixels a browser draws.',
+          'Pages no walk reached: contrast as drawn comes from the last walk of the app, in its four looks.',
           'Words written inside components, so the words section is partial.',
           'Token names are guessed from how values are kept, so a few findings are false alarms.',
           'Native and Qt interfaces come out as unstyled.',
@@ -458,7 +458,7 @@ const limits = () => [
     'Blind to',
     ['Design judgement: is an interface the right one'],
     ['Any place no walk reaches; behind a login; real data'],
-    ['Pixels: contrast as drawn, text inside components, layout on a phone'],
+    ['Pixels where no walk reached, text inside components'],
   ],
 ];
 
@@ -496,8 +496,8 @@ function limitsSection() {
     ),
     banner(
       null,
-      'UI reads the code, not the pages',
-      'The design spec reads the code: its contrast is of the colours the code pairs, not of what a browser draws. The frames of a walk show what is drawn.',
+      'UI reads the code, and the walk reads the pixels',
+      'The design spec reads the code: its contrast is of the colours the code pairs. Contrast as drawn comes from the last walk: the pixels under each line of text, at each place, in all four looks.',
     ),
   );
 }

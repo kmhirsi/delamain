@@ -1232,7 +1232,8 @@
 .ui-exc summary,
 .cb-map-actions,
 .cb-draft-counts,
-.cb-story-name {
+.cb-story-name,
+.ui-drawn-rows li {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

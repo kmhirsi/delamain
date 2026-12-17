@@ -10,6 +10,7 @@ import { ignoreOwnFiles } from '../../runner/run-files/own-files.mjs';
 import { TARGETS, VARIANTS, folderOf } from '../targets.mjs';
 import { mapsOf, reportOf, stampOf, walkOf } from './build.mjs';
 import { appsOf } from './detect.mjs';
+import { measure } from './drawn.mjs';
 import { budgetOf, routesOf } from './routes.mjs';
 
 const HELP = `delamain journeys --repo <dir>: walk the app in another repo and keep its places as frames
@@ -302,6 +303,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
     byFp.set(look.fp, index);
     state.file = path.join('explore', `${String(index).padStart(3, '0')}.jpg`);
     await shoot(page, path.join(out, state.file));
+    state.drawn = await measure(page, size);
     say(`${variant.key}: ${state.dialog || state.heading || state.title || state.route}`);
     say(`  [${variant.key}] kept ${state.file.split(path.sep).join('/')}`);
     return state;
@@ -412,6 +414,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
         states.push(state);
         byFp.set(after.fp, index);
         await shoot(fresh.page, path.join(out, state.file));
+        state.drawn = await measure(fresh.page, fresh.size);
         say(`${variant.key}: ${state.dialog || state.heading || state.route}`);
         say(`  [${variant.key}] kept ${state.file.split(path.sep).join('/')}`);
       }
@@ -443,6 +446,7 @@ export async function replay({ walker, out, walk, variant, deadline, say }) {
         shot: file.split(path.sep).join('/'),
         via: place.state.via ? { box: reached.box } : null,
         controls: boxesOf(look.controls),
+        drawn: await measure(page, size),
       });
       say(`${variant.key}: ${place.name}`);
       say(`  [${variant.key}] kept ${file.split(path.sep).join('/')}`);
@@ -579,6 +583,7 @@ export async function main(argv, say = console.log) {
                 shot: place.state.file.split(path.sep).join('/'),
                 via: place.state.via,
                 controls: boxesOf(place.state.controls),
+                drawn: place.state.drawn ?? null,
               },
             ]),
           ),

@@ -124,6 +124,7 @@ export function mapOf(walk, seen, { target, scheme, size }) {
       actions: [],
       features: [],
       controls: got.controls.length,
+      drawn: got.drawn ?? null,
     });
   }
   return {
