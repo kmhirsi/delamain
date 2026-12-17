@@ -1144,7 +1144,8 @@
 .orch-thumbs,
 .tree-choices,
 .lens-ui-rail,
-.ph-restores {
+.ph-restores,
+.ui-spec-glyphs {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

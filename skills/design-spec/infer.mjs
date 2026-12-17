@@ -68,19 +68,31 @@ function refKind(record, token) {
   return 'token';
 }
 
+function themeOf(token, resolve) {
+  const rest = token.slice(3);
+  const radius = /^rounded-(.+)$/u.exec(rest);
+  const names = radius ? [`--radius-${radius[1]}`] : [`--${rest}`, `--color-${rest}`];
+  return names.map((name) => resolve(name)).find(Boolean) ?? null;
+}
+
 export function usage(records, { tokens, resolve }) {
   const refs = [];
   const unresolved = new Map();
+  const declared = new Set(
+    records.filter((r) => (r.role === 'name' || r.role === 'declare') && r.token).map((r) => bare(r.token)),
+  );
   for (const record of records) {
     if (record.role !== 'ref') {
       continue;
     }
     const system = SYSTEM_REF.test(record.token);
     const token = system ? null : resolve(record.token);
-    if (token) {
-      token.uses += 1;
-      token.sites.add(record.file);
-    } else if (!system) {
+    const theme = system && record.token.startsWith('tw:') ? themeOf(record.token, resolve) : null;
+    for (const used of [token, theme].filter(Boolean)) {
+      used.uses += 1;
+      used.sites.add(record.file);
+    }
+    if (!token && !system && !declared.has(bare(record.token))) {
       unresolved.set(record.token, (unresolved.get(record.token) ?? 0) + 1);
     }
     refs.push({ ...record, resolved: token?.name ?? null, system, refKind: refKind(record, token) });
@@ -217,7 +229,13 @@ export function scalesOf(records, tokens) {
     const histogram = [...countBy(literals, (r) => r.value)]
       .toSorted((a, b) => b[1] - a[1])
       .map(([value, count]) => ({ value, count }));
-    const scale = declared.length >= 3 ? declared : histogram.slice(0, 8).map((h) => h.value);
+    const scale =
+      declared.length >= 3
+        ? declared
+        : histogram
+            .filter((h) => h.value > 0)
+            .slice(0, 8)
+            .map((h) => h.value);
     const onGrid = (v) => (kind === 'size' ? Number.isInteger(v) : v % 4 === 0 || v === 1 || v === 2 || v === 9999);
     const offScale = literals.filter((r) =>
       declared.length >= 3 ? !declared.includes(r.value) && !onGrid(r.value) : !onGrid(r.value),
@@ -367,7 +385,7 @@ const hueOf = (word) => {
       .replace(/^light|^bright_?/u, '')
       .replace(/_ex$/u, ''),
   );
-  return m ? m[1].replace('grey', 'gray') : null;
+  return m ? m[1].replace('grey', 'gray').replace(/^(?:hex|rgb)$/u, 'custom') : null;
 };
 
 export function cliOf(stats, files) {

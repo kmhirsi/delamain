@@ -13,7 +13,7 @@ node skills/design-spec/spec.mjs <repo> --json         # prints the spec
 node skills/design-spec/spec.mjs <repo> --strict       # exits 1 when the verdict is failing
 ```
 
-The Web UI runs the same thing from the UI view of any repo that is not delamain (`POST /design-spec`), and `delamain design <repo>` runs it from the CLI.
+The Web UI runs the same thing from the UI view of any repo that is not delamain (`POST /design-spec`), and `delamain design <repo>` runs it from the CLI. The UI view also writes the two files to `docs/design/` of the checkout (**Write the spec**, or **Update the spec** when the saved report no longer matches the code), the way the Codebase view writes its map. The reader leaves those two files out, so writing them does not change the next reading.
 
 ## What it reads
 
@@ -30,7 +30,12 @@ Each check scores 0 to 1 against a weight. The checks: the code can be read, tok
 
 ## Reading the report
 
-The banner at the top is the answer: the verdict, what fails, and the top three next steps. Below it are the failure points with `file:line` and the next steps with the score each one would gain. The rest is the spec itself: colour tokens, palette, hand-written colours with the token to use in their place, scales, type, themes, contrast, command line output, parts and assets.
+The report follows the sections of delamain's own UI view, in its order: Mark, Wordmark and lockups, Colour, Type, Space and shape, Components, Motion and sound, Words, Assets, Exceptions (`SECTIONS` in `sections.mjs`). It rebuilds every section it can from the code, and says plainly what it could not.
+
+- **Banner.** The verdict, the grade, what fails with `file:line`, and the first next step.
+- **Summary and Sections.** The kind, stacks and counts, then one row per section with its state: ✅ pass, 🟡 partial, ⚠️ warn, ❌ fail, ⬜ gap (nothing found), ➖ does not apply (type and space of a command line tool).
+- **Each section.** What was found, as tables; its checks; its findings with `file:line`; and its gaps, each with where it looked and the next step.
+- **Checks and Next steps.** The grade of each check, and the next steps with the score each one would gain.
 
 ## Rules
 

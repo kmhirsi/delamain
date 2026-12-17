@@ -1097,20 +1097,313 @@ details.ui-menu > div {
   color: var(--muted);
 }
 
-.ui-spec-report table {
+.ui-spec-save p {
+  margin: var(--space-1) 0 0;
+}
+
+.ui-spec-read {
+  margin: 0;
+}
+
+.ui-spec-dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--green);
+}
+
+.ui-rail a[data-state='warn'] .ui-spec-dot {
+  background: var(--amber);
+}
+
+.ui-rail a[data-state='fail'] .ui-spec-dot {
+  background: var(--red);
+}
+
+.ui-rail a[data-state='partial'] .ui-spec-dot {
+  border: 1px solid var(--green);
+  background: linear-gradient(90deg, var(--green) 50%, transparent 50%);
+}
+
+.ui-rail a[data-state='na'] .ui-spec-dot {
+  background: var(--faint);
+}
+
+.ui-rail a[data-state='gap'] .ui-spec-dot {
+  border: 1px dashed var(--muted);
+  background: transparent;
+}
+
+.ui-gap,
+.ui-verdict-card {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 48rem;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  font-size: var(--text-small);
+}
+
+.ui-gap {
+  border: 1px dashed var(--line);
+  color: var(--muted);
+}
+
+.ui-gap b {
+  color: var(--text);
+}
+
+.ui-gap p,
+.ui-verdict-card p {
+  margin: 0;
+}
+
+.ui-gap-next span {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ui-verdict-card {
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-left: var(--bar) solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 8%, var(--panel));
+  --tone: var(--amber);
+}
+
+.ui-verdict-card[data-status='fail'] {
+  --tone: var(--red);
+}
+
+.ui-verdict-card ul {
+  display: grid;
+  gap: var(--space-half);
+  margin: var(--space-1) 0;
+  padding-left: var(--space-5);
+}
+
+.ui-spec-swatch {
+  display: inline-block;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-right: var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: var(--radius-mark);
+  background: var(--c);
+  vertical-align: middle;
+}
+
+.ui-spec-mark img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.ui-spec-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--family), system-ui, sans-serif;
+  font-size: var(--text-display);
+  font-weight: 600;
+}
+
+.ui-spec-pair {
+  display: grid;
+  grid-auto-flow: column;
+  height: 2.5rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: var(--radius-control);
+}
+
+.ui-spec-pair i,
+.ui-spec-strip i {
+  background: var(--c);
+}
+
+.ui-spec-token figcaption,
+.ui-spec-palette figcaption,
+.ui-spec-easings figcaption,
+.ui-spec-pairing figcaption {
+  display: grid;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.ui-spec-token code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ui-spec-palette figure,
+.ui-spec-easings figure {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.ui-spec-strip {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  height: var(--space-8);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: var(--radius-control);
+}
+
+.ui-spec-pairing {
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-small);
+}
+
+.ui-spec-pairing > span {
+  display: grid;
+  height: var(--space-8);
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.ui-spec-pairing[data-ok='false'] b {
+  color: var(--red);
+}
+
+.ui-spec-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--text-small);
 }
 
-.ui-spec-report :is(th, td) {
+.ui-spec-table :is(th, td) {
   padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--line-soft);
   text-align: left;
   vertical-align: top;
 }
 
-.ui-spec-report th {
+.ui-spec-table th {
   color: var(--muted);
   font-weight: 600;
+}
+
+.ui-spec-face {
+  font-family: var(--family), system-ui, sans-serif;
+  font-size: var(--text-heading);
+}
+
+.ui-spec-size {
+  overflow: hidden;
+  font-size: var(--size);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ui-spec-ruler {
+  flex-wrap: wrap;
+}
+
+.ui-spec .ui-radii i {
+  display: block;
+  width: var(--space-8);
+  height: var(--space-8);
+  border: var(--bar) solid var(--blue);
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+}
+
+.ui-spec-bars {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-spec-bars > div {
+  display: grid;
+  grid-template-columns: 5rem 12rem 5rem;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.ui-spec-bars .ui-bar {
+  width: 100%;
+}
+
+.ui-spec-bars .ui-how {
+  text-align: left;
+}
+
+.ui-spec-curve {
+  width: var(--space-8);
+  height: var(--space-8);
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+
+.ui-spec-curve .ui-spec-axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.ui-spec-casing {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 32rem;
+}
+
+.ui-spec-stack {
+  display: flex;
+  height: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  gap: var(--space-half);
+}
+
+.ui-spec-stack i[data-casing='sentence'] {
+  background: var(--blue);
+}
+
+.ui-spec-stack i[data-casing='title'] {
+  background: var(--amber);
+}
+
+.ui-spec-stack i[data-casing='upper'] {
+  background: var(--green);
+}
+
+.ui-spec-stack i:is([data-casing='lower'], [data-casing='other']) {
+  background: var(--muted);
+}
+
+.ui-spec-glyphs figure {
+  display: grid;
+  min-width: var(--space-8);
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+  color: var(--muted);
+  font: var(--text-label) var(--mono);
+  text-align: center;
+}
+
+.ui-spec-glyphs b {
+  color: var(--text);
+  font-size: var(--text-heading);
+}
+
+.ui-spec-site {
+  word-break: break-all;
 }
