@@ -14,6 +14,7 @@ import {
   STARTS,
 } from './runner/interface-commands.mjs';
 import { git } from './runner/interface-processes.mjs';
+import { ignoreOwnFiles } from './runner/interface-files.mjs';
 
 export { requestDrain, requestProvider, requestSlots, requestTestJobs } from './runner/interface-commands.mjs';
 
@@ -106,6 +107,7 @@ async function main(argv) {
     return;
   }
   const root = repoRoot();
+  ignoreOwnFiles(root);
   const cfg = loadConfig(root);
   const commands = { ...ALL_COMMANDS, peers: showPeers };
   if (Object.hasOwn(commands, cmd)) {

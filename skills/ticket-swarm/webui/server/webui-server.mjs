@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
-import { fileCache } from '../../runner/interface-files.mjs';
+import { fileCache, ignoreOwnFiles } from '../../runner/interface-files.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
@@ -373,6 +373,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit }) {
 }
 
 export async function startServer({ root, port, ...options }) {
+  ignoreOwnFiles(root);
   const { hub, act, chat } = await parts({ root, ...options });
   const server = createServer((req, res) => route({ hub, act, chat }, req, res));
   await new Promise((resolve, reject) => {

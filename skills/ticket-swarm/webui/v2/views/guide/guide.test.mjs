@@ -8,7 +8,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { VIEWS } from '../../shell/router.mjs';
-import { COMMANDS, RAIL, VIEW_GROUPS, WORDS } from './guide.mjs';
+import { OWN_FILES } from '../../../../runner/interface-files.mjs';
+import { COMMANDS, OWN, RAIL, VIEW_GROUPS, WORDS } from './guide.mjs';
 
 const REPO = path.join(import.meta.dirname, '../../../../../..');
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
@@ -133,4 +134,11 @@ void test('on a phone the guide stacks into one column and nothing runs off the 
   const direction = await page.locator('#guide-start .gd-flow').evaluate((el) => getComputedStyle(el).flexDirection);
   assert.equal(direction, 'column');
   assert.deepEqual(errors, []);
+});
+
+void test('the guide names each working file that Delamain keeps out of git, and no other', () => {
+  assert.deepEqual(
+    OWN.map(([file]) => file),
+    OWN_FILES,
+  );
 });
