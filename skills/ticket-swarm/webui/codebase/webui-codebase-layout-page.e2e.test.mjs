@@ -54,7 +54,7 @@ test('this repo fitted to 1440x900 shows each part name at 12 px or more, the wo
   const snapshot = await thisRepo();
   const world = layoutWorld(snapshot);
   assert.ok(MAP_READ(world), NO_MAP);
-  const css = layoutPage(world, snapshot).match(/\.part-name\s*\{[^}]*font-size:\s*([\d.]+)px/);
+  const css = layoutPage(world, snapshot).match(/--name:\s*([\d.]+)px/);
   const namePx = css ? Number(css[1]) : 15;
   const scale = Math.min(1440 / world.width, 900 / world.height);
   assert.ok(

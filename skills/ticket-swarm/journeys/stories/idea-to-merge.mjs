@@ -84,14 +84,15 @@ export default {
     {
       id: 'draft',
       place: { id: 'draft', name: 'Draft', in: 'session' },
-      action: 'thinks again, and accepts the recommended answers',
+      action: 'thinks again, accepts the recommended answers, and opens the Tickets step',
       trigger: '[data-accept]',
-      go: async ({ page, press, scene, open }) => {
+      go: async ({ page, press, scene, open, tap }) => {
         await page.fill('#plan-reply', '');
         await press('[data-accept]');
         await scene('draft');
         await open('plan');
         await open(`plan/${SESSION}`);
+        await tap('[data-item="gate-create"]');
       },
       settle: 'button:has-text("on the board")',
       clip: true,

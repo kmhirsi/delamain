@@ -1,13 +1,11 @@
 import path from 'node:path';
-import { isReadable } from './architecture-uses.mjs';
-import { TEST_NAME } from './map-reader.mjs';
+import { isReadable, isTestFile } from './architecture-uses.mjs';
 
 const MAP_DOC = 'docs/MAP.md';
 const Q = '[\'"`]';
 const WORD = `${Q}([a-z][a-z-]*)${Q}`;
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 const quoted = (word) => `${Q}${escape(word)}${Q}`;
-const isTestFile = (file) => TEST_NAME.test(path.posix.basename(file));
 const plural = (value, word) => `${value} ${word}${value === 1 ? '' : 's'}`;
 const listOf = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 const code = (names) => listOf(names.map((name) => `\`${name}\``));

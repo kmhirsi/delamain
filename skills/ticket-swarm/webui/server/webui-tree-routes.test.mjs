@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { branchHealthRoute } from '../health/webui-branch-health.mjs';
 import { passportRoute } from '../home/webui-passport.mjs';
+import { pageRoutes } from './webui-routes.mjs';
 import { dropTrees } from './webui-tree.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -96,4 +98,37 @@ test('Health of another branch runs its checks in its tree, once per commit; the
   await read(route, 'side');
   assert.equal(runs.length, 1, 'once per commit');
   assert.equal((await read(route, '../main')).status, 400);
+});
+
+const emptyHealth = async () => ({ checks: [], score: 100, blocking: 0, warnings: [] });
+
+test('every route that takes ?branch= answers a name that is no local branch with 400, and checks nothing out', async (t) => {
+  const root = await repo(t);
+  const routes = pageRoutes({ root, orch: {}, changed() {}, saved: async () => {}, health: emptyHealth });
+  const server = createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (!routes(req, res, url)) {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const before = gitIn(root, 'status', '--porcelain', '--branch');
+  const paths = ['/passport?', '/health?', '/health-file?id=claude-md&', '/context-docs?', '/codebase?'];
+  const asks = ['nope', 'origin/main', '--help', '../main'].flatMap((name) =>
+    paths.map(async (route) => {
+      const response = await fetch(`${origin}${route}branch=${encodeURIComponent(name)}`);
+      return { route, name, status: response.status, error: (await response.json()).error };
+    }),
+  );
+  for (const { route, name, status, error } of await Promise.all(asks)) {
+    assert.equal(status, 400, `${route} ${name}`);
+    assert.match(error, /no local branch/u);
+  }
+  assert.equal(gitIn(root, 'status', '--porcelain', '--branch'), before);
+  assert.equal(gitIn(root, 'worktree', 'list', '--porcelain').match(/^worktree /gmu).length, 1);
 });

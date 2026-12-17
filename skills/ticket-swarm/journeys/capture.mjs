@@ -13,6 +13,7 @@ import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from '
 import { launcherIn } from './stand-in-agent/launcher.mjs';
 import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
+import { shellTokens } from '../webui/v2/shell/tokens.mjs';
 
 const HERE = import.meta.dirname;
 const DESKTOP = TARGETS[0].viewport;
@@ -102,7 +103,7 @@ async function ringOn(page, selector) {
     ([x, y]) => {
       const ring = document.createElement('i');
       ring.style.cssText = `position:fixed;left:${x - 14}px;top:${y - 14}px;width:28px;height:28px;border-radius:50%;
-        border:3px solid #58a6ff;background:#58a6ff44;z-index:99999;pointer-events:none;transition:all .5s;`;
+        border:var(--bar) solid var(--blue);background:color-mix(in srgb, var(--blue) 27%, transparent);z-index:99999;pointer-events:none;transition:all .5s;`;
       document.body.append(ring);
       setTimeout(() => Object.assign(ring.style, { transform: 'scale(1.8)', opacity: '0' }), 250);
       setTimeout(() => ring.remove(), 800);
@@ -134,8 +135,9 @@ async function keysOn(page, keys) {
     await page.evaluate((name) => {
       const cap = document.createElement('kbd');
       cap.textContent = name.replace('Control+', 'Ctrl ').replace('Arrow', '');
-      cap.style.cssText = `position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:8px 16px;
-        border-radius:8px;border:1px solid #58a6ff;background:#0d1117ee;color:#e6edf3;font:600 20px system-ui;
+      cap.style.cssText = `position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:var(--space-2) var(--space-4);
+        border-radius:var(--radius-node);border:1px solid var(--blue);background:color-mix(in srgb, var(--panel) 93%, transparent);
+        color:var(--text);font:600 var(--text-heading) var(--ui);
         z-index:99999;pointer-events:none;transition:opacity .4s;`;
       document.body.append(cap);
       setTimeout(() => (cap.style.opacity = '0'), 600);
@@ -166,14 +168,14 @@ function handsOf(page, root) {
   };
 }
 
-async function walk(page, journey, { out, hands, size, scale, spots, target }) {
+async function walk(page, journey, { out, hands, size, scale, spots, target, tag }) {
   const steps = [];
   let stopped = false;
   for await (const step of journey.steps) {
     const { id, action, caption } = step;
     if (step.none || stopped) {
       steps.push({ id, action, caption, ...(step.none ? { none: step.none } : { unreached: true }) });
-      console.log(`  step ${id}: ${step.none ? 'none on this target' : 'not reached'}`);
+      console.log(`  [${tag}] step ${id}: ${step.none ? 'none on this target' : 'not reached'}`);
       continue;
     }
     const { trigger } = await boxesOf(page, step.trigger ? { trigger: step.trigger } : {});
@@ -225,14 +227,16 @@ async function walk(page, journey, { out, hands, size, scale, spots, target }) {
       anchors,
       notes: notesFor(step.notes ?? [], anchors, target),
     });
-    console.log(failed ? `  step ${step.id}: FAILED, ${failed}` : `  step ${step.id}`);
+    console.log(failed ? `  [${tag}] step ${step.id}: FAILED, ${failed}` : `  [${tag}] step ${step.id}`);
   }
   return steps;
 }
 
 function fill(file, mark, data) {
   const json = JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
-  return readFileSync(path.join(HERE, file), 'utf8').replace(mark, () => json);
+  return readFileSync(path.join(HERE, file), 'utf8')
+    .replace('__TOKENS__', () => shellTokens())
+    .replace(mark, () => json);
 }
 
 function beatOf(root) {
@@ -247,7 +251,7 @@ function beatOf(root) {
   return () => clearInterval(timer);
 }
 
-async function build(browser, story, { out, target, scheme }) {
+async function build(browser, story, { out, target, scheme, tag }) {
   const { theme, size, scale, options } = contextOf(story, { target, scheme });
   const journey = { ...stepFor(story, target), steps: story.steps.map((step) => stepFor(step, target)) };
   rmSync(out, { recursive: true, force: true });
@@ -262,6 +266,7 @@ async function build(browser, story, { out, target, scheme }) {
   if (journey.none) {
     writeFileSync(path.join(out, 'interactions.json'), JSON.stringify({ acts: [], hashes: [] }));
     const none = ({ id, action, caption }) => ({ id, action, caption, none: journey.none });
+    console.log(`  [${tag}] none on this target`);
     return cardOf(write(journey.steps.map(none)));
   }
   const home = mkdtempSync(path.join(tmpdir(), 'delamain-journey-'));
@@ -277,12 +282,20 @@ async function build(browser, story, { out, target, scheme }) {
     await page.goto(`${url}v2#${journey.start}`);
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
     const hands = watch.hands(handsOf(page, root));
-    const steps = await walk(page, watch.journey(journey), { out, hands, size, scale, spots: watch.spots, target });
+    const steps = await walk(page, watch.journey(journey), {
+      out,
+      hands,
+      size,
+      scale,
+      spots: watch.spots,
+      target,
+      tag,
+    });
     writeFileSync(path.join(out, 'interactions.json'), JSON.stringify(await watch.finish()));
     await context.close();
     const data = write(steps);
     const stale = steps.flatMap((s) => (s.notes ?? []).filter((n) => !s.anchors[n.on]).map((n) => `${s.id}: ${n.on}`));
-    console.log(stale.length > 0 ? `  stale pins: ${stale.join(', ')}` : '  no stale pin');
+    console.log(`  [${tag}] ${stale.length > 0 ? `stale pins: ${stale.join(', ')}` : 'no stale pin'}`);
     return cardOf(data);
   } finally {
     stopBeat();
@@ -343,6 +356,8 @@ export async function main(argv) {
   if (variants.length === 0) {
     throw new Error(`No variant for --target ${values.target ?? 'any'} --theme ${values.theme ?? 'any'}.`);
   }
+  console.log(`capture: stories ${names.join(', ')}`);
+  console.log(`capture: screens ${variants.map((one) => one.key).join(', ')}`);
   const built = [];
   try {
     await Promise.all(
@@ -350,10 +365,12 @@ export async function main(argv) {
         for await (const name of names) {
           const { default: journey } = await import(pathToFileURL(path.join(HERE, 'stories', `${name}.mjs`)).href);
           console.log(`${key}: ${journey.story}`);
+          console.log(`  [${key}/${journey.id}] ${journey.steps.length} steps`);
           const card = await build(browser, journey, {
             out: path.join(out, folderOf(key), journey.id),
             target,
             scheme,
+            tag: `${key}/${journey.id}`,
           });
           if (folderOf(key) === '') {
             built.push(card);

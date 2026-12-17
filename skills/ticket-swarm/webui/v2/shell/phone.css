@@ -217,6 +217,6 @@
 @media (width < 480px) {
   .brand-name {
     font-size: var(--text-label);
-    letter-spacing: 0.1em;
+    --track-wordmark: 0.1em;
   }
 }

@@ -29,16 +29,11 @@
   margin-left: auto;
 }
 
-.legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .legend i {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
+  background: currentcolor;
 }
 
 .trunk {
@@ -148,12 +143,6 @@
   font: 500 var(--text-small)/1.5 var(--mono);
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .state-bar {
   display: flex;
   gap: var(--space-half);
@@ -162,6 +151,7 @@
 
 .state-bar i {
   border-radius: var(--radius-card);
+  background: currentcolor;
 }
 
 .lane-numbers {
@@ -214,13 +204,6 @@
   cursor: default;
 }
 
-.provider-pick button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  white-space: nowrap;
-}
-
 .provider-pick svg {
   display: inline-block;
   flex: none;
@@ -234,19 +217,6 @@
 
 .provider-pick button svg {
   margin-right: 0;
-}
-
-.provider-pick img {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  object-fit: contain;
-}
-
-.provider-pick p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
 }
 
 .provider-pick code {
@@ -482,12 +452,6 @@ a.mini:hover {
   margin: var(--space-4) 0 var(--space-1);
 }
 
-.shipped-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .commit {
   position: relative;
   display: grid;
@@ -512,7 +476,7 @@ a.mini:hover {
   height: 0.625rem;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 0 3px var(--canvas);
+  box-shadow: 0 0 0 var(--bar) var(--canvas);
 }
 
 .commit b {
@@ -622,7 +586,7 @@ a.commit:focus-visible > svg {
 
 .land[data-end='running'] {
   border-color: var(--purple);
-  box-shadow: 0 0 0 2px var(--purple);
+  box-shadow: 0 0 0 var(--edge) var(--purple);
 }
 
 .land[data-end='running'] .end-ring {

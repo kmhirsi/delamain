@@ -1,3 +1,4 @@
+:is(.ag-head, .ag-page) .row,
 .ae-row {
   display: flex;
   align-items: center;
@@ -26,12 +27,14 @@
   stroke-linejoin: round;
 }
 
+.step .tread small,
 .ae-only {
   color: var(--muted);
   font-size: var(--text-label);
   white-space: nowrap;
 }
 
+.plogo,
 .ae-only :is(img, svg),
 .ae-stack :is(img, svg) {
   flex: none;
@@ -39,13 +42,6 @@
   height: 0.875rem;
   object-fit: contain;
   vertical-align: -0.125rem;
-}
-
-.ae-error,
-.ae-errors {
-  margin: 0;
-  color: var(--red);
-  font-size: var(--text-small);
 }
 
 .ae-errors {
@@ -63,27 +59,14 @@
   padding: var(--space-2) var(--space-4);
 }
 
-.ae-sec {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-4);
-  border-bottom: 1px solid var(--line-soft);
-}
-
 .ae-sec h3 {
   flex: 1;
   margin: 0;
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
-}
-
-.ae-sec p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
 }
 
 .ae-sec small,
@@ -320,12 +303,6 @@
   flex: 1;
 }
 
-.ae-head p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-body);
-}
-
 .ae-head .ae-numbers {
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
@@ -519,12 +496,6 @@
   padding: var(--space-4) var(--space-5) var(--space-8);
 }
 
-.ac-card {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-}
-
 .ac-card > header {
   display: flex;
   align-items: center;
@@ -538,18 +509,6 @@
 .ac-card small {
   color: var(--muted);
   font-size: var(--text-label);
-}
-
-.ac-body {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-}
-
-.ac-body p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
 }
 
 .ac-card > .ae-text,
@@ -717,10 +676,4 @@
 
 .ae-sec .ae-field-error {
   color: var(--red);
-}
-
-.ae-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
 }

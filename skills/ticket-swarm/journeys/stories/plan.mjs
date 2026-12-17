@@ -7,7 +7,8 @@ export default {
   order: 3,
   category: 'build',
   story: 'Shape a draft before it goes to the board',
-  about: 'The Plan view past the questions: a quick ticket, the saved sessions, the design tree and the draft editor.',
+  about:
+    'The Plan view past the questions: a quick ticket, the saved sessions, the signed parts, the design tree and the draft editor.',
   scene: 'draft',
   start: 'plan',
   steps: [
@@ -86,9 +87,31 @@ export default {
         await open('plan');
         await tap(saved);
       },
+      settle: '[data-item="gate-create"]',
+      clip: true,
+      caption: 'The session, part by part: every part is signed, so the tickets can be made.',
+      anchors: {
+        story: '[data-item="part:story"]',
+        code: '[data-item="part:code"]',
+        bar: '.pf-gatebar',
+        gate: '[data-item="gate-create"]',
+      },
+      notes: [
+        { on: 'story', text: 'The story the feature serves, signed by the owner.' },
+        { on: 'code', text: 'The files the feature changes, signed by the owner.' },
+        { on: 'bar', text: 'One mark per part: signed, changed since, or open.' },
+        { on: 'gate', text: 'Opens the Tickets step once every part is signed.' },
+      ],
+    },
+    {
+      id: 'tickets',
+      place: { id: 'tickets', name: 'Tickets step', in: 'session' },
+      action: 'presses Create 3 tickets',
+      trigger: '[data-item="gate-create"]',
+      go: ({ tap }) => tap('[data-item="gate-create"]'),
       settle: '[data-item="create"]',
       clip: true,
-      caption: 'The session with its draft: the spec, the tickets, and one ticket in full.',
+      caption: 'The Tickets step: the spec, the tickets, and one ticket in full.',
       anchors: {
         toggle: '[aria-label="Middle column"]',
         ticket: '[data-item="edit"]',

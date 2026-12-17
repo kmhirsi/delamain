@@ -75,12 +75,6 @@ dialog.proof {
   color: var(--red);
 }
 
-.proof-sides {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
 .proof-side {
   display: flex;
   flex-direction: column;
@@ -90,11 +84,14 @@ dialog.proof {
   margin: 0;
 }
 
+.plan .plan-tree h2,
+.plan .plan-outline h2,
+.plan .plan-saved h2,
 .proof-side figcaption {
   color: var(--muted);
   font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
 }
 

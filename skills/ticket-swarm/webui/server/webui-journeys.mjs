@@ -11,8 +11,13 @@ import {
 } from '../../runner/interface-files.mjs';
 import { git as gitIn, hiddenSpawn } from '../../runner/interface-processes.mjs';
 import { RefusalError, guard, ownHost, readBody, reply } from './webui-http.mjs';
+import { captureRuns } from './webui-journeys-run.mjs';
 
 const CAPTURE = path.join(import.meta.dirname, '..', '..', 'journeys', 'capture.mjs');
+const EXPLORE = path.join(import.meta.dirname, '..', '..', 'journeys', 'explore', 'explore.mjs');
+const HOME = path.resolve(import.meta.dirname, '..', '..', '..', '..');
+
+export const ownRepo = (root) => path.relative(HOME, path.resolve(root)) === '';
 
 export const JOURNEYS_DIR = '.claude/journeys';
 
@@ -77,13 +82,23 @@ export function captureProgress(root) {
   const started = new Map();
   for (const line of text.split(/\r?\n/u)) {
     const found = /^([\w-]+): (.+)$/u.exec(line);
-    if (found) started.set(found[1], [...(started.get(found[1]) ?? []), found[2].trim()]);
+    if (found && found[1] !== 'capture' && found[1] !== 'explore')
+      started.set(found[1], [...(started.get(found[1]) ?? []), found[2].trim()]);
   }
   const furthest = [...started.values()].toSorted((a, b) => b.length - a.length)[0] ?? [];
   return { n: furthest.length, story: furthest.at(-1) ?? null };
 }
 
-export function journeyStatus(root, { git = appGit } = {}) {
+function readWalk(root) {
+  try {
+    const walk = JSON.parse(readFileSync(path.resolve(root, JOURNEYS_DIR, 'explore.json'), 'utf8'));
+    return walk && typeof walk === 'object' ? walk : null;
+  } catch {
+    return null;
+  }
+}
+
+export function journeyStatus(root, { git = appGit, own = ownRepo(root) } = {}) {
   const report = path.resolve(root, JOURNEYS_DIR, 'index.html');
   const at = existsSync(report) ? statSync(report).mtime.toISOString() : null;
   const perf = existsSync(path.resolve(root, JOURNEYS_DIR, 'perf.json'));
@@ -97,7 +112,8 @@ export function journeyStatus(root, { git = appGit } = {}) {
         ...captureProgress(root),
       }
     : null;
-  return { report: at !== null, at, running: marker != null, perf, freshness, capture };
+  const runs = captureRuns(root, captureRunning(root) ?? marker, { own });
+  return { report: at !== null, at, running: marker != null, perf, freshness, capture, walk: readWalk(root), ...runs };
 }
 
 function storiesOf(body) {
@@ -108,7 +124,7 @@ function storiesOf(body) {
   return [...new Set(stories)];
 }
 
-export function startCapture(root, spawn = hiddenSpawn, changed = () => {}, stories = []) {
+export function startCapture(root, spawn = hiddenSpawn, changed = () => {}, stories = [], own = true) {
   const key = path.resolve(root);
   if (running.has(key) || captureRunning(root)) {
     return false;
@@ -117,7 +133,8 @@ export function startCapture(root, spawn = hiddenSpawn, changed = () => {}, stor
   const out = openSync(path.join(root, '.claude', 'journeys.out'), 'w');
   try {
     const options = { cwd: root, detached: true, stdio: ['ignore', out, out], windowsHide: true };
-    const child = spawn(process.execPath, [CAPTURE, ...stories], options);
+    const args = own ? [CAPTURE, ...stories] : [EXPLORE, '--repo', path.resolve(root)];
+    const child = spawn(process.execPath, args, options);
     running.set(key, { child, stories, since: new Date().toISOString() });
     if (child.pid) {
       markRunning(root, child.pid, stories);
@@ -138,14 +155,24 @@ export function startCapture(root, spawn = hiddenSpawn, changed = () => {}, stor
   return true;
 }
 
-export function journeyRoutes({ root, spawn = hiddenSpawn, changed, git = appGit }) {
+export function journeyRoutes({
+  root,
+  spawn = hiddenSpawn,
+  changed,
+  own = ownRepo(root),
+  git = own ? appGit : (...args) => gitIn(root, ...args),
+}) {
   return (req, res, url) => {
     if (req.method === 'POST' && url.pathname === '/journeys/run') {
       (async () => {
         guard(req, `http://127.0.0.1:${req.socket.localPort}`);
         const stories = storiesOf(await readBody(req));
-        const started = startCapture(root, spawn, changed, stories);
-        reply(res, started ? 202 : 409, started ? journeyStatus(root, { git }) : { error: 'A capture runs already.' });
+        const started = startCapture(root, spawn, changed, own ? stories : [], own);
+        reply(
+          res,
+          started ? 202 : 409,
+          started ? journeyStatus(root, { git, own }) : { error: 'A capture runs already.' },
+        );
       })().catch((error) => reply(res, error.status ?? 500, { error: error.message }));
       return true;
     }
@@ -157,7 +184,7 @@ export function journeyRoutes({ root, spawn = hiddenSpawn, changed, git = appGit
       return true;
     }
     if (url.pathname === '/journeys/status') {
-      reply(res, 200, journeyStatus(root, { git }));
+      reply(res, 200, journeyStatus(root, { git, own }));
       return true;
     }
     const found = journeyFile(root, url.pathname);

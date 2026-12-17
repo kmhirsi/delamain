@@ -87,6 +87,7 @@ const STYLE = {
   'cb-wire-n': { fill: 'text', size: 7, weight: 600, px: 9.5, most: 22, plate: 'canvas' },
   'cb-more': { fill: 'muted', size: 6, align: 'center' },
   'cb-work': { fill: 'blue', stroke: 'canvas', width: 1 },
+  'cb-reading': { stroke: 'blue', width: 2.5 },
   'cb-work-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
   'cb-impact': { stroke: 'amber', width: 2.5 },
   'cb-impact.remove': { stroke: 'red', dash: [5, 3] },
@@ -98,7 +99,9 @@ const STYLE = {
   'cb-impact-chip': { fill: 'cb-tint-green', stroke: 'green', width: 1.5, dash: [4, 2] },
   'cb-impact-chip-n': { fill: 'text', size: 5, weight: 600, px: 8.5, most: 6.5, mono: true },
   'cb-impact-tag': { fill: 'raised', stroke: 'amber', width: 1.25 },
+  'cb-impact-tag.new': { stroke: 'green' },
   'cb-impact-tag-n': { fill: 'text', size: 7, weight: 700, align: 'center', mono: true },
+  'cb-impact-tag-n.big': { size: 12 },
 };
 for (const { id } of LANGUAGES) {
   STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };

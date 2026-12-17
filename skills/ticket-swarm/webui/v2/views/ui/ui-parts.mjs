@@ -56,3 +56,34 @@ export const assetRow = (shown, name, text, ...actions) =>
     h('span', { class: 'ui-asset-text' }, h('b', {}, name), ...rich(text)),
     ...actions,
   );
+
+export function sectionRail(view, label, groups, current) {
+  return h(
+    'nav',
+    { class: 'ui-rail', 'aria-label': label },
+    ...groups.flatMap(([group, links]) =>
+      [h('h2', { class: 'ui-label' }, group)].concat(
+        links.map(([id, name]) =>
+          h('a', { href: `#${view}/${id}`, 'aria-current': id === current ? 'true' : null }, name),
+        ),
+      ),
+    ),
+  );
+}
+
+export function revealSection(root, view, groups, arg) {
+  const ids = groups.flatMap(([, links]) => links.map(([id]) => id));
+  const current = ids.includes(arg) ? arg : ids[0];
+  for (const link of root.querySelectorAll('.ui-rail a')) {
+    if (link.hash === `#${view}/${current}`) {
+      link.setAttribute('aria-current', 'true');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  }
+  if (root.dataset.section !== (arg ?? '')) {
+    root.dataset.section = arg ?? '';
+    const target = arg ? root.querySelector(`#${view}-${current}`) : root;
+    target?.scrollIntoView?.({ block: 'start' });
+  }
+}
