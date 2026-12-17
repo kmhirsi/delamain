@@ -10,6 +10,7 @@ import { ignoreOwnFiles } from '../../runner/run-files/own-files.mjs';
 import { TARGETS, VARIANTS, folderOf } from '../targets.mjs';
 import { mapsOf, reportOf, stampOf, walkOf } from './build.mjs';
 import { appsOf } from './detect.mjs';
+import { noAppStep, setupStep, startStep } from './next-step.mjs';
 import { measure } from './drawn.mjs';
 import { budgetOf, routesOf } from './routes.mjs';
 
@@ -513,15 +514,13 @@ export async function main(argv, say = console.log) {
   const app = values.app ? apps.find((one) => path.normalize(one.dir) === path.normalize(values.app)) : apps[0];
   if (!app) {
     say('explore: no app found');
-    return finish({
-      reason: values.app ? `No app in ${values.app}.` : 'No web app found in this repo.',
-      apps: apps.map((one) => one.dir),
-    });
+    const step = values.app ? { kind: null, reason: `No app in ${values.app}.`, next: null } : await noAppStep(root);
+    return finish({ ...step, apps: apps.map((one) => one.dir) });
   }
   report.app = { dir: app.dir, framework: app.framework, name: app.name };
   if (app.missing) {
     say(`explore: ${app.missing}`);
-    return finish({ reason: app.missing });
+    return finish({ reason: app.missing, next: setupStep(root, app) });
   }
   const { routes, files } = routesOf(path.resolve(root, app.dir));
   const budget = budgetOf({ routes: routes.length, files, slow: Number(values.slow ?? 1) || 1 });
@@ -553,7 +552,13 @@ export async function main(argv, say = console.log) {
       base = await upAt(port, server, seconds);
     }
     if (!base) {
-      return finish({ reason: `The app did not come up on port ${port}.`, log: server.log().slice(-3000) });
+      const log = server.log().slice(-3000);
+      const { cause, next } = startStep(root, app, log);
+      return finish({
+        reason: [`The app did not come up on port ${port}.`, cause].filter(Boolean).join(' '),
+        next,
+        log,
+      });
     }
     report.url = base;
     const chrome = process.env.CHROME_PATH;
