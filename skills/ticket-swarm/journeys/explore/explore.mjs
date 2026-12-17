@@ -293,6 +293,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
   const dangerous = [];
   const skipped = new Map();
   let presses = 0;
+  say(`  [${variant.key}] up to ${budget.states} places`);
   const back = async (walk, fp) => (await walker.reach(page, walk)).ok && (await walker.look(page)).fp === fp;
   const add = async (look, walk, parent, root, via) => {
     const index = states.length;
@@ -302,6 +303,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
     state.file = path.join('explore', `${String(index).padStart(3, '0')}.jpg`);
     await shoot(page, path.join(out, state.file));
     say(`${variant.key}: ${state.dialog || state.heading || state.title || state.route}`);
+    say(`  [${variant.key}] kept ${state.file.split(path.sep).join('/')}`);
     return state;
   };
   try {
@@ -411,6 +413,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
         byFp.set(after.fp, index);
         await shoot(fresh.page, path.join(out, state.file));
         say(`${variant.key}: ${state.dialog || state.heading || state.route}`);
+        say(`  [${variant.key}] kept ${state.file.split(path.sep).join('/')}`);
       }
     } finally {
       await fresh.context.close();
@@ -422,6 +425,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
 export async function replay({ walker, out, walk, variant, deadline, say }) {
   const { context, page, size } = await walker.open(variant);
   const seen = new Map();
+  say(`  [${variant.key}] ${walk.places.length} places`);
   try {
     for await (const place of walk.places) {
       if (Date.now() > deadline) {
@@ -441,6 +445,7 @@ export async function replay({ walker, out, walk, variant, deadline, say }) {
         controls: boxesOf(look.controls),
       });
       say(`${variant.key}: ${place.name}`);
+      say(`  [${variant.key}] kept ${file.split(path.sep).join('/')}`);
     }
   } finally {
     await context.close();
