@@ -1,11 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { designSpec } from '../../../design-spec/spec.mjs';
-import { designSpecOf, designSpecRoutes } from './webui-design-spec.mjs';
+import { SAVED_DIR, SAVED_REPORT, designSpecOf, designSpecRoutes, savedOf } from './webui-design-spec.mjs';
+import { dropTrees } from './webui-tree.mjs';
+
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith('GIT_')) {
+    Reflect.deleteProperty(process.env, name);
+  }
+}
 
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-design-spec-'));
@@ -84,4 +92,58 @@ test('Read again is refused from another page, and a failed read is said', async
   await routes.read({ url: new URL('http://127.0.0.1/design-spec'), res: failed });
   assert.equal(failed.status, 500);
   assert.match(failed.body.error, /spec\.mjs died/u);
+});
+
+test('savedOf says whether the repo keeps a spec, and whether it matches the code', async (t) => {
+  const root = repo(t);
+  const { report } = await designSpecOf(root, counted(root));
+  assert.equal(savedOf(root, report), null);
+  mkdirSync(path.join(root, SAVED_DIR), { recursive: true });
+  writeFileSync(path.join(root, SAVED_DIR, 'design-spec.json'), JSON.stringify({ generatedAt: 'then', commit: 'abc' }));
+  writeFileSync(
+    path.join(root, SAVED_REPORT),
+    report.replace(/^Generated .*$/mu, 'Generated long ago.').replaceAll('\n', '\r\n'),
+  );
+  assert.deepEqual(savedOf(root, report), { path: SAVED_REPORT, generatedAt: 'then', commit: 'abc', current: true });
+  writeFileSync(path.join(root, SAVED_REPORT), `${report}\nAn old line.\n`);
+  assert.equal(savedOf(root, report).current, false);
+  writeFileSync(path.join(root, SAVED_DIR, 'design-spec.json'), '{ broken');
+  assert.equal(savedOf(root, report).current, false);
+});
+
+test('Write the spec saves the report and the spec in docs/design, and then reads as up to date', async (t) => {
+  const root = repo(t);
+  const routes = designSpecRoutes({ root, exec: counted(root).exec });
+  const before = response();
+  await routes.read({ url: new URL('http://127.0.0.1/design-spec'), res: before });
+  assert.equal(before.body.saved, null);
+  assert.equal(before.body.checkedOut, true);
+  const written = response();
+  await routes.write(posted({}), written);
+  assert.equal(written.status, 200, JSON.stringify(written.body));
+  assert.ok(existsSync(path.join(root, SAVED_REPORT)));
+  assert.equal(JSON.parse(readFileSync(path.join(root, SAVED_DIR, 'design-spec.json'), 'utf8')).kind, 'visual');
+  assert.equal(written.body.saved.path, SAVED_REPORT);
+  assert.equal(written.body.saved.current, true);
+});
+
+test('Write the spec is refused from another page, and for a branch that is not checked out', async (t) => {
+  const root = repo(t);
+  const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 'test@example.com');
+  git('config', 'user.name', 'Test');
+  git('add', '.');
+  git('commit', '-q', '--no-verify', '-m', 'One');
+  git('branch', 'side');
+  t.after(() => dropTrees(root));
+  const routes = designSpecRoutes({ root, exec: counted(root).exec });
+  const foreign = response();
+  await routes.write(posted({}, 'http://evil.example'), foreign);
+  assert.equal(foreign.status, 403);
+  const elsewhere = response();
+  await routes.write(posted({ branch: 'side' }), elsewhere);
+  assert.equal(elsewhere.status, 409);
+  assert.match(elsewhere.body.error, /Check out side/u);
+  assert.equal(existsSync(path.join(root, SAVED_DIR)), false);
 });

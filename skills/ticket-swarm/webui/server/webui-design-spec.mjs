@@ -1,12 +1,18 @@
 import { execFile } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { reportOf } from '../../../design-spec/report.mjs';
+import { writeSpec } from '../../../design-spec/spec.mjs';
 import { guard, readBody, reply } from './webui-http.mjs';
 import { onTree, treeOf } from './webui-tree.mjs';
 
 const SPEC = fileURLToPath(new URL('../../../design-spec/spec.mjs', import.meta.url));
 const run = promisify(execFile);
+
+export const SAVED_DIR = 'docs/design';
+export const SAVED_REPORT = `${SAVED_DIR}/DESIGN-REPORT.md`;
 
 export async function designSpecOf(root, { exec = run } = {}) {
   const { stdout } = await exec(process.execPath, [SPEC, root, '--json'], {
@@ -17,6 +23,34 @@ export async function designSpecOf(root, { exec = run } = {}) {
   const spec = JSON.parse(stdout);
   return { spec, report: reportOf(spec) };
 }
+
+const bodyOf = (text) => text.replaceAll('\r\n', '\n').replace(/^Generated .*$/mu, '');
+
+function readOr(file, parse) {
+  try {
+    return parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+export function savedOf(dir, report) {
+  const json = path.join(dir, SAVED_DIR, 'design-spec.json');
+  const md = path.join(dir, SAVED_REPORT);
+  if (!existsSync(json) && !existsSync(md)) {
+    return null;
+  }
+  const kept = readOr(json, JSON.parse);
+  const text = readOr(md, (t) => t);
+  return {
+    path: SAVED_REPORT,
+    generatedAt: kept?.generatedAt ?? null,
+    commit: kept?.commit ?? null,
+    current: text !== null && kept !== null && bodyOf(text) === bodyOf(report),
+  };
+}
+
+const refused = (status, message) => Object.assign(new Error(message), { status });
 
 export function designSpecRoutes({ root, exec }) {
   const kept = new Map();
@@ -34,22 +68,41 @@ export function designSpecRoutes({ root, exec }) {
     }
     return kept.get(key);
   };
+  const withSaved = async (tree, fresh) => {
+    const answer = await answerOf(tree, fresh);
+    return { ...answer, saved: savedOf(tree.root, answer.report), checkedOut: tree.checkedOut };
+  };
+  const posted = async (req) => {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    const { branch = null } = (await readBody(req)) ?? {};
+    return treeOf(root, typeof branch === 'string' && branch ? branch : null);
+  };
   const read = onTree(root, async ({ res, tree }) => {
     try {
-      reply(res, 200, await answerOf(tree, false));
+      reply(res, 200, await withSaved(tree, false));
     } catch (error) {
       reply(res, 500, { error: error.message });
     }
   });
   const post = async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
-      const { branch = null } = (await readBody(req)) ?? {};
-      const tree = await treeOf(root, typeof branch === 'string' && branch ? branch : null);
-      reply(res, 200, await answerOf(tree, true));
+      reply(res, 200, await withSaved(await posted(req), true));
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }
   };
-  return { read, post };
+  const write = async (req, res) => {
+    try {
+      const tree = await posted(req);
+      if (!tree.checkedOut) {
+        throw refused(409, `Check out ${tree.branch} to write its design spec: only the checkout is written.`);
+      }
+      const { spec } = await answerOf(tree, true);
+      writeSpec(spec, path.join(tree.root, SAVED_DIR));
+      reply(res, 200, await withSaved(tree, false));
+    } catch (error) {
+      reply(res, error.status ?? 500, { error: error.message });
+    }
+  };
+  return { read, post, write };
 }

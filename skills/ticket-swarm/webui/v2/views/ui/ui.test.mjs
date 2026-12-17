@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -386,15 +386,32 @@ void test(
     assert.equal(await banner.getAttribute('role'), 'alert');
     assert.match(await banner.textContent(), /Failing: no working design system/u);
     assert.ok((await page.locator('.ui-spec-next li').count()) > 0);
-    assert.match(await page.locator('.ui-spec-report').textContent(), /messy\.css:\d+/u);
-    assert.ok((await page.locator('.ui-spec-report table').count()) > 0);
-    assert.equal(await page.locator('.ui-rail').count(), 0);
     assert.equal(await page.locator('.ui-head a[href="#ui"]').count(), 0);
+    const rail = await page.locator('.ui-rail a').evaluateAll((links) => links.map((a) => a.dataset.state));
+    assert.equal(rail.length, await page.locator('.ui-main > section').count());
+    assert.ok(rail.includes('fail'), rail.join(' '));
+    assert.match(
+      await page
+        .locator('.ui-verdict-card')
+        .allTextContents()
+        .then((texts) => texts.join(' ')),
+      /messy\.css:\d+/u,
+    );
+    assert.ok((await page.locator('.ui-gap').count()) > 0);
+    const save = page.locator('.ui-spec-save');
+    assert.match(await save.textContent(), /keeps no design spec yet/u);
+    await save.getByRole('button', { name: 'Write the spec' }).click();
+    await page.waitForSelector('.ui-spec-saved');
+    assert.match(await page.locator('.ui-spec-saved').textContent(), /docs\/design\/DESIGN-REPORT\.md, up to date/u);
+    assert.match(readFileSync(path.join(root, 'docs/design/DESIGN-REPORT.md'), 'utf8'), /^# /u);
     unlinkSync(path.join(root, 'messy.css'));
     unlinkSync(path.join(root, 'index.html'));
     await page.getByRole('button', { name: 'Read again' }).click();
     await page.waitForSelector('.ui-spec-banner[data-tone="blue"]');
     assert.match(await page.locator('.ui-spec-banner').textContent(), /No user interface found/u);
+    assert.equal(await save.getAttribute('data-tone'), 'amber');
+    assert.match(await save.textContent(), /out of date/u);
+    assert.equal(await save.getByRole('button', { name: 'Update the spec' }).isEnabled(), true);
     assert.deepEqual(errors, []);
   },
 );

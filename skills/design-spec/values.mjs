@@ -83,6 +83,9 @@ function recorder(file, text, out) {
       });
       return true;
     },
+    name(token, index) {
+      out.push({ kind: 'name', value: null, raw: token, file, line: lineOf(index), role: 'name', token, prop: null });
+    },
     ref(kind, token, index, prop = null) {
       out.push({ kind, value: null, raw: token, file, line: lineOf(index), role: 'ref', token, prop });
     },
@@ -128,6 +131,9 @@ function firstFamily(family) {
 
 export function kindOfName(name) {
   const n = name.toLowerCase();
+  if (/line-?height|leading|tracking|letter-?spacing|weight/u.test(n)) {
+    return null;
+  }
   if (/radius|rounded|corner|round\b/u.test(n)) {
     return 'radius';
   }
@@ -176,6 +182,9 @@ function readCssValues(file, text, out, { inline, offset, base }) {
       continue;
     }
     const isToken = /^(--|\$|@)/u.test(prop);
+    if (isToken) {
+      rec.name(prop, at);
+    }
     for (const ref of value.matchAll(/var\(\s*(--[\w-]+)/gu)) {
       rec.ref('token', ref[1], at, prop);
     }
@@ -334,7 +343,7 @@ export function readScript(file, text, out, { offset = 0, base = text, tailwind 
     rec.ref('token', m[1], offset + m.index);
   }
   for (const m of text.matchAll(
-    /\b(?:theme|colou?rs?|palette|tokens?|COLOU?RS?|THEME|PALETTE|TOKENS?|C|T)\.(?:[\w$]+\.)*([\w$]+)\b(?!\s*[(=:])/gu,
+    /(?<!["'`][\w.-]*)\b(?:theme|colou?rs?|palette|tokens?|COLOU?RS?|THEME|PALETTE|TOKENS?|C|T)\.(?:[\w$]+\.)*([\w$]+)\b(?!\s*[(=:])/gu,
   )) {
     rec.ref('token', m[1], offset + m.index);
   }

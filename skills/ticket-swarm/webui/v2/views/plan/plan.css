@@ -758,7 +758,10 @@
   background: Canvas;
 }
 
-.screen-form {
+.screen-form,
+.ui-spec-palette,
+.ui-spec-contrast,
+.ui-spec-easings {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: var(--space-2);
@@ -1323,7 +1326,8 @@
 }
 
 .lens-outside ul,
-.lens-extras ul {
+.lens-extras ul,
+.ui-spec-list {
   display: grid;
   gap: var(--space-1);
   margin: 0;

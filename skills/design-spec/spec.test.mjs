@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { after, describe, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { distance, hexFrom } from './colour.mjs';
 import { GATE, grade } from './grade.mjs';
 import { literalsNearTokens } from './infer.mjs';
 import { reportOf } from './report.mjs';
 import { designSpec, NOT_PRODUCT, writeSpec } from './spec.mjs';
+import { SECTIONS } from './sections.mjs';
 import { readCli } from './values.mjs';
 
 const roots = [];
@@ -102,9 +105,30 @@ describe('a web app with no hygiene', () => {
     const report = reportOf(spec);
     assert.match(report, /\[!CAUTION\]/u);
     assert.match(report, /Failing: no working design system/u);
-    assert.match(report, /## Failure points/u);
+    assert.match(report, /\[!CAUTION\]\n> \*\*Failing: /u);
     assert.match(report, /messy\.css:\d+/u);
+    assert.match(report, /\*\*Next step:\*\*/u);
     assert.match(report, /## Next steps/u);
+  });
+
+  test('every section is said, in the order of the UI view, with its gaps', () => {
+    const spec = specOf({ 'index.html': CLEAN_HTML.replace('app.css', 'messy.css'), 'messy.css': MESSY_CSS });
+    assert.deepEqual(
+      spec.sections.map((s) => s.id),
+      SECTIONS.map((s) => s.id),
+    );
+    const colour = spec.sections.find((s) => s.id === 'colour');
+    assert.equal(colour.state, 'fail');
+    assert.ok(colour.checks.length > 0);
+    assert.ok(spec.sections.some((s) => s.gaps.length > 0));
+    const report = reportOf(spec);
+    const headings = [...report.matchAll(/^## (.+)$/gmu)].map((m) => m[1]);
+    const titles = SECTIONS.map((s) => s.title);
+    assert.deepEqual(
+      headings.filter((h) => titles.includes(h)),
+      titles,
+    );
+    assert.match(report, /> \[!NOTE\]\n> \*\*Not found: /u);
   });
 
   test('the gate caps a high raw score', () => {
@@ -174,7 +198,16 @@ console.log('\\x1b[33mwarn\\x1b[0m', '\\x1b[35mx\\x1b[0m', chalk.bgRed('bad'), c
     assert.equal(checkOf(spec, 'cliGlyphs').status, 'fail');
     assert.ok(!spec.cli.hues.includes('bold'));
     assert.ok(!spec.cli.hues.includes('bgred'));
+    assert.ok(!spec.cli.hues.includes('hex'), 'a hex colour is a custom colour, not a terminal colour');
+    assert.ok(spec.cli.hues.includes('custom'));
     assert.equal(spec.grade.verdict, 'failing');
+    for (const id of ['type', 'space']) {
+      const section = spec.sections.find((s) => s.id === id);
+      assert.equal(section.state, 'na', id);
+      assert.match(section.note, /terminal/u);
+      assert.deepEqual(section.gaps, []);
+    }
+    assert.match(reportOf(spec), /## Type\n\n\*\*➖ Does not apply\.\*\*/u);
   });
 
   test('a rich theme behind a NO_COLOR check is clean', () => {
@@ -232,6 +265,44 @@ describe('scope', () => {
     for (const file of ['src/App.tsx', 'app.css', 'lib/testing.mjs']) {
       assert.ok(!NOT_PRODUCT.test(file), file);
     }
+  });
+
+  test('the spec it wrote is not read as part of the repo', () => {
+    const root = repoOf({ 'index.html': CLEAN_HTML, 'app.css': CLEAN_CSS });
+    const first = designSpec(root, { now: NOW });
+    writeSpec(first, path.join(root, 'docs/design'));
+    const again = designSpec(root, { now: NOW });
+    assert.equal(reportOf(again), reportOf(first));
+  });
+
+  test('a name is unresolved only when nothing declares it', () => {
+    const spec = specOf({
+      'index.html': CLEAN_HTML,
+      'app.css': `${CLEAN_CSS}
+:root { --f-mono: "JetBrains Mono", monospace; --reading-width: 760px; --ease-out: cubic-bezier(0, 0, 0.2, 1); }
+@import "tailwindcss";
+@theme { --text-xs: 0.75rem; }
+pre { font-family: var(--f-mono); max-width: var(--reading-width); transition: opacity 1s var(--ease-out); color: var(--nowhere); }
+`,
+      'App.jsx': 'export const App = () => <p className="text-xs">{t("palette.stopped")}</p>;\n',
+    });
+    assert.deepEqual(
+      spec.unresolved.map((u) => u.name),
+      ['--nowhere'],
+    );
+    assert.ok(!spec.unused.some((u) => u.name === '--text-xs'), 'a Tailwind theme token is used by its class');
+  });
+
+  test('a folder that is not there is refused', () => {
+    const script = fileURLToPath(new URL('spec.mjs', import.meta.url));
+    let failed = null;
+    try {
+      execFileSync(process.execPath, [script, path.join(tmpdir(), 'design-spec-nowhere-at-all')], { stdio: 'pipe' });
+    } catch (error) {
+      failed = error;
+    }
+    assert.equal(failed?.status, 2);
+    assert.match(String(failed.stderr), /Not a folder/u);
   });
 
   test('writes the spec and the report', () => {

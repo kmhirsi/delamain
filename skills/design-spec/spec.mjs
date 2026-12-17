@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { census } from '../ui-census/census.mjs';
 import { configOf, excludeOf } from '../ui-census/config.mjs';
 import { isSkipped, listFiles, readText } from './files.mjs';
+import { identityOf, motionOf, wordsOf } from './expression.mjs';
 import { grade } from './grade.mjs';
 import { infer } from './infer.mjs';
 import { assetsOf, partsOf } from './parts.mjs';
 import { reportOf } from './report.mjs';
+import { sectionsOf } from './sections.mjs';
 import { detectStacks } from './stacks.mjs';
 import {
   TOKEN_PATH,
@@ -31,7 +33,7 @@ import {
   themeMarks,
 } from './values.mjs';
 
-export const SPEC_VERSION = 1;
+export const SPEC_VERSION = 3;
 const STYLE = /\.(css|scss|sass|less|styl|pcss|qss)$/u;
 const MARKUP = /\.(html?|vue|svelte|astro)$/u;
 const SCRIPT = /\.(m?[jt]s|cjs|[jt]sx)$/u;
@@ -96,7 +98,15 @@ function censusOf(root, exclude) {
       .map((d) => ({ site: `${d.file}:${d.line}`, text: `${d.name}: ${d.detail}` })),
     inline: inline.length,
     inlineSites: inline.slice(0, 12).map((i) => `${i.file}:${i.line}`),
-    parts: of('component').map((c) => ({ kind: 'component', name: c.name, base: null, file: c.file, line: c.line })),
+    parts: of('component')
+      .filter((c) => !/(^|\/)(scripts?|tools?)\//u.test(c.file))
+      .map((c) => ({
+        kind: /\.html?$/u.test(c.file) ? 'page' : 'component',
+        name: c.name,
+        base: null,
+        file: c.file,
+        line: c.line,
+      })),
   };
 }
 
@@ -168,6 +178,7 @@ export function designSpec(root, { now = new Date() } = {}) {
   const cliFiles = stacks.find((s) => s.surface === 'cli')?.paths ?? [];
   const inferred = infer({ records, marks, cliStats, cliFiles });
   const docs = all.filter((file) => DOCS.test(file));
+  const drawn = files.filter((file) => has(surfacesOf.get(file) ?? new Set(), 'web', 'tailwind', 'canvas'));
   const visual = stacks.some((s) => s.surface !== 'cli' && s.read);
   const spec = {
     version: SPEC_VERSION,
@@ -197,10 +208,14 @@ export function designSpec(root, { now = new Date() } = {}) {
     census: inventory && { ...inventory, parts: undefined },
     parts: summariseParts(parts),
     assets: assetsOf(all),
+    identity: identityOf(absolute, all, read, { notProduct: NOT_PRODUCT }),
+    motion: motionOf(drawn, read, all),
+    words: wordsOf(drawn, read),
   };
   spec.literals = spec.literals.slice(0, 60);
   spec.tokens = spec.tokens.slice(0, 400);
   spec.grade = grade({ stacks, infer: inferred, census: inventory });
+  spec.sections = sectionsOf(spec);
   return spec;
 }
 
@@ -238,6 +253,11 @@ function main(argv) {
     return at === -1 ? null : args[at + 1];
   };
   const root = args.find((arg, i) => !arg.startsWith('--') && args[i - 1] !== '--out') ?? '.';
+  if (!existsSync(root) || !statSync(root).isDirectory()) {
+    process.stderr.write(`Not a folder: ${root}\n`);
+    process.exitCode = 2;
+    return;
+  }
   const spec = designSpec(root);
   if (flag('--json')) {
     process.stdout.write(`${JSON.stringify(spec, null, 2)}\n`);

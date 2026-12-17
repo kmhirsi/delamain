@@ -317,6 +317,7 @@ export function pageRoutes(options) {
     '/codebase/review': codebaseReviewRoute({ root }),
     '/codebase/coverage': coverageRoute({ root, changed }),
     '/design-spec': design.post,
+    '/design-spec/write': design.write,
     '/home/chat': homeChatRoute({ root, spawn }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),

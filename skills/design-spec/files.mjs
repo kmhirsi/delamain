@@ -6,6 +6,7 @@ const IGNORED =
   /(^|\/)(node_modules|\.git|dist|build|out|bin\/(Debug|Release)|obj|coverage|\.next|\.nuxt|\.svelte-kit|\.turbo|\.cache|\.gradle|\.idea|\.vs|target|vendor|vendored|third_party|Pods|DerivedData|__pycache__|\.venv|venv|env|site-packages|\.claude|\.delamain|\.pytest_cache|\.mypy_cache|\.tox)(\/|$)/u;
 const SKIPPED =
   /\.min\.\w+$|\.map$|\.d\.ts$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb|Cargo\.lock|go\.sum|poetry\.lock)$|\.(test|spec|e2e|stories|story|snap)\.\w+$|(^|\/)(__tests__|tests?|e2e|fixtures|__fixtures__|__mocks__|mocks?|mockups?|storybook-static|\.storybook|generated|__generated__)\//u;
+const OWN = /(^|\/)docs\/design\/(DESIGN-REPORT\.md|design-spec\.json)$/u;
 const GENERATED = /\.(g|generated|designer)\.\w+$|(^|\/)R\.java$|Designer\.cs$/u;
 
 export const MAX_BYTES = 600_000;
@@ -27,7 +28,7 @@ export function listFiles(root) {
   if (listed.length === 0) {
     listed = walk(root, '');
   }
-  return listed.filter((file) => !IGNORED.test(file));
+  return listed.filter((file) => !IGNORED.test(file) && !OWN.test(file));
 }
 
 function walk(root, dir, out = []) {

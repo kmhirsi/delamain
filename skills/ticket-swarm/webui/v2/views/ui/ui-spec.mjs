@@ -1,7 +1,7 @@
 import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
-import { renderMarkdown } from '../../shell/markdown.mjs';
+import { readOf, specRail, specSections } from './ui-spec-sections.mjs';
 
 export const TONES = {
   clean: 'blue',
@@ -21,7 +21,7 @@ export const TITLES = {
   'no-ui': 'No user interface found',
 };
 
-const state = { key: null, answer: null, error: null, busy: false };
+const state = { key: null, answer: null, error: null, busy: false, writing: false };
 
 export const isDelamain = (model) => model?.webui?.self === true;
 
@@ -53,9 +53,50 @@ export function bannerOf(spec) {
   );
 }
 
-async function ask(method, viewed) {
+export function savedBannerOf(answer, onWrite, writing = false) {
+  const { saved, checkedOut } = answer;
+  if (saved?.current) {
+    return h(
+      'p',
+      { class: 'ui-spec-saved', role: 'status' },
+      'Saved in ',
+      h('code', {}, saved.path),
+      ', up to date with the code.',
+    );
+  }
+  const label = saved ? 'Update the spec' : 'Write the spec';
+  const button = h(
+    'button',
+    { type: 'button', class: 'primary', 'data-act': 'write-spec', disabled: writing || !checkedOut },
+    writing ? 'Writing…' : label,
+  );
+  button.addEventListener('click', onWrite);
+  const text = saved
+    ? [
+        h('b', {}, 'The saved design spec is out of date.'),
+        ' ',
+        h('code', {}, saved.path),
+        ` no longer matches the code${saved.commit ? ` it was read from at ${saved.commit.slice(0, 7)}` : ''}.`,
+        h('p', {}, 'Update the spec to write what the code says now. Review the change and commit it.'),
+      ]
+    : [
+        h('b', {}, 'This repo keeps no design spec yet.'),
+        ' Write the spec to save this reading in ',
+        h('code', {}, 'docs/design/'),
+        ': the report as DESIGN-REPORT.md and the full spec as design-spec.json.',
+      ];
+  const off = checkedOut ? null : h('p', {}, 'Only the checkout is written: check out this branch to write its spec.');
+  return h(
+    'div',
+    { class: 'banner ui-spec-save', 'data-tone': saved ? 'amber' : 'blue', role: 'status' },
+    h('div', {}, ...text, off),
+    button,
+  );
+}
+
+async function ask(method, viewed, route = '/design-spec') {
   const response = await fetch(
-    method === 'POST' ? '/design-spec' : `/design-spec${branchQuery(viewed)}`,
+    method === 'POST' ? route : `/design-spec${branchQuery(viewed)}`,
     method === 'POST'
       ? {
           method,
@@ -72,6 +113,30 @@ async function ask(method, viewed) {
 }
 
 export const keyOf = (viewed) => `${viewed.query ?? ''}@${viewed.sha ?? ''}`;
+
+function write(el, model, nav) {
+  const viewed = viewedBranch(model?.webui?.head);
+  const key = keyOf(viewed);
+  state.writing = true;
+  state.error = null;
+  draw(el, model, nav);
+  ask('POST', viewed, '/design-spec/write').then(
+    (answer) => {
+      state.writing = false;
+      if (state.key === key) {
+        state.answer = answer;
+      }
+      draw(el, model, nav);
+    },
+    (error) => {
+      state.writing = false;
+      if (state.key === key) {
+        state.error = failureOf(error);
+      }
+      draw(el, model, nav);
+    },
+  );
+}
 
 function load(el, model, nav, method) {
   const viewed = viewedBranch(model?.webui?.head);
@@ -101,7 +166,7 @@ function draw(el, model, nav) {
   const name = state.answer?.spec?.name ?? (model?.webui?.repo ?? 'this repo').split('/').at(-1);
   const again = h(
     'button',
-    { type: 'button', class: 'ghost', disabled: state.busy },
+    { type: 'button', class: 'ghost', disabled: state.busy || state.writing },
     state.busy ? 'Reading…' : 'Read again',
   );
   again.addEventListener('click', () => {
@@ -123,15 +188,22 @@ function draw(el, model, nav) {
       h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, `Could not read the design spec: ${state.error}`),
     );
   }
+  let body = null;
   if (state.answer) {
+    const { spec } = state.answer;
+    const sections = specSections(spec);
+    const main = h('div', { class: 'ui-main' }, ...sections);
+    const pick = (id) => main.querySelector(`#ui-${id}`)?.scrollIntoView?.({ block: 'start' });
     parts.push(
-      bannerOf(state.answer.spec),
-      h('div', { class: 'markdown ui-spec-report' }, ...renderMarkdown(bodyOf(state.answer.report))),
+      bannerOf(spec),
+      savedBannerOf(state.answer, () => write(el, model, nav), state.writing || state.busy),
+      readOf(spec),
     );
+    body = h('div', { class: 'ui-body' }, specRail(spec, pick), main);
   } else if (!state.error) {
     parts.push(h('p', { class: 'ui-spec-wait', role: 'status' }, 'Reading every file of the repo…'));
   }
-  el.replaceChildren(h('div', { class: 'ui ui-spec' }, head, h('div', { class: 'ui-spec-body' }, ...parts)));
+  el.replaceChildren(h('div', { class: 'ui ui-spec' }, head, h('div', { class: 'ui-spec-body' }, ...parts), body));
 }
 
 export function renderSpec(el, model, nav) {
