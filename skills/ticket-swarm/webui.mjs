@@ -110,11 +110,30 @@ export async function main(argv) {
     }
     return;
   }
+  endOnSignal(server);
   if (home !== root) {
     noteRepo({ home, root, port: Number(new URL(server.url).port) });
   }
   if (!values['no-open']) {
     openBrowser(server.url);
+  }
+}
+
+export function endOnSignal(server, { on = process, exit = (code) => process.exit(code) } = {}) {
+  let ending = false;
+  const end = () => {
+    if (ending) {
+      exit(130);
+      return;
+    }
+    ending = true;
+    void server.close().then(
+      () => exit(0),
+      () => exit(1),
+    );
+  };
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    on.on(signal, end);
   }
 }
 

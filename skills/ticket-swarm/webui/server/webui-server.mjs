@@ -14,7 +14,7 @@ import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
 import { ownHost } from './webui-http.mjs';
-import { dropTrees } from './webui-tree.mjs';
+import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
@@ -368,6 +368,7 @@ export async function startServer({ root, port, ...options }) {
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;
   const timed = [cache.stale, cache.closed, cache.branches, cache.features, cache.head];
+  const swept = sweepTrees(root).catch(() => {});
   const loaded = Promise.all([cache.refreshWorktrees(), ...timed.map((c) => c.refresh(true))]);
   void cache.health.refresh(true);
   void cache.origin.refresh(true);
@@ -386,7 +387,7 @@ export async function startServer({ root, port, ...options }) {
     stopWatch();
     server.close();
     server.closeAllConnections();
-    await Promise.all([cache.close(), chat.close()]);
+    await Promise.all([cache.close(), chat.close(), swept]);
     await dropTrees(root);
   };
   const done = async () => {
