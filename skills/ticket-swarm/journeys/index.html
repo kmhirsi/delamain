@@ -4,43 +4,47 @@
     <meta charset="utf-8" />
     <title>Journeys</title>
     <style>
-      :root {
-        color-scheme: dark;
+      __TOKENS__
+    </style>
+    <style>
+      * {
+        box-sizing: border-box;
       }
       body {
         margin: 0;
-        padding: 48px;
-        background: #0b0d12;
-        color: #e6edf3;
-        font:
-          15px/1.5 system-ui,
-          sans-serif;
+        padding: var(--space-8) calc(var(--space-8) * 1.5);
+        background: var(--canvas);
+        color: var(--text);
+        font: var(--text-section) / 1.5 var(--ui);
       }
       h1 {
-        margin: 0 0 4px;
-        font-size: 22px;
+        margin: 0 0 var(--space-1);
+        font-size: var(--text-display);
       }
       p {
         margin: 0;
-        color: #8b949e;
+        color: var(--muted);
       }
       main {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-        gap: 24px;
-        margin-top: 32px;
+        gap: var(--space-6);
+        margin-top: var(--space-8);
       }
-      #coverage {
-        margin-top: 56px;
+      #coverage,
+      #interactions {
         max-width: 1100px;
+        margin-top: calc(var(--space-8) * 1.75);
       }
       h3 {
-        margin: 28px 0 8px;
-        font-size: 15px;
+        margin: var(--space-6) 0 var(--space-2);
+        font-size: var(--text-title);
       }
-      h3 small {
+      h3 small,
+      #interactions summary small,
+      #interactions h4 small {
         display: inline;
-        margin-left: 10px;
+        margin-left: var(--space-3);
         font-weight: 400;
       }
       table {
@@ -48,114 +52,103 @@
         border-collapse: collapse;
       }
       td {
-        padding: 6px 10px 6px 0;
-        border-top: 1px solid #1f2530;
+        padding: var(--space-1) var(--space-3) var(--space-1) 0;
+        border-top: 1px solid var(--line-soft);
         vertical-align: top;
       }
       td:first-child {
         width: 18px;
-        color: #3fb950;
+        color: var(--green);
       }
       td:nth-child(2) {
         width: 52%;
       }
       tr.gap td {
-        color: #8b949e;
+        color: var(--muted);
       }
       tr.gap td:first-child {
-        color: #d29922;
+        color: var(--amber);
       }
       td a {
-        color: #58a6ff;
+        color: var(--blue);
       }
       main a {
         display: block;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-card);
+        background: var(--panel);
         color: inherit;
         text-decoration: none;
-        border: 1px solid #2a3140;
-        border-radius: 10px;
-        overflow: hidden;
-        background: #141821;
       }
       main a:hover,
       main a:focus-visible {
-        border-color: #58a6ff;
+        border-color: var(--blue);
         outline: none;
       }
       img {
         display: block;
         width: 100%;
         aspect-ratio: 16 / 10;
-        border-bottom: 1px solid #2a3140;
+        border-bottom: 1px solid var(--line);
       }
       figure {
         display: flex;
         justify-content: center;
-        gap: 12px;
-        box-sizing: border-box;
+        gap: var(--space-3);
         margin: 0;
-        padding: 12px 0;
+        padding: var(--space-3) 0;
         aspect-ratio: 16 / 10;
-        border-bottom: 1px solid #2a3140;
-        background: radial-gradient(#1c2230 1px, transparent 1px) 0 0 / 16px 16px;
+        border-bottom: 1px solid var(--line);
+        background: radial-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 16px 16px;
       }
       figure img {
         width: auto;
         height: 100%;
         min-height: 0;
-        box-sizing: border-box;
         aspect-ratio: auto;
-        border: 1px solid #2a3140;
-        border-radius: 6px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-control);
       }
       div {
-        padding: 14px 16px 16px;
+        padding: var(--space-3) var(--space-4) var(--space-4);
       }
       h2 {
-        margin: 0 0 4px;
-        font-size: 16px;
+        margin: 0 0 var(--space-1);
+        font-size: var(--text-title);
       }
       small {
         display: block;
-        margin-top: 8px;
-        color: #8b949e;
+        margin-top: var(--space-2);
+        color: var(--muted);
+        font-size: var(--text-small);
       }
       small b {
-        color: #f85149;
+        color: var(--red);
         font-weight: 400;
       }
-      #interactions {
-        margin-top: 56px;
-        max-width: 1100px;
-      }
       #interactions ul {
-        margin: 12px 0 0;
-        padding-left: 18px;
-        color: #8b949e;
-        font-size: 13px;
+        margin: var(--space-3) 0 0;
+        padding-left: var(--space-5);
+        color: var(--muted);
+        font-size: var(--text-body);
       }
       #interactions details {
-        margin-top: 12px;
-        border-top: 1px solid #1f2530;
+        margin-top: var(--space-3);
+        border-top: 1px solid var(--line-soft);
       }
       #interactions summary {
-        padding: 10px 0;
+        padding: var(--space-3) 0;
         font-weight: 600;
         cursor: pointer;
       }
-      #interactions summary small,
-      #interactions h4 small {
-        display: inline;
-        margin-left: 10px;
-        font-weight: 400;
-      }
       #interactions h4 {
-        margin: 16px 0 6px;
-        font-size: 14px;
+        margin: var(--space-4) 0 var(--space-1);
+        font-size: var(--text-section);
       }
       #interactions details > p {
-        margin: 0 0 8px;
-        font-size: 13px;
+        margin: 0 0 var(--space-2);
+        font-size: var(--text-body);
       }
       table.ix td:first-child,
       table.ix td:nth-child(2) {
@@ -163,21 +156,19 @@
         color: inherit;
       }
       table.ix td {
-        font-size: 13px;
+        font-size: var(--text-body);
       }
       table.ix code {
-        font:
-          12px/1.4 ui-monospace,
-          monospace;
-        color: #c9d1d9;
+        color: var(--text);
+        font: var(--text-small) / 1.4 var(--mono);
         word-break: break-word;
       }
       table.ix td.muted,
       table.ix .muted {
-        color: #8b949e;
+        color: var(--muted);
       }
       table.ix .warn {
-        color: #d29922;
+        color: var(--amber);
       }
       table.ix .way {
         display: block;

@@ -14,6 +14,7 @@ import {
   TAG_W,
   layoutWorld,
 } from '../v2/views/codebase/codebase-layout.mjs';
+import { shellTokens } from '../v2/shell/tokens.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..', '..', '..');
@@ -211,37 +212,36 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
 <meta charset="utf-8">
 <title>${esc(title)}</title>
 <style>
-:root { color-scheme: dark; --bg:#0f1115; --fg:#e6e8ee; --muted:#9aa1ad; --part:#171a21; --part-edge:#3a404c;
-  --file:#232834; --file-edge:#0f1115; --area-edge:#5b6372; --tag:#1f3550; --tag-edge:#5aa2ff; --blue:#5aa2ff;
-  --amber:#f2b442; --red:#ff5d5d; --grey:#8a93a3; --user:#1b2230; }
-[data-theme="light"] { color-scheme: light; --bg:#f6f7f9; --fg:#1b1f27; --muted:#5d6573; --part:#ffffff;
-  --part-edge:#c9ced8; --file:#e7eaf0; --file-edge:#ffffff; --area-edge:#8d95a4; --tag:#e5f0ff; --tag-edge:#2f6fdb;
-  --blue:#2f6fdb; --amber:#c27c00; --red:#d42f2f; --grey:#7c8594; --user:#eef2f8; }
-body { margin:0; background:var(--bg); color:var(--fg); font:13px system-ui, sans-serif; }
-header { position:fixed; left:8px; bottom:8px; max-width:220px; padding:6px 10px; background:var(--part);
-  border:1px solid var(--part-edge); border-radius:8px; }
-header summary { cursor:pointer; } header details > :not(summary) { display:block; margin-top:6px; }
-header b { font-size:15px; } header span { color:var(--muted); } header a { color:var(--blue); margin-right:8px; }
+${shellTokens()}
+body { --file:color-mix(in srgb, var(--line) 60%, var(--panel)); --area-edge:var(--faint);
+  --tag:color-mix(in srgb, var(--blue) 24%, var(--panel)); --name:${world.nameSize}px; --state:${STATE_SIZE}px;
+  --purpose:${PURPOSE_SIZE}px; --face:12px; --area:10px; --story:11px; --file-size:8px; --tag-size:7px;
+  margin:0; background:var(--canvas); color:var(--text); font:var(--text-body) var(--ui); }
+header { position:fixed; left:var(--space-2); bottom:var(--space-2); max-width:220px; padding:var(--space-1) var(--space-3);
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-node); box-shadow:var(--shadow-float); }
+header summary { cursor:pointer; } header details > :not(summary) { display:block; margin-top:var(--space-1); }
+header b { font-size:var(--text-title); } header span { color:var(--muted); }
+header a { color:var(--blue); margin-right:var(--space-2); }
 svg { display:block; width:100vw; height:100vh; }
 .actual svg { width:${n(world.width)}px; height:${n(world.height)}px; }
-text { fill:var(--fg); } .end { text-anchor:end; }
-.part { fill:var(--part); stroke:var(--part-edge); stroke-width:1.5; } .part.base { stroke-dasharray:none; }
-.part-name { font-size:${world.nameSize}px; font-weight:600; } .part-state { font-size:${STATE_SIZE}px; fill:var(--muted); text-anchor:end; }
-.part-purpose { font-size:13px; fill:var(--muted); } .part-face { font-size:12px; fill:var(--muted); }
+text { fill:var(--text); } .end { text-anchor:end; }
+.part { fill:var(--panel); stroke:var(--line); stroke-width:1.5; } .part.base { stroke-dasharray:none; }
+.part-name { font-size:var(--name); font-weight:600; } .part-state { font-size:var(--state); fill:var(--muted); text-anchor:end; }
+.part-purpose { font-size:var(--purpose); fill:var(--muted); } .part-face { font-size:var(--face); fill:var(--muted); }
 .part.stray { stroke-dasharray:6 4; }
 .no-face { fill:none; stroke:var(--amber); stroke-width:3; stroke-dasharray:6 4; }
-.file { fill:var(--file); stroke:var(--file-edge); stroke-width:0.8; }
+.file { fill:var(--file); stroke:var(--panel); stroke-width:0.8; }
 .face-file { stroke:var(--blue); stroke-width:1.5; } .around-file { stroke:var(--amber); stroke-width:1.5; }
-.file-name { font-size:8px; fill:var(--muted); }
+.file-name { font-size:var(--file-size); fill:var(--muted); }
 .area { fill:none; stroke:var(--area-edge); stroke-width:1.5; }
-.area-tag { fill:var(--part); opacity:0.85; } .area-name { font-size:10px; font-weight:600; }
-.tag { fill:var(--tag); stroke:var(--tag-edge); } .tag.unused { stroke:var(--amber); stroke-dasharray:4 3; }
-.tag-name { font-size:7px; }
-.user { fill:var(--user); stroke:var(--blue); stroke-width:1.5; }
-.group { font-size:11px; fill:var(--muted); font-weight:600; }
-.story { fill:var(--tag); stroke:var(--tag-edge); } .story.no-path { fill:none; stroke:var(--amber); stroke-dasharray:4 3; }
-.story-name { font-size:11px; }
-.divider { stroke:var(--muted); stroke-dasharray:8 6; } .caption { font-size:12px; fill:var(--muted); }
+.area-tag { fill:var(--panel); opacity:0.85; } .area-name { font-size:var(--area); font-weight:600; }
+.tag { fill:var(--tag); stroke:var(--blue); } .tag.unused { stroke:var(--amber); stroke-dasharray:4 3; }
+.tag-name { font-size:var(--tag-size); }
+.user { fill:var(--raised); stroke:var(--blue); stroke-width:1.5; }
+.group { font-size:var(--story); fill:var(--muted); font-weight:600; }
+.story { fill:var(--tag); stroke:var(--blue); } .story.no-path { fill:none; stroke:var(--amber); stroke-dasharray:4 3; }
+.story-name { font-size:var(--story); }
+.divider { stroke:var(--muted); stroke-dasharray:8 6; } .caption { font-size:var(--face); fill:var(--muted); }
 .far, .story-path { display:none; } .all-wires .far, .stories .story-path { display:inline; }
 .wire-line { fill:none; stroke-width:1.2; opacity:0.75; }
 .through .wire-line { stroke:var(--grey); } .around .wire-line { stroke:var(--amber); }
@@ -249,8 +249,8 @@ text { fill:var(--fg); } .end { text-anchor:end; }
 .forbidden .wire-line { stroke:var(--red); stroke-width:2; }
 .story-line { fill:none; stroke:var(--blue); stroke-width:2; opacity:0.85; }
 .mark { fill:var(--blue); } .mark.unclear { fill:var(--amber); }
-.mark-n, .pin-n { font-size:8px; text-anchor:middle; fill:#fff; font-weight:700; }
-.pin circle { stroke:var(--bg); stroke-width:1.5; } .pin.error circle { fill:var(--red); }
+.mark-n, .pin-n { font-size:var(--file-size); text-anchor:middle; fill:var(--on-solid); font-weight:700; }
+.pin circle { stroke:var(--canvas); stroke-width:1.5; } .pin.error circle { fill:var(--red); }
 .pin.warning circle { fill:var(--amber); } .pin.info circle { fill:var(--blue); }
 </style>
 </head>

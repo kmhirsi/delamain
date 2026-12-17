@@ -13,6 +13,7 @@ import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from '
 import { launcherIn } from './stand-in-agent/launcher.mjs';
 import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
+import { shellTokens } from '../webui/v2/shell/tokens.mjs';
 
 const HERE = import.meta.dirname;
 const DESKTOP = TARGETS[0].viewport;
@@ -102,7 +103,7 @@ async function ringOn(page, selector) {
     ([x, y]) => {
       const ring = document.createElement('i');
       ring.style.cssText = `position:fixed;left:${x - 14}px;top:${y - 14}px;width:28px;height:28px;border-radius:50%;
-        border:3px solid #58a6ff;background:#58a6ff44;z-index:99999;pointer-events:none;transition:all .5s;`;
+        border:var(--bar) solid var(--blue);background:color-mix(in srgb, var(--blue) 27%, transparent);z-index:99999;pointer-events:none;transition:all .5s;`;
       document.body.append(ring);
       setTimeout(() => Object.assign(ring.style, { transform: 'scale(1.8)', opacity: '0' }), 250);
       setTimeout(() => ring.remove(), 800);
@@ -134,8 +135,9 @@ async function keysOn(page, keys) {
     await page.evaluate((name) => {
       const cap = document.createElement('kbd');
       cap.textContent = name.replace('Control+', 'Ctrl ').replace('Arrow', '');
-      cap.style.cssText = `position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:8px 16px;
-        border-radius:8px;border:1px solid #58a6ff;background:#0d1117ee;color:#e6edf3;font:600 20px system-ui;
+      cap.style.cssText = `position:fixed;left:50%;bottom:64px;transform:translateX(-50%);padding:var(--space-2) var(--space-4);
+        border-radius:var(--radius-node);border:1px solid var(--blue);background:color-mix(in srgb, var(--panel) 93%, transparent);
+        color:var(--text);font:600 var(--text-heading) var(--ui);
         z-index:99999;pointer-events:none;transition:opacity .4s;`;
       document.body.append(cap);
       setTimeout(() => (cap.style.opacity = '0'), 600);
@@ -232,7 +234,9 @@ async function walk(page, journey, { out, hands, size, scale, spots, target }) {
 
 function fill(file, mark, data) {
   const json = JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
-  return readFileSync(path.join(HERE, file), 'utf8').replace(mark, () => json);
+  return readFileSync(path.join(HERE, file), 'utf8')
+    .replace('__TOKENS__', () => shellTokens())
+    .replace(mark, () => json);
 }
 
 function beatOf(root) {
