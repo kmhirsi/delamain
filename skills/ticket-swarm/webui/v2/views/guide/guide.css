@@ -297,6 +297,14 @@
     margin-top: 0;
   }
 
+  .gd-table :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+
+  .gd-table tbody th {
+    width: 5.5rem;
+  }
+
   .gd-files thead {
     display: none;
   }
