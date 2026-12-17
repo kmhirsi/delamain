@@ -197,7 +197,7 @@ const CHECKS = [
         score: Math.max(0, 1 - ratio / 0.16),
         pass: 0.85,
         warn: 0.5,
-        summary: `${plural(census.duplicates, 'duplicate')} among ${census.rules} style rules and ${census.components} components.`,
+        summary: `${plural(census.duplicates, 'duplicate')} among ${plural(census.rules, 'style rule')} and ${plural(census.components, 'component')}.`,
         failures: census.duplicateSites.slice(0, 6).map((d) => ({ site: d.site, text: d.text })),
         next: 'Fold each group of identical rules into one shared class or component.',
       };

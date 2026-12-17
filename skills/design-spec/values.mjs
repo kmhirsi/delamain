@@ -261,6 +261,9 @@ function blocksOf(text) {
   const START =
     /^[ \t]*(?:export\s+)?(?:default\s+)?(?:const|let|var|val|static\s+(?:const|final|readonly)?|final|private\s+val|internal\s+val|public\s+static\s+(?:readonly\s+)?\w+)?\s*([A-Za-z_$][\w$]*)\s*(?::[^=\n]{0,60})?=\s*(?:Object\.freeze\(|createTheme\(|extendTheme\(|defineConfig\(|makeTheme\(|createTokens\(|dict\()?\s*([{[(])/gmu;
   for (const m of text.matchAll(START)) {
+    if (/^[ \t]*[A-Za-z_$][\w$]*=[{[(]$/u.test(m[0])) {
+      continue;
+    }
     const open = m[2];
     const close = open === '{' ? '}' : open === '[' ? ']' : ')';
     let depth = 0;
@@ -286,6 +289,14 @@ function blocksOf(text) {
   return blocks;
 }
 
+const STYLE_PROP =
+  /^(colou?r|fill|stroke|stop-?colou?r|flood-?colou?r|lighting-?colou?r|background(-?colou?r)?|border(-?\w+)?-?colou?r|outline-?colou?r|text-?colou?r|caret-?colou?r|accent-?colou?r|shadow-?colou?r|(fill|stroke)-?style|tint-?colou?r|colou?rs)$/iu;
+
+function inCallArgs(text, index) {
+  const lineStart = text.lastIndexOf('\n', index - 1) + 1;
+  return /[\w$]\([^()]*,[^()]*$/u.test(text.slice(lineStart, index));
+}
+
 function keyBefore(text, index) {
   const lineStart = text.lastIndexOf('\n', index - 1) + 1;
   const head = text.slice(lineStart, index);
@@ -296,6 +307,9 @@ function keyBefore(text, index) {
 function declaredAt(blocks, text, index, tokenFile, fallbackName) {
   const block = blocks.findLast((b) => b.start <= index && index <= b.end);
   const key = keyBefore(text, index);
+  if (!key && inCallArgs(text, index)) {
+    return { role: 'literal', token: null };
+  }
   if (block && TOKENISH.test(block.name)) {
     return { role: 'declare', token: key ? `${block.name}.${key}` : block.name };
   }
@@ -305,7 +319,7 @@ function declaredAt(blocks, text, index, tokenFile, fallbackName) {
   if (tokenFile && (block || key)) {
     return { role: 'declare', token: key ? (block ? `${block.name}.${key}` : key) : block.name };
   }
-  if (fallbackName && key && TOKENISH.test(key)) {
+  if (fallbackName && key && TOKENISH.test(key) && !STYLE_PROP.test(key)) {
     return { role: 'declare', token: key };
   }
   return { role: 'literal', token: null };
