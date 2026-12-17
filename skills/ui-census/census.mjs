@@ -126,6 +126,9 @@ export function literalsOf(property, value) {
 
 function styleItems(file, text) {
   const items = [{ kind: 'stylesheet', file, line: 1, name: path.basename(file) }];
+  for (const m of stripComments(text).matchAll(/@(?:-webkit-)?keyframes\s+([\w-]+)/gu)) {
+    items.push({ kind: 'rule', file, line: lineAt(text, m.index), name: `@keyframes ${m[1]}` });
+  }
   for (const rule of rulesOf(text)) {
     if (/^@(font-face|keyframes|property)/u.test(rule.selector) || /^(from|to|\d+%)/u.test(rule.selector)) {
       continue;
@@ -160,10 +163,11 @@ const PART =
 const TAGS =
   'mesh|group|primitive|points|lineSegments|instancedMesh|[a-z]\\w*(?:Geometry|Material|Light|Camera)|a|abbr|article|aside|b|blockquote|br|button|canvas|caption|circle|code|col|dd|details|dialog|div|dl|dt|ellipse|em|fieldset|figcaption|figure|footer|form|g|h[1-6]|header|hr|i|img|input|kbd|label|legend|li|line|linearGradient|main|mark|menu|meter|nav|ol|optgroup|option|output|p|path|pattern|picture|polygon|polyline|pre|progress|rect|section|select|small|source|span|stop|strong|sub|summary|sup|svg|table|tbody|td|template|text|textarea|tfoot|th|thead|time|tr|tspan|u|ul|use|video';
 const MARKUP_IN = new RegExp(
-  String.raw`<((?:${TAGS})|[a-z]+-[\w-]+|[A-Z][\w.]*)(?=[\s/>])[^<>]*>|\bcreateElement(?:NS)?\(\s*(?:[^,]+,\s*)?['"]([\w-]+)['"]|\bh\(\s*['"]([\w-]+)['"]`,
+  String.raw`(?<!\$)<((?:${TAGS})|[a-z]+-[\w-]+|[A-Z][\w.]*)(?=[\s/>])[^<>]*>|\bcreateElement(?:NS)?\(\s*(?:[^,]+,\s*)?['"]([\w-]+)['"]|\bh\(\s*['"]([\w-]+)['"]`,
   'gu',
 );
-const VARIANT = /^(?:export\s+)?const\s+([A-Z][A-Z\d_]{2,})\s*=\s*(?:Object\.freeze\(\s*)?([{[])/gmu;
+const VARIANT =
+  /^(?:export\s+)?const\s+([A-Z][A-Z\d_]{2,})\s*=\s*(?:Object\.freeze\(\s*|new\s+(?:Set|Map)\(\s*)?([{[])/gmu;
 const UNION = /^(?:export\s+)?type\s+(\w+)\s*=\s*((?:\s*\|?\s*['"][\w-]+['"]){2,})/gmu;
 const ENUM = /^(?:export\s+)?(?:const\s+)?enum\s+(\w+)\s*\{/gmu;
 const INLINE =
@@ -171,29 +175,40 @@ const INLINE =
 const ARBITRARY = /\b[\w:-]+-\[(#[\da-f]{3,8}|-?\d*\.?\d+(?:px|rem|em))\]/giu;
 const STYLE_BLOCK = /<style\b[^>]*>([\s\S]*?)<\/style>/giu;
 
-function keysAt(text, index) {
-  const open = text[index];
-  const close = open === '{' ? '}' : ']';
+const unquoted = (text) =>
+  text.replaceAll(
+    /'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`/gu,
+    (m) => `'${' '.repeat(m.length - 2)}'`,
+  );
+const SPREAD = /\.\.\.\s*(?:Object\.(?:values|keys)\(\s*)?([A-Z][A-Z\d_]*)\b/gu;
+
+function keysAt(text, index, spreads = new Map()) {
+  const plain = unquoted(text.slice(index));
+  const close = plain[0] === '{' ? '}' : ']';
   let depth = 0;
-  let end = index;
-  for (; end < text.length; end += 1) {
-    depth += text[end] === open ? 1 : text[end] === close ? -1 : 0;
+  let end = 0;
+  for (; end < plain.length; end += 1) {
+    depth += plain[end] === plain[0] ? 1 : plain[end] === close ? -1 : 0;
     if (depth === 0) {
       break;
     }
   }
-  const body = text.slice(index + 1, end);
+  const body = plain.slice(1, end);
   let level = 0;
   let parts = 1;
   for (const char of body) {
     level += '{[('.includes(char) ? 1 : ')]}'.includes(char) ? -1 : 0;
     parts += char === ',' && level === 0 ? 1 : 0;
   }
-  return body.trim() ? parts - (/,\s*$/u.test(body) ? 1 : 0) : 0;
+  const spread = [...body.matchAll(SPREAD)].reduce(
+    (sum, m) => sum + (spreads.has(m[1]) ? spreads.get(m[1]) - 1 : 0),
+    0,
+  );
+  return body.trim() ? parts - (/,\s*$/u.test(body) ? 1 : 0) + spread : 0;
 }
 
 const VISUAL_NAME =
-  /PATTERN|MODE|TONE|SIZE|STATE|STATUS|KIND|VARIANT|COLOU?R|THEME|ICON|SHAPE|STYLE|TIER|GRADE|MARK|BADGE|CHIP|LABEL|PALETTE|SCALE|MOTION|LAYOUT/u;
+  /PATTERN|MODE|TONE|SIZE|STATE|STATUS|KIND|VARIANT|COLOU?R|THEME|ICON|SHAPE|STYLE|TIER|GRADE|MARK|BADGE|CHIP|LABEL|PALETTE|SCALE|MOTION|LAYOUT|LEGEND|FILTER|RANGE|SCOPE|VIEW|WIDTH|SHADE|PATH|EFFECT|LOGO|ORB/u;
 const VISUAL_TYPE =
   /pattern|mode|tone|size|state|status|kind|variant|colou?r|theme|icon|shape|style|tier|grade|mark|badge|chip|palette|scale|motion|layout|intent|appearance|density/iu;
 const VISUAL_VALUE =
@@ -211,23 +226,77 @@ function isVisualMap(name, text, start) {
 const codeOnly = (text) =>
   text.replaceAll(/\/\*[\s\S]*?\*\/|(?<=^|[\s;])\/\/[^\n]*|\(\?<[\w$]+>/gmu, (m) => m.replaceAll(/[^\n]/gu, ' '));
 
-function codeItems(file, text) {
+const BUILT = /\bcreateElement(?:NS)?\(\s*(?:[^,()]+,\s*)?[a-z_$][\w$]*\s*\)/gu;
+const MAKER =
+  /\bfunction\s+([\w$]+)\s*\(|\b(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[\w$]+)\s*=>/gu;
+const nameList = (names) => [...names].map((name) => name.replaceAll('$', String.raw`\$`)).join('|');
+const callsOf = (names) => (names.size > 0 ? new RegExp(String.raw`(?<![\w$.])(${nameList(names)})\(`, 'gu') : null);
+
+const namedImportsOf = (text) =>
+  [...codeOnly(text).matchAll(/\bimport\s*\{([^}]*)\}\s*from\b/gu)].flatMap((m) =>
+    m[1]
+      .split(',')
+      .map((one) => one.trim().split(/\s+as\s+/u))
+      .filter(([name]) => name)
+      .map(([name, local]) => [name, local ?? name]),
+  );
+
+export function buildersOf(text) {
+  const code = codeOnly(text);
+  const makers = [...code.matchAll(MAKER)].map((m) => ({ index: m.index, name: m[1] ?? m[2] }));
+  const out = new Set();
+  for (const m of code.matchAll(BUILT)) {
+    const maker = makers.findLast((one) => one.index < m.index);
+    if (maker) {
+      out.add(maker.name);
+    }
+  }
+  return out;
+}
+
+function codeItems(file, text, { builders = new Set(), parts = new Set(), exported = new Set() } = {}) {
   const items = [];
-  const starts = [...text.matchAll(PART)].map((m) => ({ index: m.index, name: m[1] ?? m[2] ?? m[3] }));
+  const starts = [...text.matchAll(PART)].map((m) => ({
+    index: m.index,
+    name: m[1] ?? m[2] ?? m[3],
+    out: m[0].startsWith('export'),
+  }));
   const wholeFile = /\.(vue|svelte|astro|html?)$/iu.test(file);
   if (wholeFile) {
     starts.splice(0, starts.length, { index: 0, name: path.basename(file).replace(/\.\w+$/u, '') });
   }
-  for (const [n, { index, name }] of starts.entries()) {
-    const chunk = text.slice(index, starts[n + 1]?.index ?? text.length);
-    const tags = [...(wholeFile ? chunk : codeOnly(chunk)).matchAll(MARKUP_IN)].map((m) =>
-      (m[1] ?? m[2] ?? m[3]).toLowerCase(),
-    );
-    if (
-      tags.length === 0 ||
-      (!wholeFile && !/^[A-Z]|render|view|card|row|chip|badge|mark|icon|svg|html/iu.test(name) && tags.length < 2)
-    ) {
+  const built =
+    builders.size > 0
+      ? new RegExp(String.raw`(?<![\w$.])(?:${nameList(builders)})\(\s*['"]([a-z][\w-]*)['"]`, 'gu')
+      : null;
+  const chunks = starts.map(({ index, name, out }, n) => {
+    const raw = text.slice(index, starts[n + 1]?.index ?? text.length);
+    const code = wholeFile ? raw : codeOnly(raw);
+    const tags = [
+      ...[...code.matchAll(MARKUP_IN)].map((m) => (m[1] ?? m[2] ?? m[3]).toLowerCase()),
+      ...(built ? [...code.matchAll(built)].map((m) => m[1].toLowerCase()) : []),
+    ];
+    return { index, name, out, code, tags, found: tags.length > 0 };
+  });
+  const outside = namedImportsOf(text)
+    .filter(([name]) => parts.has(name))
+    .map(([, local]) => local);
+  for (let grew = !wholeFile; grew;) {
+    grew = false;
+    const calls = callsOf(new Set([...outside, ...chunks.filter((one) => one.found).map((one) => one.name)]));
+    for (const one of chunks) {
+      if (!one.found && calls && [...one.code.matchAll(calls)].some((m) => m[1] !== one.name)) {
+        one.found = true;
+        grew = true;
+      }
+    }
+  }
+  for (const { index, name, out, tags, found } of chunks) {
+    if (!found) {
       continue;
+    }
+    if (out) {
+      exported.add(name);
     }
     items.push({
       kind: 'component',
@@ -237,8 +306,10 @@ function codeItems(file, text) {
       fingerprint: tags.length >= 6 ? hash(tags.join(' ')) : undefined,
     });
   }
+  const spreads = new Map();
   for (const m of text.matchAll(VARIANT)) {
-    const count = keysAt(text, m.index + m[0].length - 1);
+    const count = keysAt(text, m.index + m[0].length - 1, spreads);
+    spreads.set(m[1], count);
     if (count >= 2 && isVisualMap(m[1], text, m.index + m[0].length - 1)) {
       items.push({ kind: 'variantMap', file, line: lineAt(text, m.index), name: m[1], detail: `${count} variants` });
     }
@@ -333,6 +404,7 @@ export function census(root, { exclude = [] } = {}) {
   const known = new Set(all);
   const files = [];
   const items = [];
+  const read = [];
   for (const file of all) {
     const sort = ASSET.test(file)
       ? 'asset'
@@ -361,11 +433,27 @@ export function census(root, { exclude = [] } = {}) {
     if (stat.size > 2 * 1024 * 1024) {
       continue;
     }
-    const text = readFileSync(full, 'utf8');
-    if (sort === 'script' && !UI_SIGNALS.some((re) => re.test(text))) {
-      continue;
+    read.push({ file, sort, text: readFileSync(full, 'utf8') });
+  }
+  const builders = new Set();
+  for (const one of read.filter((each) => each.sort !== 'style')) {
+    for (const name of buildersOf(one.text)) {
+      builders.add(name);
     }
-    const found = sort === 'style' ? styleItems(file, text) : codeItems(file, text);
+  }
+  const builds = callsOf(builders);
+  const ui = read.filter(
+    ({ sort, text }) =>
+      sort !== 'script' || UI_SIGNALS.some((re) => re.test(text)) || (builds && codeOnly(text).search(builds) !== -1),
+  );
+  const parts = new Set();
+  for (const { file, sort, text } of ui) {
+    if (sort !== 'style') {
+      codeItems(file, text, { builders, exported: parts });
+    }
+  }
+  for (const { file, sort, text } of ui) {
+    const found = sort === 'style' ? styleItems(file, text) : codeItems(file, text, { builders, parts });
     if (sort === 'script' && found.length === 0) {
       continue;
     }

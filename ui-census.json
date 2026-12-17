@@ -81,10 +81,6 @@
       "reason": "Not UI: the CLI's help text"
     },
     {
-      "match": "skills/ticket-swarm/webui/home/webui-passport.mjs#plain",
-      "reason": "Not UI: plain-text output of the passport"
-    },
-    {
       "match": "skills/ticket-swarm/webui/server/webui-shot.mjs#rendererName",
       "reason": "Not UI: the GPU renderer's name of a screenshot"
     },
@@ -202,6 +198,6 @@
   "baseline": {
     "literal": 0,
     "inline": 9,
-    "duplicate": 4
+    "duplicate": 29
   }
 }
