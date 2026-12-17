@@ -21,7 +21,7 @@ test('no stylesheet writes an italic', () => {
 });
 
 test('capitals are only the section label (11 px, 600, 0.06 em) and the wordmark', () => {
-  const label = { 'font-size': 'var(--text-label)', 'font-weight': '600', 'letter-spacing': '0.06em' };
+  const label = { 'font-size': 'var(--text-label)', 'font-weight': '600', 'letter-spacing': 'var(--track-label)' };
   const wrong = rules()
     .filter((rule) => rule.decls['text-transform'] === 'uppercase' && rule.selector !== '.brand-name')
     .filter((rule) => Object.entries(label).some(([property, value]) => rule.decls[property] !== value));
