@@ -128,6 +128,7 @@ async function serve(t, name, { stamped = true, log = STALE_LOG } = {}) {
     exec: async () => ({ code: 0, out: '' }),
     spawn,
     journeysGit: fakeGit(world),
+    journeysOwn: true,
   });
   t.after(async () => {
     for (const one of spawned) one.child.emit('exit', 0);

@@ -33,6 +33,7 @@ import {
 } from './design-fresh.mjs';
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { walkFailed, walkNotes } from './design-walk.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 
 const REPORT = '/journeys/index.html';
@@ -274,6 +275,39 @@ function banner(state, redraw) {
   return el;
 }
 
+const WALK_HIDDEN = 'webui.design.walk-hidden';
+
+function walkBanner(found) {
+  const failed = walkFailed(found);
+  const notes = failed ? [] : walkNotes(found);
+  if ((!failed && notes.length === 0) || globalThis.localStorage?.getItem(WALK_HIDDEN) === found.at) {
+    return null;
+  }
+  const tone = failed ? 'red' : ['red', 'amber', 'blue'].find((one) => notes.some((note) => note.tone === one));
+  const text = failed
+    ? [h('b', {}, failed.title), h('p', {}, failed.text)]
+    : [
+        h('b', {}, `The walk of the app found ${plural(notes.length, 'thing')} to know.`),
+        ...notes.map((note) => h('p', { 'data-tone': note.tone }, h('b', {}, note.title), ` ${note.text}`)),
+      ];
+  const close = h(
+    'button',
+    { type: 'button', class: 'dz-x', 'aria-label': 'Hide until the next walk', title: 'Hide until the next walk' },
+    '×',
+  );
+  const el = h(
+    'div',
+    { class: 'banner dz-banner dz-walk', role: failed ? 'alert' : 'status', 'data-tone': tone },
+    h('div', { class: 'dz-text' }, ...text),
+    h('div', { class: 'dz-acts' }, close),
+  );
+  close.addEventListener('click', () => {
+    globalThis.localStorage?.setItem(WALK_HIDDEN, found.at);
+    el.remove();
+  });
+  return el;
+}
+
 function staleMarks(state) {
   const fresh = state.freshness;
   const stale = new Map(staleOf(fresh).map((one) => [one.id, one]));
@@ -305,16 +339,16 @@ function staleMarks(state) {
 
 function freshen(state, redraw, moved) {
   const { nodes } = view;
-  const key = JSON.stringify([state.freshness, state.capture, state.running, hiddenFor()]);
+  const key = JSON.stringify([state.freshness, state.capture, state.running, hiddenFor(), state.walk]);
   if (nodes.fresh === key) {
     return;
   }
   const first = nodes.fresh === undefined;
   nodes.fresh = key;
-  nodes.stage.querySelector('.dz-banner')?.remove();
-  const el = banner(state, redraw);
-  if (el) {
-    nodes.stage.append(el);
+  nodes.stage.querySelector('.dz-banners')?.remove();
+  const shown = [banner(state, redraw), walkBanner(state.walk)].filter(Boolean);
+  if (shown.length > 0) {
+    nodes.stage.append(h('div', { class: 'dz-banners' }, ...shown));
   }
   staleMarks(state);
   if (!moved && !first) {
@@ -343,7 +377,7 @@ function emptyPage(el, state, redraw) {
         h('span', { class: 'dz-fill' }),
         ...runBar(state, redraw),
       ),
-      text,
+      walkBanner(state.walk) ?? text,
     ),
   );
   Object.assign(view, { root: null, map: null });
@@ -1032,7 +1066,11 @@ function drawHead(focus, state, redraw) {
         h(
           'span',
           { class: 'dz-note' },
-          `${map.places.length} places · ${map.edges.length} ways · ${map.stories.length} stories`,
+          [
+            plural(map.places.length, 'place'),
+            plural(map.edges.length, 'way'),
+            plural(map.stories.length, 'story', 'stories'),
+          ].join(' · '),
         ),
         button('Fit', 'Fit (0)', fitAll),
       ];

@@ -22,14 +22,14 @@ const noGit = () => {
   throw new Error('not a git repository');
 };
 
-async function serve(t, root, git = noGit) {
+async function serve(t, root, git = noGit, own = true) {
   const spawned = [];
   const spawn = (command, args, options) => {
     const child = new EventEmitter();
     spawned.push({ command, args, options, child });
     return child;
   };
-  const routes = journeyRoutes({ root, spawn, git });
+  const routes = journeyRoutes({ root, spawn, git, own });
   const server = createServer((req, res) => {
     if (!routes(req, res, new URL(req.url, 'http://127.0.0.1'))) {
       res.writeHead(418);
@@ -73,6 +73,7 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
     perf: false,
     freshness: null,
     capture: null,
+    walk: null,
   });
   const post = () =>
     fetch(`${base}/journeys/run`, {
@@ -223,4 +224,31 @@ void test('the status says how far a capture got, and which landing started it',
   writeFileSync(path.join(root, '.claude', 'journeys.out'), `${out.join('\n')}\n`);
   const { n, story } = await capture();
   assert.deepEqual({ n, story }, { n: 2, story: 'Run a command' }, 'the furthest variant counts');
+});
+
+void test('in another repo, a run walks the app with the explorer, for every story', async (t) => {
+  const root = repo(t, { report: false });
+  const { base, spawned } = await serve(t, root, noGit, false);
+  const post = await fetch(`${base}/journeys/run`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: base },
+    body: JSON.stringify({ stories: ['visit-start'] }),
+  });
+  assert.equal(post.status, 202);
+  assert.equal(spawned.length, 1);
+  assert.match(spawned[0].args[0], /explore[\\/]explore\.mjs$/u);
+  assert.deepEqual(spawned[0].args.slice(1), ['--repo', path.resolve(root)]);
+  spawned[0].child.emit('exit', 0);
+});
+
+void test('the status carries what the last walk of the app found', async (t) => {
+  const root = repo(t);
+  const { base } = await serve(t, root);
+  const walkFile = path.join(root, '.claude', 'journeys', 'explore.json');
+  const walk = async () => (await (await fetch(`${base}/journeys/status`)).json()).walk;
+  assert.equal(await walk(), null);
+  writeFileSync(walkFile, JSON.stringify({ ok: false, reason: 'No web app found in this repo.' }));
+  assert.deepEqual(await walk(), { ok: false, reason: 'No web app found in this repo.' });
+  writeFileSync(walkFile, '{ not json');
+  assert.equal(await walk(), null);
 });

@@ -1,0 +1,638 @@
+#!/usr/bin/env node
+import { spawn, spawnSync } from 'node:child_process';
+import { createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createServer as netServer } from 'node:net';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { loopWhile } from '../../runner/loop/loop-while.mjs';
+import { ignoreOwnFiles } from '../../runner/run-files/own-files.mjs';
+import { TARGETS, VARIANTS, folderOf } from '../targets.mjs';
+import { mapsOf, reportOf, stampOf, walkOf } from './build.mjs';
+import { appsOf } from './detect.mjs';
+import { budgetOf, routesOf } from './routes.mjs';
+
+const HELP = `delamain journeys --repo <dir>: walk the app in another repo and keep its places as frames
+  --repo <dir>   the repo to walk (default: the current folder)
+  --app <dir>    the app folder, when the repo has more than one
+  --slow <n>     allow n times the usual time (default 1)`;
+
+export const DANGER =
+  /\b(?:delete|remove|reset|clear|wipe|erase|destroy|drop|log ?out|sign ?out|pay|buy|purchase|checkout|send|publish|deploy|archive|ban|revoke|unsubscribe)\b/iu;
+export const SEEDS = { email: 'ada@example.com', password: 'Delamain-test-1', text: 'Ada', number: '1' };
+const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+const QUALITY = 72;
+const PAGE = path.join(import.meta.dirname, 'page.js');
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = netServer();
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function taken(port) {
+  return new Promise((resolve) => {
+    const server = netServer();
+    server.once('error', () => resolve(true));
+    server.listen(port, '127.0.0.1', () => server.close(() => resolve(false)));
+  });
+}
+
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+};
+
+function serveStatic(dir, port) {
+  const server = createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    let file = path.resolve(dir, `.${rel}`);
+    if (path.relative(dir, file).startsWith('..')) {
+      res.writeHead(403).end();
+      return;
+    }
+    if (existsSync(file) && statSync(file).isDirectory()) {
+      file = path.join(file, 'index.html');
+    }
+    if (!existsSync(file)) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
+    createReadStream(file).pipe(res);
+  });
+  return new Promise((resolve) =>
+    server.listen(port, '127.0.0.1', () => resolve({ stop: () => server.close(), log: () => '' })),
+  );
+}
+
+const quote = (arg) => (/[\s"]/u.test(arg) ? `"${arg.replaceAll('"', '\\"')}"` : arg);
+
+export const lockFlags = (log) => (/Pass --bypass-lock\b/u.test(log) ? ['--bypass-lock'] : null);
+
+function startApp(root, app, port, more = []) {
+  if (app.kind === 'static') {
+    return serveStatic(path.resolve(root, app.dir), port);
+  }
+  const { file, args: own, env } = app.command(String(port));
+  const args = [...own, ...more];
+  const shell = process.platform === 'win32' && /\.cmd$/iu.test(file);
+  const child = spawn(shell ? quote(file) : file, shell ? args.map(quote) : args, {
+    cwd: path.resolve(root, app.dir),
+    env: { ...process.env, BROWSER: 'none', FORCE_COLOR: '0', ...env },
+    shell,
+    detached: process.platform !== 'win32',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+  let log = '';
+  const keep = (data) => {
+    log = (log + data).slice(-6000);
+  };
+  child.stdout.on('data', keep);
+  child.stderr.on('data', keep);
+  let exited = null;
+  child.on('exit', (code) => {
+    exited = code ?? 'signal';
+  });
+  child.on('error', (error) => {
+    exited = String(error.message);
+  });
+  const stop = () => {
+    if (exited !== null || !child.pid) {
+      return;
+    }
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+    } else {
+      try {
+        process.kill(-child.pid, 'SIGTERM');
+      } catch {
+        child.kill('SIGTERM');
+      }
+    }
+  };
+  return { stop, log: () => log, exited: () => exited };
+}
+
+async function upAt(port, server, seconds) {
+  const hosts = ['127.0.0.1', 'localhost'];
+  const end = Date.now() + seconds * 1000;
+  for await (const _ of loopWhile(() => Date.now() < end)) {
+    if (server.exited?.() != null) {
+      return null;
+    }
+    for await (const host of hosts) {
+      try {
+        const response = await fetch(`http://${host}:${port}/`, { signal: AbortSignal.timeout(3000) });
+        if (response.status < 500) {
+          return `http://${host}:${port}`;
+        }
+      } catch {}
+    }
+    await wait(500);
+  }
+  return null;
+}
+
+async function forget() {
+  localStorage.clear();
+  sessionStorage.clear();
+  const names = ((await indexedDB.databases?.()) ?? []).map((one) => one.name).filter(Boolean);
+  await Promise.all(
+    names.map(
+      (name) =>
+        new Promise((done) => {
+          const request = indexedDB.deleteDatabase(name);
+          for (const kind of ['success', 'error', 'blocked']) {
+            request.addEventListener(kind, done);
+          }
+        }),
+    ),
+  );
+}
+
+export class Walker {
+  constructor({ browser, base, report, budget }) {
+    Object.assign(this, { browser, base, report, budget });
+  }
+
+  async open(variant) {
+    const target = TARGETS.find((one) => one.id === variant.target);
+    const { width, height, deviceScaleFactor = 1, isMobile = false, hasTouch = false } = target.viewport;
+    const context = await this.browser.newContext({
+      viewport: { width, height },
+      deviceScaleFactor,
+      isMobile,
+      hasTouch,
+      colorScheme: variant.scheme,
+      serviceWorkers: 'block',
+    });
+    await context.route('**/*', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.protocol === 'data:' || url.protocol === 'blob:') {
+        return route.continue();
+      }
+      if (!LOCAL.has(url.hostname)) {
+        this.report.blocked.add(url.hostname);
+        return route.abort();
+      }
+      if (!SAFE.has(request.method())) {
+        this.report.held += 1;
+        return route.abort();
+      }
+      return route.continue();
+    });
+    await context.addInitScript({ path: PAGE });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => this.report.errors.add(String(error.message).slice(0, 200)));
+    page.on('dialog', (dialog) => dialog.dismiss().catch(() => {}));
+    page.on('popup', (popup) => popup.close().catch(() => {}));
+    return { context, page, size: { width, height } };
+  }
+
+  async settle(page) {
+    await page.waitForLoadState('domcontentloaded').catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 1500 }).catch(() => {});
+    await wait(350);
+  }
+
+  look(page) {
+    return page.evaluate(({ source, limit }) => window.delamainExplore.look(source, limit), {
+      source: DANGER.source,
+      limit: this.budget.controls,
+    });
+  }
+
+  async press(page, step) {
+    const seen = await this.look(page);
+    const control =
+      seen.controls.find((one) => one.tag === step.tag && one.label === step.label && one.nth === step.nth) ??
+      seen.controls.find((one) => one.tag === step.tag && one.label === step.label);
+    if (!control) {
+      return null;
+    }
+    const handle = await page.evaluateHandle(
+      ({ source, pick, seeds }) => window.delamainExplore.pick(source, pick, seeds),
+      { source: DANGER.source, pick: control, seeds: SEEDS },
+    );
+    const element = handle.asElement();
+    if (!element) {
+      return null;
+    }
+    try {
+      await element.click({ timeout: 2500 });
+    } catch {
+      return null;
+    }
+    await this.settle(page);
+    return control.box;
+  }
+
+  async fresh(page) {
+    await page
+      .context()
+      .clearCookies()
+      .catch(() => {});
+    if (!page.url().startsWith(this.base)) {
+      return;
+    }
+    await page.evaluate(forget).catch(() => {});
+  }
+
+  async reach(page, walk) {
+    await this.fresh(page);
+    try {
+      await page.goto(walk.route.startsWith('#') ? `${this.base}/${walk.route}` : `${this.base}${walk.route}`, {
+        timeout: 20_000,
+      });
+    } catch {
+      return { ok: false };
+    }
+    await this.settle(page);
+    let box = null;
+    for await (const step of walk.presses) {
+      box = await this.press(page, step);
+      if (!box) {
+        return { ok: false };
+      }
+    }
+    return { ok: true, box };
+  }
+}
+
+const boxesOf = (controls) => controls.map(({ box, label }) => ({ box, label }));
+
+async function shoot(page, file) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  await page.screenshot({ path: file, type: 'jpeg', quality: QUALITY });
+}
+
+export async function explore({ walker, out, routes, budget, deadline, say }) {
+  const variant = VARIANTS[0];
+  const { context, page, size } = await walker.open(variant);
+  const states = [];
+  const byFp = new Map();
+  const dangerous = [];
+  const skipped = new Map();
+  let presses = 0;
+  const back = async (walk, fp) => (await walker.reach(page, walk)).ok && (await walker.look(page)).fp === fp;
+  const add = async (look, walk, parent, root, via) => {
+    const index = states.length;
+    const state = { index, ...look.state, fp: look.fp, parent, root, via, walk, controls: look.controls };
+    states.push(state);
+    byFp.set(look.fp, index);
+    state.file = path.join('explore', `${String(index).padStart(3, '0')}.jpg`);
+    await shoot(page, path.join(out, state.file));
+    say(`${variant.key}: ${state.dialog || state.heading || state.title || state.route}`);
+    return state;
+  };
+  try {
+    for await (const root of ['/', ...routes]) {
+      if (states.length >= budget.states || Date.now() > deadline) {
+        break;
+      }
+      const start = { route: root, presses: [] };
+      if (!(await walker.reach(page, start)).ok) {
+        continue;
+      }
+      const first = await walker.look(page);
+      if (byFp.has(first.fp)) {
+        continue;
+      }
+      await add(first, start, null, root, null);
+      const queue = [start];
+      let made = 1;
+      const pressed = new Set();
+      const more = () =>
+        queue.length > 0 && made < budget.perRoot && states.length < budget.states && Date.now() < deadline;
+      for await (const _ of loopWhile(more)) {
+        const walk = queue.shift();
+        if (!(await walker.reach(page, walk)).ok) {
+          continue;
+        }
+        const here = await walker.look(page);
+        const from = byFp.get(here.fp);
+        if (from === undefined) {
+          continue;
+        }
+        for await (const control of here.controls) {
+          if (made >= budget.perRoot || states.length >= budget.states || Date.now() > deadline) {
+            break;
+          }
+          const key = `${control.tag}|${control.label}|${control.nth}`;
+          if (control.external) {
+            skipped.set(control.label, 'leaves the app');
+            continue;
+          }
+          if (control.danger) {
+            dangerous.push({ walk, control, from, root });
+            continue;
+          }
+          if (pressed.has(key) || !control.label) {
+            continue;
+          }
+          pressed.add(key);
+          presses += 1;
+          const step = { tag: control.tag, label: control.label, nth: control.nth };
+          const box = await walker.press(page, step);
+          if (!box) {
+            continue;
+          }
+          const after = await walker.look(page);
+          if (after.fp !== here.fp && !byFp.has(after.fp)) {
+            const next = { route: walk.route, presses: [...walk.presses, step] };
+            await add(after, next, from, root, { ...step, box });
+            made += 1;
+            if (next.presses.length < budget.depth) {
+              queue.push(next);
+            }
+          }
+          if (after.fp !== here.fp && !(await back(walk, here.fp))) {
+            break;
+          }
+        }
+      }
+    }
+  } finally {
+    await context.close();
+  }
+  const seenDanger = new Set();
+  for await (const { walk, control, from, root } of dangerous) {
+    const key = `${control.tag}|${control.label}`;
+    if (seenDanger.has(key)) {
+      continue;
+    }
+    seenDanger.add(key);
+    if (seenDanger.size > budget.danger || states.length >= budget.states || Date.now() > deadline) {
+      skipped.set(control.label, 'could change data, and the walk ran out of room');
+      continue;
+    }
+    const fresh = await walker.open(variant);
+    try {
+      if (!(await walker.reach(fresh.page, walk)).ok) {
+        continue;
+      }
+      const step = { tag: control.tag, label: control.label, nth: control.nth };
+      presses += 1;
+      const box = await walker.press(fresh.page, step);
+      const after = box ? await walker.look(fresh.page) : null;
+      if (after && !byFp.has(after.fp)) {
+        const index = states.length;
+        const state = {
+          index,
+          ...after.state,
+          fp: after.fp,
+          parent: from,
+          root,
+          via: { ...step, box },
+          walk: { route: walk.route, presses: [...walk.presses, step] },
+          controls: after.controls,
+        };
+        state.file = path.join('explore', `${String(index).padStart(3, '0')}.jpg`);
+        states.push(state);
+        byFp.set(after.fp, index);
+        await shoot(fresh.page, path.join(out, state.file));
+        say(`${variant.key}: ${state.dialog || state.heading || state.route}`);
+      }
+    } finally {
+      await fresh.context.close();
+    }
+  }
+  return { states, size, presses, skipped };
+}
+
+export async function replay({ walker, out, walk, variant, deadline, say }) {
+  const { context, page, size } = await walker.open(variant);
+  const seen = new Map();
+  try {
+    for await (const place of walk.places) {
+      if (Date.now() > deadline) {
+        place.why = 'The walk ran out of time before this place.';
+        break;
+      }
+      const reached = await walker.reach(page, place.state.walk);
+      if (!reached.ok) {
+        continue;
+      }
+      const look = await walker.look(page);
+      const file = path.join(folderOf(variant.key), 'explore', path.basename(place.state.file));
+      await shoot(page, path.join(out, file));
+      seen.set(place.id, {
+        shot: file.split(path.sep).join('/'),
+        via: place.state.via ? { box: reached.box } : null,
+        controls: boxesOf(look.controls),
+      });
+      say(`${variant.key}: ${place.name}`);
+    }
+  } finally {
+    await context.close();
+  }
+  return { seen, size };
+}
+
+function commitOf(root) {
+  const git = (...args) => {
+    const r = spawnSync('git', ['-C', root, ...args], { encoding: 'utf8', windowsHide: true });
+    return r.status === 0 ? r.stdout.trim() : null;
+  };
+  return { commit: git('rev-parse', 'HEAD'), prefix: git('rev-parse', '--show-prefix') ?? '' };
+}
+
+function write(file, value) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, typeof value === 'string' ? value : `${JSON.stringify(value, null, 1)}\n`);
+}
+
+export async function main(argv, say = console.log) {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      help: { type: 'boolean', short: 'h' },
+      repo: { type: 'string' },
+      app: { type: 'string' },
+      slow: { type: 'string' },
+    },
+  });
+  if (values.help) {
+    say(HELP);
+    return null;
+  }
+  const root = path.resolve(values.repo ?? process.cwd());
+  const out = path.join(root, '.claude', 'journeys');
+  const t0 = Date.now();
+  const report = {
+    ok: false,
+    at: new Date().toISOString(),
+    app: null,
+    url: null,
+    reason: null,
+    held: 0,
+    blocked: new Set(),
+    errors: new Set(),
+  };
+  const finish = (extra = {}) => {
+    const done = {
+      ...report,
+      ...extra,
+      blocked: [...report.blocked],
+      errors: [...report.errors].slice(0, 20),
+      seconds: Math.round((Date.now() - t0) / 1000),
+    };
+    write(path.join(out, 'explore.json'), done);
+    return done;
+  };
+  ignoreOwnFiles(root);
+  const apps = appsOf(root);
+  const app = values.app ? apps.find((one) => path.normalize(one.dir) === path.normalize(values.app)) : apps[0];
+  if (!app) {
+    say('explore: no app found');
+    return finish({
+      reason: values.app ? `No app in ${values.app}.` : 'No web app found in this repo.',
+      apps: apps.map((one) => one.dir),
+    });
+  }
+  report.app = { dir: app.dir, framework: app.framework, name: app.name };
+  if (app.missing) {
+    say(`explore: ${app.missing}`);
+    return finish({ reason: app.missing });
+  }
+  const { routes, files } = routesOf(path.resolve(root, app.dir));
+  const budget = budgetOf({ routes: routes.length, files, slow: Number(values.slow ?? 1) || 1 });
+  report.routes = routes;
+  report.budget = budget;
+  const port = app.fixedPort ?? (await freePort());
+  if (app.fixedPort && (await taken(port))) {
+    return finish({
+      reason: `The app always uses port ${port}, and another program has it. Stop that program and walk again.`,
+    });
+  }
+  say(`explore: starting the ${app.framework} app in ${app.dir} on port ${port}`);
+  let server = await startApp(root, app, port);
+  let chromium;
+  try {
+    ({ chromium } = await import('playwright-core'));
+  } catch {
+    server.stop();
+    return finish({ reason: 'The walk needs playwright-core (npm install -D playwright-core).' });
+  }
+  try {
+    const seconds = 120 * (Number(values.slow ?? 1) || 1);
+    let base = await upAt(port, server, seconds);
+    const more = base ? null : lockFlags(server.log());
+    if (more) {
+      say('explore: another dev server of this app holds its lock; starting a second one beside it');
+      server.stop();
+      server = await startApp(root, app, port, more);
+      base = await upAt(port, server, seconds);
+    }
+    if (!base) {
+      return finish({ reason: `The app did not come up on port ${port}.`, log: server.log().slice(-3000) });
+    }
+    report.url = base;
+    const chrome = process.env.CHROME_PATH;
+    const browser = await chromium.launch({
+      headless: true,
+      ...(chrome ? { executablePath: chrome } : { channel: 'chrome' }),
+    });
+    try {
+      rmSync(path.join(out, 'explore'), { recursive: true, force: true });
+      for (const variant of VARIANTS.slice(1)) {
+        rmSync(path.join(out, folderOf(variant.key), 'explore'), { recursive: true, force: true });
+      }
+      const walker = new Walker({ browser, base, report, budget });
+      const deadline = t0 + budget.seconds * 1000;
+      const explored = await explore({ walker, out, routes, budget, deadline, say });
+      if (explored.states.length === 0) {
+        return finish({ reason: 'The app came up, but its first screen could not be read.' });
+      }
+      const walk = walkOf(explored);
+      const variants = {
+        [VARIANTS[0].key]: {
+          size: explored.size,
+          seen: new Map(
+            walk.places.map((place) => [
+              place.id,
+              {
+                shot: place.state.file.split(path.sep).join('/'),
+                via: place.state.via,
+                controls: boxesOf(place.state.controls),
+              },
+            ]),
+          ),
+        },
+      };
+      const late = deadline + budget.seconds * 600;
+      for await (const variant of VARIANTS.slice(1)) {
+        variants[variant.key] = await replay({ walker, out, walk, variant, deadline: late, say });
+      }
+      const maps = mapsOf(walk, variants);
+      const { commit, prefix } = commitOf(root);
+      const folder = app.dir === '.' ? prefix : `${prefix}${app.dir.replace(/\/?$/u, '/')}`;
+      write(path.join(out, 'map.json'), JSON.stringify(maps));
+      write(path.join(out, 'capture.json'), stampOf({ maps, folder, commit, at: report.at }));
+      const first = explored.states[0];
+      const done = finish({
+        ok: true,
+        places: explored.states.length,
+        presses: explored.presses,
+        skipped: [...explored.skipped].map(([label, why]) => ({ label, why })),
+        loginWall: first.password,
+        overflow: (await mobileOverflow(walker)) ?? false,
+        variants: Object.fromEntries(Object.entries(variants).map(([key, one]) => [key, one.seen.size])),
+      });
+      const html = reportOf({ name: app.name, maps, report: done });
+      write(path.join(out, 'index.html'), html);
+      write(path.join(out, 'explore', 'index.html'), html.replaceAll('src="explore/', 'src="'));
+      say(`explore: ${explored.states.length} places in ${done.seconds} s`);
+      return done;
+    } finally {
+      await browser.close();
+    }
+  } finally {
+    server.stop();
+  }
+}
+
+async function mobileOverflow(walker) {
+  const variant = VARIANTS.find((one) => one.target === TARGETS[1].id);
+  const { context, page } = await walker.open(variant);
+  try {
+    if (!(await walker.reach(page, { route: '/', presses: [] })).ok) {
+      return null;
+    }
+    return (await walker.look(page)).state.overflow;
+  } finally {
+    await context.close();
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
+  try {
+    const done = await main(process.argv.slice(2));
+    if (done && !done.ok) {
+      console.error(done.reason);
+      process.exitCode = 1;
+    }
+  } catch (error) {
+    console.error(String(error.stack ?? error));
+    process.exitCode = 1;
+  }
+}
