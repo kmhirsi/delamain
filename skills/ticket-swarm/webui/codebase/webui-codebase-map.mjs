@@ -63,20 +63,20 @@ function updatePrompt(text, unmapped, gone) {
   ].join('\n');
 }
 
-async function diffOf(before, after) {
+export async function diffOf(before, after, file = MAP_DOC) {
   const dir = mkdtempSync(path.join(tmpdir(), 'delamain-map-'));
   try {
     for (const [side, text] of [
       ['a', before ?? ''],
       ['b', after],
     ]) {
-      mkdirSync(path.join(dir, side, 'docs'), { recursive: true });
-      writeFileSync(path.join(dir, side, MAP_DOC), text.replaceAll('\r\n', '\n'));
+      mkdirSync(path.dirname(path.join(dir, side, file)), { recursive: true });
+      writeFileSync(path.join(dir, side, file), text.replaceAll('\r\n', '\n'));
     }
     const args = ['-c', 'core.autocrlf=false', 'diff', '--no-index', '--no-color', '--no-ext-diff', '--no-prefix'];
-    const r = await sh('git', [...args, `a/${MAP_DOC}`, `b/${MAP_DOC}`], { cwd: dir });
+    const r = await sh('git', [...args, `a/${file}`, `b/${file}`], { cwd: dir });
     if (r.code !== 0 && r.code !== 1) {
-      throw new Error('git cannot compare the two maps.');
+      throw new Error(`git cannot compare the two versions of ${file}.`);
     }
     return r.out;
   } finally {

@@ -838,7 +838,8 @@ svg.cb-key {
   margin: 0;
 }
 
-.cb-map .diff {
+.cb-map .diff,
+.cb-map-remark {
   align-self: stretch;
   max-height: 40vh;
 }

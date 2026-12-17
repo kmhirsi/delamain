@@ -198,10 +198,12 @@ async function open(t, options = {}) {
   page.setDefaultTimeout(8e3);
   const reads = [];
   const mapCalls = [];
+  const storyCalls = [];
   page.on('request', (request) => {
     const { pathname } = new URL(request.url());
     if (pathname === '/codebase') reads.push(request.method());
     if (pathname === '/codebase/map') mapCalls.push(request.postDataJSON());
+    if (pathname === '/codebase/stories') storyCalls.push(request.postDataJSON());
   });
   await page.route(
     (url) => url.pathname === '/codebase',
@@ -210,7 +212,7 @@ async function open(t, options = {}) {
   const base = server.url.replace(/\/$/u, '');
   await page.goto(`${base}/${hash}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  return { page, reads, mapCalls };
+  return { page, reads, mapCalls, storyCalls };
 }
 
 const canvasOf = (page) => page.locator('#view canvas');
@@ -1293,6 +1295,75 @@ void test('a map that names a gone file has Update the map', OPTIONS, async (t) 
   });
   const { page } = await codebase(t, { body });
   await action(page, UPDATE).first().waitFor();
+});
+
+const drafts = (page) =>
+  page.route(
+    (url) => url.pathname === '/codebase/stories',
+    (route) => {
+      const { dryRun, remark } = route.request().postDataJSON();
+      const diff = remark ? '+## Story: Change the settings' : '+## Story: Save a game';
+      const answer = dryRun ? { diff, cost: 0.3, notes: 'The save step is a guess.' } : {};
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) });
+    },
+  );
+
+const WRITE_STORIES = /^\s*Write the stories\s*$/u;
+const UPDATE_STORIES = /^\s*Update the stories\s*$/u;
+
+async function noStories(t) {
+  const body = await snapshotWith(t, (file) => rmSync(path.join(path.dirname(file), 'STORIES.md')));
+  const opened = await open(t, { body });
+  await drafts(opened.page);
+  await action(opened.page, WRITE_STORIES).first().waitFor();
+  return opened;
+}
+
+void test('with no stories the view offers Write the stories, which asks only on a click', OPTIONS, async (t) => {
+  const { page, storyCalls, mapCalls } = await noStories(t);
+  assert.equal(await action(page, WRITE).count(), 0);
+  assert.equal(await action(page, UPDATE_STORIES).count(), 0, 'nothing to update yet');
+  await settle(page);
+  assert.deepEqual(storyCalls, []);
+  await action(page, WRITE_STORIES).first().click();
+  await page.getByText('Story: Save a game').first().waitFor();
+  await page
+    .getByText(/The save step is a guess/u)
+    .first()
+    .waitFor();
+  await page.getByText(/0\.30/u).first().waitFor();
+  assert.deepEqual(storyCalls, [{ mode: 'first', dryRun: true }]);
+  assert.deepEqual(mapCalls, []);
+});
+
+void test('a remark asks the agent for changes to the draft, and Accept writes it', OPTIONS, async (t) => {
+  const { page, storyCalls } = await noStories(t);
+  await action(page, WRITE_STORIES).first().click();
+  await page.getByText('Story: Save a game').first().waitFor();
+  const ask = action(page, /^\s*Ask for changes\s*$/u);
+  assert.equal(await ask.isDisabled(), true, 'no remark, no ask');
+  await page.getByLabel('Ask the agent for changes').fill('Add a story for the settings.');
+  await ask.click();
+  await page.getByText('Story: Change the settings').first().waitFor();
+  assert.deepEqual(storyCalls.at(-1), { mode: 'first', dryRun: true, remark: 'Add a story for the settings.' });
+  await page.getByRole('button', { name: /accept/iu }).click();
+  await page
+    .getByText(/docs\/STORIES\.md is written/u)
+    .first()
+    .waitFor();
+  assert.deepEqual(storyCalls.at(-1), { mode: 'first', dryRun: false });
+});
+
+void test('a story finding gives Update the stories', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const one = snapshot.findings[0];
+  snapshot.findings.push({ ...one, id: 'surface-no-story:extra', kind: 'surface-no-story' });
+  const { page, storyCalls } = await codebase(t, { body: JSON.stringify(snapshot) });
+  await drafts(page);
+  assert.equal(await action(page, WRITE_STORIES).count(), 0, 'the stories exist');
+  await action(page, UPDATE_STORIES).first().click();
+  await page.getByText('Story: Save a game').first().waitFor();
+  assert.deepEqual(storyCalls, [{ mode: 'update', dryRun: true }]);
 });
 
 const QUALITY = '#codebase?lens=quality';
