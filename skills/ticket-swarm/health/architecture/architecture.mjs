@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { devFindings, isDevFile } from './architecture-dev.mjs';
 import { pairFindings, rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
@@ -12,7 +13,7 @@ import {
 } from './architecture-outside.mjs';
 import { docLinksOf, isLinkDoc, pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
-import { isReadable, usesOf } from './architecture-uses.mjs';
+import { isRead, usesOf } from './architecture-uses.mjs';
 import { isConfigFile } from './architecture-resolve.mjs';
 import { goneOf, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
@@ -25,7 +26,7 @@ export const GLOSSARY_DOC = 'GLOSSARY.md';
 export const NOT_ON_THE_MAP = 'Not on the map';
 export const TOP_LEVEL = 'Top level';
 const BUFFER = { maxBuffer: 256 << 20 };
-export const OTHER_LANGUAGE = 'Uses not read: not JS, TS or Python';
+export const OTHER_LANGUAGE = 'Uses not read: a language Delamain does not read';
 
 async function loadParser() {
   try {
@@ -34,6 +35,17 @@ async function loadParser() {
     return null;
   }
 }
+
+export const READER = createHash('sha1')
+  .update(
+    readdirSync(import.meta.dirname)
+      .filter((name) => name.endsWith('.mjs') && !name.includes('.test.'))
+      .toSorted()
+      .map((name) => readFileSync(path.join(import.meta.dirname, name), 'utf8'))
+      .join('\n'),
+  )
+  .digest('hex')
+  .slice(0, 12);
 
 export const architectureFile = (root) => path.join(root, '.claude', 'swarm', 'architecture.json');
 
@@ -357,7 +369,7 @@ async function hiddenPairs(opts) {
 }
 
 async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
-  const readable = places.files.filter((file) => isReadable(file.path));
+  const readable = places.files.filter((file) => isRead(file.path));
   const texts = await Promise.all(readable.map((file) => textAt(root, sha, file.path, tree, exec)));
   const withText = new Map(readable.map((file, at) => [file.path, texts[at]]));
   const configFiles = tree.tracked.filter(isConfigFile);
@@ -368,17 +380,15 @@ async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
     parser,
     configs: new Map(configFiles.map((file, at) => [file, configTexts[at]]).filter(([, text]) => text !== null)),
   });
-  const other = places.files.filter((file) => !isReadable(file.path));
+  const other = places.files.filter((file) => !isRead(file.path));
   if (!parser) {
     notes.push('No uses of JS and TS files: oxc-parser could not load');
   } else if (other.length > 0) {
     notes.push(
-      `${other.length} files of other languages carry a state and no uses: only JS, TS and Python files are read`,
+      `${other.length} files of other languages carry a state and no uses: Delamain reads JS, TS, Vue, Svelte, Astro, Python, Rust, C, C++, Kotlin, Java, Dart, Go and HTML pages`,
     );
   }
-  const files = places.files.map((file) =>
-    isReadable(file.path) ? file : { ...file, state: OTHER_LANGUAGE, uses: [] },
-  );
+  const files = places.files.map((file) => (isRead(file.path) ? file : { ...file, state: OTHER_LANGUAGE, uses: [] }));
   const links = result.imports
     .filter((one) => one.target)
     .map((one) => {
@@ -416,10 +426,10 @@ export function writeArchitecture(root, snapshot) {
 export async function recordArchitecture({ root, exec, sha: given }) {
   const sha = given ?? (await mainSha(root, exec));
   const kept = readArchitecture(root);
-  if (sha && kept?.sha === sha) {
+  if (sha && kept?.sha === sha && kept.reader === READER) {
     return kept;
   }
-  const snapshot = await architectureOf(root, { exec, sha: sha ?? undefined });
+  const snapshot = { ...(await architectureOf(root, { exec, sha: sha ?? undefined })), reader: READER };
   if (snapshot.sha) {
     writeArchitecture(root, snapshot);
   }

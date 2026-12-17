@@ -2,14 +2,20 @@ import path from 'node:path';
 import { TEST_NAME } from './map-reader.mjs';
 import { ALL_NAMES, PYTHON, isPythonTest, parsePython, pythonResolver } from './architecture-python.mjs';
 import { isConfigFile, jsResolver } from './architecture-resolve.mjs';
+import { NATIVE, PAGE, isNativeTest, nativeResolver, parseNative } from './architecture-native.mjs';
 
 export { ALL_NAMES };
 export const NO_PART_USES = 'No part uses it';
 export const DECLARED = 'declared';
 const JS_TS = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
+const COMPONENT = /\.(?:vue|svelte|astro)$/iu;
+const SCRIPT = /<script\b(?<attrs>[^>]*)>(?<body>[\s\S]*?)<\/script>/giu;
+const FRONTMATTER = /^\s*---\r?\n(?<body>[\s\S]*?)\r?\n---/u;
 
-export const isReadable = (file) => JS_TS.test(file) || PYTHON.test(file);
-export const isTestFile = (file) => TEST_NAME.test(path.posix.basename(file)) || isPythonTest(file);
+export const isReadable = (file) => JS_TS.test(file) || COMPONENT.test(file) || PYTHON.test(file) || NATIVE.test(file);
+export const isRead = (file) => isReadable(file) || PAGE.test(file);
+export const isTestFile = (file) =>
+  TEST_NAME.test(path.posix.basename(file)) || isPythonTest(file) || isNativeTest(file);
 
 const nameOf = (node) => (node?.type === 'Literal' ? String(node.value) : (node?.name ?? null));
 
@@ -172,10 +178,16 @@ function parseFile(parser, file, text) {
   return into;
 }
 
-function resolverOf(tracked, texts) {
+function resolverOf(tracked, texts, parsed) {
   const js = jsResolver({ tracked, texts });
   const python = pythonResolver(tracked);
-  const pick = (file) => (PYTHON.test(file) ? python : js);
+  const native = nativeResolver({ tracked, texts, parsed });
+  const pick = (file) => {
+    if (PYTHON.test(file)) {
+      return python;
+    }
+    return NATIVE.test(file) || PAGE.test(file) ? native : js;
+  };
   return {
     module: (file, source) => pick(file).module(file, source),
     imports: (file, one) => pick(file).imports(file, one),
@@ -235,13 +247,19 @@ function partsOf(files, parts) {
 }
 
 function importsOf(parsed, resolver, partOf) {
-  const out = [];
+  const out = new Map();
   for (const [file, info] of parsed) {
     for (const one of info.imports) {
       for (const found of resolver.imports(file, one)) {
         const taken = found.names ?? one.names;
         const target = found.target ?? null;
-        out.push({
+        const key = target || found.package ? `${file}\n${target}\n${found.package ?? ''}` : out.size;
+        const kept = out.get(key);
+        if (kept) {
+          kept.names = [...new Set([...kept.names, ...(taken.length === 0 ? [ALL_NAMES] : taken)])];
+          continue;
+        }
+        out.set(key, {
           file,
           part: partOf.get(file) ?? null,
           target,
@@ -253,7 +271,7 @@ function importsOf(parsed, resolver, partOf) {
       }
     }
   }
-  return out;
+  return [...out.values()];
 }
 
 function routeAndScriptLinks(parsed, tracked, partOf) {
@@ -371,14 +389,53 @@ function reachedOf(part, fine) {
   return [...files.values()].map((one) => Object.assign(one, { names: one.names.size, parts: [...one.parts] }));
 }
 
+function scriptsOf(file, text) {
+  const blocks = [...text.matchAll(SCRIPT)]
+    .filter((match) => !/\bsrc\s*=/u.test(match.groups.attrs))
+    .map((match) => ({ ts: /lang\s*=\s*["']?ts/u.test(match.groups.attrs), body: match.groups.body }));
+  const front = file.endsWith('.astro') ? FRONTMATTER.exec(text)?.groups.body : null;
+  return front ? [{ ts: true, body: front }, ...blocks] : blocks;
+}
+
+function readComponent(parser, file, text) {
+  const into = {
+    own: [],
+    passed: [],
+    imports: [],
+    params: 0,
+    fetched: new Set(),
+    named: new Set(),
+    scripts: new Set(),
+  };
+  for (const block of scriptsOf(file, text)) {
+    const one = parseFile(parser, block.ts ? 'component.ts' : 'component.js', block.body);
+    if (one) {
+      into.imports.push(...one.imports);
+      into.passed.push(...one.passed);
+      one.fetched.forEach((route) => into.fetched.add(route));
+      one.named.forEach((route) => into.named.add(route));
+    }
+  }
+  into.own.push('default');
+  return into;
+}
+
 function readOne(parser, file) {
-  if (file.text == null || !isReadable(file.path)) {
+  if (file.text == null || !isRead(file.path)) {
     return null;
   }
   if (PYTHON.test(file.path)) {
     return parsePython(file.text, file.path);
   }
-  return parser ? parseFile(parser, file.path, file.text) : null;
+  if (NATIVE.test(file.path) || PAGE.test(file.path)) {
+    return parseNative(file.text, file.path);
+  }
+  if (!parser) {
+    return null;
+  }
+  return COMPONENT.test(file.path)
+    ? readComponent(parser, file.path, file.text)
+    : parseFile(parser, file.path, file.text);
 }
 
 export function usesOf({ files, parts, parser, configs = new Map() }) {
@@ -387,9 +444,9 @@ export function usesOf({ files, parts, parser, configs = new Map() }) {
     files.filter((file) => file.text != null && isConfigFile(file.path)).map((file) => [file.path, file.text]),
   );
   configs.forEach((text, file) => texts.set(file, text));
-  const resolver = resolverOf(tracked, texts);
-  const partOf = partsOf(files, parts);
   const parsed = new Map();
+  const resolver = resolverOf(tracked, texts, parsed);
+  const partOf = partsOf(files, parts);
   for (const file of files) {
     const info = readOne(parser, file);
     if (info) {
