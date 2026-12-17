@@ -33,6 +33,7 @@ import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs'
 import { assetRow, check, rich, rules, section, tile } from './ui-parts.mjs';
 import { KINDS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 import { readScale, readTokens } from './ui-read.mjs';
+import { renderSpec } from './ui-spec.mjs';
 import { GROUPS, SCALE, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
 
 const RAIL = [
@@ -1633,9 +1634,13 @@ function reveal(root, arg) {
   }
 }
 
-export function render(el, _model, nav) {
+export function render(el, model, nav) {
   const arg = nav?.view === 'ui' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;
-  const drawn = el.querySelector(':scope > .ui');
+  if (arg === 'spec' || model?.webui?.self === false) {
+    renderSpec(el, model, nav);
+    return;
+  }
+  const drawn = el.querySelector(':scope > .ui:not(.ui-spec)');
   if (drawn) {
     reveal(drawn, arg);
     return;
@@ -1653,6 +1658,7 @@ export function render(el, _model, nav) {
       h('h1', {}, 'UI'),
       h('p', {}, 'The rules of the Delamain interface: one mark, one meaning per colour, one shape per thing.'),
       h('span', { class: 'ui-grow' }),
+      h('a', { href: '#ui/spec', title: 'The design spec read from the code, graded' }, 'Design spec'),
       h(
         'span',
         {

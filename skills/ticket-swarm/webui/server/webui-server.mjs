@@ -1,4 +1,4 @@
-import { mkdirSync, statSync, watch } from 'node:fs';
+import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
@@ -51,6 +51,19 @@ const V2_TYPES = {
 };
 
 const parentOf = (base) => Number(/^parent\/(?<n>\d+)$/u.exec(base ?? '')?.groups.n) || null;
+
+const selves = new Map();
+
+export function selfOf(root) {
+  if (!selves.has(root)) {
+    try {
+      selves.set(root, JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).name === 'delamain');
+    } catch {
+      selves.set(root, false);
+    }
+  }
+  return selves.get(root);
+}
 
 async function rereadAfter(cache, event) {
   if (event.action === 'health-fix' && event.done) {
@@ -108,6 +121,7 @@ function message({ root, cache, orch, files, clock }, key) {
     parent,
     root,
     repo: repoOf(dir),
+    self: selfOf(root),
     ...auto,
     ready,
     head: cache.head.items(),

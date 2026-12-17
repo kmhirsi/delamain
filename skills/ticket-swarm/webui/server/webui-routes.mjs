@@ -10,6 +10,7 @@ import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-c
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
+import { designSpecRoutes } from './webui-design-spec.mjs';
 import { homeChatRoute } from '../home/webui-home-chat.mjs';
 import { passportRoute } from '../home/webui-passport.mjs';
 import { hereRoute, openRoute, quitRoute, repoRoots, reposRoute, stopRoute } from '../home/webui-repos.mjs';
@@ -302,6 +303,7 @@ export function pageRoutes(options) {
   const pipelines = pipelineRoutes({ root, saved });
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
+  const design = designSpecRoutes({ root });
   const journeys = journeyRoutes({ root, spawn, changed, ...(journeysGit ? { git: journeysGit } : {}) });
   const posts = {
     '/ticket/edit': ticketEdit({ root, exec, changed, saved }),
@@ -314,6 +316,7 @@ export function pageRoutes(options) {
     '/codebase/map': codebaseMapRoute({ root }),
     '/codebase/review': codebaseReviewRoute({ root }),
     '/codebase/coverage': coverageRoute({ root, changed }),
+    '/design-spec': design.post,
     '/home/chat': homeChatRoute({ root, spawn }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
@@ -329,6 +332,7 @@ export function pageRoutes(options) {
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root, home: home ?? homedir() }, request)),
     '/codebase': own(codebaseRoute({ root })),
+    '/design-spec': own(design.read),
     '/branches': own(branchesRoute({ root })),
     '/passport': own(passportRoute({ root })),
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),
