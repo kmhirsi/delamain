@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { readMap } from './map-reader.mjs';
 import { readStories } from './stories-reader.mjs';
-import { architectureOf } from './architecture.mjs';
+import { READER, architectureOf, recordArchitecture, writeArchitecture } from './architecture.mjs';
 import { recordQuality } from '../quality/quality-history.mjs';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 
@@ -504,4 +504,17 @@ test('this repo: no test is off the map unless its file is, and the unmapped fil
   assert.deepEqual(tests, []);
   const found = snapshot.findings.filter((one) => one.parts?.includes('Not on the map') && one.id?.startsWith('map:'));
   assert.equal(found.length, off.length > 0 ? 1 : 0);
+});
+
+test('a snapshot kept by an older reader is read again, and one of this reader is kept', async (t) => {
+  const repo = makeArchitectureRepo();
+  t.after(() => repo.cleanup());
+  const first = await recordArchitecture({ root: repo.root, exec });
+  assert.equal(first.reader, READER);
+  assert.ok(first.files.length > 0);
+  writeArchitecture(repo.root, { ...first, files: [], reader: 'older' });
+  const again = await recordArchitecture({ root: repo.root, exec });
+  assert.equal(again.files.length, first.files.length);
+  writeArchitecture(repo.root, { ...again, files: [] });
+  assert.deepEqual((await recordArchitecture({ root: repo.root, exec })).files, []);
 });
