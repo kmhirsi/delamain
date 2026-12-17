@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -64,9 +64,24 @@ const spawn = () => {
   throw new Error('no process in this test');
 };
 
-async function open(t, hash, { theme = 'dark' } = {}) {
+const MESSY_CSS = Array.from(
+  { length: 30 },
+  (_, i) =>
+    `.c${i} { color: #${(0x10_20_30 + i * 0x05_07_09).toString(16).padStart(6, '0')}; padding: ${3 + i}px; margin: ${i * 3 + 1}px; }`,
+).join('\n');
+const MESSY = {
+  'index.html':
+    '<!doctype html><html><head><link rel="stylesheet" href="messy.css"></head><body><main class="c1">Hi</main></body></html>',
+  'messy.css': MESSY_CSS,
+};
+
+async function open(t, hash, { theme = 'dark', self = true, files = {}, ready = '.ui .ui-assets' } = {}) {
   const root = tempDir(t, 'webui-ui-');
   cpSync(FIXTURE, root, { recursive: true });
+  const own = self ? { 'package.json': '{"name":"delamain"}' } : {};
+  for (const [file, text] of Object.entries({ ...own, ...files })) {
+    writeFileSync(path.join(root, file), text);
+  }
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-ui-home-') });
   t.after(() => server.close());
   await server.loaded();
@@ -78,8 +93,8 @@ async function open(t, hash, { theme = 'dark' } = {}) {
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.goto(`${server.url}${hash}`);
-  await page.waitForSelector('.ui .ui-assets');
-  return { page, errors };
+  await page.waitForSelector(ready);
+  return { page, errors, root };
 }
 
 void test('the view has its eleven sections, each named in the rail, and every colour passes', OPTIONS, async (t) => {
@@ -358,5 +373,37 @@ void test('Assets shows every logo file of the app, each to download', OPTIONS, 
     .locator('.ui-logos img')
     .evaluateAll((imgs) => imgs.filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.src));
   assert.deepEqual(broken, [], 'every logo loads');
+  assert.deepEqual(errors, []);
+});
+
+void test(
+  'a repo that is not Delamain gets its own design spec, with the failure points and next steps',
+  OPTIONS,
+  async (t) => {
+    const { page, errors, root } = await open(t, '#ui', { self: false, files: MESSY, ready: '.ui-spec-banner' });
+    const banner = page.locator('.ui-spec-banner');
+    assert.equal(await banner.getAttribute('data-tone'), 'red');
+    assert.equal(await banner.getAttribute('role'), 'alert');
+    assert.match(await banner.textContent(), /Failing: no working design system/u);
+    assert.ok((await page.locator('.ui-spec-next li').count()) > 0);
+    assert.match(await page.locator('.ui-spec-report').textContent(), /messy\.css:\d+/u);
+    assert.ok((await page.locator('.ui-spec-report table').count()) > 0);
+    assert.equal(await page.locator('.ui-rail').count(), 0);
+    assert.equal(await page.locator('.ui-head a[href="#ui"]').count(), 0);
+    unlinkSync(path.join(root, 'messy.css'));
+    unlinkSync(path.join(root, 'index.html'));
+    await page.getByRole('button', { name: 'Read again' }).click();
+    await page.waitForSelector('.ui-spec-banner[data-tone="blue"]');
+    assert.match(await page.locator('.ui-spec-banner').textContent(), /No user interface found/u);
+    assert.deepEqual(errors, []);
+  },
+);
+
+void test('Delamain links its rules and its own design spec both ways', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui');
+  await page.locator('.ui-head a[href="#ui/spec"]').click();
+  await page.waitForSelector('.ui-spec-banner');
+  await page.locator('.ui-head a[href="#ui"]').click();
+  await page.waitForSelector('.ui .ui-assets');
   assert.deepEqual(errors, []);
 });

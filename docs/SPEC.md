@@ -897,6 +897,8 @@ The audit says "16 colours pass in light and dark", or how many checks fail, in 
 
 The theme switch (**System**, **Light**, **Dark**) sets the theme of the whole app, and the app keeps it in the browser (`webui.theme`). System follows the theme of the machine.
 
+**Design spec** (`#ui/spec`). The rules above are Delamain's own. For any other repo (`webui.self` is false: the `package.json` of the repo is not delamain's) the UI view is the design spec of that repo, read from its code by `skills/design-spec/spec.mjs` on the viewed branch (`GET /design-spec`, kept per branch and commit; **Read again** is `POST /design-spec`). The head has the title, the name of the repo and **Read again**; on delamain it links back to the rules (`#ui`), and the rules link to it (**Design spec**). Then a banner: the verdict (clean in blue, needs work in amber, failing or unreadable in red with `role="alert"`, unstyled or no interface in blue), the grade, the failing checks, the gate that capped the score and the first three next steps. Under it the report: the grade of each check, the failure points with file and line, the next steps and the spec as tables (stacks, tokens, themes, type, space, components, colour use, and for a command line its colours, glyphs and `NO_COLOR`). `delamain design <repo>` writes the same report and spec to `<repo>/docs/design`.
+
 ### 5.16 Home: the first page of a repo
 
 The Home view (`#home`) is the page the app opens on, and the page of an address with no view. It welcomes the owner with a chat and tells the state of the repo; it manages nothing. Each thing it names is managed in its own view.
