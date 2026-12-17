@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { TREES_DIR, TREES_KEPT, dropTrees, treeOf } from './webui-tree.mjs';
+import { TREES_DIR, TREES_KEPT, dropTrees, sweepTrees, treeOf, treesOf } from './webui-tree.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -82,5 +82,29 @@ test(`only ${TREES_KEPT} trees are kept for a repo, and dropTrees removes them`,
   assert.ok(dirs.slice(1).every((dir) => existsSync(dir)));
   await dropTrees(root);
   assert.ok(dirs.every((dir) => !existsSync(dir)));
+  assert.equal(existsSync(path.dirname(dirs[1])), false, 'the folder of this server goes too');
   assert.equal(gitIn(root, 'worktree', 'list', '--porcelain').match(/^worktree /gmu).length, 1);
+});
+
+test('the trees of this server sit in a folder of its own process, and sweepTrees removes those of a server that has ended', async (t) => {
+  const root = await repo(t, 2);
+  const mine = await treeOf(root, 'side1');
+  assert.equal(path.dirname(mine.root), path.join(treesOf(root), String(process.pid)));
+  const ended = path.join(treesOf(root), '999999999', 'left');
+  mkdirSync(path.dirname(ended), { recursive: true });
+  gitIn(root, 'worktree', 'add', '--detach', '--quiet', ended, 'side2');
+  const stray = path.join(treesOf(root), 'not-a-pid');
+  mkdirSync(stray, { recursive: true });
+  const asked = [];
+  await sweepTrees(root, {
+    alive: (pid) => {
+      asked.push(pid);
+      return false;
+    },
+  });
+  assert.deepEqual(asked, [999999999], 'this server is never asked about, and a folder that is no pid is left');
+  assert.equal(existsSync(ended), false);
+  assert.equal(existsSync(mine.root), true);
+  assert.equal(existsSync(stray), true);
+  assert.equal(gitIn(root, 'worktree', 'list', '--porcelain').match(/^worktree /gmu).length, 2);
 });

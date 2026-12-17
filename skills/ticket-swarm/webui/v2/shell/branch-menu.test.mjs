@@ -15,6 +15,7 @@ import {
   drawBranchMenu,
   viewedBranch,
 } from './branch-menu.mjs';
+import { VIEWS } from './router.mjs';
 
 function storage(chosen = null) {
   const kept = new Map(chosen ? [[BRANCH_KEY, chosen]] : []);
@@ -193,4 +194,22 @@ void test('the button of the strip goes back to the checked-out branch and redra
   back.fire('click');
   assert.equal(kept.getItem(BRANCH_KEY), null);
   assert.equal(changed, 1);
+});
+
+void test('every view of the router has the strip on another branch, by its own name, and none on the checkout', () => {
+  for (const view of VIEWS) {
+    const strip = document.createElement('div');
+    drawBranchNote(strip, head, view, { storage: storage() });
+    assert.equal(strip.hidden, true, `${view} on the checkout`);
+    drawBranchNote(strip, head, view, { storage: storage('main') });
+    assert.equal(strip.hidden, false, `${view} on main`);
+    assert.equal(strip.dataset.follows, String(FOLLOWING.has(view)), view);
+    assert.doesNotMatch(wordsOf(strip), /^This view/u, `${view} is named`);
+    assert.ok(
+      strip.all().some((el) => el.tagName?.toLowerCase() === 'button'),
+      `${view} has the way back`,
+    );
+    drawBranchNote(strip, head, view, { storage: storage('feat/x') });
+    assert.equal(strip.hidden, true, `${view} with the checked-out branch chosen`);
+  }
 });
