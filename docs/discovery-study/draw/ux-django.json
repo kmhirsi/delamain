@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "django", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:39:19.518Z",
+  "rows": [
+    {
+      "createdAt": "2020-02-29T19:38:11Z",
+      "defaultBranch": "master",
+      "description": "Firmware upgrade solution for OpenWRT with possibility to add support for other embedded OSes. Provides features like automatic retry for network failures, mass upgrades, REST API and more.",
+      "fullName": "openwisp/openwisp-firmware-upgrader",
+      "isFork": false,
+      "language": "Python",
+      "size": 71988,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2024-08-27T21:47:35Z",
+      "defaultBranch": "main",
+      "description": "Your gateway to OWASP. Discover, engage, and help shape the future!",
+      "fullName": "OWASP/Nest",
+      "isFork": false,
+      "language": "Python",
+      "size": 1063304,
+      "stargazersCount": 511
+    },
+    {
+      "createdAt": "2016-08-10T15:39:45Z",
+      "defaultBranch": "master",
+      "description": "Server application to serve U.S. federal spending data via a RESTful API",
+      "fullName": "fedspendingtransparency/usaspending-api",
+      "isFork": false,
+      "language": "Python",
+      "size": 107100,
+      "stargazersCount": 477
+    },
+    {
+      "createdAt": "2016-01-11T20:04:17Z",
+      "defaultBranch": "dev/8.2.x",
+      "description": "Arches is a web platform for creating, managing, & visualizing geospatial data.  Arches was inspired by the needs of the Cultural Heritage community, particularly the widespread need of organizations to build & manage cultural heritage inventories",
+      "fullName": "archesproject/arches",
+      "isFork": false,
+      "language": "Python",
+      "size": 240962,
+      "stargazersCount": 298
+    },
+    {
+      "createdAt": "2020-12-23T21:06:13Z",
+      "defaultBranch": "main",
+      "description": "The high-performance, Django-native application server. Zero-config production readiness, edge defense, and native asset serving for Docker, Cloud, and   Kubernetes.",
+      "fullName": "django-hurricane/django-hurricane",
+      "isFork": false,
+      "language": "Python",
+      "size": 6384,
+      "stargazersCount": 123
+    },
+    {
+      "createdAt": "2025-03-17T05:35:01Z",
+      "defaultBranch": "main",
+      "description": "hypequery - The analytics layer for ClickHouse",
+      "fullName": "hypequery/hypequery",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 30723,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2016-10-23T00:15:50Z",
+      "defaultBranch": "master",
+      "description": ":date: Simple alternative to Doodle polls and scheduling (Python, Django, TypeScript, React, MUI)",
+      "fullName": "hartwork/jawanndenn",
+      "isFork": false,
+      "language": "Python",
+      "size": 13999,
+      "stargazersCount": 205
+    },
+    {
+      "createdAt": "2026-11-26T21:27:59Z",
+      "defaultBranch": "main",
+      "description": "Elden Ring ESP: Tactical Overlay for Informed Play",
+      "fullName": "576boralo1545-byte/elden-ring-esp",
+      "isFork": false,
+      "language": "HTML",
+      "size": 484,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2017-05-30T08:25:24Z",
+      "defaultBranch": "master",
+      "description": "Network topology collector and visualizer. Collects network topology data from dynamic mesh routing protocols or other popular networking software like OpenVPN, allows to visualize the network graph, save daily snapshots that can be viewed in the future and more.",
+      "fullName": "openwisp/openwisp-network-topology",
+      "isFork": false,
+      "language": "Python",
+      "size": 41334,
+      "stargazersCount": 277
+    },
+    {
+      "createdAt": "2011-12-21T16:57:58Z",
+      "defaultBranch": "main",
+      "description": "LFS (Lightning Fast Shop) is an open source online shop built on Python and Django.",
+      "fullName": "diefenbach/django-lfs",
+      "isFork": false,
+      "language": "Python",
+      "size": 141499,
+      "stargazersCount": 640
+    },
+    {
+      "createdAt": "2026-07-12T19:37:45Z",
+      "defaultBranch": "main",
+      "description": "ER diagrams, N+1 detection, schema drift & migration-risk linting for Django, SQLAlchemy, Prisma, Drizzle, Rails, EF Core, TypeORM, Sequelize, GORM, JPA and Laravel. VS Code, CLI and MCP server. Static analysis: no database, no app boot. Free & MIT.",
+      "fullName": "FROWNINGdev/orm-lens",
+      "isFork": false,
+      "language": "Python",
+      "size": 6224,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2013-05-21T15:53:37Z",
+      "defaultBranch": "develop",
+      "description": "Facilitating Open Science",
+      "fullName": "CenterForOpenScience/osf.io",
+      "isFork": false,
+      "language": "Python",
+      "size": 229366,
+      "stargazersCount": 735
+    },
+    {
+      "createdAt": "2025-08-11T11:32:41Z",
+      "defaultBranch": "main",
+      "description": "Open-source event management, ticketing and membership platform for communities, clubs, independent venues and independent artists.",
+      "fullName": "letsrevel/revel-backend",
+      "isFork": false,
+      "language": "Python",
+      "size": 59008,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2018-05-04T14:16:19Z",
+      "defaultBranch": "main",
+      "description": "Open Legal Data Platform",
+      "fullName": "openlegaldata/oldp",
+      "isFork": false,
+      "language": "Python",
+      "size": 121924,
+      "stargazersCount": 166
+    },
+    {
+      "createdAt": "2020-05-27T20:45:08Z",
+      "defaultBranch": "main",
+      "description": "naked blogging platform",
+      "fullName": "mataroablog/mataroa",
+      "isFork": false,
+      "language": "Python",
+      "size": 2392,
+      "stargazersCount": 376
+    },
+    {
+      "createdAt": "2013-08-04T17:26:12Z",
+      "defaultBranch": "master",
+      "description": "MuckRock's source code - Please report bugs, issues and feature requests to info@muckrock.com. Security disclosures should be reported to security@muckrock.com.",
+      "fullName": "MuckRock/muckrock",
+      "isFork": false,
+      "language": "Python",
+      "size": 51888,
+      "stargazersCount": 127
+    },
+    {
+      "createdAt": "2020-06-02T12:32:17Z",
+      "defaultBranch": "main",
+      "description": "A framework to build Slack apps using Python",
+      "fullName": "slackapi/bolt-python",
+      "isFork": false,
+      "language": "Python",
+      "size": 13038,
+      "stargazersCount": 1340
+    },
+    {
+      "createdAt": "2014-08-15T04:59:41Z",
+      "defaultBranch": "dev",
+      "description": "TJ Intranet 3",
+      "fullName": "tjcsl/ion",
+      "isFork": false,
+      "language": "Python",
+      "size": 343109,
+      "stargazersCount": 114
+    },
+    {
+      "createdAt": "2016-12-06T13:23:38Z",
+      "defaultBranch": "main",
+      "description": "The core library for the e-participation projects by Liquid Democracy ",
+      "fullName": "liqd/adhocracy4",
+      "isFork": false,
+      "language": "Python",
+      "size": 52385,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2024-01-03T09:08:16Z",
+      "defaultBranch": "main",
+      "description": "Self-care mailbox management application built with Django and React.",
+      "fullName": "suitenumerique/people",
+      "isFork": false,
+      "language": "Python",
+      "size": 6764,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2025-01-29T08:11:14Z",
+      "defaultBranch": "main",
+      "description": "A collaborative file sharing and document management platform that scales. Built with Django and React.",
+      "fullName": "suitenumerique/drive",
+      "isFork": false,
+      "language": "Python",
+      "size": 26126,
+      "stargazersCount": 501
+    },
+    {
+      "createdAt": "2015-08-25T13:35:28Z",
+      "defaultBranch": "10.0",
+      "description": "A library for event sourcing in Python.",
+      "fullName": "pyeventsourcing/eventsourcing",
+      "isFork": false,
+      "language": "Python",
+      "size": 14713,
+      "stargazersCount": 1694
+    },
+    {
+      "createdAt": "2016-08-03T22:34:19Z",
+      "defaultBranch": "main",
+      "description": "Celery Periodic Tasks backed by the Django ORM",
+      "fullName": "celery/django-celery-beat",
+      "isFork": false,
+      "language": "Python",
+      "size": 1000,
+      "stargazersCount": 1959
+    },
+    {
+      "createdAt": "2020-09-01T14:33:21Z",
+      "defaultBranch": "master",
+      "description": "Watcher - Open Source AI-powered Cyber Threat Intelligence & Hunting Platform. Developed with Django & React.",
+      "fullName": "thalesgroup-cert/Watcher",
+      "isFork": false,
+      "language": "Python",
+      "size": 146047,
+      "stargazersCount": 1537
+    },
+    {
+      "createdAt": "2018-07-29T17:08:50Z",
+      "defaultBranch": "master",
+      "description": "PEP-484 stubs for Django",
+      "fullName": "typeddjango/django-stubs",
+      "isFork": false,
+      "language": "Python",
+      "size": 12107,
+      "stargazersCount": 1986
+    },
+    {
+      "createdAt": "2025-10-09T08:53:53Z",
+      "defaultBranch": "master",
+      "description": "Modern REST framework for Django with types and async support!",
+      "fullName": "wemake-services/django-modern-rest",
+      "isFork": false,
+      "language": "Python",
+      "size": 15129,
+      "stargazersCount": 1585
+    },
+    {
+      "createdAt": "2021-03-23T18:21:41Z",
+      "defaultBranch": "main",
+      "description": "Free and open source code of the https://tournesol.app platform. Meet the community on Discord https://discord.gg/WvcSG55Bf3",
+      "fullName": "tournesol-app/tournesol",
+      "isFork": false,
+      "language": "Python",
+      "size": 104429,
+      "stargazersCount": 383
+    },
+    {
+      "createdAt": "2016-12-27T09:46:14Z",
+      "defaultBranch": "master",
+      "description": "Network and WiFi controller: provisioning, configuration management and updates, (pull via openwisp-config or push via SSH), x509 PKI management and more. Mainly OpenWRT, but designed to work also on other systems.",
+      "fullName": "openwisp/openwisp-controller",
+      "isFork": false,
+      "language": "Python",
+      "size": 55846,
+      "stargazersCount": 832
+    },
+    {
+      "createdAt": "2017-03-28T21:37:45Z",
+      "defaultBranch": "master",
+      "description": "Official MAAS repository. Bugs are tracked on Launchpad: https://bugs.launchpad.net/maas",
+      "fullName": "canonical/maas",
+      "isFork": false,
+      "language": "Python",
+      "size": 246954,
+      "stargazersCount": 520
+    },
+    {
+      "createdAt": "2018-02-05T22:31:04Z",
+      "defaultBranch": "main",
+      "description": "pythondiscord.com - A Django and Bulma web application.",
+      "fullName": "python-discord/site",
+      "isFork": false,
+      "language": "Python",
+      "size": 35713,
+      "stargazersCount": 650
+    },
+    {
+      "createdAt": "2017-08-26T17:05:35Z",
+      "defaultBranch": "main",
+      "description": "The w3develops.org open source codebase - Learn, build, and meetup with other developers on  DISCORD https://discord.gg/WphGvTT and YOUTUBE https://youtube.com/w3develops",
+      "fullName": "w3develops/w3Develops",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 37742,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2013-05-06T12:17:21Z",
+      "defaultBranch": "master",
+      "description": "Paths management for National Parks and Tourism organizations",
+      "fullName": "GeotrekCE/Geotrek-admin",
+      "isFork": false,
+      "language": "Python",
+      "size": 119204,
+      "stargazersCount": 154
+    },
+    {
+      "createdAt": "2018-08-06T08:11:09Z",
+      "defaultBranch": "master",
+      "description": "IP address space administration module of OpenWISP",
+      "fullName": "openwisp/openwisp-ipam",
+      "isFork": false,
+      "language": "Python",
+      "size": 36599,
+      "stargazersCount": 130
+    },
+    {
+      "createdAt": "2011-02-19T11:25:51Z",
+      "defaultBranch": "main",
+      "description": "Mozilla's Localization Platform",
+      "fullName": "mozilla/pontoon",
+      "isFork": false,
+      "language": "Python",
+      "size": 53816,
+      "stargazersCount": 1684
+    },
+    {
+      "createdAt": "2020-06-03T18:51:38Z",
+      "defaultBranch": "main",
+      "description": "Legal tool (licenses, public domain dedication, etc.) management application for Creative Commons",
+      "fullName": "creativecommons/cc-legal-tools-app",
+      "isFork": false,
+      "language": "Python",
+      "size": 28107,
+      "stargazersCount": 226
+    },
+    {
+      "createdAt": "2015-10-28T15:13:14Z",
+      "defaultBranch": "main",
+      "description": "The OpenStax CMS, built using Wagtail on top of Django.",
+      "fullName": "openstax/openstax-cms",
+      "isFork": false,
+      "language": "Python",
+      "size": 13116,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2020-05-06T21:37:14Z",
+      "defaultBranch": "main",
+      "description": "A tool to automatically fix Django deprecations.",
+      "fullName": "browniebroke/django-codemod",
+      "isFork": false,
+      "language": "Python",
+      "size": 3909,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2023-05-10T09:33:48Z",
+      "defaultBranch": "2.0",
+      "description": "Horilla is a free and open source HR software.",
+      "fullName": "horilla/horilla-hr",
+      "isFork": false,
+      "language": "Python",
+      "size": 148826,
+      "stargazersCount": 1568
+    },
+    {
+      "createdAt": "2021-07-12T18:23:55Z",
+      "defaultBranch": "master",
+      "description": "HTML template formatter and linter for Django, Jinja, Twig, Nunjucks, Handlebars, Mustache, Liquid, Go templates, Angular, Tera, Askama and Mako. Formats markup and template syntax together, and lints for accessibility, correctness and style. CLI, language server (LSP), pre-commit hook, VS Code and Zed extensions, and plugins for AI coding agents.",
+      "fullName": "djlint/djLint",
+      "isFork": false,
+      "language": "Python",
+      "size": 46487,
+      "stargazersCount": 969
+    },
+    {
+      "createdAt": "2025-10-09T01:30:13Z",
+      "defaultBranch": "main",
+      "description": "A versatile, production-ready Django project template for any use case  Build SaaS applications, API backends, web apps, or internal tools with one template.",
+      "fullName": "CuriousLearner/django-keel",
+      "isFork": false,
+      "language": "Jinja",
+      "size": 828,
+      "stargazersCount": 382
+    },
+    {
+      "createdAt": "2020-03-30T10:41:05Z",
+      "defaultBranch": "dev",
+      "description": "Humanitarian platform to help people help people",
+      "fullName": "melizeche/ayudapy",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2284,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2019-02-13T19:57:53Z",
+      "defaultBranch": "master",
+      "description": "A Django app to support phone number verification using security code / One-Time-Password (OTP) sent via SMS.",
+      "fullName": "CuriousLearner/django-phone-verify",
+      "isFork": false,
+      "language": "Python",
+      "size": 451,
+      "stargazersCount": 292
+    },
+    {
+      "createdAt": "2016-06-03T16:49:16Z",
+      "defaultBranch": "master",
+      "description": " :convenience_store: App Store for Nextcloud",
+      "fullName": "nextcloud/appstore",
+      "isFork": false,
+      "language": "Python",
+      "size": 1050675,
+      "stargazersCount": 409
+    },
+    {
+      "createdAt": "2017-03-06T17:41:34Z",
+      "defaultBranch": "master",
+      "description": "Implementation of user management and multi-tenancy for OpenWISP",
+      "fullName": "openwisp/openwisp-users",
+      "isFork": false,
+      "language": "Python",
+      "size": 2918,
+      "stargazersCount": 189
+    },
+    {
+      "createdAt": "2012-10-27T00:55:12Z",
+      "defaultBranch": "develop",
+      "description": "Debating tournament tabulation software for British Parliamentary and a variety of two-team parliamentary formats",
+      "fullName": "TabbycatDebate/tabbycat",
+      "isFork": false,
+      "language": "Python",
+      "size": 65033,
+      "stargazersCount": 325
+    },
+    {
+      "createdAt": "2026-07-14T16:49:50Z",
+      "defaultBranch": "main",
+      "description": "Lightweight self-hosted application monitoring for small servers. Spring Boot, Express, Fastify, NestJS, Django, FastAPI, Flask, and more. SQLite-backed history, built-in dashboards, and alerts. No Prometheus/Grafana stack required.",
+      "fullName": "PVRLabs/statlite",
+      "isFork": false,
+      "language": "Go",
+      "size": 7350,
+      "stargazersCount": 335
+    },
+    {
+      "createdAt": "2026-05-11T21:39:33Z",
+      "defaultBranch": "main",
+      "description": "Open-source, self-hostable social listening.",
+      "fullName": "obris-dev/openmagpie",
+      "isFork": false,
+      "language": "Python",
+      "size": 12690,
+      "stargazersCount": 128
+    },
+    {
+      "createdAt": "2025-08-14T05:44:02Z",
+      "defaultBranch": "main",
+      "description": "Source code for pytogether.org — A fully browser-based collaborative IDE with real-time editing, live drawing, and voice chat.",
+      "fullName": "SJRiz/pytogether",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 9265,
+      "stargazersCount": 261
+    },
+    {
+      "createdAt": "2024-04-21T17:29:55Z",
+      "defaultBranch": "main",
+      "description": "A fast, HTML aware, Django template formatter and linter, written in Rust.",
+      "fullName": "UnknownPlatypus/djangofmt",
+      "isFork": false,
+      "language": "Rust",
+      "size": 20777,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2021-12-14T23:01:24Z",
+      "defaultBranch": "main",
+      "description": "Automatically reload your browser in development.",
+      "fullName": "adamchainz/django-browser-reload",
+      "isFork": false,
+      "language": "Python",
+      "size": 1207,
+      "stargazersCount": 674
+    }
+  ]
+}

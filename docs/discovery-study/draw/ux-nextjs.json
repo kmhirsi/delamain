@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "nextjs", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:36:51.439Z",
+  "rows": [
+    {
+      "createdAt": "2026-10-02T10:34:41Z",
+      "defaultBranch": "main",
+      "description": "Flowplan is an open-source workspace for documents, databases, whiteboards, chat and calls – self-hosted in one container or hosted in Germany.",
+      "fullName": "yannicschuller/flowplan",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 166469,
+      "stargazersCount": 363
+    },
+    {
+      "createdAt": "2026-08-03T10:25:30Z",
+      "defaultBranch": "master",
+      "description": "Self-hosted restaurant POS with tables, kitchen display, reservations, QR ordering, loyalty and local-network operation.",
+      "fullName": "Raktim94/orderrestro",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 70012,
+      "stargazersCount": 342
+    },
+    {
+      "createdAt": "2026-06-27T16:16:03Z",
+      "defaultBranch": "main",
+      "description": "Open-source local visual editor for Vite (React, Vue, Svelte, Astro, HTML) & Next.js. Edit live UI and Tailwind CSS visually, write splice-only AST diffs to source, with an 18-tool MCP server for Claude Code & Cursor.",
+      "fullName": "SrivarsanK/Glide",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 19698,
+      "stargazersCount": 249
+    },
+    {
+      "createdAt": "2026-03-30T09:04:43Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted OSINT platform. Point it at a domain, IP, email, phone or username and 26 modules run in parallel: WHOIS, DNS, threat intel, breaches, username search. One dashboard, an exposure score, an entity graph, HTML and PDF reports.",
+      "fullName": "NovaCode37/Prism-platform",
+      "isFork": false,
+      "language": "Python",
+      "size": 17662,
+      "stargazersCount": 247
+    },
+    {
+      "createdAt": "2026-01-09T23:26:53Z",
+      "defaultBranch": "main",
+      "description": "AI Kanban & Development Environment. Orchestrate multiple agents, review changes, open PRs. Multi-provider, self-hostable, no telemetry.",
+      "fullName": "kdlbs/kandev",
+      "isFork": false,
+      "language": "Go",
+      "size": 438033,
+      "stargazersCount": 1301
+    },
+    {
+      "createdAt": "2026-08-24T12:44:40Z",
+      "defaultBranch": "main",
+      "description": "Open-source ASO tool and keyword rank tracker for the App Store and Google Play. Try asobeast.com free for 7 days or self-host with Docker (AGPL-3.0). Built-in MCP server.",
+      "fullName": "AsoBeast/asobeast",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 45364,
+      "stargazersCount": 266
+    },
+    {
+      "createdAt": "2021-12-14T16:53:48Z",
+      "defaultBranch": "main",
+      "description": "Official JavaScript repository for Clerk authentication",
+      "fullName": "clerk/javascript",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 495861,
+      "stargazersCount": 1790
+    },
+    {
+      "createdAt": "2024-07-27T11:01:17Z",
+      "defaultBranch": "dev",
+      "description": "Open-source AI real estate assistant: RAG + vector search over your own listings, 18 LLM providers, FastAPI + Next.js. Run it on your own server with Docker, or try the live demo.",
+      "fullName": "AleksNeStu/ai-real-estate-assistant",
+      "isFork": false,
+      "language": "Python",
+      "size": 85365,
+      "stargazersCount": 334
+    },
+    {
+      "createdAt": "2024-08-27T21:47:35Z",
+      "defaultBranch": "main",
+      "description": "Your gateway to OWASP. Discover, engage, and help shape the future!",
+      "fullName": "OWASP/Nest",
+      "isFork": false,
+      "language": "Python",
+      "size": 1063304,
+      "stargazersCount": 511
+    },
+    {
+      "createdAt": "2022-02-01T14:34:38Z",
+      "defaultBranch": "master",
+      "description": "一隻全中文的機器人，並結合了音樂系統、RPG、動態語音頻道、跨群聊天等功能，讓 Discord 不再只是聊天軟體",
+      "fullName": "yeecord/website",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 52785,
+      "stargazersCount": 159
+    },
+    {
+      "createdAt": "2026-04-28T03:58:47Z",
+      "defaultBranch": "main",
+      "description": "Open-source adaptive math learning engine: 3,015 concepts, generated problems, mastery gating and FSRS spaced review. Go + Next.js, self-hostable.",
+      "fullName": "mathua-com/mathua",
+      "isFork": false,
+      "language": "Go",
+      "size": 52825,
+      "stargazersCount": 459
+    },
+    {
+      "createdAt": "2023-07-06T22:25:52Z",
+      "defaultBranch": "main",
+      "description": "The open-source, AI-native CRM you can self-host. CRM, projects, invoicing, documents, email and an MCP server for AI agents. Next.js + PostgreSQL.",
+      "fullName": "pdovhomilja/nextcrm-app",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 15222,
+      "stargazersCount": 756
+    },
+    {
+      "createdAt": "2026-11-11T12:09:00Z",
+      "defaultBranch": "main",
+      "description": "Central telefônica open source operada por agentes de IA. Atende, executa ferramentas durante a ligação, consulta um humano e segue trabalhando depois que a chamada termina. Self-hosted.",
+      "fullName": "DeskLabs-OpenSource/DeskVoice",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 12003,
+      "stargazersCount": 209
+    },
+    {
+      "createdAt": "2026-12-01T10:15:14Z",
+      "defaultBranch": "main",
+      "description": "AI App Builder: Ideas into Web Apps with AI",
+      "fullName": "tobitears/ai-app-builder",
+      "isFork": false,
+      "language": "HTML",
+      "size": 5423,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2022-08-05T12:38:15Z",
+      "defaultBranch": "main",
+      "description": "Free GitHub-powered beautiful status page utilizing GitHub Pages, Actions, and Issues for real-time updates and incident management. Make sure to share love by giving it a star.🌟",
+      "fullName": "mehatab/fettle",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 11828,
+      "stargazersCount": 282
+    },
+    {
+      "createdAt": "2025-01-30T16:45:53Z",
+      "defaultBranch": "main",
+      "description": "Turn your goal into a daily learning plan",
+      "fullName": "zoonk/zoonk",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 493415,
+      "stargazersCount": 161
+    },
+    {
+      "createdAt": "2017-05-12T17:47:28Z",
+      "defaultBranch": "master",
+      "description": "AsyncAPI specification website",
+      "fullName": "asyncapi/website",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 145419,
+      "stargazersCount": 724
+    },
+    {
+      "createdAt": "2026-02-06T17:16:38Z",
+      "defaultBranch": "main",
+      "description": "Web management dashboard for CLIProxyAPI — config sync, OAuth providers, monitoring, and more",
+      "fullName": "itsmylife44/cliproxyapi-dashboard",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 40844,
+      "stargazersCount": 292
+    },
+    {
+      "createdAt": "2026-06-28T20:12:54Z",
+      "defaultBranch": "main",
+      "description": "Next.js MangaDex CBZ Reader & Downloader 2026",
+      "fullName": "ubedshah/manga-vault-nexus",
+      "isFork": false,
+      "language": "HTML",
+      "size": 2279,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2021-02-21T12:49:01Z",
+      "defaultBranch": "dev",
+      "description": "Youtube-based online study space! You can enter the study-room by using command in youtube live chat.",
+      "fullName": "kani3camp/youtube-study-space",
+      "isFork": false,
+      "language": "Go",
+      "size": 469587,
+      "stargazersCount": 183
+    },
+    {
+      "createdAt": "2026-08-28T16:30:26Z",
+      "defaultBranch": "main",
+      "description": "Vicoa is the agentic IDE for running a team of coding agents from desktop, mobile, VPS. Open-source, self-hostable.",
+      "fullName": "vicoa-ai/vicoa",
+      "isFork": false,
+      "language": "Python",
+      "size": 55547,
+      "stargazersCount": 565
+    },
+    {
+      "createdAt": "2026-06-28T20:32:37Z",
+      "defaultBranch": "main",
+      "description": "The Ultimate Self-Hosted Media Manager 2026: Automate Downloads, Metadata & Sync Anywhere",
+      "fullName": "RobinDoom/omni-verse-reader",
+      "isFork": false,
+      "language": "HTML",
+      "size": 3183,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-05-12T16:56:23Z",
+      "defaultBranch": "master",
+      "description": "Self-hostable AGPL workspace where humans and AI agents share chat, tasks, knowledge, approvals, and MCP context.",
+      "fullName": "Maneek21/Deft",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 90986,
+      "stargazersCount": 555
+    },
+    {
+      "createdAt": "2026-06-11T15:44:03Z",
+      "defaultBranch": "master",
+      "description": "Dynamic Movie & TV Poster Generator for Stremio & Media Centers",
+      "fullName": "Eful97/Pictorium",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 169290,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2026-12-06T11:04:59Z",
+      "defaultBranch": "main",
+      "description": "Winkfold avatar studio and SVG avatar library",
+      "fullName": "AdityaKodez/winkfold",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1754,
+      "stargazersCount": 387
+    },
+    {
+      "createdAt": "2026-07-28T19:01:49Z",
+      "defaultBranch": "main",
+      "description": "Create amazing GitHub profile READMEs with a visual editor, customizable widgets, real-time preview, and custom export.",
+      "fullName": "Igorcbraz/GitAscii",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 79034,
+      "stargazersCount": 386
+    },
+    {
+      "createdAt": "2022-04-13T11:54:07Z",
+      "defaultBranch": "dev",
+      "description": "Safe{Wallet} – smart account wallet",
+      "fullName": "safe-global/safe-wallet-monorepo",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 185063,
+      "stargazersCount": 605
+    },
+    {
+      "createdAt": "2020-12-16T08:21:38Z",
+      "defaultBranch": "master",
+      "description": "Charity platform https://podkrepi.bg Docs https://docs.podkrepi.bg",
+      "fullName": "podkrepi-bg/frontend",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 93131,
+      "stargazersCount": 191
+    },
+    {
+      "createdAt": "2026-11-30T18:37:41Z",
+      "defaultBranch": "main",
+      "description": "AI Site Cloner: Pixel-Accurate Next.js Replication with Spec-Gated AI Builders",
+      "fullName": "ammarkassabli/ai-site-cloner",
+      "isFork": false,
+      "language": "HTML",
+      "size": 428,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2018-05-18T14:59:42Z",
+      "defaultBranch": "latest",
+      "description": "The BBC's Open Source Web Application. Contributions welcome! Used on some of our biggest websites, e.g.",
+      "fullName": "bbc/simorgh",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 10857243,
+      "stargazersCount": 1719
+    },
+    {
+      "createdAt": "2026-06-28T20:03:41Z",
+      "defaultBranch": "main",
+      "description": "Ultimate AI Fitness Coach PWA 2026: Iron Mike Workout & Smart Recipe Agent",
+      "fullName": "shadowlzt/ironclaw-ai-vision",
+      "isFork": false,
+      "language": "HTML",
+      "size": 2644,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-11-30T18:55:32Z",
+      "defaultBranch": "main",
+      "description": "Open Higgsfield AI Generator: Unified AI Image and Video Creation",
+      "fullName": "Dayaalamfarab1/open-higgsfield-ai-generator",
+      "isFork": false,
+      "language": "HTML",
+      "size": 447,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2026-07-21T19:31:21Z",
+      "defaultBranch": "main",
+      "description": "MMD design, rendering and sharing, powered by WebGPU",
+      "fullName": "AmyangXYZ/reze-design",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 91065,
+      "stargazersCount": 135
+    },
+    {
+      "createdAt": "2024-12-09T03:44:58Z",
+      "defaultBranch": "main",
+      "description": "Open-source ManyChat alternative, built for AI. Omnichannel marketing across WhatsApp, TikTok, Facebook, Instagram, Telegram, Zalo, Email, API, and Webchat 🤖",
+      "fullName": "ChatbotXIO/ChatbotX",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 149938,
+      "stargazersCount": 1424
+    },
+    {
+      "createdAt": "2022-05-29T12:48:26Z",
+      "defaultBranch": "main",
+      "description": "💐 Open source content publishing for the AI age. Turn your markdown, html, pdf, docx's into websites, docs, wikis and websites in seconds.",
+      "fullName": "flowershow/flowershow",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 508270,
+      "stargazersCount": 1122
+    },
+    {
+      "createdAt": "2021-10-22T09:02:45Z",
+      "defaultBranch": "main",
+      "description": "⚡ Fetching and realtime data exchange framework.",
+      "fullName": "BetterTyped/hyper-fetch",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 200832,
+      "stargazersCount": 1358
+    },
+    {
+      "createdAt": "2022-02-16T16:05:30Z",
+      "defaultBranch": "main",
+      "description": "The TypeScript implementation of Connect: Protobuf RPC that works.",
+      "fullName": "connectrpc/connect-es",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 9750,
+      "stargazersCount": 1849
+    },
+    {
+      "createdAt": "2026-03-19T09:16:29Z",
+      "defaultBranch": "main",
+      "description": "CRM to follow up on every client conversation: LinkedIn and email beside each client, dated next steps, MCP for Claude and ChatGPT, self-hostable core.",
+      "fullName": "customermates/customermates",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1090924,
+      "stargazersCount": 225
+    },
+    {
+      "createdAt": "2026-06-26T09:02:14Z",
+      "defaultBranch": "main",
+      "description": "Discover the best developers — and become one. Drop a GitHub handle for a 0–100 value & trust score in 30s: see your gaps, discover top devs, get found. Exposes PR farmers, AI bots & fork-hoarders. Deterministic scoring, self-hostable.",
+      "fullName": "FindAny/ghfind",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 28157,
+      "stargazersCount": 310
+    },
+    {
+      "createdAt": "2025-08-09T23:17:29Z",
+      "defaultBranch": "main",
+      "description": "Find and fix vulnerabilities by chatting with AI",
+      "fullName": "hackerai-tech/hackerai",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 63260,
+      "stargazersCount": 897
+    },
+    {
+      "createdAt": "2026-11-02T17:22:31Z",
+      "defaultBranch": "main",
+      "description": "Every hack, exploit and breach, live: new vulnerabilities, active exploits and breaches on one globe, with sources and one-click fixes.",
+      "fullName": "yorkeccak/globalhackmap",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4333,
+      "stargazersCount": 291
+    },
+    {
+      "createdAt": "2021-03-10T15:01:47Z",
+      "defaultBranch": "develop",
+      "description": "Rock climbing route catalog (openbeta.io)",
+      "fullName": "OpenBeta/open-tacos",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 25492,
+      "stargazersCount": 247
+    },
+    {
+      "createdAt": "2019-01-01T12:09:41Z",
+      "defaultBranch": "next",
+      "description": "Homepage & blog",
+      "fullName": "franky47/francoisbest.com",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 64293,
+      "stargazersCount": 234
+    },
+    {
+      "createdAt": "2025-04-25T14:35:23Z",
+      "defaultBranch": "main",
+      "description": "Open-source web analytics with session replay, error tracking, Core Web Vitals and uptime monitoring in one tool. Cookieless, EU-hosted cloud or self-hosted.",
+      "fullName": "betterlytics/betterlytics",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 41066,
+      "stargazersCount": 202
+    },
+    {
+      "createdAt": "2025-06-23T12:09:58Z",
+      "defaultBranch": "main",
+      "description": "Desktop app that auto-detects a game's engine, extracts the text, translates it with local or cloud AI, and re-applies the patch. 20+ engines, 20+ AI providers, 11 UI languages. Free & source-available, single-player focused.",
+      "fullName": "rouges78/GameStringer",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 100670,
+      "stargazersCount": 150
+    },
+    {
+      "createdAt": "2026-03-13T17:09:26Z",
+      "defaultBranch": "main",
+      "description": "A fast, open-source markdown editor. Graph view, plugin API, themes, Git/WebDAV sync, AI MCP — built on Tauri 2.",
+      "fullName": "thejacedev/Noteriv",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 85611,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2012-12-12T20:00:01Z",
+      "defaultBranch": "master",
+      "description": "Error tracking and logging from Javascript to Rollbar",
+      "fullName": "rollbar/rollbar.js",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 43204,
+      "stargazersCount": 588
+    },
+    {
+      "createdAt": "2026-02-19T23:09:12Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted health tracking PWA for weight, blood pressure, glucose, sleep, mood, medications and cycle, with sync from Apple Health, Withings, WHOOP, Oura, Polar, Garmin, Strava, Google Health and Nightscout, a doctor report PDF and optional AI insights.",
+      "fullName": "MBombeck/HealthLog",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 225402,
+      "stargazersCount": 417
+    },
+    {
+      "createdAt": "2024-01-03T14:35:40Z",
+      "defaultBranch": "main",
+      "description": "Auryn turns your codebases into one codegraph in FalkorDB. Your coding agent queries it over MCP and traces calls across repos and languages, with file and line citations. 16 languages, runs locally, no server needed to start.",
+      "fullName": "FalkorDB/Auryn",
+      "isFork": false,
+      "language": "Python",
+      "size": 13131,
+      "stargazersCount": 480
+    },
+    {
+      "createdAt": "2023-07-29T07:27:43Z",
+      "defaultBranch": "main",
+      "description": "URL Shortening, Link Analytics & QR Code Platform",
+      "fullName": "AmoabaKelvin/ishortn.ink",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1305653,
+      "stargazersCount": 155
+    }
+  ]
+}

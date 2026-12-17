@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "kernel", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:36:01.644Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-19T01:42:24Z",
+      "defaultBranch": "main",
+      "description": "An open-source OS kernel for robotics. It directly controls hardware in kernel space without ROS/DDS middleware, treating each robot as a process for scheduling and isolation. Features a decoupled 3D engine for visualization, serving as an open-source foundation for developers to build upon.",
+      "fullName": "Sky-zixin-yucai/Aevum",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 57224,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2018-04-28T14:58:30Z",
+      "defaultBranch": "master",
+      "description": "Lunatik is a framework for scripting the Linux kernel with Lua.",
+      "fullName": "luainkernel/lunatik",
+      "isFork": false,
+      "language": "Shell",
+      "size": 36273,
+      "stargazersCount": 613
+    },
+    {
+      "createdAt": "2025-10-01T04:15:12Z",
+      "defaultBranch": "main",
+      "description": "Dragonw1nd GKI kernels with Nethunter, KernelSU-Next and SuSFS ; One of the most advanced gkiv2 CI out there :)",
+      "fullName": "nullptr-t-oss/Dragonw1nd-Kernels",
+      "isFork": false,
+      "language": "Python",
+      "size": 30219,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2026-05-16T16:33:50Z",
+      "defaultBranch": "dev",
+      "description": "The AI-friendly C23 compiler for security research, built on LLVM [WIP]",
+      "fullName": "NeverSight/NeverC",
+      "isFork": false,
+      "language": "C",
+      "size": 417623,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2022-06-18T15:38:05Z",
+      "defaultBranch": "main",
+      "description": "A modular and blazing fast runtime security tool for the IoT, powered by eBPF.",
+      "fullName": "exein-io/pulsar",
+      "isFork": false,
+      "language": "Rust",
+      "size": 10721,
+      "stargazersCount": 1071
+    },
+    {
+      "createdAt": "2026-01-06T07:43:00Z",
+      "defaultBranch": "master",
+      "description": "NoMount is a VFS (Virtual File System) path redirection framework for Android kernels.",
+      "fullName": "maxsteeel/nomount",
+      "isFork": false,
+      "language": "C",
+      "size": 2647,
+      "stargazersCount": 853
+    },
+    {
+      "createdAt": "2022-01-20T15:14:55Z",
+      "defaultBranch": "main",
+      "description": "A from-scratch operating system made with love",
+      "fullName": "sasdallas/Ethereal",
+      "isFork": false,
+      "language": "C",
+      "size": 151650,
+      "stargazersCount": 240
+    },
+    {
+      "createdAt": "2017-12-11T16:43:54Z",
+      "defaultBranch": "6.18-main",
+      "description": "Linux kernel 4.14+ for BPI-R2, 5.4+ for R64, 6.1+ for R2Pro and R3, 6.12+ for R4, 6.17+ for R4Pro/R4Lite",
+      "fullName": "frank-w/BPI-Router-Linux",
+      "isFork": false,
+      "language": "C",
+      "size": 4994049,
+      "stargazersCount": 210
+    },
+    {
+      "createdAt": "2022-08-10T10:06:59Z",
+      "defaultBranch": "master",
+      "description": " Custom Linux kernel patches",
+      "fullName": "CachyOS/kernel-patches",
+      "isFork": false,
+      "language": "",
+      "size": 167242,
+      "stargazersCount": 400
+    },
+    {
+      "createdAt": "2026-08-11T20:11:19Z",
+      "defaultBranch": "main",
+      "description": "Native Linux on Apple Silicons (A5 - A13)",
+      "fullName": "rzxvx/Project-Cascadia",
+      "isFork": false,
+      "language": "C",
+      "size": 26814,
+      "stargazersCount": 183
+    },
+    {
+      "createdAt": "2023-02-05T02:19:54Z",
+      "defaultBranch": "main",
+      "description": "The official mirror of the main KolibriOS repository",
+      "fullName": "KolibriOS/kolibrios",
+      "isFork": false,
+      "language": "C",
+      "size": 276090,
+      "stargazersCount": 653
+    },
+    {
+      "createdAt": "2021-05-08T16:44:41Z",
+      "defaultBranch": "trunk",
+      "description": "",
+      "fullName": "0x650/Polaris",
+      "isFork": false,
+      "language": "C",
+      "size": 32976,
+      "stargazersCount": 609
+    },
+    {
+      "createdAt": "2026-03-06T15:11:41Z",
+      "defaultBranch": "main",
+      "description": "A 64-bit operating system built from scratch for modern x86-64 hardware: UEFI boot, a compositing desktop, and a native Win32 API.",
+      "fullName": "rizonesoft/impossible-os",
+      "isFork": false,
+      "language": "C",
+      "size": 93240,
+      "stargazersCount": 823
+    },
+    {
+      "createdAt": "2025-12-18T23:38:31Z",
+      "defaultBranch": "main",
+      "description": "A modern, Linux compatible OS kernel",
+      "fullName": "jgarzik/hk",
+      "isFork": false,
+      "language": "Rust",
+      "size": 19909,
+      "stargazersCount": 359
+    },
+    {
+      "createdAt": "2019-12-30T05:12:39Z",
+      "defaultBranch": "master",
+      "description": "KASLD defeats Linux kernel KASLR from a local process — recovering the virtual and physical memory layout where a leak or side channel allows, and narrowing it to the smallest set of placements the evidence supports otherwise.",
+      "fullName": "bcoles/kasld",
+      "isFork": false,
+      "language": "C",
+      "size": 15827,
+      "stargazersCount": 558
+    },
+    {
+      "createdAt": "2026-02-11T11:00:58Z",
+      "defaultBranch": "master",
+      "description": "decapodlabs.ai - Metacognition for AI agents. A repo-native agent-agnostic governance kernel for bounded, convergent, proof-backed work.",
+      "fullName": "DecapodLabs/decapod",
+      "isFork": false,
+      "language": "Rust",
+      "size": 92666,
+      "stargazersCount": 242
+    },
+    {
+      "createdAt": "2024-07-22T13:39:15Z",
+      "defaultBranch": "master",
+      "description": "CachyOS Packages for Fedora",
+      "fullName": "CachyOS/copr-linux-cachyos",
+      "isFork": false,
+      "language": "Shell",
+      "size": 2112,
+      "stargazersCount": 388
+    },
+    {
+      "createdAt": "2026-02-23T19:41:31Z",
+      "defaultBranch": "main",
+      "description": "Service-aware Linux firewall powered by eBPF/XDP.",
+      "fullName": "Kookiejarz/Auto_XDP",
+      "isFork": false,
+      "language": "Python",
+      "size": 3843,
+      "stargazersCount": 149
+    },
+    {
+      "createdAt": "2014-02-22T22:47:32Z",
+      "defaultBranch": "main",
+      "description": "POK kernel. Safe and secure for safety-critical systems.",
+      "fullName": "pok-kernel/pok",
+      "isFork": false,
+      "language": "C",
+      "size": 3489,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2017-09-05T13:20:30Z",
+      "defaultBranch": "main",
+      "description": "Gramado OS",
+      "fullName": "frednora/gramado",
+      "isFork": false,
+      "language": "C",
+      "size": 14336,
+      "stargazersCount": 654
+    },
+    {
+      "createdAt": "2014-12-22T18:16:52Z",
+      "defaultBranch": "master",
+      "description": "procfs provides functions to retrieve system, kernel and process metrics from the pseudo-filesystem proc.",
+      "fullName": "prometheus/procfs",
+      "isFork": false,
+      "language": "Go",
+      "size": 2060,
+      "stargazersCount": 891
+    },
+    {
+      "createdAt": "2018-04-14T18:15:22Z",
+      "defaultBranch": "master",
+      "description": "A UNIX-like kernel for the i386 architecture",
+      "fullName": "mikaku/Fiwix",
+      "isFork": false,
+      "language": "C",
+      "size": 3414,
+      "stargazersCount": 710
+    },
+    {
+      "createdAt": "2014-05-05T21:20:10Z",
+      "defaultBranch": "master",
+      "description": "MollenOS/Vali is a modern operating system that is built with focus on abstraction and a modular design, allowing anyone to port it to any architecture. Supports i386, amd64 and aarch64 (uefi, rpi4+)",
+      "fullName": "Meulengracht/MollenOS",
+      "isFork": false,
+      "language": "C",
+      "size": 239245,
+      "stargazersCount": 453
+    },
+    {
+      "createdAt": "2026-07-11T01:11:34Z",
+      "defaultBranch": "main",
+      "description": "A new kernel-level Zygisk implementation designed to explore better, cleaner, and more flexible ways of injecting.",
+      "fullName": "Rouyashiki/YukiZygisk",
+      "isFork": false,
+      "language": "C++",
+      "size": 3102,
+      "stargazersCount": 216
+    },
+    {
+      "createdAt": "2025-12-10T13:42:06Z",
+      "defaultBranch": "main",
+      "description": "Kasumi - a kernel-level path manipulation and hiding framework",
+      "fullName": "Rouyashiki/Kasumi",
+      "isFork": false,
+      "language": "C",
+      "size": 1511,
+      "stargazersCount": 154
+    },
+    {
+      "createdAt": "2018-10-12T22:16:45Z",
+      "defaultBranch": "main",
+      "description": "Microsoft Build Accelerator",
+      "fullName": "microsoft/BuildXL",
+      "isFork": false,
+      "language": "C#",
+      "size": 114108,
+      "stargazersCount": 1032
+    },
+    {
+      "createdAt": "2025-04-04T02:54:54Z",
+      "defaultBranch": "SukiSU-Nova",
+      "description": "Multi-Manager Kernel Builds for All OnePlus Devices (GKI 2.0), Supporting SukiSU-Nova/KernelSU/KernelSU-Next/BakaSU/FinaSU, with SUSFS, KPM, ZRAM and More.",
+      "fullName": "Numbersf/Action-Build",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 22529,
+      "stargazersCount": 1441
+    },
+    {
+      "createdAt": "2022-11-15T00:44:35Z",
+      "defaultBranch": "main",
+      "description": "A modern operating system for Amiga computers.",
+      "fullName": "dplanitzer/Serena",
+      "isFork": false,
+      "language": "C",
+      "size": 15826,
+      "stargazersCount": 294
+    },
+    {
+      "createdAt": "2013-11-15T01:12:54Z",
+      "defaultBranch": "master",
+      "description": "Embeddable Linux Kernel Subset - Linux for 8086",
+      "fullName": "ghaerr/elks",
+      "isFork": false,
+      "language": "C",
+      "size": 41308,
+      "stargazersCount": 1740
+    },
+    {
+      "createdAt": "2018-05-27T15:56:10Z",
+      "defaultBranch": "main",
+      "description": "A Rust-based, lightweight unikernel.",
+      "fullName": "hermit-os/kernel",
+      "isFork": false,
+      "language": "Rust",
+      "size": 62122,
+      "stargazersCount": 1526
+    },
+    {
+      "createdAt": "2025-11-21T11:12:49Z",
+      "defaultBranch": "main",
+      "description": "eBPF-driven APM and diagnostic tool for Kubernetes applications 🐝",
+      "fullName": "gma1k/podtrace",
+      "isFork": false,
+      "language": "Go",
+      "size": 33379,
+      "stargazersCount": 206
+    },
+    {
+      "createdAt": "2023-02-24T09:24:39Z",
+      "defaultBranch": "rk-6.1-rkr7.2",
+      "description": "Customized version of the Linux kernel maintained by Armbian team to support Rockchip SoCs",
+      "fullName": "armbian/linux-rockchip",
+      "isFork": false,
+      "language": "C",
+      "size": 2762281,
+      "stargazersCount": 509
+    },
+    {
+      "createdAt": "2018-03-19T08:14:43Z",
+      "defaultBranch": "master",
+      "description": "Phoenix-RTOS microkernel repository",
+      "fullName": "phoenix-rtos/phoenix-rtos-kernel",
+      "isFork": false,
+      "language": "C",
+      "size": 5506,
+      "stargazersCount": 168
+    },
+    {
+      "createdAt": "2022-04-17T12:02:35Z",
+      "defaultBranch": "master",
+      "description": "Синапс ОС (SynapseOS) - гибридная операционная система.",
+      "fullName": "0Nera/SynapseOS",
+      "isFork": false,
+      "language": "",
+      "size": 19059,
+      "stargazersCount": 127
+    },
+    {
+      "createdAt": "2015-03-29T15:27:48Z",
+      "defaultBranch": "master",
+      "description": "Modular and configurable OS for embedded applications",
+      "fullName": "embox/embox",
+      "isFork": false,
+      "language": "C",
+      "size": 109169,
+      "stargazersCount": 1606
+    },
+    {
+      "createdAt": "2022-01-27T13:50:45Z",
+      "defaultBranch": "main",
+      "description": "The kernel module management operator builds, signs and loads kernel modules in Kubernetes clusters.",
+      "fullName": "kubernetes-sigs/kernel-module-management",
+      "isFork": false,
+      "language": "Go",
+      "size": 5220,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2023-07-04T03:12:42Z",
+      "defaultBranch": "master",
+      "description": " Installing a 100% libre(free) linux kernel for wsl,It is possible to celebrate freedom within a cell. 给WSL替换自由内核!!!",
+      "fullName": "zhenruyan/WSL-libre-linux-kernel",
+      "isFork": false,
+      "language": "C",
+      "size": 1101534,
+      "stargazersCount": 218
+    },
+    {
+      "createdAt": "2021-11-22T06:06:45Z",
+      "defaultBranch": "master",
+      "description": "Monolithic kernel, drivers and support libraries for x86_64 and m68k.",
+      "fullName": "DeanoBurrito/northport",
+      "isFork": false,
+      "language": "C++",
+      "size": 3749,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2022-04-01T12:21:35Z",
+      "defaultBranch": "master",
+      "description": "Red-Team LKM",
+      "fullName": "carloslack/KoviD",
+      "isFork": false,
+      "language": "C",
+      "size": 28228,
+      "stargazersCount": 671
+    },
+    {
+      "createdAt": "2020-02-28T23:10:33Z",
+      "defaultBranch": "develop",
+      "description": "µC/OS-III is a preemptive, highly portable, and scalable real-time kernel. Designed for ease of use on a huge number of CPU architectures.",
+      "fullName": "weston-embedded/uC-OS3",
+      "isFork": false,
+      "language": "C",
+      "size": 893,
+      "stargazersCount": 1106
+    },
+    {
+      "createdAt": "2020-02-28T21:30:55Z",
+      "defaultBranch": "develop",
+      "description": "µC/OS-II is a preemptive, highly portable, and scalable real-time kernels. Designed for ease of use on a huge number of CPU architectures.",
+      "fullName": "weston-embedded/uC-OS2",
+      "isFork": false,
+      "language": "C",
+      "size": 956,
+      "stargazersCount": 745
+    },
+    {
+      "createdAt": "2020-05-19T23:20:24Z",
+      "defaultBranch": "master",
+      "description": "A fuzzer for full VM kernel/driver targets",
+      "fullName": "IntelLabs/kAFL",
+      "isFork": false,
+      "language": "Makefile",
+      "size": 10498,
+      "stargazersCount": 828
+    },
+    {
+      "createdAt": "2023-10-08T15:42:39Z",
+      "defaultBranch": "main",
+      "description": "An github action to build kernel automatically[force push warning!]",
+      "fullName": "dabao1955/kernel_build_action",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 17750,
+      "stargazersCount": 185
+    },
+    {
+      "createdAt": "2019-12-01T01:45:07Z",
+      "defaultBranch": "master",
+      "description": "A not-so-small Forth for Cortex-M",
+      "fullName": "tabemann/zeptoforth",
+      "isFork": false,
+      "language": "Forth",
+      "size": 75620,
+      "stargazersCount": 368
+    },
+    {
+      "createdAt": "2023-01-13T21:47:33Z",
+      "defaultBranch": "main",
+      "description": "High-resolution, low-overhead systems and service telemetry",
+      "fullName": "iopsystems/rezolus",
+      "isFork": false,
+      "language": "Rust",
+      "size": 101056,
+      "stargazersCount": 280
+    },
+    {
+      "createdAt": "2024-01-22T01:02:06Z",
+      "defaultBranch": "rewrite",
+      "description": "Modular Unix-like 64-bit kernel",
+      "fullName": "zinnia-os/zinnia",
+      "isFork": false,
+      "language": "C",
+      "size": 3261,
+      "stargazersCount": 388
+    },
+    {
+      "createdAt": "2023-07-29T16:15:41Z",
+      "defaultBranch": "master",
+      "description": "Valthrun an open source external CS2 read only kernel gameplay enhancer.",
+      "fullName": "Valthrun/valthrun-cs2",
+      "isFork": false,
+      "language": "Rust",
+      "size": 35614,
+      "stargazersCount": 816
+    },
+    {
+      "createdAt": "2024-06-15T16:19:10Z",
+      "defaultBranch": "main",
+      "description": "[Windows Anti-Rootkit] KSword 5.1 is an source-available Windows toolkit for ARK, kernel debugging, and system forensics.  KSword 5.1 是面向 Windows 的源码可见 ARK、内核调试与系统取证工具集。",
+      "fullName": "KSwordDEV/KSword",
+      "isFork": false,
+      "language": "C++",
+      "size": 210937,
+      "stargazersCount": 714
+    },
+    {
+      "createdAt": "2020-08-19T14:21:47Z",
+      "defaultBranch": "main",
+      "description": "a little 64bit microkernel based operating system written in c++ with smp support ",
+      "fullName": "Supercip971/WingOS",
+      "isFork": false,
+      "language": "C",
+      "size": 89767,
+      "stargazersCount": 770
+    },
+    {
+      "createdAt": "2025-03-01T10:28:43Z",
+      "defaultBranch": "main",
+      "description": "Simple 16 bit (real mode) operating system writen in NASM from scratch ",
+      "fullName": "PRoX2011/x16-PRos",
+      "isFork": false,
+      "language": "Assembly",
+      "size": 8281,
+      "stargazersCount": 790
+    }
+  ]
+}

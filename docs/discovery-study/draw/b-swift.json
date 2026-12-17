@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Swift", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:33:06.901Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-28T22:48:00Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "TelegramMessenger/Loom",
+      "isFork": false,
+      "language": "Swift",
+      "size": 10794,
+      "stargazersCount": 257
+    },
+    {
+      "createdAt": "2026-10-24T17:47:26Z",
+      "defaultBranch": "main",
+      "description": "The open-source Arc replacement for macOS, and Arc Search's on iPhone (App Store). Spaces, pinned tabs, split view, Little Windows and Arc's shortcuts on Chromium, with your Arc sidebar imported in one go.",
+      "fullName": "VictorKildahl/cra",
+      "isFork": false,
+      "language": "Swift",
+      "size": 82874,
+      "stargazersCount": 1172
+    },
+    {
+      "createdAt": "2026-10-04T17:32:15Z",
+      "defaultBranch": "main",
+      "description": "Yingxia: a native SwiftUI TVBox player for Apple TV, iPhone, iPad and Mac.",
+      "fullName": "jo32/tvbox-silicon",
+      "isFork": false,
+      "language": "Swift",
+      "size": 287436,
+      "stargazersCount": 815
+    },
+    {
+      "createdAt": "2026-08-01T04:05:59Z",
+      "defaultBranch": "main",
+      "description": "iOS herdr client: a herdr client that contains a terminal",
+      "fullName": "themartianapp/herdrup",
+      "isFork": false,
+      "language": "Swift",
+      "size": 96041,
+      "stargazersCount": 255
+    },
+    {
+      "createdAt": "2022-07-11T12:49:45Z",
+      "defaultBranch": "trunk",
+      "description": "Pocket Casts iOS app 🎧",
+      "fullName": "Automattic/pocket-casts-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 207470,
+      "stargazersCount": 1845
+    },
+    {
+      "createdAt": "2026-05-31T13:49:33Z",
+      "defaultBranch": "main",
+      "description": "Remote control for Codex, Claude Code, Antigravity & DeepSeek Harness from iPhone and iPad — live progress, approvals, and diffs. Open source, self-hosted, no cloud account.",
+      "fullName": "gaixianggeng/mimi-remote",
+      "isFork": false,
+      "language": "Swift",
+      "size": 474183,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2025-10-02T00:45:12Z",
+      "defaultBranch": "main",
+      "description": "LLMs and VLMs with MLX Swift",
+      "fullName": "ml-explore/mlx-swift-lm",
+      "isFork": false,
+      "language": "Swift",
+      "size": 7866,
+      "stargazersCount": 905
+    },
+    {
+      "createdAt": "2024-10-09T07:21:55Z",
+      "defaultBranch": "main",
+      "description": "A curated collection of open-source macOS applications built with Swift",
+      "fullName": "jaywcjlove/awesome-swift-macos-apps",
+      "isFork": false,
+      "language": "Swift",
+      "size": 597600,
+      "stargazersCount": 1846
+    },
+    {
+      "createdAt": "2021-05-23T07:46:26Z",
+      "defaultBranch": "main",
+      "description": "A Swift SDK for Supabase. Query your Supabase database, subscribe to realtime events, upload and download files, browse Swift examples, invoke postgres functions via rpc, invoke supabase edge functions, query pgvector. ",
+      "fullName": "supabase/supabase-swift",
+      "isFork": false,
+      "language": "Swift",
+      "size": 12802,
+      "stargazersCount": 1313
+    },
+    {
+      "createdAt": "2026-06-23T21:14:55Z",
+      "defaultBranch": "main",
+      "description": "A permission-based MCP host app to give your Mac's local tools and MCPs to any cloud agent.",
+      "fullName": "viticci/MacRemote",
+      "isFork": false,
+      "language": "Swift",
+      "size": 7332,
+      "stargazersCount": 426
+    },
+    {
+      "createdAt": "2026-03-23T15:03:35Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "Lakr233/MuseAmp",
+      "isFork": false,
+      "language": "Swift",
+      "size": 8412,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2026-07-18T01:49:37Z",
+      "defaultBranch": "main",
+      "description": "iPhone & iPad agent console for Claude Code, Codex and other coding agents on your own machines, over SSH. Works with Herdr TUI, Herdr desktop (Herdr Core), Tmux and Rex. Free and open source.",
+      "fullName": "ZingerLittleBee/Heeler",
+      "isFork": false,
+      "language": "Swift",
+      "size": 406649,
+      "stargazersCount": 1027
+    },
+    {
+      "createdAt": "2015-08-06T11:42:09Z",
+      "defaultBranch": "develop",
+      "description": "Element's Classic app for Matrix collaboration on iOS",
+      "fullName": "element-hq/element-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 114894,
+      "stargazersCount": 1842
+    },
+    {
+      "createdAt": "2026-09-05T18:37:43Z",
+      "defaultBranch": "main",
+      "description": "Independent iOS client for Lody — native chat, sessions, and coding-agent collaboration on iPhone",
+      "fullName": "LodyAI/lody-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 110813,
+      "stargazersCount": 537
+    },
+    {
+      "createdAt": "2021-07-22T01:03:06Z",
+      "defaultBranch": "develop",
+      "description": "Remotely configure every aspect of your paywall and double your revenue.",
+      "fullName": "superwall/Superwall-iOS",
+      "isFork": false,
+      "language": "Swift",
+      "size": 161812,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2026-11-01T16:08:05Z",
+      "defaultBranch": "main",
+      "description": "Rather Opinionated Git App. A fast, native Git client for macOS, written in Swift.",
+      "fullName": "tmarkovski/roga",
+      "isFork": false,
+      "language": "Swift",
+      "size": 18000,
+      "stargazersCount": 158
+    },
+    {
+      "createdAt": "2026-12-08T14:10:39Z",
+      "defaultBranch": "main",
+      "description": "TensorFold for iPhone: offline voice and text chat running Qwen4-35B-A3B on an 8 GB iPhone (preview). App: AGPL-3.0. TensorFold engine: Apache 2.0.",
+      "fullName": "ThinkOffApp/tensorfold-iphone",
+      "isFork": false,
+      "language": "Swift",
+      "size": 13986,
+      "stargazersCount": 431
+    },
+    {
+      "createdAt": "2026-11-03T04:39:04Z",
+      "defaultBranch": "main",
+      "description": "Hermit (formerly switch2mac): a Mac app that turns your own Nintendo Switch and Switch 2 game dumps into native Apple silicon apps, with the best build for your Mac and a 3D game-case library. Not an emulator.",
+      "fullName": "azmasm/hermit",
+      "isFork": false,
+      "language": "Swift",
+      "size": 76501,
+      "stargazersCount": 200
+    },
+    {
+      "createdAt": "2024-12-16T03:14:59Z",
+      "defaultBranch": "main",
+      "description": "DuckDuckGo iOS & macOS browsers",
+      "fullName": "duckduckgo/apple-browsers",
+      "isFork": false,
+      "language": "Swift",
+      "size": 965932,
+      "stargazersCount": 287
+    },
+    {
+      "createdAt": "2026-07-03T10:51:10Z",
+      "defaultBranch": "main",
+      "description": "Tiling that feels like it shipped with macOS. Works out of the Box, settings menu, in-app updates, native Desktops kept intact, Lua underneath. Accessibility only, never SIP.",
+      "fullName": "KiwiCanopy/KiwiDesk",
+      "isFork": false,
+      "language": "Swift",
+      "size": 120001,
+      "stargazersCount": 310
+    },
+    {
+      "createdAt": "2026-04-05T10:20:43Z",
+      "defaultBranch": "main",
+      "description": "modularOS: all your AI agents in one place. A Mac app by the notch for Claude Code and Codex, an Obsidian plugin, and Multiplayer to ask a teammate's agents.",
+      "fullName": "klemensgc/modular-os",
+      "isFork": false,
+      "language": "Swift",
+      "size": 39247,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2026-08-14T22:30:13Z",
+      "defaultBranch": "master",
+      "description": "Native SwiftUI toolbox for macOS maintenance and Apple-binary workflows",
+      "fullName": "iosrxwy/MacAssistant",
+      "isFork": false,
+      "language": "Swift",
+      "size": 41590,
+      "stargazersCount": 287
+    },
+    {
+      "createdAt": "2026-11-05T01:10:38Z",
+      "defaultBranch": "main",
+      "description": "DSH iOS 移动版：在 iPhone 和 iPad 上本机运行 DeepSeek Harness，界面完全原生，不连电脑和服务器。Run DSH (DeepSeek Harness) natively on iPhone and iPad: no computer, no server.",
+      "fullName": "imsai-sh/fish-pocket",
+      "isFork": false,
+      "language": "Swift",
+      "size": 78385,
+      "stargazersCount": 566
+    },
+    {
+      "createdAt": "2026-10-09T01:57:17Z",
+      "defaultBranch": "main",
+      "description": "Ultra-light native desktop client (macOS & Windows) for Meta Muse (muse.ai): isolated multi-account switching, live quota handoff, E2EE mobile sync, group chat & SKILL/MCP management",
+      "fullName": "lucaisgrowing/muse-switcher",
+      "isFork": false,
+      "language": "Swift",
+      "size": 13153,
+      "stargazersCount": 128
+    },
+    {
+      "createdAt": "2026-01-02T00:47:55Z",
+      "defaultBranch": "main",
+      "description": "SaneBar hides YouTube Shorts, Instagram and Facebook Reels, X \"For you\", and Reddit and LinkedIn feeds in Safari on Mac, iPhone and iPad. $4.99 once on the App Store. 100% Transparent Code (PolyForm Shield 1.0.0).",
+      "fullName": "sane-apps/SaneBar",
+      "isFork": false,
+      "language": "Swift",
+      "size": 185485,
+      "stargazersCount": 339
+    },
+    {
+      "createdAt": "2026-02-18T23:28:05Z",
+      "defaultBranch": "main",
+      "description": "Free, open-source macOS dictation and bot-free meeting notes on Apple Silicon, with sub-second local transcription and no subscription.",
+      "fullName": "saurabhav88/EnviousWispr",
+      "isFork": false,
+      "language": "Swift",
+      "size": 764998,
+      "stargazersCount": 261
+    },
+    {
+      "createdAt": "2025-03-10T17:11:21Z",
+      "defaultBranch": "main",
+      "description": "Model Context Protocol Server for Swift",
+      "fullName": "Cocoanetics/SwiftMCP",
+      "isFork": false,
+      "language": "Swift",
+      "size": 2952,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2016-04-11T17:15:56Z",
+      "defaultBranch": "main",
+      "description": "QuranEngine is the engine powering the Quran.com iOS app.",
+      "fullName": "quran/quran-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 680178,
+      "stargazersCount": 600
+    },
+    {
+      "createdAt": "2018-10-03T01:45:15Z",
+      "defaultBranch": "main",
+      "description": "OneBusAway for iOS, written in Swift.",
+      "fullName": "OneBusAway/onebusaway-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 166117,
+      "stargazersCount": 166
+    },
+    {
+      "createdAt": "2026-07-20T15:05:56Z",
+      "defaultBranch": "main",
+      "description": "Fast, low-level macOS disk analyzer",
+      "fullName": "137137137/OpenDisk",
+      "isFork": false,
+      "language": "Swift",
+      "size": 5521,
+      "stargazersCount": 425
+    },
+    {
+      "createdAt": "2025-12-12T22:31:46Z",
+      "defaultBranch": "main",
+      "description": "Free, open-source iPhone app: live sports scores + a TV player that finds the game on your own channels. iOS 26.",
+      "fullName": "mongoosemonke504/OnsideTV",
+      "isFork": false,
+      "language": "Swift",
+      "size": 53404,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2024-02-26T13:47:49Z",
+      "defaultBranch": "main",
+      "description": "（弹弹Play Apple全平台）一款可以追番的弹幕视频播放器。原生支持M/intel系列芯片，实时4K分辨率增强，AI功能增强",
+      "fullName": "AnimacX/AnimacX",
+      "isFork": false,
+      "language": "Swift",
+      "size": 475,
+      "stargazersCount": 291
+    },
+    {
+      "createdAt": "2026-03-05T13:40:49Z",
+      "defaultBranch": "main",
+      "description": "Muesli: agent-native private meeting transcription + dictation for macOS (Granola + WisprFlow + Littlebird/Screenpipe alternative)",
+      "fullName": "Muesli-HQ/muesli",
+      "isFork": false,
+      "language": "Swift",
+      "size": 80449,
+      "stargazersCount": 1767
+    },
+    {
+      "createdAt": "2026-07-22T13:47:52Z",
+      "defaultBranch": "main",
+      "description": "A multiplexer-native power terminal for your local and remote sessions. Supports tmux, Herdr, and Zellij, with built-in git worktree management",
+      "fullName": "kenn-io/ghosthub",
+      "isFork": false,
+      "language": "Swift",
+      "size": 37251,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2025-09-09T15:09:14Z",
+      "defaultBranch": "main",
+      "description": "An iOS native app for controlling Kia and Hyundai vehicles",
+      "fullName": "schmidtwmark/BetterBlue",
+      "isFork": false,
+      "language": "Swift",
+      "size": 11036,
+      "stargazersCount": 153
+    },
+    {
+      "createdAt": "2026-08-07T14:52:17Z",
+      "defaultBranch": "main",
+      "description": "My terminal app based on SwiftTerm",
+      "fullName": "migueldeicaza/tecolot",
+      "isFork": false,
+      "language": "Swift",
+      "size": 10977,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2025-09-10T04:36:53Z",
+      "defaultBranch": "main",
+      "description": "An iOS companion for audiobookshelf",
+      "fullName": "AudioBooth/AudioBooth",
+      "isFork": false,
+      "language": "Swift",
+      "size": 17803,
+      "stargazersCount": 511
+    },
+    {
+      "createdAt": "2026-10-25T12:17:56Z",
+      "defaultBranch": "main",
+      "description": "Feels great. Weighs nothing. The lightweight browser for Mac.",
+      "fullName": "ZigaoWang/zigzag",
+      "isFork": false,
+      "language": "Swift",
+      "size": 145377,
+      "stargazersCount": 434
+    },
+    {
+      "createdAt": "2026-10-17T10:39:00Z",
+      "defaultBranch": "main",
+      "description": "TypeLeast：按一下快捷键说话，本机识别（SenseVoice），用你自己的大模型 API Key 整理成通顺文字，直接写进光标处。macOS + Windows 11。",
+      "fullName": "FlaxXTT/Typeleast",
+      "isFork": false,
+      "language": "Swift",
+      "size": 65578,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2026-07-22T01:36:52Z",
+      "defaultBranch": "main",
+      "description": "Conduit — native SwiftUI iOS client for Hermes Agent",
+      "fullName": "kaishi00/hermes-conduit",
+      "isFork": false,
+      "language": "Swift",
+      "size": 5549327,
+      "stargazersCount": 864
+    },
+    {
+      "createdAt": "2026-03-30T23:12:09Z",
+      "defaultBranch": "main",
+      "description": "Native macOS cloud storage manager: browse, mount and sync 50+ providers through rclone, with Finder integration. SwiftUI, Swift 6, GPL-3.0.",
+      "fullName": "CasaVargas/Nimbus",
+      "isFork": false,
+      "language": "Swift",
+      "size": 135013,
+      "stargazersCount": 137
+    },
+    {
+      "createdAt": "2023-08-18T06:16:36Z",
+      "defaultBranch": "main",
+      "description": "Moblin, a free iOS app for IRL streaming.",
+      "fullName": "eerimoq/moblin",
+      "isFork": false,
+      "language": "Swift",
+      "size": 207200,
+      "stargazersCount": 804
+    },
+    {
+      "createdAt": "2025-12-05T22:12:28Z",
+      "defaultBranch": "main",
+      "description": "The official Frida GUI",
+      "fullName": "frida/luma",
+      "isFork": false,
+      "language": "Swift",
+      "size": 18339,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2023-11-28T08:15:31Z",
+      "defaultBranch": "main",
+      "description": "🔬 A Swift library for parsing mach-o files to obtain various information.",
+      "fullName": "p-x9/MachOKit",
+      "isFork": false,
+      "language": "Swift",
+      "size": 2167,
+      "stargazersCount": 295
+    },
+    {
+      "createdAt": "2026-12-03T09:26:40Z",
+      "defaultBranch": "main",
+      "description": "Native clipboard history, screenshot & scrolling capture, auto-zoom screen recording, pin-to-screen, collage & local Todo/QR workbench for macOS (Swift 6) and Windows (C# / WinUI 3 AOT)",
+      "fullName": "k7airos/PastePlus",
+      "isFork": false,
+      "language": "Swift",
+      "size": 8513,
+      "stargazersCount": 201
+    },
+    {
+      "createdAt": "2025-10-22T22:11:15Z",
+      "defaultBranch": "main",
+      "description": "macOS desktop automation for programmers. Making the runtime, funtime.",
+      "fullName": "Hammerspoon/Hammerspoon2",
+      "isFork": false,
+      "language": "Swift",
+      "size": 17089,
+      "stargazersCount": 295
+    },
+    {
+      "createdAt": "2025-12-06T07:06:53Z",
+      "defaultBranch": "main",
+      "description": "Deck is a modern, native, privacy-first clipboard manager for macOS.",
+      "fullName": "yuzeguitarist/Deck",
+      "isFork": false,
+      "language": "Swift",
+      "size": 61570,
+      "stargazersCount": 1560
+    },
+    {
+      "createdAt": "2017-07-04T09:37:03Z",
+      "defaultBranch": "main",
+      "description": "📱😀 Video & audio calls through Nextcloud on iOS",
+      "fullName": "nextcloud/talk-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 155390,
+      "stargazersCount": 231
+    },
+    {
+      "createdAt": "2026-07-15T16:09:34Z",
+      "defaultBranch": "main",
+      "description": "(Previously Endfield_FineWine) A custom wine build, containing necessary patches required for running games on macOS under Apple Silicon (No Rosetta needed).",
+      "fullName": "stoicswe/FineWine",
+      "isFork": false,
+      "language": "Swift",
+      "size": 30037,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2026-06-23T07:14:56Z",
+      "defaultBranch": "master",
+      "description": "Local-first AI meeting notes, screen recall, dictation, autocomplete, and read-only MCP for macOS, Windows, Linux, iOS, and Android. Free and open source (GPLv3).",
+      "fullName": "stevyhacker/LokalBot",
+      "isFork": false,
+      "language": "Swift",
+      "size": 742945,
+      "stargazersCount": 151
+    }
+  ]
+}
