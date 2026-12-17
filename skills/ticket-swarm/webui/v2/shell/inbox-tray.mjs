@@ -61,19 +61,24 @@ function answers(item, tray, post) {
 
 const itemHref = (item) => `#inbox?item=${encodeURIComponent(item.id)}`;
 
+function trayRow(tray, row, ...after) {
+  const link = h(
+    'a',
+    { class: 'inbox-row', href: row.href, 'data-item': row.id },
+    h('span', { class: 'inbox-icon', 'data-tone': row.tone, title: row.word }, icon(row.icon)),
+    h('span', { class: 'inbox-title cut' }, row.title),
+    h('span', { class: 'inbox-age' }, row.age),
+    h('span', { class: row.cut ? 'inbox-sub cut' : 'inbox-sub' }, row.sub),
+  );
+  link.addEventListener('click', () => tray.hidePopover());
+  return h('div', { class: 'tray-item' }, link, ...after);
+}
+
 function entry(item, tray, post) {
   const kind = KINDS[item.kind];
   const sub = [item.reason || place(item), timerText(item)].filter(Boolean).join(' · ');
-  const row = h(
-    'a',
-    { class: 'inbox-row', href: itemHref(item), 'data-item': item.id },
-    h('span', { class: 'inbox-icon', 'data-tone': kind.tone, title: kind.word }, icon(kind.icon)),
-    h('span', { class: 'inbox-title cut' }, item.title),
-    h('span', { class: 'inbox-age' }, ageOf(item)),
-    h('span', { class: 'inbox-sub' }, sub),
-  );
-  row.addEventListener('click', () => tray.hidePopover());
-  return h('div', { class: 'tray-item' }, row, answers(item, tray, post));
+  const row = { ...kind, href: itemHref(item), id: item.id, title: item.title, age: ageOf(item), sub };
+  return trayRow(tray, row, answers(item, tray, post));
 }
 
 const DAY = 24 * 3600e3;
@@ -114,16 +119,8 @@ export function trayNotices(model, { now = Date.now(), readAt = 0 } = {}) {
 }
 
 function notice(item, tray) {
-  const row = h(
-    'a',
-    { class: 'inbox-row', href: item.href },
-    h('span', { class: 'inbox-icon', 'data-tone': item.tone }, icon(item.icon)),
-    h('span', { class: 'inbox-title cut' }, item.title),
-    h('span', { class: 'inbox-age' }, Date.parse(item.at) > 0 ? elapsed(item.at) : ''),
-    h('span', { class: 'inbox-sub cut' }, item.sub),
-  );
-  row.addEventListener('click', () => tray.hidePopover());
-  return h('div', { class: 'tray-item' }, row);
+  const age = Date.parse(item.at) > 0 ? elapsed(item.at) : '';
+  return trayRow(tray, { ...item, id: undefined, word: undefined, age, cut: true });
 }
 
 const READ_KEY = 'webui.inboxReadAt';

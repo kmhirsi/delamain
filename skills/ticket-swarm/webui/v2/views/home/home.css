@@ -141,12 +141,6 @@ button.home-pass-open {
   font-size: var(--text-small);
 }
 
-.home-talk {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 .home-said {
   display: grid;
   gap: var(--space-half);
@@ -285,14 +279,6 @@ button.home-pass-open {
   font-weight: 600;
 }
 
-.home-tile-line {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: var(--text-small);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .home-tile-name .icon {
   width: 0.75rem;
   height: 0.75rem;
@@ -302,12 +288,6 @@ button.home-pass-open {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
-}
-
-.home-passport header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .home-passport h2 {
@@ -324,7 +304,7 @@ button.home-pass-open {
   color: var(--faint);
   font-size: var(--text-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
 }
 
@@ -364,19 +344,6 @@ button.home-pass-open {
 .home-target dd {
   display: grid;
   gap: var(--space-1);
-}
-
-.home-value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.home-proofs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 .home-proofs .home-proof {
