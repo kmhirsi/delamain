@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Java", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:32:48.605Z",
+  "rows": [
+    {
+      "createdAt": "2020-04-02T13:14:39Z",
+      "defaultBranch": "master",
+      "description": "CATS is a REST API Fuzzer and negative testing tool for OpenAPI endpoints. CATS automatically  generates, runs and reports tests with minimum configuration and no coding effort. Tests are self-healing and do not require maintenance.",
+      "fullName": "Endava/cats",
+      "isFork": false,
+      "language": "Java",
+      "size": 45872,
+      "stargazersCount": 1381
+    },
+    {
+      "createdAt": "2023-01-03T23:09:14Z",
+      "defaultBranch": "main",
+      "description": "Standalone proxy which allows players to join EVERY Minecraft server version (Classic, Alpha, Beta, Release, Bedrock)",
+      "fullName": "ViaVersion/ViaProxy",
+      "isFork": false,
+      "language": "Java",
+      "size": 2930,
+      "stargazersCount": 688
+    },
+    {
+      "createdAt": "2026-11-18T05:51:14Z",
+      "defaultBranch": "main",
+      "description": "Taku OS: An Android system built for agents.",
+      "fullName": "Taku-OS/taku-os",
+      "isFork": false,
+      "language": "Java",
+      "size": 433415,
+      "stargazersCount": 1451
+    },
+    {
+      "createdAt": "2010-05-11T08:30:07Z",
+      "defaultBranch": "main",
+      "description": "The Chemistry Development Kit",
+      "fullName": "cdk/cdk",
+      "isFork": false,
+      "language": "Java",
+      "size": 269170,
+      "stargazersCount": 616
+    },
+    {
+      "createdAt": "2014-09-27T00:04:46Z",
+      "defaultBranch": "master",
+      "description": "A game controller mapping tool crafted specifically for flight simulators",
+      "fullName": "bwRavencl/ControllerBuddy",
+      "isFork": false,
+      "language": "Java",
+      "size": 83132,
+      "stargazersCount": 183
+    },
+    {
+      "createdAt": "2016-04-07T01:38:19Z",
+      "defaultBranch": "development",
+      "description": "The Pharmacogenomic Clinical Annotation Tool",
+      "fullName": "PharmGKB/PharmCAT",
+      "isFork": false,
+      "language": "Java",
+      "size": 46021,
+      "stargazersCount": 205
+    },
+    {
+      "createdAt": "2019-10-04T00:35:25Z",
+      "defaultBranch": "main",
+      "description": "A high performance gRPC server on top of Apache Lucene",
+      "fullName": "Yelp/nrtsearch",
+      "isFork": false,
+      "language": "Java",
+      "size": 13274,
+      "stargazersCount": 310
+    },
+    {
+      "createdAt": "2023-09-07T09:10:27Z",
+      "defaultBranch": "development",
+      "description": "The main component of AI DIAL, which provides unified API to different chat completion and embedding models, assistants, and applications",
+      "fullName": "epam/ai-dial-core",
+      "isFork": false,
+      "language": "Java",
+      "size": 18899,
+      "stargazersCount": 662
+    },
+    {
+      "createdAt": "2010-05-26T23:38:08Z",
+      "defaultBranch": "master",
+      "description": "Apache MINA sshd is a comprehensive Java library for client- and server-side SSH.",
+      "fullName": "apache/mina-sshd",
+      "isFork": false,
+      "language": "Java",
+      "size": 24646,
+      "stargazersCount": 1104
+    },
+    {
+      "createdAt": "2022-10-14T04:11:29Z",
+      "defaultBranch": "master",
+      "description": "https://openjdk.org/projects/leyden",
+      "fullName": "openjdk/leyden",
+      "isFork": false,
+      "language": "Java",
+      "size": 1362227,
+      "stargazersCount": 248
+    },
+    {
+      "createdAt": "2021-09-02T10:15:53Z",
+      "defaultBranch": "master",
+      "description": "https://openjdk.org/projects/wakefield",
+      "fullName": "openjdk/wakefield",
+      "isFork": false,
+      "language": "Java",
+      "size": 1316259,
+      "stargazersCount": 234
+    },
+    {
+      "createdAt": "2022-08-07T11:14:26Z",
+      "defaultBranch": "main",
+      "description": "A repository with over 7000 solutions to more than 1800 Leetcode problems written in C++, Python, Java, Javascript, Rust & Golang.",
+      "fullName": "AnasImloul/Leetcode-Solutions",
+      "isFork": false,
+      "language": "Java",
+      "size": 12327,
+      "stargazersCount": 406
+    },
+    {
+      "createdAt": "2025-07-28T14:50:01Z",
+      "defaultBranch": "main",
+      "description": "Shared libraries between all services",
+      "fullName": "flamingo-stack/openframe-oss-lib",
+      "isFork": false,
+      "language": "Java",
+      "size": 74237,
+      "stargazersCount": 870
+    },
+    {
+      "createdAt": "2011-09-02T15:49:24Z",
+      "defaultBranch": "master",
+      "description": "Jenkins ANSI Color Plugin",
+      "fullName": "jenkinsci/ansicolor-plugin",
+      "isFork": false,
+      "language": "Java",
+      "size": 778,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2012-06-08T13:48:12Z",
+      "defaultBranch": "master",
+      "description": "Pentaho BA Server Core",
+      "fullName": "pentaho/pentaho-platform",
+      "isFork": false,
+      "language": "Java",
+      "size": 196771,
+      "stargazersCount": 496
+    },
+    {
+      "createdAt": "2021-10-24T16:49:48Z",
+      "defaultBranch": "main",
+      "description": "Capacitor plugin for Instant updates: Ship updates, fixes, changes, and features within minutes",
+      "fullName": "Cap-go/capacitor-updater",
+      "isFork": false,
+      "language": "Java",
+      "size": 26564,
+      "stargazersCount": 894
+    },
+    {
+      "createdAt": "2026-03-13T14:34:41Z",
+      "defaultBranch": "master",
+      "description": "Run virtual machine on Android Phones",
+      "fullName": "Droid-VM/DroidVM",
+      "isFork": false,
+      "language": "Java",
+      "size": 8922,
+      "stargazersCount": 1224
+    },
+    {
+      "createdAt": "2013-10-25T20:04:54Z",
+      "defaultBranch": "master",
+      "description": "Distributed object store",
+      "fullName": "linkedin/ambry",
+      "isFork": false,
+      "language": "Java",
+      "size": 38653,
+      "stargazersCount": 1787
+    },
+    {
+      "createdAt": "2020-03-06T17:51:46Z",
+      "defaultBranch": "dev",
+      "description": "A book collection app for Android",
+      "fullName": "tfonteyn/NeverTooManyBooks",
+      "isFork": false,
+      "language": "Java",
+      "size": 188596,
+      "stargazersCount": 181
+    },
+    {
+      "createdAt": "2018-03-29T09:46:34Z",
+      "defaultBranch": "master",
+      "description": "Learning Management System OpenOlat",
+      "fullName": "OpenOLAT/OpenOLAT",
+      "isFork": false,
+      "language": "Java",
+      "size": 695089,
+      "stargazersCount": 455
+    },
+    {
+      "createdAt": "2019-03-26T08:29:02Z",
+      "defaultBranch": "main",
+      "description": "YANG-DB: open-source, ontology-driven graph query engine over OpenSearch (Cypher, GraphQL, SPARQL)",
+      "fullName": "YANG-DB/yang-db",
+      "isFork": false,
+      "language": "Java",
+      "size": 194826,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2017-04-24T09:24:40Z",
+      "defaultBranch": "master",
+      "description": "Datadog APM client for Java",
+      "fullName": "DataDog/dd-trace-java",
+      "isFork": false,
+      "language": "Java",
+      "size": 357533,
+      "stargazersCount": 741
+    },
+    {
+      "createdAt": "2012-10-22T09:39:24Z",
+      "defaultBranch": "master",
+      "description": "API Gateway bridging modern and legacy APIs with WSDL-to-OpenAPI, SOAP-to-REST, XML, OAuth2, and GraphQL.",
+      "fullName": "membrane/api-gateway",
+      "isFork": false,
+      "language": "Java",
+      "size": 68289,
+      "stargazersCount": 665
+    },
+    {
+      "createdAt": "2026-01-03T05:33:11Z",
+      "defaultBranch": "master",
+      "description": "MCP for 1C:EDT",
+      "fullName": "DitriXNew/EDT-MCP",
+      "isFork": false,
+      "language": "Java",
+      "size": 46057,
+      "stargazersCount": 367
+    },
+    {
+      "createdAt": "2025-04-01T12:55:28Z",
+      "defaultBranch": "ui/apple-tv-redesign",
+      "description": "",
+      "fullName": "wobuhui666/TV",
+      "isFork": false,
+      "language": "Java",
+      "size": 804900,
+      "stargazersCount": 295
+    },
+    {
+      "createdAt": "2011-08-09T00:06:31Z",
+      "defaultBranch": "master",
+      "description": "Java library for the Stripe API.    ",
+      "fullName": "stripe/stripe-java",
+      "isFork": false,
+      "language": "Java",
+      "size": 1403383,
+      "stargazersCount": 1020
+    },
+    {
+      "createdAt": "2013-07-25T09:35:41Z",
+      "defaultBranch": "main",
+      "description": "Java 2D Game Engine",
+      "fullName": "b3dgs/lionengine",
+      "isFork": false,
+      "language": "Java",
+      "size": 125637,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2015-09-11T14:39:08Z",
+      "defaultBranch": "7.1",
+      "description": "Lucee is a high-performance, open-source CFML server written in Java. Supporting JDBC, Caching, Parallelism, HTTP, ORM, REST, S3 and dynamic Java integration, Lucee is great for developers aiming to build fast, scalable applications, delivering faster startup, rapid compilation and better runtime performance.",
+      "fullName": "lucee/Lucee",
+      "isFork": false,
+      "language": "Java",
+      "size": 214456,
+      "stargazersCount": 927
+    },
+    {
+      "createdAt": "2013-05-18T01:34:56Z",
+      "defaultBranch": "main",
+      "description": "Holds all versioned WildFly quickstarts",
+      "fullName": "wildfly/quickstart",
+      "isFork": false,
+      "language": "Java",
+      "size": 56115,
+      "stargazersCount": 929
+    },
+    {
+      "createdAt": "2016-11-03T11:55:47Z",
+      "defaultBranch": "master",
+      "description": "Stroom is a highly scalable data storage, processing and analysis platform.",
+      "fullName": "gchq/stroom",
+      "isFork": false,
+      "language": "Java",
+      "size": 274483,
+      "stargazersCount": 501
+    },
+    {
+      "createdAt": "2023-11-30T10:30:56Z",
+      "defaultBranch": "main",
+      "description": "LSP & DAP Client for IntelliJ",
+      "fullName": "redhat-developer/lsp4ij",
+      "isFork": false,
+      "language": "Java",
+      "size": 75457,
+      "stargazersCount": 362
+    },
+    {
+      "createdAt": "2019-07-25T00:02:06Z",
+      "defaultBranch": "master",
+      "description": "\"That\" TAB plugin.",
+      "fullName": "NEZNAMY/TAB",
+      "isFork": false,
+      "language": "Java",
+      "size": 18467,
+      "stargazersCount": 1103
+    },
+    {
+      "createdAt": "2022-04-09T17:20:21Z",
+      "defaultBranch": "main",
+      "description": "A self-hosted modpack syncing mod for private Minecraft servers.",
+      "fullName": "Skidamek/AutoModpack",
+      "isFork": false,
+      "language": "Java",
+      "size": 38073,
+      "stargazersCount": 234
+    },
+    {
+      "createdAt": "2026-10-08T21:36:46Z",
+      "defaultBranch": "main",
+      "description": "Path-traced Minecraft Java 1.21.1 through NVIDIA RTX Remix: a Fabric mod (beta)",
+      "fullName": "NVIDIAGameWorks/rtx-remix-minecraft",
+      "isFork": false,
+      "language": "Java",
+      "size": 2208,
+      "stargazersCount": 879
+    },
+    {
+      "createdAt": "2024-05-23T19:21:21Z",
+      "defaultBranch": "main",
+      "description": "A Gradle plugin for developing Minecraft mods using NeoForge",
+      "fullName": "neoforged/ModDevGradle",
+      "isFork": false,
+      "language": "Java",
+      "size": 1139,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2026-04-15T07:55:09Z",
+      "defaultBranch": "main",
+      "description": "Interactive physics moving block structures!",
+      "fullName": "ryanhcode/sable",
+      "isFork": false,
+      "language": "Java",
+      "size": 58609,
+      "stargazersCount": 540
+    },
+    {
+      "createdAt": "2020-05-06T17:17:43Z",
+      "defaultBranch": "main",
+      "description": "Crypto, token, consensus, file, and smart contract services for a Hiero based network",
+      "fullName": "hiero-ledger/hiero-consensus-node",
+      "isFork": false,
+      "language": "Java",
+      "size": 759234,
+      "stargazersCount": 409
+    },
+    {
+      "createdAt": "2019-02-11T20:13:52Z",
+      "defaultBranch": "develop",
+      "description": "Amazon Corretto 11 is a no-cost, multi-platform, production-ready distribution of OpenJDK 11 ",
+      "fullName": "corretto/corretto-11",
+      "isFork": false,
+      "language": "Java",
+      "size": 400526,
+      "stargazersCount": 677
+    },
+    {
+      "createdAt": "2021-06-29T16:21:42Z",
+      "defaultBranch": "develop",
+      "description": "Amazon Corretto 17 is a no-cost, multi-platform, production-ready distribution of OpenJDK 17",
+      "fullName": "corretto/corretto-17",
+      "isFork": false,
+      "language": "Java",
+      "size": 1004256,
+      "stargazersCount": 254
+    },
+    {
+      "createdAt": "2023-06-12T20:59:25Z",
+      "defaultBranch": "develop",
+      "description": "",
+      "fullName": "corretto/corretto-21",
+      "isFork": false,
+      "language": "Java",
+      "size": 619990,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2020-08-18T00:45:19Z",
+      "defaultBranch": "develop",
+      "description": "Corretto JDK tracks the latest upstream OpenJDK commits.",
+      "fullName": "corretto/corretto-jdk",
+      "isFork": false,
+      "language": "Java",
+      "size": 801423,
+      "stargazersCount": 156
+    },
+    {
+      "createdAt": "2017-05-23T16:00:02Z",
+      "defaultBranch": "master",
+      "description": "Object-Oriented Java primitives, as an alternative to Google Guava and Apache Commons",
+      "fullName": "yegor256/cactoos",
+      "isFork": false,
+      "language": "Java",
+      "size": 7720,
+      "stargazersCount": 778
+    },
+    {
+      "createdAt": "2025-03-11T21:11:35Z",
+      "defaultBranch": "main",
+      "description": "ReARM - Release Governance Platform",
+      "fullName": "relizaio/rearm",
+      "isFork": false,
+      "language": "Java",
+      "size": 58867,
+      "stargazersCount": 136
+    },
+    {
+      "createdAt": "2023-03-17T15:53:18Z",
+      "defaultBranch": "1.20.1",
+      "description": "GregTech CE Unofficial for modern versions",
+      "fullName": "GregTechCEu/GregTech-Modern",
+      "isFork": false,
+      "language": "Java",
+      "size": 126459,
+      "stargazersCount": 596
+    },
+    {
+      "createdAt": "2012-06-16T00:33:13Z",
+      "defaultBranch": "master",
+      "description": "Airlift framework for building REST services",
+      "fullName": "airlift/airlift",
+      "isFork": false,
+      "language": "Java",
+      "size": 36351,
+      "stargazersCount": 646
+    },
+    {
+      "createdAt": "2024-12-11T18:16:32Z",
+      "defaultBranch": "stage",
+      "description": "Code on the Go is an IDE that lets you build Android apps on Android phones, without a laptop computer and without Internet access. Code on the Go is a project of App Dev for All. ",
+      "fullName": "appdevforall/CodeOnTheGo",
+      "isFork": false,
+      "language": "Java",
+      "size": 1153438,
+      "stargazersCount": 763
+    },
+    {
+      "createdAt": "2023-01-29T22:15:45Z",
+      "defaultBranch": "main",
+      "description": "ViaVersion addon to add support for Minecraft: Bedrock Edition servers",
+      "fullName": "ViaVersionAddons/ViaBedrock",
+      "isFork": false,
+      "language": "Java",
+      "size": 24517,
+      "stargazersCount": 426
+    },
+    {
+      "createdAt": "2026-11-04T16:15:37Z",
+      "defaultBranch": "main",
+      "description": "A new lease on life for your vehicle’s Android screen.",
+      "fullName": "lordnordic-debug/StradaOS",
+      "isFork": false,
+      "language": "Java",
+      "size": 2320835,
+      "stargazersCount": 758
+    },
+    {
+      "createdAt": "2021-12-07T22:10:04Z",
+      "defaultBranch": "develop",
+      "description": "🦎 A lightweight, streaming-native, multi-protocol gateway for AI, APIs, and real-time data. Route LLM requests across providers, govern MCP tools, and connect Kafka, MQTT, and HTTP through one high-performance engine with shared security and observability.",
+      "fullName": "aklivity/zilla",
+      "isFork": false,
+      "language": "Java",
+      "size": 126740,
+      "stargazersCount": 1670
+    },
+    {
+      "createdAt": "2011-03-10T13:26:41Z",
+      "defaultBranch": "master",
+      "description": "The XWiki platform",
+      "fullName": "xwiki/xwiki-platform",
+      "isFork": false,
+      "language": "Java",
+      "size": 674210,
+      "stargazersCount": 1355
+    }
+  ]
+}

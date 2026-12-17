@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "firmware", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:35:18.443Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-13T14:02:01Z",
+      "defaultBranch": "main",
+      "description": "Open-source oscilloscope, multimeter and signal generator firmware for ZT703S / ZT706S handheld scopemeters",
+      "fullName": "bve/OpenOSC",
+      "isFork": false,
+      "language": "C++",
+      "size": 16728,
+      "stargazersCount": 1440
+    },
+    {
+      "createdAt": "2026-09-14T23:30:01Z",
+      "defaultBranch": "main",
+      "description": "Open firmware for the Echo Show 5, 1st and 2nd gen: Alpine Linux instead of Android, no Alexa. A local Home Assistant voice satellite with its own touch screen, on-device wake word, SSH and A/B over-the-air updates.",
+      "fullName": "HuskerMinion/techo5",
+      "isFork": false,
+      "language": "Go",
+      "size": 101367,
+      "stargazersCount": 1153
+    },
+    {
+      "createdAt": "2025-04-06T14:49:37Z",
+      "defaultBranch": "main",
+      "description": "Open-source Linux firmware for RTL8196E-based smart home gateways (Lidl Silvercrest, Sengled G4) — Zigbee, Thread/OTBR — formerly hacking-lidl-silvercrest-gateway",
+      "fullName": "jnilo1/rtl8196e-gateway",
+      "isFork": false,
+      "language": "C",
+      "size": 219225,
+      "stargazersCount": 258
+    },
+    {
+      "createdAt": "2021-08-26T14:13:04Z",
+      "defaultBranch": "firmware",
+      "description": "Tasmota Web Installer and firmware repository",
+      "fullName": "tasmota/install",
+      "isFork": false,
+      "language": "HTML",
+      "size": 7367573,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2020-05-15T06:26:53Z",
+      "defaultBranch": "firmware",
+      "description": "Tasmota unofficial firmware builds. Install via Tasmota WebInstaller",
+      "fullName": "Jason2866/Tasmota-specials",
+      "isFork": false,
+      "language": "HTML",
+      "size": 497574,
+      "stargazersCount": 130
+    },
+    {
+      "createdAt": "2026-02-10T12:30:44Z",
+      "defaultBranch": "main",
+      "description": "Open-source circuit and MCU firmware simulator for mixed-signal co-simulation, deterministic CI, and MCP workflows. STM32, ESP32, RP2040.",
+      "fullName": "w1ne/labwired-core",
+      "isFork": false,
+      "language": "Rust",
+      "size": 583823,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2021-08-07T08:03:55Z",
+      "defaultBranch": "firmware",
+      "description": "Alternative firmware for ESP8266 with easy configuration using webUI, OTA updates, automation using timers or rules, expandability and entirely local control over MQTT, HTTP, Serial or KNX. Full documentation at",
+      "fullName": "arendst/Tasmota-firmware",
+      "isFork": false,
+      "language": "HTML",
+      "size": 550570,
+      "stargazersCount": 135
+    },
+    {
+      "createdAt": "2020-03-30T13:57:42Z",
+      "defaultBranch": "master",
+      "description": "Modular Open Source Radio Firmware",
+      "fullName": "OpenRTX/OpenRTX",
+      "isFork": false,
+      "language": "C",
+      "size": 27637,
+      "stargazersCount": 947
+    },
+    {
+      "createdAt": "2024-10-01T23:44:38Z",
+      "defaultBranch": "main",
+      "description": "Patina Firmware",
+      "fullName": "OpenDevicePartnership/patina",
+      "isFork": false,
+      "language": "Rust",
+      "size": 37482,
+      "stargazersCount": 573
+    },
+    {
+      "createdAt": "2026-11-08T14:50:47Z",
+      "defaultBranch": "develop",
+      "description": "Open-source replacement firmware for the Baofeng DM-32 / DM-32UV DMR radio",
+      "fullName": "va3bpf/OpenDMR",
+      "isFork": false,
+      "language": "C",
+      "size": 10661,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2018-10-10T16:30:31Z",
+      "defaultBranch": "master",
+      "description": "wolfBoot is a portable, OS-agnostic, secure bootloader for microcontrollers, supporting firmware authentication and firmware update mechanisms.",
+      "fullName": "wolfSSL/wolfBoot",
+      "isFork": false,
+      "language": "C",
+      "size": 16341,
+      "stargazersCount": 549
+    },
+    {
+      "createdAt": "2024-11-25T10:05:32Z",
+      "defaultBranch": "main",
+      "description": "Adventurer 5M / 5M Pro / AD5X / Creator 5 Pro Z-Mod",
+      "fullName": "ghzserg/zmod",
+      "isFork": false,
+      "language": "CSS",
+      "size": 465823,
+      "stargazersCount": 522
+    },
+    {
+      "createdAt": "2019-04-10T13:42:15Z",
+      "defaultBranch": "main",
+      "description": ":lock: Trezor Firmware Monorepo",
+      "fullName": "trezor/trezor-firmware",
+      "isFork": false,
+      "language": "C",
+      "size": 685885,
+      "stargazersCount": 1890
+    },
+    {
+      "createdAt": "2026-10-07T09:24:29Z",
+      "defaultBranch": "main",
+      "description": "Custom firmware for Feetech STS32XX servos (GD32F130) in SO-ARM100, SO-ARM101 and SO-ARM102 robot arms, with smooth motion, tunable PID and gravity compensation.",
+      "fullName": "roboninecom/STS32XX-Firmware",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 34542,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2022-02-05T17:23:08Z",
+      "defaultBranch": "main",
+      "description": "Project Mu UEFI Firmware for Surface Duo Devices",
+      "fullName": "WOA-Project/mu_andromeda_platforms",
+      "isFork": false,
+      "language": "Assembly",
+      "size": 373595,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2023-02-09T13:36:18Z",
+      "defaultBranch": "main",
+      "description": "Secure firmware framework focusing on developer experience",
+      "fullName": "google/wasefire",
+      "isFork": false,
+      "language": "Rust",
+      "size": 13666,
+      "stargazersCount": 198
+    },
+    {
+      "createdAt": "2026-08-27T12:04:22Z",
+      "defaultBranch": "master",
+      "description": "SquachWatch is a firmware for the Cheap Yellow Display that gamifies detecting things like Flock Cameras, Trackers, Meta Glasses and so much more!",
+      "fullName": "skizzophrenic/SquachWatch-CYD",
+      "isFork": false,
+      "language": "C++",
+      "size": 105185,
+      "stargazersCount": 641
+    },
+    {
+      "createdAt": "2026-09-26T02:50:26Z",
+      "defaultBranch": "main",
+      "description": "An open modding platform for Elektron instruments: a shop of mods, a builder (in your browser or on your computer) that makes a custom OS from your own stock file, and an SDK and shared core for mod makers. Digitakt, Digitone, Octatrack, Model:Cycles/Samples, Analog Rytm and Four, Digitakt II, Digitone II.",
+      "fullName": "elekloader/elekloader",
+      "isFork": false,
+      "language": "C",
+      "size": 14288,
+      "stargazersCount": 156
+    },
+    {
+      "createdAt": "2023-10-06T18:27:19Z",
+      "defaultBranch": "main",
+      "description": "A FREE comprehensive step-by-step embedded hacking course covering Embedded Software Development to Reverse Engineering.",
+      "fullName": "mytechnotalent/Embedded-Hacking",
+      "isFork": false,
+      "language": "C",
+      "size": 57886,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2025-11-20T17:03:24Z",
+      "defaultBranch": "develop",
+      "description": "Custom and repackaged Snapmaker U1 firmware",
+      "fullName": "paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware",
+      "isFork": false,
+      "language": "Shell",
+      "size": 16888,
+      "stargazersCount": 1299
+    },
+    {
+      "createdAt": "2020-07-10T09:26:56Z",
+      "defaultBranch": "main",
+      "description": "RISC-V Supervisor Binary Interface (RISC-V SBI) library in Rust; runs on M or HS mode; good support for embedded Rust ecosystem. For binary download see firmware folder.",
+      "fullName": "rustsbi/rustsbi",
+      "isFork": false,
+      "language": "Rust",
+      "size": 4387,
+      "stargazersCount": 1356
+    },
+    {
+      "createdAt": "2019-12-19T14:33:13Z",
+      "defaultBranch": "master",
+      "description": "Firmware for the Original Prusa MINI, Original Prusa MK4, Original Prusa XL and Prusa CORE One 3D printers by Prusa Research.",
+      "fullName": "prusa3d/Prusa-Firmware-Buddy",
+      "isFork": false,
+      "language": "C",
+      "size": 213972,
+      "stargazersCount": 1655
+    },
+    {
+      "createdAt": "2016-11-26T15:45:06Z",
+      "defaultBranch": "main",
+      "description": ":gear: nanoFramework Interpreter, CLR, HAL, PAL and reference target boards",
+      "fullName": "nanoframework/nf-interpreter",
+      "isFork": false,
+      "language": "C",
+      "size": 64818,
+      "stargazersCount": 357
+    },
+    {
+      "createdAt": "2026-09-18T07:32:51Z",
+      "defaultBranch": "main",
+      "description": "RepriseOS adds features to Apple’s original iPod firmware. Includes patches, reverse engineering, and build tools.",
+      "fullName": "RepriseOS/repriseos",
+      "isFork": false,
+      "language": "C",
+      "size": 28588,
+      "stargazersCount": 158
+    },
+    {
+      "createdAt": "2026-11-14T22:05:21Z",
+      "defaultBranch": "main",
+      "description": "All-in-one ESP32 wireless security firmware. WiFi deauth, BLE attacks, AirTag scanning, skimmer detection, and 1400+ more tools in one flash. Web dashboard, browser flasher, 13 boards supported.",
+      "fullName": "MehaanM/Operation-Phantom32",
+      "isFork": false,
+      "language": "C",
+      "size": 5529,
+      "stargazersCount": 592
+    },
+    {
+      "createdAt": "2019-09-16T08:51:51Z",
+      "defaultBranch": "master",
+      "description": "Custom firmware for Yi 1080p camera based on MStar platform",
+      "fullName": "roleoroleo/yi-hack-MStar",
+      "isFork": false,
+      "language": "C",
+      "size": 4169,
+      "stargazersCount": 988
+    },
+    {
+      "createdAt": "2026-11-26T20:29:51Z",
+      "defaultBranch": "main",
+      "description": "3uTools Pro: Windows Desktop Toolkit for Device Management, Firmware Flashing, and System Diagnostic",
+      "fullName": "Haykal260304/3utools-pro",
+      "isFork": false,
+      "language": "HTML",
+      "size": 441,
+      "stargazersCount": 162
+    },
+    {
+      "createdAt": "2024-06-23T00:19:49Z",
+      "defaultBranch": "develop",
+      "description": "Open Source ESPHome Firmware for Your Private AI-Powered Satellite1 Voice Assistant & Multisensor",
+      "fullName": "FutureProofHomes/Satellite1-ESPHome",
+      "isFork": false,
+      "language": "C++",
+      "size": 7826,
+      "stargazersCount": 203
+    },
+    {
+      "createdAt": "2023-09-06T13:17:05Z",
+      "defaultBranch": "main",
+      "description": "A modern, easy-to-use, and feature-rich keyboard firmware written in Rust.",
+      "fullName": "rmk-rs/rmk",
+      "isFork": false,
+      "language": "Rust",
+      "size": 32268,
+      "stargazersCount": 1846
+    },
+    {
+      "createdAt": "2019-10-29T18:22:08Z",
+      "defaultBranch": "arm-master",
+      "description": "Alternative open source firmware for Broadcom based routers (ARM)",
+      "fullName": "FreshTomato-Project/freshtomato-arm",
+      "isFork": false,
+      "language": "C",
+      "size": 1402126,
+      "stargazersCount": 220
+    },
+    {
+      "createdAt": "2026-06-15T14:02:56Z",
+      "defaultBranch": "main",
+      "description": "An open-source RISC-V firmware platform for ESP32-C6(8MB Flash). Implements a BIOS/Payload architecture with a custom system call interface (ABI), independent LP-Core coprocessor management, and an anti-brick A/B OTA system. Tested on ESP32-C6-Zero.",
+      "fullName": "Rompass/openc6-bios",
+      "isFork": false,
+      "language": "C",
+      "size": 7503,
+      "stargazersCount": 311
+    },
+    {
+      "createdAt": "2022-04-01T21:44:24Z",
+      "defaultBranch": "main",
+      "description": "C++ library for composing modular firmware at compile-time.",
+      "fullName": "intel/compile-time-init-build",
+      "isFork": false,
+      "language": "C++",
+      "size": 3833,
+      "stargazersCount": 661
+    },
+    {
+      "createdAt": "2026-09-16T15:54:17Z",
+      "defaultBranch": "main",
+      "description": "Linux firmware for the Echo Dot (2nd gen): no Fire OS, no Alexa. A local Home Assistant voice satellite with all seven mics, Bluetooth speaker mode, signed A/B updates and SSH.",
+      "fullName": "HuskerMinion/techo5-dot",
+      "isFork": false,
+      "language": "Python",
+      "size": 1881,
+      "stargazersCount": 403
+    },
+    {
+      "createdAt": "2026-08-07T22:17:45Z",
+      "defaultBranch": "main",
+      "description": "A remixer for the Elektron Octatrack's OS: modules (custom DSP56300 effects, ColdFire mods, ports of community mods) composed into one firmware image built from your own 1.40C. No firmware distributed.",
+      "fullName": "sambanks/octabam",
+      "isFork": false,
+      "language": "Python",
+      "size": 46031,
+      "stargazersCount": 327
+    },
+    {
+      "createdAt": "2018-05-31T18:51:03Z",
+      "defaultBranch": "main",
+      "description": "Sound Open Firmware",
+      "fullName": "thesofproject/sof",
+      "isFork": false,
+      "language": "C",
+      "size": 47268,
+      "stargazersCount": 698
+    },
+    {
+      "createdAt": "2026-07-28T02:27:33Z",
+      "defaultBranch": "main",
+      "description": "Personal, opinionated Xteink firmware focused on battery life and rendering efficiency. Based on CrossInk and CrossPoint.",
+      "fullName": "Sichroteph/YACP",
+      "isFork": false,
+      "language": "C",
+      "size": 214596,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2026-10-24T18:09:34Z",
+      "defaultBranch": "main",
+      "description": "Replacement firmware for the Snowsky Echo Mini 8 GB music player: Cover Flow, a library built on the player, favorites, playlists, Up Next and a browser theme editor",
+      "fullName": "BasilSkyWalk/echopod",
+      "isFork": false,
+      "language": "C",
+      "size": 16530,
+      "stargazersCount": 210
+    },
+    {
+      "createdAt": "2026-11-30T13:26:04Z",
+      "defaultBranch": "main",
+      "description": "Modular, zero-dependency reverse-engineering & modding toolkit for Panasonic Lumix, Leica, Fujifilm, and Nikon camera firmwares (+200 verified models).",
+      "fullName": "iampaulc/open-camera-firmware",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 274,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2020-03-02T17:44:54Z",
+      "defaultBranch": "master",
+      "description": "Protobuf definitions for the Meshtastic project",
+      "fullName": "meshtastic/protobufs",
+      "isFork": false,
+      "language": "Go",
+      "size": 3707,
+      "stargazersCount": 186
+    },
+    {
+      "createdAt": "2026-03-21T01:39:30Z",
+      "defaultBranch": "main",
+      "description": "Open-source reverse engineering and firmware development for the FNIRSI 2C53T oscilloscope/multimeter/signal generator",
+      "fullName": "DavidClawson/OpenScope-2C53T",
+      "isFork": false,
+      "language": "C",
+      "size": 16424,
+      "stargazersCount": 207
+    },
+    {
+      "createdAt": "2023-05-03T23:36:29Z",
+      "defaultBranch": "main",
+      "description": "Firmware for the Synthstrom Audible Deluge",
+      "fullName": "SynthstromAudible/DelugeFirmware",
+      "isFork": false,
+      "language": "C++",
+      "size": 305495,
+      "stargazersCount": 700
+    },
+    {
+      "createdAt": "2023-11-29T21:08:31Z",
+      "defaultBranch": "master",
+      "description": "Experimental system for building OpenIPC firmware for known devices",
+      "fullName": "OpenIPC/builder",
+      "isFork": false,
+      "language": "Shell",
+      "size": 13649,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2026-11-02T11:16:44Z",
+      "defaultBranch": "main",
+      "description": "BIONZ X/XR clean-room execution environment, hardware contracts, evidence records, and firmware research.",
+      "fullName": "AlphaPrism-dev/prism-research",
+      "isFork": false,
+      "language": "Python",
+      "size": 260832,
+      "stargazersCount": 275
+    },
+    {
+      "createdAt": "2016-10-24T02:50:15Z",
+      "defaultBranch": "master",
+      "description": "Firmware security research platform combining binary analysis, taint tracing, and emulation across IoT, edge AI, mobile devices, and robotics.",
+      "fullName": "attify/firmware-analysis-toolkit",
+      "isFork": false,
+      "language": "Rust",
+      "size": 4144,
+      "stargazersCount": 1645
+    },
+    {
+      "createdAt": "2012-04-26T11:29:32Z",
+      "defaultBranch": "bfgminer",
+      "description": "Modular ASIC Bitcoin miner written in C, featuring overclocking, monitoring, fan speed control and remote interface capabilities.",
+      "fullName": "luke-jr/bfgminer",
+      "isFork": false,
+      "language": "C",
+      "size": 37018,
+      "stargazersCount": 1952
+    },
+    {
+      "createdAt": "2026-01-27T05:00:15Z",
+      "defaultBranch": "main",
+      "description": "Automated ARB (Anti-Rollback) index tracker for OnePlus 16, 15, 15R, 13, and many more across multiple regions",
+      "fullName": "Bartixxx32/OnePlus-antirollchecker",
+      "isFork": false,
+      "language": "Python",
+      "size": 4329,
+      "stargazersCount": 281
+    },
+    {
+      "createdAt": "2026-10-24T21:43:46Z",
+      "defaultBranch": "main",
+      "description": "Open-source (MIT) multi-mode firmware for DMR radios: one codebase, many models. Tier II & III DMR, P25, NXDN, Trunking, FM, dual watch, APRS, text and location, hotspot and IP network, a web installer and codeplug editor. DM-32UV, DM-36UV, DM-1701, DM-1801 Pro, DB25-D PRO, MD-380, AT-D578UV, MD9600, GD88, RT-10",
+      "fullName": "RadioFoundry/RadioFoundry",
+      "isFork": false,
+      "language": "C",
+      "size": 109976,
+      "stargazersCount": 380
+    },
+    {
+      "createdAt": "2026-06-13T10:30:10Z",
+      "defaultBranch": "main",
+      "description": "Web-native OS for the M5Stack Cardputer (ESP32-S3): native firmware + a desktop-class browser shell, offline AI assistant (ANIMA), bilingual voice, games, a security lab, OTA.",
+      "fullName": "indecenti/NucleoOs",
+      "isFork": false,
+      "language": "C",
+      "size": 2839982,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2026-03-17T02:20:32Z",
+      "defaultBranch": "main",
+      "description": "Radar V2.1 is a high-performance Wi-Fi CSI (Channel State Information) sensing and security system built for the M5Stack Cardputer and Cardputer ADV (ESP32-S3). By analyzing multipath radio-wave reflections and Fresnel zone distortions across 16 to 32 OFDM subcarriers, it detects motion, breathing, and spatial presence inside rooms and through wall",
+      "fullName": "Zeloksa/Cardputer-ADV-CSI-Radar",
+      "isFork": false,
+      "language": "",
+      "size": 114,
+      "stargazersCount": 165
+    },
+    {
+      "createdAt": "2018-09-08T00:37:07Z",
+      "defaultBranch": "release/202608",
+      "description": "Project Mu BaseCore",
+      "fullName": "microsoft/mu_basecore",
+      "isFork": false,
+      "language": "C",
+      "size": 338575,
+      "stargazersCount": 291
+    }
+  ]
+}

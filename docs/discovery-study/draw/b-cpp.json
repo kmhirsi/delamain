@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "C++", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:34:37.774Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-23T01:06:18Z",
+      "defaultBranch": "main",
+      "description": "KuroCat 官网 kurocat.cc — 开源免费纯原生 2.5D 敲键盘猫咪桌宠 & OBS 透明直播挂件（macOS·Win·Linux·统信UOS，1.7 MB，皮肤工坊与插件市场）｜Free open-source native desktop typing cat (Swift/C++17)",
+      "fullName": "chanke17/KuroCat",
+      "isFork": false,
+      "language": "C++",
+      "size": 17088,
+      "stargazersCount": 1175
+    },
+    {
+      "createdAt": "2016-05-20T13:58:04Z",
+      "defaultBranch": "master",
+      "description": "nidium is an ongoing effort for a mobile hw-accelerated rendering engine to create apps and games. Embedding Mozilla JavaScript VM, Google Skia, Facebook Yoga.  https://twitter.com/nidiumproject for updates",
+      "fullName": "nidium/Nidium",
+      "isFork": false,
+      "language": "C++",
+      "size": 15766,
+      "stargazersCount": 1145
+    },
+    {
+      "createdAt": "2024-05-14T19:30:30Z",
+      "defaultBranch": "master",
+      "description": "NEOTOKYO;REBUILD - TF2 engine branch reimplementation and continuation of NEOTOKYO°",
+      "fullName": "NeotokyoRebuild/neo",
+      "isFork": false,
+      "language": "C++",
+      "size": 199051,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2026-09-29T22:22:28Z",
+      "defaultBranch": "main",
+      "description": "Open-source 2D/3D game engine with a Unity-style editor, Lua and C++ scripting, and exports to Windows, macOS, Linux, Android, iOS and the web.",
+      "fullName": "Arakuma-Studio/JasperEngine",
+      "isFork": false,
+      "language": "C++",
+      "size": 585526,
+      "stargazersCount": 196
+    },
+    {
+      "createdAt": "2026-09-08T16:50:35Z",
+      "defaultBranch": "main",
+      "description": "search at the speed of light",
+      "fullName": "luxir-search/luxir",
+      "isFork": false,
+      "language": "C++",
+      "size": 22884,
+      "stargazersCount": 177
+    },
+    {
+      "createdAt": "2026-11-30T21:45:36Z",
+      "defaultBranch": "main",
+      "description": "ViceHook: GTA VI (GTA 6) script hook, .asi plugin loader and trainer (ViceMenu mod menu) for offline story mode on the Xbox Series build on PC. Lua mods, native console, call tracer, spawning SDK.",
+      "fullName": "0x000NULL/vicehook",
+      "isFork": false,
+      "language": "C++",
+      "size": 6801,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2021-03-21T00:07:05Z",
+      "defaultBranch": "master",
+      "description": "Proof of Computation BTC Hard Fork",
+      "fullName": "Bitcoin-Efficient/Bitcoin-Efficient",
+      "isFork": false,
+      "language": "C++",
+      "size": 152278,
+      "stargazersCount": 390
+    },
+    {
+      "createdAt": "2016-05-12T15:39:25Z",
+      "defaultBranch": "main",
+      "description": "Socket.IO client plugin for the Unreal Engine.",
+      "fullName": "getnamo/SocketIOClient-Unreal",
+      "isFork": false,
+      "language": "C++",
+      "size": 26645,
+      "stargazersCount": 978
+    },
+    {
+      "createdAt": "2026-06-27T05:55:06Z",
+      "defaultBranch": "master",
+      "description": "One media app for all art.",
+      "fullName": "kingoftheseas56/Colosseum",
+      "isFork": false,
+      "language": "C++",
+      "size": 661346,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2026-11-13T14:02:01Z",
+      "defaultBranch": "main",
+      "description": "Open-source oscilloscope, multimeter and signal generator firmware for ZT703S / ZT706S handheld scopemeters",
+      "fullName": "bve/OpenOSC",
+      "isFork": false,
+      "language": "C++",
+      "size": 16728,
+      "stargazersCount": 1440
+    },
+    {
+      "createdAt": "2015-06-20T19:35:34Z",
+      "defaultBranch": "master",
+      "description": "The efficient SMT-based context-bounded model checker (ESBMC)",
+      "fullName": "esbmc/esbmc",
+      "isFork": false,
+      "language": "C++",
+      "size": 158946,
+      "stargazersCount": 563
+    },
+    {
+      "createdAt": "2023-12-10T21:38:43Z",
+      "defaultBranch": "main",
+      "description": "dynamic equalizer plugin",
+      "fullName": "ZL-Audio/ZLEqualizer",
+      "isFork": false,
+      "language": "C++",
+      "size": 5821,
+      "stargazersCount": 1122
+    },
+    {
+      "createdAt": "2015-07-30T01:35:55Z",
+      "defaultBranch": "Orbiter2016",
+      "description": "Project Apollo - NASSP",
+      "fullName": "orbiternassp/NASSP",
+      "isFork": false,
+      "language": "C++",
+      "size": 1428175,
+      "stargazersCount": 231
+    },
+    {
+      "createdAt": "2026-01-02T06:32:04Z",
+      "defaultBranch": "main",
+      "description": "Train and serve LLMs at extreme speed and massive throughput.",
+      "fullName": "invergent-ai/surogate",
+      "isFork": false,
+      "language": "C++",
+      "size": 101596,
+      "stargazersCount": 901
+    },
+    {
+      "createdAt": "2023-12-19T23:13:17Z",
+      "defaultBranch": "main",
+      "description": "Unreal Engine runtime for Rive, the agent-native 2D and 3D engine for games, apps, and interactive UI.",
+      "fullName": "rive-app/rive-unreal",
+      "isFork": false,
+      "language": "C++",
+      "size": 186149,
+      "stargazersCount": 153
+    },
+    {
+      "createdAt": "2026-12-03T22:36:32Z",
+      "defaultBranch": "main",
+      "description": "VI Script Extender: open C/C++ (.asi) and Luau modding framework for GTA VI",
+      "fullName": "letilav0/VISE",
+      "isFork": false,
+      "language": "C++",
+      "size": 16347,
+      "stargazersCount": 321
+    },
+    {
+      "createdAt": "2026-10-28T22:01:15Z",
+      "defaultBranch": "main",
+      "description": "Native Ableton Live for Linux",
+      "fullName": "velkajelka/linux-native-ableton",
+      "isFork": false,
+      "language": "C++",
+      "size": 9841,
+      "stargazersCount": 365
+    },
+    {
+      "createdAt": "2023-06-02T02:26:04Z",
+      "defaultBranch": "main",
+      "description": "Low-level C++ runtime and renderer for Rive, the agent-native 2D and 3D engine for games, apps, and interactive UI.",
+      "fullName": "rive-app/rive-runtime",
+      "isFork": false,
+      "language": "C++",
+      "size": 163913,
+      "stargazersCount": 1283
+    },
+    {
+      "createdAt": "2026-02-28T00:38:06Z",
+      "defaultBranch": "main",
+      "description": "A static recompilation of Midnight Club: Los Angeles (Complete Edition) for Windows and Linux (x86-64), built on the ReXGlue SDK.",
+      "fullName": "mzzvxm/LARecomp",
+      "isFork": false,
+      "language": "C++",
+      "size": 61509,
+      "stargazersCount": 420
+    },
+    {
+      "createdAt": "2019-03-24T13:22:20Z",
+      "defaultBranch": "main",
+      "description": "Official main repository for LFortran",
+      "fullName": "lfortran/lfortran",
+      "isFork": false,
+      "language": "C++",
+      "size": 133826,
+      "stargazersCount": 1277
+    },
+    {
+      "createdAt": "2026-03-23T09:27:08Z",
+      "defaultBranch": "main",
+      "description": "Esphome based smart home control panel",
+      "fullName": "jtenniswood/espcontrol",
+      "isFork": false,
+      "language": "C++",
+      "size": 169041,
+      "stargazersCount": 1218
+    },
+    {
+      "createdAt": "2024-06-26T16:22:34Z",
+      "defaultBranch": "master",
+      "description": "Run x86 and x86-64 games on RISC‑V Linux",
+      "fullName": "OFFTKP/felix86",
+      "isFork": false,
+      "language": "C++",
+      "size": 29265,
+      "stargazersCount": 724
+    },
+    {
+      "createdAt": "2025-06-01T01:27:04Z",
+      "defaultBranch": "main",
+      "description": "High-performance multi-platform compiler for physics simulation",
+      "fullName": "Genesis-Embodied-AI/quadrants",
+      "isFork": false,
+      "language": "C++",
+      "size": 182891,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2023-12-17T00:26:55Z",
+      "defaultBranch": "main",
+      "description": "Starbound source code fork and successor to xSB-2",
+      "fullName": "xStarbound/xStarbound",
+      "isFork": false,
+      "language": "C++",
+      "size": 104306,
+      "stargazersCount": 173
+    },
+    {
+      "createdAt": "2026-12-05T22:05:40Z",
+      "defaultBranch": "main",
+      "description": "Native macOS ARM64 games on Android",
+      "fullName": "K1rAQu/Machlator",
+      "isFork": false,
+      "language": "C++",
+      "size": 10592,
+      "stargazersCount": 128
+    },
+    {
+      "createdAt": "2026-11-29T15:41:21Z",
+      "defaultBranch": "main",
+      "description": "在一加平板 2 Pro（骁龙 8 至尊版）上原生运行 macOS · Native macOS on the OnePlus Pad 2 Pro (Snapdragon 8 Elite)",
+      "fullName": "yzddmr6/onepluspad-2pro-macos",
+      "isFork": false,
+      "language": "C++",
+      "size": 36640,
+      "stargazersCount": 1328
+    },
+    {
+      "createdAt": "2026-10-13T14:38:26Z",
+      "defaultBranch": "main",
+      "description": "CPS-2 Recomp: unofficial native PC ports of Capcom CPS-2 arcade games (Street Fighter Alpha 2, Super Puzzle Fighter II Turbo, Vampire Savior) via static recompilation, with training modes, in one launcher: macOS, Linux, Steam Deck, Windows. Requires your own ROM sets. Beta.",
+      "fullName": "tmcleroy/cps2recomp",
+      "isFork": false,
+      "language": "C++",
+      "size": 177438,
+      "stargazersCount": 361
+    },
+    {
+      "createdAt": "2026-11-23T17:38:22Z",
+      "defaultBranch": "lineage-24.0",
+      "description": "Árvore de dispositivo do LineageOS 24.0 para PCs x86_64 (instalação em pasta, boot pelo GRUB)",
+      "fullName": "mateusseiboth/android_device_pc_x86_64",
+      "isFork": false,
+      "language": "C++",
+      "size": 8129,
+      "stargazersCount": 783
+    },
+    {
+      "createdAt": "2026-10-15T18:18:27Z",
+      "defaultBranch": "main",
+      "description": "Native gyro support for games across multiple engines",
+      "fullName": "gfgerard/Gyro4All",
+      "isFork": false,
+      "language": "C++",
+      "size": 4448,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2022-06-09T13:53:57Z",
+      "defaultBranch": "main",
+      "description": "Decompilation of Black & White 1",
+      "fullName": "openblack/bw1-decomp",
+      "isFork": false,
+      "language": "C++",
+      "size": 929461,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2018-04-03T13:35:03Z",
+      "defaultBranch": "master",
+      "description": "code_saturne public mirror",
+      "fullName": "code-saturne/code_saturne",
+      "isFork": false,
+      "language": "C++",
+      "size": 189976,
+      "stargazersCount": 318
+    },
+    {
+      "createdAt": "2026-10-08T21:51:20Z",
+      "defaultBranch": "main",
+      "description": "New Super Mario Bros. U: Native Port / Recompilation",
+      "fullName": "nsmbu-recomp/nsmbu-recomp",
+      "isFork": false,
+      "language": "C++",
+      "size": 13063,
+      "stargazersCount": 226
+    },
+    {
+      "createdAt": "2018-04-23T20:44:49Z",
+      "defaultBranch": "master",
+      "description": "Live Hardware Development (LiveHD), a productive infrastructure for Synthesis and Simulation",
+      "fullName": "masc-ucsc/livehd",
+      "isFork": false,
+      "language": "C++",
+      "size": 261271,
+      "stargazersCount": 263
+    },
+    {
+      "createdAt": "2020-01-02T08:54:03Z",
+      "defaultBranch": "main",
+      "description": "MQT Core - Reusable C++20 and Python libraries for quantum computing: the MQT Compiler Collection, built on MLIR and LLVM, together with decision diagrams, QIR execution, QDMI device access, SDK and HPC integrations, and structured benchmarks. It forms the backbone of the Munich Quantum Toolkit.",
+      "fullName": "munich-quantum-toolkit/core",
+      "isFork": false,
+      "language": "C++",
+      "size": 220719,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2023-11-07T02:09:36Z",
+      "defaultBranch": "master",
+      "description": "A fix that adds custom resolutions, mod support and more to Metal Gear Solid in the Master Collection, and other titles.",
+      "fullName": "nuggslet/MGSM2Fix",
+      "isFork": false,
+      "language": "C++",
+      "size": 8747,
+      "stargazersCount": 426
+    },
+    {
+      "createdAt": "2015-09-18T17:13:10Z",
+      "defaultBranch": "master",
+      "description": "Various components needed to run a Plasma-based environment",
+      "fullName": "KDE/plasma-workspace",
+      "isFork": false,
+      "language": "C++",
+      "size": 502187,
+      "stargazersCount": 299
+    },
+    {
+      "createdAt": "2015-02-12T22:53:08Z",
+      "defaultBranch": "main",
+      "description": "Trust & Safety tools for working together to fight digital harms. ",
+      "fullName": "meta/ThreatExchange",
+      "isFork": false,
+      "language": "C++",
+      "size": 159323,
+      "stargazersCount": 1423
+    },
+    {
+      "createdAt": "2022-07-05T14:03:02Z",
+      "defaultBranch": "main",
+      "description": "The easiest way to use the JSON/Python API from Archicad without knowing how to code.",
+      "fullName": "ENZYME-APD/tapir-archicad-automation",
+      "isFork": false,
+      "language": "C++",
+      "size": 235949,
+      "stargazersCount": 274
+    },
+    {
+      "createdAt": "2010-01-11T16:13:10Z",
+      "defaultBranch": "master",
+      "description": "App update framework for Windows, inspired by Sparkle for macOS",
+      "fullName": "vslavik/winsparkle",
+      "isFork": false,
+      "language": "C++",
+      "size": 28656,
+      "stargazersCount": 1485
+    },
+    {
+      "createdAt": "2015-03-09T23:04:15Z",
+      "defaultBranch": "main",
+      "description": "Facebook Open Switching System\n\nSoftware for controlling network switches.",
+      "fullName": "meta/fboss",
+      "isFork": false,
+      "language": "C++",
+      "size": 193485,
+      "stargazersCount": 1008
+    },
+    {
+      "createdAt": "2016-03-26T17:11:54Z",
+      "defaultBranch": "master",
+      "description": "Large graphs analysis, drawing and visualization framework",
+      "fullName": "Tulip-Dev/tulip",
+      "isFork": false,
+      "language": "C++",
+      "size": 402863,
+      "stargazersCount": 152
+    },
+    {
+      "createdAt": "2026-08-11T17:49:45Z",
+      "defaultBranch": "main",
+      "description": "The open-source AI engine for AMD Strix Halo. Text, embeddings, speech, image and video models in one binary, with OpenAI-compatible APIs, caching for coding agents and model extensions. Linux and Windows.",
+      "fullName": "gufo-org/gufo",
+      "isFork": false,
+      "language": "C++",
+      "size": 78816,
+      "stargazersCount": 1616
+    },
+    {
+      "createdAt": "2026-12-02T09:00:23Z",
+      "defaultBranch": "main",
+      "description": "Bare-metal C++20/CUDA LLM inference for Qwen4-35B-A3B & Inkling-2-Mini — 718 tok/s live chat (906 tok/s code DFlash2, 787 tok/s Native MTP), 1M context + Vision on one 24 GiB GPU, zero Python",
+      "fullName": "sfumato-ai/seppia",
+      "isFork": false,
+      "language": "C++",
+      "size": 79032,
+      "stargazersCount": 766
+    },
+    {
+      "createdAt": "2014-10-09T14:34:43Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "google/woff2",
+      "isFork": false,
+      "language": "C++",
+      "size": 3583,
+      "stargazersCount": 1836
+    },
+    {
+      "createdAt": "2018-12-12T06:46:11Z",
+      "defaultBranch": "main",
+      "description": "The PCSX-Redux project is a collection of tools, research, hardware design, and libraries aiming at development and reverse engineering on the PlayStation 1. The core product itself, PCSX-Redux, is yet another fork of the Playstation emulator, PCSX.",
+      "fullName": "pcsx-redux/pcsx-redux",
+      "isFork": false,
+      "language": "C++",
+      "size": 56286,
+      "stargazersCount": 1063
+    },
+    {
+      "createdAt": "2017-03-10T16:41:47Z",
+      "defaultBranch": "main",
+      "description": "RNP: high performance C++ OpenPGP library used by Mozilla Thunderbird",
+      "fullName": "rnpgp/rnp",
+      "isFork": false,
+      "language": "C++",
+      "size": 27210,
+      "stargazersCount": 254
+    },
+    {
+      "createdAt": "2026-10-17T16:33:51Z",
+      "defaultBranch": "main",
+      "description": "Plants vs. Zombies 1073 behavior with optimized CPU paths and native backends.",
+      "fullName": "YuHao2006/pvz_perf",
+      "isFork": false,
+      "language": "C++",
+      "size": 82188,
+      "stargazersCount": 128
+    },
+    {
+      "createdAt": "2026-03-13T16:47:02Z",
+      "defaultBranch": "main",
+      "description": "Moonlight fork, a complete new UI experience with a lot of new features and a deeper host integration.",
+      "fullName": "FoggyBytes/StreamLight",
+      "isFork": false,
+      "language": "C++",
+      "size": 242862,
+      "stargazersCount": 197
+    },
+    {
+      "createdAt": "2009-11-24T23:25:22Z",
+      "defaultBranch": "master",
+      "description": "7-Zip-JBinding",
+      "fullName": "borisbrodski/sevenzipjbinding",
+      "isFork": false,
+      "language": "C++",
+      "size": 96528,
+      "stargazersCount": 221
+    },
+    {
+      "createdAt": "2023-10-22T11:41:22Z",
+      "defaultBranch": "main",
+      "description": "Globed is an open-source, highly customizable multiplayer mod for Geometry Dash.",
+      "fullName": "GlobedGD/globed2",
+      "isFork": false,
+      "language": "C++",
+      "size": 128900,
+      "stargazersCount": 277
+    }
+  ]
+}

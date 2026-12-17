@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Rust", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:32:44.357Z",
+  "rows": [
+    {
+      "createdAt": "2024-08-15T10:37:54Z",
+      "defaultBranch": "main",
+      "description": "Build the whole app in one language. Interface, backend, database and AI.",
+      "fullName": "Micrurus-Ai/Corvid-lang",
+      "isFork": false,
+      "language": "Rust",
+      "size": 55853,
+      "stargazersCount": 258
+    },
+    {
+      "createdAt": "2026-10-28T07:43:20Z",
+      "defaultBranch": "main",
+      "description": "Fan engine for KOTOR / TSL / Jedi Academy. Requires the original games. Not affiliated with Lucasfilm, Disney, BioWare, Obsidian, Raven or Aspyr.",
+      "fullName": "kjk-engine/kjk",
+      "isFork": false,
+      "language": "Rust",
+      "size": 59384,
+      "stargazersCount": 230
+    },
+    {
+      "createdAt": "2022-11-22T01:26:40Z",
+      "defaultBranch": "master",
+      "description": "A lightweight and embeddable Bitcoin client, built for sovereignty.",
+      "fullName": "getfloresta/Floresta",
+      "isFork": false,
+      "language": "Rust",
+      "size": 10572,
+      "stargazersCount": 463
+    },
+    {
+      "createdAt": "2026-02-23T13:42:57Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted browser workspace to run coding agents in parallel, steer work as it runs, review diffs, and ship.",
+      "fullName": "cfal/garcon",
+      "isFork": false,
+      "language": "Rust",
+      "size": 121294,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2026-12-02T15:27:54Z",
+      "defaultBranch": "main",
+      "description": "为 AI Agent 打造的微信工具箱。覆盖聊天记录、联系人、朋友圈、公众号与收藏，支持数据检索、统计分析、媒体提取、数据导出及空间管理等功能。支持 CLI、MCP 和 Agent Skill，适用于 macOS、Windows 和 Linux。",
+      "fullName": "liusheng22/wxkit",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1080,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2022-11-10T13:22:26Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "EspressoSystems/espresso-network",
+      "isFork": false,
+      "language": "Rust",
+      "size": 3165681,
+      "stargazersCount": 198
+    },
+    {
+      "createdAt": "2026-10-25T11:56:41Z",
+      "defaultBranch": "main",
+      "description": "A reactive dataflow programming language for the AI era, with automatic parallelization and very high standards of static verification",
+      "fullName": "ZedPL/zedc",
+      "isFork": false,
+      "language": "Rust",
+      "size": 169243,
+      "stargazersCount": 317
+    },
+    {
+      "createdAt": "2026-12-13T07:34:16Z",
+      "defaultBranch": "main",
+      "description": "Scikit-learn in Rust 🦀 | A personal, experimental machine learning project for learning by doing. Explore interactive 3D models, Rust notebooks and Python examples on GitHub Pages.",
+      "fullName": "dmoliveira/scikit-learn-in-rust",
+      "isFork": false,
+      "language": "Rust",
+      "size": 48573,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2026-02-13T17:04:13Z",
+      "defaultBranch": "main",
+      "description": "An efficient AI coding agent extendable by neovim-like Lua plugins",
+      "fullName": "tontinton/maki",
+      "isFork": false,
+      "language": "Rust",
+      "size": 32325,
+      "stargazersCount": 1564
+    },
+    {
+      "createdAt": "2026-11-02T10:04:13Z",
+      "defaultBranch": "main",
+      "description": "网易云音乐第三方客户端，Mac、Windows、Linux、iPhone、iPad、安卓、电视和手表都能用。小巧顺手，本地的歌也会自动配上歌词和封面。· A lightweight native third-party NetEase Cloud Music app for macOS, Windows, Linux, iOS, Android, Apple TV, Apple Watch and Wear OS.",
+      "fullName": "MCDFsteve/Enji",
+      "isFork": false,
+      "language": "Rust",
+      "size": 39878,
+      "stargazersCount": 170
+    },
+    {
+      "createdAt": "2026-07-01T15:30:22Z",
+      "defaultBranch": "main",
+      "description": "开源免费 AI 语音工具：本地离线/在线听写润色、悬浮球、选区改写、看屏助手与字幕校对 | Free open-source AI voice tool for offline/cloud dictation, polishing, voice rewrite, screen assistant & subtitles",
+      "fullName": "henjicc/say-it",
+      "isFork": false,
+      "language": "Rust",
+      "size": 89586,
+      "stargazersCount": 191
+    },
+    {
+      "createdAt": "2026-02-14T23:59:12Z",
+      "defaultBranch": "main",
+      "description": "Keyfob Analysis Toolkit",
+      "fullName": "KaraZajac/KAT",
+      "isFork": false,
+      "language": "Rust",
+      "size": 52338,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2026-03-18T20:40:56Z",
+      "defaultBranch": "main",
+      "description": "Native TypeScript game engine — compiles to Metal, DirectX 12, Vulkan, and OpenGL",
+      "fullName": "Bloom-Engine/engine",
+      "isFork": false,
+      "language": "Rust",
+      "size": 337334,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2026-01-19T21:26:54Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "bryanroscoe/shield_optimizer",
+      "isFork": false,
+      "language": "Rust",
+      "size": 943756,
+      "stargazersCount": 1946
+    },
+    {
+      "createdAt": "2026-07-14T07:09:28Z",
+      "defaultBranch": "main",
+      "description": "the open-source Context/Knowledge Layer Database",
+      "fullName": "nowledge-co/hawdb",
+      "isFork": false,
+      "language": "Rust",
+      "size": 499308,
+      "stargazersCount": 227
+    },
+    {
+      "createdAt": "2026-03-28T19:02:15Z",
+      "defaultBranch": "main",
+      "description": "Save up to 70% on your token spend and secure your AI Agent with an open-source antivirus and firewall for AI agents: block risky tools, secret access, prompt injection, malicious packages, MCP servers, plugins, and skills at runtime. Works with Claude, ChatGPT, Pi, Grok, Muse and most major harnesses.",
+      "fullName": "hashgraph-online/hol-guard",
+      "isFork": false,
+      "language": "Rust",
+      "size": 313632,
+      "stargazersCount": 1155
+    },
+    {
+      "createdAt": "2026-06-02T04:58:26Z",
+      "defaultBranch": "main",
+      "description": "A Kopia-native Kubernetes backup operator written in Rust",
+      "fullName": "home-operations/kopiur",
+      "isFork": false,
+      "language": "Rust",
+      "size": 27578,
+      "stargazersCount": 156
+    },
+    {
+      "createdAt": "2026-10-08T15:40:53Z",
+      "defaultBranch": "main",
+      "description": "A modern Second Life viewer written in Rust: GPU-driven Vulkan renderer, clean interface, the behaviour of the Legacy Viewer. Not a fork; ported parts are credited in NOTICE.md.",
+      "fullName": "Aurora-Viewer/Aurora-Viewer",
+      "isFork": false,
+      "language": "Rust",
+      "size": 3599244,
+      "stargazersCount": 197
+    },
+    {
+      "createdAt": "2026-04-14T13:49:38Z",
+      "defaultBranch": "main",
+      "description": "The world in your terminal. Pan it, tilt it into 3D, fly over it, and script all of it in Lua.",
+      "fullName": "Kohei-Wada/ttymap",
+      "isFork": false,
+      "language": "Rust",
+      "size": 11142,
+      "stargazersCount": 153
+    },
+    {
+      "createdAt": "2026-09-02T02:46:14Z",
+      "defaultBranch": "main",
+      "description": "The fastest GUI file manager on Omarchy.",
+      "fullName": "thisisgm/flea",
+      "isFork": false,
+      "language": "Rust",
+      "size": 214818,
+      "stargazersCount": 1397
+    },
+    {
+      "createdAt": "2026-11-18T07:39:37Z",
+      "defaultBranch": "main",
+      "description": "Peat: a fork of Neon's open-source serverless Postgres, kept on the latest PostgreSQL (19), with a Kubernetes operator. Not affiliated with Neon or Databricks.",
+      "fullName": "Zabaca/peat",
+      "isFork": false,
+      "language": "Rust",
+      "size": 58935,
+      "stargazersCount": 227
+    },
+    {
+      "createdAt": "2022-10-21T17:31:20Z",
+      "defaultBranch": "main",
+      "description": "Fast iterable JSON parser for python and rust",
+      "fullName": "pydantic/jiter",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2050,
+      "stargazersCount": 616
+    },
+    {
+      "createdAt": "2023-06-23T07:20:01Z",
+      "defaultBranch": "main",
+      "description": "An ε-copy serialization/deserialization framework for Rust",
+      "fullName": "vigna/epserde-rs",
+      "isFork": false,
+      "language": "Rust",
+      "size": 6902,
+      "stargazersCount": 176
+    },
+    {
+      "createdAt": "2023-12-31T22:41:42Z",
+      "defaultBranch": "preview",
+      "description": "Crafting macro solver for Final Fantasy XIV",
+      "fullName": "KonaeAkira/raphael-rs",
+      "isFork": false,
+      "language": "Rust",
+      "size": 221266,
+      "stargazersCount": 327
+    },
+    {
+      "createdAt": "2026-11-14T00:28:16Z",
+      "defaultBranch": "main",
+      "description": "Review code changes (without reviewing code)",
+      "fullName": "githubnext/projections",
+      "isFork": false,
+      "language": "Rust",
+      "size": 76255,
+      "stargazersCount": 1337
+    },
+    {
+      "createdAt": "2026-11-04T22:12:59Z",
+      "defaultBranch": "main",
+      "description": "A native GUI for the pi coding agent, built with Rust and GPUI. For macOS, Linux and Windows (beta).",
+      "fullName": "bytesbay/pi-gpui",
+      "isFork": false,
+      "language": "Rust",
+      "size": 47383,
+      "stargazersCount": 282
+    },
+    {
+      "createdAt": "2026-10-20T17:09:40Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "NVIDIA/hyperflare-inference",
+      "isFork": false,
+      "language": "Rust",
+      "size": 44697,
+      "stargazersCount": 1024
+    },
+    {
+      "createdAt": "2021-04-28T19:54:31Z",
+      "defaultBranch": "main",
+      "description": "Async caching framework for Rust with Tower middleware, stale-while-revalidate, dogpile prevention, and pluggable backends (Moka, Redis, FeOxDB)",
+      "fullName": "hit-box/hitbox",
+      "isFork": false,
+      "language": "Rust",
+      "size": 3763,
+      "stargazersCount": 156
+    },
+    {
+      "createdAt": "2023-09-22T07:25:17Z",
+      "defaultBranch": "main",
+      "description": "A Rust library for the Zarr storage format for multidimensional arrays and metadata",
+      "fullName": "zarrs/zarrs",
+      "isFork": false,
+      "language": "Rust",
+      "size": 12380,
+      "stargazersCount": 291
+    },
+    {
+      "createdAt": "2026-12-03T00:52:13Z",
+      "defaultBranch": "main",
+      "description": "The Official Unofficial NVIDIA Windows Driver — 100% Rust, clean-room, open-source driver for CUDA, Desktop & Gaming built on nvdriver",
+      "fullName": "nvdriver/nvdriver-windows",
+      "isFork": false,
+      "language": "Rust",
+      "size": 29624,
+      "stargazersCount": 1699
+    },
+    {
+      "createdAt": "2026-12-08T14:52:28Z",
+      "defaultBranch": "dev",
+      "description": "Agent-first headless Blender: warm daemon, CLI + MCP, the bpy API in JavaScript (Psychoscript, no Python)",
+      "fullName": "anomalyco/baku",
+      "isFork": false,
+      "language": "Rust",
+      "size": 21639,
+      "stargazersCount": 1027
+    },
+    {
+      "createdAt": "2026-01-02T09:32:06Z",
+      "defaultBranch": "main",
+      "description": "Intent as Code: say what you want done, keep it as a file. Checked before it runs, run with the model you choose, proven afterwards. Rust engine, CLI/TUI and TypeScript SDK. AGPL-3.0 🦋",
+      "fullName": "nika-open/nika",
+      "isFork": false,
+      "language": "Rust",
+      "size": 657595,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2026-11-19T16:02:45Z",
+      "defaultBranch": "main",
+      "description": "Open-source CAD-BIM editor where you and your AI build the same model with the same 144 tools: desktop, browser, CLI, MCP, IFC in/out, ERP link.",
+      "fullName": "datadrivenconstruction/OpenConstructionDesign",
+      "isFork": false,
+      "language": "Rust",
+      "size": 113135,
+      "stargazersCount": 256
+    },
+    {
+      "createdAt": "2026-12-09T12:31:06Z",
+      "defaultBranch": "main",
+      "description": "A world geocoder in a single Rust binary. Nearly 10x smaller than Photon, 3,250 req/s on 8 GB RAM, 625 req/s on 2 GB RAM, drop-in Photon API.",
+      "fullName": "marselnenaj/tachyon",
+      "isFork": false,
+      "language": "Rust",
+      "size": 9829,
+      "stargazersCount": 420
+    },
+    {
+      "createdAt": "2026-04-03T12:15:54Z",
+      "defaultBranch": "main",
+      "description": "A lightweight, secure, cloud-native ACP harness that bridges Discord and any ACP-compatible coding CLI.",
+      "fullName": "openabdev/openab",
+      "isFork": false,
+      "language": "Rust",
+      "size": 22861,
+      "stargazersCount": 885
+    },
+    {
+      "createdAt": "2025-12-18T11:21:27Z",
+      "defaultBranch": "main",
+      "description": "A cross-platform desktop application to complete Discord Quests automatically - supports video, stream, game and activity quests",
+      "fullName": "Masterain98/discord-quest-helper",
+      "isFork": false,
+      "language": "Rust",
+      "size": 11624,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2026-11-09T13:45:02Z",
+      "defaultBranch": "main",
+      "description": "A multi-platform inference engine (Metal, ROCm, CUDA, CPU) in Rust",
+      "fullName": "kindlingai/tessera",
+      "isFork": false,
+      "language": "Rust",
+      "size": 42443,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-10-21T00:16:54Z",
+      "defaultBranch": "main",
+      "description": "Import .sql files into TypeScript with full type inference and zero codegen.",
+      "fullName": "reylosql/reylo",
+      "isFork": false,
+      "language": "Rust",
+      "size": 134610,
+      "stargazersCount": 1994
+    },
+    {
+      "createdAt": "2026-11-22T11:37:21Z",
+      "defaultBranch": "main",
+      "description": "Plugins for Discord's native client on Android, iOS, Windows, macOS and Linux (formerly phoenix-unlocker)",
+      "fullName": "sunbird-tools/sunbird",
+      "isFork": false,
+      "language": "Rust",
+      "size": 50629,
+      "stargazersCount": 1649
+    },
+    {
+      "createdAt": "2026-11-18T21:36:22Z",
+      "defaultBranch": "main",
+      "description": "A light, private, open source replacement for the apps of OneDrive, Dropbox, Box, and more. Built on rclone.",
+      "fullName": "fballiano/drivecraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 7758,
+      "stargazersCount": 453
+    },
+    {
+      "createdAt": "2024-07-13T17:05:17Z",
+      "defaultBranch": "main",
+      "description": "Commonware Library Primitives and Examples",
+      "fullName": "commonwarexyz/monorepo",
+      "isFork": false,
+      "language": "Rust",
+      "size": 249602,
+      "stargazersCount": 638
+    },
+    {
+      "createdAt": "2026-11-13T07:39:18Z",
+      "defaultBranch": "develop",
+      "description": "SketchCraft: free, open-source SketchUp alternative. Draw an outline. Push/Pull 3D modeler in Rust: desktop app, CLI and MCP server.",
+      "fullName": "jasonsutter87/sketchcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 128894,
+      "stargazersCount": 308
+    },
+    {
+      "createdAt": "2026-10-31T18:25:36Z",
+      "defaultBranch": "main",
+      "description": "A fork of ytm-rs-https://github.com/grapedjuice/ytm-rs continuing with BitChord-PC-Continued-jackychan4891 adding support for windows, linux and mac os devices",
+      "fullName": "LoserDenji/Bitchord-Desktop-Revived",
+      "isFork": false,
+      "language": "Rust",
+      "size": 129124,
+      "stargazersCount": 106
+    },
+    {
+      "createdAt": "2026-05-15T14:38:46Z",
+      "defaultBranch": "master",
+      "description": "Cross-platform native music player for local/remote libraries and music servers",
+      "fullName": "rufin-app/rufin",
+      "isFork": false,
+      "language": "Rust",
+      "size": 92899,
+      "stargazersCount": 442
+    },
+    {
+      "createdAt": "2026-10-15T16:34:15Z",
+      "defaultBranch": "main",
+      "description": "Fujifilm camera modification tools. DO NOT FLASH CUSTOM FIRMWARE TO YOUR CAMERA WITHOUT DUAL BOOTING FIRST",
+      "fullName": "justjake/fujimod",
+      "isFork": false,
+      "language": "Rust",
+      "size": 331045,
+      "stargazersCount": 500
+    },
+    {
+      "createdAt": "2026-02-11T23:32:32Z",
+      "defaultBranch": "main",
+      "description": "Fast PHP language server with deep type intelligence. Generics, frameworks, PHPStan annotations. Ready in an instant.",
+      "fullName": "PHPantom-dev/phpantom_lsp",
+      "isFork": false,
+      "language": "Rust",
+      "size": 117216,
+      "stargazersCount": 1379
+    },
+    {
+      "createdAt": "2026-11-09T11:55:03Z",
+      "defaultBranch": "main",
+      "description": "Native Discord desktop client for Windows, written in Rust on GPUI. No Electron. Matches the official client and has 328 Vencord/Equicord plugins built in.",
+      "fullName": "LoreanXavier/gravecord",
+      "isFork": false,
+      "language": "Rust",
+      "size": 39210,
+      "stargazersCount": 241
+    },
+    {
+      "createdAt": "2026-11-16T22:52:44Z",
+      "defaultBranch": "main",
+      "description": "A high-performance MySQL-compatible database for HTAP and AI agents  Mixed transactional and analytical workloads, with native AI retrieval.",
+      "fullName": "yzsind/wodenbase",
+      "isFork": false,
+      "language": "Rust",
+      "size": 60790,
+      "stargazersCount": 460
+    },
+    {
+      "createdAt": "2019-08-29T21:48:14Z",
+      "defaultBranch": "main",
+      "description": "Zcash - Financial Privacy in Rust 🦓",
+      "fullName": "ZcashFoundation/zebra",
+      "isFork": false,
+      "language": "Rust",
+      "size": 306316,
+      "stargazersCount": 645
+    },
+    {
+      "createdAt": "2026-06-04T17:37:16Z",
+      "defaultBranch": "main",
+      "description": "The open-source operating system for agentic robotics. Give any AI agent a body and any robot a mind.",
+      "fullName": "autonomous-ai/physical-ai",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1235578,
+      "stargazersCount": 617
+    }
+  ]
+}
