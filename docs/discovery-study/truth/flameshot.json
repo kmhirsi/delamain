@@ -1,0 +1,41 @@
+{
+  "repo": "flameshot",
+  "head": "b791934",
+  "written": "2026-12-17",
+  "stratum": "dev",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app", "Terminal on a PC"],
+    "os": ["Linux", "Windows", "macOS"],
+    "ships": ["Desktop installer", "Release binary"],
+    "languages": ["C++"],
+    "about": "A Qt screenshot tool for Linux, Windows and macOS with in-app annotation and upload.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["README.md", "src/cli/commandlineparser.cpp"],
+      "os": ["README.md", ".github/workflows"],
+      "ships": [".github/workflows", "packaging"],
+      "languages": ["src/main.cpp"]
+    },
+    "notes": ".h headers are C++; Qt .ts translation files are not TypeScript. Command not shipped: flameshot gui and its siblings are the desktop app's helper command."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Qt",
+    "styling": "platform widgets",
+    "themes": "light and dark",
+    "tokens": ["src/utils/confighandler.cpp"]
+  },
+  "arch": {
+    "entries": [["src/main.cpp"]],
+    "outside": [
+      ["Imgur", "api.imgur.com"],
+      ["D-Bus", "dbus", "QtDBus", "xdg-desktop-portal", "portal"],
+      ["GitHub", "api.github.com", "GitHub releases"]
+    ]
+  }
+}

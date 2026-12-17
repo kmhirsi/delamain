@@ -1,0 +1,41 @@
+{
+  "repo": "stretchly",
+  "head": "e27b264",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app", "Terminal on a PC"],
+    "os": ["Linux", "Windows", "macOS", "FreeBSD"],
+    "ships": ["Desktop installer", "Release binary"],
+    "languages": ["JavaScript"],
+    "about": "Stretchly, a cross-platform Electron tray app that reminds you to take mini and long breaks from the computer.",
+    "evidence": {
+      "kind": ["README.md", "package.json"],
+      "devices": ["README.md", "package.json", "app/main.js"],
+      "os": ["README.md", "package.json", ".github/workflows/build.yml"],
+      "ships": ["package.json", ".github/workflows/build.yml", "README.md"],
+      "languages": ["app/main.js"]
+    },
+    "notes": "vitest.config.ts is a tool config, so no TypeScript. FreeBSD from the electron-builder freebsd release target; the README names macOS, Windows and Linux. Terminal: the stretchly command talks to the running app; it is a helper of the desktop app, so Command is not shipped. Themes: system, light and dark windows plus preset break colour themes, so light and dark ties with more than two."
+  },
+  "ux": {
+    "class": "electron",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Electron",
+    "styling": "plain CSS",
+    "themes": ["light and dark", "more than two"],
+    "tokens": ["app/css/color-scheme.css"]
+  },
+  "arch": {
+    "entries": [["app/main.js"]],
+    "outside": [
+      ["GitHub", "api.github.com", "GitHub releases"],
+      ["D-Bus", "dbus", "xdg-desktop-portal", "portal"],
+      ["ps-list", "process list", "running programs"]
+    ]
+  }
+}
