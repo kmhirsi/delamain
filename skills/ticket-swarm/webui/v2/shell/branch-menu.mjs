@@ -18,6 +18,7 @@ const VIEW_NAMES = {
   agents: 'Agents',
   health: 'Health',
   insights: 'Insights',
+  guide: 'Guide',
 };
 
 const CHECKOUT_WHY = { agents: 'it edits the agent files there' };
