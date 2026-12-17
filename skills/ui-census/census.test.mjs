@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, test } from 'node:test';
-import { census, filesOf, literalsOf, rulesOf, WEIGHTS } from './census.mjs';
+import { buildersOf, census, filesOf, literalsOf, rulesOf, WEIGHTS } from './census.mjs';
 import { excludeOf } from './config.mjs';
 
 const roots = [];
@@ -91,6 +91,72 @@ describe('census of scripts', () => {
     );
   });
 
+  test('finds a part built with a DOM builder helper, and the helper', () => {
+    const text =
+      "export const element = (tag) => document.createElement(tag);\nexport function badge(n) {\n  return element('span', n);\n}\n";
+    assert.deepEqual([...buildersOf(text)], ['element']);
+    const root = repoOf({ 'src/badge.mjs': text });
+    assert.deepEqual(
+      kindsOf(census(root), 'component').map((one) => one.name),
+      ['badge'],
+    );
+  });
+
+  test('does not take a named group in a replacement as markup', () => {
+    const root = repoOf({
+      'src/plain.mjs':
+        "export const plain = (text) => text.replaceAll(/\\[(?<label>[^\\]]*)\\]/gu, '$<label> ');\nexport const Row = () => '<div></div>';\n",
+    });
+    assert.deepEqual(
+      kindsOf(census(root), 'component').map((one) => one.name),
+      ['Row'],
+    );
+  });
+
+  test('finds a part made of another file part', () => {
+    const root = repoOf({
+      'src/dom.mjs': 'export const h = (tag) => document.createElement(tag);\n',
+      'src/chip.mjs': "import { h } from './dom.mjs';\nexport function chip() {\n  return h('b');\n}\n",
+      'src/list.mjs':
+        "import { h } from './dom.mjs';\nimport { chip as pill } from './chip.mjs';\nexport const rule = () => h('hr');\nexport function list() {\n  return [pill(), pill()];\n}\n",
+      'src/checks.mjs':
+        "import { h } from './dom.mjs';\nexport const rule = () => h('hr');\nexport const checks = [chip('a')];\nfunction chip(n) {\n  return n;\n}\n",
+    });
+    const found = new Set(kindsOf(census(root), 'component').map((one) => `${one.file}#${one.name}`));
+    assert.ok(found.has('src/list.mjs#list'));
+    assert.ok(found.has('src/chip.mjs#chip'));
+    assert.ok(!found.has('src/checks.mjs#checks'));
+  });
+
+  test('finds a visual map made as a Set, and counts its keys', () => {
+    const root = repoOf({
+      'src/dom.mjs': 'export const h = (tag) => document.createElement(tag);\n',
+      'src/tones.mjs':
+        "import { h } from './dom.mjs';\nexport const TONES = new Set(['ok', 'bad', 'idle']);\nexport const dot = (t) => h('i', TONES.has(t) ? t : 'idle');\n",
+    });
+    const [map] = kindsOf(census(root), 'variantMap');
+    assert.equal(map.name, 'TONES');
+    assert.equal(map.detail, '3 variants');
+  });
+
+  test('does not count a comma inside a string as a key', () => {
+    const root = repoOf({
+      'src/hints.mjs':
+        "export const CAP_LABELS = { a: 'one, two', b: \"three, four\", c: `five, six` };\nexport const Row = () => '<div></div>';\n",
+    });
+    const [map] = kindsOf(census(root), 'variantMap');
+    assert.equal(map.detail, '3 variants');
+  });
+
+  test('counts the keys a spread map brings', () => {
+    const root = repoOf({
+      'src/orbs.mjs':
+        "const BASE_COLORS = { a: 1, b: 2, c: 3 };\nexport const ORB_COLORS = [...Object.values(BASE_COLORS), 'x'];\nexport const Row = () => '<div></div>';\n",
+    });
+    const map = kindsOf(census(root), 'variantMap').find((one) => one.name === 'ORB_COLORS');
+    assert.equal(map.detail, '4 variants');
+  });
+
   test('skips a script that has no UI signal', () => {
     const root = repoOf({ 'src/math.mjs': 'export const add = (a, b) => a + b;\n' });
     assert.deepEqual(census(root).files, []);
@@ -126,6 +192,18 @@ describe('census of stylesheets', () => {
         ':root {\n  --pad: 10px;\n  padding: 10px;\n  --ink: #fff;\n}\n.a {\n  --gap: 12px;\n  color: var(--ink, #fff);\n}\n',
     });
     assert.deepEqual(kindsOf(census(root), 'literal'), []);
+  });
+
+  test('lists each keyframes as a rule, and skips its steps', () => {
+    const root = repoOf({
+      'src/a.css': '@keyframes spin {\n  from { transform: rotate(0); }\n  to { transform: rotate(360deg); }\n}\n',
+    });
+    const rules = kindsOf(census(root), 'rule');
+    assert.deepEqual(
+      rules.map((one) => one.name),
+      ['@keyframes spin'],
+    );
+    assert.equal(rules[0].line, 1);
   });
 
   test('reads the style block of an HTML file at its own line', () => {
