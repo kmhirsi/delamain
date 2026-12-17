@@ -1,6 +1,7 @@
 import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { paintSpecRun, specRunBox } from './ui-run.mjs';
 import { readOf, specRail, specSections } from './ui-spec-sections.mjs';
 
 export const TONES = {
@@ -21,7 +22,31 @@ export const TITLES = {
   'no-ui': 'No user interface found',
 };
 
-const state = { key: null, answer: null, error: null, busy: false, writing: false };
+const state = { key: null, answer: null, error: null, busy: false, writing: false, polling: null };
+
+const POLL_MS = 600;
+const FIRST_MS = 150;
+
+async function runStatus() {
+  try {
+    const response = await fetch('/design-spec/run');
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+function watchRun() {
+  clearTimeout(state.polling);
+  const tick = async () => {
+    const status = await runStatus();
+    if (status) {
+      paintSpecRun(status);
+    }
+    state.polling = state.busy ? setTimeout(tick, POLL_MS) : null;
+  };
+  state.polling = setTimeout(tick, FIRST_MS);
+}
 
 export const isDelamain = (model) => model?.webui?.self === true;
 
@@ -53,7 +78,7 @@ export function bannerOf(spec) {
   );
 }
 
-export function savedBannerOf(answer, onWrite, writing = false) {
+export function savedBannerOf(answer, onWrite, writing = false, busy = false) {
   const { saved, checkedOut } = answer;
   if (saved?.current) {
     return h(
@@ -67,7 +92,7 @@ export function savedBannerOf(answer, onWrite, writing = false) {
   const label = saved ? 'Update the spec' : 'Write the spec';
   const button = h(
     'button',
-    { type: 'button', class: 'primary', 'data-act': 'write-spec', disabled: writing || !checkedOut },
+    { type: 'button', class: 'primary', 'data-act': 'write-spec', disabled: writing || busy || !checkedOut },
     writing ? 'Writing…' : label,
   );
   button.addEventListener('click', onWrite);
@@ -144,12 +169,14 @@ function load(el, model, nav, method) {
   state.key = key;
   state.busy = true;
   state.error = null;
+  watchRun();
   ask(method, viewed).then(
     (answer) => {
       if (state.key === key) {
         state.answer = answer;
         state.busy = false;
         draw(el, model, nav);
+        watchRun();
       }
     },
     (error) => {
@@ -157,6 +184,7 @@ function load(el, model, nav, method) {
         state.error = failureOf(error);
         state.busy = false;
         draw(el, model, nav);
+        watchRun();
       }
     },
   );
@@ -196,12 +224,15 @@ function draw(el, model, nav) {
     const pick = (id) => main.querySelector(`#ui-${id}`)?.scrollIntoView?.({ block: 'start' });
     parts.push(
       bannerOf(spec),
-      savedBannerOf(state.answer, () => write(el, model, nav), state.writing || state.busy),
+      savedBannerOf(state.answer, () => write(el, model, nav), state.writing, state.busy),
       readOf(spec),
     );
-    body = h('div', { class: 'ui-body' }, specRail(spec, pick), main);
-  } else if (!state.error) {
-    parts.push(h('p', { class: 'ui-spec-wait', role: 'status' }, 'Reading every file of the repo…'));
+    body = h('div', { class: 'ui-body ui-ran' }, specRail(spec, pick), main, specRunBox());
+  } else {
+    if (!state.error) {
+      parts.push(h('p', { class: 'ui-spec-wait', role: 'status' }, 'Reading every file of the repo…'));
+    }
+    parts.push(specRunBox());
   }
   el.replaceChildren(h('div', { class: 'ui ui-spec' }, head, h('div', { class: 'ui-spec-body' }, ...parts), body));
 }

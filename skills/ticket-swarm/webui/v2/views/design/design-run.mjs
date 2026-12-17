@@ -1,5 +1,5 @@
 import { h } from '../../shell/dom.mjs';
-import { ago, duration, runPanel } from '../../shell/run-panel.mjs';
+import { ago, duration, runBars, runPanel } from '../../shell/run-panel.mjs';
 
 const KINDS = {
   capture: {
@@ -84,40 +84,17 @@ function barCount(bar, unit) {
 }
 
 function bars(run) {
-  if (!run.bars?.length) {
-    return null;
-  }
-  return h(
-    'section',
-    { class: 'dz-run-part', 'aria-label': KINDS[run.kind].unit },
-    h('h3', {}, KINDS[run.kind].unit),
-    h(
-      'ul',
-      { class: 'dz-run-bars' },
-      ...run.bars.map((bar) => {
-        const share = bar.total > 0 ? Math.min(1, bar.done / bar.total) : 0;
-        return h(
-          'li',
-          { 'data-state': bar.state },
-          h('span', { class: 'dz-run-name', title: bar.name }, bar.name),
-          h('span', { class: 'dz-run-n' }, barCount(bar, run.unit)),
-          h(
-            'span',
-            {
-              class: 'progress dz-run-meter',
-              'data-tone': TONES[bar.state],
-              style: `--used: ${(share * 100).toFixed(1)}%`,
-              role: 'progressbar',
-              'aria-label': bar.name,
-              'aria-valuemin': '0',
-              'aria-valuemax': String(bar.total),
-              'aria-valuenow': String(bar.done),
-            },
-            h('i'),
-          ),
-        );
-      }),
-    ),
+  return runBars(
+    KINDS[run.kind].unit,
+    (run.bars ?? []).map((bar) => ({
+      name: bar.name,
+      state: bar.state,
+      tone: TONES[bar.state],
+      count: barCount(bar, run.unit),
+      share: bar.total > 0 ? bar.done / bar.total : 0,
+      max: bar.total,
+      now: bar.done,
+    })),
   );
 }
 
@@ -153,7 +130,7 @@ function frames(run) {
   }
   return h(
     'section',
-    { class: 'dz-run-part', 'aria-label': 'Frames kept' },
+    { class: 'cb-run-part', 'aria-label': 'Frames kept' },
     h('h3', {}, run.status === 'running' ? 'Frames as they are kept' : 'Last frames kept'),
     h('div', { class: 'dz-run-frames' }, ...shown),
   );

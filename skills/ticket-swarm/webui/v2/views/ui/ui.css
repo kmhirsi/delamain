@@ -30,6 +30,30 @@
   grid-template-columns: 11rem minmax(0, 1fr);
 }
 
+.ui-body.ui-ran {
+  grid-template-columns: 11rem minmax(0, 1fr) 22rem;
+}
+
+.ui-ran > .ui-run {
+  position: sticky;
+  top: 3rem;
+  align-self: start;
+  max-height: calc(100vh - 6rem);
+  margin: var(--space-4) var(--space-4) var(--space-4) 0;
+  overflow: auto;
+}
+
+.ui-run {
+  padding: var(--space-4);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+
+.ui-spec-body > .ui-run {
+  max-width: 44rem;
+}
+
 .ui-rail {
   position: sticky;
   top: 3rem;
@@ -830,9 +854,27 @@ details.ui-menu > div {
   background: var(--c);
 }
 
+@media (width <= 72rem) {
+  .ui-body.ui-ran {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .ui-ran > .ui-run {
+    position: static;
+    grid-column: 2;
+    max-height: none;
+    margin: 0 var(--space-4) var(--space-4);
+  }
+}
+
 @media (width <= 48rem) {
-  .ui-body {
+  .ui-body,
+  .ui-body.ui-ran {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-ran > .ui-run {
+    grid-column: 1;
   }
 
   .ui-rail {
