@@ -2,8 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isSource, MAP_DOC } from '../../health/architecture-record.mjs';
-import { cheapestModel, cheapRun, configOf, goneOf, ownSkills, readMap, skillText } from '../../health/index.mjs';
-import { getProvider } from '../../providers/index.mjs';
+import { cheapRun, configOf, goneOf, ownSkills, readMap, skillText } from '../../health/index.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
@@ -117,7 +116,7 @@ async function propose({ root, mode, run, record = quiet }) {
   const cfg = configOf(root);
   record.note('read', readWords(text, tracked));
   let prompt;
-  let model = 'tier3';
+  const model = 'tier3';
   if (mode === 'first') {
     record.step('gaps');
     prompt = firstPrompt(text, tracked);
@@ -132,7 +131,6 @@ async function propose({ root, mode, run, record = quiet }) {
       return null;
     }
     prompt = updatePrompt(text, unmapped, gone);
-    model = cheapestModel(getProvider(cfg));
   }
   const skill = ownSkills(root).map ?? SKILL;
   if (!skillText(root, skill)) {
