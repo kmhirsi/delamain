@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Python", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:17.106Z",
+  "rows": [
+    {
+      "createdAt": "2026-09-16T07:17:05Z",
+      "defaultBranch": "main",
+      "description": "AI API aggregator companion: machine-readable catalog of 300+ models behind one key and one base URL, with routing patterns, cost accounting, OpenAI SDK and curl examples.",
+      "fullName": "apimart-66/ai-api-aggregator",
+      "isFork": false,
+      "language": "Python",
+      "size": 1301,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2026-06-15T20:34:33Z",
+      "defaultBranch": "main",
+      "description": "🚀 Бесплатные рабочие MTProto прокси для Telegram 2026 с проверкой из России — список обновляется каждые 2 часа. Обход блокировок и белых списков: МТС, МегаФон, Tele2, Билайн, Yota. Новые прокси каждый час: t.me/vnespiska",
+      "fullName": "Chumbayoumba/free-telegram-proxy-russia-2026",
+      "isFork": false,
+      "language": "Python",
+      "size": 473,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2026-05-27T22:07:15Z",
+      "defaultBranch": "main",
+      "description": "Free HTTP, HTTPS, SOCKS4 & SOCKS5 proxy list. ~22k proxies across 90+ countries, refreshed every 5 minutes from the ProxyScrape v4 API. TXT, JSON & CSV.",
+      "fullName": "ProxyScrape/free-proxy-list",
+      "isFork": false,
+      "language": "Python",
+      "size": 27778599,
+      "stargazersCount": 268
+    },
+    {
+      "createdAt": "2026-10-26T14:27:09Z",
+      "defaultBranch": "main",
+      "description": "Free Telegram Proxy List — MTProto / MTProxy proxies, verified & auto-updated every 15 min. Each one relayed a real request to a Telegram datacenter 3× before publishing. Tap to connect: top100, FakeTLS, by country, JSON. For Iran, Russia & blocked networks. پروکسی تلگرام رایگان · прокси для телеграм бесплатно",
+      "fullName": "0xRadikal/Free-Telegram-Proxy",
+      "isFork": false,
+      "language": "Python",
+      "size": 4779,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2013-05-31T18:38:56Z",
+      "defaultBranch": "master",
+      "description": "Optimised tools for group-indexing operations: aggregated sum and more",
+      "fullName": "ml31415/numpy-groupies",
+      "isFork": false,
+      "language": "Python",
+      "size": 4379,
+      "stargazersCount": 212
+    },
+    {
+      "createdAt": "2024-05-24T11:02:27Z",
+      "defaultBranch": "main",
+      "description": "Search public CVE proof-of-concept exploits from GitHub, Nuclei, ExploitDB, Metasploit and Vulhub, with CVSS, EPSS and CISA KEV context.",
+      "fullName": "0xMarcio/pocindex",
+      "isFork": false,
+      "language": "Python",
+      "size": 1817955,
+      "stargazersCount": 1628
+    },
+    {
+      "createdAt": "2026-12-02T02:22:41Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "LoveRain1997/H3-AutoVideo-Skillpack",
+      "isFork": false,
+      "language": "Python",
+      "size": 54450,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2026-10-10T03:13:35Z",
+      "defaultBranch": "main",
+      "description": "Голосовая помощница с командой ИИ-персонажей для Windows, Ubuntu и Android — делает дела голосом · Voice AI assistant that actually does things",
+      "fullName": "dwr-git/dewiar-app",
+      "isFork": false,
+      "language": "Python",
+      "size": 477673,
+      "stargazersCount": 575
+    },
+    {
+      "createdAt": "2026-06-30T02:49:58Z",
+      "defaultBranch": "main",
+      "description": "Tech internships & CS jobs tracker - 180 open software engineering internships from 4,300 employer job boards, auto-updated every 30 min with visa-sponsorship and H-1B sponsor data.",
+      "fullName": "zshah101/Automated-List-Of-Summer-2027-and-Fall-2026-Tech-Internships",
+      "isFork": false,
+      "language": "Python",
+      "size": 40932,
+      "stargazersCount": 998
+    },
+    {
+      "createdAt": "2020-05-20T13:08:31Z",
+      "defaultBranch": "develop",
+      "description": "The next-generation couch surfing platform. Free forever. Community‑led. Non‑profit. Modern. Chuck us a star :)",
+      "fullName": "Couchers-org/couchers",
+      "isFork": false,
+      "language": "Python",
+      "size": 172856,
+      "stargazersCount": 580
+    },
+    {
+      "createdAt": "2025-12-18T17:41:42Z",
+      "defaultBranch": "main",
+      "description": "OpenBrowser is a SOTA harness for intelligent browser automation. It combines direct CDP communication with a CodeAgent architecture, where the LLM writes Python code executed in a persistent namespace, to navigate, interact with, and extract information from web pages autonomously.",
+      "fullName": "billy-enrizky/openbrowser-ai",
+      "isFork": false,
+      "language": "Python",
+      "size": 67794,
+      "stargazersCount": 455
+    },
+    {
+      "createdAt": "2026-12-15T21:38:45Z",
+      "defaultBranch": "main",
+      "description": "Open-source alternative to OpenAI Skydive. Control your desktop by voice, text or MCP with any model. macOS, Windows and Linux.",
+      "fullName": "ThinkFlowLab/openSkydive",
+      "isFork": false,
+      "language": "Python",
+      "size": 11358,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-10-10T20:51:25Z",
+      "defaultBranch": "main",
+      "description": "☤ The official plugins for Hermes Agent, built and maintained by Nous Research: Home Assistant, Spotify, Claude Subscription DirectSDK and more, one install away from the Hermes plugin catalog.",
+      "fullName": "NousResearch/hermes-official-plugins",
+      "isFork": false,
+      "language": "Python",
+      "size": 36334,
+      "stargazersCount": 964
+    },
+    {
+      "createdAt": "2025-05-12T08:02:44Z",
+      "defaultBranch": "main",
+      "description": "[ECCV 2026] Wide-angle pose refinement for unseen objects from RGB-D, camera intrinsics, a metric mesh, and a mask or box.",
+      "fullName": "WangYuLin-SEU/WAPR",
+      "isFork": false,
+      "language": "Python",
+      "size": 22630,
+      "stargazersCount": 477
+    },
+    {
+      "createdAt": "2025-12-15T07:42:53Z",
+      "defaultBranch": "main",
+      "description": "CVE proof-of-concept labs, exploit scripts, and detection/prevention rules (Nginx, Apache, Snort, YARA) for high-severity CVEs. Authorized security testing & research only.",
+      "fullName": "fankh/vulnerability-poc",
+      "isFork": false,
+      "language": "Python",
+      "size": 303228,
+      "stargazersCount": 172
+    },
+    {
+      "createdAt": "2022-06-09T12:26:14Z",
+      "defaultBranch": "main",
+      "description": "Markerless kinematics with any cameras — From 2D Pose estimation to 3D OpenSim motion",
+      "fullName": "perfanalytics/pose2sim",
+      "isFork": false,
+      "language": "Python",
+      "size": 187103,
+      "stargazersCount": 1042
+    },
+    {
+      "createdAt": "2026-11-26T23:13:51Z",
+      "defaultBranch": "main",
+      "description": "Open-source post-training stack for developers. Train, evaluate and ship task-specific models.",
+      "fullName": "Gradiated/grad",
+      "isFork": false,
+      "language": "Python",
+      "size": 22160,
+      "stargazersCount": 1453
+    },
+    {
+      "createdAt": "2026-04-13T13:48:08Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "karaoke-studio/karaoke-studio",
+      "isFork": false,
+      "language": "Python",
+      "size": 69858,
+      "stargazersCount": 106
+    },
+    {
+      "createdAt": "2026-11-17T11:03:38Z",
+      "defaultBranch": "main",
+      "description": "Generative AI for PhotoCraft: text to image, expand, fill, remove, edit and upscale with local AI models through ComfyUI. Results arrive as new layers. Windows, Linux and now also on macOS (beta)",
+      "fullName": "phil-haderer/pxc",
+      "isFork": false,
+      "language": "Python",
+      "size": 57813,
+      "stargazersCount": 315
+    },
+    {
+      "createdAt": "2022-06-21T18:44:34Z",
+      "defaultBranch": "develop",
+      "description": "MACE - Fast and accurate machine learning interatomic potentials with higher order equivariant message passing.",
+      "fullName": "ACEsuit/mace",
+      "isFork": false,
+      "language": "Python",
+      "size": 194662,
+      "stargazersCount": 1463
+    },
+    {
+      "createdAt": "2024-12-16T01:25:56Z",
+      "defaultBranch": "main",
+      "description": "Build AI agents for your PC",
+      "fullName": "amd/gaia",
+      "isFork": false,
+      "language": "Python",
+      "size": 218903,
+      "stargazersCount": 1683
+    },
+    {
+      "createdAt": "2026-03-04T01:10:56Z",
+      "defaultBranch": "main",
+      "description": "A curated list of MCP (Model Context Protocol) servers, tools, frameworks, and resources",
+      "fullName": "Sagargupta16/awesome-mcp-servers",
+      "isFork": false,
+      "language": "Python",
+      "size": 2176,
+      "stargazersCount": 635
+    },
+    {
+      "createdAt": "2015-10-06T12:14:16Z",
+      "defaultBranch": "master",
+      "description": "Bazel's Continuous Integration Setup",
+      "fullName": "bazelbuild/continuous-integration",
+      "isFork": false,
+      "language": "Python",
+      "size": 27309,
+      "stargazersCount": 304
+    },
+    {
+      "createdAt": "2026-07-24T00:15:19Z",
+      "defaultBranch": "main",
+      "description": "The agent flow system for token maxxing.",
+      "fullName": "humanfia/humanize",
+      "isFork": false,
+      "language": "Python",
+      "size": 122751,
+      "stargazersCount": 532
+    },
+    {
+      "createdAt": "2026-04-02T09:42:10Z",
+      "defaultBranch": "main",
+      "description": "Open-source AI gateway you run yourself. One endpoint for 40+ providers, with virtual keys, budgets, and usage tracking.",
+      "fullName": "mozilla-ai/otari",
+      "isFork": false,
+      "language": "Python",
+      "size": 455388,
+      "stargazersCount": 1131
+    },
+    {
+      "createdAt": "2026-01-09T19:41:47Z",
+      "defaultBranch": "main",
+      "description": "The open-source AI agent control plane and software factory: govern every tool and model call.",
+      "fullName": "preloop/preloop",
+      "isFork": false,
+      "language": "Python",
+      "size": 286853,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2026-06-06T08:44:26Z",
+      "defaultBranch": "main",
+      "description": "🔒 Free V2Ray configs auto-updated every 15m | VLESS, VMess, Trojan, Shadowsocks, Hysteria2, Reality | subscription link | bypass censorship | Compatible with v2rayNG, Hiddify, NekoRay, NekoBox, v2rayN, Clash Meta, Shadowrocket | xray-core | iran | free vpn | @Raydikalx",
+      "fullName": "0xRadikal/Free-v2ray-Configs",
+      "isFork": false,
+      "language": "Python",
+      "size": 3954268,
+      "stargazersCount": 1008
+    },
+    {
+      "createdAt": "2026-07-11T11:16:45Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted functional language with explicit effects. Compiles to JVM bytecode, C, and NVIDIA GPU kernels via cuTile.",
+      "fullName": "dawnlang-org/dawn-lang",
+      "isFork": false,
+      "language": "Python",
+      "size": 42790,
+      "stargazersCount": 153
+    },
+    {
+      "createdAt": "2026-03-30T13:08:18Z",
+      "defaultBranch": "main",
+      "description": "Open vision AI platform for the cameras you already have. Records like an NVR, runs any AI model through one open contract, and ships apps: plates, PPE, intrusion, search by description, a camera agent, a ROS 2 bridge for robots. Self-hosted, air-gapped if needed, on CPU, Intel or Qualcomm NPU. AGPLv3.",
+      "fullName": "open-nvr/open-nvr",
+      "isFork": false,
+      "language": "Python",
+      "size": 87641,
+      "stargazersCount": 282
+    },
+    {
+      "createdAt": "2025-03-17T22:35:01Z",
+      "defaultBranch": "main",
+      "description": "GPU-optimized version of the MuJoCo physics simulator, designed for NVIDIA hardware.",
+      "fullName": "google-deepmind/mujoco_warp",
+      "isFork": false,
+      "language": "Python",
+      "size": 79899,
+      "stargazersCount": 1717
+    },
+    {
+      "createdAt": "2026-08-17T12:53:50Z",
+      "defaultBranch": "master",
+      "description": "Your AI work partner. Mail, chats and tickets become one list in the right order; your agents do the work, and nothing goes out until you approve. Free, open source, runs on your computer.",
+      "fullName": "ldbumble/taskuary",
+      "isFork": false,
+      "language": "Python",
+      "size": 1824411,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2026-02-03T23:55:30Z",
+      "defaultBranch": "main",
+      "description": "Supercharge your AI agents/bots with reusable skills",
+      "fullName": "luongnv89/skills",
+      "isFork": false,
+      "language": "Python",
+      "size": 9870,
+      "stargazersCount": 152
+    },
+    {
+      "createdAt": "2026-06-17T13:26:42Z",
+      "defaultBranch": "main",
+      "description": "Open-source workspace for coding agents: specialists plan, then Claude Code, Codex & Cursor build in parallel, on your machines or in the cloud.",
+      "fullName": "intent-hq/intent",
+      "isFork": false,
+      "language": "Python",
+      "size": 27542,
+      "stargazersCount": 522
+    },
+    {
+      "createdAt": "2025-08-15T16:12:03Z",
+      "defaultBranch": "develop",
+      "description": "Self-hosted time tracking & invoicing for freelancers and teams: timers, projects, PDF and Peppol e-invoicing. Open-source Toggl/Clockify alternative.",
+      "fullName": "DRYTRIX/TimeTracker",
+      "isFork": false,
+      "language": "Python",
+      "size": 40508,
+      "stargazersCount": 656
+    },
+    {
+      "createdAt": "2023-02-13T15:30:05Z",
+      "defaultBranch": "main",
+      "description": ":metal: TT-NN operator library, and TT-Metalium low level kernel programming model.",
+      "fullName": "tenstorrent/tt-metal",
+      "isFork": false,
+      "language": "Python",
+      "size": 3293235,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2026-07-30T04:09:09Z",
+      "defaultBranch": "main",
+      "description": "香港入境处智能身份证预约配额监控看板：5分钟级检测+邮件/飞书放号通知（第三方工具，非官方）",
+      "fullName": "chen1111-a/hkid-quota-monitor",
+      "isFork": false,
+      "language": "Python",
+      "size": 18211,
+      "stargazersCount": 227
+    },
+    {
+      "createdAt": "2026-11-28T23:06:59Z",
+      "defaultBranch": "main",
+      "description": "Shramko Goggles Link: your PC screen in DJI goggles over USB: fly any FPV simulator, watch 360 video. Goggles 3 with head tracking and Integra work; Goggles 2 and N3 are beta (not checked by us). Analog 5.8 GHz in Goggles 3 (alpha). Goggles picture to PC: in progress. Free, open source, Windows; Mac beta, Linux from source.",
+      "fullName": "AndriiShramko/shramko-goggles-link",
+      "isFork": false,
+      "language": "Python",
+      "size": 17305,
+      "stargazersCount": 177
+    },
+    {
+      "createdAt": "2026-12-12T03:51:51Z",
+      "defaultBranch": "main",
+      "description": "GeminiDock：把 macOS 本机 Gemini.app（任务模式）变成纯后台、零弹窗的 CLI 与 MCP 子代理，供 Antigravity / Codex / Claude Code / Cursor 直接调用 | Turn macOS Gemini.app into a zero-popup background subagent via MCP & CLI",
+      "fullName": "hejingzhouai/geminidock",
+      "isFork": false,
+      "language": "Python",
+      "size": 302,
+      "stargazersCount": 900
+    },
+    {
+      "createdAt": "2026-11-23T08:25:48Z",
+      "defaultBranch": "main",
+      "description": "Notes on enabling GPU-to-GPU (p2p) data exchange",
+      "fullName": "Cinderella-Man/how-to-enable-p2p-on-nvidia-gpus",
+      "isFork": false,
+      "language": "Python",
+      "size": 12886,
+      "stargazersCount": 307
+    },
+    {
+      "createdAt": "2022-05-03T01:56:58Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "gl-inet/docs4.x",
+      "isFork": false,
+      "language": "Python",
+      "size": 17441,
+      "stargazersCount": 142
+    },
+    {
+      "createdAt": "2025-02-11T13:30:50Z",
+      "defaultBranch": "main",
+      "description": "Audiobook Creator converts books (EPUB, PDF, TXT, etc.) into fully voiced audiobooks with per-character voice attribution. Uses LLMs for character identification, emotion tagging, and voice design across three TTS engines: Qwen3-TTS, Kokoro, and Orpheus. Multi-voice narration, voice cloning & emotion-tagged delivery. GPL-3.0.",
+      "fullName": "prakharsr/audiobook-creator",
+      "isFork": false,
+      "language": "Python",
+      "size": 87386,
+      "stargazersCount": 560
+    },
+    {
+      "createdAt": "2026-10-08T12:50:03Z",
+      "defaultBranch": "main",
+      "description": "The context plane for coding agents: memory, code and docs linked on one self-hosted server. Lessons follow your code and get flagged when it changes.",
+      "fullName": "ClickHouse/loom",
+      "isFork": false,
+      "language": "Python",
+      "size": 342822,
+      "stargazersCount": 337
+    },
+    {
+      "createdAt": "2026-11-16T06:43:54Z",
+      "defaultBranch": "main",
+      "description": "Project Malum (WIP): Bare-metal Apple macOS 27.2.1 (Golden Gate) on Raspberry Pi 5 (BCM2712) — Pure EL1 zero-Stage-2 binary translation + Hardware Broadcom VideoCore VII (V3D 7.1.7) 16-QPU Metal GPU acceleration",
+      "fullName": "Cam396/ProjectMalum",
+      "isFork": false,
+      "language": "Python",
+      "size": 9614,
+      "stargazersCount": 677
+    },
+    {
+      "createdAt": "2025-01-25T22:44:02Z",
+      "defaultBranch": "main",
+      "description": "An open-source AI agent hub for your own machine: build organizations of collaborating agents that message each other, run in the background around the clock, and share your existing AI subscriptions.",
+      "fullName": "damianvtran/local-operator",
+      "isFork": false,
+      "language": "Python",
+      "size": 727880,
+      "stargazersCount": 235
+    },
+    {
+      "createdAt": "2026-02-27T15:25:47Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted, open-source platform for OpenTofu, Terraform, Pulumi and Ansible — a Terraform Enterprise and Ansible Tower replacement, with Terragrunt support, OPA policy-as-code and label-based RBAC.",
+      "fullName": "mattrobinsonsre/terrapod",
+      "isFork": false,
+      "language": "Python",
+      "size": 63556,
+      "stargazersCount": 298
+    },
+    {
+      "createdAt": "2020-04-12T12:21:36Z",
+      "defaultBranch": "master",
+      "description": "Community maintained hooks for PyInstaller. ",
+      "fullName": "pyinstaller/pyinstaller-hooks-contrib",
+      "isFork": false,
+      "language": "Python",
+      "size": 2231,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2026-05-26T13:43:22Z",
+      "defaultBranch": "master",
+      "description": "面向小学·初中·高中的通用学科 AI 教学平台（以信息科技、通用技术为例）。题库与智能组卷、考试、练习、作业、自动批改、课堂闯关/抢答/抽问/投票/分组讨论/协作白板、点名考勤与 12 级称号积分、学情分析、成长档案与 AI 画像等60+功能。FastAPI + React，DashScope/DeepSeek/Ollama，本地 SQLite，可完全离线部署，AGPL-3.0。",
+      "fullName": "youufis/SmartKBS",
+      "isFork": false,
+      "language": "Python",
+      "size": 373247,
+      "stargazersCount": 138
+    },
+    {
+      "createdAt": "2020-10-25T19:34:17Z",
+      "defaultBranch": "dev",
+      "description": "A ESP8266 devkit firmware for the Nodoshop version of the Opentherm Gateway (OTGW) ",
+      "fullName": "rvdbreemen/OTGW-firmware",
+      "isFork": false,
+      "language": "Python",
+      "size": 132713,
+      "stargazersCount": 225
+    },
+    {
+      "createdAt": "2026-02-17T12:33:42Z",
+      "defaultBranch": "main",
+      "description": "Command a fleet of AI agents, on every deck, every desk, every wrist. Self-hosted multi-agent platform with memory, a coding pipeline, Flows, a team kiosk and voice devices. Any LLM, or 100% local with Ollama.",
+      "fullName": "kstevica/captain-claw",
+      "isFork": false,
+      "language": "Python",
+      "size": 374367,
+      "stargazersCount": 208
+    },
+    {
+      "createdAt": "2017-05-15T15:01:39Z",
+      "defaultBranch": "develop",
+      "description": "Mother of All BCI Benchmarks",
+      "fullName": "NeuroTechX/moabb",
+      "isFork": false,
+      "language": "Python",
+      "size": 659721,
+      "stargazersCount": 1103
+    }
+  ]
+}

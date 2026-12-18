@@ -25,14 +25,28 @@ const AGENT = {
   },
 };
 
+const SHARDS = {
+  gaps: ['gaps', 'Cut the repo into shards', 'A script groups the source files by folder, 40 to 80 to a shard'],
+  agent: [
+    'agent',
+    'Cheap runs map the shards',
+    'Tier 1 runs place each shard file in an area; one Tier 2 run names the parts',
+  ],
+  check: ['check', 'Check and repair', 'Update runs on Tier 1 place the files the shards missed, at most twice'],
+};
+
 const PLANS = {
-  map: (mode) => [
+  map: (mode, revise, way) => [
     ['read', 'Read the codebase', 'The tracked files and the current map'],
     mode === 'first'
-      ? ['gaps', 'Plan the first map', 'There is no map yet: the agent writes it whole']
+      ? way === 'shards'
+        ? SHARDS.gaps
+        : ['gaps', 'Plan the first map', 'There is no map yet: the agent writes it whole']
       : ['gaps', 'Find what the map misses', 'Files on no part, and named files that are gone'],
-    ['agent', 'Agent explores the repo', AGENT.map[mode]],
-    ['check', 'Check the answer', 'Every file on one part, every named file exists'],
+    mode === 'first' && way === 'shards' ? SHARDS.agent : ['agent', 'Agent explores the repo', AGENT.map[mode]],
+    mode === 'first' && way === 'shards'
+      ? SHARDS.check
+      : ['check', 'Check the answer', 'Every file on one part, every named file exists'],
     ['draw', 'Draw the draft', 'New and changed parts marked on the map'],
     ['review', 'Your review', 'Accept or discard'],
   ],
@@ -152,7 +166,7 @@ export function settleRuns(root, kind, outcome) {
 
 const closeStep = (one, state, at) => (one.state === 'running' ? { ...one, state, endedAt: at } : one);
 
-export function startRun(root, { kind, mode, revise = false, model }) {
+export function startRun(root, { kind, mode, revise = false, model, way = 'single' }) {
   settleRuns(root, kind, revise ? 'revised' : 'discarded');
   const id = `${now().replaceAll(/[:.]/gu, '-')}-${kind}-${randomUUID().slice(0, 6)}`;
   const cfg = configOf(root);
@@ -161,6 +175,7 @@ export function startRun(root, { kind, mode, revise = false, model }) {
     kind,
     mode,
     revise,
+    way,
     title: TITLES[kind][revise ? 'revise' : mode],
     startedAt: now(),
     endedAt: null,
@@ -171,7 +186,7 @@ export function startRun(root, { kind, mode, revise = false, model }) {
     costUsd: 0,
     tools: 0,
     error: null,
-    steps: PLANS[kind](mode, revise).map(([step, name, what]) => ({
+    steps: PLANS[kind](mode, revise, way).map(([step, name, what]) => ({
       id: step,
       name,
       what,

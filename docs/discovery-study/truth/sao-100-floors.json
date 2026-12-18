@@ -1,0 +1,75 @@
+{
+  "repo": "sao-100-floors",
+  "head": "a8d4a3e",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["docs/index.html", "docs/app.js", "docs/en/index.html", "docs/ja/index.html"],
+      ["docs/demos/floor-001/index.html", "docs/demos/floor-001/boss.html"],
+      ["docs/demos/floor-003/index.html"],
+      ["docs/demos/floor-005/index.html"],
+      ["docs/demos/floor-007/index.html", "docs/demos/floor-007/gallery/index.html"],
+      ["docs/demos/floor-010/index.html"],
+      ["docs/demos/floor-011/index.html"],
+      ["docs/demos/floor-015/index.html", "docs/demos/floor-015/boss.html"],
+      ["docs/demos/floor-016/index.html", "docs/demos/floor-016/boss.html"],
+      ["docs/demos/floor-020/index.html", "docs/demos/floor-020/3d.html"],
+      ["docs/demos/floor-027/index.html"],
+      ["docs/demos/floor-028/index.html", "docs/demos/floor-028/boss.html"],
+      ["docs/demos/floor-030/index.html", "docs/demos/floor-030/boss.html"],
+      ["docs/demos/floor-032/index.html", "docs/demos/floor-032/mobile/index.html"],
+      ["docs/demos/floor-034/index.html", "docs/demos/floor-034/board.html"],
+      ["docs/demos/floor-040/index.html"],
+      ["docs/demos/floor-041/index.html", "docs/demos/floor-041/showcase.html", "docs/demos/floor-041/blockout.html"],
+      ["docs/demos/floor-045/index.html"],
+      ["docs/demos/floor-047/index.html"],
+      ["docs/demos/floor-049/index.html"],
+      ["docs/demos/floor-055/index.html"],
+      ["docs/demos/floor-056/index.html"],
+      ["docs/demos/floor-058/index.html"],
+      ["docs/demos/floor-059/index.html"],
+      ["docs/demos/floor-060/index.html"],
+      ["docs/demos/floor-068/index.html"],
+      ["docs/demos/floor-076/index.html"],
+      ["docs/demos/floor-080/index.html"],
+      ["docs/demos/floor-084/index.html"],
+      ["docs/demos/sky-lab/index.html"],
+      ["docs/shared/avatar/index.html"],
+      ["docs/shared/aincrad-ui/index.html"],
+      ["docs/shared/aincrad-hud/index.html"],
+      ["docs/shared/link-start-demo.html"],
+      ["docs/shared/models/index.html"],
+      [
+        "docs/creature-library/index.html",
+        "docs/creature-library/preview.html",
+        "docs/creature-library/scene.html",
+        "docs/creature-library/import.html"
+      ],
+      ["floors/floor-032/cloudfall/src/main.mjs", "floors/floor-032/cloudfall/src/shell.html"],
+      ["floors/floor-032/cloudfall/cloudrise/src/main.mjs", "floors/floor-032/cloudfall/cloudrise/src/shell.html"],
+      ["floors/floor-032/cloudfall/cloudrise/atlas/main.mjs", "floors/floor-032/cloudfall/cloudrise/atlas/page.html"],
+      ["prototypes/link-start/link_start.py"],
+      [
+        "systems/cardinal/seed/sdk/python/the-seed/src/theseed/cli/__init__.py",
+        "systems/cardinal/seed/sdk/python/the-seed/src/theseed/cli/commands.py"
+      ],
+      [
+        "systems/cardinal/seed/sdk/python/theseed-mcp/src/theseed/mcp/stdio.py",
+        "systems/cardinal/seed/sdk/python/the-seed/src/theseed/cli/__init__.py",
+        "systems/cardinal/seed/sdk/python/the-seed/src/theseed/cli/commands.py"
+      ],
+      ["tools/ledger/run.mjs", "tools/ledger/board.html"]
+    ],
+    "outside": [
+      ["LLM", "OpenAI-compatible", "OpenAI", "Ollama", "language model", "chat completions"],
+      ["jsDelivr", "CDN", "unpkg", "Three.js CDN"],
+      ["Google Fonts", "fonts.googleapis.com"],
+      ["GitHub", "GitHub API", "GitHub GraphQL", "gh", "raw.githubusercontent.com"],
+      ["Discord", "Discord webhook"],
+      ["git"],
+      ["tevy.dev", "Tevy"]
+    ],
+    "notes": "The product is a static site under docs/, published by GitHub Pages (.github/workflows/pages.yml) and served locally by compose.yaml, plus a few offline tools. Entries: the tower site (docs/index.html with docs/app.js, and its docs/en and docs/ja copies); one surface per playable demo floor under docs/demos/floor-NNN, with its other pages (boss.html, 3d.html, gallery/, mobile/, board.html, showcase.html, blockout.html) as any-of alternates of the same floor; the labs docs/demos/sky-lab, docs/shared/avatar, docs/shared/aincrad-ui, docs/shared/aincrad-hud, docs/shared/link-start-demo.html, docs/shared/models and docs/creature-library (preview.html, scene.html, import.html alternates). Offline builds: cloudfall (floors/floor-032/cloudfall/src/main.mjs and src/shell.html, bundled by its tools/build.mjs), cloudrise (cloudrise/src) and the atlas page (cloudrise/atlas, built to atlas.html by build-atlas.mjs). prototypes/link-start/link_start.py is a text-mode engine run with python. The seed CLI is [project.scripts] seed = theseed.cli:main in the-seed pyproject; seed-mcp is the theseed-mcp script into theseed.mcp.stdio (mcp_main); they share cli/ files, so both list them as any-of. The leaderboard tools/ledger/run.mjs builds tools/ledger/board.html, published by pages.yml (line 59). Left out: scripts/*.py (CI checks, validation, SEO build), tools/discord/*.mjs (CI notifier), systems/cardinal/convert_floors.py, sync_seed.py and new_zone.py (maintenance), floors/floor-058/tide-simulator.py, floors/floor-040/tools/*, docs/demos/floor-028/models/rig-sakuga.py, floors/floor-003/audio/compose_floor003.py (asset makers), floors/floor-032/acl/*.html (redirects to the moved library), docs/404.html and docs/shared/aincrad-hud/tests/harness.html (test page). Outside: an OpenAI-compatible LLM endpoint (prototypes/link-start/link_start.py 664-680 POSTs /chat/completions, --base-url default localhost:11434 Ollama; theseed-llm client.py and adapters.py OpenAIEmbedding/Speech/Transcription, models.py default 127.0.0.1:8080/v1); jsDelivr and unpkg CDNs for Three.js and libraries (about 31 html/js files import cdn.jsdelivr.net/npm/three@0.170.0, some unpkg.com); Google Fonts (11 pages, e.g. docs/demos/floor-001/index.html); GitHub (tools/ledger/collect.mjs 14 runs gh api graphql; scripts/check_floor_claims.py 93 and scripts/validate_demos.py 171 call api.github.com; docs/app.js and docs/demos/floor-049/world-data.js fetch raw.githubusercontent.com); Discord webhooks (tools/discord/notify.mjs 175, sync.mjs 12); git spawned by tools/ledger/collect.mjs 8, scripts/build_seo_files.py 40 and systems/cardinal/sync_seed.py 35; tevy.dev, borderline, where floors/floor-032/cloudfall/tools/cloudrise-trees.mjs 53-63 downloads tree models at build time."
+  }
+}

@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "C++", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:34.510Z",
+  "rows": [
+    {
+      "createdAt": "2014-06-21T20:01:51Z",
+      "defaultBranch": "develop",
+      "description": "AI-friendly C++ networking for Unreal Engine since 2014. HTTP, JSON, WebSocket, Socket.IO, WebRTC, offline queue and an in-editor Network Inspector. UE 5.9 preview, UE6 and Verse experiments.",
+      "fullName": "ufna/VaRest",
+      "isFork": false,
+      "language": "C++",
+      "size": 147389,
+      "stargazersCount": 1128
+    },
+    {
+      "createdAt": "2026-10-22T14:39:29Z",
+      "defaultBranch": "master",
+      "description": "An open source replacement of SteamVR's lighthouse driver with numerous improvements and new features that are not available on stock driver!",
+      "fullName": "YusufOzmen01/openhouse",
+      "isFork": false,
+      "language": "C++",
+      "size": 28006,
+      "stargazersCount": 488
+    },
+    {
+      "createdAt": "2014-03-03T16:59:46Z",
+      "defaultBranch": "main",
+      "description": "think-cell core library",
+      "fullName": "think-cell/think-cell-library",
+      "isFork": false,
+      "language": "C++",
+      "size": 2652,
+      "stargazersCount": 462
+    },
+    {
+      "createdAt": "2023-05-20T22:51:34Z",
+      "defaultBranch": "master",
+      "description": "This project moved to https://codeberg.org/gozen/gozen. The minimalistic video editor made with Godot.",
+      "fullName": "VoylinsGamedevJourney/gozen",
+      "isFork": false,
+      "language": "C++",
+      "size": 23253,
+      "stargazersCount": 493
+    },
+    {
+      "createdAt": "2025-04-07T16:23:38Z",
+      "defaultBranch": "develop",
+      "description": "super repo for rocm systems projects",
+      "fullName": "ROCm/rocm-systems",
+      "isFork": false,
+      "language": "C++",
+      "size": 11233562,
+      "stargazersCount": 598
+    },
+    {
+      "createdAt": "2011-10-17T19:07:38Z",
+      "defaultBranch": "main",
+      "description": "Main repository for Mantid code",
+      "fullName": "mantidproject/mantid",
+      "isFork": false,
+      "language": "C++",
+      "size": 993691,
+      "stargazersCount": 248
+    },
+    {
+      "createdAt": "2026-11-24T14:31:19Z",
+      "defaultBranch": "release",
+      "description": "Unreal Engine source code. By downloading or using Unreal Engine, you are agreeing to be bound by the Unreal Engine EULA (LICENSE.txt or https://www.unrealengine.com/eula). Depending on how you use it, you may be obligated to pay Epic royalty payments, seat subscription fees, or a combination.",
+      "fullName": "UnrealEngine/UnrealEngine",
+      "isFork": false,
+      "language": "C++",
+      "size": 6192154,
+      "stargazersCount": 150
+    },
+    {
+      "createdAt": "2026-11-22T09:44:51Z",
+      "defaultBranch": "main",
+      "description": "GTA San Andreas (PS2) statically recompiled into a native program, with mod support. Bring your own disc.",
+      "fullName": "batinium/gta-sa-ps2-recompiled",
+      "isFork": false,
+      "language": "C++",
+      "size": 14567,
+      "stargazersCount": 357
+    },
+    {
+      "createdAt": "2024-03-11T12:30:02Z",
+      "defaultBranch": "develop",
+      "description": ":computer: Desktop Syncing Client for kDrive",
+      "fullName": "Infomaniak/desktop-kDrive",
+      "isFork": false,
+      "language": "C++",
+      "size": 142984,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2021-12-30T12:20:15Z",
+      "defaultBranch": "master",
+      "description": "3D geometry processing SDK: fast mesh boolean, mesh repair, decimation, remeshing, offset, point cloud triangulation and ICP registration. C++ with Python, C#, C and JavaScript bindings.",
+      "fullName": "MeshInspector/MeshLib",
+      "isFork": false,
+      "language": "C++",
+      "size": 80047,
+      "stargazersCount": 859
+    },
+    {
+      "createdAt": "2018-08-01T11:39:03Z",
+      "defaultBranch": "main",
+      "description": "nextpnr portable FPGA place and route tool",
+      "fullName": "YosysHQ/nextpnr",
+      "isFork": false,
+      "language": "C++",
+      "size": 15590,
+      "stargazersCount": 1824
+    },
+    {
+      "createdAt": "2026-03-23T09:27:08Z",
+      "defaultBranch": "main",
+      "description": "Esphome based smart home control panel",
+      "fullName": "jtenniswood/espcontrol",
+      "isFork": false,
+      "language": "C++",
+      "size": 169810,
+      "stargazersCount": 1220
+    },
+    {
+      "createdAt": "2019-03-31T11:46:11Z",
+      "defaultBranch": "master",
+      "description": "Visual Studio Code port for FreeBSD",
+      "fullName": "tagattie/FreeBSD-VSCode",
+      "isFork": false,
+      "language": "C++",
+      "size": 4136,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2012-06-19T02:51:22Z",
+      "defaultBranch": "rolling",
+      "description": "ROS tools for IMU devices",
+      "fullName": "CCNYRoboticsLab/imu_tools",
+      "isFork": false,
+      "language": "C++",
+      "size": 3791,
+      "stargazersCount": 1146
+    },
+    {
+      "createdAt": "2026-12-03T22:36:32Z",
+      "defaultBranch": "main",
+      "description": "VI Script Extender: open C/C++ (.asi) and Luau modding framework for GTA VI",
+      "fullName": "letilav0/VISE",
+      "isFork": false,
+      "language": "C++",
+      "size": 15263,
+      "stargazersCount": 339
+    },
+    {
+      "createdAt": "2026-04-15T16:00:43Z",
+      "defaultBranch": "main",
+      "description": "Redis-compatible key-value store with in-memory performance but NVMe-backed storage.",
+      "fullName": "eloqdata/lavik",
+      "isFork": false,
+      "language": "C++",
+      "size": 77149,
+      "stargazersCount": 142
+    },
+    {
+      "createdAt": "2026-08-11T17:49:45Z",
+      "defaultBranch": "main",
+      "description": "The open-source AI engine for AMD Strix Halo. Text, embeddings, speech, image and video models in one binary, with OpenAI-compatible APIs, caching for coding agents and model extensions. Linux and Windows.",
+      "fullName": "gufo-org/gufo",
+      "isFork": false,
+      "language": "C++",
+      "size": 79364,
+      "stargazersCount": 1632
+    },
+    {
+      "createdAt": "2015-12-07T22:39:36Z",
+      "defaultBranch": "master",
+      "description": "DirectX API-hooking framework",
+      "fullName": "nefarius/HydraHook",
+      "isFork": false,
+      "language": "C++",
+      "size": 8104,
+      "stargazersCount": 347
+    },
+    {
+      "createdAt": "2022-06-06T07:43:07Z",
+      "defaultBranch": "main",
+      "description": "Probably the fastest coroutine lib in the world!",
+      "fullName": "alibaba/PhotonLibOS",
+      "isFork": false,
+      "language": "C++",
+      "size": 8258,
+      "stargazersCount": 1261
+    },
+    {
+      "createdAt": "2026-09-08T16:50:35Z",
+      "defaultBranch": "main",
+      "description": "search at the speed of light",
+      "fullName": "luxir-search/luxir",
+      "isFork": false,
+      "language": "C++",
+      "size": 25595,
+      "stargazersCount": 177
+    },
+    {
+      "createdAt": "2026-05-20T19:19:08Z",
+      "defaultBranch": "dev",
+      "description": "The AI-friendly binary analysis & decompilation engine — 1:1 lift, built on LLVM [WIP]",
+      "fullName": "NeverSight/NeverD",
+      "isFork": false,
+      "language": "C++",
+      "size": 577491,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2013-12-24T14:14:56Z",
+      "defaultBranch": "main",
+      "description": "Haplotype based scans for selection",
+      "fullName": "szpiech/selscan",
+      "isFork": false,
+      "language": "C++",
+      "size": 136458,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2023-07-06T21:26:34Z",
+      "defaultBranch": "v2.0-cyanoptera",
+      "description": "",
+      "fullName": "duckdb/duckdb-iceberg",
+      "isFork": false,
+      "language": "C++",
+      "size": 318990,
+      "stargazersCount": 458
+    },
+    {
+      "createdAt": "2009-09-18T20:44:57Z",
+      "defaultBranch": "main",
+      "description": "C++ Agent toolkit - Pre-built binaries, visit: https://github.com/mtconnect/cppagent/releases Docker images available at https://hub.docker.com/repositories/mtconnect",
+      "fullName": "mtconnect/cppagent",
+      "isFork": false,
+      "language": "C++",
+      "size": 86320,
+      "stargazersCount": 186
+    },
+    {
+      "createdAt": "2026-11-13T14:02:01Z",
+      "defaultBranch": "main",
+      "description": "Open-source oscilloscope, multimeter and signal generator firmware for ZT703S / ZT706S handheld scopemeters",
+      "fullName": "bve/OpenOSC",
+      "isFork": false,
+      "language": "C++",
+      "size": 16730,
+      "stargazersCount": 1465
+    },
+    {
+      "createdAt": "2021-10-12T12:43:36Z",
+      "defaultBranch": "main",
+      "description": "Fast, hierarchical, sparse Voxel Grid",
+      "fullName": "facontidavide/Bonxai",
+      "isFork": false,
+      "language": "C++",
+      "size": 14325,
+      "stargazersCount": 892
+    },
+    {
+      "createdAt": "2026-10-16T01:16:12Z",
+      "defaultBranch": "main",
+      "description": "inferzero",
+      "fullName": "rizagp/inferzero",
+      "isFork": false,
+      "language": "C++",
+      "size": 27055,
+      "stargazersCount": 179
+    },
+    {
+      "createdAt": "2023-07-19T07:15:41Z",
+      "defaultBranch": "develop",
+      "description": "Fast, lightweight Usenet & NZB downloader",
+      "fullName": "nzbgetcom/nzbget",
+      "isFork": false,
+      "language": "C++",
+      "size": 22129,
+      "stargazersCount": 808
+    },
+    {
+      "createdAt": "2017-09-04T19:27:34Z",
+      "defaultBranch": "master",
+      "description": "The source code for VESC Tool. See vesc-project.com",
+      "fullName": "vedderb/vesc_tool",
+      "isFork": false,
+      "language": "C++",
+      "size": 116245,
+      "stargazersCount": 1070
+    },
+    {
+      "createdAt": "2026-06-19T09:10:22Z",
+      "defaultBranch": "main",
+      "description": "Native C++20/Rust 28-tool Windows suite (~7.6 MB idle, 0 Electron): instant NTFS & content search (+ 350 KB MCP), SnapZones & Workspaces, CapsLayer, persistent clipboard, Text Expander, 8-lang offline OCR & 1:1 translate, auto-zoom Studio recorder, Spacebar preview, gestures & <2 MB viewer.",
+      "fullName": "yuan278501381/Tools3000",
+      "isFork": false,
+      "language": "C++",
+      "size": 363674,
+      "stargazersCount": 1758
+    },
+    {
+      "createdAt": "2015-06-20T19:35:34Z",
+      "defaultBranch": "master",
+      "description": "The efficient SMT-based context-bounded model checker (ESBMC)",
+      "fullName": "esbmc/esbmc",
+      "isFork": false,
+      "language": "C++",
+      "size": 157833,
+      "stargazersCount": 563
+    },
+    {
+      "createdAt": "2025-09-04T09:37:23Z",
+      "defaultBranch": "develop",
+      "description": "Modern C++20 GNSS toolkit — RTK/PPP/CLAS/IMU fusion.",
+      "fullName": "rsasaki0109/gnssplusplus-library",
+      "isFork": false,
+      "language": "C++",
+      "size": 177800,
+      "stargazersCount": 272
+    },
+    {
+      "createdAt": "2018-03-14T16:06:54Z",
+      "defaultBranch": "master",
+      "description": "A RTI library for creating and visualizing Reflectance Transformation Imaging",
+      "fullName": "cnr-isti-vclab/relight",
+      "isFork": false,
+      "language": "C++",
+      "size": 127227,
+      "stargazersCount": 129
+    },
+    {
+      "createdAt": "2021-01-03T23:52:56Z",
+      "defaultBranch": "master",
+      "description": "Official radare2 GUI",
+      "fullName": "radareorg/iaito",
+      "isFork": false,
+      "language": "C++",
+      "size": 23045,
+      "stargazersCount": 1772
+    },
+    {
+      "createdAt": "2026-04-23T06:40:33Z",
+      "defaultBranch": "main",
+      "description": "PlayStation Vita emulator for Android powered by ECV. Features a custom UI, game library, and catalog.",
+      "fullName": "sashkinbro/EmuCoreV",
+      "isFork": false,
+      "language": "C++",
+      "size": 114509,
+      "stargazersCount": 261
+    },
+    {
+      "createdAt": "2022-09-05T02:00:13Z",
+      "defaultBranch": "main",
+      "description": "Professional player and review tool for vfx, animation and computer graphics.",
+      "fullName": "ggarra13/mrv2",
+      "isFork": false,
+      "language": "C++",
+      "size": 285015,
+      "stargazersCount": 423
+    },
+    {
+      "createdAt": "2020-01-02T08:54:03Z",
+      "defaultBranch": "main",
+      "description": "MQT Core - Reusable C++20 and Python libraries for quantum computing: the MQT Compiler Collection, built on MLIR and LLVM, together with decision diagrams, QIR execution, QDMI device access, SDK and HPC integrations, and structured benchmarks. It forms the backbone of the Munich Quantum Toolkit.",
+      "fullName": "munich-quantum-toolkit/core",
+      "isFork": false,
+      "language": "C++",
+      "size": 220550,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2021-06-02T21:51:51Z",
+      "defaultBranch": "main",
+      "description": "A library and set of command line tools for parsing debugging symbols from PS2 games, with a focus on STABS symbols from .mdebug sections.",
+      "fullName": "chaoticgd/ccc",
+      "isFork": false,
+      "language": "C++",
+      "size": 7525,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2025-12-29T06:34:44Z",
+      "defaultBranch": "main",
+      "description": "Alibaba Cloud's high-performance KVCache system for LLM inference, with components for global cache management, inference simulation(HiSim), and more.",
+      "fullName": "alibaba/tair-kvcache",
+      "isFork": false,
+      "language": "C++",
+      "size": 33754,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2025-12-25T19:54:28Z",
+      "defaultBranch": "master",
+      "description": "Akira is a hombrew GUI that uses chiaki-ng for the Nintendo Switch for PS Remote Play.",
+      "fullName": "chiaki-ng/akira",
+      "isFork": false,
+      "language": "C++",
+      "size": 40146,
+      "stargazersCount": 325
+    },
+    {
+      "createdAt": "2014-10-29T09:33:09Z",
+      "defaultBranch": "master",
+      "description": "Libdigidocpp library offers creating, signing and verification of digitally signed documents, according to XAdES and XML-DSIG standards. Documentation http://open-eid.github.io/libdigidocpp",
+      "fullName": "open-eid/libdigidocpp",
+      "isFork": false,
+      "language": "C++",
+      "size": 31007,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2016-05-20T13:58:04Z",
+      "defaultBranch": "master",
+      "description": "nidium is an ongoing effort for a mobile hw-accelerated rendering engine to create apps and games. Embedding Mozilla JavaScript VM, Google Skia, Facebook Yoga.  https://twitter.com/nidiumproject for updates",
+      "fullName": "nidium/Nidium",
+      "isFork": false,
+      "language": "C++",
+      "size": 16804,
+      "stargazersCount": 1145
+    },
+    {
+      "createdAt": "2026-11-02T00:23:18Z",
+      "defaultBranch": "main",
+      "description": "GTA IV (PC 1.0.8.0) statically recompiled to run natively on Apple silicon Macs and iPads (Apple TV experimental): Metal renderer, the episodes, ~100 fixes, saves through iCloud. Build it from your own copy with the Builder app; no game data included.",
+      "fullName": "Awis13/liberty-pro-max",
+      "isFork": false,
+      "language": "C++",
+      "size": 1247,
+      "stargazersCount": 404
+    },
+    {
+      "createdAt": "2025-04-27T05:45:06Z",
+      "defaultBranch": "main",
+      "description": "Modular RDMA Interface",
+      "fullName": "ROCm/mori",
+      "isFork": false,
+      "language": "C++",
+      "size": 73524,
+      "stargazersCount": 213
+    },
+    {
+      "createdAt": "2026-12-04T14:53:03Z",
+      "defaultBranch": "main",
+      "description": "Run a 35B model at 125+ tok/s on an 8 GB laptop GPU with 1M context.",
+      "fullName": "dialectmaterial/extensa",
+      "isFork": false,
+      "language": "C++",
+      "size": 7055,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2022-01-15T11:51:52Z",
+      "defaultBranch": "main",
+      "description": "The official collection of Windhawk mods",
+      "fullName": "ramensoftware/windhawk-mods",
+      "isFork": false,
+      "language": "C++",
+      "size": 3447952,
+      "stargazersCount": 1236
+    },
+    {
+      "createdAt": "2020-12-21T16:25:57Z",
+      "defaultBranch": "26.02-main",
+      "description": "This is RonDB, a distribution of NDB Cluster developed and used by Hopsworks AB. It also contains development branches of RonDB.",
+      "fullName": "logicalclocks/rondb",
+      "isFork": false,
+      "language": "C++",
+      "size": 1954522,
+      "stargazersCount": 731
+    },
+    {
+      "createdAt": "2017-10-12T06:22:25Z",
+      "defaultBranch": "master",
+      "description": "The Chemical Data Processing Toolkit",
+      "fullName": "molinfo-vienna/CDPKit",
+      "isFork": false,
+      "language": "C++",
+      "size": 457369,
+      "stargazersCount": 128
+    },
+    {
+      "createdAt": "2016-05-19T18:17:03Z",
+      "defaultBranch": "main",
+      "description": "open source MMORPG game",
+      "fullName": "etorth/mir2x",
+      "isFork": false,
+      "language": "C++",
+      "size": 83473,
+      "stargazersCount": 564
+    },
+    {
+      "createdAt": "2026-01-17T16:36:35Z",
+      "defaultBranch": "master",
+      "description": "VLink is a high-performance C++ communication middleware for autonomous driving and embodied intelligence, positioned as a full-scenario alternative to ROS 2.",
+      "fullName": "thun-res/vlink",
+      "isFork": false,
+      "language": "C++",
+      "size": 64749,
+      "stargazersCount": 115
+    }
+  ]
+}

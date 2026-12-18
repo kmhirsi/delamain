@@ -1,0 +1,1006 @@
+{
+  "args": ["--created", ">2026-08-01", "--stars", ">=100", "--archived=false", "--sort", "updated", "--limit", "100"],
+  "at": "2026-12-18T12:57:02.652Z",
+  "rows": [
+    {
+      "createdAt": "2026-08-12T21:32:03Z",
+      "defaultBranch": "main",
+      "description": "OpenBot — Run a team of AI agents on your computer. Bring Codex, Claude Code, Gemini and Grok together in one local-first desktop workspace.",
+      "fullName": "openbot-hub/openbot",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 630871,
+      "stargazersCount": 17844
+    },
+    {
+      "createdAt": "2026-11-07T11:54:33Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted LLM gateway in one Go binary: 395 providers, 245 free models. Use Claude Code, Cursor, Codex & Cline: auto-failover, token saver, reversible compaction, per-key budgets. 9Router / LiteLLM alternative.",
+      "fullName": "yanstd888/9routerx",
+      "isFork": false,
+      "language": "Go",
+      "size": 24765,
+      "stargazersCount": 387
+    },
+    {
+      "createdAt": "2026-09-16T07:17:05Z",
+      "defaultBranch": "main",
+      "description": "AI API aggregator companion: machine-readable catalog of 300+ models behind one key and one base URL, with routing patterns, cost accounting, OpenAI SDK and curl examples.",
+      "fullName": "apimart-66/ai-api-aggregator",
+      "isFork": false,
+      "language": "Python",
+      "size": 1301,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2026-10-06T22:17:02Z",
+      "defaultBranch": "main",
+      "description": "Local inference engine optimized for NVIDIA Blackwell",
+      "fullName": "jesdga95/basalt",
+      "isFork": false,
+      "language": "C++",
+      "size": 66395,
+      "stargazersCount": 8193
+    },
+    {
+      "createdAt": "2026-08-15T00:22:16Z",
+      "defaultBranch": "main",
+      "description": "DSH Web UI 移动端适配：窄屏好用，宽屏适用",
+      "fullName": "mexiaosqwq/dsh-web-mobile",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 9646,
+      "stargazersCount": 206
+    },
+    {
+      "createdAt": "2026-10-22T05:51:40Z",
+      "defaultBranch": "dev",
+      "description": "Rune: Native UI framework",
+      "fullName": "anomalyco/rune",
+      "isFork": false,
+      "language": "Rust",
+      "size": 303248,
+      "stargazersCount": 11742
+    },
+    {
+      "createdAt": "2026-11-15T04:00:03Z",
+      "defaultBranch": "main",
+      "description": "2026 免费VPN梯子翻墙 科研翻墙 科学上网翻墙 高性价比机场翻墙 代理魔法 推荐 | 纯净防风控、家宽（Gemini/Claude Code/Antigravity/Codex GPT、跨境电商、运营） & 全网最便宜",
+      "fullName": "zhaoyang51/vpn-tizi-fanqiang",
+      "isFork": false,
+      "language": "",
+      "size": 2491,
+      "stargazersCount": 554
+    },
+    {
+      "createdAt": "2026-10-26T14:27:09Z",
+      "defaultBranch": "main",
+      "description": "Free Telegram Proxy List — MTProto / MTProxy proxies, verified & auto-updated every 15 min. Each one relayed a real request to a Telegram datacenter 3× before publishing. Tap to connect: top100, FakeTLS, by country, JSON. For Iran, Russia & blocked networks. پروکسی تلگرام رایگان · прокси для телеграм бесплатно",
+      "fullName": "0xRadikal/Free-Telegram-Proxy",
+      "isFork": false,
+      "language": "Python",
+      "size": 4779,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2026-12-14T22:23:08Z",
+      "defaultBranch": "main",
+      "description": "The best open-source alternative to OpenAI Skydive for macOS, Windows and Linux. Control your desktop by voice or text with ChatGPT or Gemini Live, or run offline with Ollama and Whisper.",
+      "fullName": "saadkamal/opensky",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 95644,
+      "stargazersCount": 5334
+    },
+    {
+      "createdAt": "2026-12-09T00:13:59Z",
+      "defaultBranch": "main",
+      "description": "Maiyulao CAD（卖鱼佬看图王）: Let AI open, read, edit and measure DWG/DXF drawings without AutoCAD — quantity takeoff, fake dimension audit, convert to PDF. Free and local, no upload. MCP for Claude Code, Cursor, Codex. 免装CAD·AI读图纸·自动算量 | QQ群 450053762",
+      "fullName": "daugf2527/maiyulao-cad",
+      "isFork": false,
+      "language": "Rust",
+      "size": 18012,
+      "stargazersCount": 474
+    },
+    {
+      "createdAt": "2026-08-11T08:57:04Z",
+      "defaultBranch": "main",
+      "description": "Unix like coding agent",
+      "fullName": "vercel-labs/fx",
+      "isFork": false,
+      "language": "Zig",
+      "size": 300930,
+      "stargazersCount": 4376
+    },
+    {
+      "createdAt": "2026-10-22T14:39:29Z",
+      "defaultBranch": "master",
+      "description": "An open source replacement of SteamVR's lighthouse driver with numerous improvements and new features that are not available on stock driver!",
+      "fullName": "YusufOzmen01/openhouse",
+      "isFork": false,
+      "language": "C++",
+      "size": 28006,
+      "stargazersCount": 488
+    },
+    {
+      "createdAt": "2026-12-09T12:52:57Z",
+      "defaultBranch": "main",
+      "description": "Open an app. You're in iOS.",
+      "fullName": "tiann/iDroid",
+      "isFork": false,
+      "language": "C++",
+      "size": 12035,
+      "stargazersCount": 15964
+    },
+    {
+      "createdAt": "2026-12-02T02:22:41Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "LoveRain1997/H3-AutoVideo-Skillpack",
+      "isFork": false,
+      "language": "Python",
+      "size": 54450,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2026-12-15T06:34:55Z",
+      "defaultBranch": "main",
+      "description": "151 animated animals for Three.js, WebGPU and WebGL 2. Explore birds, insects, small mammals and amphibians in the interactive wildlife lab.",
+      "fullName": "maxliebscher/animaJS",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 165818,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-10-25T08:09:52Z",
+      "defaultBranch": "main",
+      "description": "dsh-go — DeepSeek Harness 装进口袋：手机本机运行，也能遥控你的电脑。",
+      "fullName": "ccch1mneyyy/dsh-Go",
+      "isFork": false,
+      "language": "Dart",
+      "size": 1203842,
+      "stargazersCount": 62818
+    },
+    {
+      "createdAt": "2026-12-16T07:40:07Z",
+      "defaultBranch": "main",
+      "description": "【Mac外区伴侣 / MacOverseas】原生 macOS 跨区 Apple 生态体检与解锁启动台（Liquid Glass · 简体中文 / 日本語）",
+      "fullName": "yushu-ing/MacOverseas",
+      "isFork": false,
+      "language": "Swift",
+      "size": 13086,
+      "stargazersCount": 812
+    },
+    {
+      "createdAt": "2026-10-09T16:02:13Z",
+      "defaultBranch": "main",
+      "description": "FigCraft: interface design and prototyping; an open-source, clean-room reimplementation of collaborative design workflows in pure Rust",
+      "fullName": "storytold/figcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 70186,
+      "stargazersCount": 6114
+    },
+    {
+      "createdAt": "2026-10-10T03:13:35Z",
+      "defaultBranch": "main",
+      "description": "Голосовая помощница с командой ИИ-персонажей для Windows, Ubuntu и Android — делает дела голосом · Voice AI assistant that actually does things",
+      "fullName": "dwr-git/dewiar-app",
+      "isFork": false,
+      "language": "Python",
+      "size": 477673,
+      "stargazersCount": 575
+    },
+    {
+      "createdAt": "2026-09-11T07:42:14Z",
+      "defaultBranch": "main",
+      "description": "Local AI routing gateway with Agent client takeover — reuse existing client logins, call 50+ AI clients through one base URL, with unified OpenAI / Anthropic / Images APIs, multi-account routing, check-in, balance and request reports · 本地 AI 路由网关 + Agent 客户端接管：复用各家客户端登录态，一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理",
+      "fullName": "aimod-cc/Agent2API",
+      "isFork": false,
+      "language": "Rust",
+      "size": 115061,
+      "stargazersCount": 3917
+    },
+    {
+      "createdAt": "2026-10-21T10:41:55Z",
+      "defaultBranch": "dev",
+      "description": "Gugu is the intelligent workspace for teams and digital employees. Run Claude Code and Codex on your own computer, and share tasks, files and results in a project group.",
+      "fullName": "GUYI-AI/gugu",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 368926,
+      "stargazersCount": 509
+    },
+    {
+      "createdAt": "2026-10-29T01:25:19Z",
+      "defaultBranch": "main",
+      "description": "misterdownloadmanager: The ultimate open-source, clean-room download manager written from scratch in pure Rust for Windows, Mac, and Linux",
+      "fullName": "anefzaoui/misterdownloadmanager",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1972204,
+      "stargazersCount": 25571
+    },
+    {
+      "createdAt": "2026-09-22T17:18:54Z",
+      "defaultBranch": "main",
+      "description": "Agnes Harness: A pluggable agent harness for Forward Deployed Engineering (FDE). Built for trust. Made for the real world.",
+      "fullName": "AgnesAI-Labs/agnes-harness",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 497761,
+      "stargazersCount": 4789
+    },
+    {
+      "createdAt": "2026-09-30T14:09:27Z",
+      "defaultBranch": "main",
+      "description": "LightCraft: An open-source non-destructive photo editor written from scratch in pure Rust",
+      "fullName": "storytold/lightcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 116441,
+      "stargazersCount": 17074
+    },
+    {
+      "createdAt": "2026-11-17T00:12:03Z",
+      "defaultBranch": "main",
+      "description": "用笔记本自带无线网卡在 Windows 上原生收发 AirDrop（Intel、Realtek RTL8852CE、MediaTek MT7902），Wi-Fi 照常上网，无需 USB 网卡、虚拟机或 Mac ｜ AirDrop on Windows with your laptop's built-in Wi-Fi card (Intel, Realtek RTL8852CE, MediaTek MT7902) — no dongle, no VM, no Mac",
+      "fullName": "zheznanohana/nekodrop",
+      "isFork": false,
+      "language": "Rust",
+      "size": 23122,
+      "stargazersCount": 4258
+    },
+    {
+      "createdAt": "2026-10-07T05:18:16Z",
+      "defaultBranch": "main",
+      "description": "GridCraft: an open-source, clean-room spreadsheet in pure Rust. By ArtCraft.",
+      "fullName": "storytold/gridcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 35499,
+      "stargazersCount": 8250
+    },
+    {
+      "createdAt": "2026-11-25T10:35:45Z",
+      "defaultBranch": "main",
+      "description": "The Super Game Agent — ship your first $100K game with AI. Unity & Unreal for 20+ coding agents (Claude Code, Codex, DeepSeek) with 100+ viral games to remix. Publish 3D & mini-games to TapTap, WeChat, Douyin, Telegram & itch.io, and playable ads to 9 networks (AppLovin, Meta, TikTok & more).",
+      "fullName": "nexu-io/opengame",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1831825,
+      "stargazersCount": 7186
+    },
+    {
+      "createdAt": "2026-12-14T16:35:31Z",
+      "defaultBranch": "main",
+      "description": "🎬 Open-source Higgsfield & LibTV alternative — 200+ viral short drama & motion comic templates with 1-click remixable workflows. 🤖 Built for 20+ coding agents (Claude Code, Codex, DeepSeek) with $0 local & 1/10-cost models. 🌍 Ship 1M-view & $100K dramas on ReelShort, DramaBox, ShortMax, PineDrama, 红果 & TikTok.",
+      "fullName": "nexu-io/opentv",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 126543,
+      "stargazersCount": 1332
+    },
+    {
+      "createdAt": "2026-11-14T17:57:00Z",
+      "defaultBranch": "main",
+      "description": "Drop-in Rust compiler backend and shared build cache. Zero LLVM. Targets x86-64, AArch64, and WebAssembly.",
+      "fullName": "0xtlt/forge",
+      "isFork": false,
+      "language": "Rust",
+      "size": 20157,
+      "stargazersCount": 602
+    },
+    {
+      "createdAt": "2026-10-01T14:24:46Z",
+      "defaultBranch": "main",
+      "description": "EffectCraft: An open-source motion graphics and compositing tool written from scratch in pure Rust",
+      "fullName": "storytold/effectcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 65709,
+      "stargazersCount": 9946
+    },
+    {
+      "createdAt": "2026-09-24T15:14:13Z",
+      "defaultBranch": "main",
+      "description": "DroidDeck brings the SteamOS experience to Android",
+      "fullName": "Droid-Deck/DroidDeck",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 669912,
+      "stargazersCount": 25158
+    },
+    {
+      "createdAt": "2026-08-21T08:59:30Z",
+      "defaultBranch": "main",
+      "description": "AI Coding 福利站导航：免费白嫖 Claude Code / Codex 的 API 中转站与公益站合集，注册送免费额度、邀请码、每日签到，模型价格每 6 小时自动更新，附一键配置脚本 | Free Claude Code & Codex API credits directory",
+      "fullName": "panxunying/ai-coding-welfare",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 52307,
+      "stargazersCount": 1649
+    },
+    {
+      "createdAt": "2026-08-30T13:25:02Z",
+      "defaultBranch": "main",
+      "description": "Hide desktop terminal workspace",
+      "fullName": "with-hide/hide",
+      "isFork": false,
+      "language": "Rust",
+      "size": 385401,
+      "stargazersCount": 180
+    },
+    {
+      "createdAt": "2026-12-15T21:38:45Z",
+      "defaultBranch": "main",
+      "description": "Open-source alternative to OpenAI Skydive. Control your desktop by voice, text or MCP with any model. macOS, Windows and Linux.",
+      "fullName": "ThinkFlowLab/openSkydive",
+      "isFork": false,
+      "language": "Python",
+      "size": 11358,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-12-07T09:34:39Z",
+      "defaultBranch": "main",
+      "description": "An open-source context system for AI agents and teams. Agentic Dropbox with memory and more: people and agents share versioned files and knowledge, and each agent gets cited context for its task.",
+      "fullName": "mirabase/mirabase",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 34555,
+      "stargazersCount": 574
+    },
+    {
+      "createdAt": "2026-11-07T19:58:59Z",
+      "defaultBranch": "main",
+      "description": "A fast file manager for Windows and macOS that never freezes: tabs, dual panes, archives as folders, Quick Look-style previews. A File Explorer and Finder alternative written in Rust.",
+      "fullName": "gelenmedya/rustyfiles",
+      "isFork": false,
+      "language": "Rust",
+      "size": 144659,
+      "stargazersCount": 14554
+    },
+    {
+      "createdAt": "2026-10-21T12:23:14Z",
+      "defaultBranch": "main",
+      "description": "The IDE you know, rebuilt in Rust. IntelliJ IDEA–style keymap, tool windows and search-everywhere in a fast native app: editor, code insight, debugger, Git, terminal, database and HTTP clients for 60+ languages.",
+      "fullName": "l0ng-ai/openidea",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 571904,
+      "stargazersCount": 15518
+    },
+    {
+      "createdAt": "2026-10-10T20:51:25Z",
+      "defaultBranch": "main",
+      "description": "☤ The official plugins for Hermes Agent, built and maintained by Nous Research: Home Assistant, Spotify, Claude Subscription DirectSDK and more, one install away from the Hermes plugin catalog.",
+      "fullName": "NousResearch/hermes-official-plugins",
+      "isFork": false,
+      "language": "Python",
+      "size": 36334,
+      "stargazersCount": 964
+    },
+    {
+      "createdAt": "2026-09-16T21:37:58Z",
+      "defaultBranch": "main",
+      "description": "layerling - Easy 3D CAD for 3D printing",
+      "fullName": "henmedia/layerling",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 527099,
+      "stargazersCount": 634
+    },
+    {
+      "createdAt": "2026-12-15T12:05:46Z",
+      "defaultBranch": "main",
+      "description": "Background MCP computer use for any AI agent on macOS (available) and Windows 11 (preview). Independent, not affiliated with OpenAI.",
+      "fullName": "Mars-CRM-Agent/OpenSkydive",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 128626,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2026-11-27T04:47:29Z",
+      "defaultBranch": "main",
+      "description": "持续跟踪，帮助一位年轻的网络安全人员对抗病魔",
+      "fullName": "PangBaiWork/SaveFQL",
+      "isFork": false,
+      "language": "",
+      "size": 84,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2026-11-26T23:13:51Z",
+      "defaultBranch": "main",
+      "description": "Open-source post-training stack for developers. Train, evaluate and ship task-specific models.",
+      "fullName": "Gradiated/grad",
+      "isFork": false,
+      "language": "Python",
+      "size": 22160,
+      "stargazersCount": 1453
+    },
+    {
+      "createdAt": "2026-10-12T23:11:51Z",
+      "defaultBranch": "main",
+      "description": "Veyra - 短剧聚合播放器（Android APK + 自建后端 + Docker），支持红果/黄果多源、私密模式、代理绕行、手机/NAS 下载与合并",
+      "fullName": "gybeyond1/Veyra",
+      "isFork": false,
+      "language": "Java",
+      "size": 86055,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2026-09-23T16:22:35Z",
+      "defaultBranch": "main",
+      "description": "Pool every plan you pay for — Claude, ChatGPT, Copilot, GLM Coding Plan, Kimi Code and more — and use them in any agent: Claude Code, Codex, Claude Desktop… When one runs out, the next takes over.",
+      "fullName": "yetone/magpie",
+      "isFork": false,
+      "language": "Go",
+      "size": 577156,
+      "stargazersCount": 50133
+    },
+    {
+      "createdAt": "2026-12-02T19:55:25Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "alienlang/alien",
+      "isFork": false,
+      "language": "Common Lisp",
+      "size": 1736388,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2026-11-17T11:03:38Z",
+      "defaultBranch": "main",
+      "description": "Generative AI for PhotoCraft: text to image, expand, fill, remove, edit and upscale with local AI models through ComfyUI. Results arrive as new layers. Windows, Linux and now also on macOS (beta)",
+      "fullName": "phil-haderer/pxc",
+      "isFork": false,
+      "language": "Python",
+      "size": 57813,
+      "stargazersCount": 315
+    },
+    {
+      "createdAt": "2026-11-22T01:03:53Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "samcorcos/legatum",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3523928,
+      "stargazersCount": 277
+    },
+    {
+      "createdAt": "2026-11-05T14:14:19Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "ttillberg/codevember-2026",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 526208,
+      "stargazersCount": 189
+    },
+    {
+      "createdAt": "2026-11-23T21:12:20Z",
+      "defaultBranch": "main",
+      "description": "Soulshale: a Minecraft Java Edition server written in Rust that aims to play exactly like Vanilla. Fast, multithreaded, low on RAM.",
+      "fullName": "hthoene/soulshale",
+      "isFork": false,
+      "language": "Rust",
+      "size": 63683,
+      "stargazersCount": 149
+    },
+    {
+      "createdAt": "2026-10-08T20:04:25Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "tracedraw/tracedraw",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1179939,
+      "stargazersCount": 1222
+    },
+    {
+      "createdAt": "2026-11-03T04:39:04Z",
+      "defaultBranch": "main",
+      "description": "Hermit (formerly switch2mac): a Mac app that turns your own Nintendo Switch and Switch 2 game dumps into native Apple silicon apps, with the best build for your Mac and a 3D game-case library. Not an emulator.",
+      "fullName": "azmasm/hermit",
+      "isFork": false,
+      "language": "Swift",
+      "size": 78119,
+      "stargazersCount": 200
+    },
+    {
+      "createdAt": "2026-11-25T00:13:56Z",
+      "defaultBranch": "main",
+      "description": "Camera enhancement plugin for Sony ZV-E10: live LUT drawer, screen calibration, focus/film bracketing, double exposure, pose overlays & gesture controls.",
+      "fullName": "nolan2628/ZVE10-Plugin",
+      "isFork": false,
+      "language": "C",
+      "size": 22806,
+      "stargazersCount": 784
+    },
+    {
+      "createdAt": "2026-09-08T20:59:23Z",
+      "defaultBranch": "main",
+      "description": "A harness for driving a Godot 4 project from an agent: editor addons, a runtime bridge into the running game, an MCP server in front of them, and a CLI that installs and diagnoses the Godot side.",
+      "fullName": "Aureliolo/gdharness",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 117563,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2026-11-24T14:53:43Z",
+      "defaultBranch": "main",
+      "description": "PiuLink 跨平台纯 Rust 远程桌面与游戏串流，支持 Windows、macOS、iOS、Android 与 Linux。",
+      "fullName": "ATIpiu/PiuLink-Community",
+      "isFork": false,
+      "language": "Rust",
+      "size": 67318,
+      "stargazersCount": 451
+    },
+    {
+      "createdAt": "2026-10-17T17:29:57Z",
+      "defaultBranch": "main",
+      "description": "Open Plugin Market — Community plugin index for DeepSeek Harness (DSH).  照顾小开发者的插件索引、插件市场、开放插件市场",
+      "fullName": "polang233/dsh-plugin-index",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 58255,
+      "stargazersCount": 443
+    },
+    {
+      "createdAt": "2026-11-16T14:23:49Z",
+      "defaultBranch": "dev",
+      "description": "The apps you need are here. Even apps missing from the App Store and your \"purchases\" — install them on iPhone/iPad without a cable.",
+      "fullName": "hyperion-cs/appleseum",
+      "isFork": false,
+      "language": "Go",
+      "size": 4558,
+      "stargazersCount": 209
+    },
+    {
+      "createdAt": "2026-10-14T14:59:36Z",
+      "defaultBranch": "main",
+      "description": "Native Shell is a native UI framework for iOS, Android, macOS, Windows, Linux and the web, built in Rust.",
+      "fullName": "longbridge/nsh",
+      "isFork": false,
+      "language": "Rust",
+      "size": 168215,
+      "stargazersCount": 5027
+    },
+    {
+      "createdAt": "2026-11-09T13:45:02Z",
+      "defaultBranch": "main",
+      "description": "A multi-platform inference engine (Metal, ROCm, CUDA, CPU) in Rust",
+      "fullName": "kindlingai/tessera",
+      "isFork": false,
+      "language": "Rust",
+      "size": 40889,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-12-08T14:05:05Z",
+      "defaultBranch": "main",
+      "description": "V8 sandbox based CloudFlare Challenge page solver. ",
+      "fullName": "proofofbots/cloudflare-challenge-solver",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2333,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2026-10-07T18:57:48Z",
+      "defaultBranch": "main",
+      "description": "SolidCraft: an open-source parametric 3D CAD application built in pure Rust. Desktop, web, and automation through MCP.",
+      "fullName": "tangency-labs/solidcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1751581,
+      "stargazersCount": 22104
+    },
+    {
+      "createdAt": "2026-08-25T23:03:12Z",
+      "defaultBranch": "main",
+      "description": "A set of performant RDNA/HIP patches against llama.cpp focusing on high speed inferencing with numerics assurance",
+      "fullName": "stew675/llama-cpp-rdna-boosts",
+      "isFork": false,
+      "language": "Shell",
+      "size": 218287,
+      "stargazersCount": 617
+    },
+    {
+      "createdAt": "2026-10-15T12:08:17Z",
+      "defaultBranch": "main",
+      "description": "A frontier formalization of all of theoretical computer science built atop CSLib.",
+      "fullName": "cslib-community/cslib-frontier",
+      "isFork": false,
+      "language": "Lean",
+      "size": 546350,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2026-12-17T15:25:17Z",
+      "defaultBranch": "main",
+      "description": "Jiwa: a hands-free voice assistant for Windows and Mac. Say \"Hey Jiwa\" in Hindi, English or Hinglish, and it sees your screen and does the task.",
+      "fullName": "AryaBandhu/jiwa",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 3457,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2026-12-08T11:49:20Z",
+      "defaultBranch": "main",
+      "description": "Open-source execution fabric for mobile & Apple development: Linux x86sim/KVM/Android, outbound Mac/device mesh, policy routing, .simtrace/.simstate, and visual sweeps.",
+      "fullName": "anshpay/simbox",
+      "isFork": false,
+      "language": "Python",
+      "size": 9880,
+      "stargazersCount": 3652
+    },
+    {
+      "createdAt": "2026-10-01T22:56:44Z",
+      "defaultBranch": "main",
+      "description": "Independent (unofficial) Jai toolchain: compiler, language server, formatter and linter",
+      "fullName": "matteopolak/jacket",
+      "isFork": false,
+      "language": "Jai",
+      "size": 82915,
+      "stargazersCount": 145
+    },
+    {
+      "createdAt": "2026-10-07T15:37:36Z",
+      "defaultBranch": "main",
+      "description": "A team of long-lived bots for DeepSeek Harness, with main bots, bot-to-bot messages and group chats.",
+      "fullName": "Fei-Craft/DS-Bot",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 418690,
+      "stargazersCount": 10723
+    },
+    {
+      "createdAt": "2026-11-14T17:52:48Z",
+      "defaultBranch": "main",
+      "description": "无限N代 v2.9.7 - DeepSeek Harness 破甲插件（正式支持 DSH 0.3.0-rc.3·N2主引擎·插话steer修复·框定分离·22槽位库·25专家编队·11主题知识库）| 340+测试集 · V4.1-Flash 1214实测，求star支持开源分享！有问题有建议欢迎提交PR",
+      "fullName": "Minglink/dsh-infinite-gen-n",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 1924,
+      "stargazersCount": 4121
+    },
+    {
+      "createdAt": "2026-10-29T12:32:46Z",
+      "defaultBranch": "main",
+      "description": "Static recompilation of The Legend of Zelda: Tears of the Kingdom to native Windows and Linux x86-64, with a Vulkan renderer. Game files not included.",
+      "fullName": "valentderah/totk-pc-recomp",
+      "isFork": false,
+      "language": "C",
+      "size": 12235,
+      "stargazersCount": 9268
+    },
+    {
+      "createdAt": "2026-10-31T14:50:00Z",
+      "defaultBranch": "main",
+      "description": "Craft Anything: understand how any software works, and craft your own.",
+      "fullName": "storytold/craft-anything",
+      "isFork": false,
+      "language": "Rust",
+      "size": 33113,
+      "stargazersCount": 53820
+    },
+    {
+      "createdAt": "2026-12-03T06:46:20Z",
+      "defaultBranch": "main",
+      "description": "AI drawing workspace with Excalidraw and Mermaid",
+      "fullName": "usernamedadad/V-excalibur",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 81518,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2026-11-24T14:31:19Z",
+      "defaultBranch": "release",
+      "description": "Unreal Engine source code. By downloading or using Unreal Engine, you are agreeing to be bound by the Unreal Engine EULA (LICENSE.txt or https://www.unrealengine.com/eula). Depending on how you use it, you may be obligated to pay Epic royalty payments, seat subscription fees, or a combination.",
+      "fullName": "UnrealEngine/UnrealEngine",
+      "isFork": false,
+      "language": "C++",
+      "size": 6192154,
+      "stargazersCount": 150
+    },
+    {
+      "createdAt": "2026-09-16T05:13:11Z",
+      "defaultBranch": "main",
+      "description": "Claude Code / Codex 免费额度导航：收录 AI Coding 公益站 / 中转站，自动巡检可用性、签到额度、邀请返利，每 6 小时更新",
+      "fullName": "Q-shuang-dot/ai-coding-welfare",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 5866,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2026-12-03T22:49:52Z",
+      "defaultBranch": "master",
+      "description": "Background AI agents with your tools, logins and connectors. They work until done and bring you only what needs you. Self-hosted, any model, web, desktop and phone apps.",
+      "fullName": "taskdeskdev/taskdesk",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 59398,
+      "stargazersCount": 204
+    },
+    {
+      "createdAt": "2026-12-10T03:59:47Z",
+      "defaultBranch": "main",
+      "description": "Sakana Code: An open-source, extensible coding agent from Sakana AI. It includes Sakana Code CLI, a frontend-agnostic Rust core, and plugin SDKs.",
+      "fullName": "SakanaAI/SakanaCode",
+      "isFork": false,
+      "language": "Rust",
+      "size": 3008,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2026-10-01T18:31:39Z",
+      "defaultBranch": "main",
+      "description": "Open-source Grok Bot alternative for teams. Always-on bots that run on your Claude Code or Codex subscription, in chats your whole team can join.",
+      "fullName": "nuphos/nuphos",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 367051,
+      "stargazersCount": 1067
+    },
+    {
+      "createdAt": "2026-10-24T08:28:48Z",
+      "defaultBranch": "main",
+      "description": "A quiet, unofficial Capri companion for your Windows desktop.",
+      "fullName": "lachydotmcg/capri-desktop",
+      "isFork": false,
+      "language": "C#",
+      "size": 246448,
+      "stargazersCount": 995
+    },
+    {
+      "createdAt": "2026-10-15T17:46:55Z",
+      "defaultBranch": "main",
+      "description": "Film looks, XPan crops, and date Imprint for RICOH GR III, GR IIIx, and GR IV. Runs from the SD card, no firmware flashing.",
+      "fullName": "ahonn/GRKit",
+      "isFork": false,
+      "language": "Rust",
+      "size": 149929,
+      "stargazersCount": 338
+    },
+    {
+      "createdAt": "2026-11-22T10:37:08Z",
+      "defaultBranch": "main",
+      "description": "S24 features on a rooted Galaxy S23 Ultra (One UI 9): AirDrop, Wi-Fi 7 MLO, 6 GHz hotspot, battery health, call recording. Runtime only, no flashing.",
+      "fullName": "dtechterminal/s23-ultra-tweaks",
+      "isFork": false,
+      "language": "Shell",
+      "size": 2976,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2026-11-22T09:44:51Z",
+      "defaultBranch": "main",
+      "description": "GTA San Andreas (PS2) statically recompiled into a native program, with mod support. Bring your own disc.",
+      "fullName": "batinium/gta-sa-ps2-recompiled",
+      "isFork": false,
+      "language": "C++",
+      "size": 14567,
+      "stargazersCount": 357
+    },
+    {
+      "createdAt": "2026-12-03T04:12:36Z",
+      "defaultBranch": "main",
+      "description": "LocalMCP - Zero-server multi-agent orchestration across 67+ AI engines & local system MCP runtime with smart tunneling",
+      "fullName": "ssesweb/local-mcp",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 46668,
+      "stargazersCount": 381
+    },
+    {
+      "createdAt": "2026-11-04T06:14:04Z",
+      "defaultBranch": "dev",
+      "description": "winc is a desktop editor built with Rust and CPUI, our own UI toolkit. It starts in about a tenth of a second, stays light with large files open, and responds to every keystroke and scroll at once.",
+      "fullName": "DEEIX-AI/Winc",
+      "isFork": false,
+      "language": "Rust",
+      "size": 21150,
+      "stargazersCount": 4658
+    },
+    {
+      "createdAt": "2026-08-17T12:53:50Z",
+      "defaultBranch": "master",
+      "description": "Your AI work partner. Mail, chats and tickets become one list in the right order; your agents do the work, and nothing goes out until you approve. Free, open source, runs on your computer.",
+      "fullName": "ldbumble/taskuary",
+      "isFork": false,
+      "language": "Python",
+      "size": 1824411,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2026-11-28T09:44:59Z",
+      "defaultBranch": "dev",
+      "description": "Native desktop apps in Rust, rendered on the CPU.",
+      "fullName": "DEEIX-AI/cpui",
+      "isFork": false,
+      "language": "Rust",
+      "size": 6472,
+      "stargazersCount": 2356
+    },
+    {
+      "createdAt": "2026-11-23T15:14:53Z",
+      "defaultBranch": "main",
+      "description": "Xray v26 生产级一键脚本与底层内核调优：3x-ui v3.12 & 纯 JSON（支持 VLESS Encryption 后量子加密、AI Agent Skill 代配），含同端口多客户、住宅代理分流、48 站优选非 CF SNI 巡检、Argo 救活、WARP 解锁、自有域名 HTTPS 订阅与 Hy2 端口跳跃",
+      "fullName": "CatEacc/vps-xray-runbook",
+      "isFork": false,
+      "language": "Shell",
+      "size": 11001,
+      "stargazersCount": 214
+    },
+    {
+      "createdAt": "2026-10-01T21:53:05Z",
+      "defaultBranch": "main",
+      "description": "A local coding agent with a web UI that builds itself while it runs, on Pi Durable",
+      "fullName": "HazAT/ultimate",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 18779,
+      "stargazersCount": 683
+    },
+    {
+      "createdAt": "2026-11-23T03:33:05Z",
+      "defaultBranch": "main",
+      "description": "自托管 AWS Quick 的 OpenAI & Anthropic 双协议网关｜适配 Claude Code / Codex CLI / Cursor，支持 Sonnet 5.5 与实验性 Opus 5.5 通道、网页 OAuth 授权与 Web 管理台。",
+      "fullName": "kuk-888/aws-quick2api",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5225,
+      "stargazersCount": 142
+    },
+    {
+      "createdAt": "2026-11-28T23:06:59Z",
+      "defaultBranch": "main",
+      "description": "Shramko Goggles Link: your PC screen in DJI goggles over USB: fly any FPV simulator, watch 360 video. Goggles 3 with head tracking and Integra work; Goggles 2 and N3 are beta (not checked by us). Analog 5.8 GHz in Goggles 3 (alpha). Goggles picture to PC: in progress. Free, open source, Windows; Mac beta, Linux from source.",
+      "fullName": "AndriiShramko/shramko-goggles-link",
+      "isFork": false,
+      "language": "Python",
+      "size": 17305,
+      "stargazersCount": 177
+    },
+    {
+      "createdAt": "2026-09-16T08:38:18Z",
+      "defaultBranch": "dev",
+      "description": "vm2api 使用虚拟机完全拟真方案的订阅转api",
+      "fullName": "dofastted/vm2api",
+      "isFork": false,
+      "language": "Rust",
+      "size": 118485,
+      "stargazersCount": 2351
+    },
+    {
+      "createdAt": "2026-10-13T05:20:14Z",
+      "defaultBranch": "main",
+      "description": "Switch games running natively on iPhone, iPad and Mac: an NSP folder becomes an unsigned IPA (NSO rewriter, Horizon HLE host, NVN→Metal)",
+      "fullName": "seedds/nxnative",
+      "isFork": false,
+      "language": "Objective-C",
+      "size": 1820360,
+      "stargazersCount": 17842
+    },
+    {
+      "createdAt": "2026-10-20T07:23:51Z",
+      "defaultBranch": "main",
+      "description": "Native Avalonia 12 UI component library inspired by Arc (uiarc.dev). Features design tokens, spring motion, page blocks, DataGrid, Monaco-style code editor, streaming Markdown, terminal, dock, workflow, 3D & media — MIT, NativeAOT-ready.",
+      "fullName": "AIDotNet/TKCode.Arc",
+      "isFork": false,
+      "language": "C#",
+      "size": 95436,
+      "stargazersCount": 413
+    },
+    {
+      "createdAt": "2026-08-17T10:16:37Z",
+      "defaultBranch": "main",
+      "description": " 可在对话内生成、编辑、对比图像；内置 500 + 提示词、图库、多模型工作流，支持 ComfyUI。AI image studio for DeepSeek Harness — generate, edit & compare images in chat, with 500+ prompts, gallery, multi-model workflows and ComfyUI.",
+      "fullName": "shanliuling/dsh-image-gen",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 49480,
+      "stargazersCount": 2172
+    },
+    {
+      "createdAt": "2026-12-12T03:51:51Z",
+      "defaultBranch": "main",
+      "description": "GeminiDock：把 macOS 本机 Gemini.app（任务模式）变成纯后台、零弹窗的 CLI 与 MCP 子代理，供 Antigravity / Codex / Claude Code / Cursor 直接调用 | Turn macOS Gemini.app into a zero-popup background subagent via MCP & CLI",
+      "fullName": "hejingzhouai/geminidock",
+      "isFork": false,
+      "language": "Python",
+      "size": 302,
+      "stargazersCount": 900
+    },
+    {
+      "createdAt": "2026-12-11T05:51:41Z",
+      "defaultBranch": "main",
+      "description": "Solve any problem in life. Vibe code a cure for cancer or find a breakthroughs in black holes. ",
+      "fullName": "tinyhumansai/problems-of-life",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3868,
+      "stargazersCount": 232
+    },
+    {
+      "createdAt": "2026-11-23T08:25:48Z",
+      "defaultBranch": "main",
+      "description": "Notes on enabling GPU-to-GPU (p2p) data exchange",
+      "fullName": "Cinderella-Man/how-to-enable-p2p-on-nvidia-gpus",
+      "isFork": false,
+      "language": "Python",
+      "size": 12886,
+      "stargazersCount": 307
+    },
+    {
+      "createdAt": "2026-09-07T08:25:30Z",
+      "defaultBranch": "main",
+      "description": "青简 Qingjian：开源、跨平台的智能输入法。整句、纠错与学习都在你的设备上完成，支持拼音、双拼与五笔。",
+      "fullName": "qingjian-team/qingjian",
+      "isFork": false,
+      "language": "Rust",
+      "size": 43546,
+      "stargazersCount": 8442
+    },
+    {
+      "createdAt": "2026-08-06T15:28:34Z",
+      "defaultBranch": "main",
+      "description": "Circuit design assets, SPICE fixtures, and an auditable Agent workflow",
+      "fullName": "cascode-ai/analog-canvas",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 137613,
+      "stargazersCount": 238
+    },
+    {
+      "createdAt": "2026-11-10T03:50:12Z",
+      "defaultBranch": "main",
+      "description": "Stop juggling docker ps, stats and logs. A terminal UI and CLI for Docker and Podman.",
+      "fullName": "spar/dpad",
+      "isFork": false,
+      "language": "Go",
+      "size": 29990,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2026-10-09T15:59:16Z",
+      "defaultBranch": "main",
+      "description": "Rust libraries for the Craft Apps",
+      "fullName": "storytold/craft-libs",
+      "isFork": false,
+      "language": "Rust",
+      "size": 181658,
+      "stargazersCount": 670
+    },
+    {
+      "createdAt": "2026-10-24T17:47:26Z",
+      "defaultBranch": "main",
+      "description": "The open-source Arc replacement for macOS, and Arc Search's on iPhone (App Store). Spaces, pinned tabs, split view, Little Windows and Arc's shortcuts on Chromium, with your Arc sidebar imported in one go.",
+      "fullName": "VictorKildahl/cra",
+      "isFork": false,
+      "language": "Swift",
+      "size": 85797,
+      "stargazersCount": 1224
+    },
+    {
+      "createdAt": "2026-08-11T18:58:55Z",
+      "defaultBranch": "main",
+      "description": "Open-source Grok Bot alternative with a virtual machine that bots can use",
+      "fullName": "milind-soni/OpenMausBot",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1059607,
+      "stargazersCount": 32737
+    }
+  ]
+}

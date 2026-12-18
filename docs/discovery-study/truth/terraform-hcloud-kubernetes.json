@@ -1,0 +1,21 @@
+{
+  "repo": "terraform-hcloud-kubernetes",
+  "head": "f42b0e8",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [["terraform.tf", "variables.tf", "outputs.tf", "providers.tf"]],
+    "outside": [
+      ["Hetzner Cloud", "Hetzner Cloud API", "hcloud", "api.hetzner.cloud"],
+      ["Hetzner Robot", "Robot API", "Robot webservice", "robot-ws"],
+      ["Talos", "Talos API", "talosctl", "Talos Linux"],
+      ["Talos Image Factory", "Image Factory", "factory.talos.dev"],
+      ["Kubernetes API", "kube-apiserver", "Kubernetes", "readyz"],
+      ["Packer", "packer"],
+      ["Helm", "Helm repositories", "Helm charts", "chart repository", "helm_template"],
+      ["icanhazip", "icanhazip.com", "IP lookup"],
+      ["curl", "jq"]
+    ],
+    "notes": "One surface: the repo is a single Terraform root module (a module consumers call or apply directly), with no main.tf. The module's front door is its settings and outputs, so any of terraform.tf (required_providers), variables.tf (all inputs), outputs.tf (all outputs) or providers.tf (provider blocks) names it. Left out as entries: packer/image_amd64.pkr.hcl and packer/image_arm64.pkr.hcl, which are run inside the apply by image.tf local-exec (packer init/build), not by a user on their own; .github/workflows/update_sponsors.py, a CI helper. Outside: Hetzner Cloud API via the hetznercloud/hcloud provider in terraform.tf and providers.tf, and direct calls to api.hetzner.cloud in server.tf (around line 730). Hetzner Robot via curl to robot-ws.your-server.de (default in variables.tf around line 1612; calls in firewall.tf 485-526, rdns.tf 212/248, server.tf 169/196/272) for dedicated-server vSwitch, firewall and rDNS. Talos via the siderolabs/talos provider (talos.tf machine_configuration_apply, machine_bootstrap) and talosctl run from templates/talosctl_commands.sh.tftpl and the version check in client.tf. Talos Image Factory via talos_image_factory_schematic and talos_image_factory_urls in image.tf. Kubernetes API: talos.tf polls /readyz with curl (kube_api_ready) and runs talosctl upgrade-k8s to sync manifests. Packer is spawned by image.tf local-exec (packer/requirements.pkr.hcl pins plugins). Helm chart repositories are read by data helm_template in cilium.tf, hcloud.tf, cert_manager.tf, longhorn.tf, metrics_server.tf, cluster_autoscaler.tf and talos_ccm.tf (repository URLs in variables.tf, e.g. charts.hetzner.cloud, helm.cilium.io). icanhazip.com is fetched by data http in firewall.tf (402-436) to find the caller's IP. curl and jq are required local commands, checked in client.tf (130-160) and used by the local-exec scripts. Left out: S3 / Hetzner Object Storage for talos-backup (reached by the in-cluster CronJob in talos_backup.tf, not by this code), GitHub CRD downloads in talos_config_control_plane.tf 71-74 (fetched by the nodes), OIDC providers, the Tailscale extension and registry mirrors (all node or cluster settings, not calls from the module)."
+  }
+}

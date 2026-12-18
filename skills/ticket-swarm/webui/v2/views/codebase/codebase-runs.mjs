@@ -67,6 +67,9 @@ export function modelWords(run) {
   if (!run.model) {
     return null;
   }
+  if (run.way === 'shards') {
+    return 'Tier 1 shards · Tier 2 top run';
+  }
   const tier = /^tier(?<n>\d)$/u.exec(run.model);
   if (tier) {
     return `Tier ${tier.groups.n} model`;
@@ -79,7 +82,7 @@ export function runName(run) {
   if (run.revise) {
     how = 'redraft';
   } else if (run.mode === 'first') {
-    how = 'first draft';
+    how = run.way === 'shards' ? 'first draft in shards' : 'first draft';
   }
   return `${KINDS[run.kind]?.name ?? run.kind} · ${how}`;
 }
@@ -199,7 +202,7 @@ function took(runs) {
   state.runs = Array.isArray(runs) ? runs : [];
   paint();
   for (const run of state.runs.filter((one) => one.status === 'running' && one.here && !one.revise)) {
-    state.join(run.kind, run.mode);
+    state.join(run.kind, run.mode, run.way);
   }
   const seen = JSON.stringify([
     state.runs.length > 0,

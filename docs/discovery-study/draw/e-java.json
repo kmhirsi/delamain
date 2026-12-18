@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Java", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:28.113Z",
+  "rows": [
+    {
+      "createdAt": "2024-02-20T12:15:14Z",
+      "defaultBranch": "main",
+      "description": "The 1688 Scraper API is a powerful tool for extracting data from the 1688 e-commerce platform. It's ideal for e-commerce analytics, product comparison, and market research purposes.",
+      "fullName": "oxylabs/1688-scraper",
+      "isFork": false,
+      "language": "Java",
+      "size": 109,
+      "stargazersCount": 541
+    },
+    {
+      "createdAt": "2026-01-28T16:44:10Z",
+      "defaultBranch": "main",
+      "description": "Advanced Sentry Mode for BYD Vehicles",
+      "fullName": "yash-srivastava/Overdrive-release",
+      "isFork": false,
+      "language": "Java",
+      "size": 257228,
+      "stargazersCount": 510
+    },
+    {
+      "createdAt": "2015-11-19T15:55:36Z",
+      "defaultBranch": "master",
+      "description": "Async / Await asynchronous programming model for Java versions 1.8 - 28; similar to the functionality available in C# 5. The implementation is based on continuations for Java (see my other projects).",
+      "fullName": "vsilaev/tascalate-async-await",
+      "isFork": false,
+      "language": "Java",
+      "size": 2094,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-10-12T23:11:51Z",
+      "defaultBranch": "main",
+      "description": "Veyra - 短剧聚合播放器（Android APK + 自建后端 + Docker），支持红果/黄果多源、私密模式、代理绕行、手机/NAS 下载与合并",
+      "fullName": "gybeyond1/Veyra",
+      "isFork": false,
+      "language": "Java",
+      "size": 86055,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2018-08-02T12:31:20Z",
+      "defaultBranch": "master",
+      "description": "Open-source systems management and configuration platform",
+      "fullName": "uyuni-project/uyuni",
+      "isFork": false,
+      "language": "Java",
+      "size": 1638226,
+      "stargazersCount": 613
+    },
+    {
+      "createdAt": "2024-06-10T07:41:48Z",
+      "defaultBranch": "main",
+      "description": "This repository contains a SonarQube Plugin that detects cryptographic assets in source code and generates CBOM.",
+      "fullName": "cbomkit/sonar-cryptography",
+      "isFork": false,
+      "language": "Java",
+      "size": 48576,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2015-04-29T17:54:35Z",
+      "defaultBranch": "main",
+      "description": "Vaadin Flow is a Java framework binding Vaadin web components to Java. This is part of Vaadin 10+.",
+      "fullName": "vaadin/flow",
+      "isFork": false,
+      "language": "Java",
+      "size": 303465,
+      "stargazersCount": 760
+    },
+    {
+      "createdAt": "2020-05-06T17:17:43Z",
+      "defaultBranch": "main",
+      "description": "Crypto, token, consensus, file, and smart contract services for a Hiero based network",
+      "fullName": "hiero-ledger/hiero-consensus-node",
+      "isFork": false,
+      "language": "Java",
+      "size": 759446,
+      "stargazersCount": 410
+    },
+    {
+      "createdAt": "2015-05-18T21:43:45Z",
+      "defaultBranch": "main",
+      "description": "Official mirror for interface definitions and helper classes for Java code running on the AWS Lambda platform.",
+      "fullName": "aws/aws-lambda-java-libs",
+      "isFork": false,
+      "language": "Java",
+      "size": 34112,
+      "stargazersCount": 548
+    },
+    {
+      "createdAt": "2015-02-11T10:07:28Z",
+      "defaultBranch": "master",
+      "description": "Gaalop (Geometic Algebra Algorithms Optimizer) is a software to compile and optimize geometric algebra (GA) expressions into high-level programming language code. Geometric algebra expressions can be developed using the freely available CLUCalc software by Christian Perwass. Gaalop optimizes CLUCalc expressions and produces C++ (AMP), OpenCL, CUDA, CLUCalc or LaTeX output. The optimized code is free of geometric algebra operations and runs very efficiently on various platforms.",
+      "fullName": "CallForSanity/Gaalop",
+      "isFork": false,
+      "language": "Java",
+      "size": 25623,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2015-03-27T07:37:42Z",
+      "defaultBranch": "master",
+      "description": "Open-source framework for native apps from one Java codebase, with a custom-rendered UI you control across iOS, Android, desktop, web, and watches.",
+      "fullName": "codenameone/CodenameOne",
+      "isFork": false,
+      "language": "Java",
+      "size": 1822786,
+      "stargazersCount": 1964
+    },
+    {
+      "createdAt": "2026-11-18T05:51:14Z",
+      "defaultBranch": "main",
+      "description": "Taku OS: An Android system built for agents.",
+      "fullName": "Taku-OS/taku-os",
+      "isFork": false,
+      "language": "Java",
+      "size": 437196,
+      "stargazersCount": 1496
+    },
+    {
+      "createdAt": "2025-11-24T11:59:41Z",
+      "defaultBranch": "main",
+      "description": "Modern super user interface implementation on Android.",
+      "fullName": "XiaoTong6666/Sui",
+      "isFork": false,
+      "language": "Java",
+      "size": 2414,
+      "stargazersCount": 886
+    },
+    {
+      "createdAt": "2020-05-29T02:17:30Z",
+      "defaultBranch": "master",
+      "description": "User's custom models boilerplate",
+      "fullName": "datarobot/datarobot-user-models",
+      "isFork": false,
+      "language": "Java",
+      "size": 348990,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2017-11-09T11:24:12Z",
+      "defaultBranch": "main",
+      "description": "Import YAML/JSON-formatted configuration files into Keycloak - Configuration as Code for Keycloak.",
+      "fullName": "adorsys/keycloak-config-cli",
+      "isFork": false,
+      "language": "Java",
+      "size": 35235,
+      "stargazersCount": 1241
+    },
+    {
+      "createdAt": "2018-11-09T12:47:43Z",
+      "defaultBranch": "6.2.x",
+      "description": "A collection of utilities for Spring users of Micronaut",
+      "fullName": "micronaut-projects/micronaut-spring",
+      "isFork": false,
+      "language": "Java",
+      "size": 18345,
+      "stargazersCount": 172
+    },
+    {
+      "createdAt": "2023-07-20T01:17:51Z",
+      "defaultBranch": "master",
+      "description": "Paideia",
+      "fullName": "xiaou61/Plugento",
+      "isFork": false,
+      "language": "Java",
+      "size": 25817,
+      "stargazersCount": 762
+    },
+    {
+      "createdAt": "2023-01-31T09:07:07Z",
+      "defaultBranch": "master",
+      "description": "Akto is the fastest growing AI Security platform for your teams to secure AI agents, MCPs, LLMs, Agent skills, Gen AI apps in your organization.",
+      "fullName": "akto-api-security/akto",
+      "isFork": false,
+      "language": "Java",
+      "size": 414927,
+      "stargazersCount": 1561
+    },
+    {
+      "createdAt": "2018-06-11T14:18:00Z",
+      "defaultBranch": "master",
+      "description": "lsFusion is an extremely declarative open-source language-based platform for information systems development ",
+      "fullName": "lsfusion/platform",
+      "isFork": false,
+      "language": "Java",
+      "size": 170301,
+      "stargazersCount": 216
+    },
+    {
+      "createdAt": "2026-10-24T02:15:24Z",
+      "defaultBranch": "main",
+      "description": "Marco TV · Pilipala 开发的免费开源 Android 电视桌面 | 卡片定制、时钟屏保、系统最近任务、本地备份与诊断",
+      "fullName": "Pilipala9919/MarcoTV",
+      "isFork": false,
+      "language": "Java",
+      "size": 83209,
+      "stargazersCount": 331
+    },
+    {
+      "createdAt": "2020-12-05T16:48:16Z",
+      "defaultBranch": "1.21.1-neoforge",
+      "description": "A full-feature minecraft mod about harnessing the powers of color",
+      "fullName": "DaFuqs/Spectrum",
+      "isFork": false,
+      "language": "Java",
+      "size": 464542,
+      "stargazersCount": 166
+    },
+    {
+      "createdAt": "2015-05-29T07:04:12Z",
+      "defaultBranch": "master",
+      "description": "Gravitee.io - OpenSource API Management",
+      "fullName": "gravitee-io/gravitee-api-management",
+      "isFork": false,
+      "language": "Java",
+      "size": 507112,
+      "stargazersCount": 482
+    },
+    {
+      "createdAt": "2019-11-20T11:36:49Z",
+      "defaultBranch": "main",
+      "description": "The ComiXed Digital Comic Management System",
+      "fullName": "comixed/comixed",
+      "isFork": false,
+      "language": "Java",
+      "size": 170500,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2013-01-04T08:00:32Z",
+      "defaultBranch": "main",
+      "description": "Apache Jena, A free and open source Java framework for building Semantic Web and Linked Data applications.",
+      "fullName": "apache/jena",
+      "isFork": false,
+      "language": "Java",
+      "size": 480326,
+      "stargazersCount": 1530
+    },
+    {
+      "createdAt": "2014-03-24T13:05:53Z",
+      "defaultBranch": "5.x",
+      "description": "To make Faces life easier",
+      "fullName": "omnifaces/omnifaces",
+      "isFork": false,
+      "language": "Java",
+      "size": 18124,
+      "stargazersCount": 314
+    },
+    {
+      "createdAt": "2025-05-05T17:16:25Z",
+      "defaultBranch": "main",
+      "description": "An open-source, code-first Java toolkit for building, evaluating, and deploying sophisticated AI agents with flexibility and control.",
+      "fullName": "google/adk-java",
+      "isFork": false,
+      "language": "Java",
+      "size": 26507,
+      "stargazersCount": 1812
+    },
+    {
+      "createdAt": "2013-04-11T18:22:33Z",
+      "defaultBranch": "develop",
+      "description": "Enterprise-Grade Open-Source Network Management Platform",
+      "fullName": "OpenNMS/opennms",
+      "isFork": false,
+      "language": "Java",
+      "size": 872367,
+      "stargazersCount": 1190
+    },
+    {
+      "createdAt": "2026-07-22T06:45:25Z",
+      "defaultBranch": "main",
+      "description": "All-in-One Big Data Platform",
+      "fullName": "weifuwan/yak-ops",
+      "isFork": false,
+      "language": "Java",
+      "size": 123266,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2018-02-26T11:59:51Z",
+      "defaultBranch": "master",
+      "description": "iDempiere. Community Powered Enterprise.  Full Open Source Business Suite ERP/CRM/MFG/SCM/POS",
+      "fullName": "idempiere/idempiere",
+      "isFork": false,
+      "language": "Java",
+      "size": 420478,
+      "stargazersCount": 685
+    },
+    {
+      "createdAt": "2021-04-27T10:15:30Z",
+      "defaultBranch": "master",
+      "description": "This repo is an unmodified mirror of source code obtained from OpenJDK. It has been and may still be used to create builds that are untested and incompatible with the Java SE specification. You should not deploy or write to this code, but instead use the tested and certified Java SE compatible version that is available at https://adoptium.net.",
+      "fullName": "adoptium/jdk",
+      "isFork": false,
+      "language": "Java",
+      "size": 1308724,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2019-09-24T10:48:12Z",
+      "defaultBranch": "main",
+      "description": "Hop Orchestration Platform",
+      "fullName": "apache/hop",
+      "isFork": false,
+      "language": "Java",
+      "size": 294530,
+      "stargazersCount": 1570
+    },
+    {
+      "createdAt": "2016-10-13T13:29:22Z",
+      "defaultBranch": "main",
+      "description": "Open-source AI agent management: run agents on your own servers, limit what they may do, require human approval, audit every step. Works with Claude, Codex, Cursor or any MCP client, A2A peers and OpenAI-compatible apps. 19 LLM providers, RAG, memory, multi-agent groups. Java/Quarkus, Apache-2.0.",
+      "fullName": "labsai/EDDI",
+      "isFork": false,
+      "language": "Java",
+      "size": 361902,
+      "stargazersCount": 424
+    },
+    {
+      "createdAt": "2012-07-23T14:50:13Z",
+      "defaultBranch": "main",
+      "description": "The implementation of the Rascal meta-programming language (including interpreter, type checker, parser generator, compiler and JVM based run-time system)",
+      "fullName": "usethesource/rascal",
+      "isFork": false,
+      "language": "Java",
+      "size": 77134,
+      "stargazersCount": 466
+    },
+    {
+      "createdAt": "2020-11-03T15:00:37Z",
+      "defaultBranch": "main",
+      "description": "The Janssen Project is a home for open source IAM components, featuring Auth Server (OAuth/OpenID), Agama low-code identity orchestration, and the Cedarling policy decision point. The \"Janssen Server\" distributions bundle IAM components under one control plane. ",
+      "fullName": "JanssenProject/jans",
+      "isFork": false,
+      "language": "Java",
+      "size": 271092,
+      "stargazersCount": 661
+    },
+    {
+      "createdAt": "2024-09-19T14:59:45Z",
+      "defaultBranch": "main",
+      "description": "Zen protects your Java app against attacks with one line of code. Get peace of mind— at runtime.",
+      "fullName": "AikidoSec/firewall-java",
+      "isFork": false,
+      "language": "Java",
+      "size": 8665,
+      "stargazersCount": 161
+    },
+    {
+      "createdAt": "2015-09-11T14:39:08Z",
+      "defaultBranch": "7.1",
+      "description": "Lucee is a high-performance, open-source CFML server written in Java. Supporting JDBC, Caching, Parallelism, HTTP, ORM, REST, S3 and dynamic Java integration, Lucee is great for developers aiming to build fast, scalable applications, delivering faster startup, rapid compilation and better runtime performance.",
+      "fullName": "lucee/Lucee",
+      "isFork": false,
+      "language": "Java",
+      "size": 214341,
+      "stargazersCount": 927
+    },
+    {
+      "createdAt": "2015-11-24T08:00:05Z",
+      "defaultBranch": "master",
+      "description": "Apache Unomi",
+      "fullName": "apache/unomi",
+      "isFork": false,
+      "language": "Java",
+      "size": 44495,
+      "stargazersCount": 384
+    },
+    {
+      "createdAt": "2014-07-17T09:52:05Z",
+      "defaultBranch": "master",
+      "description": "ESA Earth Observation Toolbox and Java Development Platform",
+      "fullName": "senbox-org/snap-engine",
+      "isFork": false,
+      "language": "Java",
+      "size": 1385336,
+      "stargazersCount": 219
+    },
+    {
+      "createdAt": "2023-11-17T08:07:14Z",
+      "defaultBranch": "develop",
+      "description": "Apache TsFile",
+      "fullName": "apache/tsfile",
+      "isFork": false,
+      "language": "Java",
+      "size": 47399,
+      "stargazersCount": 214
+    },
+    {
+      "createdAt": "2022-12-20T17:32:07Z",
+      "defaultBranch": "main",
+      "description": "KeY Theorem Prover for Deductive Java Verification",
+      "fullName": "KeYProject/key",
+      "isFork": false,
+      "language": "Java",
+      "size": 264037,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2025-07-31T09:55:33Z",
+      "defaultBranch": "master",
+      "description": "The source code of Axelix - a Delta Force for your Spring Boot ecosystem ",
+      "fullName": "axelixlabs/axelix",
+      "isFork": false,
+      "language": "Java",
+      "size": 109503,
+      "stargazersCount": 222
+    },
+    {
+      "createdAt": "2026-02-10T07:31:57Z",
+      "defaultBranch": "main",
+      "description": "The open source coding agent.",
+      "fullName": "opensolon/soloncode",
+      "isFork": false,
+      "language": "Java",
+      "size": 44626,
+      "stargazersCount": 200
+    },
+    {
+      "createdAt": "2017-02-13T08:00:07Z",
+      "defaultBranch": "trunk",
+      "description": "Apache OFBiz is an open source ERP. It includes business applications for accounting, orders, purchasing, inventory and warehouse management, manufacturing and CRM, on a framework for building enterprise solutions.",
+      "fullName": "apache/ofbiz-framework",
+      "isFork": false,
+      "language": "Java",
+      "size": 782669,
+      "stargazersCount": 1186
+    },
+    {
+      "createdAt": "2023-08-10T13:21:52Z",
+      "defaultBranch": "master",
+      "description": "Support for multiple versions of Nukkit Minecraft Bedrock Edition Server Software",
+      "fullName": "MemoriesOfTime/Nukkit-MOT",
+      "isFork": false,
+      "language": "Java",
+      "size": 125343,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2018-05-08T20:16:54Z",
+      "defaultBranch": "main",
+      "description": "Lightweight OpenDaylight runtime library",
+      "fullName": "PANTHEONtech/lighty",
+      "isFork": false,
+      "language": "Java",
+      "size": 11634,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2019-10-09T17:30:19Z",
+      "defaultBranch": "master",
+      "description": "Dapr SDK for Java. Build Java microservices and Spring Boot microservices with durable workflows, actors, pub/sub, state management and the Conversation API. Includes Testcontainers support for integration tests.",
+      "fullName": "dapr/java-sdk",
+      "isFork": false,
+      "language": "Java",
+      "size": 127366,
+      "stargazersCount": 301
+    },
+    {
+      "createdAt": "2019-01-16T10:46:08Z",
+      "defaultBranch": "master",
+      "description": "BULL - Bean Utils Light Library",
+      "fullName": "ExpediaGroup/bull",
+      "isFork": false,
+      "language": "Java",
+      "size": 25683,
+      "stargazersCount": 197
+    },
+    {
+      "createdAt": "2026-05-17T17:26:18Z",
+      "defaultBranch": "main",
+      "description": "Light, fluffy, and always free - GCP Local Emulator",
+      "fullName": "floci-io/floci-gcp",
+      "isFork": false,
+      "language": "Java",
+      "size": 10396,
+      "stargazersCount": 610
+    },
+    {
+      "createdAt": "2010-05-11T08:30:07Z",
+      "defaultBranch": "main",
+      "description": "The Chemistry Development Kit",
+      "fullName": "cdk/cdk",
+      "isFork": false,
+      "language": "Java",
+      "size": 269241,
+      "stargazersCount": 615
+    },
+    {
+      "createdAt": "2016-08-16T15:04:50Z",
+      "defaultBranch": "main",
+      "description": "The next generation of tooling for Spring Boot, including support for Cloud Foundry manifest files, Concourse CI pipeline definitions, BOSH deployment manifests, and more... - Available for Visual Studio Code, Cursor, Eclipse, and Theia",
+      "fullName": "spring-projects/spring-tools",
+      "isFork": false,
+      "language": "Java",
+      "size": 209617,
+      "stargazersCount": 1003
+    }
+  ]
+}

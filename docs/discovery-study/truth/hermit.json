@@ -1,0 +1,25 @@
+{
+  "repo": "hermit",
+  "head": "f7e13fa",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [["app/Sources/Hermit/HermitApp.swift"], ["hermit.py", "switch2mac.py"]],
+    "outside": [
+      ["GitHub", "GitHub API", "GitHub Releases", "api.github.com", "gh"],
+      ["git"],
+      ["nxnative", "engine", "engines", "hermit-builds", "pokopia-native", "MacNativeGames"],
+      ["Xcode", "xcrun", "Metal", "Metal Toolchain", "clang", "codesign", "xcode-select"],
+      [".NET", ".NET SDK", "dotnet"],
+      ["Python", "pip", "venv"],
+      ["Homebrew", "brew"],
+      ["titledb", "Nintendo eShop", "eShop", "img-eshop.cdn.nintendo.net"],
+      ["GameTDB"],
+      ["LaunchBox"],
+      ["iCloud Drive", "iCloud", "cloud saves"],
+      ["GameController", "game controllers", "controller", "controllers", "gamepad"],
+      ["system_profiler", "sysctl", "sw_vers", "hdiutil", "ditto", "osascript", "unzip", "macOS system tools"]
+    ],
+    "notes": "Entries: app/Sources/Hermit/HermitApp.swift is the @main of the SwiftUI Mac app (app/Package.swift executable target Hermit; NXCore, NXModel, NXLauncher are libraries). hermit.py is the CLI the app drives (if __name__ == '__main__' near line 1685); switch2mac.py is the old-name shim that runpy-runs hermit.py, so any-of. Left out: tools/*.py (shader_list.py, reports.py, issue_guard.py, nup.py), tools/engine/patch.py and tools/engine/update.py are maintainer/CI helpers; tools/engine/s2m_launcher.swift is a launcher window injected into built game apps, not a surface of this repo; launcher_generic.py is run by hermit.py; app/tools/*.sh and app/fonts/embed_fonts.py are build scripts. Outside: GitHub releases API in NXCore/ReleaseSource.swift:19, Hermit/WhatsNew.swift:304, NXCore/EngineUpdater.swift:16, tools/engine/update.py:34, tools/shader_list.py:178 (gh). git: NXModel/RepoStore.swift:26 clones the repo; hermit.py:165 git ls-remote and :797 git init/fetch/checkout of engines. Engines: hermit.py runs the fetched engine builders (nxs2.py ~:1078, build_app.py ~:1175, build_ipa_from_nsp.py ~:1151, make dmhost ~:1358) and curl-downloads released ports ~:1018. Xcode toolchain: hermit.py:421 xcode-select, :424 xcrun metal, :1335 clang++, :996/:1068 codesign; Hermit/Diagnostics.swift:268-276. .NET: hermit.py:392-426 DOTNET_ROOT check; NXCore/DependencyCheck.swift:32 dotnet-install.sh. Python: hermit.py:433-434 venv + pip install -r requirements.txt; app runs python in NXCore/ProcessGroups.swift:30 and DumpIcon.swift:46. Homebrew: hermit.py:1165 brew install; NXCore/Toolchain.swift:407/419. titledb + eShop CDN: Hermit/Artwork.swift:17-18. GameTDB: Hermit/BoxArt.swift:20,78. LaunchBox: Hermit/BoxArt.swift:21,82 (Metadata.zip, images.launchbox-app.com). iCloud Drive: Hermit/CloudSavesCard.swift:87,170 and NXCore/CloudSaveSync.swift. GameController: Hermit/ConsoleGlyphs.swift:1 import GameController and Gamepad.swift. macOS tools (borderline, kept as one item): hermit.py:70,72,398,1029,1033 (system_profiler, sysctl, sw_vers, hdiutil), BoxArt.swift:115 unzip, LiveOnboardingDriver.swift:139 osascript, EngineUpdater.swift:93 ditto. Left out: DeviceControl.swift iPhone/iPad install code (ARCHITECTURE.md says it is never reached); the app spawning hermit.py is internal."
+  }
+}
