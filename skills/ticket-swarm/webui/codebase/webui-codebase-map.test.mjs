@@ -5,8 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { MAP, makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
-import { cheapestModel, configOf, skillText } from '../../health/index.mjs';
-import { getProvider } from '../../providers/index.mjs';
+import { skillText } from '../../health/index.mjs';
 import { pageRoutes } from '../server/webui-routes.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -105,12 +104,11 @@ void test('the first map runs the map-codebase skill on Tier 3', async (t) => {
   assert.ok(asked.skill === 'map-codebase' || asked.prompt.includes(skill), 'the run gets the map-codebase skill');
 });
 
-void test('an update runs on the cheapest model of the provider', async (t) => {
+void test('an update runs on tier3, as the first map does', async (t) => {
   const root = repoWith(t, OLD_MAP);
   const { run, calls } = fakeRun(root, NEW_MAP);
   await mapRunOf({ root, mode: 'update', dryRun: true, run });
-  const cheapest = cheapestModel(getProvider(configOf(root)));
-  assert.equal(calls[0].model ?? cheapest, cheapest);
+  assert.equal(calls[0].model, 'tier3');
 });
 
 void test('an update sends the files to place and to remove and the map as it is, to change nothing else', async (t) => {
