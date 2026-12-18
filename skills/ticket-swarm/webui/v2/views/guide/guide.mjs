@@ -18,6 +18,7 @@ export const RAIL = [
       ['ux', 'UX and the Journeys'],
       ['ui', 'UI and the design spec'],
       ['limits', 'Limits at a glance'],
+      ['measured', 'Measured'],
       ['files', 'Files it reads and writes'],
     ],
   ],
@@ -504,6 +505,56 @@ function limitsSection() {
   );
 }
 
+const STUDIES = 'https://github.com/kmhirsi/delamain/blob/main/docs/studies/README.md';
+
+export const MEASURED = [
+  [
+    'Map',
+    'Shards: Tier 1 runs, Tier 2 names the parts',
+    'Gate on 20 of 20 fresh repos (Tier 3: 13 of 20); entry points 0.85 (Tier 3: 0.74); judge prefers Tier 3 on 5 of 20',
+    '$1.08 a map (Tier 3: $2.25)',
+  ],
+  ['Passport', 'Tier 2', '0.86 on fresh repos (scripts: 0.51 on set B); bar 0.90 not reached', 'About $0.10 a repo'],
+  ['UI', 'Tier 1', 'Best arm 0.79 on fresh repos, no stable winner (scripts: 0.61 on set B)', 'Cheapest tier'],
+  [
+    'UX',
+    'The walk',
+    'Cannot be read from code; walked in a container, a seeded account past the login wall',
+    'One container a repo',
+  ],
+];
+
+function measuredSection() {
+  return section(
+    'measured',
+    'Measured',
+    lead(
+      'Each way of reading was scored against truth written before any arm ran, on repos drawn at random. The bar of each was set before the draw.',
+    ),
+    h(
+      'table',
+      { class: 'gd-table' },
+      h('thead', {}, h('tr', {}, ...['', 'Method', 'Result', 'Cost'].map((name) => h('th', { scope: 'col' }, name)))),
+      h(
+        'tbody',
+        {},
+        ...MEASURED.map(([name, ...cells]) =>
+          h('tr', {}, h('th', { scope: 'row' }, name), ...cells.map((text) => h('td', {}, text))),
+        ),
+      ),
+    ),
+    h(
+      'p',
+      {},
+      'Method, raw files and related work: ',
+      h('a', { href: STUDIES, target: '_blank', rel: 'noopener noreferrer' }, 'the studies'),
+      '. When the open repo is Delamain, they are also under Studies in ',
+      h('a', { href: '#health/docs/studies' }, 'the docs'),
+      '.',
+    ),
+  );
+}
+
 export const KEPT = [
   ['docs/MAP.md', 'Architecture', 'You press Accept on the map draft', 'About 40 KB'],
   ['docs/STORIES.md', 'Architecture and UX', 'You press Accept on the stories draft', 'About 20 KB'],
@@ -686,6 +737,7 @@ export function render(el, model, nav) {
         uxSection(),
         uiSection(),
         limitsSection(),
+        measuredSection(),
         filesSection(),
         wordsSection(),
         commandsSection(),

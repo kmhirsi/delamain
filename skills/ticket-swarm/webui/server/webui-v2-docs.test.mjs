@@ -32,6 +32,9 @@ const FILES = {
   'docs/adr/0002-drop-it.md':
     '---\nstatus: deprecated\ndate: 2026-02-17\n---\n\n# Drop the toaster\n\nThe toasterbody reason.\n',
   'docs/agents/coding-standards.md': doc('Standards heading', 'standardsmarker'),
+  'docs/studies/README.md': `# Studies\n\nThe paper: [the paper](../DISCOVERY-PAPER.md). A study: [Kettle](kettle.md).\n\n${HOSTILE}\n`,
+  'docs/studies/kettle.md': '# Study: the kettle\n\nThe kettlestudy result.\n',
+  'docs/DISCOVERY-PAPER.md': '# The paper\n\nThe paperbody result.\n',
 };
 
 function tempDir(t, prefix) {
@@ -210,6 +213,18 @@ void test('the ADRs show as a list with status and date, and each one opens', OP
       .filter({ hasText: date });
     await entry.first().waitFor();
     await entry.first().getByText(title).click();
+    await shows(page, body);
+    await assertHarmless(page);
+  }
+});
+
+void test('Studies opens on the index, and its links open each study and the paper', OPTIONS, async (t) => {
+  for await (const [name, body] of [
+    ['Kettle', 'The kettlestudy result.'],
+    ['the paper', 'The paperbody result.'],
+  ]) {
+    const page = await open(t, '#health/docs/studies');
+    await page.getByRole('link', { name, exact: true }).click();
     await shows(page, body);
     await assertHarmless(page);
   }

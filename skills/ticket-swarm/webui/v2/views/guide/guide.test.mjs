@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { VIEWS } from '../../shell/router.mjs';
 import { OWN_FILES } from '../../../../runner/interface-files.mjs';
-import { COMMANDS, OWN, RAIL, VIEW_GROUPS, WORDS } from './guide.mjs';
+import { COMMANDS, MEASURED, OWN, RAIL, VIEW_GROUPS, WORDS } from './guide.mjs';
 
 const REPO = path.join(import.meta.dirname, '../../../../../..');
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
@@ -78,6 +78,20 @@ void test('every command the guide names is a command of the CLI', () => {
   }
 });
 
+void test('every number the guide gives as measured is in the studies', () => {
+  const dir = path.join(REPO, 'docs/studies');
+  const studies = [path.join(REPO, 'docs/DISCOVERY-PAPER.md'), ...readdirSync(dir).map((name) => path.join(dir, name))]
+    .map((file) => readFileSync(file, 'utf8'))
+    .join('\n');
+  const numbers = MEASURED.flat()
+    .join(' ')
+    .match(/\$?\d+\.\d+/gu);
+  assert.ok(numbers.length > 5);
+  for (const number of numbers) {
+    assert.match(studies, new RegExp(`${number.replaceAll(/[$.]/gu, String.raw`\$&`)}(?!\\d)`, 'u'), number);
+  }
+});
+
 void test('every view the guide names is a view of the router, and every word is in the glossary', () => {
   for (const [, , views] of VIEW_GROUPS) {
     for (const [view] of views) {
@@ -110,6 +124,7 @@ void test(
     assert.equal(await page.locator('#guide-start .gd-flow > .gd-node').count(), 5);
     assert.equal(await page.locator('#guide-sight .gd-pipes > .gd-node').count(), 12);
     assert.equal(await page.locator('#guide-limits tbody tr').count(), 7);
+    assert.equal(await page.locator('#guide-measured tbody tr').count(), MEASURED.length);
     assert.equal(await page.locator('#guide-commands tbody tr').count(), COMMANDS.length);
     assert.deepEqual(errors, []);
   },

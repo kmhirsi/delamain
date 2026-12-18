@@ -3,7 +3,14 @@ import { h } from '../../shell/dom.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-const PAGES = { rules: 'Rules', map: 'Map', glossary: 'Glossary', adr: 'ADRs', standards: 'Coding standards' };
+const PAGES = {
+  rules: 'Rules',
+  map: 'Map',
+  glossary: 'Glossary',
+  adr: 'ADRs',
+  standards: 'Coding standards',
+  studies: 'Studies',
+};
 const TERM = /^\*\*(?<name>[^*]+)\*\*[ \t]*:/u;
 
 export const slug = (term) =>
@@ -122,18 +129,22 @@ async function content(page, item, line) {
   const { docs } = await read('');
   if (!Object.hasOwn(PAGES, page)) {
     const links = docs.map((doc) => {
-      const tail = doc.kind === 'adr' ? `adr/${nameOf(doc.path)}` : doc.kind;
+      const tail = doc.kind === 'adr' || doc.kind === 'studies' ? `${doc.kind}/${nameOf(doc.path)}` : doc.kind;
       return h('li', {}, h('a', { href: `#health/docs/${tail}` }, doc.title));
     });
     return { nodes: [h('ul', {}, ...links)] };
   }
   const mine = docs.filter((doc) => doc.kind === page);
-  const one = page === 'adr' && item ? mine.find((doc) => nameOf(doc.path) === item) : null;
-  if (mine.length === 0 || (page === 'adr' && item && !one)) {
+  const listed = page === 'adr' || page === 'studies';
+  const one = listed && item ? mine.find((doc) => nameOf(doc.path) === item) : null;
+  if (mine.length === 0 || (listed && item && !one)) {
     return { nodes: [h('p', { class: 'docs-empty' }, 'This repo has no such doc.')] };
   }
   if (page === 'adr') {
     return { nodes: [one ? article(await readDoc(one)) : adrList(mine)] };
+  }
+  if (page === 'studies') {
+    return { nodes: [article(await readDoc(one ?? mine[0]))] };
   }
   const full = await Promise.all(mine.map((doc) => readDoc(doc)));
   return page === 'glossary' ? glossary(full[0], slug(item)) : { nodes: full.map((doc) => article(doc)) };
