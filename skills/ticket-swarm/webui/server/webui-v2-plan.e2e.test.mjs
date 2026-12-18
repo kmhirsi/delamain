@@ -639,7 +639,7 @@ async function fixTwo({ page, middle, select }) {
 const eventually = async (check, what) => {
   const end = Date.now() + 5000;
   for await (const _ of loopWhile()) {
-    if (await check()) {
+    if (await check().catch(() => false)) {
       return;
     }
     assert.ok(Date.now() < end, what);

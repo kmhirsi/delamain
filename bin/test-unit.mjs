@@ -1,7 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, cpus as cpuList } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readJson, writeAtomic, commonDir } from '../skills/ticket-swarm/runner/interface-files.mjs';
@@ -45,6 +45,53 @@ export function jobsFrom(env, cpus) {
   return /^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : Math.max(1, cpus - 1);
 }
 
+export const BUSY_TARGET = 0.85;
+export const SAMPLE_MS = 1000;
+
+export function busyShare(before, after) {
+  let busy = 0;
+  let total = 0;
+  after.forEach((cpu, i) => {
+    const prev = before[i]?.times;
+    if (!prev) {
+      return;
+    }
+    const spent = Object.keys(cpu.times).reduce((sum, k) => sum + cpu.times[k] - (prev[k] ?? 0), 0);
+    busy += spent - (cpu.times.idle - prev.idle);
+    total += spent;
+  });
+  return total > 0 ? Math.min(1, Math.max(0, busy / total)) : 0;
+}
+
+export function cpuLoad(read = cpuList) {
+  let last = read();
+  let share;
+  return {
+    cpus: Math.max(1, last.length),
+    sample() {
+      const now = read();
+      const measured = busyShare(last, now);
+      last = now;
+      share = share === undefined ? measured : (share + measured) / 2;
+      return share;
+    },
+  };
+}
+
+export const admits = ({ running, cap, busy, late = 0, target = BUSY_TARGET }) =>
+  running === 0 || (running < cap && busy < target && late === 0);
+
+export const firstCap = (max) => Math.max(1, Math.ceil(max / 2));
+
+export const nextCap = ({ cap, max, ms, expected, over }) => {
+  if (over) {
+    return Math.max(1, Math.floor(cap / 2));
+  }
+  return ms > expected ? Math.max(1, cap - 1) : Math.min(max, cap + 1);
+};
+
+export const slowestFirst = (files, expectedOf) => files.toSorted((a, b) => expectedOf(b) - expectedOf(a));
+
 export const allFiles = (tracked) => [...new Set(tracked.map(slashed).filter((f) => TEST.test(f)))];
 
 export function expectedMs(file, times, hash) {
@@ -80,14 +127,22 @@ const timesFile = (root) => path.join(path.dirname(commonDir(root)), '.claude', 
 
 export async function runFiles(
   files,
-  { root, out, expectedOf, margin = MARGIN_MS, concurrency = Math.max(1, availableParallelism() - 1) },
+  {
+    root,
+    out,
+    expectedOf,
+    margin = MARGIN_MS,
+    concurrency = Math.max(1, availableParallelism() - 1),
+    load = cpuLoad(),
+    sampleMs = SAMPLE_MS,
+  },
 ) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
   if (out.isTTY) {
     env.FORCE_COLOR = '1';
   }
   const results = [];
-  const queue = [...files];
+  const queue = slowestFirst(files, expectedOf);
   const again = [];
   let doneMs = 0;
   out.write(`${progressLine({ total: files.length, totalMs: files.reduce((sum, f) => sum + expectedOf(f), 0) })}\n`);
@@ -126,7 +181,7 @@ export async function runFiles(
               `(expected ${Math.round(expected / 1000)}s + ${Math.round(allowance / 1000)}s); it runs again alone at the end\n`,
           );
           again.push(file);
-          resolve();
+          resolve({ ms, expected, over });
           return;
         }
         let report = `▶ ${slashed(file)}\n${Buffer.concat(chunks).toString('utf8')}`;
@@ -139,19 +194,53 @@ export async function runFiles(
         results.push(alone ? { file, ms, passed, alone } : { file, ms, passed });
         doneMs += expected;
         out.write(`${progressLine({ done: results.length, doneMs, file: slashed(file), ok: passed })}\n`);
-        resolve();
+        resolve({ ms, expected, over });
       });
     });
-  const worker = () => {
-    const file = queue.shift();
-    return file === undefined ? Promise.resolve() : one(file).then(worker);
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, files.length) }, worker));
+  const active = new Map();
+  const lateNow = () => [...active.values()].filter(({ start, expected }) => Date.now() - start > expected).length;
+  let cap = firstCap(concurrency);
+  let lowest = cap;
+  let running = 0;
+  let peak = 0;
+  await new Promise((r) => setTimeout(r, sampleMs / 4));
+  let busy = load.sample();
+  await new Promise((resolve) => {
+    const finish = () => {
+      if (running === 0 && queue.length === 0) {
+        clearInterval(timer);
+        resolve();
+      }
+    };
+    const fill = () => {
+      while (queue.length > 0 && admits({ running, cap, busy, late: lateNow() })) {
+        const file = queue.shift();
+        running += 1;
+        peak = Math.max(peak, running);
+        busy += 1 / load.cpus;
+        active.set(file, { start: Date.now(), expected: expectedOf(file) });
+        void one(file).then((ran) => {
+          active.delete(file);
+          cap = nextCap({ cap, max: concurrency, ...ran });
+          lowest = Math.min(lowest, cap);
+          running -= 1;
+          fill();
+          finish();
+        });
+      }
+    };
+    const timer = setInterval(() => {
+      busy = load.sample();
+      fill();
+    }, sampleMs);
+    fill();
+    finish();
+  });
   await again.reduce((prev, file) => prev.then(() => one(file, true)), Promise.resolve());
   const slow = results
     .filter((r) => r.passed && r.ms > SLOW_MS && !E2E.test(slashed(r.file)))
     .map((r) => `${slashed(r.file)} (${Math.round(r.ms / 1000)}s)`);
-  return { failed: results.some((r) => !r.passed), slow, results };
+  return { failed: results.some((r) => !r.passed), slow, results, peak, lowest, again: again.length };
 }
 
 async function main(args) {
@@ -175,10 +264,11 @@ async function main(args) {
   const store = timesFile(root);
   const times = readJson(store) ?? {};
   const hashes = new Map(files.map((f) => [f, existsSync(f) ? contentHash(readFileSync(f, 'utf8')) : undefined]));
-  const { failed, slow, results } = await runFiles(files, {
+  const concurrency = jobsFrom(process.env, availableParallelism());
+  const { failed, slow, results, peak, lowest, again } = await runFiles(files, {
     root,
     out: process.stdout,
-    concurrency: jobsFrom(process.env, availableParallelism()),
+    concurrency,
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
   if (!only) {
@@ -188,6 +278,10 @@ async function main(args) {
   }
   const passed = results.filter((r) => r.passed).length;
   console.log(`# files ${results.length}, passed ${passed}, failed ${results.length - passed}`);
+  console.log(
+    `# at most ${peak} of ${concurrency} files at once (the cap starts at ${firstCap(concurrency)}, fell to ${lowest}); ` +
+      `${again} timed out and ran again alone; no file starts while one runs late or the CPUs are over ${BUSY_TARGET * 100}% busy`,
+  );
   for (const file of slow) {
     console.log(`warning: over ${SLOW_MS / 1000}s, make it an end-to-end test: ${file}`);
   }
