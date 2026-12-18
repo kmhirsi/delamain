@@ -1,0 +1,349 @@
+# Discovery: scripts or models, and how cheap a model can be
+
+Draft, 2026-12-18. Study branch `feat/discovery-benchmark`. The method is `docs/discovery-study/prereg.md` (v5, reviewed five rounds before any held-out run), `codebook.md` (v3), `addendum-swarm.md` (round 6) and the log of every change, `dev-changes.md`. All raw runs, truth, listings and harness code are under `docs/discovery-study/`.
+
+## Answer
+
+| Axis     | Question                                    | Answer on A ∪ B ∪ C (33 held-out repos)                                                                                                                                | Confirmed on D (20 fresh repos)                                |
+| -------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Passport | what the repo is, where it runs, what ships | Prereg: undetermined, no arm clears the bars (best tier2@medium, 0.893). Addendum fallback pick: tier1@low (0.866, $0.009)                                             | **Fails**: 0.741, 9 of 20 under 0.70; worse than tier2 (0.855) |
+| UI       | screen or terminal, stack, styling, themes  | Prereg: undetermined (best tier1, 0.852). Addendum fallback pick: tier1@low (0.783, $0.006)                                                                            | **Fails**: 0.671, 7 of 14 under 0.70; worse than tier2 (0.786) |
+| Arch     | the map: parts, entries, outside systems    | Prereg: tier3, the only arm to pass the gate ($2.40 a map; entry 0.85). Committed pick: tier1 (gate 0.76, $0.06), by a post hoc reading of the fallback (deviation 13) | **Fails**: gate 0.75, entry 0.70, outside 0.67                 |
+| UX       | what a walk of the app needs                | Undetermined. Reading cannot answer it; moved to walking (§9)                                                                                                          | not run                                                        |
+
+**D refutes the pick.** On 20 fresh repos the cheap claims pick (tier1@low) fails the bars and is clearly worse than tier2 on Passport and UI, and the tier1 map fails the gate (§7). Three findings hold whatever the pick:
+
+1. **Models beat Delamain's scripts on Passport and UI**, on every stratum. On B, the only clean stratum, Passport goes from 0.51 (scripts) to 0.85 to 0.88 (any tier), UI from 0.61 to 0.65 to 0.83. Arch has no script arm; on UX, B's tier3 ties the scripts at 0.
+2. **On claims, a bigger model does not buy accuracy here.** On A ∪ B ∪ C tier3 (Opus) is no better than tier2 on Passport (0.875 against 0.877) and worse than tier1 on UI (0.798 against 0.852), at 4 to 30 times the cost; it does lead on A's Passport (0.950). Maps are the exception: tier3 is the only arm that passes the gate on every map. B, C and D truth was written by Sonnet, the tier2 model, which could favour tier2 (§8).
+3. **Cheap runs get most of the way on claims** (exploratory, §5). One Haiku run at low effort costs under a cent a repo and lands within 0.02 of tier2 on Passport and above it on UI. Three such runs combined by vote reach 0.880 on Passport, beside tier2's 0.877, at a third of its price, but §12 does not adopt swarms. On D that edge vanished: single tier1@low runs fell 0.114 under tier2 on both axes (§7). Accuracy stalls at 0.85 to 0.89 for every arm. Of B's 30 top misses, the author classed 15 as codebook gaps, 12 as arm errors and 3 as truth errors (§6.3), so a better codebook looks like a larger gain than a larger model.
+
+## 1. Question
+
+For each discovery view Delamain shows of a repo (Passport, UI, UX, Arch), should production use the scripts it ships, or a model, and which model at what effort? Judged by accuracy against truth written with the codebook (A by the author, B, C and D by Sonnet agents), cost, time and stability. The owner's success bar, set during the study: a proper view for up to $15 per view per repo.
+
+## 2. Method in brief
+
+- **Arms**: S (the scripts, pinned at commit `8d5c0d30`) and Delamain's own provider path `cheapRun` at tier1 (Haiku), tier2 (Sonnet) and tier3 (Opus), read-only (Read, Grep, Glob), each on a fresh copy of the clone. Arch runs production `mapRun` with only the model changed. The addendum adds effort levels and swarms of cheap runs (§5).
+- **Codebook**: every field has a value list and rules (`codebook.md`); the prompt pastes the rules verbatim. Field scores are exact match or Jaccard; a repo's score is the mean of its fields.
+- **Strata**: dev (20, tuned on, never decides), A (11, hand-picked, one per kind), B (20, drawn by seeded procedure after the freeze, 5 of them post-cutoff), C (2: a firmware and a kernel), and D (20, drawn the same way with a new seed after the addendum's rule was set; its truth was committed 14 minutes before the pick, deviation 12).
+- **Truth**: written with the codebook before any arm ran on that stratum, each claim citing a file. A by the author, B and C by six Sonnet sessions, D by Sonnet agents; every file passed a checker.
+- **Bars** (prereg §6, signed by the owner, unchanged): mean ≥ 0.90 on B alone and on A ∪ B ∪ C; at most 10% of repos under 0.70 (read as counts: 2 of 20, 3 of 33); key field ≥ 0.90 (kind, stack). Arch: the gate (the map covers ≥ 95% of source files and names no path that is missing from the repo) on ≥ 90% of repos, then entry ≥ 0.90, outside ≥ 0.80 and a judged preference against tier3.
+- **Pick rule** (prereg §6): the cheapest arm that passes; if none passes, the axis is undetermined and nothing is picked; for Arch, if no tier qualifies, tier3 if it passes the gate.
+- **Fallback pick** (addendum §4, set after B's scores): if no arm passes, the cheapest arm within 0.02 of tier2's mean. Only swarms of 3 or 5 are pickable. It gives D one named arm per claims axis to confirm.
+
+## 3. Deviations from the preregistration
+
+Each is logged with its date in `dev-changes.md`.
+
+1. **Judge family.** Gemini's quota ran out; the owner made the judge Claude Opus in a fresh session per call. Same-family risk stays open (§8).
+2. **Judge calibration failed**: on 12 real rehearsal disputes, ruled by the peer reviewer in place of the owner, the judge matched 9 (bar 10). Two of the 12 (items 6 and 9) were not blind, since the reviewer had seen them in an earlier round; on the 10 blind items the judge matched 8. Adjudication is therefore report-only. **Every number in this paper is raw**, scored against truth as written.
+3. **Bars signed after the rehearsal**, not before; they were signed unchanged (sha256 of v5 recorded before any rehearsal arm ran).
+4. **Arch gate reads the map's parts only**, not its Outside section, at zero tolerance (dev-changes row 7).
+5. **Readings per kind**: a repo of two kinds holds one devices/os/ships reading per kind; an arm is scored against the reading of the kind it chose (owner).
+6. **Arch tier3 budget cut**: tier3 ran on 15 of 22 B and C repos in sha order; arch spent $71.77 of $70.
+7. **UX web set not truth-run.** The 32 screened candidates gave 9 web apps, but UX by reading scored 0 to 0.25 for every arm on B's web apps, so UX moved to a walking phase (addendum §2) and the web set's truth runs were not done. UX is scored on the 7 held-out web apps only.
+8. **Budget per view per repo.** The owner replaced the night's job caps with $15 per view per repo; job caps became guards. Made after partial claims results on 12 of 33 repos; it changed no bar and no pick rule.
+9. **D UX skip set** widened to every screened UX candidate (removes more repos from D's listings, never fewer). D has UX truth but no UX arm runs on it.
+10. **D kind repeat**: Codebase came up 6 times in D; the last in sha order (middleware-component-lab) was replaced by the next admissible post-cutoff repo (rokbenko/roboglot), with truth before any arm.
+11. **Owner spot check pending**: the owner has not yet ruled the five calibration items named in dev-changes (7, 9, 11, 6, 8).
+12. **D truth committed before the pick**, against addendum line 52: ec3f2582, then the pick in 0b825a36, 14 minutes apart. The pick is mechanical output from A, B and C runs only. No arm had run on D; the first D run file is 22 seconds after the pick commit.
+13. **Arch pick.** The prereg names tier3 when no tier qualifies and tier3 passes the gate (26 of 26). The addendum's fallback speaks of a "mean", which maps do not have; the committed pick read it as gate rate, after the arch results were seen, and chose tier1 (0.76 against tier2's 0.73; on entry tier1 trails tier2 by 0.03). The prereg answer for Arch is tier3. tier3 does not run on D, so D tests the committed pick only.
+14. **Truth by Sonnet**, not "by hand" (prereg §4): B, C and D truth was written by Sonnet sessions with the codebook and checked by a script; A by the author.
+15. **B redrawn once**: the first B draw named the C++ and C# listings by one file, so C# came from the C++ listing. Both were refetched and B redrawn; two picks changed (Nidium, XiHan.BasicApp).
+16. **C picked by reading build files, not by building**: the host has no cross toolchain or QEMU (prereg: "first that builds").
+17. **Bars the raw scores cannot reach.** Raw scoring never matches an `Other:` answer, and three A ∪ B ∪ C truths list Other as a stack, so the UI stack field tops out at 25 of 28 (0.893): the UI key bar of 0.90 was unreachable without the judge. The Arch preference bar needs the judge or the owner's map pairs; neither decides, so preference is not scored.
+18. **Report rows.** Done here: Passport with and without languages (§4.1; the two agree, no arm passes either way) and 90% intervals with the pilot label (§4.1). Not done: UI split by truth ui, Passport without `about`, the languages 3–8% sensitivity row and the judge's side-with-model rate.
+19. **UX web set truth runs dropped** (deviation 7), logged in `dev-changes.md` with this paper.
+
+## 4. Held-out results, prereg arms (raw)
+
+Mean cost and time per repo. "Under 0.70" is a count of repos.
+
+### Passport
+
+| Set       | Arm    | n   | Mean  | Under 0.70 | Kind | $/repo | s/repo |
+| --------- | ------ | --- | ----- | ---------- | ---- | ------ | ------ |
+| B         | script | 20  | 0.510 | 16         | 0.50 | 0      | 7      |
+| B         | tier1  | 20  | 0.851 | 3          | 0.95 | 0.016  | 60     |
+| B         | tier2  | 20  | 0.884 | 1          | 0.95 | 0.091  | 19     |
+| B         | tier3  | 20  | 0.848 | 2          | 0.95 | 0.359  | 27     |
+| A ∪ B ∪ C | script | 33  | 0.568 | 23         | 0.61 | 0      | 7      |
+| A ∪ B ∪ C | tier1  | 33  | 0.851 | 4          | 0.97 | 0.013  | 50     |
+| A ∪ B ∪ C | tier2  | 33  | 0.877 | 2          | 0.97 | 0.086  | 17     |
+| A ∪ B ∪ C | tier3  | 33  | 0.875 | 3          | 0.97 | 0.316  | 24     |
+
+A alone: tier3 0.950, tier2 0.909, tier1 0.891. C alone (n 2): 0.63 to 0.73 for the models, 0.20 for the scripts.
+
+### UI (repos with a UI)
+
+| Set       | Arm    | n   | Mean  | Under 0.70 | Stack | $/repo | s/repo |
+| --------- | ------ | --- | ----- | ---------- | ----- | ------ | ------ |
+| B         | script | 17  | 0.612 | 8          | 0.53  | 0      | 23     |
+| B         | tier1  | 17  | 0.827 | 4          | 0.65  | 0.010  | 31     |
+| B         | tier2  | 17  | 0.651 | 6          | 0.53  | 0.074  | 20     |
+| B         | tier3  | 17  | 0.737 | 5          | 0.65  | 0.321  | 23     |
+| A ∪ B ∪ C | script | 28  | 0.664 | 11         | 0.57  | 0      | 18     |
+| A ∪ B ∪ C | tier1  | 28  | 0.852 | 6          | 0.71  | 0.009  | 30     |
+| A ∪ B ∪ C | tier2  | 28  | 0.731 | 8          | 0.64  | 0.063  | 17     |
+| A ∪ B ∪ C | tier3  | 28  | 0.798 | 7          | 0.71  | 0.276  | 21     |
+
+Stack is the weak field for every arm: Other-text stacks (Jakarta Faces, AppKit, Docusaurus, Hugo) and the docs-site-versus-product confusion (§6.3).
+
+### UX (held-out web apps)
+
+| Set | Arm    | n   | Mean  |
+| --- | ------ | --- | ----- |
+| A   | models | 3   | 1.000 |
+| A   | script | 3   | 0.333 |
+| B   | tier1  | 4   | 0.250 |
+| B   | tier2  | 4   | 0.250 |
+| B   | tier3  | 4   | 0.000 |
+| B   | script | 4   | 0.000 |
+
+Reading a repo does not tell whether it needs a database, an `.env` or a login before its first screen; running it does. UX is undetermined.
+
+### Arch maps
+
+| Set       | Arm   | Maps | Gate | Gate 2% | Entry | Outside | $/map | s/map |
+| --------- | ----- | ---- | ---- | ------- | ----- | ------- | ----- | ----- |
+| B         | tier1 | 20   | 0.65 | 0.65    | 0.74  | 0.81    | 0.078 | 196   |
+| B         | tier2 | 20   | 0.65 | 0.90    | 0.78  | 0.77    | 0.259 | 54    |
+| B         | tier3 | 14   | 1.00 | 1.00    | 0.79  | 0.91    | 2.748 | 298   |
+| A ∪ B ∪ C | tier1 | 33   | 0.76 | 0.76    | 0.79  | 0.78    | 0.064 | 195   |
+| A ∪ B ∪ C | tier2 | 33   | 0.73 | 0.88    | 0.82  | 0.73    | 0.218 | 48    |
+| A ∪ B ∪ C | tier3 | 26   | 1.00 | 1.00    | 0.85  | 0.94    | 2.401 | 279   |
+
+tier3 passes the gate on all 26 of its maps, but its entry score (0.85) is under the 0.90 bar, so by the prereg's last line tier3 is the answer only because it passes the gate. At $2.40 a map it is inside the $15 bar. tier1 and tier2 have mean coverage 0.94 and 0.97 against the gate's 0.95 per map.
+
+### 4.1 Intervals and the languages check
+
+Two-sided 90% t intervals on the repo means, A ∪ B ∪ C, raw (scratch `prereg-rows.md`). An arm is labelled pilot where its interval crosses 0.90.
+
+| Axis                        | Arm          | Mean  | 90% interval   | Pilot | Under 0.70 |
+| --------------------------- | ------------ | ----- | -------------- | ----- | ---------- |
+| Passport                    | tier1        | 0.851 | 0.810 to 0.892 | no    | 4          |
+| Passport                    | tier2        | 0.877 | 0.841 to 0.914 | yes   | 2          |
+| Passport                    | tier3        | 0.875 | 0.833 to 0.917 | yes   | 3          |
+| Passport                    | tier1@low    | 0.866 | 0.826 to 0.906 | yes   | 3          |
+| Passport                    | tier2@medium | 0.893 | 0.856 to 0.930 | yes   | 3          |
+| Passport, without languages | tier1        | 0.845 | 0.797 to 0.894 | no    | 6          |
+| Passport, without languages | tier2        | 0.880 | 0.837 to 0.923 | yes   | 4          |
+| Passport, without languages | tier1@low    | 0.867 | 0.820 to 0.914 | yes   | 4          |
+| Passport, without languages | tier2@medium | 0.892 | 0.846 to 0.938 | yes   | 4          |
+| UI                          | tier1        | 0.852 | 0.766 to 0.939 | yes   | 6          |
+| UI                          | tier2        | 0.731 | 0.611 to 0.851 | no    | 8          |
+| UI                          | tier1@low    | 0.783 | 0.691 to 0.876 | no    | 8          |
+
+Without languages no arm passes either, and more repos fall under 0.70, so the languages field does not change the Passport answer. Several Passport arms and UI tier1 are pilots: their means are under 0.90, but n 33 cannot rule 0.90 out.
+
+## 5. Addendum: effort and cheap swarms (exploratory on A ∪ B ∪ C)
+
+Designed after B's raw scores were seen, so nothing here is a claim until D. Arms: `tier1@low` ×10 per repo, combined by kind-first vote over the first k runs (k 3, 5, 10), `tier2@low`, `tier2@medium`; maps `tier1@high` ×2 and `tier1@high+compact` ×2. The tables are on the repos every pickable arm answered.
+
+Full tables, the instrument hashes and the drivers are in `addendum-pick.md` and `addendum-scripts/`.
+
+**Passport** (33 repos; the bar needs 0.90, at most 3 under 0.70, kind ≥ 0.90):
+
+| Arm               | Mean  | Under 0.70 | Kind | $/repo | s/repo |
+| ----------------- | ----- | ---------- | ---- | ------ | ------ |
+| script            | 0.568 | 23         | 0.61 | 0      | 7      |
+| **tier1@low**     | 0.866 | 3          | 0.97 | 0.009  | 25     |
+| tier1             | 0.851 | 4          | 0.97 | 0.013  | 50     |
+| tier1@low ×3 vote | 0.880 | 2          | 0.97 | 0.027  | 28     |
+| tier1@low ×5 vote | 0.882 | 2          | 0.97 | 0.046  | 30     |
+| tier2@low         | 0.867 | 1          | 0.97 | 0.066  | 12     |
+| tier2@medium      | 0.893 | 3          | 0.97 | 0.084  | 13     |
+| tier2             | 0.877 | 2          | 0.97 | 0.086  | 17     |
+| tier1@low ×10     | 0.882 | 2          | 0.97 | 0.093  | 34     |
+| tier3             | 0.875 | 3          | 0.97 | 0.316  | 24     |
+
+**UI** (28 repos with a UI; stack is the key field; $/repo here averages all 33 repos run, so tier3 shows $0.267 against $0.276 in §4):
+
+| Arm               | Mean  | Under 0.70 | Stack | $/repo | s/repo |
+| ----------------- | ----- | ---------- | ----- | ------ | ------ |
+| script            | 0.664 | 11         | 0.57  | 0      | 18     |
+| **tier1@low**     | 0.783 | 8          | 0.61  | 0.006  | 16     |
+| tier1             | 0.852 | 6          | 0.71  | 0.009  | 29     |
+| tier1@low ×3 vote | 0.805 | 8          | 0.61  | 0.017  | 18     |
+| tier1@low ×5 vote | 0.829 | 8          | 0.68  | 0.029  | 19     |
+| tier2@low         | 0.776 | 8          | 0.68  | 0.045  | 12     |
+| tier2@medium      | 0.745 | 8          | 0.57  | 0.052  | 13     |
+| tier1@low ×10     | 0.798 | 8          | 0.64  | 0.059  | 21     |
+| tier2             | 0.731 | 8          | 0.64  | 0.063  | 16     |
+| tier3             | 0.798 | 7          | 0.71  | 0.267  | 20     |
+
+**Arch** (maps on 33 repos; two maps per repo for the new arms):
+
+| Arm                | Maps | Gate | Gate 2% | Coverage | Entry | Outside | $/map | s/map | Compacted |
+| ------------------ | ---- | ---- | ------- | -------- | ----- | ------- | ----- | ----- | --------- |
+| **tier1**          | 33   | 0.76 | 0.76    | 0.94     | 0.79  | 0.78    | 0.064 | 195   | 0         |
+| tier2              | 33   | 0.73 | 0.88    | 0.97     | 0.82  | 0.73    | 0.218 | 48    | 0         |
+| tier3              | 26   | 1.00 | 1.00    | 1.00     | 0.85  | 0.94    | 2.401 | 279   | 0         |
+| tier1@high         | 66   | 0.62 | 0.76    | 0.88     | 0.75  | 0.86    | 0.221 | 370   | 19        |
+| tier1@high+compact | 66   | 0.14 | 0.21    | 0.51     | 0.47  | 0.69    | 0.048 | 161   | 65        |
+
+No arm passes any axis. Medoids score the same as the vote to within 0.01 and are never picked. The pick, by the fallback rule, is the cheapest arm within 0.02 of tier2:
+
+- Passport: `tier1@low`, 0.011 below tier2.
+- UI: `tier1@low`, 0.052 above tier2.
+- Arch: `tier1`, whose gate rate 0.76 is above tier2's 0.73. This reading of the fallback was made after the arch results; the prereg's answer is tier3 (deviation 13).
+
+Two findings stand out.
+
+- **Effort cuts the wrong way on maps.** High effort makes Haiku read longer and compact more often (19 of 66 maps), and the gate falls from 0.76 to 0.62. Forced compaction (65 of 66 maps) wrecks the map: gate 0.14, and the maps cover half the source files (coverage 0.51).
+- **Low effort is mixed on claims.** On Passport, `tier1@low` beats default `tier1` (0.866 against 0.851) at 70% of the price. On UI it loses 0.07 (0.783 against 0.852). The rule picks it anyway, because it is the cheapest arm near tier2, and tier2 is itself weak on UI. Default `tier1` would have been the better UI arm, for $0.003 more a repo.
+
+The exploratory cascade sends a repo to tier2 when fewer than 4 of its 5 runs agree on the first field or the key field. It sent no Passport repo and 7 UI repos, and it did no better than the plain vote.
+
+### 5.1 Diagnostics
+
+Ten Haiku runs per repo; agreement is the mean share of runs that give the modal answer; a systematic error is a repo where agreement is at least 0.8 and the modal answer scores 0.
+
+| Axis     | Field     | Agreement | Oracle (any run right) | Modal right | Systematic |
+| -------- | --------- | --------- | ---------------------- | ----------- | ---------- |
+| Passport | kind      | 0.98      | 0.97                   | 0.97        | 1          |
+| Passport | devices   | 0.92      | 0.95                   | 0.85        | 0          |
+| Passport | os        | 0.85      | 0.93                   | 0.80        | 0          |
+| Passport | ships     | 0.91      | 0.96                   | 0.89        | 0          |
+| Passport | languages | 0.92      | 0.92                   | 0.87        | 0          |
+| UI       | stack     | 0.90      | 0.86                   | 0.68        | 7          |
+| UI       | styling   | 0.92      | 0.96                   | 0.79        | 4          |
+
+On Passport the runs are not wrong together: some run is right 0.05 to 0.13 more often than the modal answer on devices, os, ships and languages. The vote does not find that run, so a better combiner, not more runs, is where a Passport swarm could gain. On UI stack the runs are wrong together: on 7 repos at least 8 of 10 runs give the same stack, and it scores 0. Voting cannot fix those, which is part of why swarms gain only 0.01 to 0.05.
+
+### 5.2 The story variant (exploratory, not pickable)
+
+The owner asked whether the views could build on each other. The Haiku map (tier1@high+compact) is given to the Passport run, and map plus passport to the UI and UX runs, each at low effort, three times per repo; compared with independent tier1@low runs of the same run number.
+
+| Axis     | Runs | Repos | Story | Solo  | Story − solo | Better / worse / same | Story $/run | Solo $/run |
+| -------- | ---- | ----- | ----- | ----- | ------------ | --------------------- | ----------- | ---------- |
+| Passport | 99   | 33    | 0.874 | 0.865 | +0.009       | 25 / 17 / 57          | 0.012       | 0.009      |
+| UI       | 84   | 28    | 0.819 | 0.798 | +0.021       | 14 / 10 / 60          | 0.007       | 0.006      |
+| UX       | 21   | 7     | 0.619 | 0.619 | 0.000        | 1 / 1 / 19            | 0.008       | 0.008      |
+
+The shared map costs $0.048 a repo, paid once for all three views.
+
+The story helps UI a little (+0.02) and Passport less (+0.01). Most runs score the same either way. The map the story reads is the compacted Haiku map, the weakest map in the study (gate 0.14). A better map, such as tier3's, could help more, and that is untested.
+
+The story cost $3.03 in all. It was designed after partial results, so it stays exploratory.
+
+## 6. Why no claims arm clears 0.90
+
+### 6.1 The ceiling
+
+Per repo, some arm reaches 0.90 on 28 of 33 Passport repos and 22 of 28 UI repos (an oracle, not a deployable arm); the pick reaches it on 20 and 13. The gap between the two is what a better arm could win. The rest is not winnable by any arm against this truth.
+
+### 6.2 Cost of a view
+
+Claims arms cost under $0.10 a repo, except tier3 ($0.32 Passport, $0.27 UI). Maps cost $0.06 (tier1) to $2.40 (tier3) on average, and $6.77 at most. Every arm meets the owner's $15 per view per repo, tier3's maps with about 6 times room on average and 2 times at the worst repo. Accuracy, not cost, is the constraint.
+
+### 6.3 Triage of B's 30 top misses
+
+Read against the clones (scratch `b-triage.md`): 12 arm errors, 3 truth errors, 15 codebook gaps. At least 7 are made by all three tiers. Examples:
+
+- **Codebook gaps**: tvOS has no value (tvbox-silicon), a browser extension has no kind (MinerBlock), a Laravel app whose screens live in a vendor package (MixpostApp), "Designed for iPad" Mac installs (herdrup), helper CLIs of desktop apps (rufin).
+- **Truth errors**: a CLI with a 1,400-line web studio (poe2brain) was written as terminal-only; deployment docs naming Linux and Windows were missed (XiHan.BasicApp).
+- **Arm errors**: the docs site read as the product (gograph, configarr, lusor), Android named for a web app against the rule (orderrestro), languages just over 5% left out (native).
+
+A codebook v4 from this triage is the cheapest next gain, and is out of scope here: changing it now would be fitting the instrument to B.
+
+## 7. Confirmation on D
+
+D is 20 repos drawn by the prereg §3 procedure with seed `delamain-2026-12-18-D`, with Sonnet-written truth committed before any arm ran (ec3f2582). The pick, tier1 and tier2 ran once each at default effort (the pick at low), $10.47 in all, with no failed run. D is single use: no other arm was tried after the pick failed. Scores are raw (`d-score.md`, driver `addendum-scripts/d-score.mjs`; the driver printed an empty tier3 row, marked "not run" by hand).
+
+**Passport** (20 repos):
+
+| Arm                | Mean  | Under 0.70 | Kind | $/repo |
+| ------------------ | ----- | ---------- | ---- | ------ |
+| **tier1@low** pick | 0.741 | 9          | 0.75 | 0.009  |
+| tier1              | 0.781 | 6          | 0.85 | 0.014  |
+| tier2              | 0.855 | 4          | 0.90 | 0.101  |
+
+**UI** (14 repos with a UI):
+
+| Arm                | Mean  | Under 0.70 | Stack | $/repo |
+| ------------------ | ----- | ---------- | ----- | ------ |
+| **tier1@low** pick | 0.671 | 7          | 0.64  | 0.007  |
+| tier1              | 0.700 | 6          | 0.57  | 0.009  |
+| tier2              | 0.786 | 4          | 0.64  | 0.055  |
+
+**Arch** (20 maps per arm):
+
+| Arm            | Gate | Gate 2% | Entry | Outside | Missing paths | $/map |
+| -------------- | ---- | ------- | ----- | ------- | ------------- | ----- |
+| **tier1** pick | 0.75 | 0.80    | 0.70  | 0.67    | 16            | 0.092 |
+| tier2          | 0.80 | 0.85    | 0.76  | 0.64    | 2             | 0.237 |
+
+- **Primary fails on every axis.** The pick passes no bar on D.
+- **Secondary fails on both claims axes.** Against tier2, the pick's paired mean difference is −0.114 on Passport (one-sided 90% lower bound −0.169) and −0.114 on UI (−0.193), past the −0.05 margin; it has 9 and 7 repos under 0.70 against tier2's 4 and 4 (allowed 5).
+- **The addendum's advantage did not carry over.** On A ∪ B ∪ C tier1@low was 0.011 under tier2 on Passport and 0.052 above it on UI; on D it is 0.114 under on both. Low effort also falls under default tier1 on both axes. The A ∪ B ∪ C gap was within its noise (§4.1), and the pick rule, set after B, chose the cheapest arm inside that noise.
+- **Single runs swing widely.** On claude-plugins the pick scored 0.30 where default tier1 scored 0.90; the lowest D repos for tier1, tier2 and the pick were ouuan (0.40, 0.60, 0.40), mondo (0.40, 0.67, 0.47) and VISE (0.50, 0.50, 0.60).
+- **tier2 leads on D**, as it did on B's Passport. D truth is Sonnet's, the tier2 model (§8, threat 2), so part of that lead may be the truth writer's reading.
+- **One shared miss**: on mirroir-mcp UI every arm answered screen (its Astro website) and scored 0; the truth says terminal. The truth stays frozen; it is an owner spot-check item.
+- **Answer**: the cheap claims pick is rejected. For Passport and UI the study ends undetermined; tier2 is the best arm seen on D and on B's Passport, but no arm reached the bars anywhere.
+
+## 8. Threats
+
+1. **One model family**: the arms, the truth writers (Sonnet for B, C and D), the judge and the peer reviewer are all Claude. A blind spot they share is invisible to this study.
+2. **Truth by the family under test**, with the judge report-only; raw scores reward an arm that reads the repo the way the truth writer did. B, C and D truth is by Sonnet, the tier2 model, so this could favour tier2. tier2 did not lead on UI, so on UI this bias did not decide the result.
+3. **Overfit**: the addendum arms, the per-view budget and the story variant were all designed after B's results were seen (§10). D is the only test of the pick.
+4. **Small n**: 33 held-out repos, 20 on D. At n 20 a repo-level accuracy of 0.80 still passes an 18-of-20 bar about 21% of the time.
+5. **Scope**: public GitHub repos, 100 to 2000 stars, under 5000 files, mostly English, kind-balanced.
+6. **UX truth by reading** is not truth for a walk; UX is reported, never decided.
+7. **Aliases move**: every run logs its resolved model id (Haiku 5.5, Sonnet 5.5, Opus 5.5 throughout).
+8. **Production gap**: `cheapRun` has no effort setting and runs one call; a pick with `@low` or ×k needs a product change before production can use it.
+
+## 9. UX: from reading to walking
+
+UX truth is "what does a walk of this app need", and reading cannot answer it. Phase 2 builds the app from source in a container and walks it. The first proof, on MixpostApp (Laravel, MySQL, Redis, one of B's misses), is on branch `feat/container-walk` (`docs/container-walk/README.md`):
+
+- Built from a fresh clone in WSL Docker: no host mount, no Docker socket, egress cut after the build (DNS and HTTP both fail from inside).
+- Seeded, started, and walked by a Playwright crawler in a separate container: 2 of 98 routes reachable without a login, 61 requests, 0 failed, LCP 108 to 200 ms, four views (desktop and phone, light and dark), screenshots and a video.
+- Coverage from outside: JS 76%, CSS 43% of bytes, 14 app PHP files.
+- A rerun with the images cached gave identical results in 43 seconds. The first, cold builds took about 207 s (app) and 573 s (walker).
+- The login wall is the owner's decision (issue #441); the plan is parent issue #434 on board 5.
+
+## 10. Overfit ledger
+
+Every rule set after some results were seen, and the arm it could favour.
+
+| When                        | Rule                                                                               | Seen before it            | Could favour                                       |
+| --------------------------- | ---------------------------------------------------------------------------------- | ------------------------- | -------------------------------------------------- |
+| Rehearsal (dev)             | dev-changes rows 1 to 7 (configs, any-of entries, install, adapter, gate on parts) | dev results               | row 5 the script arm; row 7 every map arm          |
+| After rehearsal             | Codebook v3 (os, ships, languages, UX lines)                                       | every rehearsal result    | arms that read README targets                      |
+| After rehearsal             | Bars read as counts                                                                | rehearsal                 | none (stricter at n 20)                            |
+| After rehearsal             | Readings per kind                                                                  | rehearsal (excalidraw)    | arms answering the second kind                     |
+| After Gemini's quota        | Claude judge                                                                       | Gemini controls           | Claude arms, if adjudication counted (it does not) |
+| After B truth, before arms  | Four B truth edits (rufin, MinerBlock, ComposeTodo, orderrestro)                   | no arm output             | none known                                         |
+| After B raw scores          | The whole addendum: effort, swarms, kind-first vote, compact maps                  | B scores and triage       | cheap swarms; tested on D                          |
+| After 12 of 33 claims repos | $15 per view per repo                                                              | partial addendum claims   | none (no bar or pick moved)                        |
+| During the addendum         | Story variant                                                                      | partial addendum results  | reported apart, not pickable                       |
+| After the B triage          | No codebook v4 (kept frozen)                                                       | B triage                  | none                                               |
+| During scoring              | The cascade (escalate to tier2 when under 4 of 5 runs agree)                       | partial addendum results  | reported only, never pickable                      |
+| After the arch addendum     | Arch fallback read as gate rate (deviation 13)                                     | every A ∪ B ∪ C map score | tier1 over tier3                                   |
+| After A ∪ B ∪ C scores      | Intervals and the languages row computed for the paper                             | every A ∪ B ∪ C score     | none (they change no pick)                         |
+
+## 11. Cost
+
+Summed from the `costUsd` of every held-out run file. The judge calibration and the dev rehearsal are not included.
+
+| Work                                       | A     | B     | C    | Total |
+| ------------------------------------------ | ----- | ----- | ---- | ----- |
+| Prereg claims (passport, UI, UX)           | 7.76  | 23.33 | 2.72 | 33.81 |
+| Prereg maps (tier1 to tier3)               | 19.11 | 45.21 | 7.45 | 71.77 |
+| Addendum claims and story                  | 4.29  | 10.53 | 1.38 | 16.20 |
+| Addendum maps (high, high+compact)         | 3.77  | 12.73 | 1.23 | 17.73 |
+| Judge controls (Gemini, then Claude)       | 5.68  |       |      | 5.68  |
+| D (pick, tier1, tier2; passport, UI, arch) |       |       |      | 10.47 |
+
+Per view and repo, the most any arm spent was tier3's map, at $2.40 on average and $6.77 at most (RadioFoundry). That is far under the owner's $15 bar.
+
+## 12. Production changes
+
+None are made on this branch; `skills/` and `bin/` are frozen at 8d5c0d30 for the study. Each is left to the owner as a ticket.
+
+1. **Effort on the cheap path.** `cheapRun` (`skills/ticket-swarm/health/context/probe.mjs`) runs one call at the cheapest model and records `effort: null`. The claims pick, tier1@low, needs an effort setting passed through the provider adapter. The gain over default tier1 was small and mixed on A ∪ B ∪ C (Passport +0.015, UI −0.069), and on D low effort fell under default tier1 on both axes (0.741 against 0.781, 0.671 against 0.700). So no effort change: keep default effort. If claims accuracy matters more than a tenth of a dollar per repo, tier2 is the best arm seen on D (0.855 Passport, 0.786 UI).
+2. **No swarm in production yet.** Over single tier1@low runs, ×3 and ×5 lifted Passport by 0.014 to 0.016 and UI by 0.022 to 0.046, at 3 to 5 times the cost. Both stay under the bars, and on UI under one default tier1 run (0.852). Not worth the kind-first combiner in product code on this evidence.
+3. **Map: default effort, no compaction, and an owner choice of tier.** High effort lowered the gate (0.62), and compaction broke it (0.14). On D tier1 passed the gate on 15 of 20 maps and named 16 missing paths; tier2 passed on 16 and named 2. Only tier3 cleared the gate on A ∪ B ∪ C, at about 40 times tier1's cost and still under $7 a map.
+4. **Codebook v4** from the B triage (§6.3): tvOS, browser extensions, vendor-package screens, helper CLIs, docs sites. It is the cheapest accuracy gain and needs fresh held-out repos to test, since B shaped it.
+5. **UX by walking**, not by reading: parent #434 on board 5.
