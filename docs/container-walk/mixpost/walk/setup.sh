@@ -9,4 +9,5 @@ php artisan mixpost:publish-assets --force=true || true
 php artisan storage:link || true
 php artisan migrate --force
 php artisan db:seed --force
+php /opt/walk/seed-user.php > /opt/walk/changes.json
 php artisan route:list --json > /cov/routes.json 2>/dev/null || true

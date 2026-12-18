@@ -8,7 +8,8 @@ The UX view drives the running app. For a repo we did not write, the app runs in
 - No container mounts `/mnt/c` or the Docker socket.
 - The build has network. The run does not: app, database, cache and walker share one `--internal` Docker network, and the walk ends with an egress check from inside the app.
 - Services the app needs (MySQL, Redis) are stand-in containers with throwaway passwords.
-- A login wall stops the walk. Signing in is the owner's call.
+- A login wall does not stop the walk. The walk may change the app inside its container to get past it: seed an account, set a known password, switch off a check. Each change is written to `changes.json` as it is made, is listed in the result, and never leaves the container or goes upstream. The repo's class stays `web-needs-login`.
+- The walk account's password is made fresh for each run and is not saved.
 - No code is added to the repo. Coverage is switched on from outside, by a PHP ini file and a prepend script in the image.
 
 ## Flow
@@ -22,8 +23,10 @@ sequenceDiagram
     participant W as walker (Playwright)
     H->>B: app image from src at the pinned sha, walker image
     H->>N: mysql, redis stand-ins
-    H->>A: start, setup.sh (env, key, migrate, seed), restart
-    H->>W: walk: pages, 4 views, video, perf, network, JS/CSS coverage
+    H->>A: start, setup.sh (env, key, migrate, seed, walk account), restart
+    H->>W: guest walk, sign in at the wall, signed-in walk
+    H->>W: 4 views of each phase, video, perf, network, JS/CSS coverage
+    H->>A: copy changes.json
     H->>A: copy server coverage, logs, egress check
     H->>H: docker stats sampled every 2 s
 ```
@@ -36,34 +39,54 @@ Commit `b2d8b5df`. Model spend $0. The UX view's budget bar is $15 per repo.
 
 Seconds from the start of `run.sh`, with the images already cached. The first, cold builds took about 207 s (app) and 573 s (walker) on their own.
 
-| Step                        | Run 1 | Run 2 |
-| --------------------------- | ----- | ----- |
-| App image built             | 14    | 2     |
-| Walker image built          | 23    | 9     |
-| MySQL and Redis up          | 44    | 24    |
-| Seeded                      | 49    | 29    |
-| App up                      | 50    | 30    |
-| Walk done                   | 59    | 41    |
-| Coverage and logs collected | 61    | 43    |
+| Step                        | Run 1 | Run 2 | Run 3 |
+| --------------------------- | ----- | ----- | ----- |
+| App image built             | 14    | 2     | 22    |
+| Walker image built          | 23    | 9     | 39    |
+| MySQL and Redis up          | 44    | 24    | 62    |
+| Seeded                      | 49    | 29    | 69    |
+| App up                      | 50    | 30    | 71    |
+| Walk done                   | 59    | 41    | 159   |
+| Coverage and logs collected | 61    | 43    | 163   |
 
-Run 2 used the committed `walk.mjs` (lint fixes only). It gave the same pages, statuses, LCP, transfer, JS and CSS bytes and server lines as run 1.
+Runs 1 and 2 stopped at the login wall. Run 3 signed in.
+
+### Run 3: past the login wall
+
+The one change made to the app:
+
+| Kind | What                                                          | How                                                                                                |
+| ---- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| data | an account `walk@walk.test`, with a password made for the run | `User::updateOrCreate` in [seed-user.php](mixpost/walk/seed-user.php), after the repo's own seeder |
+
+No code changed. Mixpost needs only a signed-in user: its `viewMixpost` gate always allows, and two-factor sign-in is off by default. The walker filled the form at `/login` and landed on `/`.
+
+| Phase     | Pages | Status  | TTFB (ms) | LCP (ms)   | CLS, worst  |
+| --------- | ----- | ------- | --------- | ---------- | ----------- |
+| Guest     | 2     | all 200 | 24 to 133 | 160 to 412 | 0.00006     |
+| Signed in | 21    | all 200 | 18 to 59  | 268 to 516 | 0.104 (`/`) |
+
+Signed-in pages: `/`, `/posts`, `/posts/create`, `/calendar`, `/media`, `/analytics`, `/accounts`, five `/admin` pages and nine Horizon pages. The walk kept skipping links that log out, delete or destroy.
+
+- **Network:** 673 requests, 10 failed. The Horizon pages ask for an outside asset, and the internal network refuses it (`ERR_NAME_NOT_RESOLVED`), as it should.
+- **Browser coverage:** JS 1.44 MB of 2.88 MB used; CSS 9 KB of 4.8 MB.
+- **Server coverage:** 2,892 requests recorded, 23 PHP files ran, 15 of them in the app, 270 lines. 23 of 98 routes were walked. Most of Mixpost's code is in `vendor/inovector/mixpost`, outside the app folders this count reads.
+- **Peak use:** app 11.6 % CPU and 90 MiB; MySQL 472 MiB; Redis 6 MiB.
+- **Egress:** DNS and HTTPS both fail from inside the app.
+- **Dark views** look the same as light ones: Mixpost does not follow the system's dark setting.
+
+![Home, signed in, desktop, light](mixpost/evidence/shots/signed-in--root--pc-light.png)
+
+The four views of the 2 guest pages and the first 12 signed-in pages are in [mixpost/evidence/shots](mixpost/evidence/shots/). The changes are in [changes.json](mixpost/evidence/changes.json), the summary in [summary.json](mixpost/evidence/summary.json), and the walk's video is [signed-in-walk.webm](mixpost/evidence/video/signed-in-walk.webm).
+
+### Runs 1 and 2: stopped at the wall
 
 | Page               | Status | TTFB (ms) | LCP (ms) | CLS     | Transfer |
 | ------------------ | ------ | --------- | -------- | ------- | -------- |
 | `/login`           | 200    | 71        | 200      | 0.00006 | 902 KB   |
 | `/forgot-password` | 200    | 20        | 108      | 0.00002 | 899 KB   |
 
-- **Login wall** at `/login`. The seeded user exists. The walk stops there and leaves sign-in to the owner.
-- **Network:** 61 requests, none failed. Console: 2 info lines (autofocus).
-- **Browser coverage:** JS 519 KB of 686 KB used; CSS 117 KB of 270 KB.
-- **Server coverage:** 21 PHP files ran, 14 of them in the app, 267 lines. 2 of 98 routes were walked.
-- **Peak use** (sampled every 2 s, so a 9 s walk gives 3 to 5 samples): app 5.8 % CPU and 76 MiB; MySQL 452 MiB; Redis 4 MiB.
-- **Images:** walker 3.73 GB, app 1.18 GB, MySQL 1.1 GB, Redis 58.5 MB.
-- **Egress:** DNS and HTTPS both fail from inside the app.
-
-![Login, desktop, light](mixpost/evidence/shots/login--pc-light.png)
-
-The four views (desktop and phone, light and dark) of both pages are in [mixpost/evidence/shots](mixpost/evidence/shots/), and the walk's video is [login-walk.webm](mixpost/evidence/video/login-walk.webm).
+61 requests, none failed. JS 519 KB of 686 KB used; CSS 117 KB of 270 KB. 21 PHP files ran, 14 in the app, 267 lines; 2 of 98 routes. Images: walker 3.73 GB, app 1.18 GB, MySQL 1.1 GB, Redis 58.5 MB.
 
 ## What broke on the way
 
