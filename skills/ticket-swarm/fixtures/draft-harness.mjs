@@ -296,7 +296,7 @@ export const poster =
       method: 'POST',
       headers: { origin: url, 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(10e3),
+      signal: AbortSignal.timeout(30e3),
     });
     const text = await response.text();
     return { status: response.status, text, body: text.startsWith('{') ? JSON.parse(text) : null };

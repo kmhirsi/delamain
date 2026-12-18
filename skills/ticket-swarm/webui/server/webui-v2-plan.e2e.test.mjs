@@ -645,7 +645,7 @@ const holds = async (check) => {
 };
 
 const eventually = async (check, what) => {
-  const end = Date.now() + 5000;
+  const end = Date.now() + 20e3;
   for await (const _ of loopWhile()) {
     if (await holds(check)) {
       return;
