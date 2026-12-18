@@ -11,6 +11,7 @@ import {
   BUSY_TARGET,
   admits,
   firstCap,
+  onCi,
   nextCap,
   allFiles,
   busyShare,
@@ -285,6 +286,17 @@ void test('jobsFrom takes a whole number from 1 up, and any other value keeps CP
   assert.equal(jobsFrom({}, 1), 1);
 });
 
+void test('on CI jobsFrom keeps every CPU, and SWARM_TEST_JOBS still wins', () => {
+  assert.equal(jobsFrom({ CI: 'true' }, 4), 4);
+  assert.equal(jobsFrom({ CI: '1' }, 4), 4);
+  assert.equal(jobsFrom({ CI: 'false' }, 4), 3);
+  assert.equal(jobsFrom({ CI: 'true', SWARM_TEST_JOBS: '2' }, 4), 2);
+  assert.deepEqual(
+    ['true', 'TRUE', '1', 'false', '0', '', undefined].map((CI) => onCi({ CI })),
+    [true, true, true, false, false, false, false],
+  );
+});
+
 void test('allFiles is every test file, unit and end-to-end', () => {
   assert.deepEqual(allFiles(TRACKED).toSorted(), [
     'bin/init.test.mjs',
@@ -458,7 +470,14 @@ void test('admits starts no file while a running file is past its expected time'
 });
 
 void test('the cap starts at half the jobs, at least 1', () => {
-  assert.deepEqual([1, 2, 3, 23].map(firstCap), [1, 1, 2, 12]);
+  assert.deepEqual(
+    [1, 2, 3, 23].map((max) => firstCap(max)),
+    [1, 1, 2, 12],
+  );
+  assert.deepEqual(
+    [1, 4, 23].map((max) => firstCap(max, true)),
+    [1, 4, 23],
+  );
 });
 
 void test('nextCap rises by one for a file in time, falls by one for a late one, and halves for a timeout', () => {
