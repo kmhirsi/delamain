@@ -1,0 +1,28 @@
+{
+  "repo": "dobase",
+  "head": "fa71a61",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["config.ru", "config/routes.rb", "config/application.rb"],
+      ["app/models/mcp/endpoint.rb", "app/models/mcp/server.rb"],
+      ["cli/main.go"],
+      ["cli/internal/command/shell/main.js"],
+      ["site/index.html"]
+    ],
+    "outside": [
+      ["SQLite", "sqlite3"],
+      ["IMAP", "IMAP server", "mail server", "mail servers"],
+      ["SMTP", "SMTP server", "mail server", "mail servers"],
+      ["CalDAV", "CalDAV server"],
+      ["LiveKit"],
+      ["Sentry", "Bugsink", "GlitchTip", "error reporting"],
+      ["Web Push", "push service", "VAPID", "push notifications"],
+      ["GitHub Releases", "GitHub"],
+      ["Electron"],
+      ["browser", "web browser", "Chrome", "xdg-open"]
+    ],
+    "notes": "Entries: (1) the Rails 8.1 web app: config.ru, config/routes.rb, config/application.rb, any-of. (2) The MCP endpoint at /mcp: config/routes.rb line 46 `match \"mcp\", to: ->(env) { Mcp::Endpoint.call(env) }`, app/models/mcp/endpoint.rb (Streamable HTTP Rack app) and app/models/mcp/server.rb; borderline, kept because it is a separate protocol surface used by Claude and by the CLI, not a page of the app. (3) The Go CLI: cli/main.go. (4) The Electron desktop shell: cli/internal/command/shell/main.js, embedded by go:embed in cli/internal/command/app.go and installed by `dobase app install`. (5) The marketing site: site/index.html (dobase.co og tags); borderline, kept as a separate static page root although no deploy workflow is in the repo. Left out of entries: bin/jobs (Solid Queue runs inside Puma via SOLID_QUEUE_IN_PUMA), the PWA service worker (part of the web app), bin/deploy and Kamal config (deploy tooling). Outside: SQLite from config/database.yml (adapter sqlite3) and Gemfile sqlite3, solid_cache, solid_queue, solid_cable. IMAP: app/services/imap_sync_service.rb and app/models/mails/idle_watcher.rb (Net::IMAP). SMTP: app/services/smtp_send_service.rb (require \"net/smtp\") and config/environments/production.rb delivery_method :smtp. CalDAV: app/services/caldav_sync_service.rb (Faraday, Net::HTTP), Gemfile faraday. LiveKit: app/models/rooms/room.rb LiveKit::AccessToken, Gemfile livekit-server-sdk, importmap livekit-client, docker-compose.yml livekit service. Sentry-compatible error tracking: app/models/error_reporting.rb Sentry.init, Gemfile sentry-ruby (Bugsink/GlitchTip as DSN targets). Web Push: app/models/push_notifications.rb WebPush.payload_send and app/models/noticed/delivery_methods/web_push.rb, Gemfile web-push. GitHub Releases: cli/internal/command/update.go (CLI self-update) and cli/internal/command/electron.go (Electron download). Electron: downloaded and spawned by cli/internal/command/electron.go and app.go. Browser: cli/internal/command/open.go (open/xdg-open/start) and app_earlier.go (Chrome with --remote-debugging-pipe). Left out: libvips (in-process native library via ruby-vips, apt-installed in Dockerfile), Docker/Kamal (deploy tooling, not reached by the app), the app's own server as reached by the CLI (in-repo component)."
+  }
+}

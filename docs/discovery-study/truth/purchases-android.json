@@ -1,0 +1,45 @@
+{
+  "repo": "purchases-android",
+  "head": "3398e8d",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      [
+        "purchases/src/defaults/kotlin/com/revenuecat/purchases/Purchases.kt",
+        "purchases/src/customEntitlementComputation/kotlin/com/revenuecat/purchases/Purchases.kt",
+        "purchases/src/main/kotlin/com/revenuecat/purchases/PurchasesConfiguration.kt"
+      ],
+      [
+        "ui/revenuecatui/src/main/kotlin/com/revenuecat/purchases/ui/revenuecatui/activity/PaywallActivity.kt",
+        "ui/revenuecatui/src/main/kotlin/com/revenuecat/purchases/ui/revenuecatui/Paywall.kt",
+        "ui/revenuecatui/src/main/kotlin/com/revenuecat/purchases/ui/revenuecatui/PaywallDialog.kt"
+      ],
+      [
+        "ui/revenuecatui/src/main/kotlin/com/revenuecat/purchases/ui/revenuecatui/customercenter/CustomerCenterActivity.kt",
+        "ui/revenuecatui/src/main/kotlin/com/revenuecat/purchases/ui/revenuecatui/customercenter/CustomerCenter.kt",
+        "ui/revenuecatui/src/main/kotlin/com/revenuecat/purchases/ui/revenuecatui/customercenter/ShowCustomerCenter.kt"
+      ],
+      [
+        "ui/debugview/src/main/kotlin/com/revenuecat/purchases/ui/debugview/DebugRevenueCatBottomSheet.kt",
+        "ui/debugview/src/main/kotlin/com/revenuecat/purchases/ui/debugview/DebugRevenueCatScreen.kt"
+      ],
+      ["feature/amazon/src/main/java/com/revenuecat/purchases/amazon/AmazonConfiguration.java"],
+      ["feature/galaxy/src/main/java/com/revenuecat/purchases/galaxy/GalaxyConfiguration.java"],
+      ["feature/admob/src/main/kotlin/com/revenuecat/purchases/admob/AdTrackerAdMobExtensions.kt"],
+      ["feature/admob-next-gen/src/main/kotlin/com/revenuecat/purchases/admob/nextgen/AdTrackerAdMobExtensions.kt"],
+      ["codegen/src/main/kotlin/com/revenuecat/purchases/codegen/RevenueCatCodeGenPlugin.kt"]
+    ],
+    "outside": [
+      ["RevenueCat API", "RevenueCat backend", "RevenueCat", "backend"],
+      ["Google Play Billing", "Play Billing", "BillingClient", "Google Play"],
+      ["Amazon Appstore", "Amazon IAP", "Amazon", "Appstore SDK"],
+      ["Galaxy Store", "Samsung IAP", "Samsung", "Galaxy"],
+      ["AdMob", "Google Mobile Ads"],
+      ["Block Store", "Google Block Store", "blockstore"],
+      ["Advertising ID", "AAID", "GAID", "ad identifier"],
+      ["Google Fonts"]
+    ],
+    "notes": "A library repo: the surfaces are the published modules listed in bom/build.gradle.kts (:purchases, :ui:revenuecatui, :ui:debugview, :feature:amazon, :feature:galaxy, :feature:admob, :feature:admob-next-gen, :codegen), each named by its public entry. (1) Core SDK: Purchases.kt exists once per build flavor (defaults and customEntitlementComputation) and is configured through PurchasesConfiguration.kt, so the three are any-of. (2) Paywalls in ui/revenuecatui: PaywallActivity (launched by the paywall activity launcher), the Paywall composable and PaywallDialog are equal public ways in. (3) Customer Center in the same module: CustomerCenterActivity, the CustomerCenter composable and ShowCustomerCenter contract; kept apart from paywalls because it is a separate screen and API. (4) ui/debugview: DebugRevenueCatBottomSheet and DebugRevenueCatScreen. (5) feature/amazon: AmazonConfiguration. (6) feature/galaxy: GalaxyConfiguration. (7) feature/admob and (8) feature/admob-next-gen: each AdTrackerAdMobExtensions.kt (same file name, different package, separate artifacts). (9) codegen: RevenueCatCodeGenPlugin, a Gradle plugin. Left out: internal activities (SimulatedStoreErrorDialogActivity, ProxyAmazonBillingActivity), examples/*, test-apps/*, api-tester and test modules. Outside. RevenueCat backend: purchases/src/main/kotlin/com/revenuecat/purchases/common/AppConfig.kt (api.revenuecat.com, api-diagnostics.revenuecat.com, api-paywalls.revenuecat.com, a.revenue.cat ad events, fallback api-production.8-lives-cat.io), common/remoteconfig/RemoteConfigSourceProvider.kt (api.rc-backup.com), and codegen/src/main/kotlin/com/revenuecat/purchases/codegen/api/RevenueCatApiClient.kt (API v2); one system with several hosts. Google Play Billing: purchases/build.gradle.kts depends on billing, used in purchases/src/main/kotlin/com/revenuecat/purchases/google/BillingWrapper.kt and common/purchaseExtensions.kt. Amazon Appstore: amazon.appstore.sdk dependency, purchases/src/main/kotlin/com/revenuecat/purchases/amazon/AmazonBilling.kt (PurchasingService). Samsung Galaxy Store: feature/galaxy depends on samsung.iap, used in feature/galaxy/src/main/kotlin/com/revenuecat/purchases/galaxy/GalaxyBillingWrapper.kt and DefaultIAPHelperProvider.kt. AdMob: feature/admob depends on google.mobile.ads (AdTrackerAdMobExtensions.kt, AdViewExtensions.kt). Block Store: google.blockstore dependency, purchases/src/main/kotlin/com/revenuecat/purchases/blockstore/BlockstoreHelper.kt. Advertising ID: playServices.ads.identifier, purchases/src/main/kotlin/com/revenuecat/purchases/google/attribution/GoogleDeviceIdentifiersFetcher.kt (AdvertisingIdClient). Google Fonts: ui/revenuecatui depends on compose.ui.google.fonts, ui/revenuecatui/src/main/kotlin/com/revenuecat/purchases/ui/revenuecatui/fonts/GoogleFontProvider.kt. Left out: the browser/Custom Tabs (androidx.browser) and WebView used by paywalls, which hand a URL to the OS rather than call a service; Tink (in-process crypto); paywall images loaded by Coil from URLs the RevenueCat backend supplies (assets.pawwalls.com appears only in previews), counted under the RevenueCat backend."
+  }
+}

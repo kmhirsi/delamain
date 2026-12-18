@@ -245,7 +245,8 @@
   transform: translateY(50%);
 }
 
-.insights .columns ol {
+.insights .columns ol,
+.gd-charts .columns ol {
   display: flex;
   flex: 1;
   gap: var(--space-1);

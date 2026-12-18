@@ -249,6 +249,9 @@ export async function mapTable(repos, { judge = false } = {}) {
       const verdict = await cachedJudge(`${repo}--maps--tier3-${tier}`, () =>
         judgeMaps({ root: cloneOf(repo), left: best, right: other }),
       );
+      if (failed(verdict)) {
+        continue;
+      }
       pairs.push({
         repo,
         tier,

@@ -1,0 +1,31 @@
+{
+  "repo": "dsh-plugin-index",
+  "head": "225c8df",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["scripts/build.mjs", "scripts/site.mjs", "scripts/build-site.mjs", "site/site.js"],
+      ["cloudflare/worker.js"],
+      ["cloudflare/read-counter-worker.js"],
+      ["cloudflare/search-worker.js"],
+      ["edgeone/handler.js"],
+      ["packages/dsh-open-market/index.js", "packages/dsh-open-market/client.js"],
+      ["packages/magpie-dsh-companion/index.js", "packages/magpie-dsh-companion/page/index.html"],
+      ["skills/dsh-plugin-finder/SKILL.md", "skills/dsh-plugin-finder/scripts/find.mjs"],
+      ["scripts/finder-mcp.mjs"]
+    ],
+    "outside": [
+      ["GitHub", "GitHub API", "GitHub Actions", "GitHub Pages"],
+      ["npm", "npm registry", "npmjs", "npmmirror"],
+      ["Cloudflare", "Cloudflare Workers", "Cloudflare API", "Cloudflare Analytics"],
+      ["D1", "Cloudflare D1", "SQLite", "database"],
+      ["AI Search", "Cloudflare AI Search", "AutoRAG"],
+      ["EdgeOne", "Tencent EdgeOne", "EdgeOne Pages", "Tencent Cloud", "pages-blob"],
+      ["IndexNow", "search engines"],
+      ["DSH", "DeepSeek Harness", "dsh CLI", "DSH Desktop"],
+      ["jsDelivr"]
+    ],
+    "notes": "Entries. (1) The index and website build: package.json 'build' runs scripts/build.mjs, which builds public/index.json and calls writeSite in scripts/site.mjs to emit the static pages whose client script is site/site.js (scripts/build-site.mjs rebuilds only the pages); .github/workflows/publish.yml runs it and publishes public/ to GitHub Pages, Cloudflare and EdgeOne. The index and the site come from one build, so one surface with the four files any-of. (2) cloudflare/worker.js, main of cloudflare/wrangler.jsonc (worker 'dshopen': serves public/ plus /index.json, /api/*, /badge/*, likes and stats). (3) cloudflare/read-counter-worker.js, main of cloudflare/read-counter.wrangler.jsonc (read counter Durable Object and the cron that dispatches builds). (4) cloudflare/search-worker.js, main of cloudflare/search.wrangler.jsonc (search.dshopen.org). (5) edgeone/handler.js, the EdgeOne Pages gateway packaged by scripts/package-edgeone.mjs and deployed by scripts/deploy-edgeone.mjs. (6) The DSH plugin dsh-open-market: packages/dsh-open-market/package.json main index.js, with client.js the Open Market tab. (7) The Magpie plugin DSH Companion: root package.json main packages/magpie-dsh-companion/index.js and magpie.page.file packages/magpie-dsh-companion/page/index.html. (8) The dsh-plugin-finder skill: skills/dsh-plugin-finder/SKILL.md and its CLI scripts/find.mjs. (9) The standalone finder MCP stdio server scripts/finder-mcp.mjs (bundled by scripts/bundle.mjs; docs/companion.md gives it its own section), kept apart from the skill because it is a separate program and install path, though both share skills/dsh-plugin-finder/scripts/market.mjs. Left out: maintenance and CI scripts (validate, check-pins, check-published, refresh-*, rotate-recommendations, indexnow, capture-brand-images and the rest of scripts/), tests, and packages/magpie-dsh-companion/manager/demo.js. Outside. GitHub: scripts/github.mjs and cloudflare/worker.js call api.github.com, scripts/lib.mjs fetches source tarballs from codeload.github.com, packages/dsh-open-market/client.js calls api.github.com, cloudflare/scheduled-tasks.js dispatches the publish.yml workflow, and publish.yml deploys GitHub Pages. npm: scripts/lib.mjs and scripts/check-pins.mjs read registry.npmjs.org, scripts/downloads.mjs reads api.npmjs.org download counts, and packages/dsh-open-market/client.js can use registry.npmmirror.com. Cloudflare: the three wrangler configs deploy Workers, and cloudflare/worker.js queries the Cloudflare GraphQL analytics API (api.cloudflare.com). D1: wrangler.jsonc and read-counter.wrangler.jsonc bind database dshopen-stats, schema in cloudflare/schema.sql, written by cloudflare/edgeone-reads.js and the read counter. AI Search: search.wrangler.jsonc binds ai_search instance dshopen-plugins, used by cloudflare/search-worker.js and kept in sync by cloudflare/search-sync.js. EdgeOne: edgeone/handler.js uses @edgeone/pages-blob, cloudflare/edgeone-reads.js calls the Tencent Cloud teo API (teo.intl.tencentcloudapi.com), scripts/deploy-edgeone.mjs runs the edgeone CLI. IndexNow: scripts/indexnow.mjs posts to api.indexnow.org. DSH: packages/magpie-dsh-companion/manager.js runs the dsh CLI (execFile) and edits the DSH Desktop profile, and dsh-open-market runs inside DSH and changes its plugin profile (packages/dsh-open-market/management.js). jsDelivr: scripts/screenshots.mjs reads package preview images from cdn.jsdelivr.net during the build. Left out: Magpie and other AI clients, which host or call the companion and finder rather than being called; dshopen.org itself, the repo's own service that the plugin, companion and finder read; gitee.com, only parsed as a source URL (scripts/authors.mjs, scripts/maintainer-reviews.mjs), never fetched; shields.io badges in README; Playwright, used for tests and screenshots in CI."
+  }
+}

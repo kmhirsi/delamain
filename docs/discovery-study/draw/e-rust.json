@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Rust", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:23.582Z",
+  "rows": [
+    {
+      "createdAt": "2026-12-09T00:13:59Z",
+      "defaultBranch": "main",
+      "description": "Maiyulao CAD（卖鱼佬看图王）: Let AI open, read, edit and measure DWG/DXF drawings without AutoCAD — quantity takeoff, fake dimension audit, convert to PDF. Free and local, no upload. MCP for Claude Code, Cursor, Codex. 免装CAD·AI读图纸·自动算量 | QQ群 450053762",
+      "fullName": "daugf2527/maiyulao-cad",
+      "isFork": false,
+      "language": "Rust",
+      "size": 18012,
+      "stargazersCount": 474
+    },
+    {
+      "createdAt": "2024-04-25T00:06:15Z",
+      "defaultBranch": "main",
+      "description": "An extremely fast LaTeX formatter written in Rust",
+      "fullName": "WGUNDERWOOD/tex-fmt",
+      "isFork": false,
+      "language": "Rust",
+      "size": 13865,
+      "stargazersCount": 909
+    },
+    {
+      "createdAt": "2022-01-28T15:29:32Z",
+      "defaultBranch": "main",
+      "description": "Building blocks for Uniswap (V2, V3, V4), Curve V1, Solidly V2, Balancer V2 & Aave V3 arbitrage and liquidation bots on EVM-compatible blockchains",
+      "fullName": "BowTiedDevil/degenbot",
+      "isFork": false,
+      "language": "Rust",
+      "size": 155504,
+      "stargazersCount": 583
+    },
+    {
+      "createdAt": "2022-06-29T16:16:37Z",
+      "defaultBranch": "main",
+      "description": "Media over QUIC: Real-time latency at massive scale",
+      "fullName": "moq-dev/moq",
+      "isFork": false,
+      "language": "Rust",
+      "size": 301432,
+      "stargazersCount": 1670
+    },
+    {
+      "createdAt": "2026-11-14T17:57:00Z",
+      "defaultBranch": "main",
+      "description": "Drop-in Rust compiler backend and shared build cache. Zero LLVM. Targets x86-64, AArch64, and WebAssembly.",
+      "fullName": "0xtlt/forge",
+      "isFork": false,
+      "language": "Rust",
+      "size": 20157,
+      "stargazersCount": 602
+    },
+    {
+      "createdAt": "2024-02-20T09:06:36Z",
+      "defaultBranch": "develop",
+      "description": "Bringing the real world to Web3 with a scalable, decentralized and programmable DLT infrastructure.",
+      "fullName": "iotaledger/iota",
+      "isFork": false,
+      "language": "Rust",
+      "size": 493570,
+      "stargazersCount": 114
+    },
+    {
+      "createdAt": "2026-08-30T13:25:02Z",
+      "defaultBranch": "main",
+      "description": "Hide desktop terminal workspace",
+      "fullName": "with-hide/hide",
+      "isFork": false,
+      "language": "Rust",
+      "size": 385401,
+      "stargazersCount": 180
+    },
+    {
+      "createdAt": "2025-10-21T10:30:44Z",
+      "defaultBranch": "main",
+      "description": "AI-native open-source alternative to Vercel + Sentry + PostHog + Pingdom + Resend + E2B. 440+ CLI operations with drop-in skills for Claude Code, Codex & OpenCode — deployments, analytics, session replay, error tracking, OpenTelemetry, email, sandboxes & AI gateway in one self-hosted Rust binary.",
+      "fullName": "gotempsh/temps",
+      "isFork": false,
+      "language": "Rust",
+      "size": 426009,
+      "stargazersCount": 1154
+    },
+    {
+      "createdAt": "2026-03-30T10:00:08Z",
+      "defaultBranch": "main",
+      "description": "一个ai 终端管理工具，支持多项目、多终端布局管理",
+      "fullName": "dreamlonglll/mini-term",
+      "isFork": false,
+      "language": "Rust",
+      "size": 85201,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2024-01-01T12:38:32Z",
+      "defaultBranch": "master",
+      "description": "A document analyzer for paperless-ngx using ollama",
+      "fullName": "b-urb/doclytics",
+      "isFork": false,
+      "language": "Rust",
+      "size": 773,
+      "stargazersCount": 153
+    },
+    {
+      "createdAt": "2026-11-23T21:12:20Z",
+      "defaultBranch": "main",
+      "description": "Soulshale: a Minecraft Java Edition server written in Rust that aims to play exactly like Vanilla. Fast, multithreaded, low on RAM.",
+      "fullName": "hthoene/soulshale",
+      "isFork": false,
+      "language": "Rust",
+      "size": 63683,
+      "stargazersCount": 149
+    },
+    {
+      "createdAt": "2026-10-08T20:04:25Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "tracedraw/tracedraw",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1179939,
+      "stargazersCount": 1222
+    },
+    {
+      "createdAt": "2026-11-24T14:53:43Z",
+      "defaultBranch": "main",
+      "description": "PiuLink 跨平台纯 Rust 远程桌面与游戏串流，支持 Windows、macOS、iOS、Android 与 Linux。",
+      "fullName": "ATIpiu/PiuLink-Community",
+      "isFork": false,
+      "language": "Rust",
+      "size": 67318,
+      "stargazersCount": 451
+    },
+    {
+      "createdAt": "2026-11-09T13:45:02Z",
+      "defaultBranch": "main",
+      "description": "A multi-platform inference engine (Metal, ROCm, CUDA, CPU) in Rust",
+      "fullName": "kindlingai/tessera",
+      "isFork": false,
+      "language": "Rust",
+      "size": 40889,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-12-08T14:05:05Z",
+      "defaultBranch": "main",
+      "description": "V8 sandbox based CloudFlare Challenge page solver. ",
+      "fullName": "proofofbots/cloudflare-challenge-solver",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2333,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2022-01-15T18:56:39Z",
+      "defaultBranch": "main",
+      "description": "Portable atomic types including support for 128-bit atomics, atomic float, etc.",
+      "fullName": "taiki-e/portable-atomic",
+      "isFork": false,
+      "language": "Rust",
+      "size": 7458,
+      "stargazersCount": 262
+    },
+    {
+      "createdAt": "2026-02-21T09:58:46Z",
+      "defaultBranch": "main",
+      "description": "A high-performance Rust implementation of the mihomo (Clash Meta) proxy kernel.",
+      "fullName": "meow-rs/meow-rs",
+      "isFork": false,
+      "language": "Rust",
+      "size": 15901,
+      "stargazersCount": 816
+    },
+    {
+      "createdAt": "2026-07-17T10:31:48Z",
+      "defaultBranch": "main",
+      "description": "High-performance, ultra-low latency virtual secondary display for Linux (Wayland & X11) streamed to Android tablets and phones.",
+      "fullName": "shadow-x78/orbiscreen",
+      "isFork": false,
+      "language": "Rust",
+      "size": 52184,
+      "stargazersCount": 135
+    },
+    {
+      "createdAt": "2026-12-10T03:59:47Z",
+      "defaultBranch": "main",
+      "description": "Sakana Code: An open-source, extensible coding agent from Sakana AI. It includes Sakana Code CLI, a frontend-agnostic Rust core, and plugin SDKs.",
+      "fullName": "SakanaAI/SakanaCode",
+      "isFork": false,
+      "language": "Rust",
+      "size": 3008,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2026-10-15T17:46:55Z",
+      "defaultBranch": "main",
+      "description": "Film looks, XPan crops, and date Imprint for RICOH GR III, GR IIIx, and GR IV. Runs from the SD card, no firmware flashing.",
+      "fullName": "ahonn/GRKit",
+      "isFork": false,
+      "language": "Rust",
+      "size": 149929,
+      "stargazersCount": 338
+    },
+    {
+      "createdAt": "2026-06-12T17:02:51Z",
+      "defaultBranch": "main",
+      "description": "Rapira: a post-modern PHP application server created by the RoadRunner maintainers with ❤️",
+      "fullName": "rapira-rs/rapira",
+      "isFork": false,
+      "language": "Rust",
+      "size": 6311,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2026-07-25T04:43:31Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "monorepo-labs/dray",
+      "isFork": false,
+      "language": "Rust",
+      "size": 275509,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2026-02-03T08:45:40Z",
+      "defaultBranch": "main",
+      "description": "NEO Emacs (WIP): GPU powered Emacs written in Rust with a modern display engine. Aiming for modern design & multi-threaded Elisp, 10x performance, zero-pause concurrent GC and 100% Emacs compatibility.",
+      "fullName": "eval-exec/neomacs",
+      "isFork": false,
+      "language": "Rust",
+      "size": 316623,
+      "stargazersCount": 1988
+    },
+    {
+      "createdAt": "2024-10-21T16:20:25Z",
+      "defaultBranch": "main",
+      "description": "Bitwarden internal SDK.",
+      "fullName": "bitwarden/sdk-internal",
+      "isFork": false,
+      "language": "Rust",
+      "size": 28077,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2026-10-09T15:59:16Z",
+      "defaultBranch": "main",
+      "description": "Rust libraries for the Craft Apps",
+      "fullName": "storytold/craft-libs",
+      "isFork": false,
+      "language": "Rust",
+      "size": 181658,
+      "stargazersCount": 670
+    },
+    {
+      "createdAt": "2025-12-22T22:06:54Z",
+      "defaultBranch": "main",
+      "description": "A fast DOS and Windows 9x Emulator with VR support, comprehensive sound (SB16, GUS, MT32 etc), graphics (Hercules/CGA/EGA/VGA/SVGA/S3/Voodoo etc.) and networking support, written in Rust.",
+      "fullName": "dividebysandwich/rust-dos",
+      "isFork": false,
+      "language": "Rust",
+      "size": 68077,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2019-08-29T21:48:14Z",
+      "defaultBranch": "main",
+      "description": "Zcash - Financial Privacy in Rust 🦓",
+      "fullName": "ZcashFoundation/zebra",
+      "isFork": false,
+      "language": "Rust",
+      "size": 306848,
+      "stargazersCount": 645
+    },
+    {
+      "createdAt": "2025-11-22T12:16:04Z",
+      "defaultBranch": "master",
+      "description": "A fast, native file explorer for Windows: folders in milliseconds, the size of every folder, instant search on any drive, a Time Machine for folders, archives that open like folders, tabs, dual pane and a disk-usage map. Pure Rust on GPUI, with ripgrep, fd and pdu.",
+      "fullName": "shadijhade/glint",
+      "isFork": false,
+      "language": "Rust",
+      "size": 168640,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2026-10-25T11:56:41Z",
+      "defaultBranch": "main",
+      "description": "A reactive dataflow programming language for the AI era, with automatic parallelization and very high standards of static verification",
+      "fullName": "ZedPL/zedc",
+      "isFork": false,
+      "language": "Rust",
+      "size": 181158,
+      "stargazersCount": 317
+    },
+    {
+      "createdAt": "2026-02-26T01:23:03Z",
+      "defaultBranch": "main",
+      "description": "t4 is a local, embedded, high-performance object store.",
+      "fullName": "spiraldb/t4",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2365,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2025-04-30T12:39:15Z",
+      "defaultBranch": "main",
+      "description": "One library | Many payment processors | Scale to multiple processors with few lines of code.",
+      "fullName": "juspay/hyperswitch-prism",
+      "isFork": false,
+      "language": "Rust",
+      "size": 205871,
+      "stargazersCount": 1408
+    },
+    {
+      "createdAt": "2024-01-12T12:03:27Z",
+      "defaultBranch": "main",
+      "description": "Software for fast file transfer between terminals in the same network segment.同网段中终端间快速互传文件",
+      "fullName": "fluxy-rs/fluxy",
+      "isFork": false,
+      "language": "Rust",
+      "size": 40931,
+      "stargazersCount": 489
+    },
+    {
+      "createdAt": "2022-04-16T08:13:45Z",
+      "defaultBranch": "master",
+      "description": "Zero-dependent. A native nodejs screenshots library for Mac、Windows、Linux.",
+      "fullName": "nashaofu/node-screenshots",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2742,
+      "stargazersCount": 386
+    },
+    {
+      "createdAt": "2026-03-23T19:35:12Z",
+      "defaultBranch": "main",
+      "description": "Modern server management panel built with Rust and React. Sites, databases, Docker apps, Git deploy, mail, DNS, monitoring, backups, and security — all in one panel.",
+      "fullName": "ovexro/dockpanel",
+      "isFork": false,
+      "language": "Rust",
+      "size": 29349,
+      "stargazersCount": 1101
+    },
+    {
+      "createdAt": "2026-03-22T01:22:07Z",
+      "defaultBranch": "main",
+      "description": "DOT Deck (dot-agent-deck): run Claude Code, Codex, OpenCode and other AI coding agents in parallel, in a desktop app or your terminal, and orchestrate and dispatch their work. A software factory with people in the loop.",
+      "fullName": "vfarcic/dot-agent-deck",
+      "isFork": false,
+      "language": "Rust",
+      "size": 317879,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2026-10-15T02:38:44Z",
+      "defaultBranch": "main",
+      "description": "LoopCraft: An open-source music production studio and beat maker written from scratch in pure Rust",
+      "fullName": "storytold/loopcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 39732,
+      "stargazersCount": 279
+    },
+    {
+      "createdAt": "2026-09-30T07:35:50Z",
+      "defaultBranch": "main",
+      "description": "Mission control for your coding agents. Claude Code, Codex, Cursor, OpenCode and more, on macOS, Linux and iPhone.",
+      "fullName": "mingo023/zoes",
+      "isFork": false,
+      "language": "Rust",
+      "size": 158538,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2024-09-12T10:22:11Z",
+      "defaultBranch": "main",
+      "description": "🤖 A Matrix bot for using different capabilities (text-generation, text-to-speech, speech-to-text, image-generation, etc.) of AI / Large Language Models (OpenAI, Anthropic, etc.)",
+      "fullName": "etkecc/baibot",
+      "isFork": false,
+      "language": "Rust",
+      "size": 5020,
+      "stargazersCount": 258
+    },
+    {
+      "createdAt": "2025-12-29T15:05:33Z",
+      "defaultBranch": "master",
+      "description": "ClamAV Desktop application ( GUI )",
+      "fullName": "linx-systems/clamui",
+      "isFork": false,
+      "language": "Rust",
+      "size": 21301,
+      "stargazersCount": 413
+    },
+    {
+      "createdAt": "2026-03-28T19:02:15Z",
+      "defaultBranch": "main",
+      "description": "Save up to 70% on your token spend and secure your AI Agent with an open-source antivirus and firewall for AI agents: block risky tools, secret access, prompt injection, malicious packages, MCP servers, plugins, and skills at runtime. Works with Claude, ChatGPT, Pi, Grok, Muse and most major harnesses.",
+      "fullName": "hashgraph-online/hol-guard",
+      "isFork": false,
+      "language": "Rust",
+      "size": 316777,
+      "stargazersCount": 1156
+    },
+    {
+      "createdAt": "2024-02-09T22:50:23Z",
+      "defaultBranch": "main",
+      "description": "implicit pangenome graph",
+      "fullName": "pangenome/impg",
+      "isFork": false,
+      "language": "Rust",
+      "size": 50335,
+      "stargazersCount": 114
+    },
+    {
+      "createdAt": "2026-01-20T20:31:25Z",
+      "defaultBranch": "dev",
+      "description": "GitComet is fastest open source user interface for GIT workflows",
+      "fullName": "Auto-Explore/GitComet",
+      "isFork": false,
+      "language": "Rust",
+      "size": 165401,
+      "stargazersCount": 1239
+    },
+    {
+      "createdAt": "2026-12-07T05:48:28Z",
+      "defaultBranch": "main",
+      "description": "FasterMP (previously SixM): multiplayer for larp — servers, resources (Luau), chat, a server list",
+      "fullName": "traidy2222/FasterMP",
+      "isFork": false,
+      "language": "Rust",
+      "size": 32988,
+      "stargazersCount": 209
+    },
+    {
+      "createdAt": "2026-12-02T08:13:48Z",
+      "defaultBranch": "main",
+      "description": "JIT-less TypeScript VM where Rust and TypeScript share data directly. Fast. Petite. CapSec.",
+      "fullName": "expo/ibex",
+      "isFork": false,
+      "language": "Rust",
+      "size": 89587,
+      "stargazersCount": 161
+    },
+    {
+      "createdAt": "2026-10-15T13:51:18Z",
+      "defaultBranch": "main",
+      "description": "BIMCraft: building information modeling; an open-source, clean-room take on the Revit workflow in pure Rust, built to be driven by agents",
+      "fullName": "IPedrax/BIMCraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 224596,
+      "stargazersCount": 1451
+    },
+    {
+      "createdAt": "2013-07-04T17:27:49Z",
+      "defaultBranch": "dev",
+      "description": "Lightweight Sandbox Powered by a Purpose-Built VM and OS",
+      "fullName": "nanvix/nanvix",
+      "isFork": false,
+      "language": "Rust",
+      "size": 388854,
+      "stargazersCount": 324
+    },
+    {
+      "createdAt": "2026-06-09T22:00:56Z",
+      "defaultBranch": "master",
+      "description": "Use your phone's camera as a webcam on Linux or Windows, telephoto and wide lenses included, with a lot of customization and plugins",
+      "fullName": "LunarKittyy/Telescope",
+      "isFork": false,
+      "language": "Rust",
+      "size": 131503,
+      "stargazersCount": 129
+    },
+    {
+      "createdAt": "2025-12-04T13:26:11Z",
+      "defaultBranch": "main",
+      "description": "A SQL extension for declarative data visualisation based on the Grammar of Graphics.",
+      "fullName": "posit-dev/ggsql",
+      "isFork": false,
+      "language": "Rust",
+      "size": 280403,
+      "stargazersCount": 581
+    },
+    {
+      "createdAt": "2026-12-12T22:05:45Z",
+      "defaultBranch": "main",
+      "description": "High-DPI Linux terminal control wall with Kitty GPU graphics, keyless live global feeds, 6-page system telemetry, and real-time audio DSP. By CYBER FRACTURE.",
+      "fullName": "masterhej/cybercenter",
+      "isFork": false,
+      "language": "Rust",
+      "size": 140108,
+      "stargazersCount": 162
+    },
+    {
+      "createdAt": "2026-10-10T13:53:40Z",
+      "defaultBranch": "goat2",
+      "description": "Run Claude Code, Codex, Cursor and other AI agents across your computers from one desktop or mobile app.",
+      "fullName": "goat-si/goat",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2267683,
+      "stargazersCount": 219
+    }
+  ]
+}
