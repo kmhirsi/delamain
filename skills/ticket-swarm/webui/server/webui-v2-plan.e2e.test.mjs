@@ -636,10 +636,18 @@ async function fixTwo({ page, middle, select }) {
   return request.postDataJSON();
 }
 
+const holds = async (check) => {
+  try {
+    return await check();
+  } catch {
+    return false;
+  }
+};
+
 const eventually = async (check, what) => {
   const end = Date.now() + 5000;
   for await (const _ of loopWhile()) {
-    if (await check().catch(() => false)) {
+    if (await holds(check)) {
       return;
     }
     assert.ok(Date.now() < end, what);
