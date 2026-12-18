@@ -22,6 +22,27 @@ test('a failed walk gives its reason in red, and no notes', () => {
   assert.match(walkFailed({ ok: false }).text, /Walk the app again/u);
 });
 
+test('a repo of another kind gets an amber note with its next step, and a failed start keeps red', () => {
+  const cli = {
+    ok: false,
+    app: null,
+    kind: 'Command-line tool',
+    reason: 'No web app.',
+    next: 'Next step: a terminal walk.',
+  };
+  assert.deepEqual(walkFailed(cli), {
+    tone: 'amber',
+    title: 'No web app to walk: this repo is a command-line tool.',
+    text: 'No web app. Next step: a terminal walk.',
+  });
+  const down = { ok: false, app: { dir: '.' }, reason: 'It did not come up.', next: 'Next step: uv sync.' };
+  assert.deepEqual(walkFailed(down), {
+    tone: 'red',
+    title: 'The walk of the app did not finish.',
+    text: 'It did not come up. Next step: uv sync.',
+  });
+});
+
 test('each finding of the walk gets its own note, the loudest first', () => {
   const notes = walkNotes({
     ...ok,

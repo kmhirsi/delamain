@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Python", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:23.115Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-26T07:08:15Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "b8mi/b8mi",
+      "isFork": false,
+      "language": "Python",
+      "size": 638,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2026-08-28T09:09:16Z",
+      "defaultBranch": "main",
+      "description": "The communication layer between people and robots, and between robots. Talk to any robot in your own words, with an LLM for its brain. Robots that have never met check each other's passports and share the work. Microduck, Open Duck Mini, LeRobot arms, XLeRobot carts, AlohaMini, ToddlerBot, ROS bases and industrial arms on ROS 2.",
+      "fullName": "rokbenko/roboglot",
+      "isFork": false,
+      "language": "Python",
+      "size": 123717,
+      "stargazersCount": 305
+    },
+    {
+      "createdAt": "2022-09-12T06:23:07Z",
+      "defaultBranch": "main",
+      "description": "BootROM dumps from misc SoCs",
+      "fullName": "Zenofex/SoC-BootROMs",
+      "isFork": false,
+      "language": "Python",
+      "size": 8224,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2026-10-05T11:11:31Z",
+      "defaultBranch": "main",
+      "description": "A curated list of plugins, apps, tools and resources for Tern, Stencil's Rust-native neoterminal",
+      "fullName": "theblazehen/awesome-tern",
+      "isFork": false,
+      "language": "Python",
+      "size": 860,
+      "stargazersCount": 365
+    },
+    {
+      "createdAt": "2026-05-27T22:07:15Z",
+      "defaultBranch": "main",
+      "description": "Free HTTP, HTTPS, SOCKS4 & SOCKS5 proxy list. ~22k proxies across 90+ countries, refreshed every 5 minutes from the ProxyScrape v4 API. TXT, JSON & CSV.",
+      "fullName": "ProxyScrape/free-proxy-list",
+      "isFork": false,
+      "language": "Python",
+      "size": 27713164,
+      "stargazersCount": 267
+    },
+    {
+      "createdAt": "2026-05-02T17:12:42Z",
+      "defaultBranch": "main",
+      "description": "TrustedRouter.com repo for secure LLM proxying",
+      "fullName": "Lore-Hex/quill-router",
+      "isFork": false,
+      "language": "Python",
+      "size": 332725,
+      "stargazersCount": 863
+    },
+    {
+      "createdAt": "2025-02-25T11:50:01Z",
+      "defaultBranch": "development",
+      "description": "A Business Catalog for Unity Catalog",
+      "fullName": "databrickslabs/ontos",
+      "isFork": false,
+      "language": "Python",
+      "size": 108941,
+      "stargazersCount": 242
+    },
+    {
+      "createdAt": "2015-11-13T13:06:40Z",
+      "defaultBranch": "main",
+      "description": "New Relic Python Agent",
+      "fullName": "newrelic/newrelic-python-agent",
+      "isFork": false,
+      "language": "Python",
+      "size": 25971,
+      "stargazersCount": 223
+    },
+    {
+      "createdAt": "2021-03-10T10:48:01Z",
+      "defaultBranch": "main",
+      "description": "A simple program to update on the results of the current ASN",
+      "fullName": "tizianoghisu/asn",
+      "isFork": false,
+      "language": "Python",
+      "size": 6322,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2020-07-22T08:39:39Z",
+      "defaultBranch": "master",
+      "description": "A profile README with 270 stars and 194 forks 🌟",
+      "fullName": "ouuan/ouuan",
+      "isFork": false,
+      "language": "Python",
+      "size": 3716,
+      "stargazersCount": 270
+    },
+    {
+      "createdAt": "2025-12-23T03:14:39Z",
+      "defaultBranch": "main",
+      "description": "A curated list of awesome claude skills",
+      "fullName": "Chat2AnyLLM/awesome-claude-skills",
+      "isFork": false,
+      "language": "Python",
+      "size": 33853,
+      "stargazersCount": 156
+    },
+    {
+      "createdAt": "2025-06-15T14:08:40Z",
+      "defaultBranch": "main",
+      "description": "Free vless-vmess-shadowsocks-trojan-xray-V2ray Configs Updating Every 4h",
+      "fullName": "hamedcode/port-based-v2ray-configs",
+      "isFork": false,
+      "language": "Python",
+      "size": 1643774,
+      "stargazersCount": 145
+    },
+    {
+      "createdAt": "2026-05-14T19:08:25Z",
+      "defaultBranch": "main",
+      "description": "NeMo Helix: Make the agents you ship faster, more accurate, and safer.",
+      "fullName": "NVIDIA-NeMo/nemo-helix",
+      "isFork": false,
+      "language": "Python",
+      "size": 278828,
+      "stargazersCount": 171
+    },
+    {
+      "createdAt": "2026-10-18T18:10:59Z",
+      "defaultBranch": "main",
+      "description": "DeepSeek-V4.1-Flash-1017 EXL3 on 2x DGX Sparks with TensorFold",
+      "fullName": "MiaAI-Lab/DeepSeek-V4.1-Flash-1214-2x-DGX-Sparks",
+      "isFork": false,
+      "language": "Python",
+      "size": 2573,
+      "stargazersCount": 702
+    },
+    {
+      "createdAt": "2026-08-10T13:09:04Z",
+      "defaultBranch": "main",
+      "description": "A senior security engineer's actual browser bookmarks. 40+ curated cybersecurity resources for recon, OSINT, exploitation, privilege escalation, and malware analysis.",
+      "fullName": "scottalt/senior-securityengineer-cybersecuritybookmarks",
+      "isFork": false,
+      "language": "Python",
+      "size": 78,
+      "stargazersCount": 153
+    },
+    {
+      "createdAt": "2023-02-13T15:30:05Z",
+      "defaultBranch": "main",
+      "description": ":metal: TT-NN operator library, and TT-Metalium low level kernel programming model.",
+      "fullName": "tenstorrent/tt-metal",
+      "isFork": false,
+      "language": "Python",
+      "size": 3295178,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2020-12-18T13:41:35Z",
+      "defaultBranch": "master",
+      "description": "An interactive chess game in a README file!",
+      "fullName": "marcizhu/marcizhu",
+      "isFork": false,
+      "language": "Python",
+      "size": 5792,
+      "stargazersCount": 244
+    },
+    {
+      "createdAt": "2026-05-27T03:31:30Z",
+      "defaultBranch": "main",
+      "description": "Fast diffusion-transformer inference across accelerators — AWS Trainium, TPU, and more. CLI, Python API, OpenAI-compatible server.",
+      "fullName": "ai-decentralized/Difflet",
+      "isFork": false,
+      "language": "Python",
+      "size": 19497,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2026-07-07T18:28:07Z",
+      "defaultBranch": "main",
+      "description": "Loom for AWS is an enterprise-grade platform for building, deploying, integrating, and operating AI agents on Amazon Bedrock AgentCore.",
+      "fullName": "awslabs/loom",
+      "isFork": false,
+      "language": "Python",
+      "size": 6913,
+      "stargazersCount": 209
+    },
+    {
+      "createdAt": "2026-04-06T17:18:19Z",
+      "defaultBranch": "master",
+      "description": "Generate maps, point clouds, 3D models and DEMs from aerial and ground images 📷  ",
+      "fullName": "WebODM/ODX",
+      "isFork": false,
+      "language": "Python",
+      "size": 12423,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2024-11-28T09:46:43Z",
+      "defaultBranch": "main",
+      "description": "一个免费、轻量、全自动化的直播源、台标 Logo 与 EPG 电子节目指南网络采集同步工具。自动拉取并整合互联网公开资源，格式化输出，适配 IPTV、电视盒子、手机直播 APP 等主流使用场景。（自动采集、测速、无广告）",
+      "fullName": "CCSH/IPTV",
+      "isFork": false,
+      "language": "Python",
+      "size": 444390,
+      "stargazersCount": 622
+    },
+    {
+      "createdAt": "2026-04-28T23:16:25Z",
+      "defaultBranch": "main",
+      "description": "💠جمع‌آوری خودکار و رایگان کانفیگ‌های V2Ray از گیتهاب و تلگرام (بدون API). آپدیت هر ۱۵ دقیقه با GitHub Actions. خروجی تفکیک‌شده بر اساس پروتکل. 💠Automated & free collector for V2Ray configs from GitHub repos & Telegram channels (no API needed). Updates every 15min via GitHub Actions. Split output by protocol.",
+      "fullName": "MohammadBahemmat/V2ray-Collector",
+      "isFork": false,
+      "language": "Python",
+      "size": 69347886,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2026-01-09T19:41:47Z",
+      "defaultBranch": "main",
+      "description": "The open-source AI agent control plane and software factory: govern every tool and model call.",
+      "fullName": "preloop/preloop",
+      "isFork": false,
+      "language": "Python",
+      "size": 278896,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2026-12-15T08:28:24Z",
+      "defaultBranch": "main",
+      "description": "🪂 Can Skydive control robots? An open collection of experiments, demos, and benchmarks exploring computer use for embodied AI.",
+      "fullName": "LambdaHumanoid/Awesome-skydive-robotics",
+      "isFork": false,
+      "language": "Python",
+      "size": 14872,
+      "stargazersCount": 162
+    },
+    {
+      "createdAt": "2026-01-19T23:06:18Z",
+      "defaultBranch": "main",
+      "description": "AI agents that know you and your work, in a chat app anyone can use. Open source, any model, self-host or hosted.",
+      "fullName": "mindroom-ai/mindroom",
+      "isFork": false,
+      "language": "Python",
+      "size": 312519,
+      "stargazersCount": 443
+    },
+    {
+      "createdAt": "2013-02-02T07:08:17Z",
+      "defaultBranch": "master",
+      "description": "URL normalization for Python",
+      "fullName": "niksite/url-normalize",
+      "isFork": false,
+      "language": "Python",
+      "size": 423,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2026-09-16T15:54:17Z",
+      "defaultBranch": "main",
+      "description": "Linux firmware for the Echo Dot (2nd gen): no Fire OS, no Alexa. A local Home Assistant voice satellite with all seven mics, Bluetooth speaker mode, signed A/B updates and SSH.",
+      "fullName": "HuskerMinion/techo5-dot",
+      "isFork": false,
+      "language": "Python",
+      "size": 2054,
+      "stargazersCount": 416
+    },
+    {
+      "createdAt": "2016-11-03T16:21:57Z",
+      "defaultBranch": "master",
+      "description": "OBD tool",
+      "fullName": "cedricp/ddt4all",
+      "isFork": false,
+      "language": "Python",
+      "size": 50221,
+      "stargazersCount": 1994
+    },
+    {
+      "createdAt": "2026-12-15T01:30:06Z",
+      "defaultBranch": "main",
+      "description": "The fully local, free and open source alternative to OpenAI Skydive: audio computer use for Mac, Windows and Linux, all on your machine. Talk to your computer. A decision model picks each action,Deixis points and clicks, listens, VoxCPM or a local voice talks back and language model answers. Use all four parts or only the clicker.",
+      "fullName": "EschatiaLabs/localdive",
+      "isFork": false,
+      "language": "Python",
+      "size": 5179,
+      "stargazersCount": 395
+    },
+    {
+      "createdAt": "2026-10-26T14:27:09Z",
+      "defaultBranch": "main",
+      "description": "Free Telegram Proxy List — MTProto / MTProxy proxies, verified & auto-updated every 15 min. Each one relayed a real request to a Telegram datacenter 3× before publishing. Tap to connect: top100, FakeTLS, by country, JSON. For Iran, Russia & blocked networks. پروکسی تلگرام رایگان · прокси для телеграм бесплатно",
+      "fullName": "0xRadikal/Free-Telegram-Proxy",
+      "isFork": false,
+      "language": "Python",
+      "size": 4798,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2026-08-31T22:48:50Z",
+      "defaultBranch": "main",
+      "description": "MLX-compatible Vulkan and ANE backends for Apple Silicon running Linux.",
+      "fullName": "joshuaswarren/omarchy-mlx",
+      "isFork": false,
+      "language": "Python",
+      "size": 209493,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2026-12-01T19:40:17Z",
+      "defaultBranch": "main",
+      "description": "A free, open-source virtual AI Key and AI Port for UniFi Protect: plain-English search, event descriptions and third-party camera detections with local models. By Colin Armstrong.",
+      "fullName": "seeARMS/keystone",
+      "isFork": false,
+      "language": "Python",
+      "size": 7892,
+      "stargazersCount": 1585
+    },
+    {
+      "createdAt": "2020-04-29T06:16:39Z",
+      "defaultBranch": "main",
+      "description": "Travel through time in your tests.",
+      "fullName": "adamchainz/time-machine",
+      "isFork": false,
+      "language": "Python",
+      "size": 2015,
+      "stargazersCount": 1026
+    },
+    {
+      "createdAt": "2025-12-14T22:00:48Z",
+      "defaultBranch": "main",
+      "description": "A targeting profiler.",
+      "fullName": "adamchainz/tprof",
+      "isFork": false,
+      "language": "Python",
+      "size": 280,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2025-01-27T08:39:04Z",
+      "defaultBranch": "main",
+      "description": "Visual model, recipe, and workflow manager with deep ComfyUI integration: custom loader and metadata nodes, one-click workflow actions, downloads, organization, and standalone support.",
+      "fullName": "willmiao/ComfyUI-Lora-Manager",
+      "isFork": false,
+      "language": "Python",
+      "size": 60012,
+      "stargazersCount": 1688
+    },
+    {
+      "createdAt": "2026-12-03T02:02:56Z",
+      "defaultBranch": "main",
+      "description": "Turn an old Android or IOS phone, tablet, Nest Hub or Chromecast TV into a free Stream Deck alternative and touch dashboard for your PC. Home Assistant, Spotify, Discord, Twitch and YouTube, plus one-tap approvals for Claude Code, Codex and Copilot. Cast it, use the Android app or any browser, self-host with Docker. Open source, no account.",
+      "fullName": "alexistb2904/DashHub",
+      "isFork": false,
+      "language": "Python",
+      "size": 153142,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2016-04-08T15:48:10Z",
+      "defaultBranch": "main",
+      "description": ":game_die: Pytest plugin to randomly order tests and control random.seed",
+      "fullName": "pytest-dev/pytest-randomly",
+      "isFork": false,
+      "language": "Python",
+      "size": 1753,
+      "stargazersCount": 725
+    },
+    {
+      "createdAt": "2025-06-21T12:54:40Z",
+      "defaultBranch": "main",
+      "description": "Calculate prices for calling LLM inference APIs.",
+      "fullName": "pydantic/genai-prices",
+      "isFork": false,
+      "language": "Python",
+      "size": 17828,
+      "stargazersCount": 438
+    },
+    {
+      "createdAt": "2023-12-02T03:26:07Z",
+      "defaultBranch": "main",
+      "description": "直播源检索、测速、优选",
+      "fullName": "Supprise0901/TVBox_live",
+      "isFork": false,
+      "language": "Python",
+      "size": 502238,
+      "stargazersCount": 1075
+    },
+    {
+      "createdAt": "2015-05-15T05:25:18Z",
+      "defaultBranch": "main",
+      "description": ":anchor: Patch the inner source of python functions at runtime.",
+      "fullName": "adamchainz/patchy",
+      "isFork": false,
+      "language": "Python",
+      "size": 1251,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2026-10-31T04:16:59Z",
+      "defaultBranch": "main",
+      "description": "ModelOS: a bare-metal operating system for LLM inference and training. It boots straight into the model, drives the GPU from ring 0 and serves models over HTTP.",
+      "fullName": "yunwei37/modelos",
+      "isFork": false,
+      "language": "Python",
+      "size": 119421,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2026-11-11T03:17:05Z",
+      "defaultBranch": "main",
+      "description": "第三方中间件组件手册：消息、搜索缓存、调度、SQL 同步、分布式日志、灰度发布、探针与容器构建。附 RocketMQ 事务消息实验。",
+      "fullName": "mengxiangsama/middleware-component-lab",
+      "isFork": false,
+      "language": "Python",
+      "size": 35541,
+      "stargazersCount": 335
+    },
+    {
+      "createdAt": "2018-12-08T15:39:42Z",
+      "defaultBranch": "main",
+      "description": "Open weather data for humans.",
+      "fullName": "earthobservations/wetterdienst",
+      "isFork": false,
+      "language": "Python",
+      "size": 134416,
+      "stargazersCount": 461
+    },
+    {
+      "createdAt": "2017-12-25T14:57:10Z",
+      "defaultBranch": "master",
+      "description": "Simple finite element assemblers",
+      "fullName": "kinnala/scikit-fem",
+      "isFork": false,
+      "language": "Python",
+      "size": 7736,
+      "stargazersCount": 693
+    },
+    {
+      "createdAt": "2026-09-09T19:59:41Z",
+      "defaultBranch": "main",
+      "description": "doctor dns - a sanction-bypass smart DNS service for Iran: an in-country relay and an exit node, in one install script.",
+      "fullName": "mehdi047/doctor-dns",
+      "isFork": false,
+      "language": "Python",
+      "size": 7874,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2019-10-20T16:23:04Z",
+      "defaultBranch": "master",
+      "description": "The home of the default HACS repositories.",
+      "fullName": "hacs/default",
+      "isFork": false,
+      "language": "Python",
+      "size": 12206,
+      "stargazersCount": 687
+    },
+    {
+      "createdAt": "2026-01-07T00:17:47Z",
+      "defaultBranch": "main",
+      "description": "A Python package for creating interactive maps with anywidget and mapping libraries using TypeScript",
+      "fullName": "opengeos/anymap-ts",
+      "isFork": false,
+      "language": "Python",
+      "size": 11364,
+      "stargazersCount": 223
+    },
+    {
+      "createdAt": "2024-10-09T19:32:19Z",
+      "defaultBranch": "main",
+      "description": "The collaboration layer for teams building AI agents. Test, simulate, and trace your agents, while domain experts annotate behavior and engineers improve the agent from what they find.",
+      "fullName": "rhesis-ai/rhesis",
+      "isFork": false,
+      "language": "Python",
+      "size": 170718,
+      "stargazersCount": 410
+    },
+    {
+      "createdAt": "2020-07-14T23:52:32Z",
+      "defaultBranch": "master",
+      "description": "Tracking the history and size of AWS's ip-ranges.json file",
+      "fullName": "seligman/aws-ip-ranges",
+      "isFork": false,
+      "language": "Python",
+      "size": 348749,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2026-08-13T11:38:44Z",
+      "defaultBranch": "main",
+      "description": "Lossless memory for Hermes Agent: every turn kept in a local store, not compacted away, and searchable by your agent.",
+      "fullName": "electricsheephq/lcm-x",
+      "isFork": false,
+      "language": "Python",
+      "size": 68304,
+      "stargazersCount": 905
+    }
+  ]
+}

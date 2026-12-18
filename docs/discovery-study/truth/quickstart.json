@@ -1,0 +1,87 @@
+{
+  "repo": "quickstart",
+  "head": "77a9c62",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Codebase",
+    "devices": ["Browser", "Server or container"],
+    "os": ["Linux", "Windows"],
+    "ships": [],
+    "languages": ["Java", "Shell"],
+    "about": "The WildFly quickstarts: a collection of small Jakarta EE and MicroProfile example applications, each built with Maven and deployed to a WildFly server.",
+    "evidence": {
+      "kind": ["README.adoc", "pom.xml"],
+      "devices": ["README.adoc", "helloworld/src/main/webapp/index.html", "kitchensink/src/main/webapp/index.xhtml"],
+      "os": [".github/workflows/quickstart_ci.yml"],
+      "languages": ["helloworld/pom.xml", "kitchensink/pom.xml", ".ci/test-quickstarts.sh"]
+    },
+    "notes": "README.adoc introduces a set of examples, 'small, specific, working examples that can be used as a reference', so no single deliverable: Codebase. The examples are deployed to a WildFly server (README) and most expose pages, so Browser and Server or container. OS: quickstart_ci.yml matrix is ubuntu-latest and windows-latest. Nothing is published (Maven artefacts are example WARs, no publish workflow; pages publish only builds docs). Languages by git ls-files after exclusions (vendored jquery, bootstrap and patternfly JS, HTML/XHTML/CSS/XML/adoc/.cli WildFly CLI scripts left out): Java 374, Shell 44 (CI and helper scripts, about 10.5%), own JavaScript 2; Java is about 89%."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["HTML", "Other"],
+    "styling": "plain CSS",
+    "themes": "light only",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["helloworld/src/main/webapp/index.html"],
+      ["kitchensink/src/main/webapp/index.html", "kitchensink/src/main/webapp/index.xhtml"],
+      ["tasks-jsf/src/main/webapp/index.html", "tasks-jsf/src/main/webapp/index.xhtml"],
+      ["hibernate/src/main/webapp/index.html", "hibernate/src/main/webapp/index.xhtml"],
+      ["batch-processing/src/main/webapp/index.html"],
+      ["bmt/src/main/webapp/index.html"],
+      ["cmt/src/main/webapp/index.html"],
+      ["ejb-multi-server/app-main/web/src/main/webapp/index.html"],
+      ["ejb-remote/src/main/webapp/index.html"],
+      ["ejb-security-context-propagation/src/main/webapp/index.html"],
+      ["ejb-security-programmatic-auth/src/main/java/webapp/index.html"],
+      ["ejb-throws-exception/web/src/main/webapp/index.html", "ejb-throws-exception/web/src/main/webapp/index.xhtml"],
+      ["ejb-timer/src/main/webapp/index.html"],
+      ["ha-singleton-deployment/src/main/webapp/index.html"],
+      ["ha-singleton-service/src/main/webapp/index.html"],
+      ["helloworld-mdb/src/main/webapp/index.html"],
+      ["helloworld-mutual-ssl/src/main/webapp/index.html"],
+      ["helloworld-mutual-ssl-secured/src/main/webapp/index.html"],
+      ["helloworld-rs/src/main/webapp/index.html"],
+      ["helloworld-singleton/src/main/webapp/index.html"],
+      ["helloworld-ws/src/main/webapp/index.html"],
+      ["http-custom-mechanism/webapp/src/main/webapp/index.html"],
+      ["jsonp/src/main/webapp/index.html"],
+      ["jta-crash-rec/src/main/webapp/index.html"],
+      ["jts/application-component-1/src/main/webapp/index.html"],
+      ["logging/src/main/webapp/index.html"],
+      ["mail/src/main/webapp/index.html"],
+      ["messaging-clustering-singleton/src/main/webapp/index.html"],
+      ["numberguess/src/main/webapp/index.html"],
+      ["remote-helloworld-mdb/src/main/webapp/index.html"],
+      ["security-domain-to-domain/web/src/main/webapp/index.html"],
+      ["servlet-async/src/main/webapp/index.html"],
+      ["servlet-filterlistener/src/main/webapp/index.html"],
+      ["servlet-security/src/main/webapp/index.html"],
+      ["temperature-converter/src/main/webapp/index.html"],
+      ["thread-racing/src/main/webapp/index.html"],
+      ["websocket-endpoint/src/main/webapp/index.html"],
+      ["websocket-hello/src/main/webapp/index.html"],
+      ["ejb-multi-server/client/src/main/java/org/jboss/as/quickstarts/ejb/multi/server/Client.java"],
+      [
+        "ejb-security-programmatic-auth/src/main/java/org/jboss/as/quickstarts/ejb_security_programmatic_auth/RemoteClient.java"
+      ]
+    ],
+    "outside": [
+      ["WildFly", "WildFly application server", "application server"],
+      ["H2", "H2 database", "ExampleDS"],
+      ["PostgreSQL", "Postgres"],
+      ["Kafka", "Apache Kafka"],
+      ["OpenTelemetry", "OTel", "otel-collector", "OpenTelemetry collector"],
+      ["GreenMail", "mail server", "SMTP", "IMAP", "POP3", "JavaMail"],
+      ["Artemis", "ActiveMQ Artemis", "JMS", "messaging broker"]
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "repo": "sunflower",
+  "head": "2a357a3",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Mobile app",
+    "devices": ["Android phone or tablet"],
+    "os": ["Android"],
+    "ships": [],
+    "languages": ["Kotlin"],
+    "about": "Sunflower, an Android gardening sample app that shows best practices for migrating a View-based app to Jetpack Compose.",
+    "evidence": {
+      "kind": ["README.md", "app/src/main/AndroidManifest.xml"],
+      "devices": ["app/src/main/AndroidManifest.xml"],
+      "os": ["app/build.gradle.kts"],
+      "ships": [".github/workflows/android.yml"],
+      "languages": ["app/src/main/java/com/google/samples/apps/sunflower/GardenActivity.kt"]
+    },
+    "notes": "Gradle .kts build files not counted. CI only uploads debug builds as workflow artifacts, so nothing ships. One View layout is embedded in Compose; Compose draws the screens."
+  },
+  "ux": {
+    "class": "emulator",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Jetpack Compose",
+    "styling": "platform widgets",
+    "themes": "light and dark",
+    "tokens": [
+      "app/src/main/java/com/google/samples/apps/sunflower/ui/Color.kt",
+      "app/src/main/java/com/google/samples/apps/sunflower/ui/Theme.kt"
+    ]
+  },
+  "arch": {
+    "entries": [
+      [
+        "app/src/main/java/com/google/samples/apps/sunflower/GardenActivity.kt",
+        "app/src/main/java/com/google/samples/apps/sunflower/MainApplication.kt"
+      ]
+    ],
+    "outside": [
+      ["Unsplash", "api.unsplash.com", "Unsplash API"],
+      ["Room", "SQLite", "database"]
+    ]
+  }
+}

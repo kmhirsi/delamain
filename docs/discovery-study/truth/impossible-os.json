@@ -1,0 +1,42 @@
+{
+  "repo": "impossible-os",
+  "head": "46b08bf",
+  "written": "2026-12-17",
+  "stratum": "C",
+  "passport": {
+    "kind": "Operating system kernel",
+    "devices": ["The machine itself (kernel)"],
+    "os": [],
+    "ships": ["Kernel image", "Container image"],
+    "languages": ["C", "Python", "Shell"],
+    "about": "A from-scratch 64-bit x86-64 operating system with a UEFI bootloader, an SMP kernel, a compositing desktop and a native Win32 API.",
+    "evidence": {
+      "kind": ["README.md", "src/kernel/main.c"],
+      "devices": ["README.md", "src/kernel/main.c"],
+      "ships": ["README.md", ".github/workflows/release.yml", ".github/workflows/ci-image.yml"],
+      "languages": ["src/kernel/main.c", "scripts/build.sh", "scripts/ci/check-qemu-version.py"]
+    },
+    "notes": "git ls-files minus src/libs (vendored mbedtls, lz4, miniz, cJSON, monocypher, see src/libs/PROVENANCE.md), src/kernel/acpica (vendored ACPICA) and tools/vendor: 1760 source files. C 1022 (602 .c + 413 .h + 7 .inc; 58%), Python 461 (26.2%), Shell 155 (8.8%), Batch 75 (4.3%, close to 5% but under, left out), PowerShell 29 (1.6%), NASM asm 14 (0.8%), JS 4. Batch is the nearest to the line. OS: README's supported build hosts name Ubuntu/Debian and WSL2 (Linux fully supported, native Windows and macOS unsupported), and CI is ubuntu-only; it is a judgement call because the product is an OS that boots on x86-64 hardware or QEMU/VirtualBox. Ships: release.yml uploads an archive with system-disk.img (Kernel image); ci-image.yml pushes impossible-os-ci to ghcr.io (Container image by the literal rule, though it is a CI build image). Author review: os empty. A kernel is the operating system; Linux is only the build host."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Other",
+    "styling": ["none", "platform widgets"],
+    "themes": "light and dark",
+    "tokens": ["include/desktop/theme_tokens.h"]
+  },
+  "arch": {
+    "entries": [["src/boot/uefi/bootx64.c"], ["src/kernel/main.c"], ["user/cmd.c"]],
+    "outside": [
+      ["UEFI", "UEFI firmware", "EFI"],
+      ["ACPI", "ACPICA"],
+      ["TPM", "TPM 2.0"],
+      ["QEMU"],
+      ["VirtIO", "AHCI", "RTL8139", "PCI"]
+    ]
+  }
+}

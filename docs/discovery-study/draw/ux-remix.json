@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "remix", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:38:48.337Z",
+  "rows": [
+    {
+      "createdAt": "2023-10-10T00:52:14Z",
+      "defaultBranch": "main",
+      "description": "A web-based Counter-Strike 2 inventory simulator",
+      "fullName": "ianlucas/cs2-inventory-simulator",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 111094,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2024-08-03T14:57:50Z",
+      "defaultBranch": "main",
+      "description": "React Router with Hono in less than 10 seconds",
+      "fullName": "rphlmr/react-router-hono-server",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1998,
+      "stargazersCount": 441
+    },
+    {
+      "createdAt": "2019-05-01T19:56:38Z",
+      "defaultBranch": "main",
+      "description": "Competitive Splatoon Platform",
+      "fullName": "sendou-ink/sendou.ink",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1971488,
+      "stargazersCount": 307
+    },
+    {
+      "createdAt": "2022-06-08T21:48:19Z",
+      "defaultBranch": "master",
+      "description": "Guess the continuation of a chess game",
+      "fullName": "Assios/chessguessr",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5794,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2023-11-23T20:48:07Z",
+      "defaultBranch": "main",
+      "description": "Transform your content into type-safe data collections",
+      "fullName": "sdorra/content-collections",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 8664,
+      "stargazersCount": 1206
+    },
+    {
+      "createdAt": "2024-04-14T09:12:24Z",
+      "defaultBranch": "main",
+      "description": "My little ATProtocol blog using Remix, Tailwind, and Redis",
+      "fullName": "haileyok/blug",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3375,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2023-07-29T00:03:49Z",
+      "defaultBranch": "main",
+      "description": "ESLint plugin with rules to help you achieve a scalable, consistent, and well-structured project. Define your folder structure, file composition, advanced naming conventions, and create independent modules. react folder structure react project structure react file structure react folder structure react folder structure react folder structure native",
+      "fullName": "Igorkowalski94/eslint-plugin-project-structure",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 27687,
+      "stargazersCount": 508
+    },
+    {
+      "createdAt": "2023-01-22T12:38:54Z",
+      "defaultBranch": "main",
+      "description": "A Time-Based One-Time Password (TOTP) Authentication Strategy for Remix-Auth.",
+      "fullName": "dev-xo/remix-auth-totp",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 293,
+      "stargazersCount": 477
+    },
+    {
+      "createdAt": "2024-02-19T19:20:46Z",
+      "defaultBranch": "main",
+      "description": "A fully-featured Shopify Hydrogen starter theme packed with versatile components designed to seamlessly integrate with Pack and Shopify Hydrogen",
+      "fullName": "packdigital/pack-hydrogen-theme-blueprint",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 6315,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2021-07-24T14:10:00Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "m5r/awesome-remix",
+      "isFork": false,
+      "language": "",
+      "size": 53,
+      "stargazersCount": 452
+    },
+    {
+      "createdAt": "2024-10-05T07:13:48Z",
+      "defaultBranch": "main",
+      "description": "Generate OpenAPI 3.0/3.1/3.2 specs from your route handlers — Next.js, TanStack Router, React Router, Remix, SvelteKit, Nuxt, Astro, Hono, Express. Zod, TypeScript types, drizzle-zod and reusable fragments. JSDoc-driven, zero runtime overhead.",
+      "fullName": "tazo90/next-openapi-gen",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 12487,
+      "stargazersCount": 199
+    },
+    {
+      "createdAt": "2015-06-28T13:18:06Z",
+      "defaultBranch": "master",
+      "description": "Flat Remix is a GNOME Shell theme inspired by material design. It is mostly flat using a colorful palette with some shadows, highlights, and gradients for some depth.",
+      "fullName": "daniruiz/flat-remix-gnome",
+      "isFork": false,
+      "language": "CSS",
+      "size": 119619,
+      "stargazersCount": 1630
+    },
+    {
+      "createdAt": "2023-07-11T02:51:59Z",
+      "defaultBranch": "main",
+      "description": "Hono middlewares for Remix",
+      "fullName": "sergiodxa/remix-hono",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 545,
+      "stargazersCount": 552
+    },
+    {
+      "createdAt": "2015-06-02T11:41:41Z",
+      "defaultBranch": "master",
+      "description": "Flat Remix is an icon theme inspired by material design. It is mostly flat using a colorful palette with some shadows, highlights, and gradients for some depth.",
+      "fullName": "daniruiz/flat-remix",
+      "isFork": false,
+      "language": "Makefile",
+      "size": 32880,
+      "stargazersCount": 1771
+    },
+    {
+      "createdAt": "2022-04-08T11:59:02Z",
+      "defaultBranch": "main",
+      "description": "Generated file-based routes for Vite",
+      "fullName": "oedotme/generouted",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1891,
+      "stargazersCount": 1224
+    },
+    {
+      "createdAt": "2022-03-15T17:48:13Z",
+      "defaultBranch": "main",
+      "description": "Create a Remix app with Netlify, Tailwind, TypeScript and more!",
+      "fullName": "netlify-templates/kpop-stack",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5772,
+      "stargazersCount": 250
+    },
+    {
+      "createdAt": "2021-08-22T19:07:37Z",
+      "defaultBranch": "main",
+      "description": "📜  Remix 3 template for Cloudflare Workers",
+      "fullName": "edmundhung/remix-cloudflare-template",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1158,
+      "stargazersCount": 329
+    },
+    {
+      "createdAt": "2022-06-24T15:22:17Z",
+      "defaultBranch": "main",
+      "description": "Examples for using Connect with various TypeScript web frameworks and tooling.",
+      "fullName": "connectrpc/examples-es",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 524425,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2024-02-28T18:22:36Z",
+      "defaultBranch": "master",
+      "description": "Store any user state in query parameters; imagine JSON in a browser URL, while keeping types and structure of data, e.g.numbers will be decoded as numbers not strings. With TS validation. Shared state and URL state sync without any hassle or boilerplate. Supports Next.js@14-16, react-router@6-7, and Remix@2.",
+      "fullName": "asmyshlyaev177/state-in-url",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 7388,
+      "stargazersCount": 421
+    },
+    {
+      "createdAt": "2023-04-29T14:15:56Z",
+      "defaultBranch": "main",
+      "description": "A little yet powerful framework agnostic headless library to zoom images on the web",
+      "fullName": "willnguyen1312/zoom-image",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 41159,
+      "stargazersCount": 358
+    },
+    {
+      "createdAt": "2024-12-23T11:19:02Z",
+      "defaultBranch": "main",
+      "description": "一个英语单词学习网站",
+      "fullName": "SteveSuv/remix-words-funny",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2049,
+      "stargazersCount": 1771
+    },
+    {
+      "createdAt": "2023-04-10T13:35:05Z",
+      "defaultBranch": "main",
+      "description": "Open source wrapper for react-hook-form aimed at Remix.run",
+      "fullName": "code-forge-io/remix-hook-form",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1577,
+      "stargazersCount": 451
+    },
+    {
+      "createdAt": "2022-11-10T15:20:01Z",
+      "defaultBranch": "main",
+      "description": "General purpose live previews, like next-sanity",
+      "fullName": "sanity-io/preview-kit",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 23746,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2024-01-25T19:37:13Z",
+      "defaultBranch": "main",
+      "description": "Fluid is a Hydrogen theme that lets you easily build Shopify headless storefronts by organizing your content with Sanity.",
+      "fullName": "frontvibe/fluid",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 11640,
+      "stargazersCount": 293
+    },
+    {
+      "createdAt": "2018-07-26T04:52:46Z",
+      "defaultBranch": "main",
+      "description": "🏠 my home on the web",
+      "fullName": "bradgarropy/bradgarropy.com",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 126467,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2023-06-26T08:23:26Z",
+      "defaultBranch": "main",
+      "description": "Debug your apps, find hydration errors, trace your network and more in your react-router app with these devtools",
+      "fullName": "code-forge-io/react-router-devtools",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 134262,
+      "stargazersCount": 973
+    },
+    {
+      "createdAt": "2022-05-29T22:45:23Z",
+      "defaultBranch": "main",
+      "description": "A production-ready Remix stack built for AWS Lambda. Authentication. Security, Internationalization, Feature Flags, Analytics, Tests, Storybook, Ephemeral and Production CI/CD and more.",
+      "fullName": "meza/trance-stack",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3903,
+      "stargazersCount": 267
+    },
+    {
+      "createdAt": "2024-01-14T13:33:47Z",
+      "defaultBranch": "main",
+      "description": "Open-source in-browser DuckDB SQL editor",
+      "fullName": "mattf96s/QuackDB",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3893,
+      "stargazersCount": 201
+    },
+    {
+      "createdAt": "2021-12-12T14:02:48Z",
+      "defaultBranch": "main",
+      "description": "Typesafe routing for React Router v7 apps.",
+      "fullName": "yesmeck/safe-routes",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 690,
+      "stargazersCount": 512
+    },
+    {
+      "createdAt": "2022-02-24T11:08:10Z",
+      "defaultBranch": "main",
+      "description": "Full-stack forms for React Router",
+      "fullName": "seasonedcc/remix-forms",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 6234,
+      "stargazersCount": 512
+    },
+    {
+      "createdAt": "2025-10-04T06:01:18Z",
+      "defaultBranch": "main",
+      "description": "Local-First Open Source web & mobile AI app builder — install on MacOS, Windows & Linux",
+      "fullName": "codinit-dev/codinit-dev",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 34531,
+      "stargazersCount": 278
+    },
+    {
+      "createdAt": "2024-02-25T17:52:23Z",
+      "defaultBranch": "main",
+      "description": "Create visual components for React without JavaScript or TypeScript.  Leverage native HTML and CSS. It's an alternative to CSS-in-JS and CSS modules.",
+      "fullName": "typicode/mistcss",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 12300,
+      "stargazersCount": 1646
+    },
+    {
+      "createdAt": "2024-10-02T11:01:23Z",
+      "defaultBranch": "main",
+      "description": "Get independence from SaaS without loosing its developer experience, the infra primitives to adapt to any future requirement, and the tools  to build delightful, secure user experiences.",
+      "fullName": "Murderlon/the-startup-stack",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4309,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2021-11-10T07:08:41Z",
+      "defaultBranch": "main",
+      "description": "网页端跨平台斗鱼弹幕助手",
+      "fullName": "qianjiachun/douyu-monitor",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 946,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2017-12-04T05:27:52Z",
+      "defaultBranch": "main",
+      "description": "Search and preview themes from the VS Code Marketplace. ",
+      "fullName": "vscodethemes/web",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5173,
+      "stargazersCount": 1031
+    },
+    {
+      "createdAt": "2024-04-04T13:10:03Z",
+      "defaultBranch": "main",
+      "description": "The best way to start your react-router v7 project",
+      "fullName": "code-forge-io/base-stack",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1447,
+      "stargazersCount": 365
+    },
+    {
+      "createdAt": "2022-01-27T12:04:40Z",
+      "defaultBranch": "master",
+      "description": "A storefront starter kit for Vendure built with Remix",
+      "fullName": "vendurehq/storefront-remix-starter",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1166,
+      "stargazersCount": 228
+    },
+    {
+      "createdAt": "2022-05-19T15:57:05Z",
+      "defaultBranch": "main",
+      "description": ":leafy_green: OpenAPI to React Query (or SWR) & Axios",
+      "fullName": "rametta/rapini",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 581,
+      "stargazersCount": 177
+    },
+    {
+      "createdAt": "2023-12-01T02:48:08Z",
+      "defaultBranch": "main",
+      "description": "TodoList example use remix-t3-stack: remix (react-router v7) + vite + trpc + tailwindcss + typescript + prisma + jwt + pnpm + react-hook-form + react-query + next-themes + zod + lucide-icons + docker + vercel",
+      "fullName": "SteveSuv/remix-t3-stack",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 882,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2024-03-04T20:53:32Z",
+      "defaultBranch": "main",
+      "description": "The same app, built multiple times in different React frameworks for apples to apples comparisons.",
+      "fullName": "KevinVandy/react-data-fetching",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 7338,
+      "stargazersCount": 551
+    },
+    {
+      "createdAt": "2023-03-14T01:51:58Z",
+      "defaultBranch": "canary",
+      "description": "Sitemap generator for Remix applications",
+      "fullName": "fedeya/remix-sitemap",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 325,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2021-12-18T14:41:51Z",
+      "defaultBranch": "main",
+      "description": "An abstraction for themes in your Remix app.",
+      "fullName": "abereghici/remix-themes",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 845,
+      "stargazersCount": 158
+    },
+    {
+      "createdAt": "2022-09-15T19:56:12Z",
+      "defaultBranch": "main",
+      "description": "Sanity Studio v3 embedded into a React Router 7 application configured for Vercel hosting with visual editing",
+      "fullName": "SimeonGriggs/sanity-react-router-template",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 13716,
+      "stargazersCount": 188
+    },
+    {
+      "createdAt": "2023-08-12T12:02:14Z",
+      "defaultBranch": "main",
+      "description": "[Arxiv 2023] img2img version of stable diffusion. Line Art Automatic Coloring. Anime Character Remix. Style Transfer.",
+      "fullName": "aihao2000/stable-diffusion-reference-only",
+      "isFork": false,
+      "language": "Python",
+      "size": 93,
+      "stargazersCount": 150
+    },
+    {
+      "createdAt": "2023-05-10T21:16:13Z",
+      "defaultBranch": "main",
+      "description": "BProgress is a lightweight, customizable progress bar for better user experience.",
+      "fullName": "imskyleen/bprogress",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 6185,
+      "stargazersCount": 745
+    },
+    {
+      "createdAt": "2023-03-31T20:10:43Z",
+      "defaultBranch": "main",
+      "description": "This is the NVIDIA RTX Remix Runtime Bridge repository",
+      "fullName": "NVIDIAGameWorks/bridge-remix",
+      "isFork": false,
+      "language": "C++",
+      "size": 834,
+      "stargazersCount": 172
+    },
+    {
+      "createdAt": "2024-10-08T10:19:55Z",
+      "defaultBranch": "master",
+      "description": "免费使用Workers AI 的FLUX.1生成图片（前端+API）超简单部署在CF Workers中",
+      "fullName": "aigem/cf-flux-remix",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 270,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2023-11-26T19:52:51Z",
+      "defaultBranch": "main",
+      "description": "Workflow Builder with Remix.run, React Flow, Prisma, and Tailwind CSS.",
+      "fullName": "AlexandroMtzG/remix-workflows",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1127,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2022-01-24T23:12:36Z",
+      "defaultBranch": "main",
+      "description": "Electron integration for Remix ⚛💿",
+      "fullName": "itsMapleLeaf/remix-electron",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1968,
+      "stargazersCount": 300
+    },
+    {
+      "createdAt": "2023-09-06T14:24:21Z",
+      "defaultBranch": "main",
+      "description": "Multi theme landing page for your SaaS website",
+      "fullName": "stormynight9/saasstellar",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1381,
+      "stargazersCount": 111
+    }
+  ]
+}

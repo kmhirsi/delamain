@@ -1,0 +1,51 @@
+{
+  "repo": "argoproj-deployments",
+  "head": "a2ea786",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Codebase",
+    "devices": [],
+    "os": [],
+    "ships": [],
+    "languages": ["HCL"],
+    "about": "The Kubernetes manifests (Argo CD applications, kustomize overlays, Helm values) and OpenTofu modules that define the infrastructure of the Argoproj official demo cluster on Google Cloud.",
+    "evidence": {
+      "kind": ["README.md", "argoproj/kustomization.yaml"],
+      "languages": ["infrastructure/terraform/gcp/gke/main.tf"]
+    },
+    "notes": "kind: the README introduces the repo as the infrastructure definition of the Argoproj demo; it is configuration deployed by Argo CD, not a program, library, app or service, so Codebase. devices, os, ships empty: nothing is run on a person's machine and nothing is published (no workflow exists; .github holds only CODEOWNERS). The cluster itself is a deploy target, not a built server. languages: after exclusions (yaml, md, json out; the 4 .terraform.lock.hcl files are generated; the 3 .tfvars and .redacted are data) the source files are 21 .tf (HCL) and 1 Shell (prometheus-operator/upstream.sh). HCL 21 of 22 (95%); Shell 1 of 22 (4.5%, within 1 point of 5%, close, left out; below 5% by tracked count if the tfvars are counted as HCL, 1 of 25)."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["argoproj/kustomization.yaml"],
+      ["infrastructure/terraform/gcp/gke/main.tf"],
+      ["infrastructure/terraform/gcp/network/main.tf"],
+      ["infrastructure/terraform/gcp/remote-state/main.tf"],
+      ["infrastructure/terraform/gcp/user-access/main.tf"]
+    ],
+    "outside": [
+      ["Kubernetes", "GKE", "cluster"],
+      ["Google Cloud", "GCP", "Google Cloud Platform", "GKE", "Cloud DNS"],
+      ["Argo CD", "ArgoCD"],
+      ["GitHub", "git"],
+      ["Helm", "Helm charts"],
+      ["Let's Encrypt", "ACME", "cert-manager"],
+      ["Istio"],
+      ["OpenTofu", "Terraform", "tofu"],
+      ["GCS", "Cloud Storage", "state bucket", "remote state"]
+    ]
+  },
+  "archNotes": "Entries: argoproj/kustomization.yaml is the app-of-apps that lists the 19 Argo CD Application definitions under argoproj/base (each with repoURL github.com/argoproj/argoproj-deployments, argocd-example-apps or istio/istio); the four OpenTofu root modules under infrastructure/terraform/gcp each start at main.tf (google provider in providers.tf, gcs backend in terraform.tf; Makefiles run tofu). Outside: google provider and terraform-google-modules (GKE, network, cloud-dns, cloud-nat) in infrastructure/; Let's Encrypt ACME in argocd/base/argo-cd-issuer.yaml; Helm repos in dex/Chart.yaml and external-dns/Chart.yaml and prometheus-operator/upstream.sh (helm template); gcs backend bucket in gke/terraform.tf."
+}

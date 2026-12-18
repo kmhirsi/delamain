@@ -1,0 +1,516 @@
+{
+  "args": [
+    "--language",
+    "TypeScript",
+    "--stars",
+    "100..2000",
+    "--archived=false",
+    "--sort",
+    "updated",
+    "--limit",
+    "50"
+  ],
+  "at": "2026-12-17T23:22:17.146Z",
+  "rows": [
+    {
+      "createdAt": "2012-12-25T05:05:50Z",
+      "defaultBranch": "main",
+      "description": "Tools to validate package.json files.",
+      "fullName": "michaelfaith/package-json-validator",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5391,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2026-08-14T15:58:13Z",
+      "defaultBranch": "main",
+      "description": "DSH Codex UI — 为 DeepSeek Harness Web 提供 Codex 风格侧栏、工作区会话树、全局搜索和轮次导航 · A Codex-style sidebar, workspace session tree, global search, and turn navigation for DSH Web",
+      "fullName": "MichengAI/dsh-codex-ui",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 19501,
+      "stargazersCount": 329
+    },
+    {
+      "createdAt": "2018-09-28T09:09:55Z",
+      "defaultBranch": "main",
+      "description": "Rules for consistent, readable, and valid package.json files. 🗂️",
+      "fullName": "michaelfaith/eslint-plugin-package-json",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 10335,
+      "stargazersCount": 263
+    },
+    {
+      "createdAt": "2026-12-10T07:24:56Z",
+      "defaultBranch": "main",
+      "description": "Next-generation open-source framework for long-running, self-improving autonomous AI agents and agent teams (Apache-2.0)",
+      "fullName": "future-agi/omega",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 124517,
+      "stargazersCount": 1830
+    },
+    {
+      "createdAt": "2016-10-26T15:21:41Z",
+      "defaultBranch": "develop",
+      "description": "CrafterCMS primariy repository.",
+      "fullName": "craftersoftware/craftercms",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 217426,
+      "stargazersCount": 345
+    },
+    {
+      "createdAt": "2026-01-24T18:05:22Z",
+      "defaultBranch": "main",
+      "description": "Digging through logs is not observability. It's hope — wide events, structured errors, TypeScript-first, every runtime.",
+      "fullName": "evloghq/evlog",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 74762,
+      "stargazersCount": 1975
+    },
+    {
+      "createdAt": "2026-02-13T08:09:29Z",
+      "defaultBranch": "main",
+      "description": "The desktop app for ComfyUI",
+      "fullName": "Comfy-Org/Comfy-Desktop",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 505502,
+      "stargazersCount": 963
+    },
+    {
+      "createdAt": "2026-09-22T23:35:53Z",
+      "defaultBranch": "main",
+      "description": "A self-hosted workspace where people and AI agents work together",
+      "fullName": "nitrictech/sugabots",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 71480,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2026-11-02T00:17:37Z",
+      "defaultBranch": "main",
+      "description": "Open-source, self-hosted personal AI agents app built on T3 Code. Think Grok Bot, on your own machine and AI subscriptions.",
+      "fullName": "swk-tools/threebot",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 91804,
+      "stargazersCount": 142
+    },
+    {
+      "createdAt": "2026-02-24T20:57:25Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "getsentry/junior",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 841390,
+      "stargazersCount": 444
+    },
+    {
+      "createdAt": "2026-12-02T11:09:20Z",
+      "defaultBranch": "main",
+      "description": "An Arc-style Chromium browser, but designed to support other browser engines in the future, with its UI in Effect UI",
+      "fullName": "Makisuo/bark",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 51575,
+      "stargazersCount": 165
+    },
+    {
+      "createdAt": "2025-02-16T07:16:00Z",
+      "defaultBranch": "master",
+      "description": "Changelog software for everyone - Ship, Change, Rawr 🦖",
+      "fullName": "Supernova3339/changerawr",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 17259,
+      "stargazersCount": 324
+    },
+    {
+      "createdAt": "2026-04-08T11:00:40Z",
+      "defaultBranch": "develop",
+      "description": "AI csapatod, ami fut amíg te alszol.",
+      "fullName": "Szotasz/marveen",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 75927,
+      "stargazersCount": 163
+    },
+    {
+      "createdAt": "2023-07-21T22:58:16Z",
+      "defaultBranch": "main",
+      "description": "Operating system for single function smart frames",
+      "fullName": "FrameOS/frameos",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1412262,
+      "stargazersCount": 534
+    },
+    {
+      "createdAt": "2026-03-22T22:35:38Z",
+      "defaultBranch": "master",
+      "description": "Real-time code feedback for pi — LSP, linters, formatters, structural analysis",
+      "fullName": "apmantza/pi-lens",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 415001,
+      "stargazersCount": 562
+    },
+    {
+      "createdAt": "2025-03-19T11:27:56Z",
+      "defaultBranch": "beta",
+      "description": "Multi-tenant network management platform to configure, deploy, and monitor VyOS instances across multiple sites.",
+      "fullName": "Community-VyProjects/VyManager",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 21935,
+      "stargazersCount": 521
+    },
+    {
+      "createdAt": "2026-07-11T15:48:16Z",
+      "defaultBranch": "main",
+      "description": "Any Model. Your Subscription. Happy Harness. The open-source desktop app for Claude Code, Codex, and Grok, with an iOS and Android app to control your coding agents from anywhere.",
+      "fullName": "slopus/happy-desktop",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 441937,
+      "stargazersCount": 130
+    },
+    {
+      "createdAt": "2025-03-29T22:23:13Z",
+      "defaultBranch": "main",
+      "description": "Agentic tooling for Sentry",
+      "fullName": "getsentry/toolkit",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 72617,
+      "stargazersCount": 1003
+    },
+    {
+      "createdAt": "2026-02-24T01:55:43Z",
+      "defaultBranch": "main",
+      "description": "Claude Code on your laptop and remote dev boxes, in one web page. Sessions keep running when SSH drops (no tmux), each session's changes get their own diff, plus tasks, notes, and memory. Self-hosted.",
+      "fullName": "EvanZhang008/open-walnut",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 243823,
+      "stargazersCount": 138
+    },
+    {
+      "createdAt": "2024-09-16T18:29:09Z",
+      "defaultBranch": "main",
+      "description": "Publisher is the open-source analytics engine for Malloy. It lets you define data models once — and use them everywhere.",
+      "fullName": "malloydata/publisher",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 223278,
+      "stargazersCount": 138
+    },
+    {
+      "createdAt": "2018-05-29T12:55:25Z",
+      "defaultBranch": "main",
+      "description": "This monorepo is a collection of packages used across multiple MetaMask clients",
+      "fullName": "MetaMask/core",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 223477,
+      "stargazersCount": 422
+    },
+    {
+      "createdAt": "2026-03-02T18:28:07Z",
+      "defaultBranch": "main",
+      "description": "The UI SDK and agent-ready developer toolkit for AI factories, robotics, and autonomous vehicles.",
+      "fullName": "NVIDIA/elements",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 58438,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2026-06-24T21:59:31Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "martinkoutecky/tine",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 958394,
+      "stargazersCount": 632
+    },
+    {
+      "createdAt": "2025-07-08T19:07:12Z",
+      "defaultBranch": "main",
+      "description": "A CI/CD & sandbox router powered by our free and open-source SDK.",
+      "fullName": "computesdk/computesdk",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 25297,
+      "stargazersCount": 314
+    },
+    {
+      "createdAt": "2026-04-06T12:42:10Z",
+      "defaultBranch": "main",
+      "description": "Open-source, self-hosted SEO dashboard. Search Console and Bing, site crawler and audit, Core Web Vitals, alerts and a read-only MCP server for Claude. Multiple sites, MIT.",
+      "fullName": "crawlseo/crawlseo",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 6368,
+      "stargazersCount": 744
+    },
+    {
+      "createdAt": "2025-12-06T18:15:36Z",
+      "defaultBranch": "main",
+      "description": "Agent-first task orchestration. Persistent memory. Multi-provider coordination.",
+      "fullName": "kryptobaseddev/cleo",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 164387,
+      "stargazersCount": 161
+    },
+    {
+      "createdAt": "2026-03-23T19:34:24Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "MrChartist/india-s-best-option-hub",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 41039,
+      "stargazersCount": 210
+    },
+    {
+      "createdAt": "2024-09-26T06:43:28Z",
+      "defaultBranch": "4.x",
+      "description": "Modals and slideovers for Inertia.js. Stack them, give them their own URLs, and submit forms with useForm, styled like the Laravel starter kits. For Vue and React, with Laravel PHP, Rust, and Go.",
+      "fullName": "inertiaui/modal",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 41413,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2026-11-19T16:28:22Z",
+      "defaultBranch": "main",
+      "description": "Your own AI studio with a crew of AI agents. Open-source desktop app with an iPhone and iPad companion.",
+      "fullName": "infinitary-labs/infinitary-apps",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1091558,
+      "stargazersCount": 1563
+    },
+    {
+      "createdAt": "2026-02-14T22:12:39Z",
+      "defaultBranch": "main",
+      "description": "Free prompt tracker for ChatGPT, Gemini and Google AI Mode. Monitor brand mentions, citations and competitors by country. Self-hosted dashboard, CLI and MCP server.",
+      "fullName": "danishashko/geo-aeo-tracker",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 667,
+      "stargazersCount": 352
+    },
+    {
+      "createdAt": "2026-10-02T10:34:41Z",
+      "defaultBranch": "main",
+      "description": "Flowplan is an open-source workspace for documents, databases, whiteboards, chat and calls – self-hosted in one container or hosted in Germany.",
+      "fullName": "yannicschuller/flowplan",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 165208,
+      "stargazersCount": 365
+    },
+    {
+      "createdAt": "2026-04-27T22:58:25Z",
+      "defaultBranch": "main",
+      "description": "Orchestrate fast builds and devices for coding agents",
+      "fullName": "appandflow/stim",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 170524,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-11-22T09:57:29Z",
+      "defaultBranch": "main",
+      "description": "Open-source, local-first software factory for AI coding agents — sandboxed runs with zero write credentials, offline deterministic gates, team governance, and exact-commit human approvals.",
+      "fullName": "agentrail-co/software-factory",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 27721,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2022-04-26T05:46:57Z",
+      "defaultBranch": "main",
+      "description": "Modern, performant, optimized for DX/AX. Develop powerful apps, clouds & framework-agnostic libraries—faster.",
+      "fullName": "stacksjs/stacks",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 321795,
+      "stargazersCount": 639
+    },
+    {
+      "createdAt": "2025-03-28T17:05:19Z",
+      "defaultBranch": "main",
+      "description": "Open source, self-hosted AI code review. Bring your own LLM.",
+      "fullName": "kodustech/kodus-ai",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 311409,
+      "stargazersCount": 1738
+    },
+    {
+      "createdAt": "2026-01-18T06:47:54Z",
+      "defaultBranch": "main",
+      "description": "The ontology is the software. One executable business ontology: AI writes it, the runtime runs it, agents operate it, you own it. Open protocol & runtime, Apache-2.0.",
+      "fullName": "objectstack-ai/objectstack",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1913939,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2026-10-14T06:26:49Z",
+      "defaultBranch": "master",
+      "description": "A beautiful home for your Hermes agents. Chat with them one at a time or all together, connect your apps, and reach them from the browser, your Mac or PC, your phone, WhatsApp and Telegram.",
+      "fullName": "getumbrel/murmur",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 43410,
+      "stargazersCount": 131
+    },
+    {
+      "createdAt": "2026-07-21T21:35:03Z",
+      "defaultBranch": "main",
+      "description": "Unified Agentic AI and Data Platform",
+      "fullName": "AgentSwarms-fyi/agentswarms",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 93910,
+      "stargazersCount": 315
+    },
+    {
+      "createdAt": "2018-05-21T15:55:49Z",
+      "defaultBranch": "main",
+      "description": "Sending GitHub PRs to the Git mailing list",
+      "fullName": "gitgitgadget/gitgitgadget",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 51369,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2026-10-01T18:31:39Z",
+      "defaultBranch": "main",
+      "description": "Open-source Grok Bot alternative for teams. Always-on bots that run on your Claude Code or Codex subscription, in chats your whole team can join.",
+      "fullName": "nuphos/nuphos",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 365443,
+      "stargazersCount": 1063
+    },
+    {
+      "createdAt": "2025-05-22T14:32:21Z",
+      "defaultBranch": "main",
+      "description": "[Experimental] A fast, friendly linter for JavaScript, TypeScript, and more. ❤️‍🔥",
+      "fullName": "flint-fyi/flint",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 18707,
+      "stargazersCount": 319
+    },
+    {
+      "createdAt": "2026-10-08T15:36:07Z",
+      "defaultBranch": "main",
+      "description": "Own your memories. A fast and local AI native knowledge base, in plain Markdown files. A free and open source Obsidian/Notion alternative",
+      "fullName": "Vaultite/vaultite",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 86268,
+      "stargazersCount": 284
+    },
+    {
+      "createdAt": "2026-08-13T16:26:50Z",
+      "defaultBranch": "master",
+      "description": "DeepSeek Harness 插件市场 · 持续收录 6000+ DSH 插件：中文搜索 + 实用五维评分 + 一键安装。Web 版与 DSH 侧边栏插件双形态。Plugin marketplace for DeepSeek Harness: 6000+ plugins, Chinese search, 5-dim scoring, one-click install.",
+      "fullName": "2BingLing/dsh-market",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1581384,
+      "stargazersCount": 230
+    },
+    {
+      "createdAt": "2024-11-16T00:41:08Z",
+      "defaultBranch": "main",
+      "description": "Super simple headless CMS",
+      "fullName": "usemarble/marble",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 109526,
+      "stargazersCount": 390
+    },
+    {
+      "createdAt": "2018-01-05T11:22:14Z",
+      "defaultBranch": "main",
+      "description": "0.1 - Q1 2026. DRAFT xln: a credit+collateral netting-account L2 for all EVM and future CBDC jurisdictions—unicast O(1) per hop, link-capped risk, local state, sovereign exits.",
+      "fullName": "xlnfinance/xln",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1020571,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2026-06-29T17:24:18Z",
+      "defaultBranch": "main",
+      "description": "80+ accessible, customizable Angular components under the MIT license. A community-maintained continuation of PrimeNG v21, built to stay open.",
+      "fullName": "openng-org/optimus-ui",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 368976,
+      "stargazersCount": 858
+    },
+    {
+      "createdAt": "2026-08-16T12:31:32Z",
+      "defaultBranch": "main",
+      "description": "浏览、搜索、安装并管理 DSH 皮肤",
+      "fullName": "kingOfSoySauce/dsh-skin-market",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1271550,
+      "stargazersCount": 360
+    },
+    {
+      "createdAt": "2026-12-05T01:34:25Z",
+      "defaultBranch": "main",
+      "description": "Fast terminal apps in TypeScript, compiled to native",
+      "fullName": "vercel-labs/tui",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 7756,
+      "stargazersCount": 901
+    },
+    {
+      "createdAt": "2026-04-16T13:47:22Z",
+      "defaultBranch": "main",
+      "description": "Open, self-hostable agentic service for organizations — durable, replayable agent sessions, human approvals, governed credentials and memory, running in managed sandboxes or on your own hardware. Apache-2.0.",
+      "fullName": "Cloudgeni-ai/opengeni",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 723248,
+      "stargazersCount": 233
+    },
+    {
+      "createdAt": "2025-01-30T16:45:53Z",
+      "defaultBranch": "main",
+      "description": "Turn your goal into a daily learning plan",
+      "fullName": "zoonk/zoonk",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 587483,
+      "stargazersCount": 161
+    }
+  ]
+}

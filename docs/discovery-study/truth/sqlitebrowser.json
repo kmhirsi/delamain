@@ -1,0 +1,46 @@
+{
+  "repo": "sqlitebrowser",
+  "head": "b251660",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app"],
+    "os": ["Linux", "Windows", "macOS", "FreeBSD"],
+    "ships": ["Desktop installer", "Release binary"],
+    "languages": ["C++"],
+    "about": "DB Browser for SQLite, a Qt desktop tool to create, browse, edit and query SQLite database files through a spreadsheet-like interface.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["README.md", "src/main.cpp"],
+      "os": ["README.md", ".github/workflows/cppcmake.yml"],
+      "ships": [
+        ".github/workflows/cppcmake-windows.yml",
+        ".github/workflows/cppcmake-macos.yml",
+        ".github/workflows/cppcmake-ubuntu.yml",
+        ".github/workflows/release.yml",
+        "installer"
+      ],
+      "languages": ["src/main.cpp"]
+    },
+    "notes": ".h headers are C++; Qt .ts translation files are not TypeScript. libs/ (QScintilla, QHexEdit, QCustomPlot) and src/qdarkstyle are vendored; the Bison and Flex parser output is generated. Two C extension files and the Python and shell tools are each under 5%."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Qt",
+    "styling": "platform widgets",
+    "themes": "light and dark",
+    "tokens": ["src/qdarkstyle/dark/_variables.scss", "src/qdarkstyle/light/_variables.scss", "src/Settings.cpp"]
+  },
+  "arch": {
+    "entries": [["src/main.cpp"]],
+    "outside": [
+      ["SQLite", "sqlite3", "SQLCipher"],
+      ["download.sqlitebrowser.org", "sqlitebrowser.org", "update check"]
+    ]
+  }
+}

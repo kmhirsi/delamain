@@ -1,0 +1,41 @@
+{
+  "repo": "hextris",
+  "head": "3f4847d",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser"],
+    "os": ["Any system with a web browser"],
+    "ships": [],
+    "languages": ["JavaScript"],
+    "about": "Hextris, an addictive hexagonal puzzle game inspired by Tetris that is played in the browser.",
+    "evidence": {
+      "kind": ["README.md", "index.html"],
+      "devices": ["README.md", "manifest.webmanifest"],
+      "languages": ["js/main.js", "js/initialization.js"]
+    },
+    "notes": "A static page with no start command; the iOS and Android apps it links to are not in this repo. vendor/ libraries not counted. Colours are set in JS and CSS without a token file."
+  },
+  "ux": {
+    "class": "web",
+    "run": "2026-12-17 fresh copy, nothing to install (no manifest); the README gives no start command, so the page was served as is with python -m http.server 8080, answered 200. The start screen renders (Hextris title, Play button, high score 0, share and store buttons) with no page errors. Screenshot runs/ux-truth/hextris.png."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "HTML",
+    "styling": "plain CSS",
+    "themes": "light only",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["index.html", "js/initialization.js", "js/main.js"]],
+    "outside": [
+      ["Google Analytics", "analytics"],
+      ["Google AdSense", "AdSense", "adsbygoogle", "ads"],
+      ["Google Fonts", "fonts.googleapis.com"],
+      ["score server", "54.183.184.126", "high score server"],
+      ["hextris.io"]
+    ]
+  }
+}

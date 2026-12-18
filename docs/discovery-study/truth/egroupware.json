@@ -1,0 +1,71 @@
+{
+  "repo": "egroupware",
+  "head": "a950c6d",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser", "Server or container"],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Container image"],
+    "languages": ["PHP", "TypeScript"],
+    "about": "EGroupware, a PHP and TypeScript groupware web app with mail, calendar, address book, tasks, file manager and CalDAV/CardDAV/WebDAV servers.",
+    "evidence": {
+      "kind": ["README.md", "composer.json", "index.php"],
+      "devices": ["README.md", "doc/docker/docker-compose.yml", "doc/docker/development/docker-compose.yml"],
+      "os": ["README.md", "doc/docker/docker-compose.yml"],
+      "ships": ["README.md", "doc/docker/docker-compose.yml"],
+      "languages": ["index.php", "api/js/etemplate/etemplate2.ts", "composer.json", "package.json"]
+    },
+    "notes": "Languages by git ls-files source files, lang/ translation files and vendored tinymce (api/js/tinymce) left out: PHP 1258 and TypeScript 982 of about 2330 (about 54% and 42%); JavaScript about 28 files (1.2%) and Shell 16 (0.7%) left out. Nothing is near 5%. os: README says the preferred install is a Linux package manager, and Docker for non-Linux environments (the compose file mentions Mac and Windows hosts), so Linux, macOS and Windows; CI runs only on ubuntu. ships: the README points to the docker compose files that name the image egroupware/egroupware:latest; no workflow here pushes it, and the DEB/RPM packages have no value for a web app, so Container image is the only ship, a weak call."
+  },
+  "ux": {
+    "class": "web-needs-database",
+    "run": "Not run: UX is not scored on D.",
+    "uxStart": {
+      "command": "docker compose up (development, doc/docker/development); the repo itself has no package start script, only the PHP entry index.php behind a web server",
+      "cwd": ".",
+      "url": "http://localhost/egroupware/"
+    },
+    "notes": "Needs before it starts: a PHP 8.2+ web server (nginx and php-fpm), a MariaDB database, composer install and npm build (rollup), and the setup at /egroupware/setup/ to create the header.inc.php and the first admin account; then a login. The first blocker is the database and setup, so class web-needs-database."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["Lit", "PHP templates"],
+    "styling": "plain CSS",
+    "themes": "more than two",
+    "tokens": [
+      "kdots/css/themes/light.css",
+      "kdots/css/themes/dark.css",
+      "kdots/css/themes/classic.css",
+      "kdots/css/themes/glassy.css",
+      "api/templates/default/etemplate2.css"
+    ],
+    "notes": "package.json depends on lit and @shoelace-style/shoelace; the et2 widgets (api/js/etemplate/Et2*) are Lit elements, pages are served by PHP (api/src/Framework.php, .xet templates). Styling is Less compiled to plain CSS files (kdots/css/*.less, build-css.mjs); plain CSS and Sass are both defensible, plain CSS chosen. themes: kdots/css/themes holds light, dark, classic and glassy, and Framework.php has a darkmode preference."
+  },
+  "arch": {
+    "entries": [
+      ["index.php", "login.php"],
+      ["json.php"],
+      ["groupdav.php", "webdav.php"],
+      ["api/js/etemplate/etemplate2.ts"],
+      ["kdots/js/app.ts"]
+    ],
+    "outside": [
+      ["MariaDB", "MySQL", "database", "SQL database", "mysqli"],
+      ["LDAP", "Active Directory", "ADS"],
+      ["IMAP", "mail server", "IMAP server", "Dovecot", "Stalwart"],
+      ["SMTP", "mail server"],
+      ["Sieve", "ManageSieve"],
+      ["Collabora", "Collabora Online"],
+      ["Rocket.Chat", "RocketChat"],
+      ["push server", "Swoole", "swoolepush"],
+      ["SAML", "SimpleSAMLphp", "OpenID Connect", "OpenID", "OIDC"],
+      ["BigBlueButton"],
+      ["Memcached", "Memcache", "APCu"],
+      ["S3", "async-aws"],
+      ["OpenAI", "AI", "DeepL"]
+    ],
+    "notes": "Entries: root PHP front controllers index.php (with login.php), json.php (AJAX endpoint), groupdav.php and webdav.php (CalDAV/CardDAV/WebDAV servers); JS entries etemplate2.ts and the kdots framework app.ts (rollup.config.mjs bundles every app/js/app.ts). Outside: composer.json requires ext-mysqli, adldap2, egroupware/imap-client, smtp, managesieve, openid-connect, bigbluebutton-api-php, async-aws/s3, deeplcom/deepl-php, openai-php/client, egroupware/collabora, rocketchat, swoolepush; doc/docker/docker-compose.yml starts mariadb, push (swoole), collabora, rocketchat and mongo; api/src/Db.php, Accounts/Ldap.php, Mail/Imap.php, Mail/Sieve, Auth/Saml.php, Cache/Memcached.php."
+  }
+}

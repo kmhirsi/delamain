@@ -1,0 +1,52 @@
+{
+  "repo": "SquachWatch-CYD",
+  "head": "c656eca",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Firmware",
+    "devices": ["Microcontroller"],
+    "os": ["Linux"],
+    "ships": ["Release binary"],
+    "languages": ["C++", "Python"],
+    "about": "ESP32 firmware for the Cheap Yellow Display and other ESP32 boards that sniffs WiFi, Bluetooth and LoRa for surveillance devices such as Flock cameras, Axon body cameras, recording glasses, skimmers and AirTags, with a vaporwave touchscreen UI.",
+    "evidence": {
+      "kind": ["README.md", "platformio.ini"],
+      "devices": ["README.md", "platformio.ini", "src/main.cpp"],
+      "os": [".github/workflows/build.yml", ".github/workflows/cardputer-zero.yml"],
+      "ships": [".github/workflows/release-flasher.yml", "web-flasher/manifest-cyd.json", "tools/boards.py"],
+      "languages": ["src/main.cpp", "tools/boards.py", "sim/make_demo.py"]
+    },
+    "notes": "Source files by git ls-files, generated and vendored left out (sim/web/*.js and web-flasher/emulator/*.js are emscripten output, *.wasm, *.gif, *.json): C++ 635 (299 .cpp, 325 .h, 11 .inc), Python 52, Shell 16, C 4, JS 2 (tools/*/worker.js) = about 709 files. C++ about 89%, Python 7.3% (counted, tools/ and sim/ scripts; stays above 5% even if some .h data tables are generated), Shell 2.3%, C 0.6%, JS 0.3% left out. No language within 1 point of 5% except none; Python is 2 points over. os: README names no operating system for the firmware; CI is ubuntu-latest only (build.yml, boards.yml) and a compiled program with one CI system is that system, so Linux. A tie with empty is possible (the board runs no OS; the Cardputer Zero build is a Linux .deb, cardputer-zero/); the web flasher runs in desktop browsers. ships: release-flasher.yml runs gh release create with the per-board firmware .bin files from tools/boards.py release-files plus squachwatch-cardputer-zero_arm64.deb; no registry package. The browser emulator (sim/web, https://squachwatch.com/emulator/) is a demo of the same C++ compiled to wasm, not a separate deliverable, so Browser is not in devices."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Other",
+    "styling": ["none", "platform widgets"],
+    "themes": "more than two",
+    "tokens": ["include/theme.h", "src/theme.cpp", "include/panel_colors.h", "docs/SQUACHWARE-AESTHETIC.md"]
+  },
+  "arch": {
+    "entries": [
+      ["src/main.cpp"],
+      ["src/updater_main.cpp"],
+      ["cardputer-zero/src/cm0/main_linux.cpp"],
+      ["cardputer-zero/sense-s3/src/main.cpp"],
+      ["web-flasher/index.html"]
+    ],
+    "outside": [
+      ["squachwatch.com", "update server", "OTA", "firmware update", "UPDATE FIRMWARE"],
+      ["news.squachwatch.com", "news feed", "NEWS FEED", "headlines"],
+      ["WiGLE", "api.wigle.net", "wigle.net"],
+      ["NTP", "pool.ntp.org", "time.google.com", "time sync"],
+      ["SD card", "SD", "microSD", "SdLog"],
+      ["LoRa", "LoRa radio", "RadioLib", "SX1262", "mesh"],
+      ["GPS", "GNSS", "NMEA"],
+      ["WiFi", "Wi-Fi", "Bluetooth", "BLE", "NimBLE"]
+    ]
+  }
+}

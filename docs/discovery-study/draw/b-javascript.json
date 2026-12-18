@@ -1,0 +1,516 @@
+{
+  "args": [
+    "--language",
+    "JavaScript",
+    "--stars",
+    "100..2000",
+    "--archived=false",
+    "--sort",
+    "updated",
+    "--limit",
+    "50"
+  ],
+  "at": "2026-12-17T18:32:25.380Z",
+  "rows": [
+    {
+      "createdAt": "2025-08-05T20:18:08Z",
+      "defaultBranch": "main",
+      "description": "An OpenVPN client management panel on the server",
+      "fullName": "primeZdev/ov-panel",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 1188,
+      "stargazersCount": 169
+    },
+    {
+      "createdAt": "2026-08-16T19:17:19Z",
+      "defaultBranch": "main",
+      "description": "DeepSeek Harness的Windows电脑操控插件 / Windows computer use for DeepSeek Harness",
+      "fullName": "Yu-tao-Li/dsh-computer-use-win",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 45168,
+      "stargazersCount": 1222
+    },
+    {
+      "createdAt": "2026-08-10T08:18:25Z",
+      "defaultBranch": "main",
+      "description": "艾景特工作（又称艾景特办公）Aijentra Work · 原 OpenWorkBuddy｜本地 AI 办公智能体，交付可编辑的 PPT、Word、Excel，支持企业私有化部署与商业授权 · Self-hosted AI office agent",
+      "fullName": "CatCatUncle/AijentraWork",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 52623,
+      "stargazersCount": 468
+    },
+    {
+      "createdAt": "2026-09-08T13:46:12Z",
+      "defaultBranch": "main",
+      "description": "DSH 桌面消息提醒插件 / desktop notification and message alerts for DeepSeek Harness web：需要你操作（可操作提醒）与回复完成提醒，系统通知+提示音+标签页标题，设置页开关 + 中英通知语言",
+      "fullName": "chromoany/dsh-notify-me",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 9675,
+      "stargazersCount": 205
+    },
+    {
+      "createdAt": "2025-02-20T12:31:20Z",
+      "defaultBranch": "main",
+      "description": "A centralized manager for Model Context Protocol (MCP) servers with dynamic server management and monitoring",
+      "fullName": "ravitemer/mcp-hub",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 645,
+      "stargazersCount": 531
+    },
+    {
+      "createdAt": "2023-12-25T21:36:32Z",
+      "defaultBranch": "main",
+      "description": "API pública para diferentes datos de Argentina",
+      "fullName": "enzonotario/argentinadatos.com",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 23407364,
+      "stargazersCount": 258
+    },
+    {
+      "createdAt": "2025-10-12T15:05:11Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted RustDesk-compatible server in Go (one binary instead of hbbs + hbbr) plus a Node.js web console.",
+      "fullName": "UNITRONIX/BetterDesk",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 124753,
+      "stargazersCount": 535
+    },
+    {
+      "createdAt": "2026-02-08T07:17:01Z",
+      "defaultBranch": "main",
+      "description": "Freedom Browser — decentralized web browsing with Swarm, IPFS, Radicle, ENS, and Tezos Domains",
+      "fullName": "solardev-xyz/freedom-browser",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 325112,
+      "stargazersCount": 181
+    },
+    {
+      "createdAt": "2016-12-21T00:48:31Z",
+      "defaultBranch": "master",
+      "description": "Datamining Discord changes from the JS files",
+      "fullName": "Discord-Datamining/Discord-Datamining",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 21776590,
+      "stargazersCount": 1857
+    },
+    {
+      "createdAt": "2026-10-23T06:47:11Z",
+      "defaultBranch": "main",
+      "description": "A free cartoon browser game about how the internet really works: lay fiber and subsea cables, peer at IXPs, bill on the 95th percentile and survive backhoes, sharks and route leaks on your way to Tier 1.",
+      "fullName": "fjaeckel/seriesoftubes",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 63472,
+      "stargazersCount": 284
+    },
+    {
+      "createdAt": "2026-12-08T17:12:34Z",
+      "defaultBranch": "main",
+      "description": "PANDORA: estúdio de vídeo local e gratuito. Voz, legenda e montagem rodam na sua placa de vídeo; o roteiro sai da IA que você já usa. Sem mensalidade.",
+      "fullName": "Suaviiiii/PANDORA-Studio",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 126357,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2012-03-02T14:15:37Z",
+      "defaultBranch": "master",
+      "description": "A lightweight, high-performance file size utility that converts bytes to human-readable strings. Zero dependencies. 100% test coverage.",
+      "fullName": "avoidwork/filesize.js",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2900,
+      "stargazersCount": 1714
+    },
+    {
+      "createdAt": "2019-12-06T23:55:30Z",
+      "defaultBranch": "master",
+      "description": "Media Hoarder - THE media frontend for data hoarders and movie lovers",
+      "fullName": "theMK2k/Media-Hoarder",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 211957,
+      "stargazersCount": 301
+    },
+    {
+      "createdAt": "2026-07-19T01:35:09Z",
+      "defaultBranch": "main",
+      "description": "A configurable application taskbar & dock for GNOME Shell",
+      "fullName": "Sultech/simple-desktop",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 65863,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2026-05-08T16:18:03Z",
+      "defaultBranch": "main",
+      "description": "Official Aspire skills and plugins for AI coding agents to initialize, wire, orchestrate, monitor, and deploy distributed apps.",
+      "fullName": "microsoft/aspire-skills",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 5400,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2024-09-17T13:25:56Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "rolldown/benchmarks",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 14430,
+      "stargazersCount": 127
+    },
+    {
+      "createdAt": "2023-01-04T02:32:41Z",
+      "defaultBranch": "main",
+      "description": "API desarrollada en EsJS para las diferentes cotizaciones de Dólar en Argentina, Chile, Venezuela, Uruguay, México, Bolivia, Brasil y Colombia",
+      "fullName": "enzonotario/dolarapi.com",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 445064,
+      "stargazersCount": 780
+    },
+    {
+      "createdAt": "2014-09-20T00:46:11Z",
+      "defaultBranch": "staging",
+      "description": "The code powering code.org and studio.code.org",
+      "fullName": "code-dot-org/code-dot-org",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2990298,
+      "stargazersCount": 906
+    },
+    {
+      "createdAt": "2025-11-06T07:20:46Z",
+      "defaultBranch": "main",
+      "description": "Публічне сховище даних про планові відключення електроенергії в Україні.",
+      "fullName": "uapowerguardkit/outage-data-ua",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 407673,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-04-02T16:06:18Z",
+      "defaultBranch": "main",
+      "description": "Claude Code CLI 简体中文本地化 / 汉化插件；支持 macOS、Linux、WSL、Windows 与新版 native，一行安装，更新后自动修复。",
+      "fullName": "taekchef/claude-code-zh-cn",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 212646,
+      "stargazersCount": 893
+    },
+    {
+      "createdAt": "2026-09-23T00:27:34Z",
+      "defaultBranch": "main",
+      "description": "AgentRun is an open-source agent operating system that supercharges your agents. It adds self-improvement, durable execution and a control plane on top of your choice of agent harness, compute and models. Your agents become smarter, more fault-tolerant, and use fewer tokens with every run.",
+      "fullName": "Parcha-ai/agentrun",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 251170,
+      "stargazersCount": 1410
+    },
+    {
+      "createdAt": "2014-12-29T21:59:12Z",
+      "defaultBranch": "master",
+      "description": "API Scripts created by the community for use in Roll20 VTT. Submit a ticket at roll20.net/help if critical hotfixes are to be requested.",
+      "fullName": "Roll20/roll20-api-scripts",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 126310,
+      "stargazersCount": 407
+    },
+    {
+      "createdAt": "2026-10-08T20:06:27Z",
+      "defaultBranch": "main",
+      "description": "Open engine for 3D and 2D video that agents drive",
+      "fullName": "codepawl/crucible",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 385186,
+      "stargazersCount": 1198
+    },
+    {
+      "createdAt": "2026-11-19T01:42:24Z",
+      "defaultBranch": "main",
+      "description": "An open-source OS kernel for robotics. It directly controls hardware in kernel space without ROS/DDS middleware, treating each robot as a process for scheduling and isolation. Features a decoupled 3D engine for visualization, serving as an open-source foundation for developers to build upon.",
+      "fullName": "Sky-zixin-yucai/Aevum",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 57224,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2022-06-03T16:32:55Z",
+      "defaultBranch": "6.2.x",
+      "description": "An implementation of the 5th Edition game system for Foundry Virtual Tabletop (http://foundryvtt.com).",
+      "fullName": "foundryvtt/dnd5e",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 333655,
+      "stargazersCount": 619
+    },
+    {
+      "createdAt": "2009-09-04T02:26:52Z",
+      "defaultBranch": "main",
+      "description": "The Rails app behind iNaturalist.org",
+      "fullName": "inaturalist/inaturalist",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 294695,
+      "stargazersCount": 884
+    },
+    {
+      "createdAt": "2014-07-05T17:20:36Z",
+      "defaultBranch": "main",
+      "description": "Create text adventure games",
+      "fullName": "textadventures/quest",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 189203,
+      "stargazersCount": 350
+    },
+    {
+      "createdAt": "2026-12-03T04:12:36Z",
+      "defaultBranch": "main",
+      "description": "LocalMCP - Zero-server multi-agent orchestration across 67+ AI engines & local system MCP runtime with smart tunneling",
+      "fullName": "ssesweb/local-mcp",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 40071,
+      "stargazersCount": 368
+    },
+    {
+      "createdAt": "2026-10-21T11:37:46Z",
+      "defaultBranch": "main",
+      "description": "Custom apps for the BMW iDrive 7 head unit (shift lights, virtual dyno, brake and drag timers, G-meter, fault scanner) plus an SDK to build and install your own.",
+      "fullName": "cauliflowermossgrape/idrive7-apps",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 97858,
+      "stargazersCount": 896
+    },
+    {
+      "createdAt": "2026-11-27T21:01:38Z",
+      "defaultBranch": "main",
+      "description": "Aura domu — a beautiful, ready-to-use Home Assistant dashboard. Finds your rooms and devices by itself: lights, climate, heating, media, cameras, energy, security, weather, bins and sport. No YAML, 18 languages.",
+      "fullName": "krystianokris/aura-domu",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 26835,
+      "stargazersCount": 169
+    },
+    {
+      "createdAt": "2026-08-13T09:30:55Z",
+      "defaultBranch": "main",
+      "description": "An Open Index of RSI Papers",
+      "fullName": "Prism-Shadow/awesome-rsi",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 25614,
+      "stargazersCount": 732
+    },
+    {
+      "createdAt": "2024-10-22T16:00:28Z",
+      "defaultBranch": "main",
+      "description": "Locale stuff for the scav game",
+      "fullName": "Orsoniks/scavgame-locale",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 8985,
+      "stargazersCount": 226
+    },
+    {
+      "createdAt": "2013-01-03T22:19:32Z",
+      "defaultBranch": "main",
+      "description": "New Relic Node.js agent code base. Developers are welcome to create pull requests here, please see our contributing guidelines. For New Relic technical support, please go to http://support.newrelic.com.",
+      "fullName": "newrelic/node-newrelic",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 36991,
+      "stargazersCount": 1001
+    },
+    {
+      "createdAt": "2016-11-20T01:19:12Z",
+      "defaultBranch": "master",
+      "description": "PIC/FLIP Fluid with WebGL",
+      "fullName": "austinEng/WebGL-PIC-FLIP-Fluid",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 37302,
+      "stargazersCount": 192
+    },
+    {
+      "createdAt": "2020-05-12T11:10:22Z",
+      "defaultBranch": "master",
+      "description": "A curated collection of advanced Home Assistant Apps including WhatsApp, Wiki.js, Apache, Nginx, and many more. Managed with Platinum Quality Standards, automated CI/CD, and multi-arch support.",
+      "fullName": "FaserF/hassio-addons",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 47100,
+      "stargazersCount": 137
+    },
+    {
+      "createdAt": "2015-07-19T03:26:23Z",
+      "defaultBranch": "master",
+      "description": "Setup and manage header bidding advertising partners without writing code or confusing line items. Prebid.js is open source and free.",
+      "fullName": "prebid/Prebid.js",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 184097,
+      "stargazersCount": 1623
+    },
+    {
+      "createdAt": "2024-02-18T01:34:16Z",
+      "defaultBranch": "main",
+      "description": "Bitcoin Payments Made Simple",
+      "fullName": "BlitzWallet/BlitzWallet",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 92089,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2022-05-31T15:59:15Z",
+      "defaultBranch": "main",
+      "description": "CLI tool for saving a faithful copy of a complete web page in a single HTML file (based on SingleFile)",
+      "fullName": "gildas-lormeau/single-file-cli",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 14332,
+      "stargazersCount": 1730
+    },
+    {
+      "createdAt": "2018-09-25T14:05:04Z",
+      "defaultBranch": "master",
+      "description": "Monorepo of HAX web components built with Lit and the DDD design system, published to npm as @haxtheweb/*",
+      "fullName": "haxtheweb/webcomponents",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 473737,
+      "stargazersCount": 280
+    },
+    {
+      "createdAt": "2026-03-25T18:49:24Z",
+      "defaultBranch": "master",
+      "description": "次世代离线视频管理软件，支持标准片库与非规则本地资源的统一管理",
+      "fullName": "spartawhy117/JvedioNext",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 7493,
+      "stargazersCount": 446
+    },
+    {
+      "createdAt": "2015-09-07T16:00:13Z",
+      "defaultBranch": "master",
+      "description": "Music Blocks -- A musical microworld",
+      "fullName": "sugarlabs/musicblocks",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 302249,
+      "stargazersCount": 956
+    },
+    {
+      "createdAt": "2019-03-28T18:42:08Z",
+      "defaultBranch": "development",
+      "description": "Multi-Mission Geographic Information System - A Web-based Mapping and Spatial Data Infrastructure for Earth, Lunar and Planetary Visualization, Research, Science, Planning and Operations.",
+      "fullName": "NASA-AMMOS/MMGIS",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 205755,
+      "stargazersCount": 244
+    },
+    {
+      "createdAt": "2016-06-04T11:17:10Z",
+      "defaultBranch": "master",
+      "description": "🔑 Second factor TOTP (RFC 6238) provider for Nextcloud",
+      "fullName": "nextcloud/twofactor_totp",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 80791,
+      "stargazersCount": 321
+    },
+    {
+      "createdAt": "2015-12-22T12:53:26Z",
+      "defaultBranch": "main",
+      "description": "Enclave Phaser Template - mobile template for web games created using the Phaser 4 game engine.",
+      "fullName": "EnclaveGames/Enclave-Phaser-Template",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 5093,
+      "stargazersCount": 299
+    },
+    {
+      "createdAt": "2014-06-30T10:21:20Z",
+      "defaultBranch": "main",
+      "description": "NativeScript CLI - command-line tools ",
+      "fullName": "NativeScript/nativescript-cli",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 210739,
+      "stargazersCount": 1048
+    },
+    {
+      "createdAt": "2019-11-15T02:12:42Z",
+      "defaultBranch": "master",
+      "description": "Website for Meshery",
+      "fullName": "meshery/meshery.io",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 1584785,
+      "stargazersCount": 947
+    },
+    {
+      "createdAt": "2013-06-25T10:49:09Z",
+      "defaultBranch": "master",
+      "description": "DataTables source repository",
+      "fullName": "DataTables/DataTablesSrc",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 14594,
+      "stargazersCount": 820
+    },
+    {
+      "createdAt": "2022-09-01T00:07:13Z",
+      "defaultBranch": "main",
+      "description": "🌍 A repository of blocklists for various DNS servers, featuring over 100 links and more than 6 million domains. Additionally, you can use our personalized Blocklist Generator to customize content filtering according to your individual needs, giving you full control over what should be blocked on your network.",
+      "fullName": "sefinek/Sefinek-Blocklist-Collection",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 55832846,
+      "stargazersCount": 782
+    },
+    {
+      "createdAt": "2026-11-24T11:21:25Z",
+      "defaultBranch": "main",
+      "description": "KuroCat 皮肤工坊与插件市场 (workshop.kurocat.cc) · KuroCat 官网 (kurocat.cc) — 在线 2.5D 捏猫编辑器、135+ 社区桌宠皮肤与 .kuroplugin 插件市场｜Official Skin Editor & Plugin Market",
+      "fullName": "chanke17/KuroCat-Workshop",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 43303,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2017-09-17T21:30:20Z",
+      "defaultBranch": "master",
+      "description": "An efficient browser extension to block browser-based cryptocurrency miners all over the web.",
+      "fullName": "xd4rker/MinerBlock",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 703,
+      "stargazersCount": 657
+    }
+  ]
+}

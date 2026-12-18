@@ -120,6 +120,14 @@ function walkedFiles(root) {
 }
 
 const NOISE = /^(?:#|=+$|-+$|!\[|\[!\[|<|>|\||```|\.\. )/u;
+const HEADING = /^#{1,6}\s/u;
+const UNDERLINE = /^(?:=+|-+)$/u;
+const LIST = /^(?:[-*+]|\d+[.)])\s/u;
+const CALLOUT = /^(?:\[!|\*\*(?:note|warning|important|tip|caution)\b)/iu;
+const STEPS =
+  /^#{2,6}\s+(?:how to|usage|install|getting started|set ?up|running|run|quick ?start|build|develop|contribut|licen|credit|acknowledg|support|faq|release|changelog|sponsor|deploy)/iu;
+const POINTER = /\S\.(?:md|rst|txt)\b/iu;
+const TAGLINE = /<(?:h[2-6]|p)\b[^>]*>(?<text>[^<]+)<\/(?:h[2-6]|p)>/giu;
 
 const plain = (text) =>
   text
@@ -129,9 +137,34 @@ const plain = (text) =>
     .replaceAll(/\s+/gu, ' ')
     .trim();
 
+const words = (text) => (text ? text.split(/\s+/u).length : 0);
+
+function proseOf(block) {
+  if (block[0].startsWith('<')) {
+    const tag = [...block.join(' ').matchAll(TAGLINE)].map((m) => plain(m.groups.text));
+    return tag.find((line) => words(line) >= ABOUT_WORDS) ?? '';
+  }
+  const lines = block
+    .filter((line, i) => !HEADING.test(line) && !UNDERLINE.test(line) && !UNDERLINE.test(block[i + 1] ?? ''))
+    .map((line) => (line.startsWith('>') ? line.replace(/^>\s?(?:#{1,6}\s+)?/u, '') : line))
+    .filter(Boolean);
+  const joined = plain(lines.join(' '));
+  const kept =
+    lines.length > 0 &&
+    lines.every((line) => !NOISE.test(line) && !LIST.test(line)) &&
+    !CALLOUT.test(lines[0]) &&
+    !/^\*\*[^*]+\*\*$/u.test(lines.join(' '));
+  return kept && !(POINTER.test(joined) && words(joined) < 12) ? joined : '';
+}
+
 export function readmeOf(text) {
   const lines = text.replaceAll('\r\n', '\n').split('\n');
-  const heading = lines.find((line) => /^#\s+\S/u.test(line));
+  const setext = lines.findIndex((line, i) => i > 0 && /^=+$/u.test(line.trim()) && lines[i - 1].trim());
+  const tagged = /<h1\b[^>]*>(?<text>[^<]+)<\/h1>/iu.exec(text)?.groups.text;
+  const heading =
+    lines.find((line) => /^#\s+\S/u.test(line)) ??
+    (setext > 0 ? `# ${lines[setext - 1].trim()}` : null) ??
+    (tagged ? `# ${tagged.trim()}` : null);
   const blocks = text
     .replaceAll('\r\n', '\n')
     .split(/\n\s*\n/u)
@@ -141,9 +174,16 @@ export function readmeOf(text) {
         .map((line) => line.trim())
         .filter(Boolean),
     );
-  const prose = blocks.find((block) => block.length > 0 && block.every((line) => !NOISE.test(line)));
-  const joined = prose ? plain(prose.join(' ')) : '';
-  const about = joined.split(/\s+/u).length >= ABOUT_WORDS ? joined : '';
+  let steps = false;
+  const about =
+    blocks
+      .filter((block) => block.length > 0)
+      .map((block) => {
+        const section = block.findLast((line) => /^#{2,6}\s/u.test(line));
+        if (section) steps = STEPS.test(section);
+        return steps ? '' : proseOf(block);
+      })
+      .find((prose) => words(prose) >= ABOUT_WORDS) ?? '';
   const cut = about.length > ABOUT_MAX ? `${about.slice(0, ABOUT_MAX).replace(/\s+\S*$/u, '')}…` : about;
   return { title: heading ? plain(heading.replace(/^#\s+/u, '')) : null, about: cut || null };
 }
@@ -154,10 +194,25 @@ export function nameOf(title, root) {
   return head && head.length <= NAME_MAX ? head : folder;
 }
 
+const extOf = (file) => path.extname(file).slice(1).toLowerCase();
+
+function headerOf(exts) {
+  if (exts.has('c')) {
+    return 'C';
+  }
+  if (['cc', 'cpp', 'cxx', 'hpp'].some((ext) => exts.has(ext))) {
+    return 'C++';
+  }
+  return exts.has('m') || exts.has('mm') ? 'Objective-C' : 'C';
+}
+
 export function languagesOf(files, { most = LANGUAGE_MAX } = {}) {
+  const exts = new Set(files.map(extOf));
+  const node = files.some((file) => /^(?:package|deno)\.json$|^tsconfig[\w.-]*\.json$/u.test(path.basename(file)));
+  const named = { ...LANGUAGES, h: headerOf(exts), ts: node ? 'TypeScript' : undefined };
   const counts = new Map();
   for (const file of files) {
-    const name = LANGUAGES[path.extname(file).slice(1).toLowerCase()];
+    const name = named[extOf(file)];
     if (name) {
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
@@ -218,12 +273,13 @@ export async function passportOf(root, { home = root } = {}) {
   const readmeFile = READMES.find((name) => known.has(name) || existsSync(path.join(root, name))) ?? null;
   const readme = readmeFile ? readmeOf(textOf(root, readmeFile) ?? '') : { title: null, about: null };
   const described = typeof manifest?.description === 'string' && manifest.description ? manifest.description : null;
-  const about = readme.about ?? described;
+  const titled = words(readme.title ?? '') >= ABOUT_WORDS ? readme.title : null;
+  const about = readme.about ?? described ?? titled;
   const { kind, rows } = targetsOf({ files, manifest, read: (file) => textOf(root, file) });
   return {
     name: (typeof manifest?.name === 'string' && manifest.name) || nameOf(readme.title, home),
     about,
-    aboutSource: readme.about ? readmeFile : about && 'package.json',
+    aboutSource: readme.about || (!described && titled) ? readmeFile : about && 'package.json',
     kind,
     targets: rows,
     madeOf: {

@@ -13,6 +13,10 @@
       "reason": "Screenshots of the Web UI for the docs"
     },
     {
+      "match": "docs/discovery-study/**",
+      "reason": "The discovery study harness: scripts that score Delamain, not the Web UI"
+    },
+    {
       "match": "skills/ui-census/**",
       "reason": "The census itself"
     },

@@ -1,0 +1,291 @@
+{
+  "seed": "delamain-2026-12-17",
+  "picks": [
+    {
+      "stratum": "B",
+      "language": "TypeScript",
+      "repo": "raydak-labs/configarr",
+      "stars": 689
+    },
+    {
+      "stratum": "B",
+      "language": "JavaScript",
+      "repo": "xd4rker/MinerBlock",
+      "stars": 657
+    },
+    {
+      "stratum": "B",
+      "language": "Python",
+      "repo": "emirmrkaljevic/usb-rea",
+      "stars": 602
+    },
+    {
+      "stratum": "B",
+      "language": "Go",
+      "repo": "ozgurcd/gograph",
+      "stars": 236
+    },
+    {
+      "stratum": "B",
+      "language": "Rust",
+      "repo": "rufin-app/rufin",
+      "stars": 442
+    },
+    {
+      "stratum": "B",
+      "language": "Java",
+      "repo": "wildfly/quickstart",
+      "stars": 929
+    },
+    {
+      "stratum": "B",
+      "language": "Kotlin",
+      "repo": "hfhbd/ComposeTodo",
+      "stars": 107
+    },
+    {
+      "stratum": "B",
+      "language": "C++",
+      "repo": "nidium/Nidium",
+      "stars": 1145
+    },
+    {
+      "stratum": "B",
+      "language": "C#",
+      "repo": "XiHanFun/XiHan.BasicApp",
+      "stars": 304
+    },
+    {
+      "stratum": "B",
+      "language": "Ruby",
+      "repo": "googleapis/ruby-spanner-activerecord",
+      "stars": 105
+    },
+    {
+      "stratum": "B",
+      "language": "Swift",
+      "repo": "themartianapp/herdrup",
+      "stars": 255
+    },
+    {
+      "stratum": "B",
+      "language": "Dart",
+      "repo": "dart-lang/native",
+      "stars": 279
+    },
+    {
+      "stratum": "B",
+      "language": "PHP",
+      "repo": "inovector/MixpostApp",
+      "stars": 132
+    },
+    {
+      "stratum": "B",
+      "language": "HCL",
+      "repo": "aws-samples/eks-workshop-v2",
+      "stars": 632
+    },
+    {
+      "stratum": "B",
+      "language": "Jupyter Notebook",
+      "repo": "WelchLabs/videos",
+      "stars": 326
+    },
+    {
+      "stratum": "B",
+      "language": "post-cutoff",
+      "repo": "lifan-builds/poe2brain",
+      "stars": 355
+    },
+    {
+      "stratum": "B",
+      "language": "post-cutoff",
+      "repo": "VictorKildahl/cra",
+      "stars": 1172
+    },
+    {
+      "stratum": "B",
+      "language": "post-cutoff",
+      "repo": "jo32/tvbox-silicon",
+      "stars": 815
+    },
+    {
+      "stratum": "B",
+      "language": "post-cutoff",
+      "repo": "Raktim94/orderrestro",
+      "stars": 342
+    },
+    {
+      "stratum": "B",
+      "language": "post-cutoff",
+      "repo": "lusor-ai/lusor",
+      "stars": 256
+    }
+  ],
+  "logs": {
+    "TypeScript": [
+      {
+        "repo": "raydak-labs/configarr",
+        "drop": "drawn"
+      }
+    ],
+    "JavaScript": [
+      {
+        "repo": "xd4rker/MinerBlock",
+        "drop": "drawn"
+      }
+    ],
+    "Python": [
+      {
+        "repo": "emirmrkaljevic/usb-rea",
+        "drop": "drawn"
+      }
+    ],
+    "Go": [
+      {
+        "repo": "kdlbs/kandev",
+        "drop": "over 5000 tracked files (38487)"
+      },
+      {
+        "repo": "openshift/machine-config-operator",
+        "drop": "over 5000 tracked files (19517)"
+      },
+      {
+        "repo": "shukiv/jabali-panel",
+        "drop": "over 5000 tracked files (6919)"
+      },
+      {
+        "repo": "synnaxlabs/synnax",
+        "drop": "over 5000 tracked files (21055)"
+      },
+      {
+        "repo": "hivecommons/hive",
+        "drop": "over 5000 tracked files (14707)"
+      },
+      {
+        "repo": "ozgurcd/gograph",
+        "drop": "drawn"
+      }
+    ],
+    "Rust": [
+      {
+        "repo": "rufin-app/rufin",
+        "drop": "drawn"
+      }
+    ],
+    "Java": [
+      {
+        "repo": "wildfly/quickstart",
+        "drop": "drawn"
+      }
+    ],
+    "Kotlin": [
+      {
+        "repo": "hfhbd/ComposeTodo",
+        "drop": "drawn"
+      }
+    ],
+    "C++": [
+      {
+        "repo": "nidium/Nidium",
+        "drop": "drawn"
+      }
+    ],
+    "C#": [
+      {
+        "repo": "MrJackSpade/SuperMetroidDecomp",
+        "drop": "over 5000 tracked files (9539)"
+      },
+      {
+        "repo": "Bannerlord-Coop-Team/BannerlordCoop",
+        "drop": "over 5000 tracked files (6648)"
+      },
+      {
+        "repo": "XiHanFun/XiHan.BasicApp",
+        "drop": "drawn"
+      }
+    ],
+    "Ruby": [
+      {
+        "repo": "hackclub/hcb",
+        "drop": "over 5000 tracked files (5411)"
+      },
+      {
+        "repo": "getlago/lago-api",
+        "drop": "over 5000 tracked files (9270)"
+      },
+      {
+        "repo": "sudara/awesome-juce",
+        "drop": "awesome-list"
+      },
+      {
+        "repo": "googleapis/ruby-spanner-activerecord",
+        "drop": "drawn"
+      }
+    ],
+    "Swift": [
+      {
+        "repo": "themartianapp/herdrup",
+        "drop": "drawn"
+      }
+    ],
+    "Dart": [
+      {
+        "repo": "dart-lang/native",
+        "drop": "drawn"
+      }
+    ],
+    "PHP": [
+      {
+        "repo": "inovector/MixpostApp",
+        "drop": "drawn"
+      }
+    ],
+    "HCL": [
+      {
+        "repo": "aws-samples/eks-workshop-v2",
+        "drop": "drawn"
+      }
+    ],
+    "Jupyter Notebook": [
+      {
+        "repo": "WelchLabs/videos",
+        "drop": "drawn"
+      }
+    ],
+    "post-cutoff": [
+      {
+        "repo": "luxir-search/luxir",
+        "drop": "first commit 2020-10-17T15:16:02-04:00, not after 2026-08-01"
+      },
+      {
+        "repo": "lifan-builds/poe2brain",
+        "drop": "drawn"
+      },
+      {
+        "repo": "VictorKildahl/cra",
+        "drop": "drawn"
+      },
+      {
+        "repo": "jo32/tvbox-silicon",
+        "drop": "drawn"
+      },
+      {
+        "repo": "JibsouX/firefox-proton-anti-nova-theme",
+        "drop": "docs-only (0 source files, 228 of 235 docs)"
+      },
+      {
+        "repo": "future-agi/omega",
+        "drop": "over 5000 tracked files (28656)"
+      },
+      {
+        "repo": "Raktim94/orderrestro",
+        "drop": "drawn"
+      },
+      {
+        "repo": "lusor-ai/lusor",
+        "drop": "drawn"
+      }
+    ]
+  }
+}

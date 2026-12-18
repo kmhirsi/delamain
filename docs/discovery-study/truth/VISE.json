@@ -1,0 +1,65 @@
+{
+  "repo": "VISE",
+  "head": "b529de9",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": ["Library", "Desktop app"],
+    "devices": ["Desktop app"],
+    "os": ["Windows", "Linux"],
+    "ships": ["Release binary"],
+    "languages": ["C++", "Luau", "Python"],
+    "about": "VISE (VI Script Extender), an open-source mod loader, hot-reloadable Luau and C++ scripting framework and built-in trainer menu for offline single-player GTA VI.",
+    "evidence": {
+      "kind": ["README.md", "sdk/include/vise.h", "core/src/core_dll.cpp"],
+      "devices": ["README.md", "plugins/vise-menu/README.md"],
+      "os": ["README.md", ".github/workflows/offline-smoke.yml", ".github/workflows/release.yml"],
+      "ships": ["README.md", ".github/workflows/release.yml"],
+      "languages": ["core/src/core_dll.cpp", "scripts/lib", "tools/vise-mcp/vise_mcp.py"]
+    },
+    "readings": {
+      "Library": {
+        "devices": [],
+        "os": ["Windows", "Linux"],
+        "ships": ["Release binary"]
+      },
+      "Desktop app": {
+        "devices": ["Desktop app"],
+        "os": ["Windows", "Linux"],
+        "ships": ["Release binary"]
+      }
+    },
+    "notes": "A real tie on kind: the README introduces VISE as a mod loader and scripting framework (a C ABI SDK, sdk/include/vise.h, that mods link against and the game loads as xinput1_4.dll or libvise_core.so) plus a trainer menu overlay drawn inside the game; nothing fits Command-line tool, Service or Web app, and it is not a program with its own window. First kind in the list is Library. Languages by git ls-files, 652 source files after leaving out markup, json, txt, images and cmake: C++ 420 (.cpp 241 + .hpp 179; the 13 .h headers are mostly C), Luau 141 (21.6%, mod scripts, libs and examples), Python 55 (8.4%, scripts/ and tools/), C 6 .c plus about 12 C .h (about 2.8%), PowerShell 11 (1.7%), Shell 4, JavaScript 1; none is within 1 point of 5%. Luau is not in the codebook's Names list but any programming language name is allowed. Ships: the release workflow builds VISE-Runner-Bundle-*-windows-x64.zip, VISE-Linux-Runner-Bundle-*-linux-x64.tar.gz and an offline Luau SDK zip and attaches them to GitHub releases; no registry package, installer package or image. Install-VISE.cmd and Install-VISE.sh are scripts inside the bundle, so no Desktop installer. Windows and Linux are the stated systems (Wine/Proton runs the Windows build); no macOS."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Other",
+    "styling": "platform widgets",
+    "themes": "more than two",
+    "tokens": ["plugins/vise-menu/src/menu_ui.cpp", "plugins/vise-menu/src/menu_ui.hpp"]
+  },
+  "arch": {
+    "entries": [
+      ["core/src/core_dll.cpp"],
+      ["adapters/xinput1_4/proxy.cpp"],
+      ["adapters/linux_preload/linux_core_preload.cpp"],
+      ["plugins/vise-menu/src/plugin_entry.cpp"],
+      ["plugins/vise-mnk/src/plugin_entry.cpp"],
+      ["plugins/vise-vfs/src/plugin_entry.cpp"],
+      ["plugins/luau/src/plugin.cpp"],
+      ["compat/vicehook/src/vicehook_dll.cpp"],
+      ["tools/vise-mcp/vise_mcp.py"]
+    ],
+    "outside": [
+      ["GTA VI", "game", "game process", "runner"],
+      ["DirectX 12", "D3D12", "DXGI", "DX12"],
+      ["DevBridge", "Dev Bridge", "DevBridge HTTP", "loopback HTTP"],
+      ["Kerosene"],
+      ["MCP", "MCP client", "Model Context Protocol"]
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "repo": "lazygit",
+  "head": "94f5b54",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC"],
+    "os": ["Linux", "Windows", "macOS", "FreeBSD"],
+    "ships": ["Go binary", "Go module", "Command"],
+    "languages": ["Go"],
+    "about": "lazygit, a terminal UI for git that makes staging hunks, interactive rebases, stashes and other git tasks quick to do.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["README.md"],
+      "os": [".goreleaser.yml", "README.md"],
+      "ships": [".goreleaser.yml", ".github/workflows/release.yml", "README.md"],
+      "languages": ["main.go"]
+    },
+    "notes": "vendor/ not counted. Go module: the README installs it with go install from its module path. The Termux install does not make Android an OS (mobile apps only)."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "light and dark",
+    "tokens": ["pkg/config/user_config.go"]
+  },
+  "arch": {
+    "entries": [["main.go"]],
+    "outside": [
+      ["git"],
+      ["GitHub", "api.github.com", "gh", "GitHub API"],
+      ["editor", "EDITOR", "vim", "nvim"],
+      ["xdg-open", "open command", "browser"]
+    ]
+  }
+}

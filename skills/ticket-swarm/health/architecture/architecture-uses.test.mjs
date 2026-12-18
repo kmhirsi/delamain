@@ -150,3 +150,26 @@ test('a Python import and a tsconfig path alias are each linked to the file they
   assert.ok(python, 'the Python file is in the record');
   assert.ok(!text(python).includes('Uses not read'), 'the Python file is read');
 });
+
+const COMPONENT_FILES = {
+  'ui/App.vue':
+    "<template><Card /></template>\n<script setup lang=\"ts\">\nimport Card from './Card.vue';\nimport { fmt } from './fmt';\n</script>\n",
+  'ui/Card.vue': '<template><p>card</p></template>\n<script>\nexport default { name: "Card" };\n</script>\n',
+  'ui/fmt.ts': 'export const fmt = (x: number) => String(x);\n',
+  'ui/Page.svelte': "<script>\n  import Card from './Card.vue';\n</script>\n<Card />\n",
+  'ui/index.astro': "---\nimport { fmt } from './fmt';\n---\n<p>{fmt(1)}</p>\n",
+  'kit/package.json': '{ "name": "kit" }\n',
+  'kit/src/lib/api.js': 'export const get = () => 1;\n',
+  'kit/src/routes/+page.svelte':
+    "<script>\n  import { get } from '$lib/api.js';\n  import { page } from '$app/state';\n</script>\n",
+};
+
+test('the script of a Vue, Svelte or Astro component is read for its imports', async (t) => {
+  const snapshot = await snapshotOf(t, COMPONENT_FILES);
+  assert.ok(linked(snapshot, 'ui/App.vue', 'ui/Card.vue'), 'a Vue component imports another');
+  assert.ok(linked(snapshot, 'ui/App.vue', 'ui/fmt.ts'), 'a script setup in TypeScript');
+  assert.ok(linked(snapshot, 'ui/Page.svelte', 'ui/Card.vue'), 'a Svelte component');
+  assert.ok(linked(snapshot, 'ui/index.astro', 'ui/fmt.ts'), 'the frontmatter of an Astro page');
+  assert.ok(linked(snapshot, 'kit/src/routes/+page.svelte', 'kit/src/lib/api.js'), 'the $lib alias of SvelteKit');
+  assert.ok(!text(snapshot.imports).includes('"package":"$app'), 'a $app module is the kit, not a package of its own');
+});

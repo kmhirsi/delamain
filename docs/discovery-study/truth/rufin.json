@@ -1,0 +1,88 @@
+{
+  "repo": "rufin",
+  "head": "5cc0164",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": ["Desktop app", "Mobile app"],
+    "devices": ["Desktop app", "Android phone or tablet", "Browser", "Server or container"],
+    "os": ["Linux", "Windows", "macOS", "Android"],
+    "ships": ["Desktop installer", "Android app", "Container image"],
+    "languages": ["Rust", "Kotlin"],
+    "about": "Rufin, a native music player for local folders, network shares and music servers, as a GTK desktop app and an Android app, with a web controller and headless container.",
+    "evidence": {
+      "kind": ["README.md", "crates/rufin/src/main.rs", "android/app/src/main/AndroidManifest.xml"],
+      "devices": ["README.md", "Dockerfile", "crates/rufin-controller/src/main.rs", "web/templates/index.html"],
+      "os": [
+        "README.md",
+        "packaging/windows/rufin.nsi",
+        "packaging/macos/Info.plist.in",
+        "android/app/build.gradle.kts"
+      ],
+      "ships": [
+        "README.md",
+        ".github/workflows/release.yml",
+        ".github/workflows/container-image.yml",
+        "packaging/windows/rufin.nsi"
+      ],
+      "languages": ["crates/rufin/src/main.rs", "android/app/src/main/java/app/rufin/rufin/RufinActivity.kt"]
+    },
+    "readings": {
+      "Desktop app": {
+        "devices": ["Desktop app", "Browser", "Server or container"],
+        "os": ["Linux", "Windows", "macOS"],
+        "ships": ["Desktop installer", "Container image"]
+      },
+      "Mobile app": {
+        "devices": ["Android phone or tablet"],
+        "os": ["Android"],
+        "ships": ["Android app"]
+      }
+    },
+    "notes": "README opens with 'a fast, native music player ... on Linux, Windows, macOS and Android', so desktop and Android are introduced equally: kind is any-of. Container: README install section gives ghcr.io/rufin-app/rufin and release.yml pushes images to GHCR (headless Rufin with web UI, port 1717). Windows installer is a -setup.exe on GitHub Releases (NSIS, packaging/windows/rufin.nsi), a Desktop installer. Flatpak, Fedora COPR, AUR, Nix and Homebrew are OS packages of a desktop app with no matching ships value, left out; Android is F-Droid and APKs through Obtainium. The rufin CLI commands are a helper of the desktop app and not counted (Terminal on a PC left out). Languages by git ls-files, source files after exclusions (vendor/htmx, 168 GTK .ui XML files, CSS, JSON, SVG, TOML, cmake left out): Rust 701 of about 908, Kotlin 165 (about 18%), JavaScript 37 (web/ controller scripts, about 4.1%, under the 5% line but within 1 point: close), Python 4 and PowerShell 1 left out. Kotlin .kts files are build config."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: not in the UX web set.",
+    "note": "Class is that of the first kind, Desktop app; the Mobile app reading would be emulator."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["GTK", "Jetpack Compose"],
+    "styling": "platform widgets",
+    "themes": "more than two",
+    "tokens": [
+      "crates/ui/resources/style.css",
+      "resources/themes/dark.json",
+      "resources/themes/dracula.json",
+      "web/styles/base.css",
+      "android/app/src/main/java/app/rufin/rufin/settings/AppTheme.kt",
+      "android/app/src/main/res/values/colors.xml"
+    ]
+  },
+  "arch": {
+    "entries": [
+      ["crates/rufin/src/main.rs"],
+      ["crates/cli/src/main.rs"],
+      ["crates/rufin-controller/src/main.rs"],
+      [
+        "android/app/src/main/java/app/rufin/rufin/RufinActivity.kt",
+        "android/app/src/main/java/app/rufin/rufin/RufinApplication.kt"
+      ],
+      ["web/templates/index.html"]
+    ],
+    "outside": [
+      ["SQLite", "sqlx", "database"],
+      ["Jellyfin", "Emby", "Jellyfin/Emby"],
+      ["Plex", "plex.tv"],
+      ["Navidrome", "OpenSubsonic", "Subsonic"],
+      ["WebDAV", "Nextcloud"],
+      ["SMB", "Samba"],
+      ["MusicBrainz"],
+      ["Last.fm", "Libre.fm", "ListenBrainz", "scrobbling"],
+      ["Chromecast", "UPnP", "cast", "FCast"],
+      ["iroh", "relay", "Rufin Connect"],
+      ["GStreamer"]
+    ]
+  }
+}
