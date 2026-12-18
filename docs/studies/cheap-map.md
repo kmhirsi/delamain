@@ -33,6 +33,17 @@ Dev numbers were tuned on and decide nothing. Set E's truth was committed before
 
 By the plan's rule, the shard arm goes into Write the map as a choice beside tier3, and tier3 stays the other choice until a second fresh draw agrees. It is wired in: with no map, the Codebase view offers **Write the map** (one Tier 3 run, the default) and **Write the map in shards** (`POST /codebase/map` with `way: 'shards'`). The shard, merge and top functions are in `skills/ticket-swarm/webui/codebase/webui-codebase-shards.mjs`; `webui-codebase-map.mjs` runs them, then at most 2 Tier 1 Update runs on the files they left off or named wrongly. **Update the map** stays one Tier 3 run.
 
+## How the code does it
+
+- **Skeleton, free.** The script lists the source files and groups them by folder: a folder with more than `SHARD_MAX` source files splits into its subfolders, and the files right in it form a group of their own. Groups are cut into shards of 40 to 80 files. A test joins its subject's shard (up to `SHARD_MAX * 1.5` files), so one run sees both; a test is in a test folder or has a test mark in its name, and its subject is the non-test file of the same stem and language, the nearest by path. Code under a `build/` folder is the build's own scripts (bat's `build/main.rs`, dayjs's `build/index.js`), so it is placed like any other source.
+- **Shard runs.** Each shard prompt inlines the opening of every file, so a run answers in one turn instead of opening files with tools (each tool turn resends the whole context). The shard shares `SHARD_CHARS` (160k) evenly, each file between 800 and 12,000 characters; on the dev repos 160k matched the Tier 3 map as often as 320k did, at under half the cost on big repos. A cut file adds an outline of the lines past its opening that define something: a function, class or type, a Makefile target, a route, a case branch, a shell function, a call of an outside tool.
+- **Rest run.** The files no source shard sees (config, CI, docs, packaging, build scripts, assets) go by name: every file when they fit in `REST_LIMIT` (300) lines, else each folder at the deepest level that fits, as one line ending in `/` with its count and a few names. The few that say how the repo is built, packaged, checked and deployed (manifests, build and deploy files, CI, the README) are inlined. A folder in its answer stands for its files no area has yet.
+- **Merge, free.** A path not tracked is dropped, a file placed twice stays in its first area (source answers come first), and an area two shards both name is one area. A run that cut one kind of file into numbered areas ("Translations (1 of 4)") is folded back into one. One retry shard places the files no shard placed.
+- **Top run.** One Tier 2 run names and orders the parts. The script writes every path of the map, so no run can drop or invent one; an area is written as the fewest folders and files that name it, a folder standing for its files when every tracked file under it is in the area or on no area and it holds `FOLD_MIN` (5) files or more.
+- **Repair.** At most 2 Tier 1 Update runs place what the shards left off or named wrongly, one after another, since each reads the map the last one left.
+
+In the judge harness, a failed order (a usage limit, a bad answer) has no verdict, and two missing verdicts are not a win.
+
 ## Files
 
 | File                                                                   | What it holds                     |

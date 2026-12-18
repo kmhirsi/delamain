@@ -169,8 +169,6 @@ void test('POST /codebase/map is routed and refuses a mode it does not know', as
   assert.equal(read(root), OLD_MAP);
 });
 
-// A fake of the shard arm's runs: each shard places its files in one area (but never `drop`), the top
-// run puts every area in one part, and an Update run answers with `repaired`.
 function shardRun(repaired, drop = null) {
   const calls = [];
   const run = async (options) => {
