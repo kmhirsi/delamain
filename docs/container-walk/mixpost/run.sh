@@ -4,11 +4,13 @@ HOST_RECIPE="$(cd "$(dirname "$0")" && pwd)"
 W=~/walk/mixpost
 SHA=b2d8b5dfa08bc754d05ecd4deffce64fc39859b1
 NET=mixnet
+WALK_EMAIL=walk@walk.test
+WALK_PASSWORD="walk-$(head -c 9 /dev/urandom | base64 | tr -d /+=)"
 mkdir -p "$W/out"
 T0=$(date +%s)
 stamp() { echo "$1 $(( $(date +%s) - T0 ))" >> "$W/out/times.txt"; echo "== $1 at $(( $(date +%s) - T0 ))s"; }
 : > "$W/out/times.txt"
-docker run --rm -v "$W/out:/o" walk-mixpost-walker rm -rf /o/walk-done /o/walker /o/stats.jsonl /o/conns.txt /o/cov 2>/dev/null || true
+docker run --rm -v "$W/out:/o" walk-mixpost-walker rm -rf /o/changes.json /o/walk-done /o/walker /o/stats.jsonl /o/conns.txt /o/cov 2>/dev/null || true
 
 if [ ! -d "$W/src/.git" ]; then git clone -q https://github.com/inovector/MixpostApp.git "$W/src"; fi
 git -C "$W/src" checkout -q "$SHA"
@@ -34,7 +36,7 @@ sleep 5
 stamp services-up
 
 docker run -d --name walk-app --network "$NET" --network-alias mixpost-web walk-mixpost-app >/dev/null
-docker exec walk-app sh /opt/walk/setup.sh > out/setup.txt 2>&1 || { tail -40 out/setup.txt; }
+docker exec -e WALK_EMAIL="$WALK_EMAIL" -e WALK_PASSWORD="$WALK_PASSWORD" walk-app sh /opt/walk/setup.sh > out/setup.txt 2>&1 || { tail -40 out/setup.txt; }
 stamp seeded
 docker restart walk-app >/dev/null
 for i in $(seq 1 30); do docker exec walk-app php -r 'exit(@file_get_contents("http://127.0.0.1:8000/up")===false?1:0);' && break; sleep 1; done
@@ -48,13 +50,14 @@ stamp app-up
 SAMPLER=$!
 docker exec walk-app sh -c 'rm -f /cov/1*.json' || true
 mkdir -p out/walker
-docker run --name walk-walker --network "$NET" --ipc=host -v "$W/out/walker:/out" walk-mixpost-walker > out/walker.txt 2>&1 || true
+docker run --name walk-walker --network "$NET" --ipc=host -e WALK_EMAIL="$WALK_EMAIL" -e WALK_PASSWORD="$WALK_PASSWORD" -v "$W/out/walker:/out" walk-mixpost-walker > out/walker.txt 2>&1 || true
 touch out/walk-done
 wait $SAMPLER || true
 stamp walked
 docker rm walk-walker >/dev/null 2>&1 || true
 
 rm -rf out/cov && docker cp walk-app:/cov out/cov
+docker cp walk-app:/opt/walk/changes.json out/changes.json || echo "[]" > out/changes.json
 docker exec walk-app sh -c 'cd /app && git ls-files 2>/dev/null | wc -l; find app routes config database resources -name "*.php" | wc -l' > out/php-files.txt 2>&1 || true
 docker exec walk-app sh -c 'find /app/vendor/inovector/mixpost/src -name "*.php" | wc -l' >> out/php-files.txt 2>&1 || true
 docker logs walk-app > out/app-log.txt 2>&1 || true

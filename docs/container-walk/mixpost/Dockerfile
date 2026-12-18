@@ -14,6 +14,7 @@ RUN composer install --optimize-autoloader --no-interaction --no-scripts \
  && cp .env.example .env && php artisan package:discover --ansi
 COPY walk/cov-prepend.php /opt/walk/cov-prepend.php
 COPY walk/setup.sh /opt/walk/setup.sh
+COPY walk/seed-user.php /opt/walk/seed-user.php
 RUN printf 'pcov.enabled=1\npcov.directory=/app\npcov.exclude="~/vendor/~"\nauto_prepend_file=/opt/walk/cov-prepend.php\nmemory_limit=512M\n' > /usr/local/etc/php/conf.d/zz-walk.ini \
  && mkdir -p /cov && chmod 777 /cov
 EXPOSE 8000
