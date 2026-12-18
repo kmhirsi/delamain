@@ -282,13 +282,6 @@
   justify-content: space-between;
 }
 
-.gd-charts .columns ol {
-  display: flex;
-  flex: 1;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
 .gd-charts .track .gd-failed {
   background: var(--red);
 }
@@ -313,7 +306,7 @@
   position: absolute;
   top: -0.25rem;
   height: 0.875rem;
-  border-left: 2px dashed var(--text);
+  border-left: 1px dashed var(--text);
 }
 
 @media (width <= 48rem) {
