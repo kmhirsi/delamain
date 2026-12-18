@@ -1,0 +1,118 @@
+{
+  "times": {
+    "clone": 1,
+    "build-app": 14,
+    "build-walker": 23,
+    "pull": 24,
+    "services-up": 44,
+    "seeded": 49,
+    "app-up": 50,
+    "walked": 59,
+    "collected": 61
+  },
+  "pages": [
+    {
+      "path": "/login",
+      "status": 200,
+      "title": "Sign in - Mixpost - Mixpost",
+      "ms": 1531,
+      "perf": {
+        "ttfb": 70.6000000005588,
+        "domContentLoaded": 152.1000000005588,
+        "load": 155,
+        "transferBytes": 901628,
+        "resources": 30,
+        "lcp": 200,
+        "cls": 0.00006412579571759259
+      },
+      "loginWall": true,
+      "forms": 1
+    },
+    {
+      "path": "/forgot-password",
+      "status": 200,
+      "title": "Forgot password - Mixpost - Mixpost",
+      "ms": 1430,
+      "perf": {
+        "ttfb": 20.100000000558794,
+        "domContentLoaded": 71.70000000018626,
+        "load": 73.8999999994412,
+        "transferBytes": 898640,
+        "resources": 28,
+        "lcp": 108,
+        "cls": 0.000018446180555555556
+      },
+      "loginWall": false,
+      "forms": 1
+    }
+  ],
+  "requests": 61,
+  "failedRequests": 0,
+  "console": 2,
+  "jsUsedBytes": 518787,
+  "jsTotalBytes": 686193,
+  "cssUsedBytes": 117189,
+  "cssTotalBytes": 270250,
+  "serverCoverage": {
+    "requestsRecorded": 301,
+    "byUri": {
+      "/": 1,
+      "/login": 5,
+      "/vendor/mixpost/assets/app-CJtAX6v_.css": 10,
+      "/vendor/mixpost/assets/app-BYHi-1J3.js": 10,
+      "/vendor/mixpost/assets/rolldown-runtime-BWaJ3C7D.js": 10,
+      "/vendor/mixpost/assets/_plugin-vue_export-helper-CmJ_Uqu8.js": 10,
+      "/vendor/mixpost/assets/ButtonCore-cCU0lufW.js": 10,
+      "/vendor/mixpost/assets/DropdownItem-DA8BP-S2.js": 10,
+      "/vendor/mixpost/assets/Logo-bleFv54S.js": 10,
+      "/vendor/mixpost/assets/PrimaryButton-DTyjhp5h.js": 10,
+      "/vendor/mixpost/assets/TertiaryButton-CDo8yjPr.js": 10,
+      "/vendor/mixpost/assets/CheckMini-BSKwWY70.js": 10,
+      "/vendor/mixpost/assets/XMarkMini-DwNMEj4Y.js": 10,
+      "/vendor/mixpost/assets/emitter-B2PNRAQn.js": 10,
+      "/vendor/mixpost/assets/Check-C2ACvd7z.js": 10,
+      "/vendor/mixpost/assets/Exclamation-BgmCn2PX.js": 10,
+      "/vendor/mixpost/assets/Clipboard-CGRTerV4.js": 10,
+      "/vendor/mixpost/assets/useNotifications-2eA8J6EJ.js": 10,
+      "/vendor/mixpost/assets/ButtonCore-Bl15O6Gu.css": 10,
+      "/vendor/mixpost/assets/Login-VKXxSWl2.js": 5,
+      "/vendor/mixpost/assets/Minimal-DfvNUkQ9.js": 10,
+      "/vendor/mixpost/assets/Panel-RIZjb0Ci.js": 10,
+      "/vendor/mixpost/assets/HorizontalGroup-BDHZ5ROv.js": 10,
+      "/vendor/mixpost/assets/Flex-Cy4pwy6L.js": 10,
+      "/vendor/mixpost/assets/Error-B1kyvqmQ.js": 10,
+      "/vendor/mixpost/assets/Input-CYP8EljP.js": 10,
+      "/vendor/mixpost/assets/Label-yoVcK3nW.js": 5,
+      "/vendor/mixpost/assets/Checkbox-B9QZifuf.js": 5,
+      "/vendor/mixpost/assets/Alert-Dc25w1cY.js": 10,
+      "/vendor/mixpost/assets/InformationCircle-Cx96WjiL.js": 10,
+      "/vendor/mixpost/assets/Inter-Medium-CDhBSFyE.woff2": 10,
+      "/vendor/mixpost/assets/Inter-Regular-COLGFB3M.woff2": 10,
+      "/forgot-password": 5,
+      "/vendor/mixpost/assets/ForgotPassword-B2G88XSr.js": 5
+    },
+    "filesTouched": 21,
+    "appFilesTouched": 14,
+    "appLinesCovered": 267
+  },
+  "routes": 98,
+  "routesWalked": 2,
+  "peak": {
+    "walk-app": {
+      "cpu": 5.8,
+      "memMiB": 75.82,
+      "samples": 3
+    },
+    "walk-mysql": {
+      "cpu": 1.55,
+      "memMiB": 451.6,
+      "samples": 3
+    },
+    "walk-redis": {
+      "cpu": 0.23,
+      "memMiB": 4.367,
+      "samples": 3
+    }
+  },
+  "egress": ["no egress: dns failed", "no egress: http failed"]
+}
