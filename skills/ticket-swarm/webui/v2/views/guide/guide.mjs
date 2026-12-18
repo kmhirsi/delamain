@@ -1,5 +1,6 @@
 import { h, s } from '../../shell/dom.mjs';
 import { parseHash } from '../../shell/router.mjs';
+import { listenTips, marked, percent } from '../insights/viz.mjs';
 import { revealSection, sectionRail } from '../ui/ui-parts.mjs';
 
 export const RAIL = [
@@ -506,48 +507,246 @@ function limitsSection() {
 }
 
 const STUDIES = 'https://github.com/kmhirsi/delamain/blob/main/docs/studies/README.md';
+const PAPER = 'https://github.com/kmhirsi/delamain/blob/main/docs/DISCOVERY-PAPER.md';
 
-export const MEASURED = [
+export const MAP_E = [
+  ['BiliSail', [3.663, 0, 0.167], [1.557, 1, 1], 'shards'],
+  ['pandapipes', [0.829, 1, 1], [0.274, 1, 1], 'shards'],
+  ['purchases-android', [3.767, 0, 0.444], [2.151, 1, 1], 'shards'],
+  ['OpenIVS', [2.202, 1, 0.929], [0.651, 1, 1], 'tie'],
+  ['yak-ops', [3.224, 0, 0.556], [3.648, 1, 0.889], 'shards'],
+  ['opensky', [1.884, 1, 0.818], [0.332, 1, 0.909], 'tie'],
+  ['hermit', [1.789, 1, 1], [0.336, 1, 1], 'tier3'],
+  ['s23-ultra-tweaks', [1.511, 0, 1], [0.2, 1, 0.364], 'shards'],
+  ['degenbot', [3.022, 0, 1], [2.486, 1, 1], 'shards'],
+  ['H3-AutoVideo-Skillpack', [2.557, 0, 0.8], [0.469, 1, 0.8], 'shards'],
+  ['yii2-framework', [1.062, 1, 0.5], [0.467, 1, 0.5], 'tie'],
+  ['dobase', [2.84, 1, 0.6], [1.048, 1, 1], 'shards'],
+  ['sao-100-floors', [2.21, 1, 0.953], [1.989, 1, 1], 'shards'],
+  ['terraform-hcloud-kubernetes', [0.479, 1, 1], [0.056, 1, 0], 'tier3'],
+  ['lodestar', [2.01, 0, 0.2], [1.669, 1, 0.6], 'tier3'],
+  ['nekodrop', [3.48, 1, 0.286], [0.951, 1, 1], 'tier3'],
+  ['shramko-goggles-link', [2.477, 1, 0.857], [1.335, 1, 1], 'shards'],
+  ['mrv2', [2.629, 1, 1], [1.505, 1, 1], 'tie'],
+  ['dsh-plugin-index', [2.122, 1, 0.667], [0.243, 1, 0.889], 'tier3'],
+  ['aperture', [1.143, 1, 1], [0.319, 1, 1], 'shards'],
+];
+
+export const CLAIMS_D = [
   [
-    'Map',
-    'Shards: Tier 1 runs, Tier 2 names the parts',
-    'Gate on 20 of 20 fresh repos (Tier 3: 13 of 20); entry points 0.85 (Tier 3: 0.74); judge prefers Tier 3 on 5 of 20',
-    '$1.08 a map (Tier 3: $2.25)',
+    'Passport',
+    [
+      [1, 0.781, 0.014],
+      [2, 0.855, 0.101],
+    ],
+    0.51,
   ],
-  ['Passport', 'Tier 2', '0.86 on fresh repos (scripts: 0.51 on set B); bar 0.90 not reached', 'About $0.10 a repo'],
-  ['UI', 'Tier 1', 'Best arm 0.79 on fresh repos, no stable winner (scripts: 0.61 on set B)', 'Cheapest tier'],
   [
-    'UX',
-    'The walk',
-    'Cannot be read from code; walked in a container, a seeded account past the login wall',
-    'One container a repo',
+    'UI',
+    [
+      [1, 0.7, 0.009],
+      [2, 0.786, 0.055],
+    ],
+    0.612,
   ],
 ];
 
+export const CLAIMS_BAR = 0.9;
+
+export const usd = (value) => `$${(Math.round(Math.round(value * 1000) / 10) / 100).toFixed(2)}`;
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const at = (value, max) => `left:${(100 * value) / max}%`;
+const tierChip = (n) => h('span', { class: `mp tier-${n}` }, `Tier ${n}`);
+
+export function mapSummary(rows = MAP_E) {
+  const arm = (i) => ({
+    passed: rows.filter((repo) => repo[i][1]).length,
+    cost: mean(rows.map((repo) => repo[i][0])),
+    entry: mean(rows.map((repo) => repo[i][2])),
+  });
+  const picks = (pick) => rows.filter((repo) => repo[3] === pick).length;
+  return {
+    n: rows.length,
+    tier3: arm(1),
+    shards: arm(2),
+    cheaper: rows.filter((repo) => repo[2][0] < repo[1][0]).length,
+    judge: { shards: picks('shards'), tie: picks('tie'), tier3: picks('tier3') },
+  };
+}
+
+const stat = (name, value, ...line) =>
+  h('div', { class: 'stat' }, h('h2', {}, name), h('strong', {}, value), h('p', {}, ...line));
+
+function dotCard({ title, note, max, ticks, tick, show, pick }) {
+  const dotRow = (label, i) => {
+    const average = mean(MAP_E.map((repo) => pick(repo[i])));
+    const dots = MAP_E.map((repo) => {
+      const map = repo[i];
+      const failed = map[1] ? '' : ', failed the gate';
+      return marked('i', {
+        class: map[1] ? 'dot' : 'dot gd-failed',
+        style: at(pick(map), max),
+        tip: `${repo[0]}: ${show(pick(map))}${failed}`,
+      });
+    });
+    const line = marked('b', { class: 'mean', style: at(average, max), tip: `Mean: ${show(average)}` });
+    return h('li', {}, h('span', {}, label), h('div', { class: 'track' }, ...dots, line));
+  };
+  return h(
+    'section',
+    { class: 'card', 'aria-label': title },
+    h(
+      'header',
+      {},
+      h('h2', {}, title),
+      h('p', { class: 'viz-key' }, 'Dot: one repo. Line: mean. Red: failed the gate.'),
+    ),
+    h(
+      'div',
+      { class: 'viz-body' },
+      h('ol', { class: 'dots' }, dotRow(tierChip(3), 1), dotRow('Shards', 2)),
+      h(
+        'div',
+        { class: 'x-axis', 'aria-hidden': 'true' },
+        h('div', {}, ...ticks.map((value) => h('span', { style: at(value, max) }, tick(value)))),
+      ),
+      h('p', { class: 'viz-note' }, note),
+    ),
+  );
+}
+
+function judgeCard({ n, judge }) {
+  const columns = [
+    ['Shards better', judge.shards],
+    ['Tie', judge.tie],
+    ['Tier 3 better', judge.tier3],
+  ].map(([name, count]) =>
+    h(
+      'li',
+      {},
+      marked(
+        'div',
+        { class: 'stack', tip: `${name}: ${count} of ${n} repos` },
+        h('i', { style: `height:${(85 * count) / n}%` }),
+        h('b', {}, `${count} of ${n}`),
+      ),
+      h('span', { 'aria-hidden': 'true' }, name),
+    ),
+  );
+  return h(
+    'section',
+    { class: 'card', 'aria-label': 'Which map the judge prefers' },
+    h(
+      'header',
+      {},
+      h('h2', {}, 'Which map the judge prefers'),
+      h('p', { class: 'viz-key' }, 'A blind judge, both maps of each repo.'),
+    ),
+    h('div', { class: 'viz-body' }, h('div', { class: 'columns single' }, h('ol', {}, ...columns))),
+  );
+}
+
+function barRow(label, value, note, tier) {
+  const name = tier ? `Tier ${tier}` : 'Scripts';
+  return marked(
+    'div',
+    { tip: `${name}: ${value.toFixed(3)}, ${note}` },
+    h('p', {}, h('span', {}, label), h('span', {}, h('b', {}, value.toFixed(3)), h('small', {}, ` · ${note}`))),
+    h(
+      'div',
+      { class: 'gd-bar' },
+      h('i', { class: tier ? `tier-${tier}` : null, style: `width:${100 * value}%` }),
+      h('b', { class: 'gd-bar-mark', style: at(CLAIMS_BAR, 1) }),
+    ),
+  );
+}
+
+function claimsCard() {
+  const groups = CLAIMS_D.flatMap(([axis, tiers, scripts]) => [
+    h('b', { class: 'caps' }, axis),
+    ...tiers.map(([tier, value, cost]) => barRow(tierChip(tier), value, `$${cost} a repo`, tier)),
+    barRow('Scripts', scripts, 'set B', null),
+  ]);
+  return h(
+    'section',
+    { class: 'card', 'aria-label': 'Passport and UI, against the bar' },
+    h(
+      'header',
+      {},
+      h('h2', {}, 'Passport and UI, against the bar'),
+      h('p', { class: 'viz-key' }, `Dashed: the bar, ${CLAIMS_BAR.toFixed(2)}.`),
+    ),
+    h(
+      'div',
+      { class: 'viz-body' },
+      h('div', { class: 'bars' }, ...groups),
+      h('p', { class: 'viz-note' }, 'Tiers on the fresh draw D; scripts on set B, for reference.'),
+    ),
+  );
+}
+
+const best = (axis) => Math.max(...CLAIMS_D.find(([name]) => name === axis)[1].map(([, value]) => value));
+
 function measuredSection() {
+  const sum = mapSummary();
+  const { n, tier3: control, shards, judge } = sum;
   return section(
     'measured',
     'Measured',
     lead(
-      'Each way of reading was scored against truth written before any arm ran, on repos drawn at random. The bar of each was set before the draw.',
+      'Each way of reading a repo was scored against truth written before any arm ran, on 20 repos drawn at random. The bar of each was set before the draw.',
     ),
     h(
-      'table',
-      { class: 'gd-table' },
-      h('thead', {}, h('tr', {}, ...['', 'Method', 'Result', 'Cost'].map((name) => h('th', { scope: 'col' }, name)))),
-      h(
-        'tbody',
-        {},
-        ...MEASURED.map(([name, ...cells]) =>
-          h('tr', {}, h('th', { scope: 'row' }, name), ...cells.map((text) => h('td', {}, text))),
-        ),
+      'div',
+      { class: 'tiles' },
+      stat('Map gate', `${shards.passed} of ${n}`, `shards · Tier 3: ${control.passed} of ${n}`),
+      stat(
+        'Cost a map',
+        usd(shards.cost),
+        'shards',
+        h('span', { class: 'good' }, ` · −${percent(1 - shards.cost / control.cost)} on Tier 3`),
       ),
+      stat('Entry points', shards.entry.toFixed(2), `shards · Tier 3: ${control.entry.toFixed(2)}`),
+      stat('Judge prefers', 'Shards', `${judge.shards} of ${n} · Tier 3: ${judge.tier3}`),
+      stat(
+        'Passport',
+        best('Passport').toFixed(3),
+        'Tier 2',
+        h('span', { class: 'bad' }, ` · bar ${CLAIMS_BAR.toFixed(2)}`),
+      ),
+      stat('UI', best('UI').toFixed(3), 'Tier 2', h('span', { class: 'bad' }, ` · bar ${CLAIMS_BAR.toFixed(2)}`)),
+    ),
+    h(
+      'div',
+      { class: 'gd-charts' },
+      dotCard({
+        title: 'Cost of a map',
+        note: `Shards cost less on ${sum.cheaper} of ${n} repos.`,
+        max: 4,
+        ticks: [0, 1, 2, 3, 4],
+        tick: (value) => `$${value}`,
+        show: usd,
+        pick: (map) => map[0],
+      }),
+      dotCard({
+        title: 'Entry points found',
+        note: 'Share of the true entry points the map names.',
+        max: 1,
+        ticks: [0, 0.25, 0.5, 0.75, 1],
+        tick: (value) => value.toFixed(2),
+        show: (value) => value.toFixed(2),
+        pick: (map) => map[2],
+      }),
+      judgeCard(sum),
+      claimsCard(),
     ),
     h(
       'p',
       {},
-      'Method, raw files and related work: ',
+      'UX cannot be read from code: it is walked in a container, with a seeded account past the login wall. Method, raw files and related work: ',
       h('a', { href: STUDIES, target: '_blank', rel: 'noopener noreferrer' }, 'the studies'),
+      ' and ',
+      h('a', { href: PAPER, target: '_blank', rel: 'noopener noreferrer' }, 'the paper'),
       '. When the open repo is Delamain, they are also under Studies in ',
       h('a', { href: '#health/docs/studies' }, 'the docs'),
       '.',
@@ -744,6 +943,9 @@ export function render(el, model, nav) {
       ),
     ),
   );
+  const tip = h('div', { class: 'tooltip', role: 'tooltip', hidden: true });
+  listenTips(root, tip);
+  root.append(tip);
   el.replaceChildren(root);
   reveal(root, arg);
 }
