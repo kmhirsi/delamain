@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { defaultBranch } from '../run-files/proc.mjs';
 
 const FRESH_MS = 30e3;
 const SHOWN_FILES = 5;
@@ -19,18 +20,16 @@ function gitLines(cwd, ...args) {
   return r.status === 0 ? r.stdout.split(/\r?\n/u).filter(Boolean) : [];
 }
 
-function defaultBranch(cwd) {
-  const [remote] = gitLines(cwd, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD');
-  const names = [remote, 'main', 'master'].filter(Boolean);
-  return names.find((b) => gitLines(cwd, 'rev-parse', '--verify', b).length > 0);
-}
-
 export function changedFiles(cwd, base, running) {
   const main = defaultBranch(cwd);
   if (!main) {
     return [];
   }
-  const refs = [base, ...running.flatMap((n) => [`ticket/${n}`, `ticket/${n}-coder`, `ticket/${n}-tester`])];
+  const tickets = running.flatMap((n) => [`ticket/${n}`, `ticket/${n}-coder`, `ticket/${n}-tester`]);
+  const held = new Set(
+    gitLines(cwd, 'for-each-ref', '--format=%(refname:short)', ...tickets.map((b) => `refs/heads/${b}`)),
+  );
+  const refs = [base, ...tickets.filter((b) => held.has(b))];
   const files = refs.flatMap((ref) => gitLines(cwd, 'diff', '--name-only', `${main}...${ref}`));
   return [...new Set(files)].toSorted();
 }

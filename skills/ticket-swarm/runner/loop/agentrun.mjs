@@ -21,7 +21,7 @@ import { changedSince, snapshotRepo, withoutOthersMoves } from '../pause/guard.m
 import { agentTier as tierOfAgent, tierName } from '../ladder/ladder.mjs';
 import { liveBases, pidAlive } from '../pause/peers.mjs';
 import { SwarmTriggers } from '../optimizer/optimizer-gate.mjs';
-import { sh, git, defaultBranch } from '../run-files/proc.mjs';
+import { sh, git } from '../run-files/proc.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
 import { loopWhile } from './loop-while.mjs';
 
@@ -247,7 +247,7 @@ export class SwarmAgents extends SwarmTriggers {
   guardSnapshot(n, role) {
     try {
       const snap = snapshotRepo(this.root);
-      const main = defaultBranch(this.root);
+      const { main } = snap;
       for (const base of [this.base, ...liveBases(this.dir, new Date(), pidAlive)]) {
         if (base !== main) {
           delete snap.branches[base];
