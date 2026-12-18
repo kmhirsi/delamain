@@ -10,7 +10,6 @@ const DOCS = {
     route: '/codebase/map',
     kinds: new Set(['map', 'not-on-the-map', 'gone-from-map']),
     first: 'Write the map',
-    // The other way to write a first map: cheap shard runs, then a repair pass (docs/studies/cheap-map.md).
     shards: {
       label: 'Write the map in shards',
       hint: 'One Tier 3 run, or many Tier 1 runs that each map a shard and one Tier 2 run that names the parts. On 20 fresh repos the shards placed every file and cost about half.',

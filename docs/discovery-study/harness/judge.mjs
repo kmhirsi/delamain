@@ -96,7 +96,6 @@ async function oneOrder(root, first, second) {
 export async function judgeMaps({ root, left, right }) {
   const ab = await oneOrder(root, left, right);
   const ba = await oneOrder(root, right, left);
-  // A failed order (a usage limit, a bad answer) has no verdict; two missing verdicts are not a win.
   const costUsd = (ab.costUsd ?? 0) + (ba.costUsd ?? 0);
   if ([ab, ba].some((order) => order.status === 'fail' || !order.answer?.better)) {
     return { status: 'fail', winner: null, orders: [ab, ba], costUsd };

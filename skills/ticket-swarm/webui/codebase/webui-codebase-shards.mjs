@@ -1,6 +1,3 @@
-// The sharded map: a script skeleton, cheap shard runs that each place 40 to 80 files, a script merge,
-// and one top run that names and orders the parts. The script writes every path, so no run can drop
-// or invent one (docs/discovery-study/plan-cheap-map-swarm.md, arm S).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isSource } from '../../health/architecture-record.mjs';
@@ -14,8 +11,6 @@ const child = (folder, file) => {
   return rest.includes('/') ? (folder === '' ? '' : `${folder}/`) + rest.slice(0, rest.indexOf('/')) : null;
 };
 
-// Candidate parts by folder: a folder with more than SHARD_MAX source files splits into its subfolders,
-// and the files right in it form a group of their own.
 function groupsOf(files, folder = '') {
   if (files.length <= SHARD_MAX) {
     return [{ folder, files }];
@@ -47,8 +42,6 @@ const chunks = (files, size) => {
   return Array.from({ length: n }, (_, i) => files.slice(i * each, (i + 1) * each));
 };
 
-// A test and the file it tests: a test is in a test folder or has a test mark in its name, and its
-// subject is the non-test source file of the same stem and language, the nearest by path when there are more.
 const TEST_DIR = /(?:^|\/)(?:tests?|__tests__|specs?)\//iu;
 const stemOf = (file) =>
   path.posix
@@ -87,16 +80,11 @@ export function subjectsOf(sources) {
   return out;
 }
 
-// A run that cut one kind of file into numbered areas: "Translations (1 of 4)".
 const NUMBERED = /\s*\((?:part\s*)?\d+\s*(?:of|\/)\s*\d+\)\s*$/iu;
 
-// Code committed under a build/ folder is the build's own scripts (bat's build/main.rs, dayjs's
-// build/index.js), not its output, so a map places it like any other source.
 const BUILD_DIR = /(?<at>^|\/)build\//gu;
 export const isMapSource = (file) => isSource(file.replace(BUILD_DIR, '$<at>build_/'));
 
-// The free first step: the source files, the candidate parts by folder, and the shards of 40 to 80 files.
-// A test joins its subject's shard (up to SHARD_MAX * 1.5 files), so one run sees both.
 export function skeletonOf(tracked) {
   const sources = [...tracked].filter(isMapSource).toSorted((a, b) => a.localeCompare(b));
   const subject = subjectsOf(sources);
@@ -151,9 +139,6 @@ export function skeletonOf(tracked) {
   return { sources, parts, shards, rest };
 }
 
-// The files that are not source (config, CI, docs, packaging, build scripts, assets), by name only:
-// every file when they fit in `limit` lines, else each folder at the deepest level that fits as one
-// line ending in `/`, with its count and a few names.
 export const REST_LIMIT = 300;
 
 const depthOf = (file) => file.split('/').length - 1;
@@ -183,7 +168,6 @@ export function restListing(rest, limit = REST_LIMIT) {
   );
 }
 
-// The rest files a reader most needs the text of: manifests, build and deploy files, CI and the README.
 const KEY_FILE =
   /^(?:[^/]+\/)?(?:package\.json|Cargo\.toml|pyproject\.toml|go\.mod|composer\.json|Gemfile|build\.gradle(?:\.kts)?|settings\.gradle(?:\.kts)?|pom\.xml|Makefile|CMakeLists\.txt|Dockerfile[^/]*|(?:docker-)?compose[^/]*\.ya?ml|README(?:\.[a-z]+)?|build\.rs|[^/]+\.(?:toml|ya?ml))$|^\.github\/workflows\/[^/]+$/iu;
 export const REST_KEYS = 14;
@@ -203,8 +187,6 @@ const key = (text) =>
     .replace(/[^a-z0-9]+/gu, ' ')
     .trim();
 
-// The union of the shard answers: a path not tracked is dropped, a file placed twice stays in its
-// first area, and an area two shards both name is one area.
 export function mergeShards(answers, tracked) {
   const set = new Set(tracked);
   const placed = new Map();
@@ -226,7 +208,6 @@ export function mergeShards(answers, tracked) {
           .replace(/^\.\//u, '')
           .replaceAll('`', '');
         const purpose = String(one?.purpose ?? '').trim();
-        // A folder (the rest run lists big folders as one line) stands for its files no area has yet.
         const folder = file.endsWith('/') ? file : `${file}/`;
         if (file.length > 1 && (file.endsWith('/') || !set.has(file)) && tracked.some((t) => t.startsWith(folder))) {
           const inside = tracked.filter((t) => t.startsWith(folder));
@@ -308,8 +289,6 @@ const sentence = (text) => {
 };
 const plain = (text) => sentence(text).replace(/[.!?]$/u, '');
 
-// The fewest folders and files that name an area's files: a folder stands for its files when every
-// tracked file under it is in the area or on no area, and it holds FOLD_MIN files or more.
 export const FOLD_MIN = 5;
 
 function spansOf(area, tracked, owner) {
@@ -350,7 +329,6 @@ function spansOf(area, tracked, owner) {
   return spans;
 }
 
-// The map doc in the production format, with every path written by the script.
 export function renderMap({ title, intro, parts, outside }, merged, tracked) {
   const byId = new Map(merged.areas.map((a) => [a.id, a]));
   const used = new Set();
@@ -459,16 +437,9 @@ export const SHARD_SCHEMA = {
   required: ['areas', 'outside'],
 };
 
-// The opening of each shard file, inlined so a shard run answers in one turn instead of opening every
-// file with a tool (each tool turn resends the whole context). The shard shares SHARD_CHARS evenly.
-// On the dev repos 160k matched the opus map as often as 320k did, at under half the cost on big repos.
 export const SHARD_CHARS = 160_000;
 export const FILE_CHARS = { min: 800, max: 12_000 };
 
-// A line that names something a file defines or handles: a function, class or type, a Makefile target,
-// a route, a case branch, a shell function, a top-level branch or call of an outside tool. The outline
-// of a cut file lists these from the part past its opening, so a shard run sees every command or mode a
-// file has without reading it all.
 const DEFINES =
   /^\s{0,8}(?:(?:export|public|private|protected|internal|static|async|override|pub|default|abstract|open|suspend)\s+)*(?:function|def|class|fun|func|fn|struct|enum|interface|trait|impl|object|module|type|case|when)\b|^[A-Za-z_][\w./-]*\s*:(?![:=])|^\s*[\w|*-]+\)\s*(?:#.*)?$|\b(?:app|router|server)\.(?:get|post|put|patch|delete|use)\(|^\s*[\w-]+\s*\(\)\s*\{|^(?:if|elif|for|while)\s|^(?:aws|az|gcloud|kubectl|helm|docker|terraform|curl|wget|git|npm|npx|pip|python3?|node|zip|tar|ssh|scp|rsync)\s/u;
 
@@ -532,8 +503,6 @@ export function shardPrompt(skeleton, files, excerpts = null) {
   ].join('\n');
 }
 
-// The rest run: the files no source shard sees, by name, with the text of the few that say how the
-// repo is built, packaged, checked in CI and deployed.
 export function restPrompt(skeleton, listing, excerpts = []) {
   const bodies =
     excerpts.length > 0
@@ -614,7 +583,6 @@ export function topPrompt(merged) {
   ].join('\n');
 }
 
-// Folds each group of the same areas into its first: the others' files move to it and they are removed.
 export function mergeAreas(merged, groups) {
   const byId = new Map(merged.areas.map((a) => [a.id, a]));
   const gone = new Set();
@@ -634,7 +602,6 @@ export function mergeAreas(merged, groups) {
   return { ...merged, areas: merged.areas.filter((a) => !gone.has(a.id)) };
 }
 
-// Runs fn over items, at most size at a time, and keeps the answers in item order.
 function pool(items, size, fn) {
   const out = Array.from({ length: items.length });
   let next = 0;
@@ -647,7 +614,6 @@ function pool(items, size, fn) {
   return Promise.all(Array.from({ length: Math.min(size, items.length) }, lane)).then(() => out);
 }
 
-// The whole arm: skeleton, shards in parallel, merge, one retry shard for files no shard placed, top run.
 export async function shardMap({
   root,
   tracked,
@@ -703,7 +669,6 @@ export async function shardMap({
     pool(skeleton.shards, parallel, (files, at) => timed(`shard ${at + 1}`, shardModel, ask(files), SHARD_SCHEMA)),
     restRun(),
   ]);
-  // Source answers come first, so a source file stays in the area its shard gave it.
   let merged = mergeShards([...answers, restAnswer], tracked);
   const retried = merged.unplaced.length;
   if (retried > 0) {

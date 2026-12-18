@@ -11,8 +11,6 @@ import { shardMap } from './webui-codebase-shards.mjs';
 
 const SKILL = 'map-codebase';
 const MODES = new Set(['first', 'update']);
-// How a first map is written: one tier3 run, or the shard arm (tier1 shards, a tier2 top run, then up
-// to REPAIRS tier1 Update runs), which passed the held-out draw (docs/studies/cheap-map.md).
 const WAYS = new Set(['single', 'shards']);
 const REPAIRS = 2;
 const TIMEOUT_MS = 20 * 60e3;
@@ -140,7 +138,6 @@ const gapsOf = (text, tracked) => ({
   gone: goneOf(text, tracked),
 });
 
-// The shard arm: the shard runs place every file, then Update runs on tier1 place what they missed.
 async function shardsAnswer({ root, cfg, run, tracked, record }) {
   record.model('tier1');
   record.step('agent');
@@ -163,7 +160,6 @@ async function shardsAnswer({ root, cfg, run, tracked, record }) {
   return repair({ root, cfg, run, tracked, record }, { map: shards.map, cost: shards.costUsd }, 0);
 }
 
-// Each repair round reads the map the last one left, so the rounds run one after another.
 async function repair(context, answer, round) {
   const { root, cfg, run, tracked, record } = context;
   const { unmapped, gone } = gapsOf(answer.map, tracked);
