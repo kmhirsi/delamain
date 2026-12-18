@@ -1,0 +1,35 @@
+{
+  "repo": "httpie",
+  "head": "5b604c3",
+  "written": "2026-12-17",
+  "stratum": "dev",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC"],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Python package", "Release binary", "Command"],
+    "languages": ["Python"],
+    "about": "HTTPie, a command-line HTTP client with readable output for testing and debugging APIs.",
+    "evidence": {
+      "kind": ["README.md"],
+      "os": [".github/workflows/tests.yml"],
+      "ships": ["setup.cfg", ".github/workflows/release-linux-standalone.yml"],
+      "languages": ["httpie/__main__.py"]
+    }
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["httpie/__main__.py"], ["httpie/manager/__main__.py"]],
+    "outside": [["HTTP servers", "HTTP", "requests", "network"], ["packages.httpie.io", "update check"], ["pip"]]
+  }
+}

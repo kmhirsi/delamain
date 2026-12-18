@@ -1,0 +1,432 @@
+{
+  "seed": "delamain-2026-12-17",
+  "firmware": [
+    {
+      "repo": "RadioFoundry/RadioFoundry",
+      "drop": null
+    },
+    {
+      "repo": "w1ne/labwired-core",
+      "drop": "over 5000 tracked files (22476)"
+    },
+    {
+      "repo": "meshtastic/protobufs",
+      "drop": null
+    },
+    {
+      "repo": "RepriseOS/repriseos",
+      "drop": null
+    },
+    {
+      "repo": "va3bpf/OpenDMR",
+      "drop": null
+    },
+    {
+      "repo": "thesofproject/sof",
+      "drop": null
+    },
+    {
+      "repo": "mytechnotalent/Embedded-Hacking",
+      "drop": null
+    },
+    {
+      "repo": "arendst/Tasmota-firmware",
+      "drop": null
+    },
+    {
+      "repo": "skizzophrenic/SquachWatch-CYD",
+      "drop": null
+    },
+    {
+      "repo": "indecenti/NucleoOs",
+      "drop": "over 5000 tracked files (9003)"
+    },
+    {
+      "repo": "OpenIPC/builder",
+      "drop": null
+    },
+    {
+      "repo": "MehaanM/Operation-Phantom32",
+      "drop": null
+    },
+    {
+      "repo": "iampaulc/open-camera-firmware",
+      "drop": null
+    },
+    {
+      "repo": "rustsbi/rustsbi",
+      "drop": null
+    },
+    {
+      "repo": "AlphaPrism-dev/prism-research",
+      "drop": "over 5000 tracked files (11189)"
+    },
+    {
+      "repo": "elekloader/elekloader",
+      "drop": null
+    },
+    {
+      "repo": "SynthstromAudible/DelugeFirmware",
+      "drop": null
+    },
+    {
+      "repo": "microsoft/mu_basecore",
+      "drop": "over 5000 tracked files (8421)"
+    },
+    {
+      "repo": "wolfSSL/wolfBoot",
+      "drop": null
+    },
+    {
+      "repo": "Jason2866/Tasmota-specials",
+      "drop": null
+    },
+    {
+      "repo": "DavidClawson/OpenScope-2C53T",
+      "drop": null
+    },
+    {
+      "repo": "tasmota/install",
+      "drop": null
+    },
+    {
+      "repo": "Zeloksa/Cardputer-ADV-CSI-Radar",
+      "drop": null
+    },
+    {
+      "repo": "attify/firmware-analysis-toolkit",
+      "drop": null
+    },
+    {
+      "repo": "luke-jr/bfgminer",
+      "drop": null
+    },
+    {
+      "repo": "paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware",
+      "drop": null
+    },
+    {
+      "repo": "google/wasefire",
+      "drop": null
+    },
+    {
+      "repo": "FreshTomato-Project/freshtomato-arm",
+      "drop": "over 5000 tracked files (tree truncated)"
+    },
+    {
+      "repo": "jnilo1/rtl8196e-gateway",
+      "drop": null
+    },
+    {
+      "repo": "sambanks/octabam",
+      "drop": null
+    },
+    {
+      "repo": "Haykal260304/3utools-pro",
+      "drop": null
+    },
+    {
+      "repo": "nanoframework/nf-interpreter",
+      "drop": null
+    },
+    {
+      "repo": "trezor/trezor-firmware",
+      "drop": "over 5000 tracked files (5776)"
+    },
+    {
+      "repo": "roleoroleo/yi-hack-MStar",
+      "drop": null
+    },
+    {
+      "repo": "HuskerMinion/techo5",
+      "drop": "over 5000 tracked files (5156)"
+    },
+    {
+      "repo": "Bartixxx32/OnePlus-antirollchecker",
+      "drop": null
+    },
+    {
+      "repo": "roboninecom/STS32XX-Firmware",
+      "drop": null
+    },
+    {
+      "repo": "intel/compile-time-init-build",
+      "drop": null
+    },
+    {
+      "repo": "HuskerMinion/techo5-dot",
+      "drop": null
+    },
+    {
+      "repo": "WOA-Project/mu_andromeda_platforms",
+      "drop": null
+    },
+    {
+      "repo": "prusa3d/Prusa-Firmware-Buddy",
+      "drop": "over 5000 tracked files (18872)"
+    },
+    {
+      "repo": "Sichroteph/YACP",
+      "drop": "over 5000 tracked files (5759)"
+    },
+    {
+      "repo": "BasilSkyWalk/echopod",
+      "drop": null
+    },
+    {
+      "repo": "FutureProofHomes/Satellite1-ESPHome",
+      "drop": null
+    },
+    {
+      "repo": "bve/OpenOSC",
+      "drop": null
+    },
+    {
+      "repo": "Rompass/openc6-bios",
+      "drop": null
+    },
+    {
+      "repo": "OpenRTX/OpenRTX",
+      "drop": null
+    },
+    {
+      "repo": "ghzserg/zmod",
+      "drop": null
+    },
+    {
+      "repo": "OpenDevicePartnership/patina",
+      "drop": null
+    },
+    {
+      "repo": "rmk-rs/rmk",
+      "drop": null
+    }
+  ],
+  "kernel": [
+    {
+      "repo": "weston-embedded/uC-OS3",
+      "drop": null
+    },
+    {
+      "repo": "gma1k/podtrace",
+      "drop": null
+    },
+    {
+      "repo": "rizonesoft/impossible-os",
+      "drop": null
+    },
+    {
+      "repo": "DeanoBurrito/northport",
+      "drop": null
+    },
+    {
+      "repo": "luainkernel/lunatik",
+      "drop": null
+    },
+    {
+      "repo": "rzxvx/Project-Cascadia",
+      "drop": null
+    },
+    {
+      "repo": "PRoX2011/x16-PRos",
+      "drop": null
+    },
+    {
+      "repo": "0x650/Polaris",
+      "drop": null
+    },
+    {
+      "repo": "hermit-os/kernel",
+      "drop": null
+    },
+    {
+      "repo": "IntelLabs/kAFL",
+      "drop": null
+    },
+    {
+      "repo": "zhenruyan/WSL-libre-linux-kernel",
+      "drop": null
+    },
+    {
+      "repo": "microsoft/BuildXL",
+      "drop": "over 5000 tracked files (10230)"
+    },
+    {
+      "repo": "pok-kernel/pok",
+      "drop": null
+    },
+    {
+      "repo": "Rouyashiki/Kasumi",
+      "drop": null
+    },
+    {
+      "repo": "ghaerr/elks",
+      "drop": null
+    },
+    {
+      "repo": "DecapodLabs/decapod",
+      "drop": null
+    },
+    {
+      "repo": "sasdallas/Ethereal",
+      "drop": null
+    },
+    {
+      "repo": "phoenix-rtos/phoenix-rtos-kernel",
+      "drop": null
+    },
+    {
+      "repo": "exein-io/pulsar",
+      "drop": null
+    },
+    {
+      "repo": "dplanitzer/Serena",
+      "drop": null
+    },
+    {
+      "repo": "prometheus/procfs",
+      "drop": null
+    },
+    {
+      "repo": "armbian/linux-rockchip",
+      "drop": "over 5000 tracked files (tree truncated)"
+    },
+    {
+      "repo": "Kookiejarz/Auto_XDP",
+      "drop": null
+    },
+    {
+      "repo": "iopsystems/rezolus",
+      "drop": null
+    },
+    {
+      "repo": "nullptr-t-oss/Dragonw1nd-Kernels",
+      "drop": null
+    },
+    {
+      "repo": "tabemann/zeptoforth",
+      "drop": null
+    },
+    {
+      "repo": "CachyOS/kernel-patches",
+      "drop": null
+    },
+    {
+      "repo": "Rouyashiki/YukiZygisk",
+      "drop": null
+    },
+    {
+      "repo": "KSwordDEV/KSword",
+      "drop": "over 5000 tracked files (22419)"
+    },
+    {
+      "repo": "bcoles/kasld",
+      "drop": null
+    },
+    {
+      "repo": "Sky-zixin-yucai/Aevum",
+      "drop": null
+    },
+    {
+      "repo": "Valthrun/valthrun-cs2",
+      "drop": null
+    },
+    {
+      "repo": "CachyOS/copr-linux-cachyos",
+      "drop": null
+    },
+    {
+      "repo": "frank-w/BPI-Router-Linux",
+      "drop": "over 5000 tracked files (tree truncated)"
+    },
+    {
+      "repo": "KolibriOS/kolibrios",
+      "drop": "mirror"
+    },
+    {
+      "repo": "frednora/gramado",
+      "drop": null
+    },
+    {
+      "repo": "0Nera/SynapseOS",
+      "drop": "docs-only (0 source files, 2 of 2 docs)"
+    },
+    {
+      "repo": "zinnia-os/zinnia",
+      "drop": null
+    },
+    {
+      "repo": "Meulengracht/MollenOS",
+      "drop": "over 5000 tracked files (8058)"
+    },
+    {
+      "repo": "embox/embox",
+      "drop": "over 5000 tracked files (8612)"
+    },
+    {
+      "repo": "kubernetes-sigs/kernel-module-management",
+      "drop": null
+    },
+    {
+      "repo": "Supercip971/WingOS",
+      "drop": null
+    },
+    {
+      "repo": "jgarzik/hk",
+      "drop": null
+    },
+    {
+      "repo": "Numbersf/Action-Build",
+      "drop": null
+    },
+    {
+      "repo": "carloslack/KoviD",
+      "drop": null
+    },
+    {
+      "repo": "maxsteeel/nomount",
+      "drop": null
+    },
+    {
+      "repo": "mikaku/Fiwix",
+      "drop": null
+    },
+    {
+      "repo": "dabao1955/kernel_build_action",
+      "drop": null
+    },
+    {
+      "repo": "NeverSight/NeverC",
+      "drop": "over 5000 tracked files (23064)"
+    },
+    {
+      "repo": "weston-embedded/uC-OS2",
+      "drop": null
+    }
+  ],
+  "picks": [
+    {
+      "stratum": "C",
+      "kind": "Firmware",
+      "repo": "RadioFoundry/RadioFoundry",
+      "why": "first in order; its Makefile builds a .bin image per board (boards/: 14 radios)"
+    },
+    {
+      "stratum": "C",
+      "kind": "Operating system kernel",
+      "repo": "rizonesoft/impossible-os",
+      "why": "third in order; its Makefile builds a UEFI kernel image with a qemu-system-x86_64 run target",
+      "skipped": [
+        {
+          "repo": "weston-embedded/uC-OS3",
+          "why": "RTOS kernel source with CPU ports but no board startup or image build: it does not boot on its own"
+        },
+        {
+          "repo": "gma1k/podtrace",
+          "why": "an eBPF observability tool for Kubernetes, not a kernel"
+        }
+      ]
+    }
+  ],
+  "picked": "Read from each repo build files, not by running a build: the host has no cross toolchain or QEMU."
+}

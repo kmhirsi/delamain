@@ -1,0 +1,516 @@
+{
+  "args": [
+    "--language",
+    "TypeScript",
+    "--stars",
+    "100..2000",
+    "--archived=false",
+    "--sort",
+    "updated",
+    "--limit",
+    "50"
+  ],
+  "at": "2026-12-17T18:32:21.672Z",
+  "rows": [
+    {
+      "createdAt": "2026-08-03T10:25:30Z",
+      "defaultBranch": "master",
+      "description": "Self-hosted restaurant POS with tables, kitchen display, reservations, QR ordering, loyalty and local-network operation.",
+      "fullName": "Raktim94/orderrestro",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 70012,
+      "stargazersCount": 342
+    },
+    {
+      "createdAt": "2026-12-14T16:35:31Z",
+      "defaultBranch": "main",
+      "description": "🎬 Open-source Higgsfield & LibTV alternative — 200+ viral short drama & motion comic templates with 1-click remixable workflows. 🤖 Built for 20+ coding agents (Claude Code, Codex, DeepSeek) with $0 local & 1/10-cost models. 🌍 Ship 1M-view & $100K dramas on ReelShort, DramaBox, ShortMax, PineDrama, 红果 & TikTok.",
+      "fullName": "nexu-io/opentv",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 125389,
+      "stargazersCount": 961
+    },
+    {
+      "createdAt": "2022-03-29T11:51:40Z",
+      "defaultBranch": "develop",
+      "description": "🐮 CowSwap: First CoW Protocol UI",
+      "fullName": "cowprotocol/cowswap",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 237409,
+      "stargazersCount": 194
+    },
+    {
+      "createdAt": "2026-03-13T12:01:48Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted JMAP webmail for Stalwart Mail Server. Mail, calendar, contacts, and files in one client.",
+      "fullName": "bulwarkmail/webmail",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 129684,
+      "stargazersCount": 1726
+    },
+    {
+      "createdAt": "2026-10-21T10:41:55Z",
+      "defaultBranch": "dev",
+      "description": "gugu connects your agents and your people: sharing context, handing off work, thinking together.",
+      "fullName": "GUYI-AI/gugu",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 366539,
+      "stargazersCount": 505
+    },
+    {
+      "createdAt": "2026-07-20T00:17:45Z",
+      "defaultBranch": "main",
+      "description": "Collective intelligence engine coordinating 100,000+ models through 30+ strategies across 240+ providers, with verifiable results and a full decision audit trail on every request.",
+      "fullName": "ailinone/collective-intelligence",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 37839,
+      "stargazersCount": 238
+    },
+    {
+      "createdAt": "2026-01-16T06:32:19Z",
+      "defaultBranch": "main",
+      "description": "World's first fully integrated and fully Automated Kubernetes management and orchestration solution",
+      "fullName": "kubestellar/console",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 536710,
+      "stargazersCount": 158
+    },
+    {
+      "createdAt": "2024-05-30T23:48:00Z",
+      "defaultBranch": "main",
+      "description": "Library for built-in auth",
+      "fullName": "convex/convex-auth",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 13260,
+      "stargazersCount": 198
+    },
+    {
+      "createdAt": "2025-11-23T14:10:40Z",
+      "defaultBranch": "main",
+      "description": "Knowledge first. Model second. Verify before we seal. HiveMind // SEAR — portable EMU memory, a local model on a leash, and a signed regula_core ledger. A CETI family chamber from Darknet.ca Labs.",
+      "fullName": "virtuehearts/HiveMind",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2116,
+      "stargazersCount": 150
+    },
+    {
+      "createdAt": "2019-11-10T17:22:34Z",
+      "defaultBranch": "master",
+      "description": "A modern SCORM JavaScript runtime library.",
+      "fullName": "jcputney/scorm-again",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 93646,
+      "stargazersCount": 371
+    },
+    {
+      "createdAt": "2026-06-27T16:16:03Z",
+      "defaultBranch": "main",
+      "description": "Open-source local visual editor for Vite (React, Vue, Svelte, Astro, HTML) & Next.js. Edit live UI and Tailwind CSS visually, write splice-only AST diffs to source, with an 18-tool MCP server for Claude Code & Cursor.",
+      "fullName": "SrivarsanK/Glide",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 19698,
+      "stargazersCount": 249
+    },
+    {
+      "createdAt": "2026-10-02T00:15:12Z",
+      "defaultBranch": "main",
+      "description": "Selbst gehostete Buchhaltung für Freiberufler, Selbstständige, Kleinunternehmer, GmbH und UG: E-Rechnung (ZUGFeRD, XRechnung), Belege, Bankabgleich, EÜR oder Bilanz, E-Bilanz und Steuererklärungen an ELSTER. Für die GoBD gebaut, DATEV-Export. Open-Source-Alternative zu Lexware Office (lexoffice) und sevDesk. Docker-Image für den eigenen Server.",
+      "fullName": "Speicherstadt/haben",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 124379,
+      "stargazersCount": 1007
+    },
+    {
+      "createdAt": "2026-12-09T11:25:47Z",
+      "defaultBranch": "main",
+      "description": "CorpDock (企坞) — 面向中小企业的轻量开源企业级 AI Agent 工作台｜2C4G 单机 Docker 3分钟部署 · 飞书/钉钉/企微三端融合 · 多模型/Ollama · 79% KV缓存 · 10接口可插拔 · 通用HITL审批 | Self-Hosted Enterprise AI Agent",
+      "fullName": "corpdock-ai/corpdock",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 12493,
+      "stargazersCount": 192
+    },
+    {
+      "createdAt": "2024-05-11T20:19:01Z",
+      "defaultBranch": "main",
+      "description": "Traycer: Nerve Center for Agentic Coding",
+      "fullName": "traycerai/traycer",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 358827,
+      "stargazersCount": 1906
+    },
+    {
+      "createdAt": "2026-11-12T13:05:27Z",
+      "defaultBranch": "main",
+      "description": "AI Connect, TensorPass's open source SDK, runs a site's AI chat, a search bar that answers or an AI mode on each visitor's own ChatGPT, Claude, Gemini or OpenRouter account. Visitors connect with the AI Wallet extension or the TensorPass app for iPhone and iPad. The SDK works with React, Web Components, MCP and OpenAI, Anthropic and Vercel AI SDKs.",
+      "fullName": "tensorpass/aiconnect",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2045,
+      "stargazersCount": 309
+    },
+    {
+      "createdAt": "2026-03-01T18:56:54Z",
+      "defaultBranch": "main",
+      "description": "AI coding harness for desktop, terminal and CI. Maps your repo, edits code by symbol through AST and LSP, then runs your checks. Any model or the plan you already pay for. Get it at https://empryo.com",
+      "fullName": "proxysoul/Empryo",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 159265,
+      "stargazersCount": 1686
+    },
+    {
+      "createdAt": "2019-10-31T04:35:01Z",
+      "defaultBranch": "main",
+      "description": "An engine for symbolic manipulation and numeric evaluation of math formulas expressed with MathJSON",
+      "fullName": "cortex-js/compute-engine",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 202169,
+      "stargazersCount": 495
+    },
+    {
+      "createdAt": "2024-10-01T13:31:10Z",
+      "defaultBranch": "main",
+      "description": "Protect what matters most",
+      "fullName": "superbacked/superbacked",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 35976,
+      "stargazersCount": 403
+    },
+    {
+      "createdAt": "2026-07-24T02:17:34Z",
+      "defaultBranch": "main",
+      "description": "The open-source, multi-agent alternative to Claude Tag.  @ any agent, wherever work happens, they work alongside your team, learning as they go.",
+      "fullName": "agentconnect-md/agentconnect",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 115234,
+      "stargazersCount": 1579
+    },
+    {
+      "createdAt": "2023-09-11T04:08:12Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "isaacs/tshy",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1577,
+      "stargazersCount": 1041
+    },
+    {
+      "createdAt": "2026-01-26T13:45:22Z",
+      "defaultBranch": "main",
+      "description": "Fluux Messenger: A fast, modern, cross-platform XMPP client for communities and organizations.",
+      "fullName": "processone/fluux-messenger",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 318227,
+      "stargazersCount": 463
+    },
+    {
+      "createdAt": "2023-02-06T07:58:29Z",
+      "defaultBranch": "main",
+      "description": "📦 InBrowser.App is a project to build and collect web apps that fully run in the browser without backend servers.",
+      "fullName": "InBrowserApp/InBrowserApp",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 316125,
+      "stargazersCount": 359
+    },
+    {
+      "createdAt": "2026-12-10T07:24:56Z",
+      "defaultBranch": "main",
+      "description": "Next-generation open-source framework for long-running, self-improving autonomous AI agents and agent teams (Apache-2.0)",
+      "fullName": "future-agi/omega",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 119007,
+      "stargazersCount": 1804
+    },
+    {
+      "createdAt": "2026-10-01T14:47:05Z",
+      "defaultBranch": "main",
+      "description": "Turn mobile apps into agent-ready data. Scrape, crawl and interact with mobile app data on iOS and Android devices.",
+      "fullName": "lusor-ai/lusor",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5884,
+      "stargazersCount": 256
+    },
+    {
+      "createdAt": "2025-10-17T20:26:49Z",
+      "defaultBranch": "main",
+      "description": "Use Poe to power your favorite coding agents (Claude Code, Codex, OpenCode, etc). No need for multiple subscriptions.",
+      "fullName": "poe-platform/poe-code",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2073801,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2020-04-03T14:24:03Z",
+      "defaultBranch": "main",
+      "description": "GitHub Action to run Renovate self-hosted",
+      "fullName": "renovatebot/github-action",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 21412,
+      "stargazersCount": 571
+    },
+    {
+      "createdAt": "2026-10-10T13:53:40Z",
+      "defaultBranch": "goat2",
+      "description": "Run Claude Code, Codex, Cursor and other AI agents across your computers from one desktop or mobile app.",
+      "fullName": "goat-si/goat",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2213006,
+      "stargazersCount": 219
+    },
+    {
+      "createdAt": "2011-09-23T20:57:35Z",
+      "defaultBranch": "main",
+      "description": "The MongoDB Documentation Project Source.",
+      "fullName": "mongodb/docs",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1014883,
+      "stargazersCount": 780
+    },
+    {
+      "createdAt": "2023-08-25T14:13:15Z",
+      "defaultBranch": "main",
+      "description": "The artifact layer for any agent: what your AI writes, checked against your files. A free, open-source desktop app for macOS, Windows and Linux. Connect Claude Code or another agent, or use your ChatGPT plan, your own key or a local model. Your files in one Library, sorted and searchable, with your meetings.",
+      "fullName": "IncarnaMind/IncarnaMind",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 316482,
+      "stargazersCount": 862
+    },
+    {
+      "createdAt": "2026-02-12T00:41:43Z",
+      "defaultBranch": "main",
+      "description": "Opensteer turns your computer into an AI agent workstation that you can control from anywhere.",
+      "fullName": "steerlabs/opensteer",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 109973,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2026-04-07T17:09:11Z",
+      "defaultBranch": "main",
+      "description": "A self-evolving personal OS",
+      "fullName": "equinai/equin",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 203234,
+      "stargazersCount": 249
+    },
+    {
+      "createdAt": "2026-10-20T19:01:37Z",
+      "defaultBranch": "main",
+      "description": "Outlayr: open source expense tracker and budget app for iPhone, Android and the web. Track spending, budgets, subscriptions and debts. Local-first, built with Expo, TanStack Start and Convex.",
+      "fullName": "tryoutlayr/outlayr",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 870293,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2017-05-02T14:42:01Z",
+      "defaultBranch": "master",
+      "description": "TrueNAS UI",
+      "fullName": "truenas/webui",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 481951,
+      "stargazersCount": 553
+    },
+    {
+      "createdAt": "2024-11-20T16:18:51Z",
+      "defaultBranch": "dev",
+      "description": "Blazing fast AI coding",
+      "fullName": "CodeWebChat/CWC",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 71484,
+      "stargazersCount": 1409
+    },
+    {
+      "createdAt": "2026-05-23T06:02:30Z",
+      "defaultBranch": "main",
+      "description": "The AI workspace where teams share agents, skills and automations that the whole company builds on.",
+      "fullName": "ahmadrosid/nakama",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 52710,
+      "stargazersCount": 889
+    },
+    {
+      "createdAt": "2026-05-31T12:40:24Z",
+      "defaultBranch": "main",
+      "description": "PiDeck 是一个开源的桌面工作台，用于在本地项目目录中统一管理 PI | DSH | ACP Agent 会话，并支持导入 Codex、Claude 本地会话以便统一浏览和恢复。支持多项目工作区、会话历史、Git 集成、内置终端、模型配置和插件管理，基于 Electron 构建。",
+      "fullName": "ayuayue/PiDeck",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 174195,
+      "stargazersCount": 1287
+    },
+    {
+      "createdAt": "2026-12-16T19:32:11Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted invoicing and accounting software for Freshbooks refugees ",
+      "fullName": "wesbos/freshbos",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 15964,
+      "stargazersCount": 256
+    },
+    {
+      "createdAt": "2026-04-02T14:59:02Z",
+      "defaultBranch": "main",
+      "description": "Open-source construction ERP - BOQ, PDF/CAD/BIM takeoff, AI cost matching, 293 guided cases. 120,000+ priced positions, 44 languages, 190+ modules, cost data for 40+ markets. AGPL-3.0. pip install openconstructionerp",
+      "fullName": "datadrivenconstruction/OpenConstructionERP",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 8795784,
+      "stargazersCount": 1691
+    },
+    {
+      "createdAt": "2022-11-08T03:42:36Z",
+      "defaultBranch": "main",
+      "description": "A Visual Studio Code extension with support for the Ruff linter.",
+      "fullName": "astral-sh/ruff-vscode",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3470,
+      "stargazersCount": 1689
+    },
+    {
+      "createdAt": "2024-03-23T14:22:12Z",
+      "defaultBranch": "main",
+      "description": "Sync TRaSH Guides + custom configs with Sonarr/Radarr",
+      "fullName": "raydak-labs/configarr",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4277,
+      "stargazersCount": 689
+    },
+    {
+      "createdAt": "2026-08-07T02:09:16Z",
+      "defaultBranch": "main",
+      "description": "Share coding agents with your team on phone and desktop",
+      "fullName": "LodyAI/Lody",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 321131,
+      "stargazersCount": 1954
+    },
+    {
+      "createdAt": "2025-09-17T23:09:23Z",
+      "defaultBranch": "main",
+      "description": "OpenAI Guardrails - TypeScript / JavaScript",
+      "fullName": "openai/openai-guardrails-js",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4729,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2023-08-17T22:41:14Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "dydxprotocol/v4-web",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 95943,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2025-12-19T18:59:13Z",
+      "defaultBranch": "main",
+      "description": "Your Company Agentic Operating System",
+      "fullName": "desplega-ai/agent-swarm",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 331189,
+      "stargazersCount": 1227
+    },
+    {
+      "createdAt": "2014-03-24T01:40:37Z",
+      "defaultBranch": "main",
+      "description": "typescript psp emulator https://jspspemu.soywiz.com/",
+      "fullName": "soywiz/jspspemu",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 55976,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2026-02-22T19:46:32Z",
+      "defaultBranch": "main",
+      "description": "An agentic development environment for AI coding agents",
+      "fullName": "Kangentic/kangentic",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 106197,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2025-05-06T12:17:41Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "joybro/obsidian-similar-notes",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3019,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2026-11-03T06:13:33Z",
+      "defaultBranch": "main",
+      "description": "Headless UI components and a full-stack web framework for Bun. One core each, with a thin layer for React, Vue, Svelte, Angular, Solid and HTML.",
+      "fullName": "productdevbook/hamur",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 46615,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2019-08-11T22:31:43Z",
+      "defaultBranch": "main",
+      "description": "Audius apps monorepo - web / react native / typescript sdk",
+      "fullName": "AudiusProject/apps",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 792723,
+      "stargazersCount": 624
+    },
+    {
+      "createdAt": "2026-04-08T11:00:40Z",
+      "defaultBranch": "develop",
+      "description": "AI csapatod, ami fut amíg te alszol.",
+      "fullName": "Szotasz/marveen",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 75244,
+      "stargazersCount": 163
+    }
+  ]
+}

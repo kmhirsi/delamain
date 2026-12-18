@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Python", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:32:28.534Z",
+  "rows": [
+    {
+      "createdAt": "2026-01-19T23:06:18Z",
+      "defaultBranch": "main",
+      "description": "AI agents that know you and your work, in a chat app anyone can use. Open source, any model, self-host or hosted.",
+      "fullName": "mindroom-ai/mindroom",
+      "isFork": false,
+      "language": "Python",
+      "size": 311153,
+      "stargazersCount": 442
+    },
+    {
+      "createdAt": "2026-05-19T16:06:44Z",
+      "defaultBranch": "main",
+      "description": "Agentic Resource Discovery (ARD) specification",
+      "fullName": "ards-project/ard-spec",
+      "isFork": false,
+      "language": "Python",
+      "size": 1584,
+      "stargazersCount": 530
+    },
+    {
+      "createdAt": "2025-11-07T22:55:44Z",
+      "defaultBranch": "main",
+      "description": "Shared capture infrastructure for teleoperation and egocentric data.",
+      "fullName": "NVIDIA/IsaacCapture",
+      "isFork": false,
+      "language": "Python",
+      "size": 505072,
+      "stargazersCount": 469
+    },
+    {
+      "createdAt": "2026-02-17T20:02:53Z",
+      "defaultBranch": "main",
+      "description": "A collection of skills and MCP systems to enable users of CLI, VSCode, Claude to operate over Microsoft Fabric",
+      "fullName": "microsoft/skills-for-fabric",
+      "isFork": false,
+      "language": "Python",
+      "size": 3987,
+      "stargazersCount": 1439
+    },
+    {
+      "createdAt": "2026-10-30T09:02:48Z",
+      "defaultBranch": "main",
+      "description": "一键部署央视频docker版本",
+      "fullName": "tmxk2020/ysp-live",
+      "isFork": false,
+      "language": "Python",
+      "size": 1114,
+      "stargazersCount": 266
+    },
+    {
+      "createdAt": "2026-05-27T22:07:15Z",
+      "defaultBranch": "main",
+      "description": "Free HTTP, HTTPS, SOCKS4 & SOCKS5 proxy list. ~22k proxies across 90+ countries, refreshed every 5 minutes from the ProxyScrape v4 API. TXT, JSON & CSV.",
+      "fullName": "ProxyScrape/free-proxy-list",
+      "isFork": false,
+      "language": "Python",
+      "size": 27687641,
+      "stargazersCount": 266
+    },
+    {
+      "createdAt": "2025-08-31T16:20:38Z",
+      "defaultBranch": "main",
+      "description": "A community database for the problems on the erdosproblems.com site",
+      "fullName": "teorth/erdosproblems",
+      "isFork": false,
+      "language": "Python",
+      "size": 23130,
+      "stargazersCount": 900
+    },
+    {
+      "createdAt": "2026-03-24T16:24:14Z",
+      "defaultBranch": "main",
+      "description": "Open-Source Intelligent Command Layer",
+      "fullName": "AVADSA25/codec",
+      "isFork": false,
+      "language": "Python",
+      "size": 63433,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2026-11-17T19:38:08Z",
+      "defaultBranch": "main",
+      "description": "nativeps5",
+      "fullName": "computerguy526/nativeps5",
+      "isFork": false,
+      "language": "Python",
+      "size": 6521,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2026-07-13T12:07:57Z",
+      "defaultBranch": "master",
+      "description": "Open-source code intelligence for AI agents and PR review. Scans a repo into evidence-backed context: dependency graph, change impact, vulnerabilities, secrets. MCP server, GitHub Action and live dashboard. AGPL-3.0.",
+      "fullName": "Aletheore/Aletheore",
+      "isFork": false,
+      "language": "Python",
+      "size": 76130,
+      "stargazersCount": 761
+    },
+    {
+      "createdAt": "2024-03-17T17:25:28Z",
+      "defaultBranch": "main",
+      "description": "Simple, typed dependency-injection framework for Python",
+      "fullName": "modern-python/that-depends",
+      "isFork": false,
+      "language": "Python",
+      "size": 1280,
+      "stargazersCount": 252
+    },
+    {
+      "createdAt": "2014-09-26T20:08:26Z",
+      "defaultBranch": "main",
+      "description": "Spawns JupyterHub single user servers in Docker containers ",
+      "fullName": "jupyterhub/dockerspawner",
+      "isFork": false,
+      "language": "Python",
+      "size": 779,
+      "stargazersCount": 543
+    },
+    {
+      "createdAt": "2026-10-13T22:37:01Z",
+      "defaultBranch": "main",
+      "description": "Reverse Engineer any USB gadget: capture vendor-app traffic, infer the protocol with evidence, generate an open Python/libusb driver. CLI + MCP server.",
+      "fullName": "emirmrkaljevic/usb-rea",
+      "isFork": false,
+      "language": "Python",
+      "size": 1876,
+      "stargazersCount": 602
+    },
+    {
+      "createdAt": "2024-11-13T02:51:48Z",
+      "defaultBranch": "main",
+      "description": "Generate LUT for film emulation based on film datasheets.",
+      "fullName": "JanLohse/spectral_film_lut",
+      "isFork": false,
+      "language": "Python",
+      "size": 27075,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2022-03-24T11:48:24Z",
+      "defaultBranch": "main",
+      "description": "MOOSE (Multi-organ objective segmentation) a data-centric AI solution that generates multilabel organ segmentations to facilitate systemic TB whole-person research.The pipeline is based on nn-UNet and has the capability to segment 120 unique tissue classes from a whole-body 18F-FDG PET/CT image.",
+      "fullName": "ENHANCE-PET/MOOSE",
+      "isFork": false,
+      "language": "Python",
+      "size": 153898,
+      "stargazersCount": 356
+    },
+    {
+      "createdAt": "2026-10-26T14:27:09Z",
+      "defaultBranch": "main",
+      "description": "Free Telegram Proxy List — MTProto / MTProxy proxies, verified & auto-updated every 15 min. Each one relayed a real request to a Telegram datacenter 3× before publishing. Tap to connect: top100, FakeTLS, by country, JSON. For Iran, Russia & blocked networks. پروکسی تلگرام رایگان · прокси для телеграм бесплатно",
+      "fullName": "0xRadikal/Free-Telegram-Proxy",
+      "isFork": false,
+      "language": "Python",
+      "size": 4783,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2026-08-16T14:17:31Z",
+      "defaultBranch": "main",
+      "description": "Download years of statements, receipts, pay stubs and tax forms from 90+ banks, cards, employers, stores and utilities as PDFs, then turn them into spreadsheets. You sign in, and it only downloads, never paying a bill, moving money or changing a setting. Free, open source, no cloud. Windows, Mac, or a Docker server beside Paperless-ngx.",
+      "fullName": "rheeloaded/paperpull",
+      "isFork": false,
+      "language": "Python",
+      "size": 36071,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-10-15T14:27:55Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted alternative to Claude and ChatGPT Personal Finance. An AI agent that manages your budget and investments, and can place trades.",
+      "fullName": "open-net-worth-ai/open-net-worth",
+      "isFork": false,
+      "language": "Python",
+      "size": 48187,
+      "stargazersCount": 1076
+    },
+    {
+      "createdAt": "2026-12-10T06:37:54Z",
+      "defaultBranch": "main",
+      "description": "Free, login-free X toolkit for AI agents: read posts & comments, search X in 5 languages, track trends & hot lists. No API key, no cookies — Python stdlib only.",
+      "fullName": "Jonnyhlkw/muse-xkit",
+      "isFork": false,
+      "language": "Python",
+      "size": 580,
+      "stargazersCount": 480
+    },
+    {
+      "createdAt": "2026-01-09T19:41:47Z",
+      "defaultBranch": "main",
+      "description": "The open-source AI agent control plane and software factory: govern every tool and model call.",
+      "fullName": "preloop/preloop",
+      "isFork": false,
+      "language": "Python",
+      "size": 280013,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2026-07-20T13:57:11Z",
+      "defaultBranch": "main",
+      "description": "Open-source Dreamer world-model implementation in JAX",
+      "fullName": "next-state/open-dreamer",
+      "isFork": false,
+      "language": "Python",
+      "size": 99298,
+      "stargazersCount": 400
+    },
+    {
+      "createdAt": "2026-08-17T12:53:50Z",
+      "defaultBranch": "master",
+      "description": "Your AI work partner. Mail, chats and tickets become one list in the right order; your agents do the work, and nothing goes out until you approve. Free, open source, runs on your computer.",
+      "fullName": "ldbumble/taskuary",
+      "isFork": false,
+      "language": "Python",
+      "size": 1804685,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2026-07-02T11:04:23Z",
+      "defaultBranch": "main",
+      "description": "A local emulator for enterprise SaaS APIs — Slack, Gmail, Google Drive, GitHub, Jira, Notion, S3 and more — with the real response shapes, pagination, auth and per-document ACLs, over a corpus you supply.",
+      "fullName": "brekkylab/backlot",
+      "isFork": false,
+      "language": "Python",
+      "size": 30229,
+      "stargazersCount": 232
+    },
+    {
+      "createdAt": "2026-03-30T09:04:43Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted OSINT platform. Point it at a domain, IP, email, phone or username and 26 modules run in parallel: WHOIS, DNS, threat intel, breaches, username search. One dashboard, an exposure score, an entity graph, HTML and PDF reports.",
+      "fullName": "NovaCode37/Prism-platform",
+      "isFork": false,
+      "language": "Python",
+      "size": 17662,
+      "stargazersCount": 247
+    },
+    {
+      "createdAt": "2026-02-19T17:32:47Z",
+      "defaultBranch": "main",
+      "description": "An AI agent that claws through your network",
+      "fullName": "automateyournetwork/netclaw",
+      "isFork": false,
+      "language": "Python",
+      "size": 96289,
+      "stargazersCount": 747
+    },
+    {
+      "createdAt": "2020-06-12T08:25:50Z",
+      "defaultBranch": "master",
+      "description": "A humble and fast security-oriented HTTP headers analyzer.",
+      "fullName": "rfc-st/humble",
+      "isFork": false,
+      "language": "Python",
+      "size": 46149,
+      "stargazersCount": 386
+    },
+    {
+      "createdAt": "2017-05-05T07:30:37Z",
+      "defaultBranch": "master",
+      "description": "🔆 Programmatically control Mac keyboard & display brightness, accelerometer & gyro, lid angle, ambient brightness, fan speed, microphone, speaker, and more like modular synth components connected by shell piping.",
+      "fullName": "pirate/mac-hardware-toys",
+      "isFork": false,
+      "language": "Python",
+      "size": 5661,
+      "stargazersCount": 330
+    },
+    {
+      "createdAt": "2025-08-23T20:34:39Z",
+      "defaultBranch": "main",
+      "description": "A clean, modular SDK for building AI agents with OpenHands V1.",
+      "fullName": "OpenHands/software-agent-sdk",
+      "isFork": false,
+      "language": "Python",
+      "size": 97674,
+      "stargazersCount": 1531
+    },
+    {
+      "createdAt": "2026-10-22T11:15:08Z",
+      "defaultBranch": "main",
+      "description": "Auto-updated tech internships in India from 160+ company career pages, with Telegram alerts. Serverless on GitHub Actions.",
+      "fullName": "Sarthzk/internship-tracker",
+      "isFork": false,
+      "language": "Python",
+      "size": 3985,
+      "stargazersCount": 228
+    },
+    {
+      "createdAt": "2023-10-13T02:50:44Z",
+      "defaultBranch": "main",
+      "description": "Open AI Operating System",
+      "fullName": "jupyter-naas/abi",
+      "isFork": false,
+      "language": "Python",
+      "size": 269091,
+      "stargazersCount": 180
+    },
+    {
+      "createdAt": "2026-04-17T16:59:59Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "databricks/unity-gateway",
+      "isFork": false,
+      "language": "Python",
+      "size": 50889,
+      "stargazersCount": 138
+    },
+    {
+      "createdAt": "2024-05-24T11:02:27Z",
+      "defaultBranch": "main",
+      "description": "Search public CVE proof-of-concept exploits from GitHub, Nuclei, ExploitDB, Metasploit and Vulhub, with CVSS, EPSS and CISA KEV context.",
+      "fullName": "0xMarcio/pocindex",
+      "isFork": false,
+      "language": "Python",
+      "size": 1747128,
+      "stargazersCount": 1627
+    },
+    {
+      "createdAt": "2020-09-25T16:54:41Z",
+      "defaultBranch": "main",
+      "description": "dbt adapter for DuckDB",
+      "fullName": "duckdb/dbt-duckdb",
+      "isFork": false,
+      "language": "Python",
+      "size": 2274,
+      "stargazersCount": 1380
+    },
+    {
+      "createdAt": "2026-03-23T22:14:25Z",
+      "defaultBranch": "main",
+      "description": "Run Inspect AI evals in the cloud",
+      "fullName": "METR/hawk",
+      "isFork": false,
+      "language": "Python",
+      "size": 172791,
+      "stargazersCount": 129
+    },
+    {
+      "createdAt": "2026-11-11T03:17:05Z",
+      "defaultBranch": "main",
+      "description": "第三方中间件组件手册：消息、搜索缓存、调度、SQL 同步、分布式日志、灰度发布、探针与容器构建。附 RocketMQ 事务消息实验。",
+      "fullName": "mengxiangsama/middleware-component-lab",
+      "isFork": false,
+      "language": "Python",
+      "size": 29945,
+      "stargazersCount": 335
+    },
+    {
+      "createdAt": "2024-02-16T12:03:53Z",
+      "defaultBranch": "main",
+      "description": "Educational Hub for Python Trading",
+      "fullName": "PFund-Software-Ltd/pytrade.org",
+      "isFork": false,
+      "language": "Python",
+      "size": 1572,
+      "stargazersCount": 240
+    },
+    {
+      "createdAt": "2025-04-21T18:41:43Z",
+      "defaultBranch": "main",
+      "description": "MCP servers & Graph API for the UniFi suite of applications, Network, Protect, and Access",
+      "fullName": "sirkirby/unifi-mcp",
+      "isFork": false,
+      "language": "Python",
+      "size": 20682,
+      "stargazersCount": 1304
+    },
+    {
+      "createdAt": "2022-06-08T18:29:18Z",
+      "defaultBranch": "main",
+      "description": "A curated collection of free and publicly available Open Source Threat Intelligence feeds, covering IP addresses, domains, URLs, file hashes, CVEs, and other Indicators of Compromise (IOCs) for threat hunting, detection, and security research.",
+      "fullName": "Bert-JanP/Open-Source-Threat-Intel-Feeds",
+      "isFork": false,
+      "language": "Python",
+      "size": 171,
+      "stargazersCount": 1019
+    },
+    {
+      "createdAt": "2026-05-03T16:34:24Z",
+      "defaultBranch": "main",
+      "description": "Langauge2Drive: Do Vision-Language-Action Models Really Follow the Instructions in Autonomous Driving?",
+      "fullName": "ZihanYou/Language2Drive",
+      "isFork": false,
+      "language": "Python",
+      "size": 881721,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2026-11-25T19:34:41Z",
+      "defaultBranch": "main",
+      "description": "Agent-native Path of Exile 2 (1.0) intelligence engine & live web workbench: headless LuaJIT PoB2 dewatering, 353 sleeper builds, Trade2 upgrades, crafting EV & 2AM filters (45 CLI+MCP tools, GPL-3.0)",
+      "fullName": "lifan-builds/poe2brain",
+      "isFork": false,
+      "language": "Python",
+      "size": 152868,
+      "stargazersCount": 355
+    },
+    {
+      "createdAt": "2021-10-08T06:45:38Z",
+      "defaultBranch": "main",
+      "description": "EasyFEA is a user-friendly Python library that simplifies finite element analysis.",
+      "fullName": "matnoel/easyfea",
+      "isFork": false,
+      "language": "Python",
+      "size": 9283,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2026-12-15T08:28:24Z",
+      "defaultBranch": "main",
+      "description": "🪂 Can Skydive control robots? An open collection of experiments, demos, and benchmarks exploring computer use for embodied AI.",
+      "fullName": "LambdaHumanoid/Awesome-skydive-robotics",
+      "isFork": false,
+      "language": "Python",
+      "size": 12873,
+      "stargazersCount": 160
+    },
+    {
+      "createdAt": "2017-11-07T05:41:56Z",
+      "defaultBranch": "main",
+      "description": "Python-based Comprehensive Network Packet Analysis Library",
+      "fullName": "JarryShaw/PyPCAPKit",
+      "isFork": false,
+      "language": "Python",
+      "size": 699594,
+      "stargazersCount": 275
+    },
+    {
+      "createdAt": "2025-02-05T11:31:59Z",
+      "defaultBranch": "main",
+      "description": "Download and listen to your music, playlists, and podcasts, along with album art and metadata",
+      "fullName": "henriquesebastiao/downtify",
+      "isFork": false,
+      "language": "Python",
+      "size": 44938,
+      "stargazersCount": 1389
+    },
+    {
+      "createdAt": "2026-08-31T22:48:50Z",
+      "defaultBranch": "main",
+      "description": "MLX-compatible Vulkan and ANE backends for Apple Silicon running Linux.",
+      "fullName": "joshuaswarren/omarchy-mlx",
+      "isFork": false,
+      "language": "Python",
+      "size": 209961,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2017-06-21T12:32:55Z",
+      "defaultBranch": "main",
+      "description": "A set of tools to allow PDF to XML conversion, utilising Apache Beam and other tools.  The aim of this project is to bring multiple tools together to generate a full XML document.",
+      "fullName": "eLifePathways/sciencebeam-parser",
+      "isFork": false,
+      "language": "Python",
+      "size": 5340,
+      "stargazersCount": 299
+    },
+    {
+      "createdAt": "2024-11-19T14:03:36Z",
+      "defaultBranch": "main",
+      "description": "The Vesuvius Challenge monorepo",
+      "fullName": "ScrollPrize/villa",
+      "isFork": false,
+      "language": "Python",
+      "size": 1139349,
+      "stargazersCount": 398
+    },
+    {
+      "createdAt": "2026-11-28T23:06:59Z",
+      "defaultBranch": "main",
+      "description": "Mirror your PC screen into DJI Goggles 3 or DJI Goggles Integra over USB: fly any FPV simulator in your goggles, with head tracking on Goggles 3. Free, open source, Windows 10/11. Experimental: Mac beta, Linux from source, Goggles 2. The N3 is not supported, research only. Companion to ShramkoGSFPV.",
+      "fullName": "AndriiShramko/shramko-goggles-link",
+      "isFork": false,
+      "language": "Python",
+      "size": 15910,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2019-11-02T18:05:22Z",
+      "defaultBranch": "master",
+      "description": "Python library for using asyncio in Qt-based applications.",
+      "fullName": "CabbageDevelopment/qasync",
+      "isFork": false,
+      "language": "Python",
+      "size": 482,
+      "stargazersCount": 410
+    },
+    {
+      "createdAt": "2026-03-23T14:54:38Z",
+      "defaultBranch": "main",
+      "description": "An open ecosystem of parametric human models and perception stacks, starting with GNM Head.",
+      "fullName": "google/GNM",
+      "isFork": false,
+      "language": "Python",
+      "size": 380284,
+      "stargazersCount": 1719
+    }
+  ]
+}

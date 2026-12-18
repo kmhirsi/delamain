@@ -1,0 +1,36 @@
+{
+  "repo": "dayjs",
+  "head": "eafca5b",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Library",
+    "devices": [],
+    "os": ["Any system the runtime supports", "Any system with a web browser"],
+    "ships": ["npm package"],
+    "languages": ["JavaScript", "TypeScript"],
+    "about": "Day.js, a 2kB immutable JavaScript date and time library with a Moment.js-compatible API, plus locales and plugins.",
+    "evidence": {
+      "kind": ["README.md", "package.json"],
+      "os": ["README.md", ".github/workflows/check.yml"],
+      "ships": ["package.json", ".github/workflows/release.yml"],
+      "languages": ["src/index.js", "types/index.d.ts"]
+    },
+    "notes": "os: CI runs on ubuntu only and the README says it works in all browsers, so both the runtime and the browser sets are named. TypeScript: 40 hand-written declaration files in types/ (12.5% of 319 source files: 279 JS in src/ and test/, 40 TS); build/ scripts and tool configs not counted. A library has no devices."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["src/index.js"]],
+    "outside": []
+  }
+}

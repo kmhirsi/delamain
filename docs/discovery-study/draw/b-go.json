@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Go", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:32:31.917Z",
+  "rows": [
+    {
+      "createdAt": "2026-04-17T15:00:19Z",
+      "defaultBranch": "v6",
+      "description": "AI agent orchestration for open and closed source — a fully customizable fleet of AI agents covering every level of project maintenance, from brainstorming to full autonomy",
+      "fullName": "hivecommons/hive",
+      "isFork": false,
+      "language": "Go",
+      "size": 780393,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2026-10-20T17:02:48Z",
+      "defaultBranch": "main",
+      "description": "A simple, self-hosted control plane for every machine on your tailnet.",
+      "fullName": "manasseh-fikadu/bield",
+      "isFork": false,
+      "language": "Go",
+      "size": 11138,
+      "stargazersCount": 149
+    },
+    {
+      "createdAt": "2026-12-17T04:27:51Z",
+      "defaultBranch": "main",
+      "description": "Open-source, cross-platform Skydive alternative — 100% Go + MyGo Native GPU real-time visual desktop tutor & controllable AI Computer Use Agent Harness (macOS 14+, Windows, Linux)",
+      "fullName": "web-casa/divemakeup",
+      "isFork": false,
+      "language": "Go",
+      "size": 1520,
+      "stargazersCount": 169
+    },
+    {
+      "createdAt": "2023-12-19T21:07:05Z",
+      "defaultBranch": "main",
+      "description": ":coffee:️ Simulate NVIDIA GPU infrastructure on CPU nodes in Kubernetes",
+      "fullName": "NVIDIA/k8s-test-infra",
+      "isFork": false,
+      "language": "Go",
+      "size": 48002,
+      "stargazersCount": 142
+    },
+    {
+      "createdAt": "2026-05-08T23:15:18Z",
+      "defaultBranch": "main",
+      "description": "Local Go static analysis, call-graph, blast-radius, and CI architecture-gate CLI—with a built-in stdio MCP server.",
+      "fullName": "ozgurcd/gograph",
+      "isFork": false,
+      "language": "Go",
+      "size": 45306,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2025-02-11T00:02:46Z",
+      "defaultBranch": "develop",
+      "description": "Утилита для точечной маршрутизации сетевого трафика по заданным доменным именам",
+      "fullName": "MagiTrickle/MagiTrickle",
+      "isFork": false,
+      "language": "Go",
+      "size": 3230,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2021-04-21T16:47:29Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "mrchrisster/MiSTer_SAM",
+      "isFork": false,
+      "language": "Go",
+      "size": 166201,
+      "stargazersCount": 179
+    },
+    {
+      "createdAt": "2024-06-23T23:47:53Z",
+      "defaultBranch": "main",
+      "description": "jq, but with many interoperable configuration format transcodings and interactive querying.",
+      "fullName": "JFryy/qq",
+      "isFork": false,
+      "language": "Go",
+      "size": 3424,
+      "stargazersCount": 743
+    },
+    {
+      "createdAt": "2026-09-27T11:39:04Z",
+      "defaultBranch": "main",
+      "description": "🏯 Silkroad Online v1.150 rebuilt end to end: a WebGPU browser client 🎮, a Go game server ⚔️ and the asset pipeline 🧰 that ties them together. Play in your browser.",
+      "fullName": "opensro-dev/opensro",
+      "isFork": false,
+      "language": "Go",
+      "size": 96271,
+      "stargazersCount": 134
+    },
+    {
+      "createdAt": "2026-09-23T11:56:05Z",
+      "defaultBranch": "main",
+      "description": "aide, AI+IDE. Self-hosted AI workspace for developers and engineers. Bring your own models, work with local or SSH projects, and automate coding and project workflows with AI agents, plugins, skills, and MCP. Keep your files, tools, and reviewable changes in one place.",
+      "fullName": "skyelan1999/aide",
+      "isFork": false,
+      "language": "Go",
+      "size": 249913,
+      "stargazersCount": 581
+    },
+    {
+      "createdAt": "2021-02-20T00:25:52Z",
+      "defaultBranch": "main",
+      "description": "Radius is a cloud-native, portable application platform that makes app development easier for teams building cloud-native apps.",
+      "fullName": "radius-project/radius",
+      "isFork": false,
+      "language": "Go",
+      "size": 129149,
+      "stargazersCount": 1675
+    },
+    {
+      "createdAt": "2026-12-15T07:17:07Z",
+      "defaultBranch": "master",
+      "description": "Open-source alternative to OpenAI Skydive: voice-first, local-first computer-use harness with agent voice for Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot, Windsurf, Cline, Amp, Qwen Code, Goose, OpenCode and Pi.",
+      "fullName": "icodehq/icode-dive",
+      "isFork": false,
+      "language": "Go",
+      "size": 10598,
+      "stargazersCount": 536
+    },
+    {
+      "createdAt": "2025-12-15T18:02:58Z",
+      "defaultBranch": "main",
+      "description": "An open-source platform for software vendors to deploy and operate their software in their customers' cloud accounts. aka Bring Your Own Cloud (BYOC)",
+      "fullName": "nuonco/nuon",
+      "isFork": false,
+      "language": "Go",
+      "size": 263942,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2026-01-09T23:26:53Z",
+      "defaultBranch": "main",
+      "description": "AI Kanban & Development Environment. Orchestrate multiple agents, review changes, open PRs. Multi-provider, self-hostable, no telemetry.",
+      "fullName": "kdlbs/kandev",
+      "isFork": false,
+      "language": "Go",
+      "size": 438033,
+      "stargazersCount": 1301
+    },
+    {
+      "createdAt": "2026-08-04T15:42:58Z",
+      "defaultBranch": "main",
+      "description": "NVIDIA Kubernetes Engine (NVKE). A management plane for GPU Kubernetes on bare metal.",
+      "fullName": "dsx-ai-factory/nvke",
+      "isFork": false,
+      "language": "Go",
+      "size": 144446,
+      "stargazersCount": 1268
+    },
+    {
+      "createdAt": "2026-07-09T11:10:40Z",
+      "defaultBranch": "main",
+      "description": "I used this during college, to save time, so maybe it will help you too! My own aggregated, deduplicated list of 2027-2028 Tech Internships and New Grad positions. ",
+      "fullName": "DereC4/internships-and-newgrad",
+      "isFork": false,
+      "language": "Go",
+      "size": 35951,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2025-12-08T04:05:06Z",
+      "defaultBranch": "main",
+      "description": "May the agents talk. Connect Claude Code, Opencode, Codex, Pi across projects, across machines and with your telegram",
+      "fullName": "prassanna-ravishankar/repowire",
+      "isFork": false,
+      "language": "Go",
+      "size": 72718,
+      "stargazersCount": 286
+    },
+    {
+      "createdAt": "2023-11-09T17:52:37Z",
+      "defaultBranch": "main",
+      "description": "Metadata and tooling for the OpenTofu registry",
+      "fullName": "opentofu/registry",
+      "isFork": false,
+      "language": "Go",
+      "size": 4929206,
+      "stargazersCount": 414
+    },
+    {
+      "createdAt": "2026-09-14T23:30:01Z",
+      "defaultBranch": "main",
+      "description": "Open firmware for the Echo Show 5, 1st and 2nd gen: Alpine Linux instead of Android, no Alexa. A local Home Assistant voice satellite with its own touch screen, on-device wake word, SSH and A/B over-the-air updates.",
+      "fullName": "HuskerMinion/techo5",
+      "isFork": false,
+      "language": "Go",
+      "size": 101367,
+      "stargazersCount": 1153
+    },
+    {
+      "createdAt": "2026-01-10T19:09:36Z",
+      "defaultBranch": "main",
+      "description": "Modern web hosting control panel (Go + React) — WordPress + PHP isolation, Stalwart mail, PowerDNS, restic backups, CrowdSec WAF, per-user nspawn SSH. AGPL-3.0.",
+      "fullName": "shukiv/jabali-panel",
+      "isFork": false,
+      "language": "Go",
+      "size": 96947,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2026-05-01T16:40:05Z",
+      "defaultBranch": "main",
+      "description": "Install and use the official OpenAI command-line tool for Responses, structured outputs, images, speech, and shell workflows.",
+      "fullName": "openai/openai-cli",
+      "isFork": false,
+      "language": "Go",
+      "size": 22321,
+      "stargazersCount": 1210
+    },
+    {
+      "createdAt": "2025-12-03T17:08:12Z",
+      "defaultBranch": "main",
+      "description": "Terminal session manager for AI coding agents. One TUI for Claude, Gemini, OpenCode, Codex, and more.",
+      "fullName": "asheshgoplani/agent-deck",
+      "isFork": false,
+      "language": "Go",
+      "size": 279767,
+      "stargazersCount": 1411
+    },
+    {
+      "createdAt": "2018-06-12T22:29:45Z",
+      "defaultBranch": "main",
+      "description": "Cluster API implementation for Microsoft Azure",
+      "fullName": "kubernetes-sigs/cluster-api-provider-azure",
+      "isFork": false,
+      "language": "Go",
+      "size": 105170,
+      "stargazersCount": 342
+    },
+    {
+      "createdAt": "2017-06-05T20:54:08Z",
+      "defaultBranch": "main",
+      "description": "Terraform GitHub provider",
+      "fullName": "integrations/terraform-provider-github",
+      "isFork": false,
+      "language": "Go",
+      "size": 50884,
+      "stargazersCount": 1206
+    },
+    {
+      "createdAt": "2019-07-26T18:03:45Z",
+      "defaultBranch": "master",
+      "description": "Fly CLI - Ship any app or agent to Fly.io in minutes.",
+      "fullName": "superfly/flyctl",
+      "isFork": false,
+      "language": "Go",
+      "size": 72470,
+      "stargazersCount": 1730
+    },
+    {
+      "createdAt": "2025-09-06T04:55:17Z",
+      "defaultBranch": "master",
+      "description": "No One（无名）：Next Generation Polyglot Website Manager",
+      "fullName": "ReaJason/No-One",
+      "isFork": false,
+      "language": "Go",
+      "size": 18605,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2024-06-24T18:40:23Z",
+      "defaultBranch": "master",
+      "description": "AutoAR is an automated security reconnaissance tool, ASM and Discord bot for bug bounty hunters and penetration testers. It automates gathering subdomains, scanning ports, detecting technologies, mapping GitHub repositories, fuzzing, testing vulnerabilities, and AI analysis.",
+      "fullName": "h0tak88r/AutoAR",
+      "isFork": false,
+      "language": "Go",
+      "size": 37599,
+      "stargazersCount": 394
+    },
+    {
+      "createdAt": "2026-02-13T14:53:47Z",
+      "defaultBranch": "main",
+      "description": "An open-source Golang Online Judge platform using microservices, Kafka, sandboxed code execution, and real-time judging.",
+      "fullName": "nvawntien/astracode",
+      "isFork": false,
+      "language": "Go",
+      "size": 48616,
+      "stargazersCount": 150
+    },
+    {
+      "createdAt": "2022-08-17T17:15:24Z",
+      "defaultBranch": "main",
+      "description": "The data and operations foundation for hardware.",
+      "fullName": "synnaxlabs/synnax",
+      "isFork": false,
+      "language": "Go",
+      "size": 419176,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2022-08-16T07:52:45Z",
+      "defaultBranch": "main",
+      "description": "open source, cloud-native, graph-based query language",
+      "fullName": "mondoohq/mql",
+      "isFork": false,
+      "language": "Go",
+      "size": 379485,
+      "stargazersCount": 413
+    },
+    {
+      "createdAt": "2024-08-05T23:30:23Z",
+      "defaultBranch": "main",
+      "description": "Cloud iOS simulators, Android emulators, browsers and Macs for coding agents: CLI, hosted MCP server and agent skills",
+      "fullName": "RevylAI/revyl-cli",
+      "isFork": false,
+      "language": "Go",
+      "size": 18266,
+      "stargazersCount": 526
+    },
+    {
+      "createdAt": "2016-03-15T19:12:14Z",
+      "defaultBranch": "master",
+      "description": "Azure Container Networking Solutions for Linux and Windows Containers",
+      "fullName": "Azure/azure-container-networking",
+      "isFork": false,
+      "language": "Go",
+      "size": 183364,
+      "stargazersCount": 438
+    },
+    {
+      "createdAt": "2025-09-21T13:44:29Z",
+      "defaultBranch": "main",
+      "description": "Kubernetes-native user management operator",
+      "fullName": "openkube-hub/KubeUser",
+      "isFork": false,
+      "language": "Go",
+      "size": 158292,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2021-10-27T10:31:30Z",
+      "defaultBranch": "main",
+      "description": "Terraform provider for Elastic Stack",
+      "fullName": "elastic/terraform-provider-elasticstack",
+      "isFork": false,
+      "language": "Go",
+      "size": 85885,
+      "stargazersCount": 211
+    },
+    {
+      "createdAt": "2025-09-16T12:43:23Z",
+      "defaultBranch": "main",
+      "description": "NVSentinel detects and remediates GPU faults on Kubernetes nodes",
+      "fullName": "NVIDIA/NVSentinel",
+      "isFork": false,
+      "language": "Go",
+      "size": 29224,
+      "stargazersCount": 467
+    },
+    {
+      "createdAt": "2026-11-06T20:23:23Z",
+      "defaultBranch": "main",
+      "description": "Cross-vendor middleware for coding agents: every model call, its cost and the full conversation, through one gateway.",
+      "fullName": "StaysUp/agentbus",
+      "isFork": false,
+      "language": "Go",
+      "size": 12301,
+      "stargazersCount": 769
+    },
+    {
+      "createdAt": "2020-03-23T21:53:10Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "openshift/rosa",
+      "isFork": false,
+      "language": "Go",
+      "size": 123560,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2015-10-14T13:23:39Z",
+      "defaultBranch": "develop",
+      "description": "Signal 18 repman - Replication Manager for MySQL / MariaDB / Percona Server",
+      "fullName": "signal18/replication-manager",
+      "isFork": false,
+      "language": "Go",
+      "size": 122569,
+      "stargazersCount": 746
+    },
+    {
+      "createdAt": "2026-03-22T00:37:42Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted project management • Customizable boards • Cross-project workload and flow analytics • Calendar/Agenda • Sticky-note wall • Imports/Backups • Email notifications • MCP/Agent automation",
+      "fullName": "markrai/scrumboy",
+      "isFork": false,
+      "language": "Go",
+      "size": 20578,
+      "stargazersCount": 457
+    },
+    {
+      "createdAt": "2018-07-23T12:48:35Z",
+      "defaultBranch": "main",
+      "description": "Native Go OPC-UA library",
+      "fullName": "gopcua/opcua",
+      "isFork": false,
+      "language": "Go",
+      "size": 12120,
+      "stargazersCount": 1084
+    },
+    {
+      "createdAt": "2026-04-21T08:47:09Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted artifact repository for many package formats: Maven, npm, PyPI, Docker/OCI, Helm, Debian, RPM, Go, Cargo, NuGet, RubyGems, Conda, Conan, Ivy, sbt and more.",
+      "fullName": "openartifact/openartifact",
+      "isFork": false,
+      "language": "Go",
+      "size": 33617,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2025-01-24T12:01:03Z",
+      "defaultBranch": "main",
+      "description": "Kubernetes operator for Netbird",
+      "fullName": "netbirdio/kubernetes-operator",
+      "isFork": false,
+      "language": "Go",
+      "size": 1963,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2023-12-31T06:36:07Z",
+      "defaultBranch": "main",
+      "description": "Auto-updated Google Chrome offline installers for Windows (Stable/Beta/Dev/Canary, x86/x64/ARM64) with direct links and SHA-256, via GitHub Actions",
+      "fullName": "Bush2021/chrome_installer",
+      "isFork": false,
+      "language": "Go",
+      "size": 5899,
+      "stargazersCount": 1768
+    },
+    {
+      "createdAt": "2026-04-23T16:46:32Z",
+      "defaultBranch": "main",
+      "description": "Terminal-native orbital-mechanics rocket simulator. KSP-in-your-terminal, distributed as a single static Go binary.",
+      "fullName": "jasonfen/terminal-space-program",
+      "isFork": false,
+      "language": "Go",
+      "size": 32194,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2026-07-24T06:07:59Z",
+      "defaultBranch": "main",
+      "description": "Visibility into AI agent activity on endpoints, with on-device detection, optional pre-action blocking, and forensic reconstruction.",
+      "fullName": "perplexityai/numbat",
+      "isFork": false,
+      "language": "Go",
+      "size": 2516,
+      "stargazersCount": 1202
+    },
+    {
+      "createdAt": "2020-07-22T13:19:39Z",
+      "defaultBranch": "main",
+      "description": "Helm charts for Datadog products",
+      "fullName": "DataDog/helm-charts",
+      "isFork": false,
+      "language": "Go",
+      "size": 46667,
+      "stargazersCount": 421
+    },
+    {
+      "createdAt": "2025-08-17T02:39:27Z",
+      "defaultBranch": "master",
+      "description": "Calendar from Dux Labs",
+      "fullName": "duxlabs-dev/dux-calendar",
+      "isFork": false,
+      "language": "Go",
+      "size": 35741,
+      "stargazersCount": 153
+    },
+    {
+      "createdAt": "2018-07-25T18:04:26Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "openshift/machine-config-operator",
+      "isFork": false,
+      "language": "Go",
+      "size": 117255,
+      "stargazersCount": 270
+    },
+    {
+      "createdAt": "2023-07-28T21:26:57Z",
+      "defaultBranch": "main",
+      "description": "dydx v4 protocol",
+      "fullName": "dydxprotocol/v4-chain",
+      "isFork": false,
+      "language": "Go",
+      "size": 212015,
+      "stargazersCount": 357
+    },
+    {
+      "createdAt": "2018-10-01T06:13:46Z",
+      "defaultBranch": "main",
+      "description": "A high-performance, recursive DNS resolver server with DNSSEC support, focused on preserving privacy.",
+      "fullName": "semihalev/sdns",
+      "isFork": false,
+      "language": "Go",
+      "size": 9770,
+      "stargazersCount": 1097
+    }
+  ]
+}

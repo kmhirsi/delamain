@@ -1,0 +1,49 @@
+{
+  "repo": "wordcraft",
+  "head": "ffdeeb2",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app", "Browser", "Terminal on a PC"],
+    "os": ["Linux", "Windows", "macOS", "FreeBSD", "Any system with a web browser"],
+    "ships": ["Desktop installer", "Rust binary", "Container image"],
+    "languages": ["Rust"],
+    "about": "WordCraft, an open-source word processor written in Rust that reads and writes .docx, runs natively on desktop and in the browser via WebAssembly, and can be driven by a CLI and an MCP server.",
+    "evidence": {
+      "kind": ["README.md", "apps/wordcraft/Cargo.toml"],
+      "devices": ["README.md", "apps/wordcraft-web/Trunk.toml", "apps/wordcraft-cli/Cargo.toml"],
+      "os": ["README.md", ".github/workflows/ci.yml", ".github/workflows/freebsd.yml"],
+      "ships": [
+        "README.md",
+        ".github/workflows/release.yml",
+        "packaging/windows/wordcraft.wxs",
+        "packaging/linux/nfpm.yaml",
+        "packaging/macos/package.sh"
+      ],
+      "languages": ["apps/wordcraft/src/main.rs", "Cargo.toml"]
+    },
+    "notes": "The README introduces a desktop word processor first (quick start runs cargo run -p wordcraft); the browser build (apps/wordcraft-web, trunk) is the second deliverable and the CLI (wordcraft-cli, also in the macOS zip) the third, so devices lists all three. Languages by git ls-files: Rust 880 .rs of about 935 source files; Python 25 (2.7%), Shell 22 (2.4%) and PowerShell 8 (0.9%, not a codebook name) are under 5%, so only Rust counts (Python and Shell are not within 1 point of 5%). SVG icons, docx fixtures, fonts and data are not source. Ships: README Downloads lists .msi and portable zips, .dmg, AppImage, Flatpak, .deb, .rpm and tarballs on GitHub releases; release.yml pushes Flatpak OCI images to ghcr.io/storytold/wordcraft (Container image); every crate has publish = false in the desktop app, so no registry package. The CLI command is a helper of the desktop app, so no Command. Web build is deployed as static files (packaging/web), so no Server or container device."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Other",
+    "styling": "platform widgets",
+    "themes": "light and dark",
+    "tokens": ["crates/ui-egui/src/theme.rs", "crates/ui-egui/src/colors.rs"]
+  },
+  "arch": {
+    "entries": [["apps/wordcraft/src/main.rs"], ["apps/wordcraft-cli/src/main.rs"], ["apps/wordcraft-web/src/main.rs"]],
+    "outside": [
+      ["Zotero", "Zotero integration"],
+      ["MCP", "MCP server", "Model Context Protocol", "stdio MCP"],
+      ["GitHub", "GitHub releases", "update check", "getartcraft.com", "release catalog"],
+      ["espeak-ng", "espeak", "Speech Dispatcher", "speech-dispatcher", "Read Aloud"],
+      ["craft-i18n", "language packs", "language pack"]
+    ]
+  }
+}

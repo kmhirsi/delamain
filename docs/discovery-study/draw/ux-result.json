@@ -1,0 +1,1619 @@
+{
+  "seed": "delamain-2026-12-17",
+  "nextjs": [
+    {
+      "repo": "kdlbs/kandev",
+      "drop": "over 5000 tracked files (38487)"
+    },
+    {
+      "repo": "asyncapi/website",
+      "drop": null
+    },
+    {
+      "repo": "Raktim94/orderrestro",
+      "drop": null
+    },
+    {
+      "repo": "AdityaKodez/winkfold",
+      "drop": null
+    },
+    {
+      "repo": "ammarkassabli/ai-site-cloner",
+      "drop": null
+    },
+    {
+      "repo": "thejacedev/Noteriv",
+      "drop": null
+    },
+    {
+      "repo": "shadowlzt/ironclaw-ai-vision",
+      "drop": null
+    },
+    {
+      "repo": "AmoabaKelvin/ishortn.ink",
+      "drop": null
+    },
+    {
+      "repo": "rollbar/rollbar.js",
+      "drop": null
+    },
+    {
+      "repo": "RobinDoom/omni-verse-reader",
+      "drop": null
+    },
+    {
+      "repo": "connectrpc/connect-es",
+      "drop": null
+    },
+    {
+      "repo": "AmyangXYZ/reze-design",
+      "drop": null
+    },
+    {
+      "repo": "Maneek21/Deft",
+      "drop": "over 5000 tracked files (5367)"
+    },
+    {
+      "repo": "flowershow/flowershow",
+      "drop": null
+    },
+    {
+      "repo": "ubedshah/manga-vault-nexus",
+      "drop": null
+    },
+    {
+      "repo": "Dayaalamfarab1/open-higgsfield-ai-generator",
+      "drop": null
+    },
+    {
+      "repo": "NovaCode37/Prism-platform",
+      "drop": null
+    },
+    {
+      "repo": "mehatab/fettle",
+      "drop": null
+    },
+    {
+      "repo": "Igorcbraz/GitAscii",
+      "drop": null
+    },
+    {
+      "repo": "tobitears/ai-app-builder",
+      "drop": null
+    },
+    {
+      "repo": "betterlytics/betterlytics",
+      "drop": null
+    },
+    {
+      "repo": "safe-global/safe-wallet-monorepo",
+      "drop": "over 5000 tracked files (9677)"
+    },
+    {
+      "repo": "AsoBeast/asobeast",
+      "drop": "over 5000 tracked files (5157)"
+    },
+    {
+      "repo": "itsmylife44/cliproxyapi-dashboard",
+      "drop": null
+    },
+    {
+      "repo": "AleksNeStu/ai-real-estate-assistant",
+      "drop": null
+    },
+    {
+      "repo": "FindAny/ghfind",
+      "drop": null
+    },
+    {
+      "repo": "zoonk/zoonk",
+      "drop": "over 5000 tracked files (38155)"
+    },
+    {
+      "repo": "SrivarsanK/Glide",
+      "drop": null
+    },
+    {
+      "repo": "Eful97/Pictorium",
+      "drop": null
+    },
+    {
+      "repo": "FalkorDB/Auryn",
+      "drop": null
+    },
+    {
+      "repo": "mathua-com/mathua",
+      "drop": "over 5000 tracked files (10053)"
+    },
+    {
+      "repo": "yeecord/website",
+      "drop": null
+    },
+    {
+      "repo": "MBombeck/HealthLog",
+      "drop": "over 5000 tracked files (11198)"
+    },
+    {
+      "repo": "pdovhomilja/nextcrm-app",
+      "drop": null
+    },
+    {
+      "repo": "yannicschuller/flowplan",
+      "drop": "over 5000 tracked files (5753)"
+    },
+    {
+      "repo": "clerk/javascript",
+      "drop": "over 5000 tracked files (7167)"
+    },
+    {
+      "repo": "kani3camp/youtube-study-space",
+      "drop": null
+    },
+    {
+      "repo": "rouges78/GameStringer",
+      "drop": null
+    },
+    {
+      "repo": "bbc/simorgh",
+      "drop": "over 5000 tracked files (6587)"
+    },
+    {
+      "repo": "podkrepi-bg/frontend",
+      "drop": null
+    },
+    {
+      "repo": "vicoa-ai/vicoa",
+      "drop": null
+    },
+    {
+      "repo": "customermates/customermates",
+      "drop": "over 5000 tracked files (10245)"
+    },
+    {
+      "repo": "yorkeccak/globalhackmap",
+      "drop": null
+    },
+    {
+      "repo": "BetterTyped/hyper-fetch",
+      "drop": "over 5000 tracked files (9633)"
+    },
+    {
+      "repo": "franky47/francoisbest.com",
+      "drop": null
+    },
+    {
+      "repo": "ChatbotXIO/ChatbotX",
+      "drop": "over 5000 tracked files (16719)"
+    },
+    {
+      "repo": "hackerai-tech/hackerai",
+      "drop": null
+    },
+    {
+      "repo": "OpenBeta/open-tacos",
+      "drop": null
+    },
+    {
+      "repo": "OWASP/Nest",
+      "drop": null
+    },
+    {
+      "repo": "DeskLabs-OpenSource/DeskVoice",
+      "drop": null
+    }
+  ],
+  "sveltekit": [
+    {
+      "repo": "harshmandan/svelte-check-native",
+      "drop": null
+    },
+    {
+      "repo": "sveltekit-i18n/lib",
+      "drop": null
+    },
+    {
+      "repo": "spences10/sveltest",
+      "drop": null
+    },
+    {
+      "repo": "humanspeak/svelte-virtual-list",
+      "drop": null
+    },
+    {
+      "repo": "gereleth/hexapipes",
+      "drop": null
+    },
+    {
+      "repo": "BlackShoreTech/gittok.dev",
+      "drop": null
+    },
+    {
+      "repo": "DavidHDev/svelte-bits",
+      "drop": null
+    },
+    {
+      "repo": "kaiqueholanda147-code/kurovault",
+      "drop": null
+    },
+    {
+      "repo": "Naptie/nearcade",
+      "drop": null
+    },
+    {
+      "repo": "jR4dh3y/BoxBox",
+      "drop": null
+    },
+    {
+      "repo": "JuiceBoxxGames/utsuwa",
+      "drop": null
+    },
+    {
+      "repo": "sockmaster27/svader",
+      "drop": null
+    },
+    {
+      "repo": "marwan/quranwbw",
+      "drop": null
+    },
+    {
+      "repo": "SveltyCMS/SveltyCMS",
+      "drop": null
+    },
+    {
+      "repo": "Raphiiko/OyasumiVR",
+      "drop": null
+    },
+    {
+      "repo": "elsbrock/hetzner-radar",
+      "drop": null
+    },
+    {
+      "repo": "TrenTorch/TrenTorch",
+      "drop": null
+    },
+    {
+      "repo": "jycouet/kitql",
+      "drop": null
+    },
+    {
+      "repo": "oekazuma/svelte-meta-tags",
+      "drop": null
+    },
+    {
+      "repo": "cogsend/cogsend",
+      "drop": null
+    },
+    {
+      "repo": "fahad-hamid/psique-workflow-clinic",
+      "drop": null
+    },
+    {
+      "repo": "classroomio/classroomio",
+      "drop": "over 5000 tracked files (8424)"
+    },
+    {
+      "repo": "logtide-dev/logtide",
+      "drop": null
+    },
+    {
+      "repo": "22004251-tech/dashdeck-harmonized-imports",
+      "drop": null
+    },
+    {
+      "repo": "Pokled/nodyx",
+      "drop": null
+    },
+    {
+      "repo": "Naptie/endfield-docmaker",
+      "drop": null
+    },
+    {
+      "repo": "PerpetualSoftware/pad",
+      "drop": "over 5000 tracked files (5790)"
+    },
+    {
+      "repo": "spuithori/tokimekibluesky",
+      "drop": null
+    },
+    {
+      "repo": "wiscaksono/site",
+      "drop": null
+    },
+    {
+      "repo": "janosh/svelte-widgets",
+      "drop": null
+    },
+    {
+      "repo": "generaltranslation/paraglide-js",
+      "drop": null
+    },
+    {
+      "repo": "rezible/rezible",
+      "drop": null
+    },
+    {
+      "repo": "javinizer/javinizer-go",
+      "drop": null
+    },
+    {
+      "repo": "itswadesh/svelte-commerce",
+      "drop": null
+    },
+    {
+      "repo": "Mantan21/Genshin-Impact-Wish-Simulator",
+      "drop": null
+    },
+    {
+      "repo": "mawoka-myblock/ClassQuiz",
+      "drop": null
+    },
+    {
+      "repo": "spences10/svead",
+      "drop": null
+    },
+    {
+      "repo": "khromov/svelte-bench",
+      "drop": null
+    },
+    {
+      "repo": "djdembeck/bragibooks",
+      "drop": null
+    },
+    {
+      "repo": "andreabuttarelli/feega",
+      "drop": "over 5000 tracked files (7507)"
+    },
+    {
+      "repo": "humanspeak/svelte-markdown",
+      "drop": null
+    },
+    {
+      "repo": "humanspeak/svelte-motion",
+      "drop": null
+    },
+    {
+      "repo": "fpindej/netrock",
+      "drop": null
+    },
+    {
+      "repo": "passlock-dev/passlock",
+      "drop": null
+    },
+    {
+      "repo": "syntaxfm/website",
+      "drop": null
+    },
+    {
+      "repo": "rootprint/rootprint",
+      "drop": null
+    },
+    {
+      "repo": "Bittu5134/LOTM-Reader",
+      "drop": null
+    },
+    {
+      "repo": "Blackman99/deskfolk",
+      "drop": null
+    },
+    {
+      "repo": "knrdl/hubleys-dashboard",
+      "drop": null
+    },
+    {
+      "repo": "wuchalejs/wuchale",
+      "drop": null
+    }
+  ],
+  "nuxt": [
+    {
+      "repo": "Korkedo/flux-ai-image-generator",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-modules/turnstile",
+      "drop": null
+    },
+    {
+      "repo": "nuxt/a11y",
+      "drop": null
+    },
+    {
+      "repo": "nuxt/eslint",
+      "drop": null
+    },
+    {
+      "repo": "nuxt/image",
+      "drop": null
+    },
+    {
+      "repo": "GiantappMan/livewallpaper",
+      "drop": null
+    },
+    {
+      "repo": "ViewTube/viewtube",
+      "drop": null
+    },
+    {
+      "repo": "activist-org/activist",
+      "drop": null
+    },
+    {
+      "repo": "debs-obrien/debbie.codes",
+      "drop": null
+    },
+    {
+      "repo": "comarkdown/comark",
+      "drop": null
+    },
+    {
+      "repo": "laoshuikaixue/VoiceHub",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-ui-templates/dashboard",
+      "drop": null
+    },
+    {
+      "repo": "alcorexchange/alcor-ui",
+      "drop": null
+    },
+    {
+      "repo": "nuxt/nuxters",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-modules/shopify",
+      "drop": null
+    },
+    {
+      "repo": "henrywhitaker3/Speedtest-Tracker",
+      "drop": null
+    },
+    {
+      "repo": "druxt/druxt.js",
+      "drop": null
+    },
+    {
+      "repo": "HangarMC/Hangar",
+      "drop": null
+    },
+    {
+      "repo": "jasy-pdf/jasy",
+      "drop": null
+    },
+    {
+      "repo": "vuetifyjs/nuxt-module",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-modules/better-auth",
+      "drop": null
+    },
+    {
+      "repo": "germondai/trawl",
+      "drop": null
+    },
+    {
+      "repo": "Ocelot-Social-Community/Ocelot-Social",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-modules/mcp-toolkit",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-modules/robots",
+      "drop": null
+    },
+    {
+      "repo": "Mokkapps/nuxt-email-renderer",
+      "drop": null
+    },
+    {
+      "repo": "oruga-ui/oruga",
+      "drop": null
+    },
+    {
+      "repo": "SixBytesUnder/infoboard",
+      "drop": null
+    },
+    {
+      "repo": "payaltariya89-alt/vli-tarot-arg",
+      "drop": null
+    },
+    {
+      "repo": "nuxt/icon",
+      "drop": null
+    },
+    {
+      "repo": "clerk/javascript",
+      "drop": "over 5000 tracked files (7167)"
+    },
+    {
+      "repo": "atinux/atidone",
+      "drop": null
+    },
+    {
+      "repo": "OpenLightingProject/open-fixture-library",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-modules/prismic",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-hub/core",
+      "drop": null
+    },
+    {
+      "repo": "nuxt-modules/supabase",
+      "drop": null
+    },
+    {
+      "repo": "cin12211/orca-q",
+      "drop": null
+    },
+    {
+      "repo": "evloghq/evlog",
+      "drop": null
+    },
+    {
+      "repo": "shopware/frontends",
+      "drop": null
+    },
+    {
+      "repo": "s00d/nuxt-i18n-micro",
+      "drop": null
+    },
+    {
+      "repo": "hirotaka/pragmatic-nuxt",
+      "drop": null
+    },
+    {
+      "repo": "yamcodes/arkenv",
+      "drop": null
+    },
+    {
+      "repo": "gygy-open/question-bank",
+      "drop": null
+    },
+    {
+      "repo": "SchwarzIT/onyx",
+      "drop": "over 5000 tracked files (5338)"
+    },
+    {
+      "repo": "LouisMazel/maz-ui",
+      "drop": null
+    },
+    {
+      "repo": "una-ui/una-ui",
+      "drop": null
+    },
+    {
+      "repo": "rszin001/booru-navigator-v2",
+      "drop": null
+    },
+    {
+      "repo": "nuxt/nuxt.com",
+      "drop": null
+    },
+    {
+      "repo": "phoenix-ru/fervid",
+      "drop": null
+    },
+    {
+      "repo": "Hebilicious/server-block-nuxt",
+      "drop": null
+    }
+  ],
+  "remix": [
+    {
+      "repo": "Murderlon/the-startup-stack",
+      "drop": null
+    },
+    {
+      "repo": "stormynight9/saasstellar",
+      "drop": null
+    },
+    {
+      "repo": "SteveSuv/remix-words-funny",
+      "drop": null
+    },
+    {
+      "repo": "willnguyen1312/zoom-image",
+      "drop": null
+    },
+    {
+      "repo": "code-forge-io/base-stack",
+      "drop": null
+    },
+    {
+      "repo": "sendou-ink/sendou.ink",
+      "drop": "over 5000 tracked files (6339)"
+    },
+    {
+      "repo": "asmyshlyaev177/state-in-url",
+      "drop": null
+    },
+    {
+      "repo": "aigem/cf-flux-remix",
+      "drop": null
+    },
+    {
+      "repo": "SimeonGriggs/sanity-react-router-template",
+      "drop": null
+    },
+    {
+      "repo": "imskyleen/bprogress",
+      "drop": null
+    },
+    {
+      "repo": "Igorkowalski94/eslint-plugin-project-structure",
+      "drop": null
+    },
+    {
+      "repo": "edmundhung/remix-cloudflare-template",
+      "drop": null
+    },
+    {
+      "repo": "NVIDIAGameWorks/bridge-remix",
+      "drop": null
+    },
+    {
+      "repo": "code-forge-io/react-router-devtools",
+      "drop": null
+    },
+    {
+      "repo": "typicode/mistcss",
+      "drop": null
+    },
+    {
+      "repo": "sdorra/content-collections",
+      "drop": null
+    },
+    {
+      "repo": "rphlmr/react-router-hono-server",
+      "drop": null
+    },
+    {
+      "repo": "connectrpc/examples-es",
+      "drop": null
+    },
+    {
+      "repo": "seasonedcc/remix-forms",
+      "drop": null
+    },
+    {
+      "repo": "bradgarropy/bradgarropy.com",
+      "drop": null
+    },
+    {
+      "repo": "aihao2000/stable-diffusion-reference-only",
+      "drop": null
+    },
+    {
+      "repo": "frontvibe/fluid",
+      "drop": null
+    },
+    {
+      "repo": "codinit-dev/codinit-dev",
+      "drop": null
+    },
+    {
+      "repo": "fedeya/remix-sitemap",
+      "drop": null
+    },
+    {
+      "repo": "yesmeck/safe-routes",
+      "drop": null
+    },
+    {
+      "repo": "haileyok/blug",
+      "drop": null
+    },
+    {
+      "repo": "daniruiz/flat-remix-gnome",
+      "drop": null
+    },
+    {
+      "repo": "SteveSuv/remix-t3-stack",
+      "drop": null
+    },
+    {
+      "repo": "code-forge-io/remix-hook-form",
+      "drop": null
+    },
+    {
+      "repo": "packdigital/pack-hydrogen-theme-blueprint",
+      "drop": null
+    },
+    {
+      "repo": "itsMapleLeaf/remix-electron",
+      "drop": null
+    },
+    {
+      "repo": "vscodethemes/web",
+      "drop": null
+    },
+    {
+      "repo": "qianjiachun/douyu-monitor",
+      "drop": null
+    },
+    {
+      "repo": "daniruiz/flat-remix",
+      "drop": "over 5000 tracked files (tree truncated)"
+    },
+    {
+      "repo": "Assios/chessguessr",
+      "drop": null
+    },
+    {
+      "repo": "AlexandroMtzG/remix-workflows",
+      "drop": null
+    },
+    {
+      "repo": "m5r/awesome-remix",
+      "drop": "awesome-list"
+    },
+    {
+      "repo": "oedotme/generouted",
+      "drop": null
+    },
+    {
+      "repo": "dev-xo/remix-auth-totp",
+      "drop": null
+    },
+    {
+      "repo": "tazo90/next-openapi-gen",
+      "drop": null
+    },
+    {
+      "repo": "ianlucas/cs2-inventory-simulator",
+      "drop": null
+    },
+    {
+      "repo": "sanity-io/preview-kit",
+      "drop": null
+    },
+    {
+      "repo": "vendurehq/storefront-remix-starter",
+      "drop": null
+    },
+    {
+      "repo": "meza/trance-stack",
+      "drop": null
+    },
+    {
+      "repo": "sergiodxa/remix-hono",
+      "drop": null
+    },
+    {
+      "repo": "rametta/rapini",
+      "drop": null
+    },
+    {
+      "repo": "KevinVandy/react-data-fetching",
+      "drop": null
+    },
+    {
+      "repo": "netlify-templates/kpop-stack",
+      "drop": null
+    },
+    {
+      "repo": "abereghici/remix-themes",
+      "drop": null
+    },
+    {
+      "repo": "mattf96s/QuackDB",
+      "drop": null
+    }
+  ],
+  "django": [
+    {
+      "repo": "openwisp/openwisp-network-topology",
+      "drop": null
+    },
+    {
+      "repo": "liqd/adhocracy4",
+      "drop": null
+    },
+    {
+      "repo": "tournesol-app/tournesol",
+      "drop": null
+    },
+    {
+      "repo": "typeddjango/django-stubs",
+      "drop": null
+    },
+    {
+      "repo": "diefenbach/django-lfs",
+      "drop": null
+    },
+    {
+      "repo": "MuckRock/muckrock",
+      "drop": null
+    },
+    {
+      "repo": "django-hurricane/django-hurricane",
+      "drop": null
+    },
+    {
+      "repo": "canonical/maas",
+      "drop": null
+    },
+    {
+      "repo": "openlegaldata/oldp",
+      "drop": null
+    },
+    {
+      "repo": "celery/django-celery-beat",
+      "drop": null
+    },
+    {
+      "repo": "python-discord/site",
+      "drop": null
+    },
+    {
+      "repo": "djlint/djLint",
+      "drop": null
+    },
+    {
+      "repo": "letsrevel/revel-backend",
+      "drop": null
+    },
+    {
+      "repo": "TabbycatDebate/tabbycat",
+      "drop": null
+    },
+    {
+      "repo": "slackapi/bolt-python",
+      "drop": null
+    },
+    {
+      "repo": "tjcsl/ion",
+      "drop": null
+    },
+    {
+      "repo": "UnknownPlatypus/djangofmt",
+      "drop": null
+    },
+    {
+      "repo": "browniebroke/django-codemod",
+      "drop": null
+    },
+    {
+      "repo": "adamchainz/django-browser-reload",
+      "drop": null
+    },
+    {
+      "repo": "melizeche/ayudapy",
+      "drop": null
+    },
+    {
+      "repo": "PVRLabs/statlite",
+      "drop": null
+    },
+    {
+      "repo": "openwisp/openwisp-ipam",
+      "drop": null
+    },
+    {
+      "repo": "creativecommons/cc-legal-tools-app",
+      "drop": null
+    },
+    {
+      "repo": "SJRiz/pytogether",
+      "drop": null
+    },
+    {
+      "repo": "horilla/horilla-hr",
+      "drop": "over 5000 tracked files (9428)"
+    },
+    {
+      "repo": "CenterForOpenScience/osf.io",
+      "drop": null
+    },
+    {
+      "repo": "w3develops/w3Develops",
+      "drop": null
+    },
+    {
+      "repo": "openwisp/openwisp-users",
+      "drop": null
+    },
+    {
+      "repo": "suitenumerique/drive",
+      "drop": null
+    },
+    {
+      "repo": "GeotrekCE/Geotrek-admin",
+      "drop": null
+    },
+    {
+      "repo": "thalesgroup-cert/Watcher",
+      "drop": null
+    },
+    {
+      "repo": "mataroablog/mataroa",
+      "drop": null
+    },
+    {
+      "repo": "suitenumerique/people",
+      "drop": null
+    },
+    {
+      "repo": "wemake-services/django-modern-rest",
+      "drop": null
+    },
+    {
+      "repo": "archesproject/arches",
+      "drop": null
+    },
+    {
+      "repo": "fedspendingtransparency/usaspending-api",
+      "drop": null
+    },
+    {
+      "repo": "mozilla/pontoon",
+      "drop": null
+    },
+    {
+      "repo": "hartwork/jawanndenn",
+      "drop": null
+    },
+    {
+      "repo": "openstax/openstax-cms",
+      "drop": null
+    },
+    {
+      "repo": "FROWNINGdev/orm-lens",
+      "drop": null
+    },
+    {
+      "repo": "openwisp/openwisp-firmware-upgrader",
+      "drop": null
+    },
+    {
+      "repo": "576boralo1545-byte/elden-ring-esp",
+      "drop": null
+    },
+    {
+      "repo": "CuriousLearner/django-phone-verify",
+      "drop": null
+    },
+    {
+      "repo": "nextcloud/appstore",
+      "drop": null
+    },
+    {
+      "repo": "hypequery/hypequery",
+      "drop": null
+    },
+    {
+      "repo": "openwisp/openwisp-controller",
+      "drop": null
+    },
+    {
+      "repo": "pyeventsourcing/eventsourcing",
+      "drop": null
+    },
+    {
+      "repo": "CuriousLearner/django-keel",
+      "drop": null
+    },
+    {
+      "repo": "obris-dev/openmagpie",
+      "drop": null
+    },
+    {
+      "repo": "OWASP/Nest",
+      "drop": null
+    }
+  ],
+  "rails": [
+    {
+      "repo": "Shopify/maintenance_tasks",
+      "drop": null
+    },
+    {
+      "repo": "exoego/rspec-openapi",
+      "drop": null
+    },
+    {
+      "repo": "ohler55/agoo",
+      "drop": null
+    },
+    {
+      "repo": "cmer/solid_queue-flightdeck",
+      "drop": null
+    },
+    {
+      "repo": "24pullrequests/24pullrequests",
+      "drop": null
+    },
+    {
+      "repo": "consuldemocracy/consuldemocracy",
+      "drop": "over 5000 tracked files (6854)"
+    },
+    {
+      "repo": "crimethinc/website",
+      "drop": null
+    },
+    {
+      "repo": "seuros/action_mcp",
+      "drop": null
+    },
+    {
+      "repo": "samvera/hyrax",
+      "drop": null
+    },
+    {
+      "repo": "koedame/rails-mermaid_erd",
+      "drop": null
+    },
+    {
+      "repo": "ossf/best-practices-badge",
+      "drop": null
+    },
+    {
+      "repo": "ifad/chronomodel",
+      "drop": null
+    },
+    {
+      "repo": "avo-hq/avo",
+      "drop": null
+    },
+    {
+      "repo": "cucumber/cucumber-rails",
+      "drop": null
+    },
+    {
+      "repo": "simukappu/activity_notification",
+      "drop": null
+    },
+    {
+      "repo": "librariesio/libraries.io",
+      "drop": null
+    },
+    {
+      "repo": "AlchemyCMS/alchemy_cms",
+      "drop": null
+    },
+    {
+      "repo": "appsignal/appsignal-ruby",
+      "drop": null
+    },
+    {
+      "repo": "sanger/sequencescape",
+      "drop": null
+    },
+    {
+      "repo": "ledermann/pingcrm",
+      "drop": null
+    },
+    {
+      "repo": "Gusto/fixture_kit",
+      "drop": null
+    },
+    {
+      "repo": "chocoby/jp_prefecture",
+      "drop": null
+    },
+    {
+      "repo": "templatus/templatus-hotwire",
+      "drop": null
+    },
+    {
+      "repo": "smgdkngt/dobase",
+      "drop": null
+    },
+    {
+      "repo": "marcoroth/reactionview",
+      "drop": null
+    },
+    {
+      "repo": "igorkasyanchuk/active_storage_validations",
+      "drop": null
+    },
+    {
+      "repo": "royalpriest/helpdesk",
+      "drop": null
+    },
+    {
+      "repo": "weg-li/weg-li",
+      "drop": null
+    },
+    {
+      "repo": "ryuzee/SlideHub",
+      "drop": null
+    },
+    {
+      "repo": "yshmarov/moneygun",
+      "drop": null
+    },
+    {
+      "repo": "lylo/pagecord",
+      "drop": null
+    },
+    {
+      "repo": "joshukraine/dotfiles",
+      "drop": null
+    },
+    {
+      "repo": "e621ng/glutamate",
+      "drop": null
+    },
+    {
+      "repo": "openfoodfoundation/openfoodnetwork",
+      "drop": null
+    },
+    {
+      "repo": "FROWNINGdev/orm-lens",
+      "drop": null
+    },
+    {
+      "repo": "GoogleCloudPlatform/ruby-docs-samples",
+      "drop": null
+    },
+    {
+      "repo": "rubyforgood/casa",
+      "drop": null
+    },
+    {
+      "repo": "rails/lemans",
+      "drop": null
+    },
+    {
+      "repo": "palkan/isolator",
+      "drop": null
+    },
+    {
+      "repo": "roundhouse-rb/roundhouse",
+      "drop": "over 5000 tracked files (5732)"
+    },
+    {
+      "repo": "miharekar/visualizer",
+      "drop": null
+    },
+    {
+      "repo": "primer/view_components",
+      "drop": null
+    },
+    {
+      "repo": "seuros/breaker_machines",
+      "drop": null
+    },
+    {
+      "repo": "TracksApp/tracks",
+      "drop": null
+    },
+    {
+      "repo": "GSA-TTS/identity-idp",
+      "drop": "over 5000 tracked files (5055)"
+    },
+    {
+      "repo": "projectblacklight/spotlight",
+      "drop": null
+    },
+    {
+      "repo": "tryzealot/zealot",
+      "drop": null
+    },
+    {
+      "repo": "rubyevents/rubyevents",
+      "drop": "over 5000 tracked files (22136)"
+    },
+    {
+      "repo": "zakariaf/rails-base-app",
+      "drop": null
+    },
+    {
+      "repo": "connorshea/vglist",
+      "drop": null
+    }
+  ],
+  "laravel": [
+    {
+      "repo": "SMEWebify/WebErpMesv2",
+      "drop": null
+    },
+    {
+      "repo": "vanilophp/framework",
+      "drop": null
+    },
+    {
+      "repo": "PHPantom-dev/phpantom_lsp",
+      "drop": "over 5000 tracked files (8162)"
+    },
+    {
+      "repo": "atymic/twitter",
+      "drop": null
+    },
+    {
+      "repo": "statamic/docs",
+      "drop": null
+    },
+    {
+      "repo": "liberusoftware/project-accounting-erp-laravel-php-filament",
+      "drop": "over 5000 tracked files (6911)"
+    },
+    {
+      "repo": "spatie/laravel-tail",
+      "drop": null
+    },
+    {
+      "repo": "typicms/typicms",
+      "drop": null
+    },
+    {
+      "repo": "cipi-sh/cipi",
+      "drop": null
+    },
+    {
+      "repo": "lerd-env/lerd",
+      "drop": null
+    },
+    {
+      "repo": "spatie/laravel-markdown",
+      "drop": null
+    },
+    {
+      "repo": "exceedone/exment",
+      "drop": null
+    },
+    {
+      "repo": "Mes-Open/OpenMes",
+      "drop": null
+    },
+    {
+      "repo": "relaticle/relaticle",
+      "drop": "over 5000 tracked files (5955)"
+    },
+    {
+      "repo": "flock-php/flock",
+      "drop": null
+    },
+    {
+      "repo": "w3bdesign/laravel-vue-ecommerce",
+      "drop": null
+    },
+    {
+      "repo": "spatie/laravel-feed",
+      "drop": null
+    },
+    {
+      "repo": "eventschedule/eventschedule",
+      "drop": "over 5000 tracked files (6644)"
+    },
+    {
+      "repo": "laravel/slack-notification-channel",
+      "drop": null
+    },
+    {
+      "repo": "xin-admin/xin-admin-laravel",
+      "drop": null
+    },
+    {
+      "repo": "orchidsoftware/crud",
+      "drop": null
+    },
+    {
+      "repo": "ConvoyPanel/panel",
+      "drop": null
+    },
+    {
+      "repo": "cachethq/core",
+      "drop": null
+    },
+    {
+      "repo": "aimeos/pagible",
+      "drop": "over 5000 tracked files (8089)"
+    },
+    {
+      "repo": "laravel-chronicle/core",
+      "drop": null
+    },
+    {
+      "repo": "aryadwiputra/point-of-sales",
+      "drop": null
+    },
+    {
+      "repo": "databasifylabs/databasify",
+      "drop": null
+    },
+    {
+      "repo": "spatie/dashboard.spatie.be",
+      "drop": null
+    },
+    {
+      "repo": "serveroshq/panel",
+      "drop": null
+    },
+    {
+      "repo": "esensi/model",
+      "drop": null
+    },
+    {
+      "repo": "SocialiteProviders/Providers",
+      "drop": null
+    },
+    {
+      "repo": "orchestral/testbench-dusk",
+      "drop": null
+    },
+    {
+      "repo": "ploi/roadmap",
+      "drop": null
+    },
+    {
+      "repo": "spatie/laravel-data",
+      "drop": null
+    },
+    {
+      "repo": "mrizkimaulidan/inven-bs",
+      "drop": null
+    },
+    {
+      "repo": "Power-Components/livewire-powergrid",
+      "drop": null
+    },
+    {
+      "repo": "agorakit/agorakit",
+      "drop": null
+    },
+    {
+      "repo": "ppy/osu-web",
+      "drop": "over 5000 tracked files (7113)"
+    },
+    {
+      "repo": "NNTmux/newznab-tmux",
+      "drop": null
+    },
+    {
+      "repo": "liberusoftware/project-boilerplate-laravel-php-filament",
+      "drop": null
+    },
+    {
+      "repo": "overtrue/socialite",
+      "drop": null
+    },
+    {
+      "repo": "spatie/icalendar-generator",
+      "drop": null
+    },
+    {
+      "repo": "FROWNINGdev/orm-lens",
+      "drop": null
+    },
+    {
+      "repo": "psalm/psalm-plugin-laravel",
+      "drop": null
+    },
+    {
+      "repo": "OFFLINE-GmbH/oc-mall-plugin",
+      "drop": null
+    },
+    {
+      "repo": "getsentry/sentry-laravel",
+      "drop": null
+    },
+    {
+      "repo": "spatie/laravel-collection-macros",
+      "drop": null
+    },
+    {
+      "repo": "buggregator/server",
+      "drop": null
+    },
+    {
+      "repo": "FinAegis/core-banking-prototype-laravel",
+      "drop": "over 5000 tracked files (7089)"
+    },
+    {
+      "repo": "trypostit/trypost",
+      "drop": null
+    }
+  ],
+  "express": [
+    {
+      "repo": "dword-design/nuxt-mail",
+      "drop": null
+    },
+    {
+      "repo": "wabg/awesome-express",
+      "drop": "awesome-list"
+    },
+    {
+      "repo": "devconcept/multer-gridfs-storage",
+      "drop": null
+    },
+    {
+      "repo": "kogosoftwarellc/open-api",
+      "drop": null
+    },
+    {
+      "repo": "graphql/graphql-http",
+      "drop": null
+    },
+    {
+      "repo": "iamolegga/nestjs-session",
+      "drop": null
+    },
+    {
+      "repo": "timothystewart6/littlelink-server",
+      "drop": null
+    },
+    {
+      "repo": "funmusicplace/mirlo",
+      "drop": null
+    },
+    {
+      "repo": "heroku/nodejs-getting-started",
+      "drop": null
+    },
+    {
+      "repo": "OpenUserJS/OpenUserJS.org",
+      "drop": null
+    },
+    {
+      "repo": "connectrpc/connect-es",
+      "drop": null
+    },
+    {
+      "repo": "fastify/fastify-express",
+      "drop": null
+    },
+    {
+      "repo": "surveyjs/surveyjs-nodejs-express",
+      "drop": null
+    },
+    {
+      "repo": "cdimascio/generator-express-no-stress",
+      "drop": null
+    },
+    {
+      "repo": "enisdenjo/graphql-ws",
+      "drop": null
+    },
+    {
+      "repo": "KevinEdry/nestjs-trpc",
+      "drop": null
+    },
+    {
+      "repo": "ggoomba64-sys/balici-halisaha-archive",
+      "drop": null
+    },
+    {
+      "repo": "ahyiru/web-design",
+      "drop": null
+    },
+    {
+      "repo": "watscho/express-mongodb-rest-api-boilerplate",
+      "drop": null
+    },
+    {
+      "repo": "JawherKl/node-api-postgres",
+      "drop": null
+    },
+    {
+      "repo": "coolstartnow/isms-builder",
+      "drop": null
+    },
+    {
+      "repo": "Ratimon/openquok-monorepo",
+      "drop": "over 5000 tracked files (6073)"
+    },
+    {
+      "repo": "ahyiru/huxy-admin",
+      "drop": null
+    },
+    {
+      "repo": "auth0/node-oauth2-jwt-bearer",
+      "drop": null
+    },
+    {
+      "repo": "forms-angular/forms-angular",
+      "drop": null
+    },
+    {
+      "repo": "felipebarcelospro/igniter-js",
+      "drop": null
+    },
+    {
+      "repo": "i18next/i18next-http-middleware",
+      "drop": null
+    },
+    {
+      "repo": "render-examples/express-hello-world",
+      "drop": null
+    },
+    {
+      "repo": "Vladinho10/node-server-template",
+      "drop": null
+    },
+    {
+      "repo": "clerk/javascript",
+      "drop": "over 5000 tracked files (7167)"
+    },
+    {
+      "repo": "puzpuzpuz/cls-rtracer",
+      "drop": null
+    },
+    {
+      "repo": "ais-one/novex-kit",
+      "drop": null
+    },
+    {
+      "repo": "amiantos/lurker",
+      "drop": null
+    },
+    {
+      "repo": "Lomray-Software/vite-ssr-boost",
+      "drop": null
+    },
+    {
+      "repo": "RobinTail/express-zod-api",
+      "drop": null
+    },
+    {
+      "repo": "redf0x1/camofox-browser",
+      "drop": null
+    },
+    {
+      "repo": "agenticslabs-xyz/lurensic",
+      "drop": null
+    },
+    {
+      "repo": "twreporter/twreporter-react",
+      "drop": null
+    },
+    {
+      "repo": "nitin27may/mean-docker",
+      "drop": null
+    },
+    {
+      "repo": "OpenSourceFellows/amplify",
+      "drop": null
+    },
+    {
+      "repo": "k-yle/rtsp-relay",
+      "drop": null
+    },
+    {
+      "repo": "cially/cially",
+      "drop": null
+    },
+    {
+      "repo": "cdimascio/express-openapi-validator",
+      "drop": null
+    },
+    {
+      "repo": "mdn/express-locallibrary-tutorial",
+      "drop": null
+    },
+    {
+      "repo": "VeteranBoLuo/light-note",
+      "drop": "over 5000 tracked files (5555)"
+    },
+    {
+      "repo": "biggora/express-useragent",
+      "drop": null
+    },
+    {
+      "repo": "Fighter90/career-ops-ui",
+      "drop": null
+    },
+    {
+      "repo": "nickjj/docker-node-example",
+      "drop": null
+    },
+    {
+      "repo": "hoangsonww/Claude-Code-Agent-Monitor",
+      "drop": null
+    },
+    {
+      "repo": "tom-draper/api-analytics",
+      "drop": null
+    }
+  ]
+}

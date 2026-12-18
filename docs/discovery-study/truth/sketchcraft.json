@@ -1,0 +1,45 @@
+{
+  "repo": "sketchcraft",
+  "head": "6408e3b",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app"],
+    "os": ["Linux", "Windows", "macOS"],
+    "ships": ["Desktop installer", "Rust binary"],
+    "languages": ["TypeScript", "JavaScript", "Rust"],
+    "about": "SketchCraft is a free, offline 3D modelling desktop app (a Rust engine with a React and three.js interface in Tauri) where you draw an outline and pull it up into a shape, and which opens SketchUp files.",
+    "evidence": {
+      "kind": ["README.md", "app/src-tauri/tauri.conf.json"],
+      "devices": ["README.md", "app/src-tauri/Cargo.toml"],
+      "os": ["README.md", ".github/workflows/release.yml"],
+      "ships": ["README.md", ".github/workflows/release.yml"],
+      "languages": ["app/src/main.tsx", "core/src/main.rs", "app/package.json", "core/Cargo.toml"]
+    }
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "React",
+    "styling": "Sass",
+    "themes": "more than two",
+    "tokens": ["app/src/styles/_tokens.scss"]
+  },
+  "arch": {
+    "entries": [["app/src/main.tsx"], ["app/src-tauri/src/main.rs"], ["core/src/main.rs"]],
+    "outside": [
+      ["ffmpeg"],
+      ["Blender"],
+      ["curl"],
+      ["OpenStreetMap", "map tiles", "tile.openstreetmap.org"],
+      ["GitHub", "GitHub Releases", "updater", "api.github.com"],
+      ["trysketchcraft.com", "plugin library", "plugin catalog"],
+      ["PhotoCraft", "TextureCraft", "RenderCraft"]
+    ]
+  },
+  "notes": "Languages: counted source files outside vendor/ (vendor/tiny_http excluded) = 1613 (JavaScript/mjs 650, TypeScript 545 incl. 113 tsx, Rust 373, Python 20, Ruby 19, Shell 6). TypeScript 33.8%, JavaScript 40.3% (617 .mjs incl. 326 warehouse/packs recipes, plus 33 .js; if the recipe scripts were treated as data JS is still 324 of 1287 = 25%), Rust 23.1%; Python 1.2%, Ruby 1.2%, Shell 0.4% left out; none within 1 point of 5%. Kind: README opens with the download table for Mac, Windows and Linux; it is a Tauri desktop app. The CLI (sketchcraft run/serve/mcp/bridge in core/src/main.rs) is a helper command, so ships has no Command. ships: release.yml builds installers (.dmg, setup.exe, AppImage/deb/rpm, portable ZIP) and CLI zips are release binaries of a Rust program, so Rust binary. An Android APK is also built by .github/workflows/android.yml and attached to releases, but README says Android tablets are 'being tested now' and phones come later, so Android is left out of devices, os and ships (a judgement call; Android app would be the other candidate for ships). ux class: an installed desktop app on Tauri, not Electron, so screen-capture. ui: app/index.html loads /src/main.tsx; React 19, Sass in app/src/styles (64 .scss). themes: skins plus system light/dark (app/src/systemtheme.ts, _themes.scss: dark skins, Cassette Deck and others, docs/guide/07-themes.md). tokens: app/src/styles/_tokens.scss holds the CSS custom properties; _variables.scss is Sass compile-time values only. arch outside: Command::new(\"ffmpeg\") in core/src/animate.rs and core/src/commands/media.rs; Blender spawned in core/src/blender.rs; curl for downloads in core/src/community_send.rs; MAP const tile.openstreetmap.org in core/src/geo.rs; updater endpoint github.com releases/latest/download/latest-v2.json in app/src-tauri/tauri.conf.json; BASE https://trysketchcraft.com/plugins/ in core/src/plugcatalog.rs; PhotoCraft, TextureCraft, RenderCraft companion apps launched from app/src-tauri/src/photocraft.rs, texturecraft.rs, rendercraft.rs. Also reaches OS openers (open, explorer, xdg-open) and the reg query on Windows; not listed as outside systems. The AI box (app/src-tauri/src/ai.rs) is behind an off-by-default feature. Hard: whether the 326 warehouse recipe .mjs count as source (does not change the language set)."
+}

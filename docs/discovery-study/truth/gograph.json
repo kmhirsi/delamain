@@ -1,0 +1,43 @@
+{
+  "repo": "gograph",
+  "head": "c5541e1",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC"],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Go module", "Go binary", "Command"],
+    "languages": ["Go"],
+    "about": "gograph indexes a Go repository into a local call graph and answers blast-radius, test-selection, Mermaid and architecture-gate queries from the terminal, CI or a built-in stdio MCP server.",
+    "evidence": {
+      "kind": ["README.md", "cmd/gograph/main.go"],
+      "devices": ["README.md"],
+      "os": ["docs/claude-code-integration.md", ".goreleaser.yaml"],
+      "ships": ["README.md", ".goreleaser.yaml", ".github/workflows/release.yml", "go.mod"],
+      "languages": ["cmd/gograph/main.go"]
+    },
+    "notes": "Languages: Go 505 of 506 source files after excluding 38 testdata/fixture .go files; JavaScript 1 (docs-site/static/demo/demo.js, 0.2%) left out, docs-site/themes is a vendored theme. OS: docs/claude-code-integration.md says releases cover macOS, Linux and Windows; .goreleaser.yaml alone lists linux and darwin. Ships: README gives go install and a Homebrew cask (prebuilt Go binary) and goreleaser archives. Dockerfile is not pushed by any workflow nor in the README, so no Container image. The MCP server is the subcommand gograph mcp, not a deployed service. cmd/mcpb-release is an internal release tool."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["cmd/gograph/main.go"], ["cmd/mcpb-release/main.go"]],
+    "outside": [
+      ["go", "go toolchain", "go command", "go build", "go list"],
+      ["git"],
+      ["MCP", "Model Context Protocol", "MCP client", "mcp-go"],
+      ["GitHub", "GitHub API"],
+      ["Homebrew", "homebrew-tap", "tap"]
+    ]
+  }
+}

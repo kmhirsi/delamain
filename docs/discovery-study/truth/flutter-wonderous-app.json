@@ -1,0 +1,60 @@
+{
+  "repo": "flutter-wonderous-app",
+  "head": "90f5dc3",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Mobile app",
+    "devices": ["Android phone or tablet", "iPhone or iPad", "Browser", "Desktop app"],
+    "os": ["Android", "iOS", "macOS", "Windows", "Any system with a web browser"],
+    "ships": ["Android app", "iOS app"],
+    "languages": ["Dart"],
+    "about": "Wonderous, a Flutter showcase app by gskinner and the Flutter team for exploring famous world wonders through rich visuals, effects and transitions.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": [
+        "README.md",
+        "android/app/src/main/AndroidManifest.xml",
+        "ios/Runner/Info.plist",
+        "macos/Runner/AppDelegate.swift",
+        "windows/runner/main.cpp",
+        "web/index.html"
+      ],
+      "os": [
+        "README.md",
+        "android",
+        "ios",
+        "macos",
+        "windows",
+        "web",
+        ".github/workflows/build_and_deploy_web_production.yml"
+      ],
+      "ships": ["README.md"],
+      "languages": ["lib/main.dart"]
+    },
+    "notes": "android/app/.cxx CMake build output, generated l10n Dart and plugin registrants not counted; Swift (iOS home-screen widget and runners) is about 4.7%, under 5%. Desktop app from the macos and windows runner folders; the web build deploys to wonderous.app, which is not a ship. Themes: one fixed Material scheme with a light brightness, but many screens are drawn on black, so light only and dark only tie."
+  },
+  "ux": {
+    "class": "emulator",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Flutter",
+    "styling": "platform widgets",
+    "themes": ["light only", "dark only"],
+    "tokens": ["lib/styles/colors.dart", "lib/styles/wonders_color_extensions.dart"]
+  },
+  "arch": {
+    "entries": [
+      ["lib/main.dart"],
+      ["ios/WonderousWidget/WonderousWidgetBundle.swift", "ios/WonderousWidget/WonderousWidget.swift"]
+    ],
+    "outside": [
+      ["Metropolitan Museum", "Met Museum", "metmuseum", "collectionapi.metmuseum.org", "Met API"],
+      ["wonderous.info", "Unsplash"],
+      ["Google Maps", "google_maps_flutter"],
+      ["YouTube"]
+    ]
+  }
+}

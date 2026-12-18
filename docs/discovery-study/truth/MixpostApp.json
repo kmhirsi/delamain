@@ -1,0 +1,47 @@
+{
+  "repo": "MixpostApp",
+  "head": "b2d8b5d",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser", "Server or container"],
+    "os": ["Any system with a web browser"],
+    "ships": ["Container image"],
+    "languages": ["PHP"],
+    "about": "A Laravel application with Mixpost Lite, a self-hosted social media post scheduler, already required and configured so it installs on your own server with one Composer command.",
+    "evidence": {
+      "kind": ["README.md", "composer.json"],
+      "devices": ["README.md", "config/horizon.php", ".env.example"],
+      "os": ["README.md"],
+      "ships": [".github/workflows/docker-image.yml"],
+      "languages": ["public/index.php", "artisan", "composer.json"]
+    },
+    "notes": "Kind: the README introduces the repo as the application that installs Mixpost Lite (a social post scheduler a person uses in a browser); the Mixpost UI itself lives in the vendor package inovector/mixpost, not in this repo. Server or container: self-hosted on a server by the README (Laravel app plus Horizon queue worker in config/horizon.php). Ships: the release workflow calls inovector/mixpost-docker build-image.yml with DOCKERHUB secrets and publishes the inovector/mixpost image; not a registry package (project type, not published to Packagist as a library). Languages: PHP 29 of 30 source files (28 .php plus the extensionless artisan); JavaScript 1 (resources/js/app.js, an empty comment) is 3.3%, vite.config.js is a tool config and left out. os: no platform list, no CI matrix, so the Web app None rule gives a browser-only value. Close calls: none within 1 point of 5%."
+  },
+  "ux": {
+    "class": "web",
+    "run": "Pending truth run",
+    "uxStart": { "command": "php artisan serve", "cwd": ".", "url": "http://localhost:8000/" },
+    "notes": "The README gives no start command (it points to docs.mixpost.app manual install); php artisan serve is the standard Laravel start, composer.json has no dev script. Needs before it starts: composer install (the mixpost UI and Horizon come from vendor), a .env copied from .env.example with APP_KEY (key:generate), a MySQL database (DB_CONNECTION=mysql) with migrations run, and Redis for queues/Horizon. Mixpost shows a first-run sign-in/setup. Expect web-needs-database or web-needs-env; fixed by the run. PHP and Composer are missing on the host, which may itself be web-needs-other."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["Vue", "Other"],
+    "styling": "Tailwind",
+    "themes": "light and dark",
+    "tokens": [],
+    "notes": "The repo holds no screens of its own: resources/views is an empty .gitkeep, resources/js/app.js is a stub, and Mixpost's pages come from the vendor package (a Vue 3 + Inertia app), so the stack cannot be proven from tracked files; Vue is the package's, Other covers the unproven case. Styling: resources/css/app.css imports tailwindcss and the Vite config uses @tailwindcss/vite. Themes: Mixpost has light and dark modes in the package; the repo only shows prefers-color-scheme in the README logo (art/logo-dark.svg). Tokens: app.css @theme sets only --font-sans, no named colours, so empty."
+  },
+  "arch": {
+    "entries": [["public/index.php"], ["artisan"]],
+    "outside": [
+      ["MySQL", "database", "MariaDB"],
+      ["Redis", "Horizon", "queue"],
+      ["AWS S3", "S3", "Amazon S3", "AWS"],
+      ["SMTP", "mail", "Mailgun", "email"],
+      ["Mixpost", "inovector/mixpost", "Mixpost Lite", "social networks", "Facebook", "Mastodon", "Bluesky"]
+    ],
+    "notes": "MySQL: DB_CONNECTION=mysql in .env.example and config/database.php. Redis: REDIS_* in .env.example, config/horizon.php, laravel/horizon in composer.json. S3: league/flysystem-aws-s3-v3 in composer.json, AWS_* and MIXPOST_DISK in .env.example, config/filesystems.php. SMTP: MAIL_* in .env.example, config/mail.php. Mixpost package and the social networks it publishes to are named by the README."
+  }
+}

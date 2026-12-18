@@ -1,0 +1,40 @@
+{
+  "repo": "ignite",
+  "head": "9433d3e",
+  "written": "2026-12-17",
+  "stratum": "dev",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC"],
+    "os": ["Any system the runtime supports"],
+    "ships": ["npm package", "Command"],
+    "languages": ["TypeScript"],
+    "about": "A React Native and Expo app boilerplate, with the ignite-cli command that generates new apps from it.",
+    "evidence": {
+      "kind": ["README.md", "package.json"],
+      "devices": ["package.json"],
+      "os": [".circleci/config.yml", "package.json"],
+      "ships": ["package.json"],
+      "languages": ["src/cli.ts", "boilerplate/app/app.tsx"]
+    },
+    "notes": "ignite-cli generates apps, so the tool is the deliverable and its devices, os and ships are the tool's own (codebook v3 Two kinds). Os: CI runs on one Linux image and the CLI is Node.js (engines >=20), so the runtime case applies. JavaScript files are tool configs only."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["bin/ignite", "src/cli.ts"],
+      ["boilerplate/app/app.tsx", "boilerplate/index.tsx"]
+    ],
+    "outside": [["npm", "pnpm", "yarn", "bun", "package manager"], ["git"], ["Expo"], ["rss2json", "api.rss2json.com"]]
+  }
+}

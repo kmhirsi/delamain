@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "laravel", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:40:32.010Z",
+  "rows": [
+    {
+      "createdAt": "2024-02-04T14:36:08Z",
+      "defaultBranch": "main",
+      "description": "Laravel 13, PHP 8.5, Filament 5 and Livewire 4 SaaS boilerplate application with Jetstream and Sociallite",
+      "fullName": "liberusoftware/project-boilerplate-laravel-php-filament",
+      "isFork": false,
+      "language": "PHP",
+      "size": 70854,
+      "stargazersCount": 212
+    },
+    {
+      "createdAt": "2024-02-04T14:44:58Z",
+      "defaultBranch": "main",
+      "description": "Accounting application written in Laravel 13 / PHP 8.5 using Filament 5. QuickBooks, Xero, FreeAgent, Akhaunting ERP alternative.",
+      "fullName": "liberusoftware/project-accounting-erp-laravel-php-filament",
+      "isFork": false,
+      "language": "PHP",
+      "size": 56721,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2024-07-13T18:18:22Z",
+      "defaultBranch": "main",
+      "description": "An open-source platform to share events, sell tickets and bring communities together",
+      "fullName": "eventschedule/eventschedule",
+      "isFork": false,
+      "language": "PHP",
+      "size": 757255,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-02-11T23:32:32Z",
+      "defaultBranch": "main",
+      "description": "Fast PHP language server with deep type intelligence. Generics, frameworks, PHPStan annotations. Ready in an instant.",
+      "fullName": "PHPantom-dev/phpantom_lsp",
+      "isFork": false,
+      "language": "Rust",
+      "size": 117216,
+      "stargazersCount": 1379
+    },
+    {
+      "createdAt": "2014-06-18T19:35:18Z",
+      "defaultBranch": "4.x",
+      "description": "The base model traits of Esensi",
+      "fullName": "esensi/model",
+      "isFork": false,
+      "language": "PHP",
+      "size": 335,
+      "stargazersCount": 200
+    },
+    {
+      "createdAt": "2017-10-21T07:36:31Z",
+      "defaultBranch": "develop",
+      "description": "Laravel Dusk Testing Helper for Package Development",
+      "fullName": "orchestral/testbench-dusk",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1536,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2021-05-14T13:02:12Z",
+      "defaultBranch": "main",
+      "description": "Powerful data objects for Laravel",
+      "fullName": "spatie/laravel-data",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3991,
+      "stargazersCount": 1803
+    },
+    {
+      "createdAt": "2018-09-23T07:49:02Z",
+      "defaultBranch": "master",
+      "description": "Laravel & PHP? Consider it deployed.",
+      "fullName": "cipi-sh/cipi",
+      "isFork": false,
+      "language": "Shell",
+      "size": 20250,
+      "stargazersCount": 1176
+    },
+    {
+      "createdAt": "2021-04-08T11:30:30Z",
+      "defaultBranch": "7.x",
+      "description": "⚡ PowerGrid generates modern, powerful and easy-to-customize data tables using Laravel Livewire.",
+      "fullName": "Power-Components/livewire-powergrid",
+      "isFork": false,
+      "language": "PHP",
+      "size": 52531,
+      "stargazersCount": 1703
+    },
+    {
+      "createdAt": "2026-07-12T19:37:45Z",
+      "defaultBranch": "main",
+      "description": "ER diagrams, N+1 detection, schema drift & migration-risk linting for Django, SQLAlchemy, Prisma, Drizzle, Rails, EF Core, TypeORM, Sequelize, GORM, JPA and Laravel. VS Code, CLI and MCP server. Static analysis: no database, no app boot. Free & MIT.",
+      "fullName": "FROWNINGdev/orm-lens",
+      "isFork": false,
+      "language": "Python",
+      "size": 6224,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2026-10-14T17:28:38Z",
+      "defaultBranch": "main",
+      "description": "Free, open-source local development environment for PHP and Laravel on macOS, Windows and Linux. Native processes, no Docker.",
+      "fullName": "flock-php/flock",
+      "isFork": false,
+      "language": "Go",
+      "size": 22864,
+      "stargazersCount": 758
+    },
+    {
+      "createdAt": "2024-09-25T16:56:14Z",
+      "defaultBranch": "main",
+      "description": "Open-source CRM your AI agents can read and update: companies, people, opportunities, tasks and notes. REST API, self-hosted or cloud.",
+      "fullName": "relaticle/relaticle",
+      "isFork": false,
+      "language": "PHP",
+      "size": 209178,
+      "stargazersCount": 1977
+    },
+    {
+      "createdAt": "2024-08-14T16:54:26Z",
+      "defaultBranch": "main",
+      "description": "Open-source reference platform for core banking software. 61 DDD domains with event sourcing, CQRS and a schema-first GraphQL API: multi-asset accounts, a single balance ledger, exchange, lending, compliance tooling, x402 and MPP machine payments, and a non-custodial wallet backend. Laravel 12 / PHP 8.4. Not a bank.",
+      "fullName": "FinAegis/core-banking-prototype-laravel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 45359,
+      "stargazersCount": 213
+    },
+    {
+      "createdAt": "2014-08-04T12:03:17Z",
+      "defaultBranch": "master",
+      "description": "Laravel based usenet indexer",
+      "fullName": "NNTmux/newznab-tmux",
+      "isFork": false,
+      "language": "PHP",
+      "size": 220690,
+      "stargazersCount": 309
+    },
+    {
+      "createdAt": "2016-04-26T06:48:39Z",
+      "defaultBranch": "master",
+      "description": "The official Laravel SDK for Sentry (sentry.io)",
+      "fullName": "getsentry/sentry-laravel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 2474,
+      "stargazersCount": 1347
+    },
+    {
+      "createdAt": "2026-11-06T05:53:39Z",
+      "defaultBranch": "0.x",
+      "description": "An open-source, self-hostable DBaaS alternative to DigitalOcean Managed Databases, Amazon RDS & Aiven that lets you run PostgreSQL, MySQL, MariaDB, MongoDB, Valkey and Redis, from a single node to a highly available cluster with automatic failover, point-in-time backups and TLS, on your own servers.",
+      "fullName": "databasifylabs/databasify",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4657,
+      "stargazersCount": 154
+    },
+    {
+      "createdAt": "2017-12-05T06:51:00Z",
+      "defaultBranch": "develop",
+      "description": " :convenience_store: E-commerce solution for October CMS",
+      "fullName": "OFFLINE-GmbH/oc-mall-plugin",
+      "isFork": false,
+      "language": "PHP",
+      "size": 7498,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2023-02-19T15:10:15Z",
+      "defaultBranch": "master",
+      "description": "Easy, flexible and powerful cloud-native Laravel CMS package powered by AI with JSON:API, GraphQL API, templates, and themes",
+      "fullName": "aimeos/pagible",
+      "isFork": false,
+      "language": "PHP",
+      "size": 115554,
+      "stargazersCount": 615
+    },
+    {
+      "createdAt": "2026-01-17T18:07:50Z",
+      "defaultBranch": "main",
+      "description": "Open-source social media scheduler built for AI agents and the teams behind them. Create, schedule and publish posts to every network through MCP or the REST API, or write them yourself in a composer your team will love.",
+      "fullName": "trypostit/trypost",
+      "isFork": false,
+      "language": "PHP",
+      "size": 46310,
+      "stargazersCount": 1696
+    },
+    {
+      "createdAt": "2026-03-17T10:18:54Z",
+      "defaultBranch": "main",
+      "description": "Open-source local PHP development environment for Linux, macOS and Windows (WSL2). Automatic .test domains, per-project PHP/Node isolation, one-command TLS. Podman-native, rootless.",
+      "fullName": "lerd-env/lerd",
+      "isFork": false,
+      "language": "Go",
+      "size": 127804,
+      "stargazersCount": 1676
+    },
+    {
+      "createdAt": "2017-08-22T07:54:14Z",
+      "defaultBranch": "master",
+      "description": "The truly Laravel E-commerce Framework",
+      "fullName": "vanilophp/framework",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3296,
+      "stargazersCount": 879
+    },
+    {
+      "createdAt": "2015-07-07T18:12:36Z",
+      "defaultBranch": "main",
+      "description": "Groupware for citizens to organize on the Web",
+      "fullName": "agorakit/agorakit",
+      "isFork": false,
+      "language": "PHP",
+      "size": 16912,
+      "stargazersCount": 457
+    },
+    {
+      "createdAt": "2019-02-15T08:48:25Z",
+      "defaultBranch": "main",
+      "description": "Generate calendars in the iCalendar format",
+      "fullName": "spatie/icalendar-generator",
+      "isFork": false,
+      "language": "PHP",
+      "size": 606,
+      "stargazersCount": 699
+    },
+    {
+      "createdAt": "2019-08-29T17:47:34Z",
+      "defaultBranch": "6.x",
+      "description": "Statamic Documentation",
+      "fullName": "statamic/docs",
+      "isFork": false,
+      "language": "PHP",
+      "size": 129453,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2018-11-30T13:36:25Z",
+      "defaultBranch": "3.x",
+      "description": "Slack Notification Channel for laravel.",
+      "fullName": "laravel/slack-notification-channel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 228,
+      "stargazersCount": 892
+    },
+    {
+      "createdAt": "2016-05-06T20:42:17Z",
+      "defaultBranch": "main",
+      "description": "The source code of dashboard.spatie.be",
+      "fullName": "spatie/dashboard.spatie.be",
+      "isFork": false,
+      "language": "PHP",
+      "size": 12558,
+      "stargazersCount": 1957
+    },
+    {
+      "createdAt": "2015-08-26T07:14:32Z",
+      "defaultBranch": "master",
+      "description": "the browser-facing portion of osu!",
+      "fullName": "ppy/osu-web",
+      "isFork": false,
+      "language": "PHP",
+      "size": 163317,
+      "stargazersCount": 1173
+    },
+    {
+      "createdAt": "2024-10-17T00:51:38Z",
+      "defaultBranch": "main",
+      "description": "Xin Admin 是基于Laravel12、React、Ant Design、Typescript 等流行技术栈开发的一款中后台管理框架，具有可扩展性，易于部署，最新技术栈等优点，帮助开发者实现快速开发。 演示地址：https://demo.xinadmin.cn",
+      "fullName": "xin-admin/xin-admin-laravel",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 8838,
+      "stargazersCount": 327
+    },
+    {
+      "createdAt": "2026-11-09T00:47:33Z",
+      "defaultBranch": "main",
+      "description": "The open source ServerOS panel: one place to run the Linux servers you already own.",
+      "fullName": "serveroshq/panel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 16216,
+      "stargazersCount": 1435
+    },
+    {
+      "createdAt": "2021-07-27T12:28:31Z",
+      "defaultBranch": "WEM-2.0",
+      "description": "Open-source ERP/MES for sheet metal, machining and mold shops. From quote to invoice: routings, BOMs, shop-floor tracking, finite-capacity planning, stock by dimensions, quality and Factur-X e-invoicing. Built by people who run workshops.",
+      "fullName": "SMEWebify/WebErpMesv2",
+      "isFork": false,
+      "language": "PHP",
+      "size": 144840,
+      "stargazersCount": 230
+    },
+    {
+      "createdAt": "2016-10-27T10:30:10Z",
+      "defaultBranch": "master",
+      "description": "A Collection of Providers for Laravel Socialite",
+      "fullName": "SocialiteProviders/Providers",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3554,
+      "stargazersCount": 581
+    },
+    {
+      "createdAt": "2014-12-26T14:15:30Z",
+      "defaultBranch": "main",
+      "description": "A modular multilingual CMS built with Laravel, enabling developers to manage structured content like pages, news, events, and more.",
+      "fullName": "typicms/typicms",
+      "isFork": false,
+      "language": "PHP",
+      "size": 24517,
+      "stargazersCount": 1619
+    },
+    {
+      "createdAt": "2016-07-26T13:10:12Z",
+      "defaultBranch": "main",
+      "description": "A set of useful Laravel collection macros",
+      "fullName": "spatie/laravel-collection-macros",
+      "isFork": false,
+      "language": "PHP",
+      "size": 427,
+      "stargazersCount": 1911
+    },
+    {
+      "createdAt": "2018-09-14T06:40:38Z",
+      "defaultBranch": "master",
+      "description": "Open-source no-code web database for business apps: tables, forms, workflow, kanban and Gantt views, REST API and MCP. Self-hosted PHP/Laravel.",
+      "fullName": "exceedone/exment",
+      "isFork": false,
+      "language": "PHP",
+      "size": 65934,
+      "stargazersCount": 277
+    },
+    {
+      "createdAt": "2015-11-30T15:21:29Z",
+      "defaultBranch": "4.x",
+      "description": "Socialite is an OAuth2 Authentication tool. It is inspired by laravel/socialite, you can easily use it without Laravel.",
+      "fullName": "overtrue/socialite",
+      "isFork": false,
+      "language": "PHP",
+      "size": 515,
+      "stargazersCount": 1376
+    },
+    {
+      "createdAt": "2019-02-18T23:11:27Z",
+      "defaultBranch": "4.x",
+      "description": "Security-focused Laravel static analyser",
+      "fullName": "psalm/psalm-plugin-laravel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 16176,
+      "stargazersCount": 351
+    },
+    {
+      "createdAt": "2015-02-10T18:50:42Z",
+      "defaultBranch": "main",
+      "description": "An artisan command to tail your application logs",
+      "fullName": "spatie/laravel-tail",
+      "isFork": false,
+      "language": "PHP",
+      "size": 151,
+      "stargazersCount": 747
+    },
+    {
+      "createdAt": "2016-02-16T10:02:46Z",
+      "defaultBranch": "main",
+      "description": "Easily generate RSS feeds",
+      "fullName": "spatie/laravel-feed",
+      "isFork": false,
+      "language": "PHP",
+      "size": 385,
+      "stargazersCount": 979
+    },
+    {
+      "createdAt": "2021-07-11T17:20:30Z",
+      "defaultBranch": "main",
+      "description": "A highly configurable markdown renderer and Blade component for Laravel",
+      "fullName": "spatie/laravel-markdown",
+      "isFork": false,
+      "language": "PHP",
+      "size": 229,
+      "stargazersCount": 419
+    },
+    {
+      "createdAt": "2020-07-12T07:03:33Z",
+      "defaultBranch": "main",
+      "description": "Aplikasi inventaris barang sekolah Framework Laravel 13 dan Livewire 4",
+      "fullName": "mrizkimaulidan/inven-bs",
+      "isFork": false,
+      "language": "PHP",
+      "size": 38043,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2026-03-04T08:31:48Z",
+      "defaultBranch": "main",
+      "description": "Chronicle - Verifiable Audit Logging and Append-Only Audit Trails for Laravel.",
+      "fullName": "laravel-chronicle/core",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1861,
+      "stargazersCount": 127
+    },
+    {
+      "createdAt": "2022-05-03T07:32:43Z",
+      "defaultBranch": "main",
+      "description": "Open source roadmapping software",
+      "fullName": "ploi/roadmap",
+      "isFork": false,
+      "language": "PHP",
+      "size": 7111,
+      "stargazersCount": 568
+    },
+    {
+      "createdAt": "2026-02-16T22:11:13Z",
+      "defaultBranch": "main",
+      "description": "OpenMES: free, open-source manufacturing execution system (MES) for small and mid-sized manufacturers. Production planning, shop-floor tracking, OEE, traceability. Laravel + PostgreSQL, Docker. Demo: https://getopenmes.com",
+      "fullName": "Mes-Open/OpenMes",
+      "isFork": false,
+      "language": "PHP",
+      "size": 82603,
+      "stargazersCount": 227
+    },
+    {
+      "createdAt": "2022-07-07T02:27:04Z",
+      "defaultBranch": "main",
+      "description": "A modern platform tailored for hosting providers and enthusiasts to effortlessly interact with their servers. Seamlessly wrapping around Proxmox, Convoy is easily deployable, affordable at just $6 per node per month for commercial use, and completely free for personal and non-profit endeavors.",
+      "fullName": "ConvoyPanel/panel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 83174,
+      "stargazersCount": 533
+    },
+    {
+      "createdAt": "2024-06-13T08:23:13Z",
+      "defaultBranch": "main",
+      "description": "Dikasir — open source Point of Sales (kasir) for UMKM built with Laravel 13, Inertia 3, React 19 and Tailwind. Multi-warehouse, PPN, CRM, WhatsApp, offline mode, REST API",
+      "fullName": "aryadwiputra/point-of-sales",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 39559,
+      "stargazersCount": 418
+    },
+    {
+      "createdAt": "2022-05-10T13:27:47Z",
+      "defaultBranch": "master",
+      "description": "One local debugging server, one binary: catches errors, dumps, emails, logs, profiles and HTTP from your app in development. Speaks Sentry, Ray, VarDumper, Monolog, SMTP, XHProf. Mock server, Xdebug in the browser, MCP for AI agents.",
+      "fullName": "buggregator/server",
+      "isFork": false,
+      "language": "Go",
+      "size": 10007,
+      "stargazersCount": 1088
+    },
+    {
+      "createdAt": "2020-12-30T23:51:23Z",
+      "defaultBranch": "main",
+      "description": "🚀 Laravel 13 eCommerce site with Vue 3 and Stripe",
+      "fullName": "w3bdesign/laravel-vue-ecommerce",
+      "isFork": false,
+      "language": "PHP",
+      "size": 35814,
+      "stargazersCount": 145
+    },
+    {
+      "createdAt": "2013-06-27T22:39:25Z",
+      "defaultBranch": "main",
+      "description": "Twitter API for Laravel 5.5+, 6.x, 7.x & 8.x",
+      "fullName": "atymic/twitter",
+      "isFork": false,
+      "language": "PHP",
+      "size": 556,
+      "stargazersCount": 950
+    },
+    {
+      "createdAt": "2023-08-23T19:35:35Z",
+      "defaultBranch": "main",
+      "description": "🚦 The core for Cachet, an open source, self-hosted status page system.",
+      "fullName": "cachethq/core",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4850,
+      "stargazersCount": 228
+    },
+    {
+      "createdAt": "2020-10-01T00:30:24Z",
+      "defaultBranch": "master",
+      "description": "Simplify the process of building CRUD (Create, Read, Update, Delete) functionality in Laravel using the features of Orchid.",
+      "fullName": "orchidsoftware/crud",
+      "isFork": false,
+      "language": "PHP",
+      "size": 295,
+      "stargazersCount": 148
+    }
+  ]
+}

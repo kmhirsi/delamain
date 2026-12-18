@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Kotlin", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:32:52.361Z",
+  "rows": [
+    {
+      "createdAt": "2021-11-09T23:03:50Z",
+      "defaultBranch": "main",
+      "description": "Declarative 3D & AR for Jetpack Compose (Filament + ARCore), Web & Compose Multiplatform. Open source, Apache 2.0.",
+      "fullName": "sceneview/sceneview",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 4187930,
+      "stargazersCount": 1404
+    },
+    {
+      "createdAt": "2015-06-01T20:53:13Z",
+      "defaultBranch": "main",
+      "description": "Playground",
+      "fullName": "ashdavies/playground.ashdavies.dev",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 26682,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2021-04-25T10:07:21Z",
+      "defaultBranch": "main",
+      "description": "Tv-Maniac is a personalized entertainment tracking and recommendation Multiplatform app (Android & iOS) for tracking TV Shows using TMDB API.",
+      "fullName": "thomaskioko/tv-maniac",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 442746,
+      "stargazersCount": 370
+    },
+    {
+      "createdAt": "2023-12-13T12:00:56Z",
+      "defaultBranch": "main",
+      "description": "The official Android app for airplanes.live",
+      "fullName": "d4rken-org/airplanes-live-app",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 35354,
+      "stargazersCount": 340
+    },
+    {
+      "createdAt": "2024-10-31T17:42:57Z",
+      "defaultBranch": "main",
+      "description": "The official Java library for the OpenAI API",
+      "fullName": "openai/openai-java",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 83639,
+      "stargazersCount": 1581
+    },
+    {
+      "createdAt": "2026-03-22T21:14:22Z",
+      "defaultBranch": "master",
+      "description": "Open-source spam call and text blocker for Android. GitHub-hosted spam database, no subscriptions.",
+      "fullName": "SysAdminDoc/CallShield",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 155781,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2019-11-14T21:04:50Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "zacharee/Tweaker",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 5848,
+      "stargazersCount": 1804
+    },
+    {
+      "createdAt": "2026-11-16T15:06:58Z",
+      "defaultBranch": "master",
+      "description": "Canta unicanta — 免 root 卸载系统应用 / uninstall preinstalled Android apps without root. Device-aware safety rules, community plans, self-hosted telemetry.",
+      "fullName": "303562915/unicanta",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 155209,
+      "stargazersCount": 254
+    },
+    {
+      "createdAt": "2021-03-30T22:16:29Z",
+      "defaultBranch": "develop",
+      "description": "Anime Watcher, Manga Reader, and Novel Reader as three separate apps, same UI",
+      "fullName": "jakepurple13/OtakuWorld",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 65476,
+      "stargazersCount": 650
+    },
+    {
+      "createdAt": "2026-10-23T13:53:20Z",
+      "defaultBranch": "main",
+      "description": "ONCE (One Calm Experience): free, open-source Android TV launcher & live TV app for Android TV, phones, macOS, Windows and Linux. No ads, no account. Formerly Tahoe TV.",
+      "fullName": "fk0u/once-home",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 98922,
+      "stargazersCount": 222
+    },
+    {
+      "createdAt": "2026-01-13T08:34:46Z",
+      "defaultBranch": "main",
+      "description": "Explore apps published on GitHub, view release details, and install APKs instantly — all in one place. Developed using pure Kotlin, optimized for modern Android devices.",
+      "fullName": "samyak2403/RepoStore",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 80943,
+      "stargazersCount": 1449
+    },
+    {
+      "createdAt": "2026-01-17T21:00:44Z",
+      "defaultBranch": "main",
+      "description": "Open-Source Counter-Surveillance for Android",
+      "fullName": "MaxwellDPS/Flock-You-Android",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 21962,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2025-08-31T22:03:08Z",
+      "defaultBranch": "main",
+      "description": "🥨 Cinnamon is a 3 in 1 messages/contacts/dialer app aiming to combine communication experiences into one cohesive, beautiful and functional design!",
+      "fullName": "sosauce/Cinnamon",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 14277,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2017-10-05T12:48:30Z",
+      "defaultBranch": "trunk",
+      "description": "WooCommerce Android app",
+      "fullName": "woocommerce/woocommerce-android",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 488996,
+      "stargazersCount": 317
+    },
+    {
+      "createdAt": "2026-08-22T22:31:11Z",
+      "defaultBranch": "master",
+      "description": "OnePlus's 165Hz display, previously limited to specific apps, is now fully enabled everywhere via a new app. This resolves an earlier limitation, finally delivering the advertised refresh rate to users.",
+      "fullName": "tryptz/Force165hz-Oneplus-15-NoRoot",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 4760,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2023-04-15T05:28:03Z",
+      "defaultBranch": "main",
+      "description": "Modern Reactive CQRS Architecture Microservice development framework based on DDD and EventSourcing | 基于 DDD & EventSourcing 的现代响应式 CQRS 架构微服务开发框架",
+      "fullName": "Ahoo-Wang/Wow",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 233873,
+      "stargazersCount": 304
+    },
+    {
+      "createdAt": "2026-04-13T20:18:14Z",
+      "defaultBranch": "main",
+      "description": "Android-клиент для Turnable, olcRTC, FreeTurn, WebDAV-tunnel, qWDTT, OpenFlux и CSQTT. Проброс любого трафика (SOCKS5, VLESS, WireGuard) через WebRTC",
+      "fullName": "spkprsnts/WireTurn",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 248341,
+      "stargazersCount": 202
+    },
+    {
+      "createdAt": "2018-07-30T04:34:02Z",
+      "defaultBranch": "develop",
+      "description": "A powerful non-custodial multi-wallet for Bitcoin, Ethereum, Binance Smart Chain, Avalanche, Solana and other blockchains. Non-custodial crypto and NFT storage, onchain decentralized exchange, institutional grade analytics for cryptcurrency and NFT markets, extensive privacy controls and human oriented design. Implemented on Kotlin.",
+      "fullName": "horizontalsystems/unstoppable-wallet-android",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 187233,
+      "stargazersCount": 1285
+    },
+    {
+      "createdAt": "2026-10-30T22:47:18Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "cx342662/CatTV",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 87258,
+      "stargazersCount": 532
+    },
+    {
+      "createdAt": "2025-11-02T07:39:21Z",
+      "defaultBranch": "main",
+      "description": "A music streaming app built with Jetpack Compose.",
+      "fullName": "arunnechully/SoundPod",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 78136,
+      "stargazersCount": 139
+    },
+    {
+      "createdAt": "2026-08-19T08:44:22Z",
+      "defaultBranch": "main",
+      "description": "An open-source, privacy-focused Android gallery app built with Material 3 Expressive design and smart  features.",
+      "fullName": "Bn5prS/Photon_Gallery",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 275731,
+      "stargazersCount": 166
+    },
+    {
+      "createdAt": "2026-05-25T19:44:21Z",
+      "defaultBranch": "main",
+      "description": "Privacy-first Android dashboard for viewing and adding Health Connect data locally, with no account or cloud required. ",
+      "fullName": "Hale-MTU/OpenVitals",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 81352,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2016-10-06T02:19:56Z",
+      "defaultBranch": "main",
+      "description": "THIS REPOSITORY IS MIRROR OF: https://gitlab.com/guardianproject/proofmode/proofmode-android",
+      "fullName": "guardianproject/proofmode-android",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 87084,
+      "stargazersCount": 269
+    },
+    {
+      "createdAt": "2024-01-05T08:07:41Z",
+      "defaultBranch": "main",
+      "description": "Add asynchronous RPC services to your multiplatform applications.",
+      "fullName": "Kotlin/kotlinx-rpc",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 91572,
+      "stargazersCount": 1079
+    },
+    {
+      "createdAt": "2023-12-11T13:15:49Z",
+      "defaultBranch": "dev",
+      "description": "Mobile app for Pixelfed and Vernissage",
+      "fullName": "ghostbyte-dev/pixelix",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 124004,
+      "stargazersCount": 369
+    },
+    {
+      "createdAt": "2021-05-18T20:39:57Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "android/health-samples",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 8244,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2022-12-17T17:59:21Z",
+      "defaultBranch": "master",
+      "description": "Premium audiophile grade offline music player with native DSP, Visualizer, 10-Band Equalizer, Parametric Equalizer with PreAmp and Milkdrop support, currently in initial alpha testing.",
+      "fullName": "Hamza417/Felicity",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 217773,
+      "stargazersCount": 263
+    },
+    {
+      "createdAt": "2026-08-22T03:27:33Z",
+      "defaultBranch": "main",
+      "description": "多引擎视觉小说（Galgame）Android模拟器。支持 Krkr/ ONS / Tyrano / Artemis / Siglus / BGI / CMVS / MAGES. / Ruffle / FVP / AliceSoft System 3.x-4 / SystemNNN / Ren'Py / RPG Maker / YU-RIS / LiveMaker3 / CatSystem2 / ShiinaRio / EasyRPG / AGE /  Minori 多引擎运行环境，可识别和启动多类游戏，提供游戏管理、画面超分、游玩同步、时长记录、封面刮削、存档镜像、引擎调节、解封包工具、第三方模块开发、等一体化体验。",
+      "fullName": "SIRENA-Core/Tyranor-Next",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 464179,
+      "stargazersCount": 1120
+    },
+    {
+      "createdAt": "2019-11-04T15:42:56Z",
+      "defaultBranch": "develop",
+      "description": "Datadog SDK for Android (Compatible with Kotlin and Java)",
+      "fullName": "DataDog/dd-sdk-android",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 149139,
+      "stargazersCount": 230
+    },
+    {
+      "createdAt": "2026-08-16T11:57:13Z",
+      "defaultBranch": "main",
+      "description": "Hikari — a universal streaming app: Stremio addons, universal scrapers, CloudStream .cs3 plugins and more. Modern Material 3 UI.",
+      "fullName": "codegeasse1/hikari",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 169650,
+      "stargazersCount": 242
+    },
+    {
+      "createdAt": "2021-11-06T16:11:05Z",
+      "defaultBranch": "master",
+      "description": "Free and open source novel reader for Android and Desktop.",
+      "fullName": "IReaderorg/IReader",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 112708,
+      "stargazersCount": 1014
+    },
+    {
+      "createdAt": "2023-10-13T13:23:51Z",
+      "defaultBranch": "main",
+      "description": "Embrace's Android SDK built on OpenTelemetry",
+      "fullName": "embrace-io/embrace-android-sdk",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 39538,
+      "stargazersCount": 194
+    },
+    {
+      "createdAt": "2022-01-20T10:25:38Z",
+      "defaultBranch": "main",
+      "description": "A companion app for AirPods on Android.",
+      "fullName": "d4rken-org/capod",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 138976,
+      "stargazersCount": 1279
+    },
+    {
+      "createdAt": "2023-07-14T19:45:21Z",
+      "defaultBranch": "master",
+      "description": "Xray GUI Client For Android",
+      "fullName": "SaeedDev94/Xray",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 115152,
+      "stargazersCount": 531
+    },
+    {
+      "createdAt": "2018-06-20T14:19:53Z",
+      "defaultBranch": "main",
+      "description": "Main repository for snippets surfaced on developer.android.com.",
+      "fullName": "android/snippets",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 39360,
+      "stargazersCount": 1165
+    },
+    {
+      "createdAt": "2020-08-09T19:09:59Z",
+      "defaultBranch": "main",
+      "description": "Sample project to play with Jetpack Compose on Android, Desktop and Web",
+      "fullName": "hfhbd/ComposeTodo",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 2482,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2021-09-14T17:59:51Z",
+      "defaultBranch": "master",
+      "description": "Unofficial android app for Kitsu.app (Kitsu.io)",
+      "fullName": "Drumber/Kitsune",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 125064,
+      "stargazersCount": 246
+    },
+    {
+      "createdAt": "2019-01-30T02:59:53Z",
+      "defaultBranch": "main",
+      "description": "Google Places SDK Demos for Android",
+      "fullName": "googlemaps-samples/android-places-demos",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 7061,
+      "stargazersCount": 216
+    },
+    {
+      "createdAt": "2026-09-05T13:55:52Z",
+      "defaultBranch": "main",
+      "description": "An open source alternative to Niagara Launcher — a minimal, list-based Android home screen.",
+      "fullName": "adelmonte/victoria-launcher",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 30831,
+      "stargazersCount": 283
+    },
+    {
+      "createdAt": "2026-08-10T09:49:37Z",
+      "defaultBranch": "own",
+      "description": "阅读Color 主打优化听书体验操作和界面向番茄靠齐。 书架升级，操作升级，书源融合，AI 净化，UI 升级，多媒体插入，Ai生图，TTS重点优化 好用点点star谢谢喵 交流群1004372141",
+      "fullName": "CCSSNE/legadoC",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 113456,
+      "stargazersCount": 249
+    },
+    {
+      "createdAt": "2025-05-22T20:06:06Z",
+      "defaultBranch": "main",
+      "description": "Server-enforced workflow discipline for AI agents. An MCP server providing persistent work items, dependency graphs, quality gates, and actor attribution. Schemas define what agents must produce — the server blocks the call if they don't. Works with any MCP-compatible client.",
+      "fullName": "jpicklyk/task-orchestrator",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 34010,
+      "stargazersCount": 216
+    },
+    {
+      "createdAt": "2026-10-06T11:20:28Z",
+      "defaultBranch": "main",
+      "description": "专注统一视觉、流畅体验与直觉动效的 Android 音乐播放器",
+      "fullName": "HGODLK/MusicOne",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 210269,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2023-02-01T12:09:49Z",
+      "defaultBranch": "master",
+      "description": "An open-source Android app for music recognition that integrates AudD, ACRCloud, and Shazam to perform song identification.",
+      "fullName": "AudileTeam/Audile",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 29941,
+      "stargazersCount": 1486
+    },
+    {
+      "createdAt": "2014-11-21T07:40:29Z",
+      "defaultBranch": "master",
+      "description": "JItsi COnference FOcus is a server side focus component used in Jitsi Meet conferences.",
+      "fullName": "jitsi/jicofo",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 41072,
+      "stargazersCount": 348
+    },
+    {
+      "createdAt": "2026-02-18T15:04:57Z",
+      "defaultBranch": "main",
+      "description": "仙交大非官方校园工具箱",
+      "fullName": "xjtu-dzhz/dzhz",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 56525,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2015-08-20T23:05:45Z",
+      "defaultBranch": "main",
+      "description": "Sample Android project showcasing how to build a mediation adapter or custom event for the Google Mobile Ads SDK.",
+      "fullName": "googleads/googleads-mobile-android-mediation",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 11496,
+      "stargazersCount": 276
+    },
+    {
+      "createdAt": "2026-09-07T08:33:58Z",
+      "defaultBranch": "main",
+      "description": "Dual-pane Android file manager: local storage, archives, FTP, SFTP, SMB, NFS, WebDAV, S3, restic and Jellyfin/Emby in one tree. Plain Kotlin, compact APK.",
+      "fullName": "dev2ex/twig",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 19015,
+      "stargazersCount": 251
+    },
+    {
+      "createdAt": "2026-07-24T15:53:08Z",
+      "defaultBranch": "main",
+      "description": "🎵 Hybrid music client for Android: Spotify discovery & UI + YouTube Music library + Hi-Res Lossless (FLAC) streaming with fluid Glassmorphism💫",
+      "fullName": "MuwMx/YumaPlayer",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 73122,
+      "stargazersCount": 1588
+    },
+    {
+      "createdAt": "2026-08-25T11:38:00Z",
+      "defaultBranch": "standalone",
+      "description": "A mobile IDE wrapping antigravity cli, opencode , codex, claude cli, deepseek harness to provide a full Android coding environment. Features an advanced code editor, integrated AI chat, built-in Git client, and full Termux terminal access for on-the-go development.",
+      "fullName": "antigem/antigem",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 33863,
+      "stargazersCount": 922
+    },
+    {
+      "createdAt": "2026-03-15T11:17:01Z",
+      "defaultBranch": "master",
+      "description": "Material Design 3 file browser for Android with SFTP, FTP, SMB, WebDAV support",
+      "fullName": "AlanHuang99/Voyager",
+      "isFork": false,
+      "language": "Kotlin",
+      "size": 5304,
+      "stargazersCount": 274
+    }
+  ]
+}

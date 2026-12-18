@@ -1,0 +1,63 @@
+{
+  "repo": "lusor",
+  "head": "7ab2e54",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": ["Command-line tool", "Library"],
+    "devices": ["Terminal on a PC"],
+    "os": ["Any system the runtime supports"],
+    "ships": ["npm package", "Command"],
+    "languages": ["TypeScript", "JavaScript", "Objective-C"],
+    "about": "Lusor, a toolkit (the lusor-ai CLI, the @lusor/sdk TypeScript client and a Python client) that scrapes, crawls and drives real Android and iPhone apps through deterministic page.* scripts with an AI agent fallback, locally or on Lusor Cloud.",
+    "evidence": {
+      "kind": ["README.md", "packages/cli/package.json", "packages/sdk/package.json"],
+      "devices": ["packages/cli/package.json", "packages/cli/README.md"],
+      "os": ["packages/cli/package.json", "packages/sdk/package.json"],
+      "ships": ["packages/cli/package.json", "packages/sdk/package.json", "packages/pi/package.json"],
+      "languages": ["packages/cli/src/cli.ts", "apps/ios-wda/Lusor/LusorStateBuilder.m"]
+    },
+    "readings": {
+      "Command-line tool": {
+        "devices": ["Terminal on a PC"],
+        "os": ["Any system the runtime supports"],
+        "ships": ["npm package", "Command"]
+      },
+      "Library": {
+        "devices": [],
+        "os": ["Any system the runtime supports"],
+        "ships": ["npm package"]
+      }
+    },
+    "notes": "README opens with 'Turn mobile apps into agent-ready data', badges @lusor/sdk and lusor-ai, and its quickstart is the `npx lusor-ai` command, then the SDK: a tie between Command-line tool (packages/cli, bin lusor and lusor-ai) and Library (packages/sdk, @lusor/sdk). Also in the monorepo: a hosted API agent service (apps/agent-service, a local runner), Kits and App Skills (markdown and scripts). HARD os: no platform list and CI is ubuntu-only (.github/workflows/ci.yml), so the Node runtime fallback is used; README names a Mac with Xcode only for the optional iPhone runner and macOS for the Rex integration. Python SDK says it is not on PyPI, so no Python package ships. Languages by git ls-files, 330 source files left after exclusions: generated Fern TypeScript SDK (packages/sdk/src/api, core, errors, auth: NOTICE says generated), generated openapi-python-client code (packages/sdk-python/src/lusor/rest and _surface.py), committed build output packages/format/dist, .d.ts, and the vendored fork of Facebook/Appium WebDriverAgent (apps/ios-wda/WebDriverAgentLib, PrivateHeaders, WebDriverAgentRunner: NOTICE says fork of appium/WebDriverAgent v16.5.0). TypeScript 256 (77.6%), JavaScript 23 (7.0%), Objective-C 20 (6.1%; apps/ios-wda/Lusor and WebDriverAgentBroadcast .m and .h), Rust 15 (4.5%, CLOSE to 5%, left out), Shell 7 (2.1%), Python 6 (1.8%), C headers 2, Swift 1. REAL TIE on the WebDriverAgent fork: if it counted as own source (595 files kept), Objective-C would be about 45% and JavaScript 5.2% (close); this truth treats it as vendored."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["packages/cli/src/cli.ts"],
+      ["packages/sdk/src/index.ts"],
+      ["apps/agent-service/src/lusor-local.ts"],
+      ["apps/agent-service/src/interact-runner/main.ts"],
+      ["packages/pi/src/index.ts"],
+      ["integrations/rex/bridge/server.mjs"]
+    ],
+    "outside": [
+      ["Lusor Cloud", "api.lusor.ai", "Lusor API", "Lusor Phone", "cloud API", "REST API"],
+      ["adb", "Android Debug Bridge", "Android phone", "Android device"],
+      ["WebDriverAgent", "WDA", "iPhone runner", "iproxy", "iPhone"],
+      ["OpenAI", "model provider", "LLM", "model key", "AI model"],
+      ["Lusor MCP", "mcp.lusor.ai", "MCP server"],
+      ["ffmpeg", "video"]
+    ]
+  }
+}

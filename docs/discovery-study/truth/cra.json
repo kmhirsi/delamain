@@ -1,0 +1,56 @@
+{
+  "repo": "cra",
+  "head": "84c5dec",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app", "iPhone or iPad"],
+    "os": ["macOS", "iOS"],
+    "ships": ["Desktop installer", "iOS app"],
+    "languages": ["Swift", "Shell"],
+    "about": "Cra, a free open-source native macOS browser built on Chrome's engine with a sidebar of spaces instead of a tab strip, modelled on Arc, with an iPhone companion app.",
+    "evidence": {
+      "kind": ["README.md", "Package.swift"],
+      "devices": ["README.md", "Package.swift", "iOS/Cra/App/AppDelegate.swift"],
+      "os": ["README.md", "Package.swift"],
+      "ships": ["README.md", ".github/workflows/release.yml"],
+      "languages": ["Sources/Cra/App/main.swift", "scripts/build.sh"]
+    },
+    "notes": "README introduces a native macOS browser first (macOS 14+, Apple silicon and Intel); the iPhone app (App Store link, iOS/ Xcode project) is a second deliverable so it is listed in devices, os and ships. ships: release.yml uploads Cra.dmg and Cra-Intel.dmg to GitHub releases, README gives `brew install --cask cra` (Desktop installer for a desktop app), and the README links the App Store iPhone app (iOS app). Languages: 4773 tracked files; excluding Tests/Fixtures (fixtures for import and page tests) and generated or data files, the source is 2151 Swift, 169 Shell, 59 Python, 22 .h and 17 .mm and 10 .m (Objective-C/C++ about 2.0% together), 15 JavaScript (0.6%), 1 C++. Total about 2444: Swift 88.0%, Shell 6.9%, Python 2.4%. Shell is above 5% but not within 1 point of it (6.9%); Python 2.4% and Objective-C about 1.1% are below. 1360 .scenario files are data, .patch files are not a language. The Mac UI is mostly AppKit (344 files import AppKit, 123 import SwiftUI), the iOS app mostly UIKit (46 vs 16 SwiftUI), so stack is a tie."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["SwiftUI", "UIKit", "Other"],
+    "styling": "platform widgets",
+    "themes": "more than two",
+    "tokens": [
+      "Packages/CraCore/Sources/CraCore/SpaceTheme.swift",
+      "Packages/CraCore/Sources/CraCore/ThemeTones.swift",
+      "Packages/CraCore/Sources/CraCore/DialogPalette.swift"
+    ]
+  },
+  "arch": {
+    "entries": [
+      ["Sources/Cra/App/main.swift"],
+      ["iOS/Cra/App/AppDelegate.swift"],
+      ["Sources/CraPluginHost/main.swift"],
+      ["iOS/CraWidgets/CraWidgets.swift"],
+      ["iOS/CraShare/ShareViewController.swift"],
+      ["engine/host/main.mm"]
+    ],
+    "outside": [
+      ["Chromium", "Chrome", "Cra Framework", "Chrome's framework", "CraCEF"],
+      ["Sparkle", "appcast", "updater"],
+      ["CloudKit", "iCloud"],
+      ["WebKit", "Safari engine", "Safari", "WKWebView"],
+      ["Apple Intelligence", "FoundationModels", "Foundation Models"],
+      ["Google", "DuckDuckGo", "search engine", "search"],
+      ["MCP", "Model Context Protocol"]
+    ]
+  }
+}

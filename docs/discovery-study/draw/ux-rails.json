@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "rails", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:39:54.993Z",
+  "rows": [
+    {
+      "createdAt": "2020-04-26T09:31:53Z",
+      "defaultBranch": "main",
+      "description": "The Essential Toolkit for building Internal Tools and admin panels with Ruby on Rails",
+      "fullName": "avo-hq/avo",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 38890,
+      "stargazersCount": 1807
+    },
+    {
+      "createdAt": "2013-05-16T12:25:54Z",
+      "defaultBranch": "main",
+      "description": "🟥 AppSignal for Ruby gem",
+      "fullName": "appsignal/appsignal-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 10324,
+      "stargazersCount": 205
+    },
+    {
+      "createdAt": "2019-02-06T00:24:51Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "e621ng/glutamate",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 71818,
+      "stargazersCount": 613
+    },
+    {
+      "createdAt": "2026-07-12T19:37:45Z",
+      "defaultBranch": "main",
+      "description": "ER diagrams, N+1 detection, schema drift & migration-risk linting for Django, SQLAlchemy, Prisma, Drizzle, Rails, EF Core, TypeORM, Sequelize, GORM, JPA and Laravel. VS Code, CLI and MCP server. Static analysis: no database, no app boot. Free & MIT.",
+      "fullName": "FROWNINGdev/orm-lens",
+      "isFork": false,
+      "language": "Python",
+      "size": 6224,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2026-04-17T14:59:50Z",
+      "defaultBranch": "main",
+      "description": "Rails as a specification; the deployment target is a build flag",
+      "fullName": "roundhouse-rb/roundhouse",
+      "isFork": false,
+      "language": "Rust",
+      "size": 81164,
+      "stargazersCount": 576
+    },
+    {
+      "createdAt": "2023-06-16T10:53:34Z",
+      "defaultBranch": "main",
+      "description": "On a mission to index all Ruby events.",
+      "fullName": "rubyevents/rubyevents",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 241787,
+      "stargazersCount": 570
+    },
+    {
+      "createdAt": "2016-01-25T22:40:59Z",
+      "defaultBranch": "main",
+      "description": "Login.gov Core App: Identity Provider (IdP)",
+      "fullName": "GSA-TTS/identity-idp",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 143963,
+      "stargazersCount": 605
+    },
+    {
+      "createdAt": "2020-03-19T04:08:36Z",
+      "defaultBranch": "main",
+      "description": "Volunteer management system for nonprofit CASA, which serves foster youth in counties across America.",
+      "fullName": "rubyforgood/casa",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 69062,
+      "stargazersCount": 385
+    },
+    {
+      "createdAt": "2020-11-04T14:01:21Z",
+      "defaultBranch": "main",
+      "description": "Coffee Visualizer",
+      "fullName": "miharekar/visualizer",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 13082,
+      "stargazersCount": 163
+    },
+    {
+      "createdAt": "2022-10-05T01:19:39Z",
+      "defaultBranch": "develop",
+      "description": "Generate an interactive Mermaid ERD of your Rails app as a single self-contained HTML file.",
+      "fullName": "koedame/rails-mermaid_erd",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 7674,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2020-09-22T14:25:41Z",
+      "defaultBranch": "main",
+      "description": "A Rails engine for queueing and managing data migrations.",
+      "fullName": "Shopify/maintenance_tasks",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3582,
+      "stargazersCount": 1314
+    },
+    {
+      "createdAt": "2015-07-15T18:04:16Z",
+      "defaultBranch": "master",
+      "description": "Consul Democracy - Open Government and E-Participation Web Software",
+      "fullName": "consuldemocracy/consuldemocracy",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 135669,
+      "stargazersCount": 1566
+    },
+    {
+      "createdAt": "2024-03-20T15:50:55Z",
+      "defaultBranch": "main",
+      "description": "Blog without the slog",
+      "fullName": "lylo/pagecord",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 40809,
+      "stargazersCount": 198
+    },
+    {
+      "createdAt": "2012-11-13T16:32:05Z",
+      "defaultBranch": "main",
+      "description": ":christmas_tree: Giving back to open source for the holidays",
+      "fullName": "24pullrequests/24pullrequests",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 15478,
+      "stargazersCount": 1716
+    },
+    {
+      "createdAt": "2018-08-28T15:59:26Z",
+      "defaultBranch": "master",
+      "description": "Do it like => validates :photos, attached: true, content_type: ['image/png', 'image/jpg', 'image/jpeg'], size: { less_than: 500.kilobytes }, limit: { min: 1, max: 3 }, aspect_ratio: :landscape, dimension: { width: { in: 800..1600 }",
+      "fullName": "igorkasyanchuk/active_storage_validations",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 4176,
+      "stargazersCount": 1195
+    },
+    {
+      "createdAt": "2025-02-14T13:04:19Z",
+      "defaultBranch": "master",
+      "description": "Rails Engine with MCP compliant Spec.",
+      "fullName": "seuros/action_mcp",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 2637,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2026-03-13T08:34:02Z",
+      "defaultBranch": "main",
+      "description": "Open-source, self-hosted workspace with installable tools. Mail, boards, docs, chat, todos, files, calendar, and video rooms. Deploy with ONCE, Kamal, or Docker.",
+      "fullName": "smgdkngt/dobase",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 40671,
+      "stargazersCount": 183
+    },
+    {
+      "createdAt": "2015-12-01T05:36:48Z",
+      "defaultBranch": "master",
+      "description": "SlideHub is an Open Source Slide Sharing Application for Azure / AWS",
+      "fullName": "ryuzee/SlideHub",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 18646,
+      "stargazersCount": 147
+    },
+    {
+      "createdAt": "2012-10-17T07:56:23Z",
+      "defaultBranch": "master",
+      "description": "Connect suppliers, distributors and consumers to trade local produce.",
+      "fullName": "openfoodfoundation/openfoodnetwork",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 130782,
+      "stargazersCount": 1312
+    },
+    {
+      "createdAt": "2021-12-11T12:55:59Z",
+      "defaultBranch": "main",
+      "description": "Opinionated template for starting new web applications with Ruby on Rails and Hotwire",
+      "fullName": "templatus/templatus-hotwire",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 23936,
+      "stargazersCount": 249
+    },
+    {
+      "createdAt": "2019-11-29T18:14:52Z",
+      "defaultBranch": "master",
+      "description": "PingCRM on Rails - A Ruby on Rails demo application to illustrate how Inertia.js works",
+      "fullName": "ledermann/pingcrm",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 24094,
+      "stargazersCount": 370
+    },
+    {
+      "createdAt": "2016-11-29T23:09:59Z",
+      "defaultBranch": "main",
+      "description": "Hyrax is a Ruby on Rails Engine built by the Samvera community. Hyrax provides a foundation for creating many different digital repository applications.",
+      "fullName": "samvera/hyrax",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 223101,
+      "stargazersCount": 202
+    },
+    {
+      "createdAt": "2011-04-07T10:37:01Z",
+      "defaultBranch": "main",
+      "description": "Alchemy is the Open Source Rails CMS framework for the component based web that can be used as classic server side rendered or headless CMS.",
+      "fullName": "AlchemyCMS/alchemy_cms",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 55302,
+      "stargazersCount": 906
+    },
+    {
+      "createdAt": "2015-08-27T17:40:52Z",
+      "defaultBranch": "main",
+      "description": "Ruby samples for Google Cloud Platform products.",
+      "fullName": "GoogleCloudPlatform/ruby-docs-samples",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 14089,
+      "stargazersCount": 235
+    },
+    {
+      "createdAt": "2024-08-05T16:24:44Z",
+      "defaultBranch": "main",
+      "description": "SHIP YOUR NEXT APP FAST! Rails 8 SaaS Multitenancy boilerplate. Users-Memberships-Organizations. Row-based. Set tenant based on URL params.",
+      "fullName": "yshmarov/moneygun",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 4434,
+      "stargazersCount": 254
+    },
+    {
+      "createdAt": "2026-02-16T18:49:37Z",
+      "defaultBranch": "main",
+      "description": "Fixture-level performance without giving up FactoryBot-style test setup.",
+      "fullName": "Gusto/fixture_kit",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 461,
+      "stargazersCount": 183
+    },
+    {
+      "createdAt": "2019-01-25T06:50:46Z",
+      "defaultBranch": "develop",
+      "description": "Self-hosted Beta App Distribution for Android, iOS, macOS, Linux and Windows apps | 开源自部署移动应用、 macOS、Linux 和 Windows 应用分发平台，提供 iOS、Android SDK、fastlane 等丰富组件库",
+      "fullName": "tryzealot/zealot",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 240319,
+      "stargazersCount": 1380
+    },
+    {
+      "createdAt": "2025-07-05T18:00:00Z",
+      "defaultBranch": "master",
+      "description": "Modern circuit breaker for Ruby & Rails. Thread-safe, fiber-ready async support. Built-in fallbacks, rich introspection, clean DSL. Memory-efficient with jitter & monitoring.",
+      "fullName": "seuros/breaker_machines",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1576,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2020-08-03T20:57:36Z",
+      "defaultBranch": "main",
+      "description": "ViewComponents for the Primer Design System",
+      "fullName": "primer/view_components",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 249421,
+      "stargazersCount": 586
+    },
+    {
+      "createdAt": "2020-06-16T06:27:33Z",
+      "defaultBranch": "master",
+      "description": "Generate OpenAPI schema from RSpec request specs",
+      "fullName": "exoego/rspec-openapi",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1911,
+      "stargazersCount": 518
+    },
+    {
+      "createdAt": "2011-07-16T10:26:14Z",
+      "defaultBranch": "main",
+      "description": "Tracks is a GTD™ web application, built with Ruby on Rails",
+      "fullName": "TracksApp/tracks",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 22933,
+      "stargazersCount": 1239
+    },
+    {
+      "createdAt": "2026-08-20T19:17:27Z",
+      "defaultBranch": "main",
+      "description": "A Ruby harness for running agent benchmarks",
+      "fullName": "rails/lemans",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1327,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2014-09-30T14:26:33Z",
+      "defaultBranch": "main",
+      "description": ":books: The Open Source Discovery Service",
+      "fullName": "librariesio/libraries.io",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 65735,
+      "stargazersCount": 1164
+    },
+    {
+      "createdAt": "2019-08-02T12:04:40Z",
+      "defaultBranch": "master",
+      "description": "📸 📝 ✊ Für sichere Radwege und freie Bürgersteige: www.weg.li",
+      "fullName": "weg-li/weg-li",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 196926,
+      "stargazersCount": 282
+    },
+    {
+      "createdAt": "2016-08-28T17:44:07Z",
+      "defaultBranch": "main",
+      "description": "Ruby on Rails app that powers crimethinc.com",
+      "fullName": "crimethinc/website",
+      "isFork": false,
+      "language": "CSS",
+      "size": 64943,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2011-04-18T14:45:18Z",
+      "defaultBranch": "develop",
+      "description": "Web based LIMS",
+      "fullName": "sanger/sequencescape",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 64940,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2018-01-28T09:57:47Z",
+      "defaultBranch": "master",
+      "description": "Detect non-atomic interactions within DB transactions",
+      "fullName": "palkan/isolator",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 337,
+      "stargazersCount": 1129
+    },
+    {
+      "createdAt": "2016-07-09T14:21:59Z",
+      "defaultBranch": "main",
+      "description": "Integrated user activity notifications for Ruby on Rails",
+      "fullName": "simukappu/activity_notification",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 5296,
+      "stargazersCount": 523
+    },
+    {
+      "createdAt": "2025-02-18T15:24:25Z",
+      "defaultBranch": "main",
+      "description": "🌱 Reactive views for the HTML+ERB you already have.",
+      "fullName": "marcoroth/reactionview",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 872,
+      "stargazersCount": 551
+    },
+    {
+      "createdAt": "2026-11-18T05:17:49Z",
+      "defaultBranch": "main",
+      "description": "Open source, self-hosted helpdesk built with Rails 8. Customer emails become tickets your team answers from one shared inbox.",
+      "fullName": "royalpriest/helpdesk",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1369,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2012-05-02T13:28:04Z",
+      "defaultBranch": "master",
+      "description": "Temporal PostgreSQL (9.4+) system with \"flashback\" framework for ActiveRecord (7.0+)",
+      "fullName": "ifad/chronomodel",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 21381,
+      "stargazersCount": 203
+    },
+    {
+      "createdAt": "2009-11-09T01:05:11Z",
+      "defaultBranch": "main",
+      "description": "Rails Generators for Cucumber with special support for Capybara and DatabaseCleaner",
+      "fullName": "cucumber/cucumber-rails",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 2009,
+      "stargazersCount": 1040
+    },
+    {
+      "createdAt": "2026-07-28T02:06:35Z",
+      "defaultBranch": "main",
+      "description": "A beautiful, featureful dashboard for Solid Queue. Live charts, failure triage, bulk retries, fleet health, and recurring-task control. ",
+      "fullName": "cmer/solid_queue-flightdeck",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 5993,
+      "stargazersCount": 114
+    },
+    {
+      "createdAt": "2014-07-03T11:53:41Z",
+      "defaultBranch": "master",
+      "description": ":round_pushpin: My dotfiles for macOS using Neovim, Zsh, and Ghostty + Tmux",
+      "fullName": "joshukraine/dotfiles",
+      "isFork": false,
+      "language": "Shell",
+      "size": 6353,
+      "stargazersCount": 433
+    },
+    {
+      "createdAt": "2013-02-14T23:06:37Z",
+      "defaultBranch": "main",
+      "description": "Convert japan prefecture code (JIS X 0401 based) into prefecture name.",
+      "fullName": "chocoby/jp_prefecture",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 330,
+      "stargazersCount": 212
+    },
+    {
+      "createdAt": "2017-12-22T03:51:02Z",
+      "defaultBranch": "develop",
+      "description": "A High Performance HTTP Server for Ruby",
+      "fullName": "ohler55/agoo",
+      "isFork": false,
+      "language": "C",
+      "size": 994,
+      "stargazersCount": 935
+    },
+    {
+      "createdAt": "2018-12-29T00:12:26Z",
+      "defaultBranch": "main",
+      "description": "A video game library tracking web app built in Rails and powered by Wikidata.",
+      "fullName": "connorshea/vglist",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 58053,
+      "stargazersCount": 162
+    },
+    {
+      "createdAt": "2015-07-22T20:14:25Z",
+      "defaultBranch": "main",
+      "description": "🏆Open Source Security Foundation (OpenSSF) Best Practices Badge (formerly Core Infrastructure Initiative (CII) Best Practices Badge)",
+      "fullName": "ossf/best-practices-badge",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 82629,
+      "stargazersCount": 1387
+    },
+    {
+      "createdAt": "2021-12-26T06:42:46Z",
+      "defaultBranch": "main",
+      "description": "An example of Rails 7 and Vue 3 app which is using Vite, and includes Docker configs for building production images and some of the useful tools to start your projects",
+      "fullName": "zakariaf/rails-base-app",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 629,
+      "stargazersCount": 233
+    },
+    {
+      "createdAt": "2013-11-19T19:49:19Z",
+      "defaultBranch": "main",
+      "description": "Spotlight enables librarians, curators, and others who are responsible for digital collections to create  attractive, feature-rich websites that highlight these collections.",
+      "fullName": "projectblacklight/spotlight",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 21320,
+      "stargazersCount": 170
+    }
+  ]
+}

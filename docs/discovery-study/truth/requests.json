@@ -1,0 +1,39 @@
+{
+  "repo": "requests",
+  "head": "76dfda3",
+  "written": "2026-12-17",
+  "stratum": "A",
+  "passport": {
+    "kind": "Library",
+    "devices": [],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Python package"],
+    "languages": ["Python"],
+    "about": "Requests, a simple and elegant HTTP library for Python.",
+    "evidence": {
+      "kind": ["README.md", "pyproject.toml"],
+      "os": [".github/workflows/run-tests.yml", "pyproject.toml"],
+      "ships": ["README.md", ".github/workflows/publish.yml"],
+      "languages": ["src/requests/__init__.py"]
+    },
+    "notes": "os from the CI matrix (ubuntu, macOS, windows), as httpie; the classifier also says OS Independent. A library has no devices and installs no command."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["src/requests/__init__.py", "src/requests/api.py"]],
+    "outside": [
+      ["HTTP servers", "HTTP", "web servers", "network", "urllib3"],
+      ["proxy", "proxies", "SOCKS", "PySocks"]
+    ]
+  }
+}

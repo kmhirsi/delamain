@@ -1,0 +1,42 @@
+{
+  "repo": "internships-and-newgrad",
+  "head": "81dbb39",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Codebase",
+    "devices": [],
+    "os": ["Linux"],
+    "ships": [],
+    "languages": ["Go"],
+    "about": "A job-listings repo whose README and track pages list internship and new-grad openings, rebuilt on a schedule by a Go program that merges and dedupes several other GitHub job lists.",
+    "evidence": {
+      "kind": ["README.md", ".github/workflows/update-the-tables.yml"],
+      "devices": ["README.md"],
+      "os": [".github/workflows/update-the-tables.yml"],
+      "ships": ["README.md", ".github/workflows/update-the-tables.yml"],
+      "languages": ["go/main.go", "go/go.mod"]
+    },
+    "notes": "The deliverable is the generated Markdown job tables (README.md, NEWGRAD.md, tracks/); the Go program in go/ is the generator run by a cron workflow. Not a web page, not an installed program, so Codebase (a tie with Command-line tool is not claimed: README never introduces a command). Go 12 of 12 source files (go/ 7, _static/goPractice 5); Markdown, JSON, SVG and PNG are left out. Only sign for os is CI on ubuntu-latest and Go is compiled, so Linux; nothing is published."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": "Other",
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["go/main.go"]],
+    "outside": [
+      ["GitHub", "raw.githubusercontent.com", "GitHub raw", "job list repos"],
+      ["curl"],
+      ["zapply", "zapply.jobs", "Zapply"],
+      ["star-history", "Star History", "star-history-action"]
+    ]
+  }
+}
