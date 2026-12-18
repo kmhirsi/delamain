@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "HCL", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:55.193Z",
+  "rows": [
+    {
+      "createdAt": "2020-08-05T13:32:28Z",
+      "defaultBranch": "main",
+      "description": "A place for the core work of the Modernisation Platform • This repository is defined and managed in Terraform",
+      "fullName": "ministryofjustice/modernisation-platform",
+      "isFork": false,
+      "language": "HCL",
+      "size": 40725,
+      "stargazersCount": 725
+    },
+    {
+      "createdAt": "2020-07-09T13:47:29Z",
+      "defaultBranch": "main",
+      "description": "This repository contains all the code and infrastructure to run the GOV.UK Platform. See https://github.com/alphagov/govuk-helm-charts for application config. Issues created in this repository are for all of GOV.UK Platform Engineering (not just infrastructure)..",
+      "fullName": "alphagov/govuk-infrastructure",
+      "isFork": false,
+      "language": "HCL",
+      "size": 34395,
+      "stargazersCount": 201
+    },
+    {
+      "createdAt": "2022-11-08T19:08:30Z",
+      "defaultBranch": "main",
+      "description": "Public Chainguard Images",
+      "fullName": "chainguard-images/images",
+      "isFork": false,
+      "language": "HCL",
+      "size": 41375,
+      "stargazersCount": 707
+    },
+    {
+      "createdAt": "2017-07-21T21:02:17Z",
+      "defaultBranch": "master",
+      "description": "Rust Infrastructure automation",
+      "fullName": "rust-lang/simpleinfra",
+      "isFork": false,
+      "language": "HCL",
+      "size": 4818,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2016-08-22T22:54:56Z",
+      "defaultBranch": "main",
+      "description": "Code and configuration to manage Kubernetes project infrastructure, including various *.k8s.io sites",
+      "fullName": "kubernetes/k8s.io",
+      "isFork": false,
+      "language": "HCL",
+      "size": 1523390,
+      "stargazersCount": 994
+    },
+    {
+      "createdAt": "2020-07-23T02:40:38Z",
+      "defaultBranch": "master",
+      "description": "Azure AKS Kubernetes Masterclass",
+      "fullName": "stacksimplify/azure-aks-kubernetes-masterclass",
+      "isFork": false,
+      "language": "HCL",
+      "size": 59924,
+      "stargazersCount": 873
+    },
+    {
+      "createdAt": "2018-10-24T17:39:27Z",
+      "defaultBranch": "master",
+      "description": "Deployment repository for Argoproj CI/CD",
+      "fullName": "argoproj/argoproj-deployments",
+      "isFork": false,
+      "language": "HCL",
+      "size": 3830,
+      "stargazersCount": 312
+    },
+    {
+      "createdAt": "2021-05-20T15:14:51Z",
+      "defaultBranch": "main",
+      "description": "Azure Landing Zones Terraform Accelerator",
+      "fullName": "Azure/alz-terraform-accelerator",
+      "isFork": false,
+      "language": "HCL",
+      "size": 2791,
+      "stargazersCount": 211
+    },
+    {
+      "createdAt": "2021-09-16T22:07:07Z",
+      "defaultBranch": "main",
+      "description": "Talos cluster using gitops and renovate automation",
+      "fullName": "larivierec/home-cluster",
+      "isFork": false,
+      "language": "HCL",
+      "size": 15990,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2024-03-16T00:55:36Z",
+      "defaultBranch": "main",
+      "description": "This repository contains a Terraform module for creating a Kubernetes cluster with Talos in the Hetzner Cloud.",
+      "fullName": "hcloud-talos/terraform-hcloud-talos",
+      "isFork": false,
+      "language": "HCL",
+      "size": 65980,
+      "stargazersCount": 364
+    },
+    {
+      "createdAt": "2020-11-26T05:55:14Z",
+      "defaultBranch": "develop",
+      "description": "Packer Examples for VMware vSphere",
+      "fullName": "vmware/packer-examples-for-vsphere",
+      "isFork": false,
+      "language": "HCL",
+      "size": 7358,
+      "stargazersCount": 990
+    },
+    {
+      "createdAt": "2018-08-13T12:21:25Z",
+      "defaultBranch": "main",
+      "description": "Configures opinionated GKE clusters",
+      "fullName": "terraform-google-modules/terraform-google-kubernetes-engine",
+      "isFork": false,
+      "language": "HCL",
+      "size": 8146,
+      "stargazersCount": 1288
+    },
+    {
+      "createdAt": "2021-05-20T04:07:58Z",
+      "defaultBranch": "master",
+      "description": "Hermit manages isolated, self-bootstrapping sets of tools in software projects.",
+      "fullName": "cashapp/hermit-packages",
+      "isFork": false,
+      "language": "HCL",
+      "size": 22575,
+      "stargazersCount": 166
+    },
+    {
+      "createdAt": "2016-03-17T18:40:42Z",
+      "defaultBranch": "main",
+      "description": "Sample applications for Google Kubernetes Engine (GKE)",
+      "fullName": "GoogleCloudPlatform/kubernetes-engine-samples",
+      "isFork": false,
+      "language": "HCL",
+      "size": 22484,
+      "stargazersCount": 1364
+    },
+    {
+      "createdAt": "2018-10-20T04:43:03Z",
+      "defaultBranch": "main",
+      "description": "Provision highly available, production-ready Kubernetes clusters on Proxmox VE with Terraform and Talos",
+      "fullName": "zimmertr/TJs-Kubernetes-Service",
+      "isFork": false,
+      "language": "HCL",
+      "size": 5559,
+      "stargazersCount": 558
+    },
+    {
+      "createdAt": "2020-10-08T22:39:39Z",
+      "defaultBranch": "main",
+      "description": "W&B Server is the self hosted version of Weights & Biases",
+      "fullName": "wandb/server",
+      "isFork": false,
+      "language": "HCL",
+      "size": 537,
+      "stargazersCount": 360
+    },
+    {
+      "createdAt": "2025-01-18T19:54:01Z",
+      "defaultBranch": "main",
+      "description": "Homelab infrastructure as a code (IaaC)",
+      "fullName": "mkuthan/homelab-public",
+      "isFork": false,
+      "language": "HCL",
+      "size": 45729,
+      "stargazersCount": 634
+    },
+    {
+      "createdAt": "2021-05-20T20:40:33Z",
+      "defaultBranch": "main",
+      "description": "Builds a secure CI/CD pipeline on Google Cloud",
+      "fullName": "GoogleCloudPlatform/terraform-google-secure-cicd",
+      "isFork": false,
+      "language": "HCL",
+      "size": 1549,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2025-02-15T18:24:04Z",
+      "defaultBranch": "master",
+      "description": "Personal Homelab",
+      "fullName": "savely-krasovsky/homelab",
+      "isFork": false,
+      "language": "HCL",
+      "size": 1089,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2023-01-18T04:09:39Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "chkpwd/iac",
+      "isFork": false,
+      "language": "HCL",
+      "size": 112475,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2025-05-13T11:34:54Z",
+      "defaultBranch": "master",
+      "description": "A collection of end-to-end infrastructure blueprints to deploy generative AI infrastructures in GCP, using IaC and following security best-practices.",
+      "fullName": "GoogleCloudPlatform/genai-factory",
+      "isFork": false,
+      "language": "HCL",
+      "size": 11597,
+      "stargazersCount": 199
+    },
+    {
+      "createdAt": "2025-03-27T14:40:31Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "boltmcp/boltmcp",
+      "isFork": false,
+      "language": "HCL",
+      "size": 8789,
+      "stargazersCount": 374
+    },
+    {
+      "createdAt": "2019-08-26T15:01:12Z",
+      "defaultBranch": "main",
+      "description": "Terraform modules to replicate the HPC user experience in the cloud",
+      "fullName": "ComputeCanada/magic_castle",
+      "isFork": false,
+      "language": "HCL",
+      "size": 6004,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2024-08-12T11:26:47Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "nebius/nebius-solutions-library",
+      "isFork": false,
+      "language": "HCL",
+      "size": 52332,
+      "stargazersCount": 123
+    },
+    {
+      "createdAt": "2021-07-19T15:32:27Z",
+      "defaultBranch": "main",
+      "description": "Private k3s kubernetes terraform installer for Hetzner Cloud",
+      "fullName": "identiops/terraform-hcloud-k3s",
+      "isFork": false,
+      "language": "HCL",
+      "size": 4025,
+      "stargazersCount": 159
+    },
+    {
+      "createdAt": "2021-11-16T18:22:07Z",
+      "defaultBranch": "main",
+      "description": "This is the repository supporting the SAP deployment automation framework on Azure",
+      "fullName": "Azure/sap-automation",
+      "isFork": false,
+      "language": "HCL",
+      "size": 21475,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2025-01-08T13:23:09Z",
+      "defaultBranch": "main",
+      "description": "Terraform configuration for my entire Mikrotik-powered home network.",
+      "fullName": "mirceanton/mikrotik-terraform",
+      "isFork": false,
+      "language": "HCL",
+      "size": 25062,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2025-03-19T23:33:05Z",
+      "defaultBranch": "main",
+      "description": "Production-ready Infrastructure as Code, applications, pluggable components, and PlatformOps toolchains that empower organizations to achieve more with cloud and edge AI-powered solutions. Built by friendly geeks, for every team that needs edge solutions to achieve real production results.",
+      "fullName": "microsoft/edge-ai",
+      "isFork": false,
+      "language": "HCL",
+      "size": 40894,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2025-03-21T14:12:00Z",
+      "defaultBranch": "main",
+      "description": "AI on EKS - Tested AI/ML for Amazon Elastic Kubernetes Service",
+      "fullName": "awslabs/ai-on-eks",
+      "isFork": false,
+      "language": "HCL",
+      "size": 358692,
+      "stargazersCount": 242
+    },
+    {
+      "createdAt": "2020-01-11T00:37:12Z",
+      "defaultBranch": "main",
+      "description": "Deployment templates for FortiGate-VM on cloud platforms with terraform",
+      "fullName": "fortinet/fortigate-terraform-deploy",
+      "isFork": false,
+      "language": "HCL",
+      "size": 2947,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2021-01-31T23:02:02Z",
+      "defaultBranch": "main",
+      "description": "RKE2 cluster provisioning via Ansible.",
+      "fullName": "ranchergovernment/rke2-ansible",
+      "isFork": false,
+      "language": "HCL",
+      "size": 502,
+      "stargazersCount": 330
+    },
+    {
+      "createdAt": "2024-06-26T17:41:35Z",
+      "defaultBranch": "main",
+      "description": "This repository is a collection of accelerated platform best practices, reference architectures, example use cases, reference implementations, and various other assets on Google Cloud.",
+      "fullName": "GoogleCloudPlatform/accelerated-platforms",
+      "isFork": false,
+      "language": "HCL",
+      "size": 37934,
+      "stargazersCount": 114
+    },
+    {
+      "createdAt": "2022-06-04T07:09:20Z",
+      "defaultBranch": "master",
+      "description": "Pike is a tool for determining the permissions or policy required for IAC code",
+      "fullName": "JamesWoolfenden/pike",
+      "isFork": false,
+      "language": "HCL",
+      "size": 13544,
+      "stargazersCount": 940
+    },
+    {
+      "createdAt": "2024-10-23T14:42:55Z",
+      "defaultBranch": "main",
+      "description": "Terraform Module to Deploy a Highly Available, Production-Ready Talos Kubernetes Cluster on Hetzner Cloud",
+      "fullName": "hcloud-k8s/terraform-hcloud-kubernetes",
+      "isFork": false,
+      "language": "HCL",
+      "size": 1537,
+      "stargazersCount": 739
+    },
+    {
+      "createdAt": "2019-08-20T19:58:08Z",
+      "defaultBranch": "master",
+      "description": "small lightweight homelab based on nomad and consul from hashicorp",
+      "fullName": "perrymanuk/hashi-homelab",
+      "isFork": false,
+      "language": "HCL",
+      "size": 2337,
+      "stargazersCount": 362
+    },
+    {
+      "createdAt": "2019-12-02T23:54:32Z",
+      "defaultBranch": "main",
+      "description": "Shows how the CFT modules can be composed to build a secure cloud foundation",
+      "fullName": "terraform-google-modules/terraform-example-foundation",
+      "isFork": false,
+      "language": "HCL",
+      "size": 4138,
+      "stargazersCount": 1572
+    },
+    {
+      "createdAt": "2020-01-22T00:11:56Z",
+      "defaultBranch": "develop",
+      "description": "Semgrep Community Edition rules, maintained by Semgrep and the community. Free to use under the Semgrep Rules License.",
+      "fullName": "semgrep/semgrep-rules",
+      "isFork": false,
+      "language": "HCL",
+      "size": 10483,
+      "stargazersCount": 1336
+    },
+    {
+      "createdAt": "2022-02-24T21:14:30Z",
+      "defaultBranch": "main",
+      "description": "Hands-on labs for Amazon EKS",
+      "fullName": "aws-samples/eks-workshop-v2",
+      "isFork": false,
+      "language": "HCL",
+      "size": 115357,
+      "stargazersCount": 632
+    },
+    {
+      "createdAt": "2018-04-13T14:47:35Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "cirruslabs/macos-image-templates",
+      "isFork": false,
+      "language": "HCL",
+      "size": 524,
+      "stargazersCount": 408
+    },
+    {
+      "createdAt": "2017-09-15T20:33:19Z",
+      "defaultBranch": "main",
+      "description": "Creates a Cloud SQL database instance",
+      "fullName": "terraform-google-modules/terraform-google-sql-db",
+      "isFork": false,
+      "language": "HCL",
+      "size": 2122,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2020-11-24T03:46:33Z",
+      "defaultBranch": "main",
+      "description": "AWS Distro for OpenTelemetry - AWS Lambda",
+      "fullName": "aws-observability/aws-otel-lambda",
+      "isFork": false,
+      "language": "HCL",
+      "size": 3609,
+      "stargazersCount": 177
+    },
+    {
+      "createdAt": "2018-05-29T17:03:19Z",
+      "defaultBranch": "master",
+      "description": "Stand up a MATLAB desktop with Remote Desktop access using AWS CloudFormation",
+      "fullName": "mathworks-ref-arch/matlab-on-aws",
+      "isFork": false,
+      "language": "HCL",
+      "size": 8193,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2022-03-16T09:41:14Z",
+      "defaultBranch": "main",
+      "description": "Operand images for all community-supported PostgreSQL versions.",
+      "fullName": "cloudnative-pg/postgres-containers",
+      "isFork": false,
+      "language": "HCL",
+      "size": 3066,
+      "stargazersCount": 165
+    },
+    {
+      "createdAt": "2020-03-12T21:23:14Z",
+      "defaultBranch": "main",
+      "description": "Creates self-hosted GitHub Actions Runners on Google Cloud",
+      "fullName": "terraform-google-modules/terraform-google-github-actions-runners",
+      "isFork": false,
+      "language": "HCL",
+      "size": 823,
+      "stargazersCount": 255
+    },
+    {
+      "createdAt": "2022-06-27T10:26:52Z",
+      "defaultBranch": "main",
+      "description": "always free kubernetes on oracle cloud",
+      "fullName": "nce/oci-free-cloud-k8s",
+      "isFork": false,
+      "language": "HCL",
+      "size": 696,
+      "stargazersCount": 295
+    },
+    {
+      "createdAt": "2018-07-03T12:26:29Z",
+      "defaultBranch": "main",
+      "description": "Manages Google Cloud organization policies",
+      "fullName": "terraform-google-modules/terraform-google-org-policy",
+      "isFork": false,
+      "language": "HCL",
+      "size": 485,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2017-11-20T03:01:33Z",
+      "defaultBranch": "main",
+      "description": "Terraform module for AWS GitLab runners on ec2 (spot) instances",
+      "fullName": "cattle-ops/terraform-aws-gitlab-runner",
+      "isFork": false,
+      "language": "HCL",
+      "size": 4139,
+      "stargazersCount": 628
+    },
+    {
+      "createdAt": "2020-03-24T13:14:41Z",
+      "defaultBranch": "main",
+      "description": "Run HashiCorp Packer as part of your GitHub Actions Workflow",
+      "fullName": "hashicorp/setup-packer",
+      "isFork": false,
+      "language": "HCL",
+      "size": 2739,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2021-10-19T18:23:23Z",
+      "defaultBranch": "main",
+      "description": "Terraform module to configure GitHub Actions as an OpenID Connect (OIDC) identity provider in AWS.",
+      "fullName": "unfunco/terraform-aws-oidc-github",
+      "isFork": false,
+      "language": "HCL",
+      "size": 267,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2024-09-15T14:39:25Z",
+      "defaultBranch": "main",
+      "description": "Ansible/Vagrant/Packer files to create a virtual machine with the tooling needed to perform cloud security assessments",
+      "fullName": "ReversecLabs/cloud-security-vm",
+      "isFork": false,
+      "language": "HCL",
+      "size": 29,
+      "stargazersCount": 146
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "repo": "OpenIVS",
+  "head": "6aaf626",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["OpenIVSWPF/App.xaml", "OpenIVSWPF/App.xaml.cs"],
+      ["OpenIVS2/App.xaml", "OpenIVS2/App.xaml.cs"],
+      ["DlcvDemo/Program.cs"],
+      ["DlcvDemo2/Program.cs"],
+      ["DlcvDemo3/Program.cs"],
+      ["DlcvTest/App.xaml", "DlcvTest/App.xaml.cs"],
+      ["dlcv_infer_cpp_qt_demo/main.cpp"],
+      ["dlcv_infer_cpp_qt_demo2/main.cpp"],
+      ["dlcv_infer_cpp_qt_demo3/main.cpp"],
+      ["dlcv_infer_c_qt_demo/main.cpp"],
+      ["dlcv_infer_c_demo/main.cpp"],
+      ["dlcv_infer_binary_demo/main.cpp"],
+      ["Test/dlcv_infer_cpp_cli/main.cpp"],
+      ["Test/SentinelManager/Program.cs"]
+    ],
+    "outside": [
+      ["Hikvision", "MVS", "Hikvision MVS", "MvCameraControl", "camera", "cameras", "industrial camera"],
+      ["PLC", "Modbus", "Modbus RTU", "Modbus TCP", "serial port"],
+      ["DLCV", "dlcv_infer", "dlcv_infer.dll", "dlcv_infer_v.dll", "dlcvpro_infer", "深度视觉", "inference DLL"],
+      ["AIModelRPC", "AIModelRPC.exe", "DLCV Test", "inference server", "127.0.0.1:9890"],
+      ["Sentinel", "Sentinel LDK", "HASP", "Sentinel ACC", "dongle", "加密狗"],
+      ["Virbox"],
+      ["NVIDIA", "NVIDIA GPU", "GPU", "CUDA", "NVML", "nvcuda"]
+    ],
+    "notes": "OpenIVS.sln holds about 40 projects; entries are the programs that README.md or a docs/ page documents as a program. OpenIVSWPF (project OpenIVS.csproj, WinExe) is the README's production app: App.xaml.cs:23 sets StartupUri MainWindow.xaml. OpenIVS2 (OpenIVS 2026, docs/OpenIVS2开发者指南.md) is the WPF app over the Sequence Runtime: App.xaml/App.xaml.cs. DlcvDemo, DlcvDemo2, DlcvDemo3 (C# test programs, docs/C#测试程序*开发文档.md; DlcvDemo is packaged into the dlcvpro_infer_csharp wheel by build_script/build_package.py) start in Program.cs. DlcvTest is the WPF model test app run by Test/run_desktop_project_regression.py (docs/开发文档.md:110-122). C++ and C Qt demos (dlcv_infer_cpp_qt_demo 1-3, dlcv_infer_c_qt_demo; C++ one shipped as C++ 测试程序.exe), the pure C console demo dlcv_infer_c_demo, the binary minimal demo (docs/二进制最小Demo.md) and the C++ console demo Test/dlcv_infer_cpp_cli (docs/C++测试程序开发文档.md section 3.3 and 5) start in main.cpp. Test/SentinelManager (WinExe, docs/Sentinel管理工具.md) is the license management tool. Left out: libraries (DlcvCsharpApi, dlcv_infer_cpp DLL, CameraManager, ModbusApi, ImageViewer, SimpleLogger, PressureTestRunner); test harness executables (CameraManagerTest, ModbusTest, MultiCameraTest, SimpleLoggerTest, PressureTestRunnerTest, VirboxTest, DlcvCSharpCppTest, Test/DlcvCSharpTest, Test/DlcvSequenceTest, Test/FourImageConcurrencyRegression, Test/ImageViewerDisplayTest, Test/DemoImageLoadingTest, Test/SentinelManagerTest, Test/dlcv_infer_cpp_test, Test/dlcv_infer_c_test, Test/qt_demo, Test/demo2_inference_ui); undocumented samples DlcvCamDemo, HalconDemo, HalconToMatDemo, MiniAreaDemo, dlcv_infer_cpp_dll_demo, dlcv_infer_cpp_dll_demo2 (named only in docs/编译环境.md or README's Halcon note). Outside: Hikvision MVS cameras via MvCameraControl in CameraManager/CameraManager.cs:7,477 and OpenIVSWPF/OpenIVS.csproj:42-44 (README install requirements). Modbus PLC over serial in ModbusApi/ModbusApi.cs (SerialPort) and OpenIVS2/Services/SerialModbusClient.cs, over TCP in OpenIVS2/Services/TcpModbusClient.cs. DLCV inference runtime: DlcvCsharpApi/DllLoader.cs:578-626,750 loads dlcv_infer.dll or dlcv_infer_v.dll from the installed SDK (C:\\dlcv); README names the 深度视觉 AI platform SDK. AIModelRPC/DLCV Test local HTTP service: DlcvCsharpApi/Model.cs:46 (http://127.0.0.1:9890), :718-734 starts DLCV Test.exe --keep_alive, :801-828 starts AIModelRPC.exe; DlcvCamDemo/inference.cs:215 posts /api/inference. Sentinel HASP dongle: DllLoader.cs:647 (checks Sentinel then Virbox), Test/SentinelManager/SentinelClient.cs:39 (Sentinel ACC at http://127.0.0.1:1947/), hasp_26146.ini, DlcvCsharpApi/sntl_admin_csharp.cs. Virbox dongle: DllLoader.cs:184,581,625. NVIDIA GPU: DlcvCsharpApi/Utils.cs:623-699 (NVML), DlcvDemo/CudaMemoryInfo.cs:29-92 (nvcuda.dll, nvml.dll). Left out: Halcon (HalconDotNet library used only in the Halcon demos), OpenCV/OpenCvSharp, Qt, ZXing (libraries); Windows Run registry key in OpenIVS2/Services/WindowsStartupService.cs:9 (an OS setting, not a service); dlcvpro pip index upload and code signing in build_script and the numbered .bat files (release tooling); docs.dlcv.com.cn links opened by DlcvDemo/Form1.cs:1000 and the Qt demos (help links only)."
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "repo": "BiliSail",
+  "head": "59727e6",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["lib/main.dart"],
+      ["android/app/src/main/kotlin/dev/bilisail/bilisail/MainActivity.kt"],
+      ["ios/Runner/AppDelegate.swift", "ios/Runner/SceneDelegate.swift"],
+      ["macos/Runner/AppDelegate.swift", "macos/Runner/MainFlutterWindow.swift"],
+      ["linux/runner/main.cc", "linux/runner/my_application.cc"],
+      ["windows/runner/main.cpp", "windows/runner/flutter_window.cpp"]
+    ],
+    "outside": [
+      ["Bilibili API", "Bilibili", "api.bilibili.com", "bilibili.com", "passport.bilibili.com", "biliapi"],
+      ["live chat", "live danmaku", "danmaku WebSocket", "chat.bilibili.com", "WebSocket"],
+      ["Bilibili CDN", "video CDN", "CDN", "bilivideo", "hdslb", "upos"],
+      ["Geetest", "captcha"],
+      ["DLNA", "UPnP", "SSDP", "casting", "cast"],
+      ["GitHub Releases", "GitHub API", "GitHub"],
+      ["SQLite", "drift"],
+      ["secure storage", "flutter_secure_storage", "Keychain", "Keystore", "credential store"],
+      ["system media controls", "media session", "audio_service", "MPRIS", "SMTC"],
+      ["Photos", "photo library", "MediaStore", "gallery"],
+      ["file manager", "explorer.exe", "Explorer", "Finder"]
+    ],
+    "notes": "Entries: the Flutter app has one Dart main, lib/main.dart, plus one native runner per platform, each its own surface. Android: MainActivity.kt is the MAIN/LAUNCHER activity in android/app/src/main/AndroidManifest.xml (the launcher activity-aliases point at it). iOS: AppDelegate.swift with SceneDelegate.swift as any-of. macOS: AppDelegate.swift with MainFlutterWindow.swift as any-of. Linux: main.cc with my_application.cc. Windows: main.cpp (wWinMain) with flutter_window.cpp. Out: DownloadForegroundService.kt (an Android service, not an activity), packages/bili_api/tool/*_smoke.dart and tool/ scripts (dev tools). Outside: Bilibili API = packages/bili_api (api.bilibili.com, www/passport/space/message.bilibili.com); dataflow.biliapi.com recommendation reporting (packages/bili_api/lib/src/clients/recommendation_report_client.dart:91) is folded into it. Live chat = packages/bili_api/lib/src/live/live_chat_session.dart, a WebSocket to the live danmaku servers; kept separate because it is its own protocol and connection. CDN = media and images from *.bilivideo.com / upos and *.hdslb.com (i0.hdslb.com is the most-referenced host). Geetest = lib/core/platform/passport_captcha_page.dart (static.geetest.com) for login captcha. DLNA = lib/features/playback/data/dlna_cast_repository.dart and dlna_network.dart (SSDP discovery, UPnP control) with android/.../CastMulticastPlugin.kt for the multicast lock. GitHub = lib/features/settings/data/github_update_repository.dart:55 update check. SQLite = lib/core/storage/app_database.dart (drift). Secure storage = lib/core/storage/credential_store.dart (flutter_secure_storage, Keychain/Keystore). System media controls = lib/core/platform/audio_service_media_controls.dart and windows/runner/system_media_controls.cpp (SMTC). Photos = ios/Runner/DownloadPhotosHandler.swift and android/.../DownloadStorageHandler.kt (MediaStore) for saving downloads. File manager = lib/core/platform/file_access_service.dart lines ~130-135 (Process.start explorer.exe, Process.run open); borderline but kept as the one command the app spawns. Left out: media_kit/libmpv, FFmpeg muxing in bili_mux and ExoPlayer (in-process libraries); plain URL launching to the browser (minor)."
+  }
+}

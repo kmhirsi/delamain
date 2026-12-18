@@ -1,0 +1,11 @@
+{
+  "repo": "pandapipes",
+  "head": "d0804a3",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [["src/pandapipes/__init__.py", "src/pandapipes/pipeflow.py", "src/pandapipes/create.py"]],
+    "outside": [],
+    "notes": "A Python library (pyproject.toml: name pandapipes, src layout); no console scripts or __main__ surfaces. The one surface is the package API: src/pandapipes/__init__.py star-imports create, pipeflow, toolbox and file_io, and users call pp.create_* (create.py) and pp.pipeflow (pipeflow.py), so the three are any-of. Outside is empty: no network, database or subprocess calls were found. Left out: pandapower (pinned dependency, 43 imports; multinet/control/run_control_multinet.py runs pandapower.runpp next to pipeflow, but it is an in-process library, not a system reached); STANET (converter/stanet reads STANET export files, a file format); pickle/JSON file I/O in io/file_io.py; numba, igraph, networkx, matplotlib, plotly, shapely (libraries)."
+  }
+}

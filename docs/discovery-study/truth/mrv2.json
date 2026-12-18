@@ -1,0 +1,37 @@
+{
+  "repo": "mrv2",
+  "head": "f0a1d19",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["src/mrv2/main.cpp"],
+      ["src/wmrv2/main.cpp", "src/wmrv2/shell_minimal.html"],
+      ["src/hdr/main.cpp"],
+      ["src/license_helper/main.cpp"],
+      ["src/macos_launcher/main.cpp"],
+      ["docs/www/index.html"]
+    ],
+    "outside": [
+      ["license server", "api.filmaura.cloud", "filmaura.cloud", "Filmaura", "licensing server", "floating license"],
+      ["signaling server", "sync.filmaura.cloud", "WebRTC signaling", "signaling"],
+      ["STUN", "STUN server", "stun.l.google.com", "ICE"],
+      [
+        "mrv2 peers",
+        "peers",
+        "peer",
+        "network sync",
+        "remote mrv2",
+        "other mrv2 instances",
+        "WebRTC peers",
+        "client/server sync"
+      ],
+      ["ComfyUI"],
+      ["NDI", "NewTek NDI", "NDI runtime", "NDI sources"],
+      ["GitHub Releases", "GitHub API", "api.github.com", "GitHub"],
+      ["file manager", "Explorer", "Finder", "Nautilus", "FileManager1", "dbus-send", "D-Bus"],
+      ["ioreg", "PowerShell", "Get-CimInstance", "machine-id", "machine ID"]
+    ],
+    "notes": "Entries are the add_executable targets that src/CMakeLists.txt (lines ~485-531) selects, one per surface. src/mrv2/main.cpp is the desktop player (FLTK + tlRender, embedded pybind11). src/wmrv2/main.cpp plus its Emscripten shell page src/wmrv2/shell_minimal.html is the WebGPU/WASM web build (only when MRV2_BACKEND=WGPU); the two are any-of. src/hdr/main.cpp is the separate hdr viewer (needs TLRENDER_VK, TLRENDER_NDI, MRV2_HDR). src/license_helper/main.cpp is a separate binary that mrv2 spawns (src/lib/mrvFLTK/mrvCallbacks.cpp ~5246); main.mm next to it holds only mac helpers. src/macos_launcher/main.cpp is the Apple-only launcher that execv's the real binary (line 37). docs/www/index.html is the project website, deployed by bin/release/upload_www.sh (rsync to web.sourceforge.net); included for the same reason as other deployed project sites; its sub-pages (downloads/, licensing/unlock.html) are left out. Out: src/tests and tlRender test programs (test code), server.py (dev HTTP server for the WASM build), src/bin/mrv2.sh (launcher script for the same desktop surface), src/python demos. Outside: license server = src/lib/mrvCore/mrvLicensing.cpp get_network_configuration (~line 551, api.filmaura.cloud port 443, HTTP_POST at ~699, heartbeat at ~768). Signaling = default wss://sync.filmaura.cloud/sync in src/lib/mrvFl/mrvPreferences.cpp:1063, opened by src/lib/mrvNetwork/mrvSignalingClient.cpp:114. STUN = stun:stun.l.google.com:19302 default (mrvPreferences.cpp:1057, used in mrvNetwork/mrvWebRTCClient.cpp:67). Peers = other mrv2 instances reached over Poco::Net TCP sync (mrvNetwork/mrvTCP.h, mrvSyncClient.cpp) and libdatachannel WebRTC data channels (mrvFileTransferClient.cpp); the single-instance ImageListener (mrvImageListener.cpp) is mrv2 talking to itself and is folded here. ComfyUI = mrvNetwork/mrvComfyUIListener.cpp, a TCP server that receives images from ComfyUI. NDI = tlRender/lib/tlIO/NDI*.cpp (reading NDI streams) and tlRender/lib/tlDevice/NDI (output); the runtime is a separate download (mrvCore/mrvHome.cpp:290 ndi.link). GitHub = src/python/plug-ins/update-mrv2.py:685 api.github.com releases/latest, installed by src/CMakeLists.txt:413; it then runs the downloaded installer (sudo dpkg/rpm, Windows installer), folded into this item. File manager = src/lib/mrvOS/mrvFileManager.cpp (dbus-send org.freedesktop.FileManager1 on Linux, explorer /select on Windows). Machine-id commands = mrvLicensing.cpp:458 (powershell Get-CimInstance) and :486 (ioreg), same in src/license_helper/main.cpp:53/62; borderline but kept because they are spawned commands the licensing depends on. Left out: FFmpeg, OCIO, USD, OpenEXR, LibRaw, the embedded Python interpreter and miniaudio (all in-process libraries); GPU APIs (OpenGL/Vulkan/WebGPU); audio and microphone for voice annotations (mrvVoice, minor, in-process device use); fl_open_uri to docs and YouTube tutorials (browser launch, minor); the Autodesk Flow/ShotGrid plug-in (src/python/plug-ins/demos/flow-bridge.py is a demo with a placeholder site URL); the Python panel's std::system (runs arbitrary user commands); the Wayland compositor commands in mrvWidgets/mrvMainWindow.cpp (commented out)."
+  }
+}

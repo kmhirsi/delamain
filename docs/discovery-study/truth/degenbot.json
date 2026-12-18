@@ -1,0 +1,24 @@
+{
+  "repo": "degenbot",
+  "head": "6ea1fb3",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["src/degenbot/__init__.py", "rust/crates/shells/degenbot-python/src/lib.rs"],
+      ["rust/crates/facade/degenbot/src/lib.rs"],
+      ["rust/crates/shells/degenbot-cli/src/main.rs", "src/degenbot/_cli.py", "src/degenbot/__main__.py"],
+      ["run_bot.sh", "examples/eth_settlement_arbitrage_v2_v3_v4_rust.py", "rust/examples/settlement_bot/src/main.rs"]
+    ],
+    "outside": [
+      ["Ethereum node", "EVM node", "JSON-RPC", "RPC", "node", "Ethereum", "blockchain", "alloy"],
+      ["SQLite", "rusqlite", "database"],
+      ["Anvil", "Foundry", "fork"],
+      ["MEV Blocker", "MEVBlocker", "mevblocker"],
+      ["Flashbots", "builder relays", "relays", "relay", "builders", "beaverbuild", "private RPC"],
+      ["Prometheus", "metrics", "Grafana"],
+      ["OpenTelemetry", "OTLP", "OTel", "collector"]
+    ],
+    "notes": "Entries. (1) The Python package: pyproject.toml builds it with maturin from rust/crates/shells/degenbot-python/Cargo.toml into module degenbot._ffi, python-source src; src/degenbot/__init__.py is the import root and degenbot-python/src/lib.rs the PyO3 module, so either names it. (2) The Rust umbrella crate rust/crates/facade/degenbot/src/lib.rs (the crate users cargo add); its src/bin/concurrent_soak.rs needs feature soak and is a test harness, so it is left out. (3) The degenbot console: rust/crates/shells/degenbot-cli/Cargo.toml declares [[bin]] degenbot at src/main.rs, and pyproject.toml's console script degenbot = degenbot._cli:main (plus python -m degenbot via __main__.py) passes through to the same Rust-owned CLI through degenbot._ffi.cli_main, so the three are any-of. (4) The settlement-arbitrage bot, borderline because its drivers live under examples/: run_bot.sh launches it with --python (default, uv run python examples/eth_settlement_arbitrage_v2_v3_v4_rust.py) or --rust (rust/examples/settlement_bot/src/main.rs), and README's 'Running the Settlement-Arbitrage Bot' section presents it as the bot to run, so it is kept as one surface with the launcher and both drivers any-of. Left out: rust/tools/* (engine-lab, fixture-tools, solver-lab, stubgen, executor-fixture-tools; rust/Cargo.toml says a tool package is never a product entry point), other examples, benchmarks and tests. Outside. Ethereum/EVM node: rust/crates/foundation/degenbot-rpc/Cargo.toml (alloy json-rpc, tokio-tungstenite) and degenbot-rpc/src/lib.rs reach the node over HTTP and WebSocket; Chainlink feeds and the DEX/Aave contracts are on-chain and reached only through this node, so they are not listed apart. SQLite: rust/crates/foundation/degenbot-db/Cargo.toml (rusqlite, bundled) and degenbot-db/src/schema.rs; README says degenbot-db owns the SQLite schema. Anvil: rust/crates/integrations/degenbot-fork/src/lib.rs is the Anvil fork lifecycle (alloy node-bindings) and src/degenbot/fork/__init__.py exposes it to Python as degenbot._ffi.AnvilFork, which owns the spawned anvil subprocess. MEV Blocker: rust/crates/engine/degenbot-submission/src/bundle.rs sends eth_sendBundle to wss://searchers.mevblocker.io (rpc.mevblocker.io). Flashbots and other builder relays: degenbot-submission/src/relay.rs signs eth_sendBundle with X-Flashbots-Signature; rust/crates/foundation/degenbot-config/src/schema.rs and readiness.rs name rpc.flashbots.net, relay.flashbots.net and rpc.beaverbuild.org endpoints. Prometheus/Grafana: rust/crates/engine/degenbot-bot/src/metrics.rs serves a Prometheus scrape endpoint charted by grafana/degenbot-overview.json. OpenTelemetry: degenbot-bot/src/otel.rs exports OTLP (OTEL_EXPORTER_OTLP_ENDPOINT); both metrics and otel sit behind feature otel in degenbot-bot/Cargo.toml. Left out: child processes degenbot spawns of itself, the operator Unix socket (its own control plane), and forge/tier3-oracle dev tooling used only by tests."
+  }
+}

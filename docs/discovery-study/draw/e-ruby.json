@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Ruby", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:42.546Z",
+  "rows": [
+    {
+      "createdAt": "2019-05-15T13:37:56Z",
+      "defaultBranch": "main",
+      "description": "GOV.UK development environment using Docker 🐳",
+      "fullName": "alphagov/govuk-docker",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 2842,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2011-04-07T10:37:01Z",
+      "defaultBranch": "main",
+      "description": "Alchemy is the Open Source Rails CMS framework for the component based web that can be used as classic server side rendered or headless CMS.",
+      "fullName": "AlchemyCMS/alchemy_cms",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 55486,
+      "stargazersCount": 906
+    },
+    {
+      "createdAt": "2025-02-14T13:04:19Z",
+      "defaultBranch": "master",
+      "description": "Rails Engine with MCP compliant Spec.",
+      "fullName": "seuros/action_mcp",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 2637,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2023-03-16T14:55:55Z",
+      "defaultBranch": "main",
+      "description": "🤖 Automatically collected AI repos, tools, websites, papers & tutorials. 实用AI百宝箱 💎",
+      "fullName": "superiorlu/AITreasureBox",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 424745,
+      "stargazersCount": 936
+    },
+    {
+      "createdAt": "2022-03-21T14:17:16Z",
+      "defaultBranch": "main",
+      "description": "An open API service providing package, version and dependency metadata of many open source software ecosystems and registries.",
+      "fullName": "ecosyste-ms/packages",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 58125,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2014-12-19T14:57:22Z",
+      "defaultBranch": "master",
+      "description": ":+1: flat skin for activeadmin 3 with light and dark modes",
+      "fullName": "activeadmin-plugins/active_admin_theme",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 4487,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2022-02-28T20:14:35Z",
+      "defaultBranch": "main",
+      "description": "Lago is the billing and monetization platform for AI and software companies serving human and AI agent customers.",
+      "fullName": "getlago/lago-api",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 75882,
+      "stargazersCount": 448
+    },
+    {
+      "createdAt": "2016-08-24T20:30:56Z",
+      "defaultBranch": "master",
+      "description": "Datadog's client library for Ruby",
+      "fullName": "DataDog/dd-trace-rb",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 137250,
+      "stargazersCount": 420
+    },
+    {
+      "createdAt": "2025-01-06T00:14:53Z",
+      "defaultBranch": "main",
+      "description": "Eigenfocus - Project Management tool without the clutter.",
+      "fullName": "Eigenfocus/eigenfocus",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 23678,
+      "stargazersCount": 947
+    },
+    {
+      "createdAt": "2014-11-14T19:20:31Z",
+      "defaultBranch": "master",
+      "description": "Chef configuration management repo for configuring & maintaining the OpenStreetMap servers.",
+      "fullName": "openstreetmap/chef",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 11789,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2020-01-21T12:53:40Z",
+      "defaultBranch": "main",
+      "description": "Alba is a JSON serializer for Ruby, JRuby and TruffleRuby.",
+      "fullName": "okuramasafumi/alba",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 31704,
+      "stargazersCount": 1216
+    },
+    {
+      "createdAt": "2009-01-07T22:38:49Z",
+      "defaultBranch": "master",
+      "description": "Web-based software to manage a non-profit food coop (product catalog, ordering, accounting, job scheduling).",
+      "fullName": "foodcoops/foodsoft",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 17520,
+      "stargazersCount": 362
+    },
+    {
+      "createdAt": "2016-08-17T14:27:06Z",
+      "defaultBranch": "develop",
+      "description": "The participatory democracy framework. A generator and multiple gems made with Ruby on Rails",
+      "fullName": "decidim/decidim",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 335777,
+      "stargazersCount": 1874
+    },
+    {
+      "createdAt": "2015-07-30T15:10:32Z",
+      "defaultBranch": "master",
+      "description": "Standalone Karafka library for producing Kafka messages",
+      "fullName": "karafka/waterdrop",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 2186,
+      "stargazersCount": 286
+    },
+    {
+      "createdAt": "2023-06-16T10:53:34Z",
+      "defaultBranch": "main",
+      "description": "On a mission to index all Ruby events.",
+      "fullName": "rubyevents/rubyevents",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 242221,
+      "stargazersCount": 570
+    },
+    {
+      "createdAt": "2016-04-23T19:07:17Z",
+      "defaultBranch": "master",
+      "description": "Web Interface for the Docker Registry HTTP API V2",
+      "fullName": "klausmeyer/docker-registry-browser",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3504,
+      "stargazersCount": 701
+    },
+    {
+      "createdAt": "2018-05-27T15:37:40Z",
+      "defaultBranch": "master",
+      "description": "📰 Build RSS 2.0 feeds from websites (and JSON APIs) automatically or with a few CSS selectors.",
+      "fullName": "html2rss/html2rss",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 6560,
+      "stargazersCount": 173
+    },
+    {
+      "createdAt": "2019-12-12T16:41:16Z",
+      "defaultBranch": "main",
+      "description": "Spanner<->ActiveRecord adapter for Ruby",
+      "fullName": "googleapis/ruby-spanner-activerecord",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3240,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2025-12-30T02:47:51Z",
+      "defaultBranch": "main",
+      "description": "The Most Token-Efficient Lightweight AI Agent",
+      "fullName": "clacky-ai/openclacky",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 16149,
+      "stargazersCount": 1220
+    },
+    {
+      "createdAt": "2012-11-13T16:32:05Z",
+      "defaultBranch": "main",
+      "description": ":christmas_tree: Giving back to open source for the holidays",
+      "fullName": "24pullrequests/24pullrequests",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 15495,
+      "stargazersCount": 1717
+    },
+    {
+      "createdAt": "2022-01-01T21:56:27Z",
+      "defaultBranch": "master",
+      "description": "Modern client-side development for Rails",
+      "fullName": "joelmoss/proscenium",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 86186,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2013-07-30T12:33:41Z",
+      "defaultBranch": "master",
+      "description": "A web application to manage complex group hierarchies with members, events and a lot more.",
+      "fullName": "hitobito/hitobito",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 179725,
+      "stargazersCount": 485
+    },
+    {
+      "createdAt": "2026-10-11T22:40:20Z",
+      "defaultBranch": "main",
+      "description": "The shared space for client projects, from the first call to production: requirements, meetings, tickets and docs, and an AI that cites its sources. Self-hosted, AGPL-3.0.",
+      "fullName": "lalabase/lalabase",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 31269,
+      "stargazersCount": 175
+    },
+    {
+      "createdAt": "2020-04-26T09:31:53Z",
+      "defaultBranch": "main",
+      "description": "The Essential Toolkit for building Internal Tools and admin panels with Ruby on Rails",
+      "fullName": "avo-hq/avo",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 38907,
+      "stargazersCount": 1807
+    },
+    {
+      "createdAt": "2015-10-13T10:01:34Z",
+      "defaultBranch": "main",
+      "description": "Dématérialiser et simplifier les démarches administratives ",
+      "fullName": "demarche-numerique/demarche.numerique.gouv.fr",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 120164,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2025-02-27T21:00:23Z",
+      "defaultBranch": "main",
+      "description": "The official Ruby SDK for the Model Context Protocol servers and clients.",
+      "fullName": "modelcontextprotocol/ruby-sdk",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 4497,
+      "stargazersCount": 981
+    },
+    {
+      "createdAt": "2026-04-26T15:02:44Z",
+      "defaultBranch": "master",
+      "description": "Inference-first static analysis for Ruby",
+      "fullName": "rigortype/rigor",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 68219,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2020-08-03T20:57:36Z",
+      "defaultBranch": "main",
+      "description": "ViewComponents for the Primer Design System",
+      "fullName": "primer/view_components",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 249421,
+      "stargazersCount": 586
+    },
+    {
+      "createdAt": "2014-04-29T23:09:10Z",
+      "defaultBranch": "production",
+      "description": "Jenkins main control repo for R10k and our Puppet Enterprise managed infrastructure",
+      "fullName": "jenkins-infra/jenkins-infra",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 10170,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2015-04-18T10:21:53Z",
+      "defaultBranch": "main",
+      "description": "All of the code that runs on worldcubeassociation.org",
+      "fullName": "thewca/worldcubeassociation.org",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 463362,
+      "stargazersCount": 418
+    },
+    {
+      "createdAt": "2024-03-20T15:50:55Z",
+      "defaultBranch": "main",
+      "description": "Blog without the slog",
+      "fullName": "lylo/pagecord",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 40895,
+      "stargazersCount": 198
+    },
+    {
+      "createdAt": "2026-03-13T08:34:02Z",
+      "defaultBranch": "main",
+      "description": "Open-source, self-hosted workspace with installable tools. Mail, boards, docs, chat, todos, files, calendar, and video rooms. Deploy with ONCE, Kamal, or Docker.",
+      "fullName": "smgdkngt/dobase",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 40664,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2020-05-03T22:40:17Z",
+      "defaultBranch": "main",
+      "description": "The codebase for Exercism's website. ",
+      "fullName": "exercism/website",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 64999,
+      "stargazersCount": 553
+    },
+    {
+      "createdAt": "2020-12-19T18:28:37Z",
+      "defaultBranch": "develop",
+      "description": "Self-hosted photovoltaic dashboard for monitoring solar production, consumption, battery usage, grid exchange, and financial performance.",
+      "fullName": "solectrus/solectrus",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 45120,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2016-04-06T22:16:34Z",
+      "defaultBranch": "master",
+      "description": "Fluentd Filter plugin to concatenate multiline log separated in multiple events.",
+      "fullName": "fluent-plugins-nursery/fluent-plugin-concat",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 251,
+      "stargazersCount": 106
+    },
+    {
+      "createdAt": "2011-10-26T15:39:01Z",
+      "defaultBranch": "main",
+      "description": "Serves smart answers on GOV.UK",
+      "fullName": "alphagov/smart-answers",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 69693,
+      "stargazersCount": 181
+    },
+    {
+      "createdAt": "2012-10-17T07:56:23Z",
+      "defaultBranch": "master",
+      "description": "Connect suppliers, distributors and consumers to trade local produce.",
+      "fullName": "openfoodfoundation/openfoodnetwork",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 129945,
+      "stargazersCount": 1312
+    },
+    {
+      "createdAt": "2016-02-12T15:47:19Z",
+      "defaultBranch": "develop",
+      "description": "Open source electronic lab notebook (ELN) that helps you manage your laboratory work and stores all your experimental data in one place.",
+      "fullName": "scinote-eln/scinote-web",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 96209,
+      "stargazersCount": 311
+    },
+    {
+      "createdAt": "2009-11-01T14:59:38Z",
+      "defaultBranch": "main",
+      "description": "Domain name parser for Ruby based on the Public Suffix List.",
+      "fullName": "weppos/publicsuffix-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1896,
+      "stargazersCount": 668
+    },
+    {
+      "createdAt": "2015-08-03T12:03:02Z",
+      "defaultBranch": "main",
+      "description": "💎 Ruby on Rails agent for Forest Admin to integrate directly to your existing Ruby on Rails backend application.",
+      "fullName": "ForestAdmin/forest-rails",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3131,
+      "stargazersCount": 385
+    },
+    {
+      "createdAt": "2026-11-13T00:25:21Z",
+      "defaultBranch": "main",
+      "description": "A safe, secure, and scalable environment for an infinite number of AI agents. Any cloud, any client, any model.",
+      "fullName": "speedshop/agent-plane",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 5926,
+      "stargazersCount": 183
+    },
+    {
+      "createdAt": "2021-11-29T14:49:11Z",
+      "defaultBranch": "main",
+      "description": "a straightforward library to build, sign, and broadcast ethereum transactions anywhere you can run ruby.",
+      "fullName": "q9f/eth.rb",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 6998,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2026-09-16T13:59:49Z",
+      "defaultBranch": "main",
+      "description": "This tap actively maintains updated casks, hosts apps removed from homebrew/cask due to gatekeeper, and welcomes unsigned releases from community developers.",
+      "fullName": "open-tap/homebrew-casks",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 4837,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2020-11-04T14:01:21Z",
+      "defaultBranch": "main",
+      "description": "Coffee Visualizer",
+      "fullName": "miharekar/visualizer",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 13110,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2009-08-24T22:21:39Z",
+      "defaultBranch": "master",
+      "description": "JSON implementation for Ruby",
+      "fullName": "ruby/json",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 6366,
+      "stargazersCount": 788
+    },
+    {
+      "createdAt": "2013-06-02T01:32:16Z",
+      "defaultBranch": "master",
+      "description": "Repository of Japanese Ruby reference manual",
+      "fullName": "rurema/doctree",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 36719,
+      "stargazersCount": 264
+    },
+    {
+      "createdAt": "2017-11-03T01:02:00Z",
+      "defaultBranch": "staging",
+      "description": "Host for Linux system containers based on NixOS, ZFS and LXC",
+      "fullName": "vpsfreecz/vpsadminos",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 347915,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2018-01-27T02:31:37Z",
+      "defaultBranch": "master",
+      "description": "An Experimental Non-Blockchain Cryptocurrency for Fast Micro Payments",
+      "fullName": "zold-io/zold",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 5127,
+      "stargazersCount": 203
+    },
+    {
+      "createdAt": "2011-09-19T15:10:49Z",
+      "defaultBranch": "main",
+      "description": "Publishes government content on GOV.UK",
+      "fullName": "alphagov/whitehall",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 210962,
+      "stargazersCount": 1047
+    },
+    {
+      "createdAt": "2013-05-16T12:25:54Z",
+      "defaultBranch": "main",
+      "description": "🟥 AppSignal for Ruby gem",
+      "fullName": "appsignal/appsignal-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 10326,
+      "stargazersCount": 205
+    }
+  ]
+}

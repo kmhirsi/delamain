@@ -1,0 +1,51 @@
+{
+  "repo": "yak-ops",
+  "head": "155b041",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["yak-ops-standalone-server/src/main/java/io/yak/ops/StandaloneServer.java"],
+      ["yak-ops-api/src/main/java/io/yak/ops/api/ApiApplicationServer.java"],
+      ["yak-ops-master/src/main/java/io/yak/ops/server/master/MasterServer.java"],
+      ["yak-ops-worker/src/main/java/io/yak/ops/server/worker/WorkerServer.java"],
+      ["yak-ops-alert/yak-ops-alert-server/src/main/java/io/yak/ops/alert/AlertServer.java"],
+      [
+        "yak-ops-tools/src/main/java/io/yak/ops/tools/datasource/InitializeYakOps.java",
+        "yak-ops-tools/src/main/bin/init-schema.sh",
+        "yak-ops-dist/src/main/bin/init-schema.sh"
+      ],
+      ["yak-ops-ui/apps/web/main.tsx", "yak-ops-ui/apps/web/app/App.tsx", "yak-ops-ui/apps/web/index.html"],
+      ["yak-ops-agent/yak_agent/server.py", "yak-ops-agent/yak_agent/api/server.py"],
+      ["yak-ops-agent/yak_agent/cli.py"]
+    ],
+    "outside": [
+      ["MySQL"],
+      ["PostgreSQL", "Postgres"],
+      ["ZooKeeper"],
+      ["etcd"],
+      ["Doris", "Apache Doris"],
+      ["StarRocks"],
+      ["ClickHouse"],
+      ["Oracle"],
+      ["SQL Server", "SQLServer", "MSSQL"],
+      ["DB2", "IBM DB2"],
+      ["Dameng", "DM8", "DM database"],
+      ["OceanBase"],
+      ["S3", "Amazon S3", "AWS S3"],
+      ["OSS", "Aliyun OSS", "Alibaba Cloud OSS"],
+      ["SMTP", "email", "mail server"],
+      ["DingTalk"],
+      ["WeCom", "WeChat", "WeChat Work", "Enterprise WeChat"],
+      ["Feishu", "FeiShu", "Lark"],
+      ["webhook", "HTTP endpoints", "HTTP task", "HTTP alert"],
+      ["gRPC task", "gRPC services", "gRPC endpoints"],
+      ["SSH", "remote shell", "remote hosts"],
+      ["bash", "sh", "shell", "shell commands"],
+      ["Python", "PYTHON_LAUNCHER"],
+      ["java", "JAVA_HOME", "Java task"],
+      ["LLM", "OpenAI-compatible", "OpenAI", "language model", "DeepSeek"]
+    ],
+    "notes": "A DolphinScheduler-derived data-ops platform. Entries: StandaloneServer.java (all-in-one server, run by deploy/standalone/Dockerfile and compose.yaml), and the split servers ApiApplicationServer, MasterServer, WorkerServer and AlertServer (each packaged by yak-ops-dist/src/main/assembly/yak-ops-dist.xml as api-server, master-server, worker-server, alert-server and run as separate images in deploy/production/compose.yaml); the schema initializer InitializeYakOps.java run by init-schema.sh (yak-ops-tools/src/main/bin, shipped as yak-ops-dist/src/main/bin/init-schema.sh); the Vite React web UI (yak-ops-ui/apps/web: index.html, main.tsx, app/App.tsx); the agent HTTP service (yak-ops-agent/yak_agent/server.py re-exports api/server.py; Dockerfile.agent CMD python -m yak_agent.server, port 8090) and the agent CLI (yak_agent/cli.py, documented in yak-ops-agent/README.md line 144 as python -m yak_agent.cli). Left out: yak-ops-cdc/yak-ops-cdc-cli CliFrontend.java (vendored Flink CDC CLI; in this repo it is used only as a library by yak-ops-task-data-sync JobRunner.java for YamlPipelineDefinitionParser), yak-ops-agent/smoke/*.py, yak-ops-openapi/scripts/* (spec build and checks), build-*.sh and deploy verify scripts. Outside: MySQL and PostgreSQL are both the metadata store (yak-ops-dao-plugin yak-ops-dao-mysql, yak-ops-dao-postgresql; deploy/standalone/compose.yaml runs mysql:8.0) and data sources / CDC endpoints (yak-ops-datasource-mysql, -postgresql; yak-ops-cdc-connect pipeline and source connectors for mysql, postgres, doris, oceanbase). ZooKeeper and etcd are registry plugins (yak-ops-registry/yak-ops-registry-plugins; jdbc is the default in yak-ops-master/src/main/resources/application.yaml and reuses the metadata database). Doris, StarRocks, ClickHouse, Oracle, SQL Server, DB2, Dameng and OceanBase are datasource plugins under yak-ops-datasource-plugin (Doris also by yak-ops-modeling-ddl-doris and the CDC Doris sink). S3 via yak-ops-storage-s3 S3StorageOperator and yak-ops-common log/remote/S3RemoteLogHandler (client from yak-ops-aws-authentication AmazonS3ClientFactory); Alibaba OSS via yak-ops-storage-oss and OssRemoteLogHandler. Alert channels in yak-ops-alert/yak-ops-alert-plugins: email (SMTP), dingtalk, wechat (qyapi.weixin.qq.com), feishu (FeiShuSender HttpPost to a webhook), http (webhook) and script. Task plugins in yak-ops-task-plugin reach user-configured targets: http and grpc calls, remoteshell over SSH (RemoteExecutor; also yak-ops-datasource-ssh SshClientWrapper), and the worker spawns bash/sh (yak-ops-task-api shell/BaseShellInterceptor ProcessBuilder, also used by shell, python, java and the alert script plugin), python (PYTHON_LAUNCHER, set in deploy/standalone/compose.yaml) and java (JavaTask.java 207, JAVA_HOME/bin/java). The agent calls an OpenAI-compatible LLM (yak_agent/agent/builder.py 83 OpenAIChatModel with LLM_BASE_URL; .env.example default model deepseek-flash). Left out: Apache Flink (data-sync runs an embedded MiniCluster in-process, MiniClusterExecutionService.java and JobRunner.java 54-58), Quartz (yak-ops-scheduler-quartz, in-process), H2 (embedded dao), the agent's calls to the yak-ops API (yak_agent/yak_client.py, same product), ReMe memory and cocoon sandbox (local libraries), the nginx gateway (part of the deploy), Prometheus and Grafana (yak-ops-meter exposes metrics to be scraped; grafana-demo is a demo compose), Kerberos/Hadoop (leftover upstream helper CommonUtils.java with no HDFS storage plugin), the unused AWS EMR, SageMaker, DMS and DataSync client factories in yak-ops-aws-authentication (no callers), and one img.alicdn.com image URL in the UI (yak-ops-ui/apps/web/app/data-modeling/overview/index.tsx 31)."
+  }
+}
