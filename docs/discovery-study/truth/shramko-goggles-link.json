@@ -1,0 +1,49 @@
+{
+  "repo": "shramko-goggles-link",
+  "head": "d2c10e1",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["shramko_goggles_link.py"],
+      ["gui/ui/shell.html", "gui/host.py", "gui/__init__.py"],
+      ["packaging/macos/entry.py", "mac/goggles_link_mac.py"],
+      ["mac/menubar_app.py", "mac/Goggles.app/Contents/MacOS/Goggles"],
+      ["mac-app/app/Sources/GogglesLink/GogglesLinkApp.swift"],
+      ["mac-app/backend/gl_backend.py"],
+      ["mac-app/app/Sources/gl-capture/Entry.swift"],
+      ["mac-app/player-recorder/Sources/gl-player/main.swift"],
+      ["mac-app/player-recorder/Sources/gl-record/main.swift"],
+      ["macos-native/sgl-capture.swift"],
+      ["windows-native/sgl-capture-win.cpp"],
+      ["linux/goggles_link_linux.py"],
+      ["clients/android/app/src/main/java/org/shramko/goggleslink/viewer/MainActivity.kt"],
+      ["clients/web/index.html", "clients/web/serve.py"]
+    ],
+    "outside": [
+      ["DJI Goggles", "goggles", "Goggles 3", "Goggles Integra", "Goggles 2", "USB", "libusb", "pyusb", "DUML"],
+      ["adb", "Android Debug Bridge", "platform-tools"],
+      ["ffmpeg", "FFmpeg", "NVENC"],
+      ["opentrack"],
+      ["WinUSB", "pnputil", "Windows PnP", "Windows driver", "driver"],
+      ["Chrome", "Edge", "browser", "Chrome DevTools Protocol", "CDP", "YouTube", "DeoVR"],
+      ["drony-bydgoszcz.flyreelstudio.eu", "flyreelstudio", "project site", "app-report", "feedback", "version stats"],
+      ["update feed", "community feed", "raw.githubusercontent.com", "jsDelivr", "GitHub Pages", "GitHub"],
+      ["tinkerglass"],
+      ["phone", "phone app", "shramko-goggles-link-mobile"],
+      ["NVIDIA driver", "NVAPI", "nvapi64.dll"],
+      [
+        "screen capture",
+        "ScreenCaptureKit",
+        "PipeWire",
+        "xdg-desktop-portal",
+        "ddagrab",
+        "Desktop Duplication",
+        "gdigrab",
+        "X11"
+      ],
+      ["VideoToolbox"]
+    ],
+    "notes": "Entries: shramko_goggles_link.py is the Windows launcher (main(); --cli console mode). The program window is gui/ui/shell.html hosted by gui/host.py (pywebview or browser fallback; gui/__init__.py launch), any-of. Mac beta package: packaging/macos/entry.py wraps mac/goggles_link_mac.py main (spec packaging/macos/ShramkoGogglesLink-mac.spec:39). mac/Goggles.app/Contents/MacOS/Goggles is a bash script that runs mac/menubar_app.py (mac/README.md:48). mac-app: SwiftUI @main GogglesLinkApp.swift and executable targets gl-capture (Entry.swift) in mac-app/app/Package.swift, gl-player and gl-record in mac-app/player-recorder/Package.swift; mac-app/backend/gl_backend.py is the backend process the Swift app starts. Native capture helpers macos-native/sgl-capture.swift and windows-native/sgl-capture-win.cpp. linux/goggles_link_linux.py is the Linux launcher. Android viewer MainActivity.kt is MAIN/LAUNCHER in clients/android/app/src/main/AndroidManifest.xml:23-24. clients/web/index.html served by clients/web/serve.py is the phone network (HLS) viewer. Left out: mac/goggles_link_bridge_mac.py and mac/mac_capture.swift (only named in THIRD_PARTY.md/.gitignore, no launcher), eyepiece-pc/eyepiece_pc.py and other module __main__ self-tests (imported by the launcher), goggles-mods (receiver built from upstream source; only sim/patches/prebuilt dist here), tools/goggles-recv/recv.py and tools/latprobe (research), scripts/ and docs/wip scripts, gui/analog_runner.py (hidden mode of the same exe). Outside: goggles over USB in orchestrator/goggles_usb.py, duml.py, bridge_goggles2.py, n3_*.py; adb in orchestrator/deploy_goggles3.py (Adb class, find_adb); ffmpeg in eyepiece-pc/eyepiece_pc.py encoder_command, capture_win.py, packaging/ffmpeg_pin.py; opentrack UDP 4242 in eyepiece_pc.py:4 and ~:2153; WinUSB driver binding via pnputil in orchestrator/winpnp.py (bind_winusb); Chrome/Edge driven over CDP in eyepiece-pc/web360/browser.py, cdp_ws.py:333, session.py:69, gui/goggles.py:55; project site POST /api/app-report in orchestrator/feedback.py:33 and opt-in /api/version in gui/stats.py:26; update/community feed in orchestrator/update_notice.py:23-24, gui/jsapi.py:87-92, mac-app CommunityFeed.swift:9-10, gui/analog_channel.py:55-56; tinkerglass in eyepiece-pc/tg_usb.py, tg_wire.py, orchestrator/tinkerglass_mode.py, contract/tinkerglass/*.proto; phone H.264 TCP source in eyepiece-pc/phone_source.py; NVAPI in eyepiece-pc/nvcap.py; OS screen capture in mac-app gl-capture/ScreenSource.swift, linux/portal_capture.py:2, capture_win.py; VideoToolbox in mac-app/app/Sources/gl-capture/Encoder.swift and player-recorder Decoder.swift. Left out: DJI Assistant (only killed via taskkill), gsfpv simulator site and Discord/donation links (webbrowser.open only), winmm audio (vr360/audio_win.py), pywebview/WebView2 (GUI library), gh in tools/community, Android NDK (build only), xrandr/lsusb/ioreg (folded into capture and USB)."
+  }
+}

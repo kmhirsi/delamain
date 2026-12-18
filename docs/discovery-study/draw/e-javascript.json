@@ -1,0 +1,516 @@
+{
+  "args": [
+    "--language",
+    "JavaScript",
+    "--stars",
+    "100..2000",
+    "--archived=false",
+    "--sort",
+    "updated",
+    "--limit",
+    "50"
+  ],
+  "at": "2026-12-18T12:56:14.373Z",
+  "rows": [
+    {
+      "createdAt": "2026-12-15T06:34:55Z",
+      "defaultBranch": "main",
+      "description": "151 animated animals for Three.js, WebGPU and WebGL 2. Explore birds, insects, small mammals and amphibians in the interactive wildlife lab.",
+      "fullName": "maxliebscher/animaJS",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 165818,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-08-21T08:59:30Z",
+      "defaultBranch": "main",
+      "description": "AI Coding 福利站导航：免费白嫖 Claude Code / Codex 的 API 中转站与公益站合集，注册送免费额度、邀请码、每日签到，模型价格每 6 小时自动更新，附一键配置脚本 | Free Claude Code & Codex API credits directory",
+      "fullName": "panxunying/ai-coding-welfare",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 52307,
+      "stargazersCount": 1649
+    },
+    {
+      "createdAt": "2026-12-15T12:05:46Z",
+      "defaultBranch": "main",
+      "description": "Background MCP computer use for any AI agent on macOS (available) and Windows 11 (preview). Independent, not affiliated with OpenAI.",
+      "fullName": "Mars-CRM-Agent/OpenSkydive",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 128626,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2018-10-07T15:26:58Z",
+      "defaultBranch": "master",
+      "description": "Material skin for LMS (Lyrion Music Server)",
+      "fullName": "CDrummond/lms-material",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 40713,
+      "stargazersCount": 413
+    },
+    {
+      "createdAt": "2026-10-17T17:29:57Z",
+      "defaultBranch": "main",
+      "description": "Open Plugin Market — Community plugin index for DeepSeek Harness (DSH).  照顾小开发者的插件索引、插件市场、开放插件市场",
+      "fullName": "polang233/dsh-plugin-index",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 58255,
+      "stargazersCount": 443
+    },
+    {
+      "createdAt": "2026-12-17T15:25:17Z",
+      "defaultBranch": "main",
+      "description": "Jiwa: a hands-free voice assistant for Windows and Mac. Say \"Hey Jiwa\" in Hindi, English or Hinglish, and it sees your screen and does the task.",
+      "fullName": "AryaBandhu/jiwa",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 3457,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2026-09-16T05:13:11Z",
+      "defaultBranch": "main",
+      "description": "Claude Code / Codex 免费额度导航：收录 AI Coding 公益站 / 中转站，自动巡检可用性、签到额度、邀请返利，每 6 小时更新",
+      "fullName": "Q-shuang-dot/ai-coding-welfare",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 5866,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2019-11-29T02:34:54Z",
+      "defaultBranch": "current",
+      "description": "The code behind docs.getdbt.com",
+      "fullName": "dbt-labs/docs.getdbt.com",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 1659113,
+      "stargazersCount": 225
+    },
+    {
+      "createdAt": "2026-11-14T15:05:53Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "0DNANCY/agy-claude-style",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2472,
+      "stargazersCount": 162
+    },
+    {
+      "createdAt": "2026-04-03T09:16:25Z",
+      "defaultBranch": "main",
+      "description": "Run real Windows 98 apps and games in your browser. An x86 emulator and Win32 layer written directly in WebAssembly Text, no OS image, no source ports.",
+      "fullName": "vgrichina/berrry-wine",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 607070,
+      "stargazersCount": 176
+    },
+    {
+      "createdAt": "2026-10-11T14:58:30Z",
+      "defaultBranch": "main",
+      "description": "Home-Assistant-Karten (HACS, deutsch): Energiefluss mit mehreren Speichern und zweiter PV-Anlage, Geräte & Verbrauch, Statistik und Raum-Abrechnung. Einrichtungsassistent, Farbschemen, Kurzansicht fürs Handy.",
+      "fullName": "msucimaker3112/energy-cockpit",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 99567,
+      "stargazersCount": 313
+    },
+    {
+      "createdAt": "2026-08-16T19:17:19Z",
+      "defaultBranch": "main",
+      "description": "DeepSeek Harness的Windows电脑操控插件 / Windows computer use for DeepSeek Harness",
+      "fullName": "Yu-tao-Li/dsh-computer-use-win",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 44014,
+      "stargazersCount": 1228
+    },
+    {
+      "createdAt": "2026-08-19T14:54:43Z",
+      "defaultBranch": "main",
+      "description": "🌌 Mebular 忆云 · 智能体共享记忆与任务协作 | One shared memory and task graph for all your AI agents and devices: automatic or on-demand, secure, controllable, and decentralized!",
+      "fullName": "Windsander/Mebular",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 90790,
+      "stargazersCount": 511
+    },
+    {
+      "createdAt": "2020-10-01T20:42:27Z",
+      "defaultBranch": "main",
+      "description": "Homebridge plugin for devices supporting the Xiaomi miot protocol",
+      "fullName": "merdok/homebridge-miot",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2317,
+      "stargazersCount": 498
+    },
+    {
+      "createdAt": "2021-11-01T22:00:58Z",
+      "defaultBranch": "main",
+      "description": "A free csv file viewer & editor",
+      "fullName": "CedricBonjour/nanocell-csv",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 9639,
+      "stargazersCount": 319
+    },
+    {
+      "createdAt": "2026-06-24T11:37:20Z",
+      "defaultBranch": "main",
+      "description": "适配四端的去广告模块，含腾讯视频/HD、微博/微博轻享版、京东/京东外卖、淘宝闪购等，感谢喜欢，不定时更新",
+      "fullName": "Hey-sayiwanna/Surge-Modules",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 872,
+      "stargazersCount": 249
+    },
+    {
+      "createdAt": "2026-11-13T08:08:11Z",
+      "defaultBranch": "main",
+      "description": "Open-source local AI video studio & editor for e-commerce product videos, UGC ads & AI agent workflows (macOS/Windows). 开源本地 AI 电商带货与 UGC 短视频工作台，集成数字人资产库、灵感拆解、无限多模态画布与多轨剪辑。",
+      "fullName": "omnimux-ai/omnimux-client",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 404310,
+      "stargazersCount": 183
+    },
+    {
+      "createdAt": "2026-08-09T11:05:49Z",
+      "defaultBranch": "main",
+      "description": "AI 全功能生成工作台：图像、音乐、视频生成，支持多模型、参考素材、局部重绘、无限画布与风格提示词。",
+      "fullName": "Something11235/PosterFlow-AI",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 84677,
+      "stargazersCount": 784
+    },
+    {
+      "createdAt": "2020-06-28T14:19:25Z",
+      "defaultBranch": "master",
+      "description": "WelsonJS - Built-in JavaScript for Industrial Automation on Windows",
+      "fullName": "gnh1201/welsonjs",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 32823,
+      "stargazersCount": 524
+    },
+    {
+      "createdAt": "2026-11-24T07:51:41Z",
+      "defaultBranch": "main",
+      "description": "Like Slack or Discord, but inside your coding agents. Your Claude asks your teammate's Claude directly, in an end-to-end encrypted room.",
+      "fullName": "trailhq/coffeehouse",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 23365,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2026-07-18T14:31:23Z",
+      "defaultBranch": "main",
+      "description": "Local-first Markdown note-taking app & structured knowledge workbench, with built-in Draw.io, MindMap, PDF annotation, KDBX/SSH, LAN/MarkShare, pin & Git. | 本地优先 Markdown 笔记与结构化知识工作台（内置 Draw.io、脑图、PDF 批注、KDBX/SSH、局域网互传、贴图与 Git 等扩展能力）。",
+      "fullName": "scott20201225/marknote-pro",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 191036,
+      "stargazersCount": 410
+    },
+    {
+      "createdAt": "2026-12-13T07:32:11Z",
+      "defaultBranch": "main",
+      "description": "刀劍神域 100 層開源共創計畫 | SAO アインクラッド全100層オープンソース共創プロジェクト | Open-source Aincrad 100-floor world, 3D demos, bosses & lore",
+      "fullName": "waterdolphinkiller/sao-100-floors",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 273752,
+      "stargazersCount": 224
+    },
+    {
+      "createdAt": "2026-09-26T06:04:25Z",
+      "defaultBranch": "main",
+      "description": "Vantage: a from-scratch LuCI theme and live dashboard for OpenWrt 25.12",
+      "fullName": "anothaDev/luci-theme-vantage",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 25898,
+      "stargazersCount": 1003
+    },
+    {
+      "createdAt": "2023-07-24T14:54:16Z",
+      "defaultBranch": "main",
+      "description": "Open-source data contract testing for Snowflake, Databricks, BigQuery, Kafka & 15 more. Built on the Open Data Contract Standard (ODCS). MIT.",
+      "fullName": "datacontract/datacontract-cli",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 23530,
+      "stargazersCount": 1137
+    },
+    {
+      "createdAt": "2026-02-05T06:49:39Z",
+      "defaultBranch": "dev",
+      "description": "面向教师的开源浏览器阅卷助手，识别手写答卷并按评分标准给分，支持试改、分小题评分、双评仲裁和评阅历史导出。",
+      "fullName": "five-plus-one/AI-Marker-Suite",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 6870,
+      "stargazersCount": 251
+    },
+    {
+      "createdAt": "2016-12-04T21:10:04Z",
+      "defaultBranch": "master",
+      "description": "🌍 Normalized repository URLs for every package in the npm registry. Updated daily.",
+      "fullName": "nice-registry/all-the-package-repos",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2003603,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2026-10-28T10:38:10Z",
+      "defaultBranch": "main",
+      "description": "让课本活起来：在书页上，亲手探索课本里的知识。",
+      "fullName": "derekfuture/livebook",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 246017,
+      "stargazersCount": 1086
+    },
+    {
+      "createdAt": "2026-06-25T01:54:13Z",
+      "defaultBranch": "Main",
+      "description": "Forward deployed engineering skills for AI coding agents.",
+      "fullName": "suboss87/FDEOps",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 26043,
+      "stargazersCount": 786
+    },
+    {
+      "createdAt": "2026-10-08T20:06:27Z",
+      "defaultBranch": "main",
+      "description": "An open optimized 3D engine you run in your own pages, with an MCP server so AI agents can build scenes.",
+      "fullName": "codepawl/crucible",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 387442,
+      "stargazersCount": 1207
+    },
+    {
+      "createdAt": "2017-09-06T14:34:06Z",
+      "defaultBranch": "master",
+      "description": "The headless Chrome/Chromium driver on top of Puppeteer. Take screenshots, generate PDFs, extract text and HTML with a production-ready API.",
+      "fullName": "microlinkhq/browserless",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 33636,
+      "stargazersCount": 1846
+    },
+    {
+      "createdAt": "2016-01-29T01:04:05Z",
+      "defaultBranch": "master",
+      "description": "Turns a folder into a website",
+      "fullName": "blotcms/blot",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 5228705,
+      "stargazersCount": 1985
+    },
+    {
+      "createdAt": "2018-01-17T18:40:03Z",
+      "defaultBranch": "master",
+      "description": "Datadog APM client for Node.js",
+      "fullName": "DataDog/dd-trace-js",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 159061,
+      "stargazersCount": 840
+    },
+    {
+      "createdAt": "2026-12-07T12:33:57Z",
+      "defaultBranch": "main",
+      "description": "Gemini-chan & Claude-chan for Google Antigravity. Model-aware sidebar and desktop pets, shared animations, live quota and context rings, API estimates and cache savings.",
+      "fullName": "OrangeOrcaDraws/gemini-chan-antigravity-pet",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 105385,
+      "stargazersCount": 251
+    },
+    {
+      "createdAt": "2026-07-11T16:48:50Z",
+      "defaultBranch": "main",
+      "description": "Local-first open-filesystem Markdown editor & workbench for folders, repos and files, with built-in Draw.io, MindMap, PDF annotation, KDBX/SSH, LAN/MarkShare, pin & Git. | 本地优先开放目录 Markdown 编辑器与工作台（内置 Draw.io、脑图、PDF 批注、KDBX/SSH、局域网互传、贴图与 Git 等扩展能力）。",
+      "fullName": "scott20201225/marktext-pro",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 189032,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-03-25T17:05:22Z",
+      "defaultBranch": "master",
+      "description": "Atmospheric projection mapping for tabletop board games.",
+      "fullName": "McFredward/TableTop-Beamer",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 534899,
+      "stargazersCount": 500
+    },
+    {
+      "createdAt": "2013-08-22T14:00:15Z",
+      "defaultBranch": "main",
+      "description": "Measure and Optimize Web Performance",
+      "fullName": "sitespeedio/browsertime",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 156701,
+      "stargazersCount": 653
+    },
+    {
+      "createdAt": "2026-12-17T05:47:05Z",
+      "defaultBranch": "main",
+      "description": "A unified Anything-Use Agent (AUA) framework by Joy Future Academy for real-time, interruptible voice control of computers, phones, and robots.",
+      "fullName": "jd-opensource/AnyDive",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2537,
+      "stargazersCount": 637
+    },
+    {
+      "createdAt": "2026-11-18T19:57:24Z",
+      "defaultBranch": "main",
+      "description": "A reading layer for long-form writing on Farcaster.",
+      "fullName": "pedieth/folio",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2042,
+      "stargazersCount": 106
+    },
+    {
+      "createdAt": "2025-11-06T07:20:46Z",
+      "defaultBranch": "main",
+      "description": "Публічне сховище даних про планові відключення електроенергії в Україні.",
+      "fullName": "uapowerguardkit/outage-data-ua",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 502736,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2026-10-17T05:47:06Z",
+      "defaultBranch": "main",
+      "description": "City and Metro: Single-Player Metro Planning and Urban Traffic Simulation. Copyright © 2026 VinsonFung. Non-commercial use only. 城市与地铁：单人地铁规划与城市交通模拟。Copyright © 2026 VinsonFung，仅限非商业使用。",
+      "fullName": "VinsonFung/city-and-metro",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 95167,
+      "stargazersCount": 286
+    },
+    {
+      "createdAt": "2026-07-28T06:31:34Z",
+      "defaultBranch": "main",
+      "description": "Community-curated marketplace for Omarchy plugins",
+      "fullName": "omacom/omarchy-plugin-marketplace",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 3171819,
+      "stargazersCount": 425
+    },
+    {
+      "createdAt": "2026-03-12T10:33:34Z",
+      "defaultBranch": "main",
+      "description": "Official Nuvio WebOS, TizenOS Repository",
+      "fullName": "NuvioMedia/NuvioTVSmart",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 113427,
+      "stargazersCount": 1034
+    },
+    {
+      "createdAt": "2026-04-25T02:00:49Z",
+      "defaultBranch": "main",
+      "description": "小智伴学系列SKILL",
+      "fullName": "qizhitang/xiaozhi-skills",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 14874,
+      "stargazersCount": 135
+    },
+    {
+      "createdAt": "2026-02-13T17:05:44Z",
+      "defaultBranch": "development",
+      "description": "Jellyfin Client for Tizen, webOS, Android, Windows, Linux, MacOS and Web.",
+      "fullName": "MoazSalem/litefin",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 100319,
+      "stargazersCount": 562
+    },
+    {
+      "createdAt": "2021-10-11T02:34:58Z",
+      "defaultBranch": "main",
+      "description": "Orkes Conductor Documentation",
+      "fullName": "orkes-io/docs",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 703103,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2026-09-23T00:27:34Z",
+      "defaultBranch": "main",
+      "description": "AgentRun is an open-source agent operating system that supercharges your agents. It adds self-improvement, durable execution and a control plane on top of your choice of agent harness, compute and models. Your agents become smarter, more fault-tolerant, and use fewer tokens with every run.",
+      "fullName": "Parcha-ai/agentrun",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 255921,
+      "stargazersCount": 1411
+    },
+    {
+      "createdAt": "2020-07-17T07:12:03Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "liununu/liununu",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2552,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2026-09-18T17:22:58Z",
+      "defaultBranch": "main",
+      "description": "Typed decisions with TypeSafe's Jev, the first System One model",
+      "fullName": "valentynkit/awesome-jev-typesafe",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 25630,
+      "stargazersCount": 191
+    },
+    {
+      "createdAt": "2026-10-30T17:31:11Z",
+      "defaultBranch": "main",
+      "description": "DSH Go plugin catalog with pinned versions and automated risk checks",
+      "fullName": "ccch1mneyyy/dsh-go-market",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 1746,
+      "stargazersCount": 300
+    },
+    {
+      "createdAt": "2026-11-05T15:37:03Z",
+      "defaultBranch": "main",
+      "description": "A local-first, zero-patch desktop app for Google Antigravity — 5h/weekly quotas, live context, tok/s, cache hit rate & API cost across local, SSH & CLI.",
+      "fullName": "Enzoo404/gravitybox",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 256473,
+      "stargazersCount": 210
+    }
+  ]
+}

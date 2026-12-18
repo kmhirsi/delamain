@@ -1,0 +1,63 @@
+{
+  "repo": "nekodrop",
+  "head": "55793a8",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["rust/crates/nekodrop-gpui/src/main.rs"],
+      [
+        "rust/crates/nekodrop-engine/src/main.rs",
+        "rust/crates/nekodrop-airdrop/src/bin/engine.rs",
+        "rust/crates/nekodrop-localsend/src/main.rs",
+        "rust/crates/nekodrop-mta/src/main.rs",
+        "rust/crates/nekodrop-quickshare/src/main.rs",
+        "rust/crates/nekodrop-xiaomi/src/main.rs",
+        "rust/crates/nekodrop-service/src/main.rs",
+        "rust/crates/nekodrop-cli/src/main.rs",
+        "rust/crates/nekodrop-flclash-link/src/main.rs",
+        "rust/crates/nekodrop-flclash-shim/src/main.rs"
+      ],
+      ["rust/crates/nekodrop-huaweishare/src/main.rs"],
+      ["rust/crates/nekodrop-plugin-host/src/main.rs"],
+      ["rust/crates/nekodrop-mcp/src/main.rs"],
+      [
+        "iwxradio/src/radio_main.cpp",
+        "mtradio/src/radio_mt_main.cpp",
+        "mtkradio/src/mtk_main.cpp",
+        "rtw89radio/src/radio_rtw89_main.cpp"
+      ],
+      ["driver/regproxy/regproxy.c"]
+    ],
+    "outside": [
+      ["AirDrop", "Apple devices", "iPhone", "AWDL"],
+      ["OPPO Share", "OPPO", "MTA", "OnePlus", "realme"],
+      ["Quick Share", "Nearby Share", "Android"],
+      ["Xiaomi Share", "HyperOS", "ShareMe", "Lyra", "Xiaomi"],
+      ["Huawei Share", "Huawei", "HarmonyOS"],
+      ["LocalSend"],
+      [
+        "Wi-Fi card",
+        "Wi-Fi adapter",
+        "network adapter",
+        "NIC",
+        "Intel",
+        "MediaTek",
+        "Realtek",
+        "Wi-Fi hardware",
+        "radio"
+      ],
+      ["Bluetooth", "BLE", "Bluetooth LE"],
+      ["WLAN API", "wlanapi", "Native Wifi", "Windows Wi-Fi", "WLAN AutoConfig"],
+      ["Wintun", "awdld", "awdl0", "OWL"],
+      ["TAP", "tap-windows", "TAP adapter", "OpenVPN"],
+      ["GitHub", "GitHub API", "GitHub Releases", "nekodrop-store", "plugin store", "store"],
+      ["linux-firmware", "git.kernel.org", "firmware download", "firmware", "ForbiddenItlwm", "jsDelivr"],
+      ["Xiaomi account", "Mi account", "account.xiaomi.com", "idm.api.io.mi.com"],
+      ["Apple ID", "Apple account", "GSA", "anisette", "iCloud"],
+      ["Bilibili", "YouTube", "b23.tv", "link preview"],
+      ["FlClash", "Clash", "Mihomo", "Clash Verge", "proxy controller"]
+    ],
+    "notes": "Surfaces follow what the default (non-WPF) path of scripts/build-installer.ps1 stages for v3.3.4+, as docs/ARCHITECTURE.md describes. (1) The client nekodrop.exe: built from rust/crates/nekodrop-gpui/src/main.rs (the installer copies nekodrop-gpui.exe as nekodrop.exe; docs/CLIENT.md). (2) nekodrop-engine.exe, the multi-call binary (rust/crates/nekodrop-engine/src/main.rs dispatches applets airdrop, localsend, mta, quickshare, xiaomi, service (NekoDropService, run as SYSTEM), cli and flclash-link by argv[0] or argv[1]); each applet also keeps its own thin main, built as a standalone binary on the WPF rollback path of build-installer.ps1, and nekodrop-flclash-shim (staged as nekodrop-flclash-link.exe, a GUI-subsystem launcher of 'nekodrop-engine.exe flclash-link'), so all are any-of for this one surface; a map that splits the service out by its own main still lands on this surface. (3) nekodrop-huaweishare.exe, kept apart for its GPL-3.0 licence. (4) nekodrop-plugin-host.exe, the AppContainer host for third-party modules. (5) nekodrop-mcp.exe, an MCP stdio server for AI clients (staged by the installer). (6) The user-mode radio programs, one per chip family and equal in role, so any-of: iwxradio (CMake target winawdl_radio, staged as nekodrop-radio.exe), mtradio nekodrop-radio-mt, mtkradio nekodrop-radio-mtk, rtw89radio nekodrop-radio-rtw89; the Realtek devourer radio is third-party and not in the repo. (7) The UMDF register-proxy driver driver/regproxy/regproxy.c (DriverEntry; built by driver/regproxy/build.ps1 and staged with winawdl_regproxy.inf). Left out: rust/crates/nekodrop-desktop (bin 'nekodrop', the abandoned Tauri trial per docs/CLIENT.md; nekodrop-gpui uses it only as a library); the legacy C# WPF client and service in app/ (no longer ships, docs/ARCHITECTURE.md); ui/ (Vite reference UI, 'not packaged' per build-installer.ps1); driver/winusb (an INF for the system winusb.sys, no code); probe and selftest executables (mtprobe*, rtw89probe, iwx_selftest, tests); plugins/apple-id-plus (a prototype library built into an external helper by scripts/prepare-appleid-plus.py, not a shipped entry); docs/plugins/folder-drop (sample). Outside. Peer devices, one per protocol, from docs/ARCHITECTURE.md and the protocol crates: AirDrop to Apple devices (rust/crates/nekodrop-airdrop, mDNS, HTTPS 8771, BLE wake), OPPO Share/MTA (rust/crates/nekodrop-mta), Quick Share (rust/crates/nekodrop-quickshare, mdns-sd), Xiaomi Share (rust/crates/nekodrop-xiaomi, ShareMe QR and Lyra), Huawei Share (rust/crates/nekodrop-huaweishare, CoAP/DFile), LocalSend v2 (rust/crates/nekodrop-localsend, mTLS on 53317). Wi-Fi hardware: the radio programs drive Intel/MediaTek/Realtek PCIe/CNVi/USB cards through driver/regproxy and driver/winusb/nekodrop_winusb.inf. Bluetooth LE: rust/crates/nekodrop-airdrop/Cargo.toml, src/beacon.rs and src/looking.rs. Windows WLAN service: rust/crates/nekodrop-service/src/wlan.rs links wlanapi and calls WlanOpenHandle. Wintun/awdld: build-installer.ps1 stages third_party awdld.exe and wintun.dll; rust/crates/nekodrop-service/src/process_runner.rs and supervisor_windows.rs spawn awdld, and awdl_ipv6.rs sets up the awdl0 interface. TAP adapter: build-installer.ps1 downloads tap-windows from build.openvpn.net and installer/setup-tap.ps1 installs it; nekodrop-service/src/supervisor_launch.rs and config.rs select the TAP-Windows adapter for the LAN data path. GitHub: rust/crates/nekodrop-core/src/store.rs loads the plugin store from raw.githubusercontent.com and api.github.com (signed index.json), and nekodrop-core/src/updater.rs checks api.github.com releases with gh-proxy.com/ghfast.top mirrors. Firmware: nekodrop-core/src/firmware.rs downloads per-card firmware from git.kernel.org linux-firmware and from ForbiddenItlwm via raw.githubusercontent.com or cdn.jsdelivr.net (SHA-256 checked). Xiaomi account: nekodrop-core/src/xiaomi_account.rs (account.xiaomi.com, idm.api.io.mi.com) for Lyra sign-in. Apple ID: build-installer.ps1 stages the appleid.exe and appleid-anisette.exe helpers (scripts/build-appleid.ps1) that nekodrop-core/src/appleid.rs and identity.rs use for AirDrop contacts sign-in. Bilibili/YouTube: rust/crates/nekodrop-media/src/preview.rs fetches link previews (b23.tv, bilibili.com, youtube.com, ytimg.com) over reqwest. FlClash/Clash: rust/crates/nekodrop-flclash-link/src/discovery.rs finds and calls the FlClash, Clash Verge Rev or Mihomo external controller. Left out: the msftconnecttest.com captive-portal probe (nekodrop-core/src/system.rs, gpui/src/wireless.rs), a minor connectivity check; nekodrop.studiozhe.com, only opened in the browser from the About page; Windows shell, tray and toasts (nekodrop-win-shell) as generic desktop integration; the named pipe to NekoDropService and the MCP clients, which are its own parts or its callers."
+  }
+}

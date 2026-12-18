@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Go", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:20.452Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-07T11:54:33Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted LLM gateway in one Go binary: 395 providers, 245 free models. Use Claude Code, Cursor, Codex & Cline: auto-failover, token saver, reversible compaction, per-key budgets. 9Router / LiteLLM alternative.",
+      "fullName": "yanstd888/9routerx",
+      "isFork": false,
+      "language": "Go",
+      "size": 24765,
+      "stargazersCount": 387
+    },
+    {
+      "createdAt": "2023-07-20T07:47:53Z",
+      "defaultBranch": "main",
+      "description": "DevGuard Backend — Open-source software supply chain security: SBOM, CVE and VEX management, scanner integration, SLSA Dependency Ingestion Platform, Dependency Firewall and attestation-based compliance as code. An OWASP Incubator Project & OpenSSF General Member.",
+      "fullName": "l3montree-dev/devguard",
+      "isFork": false,
+      "language": "Go",
+      "size": 178223,
+      "stargazersCount": 245
+    },
+    {
+      "createdAt": "2023-12-31T06:36:07Z",
+      "defaultBranch": "main",
+      "description": "Auto-updated Google Chrome offline installers for Windows (Stable/Beta/Dev/Canary, x86/x64/ARM64) with direct links and SHA-256, via GitHub Actions",
+      "fullName": "Bush2021/chrome_installer",
+      "isFork": false,
+      "language": "Go",
+      "size": 5902,
+      "stargazersCount": 1768
+    },
+    {
+      "createdAt": "2019-01-30T22:56:13Z",
+      "defaultBranch": "master",
+      "description": "⚡️L402 (Lightning HTTP 402) Reverse Proxy ⚡️",
+      "fullName": "lightninglabs/aperture",
+      "isFork": false,
+      "language": "Go",
+      "size": 3004,
+      "stargazersCount": 273
+    },
+    {
+      "createdAt": "2022-08-05T14:42:52Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "MainfluxLabs/mainflux",
+      "isFork": false,
+      "language": "Go",
+      "size": 83154,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2026-11-16T14:23:49Z",
+      "defaultBranch": "dev",
+      "description": "The apps you need are here. Even apps missing from the App Store and your \"purchases\" — install them on iPhone/iPad without a cable.",
+      "fullName": "hyperion-cs/appleseum",
+      "isFork": false,
+      "language": "Go",
+      "size": 4558,
+      "stargazersCount": 209
+    },
+    {
+      "createdAt": "2026-04-17T15:00:19Z",
+      "defaultBranch": "v6",
+      "description": "AI agent orchestration for open and closed source — a fully customizable fleet of AI agents covering every level of project maintenance, from brainstorming to full autonomy",
+      "fullName": "hivecommons/hive",
+      "isFork": false,
+      "language": "Go",
+      "size": 791422,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2020-01-17T11:00:03Z",
+      "defaultBranch": "master",
+      "description": "Bee is a Swarm client implemented in Go. It’s the basic building block for the Swarm network: a private; decentralized; and self-sustaining network for permissionless publishing and access to your (application) data.",
+      "fullName": "ethersphere/bee",
+      "isFork": false,
+      "language": "Go",
+      "size": 116971,
+      "stargazersCount": 1485
+    },
+    {
+      "createdAt": "2015-03-20T09:45:50Z",
+      "defaultBranch": "main",
+      "description": "Command Line Interface for Scaleway",
+      "fullName": "scaleway/scaleway-cli",
+      "isFork": false,
+      "language": "Go",
+      "size": 39627,
+      "stargazersCount": 1036
+    },
+    {
+      "createdAt": "2016-10-14T06:55:28Z",
+      "defaultBranch": "dev",
+      "description": "Deploying Kubernetes on AWS with CloudFormation and Ubuntu",
+      "fullName": "zalando-incubator/kubernetes-on-aws",
+      "isFork": false,
+      "language": "Go",
+      "size": 35028,
+      "stargazersCount": 635
+    },
+    {
+      "createdAt": "2026-07-09T11:10:40Z",
+      "defaultBranch": "main",
+      "description": "I used this during college, to save time, so maybe it will help you too! My own aggregated, deduplicated list of 2027-2028 Tech Internships and New Grad positions. ",
+      "fullName": "DereC4/internships-and-newgrad",
+      "isFork": false,
+      "language": "Go",
+      "size": 36183,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2019-10-29T17:22:55Z",
+      "defaultBranch": "develop",
+      "description": "Official repository for the Polygon Blockchain",
+      "fullName": "0xPolygon/bor",
+      "isFork": false,
+      "language": "Go",
+      "size": 411835,
+      "stargazersCount": 1106
+    },
+    {
+      "createdAt": "2021-04-13T12:28:33Z",
+      "defaultBranch": "main",
+      "description": "A CDK construct to deploy docker image to Amazon ECR",
+      "fullName": "cdklabs/cdk-ecr-deployment",
+      "isFork": false,
+      "language": "Go",
+      "size": 6430,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2026-11-10T03:50:12Z",
+      "defaultBranch": "main",
+      "description": "Stop juggling docker ps, stats and logs. A terminal UI and CLI for Docker and Podman.",
+      "fullName": "spar/dpad",
+      "isFork": false,
+      "language": "Go",
+      "size": 29990,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2026-09-23T11:56:05Z",
+      "defaultBranch": "main",
+      "description": "aide, AI+IDE. Self-hosted AI workspace for developers and engineers. Bring your own models, work with local or SSH projects, and automate coding and project workflows with AI agents, plugins, skills, and MCP. Keep your files, tools, and reviewable changes in one place.",
+      "fullName": "skyelan1999/aide",
+      "isFork": false,
+      "language": "Go",
+      "size": 250406,
+      "stargazersCount": 601
+    },
+    {
+      "createdAt": "2026-02-05T02:16:07Z",
+      "defaultBranch": "master",
+      "description": "A local AI agent harness in Go that runs 24/7 with auto-built tools, MCP, and Ollama",
+      "fullName": "pardnchiu/Agenvoy",
+      "isFork": false,
+      "language": "Go",
+      "size": 29968,
+      "stargazersCount": 754
+    },
+    {
+      "createdAt": "2026-12-15T07:17:07Z",
+      "defaultBranch": "master",
+      "description": "Open-source alternative to OpenAI Skydive: voice-first, local-first computer-use harness with agent voice for Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot, Windsurf, Cline, Amp, Qwen Code, Goose, OpenCode and Pi.",
+      "fullName": "icodehq/icode-dive",
+      "isFork": false,
+      "language": "Go",
+      "size": 11760,
+      "stargazersCount": 560
+    },
+    {
+      "createdAt": "2022-05-13T12:12:36Z",
+      "defaultBranch": "main",
+      "description": "Databricks CLI",
+      "fullName": "databricks/cli",
+      "isFork": false,
+      "language": "Go",
+      "size": 391628,
+      "stargazersCount": 441
+    },
+    {
+      "createdAt": "2023-07-01T18:44:29Z",
+      "defaultBranch": "main",
+      "description": "Task UI - a web based CI/CD runner, ssh gateway, integrating Bezsel and Claude",
+      "fullName": "titpetric/task-ui",
+      "isFork": false,
+      "language": "Go",
+      "size": 14704,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2024-01-18T13:33:21Z",
+      "defaultBranch": "main",
+      "description": "基于 CMDB、工单系统、告警中心和分布式任务调度构建的微服务智能运维平台",
+      "fullName": "Duke1616/ecmdb",
+      "isFork": false,
+      "language": "Go",
+      "size": 50166,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2026-01-09T23:26:53Z",
+      "defaultBranch": "main",
+      "description": "AI Kanban & Development Environment. Orchestrate multiple agents, review changes, open PRs. Multi-provider, self-hostable, no telemetry.",
+      "fullName": "kdlbs/kandev",
+      "isFork": false,
+      "language": "Go",
+      "size": 444828,
+      "stargazersCount": 1303
+    },
+    {
+      "createdAt": "2026-02-27T21:39:05Z",
+      "defaultBranch": "main",
+      "description": "CLI for testing and evaluating AI agent workflows, custom agents, and skills with repeatable scenarios, graders, evidence, and CI integration.",
+      "fullName": "microsoft/waza",
+      "isFork": false,
+      "language": "Go",
+      "size": 218441,
+      "stargazersCount": 1555
+    },
+    {
+      "createdAt": "2026-06-19T05:08:18Z",
+      "defaultBranch": "main",
+      "description": "Close the lid and walk away — every window, desktop and terminal on your machines, live in any browser. E2E-encrypted, no open ports, no client, no account.",
+      "fullName": "harshalgajjar/Reminal",
+      "isFork": false,
+      "language": "Go",
+      "size": 31988,
+      "stargazersCount": 311
+    },
+    {
+      "createdAt": "2026-02-16T20:07:01Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted menstrual cycle tracker. Privacy-first, Docker-ready, beautiful. Track periods, predict cycles, own your health data.",
+      "fullName": "ovumcy/ovumcy-web",
+      "isFork": false,
+      "language": "Go",
+      "size": 41224,
+      "stargazersCount": 154
+    },
+    {
+      "createdAt": "2026-10-19T12:44:43Z",
+      "defaultBranch": "main",
+      "description": "Open-source AI gateway with a built-in ledger and single-GPU video acceleration: native APIs for Claude, GPT, Gemini, H3, Veo & Seedance, with per-key budgets.",
+      "fullName": "lazu-ai/lazu",
+      "isFork": false,
+      "language": "Go",
+      "size": 44965,
+      "stargazersCount": 172
+    },
+    {
+      "createdAt": "2025-08-06T19:24:20Z",
+      "defaultBranch": "main",
+      "description": "The AI control plane for every agent in your enterprise, built around an enterprise-grade MCP gateway. Give each team one governed path to its MCP servers, provisioned by role from the IdP you already run, with security policy enforced on every action.",
+      "fullName": "speakeasy-api/gram",
+      "isFork": false,
+      "language": "Go",
+      "size": 1127210,
+      "stargazersCount": 288
+    },
+    {
+      "createdAt": "2026-03-12T07:16:06Z",
+      "defaultBranch": "main",
+      "description": "Lightweight scheduled task management panel, similar to Qinglong Panel. 轻量级定时任务管理面板",
+      "fullName": "linzixuanzz/daidai-panel",
+      "isFork": false,
+      "language": "Go",
+      "size": 80625,
+      "stargazersCount": 733
+    },
+    {
+      "createdAt": "2026-02-08T00:40:18Z",
+      "defaultBranch": "main",
+      "description": "Open-source AI agent firewall for MCP security and agent egress. Scans mediated HTTP, MCP, A2A, and WebSocket traffic for exfiltration, SSRF, and prompt injection, and emits mediator-signed action receipts: verifiable audit evidence from outside the agent.",
+      "fullName": "pipelab-org/pipelock",
+      "isFork": false,
+      "language": "Go",
+      "size": 71371,
+      "stargazersCount": 1060
+    },
+    {
+      "createdAt": "2023-11-09T17:52:37Z",
+      "defaultBranch": "main",
+      "description": "Metadata and tooling for the OpenTofu registry",
+      "fullName": "opentofu/registry",
+      "isFork": false,
+      "language": "Go",
+      "size": 4940203,
+      "stargazersCount": 414
+    },
+    {
+      "createdAt": "2018-02-05T15:50:22Z",
+      "defaultBranch": "master",
+      "description": "ArangoDB Kubernetes Operator - Start ArangoDB on Kubernetes in 5min",
+      "fullName": "arangodb/kube-arangodb",
+      "isFork": false,
+      "language": "Go",
+      "size": 54158,
+      "stargazersCount": 238
+    },
+    {
+      "createdAt": "2021-12-08T14:46:01Z",
+      "defaultBranch": "main",
+      "description": "Elastic Agent - single, unified way to add monitoring for logs, metrics, and other types of data to a host.",
+      "fullName": "elastic/elastic-agent",
+      "isFork": false,
+      "language": "Go",
+      "size": 513493,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2026-11-07T17:45:52Z",
+      "defaultBranch": "main",
+      "description": "Native mihomo (Clash Meta) client for macOS, Windows, Linux & Android: GPU-rendered Go UI, no Electron or WebView. Rules, TUN, gateway mode, CLI/TUI and a built-in MCP server.",
+      "fullName": "21stware/bowel",
+      "isFork": false,
+      "language": "Go",
+      "size": 176622,
+      "stargazersCount": 1548
+    },
+    {
+      "createdAt": "2023-05-03T15:30:35Z",
+      "defaultBranch": "master",
+      "description": "Mattermost Agents plugin supporting multiple LLMs",
+      "fullName": "mattermost/mattermost-plugin-agents",
+      "isFork": false,
+      "language": "Go",
+      "size": 79336,
+      "stargazersCount": 259
+    },
+    {
+      "createdAt": "2024-02-29T13:12:09Z",
+      "defaultBranch": "main",
+      "description": "SaaS-simple deployment of Kubernetes - on your own hardware.",
+      "fullName": "siderolabs/omni",
+      "isFork": false,
+      "language": "Go",
+      "size": 28577,
+      "stargazersCount": 1467
+    },
+    {
+      "createdAt": "2026-06-04T13:10:04Z",
+      "defaultBranch": "main",
+      "description": "Open-source product and web analytics you can self-host. Funnels, retention, AI crawler reports and an MCP server. Cookieless until a visitor consents",
+      "fullName": "pug-sh/pug",
+      "isFork": false,
+      "language": "Go",
+      "size": 65502,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2022-08-17T17:15:24Z",
+      "defaultBranch": "main",
+      "description": "The data and operations foundation for hardware.",
+      "fullName": "synnaxlabs/synnax",
+      "isFork": false,
+      "language": "Go",
+      "size": 424879,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2021-04-26T14:39:38Z",
+      "defaultBranch": "main",
+      "description": "A small form factor OpenShift/Kubernetes optimized for edge computing",
+      "fullName": "openshift/microshift",
+      "isFork": false,
+      "language": "Go",
+      "size": 206034,
+      "stargazersCount": 852
+    },
+    {
+      "createdAt": "2020-11-10T15:28:43Z",
+      "defaultBranch": "main",
+      "description": "The Fleet server allows managing a fleet of Elastic Agents.",
+      "fullName": "elastic/fleet-server",
+      "isFork": false,
+      "language": "Go",
+      "size": 19215,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2025-04-23T23:34:49Z",
+      "defaultBranch": "main",
+      "description": "Find available domain names in bulk — Go CLI + web UI. Registry-accurate via RDAP, with DNS/WHOIS fallback and regex/dictionary filters. 域名批量可注册性扫描工具",
+      "fullName": "xuemian168/domain-scanner",
+      "isFork": false,
+      "language": "Go",
+      "size": 581,
+      "stargazersCount": 615
+    },
+    {
+      "createdAt": "2024-03-07T15:21:03Z",
+      "defaultBranch": "main",
+      "description": "New generation community-driven etcd-operator!",
+      "fullName": "cozystack/etcd-operator",
+      "isFork": false,
+      "language": "Go",
+      "size": 2588,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2026-10-22T22:17:35Z",
+      "defaultBranch": "master",
+      "description": "A ~45 MB MaaS platform: one cluster across public and private clouds, on any mix of accelerators.",
+      "fullName": "flitai-io/gpuworks",
+      "isFork": false,
+      "language": "Go",
+      "size": 141159,
+      "stargazersCount": 443
+    },
+    {
+      "createdAt": "2020-05-23T15:21:45Z",
+      "defaultBranch": "main",
+      "description": "Matrix compliance test suite",
+      "fullName": "matrix-org/complement",
+      "isFork": false,
+      "language": "Go",
+      "size": 2888,
+      "stargazersCount": 106
+    },
+    {
+      "createdAt": "2026-11-01T16:46:47Z",
+      "defaultBranch": "main",
+      "description": "local server simulator for client 4.0.25034",
+      "fullName": "OpenFisherCommunity/rf4_server_simulator",
+      "isFork": false,
+      "language": "Go",
+      "size": 20731,
+      "stargazersCount": 373
+    },
+    {
+      "createdAt": "2025-05-05T12:45:33Z",
+      "defaultBranch": "main",
+      "description": "llm-d Router: The intelligent entry point for inference requests",
+      "fullName": "llm-d/llm-d-router",
+      "isFork": false,
+      "language": "Go",
+      "size": 31400,
+      "stargazersCount": 511
+    },
+    {
+      "createdAt": "2026-09-27T11:39:04Z",
+      "defaultBranch": "main",
+      "description": "🏯 Silkroad Online v1.150 rebuilt end to end: a WebGPU browser client 🎮, a Go game server ⚔️ and the asset pipeline 🧰 that ties them together. Play in your browser.",
+      "fullName": "opensro-dev/opensro",
+      "isFork": false,
+      "language": "Go",
+      "size": 97560,
+      "stargazersCount": 135
+    },
+    {
+      "createdAt": "2020-08-03T16:07:09Z",
+      "defaultBranch": "master",
+      "description": "Go client for Trino",
+      "fullName": "trinodb/trino-go-client",
+      "isFork": false,
+      "language": "Go",
+      "size": 1203,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2020-04-08T08:06:15Z",
+      "defaultBranch": "v2",
+      "description": "Continuously track your internet speed",
+      "fullName": "henrywhitaker3/Speedtest-Tracker",
+      "isFork": false,
+      "language": "Go",
+      "size": 90522,
+      "stargazersCount": 1655
+    },
+    {
+      "createdAt": "2019-08-15T15:55:57Z",
+      "defaultBranch": "master",
+      "description": "Terraform MongoDB Atlas Provider: Deploy, update, and manage MongoDB Atlas infrastructure as code through HashiCorp Terraform",
+      "fullName": "mongodb/terraform-provider-mongodbatlas",
+      "isFork": false,
+      "language": "Go",
+      "size": 100527,
+      "stargazersCount": 274
+    },
+    {
+      "createdAt": "2026-01-10T19:09:36Z",
+      "defaultBranch": "main",
+      "description": "Modern web hosting control panel (Go + React) — WordPress + PHP isolation, Stalwart mail, PowerDNS, restic backups, CrowdSec WAF, per-user nspawn SSH. AGPL-3.0.",
+      "fullName": "shukiv/jabali-panel",
+      "isFork": false,
+      "language": "Go",
+      "size": 97408,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2018-05-18T08:05:52Z",
+      "defaultBranch": "master",
+      "description": "A Grafana backend service that handles rendering of panels & dashboards to PNGs using headless browser (Chromium/Chrome)",
+      "fullName": "grafana/grafana-image-renderer",
+      "isFork": false,
+      "language": "Go",
+      "size": 40960,
+      "stargazersCount": 555
+    }
+  ]
+}
