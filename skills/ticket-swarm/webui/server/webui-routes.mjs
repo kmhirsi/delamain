@@ -14,7 +14,7 @@ import { codebaseRunsRead, codebaseRunsRoute } from '../codebase/webui-codebase-
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { designSpecRoutes } from './webui-design-spec.mjs';
 import { homeChatRoute } from '../home/webui-home-chat.mjs';
-import { passportRoute } from '../home/webui-passport.mjs';
+import { passportModelRoute, passportRoute } from '../home/webui-passport.mjs';
 import { hereRoute, openRoute, quitRoute, repoRoots, reposRoute, stopRoute } from '../home/webui-repos.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
@@ -341,6 +341,7 @@ export function pageRoutes(options) {
     '/design-spec': design.post,
     '/design-spec/write': design.write,
     '/home/chat': homeChatRoute({ root, spawn }),
+    '/passport/model': passportModelRoute({ root }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
