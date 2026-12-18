@@ -1,9 +1,10 @@
 import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { reply } from '../server/webui-http.mjs';
+import { guard, reply } from '../server/webui-http.mjs';
 import { onTree } from '../server/webui-tree.mjs';
 import { supportOf } from '../../health/stacks.mjs';
+import { modelPassportRun, readModelPassport, withModel } from './webui-passport-model.mjs';
 import { targetsOf } from './webui-passport-targets.mjs';
 
 const GIT_MS = 20e3;
@@ -237,10 +238,9 @@ export async function passportOf(root, { home = root } = {}) {
   };
 }
 
-export function passportRoute({
-  root,
-  head = async () => (await gitOut(root, ['rev-parse', 'HEAD']))?.trim() ?? null,
-}) {
+export const headOf = async (root) => (await gitOut(root, ['rev-parse', 'HEAD']))?.trim() ?? null;
+
+export function passportRoute({ root, head = () => headOf(root) }) {
   let kept = null;
   const others = new Map();
   const otherOf = (tree) => {
@@ -260,11 +260,24 @@ export function passportRoute({
       if (!kept || kept.at !== at || at === null) {
         kept = { at, passport: passportOf(root) };
       }
-      reply(res, 200, await kept.passport);
+      reply(res, 200, withModel(await kept.passport, readModelPassport(root), at));
     } catch (error) {
       kept = null;
       others.clear();
       reply(res, 500, { error: error.message });
     }
   });
+}
+
+export function passportModelRoute({ root, head = () => headOf(root), run }) {
+  return async (req, res) => {
+    try {
+      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      const at = await head();
+      const reading = await modelPassportRun({ root, sha: at, run });
+      reply(res, 200, withModel(await passportOf(root), reading, at));
+    } catch (error) {
+      reply(res, error.status ?? 500, { error: error.message });
+    }
+  };
 }
