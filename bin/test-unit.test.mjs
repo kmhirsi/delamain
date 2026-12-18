@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -49,6 +50,12 @@ const TRACKED = [
   'skills/a/e2e.test.mjs',
 ];
 const UNIT = ['bin/init.test.mjs', 'skills/a/b/deep.test.mjs', 'skills/a/e2e.test.mjs', 'skills/a/lib.test.mjs'];
+
+const tempDir = (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }));
+  return dir;
+};
 
 void test('unitFiles picks every test file that is not end-to-end', () => {
   assert.deepEqual(unitFiles(TRACKED, []).toSorted(), UNIT);
@@ -159,8 +166,7 @@ void test('recordTimes keeps the runs of the other contents of a file, a few con
 });
 
 void test('runFiles stops a file that runs over its time limit, fails, and names the file for a rerun', async (t) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const dir = tempDir(t);
   const head = "import { test } from 'node:test';\n";
   writeFileSync(
     path.join(dir, 'hung.test.mjs'),
@@ -309,8 +315,7 @@ void test('allFiles is every test file, unit and end-to-end', () => {
 });
 
 void test('runFiles prints the total line before any file output, then one done line per file, slowest first', async (t) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const dir = tempDir(t);
   const head = "import { test } from 'node:test';\n";
   writeFileSync(path.join(dir, 'a.test.mjs'), `${head}test('a', () => {});\n`);
   writeFileSync(path.join(dir, 'b.test.mjs'), `${head}test('b', () => { throw new Error('no'); });\n`);
@@ -348,8 +353,7 @@ void test('runFiles prints the total line before any file output, then one done 
 });
 
 void test('runFiles runs a timed-out file again alone with twice its limit, and it passes then', async (t) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const dir = tempDir(t);
   const mark = JSON.stringify(path.join(dir, 'ran-once'));
   writeFileSync(
     path.join(dir, 'slow.test.mjs'),
@@ -385,8 +389,7 @@ void test('a run alone records no time: a file alone runs faster than in the ful
 });
 
 void test('runFiles gives ok:false to a timed-out file', async (t) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const dir = tempDir(t);
   writeFileSync(
     path.join(dir, 'hung.test.mjs'),
     "import { test } from 'node:test';\ntest('leaks', () => { setInterval(() => {}, 1000); });\n",
@@ -405,8 +408,7 @@ void test('runFiles gives ok:false to a timed-out file', async (t) => {
 });
 
 void test('runFiles runs at most `concurrency` files at once', async (t) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const dir = tempDir(t);
   const names = ['a', 'b', 'c', 'd', 'e'].map((n) => `${n}.test.mjs`);
   for (const name of names) {
     writeFileSync(
@@ -498,8 +500,7 @@ void test('slowestFirst orders files by expected time, longest first, keeping th
 });
 
 void test('runFiles starts no second file while the CPUs are busy', async (t) => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const dir = tempDir(t);
   const names = ['a', 'b', 'c'].map((n) => `${n}.test.mjs`);
   for (const name of names) {
     writeFileSync(
