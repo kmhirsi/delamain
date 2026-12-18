@@ -264,7 +264,9 @@ function architectureSection() {
             h('b', {}, 'Write the map'),
             '. One agent run on ',
             tier3(),
-            ' reads the surfaces inward and drafts the parts.',
+            ' reads the surfaces inward and drafts the parts. Or ',
+            h('b', {}, 'Write the map in shards'),
+            ': many Tier 1 runs each map 40 to 80 files, one Tier 2 run names the parts, and Tier 1 Update runs place what they missed, at about half the cost.',
           ),
           h(
             'li',
