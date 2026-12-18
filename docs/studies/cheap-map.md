@@ -31,7 +31,7 @@ Dev numbers were tuned on and decide nothing. Set E's truth was committed before
 
 ## What it changes in the product
 
-By the plan's rule, the shard arm goes into Write the map as a choice beside tier3, and tier3 stays the other choice until a second fresh draw agrees. The skeleton, shard and merge functions are written and tested, in `skills/ticket-swarm/webui/codebase/webui-codebase-shards.mjs`. Wiring them into Write the map is the next step.
+By the plan's rule, the shard arm goes into Write the map as a choice beside tier3, and tier3 stays the other choice until a second fresh draw agrees. It is wired in: with no map, the Codebase view offers **Write the map** (one Tier 3 run, the default) and **Write the map in shards** (`POST /codebase/map` with `way: 'shards'`). The shard, merge and top functions are in `skills/ticket-swarm/webui/codebase/webui-codebase-shards.mjs`; `webui-codebase-map.mjs` runs them, then at most 2 Tier 1 Update runs on the files they left off or named wrongly. **Update the map** stays one Tier 3 run.
 
 ## Files
 

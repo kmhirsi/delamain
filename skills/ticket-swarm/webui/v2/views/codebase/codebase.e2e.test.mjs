@@ -1235,6 +1235,7 @@ const proposes = (page) =>
 const action = (page, name) => page.locator('#view').getByRole('button', { name });
 const WRITE = /^\s*Write the map\s*$/u;
 const UPDATE = /^\s*Update the map\s*$/u;
+const SHARDS = /^\s*Write the map in shards\s*$/u;
 
 async function emptyState(t) {
   const opened = await open(t, { body: await noMap(t) });
@@ -1264,6 +1265,13 @@ void test('Write the map shows the cost and the diff; discard writes nothing', O
   await settle(page);
   assert.equal(mapCalls.length, 1);
   assert.equal(await page.getByText('Proposed part').filter({ visible: true }).count(), 0);
+});
+
+void test('Write the map in shards sends the shards way', OPTIONS, async (t) => {
+  const { page, mapCalls } = await emptyState(t);
+  await action(page, SHARDS).click();
+  await page.getByText('Proposed part').first().waitFor();
+  assert.deepEqual(mapCalls, [{ mode: 'first', dryRun: true, way: 'shards' }]);
 });
 
 void test('accepting the proposed map asks the server to write it', OPTIONS, async (t) => {

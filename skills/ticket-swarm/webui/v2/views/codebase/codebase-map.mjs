@@ -10,6 +10,11 @@ const DOCS = {
     route: '/codebase/map',
     kinds: new Set(['map', 'not-on-the-map', 'gone-from-map']),
     first: 'Write the map',
+    // The other way to write a first map: cheap shard runs, then a repair pass (docs/studies/cheap-map.md).
+    shards: {
+      label: 'Write the map in shards',
+      hint: 'One Tier 3 run, or many Tier 1 runs that each map a shard and one Tier 2 run that names the parts. On 20 fresh repos the shards placed every file and cost about half.',
+    },
     title: 'Draft of the map',
     hint: 'The new and changed parts are marked on the map. Nothing is written until you accept.',
     lens: null,
@@ -43,6 +48,7 @@ const runs = Object.fromEntries(
     name,
     {
       mode: null,
+      way: 'single',
       busy: false,
       diff: null,
       draft: null,
@@ -111,7 +117,12 @@ async function send(name, dryRun, remark = '') {
   Object.assign(state, { busy: true, failed: false, note: dryRun ? reading : doc.writing });
   paint();
   runStarted();
-  const answer = await ask(doc.route, { mode: state.mode, dryRun, ...(remark ? { remark } : {}) });
+  const answer = await ask(doc.route, {
+    mode: state.mode,
+    dryRun,
+    ...(remark ? { remark } : {}),
+    ...(state.way === 'shards' ? { way: 'shards' } : {}),
+  });
   runEnded();
   state.busy = false;
   if (answer.error) {
@@ -137,18 +148,18 @@ async function send(name, dryRun, remark = '') {
   paint();
 }
 
-function start(name, mode) {
+function start(name, mode, way = 'single') {
   const state = runs[name];
   if (!state.busy) {
-    Object.assign(state, { mode, diff: null, cost: 0, notes: '', remark: '' });
+    Object.assign(state, { mode, way, diff: null, cost: 0, notes: '', remark: '' });
     setDraft(name, null);
     void send(name, true);
   }
 }
 
-export function joinRun(name, mode) {
+export function joinRun(name, mode, way = 'single') {
   if (DOCS[name] && !runs[name].busy && runs[name].diff === null) {
-    start(name, mode);
+    start(name, mode, way);
   }
 }
 
@@ -287,11 +298,29 @@ function boxOf(name) {
   return state.box;
 }
 
+function firstItems(name) {
+  const doc = DOCS[name];
+  const state = runs[name];
+  const first = action(doc.first, () => start(name, 'first'), state.busy);
+  if (!doc.shards) {
+    return [first];
+  }
+  return [
+    h(
+      'div',
+      { class: 'cb-map-actions' },
+      first,
+      action(doc.shards.label, () => start(name, 'first', 'shards'), state.busy),
+    ),
+    h('p', { class: 'cb-where' }, doc.shards.hint),
+  ];
+}
+
 function itemsOf(name, snapshot) {
   const doc = DOCS[name];
   const state = runs[name];
   return [
-    doc.wants(snapshot) && state.diff === null ? action(doc.first, () => start(name, 'first'), state.busy) : null,
+    ...(doc.wants(snapshot) && state.diff === null ? firstItems(name) : []),
     state.draft ? null : noteOf(state),
     ...(state.diff === null || state.draft ? [] : proposal(name)),
   ].filter(Boolean);
