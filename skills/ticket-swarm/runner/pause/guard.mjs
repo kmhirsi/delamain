@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultBranch } from '../run-files/proc.mjs';
+import { DEFAULT_REFS, defaultOf } from '../run-files/proc.mjs';
 
 const OWN_RE = /^(?:ticket\/\d+(?:-.+)?|parent\/\d+)$/u;
 const REMOTE_TIMEOUT_MS = 15e3;
@@ -38,17 +38,41 @@ function contentHash(file) {
   }
 }
 
-function dirtyFiles(root) {
-  const out = mustRead(root, '--no-optional-locks', 'status', '--porcelain', '-z', '--no-renames', '-uno');
-  const rows = out
-    .split('\0')
-    .filter(Boolean)
-    .map((e) => [e.slice(3), `${e.slice(0, 2)} ${contentHash(path.join(root, e.slice(3)))}`]);
-  return Object.fromEntries(rows);
+const BRANCH_LINE = /^# branch\.(?<key>\S+) (?<value>.*)$/u;
+const FIELDS_BEFORE_PATH = { 1: 8, u: 10 };
+
+function checkout(root) {
+  const out = mustRead(
+    root,
+    '--no-optional-locks',
+    'status',
+    '--porcelain=v2',
+    '--branch',
+    '-z',
+    '--no-renames',
+    '-uno',
+  );
+  const branch = {};
+  const files = {};
+  for (const entry of out.split('\0').filter(Boolean)) {
+    const line = BRANCH_LINE.exec(entry)?.groups;
+    if (line) {
+      branch[line.key] = line.value;
+      continue;
+    }
+    const fields = entry.split(' ');
+    const file = fields.slice(FIELDS_BEFORE_PATH[fields[0]]).join(' ');
+    files[file] = `${fields[1].replaceAll('.', ' ')} ${contentHash(path.join(root, file))}`;
+  }
+  if (!/^[0-9a-f]+$/u.test(branch.oid ?? '')) {
+    throw new Error(`git status in ${root} names no HEAD commit`);
+  }
+  const name = branch.head === '(detached)' ? 'detached' : `refs/heads/${branch.head}`;
+  return { head: `${name} ${branch.oid}`, files };
 }
 
 export function snapshotRepo(root) {
-  const branch = read(root, ['symbolic-ref', '-q', 'HEAD'])?.trim() ?? 'detached';
+  const { head, files } = checkout(root);
   const remotes = mustRead(root, 'remote')
     .split('\n')
     .map((name) => name.trim())
@@ -57,12 +81,21 @@ export function snapshotRepo(root) {
       const out = read(root, ['ls-remote', '--heads', name], REMOTE_TIMEOUT_MS);
       return [name, out === null ? null : refs(out)];
     });
-  const local = refs(mustRead(root, 'for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads/'));
+  const listed = mustRead(
+    root,
+    'for-each-ref',
+    '--format=%(objectname) %(refname) %(symref:short)',
+    'refs/heads/',
+    DEFAULT_REFS[0],
+  );
+  const local = refs(listed);
+  const symrefs = new Map(listed.split('\n').map((line) => line.trim().split(' ').slice(1)));
   return {
-    head: `${branch} ${mustRead(root, 'rev-parse', 'HEAD').trim()}`,
-    files: dirtyFiles(root),
+    head,
+    files,
     branches: Object.fromEntries(Object.entries(local).filter(([name]) => !OWN_RE.test(name))),
     remotes: Object.fromEntries(remotes),
+    main: defaultOf(symrefs),
   };
 }
 
@@ -89,7 +122,7 @@ function movedOnGitHub(root, from, to) {
 }
 
 export function withoutOthersMoves(root, before, after, landed) {
-  const main = defaultBranch(root);
+  const { main } = after;
   const remoteTip = after.remotes.origin?.[main];
   const explained = (from, to) => movedByOthers(root, from, to, landed, remoteTip);
   const [branch, from] = before.head.split(' ');

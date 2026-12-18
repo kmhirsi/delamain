@@ -535,6 +535,21 @@ class El extends AttrElement {
   }
 }
 
+const pageOf = (body) => ({
+  body,
+  visibilityState: 'hidden',
+  documentElement: new El('html'),
+  activeElement: null,
+  createElement: (tag) => new El(tag),
+  createElementNS: (_, tag) => new El(tag),
+  createTextNode: (text) => String(text),
+  querySelector: (selector) => body.querySelector(selector),
+  querySelectorAll: (selector) => body.querySelectorAll(selector),
+  getElementById: (id) => body.all().find((e) => e.id === id) ?? null,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+});
+
 function browser(t, get) {
   const body = new El('body');
   const main = new El('main');
@@ -551,20 +566,7 @@ function browser(t, get) {
   globalThis.MutationObserver = class {
     observe() {}
   };
-  globalThis.document = {
-    body,
-    visibilityState: 'hidden',
-    documentElement: new El('html'),
-    activeElement: null,
-    createElement: (tag) => new El(tag),
-    createElementNS: (_, tag) => new El(tag),
-    createTextNode: (text) => String(text),
-    querySelector: (selector) => body.querySelector(selector),
-    querySelectorAll: (selector) => body.querySelectorAll(selector),
-    getElementById: (id) => body.all().find((e) => e.id === id) ?? null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  };
+  globalThis.document = pageOf(body);
   globalThis.fetch = async (url, options = {}) => {
     if ((options.method ?? 'GET') === 'POST') {
       requests.push({ path: String(url), body: JSON.parse(options.body) });
@@ -572,7 +574,8 @@ function browser(t, get) {
     }
     return get(String(url), saved.fetch);
   };
-  t.after(() => Object.assign(globalThis, saved));
+  const pageLeft = pageOf(new El('body'));
+  t.after(() => Object.assign(globalThis, saved, { document: saved.document ?? pageLeft }));
   const nav = {
     arg: undefined,
     query: {},
