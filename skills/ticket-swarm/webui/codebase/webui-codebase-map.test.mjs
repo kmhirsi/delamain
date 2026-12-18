@@ -48,7 +48,15 @@ function fakeRun(root, next) {
       mkdirSync(path.dirname(mapFile(at)), { recursive: true });
       writeFileSync(mapFile(at), next);
     }
-    return { status: 'pass', detail: '', findings: [], map: next, content: next, text: next, costUsd: 0.42 };
+    return {
+      status: 'pass',
+      detail: '',
+      findings: [],
+      map: next,
+      content: next,
+      text: next,
+      costUsd: 0.42,
+    };
   };
   return { run, calls };
 }
@@ -159,4 +167,93 @@ void test('POST /codebase/map is routed and refuses a mode it does not know', as
   assert.ok(answer.status >= 400 && answer.status < 500, `status ${answer.status}`);
   assert.notEqual(answer.status, 404);
   assert.equal(read(root), OLD_MAP);
+});
+
+function shardRun(repaired, drop = null) {
+  const calls = [];
+  const run = async (options) => {
+    calls.push(options);
+    const { SHARD_SCHEMA, TOP_SCHEMA } = await import('./webui-codebase-shards.mjs');
+    if (options.schema === SHARD_SCHEMA) {
+      const mine = options.prompt.split(/\n(?:Your files|The files):\n/u)[1] ?? '';
+      const files = [...mine.matchAll(/^- (\S+)$/gmu)].map((m) => m[1]).filter((file) => file !== drop);
+      const areas = [
+        {
+          part: 'Core',
+          name: 'Core code',
+          purpose: 'Does the work.',
+          files: files.map((p) => ({ path: p })),
+        },
+      ];
+      return { areas, outside: [], costUsd: 0.01 };
+    }
+    if (options.schema === TOP_SCHEMA) {
+      const areas = [...options.prompt.matchAll(/^- (\S+) \| part:/gmu)].map((m) => m[1]);
+      const parts = [{ name: 'Core', purpose: 'The whole tool.', tier: 'back', areas }];
+      return { title: 'Map of the test', intro: 'A test repo.', parts, outside: [], costUsd: 0.02 };
+    }
+    return { status: 'pass', map: repaired, costUsd: 0.03 };
+  };
+  return { run, calls };
+}
+
+void test('a first map in shards runs Tier 1 shards and a Tier 2 top run, and writes nothing', async (t) => {
+  const root = repoWith(t, null);
+  const { run, calls } = shardRun(MAP);
+  const answer = await mapRunOf({ root, mode: 'first', way: 'shards', dryRun: true, run });
+  const models = new Set(calls.map((call) => call.model));
+  assert.ok(models.has('tier1') && models.has('tier2'), [...models].join(' '));
+  assert.ok(!models.has('tier3'), 'no Tier 3 run');
+  assert.match(answer.diff, /^\+# Map of the test/mu);
+  assert.ok(answer.cost > 0);
+  assert.equal(read(root), null);
+  assert.equal(status(root), '');
+});
+
+void test('a file no shard placed goes to a Tier 1 Update run, and accept writes its map', async (t) => {
+  const root = repoWith(t, null);
+  const { run, calls } = shardRun(MAP, 'cli/export.mjs');
+  await mapRunOf({ root, mode: 'first', way: 'shards', dryRun: true, run });
+  const repair = calls.find((call) => call.skill === 'map-codebase');
+  assert.ok(repair, 'an Update run follows the shards');
+  assert.equal(repair.model, 'tier1');
+  assert.match(repair.prompt, /Mode: Update[\s\S]*cli\/export\.mjs/u);
+  await mapRunOf({ root, mode: 'first', dryRun: false, run });
+  assert.equal(read(root).trimEnd(), MAP.trimEnd());
+});
+
+async function failingRun() {
+  throw new Error('usage limit');
+}
+
+void test('a first map in shards fails when every shard run fails', async (t) => {
+  const root = repoWith(t, null);
+  await assert.rejects(
+    mapRunOf({ root, mode: 'first', way: 'shards', dryRun: true, run: failingRun }),
+    /No shard run gave an answer/u,
+  );
+  assert.equal(read(root), null);
+});
+
+void test('POST /codebase/map refuses a way it does not know', async (t) => {
+  const root = repoWith(t, null);
+  const routes = pageRoutes({ root, orch: {}, changed() {}, saved: async () => {} });
+  const server = createServer((req, res) => {
+    if (!routes(req, res, new URL(req.url, 'http://127.0.0.1'))) {
+      res.writeHead(418).end();
+    }
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const answer = await fetch(`${origin}/codebase/map`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin },
+    body: JSON.stringify({ mode: 'first', dryRun: true, way: 'swarm' }),
+  });
+  assert.equal(answer.status, 400);
+  assert.match((await answer.json()).error, /single or shards/u);
 });

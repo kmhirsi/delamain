@@ -1,0 +1,27 @@
+{
+  "repo": "aperture",
+  "head": "6bc6058",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["cmd/aperture/main.go"],
+      ["cmd/aperturecli/main.go"],
+      ["cmd/meterd/main.go"],
+      ["dashboard/app/page.tsx", "dashboard/app/layout.tsx"]
+    ],
+    "outside": [
+      ["lnd", "LND", "Lightning node", "Lightning Network", "lndclient"],
+      ["Lightning Node Connect", "LNC", "mailbox", "mailbox server", "mailbox.terminal.lightning.today"],
+      ["etcd"],
+      ["PostgreSQL", "Postgres"],
+      ["SQLite"],
+      ["backend services", "backends", "backend", "upstream", "upstream services"],
+      ["Tor", "onion", "onion service", "hidden service"],
+      ["Let's Encrypt", "LetsEncrypt", "ACME", "autocert"],
+      ["price server", "pricer", "pricesrpc", "gRPC pricer", "dynamic price"],
+      ["Wavelength", "waved", "Wavelength wallet daemon"]
+    ],
+    "notes": "Entries: cmd/aperture/main.go is the L402 reverse-proxy daemon (aperture.go holds its startup); cmd/aperturecli/main.go is the admin CLI, whose `mcp` subcommand (cli/mcp.go, mcpserver/) serves MCP, so MCP is not a separate surface; cmd/meterd/main.go is the metering daemon; the Next.js dashboard under dashboard/app (layout.tsx, page.tsx, plus services/page.tsx, services/detail/page.tsx, transactions/page.tsx) is built by Makefile build-dashboard and embedded by dashboard_prod.go. Left out: cmd/gen-mpp-vectors/main.go (test-vector generator) and cmd/merge-sql-schemas/main.go (dev schema tool, Makefile line 102). Outside: lnd through lndclient (aperture.go 452 and 510, challenger/lnd.go, go.mod lightninglabs/lndclient) for invoices; Lightning Node Connect mailbox through lnc.NewSession (aperture.go 117-119 and 393, lnc/lnc.go 284, default mailbox.terminal.lightning.today); etcd through clientv3 (aperture.go 276-289); PostgreSQL (aperture.go 291, go.mod pgx and lib/pq); SQLite (aperture.go 315, modernc.org/sqlite); the proxied backend services that paid requests are forwarded to (proxy/ package, README); Tor onion services (aperture.go 618-626 initTorListener, onion_store.go, lnd/tor); Let's Encrypt via autocert (aperture.go 48, 949-961); the external gRPC price server (pricer/grpcPricer.go 114 grpc.NewClient, README dynamic pricing); Wavelength wallet daemon over HTTP (challenger/wavelength.go POST /v1/wallet/recv, aperture.go 412-436, config.go 81). Left out: Prometheus (its exporter in prometheus.go is scraped, it does not call out), MCP clients (served, not reached), the hashmail server (hosted inside aperture) and the dashboard's calls to the admin API (internal)."
+  }
+}

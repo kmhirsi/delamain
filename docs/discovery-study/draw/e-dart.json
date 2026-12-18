@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Dart", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:48.777Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-16T12:03:13Z",
+      "defaultBranch": "main",
+      "description": "果幕（Dramora）· 黄果短剧第三方 Flutter 客户端，支持 Android、iOS、远程公告、离线缓存与网页预览",
+      "fullName": "DearLicy/Dramora",
+      "isFork": false,
+      "language": "Dart",
+      "size": 4608,
+      "stargazersCount": 290
+    },
+    {
+      "createdAt": "2026-12-05T12:13:12Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "eater-altria/Jellume",
+      "isFork": false,
+      "language": "Dart",
+      "size": 19694,
+      "stargazersCount": 155
+    },
+    {
+      "createdAt": "2016-03-16T15:01:59Z",
+      "defaultBranch": "main",
+      "description": "A private logbook with a staff of personal AI assistants. Agents read what you record and propose what to do next — you approve the changes. End-to-end encrypted sync between your own devices — servers only ever see ciphertext. Local AI optional.",
+      "fullName": "matthiasn/lotti",
+      "isFork": false,
+      "language": "Dart",
+      "size": 367361,
+      "stargazersCount": 1215
+    },
+    {
+      "createdAt": "2026-09-29T16:05:45Z",
+      "defaultBranch": "main",
+      "description": "蓝奏云第三方 Flutter 客户端",
+      "fullName": "Tgaisen/LanCloud",
+      "isFork": false,
+      "language": "Dart",
+      "size": 8949,
+      "stargazersCount": 168
+    },
+    {
+      "createdAt": "2026-04-14T12:35:23Z",
+      "defaultBranch": "develop",
+      "description": "Immersion language-learning suite: EPUB reader, video subtitle lookup, audiobook sync, and one-tap Anki mining. Android / Windows / macOS / iOS.",
+      "fullName": "hajisensai/Fushi",
+      "isFork": false,
+      "language": "Dart",
+      "size": 2438996,
+      "stargazersCount": 1208
+    },
+    {
+      "createdAt": "2019-06-05T19:02:49Z",
+      "defaultBranch": "master",
+      "description": "Provides beautiful animated marker clustering functionality for flutter_map. Inspired by Leaflet.markercluster",
+      "fullName": "lpongetti/flutter_map_marker_cluster",
+      "isFork": false,
+      "language": "Dart",
+      "size": 45177,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2025-06-18T13:07:54Z",
+      "defaultBranch": "main",
+      "description": "A modern, secure VPN application built with Flutter that provides internet freedom and privacy protection.",
+      "fullName": "UnboundTechCo/defyxVPN",
+      "isFork": false,
+      "language": "Dart",
+      "size": 10558,
+      "stargazersCount": 995
+    },
+    {
+      "createdAt": "2026-03-09T10:53:41Z",
+      "defaultBranch": "main",
+      "description": "A visually appealing and feature-rich Flutter music player",
+      "fullName": "axel10/vynody",
+      "isFork": false,
+      "language": "Dart",
+      "size": 73962,
+      "stargazersCount": 207
+    },
+    {
+      "createdAt": "2026-03-20T18:41:23Z",
+      "defaultBranch": "main",
+      "description": "One app for the AI coding agents on your computer: get notified the moment Claude Code, Codex, OpenCode, GitHub Copilot, Cursor, Antigravity, Pi, OMP, Hermes, DeepSeek or Grok Build needs you, and answer from your phone. Desktop (macOS, Linux), iOS, Android and the Bridge CLI.",
+      "fullName": "sesori-ai/sesori_apps_monorepo",
+      "isFork": false,
+      "language": "Dart",
+      "size": 408070,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2020-10-27T11:29:19Z",
+      "defaultBranch": "trunk",
+      "description": "The Dart implementation of atSDK used for implementing Atsign's technology into other software",
+      "fullName": "atsign-foundation/at_client_sdk",
+      "isFork": false,
+      "language": "Dart",
+      "size": 57982,
+      "stargazersCount": 1429
+    },
+    {
+      "createdAt": "2020-02-20T12:15:45Z",
+      "defaultBranch": "master",
+      "description": "Flutter Chat SDK - Build your own chat app experience using Dart, Flutter and the Stream Chat Messaging API.",
+      "fullName": "GetStream/stream-chat-flutter",
+      "isFork": false,
+      "language": "Dart",
+      "size": 125832,
+      "stargazersCount": 1052
+    },
+    {
+      "createdAt": "2026-10-02T12:41:30Z",
+      "defaultBranch": "main",
+      "description": "Spotify 风格的第三方音乐客户端（Flutter，Windows / Android）",
+      "fullName": "is-hp-is-mad/Flutify",
+      "isFork": false,
+      "language": "Dart",
+      "size": 33735,
+      "stargazersCount": 247
+    },
+    {
+      "createdAt": "2023-08-04T00:30:08Z",
+      "defaultBranch": "main",
+      "description": "Disaster Prevention Information Platform (防災資訊整合平台)",
+      "fullName": "ExpTechTW/DPIP",
+      "isFork": false,
+      "language": "Dart",
+      "size": 141104,
+      "stargazersCount": 282
+    },
+    {
+      "createdAt": "2026-11-06T15:37:26Z",
+      "defaultBranch": "main",
+      "description": "XMPlus — Flutter 编写的喜马拉雅第三方客户端。",
+      "fullName": "teikengstudio/XMPlus",
+      "isFork": false,
+      "language": "Dart",
+      "size": 327763,
+      "stargazersCount": 379
+    },
+    {
+      "createdAt": "2023-02-02T15:57:16Z",
+      "defaultBranch": "main",
+      "description": "An Android application to serve as the home of all custom ROMS and Recoveries",
+      "fullName": "monsiu/Custom-RR",
+      "isFork": false,
+      "language": "Dart",
+      "size": 66812,
+      "stargazersCount": 171
+    },
+    {
+      "createdAt": "2026-07-02T07:03:21Z",
+      "defaultBranch": "main",
+      "description": "Build, sign and run iOS apps on a real iPhone from Windows or Linux. Hot reload, IDE debugging, TestFlight/App Store upload, CI/CD. No Mac, no Xcode.",
+      "fullName": "arxdeus/xcross",
+      "isFork": false,
+      "language": "Dart",
+      "size": 9553,
+      "stargazersCount": 250
+    },
+    {
+      "createdAt": "2020-10-01T12:21:09Z",
+      "defaultBranch": "master",
+      "description": "Syncfusion Flutter widgets libraries include high quality UI widgets and file-format packages to help you create rich, high-quality applications for iOS, Android, and web from a single code base.",
+      "fullName": "syncfusion/flutter-widgets",
+      "isFork": false,
+      "language": "Dart",
+      "size": 291266,
+      "stargazersCount": 1785
+    },
+    {
+      "createdAt": "2023-07-05T16:12:34Z",
+      "defaultBranch": "main",
+      "description": "Veshell is an innovative not-desktop environment for Linux made with modern technologies like Flutter and Rust.",
+      "fullName": "free-explorers/veshell",
+      "isFork": false,
+      "language": "Dart",
+      "size": 15172,
+      "stargazersCount": 720
+    },
+    {
+      "createdAt": "2018-07-07T13:25:36Z",
+      "defaultBranch": "master",
+      "description": "Pdf creation module for dart/flutter",
+      "fullName": "DavBfr/dart_pdf",
+      "isFork": false,
+      "language": "Dart",
+      "size": 21799,
+      "stargazersCount": 1531
+    },
+    {
+      "createdAt": "2026-12-08T05:16:16Z",
+      "defaultBranch": "main",
+      "description": "Flutter 多端影视客户端（个人构建，去私有模块依赖）",
+      "fullName": "jiaguoliang2022/guoapp",
+      "isFork": false,
+      "language": "Dart",
+      "size": 17595,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2026-01-07T08:11:45Z",
+      "defaultBranch": "main",
+      "description": "This is a mirror of https://source.extera.xyz/Extera/Extera | A feature-rich Matrix client built for the modern age",
+      "fullName": "ExteraApp/Extera",
+      "isFork": false,
+      "language": "Dart",
+      "size": 188410,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2026-09-11T11:24:15Z",
+      "defaultBranch": "main",
+      "description": "Free, open-source universal media player for Android TV, Fire TV, phones and Windows: live IPTV (M3U / Xtream Codes) with a real TV guide, custom add-ons and your own Jellyfin or Emby server. No ads, no tracking.",
+      "fullName": "NoXqc/VesperTV",
+      "isFork": false,
+      "language": "Dart",
+      "size": 53794,
+      "stargazersCount": 123
+    },
+    {
+      "createdAt": "2014-04-21T07:28:30Z",
+      "defaultBranch": "main",
+      "description": "Lightweight library for parsing, traversing, and transforming XML in Dart.",
+      "fullName": "renggli/dart-xml",
+      "isFork": false,
+      "language": "Dart",
+      "size": 4254,
+      "stargazersCount": 230
+    },
+    {
+      "createdAt": "2019-05-10T00:44:19Z",
+      "defaultBranch": "main",
+      "description": "Flutter plugin for in-app purchases and subscriptions. Supports iOS, macOS and Android.",
+      "fullName": "RevenueCat/purchases-flutter",
+      "isFork": false,
+      "language": "Dart",
+      "size": 8062,
+      "stargazersCount": 725
+    },
+    {
+      "createdAt": "2026-10-06T02:39:01Z",
+      "defaultBranch": "master",
+      "description": "A cross-platform Bilibili third-party client focused on viewing experience | 跨平台B站第三方客户端 - 专注观看体验",
+      "fullName": "CKopoer/BiliSail",
+      "isFork": false,
+      "language": "Dart",
+      "size": 63790,
+      "stargazersCount": 1264
+    },
+    {
+      "createdAt": "2018-04-07T15:29:07Z",
+      "defaultBranch": "develop",
+      "description": "Chopper is an http client generator using source_gen and inspired from Retrofit.",
+      "fullName": "lejard-h/chopper",
+      "isFork": false,
+      "language": "Dart",
+      "size": 7252,
+      "stargazersCount": 744
+    },
+    {
+      "createdAt": "2023-03-08T03:54:02Z",
+      "defaultBranch": "main",
+      "description": "A multi-platform (Flutter) application for connecting to Matrix - an open network for secure, decentralized communication, with your favorite devices.",
+      "fullName": "linagora/twake-on-matrix",
+      "isFork": false,
+      "language": "Dart",
+      "size": 677326,
+      "stargazersCount": 175
+    },
+    {
+      "createdAt": "2023-05-07T12:14:00Z",
+      "defaultBranch": "main",
+      "description": "Timer.Coffee app",
+      "fullName": "antonkarliner/timer-coffee",
+      "isFork": false,
+      "language": "Dart",
+      "size": 1390102,
+      "stargazersCount": 106
+    },
+    {
+      "createdAt": "2025-05-22T06:47:05Z",
+      "defaultBranch": "main",
+      "description": "Open-source Xray-core client for iOS, macOS, Android, Windows, and Linux. Smart routing, subscription management, and custom JSON configs. Available on the App Store, Google Play, and Microsoft Store.",
+      "fullName": "YuanDevTeam/OneXray",
+      "isFork": false,
+      "language": "Dart",
+      "size": 17195,
+      "stargazersCount": 933
+    },
+    {
+      "createdAt": "2026-03-30T19:02:48Z",
+      "defaultBranch": "main",
+      "description": "App which allows you to use your health devices beyond subscriptions. Supports Workout Tracking, Nutrition Tracking, Wellness Excercise, Sleep, Recovery, Strain, and Many more.",
+      "fullName": "OpenStrap/edge",
+      "isFork": false,
+      "language": "Dart",
+      "size": 61557,
+      "stargazersCount": 1147
+    },
+    {
+      "createdAt": "2025-06-15T05:06:40Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "divinevideo/divine-mobile",
+      "isFork": false,
+      "language": "Dart",
+      "size": 618627,
+      "stargazersCount": 264
+    },
+    {
+      "createdAt": "2025-12-14T17:33:36Z",
+      "defaultBranch": "main",
+      "description": "Flick is a high-performance music player for Android that delivers bit-perfect audio through external USB DACs and amplifiers via a custom Rust-based UAC 2.0 implementation. It features a 31-band equalizer, automatic music library scanning with metadata extraction, gapless playback built with Flutter.",
+      "fullName": "moss-apps/Flick",
+      "isFork": false,
+      "language": "Dart",
+      "size": 57680,
+      "stargazersCount": 309
+    },
+    {
+      "createdAt": "2025-03-20T09:14:27Z",
+      "defaultBranch": "stable",
+      "description": "The pro_video_editor is a Flutter widget designed for video editing within your application. It provides a flexible and convenient way to integrate powerful video editing capabilities into your Flutter project.",
+      "fullName": "hm21/pro_video_editor",
+      "isFork": false,
+      "language": "Dart",
+      "size": 218365,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2020-06-26T14:49:44Z",
+      "defaultBranch": "main",
+      "description": "Pilll x Flutter",
+      "fullName": "bannzai/Pilll",
+      "isFork": false,
+      "language": "Dart",
+      "size": 279119,
+      "stargazersCount": 310
+    },
+    {
+      "createdAt": "2026-02-19T06:18:15Z",
+      "defaultBranch": "main",
+      "description": "Utilities for Android emulators, iOS simulators and real devices: launch, stream, control, record and automate them from a desktop app, TUI and CLI",
+      "fullName": "dungngminh/simutil",
+      "isFork": false,
+      "language": "Dart",
+      "size": 34705,
+      "stargazersCount": 1244
+    },
+    {
+      "createdAt": "2015-01-06T23:04:55Z",
+      "defaultBranch": "main",
+      "description": "An online Dart editor with support for console, web, and Flutter apps.",
+      "fullName": "dart-lang/dart-pad",
+      "isFork": false,
+      "language": "Dart",
+      "size": 19256,
+      "stargazersCount": 1877
+    },
+    {
+      "createdAt": "2018-06-23T01:21:18Z",
+      "defaultBranch": "main",
+      "description": "File picker plugin for Flutter, compatible with mobile (iOS & Android), Web, Desktop (Mac, Linux, Windows) platforms with Flutter Go support.",
+      "fullName": "vicajilau/flutter_file_picker",
+      "isFork": false,
+      "language": "Dart",
+      "size": 49626,
+      "stargazersCount": 1575
+    },
+    {
+      "createdAt": "2026-08-10T09:56:04Z",
+      "defaultBranch": "main",
+      "description": "iOS/安卓双端ssh软件，兼容netcatty的同步，非netcatty官方项目",
+      "fullName": "kmh1145/Netcatty-mobile",
+      "isFork": false,
+      "language": "Dart",
+      "size": 3584,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2022-03-20T18:57:08Z",
+      "defaultBranch": "main",
+      "description": "Flutter plugin for scanning and generating QR codes using the ZXing library, supporting Android, iOS, and desktop platforms",
+      "fullName": "khoren93/flutter_zxing",
+      "isFork": false,
+      "language": "Dart",
+      "size": 16476,
+      "stargazersCount": 137
+    },
+    {
+      "createdAt": "2026-10-27T12:47:52Z",
+      "defaultBranch": "master",
+      "description": "同步代码",
+      "fullName": "wokaotianshi123/guoappxp",
+      "isFork": false,
+      "language": "Dart",
+      "size": 57047,
+      "stargazersCount": 106
+    },
+    {
+      "createdAt": "2026-03-08T08:32:51Z",
+      "defaultBranch": "main",
+      "description": "An open-source, offline-first journaling app built with Flutter. Focus on your thoughts with rich metadata, mood tracking, and absolute privacy.",
+      "fullName": "CikeSeven/jotsy",
+      "isFork": false,
+      "language": "Dart",
+      "size": 71201,
+      "stargazersCount": 273
+    },
+    {
+      "createdAt": "2021-04-20T19:16:47Z",
+      "defaultBranch": "master",
+      "description": "A mobile books tracker written in Flutter that respects your privacy.",
+      "fullName": "mateusz-bak/openreads",
+      "isFork": false,
+      "language": "Dart",
+      "size": 161158,
+      "stargazersCount": 1727
+    },
+    {
+      "createdAt": "2019-03-16T05:04:44Z",
+      "defaultBranch": "master",
+      "description": "flutter demo app with gorush (push notification server)",
+      "fullName": "appleboy/flutter-gorush",
+      "isFork": false,
+      "language": "Dart",
+      "size": 6729,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2023-01-15T14:48:52Z",
+      "defaultBranch": "main",
+      "description": "🌦️ Weather application",
+      "fullName": "darkmoonight/Rain",
+      "isFork": false,
+      "language": "Dart",
+      "size": 18657,
+      "stargazersCount": 1106
+    },
+    {
+      "createdAt": "2021-02-17T09:27:59Z",
+      "defaultBranch": "main",
+      "description": "Flutter library to create beautiful surveys (aligned with ResearchKit on iOS)",
+      "fullName": "QuickBirdEng/survey_kit",
+      "isFork": false,
+      "language": "Dart",
+      "size": 18963,
+      "stargazersCount": 131
+    },
+    {
+      "createdAt": "2026-06-09T22:28:42Z",
+      "defaultBranch": "main",
+      "description": "DartPDF is a free, local PDF editor for Android, iPhone, iPad, Mac, Windows, Linux and web. Annotate, fill forms, sign and redact without an account. The repository also contains a pure-Dart PDF engine and Flutter viewer/editor SDK.",
+      "fullName": "ben-milanko/dart-pdf",
+      "isFork": false,
+      "language": "Dart",
+      "size": 390603,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2020-05-11T14:01:07Z",
+      "defaultBranch": "master",
+      "description": "Yivi app for iOS and Android",
+      "fullName": "privacybydesign/irmamobile",
+      "isFork": false,
+      "language": "Dart",
+      "size": 169061,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2026-06-18T08:47:41Z",
+      "defaultBranch": "main",
+      "description": "Flutter (Android and Desktop) app for accessing VeraCrypt, BitLocker, LUKS, Cryptomator, gocryptfs, and CryFS encrypted containers.",
+      "fullName": "R0b0To/VaultExplorer",
+      "isFork": false,
+      "language": "Dart",
+      "size": 100089,
+      "stargazersCount": 322
+    },
+    {
+      "createdAt": "2026-01-01T01:29:53Z",
+      "defaultBranch": "main",
+      "description": "Submersion Dive Log",
+      "fullName": "submersion-app/submersion",
+      "isFork": false,
+      "language": "Dart",
+      "size": 2303950,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2025-07-18T18:53:04Z",
+      "defaultBranch": "main",
+      "description": "Mangayomi fork focused on Yomitan-style dictionary lookup, OCR overlays, subtitle mining, and Anki export.",
+      "fullName": "1Selxo/Mangatan",
+      "isFork": false,
+      "language": "Dart",
+      "size": 530744,
+      "stargazersCount": 117
+    }
+  ]
+}

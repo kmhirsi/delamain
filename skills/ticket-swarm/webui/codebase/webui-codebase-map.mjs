@@ -7,9 +7,12 @@ import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
 import { joined, settleRuns, withRun } from './webui-codebase-runs.mjs';
+import { shardMap } from './webui-codebase-shards.mjs';
 
 const SKILL = 'map-codebase';
 const MODES = new Set(['first', 'update']);
+const WAYS = new Set(['single', 'shards']);
+const REPAIRS = 2;
 const TIMEOUT_MS = 20 * 60e3;
 const SCHEMA = { type: 'object', properties: { map: { type: 'string' } }, required: ['map'] };
 
@@ -109,35 +112,11 @@ function checkWords(after, tracked) {
   return gaps ? `Still: ${gaps}` : 'Every file on a part, every named file exists';
 }
 
-async function propose({ root, mode, run, record = quiet }) {
-  record.step('read');
-  const text = mapText(root);
-  const tracked = await trackedOf(root);
-  const cfg = configOf(root);
-  record.note('read', readWords(text, tracked));
-  let prompt;
-  const model = 'tier3';
-  if (mode === 'first') {
-    record.step('gaps');
-    prompt = firstPrompt(text, tracked);
-  } else {
-    if (text === null) {
-      throw new Error(`There is no ${MAP_DOC} to update: write the map first.`);
-    }
-    const unmapped = readMap(text, tracked).unmapped.filter(isSource);
-    const gone = goneOf(text, tracked);
-    record.step('gaps', gapWords(unmapped, gone) || 'Every file is on a part and every named file exists');
-    if (unmapped.length === 0 && gone.length === 0) {
-      return null;
-    }
-    prompt = updatePrompt(text, unmapped, gone);
-  }
+async function ask({ root, cfg, run, prompt, model, record }) {
   const skill = ownSkills(root).map ?? SKILL;
   if (!skillText(root, skill)) {
     throw new Error(`The skill "${skill}" has no SKILL.md.`);
   }
-  record.model(model);
-  record.step('agent');
   const answer = await run({
     root,
     cfg,
@@ -148,22 +127,99 @@ async function propose({ root, mode, run, record = quiet }) {
     timeoutMs: TIMEOUT_MS,
     onOut: record.onOut,
   });
-  record.step('check');
   if (answer.status === 'fail' || typeof answer.map !== 'string' || !answer.map.trim()) {
     throw new Error(`The run gave no map. ${answer.detail ?? ''}`.trim());
   }
-  const lines = `${answer.map.replaceAll('\r\n', '\n').trimEnd()}\n`;
-  const after = text?.includes('\r\n') ? lines.replaceAll('\n', '\r\n') : lines;
-  record.note('check', checkWords(after, tracked));
-  return { before: text, after, diff: await diffOf(text, after), cost: answer.costUsd ?? 0 };
+  return { map: `${answer.map.replaceAll('\r\n', '\n').trimEnd()}\n`, cost: answer.costUsd ?? 0 };
 }
 
-export async function mapRun({ root, mode, dryRun, run = cheapRun, draw = (drafted) => draftOf(root, drafted) }) {
+const gapsOf = (text, tracked) => ({
+  unmapped: readMap(text, tracked).unmapped.filter(isSource),
+  gone: goneOf(text, tracked),
+});
+
+async function shardsAnswer({ root, cfg, run, tracked, record }) {
+  record.model('tier1');
+  record.step('agent');
+  let done = 0;
+  const shards = await shardMap({
+    root,
+    tracked,
+    run: (options) => run({ ...options, cfg }),
+    onStep: (step) => {
+      done += 1;
+      record.note('agent', `${done} runs done · last: ${step.name}, ${step.status}`);
+    },
+  });
+  const failed = shards.steps.filter((step) => step.status === 'fail');
+  const placing = shards.steps.filter((step) => step.name !== 'top');
+  if (placing.length > 0 && placing.every((step) => step.status === 'fail')) {
+    throw new Error(`No shard run gave an answer. ${failed[0]?.detail ?? ''}`.trim());
+  }
+  record.note('agent', `${plural(shards.shards, 'shard')} · ${plural(failed.length, 'run')} failed`);
+  return repair({ root, cfg, run, tracked, record }, { map: shards.map, cost: shards.costUsd }, 0);
+}
+
+async function repair(context, answer, round) {
+  const { root, cfg, run, tracked, record } = context;
+  const { unmapped, gone } = gapsOf(answer.map, tracked);
+  if (round >= REPAIRS || (unmapped.length === 0 && gone.length === 0)) {
+    return answer;
+  }
+  record.step('check', `Repair ${round + 1}: ${gapWords(unmapped, gone)}`);
+  const fixed = await ask({ root, cfg, run, prompt: updatePrompt(answer.map, unmapped, gone), model: 'tier1', record });
+  return repair(context, { map: fixed.map, cost: answer.cost + fixed.cost }, round + 1);
+}
+
+async function propose({ root, mode, way = 'single', run, record = quiet }) {
+  record.step('read');
+  const text = mapText(root);
+  const tracked = await trackedOf(root);
+  const cfg = configOf(root);
+  record.note('read', readWords(text, tracked));
+  let answer;
+  if (mode === 'first' && way === 'shards') {
+    record.step('gaps');
+    answer = await shardsAnswer({ root, cfg, run, tracked, record });
+  } else {
+    let prompt;
+    if (mode === 'first') {
+      record.step('gaps');
+      prompt = firstPrompt(text, tracked);
+    } else {
+      if (text === null) {
+        throw new Error(`There is no ${MAP_DOC} to update: write the map first.`);
+      }
+      const { unmapped, gone } = gapsOf(text, tracked);
+      record.step('gaps', gapWords(unmapped, gone) || 'Every file is on a part and every named file exists');
+      if (unmapped.length === 0 && gone.length === 0) {
+        return null;
+      }
+      prompt = updatePrompt(text, unmapped, gone);
+    }
+    record.model('tier3');
+    record.step('agent');
+    answer = await ask({ root, cfg, run, prompt, model: 'tier3', record });
+  }
+  record.step('check');
+  const after = text?.includes('\r\n') ? answer.map.replaceAll('\n', '\r\n') : answer.map;
+  record.note('check', checkWords(after, tracked));
+  return { before: text, after, diff: await diffOf(text, after), cost: answer.cost };
+}
+
+export async function mapRun({
+  root,
+  mode,
+  dryRun,
+  way = 'single',
+  run = cheapRun,
+  draw = (drafted) => draftOf(root, drafted),
+}) {
   const key = `${path.resolve(root)}\n${mode}`;
   if (dryRun) {
     return joined(key, () =>
-      withRun(root, { kind: 'map', mode }, async (record) => {
-        const proposal = await propose({ root, mode, run, record });
+      withRun(root, { kind: 'map', mode, way }, async (record) => {
+        const proposal = await propose({ root, mode, way, run, record });
         if (!proposal) {
           proposals.delete(key);
           return { diff: '', cost: 0, nothing: true };
@@ -194,12 +250,12 @@ export function codebaseMapRoute({ root, run, draw }) {
   return async (req, res) => {
     try {
       guard(req, `http://127.0.0.1:${req.socket.localPort}`);
-      const { mode, dryRun } = (await readBody(req)) ?? {};
-      if (!MODES.has(mode) || typeof dryRun !== 'boolean') {
-        reply(res, 400, { error: 'Send a mode (first or update) and dryRun.' });
+      const { mode, dryRun, way = 'single' } = (await readBody(req)) ?? {};
+      if (!MODES.has(mode) || typeof dryRun !== 'boolean' || !WAYS.has(way)) {
+        reply(res, 400, { error: 'Send a mode (first or update), dryRun, and a way (single or shards) if any.' });
         return;
       }
-      reply(res, 200, await mapRun({ root, mode, dryRun, run, draw }));
+      reply(res, 200, await mapRun({ root, mode, dryRun, way, run, draw }));
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

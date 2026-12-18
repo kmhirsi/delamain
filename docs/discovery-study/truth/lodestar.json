@@ -1,0 +1,26 @@
+{
+  "repo": "lodestar",
+  "head": "dba58e0",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["packages/cli/src/index.ts", "packages/cli/bin/lodestar.ts", "lodestar"],
+      ["packages/params/src/index.ts"],
+      ["packages/types/src/index.ts"],
+      ["packages/config/src/index.ts"],
+      ["packages/api/src/index.ts"]
+    ],
+    "outside": [
+      ["execution client", "execution layer", "Engine API", "eth1", "EL"],
+      ["libp2p", "P2P network", "gossipsub", "discv5", "peers", "Ethereum network"],
+      ["LevelDB", "classic-level"],
+      ["builder", "MEV-Boost", "relay", "builder API"],
+      ["Web3Signer", "external signer", "remote signer"],
+      ["checkpoint sync", "checkpointSyncUrl", "trusted beacon node"],
+      ["remote monitoring", "client stats", "beaconcha.in", "monitoring service"],
+      ["GitHub", "genesis file", "bootnodes file", "eth-clients"]
+    ],
+    "notes": "Entries: (1) the CLI, package @chainsafe/lodestar with bin `lodestar` (packages/cli/package.json) at packages/cli/bin/lodestar.ts and packages/cli/src/index.ts; the root `lodestar` shell script runs packages/cli/bin/lodestar.js and the Dockerfile runs it; subcommands beacon, validator, bootnode, builder, dev under packages/cli/src/cmds. All three paths are any-of. (2-5) Libraries that docs/pages/supporting-libraries/libraries.md names as usable independently of the CLI: @lodestar/params, @lodestar/types, @lodestar/config, @lodestar/api, each at its src/index.ts. Borderline, left out: the other published @lodestar/* packages (beacon-node, validator, db, state-transition, fork-choice, etc.) are parts of the CLI product rather than separately used surfaces; the @lodestar/native Zig addon (bindings/napi/root.zig, bindings/src/index.js) is internal to beacon-node; Zig executables in build.zig/build.zig.zon are spec-test downloaders and benches (dev tools); test/fuzz/corpus is data (72 files not checked out on Windows, ignored). Outside: execution client via Engine API with JWT, packages/beacon-node/src/execution/engine/http.ts and jwt.ts (jwtSecretHex). P2P network: packages/beacon-node/package.json deps (libp2p, @chainsafe/libp2p-gossipsub, @chainsafe/discv5, @libp2p/mdns, quic/tcp) and packages/beacon-node/src/network/libp2p/index.ts, network/discv5. LevelDB: packages/db (classic-level). Builder relays: packages/beacon-node/src/execution/builder/http.ts. Web3Signer: packages/validator/src/util/externalSignerClient.ts. Checkpoint sync: packages/cli/src/cmds/beacon/stateInitialization/checkpointState.ts (checkpointSyncUrl). Remote monitoring: packages/beacon-node/src/monitoring/service.ts and options.ts (client-stats endpoint such as beaconcha.in). Network genesis and bootnodes files: packages/cli/src/networks/index.ts fetchBootnodes/genesisFileUrl with URLs in packages/cli/src/networks/*.ts (raw GitHub eth-clients, gnosischain, ephemery.dev). Left out: Prometheus/Grafana (they scrape the node's metrics endpoint; the code does not reach them; prometheus.yml and dashboards are deploy config); the beacon node as reached by the validator through @lodestar/api is an in-repo component."
+  }
+}

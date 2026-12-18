@@ -1,0 +1,40 @@
+{
+  "repo": "yii2-framework",
+  "head": "0bb460e",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["Yii.php", "BaseYii.php"],
+      ["yii", "yii.bat"]
+    ],
+    "outside": [
+      ["MySQL", "MariaDB"],
+      ["PostgreSQL", "Postgres", "pgsql"],
+      ["SQLite"],
+      ["SQL Server", "MSSQL", "sqlsrv", "dblib"],
+      ["Oracle", "oci"],
+      ["CUBRID"],
+      ["Memcached", "memcache"],
+      ["APCu", "APC"],
+      ["WinCache"],
+      ["syslog"],
+      ["PHP built-in web server", "built-in server", "php -S"],
+      [
+        "lessc",
+        "LESS",
+        "Sass",
+        "SCSS",
+        "Stylus",
+        "CoffeeScript",
+        "coffee",
+        "tsc",
+        "TypeScript compiler",
+        "asset converter"
+      ],
+      ["Closure Compiler", "YUI Compressor", "java"],
+      ["DNS", "checkdnsrr", "dns_get_record"]
+    ],
+    "notes": "This repo is the yiisoft/yii2 framework package itself (composer.json name yiisoft/yii2), a library. Entries: (1) the library entry apps require, Yii.php (class Yii extends BaseYii) with BaseYii.php, any-of. (2) The console binary: composer.json \"bin\": [\"yii\"]; `yii` boots yii\\console\\Application with the framework's own console controllers, and yii.bat is its Windows wrapper, any-of. Left out of entries: web/Application.php and console/Application.php are application classes the app's own index.php/yii script instantiates, not files in this repo that start anything; requirements/YiiRequirementChecker.php is a standalone checker apps copy into their own requirements.php. Outside: databases from db/Connection.php $schemaMap (lines 279-288: pgsql, mysqli, mysql, sqlite, sqlite2, sqlsrv, oci, mssql, dblib, cubrid) with drivers in db/mysql, db/pgsql, db/sqlite, db/mssql, db/oci, db/cubrid, plus mutex/MysqlMutex.php, PgsqlMutex.php, OracleMutex.php; MariaDB is the same mysql schema. Memcached: caching/MemCache.php (Memcached and memcache extensions). APCu: caching/ApcCache.php. WinCache: caching/WinCache.php. syslog: log/SyslogTarget.php openlog/syslog. PHP built-in web server: console/controllers/ServeController.php runs PHP_BINARY -S via passthru. Asset converter commands: web/AssetConverter.php $commands (less, scss, sass, styl, coffee, ts) run by proc_open; merged into one system because they are one feature. Java compressors: console/controllers/AssetController.php jsCompressor/cssCompressor defaults run `java -jar compiler.jar` (Closure Compiler) and `java -jar yuicompressor.jar` via shell_exec (lines 121/131). DNS: validators/EmailValidator.php checkDNS uses checkdnsrr/dns_get_record (lines 143-149). Borderline, left out: helpers/BaseConsole.php spawning stty/tput/`mode con` only to probe screen size; helpers/BaseFileHelper.php `DEL` on Windows is a file op; captcha GD/Imagick, ezyang/htmlpurifier, cebe/markdown are in-process libraries; jQuery/bower assets are client libraries served, not reached; mail/BaseMailer.php is abstract with no transport, so no SMTP is reached by this repo; Redis/MongoDB etc. live in separate extensions, not here."
+  }
+}

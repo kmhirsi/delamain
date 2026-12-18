@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { adrFiles, STANDARDS } from '../../health/index.mjs';
 
@@ -24,6 +24,16 @@ export function parseAdr(text) {
   return { title, status: fieldOf(text, 'status'), date: fieldOf(text, 'date') };
 }
 
+const STUDIES = 'docs/studies';
+const PAPER = 'docs/DISCOVERY-PAPER.md';
+
+function studies(root) {
+  const dir = path.join(root, STUDIES);
+  const pages = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.md')) : [];
+  const rest = pages.filter((name) => name !== 'README.md').toSorted();
+  return [...(pages.includes('README.md') ? ['README.md'] : []), ...rest].map((name) => `${STUDIES}/${name}`);
+}
+
 function found(root) {
   const standards = STANDARDS.find((file) => existsSync(path.join(root, file)));
   const adrs = adrFiles(root)
@@ -36,11 +46,18 @@ function found(root) {
     ['glossary', 'GLOSSARY.md'],
     ...adrs.map((file) => ['adr', file]),
     ...(standards ? [['standards', standards]] : []),
+    ...studies(root).map((file) => ['studies', file]),
+    ['studies', PAPER],
   ];
   return docs.filter(([, file]) => existsSync(path.join(root, file)));
 }
 
+const headingOf = (text) => /^#[ \t]+(?<title>.+)$/mu.exec(text)?.groups.title.trim();
+
 function entry(root, [kind, file]) {
+  if (kind === 'studies') {
+    return { kind, path: file, title: headingOf(readFileSync(path.join(root, file), 'utf8')) ?? file };
+  }
   if (kind !== 'adr') {
     return { kind, path: file, title: file };
   }
@@ -56,5 +73,17 @@ export function contextDoc(root, file) {
     return null;
   }
   const text = readFileSync(path.join(root, file), 'utf8').slice(0, DOC_MAX);
-  return { ...entry(root, doc), text };
+  return { ...entry(root, doc), text: doc[0] === 'studies' ? linked(root, file, text) : text };
+}
+
+function linked(root, file, text) {
+  const pages = new Set(
+    found(root)
+      .filter(([kind]) => kind === 'studies')
+      .map(([, name]) => name),
+  );
+  return text.replaceAll(/\]\((?<target>[^)#\s]+\.md)\)/gu, (whole, target) => {
+    const name = path.posix.normalize(path.posix.join(path.posix.dirname(file), target));
+    return pages.has(name) ? `](#health/docs/studies/${path.posix.basename(name, '.md')})` : whole;
+  });
 }

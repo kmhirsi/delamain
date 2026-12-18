@@ -1,0 +1,516 @@
+{
+  "args": [
+    "--language",
+    "Jupyter Notebook",
+    "--stars",
+    "100..2000",
+    "--archived=false",
+    "--sort",
+    "updated",
+    "--limit",
+    "50"
+  ],
+  "at": "2026-12-18T12:56:58.313Z",
+  "rows": [
+    {
+      "createdAt": "2017-05-01T21:01:30Z",
+      "defaultBranch": "master",
+      "description": "Julia Tutorial for Finance and Econometrics Students",
+      "fullName": "PaulSoderlind/JuliaTutorial",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 77950,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2025-03-26T07:19:41Z",
+      "defaultBranch": "main",
+      "description": "Damai Maoyan Piaoxingqiu ticket grabbing tech community | Android reverse engineering Frida hook ticket monitor | QQ group 955767910",
+      "fullName": "damaiqiangpiao/damai",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 67328,
+      "stargazersCount": 589
+    },
+    {
+      "createdAt": "2020-07-25T16:10:16Z",
+      "defaultBranch": "master",
+      "description": "AI Agents & Deep Learning: code, benchmarks and explainers. Building and operating agents on Microsoft Foundry and Azure; fine-tuning, inference optimization, precision and GPU benchmarks on NVIDIA and AMD; multimodal models.",
+      "fullName": "david-xinyuwei/david-share",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 3388904,
+      "stargazersCount": 450
+    },
+    {
+      "createdAt": "2019-10-15T11:25:44Z",
+      "defaultBranch": "master",
+      "description": "Main TVB codebase",
+      "fullName": "the-virtual-brain/tvb-root",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 722892,
+      "stargazersCount": 206
+    },
+    {
+      "createdAt": "2019-03-09T10:26:59Z",
+      "defaultBranch": "master",
+      "description": "Course notes for MIT manipulation class",
+      "fullName": "RussTedrake/manipulation",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 28597,
+      "stargazersCount": 692
+    },
+    {
+      "createdAt": "2025-10-19T10:50:11Z",
+      "defaultBranch": "main",
+      "description": "[AAAI 2026] Generalized-Scale Object Counting with Gradual Query Aggregation",
+      "fullName": "jerpelhan/GECO2",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 2708,
+      "stargazersCount": 194
+    },
+    {
+      "createdAt": "2020-08-05T09:07:03Z",
+      "defaultBranch": "2.2.x",
+      "description": "Human-explainable AI.",
+      "fullName": "BCG-X-Official/facet",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 55748,
+      "stargazersCount": 533
+    },
+    {
+      "createdAt": "2019-02-28T15:35:09Z",
+      "defaultBranch": "master",
+      "description": "Open source Python library for building bioimage analysis pipelines",
+      "fullName": "BiaPyX/BiaPy",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 1376739,
+      "stargazersCount": 222
+    },
+    {
+      "createdAt": "2023-05-01T21:54:40Z",
+      "defaultBranch": "main",
+      "description": "Practical course about Large Language Models. ",
+      "fullName": "peremartra/Large-Language-Model-Notebooks-Course",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 19072,
+      "stargazersCount": 1825
+    },
+    {
+      "createdAt": "2017-03-02T13:07:31Z",
+      "defaultBranch": "master",
+      "description": "Open Source Architecture Code Analyzer",
+      "fullName": "RRZE-HPC/OSACA",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 8726,
+      "stargazersCount": 390
+    },
+    {
+      "createdAt": "2024-09-18T07:05:57Z",
+      "defaultBranch": "main",
+      "description": "Материали към курса \"Структури от данни и алгоритми\", ФМИ",
+      "fullName": "TeogopK/Data_Structures_and_Algorithms_FMI",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 9246,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2025-04-22T15:04:01Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "hamzafarooq/multi-agent-course",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 93898,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2021-11-25T09:56:33Z",
+      "defaultBranch": "main",
+      "description": "This repository is the central repository for all MicroHacks from customers, partners or Microsoft. ",
+      "fullName": "microsoft/MicroHack",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 1548872,
+      "stargazersCount": 232
+    },
+    {
+      "createdAt": "2018-07-25T09:03:40Z",
+      "defaultBranch": "main",
+      "description": "Machine learning Fantasy Premier League team",
+      "fullName": "alan-turing-institute/AIrsenal",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 192662,
+      "stargazersCount": 359
+    },
+    {
+      "createdAt": "2022-07-10T08:00:40Z",
+      "defaultBranch": "main",
+      "description": "The CP-SAT Primer: Using and Understanding Google OR-Tools' CP-SAT Solver",
+      "fullName": "d-krupke/cpsat-primer",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 46174,
+      "stargazersCount": 849
+    },
+    {
+      "createdAt": "2025-06-27T13:35:48Z",
+      "defaultBranch": "main",
+      "description": "This course is designed to guide beginners through the exciting world of Edge AI, covering fundamental concepts, popular models, inference techniques, device-specific applications, model optimization, and the development of intelligent Edge AI agents.",
+      "fullName": "microsoft/edgeai-for-beginners",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 2255886,
+      "stargazersCount": 1964
+    },
+    {
+      "createdAt": "2021-07-15T09:10:29Z",
+      "defaultBranch": "main",
+      "description": "A workshop covering a range of fusion relevant analysis and simulations with OpenMC, DAGMC, Paramak and other open source fusion neutronics tools",
+      "fullName": "fusion-energy/neutronics-workshop",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 65934,
+      "stargazersCount": 209
+    },
+    {
+      "createdAt": "2024-01-24T04:58:57Z",
+      "defaultBranch": "main",
+      "description": "This package is a collection of datasets for evaluating AI Models in the context of Home Assistant. ",
+      "fullName": "allenporter/home-assistant-datasets",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 59514,
+      "stargazersCount": 288
+    },
+    {
+      "createdAt": "2020-02-03T15:04:57Z",
+      "defaultBranch": "develop",
+      "description": "A pipeflow calculation tool that complements pandapower in the simulation of multi energy grids",
+      "fullName": "e2nIEE/pandapipes",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 19267,
+      "stargazersCount": 254
+    },
+    {
+      "createdAt": "2022-09-06T13:08:18Z",
+      "defaultBranch": "main",
+      "description": "Here you can find all the Tutorials for Haystack 📓",
+      "fullName": "deepset-ai/haystack-tutorials",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 7061,
+      "stargazersCount": 378
+    },
+    {
+      "createdAt": "2026-09-11T10:48:02Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "alextitonis/fly.ai",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 577932,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2021-06-15T04:49:15Z",
+      "defaultBranch": "main",
+      "description": "PAMI is a Python library containing 100+ algorithms to discover useful patterns in various databases across multiple computing platforms. (Active)",
+      "fullName": "UdayLab/PAMI",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 185395,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2025-01-08T11:05:04Z",
+      "defaultBranch": "main",
+      "description": "Open Source Sarvam AI Cookbook",
+      "fullName": "sarvamai/sarvam-ai-cookbook",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 19061,
+      "stargazersCount": 200
+    },
+    {
+      "createdAt": "2024-01-31T08:23:28Z",
+      "defaultBranch": "main",
+      "description": "Unified library for timeseries modelling",
+      "fullName": "DSIP-FBK/DSIPTS",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 205832,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2025-03-19T08:47:22Z",
+      "defaultBranch": "main",
+      "description": "AI-powered NBA game outcome predictor that uses advanced team stats and trend-based features to forecast winners and track model performance",
+      "fullName": "saccofrancesco/deepshot",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 344901,
+      "stargazersCount": 177
+    },
+    {
+      "createdAt": "2026-12-01T10:38:04Z",
+      "defaultBranch": "main",
+      "description": "AI video pricing data and MCP tools for HappyWan, Seedance 2.5, Kling 4.0 and Wan 3.0. Compare US subscriptions and API costs per clip by model, resolution and duration, with source links and check dates.",
+      "fullName": "watchingyourback1/ai-video-pricing-index",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 4632,
+      "stargazersCount": 135
+    },
+    {
+      "createdAt": "2025-09-18T05:10:30Z",
+      "defaultBranch": "main",
+      "description": "🎓 机器学习与深度学习实战教程 | Comprehensive ML & DL Tutorial with Jupyter Notebooks | 包含线性回归、神经网络、CNN、RNN等完整教程",
+      "fullName": "zimingttkx/AI-Practices",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 984956,
+      "stargazersCount": 454
+    },
+    {
+      "createdAt": "2018-02-27T20:23:41Z",
+      "defaultBranch": "main",
+      "description": "A repo of examples for the matminer (https://github.com/hackingmaterials/matminer) code",
+      "fullName": "hackingmaterials/matminer_examples",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 92835,
+      "stargazersCount": 129
+    },
+    {
+      "createdAt": "2026-11-28T09:52:30Z",
+      "defaultBranch": "main",
+      "description": "A large-scale, 10-POV, ground-truth action+state annotated world & action modelling dataset from professional CounterStrike-2 gameplay on Dust II.",
+      "fullName": "AnirudhhRamesh/CounterStrike-Dataset",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 29097,
+      "stargazersCount": 155
+    },
+    {
+      "createdAt": "2023-12-11T03:17:51Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "t4sk/notes",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 66182,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2026-08-11T23:17:17Z",
+      "defaultBranch": "main",
+      "description": "Hands-on, framework-free Colab notebooks for the AI Engineer / Forward Deployed Engineer (FDE) skill set — model APIs, structured output, tool calling, RAG, evals-as-the-spine, agents (loop from scratch, tool design, guardrails, MCP, Skills), fine-tuning vs LoRA, prompt-injection/security, LLMOps, and customer craft. Runs on the free Groq API.",
+      "fullName": "calmrocks/ai-engineer-notebooks",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 958,
+      "stargazersCount": 788
+    },
+    {
+      "createdAt": "2026-03-18T09:53:11Z",
+      "defaultBranch": "main",
+      "description": "(AAAI 2027) 🦞 ResearchClawBench: Evaluating AI Agents for Automated Research from Re-Discovery to New-Discovery",
+      "fullName": "InternScience/ResearchClawBench",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 1134509,
+      "stargazersCount": 290
+    },
+    {
+      "createdAt": "2024-10-14T12:14:30Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "SalesforceAIResearch/gift-eval",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 3775,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2025-08-02T23:45:19Z",
+      "defaultBranch": "main",
+      "description": "Kaiwu-PyTorch-Plugin is a quantum computing programming suite based on PyTorch and the Kaiwu SDK. ",
+      "fullName": "qboson/kaiwu-pytorch-plugin",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 46158,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2023-12-19T03:38:21Z",
+      "defaultBranch": "main",
+      "description": "A comprehensive list of NASA Earth science data products ",
+      "fullName": "opengeos/NASA-Earth-Data",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 570445,
+      "stargazersCount": 165
+    },
+    {
+      "createdAt": "2023-03-19T05:00:28Z",
+      "defaultBranch": "master",
+      "description": "A Python-based genetic algorithm for solving the Flexible Job Shop Scheduling Problem (FJSP), featuring makespan minimization, configurable scheduling instances, and Gantt charts and convergence analysis in Jupyter Notebook.",
+      "fullName": "Incalos/FJSP-with-Genetic-Algorithm",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 2973,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2024-01-04T03:16:32Z",
+      "defaultBranch": "main",
+      "description": "Original Pirate Material",
+      "fullName": "standardgalactic/standardgalactic",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 727994,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2024-12-08T12:42:11Z",
+      "defaultBranch": "main",
+      "description": "金合欢的小树洞，里面有好东西哦~",
+      "fullName": "AcaciaMeow/tree-hole",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 200845,
+      "stargazersCount": 280
+    },
+    {
+      "createdAt": "2023-08-29T02:46:37Z",
+      "defaultBranch": "main",
+      "description": "Javascript library for running real-time AI Upscaling in the browser",
+      "fullName": "sb2702/websr",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 45352,
+      "stargazersCount": 199
+    },
+    {
+      "createdAt": "2017-12-30T21:32:23Z",
+      "defaultBranch": "master",
+      "description": "✨ AI/ML Research",
+      "fullName": "imteekay/machine-learning-research",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 387381,
+      "stargazersCount": 462
+    },
+    {
+      "createdAt": "2021-08-04T23:46:08Z",
+      "defaultBranch": "main",
+      "description": "PyFlexTRKR",
+      "fullName": "FlexTRKR/PyFLEXTRKR",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 40612,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2025-02-24T15:13:04Z",
+      "defaultBranch": "master",
+      "description": "Supporting code used to develop the math and science videos found on Welch Labs.",
+      "fullName": "WelchLabs/videos",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 1039710,
+      "stargazersCount": 326
+    },
+    {
+      "createdAt": "2021-03-04T00:33:20Z",
+      "defaultBranch": "main",
+      "description": "Code examples for Robotics, Vision & Control 3rd edition in Python",
+      "fullName": "petercorke/RVC3-python",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 86324,
+      "stargazersCount": 798
+    },
+    {
+      "createdAt": "2021-02-25T00:47:46Z",
+      "defaultBranch": "main",
+      "description": "IBM Related Japanese technical documents - Code Patterns, Learning Path, Tutorials, etc.",
+      "fullName": "IBM/japan-technology",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 1259356,
+      "stargazersCount": 155
+    },
+    {
+      "createdAt": "2016-11-03T16:58:57Z",
+      "defaultBranch": "master",
+      "description": "A concise syntax to describe and execute routine data analysis tasks",
+      "fullName": "google/meterstick",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 3648,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2024-05-19T06:21:00Z",
+      "defaultBranch": "main",
+      "description": "A continuously updated project to track the latest progress in the field of multi-modal object tracking. This project focuses solely on single-object tracking.",
+      "fullName": "983632847/Awesome-Multimodal-Object-Tracking",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 82308,
+      "stargazersCount": 1055
+    },
+    {
+      "createdAt": "2016-12-22T18:16:30Z",
+      "defaultBranch": "main",
+      "description": "This library provides a framework for assessing wind plant performance using operational assessment (OA) methodologies that consume time series data from wind plants. The goal of the project is to provide an open source implementation of common data structures, analysis methods, and utility functions relevant to wind plant OA.",
+      "fullName": "NatLabRockies/OpenOA",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 208040,
+      "stargazersCount": 263
+    },
+    {
+      "createdAt": "2016-11-12T05:34:15Z",
+      "defaultBranch": "master",
+      "description": "Analysis on systematic trading strategies (e.g., trend-following, carry and mean-reversion). The result is regularly updated. ",
+      "fullName": "rolling-panda-san/notebooks",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 7249852,
+      "stargazersCount": 791
+    },
+    {
+      "createdAt": "2025-10-03T18:45:19Z",
+      "defaultBranch": "main",
+      "description": "Collection of step-by-step playbooks for setting up AI/ML workloads on NVIDIA DGX Spark devices with Blackwell architecture.",
+      "fullName": "NVIDIA/dgx-spark-playbooks",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 81648,
+      "stargazersCount": 1554
+    },
+    {
+      "createdAt": "2016-09-15T10:43:08Z",
+      "defaultBranch": "fall26",
+      "description": "DL course co-developed by YSDA, HSE and Skoltech",
+      "fullName": "yandexdataschool/Practical_DL",
+      "isFork": false,
+      "language": "Jupyter Notebook",
+      "size": 238709,
+      "stargazersCount": 1792
+    }
+  ]
+}

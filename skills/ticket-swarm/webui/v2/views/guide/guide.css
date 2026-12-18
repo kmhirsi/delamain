@@ -261,7 +261,59 @@
   margin-top: auto;
 }
 
+#guide-measured .tiles {
+  margin-bottom: var(--space-4);
+}
+
+.gd-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.gd-charts .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.gd-charts .card > header {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.gd-charts .track .gd-failed {
+  background: var(--red);
+}
+
+.gd-charts .bars small {
+  color: var(--muted);
+}
+
+.gd-bar {
+  position: relative;
+}
+
+.gd-bar .tier-1 {
+  background: var(--tier-1);
+}
+
+.gd-bar .tier-2 {
+  background: var(--tier-2);
+}
+
+.gd-bar-mark {
+  position: absolute;
+  top: -0.25rem;
+  height: 0.875rem;
+  border-left: 1px dashed var(--text);
+}
+
 @media (width <= 48rem) {
+  .gd-charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .gd-flow {
     flex-direction: column;
   }

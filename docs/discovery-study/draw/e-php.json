@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "PHP", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:52.041Z",
+  "rows": [
+    {
+      "createdAt": "2022-05-25T08:21:12Z",
+      "defaultBranch": "develop",
+      "description": "Centreon is a network, system and application monitoring tool. Centreon is the only AIOps Platform Providing Holistic Visibility to Complex IT Workflows from Cloud to Edge.",
+      "fullName": "centreon/centreon",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1190706,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2020-06-29T11:19:36Z",
+      "defaultBranch": "main",
+      "description": "Transform PHP types to Typescript",
+      "fullName": "spatie/laravel-typescript-transformer",
+      "isFork": false,
+      "language": "PHP",
+      "size": 423,
+      "stargazersCount": 399
+    },
+    {
+      "createdAt": "2017-07-25T23:01:15Z",
+      "defaultBranch": "development",
+      "description": "A PHP script / API endpoint that will generate the Roman Catholic liturgical calendar for any given year, calculating the mobile festivities and the precedence of solemnities, feasts, memorials...",
+      "fullName": "Liturgical-Calendar/LiturgicalCalendarAPI",
+      "isFork": false,
+      "language": "PHP",
+      "size": 171299,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2018-07-10T12:20:08Z",
+      "defaultBranch": "trunk",
+      "description": "The ActivityPub plugin connects your WordPress site to the Fediverse. Your site becomes a profile people can follow from Mastodon, and every post you publish is automatically delivered to your followers' feeds, where their likes, boosts and replies come back as comments on your site.",
+      "fullName": "Automattic/wordpress-activitypub",
+      "isFork": false,
+      "language": "PHP",
+      "size": 33969,
+      "stargazersCount": 583
+    },
+    {
+      "createdAt": "2015-03-13T17:14:09Z",
+      "defaultBranch": "main",
+      "description": "A TYPO3 extension that integrates the Apache Solr search server with TYPO3 CMS. dkd Internet Service GmbH is developing the extension. Community contributions are welcome. See CONTRIBUTING.md for details.",
+      "fullName": "TYPO3-Solr/ext-solr",
+      "isFork": false,
+      "language": "PHP",
+      "size": 26421,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2020-05-22T12:49:03Z",
+      "defaultBranch": "main",
+      "description": "Transform PHP types to TypeScript",
+      "fullName": "spatie/typescript-transformer",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1919,
+      "stargazersCount": 403
+    },
+    {
+      "createdAt": "2022-12-31T03:11:48Z",
+      "defaultBranch": "dev",
+      "description": "Base PHP Framework for Multi Projects",
+      "fullName": "bootgly/bootgly",
+      "isFork": false,
+      "language": "PHP",
+      "size": 26175,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2025-03-30T18:33:30Z",
+      "defaultBranch": "main",
+      "description": "Own the flow: open-source AI platform for your knowledge, models and channels! Access it on the web, WhatsApp, email, Outlook, Nextcloud & ownCloud. Local and cloud models side by side.",
+      "fullName": "metadist/synaplan",
+      "isFork": false,
+      "language": "PHP",
+      "size": 209963,
+      "stargazersCount": 1468
+    },
+    {
+      "createdAt": "2021-10-22T12:37:54Z",
+      "defaultBranch": "main",
+      "description": "Automatically discover classes within your PHP application",
+      "fullName": "spatie/php-structure-discoverer",
+      "isFork": false,
+      "language": "PHP",
+      "size": 317,
+      "stargazersCount": 179
+    },
+    {
+      "createdAt": "2013-04-06T16:53:45Z",
+      "defaultBranch": "master",
+      "description": "Open source ERP software. Built on modern PHP and bootstrap. Easy and powerful.",
+      "fullName": "NeoRazorX/facturascripts",
+      "isFork": false,
+      "language": "PHP",
+      "size": 63050,
+      "stargazersCount": 514
+    },
+    {
+      "createdAt": "2013-08-02T06:13:41Z",
+      "defaultBranch": "main",
+      "description": "Online genealogy",
+      "fullName": "fisharebest/webtrees",
+      "isFork": false,
+      "language": "PHP",
+      "size": 971746,
+      "stargazersCount": 848
+    },
+    {
+      "createdAt": "2020-01-15T09:46:53Z",
+      "defaultBranch": "main",
+      "description": "Laravel 13 + Vue 3 + AdminLTE 4 based Curd Starter template",
+      "fullName": "AnowarCST/laravel-vue-crud-starter",
+      "isFork": false,
+      "language": "PHP",
+      "size": 10284,
+      "stargazersCount": 428
+    },
+    {
+      "createdAt": "2022-09-06T19:29:37Z",
+      "defaultBranch": "master",
+      "description": "Phorge: A powerful developer toolkit. Read only mirror!",
+      "fullName": "phorgeit/phorge",
+      "isFork": false,
+      "language": "PHP",
+      "size": 148565,
+      "stargazersCount": 212
+    },
+    {
+      "createdAt": "2009-11-16T21:19:14Z",
+      "defaultBranch": "main",
+      "description": "Open Journal Systems is open source software to manage scholarly journals.",
+      "fullName": "pkp/ojs",
+      "isFork": false,
+      "language": "PHP",
+      "size": 243695,
+      "stargazersCount": 1070
+    },
+    {
+      "createdAt": "2012-09-09T03:43:19Z",
+      "defaultBranch": "develop-3.x",
+      "description": "PHP extension to communicate with any AMQP compliant server",
+      "fullName": "php-amqp/php-amqp",
+      "isFork": false,
+      "language": "PHP",
+      "size": 2565,
+      "stargazersCount": 585
+    },
+    {
+      "createdAt": "2014-01-03T10:28:58Z",
+      "defaultBranch": "4.x",
+      "description": "ACF Country field - Display a select field of all countries, in any language.",
+      "fullName": "nlemoine/acf-country",
+      "isFork": false,
+      "language": "PHP",
+      "size": 5372,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2026-02-07T15:09:50Z",
+      "defaultBranch": "main",
+      "description": "A completely free ITSM tool",
+      "fullName": "edmozley/freeitsm",
+      "isFork": false,
+      "language": "PHP",
+      "size": 210373,
+      "stargazersCount": 149
+    },
+    {
+      "createdAt": "2015-03-31T08:06:34Z",
+      "defaultBranch": "master",
+      "description": "A PHP Chat based on LE CHAT",
+      "fullName": "DanWin/le-chat-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 5589,
+      "stargazersCount": 307
+    },
+    {
+      "createdAt": "2021-10-29T10:11:30Z",
+      "defaultBranch": "v4",
+      "description": "Powerful framework for designers and developers to create responsive, fast & robust Joomla based websites and templates.",
+      "fullName": "templaza/astroid-framework",
+      "isFork": false,
+      "language": "PHP",
+      "size": 49779,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2011-02-16T14:55:31Z",
+      "defaultBranch": "master",
+      "description": "Digital Asset Management PHP app",
+      "fullName": "alchemy-fr/Phraseanet",
+      "isFork": false,
+      "language": "PHP",
+      "size": 344247,
+      "stargazersCount": 277
+    },
+    {
+      "createdAt": "2018-02-02T14:21:54Z",
+      "defaultBranch": "master",
+      "description": "Datadog PHP Clients",
+      "fullName": "DataDog/dd-trace-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 213749,
+      "stargazersCount": 560
+    },
+    {
+      "createdAt": "2025-07-04T08:32:38Z",
+      "defaultBranch": "1.x",
+      "description": "The open source platform for digital experiences. Seamlessly connect PIM, DAM, Headless CMS & Composable Commerce. API-First. 100% open source.",
+      "fullName": "open-dxp/opendxp",
+      "isFork": false,
+      "language": "PHP",
+      "size": 48037,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2013-10-02T03:24:38Z",
+      "defaultBranch": "master",
+      "description": "[READ ONLY] Yii 2 framework core code only. This is a subtree split off the \"yii2\" repository",
+      "fullName": "yiisoft/yii2-framework",
+      "isFork": false,
+      "language": "PHP",
+      "size": 46038,
+      "stargazersCount": 233
+    },
+    {
+      "createdAt": "2021-05-14T13:02:12Z",
+      "defaultBranch": "main",
+      "description": "Powerful data objects for Laravel",
+      "fullName": "spatie/laravel-data",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4020,
+      "stargazersCount": 1803
+    },
+    {
+      "createdAt": "2020-03-17T00:32:57Z",
+      "defaultBranch": "master",
+      "description": "The Laravel magic you know, now applied to joins.",
+      "fullName": "kirschbaum-development/eloquent-power-joins",
+      "isFork": false,
+      "language": "PHP",
+      "size": 683,
+      "stargazersCount": 1566
+    },
+    {
+      "createdAt": "2026-05-11T05:35:46Z",
+      "defaultBranch": "master",
+      "description": "Compile PHP to Native Binaries",
+      "fullName": "swoole/typephp",
+      "isFork": false,
+      "language": "PHP",
+      "size": 24293,
+      "stargazersCount": 1505
+    },
+    {
+      "createdAt": "2015-08-18T09:48:13Z",
+      "defaultBranch": "9.3",
+      "description": "The unified repository containing the Flow core packages, used for Flow development.",
+      "fullName": "neos/flow-development-collection",
+      "isFork": false,
+      "language": "PHP",
+      "size": 68837,
+      "stargazersCount": 145
+    },
+    {
+      "createdAt": "2026-05-08T09:08:26Z",
+      "defaultBranch": "main",
+      "description": "🛡️ Ultra-fast configurable PHP architecture guards — define your layers and rules, then keep them enforced",
+      "fullName": "boundwize/structarmed",
+      "isFork": false,
+      "language": "PHP",
+      "size": 6410,
+      "stargazersCount": 195
+    },
+    {
+      "createdAt": "2017-07-26T03:51:50Z",
+      "defaultBranch": "main",
+      "description": "🌀 Drupal project template",
+      "fullName": "drevops/vortex",
+      "isFork": false,
+      "language": "PHP",
+      "size": 67923,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2018-02-01T12:21:09Z",
+      "defaultBranch": "21.0",
+      "description": "Main repository for maintaining Shopsys Platform packages. Open for ISSUES and PULL REQUESTS. ",
+      "fullName": "shopsys/shopsys",
+      "isFork": false,
+      "language": "PHP",
+      "size": 2098021,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2013-03-18T20:10:36Z",
+      "defaultBranch": "main",
+      "description": "Thelia is an open-source e-commerce CMS and framework built on Symfony 7 and API Platform.",
+      "fullName": "thelia/thelia",
+      "isFork": false,
+      "language": "PHP",
+      "size": 132221,
+      "stargazersCount": 884
+    },
+    {
+      "createdAt": "2020-01-13T03:13:28Z",
+      "defaultBranch": "master",
+      "description": "InlineAMP is an AMP ready WordPress theme.",
+      "fullName": "justid/InlineAMP",
+      "isFork": false,
+      "language": "PHP",
+      "size": 2915,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2022-08-29T13:16:08Z",
+      "defaultBranch": "main",
+      "description": "Lightweight NextCloud compatible WebDAV server",
+      "fullName": "kd2org/karadav",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1020,
+      "stargazersCount": 336
+    },
+    {
+      "createdAt": "2021-07-16T06:46:24Z",
+      "defaultBranch": "main",
+      "description": "Automated online client for the Flesh and Blood card game. There may be bugs, so the site should not be used as an indication of how the game works. Game interactions and rulings are the jurisdiction of LSS and judges.",
+      "fullName": "Talishar/Talishar",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3358169,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2025-02-09T23:49:51Z",
+      "defaultBranch": "main",
+      "description": "A self hostable app that tracks prices and sends you notifications when prices match your preferences",
+      "fullName": "jez500/pricebuddy",
+      "isFork": false,
+      "language": "PHP",
+      "size": 9330,
+      "stargazersCount": 1833
+    },
+    {
+      "createdAt": "2026-02-26T11:17:06Z",
+      "defaultBranch": "main",
+      "description": "MCP server that gives AI agents full access to WordPress through PHP execution and filesystem operations",
+      "fullName": "use-novamira/novamira",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4798,
+      "stargazersCount": 799
+    },
+    {
+      "createdAt": "2014-07-01T19:56:56Z",
+      "defaultBranch": "develop",
+      "description": "Decentralized community",
+      "fullName": "spotweb/spotweb",
+      "isFork": false,
+      "language": "PHP",
+      "size": 38834,
+      "stargazersCount": 695
+    },
+    {
+      "createdAt": "2017-02-28T15:14:51Z",
+      "defaultBranch": "main",
+      "description": "Checks Symfony in 3 seconds ⚡ PHP-CS-Fixer + PHP_CodeSniffer in one parallel tool, zero dependencies. PSR-12, PER-CS and Laravel sets ready to use. PHP 7.2–8.5.",
+      "fullName": "ecsphp/ecs",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1158027,
+      "stargazersCount": 1643
+    },
+    {
+      "createdAt": "2012-02-23T11:46:06Z",
+      "defaultBranch": "master",
+      "description": "Lan Management System (LMS) public GIT repo",
+      "fullName": "chilek/lms",
+      "isFork": false,
+      "language": "PHP",
+      "size": 90679,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2015-01-19T05:36:15Z",
+      "defaultBranch": "develop",
+      "description": "Cacti ™",
+      "fullName": "Cacti/cacti",
+      "isFork": false,
+      "language": "PHP",
+      "size": 467906,
+      "stargazersCount": 1906
+    },
+    {
+      "createdAt": "2015-08-13T15:04:55Z",
+      "defaultBranch": "main",
+      "description": "Fluid template rendering engine - Standalone version",
+      "fullName": "TYPO3/Fluid",
+      "isFork": false,
+      "language": "PHP",
+      "size": 6585,
+      "stargazersCount": 169
+    },
+    {
+      "createdAt": "2018-03-08T14:50:33Z",
+      "defaultBranch": "master",
+      "description": "GroupOffice groupware and CRM",
+      "fullName": "Intermesh/groupoffice",
+      "isFork": false,
+      "language": "PHP",
+      "size": 146360,
+      "stargazersCount": 291
+    },
+    {
+      "createdAt": "2015-03-12T19:45:11Z",
+      "defaultBranch": "master",
+      "description": "㊙️ AntiXSS | Protection against Cross-site scripting (XSS) via PHP",
+      "fullName": "voku/anti-xss",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3397,
+      "stargazersCount": 713
+    },
+    {
+      "createdAt": "2017-08-04T14:10:36Z",
+      "defaultBranch": "master",
+      "description": "OpenSTAManager è un software gestionale open-source basato su web, sviluppato in PHP con database MySQL. Serve a gestire l'assistenza tecnica e la fatturazione elettronica per piccole e medie imprese. Include moduli per la contabilità, la gestione del magazzino, le anagrafiche di clienti e fornitori, i documenti di vendita e acquisto.",
+      "fullName": "devcode-it/openstamanager",
+      "isFork": false,
+      "language": "PHP",
+      "size": 44701,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2010-08-11T15:34:30Z",
+      "defaultBranch": "master",
+      "description": "Web application for management formal representations of knowledge, like controlled vocabularies, taxonomies, thesauri and glossaries ",
+      "fullName": "tematres/TemaTres-Vocabulary-Server",
+      "isFork": false,
+      "language": "PHP",
+      "size": 19131,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2019-06-05T00:30:40Z",
+      "defaultBranch": "main",
+      "description": "SCSS compiler written in PHP",
+      "fullName": "scssphp/scssphp",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4266,
+      "stargazersCount": 626
+    },
+    {
+      "createdAt": "2014-04-15T18:28:09Z",
+      "defaultBranch": "stable",
+      "description": "An open source computer cloning & management system",
+      "fullName": "FOGProject/fogproject",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4685593,
+      "stargazersCount": 1728
+    },
+    {
+      "createdAt": "2016-01-05T16:38:22Z",
+      "defaultBranch": "master",
+      "description": "PHP Amadeus SOAP Web Service client library",
+      "fullName": "amabnl/amadeus-ws-client",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3399,
+      "stargazersCount": 213
+    },
+    {
+      "createdAt": "2024-08-14T16:54:26Z",
+      "defaultBranch": "main",
+      "description": "Open-source reference platform for core banking software. 61 DDD domains with event sourcing, CQRS and a schema-first GraphQL API: multi-asset accounts, a single balance ledger, exchange, lending, compliance tooling, x402 and MPP machine payments, and a non-custodial wallet backend. Laravel 12 / PHP 8.4. Not a bank.",
+      "fullName": "FinAegis/core-banking-prototype-laravel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 45946,
+      "stargazersCount": 213
+    },
+    {
+      "createdAt": "2018-11-07T14:26:03Z",
+      "defaultBranch": "2.x",
+      "description": "Extensible customer feedback widget for Laravel",
+      "fullName": "mydnic/volet",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4832,
+      "stargazersCount": 416
+    }
+  ]
+}
