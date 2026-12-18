@@ -1,0 +1,28 @@
+{
+  "repo": "H3-AutoVideo-Skillpack",
+  "head": "104aca7",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["SKILL.md"],
+      ["scripts/h3av.py", "launcher/entry.py"],
+      ["runner/run_all.py"],
+      ["galgame_launcher.py"],
+      ["apps/studio/src/main.rs"]
+    ],
+    "outside": [
+      ["ComfyUI"],
+      ["Tela", "tela serve", "TELA_API_KEY"],
+      ["FFmpeg", "ffprobe"],
+      ["Hugging Face", "hf-mirror", "Civitai", "model downloads"],
+      ["GitHub", "GitHub API", "GitHub releases"],
+      ["git"],
+      ["7-Zip", "7z", "7zr"],
+      ["NVIDIA GPU", "nvidia-smi", "CUDA", "GPU"],
+      ["shutdown", "system shutdown"],
+      ["browser", "web browser", "webbrowser"]
+    ],
+    "notes": "Entries: (1) SKILL.md, the agent entry: the README tells AI agents to read the root SKILL.md first and the badge names the interface AI Agent + CLI; kept as the skill pack's surface. (2) The CLI: scripts/h3av.py, and launcher/entry.py, the packaged EXE launcher that forwards to it (built by tools/build_launcher_exe.py), any-of. (3) runner/run_all.py, the generation runner copied into each project and spawned by h3av `run`. (4) galgame_launcher.py, a stdlib local web UI server that also prefetches images from ComfyUI and opens the browser (webbrowser.open, line 1865). (5) apps/studio/src/main.rs, the Rust Slint desktop app h3-studio (apps/studio/Cargo.toml); borderline, kept because it is a buildable binary in the repo, though launcher/entry.py says the launcher no longer opens the GUI workbench. Left out of entries: galgame_assets.py (a module) and the ~170 tools/*.py helper scripts (setup and one-off utilities called by the CLI). Outside: ComfyUI HTTP API, runner/run_all.py ComfyClient, galgame_launcher.py, tools/comfy_image_task.py. Tela, runner/run_all.py TelaClient (tela serve /v1/*, line 1927) and TelaCliClient (tela binary, line 2205), tools/setup_tela.py, TELA_API_KEY. FFmpeg/ffprobe, runner/run_all.py from line 2002, scripts/h3av.py from line 866, tools/audio-lyric-splitter. Model downloads, tools/setup_comfyui.py lines 138-178 (Hugging Face, hf-mirror, Civitai), tools/setup_tela.py, faster_whisper/transformers from_pretrained in audio-lyric-splitter. GitHub, scripts/h3av.py lines 107-108 GH_RELEASES/GH_MAIN update check and tools/setup_comfyui.py lines 37-51 (ComfyUI portable releases, custom-node repos). git, scripts/h3av.py line 562 (ls-files) and tools/setup_comfyui.py line 604 (clone). 7-Zip, tools/setup_comfyui.py find_7z/ensure_7zr to extract ComfyUI portable. NVIDIA GPU, tools/engine_capability.py lines 88-89 (nvidia-smi, CUDA). System shutdown, runner/run_all.py line 4119 (`shutdown /s /t` after a run). Browser, galgame_launcher.py. Left out: aria2c (optional download accelerator with a urllib fallback, tools/setup_comfyui.py line 476); the MiniMax/H3 models (run inside ComfyUI or Tela, not reached directly); ASR and audio libraries (in-process)."
+  }
+}

@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { VIEWS } from '../../shell/router.mjs';
 import { OWN_FILES } from '../../../../runner/interface-files.mjs';
-import { COMMANDS, OWN, RAIL, VIEW_GROUPS, WORDS } from './guide.mjs';
+import { CLAIMS_D, COMMANDS, MAP_E, OWN, RAIL, VIEW_GROUPS, WORDS, mapSummary, usd } from './guide.mjs';
 
 const REPO = path.join(import.meta.dirname, '../../../../../..');
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
@@ -78,6 +78,39 @@ void test('every command the guide names is a command of the CLI', () => {
   }
 });
 
+const mapOf = (row) => [Number(row.costUsd.toFixed(3)), row.gate, row.entry];
+
+void test('the map charts hold the fresh draw E as the study file has it', () => {
+  const { rows } = JSON.parse(readFileSync(path.join(REPO, 'docs/discovery-study/e-final.json'), 'utf8'));
+  const pick = { 'arm better': 'shards', tie: 'tie', 'tier3 better': 'tier3' };
+  const repos = [...new Set(rows.map((row) => row.repo))];
+  const want = repos.map((name) => {
+    const tier3 = rows.find((row) => row.repo === name && row.arm === 'tier3');
+    const shards = rows.find((row) => row.repo === name && row.arm === 'shards7+repair');
+    return [name, mapOf(tier3), mapOf(shards), pick[shards.judge]];
+  });
+  assert.deepEqual(MAP_E, want);
+});
+
+void test('every number the guide gives as measured is in the studies', () => {
+  const dir = path.join(REPO, 'docs/studies');
+  const studies = [path.join(REPO, 'docs/DISCOVERY-PAPER.md'), ...readdirSync(dir).map((name) => path.join(dir, name))]
+    .map((file) => readFileSync(file, 'utf8'))
+    .join('\n');
+  const { tier3, shards } = mapSummary();
+  const numbers = [
+    usd(shards.cost).slice(1),
+    usd(tier3.cost).slice(1),
+    shards.entry.toFixed(2),
+    tier3.entry.toFixed(2),
+    ...CLAIMS_D.flatMap(([, tiers]) => tiers.flatMap(([, value, cost]) => [value.toFixed(3), String(cost)])),
+    ...CLAIMS_D.map(([, , scripts]) => scripts.toFixed(3)),
+  ];
+  for (const number of numbers) {
+    assert.match(studies, new RegExp(`${number.replaceAll('.', String.raw`\.`)}(?!\\d)`, 'u'), number);
+  }
+});
+
 void test('every view the guide names is a view of the router, and every word is in the glossary', () => {
   for (const [, , views] of VIEW_GROUPS) {
     for (const [view] of views) {
@@ -110,6 +143,9 @@ void test(
     assert.equal(await page.locator('#guide-start .gd-flow > .gd-node').count(), 5);
     assert.equal(await page.locator('#guide-sight .gd-pipes > .gd-node').count(), 12);
     assert.equal(await page.locator('#guide-limits tbody tr').count(), 7);
+    assert.equal(await page.locator('#guide-measured .stat').count(), 6);
+    assert.equal(await page.locator('#guide-measured .track .dot').count(), 4 * MAP_E.length);
+    assert.equal(await page.locator('#guide-measured .columns li').count(), 3);
     assert.equal(await page.locator('#guide-commands tbody tr').count(), COMMANDS.length);
     assert.deepEqual(errors, []);
   },

@@ -1,0 +1,44 @@
+{
+  "repo": "s23-ultra-tweaks",
+  "head": "12439fc",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["module/webroot/index.html"],
+      ["device/tweaks.sh"],
+      ["install.sh"],
+      ["module/service.sh", "module/action.sh", "module/customize.sh", "module/post-fs-data.sh", "module/uninstall.sh"],
+      ["src/efstool/efstool.c"],
+      ["src/hidemnt/hidemnt.c"],
+      ["src/omcdec/omcdec.c"],
+      ["src/moseyrun/moseyrun.c"],
+      ["src/pbflag/pbflag.c"],
+      ["src/aahelper/s23tweaks/Aa60.java"],
+      ["src/aahelper/s23tweaks/AaYouTube.java"]
+    ],
+    "outside": [
+      ["GitHub Releases", "GitHub", "raw.githubusercontent.com", "updateJson"],
+      ["adb", "Android Debug Bridge"],
+      ["KernelSU", "ksu", "ksu.exec", "WebUI bridge"],
+      ["Linux kernel", "kernel modules", "kernel module", "insmod", "cgroup", "cgroups"],
+      ["Google Play services", "Play services", "GMS", "phenotype", "phenotype.db"],
+      [
+        "Android framework",
+        "Android system services",
+        "pm",
+        "am",
+        "settings",
+        "cmd",
+        "setprop",
+        "resetprop",
+        "dumpsys"
+      ],
+      ["modem", "EFS", "DIAG", "diag_socket_log", "Qualcomm modem"],
+      ["overlayfs", "bind mount", "bind mounts", "mount", "tmpfs"],
+      ["logcat", "dmesg", "kernel log", "Android log"],
+      ["mosey_server", "Mosey"]
+    ],
+    "notes": "Entries, one per surface: module/webroot/index.html is the KernelSU WebUI page (talks to the phone only through ksu.exec / ksu.toast, ~line 827, hasKsu ~1073). device/tweaks.sh is the phone-side engine with its own commands (start/apply/probe/status/report/boot...), copied into the module by module/build.sh. install.sh is the computer-side installer (macOS/Linux) driving the phone over adb. The KernelSU module lifecycle hooks are one surface started by the root manager, so the five scripts are any-of. Native helpers with their own main() each count as a binary: efstool, hidemnt, omcdec (built by tools/ci-build.sh), moseyrun and pbflag (shipped in the airdrop payload, AGENTS.md:149, docs/GUIDE.md:602); the two Java mains Aa60 and AaYouTube run via app_process from aahelper.dex (device/tweaks.sh ~4171, ~4271). Out: src/bwfix, src/mhifix, src/wonder-patch (kernel modules loaded with insmod, not processes), src/aicorestub (APK with only a service and provider, no activity), src/aodbright (static overlay, hasCode=false), src/c2pashim (shared library), tools/*.py, tools/*.sh and build/* (dev and build tools). Outside: GitHub = payload and helper downloads with curl/wget (device/tweaks.sh ~136, ~3118; install.sh ~274, ~443) and updateJson in module/module.prop. adb = install.sh. KernelSU = the ksu JS bridge in the WebUI and the module hooks. Kernel = insmod of the bundled modules (device/tweaks.sh ~767, ~790) and cgroup writes in module/post-fs-data.sh. Play services = sqlite3 edits of phenotype.db and pbflag flag writes. Android framework = pm/am/settings/cmd/setprop/dumpsys calls throughout device/tweaks.sh. Modem = efstool EFS access over DIAG and the dual-5G tweak. Mounts = overlay, bind and tmpfs mounts (hidemnt, module hooks). Logs = logcat/dmesg captured by the recorder and report commands. Mosey = mosey_server started by moseyrun. Left out: Play Store / Galaxy Store pages opened by intent (minor), sqlite3 as a tool (folded into Play services, its only target)."
+  }
+}

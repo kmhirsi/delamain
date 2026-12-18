@@ -96,9 +96,13 @@ async function oneOrder(root, first, second) {
 export async function judgeMaps({ root, left, right }) {
   const ab = await oneOrder(root, left, right);
   const ba = await oneOrder(root, right, left);
+  const costUsd = (ab.costUsd ?? 0) + (ba.costUsd ?? 0);
+  if ([ab, ba].some((order) => order.status === 'fail' || !order.answer?.better)) {
+    return { status: 'fail', winner: null, orders: [ab, ba], costUsd };
+  }
   const flip = { A: 'B', B: 'A', tie: 'tie' };
   const first = ab.answer.better;
   const second = flip[ba.answer.better];
   const winner = first === second && first !== 'tie' ? (first === 'A' ? 'left' : 'right') : 'tie';
-  return { winner, orders: [ab, ba], costUsd: (ab.costUsd ?? 0) + (ba.costUsd ?? 0) };
+  return { winner, orders: [ab, ba], costUsd };
 }

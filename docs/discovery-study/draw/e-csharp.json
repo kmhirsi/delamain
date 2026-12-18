@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "C#", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-18T12:56:38.697Z",
+  "rows": [
+    {
+      "createdAt": "2021-08-26T08:05:17Z",
+      "defaultBranch": "main",
+      "description": "🎉 ZR.Admin.NET —— 基于 .NET 8 + SqlSugar + Vue3 的前后端分离通用权限管理框架（RBAC），跨平台、开箱即用。内置 SaaS 多租户（一租户一库）、可视化工作流引擎、一键代码生成、Quartz.NET 任务调度、Redis 缓存、SignalR 实时通知、接口限流、全局异常处理、数据权限过滤与动态国际化，并集成 AI 助手与 AI 治理能力。代码简洁易懂、易扩展。",
+      "fullName": "izhaorui/Zr.Admin.NET",
+      "isFork": false,
+      "language": "C#",
+      "size": 56698,
+      "stargazersCount": 1665
+    },
+    {
+      "createdAt": "2020-10-02T08:18:28Z",
+      "defaultBranch": "Develop",
+      "description": "",
+      "fullName": "AtasPlatform/Indicators",
+      "isFork": false,
+      "language": "C#",
+      "size": 4816,
+      "stargazersCount": 159
+    },
+    {
+      "createdAt": "2026-10-24T08:28:48Z",
+      "defaultBranch": "main",
+      "description": "A quiet, unofficial Capri companion for your Windows desktop.",
+      "fullName": "lachydotmcg/capri-desktop",
+      "isFork": false,
+      "language": "C#",
+      "size": 246448,
+      "stargazersCount": 995
+    },
+    {
+      "createdAt": "2025-12-03T20:04:59Z",
+      "defaultBranch": "master",
+      "description": "Ein Plugin mit dem Sendungen von den Mediatheken der Öffentlich Rechtlichen heruntergladen werden können.",
+      "fullName": "CatNoir2006/jellyfin-plugin-MediathekViewDL",
+      "isFork": false,
+      "language": "C#",
+      "size": 2954,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2026-10-20T07:23:51Z",
+      "defaultBranch": "main",
+      "description": "Native Avalonia 12 UI component library inspired by Arc (uiarc.dev). Features design tokens, spring motion, page blocks, DataGrid, Monaco-style code editor, streaming Markdown, terminal, dock, workflow, 3D & media — MIT, NativeAOT-ready.",
+      "fullName": "AIDotNet/TKCode.Arc",
+      "isFork": false,
+      "language": "C#",
+      "size": 95436,
+      "stargazersCount": 413
+    },
+    {
+      "createdAt": "2026-10-12T14:26:55Z",
+      "defaultBranch": "main",
+      "description": "Play Ragnarok Online 3 on your own server. Open-source RO3 server emulator: one click on Windows, host for friends on Windows or Linux. C# / .NET 10.",
+      "fullName": "aethai/ro3emu-server",
+      "isFork": false,
+      "language": "C#",
+      "size": 22832,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2026-09-29T12:14:03Z",
+      "defaultBranch": "main",
+      "description": "雪解けのように、半角/全角の壁を溶かす日本語入力。",
+      "fullName": "meltype/Meltype",
+      "isFork": false,
+      "language": "C#",
+      "size": 39955,
+      "stargazersCount": 1924
+    },
+    {
+      "createdAt": "2020-10-27T03:58:00Z",
+      "defaultBranch": "main",
+      "description": "Motion graphics & video compositing software where humans and AI agents edit the same timeline.",
+      "fullName": "b-editor/beutl",
+      "isFork": false,
+      "language": "C#",
+      "size": 477534,
+      "stargazersCount": 1258
+    },
+    {
+      "createdAt": "2026-08-14T07:46:35Z",
+      "defaultBranch": "main",
+      "description": "A lightweight Windows 11 controller for Razer devices.",
+      "fullName": "A1mAssist/OpenSynapse",
+      "isFork": false,
+      "language": "C#",
+      "size": 57725,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2026-12-14T05:23:50Z",
+      "defaultBranch": "main",
+      "description": "HearthPilot 是面向《炉石传说》标准模式的天梯决策模型研究项目。它在模拟器中采集自博弈轨迹，以专家迭代（ExIt）训练策略与估值模型，并用相同种子、交换先后手的配对对局比较搜索方案。",
+      "fullName": "AmazingAmbudance/HearthPilot",
+      "isFork": false,
+      "language": "C#",
+      "size": 9139,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2026-02-19T04:21:33Z",
+      "defaultBranch": "main",
+      "description": "Reclaim disk space by safely deleting files in C:\\Windows\\Installer that nothing on the PC needs any more.",
+      "fullName": "no-faff/InstallerClean",
+      "isFork": false,
+      "language": "C#",
+      "size": 183276,
+      "stargazersCount": 472
+    },
+    {
+      "createdAt": "2026-08-03T04:43:13Z",
+      "defaultBranch": "main",
+      "description": "一款专为 Windows 深度定制的高性能、纯本地离线截图 OCR 识别与搜索工具。支持 PaddleOCR 双模型热切换、多选区跨界面连续暂存，常驻内存仅 ~10MB，100% 保护隐私。",
+      "fullName": "Loecedas/SnapFind",
+      "isFork": false,
+      "language": "C#",
+      "size": 195812,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2025-11-26T11:53:04Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "OnurGumus/zero-csharp",
+      "isFork": false,
+      "language": "C#",
+      "size": 29430,
+      "stargazersCount": 234
+    },
+    {
+      "createdAt": "2015-12-11T19:31:18Z",
+      "defaultBranch": "master",
+      "description": "New project",
+      "fullName": "PeterWaher/IoTGateway",
+      "isFork": false,
+      "language": "C#",
+      "size": 10282893,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2025-11-12T08:50:49Z",
+      "defaultBranch": "main",
+      "description": "Multiplayer / co-op mod for Dead Cells using DCCM. Play Dead Cells together via local or virtual network with host-client multiplayer. Also join us discord server",
+      "fullName": "vaiserYT/DeadCellsMultiplayerMod",
+      "isFork": false,
+      "language": "C#",
+      "size": 3804,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2014-03-05T20:18:50Z",
+      "defaultBranch": "main",
+      "description": "Mapsui is a .NET Map component for: MAUI, Avalonia, Uno Platform, Blazor, WPF, WinUI, Windows Forms, Eto Forms, .NET for Android and .NET for iOS",
+      "fullName": "Mapsui/Mapsui",
+      "isFork": false,
+      "language": "C#",
+      "size": 662770,
+      "stargazersCount": 1591
+    },
+    {
+      "createdAt": "2023-10-26T19:20:31Z",
+      "defaultBranch": "main",
+      "description": "A dotnet (.NET 10) modular monolith template and boilerplate for web APIs: DDD, vertical slices, clean architecture per feature, transactional outbox, Keycloak. Run one process, or split the modules into separate processes with one environment variable.",
+      "fullName": "baranacikgoz/modular-monolith-ddd-vsa-webapi",
+      "isFork": false,
+      "language": "C#",
+      "size": 30901,
+      "stargazersCount": 171
+    },
+    {
+      "createdAt": "2021-06-06T12:13:51Z",
+      "defaultBranch": "master",
+      "description": "Simplifies building SOLIDWORKS add-ins",
+      "fullName": "CAD-Booster/SolidDNA",
+      "isFork": false,
+      "language": "C#",
+      "size": 23546,
+      "stargazersCount": 167
+    },
+    {
+      "createdAt": "2024-09-21T03:05:02Z",
+      "defaultBranch": "main",
+      "description": "更好的网易我的世界 Java 经典版启动器",
+      "fullName": "daijunhaoMinecraft/WPFLauncher_Hook",
+      "isFork": false,
+      "language": "C#",
+      "size": 138091,
+      "stargazersCount": 276
+    },
+    {
+      "createdAt": "2018-10-31T16:46:26Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "elastic/apm-agent-dotnet",
+      "isFork": false,
+      "language": "C#",
+      "size": 11357,
+      "stargazersCount": 592
+    },
+    {
+      "createdAt": "2025-11-15T17:41:39Z",
+      "defaultBranch": "main",
+      "description": "A next-generation platform for diabetes management",
+      "fullName": "nightscout/nocturne",
+      "isFork": false,
+      "language": "C#",
+      "size": 382464,
+      "stargazersCount": 191
+    },
+    {
+      "createdAt": "2026-08-10T10:46:35Z",
+      "defaultBranch": "main",
+      "description": "Compile C# and .NET CIL to small standalone Wasm with WASI (AOT with built-in Runtime and Precise GC) ; Over 3X faster than Mono AOT!",
+      "fullName": "zion-sati/NetWasm",
+      "isFork": false,
+      "language": "C#",
+      "size": 52320,
+      "stargazersCount": 516
+    },
+    {
+      "createdAt": "2026-05-18T10:19:48Z",
+      "defaultBranch": "main",
+      "description": "A free open source OpenID Connect and OAuth 2.0 framework for ASP.NET Core, based on IdentityServer4",
+      "fullName": "RockSolidKnowledge/Open.IdentityServer",
+      "isFork": false,
+      "language": "C#",
+      "size": 27339,
+      "stargazersCount": 229
+    },
+    {
+      "createdAt": "2026-01-18T22:19:22Z",
+      "defaultBranch": "main",
+      "description": "Cross-platform Roblox bootstrapper, focused on performance and customization.",
+      "fullName": "Froststrap/Froststrap",
+      "isFork": false,
+      "language": "C#",
+      "size": 36095,
+      "stargazersCount": 394
+    },
+    {
+      "createdAt": "2016-08-15T13:24:01Z",
+      "defaultBranch": "main",
+      "description": "NUnit Console runner and test engine",
+      "fullName": "nunit/nunit-console",
+      "isFork": false,
+      "language": "C#",
+      "size": 21579,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2026-05-18T12:35:21Z",
+      "defaultBranch": "main",
+      "description": "Managed-first .NET web browser engine, built from primitives",
+      "fullName": "voltern-org/starling",
+      "isFork": false,
+      "language": "C#",
+      "size": 151746,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2021-03-28T05:36:20Z",
+      "defaultBranch": "master",
+      "description": "Pure DI for .NET",
+      "fullName": "DevTeam/Pure.DI",
+      "isFork": false,
+      "language": "C#",
+      "size": 405797,
+      "stargazersCount": 855
+    },
+    {
+      "createdAt": "2026-11-16T17:46:45Z",
+      "defaultBranch": "main",
+      "description": "RustText — Portable Text Editor & Large Log Viewer for Windows. Multi-cursor editing, unsaved tab recovery, JSON/JSONL tools, and paged logs tested at 20 GiB. Built with C# and .NET.",
+      "fullName": "Illson/RustText",
+      "isFork": false,
+      "language": "C#",
+      "size": 36337,
+      "stargazersCount": 427
+    },
+    {
+      "createdAt": "2026-02-13T16:08:20Z",
+      "defaultBranch": "main",
+      "description": " Windows 任务栏歌词工具",
+      "fullName": "ANYNC/TaskbarLyrics",
+      "isFork": false,
+      "language": "C#",
+      "size": 87169,
+      "stargazersCount": 863
+    },
+    {
+      "createdAt": "2015-03-11T15:43:37Z",
+      "defaultBranch": "main",
+      "description": "Flexible layout tool for creating UI on any platform",
+      "fullName": "vchelaru/Gum",
+      "isFork": false,
+      "language": "C#",
+      "size": 301491,
+      "stargazersCount": 682
+    },
+    {
+      "createdAt": "2023-01-14T22:14:47Z",
+      "defaultBranch": "main",
+      "description": "A FFXIV Dalamud plugin for improving the GPose experience in FFXIV.",
+      "fullName": "Etheirys/Brio",
+      "isFork": false,
+      "language": "C#",
+      "size": 56675,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2026-10-17T05:35:17Z",
+      "defaultBranch": "main",
+      "description": "LocalExile Open Source MMO Framework.",
+      "fullName": "LocalExile/LocalExile",
+      "isFork": false,
+      "language": "C#",
+      "size": 130827,
+      "stargazersCount": 412
+    },
+    {
+      "createdAt": "2020-04-21T03:02:26Z",
+      "defaultBranch": "master",
+      "description": "WPF GUI for youtube-dl and yt-dlp.",
+      "fullName": "database64128/youtube-dl-wpf",
+      "isFork": false,
+      "language": "C#",
+      "size": 7356,
+      "stargazersCount": 1437
+    },
+    {
+      "createdAt": "2022-07-05T16:50:41Z",
+      "defaultBranch": "main",
+      "description": "A Dalamud plugin to run the FFXIV_ACT_Plugin in an ACT-like enviroment with a heavily modified port of Overlay Plugin",
+      "fullName": "marzent/IINACT",
+      "isFork": false,
+      "language": "C#",
+      "size": 2072,
+      "stargazersCount": 281
+    },
+    {
+      "createdAt": "2017-09-13T02:07:43Z",
+      "defaultBranch": "dev",
+      "description": ".fmbot is a social Discord bot that provides music statistics for you and your friends.",
+      "fullName": "fmbot-discord/fmbot",
+      "isFork": false,
+      "language": "C#",
+      "size": 220945,
+      "stargazersCount": 451
+    },
+    {
+      "createdAt": "2026-12-13T18:25:58Z",
+      "defaultBranch": "main",
+      "description": "Color-code Windows 11 folders, add custom icons and cover art, and undo a whole batch. Free, open source and portable. Works offline.",
+      "fullName": "sleepyyhctrr/cromaleta",
+      "isFork": false,
+      "language": "C#",
+      "size": 19864,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2019-12-20T07:15:07Z",
+      "defaultBranch": "master",
+      "description": "The software ReciPro makes various crystallographic calculations, visualizes a crystal structure, simulates diffraction patterns and TEM image, indexes diffraction spots, plots stereographic projection, and so on.",
+      "fullName": "seto77/ReciPro",
+      "isFork": false,
+      "language": "C#",
+      "size": 853133,
+      "stargazersCount": 201
+    },
+    {
+      "createdAt": "2026-08-25T14:43:31Z",
+      "defaultBranch": "develop",
+      "description": "A free, open-source digital audio workstation for macOS, Windows and Linux. Record a band, build beats, perform live and mix your tracks. No subscription, no account, no feature limits.",
+      "fullName": "nota-daw/nota",
+      "isFork": false,
+      "language": "C#",
+      "size": 266288,
+      "stargazersCount": 1000
+    },
+    {
+      "createdAt": "2026-10-10T01:40:57Z",
+      "defaultBranch": "main",
+      "description": "Open-source AI SDR by Reply.io that runs inside the AI agent you already use, such as Claude Code or Codex. Finds prospects, writes and follows up on cold email and LinkedIn, and every message waits for your approval until you say otherwise. Local-first, MIT, no model API key.",
+      "fullName": "reply-team/jason-ai",
+      "isFork": false,
+      "language": "C#",
+      "size": 37302,
+      "stargazersCount": 195
+    },
+    {
+      "createdAt": "2026-11-28T11:31:27Z",
+      "defaultBranch": "main",
+      "description": "OK脚本管家",
+      "fullName": "ok-oldking/ok-manager",
+      "isFork": false,
+      "language": "C#",
+      "size": 4408,
+      "stargazersCount": 284
+    },
+    {
+      "createdAt": "2026-10-06T13:09:25Z",
+      "defaultBranch": "master",
+      "description": "Open-source reimplementation of the Kenshi engine in C# / .NET 10 using a custom Vulkan renderer. Needs your own copy of Kenshi.",
+      "fullName": "VlcekM/MeitouClient",
+      "isFork": false,
+      "language": "C#",
+      "size": 267918,
+      "stargazersCount": 365
+    },
+    {
+      "createdAt": "2025-03-10T06:35:30Z",
+      "defaultBranch": "master",
+      "description": "OpenIVS是一个开源的工业视觉系统，它提供了一套工业视觉软件框架，帮助你快速完成工业视觉检测项目。",
+      "fullName": "dl-cv/OpenIVS",
+      "isFork": false,
+      "language": "C#",
+      "size": 7774,
+      "stargazersCount": 290
+    },
+    {
+      "createdAt": "2020-10-15T17:25:51Z",
+      "defaultBranch": "main",
+      "description": "A modular, scalable and ultra-fast open-source all-in-one eCommerce platform built on ASP.NET Core 10",
+      "fullName": "smartstore/Smartstore",
+      "isFork": false,
+      "language": "C#",
+      "size": 193080,
+      "stargazersCount": 1746
+    },
+    {
+      "createdAt": "2020-08-02T14:23:34Z",
+      "defaultBranch": "develop",
+      "description": "A .NET 10 framework for building modular monoliths that can evolve into distributed microservices.",
+      "fullName": "AlphaYu/adnc",
+      "isFork": false,
+      "language": "C#",
+      "size": 11057,
+      "stargazersCount": 1476
+    },
+    {
+      "createdAt": "2026-07-25T22:06:36Z",
+      "defaultBranch": "main",
+      "description": "A UI framework for .NET rendered with Vulkan",
+      "fullName": "obselate/goo",
+      "isFork": false,
+      "language": "C#",
+      "size": 71312,
+      "stargazersCount": 127
+    },
+    {
+      "createdAt": "2017-11-20T20:29:48Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "renode/renode-infrastructure",
+      "isFork": false,
+      "language": "C#",
+      "size": 21841,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2017-08-30T14:59:41Z",
+      "defaultBranch": "master",
+      "description": ".NET Client Library for Datadog APM",
+      "fullName": "DataDog/dd-trace-dotnet",
+      "isFork": false,
+      "language": "C#",
+      "size": 482370,
+      "stargazersCount": 576
+    },
+    {
+      "createdAt": "2015-08-15T23:46:33Z",
+      "defaultBranch": "main",
+      "description": "Offical C# port of https://github.com/googlei18n/libphonenumber",
+      "fullName": "twcclegg/libphonenumber-csharp",
+      "isFork": false,
+      "language": "C#",
+      "size": 95714,
+      "stargazersCount": 932
+    },
+    {
+      "createdAt": "2023-05-25T05:14:51Z",
+      "defaultBranch": "main",
+      "description": "Sekiban - an Opinionated Event Sourcing and CQRS Framework using C#. It can store data into Azure Cosmos DB, AWS Dynamo DB or Postgres",
+      "fullName": "J-Tech-Japan/Sekiban",
+      "isFork": false,
+      "language": "C#",
+      "size": 94808,
+      "stargazersCount": 379
+    },
+    {
+      "createdAt": "2015-01-28T23:24:48Z",
+      "defaultBranch": "main",
+      "description": "nHapi is the .Net port of the original Java project HAPI.",
+      "fullName": "nHapiNET/nHapi",
+      "isFork": false,
+      "language": "C#",
+      "size": 58095,
+      "stargazersCount": 312
+    }
+  ]
+}

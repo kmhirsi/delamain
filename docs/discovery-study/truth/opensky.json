@@ -1,0 +1,50 @@
+{
+  "repo": "opensky",
+  "head": "d3563a0",
+  "written": "2026-12-18",
+  "stratum": "E",
+  "arch": {
+    "entries": [
+      ["app/main.js"],
+      ["bin/opensky-cli.js", "app/headless/cli.js"],
+      ["app/bar.html", "app/bar.js"],
+      ["app/overlay.html", "app/overlay.js"],
+      ["app/setup.html", "app/setup.js"],
+      ["app/helper.html", "app/helper.js"],
+      ["app/coach.html", "app/coach.js"],
+      ["app/menu.html", "app/menu.js"],
+      ["app/controls/review.html"],
+      ["app/gnome-portal.py"],
+      ["docs/index.html"]
+    ],
+    "outside": [
+      ["OpenAI", "OpenAI API", "OpenAI Realtime", "Realtime API", "api.openai.com"],
+      ["Gemini", "Google Gemini", "Gemini Live", "generativelanguage.googleapis.com"],
+      ["OpenRouter"],
+      ["DeepSeek"],
+      ["Vercel AI Gateway", "AI Gateway", "Vercel"],
+      ["TrustedRouter"],
+      ["OpenAI-compatible API", "OpenAI-compatible endpoint", "custom gateway", "custom endpoint", "custom provider"],
+      ["Codex", "Codex CLI"],
+      ["npm registry", "registry.npmjs.org", "npm"],
+      ["Hugging Face", "huggingface.co"],
+      ["GitHub Releases", "GitHub API", "GitHub", "electron-updater"],
+      ["Ollama"],
+      ["llama-server", "llama.cpp"],
+      ["whisper-server", "whisper.cpp", "Whisper"],
+      ["MiniCPM", "MiniCPM-o", "llama.cpp-omni"],
+      ["UI Automation", "UIA", "PowerShell"],
+      ["user32", "user32.dll", "Win32", "Win32 API"],
+      ["macOS Accessibility", "Accessibility API", "AX", "AXUIElement", "ApplicationServices", "Quartz", "CGEvent"],
+      ["AT-SPI", "AT-SPI2", "atspi"],
+      ["xdotool", "X11"],
+      ["Hyprland", "hyprctl", "wlrctl", "wtype", "grim", "wlroots"],
+      ["sway", "swaymsg", "niri", "wl-copy"],
+      ["xdg-desktop-portal", "desktop portal", "portal", "GNOME", "GStreamer", "PipeWire"],
+      ["microphone", "mic"],
+      ["screen capture", "screenshot", "screenshots", "desktopCapturer"],
+      ["clipboard"]
+    ],
+    "notes": "Entries: package.json main is app/main.js (Electron main process). bin/opensky-cli.js is the package bin that loads app/headless/cli.js (any-of). Each renderer window is its own page root, page plus its script as any-of: overlay and bar are created by windowFor in app/main.js (~2257); setup, helper and coach by app/setup-window.js; menu by app/presence.js (~230); app/controls/review.html by app/controls/review.js (~263, the page has inline script, so it stands alone). app/gnome-portal.py has a __main__ and is spawned as its own process by app/gnome.js (~108, /usr/bin/python3 -I). docs/index.html is the GitHub Pages site, covered by test/website.test.js; docs/inside-opensky and docs/wallpapers sub-pages are left out. Out: app/controls/worker.js and app/label-worker.js (workers inside the app, not surfaces), packaging/servers/parent.cpp (linked into vendored servers), demo/ and scripts/ (dev tools). Outside, cloud AI: app/openai.js and app/realtime.js (wss://api.openai.com/v1/realtime); app/gemini.js and app/gemini-wire.js (BidiGenerateContent WebSocket); app/deepseek.js; OpenRouter, Vercel AI Gateway and TrustedRouter in app/ai.js and app/providers.js; the custom OpenAI-compatible provider in app/providers.js and app/gateway-url.js. Codex: app/codex.js spawns the Codex CLI; app/connector.js downloads it from registry.npmjs.org (kept as its own item). Hugging Face: app/on-device.js model downloads. GitHub: app/updates.js (electron-updater against GitHub releases). Local AI servers in app/local-services.js and app/ai.js: Ollama (port 11434), llama-server (bundled, port 8080), whisper-server (spawned, port 8178), MiniCPM omni server (port 9060, WebSocket). Desktop control, grouped by platform mechanism: app/controls/windows.js (PowerShell + UI Automation); app/native.js via koffi (user32 on Windows, ApplicationServices/Quartz on macOS) with app/controls/mac.js; app/controls/linux.js (AT-SPI over D-Bus); xdotool in app/linux.js and app/headless/capture.js; Hyprland/wlroots tools (hyprctl, wlrctl, wtype, grim) in app/linux.js and app/wayland.js; sway/niri (swaymsg, niri msg, wl-copy) in app/wayland.js; app/gnome-portal.py talks to xdg-desktop-portal and GStreamer on GNOME. OS services: microphone (voice is the core input), screen capture via app/share.js (desktopCapturer), clipboard via app/paste.js. Left out: login autostart, xdg-open / open / launching arbitrary apps (generic OS launching, minor), tesseract-wasm OCR (runs in process)."
+  }
+}

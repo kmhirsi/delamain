@@ -1,0 +1,256 @@
+{
+  "seed": "delamain-2026-12-18-E",
+  "skipped": 104,
+  "picks": [
+    {
+      "stratum": "E",
+      "language": "TypeScript",
+      "repo": "ChainSafe/lodestar",
+      "stars": 1440
+    },
+    {
+      "stratum": "E",
+      "language": "JavaScript",
+      "repo": "waterdolphinkiller/sao-100-floors",
+      "stars": 224
+    },
+    {
+      "stratum": "E",
+      "language": "Python",
+      "repo": "LoveRain1997/H3-AutoVideo-Skillpack",
+      "stars": 104
+    },
+    {
+      "stratum": "E",
+      "language": "Go",
+      "repo": "lightninglabs/aperture",
+      "stars": 273
+    },
+    {
+      "stratum": "E",
+      "language": "Rust",
+      "repo": "BowTiedDevil/degenbot",
+      "stars": 583
+    },
+    {
+      "stratum": "E",
+      "language": "Java",
+      "repo": "weifuwan/yak-ops",
+      "stars": 296
+    },
+    {
+      "stratum": "E",
+      "language": "Kotlin",
+      "repo": "RevenueCat/purchases-android",
+      "stars": 567
+    },
+    {
+      "stratum": "E",
+      "language": "C++",
+      "repo": "ggarra13/mrv2",
+      "stars": 423
+    },
+    {
+      "stratum": "E",
+      "language": "C#",
+      "repo": "dl-cv/OpenIVS",
+      "stars": 290
+    },
+    {
+      "stratum": "E",
+      "language": "Ruby",
+      "repo": "smgdkngt/dobase",
+      "stars": 184
+    },
+    {
+      "stratum": "E",
+      "language": "Swift",
+      "repo": "azmasm/hermit",
+      "stars": 200
+    },
+    {
+      "stratum": "E",
+      "language": "Dart",
+      "repo": "CKopoer/BiliSail",
+      "stars": 1264
+    },
+    {
+      "stratum": "E",
+      "language": "PHP",
+      "repo": "yiisoft/yii2-framework",
+      "stars": 233
+    },
+    {
+      "stratum": "E",
+      "language": "HCL",
+      "repo": "hcloud-k8s/terraform-hcloud-kubernetes",
+      "stars": 739
+    },
+    {
+      "stratum": "E",
+      "language": "Jupyter Notebook",
+      "repo": "e2nIEE/pandapipes",
+      "stars": 254
+    },
+    {
+      "stratum": "E",
+      "language": "post-cutoff",
+      "repo": "saadkamal/opensky",
+      "stars": 5334
+    },
+    {
+      "stratum": "E",
+      "language": "post-cutoff",
+      "repo": "dtechterminal/s23-ultra-tweaks",
+      "stars": 122
+    },
+    {
+      "stratum": "E",
+      "language": "post-cutoff",
+      "repo": "zheznanohana/nekodrop",
+      "stars": 4258
+    },
+    {
+      "stratum": "E",
+      "language": "post-cutoff",
+      "repo": "AndriiShramko/shramko-goggles-link",
+      "stars": 177
+    },
+    {
+      "stratum": "E",
+      "language": "post-cutoff",
+      "repo": "polang233/dsh-plugin-index",
+      "stars": 443
+    }
+  ],
+  "logs": {
+    "TypeScript": [
+      {
+        "repo": "ChainSafe/lodestar",
+        "drop": "drawn"
+      }
+    ],
+    "JavaScript": [
+      {
+        "repo": "waterdolphinkiller/sao-100-floors",
+        "drop": "drawn"
+      }
+    ],
+    "Python": [
+      {
+        "repo": "LoveRain1997/H3-AutoVideo-Skillpack",
+        "drop": "drawn"
+      }
+    ],
+    "Go": [
+      {
+        "repo": "DereC4/internships-and-newgrad",
+        "drop": "in D"
+      },
+      {
+        "repo": "lightninglabs/aperture",
+        "drop": "drawn"
+      }
+    ],
+    "Rust": [
+      {
+        "repo": "storytold/craft-libs",
+        "drop": "over 5000 tracked files (10917)"
+      },
+      {
+        "repo": "BowTiedDevil/degenbot",
+        "drop": "drawn"
+      }
+    ],
+    "Java": [
+      {
+        "repo": "weifuwan/yak-ops",
+        "drop": "drawn"
+      }
+    ],
+    "Kotlin": [
+      {
+        "repo": "RevenueCat/purchases-android",
+        "drop": "drawn"
+      }
+    ],
+    "C++": [
+      {
+        "repo": "molinfo-vienna/CDPKit",
+        "drop": "over 5000 tracked files (6151)"
+      },
+      {
+        "repo": "ggarra13/mrv2",
+        "drop": "drawn"
+      }
+    ],
+    "C#": [
+      {
+        "repo": "dl-cv/OpenIVS",
+        "drop": "drawn"
+      }
+    ],
+    "Ruby": [
+      {
+        "repo": "smgdkngt/dobase",
+        "drop": "drawn"
+      }
+    ],
+    "Swift": [
+      {
+        "repo": "azmasm/hermit",
+        "drop": "drawn"
+      }
+    ],
+    "Dart": [
+      {
+        "repo": "CKopoer/BiliSail",
+        "drop": "drawn"
+      }
+    ],
+    "PHP": [
+      {
+        "repo": "yiisoft/yii2-framework",
+        "drop": "drawn"
+      }
+    ],
+    "HCL": [
+      {
+        "repo": "hcloud-k8s/terraform-hcloud-kubernetes",
+        "drop": "drawn"
+      }
+    ],
+    "Jupyter Notebook": [
+      {
+        "repo": "e2nIEE/pandapipes",
+        "drop": "drawn"
+      }
+    ],
+    "post-cutoff": [
+      {
+        "repo": "saadkamal/opensky",
+        "drop": "drawn"
+      },
+      {
+        "repo": "storytold/craft-libs",
+        "drop": "over 5000 tracked files (10917)"
+      },
+      {
+        "repo": "dtechterminal/s23-ultra-tweaks",
+        "drop": "drawn"
+      },
+      {
+        "repo": "zheznanohana/nekodrop",
+        "drop": "drawn"
+      },
+      {
+        "repo": "AndriiShramko/shramko-goggles-link",
+        "drop": "drawn"
+      },
+      {
+        "repo": "polang233/dsh-plugin-index",
+        "drop": "drawn"
+      }
+    ]
+  }
+}
