@@ -64,6 +64,7 @@ Judge calibration (2026-12-18):
 - Same family: the reviewer and the judge (`claude-opus-5-5`) are both Claude. A match between them does not rule out a blind spot they share.
 - Result: the judge matched 9 of 12 (8 of the 10 blind items; $0.74). It differed on 7 (flameshot tokens: reviewer C, judge none), 9 (fastapi-template UX class: reviewer C, judge A) and 11 (ignite ui: reviewer A, judge B). 9 is under the bar of 10, so adjudication is report-only: the raw scores decide, the judge's rulings are reported beside them and change no pass or fail.
 - Owner spot-check list, for when the owner is available: 7, 9 and 11 (the differences), plus 6 and 8 (judgement calls the reviewer named). Rulings and verdicts are in the scratch `calibration.json`.
+- Owner spot-check (2026-12-18): 7 goes the reviewer's way (flameshot's `src/utils/confighandler.cpp` is a token file). 9 goes the reviewer's way by the rules, which the owner left to them (fastapi-template: web-needs-other, its `dev` script needs Bun). 11 went the reviewer's way earlier (ignite ui: terminal). So the judge would have matched 9 of 12 with the owner too; 6 and 8 are not ruled. Adjudication stays report-only, and the frozen truth and scores do not change.
 
 Owner decisions during the addendum runs (2026-12-18):
 
