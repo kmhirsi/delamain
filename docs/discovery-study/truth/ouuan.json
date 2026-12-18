@@ -1,0 +1,41 @@
+{
+  "repo": "ouuan",
+  "head": "53f4cd4",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Codebase",
+    "devices": [],
+    "os": ["Any system the runtime supports"],
+    "ships": [],
+    "languages": ["Python", "JavaScript"],
+    "about": "A GitHub profile README for the user ouuan, kept up to date by GitHub Actions workflows that pull in blog posts, stars, top followers, WakaTime stats and a list of CVEs.",
+    "evidence": {
+      "kind": ["README.md", ".github/workflows/blog-posts.yml"],
+      "os": [".github/workflows/starred.yml"],
+      "languages": ["src/getTopFollowers.py", "src/listPosts.js"]
+    },
+    "notes": "Kind: a profile README repo, not a web page, library or tool, so Codebase (the README's own text asks that it not be copied). Languages: the only source files are src/getTopFollowers.py and src/listPosts.js, 1 of 2 each (50%). os: the only sign is CI on ubuntu-latest, and the scripts run on interpreted runtimes (Python, Node.js), so the Single system rule gives Any system the runtime supports. ships: nothing is published."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["src/getTopFollowers.py"], ["src/listPosts.js"]],
+    "outside": [
+      ["GitHub GraphQL API", "GitHub API", "GitHub", "GraphQL"],
+      ["blog feed", "feed.json", "RSS", "JSON feed"],
+      ["WakaTime", "waka-readme"],
+      ["starred"]
+    ],
+    "notes": "src/getTopFollowers.py posts GraphQL queries to the GitHub API with requests (workflow topFollowers.yml). src/listPosts.js reads feed.json fetched by blog-posts.yml (the blog feed). wakatime.yml uses athul/waka-readme (WakaTime); starred.yml runs the starred CLI against GitHub; star-fork.yml uses a stars/forks action."
+  }
+}

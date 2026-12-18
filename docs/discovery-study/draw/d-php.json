@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "PHP", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:57.740Z",
+  "rows": [
+    {
+      "createdAt": "2019-09-25T19:01:55Z",
+      "defaultBranch": "master",
+      "description": "Aplus Framework Database Library",
+      "fullName": "aplus-framework/database",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1178,
+      "stargazersCount": 352
+    },
+    {
+      "createdAt": "2019-05-14T03:38:37Z",
+      "defaultBranch": "3.x",
+      "description": "Web Application Firewall (WAF) for PHP.",
+      "fullName": "terrylinooo/shieldon",
+      "isFork": false,
+      "language": "PHP",
+      "size": 24159,
+      "stargazersCount": 867
+    },
+    {
+      "createdAt": "2026-02-07T15:09:50Z",
+      "defaultBranch": "main",
+      "description": "A completely free ITSM tool",
+      "fullName": "edmozley/freeitsm",
+      "isFork": false,
+      "language": "PHP",
+      "size": 211503,
+      "stargazersCount": 149
+    },
+    {
+      "createdAt": "2020-08-25T14:46:17Z",
+      "defaultBranch": "main",
+      "description": "Control how your documents get signed",
+      "fullName": "LibreSign/libresign",
+      "isFork": false,
+      "language": "PHP",
+      "size": 158733,
+      "stargazersCount": 850
+    },
+    {
+      "createdAt": "2015-05-14T20:14:46Z",
+      "defaultBranch": "develop",
+      "description": "WordPress plugin to provide an OpenID Connect Generic client",
+      "fullName": "oidc-wp/openid-connect-generic",
+      "isFork": false,
+      "language": "PHP",
+      "size": 5811,
+      "stargazersCount": 328
+    },
+    {
+      "createdAt": "2015-02-16T06:38:40Z",
+      "defaultBranch": "master",
+      "description": "Free, open-source church management software for people, families, groups, events, attendance, giving, volunteers, and more. No subscription. Your data is yours.",
+      "fullName": "ChurchCRM/CRM",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3259417,
+      "stargazersCount": 1022
+    },
+    {
+      "createdAt": "2018-07-19T13:41:35Z",
+      "defaultBranch": "master",
+      "description": "HAXcms with a PHP backend: build and manage a universe of microsites with HAX, no database required",
+      "fullName": "haxtheweb/haxcms-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 370489,
+      "stargazersCount": 131
+    },
+    {
+      "createdAt": "2018-02-02T14:21:54Z",
+      "defaultBranch": "master",
+      "description": "Datadog PHP Clients",
+      "fullName": "DataDog/dd-trace-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 213663,
+      "stargazersCount": 560
+    },
+    {
+      "createdAt": "2023-10-07T18:12:16Z",
+      "defaultBranch": "master",
+      "description": "Provides a list of fresh, working proxy servers (HTTP, HTTPS, SOCKS4 & SOCKS5) with multiple formats available for download.",
+      "fullName": "vakhov/fresh-proxy-list",
+      "isFork": false,
+      "language": "PHP",
+      "size": 49450496,
+      "stargazersCount": 389
+    },
+    {
+      "createdAt": "2019-09-27T18:08:22Z",
+      "defaultBranch": "main",
+      "description": "The OpenTelemetry PHP Library",
+      "fullName": "open-telemetry/opentelemetry-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 5970,
+      "stargazersCount": 926
+    },
+    {
+      "createdAt": "2015-02-11T06:44:39Z",
+      "defaultBranch": "release_11",
+      "description": "GitHub repository for official ILIAS release branches and development branches (trunk)",
+      "fullName": "ILIAS-eLearning/ILIAS",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3536234,
+      "stargazersCount": 517
+    },
+    {
+      "createdAt": "2020-04-03T04:12:07Z",
+      "defaultBranch": "trunk",
+      "description": "WordPress.org Meta, Git-ified. Synced from git://meta.git.wordpress.org/ This repository is just a mirror of the WordPress Meta subversion repository. Please include a link to a pre-existing ticket on https://meta.trac.wordpress.org/ with every pull request.",
+      "fullName": "WordPress/wordpress.org",
+      "isFork": false,
+      "language": "PHP",
+      "size": 83184,
+      "stargazersCount": 165
+    },
+    {
+      "createdAt": "2019-10-04T12:55:23Z",
+      "defaultBranch": "main",
+      "description": "Rector for TYPO3",
+      "fullName": "sabbelasichon/typo3-rector",
+      "isFork": false,
+      "language": "PHP",
+      "size": 16741,
+      "stargazersCount": 266
+    },
+    {
+      "createdAt": "2022-12-31T03:11:48Z",
+      "defaultBranch": "dev",
+      "description": "Base PHP Framework for Multi Projects",
+      "fullName": "bootgly/bootgly",
+      "isFork": false,
+      "language": "PHP",
+      "size": 25386,
+      "stargazersCount": 296
+    },
+    {
+      "createdAt": "2010-07-30T15:02:17Z",
+      "defaultBranch": "master",
+      "description": "Textile markup language parser for PHP",
+      "fullName": "textile/php-textile",
+      "isFork": false,
+      "language": "PHP",
+      "size": 2173,
+      "stargazersCount": 229
+    },
+    {
+      "createdAt": "2012-12-29T15:58:51Z",
+      "defaultBranch": "master",
+      "description": "HotCRP conference review software",
+      "fullName": "kohler/hotcrp",
+      "isFork": false,
+      "language": "PHP",
+      "size": 67038,
+      "stargazersCount": 446
+    },
+    {
+      "createdAt": "2013-03-29T17:31:19Z",
+      "defaultBranch": "master",
+      "description": "Chamilo is a learning management system focused on ease of use and accessibility",
+      "fullName": "chamilo/chamilo-lms",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1736294,
+      "stargazersCount": 1061
+    },
+    {
+      "createdAt": "2013-12-16T16:43:01Z",
+      "defaultBranch": "trunk",
+      "description": "Security, performance, marketing, and design tools — Jetpack is made by WordPress experts to make WP sites safer and faster, and help you grow your traffic.",
+      "fullName": "Automattic/jetpack",
+      "isFork": false,
+      "language": "PHP",
+      "size": 926697,
+      "stargazersCount": 1862
+    },
+    {
+      "createdAt": "2013-03-01T06:11:56Z",
+      "defaultBranch": "master",
+      "description": "CiviCRM (Core Application and Framework)",
+      "fullName": "civicrm/civicrm-core",
+      "isFork": false,
+      "language": "PHP",
+      "size": 423645,
+      "stargazersCount": 801
+    },
+    {
+      "createdAt": "2021-11-04T22:54:54Z",
+      "defaultBranch": "master",
+      "description": "A simple PHP API extension for DateTime.",
+      "fullName": "CarbonPHP/carbon",
+      "isFork": false,
+      "language": "PHP",
+      "size": 18750,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2013-09-03T19:33:53Z",
+      "defaultBranch": "main",
+      "description": "DOMjudge programming contest jury system",
+      "fullName": "DOMjudge/domjudge",
+      "isFork": false,
+      "language": "PHP",
+      "size": 105989,
+      "stargazersCount": 931
+    },
+    {
+      "createdAt": "2013-08-12T14:00:37Z",
+      "defaultBranch": "develop",
+      "description": "Omeka S is a web publication system for universities, galleries, libraries, archives, and museums. It consists of a local network of independently curated exhibits sharing a collaboratively built pool of items, media, and their metadata.",
+      "fullName": "omeka/omeka-s",
+      "isFork": false,
+      "language": "PHP",
+      "size": 49883,
+      "stargazersCount": 540
+    },
+    {
+      "createdAt": "2016-11-03T12:25:09Z",
+      "defaultBranch": "master",
+      "description": "Laravel error reporting tool",
+      "fullName": "LaraBug/LaraBug",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1662,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2019-01-26T02:03:10Z",
+      "defaultBranch": "main",
+      "description": "Codegen project for our business SDKs",
+      "fullName": "meta/facebook-business-sdk-codegen",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3835,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2019-02-18T23:11:27Z",
+      "defaultBranch": "4.x",
+      "description": "Security-focused Laravel static analyser",
+      "fullName": "psalm/psalm-plugin-laravel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 16628,
+      "stargazersCount": 351
+    },
+    {
+      "createdAt": "2011-03-02T10:02:23Z",
+      "defaultBranch": "main",
+      "description": "The TYPO3 Core - Enterprise Content Management System. Synchronized mirror of https://review.typo3.org/q/project:Packages/TYPO3.CMS",
+      "fullName": "TYPO3/typo3",
+      "isFork": false,
+      "language": "PHP",
+      "size": 692018,
+      "stargazersCount": 1225
+    },
+    {
+      "createdAt": "2024-01-15T12:23:16Z",
+      "defaultBranch": "main",
+      "description": "GitHub Star 收藏资源库，自动同步个人收藏项目。收录 2000+ 个精选开源项目，覆盖开发框架、组件、SDK、模板、API、脚本、工具及各类实用资源，帮助开发者快速发现优质项目。",
+      "fullName": "yutao8/starred",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1153026,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2024-09-25T16:56:14Z",
+      "defaultBranch": "main",
+      "description": "Open-source CRM your AI agents can read and update: companies, people, opportunities, tasks and notes. REST API, self-hosted or cloud.",
+      "fullName": "relaticle/relaticle",
+      "isFork": false,
+      "language": "PHP",
+      "size": 209841,
+      "stargazersCount": 1978
+    },
+    {
+      "createdAt": "2010-08-11T15:34:30Z",
+      "defaultBranch": "master",
+      "description": "Web application for management formal representations of knowledge, like controlled vocabularies, taxonomies, thesauri and glossaries ",
+      "fullName": "tematres/TemaTres-Vocabulary-Server",
+      "isFork": false,
+      "language": "PHP",
+      "size": 20259,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2016-05-12T11:53:59Z",
+      "defaultBranch": "master",
+      "description": "Web based groupware server written in PHP, forum at https://help.egroupware.org/",
+      "fullName": "EGroupware/egroupware",
+      "isFork": false,
+      "language": "PHP",
+      "size": 205922,
+      "stargazersCount": 304
+    },
+    {
+      "createdAt": "2020-12-05T17:39:37Z",
+      "defaultBranch": "main",
+      "description": "The fastest Redis client for PHP. 100× faster cache reads, near-zero bandwidth, no code changes required.",
+      "fullName": "cachewerk/relay",
+      "isFork": false,
+      "language": "PHP",
+      "size": 664,
+      "stargazersCount": 246
+    },
+    {
+      "createdAt": "2025-11-15T13:14:48Z",
+      "defaultBranch": "main",
+      "description": "Private Composer Registry for PHP Teams",
+      "fullName": "pricorephp/pricore",
+      "isFork": false,
+      "language": "PHP",
+      "size": 5404,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2024-08-14T16:54:26Z",
+      "defaultBranch": "main",
+      "description": "Open-source reference platform for core banking software. 61 DDD domains with event sourcing, CQRS and a schema-first GraphQL API: multi-asset accounts, a single balance ledger, exchange, lending, compliance tooling, x402 and MPP machine payments, and a non-custodial wallet backend. Laravel 12 / PHP 8.4. Not a bank.",
+      "fullName": "FinAegis/core-banking-prototype-laravel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 45500,
+      "stargazersCount": 213
+    },
+    {
+      "createdAt": "2022-05-06T00:01:03Z",
+      "defaultBranch": "main",
+      "description": "Allows installing Drupal extensions even if not compatible with installed drupal/core package",
+      "fullName": "mglaman/composer-drupal-lenient",
+      "isFork": false,
+      "language": "PHP",
+      "size": 53,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2026-01-20T01:16:01Z",
+      "defaultBranch": "develop",
+      "description": "Enterprise-grade extensibility meets modern PHP.",
+      "fullName": "marko-php/marko",
+      "isFork": false,
+      "language": "PHP",
+      "size": 19111,
+      "stargazersCount": 436
+    },
+    {
+      "createdAt": "2009-08-04T19:26:15Z",
+      "defaultBranch": "main",
+      "description": "phpMyFAQ - Open Source FAQ web application for PHP 8.4+ and MySQL, PostgreSQL and other databases",
+      "fullName": "thorsten/phpMyFAQ",
+      "isFork": false,
+      "language": "PHP",
+      "size": 93682,
+      "stargazersCount": 625
+    },
+    {
+      "createdAt": "2018-12-29T21:21:27Z",
+      "defaultBranch": "master",
+      "description": "The source code for the Standard Ebooks website.",
+      "fullName": "standardebooks/web",
+      "isFork": false,
+      "language": "PHP",
+      "size": 71276,
+      "stargazersCount": 302
+    },
+    {
+      "createdAt": "2023-08-03T10:10:35Z",
+      "defaultBranch": "main",
+      "description": "Open-source domain registry platform for modern ccTLD, gTLD, brand, and private registry operations.",
+      "fullName": "getnamingo/registry",
+      "isFork": false,
+      "language": "PHP",
+      "size": 24592,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2014-02-04T10:05:10Z",
+      "defaultBranch": "4.x",
+      "description": "farmOS: A web-based farm record keeping application.",
+      "fullName": "farmOS/farmOS",
+      "isFork": false,
+      "language": "PHP",
+      "size": 48217,
+      "stargazersCount": 1402
+    },
+    {
+      "createdAt": "2019-12-19T23:14:42Z",
+      "defaultBranch": "master",
+      "description": "广州电信广东IPTV列表（IGMP/RTP组播地址）",
+      "fullName": "Tzwcard/ChinaTelecom-GuangdongIPTV-RTP-List",
+      "isFork": false,
+      "language": "PHP",
+      "size": 211249,
+      "stargazersCount": 1100
+    },
+    {
+      "createdAt": "2018-12-11T20:32:09Z",
+      "defaultBranch": "master",
+      "description": "🖥️Create an open-source Inventory Management System using CodeIgniter web framework, Php and MySQL. Original source code from an Online Inventory Management Software found on https://codersfolder.com/2018/02/stock-management-system-v2-codeigniter/.",
+      "fullName": "ronknight/InventorySystem",
+      "isFork": false,
+      "language": "PHP",
+      "size": 21539,
+      "stargazersCount": 472
+    },
+    {
+      "createdAt": "2015-01-19T05:36:15Z",
+      "defaultBranch": "develop",
+      "description": "Cacti ™",
+      "fullName": "Cacti/cacti",
+      "isFork": false,
+      "language": "PHP",
+      "size": 460285,
+      "stargazersCount": 1906
+    },
+    {
+      "createdAt": "2021-06-17T15:46:19Z",
+      "defaultBranch": "main",
+      "description": "opentelemetry-php-contrib",
+      "fullName": "open-telemetry/opentelemetry-php-contrib",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3409,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2020-11-19T18:37:37Z",
+      "defaultBranch": "3.24.x",
+      "description": "An event sourcing library, complete with all the essential features,  powered by the reliable Doctrine ecosystem and focused on developer experience.",
+      "fullName": "patchlevel/event-sourcing",
+      "isFork": false,
+      "language": "PHP",
+      "size": 8028,
+      "stargazersCount": 218
+    },
+    {
+      "createdAt": "2015-06-30T21:13:06Z",
+      "defaultBranch": "master",
+      "description": "Official FusionPBX - A full-featured domain based multi-tenant PBX and voice switch for FreeSwitch.",
+      "fullName": "fusionpbx/fusionpbx",
+      "isFork": false,
+      "language": "PHP",
+      "size": 128817,
+      "stargazersCount": 1109
+    },
+    {
+      "createdAt": "2010-08-01T17:19:07Z",
+      "defaultBranch": "master",
+      "description": "PHP Extension interface to the Excel writing/reading library",
+      "fullName": "iliaal/php_excel",
+      "isFork": false,
+      "language": "PHP",
+      "size": 4749,
+      "stargazersCount": 609
+    },
+    {
+      "createdAt": "2018-06-20T14:04:27Z",
+      "defaultBranch": "master",
+      "description": "Use Lazy Blocks plugin to rapidly build custom blocks without ever leaving your WordPress editor",
+      "fullName": "nk-crew/lazy-blocks",
+      "isFork": false,
+      "language": "PHP",
+      "size": 22303,
+      "stargazersCount": 338
+    },
+    {
+      "createdAt": "2017-07-25T23:01:15Z",
+      "defaultBranch": "development",
+      "description": "A PHP script / API endpoint that will generate the Roman Catholic liturgical calendar for any given year, calculating the mobile festivities and the precedence of solemnities, feasts, memorials...",
+      "fullName": "Liturgical-Calendar/LiturgicalCalendarAPI",
+      "isFork": false,
+      "language": "PHP",
+      "size": 171195,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2012-02-11T11:17:05Z",
+      "defaultBranch": "master",
+      "description": "Database viewer for TrinityCore based on aowow by @LordJZ, based on the JS-Engine of that one database website for World of Warcraft",
+      "fullName": "Sarjuuk/aowow",
+      "isFork": false,
+      "language": "PHP",
+      "size": 169524,
+      "stargazersCount": 233
+    },
+    {
+      "createdAt": "2023-11-22T20:05:49Z",
+      "defaultBranch": "main",
+      "description": "This script is designed to retrieve configuration details for various VPN protocols (VLESS, VMess, Shadowsocks, and Trojan) from a list of Telegram channel URLs provided within the script. It uses cURL to fetch content and regular expressions to extract the configurations.",
+      "fullName": "MhdiTaheri/V2rayCollector",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1010201,
+      "stargazersCount": 326
+    }
+  ]
+}

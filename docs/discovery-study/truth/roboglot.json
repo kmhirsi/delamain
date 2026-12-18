@@ -1,0 +1,61 @@
+{
+  "repo": "roboglot",
+  "head": "20f42ec",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Command-line tool",
+    "devices": ["Terminal on a PC", "Server or container"],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Python package", "Command"],
+    "languages": ["Python"],
+    "about": "Roboglot is a Python command-line tool and MCP server that lets people (and robots) give goals in plain words to LLM-piloted robots, with per-robot adapters, team mode and signed robot passports.",
+    "evidence": {
+      "kind": ["README.md", "pyproject.toml", "roboglot/cli.py"],
+      "devices": [
+        "README.md",
+        "bridge/jetson/roboglot-jetson-hostd.service",
+        "bridge/open_duck/roboglot-duck-bridge.service",
+        "roboglot/mcp_server.py"
+      ],
+      "os": ["README.md", ".github/workflows/ci.yml"],
+      "ships": ["pyproject.toml", "README.md", "RELEASING.md"],
+      "languages": ["roboglot/cli.py", "roboglot/__main__.py"]
+    },
+    "notes": "kind: the README opens with talking to robots from a terminal or Claude (`roboglot run --goal ...`); the project.scripts entry roboglot = roboglot.cli:main makes the command the way it is used. A library reading is weaker: no README section introduces it for import. devices: the CLI is run in a terminal; `roboglot serve-mcp` and the robot-side bridge daemons (bridge/*/*.service systemd units, `roboglot onboard` service) are long-running servers, so Server or container is included (a judgement call, the daemons run on the robot's Linux computer). os: README Installation says 'on Windows, macOS or Linux'; ci.yml test matrix runs ubuntu, macos and windows. ships: PyPI package roboglot (README `uv pip install roboglot[...]`, RELEASING.md) plus eight adapter packages on PyPI; the command is `roboglot`. No Dockerfile, no container image, no release binaries. languages: git ls-files has 1472 files; caap/results (146 files, 79 of them .py) is generated run output (LLM-written policies and logs) and docs/examples/lerobot (490 files, 4 .py) are example data, both left out. Of the remaining source files, Python is about 427 .py files; Shell is 2 (bridge/open_duck/install.sh, tests/rosarm_contract/run.sh), under 1%, left out. .glot task files (257) are a task-file data format, not counted. No language within 1 point of 5%."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["roboglot/cli.py", "roboglot/__main__.py"],
+      ["bridge/jetson/roboglot_jetson_hostd.py"],
+      ["bridge/open_duck/roboglot_duck_bridge.py"],
+      ["bridge/open_duck/roboglot_duck_camd.py"],
+      ["bridge/toddlerbot/roboglot_toddlerbot_bridge.py"],
+      ["bridge/alohamini/roboglot_alohamini_host.py"]
+    ],
+    "outside": [
+      ["LLM providers", "Anthropic", "Claude", "OpenAI", "Gemini", "LLM APIs", "provider APIs"],
+      ["Ollama", "vLLM", "llama.cpp", "LM Studio", "local LLM", "OpenRouter"],
+      ["ROS", "ROS 2", "rosbridge", "roslibpy", "WebSocket"],
+      ["ZeroMQ", "zmq", "pyzmq"],
+      ["MQTT", "paho-mqtt", "paho", "team bus"],
+      ["Bluetooth", "BlueZ", "bleak", "D-Bus", "dbus-fast"],
+      ["zeroconf", "mDNS", "LAN discovery"],
+      ["LeRobot", "SO-101", "serial port", "USB serial", "robot hardware"],
+      ["robotd", "mediad", "Microduck", "WebRTC", "JSON-RPC"],
+      ["MCP", "Model Context Protocol", "Claude Desktop"],
+      ["HuggingFace", "policy server", "VLA"]
+    ]
+  }
+}

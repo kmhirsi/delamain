@@ -1,0 +1,62 @@
+{
+  "repo": "desktop",
+  "head": "8d05de1",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Desktop app",
+    "devices": ["Desktop app"],
+    "os": ["macOS", "Windows", "Linux"],
+    "ships": ["Desktop installer"],
+    "languages": ["Rust", "Shell"],
+    "about": "Nimbra, a native, keyboard-driven email client for macOS, Windows and Linux, written in Rust and drawn on the GPU with GPUI.",
+    "evidence": {
+      "kind": ["README.md", "Cargo.toml"],
+      "devices": ["README.md", "src/main.rs"],
+      "os": [
+        "README.md",
+        ".github/workflows/macos.yml",
+        ".github/workflows/windows.yml",
+        ".github/workflows/linux.yml"
+      ],
+      "ships": [
+        "README.md",
+        "scripts/dmg-macos.sh",
+        "scripts/bundle-linux.sh",
+        "scripts/pkgbuild.sh",
+        ".github/workflows/windows.yml",
+        ".github/workflows/linux.yml"
+      ],
+      "languages": ["src/main.rs", "scripts/bundle-linux.sh"]
+    },
+    "notes": "Source files by git ls-files: Rust 186, Shell 23 (scripts/*.sh, linux/wpewebkit/build-deps.sh, .github/vouch/status.sh), Python 4 (scripts/*.py), C 3 (src/print_linux/wpe_print.c, src/webview/wpe/*.c), JS 2 (src/print_linux/measure.js, src/webview/dark_mail.js) = 218 files. Rust 85.3%, Shell 10.6% (counted), Python 1.8%, C 1.4%, JS 0.9% left out; none within 1 point of 5%. patches/*.patch, locales/*.ftl, svg, png, md not counted. Install section: Nimbra.dmg / brew cask, Nimbra-Setup.exe, .deb, .rpm, Arch repo, AppImage, tarball; the .deb, .rpm and AppImage are Linux builds of a Desktop app so they count as Desktop installer. src/bin/nimbra-mcp.rs is the assistants' helper, not a shipped command. Not published to crates.io (nimbra-core is a git dependency)."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Other",
+    "styling": ["platform widgets", "none"],
+    "themes": "more than two",
+    "tokens": ["src/theme.rs"]
+  },
+  "arch": {
+    "entries": [["src/main.rs"], ["src/bin/nimbra-mcp.rs"]],
+    "outside": [
+      ["IMAP", "IMAP server", "mail server", "mail servers", "IMAP and SMTP"],
+      ["SMTP", "SMTP server", "IMAP and SMTP"],
+      ["JMAP", "JMAP server", "Fastmail"],
+      ["Gmail API", "Gmail", "Google"],
+      ["Microsoft", "Microsoft OAuth", "Outlook", "XOAUTH2"],
+      ["Keychain", "keyring", "Credential Manager", "system keychain", "Secret Service"],
+      ["Anthropic", "Claude", "Anthropic API"],
+      ["OpenAI", "OpenAI-compatible", "OpenRouter"],
+      ["MCP", "assistants", "MCP client", "nimbra-mcp"],
+      ["PostHog", "usage counts", "telemetry", "launch count"],
+      ["GitHub releases", "GitHub", "update server", "updates", "nimbra.me"],
+      ["nimbra-core", "core", "mail engine"]
+    ]
+  }
+}
