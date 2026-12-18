@@ -1,6 +1,6 @@
 # Study: a codebase map from many cheap runs
 
-December 2026. Plan and bar: [plan-cheap-map-swarm.md](../discovery-study/plan-cheap-map-swarm.md). Held-out result: [e-score.md](../discovery-study/e-score.md).
+December 2026. Plan and bar: [plan-cheap-map-swarm.md](../discovery-study/plan-cheap-map-swarm.md). Held-out result: [e-score.md](../discovery-study/e-score.md). Full paper, with related work: [DISCOVERY-PAPER.md](../DISCOVERY-PAPER.md) §8 and §9.
 
 ## Conclusions
 
