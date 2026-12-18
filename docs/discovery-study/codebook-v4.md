@@ -32,10 +32,12 @@ Rules state what a field means, not how a script finds it. Where the meaning lea
 | stack    | One value per UI                                                                                                                                   | follows the ui set                                        |
 | styling  | Terminal colours only when the code sets colours; styling is of the screens when there are screens                                                 | #2 (gograph), #3 (usb-rea)                                |
 | UX class | The class is of the screen UI                                                                                                                      | follows the ui set                                        |
+| UX class | No change: a start command that needs a tool the host lacks is web-needs-other, as the Host line already says                                      | spot-check item 9 (fastapi-template: Bun)                 |
+| tokens   | A settings file counts when it is where the screens' named colours are defined with their defaults                                                 | spot-check item 7 (flameshot, owner ruling)               |
 | UX Walk  | Every screen UI is walked and shown; the walk may change the app inside its container to get past a login, and records the change                  | owner rulings on the login wall and on mirroir-mcp; #441  |
 | UX Host  | A container walk is named; the class is still read on the host                                                                                     | `docs/container-walk/` (feat/container-walk)              |
 
-Not changed, waiting on the owner: spot-check item 7 (flameshot tokens: is `src/config/confighandler.cpp`'s `uiColor` a token file) and item 9 (fastapi-template class: web-needs-other or web). Rows #24, #26 to #30 were arm errors against rules v3 already had, so they change nothing here.
+Spot-check items 7 and 9 are settled. Item 7 (flameshot tokens): `src/utils/confighandler.cpp`, which defines `uiColor` and `contrastUiColor` with their defaults, is a token file (owner ruling). Item 9 (fastapi-template class): web-needs-other. The root `dev` script is `bun run --filter frontend dev` and the host has no Bun, so the start command fails before any page renders; the rules already gave this, so the owner left it to them. Rows #24, #26 to #30 were arm errors against rules v3 already had, so they change nothing here.
 
 ## Passport
 
@@ -120,7 +122,7 @@ Scored only on repos whose truth ui is not empty.
 
 **tokens** (set of repo paths).
 
-- Rule: the files that define the named colours the screens use: CSS custom properties, a theme or colour file, a Tailwind theme. Empty if colours are only written inline, or with no screens.
+- Rule: the files that define the named colours the screens use: CSS custom properties, a theme or colour file, a Tailwind theme, or a settings file where those colours are defined with their defaults (a desktop app's config handler). Empty if colours are only written inline, or with no screens.
 - Score: 1 if the answer names at least one truth file and no path that does not exist, or both are empty, else 0. Not scored where truth ui has no screen.
 
 ## Arch
