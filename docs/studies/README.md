@@ -2,6 +2,8 @@
 
 What Delamain learned by measuring, conclusions first. Each page links the raw files it rests on.
 
+The full write-up of the discovery and cheap-map studies, with method, deviations, threats, related work and cost, is the paper: [DISCOVERY-PAPER.md](../DISCOVERY-PAPER.md).
+
 | Study                                         | Question                                                                  | Answer                                                                                                          |
 | --------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | [Discovery benchmark](discovery-benchmark.md) | Should Delamain read a repo with its scripts or a model, and which model? | Models beat the scripts. Sonnet for Passport, Haiku for UI; no arm reaches 0.90. Only Opus passed the map gate. |
