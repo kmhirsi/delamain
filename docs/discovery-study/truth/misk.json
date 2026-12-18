@@ -1,0 +1,57 @@
+{
+  "repo": "misk",
+  "head": "2d64679",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Library",
+    "devices": [],
+    "os": ["Any system the runtime supports"],
+    "ships": ["Maven package"],
+    "languages": ["Kotlin"],
+    "about": "Misk (Microservice Container in Kotlin), Cash App's open source microservice container and set of Kotlin and Java libraries for serving endpoints, persistence, queueing, clustering and more.",
+    "evidence": {
+      "kind": ["README.md", "settings.gradle.kts"],
+      "os": [".github/workflows/Build.yml"],
+      "ships": [".github/workflows/Build.yml", "build.gradle.kts"],
+      "languages": ["misk/src/main/kotlin/misk/MiskApplication.kt", "AGENTS.md"]
+    },
+    "notes": "kind: the README introduces Misk as a microservice container (a framework that services import); the samples/ services are examples, not the deliverable. devices empty (library). os: the only signs are CI on ubuntu-latest, on a JVM runtime, so 'Any system the runtime supports' (Single system rule). ships: publishMiskToMavenCentral and publishWispToMavenCentral in the Publish job of Build.yml (README badge: maven-central); no command or image is pushed. languages: tracked files not under a cache/ vendored folder: 1943 source files (kt, java, ts, tsx, js, sh). Kotlin 1809 (93%); Java 29 (1.5%); TypeScript 86 incl. configs (4.4% of 1943, within 1 point of 5%, close, left out; they are the misk-admin web-actions and tabs frontends, tab files under misk-admin/web/tabs/database/src); JavaScript and Shell under 1% each. Vendored turbo, stimulus and tailwind copies under misk-hotwire and misk-tailwind cache/ folders excluded."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": [],
+    "notes": "A library with no screens of its own as its deliverable. It does include an optional admin dashboard (misk-admin, misk-tailwind with kotlinx.html, Tailwind and Hotwire) that services embed, which is a secondary feature. If a reader counts that, ui is screen, stack Other or HTML, styling Tailwind."
+  },
+  "arch": {
+    "entries": [
+      ["misk/src/main/kotlin/misk/MiskApplication.kt"],
+      ["samples/exemplar/src/main/kotlin/com/squareup/exemplar/ExemplarService.kt"],
+      ["samples/exemplarchat/src/main/kotlin/com/squareup/chat/ChatService.kt"],
+      ["misk-jdbc/src/main/kotlin/misk/jdbc/SchemaMigratorRunner.kt"]
+    ],
+    "outside": [
+      ["MySQL", "JDBC", "relational database", "SQL database", "Hibernate", "jOOQ", "SqlDelight"],
+      ["Vitess"],
+      ["Redis", "Jedis", "Lettuce"],
+      ["DynamoDB", "AWS"],
+      ["SQS", "AWS"],
+      ["S3", "AWS"],
+      ["Spanner", "Google Cloud", "GCP"],
+      ["Datadog"],
+      ["Prometheus"],
+      ["OpenTelemetry"],
+      ["LaunchDarkly", "feature flags"],
+      ["Slack"],
+      ["HTTP clients", "OkHttp", "Retrofit", "HTTP", "gRPC"]
+    ]
+  },
+  "archNotes": "Entries: MiskApplication.kt is the library root (the class services start); ExemplarService.kt and ChatService.kt each hold a fun main in a sample service; SchemaMigratorRunner.kt holds fun main for the schema migrator. Outside, from gradle/libs.versions.toml and module folders: aws1/aws2 dynamodb, sqs, s3 (misk-aws, misk-aws2-*), jedis (misk-redis), gcpSpanner (misk-gcp), jetty, okHttp, prometheus, openTelemetry, datadog (misk-datadog), misk-launchdarkly, misk-slack, misk-vitess, misk-jdbc and misk-hibernate (MySQL, started as a service in Build.yml along with redis). Names overlap by design (AWS for three systems)."
+}

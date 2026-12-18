@@ -9,11 +9,12 @@ export function walkFailed(walk) {
   if (!walk || walk.ok) {
     return null;
   }
-  return {
-    tone: 'red',
-    title: 'The walk of the app did not finish.',
-    text: walk.reason ?? 'It stopped without saying why. Walk the app again.',
-  };
+  const reason = walk.reason ?? 'It stopped without saying why. Walk the app again.';
+  const text = [reason, walk.next].filter(Boolean).join(' ');
+  if (walk.kind && walk.kind !== 'Web app' && !walk.app) {
+    return { tone: 'amber', title: `No web app to walk: this repo is a ${walk.kind.toLowerCase()}.`, text };
+  }
+  return { tone: 'red', title: 'The walk of the app did not finish.', text };
 }
 
 export function walkNotes(walk) {

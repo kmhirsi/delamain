@@ -1,0 +1,39 @@
+{
+  "repo": "fastapi-template",
+  "head": "a79cf1c",
+  "written": "2026-12-17",
+  "stratum": "dev",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser", "Server or container"],
+    "os": ["Any system with a web browser"],
+    "ships": [],
+    "languages": ["TypeScript", "Python", "Shell"],
+    "about": "A full-stack template with a FastAPI backend, PostgreSQL and a React frontend, deployed with Docker Compose.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["deployment.md", "compose.yml"],
+      "languages": ["backend/app/main.py", "frontend/src/main.tsx", "scripts"]
+    },
+    "notes": "Generated frontend/src/client files and tool configs not counted; Shell about 6%."
+  },
+  "ux": {
+    "class": "web-needs-database",
+    "run": "2026-12-17 fresh copy, installs ok (uv sync, backend pip, npm), start uv run bash scripts/prestart.sh && uv run fastapi dev in backend: prestart ran alembic upgrade head and waited on PostgreSQL until the 257 s limit; nothing answered on :8000. development.md starts with docker compose up -d db mailpit."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "React",
+    "styling": "Tailwind",
+    "themes": "light and dark",
+    "tokens": ["frontend/src/index.css"]
+  },
+  "arch": {
+    "entries": [["backend/app/main.py"], ["frontend/src/main.tsx"]],
+    "outside": [
+      ["PostgreSQL", "Postgres", "psycopg"],
+      ["SMTP", "email", "emails"],
+      ["Sentry", "sentry-sdk"]
+    ]
+  }
+}

@@ -78,6 +78,7 @@ export const PACKS = [
     id: 'python',
     name: 'Python',
     languages: ['Python'],
+    companions: ['HTML', 'CSS'],
     verified: true,
     checks: {
       format: 'python -m ruff format --check .',

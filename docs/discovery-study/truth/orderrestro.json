@@ -1,0 +1,77 @@
+{
+  "repo": "orderrestro",
+  "head": "127e725",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser", "Server or container", "Android phone or tablet", "Desktop app"],
+    "os": ["Linux", "Windows", "macOS"],
+    "ships": ["Container image", "Release binary", "Android app", "Desktop installer"],
+    "languages": ["TypeScript", "JavaScript"],
+    "about": "OrderRestro, a free self-hosted restaurant POS and management system (billing, tables, kitchen display, inventory, staff, accounting) with a NestJS backend, a Next.js web app, an Android app and a Windows client.",
+    "evidence": {
+      "kind": ["README.md", "apps/web/package.json"],
+      "devices": ["README.md", "docker-compose.yml", "mobile/capacitor.config.json", "windows/msix/README.md"],
+      "os": [
+        "README.md",
+        "mobile/android/app/src/main/AndroidManifest.xml",
+        "windows/msix/README.md",
+        "packaging/deb/build.sh"
+      ],
+      "ships": [
+        ".github/workflows/docker-publish.yml",
+        ".github/workflows/deb.yml",
+        ".github/workflows/mobile.yml",
+        ".github/workflows/windows-msix.yml"
+      ],
+      "languages": ["apps/backend/src/main.ts", "apps/web/app/layout.tsx"]
+    },
+    "notes": "README introduces the self-hosted POS server with its browser UI first (back office, tills, kitchen display), then the Android phone app (Google Play, Capacitor in mobile/) and the Windows MSIX wrapper (Microsoft Store), so kind is Web app by the tie-break; the other deliverables supply devices, os and ships. HARD: os for a Web app with named systems: README names Ubuntu/Debian, Linux/macOS/WSL2 with Docker, Windows 10/11 and Android, so those are listed (Android counted because the repo builds an Android app); 'Any system with a web browser' left out. Ships: Container image (ghcr.io images pushed by docker-publish.yml), Release binary (.deb files attached to GitHub releases by deb.yml, not a command-line tool), Android app (Google Play per README; mobile.yml builds the signed .aab), Desktop installer (MSIX, Microsoft Store). Languages by git ls-files (.d.ts, SQL, JSON, CSS, markdown left out), 1221 source files with website-kit/templates, 1110 without: TypeScript 1067 (87%) or 1006 (91%); JavaScript 132 (10.8%) or 82 (7.4%, mjs, cjs and js in mobile/www, tests, scripts); Shell 10 (under 1%), Python 5, Java 6, Swift 1 are well below 5%. Nothing is within 1 point of 5% either way. Author review: Android dropped from os (codebook: Android and iOS count only for mobile apps)."
+  },
+  "ux": {
+    "class": "web",
+    "run": "Pending truth run",
+    "uxStart": {
+      "command": "pnpm dev",
+      "cwd": ".",
+      "url": "http://localhost:3000/"
+    },
+    "notes": "README local development: pnpm install, docker compose up -d postgres, copy apps/backend/.env.example to apps/backend/.env (DATABASE_URL, JWT_SECRET), build @nodedr-restaurant/types, prisma migrate dev and db seed, then pnpm dev (Turborepo runs backend on :4001 and web). README says web on :1995, but apps/web 'dev' is plain next dev (default :3000); the truth run should check which. Needs PostgreSQL, env secrets, first-run setup token at /signup and a login; the first blocker is found by running, so the class is left to the run. Docker is not on the study host."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Next.js",
+    "styling": "Tailwind",
+    "themes": "light and dark",
+    "tokens": ["apps/web/app/globals.css"]
+  },
+  "arch": {
+    "entries": [
+      ["apps/backend/src/main.ts"],
+      ["apps/web/app/layout.tsx", "apps/web/app/page.tsx"],
+      ["mobile/android/app/src/main/java/com/nodedr/orderrestro/MainActivity.java"],
+      ["updater/server.js"]
+    ],
+    "outside": [
+      ["PostgreSQL", "Postgres", "Prisma", "database"],
+      ["SMTP", "nodemailer", "email"],
+      [
+        "Stripe",
+        "Razorpay",
+        "Mollie",
+        "Xendit",
+        "payment gateways",
+        "payment gateway",
+        "Cashfree",
+        "Mercado Pago",
+        "Midtrans"
+      ],
+      ["OpenAI", "Gemini", "AI", "AI provider"],
+      ["S3", "S3-compatible", "AWS S3", "object storage", "backup storage"],
+      ["Docker", "Docker socket", "updater"],
+      ["USB printer", "ESC/POS", "thermal printer", "printer"],
+      ["webhook", "webhooks"]
+    ]
+  }
+}

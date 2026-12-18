@@ -22,7 +22,12 @@ const GATE_NAMES = {
   coverage: 'Coverage',
   security: 'Security',
 };
-const PROOF = { ci: 'Tested in CI', declared: 'Declared in a file', inferred: 'Inferred from a file' };
+const PROOF = {
+  ci: 'Tested in CI',
+  declared: 'Declared in a file',
+  inferred: 'Inferred from a file',
+  model: 'Read by a model',
+};
 const STARTERS = {
   fresh: ['What is Delamain?', 'How do I start with this repo?', 'Take me on a tour'],
   known: ['What should I do next?', 'What is going on right now?', 'Explain this repo', 'Take me on a tour'],
@@ -42,6 +47,7 @@ const state = {
   model: null,
   passport: null,
   passportError: null,
+  reading: { busy: false, error: null },
   head: undefined,
   drafts: null,
   asked: false,
@@ -104,6 +110,30 @@ function read(model) {
       },
     );
   }
+}
+
+async function readWithModel() {
+  if (state.reading.busy) {
+    return;
+  }
+  state.reading = { busy: true, error: null };
+  redraw();
+  try {
+    const response = await fetch('/passport/model', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      throw new Error(refusalWords(body.error));
+    }
+    state.passport = body;
+    state.reading = { busy: false, error: null };
+  } catch (error) {
+    state.reading = { busy: false, error: failureOf(error) };
+  }
+  redraw();
 }
 
 async function send(text) {
@@ -308,6 +338,41 @@ function passLine() {
   );
 }
 
+const money = (usd) => `${(usd ?? 0).toFixed(2)}`;
+
+function readingBlock(passport) {
+  const { busy, error } = state.reading;
+  const own = !viewedBranch(state.model?.webui?.head).query;
+  const { model } = passport;
+  const button = h(
+    'button',
+    { type: 'button', class: model ? 'ghost' : 'primary', disabled: busy || !own ? '' : null },
+    busy ? 'Reading…' : model ? 'Read again' : 'Read with a model',
+  );
+  button.addEventListener('click', () => void readWithModel());
+  const words = model
+    ? `Kind, places, systems and packages were read by a ${model.model.replace('tier', 'Tier ')} model on ${model.at?.slice(0, 10) ?? 'an earlier day'}, for ${money(model.costUsd)}. The script alone read: ${model.scriptKind}.`
+    : "Read by Delamain's script from the repo's files, free. A model reads the repo by the Passport rules (a command that starts a web page is a Web app, a docs site is not the product); it runs a Tier 2 agent for a few minutes and costs money, shown after.";
+  return [
+    model && !model.fresh
+      ? h(
+          'p',
+          { class: 'banner', 'data-tone': 'amber', role: 'note' },
+          `The model read commit ${model.sha?.slice(0, 7) ?? 'unknown'}, not the commit checked out now. Read again if the repo changed what it is.`,
+        )
+      : null,
+    h('div', { class: 'home-reading' }, h('p', { class: 'home-source' }, words), own ? button : null),
+    busy
+      ? h(
+          'p',
+          { class: 'banner', 'data-size': 'line', 'data-tone': 'blue', role: 'status' },
+          'A model is reading the repo. This takes a few minutes.',
+        )
+      : null,
+    error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, `The model reading failed: ${error}`) : null,
+  ];
+}
+
 const fact = (label, value) =>
   value === null || value === undefined || value === ''
     ? null
@@ -357,6 +422,7 @@ function passportPanel() {
     ),
     passport.about ? h('p', { class: 'home-about' }, passport.about) : null,
     passport.aboutSource ? h('p', { class: 'home-source' }, `From ${passport.aboutSource}`) : null,
+    ...readingBlock(passport),
     h('h3', {}, 'Where it runs'),
     rows.length > 0 ? h('dl', {}, ...rows) : h('p', { class: 'home-source' }, 'No file of the repo names a target.'),
     h(

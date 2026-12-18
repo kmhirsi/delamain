@@ -1,0 +1,59 @@
+{
+  "repo": "claude-plugins",
+  "head": "3f6758c",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": ["Codebase", "Web app"],
+    "devices": ["Browser"],
+    "os": ["Any system the runtime supports", "Any system with a web browser"],
+    "ships": [],
+    "languages": ["JavaScript", "Shell"],
+    "about": "A marketplace catalog of 37 Claude Code plugins and MCP servers from 2389 Research, with the Node.js scripts that generate its skills.2389.ai website and check that each entry installs.",
+    "evidence": {
+      "kind": ["README.md", ".claude-plugin/marketplace.json", "CLAUDE.md"],
+      "devices": ["docs/index.html", ".github/workflows/generate-site.yml"],
+      "ships": ["package.json"],
+      "languages": ["scripts/generate-site.js", "scripts/split-to-repos.sh", "scripts/update-marketplace-sources.sh"]
+    },
+    "readings": {
+      "Codebase": {
+        "devices": [],
+        "os": ["Any system the runtime supports"],
+        "ships": []
+      },
+      "Web app": {
+        "devices": ["Browser"],
+        "os": ["Any system with a web browser"],
+        "ships": []
+      }
+    }
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "HTML",
+    "styling": "plain CSS",
+    "themes": "light only",
+    "tokens": ["docs/style.css"]
+  },
+  "arch": {
+    "entries": [
+      ["scripts/generate-site.js"],
+      ["scripts/check-plugin-installs.js"],
+      ["scripts/generate-og-images.js"],
+      ["scripts/animations/render.js"]
+    ],
+    "outside": [
+      ["GitHub", "gh", "gh api", "GitHub API", "GraphQL"],
+      ["git"],
+      ["npx skills", "skills CLI", "vercel-labs/skills", "npx"],
+      ["Chrome", "headless Chrome"],
+      ["ffmpeg"]
+    ]
+  },
+  "notes": "Kind is a real tie: the README introduces a plugin marketplace catalog (a /plugin marketplace add source plus a skills.2389.ai browse site) with no single main program; truth takes Codebase or Web app (the site is static HTML generated into docs/ and served from there, docs/CNAME). Class follows the first kind (Codebase, none); had the Web app reading been first, the static site docs/index.html would be class web. Languages: 25 source files (JavaScript 23, Shell 2; scripts/*.js, scripts/lib, scripts/animations js, tests/*.js). Shell 8% (scripts/split-to-repos.sh, scripts/update-marketplace-sources.sh); neither is within 1 point of 5%. Generated docs/**/*.html and the 37 .mp4 are not source. ships: package.json has no publish config and no workflow publishes; the repo's plugins live in other repos. ui: the generated site (docs/index.html, docs/style.css, built by scripts/generate-site.js) is static HTML with plain CSS and one fixed light look (--paper #faf9f6), no prefers-color-scheme rule; tokens are the :root custom properties in docs/style.css. arch outside: execFileSync('gh', ['api', ...]) and graphql in scripts/generate-site.js; git log in generate-site.js and git clone in scripts/check-plugin-installs.js; spawnSync npx -y skills add in check-plugin-installs.js; headless Chrome (CHROME_BIN) and ffmpeg in scripts/animations/render.js. The generated pages also link Google Fonts, cdnjs three.js and tinylytics analytics; those are page-time loads, not listed. Hard: kind (marketplace catalog vs site)."
+}

@@ -1,0 +1,67 @@
+{
+  "repo": "OpenROM",
+  "head": "640d9fc",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": ["Desktop app", "Command-line tool"],
+    "devices": ["Desktop app", "Terminal on a PC"],
+    "os": ["Windows", "Linux", "macOS"],
+    "ships": ["Desktop installer", "Release binary", "Command"],
+    "languages": ["Dart", "C++"],
+    "about": "OpenROM is a retro gaming toolkit that converts, patches, compresses, cleans and audits ROM files, with a Flutter desktop GUI over a C++ core library and a headless CLI.",
+    "evidence": {
+      "kind": ["README.md", "gui/lib/main.dart", "core/src/cli.cpp"],
+      "devices": ["gui/lib/main.dart", "core/src/cli.cpp"],
+      "os": ["README.md", ".github/workflows/Release.yml"],
+      "ships": [
+        "README.md",
+        ".github/workflows/Release.yml",
+        ".github/workflows/winget.yml",
+        ".github/workflows/Flatpak.yml"
+      ],
+      "languages": ["gui/lib/main.dart", "core/src/cli.cpp"]
+    },
+    "readings": {
+      "Desktop app": {
+        "devices": ["Desktop app"],
+        "os": ["Windows", "Linux", "macOS"],
+        "ships": ["Desktop installer"]
+      },
+      "Command-line tool": {
+        "devices": ["Terminal on a PC"],
+        "os": ["Windows", "Linux", "macOS"],
+        "ships": ["Release binary", "Command"]
+      }
+    },
+    "notes": "Tie: the README intro names a Flutter desktop UI and a full headless CLI together, and every release carries both (GUI and the openrom CLI, plus Core CLI ZIPs). Languages by git ls-files after leaving out core/third_party (vendored bz2, miniz, nlohmann), generated l10n app_localizations*.dart and generated_plugin_registrant files: 198 source files, Dart 106 (53.5%), C++ 80 (40.4%, .cpp .cc .h; includes Flutter runner boilerplate under gui/windows and gui/linux), Shell 6 (3.0%), Swift 3 (1.5%), PowerShell, Python, Batch 1 each. Shell at 3.0% is not within 1 point of 5%. ships: README lists Windows installer (.exe, NSIS), portable zip, AppImage, DMG, Core CLI ZIP, winget and chocolatey and flatpak workflows; no registry package or container image."
+  },
+  "ux": {
+    "class": "screen-capture",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Flutter",
+    "styling": "platform widgets",
+    "themes": "more than two",
+    "tokens": [
+      "gui/themes/default.json",
+      "gui/themes/cyberpunk.json",
+      "gui/lib/models/theme_config.dart",
+      "gui/lib/services/theme_service.dart"
+    ]
+  },
+  "arch": {
+    "entries": [["gui/lib/main.dart"], ["core/src/cli.cpp"]],
+    "outside": [
+      ["chdman", "CHD"],
+      ["7-Zip", "7z", "7zz"],
+      ["maxcso"],
+      ["Hasheous", "hasheous.org"],
+      ["RetroAchievements", "retroachievements.org"],
+      ["GitHub", "api.github.com", "GitHub Releases"],
+      ["plugin store", "openrom-store", "SourceForge", "marketplace", "store"]
+    ]
+  }
+}

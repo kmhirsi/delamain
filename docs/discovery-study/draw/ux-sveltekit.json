@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "sveltekit", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:37:35.972Z",
+  "rows": [
+    {
+      "createdAt": "2026-03-26T13:39:22Z",
+      "defaultBranch": "main",
+      "description": "Project Management for the agent era",
+      "fullName": "PerpetualSoftware/pad",
+      "isFork": false,
+      "language": "Go",
+      "size": 55747,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2026-02-22T11:25:15Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted community platform: Forum + Chat + Voice + P2P + Whiteboard + Homepage Builder. One server, one community, forever. AGPL-3.0.",
+      "fullName": "Pokled/nodyx",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 66015,
+      "stargazersCount": 139
+    },
+    {
+      "createdAt": "2023-11-01T17:55:01Z",
+      "defaultBranch": "main",
+      "description": "AI-native Customer Education Platform that helps companies teach, train and certify customers and partners.",
+      "fullName": "classroomio/classroomio",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 515376,
+      "stargazersCount": 1760
+    },
+    {
+      "createdAt": "2017-06-19T21:28:08Z",
+      "defaultBranch": "main",
+      "description": "Syntax Podcast Website",
+      "fullName": "syntaxfm/website",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 233128,
+      "stargazersCount": 1216
+    },
+    {
+      "createdAt": "2026-06-28T20:51:09Z",
+      "defaultBranch": "main",
+      "description": "Sesión Cloud 2026: Agenda Inteligente, Facturación y Videollamadas con IA para Psicólogos",
+      "fullName": "fahad-hamid/psique-workflow-clinic",
+      "isFork": false,
+      "language": "HTML",
+      "size": 2832,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2026-06-28T21:01:29Z",
+      "defaultBranch": "main",
+      "description": "Best Self-Hosted Multi-User Music Acquisition 2026",
+      "fullName": "22004251-tech/dashdeck-harmonized-imports",
+      "isFork": false,
+      "language": "HTML",
+      "size": 3266,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2026-06-28T20:08:39Z",
+      "defaultBranch": "main",
+      "description": "Best Minimalist AI Art Gallery Browser 2026",
+      "fullName": "kaiqueholanda147-code/kurovault",
+      "isFork": false,
+      "language": "HTML",
+      "size": 3712,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2025-03-06T23:18:39Z",
+      "defaultBranch": "main",
+      "description": "An LLM benchmark for Svelte 5 based on the OpenAI methodology from OpenAIs paper \"Evaluating Large Language Models Trained on Code\".",
+      "fullName": "khromov/svelte-bench",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 31062,
+      "stargazersCount": 194
+    },
+    {
+      "createdAt": "2019-10-08T07:24:43Z",
+      "defaultBranch": "go",
+      "description": "Open-source headless SvelteKit storefront for 26 commerce backends — Medusa, Shopify, Saleor, Vendure, WooCommerce, Litekart and more — plus GoCommerce via an early connector.",
+      "fullName": "itswadesh/svelte-commerce",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 87467,
+      "stargazersCount": 1837
+    },
+    {
+      "createdAt": "2021-05-07T12:37:38Z",
+      "defaultBranch": "main",
+      "description": "Accessible Svelte components, attachments, and Markdown tools for interactive apps and documentation.",
+      "fullName": "janosh/svelte-widgets",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 8255,
+      "stargazersCount": 389
+    },
+    {
+      "createdAt": "2026-09-21T11:33:04Z",
+      "defaultBranch": "main",
+      "description": "Click any element in your running app, edit it visually, and Feega writes the change to your code. Free and open source.",
+      "fullName": "andreabuttarelli/feega",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 427147,
+      "stargazersCount": 162
+    },
+    {
+      "createdAt": "2025-02-18T17:10:03Z",
+      "defaultBranch": "main",
+      "description": "tiktok like interface for discovering github repos",
+      "fullName": "BlackShoreTech/gittok.dev",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4576,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2025-06-23T21:17:54Z",
+      "defaultBranch": "main",
+      "description": "全球音游街机地图 | The global rhythm game map.",
+      "fullName": "Naptie/nearcade",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 133809,
+      "stargazersCount": 187
+    },
+    {
+      "createdAt": "2026-04-09T14:11:57Z",
+      "defaultBranch": "main",
+      "description": "用于生成《明日方舟：终末地》游戏世界观中各机构签发的文档的工具",
+      "fullName": "Naptie/endfield-docmaker",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 84253,
+      "stargazersCount": 135
+    },
+    {
+      "createdAt": "2026-03-06T21:09:08Z",
+      "defaultBranch": "main",
+      "description": "Open-source, self-hosted logs and traces with full-text search directly on S3-compatible object storage.",
+      "fullName": "rootprint/rootprint",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 7733,
+      "stargazersCount": 453
+    },
+    {
+      "createdAt": "2026-09-17T02:39:56Z",
+      "defaultBranch": "main",
+      "description": "Open source alternative for Grok Bot/Muse/Dots + Codex/Claude/Antigravity GUI. Preserve better UI/UX and higher performance",
+      "fullName": "Blackman99/deskfolk",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 463836,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-01-20T05:21:25Z",
+      "defaultBranch": "main",
+      "description": "Utsuwa is an open-source alternative to Grok Companion. This is a platform where you can have a virtual AI waifu that learns and grows with you, bundled with optional mechanics inspired by Japanese dating sim games. ",
+      "fullName": "JuiceBoxxGames/utsuwa",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 131765,
+      "stargazersCount": 172
+    },
+    {
+      "createdAt": "2026-03-15T23:04:41Z",
+      "defaultBranch": "main",
+      "description": "Javinizer written in Go and Svelte. This is a modern replacement for the original Javinizer. (NSFW) Organize your local Japanese Adult Video (JAV) library.",
+      "fullName": "javinizer/javinizer-go",
+      "isFork": false,
+      "language": "Go",
+      "size": 26128,
+      "stargazersCount": 213
+    },
+    {
+      "createdAt": "2021-12-14T09:34:10Z",
+      "defaultBranch": "master",
+      "description": "i18n for SvelteKit and Svelte 5: runes, typed keys, pluggable message formats, translated pathnames.",
+      "fullName": "sveltekit-i18n/lib",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3529,
+      "stargazersCount": 578
+    },
+    {
+      "createdAt": "2021-07-13T15:34:05Z",
+      "defaultBranch": "main",
+      "description": "Svelte Meta Tags provides components designed to help you manage SEO for Svelte projects.",
+      "fullName": "oekazuma/svelte-meta-tags",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 9173,
+      "stargazersCount": 683
+    },
+    {
+      "createdAt": "2025-02-21T02:38:20Z",
+      "defaultBranch": "main",
+      "description": "Framer Motion for Svelte 5. Declarative motion.<tag> components with AnimatePresence exit animations, gestures (hover, tap, drag, focus, in-view), variants, FLIP layout animations, shared-layout transitions, spring physics, and scroll-linked motion values. The drop-in Framer Motion alternative for Svelte and SvelteKit.",
+      "fullName": "humanspeak/svelte-motion",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 14017,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2025-01-03T00:24:46Z",
+      "defaultBranch": "main",
+      "description": "📜 A performant virtual list/scrolling component for Svelte applications - efficiently render large scrollable lists with minimal memory usage",
+      "fullName": "humanspeak/svelte-virtual-list",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 7354,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2024-10-29T22:38:46Z",
+      "defaultBranch": "main",
+      "description": "📝 Markdown and HTML renderer for Svelte 5 — built for streaming AI agent output from Claude Code, ChatGPT, and agentic workflows. XSS-safe defaults, token caching, TypeScript types.",
+      "fullName": "humanspeak/svelte-markdown",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 11086,
+      "stargazersCount": 147
+    },
+    {
+      "createdAt": "2024-08-18T12:30:01Z",
+      "defaultBranch": "master",
+      "description": "Create GPU-rendered Svelte components",
+      "fullName": "sockmaster27/svader",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 12013,
+      "stargazersCount": 466
+    },
+    {
+      "createdAt": "2024-12-11T03:56:38Z",
+      "defaultBranch": "main",
+      "description": "Mission Control for Your Operations",
+      "fullName": "rezible/rezible",
+      "isFork": false,
+      "language": "Go",
+      "size": 31283,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2026-02-12T05:40:03Z",
+      "defaultBranch": "main",
+      "description": "A community driven webnovel reader built with Svelte, with offline caching and a tons of optimizations.  Built to be faster and cleaner than what was out there. ",
+      "fullName": "Bittu5134/LOTM-Reader",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 584507,
+      "stargazersCount": 179
+    },
+    {
+      "createdAt": "2022-03-01T12:38:25Z",
+      "defaultBranch": "master",
+      "description": "ClassQuiz is a quiz-application like Kahoot!, but open-source.",
+      "fullName": "mawoka-myblock/ClassQuiz",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 9862,
+      "stargazersCount": 748
+    },
+    {
+      "createdAt": "2026-08-21T07:35:48Z",
+      "defaultBranch": "TrenTorch-Dev",
+      "description": "Don't memorize ML. Understand it from first principles including Inference, Cuda, Deep Learning, Data Science and Reinforcement Learning",
+      "fullName": "TrenTorch/TrenTorch",
+      "isFork": false,
+      "language": "Python",
+      "size": 232926,
+      "stargazersCount": 1020
+    },
+    {
+      "createdAt": "2022-12-15T15:01:37Z",
+      "defaultBranch": "main",
+      "description": "Hubleys Brave New Dashboard",
+      "fullName": "knrdl/hubleys-dashboard",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5524,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2021-09-09T17:22:49Z",
+      "defaultBranch": "master",
+      "description": "Minimal portfolio site",
+      "fullName": "wiscaksono/site",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 163046,
+      "stargazersCount": 509
+    },
+    {
+      "createdAt": "2023-03-04T05:58:49Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "spuithori/tokimekibluesky",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 23893,
+      "stargazersCount": 308
+    },
+    {
+      "createdAt": "2024-03-11T18:19:26Z",
+      "defaultBranch": "main",
+      "description": "Compiler-based i18n library that emits tree-shakable translations, leading to up to 70% smaller bundle sizes.",
+      "fullName": "generaltranslation/paraglide-js",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 29780,
+      "stargazersCount": 851
+    },
+    {
+      "createdAt": "2025-12-25T15:39:40Z",
+      "defaultBranch": "master",
+      "description": "SaaS starter kit for small productions - .NET 10 Clean Architecture API + SvelteKit frontend, fully dockerized. Fork it, init it, build your product..",
+      "fullName": "fpindej/netrock",
+      "isFork": false,
+      "language": "C#",
+      "size": 5904,
+      "stargazersCount": 236
+    },
+    {
+      "createdAt": "2025-07-07T18:49:18Z",
+      "defaultBranch": "main",
+      "description": "An open source collection of animated, interactive & fully customizable Svelte components for building memorable websites.",
+      "fullName": "DavidHDev/svelte-bits",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 199329,
+      "stargazersCount": 428
+    },
+    {
+      "createdAt": "2022-08-20T17:30:56Z",
+      "defaultBranch": "develop",
+      "description": "🥽 VR Sleeping Utilities",
+      "fullName": "Raphiiko/OyasumiVR",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 172038,
+      "stargazersCount": 513
+    },
+    {
+      "createdAt": "2024-04-22T14:48:47Z",
+      "defaultBranch": "master",
+      "description": "Passkey authentication for Astro, Sveltekit and other frameworks",
+      "fullName": "passlock-dev/passlock",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 20359,
+      "stargazersCount": 189
+    },
+    {
+      "createdAt": "2022-01-25T14:40:59Z",
+      "defaultBranch": "main",
+      "description": "A set of standalone tools to SpeedRun WebApps!",
+      "fullName": "jycouet/kitql",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 14935,
+      "stargazersCount": 451
+    },
+    {
+      "createdAt": "2022-05-09T18:41:51Z",
+      "defaultBranch": "main",
+      "description": "Comprehensive Svelte 5 testing examples and patterns using Vitest Browser Mode, Playwright, and vitest-browser-svelte",
+      "fullName": "spences10/sveltest",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5220,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2022-05-15T14:07:07Z",
+      "defaultBranch": "main",
+      "description": "Svead 🍺, a component that allows you to set head meta information, canonical, title, Twitter and Facebook Open Graph tags, and schema.org data.",
+      "fullName": "spences10/svead",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4086,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2026-04-16T17:41:52Z",
+      "defaultBranch": "main",
+      "description": "Blazing fast svelte-check (<1.0s) built with Rust",
+      "fullName": "harshmandan/svelte-check-native",
+      "isFork": false,
+      "language": "Rust",
+      "size": 16072,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2021-09-07T22:47:51Z",
+      "defaultBranch": "master",
+      "description": "Best Genshin Impact Wish Simulator Website, no need to download, 100% running on browser!",
+      "fullName": "Mantan21/Genshin-Impact-Wish-Simulator",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 264952,
+      "stargazersCount": 303
+    },
+    {
+      "createdAt": "2021-04-26T22:15:28Z",
+      "defaultBranch": "develop",
+      "description": "Self-hosted web app for organizing personal audiobook libraries: batch intake, AudiobookDB matching, and queued m4b-merge processing. Built with Go and SvelteKit.",
+      "fullName": "djdembeck/bragibooks",
+      "isFork": false,
+      "language": "Go",
+      "size": 14574,
+      "stargazersCount": 222
+    },
+    {
+      "createdAt": "2025-06-13T09:16:58Z",
+      "defaultBranch": "main",
+      "description": "Compile-time i18n toolkit that requires zero code changes and produces the smallest possible bundles. Supports React, Svelte, SolidJS, Astro, and more",
+      "fullName": "wuchalejs/wuchale",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2392,
+      "stargazersCount": 426
+    },
+    {
+      "createdAt": "2026-09-22T01:41:32Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted social media scheduler. Write once, publish to any connected platform. Runs on your own Cloudflare account.",
+      "fullName": "cogsend/cogsend",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2515,
+      "stargazersCount": 319
+    },
+    {
+      "createdAt": "2023-10-15T15:59:14Z",
+      "defaultBranch": "main",
+      "description": "QuranWBW.com is your companion for reading, listening to, and learning the Holy Quran, word by word.",
+      "fullName": "marwan/quranwbw",
+      "isFork": false,
+      "language": "Svelte",
+      "size": 14474,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2022-06-25T17:17:55Z",
+      "defaultBranch": "main",
+      "description": "Hexagonal pipes puzzles",
+      "fullName": "gereleth/hexapipes",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 12359,
+      "stargazersCount": 221
+    },
+    {
+      "createdAt": "2025-11-14T23:55:56Z",
+      "defaultBranch": "main",
+      "description": "🛡️ Open-source observability platform and SIEM. Logs, traces and metrics with OTLP ingestion and Sigma detection rules. Self-hosted, GDPR-ready alternative to Datadog, ELK and Splunk.",
+      "fullName": "logtide-dev/logtide",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 18589,
+      "stargazersCount": 472
+    },
+    {
+      "createdAt": "2023-02-01T18:39:42Z",
+      "defaultBranch": "main",
+      "description": "SveltyCMS is a headless CMS. Built with modern and lightweight SvelteKit,  This CMS is designed for speed, flexibility, and scalability. Perfect for developers looking for a fast & fully customizable CMS with minimal setup. TailwindCSS, theme and widgets allow easy expansion. ",
+      "fullName": "SveltyCMS/SveltyCMS",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 166477,
+      "stargazersCount": 328
+    },
+    {
+      "createdAt": "2024-08-12T09:27:15Z",
+      "defaultBranch": "main",
+      "description": "🕵️Track prices of the Hetzner dedicated server auction",
+      "fullName": "elsbrock/hetzner-radar",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 44485,
+      "stargazersCount": 423
+    },
+    {
+      "createdAt": "2025-12-31T18:29:34Z",
+      "defaultBranch": "master",
+      "description": "A modern, self-hosted web based file manager for your homelab. Built in Go, SvelteKit & GPUI",
+      "fullName": "jR4dh3y/BoxBox",
+      "isFork": false,
+      "language": "Rust",
+      "size": 61785,
+      "stargazersCount": 377
+    }
+  ]
+}

@@ -1,0 +1,264 @@
+{
+  "seed": "delamain-2026-12-18-D",
+  "skipped": 84,
+  "picks": [
+    {
+      "stratum": "D",
+      "language": "TypeScript",
+      "repo": "crawlseo/crawlseo",
+      "stars": 744
+    },
+    {
+      "stratum": "D",
+      "language": "JavaScript",
+      "repo": "2389-research/claude-plugins",
+      "stars": 112
+    },
+    {
+      "stratum": "D",
+      "language": "Python",
+      "repo": "ouuan/ouuan",
+      "stars": 270
+    },
+    {
+      "stratum": "D",
+      "language": "Go",
+      "repo": "DereC4/internships-and-newgrad",
+      "stars": 143
+    },
+    {
+      "stratum": "D",
+      "language": "Rust",
+      "repo": "jasonsutter87/sketchcraft",
+      "stars": 311
+    },
+    {
+      "stratum": "D",
+      "language": "Java",
+      "repo": "temporalio/sdk-java",
+      "stars": 448
+    },
+    {
+      "stratum": "D",
+      "language": "Kotlin",
+      "repo": "cashapp/misk",
+      "stars": 473
+    },
+    {
+      "stratum": "D",
+      "language": "C++",
+      "repo": "letilav0/VISE",
+      "stars": 327
+    },
+    {
+      "stratum": "D",
+      "language": "C#",
+      "repo": "fiso64/sockseek",
+      "stars": 1218
+    },
+    {
+      "stratum": "D",
+      "language": "Ruby",
+      "repo": "benwbrum/fromthepage",
+      "stars": 187
+    },
+    {
+      "stratum": "D",
+      "language": "Swift",
+      "repo": "jfarcand/mirroir-mcp",
+      "stars": 588
+    },
+    {
+      "stratum": "D",
+      "language": "Dart",
+      "repo": "M5Devs/OpenROM",
+      "stars": 330
+    },
+    {
+      "stratum": "D",
+      "language": "PHP",
+      "repo": "EGroupware/egroupware",
+      "stars": 304
+    },
+    {
+      "stratum": "D",
+      "language": "HCL",
+      "repo": "argoproj/argoproj-deployments",
+      "stars": 312
+    },
+    {
+      "stratum": "D",
+      "language": "Jupyter Notebook",
+      "repo": "monarch-initiative/mondo",
+      "stars": 339
+    },
+    {
+      "stratum": "D",
+      "language": "post-cutoff",
+      "repo": "storytold/wordcraft",
+      "stars": 19423
+    },
+    {
+      "stratum": "D",
+      "language": "post-cutoff",
+      "repo": "gybeyond1/Veyra",
+      "stars": 250
+    },
+    {
+      "stratum": "D",
+      "language": "post-cutoff",
+      "repo": "skizzophrenic/SquachWatch-CYD",
+      "stars": 643
+    },
+    {
+      "stratum": "D",
+      "language": "post-cutoff",
+      "repo": "mengxiangsama/middleware-component-lab",
+      "stars": 335
+    },
+    {
+      "stratum": "D",
+      "language": "post-cutoff",
+      "repo": "nimbra-mail/desktop",
+      "stars": 1120
+    }
+  ],
+  "logs": {
+    "TypeScript": [
+      {
+        "repo": "kodustech/kodus-ai",
+        "drop": "over 5000 tracked files (12307)"
+      },
+      {
+        "repo": "crawlseo/crawlseo",
+        "drop": "drawn"
+      }
+    ],
+    "JavaScript": [
+      {
+        "repo": "2389-research/claude-plugins",
+        "drop": "drawn"
+      }
+    ],
+    "Python": [
+      {
+        "repo": "ouuan/ouuan",
+        "drop": "drawn"
+      }
+    ],
+    "Go": [
+      {
+        "repo": "DereC4/internships-and-newgrad",
+        "drop": "drawn"
+      }
+    ],
+    "Rust": [
+      {
+        "repo": "Dicklesworthstone/eidetic_engine_cli",
+        "drop": "over 5000 tracked files (5822)"
+      },
+      {
+        "repo": "jasonsutter87/sketchcraft",
+        "drop": "drawn"
+      }
+    ],
+    "Java": [
+      {
+        "repo": "mas-elkhanza/SIMRS-Khanza",
+        "drop": "over 5000 tracked files (35820)"
+      },
+      {
+        "repo": "temporalio/sdk-java",
+        "drop": "drawn"
+      }
+    ],
+    "Kotlin": [
+      {
+        "repo": "cashapp/misk",
+        "drop": "drawn"
+      }
+    ],
+    "C++": [
+      {
+        "repo": "letilav0/VISE",
+        "drop": "drawn"
+      }
+    ],
+    "C#": [
+      {
+        "repo": "fiso64/sockseek",
+        "drop": "drawn"
+      }
+    ],
+    "Ruby": [
+      {
+        "repo": "benwbrum/fromthepage",
+        "drop": "drawn"
+      }
+    ],
+    "Swift": [
+      {
+        "repo": "jfarcand/mirroir-mcp",
+        "drop": "drawn"
+      }
+    ],
+    "Dart": [
+      {
+        "repo": "M5Devs/OpenROM",
+        "drop": "drawn"
+      }
+    ],
+    "PHP": [
+      {
+        "repo": "yutao8/starred",
+        "drop": "over 5000 tracked files (38580)"
+      },
+      {
+        "repo": "EGroupware/egroupware",
+        "drop": "drawn"
+      }
+    ],
+    "HCL": [
+      {
+        "repo": "argoproj/argoproj-deployments",
+        "drop": "drawn"
+      }
+    ],
+    "Jupyter Notebook": [
+      {
+        "repo": "monarch-initiative/mondo",
+        "drop": "drawn"
+      }
+    ],
+    "post-cutoff": [
+      {
+        "repo": "storytold/wordcraft",
+        "drop": "drawn"
+      },
+      {
+        "repo": "gybeyond1/Veyra",
+        "drop": "drawn"
+      },
+      {
+        "repo": "skizzophrenic/SquachWatch-CYD",
+        "drop": "drawn"
+      },
+      {
+        "repo": "mengxiangsama/middleware-component-lab",
+        "drop": "drawn"
+      },
+      {
+        "repo": "spacestate1/albw-native",
+        "drop": "over 5000 tracked files (30742)"
+      },
+      {
+        "repo": "1337isnot1337/solved-conjectures",
+        "drop": "over 5000 tracked files (11334)"
+      },
+      {
+        "repo": "nimbra-mail/desktop",
+        "drop": "drawn"
+      }
+    ]
+  }
+}

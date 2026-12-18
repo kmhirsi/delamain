@@ -1,0 +1,44 @@
+{
+  "repo": "mondo",
+  "head": "7fcee49",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Codebase",
+    "devices": [],
+    "os": ["Linux"],
+    "ships": [],
+    "languages": ["Perl", "Prolog", "Python"],
+    "about": "The source repository for the Mondo Disease Ontology: the editors' OBO file, the ROBOT/ODK Makefile pipeline that builds its releases, DOSDP design patterns, SPARQL checks and curation scripts.",
+    "evidence": {
+      "kind": ["README.md", "src/ontology/mondo-edit.obo"],
+      "devices": ["README.md"],
+      "os": [".github/workflows/main.yaml", "src/ontology/run.sh"],
+      "ships": ["README.md", "src/ontology/Makefile"],
+      "languages": ["src/utils/fixdefs.pl", "src/utils/abbreviator.pro", "src/scripts/migrate.py"]
+    },
+    "notes": "kind Codebase: the README introduces an ontology data repository (editors' version src/ontology/mondo-edit.obo, releases as mondo.obo/json/owl); no kind fits a data release. devices empty: nothing is installed or run by an end user. os: the only sign is CI on ubuntu-latest inside the obolibrary/odkfull container (.github/workflows/main.yaml), and src/ontology/run.sh wraps the same Linux ODK image in Docker; a pipeline of Make, ROBOT and Perl is not an interpreted-runtime program, so by the Single system rule it is that one system, Linux. ships empty: releases are ontology files (data, not programs); no package, image or binary is pushed by a workflow. languages counted over programming-language files only (the data, markup, SPARQL, Makefile and image files are excluded): Perl 81 .pl of 166 (49%), Prolog 51 .pro (31%, src/plq, src/utils, src/ontology/d2p.pro), Python 23 .py (14%; the 13 notebooks .ipynb are also Python and push it to 36 of 179, 20%); Shell 6 .sh + 1 .bat (3.9% with .bat, 3.6% of 179), Scala 4 .sc (2.2%) left out. Shell is within 1.5 points of 5%, not within 1: not close. Denominator is programming-language files only, not images or data."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["src/ontology/Makefile", "src/ontology/mondo.Makefile"]],
+    "outside": [
+      ["ROBOT", "robot", "ODK", "odkfull", "Docker", "obolibrary/odkfull"],
+      ["owltools", "OWLTools"],
+      ["dosdp-tools", "DOSDP", "dosdp"],
+      ["GitHub", "mondo-ingest", "GitHub API", "PyGithub", "raw.githubusercontent.com"],
+      ["Google Sheets", "Google Docs", "docs.google.com", "Google spreadsheet", "spreadsheet templates"],
+      ["OMIM", "Orphanet", "MedGen", "source ontologies", "external sources", "upstream sources"]
+    ]
+  }
+}

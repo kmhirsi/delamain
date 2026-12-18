@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "express", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:41:09.893Z",
+  "rows": [
+    {
+      "createdAt": "2021-12-14T16:53:48Z",
+      "defaultBranch": "main",
+      "description": "Official JavaScript repository for Clerk authentication",
+      "fullName": "clerk/javascript",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 495861,
+      "stargazersCount": 1790
+    },
+    {
+      "createdAt": "2017-01-27T17:45:14Z",
+      "defaultBranch": "master",
+      "description": "🚂 A Yeoman generator for Express.js based 12-factor apps and apis",
+      "fullName": "cdimascio/generator-express-no-stress",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 10133,
+      "stargazersCount": 597
+    },
+    {
+      "createdAt": "2022-02-16T16:05:30Z",
+      "defaultBranch": "main",
+      "description": "The TypeScript implementation of Connect: Protobuf RPC that works.",
+      "fullName": "connectrpc/connect-es",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 9750,
+      "stargazersCount": 1849
+    },
+    {
+      "createdAt": "2022-05-16T12:13:17Z",
+      "defaultBranch": "main",
+      "description": "Simple, pluggable, zero-dependency, GraphQL over HTTP spec compliant server, client and audit suite.",
+      "fullName": "graphql/graphql-http",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 10023,
+      "stargazersCount": 367
+    },
+    {
+      "createdAt": "2026-06-28T20:54:01Z",
+      "defaultBranch": "main",
+      "description": "Sosyal Halisaha Maç Kaydı İndirici 2026 – En Güncel Football Replay Tool",
+      "fullName": "ggoomba64-sys/balici-halisaha-archive",
+      "isFork": false,
+      "language": "HTML",
+      "size": 2245,
+      "stargazersCount": 114
+    },
+    {
+      "createdAt": "2016-01-01T04:28:48Z",
+      "defaultBranch": "main",
+      "description": "A Monorepo of various packages to power OpenAPI in node",
+      "fullName": "kogosoftwarellc/open-api",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 4044,
+      "stargazersCount": 917
+    },
+    {
+      "createdAt": "2016-10-21T02:56:34Z",
+      "defaultBranch": "master",
+      "description": "这个仓库主要是收集 Express 好用的中间件、新闻资讯、网站等，这是我在基于Express开发web应用过程中搜集到的一些插件和看到的一些好的内容。",
+      "fullName": "wabg/awesome-express",
+      "isFork": false,
+      "language": "",
+      "size": 151,
+      "stargazersCount": 280
+    },
+    {
+      "createdAt": "2019-03-05T17:54:14Z",
+      "defaultBranch": "main",
+      "description": "Express compatibility layer for Fastify",
+      "fullName": "fastify/fastify-express",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 306,
+      "stargazersCount": 271
+    },
+    {
+      "createdAt": "2023-01-12T13:54:40Z",
+      "defaultBranch": "main",
+      "description": "An open source audio distribution and patronage platform",
+      "fullName": "funmusicplace/mirlo",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 60995,
+      "stargazersCount": 262
+    },
+    {
+      "createdAt": "2019-10-10T13:25:58Z",
+      "defaultBranch": "master",
+      "description": "Idiomatic Session Module for NestJS. Built on top of `express-session` 😎",
+      "fullName": "iamolegga/nestjs-session",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 10284,
+      "stargazersCount": 251
+    },
+    {
+      "createdAt": "2018-01-07T01:04:10Z",
+      "defaultBranch": "main",
+      "description": "NodejS Monorepo Template",
+      "fullName": "ais-one/novex-kit",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 10859,
+      "stargazersCount": 476
+    },
+    {
+      "createdAt": "2026-05-07T06:56:39Z",
+      "defaultBranch": "main",
+      "description": "Lurker is a delightful self-hosted IRC bouncer and client with a retro aesthetic and modern conveniences.",
+      "fullName": "amiantos/lurker",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 33011,
+      "stargazersCount": 131
+    },
+    {
+      "createdAt": "2012-03-24T14:27:54Z",
+      "defaultBranch": "master",
+      "description": "User-agent parser for Node.js and browsers: browser, OS, device and bot detection, with Express middleware and TypeScript types",
+      "fullName": "biggora/express-useragent",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 981,
+      "stargazersCount": 650
+    },
+    {
+      "createdAt": "2021-03-29T14:49:48Z",
+      "defaultBranch": "main",
+      "description": "Monorepo for libraries that protect Node APIs with OAuth2 Bearer JWTs",
+      "fullName": "auth0/node-oauth2-jwt-bearer",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1672,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2013-11-06T21:34:20Z",
+      "defaultBranch": "master",
+      "description": "The home of FOSS user scripts.",
+      "fullName": "OpenUserJS/OpenUserJS.org",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 9375,
+      "stargazersCount": 1019
+    },
+    {
+      "createdAt": "2016-05-24T21:21:22Z",
+      "defaultBranch": "master",
+      "description": "🍃 GridFS storage engine for Multer to store uploaded files directly to MongoDb",
+      "fullName": "devconcept/multer-gridfs-storage",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3551,
+      "stargazersCount": 238
+    },
+    {
+      "createdAt": "2023-06-23T17:34:03Z",
+      "defaultBranch": "prod",
+      "description": "Super easy, based on Vite for create awesome SSR or SPA applications on React and React Router.",
+      "fullName": "Lomray-Software/vite-ssr-boost",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4202,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2019-12-04T11:57:24Z",
+      "defaultBranch": "master",
+      "description": "This is Node.js server tidy template / boilerplate  with Express (with asyncified handlers, custom error handler) framework and MongoDb. The server use ES6 and above. On different branches you can see different techniques' and technologies' usage, such as Kafka, nodemailer, file download... You also can find postman collections. ",
+      "fullName": "Vladinho10/node-server-template",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 4028,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2018-09-26T21:27:29Z",
+      "defaultBranch": "main",
+      "description": "Express Hello World Example on Render https://render.com",
+      "fullName": "render-examples/express-hello-world",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 76,
+      "stargazersCount": 175
+    },
+    {
+      "createdAt": "2015-10-07T09:12:39Z",
+      "defaultBranch": "dev",
+      "description": "twreporter site with nodejs",
+      "fullName": "twreporter/twreporter-react",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 182020,
+      "stargazersCount": 326
+    },
+    {
+      "createdAt": "2021-02-17T23:16:49Z",
+      "defaultBranch": "master",
+      "description": "A Typescript framework to help you get an API server up and running with I/O schema validation and custom middlewares in minutes.",
+      "fullName": "RobinTail/express-zod-api",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 21424,
+      "stargazersCount": 839
+    },
+    {
+      "createdAt": "2016-12-15T06:55:35Z",
+      "defaultBranch": "main",
+      "description": "Local Library website written in NodeJS/Express; example for the MDN server-side development NodeJS module: https://developer.mozilla.org/en-US/docs/Learn/Server-side/Express_Nodejs.",
+      "fullName": "mdn/express-locallibrary-tutorial",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 877,
+      "stargazersCount": 1274
+    },
+    {
+      "createdAt": "2024-12-06T14:16:01Z",
+      "defaultBranch": "main",
+      "description": "轻笺 - 免费的书签、笔记与云文件管理平台，内置 AI 助手，支持跨设备同步｜Free bookmark, note and cloud file manager.",
+      "fullName": "VeteranBoLuo/light-note",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 319605,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2013-02-19T08:48:17Z",
+      "defaultBranch": "main",
+      "description": "Probably the most opinionated framework in the world",
+      "fullName": "forms-angular/forms-angular",
+      "isFork": false,
+      "language": "CSS",
+      "size": 24277,
+      "stargazersCount": 408
+    },
+    {
+      "createdAt": "2020-07-29T08:45:14Z",
+      "defaultBranch": "master",
+      "description": "Coherent, zero-dependency, lazy, simple, GraphQL over WebSocket Protocol compliant server and client.",
+      "fullName": "enisdenjo/graphql-ws",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 17254,
+      "stargazersCount": 1873
+    },
+    {
+      "createdAt": "2026-03-10T08:47:22Z",
+      "defaultBranch": "main",
+      "description": "Self-hosted Information Security Management System — ISO 27001, NIS2, GDPR/DSGVO, BSI IT-Grundschutz",
+      "fullName": "coolstartnow/isms-builder",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 27975,
+      "stargazersCount": 275
+    },
+    {
+      "createdAt": "2021-08-10T02:53:44Z",
+      "defaultBranch": "main",
+      "description": "A lightweight, open source, stateless, and self-hosted alternative to linktree in a Docker container!",
+      "fullName": "timothystewart6/littlelink-server",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5563,
+      "stargazersCount": 1161
+    },
+    {
+      "createdAt": "2019-03-19T19:08:05Z",
+      "defaultBranch": "master",
+      "description": "🦋 Auto-validates api requests, responses, and securities using ExpressJS and an OpenAPI 3.1.x or 3.0.x specification",
+      "fullName": "cdimascio/express-openapi-validator",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 12993,
+      "stargazersCount": 1004
+    },
+    {
+      "createdAt": "2018-12-02T17:35:24Z",
+      "defaultBranch": "master",
+      "description": "Request Tracer - CLS-based request id generation for Express, Fastify, Koa and Hapi, batteries included",
+      "fullName": "puzpuzpuz/cls-rtracer",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 192,
+      "stargazersCount": 311
+    },
+    {
+      "createdAt": "2024-07-25T15:28:37Z",
+      "defaultBranch": "main",
+      "description": "This is a modern RESTful API built with Node.js and Express, designed to interact with a PostgreSQL database.",
+      "fullName": "JawherKl/node-api-postgres",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2177,
+      "stargazersCount": 180
+    },
+    {
+      "createdAt": "2020-04-19T13:46:34Z",
+      "defaultBranch": "master",
+      "description": "i18next-http-middleware is a middleware to be used with Node.js web frameworks like express or Fastify and also for Deno.",
+      "fullName": "i18next/i18next-http-middleware",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 393,
+      "stargazersCount": 170
+    },
+    {
+      "createdAt": "2018-07-23T02:22:51Z",
+      "defaultBranch": "master",
+      "description": "Production-ready MEAN stack reference: MongoDB 8, Express 5, Angular 22 (zoneless), Node 24 — fully containerized with Docker Compose and Nginx. JWT auth, strict TypeScript end to end, lint/build/test green in CI, and a quick start that is verified before every release.",
+      "fullName": "nitin27may/mean-docker",
+      "isFork": false,
+      "language": "HTML",
+      "size": 8799,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2026-11-15T08:34:15Z",
+      "defaultBranch": "main",
+      "description": "Deception-based defence against AI-driven attacks",
+      "fullName": "agenticslabs-xyz/lurensic",
+      "isFork": false,
+      "language": "Rust",
+      "size": 26701,
+      "stargazersCount": 242
+    },
+    {
+      "createdAt": "2026-03-24T08:52:41Z",
+      "defaultBranch": "main",
+      "description": "All-in-one Content OS: social scheduling and directory launch in one workspace. Calendar, kanban, and product profiles. Extension autofill for directory listings; you approve every post and submit. Agents via CLI, MCP, and public API. Cloud or self-host.",
+      "fullName": "Ratimon/openquok-monorepo",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 107054,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2021-03-11T16:50:13Z",
+      "defaultBranch": "main",
+      "description": "An example Node / Express app that's using Docker and Docker Compose.",
+      "fullName": "nickjj/docker-node-example",
+      "isFork": false,
+      "language": "Shell",
+      "size": 2305,
+      "stargazersCount": 229
+    },
+    {
+      "createdAt": "2022-02-11T00:47:15Z",
+      "defaultBranch": "main",
+      "description": "Open Source Fellow Sandbox",
+      "fullName": "OpenSourceFellows/amplify",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 57399,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2026-05-02T16:02:09Z",
+      "defaultBranch": "main",
+      "description": "Clean, docs-style web UI for the career-ops AI job-search pipeline. Search ATS adapters (Greenhouse/Ashby/Lever) + regional portals (hh.ru/Habr Career), evaluate JDs, track applications — all from the browser.",
+      "fullName": "Fighter90/career-ops-ui",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 321406,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2020-01-26T04:31:26Z",
+      "defaultBranch": "main",
+      "description": "📽 View an RTSP stream in your web browser using an express.js server",
+      "fullName": "k-yle/rtsp-relay",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 26111,
+      "stargazersCount": 385
+    },
+    {
+      "createdAt": "2025-03-22T08:19:57Z",
+      "defaultBranch": "v2.x",
+      "description": "🪼Cially is a powerful, open-source dashboard designed to provide in-depth insights, real-time analytics, and detailed statistics for your Discord server. Monitor member activity, track engagement trends, and make data-driven decisions with ease.",
+      "fullName": "cially/cially",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 31827,
+      "stargazersCount": 217
+    },
+    {
+      "createdAt": "2020-08-19T13:59:05Z",
+      "defaultBranch": "master",
+      "description": "Adds email sending capability to a Nuxt.js app. Adds a server route, an injected variable, and uses nodemailer to send emails.",
+      "fullName": "dword-design/nuxt-mail",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4687,
+      "stargazersCount": 329
+    },
+    {
+      "createdAt": "2019-12-18T18:52:33Z",
+      "defaultBranch": "master",
+      "description": "A boilerplate for Node.js apps / Rest API / Authentication from scratch - express, mongodb (mongoose). Typescript",
+      "fullName": "watscho/express-mongodb-rest-api-boilerplate",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1758,
+      "stargazersCount": 649
+    },
+    {
+      "createdAt": "2026-03-05T18:52:21Z",
+      "defaultBranch": "master",
+      "description": "🚀 A real-time monitoring dashboard for Claude Code & Codex, built with SQLite3, Node.js, Express, React, Vite, TailwindCSS, & WebSockets. It tracks sessions, agent activity, tool usage, and subagent orchestration, providing live analytics, a Kanban status board, status notifications, a cute buddy, & an interactive web UI/MacOS/Windows native app.",
+      "fullName": "hoangsonww/Claude-Code-Agent-Monitor",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 122285,
+      "stargazersCount": 1260
+    },
+    {
+      "createdAt": "2026-02-15T03:59:59Z",
+      "defaultBranch": "main",
+      "description": "Anti-detection browser server for AI agents — REST API wrapping Camoufox engine with OpenClaw plugin support",
+      "fullName": "redf0x1/camofox-browser",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 9303,
+      "stargazersCount": 465
+    },
+    {
+      "createdAt": "2024-11-29T15:38:51Z",
+      "defaultBranch": "main",
+      "description": "Igniter is a modern, type-safe HTTP framework designed to streamline the development of scalable TypeScript applications.",
+      "fullName": "felipebarcelospro/igniter-js",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 45367,
+      "stargazersCount": 240
+    },
+    {
+      "createdAt": "2022-11-23T15:02:11Z",
+      "defaultBranch": "main",
+      "description": "Easy monitoring and analytics for API frameworks.",
+      "fullName": "tom-draper/api-analytics",
+      "isFork": false,
+      "language": "Go",
+      "size": 115991,
+      "stargazersCount": 657
+    },
+    {
+      "createdAt": "2017-12-21T13:08:17Z",
+      "defaultBranch": "master",
+      "description": "Integrate SurveyJS with Node.js: 18 runnable backend examples: save and resume responses, file uploads, real-time co-editing, dashboards, PDF generation, AI translation and data extraction. Express 5 and SQLite.",
+      "fullName": "surveyjs/surveyjs-nodejs-express",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 20348,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2023-04-01T08:15:46Z",
+      "defaultBranch": "main",
+      "description": "Providing native support for decorators and implement an opinionated approach that aligns with NestJS conventions.",
+      "fullName": "KevinEdry/nestjs-trpc",
+      "isFork": false,
+      "language": "Rust",
+      "size": 5900,
+      "stargazersCount": 353
+    },
+    {
+      "createdAt": "2014-05-17T00:39:18Z",
+      "defaultBranch": "main",
+      "description": "Getting Started with Node.js on Heroku",
+      "fullName": "heroku/nodejs-getting-started",
+      "isFork": false,
+      "language": "EJS",
+      "size": 602,
+      "stargazersCount": 1084
+    },
+    {
+      "createdAt": "2022-04-06T14:39:57Z",
+      "defaultBranch": "develop",
+      "description": "Huxy Admin is a customizable admin dashboard template based on React. Built with Webpack, @huxy/pack, useRouter, useStore, etc.",
+      "fullName": "ahyiru/huxy-admin",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 17529,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2021-07-20T14:34:06Z",
+      "defaultBranch": "master",
+      "description": "Low-Code development platform.",
+      "fullName": "ahyiru/web-design",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 46537,
+      "stargazersCount": 176
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "repo": "tvbox-silicon",
+  "head": "51c36d8",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": ["Mobile app", "Desktop app"],
+    "devices": ["iPhone or iPad", "Desktop app"],
+    "os": ["iOS", "macOS"],
+    "ships": ["iOS app", "Desktop installer"],
+    "languages": ["Swift", "Java", "JavaScript", "TypeScript"],
+    "about": "Yingxia, a native SwiftUI TVBox player for Apple TV, iPhone, iPad and Mac that plays live channels, on-demand catalogs and cloud files from TVBox subscriptions.",
+    "evidence": {
+      "kind": ["README.md", "project.yml"],
+      "devices": ["README.md", "project.yml"],
+      "os": ["README.md", "project.yml", "Package.swift"],
+      "ships": ["README.md", "Docs/INSTALL.md", "Scripts/package-mac-release.sh", "Scripts/testflight-upload.sh"],
+      "languages": [
+        "Sources/TVCore/TestFlightApp.swift",
+        "Runtime/JavaHost/pom.xml",
+        "Tools/yingxia-cli/bin/yingxia.mjs",
+        "website/src/App.tsx"
+      ]
+    },
+    "readings": {
+      "Mobile app": {
+        "devices": ["iPhone or iPad"],
+        "os": ["iOS"],
+        "ships": ["iOS app"]
+      },
+      "Desktop app": {
+        "devices": ["Desktop app"],
+        "os": ["macOS"],
+        "ships": ["Desktop installer"]
+      }
+    },
+    "notes": "README introduces one SwiftUI app for Apple TV, iPhone, iPad and Mac. No codebook kind fits tvOS, so kind is a tie between Mobile app (iPhone, iPad) and Desktop app (Mac, signed DMG, Sparkle updates). Apple TV has no device or OS value and is left out. iOS ships via TestFlight beta and a downloadable IPA, counted as iOS app. The separate Yingxia CLI (Tools/yingxia-cli, GitHub Release on cli-v* tags in .github/workflows/yingxia-cli.yml) is secondary, not the main deliverable, so Release binary and Command are left out. Languages by git ls-files, excluding Vendor/, Tests/, AppTests/, UITests/, Fixtures/ and bundled libs Sources/TVCore/ScriptAssets/js/lib: 1268 source files. Swift 733 (57.8%), Java 228 (18.0%, Runtime/JavaHost Android API stubs), JavaScript 96 (7.6%; 84 .mjs + 12 .js), TypeScript 76 (6.0%; 52 .ts + 24 .tsx, website and Cloudflare Services), Python 63 (4.97%, CLOSE to 5% and left out, tool and test scripts), Shell 54 (4.3%, close, left out), C/Objective-C about 1.4%."
+  },
+  "ux": {
+    "class": "emulator",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "SwiftUI",
+    "styling": "platform widgets",
+    "themes": "more than two",
+    "tokens": ["App/ColorThemes.swift", "App/GlassKit.swift"]
+  },
+  "arch": {
+    "entries": [
+      ["App/TVBoxApp.swift"],
+      ["Widgets/Extension/YingxiaWidgets.swift"],
+      ["TopShelf/ContentProvider.swift"],
+      ["Tools/yingxia-cli/bin/yingxia.mjs"],
+      ["website/src/App.tsx"],
+      ["Services/error-reports/src/index.ts"],
+      ["Services/tmdb-match/src/index.ts"],
+      ["Services/apple-music/src/index.ts"]
+    ],
+    "outside": [
+      ["TVBox subscription", "TVBox sources", "subscription URL", "source servers", "sources"],
+      ["iCloud", "NSUbiquitousKeyValueStore", "CloudKit", "iCloud key-value"],
+      ["Cloudflare Workers", "Cloudflare", "Worker", "workers"],
+      ["Dandanplay", "api.dandanplay.net", "danmaku"],
+      ["Trakt", "api.trakt.tv"],
+      ["TMDB", "themoviedb", "tmdb-match"],
+      ["AList", "OpenList", "Quark", "UC drive", "cloud drives"],
+      ["Apple Music", "yingxia-music"],
+      ["Node.js", "Node", "NodeHost"],
+      ["Python", "CPython", "PythonHost"],
+      ["JVM", "Java host", "JavaHost"]
+    ]
+  }
+}

@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "C#", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:34:42.012Z",
+  "rows": [
+    {
+      "createdAt": "2026-08-14T07:46:35Z",
+      "defaultBranch": "main",
+      "description": "A lightweight Windows 11 controller for Razer devices.",
+      "fullName": "A1mAssist/OpenSynapse",
+      "isFork": false,
+      "language": "C#",
+      "size": 57467,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2023-08-29T13:48:43Z",
+      "defaultBranch": "main",
+      "description": "虚拟桌宠模拟器 mod制作器",
+      "fullName": "LorisYounger/VPet.ModMaker",
+      "isFork": false,
+      "language": "C#",
+      "size": 66939,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2026-09-05T23:53:10Z",
+      "defaultBranch": "main",
+      "description": "Open-source local secrets manager on a KeePass (KDBX) file: run apps without .env files, and AI agents get a secret only when you approve it or a rule you set allows it.",
+      "fullName": "notinferred/keypaste",
+      "isFork": false,
+      "language": "C#",
+      "size": 35838,
+      "stargazersCount": 1958
+    },
+    {
+      "createdAt": "2023-10-25T15:16:05Z",
+      "defaultBranch": "master",
+      "description": "Package .NET apps as AppImage, DEB, RPM, Arch, DMG, MSIX and Windows installers. Pure .NET: no native toolchains, no Mac needed for DMGs.",
+      "fullName": "SuperJMN/DotnetPackaging",
+      "isFork": false,
+      "language": "C#",
+      "size": 59668,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2024-08-13T21:37:04Z",
+      "defaultBranch": "main",
+      "description": "A beautifully crafted general-purpose admin kernel built on XiHan.Framework and XiHan.UI. ",
+      "fullName": "XiHanFun/XiHan.BasicApp",
+      "isFork": false,
+      "language": "C#",
+      "size": 280910,
+      "stargazersCount": 304
+    },
+    {
+      "createdAt": "2020-11-29T17:49:20Z",
+      "defaultBranch": "main",
+      "description": " Free and OpenSource 3D Construction Tool",
+      "fullName": "Macad3D/Macad3D",
+      "isFork": false,
+      "language": "C#",
+      "size": 53366,
+      "stargazersCount": 618
+    },
+    {
+      "createdAt": "2026-03-12T04:16:41Z",
+      "defaultBranch": "master",
+      "description": "A BepInEx mod for The Bazaar.",
+      "fullName": "BazaarPlusPlus/BazaarPlusPlus",
+      "isFork": false,
+      "language": "C#",
+      "size": 102775,
+      "stargazersCount": 432
+    },
+    {
+      "createdAt": "2025-11-15T17:41:39Z",
+      "defaultBranch": "main",
+      "description": "A next-generation platform for diabetes management",
+      "fullName": "nightscout/nocturne",
+      "isFork": false,
+      "language": "C#",
+      "size": 383172,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2018-06-11T10:32:39Z",
+      "defaultBranch": "main",
+      "description": "Next generation open source Altinn platform and applications.",
+      "fullName": "Altinn/altinn-studio",
+      "isFork": false,
+      "language": "C#",
+      "size": 261116,
+      "stargazersCount": 170
+    },
+    {
+      "createdAt": "2020-04-29T15:47:40Z",
+      "defaultBranch": "development",
+      "description": "",
+      "fullName": "Bannerlord-Coop-Team/BannerlordCoop",
+      "isFork": false,
+      "language": "C#",
+      "size": 2703396,
+      "stargazersCount": 444
+    },
+    {
+      "createdAt": "2026-12-06T02:00:03Z",
+      "defaultBranch": "main",
+      "description": ".code 18 (2018) is a complete development environment for Windows. Write, build, run and package applications in 16 languages from one IDE, with native compilers, a professional code editor, managed toolchains and an installer that keeps everything up to date.",
+      "fullName": "sustawsenttechnologies/.code",
+      "isFork": false,
+      "language": "C#",
+      "size": 10642,
+      "stargazersCount": 123
+    },
+    {
+      "createdAt": "2021-05-10T14:07:03Z",
+      "defaultBranch": "develop",
+      "description": "Open-source eCommerce platform for C# and ASP.NET Core 10 with MongoDB. Build multi-store shops and multi-vendor marketplaces with B2B/B2C, REST API, plugins, Vue 3 and Docker.",
+      "fullName": "grandnode/grandnode2",
+      "isFork": false,
+      "language": "C#",
+      "size": 123564,
+      "stargazersCount": 1346
+    },
+    {
+      "createdAt": "2026-08-26T04:41:36Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "MrJackSpade/SuperMetroidDecomp",
+      "isFork": false,
+      "language": "C#",
+      "size": 108229,
+      "stargazersCount": 297
+    },
+    {
+      "createdAt": "2017-08-30T14:59:41Z",
+      "defaultBranch": "master",
+      "description": ".NET Client Library for Datadog APM",
+      "fullName": "DataDog/dd-trace-dotnet",
+      "isFork": false,
+      "language": "C#",
+      "size": 482146,
+      "stargazersCount": 576
+    },
+    {
+      "createdAt": "2026-11-09T22:32:41Z",
+      "defaultBranch": "main",
+      "description": "Unofficial PC port of Gran Turismo 5 on ps3recomp. Needs your own GT5 disc, EBOOT v1.00, no update: Europe BCES00569 (tested) or US BCUS98114 (untested). Code and tools only: no game files, keys or firmware.",
+      "fullName": "MormonFTP-hub/gt5-recomp",
+      "isFork": false,
+      "language": "C#",
+      "size": 17831,
+      "stargazersCount": 179
+    },
+    {
+      "createdAt": "2020-10-27T03:58:00Z",
+      "defaultBranch": "main",
+      "description": "Motion graphics & video compositing software where humans and AI agents edit the same timeline.",
+      "fullName": "b-editor/beutl",
+      "isFork": false,
+      "language": "C#",
+      "size": 476523,
+      "stargazersCount": 1258
+    },
+    {
+      "createdAt": "2019-05-22T04:06:08Z",
+      "defaultBranch": "main",
+      "description": "GSharp Programming Language",
+      "fullName": "DavidObando/gsharp",
+      "isFork": false,
+      "language": "C#",
+      "size": 100249,
+      "stargazersCount": 640
+    },
+    {
+      "createdAt": "2015-08-01T18:56:24Z",
+      "defaultBranch": "dev",
+      "description": "RoboSharp is a .NET wrapper for the awesome Robocopy windows application.",
+      "fullName": "PCAssistSoftware/RoboSharp",
+      "isFork": false,
+      "language": "C#",
+      "size": 1061,
+      "stargazersCount": 248
+    },
+    {
+      "createdAt": "2020-02-18T01:53:41Z",
+      "defaultBranch": "master",
+      "description": "Helps creating protected web apps and web APIs with Microsoft identity platform and Azure AD B2C",
+      "fullName": "AzureAD/microsoft-identity-web",
+      "isFork": false,
+      "language": "C#",
+      "size": 14244,
+      "stargazersCount": 794
+    },
+    {
+      "createdAt": "2026-12-15T17:02:57Z",
+      "defaultBranch": "main",
+      "description": "Open Source Skydive",
+      "fullName": "castor639/airglide",
+      "isFork": false,
+      "language": "C#",
+      "size": 26295,
+      "stargazersCount": 185
+    },
+    {
+      "createdAt": "2026-05-05T09:18:23Z",
+      "defaultBranch": "main",
+      "description": "A collection of reusable skills for AI coding agents — prompts, slash commands, and tools built for Unity workflows",
+      "fullName": "Unity-Technologies/skills",
+      "isFork": false,
+      "language": "C#",
+      "size": 2443,
+      "stargazersCount": 1400
+    },
+    {
+      "createdAt": "2026-08-06T14:55:01Z",
+      "defaultBranch": "main",
+      "description": "Unity plugin for third-party agent platforms",
+      "fullName": "Unity-Technologies/unity-agent-plugin",
+      "isFork": false,
+      "language": "C#",
+      "size": 2716,
+      "stargazersCount": 750
+    },
+    {
+      "createdAt": "2026-07-10T01:39:37Z",
+      "defaultBranch": "main",
+      "description": "A WinUI 3 desktop app for managing WSL containers, Kubernetes (k3s), and container registries — community project, not a Microsoft product.",
+      "fullName": "mhackermsft/wslcontainerdesktop",
+      "isFork": false,
+      "language": "C#",
+      "size": 25844,
+      "stargazersCount": 288
+    },
+    {
+      "createdAt": "2024-06-24T20:49:38Z",
+      "defaultBranch": "dev",
+      "description": "A Purrfect Unity Networking Solution",
+      "fullName": "PurrNet/PurrNet",
+      "isFork": false,
+      "language": "C#",
+      "size": 52759,
+      "stargazersCount": 735
+    },
+    {
+      "createdAt": "2023-10-26T19:20:31Z",
+      "defaultBranch": "main",
+      "description": "A dotnet (.NET 10) modular monolith template and boilerplate for web APIs: DDD, vertical slices, clean architecture per feature, transactional outbox, Keycloak. Run one process, or split the modules into separate processes with one environment variable.",
+      "fullName": "baranacikgoz/modular-monolith-ddd-vsa-webapi",
+      "isFork": false,
+      "language": "C#",
+      "size": 30522,
+      "stargazersCount": 170
+    },
+    {
+      "createdAt": "2023-10-20T14:13:45Z",
+      "defaultBranch": "main",
+      "description": "ASP.NET Core Blazor Content Management System (CMS) ",
+      "fullName": "fluentcms/FluentCMS",
+      "isFork": false,
+      "language": "C#",
+      "size": 51702,
+      "stargazersCount": 568
+    },
+    {
+      "createdAt": "2026-11-28T05:15:35Z",
+      "defaultBranch": "main",
+      "description": "Launcher open-source que mantém o Victory NVIDIA atualizado (com backup das releases). Não inclui arquivos do jogo.",
+      "fullName": "RParagon/Launcher-do-rafa",
+      "isFork": false,
+      "language": "C#",
+      "size": 99074,
+      "stargazersCount": 789
+    },
+    {
+      "createdAt": "2018-09-18T14:44:17Z",
+      "defaultBranch": "master",
+      "description": "Generate Entity Framework Core model from an existing database",
+      "fullName": "loresoft/EntityFrameworkCore.Generator",
+      "isFork": false,
+      "language": "C#",
+      "size": 3204,
+      "stargazersCount": 385
+    },
+    {
+      "createdAt": "2022-01-03T22:39:35Z",
+      "defaultBranch": "main",
+      "description": "Process Multiple Asynchronous Tasks in Various Ways - One at a time / Batched / Rate limited / Concurrently",
+      "fullName": "thomhurst/EnumerableAsyncProcessor",
+      "isFork": false,
+      "language": "C#",
+      "size": 1274,
+      "stargazersCount": 149
+    },
+    {
+      "createdAt": "2011-04-14T13:11:46Z",
+      "defaultBranch": "develop",
+      "description": "An open source CMS, Relationship Management System (RMS) and Church Management System (ChMS) all rolled into one.",
+      "fullName": "SparkDevNetwork/Rock",
+      "isFork": false,
+      "language": "C#",
+      "size": 2354845,
+      "stargazersCount": 708
+    },
+    {
+      "createdAt": "2026-02-08T02:08:34Z",
+      "defaultBranch": "master",
+      "description": "Companion server plugin for all Moonfin clients",
+      "fullName": "Moonfin-Client/Plugin",
+      "isFork": false,
+      "language": "C#",
+      "size": 10284,
+      "stargazersCount": 529
+    },
+    {
+      "createdAt": "2026-11-22T14:19:45Z",
+      "defaultBranch": "main",
+      "description": "Pure C# cross-platform UI engine: .awaui components, CSS, self-drawn rendering, and built-in DevTools.",
+      "fullName": "AwAUI/AwAUI",
+      "isFork": false,
+      "language": "C#",
+      "size": 29663,
+      "stargazersCount": 373
+    },
+    {
+      "createdAt": "2016-08-06T12:03:38Z",
+      "defaultBranch": "main",
+      "description": "This repository holds the source code of Microsoft.Testing.Platform (MTP), a lightweight alternative to VSTest, as well as MSTest adapter and framework.",
+      "fullName": "microsoft/testfx",
+      "isFork": false,
+      "language": "C#",
+      "size": 132724,
+      "stargazersCount": 1065
+    },
+    {
+      "createdAt": "2015-10-01T18:29:55Z",
+      "defaultBranch": "main",
+      "description": ".NET code samples used on https://cloud.google.com",
+      "fullName": "GoogleCloudPlatform/dotnet-docs-samples",
+      "isFork": false,
+      "language": "C#",
+      "size": 40053,
+      "stargazersCount": 844
+    },
+    {
+      "createdAt": "2019-08-06T18:56:16Z",
+      "defaultBranch": "develop",
+      "description": "Space Station 3D, another remake of SS13, but with an extra D.",
+      "fullName": "RE-SS3D/SS3D",
+      "isFork": false,
+      "language": "C#",
+      "size": 523555,
+      "stargazersCount": 299
+    },
+    {
+      "createdAt": "2023-06-30T04:28:08Z",
+      "defaultBranch": "master",
+      "description": "A 2D multiplayer sandbox survival game set in space. Based off from the cult-classic Space Station 13/14.",
+      "fullName": "new-frontiers-14/frontier-station-14",
+      "isFork": false,
+      "language": "C#",
+      "size": 1127134,
+      "stargazersCount": 160
+    },
+    {
+      "createdAt": "2025-12-29T22:02:12Z",
+      "defaultBranch": "main",
+      "description": "Open-source Agentic Development Environment (ADE) for Codex, Claude Code and other agents. Run on your own Windows, macOS or Linux machines; steer sessions, review changes and test apps from any browser.",
+      "fullName": "tlbx-ai/tlbx",
+      "isFork": false,
+      "language": "C#",
+      "size": 155481,
+      "stargazersCount": 121
+    },
+    {
+      "createdAt": "2026-10-06T13:09:25Z",
+      "defaultBranch": "master",
+      "description": "Open-source reimplementation of the Kenshi engine in C# / .NET 10 using a custom Vulkan renderer. Needs your own copy of Kenshi.",
+      "fullName": "VlcekM/MeitouClient",
+      "isFork": false,
+      "language": "C#",
+      "size": 265733,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2026-01-10T11:45:20Z",
+      "defaultBranch": "main",
+      "description": "2dog is Godot in .NET 🦴",
+      "fullName": "outfox/2dog",
+      "isFork": false,
+      "language": "C#",
+      "size": 18250,
+      "stargazersCount": 260
+    },
+    {
+      "createdAt": "2026-08-24T16:25:05Z",
+      "defaultBranch": "master",
+      "description": "Сетевой мультитул для обхода блокировок: гибкая настройка связки запрет + впн для каждого домена.",
+      "fullName": "RixyPow/netzapret",
+      "isFork": false,
+      "language": "C#",
+      "size": 33446,
+      "stargazersCount": 372
+    },
+    {
+      "createdAt": "2025-12-03T20:04:59Z",
+      "defaultBranch": "master",
+      "description": "Ein Plugin mit dem Sendungen von den Mediatheken der Öffentlich Rechtlichen heruntergladen werden können.",
+      "fullName": "CatNoir2006/jellyfin-plugin-MediathekViewDL",
+      "isFork": false,
+      "language": "C#",
+      "size": 2954,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2017-08-23T15:10:51Z",
+      "defaultBranch": "master",
+      "description": "A robust, high-performance execution client for Ethereum node operators.",
+      "fullName": "NethermindEth/nethermind",
+      "isFork": false,
+      "language": "C#",
+      "size": 636844,
+      "stargazersCount": 1636
+    },
+    {
+      "createdAt": "2015-05-14T19:19:15Z",
+      "defaultBranch": "master",
+      "description": "The new generation Pascal programming language for .NET",
+      "fullName": "pascalabcnet/pascalabcnet",
+      "isFork": false,
+      "language": "C#",
+      "size": 863005,
+      "stargazersCount": 462
+    },
+    {
+      "createdAt": "2018-01-25T14:55:51Z",
+      "defaultBranch": "dev",
+      "description": "Logicpulse's Open Source POS System",
+      "fullName": "logicpulse/logicPOS",
+      "isFork": false,
+      "language": "C#",
+      "size": 553291,
+      "stargazersCount": 202
+    },
+    {
+      "createdAt": "2026-02-05T05:01:38Z",
+      "defaultBranch": "main",
+      "description": "Windows Autopilot & Intune enrollment monitoring: live session timelines, fleet health, diagnostics, and an MCP server for AI-assisted troubleshooting.",
+      "fullName": "okieselbach/AutopilotMonitor",
+      "isFork": false,
+      "language": "C#",
+      "size": 36567,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2020-08-02T14:23:34Z",
+      "defaultBranch": "develop",
+      "description": "A pragmatic .NET 10 framework for modular monoliths to evolve seamlessly into distributed microservices.",
+      "fullName": "AlphaYu/adnc",
+      "isFork": false,
+      "language": "C#",
+      "size": 10953,
+      "stargazersCount": 1476
+    },
+    {
+      "createdAt": "2026-07-25T22:06:36Z",
+      "defaultBranch": "main",
+      "description": "A UI framework for .NET rendered with Vulkan",
+      "fullName": "obselate/goo",
+      "isFork": false,
+      "language": "C#",
+      "size": 69111,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2022-10-13T14:09:52Z",
+      "defaultBranch": "main",
+      "description": "Home of .NET's Virtual Monolithic Repository which includes all the code needed to build the .NET SDK.",
+      "fullName": "dotnet/dotnet",
+      "isFork": false,
+      "language": "C#",
+      "size": 2416965,
+      "stargazersCount": 1348
+    },
+    {
+      "createdAt": "2019-01-16T11:35:48Z",
+      "defaultBranch": "main",
+      "description": "High-performance QR code generator/reader with renderes support",
+      "fullName": "guitarrapc/FeatherQR",
+      "isFork": false,
+      "language": "C#",
+      "size": 55483,
+      "stargazersCount": 246
+    },
+    {
+      "createdAt": "2025-03-10T06:35:30Z",
+      "defaultBranch": "master",
+      "description": "OpenIVS是一个开源的工业视觉系统，它提供了一套工业视觉软件框架，帮助你快速完成工业视觉检测项目。",
+      "fullName": "dl-cv/OpenIVS",
+      "isFork": false,
+      "language": "C#",
+      "size": 7090,
+      "stargazersCount": 290
+    }
+  ]
+}

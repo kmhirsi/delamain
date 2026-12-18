@@ -1,0 +1,5 @@
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
+WORKDIR /walker
+RUN npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.65.2
+COPY walk/walk.mjs ./walk.mjs
+CMD ["node", "walk.mjs"]

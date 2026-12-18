@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Java", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:34.044Z",
+  "rows": [
+    {
+      "createdAt": "2013-04-11T18:22:33Z",
+      "defaultBranch": "develop",
+      "description": "Enterprise-Grade Open-Source Network Management Platform",
+      "fullName": "OpenNMS/opennms",
+      "isFork": false,
+      "language": "Java",
+      "size": 871799,
+      "stargazersCount": 1189
+    },
+    {
+      "createdAt": "2026-12-02T12:11:14Z",
+      "defaultBranch": "main",
+      "description": "Bản vá Android cho Morphe trên thiết bị không cần root. Tùy chỉnh từng ứng dụng trong Aurora X0R và kiểm tra nguồn gốc bản dựng.",
+      "fullName": "k4z3x0r/kazexor-patches",
+      "isFork": false,
+      "language": "Java",
+      "size": 59709,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2022-08-07T11:14:26Z",
+      "defaultBranch": "main",
+      "description": "A repository with over 7000 solutions to more than 1800 Leetcode problems written in C++, Python, Java, Javascript, Rust & Golang.",
+      "fullName": "AnasImloul/Leetcode-Solutions",
+      "isFork": false,
+      "language": "Java",
+      "size": 12398,
+      "stargazersCount": 406
+    },
+    {
+      "createdAt": "2014-12-03T21:10:18Z",
+      "defaultBranch": "master",
+      "description": "Batfish is a network configuration analysis tool that can find bugs and guarantee the correctness of (planned or current) network configurations. It enables network engineers to rapidly and safely evolve their network, without fear of outages or security breaches.",
+      "fullName": "batfish/batfish",
+      "isFork": false,
+      "language": "Java",
+      "size": 331368,
+      "stargazersCount": 1573
+    },
+    {
+      "createdAt": "2012-11-07T08:03:37Z",
+      "defaultBranch": "master",
+      "description": "This plugin does a request to an url with some parameters.",
+      "fullName": "jenkinsci/http-request-plugin",
+      "isFork": false,
+      "language": "Java",
+      "size": 964,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2015-12-10T09:32:48Z",
+      "defaultBranch": "master",
+      "description": "Gerrit Code Review - (mirror of https://gerrit.googlesource.com/gerrit)",
+      "fullName": "GerritCodeReview/gerrit",
+      "isFork": false,
+      "language": "Java",
+      "size": 948047,
+      "stargazersCount": 1248
+    },
+    {
+      "createdAt": "2026-09-27T14:31:57Z",
+      "defaultBranch": "main",
+      "description": "Gain control of your Hyundai Motor Group vehicle, NEMESIS provides a way to execute software as root. Compatible with Gen5W head units.",
+      "fullName": "xwtk/hmg_nemesis",
+      "isFork": false,
+      "language": "Java",
+      "size": 132971,
+      "stargazersCount": 916
+    },
+    {
+      "createdAt": "2015-08-16T14:38:40Z",
+      "defaultBranch": "main",
+      "description": "MekHQ is a campaign management tool that provides an immersive experience in managing a BattleTech mercenary unit. It integrates with MegaMek for battles and MegaMekLab for unit customization, covering personnel, finances, and logistics.",
+      "fullName": "MegaMek/mekhq",
+      "isFork": false,
+      "language": "Java",
+      "size": 1532471,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2023-02-11T15:10:34Z",
+      "defaultBranch": "ver/26.4",
+      "description": "Minecraft Fabric mod that allows you to join every Minecraft server version (Classic, Alpha, Beta, Release, April Fools, Bedrock)",
+      "fullName": "ViaVersion/ViaFabricPlus",
+      "isFork": false,
+      "language": "Java",
+      "size": 30293,
+      "stargazersCount": 689
+    },
+    {
+      "createdAt": "2016-12-28T01:05:25Z",
+      "defaultBranch": "main",
+      "description": "Trellis is a platform for building scalable Linked Data applications",
+      "fullName": "trellis-ldp/trellis",
+      "isFork": false,
+      "language": "Java",
+      "size": 10324,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2016-02-29T20:16:48Z",
+      "defaultBranch": "master",
+      "description": "Top-level domain name registry service on Google Cloud Platform",
+      "fullName": "google/nomulus",
+      "isFork": false,
+      "language": "Java",
+      "size": 122868,
+      "stargazersCount": 1822
+    },
+    {
+      "createdAt": "2025-07-28T14:50:01Z",
+      "defaultBranch": "main",
+      "description": "Shared libraries between all services",
+      "fullName": "flamingo-stack/openframe-oss-lib",
+      "isFork": false,
+      "language": "Java",
+      "size": 74361,
+      "stargazersCount": 870
+    },
+    {
+      "createdAt": "2021-12-07T22:10:04Z",
+      "defaultBranch": "develop",
+      "description": "🦎 A lightweight, streaming-native, multi-protocol gateway for AI, APIs, and real-time data. Route LLM requests across providers, govern MCP tools, and connect Kafka, MQTT, and HTTP through one high-performance engine with shared security and observability.",
+      "fullName": "aklivity/zilla",
+      "isFork": false,
+      "language": "Java",
+      "size": 127263,
+      "stargazersCount": 1670
+    },
+    {
+      "createdAt": "2015-08-01T13:16:05Z",
+      "defaultBranch": "master",
+      "description": "Citizen Intelligence Agency. Open-source intelligence platform analyzing Swedish political activities using AI and data visualization. Tracks politicians, government institutions, and parliamentary data, offering detailed insights, performance metrics, and advanced analytics.",
+      "fullName": "Hack23/cia",
+      "isFork": false,
+      "language": "Java",
+      "size": 3019554,
+      "stargazersCount": 246
+    },
+    {
+      "createdAt": "2020-12-03T13:05:26Z",
+      "defaultBranch": "main",
+      "description": "A 100% Java implementation to interact with the XRP Ledger.",
+      "fullName": "XRPLF/xrpl4j",
+      "isFork": false,
+      "language": "Java",
+      "size": 37064,
+      "stargazersCount": 136
+    },
+    {
+      "createdAt": "2015-03-18T20:09:09Z",
+      "defaultBranch": "master",
+      "description": "cBioPortal for Cancer Genomics",
+      "fullName": "cBioPortal/cbioportal",
+      "isFork": false,
+      "language": "Java",
+      "size": 473476,
+      "stargazersCount": 1072
+    },
+    {
+      "createdAt": "2020-08-04T00:49:45Z",
+      "defaultBranch": "master",
+      "description": "A bukkit plugin for manipulating player inventories",
+      "fullName": "Jannyboy11/InvSee-plus-plus",
+      "isFork": false,
+      "language": "Java",
+      "size": 76588,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2019-10-11T08:30:02Z",
+      "defaultBranch": "master",
+      "description": "World Generation through a new Iris",
+      "fullName": "VolmitSoftware/Iris",
+      "isFork": false,
+      "language": "Java",
+      "size": 233410,
+      "stargazersCount": 532
+    },
+    {
+      "createdAt": "2019-03-26T08:29:02Z",
+      "defaultBranch": "main",
+      "description": "YANG-DB: open-source, ontology-driven graph query engine over OpenSearch (Cypher, GraphQL, SPARQL)",
+      "fullName": "YANG-DB/yang-db",
+      "isFork": false,
+      "language": "Java",
+      "size": 195718,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2019-07-10T01:46:15Z",
+      "defaultBranch": "master",
+      "description": "Ecstasy and XVM",
+      "fullName": "xtclang/xvm",
+      "isFork": false,
+      "language": "Java",
+      "size": 144522,
+      "stargazersCount": 211
+    },
+    {
+      "createdAt": "2024-12-11T18:16:32Z",
+      "defaultBranch": "stage",
+      "description": "Code on the Go is an IDE that lets you build Android apps on Android phones, without a laptop computer and without Internet access. Code on the Go is a project of App Dev for All. ",
+      "fullName": "appdevforall/CodeOnTheGo",
+      "isFork": false,
+      "language": "Java",
+      "size": 1153465,
+      "stargazersCount": 765
+    },
+    {
+      "createdAt": "2012-05-04T19:50:58Z",
+      "defaultBranch": "main",
+      "description": "ERDDAP is a scientific data server that gives users a simple, consistent way to download subsets of gridded and tabular scientific datasets in common file formats and make graphs and maps. ERDDAP is a Free and Open Source (Apache and Apache-like) Java Servlet from NOAA NMFS SWFSC Environmental Research Division (ERD).",
+      "fullName": "ERDDAP/erddap",
+      "isFork": false,
+      "language": "Java",
+      "size": 127425,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2013-07-26T21:53:48Z",
+      "defaultBranch": "develop",
+      "description": "eXist Native XML Database and Application Platform",
+      "fullName": "eXist-db/exist",
+      "isFork": false,
+      "language": "Java",
+      "size": 733005,
+      "stargazersCount": 474
+    },
+    {
+      "createdAt": "2012-02-11T17:30:30Z",
+      "defaultBranch": "main",
+      "description": "Integrative Genomics Viewer. Fast, efficient, scalable visualization tool for genomics data and annotations ",
+      "fullName": "igvteam/igv",
+      "isFork": false,
+      "language": "Java",
+      "size": 460563,
+      "stargazersCount": 775
+    },
+    {
+      "createdAt": "2015-04-11T09:21:57Z",
+      "defaultBranch": "master",
+      "description": "Next-Gen Build Tool for Java & Co.",
+      "fullName": "jeka-dev/jeka",
+      "isFork": false,
+      "language": "Java",
+      "size": 172894,
+      "stargazersCount": 176
+    },
+    {
+      "createdAt": "2020-05-06T17:17:43Z",
+      "defaultBranch": "main",
+      "description": "Crypto, token, consensus, file, and smart contract services for a Hiero based network",
+      "fullName": "hiero-ledger/hiero-consensus-node",
+      "isFork": false,
+      "language": "Java",
+      "size": 759519,
+      "stargazersCount": 409
+    },
+    {
+      "createdAt": "2019-01-15T22:29:06Z",
+      "defaultBranch": "develop",
+      "description": "OpenELIS Global — open-source Laboratory Information System (LIS/LIMS) for clinical and public-health labs in 25+ countries. Java/Spring + React (Carbon), FHIR R4 native, Docker.",
+      "fullName": "DIGI-UW/OpenELIS-Global-2",
+      "isFork": false,
+      "language": "Java",
+      "size": 371571,
+      "stargazersCount": 311
+    },
+    {
+      "createdAt": "2017-11-09T13:33:36Z",
+      "defaultBranch": "main",
+      "description": "Index Common Crawl archives in tabular format",
+      "fullName": "commoncrawl/cc-index-table",
+      "isFork": false,
+      "language": "Java",
+      "size": 253,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2016-10-13T13:29:22Z",
+      "defaultBranch": "main",
+      "description": "Open-source AI agent management: run agents on your own servers, limit what they may do, require human approval, audit every step. Works with Claude, Codex, Cursor or any MCP client, A2A peers and OpenAI-compatible apps. 19 LLM providers, RAG, memory, multi-agent groups. Java/Quarkus, Apache-2.0.",
+      "fullName": "labsai/EDDI",
+      "isFork": false,
+      "language": "Java",
+      "size": 359397,
+      "stargazersCount": 424
+    },
+    {
+      "createdAt": "2020-12-31T04:30:29Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "linagora/tmail-backend",
+      "isFork": false,
+      "language": "Java",
+      "size": 216746,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2016-12-28T22:22:57Z",
+      "defaultBranch": "master",
+      "description": "Software untuk rumah sakit, klinik, puskesmas, dokter pribadi yang sudah digunakan di lebih dari 1000 rumah sakit di sluruh indonesia",
+      "fullName": "mas-elkhanza/SIMRS-Khanza",
+      "isFork": false,
+      "language": "Java",
+      "size": 2949890,
+      "stargazersCount": 841
+    },
+    {
+      "createdAt": "2026-11-30T14:04:57Z",
+      "defaultBranch": "main",
+      "description": "择栖 ZeQi · 面向普通人的免费本地 AI 求职决策工作台｜聚合 Boss直聘 / 智联 / 猎聘 / 51job/央国企/外聘网，打破市场信息不对称，查真实薪资与技能需求、量化筛岗推荐、自动蹲好岗即时推送抢先机，零代码零提示词一站搞定 AI 背调、专岗简历优化、面试备战与谈薪选 Offer。",
+      "fullName": "banbanzhige/zeqi",
+      "isFork": false,
+      "language": "Java",
+      "size": 33521,
+      "stargazersCount": 274
+    },
+    {
+      "createdAt": "2023-12-04T21:45:36Z",
+      "defaultBranch": "main",
+      "description": "Declarative Gradle with XDL",
+      "fullName": "gradle/declarative-gradle",
+      "isFork": false,
+      "language": "Java",
+      "size": 4519,
+      "stargazersCount": 185
+    },
+    {
+      "createdAt": "2017-07-13T14:42:53Z",
+      "defaultBranch": "1.x",
+      "description": "DataStax Bulk Loader (DSBulk) is an open-source, Apache-licensed, unified tool for loading into and unloading from Apache Cassandra(R), DataStax Astra and DataStax Enterprise (DSE)",
+      "fullName": "datastax/dsbulk",
+      "isFork": false,
+      "language": "Java",
+      "size": 12395,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2021-04-06T02:28:31Z",
+      "defaultBranch": "main",
+      "description": "ml-commons provides a set of common machine learning algorithms, e.g. k-means, or linear regression, to help developers build ML related features within OpenSearch. ",
+      "fullName": "opensearch-project/ml-commons",
+      "isFork": false,
+      "language": "Java",
+      "size": 475099,
+      "stargazersCount": 161
+    },
+    {
+      "createdAt": "2021-08-16T16:01:29Z",
+      "defaultBranch": "main",
+      "description": "ArcadeDB Multi-Model Database, one DBMS that supports SQL, Cypher, Gremlin, HTTP/JSON, MongoDB and Redis. ArcadeDB is a conceptual fork of OrientDB, the first Multi-Model DBMS. ArcadeDB supports Vector Embeddings.",
+      "fullName": "ArcadeData/arcadedb",
+      "isFork": false,
+      "language": "Java",
+      "size": 198223,
+      "stargazersCount": 1309
+    },
+    {
+      "createdAt": "2017-06-20T09:53:52Z",
+      "defaultBranch": "master",
+      "description": "Java to Closure JavaScript transpiler",
+      "fullName": "google/j2cl",
+      "isFork": false,
+      "language": "Java",
+      "size": 101718,
+      "stargazersCount": 1388
+    },
+    {
+      "createdAt": "2015-05-29T07:04:12Z",
+      "defaultBranch": "master",
+      "description": "Gravitee.io - OpenSource API Management",
+      "fullName": "gravitee-io/gravitee-api-management",
+      "isFork": false,
+      "language": "Java",
+      "size": 507328,
+      "stargazersCount": 482
+    },
+    {
+      "createdAt": "2015-09-03T20:56:56Z",
+      "defaultBranch": "master",
+      "description": "Network orchestration made easy",
+      "fullName": "netshot-net/Netshot",
+      "isFork": false,
+      "language": "Java",
+      "size": 26913,
+      "stargazersCount": 294
+    },
+    {
+      "createdAt": "2024-01-11T08:35:18Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "cedricp/ecutweaker",
+      "isFork": false,
+      "language": "Java",
+      "size": 2749,
+      "stargazersCount": 139
+    },
+    {
+      "createdAt": "2012-10-22T09:39:24Z",
+      "defaultBranch": "master",
+      "description": "API Gateway bridging modern and legacy APIs with WSDL-to-OpenAPI, SOAP-to-REST, XML, OAuth2, and GraphQL.",
+      "fullName": "membrane/api-gateway",
+      "isFork": false,
+      "language": "Java",
+      "size": 68368,
+      "stargazersCount": 667
+    },
+    {
+      "createdAt": "2019-08-14T08:02:42Z",
+      "defaultBranch": "develop",
+      "description": "Visualization and Analysis of mass spectrometric and chromatographic data.",
+      "fullName": "OpenChrom/openchrom",
+      "isFork": false,
+      "language": "Java",
+      "size": 75658,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2017-12-05T19:11:06Z",
+      "defaultBranch": "main",
+      "description": "WebLogic Kubernetes Operator",
+      "fullName": "oracle/weblogic-kubernetes-operator",
+      "isFork": false,
+      "language": "Java",
+      "size": 1373320,
+      "stargazersCount": 266
+    },
+    {
+      "createdAt": "2021-09-20T08:52:59Z",
+      "defaultBranch": "main",
+      "description": "Human friendly alternative to Regular Expressions",
+      "fullName": "cucumber/cucumber-expressions",
+      "isFork": false,
+      "language": "Java",
+      "size": 12138,
+      "stargazersCount": 202
+    },
+    {
+      "createdAt": "2019-10-17T16:42:32Z",
+      "defaultBranch": "main",
+      "description": "Temporal Java SDK",
+      "fullName": "temporalio/sdk-java",
+      "isFork": false,
+      "language": "Java",
+      "size": 16765,
+      "stargazersCount": 448
+    },
+    {
+      "createdAt": "2018-09-07T09:30:05Z",
+      "defaultBranch": "master",
+      "description": "🚀 Open-source Ethereum consensus client written in Java",
+      "fullName": "Consensys-Incorporated/teku",
+      "isFork": false,
+      "language": "Java",
+      "size": 589264,
+      "stargazersCount": 784
+    },
+    {
+      "createdAt": "2025-12-16T10:06:56Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "idelice/jls",
+      "isFork": false,
+      "language": "Java",
+      "size": 47011,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2020-07-03T10:56:42Z",
+      "defaultBranch": "develop",
+      "description": "Cloudburst Server is a Bedrock first server software. Originally forked from Cloudburst Nukkit.",
+      "fullName": "CloudburstMC/Cloudburst",
+      "isFork": false,
+      "language": "Java",
+      "size": 83922,
+      "stargazersCount": 203
+    },
+    {
+      "createdAt": "2021-01-19T17:30:43Z",
+      "defaultBranch": "main",
+      "description": "Deephaven Community Core",
+      "fullName": "deephaven/deephaven-core",
+      "isFork": false,
+      "language": "Java",
+      "size": 141320,
+      "stargazersCount": 369
+    },
+    {
+      "createdAt": "2019-07-17T10:04:38Z",
+      "defaultBranch": "main",
+      "description": "Hiero Mirror Node archives data from consensus nodes and serves it via an API",
+      "fullName": "hiero-ledger/hiero-mirror-node",
+      "isFork": false,
+      "language": "Java",
+      "size": 982695,
+      "stargazersCount": 187
+    }
+  ]
+}
