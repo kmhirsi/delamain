@@ -1,0 +1,516 @@
+{
+  "args": [
+    "--language",
+    "JavaScript",
+    "--stars",
+    "100..2000",
+    "--archived=false",
+    "--sort",
+    "updated",
+    "--limit",
+    "50"
+  ],
+  "at": "2026-12-17T23:22:20.462Z",
+  "rows": [
+    {
+      "createdAt": "2025-11-06T07:20:46Z",
+      "defaultBranch": "main",
+      "description": "Публічне сховище даних про планові відключення електроенергії в Україні.",
+      "fullName": "uapowerguardkit/outage-data-ua",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 444414,
+      "stargazersCount": 117
+    },
+    {
+      "createdAt": "2026-09-23T00:27:34Z",
+      "defaultBranch": "main",
+      "description": "AgentRun is an open-source agent operating system that supercharges your agents. It adds self-improvement, durable execution and a control plane on top of your choice of agent harness, compute and models. Your agents become smarter, more fault-tolerant, and use fewer tokens with every run.",
+      "fullName": "Parcha-ai/agentrun",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 249459,
+      "stargazersCount": 1410
+    },
+    {
+      "createdAt": "2026-05-10T21:45:19Z",
+      "defaultBranch": "main",
+      "description": "tiny-world-builder",
+      "fullName": "jasonkneen/tiny-world-builder",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 205516,
+      "stargazersCount": 1668
+    },
+    {
+      "createdAt": "2026-11-02T22:17:53Z",
+      "defaultBranch": "main",
+      "description": "TanStack Oracles",
+      "fullName": "TanStack/oracles",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 5289,
+      "stargazersCount": 259
+    },
+    {
+      "createdAt": "2026-04-15T09:49:41Z",
+      "defaultBranch": "main",
+      "description": "AI-DLC: Collaborative AI-Driven Development Lifecycle",
+      "fullName": "aws-samples/sample-collaborative-ai-dlc",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 269981,
+      "stargazersCount": 205
+    },
+    {
+      "createdAt": "2025-07-23T01:04:35Z",
+      "defaultBranch": "main",
+      "description": "Common recipes to run vLLM",
+      "fullName": "vllm-project/recipes",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 4738,
+      "stargazersCount": 1130
+    },
+    {
+      "createdAt": "2020-07-09T03:50:39Z",
+      "defaultBranch": "0.x",
+      "description": "The fully decoupled Drupal framework for Nuxt and Vue: routing, entities, views, menus and blocks rendered from Drupal's own display configuration.",
+      "fullName": "druxt/druxt.js",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 27310,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2021-06-28T22:52:54Z",
+      "defaultBranch": "master",
+      "description": "moderating forums with money",
+      "fullName": "stackernews/stacker.news",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 110095,
+      "stargazersCount": 532
+    },
+    {
+      "createdAt": "2015-07-26T13:09:17Z",
+      "defaultBranch": "master",
+      "description": "Computer calculations made easy",
+      "fullName": "grzegorzmazur/yacas",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 63706,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2026-08-31T01:51:22Z",
+      "defaultBranch": "main",
+      "description": "Grab your own cool 'runs-on.dev' subdomain to use for free forever.",
+      "fullName": "zordhalo/runs-on.dev",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 59799,
+      "stargazersCount": 616
+    },
+    {
+      "createdAt": "2026-10-12T23:11:51Z",
+      "defaultBranch": "main",
+      "description": "Veyra - 短剧聚合播放器（Android APK + 自建后端 + Docker），支持红果/黄果多源、私密模式、代理绕行、手机/NAS 下载与合并",
+      "fullName": "gybeyond1/Veyra",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 82483,
+      "stargazersCount": 250
+    },
+    {
+      "createdAt": "2026-12-12T06:29:31Z",
+      "defaultBranch": "main",
+      "description": "A complete note-taking app in a single HTML file. No server, no install, no account, no subscription",
+      "fullName": "cr545l/offidia",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 43386,
+      "stargazersCount": 355
+    },
+    {
+      "createdAt": "2020-04-17T23:32:39Z",
+      "defaultBranch": "main",
+      "description": "Temporal documentation",
+      "fullName": "temporalio/documentation",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 791157,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2015-09-07T16:00:13Z",
+      "defaultBranch": "master",
+      "description": "Music Blocks -- A musical microworld",
+      "fullName": "sugarlabs/musicblocks",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 303347,
+      "stargazersCount": 956
+    },
+    {
+      "createdAt": "2022-12-30T16:12:23Z",
+      "defaultBranch": "main",
+      "description": "Bot de WhatsApp",
+      "fullName": "guiireal/takeshi-bot",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 51509,
+      "stargazersCount": 257
+    },
+    {
+      "createdAt": "2025-10-15T16:54:23Z",
+      "defaultBranch": "main",
+      "description": "28 plugins and MCP servers for Claude Code — TDD, multi-agent orchestration, iterative refinement, binary RE, structured decisions. Install any skill in one command.",
+      "fullName": "2389-research/claude-plugins",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 14481,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2026-04-26T21:45:04Z",
+      "defaultBranch": "main",
+      "description": "Premium Home Assistant Dashboard card for Music Assistant with Studio Control Room, FLOW wizard, Sendspin browser player, RTL/Hebrew support, and HACS distribution.",
+      "fullName": "r11a/homeii-music-flow",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 68005,
+      "stargazersCount": 176
+    },
+    {
+      "createdAt": "2020-05-12T11:10:22Z",
+      "defaultBranch": "master",
+      "description": "A curated collection of advanced Home Assistant Apps including WhatsApp, Wiki.js, Apache, Nginx, and many more. Managed with Platinum Quality Standards, automated CI/CD, and multi-arch support.",
+      "fullName": "FaserF/hassio-addons",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 48155,
+      "stargazersCount": 137
+    },
+    {
+      "createdAt": "2015-01-21T23:15:34Z",
+      "defaultBranch": "master",
+      "description": "Ember-cli addon for using Bootstrap as native Ember components.",
+      "fullName": "ember-bootstrap/ember-bootstrap",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 44915,
+      "stargazersCount": 490
+    },
+    {
+      "createdAt": "2015-02-15T06:59:23Z",
+      "defaultBranch": "main",
+      "description": "Strip Markdown stuff from text",
+      "fullName": "zuchka/remove-markdown",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 561,
+      "stargazersCount": 381
+    },
+    {
+      "createdAt": "2022-01-01T17:12:56Z",
+      "defaultBranch": "main",
+      "description": "Free, open-source anti-censorship app for Windows, macOS, Linux, Android, iPhone, iPad and TV. Opens blocked sites and apps: YouTube, Instagram, X/Twitter, Discord, Telegram, WhatsApp, Reddit, Wikipedia, Roblox, League of Legends, news. For Turkey, Iran, Russia, Pakistan, Egypt and beyond. No VPN server, no account.",
+      "fullName": "umutxyp/Shroudly",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 189447,
+      "stargazersCount": 674
+    },
+    {
+      "createdAt": "2026-08-13T18:57:47Z",
+      "defaultBranch": "main",
+      "description": "Eyes for text-only DeepSeek Harness agents: built-in free vision chain (no key) + pixel-level vision tools (Q&A, grounding, crop, pixel diff, colors, OCR, SVG trace, cutout, screenshots). One-command install, no Python, image turns work like ordinary tool-calling turns.",
+      "fullName": "ysr666/dsh-vision-router",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 16928,
+      "stargazersCount": 1323
+    },
+    {
+      "createdAt": "2021-07-14T13:30:24Z",
+      "defaultBranch": "main",
+      "description": "Share is a browser-based BIM & CAD viewer and collaboration platform.  Supports IFC, STEP, STL, OBJ, GLTF",
+      "fullName": "bldrs-ai/Share",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 360697,
+      "stargazersCount": 203
+    },
+    {
+      "createdAt": "2019-02-11T00:15:43Z",
+      "defaultBranch": "master",
+      "description": "Tool for working with the balance of your satoshis on LND",
+      "fullName": "alexbosworth/balanceofsatoshis",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 8793,
+      "stargazersCount": 620
+    },
+    {
+      "createdAt": "2026-12-11T20:35:36Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "SamG-Coder/ProcThreeTree",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 233705,
+      "stargazersCount": 868
+    },
+    {
+      "createdAt": "2026-01-19T10:55:46Z",
+      "defaultBranch": "main",
+      "description": "Pi extensions for context management, multi-agent, multi-provider, TUI ergonomics, and guardrails",
+      "fullName": "w-winter/dot314",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 42957,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2014-09-20T00:46:11Z",
+      "defaultBranch": "staging",
+      "description": "The code powering code.org and studio.code.org",
+      "fullName": "code-dot-org/code-dot-org",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2992511,
+      "stargazersCount": 906
+    },
+    {
+      "createdAt": "2026-09-24T10:53:12Z",
+      "defaultBranch": "master",
+      "description": "MusicFree（Music Free）插件订阅站 / 洛雪 LX 音源 / 澜音 CeruMusic 插件 / Baka V2 Provider 分发站：58 个 MusicFree 插件、55 组澜音双版本插件、58 个 Baka Provider 与洛雪六源合一（官方五源 + 改版汽水源 qs），提供订阅清单、离线包与接入说明。Music Free plugin subscriptions, LX Music sources, CeruMusic plugins and Baka V2 providers subscription hub.",
+      "fullName": "hebijunge/musicfree-plugins",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 312864,
+      "stargazersCount": 366
+    },
+    {
+      "createdAt": "2026-03-25T17:05:22Z",
+      "defaultBranch": "master",
+      "description": "Atmospheric projection mapping for tabletop board games.",
+      "fullName": "McFredward/TableTop-Beamer",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 536383,
+      "stargazersCount": 498
+    },
+    {
+      "createdAt": "2012-06-09T20:37:32Z",
+      "defaultBranch": "main",
+      "description": "Read-only mirror of https://gitlab.gnome.org/GNOME/gnome-shell",
+      "fullName": "GNOME/gnome-shell",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 144450,
+      "stargazersCount": 985
+    },
+    {
+      "createdAt": "2026-12-13T16:09:21Z",
+      "defaultBranch": "main",
+      "description": "Swing between towers through a painted city at sunset. A free browser game in Three.js: explore, or race the clock.",
+      "fullName": "earthtojake/swingverse",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 22553,
+      "stargazersCount": 316
+    },
+    {
+      "createdAt": "2019-11-08T04:23:48Z",
+      "defaultBranch": "master",
+      "description": "Registers an Amazon ECS task definition and deploys it to an ECS service.",
+      "fullName": "aws-actions/amazon-ecs-deploy-task-definition",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 41485,
+      "stargazersCount": 768
+    },
+    {
+      "createdAt": "2024-05-01T16:34:59Z",
+      "defaultBranch": "main",
+      "description": "自用 mihomo/mihomo_smart 模板/规则",
+      "fullName": "echs-top/proxy",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 355151,
+      "stargazersCount": 199
+    },
+    {
+      "createdAt": "2026-03-17T17:51:03Z",
+      "defaultBranch": "main",
+      "description": "A self-hosted dashboard for Meshtastic and Meshcore. Node map, chat, bot, offline maps, Mesh Sense — runs entirely on your machine.",
+      "fullName": "Slofi/overmesh",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 19608,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2020-07-19T16:07:06Z",
+      "defaultBranch": "master",
+      "description": "A curated list of trustworthy deep learning papers. Continually updating...",
+      "fullName": "MinghuiChen43/awesome-trustworthy-deep-learning",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 8464,
+      "stargazersCount": 395
+    },
+    {
+      "createdAt": "2026-09-13T20:29:08Z",
+      "defaultBranch": "main",
+      "description": "Turns vibe coding into high quality code. Sets up rules and gates in your repo so AI-written code stays correct without you reviewing every line.",
+      "fullName": "pliablepixels/gap-trap",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 1611,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2017-09-06T14:34:06Z",
+      "defaultBranch": "master",
+      "description": "The headless Chrome/Chromium driver on top of Puppeteer. Take screenshots, generate PDFs, extract text and HTML with a production-ready API.",
+      "fullName": "microlinkhq/browserless",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 33695,
+      "stargazersCount": 1846
+    },
+    {
+      "createdAt": "2016-12-21T00:48:31Z",
+      "defaultBranch": "master",
+      "description": "Datamining Discord changes from the JS files",
+      "fullName": "Discord-Datamining/Discord-Datamining",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 22030154,
+      "stargazersCount": 1857
+    },
+    {
+      "createdAt": "2018-09-25T14:05:04Z",
+      "defaultBranch": "master",
+      "description": "Monorepo of HAX web components built with Lit and the DDD design system, published to npm as @haxtheweb/*",
+      "fullName": "haxtheweb/webcomponents",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 474378,
+      "stargazersCount": 280
+    },
+    {
+      "createdAt": "2023-05-12T16:15:55Z",
+      "defaultBranch": "master",
+      "description": "An efficient and visually pleasing implementation of SSAO with an emphasis on temporal stability and artist control.",
+      "fullName": "N8python/n8ao",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 95006,
+      "stargazersCount": 532
+    },
+    {
+      "createdAt": "2019-11-08T04:47:12Z",
+      "defaultBranch": "master",
+      "description": "Inserts a container image URI into an Amazon ECS task definition JSON file.",
+      "fullName": "aws-actions/amazon-ecs-render-task-definition",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 9556,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2026-09-18T06:41:50Z",
+      "defaultBranch": "main",
+      "description": "Awesome Jev: source-backed open-source ecosystem radar, plain-language project discovery, and automatic GitHub sync",
+      "fullName": "logicrw/awesome-jev-projects",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 50361,
+      "stargazersCount": 755
+    },
+    {
+      "createdAt": "2026-11-21T17:15:13Z",
+      "defaultBranch": "main",
+      "description": "Content Skills for AI Agents: create videos, edit videos, full video editor, write scripts, 1000+ effects, post to social media, and create DM automations. Ready-to-deploy whitelabel for your agency & SaaS.",
+      "fullName": "blotato/contentskills",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 64983,
+      "stargazersCount": 879
+    },
+    {
+      "createdAt": "2026-03-04T17:01:44Z",
+      "defaultBranch": "main",
+      "description": "Open-source Claude Code plugins for multi-agent software delivery. Plan-first SDLC workflow, code review, LLM quality judges, and self-learning — grounded in your codebase.  Bootstrap, Plan, & Ship.   ",
+      "fullName": "closedloop-ai/claude-plugins",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 46943,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2026-10-29T16:22:38Z",
+      "defaultBranch": "main",
+      "description": "Star Wars: Empire at War and Forces of Corruption in your browser, on a new engine built for huge battles. Bring your own copy of the game.",
+      "fullName": "Glenn332/Empire-At-War-Browser-Edition",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 38577,
+      "stargazersCount": 166
+    },
+    {
+      "createdAt": "2026-01-08T20:46:03Z",
+      "defaultBranch": "main",
+      "description": "Give your AI agent a 3D body: rigged GLB avatars from text or a photo, an LLM brain, a Solana wallet, a one-tag embed.",
+      "fullName": "nirholas/three.ws",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 3250681,
+      "stargazersCount": 309
+    },
+    {
+      "createdAt": "2026-11-19T08:32:17Z",
+      "defaultBranch": "main",
+      "description": "DSH plugin: audit and safely clean up what tool execution leaves behind in your sessions. Report-only by default, everything removable is restorable.",
+      "fullName": "Dushiqi1987/dsh-sweeper",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 2334,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2025-12-19T00:55:06Z",
+      "defaultBranch": "master",
+      "description": "פרוייקט כלי קודש לוורד - ארגז כלים לעורך התורני",
+      "fullName": "KleiKodesh/KleiKodeshProject",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 979061,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2026-04-08T16:08:01Z",
+      "defaultBranch": "master",
+      "description": "One local endpoint for Claude Code, Grok Build, Cline, Aider, Codex CLI and the SDKs, on the Claude and ChatGPT plans you already pay for, plus API keys. Both plans get a fallback chain you configure and a ledger of who paid. A Grok plan can be added alongside them, for /v1/chat/completions only. Zero runtime dependencies.",
+      "fullName": "askalf/dario",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 20936,
+      "stargazersCount": 605
+    },
+    {
+      "createdAt": "2013-05-23T15:00:22Z",
+      "defaultBranch": "main",
+      "description": "TC39 meeting agendas",
+      "fullName": "tc39/agendas",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 67126,
+      "stargazersCount": 1177
+    }
+  ]
+}

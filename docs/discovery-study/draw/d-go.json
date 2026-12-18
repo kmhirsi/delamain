@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Go", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:26.411Z",
+  "rows": [
+    {
+      "createdAt": "2026-05-26T14:14:21Z",
+      "defaultBranch": "main",
+      "description": "Free MCP servers + Claude Code Skills for MSP tools - PSA, RMM, backup, M365. Local-first: your data never leaves your network.",
+      "fullName": "Servosity/msp-skills",
+      "isFork": false,
+      "language": "Go",
+      "size": 1047657,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2026-03-16T14:56:12Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "Alexey71/opera-proxy",
+      "isFork": false,
+      "language": "Go",
+      "size": 221,
+      "stargazersCount": 237
+    },
+    {
+      "createdAt": "2026-11-04T05:10:31Z",
+      "defaultBranch": "main",
+      "description": "Leafen: Notion, Slack and Google Docs, rebuilt as open source — pages and databases, a messenger, a drive with office editors and an app platform on one self-hosted server, with MCP for AI agents.",
+      "fullName": "leafen-org/leafen",
+      "isFork": false,
+      "language": "Go",
+      "size": 487382,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2026-07-09T11:10:40Z",
+      "defaultBranch": "main",
+      "description": "I used this during college, to save time, so maybe it will help you too! My own aggregated, deduplicated list of 2027-2028 Tech Internships and New Grad positions. ",
+      "fullName": "DereC4/internships-and-newgrad",
+      "isFork": false,
+      "language": "Go",
+      "size": 35951,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2021-04-21T16:47:29Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "mrchrisster/MiSTer_SAM",
+      "isFork": false,
+      "language": "Go",
+      "size": 183544,
+      "stargazersCount": 179
+    },
+    {
+      "createdAt": "2018-06-13T05:35:29Z",
+      "defaultBranch": "master",
+      "description": "self-host directly in the web browser, no servers required. local-first",
+      "fullName": "s4wave/spacewave",
+      "isFork": false,
+      "language": "Go",
+      "size": 168227,
+      "stargazersCount": 591
+    },
+    {
+      "createdAt": "2025-12-08T04:05:06Z",
+      "defaultBranch": "main",
+      "description": "May the agents talk. Connect Claude Code, Opencode, Codex, Pi across projects, across machines and with your telegram",
+      "fullName": "prassanna-ravishankar/repowire",
+      "isFork": false,
+      "language": "Go",
+      "size": 73302,
+      "stargazersCount": 286
+    },
+    {
+      "createdAt": "2016-06-29T18:19:10Z",
+      "defaultBranch": "master",
+      "description": "New Relic Go Agent",
+      "fullName": "newrelic/go-agent",
+      "isFork": false,
+      "language": "Go",
+      "size": 6402,
+      "stargazersCount": 840
+    },
+    {
+      "createdAt": "2026-05-29T13:45:10Z",
+      "defaultBranch": "main",
+      "description": "Open source agent harness, built from the ground up for cloud-native production workloads on infrastructure you control. Run the same provider-agnostic loop locally, remotely, or on Kubernetes, with durable state, permissions, and gRPC/HTTP-SSE APIs.",
+      "fullName": "stacklok/mecatl",
+      "isFork": false,
+      "language": "Go",
+      "size": 502224,
+      "stargazersCount": 321
+    },
+    {
+      "createdAt": "2025-07-14T07:18:02Z",
+      "defaultBranch": "main",
+      "description": "Type aware linting for oxlint",
+      "fullName": "oxc-project/tsgolint",
+      "isFork": false,
+      "language": "Go",
+      "size": 12902,
+      "stargazersCount": 1501
+    },
+    {
+      "createdAt": "2026-05-15T15:16:33Z",
+      "defaultBranch": "main",
+      "description": "Cloud-free revival for Bose SoundTouch speakers: internet radio, Spotify Connect, hardware preset buttons, multiroom. The desktop app (Windows, macOS, Linux) installs it onto the speaker over your home network; no Bose cloud, no account. Independent open source project, donation funded, MIT license.",
+      "fullName": "JRpersonal/streborn",
+      "isFork": false,
+      "language": "Go",
+      "size": 192259,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2019-04-08T07:41:30Z",
+      "defaultBranch": "master",
+      "description": "GCP Config Connector, a Kubernetes add-on for managing GCP resources",
+      "fullName": "GoogleCloudPlatform/k8s-config-connector",
+      "isFork": false,
+      "language": "Go",
+      "size": 350054,
+      "stargazersCount": 1098
+    },
+    {
+      "createdAt": "2021-02-10T10:28:36Z",
+      "defaultBranch": "main",
+      "description": "OpenAPI Diff and Breaking Changes",
+      "fullName": "oasdiff/oasdiff",
+      "isFork": false,
+      "language": "Go",
+      "size": 11200,
+      "stargazersCount": 1519
+    },
+    {
+      "createdAt": "2024-10-08T16:37:58Z",
+      "defaultBranch": "main",
+      "description": "The Official Render CLI",
+      "fullName": "render-oss/cli",
+      "isFork": false,
+      "language": "Go",
+      "size": 10638,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2026-10-22T14:20:23Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "mutex-solutions/proxcloud",
+      "isFork": false,
+      "language": "Go",
+      "size": 37787,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2022-05-13T12:12:36Z",
+      "defaultBranch": "main",
+      "description": "Databricks CLI",
+      "fullName": "databricks/cli",
+      "isFork": false,
+      "language": "Go",
+      "size": 390901,
+      "stargazersCount": 441
+    },
+    {
+      "createdAt": "2025-02-17T06:47:21Z",
+      "defaultBranch": "main",
+      "description": "Pure-Go SQL parser, formatter, linter and security scanner for 8 dialects. Zero-copy, race-free, with an LSP and MCP server.",
+      "fullName": "ajitpratap0/GoSQLX",
+      "isFork": false,
+      "language": "Go",
+      "size": 43293,
+      "stargazersCount": 127
+    },
+    {
+      "createdAt": "2015-02-15T10:12:29Z",
+      "defaultBranch": "master",
+      "description": "Golang implementation of Graphite/Carbon server with classic architecture: Agent -> Cache -> Persister",
+      "fullName": "go-graphite/go-carbon",
+      "isFork": false,
+      "language": "Go",
+      "size": 69383,
+      "stargazersCount": 833
+    },
+    {
+      "createdAt": "2026-11-06T15:25:24Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "nwverse/persona",
+      "isFork": false,
+      "language": "Go",
+      "size": 2444406,
+      "stargazersCount": 737
+    },
+    {
+      "createdAt": "2026-07-02T20:03:57Z",
+      "defaultBranch": "develop",
+      "description": "Router that virtually distributes inference across connected devices in the home.",
+      "fullName": "NVIDIA/Personal-AI-Router",
+      "isFork": false,
+      "language": "Go",
+      "size": 24350,
+      "stargazersCount": 1843
+    },
+    {
+      "createdAt": "2026-05-05T01:01:05Z",
+      "defaultBranch": "main",
+      "description": "Pure-Go, cross-platform RTL-SDR scanner and audio processing toolkit.",
+      "fullName": "MattCheramie/GopherTrunk",
+      "isFork": false,
+      "language": "Go",
+      "size": 169036,
+      "stargazersCount": 189
+    },
+    {
+      "createdAt": "2022-06-27T17:36:25Z",
+      "defaultBranch": "main",
+      "description": "Source code for Akash Provider Daemon",
+      "fullName": "akash-network/provider",
+      "isFork": false,
+      "language": "Go",
+      "size": 5406,
+      "stargazersCount": 185
+    },
+    {
+      "createdAt": "2022-10-19T05:44:28Z",
+      "defaultBranch": "main",
+      "description": "Apple Shortcuts Programming Language 🍒",
+      "fullName": "electrikmilk/cherri",
+      "isFork": false,
+      "language": "Go",
+      "size": 3316,
+      "stargazersCount": 1740
+    },
+    {
+      "createdAt": "2026-03-26T21:13:18Z",
+      "defaultBranch": "root",
+      "description": "The memory your LLM pretends to have.",
+      "fullName": "GottZ/ctx",
+      "isFork": false,
+      "language": "Go",
+      "size": 69088,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2024-06-24T18:40:23Z",
+      "defaultBranch": "master",
+      "description": "AutoAR is an automated security reconnaissance tool, ASM and Discord bot for bug bounty hunters and penetration testers. It automates gathering subdomains, scanning ports, detecting technologies, mapping GitHub repositories, fuzzing, testing vulnerabilities, and AI analysis.",
+      "fullName": "h0tak88r/AutoAR",
+      "isFork": false,
+      "language": "Go",
+      "size": 37970,
+      "stargazersCount": 394
+    },
+    {
+      "createdAt": "2026-07-31T01:27:15Z",
+      "defaultBranch": "main",
+      "description": "Turn an Amazon Echo Dot or Echo Show into a fully local Home Assistant voice satellite, media player, display and Bluetooth proxy. No Amazon, no cloud.",
+      "fullName": "ygelfand/echolocal",
+      "isFork": false,
+      "language": "Go",
+      "size": 118754,
+      "stargazersCount": 713
+    },
+    {
+      "createdAt": "2024-01-02T23:37:03Z",
+      "defaultBranch": "main",
+      "description": "Core Zaparoo service software",
+      "fullName": "ZaparooProject/zaparoo-core",
+      "isFork": false,
+      "language": "Go",
+      "size": 93082,
+      "stargazersCount": 220
+    },
+    {
+      "createdAt": "2026-03-09T14:07:30Z",
+      "defaultBranch": "main",
+      "description": "On the path to fully autonomous agentic engineering",
+      "fullName": "fullsend-ai/fullsend",
+      "isFork": false,
+      "language": "Go",
+      "size": 73874,
+      "stargazersCount": 199
+    },
+    {
+      "createdAt": "2026-03-24T08:35:45Z",
+      "defaultBranch": "main",
+      "description": "AgentRQ: Self-learning task manager and orchestrator for AI Agents. Self-hosted! Control your own agents from wherever you want Mobile, Web, Desktop. Designed to work well with your own Claude subscriptions and any harness with ACP support.",
+      "fullName": "agentrq/agentrq",
+      "isFork": false,
+      "language": "Go",
+      "size": 183297,
+      "stargazersCount": 1214
+    },
+    {
+      "createdAt": "2026-07-07T14:57:26Z",
+      "defaultBranch": "main",
+      "description": "Local-first system of record for documents (PDFs, images, text files, etc.) for you and your agents",
+      "fullName": "kenn-io/docbank",
+      "isFork": false,
+      "language": "Go",
+      "size": 79067,
+      "stargazersCount": 130
+    },
+    {
+      "createdAt": "2026-10-21T13:55:59Z",
+      "defaultBranch": "main",
+      "description": "A cross-platform native UI engine with a Go backend: write apps in Go with signals, memos and flexbox layout, and each platform draws with its own native views — iOS and its App Clips, tvOS, watchOS, macOS, Windows, Android, Linux and the web, and experimentally HarmonyOS, WeChat, QQ, Alipay and Douyin mini programs and WeChat and Douyin mini games",
+      "fullName": "nsgo-dev/nsgo",
+      "isFork": false,
+      "language": "Go",
+      "size": 179239,
+      "stargazersCount": 1101
+    },
+    {
+      "createdAt": "2026-01-15T07:25:16Z",
+      "defaultBranch": "main",
+      "description": "An Open Source Lightweight E-Mail Client",
+      "fullName": "hkdb/aerion",
+      "isFork": false,
+      "language": "Go",
+      "size": 6416,
+      "stargazersCount": 1104
+    },
+    {
+      "createdAt": "2026-04-17T15:00:19Z",
+      "defaultBranch": "v6",
+      "description": "AI agent orchestration for open and closed source — a fully customizable fleet of AI agents covering every level of project maintenance, from brainstorming to full autonomy",
+      "fullName": "hivecommons/hive",
+      "isFork": false,
+      "language": "Go",
+      "size": 783487,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2022-09-15T20:14:43Z",
+      "defaultBranch": "main",
+      "description": "A Durable Task GO SDK compatible with the Durable Task Scheduler",
+      "fullName": "microsoft/durabletask-go",
+      "isFork": false,
+      "language": "Go",
+      "size": 2471,
+      "stargazersCount": 315
+    },
+    {
+      "createdAt": "2023-10-05T07:04:49Z",
+      "defaultBranch": "main",
+      "description": "Flight Control aims to provide simple, scalable, and secure management of edge devices and applications. Users declare the operating system version, host configuration, and set of applications they want to run on an individual device or a whole fleet of devices, and Flight Control rolls out the target configuration to devices.",
+      "fullName": "flightctl/flightctl",
+      "isFork": false,
+      "language": "Go",
+      "size": 65961,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2023-11-09T17:52:37Z",
+      "defaultBranch": "main",
+      "description": "Metadata and tooling for the OpenTofu registry",
+      "fullName": "opentofu/registry",
+      "isFork": false,
+      "language": "Go",
+      "size": 4928458,
+      "stargazersCount": 414
+    },
+    {
+      "createdAt": "2026-08-25T14:43:10Z",
+      "defaultBranch": "main",
+      "description": "Run:ai is the AI workload orchestration platform for Kubernetes. This monorepo contains the control plane services, in-cluster Kubernetes operator/controllers, shared libraries and clients, the installer, and the local dev environment.",
+      "fullName": "dsx-ai-factory/run-ai",
+      "isFork": false,
+      "language": "Go",
+      "size": 222805,
+      "stargazersCount": 820
+    },
+    {
+      "createdAt": "2026-01-09T23:26:53Z",
+      "defaultBranch": "main",
+      "description": "AI Kanban & Development Environment. Orchestrate multiple agents, review changes, open PRs. Multi-provider, self-hostable, no telemetry.",
+      "fullName": "kdlbs/kandev",
+      "isFork": false,
+      "language": "Go",
+      "size": 438755,
+      "stargazersCount": 1300
+    },
+    {
+      "createdAt": "2026-08-05T16:00:07Z",
+      "defaultBranch": "dev",
+      "description": "Open-Source Software factory for Open Models",
+      "fullName": "Agent-Field/CodeAF",
+      "isFork": false,
+      "language": "Go",
+      "size": 466111,
+      "stargazersCount": 961
+    },
+    {
+      "createdAt": "2026-12-01T13:15:06Z",
+      "defaultBranch": "main",
+      "description": "The job scheduler for your coding agents",
+      "fullName": "crmne/takt",
+      "isFork": false,
+      "language": "Go",
+      "size": 26984,
+      "stargazersCount": 127
+    },
+    {
+      "createdAt": "2021-04-28T17:24:08Z",
+      "defaultBranch": "main",
+      "description": "ORAS Go library",
+      "fullName": "oras-project/oras-go",
+      "isFork": false,
+      "language": "Go",
+      "size": 9422,
+      "stargazersCount": 307
+    },
+    {
+      "createdAt": "2015-08-26T18:43:35Z",
+      "defaultBranch": "main",
+      "description": "Golang-based DNS server which maps DNS records with embedded IP addresses to those addresses.",
+      "fullName": "cunnie/sslip.io",
+      "isFork": false,
+      "language": "Go",
+      "size": 1300,
+      "stargazersCount": 1264
+    },
+    {
+      "createdAt": "2017-11-12T15:42:45Z",
+      "defaultBranch": "main",
+      "description": "A Matrix-Telegram puppeting bridge",
+      "fullName": "mautrix/telegram",
+      "isFork": false,
+      "language": "Go",
+      "size": 26367,
+      "stargazersCount": 1784
+    },
+    {
+      "createdAt": "2021-10-27T10:31:30Z",
+      "defaultBranch": "main",
+      "description": "Terraform provider for Elastic Stack",
+      "fullName": "elastic/terraform-provider-elasticstack",
+      "isFork": false,
+      "language": "Go",
+      "size": 85937,
+      "stargazersCount": 211
+    },
+    {
+      "createdAt": "2020-12-01T17:15:55Z",
+      "defaultBranch": "main",
+      "description": "The CLI for PlanetScale Database",
+      "fullName": "planetscale/cli",
+      "isFork": false,
+      "language": "Go",
+      "size": 47186,
+      "stargazersCount": 677
+    },
+    {
+      "createdAt": "2024-05-23T19:04:38Z",
+      "defaultBranch": "main",
+      "description": "External-DNS Webhook to manage UniFi DNS Records",
+      "fullName": "home-operations/external-dns-unifi-webhook",
+      "isFork": false,
+      "language": "Go",
+      "size": 1193,
+      "stargazersCount": 329
+    },
+    {
+      "createdAt": "2023-10-18T01:33:30Z",
+      "defaultBranch": "main",
+      "description": "SIP to WebRTC bridge for LiveKit",
+      "fullName": "livekit/sip",
+      "isFork": false,
+      "language": "Go",
+      "size": 3766,
+      "stargazersCount": 520
+    },
+    {
+      "createdAt": "2026-10-27T03:50:28Z",
+      "defaultBranch": "main",
+      "description": "Hatamoto: a fast, secure, self-hosted CMS in Go, with signed WebAssembly plugins and auto-updates and built in AI analytics",
+      "fullName": "Zen-Labs-Corp/hatamoto",
+      "isFork": false,
+      "language": "Go",
+      "size": 42433,
+      "stargazersCount": 1970
+    },
+    {
+      "createdAt": "2022-06-16T18:55:27Z",
+      "defaultBranch": "main",
+      "description": "NVIDIA vGPU Device Manager manages NVIDIA vGPU devices on top of Kubernetes",
+      "fullName": "NVIDIA/vgpu-device-manager",
+      "isFork": false,
+      "language": "Go",
+      "size": 19565,
+      "stargazersCount": 169
+    },
+    {
+      "createdAt": "2023-04-01T08:30:37Z",
+      "defaultBranch": "main",
+      "description": "Entities shared between gohlslib, gortsplib, gortmplib, MediaMTX",
+      "fullName": "bluenviron/mediacommon",
+      "isFork": false,
+      "language": "Go",
+      "size": 1162,
+      "stargazersCount": 106
+    }
+  ]
+}

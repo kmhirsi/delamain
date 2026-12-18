@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Swift", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:51.885Z",
+  "rows": [
+    {
+      "createdAt": "2023-07-13T16:46:53Z",
+      "defaultBranch": "main",
+      "description": "A nostr client for iOS",
+      "fullName": "nostur-com/nostur-ios-public",
+      "isFork": false,
+      "language": "Swift",
+      "size": 115079,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2023-07-14T16:58:11Z",
+      "defaultBranch": "main",
+      "description": "Bitwarden mobile apps (Password Manager and Authenticator) for iOS.",
+      "fullName": "bitwarden/ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 1046237,
+      "stargazersCount": 755
+    },
+    {
+      "createdAt": "2026-11-03T04:39:04Z",
+      "defaultBranch": "main",
+      "description": "Hermit (formerly switch2mac): a Mac app that turns your own Nintendo Switch and Switch 2 game dumps into native Apple silicon apps, with the best build for your Mac and a 3D game-case library. Not an emulator.",
+      "fullName": "azmasm/hermit",
+      "isFork": false,
+      "language": "Swift",
+      "size": 76767,
+      "stargazersCount": 200
+    },
+    {
+      "createdAt": "2026-10-24T17:47:26Z",
+      "defaultBranch": "main",
+      "description": "The open-source Arc replacement for macOS, and Arc Search's on iPhone (App Store). Spaces, pinned tabs, split view, Little Windows and Arc's shortcuts on Chromium, with your Arc sidebar imported in one go.",
+      "fullName": "VictorKildahl/cra",
+      "isFork": false,
+      "language": "Swift",
+      "size": 84550,
+      "stargazersCount": 1190
+    },
+    {
+      "createdAt": "2024-12-16T03:14:59Z",
+      "defaultBranch": "main",
+      "description": "DuckDuckGo iOS & macOS browsers",
+      "fullName": "duckduckgo/apple-browsers",
+      "isFork": false,
+      "language": "Swift",
+      "size": 968324,
+      "stargazersCount": 287
+    },
+    {
+      "createdAt": "2023-09-20T16:17:33Z",
+      "defaultBranch": "main",
+      "description": "Archive manager and 7zip replacement for macOS. Preview (nested) archives without extracting them. Extract single files.",
+      "fullName": "MacPacker/MacPacker",
+      "isFork": false,
+      "language": "Swift",
+      "size": 35389,
+      "stargazersCount": 1755
+    },
+    {
+      "createdAt": "2026-03-23T15:03:35Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "Lakr233/MuseAmp",
+      "isFork": false,
+      "language": "Swift",
+      "size": 7544,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2017-06-07T03:34:07Z",
+      "defaultBranch": "master",
+      "description": "Cross-platform Swift implementation of UIKit, mostly for Android",
+      "fullName": "flowkey/UIKit-cross-platform",
+      "isFork": false,
+      "language": "Swift",
+      "size": 11703,
+      "stargazersCount": 666
+    },
+    {
+      "createdAt": "2025-11-22T02:12:14Z",
+      "defaultBranch": "main",
+      "description": "macOS utility to spread one high resolution wallpaper over multiple monitors",
+      "fullName": "spreadpaper/SpreadPaper",
+      "isFork": false,
+      "language": "Swift",
+      "size": 31497,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2026-11-28T22:48:00Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "TelegramMessenger/Loom",
+      "isFork": false,
+      "language": "Swift",
+      "size": 12014,
+      "stargazersCount": 257
+    },
+    {
+      "createdAt": "2026-07-22T01:36:52Z",
+      "defaultBranch": "main",
+      "description": "Conduit — native SwiftUI iOS client for Hermes Agent",
+      "fullName": "kaishi00/hermes-conduit",
+      "isFork": false,
+      "language": "Swift",
+      "size": 5565108,
+      "stargazersCount": 870
+    },
+    {
+      "createdAt": "2021-08-18T16:28:32Z",
+      "defaultBranch": "main",
+      "description": ":rocket: Awesome SwiftUI Libraries ",
+      "fullName": "Toni77777/awesome-swiftui-libraries",
+      "isFork": false,
+      "language": "Swift",
+      "size": 178,
+      "stargazersCount": 1561
+    },
+    {
+      "createdAt": "2026-06-21T09:43:03Z",
+      "defaultBranch": "main",
+      "description": "Free, open-source media player for Apple TV, iPhone, iPad and Mac. Built natively for tvOS, iOS, iPadOS and macOS. Bring all your media together from Jellyfin, Plex, Emby, Silo, network shares (SMB, WebDAV, NFS, SFTP, FTP) and IPTV. Stream movies, shows, music and live TV, or download videos for offline viewing on mobile.",
+      "fullName": "brandomoore/Plozz",
+      "isFork": false,
+      "language": "Swift",
+      "size": 233545,
+      "stargazersCount": 246
+    },
+    {
+      "createdAt": "2023-10-02T15:20:49Z",
+      "defaultBranch": "main",
+      "description": "Clerk helps developers build user management. We provide streamlined user experiences for your users to sign up, sign in, and manage their profile.",
+      "fullName": "clerk/clerk-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 13795,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2025-06-17T08:33:30Z",
+      "defaultBranch": "main",
+      "description": "The native UI for Apple Containers and (o)MLX sandboxes, written in swift as a replacement for docker desktop",
+      "fullName": "andrew-waters/orchard",
+      "isFork": false,
+      "language": "Swift",
+      "size": 121483,
+      "stargazersCount": 1846
+    },
+    {
+      "createdAt": "2026-06-23T18:09:02Z",
+      "defaultBranch": "main",
+      "description": "AirDrop, Universal Clipboard, Universal Control and Phone Link for every device: clipboard, files, one mouse and keyboard, calls, notifications and screen mirroring across Android, iPhone, Mac, Windows and Linux. Open source, local network, no account, no cloud.",
+      "fullName": "ShazanZaidii/AirBridge",
+      "isFork": false,
+      "language": "Swift",
+      "size": 89289,
+      "stargazersCount": 206
+    },
+    {
+      "createdAt": "2026-03-08T14:47:29Z",
+      "defaultBranch": "main",
+      "description": "Proper sandboxing for agentic coding and web browsing",
+      "fullName": "rderaison/bromure",
+      "isFork": false,
+      "language": "Swift",
+      "size": 333009,
+      "stargazersCount": 312
+    },
+    {
+      "createdAt": "2026-04-10T11:32:38Z",
+      "defaultBranch": "main",
+      "description": "iOS companion app for OpenCode- chat with your AI coding assistant from your phone",
+      "fullName": "martynpekala/OpenLens",
+      "isFork": false,
+      "language": "Swift",
+      "size": 71837,
+      "stargazersCount": 125
+    },
+    {
+      "createdAt": "2026-09-05T19:20:32Z",
+      "defaultBranch": "main",
+      "description": "Film simulation engine, Mac app, command-line tool, Resolve and Final Cut Pro plugins, and browser demo.",
+      "fullName": "DhaliwalX/fotufilm-engine",
+      "isFork": false,
+      "language": "Swift",
+      "size": 24898,
+      "stargazersCount": 248
+    },
+    {
+      "createdAt": "2026-09-26T21:18:44Z",
+      "defaultBranch": "main",
+      "description": "tiling wm for macOS. No honey, we have hyprland at home",
+      "fullName": "mikker/Dinky",
+      "isFork": false,
+      "language": "Swift",
+      "size": 3447,
+      "stargazersCount": 173
+    },
+    {
+      "createdAt": "2026-01-11T23:21:34Z",
+      "defaultBranch": "main",
+      "description": "rootshell - The terminal, reimagined for Apple platforms",
+      "fullName": "kitknox/rootshell",
+      "isFork": false,
+      "language": "Swift",
+      "size": 95269,
+      "stargazersCount": 958
+    },
+    {
+      "createdAt": "2026-02-06T21:20:07Z",
+      "defaultBranch": "main",
+      "description": "Let your agent use your real iPhone: errands across your apps, automations, even games. Works from any MCP client through macOS iPhone Mirroring, with nothing installed on the phone.",
+      "fullName": "jfarcand/mirroir-mcp",
+      "isFork": false,
+      "language": "Swift",
+      "size": 51756,
+      "stargazersCount": 588
+    },
+    {
+      "createdAt": "2019-03-27T02:52:33Z",
+      "defaultBranch": "main",
+      "description": "Xterm/VT100 Terminal emulator library in Swift with AppKit, UIKit, WebAssembly, Web, headless frontends.",
+      "fullName": "migueldeicaza/SwiftTerm",
+      "isFork": false,
+      "language": "Swift",
+      "size": 8555,
+      "stargazersCount": 1797
+    },
+    {
+      "createdAt": "2021-07-13T20:40:19Z",
+      "defaultBranch": "main",
+      "description": "iOS touch synthesis library",
+      "fullName": "lyft/Hammer",
+      "isFork": false,
+      "language": "Swift",
+      "size": 1181,
+      "stargazersCount": 711
+    },
+    {
+      "createdAt": "2026-02-14T05:59:16Z",
+      "defaultBranch": "main",
+      "description": "KeePass-compatible password manager for iPhone, iPad, and Mac",
+      "fullName": "KeeForge/KeeForge",
+      "isFork": false,
+      "language": "Swift",
+      "size": 20171,
+      "stargazersCount": 214
+    },
+    {
+      "createdAt": "2026-03-30T23:12:09Z",
+      "defaultBranch": "main",
+      "description": "Native macOS cloud storage manager: browse, mount and sync 50+ providers through rclone, with Finder integration. SwiftUI, Swift 6, GPL-3.0.",
+      "fullName": "CasaVargas/Nimbus",
+      "isFork": false,
+      "language": "Swift",
+      "size": 135015,
+      "stargazersCount": 139
+    },
+    {
+      "createdAt": "2026-05-12T19:44:16Z",
+      "defaultBranch": "main",
+      "description": "Community edition of RepoPrompt: a native macOS context engineering app for AI coding agents, with an MCP CLI.",
+      "fullName": "repoprompt/repoprompt-ce",
+      "isFork": false,
+      "language": "Swift",
+      "size": 131633,
+      "stargazersCount": 1011
+    },
+    {
+      "createdAt": "2026-04-22T09:09:14Z",
+      "defaultBranch": "main",
+      "description": "The perfect companion for AI coding. No more staring at “Thinking…” or switching windows to see how far it's got. Pacer keeps an eye on every task for you, so you stay focused and get more done.",
+      "fullName": "RyanZhangNTU/codex-pacer",
+      "isFork": false,
+      "language": "Swift",
+      "size": 96083,
+      "stargazersCount": 344
+    },
+    {
+      "createdAt": "2026-02-24T04:51:01Z",
+      "defaultBranch": "main",
+      "description": "HomeKit smart home control via MCP — lights, locks, thermostats, and scenes for Claude Desktop, Claude Code, and OpenClaw",
+      "fullName": "omarshahine/HomeClaw",
+      "isFork": false,
+      "language": "Swift",
+      "size": 40234,
+      "stargazersCount": 217
+    },
+    {
+      "createdAt": "2022-08-30T08:34:35Z",
+      "defaultBranch": "main",
+      "description": "Dime is a beautiful expense tracker built with iOS design guidelines in mind.",
+      "fullName": "rafsoh/dimeApp",
+      "isFork": false,
+      "language": "Swift",
+      "size": 661063,
+      "stargazersCount": 1947
+    },
+    {
+      "createdAt": "2024-01-04T07:00:31Z",
+      "defaultBranch": "main",
+      "description": "RSS feed based YouTube video player for iOS, macOS, tvOS",
+      "fullName": "fer0n/Unwatched",
+      "isFork": false,
+      "language": "Swift",
+      "size": 172027,
+      "stargazersCount": 598
+    },
+    {
+      "createdAt": "2026-11-17T02:31:25Z",
+      "defaultBranch": "main",
+      "description": "轻哩 LiLite 是面向 iPhone 和 iPad 的哔哩哔哩（B站）第三方客户端。SwiftUI 原生界面，支持 iOS 17+、Liquid Glass 和 mpv / AVPlayer。Native third-party Bilibili client for iOS, on TestFlight.",
+      "fullName": "liuliuya2333/LiLite",
+      "isFork": false,
+      "language": "Swift",
+      "size": 15543,
+      "stargazersCount": 452
+    },
+    {
+      "createdAt": "2026-11-23T00:15:28Z",
+      "defaultBranch": "main",
+      "description": "A tool for sideloading that installs SideStore & LiveContainer on iOS 27, fully on-device.",
+      "fullName": "iamgasgass/iLoaderX",
+      "isFork": false,
+      "language": "Swift",
+      "size": 20423,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2022-02-11T12:06:24Z",
+      "defaultBranch": "develop",
+      "description": "Next generation Matrix client for iOS built with SwiftUI on top of matrix-rust-sdk.",
+      "fullName": "element-hq/element-x-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 124396,
+      "stargazersCount": 982
+    },
+    {
+      "createdAt": "2025-10-02T00:45:12Z",
+      "defaultBranch": "main",
+      "description": "LLMs and VLMs with MLX Swift",
+      "fullName": "ml-explore/mlx-swift-lm",
+      "isFork": false,
+      "language": "Swift",
+      "size": 7975,
+      "stargazersCount": 905
+    },
+    {
+      "createdAt": "2021-08-14T01:01:55Z",
+      "defaultBranch": "main",
+      "description": "Cross-platform 2D and 3D game engine written on Swift. Windows, Apple and more.",
+      "fullName": "AdaEngine/Ada",
+      "isFork": false,
+      "language": "Swift",
+      "size": 263428,
+      "stargazersCount": 241
+    },
+    {
+      "createdAt": "2026-01-11T21:14:04Z",
+      "defaultBranch": "main",
+      "description": "Lightning-fast native macOS Markdown viewer. Opens .md files instantly: live preview with your editor, edit in place, folder sidebar, fold sections, GitHub alerts, LaTeX math, Mermaid diagrams, themes and fonts, reading mode, vector PDF export. SwiftUI + AppKit, zero dependencies. Free on the Mac App Store and Homebrew.",
+      "fullName": "b451c/quickmd",
+      "isFork": false,
+      "language": "Swift",
+      "size": 40382,
+      "stargazersCount": 155
+    },
+    {
+      "createdAt": "2020-08-21T10:43:52Z",
+      "defaultBranch": "main",
+      "description": "Handy SwiftUI features that didn't make it into SwiftUI (yet). ",
+      "fullName": "FlineDev/HandySwiftUI",
+      "isFork": false,
+      "language": "Swift",
+      "size": 130028,
+      "stargazersCount": 225
+    },
+    {
+      "createdAt": "2024-02-26T13:47:49Z",
+      "defaultBranch": "main",
+      "description": "（弹弹Play Apple全平台）一款可以追番的弹幕视频播放器。原生支持M/intel系列芯片，实时4K分辨率增强，AI功能增强",
+      "fullName": "AnimacX/AnimacX",
+      "isFork": false,
+      "language": "Swift",
+      "size": 478,
+      "stargazersCount": 291
+    },
+    {
+      "createdAt": "2026-06-18T05:15:32Z",
+      "defaultBranch": "main",
+      "description": "iOS client for Actual Budget ",
+      "fullName": "MattFaz/actuali",
+      "isFork": false,
+      "language": "Swift",
+      "size": 21223,
+      "stargazersCount": 276
+    },
+    {
+      "createdAt": "2015-02-02T18:52:04Z",
+      "defaultBranch": "main",
+      "description": "Add shadows to your gestures for better demo videos of your app",
+      "fullName": "adamwulf/HandShadows",
+      "isFork": false,
+      "language": "Swift",
+      "size": 10009,
+      "stargazersCount": 222
+    },
+    {
+      "createdAt": "2026-10-10T12:48:39Z",
+      "defaultBranch": "main",
+      "description": "Native macOS app for running virtual machines",
+      "fullName": "swiftvm-app/swiftvm",
+      "isFork": false,
+      "language": "Swift",
+      "size": 3297,
+      "stargazersCount": 303
+    },
+    {
+      "createdAt": "2024-09-29T16:06:17Z",
+      "defaultBranch": "main",
+      "description": "Build SwiftUI-style apps that run in the browser",
+      "fullName": "elementary-swift/elementary-ui",
+      "isFork": false,
+      "language": "Swift",
+      "size": 1877,
+      "stargazersCount": 624
+    },
+    {
+      "createdAt": "2026-07-03T10:51:10Z",
+      "defaultBranch": "main",
+      "description": "Tiling that feels like it shipped with macOS. Works out of the Box, settings menu, in-app updates, native Desktops kept intact, Lua underneath. Accessibility only, never SIP.",
+      "fullName": "KiwiCanopy/KiwiDesk",
+      "isFork": false,
+      "language": "Swift",
+      "size": 121415,
+      "stargazersCount": 310
+    },
+    {
+      "createdAt": "2026-01-16T01:34:41Z",
+      "defaultBranch": "main",
+      "description": "nullPlayer is a free open source macOS media player with some unique features",
+      "fullName": "ad-repo/nullplayer",
+      "isFork": false,
+      "language": "Swift",
+      "size": 95375,
+      "stargazersCount": 191
+    },
+    {
+      "createdAt": "2026-02-21T15:58:30Z",
+      "defaultBranch": "main",
+      "description": "Native macOS app to monitor AI usage limits and watch your coding sessions live",
+      "fullName": "AThevon/TokenEater",
+      "isFork": false,
+      "language": "Swift",
+      "size": 4487,
+      "stargazersCount": 528
+    },
+    {
+      "createdAt": "2020-07-05T07:26:05Z",
+      "defaultBranch": "main",
+      "description": "Swift cryptography library for Bitcoin and Nostr. ECDSA, Schnorr, ECDH, and zero-knowledge proofs on secp256k1. Apple platforms and Linux.",
+      "fullName": "21-DOT-DEV/swift-secp256k1",
+      "isFork": false,
+      "language": "Swift",
+      "size": 18726,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2026-09-05T18:37:43Z",
+      "defaultBranch": "main",
+      "description": "Independent iOS client for Lody — native chat, sessions, and coding-agent collaboration on iPhone",
+      "fullName": "LodyAI/lody-ios",
+      "isFork": false,
+      "language": "Swift",
+      "size": 110859,
+      "stargazersCount": 537
+    },
+    {
+      "createdAt": "2026-12-15T01:51:18Z",
+      "defaultBranch": "main",
+      "description": "An open-source alternative to OpenAI Skydive for macOS. Control your desktop by voice or text. Run locally with Apple Intelligence, Qwen, or Ollama, or connect OpenAI, Claude, or Gemini",
+      "fullName": "nafisfaysal/OpenSkydive",
+      "isFork": false,
+      "language": "Swift",
+      "size": 23700,
+      "stargazersCount": 142
+    },
+    {
+      "createdAt": "2019-11-11T08:50:30Z",
+      "defaultBranch": "main",
+      "description": "The ShapeScript 3D modeling app for macOS and iOS",
+      "fullName": "nicklockwood/ShapeScript",
+      "isFork": false,
+      "language": "Swift",
+      "size": 56694,
+      "stargazersCount": 441
+    }
+  ]
+}

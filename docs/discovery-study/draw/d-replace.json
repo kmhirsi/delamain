@@ -1,0 +1,9 @@
+{
+  "drawn": "rokbenko/roboglot",
+  "description": "The communication layer between people and robots, and between robots. Talk to any robot in your own words, with an LLM for its brain. Robots that have never met check each other's passports and share the work. Microduck, Open Duck Mini, LeRobot arms, XLeRobot carts, AlohaMini, ToddlerBot, ROS bases and industrial arms on ROS 2.",
+  "log": [
+    { "repo": "spacestate1/albw-native", "drop": "over 5000 tracked files (30742)" },
+    { "repo": "1337isnot1337/solved-conjectures", "drop": "over 5000 tracked files (11334)" },
+    { "repo": "rokbenko/roboglot", "drop": "drawn" }
+  ]
+}

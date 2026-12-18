@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Ruby", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:49.102Z",
+  "rows": [
+    {
+      "createdAt": "2026-10-11T22:40:20Z",
+      "defaultBranch": "main",
+      "description": "The shared space for client projects, from the first call to production: requirements, meetings, tickets and docs, and an AI that cites its sources. Self-hosted, AGPL-3.0.",
+      "fullName": "lalabase/lalabase",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 30295,
+      "stargazersCount": 175
+    },
+    {
+      "createdAt": "2020-07-10T04:14:31Z",
+      "defaultBranch": "main",
+      "description": "Welcome to my profile README. Participate in my community Connect4 game!",
+      "fullName": "JonathanGin52/JonathanGin52",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 12919,
+      "stargazersCount": 255
+    },
+    {
+      "createdAt": "2026-11-13T00:25:21Z",
+      "defaultBranch": "main",
+      "description": "A safe, secure, and scalable environment for an infinite number of AI agents. Any cloud, any client, any model.",
+      "fullName": "speedshop/agent-plane",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 7060,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2018-05-29T06:20:28Z",
+      "defaultBranch": "main",
+      "description": "🏦 Open source, transparency-orientated fiscal sponsorship platform for hackers & creatives.",
+      "fullName": "hackclub/hcb",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 105305,
+      "stargazersCount": 887
+    },
+    {
+      "createdAt": "2010-02-09T03:58:32Z",
+      "defaultBranch": "development",
+      "description": "FromThePage is a wiki-like application for crowdsourcing transcription of handwritten documents.",
+      "fullName": "benwbrum/fromthepage",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 125610,
+      "stargazersCount": 187
+    },
+    {
+      "createdAt": "2023-03-16T14:55:55Z",
+      "defaultBranch": "main",
+      "description": "🤖 Automatically collected AI repos, tools, websites, papers & tutorials. 实用AI百宝箱 💎",
+      "fullName": "superiorlu/AITreasureBox",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 424582,
+      "stargazersCount": 935
+    },
+    {
+      "createdAt": "2022-03-21T14:17:16Z",
+      "defaultBranch": "main",
+      "description": "An open API service providing package, version and dependency metadata of many open source software ecosystems and registries.",
+      "fullName": "ecosyste-ms/packages",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 58030,
+      "stargazersCount": 118
+    },
+    {
+      "createdAt": "2022-04-07T13:51:06Z",
+      "defaultBranch": "main",
+      "description": "Temporal Ruby SDK",
+      "fullName": "temporalio/sdk-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 6624,
+      "stargazersCount": 209
+    },
+    {
+      "createdAt": "2017-11-03T01:02:00Z",
+      "defaultBranch": "staging",
+      "description": "Host for Linux system containers based on NixOS, ZFS and LXC",
+      "fullName": "vpsfreecz/vpsadminos",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 347913,
+      "stargazersCount": 190
+    },
+    {
+      "createdAt": "2025-04-11T17:03:38Z",
+      "defaultBranch": "main",
+      "description": "MCP server with runtime-level tools for Rails development",
+      "fullName": "tidewave-ai/tidewave_rails",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 815,
+      "stargazersCount": 476
+    },
+    {
+      "createdAt": "2019-06-16T14:36:50Z",
+      "defaultBranch": "main",
+      "description": "Improve your OpenSearch, Elasticsearch, Solr, Vectara, Algolia and Custom Search search quality.",
+      "fullName": "o19s/quepid",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 134113,
+      "stargazersCount": 351
+    },
+    {
+      "createdAt": "2009-09-28T16:31:15Z",
+      "defaultBranch": "master",
+      "description": "A libyaml wrapper for Ruby",
+      "fullName": "ruby/psych",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 2465,
+      "stargazersCount": 594
+    },
+    {
+      "createdAt": "2024-10-03T14:12:21Z",
+      "defaultBranch": "main",
+      "description": "An agentic runtime for system programmers - in Ruby.",
+      "fullName": "r-uby-dev/llm",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 249055,
+      "stargazersCount": 142
+    },
+    {
+      "createdAt": "2024-06-11T02:56:54Z",
+      "defaultBranch": "main",
+      "description": "A comprehensive collection of Quran resources",
+      "fullName": "TarteelAI/quranic-universal-library",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 703790,
+      "stargazersCount": 1210
+    },
+    {
+      "createdAt": "2019-11-12T15:25:47Z",
+      "defaultBranch": "master",
+      "description": "a work-in-progress Ruby compiler, written in Ruby and Rust",
+      "fullName": "natalie-lang/natalie",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 26361,
+      "stargazersCount": 1034
+    },
+    {
+      "createdAt": "2011-09-28T16:48:31Z",
+      "defaultBranch": "master",
+      "description": "An abstract OAuth2 strategy for OmniAuth.",
+      "fullName": "omniauth/omniauth-oauth2",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 357,
+      "stargazersCount": 522
+    },
+    {
+      "createdAt": "2016-04-12T12:32:57Z",
+      "defaultBranch": "master",
+      "description": "LINE Messaging API SDK for Ruby",
+      "fullName": "line/line-bot-sdk-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 5574,
+      "stargazersCount": 494
+    },
+    {
+      "createdAt": "2025-02-18T15:24:25Z",
+      "defaultBranch": "main",
+      "description": "🌱 Reactive views for the HTML+ERB you already have.",
+      "fullName": "marcoroth/reactionview",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 874,
+      "stargazersCount": 551
+    },
+    {
+      "createdAt": "2016-01-25T22:40:59Z",
+      "defaultBranch": "main",
+      "description": "Login.gov Core App: Identity Provider (IdP)",
+      "fullName": "GSA-TTS/identity-idp",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 144106,
+      "stargazersCount": 605
+    },
+    {
+      "createdAt": "2023-11-07T19:43:51Z",
+      "defaultBranch": "main",
+      "description": "Ruby gem for RubyUI Components",
+      "fullName": "ruby-ui/ruby_ui",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 26617,
+      "stargazersCount": 1033
+    },
+    {
+      "createdAt": "2008-10-09T15:10:52Z",
+      "defaultBranch": "main",
+      "description": "A Rails Engine for building Shopify Apps",
+      "fullName": "Shopify/shopify_app",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 7068,
+      "stargazersCount": 1951
+    },
+    {
+      "createdAt": "2015-07-22T20:14:25Z",
+      "defaultBranch": "main",
+      "description": "🏆Open Source Security Foundation (OpenSSF) Best Practices Badge (formerly Core Infrastructure Initiative (CII) Best Practices Badge)",
+      "fullName": "ossf/best-practices-badge",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 82653,
+      "stargazersCount": 1387
+    },
+    {
+      "createdAt": "2015-05-19T09:49:45Z",
+      "defaultBranch": "master",
+      "description": "The base SIMP build repository",
+      "fullName": "simp/simp-core",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 4487,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2011-02-09T05:56:41Z",
+      "defaultBranch": "develop",
+      "description": "Ruby Optimized XML Parser",
+      "fullName": "ohler55/ox",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3399,
+      "stargazersCount": 912
+    },
+    {
+      "createdAt": "2025-01-15T02:11:55Z",
+      "defaultBranch": "main",
+      "description": "Modern UI components for Ruby on Rails, powered by TailwindCSS and Stimulus",
+      "fullName": "maquina-app/maquina_components",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3235,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2019-05-23T05:11:15Z",
+      "defaultBranch": "master",
+      "description": "A platform for playing 18xx games online!",
+      "fullName": "tobymao/18xx",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 57767,
+      "stargazersCount": 380
+    },
+    {
+      "createdAt": "2025-03-05T18:31:42Z",
+      "defaultBranch": "main",
+      "description": "Official Ruby SDK for the OpenAI API",
+      "fullName": "openai/openai-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 37216,
+      "stargazersCount": 489
+    },
+    {
+      "createdAt": "2015-10-13T10:01:34Z",
+      "defaultBranch": "main",
+      "description": "Dématérialiser et simplifier les démarches administratives ",
+      "fullName": "demarche-numerique/demarche.numerique.gouv.fr",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 119978,
+      "stargazersCount": 284
+    },
+    {
+      "createdAt": "2017-07-22T01:50:49Z",
+      "defaultBranch": "main",
+      "description": "An e-paper calendar, weather, and smart home family dashboard for Home Assistant",
+      "fullName": "timeframe/ha-addon",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 7647,
+      "stargazersCount": 892
+    },
+    {
+      "createdAt": "2009-06-12T15:54:26Z",
+      "defaultBranch": "main",
+      "description": "ShopifyAPI is a lightweight gem for accessing the Shopify admin REST and GraphQL web services.",
+      "fullName": "Shopify/shopify-api-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 7787,
+      "stargazersCount": 1112
+    },
+    {
+      "createdAt": "2016-08-24T20:30:56Z",
+      "defaultBranch": "master",
+      "description": "Datadog's client library for Ruby",
+      "fullName": "DataDog/dd-trace-rb",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 137041,
+      "stargazersCount": 420
+    },
+    {
+      "createdAt": "2014-10-20T20:37:47Z",
+      "defaultBranch": "main",
+      "description": "Google Auth Library for Ruby",
+      "fullName": "googleapis/google-auth-library-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1156,
+      "stargazersCount": 515
+    },
+    {
+      "createdAt": "2014-05-30T21:47:14Z",
+      "defaultBranch": "main",
+      "description": "Google Cloud Client Library for Ruby",
+      "fullName": "googleapis/google-cloud-ruby",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 344566,
+      "stargazersCount": 1423
+    },
+    {
+      "createdAt": "2015-04-18T10:21:53Z",
+      "defaultBranch": "main",
+      "description": "All of the code that runs on worldcubeassociation.org",
+      "fullName": "thewca/worldcubeassociation.org",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 463129,
+      "stargazersCount": 418
+    },
+    {
+      "createdAt": "2014-06-25T19:46:57Z",
+      "defaultBranch": "main",
+      "description": "Discovery platform for maps & GIS data.",
+      "fullName": "geoblacklight/geoblacklight",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 14169,
+      "stargazersCount": 154
+    },
+    {
+      "createdAt": "2023-10-24T19:48:14Z",
+      "defaultBranch": "main",
+      "description": "A gem to assist with the internationalization and localization of ruby code",
+      "fullName": "Shopify/worldwide",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 13358,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2026-08-04T11:50:18Z",
+      "defaultBranch": "main",
+      "description": "Evals and benchmarks for AI models",
+      "fullName": "rails/ai-evals",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3210356,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2026-08-20T19:17:27Z",
+      "defaultBranch": "main",
+      "description": "A Ruby harness for running agent benchmarks",
+      "fullName": "rails/lemans",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1420,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2021-09-18T12:19:47Z",
+      "defaultBranch": "main",
+      "description": "Deliver assets for Rails",
+      "fullName": "rails/propshaft",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 629,
+      "stargazersCount": 1039
+    },
+    {
+      "createdAt": "2020-05-24T15:53:35Z",
+      "defaultBranch": "master",
+      "description": "The Rails console you love, 1984 style",
+      "fullName": "basecamp/console1984",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1986,
+      "stargazersCount": 847
+    },
+    {
+      "createdAt": "2015-07-30T15:10:32Z",
+      "defaultBranch": "master",
+      "description": "Standalone Karafka library for producing Kafka messages",
+      "fullName": "karafka/waterdrop",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 2150,
+      "stargazersCount": 286
+    },
+    {
+      "createdAt": "2014-12-19T14:57:22Z",
+      "defaultBranch": "master",
+      "description": ":+1: flat skin for activeadmin 3 with light and dark modes",
+      "fullName": "activeadmin-plugins/active_admin_theme",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 4404,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2010-07-12T04:15:11Z",
+      "defaultBranch": "main",
+      "description": "Next generation rdoc.info site",
+      "fullName": "docmeta/rubydoc.info",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1683,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2013-10-21T01:40:23Z",
+      "defaultBranch": "master",
+      "description": "🗓 the main codebar site",
+      "fullName": "codebar/planner",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 43752,
+      "stargazersCount": 107
+    },
+    {
+      "createdAt": "2019-05-27T16:56:34Z",
+      "defaultBranch": "main",
+      "description": "The swiss army knife of RBI generation",
+      "fullName": "Shopify/tapioca",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 67610,
+      "stargazersCount": 876
+    },
+    {
+      "createdAt": "2009-10-30T20:03:30Z",
+      "defaultBranch": "main",
+      "description": "Blacklight provides a discovery interface for any Solr (http://lucene.apache.org/solr) index.",
+      "fullName": "projectblacklight/blacklight",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 46289,
+      "stargazersCount": 798
+    },
+    {
+      "createdAt": "2019-11-26T06:01:15Z",
+      "defaultBranch": "master",
+      "description": "Deep learning for Ruby, powered by LibTorch",
+      "fullName": "ankane/torch.rb",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 1401,
+      "stargazersCount": 841
+    },
+    {
+      "createdAt": "2020-07-07T14:53:11Z",
+      "defaultBranch": "main",
+      "description": "Useful tools for Sorbet enthusiasts",
+      "fullName": "Shopify/spoom",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 12351,
+      "stargazersCount": 274
+    },
+    {
+      "createdAt": "2015-12-18T23:14:27Z",
+      "defaultBranch": "main",
+      "description": "Open source chef cookbooks.",
+      "fullName": "meta/chef-cookbooks",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 3489,
+      "stargazersCount": 596
+    },
+    {
+      "createdAt": "2011-07-05T06:23:42Z",
+      "defaultBranch": "main",
+      "description": "Couchbase Ruby Client Library (Official)",
+      "fullName": "couchbase/couchbase-ruby-client",
+      "isFork": false,
+      "language": "Ruby",
+      "size": 9230,
+      "stargazersCount": 110
+    }
+  ]
+}

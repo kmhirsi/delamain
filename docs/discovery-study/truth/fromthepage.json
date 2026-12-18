@@ -1,0 +1,59 @@
+{
+  "repo": "fromthepage",
+  "head": "f4dc167",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser", "Server or container"],
+    "os": ["Linux", "Windows"],
+    "ships": [],
+    "languages": ["Ruby"],
+    "about": "FromThePage is a Ruby on Rails web app where volunteers collaboratively transcribe handwritten documents beside scanned page images, with wiki-style markup, version history and subject indexing.",
+    "evidence": {
+      "kind": ["README.md", "config/routes.rb"],
+      "devices": ["config/deploy.rb", "doc/deployment.md"],
+      "os": ["README.md"],
+      "ships": [".github/workflows/ci.yml"],
+      "languages": ["Gemfile", "config/application.rb"]
+    },
+    "notes": "Languages: Ruby 1155 of about 1190 source files (.rb and .rake, specs and migrations included). JavaScript is about 31 own files (app/javascript, three app/assets/javascripts files), about 2.6%, left out; the other JS under app/assets/javascripts (codemirror, annotorious, datatables, datepicker, textdiff, landing libs, plugins) is vendored, and app/javascript/vendor/activestorage.js too. Slim and ERB views are markup, not counted. Not close to 5%. os: README Platform section says Linux and Windows; CI runs only ubuntu. ships: nothing published; CI only runs tests; Dockerfiles are .devcontainer and CI only. devices: Capistrano deploy (config/deploy.rb, config/deploy/production.rb) and Puma, so Server or container."
+  },
+  "ux": {
+    "class": "web-needs-other",
+    "run": "Not run: UX is not scored on D.",
+    "notes": "Reasoned, not run. Host has no Ruby, so bundle install (Gemfile asks ruby 3.3.14, rmagick needs ImageMagick) fails first: web-needs-other. If Ruby were present the next blocker is web-needs-database (config/database.yml is mysql2 and needs MYSQL_ROOT_PASSWORD and a running MySQL or MariaDB; CI also runs Elasticsearch, optional by ELASTIC_ENABLED).",
+    "uxStart": {
+      "command": "bin/rails server",
+      "cwd": ".",
+      "url": "http://localhost:3000"
+    }
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Rails views",
+    "styling": "Sass",
+    "themes": "light only",
+    "tokens": [
+      "app/assets/stylesheets/base/ftp_color_scheme.scss",
+      "app/assets/stylesheets/base/customer_color_scheme.scss"
+    ]
+  },
+  "arch": {
+    "entries": [
+      ["config.ru", "config/application.rb"],
+      ["app/controllers/static_controller.rb", "app/views/static/landing_page.html.erb"]
+    ],
+    "outside": [
+      ["MySQL", "MariaDB", "mysql2", "database"],
+      ["Elasticsearch", "Chewy"],
+      ["AWS S3", "S3", "aws-sdk-s3"],
+      ["OpenAI", "ruby-openai"],
+      ["Internet Archive", "archive.org"],
+      ["IIIF"],
+      ["Google OAuth", "OmniAuth", "SAML"],
+      ["ImageMagick", "RMagick", "MiniMagick"],
+      ["Postmark", "SMTP", "email"]
+    ]
+  }
+}

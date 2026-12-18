@@ -1,0 +1,72 @@
+{
+  "repo": "mirroir-mcp",
+  "head": "1799358",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": ["Command-line tool", "Service"],
+    "devices": ["Terminal on a PC"],
+    "os": ["macOS", "Linux", "Windows"],
+    "ships": ["npm package", "Release binary", "Rust crate", "Rust binary", "Command"],
+    "languages": ["Swift", "Rust"],
+    "about": "An MCP server that lets an AI agent tap, type, swipe and read a real iPhone through macOS iPhone Mirroring, with skills that compile to LLM-free replays.",
+    "evidence": {
+      "kind": [
+        "README.md",
+        "Package.swift",
+        "Sources/mirroir-mcp/mirroir_mcp.swift",
+        "Sources/mirroir-mcp/CLIDispatch.swift"
+      ],
+      "devices": ["README.md", "docs/install.md", "npm/package.json"],
+      "os": ["docs/install.md", "npm/package.json", ".github/workflows/runner-release.yml", "runner/README.md"],
+      "ships": [
+        "README.md",
+        "npm/package.json",
+        ".github/workflows/release.yml",
+        ".github/workflows/runner-release.yml",
+        "runner/Cargo.toml"
+      ],
+      "languages": ["Sources/mirroir-mcp/mirroir_mcp.swift", "runner/src/main.rs", "Package.swift", "runner/Cargo.toml"]
+    },
+    "readings": {
+      "Command-line tool": {
+        "devices": ["Terminal on a PC"],
+        "os": ["macOS", "Linux", "Windows"],
+        "ships": ["npm package", "Release binary", "Rust crate", "Rust binary", "Command"]
+      },
+      "Service": {
+        "devices": ["Terminal on a PC"],
+        "os": ["macOS", "Linux", "Windows"],
+        "ships": ["npm package", "Release binary", "Rust crate", "Rust binary", "Command"]
+      }
+    },
+    "notes": "Real tie on kind: the README introduces an MCP server an agent starts (a daemon with no pages of its own, so Service) that a person also runs as the mirroir / mirroir-mcp command (install, doctor, test, serve, pause), so Command-line tool. The class for ux is taken from the first kind. Languages after exclusions (Tests/Fixtures json and hex data, markup, yaml, json not counted): 1265 source files: Swift 1068 (84%, includes Package.swift and one scripts/*.swift), Rust 160 (12.6%, runner/), Shell 16 (1.3%), JavaScript 13 (1.0%: viewer assets, npm installers, openclaw plugin), Astro 8 (website, 0.6%). Only Swift and Rust reach 5%; none within 1 point of 5%. The mirroir-mcp Swift binary targets macOS 15+ (npx and .mcpb installs are Apple Silicon only, Homebrew and curl script build from source); the mirroir-run Rust runner (runner/) ships Linux, macOS and Windows binaries and a crates.io crate, so os lists all three. Ships: npm package (npm/package.json, npm publish in release.yml), Release binary (mirroir-mcp-darwin-arm64.tar.gz and .mcpb attached by release.yml, Homebrew formula), Rust crate and Rust binary (runner-release.yml: cargo publish and per-target archives), Command (mirroir-mcp and mirroir bins). Sources/FakeMirroring is a test fake app, not a deliverable."
+  },
+  "ux": {
+    "class": "terminal",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "terminal",
+    "stack": "Terminal",
+    "styling": "terminal colours",
+    "themes": "none",
+    "tokens": [],
+    "notes": "The deliverable is driven by an agent over MCP and by terminal commands (mirroir doctor, install, test). A small browser live-viewer page (Sources/mirroir-mcp/Resources/viewer/index.html, viewer.css) is secondary and embedded in the binary; it is not the main UI. Themes and tokens are not scored where ui is terminal."
+  },
+  "arch": {
+    "entries": [["Sources/mirroir-mcp/mirroir_mcp.swift"], ["runner/src/main.rs"]],
+    "outside": [
+      ["iPhone Mirroring", "iPhone", "ScreenContinuity"],
+      ["macOS Accessibility", "Accessibility", "CGEvent", "ApplicationServices", "AppKit"],
+      ["Apple Vision", "Vision", "OCR"],
+      ["Playwright", "Chromium"],
+      ["embacle", "libembacle"],
+      ["Anthropic", "OpenAI", "api.anthropic.com", "api.openai.com", "vision model"],
+      ["npm registry", "registry.npmjs.org", "npm", "version check"],
+      ["Homebrew", "brew"],
+      ["ACME", "Let's Encrypt", "certificate authority"],
+      ["VNC", "RFB", "Screen Sharing"]
+    ]
+  }
+}
