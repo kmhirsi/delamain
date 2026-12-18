@@ -242,12 +242,23 @@ export const gitOk = (cwd, ...args) => {
   }
 };
 
+const ORIGIN_HEAD = 'refs/remotes/origin/HEAD';
+const DEFAULT_NAMES = ['main', 'master'];
+export const DEFAULT_REFS = [ORIGIN_HEAD, ...DEFAULT_NAMES.map((b) => `refs/heads/${b}`)];
+
+export function defaultOf(symrefs) {
+  const remote = symrefs.get(ORIGIN_HEAD);
+  return remote ? remote.replace(/^origin\//u, '') : (DEFAULT_NAMES.find((b) => symrefs.has(`refs/heads/${b}`)) ?? '');
+}
+
 export function defaultBranch(cwd) {
+  let out;
   try {
-    return git(cwd, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//u, '');
+    out = git(cwd, 'for-each-ref', '--format=%(refname) %(symref:short)', ...DEFAULT_REFS);
   } catch {
-    return ['main', 'master'].find((b) => gitOk(cwd, 'rev-parse', '-q', '--verify', `refs/heads/${b}`)) ?? '';
+    return '';
   }
+  return defaultOf(new Map(out.split(/\r?\n/u).map((line) => line.split(' '))));
 }
 
 export function refuseDefaultBranch(cwd, branch) {

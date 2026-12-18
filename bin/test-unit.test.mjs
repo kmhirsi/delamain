@@ -8,7 +8,14 @@ import {
   E2E_EXPECTED_MS,
   KEEP_CONTENTS,
   KEEP_RUNS,
+  BUSY_TARGET,
+  admits,
+  firstCap,
+  nextCap,
   allFiles,
+  busyShare,
+  cpuLoad,
+  slowestFirst,
   jobsFrom,
   progressLine,
   MARGIN_MS,
@@ -25,6 +32,8 @@ import {
 
 const ROOT = path.join(import.meta.dirname, '..');
 const run = (hash, ms) => ({ hash, ms });
+const IDLE = { cpus: 64, sample: () => 0 };
+const cpu = (idle, user) => ({ times: { user, nice: 0, sys: 0, idle, irq: 0 } });
 
 const TRACKED = [
   'README.md',
@@ -287,7 +296,7 @@ void test('allFiles is every test file, unit and end-to-end', () => {
   ]);
 });
 
-void test('runFiles prints the total line before any file output, then one done line per file', async (t) => {
+void test('runFiles prints the total line before any file output, then one done line per file, slowest first', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
   t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const head = "import { test } from 'node:test';\n";
@@ -319,9 +328,9 @@ void test('runFiles prints the total line before any file output, then one done 
   assert.deepEqual(
     dones.map((e) => [e.file, e.ok]),
     [
-      ['a.test.mjs', true],
-      ['b.test.mjs', false],
       ['c.test.mjs', true],
+      ['b.test.mjs', false],
+      ['a.test.mjs', true],
     ],
   );
 });
@@ -403,9 +412,10 @@ test('t', async () => {
   const { failed } = await runFiles(names, {
     root: dir,
     out: { write: () => true },
-    expectedOf: () => 1000,
+    expectedOf: () => 10e3,
     margin: 20e3,
     concurrency: 2,
+    load: IDLE,
   });
   assert.equal(failed, false);
   let running = 0;
@@ -416,4 +426,77 @@ test('t', async () => {
     peak = Math.max(peak, running);
   }
   assert.equal(peak, 2);
+});
+
+void test('busyShare is the share of CPU time spent busy between two readings of os.cpus()', () => {
+  const before = [cpu(1000, 1000), cpu(1000, 1000)];
+  const after = [cpu(1100, 1300), cpu(1400, 1000)];
+  assert.equal(busyShare(before, after), 300 / 800);
+  assert.equal(busyShare(before, before), 0);
+  assert.equal(busyShare([], after), 0);
+});
+
+void test('cpuLoad smooths each reading with the one before, so one spike does not stop the run', () => {
+  const readings = [[cpu(0, 0)], [cpu(0, 100)], [cpu(100, 100)], [cpu(200, 100)]];
+  const load = cpuLoad(() => readings.shift());
+  assert.equal(load.cpus, 1);
+  assert.equal(load.sample(), 1);
+  assert.equal(load.sample(), 0.5);
+  assert.equal(load.sample(), 0.25);
+});
+
+void test('admits starts a file below the cap while the CPUs are under the target, and always one when none runs', () => {
+  assert.equal(admits({ running: 0, cap: 4, busy: 1 }), true);
+  assert.equal(admits({ running: 2, cap: 4, busy: BUSY_TARGET - 0.01 }), true);
+  assert.equal(admits({ running: 2, cap: 4, busy: BUSY_TARGET }), false);
+  assert.equal(admits({ running: 4, cap: 4, busy: 0 }), false);
+});
+
+void test('admits starts no file while a running file is past its expected time', () => {
+  assert.equal(admits({ running: 2, cap: 4, busy: 0, late: 1 }), false);
+  assert.equal(admits({ running: 0, cap: 4, busy: 0, late: 1 }), true);
+});
+
+void test('the cap starts at half the jobs, at least 1', () => {
+  assert.deepEqual([1, 2, 3, 23].map(firstCap), [1, 1, 2, 12]);
+});
+
+void test('nextCap rises by one for a file in time, falls by one for a late one, and halves for a timeout', () => {
+  assert.equal(nextCap({ cap: 4, max: 8, ms: 90, expected: 100, over: false }), 5);
+  assert.equal(nextCap({ cap: 8, max: 8, ms: 90, expected: 100, over: false }), 8);
+  assert.equal(nextCap({ cap: 4, max: 8, ms: 110, expected: 100, over: false }), 3);
+  assert.equal(nextCap({ cap: 1, max: 8, ms: 110, expected: 100, over: false }), 1);
+  assert.equal(nextCap({ cap: 5, max: 8, ms: 200, expected: 100, over: true }), 2);
+  assert.equal(nextCap({ cap: 1, max: 8, ms: 200, expected: 100, over: true }), 1);
+});
+
+void test('slowestFirst orders files by expected time, longest first, keeping the order of ties', () => {
+  const ms = { a: 1, b: 9, c: 5, d: 9 };
+  assert.deepEqual(
+    slowestFirst(['a', 'b', 'c', 'd'], (f) => ms[f]),
+    ['b', 'd', 'c', 'a'],
+  );
+});
+
+void test('runFiles starts no second file while the CPUs are busy', async (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'test-unit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  const names = ['a', 'b', 'c'].map((n) => `${n}.test.mjs`);
+  for (const name of names) {
+    writeFileSync(
+      path.join(dir, name),
+      "import { test } from 'node:test';\ntest('t', () => new Promise((r) => setTimeout(r, 300)));\n",
+    );
+  }
+  const { failed, peak } = await runFiles(names, {
+    root: dir,
+    out: { write: () => true },
+    expectedOf: () => 1000,
+    margin: 20e3,
+    concurrency: 3,
+    load: { cpus: 4, sample: () => 1 },
+    sampleMs: 100,
+  });
+  assert.equal(failed, false);
+  assert.equal(peak, 1);
 });
