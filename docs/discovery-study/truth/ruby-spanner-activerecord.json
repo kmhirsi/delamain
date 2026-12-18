@@ -1,0 +1,37 @@
+{
+  "repo": "ruby-spanner-activerecord",
+  "head": "40b7450",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Library",
+    "devices": [],
+    "os": ["Any system the runtime supports"],
+    "ships": ["Ruby gem"],
+    "languages": ["Ruby"],
+    "about": "A Google Cloud Spanner adapter for ActiveRecord, shipped as the activerecord-spanner-adapter gem.",
+    "evidence": {
+      "kind": ["README.md", "activerecord-spanner-adapter.gemspec"],
+      "os": [".github/workflows/ci.yaml"],
+      "ships": ["README.md", "activerecord-spanner-adapter.gemspec", ".toys/release.rb", ".kokoro/release.sh"],
+      "languages": ["lib/activerecord-spanner-adapter.rb", "lib/active_record/connection_adapters/spanner_adapter.rb"]
+    },
+    "notes": "Library with no command; README install is gem 'activerecord-spanner-adapter' in a Gemfile, released by release-please and toys release (.toys/release.rb). Every CI workflow runs on ubuntu-latest only (matrix is Ruby and ActiveRecord versions), so the Single-system rule gives the runtime for a Ruby library. Languages: Ruby 293 of 296 source files; Shell 3 (1.0%) left out."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["lib/activerecord-spanner-adapter.rb", "lib/active_record/connection_adapters/spanner_adapter.rb"]],
+    "outside": [["Cloud Spanner", "Google Cloud Spanner", "Spanner", "google-cloud-spanner", "Spanner database"]],
+    "notes": "google-cloud-spanner and google-cloud-spanner-v1 are runtime dependencies in activerecord-spanner-adapter.gemspec; lib/activerecord_spanner_adapter/connection.rb and lib/spanner_client_ext.rb reach it. The Spanner emulator (README, acceptance workflows) is a test-time stand-in for the same system. ActiveRecord is the host framework, not an outside system."
+  }
+}

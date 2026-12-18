@@ -10,3 +10,5 @@ package-lock.json
 # Written by completeness.mjs, one entry per line so a change reads as a diff.
 skills/ticket-swarm/journeys/inventory.json
 skills/ticket-swarm/journeys/uncovered.json
+# Copied byte for byte from the scratch drivers, so their sha256 in addendum-pick.md still matches.
+docs/discovery-study/addendum-scripts/

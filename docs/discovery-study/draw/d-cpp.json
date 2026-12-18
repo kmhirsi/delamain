@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "C++", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:42.942Z",
+  "rows": [
+    {
+      "createdAt": "2025-08-28T23:31:46Z",
+      "defaultBranch": "main",
+      "description": "AntiHunter Perimeter Defense Systems",
+      "fullName": "lukeswitz/AntiHunter",
+      "isFork": false,
+      "language": "C++",
+      "size": 211440,
+      "stargazersCount": 749
+    },
+    {
+      "createdAt": "2026-09-22T02:29:49Z",
+      "defaultBranch": "main",
+      "description": "Unofficial static recompilation of Sonic Free Riders for Windows, Linux and Android, with controller/keyboard support, custom VRM avatars, and Kinect v1, Kinect v2 (experimental) and webcam motion controls on Windows.",
+      "fullName": "YuutaTsubasa/Free-Riders-Recompiled",
+      "isFork": false,
+      "language": "C++",
+      "size": 48686,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2021-03-09T22:07:25Z",
+      "defaultBranch": "main",
+      "description": "Modern software development for embedded systems",
+      "fullName": "pigweed-project/pigweed",
+      "isFork": false,
+      "language": "C++",
+      "size": 162521,
+      "stargazersCount": 571
+    },
+    {
+      "createdAt": "2025-04-07T16:23:38Z",
+      "defaultBranch": "develop",
+      "description": "super repo for rocm systems projects",
+      "fullName": "ROCm/rocm-systems",
+      "isFork": false,
+      "language": "C++",
+      "size": 11105252,
+      "stargazersCount": 597
+    },
+    {
+      "createdAt": "2026-06-27T05:55:06Z",
+      "defaultBranch": "master",
+      "description": "One media app for all art.",
+      "fullName": "kingoftheseas56/Colosseum",
+      "isFork": false,
+      "language": "C++",
+      "size": 663676,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2021-01-04T01:45:14Z",
+      "defaultBranch": "main",
+      "description": "A native ahead-of-time (AOT) and JIT compiler for TypeScript, built on LLVM/MLIR. It compiles .ts files directly to native executables, WebAssembly, or runs them on the fly via a built-in JIT — no Node.js or JavaScript runtime required.",
+      "fullName": "ASDAlexander77/TypeScriptCompiler",
+      "isFork": false,
+      "language": "C++",
+      "size": 35218,
+      "stargazersCount": 784
+    },
+    {
+      "createdAt": "2019-11-01T20:48:15Z",
+      "defaultBranch": "main",
+      "description": "5G Mobile Core User Plane",
+      "fullName": "omec-project/upf",
+      "isFork": false,
+      "language": "C++",
+      "size": 10681,
+      "stargazersCount": 231
+    },
+    {
+      "createdAt": "2026-08-27T12:04:22Z",
+      "defaultBranch": "master",
+      "description": "SquachWatch is a firmware for the Cheap Yellow Display that gamifies detecting things like Flock Cameras, Trackers, Meta Glasses and so much more!",
+      "fullName": "skizzophrenic/SquachWatch-CYD",
+      "isFork": false,
+      "language": "C++",
+      "size": 105537,
+      "stargazersCount": 643
+    },
+    {
+      "createdAt": "2026-08-05T10:01:34Z",
+      "defaultBranch": "main",
+      "description": "Diddy Kong Racing - Recompiled (By ThatGuyMcd)",
+      "fullName": "ThatGuyMcd/DKR-R",
+      "isFork": false,
+      "language": "C++",
+      "size": 59608,
+      "stargazersCount": 288
+    },
+    {
+      "createdAt": "2021-11-20T05:55:19Z",
+      "defaultBranch": "master",
+      "description": "ESPHome external components",
+      "fullName": "eigger/espcomponents",
+      "isFork": false,
+      "language": "C++",
+      "size": 111181,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2020-04-13T05:16:31Z",
+      "defaultBranch": "main",
+      "description": "Rapid fuzzy string matching in C++ using various string metrics",
+      "fullName": "rapidfuzz/rapidfuzz-cpp",
+      "isFork": false,
+      "language": "C++",
+      "size": 7515,
+      "stargazersCount": 386
+    },
+    {
+      "createdAt": "2025-03-05T20:27:16Z",
+      "defaultBranch": "main",
+      "description": "Embedded Linker (eld)",
+      "fullName": "qualcomm/eld",
+      "isFork": false,
+      "language": "C++",
+      "size": 27400,
+      "stargazersCount": 266
+    },
+    {
+      "createdAt": "2012-01-15T19:27:28Z",
+      "defaultBranch": "master",
+      "description": "A remake of the classic Dune 2 - The Building of a Dynasty (by Westwood Studios) with several enhancements. Like: higher screenresolutions, zooming, multiselect, skirmish play, etc.",
+      "fullName": "stefanhendriks/Dune-II---The-Maker",
+      "isFork": false,
+      "language": "C++",
+      "size": 2236592,
+      "stargazersCount": 382
+    },
+    {
+      "createdAt": "2026-06-19T09:10:22Z",
+      "defaultBranch": "main",
+      "description": "Native C++20/Rust 28-tool Windows suite (~7.6 MB idle, 0 Electron): instant NTFS & content search (+ 350 KB MCP), SnapZones & Workspaces, CapsLayer, persistent clipboard, Text Expander, 8-lang offline OCR & 1:1 translate, auto-zoom Studio recorder, Spacebar preview, gestures & <2 MB viewer.",
+      "fullName": "yuan278501381/Tools3000",
+      "isFork": false,
+      "language": "C++",
+      "size": 360280,
+      "stargazersCount": 1721
+    },
+    {
+      "createdAt": "2026-11-22T09:44:51Z",
+      "defaultBranch": "main",
+      "description": "GTA San Andreas (PS2) statically recompiled into a native program, with mod support. Bring your own disc.",
+      "fullName": "batinium/gta-sa-ps2-recompiled",
+      "isFork": false,
+      "language": "C++",
+      "size": 13900,
+      "stargazersCount": 351
+    },
+    {
+      "createdAt": "2023-03-31T20:10:17Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "NVIDIAGameWorks/dxvk-remix",
+      "isFork": false,
+      "language": "C++",
+      "size": 30031,
+      "stargazersCount": 444
+    },
+    {
+      "createdAt": "2025-05-22T20:30:01Z",
+      "defaultBranch": "main",
+      "description": "Open source port of Test Drive Unlimited (2006)",
+      "fullName": "opentestdriveunlimited/OpenTestDriveUnlimited",
+      "isFork": false,
+      "language": "C++",
+      "size": 46918,
+      "stargazersCount": 206
+    },
+    {
+      "createdAt": "2023-05-08T04:25:37Z",
+      "defaultBranch": "main",
+      "description": "AlphaServer ES40 emulator",
+      "fullName": "ES40-Emu/es40",
+      "isFork": false,
+      "language": "C++",
+      "size": 1197386,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2010-06-11T02:11:55Z",
+      "defaultBranch": "master",
+      "description": "The NASA Ames Stereo Pipeline is a suite of automated geodesy & stereogrammetry tools designed for processing planetary imagery captured from orbiting and landed robotic explorers on other planets.",
+      "fullName": "NeoGeographyToolkit/StereoPipeline",
+      "isFork": false,
+      "language": "C++",
+      "size": 299579,
+      "stargazersCount": 634
+    },
+    {
+      "createdAt": "2026-11-23T17:38:22Z",
+      "defaultBranch": "lineage-24.0",
+      "description": "Árvore de dispositivo do LineageOS 24.0 para PCs x86_64 (instalação em pasta, boot pelo GRUB)",
+      "fullName": "mateusseiboth/android_device_pc_x86_64",
+      "isFork": false,
+      "language": "C++",
+      "size": 8262,
+      "stargazersCount": 787
+    },
+    {
+      "createdAt": "2023-11-07T02:09:36Z",
+      "defaultBranch": "master",
+      "description": "A fix that adds custom resolutions, mod support and more to Metal Gear Solid in the Master Collection, and other titles.",
+      "fullName": "nuggslet/MGSM2Fix",
+      "isFork": false,
+      "language": "C++",
+      "size": 8747,
+      "stargazersCount": 426
+    },
+    {
+      "createdAt": "2026-08-30T16:08:46Z",
+      "defaultBranch": "master",
+      "description": "Recomp of Asura's Wrath using RexGlue for PC. Supported on Windows, Linux and Android (dlc support, wip)",
+      "fullName": "PauloUbirajara/asuras-wrath-recomp",
+      "isFork": false,
+      "language": "C++",
+      "size": 81749,
+      "stargazersCount": 205
+    },
+    {
+      "createdAt": "2022-03-26T21:13:08Z",
+      "defaultBranch": "main",
+      "description": "Low-Level Graph Neural Network Operators for PyG",
+      "fullName": "pyg-team/pyg-lib",
+      "isFork": false,
+      "language": "C++",
+      "size": 1630,
+      "stargazersCount": 244
+    },
+    {
+      "createdAt": "2026-10-12T21:49:02Z",
+      "defaultBranch": "main",
+      "description": "LYNX SHARE — lightweight open-source DAW in C++20/JUCE with the FL Studio workflow: Channel Rack, Piano Roll, Playlist, Mixer and .flp import",
+      "fullName": "Ka1-S/LYNX-SHARE",
+      "isFork": false,
+      "language": "C++",
+      "size": 2318797,
+      "stargazersCount": 1307
+    },
+    {
+      "createdAt": "2026-09-02T14:01:45Z",
+      "defaultBranch": "main",
+      "description": "Official home for the SpeedCrunch scientific calculator",
+      "fullName": "heldercorreia/speedcrunch",
+      "isFork": false,
+      "language": "C++",
+      "size": 51925,
+      "stargazersCount": 189
+    },
+    {
+      "createdAt": "2026-12-05T22:05:40Z",
+      "defaultBranch": "main",
+      "description": "Native macOS ARM64 games on Android",
+      "fullName": "K1rAQu/Machlator",
+      "isFork": false,
+      "language": "C++",
+      "size": 9297,
+      "stargazersCount": 129
+    },
+    {
+      "createdAt": "2026-08-11T17:49:45Z",
+      "defaultBranch": "main",
+      "description": "The open-source AI engine for AMD Strix Halo. Text, embeddings, speech, image and video models in one binary, with OpenAI-compatible APIs, caching for coding agents and model extensions. Linux and Windows.",
+      "fullName": "gufo-org/gufo",
+      "isFork": false,
+      "language": "C++",
+      "size": 78814,
+      "stargazersCount": 1621
+    },
+    {
+      "createdAt": "2016-01-23T04:20:14Z",
+      "defaultBranch": "master",
+      "description": "Official Verge Core Source Code Repository",
+      "fullName": "vergecurrency/verge",
+      "isFork": false,
+      "language": "C++",
+      "size": 90485,
+      "stargazersCount": 1553
+    },
+    {
+      "createdAt": "2017-12-07T23:29:10Z",
+      "defaultBranch": "master",
+      "description": "NetXMS - Open Source network and infrastructure monitoring and management",
+      "fullName": "netxms/netxms",
+      "isFork": false,
+      "language": "C++",
+      "size": 219223,
+      "stargazersCount": 441
+    },
+    {
+      "createdAt": "2018-02-15T22:25:24Z",
+      "defaultBranch": "master",
+      "description": "Fast, portable, non-Turing complete expression evaluation (C++)",
+      "fullName": "cel-expr/cel-cpp",
+      "isFork": false,
+      "language": "C++",
+      "size": 14397,
+      "stargazersCount": 244
+    },
+    {
+      "createdAt": "2026-12-03T22:36:32Z",
+      "defaultBranch": "main",
+      "description": "VI Script Extender: open C/C++ (.asi) and Luau modding framework for GTA VI",
+      "fullName": "letilav0/VISE",
+      "isFork": false,
+      "language": "C++",
+      "size": 14130,
+      "stargazersCount": 327
+    },
+    {
+      "createdAt": "2018-10-02T19:10:57Z",
+      "defaultBranch": "main",
+      "description": "Free EXR file viewer. DJV is a free, open-source high bit-depth image sequence player built for professional film, VFX & animation workflows. Use it for frame-accurate dailies, shot review, and A/B comparisons. Available for Linux, macOS, and Windows.",
+      "fullName": "grizzlypeak3d/DJV",
+      "isFork": false,
+      "language": "C++",
+      "size": 428594,
+      "stargazersCount": 1185
+    },
+    {
+      "createdAt": "2021-04-26T21:23:17Z",
+      "defaultBranch": "main",
+      "description": "tlRender is an open source library for building playback and review applications for visual effects, film, and animation.",
+      "fullName": "grizzlypeak3d/tlRender",
+      "isFork": false,
+      "language": "C++",
+      "size": 66443,
+      "stargazersCount": 235
+    },
+    {
+      "createdAt": "2013-10-15T19:02:21Z",
+      "defaultBranch": "master",
+      "description": "Miscellaneous OFX / OpenFX / Open Effects plugins",
+      "fullName": "NatronGitHub/openfx-misc",
+      "isFork": false,
+      "language": "C++",
+      "size": 42421,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2026-02-08T03:56:11Z",
+      "defaultBranch": "main",
+      "description": "A port of MO2 in linux with NaK integration and FUSE based VFS. Comes with Root Builder support by default.",
+      "fullName": "SulfurNitride/Fluorine-Manager",
+      "isFork": false,
+      "language": "C++",
+      "size": 485229,
+      "stargazersCount": 416
+    },
+    {
+      "createdAt": "2012-09-14T11:35:15Z",
+      "defaultBranch": "main",
+      "description": "HTCondor source repository, formerly the Condor Project",
+      "fullName": "htcondor/htcondor",
+      "isFork": false,
+      "language": "C++",
+      "size": 299650,
+      "stargazersCount": 345
+    },
+    {
+      "createdAt": "2020-01-02T08:54:03Z",
+      "defaultBranch": "main",
+      "description": "MQT Core - Reusable C++20 and Python libraries for quantum computing: the MQT Compiler Collection, built on MLIR and LLVM, together with decision diagrams, QIR execution, QDMI device access, SDK and HPC integrations, and structured benchmarks. It forms the backbone of the Munich Quantum Toolkit.",
+      "fullName": "munich-quantum-toolkit/core",
+      "isFork": false,
+      "language": "C++",
+      "size": 220990,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2026-06-22T11:03:21Z",
+      "defaultBranch": "main",
+      "description": "Stream your gaming PC to any browser with ultra-low latency. Built-in, highly optimized capture & encode engine with its own virtual display. Also works with existing hosts such as Sunshine, Apollo and Games on Whales (Wolf). Up to 4K HDR 240 fps, under 20 ms over Wi-Fi. Gamepads, racing wheels, flight sticks and RC radios.",
+      "fullName": "linckosz/moonlight-web",
+      "isFork": false,
+      "language": "C++",
+      "size": 108906,
+      "stargazersCount": 224
+    },
+    {
+      "createdAt": "2021-10-17T22:13:29Z",
+      "defaultBranch": "main",
+      "description": "C++ library for building Wayland compositors.",
+      "fullName": "CuarzoSoftware/Louvre",
+      "isFork": false,
+      "language": "C++",
+      "size": 9120,
+      "stargazersCount": 697
+    },
+    {
+      "createdAt": "2026-09-08T04:15:06Z",
+      "defaultBranch": "main",
+      "description": "Intrinsic Core™ provides an open, local runtime, SDK, and hardware agnostic, real-time control framework for industrial robotics.",
+      "fullName": "intrinsic-ai/intrinsic-core",
+      "isFork": false,
+      "language": "C++",
+      "size": 21957,
+      "stargazersCount": 858
+    },
+    {
+      "createdAt": "2026-10-22T16:16:12Z",
+      "defaultBranch": "main",
+      "description": "Multiplayer mod for SPORE (GOG/Steam, 2-4 players): play Together or as Rivals across Cell, Creature, Tribe, Civilization, Space, and Galactic Adventures.",
+      "fullName": "WoodyWizard/SporeCoop",
+      "isFork": false,
+      "language": "C++",
+      "size": 65949,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2023-03-14T18:36:14Z",
+      "defaultBranch": "main",
+      "description": "C++ and Python support for the CUDA Quantum programming model for heterogeneous quantum-classical workflows",
+      "fullName": "NVIDIA/cuda-quantum",
+      "isFork": false,
+      "language": "C++",
+      "size": 2130978,
+      "stargazersCount": 1228
+    },
+    {
+      "createdAt": "2026-05-09T01:51:29Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "google/tpu-sync",
+      "isFork": false,
+      "language": "C++",
+      "size": 16359,
+      "stargazersCount": 204
+    },
+    {
+      "createdAt": "2024-03-22T05:04:44Z",
+      "defaultBranch": "master",
+      "description": "SimulIDE Circuit Simulator.",
+      "fullName": "Arcachofo/SimulIDE-dev",
+      "isFork": false,
+      "language": "C++",
+      "size": 21129,
+      "stargazersCount": 345
+    },
+    {
+      "createdAt": "2020-06-19T21:10:29Z",
+      "defaultBranch": "main",
+      "description": "An offline BrickLink inventory management tool.",
+      "fullName": "rgriebl/brickstore",
+      "isFork": false,
+      "language": "C++",
+      "size": 28923,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2021-06-19T22:03:33Z",
+      "defaultBranch": "Alpha_3",
+      "description": "An open source remake/remaster of the classic CRPG Wizardry, Proving Grounds of the Mad Overlord.",
+      "fullName": "davemoore22/sorcery",
+      "isFork": false,
+      "language": "C++",
+      "size": 1287481,
+      "stargazersCount": 254
+    },
+    {
+      "createdAt": "2026-09-15T18:02:27Z",
+      "defaultBranch": "main",
+      "description": "Army of Two (Army of 2) 2008 [Xbox360] game static recompilation project based on RexGlue-SDK",
+      "fullName": "nikolaygorb/ArmyOfTwoRecomp",
+      "isFork": false,
+      "language": "C++",
+      "size": 896,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2026-07-07T18:44:07Z",
+      "defaultBranch": "main",
+      "description": "Unofficial Cobalt-based YouTube client for webOS with ad blocking and SponsorBlock support.",
+      "fullName": "RF1705/youtube-webos-cobalt-adfree",
+      "isFork": false,
+      "language": "C++",
+      "size": 220301,
+      "stargazersCount": 336
+    },
+    {
+      "createdAt": "2015-09-18T12:06:00Z",
+      "defaultBranch": "master",
+      "description": "Easy to use, but flexible, Wayland Compositor",
+      "fullName": "KDE/kwin",
+      "isFork": false,
+      "language": "C++",
+      "size": 660399,
+      "stargazersCount": 722
+    },
+    {
+      "createdAt": "2018-05-02T06:54:50Z",
+      "defaultBranch": "develop",
+      "description": "GEOS Simulation Framework",
+      "fullName": "GEOS-DEV/GEOS",
+      "isFork": false,
+      "language": "C++",
+      "size": 640459,
+      "stargazersCount": 305
+    }
+  ]
+}

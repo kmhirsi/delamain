@@ -1,0 +1,65 @@
+{
+  "repo": "sockseek",
+  "head": "211b9ff",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": ["Web app", "Command-line tool"],
+    "devices": ["Browser", "Server or container", "Terminal on a PC"],
+    "os": ["Linux", "Windows", "macOS"],
+    "ships": ["Release binary", "Container image", "Command"],
+    "languages": ["C#", "TypeScript", "Svelte"],
+    "about": "A self-hosted Soulseek client: one sockseek executable runs a daemon that serves a WebUI for searching, downloading, sharing and chatting, and also works as a local command-line downloader.",
+    "evidence": {
+      "kind": ["README.md", "docs/pages/installation/release-archive.md"],
+      "devices": ["Dockerfile", "docker-compose.yml", "webui/index.html", "docs/pages/installation/release-archive.md"],
+      "os": [".github/workflows/release.yml", "docs/pages/installation/release-archive.md"],
+      "ships": [".github/workflows/release.yml", "Dockerfile", "build/build-deb.sh"],
+      "languages": ["Sockseek.Cli/Program.cs", "webui/src/main.ts", "webui/src/App.svelte"]
+    },
+    "readings": {
+      "Web app": {
+        "devices": ["Browser", "Server or container"],
+        "os": ["Linux", "Windows", "macOS"],
+        "ships": ["Release binary", "Container image"]
+      },
+      "Command-line tool": {
+        "devices": ["Terminal on a PC"],
+        "os": ["Linux", "Windows", "macOS"],
+        "ships": ["Release binary", "Command"]
+      }
+    },
+    "notes": "kind tie: the README says run the daemon to use it 'from the WebUI or the CLI', and docs/pages/installation/release-archive.md says 'the same executable runs both the local CLI and the daemon' (Sockseek.Cli/Program.cs, assembly name sockseek). The daemon has pages of its own (webui/), so it is a Web app rather than a Service. os: release.yml builds win-x64, linux-x64, linux-arm, linux-arm64, osx-x64, osx-arm64 archives; the apt .deb and the Docker image are Linux packagings of the same release. ships: archives (and .deb) attached to GitHub releases = Release binary; image pushed to ghcr.io by the image job in release.yml = Container image; Command for the CLI reading (sockseek on PATH). Nix flake exists but publishes no registry package. languages by git ls-files over 879 source files (.cs, .ts, .svelte, .py, .sh), less 33 EF Migrations .cs (generated), webui/src/api/generated.ts, and tool configs (vite.config.ts, playwright*.config.ts, svelte.config.js): C# about 620 (about 74%), TypeScript about 130 (about 15%), Svelte 81 (about 9.5%); Python 2 scripts and Shell 3 left out (under 1%). No language within 1 point of 5%."
+  },
+  "ux": {
+    "class": "web-needs-other",
+    "run": "Not run: UX is not scored on D.",
+    "uxStart": {
+      "command": "npm run dev",
+      "cwd": "webui",
+      "url": "http://localhost:5173"
+    },
+    "notes": "The Vite dev server (webui/package.json dev script, engines node >=22.12) proxies /api and websockets to the daemon at http://127.0.0.1:5030 (webui/vite.config.ts, SOCKSEEK_DAEMON_URL), so the first screen needs the repo's own backend, started with `dotnet run --project Sockseek.Cli -- daemon` (global.json asks for .NET SDK 11.0.100). The walk host has no .NET, so the backend cannot start: first blocker is a missing build tool = web-needs-other. Behind that, the daemon needs a Soulseek username and password in sockseek.conf and a web-password-hash, and the WebUI sits behind an admin login (webui/src/Authentication.svelte, docs/pages/installation/docker.md), so web-needs-login and web-needs-env would follow. Truth class must be confirmed by observation at run time."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Svelte",
+    "styling": "plain CSS",
+    "themes": "more than two",
+    "tokens": ["webui/src/themes.css"]
+  },
+  "arch": {
+    "entries": [["Sockseek.Cli/Program.cs"], ["webui/src/main.ts", "webui/index.html"]],
+    "outside": [
+      ["Soulseek network", "Soulseek", "Soulseek.NET", "Soulseek peers", "Soulseek server"],
+      ["SQLite", "Entity Framework", "EF Core", "database"],
+      ["Spotify", "SpotifyAPI"],
+      ["YouTube", "YoutubeExplode", "YouTube API"],
+      ["yt-dlp", "ytdlp"],
+      ["MusicBrainz"],
+      ["Bandcamp"],
+      ["SoundCloud"],
+      ["GitHub", "GitHub releases", "update check"]
+    ]
+  }
+}

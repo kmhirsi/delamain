@@ -1,0 +1,51 @@
+{
+  "repo": "crawlseo",
+  "head": "b990609",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser", "Server or container"],
+    "os": ["Any system with a web browser"],
+    "ships": ["Container image", "npm package"],
+    "languages": ["TypeScript"],
+    "about": "A self-hosted, open-source SEO monitoring dashboard that combines Google Search Console data, a site crawler, Core Web Vitals and a read-only MCP server.",
+    "evidence": {
+      "kind": ["README.md", "package.json"],
+      "devices": ["Dockerfile", "docker-compose.yml", ".github/workflows/docker-publish.yml"],
+      "os": ["README.md"],
+      "ships": [".github/workflows/docker-publish.yml", "docker-compose.yml", "packages/mcp/package.json", "README.md"],
+      "languages": ["app/layout.tsx", "worker/main.ts", "packages/mcp/src/cli.ts"]
+    },
+    "notes": "Languages: 443 source files after exclusions (24 SQL migrations, CSS, markdown, json, fonts, svg not counted): TypeScript 437 (282 .ts + 155 .tsx, 98.6%), JavaScript 6 .mjs (1.4%, build and config scripts). Only TypeScript counts; nothing near 5%. Ships: the Dockerfile image is pushed to ghcr.io by docker-publish.yml (multi-arch) and named in docker-compose.yml; @crawlseo/mcp (packages/mcp/package.json, bin crawlseo-mcp) is installed with npx in the README, so npm package, though no npm publish step is in the workflows. No platform list; CI runs on ubuntu-latest only, so os follows the None rule for a Web app. Server or container: Docker Compose deploy with a separate worker service from the same image."
+  },
+  "ux": {
+    "class": "web-needs-login",
+    "run": "Not run: UX is not scored on D.",
+    "uxStart": { "command": "npm run dev", "cwd": ".", "url": "http://localhost:3000" },
+    "notes": "README: cp .env.example .env.local (Google OAuth client id and secret, NEXTAUTH_URL, NEXTAUTH_SECRET), docker compose up -d db (PostgreSQL), npx prisma migrate dev --name init, then npm run dev. lib/auth.ts throws at import if GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is unset, so the env file is needed to start at all (the .env.example placeholders satisfy it). playwright.config.ts says the login page is visited with no database or Google credentials, so the first screen is /login (app/page.tsx redirects there), which renders; every dashboard screen sits behind Google sign-in, with no account-free way in. Real tie with web-needs-env (Google OAuth credentials) and web-needs-database (PostgreSQL, database sessions); class chosen as web-needs-login because the first page renders and its content is behind the login."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Next.js",
+    "styling": "Tailwind",
+    "themes": "light only",
+    "tokens": ["app/globals.css"],
+    "notes": "package.json next 16.5.1 and react 19 with tailwindcss 4 and @tailwindcss/postcss; app/globals.css defines the CSS custom properties (--surface-app and the rest) and says 'Light only: the app looks the same when the OS or browser is in dark mode.' (app/theme.test.ts checks it)."
+  },
+  "arch": {
+    "entries": [["app/layout.tsx", "app/page.tsx"], ["worker/main.ts"], ["packages/mcp/src/cli.ts"]],
+    "outside": [
+      ["PostgreSQL", "Postgres", "Prisma", "database"],
+      ["Google", "Google OAuth", "Google Search Console", "Search Console", "GSC", "googleapis"],
+      ["PageSpeed Insights", "PageSpeed", "Core Web Vitals"],
+      ["Bing Webmaster Tools", "Bing"],
+      ["DataForSEO"],
+      ["Google Autocomplete", "autocomplete", "suggestqueries"],
+      ["SMTP", "nodemailer", "email"],
+      ["webhook", "alert webhook"],
+      ["GitHub releases API", "GitHub API", "api.github.com", "GitHub"],
+      ["crawled sites", "sites you crawl", "target sites", "robots.txt"]
+    ]
+  }
+}

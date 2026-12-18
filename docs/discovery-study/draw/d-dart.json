@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Dart", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:54.837Z",
+  "rows": [
+    {
+      "createdAt": "2026-03-30T19:02:48Z",
+      "defaultBranch": "main",
+      "description": "App which allows you to use your health devices beyond subscriptions. Supports Workout Tracking, Nutrition Tracking, Wellness Excercise, Sleep, Recovery, Strain, and Many more.",
+      "fullName": "OpenStrap/edge",
+      "isFork": false,
+      "language": "Dart",
+      "size": 60114,
+      "stargazersCount": 1140
+    },
+    {
+      "createdAt": "2026-08-07T19:15:12Z",
+      "defaultBranch": "main",
+      "description": "Universal Retro Gaming Toolkit — convert, patch, compress  and manage ROMs. PS1, PS2, Xbox, GameCube, Wii, Saturn,  Sega CD and more. Windows, Linux & macOS.",
+      "fullName": "M5Devs/OpenROM",
+      "isFork": false,
+      "language": "Dart",
+      "size": 34030,
+      "stargazersCount": 330
+    },
+    {
+      "createdAt": "2018-07-07T13:25:36Z",
+      "defaultBranch": "master",
+      "description": "Pdf creation module for dart/flutter",
+      "fullName": "DavBfr/dart_pdf",
+      "isFork": false,
+      "language": "Dart",
+      "size": 21492,
+      "stargazersCount": 1531
+    },
+    {
+      "createdAt": "2025-06-15T05:06:40Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "divinevideo/divine-mobile",
+      "isFork": false,
+      "language": "Dart",
+      "size": 620424,
+      "stargazersCount": 264
+    },
+    {
+      "createdAt": "2016-03-16T15:01:59Z",
+      "defaultBranch": "main",
+      "description": "A private logbook with a staff of personal AI assistants. Agents read what you record and propose what to do next — you approve the changes. End-to-end encrypted sync between your own devices — servers only ever see ciphertext. Local AI optional.",
+      "fullName": "matthiasn/lotti",
+      "isFork": false,
+      "language": "Dart",
+      "size": 374822,
+      "stargazersCount": 1215
+    },
+    {
+      "createdAt": "2024-02-05T10:51:27Z",
+      "defaultBranch": "main",
+      "description": "An adult content aggregator app.",
+      "fullName": "Hedon-Haven/Hedon-Haven",
+      "isFork": false,
+      "language": "Dart",
+      "size": 5858,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2026-06-09T22:28:42Z",
+      "defaultBranch": "main",
+      "description": "DartPDF is a free, local PDF editor for Android, iPhone, iPad, Mac, Windows, Linux and web. Annotate, fill forms, sign and redact without an account. The repository also contains a pure-Dart PDF engine and Flutter viewer/editor SDK.",
+      "fullName": "ben-milanko/dart-pdf",
+      "isFork": false,
+      "language": "Dart",
+      "size": 390320,
+      "stargazersCount": 109
+    },
+    {
+      "createdAt": "2022-10-02T14:25:12Z",
+      "defaultBranch": "main",
+      "description": "Generate Dart models and HTTP clients from Swagger 2.0 and OpenAPI 3.0–3.2. Supports JSON, YAML, Retrofit, Dio, package:http, and custom templates.",
+      "fullName": "Carapacik/swagger_parser",
+      "isFork": false,
+      "language": "Dart",
+      "size": 3096,
+      "stargazersCount": 199
+    },
+    {
+      "createdAt": "2014-11-11T22:05:42Z",
+      "defaultBranch": "main",
+      "description": "API documentation tool for Dart.",
+      "fullName": "dart-lang/dartdoc",
+      "isFork": false,
+      "language": "Dart",
+      "size": 28529,
+      "stargazersCount": 494
+    },
+    {
+      "createdAt": "2020-04-29T19:59:09Z",
+      "defaultBranch": "master",
+      "description": "TORN City personal assisstant",
+      "fullName": "Manuito83/torn-pda",
+      "isFork": false,
+      "language": "Dart",
+      "size": 34289,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2026-10-08T02:09:13Z",
+      "defaultBranch": "cindy/integration",
+      "description": "A native Flutter client for Raft",
+      "fullName": "kevinzhow/raft-flutter",
+      "isFork": false,
+      "language": "Dart",
+      "size": 66330,
+      "stargazersCount": 101
+    },
+    {
+      "createdAt": "2024-07-04T09:59:20Z",
+      "defaultBranch": "main",
+      "description": "Permissive and performant vector and raster maps with wide styling support powered by MapLibre SDKs.",
+      "fullName": "maplibre/flutter-maplibre",
+      "isFork": false,
+      "language": "Dart",
+      "size": 75900,
+      "stargazersCount": 181
+    },
+    {
+      "createdAt": "2026-11-16T12:03:13Z",
+      "defaultBranch": "main",
+      "description": "果幕（Dramora）· 黄果短剧第三方 Flutter 客户端，支持 Android、iOS、远程公告、离线缓存与网页预览",
+      "fullName": "DearLicy/Dramora",
+      "isFork": false,
+      "language": "Dart",
+      "size": 4136,
+      "stargazersCount": 283
+    },
+    {
+      "createdAt": "2023-04-16T03:22:20Z",
+      "defaultBranch": "master",
+      "description": "Your favorite web apps, now on your phone.",
+      "fullName": "theoden8/webspace_app",
+      "isFork": false,
+      "language": "Dart",
+      "size": 44544,
+      "stargazersCount": 233
+    },
+    {
+      "createdAt": "2023-07-25T11:48:59Z",
+      "defaultBranch": "main",
+      "description": "Navidrome, Jellyfin and Emby music player for Android, iOS, macOS, Windows, Linux and Android TV. CarPlay, Android Auto, offline downloads, casting.",
+      "fullName": "avdept/JellyBoxPlayer",
+      "isFork": false,
+      "language": "Dart",
+      "size": 34852,
+      "stargazersCount": 935
+    },
+    {
+      "createdAt": "2020-01-07T08:54:59Z",
+      "defaultBranch": "main",
+      "description": "💻 Mixin Messenger desktop app for macOS, iPadOS, Linux, and Windows powered by Flutter/Dart.",
+      "fullName": "MixinNetwork/flutter-app",
+      "isFork": false,
+      "language": "Dart",
+      "size": 26691,
+      "stargazersCount": 329
+    },
+    {
+      "createdAt": "2018-03-23T14:50:59Z",
+      "defaultBranch": "master",
+      "description": "Dart PostgreSQL driver: supports extended query format, binary protocol and statement reuse.",
+      "fullName": "isoos/postgresql-dart",
+      "isFork": false,
+      "language": "Dart",
+      "size": 1578,
+      "stargazersCount": 161
+    },
+    {
+      "createdAt": "2023-03-07T11:22:16Z",
+      "defaultBranch": "main",
+      "description": "🦋 AT Protocol & Bluesky SDK for Flutter & Dart 💙",
+      "fullName": "myConsciousness/atproto.dart",
+      "isFork": false,
+      "language": "Dart",
+      "size": 63913,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2026-07-23T16:52:17Z",
+      "defaultBranch": "main",
+      "description": "A modern desktop client for Jellyfin, with an optional built-in YouTube player and Seerr requests.",
+      "fullName": "TraceApps/fathom",
+      "isFork": false,
+      "language": "Dart",
+      "size": 9548,
+      "stargazersCount": 174
+    },
+    {
+      "createdAt": "2018-08-06T17:39:43Z",
+      "defaultBranch": "master",
+      "description": "Developer tools for Flutter & Dart",
+      "fullName": "flutter/devtools",
+      "isFork": false,
+      "language": "Dart",
+      "size": 279589,
+      "stargazersCount": 1738
+    },
+    {
+      "createdAt": "2023-06-14T19:48:19Z",
+      "defaultBranch": "develop",
+      "description": "The Bull Bitcoin Mobile Wallet and Exchange App",
+      "fullName": "SatoshiPortal/bullbitcoin-mobile",
+      "isFork": false,
+      "language": "Dart",
+      "size": 243863,
+      "stargazersCount": 201
+    },
+    {
+      "createdAt": "2019-05-10T00:44:19Z",
+      "defaultBranch": "main",
+      "description": "Flutter plugin for in-app purchases and subscriptions. Supports iOS, macOS and Android.",
+      "fullName": "RevenueCat/purchases-flutter",
+      "isFork": false,
+      "language": "Dart",
+      "size": 8047,
+      "stargazersCount": 725
+    },
+    {
+      "createdAt": "2022-08-26T08:06:26Z",
+      "defaultBranch": "staging",
+      "description": "Stack Wallet, a multicoin, cryptocurrency wallet",
+      "fullName": "cypherstack/stack_wallet",
+      "isFork": false,
+      "language": "Dart",
+      "size": 191566,
+      "stargazersCount": 480
+    },
+    {
+      "createdAt": "2016-07-13T16:04:04Z",
+      "defaultBranch": "main",
+      "description": "Flutter's build coordinator and aggregator",
+      "fullName": "flutter/cocoon",
+      "isFork": false,
+      "language": "Dart",
+      "size": 28063,
+      "stargazersCount": 231
+    },
+    {
+      "createdAt": "2025-12-29T20:34:50Z",
+      "defaultBranch": "main",
+      "description": "An unofficial cross-platform Kavita client",
+      "fullName": "rodonisi/kover",
+      "isFork": false,
+      "language": "Dart",
+      "size": 88698,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2025-11-20T19:33:06Z",
+      "defaultBranch": "main",
+      "description": "跨平台看番 、追番软件,对接Bangumi服务同步用户收藏数据,对接弹弹Play提供弹幕体验，为您提供流畅的观影体验",
+      "fullName": "openAnimeFlow/AnimeFlow",
+      "isFork": false,
+      "language": "Dart",
+      "size": 111785,
+      "stargazersCount": 834
+    },
+    {
+      "createdAt": "2020-02-20T12:15:45Z",
+      "defaultBranch": "master",
+      "description": "Flutter Chat SDK - Build your own chat app experience using Dart, Flutter and the Stream Chat Messaging API.",
+      "fullName": "GetStream/stream-chat-flutter",
+      "isFork": false,
+      "language": "Dart",
+      "size": 125690,
+      "stargazersCount": 1052
+    },
+    {
+      "createdAt": "2020-09-09T01:28:32Z",
+      "defaultBranch": "flutter3.44",
+      "description": "微北洋是由天津大学天外天工作室（移动组）开发运维的校园APP，面向天津大学全体师生，集课表查询、自习室查询、校园公告、GPA查询为一体，是每个天大学子都在用的校园掌中宝。",
+      "fullName": "twtstudio/WePeiYang-Flutter",
+      "isFork": false,
+      "language": "Dart",
+      "size": 169324,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2024-10-31T16:06:05Z",
+      "defaultBranch": "main",
+      "description": "Create a private PaaS on Hetzner Cloud in minutes using nix-infra.",
+      "fullName": "jhsware/nix-infra",
+      "isFork": false,
+      "language": "Dart",
+      "size": 4411,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2023-01-15T14:48:52Z",
+      "defaultBranch": "main",
+      "description": "🌦️ Weather application",
+      "fullName": "darkmoonight/Rain",
+      "isFork": false,
+      "language": "Dart",
+      "size": 18110,
+      "stargazersCount": 1106
+    },
+    {
+      "createdAt": "2020-06-25T14:46:28Z",
+      "defaultBranch": "main",
+      "description": "PostHog Flutter SDK",
+      "fullName": "PostHog/posthog-flutter",
+      "isFork": false,
+      "language": "Dart",
+      "size": 3623,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2020-06-02T03:19:32Z",
+      "defaultBranch": "main",
+      "description": "A native (really fast!!) cross-platform client for OpenCode. Codewalk V2 is stable.",
+      "fullName": "verseles/codewalk",
+      "isFork": false,
+      "language": "Dart",
+      "size": 158104,
+      "stargazersCount": 195
+    },
+    {
+      "createdAt": "2022-12-01T22:34:18Z",
+      "defaultBranch": "main",
+      "description": "(Alpha Software) Secure, end-to-end encrypted text, voice and video in one app, written atop Flutter, Dart, WebRTC, iroh and many more awesome projects and protocols.",
+      "fullName": "UplinkMessenger/Uplink",
+      "isFork": false,
+      "language": "Dart",
+      "size": 673783,
+      "stargazersCount": 238
+    },
+    {
+      "createdAt": "2026-01-16T09:17:29Z",
+      "defaultBranch": "master",
+      "description": "A minimal, open-source Android TV launcher featuring WiFi data usage widget, an inbuilt OLED friendly screensaver, and improved UX. A customized fork of FLauncher.",
+      "fullName": "leanbitlab-org/LtvLauncher",
+      "isFork": false,
+      "language": "Dart",
+      "size": 19304,
+      "stargazersCount": 533
+    },
+    {
+      "createdAt": "2025-12-14T17:33:36Z",
+      "defaultBranch": "main",
+      "description": "Flick is a high-performance music player for Android that delivers bit-perfect audio through external USB DACs and amplifiers via a custom Rust-based UAC 2.0 implementation. It features a 31-band equalizer, automatic music library scanning with metadata extraction, gapless playback built with Flutter.",
+      "fullName": "moss-apps/Flick",
+      "isFork": false,
+      "language": "Dart",
+      "size": 57073,
+      "stargazersCount": 307
+    },
+    {
+      "createdAt": "2026-03-20T18:41:23Z",
+      "defaultBranch": "main",
+      "description": "One app for the AI coding agents on your computer: get notified the moment Claude Code, Codex, OpenCode, GitHub Copilot, Cursor, Antigravity, Pi, OMP, Hermes, DeepSeek or Grok Build needs you, and answer from your phone. Desktop (macOS, Linux), iOS, Android and the Bridge CLI.",
+      "fullName": "sesori-ai/sesori_apps_monorepo",
+      "isFork": false,
+      "language": "Dart",
+      "size": 363322,
+      "stargazersCount": 148
+    },
+    {
+      "createdAt": "2018-11-02T12:13:20Z",
+      "defaultBranch": "master",
+      "description": "Periodic callbacks in the background for both IOS and Android.  Includes Android Headless mechanism",
+      "fullName": "transistorsoft/flutter_background_fetch",
+      "isFork": false,
+      "language": "Dart",
+      "size": 5450,
+      "stargazersCount": 594
+    },
+    {
+      "createdAt": "2026-06-22T14:25:22Z",
+      "defaultBranch": "master",
+      "description": "A Telegram client, but déjà vu",
+      "fullName": "iebb/mithka",
+      "isFork": false,
+      "language": "Dart",
+      "size": 180554,
+      "stargazersCount": 875
+    },
+    {
+      "createdAt": "2025-06-18T06:27:47Z",
+      "defaultBranch": "master",
+      "description": "基于 Flutter 构建的跨平台本地音乐播放器 / A cross-platform local music player built with Flutter",
+      "fullName": "xiaobaimc/myune_music",
+      "isFork": false,
+      "language": "Dart",
+      "size": 45844,
+      "stargazersCount": 508
+    },
+    {
+      "createdAt": "2026-10-27T12:47:52Z",
+      "defaultBranch": "master",
+      "description": "同步代码",
+      "fullName": "wokaotianshi123/guoappxp",
+      "isFork": false,
+      "language": "Dart",
+      "size": 56790,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2026-03-25T22:29:29Z",
+      "defaultBranch": "main",
+      "description": "A premium Jellyfin Client for Android Mobile, Android TV, iOS, Linux, MacOS, tvOS, Web, and Windows",
+      "fullName": "Moonfin-Client/Moonfin-Core",
+      "isFork": false,
+      "language": "Dart",
+      "size": 900523,
+      "stargazersCount": 1387
+    },
+    {
+      "createdAt": "2026-08-09T12:34:20Z",
+      "defaultBranch": "main",
+      "description": "Open-source Todoist alternative. Self-hosted. A focused Pomodoro timer and task manager for mobile, desktop, and web.",
+      "fullName": "Kabanya/Pomodoist",
+      "isFork": false,
+      "language": "Dart",
+      "size": 87369,
+      "stargazersCount": 332
+    },
+    {
+      "createdAt": "2026-01-07T08:11:45Z",
+      "defaultBranch": "main",
+      "description": "This is a mirror of https://source.extera.xyz/Extera/Extera | A feature-rich Matrix client built for the modern age",
+      "fullName": "ExteraApp/Extera",
+      "isFork": false,
+      "language": "Dart",
+      "size": 188409,
+      "stargazersCount": 102
+    },
+    {
+      "createdAt": "2023-03-21T18:04:39Z",
+      "defaultBranch": "main",
+      "description": "Dart packages related to native interop and the foreign function interface. Contains code generators for generating bindings for other programming languages and packages related to the hooks system for bundling native code,",
+      "fullName": "dart-lang/native",
+      "isFork": false,
+      "language": "Dart",
+      "size": 32301,
+      "stargazersCount": 279
+    },
+    {
+      "createdAt": "2024-08-06T18:12:09Z",
+      "defaultBranch": "main",
+      "description": "An Open Source app for Tracking Multi Service (AL, MAL, SIMKL)",
+      "fullName": "RyanYuuki/AnymeX",
+      "isFork": false,
+      "language": "Dart",
+      "size": 141564,
+      "stargazersCount": 1353
+    },
+    {
+      "createdAt": "2026-05-15T05:04:39Z",
+      "defaultBranch": "development",
+      "description": "A mobile app to manage your self-hosted media stack, ARR suite, torrent clients, and trackers from a single interface.",
+      "fullName": "retransmit/Atrium",
+      "isFork": false,
+      "language": "Dart",
+      "size": 57311,
+      "stargazersCount": 304
+    },
+    {
+      "createdAt": "2026-01-07T19:49:26Z",
+      "defaultBranch": "main",
+      "description": "An Open source app to download and read books from shadow libraries (Anna’s Archive, libgen, zlib)",
+      "fullName": "warreth/OpenlibExtended",
+      "isFork": false,
+      "language": "Dart",
+      "size": 111079,
+      "stargazersCount": 659
+    },
+    {
+      "createdAt": "2024-05-26T07:16:28Z",
+      "defaultBranch": "template/layered-clean-architecture",
+      "description": "A production-ready Flutter application template built with Clean Architecture principles",
+      "fullName": "momshaddinury/flutter_template",
+      "isFork": false,
+      "language": "Dart",
+      "size": 678,
+      "stargazersCount": 170
+    },
+    {
+      "createdAt": "2026-10-02T12:41:30Z",
+      "defaultBranch": "main",
+      "description": "Spotify 风格的第三方音乐客户端（Flutter，Windows / Android）",
+      "fullName": "is-hp-is-mad/Flutify",
+      "isFork": false,
+      "language": "Dart",
+      "size": 33734,
+      "stargazersCount": 246
+    },
+    {
+      "createdAt": "2026-07-29T18:12:46Z",
+      "defaultBranch": "master",
+      "description": "Read-only Windows diagnostics: the Event Log in plain language, blue screens explained. Offline and open source.",
+      "fullName": "Regncreative/PulseDiagnostics",
+      "isFork": false,
+      "language": "Dart",
+      "size": 7540,
+      "stargazersCount": 933
+    }
+  ]
+}

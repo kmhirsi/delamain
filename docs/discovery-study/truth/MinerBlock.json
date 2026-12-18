@@ -1,0 +1,60 @@
+{
+  "repo": "MinerBlock",
+  "head": "5c934fd",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": ["Desktop app", "Web app", "Codebase"],
+    "devices": ["Browser"],
+    "os": ["Any system with a web browser"],
+    "ships": [],
+    "languages": ["JavaScript"],
+    "about": "MinerBlock is a Manifest V3 browser extension for Chrome, Edge, Opera and Firefox that blocks browser-based cryptocurrency miners with a request blocklist and detection of mining scripts.",
+    "evidence": {
+      "kind": ["README.md", "manifest.json"],
+      "devices": ["README.md", "manifest.json"],
+      "os": ["README.md", ".github/workflows/test.yml"],
+      "ships": ["README.md", "package.json"],
+      "languages": ["js/background.js", "manifest.json"]
+    },
+    "notes": "The codebook has no browser-extension kind, so kind is a real tie: it is installed into a browser on a computer (Desktop app), is used inside a web browser (Web app), or fits none (Codebase). Devices Browser in every reading. OS: README names browsers only, no OS; CI is ubuntu only on a JS runtime; kept as Any system with a web browser, the reading a browser add-on fits best (Any system the runtime supports is the alternative under the single-system rule). Ships empty: installs come from Chrome Web Store, Opera and Firefox listings, none of which is a listed ship; package.json is private. Languages: JavaScript 15 of 15 source files (7 .js, 8 .mjs including tests and build script); nothing else. Font Awesome CSS/fonts are vendored and not source.",
+    "readings": {
+      "Desktop app": {
+        "devices": ["Browser"],
+        "os": ["Any system with a web browser"],
+        "ships": []
+      },
+      "Web app": {
+        "devices": ["Browser"],
+        "os": ["Any system with a web browser"],
+        "ships": []
+      },
+      "Codebase": {
+        "devices": ["Browser"],
+        "os": ["Any system with a web browser"],
+        "ships": []
+      }
+    }
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "HTML",
+    "styling": "plain CSS",
+    "themes": "light only",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["js/background.js"], ["js/content.js"], ["popup.html"], ["options.html"]],
+    "outside": [
+      ["declarativeNetRequest", "declarative net request", "DNR"],
+      ["chrome.storage", "browser.storage", "storage API", "extension storage"],
+      ["webRequest"],
+      ["scripting", "chrome.scripting", "page world"],
+      ["web pages", "visited pages", "tabs"]
+    ]
+  }
+}

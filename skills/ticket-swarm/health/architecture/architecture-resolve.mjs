@@ -1,18 +1,20 @@
 import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { globRegex } from './map-reader.mjs';
+import { NATIVE_CONFIGS } from './architecture-native.mjs';
 
-const EXTENSIONS = ['', '.mjs', '.js', '.cjs', '.ts', '.mts', '.cts', '.tsx', '.jsx', '.json'];
+const EXTENSIONS = ['', '.mjs', '.js', '.cjs', '.ts', '.mts', '.cts', '.tsx', '.jsx', '.json', '.vue', '.svelte'];
 const BUILTINS = new Set(builtinModules);
 const TS_CONFIG = /^(?:tsconfig|jsconfig)(?:\.[\w-]+)?\.json$/u;
 const NEAREST = ['tsconfig.json', 'jsconfig.json'];
 const CONDITIONS = ['source', 'development', 'import', 'module', 'default', 'require', 'node', 'types'];
 const BUILT = /^(?:\.\/)?(?:dist|build|lib|out)\//u;
-const LOCAL_ALIAS = /^[@~]\//u;
+const LOCAL_ALIAS = /^(?:[@~]|\$lib)\//u;
+const KIT_MODULE = /^\$(?:app|env|service-worker)\b/u;
 
 export const isConfigFile = (file) => {
   const base = path.posix.basename(file);
-  return TS_CONFIG.test(base) || base === 'package.json' || base === 'pnpm-workspace.yaml';
+  return TS_CONFIG.test(base) || base === 'package.json' || base === 'pnpm-workspace.yaml' || NATIVE_CONFIGS.has(base);
 };
 
 export function readJsonc(text) {
@@ -273,10 +275,11 @@ export function jsResolver({ tracked, texts }) {
       return aliased;
     }
     if (LOCAL_ALIAS.test(source)) {
-      const rest = source.slice(2);
+      const rest = source.slice(source.indexOf('/') + 1);
       const home = dirOf(closest(file, [...NEAREST, 'package.json']) ?? '');
+      const roots = source.startsWith('$lib/') ? [join(home, 'src/lib', rest), join('src/lib', rest)] : [];
       return (
-        [join(home, 'src', rest), join(home, rest), join('src', rest), rest]
+        [...roots, join(home, 'src', rest), join(home, rest), join('src', rest), rest]
           .map((one) => fileAt(one, tracked))
           .find(Boolean) ?? null
       );
@@ -297,7 +300,7 @@ export function jsResolver({ tracked, texts }) {
     if (local) {
       return [];
     }
-    const outside = packageOf(one.source);
+    const outside = KIT_MODULE.test(one.source) ? { name: '@sveltejs/kit', builtin: false } : packageOf(one.source);
     return [{ package: outside.name, builtin: outside.builtin }];
   }
 

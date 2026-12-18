@@ -1,0 +1,506 @@
+{
+  "args": ["--topic", "nuxt", "--stars", "100..2000", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:38:13.337Z",
+  "rows": [
+    {
+      "createdAt": "2021-12-14T16:53:48Z",
+      "defaultBranch": "main",
+      "description": "Official JavaScript repository for Clerk authentication",
+      "fullName": "clerk/javascript",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 495861,
+      "stargazersCount": 1790
+    },
+    {
+      "createdAt": "2025-11-08T21:01:45Z",
+      "defaultBranch": "main",
+      "description": "Create MCP servers directly in your Nuxt application. Define tools, resources, and prompts with a simple and intuitive API.",
+      "fullName": "nuxt-modules/mcp-toolkit",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 11146,
+      "stargazersCount": 187
+    },
+    {
+      "createdAt": "2022-01-31T14:40:30Z",
+      "defaultBranch": "main",
+      "description": "The Nuxt website, made with Nuxt.",
+      "fullName": "nuxt/nuxt.com",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 445792,
+      "stargazersCount": 463
+    },
+    {
+      "createdAt": "2018-02-26T01:56:48Z",
+      "defaultBranch": "v3.x",
+      "description": "An easy-to-use wallpaper app for Windows 10/11, supporting dynamic and static wallpapers, with a built-in community. | 巨应壁纸 | 动态壁纸 | live wallpaper",
+      "fullName": "GiantappMan/livewallpaper",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 667740,
+      "stargazersCount": 1085
+    },
+    {
+      "createdAt": "2026-01-22T15:50:54Z",
+      "defaultBranch": "main",
+      "description": "Comark is an open-source Markdown parser and renderer with components, attributes and plugins. It streams AI output to React, Vue, Svelte, Angular, HTML and the terminal.",
+      "fullName": "comarkdown/comark",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 9927,
+      "stargazersCount": 1123
+    },
+    {
+      "createdAt": "2020-10-04T14:37:59Z",
+      "defaultBranch": "master",
+      "description": "Free and open-source social network for active citizenship.",
+      "fullName": "Ocelot-Social-Community/Ocelot-Social",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 175354,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2025-12-11T16:12:48Z",
+      "defaultBranch": "main",
+      "description": "The most comprehensive authentication framework for Nuxt.",
+      "fullName": "nuxt-modules/better-auth",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 12632,
+      "stargazersCount": 157
+    },
+    {
+      "createdAt": "2024-02-20T22:46:03Z",
+      "defaultBranch": "main",
+      "description": "Add database, KV, blob storage, and cache to your Nuxt application. NuxtHub works on Vercel, Cloudflare, Netlify, and more.",
+      "fullName": "nuxt-hub/core",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 97898,
+      "stargazersCount": 1310
+    },
+    {
+      "createdAt": "2026-11-27T00:52:20Z",
+      "defaultBranch": "main",
+      "description": "Vli Tarot ARG: Command-Line Tarot Puzzle Interface for Plus/Minus Symbol Sequences",
+      "fullName": "payaltariya89-alt/vli-tarot-arg",
+      "isFork": false,
+      "language": "HTML",
+      "size": 394,
+      "stargazersCount": 163
+    },
+    {
+      "createdAt": "2023-06-30T16:36:50Z",
+      "defaultBranch": "main",
+      "description": "💚 Zero-config Nuxt Module for Vuetify",
+      "fullName": "vuetifyjs/nuxt-module",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4740,
+      "stargazersCount": 287
+    },
+    {
+      "createdAt": "2026-06-28T19:23:52Z",
+      "defaultBranch": "main",
+      "description": "Top Booru Image Browsers 2026 – Rule 34 App Discovery",
+      "fullName": "rszin001/booru-navigator-v2",
+      "isFork": false,
+      "language": "HTML",
+      "size": 3333,
+      "stargazersCount": 120
+    },
+    {
+      "createdAt": "2024-01-11T14:12:22Z",
+      "defaultBranch": "main",
+      "description": "Nuxt Dashboard Template made with Nuxt UI.",
+      "fullName": "nuxt-ui-templates/dashboard",
+      "isFork": false,
+      "language": "Vue",
+      "size": 4711,
+      "stargazersCount": 1141
+    },
+    {
+      "createdAt": "2023-09-17T20:53:28Z",
+      "defaultBranch": "main",
+      "description": "Nuxt module to provide accessibility hinting and utilities.",
+      "fullName": "nuxt/a11y",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 4347,
+      "stargazersCount": 233
+    },
+    {
+      "createdAt": "2020-09-04T11:53:52Z",
+      "defaultBranch": "main",
+      "description": "Plug-and-play image optimization for Nuxt applications.",
+      "fullName": "nuxt/image",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 30105,
+      "stargazersCount": 1549
+    },
+    {
+      "createdAt": "2023-12-19T07:26:21Z",
+      "defaultBranch": "main",
+      "description": "🚀 A design system and Vue.js component library created by Schwarz Digits",
+      "fullName": "SchwarzIT/onyx",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 828782,
+      "stargazersCount": 128
+    },
+    {
+      "createdAt": "2026-06-19T15:31:31Z",
+      "defaultBranch": "main",
+      "description": "PDFs and ZUGFeRD / XRechnung e-invoices in pure TypeScript: a declarative layout engine with real pagination, Vue, React and Nuxt bindings, and a validator CLI. No headless browser, no Java.",
+      "fullName": "jasy-pdf/jasy",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 8068,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2026-11-30T18:43:24Z",
+      "defaultBranch": "main",
+      "description": "Flux AI Image Generator: Create Stunning AI Art with Flux-1 Schnell",
+      "fullName": "Korkedo/flux-ai-image-generator",
+      "isFork": false,
+      "language": "HTML",
+      "size": 434,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2020-07-09T03:50:39Z",
+      "defaultBranch": "0.x",
+      "description": "The fully decoupled Drupal framework for Nuxt and Vue: routing, entities, views, menus and blocks rendered from Drupal's own display configuration.",
+      "fullName": "druxt/druxt.js",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 27306,
+      "stargazersCount": 115
+    },
+    {
+      "createdAt": "2026-07-14T03:49:02Z",
+      "defaultBranch": "main",
+      "description": "AI-native question bank & paper composition system: smart import from Word/Markdown/images, LaTeX, review workflow, MCP. Desktop(Windows, Mac) & Docker. | AI 原生题库与组稿系统：多学科、智能导入、知识点匹配、MCP，支持桌面版（Windows、Mac）与 Docker",
+      "fullName": "gygy-open/question-bank",
+      "isFork": false,
+      "language": "Python",
+      "size": 8596,
+      "stargazersCount": 126
+    },
+    {
+      "createdAt": "2020-04-08T08:06:15Z",
+      "defaultBranch": "v2",
+      "description": "Continuously track your internet speed",
+      "fullName": "henrywhitaker3/Speedtest-Tracker",
+      "isFork": false,
+      "language": "Go",
+      "size": 90519,
+      "stargazersCount": 1653
+    },
+    {
+      "createdAt": "2026-01-24T18:05:22Z",
+      "defaultBranch": "main",
+      "description": "Digging through logs is not observability. It's hope — wide events, structured errors, TypeScript-first, every runtime.",
+      "fullName": "evloghq/evlog",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 79389,
+      "stargazersCount": 1975
+    },
+    {
+      "createdAt": "2020-06-02T07:52:58Z",
+      "defaultBranch": "develop",
+      "description": "🐛 Oruga is a lightweight Vue.js UI component library without any CSS dependency",
+      "fullName": "oruga-ui/oruga",
+      "isFork": false,
+      "language": "Vue",
+      "size": 22133,
+      "stargazersCount": 1162
+    },
+    {
+      "createdAt": "2018-09-09T20:25:33Z",
+      "defaultBranch": "master",
+      "description": "Easily connect your Nuxt.js application to your content hosted on Prismic",
+      "fullName": "nuxt-modules/prismic",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5572,
+      "stargazersCount": 248
+    },
+    {
+      "createdAt": "2022-09-11T08:31:51Z",
+      "defaultBranch": "main",
+      "description": "A collection of practical Nuxt showcases exploring different approaches to full-stack web development.",
+      "fullName": "hirotaka/pragmatic-nuxt",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 10304,
+      "stargazersCount": 170
+    },
+    {
+      "createdAt": "2023-07-10T10:10:38Z",
+      "defaultBranch": "main",
+      "description": "Use <server> tags in your Nuxt pages components",
+      "fullName": "Hebilicious/server-block-nuxt",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1571,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2017-02-23T08:55:02Z",
+      "defaultBranch": "master",
+      "description": "A library and website for lighting technology's DMX fixture definition files.",
+      "fullName": "OpenLightingProject/open-fixture-library",
+      "isFork": false,
+      "language": "JSON",
+      "size": 85245,
+      "stargazersCount": 277
+    },
+    {
+      "createdAt": "2023-06-02T23:46:47Z",
+      "defaultBranch": "main",
+      "description": "Meet the people behind Nuxt and its modules.",
+      "fullName": "nuxt/nuxters",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 65598,
+      "stargazersCount": 188
+    },
+    {
+      "createdAt": "2019-10-22T14:04:28Z",
+      "defaultBranch": "master",
+      "description": "Alcor's first interface (legacy) and the home of token logos. To list a token: docs.alcor.exchange/list-a-token",
+      "fullName": "alcorexchange/alcor-ui",
+      "isFork": false,
+      "language": "Vue",
+      "size": 276849,
+      "stargazersCount": 166
+    },
+    {
+      "createdAt": "2025-01-25T10:27:09Z",
+      "defaultBranch": "v1",
+      "description": "⛯ Typesafe environment variables with ArkType, Zod, or Valibot.",
+      "fullName": "yamcodes/arkenv",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 66194,
+      "stargazersCount": 152
+    },
+    {
+      "createdAt": "2025-04-05T14:27:15Z",
+      "defaultBranch": "main",
+      "description": "The open source | Next Generation database editor",
+      "fullName": "cin12211/orca-q",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 19376,
+      "stargazersCount": 241
+    },
+    {
+      "createdAt": "2019-07-18T09:48:25Z",
+      "defaultBranch": "development",
+      "description": "▶️ ViewTube: The open source, privacy-conscious way to enjoy your favorite YouTube content. Docs: https://viewtube.wiki",
+      "fullName": "ViewTube/viewtube",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 58125,
+      "stargazersCount": 1482
+    },
+    {
+      "createdAt": "2018-10-12T22:50:48Z",
+      "defaultBranch": "main",
+      "description": "Collection of ESLint-related packages for Nuxt",
+      "fullName": "nuxt/eslint",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 8945,
+      "stargazersCount": 639
+    },
+    {
+      "createdAt": "2018-10-14T11:46:12Z",
+      "defaultBranch": "master",
+      "description": "Infoboard showing time, weather, calendar events, photos from local folder or online sources as background and Transport for London status updates. Intended for Raspberry Pi, but should work on any machine with NodeJS available.",
+      "fullName": "SixBytesUnder/infoboard",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 13523,
+      "stargazersCount": 131
+    },
+    {
+      "createdAt": "2023-04-26T02:08:47Z",
+      "defaultBranch": "main",
+      "description": "The Atomic UI framework for Nuxt, powered by Unocss engine 💛",
+      "fullName": "una-ui/una-ui",
+      "isFork": false,
+      "language": "Vue",
+      "size": 13282,
+      "stargazersCount": 680
+    },
+    {
+      "createdAt": "2021-12-08T15:32:57Z",
+      "defaultBranch": "main",
+      "description": "Supabase module for Nuxt.",
+      "fullName": "nuxt-modules/supabase",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 9543,
+      "stargazersCount": 940
+    },
+    {
+      "createdAt": "2019-08-07T18:19:18Z",
+      "defaultBranch": "main",
+      "description": "My website built in Nuxt and using Nuxt Content. Feel free to clone it and play around with it.",
+      "fullName": "debs-obrien/debbie.codes",
+      "isFork": false,
+      "language": "JavaScript",
+      "size": 77569,
+      "stargazersCount": 145
+    },
+    {
+      "createdAt": "2023-05-02T12:28:14Z",
+      "defaultBranch": "main",
+      "description": "A full-stack application with Auth, SSR and SQL, with Nuxt.",
+      "fullName": "atinux/atidone",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 2572,
+      "stargazersCount": 888
+    },
+    {
+      "createdAt": "2021-01-22T21:17:28Z",
+      "defaultBranch": "main",
+      "description": "An open-source activism platform",
+      "fullName": "activist-org/activist",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 58481,
+      "stargazersCount": 782
+    },
+    {
+      "createdAt": "2024-11-06T19:58:45Z",
+      "defaultBranch": "main",
+      "description": "🛍️ Shopify integration for your Nuxt app",
+      "fullName": "nuxt-modules/shopify",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 11014,
+      "stargazersCount": 189
+    },
+    {
+      "createdAt": "2019-12-25T19:37:27Z",
+      "defaultBranch": "develop",
+      "description": "Vue & Nuxt library of standalone components & tools to build interfaces ",
+      "fullName": "LouisMazel/maz-ui",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 78191,
+      "stargazersCount": 566
+    },
+    {
+      "createdAt": "2022-08-25T14:26:59Z",
+      "defaultBranch": "main",
+      "description": "The <Icon> component, supporting Iconify, Emojis and custom components.",
+      "fullName": "nuxt/icon",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 3261,
+      "stargazersCount": 1199
+    },
+    {
+      "createdAt": "2025-07-12T12:15:32Z",
+      "defaultBranch": "main",
+      "description": "这是一个使用Nuxt 4全栈框架开发的低成本校园广播站点歌系统。系统提供完整的点歌投票、排期管理、权限控制和打印导出功能，具备现代化的UI设计。管理员可通过直观的拖拽界面进行排期管理，支持多播出时段配置。系统内置完善的权限管理体系、学期管理、黑名单控制等功能，同时针对移动端进行了优化，确保在各种设备上都能提供出色的用户体验",
+      "fullName": "laoshuikaixue/VoiceHub",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 33927,
+      "stargazersCount": 182
+    },
+    {
+      "createdAt": "2020-07-08T15:21:05Z",
+      "defaultBranch": "staging",
+      "description": "A plugin repository used for paper plugins",
+      "fullName": "HangarMC/Hangar",
+      "isFork": false,
+      "language": "Java",
+      "size": 22106,
+      "stargazersCount": 286
+    },
+    {
+      "createdAt": "2026-06-26T12:01:51Z",
+      "defaultBranch": "dev",
+      "description": "Web scraping engine with apps for macOS, Windows, Linux and Android. CLI, TypeScript SDK, Docker, MCP and a FlareSolverr-compatible API.",
+      "fullName": "germondai/trawl",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 9542,
+      "stargazersCount": 1303
+    },
+    {
+      "createdAt": "2022-01-03T09:01:58Z",
+      "defaultBranch": "main",
+      "description": "Shopware Frontends is a framework for building custom, headless storefronts with Shopware 6.",
+      "fullName": "shopware/frontends",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 66954,
+      "stargazersCount": 231
+    },
+    {
+      "createdAt": "2022-10-03T15:55:37Z",
+      "defaultBranch": "master",
+      "description": "All-in-One Vue compiler written in Rust",
+      "fullName": "phoenix-ru/fervid",
+      "isFork": false,
+      "language": "Rust",
+      "size": 25014,
+      "stargazersCount": 430
+    },
+    {
+      "createdAt": "2024-08-15T14:43:40Z",
+      "defaultBranch": "main",
+      "description": "Nuxt I18n Micro is a fast, simple, and lightweight internationalization (i18n) module for Nuxt",
+      "fullName": "s00d/nuxt-i18n-micro",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 87153,
+      "stargazersCount": 256
+    },
+    {
+      "createdAt": "2025-07-04T17:39:54Z",
+      "defaultBranch": "main",
+      "description": "A Nuxt module that helps building beautiful, responsive email templates using Vue.js components.",
+      "fullName": "Mokkapps/nuxt-email-renderer",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 1827,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2017-10-24T13:40:12Z",
+      "defaultBranch": "main",
+      "description": "Tame the robots crawling and indexing your Nuxt site.",
+      "fullName": "nuxt-modules/robots",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 8310,
+      "stargazersCount": 528
+    },
+    {
+      "createdAt": "2022-10-01T22:00:09Z",
+      "defaultBranch": "main",
+      "description": "🔥 Cloudflare Turnstile integration for Nuxt",
+      "fullName": "nuxt-modules/turnstile",
+      "isFork": false,
+      "language": "TypeScript",
+      "size": 5050,
+      "stargazersCount": 299
+    }
+  ]
+}

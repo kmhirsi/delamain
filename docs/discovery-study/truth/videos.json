@@ -1,0 +1,43 @@
+{
+  "repo": "videos",
+  "head": "a53b67a",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Codebase",
+    "devices": ["Terminal on a PC"],
+    "os": ["macOS", "Linux"],
+    "ships": [],
+    "languages": ["Python"],
+    "about": "The supporting code for Welch Labs math and science videos: manimgl animation scenes and the research notebooks that generate their data and images.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["README.md", "pyproject.toml"],
+      "os": ["pyproject.toml", "README.md"],
+      "ships": ["pyproject.toml"],
+      "languages": ["stage_scenes.py", "custom/welch_tools.py"]
+    },
+    "notes": "README introduces it as supporting code for videos (hacking notebooks plus manim scenes): not a library, tool or app, so Codebase. It is run with `uv run manimgl <file> <Scene>` and `uv run jupyter lab` from a terminal, hence Terminal on a PC. OS: pyproject [tool.uv] environments limits resolution to darwin and linux; README names MacTeX; no CI. Nothing is published (no registry, release or install section; the wheel only includes custom/ for sys.path). Languages by git ls-files after exclusions: 1268 tracked files; vendored copies under _2026/rl/references/ (reasoning-from-scratch 120 files, nano-aha-moment 13) excluded, which removes 60 .py and 15 .ipynb. Python = 353 .py + 341 .ipynb notebooks = 694 files, about 99.7% of source; JavaScript 2 (_2026/ai_progress/mimo_dashboard/site/charts.js, format.js, 0.3%) and 3 GLSL files in once_useful_constructs are far below 5%. No language is near the 5% line."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: not in the UX web set."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": "Other",
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [["stage_scenes.py"]],
+    "outside": [
+      ["LaTeX", "MacTeX", "TeX", "Tex"],
+      ["Hugging Face", "HuggingFace", "huggingface", "transformers", "Hub"],
+      ["Notion", "notion-client"],
+      ["Weights & Biases", "wandb", "W&B"],
+      ["Gymnasium", "Atari", "ale-py", "ALE"]
+    ]
+  }
+}

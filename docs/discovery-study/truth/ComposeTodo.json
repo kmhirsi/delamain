@@ -1,0 +1,72 @@
+{
+  "repo": "ComposeTodo",
+  "head": "e56929d",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": ["Mobile app", "Desktop app", "Web app"],
+    "devices": ["Android phone or tablet", "iPhone or iPad", "Desktop app", "Browser", "Server or container"],
+    "os": ["Android", "iOS", "Any system with a web browser"],
+    "ships": ["Container image"],
+    "languages": ["Kotlin", "Swift"],
+    "about": "ComposeTodo, a todo sample app that explores Jetpack Compose and Kotlin Multiplatform, with Android, desktop, web and iOS clients and a Ktor backend.",
+    "evidence": {
+      "kind": ["README.md", "androidApp/src/main/AndroidManifest.xml"],
+      "devices": [
+        "README.md",
+        "androidApp/src/main/AndroidManifest.xml",
+        "desktop/build.gradle.kts",
+        "web/src/jsMain/resources/index.html",
+        "iosApp/iOS/Info.plist",
+        "backend/build.gradle.kts"
+      ],
+      "os": ["README.md", "androidApp/build.gradle.kts", "iosApp/iOS/Info.plist"],
+      "ships": [".github/workflows/CD.yml"],
+      "languages": ["androidApp/src/main/kotlin/app/softwork/composetodo/MainActivity.kt"]
+    },
+    "notes": "README lists targets as Android, Desktop, Web, Backend, iOS; the Android, Desktop and Web client bullets are introduced equally, so kind is any-of Mobile app, Desktop app, Web app (codebook: an app for phone and desktop alike); devices, os and ships are the same in each reading because every client is built by the repo. Devices and os cover every client the repo builds; desktop has no OS list in files (compose.desktop.currentOs only), CI is a single macos-15 job, so no desktop OS named. CD.yml pushes the backend image to ghcr.io/hfhbd/composetodo with jib: Container image; the web client goes to GitHub Pages, no ships value. Languages by git ls-files after exclusions (.kts Gradle files, detekt, webpack configs, XML, JSON, plist, xcodeproj left out): Kotlin 60, Swift 8 (about 11.8%, Package.swift left out as build file), nothing close to 5%.",
+    "readings": {
+      "Mobile app": {
+        "devices": ["Android phone or tablet", "iPhone or iPad", "Desktop app", "Browser", "Server or container"],
+        "os": ["Android", "iOS", "Any system with a web browser"],
+        "ships": ["Container image"]
+      },
+      "Desktop app": {
+        "devices": ["Android phone or tablet", "iPhone or iPad", "Desktop app", "Browser", "Server or container"],
+        "os": ["Android", "iOS", "Any system with a web browser"],
+        "ships": ["Container image"]
+      },
+      "Web app": {
+        "devices": ["Android phone or tablet", "iPhone or iPad", "Desktop app", "Browser", "Server or container"],
+        "os": ["Android", "iOS", "Any system with a web browser"],
+        "ships": ["Container image"]
+      }
+    }
+  },
+  "ux": {
+    "class": "emulator",
+    "run": "Not run: not in the UX web set.",
+    "note": "Class is that of the first kind, Mobile app."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["Jetpack Compose", "SwiftUI"],
+    "styling": "platform widgets",
+    "themes": "light and dark",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["androidApp/src/main/kotlin/app/softwork/composetodo/MainActivity.kt"],
+      ["desktop/src/main/kotlin/app/softwork/composetodo/Main.kt"],
+      ["web/src/jsMain/kotlin/app/softwork/composetodo/Main.kt", "web/src/jsMain/resources/index.html"],
+      ["backend/src/main/kotlin/app/softwork/composetodo/Main.kt"],
+      ["iosLib/Sources/iosLib/composetodoApp.swift"]
+    ],
+    "outside": [
+      ["CloudKit", "iCloud", "CKClient"],
+      ["SQLite", "SQLDelight"],
+      ["backend", "Ktor", "REST API", "HTTP API"]
+    ]
+  }
+}

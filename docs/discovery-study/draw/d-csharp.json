@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "C#", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:45.855Z",
+  "rows": [
+    {
+      "createdAt": "2026-02-13T20:51:27Z",
+      "defaultBranch": "main",
+      "description": "A lightweight macOS & Windows menu bar app for capturing screenshots (PNG), video (MP4), and animated GIFs of a selected screen region.",
+      "fullName": "jamesmontemagno/tiny-clips",
+      "isFork": false,
+      "language": "C#",
+      "size": 42536,
+      "stargazersCount": 155
+    },
+    {
+      "createdAt": "2026-10-16T00:50:02Z",
+      "defaultBranch": "master",
+      "description": "Oxygen Not Included's Unity layer on the BRUTAL framework, .NET 10 CoreCLR. On a late-game colony the game runs at up to 13× the original's frame rate",
+      "fullName": "tigin-backwards/oni-moono",
+      "isFork": false,
+      "language": "C#",
+      "size": 83414,
+      "stargazersCount": 363
+    },
+    {
+      "createdAt": "2020-06-25T19:03:04Z",
+      "defaultBranch": "main",
+      "description": "The New Relic .NET language agent.",
+      "fullName": "newrelic/newrelic-dotnet-agent",
+      "isFork": false,
+      "language": "C#",
+      "size": 150546,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2024-09-22T11:03:19Z",
+      "defaultBranch": "master",
+      "description": "A free, open-source platform for Japanese immersion learners. Jiten offers detailed statistics for thousands of Japanese media such as character count and difficulty, pre-built anki decks, vocabulary lists, frequency lists, user coverage, and more.",
+      "fullName": "Sirush/Jiten",
+      "isFork": false,
+      "language": "C#",
+      "size": 714511,
+      "stargazersCount": 220
+    },
+    {
+      "createdAt": "2026-07-28T12:35:26Z",
+      "defaultBranch": "main",
+      "description": "Voidstrap is a simple yet advanced fork of Corestrap, advanced customization and improvements.",
+      "fullName": "KloBraticc/Voidstrap",
+      "isFork": false,
+      "language": "C#",
+      "size": 472021,
+      "stargazersCount": 175
+    },
+    {
+      "createdAt": "2026-11-08T20:33:34Z",
+      "defaultBranch": "main",
+      "description": "A single-player offline Hearthstone conversion mod & modding framework ",
+      "fullName": "KeyStarr/SoloStone",
+      "isFork": false,
+      "language": "C#",
+      "size": 31855,
+      "stargazersCount": 235
+    },
+    {
+      "createdAt": "2026-08-26T04:41:36Z",
+      "defaultBranch": "main",
+      "description": "",
+      "fullName": "MrJackSpade/SuperMetroidDecomp",
+      "isFork": false,
+      "language": "C#",
+      "size": 109227,
+      "stargazersCount": 309
+    },
+    {
+      "createdAt": "2019-02-13T22:55:46Z",
+      "defaultBranch": "main",
+      "description": "Tools repository leveraged by the Azure SDK team.",
+      "fullName": "Azure/azure-sdk-tools",
+      "isFork": false,
+      "language": "C#",
+      "size": 207238,
+      "stargazersCount": 134
+    },
+    {
+      "createdAt": "2013-08-28T15:53:10Z",
+      "defaultBranch": "master",
+      "description": "The NuGet package include Selenium Google Chrome Driver files for Win32, macOS, and Linux.",
+      "fullName": "jsakamoto/nupkg-selenium-webdriver-chromedriver",
+      "isFork": false,
+      "language": "C#",
+      "size": 11266,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2019-06-09T18:04:34Z",
+      "defaultBranch": "master",
+      "description": "Firmware dumper and various utilities for ASMedia USB Controllers and related firmware",
+      "fullName": "smx-smx/ASMTool",
+      "isFork": false,
+      "language": "C#",
+      "size": 121,
+      "stargazersCount": 111
+    },
+    {
+      "createdAt": "2016-09-24T07:32:39Z",
+      "defaultBranch": "master",
+      "description": "This project aims to create an easy to use, extendable and customizable server for a MMORPG called \"MU Online\".",
+      "fullName": "MUnique/OpenMU",
+      "isFork": false,
+      "language": "C#",
+      "size": 117544,
+      "stargazersCount": 1346
+    },
+    {
+      "createdAt": "2012-01-16T21:42:17Z",
+      "defaultBranch": "master",
+      "description": "Open source collaborative projects driven by the NefMoto.com community",
+      "fullName": "NefMoto/NefMotoOpenSource",
+      "isFork": false,
+      "language": "C#",
+      "size": 13869,
+      "stargazersCount": 151
+    },
+    {
+      "createdAt": "2026-08-21T17:31:11Z",
+      "defaultBranch": "main",
+      "description": "Full featured RF circuit + electromagnetic simulator.  DC, S-parameters, harmonic balance, loadpull, envelope. Nonlinear FET modeling tools.  Also supports 2D and 3D layout and design and electromagnetic MoM, FEM, FDTD + thermal FEM.",
+      "fullName": "potatobeanradio/circuitRF",
+      "isFork": false,
+      "language": "C#",
+      "size": 298445,
+      "stargazersCount": 290
+    },
+    {
+      "createdAt": "2021-09-18T16:55:07Z",
+      "defaultBranch": "main",
+      "description": "Native Mail & Calendars client for Windows, MacOS and Linux.",
+      "fullName": "bkaankose/Wino-Mail",
+      "isFork": false,
+      "language": "C#",
+      "size": 133510,
+      "stargazersCount": 1723
+    },
+    {
+      "createdAt": "2025-11-26T11:53:04Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "OnurGumus/zero-csharp",
+      "isFork": false,
+      "language": "C#",
+      "size": 29362,
+      "stargazersCount": 233
+    },
+    {
+      "createdAt": "2017-05-24T04:56:22Z",
+      "defaultBranch": "master",
+      "description": ":memo: This VSTO Add-In is used for cleaning & creating a script for batch loading records into SQL Server, Oracle, Documentum, Markup or Markdown Languages. The functionality within the ribbon allows a quick way of preparing a bulk data load. Otherwise, the requests can be both time-consuming and error prone. It is written in 3 different versions as a VSTO Add-In in C# and VB.NET as well as a VBA Add-In. The most complete version is C#.",
+      "fullName": "Excel-projects/Script-Help",
+      "isFork": false,
+      "language": "C#",
+      "size": 34950,
+      "stargazersCount": 104
+    },
+    {
+      "createdAt": "2017-07-19T20:58:53Z",
+      "defaultBranch": "master",
+      "description": "Object-based audio engine and codec pack with Dolby Atmos rendering, room correction, HRTF, one-click Unity audio takeover, and much more.",
+      "fullName": "VoidXH/Cavern",
+      "isFork": false,
+      "language": "C#",
+      "size": 9125,
+      "stargazersCount": 623
+    },
+    {
+      "createdAt": "2015-05-19T11:14:02Z",
+      "defaultBranch": "main",
+      "description": "Google Cloud Client Libraries for .NET",
+      "fullName": "googleapis/google-cloud-dotnet",
+      "isFork": false,
+      "language": "C#",
+      "size": 535282,
+      "stargazersCount": 1099
+    },
+    {
+      "createdAt": "2026-10-06T13:09:25Z",
+      "defaultBranch": "master",
+      "description": "Open-source reimplementation of the Kenshi engine in C# / .NET 10 using a custom Vulkan renderer. Needs your own copy of Kenshi.",
+      "fullName": "VlcekM/MeitouClient",
+      "isFork": false,
+      "language": "C#",
+      "size": 266826,
+      "stargazersCount": 353
+    },
+    {
+      "createdAt": "2024-01-29T01:58:37Z",
+      "defaultBranch": "main",
+      "description": "List of stories removed from the Hacker News Front Page, updated in real time.",
+      "fullName": "vitoplantamura/HackerNewsRemovals",
+      "isFork": false,
+      "language": "C#",
+      "size": 10421,
+      "stargazersCount": 455
+    },
+    {
+      "createdAt": "2017-08-30T14:59:41Z",
+      "defaultBranch": "master",
+      "description": ".NET Client Library for Datadog APM",
+      "fullName": "DataDog/dd-trace-dotnet",
+      "isFork": false,
+      "language": "C#",
+      "size": 482129,
+      "stargazersCount": 576
+    },
+    {
+      "createdAt": "2024-11-04T17:54:36Z",
+      "defaultBranch": "starlight-dev",
+      "description": "An open source project aimed at creating unique mechanics and a pleasant game atmosphere in the game Space Station 14",
+      "fullName": "ss14Starlight/space-station-14",
+      "isFork": false,
+      "language": "C#",
+      "size": 2362698,
+      "stargazersCount": 141
+    },
+    {
+      "createdAt": "2023-05-25T05:14:51Z",
+      "defaultBranch": "main",
+      "description": "Sekiban - an Opinionated Event Sourcing and CQRS Framework using C#. It can store data into Azure Cosmos DB, AWS Dynamo DB or Postgres",
+      "fullName": "J-Tech-Japan/Sekiban",
+      "isFork": false,
+      "language": "C#",
+      "size": 93952,
+      "stargazersCount": 379
+    },
+    {
+      "createdAt": "2021-12-25T07:57:10Z",
+      "defaultBranch": "master",
+      "description": "Reverse engineer and rewrite real mode DOS programs! ",
+      "fullName": "OpenRakis/Spice86",
+      "isFork": false,
+      "language": "C#",
+      "size": 45052,
+      "stargazersCount": 680
+    },
+    {
+      "createdAt": "2018-06-11T10:32:39Z",
+      "defaultBranch": "main",
+      "description": "Next generation open source Altinn platform and applications.",
+      "fullName": "Altinn/altinn-studio",
+      "isFork": false,
+      "language": "C#",
+      "size": 261605,
+      "stargazersCount": 170
+    },
+    {
+      "createdAt": "2026-10-21T02:52:05Z",
+      "defaultBranch": "main",
+      "description": "Agent Speed — A lightweight, real-time token speed monitor for Codex and Claude Code. Track tokens per second (TPS), detect slowdowns, and monitor AI agent performance at a glance.",
+      "fullName": "zoefix/agent-speed",
+      "isFork": false,
+      "language": "C#",
+      "size": 31487,
+      "stargazersCount": 291
+    },
+    {
+      "createdAt": "2026-04-03T07:04:15Z",
+      "defaultBranch": "main",
+      "description": "A native .NET LLM inference engine and agent runtime for GGUF models. TensorSharp provides a console application, a web-based chatbot interface, iPhone App, and Ollama/OpenAI-compatible HTTP APIs for programmatic access. It supports Windows/MacOS/iOS/Linux with full GPU capability",
+      "fullName": "zhongkaifu/TensorSharp",
+      "isFork": false,
+      "language": "C#",
+      "size": 134550,
+      "stargazersCount": 719
+    },
+    {
+      "createdAt": "2023-04-20T16:26:03Z",
+      "defaultBranch": "main",
+      "description": "A modern, high-performance auto clicker for Windows",
+      "fullName": "ryanlua/aura-click",
+      "isFork": false,
+      "language": "C#",
+      "size": 91475,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2016-10-19T14:23:48Z",
+      "defaultBranch": "develop",
+      "description": "Build all of your apps using what you already know and love ❤️",
+      "fullName": "bitfoundation/bitplatform",
+      "isFork": false,
+      "language": "C#",
+      "size": 184669,
+      "stargazersCount": 1387
+    },
+    {
+      "createdAt": "2015-08-01T18:56:24Z",
+      "defaultBranch": "dev",
+      "description": "RoboSharp is a .NET wrapper for the awesome Robocopy windows application.",
+      "fullName": "PCAssistSoftware/RoboSharp",
+      "isFork": false,
+      "language": "C#",
+      "size": 1176,
+      "stargazersCount": 248
+    },
+    {
+      "createdAt": "2026-09-05T23:53:10Z",
+      "defaultBranch": "main",
+      "description": "Open-source local secrets manager on a KeePass (KDBX) file: run apps without .env files, and AI agents get a secret only when you approve it or a rule you set allows it.",
+      "fullName": "notinferred/keypaste",
+      "isFork": false,
+      "language": "C#",
+      "size": 36245,
+      "stargazersCount": 1958
+    },
+    {
+      "createdAt": "2026-09-25T06:05:56Z",
+      "defaultBranch": "main",
+      "description": "Battery levels for wireless devices in the Windows tray. C#/.NET NativeAOT with on-demand WinUI Settings.",
+      "fullName": "HeyOkay/HaloBattery",
+      "isFork": false,
+      "language": "C#",
+      "size": 131325,
+      "stargazersCount": 1040
+    },
+    {
+      "createdAt": "2011-07-19T08:18:15Z",
+      "defaultBranch": "master",
+      "description": "The official Couchbase SDK for .NET Core and Full Frameworks",
+      "fullName": "couchbase/couchbase-net-client",
+      "isFork": false,
+      "language": "C#",
+      "size": 39367,
+      "stargazersCount": 283
+    },
+    {
+      "createdAt": "2023-12-30T21:29:17Z",
+      "defaultBranch": "main",
+      "description": "Treasure chest of Unity developer tools",
+      "fullName": "Ambiguous-Interactive/unity-helpers",
+      "isFork": false,
+      "language": "C#",
+      "size": 128033,
+      "stargazersCount": 180
+    },
+    {
+      "createdAt": "2026-10-17T05:35:17Z",
+      "defaultBranch": "main",
+      "description": "LocalExile Open Source MMO Framework.",
+      "fullName": "LocalExile/LocalExile",
+      "isFork": false,
+      "language": "C#",
+      "size": 126890,
+      "stargazersCount": 409
+    },
+    {
+      "createdAt": "2015-12-11T19:31:18Z",
+      "defaultBranch": "master",
+      "description": "New project",
+      "fullName": "PeterWaher/IoTGateway",
+      "isFork": false,
+      "language": "C#",
+      "size": 10282569,
+      "stargazersCount": 253
+    },
+    {
+      "createdAt": "2026-08-24T16:25:05Z",
+      "defaultBranch": "master",
+      "description": "Сетевой мультитул для обхода блокировок: гибкая настройка связки запрет + впн для каждого домена.",
+      "fullName": "RixyPow/netzapret",
+      "isFork": false,
+      "language": "C#",
+      "size": 34625,
+      "stargazersCount": 372
+    },
+    {
+      "createdAt": "2023-03-24T22:59:28Z",
+      "defaultBranch": "master",
+      "description": "Self-hosted client for Soulseek with powerful features.",
+      "fullName": "fiso64/sockseek",
+      "isFork": false,
+      "language": "C#",
+      "size": 26273,
+      "stargazersCount": 1218
+    },
+    {
+      "createdAt": "2014-02-10T23:36:25Z",
+      "defaultBranch": "main",
+      "description": "Remote Procedure Calls for Kerbal Space Program and Kitten Space Agency",
+      "fullName": "krpc/krpc",
+      "isFork": false,
+      "language": "C#",
+      "size": 293131,
+      "stargazersCount": 758
+    },
+    {
+      "createdAt": "2026-11-28T05:15:35Z",
+      "defaultBranch": "main",
+      "description": "Launcher open-source que mantém o Victory NVIDIA atualizado (com backup das releases). Não inclui arquivos do jogo.",
+      "fullName": "RParagon/Launcher-do-rafa",
+      "isFork": false,
+      "language": "C#",
+      "size": 98465,
+      "stargazersCount": 793
+    },
+    {
+      "createdAt": "2023-10-22T20:48:46Z",
+      "defaultBranch": "main",
+      "description": "High-performance streaming SQL query engine designed for real-time data processing. Use cases include event-driven architectures, ETL pipelines, and modern data-intensive applications.",
+      "fullName": "koralium/flowtide",
+      "isFork": false,
+      "language": "C#",
+      "size": 122786,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2018-12-02T02:16:48Z",
+      "defaultBranch": "main",
+      "description": "Transpiles a C# subset to non .NET languages. (Powered by Roslyn)",
+      "fullName": "reignstudios/CS2X",
+      "isFork": false,
+      "language": "C#",
+      "size": 7440,
+      "stargazersCount": 137
+    },
+    {
+      "createdAt": "2020-04-29T15:47:40Z",
+      "defaultBranch": "development",
+      "description": "",
+      "fullName": "Bannerlord-Coop-Team/BannerlordCoop",
+      "isFork": false,
+      "language": "C#",
+      "size": 2715808,
+      "stargazersCount": 444
+    },
+    {
+      "createdAt": "2020-03-07T10:14:02Z",
+      "defaultBranch": "master",
+      "description": "An attempt to recreate maimai gameplay within osu!lazer",
+      "fullName": "LumpBloom7/sentakki",
+      "isFork": false,
+      "language": "C#",
+      "size": 8760,
+      "stargazersCount": 493
+    },
+    {
+      "createdAt": "2011-04-14T13:11:46Z",
+      "defaultBranch": "develop",
+      "description": "An open source CMS, Relationship Management System (RMS) and Church Management System (ChMS) all rolled into one.",
+      "fullName": "SparkDevNetwork/Rock",
+      "isFork": false,
+      "language": "C#",
+      "size": 2355450,
+      "stargazersCount": 708
+    },
+    {
+      "createdAt": "2026-07-05T13:18:14Z",
+      "defaultBranch": "main",
+      "description": "K7 is a self-hosted media server for movies, series and music, with built-in discovery, requests and federation.",
+      "fullName": "kaybi-gh/K7",
+      "isFork": false,
+      "language": "C#",
+      "size": 91217,
+      "stargazersCount": 365
+    },
+    {
+      "createdAt": "2017-01-17T19:44:53Z",
+      "defaultBranch": "master",
+      "description": "WireMock.Net is a flexible product for stubbing and mocking web HTTP responses using advanced request matching and response templating. Based on WireMock Java, but extended and different functionality. Full documentation can be found at https://wiremock.org/dotnet/.",
+      "fullName": "wiremock/WireMock.Net",
+      "isFork": false,
+      "language": "C#",
+      "size": 12794,
+      "stargazersCount": 1687
+    },
+    {
+      "createdAt": "2016-08-06T12:03:38Z",
+      "defaultBranch": "main",
+      "description": "This repository holds the source code of Microsoft.Testing.Platform (MTP), a lightweight alternative to VSTest, as well as MSTest adapter and framework.",
+      "fullName": "microsoft/testfx",
+      "isFork": false,
+      "language": "C#",
+      "size": 132731,
+      "stargazersCount": 1065
+    },
+    {
+      "createdAt": "2019-11-18T17:46:47Z",
+      "defaultBranch": "main",
+      "description": ".NET for Android bindings for Google's libraries, such as AndroidX, GooglePlayServices, Firebase, and MLKit and their 3rd party dependency libraries.",
+      "fullName": "dotnet/android-libraries",
+      "isFork": false,
+      "language": "C#",
+      "size": 103855,
+      "stargazersCount": 319
+    },
+    {
+      "createdAt": "2022-12-19T18:55:55Z",
+      "defaultBranch": "main",
+      "description": "Rain World multiplayer engine and custom game mode",
+      "fullName": "henpemaz/Rain-Meadow",
+      "isFork": false,
+      "language": "C#",
+      "size": 462933,
+      "stargazersCount": 255
+    }
+  ]
+}

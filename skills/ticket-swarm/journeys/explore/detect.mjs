@@ -114,13 +114,13 @@ function nodeApp(root, dir) {
       args: framework.args(String(port), entry),
       env: framework.env?.(String(port)) ?? {},
     }),
-    missing: bin ? null : `The ${framework.name} app in ${dir} has no node_modules: install its dependencies first.`,
+    missing: bin ? null : `The ${framework.name} app in ${dir} has no node_modules, so it cannot start.`,
   };
 }
 
 function pythonOf(root, dir) {
   const inside = ['.venv/Scripts/python.exe', '.venv/bin/python', 'venv/Scripts/python.exe', 'venv/bin/python']
-    .map((file) => path.join(root, dir, file))
+    .flatMap((file) => [path.join(root, dir, file), path.join(root, file)])
     .find((file) => existsSync(file));
   return inside ?? (process.platform === 'win32' ? 'python' : 'python3');
 }

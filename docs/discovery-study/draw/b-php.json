@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "PHP", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T18:33:15.517Z",
+  "rows": [
+    {
+      "createdAt": "2019-05-23T20:34:23Z",
+      "defaultBranch": "master",
+      "description": "A lightweight and fast PHP ECDSA library",
+      "fullName": "starkbank/ecdsa-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 103,
+      "stargazersCount": 114
+    },
+    {
+      "createdAt": "2011-03-02T10:02:23Z",
+      "defaultBranch": "main",
+      "description": "The TYPO3 Core - Enterprise Content Management System. Synchronized mirror of https://review.typo3.org/q/project:Packages/TYPO3.CMS",
+      "fullName": "TYPO3/typo3",
+      "isFork": false,
+      "language": "PHP",
+      "size": 691618,
+      "stargazersCount": 1225
+    },
+    {
+      "createdAt": "2015-02-16T06:38:40Z",
+      "defaultBranch": "master",
+      "description": "Free, open-source church management software for people, families, groups, events, attendance, giving, volunteers, and more. No subscription. Your data is yours.",
+      "fullName": "ChurchCRM/CRM",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3243946,
+      "stargazersCount": 1022
+    },
+    {
+      "createdAt": "2017-05-04T15:45:06Z",
+      "defaultBranch": "master",
+      "description": "Symfony Flex REST API template project",
+      "fullName": "tarlepp/symfony-flex-backend",
+      "isFork": false,
+      "language": "PHP",
+      "size": 34108,
+      "stargazersCount": 285
+    },
+    {
+      "createdAt": "2019-10-05T11:42:45Z",
+      "defaultBranch": "8.3",
+      "description": "Provides an object-oriented API to strings and deals with bytes, UTF-8 code points and grapheme clusters in a unified way",
+      "fullName": "symfony/string",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1066,
+      "stargazersCount": 1787
+    },
+    {
+      "createdAt": "2024-07-13T18:18:22Z",
+      "defaultBranch": "main",
+      "description": "An open-source platform to share events, sell tickets and bring communities together",
+      "fullName": "eventschedule/eventschedule",
+      "isFork": false,
+      "language": "PHP",
+      "size": 757255,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2022-11-24T21:22:51Z",
+      "defaultBranch": "trunk",
+      "description": "WordPress plugin that introduces a Query Loop block variation that can create advanced queries.",
+      "fullName": "ryanwelcher/advanced-query-loop",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1195,
+      "stargazersCount": 161
+    },
+    {
+      "createdAt": "2017-07-25T23:01:15Z",
+      "defaultBranch": "development",
+      "description": "A PHP script / API endpoint that will generate the Roman Catholic liturgical calendar for any given year, calculating the mobile festivities and the precedence of solemnities, feasts, memorials...",
+      "fullName": "Liturgical-Calendar/LiturgicalCalendarAPI",
+      "isFork": false,
+      "language": "PHP",
+      "size": 170347,
+      "stargazersCount": 116
+    },
+    {
+      "createdAt": "2014-06-18T19:35:18Z",
+      "defaultBranch": "4.x",
+      "description": "The base model traits of Esensi",
+      "fullName": "esensi/model",
+      "isFork": false,
+      "language": "PHP",
+      "size": 335,
+      "stargazersCount": 200
+    },
+    {
+      "createdAt": "2012-12-19T11:21:32Z",
+      "defaultBranch": "3.2.x",
+      "description": "Simple and elegant invoicing solution.",
+      "fullName": "SolidInvoice/SolidInvoice",
+      "isFork": false,
+      "language": "PHP",
+      "size": 164859,
+      "stargazersCount": 1004
+    },
+    {
+      "createdAt": "2024-07-24T14:05:40Z",
+      "defaultBranch": "main",
+      "description": "PHP 8.5+ ecommerce platform built on Symfony, Doctrine DBAL, Laminas, 100% vanilla JS. Drop-in replacement for Magento 1 projects with full compatibility. Complete toolchain: Composer/PHPStan plugins, language packs. Enterprise features: automated email marketing, customer segmentation, dynamic categories, passkey/2FA auth and so much more.",
+      "fullName": "MahoCommerce/maho",
+      "isFork": false,
+      "language": "PHP",
+      "size": 79783,
+      "stargazersCount": 164
+    },
+    {
+      "createdAt": "2017-03-21T02:59:34Z",
+      "defaultBranch": "11.x",
+      "description": "The Testing Framework for Laravel Development",
+      "fullName": "orchestral/testbench-core",
+      "isFork": false,
+      "language": "PHP",
+      "size": 5115,
+      "stargazersCount": 273
+    },
+    {
+      "createdAt": "2013-12-16T16:43:01Z",
+      "defaultBranch": "trunk",
+      "description": "Security, performance, marketing, and design tools — Jetpack is made by WordPress experts to make WP sites safer and faster, and help you grow your traffic.",
+      "fullName": "Automattic/jetpack",
+      "isFork": false,
+      "language": "PHP",
+      "size": 925942,
+      "stargazersCount": 1862
+    },
+    {
+      "createdAt": "2026-01-20T01:16:01Z",
+      "defaultBranch": "develop",
+      "description": "Enterprise-grade extensibility meets modern PHP.",
+      "fullName": "marko-php/marko",
+      "isFork": false,
+      "language": "PHP",
+      "size": 18525,
+      "stargazersCount": 436
+    },
+    {
+      "createdAt": "2009-09-09T09:00:49Z",
+      "defaultBranch": "doryphore-dev",
+      "description": "YesWiki is a wiki system written in PHP, including extensions making collaboration more simple (databases, maps, easy editing, bootstrap themes,...).",
+      "fullName": "YesWiki/yeswiki",
+      "isFork": false,
+      "language": "PHP",
+      "size": 145462,
+      "stargazersCount": 144
+    },
+    {
+      "createdAt": "2018-12-29T21:21:27Z",
+      "defaultBranch": "master",
+      "description": "The source code for the Standard Ebooks website.",
+      "fullName": "standardebooks/web",
+      "isFork": false,
+      "language": "PHP",
+      "size": 71250,
+      "stargazersCount": 302
+    },
+    {
+      "createdAt": "2016-02-02T19:44:26Z",
+      "defaultBranch": "trunk",
+      "description": "WooCommerce Services is a feature plugin that integrates hosted services into WooCommerce (3.0+), and currently includes automated tax rates and the ability to purchase and print USPS shipping labels.",
+      "fullName": "Automattic/woocommerce-services",
+      "isFork": false,
+      "language": "PHP",
+      "size": 29548,
+      "stargazersCount": 112
+    },
+    {
+      "createdAt": "2023-03-02T17:23:01Z",
+      "defaultBranch": "main",
+      "description": "Standalone application with the Laravel Package of Mixpost Lite pre-installed and configured",
+      "fullName": "inovector/MixpostApp",
+      "isFork": false,
+      "language": "PHP",
+      "size": 862,
+      "stargazersCount": 132
+    },
+    {
+      "createdAt": "2015-09-22T01:19:08Z",
+      "defaultBranch": "master",
+      "description": "High-level cryptography interface powered by libsodium",
+      "fullName": "paragonie/halite",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1616,
+      "stargazersCount": 1152
+    },
+    {
+      "createdAt": "2013-07-02T17:35:30Z",
+      "defaultBranch": "mobile",
+      "description": "RosarioSIS Student Information System for school management. GitLab mirror: https://gitlab.com/francoisjacquet/rosariosis/",
+      "fullName": "francoisjacquet/rosariosis",
+      "isFork": false,
+      "language": "PHP",
+      "size": 69432,
+      "stargazersCount": 660
+    },
+    {
+      "createdAt": "2018-06-20T14:04:27Z",
+      "defaultBranch": "master",
+      "description": "Use Lazy Blocks plugin to rapidly build custom blocks without ever leaving your WordPress editor",
+      "fullName": "nk-crew/lazy-blocks",
+      "isFork": false,
+      "language": "PHP",
+      "size": 20873,
+      "stargazersCount": 338
+    },
+    {
+      "createdAt": "2017-10-21T07:36:31Z",
+      "defaultBranch": "develop",
+      "description": "Laravel Dusk Testing Helper for Package Development",
+      "fullName": "orchestral/testbench-dusk",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1536,
+      "stargazersCount": 105
+    },
+    {
+      "createdAt": "2017-10-20T13:46:52Z",
+      "defaultBranch": "develop",
+      "description": "A flexible and powerful repository platform for WordPress",
+      "fullName": "tainacan/tainacan",
+      "isFork": false,
+      "language": "PHP",
+      "size": 85783,
+      "stargazersCount": 178
+    },
+    {
+      "createdAt": "2017-07-26T03:51:50Z",
+      "defaultBranch": "main",
+      "description": "🌀 Drupal project template",
+      "fullName": "drevops/vortex",
+      "isFork": false,
+      "language": "PHP",
+      "size": 66095,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2023-09-06T03:50:23Z",
+      "defaultBranch": "3.x",
+      "description": "Spatie Laravel activity logs inside of Filament.",
+      "fullName": "rmsramos/activitylog",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1213,
+      "stargazersCount": 324
+    },
+    {
+      "createdAt": "2022-05-25T08:21:12Z",
+      "defaultBranch": "develop",
+      "description": "Centreon is a network, system and application monitoring tool. Centreon is the only AIOps Platform Providing Holistic Visibility to Complex IT Workflows from Cloud to Edge.",
+      "fullName": "centreon/centreon",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1190574,
+      "stargazersCount": 173
+    },
+    {
+      "createdAt": "2025-03-30T18:33:30Z",
+      "defaultBranch": "main",
+      "description": "Own the flow: open-source AI platform for your knowledge, models and channels! Access it on the web, WhatsApp, email, Outlook, Nextcloud & ownCloud. Local and cloud models side by side.",
+      "fullName": "metadist/synaplan",
+      "isFork": false,
+      "language": "PHP",
+      "size": 212023,
+      "stargazersCount": 1459
+    },
+    {
+      "createdAt": "2021-05-14T13:02:12Z",
+      "defaultBranch": "main",
+      "description": "Powerful data objects for Laravel",
+      "fullName": "spatie/laravel-data",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3991,
+      "stargazersCount": 1803
+    },
+    {
+      "createdAt": "2018-03-13T21:39:39Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "FogosPT/fogospt",
+      "isFork": false,
+      "language": "PHP",
+      "size": 5083,
+      "stargazersCount": 103
+    },
+    {
+      "createdAt": "2016-01-18T15:23:44Z",
+      "defaultBranch": "v4",
+      "description": "CIDRAM: Classless Inter-Domain Routing Access Manager.",
+      "fullName": "CIDRAM/CIDRAM",
+      "isFork": false,
+      "language": "PHP",
+      "size": 60945,
+      "stargazersCount": 113
+    },
+    {
+      "createdAt": "2018-02-01T12:21:09Z",
+      "defaultBranch": "21.0",
+      "description": "Main repository for maintaining Shopsys Platform packages. Open for ISSUES and PULL REQUESTS. ",
+      "fullName": "shopsys/shopsys",
+      "isFork": false,
+      "language": "PHP",
+      "size": 2097646,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2020-04-03T04:12:07Z",
+      "defaultBranch": "trunk",
+      "description": "WordPress.org Meta, Git-ified. Synced from git://meta.git.wordpress.org/ This repository is just a mirror of the WordPress Meta subversion repository. Please include a link to a pre-existing ticket on https://meta.trac.wordpress.org/ with every pull request.",
+      "fullName": "WordPress/wordpress.org",
+      "isFork": false,
+      "language": "PHP",
+      "size": 83160,
+      "stargazersCount": 165
+    },
+    {
+      "createdAt": "2014-02-25T11:35:24Z",
+      "defaultBranch": "main",
+      "description": "Create, print & automatically email PDF invoices & packing slips for WooCommerce orders.",
+      "fullName": "wpovernight/woocommerce-pdf-invoices-packing-slips",
+      "isFork": false,
+      "language": "PHP",
+      "size": 27231,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2012-07-13T03:40:38Z",
+      "defaultBranch": "master",
+      "description": "RackTables current development repository",
+      "fullName": "RackTables/racktables",
+      "isFork": false,
+      "language": "PHP",
+      "size": 26703,
+      "stargazersCount": 815
+    },
+    {
+      "createdAt": "2025-07-04T08:32:38Z",
+      "defaultBranch": "1.x",
+      "description": "The open source platform for digital experiences. Seamlessly connect PIM, DAM, Headless CMS & Composable Commerce. API-First. 100% open source.",
+      "fullName": "open-dxp/opendxp",
+      "isFork": false,
+      "language": "PHP",
+      "size": 47995,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2013-06-18T21:28:56Z",
+      "defaultBranch": "master",
+      "description": "",
+      "fullName": "mixpanel/mixpanel-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1013,
+      "stargazersCount": 140
+    },
+    {
+      "createdAt": "2014-02-26T05:26:03Z",
+      "defaultBranch": "release",
+      "description": "PayPal payment gateway extension for WooCommerce.",
+      "fullName": "angelleye/paypal-woocommerce",
+      "isFork": false,
+      "language": "PHP",
+      "size": 21339,
+      "stargazersCount": 133
+    },
+    {
+      "createdAt": "2018-08-29T10:02:51Z",
+      "defaultBranch": "develop",
+      "description": "The CMS for Creators. Stable. Lightweight. Instantly Familiar. Forked from WordPress.",
+      "fullName": "ClassicPress/ClassicPress",
+      "isFork": false,
+      "language": "PHP",
+      "size": 137049,
+      "stargazersCount": 867
+    },
+    {
+      "createdAt": "2026-03-05T18:13:34Z",
+      "defaultBranch": "main",
+      "description": "Agentic zero-overhead debugging for PHP",
+      "fullName": "php-debugger/php-debugger",
+      "isFork": false,
+      "language": "PHP",
+      "size": 1513,
+      "stargazersCount": 528
+    },
+    {
+      "createdAt": "2011-06-09T20:50:15Z",
+      "defaultBranch": "main",
+      "description": "Package Repository Website - try https://packagist.com if you need your own -",
+      "fullName": "composer/packagist",
+      "isFork": false,
+      "language": "PHP",
+      "size": 16687,
+      "stargazersCount": 1829
+    },
+    {
+      "createdAt": "2020-05-30T08:29:34Z",
+      "defaultBranch": "master",
+      "description": "simple PHP payment package , supports multiple drivers",
+      "fullName": "shetabit/multipay",
+      "isFork": false,
+      "language": "PHP",
+      "size": 916,
+      "stargazersCount": 310
+    },
+    {
+      "createdAt": "2013-10-02T13:35:23Z",
+      "defaultBranch": "main",
+      "description": "A reporting tool for munki",
+      "fullName": "munkireport/munkireport-php",
+      "isFork": false,
+      "language": "PHP",
+      "size": 15407,
+      "stargazersCount": 411
+    },
+    {
+      "createdAt": "2021-07-20T19:46:59Z",
+      "defaultBranch": "main",
+      "description": "MRBS application code",
+      "fullName": "meeting-room-booking-system/mrbs-code",
+      "isFork": false,
+      "language": "PHP",
+      "size": 112722,
+      "stargazersCount": 219
+    },
+    {
+      "createdAt": "2015-06-18T07:05:02Z",
+      "defaultBranch": "master",
+      "description": "The efficient and elegant JSON:API 1.1 server library for PHP",
+      "fullName": "woohoolabs/yin",
+      "isFork": false,
+      "language": "PHP",
+      "size": 2416,
+      "stargazersCount": 237
+    },
+    {
+      "createdAt": "2024-03-12T21:46:15Z",
+      "defaultBranch": "trunk",
+      "description": "Blueprints gallery and examples",
+      "fullName": "WordPress/blueprints",
+      "isFork": false,
+      "language": "PHP",
+      "size": 92733,
+      "stargazersCount": 119
+    },
+    {
+      "createdAt": "2015-03-13T17:14:09Z",
+      "defaultBranch": "main",
+      "description": "A TYPO3 extension that integrates the Apache Solr search server with TYPO3 CMS. dkd Internet Service GmbH is developing the extension. Community contributions are welcome. See CONTRIBUTING.md for details.",
+      "fullName": "TYPO3-Solr/ext-solr",
+      "isFork": false,
+      "language": "PHP",
+      "size": 26421,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2015-03-12T19:45:11Z",
+      "defaultBranch": "master",
+      "description": "㊙️ AntiXSS | Protection against Cross-site scripting (XSS) via PHP",
+      "fullName": "voku/anti-xss",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3382,
+      "stargazersCount": 713
+    },
+    {
+      "createdAt": "2015-02-11T06:44:39Z",
+      "defaultBranch": "release_11",
+      "description": "GitHub repository for official ILIAS release branches and development branches (trunk)",
+      "fullName": "ILIAS-eLearning/ILIAS",
+      "isFork": false,
+      "language": "PHP",
+      "size": 3536231,
+      "stargazersCount": 517
+    },
+    {
+      "createdAt": "2013-03-01T06:11:56Z",
+      "defaultBranch": "master",
+      "description": "CiviCRM (Core Application and Framework)",
+      "fullName": "civicrm/civicrm-core",
+      "isFork": false,
+      "language": "PHP",
+      "size": 423611,
+      "stargazersCount": 802
+    },
+    {
+      "createdAt": "2021-04-08T11:30:30Z",
+      "defaultBranch": "7.x",
+      "description": "⚡ PowerGrid generates modern, powerful and easy-to-customize data tables using Laravel Livewire.",
+      "fullName": "Power-Components/livewire-powergrid",
+      "isFork": false,
+      "language": "PHP",
+      "size": 52531,
+      "stargazersCount": 1703
+    }
+  ]
+}

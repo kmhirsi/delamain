@@ -1,0 +1,205 @@
+{
+  "written": "2026-12-17",
+  "claims": [
+    {
+      "id": "c01",
+      "repo": "bat",
+      "axis": "ui",
+      "field": "stack",
+      "value": "Terminal",
+      "correct": true,
+      "proof": ["README.md", "src/printer.rs"],
+      "why": "bat prints highlighted files in the terminal; its UI is a terminal."
+    },
+    {
+      "id": "c02",
+      "repo": "lazygit",
+      "axis": "passport",
+      "field": "ships",
+      "value": "Rust binary",
+      "correct": false,
+      "proof": ["go.mod", ".goreleaser.yml"],
+      "why": "lazygit is written in Go and releases through goreleaser, so its binary is a Go binary."
+    },
+    {
+      "id": "c03",
+      "repo": "astro-paper",
+      "axis": "ui",
+      "field": "stack",
+      "value": "Astro",
+      "correct": true,
+      "proof": ["astro.config.ts", "src/pages"],
+      "why": "The site is built with Astro pages and components."
+    },
+    {
+      "id": "c04",
+      "repo": "requests",
+      "axis": "passport",
+      "field": "kind",
+      "value": "Command-line tool",
+      "correct": false,
+      "proof": ["README.md", "pyproject.toml"],
+      "why": "requests is a Python library other programs import; it installs no command."
+    },
+    {
+      "id": "c05",
+      "repo": "sunflower",
+      "axis": "ui",
+      "field": "stack",
+      "value": "Jetpack Compose",
+      "correct": true,
+      "proof": ["app/build.gradle.kts", "app/src/main/java/com/google/samples/apps/sunflower/compose"],
+      "why": "The app enables Compose and has a compose source folder."
+    },
+    {
+      "id": "c06",
+      "repo": "dayjs",
+      "axis": "passport",
+      "field": "ships",
+      "value": "npm package",
+      "correct": true,
+      "proof": ["package.json", "README.md"],
+      "why": "README install section is npm install dayjs and package.json names the package dayjs."
+    },
+    {
+      "id": "c07",
+      "repo": "stretchly",
+      "axis": "ui",
+      "field": "styling",
+      "value": "Tailwind",
+      "correct": false,
+      "proof": ["package.json", "app/css"],
+      "why": "No Tailwind dependency; screens use hand-written CSS in app/css (plain CSS)."
+    },
+    {
+      "id": "c08",
+      "repo": "hextris",
+      "axis": "passport",
+      "field": "devices",
+      "value": "Browser",
+      "correct": true,
+      "proof": ["index.html", "js/main.js"],
+      "why": "A static HTML and JavaScript game played in a web browser."
+    },
+    {
+      "id": "c09",
+      "repo": "sqlitebrowser",
+      "axis": "passport",
+      "field": "os",
+      "value": "macOS",
+      "correct": true,
+      "proof": ["README.md", ".github/workflows/cppcmake-macos.yml"],
+      "why": "README has a macOS install section and CI builds on macOS."
+    },
+    {
+      "id": "c10",
+      "repo": "djangoproject.com",
+      "axis": "ui",
+      "field": "stack",
+      "value": "Jinja templates",
+      "correct": false,
+      "proof": ["djangoproject/settings/common.py", "djangoproject/templates"],
+      "why": "The template backend is django.template.backends.django.DjangoTemplates, so the engine is Django templates."
+    },
+    {
+      "id": "c11",
+      "repo": "flutter-wonderous-app",
+      "axis": "ui",
+      "field": "stack",
+      "value": "Flutter",
+      "correct": true,
+      "proof": ["pubspec.yaml", "lib"],
+      "why": "A Flutter app with Dart sources under lib."
+    },
+    {
+      "id": "c12",
+      "repo": "sunflower",
+      "axis": "passport",
+      "field": "os",
+      "value": "iOS",
+      "correct": false,
+      "proof": ["app/src/main/AndroidManifest.xml", "settings.gradle.kts"],
+      "why": "Android-only Gradle project with no iOS target."
+    },
+    {
+      "id": "c13",
+      "repo": "astro-paper",
+      "axis": "ui",
+      "field": "themes",
+      "value": "dark only",
+      "correct": false,
+      "proof": ["src/styles/theme.css", "src/styles/global.css"],
+      "why": "global.css defines a dark variant keyed on data-theme and theme.css holds both light and dark colours, so users get light and dark."
+    },
+    {
+      "id": "c14",
+      "repo": "lazygit",
+      "axis": "passport",
+      "field": "kind",
+      "value": "Command-line tool",
+      "correct": true,
+      "proof": ["README.md", "main.go"],
+      "why": "lazygit is a terminal UI program, which the rule counts as a command-line tool."
+    },
+    {
+      "id": "c15",
+      "repo": "flutter-wonderous-app",
+      "axis": "passport",
+      "field": "ships",
+      "value": "Container image",
+      "correct": false,
+      "proof": ["pubspec.yaml", ".github/workflows"],
+      "why": "No Dockerfile or container registry push; workflows only build and deploy the web app."
+    },
+    {
+      "id": "c16",
+      "repo": "stretchly",
+      "axis": "ui",
+      "field": "themes",
+      "value": "light and dark",
+      "correct": true,
+      "proof": ["app/css/color-scheme.css"],
+      "why": "color-scheme.css defines colours for both prefers-color-scheme light and dark."
+    },
+    {
+      "id": "c17",
+      "repo": "bat",
+      "axis": "ui",
+      "field": "styling",
+      "value": "plain CSS",
+      "correct": false,
+      "proof": ["README.md", "Cargo.toml"],
+      "why": "bat is a terminal program with no CSS; its colours are terminal colours."
+    },
+    {
+      "id": "c18",
+      "repo": "hextris",
+      "axis": "passport",
+      "field": "languages",
+      "value": "TypeScript",
+      "correct": false,
+      "proof": ["js/main.js", "index.html"],
+      "why": "Source is plain JavaScript; the repo has no TypeScript files."
+    },
+    {
+      "id": "c19",
+      "repo": "djangoproject.com",
+      "axis": "passport",
+      "field": "languages",
+      "value": "Python",
+      "correct": true,
+      "proof": ["manage.py", "djangoproject"],
+      "why": "Entry file manage.py and nearly all source files are Python."
+    },
+    {
+      "id": "c20",
+      "repo": "dayjs",
+      "axis": "passport",
+      "field": "devices",
+      "value": "Terminal on a PC",
+      "correct": false,
+      "proof": ["package.json", "README.md"],
+      "why": "dayjs is a library with no command; a person never runs it from a terminal."
+    }
+  ]
+}

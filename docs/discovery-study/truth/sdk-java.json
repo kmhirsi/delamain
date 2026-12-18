@@ -1,0 +1,50 @@
+{
+  "repo": "sdk-java",
+  "head": "5937a16",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": "Library",
+    "devices": [],
+    "os": ["Linux", "macOS", "Windows"],
+    "ships": ["Maven package", "Release binary"],
+    "languages": ["Java"],
+    "about": "The Temporal Java SDK, a library for authoring Temporal Workflows and Activities in Java, with a client, worker, test framework and Spring Boot integration.",
+    "evidence": {
+      "kind": ["README.md"],
+      "os": [".github/workflows/build-native-image.yml"],
+      "ships": ["README.md", ".github/workflows/release.yml", ".github/scripts/package-native-release.sh"],
+      "languages": ["temporal-sdk/src/main/java/io/temporal/client/WorkflowClient.java"]
+    },
+    "notes": "Library: README introduces the SDK as the framework for authoring Workflows and Activities, installed as the temporal-sdk Maven dependency. ships: Maven publish in release.yml (build_maven, publish-maven); the release also attaches native test-server executables (build_native, package_native), so Release binary; the test server is a helper, not the main deliverable, so no Command. os from the native-image build matrix (linux, macOS, windows); CI itself runs on ubuntu only. Languages: 2203 tracked files; source files after exclusions: Java 1834 (1849 minus 15 under temporal-sdk/src/main/generated), Kotlin 60, Shell 4 = 1898. Java 96.6%; Kotlin 60 (3.2%) and Shell 4 (0.2%) left out; Kotlin is not within 1 point of 5% but is the nearest (temporal-kotlin module, 60 files). Gradle files, JSON, YAML, puml, md left out as build/data/markup."
+  },
+  "ux": {
+    "class": "none",
+    "run": "Not run: UX is not scored on D."
+  },
+  "ui": {
+    "ui": "none",
+    "stack": null,
+    "styling": "none",
+    "themes": "none",
+    "tokens": []
+  },
+  "arch": {
+    "entries": [
+      ["temporal-sdk/src/main/java/io/temporal/client/WorkflowClient.java"],
+      ["temporal-sdk/src/main/java/io/temporal/worker/WorkerFactory.java"],
+      ["temporal-test-server/src/main/java/io/temporal/testserver/TestServer.java"],
+      ["temporal-workflowcheck/src/main/java/io/temporal/workflowcheck/Main.java"]
+    ],
+    "outside": [
+      ["Temporal server", "Temporal Service", "Temporal cluster", "WorkflowService", "gRPC", "frontend service"],
+      ["Prometheus", "Micrometer", "metrics", "Tally", "M3"],
+      ["OpenTelemetry", "OpenTracing", "tracing"],
+      ["AWS Lambda", "Lambda"],
+      ["AWS Secrets Manager", "Secrets Manager"],
+      ["Amazon S3", "S3", "AWS S3"],
+      ["Google Cloud Storage", "GCS", "GCP Cloud Run", "Cloud Run"],
+      ["Maven Central", "Maven"]
+    ]
+  }
+}

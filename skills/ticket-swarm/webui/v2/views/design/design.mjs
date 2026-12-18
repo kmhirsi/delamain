@@ -284,7 +284,7 @@ function walkBanner(found) {
   if ((!failed && notes.length === 0) || globalThis.localStorage?.getItem(WALK_HIDDEN) === found.at) {
     return null;
   }
-  const tone = failed ? 'red' : ['red', 'amber', 'blue'].find((one) => notes.some((note) => note.tone === one));
+  const tone = failed ? failed.tone : ['red', 'amber', 'blue'].find((one) => notes.some((note) => note.tone === one));
   const text = failed
     ? [h('b', {}, failed.title), h('p', {}, failed.text)]
     : [

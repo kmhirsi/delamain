@@ -1,0 +1,506 @@
+{
+  "args": ["--language", "Rust", "--stars", "100..2000", "--archived=false", "--sort", "updated", "--limit", "50"],
+  "at": "2026-12-17T23:22:29.260Z",
+  "rows": [
+    {
+      "createdAt": "2026-11-08T02:11:21Z",
+      "defaultBranch": "main",
+      "description": "Token-compressed, AXTree-native headless browser controller and MCP server for AI agents. Sub-100ms CDP automation in pure Rust. Zero Python.",
+      "fullName": "nhrbuilds/flashbrowse",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2274,
+      "stargazersCount": 124
+    },
+    {
+      "createdAt": "2026-06-04T17:37:16Z",
+      "defaultBranch": "main",
+      "description": "The open-source operating system for agentic robotics. Give any AI agent a body and any robot a mind.",
+      "fullName": "autonomous-ai/physical-ai",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1236058,
+      "stargazersCount": 617
+    },
+    {
+      "createdAt": "2025-11-18T09:42:05Z",
+      "defaultBranch": "main",
+      "description": "Next Generation Machine Learning, Statistics and Deep Learning in PURE Rust",
+      "fullName": "paiml/aprender",
+      "isFork": false,
+      "language": "Rust",
+      "size": 379693,
+      "stargazersCount": 155
+    },
+    {
+      "createdAt": "2022-06-29T16:16:37Z",
+      "defaultBranch": "main",
+      "description": "Media over QUIC: Real-time latency at massive scale",
+      "fullName": "moq-dev/moq",
+      "isFork": false,
+      "language": "Rust",
+      "size": 302539,
+      "stargazersCount": 1669
+    },
+    {
+      "createdAt": "2025-05-25T18:34:04Z",
+      "defaultBranch": "master",
+      "description": "Pragmatic AI Labs MCP Agent Toolkit - An MCP Server designed to make code with agents more deterministic",
+      "fullName": "paiml/paiml-mcp-agent-toolkit",
+      "isFork": false,
+      "language": "Rust",
+      "size": 126772,
+      "stargazersCount": 176
+    },
+    {
+      "createdAt": "2026-11-04T15:55:34Z",
+      "defaultBranch": "main",
+      "description": "An embedded local, agent-native graph database supporting Cypher 25 written in Rust. Memory or transactional filesystem. By Neo4j.",
+      "fullName": "relatedb/relate",
+      "isFork": false,
+      "language": "Rust",
+      "size": 50418,
+      "stargazersCount": 859
+    },
+    {
+      "createdAt": "2026-10-21T00:16:54Z",
+      "defaultBranch": "main",
+      "description": "Import .sql files into TypeScript with full type inference and zero codegen.",
+      "fullName": "reylosql/reylo",
+      "isFork": false,
+      "language": "Rust",
+      "size": 135291,
+      "stargazersCount": 1996
+    },
+    {
+      "createdAt": "2026-02-13T17:04:13Z",
+      "defaultBranch": "main",
+      "description": "An efficient AI coding agent extendable by neovim-like Lua plugins",
+      "fullName": "tontinton/maki",
+      "isFork": false,
+      "language": "Rust",
+      "size": 32727,
+      "stargazersCount": 1568
+    },
+    {
+      "createdAt": "2026-12-14T13:17:13Z",
+      "defaultBranch": "main",
+      "description": "There's a Rust alternative for that. A small native app store for Rust applications.",
+      "fullName": "rustyardorg/rustyard",
+      "isFork": false,
+      "language": "Rust",
+      "size": 7559,
+      "stargazersCount": 172
+    },
+    {
+      "createdAt": "2026-08-20T13:18:02Z",
+      "defaultBranch": "main",
+      "description": "A build cache for Rust. mbx reuses Cargo's compiler outputs across worktrees and CI, makes CI builds incremental, and keeps target directories within a disk budget.",
+      "fullName": "jdx/mr-boxington",
+      "isFork": false,
+      "language": "Rust",
+      "size": 28860,
+      "stargazersCount": 1015
+    },
+    {
+      "createdAt": "2026-11-09T13:45:02Z",
+      "defaultBranch": "main",
+      "description": "A multi-platform inference engine (Metal, ROCm, CUDA, CPU) in Rust",
+      "fullName": "kindlingai/tessera",
+      "isFork": false,
+      "language": "Rust",
+      "size": 41301,
+      "stargazersCount": 110
+    },
+    {
+      "createdAt": "2026-11-08T08:15:54Z",
+      "defaultBranch": "main",
+      "description": "GitCraft is a desktop Git client for exploring repository history and managing everyday changes. Its workflow is inspired by GitKraken, with an independent implementation and its own branding. GitCraft is not affiliated with GitKraken.",
+      "fullName": "ThyMystifiedSky/GitCraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 24591,
+      "stargazersCount": 108
+    },
+    {
+      "createdAt": "2026-09-21T14:56:47Z",
+      "defaultBranch": "master",
+      "description": "Your Navidrome/Subsonic library, YouTube Music, and SoundCloud in one fast, open-source player. No accounts or tracking. Android, desktop, terminal and more.",
+      "fullName": "norifm/nori",
+      "isFork": false,
+      "language": "Rust",
+      "size": 66885,
+      "stargazersCount": 143
+    },
+    {
+      "createdAt": "2023-08-07T16:02:14Z",
+      "defaultBranch": "main",
+      "description": "Protocol and libraries for sending and receiving OpenTelemetry data using Apache Arrow",
+      "fullName": "open-telemetry/otel-arrow",
+      "isFork": false,
+      "language": "Rust",
+      "size": 374008,
+      "stargazersCount": 483
+    },
+    {
+      "createdAt": "2026-11-28T17:14:09Z",
+      "defaultBranch": "main",
+      "description": "Transparent overlay that stamps every Git commit with a 256-bit BLAKE3 hash of its full tree and prior history via native hooks, plus digest-bound tags — stock Git and collaborators work as before.",
+      "fullName": "servil-software-factory/git-bolt",
+      "isFork": false,
+      "language": "Rust",
+      "size": 2078,
+      "stargazersCount": 155
+    },
+    {
+      "createdAt": "2024-08-15T10:37:54Z",
+      "defaultBranch": "main",
+      "description": "Build the whole app in one language. Interface, backend, database and AI.",
+      "fullName": "Micrurus-Ai/Corvid-lang",
+      "isFork": false,
+      "language": "Rust",
+      "size": 57908,
+      "stargazersCount": 258
+    },
+    {
+      "createdAt": "2026-10-25T11:56:41Z",
+      "defaultBranch": "main",
+      "description": "A reactive dataflow programming language for the AI era, with automatic parallelization and very high standards of static verification",
+      "fullName": "ZedPL/zedc",
+      "isFork": false,
+      "language": "Rust",
+      "size": 174752,
+      "stargazersCount": 317
+    },
+    {
+      "createdAt": "2026-03-28T19:02:15Z",
+      "defaultBranch": "main",
+      "description": "Save up to 70% on your token spend and secure your AI Agent with an open-source antivirus and firewall for AI agents: block risky tools, secret access, prompt injection, malicious packages, MCP servers, plugins, and skills at runtime. Works with Claude, ChatGPT, Pi, Grok, Muse and most major harnesses.",
+      "fullName": "hashgraph-online/hol-guard",
+      "isFork": false,
+      "language": "Rust",
+      "size": 317371,
+      "stargazersCount": 1155
+    },
+    {
+      "createdAt": "2026-10-28T20:10:22Z",
+      "defaultBranch": "main",
+      "description": "Run Apple's iOS Simulator on a regular Linux PC, no Mac required. Boots the real iOS 27 simulator by translating it on the fly, with graphics on your GPU.",
+      "fullName": "x86sim/x86sim",
+      "isFork": false,
+      "language": "Rust",
+      "size": 150994,
+      "stargazersCount": 718
+    },
+    {
+      "createdAt": "2026-11-20T20:45:08Z",
+      "defaultBranch": "main",
+      "description": "Blazing fast mail. No bloat. A native email client written in Rust.",
+      "fullName": "nimbra-mail/desktop",
+      "isFork": false,
+      "language": "Rust",
+      "size": 47180,
+      "stargazersCount": 1120
+    },
+    {
+      "createdAt": "2026-11-16T00:48:47Z",
+      "defaultBranch": "main",
+      "description": "Reimplementation of Need for Speed: Underground 2 (2004) in Rust and wgpu.",
+      "fullName": "j0braun/overbright",
+      "isFork": false,
+      "language": "Rust",
+      "size": 565323,
+      "stargazersCount": 172
+    },
+    {
+      "createdAt": "2024-01-31T14:40:00Z",
+      "defaultBranch": "main",
+      "description": "🦜️🔗LangChain for Rust, the easiest way to write LLM-based programs in Rust",
+      "fullName": "Abraxas-365/langchain-rust",
+      "isFork": false,
+      "language": "Rust",
+      "size": 1650,
+      "stargazersCount": 1383
+    },
+    {
+      "createdAt": "2026-10-08T15:40:53Z",
+      "defaultBranch": "main",
+      "description": "A modern Second Life viewer written in Rust: GPU-driven Vulkan renderer, clean interface, the behaviour of the Legacy Viewer. Not a fork; ported parts are credited in NOTICE.md.",
+      "fullName": "Aurora-Viewer/Aurora-Viewer",
+      "isFork": false,
+      "language": "Rust",
+      "size": 3602879,
+      "stargazersCount": 197
+    },
+    {
+      "createdAt": "2025-12-26T00:27:31Z",
+      "defaultBranch": "main",
+      "description": "An extremely fast, keyboard-driven two-pane file manager for macOS, written in Rust. Source-available, free for personal use, with fully optional AI.",
+      "fullName": "getcmdr/cmdr",
+      "isFork": false,
+      "language": "Rust",
+      "size": 467837,
+      "stargazersCount": 288
+    },
+    {
+      "createdAt": "2026-11-29T16:27:56Z",
+      "defaultBranch": "main",
+      "description": "Hyper fast email client for the modern human, written in Rust. Linux, macOS and Windows.",
+      "fullName": "daedlock/hyperbox",
+      "isFork": false,
+      "language": "Rust",
+      "size": 44360,
+      "stargazersCount": 215
+    },
+    {
+      "createdAt": "2026-09-19T03:34:15Z",
+      "defaultBranch": "main",
+      "description": "Glyd is a fast inference engine for open LLMs with lossless GPU compression, from a laptop GPU to multi-GPU servers. One program, no Python.",
+      "fullName": "surya-koritala/Glyd",
+      "isFork": false,
+      "language": "Rust",
+      "size": 149612,
+      "stargazersCount": 184
+    },
+    {
+      "createdAt": "2026-10-10T06:52:49Z",
+      "defaultBranch": "main",
+      "description": "Open-source TradingView alternative with Pine script support",
+      "fullName": "degenview/degenview",
+      "isFork": false,
+      "language": "Rust",
+      "size": 73163,
+      "stargazersCount": 468
+    },
+    {
+      "createdAt": "2026-11-16T22:52:44Z",
+      "defaultBranch": "main",
+      "description": "A high-performance MySQL-compatible database for HTAP and AI agents  Mixed transactional and analytical workloads, with native AI retrieval.",
+      "fullName": "yzsind/wodenbase",
+      "isFork": false,
+      "language": "Rust",
+      "size": 60790,
+      "stargazersCount": 461
+    },
+    {
+      "createdAt": "2026-06-11T01:24:17Z",
+      "defaultBranch": "main",
+      "description": "Open-source Rust TemporalStore for LLM context management, temporal features, and risk control",
+      "fullName": "matrixarkai/TemporalStore",
+      "isFork": false,
+      "language": "Rust",
+      "size": 97407,
+      "stargazersCount": 213
+    },
+    {
+      "createdAt": "2026-02-24T14:18:46Z",
+      "defaultBranch": "main",
+      "description": "Multi-repo Git dashboard for the terminal and VS Code. Track branches, worktrees, and changes across your workspace.",
+      "fullName": "affromero/gitpane",
+      "isFork": false,
+      "language": "Rust",
+      "size": 27362,
+      "stargazersCount": 146
+    },
+    {
+      "createdAt": "2026-03-25T07:40:19Z",
+      "defaultBranch": "main",
+      "description": "The enterprise gateway for autonomous agents. Identity management, per-channel isolation, credential vault, per-session tamper-evident audit log.",
+      "fullName": "gebruder/wirken",
+      "isFork": false,
+      "language": "Rust",
+      "size": 36917,
+      "stargazersCount": 226
+    },
+    {
+      "createdAt": "2026-09-17T15:11:57Z",
+      "defaultBranch": "main",
+      "description": "A fast browser agent: Jev picks each action from what is on the page, an LLM reads and plans, and every claim in an answer cites a quote from the page.",
+      "fullName": "agent-labs-dev/fastbrowse",
+      "isFork": false,
+      "language": "Rust",
+      "size": 343360,
+      "stargazersCount": 238
+    },
+    {
+      "createdAt": "2026-11-13T07:39:18Z",
+      "defaultBranch": "develop",
+      "description": "SketchCraft: free, open-source SketchUp alternative. Draw an outline. Push/Pull 3D modeler in Rust: desktop app, CLI and MCP server.",
+      "fullName": "jasonsutter87/sketchcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 122903,
+      "stargazersCount": 311
+    },
+    {
+      "createdAt": "2026-12-06T03:33:08Z",
+      "defaultBranch": "main",
+      "description": "Turn any data (text, PDF, Office, HWP, images, audio, video) into a verified, schema-grounded ontology with provenance — stateless Rust CLI, HTTP & gRPC engine.",
+      "fullName": "gogoymh/ontology-anything",
+      "isFork": false,
+      "language": "Rust",
+      "size": 53099,
+      "stargazersCount": 1177
+    },
+    {
+      "createdAt": "2026-11-15T18:39:06Z",
+      "defaultBranch": "main",
+      "description": "💩 Find and safely free the disk space your dev work eats: builds, caches, simulators and agent worktrees. macOS menu bar app, CLI and MCP server.",
+      "fullName": "morajabi/poo",
+      "isFork": false,
+      "language": "Rust",
+      "size": 10896,
+      "stargazersCount": 738
+    },
+    {
+      "createdAt": "2026-06-09T22:00:56Z",
+      "defaultBranch": "master",
+      "description": "Use your phone's camera as a webcam on Linux or Windows, telephoto and wide lenses included, with a lot of customization and plugins",
+      "fullName": "LunarKittyy/Telescope",
+      "isFork": false,
+      "language": "Rust",
+      "size": 128363,
+      "stargazersCount": 128
+    },
+    {
+      "createdAt": "2026-09-17T05:31:48Z",
+      "defaultBranch": "main",
+      "description": "Fast, open-source Telegram desktop client for macOS, Windows and Linux, written in Rust with GPUI and TDLib. Unofficial, beta.",
+      "fullName": "shinycake/quill",
+      "isFork": false,
+      "language": "Rust",
+      "size": 166815,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2022-09-24T15:55:37Z",
+      "defaultBranch": "main",
+      "description": "A framework for modding and instrumenting games.",
+      "fullName": "garyttierney/me3",
+      "isFork": false,
+      "language": "Rust",
+      "size": 5006,
+      "stargazersCount": 700
+    },
+    {
+      "createdAt": "2026-11-14T00:28:16Z",
+      "defaultBranch": "main",
+      "description": "Review code changes (without reviewing code)",
+      "fullName": "githubnext/projections",
+      "isFork": false,
+      "language": "Rust",
+      "size": 75212,
+      "stargazersCount": 1340
+    },
+    {
+      "createdAt": "2026-11-14T17:57:00Z",
+      "defaultBranch": "main",
+      "description": "Drop-in Rust compiler backend and shared build cache. Zero LLVM. Targets x86-64, AArch64, and WebAssembly.",
+      "fullName": "0xtlt/forge",
+      "isFork": false,
+      "language": "Rust",
+      "size": 20980,
+      "stargazersCount": 593
+    },
+    {
+      "createdAt": "2026-11-04T21:15:51Z",
+      "defaultBranch": "main",
+      "description": "Electronics design that feels like KiCad, built for people and agents to work on the same board",
+      "fullName": "tangency-labs/pcbcraft",
+      "isFork": false,
+      "language": "Rust",
+      "size": 86468,
+      "stargazersCount": 347
+    },
+    {
+      "createdAt": "2022-08-01T21:57:25Z",
+      "defaultBranch": "main",
+      "description": "Lightning fast data version control system for large repositories of data. Feels like git, pushes and pulls like oxen.",
+      "fullName": "Oxen-AI/Oxen",
+      "isFork": false,
+      "language": "Rust",
+      "size": 355916,
+      "stargazersCount": 1219
+    },
+    {
+      "createdAt": "2026-04-29T08:51:51Z",
+      "defaultBranch": "main",
+      "description": "Durable, local-first, explainable memory for coding agents. A Rust CLI memory substrate built on the franken-stack (Asupersync, FrankenSQLite, Frankensearch, FrankenNetworkX).",
+      "fullName": "Dicklesworthstone/eidetic_engine_cli",
+      "isFork": false,
+      "language": "Rust",
+      "size": 682133,
+      "stargazersCount": 122
+    },
+    {
+      "createdAt": "2024-08-21T14:47:15Z",
+      "defaultBranch": "main",
+      "description": "Apache Kafka® compatible broker with S3, PostgreSQL, SQLite, Apache Iceberg and Delta Lake",
+      "fullName": "nisshi-io/solace-nisshi",
+      "isFork": false,
+      "language": "Rust",
+      "size": 18127,
+      "stargazersCount": 1949
+    },
+    {
+      "createdAt": "2018-11-13T08:46:22Z",
+      "defaultBranch": "master",
+      "description": "Fast, SIMD-accelerated CRC32 (IEEE) checksum computation in Rust",
+      "fullName": "srijs/rust-crc32fast",
+      "isFork": false,
+      "language": "Rust",
+      "size": 158,
+      "stargazersCount": 349
+    },
+    {
+      "createdAt": "2026-12-12T00:40:20Z",
+      "defaultBranch": "main",
+      "description": "VISF - WIP native paired-animation & intimacy framework for an Xbox title on VODKA & LARP",
+      "fullName": "fxceless/VISF",
+      "isFork": false,
+      "language": "Rust",
+      "size": 36893,
+      "stargazersCount": 162
+    },
+    {
+      "createdAt": "2026-11-14T00:21:28Z",
+      "defaultBranch": "main",
+      "description": "A lightweight, macOS-style dock for Windows 11, with glass visuals, smooth magnification, and Genie effect.",
+      "fullName": "crafter-station/Muelle",
+      "isFork": false,
+      "language": "Rust",
+      "size": 44351,
+      "stargazersCount": 1382
+    },
+    {
+      "createdAt": "2026-12-10T14:32:05Z",
+      "defaultBranch": "main",
+      "description": "Turn a 2nd-gen Amazon Echo Dot (postmarketOS/Nura) into a Wi-Fi voice satellite for ChatGPT Dot or any open voice AI stack — single Rust binary.",
+      "fullName": "buddyh/dotdot",
+      "isFork": false,
+      "language": "Rust",
+      "size": 250,
+      "stargazersCount": 100
+    },
+    {
+      "createdAt": "2026-02-10T12:30:44Z",
+      "defaultBranch": "main",
+      "description": "Open-source circuit and MCU firmware simulator for mixed-signal co-simulation, deterministic CI, and MCP workflows. STM32, ESP32, RP2040.",
+      "fullName": "w1ne/labwired-core",
+      "isFork": false,
+      "language": "Rust",
+      "size": 583814,
+      "stargazersCount": 216
+    },
+    {
+      "createdAt": "2025-12-22T22:06:54Z",
+      "defaultBranch": "main",
+      "description": "A fast DOS and Windows 9x Emulator with VR support, comprehensive sound (SB16, GUS, MT32 etc), graphics (Hercules/CGA/EGA/VGA/SVGA/S3/Voodoo etc.) and networking support, written in Rust.",
+      "fullName": "dividebysandwich/rust-dos",
+      "isFork": false,
+      "language": "Rust",
+      "size": 65220,
+      "stargazersCount": 118
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "repo": "XiHan.BasicApp",
+  "head": "51a0717",
+  "written": "2026-12-17",
+  "stratum": "B",
+  "passport": {
+    "kind": "Web app",
+    "devices": ["Browser", "Server or container"],
+    "os": ["Any system with a web browser"],
+    "ships": ["Container image"],
+    "languages": ["C#", "TypeScript", "Vue"],
+    "about": "A general-purpose multi-tenant admin system with a Vue frontend and a .NET backend, providing identity, fine-grained permissions, tenancy and auditing as a starting point for admin applications.",
+    "evidence": {
+      "kind": ["README.md", "frontend/package.json"],
+      "devices": ["README.md", "docker-compose.yml", "backend/Dockerfile", "frontend/index.html"],
+      "os": ["README.md", ".github/workflows/ci.yml"],
+      "ships": [".github/workflows/release.yml", "backend/Dockerfile"],
+      "languages": ["backend/src/XiHan.BasicApp.Host/Program.cs", "frontend/src/main.ts", "frontend/src/App.vue"]
+    },
+    "notes": "README introduces an admin kernel with a separate frontend (opened at :8080 or :9100) and backend, deployed with docker compose: one Web app, so kind is Web app (not Service). release.yml builds backend/Dockerfile and pushes it to the registry named in xihan.app.json, so Container image; no npm or NuGet publish of the app itself. CI runs on ubuntu only and the README names no OS, so os is the Web app default. Language counts over 3155 source files after exclusions (vendored, generated and tool-config files, Scriban .sbn templates, JSON/CSS/MD not counted): C# 1688 (53.5%), TypeScript 949 (30.1%), Vue 497 (15.8%); .mjs scripts (19, mostly configs and check scripts, 0.6%) and Python (2) left out."
+  },
+  "ux": {
+    "class": "web",
+    "run": "Pending truth run",
+    "uxStart": { "command": "pnpm dev", "cwd": "frontend", "url": "http://localhost:9100/" },
+    "notes": "README quick start is docker compose (not used); local dev needs .NET 10 SDK, Node 24+, pnpm 11+ and PostgreSQL 14+. frontend/README: pnpm dev serves on 9100 and proxies /api to the backend on 9710 (VITE_DEV_PROXY_TARGET). The backend needs a PostgreSQL binding (XiHan__Bindings__db), JWT and signed-URL secrets (at least 32 bytes, startup fails without), a schema upgrade and seed, and the first screen is a sign-in (superadmin with SUPERADMIN_PASSWORD, default SuperAdmin@123). frontend/.env and .env.development exist in the repo. Likely blocker: database or login; to be fixed by the run. Frontend has no lockfile (README: pnpm install --no-frozen-lockfile)."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": "Vue",
+    "styling": "Tailwind",
+    "themes": "light and dark",
+    "tokens": [
+      "frontend/packages/design/variables.css",
+      "frontend/packages/design/xihan-ui.css",
+      "frontend/src/styles/index.css"
+    ]
+  },
+  "arch": {
+    "entries": [
+      ["frontend/src/main.ts", "frontend/src/App.vue"],
+      ["backend/src/XiHan.BasicApp.Host/Program.cs"],
+      ["backend/samples/CrmPlugin/Program.cs"]
+    ],
+    "outside": [
+      ["PostgreSQL", "Postgres", "relational database", "database"],
+      ["Redis", "StackExchange.Redis", "distributed cache"],
+      ["RabbitMQ", "AMQP", "message queue"],
+      ["Qdrant", "vector database", "vector store"],
+      ["SMTP", "MailKit", "email", "mail server"],
+      ["TURN", "STUN", "coturn", "WebRTC"]
+    ],
+    "notes": "PostgreSQL: docker-compose.yml db service and XiHan__Bindings__db provider postgresql (required at startup). Redis, RabbitMQ, Qdrant and coturn: optional services in docker-compose.yml and appsettings.json (BasicApp__AI__Qdrant, BasicApp__Chat__Calls TURN), Microsoft.AspNetCore.SignalR.StackExchangeRedis and CommunityToolkit.VectorData.Qdrant in backend/Directory.Packages.props. SMTP: MailKit in backend/Directory.Packages.props. The CrmPlugin sample is a second binary (plugin host over gRPC, plugin.proto)."
+  }
+}

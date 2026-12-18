@@ -1,0 +1,84 @@
+{
+  "repo": "Veyra",
+  "head": "1c5f6bc",
+  "written": "2026-12-18",
+  "stratum": "D",
+  "passport": {
+    "kind": ["Mobile app", "Desktop app", "Service"],
+    "devices": ["Android phone or tablet", "iPhone or iPad"],
+    "os": ["Android", "iOS"],
+    "ships": ["Android app", "iOS app"],
+    "languages": ["Java", "Go", "TypeScript", "JavaScript"],
+    "about": "A self-hosted short-drama (micro-series) playback system with Android phone, pad and TV apps, an Electron desktop client, a sideloaded iOS app and a Go backend with a WebUI.",
+    "evidence": {
+      "kind": ["README.md"],
+      "devices": ["README.md", "app/build.gradle", "ios/README.md"],
+      "os": ["README.md", "app/build.gradle", ".github/workflows/ios-build.yml"],
+      "ships": [".github/workflows/release.yml", ".github/workflows/ios-build.yml"],
+      "languages": [
+        "app/src/main/java/com/veyra/gybeyond/MainActivity.java",
+        "server/go/main.go",
+        "desktop/src/main/index.ts"
+      ]
+    },
+    "readings": {
+      "Mobile app": {
+        "devices": ["Android phone or tablet", "iPhone or iPad"],
+        "os": ["Android", "iOS"],
+        "ships": ["Android app", "iOS app"]
+      },
+      "Desktop app": {
+        "devices": ["Desktop app"],
+        "os": ["Windows", "Linux"],
+        "ships": ["Desktop installer"]
+      },
+      "Service": {
+        "devices": ["Server or container"],
+        "os": ["Linux"],
+        "ships": ["Container image"]
+      }
+    },
+    "notes": "README opens by listing Android phone, Pad, TV, old TV, Windows/Linux desktop, iOS and a Go backend as one system, so kind is a tie; the first listed is Android (Mobile app). Readings: Mobile app = four Android flavors (mobile, pad, tv, tvlegacy; release.yml builds the APKs) plus a self-signed iOS IPA (ios-build.yml; attached to the release, not a store app, so iOS app is a judgement); Desktop app = desktop/ Electron, NSIS installer on Windows and AppImage/deb on Linux x64 and arm64 (desktop-build.yml, electron-builder.yml); Service = server/ Go backend, image gybeyond/veyra-backend pushed to Docker Hub for linux/amd64 and arm64 (docker-build.yml, release.yml). APKs on GitHub releases are counted as Android app though they are not a store listing. Languages: tracked source files after exclusions (third_party/hongguo Kotlin 16 files, app/src/main/assets/vendor, server/hls.min.js, androidTest assets, desktop/vite.config.ts left out): Java 87, Go 29, TypeScript 59 (44 ts + 16 tsx minus vite.config.ts), JavaScript 22 (the WebView front-ends app/src/*/assets and server/intro.js), Swift 9, Python 3, Shell 3, C 1, .mjs build scripts 3 = 216 files. Java 40%, TypeScript 27%, Go 13%, JavaScript 10%; Swift 9 (4.2%) is close to 5% and left out; Kotlin 16 in third_party/hongguo would be 7% if counted, but the codebook leaves third_party out (its NOTICE.txt says it is upstream hongguoTV code), a real ambiguity."
+  },
+  "ux": {
+    "class": "emulator",
+    "run": "Not run: UX is not scored on D. Class of the first kind (Mobile app); the other kinds are a Desktop app (Electron, class electron) and a Service with a WebUI (web-needs-env style, ADMIN_PASSWORD)."
+  },
+  "ui": {
+    "ui": "screen",
+    "stack": ["HTML", "Electron", "React", "SwiftUI", "Android Views"],
+    "styling": "plain CSS",
+    "themes": "more than two",
+    "tokens": [
+      "app/src/mobile/assets/sunny-theme.css",
+      "app/src/tv/assets/tv.css",
+      "desktop/src/renderer/src/styles.css",
+      "ios/Veyra/Theme.swift"
+    ]
+  },
+  "arch": {
+    "entries": [
+      ["app/src/main/java/com/veyra/gybeyond/MainActivity.java"],
+      ["app/src/main/java/com/veyra/gybeyond/PlayerActivity.java"],
+      ["app/src/main/java/com/veyra/gybeyond/LocalPlayerActivity.java"],
+      ["app/src/mobile/java/com/veyra/gybeyond/BingeActivity.java"],
+      ["app/src/mobile/java/com/veyra/gybeyond/QrScanActivity.java"],
+      ["desktop/src/main/index.ts"],
+      ["desktop/src/renderer/src/main.tsx", "desktop/src/renderer/src/App.tsx"],
+      ["server/go/main.go"],
+      ["server/hongguo-signer/main.go"],
+      ["ios/Veyra/VeyraApp.swift"]
+    ],
+    "outside": [
+      ["Veyra backend", "backend", "server", "API"],
+      ["Hongguo", "红果", "content source", "content sources"],
+      ["ffmpeg", "FFmpeg"],
+      ["mpv"],
+      ["SMB", "jcifs", "WebDAV", "FTP", "remote storage"],
+      ["GitHub Releases", "GitHub"],
+      ["proxy", "outbound proxy"],
+      ["Docker Hub", "Docker"],
+      ["DATA_DIR", "JSON files", "file storage", "local storage"]
+    ]
+  }
+}
