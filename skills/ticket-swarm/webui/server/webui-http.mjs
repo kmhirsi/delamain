@@ -47,3 +47,26 @@ export function reply(res, status, value) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
   res.end(JSON.stringify(value));
 }
+
+const LISTEN_RETRY = new Set(['ENOBUFS']);
+
+const listenOnce = (server, port, host) =>
+  new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+
+export async function listenOn(server, port, host, { tries = 6, waitMs = 250 } = {}, attempt = 1) {
+  try {
+    await listenOnce(server, port, host);
+  } catch (error) {
+    if (attempt >= tries || !LISTEN_RETRY.has(error?.code)) {
+      throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, waitMs * attempt));
+    await listenOn(server, port, host, { tries, waitMs }, attempt + 1);
+  }
+}

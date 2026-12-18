@@ -13,7 +13,7 @@ import { providerChecks } from '../health/webui-health.mjs';
 import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
-import { ownHost } from './webui-http.mjs';
+import { listenOn, ownHost } from './webui-http.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 
@@ -377,10 +377,7 @@ export async function startServer({ root, port, ...options }) {
   ignoreOwnFiles(root);
   const { hub, act, chat } = await parts({ root, ...options });
   const server = createServer((req, res) => route({ hub, act, chat }, req, res));
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, HOST, resolve);
-  });
+  await listenOn(server, port, HOST);
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;
   const timed = [cache.stale, cache.closed, cache.branches, cache.features, cache.head];
