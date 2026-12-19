@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ActionError } from '../server/webui-http.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 import {
   forgetRepo,
   hereRoute,
@@ -21,7 +22,7 @@ import {
 
 function world(t, names = ['one', 'two']) {
   const base = mkdtempSync(path.join(tmpdir(), 'webui-repos-'));
-  t.after(() => rmSync(base, { recursive: true, force: true }));
+  t.after(() => removeLater(base));
   const home = path.join(base, 'home');
   const dirs = Object.fromEntries(names.map((name) => [name, path.join(base, name)]));
   for (const dir of [home, ...Object.values(dirs)]) {

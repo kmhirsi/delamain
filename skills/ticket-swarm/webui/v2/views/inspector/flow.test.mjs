@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { setImmediate } from 'node:timers/promises';
 import { startServer } from '../../../server/webui-server.mjs';
 import { flowModel } from './flow.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
+import { removeLater } from '../../../../fixtures/remove-later.mjs';
 
 const IDS = ['coder', 'tester', 'merge', 'gates', 'review', 'land'];
 const STAGE_OF = { code: 'build', 'code+test': 'build', merger: 'merge', squash: null };
@@ -127,7 +128,7 @@ const spawn = () => {
 
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-flow-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 

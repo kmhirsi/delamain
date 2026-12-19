@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -12,6 +12,7 @@ import { ICONS } from '../../shell/dom.mjs';
 import { RUNNER_WORDS } from '../../shell/hive.mjs';
 import { ORB_PATTERNS, STATES } from '../../shell/marks.mjs';
 import { STATUS } from '../../shell/orch-cell.mjs';
+import { removeLater } from '../../../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
 const SECTIONS = [
@@ -30,7 +31,7 @@ const SECTIONS = [
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 

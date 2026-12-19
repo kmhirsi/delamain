@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { languagesOf, nameOf, passportOf, passportRoute, readmeOf } from './webui-passport.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 function repo(t, texts, { git = false } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-passport-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeLater(root));
   for (const [file, text] of Object.entries(texts)) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     writeFileSync(path.join(root, file), text);
