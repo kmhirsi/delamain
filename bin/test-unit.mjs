@@ -40,9 +40,14 @@ export function filesNote(extra) {
 
 export const progressLine = (event) => `# swarm-progress ${JSON.stringify(event)}`;
 
+export const onCi = (env) => /^(?:1|true)$/iu.test(String(env?.CI ?? '').trim());
+
 export function jobsFrom(env, cpus) {
   const raw = String(env?.SWARM_TEST_JOBS ?? '').trim();
-  return /^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : Math.max(1, cpus - 1);
+  if (/^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw))) {
+    return Number(raw);
+  }
+  return Math.max(1, onCi(env) ? cpus : cpus - 1);
 }
 
 export const BUSY_TARGET = 0.85;
@@ -81,7 +86,7 @@ export function cpuLoad(read = cpuList) {
 export const admits = ({ running, cap, busy, late = 0, target = BUSY_TARGET }) =>
   running === 0 || (running < cap && busy < target && late === 0);
 
-export const firstCap = (max) => Math.max(1, Math.ceil(max / 2));
+export const firstCap = (max, full = false) => Math.max(1, full ? max : Math.ceil(max / 2));
 
 export const nextCap = ({ cap, max, ms, expected, over }) => {
   if (over) {
@@ -133,6 +138,7 @@ export async function runFiles(
     expectedOf,
     margin = MARGIN_MS,
     concurrency = Math.max(1, availableParallelism() - 1),
+    first = firstCap(concurrency),
     load = cpuLoad(),
     sampleMs = SAMPLE_MS,
   },
@@ -199,7 +205,7 @@ export async function runFiles(
     });
   const active = new Map();
   const lateNow = () => [...active.values()].filter(({ start, expected }) => Date.now() - start > expected).length;
-  let cap = firstCap(concurrency);
+  let cap = Math.min(concurrency, first);
   let lowest = cap;
   let running = 0;
   let peak = 0;
@@ -265,10 +271,12 @@ async function main(args) {
   const times = readJson(store) ?? {};
   const hashes = new Map(files.map((f) => [f, existsSync(f) ? contentHash(readFileSync(f, 'utf8')) : undefined]));
   const concurrency = jobsFrom(process.env, availableParallelism());
+  const first = firstCap(concurrency, onCi(process.env));
   const { failed, slow, results, peak, lowest, again } = await runFiles(files, {
     root,
     out: process.stdout,
     concurrency,
+    first,
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
   if (!only) {
@@ -279,7 +287,7 @@ async function main(args) {
   const passed = results.filter((r) => r.passed).length;
   console.log(`# files ${results.length}, passed ${passed}, failed ${results.length - passed}`);
   console.log(
-    `# at most ${peak} of ${concurrency} files at once (the cap starts at ${firstCap(concurrency)}, fell to ${lowest}); ` +
+    `# at most ${peak} of ${concurrency} files at once (the cap starts at ${first}, fell to ${lowest}); ` +
       `${again} timed out and ran again alone; no file starts while one runs late or the CPUs are over ${BUSY_TARGET * 100}% busy`,
   );
   for (const file of slow) {

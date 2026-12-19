@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { runChecks } from '../../health/index.mjs';
 import { scheduleChecks } from '../../health/coverage-record.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const ROWS = ['claude-md', 'map-doc', 'glossary', 'adr', 'coding-standards-doc'];
@@ -80,7 +81,7 @@ function answerFor(schema, status) {
 
 function tempDir(t, prefix) {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 

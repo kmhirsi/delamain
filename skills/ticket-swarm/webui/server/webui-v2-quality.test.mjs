@@ -1,7 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,6 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const SKILL = 'improve-codebase-architecture';
@@ -75,7 +76,7 @@ const spawn = () => {
 
 async function open(t, hash) {
   const home = mkdtempSync(path.join(tmpdir(), 'webui-quality-home-'));
-  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(home));
   const server = await startServer({ root: repo.root, port: 0, exec, spawn, home });
   t.after(() => server.close());
   await server.loaded();

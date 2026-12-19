@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -9,6 +9,7 @@ import { PassThrough } from 'node:stream';
 import { answerLine, checkPropose, SERVER, TOOL } from '../../mcp/agent-mcp.mjs';
 import { DEFAULT_PIPELINE } from '../../runner/pipeline/pipeline.mjs';
 import { assist, assistMessage, assistRoute, proposalErrors, SETTINGS, settingsErrors } from './webui-assist.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const SESSION = '0b7c2c1e-5a51-4c58-9d0a-1f2e3d4c5b6a';
@@ -19,7 +20,7 @@ const fileText = (name, description = 'Ticket-swarm worker. Does its part.') =>
 
 function repo(t, pipeline) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-assist-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeLater(root));
   mkdirSync(path.join(root, '.claude', 'agents'), { recursive: true });
   mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });

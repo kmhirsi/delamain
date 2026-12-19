@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -10,6 +10,7 @@ import { runChecks } from '../../health/index.mjs';
 import { toArgv } from '../server/webui-actions.mjs';
 import { startServer } from '../server/webui-server.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const COMMAND = 'gh auth refresh -s project';
 const SKILL = '/domain-modeling';
@@ -85,7 +86,7 @@ const noKill = () => assert.fail('a test ends a process');
 
 function tempRoot(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-health-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeLater(root));
   return root;
 }
 

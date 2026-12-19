@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync, readdirSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
@@ -9,6 +9,7 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { defaultPipeline } from '../../../../runner/pipeline/pipeline.mjs';
 import { flowModel } from './flow.mjs';
 import { fileBrowser } from '../../../../fixtures/file-browser.mjs';
+import { removeLater } from '../../../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'webui');
 const NOW = new Date('2026-11-20T12:00:00.000Z');
@@ -47,7 +48,7 @@ const CHECK_IDS = CHECKS.map((s) => s.id);
 
 function fixture(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-pipeline-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeLater(root));
   cpSync(FIXTURE, root, { recursive: true });
   const dir = path.join(root, '.claude', 'swarm');
   const at = new Date(NOW.getTime() - 5000);
@@ -232,7 +233,7 @@ const spawn = () => {
 
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-pipeline-page-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 
