@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { startServer } from '../../server/webui-server.mjs';
+import { removeLater } from '../../../fixtures/remove-later.mjs';
 
 const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', '..', '..', 'fixtures', 'webui');
@@ -36,7 +37,7 @@ const LOGOS = ['claude', 'antigravity'];
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 
