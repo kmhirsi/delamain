@@ -8,7 +8,6 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -31,6 +30,7 @@ import { startServer } from '../server/webui-server.mjs';
 import { REASONS } from '../../runner/worktrees/stale.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
 import { flakyFile, recordFlaky, dismissFlaky } from '../../runner/merge/flaky.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../../fixtures/inbox', import.meta.url));
 const WEBUI = fileURLToPath(new URL('../../fixtures/webui', import.meta.url));
@@ -97,7 +97,7 @@ void test('inbox is empty when nothing waits for the owner', (t) => {
   const { root } = fixture(t);
   assert.deepEqual(inboxModel({ runs: [], features: [], stale: [], now: NOW }), []);
   const empty = mkdtempSync(path.join(tmpdir(), 'inbox-empty-'));
-  t.after(() => rmSync(empty, { recursive: true, force: true }));
+  t.after(() => removeLater(empty));
   assert.deepEqual(view(empty).inbox, []);
   assert.ok(view(root).inbox.length > 0);
 });

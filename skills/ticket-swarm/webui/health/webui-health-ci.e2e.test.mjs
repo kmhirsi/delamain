@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { scheduleChecks } from '../../health/coverage-record.mjs';
 import { startServer } from '../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const SHA = 'a1b2c3d4'.repeat(5);
 const RUN_URL = 'https://github.com/acme/widget/actions/runs/4242';
@@ -38,7 +39,7 @@ after(async () => {
 
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-ci-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 

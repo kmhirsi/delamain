@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildMessages } from './webui-server.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const clientsOn = (...keys) => new Set(keys.map((key) => ({ key, sent: '' })));
 
@@ -58,12 +59,12 @@ test('a new client with an empty sent gets a message to write at once', () => {
 });
 
 void test('a scene with a recorded clock renders at that time through the push path', async (t) => {
-  const { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, utimesSync, readdirSync } = await import('node:fs');
+  const { cpSync, mkdtempSync, readFileSync, writeFileSync, utimesSync, readdirSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const path = await import('node:path');
   const { startServer } = await import('./webui-server.mjs');
   const root = mkdtempSync(path.join(tmpdir(), 'webui-push-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeLater(root));
   cpSync(path.join(import.meta.dirname, '../..', 'fixtures', 'webui'), root, { recursive: true });
   const NOW = new Date('2026-11-20T12:00:00.000Z');
   const file = path.join(root, 'webui-data.json');

@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentFileRoute, definitionErrors, saveAgentFile } from './webui-agent-file.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const NAME = 'swarm-coder';
@@ -15,7 +16,7 @@ const textOf = (name, { description = 'Ticket-swarm worker. Writes the source.',
 
 function tempDir(t, prefix = 'agent-file-') {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { control } from './webui-control.mjs';
 import { startServer } from './webui-server.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const GATE = { id: 'standards-main', title: 'Standards on main' };
 
@@ -84,7 +85,7 @@ async function healthModel(url) {
 
 async function gateServer(t, { run } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeLater(root));
   writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health: HEALTH }));
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
@@ -177,7 +178,7 @@ void test('a start with override false is refused like a start with no override'
 
 void test('a start is refused only for a blocking fail, not for a warning', { timeout: 30e3 }, async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-warn-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeLater(root));
   const checks = HEALTH.checks.map((c) =>
     check({
       id: c.id,
@@ -266,7 +267,7 @@ void test('a start that still fails is refused and names the fresh check', { tim
 
 async function controlServer(t, { saved, recheck }) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-control-'));
-  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeLater(root));
   const calls = { recheck: 0, started: [] };
   const act = control({
     root,

@@ -1,15 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { passportModelRoute, passportRoute } from './webui-passport.mjs';
 import { fieldsOf, modelPassportRun, passportQuestion, readModelPassport, withModel } from './webui-passport-model.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-passport-model-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeLater(root));
   writeFileSync(
     path.join(root, 'package.json'),
     JSON.stringify({ name: 'tool', description: 'A tool.', bin: { tool: 'cli.mjs' } }),

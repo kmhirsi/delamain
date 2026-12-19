@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -12,6 +12,7 @@ import { snapshot } from '../model/webui-model.mjs';
 import { providerInfo } from '../model/webui-providers.mjs';
 import { startServer } from './webui-server.mjs';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 registerStandInProvider(OWN_CHOICES);
 
@@ -26,7 +27,7 @@ function write(file, value) {
 
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'provider-show-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 

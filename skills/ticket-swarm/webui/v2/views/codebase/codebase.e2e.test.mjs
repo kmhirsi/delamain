@@ -14,6 +14,7 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { wireLines } from './codebase-draw.mjs';
 import { layoutWorld } from './codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
+import { removeLater } from '../../../../fixtures/remove-later.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -120,7 +121,7 @@ after(async () => {
 
 function tempDir(t, prefix) {
   const dir = mkdtempSync(path.join(tmpdir(), prefix));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 
