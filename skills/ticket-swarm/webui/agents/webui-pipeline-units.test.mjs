@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -8,6 +8,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from '../server/webui-server.mjs';
 import { DEFAULT_PIPELINE } from '../../runner/pipeline/pipeline.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const AGENTS = ['swarm-coder', 'swarm-tester', 'swarm-merger', 'swarm-reviewer', 'ui-reviewer'];
@@ -58,7 +59,7 @@ const saved = (root) => JSON.parse(readFileSync(fileOf(root), 'utf8'));
 
 function tempDir(t) {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-pipeline-units-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeLater(dir));
   return dir;
 }
 
