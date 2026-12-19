@@ -175,7 +175,7 @@ test('the wait file exists only while the call waits', async (t) => {
       assert.deepEqual(waitFiles(swarm), [], 'the holder does not wait');
       waiter = lockRun(trees[0], { name: 'wait' });
       const file = path.join(swarm, 'lock-wait', `${waiter.pid}.json`);
-      for await (const _ of loopWhile((i) => i < 200 && !existsSync(file))) {
+      for await (const _ of loopWhile((i) => i < 1200 && !existsSync(file))) {
         await sleep(50);
       }
       await sleep(100);

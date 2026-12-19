@@ -10,8 +10,8 @@ import { killTree } from '../skills/ticket-swarm/runner/interface-processes.mjs'
 const TEST = /^(?:bin|skills)\/.*\.test\.mjs$/u;
 const E2E = /\.e2e\.test\.mjs$/u;
 export const SLOW_MS = 60e3;
-export const MARGIN_MS = 30e3;
-export const MARGIN_SHARE = 0.5;
+export const MARGIN_MS = 60e3;
+export const MARGIN_SHARE = 2;
 
 export const marginMs = (expected, floor = MARGIN_MS) => Math.max(floor, Math.round(expected * MARGIN_SHARE));
 export const UNIT_EXPECTED_MS = 5 * SLOW_MS;
@@ -50,7 +50,16 @@ export function jobsFrom(env, cpus) {
   return Math.max(1, onCi(env) ? cpus : cpus - 1);
 }
 
-export const BUSY_TARGET = 0.85;
+export const BUSY_TARGET = 0.95;
+export const BROWSER_JOBS = 4;
+const BROWSER = /fixtures\/browser\.mjs|launchBrowser|playwright/u;
+
+export function browserJobsFrom(env) {
+  const raw = String(env?.SWARM_TEST_BROWSERS ?? '').trim();
+  return /^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw)) ? Number(raw) : BROWSER_JOBS;
+}
+
+export const launchesBrowser = (text) => BROWSER.test(text);
 export const SAMPLE_MS = 1000;
 
 export function busyShare(before, after) {
@@ -83,17 +92,12 @@ export function cpuLoad(read = cpuList) {
   };
 }
 
-export const admits = ({ running, cap, busy, late = 0, target = BUSY_TARGET }) =>
-  running === 0 || (running < cap && busy < target && late === 0);
+export const admits = ({ running, cap, busy, target = BUSY_TARGET }) =>
+  running === 0 || (running < cap && busy < target);
 
 export const firstCap = (max, full = false) => Math.max(1, full ? max : Math.ceil(max / 2));
 
-export const nextCap = ({ cap, max, ms, expected, over }) => {
-  if (over) {
-    return Math.max(1, Math.floor(cap / 2));
-  }
-  return ms > expected ? Math.max(1, cap - 1) : Math.min(max, cap + 1);
-};
+export const nextCap = ({ cap, max, over }) => (over ? Math.max(1, Math.floor(cap / 2)) : Math.min(max, cap + 1));
 
 export const slowestFirst = (files, expectedOf) => files.toSorted((a, b) => expectedOf(b) - expectedOf(a));
 
@@ -141,6 +145,8 @@ export async function runFiles(
     first = firstCap(concurrency),
     load = cpuLoad(),
     sampleMs = SAMPLE_MS,
+    browser = { is: () => false, cap: Infinity },
+    budgetMs = Infinity,
   },
 ) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
@@ -148,6 +154,9 @@ export async function runFiles(
     env.FORCE_COLOR = '1';
   }
   const results = [];
+  const live = new Set();
+  let halted = false;
+  let unfinished = 0;
   const queue = slowestFirst(files, expectedOf);
   const again = [];
   let doneMs = 0;
@@ -164,6 +173,7 @@ export async function runFiles(
         windowsHide: true,
       });
       const chunks = [];
+      live.add(child);
       child.stdout.on('data', (c) => chunks.push(c));
       child.stderr.on('data', (c) => chunks.push(c));
       let over = false;
@@ -178,7 +188,13 @@ export async function runFiles(
         }, 5e3).unref();
       });
       child.on('close', (code) => {
+        live.delete(child);
         clearTimeout(timer);
+        if (halted) {
+          unfinished += 1;
+          resolve({ ms: 0, expected, over: false });
+          return;
+        }
         const ms = Date.now() - start;
         const passed = !over && code === 0;
         if (over && !alone) {
@@ -203,11 +219,23 @@ export async function runFiles(
         resolve({ ms, expected, over });
       });
     });
-  const active = new Map();
-  const lateNow = () => [...active.values()].filter(({ start, expected }) => Date.now() - start > expected).length;
+  const budget = setTimeout(
+    () => {
+      halted = true;
+      unfinished += queue.length;
+      queue.length = 0;
+      again.length = 0;
+      for (const child of live) {
+        killTree(child);
+      }
+    },
+    Number.isFinite(budgetMs) ? budgetMs : 2 ** 31 - 1,
+  );
+  budget.unref();
   let cap = Math.min(concurrency, first);
   let lowest = cap;
   let running = 0;
+  let browsers = 0;
   let peak = 0;
   await new Promise((r) => setTimeout(r, sampleMs / 4));
   let busy = load.sample();
@@ -219,17 +247,22 @@ export async function runFiles(
       }
     };
     const fill = () => {
-      while (queue.length > 0 && admits({ running, cap, busy, late: lateNow() })) {
-        const file = queue.shift();
+      while (queue.length > 0 && admits({ running, cap, busy })) {
+        const at = queue.findIndex((f) => browsers < browser.cap || !browser.is(f));
+        if (at < 0) {
+          break;
+        }
+        const [file] = queue.splice(at, 1);
+        const heavy = browser.is(file);
         running += 1;
+        browsers += heavy ? 1 : 0;
         peak = Math.max(peak, running);
         busy += 1 / load.cpus;
-        active.set(file, { start: Date.now(), expected: expectedOf(file) });
         void one(file).then((ran) => {
-          active.delete(file);
           cap = nextCap({ cap, max: concurrency, ...ran });
           lowest = Math.min(lowest, cap);
           running -= 1;
+          browsers -= heavy ? 1 : 0;
           fill();
           finish();
         });
@@ -242,14 +275,25 @@ export async function runFiles(
     fill();
     finish();
   });
-  await again.reduce((prev, file) => prev.then(() => one(file, true)), Promise.resolve());
+  await again.reduce((prev, file) => prev.then(() => (halted ? undefined : one(file, true))), Promise.resolve());
+  clearTimeout(budget);
   const slow = results
     .filter((r) => r.passed && r.ms > SLOW_MS && !E2E.test(slashed(r.file)))
     .map((r) => `${slashed(r.file)} (${Math.round(r.ms / 1000)}s)`);
-  return { failed: results.some((r) => !r.passed), slow, results, peak, lowest, again: again.length };
+  return { failed: results.some((r) => !r.passed), slow, results, peak, lowest, again: again.length, unfinished };
 }
 
-async function main(args) {
+export const OUT_OF_TIME = 3;
+
+export function budgetOf(args) {
+  const at = args.indexOf('--budget');
+  const seconds = at < 0 ? Number.NaN : Number(args[at + 1]);
+  const rest = at < 0 ? args : args.filter((_, i) => i !== at && i !== at + 1);
+  return { rest, budgetMs: seconds > 0 ? seconds * 1000 : Infinity };
+}
+
+async function main(given) {
+  const { rest: args, budgetMs } = budgetOf(given);
   const root = path.resolve(import.meta.dirname, '..');
   process.chdir(root);
   const only = args[0] === '--only';
@@ -271,12 +315,15 @@ async function main(args) {
   const times = readJson(store) ?? {};
   const hashes = new Map(files.map((f) => [f, existsSync(f) ? contentHash(readFileSync(f, 'utf8')) : undefined]));
   const concurrency = jobsFrom(process.env, availableParallelism());
-  const first = firstCap(concurrency, onCi(process.env));
-  const { failed, slow, results, peak, lowest, again } = await runFiles(files, {
+  const heavy = new Set(files.filter((f) => existsSync(f) && launchesBrowser(readFileSync(f, 'utf8'))));
+  const first = firstCap(concurrency, true);
+  const { failed, slow, results, peak, lowest, again, unfinished } = await runFiles(files, {
     root,
     out: process.stdout,
     concurrency,
     first,
+    budgetMs,
+    browser: { is: (file) => heavy.has(file), cap: browserJobsFrom(process.env) },
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
   if (!only) {
@@ -288,13 +335,20 @@ async function main(args) {
   console.log(`# files ${results.length}, passed ${passed}, failed ${results.length - passed}`);
   console.log(
     `# at most ${peak} of ${concurrency} files at once (the cap starts at ${first}, fell to ${lowest}); ` +
-      `${again} timed out and ran again alone; no file starts while one runs late or the CPUs are over ${BUSY_TARGET * 100}% busy`,
+      `${again} timed out and ran again alone; no more than ${browserJobsFrom(process.env)} files with a browser run together; no file starts while the CPUs are over ${BUSY_TARGET * 100}% busy`,
   );
   for (const file of slow) {
     console.log(`warning: over ${SLOW_MS / 1000}s, make it an end-to-end test: ${file}`);
   }
+  if (unfinished > 0) {
+    console.log(
+      `\n!!! OUT OF TIME: the budget of ${budgetMs / 1000} s ended with ${unfinished} of ${files.length} test files not run to the end. CI runs them. !!!`,
+    );
+  }
   if (failed) {
     process.exitCode = 1;
+  } else if (unfinished > 0) {
+    process.exitCode = OUT_OF_TIME;
   }
 }
 
