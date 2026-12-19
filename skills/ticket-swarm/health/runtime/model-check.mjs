@@ -13,6 +13,13 @@ const SCHEMA = {
 };
 const PROMPT = 'Use no tool. Answer with exactly this JSON: {"status":"pass"}';
 
+const TOO_OLD = /unknown option '?(?<flag>--[a-z-]+)/u;
+
+function explain(detail) {
+  const flag = TOO_OLD.exec(detail)?.groups.flag;
+  return flag ? `the CLI is too old: it has no ${flag}. Update it (claude update), then run this check again.` : detail;
+}
+
 const notRun = () => result('skip', 'not run yet');
 
 const tick = () => {};
@@ -23,7 +30,8 @@ function judge({ run, stream, verdict }) {
   }
   const tail = `${run.out ?? ''}${run.err ?? ''}`.trim().slice(-TAIL);
   const timedOut = run.timedOut ? 'the run timed out' : '';
-  return { ...verdict, status: 'fail', detail: stream.resultText || tail || timedOut || 'the run gave no result' };
+  const detail = stream.resultText || tail || timedOut || 'the run gave no result';
+  return { ...verdict, status: 'fail', detail: explain(detail) };
 }
 
 async function probeTiers(root, adapter, cheapRun) {

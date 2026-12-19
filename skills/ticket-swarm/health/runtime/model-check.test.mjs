@@ -195,3 +195,16 @@ test('scheduleChecks runs the model check only when run names it', { timeout: 50
   assert.equal(row().status, 'pass', row().detail);
   assert.equal(runs(), 3);
 });
+
+test('a CLI that rejects a flag tells the owner to update it', async (t) => {
+  const old = {
+    run: { code: 1, out: '', err: "error: unknown option '--permission-prompts'", timedOut: false },
+    stream: { result: null, isError: false, resultText: '' },
+  };
+  const runner = fakeRunner(() => old);
+  const check = modelCheck(repo(t, { provider: AGY }), { cheapRun: runner.cheapRun });
+  await check.run(AGY);
+  const row = rowOf(check.checks(), AGY);
+  assert.equal(row.status, 'fail');
+  assert.match(row.detail, /too old: it has no --permission-prompts\. Update it/u);
+});

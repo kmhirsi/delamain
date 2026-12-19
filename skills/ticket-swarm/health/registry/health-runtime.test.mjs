@@ -695,3 +695,29 @@ void test('PROVIDER_CHECKS still names the checks a named provider blocks on', (
   assert.ok(PROVIDER_CHECKS.includes('agent-cli'));
   assert.ok(PROVIDER_CHECKS.includes('webui-skills'));
 });
+
+void test('a claude CLI whose help lacks --permission-prompts fails agent-cli and says to update', (t) => {
+  bareMachine(t);
+  const root = repo(t, { files: skillFiles('.claude/skills') });
+  const { exec: base } = recordExec();
+  const exec = (command, args = []) =>
+    /claude/iu.test(String(command)) && args.includes('--help')
+      ? 'Options:\n  --model <model>\n  --permission-mode <mode>\n  --permission-prompt-tool <tool>\n'
+      : base(command, args);
+  const cli = runtimeCheck(runChecks({ root, exec, only: 'runtime' }), 'agent-cli');
+  assert.equal(cli.status, 'fail', cli.detail);
+  assert.match(cli.detail, /too old: it has no --permission-prompts\. Update Claude Code/u);
+  assert.equal(cli.fix?.command, 'claude update', JSON.stringify(cli));
+});
+
+void test('a claude CLI whose help lists --permission-prompts passes agent-cli', (t) => {
+  bareMachine(t);
+  const root = repo(t, { files: skillFiles('.claude/skills') });
+  const { exec: base } = recordExec();
+  const exec = (command, args = []) =>
+    /claude/iu.test(String(command)) && args.includes('--help')
+      ? 'Options:\n  --permission-prompts <mode>\n  --permission-prompt-tool <tool>\n'
+      : base(command, args);
+  const cli = runtimeCheck(runChecks({ root, exec, only: 'runtime' }), 'agent-cli');
+  assert.equal(cli.status, 'pass', cli.detail);
+});

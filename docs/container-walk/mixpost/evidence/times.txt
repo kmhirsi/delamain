@@ -1,9 +1,0 @@
-clone 1
-build-app 14
-build-walker 23
-pull 24
-services-up 44
-seeded 49
-app-up 50
-walked 59
-collected 61

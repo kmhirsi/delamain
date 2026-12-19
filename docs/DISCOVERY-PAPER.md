@@ -384,13 +384,7 @@ Sources:
 
 ## 11. UX: from reading to walking
 
-UX truth is "what does a walk of this app need", and reading cannot answer it. Phase 2 builds the app from source in a container and walks it. The first proof, on MixpostApp (Laravel, MySQL, Redis, one of B's misses), is on branch `feat/container-walk` (`docs/container-walk/README.md`):
-
-- Built from a fresh clone in WSL Docker: no host mount, no Docker socket, egress cut after the build (DNS and HTTP both fail from inside).
-- Seeded, started, and walked by a Playwright crawler in a separate container: 2 of 98 routes reachable without a login, 61 requests, 0 failed, LCP 108 to 200 ms, four views (desktop and phone, light and dark), screenshots and a video.
-- Coverage from outside: JS 76%, CSS 43% of bytes, 14 app PHP files.
-- A rerun with the images cached gave identical results in 43 seconds. The first, cold builds took about 207 s (app) and 573 s (walker).
-- The login wall is the owner's decision (issue #441); the plan is parent issue #434 on board 5.
+UX truth is "what does a walk of this app need", and reading cannot answer it. A first proof built MixpostApp from source in WSL Docker and walked it with a Playwright crawler in a separate container. That line of work was dropped on 2026-12-19: Delamain is scoped to trusted repos the owner runs and codes on, so it walks the app on the host and needs no container for strangers' code.
 
 ## 12. Overfit ledger
 

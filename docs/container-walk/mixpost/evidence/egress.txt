@@ -1,2 +1,0 @@
-no egress: dns failed
-no egress: http failed
