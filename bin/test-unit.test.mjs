@@ -9,9 +9,14 @@ import {
   E2E_EXPECTED_MS,
   KEEP_CONTENTS,
   KEEP_RUNS,
+  BROWSER_JOBS,
+  browserJobsFrom,
   BUSY_TARGET,
+  OUT_OF_TIME,
+  budgetOf,
   admits,
   firstCap,
+  launchesBrowser,
   onCi,
   nextCap,
   allFiles,
@@ -82,21 +87,21 @@ void test('filesNote, given files, is one line that says every unit test runs an
   assert.equal(note.split('\n').length, 1, note);
 });
 
-void test('a file is expected to take its longest recorded passing run of its content, and may take 30 s more', () => {
+void test('a file is expected to take its longest recorded passing run of its content, and may take twice that, at least a minute, more', () => {
   const runs = [4000, 9000, 6000].map((ms) => ({ hash: 'h1', ms }));
   const times = { 'skills/a/lib.test.mjs': runs };
   assert.equal(expectedMs('skills/a/lib.test.mjs', times, 'h1'), 9000);
   assert.equal(expectedMs('skills\\a\\lib.test.mjs', times, 'h1'), 9000, 'a Windows path finds the same record');
   assert.equal(fileLimitMs('skills/a/lib.test.mjs', times, 'h1'), 9000 + MARGIN_MS);
-  assert.equal(MARGIN_MS, 30e3);
+  assert.equal(MARGIN_MS, 60e3);
 });
 
-void test('a long file may take half its expected time more, a short one 30 s', () => {
+void test('a long file may take twice its expected time more, a short one a minute', () => {
   const times = { 'skills/a/flow.e2e.test.mjs': [{ hash: 'h1', ms: 214e3 }] };
-  assert.equal(fileLimitMs('skills/a/flow.e2e.test.mjs', times, 'h1'), 214e3 + 107e3);
-  assert.equal(marginMs(214e3), 107e3);
+  assert.equal(fileLimitMs('skills/a/flow.e2e.test.mjs', times, 'h1'), 214e3 + 428e3);
+  assert.equal(marginMs(214e3), 428e3);
   assert.equal(marginMs(9000), MARGIN_MS);
-  assert.equal(marginMs(500, 500), 500, 'a floor given by the caller stays the floor');
+  assert.equal(marginMs(100, 500), 500, 'a floor given by the caller stays the floor');
 });
 
 void test('the runs of another content of the file set no expectation for this one', () => {
@@ -179,19 +184,55 @@ void test('runFiles stops a file that runs over its time limit, fails, and names
   const { failed, results } = await runFiles(['hung.test.mjs', 'fine.test.mjs'], {
     root: dir,
     out,
-    expectedOf: () => 1000,
+    expectedOf: () => 100,
     margin: 1000,
   });
   assert.ok(Date.now() - start < 30e3, `it took ${Date.now() - start} ms`);
   assert.equal(failed, true, `a file over its limit fails the run:\n${report}`);
   assert.match(report, /^test at hung\.test\.mjs:1:1$/mu, 'the gate reruns the files of these lines');
-  assert.match(report, /^↻ hung\.test\.mjs timed out after 2s \(expected 1s \+ 1s\); it runs again alone/mu);
-  assert.match(report, /✖ hung\.test\.mjs timed out again after 4s, alone; it was stopped/u);
+  assert.match(report, /^↻ hung\.test\.mjs timed out after 1s \(expected 0s \+ 1s\); it runs again alone/mu);
+  assert.match(report, /✖ hung\.test\.mjs timed out again after 2s, alone; it was stopped/u);
   assert.match(report, /✔ passes/u);
   assert.deepEqual(results.map((x) => [x.file, x.passed]).toSorted(), [
     ['fine.test.mjs', true],
     ['hung.test.mjs', false],
   ]);
+});
+
+void test('runFiles stops at its budget: the files it cut are unfinished, not failed', async (t) => {
+  const dir = tempDir(t);
+  const head = "import { test } from 'node:test';\n";
+  writeFileSync(
+    path.join(dir, 'slow.test.mjs'),
+    `${head}test('waits', () => new Promise((r) => setTimeout(r, 60e3)));\n`,
+  );
+  writeFileSync(path.join(dir, 'fine.test.mjs'), `${head}test('passes', () => {});\n`);
+  const out = { write: () => {} };
+  const start = Date.now();
+  const { failed, unfinished, results } = await runFiles(['slow.test.mjs', 'fine.test.mjs'], {
+    root: dir,
+    out,
+    expectedOf: (file) => (file.startsWith('slow') ? 50e3 : 1),
+    margin: 120e3,
+    budgetMs: 4000,
+  });
+  assert.ok(Date.now() - start < 20e3, `it took ${Date.now() - start} ms`);
+  assert.equal(failed, false, 'a cut file is not a failure');
+  assert.equal(unfinished, 1);
+  assert.deepEqual(
+    results.map((x) => x.file),
+    ['fine.test.mjs'],
+  );
+});
+
+void test('budgetOf takes --budget seconds out of the arguments', () => {
+  assert.deepEqual(budgetOf(['--only', 'a.test.mjs', '--budget', '300']), {
+    rest: ['--only', 'a.test.mjs'],
+    budgetMs: 300e3,
+  });
+  assert.deepEqual(budgetOf(['--all']), { rest: ['--all'], budgetMs: Infinity });
+  assert.deepEqual(budgetOf(['--budget', 'x']).budgetMs, Infinity);
+  assert.equal(OUT_OF_TIME, 3);
 });
 
 const END_TO_END = [
@@ -414,11 +455,15 @@ void test('runFiles runs at most `concurrency` files at once', async (t) => {
     writeFileSync(
       path.join(dir, name),
       `import { test } from 'node:test';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
+const log = ${JSON.stringify(path.join(dir, 'marks.log'))};
+const starts = () => readFileSync(log, 'utf8').split('start').length - 1;
 test('t', async () => {
-  appendFileSync(${JSON.stringify(path.join(dir, 'marks.log'))}, 'start,');
-  await new Promise((r) => setTimeout(r, 400));
-  appendFileSync(${JSON.stringify(path.join(dir, 'marks.log'))}, 'stop,');
+  appendFileSync(log, 'start,');
+  for (let n = 0; n < 200 && starts() < 2; n++) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  appendFileSync(log, 'stop,');
 });
 `,
     );
@@ -429,6 +474,7 @@ test('t', async () => {
     expectedOf: () => 10e3,
     margin: 20e3,
     concurrency: 2,
+    first: 2,
     load: IDLE,
   });
   assert.equal(failed, false);
@@ -440,6 +486,57 @@ test('t', async () => {
     peak = Math.max(peak, running);
   }
   assert.equal(peak, 2);
+});
+
+void test('runFiles runs at most browser.cap files that launch a browser at once, and the others go on', async (t) => {
+  const dir = tempDir(t);
+  const names = ['b1', 'b2', 'b3', 'p1', 'p2'].map((n) => `${n}.test.mjs`);
+  for (const name of names) {
+    writeFileSync(
+      path.join(dir, name),
+      `import { test } from 'node:test';
+import { appendFileSync } from 'node:fs';
+test('t', async () => {
+  appendFileSync(${JSON.stringify(path.join(dir, 'marks.log'))}, '${name[0]}start,');
+  await new Promise((r) => setTimeout(r, 1500));
+  appendFileSync(${JSON.stringify(path.join(dir, 'marks.log'))}, '${name[0]}stop,');
+});
+`,
+    );
+  }
+  const { failed } = await runFiles(names, {
+    root: dir,
+    out: { write: () => true },
+    expectedOf: () => 20e3,
+    margin: 20e3,
+    concurrency: 5,
+    first: 5,
+    load: IDLE,
+    browser: { is: (file) => file.startsWith('b'), cap: 1 },
+  });
+  assert.equal(failed, false);
+  const marks = readFileSync(path.join(dir, 'marks.log'), 'utf8').split(',').filter(Boolean);
+  let inBrowser = 0;
+  let peak = 0;
+  let others = 0;
+  for (const mark of marks) {
+    if (mark.startsWith('b')) {
+      inBrowser += mark.endsWith('start') ? 1 : -1;
+      peak = Math.max(peak, inBrowser);
+    } else if (inBrowser > 0) {
+      others += 1;
+    }
+  }
+  assert.equal(peak, 1);
+  assert.ok(others > 0, 'the other files did not wait for the browser files');
+});
+
+void test('launchesBrowser finds a test that starts a browser, and browserJobsFrom reads its limit', () => {
+  assert.equal(launchesBrowser("import { launchBrowser } from '../../fixtures/browser.mjs';"), true);
+  assert.equal(launchesBrowser("import { test } from 'node:test';"), false);
+  assert.equal(browserJobsFrom({}), BROWSER_JOBS);
+  assert.equal(browserJobsFrom({ SWARM_TEST_BROWSERS: '2' }), 2);
+  assert.equal(browserJobsFrom({ SWARM_TEST_BROWSERS: 'x' }), BROWSER_JOBS);
 });
 
 void test('busyShare is the share of CPU time spent busy between two readings of os.cpus()', () => {
@@ -466,9 +563,8 @@ void test('admits starts a file below the cap while the CPUs are under the targe
   assert.equal(admits({ running: 4, cap: 4, busy: 0 }), false);
 });
 
-void test('admits starts no file while a running file is past its expected time', () => {
-  assert.equal(admits({ running: 2, cap: 4, busy: 0, late: 1 }), false);
-  assert.equal(admits({ running: 0, cap: 4, busy: 0, late: 1 }), true);
+void test('a file that runs long holds no other file back, for a loaded machine runs every file slower', () => {
+  assert.equal(admits({ running: 2, cap: 4, busy: 0, late: 3 }), true);
 });
 
 void test('the cap starts at half the jobs, at least 1', () => {
@@ -482,11 +578,11 @@ void test('the cap starts at half the jobs, at least 1', () => {
   );
 });
 
-void test('nextCap rises by one for a file in time, falls by one for a late one, and halves for a timeout', () => {
+void test('nextCap rises by one for a file, even a late one, and halves for a timeout', () => {
   assert.equal(nextCap({ cap: 4, max: 8, ms: 90, expected: 100, over: false }), 5);
   assert.equal(nextCap({ cap: 8, max: 8, ms: 90, expected: 100, over: false }), 8);
-  assert.equal(nextCap({ cap: 4, max: 8, ms: 110, expected: 100, over: false }), 3);
-  assert.equal(nextCap({ cap: 1, max: 8, ms: 110, expected: 100, over: false }), 1);
+  assert.equal(nextCap({ cap: 4, max: 8, ms: 110, expected: 100, over: false }), 5);
+  assert.equal(nextCap({ cap: 1, max: 8, ms: 110, expected: 100, over: false }), 2);
   assert.equal(nextCap({ cap: 5, max: 8, ms: 200, expected: 100, over: true }), 2);
   assert.equal(nextCap({ cap: 1, max: 8, ms: 200, expected: 100, over: true }), 1);
 });

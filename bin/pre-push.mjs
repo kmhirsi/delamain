@@ -1,12 +1,45 @@
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { affectedTests } from '../skills/ticket-swarm/runner/merge/affected.mjs';
 
 export const SKIP_ENV = 'DELAMAIN_SKIP_PREPUSH_TESTS';
+export const SECONDS_ENV = 'DELAMAIN_PREPUSH_SECONDS';
+export const BUDGET_SECONDS = 300;
+export const OUT_OF_TIME = 3;
+export const MOST_FILES = 100;
+
+const UNIT = /^(?:bin|skills)\/.*\.test\.mjs$/u;
+const E2E = /\.e2e\.test\.mjs$/u;
+
+export function budgetFrom(env) {
+  const raw = String(env?.[SECONDS_ENV] ?? '').trim();
+  return /^[1-9]\d*$/u.test(raw) ? Number(raw) : BUDGET_SECONDS;
+}
+
+export function planOf(changed, affected = affectedTests) {
+  let found;
+  try {
+    found = affected(process.cwd(), changed);
+  } catch {
+    found = { full: 'the affected tests could not be told' };
+  }
+  if (found.full) {
+    return { args: [], why: `every unit test runs: ${found.full}` };
+  }
+  const files = found.files.filter((f) => UNIT.test(f) && !E2E.test(f));
+  if (files.length === 0) {
+    return { args: null, why: 'no unit test is affected by this push' };
+  }
+  if (files.length > MOST_FILES) {
+    return { args: [], why: `every unit test runs: ${files.length} test files are affected` };
+  }
+  return { args: ['--only', ...files], why: `${files.length} unit test file${files.length === 1 ? '' : 's'} affected` };
+}
 
 export function prePush({
   env = process.env,
   git = gitStatus,
-  npmTest = runNpmTest,
+  runTests = runUnitTests,
   log = console.log,
   now = Date.now,
 } = {}) {
@@ -23,29 +56,39 @@ export function prePush({
     log('pre-push: this branch is behind origin/main. Merge origin/main, then push again: CI tests that merge.');
     return 1;
   }
+  const changed = (git(['diff', '--name-only', 'origin/main...HEAD']).stdout ?? '').split('\n').filter(Boolean);
+  const plan = planOf(changed);
+  log(`pre-push: ${plan.why}`);
+  if (plan.args === null) {
+    return 0;
+  }
+  const seconds = budgetFrom(env);
   const started = now();
-  log('pre-push: running npm test on the pushed commit');
-  const status = npmTest();
-  const seconds = Math.round((now() - started) / 1000);
-  log(status === 0 ? `pre-push: tests passed in ${seconds} s` : `pre-push: tests failed in ${seconds} s: push refused`);
+  log(`pre-push: running the unit tests, for at most ${seconds} s; CI runs all of them, end-to-end ones too`);
+  const status = runTests([...plan.args, '--budget', String(seconds)]);
+  const took = Math.round((now() - started) / 1000);
+  if (status === OUT_OF_TIME) {
+    log(
+      `\npre-push: !!! OUT OF TIME after ${took} s: some tests did not run. None that ran failed. CI runs the rest. !!!`,
+    );
+    return 0;
+  }
+  log(status === 0 ? `pre-push: tests passed in ${took} s` : `pre-push: tests failed in ${took} s: push refused`);
   return status;
 }
 
 function gitStatus(args) {
   const result = spawnSync('git', args, { encoding: 'utf8' });
-  return { status: result.status ?? 1, stderr: result.stderr };
+  return { status: result.status ?? 1, stderr: result.stderr, stdout: result.stdout };
 }
 
 export function testEnv(env) {
   return Object.fromEntries(Object.entries(env).filter(([name]) => !name.toUpperCase().startsWith('GIT_')));
 }
 
-function runNpmTest() {
-  const result = spawnSync('npm', ['test'], {
-    stdio: 'inherit',
-    shell: process.platform === 'win32',
-    env: testEnv(process.env),
-  });
+function runUnitTests(args) {
+  const runner = fileURLToPath(new URL('test-unit.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [runner, ...args], { stdio: 'inherit', env: testEnv(process.env) });
   return result.status ?? 1;
 }
 
