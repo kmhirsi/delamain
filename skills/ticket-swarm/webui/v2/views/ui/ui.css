@@ -1523,3 +1523,24 @@ details.ui-menu > div {
 .ui-note[data-tone='red'] {
   color: var(--red);
 }
+
+.ui-orbit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: flex-start;
+  padding: var(--space-8) var(--space-8) var(--space-6) var(--space-6);
+}
+
+.ui-orbit .ui-orbit-member {
+  position: relative;
+  top: auto;
+  left: auto;
+  flex: none;
+  animation: none;
+}
+
+.ui-orbit .ui-orbit-peek {
+  position: static;
+  flex: none;
+}

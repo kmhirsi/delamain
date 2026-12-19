@@ -199,20 +199,19 @@ async function toTab(page) {
   await page.evaluate((n) => {
     location.hash = `#feature/${n}`;
   }, PARENT);
-  const inspector = page.locator('#inspector');
-  const tab = inspector.getByRole('tab', { name: /Orchestrator #312/u });
-  if (!(await tab.isVisible())) {
+  const win = page.locator(`.orbit-win[data-key="${PARENT}"]`);
+  if (!(await win.isVisible())) {
     await page
-      .getByRole('button', { name: /Orchestrator/u })
+      .getByRole('button', { name: new RegExp(`^Orchestrator #${PARENT}.*open the chat$`, 'iu') })
       .filter({ visible: true })
       .first()
       .click();
   }
-  await tab.click();
-  return inspector;
+  await win.waitFor({ state: 'visible' });
+  return win;
 }
 
-const cardOf = (page) => page.locator('#inspector .q').filter({ visible: true });
+const cardOf = (page) => page.locator('.orbit-win .q').filter({ visible: true });
 const lanePrompt = (page) => page.locator(`.lane[data-n="${PARENT}"]`);
 const asked = (scope) => scope.getByText(QUESTION, { exact: false }).filter({ visible: true });
 const pick = (scope) =>
@@ -323,16 +322,15 @@ void test('an answered card folds to one line that shows the answer', OPTIONS, a
   assert.deepEqual(errors, []);
 });
 
-const switchOf = (inspector, name) =>
-  inspector.getByRole('switch', { name }).or(inspector.getByRole('checkbox', { name })).first();
+const switchOf = (win, name) => win.getByRole('switch', { name }).or(win.getByRole('checkbox', { name })).first();
 
 async function openSwitch(page, name) {
-  const inspector = await toTab(page);
-  const popover = inspector.locator('details.orch-settings');
+  const win = await toTab(page);
+  const popover = win.locator('details.orch-settings');
   if (!(await popover.evaluate((el) => el.open))) {
     await popover.locator('summary').click();
   }
-  return switchOf(inspector, name);
+  return switchOf(win, name);
 }
 
 const readJsonFile = (file) => {
@@ -376,32 +374,45 @@ void test('the optimizer switch of the tab head changes the optimizer of the run
   assert.deepEqual(errors, []);
 });
 
-void test('a long question scrolls inside the pop-up and keeps its answers in view', OPTIONS, async (t) => {
-  const long = Array.from({ length: 120 }, (_, i) => `- point ${i + 1}: **${QUESTION}** needs a decision`).join('\n');
-  const s = await serve(t, { text: `## Plan\n\n${long}` });
-  const browser = await chrome;
-  const context = await browser.newContext({ viewport: { width: 1000, height: 560 } });
-  t.after(() => context.close());
-  const page = await context.newPage();
-  page.setDefaultTimeout(8e3);
-  await page.goto(`${s.url}/#feature/${PARENT}`);
-  const popup = page.getByRole('dialog', { name: 'Question' });
-  await popup.waitFor({ state: 'visible' });
-  const box = await popup.boundingBox();
-  assert.ok(box.y >= 0 && box.y + box.height <= 560, 'the pop-up fits the window');
-  assert.ok(box.width <= 400, 'the pop-up is small');
-  assert.equal(await popup.evaluate((el) => el.matches(':modal')), false, 'the pop-up does not block the page');
-  const text = popup.locator('.question-text');
-  assert.ok(await text.evaluate((el) => el.scrollHeight > el.clientHeight + 100), 'the long text scrolls');
-  const options = popup.getByRole('group', { name: 'Answers' });
-  const answer = options.getByRole('button', { name: new RegExp(PICK, 'u') });
-  const skip = popup.getByRole('button', { name: 'Answer later' });
-  const [answerAt, skipAt] = await Promise.all([answer.boundingBox(), skip.boundingBox()]);
-  assert.ok(answerAt && answerAt.y + answerAt.height <= 560, 'the answers stay in view');
-  assert.ok(skipAt && skipAt.y + skipAt.height <= 560, 'Answer later stays in view');
-  assert.equal(await options.getByRole('button', { name: 'Answer later' }).count(), 0, 'later is not an answer');
-  assert.match((await skip.getAttribute('class')) ?? '', /ghost/u);
-  assert.doesNotMatch((await skip.getAttribute('class')) ?? '', /primary/u);
-  await answer.click();
-  await until(() => s.sent().length > 0, 'the answer did not reach the orchestrator');
-});
+void test(
+  'a long question is a small peek by its orb that keeps its answers in view and opens in full',
+  OPTIONS,
+  async (t) => {
+    const long = Array.from({ length: 120 }, (_, i) => `- point ${i + 1}: **${QUESTION}** needs a decision`).join('\n');
+    const s = await serve(t, { text: `## Plan\n\n${long}` });
+    const browser = await chrome;
+    const context = await browser.newContext({ viewport: { width: 1000, height: 560 } });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    page.setDefaultTimeout(8e3);
+    await page.goto(`${s.url}/#feature/${PARENT}`);
+    const popup = page.getByRole('dialog', { name: 'Question' });
+    await popup.waitFor({ state: 'visible' });
+    const box = await popup.boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= 560, 'the pop-up fits the window');
+    const orb = await page.locator('.orbit-orb').first().boundingBox();
+    assert.equal(Math.round(orb.width), Math.round(orb.height), 'the orb of the orchestrator is stretched');
+    assert.ok(box.width <= 400, 'the pop-up is small');
+    assert.equal(await popup.evaluate((el) => el.matches(':modal')), false, 'the pop-up does not block the page');
+    assert.ok(box.height <= 320, 'the long text is cut short');
+    const options = popup.getByRole('group', { name: 'Answers' });
+    const answer = options.getByRole('button', { name: new RegExp(PICK, 'u') });
+    const skip = popup.getByRole('button', { name: 'Later' });
+    const [answerAt, skipAt] = await Promise.all([answer.boundingBox(), skip.boundingBox()]);
+    assert.ok(answerAt && answerAt.y + answerAt.height <= 560, 'the answers stay in view');
+    assert.ok(skipAt && skipAt.y + skipAt.height <= 560, 'Later stays in view');
+    assert.equal(await options.getByRole('button', { name: 'Later' }).count(), 0, 'later is not an answer');
+    assert.match((await skip.getAttribute('class')) ?? '', /ghost/u);
+    assert.doesNotMatch((await skip.getAttribute('class')) ?? '', /primary/u);
+    await popup.getByRole('button', { name: 'Open' }).click();
+    const win = page.locator(`.orbit-win[data-key="${PARENT}"]`);
+    await win.waitFor({ state: 'visible' });
+    await until(
+      async () => (await win.innerText()).includes('point 120'),
+      'the window does not show the whole question',
+    );
+    assert.equal(await popup.isVisible(), false, 'the peek stays after Open');
+    await pick(win).click();
+    await until(() => s.sent().length > 0, 'the answer did not reach the orchestrator');
+  },
+);

@@ -240,7 +240,8 @@
 
 .node-foot .cut,
 .ev-text,
-.cb-finding-title {
+.cb-finding-title,
+.pet-work-title {
   flex: 1;
   overflow: hidden;
   min-width: 0;
@@ -355,7 +356,11 @@
 .pf-qtext,
 .dz-side .dz-fresh li span,
 .cb-run-one,
-.cb-run-name {
+.cb-run-name,
+.repo-folder-name,
+.pet-chip span,
+.pet-past span:first-child,
+.pet-tag span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -629,71 +634,9 @@
   border-radius: var(--radius-node);
 }
 
-@media (width >= 900px) {
-  #inspector:has(> .orch) {
-    position: fixed;
-    z-index: 15;
-    right: 1rem;
-    bottom: 2.5rem;
-    grid-area: auto;
-    width: min(26rem, calc(100vw - 5rem));
-    height: min(44rem, calc(100vh - 7rem));
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-float);
-    overflow: hidden auto;
-    animation: orch-pop 0.14s ease-out;
-  }
-}
-
-#inspector .orch-top {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  background: var(--panel);
-}
-
-@media (width < 900px) {
-  #inspector .orch-top {
-    display: contents;
-  }
-}
-
-@keyframes orch-pop {
-  from {
-    transform: translateY(0.5rem) scale(0.98);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #inspector:has(> .orch) {
-    animation: none;
-  }
-}
-
-#inspector:has(.orch-feed) > :is(.ticket, .orch) {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-#inspector:has(.orch-feed) > :is(.ticket, .orch) > * {
-  flex-shrink: 0;
-}
-
-#inspector:has(.orch-feed) > :is(.ticket, .orch) > .orch-feed {
-  flex: 1 0 auto;
-}
-
 .orch-feed {
   display: flex;
   flex-direction: column;
-  min-width: 0;
-  max-width: 100%;
-}
-
-#inspector:has(> .orch) > .orch {
   min-width: 0;
   max-width: 100%;
 }
@@ -745,6 +688,7 @@
   text-align: left;
 }
 
+.home-diff,
 .events,
 .findings,
 .branches ul,
@@ -775,7 +719,7 @@
   overflow-wrap: anywhere;
 }
 
-.orch-rows > li > span {
+.orch-rows > li > span:not(.spinner) {
   flex: 1;
   min-width: 0;
   white-space: pre-wrap;
@@ -805,7 +749,7 @@
   font-size: var(--text-small);
 }
 
-#inspector :is(.ticket, .orch, .orch-top) > .tabs {
+#inspector .ticket > .tabs {
   gap: 0;
   overflow-x: auto;
   white-space: nowrap;
@@ -939,10 +883,13 @@
   padding: 0 var(--space-2);
 }
 
+.home-target dd,
 .orch-pics,
 .lens-files,
 .gd-variants,
-.gd-grades {
+.gd-grades,
+.pet-tags,
+.orbit-crew {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -1142,7 +1089,6 @@
   justify-content: center;
 }
 
-.home-proofs,
 .chips,
 .insp-actions,
 .q-answers,
@@ -1150,7 +1096,11 @@
 .tree-choices,
 .lens-ui-rail,
 .ph-restores,
-.ui-spec-glyphs {
+.ui-spec-glyphs,
+.pet-ask-row,
+.pf-quick-acts,
+.orbit-peek-answers,
+.orbit-peek-acts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -1211,6 +1161,7 @@
   gap: var(--space-3);
 }
 
+.home-passport header,
 .home-value,
 .chat header,
 .chat-bar,

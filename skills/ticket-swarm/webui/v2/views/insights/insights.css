@@ -410,6 +410,8 @@
   font-variant-numeric: tabular-nums;
 }
 
+.home-size th,
+.home-size td,
 .viz-table th,
 .viz-table td {
   padding: var(--space-1) var(--space-2);

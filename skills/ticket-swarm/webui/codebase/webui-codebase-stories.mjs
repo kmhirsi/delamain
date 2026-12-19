@@ -25,7 +25,7 @@ const SCHEMA = {
 
 const proposals = new Map();
 
-const quiet = { step() {}, note() {}, model() {}, onOut: undefined };
+const quiet = { step() {}, note() {}, model() {}, onOut: undefined, signal: undefined };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const storyCount = (text) => (text ?? '').split(/\r?\n/u).filter((line) => /^###\s/u.test(line)).length;
 
@@ -134,6 +134,7 @@ async function ask({ root, prompt, model, run, record = quiet }) {
     schema: SCHEMA,
     timeoutMs: TIMEOUT_MS,
     onOut: record.onOut,
+    signal: record.signal,
   });
   record.step('check');
   if (answer.status === 'fail' || typeof answer.stories !== 'string' || !answer.stories.trim()) {

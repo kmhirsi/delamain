@@ -5,13 +5,15 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const STORIES = ['home', 'idea-to-merge', 'steer', 'insights', 'health', 'codebase', 'ui'];
+export const STORIES = ['home', 'idea-to-merge', 'steer', 'orbit', 'insights', 'health', 'codebase', 'ui'];
 
 const HOLD = 1.6;
 
 const WIDTH = 960;
 
 const MOST_STEPS = 9;
+
+const MOST_CLIP_MS = 4000;
 
 export function stillOf(shot) {
   return shot.replace(/\.png$/u, '.reel.jpg');
@@ -25,10 +27,13 @@ export function concatList(journey, dir) {
   };
   const steps = journey.steps.filter((step) => step.shot).slice(0, MOST_STEPS);
   for (const step of steps) {
-    const clip = step.clip ?? [];
+    const whole = step.clip ?? [];
+    const span = (whole.at(-1)?.at ?? 0) - (whole[0]?.at ?? 0);
+    const speed = Math.max(1, span / MOST_CLIP_MS);
+    const clip = whole.filter((_, n) => n % Math.ceil(speed) === 0);
     clip.forEach((frame, n) => {
       const next = clip[n + 1]?.at ?? frame.at + 100;
-      add(frame.file, Math.max(next - frame.at, 40) / 1000);
+      add(frame.file, Math.max((next - frame.at) / speed, 40) / 1000);
     });
     add(stillOf(step.shot), HOLD);
   }

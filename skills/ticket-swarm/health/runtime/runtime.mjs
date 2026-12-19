@@ -142,7 +142,7 @@ function agentCli(root, { exec, provider: id }) {
   } catch (error) {
     return result('fail', `the CLI does not run: ${error.message}`, { command: cli.install });
   }
-  const lacking = lackingFlags(run, cli.flags);
+  const lacking = /Claude Code/u.test(version) ? lackingFlags(run, cli.flags) : [];
   if (lacking.length > 0) {
     const detail = `${version} is too old: it has no ${lacking.join(', ')}. Update Claude Code, then run health again.`;
     return result('fail', detail, { command: cli.update });

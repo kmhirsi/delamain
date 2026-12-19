@@ -61,9 +61,7 @@ async function bringBack({ parent }, redraw) {
 }
 
 function toggleChat(parent) {
-  const onMap = /^#?\/?(map)?(\?|$)/u.test(location.hash);
-  const chat = onMap ? `#map?chat=${parent}` : `#feature/${parent}?tab=orch`;
-  location.hash = location.hash.replace(/^#\/?/u, '#') === chat ? (onMap ? '#map' : `#feature/${parent}`) : chat;
+  dispatchEvent(new CustomEvent('orch-window', { detail: parent }));
 }
 
 function fullCell(orch, { models, redraw }) {

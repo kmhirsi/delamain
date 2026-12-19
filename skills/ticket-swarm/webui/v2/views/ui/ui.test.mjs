@@ -114,8 +114,8 @@ void test('the view has its eleven sections, each named in the rail, and every c
   assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
-  assert.equal(await page.locator('.ui-samples button').count(), 54);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 54);
+  assert.equal(await page.locator('.ui-samples button').count(), 88);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 88);
   assert.deepEqual(errors, []);
 });
 

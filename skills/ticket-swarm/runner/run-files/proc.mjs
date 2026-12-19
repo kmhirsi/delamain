@@ -112,7 +112,7 @@ function resultWatch({ graceMs, isFinal }, end) {
 export function sh(
   cmd,
   args,
-  { cwd, input, timeoutMs, shell = false, onOut, cuttable = false, env, afterResult, unref = false } = {},
+  { cwd, input, timeoutMs, shell = false, onOut, cuttable = false, env, afterResult, unref = false, signal } = {},
 ) {
   const { promise, resolve } = Promise.withResolvers();
   const runId = cuttable ? randomUUID() : null;
@@ -136,6 +136,16 @@ export function sh(
   let out = '';
   let err = '';
   let timedOut = false;
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    killTree(p);
+  };
+  if (signal?.aborted) {
+    stop();
+  } else {
+    signal?.addEventListener('abort', stop, { once: true });
+  }
   p.stdout.setEncoding('utf8');
   p.stdout.on('data', (d) => {
     out += d;
@@ -180,6 +190,7 @@ export function sh(
   });
   p.on('close', (code) => {
     live.delete(p);
+    signal?.removeEventListener('abort', stop);
     cuttableRuns.delete(p);
     runIds.delete(p);
     watch?.stop();
@@ -188,7 +199,7 @@ export function sh(
       clearTimeout(t);
     }
     const exit = ended ? 0 : code;
-    resolve({ code: timedOut ? -1 : exit, out, err, timedOut, cut: mark.cut, ended, leftovers });
+    resolve({ code: timedOut ? -1 : exit, out, err, timedOut, stopped, cut: mark.cut, ended, leftovers });
   });
   p.stdin.end(input ?? undefined);
   return promise;

@@ -141,18 +141,6 @@ export default {
       notes: [{ on: 'streams', text: 'A click opens the file of the stream in the editor.' }],
     },
     {
-      id: 'orchestrator',
-      place: { id: 't-feed', name: 'Ticket: Orchestrator feed', in: 'ticket' },
-      action: 'opens the Orchestrator tab',
-      trigger: tab('Orchestrator'),
-      go: ({ tap }) => tap(tab('Orchestrator')),
-      settle: `${insp} .orch-feed`,
-      clip: true,
-      caption: 'The feed of the orchestrator of the feature, beside the ticket.',
-      anchors: { feed: `${insp} .orch-feed` },
-      notes: [{ on: 'feed', text: 'What the orchestrator decided about this feature, and a chat with it.' }],
-    },
-    {
       id: 'done',
       action: 'clicks the ticket that is done',
       trigger: node(13),

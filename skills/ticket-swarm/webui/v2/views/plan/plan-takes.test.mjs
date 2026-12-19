@@ -54,7 +54,8 @@ const { approvedNow, defaultShown, hasTakes, nextLetters, screenWord, shippingOf
 const { compareOn, estimateOf, optionsPanel, takesStage, takesToDraw, trackMap } =
   await import('./plan-takes-view.mjs');
 const { uiFocus, uiHead, uiStage } = await import('./plan-ui.mjs');
-const { askScope, planFrame } = await import('./plan-frame.mjs');
+const { askScope, planDock, planFrame } = await import('./plan-frame.mjs');
+const dockOf = (s, fx) => planDock(s, fx).el;
 const { subRows } = await import('./plan-rail.mjs');
 const { partHistory } = await import('./plan-history.mjs');
 
@@ -331,16 +332,16 @@ test('Options on a screen with takes adds 1 or 2 more, named by the next letters
 test('the ask bar: Options opens the panel; while a take is drawn, send waits and Options is off', () => {
   const opened = [];
   const fx = { part: 'ui', optionsTo: (...a) => opened.push(a) };
-  const frame = planFrame(session(), fx);
+  const frame = dockOf(session(), fx);
   click(item(frame, 'options'));
   assert.deepEqual(opened, [['home']]);
   assert.ok(
-    item(planFrame(session(), Object.assign({}, fx, { options: { screen: 'home' } })), 'options').attrs.get(
+    item(dockOf(session(), Object.assign({}, fx, { options: { screen: 'home' } })), 'options').attrs.get(
       'aria-expanded',
     ) === 'true',
   );
   const running = session({ mockups: [mockup({ running: true, drawingTake: 'C' })] });
-  const busy = planFrame(running, Object.assign({}, fx, { options: { screen: 'home' } }));
+  const busy = dockOf(running, Object.assign({}, fx, { options: { screen: 'home' } }));
   assert.ok(item(busy, 'options').attrs.has('disabled'));
   assert.equal(item(busy, 'options-close'), undefined);
   const scope = askScope(running, 'ui', { selected: 'home', from: 5 });

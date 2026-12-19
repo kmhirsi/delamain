@@ -14,28 +14,37 @@ export default {
   order: 0,
   category: 'around',
   story: 'Start from Home',
-  about: 'The first page of a repo: what it is, where it runs, a question for the agent, and a look at every view.',
+  about: 'The first page of a repo: what it is, where it runs, and a question for the agent.',
   scene: 'tour',
   start: 'home',
   steps: [
     {
       id: 'welcome',
       action: 'The owner opens the app',
-      caption: 'Home: what the repo is, in one line, and a box to ask what to do next.',
+      caption: 'Home: what the repo is, in one line, and the agent, folded into its orb.',
       anchors: {
         repo: '.home-repo',
         passport: '.home-pass',
-        box: '.home-input',
+        agent: '.pet-meet',
         starters: '.home-starters',
-        status: '.home-row',
       },
       notes: [
         { on: 'repo', text: 'The repo. It opens the menu of the repos.' },
-        { on: 'passport', text: 'What the repo is and where it runs, read from the repo itself.' },
-        { on: 'box', text: 'Any question about the repo or about Delamain, and what to do next.' },
-        { on: 'starters', text: 'Questions to start with.' },
-        { on: 'status', text: 'One tile for each view: a quick look, with no control of its own.' },
+        { on: 'passport', text: 'What the repo is and where it runs, on one line. Passport opens the rest.' },
+        { on: 'agent', text: 'The agent, the first time. A click on the orb opens the chat.' },
+        { on: 'starters', text: 'Questions to start with. When something waits, the first one goes to the Inbox.' },
       ],
+    },
+    {
+      id: 'meet',
+      action: 'clicks the orb',
+      trigger: '.pet-meet-orb',
+      lands: '.pet-input',
+      go: ({ tap }) => tap('.pet-meet-orb'),
+      settle: '.pet-input',
+      caption: 'The orb opens into the chat box. From then on, Home shows the box.',
+      anchors: { box: '.pet-input' },
+      notes: [{ on: 'box', text: 'Any question about the repo or about Delamain, and what to do next.' }],
     },
     {
       id: 'passport',
@@ -44,13 +53,18 @@ export default {
       trigger: '.home-pass-open',
       lands: '.home-passport',
       go: ({ tap }) => tap('.home-pass-open'),
-      settle: '.home-passport',
+      settle: 'dialog.home-sheet[open] .home-size',
       clip: true,
-      caption: 'The passport: what the repo targets, with how each fact is known, and what it is made of.',
-      anchors: { passport: '.home-passport', targets: '.home-target', made: '.home-langs' },
+      caption:
+        'The passport opens over the page: what the repo targets, how each fact is known, and what it is made of.',
+      anchors: { passport: '.home-passport', targets: '.home-target', size: '.home-size', read: '.home-reading' },
       notes: [
-        { on: 'targets', text: 'Where it runs: tested in CI, declared in a file, or inferred from the layout.' },
-        { on: 'made', text: 'The languages, by share of the files.' },
+        {
+          on: 'targets',
+          text: 'Where it runs. A solid ring was declared in a file, a dashed one inferred, a green one tested in CI.',
+        },
+        { on: 'size', text: 'Files and lines per language, with or without comments.' },
+        { on: 'read', text: 'A model can read the repo more closely, for a price shown after.' },
       ],
     },
     {
@@ -63,16 +77,19 @@ export default {
     {
       id: 'ask',
       action: 'types a question and sends it',
-      trigger: '.home-input',
+      trigger: '.pet-input',
       go: async ({ page, tap, type }) => {
-        await tap('.home-input');
-        await type('.home-input', 'How do I start?');
+        await tap('.pet-input');
+        await type('.pet-input', 'How do I start?');
         await page.keyboard.press('Enter');
       },
-      settle: '.home-talk .home-said:nth-child(3)',
+      settle: '.pet-log .pet-you ~ .pet-say',
       clip: true,
       caption: 'The agent answers in the chat. It reads the repo and changes nothing.',
-      anchors: { you: '.home-talk .home-said:nth-child(2)', answer: '.home-talk .home-said:nth-child(3)' },
+      anchors: {
+        you: '.pet-log .pet-you',
+        answer: '.pet-log .pet-you ~ .pet-say',
+      },
       notes: [
         { on: 'you', text: 'The question of the owner.' },
         { on: 'answer', text: 'The answer. When it points at a view, a card under it opens that view.' },
@@ -81,26 +98,26 @@ export default {
     {
       id: 'new-chat',
       action: 'presses New chat',
-      trigger: '.home-new',
-      go: ({ tap }) => tap('.home-new'),
+      trigger: '.pet-new',
+      go: ({ tap }) => tap('.pet-new'),
       caption: 'New chat forgets the talk and starts again.',
     },
     {
       id: 'starter',
       action: 'picks a starter',
-      trigger: '.home-starter',
-      go: ({ tap }) => tap('.home-starter'),
-      settle: '.home-talk .home-said:nth-child(3)',
+      trigger: 'button.home-starter',
+      go: ({ tap }) => tap('button.home-starter'),
+      settle: '.pet-log .pet-you ~ .pet-say',
       caption: 'A starter is a question that is already written.',
     },
     {
-      id: 'tile',
-      action: 'presses the tile of Execution',
-      trigger: '.home-row .card[href="#map"]',
+      id: 'rail',
+      action: 'presses Execution in the activity bar',
+      trigger: '.activity a[href="#map"]',
       lands: '.lane',
-      go: ({ tap }) => tap('.home-row .card[href="#map"]'),
+      go: ({ tap }) => tap('.activity a[href="#map"]'),
       settle: '.lane',
-      caption: 'A tile opens its view. The Map shows the feature that runs.',
+      caption: 'The activity bar opens every view. The Map shows the feature that runs.',
     },
     {
       id: 'home-back',
@@ -124,11 +141,28 @@ export default {
       on: { 'web-mobile': PHONE },
       settle: ROW,
       clip: true,
-      caption: 'The repos that were opened. This one is open here; another one opens in its own Web UI.',
-      anchors: { list: '#repo-menu .repo-list', form: '#repo-menu .repo-open' },
+      caption: 'The repos that were opened, and a folder picker to open another.',
+      anchors: { list: '#repo-menu .repo-list', picker: '#repo-menu .repo-picker' },
       notes: [
         { on: 'list', text: 'Each repo with its folder, and whether its Web UI runs.' },
-        { on: 'form', text: 'The full path of any folder of a git repo opens that repo.' },
+        { on: 'picker', text: 'It starts next to this repo. A git repo is marked, with its own Open.' },
+      ],
+    },
+    {
+      id: 'repos-browse',
+      place: MENU,
+      action: 'opens a folder to see the folders in it',
+      trigger: '#repo-menu .repo-folder',
+      go: async ({ page, tap }) => {
+        await page.locator('#repo-menu .repo-folder').first().waitFor();
+        await tap('#repo-menu .repo-folder');
+      },
+      settle: '#repo-menu .repo-crumb[aria-current="location"][title$="notes"]',
+      caption: 'Each part of the path is a button; each folder opens into its own folders.',
+      anchors: { crumbs: '#repo-menu .repo-crumbs', folders: '#repo-menu .repo-folders' },
+      notes: [
+        { on: 'crumbs', text: 'The folder shown. Each part of the path goes back up to it.' },
+        { on: 'folders', text: 'Only folders, with the git repos marked.' },
       ],
     },
     {
@@ -136,8 +170,9 @@ export default {
       place: MENU,
       action: 'types a folder that does not exist, and presses Open',
       trigger: '#repo-menu .repo-open button',
-      go: async ({ tap, type }) => {
+      go: async ({ page, tap, type }) => {
         await tap('#repo-menu .repo-path');
+        await page.locator('#repo-menu .repo-path').fill('');
         await type('#repo-menu .repo-path', '/there/is/no/such/folder');
         await tap('#repo-menu .repo-open button');
       },
@@ -174,6 +209,23 @@ export default {
       caption: 'The same menu of the repos, from the command box.',
       anchors: { list: '#repo-menu .repo-list' },
       notes: [{ on: 'list', text: 'The repos that were opened.' }],
+    },
+    {
+      id: 'repos-hero',
+      place: MENU,
+      action: 'presses the name in the head of Home',
+      trigger: '.home-repo',
+      go: async ({ page, tap }) => {
+        await page.evaluate(() => document.querySelector('#repo-menu:popover-open')?.hidePopover());
+        await page.goto(`${new URL(page.url()).origin}/#home`);
+        await page.locator('.home-repo').waitFor();
+        await page.waitForTimeout(400);
+        await tap('.home-repo');
+      },
+      settle: ROW,
+      caption: 'The menu opens under the name that was pressed, not in a corner of the page.',
+      anchors: { name: '.home-repo', list: '#repo-menu .repo-list' },
+      notes: [{ on: 'list', text: 'Under the name, centred on it, kept on screen.' }],
     },
   ],
 };

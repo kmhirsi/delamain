@@ -16,16 +16,17 @@ export default {
     {
       id: 'asked',
       action: 'An agent asks for a permission',
-      caption: 'The question shows in three places at once.',
+      caption: 'The question shows in two places at once.',
       anchors: {
         bell: '#inbox-bell',
-        lead: '#lead',
         ticket: `${lane} .mini[data-n="14"]`,
         needs: '[data-filter="needs"]',
       },
       notes: [
-        { on: 'bell', text: 'The bell counts what waits. It also sounds, and can notify on the desktop.' },
-        { on: 'lead', text: 'The status bar says it on every view. A click goes to the Inbox.' },
+        {
+          on: 'bell',
+          text: 'The bell counts what waits, on every view. It also sounds, and can notify on the desktop.',
+        },
         { on: 'ticket', text: 'The ticket that asks turns amber on its lane.' },
         { on: 'needs', text: 'The filter that keeps only the features that wait for the owner.' },
       ],

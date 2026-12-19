@@ -81,6 +81,19 @@
     min-height: 2.75rem;
   }
 
+  .repo-folder,
+  .repo-small {
+    height: 2.5rem;
+  }
+
+  .repo-crumb {
+    height: 2rem;
+  }
+
+  .repo-folders {
+    height: 15rem;
+  }
+
   .repo-path,
   .repo-open button {
     height: 2.5rem;

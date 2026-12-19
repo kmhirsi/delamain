@@ -31,6 +31,10 @@
     {
       "match": "**/agent-test-dom.mjs",
       "reason": "Test DOM"
+    },
+    {
+      "match": "**/*.prototype.*",
+      "reason": "Throwaway design prototypes behind a URL flag, not the product"
     }
   ],
   "shown": [
@@ -96,6 +100,16 @@
       "match": "skills/ticket-swarm/webui/v2/**#.style.setProperty(",
       "kinds": ["inline"],
       "reason": "Passes a number known only at run time (a percent, a zoom, a count) into a custom property that the stylesheet reads; the rule itself stays in the stylesheet"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/shell/repo-menu.mjs#.style.inset =",
+      "kinds": ["inline"],
+      "reason": "Places the repo menu under the name that opened it, measured at run time"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/shell/jobs.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Places the activity rail tip beside the rail item it explains, measured at run time"
     },
     {
       "match": "skills/ticket-swarm/webui/v2/shell/branch-menu.mjs#.style.left =",
@@ -176,11 +190,6 @@
       "match": "skills/ticket-swarm/webui/v2/views/home/home.css#.home-hero h1 length",
       "kinds": ["literal"],
       "reason": "The one display heading of Home is tracked tight, a one-off"
-    },
-    {
-      "match": "skills/ticket-swarm/webui/v2/views/home/home.css#.home-who length",
-      "kinds": ["literal"],
-      "reason": "The byline under the Home hero is tracked open, a one-off"
     },
     {
       "match": "skills/ticket-swarm/webui/v2/views/design/design.css#.dz-nums i, .dz-step i length",

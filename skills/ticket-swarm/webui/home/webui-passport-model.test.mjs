@@ -45,6 +45,14 @@ function fakeRun(answer = ANSWER) {
   return { run, calls };
 }
 
+async function readUntil(url, tries) {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
+  const shown = await (await fetch(url)).json();
+  return shown.kind === 'Web app' || tries <= 1 ? shown : readUntil(url, tries - 1);
+}
+
 void test('the question carries every Passport field of the codebook and its rules', () => {
   const { prompt, schema, names } = passportQuestion();
 
@@ -70,8 +78,11 @@ void test('a model reading runs on tier2 and is kept with the commit it read', a
   const root = repo(t);
   const { run, calls } = fakeRun();
 
-  const reading = await modelPassportRun({ root, sha: 'abc', run });
+  const { id, done } = modelPassportRun({ root, sha: 'abc', run });
+  const reading = await done;
 
+  assert.match(id, /\S/u);
+  assert.equal(reading.runId, id);
   assert.equal(calls[0].model, 'tier2');
   assert.equal(typeof calls[0].schema, 'string');
   assert.equal(reading.sha, 'abc');
@@ -85,7 +96,7 @@ void test('a reading with no kind is a failure and keeps nothing', async (t) => 
   const root = repo(t);
   const { run } = fakeRun({ kind: '', evidence: {} });
 
-  await assert.rejects(modelPassportRun({ root, sha: 'abc', run }), /no passport/u);
+  await assert.rejects(modelPassportRun({ root, sha: 'abc', run }).done, /no passport/u);
   assert.equal(readModelPassport(root), null);
 });
 
@@ -148,9 +159,9 @@ void test('POST /passport/model reads the repo and GET /passport then shows the 
     headers: { 'content-type': 'application/json', origin: base },
     body: '{}',
   });
-  assert.equal(posted.status, 200);
-  assert.equal((await posted.json()).kind, 'Web app');
-  const shown = await (await fetch(`${base}/passport`)).json();
+  assert.equal(posted.status, 202);
+  assert.match((await posted.json()).id, /\S/u);
+  const shown = await readUntil(`${base}/passport`, 50);
   assert.equal(shown.kind, 'Web app');
   assert.equal(shown.model.fresh, true);
 });

@@ -241,8 +241,7 @@ const feet = async (page) => {
       }),
     ['.pf-work > .pf-main', '.pf-side-body'],
   );
-  const dock = await page.locator('.pf-dock').evaluate((el) => el.getBoundingClientRect().top);
-  return { dock, main, side };
+  return { main, side };
 };
 
 async function uiPart(t, url, height) {
@@ -258,7 +257,7 @@ async function uiPart(t, url, height) {
   return { height, ...(await feet(page)) };
 }
 
-test('the stage clips nothing: the mockup fits above Add a screen, and the foot of the stage and the side panel is above the dock', async (t) => {
+test('the stage clips nothing: the mockup fits above Add a screen, and the foot of the stage and the side panel can be scrolled into view', async (t) => {
   const { root, home } = places(t, 'clip');
   await seed(home, root);
   const { spawn } = fakeClaude([]);
@@ -266,11 +265,10 @@ test('the stage clips nothing: the mockup fits above Add a screen, and the foot 
   t.after(() => server.close());
   await server.loaded?.();
   const looks = await Promise.all([800, 900].map((height) => uiPart(t, server.url, height)));
-  for (const { height, dock, main, side } of looks) {
+  for (const { height, main, side } of looks) {
     assert.ok(main.fits, `at ${height}: the stage needs no scroll`);
     for (const [name, part] of Object.entries({ main, side })) {
       assert.ok(part.last <= part.bottom + 0.5, `at ${height}: the last thing in ${name} can be scrolled into view`);
-      assert.ok(part.bottom <= dock + 0.5, `at ${height}: ${name} ends above the dock`);
     }
   }
 });

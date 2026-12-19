@@ -116,9 +116,6 @@ test('the passport of a git repo: name, README paragraph, targets, files, histor
     ['devices', 'os', 'cpu', 'runtime', 'ships'],
   );
   assert.equal(passport.madeOf.files, 4);
-  assert.equal(passport.madeOf.commits, 1);
-  assert.equal(passport.madeOf.people, 1);
-  assert.match(passport.madeOf.since, /^\d{4}-\d{2}-\d{2}$/u);
   assert.equal(passport.madeOf.licence, 'MIT');
   assert.deepEqual(passport.madeOf.languages, [{ name: 'JavaScript', share: 1 }]);
   assert.equal(passport.support.level, 'supported');
@@ -137,8 +134,7 @@ test('a folder that is no git repo and has no manifest still has a passport', as
 
   assert.equal(passport.name, 'Thing', 'the setext title of the README');
   assert.equal(passport.about, 'A thing in C.');
-  assert.equal(passport.madeOf.commits, null);
-  assert.equal(passport.madeOf.people, null);
+  assert.equal(passport.madeOf.files, 4);
   assert.equal(passport.madeOf.licence, 'Apache-2.0');
   assert.deepEqual(passport.madeOf.languages, [{ name: 'C', share: 1 }]);
   assert.equal(passport.support.level, 'unsupported', 'no git repo');

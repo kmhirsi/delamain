@@ -11,9 +11,12 @@ import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { branchMenu, drawBranchButton, drawBranchNote } from './branch-menu.mjs';
 import { repoMenu } from './repo-menu.mjs';
+import { jobs, kick, onJobs, stopJob, watchJobs } from './jobs.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { parseHash } from './router.mjs';
+import { petUpdate } from './pet.mjs';
+import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
@@ -36,6 +39,8 @@ const navigation = () => ({
     location.hash = hash;
   },
   inspector: byId('inspector'),
+  jobs: { list: jobs, kick, on: onJobs, stop: stopJob },
+  planner,
   post,
   redraw: () => void renderView(),
 });
@@ -135,6 +140,7 @@ function renderBars() {
   byId('status-origin').title = originError ?? '';
   const first = lead(model);
   byId('lead').dataset.tone = first.tone;
+  byId('lead').hidden = first.tone !== 'red';
   byId('lead-text').textContent = first.text;
   const { share, usageName, provider: badgeText, ...texts } = statusTexts(model);
   for (const [name, text] of Object.entries(texts)) {
@@ -201,12 +207,14 @@ function changeRoute() {
   if (/^#\/?health\/quality(?:\?|$)/u.test(location.hash)) {
     history.replaceState(null, '', '#codebase?lens=quality');
   }
+  orbitRoute();
   state.route = parseHash(location.hash);
   state.focus = state.route.query.sel ?? null;
   stage.clear();
   byId('view').replaceChildren();
   byId('inspector').replaceChildren();
   byId('inspector').hidden = true;
+  orbitUpdate(state.model, navigation());
   markActivity();
   follow();
   void renderView();
@@ -232,6 +240,25 @@ function notice(text, tone, withOutput) {
   }
   box.append(el);
   setTimeout(close, withOutput ? 12_000 : 5000);
+}
+
+function jobToast({ head, stats, tone, href }) {
+  let box = document.querySelector('.toasts');
+  if (!box) {
+    box = h('div', { class: 'toasts', role: 'status' });
+    document.body.append(box);
+  }
+  const open = h('a', { href }, 'Open ›');
+  const el = h(
+    'div',
+    { class: 'toast toast-job', 'data-tone': tone },
+    h('p', {}, h('strong', {}, head), h('br'), h('span', {}, stats.join(' · '))),
+    open,
+  );
+  const close = () => el.remove();
+  open.addEventListener('click', close);
+  box.append(el);
+  setTimeout(close, 12_000);
 }
 
 const TAKEN = {
@@ -290,6 +317,7 @@ function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
   repoMenu(byId('repo-menu'));
+  watchJobs({ toast: jobToast });
   branchMenu(byId('branch-menu'), { head: () => state.model?.webui.head, changed: branchChanged });
   listenKeys({
     view: () => state.route.view,
@@ -334,9 +362,11 @@ function connect(key) {
     state.model = JSON.parse(e.data);
     stage.add(diffModel(prev, state.model), prev, state.model);
     alarm(state.model);
-    popQuestions(state.model, post, state.route);
     renderBars();
     renderPanel();
+    petUpdate(state.model);
+    orbitUpdate(state.model, navigation());
+    popQuestions(state.model, post, state.route, orbitTakes);
     void renderView();
     follow();
   });

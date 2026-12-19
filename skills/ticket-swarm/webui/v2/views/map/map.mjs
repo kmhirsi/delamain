@@ -3,7 +3,6 @@ import { h, icon } from '../../shell/dom.mjs';
 import { hiveBar } from '../../shell/hive.mjs';
 import { age, blockingFailOf, catchUpBanner, FILTERS, laneInfo, runsOf, STATES, ticketState } from './lanes.mjs';
 import { featureGraph, looseNodes } from './mini-graph.mjs';
-import { showOrchestrator } from '../inspector/inspector.mjs';
 import { issueUrl } from '../../shell/router.mjs';
 import { pickerState, providerPicker } from '../feature/provider-pick.mjs';
 import { featureRuns, modelsOf, providerTags } from '../../shell/provider-mark.mjs';
@@ -382,8 +381,4 @@ export function render(el, model, nav) {
   }
   view.draw = () => draw(el, model, nav);
   view.draw();
-  const chat = Number(nav.query?.chat) || null;
-  if (chat && model) {
-    showOrchestrator(chat, { model, nav });
-  }
 }
