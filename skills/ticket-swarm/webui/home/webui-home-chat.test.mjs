@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { answerLine, checkShow, SERVER, SHOWN, TOOL } from '../../mcp/home-mcp.mjs';
 import { homeChat, homeChatRoute, homeMessage, VIEW_GUIDE } from './webui-home-chat.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const SESSION = '0b7c2c1e-5a51-4c58-9d0a-1f2e3d4c5b6a';
 const PASSPORT = {
@@ -20,7 +21,7 @@ const PASSPORT = {
 
 function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-home-chat-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeLater(root));
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ repo: 'o/r', swarm: {} }));
   writeFileSync(path.join(root, 'README.md'), '# Widget\n\nA tool for widgets.\n');
