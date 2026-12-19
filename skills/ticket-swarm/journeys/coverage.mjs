@@ -44,7 +44,7 @@ export const COVERAGE = [
       shown('Chat box: ask Delamain about the repo or what to do next', 'home/ask'),
       shown('New chat', 'home/new-chat'),
       shown('Starter questions', 'home/starter'),
-      shown('Status row: one tile for each view', 'home/tile'),
+      shown('Repo menu: a folder picker that marks the git repos', 'home/repos-browse'),
       shown('Repo menu: open another folder, with the reason when it is not a repo', 'home/repos-open'),
       shown('Command box: Switch repo', 'home/repos-command'),
       gap('Repo menu: stop another running repo', 'Needs a second repo running; the demo server knows only one.'),
@@ -111,7 +111,6 @@ export const COVERAGE = [
       shown('A round that failed the review, with its finding', 'inspect/timeline'),
       shown('Actions: Retry, Debug, Ask for a split, Hold, Test files at once', 'inspect/actions'),
       shown('Transcripts tab', 'inspect/transcripts'),
-      shown('Orchestrator tab', 'inspect/orchestrator'),
       shown('A ticket that landed in one round', 'inspect/done'),
       gap('Brief tab: the text, acceptance, test seam, blockers; edit before the start', GITHUB),
       gap('Diff tab', BRANCH),
@@ -126,9 +125,19 @@ export const COVERAGE = [
     area: 'Orchestrator',
     place: 'orchestrator',
     features: [
-      shown('The orchestrator panel: status, log, chat dock', 'steer/orchestrator'),
+      shown(
+        'The orbit: the orb of each orchestrator with its agents around it, an amber ring on a stuck agent',
+        'orbit/ring',
+      ),
+      shown('The question peek by an orb, with its answers', 'orbit/answer'),
+      shown('The read-only card of an agent of the orbit', 'orbit/agent'),
+      shown(
+        'The orchestrator window of a feature that has none running: its status and settings',
+        'steer/orchestrator',
+      ),
+      shown('The orchestrator window: its feed, its crew and the box to write in', 'orbit/window'),
+      shown('Write to a live orchestrator', 'orbit/write'),
       shown('Settings: Auto merge, Demonstrator, Optimizer', 'steer/settings'),
-      gap('A live orchestrator: its feed, its questions and the chat', AGENT),
     ],
   },
   {

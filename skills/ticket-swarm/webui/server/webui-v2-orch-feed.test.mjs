@@ -136,19 +136,12 @@ async function open(t, { chats = true, closed = false, viewport = DESKTOP } = {}
   page.setDefaultTimeout(8e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(`${server.url.replace(/\/$/u, '')}/#feature/312`);
+  await page.goto(`${server.url.replace(/\/$/u, '')}/#feature/312?tab=orch`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  await page
-    .getByRole(closed ? 'link' : 'button', { name: /Orchestrator/u })
-    .filter({ visible: true })
-    .first()
-    .click();
-  const inspector = page.locator('#inspector');
+  const inspector = page.locator('.orbit-win[data-key="312"]');
   await inspector.waitFor({ state: 'visible' });
-  const tab = inspector.getByRole('tab', { name: /Orchestrator #312/u });
-  await tab.waitFor({ state: 'visible' });
   await inspector.locator(LINK_316).first().waitFor({ state: 'visible' });
-  return { page, inspector, tab, errors };
+  return { page, inspector, errors };
 }
 
 const filter = (inspector, name) => {
@@ -202,7 +195,6 @@ void test('the link of an action row opens the node of its ticket', OPTIONS, asy
   const { page, inspector, errors } = await open(t);
   await inspector.locator(LINK_316).first().click();
   await page.waitForFunction(() => location.hash === '#feature/312?sel=316');
-  await inspector.getByText('Feature graph: ticket nodes and edges', { exact: false }).first().waitFor();
   assert.deepEqual(errors, []);
 });
 
@@ -226,13 +218,22 @@ void test('after the parent is closed the tab still opens and shows the feed', O
   assert.deepEqual(errors, []);
 });
 
-void test('on a phone the tabs are at the top of the sheet', OPTIONS, async (t) => {
-  const { inspector, tab, errors } = await open(t, { viewport: PHONE });
+void test('on a phone the window is a sheet at the bottom, its head above the feed', OPTIONS, async (t) => {
+  const { inspector, errors } = await open(t, { viewport: PHONE });
   const sheet = await inspector.boundingBox();
-  const at = await tab.boundingBox();
   assert.ok(sheet.width >= PHONE.width - 2, `the sheet is ${sheet.width} px wide`);
-  assert.ok(at.y - sheet.y >= -1 && at.y - sheet.y <= 64, `the tabs are ${at.y - sheet.y} px below the top`);
+  assert.ok(sheet.y + sheet.height >= PHONE.height - 2, 'the sheet rests on the bottom edge');
+  const head = await inspector.locator('.orbit-win-top').boundingBox();
   const first = await inspector.getByText('$0.50', { exact: false }).first().boundingBox();
-  assert.ok(at.y + at.height <= first.y + 1, 'the tabs are above the feed');
+  assert.ok(head.y + head.height <= first.y + 1, 'the head is above the feed');
+  assert.deepEqual(errors, []);
+});
+
+void test('the head of the window and the chip of the feed say the same of the orchestrator', OPTIONS, async (t) => {
+  const { inspector, errors } = await open(t);
+  const chip = (await inspector.locator('.orch-status').first().innerText()).trim();
+  assert.ok(chip.length > 0, 'the chip says something');
+  const title = await inspector.locator('.orbit-win-title small').first().innerText();
+  assert.ok(title.includes(chip), `the head says "${title}", the chip "${chip}"`);
   assert.deepEqual(errors, []);
 });

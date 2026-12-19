@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { cheapRun } from '../../health/index.mjs';
+import { startRun } from '../codebase/webui-codebase-runs.mjs';
 
 export const MODEL = 'tier2';
 const CODEBOOK = path.join(import.meta.dirname, 'passport-codebook.md');
@@ -65,36 +66,79 @@ const running = new Map();
 export function modelPassportRun({ root, sha, run = cheapRun }) {
   const key = path.resolve(root);
   if (!running.has(key)) {
-    running.set(
-      key,
-      readOnce({ root, sha, run }).finally(() => running.delete(key)),
-    );
+    const record = startRun(root, {
+      kind: 'passport',
+      mode: readModelPassport(root) ? 'update' : 'first',
+      model: MODEL,
+    });
+    const done = readOnce({ root, sha, run, record }).finally(() => running.delete(key));
+    running.set(key, { id: record.id, done });
   }
   return running.get(key);
 }
 
-async function readOnce({ root, sha, run }) {
-  const { prompt, schema, names } = passportQuestion();
-  const out = await run({
-    root,
-    prompt,
-    schema: JSON.stringify(schema),
-    model: MODEL,
-    timeoutMs: TIMEOUT_MS,
-  });
-  if (out.status === 'fail' || typeof out.kind !== 'string' || !out.kind.trim()) {
-    throw new Error(`The model gave no passport. ${out.detail ?? ''}`.trim());
+async function readOnce({ root, sha, run, record }) {
+  const started = Date.now();
+  try {
+    record.step('read');
+    const { prompt, schema, names } = passportQuestion();
+    record.step('agent');
+    const out = await run({
+      root,
+      prompt,
+      schema: JSON.stringify(schema),
+      model: MODEL,
+      timeoutMs: TIMEOUT_MS,
+      onOut: record.onOut,
+      signal: record.signal,
+    });
+    record.step('check');
+    if (record.signal.aborted) {
+      throw new Error('Stopped.');
+    }
+    if (out.status === 'fail' || typeof out.kind !== 'string' || !out.kind.trim()) {
+      throw new Error(`The model gave no passport. ${out.detail ?? ''}`.trim());
+    }
+    record.step('save');
+    const answer = Object.fromEntries(names.map((name) => [name, out[name]]));
+    const ended = record.end('done', { costUsd: out.costUsd ?? 0 });
+    const reading = {
+      sha,
+      model: MODEL,
+      costUsd: out.costUsd ?? 0,
+      ranAt: out.at,
+      durationMs: Date.now() - started,
+      tokens: ended.tokens ?? tokensOf(out.usage),
+      files: ended.files ?? 0,
+      tools: out.tools ?? {},
+      runId: record.id,
+      answer,
+      evidence: out.evidence ?? {},
+    };
+    const file = readingPath(root);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(`${file}.tmp`, `${JSON.stringify(reading, null, 2)}\n`);
+    renameSync(`${file}.tmp`, file);
+    return reading;
+  } catch (error) {
+    const stop = record.signal.aborted;
+    record.end(stop ? 'stopped' : 'failed', { error: stop ? 'Stopped.' : error.message });
+    throw error;
   }
-  const answer = Object.fromEntries(names.map((name) => [name, out[name]]));
-  const reading = { sha, model: MODEL, costUsd: out.costUsd ?? 0, ranAt: out.at, answer, evidence: out.evidence ?? {} };
-  const file = readingPath(root);
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(`${file}.tmp`, `${JSON.stringify(reading, null, 2)}\n`);
-  renameSync(`${file}.tmp`, file);
-  return reading;
+}
+
+const n = (value) => (Number.isFinite(value) ? value : 0);
+
+function tokensOf(usage) {
+  if (!usage || typeof usage !== 'object') {
+    return null;
+  }
+  return { input: n(usage.input) + n(usage.cacheRead) + n(usage.cacheWrite), output: n(usage.output) };
 }
 
 const listOf = (value) => (Array.isArray(value) ? value : [value]).filter((one) => typeof one === 'string' && one);
+
+const same = (a, b) => a.length === b.length && a.every((one) => b.includes(one));
 
 export function withModel(passport, reading, head) {
   if (!reading) {
@@ -113,6 +157,15 @@ export function withModel(passport, reading, head) {
     .map((id) => (read.has(id) ? rowOf(id) : passport.targets.find((row) => row.id === id)))
     .filter((row) => row && row.values.length > 0);
   const about = typeof answer.about === 'string' && answer.about.trim();
+  const valuesOf = (id) => (passport.targets.find((row) => row.id === id)?.values ?? []).map((one) => one.value);
+  const changes = [
+    ...(answer.kind && answer.kind !== passport.kind
+      ? [{ label: 'Kind', script: [passport.kind], model: [answer.kind] }]
+      : []),
+    ...[...read]
+      .map((id) => ({ label: rowOf(id).label, script: valuesOf(id), model: listOf(answer[id]) }))
+      .filter((one) => !same(one.script, one.model)),
+  ];
   return {
     ...passport,
     kind: answer.kind || passport.kind,
@@ -125,6 +178,12 @@ export function withModel(passport, reading, head) {
       sha: reading.sha,
       fresh: head !== null && reading.sha === head,
       scriptKind: passport.kind,
+      durationMs: reading.durationMs ?? null,
+      tokens: reading.tokens ?? null,
+      files: reading.files ?? null,
+      tools: reading.tools ?? {},
+      runId: reading.runId ?? null,
+      changes,
     },
   };
 }

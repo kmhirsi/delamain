@@ -100,7 +100,7 @@ function resetTime(text, now) {
 
 export function parseUsageText(text, now = Date.now()) {
   const unifiedWindows = {};
-  const lines = /^Current (?<name>[^:\n]+): (?<pct>\d+)% used · resets (?<at>[^\n(]+)/gmu;
+  const lines = /^Current (?<name>[^:\n]+): (?<pct>\d+)% used(?: · [^·\n]*?)*? · resets (?<at>[^\n(]+)/gmu;
   for (const { groups: g } of String(text).matchAll(lines)) {
     const ms = resetTime(g.at, now);
     unifiedWindows[g.name.trim()] = {

@@ -110,7 +110,8 @@
 }
 
 .plan .lookup,
-.plan .accept-all {
+.plan .accept-all,
+.pet-working {
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -735,6 +736,7 @@
   font-size: var(--text-small);
 }
 
+.home-head,
 .plan-session > header,
 .mockup-open header {
   display: flex;

@@ -38,7 +38,16 @@ function derive(panel) {
   return { chats, live, busy, mode, status, started, queued: own?.queued ?? 0 };
 }
 
-const scroller = (panel) => panel.el.closest?.('#inspector') ?? null;
+export function orchStatus(parent, model) {
+  const own = model?.webui?.orchestrators?.find((o) => o.parent === parent) ?? null;
+  const data = panels.get(parent)?.data ?? null;
+  if (!own && !data) {
+    return null;
+  }
+  return derive({ data, own, chats: Boolean(model?.webui?.chats) }).status;
+}
+
+const scroller = (panel) => panel.el.closest?.('#inspector, [data-scroll]') ?? null;
 
 const gapOf = (el) => el.scrollHeight - el.scrollTop - el.clientHeight;
 

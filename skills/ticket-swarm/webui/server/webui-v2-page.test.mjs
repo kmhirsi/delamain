@@ -190,7 +190,7 @@ void test('each view module renders its name into the element', OPTIONS, async (
       stream.close();
       const el = document.createElement('div');
       document.body.append(el);
-      const nav = new Proxy(Function.prototype, { get: () => Function.prototype });
+      const nav = new Proxy(() => {}, { get: (_, key) => (key === 'then' ? undefined : nav) });
       await render(el, model, nav);
       const shown = el.textContent;
       el.remove();

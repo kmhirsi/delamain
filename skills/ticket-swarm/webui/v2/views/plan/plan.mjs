@@ -7,7 +7,7 @@ import { index } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits, switcher, ticketView } from './plan-ticket.mjs';
 import { mockupsStep } from './plan-mockups.mjs';
-import { planFrame } from './plan-frame.mjs';
+import { planDock, planFrame } from './plan-frame.mjs';
 import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
 import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
@@ -628,6 +628,17 @@ async function loadCompare() {
   redraw();
 }
 
+function askFocus(text = null) {
+  state.nav?.planner?.open();
+  setTimeout(() => {
+    const box = document.querySelector('#plan-ask');
+    if (box && text !== null) {
+      box.value = text;
+    }
+    box?.focus();
+  }, 50);
+}
+
 function frameActions(data) {
   const base = mockupActions(data);
   if (state.history && state.histRev && state.histData && state.histData.at !== data.rev) {
@@ -639,7 +650,7 @@ function frameActions(data) {
   };
   return {
     ...base,
-    ui: { ...ui, other: () => setTimeout(() => document.querySelector('#plan-ask')?.focus(), 50) },
+    ui: { ...ui, other: () => askFocus() },
     part: state.part,
     sub: state.sub,
     side: state.side,
@@ -700,7 +711,7 @@ function frameActions(data) {
       const text = state.askText.trim();
       if (!text) {
         mine({ note: 'Say in the ask bar what the new take tries, then Branch.' });
-        setTimeout(() => document.querySelector('#plan-ask')?.focus(), 50);
+        askFocus();
         return;
       }
       Object.assign(state, { askText: '', note: '' });
@@ -749,13 +760,7 @@ function frameActions(data) {
     },
     prefill: (screen, text) => {
       mine({ askText: text, screen });
-      setTimeout(() => {
-        const box = document.querySelector('#plan-ask');
-        if (box) {
-          box.value = text;
-          box.focus();
-        }
-      }, 50);
+      askFocus(text);
     },
     create: () => {
       if (signedAll(data)) {
@@ -779,6 +784,8 @@ function framed(data) {
 
 function parts() {
   const { data, key } = state;
+  const fx = key && data?.decisions && framed(data) ? frameActions(data) : null;
+  state.nav?.planner?.set(fx ? { title: titleOf(data), ...planDock(data, fx) } : null);
   if (!data) {
     return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Reading the plan sessions.')];
   }
@@ -797,7 +804,7 @@ function parts() {
     return [index(ui, data.sessions ?? [])];
   }
   if (data.decisions && framed(data)) {
-    return [planFrame(data, frameActions(data))];
+    return [planFrame(data, fx)];
   }
   if (data.decisions && currentStep(ui, data) === 'review') {
     return [mockupsStep(data, mockupActions(data))];

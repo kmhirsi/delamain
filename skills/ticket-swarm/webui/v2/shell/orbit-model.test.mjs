@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  chatRoute,
+  crewSpots,
+  doingOf,
+  familiesOf,
+  lapAt,
+  ORBIT,
+  orbitSpots,
+  orbitTracks,
+  parentOf,
+  peekAt,
+  swingAt,
+  tailOf,
+  windowBeside,
+  WINDOW,
+} from './orbit-model.mjs';
+
+const screen = { w: 1600, h: 1000 };
+const centre = (spot) => ({ x: spot.x + ORBIT.orb / 2, y: spot.y + ORBIT.orb / 2 });
+
+const crewRadius = (spot) => Math.hypot(spot.x - 10, spot.y - 10);
+
+const lookOfTest = (ticket) => (ticket.state === 'need' ? 'needs' : 'progress');
+
+test('parentOf reads the parent from a run key', () => {
+  assert.equal(parentOf('p12'), 12);
+  assert.equal(parentOf('p12-catchup'), 12);
+  assert.equal(parentOf('x12'), null);
+  assert.equal(parentOf(undefined), null);
+});
+
+test('the orbit puts every orchestrator on a ring around the agent orb, facing the screen', () => {
+  const pet = { x: 1500, y: 880 };
+  const spots = orbitSpots(pet, 3, screen);
+  assert.equal(spots.length, 3);
+  const c = { x: pet.x + 32, y: pet.y + 32 };
+  for (const spot of spots) {
+    const at = centre(spot);
+    assert.ok(Math.abs(Math.hypot(at.x - c.x, at.y - c.y) - ORBIT.r) < 2);
+    assert.ok(at.x < c.x + 20, 'a corner orb sends its orbit toward the middle');
+    assert.equal(spot.ring, 0);
+  }
+});
+
+test('an orbit that fills its ring starts a wider one, and shows them all', () => {
+  const spots = orbitSpots({ x: 700, y: 500 }, 12, screen);
+  assert.equal(spots.length, 12);
+  assert.ok(spots.some((s) => s.ring === 1));
+  assert.ok(spots.filter((s) => s.ring === 0).length <= 5);
+});
+
+test('no orbit spot leaves the screen, at any point of the sweep', () => {
+  for (const swing of [-1, 0, 1]) {
+    for (const spot of orbitSpots({ x: 8, y: 48 }, 9, screen, swing)) {
+      assert.ok(spot.x >= 8 && spot.x <= screen.w - ORBIT.orb - 8);
+      assert.ok(spot.y >= 48 && spot.y <= screen.h - ORBIT.orb - 8);
+    }
+  }
+});
+
+test('the crew sits on a small ring over its orchestrator, first ones on top', () => {
+  const [one] = crewSpots(1);
+  assert.deepEqual(one, { x: 10, y: -26 });
+  const three = crewSpots(3);
+  assert.equal(three.length, 3);
+  assert.ok(three[0].x < three[1].x && three[1].x < three[2].x);
+  assert.equal(new Set(crewSpots(12).map((s) => `${s.x},${s.y}`)).size, 12);
+});
+
+test('families group the agents under their orchestrator, with the stuck ones amber and the questions', () => {
+  const model = {
+    features: [
+      {
+        n: 12,
+        title: 'Auth',
+        tickets: [
+          { n: 31, title: 'Login', state: 'need' },
+          { n: 32, title: 'Logout' },
+        ],
+      },
+    ],
+    hive: {
+      orchestrators: [
+        { parent: 12, state: 'turn', model: 'opus', costUsd: 1.2 },
+        { parent: 14, state: 'idle', model: 'sonnet' },
+      ],
+      agents: [
+        { key: 'p12', ticket: 31, role: 'coder', model: 'sonnet' },
+        { key: 'p12-catchup', ticket: 32, role: 'tester', model: 'haiku' },
+        { key: 'p14', ticket: 40, role: 'reviewer' },
+      ],
+    },
+    inbox: [
+      { id: 'b', key: 'p12', popup: true, at: '2', answers: [{ label: 'Yes' }] },
+      { id: 'a', key: 'p12', popup: true, at: '1', answers: [{ label: 'No' }] },
+      { id: 'c', key: 'p12', popup: true, at: '0', answers: [] },
+      { id: 'd', key: 'p12', at: '0', answers: [{ label: 'Retry' }] },
+    ],
+  };
+  const [twelve, fourteen] = familiesOf(model, lookOfTest);
+  assert.equal(twelve.title, 'Auth');
+  assert.deepEqual(
+    twelve.crew.map((c) => [c.role, c.title, c.state, c.amber]),
+    [
+      ['coder', 'Login', 'needs', true],
+      ['tester', 'Logout', 'progress', false],
+    ],
+  );
+  assert.equal(twelve.amber, true);
+  assert.deepEqual(
+    twelve.asks.map((a) => a.id),
+    ['a', 'b'],
+  );
+  assert.deepEqual(
+    fourteen.crew.map((c) => [c.role, c.state, c.amber]),
+    [['reviewer', null, false]],
+  );
+  assert.equal(fourteen.title, null);
+  assert.deepEqual(familiesOf({}), []);
+});
+
+test('a window opens beside its orchestrator orb, and its tail points at the orb', () => {
+  const orb = { x: 300, y: 400 };
+  const box = windowBeside(orb, WINDOW, screen);
+  assert.equal(box.x, orb.x + ORBIT.orb + 10);
+  assert.deepEqual(tailOf(box, orb), { side: 'left', y: Math.min(box.h - 20, Math.max(20, orb.y + 20 - box.y)) });
+  const right = { x: 1500, y: 400 };
+  const left = windowBeside(right, WINDOW, screen);
+  assert.equal(left.x + left.w, right.x - 10);
+  assert.equal(tailOf(left, right).side, 'right');
+});
+
+test('a peek card sits beside the orb and stays above the status bar', () => {
+  assert.deepEqual(peekAt({ x: 100, y: 300 }, { w: 260, h: 200 }, screen), { x: 152, y: 280 });
+  const near = peekAt({ x: 1500, y: 960 }, { w: 260, h: 200 }, screen);
+  assert.equal(near.x, 1500 - 12 - 260);
+  assert.equal(near.y, screen.h - 200 - 32);
+});
+
+test('doingOf says what an agent is busy with in plain words', () => {
+  assert.equal(doingOf({ tool: { name: 'Edit', target: 'src/a.ts' } }), 'Using Edit on src/a.ts');
+  assert.equal(doingOf({ tool: { name: 'Bash' } }), 'Using Bash');
+  assert.equal(doingOf({}), 'Thinking');
+  assert.equal(doingOf({ lockWait: { name: 'browser' } }), 'Waiting in the browser queue');
+  assert.equal(doingOf({ lockWait: { name: 'tests' } }), 'Waiting in the test queue');
+});
+
+test('an orchestrator chat link opens its window and leaves the page it was on', () => {
+  assert.deepEqual(chatRoute('#feature/12?tab=orch'), { parent: 12, hash: '#feature/12' });
+  assert.deepEqual(chatRoute('#feature/12?sel=3&tab=orch'), { parent: 12, hash: '#feature/12?sel=3' });
+  assert.deepEqual(chatRoute('#map?chat=7'), { parent: 7, hash: '#map' });
+  assert.equal(chatRoute('#feature/12?sel=3'), null);
+  assert.equal(chatRoute('#plan'), null);
+});
+
+test('the orbs sweep along their ring and never leave the screen, at any point of the sweep', () => {
+  for (const pet of [
+    { x: 1500, y: 880 },
+    { x: 700, y: 500 },
+  ]) {
+    const at = (swing) => orbitSpots(pet, 3, screen, swing);
+    const c = { x: pet.x + 32, y: pet.y + 32 };
+    for (const swing of [-1, -0.5, 0, 0.5, 1]) {
+      for (const spot of at(swing)) {
+        const mid = centre(spot);
+        assert.ok(Math.abs(Math.hypot(mid.x - c.x, mid.y - c.y) - ORBIT.r) < 2, 'an orb leaves its track');
+      }
+    }
+    assert.notDeepEqual(at(-1), at(1));
+  }
+});
+
+test('the swing runs from -1 to 1 and back, and the lap turns once round', () => {
+  assert.equal(swingAt(0), 0);
+  assert.ok(swingAt(10) > 0.99 && swingAt(30) < -0.99);
+  assert.equal(lapAt(0), 0);
+  assert.ok(lapAt(15) > 3 && lapAt(15) < 3.3);
+  assert.ok(lapAt(1000) < 2 * Math.PI);
+});
+
+test('each ring has a track that holds all its orbs along the whole sweep', () => {
+  const pet = { x: 700, y: 500 };
+  const tracks = orbitTracks(pet, 12, screen);
+  assert.equal(tracks.length, new Set(orbitSpots(pet, 12, screen).map((s) => s.ring)).size);
+  for (const track of tracks) {
+    assert.match(track.d, /^M -?\d+ -?\d+ A \d+ \d+ 0 [01] 1 -?\d+ -?\d+$/u);
+  }
+  assert.deepEqual(orbitTracks(pet, 0, screen), []);
+});
+
+test('the crew turns round its orchestrator, a lap keeps the ring', () => {
+  const still = crewSpots(3);
+  const turned = crewSpots(3, Math.PI / 2);
+  assert.notDeepEqual(still, turned);
+  assert.deepEqual(crewSpots(3, 2 * Math.PI), still);
+  for (const spot of turned) {
+    assert.ok(Math.abs(crewRadius(spot) - ORBIT.crew) < 1.5);
+  }
+});

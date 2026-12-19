@@ -8,7 +8,8 @@ register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
 const { assetCard, colourFixes, screenFacts, swipe, uiFocus, uiHead, uiKind, uiStage, versionState } =
   await import('./plan-ui.mjs');
-const { planFrame } = await import('./plan-frame.mjs');
+const { planDock, planFrame } = await import('./plan-frame.mjs');
+const dockOf = (s, fx) => planDock(s, fx).el;
 const { nextThings, subRows } = await import('./plan-rail.mjs');
 
 class El {
@@ -311,14 +312,14 @@ test('screenFacts: place, size and theme, the tickets that name it, and its chec
 
 test('planFrame UI: the ask bar talks to the designer about the version shown, and sends it as from', () => {
   const sent = [];
-  const frame = planFrame(session(), { part: 'ui', askSend: (...a) => sent.push(a) });
+  const frame = dockOf(session(), { part: 'ui', askSend: (...a) => sent.push(a) });
   const ask = item(frame, 'ask');
   assert.match(ask.attrs.get('aria-label'), /Send to the designer: Home with the shelf · v3/);
   all(frame)
     .find((el) => el.tag === 'form')
     .on.submit({ preventDefault() {} });
   assert.deepEqual(sent, [['ui', 'home', 3]]);
-  assert.ok(items(frame).includes('screen-facts'));
+  assert.ok(items(planFrame(session(), { part: 'ui' })).includes('screen-facts'));
 });
 
 test('the rail: Screens counts the views, Components asks for its own mockups, Next goes to the screen', () => {
@@ -370,12 +371,12 @@ test('uiStage Assets: each asset is a card with its thumbnail, its name, what us
 });
 
 test('planFrame UI: the dock shows the designer turns of the screen in focus, never the planner', () => {
-  const frame = planFrame(session(), { part: 'ui' });
+  const frame = dockOf(session(), { part: 'ui' });
   const head = item(frame, 'designer-turns');
   assert.match(head.textContent, /Home with the shelf with the designer · 1 turn · \$0\.12/u);
   assert.match(frame.textContent, /Make the shelf denser/u);
   assert.equal(item(frame, 'read-thread'), undefined);
-  const none = planFrame(session({ mockupChat: [{ screen: 'edit', version: 2, ask: 'Other screen' }] }), {
+  const none = dockOf(session({ mockupChat: [{ screen: 'edit', version: 2, ask: 'Other screen' }] }), {
     part: 'ui',
   });
   assert.match(item(none, 'designer-turns').textContent, /with the designer · No designer turn yet/u);

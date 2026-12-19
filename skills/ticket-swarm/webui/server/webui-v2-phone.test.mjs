@@ -7,6 +7,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { eventWords } from '../v2/shell/status.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const HERE = import.meta.dirname;
@@ -132,7 +133,7 @@ void test('the status bar shows the last event and Ctrl J opens the raw log', OP
   );
   const { lastEvent } = model.status;
   assert.ok(lastEvent, 'the fixture has a last event');
-  await page.getByRole('contentinfo').getByText(lastEvent.text, { exact: false }).waitFor();
+  await page.getByRole('contentinfo').getByText(eventWords(lastEvent.text), { exact: false }).waitFor();
   const line = model.run.events.at(-1).text;
   const panel = page.getByRole('region', { name: 'Panel' });
   assert.equal(await panel.isVisible(), false, 'the Panel is closed by default');

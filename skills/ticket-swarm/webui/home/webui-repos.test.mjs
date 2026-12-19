@@ -12,6 +12,7 @@ import {
   forgetRepo,
   hereRoute,
   isAlive,
+  listFolders,
   listRepos,
   noteRepo,
   openRepo,
@@ -234,4 +235,36 @@ void test('a server that does not answer for its folder is not asked, and a serv
   );
   assert.deepEqual(asked, [5002]);
   assert.equal(readRepos(home).length, 1, 'a server that is still up stays in the list');
+});
+
+void test('the folder picker starts next to the repo, marks git repos and hides dot folders', (t) => {
+  const { base, one, home } = world(t, ['one', 'two', '.hidden']);
+  mkdirSync(path.join(one, '.git'));
+  writeFileSync(path.join(base, 'file.txt'), 'not a folder');
+  const listed = listFolders({ root: one, home });
+  assert.equal(listed.dir, base);
+  assert.equal(listed.parent, path.dirname(base));
+  assert.deepEqual(
+    listed.folders.map((f) => [f.name, f.repo]),
+    [
+      ['home', false],
+      ['one', true],
+      ['two', false],
+    ],
+  );
+  assert.equal(listed.more, 0);
+  assert.equal(listFolders({ root: one, home }, one).dir, one);
+});
+
+void test('the folder picker refuses a relative path and a folder that is not there', (t) => {
+  const { base, one, home } = world(t);
+  assert.throws(() => listFolders({ root: one, home }, 'relative/path'), ActionError);
+  assert.throws(() => listFolders({ root: one, home }, path.join(base, 'gone')), /There is no folder at/u);
+});
+
+void test('at the top of a disk the picker has no parent and names the other disks', () => {
+  const top = path.parse(process.cwd()).root;
+  const listed = listFolders({ root: process.cwd(), home: top }, top);
+  assert.equal(listed.parent, null);
+  assert.ok(listed.roots.length > 0);
 });

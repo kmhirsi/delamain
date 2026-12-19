@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { guard, reply } from '../server/webui-http.mjs';
 import { onTree } from '../server/webui-tree.mjs';
@@ -74,6 +74,7 @@ const LANGUAGES = {
   sb3: 'Scratch',
 };
 const LANGUAGE_MAX = 5;
+const CACHE_VERSION = 2;
 
 function textOf(root, file) {
   try {
@@ -83,7 +84,7 @@ function textOf(root, file) {
   }
 }
 
-const gitOut = (root, args) =>
+export const gitOut = (root, args) =>
   new Promise((resolve) => {
     if (!existsSync(path.join(root, '.git'))) {
       resolve(null);
@@ -206,13 +207,18 @@ function headerOf(exts) {
   return exts.has('m') || exts.has('mm') ? 'Objective-C' : 'C';
 }
 
-export function languagesOf(files, { most = LANGUAGE_MAX } = {}) {
+export function namerOf(files) {
   const exts = new Set(files.map(extOf));
   const node = files.some((file) => /^(?:package|deno)\.json$|^tsconfig[\w.-]*\.json$/u.test(path.basename(file)));
   const named = { ...LANGUAGES, h: headerOf(exts), ts: node ? 'TypeScript' : undefined };
+  return (file) => named[extOf(file)];
+}
+
+export function languagesOf(files, { most = LANGUAGE_MAX } = {}) {
+  const nameOfFile = namerOf(files);
   const counts = new Map();
   for (const file of files) {
-    const name = named[extOf(file)];
+    const name = nameOfFile(file);
     if (name) {
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
@@ -246,27 +252,15 @@ function jsonOf(root, file) {
   }
 }
 
-async function gitFacts(root) {
+export async function filesOf(root) {
   const listed = await gitOut(root, ['ls-files']);
-  if (listed === null) {
-    return { git: false, files: walkedFiles(root), commits: null, people: null, since: null };
-  }
-  const [count, people, first] = await Promise.all([
-    gitOut(root, ['rev-list', '--count', 'HEAD']),
-    gitOut(root, ['shortlog', '-sn', '--no-merges', 'HEAD']),
-    gitOut(root, ['log', '--reverse', '--format=%cs', '--max-parents=0', 'HEAD']),
-  ]);
-  return {
-    git: true,
-    files: listed.split('\n').filter(Boolean),
-    commits: count === null ? null : Number(count.trim()) || null,
-    people: people === null ? null : people.split('\n').filter((line) => line.trim()).length || null,
-    since: first?.split('\n')[0]?.trim() || null,
-  };
+  return listed === null
+    ? { git: false, files: walkedFiles(root) }
+    : { git: true, files: listed.split('\n').filter(Boolean) };
 }
 
 export async function passportOf(root, { home = root } = {}) {
-  const { git, files, commits, people, since } = await gitFacts(root);
+  const { git, files } = await filesOf(root);
   const known = new Set(files);
   const manifest =
     known.has('package.json') || existsSync(path.join(root, 'package.json')) ? jsonOf(root, 'package.json') : null;
@@ -285,16 +279,115 @@ export async function passportOf(root, { home = root } = {}) {
     madeOf: {
       languages: languagesOf(files),
       files: files.length,
-      commits,
-      people,
-      since,
       licence: licenceOf(root, known, manifest),
     },
     support: supportOf({ languages: languagesOf(files, { most: Infinity }), git }),
   };
 }
 
-export const headOf = async (root) => (await gitOut(root, ['rev-parse', 'HEAD']))?.trim() ?? null;
+function gitDirOf(root) {
+  const dot = path.join(root, '.git');
+  if (!statSync(dot).isFile()) {
+    return dot;
+  }
+  const pointer = /gitdir:\s*(?<dir>.+)/u.exec(readFileSync(dot, 'utf8'))?.groups.dir.trim();
+  return pointer ? path.resolve(root, pointer) : null;
+}
+
+function refOf(gitDir, ref) {
+  const commonFile = path.join(gitDir, 'commondir');
+  const common = existsSync(commonFile) ? path.resolve(gitDir, readFileSync(commonFile, 'utf8').trim()) : gitDir;
+  for (const dir of [gitDir, common]) {
+    const file = path.join(dir, ref);
+    if (existsSync(file)) {
+      return readFileSync(file, 'utf8').trim();
+    }
+  }
+  const packed = existsSync(path.join(common, 'packed-refs'))
+    ? readFileSync(path.join(common, 'packed-refs'), 'utf8')
+    : '';
+  return (
+    packed
+      .split(/\r?\n/u)
+      .find((line) => line.endsWith(` ${ref}`))
+      ?.split(' ')[0] ?? null
+  );
+}
+
+export function headFast(root) {
+  try {
+    const gitDir = gitDirOf(root);
+    if (!gitDir) {
+      return null;
+    }
+    const head = readFileSync(path.join(gitDir, 'HEAD'), 'utf8').trim();
+    const ref = /^ref:\s*(?<ref>.+)$/u.exec(head)?.groups.ref;
+    const sha = ref ? refOf(gitDir, ref) : head;
+    return /^[\da-f]{40,64}$/u.test(sha ?? '') ? sha : null;
+  } catch {
+    return null;
+  }
+}
+
+export const headOf = async (root) => headFast(root) ?? (await gitOut(root, ['rev-parse', 'HEAD']))?.trim() ?? null;
+
+function stampOf(root) {
+  const top = (() => {
+    try {
+      return readdirSync(root);
+    } catch {
+      return [];
+    }
+  })();
+  const named = new Set([...READMES, ...LICENCES, 'package.json']);
+  return top
+    .filter((name) => named.has(name))
+    .toSorted()
+    .map((name) => {
+      try {
+        return `${name}:${statSync(path.join(root, name)).mtimeMs}`;
+      } catch {
+        return name;
+      }
+    })
+    .join('|');
+}
+
+const cacheFile = (root, name) => path.join(root, '.claude', 'swarm', name);
+
+export function readCache(root, name, key) {
+  try {
+    const kept = JSON.parse(readFileSync(cacheFile(root, name), 'utf8'));
+    return kept?.version === CACHE_VERSION && kept.key === key ? kept.value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCache(root, name, key, value) {
+  try {
+    const file = cacheFile(root, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(`${file}.tmp`, `${JSON.stringify({ version: CACHE_VERSION, key, value })}\n`);
+    renameSync(`${file}.tmp`, file);
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+async function keptPassport(root, at) {
+  const key = at === null ? null : `${at}:${stampOf(root)}`;
+  const cached = key && readCache(root, 'passport.json', key);
+  if (cached) {
+    return cached;
+  }
+  const passport = await passportOf(root);
+  if (key) {
+    writeCache(root, 'passport.json', key, passport);
+  }
+  return passport;
+}
 
 export function passportRoute({ root, head = () => headOf(root) }) {
   let kept = null;
@@ -314,7 +407,7 @@ export function passportRoute({ root, head = () => headOf(root) }) {
       }
       const at = await head();
       if (!kept || kept.at !== at || at === null) {
-        kept = { at, passport: passportOf(root) };
+        kept = { at, passport: keptPassport(root, at) };
       }
       reply(res, 200, withModel(await kept.passport, readModelPassport(root), at));
     } catch (error) {
@@ -330,8 +423,9 @@ export function passportModelRoute({ root, head = () => headOf(root), run }) {
     try {
       guard(req, `http://127.0.0.1:${req.socket.localPort}`);
       const at = await head();
-      const reading = await modelPassportRun({ root, sha: at, run });
-      reply(res, 200, withModel(await passportOf(root), reading, at));
+      const { id, done } = modelPassportRun({ root, sha: at, run });
+      done.catch(() => null);
+      reply(res, 202, { id });
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

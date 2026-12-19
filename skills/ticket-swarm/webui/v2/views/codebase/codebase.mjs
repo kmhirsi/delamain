@@ -33,6 +33,7 @@ import { h, icon, s } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
 import { branchPill, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const STEP = 1.25;
@@ -452,6 +453,24 @@ function panelSlot(snapshot) {
     }
   };
   return { el, show };
+}
+
+const SEEN_FILES = 40;
+
+function seeArchitecture(snapshot, place, query) {
+  const where = place ? [place.part, place.area].filter(Boolean).join(' / ') : 'the whole repo';
+  const inside = filesIn(snapshot, place).map((file) => file.path);
+  const files = [...new Set([query.file, ...inside].filter(Boolean))].slice(0, SEEN_FILES);
+  const lens = query.lens ? `Lens: ${query.lens}` : null;
+  petSees('codebase', {
+    title: `Architecture: ${query.file ?? where}`,
+    lines: [
+      `The owner looks at ${where} on the architecture map.`,
+      lens,
+      query.file ? `Open file: ${query.file}` : null,
+    ].filter(Boolean),
+    files,
+  });
 }
 
 function panelTarget(query, place) {
@@ -921,6 +940,7 @@ ${lang}`;
       ...(draft && narrow.matches ? [draft.box] : []),
     );
     side.show(panelTarget(route.query, place));
+    seeArchitecture(snapshot, place, route.query);
     if (!sized()) {
       return;
     }

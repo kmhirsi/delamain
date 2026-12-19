@@ -595,7 +595,10 @@ void test(
     const tab = inspector.getByRole('tab', { name: /^UI check/u });
     await tab.waitFor();
     assert.equal((await tab.innerText()).replaceAll(/\s+/gu, ' ').trim(), 'UI check 2');
-    assert.ok((await tabNames(inspector)).includes('Orchestrator #312'), 'the feed tab stays');
+    assert.ok(
+      !(await tabNames(inspector)).some((name) => name.startsWith('Orchestrator')),
+      'the orchestrator talks in its own window',
+    );
     assert.deepEqual(errors, []);
   },
 );
