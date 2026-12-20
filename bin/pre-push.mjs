@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { affectedTests } from '../skills/ticket-swarm/runner/merge/affected.mjs';
@@ -8,6 +9,8 @@ export const BUDGET_SECONDS = 300;
 export const OUT_OF_TIME = 3;
 export const MOST_FILES = 100;
 
+export const CORE = JSON.parse(readFileSync(new URL('core-tests.json', import.meta.url), 'utf8'));
+
 const UNIT = /^(?:bin|skills)\/.*\.test\.mjs$/u;
 const E2E = /\.e2e\.test\.mjs$/u;
 
@@ -16,7 +19,7 @@ export function budgetFrom(env) {
   return /^[1-9]\d*$/u.test(raw) ? Number(raw) : BUDGET_SECONDS;
 }
 
-export function planOf(changed, affected = affectedTests) {
+export function planOf(changed, affected = affectedTests, core = CORE) {
   let found;
   try {
     found = affected(process.cwd(), changed);
@@ -24,16 +27,23 @@ export function planOf(changed, affected = affectedTests) {
     found = { full: 'the affected tests could not be told' };
   }
   if (found.full) {
-    return { args: [], why: `every unit test runs: ${found.full}` };
+    return { args: ['--first', ...core], why: `every unit test runs, the core ones first: ${found.full}` };
   }
   const files = found.files.filter((f) => UNIT.test(f) && !E2E.test(f));
   if (files.length === 0) {
     return { args: null, why: 'no unit test is affected by this push' };
   }
   if (files.length > MOST_FILES) {
-    return { args: [], why: `every unit test runs: ${files.length} test files are affected` };
+    return {
+      args: ['--first', ...core, ...files],
+      why: `${files.length} test files are affected: the core and affected ones run first, then the rest`,
+    };
   }
-  return { args: ['--only', ...files], why: `${files.length} unit test file${files.length === 1 ? '' : 's'} affected` };
+  const chosen = [...new Set([...core, ...files])];
+  return {
+    args: ['--only', ...chosen],
+    why: `${files.length} affected unit test file${files.length === 1 ? '' : 's'}, and ${core.length} core ones`,
+  };
 }
 
 export function prePush({

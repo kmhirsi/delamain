@@ -22,9 +22,9 @@ const MOVED = [
     .split(/\s+/u)
     .map((name) => `${name}.mjs`),
   'pipeline.schema.json',
-  ...`backup decisions deps drain gates guard.e2e history.e2e land merge optimizer-apply optimizer-loop.e2e optimizer
-  pause peers pipeline-copy.e2e pipeline-ladder.e2e pipeline-profiles.e2e pipeline-stages.e2e pipeline-work.e2e pipeline
-  review run-provider.e2e stale`
+  ...`backup decisions.e2e deps drain gates guard.e2e history.e2e land merge.e2e optimizer-apply optimizer-loop.e2e optimizer
+  pause peers.e2e pipeline-copy.e2e pipeline-ladder.e2e pipeline-profiles.e2e pipeline-stages.e2e pipeline-work.e2e pipeline.e2e
+  review run-provider.e2e stale.e2e`
     .split(/\s+/u)
     .map((name) => `${name}.test.mjs`),
 ];
