@@ -269,8 +269,10 @@ function fillFiles(box, el) {
   refused.hidden = !filesAsked.error;
   refused.textContent = filesAsked.error ?? '';
   const gates = gatesOf(el.model);
-  warn.hidden = gates * eff <= cpus;
-  warn.textContent = warn.hidden ? '' : `${gates} × ${eff} files > ${cpus} CPUs: tests will slow each other`;
+  warn.hidden = gates * eff <= cpus * 2;
+  warn.textContent = warn.hidden
+    ? ''
+    : `${gates} × ${eff} files > ${cpus * 2} slots (2 per CPU): tests will slow each other`;
 }
 
 function cell(className, { mark, head, line }) {
