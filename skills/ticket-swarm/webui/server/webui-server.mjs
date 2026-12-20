@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, statSync, watch } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, statSync, watch } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
@@ -188,8 +189,10 @@ function streams(root, makeCache, orch, clock = null) {
     parents.set(key, model.webui.parent);
     return model;
   };
+  const built = new Map();
   const send = (client, texts = buildMessages([client], build)) => {
     const text = texts.get(client.key);
+    built.set(client.key, text);
     if (text !== client.sent) {
       client.sent = text;
       client.res.write(`data: ${text}\n\n`);
@@ -208,8 +211,12 @@ function streams(root, makeCache, orch, clock = null) {
       send(client, texts);
     }
   };
-  const schedule = () => {
+  const tick = () => {
     timer ??= setTimeout(flush, Math.max(50, last + PUSH_MS - Date.now()));
+  };
+  const schedule = () => {
+    built.clear();
+    tick();
   };
   cache = makeCache(schedule);
   const add = (res, key, chat) => {
@@ -217,12 +224,24 @@ function streams(root, makeCache, orch, clock = null) {
     const client = { res, key, chat, sent: '', chatSent: '' };
     clients.add(client);
     res.on('close', () => clients.delete(client));
-    send(client);
+    if (built.has(key)) {
+      send(client, built);
+      tick();
+    } else {
+      send(client);
+    }
+  };
+  const warm = () => {
+    if (!built.has(undefined)) {
+      try {
+        built.set(undefined, JSON.stringify(build(undefined)));
+      } catch {}
+    }
   };
   const publish = publisher(clients, cache);
   const close = () => clearTimeout(timer);
   const boards = () => cache.features.items() ?? [];
-  return { add, schedule, ...turns(orch, { clients, schedule, boards }), publish, cache, close };
+  return { add, warm, schedule, tick, ...turns(orch, { clients, schedule, boards }), publish, cache, close };
 }
 
 const STATIC = staticFiles(WEBUI);
@@ -245,15 +264,35 @@ function preloadLinks() {
   return preloads;
 }
 
+const FOREVER = 'public, max-age=31536000, immutable';
+
+export function v2Version(dir = V2) {
+  const hash = createHash('sha256');
+  const shared = Object.values(FILES).map(([name]) => path.resolve(WEBUI, name));
+  const own = readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name));
+  for (const file of [...own, ...shared]) {
+    const stat = statSync(file, { throwIfNoEntry: false });
+    hash.update(`${file}:${stat?.mtimeMs}:${stat?.size}\n`);
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
+export function versioned(html, version) {
+  return html.replaceAll(/(?<=(?:href|src)=")\/(?!\/)/gu, `/@${version}/`);
+}
+
 function withPreloads(entry) {
+  const version = v2Version();
   const html = entry.body
     .toString('utf8')
     .replace('    <script type="module"', `${preloadLinks()}    <script type="module"`);
-  const body = Buffer.from(html);
-  return { ...entry, body, etag: `${entry.etag.slice(0, -1)}-p"` };
+  const body = Buffer.from(versioned(html, version));
+  return { ...entry, body, etag: `${entry.etag.slice(0, -1)}-${version}"` };
 }
 
-function serveFile(req, res, [file, type]) {
+function serveFile(req, res, [file, type, version]) {
   const full = path.resolve(WEBUI, file);
   let entry = STATIC.get(full);
   if (!entry) {
@@ -263,7 +302,7 @@ function serveFile(req, res, [file, type]) {
   if (path.basename(full) === 'index.html') {
     entry = withPreloads(entry);
   }
-  const headers = { 'content-type': type, 'cache-control': 'no-cache', etag: entry.etag };
+  const headers = { 'content-type': type, 'cache-control': version ? FOREVER : 'no-cache', etag: entry.etag };
   if (req.headers['if-none-match']?.split(/\s*,\s*/u).includes(entry.etag)) {
     res.writeHead(304, headers).end();
     return;
@@ -280,13 +319,15 @@ function v2File(pathname) {
   const file = path.resolve(V2, name.groups.name || 'shell/index.html');
   const type = V2_TYPES[path.extname(file)];
   const inside = file.startsWith(`${V2}${path.sep}`);
-  return inside && type && statSync(file, { throwIfNoEntry: false })?.isFile() ? [file, type] : null;
+  const found = inside && type && statSync(file, { throwIfNoEntry: false })?.isFile();
+  return found ? [file, type] : null;
 }
 
-function serveAsset(req, res, pathname) {
+function serveAsset(req, res, url) {
+  const { version, pathname } = /^(?:\/@(?<version>[0-9a-f]{12}))?(?<pathname>\/.*)$/u.exec(url).groups;
   const found = Object.hasOwn(FILES, pathname) ? FILES[pathname] : v2File(pathname);
   if (found) {
-    serveFile(req, res, found);
+    serveFile(req, res, [...found.slice(0, 2), version]);
   } else {
     res.writeHead(404).end();
   }
@@ -391,7 +432,7 @@ export async function startServer({ root, port, ...options }) {
     for (const c of [...timed, cache.health, cache.origin]) {
       void c.refresh(false);
     }
-    hub.schedule();
+    hub.tick();
   }, GIT_MS);
   const follow = setInterval(hub.follow, FOLLOW_MS);
   const close = async () => {
@@ -404,6 +445,7 @@ export async function startServer({ root, port, ...options }) {
     await Promise.all([cache.close(), chat.close(), swept]);
     await dropTrees(root);
   };
+  void loaded.then(() => setImmediate(hub.warm));
   const done = async () => {
     await loaded;
   };
