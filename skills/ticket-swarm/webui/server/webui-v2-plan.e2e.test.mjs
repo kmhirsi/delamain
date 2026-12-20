@@ -365,21 +365,17 @@ void test(
   },
 );
 
-void test('the Planner window opens on Ask the planner and not by itself', OPTIONS, async (t) => {
+void test('the Planner chat sits beside the draft and Ask the planner focuses its box', OPTIONS, async (t) => {
   const { page, errors } = await open(t, { unsigned: true });
-  const planner = page.getByRole('dialog', { name: 'Planner' });
-  await page.locator('.orbit-member[data-key="plan"]').waitFor();
-  assert.equal(await planner.count(), 0, 'no window covers the draft');
-  await page.locator('[data-item="ask-open"]').click();
+  const planner = page.getByRole('complementary', { name: 'Planner' });
   await planner.waitFor();
+  assert.equal(await page.locator('.orbit-member[data-key="plan"]').count(), 0, 'no Planner orb in the orbit');
+  assert.equal(await planner.locator('[data-pet-slot]').count(), 1, 'the pet lands on the Planner head');
+  await page.locator('[data-item="ask-open"]').click();
   await eventually(
     () => page.evaluate(() => document.activeElement?.id === 'plan-ask'),
     'the question box has the focus',
   );
-  await planner.getByRole('button', { name: 'Close Planner' }).click();
-  await page.reload();
-  await page.locator('.orbit-member[data-key="plan"]').waitFor();
-  assert.equal(await planner.count(), 0, 'the window stays closed after a reload');
   assert.deepEqual(errors, []);
 });
 
@@ -585,10 +581,7 @@ const changeBox = (page) =>
     .first();
 
 const plannerOf = async (page) => {
-  const planner = page.getByRole('dialog', { name: 'Planner' });
-  if ((await planner.count()) === 0) {
-    await page.locator('[data-item="ask-open"]').click();
-  }
+  const planner = page.getByRole('complementary', { name: 'Planner' });
   await planner.waitFor();
   return planner;
 };

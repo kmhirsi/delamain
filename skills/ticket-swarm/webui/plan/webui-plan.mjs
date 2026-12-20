@@ -1,6 +1,6 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { listFiles, readJson, knownUnits } from '../../runner/interface-files.mjs';
@@ -296,6 +296,33 @@ export function listSessions({ home = homedir(), root } = {}) {
     .map((name) => loadSession({ home, id: name.slice(0, -'.json'.length) }))
     .filter((s) => s && (repo === null || s.root === repo))
     .toSorted((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+}
+
+const trashOf = (home, id) => path.join(plansDir(home), 'trash', path.basename(fileOf(home, id)));
+
+function moveSession(from, to, missing) {
+  if (!existsSync(from)) {
+    throw new PlanError(404, missing);
+  }
+  if (existsSync(to)) {
+    throw new PlanError(409, 'A session with this name is already there.');
+  }
+  mkdirSync(path.dirname(to), { recursive: true });
+  renameSync(from, to);
+}
+
+export function trashSession({ home = homedir(), id }) {
+  const file = fileOf(home, id);
+  if (running.has(file)) {
+    throw new PlanError(409, 'Claude writes the next round: wait for it.');
+  }
+  moveSession(file, trashOf(home, id), 'No such session.');
+  return { id, trashed: true };
+}
+
+export function untrashSession({ home = homedir(), id }) {
+  moveSession(trashOf(home, id), fileOf(home, id), 'No such session in the trash.');
+  return { id, trashed: false };
 }
 
 function mustLoad(home, id) {

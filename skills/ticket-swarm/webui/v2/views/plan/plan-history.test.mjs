@@ -370,7 +370,7 @@ test('planFrame: the ask bar of the History asks the planner about the revision 
   const box = item(open, 'ask');
   assert.equal(box.attrs.get('placeholder'), 'Ask what changed between r4 and now, or what a restore would undo');
   assert.match(open.textContent, /@ r4/u);
-  assert.match(item(open, 'ask-send').textContent, /Send to the planner/u);
+  assert.equal(item(open, 'ask-send').attrs.get('aria-label'), 'Send to the planner');
   const form = all(open).find((el) => el.tag === 'form');
   form.on.submit({ preventDefault() {} });
   assert.deepEqual(sent, [['history', 4, undefined]]);
