@@ -233,6 +233,9 @@ async function toLane(page) {
 }
 
 async function toInbox(page) {
+  await Promise.all(
+    (await page.locator('.orbit-win .orbit-close').filter({ visible: true }).all()).map((close) => close.click()),
+  );
   await go(page, '#inbox');
   await page.locator('.inbox').first().waitFor({ state: 'visible' });
 }
