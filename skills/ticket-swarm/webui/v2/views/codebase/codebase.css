@@ -87,8 +87,8 @@
   margin-left: var(--space-2);
 }
 
-.home-tile-line,
-.cb-scope {
+.cb-scope,
+.orbit-win-title small {
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-small);

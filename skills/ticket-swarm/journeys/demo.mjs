@@ -259,6 +259,10 @@ const BOARDS = {
     parent: parent('In progress'),
     children: [building(tokens), building(toggle), ready(remember, 'Backlog')],
   },
+  orbit: {
+    parent: parent('In progress'),
+    children: [building(tokens), building(toggle), ready(remember, 'Backlog')],
+  },
   paused: {
     parent: parent('In progress'),
     children: [building(tokens), building(toggle), ready(remember, 'Backlog')],
@@ -603,6 +607,35 @@ function runOf(board) {
   return { key: `p${board.parent.n}`, base: board.parent.base, tickets: Object.fromEntries(tickets) };
 }
 
+function orchestratorFiles() {
+  const orbitId = 'orbit-chat';
+  const stream = `.claude/swarm/orch/p${FEATURE}-${orbitId}.jsonl`;
+  const said = (minutes, text) => ({
+    type: 'assistant',
+    session_id: orbitId,
+    timestamp: ago(minutes),
+    message: { role: 'assistant', content: [{ type: 'text', text }], stop_reason: 'end_turn' },
+  });
+  return {
+    [path.join('orch', 'settings.json')]: JSON.stringify({ chats: true }),
+    [path.join('orch', `p${FEATURE}.json`)]: JSON.stringify({
+      parent: FEATURE,
+      pid: process.pid,
+      sessionId: orbitId,
+      stream,
+      startedAt: ago(40),
+      model: 'opus',
+      mode: 'orch',
+    }),
+    [path.join('orch', `p${FEATURE}-${orbitId}.jsonl`)]: [
+      said(30, 'The theme tokens (#13) and the settings switch (#14) are both building. #15 waits for them.'),
+      said(2, 'The design has no dark value for the colour of the links, so I asked which one #13 uses.'),
+    ]
+      .map((line) => `${JSON.stringify(line)}\n`)
+      .join(''),
+  };
+}
+
 export function swarmOf(name, boards) {
   const files = {};
   const runs = boards.filter((board) => board.children.some((child) => child.history));
@@ -639,6 +672,10 @@ export function swarmOf(name, boards) {
   if (name === 'question') {
     files[path.join('ask', `${QUESTION.id}.json`)] = JSON.stringify({ ...QUESTION.request, since: ago(3) });
   }
+  if (name === 'orbit') {
+    Object.assign(files, orchestratorFiles());
+    files[path.join('ask', `${QUESTION.id}.json`)] = JSON.stringify({ ...QUESTION.request, since: ago(1) });
+  }
   if (name === 'paused') {
     const pause = { mode: 'soft', until: null, reason: 'paused by the owner', by: 'user', t: ago(5) };
     files[`p${FEATURE}.pause.json`] = JSON.stringify(pause);
@@ -651,6 +688,7 @@ export function swarmOf(name, boards) {
 
 export const SCENES = [
   'empty',
+  'orbit',
   'asking',
   'draft',
   'loose',

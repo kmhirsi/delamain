@@ -30,6 +30,7 @@ export default {
   story: 'Read the rules of the interface',
   about: 'The brand and the rules of the UI: the mark, the colours, the type, the components, the words and the files.',
   scene: 'tour',
+  self: true,
   start: 'ui',
   steps: [
     {

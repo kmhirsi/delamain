@@ -16,9 +16,13 @@ Each reel is a journey of the Web UI on the demo repo, recorded by `skills/ticke
 
 ![From an idea to a merged feature](docs/reels/idea-to-merge.webp)
 
-**Steer a run.** Pause or drain, change the slots, talk to the orchestrator, and pick the Provider while the agents work.
+**Steer a run.** Pause or drain, change the slots and the gates, and pick the Provider while the agents work.
 
 ![Steer a run](docs/reels/steer.webp)
+
+**The orbit.** Each orchestrator is an orb that circles the pet, with its agents around it as small orbs and an amber ring on one that is stuck. A question appears beside its orb with the answers to press, and a click on the orb opens its window to read the feed and write to it.
+
+![The orbit of the orchestrators](docs/reels/orbit.webp)
 
 | Start from Home                                                                    | Repo health for agents                                                    |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |

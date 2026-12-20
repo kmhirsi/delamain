@@ -24,7 +24,7 @@ Things found while the journey stories (`skills/ticket-swarm/journeys/`) pressed
 
 ## Layout
 
-- [x] **The orchestrator chat form is cramped:** the Permission select is cut to "Accept e…" and the Model select wraps its text. Where: orchestrator chat, `.chat` header. Fixed: the header and bar wrap and the selects shrink (`steer/chat-start`).
+- [x] **The orchestrator chat form is cramped:** the Permission select is cut to "Accept e…" and the Model select wraps its text. Where: orchestrator chat, `.chat` header. Fixed: the header and bar wrap and the selects shrink (a journey of the orchestrator window).
 - [x] **The agent settings open on the Limits tab, but the Provider select is on the Prompt tab.** Easy to miss. Fixed: the Limits tab starts with a note and a button to the Prompt tab, where the Provider select is.
 - [x] **The Pause menu card overlaps its arrow's "no change" label.** Where: Design map. Fixed: a way label moves to the nearest point of its curve that no card covers.
 - [x] **A stray "null" line** at the bottom of the Design stories rail. Fixed: an empty list adds no node (it wrote the text "null").

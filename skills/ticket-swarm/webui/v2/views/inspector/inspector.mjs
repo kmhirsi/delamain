@@ -1,9 +1,7 @@
 import { branchBox, branchesOf } from './branches.mjs';
 import { sourcePending } from '../../shell/pending.mjs';
-import { openChat } from './chat.mjs';
 import { h } from '../../shell/dom.mjs';
 import { ladderRail } from './ladder-rail.mjs';
-import { orchPanel } from './orch-tab.mjs';
 import { modelsOf, providerTag } from '../../shell/provider-mark.mjs';
 import { pips, stateMark, tierName } from '../../shell/marks.mjs';
 import { agentsOf, isHuman, lookOf, placeLinks } from '../feature/node.mjs';
@@ -146,7 +144,6 @@ export function showTicket(ticket, { feature, model, nav }) {
   ]);
   const old = aside.querySelector(':scope > .ticket');
   aside.hidden = false;
-  const orch = chosenTab() === 'Orchestrator' ? orchPanel(feature.n, model, nav.post, nav) : null;
   if (old?.dataset.seen === seen || old?.querySelector('details[open]')) {
     return;
   }
@@ -165,7 +162,6 @@ export function showTicket(ticket, { feature, model, nav }) {
     feature: feature.n,
     redraw: nav.redraw,
     post: nav.post,
-    orch: () => orch ?? orchPanel(feature.n, model, nav.post, nav),
     models: modelsOf(model, key),
   };
   const el = h('div', { class: 'ticket', 'data-n': ticket.n, 'data-seen': seen }, head, ...ticketTabs(ticket, at));
@@ -173,42 +169,4 @@ export function showTicket(ticket, { feature, model, nav }) {
   if (focus) {
     el.querySelector(`[data-act="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
-}
-
-function chatButton(parent, model, nav) {
-  if (!model.features?.some((f) => f.n === parent)) {
-    return null;
-  }
-  const el = h('button', { type: 'button', class: 'ghost' }, 'Chat');
-  el.addEventListener('click', () => openChat(nav, parent));
-  return el;
-}
-
-export function showOrchestrator(parent, { model, nav }) {
-  const aside = nav.inspector;
-  if (aside.querySelector(':scope > .chat')) {
-    return;
-  }
-  aside.hidden = false;
-  const panel = orchPanel(parent, model, nav.post, nav);
-  if (aside.querySelector(':scope > .orch')?.dataset.n === String(parent)) {
-    return;
-  }
-  const head = h(
-    'header',
-    { class: 'insp-head' },
-    h(
-      'div',
-      { class: 'insp-line' },
-      h('h2', {}, `Orchestrator of #${parent}`),
-      h('span', { class: 'grow' }),
-      chatButton(parent, model, nav),
-      closeButton(parent, nav),
-    ),
-  );
-  const tab = h('button', { type: 'button', role: 'tab', 'aria-selected': 'true' }, `Orchestrator #${parent}`);
-  const bar = h('div', { class: 'tabs', role: 'tablist' }, tab);
-  aside.replaceChildren(
-    h('div', { class: 'orch', 'data-n': parent }, h('div', { class: 'orch-top' }, head, bar), panel),
-  );
 }

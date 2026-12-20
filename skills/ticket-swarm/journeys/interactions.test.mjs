@@ -39,8 +39,8 @@ test('a surface is told by its classes, what a panel shows and the words of a he
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['dialog', 'command-box'] }), 'dialog.command-box');
   assert.equal(surfaceKey({ tag: 'dialog', cls: ['ask'], title: 'Debug #14 Dark mode' }), 'dialog.ask "Debug"');
   assert.equal(
-    surfaceKey({ tag: 'aside', id: 'inspector', shows: { tag: 'div', cls: ['orch'] } }),
-    'aside#inspector › .orch',
+    surfaceKey({ tag: 'aside', id: 'inspector', shows: { tag: 'div', cls: ['ticket'] } }),
+    'aside#inspector › .ticket',
   );
   assert.equal(surfaceKey({ tag: 'details', cls: [], summary: '3 checks' }), 'details "# checks"');
 });

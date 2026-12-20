@@ -78,6 +78,25 @@ void test('parseUsageText reads each window of the /usage text', () => {
   assert.equal(overLimit(u, 95, now).window, 'session');
 });
 
+void test('parseUsageText reads the windows that say how far into them we are', () => {
+  const now = new Date(2026, 11, 19, 11, 34).getTime();
+  const text = [
+    'Current session: 16% used · 2h 56m of 5h · resets Dec 19, 2:30pm (Europe/Zurich)',
+    'Current week (all models): 74% used · day 3 of 7 · resets Dec 24, 1am (Europe/Zurich)',
+    'Current week (Fable): 13% used · resets Dec 24, 1am (Europe/Zurich)',
+  ].join('\n');
+  const u = parseUsageText(text, now);
+  assert.deepEqual(
+    Object.entries(u.unifiedWindows).map(([name, w]) => [name, w.utilization]),
+    [
+      ['session', 0.16],
+      ['week (all models)', 0.74],
+      ['week (Fable)', 0.13],
+    ],
+  );
+  assert.equal(u.unifiedWindows.session.resetsAt * 1000, new Date(2026, 11, 19, 14, 30).getTime());
+});
+
 void test('parseUsageText puts a December reset read in January in the next year', () => {
   const now = new Date(2027, 0, 2).getTime();
   const u = parseUsageText('Current week: 50% used · resets Jan 5, 2pm (X)', now);

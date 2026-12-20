@@ -25,6 +25,9 @@ import { drawProviderMenu } from '../../shell/provider-menu.mjs';
 import { providerTag } from '../../shell/provider-mark.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { repoMenu } from '../../shell/repo-menu.mjs';
+import { place } from '../../shell/drag.mjs';
+import { crewSpots } from '../../shell/orbit-model.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { stampOf } from '../../shell/stamps.mjs';
 import { drawUsagePanel } from '../../shell/usage-panel.mjs';
@@ -536,22 +539,44 @@ function trayPictures() {
   return [trayOf(model), trayOf({ inbox: [], shipped: [], hive: {} })];
 }
 
+const okAnswer = (body) => ({ ok: true, json: () => Promise.resolve(body) });
+
 function repoPictures() {
   const repos = [
     { name: 'delamain', root: 'C:\\Users\\Khalil\\Documents\\repos\\delamain', current: true, running: true },
     { name: 'tracker', root: 'C:\\Users\\Khalil\\Documents\\repos\\tracker', current: false, running: true },
     { name: 'notes', root: 'C:\\Users\\Khalil\\Documents\\repos\\notes', current: false, running: false },
   ];
-  const ask = (url) =>
-    Promise.resolve(
-      url === '/repos'
-        ? { ok: true, json: () => Promise.resolve({ repos }) }
-        : { ok: false, json: () => Promise.resolve({ error: 'There is no git repo in that folder.' }) },
-    );
+  const dir = 'C:\\Users\\Khalil\\Documents\\repos';
+  const folders = {
+    dir,
+    parent: 'C:\\Users\\Khalil\\Documents',
+    repo: false,
+    roots: ['C:\\', 'D:\\'],
+    more: 0,
+    folders: [
+      { name: 'delamain', path: `${dir}\\delamain`, repo: true },
+      { name: 'notes', path: `${dir}\\notes`, repo: true },
+      { name: 'scratch', path: `${dir}\\scratch`, repo: false },
+      { name: 'tracker', path: `${dir}\\tracker`, repo: true },
+    ],
+  };
+  const ask = (url) => {
+    if (url === '/repos') {
+      return Promise.resolve(okAnswer({ repos }));
+    }
+    if (url.startsWith('/repos/folders')) {
+      return Promise.resolve(okAnswer(folders));
+    }
+    return Promise.resolve({
+      ok: false,
+      json: () => Promise.resolve({ error: 'There is no git repo in that folder.' }),
+    });
+  };
   const menu = (refuse) => {
     const el = h('div', { class: 'popover ui-repo-pop' });
-    const { draw } = repoMenu(el, { ask, go() {} });
-    void draw().then(() => {
+    const { draw, browse } = repoMenu(el, { ask, go() {} });
+    void Promise.all([draw(), browse()]).then(() => {
       if (refuse) {
         el.querySelector('.repo-path').value = 'C:\\no\\repo';
         el.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
@@ -633,6 +658,95 @@ function providerPictures() {
     modelsSource: 'defaults',
   };
   return [providerMenuOf([claude, antigravity], 'claude'), providerMenuOf([claude, turbo], 'antigravity')];
+}
+
+const CREW = [
+  { role: 'coder', model: 'sonnet', ticket: 315 },
+  { role: 'tester', model: 'haiku', ticket: 315 },
+  { role: 'reviewer', model: 'opus', ticket: 316, amber: true },
+];
+
+function orbitMember(key, label, face, { badge = false, minis = [] } = {}) {
+  const spots = crewSpots(minis.length);
+  return h(
+    'div',
+    { class: 'orbit-member ui-orbit-member' },
+    h(
+      'button',
+      { type: 'button', class: 'orbit-orb', 'aria-label': label },
+      h('span', { class: 'orbit-disc' }, face),
+      h('span', { class: 'orbit-badge', hidden: !badge }),
+    ),
+    ...minis.map((agent, i) => {
+      const el = h(
+        'button',
+        { type: 'button', class: 'orbit-mini', 'data-amber': agent.amber ? '' : null, 'aria-label': agent.role },
+        orb({ model: agent.model, role: agent.role, size: 14, idle: true }),
+      );
+      place(el, { mx: spots[i].x, my: spots[i].y });
+      return el;
+    }),
+    h('span', { class: 'orbit-label' }, h('b', {}, key)),
+  );
+}
+
+function orbitPictures() {
+  const orchestrator = orbitMember(
+    '#312',
+    'Orchestrator #312',
+    orb({ model: 'opus', role: 'orchestrator', size: 26, idle: true }),
+    { badge: true, minis: CREW },
+  );
+  const planner = orbitMember(
+    'Planner',
+    'Planner',
+    orb({ model: 'opus', role: 'agent', size: 26, idle: true, pattern: 'listening' }),
+  );
+  const ask = h(
+    'div',
+    { class: 'orbit-peek ui-orbit-peek', 'data-kind': 'ask' },
+    h('header', { class: 'orbit-peek-head' }, icon('question'), h('b', {}, 'Orchestrator #312 asks')),
+    h('p', { class: 'orbit-peek-detail' }, 'Ship the graph ticket now, or wait for the layout fix to land first?'),
+    h(
+      'div',
+      { class: 'orbit-peek-answers' },
+      h('button', { type: 'button', class: 'primary' }, 'Ship now'),
+      h('button', { type: 'button' }, 'Wait'),
+    ),
+    h(
+      'div',
+      { class: 'orbit-peek-acts' },
+      h('button', { type: 'button', class: 'ghost' }, 'Open'),
+      h('button', { type: 'button', class: 'ghost' }, 'Later'),
+    ),
+  );
+  const crew = h(
+    'div',
+    { class: 'orbit-peek ui-orbit-peek' },
+    h(
+      'header',
+      { class: 'orbit-peek-head' },
+      orb({ model: 'opus', role: 'reviewer', size: 20, idle: true }),
+      h('b', {}, 'reviewer'),
+      h('a', { href: '#ui/components' }, '#316'),
+    ),
+    h(
+      'dl',
+      { class: 'orbit-peek-facts' },
+      h('dt', {}, 'Doing'),
+      h('dd', {}, 'Using Read on src/graph.ts'),
+      h('dt', {}, 'Ticket'),
+      h('dd', { 'data-amber': '' }, 'Waits for a permission'),
+      h('dt', {}, 'Model'),
+      h('dd', { class: 'mono' }, 'opus · high'),
+    ),
+    h(
+      'div',
+      { class: 'orbit-peek-acts' },
+      h('button', { type: 'button', class: 'primary' }, 'Message orchestrator #312'),
+    ),
+  );
+  return [h('div', { class: 'ui-orbit' }, orchestrator, planner, ask, crew)];
 }
 
 function branchSample() {
@@ -1070,6 +1184,11 @@ function componentsSection() {
       'Provider menu',
       providerPictures(),
       'The default Provider: the one selected is pressed, one that cannot run is off, with why and how to fix it. Turbo shows a warning, for it asks no permission. Each Provider lists its tiers.',
+    ],
+    [
+      'Orbit',
+      orbitPictures(),
+      'The agents around the assistant. The orbs of the orchestrators sweep along a dashed track around it, and the crew of each turns on a dashed ring round its orchestrator; all of it stops while you point at it or have a window or card open, and rests under `prefers-reduced-motion`. An orchestrator is an orb with its crew in small orbs; a crew orb with an amber ring is stuck or blocked. The Planner is an orb of its own. An amber dot says a question waits: a card beside the orb, with the answers, Open and Later. A crew orb opens a read-only card; the orb of an orchestrator opens its chat in a window with a tail that points at it.',
     ],
     ['Branch picker', branchSample(), BRANCH_WHY],
     ['Branch strip', stripSample(), STRIP_WHY],
@@ -1607,11 +1726,29 @@ const SECTIONS = RAIL.flatMap(([, links]) => links.map(([id]) => id));
 
 const sectionOf = (arg) => (SECTIONS.includes(arg) ? arg : SECTIONS[0]);
 
-const reveal = (root, arg) => revealSection(root, 'ui', RAIL, arg);
+const UI_FILES = ['skills/ticket-swarm/webui/v2/tokens.mjs', 'skills/ticket-swarm/webui/v2/shell/shell.css'];
+
+const SECTION_NAME = new Map(RAIL.flatMap(([group, links]) => links.map(([id, name]) => [id, `${group}: ${name}`])));
+
+const seeUi = (arg) =>
+  petSees('ui', {
+    title: `UI: ${SECTION_NAME.get(sectionOf(arg))}`,
+    lines: [`The owner reads the ${SECTION_NAME.get(sectionOf(arg))} section of the UI rules of the Web UI.`],
+    files: UI_FILES,
+  });
+
+const reveal = (root, arg) => {
+  seeUi(arg);
+  return revealSection(root, 'ui', RAIL, arg);
+};
 
 export function render(el, model, nav) {
   const arg = nav?.view === 'ui' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;
   if (arg === 'spec' || model?.webui?.self === false) {
+    petSees('ui', {
+      title: 'UI: the design spec',
+      lines: ['The owner reads the design spec of the repo, read from its code and graded.'],
+    });
     renderSpec(el, model, nav);
     return;
   }

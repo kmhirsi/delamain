@@ -2,6 +2,7 @@ import { FEATURE } from '../demo.mjs';
 import { inOrder } from '../in-order.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
+const JOB_MS = 2000;
 const MAP_RUN = { id: 'map-run', name: 'A lane with a run', in: 'map' };
 const pause = '.feature-head details.menu';
 const PAUSE = { id: 'pause', name: 'Pause menu', in: 'feature' };
@@ -107,6 +108,7 @@ export default {
         await inOrder(labels, async (label) => {
           await page.locator(`.hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
           await tap(`.hive [aria-label="${label}"]`);
+          await page.waitForTimeout(JOB_MS);
         });
       },
       clip: true,
@@ -118,11 +120,12 @@ export default {
       id: 'orchestrator',
       action: 'opens the Orchestrator',
       trigger: '.orch-button',
-      lands: '.orch',
+      lands: '.orbit-win',
       go: ({ tap }) => tap('.orch-button'),
       settle: '.orch-feed',
       clip: true,
-      caption: 'The orchestrator panel: the agent that runs the feature, what it did, and a chat with it.',
+      caption:
+        'The orchestrator window beside its orb: the agent that runs the feature, what it did, and a chat with it.',
       anchors: { status: '.orch-status', settings: '.orch-settings', log: '.orch-log', dock: '.orch-dock' },
       notes: [
         { on: 'status', text: 'Whether an orchestrator session is live for this feature.' },
@@ -164,46 +167,12 @@ export default {
       notes: [{ on: 'switches', text: 'Each change is saved at once, and the feed reads it back.' }],
     },
     {
-      id: 'chat',
-      place: { id: 'orch-chat', name: 'Orchestrator chat', in: 'orchestrator' },
-      action: 'opens the Chat of the orchestrator',
-      trigger: '.orch button:has-text("Chat")',
-      go: ({ tap }) => tap('.orch button:has-text("Chat")'),
-      settle: '.chat button:has-text("Show orchestrator chats")',
-      clip: true,
-      caption: 'The chat of the orchestrator: pick a chat, start one, or write to it.',
-      anchors: { chat: '.chat', start: '.chat button:has-text("Start orchestrator")' },
-      notes: [
-        { on: 'start', text: 'Starts an orchestrator on a model of the owner. The stand-in agent runs it here.' },
-      ],
-    },
-    {
-      id: 'chat-start',
-      place: { id: 'orch-chat', name: 'Orchestrator chat', in: 'orchestrator' },
-      action: 'shows the chats, picks a mode and a model, and starts an orchestrator',
-      trigger: '.chat button:has-text("Show orchestrator chats")',
-      go: async ({ page, tap }) => {
-        await tap('.chat button:has-text("Show orchestrator chats")');
-        const pick = async (select) => {
-          await tap(select);
-          await page.locator(select).first().selectOption({ index: 1 });
-        };
-        await pick('.chat select[aria-label="Permission mode"]');
-        await pick('.chat select[aria-label="Model"]');
-        await tap('.chat button:has-text("Start orchestrator")');
-      },
-      clip: true,
-      caption: 'The orchestrator starts on the stand-in agent: it answers at once, and no real agent runs.',
-      anchors: { chat: '.chat' },
-      notes: [],
-    },
-    {
       id: 'provider',
       place: { id: 'provider-choice', name: 'Provider choice', in: 'shell' },
       action: 'clicks the Provider in the status bar',
       trigger: '#status-provider',
       go: async ({ tap }) => {
-        await tap('.chat button:has-text("Close")');
+        await tap('.orbit-win .orbit-close');
         await tap('#status-provider');
         await tap('#usage-panel [data-provider="claude"]');
         await tap('summary:has-text("Change the default Provider")');
@@ -263,6 +232,7 @@ export default {
         await inOrder(labels, async (label) => {
           await page.locator(`${lane} .hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
           await tap(`${lane} .hive [aria-label="${label}"]`);
+          await page.waitForTimeout(JOB_MS);
         });
       },
       clip: true,

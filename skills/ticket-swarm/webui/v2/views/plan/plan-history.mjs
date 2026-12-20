@@ -391,7 +391,6 @@ export function historyStage(session, fx = {}) {
         h('div', { class: 'pf-side-body' }, ...compareSide(session, fx)),
       ),
     ),
-    fx.histDock ?? null,
   );
 }
 

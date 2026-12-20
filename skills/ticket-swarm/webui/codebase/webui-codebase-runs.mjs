@@ -12,7 +12,10 @@ const SHOWN = 10;
 const FEED_MOST = 40;
 const STREAM_TAIL = 2 * 1024 * 1024;
 const KINDS = new Set(['map', 'stories']);
+const VIEWS = { map: 'codebase', stories: 'codebase', passport: 'home' };
+const RECENT_MS = 10 * 60e3;
 const alive = new Set();
+const controllers = new Map();
 
 const AGENT = {
   map: {
@@ -68,16 +71,27 @@ const PLANS = {
     ['draw', 'Draw the draft', 'New and changed stories traced on the map'],
     ['review', 'Your review', 'Accept, ask for changes, or discard'],
   ],
+  passport: () => [
+    ['read', 'Read the question', 'The passport codebook and what the script found'],
+    ['agent', 'A Tier 2 model reads the repo', 'Opens the files that say what the repo is and where it runs'],
+    ['check', 'Check the answer', 'Every field answered from its list, with files as proof'],
+    ['save', 'Save the passport', 'Kept with the commit it read'],
+  ],
 };
 
 const TITLES = {
   map: { first: 'Writing the map', update: 'Updating the map' },
   stories: { first: 'Writing the stories', update: 'Updating the stories', revise: 'Redrafting the stories' },
+  passport: { first: 'Reading the passport', update: 'Reading the passport again' },
 };
 
 const dirOf = (root) => path.join(root, '.claude', 'swarm', 'discovery');
 const fileOf = (root, id, ext) => path.join(dirOf(root), `${id}.${ext}`);
-const now = () => new Date().toISOString();
+let last = 0;
+const now = () => {
+  last = Math.max(Date.now(), last + 1);
+  return new Date(last).toISOString();
+};
 
 function save(root, record) {
   mkdirSync(dirOf(root), { recursive: true });
@@ -198,6 +212,8 @@ export function startRun(root, { kind, mode, revise = false, model, way = 'singl
   };
   save(root, record);
   alive.add(id);
+  const controller = new AbortController();
+  controllers.set(id, controller);
   prune(root);
   const update = (next) => {
     record = next;
@@ -206,6 +222,7 @@ export function startRun(root, { kind, mode, revise = false, model, way = 'singl
   const writer = streamWriter(fileOf(root, id, 'jsonl'));
   return {
     id,
+    signal: controller.signal,
     step(step, detail = '') {
       const at = now();
       update({
@@ -227,8 +244,9 @@ export function startRun(root, { kind, mode, revise = false, model, way = 'singl
     end(status, { costUsd = record.costUsd, error = null } = {}) {
       writer.flush();
       alive.delete(id);
+      controllers.delete(id);
       const at = now();
-      const { tools } = liveOf(root, record);
+      const { tools, tokens, files } = liveOf(root, record);
       const steps = record.steps.map((one) => {
         if (status === 'review' && one.id === 'review') {
           return { ...one, state: 'waiting', startedAt: at };
@@ -236,14 +254,25 @@ export function startRun(root, { kind, mode, revise = false, model, way = 'singl
         if (one.state === 'running') {
           return {
             ...one,
-            state: status === 'failed' ? 'failed' : 'done',
+            state: status === 'failed' || status === 'stopped' ? 'failed' : 'done',
             endedAt: at,
             ...(error ? { detail: error } : {}),
           };
         }
         return one.state === 'next' && status !== 'review' ? { ...one, state: 'skipped' } : one;
       });
-      update({ ...record, status, costUsd, tools, error, steps, endedAt: status === 'review' ? null : at });
+      update({
+        ...record,
+        status,
+        costUsd,
+        tools,
+        tokens,
+        files,
+        error,
+        steps,
+        endedAt: status === 'review' ? null : at,
+      });
+      return record;
     },
   };
 }
@@ -255,9 +284,16 @@ export async function withRun(root, options, act) {
     run.end(result.nothing ? 'nothing' : 'review', { costUsd: result.cost ?? 0 });
     return result;
   } catch (error) {
-    run.end('failed', { error: error.message });
+    const stop = run.signal.aborted;
+    run.end(stop ? 'stopped' : 'failed', { error: stop ? 'Stopped.' : error.message });
     throw error;
   }
+}
+
+export function stopRun(id) {
+  const controller = controllers.get(id);
+  controller?.abort();
+  return Boolean(controller);
 }
 
 const VERBS = {
@@ -308,26 +344,48 @@ function feedRow(root, message) {
   return { t: message.t, verb: verbOf(message.tool?.name), text, ...(file ? { file } : {}) };
 }
 
+function tokensOf(turn) {
+  if (!turn) {
+    return null;
+  }
+  return { input: turn.input + turn.cacheRead + turn.cacheWrite, output: turn.output };
+}
+
 function liveOf(root, record) {
+  const kept = {
+    costUsd: record.costUsd,
+    tools: record.tools,
+    tokens: record.tokens ?? null,
+    files: record.files ?? 0,
+    now: null,
+    feed: [],
+  };
   const text = readPart(fileOf(root, record.id, 'jsonl'), STREAM_TAIL);
   if (!text) {
-    return { costUsd: record.costUsd, tools: record.tools, feed: [] };
+    return kept;
   }
   let adapter;
   try {
     adapter = getProvider(configOf(root), record.provider);
   } catch {
-    return { costUsd: record.costUsd, tools: record.tools, feed: [] };
+    return kept;
   }
   const stream = adapter.readStream(text);
   const tools = Object.values(stream.tools ?? {}).reduce((sum, n) => sum + n, 0);
   const costUsd = adapter.costOf(stream, record.model ?? '', configOf(root))?.usd ?? record.costUsd;
-  const feed = adapter
+  const rows = adapter
     .readTranscript(text)
     .messages.filter((one) => one.kind === 'tool' || (one.kind === 'assistant' && one.text.trim()))
-    .slice(-FEED_MOST)
     .map((one) => feedRow(root, one));
-  return { costUsd: Math.max(costUsd ?? 0, record.costUsd ?? 0), tools: Math.max(tools, record.tools ?? 0), feed };
+  const files = new Set(rows.filter((row) => row.verb === 'reads' && row.file).map((row) => row.file)).size;
+  return {
+    costUsd: Math.max(costUsd ?? 0, record.costUsd ?? 0),
+    tools: Math.max(tools, record.tools ?? 0),
+    tokens: tokensOf(stream.turn) ?? kept.tokens,
+    files: Math.max(files, kept.files),
+    now: rows.at(-1) ?? null,
+    feed: rows.slice(-FEED_MOST),
+  };
 }
 
 const running = (record) =>
@@ -352,6 +410,7 @@ function stopped(root, record) {
 
 export function runsOf(root) {
   return readRuns(root)
+    .filter((record) => KINDS.has(record.kind))
     .map((record) => stopped(root, record))
     .slice(0, SHOWN)
     .map((record) => Object.assign(record, { here: record.pid === process.pid }))
@@ -370,6 +429,66 @@ export function codebaseRunsRead({ root }) {
       reply(res, 200, { runs: runsOf(root) });
     } catch (error) {
       reply(res, 500, { error: error.message });
+    }
+  };
+}
+
+function endOf(record) {
+  return record.endedAt ?? record.steps.find((one) => one.id === 'review')?.startedAt ?? null;
+}
+
+export function jobsOf(root, { at = Date.now() } = {}) {
+  return readRuns(root)
+    .map((record) => stopped(root, record))
+    .filter((record) => {
+      const end = endOf(record);
+      return record.status === 'running' || (end !== null && at - Date.parse(end) < RECENT_MS);
+    })
+    .map((record) => {
+      const live = record.status === 'running' ? liveOf(root, record) : null;
+      return {
+        id: record.id,
+        kind: record.kind,
+        title: record.title,
+        view: VIEWS[record.kind] ?? 'codebase',
+        model: record.model,
+        status: record.status,
+        startedAt: record.startedAt,
+        endedAt: endOf(record),
+        costUsd: live?.costUsd ?? record.costUsd ?? 0,
+        tools: live?.tools ?? record.tools ?? 0,
+        tokens: live?.tokens ?? record.tokens ?? null,
+        files: live?.files ?? record.files ?? 0,
+        now: live?.now ?? null,
+        step: record.steps.find((one) => one.state === 'running')?.name ?? null,
+        error: record.error,
+        here: record.pid === process.pid,
+      };
+    });
+}
+
+export function jobsRead({ root }) {
+  return ({ res }) => {
+    try {
+      reply(res, 200, { jobs: jobsOf(root) });
+    } catch (error) {
+      reply(res, 500, { error: error.message });
+    }
+  };
+}
+
+export function jobsStopRoute({ root }) {
+  return async (req, res) => {
+    try {
+      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      const { id } = (await readBody(req)) ?? {};
+      if (typeof id !== 'string' || !stopRun(id)) {
+        reply(res, 404, { error: 'No running job here has that id.' });
+        return;
+      }
+      reply(res, 200, { jobs: jobsOf(root) });
+    } catch (error) {
+      reply(res, error.status ?? 500, { error: error.message });
     }
   };
 }

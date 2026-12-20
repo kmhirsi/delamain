@@ -330,21 +330,16 @@ function uiCheck(_detail, at) {
 
 const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts, [UI_TAB]: uiCheck };
 
-export const chooseTab = (name) => {
-  chosen = name;
-};
-
-function tabBar(redraw, feature, ui) {
+function tabBar(redraw, ui) {
   const names = ui?.mockup ? [...TABS, UI_TAB] : TABS;
-  const tabs = [...names.map((name) => [name, name]), ['Orchestrator', `Orchestrator #${feature}`]];
-  const buttons = tabs.map(([name, text]) => {
+  const buttons = names.map((name) => {
     const props = {
       type: 'button',
       role: 'tab',
       'data-act': `tab:${name}`,
       'aria-selected': String(name === chosen),
     };
-    const button = h('button', props, text);
+    const button = h('button', props, name);
     if (name === UI_TAB && ui.failed > 0) {
       button.replaceChildren(
         name,
@@ -375,10 +370,10 @@ export function ticketTabs(ticket, at) {
   if (chosen === UI_TAB && ui && !ui.mockup) {
     chosen = 'Timeline';
   }
-  const bar = tabBar(at.redraw, at.feature, ui);
-  if (chosen === 'Orchestrator' || chosen === 'Timeline') {
+  const bar = tabBar(at.redraw, ui);
+  if (chosen === 'Timeline') {
     probe({ id, key: at.key, n: ticket.n, stamp }, at.redraw);
-    return [bar, chosen === 'Orchestrator' ? at.orch() : timeline(ticket, at.live, at.pipeline, at.models, at.post)];
+    return [bar, timeline(ticket, at.live, at.pipeline, at.models, at.post)];
   }
   probed.set(id, stamp);
   const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });

@@ -32,12 +32,23 @@ export function lead(model) {
   return { tone, text: texts[tone](model) };
 }
 
-function lastEvent(event) {
+export function eventWords(text) {
+  const g = /^(?<word>[A-Z]{2,})(?<rest>(?::|\s).*)?$/u.exec(String(text ?? ''))?.groups;
+  if (!g) {
+    return String(text ?? '');
+  }
+  const word = `${g.word[0]}${g.word.slice(1).toLowerCase()}`;
+  const rest = (g.rest ?? '').replace(/^:/u, '').trim();
+  const tickets = /^\d+(?:,\s*\d+)*$/u.test(rest) ? rest.replaceAll(/\d+/gu, '#$&') : rest;
+  return tickets ? `${word} ${tickets}` : word;
+}
+
+export function lastEvent(event) {
   if (!event) {
     return 'No event';
   }
   const ticket = event.ticket ? `#${event.ticket} ` : '';
-  return `${eventTime(event.t)} ${ticket}${event.text}`;
+  return `${ticket}${eventWords(event.text)} · ${eventTime(event.t)}`;
 }
 
 export function healthSentence({ blocking }) {

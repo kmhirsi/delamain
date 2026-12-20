@@ -163,7 +163,10 @@ function handsOf(page, root) {
     open: (hash) => page.evaluate((to) => (location.hash = to), hash),
     scene: async (name) => {
       writeScene(root, name);
-      await page.evaluate(() => document.getElementById('refresh')?.click());
+      const reread = () => page.evaluate(() => document.getElementById('refresh')?.click());
+      await reread();
+      await page.waitForTimeout(1500);
+      await reread();
     },
   };
 }
@@ -272,12 +275,17 @@ async function build(browser, story, { out, target, scheme, tag }) {
   const home = mkdtempSync(path.join(tmpdir(), 'delamain-journey-'));
   const root = writeRepo(home);
   writeScene(root, journey.scene);
+  if (story.self) {
+    const file = path.join(root, 'package.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"name": "notes"', '"name": "delamain"'));
+  }
   const { url, child } = await startWebui(root);
   const stopBeat = beatOf(root);
   try {
     const context = await browser.newContext(options);
     context.setDefaultTimeout(STEP_MS);
     const page = await context.newPage();
+    page.on('pageerror', (error) => console.log(`  [${tag}] PAGE ERROR: ${String(error.message).split('\n')[0]}`));
     const watch = await watchOf(page);
     await page.goto(`${url}v2#${journey.start}`);
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });

@@ -2,6 +2,7 @@ import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
 const view = (name) => `nav.activity a[href="#${name}"]`;
+const phoneInbox = 'nav.activity a.phone[href="#inbox"]';
 
 export default {
   id: 'tour',
@@ -10,6 +11,7 @@ export default {
   story: 'A tour of the views',
   about: 'The eight views of the app and the way to each, on a repo with one feature in progress.',
   scene: 'tour',
+  self: true,
   start: 'map',
   steps: [
     {
@@ -140,7 +142,7 @@ export default {
       action: 'presses UI rules',
       trigger: 'nav.activity a[href="#ui"]',
       go: ({ tap }) => tap('nav.activity a[href="#ui"]'),
-      settle: '.ui .ui-assets',
+      settle: '.ui',
       clip: true,
       caption: 'UI rules: the brand and the rules of the interface.',
       anchors: { head: '.ui-head' },
@@ -213,9 +215,15 @@ export default {
     },
     {
       id: 'inbox',
-      action: 'clicks "1 needs you"',
-      trigger: '#lead',
-      go: ({ tap }) => tap('#lead'),
+      action: 'clicks the bell and opens the Inbox',
+      trigger: '#inbox-bell',
+      go: async ({ page, tap }) => {
+        await tap('#inbox-bell');
+        await page.locator('#inbox-tray a[href="#inbox"]').first().click();
+      },
+      on: {
+        'web-mobile': { action: 'taps the Inbox tab', trigger: phoneInbox, go: ({ tap }) => tap(phoneInbox) },
+      },
       settle: '[data-answer="A"]',
       clip: true,
       caption: 'Inbox: what an agent asks, with its answers.',

@@ -24,7 +24,7 @@ const VIEWS = {
 
 const SURFACES = [
   ['aside#inspector › .ticket', 'ticket', 'Ticket inspector', 'panel'],
-  ['aside#inspector › .orch', 'orchestrator', 'Orchestrator', 'panel'],
+  ['section.orbit-win', 'orchestrator', 'Orchestrator window', 'panel'],
   ['aside#inspector › .pipe-settings', 'stage', 'Stage settings', 'panel'],
   ['dialog.command-box', 'command', 'Command box', 'dialog'],
   ['dialog.ask.delegate', 'delegate', 'Delegate', 'dialog'],

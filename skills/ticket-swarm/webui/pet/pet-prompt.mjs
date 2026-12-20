@@ -1,0 +1,157 @@
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { SHOW_TOOL } from './pet-thread.mjs';
+
+export const FILE_MAX = 16 * 1024;
+export const FILES_MAX = 8;
+export const FILES_TOTAL = 64 * 1024;
+const LINES_MAX = 30;
+const LINE_MAX = 300;
+const TEXT_MAX = 20_000;
+
+export const VIEW_GUIDE = [
+  ['inbox', 'Inbox', 'what waits for the owner: questions of agents, permissions, reviews and merges'],
+  ['codebase', 'Architecture', 'the map of the code: its parts, their links, code quality and security findings'],
+  ['design', 'UX', 'the screens and flows of the product, as the user meets them'],
+  ['ui', 'UI', 'the rules of the interface: colour, type, space, components and words'],
+  ['plan', 'Planning', 'a talk with a planner that turns an idea into tickets on the board'],
+  ['map', 'Execution', 'every feature in progress: its tickets, the agents on them, the pull requests'],
+  ['agents', 'Agents', 'the agents of the swarm, the pipeline they run in and their cost'],
+  ['health', 'Health', 'whether the repo is ready for agents: docs, checks, tracker and tools'],
+  ['insights', 'Insights', 'the numbers: cost, time, rounds and lessons'],
+];
+
+export function passportLines(passport) {
+  const { name, kind, about, targets, madeOf } = passport;
+  const made = [
+    madeOf.languages.map((l) => `${l.name} ${Math.round(l.share * 100)}%`).join(', '),
+    `${madeOf.files} files`,
+    madeOf.licence && `licence ${madeOf.licence}`,
+  ].filter(Boolean);
+  return [
+    `Name: ${name}. Kind: ${kind}.`,
+    `About: ${about ?? 'the repo has no README paragraph.'}`,
+    ...targets.map(
+      (row) => `${row.label}: ${row.values.map((v) => `${v.value} (${v.proof}, ${v.source})`).join('; ')}`,
+    ),
+    `Made of: ${made.join(' · ')}`,
+  ];
+}
+
+export const SYSTEM = [
+  'You are the Delamain agent, in the Web UI of this repo. The owner talks to you from a floating chat that sits on every view.',
+  'Delamain builds software with a swarm of agents: the owner plans a feature, the tickets go on a board,',
+  'agents write, test and review each ticket, and the owner reviews and merges.',
+  'Each message says which view is open and what it shows. It can carry files of the repo and a picture of the view.',
+  '',
+  'HOW TO ANSWER:',
+  '- Lead with the answer. A few plain sentences or a short list. No headings unless asked. Use no em dash.',
+  '- Say what you did in one line when you changed something, not a log of each step.',
+  '- Say only what you read in the repo, the files or the picture. When you do not know, say so.',
+  `- When a view of the Web UI is the place to go, call ${SHOW_TOOL} for it, at most twice in a turn.`,
+  '',
+  'THE VIEWS (the name the owner sees: what it is for):',
+  ...VIEW_GUIDE.map(([view, name, what]) => `- ${view} (${name}): ${what}`),
+].join('\n');
+
+const one = (line) => String(line).replaceAll(/\s+/gu, ' ').trim().slice(0, LINE_MAX);
+
+export function inRoot(root, file) {
+  if (typeof file !== 'string' || !file || file.includes('\0')) {
+    return null;
+  }
+  const full = path.resolve(root, file);
+  const rel = path.relative(root, full);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    return null;
+  }
+  return { full, rel: rel.replaceAll('\\', '/') };
+}
+
+async function readOne(root, file, taken) {
+  const place = inRoot(root, file);
+  if (!place) {
+    return null;
+  }
+  const info = await stat(place.full).catch(() => null);
+  if (!info?.isFile()) {
+    return null;
+  }
+  if (taken.read >= FILES_MAX || taken.total >= FILES_TOTAL || info.size > FILE_MAX * 4) {
+    return { listed: place.rel };
+  }
+  const text = await readFile(place.full, 'utf8').catch(() => null);
+  if (text === null || text.includes('\0')) {
+    return { listed: place.rel };
+  }
+  const cut = text.slice(0, Math.min(FILE_MAX, FILES_TOTAL - taken.total));
+  return { read: { path: place.rel, text: cut, cut: cut.length < text.length } };
+}
+
+async function readEach(root, files, done) {
+  if (files.length === 0) {
+    return done;
+  }
+  const taken = { read: done.read.length, total: done.read.reduce((sum, file) => sum + file.text.length, 0) };
+  const got = await readOne(root, files[0], taken);
+  const next = {
+    read: got?.read ? [...done.read, got.read] : done.read,
+    listed: got?.listed ? [...done.listed, got.listed] : done.listed,
+  };
+  return readEach(root, files.slice(1), next);
+}
+
+export function readFiles(root, files) {
+  return readEach(root, [...new Set(files)].slice(0, 40), { read: [], listed: [] });
+}
+
+export function checkAttach(attach) {
+  const a = typeof attach === 'object' && attach !== null ? attach : {};
+  return {
+    view: typeof a.view === 'string' ? one(a.view).slice(0, 60) : '',
+    title: typeof a.title === 'string' ? one(a.title).slice(0, 120) : '',
+    lines: Array.isArray(a.lines)
+      ? a.lines
+          .filter((l) => typeof l === 'string')
+          .slice(0, LINES_MAX)
+          .map(one)
+      : [],
+    files: Array.isArray(a.files) ? a.files.filter((f) => typeof f === 'string').slice(0, 40) : [],
+    picture: a.picture === true,
+    hash: typeof a.hash === 'string' ? a.hash.slice(0, 500) : '',
+  };
+}
+
+export function checkText(text) {
+  return typeof text === 'string' && text.trim() && text.length <= TEXT_MAX ? text.trim() : null;
+}
+
+export function petMessage({ text, attach, files = { read: [], listed: [] }, picture = false, passport = [] }) {
+  const head = attach.title ? `THE OWNER IS ON: ${attach.title}` : '';
+  const lines = attach.lines.length > 0 ? ['WHAT THE VIEW SHOWS:', ...attach.lines.map((l) => `- ${l}`)] : [];
+  const pic = picture ? ['A PICTURE OF THE VIEW AS THE OWNER SEES IT IS ATTACHED.'] : [];
+  const read =
+    files.read.length > 0
+      ? [
+          'FILES OF THE PART THE OWNER HAS OPEN:',
+          ...files.read.flatMap((f) => [`--- ${f.path}${f.cut ? ' (cut)' : ''} ---`, f.text, '']),
+        ]
+      : [];
+  const listed =
+    files.listed.length > 0 ? [`MORE FILES OF THAT PART (read them if needed): ${files.listed.join(', ')}`] : [];
+  const pass = passport.length > 0 ? ['THE PASSPORT OF THIS REPO:', ...passport] : [];
+  const blocks = [pass, [head], lines, pic, read, listed].map((b) => b.filter(Boolean)).filter((b) => b.length > 0);
+  return [...blocks.map((b) => b.join('\n')), `MESSAGE OF THE OWNER:\n${text}`].join('\n\n');
+}
+
+export function attachLabels(attach, files, picture) {
+  const count = files.read.length + files.listed.length;
+  return [
+    attach.title && { kind: 'view', label: attach.title },
+    count > 0 && {
+      kind: 'files',
+      label: count === 1 ? (files.read[0] ?? { path: files.listed[0] }).path : `${count} files`,
+    },
+    picture && { kind: 'picture', label: 'Picture of the view' },
+  ].filter(Boolean);
+}

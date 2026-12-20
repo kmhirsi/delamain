@@ -1,5 +1,5 @@
 import { execFile, spawn as nodeSpawn } from 'node:child_process';
-import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ActionError, guard, readBody, reply } from '../server/webui-http.mjs';
 
@@ -7,8 +7,10 @@ const WEBUI = path.resolve(import.meta.dirname, '..', '..', 'webui.mjs');
 const MAX = 20;
 const ALIVE_MS = 1500;
 const START_MS = 45e3;
-const POLL_MS = 300;
+const POLL_MS = 100;
 const GIT_MS = 10e3;
+const FOLDER_MAX = 400;
+const DRIVES = 'CDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const fileOf = (home) => path.join(home, '.claude', 'swarm', 'repos.json');
 
@@ -94,6 +96,61 @@ export async function repoRootOf(dir) {
   }
   return path.resolve(top);
 }
+
+const exists = (file) => {
+  try {
+    statSync(file);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const rootsOf = (platform) =>
+  platform === 'win32' ? [...DRIVES].map((letter) => `${letter}:\\`).filter(isFolder) : ['/'];
+
+export function listFolders({ root, home, platform = process.platform }, asked) {
+  const text = String(asked ?? '').trim();
+  if (text !== '' && !path.isAbsolute(text)) {
+    throw new ActionError('Give the full path of a folder, such as C:\\code or /home/me/code.');
+  }
+  const dir = path.resolve(text || path.dirname(path.resolve(root)));
+  if (!isFolder(dir)) {
+    throw new ActionError(`There is no folder at ${dir}.`);
+  }
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    throw new ActionError(`Delamain cannot read the folder ${dir}.`);
+  }
+  const folders = entries
+    .filter((entry) => !entry.name.startsWith('.'))
+    .map((entry) => ({ entry, full: path.join(dir, entry.name) }))
+    .filter(({ entry, full }) => entry.isDirectory() || (entry.isSymbolicLink() && isFolder(full)))
+    .map(({ entry, full }) => ({ name: entry.name, path: full, repo: exists(path.join(full, '.git')) }))
+    .toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+  const parent = path.dirname(dir);
+  return {
+    dir,
+    parent: parent === dir ? null : parent,
+    repo: exists(path.join(dir, '.git')),
+    home,
+    roots: rootsOf(platform),
+    folders: folders.slice(0, FOLDER_MAX),
+    more: Math.max(0, folders.length - FOLDER_MAX),
+  };
+}
+
+export const foldersRoute =
+  ({ root, home }) =>
+  ({ res, url }) => {
+    try {
+      reply(res, 200, listFolders({ root, home }, url.searchParams.get('dir')));
+    } catch (error) {
+      reply(res, error instanceof ActionError ? 400 : 500, { error: error.message });
+    }
+  };
 
 const pause = (ms) =>
   new Promise((resolve) => {
