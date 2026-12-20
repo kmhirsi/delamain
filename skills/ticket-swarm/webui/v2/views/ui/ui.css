@@ -1544,3 +1544,25 @@ details.ui-menu > div {
   position: static;
   flex: none;
 }
+
+.ui-chat {
+  display: flex;
+  flex-direction: column;
+  width: 26rem;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.ui-chat > .talk-head {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.ui-chat-heads {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  width: 16rem;
+}
