@@ -2,6 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { latestOf } from './plan-mockups.mjs';
 import { glyph, mark, partName, partsOf } from './plan-rail.mjs';
 import { seg } from './plan-stages.mjs';
+import { sayBlock, workingLine, youBubble } from '../../shell/talk.mjs';
 import {
   answerWords,
   defaultShown,
@@ -141,41 +142,28 @@ function questionReceipt(q) {
   );
 }
 
+const yourQuestion = (text) => h('li', { class: 'pf-turn pf-yours', 'data-item': 'question' }, youBubble({ text }));
+
 export function questionTurns(session, { asked = null, n = 2 } = {}) {
   const done = list(session.questions)
     .slice(-n)
     .flatMap((q) => [
-      h(
-        'li',
-        { class: 'pf-turn', 'data-item': 'question' },
-        h('span', { class: 'pf-who' }, 'You'),
-        h('span', { class: 'pf-what' }, q.question),
-      ),
+      yourQuestion(q.question),
       h(
         'li',
         { class: 'pf-turn', 'data-item': 'answer' },
         h('span', { class: 'pf-who' }, 'Planner'),
-        h('span', { class: 'pf-what' }, q.answer),
+        sayBlock(q.answer),
         questionReceipt(q),
       ),
     ]);
   const now = asked
     ? [
+        yourQuestion(asked.question),
         h(
           'li',
-          { class: 'pf-turn', 'data-item': 'question' },
-          h('span', { class: 'pf-who' }, 'You'),
-          h('span', { class: 'pf-what' }, asked.question),
-        ),
-        h(
-          'li',
-          { class: 'pf-turn', 'data-item': 'answering' },
-          h('span', { class: 'pf-who' }, 'Planner'),
-          h(
-            'span',
-            { class: 'pf-what', 'data-state': 'reading' },
-            `Reading the history${asked.rev ? ` from r${asked.rev}` : ''}…`,
-          ),
+          { class: 'pf-turn', 'data-item': 'answering', 'data-state': 'reading' },
+          workingLine(`Reading the history${asked.rev ? ` from r${asked.rev}` : ''}…`, session.model),
         ),
       ]
     : [];

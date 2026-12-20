@@ -113,7 +113,7 @@
 
 .plan .lookup,
 .plan .accept-all,
-.pet-working {
+.talk-working {
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -136,7 +136,7 @@
 }
 
 .plan .answer-box input,
-.plan textarea {
+.plan textarea:not(.talk-input) {
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: inherit;
@@ -444,7 +444,6 @@ article > .draft-suggestion {
   color: var(--muted);
 }
 
-.plan-new,
 .quick-card {
   display: grid;
   border: 1px solid var(--line);
@@ -452,12 +451,10 @@ article > .draft-suggestion {
   background: var(--panel);
 }
 
-.plan-new:focus-within,
 .quick-card:focus-within {
   border-color: var(--blue);
 }
 
-.plan .plan-new textarea,
 .plan .quick-card :is(input, textarea) {
   border: 0;
   background: none;
@@ -489,12 +486,15 @@ article > .draft-suggestion {
   text-decoration: underline;
 }
 
-.plan-new-foot {
-  display: flex;
-  align-items: center;
+.plan-new {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+}
+
+.plan-new .talk-compose-foot {
   justify-content: flex-end;
-  gap: var(--space-3);
-  padding: 0 var(--space-2) var(--space-2);
   color: var(--faint);
 }
 
@@ -505,7 +505,7 @@ article > .draft-suggestion {
   color: var(--faint);
 }
 
-.plan textarea {
+.plan textarea:not(.talk-input) {
   width: 100%;
   padding: var(--space-2) var(--space-3);
   border-color: var(--line);
@@ -516,47 +516,130 @@ article > .draft-suggestion {
 .plan-saved {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
+  gap: var(--space-5);
   margin-top: var(--space-5);
+}
+
+.plan-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.plan-group h2,
+.pf-quick header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.plan-count {
+  color: var(--faint);
+  font-weight: 400;
 }
 
 .plan-saved ul {
   border-bottom: 1px solid var(--line);
 }
 
-.plan-saved li a {
+.plan-saved li {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
+  overflow: hidden;
   border-top: 1px solid var(--line);
+}
+
+.plan-saved li a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) 0;
   color: inherit;
   text-decoration: none;
 }
 
-.plan-saved li a > span:first-child {
+.plan-saved li a > span:first-of-type {
   flex: 1;
   min-width: 0;
 }
 
-.plan-saved li a:hover > span:first-child {
+.plan-saved li a:hover > span:first-of-type {
   color: var(--blue);
 }
 
-.plan-done {
-  margin: 0;
+.plan-pie {
+  width: 0.75rem;
+  height: 0.75rem;
   color: var(--faint);
-  font-size: var(--text-small);
+  stroke-width: 1;
 }
 
-.plan-saved li .chip {
+.plan-pie path {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.plan-state {
   flex: none;
+  color: var(--muted);
+  font-size: var(--text-small);
 }
 
 .plan-saved small {
   flex: none;
   margin-left: auto;
   color: var(--faint);
+}
+
+.plan-bin {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--faint);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.plan-bin svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.plan-saved li:hover .plan-bin,
+.plan-saved li:focus-within .plan-bin {
+  opacity: 1;
+}
+
+.plan-bin:hover {
+  color: var(--text);
+}
+
+@media (hover: none) {
+  .plan-bin {
+    opacity: 1;
+  }
+}
+
+.plan-fold {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.plan-fold:hover {
+  color: var(--text);
 }
 
 .plan-tickets {
@@ -1901,8 +1984,8 @@ article > .draft-suggestion {
     flex-wrap: wrap;
   }
 
-  .plan-saved li a > span:first-child {
-    flex-basis: 100%;
+  .plan-saved li a > span:first-of-type {
+    flex-basis: calc(100% - 1.25rem);
   }
 
   .quick-tiers {

@@ -39,6 +39,8 @@ import {
   mergedDraft,
   reopen,
   restore,
+  trashSession,
+  untrashSession,
 } from './webui-plan.mjs';
 import { askQuestion } from './webui-plan-question.mjs';
 import { revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
@@ -64,6 +66,24 @@ function withScreens(session, home, root) {
     impactRunning: impactRunning(session.id),
     stale: staleOf(session),
   };
+}
+
+function gateFields(session, home) {
+  if (session.published || !session.draft || session.state !== 'done' || !Array.isArray(session.decisions)) {
+    return {};
+  }
+  const mockups = mockupsOf({ home, session }).map((m) =>
+    Object.assign(
+      {
+        screen: m.screen,
+        approved: m.approved,
+        takes: m.takes,
+        versions: m.versions.map(({ version }) => ({ version })),
+      },
+      checkingOf(session, m.screen),
+    ),
+  );
+  return { screens: screensFor(session), mockups };
 }
 
 function hintsOf(session, { root, home }) {
@@ -98,7 +118,7 @@ function read({ root, home }, { req, res, url }) {
       const sessions = listSessions({ home, root }).map((s) => {
         const signoff = signedMap(s);
         const { revisions: _revisions, ...rest } = s;
-        return Object.assign(rest, { signoff });
+        return Object.assign(rest, { signoff }, gateFields(s, home));
       });
       reply(res, 200, { sessions });
       return;
@@ -188,6 +208,8 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       const session = restore({ home, id: body?.id, rev: body?.rev, part: body?.part, undo: body?.undo });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
     },
+    '/plan/delete': async (body) => trashSession({ home, id: body?.id }),
+    '/plan/undelete': async (body) => untrashSession({ home, id: body?.id }),
     '/plan/edit': async (body) => {
       const { id, ticket, edit, drop, undo, keep, discard } = body ?? {};
       return hintsOf(await editDraft({ home, id, ticket, edit, drop, undo, keep, discard }), { root, home });
