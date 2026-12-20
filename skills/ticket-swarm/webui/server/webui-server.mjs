@@ -58,7 +58,7 @@ const selves = new Map();
 export function selfOf(root) {
   if (!selves.has(root)) {
     try {
-      selves.set(root, JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).name === 'delamain');
+      selves.set(root, JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).name === '@kmhirsi/delamain');
     } catch {
       selves.set(root, false);
     }

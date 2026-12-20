@@ -1,7 +1,6 @@
 {
-  "name": "delamain",
+  "name": "@kmhirsi/delamain",
   "version": "0.1.0",
-  "private": true,
   "description": "Delamain Web UI, autonomous agent swarms, repo health monitor, GitHub board & skills toolkit.",
   "type": "module",
   "bin": {
@@ -52,6 +51,15 @@
     "agentic-coding"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/kmhirsi/delamain#readme",
+  "bugs": "https://github.com/kmhirsi/delamain/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kmhirsi/delamain.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "devDependencies": {
     "lefthook": "^2.2.4",
     "oxlint": "^1.96.0",

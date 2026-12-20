@@ -1,6 +1,6 @@
 # Delamain
 
-> Scope: This file applies only when working directly in the `kmhirsi/delamain` repository root. Ignore it if loaded from a nested `.delamain/` submodule or `node_modules/delamain/`.
+> Scope: This file applies only when working directly in the `kmhirsi/delamain` repository root. Ignore it if loaded from a nested `.delamain/` submodule or `node_modules/@kmhirsi/delamain/`.
 
 Delamain Web UI for autonomous agent swarms, repo health monitor, GitHub Projects board integration, and engineering skills toolkit.
 

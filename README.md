@@ -13,8 +13,8 @@ It is a local web app that runs beside your repo, on your own Claude Code login.
 ![From an idea to a merged feature](docs/reels/idea-to-merge.webp)
 
 ```bash
-npx github:kmhirsi/delamain setup
-npx github:kmhirsi/delamain webui
+npx @kmhirsi/delamain setup
+npx @kmhirsi/delamain webui
 ```
 
 ## One feature, start to finish
@@ -114,21 +114,21 @@ That is [AstroPaper](https://github.com/satnaing/astro-paper), a repo we had no 
 You need Node.js 22 or later, Git, the [GitHub CLI](https://cli.github.com) with the `project` scope (`gh auth refresh -s project`), and the `claude` CLI, signed in. Your repo can be in any language and needs no `package.json`.
 
 ```bash
-npx github:kmhirsi/delamain setup     # skills, agents, labels, board, docs, then a health check
-npx github:kmhirsi/delamain webui     # open the app
+npx @kmhirsi/delamain setup     # skills, agents, labels, board, docs, then a health check
+npx @kmhirsi/delamain webui     # open the app
 ```
 
 In a Node.js repo you can keep it as a dev dependency, and then plain `npx delamain` works:
 
 ```bash
-npm i -D github:kmhirsi/delamain
+npm i -D @kmhirsi/delamain
 npx delamain setup
 ```
 
 > [!NOTE]
-> Install it from GitHub, as above. The `delamain` package on the npm registry is an unrelated project.
+> Keep the `@kmhirsi/` in front. The plain `delamain` package on npm is an unrelated project.
 
-To update, run `npx github:kmhirsi/delamain init --force`. As a dev dependency, run `npm i -D github:kmhirsi/delamain` again, then `npx delamain init --force`.
+To update, run `npx @kmhirsi/delamain@latest init --force`. As a dev dependency, run `npm i -D @kmhirsi/delamain@latest`, then `npx delamain init --force`.
 
 Optional: `ccc` gives the agents code search by meaning (the `cocoindex-code` MCP server), and Chrome with `playwright-core` lets the UX view walk your app.
 
@@ -162,21 +162,21 @@ Set up Delamain (https://github.com/kmhirsi/delamain) in this repository:
    If any required prerequisite or auth scope is missing, stop and give me the exact command to install or sign in before continuing.
 
 2. Run the one-command bootstrap:
-   - Any repo: `npx github:kmhirsi/delamain setup`
-   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D github:kmhirsi/delamain && npx delamain setup`
-   Never install `delamain` from the npm registry: that name belongs to an unrelated package.
+   - Any repo: `npx @kmhirsi/delamain setup`
+   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D @kmhirsi/delamain && npx delamain setup`
+   Never install plain `delamain`: that npm name belongs to an unrelated package.
    Pass `--project <number>` to link an existing GitHub Project board, `--skip-board` for non-GitHub trackers, or `--no-search` to skip `ccc`.
 
 3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow `.claude/skills/setup-khalil-skills/SKILL.md`.
 4. If `package.json` exists, offer to add `"health": "delamain health"` and `"webui": "delamain webui"` to `scripts`.
-5. Re-run `npx delamain health` (or `npx github:kmhirsi/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx github:kmhirsi/delamain webui`) to verify.
+5. Re-run `npx delamain health` (or `npx @kmhirsi/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx @kmhirsi/delamain webui`) to verify.
 ```
 
 </details>
 
 ## Commands
 
-Without a dev dependency, write `npx github:kmhirsi/delamain` in place of `npx delamain`.
+Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamain`.
 
 ```bash
 npx delamain webui [--port 4471] [--no-open]

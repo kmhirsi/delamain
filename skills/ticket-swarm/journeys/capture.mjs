@@ -294,7 +294,7 @@ async function build(browser, story, { out, target, scheme, tag }) {
   writeScene(root, journey.scene);
   if (story.self) {
     const file = path.join(root, 'package.json');
-    writeFileSync(file, readFileSync(file, 'utf8').replace('"name": "notes"', '"name": "delamain"'));
+    writeFileSync(file, readFileSync(file, 'utf8').replace('"name": "notes"', '"name": "@kmhirsi/delamain"'));
   }
   const { url, child } = await startWebui(root);
   const stopBeat = beatOf(root);

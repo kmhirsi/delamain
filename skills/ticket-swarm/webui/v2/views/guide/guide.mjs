@@ -102,7 +102,7 @@ const section = (id, title, ...body) =>
   h('section', { class: 'ui-section', id: `guide-${id}` }, h('h2', {}, title), ...body);
 
 const steps = () => [
-  ['1 · Set up', 'Install the skills and the board', code('npx github:kmhirsi/delamain setup')],
+  ['1 · Set up', 'Install the skills and the board', code('npx @kmhirsi/delamain setup')],
   ['2 · Health', 'Make the repo ready for agents', sub('Every blocking check green')],
   ['3 · Plan', 'Turn an idea into tickets', sub('New feature, in the title bar')],
   [
@@ -758,7 +758,7 @@ export const KEPT = [
   ['docs/MAP.md', 'Architecture', 'You press Accept on the map draft', 'About 40 KB'],
   ['docs/STORIES.md', 'Architecture and UX', 'You press Accept on the stories draft', 'About 20 KB'],
   ['docs/design/', 'UI', 'You press Write or Update', '100 to 200 KB'],
-  ['docs/agents/', 'Setup', 'Once, by npx github:kmhirsi/delamain setup', 'A few KB'],
+  ['docs/agents/', 'Setup', 'Once, by npx @kmhirsi/delamain setup', 'A few KB'],
 ];
 
 export const OWN = [
@@ -835,7 +835,7 @@ function filesSection() {
     banner(
       'blue',
       'To take the space back',
-      'Delete .claude/journeys/ at any time: the next walk makes it again. Delete .claude/swarm/ only when no swarm runs, and remove old worktrees with npx github:kmhirsi/delamain swarm gc, never by hand.',
+      'Delete .claude/journeys/ at any time: the next walk makes it again. Delete .claude/swarm/ only when no swarm runs, and remove old worktrees with npx @kmhirsi/delamain swarm gc, never by hand.',
     ),
   );
 }
@@ -874,23 +874,19 @@ function wordsSection() {
 }
 
 export const COMMANDS = [
-  ['setup', 'npx github:kmhirsi/delamain setup', 'Install the skills, labels, board, docs and code search in a repo'],
+  ['setup', 'npx @kmhirsi/delamain setup', 'Install the skills, labels, board, docs and code search in a repo'],
   [
     'health',
-    'npx github:kmhirsi/delamain health',
+    'npx @kmhirsi/delamain health',
     'Check the repo is ready for agents; run it until every blocking check passes',
   ],
-  ['webui', 'npx github:kmhirsi/delamain webui', 'Open this Web UI; --port picks the port'],
-  [
-    'design',
-    'npx github:kmhirsi/delamain design [repo]',
-    'Read the design spec of a repo, grade it and write docs/design',
-  ],
-  ['journeys', 'npx github:kmhirsi/delamain journeys', 'Walk the stories in a browser and capture the frames'],
-  ['swarm', 'npx github:kmhirsi/delamain swarm <args>', 'Run or manage a swarm'],
-  ['board', 'npx github:kmhirsi/delamain board <args>', 'Read or update the project board'],
-  ['check', 'npx github:kmhirsi/delamain check', 'Run the format and lint gates of the repo'],
-  ['init', 'npx github:kmhirsi/delamain init', 'Install the agent skills only'],
+  ['webui', 'npx @kmhirsi/delamain webui', 'Open this Web UI; --port picks the port'],
+  ['design', 'npx @kmhirsi/delamain design [repo]', 'Read the design spec of a repo, grade it and write docs/design'],
+  ['journeys', 'npx @kmhirsi/delamain journeys', 'Walk the stories in a browser and capture the frames'],
+  ['swarm', 'npx @kmhirsi/delamain swarm <args>', 'Run or manage a swarm'],
+  ['board', 'npx @kmhirsi/delamain board <args>', 'Read or update the project board'],
+  ['check', 'npx @kmhirsi/delamain check', 'Run the format and lint gates of the repo'],
+  ['init', 'npx @kmhirsi/delamain init', 'Install the agent skills only'],
 ];
 
 function commandsSection() {

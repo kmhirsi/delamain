@@ -102,7 +102,7 @@ Commit [`76dfda3`](https://github.com/psf/requests/commit/76dfda3), Apache-2.0. 
 ```bash
 git clone https://github.com/Hextris/hextris
 cd hextris
-npx github:kmhirsi/delamain webui
+npx @kmhirsi/delamain webui
 ```
 
 Open **Architecture** and let the agent write the map. Open **UX** and press **Capture the screens**; the walk starts the app on your machine, so only do this with a repo you trust. **UI** fills in on its own.
