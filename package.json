@@ -1,6 +1,7 @@
 {
   "name": "delamain",
   "version": "0.1.0",
+  "private": true,
   "description": "Delamain Web UI, autonomous agent swarms, repo health monitor, GitHub board & skills toolkit.",
   "type": "module",
   "bin": {
@@ -11,6 +12,7 @@
     "skills/",
     "agents/",
     "README.md",
+    "LICENSE",
     "!**/*.test.mjs",
     "!bin/test-unit.mjs",
     "!skills/ticket-swarm/fixtures/"

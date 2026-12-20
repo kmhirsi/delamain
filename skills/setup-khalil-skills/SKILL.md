@@ -26,7 +26,7 @@ For a standard GitHub repository, run:
 
 ```bash
 npx github:kmhirsi/delamain setup
-# or, if delamain is installed in devDependencies:
+# or, after npm i -D github:kmhirsi/delamain (the npm package named delamain is someone else's):
 npx delamain setup
 ```
 
@@ -95,7 +95,7 @@ The defaults are the five canonical roles, each label string equal to its name: 
 
 Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found monorepo signals. Then confirm which layout they want.
 
-**Section D: Project board.** Only for a GitHub tracker. Recommend one GitHub Projects board per repo. For standard setups, `delamain setup` (or `npx delamain board init <owner> <owner/repo> --create`, or `npx delamain board init <owner> <number> <owner/repo>` for an existing board) automatically creates/links the board, adds any missing `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) via GraphQL, creates the `Planned model`, `Rounds`, and `Cost` fields, and writes `docs/agents/board.json` with default `swarm` settings. Only edit the `swarm` block in `docs/agents/board.json` if you need custom overrides (install command, test-file pattern, machine-lock commands, slots, or co-author names), and only add `Status` options manually in the board UI if the GraphQL update is blocked by token permissions. Done when `npx delamain board show <any issue>` (or `node .claude/skills/update-gh-board/board.mjs show <any issue>`) prints its status.
+**Section D: Project board.** Only for a GitHub tracker. Recommend one GitHub Projects board per repo. For standard setups, `delamain setup` (or `npx github:kmhirsi/delamain board init <owner> <owner/repo> --create`, or `npx github:kmhirsi/delamain board init <owner> <number> <owner/repo>` for an existing board) automatically creates/links the board, adds any missing `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) via GraphQL, creates the `Planned model`, `Rounds`, and `Cost` fields, and writes `docs/agents/board.json` with default `swarm` settings. Only edit the `swarm` block in `docs/agents/board.json` if you need custom overrides (install command, test-file pattern, machine-lock commands, slots, or co-author names), and only add `Status` options manually in the board UI if the GraphQL update is blocked by token permissions. Done when `npx github:kmhirsi/delamain board show <any issue>` (or `node .claude/skills/update-gh-board/board.mjs show <any issue>`) prints its status.
 
 **Section E: Code search.** Recommend the cocoindex-code MCP server. If `ccc` is missing, give the user its install command and wait. Write `.mcp.json` at the repo root (project scope, committed, so every clone gets it):
 

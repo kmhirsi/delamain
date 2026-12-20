@@ -312,6 +312,19 @@
   --cb-lang-json: color-mix(in srgb, #1f9e89 28%, var(--raised));
   --cb-lang-shell: color-mix(in srgb, #4eaa25 28%, var(--raised));
   --cb-lang-python: color-mix(in srgb, #a371f7 28%, var(--raised));
+  --cb-lang-go: color-mix(in srgb, #00add8 26%, var(--raised));
+  --cb-lang-rust: color-mix(in srgb, #b7410e 26%, var(--raised));
+  --cb-lang-c: color-mix(in srgb, #5c6bc0 30%, var(--raised));
+  --cb-lang-cpp: color-mix(in srgb, #00599c 32%, var(--raised));
+  --cb-lang-csharp: color-mix(in srgb, #68217a 28%, var(--raised));
+  --cb-lang-java: color-mix(in srgb, #e76f00 22%, var(--raised));
+  --cb-lang-kotlin: color-mix(in srgb, #7f52ff 26%, var(--raised));
+  --cb-lang-swift: color-mix(in srgb, #f05138 22%, var(--raised));
+  --cb-lang-dart: color-mix(in srgb, #0175c2 28%, var(--raised));
+  --cb-lang-ruby: color-mix(in srgb, #cc342d 24%, var(--raised));
+  --cb-lang-php: color-mix(in srgb, #777bb4 34%, var(--raised));
+  --cb-lang-vue: color-mix(in srgb, #42b883 26%, var(--raised));
+  --cb-lang-svelte: color-mix(in srgb, #ff3e00 20%, var(--raised));
 }
 
 .cb-canvas {

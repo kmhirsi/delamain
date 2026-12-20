@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const STORIES = ['home', 'idea-to-merge', 'steer', 'orbit', 'insights', 'health', 'codebase', 'ui'];
+export const STORIES = ['home', 'grill', 'idea-to-merge', 'steer', 'orbit', 'insights', 'health', 'codebase', 'ui'];
 
 const HOLD = 1.6;
 
@@ -13,19 +13,21 @@ const WIDTH = 960;
 
 const MOST_STEPS = 9;
 
+const WHOLE = new Set(['grill', 'idea-to-merge']);
+
 const MOST_CLIP_MS = 4000;
 
 export function stillOf(shot) {
   return shot.replace(/\.png$/u, '.reel.jpg');
 }
 
-export function concatList(journey, dir) {
+export function concatList(journey, dir, most = MOST_STEPS) {
   const lines = [];
   const add = (file, seconds) => {
     const path = join(dir, file).replaceAll('\\', '/').replaceAll("'", "'\\''");
     lines.push(`file '${path}'`, `duration ${seconds.toFixed(3)}`);
   };
-  const steps = journey.steps.filter((step) => step.shot).slice(0, MOST_STEPS);
+  const steps = journey.steps.filter((step) => step.shot).slice(0, most);
   for (const step of steps) {
     const whole = step.clip ?? [];
     const span = (whole.at(-1)?.at ?? 0) - (whole[0]?.at ?? 0);
@@ -41,7 +43,7 @@ export function concatList(journey, dir) {
   return `ffconcat version 1.0\n${lines.join('\n')}\n`;
 }
 
-function reel(dir, out) {
+function reel(dir, out, most) {
   const journey = JSON.parse(readFileSync(join(dir, 'journey.json'), 'utf8'));
   for (const step of journey.steps.filter((one) => one.shot)) {
     execFileSync('ffmpeg', [
@@ -58,7 +60,7 @@ function reel(dir, out) {
     ]);
   }
   const list = join(dir, 'reel.ffconcat');
-  writeFileSync(list, concatList(journey, dir));
+  writeFileSync(list, concatList(journey, dir, most));
   const filter = `fps=12,scale=${WIDTH}:-1:flags=lanczos`;
   const webp = ['-c:v', 'libwebp_anim', '-lossless', '0', '-quality', '55', '-compression_level', '6', '-loop', '0'];
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-vf', filter, ...webp, out], {
@@ -75,7 +77,7 @@ function main() {
   mkdirSync(to, { recursive: true });
   for (const story of only.length > 0 ? only : STORIES) {
     const out = resolve(to, `${story}.webp`);
-    reel(resolve(from, story), out);
+    reel(resolve(from, story), out, WHOLE.has(story) ? Infinity : MOST_STEPS);
     console.log(`${story}: ${(statSync(out).size / 1024).toFixed(0)} KiB`);
   }
 }

@@ -322,7 +322,7 @@ export async function runSetup(argv = [], deps = {}) {
   const score = report?.score ?? 0;
   const blocking = report?.blocking ?? 0;
   log(`\nReadiness score: ${score}/100 (${blocking} blocking)`);
-  log('Next step: npx delamain webui');
+  log('Next step: npx github:kmhirsi/delamain webui');
 
   return { score, blocking, created, skipped };
 }

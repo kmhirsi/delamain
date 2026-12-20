@@ -74,13 +74,13 @@ function draftUnit(ui, ticket) {
 
 function nameOf({ draft, published }, ticket) {
   const number = numberOf(published, ticket.id);
-  return number ? `#${number}` : `Ticket ${draft.tickets.indexOf(ticket) + 1}`;
+  return number ? `#${number}` : `T${draft.tickets.indexOf(ticket) + 1}`;
 }
 
 export function switcher(ui, session, ticketId, shown) {
   const ticket = session.draft.tickets.find((t) => t.id === ticketId);
-  const side = (view, text) => {
-    const props = { type: 'button', 'data-item': `middle:${view}`, 'aria-pressed': String(shown === view) };
+  const side = (view, text, title = null) => {
+    const props = { type: 'button', 'data-item': `middle:${view}`, 'aria-pressed': String(shown === view), title };
     const el = h('button', props, text);
     el.addEventListener('click', () => ui.show(view, ticketId));
     return el;
@@ -89,7 +89,7 @@ export function switcher(ui, session, ticketId, shown) {
     'div',
     { class: 'seg', role: 'group', 'aria-label': 'Middle column' },
     side('tree', 'Design tree'),
-    side('ticket', `${nameOf(session, ticket)}: ${ticket.title}`),
+    side('ticket', 'Tickets', `${nameOf(session, ticket)}: ${ticket.title}`),
   );
 }
 
@@ -202,17 +202,17 @@ function warningBox(ui, session, ticket) {
   ];
 }
 
-export function ticketView(ui, session, ticketId) {
+export function ticketView(ui, session, ticketId, graph = null) {
   const { tickets } = session.draft;
   const ticket = tickets.find((t) => t.id === ticketId);
   const blockers = ticket.blockedBy.map((id) => tickets.find((t) => t.id === id) ?? { title: id });
   const blocked = tickets.filter((t) => t.blockedBy.includes(ticket.id));
-  const number = numberOf(session.published, ticket.id);
-  const title = number ? `#${number} ${ticket.title}` : ticket.title;
+  const title = `${nameOf(session, ticket)} ${ticket.title}`;
   return h(
     'section',
     { class: 'plan-ticket', 'aria-label': 'Draft ticket' },
     switcher(ui, session, ticketId, 'ticket'),
+    graph,
     h(
       'article',
       { 'data-ticket': ticket.id },

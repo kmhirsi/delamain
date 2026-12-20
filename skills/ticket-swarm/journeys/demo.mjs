@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { SKILLS } from '../health/coverage-record.mjs';
@@ -378,9 +378,45 @@ const question = (id, text, recommended, options, more = {}) => ({
 });
 
 const QUESTIONS = [
-  question('default', 'Which theme does a new user get?', 'The theme of their device', ['Always light', 'Always dark']),
-  question('where', 'Where does the owner switch the theme?', 'A switch in Settings', ['A button in the title bar']),
+  question(
+    'default',
+    'Which theme does a new user get?',
+    'The theme of their device',
+    ['Always light', 'Always dark'],
+    {
+      tiles: [{ tile: 'ui', why: 'A theme for a new user adds a light and a dark value to every colour.' }],
+    },
+  ),
+  question('where', 'Where does the owner switch the theme?', 'A switch in Settings', ['A button in the title bar'], {
+    tiles: [{ tile: 'mocks', why: 'The Settings page mock shows where the switch sits.' }],
+  }),
 ];
+
+const CONTRAST = question(
+  'contrast',
+  'Which contrast does the dark theme keep?',
+  'AA on every text colour',
+  ['AAA on body text', 'No check'],
+  { round: 2, tiles: [{ tile: 'ui', why: 'The contrast of each colour token shows in the UI contract.' }] },
+);
+
+const LOOKUP = {
+  ...question('stored', 'Where does the app keep the settings today?', null, [], { round: 2 }),
+  options: [],
+  lookup: true,
+};
+
+const SCREENS = [
+  { id: 'settings', title: 'Settings page' },
+  { id: 'notes', title: 'Notes page' },
+];
+
+const mockup = (name) => readFileSync(new URL(`mockups/${name}.html`, import.meta.url), 'utf8');
+
+export const MOCKUPS = {
+  'dark-mode/mockups/settings/v1.html': mockup('settings'),
+  'dark-mode/mockups/notes/v1.html': mockup('notes'),
+};
 
 const OUTLINE = ['Themes and tokens', 'The switch', 'Remembering the choice'];
 
@@ -408,6 +444,26 @@ const IMPACT = {
   components: [],
   decisions: [],
 };
+
+const settle = (q) => ({ ...q, status: 'settled', answer: q.recommended });
+
+const ROUNDS = {
+  marked: (decisions) => decisions,
+  writing: (decisions) => decisions.map(settle),
+  round2: (decisions) => [...decisions.map(settle), CONTRAST, LOOKUP],
+};
+
+const GRILL = { marked: 'asking', writing: 'thinking', round2: 'asking' };
+
+function grill(root, name) {
+  const base = session(root, GRILL[name]);
+  return {
+    ...base,
+    addedScreens: SCREENS,
+    decisions: ROUNDS[name](base.decisions),
+    impact: IMPACT,
+  };
+}
 
 function session(root, state, draft = DRAFT) {
   const settled = state === 'done';
@@ -690,6 +746,9 @@ export const SCENES = [
   'empty',
   'orbit',
   'asking',
+  'marked',
+  'writing',
+  'round2',
   'draft',
   'loose',
   'warned',
@@ -716,6 +775,17 @@ export function scene(name, root = '/demo') {
   const earlier = { tour: SEARCH, question: MERGED }[name] ?? null;
   const boards = [BOARDS[name], earlier].filter(Boolean);
   const plan = { empty: null, asking: 'asking' }[name];
+  const sessions =
+    name in GRILL
+      ? { [SESSION]: grill(root, name) }
+      : plan === null
+        ? {}
+        : {
+            [SESSION]: {
+              ...session(root, plan ?? 'done', DRAFTS[name]),
+              ...(plan === 'asking' ? { addedScreens: SCREENS } : {}),
+            },
+          };
   return {
     data: {
       now: ago(0),
@@ -726,7 +796,8 @@ export function scene(name, root = '/demo') {
       features: name === 'loose' ? [...boards, LOOSE] : boards,
       health: name === 'unhealthy' ? UNHEALTHY : HEALTH,
     },
-    sessions: plan === null ? {} : { [SESSION]: session(root, plan ?? 'done', DRAFTS[name]) },
+    sessions,
+    plans: plan === 'asking' || name in GRILL ? MOCKUPS : {},
     swarm: swarmOf(name, boards),
   };
 }
@@ -906,12 +977,21 @@ export function writeScene(root, name) {
 
 const demoFile = (n) => TICKETS.find((t) => t.n === n).file;
 
-export function writeSceneFiles(root, { data, sessions, swarm }, fileOf = demoFile) {
+export const mockupPng = (root, file) => path.join(root, '.claude', 'demo-mockups', file.replace(/\.html$/u, '.png'));
+
+export function writeSceneFiles(root, { data, sessions, swarm, plans: saved = {} }, fileOf = demoFile) {
   const plans = path.join(root, '.claude', 'swarm-plan');
   rmSync(plans, { recursive: true, force: true });
   mkdirSync(plans, { recursive: true });
-  for (const [id, saved] of Object.entries(sessions)) {
-    writeFileSync(path.join(plans, `${id}.json`), `${JSON.stringify(saved, null, 2)}\n`);
+  for (const [id, one] of Object.entries(sessions)) {
+    writeFileSync(path.join(plans, `${id}.json`), `${JSON.stringify(one, null, 2)}\n`);
+  }
+  for (const [file, text] of Object.entries(saved)) {
+    mkdirSync(path.dirname(path.join(plans, file)), { recursive: true });
+    writeFileSync(path.join(plans, file), text);
+    if (existsSync(mockupPng(root, file))) {
+      cpSync(mockupPng(root, file), path.join(plans, file.replace(/\.html$/u, '.png')));
+    }
   }
   const runs = path.join(root, '.claude', 'swarm');
   rmSync(runs, { recursive: true, force: true });

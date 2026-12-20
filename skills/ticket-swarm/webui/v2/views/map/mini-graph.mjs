@@ -7,6 +7,7 @@ import { agentsOf, coinOf, gatePlace, gating, haltOf, lookOf, phaseBar, phaseOf,
 import { pipelineOf } from '../../../agents/webui-stages.mjs';
 
 const MINI = { node: { w: 160, h: 56, gx: 32, gy: 8 }, land: { w: 120, h: 40 } };
+const TALL = { node: { ...MINI.node, h: 88 }, land: MINI.land };
 const FULL = { node: { w: 264, h: 132, gx: 72, gy: 16 }, land: { w: 136, h: 48 } };
 const BARS = 8;
 const END_SUB = 20;
@@ -133,7 +134,7 @@ function gateCorner(t, { model, halt, look }) {
   );
 }
 
-function miniNode(t, siblings, { feature, modelsFor, model }) {
+export function miniNode(t, siblings, { feature, modelsFor, model }) {
   if (t.fold) {
     const label = `${t.fold} done tickets`;
     const props = { class: 'mini fold', 'data-state': 'done', 'aria-label': label };
@@ -282,9 +283,12 @@ export function featureGraph(feature, modelsFor, model) {
   return graphOf(feature, folded(feature.tickets), { sizes: MINI, draw, modelsFor });
 }
 
-export function wholeGraph(feature, node, modelsFor) {
-  const draw = (t, siblings) => (node ? node(t) : miniNode(t, siblings, { feature: feature.n, modelsFor }));
-  return graphOf(feature, feature.tickets, { sizes: node ? FULL : MINI, draw, modelsFor });
+export function wholeGraph(feature, node, modelsFor, small = null) {
+  const mini = (t, siblings) =>
+    small ? small.draw(t, siblings) : miniNode(t, siblings, { feature: feature.n, modelsFor });
+  const draw = (t, siblings) => (node ? node(t) : mini(t, siblings));
+  const sizes = node ? FULL : small?.tall ? TALL : MINI;
+  return graphOf(feature, feature.tickets, { sizes, draw, modelsFor });
 }
 
 export function looseNodes(tickets, modelsFor, model) {

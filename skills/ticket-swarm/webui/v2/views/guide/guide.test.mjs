@@ -75,7 +75,7 @@ void test('every command the guide names is a command of the CLI', () => {
   const cli = readFileSync(path.join(REPO, 'bin', 'cli.mjs'), 'utf8');
   for (const [name, line] of COMMANDS) {
     assert.match(cli, new RegExp(`^  delamain ${name}\\b`, 'mu'), name);
-    assert.match(line, new RegExp(`^npx delamain ${name}\\b`, 'u'), line);
+    assert.match(line, new RegExp(`^npx github:kmhirsi/delamain ${name}\\b`, 'u'), line);
   }
 });
 

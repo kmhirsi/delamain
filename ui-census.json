@@ -25,6 +25,10 @@
       "reason": "The design-spec reader itself"
     },
     {
+      "match": "skills/ticket-swarm/journeys/mockups/**",
+      "reason": "Mock screens of the journeys' example repo, which the Mocks tab shows: not the Web UI"
+    },
+    {
       "match": "skills/ticket-swarm/journeys/explore/**",
       "reason": "The explorer: its report page is written into the repo it walks, not the Web UI"
     },
@@ -74,6 +78,16 @@
       "match": "docs/reels/*",
       "kinds": ["asset"],
       "reason": "The README reels: recordings of the journeys, written by journeys/readme-reels.mjs, not parts of the app"
+    },
+    {
+      "match": "docs/reels/stills/*",
+      "kinds": ["asset"],
+      "reason": "The README stills: frames of the journeys, not parts of the app"
+    },
+    {
+      "match": "demo/**",
+      "kinds": ["asset"],
+      "reason": "The demo folder: shots of other repos opened in the app, taken by demo/shoot.mjs, not parts of the app"
     },
     {
       "match": "skills/ticket-swarm/webui/v2/views/*/**",

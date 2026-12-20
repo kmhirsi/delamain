@@ -336,3 +336,25 @@ void test('rerunning runSetup --target antigravity keeps the rules and MCP edits
   assert.equal(readFileSync(path.join(root, 'AGENTS.md'), 'utf8'), 'my rules\n');
   assert.deepEqual(mcpServersOf(root).mine, { command: 'my-server' });
 });
+
+test('no text sends a reader to the npm package named delamain, which belongs to someone else', () => {
+  const devDependencyDocs = new Set(['README.md', 'skills/setup-khalil-skills/SKILL.md']);
+  const listed = spawnSync('git', ['ls-files', '-co', '--exclude-standard', '*.md', '*.mjs', '*.json'], {
+    cwd: PKG_ROOT,
+    encoding: 'utf8',
+  });
+  assert.equal(listed.status, 0, listed.stderr);
+  const files = listed.stdout.split('\n').filter((file) => file && existsSync(path.join(PKG_ROOT, file)));
+  assert.ok(files.includes('README.md'));
+  const wrong = files.filter((file) => {
+    const text = readFileSync(path.join(PKG_ROOT, file), 'utf8');
+    const installs = /\bnpm\s+(?:i|install|add)\s+(?:-\S+\s+)*delamain\b/u.test(text);
+    const runs = /\bnpx\s+(?:-\S+\s+)*delamain\b/u.test(text);
+    return installs || (runs && !devDependencyDocs.has(file));
+  });
+  assert.deepEqual(wrong, []);
+  for (const file of devDependencyDocs) {
+    assert.match(readFileSync(path.join(PKG_ROOT, file), 'utf8'), /npm i -D github:kmhirsi\/delamain/u, file);
+  }
+  assert.equal(JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8')).private, true);
+});

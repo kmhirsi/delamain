@@ -18,7 +18,7 @@ function fitZoom({ el, feature }) {
 }
 
 function apply(canvas) {
-  const { el, stage, feature, node, seen, modelsFor } = canvas;
+  const { el, stage, feature, node, seen, modelsFor, small } = canvas;
   const place = kept.get(feature.n);
   const zoom = place.zoom ?? fitZoom(canvas);
   const mini = zoom < MINI_BELOW;
@@ -26,7 +26,7 @@ function apply(canvas) {
   if (stage.dataset.seen !== mark) {
     stage.dataset.seen = mark;
     const held = stage.contains(document.activeElement) ? document.activeElement.dataset.n : null;
-    stage.replaceChildren(wholeGraph(feature, mini ? null : node, modelsFor));
+    stage.replaceChildren(wholeGraph(feature, mini ? null : node, modelsFor, small));
     if (held) {
       stage.querySelector(`:is(.mini, .node)[data-n="${held}"]`)?.focus({ preventScroll: true });
     }
@@ -53,7 +53,7 @@ function zoomAt(canvas, event) {
 }
 
 function drag(canvas, down) {
-  if (down.button !== 0 || down.target.closest('a, button')) {
+  if (down.button !== 0 || down.target.closest('a, button, [role="button"]')) {
     return;
   }
   const { el } = canvas;
@@ -76,7 +76,7 @@ function drag(canvas, down) {
 export function graphCanvas() {
   const stage = h('div', { class: 'stage' });
   const el = h('div', { class: 'canvas' }, stage);
-  const canvas = { el, stage, feature: null, node: null, seen: '', now: null, modelsFor: null };
+  const canvas = { el, stage, feature: null, node: null, seen: '', now: null, modelsFor: null, small: null };
   el.addEventListener(
     'wheel',
     (event) => {
@@ -100,11 +100,11 @@ export function graphCanvas() {
   resized.observe(el);
   return {
     el,
-    update(feature, node, seen, modelsFor) {
+    update(feature, node, seen, modelsFor, small = null) {
       if (!kept.has(feature.n)) {
         kept.set(feature.n, { zoom: null, at: null });
       }
-      Object.assign(canvas, { feature, node, seen, modelsFor });
+      Object.assign(canvas, { feature, node, seen, modelsFor, small });
       apply(canvas);
     },
   };

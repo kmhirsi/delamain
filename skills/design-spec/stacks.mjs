@@ -74,7 +74,7 @@ const BY_TEXT = [
   [/\.(py|cpp|cc|h|hpp|rs)$/u, /\bimgui\b|\bImGui::/u, 'imgui'],
   [/\.dart$/u, /package:flutter\//u, 'flutter'],
   [/\.py$/u, /\b(from\s+textual|import\s+textual|import\s+curses|from\s+prompt_toolkit)\b/u, 'tui'],
-  [/\.go$/u, /charmbracelet\/(bubbletea|lipgloss)|rivo\/tview|gdamore\/tcell/u, 'tui'],
+  [/\.go$/u, /charmbracelet\/(bubbletea|lipgloss)|rivo\/tview|[\w-]+\/tcell\b/u, 'tui'],
   [/\.rs$/u, /\b(ratatui|tui|cursive)::/u, 'tui'],
   [/\.(m?[jt]s|cjs|[jt]sx)$/u, /from\s+['"](ink|blessed|neo-blessed)['"]|require\(['"](ink|blessed)['"]\)/u, 'tui'],
 ];
@@ -103,7 +103,7 @@ const CLI_ENTRY = [
   /(^|\/)bin\/[^/]+$/u,
   /(^|\/)(cli|main|__main__|cmd)\.(m?[jt]s|py|go|rs)$/u,
   /(^|\/)cmd\/[^/]+\/main\.go$/u,
-  /(^|\/)src\/(bin\/[^/]+|main)\.rs$/u,
+  /(^|\/)src\/(bin\/[^/]+(\/main)?|main)\.rs$/u,
 ];
 
 const TEXTY =

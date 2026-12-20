@@ -2,6 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { checksList, coverage } from './plan-checks.mjs';
 import { LENSES, lensView, signoffStrip, unsignedLenses } from './plan-lenses.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { askBox } from './plan-rail.mjs';
 
 const query = (id, screen, v) =>
   `id=${encodeURIComponent(id)}&screen=${encodeURIComponent(screen)}&v=${encodeURIComponent(v)}`;
@@ -193,42 +194,28 @@ function changeBox(actions, screens, session) {
   const onLens = Boolean(lens) && Boolean(session.impact) && !toDesigner;
   const target = screens.find((s) => s.id === actions.selected) ?? screens[0];
   const what = onLens ? 'Say what to change on this lens' : 'Say what to change on the selected mockup';
-  const input = h('input', {
-    'data-item': 'mockup-change',
-    autocomplete: 'off',
-    maxlength: 8000,
-    'aria-label': what,
-    placeholder: what,
-  });
-  input.value = actions.text ?? '';
-  input.addEventListener('input', () => actions.type?.(input.value));
   const busy =
     Boolean(actions.sending) ||
     (onLens ? Boolean(session.impactRunning || actions.impacting) : (session.mockups ?? []).some((m) => m.running));
-  const form = h(
-    'form',
-    { class: 'answer-box change-box mockup-change' },
-    h('span', { class: 'chip', 'data-tone': 'blue' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
-    input,
-    h(
-      'button',
-      { type: 'submit', class: 'primary', 'data-item': onLens ? 'send-planner' : 'send-designer', disabled: busy },
-      onLens ? 'Send to the planner' : 'Send to the designer',
-    ),
-  );
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = input.value.trim();
-    if (!text || busy) {
-      return;
-    }
-    if (onLens) {
-      void actions.impact?.(`On the ${lens[1]} lens: ${text}`);
-    } else if (target) {
-      void actions.send?.(text, target.id);
-    }
+  return askBox({
+    name: 'answer-box change-box mockup-change',
+    chip: h('span', { class: 'chip', 'data-tone': 'blue' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
+    field: { 'data-item': 'mockup-change', 'aria-label': what, placeholder: what },
+    value: actions.text ?? '',
+    typed: (text) => actions.type?.(text),
+    send: {
+      item: onLens ? 'send-planner' : 'send-designer',
+      label: [onLens ? 'Send to the planner' : 'Send to the designer'],
+    },
+    busy,
+    submit: (text) => {
+      if (onLens) {
+        void actions.impact?.(`On the ${lens[1]} lens: ${text}`);
+      } else if (target) {
+        void actions.send?.(text, target.id);
+      }
+    },
   });
-  return form;
 }
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

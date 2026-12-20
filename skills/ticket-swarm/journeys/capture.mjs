@@ -6,7 +6,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { COVERAGE } from './coverage.mjs';
-import { writeRepo, writeScene } from './demo.mjs';
+import { MOCKUPS, mockupPng, writeRepo, writeScene } from './demo.mjs';
 import { reportOf } from './interactions.mjs';
 import { CATEGORIES, absentOf, mapOf, sourcesOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
@@ -163,7 +163,10 @@ function handsOf(page, root) {
     open: (hash) => page.evaluate((to) => (location.hash = to), hash),
     scene: async (name) => {
       writeScene(root, name);
-      const reread = () => page.evaluate(() => document.getElementById('refresh')?.click());
+      const reread = async () => {
+        await page.waitForFunction(() => !document.getElementById('refresh')?.disabled, null, { timeout: STEP_MS });
+        await page.evaluate(() => document.getElementById('refresh')?.click());
+      };
       await reread();
       await page.waitForTimeout(1500);
       await reread();
@@ -254,6 +257,19 @@ function beatOf(root) {
   return () => clearInterval(timer);
 }
 
+async function drawMockups(browser, root) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  try {
+    for await (const [file, html] of Object.entries(MOCKUPS)) {
+      await page.setContent(html);
+      mkdirSync(path.dirname(mockupPng(root, file)), { recursive: true });
+      await page.screenshot({ path: mockupPng(root, file), fullPage: true });
+    }
+  } finally {
+    await page.close();
+  }
+}
+
 async function build(browser, story, { out, target, scheme, tag }) {
   const { theme, size, scale, options } = contextOf(story, { target, scheme });
   const journey = { ...stepFor(story, target), steps: story.steps.map((step) => stepFor(step, target)) };
@@ -274,6 +290,7 @@ async function build(browser, story, { out, target, scheme, tag }) {
   }
   const home = mkdtempSync(path.join(tmpdir(), 'delamain-journey-'));
   const root = writeRepo(home);
+  await drawMockups(browser, root);
   writeScene(root, journey.scene);
   if (story.self) {
     const file = path.join(root, 'package.json');

@@ -2,11 +2,13 @@ import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
 import { preview } from './plan-draft.mjs';
+import { ticketGraph } from './plan-graph.mjs';
 import { editForm } from './plan-edit.mjs';
 import { index } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits, switcher, ticketView } from './plan-ticket.mjs';
 import { mockupsStep } from './plan-mockups.mjs';
+import { FIRST_TILES, focusView } from './plan-focus.mjs';
 import { planDock, planFrame } from './plan-frame.mjs';
 import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
@@ -75,6 +77,9 @@ const state = {
   modelError: '',
   quickMade: '',
   quickWarnings: [],
+  tiles: [...FIRST_TILES],
+  split: false,
+  contract: null,
 };
 
 async function read(key) {
@@ -150,6 +155,7 @@ async function send(answers) {
   }
   state.sending = true;
   redraw();
+  schedule();
   await state.nav.post('/plan/answer', { id: key, answers });
   state.sending = false;
   state.at = 0;
@@ -507,10 +513,12 @@ function columns(data) {
   const settled = data.decisions.every((d) => d.status === 'settled');
   const middle = state.middle ?? (settled ? 'ticket' : 'tree');
   const editing = state.edit?.id === id && !data.published;
-  const one = () => (editing ? editForm(ui, data, id) : ticketView(ui, data, id));
-  const column = middle === 'ticket' ? one() : designTree(ui, data, switcher(ui, data, id, 'tree'));
   const selected = middle === 'ticket' || state.ticket ? id : null;
-  return [column, outline(data, preview(ui, data, selected))];
+  if (middle !== 'ticket') {
+    return [designTree(ui, data, switcher(ui, data, id, 'tree')), outline(data, preview(ui, data, selected))];
+  }
+  const column = editing ? editForm(ui, data, id) : ticketView(ui, data, id, ticketGraph(ui, data, id));
+  return [column, outline(data, preview(ui, data, selected, !editing))];
 }
 
 function mockupActions(data) {
@@ -770,6 +778,22 @@ function frameActions(data) {
   };
 }
 
+function focusActions(data) {
+  const mine = (patch) => {
+    Object.assign(state, patch);
+    redraw();
+  };
+  return {
+    ...frameActions(data),
+    tiles: state.tiles,
+    split: state.split,
+    contract: state.contract,
+    tileTo: (id) => mine({ tiles: [id, ...state.tiles.filter((t) => t !== id)].slice(0, 2) }),
+    splitTo: (split) => mine({ split }),
+    contractTo: (contract) => mine({ contract }),
+  };
+}
+
 const signedAll = (data) => {
   const gate = gateOf(data);
   return gate.signed === gate.of && mockupsLeft(data).length === 0;
@@ -809,6 +833,9 @@ function parts() {
   if (data.decisions && currentStep(ui, data) === 'review') {
     return [mockupsStep(data, mockupActions(data))];
   }
+  if (data.decisions && !data.draft) {
+    return [focusView(ui, data, focusActions(data))];
+  }
   return [conversation(ui, data), ...columns(data)];
 }
 
@@ -832,6 +859,7 @@ export function render(el, model, nav) {
     Object.assign(state, { part: null, sub: null, side: null, area: null, iview: null, openDiff: null, askText: '' });
     Object.assign(state, { shown: {}, compare: null, swipe: 50, uiMenu: false });
     Object.assign(state, { takesView: null, foldMenu: false, options: null });
+    Object.assign(state, { tiles: [...FIRST_TILES], split: false, contract: null });
     Object.assign(state, { history: false, histRev: null, histPart: null, histData: null, histError: '' });
     state.sending = false;
     state.loading = false;
@@ -855,6 +883,7 @@ export function render(el, model, nav) {
     [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
     [state.shown, state.compare, state.uiMenu],
     [state.takesView, state.foldMenu, state.options && { ...state.options, hints: null }],
+    [state.tiles, state.split, state.contract],
     [state.history, state.histRev, state.histPart, state.histData, state.histError, state.asked],
     edits,
     state.quickWarnings,
@@ -869,5 +898,9 @@ export function render(el, model, nav) {
   const asked = el.querySelector('[data-item="questions"]');
   if (asked) {
     asked.scrollTop = asked.scrollHeight;
+  }
+  const log = el.querySelector('.focus-log');
+  if (log) {
+    log.scrollTop = log.scrollHeight;
   }
 }

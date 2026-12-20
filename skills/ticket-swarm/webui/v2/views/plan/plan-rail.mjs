@@ -223,6 +223,38 @@ const PATHS = {
 };
 const RING = 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5z';
 
+export function askForm(name, submit, ...parts) {
+  const form = h('form', { class: name }, ...parts);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submit();
+  });
+  return form;
+}
+
+export function askBox({ name, chip, field, value = '', typed, send, busy, submit }) {
+  const input = h('input', { autocomplete: 'off', maxlength: 8000, ...field });
+  input.value = value;
+  input.addEventListener('input', () => typed?.(input.value));
+  const go = h(
+    'button',
+    { type: 'submit', class: 'primary', 'data-item': send.item, disabled: busy ? true : null },
+    ...send.label,
+  );
+  return askForm(
+    name,
+    () => {
+      const text = input.value.trim();
+      if (text && !busy) {
+        submit(text);
+      }
+    },
+    chip,
+    input,
+    go,
+  );
+}
+
 export const glyph = (name) =>
   s(
     'svg',

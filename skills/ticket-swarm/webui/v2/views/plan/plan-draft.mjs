@@ -250,14 +250,21 @@ const parentRow = ({ draft, published }, status) =>
     status ? h('small', { class: 'draft-status' }, status) : null,
   );
 
-export function preview(ui, session, selected = null) {
+function listOf(ui, session, { selected, status, first, graphed }) {
+  if (graphed) {
+    return null;
+  }
+  const items = session.draft.tickets.map((t) => choice(ui, session, t, { selected, status }));
+  return h('ul', { class: 'draft-list' }, first, ...items);
+}
+
+export function preview(ui, session, selected = null, graphed = false) {
   const { draft, estimate, published } = session;
   const done = Boolean(published?.complete);
   const started = done && ui.state.started.has(published.parent);
   const status = done && !started ? 'Todo' : null;
   const none = draft?.dropped?.length ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
   const empty = h('p', { class: 'empty plan-note', 'data-size': 'line' }, none);
-  const items = (draft?.tickets ?? []).map((t) => choice(ui, session, t, { selected, status }));
   const first = done ? parentRow(session, status) : null;
   const note = started ? 'The swarm start is sent.' : 'On the board. The swarm has not started.';
   return h(
@@ -265,7 +272,7 @@ export function preview(ui, session, selected = null) {
     { class: 'plan-tickets' },
     h('h2', {}, done ? 'On the board' : 'Ticket preview'),
     done ? h('p', { class: 'plan-note', role: 'status' }, note) : null,
-    draft?.tickets.length ? h('ul', { class: 'draft-list' }, first, ...items) : empty,
+    draft?.tickets.length ? listOf(ui, session, { selected, status, first, graphed }) : empty,
     draft?.tickets.length ? estimateLine(estimate ?? null) : null,
     ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
     mapList(ui, session),

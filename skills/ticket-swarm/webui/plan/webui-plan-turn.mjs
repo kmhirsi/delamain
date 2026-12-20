@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { PLAN_TOOL, SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
+import { tilesOf } from './plan-tiles.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
@@ -88,6 +89,7 @@ function decisionOf(raw, lookup, round) {
     options: strings(raw.options),
     answer: found,
     after: strings(raw.after ?? raw.parents),
+    ...(!lookup && { tiles: tilesOf(raw.tiles) }),
     status: 'asking',
     round,
     ...(lookup && { lookup: true }),

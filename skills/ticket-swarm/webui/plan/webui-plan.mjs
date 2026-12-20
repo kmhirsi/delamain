@@ -23,6 +23,7 @@ import { run } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
 import { compare, partsArg, restoredFields, revise, revisionOf } from './webui-revisions.mjs';
 import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
+import { tileRule } from './plan-tiles.mjs';
 import { getProvider } from '../../providers/index.mjs';
 import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 
@@ -34,7 +35,9 @@ const prompt = (
 in a page, not in this chat: ask only through the tool ${planTool}, never in text. One call is one round. Give
 each question a short stable id, the question, your recommended answer, the options, and "after": the ids of the
 decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) and give them as "lookups". Give
-"outline": the sections of the spec, each done, waiting or locked. After the call, end your turn: the answers
+"outline": the sections of the spec, each done, waiting or locked. Give each question "tiles", even when the
+owner did not ask: the views beside the question that help answer it, each with a one-line "why". ${tileRule()}.
+After the call, end your turn: the answers
 come in the next message. When no question is left, call the tool once more with no question and with "draft":
 the spec as a parent issue and its tickets (the "to-tickets" skill), each with its blockers and its planned
 model; then end your turn. Before you return a draft, give every ticket a "## Test seam" section (names,

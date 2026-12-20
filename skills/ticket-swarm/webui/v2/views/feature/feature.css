@@ -217,7 +217,8 @@ ol.stepper > li > .gate {
   border-left-color: var(--st);
 }
 
-.node[aria-current='true'] {
+.node[aria-current='true'],
+.mini[aria-current='true'] {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
@@ -280,7 +281,8 @@ ol.stepper > li > .gate {
   margin-left: auto;
 }
 
-.node-name {
+.node-name,
+.mini.tall .mini-title {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;

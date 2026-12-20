@@ -229,6 +229,20 @@ def ok(text):
     assert.equal(spec.grade.verdict, 'clean');
   });
 
+  test('escape codes in tests and comments are not the output of a tool', () => {
+    const files = {
+      'go.mod': 'module x\n',
+      'main.go':
+        '/*\n\tPrint("\\x1b[31mred")\n*/\npackage main\n\nimport "github.com/fatih/color"\n\n// "\\x1b[32m"\nfunc main() { color.Red("x") }\n',
+      'main_test.go': 'package main\n\nvar want = "\\x1b[31mx\\x1b[0m"\n',
+    };
+    const clean = specOf(files);
+    assert.equal(clean.cli.raw, 0);
+    assert.equal(checkOf(clean, 'cliEnv').status, 'pass');
+    const raw = specOf({ ...files, 'out.go': 'package main\n\nvar red = "\\x1b[31m"\n' });
+    assert.equal(checkOf(raw, 'cliEnv').status, 'fail');
+  });
+
   test('tput colour numbers read as colour names', () => {
     const stats = readCli('bin/run.sh', 'echo "$(tput setaf 1)error$(tput sgr0)"; tput setaf 2');
     assert.deepEqual([...stats.words.keys()].toSorted(), ['green', 'red']);

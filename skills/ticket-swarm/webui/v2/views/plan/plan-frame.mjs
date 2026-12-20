@@ -2,7 +2,18 @@ import { h } from '../../shell/dom.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
 import { asking, label } from './plan-session.mjs';
-import { glyph, kindChip, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
+import {
+  askForm,
+  glyph,
+  kindChip,
+  mark,
+  nextThings,
+  partName,
+  partState,
+  partsOf,
+  rail,
+  subRows,
+} from './plan-rail.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
 import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { compareOn, optionsPanel } from './plan-takes-view.mjs';
@@ -519,9 +530,9 @@ function dock(session, fx, part) {
         'Options',
       )
     : null;
-  const form = h(
-    'form',
-    { class: 'pf-ask' },
+  const form = askForm(
+    'pf-ask',
+    () => fx.askSend?.(part, part === 'history' ? fx.histRev : fx.selected, fx.from),
     h('span', { class: 'chip pf-scope', 'data-tone': 'blue' }, `@ ${scope.scope}`),
     input,
     options,
@@ -537,10 +548,6 @@ function dock(session, fx, part) {
       scope.send,
     ),
   );
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    fx.askSend?.(part, part === 'history' ? fx.histRev : fx.selected, fx.from);
-  });
   const pop = optionsOpen && !takes.mockup.running ? optionsPanel(session, fx, takes) : null;
   if (fx.side === 'thread' && part !== 'history') {
     return h('footer', { class: 'pf-dock', 'data-only': 'box' }, pop, form);

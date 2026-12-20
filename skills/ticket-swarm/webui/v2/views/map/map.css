@@ -291,7 +291,8 @@
   text-decoration: none;
 }
 
-a.mini:hover {
+a.mini:hover,
+.mini[role='button']:hover {
   border-color: var(--grey);
   border-left-color: var(--state);
 }
@@ -655,4 +656,12 @@ a.commit:focus-visible > svg {
 .map-banner .banner-pass {
   color: var(--muted);
   font-family: var(--mono);
+}
+
+.mini.tall .mini-title {
+  white-space: normal;
+}
+
+.mini.tall .mini-title b {
+  margin-right: var(--space-1);
 }

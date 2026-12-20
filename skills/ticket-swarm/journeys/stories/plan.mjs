@@ -122,10 +122,10 @@ export default {
         target: '[data-item="change-target"]',
       },
       notes: [
-        { on: 'toggle', text: 'The middle column: the design tree, or the ticket that is open.' },
+        { on: 'toggle', text: 'The design tree of the session, or the tickets of the draft.' },
         { on: 'ticket', text: 'Edit the ticket by hand.' },
         { on: 'drop', text: 'Take the ticket out of the draft.' },
-        { on: 'preview', text: 'The tickets of the draft. A click opens one.' },
+        { on: 'preview', text: 'The tickets drawn as the run will build them. A click opens one.' },
         { on: 'create', text: 'Writes the feature and its tickets to GitHub and the board.' },
         { on: 'delegate', text: 'Creates the tickets and hands the feature to an orchestrator at once.' },
         { on: 'target', text: 'What a change request is about: the whole draft, or the open ticket.' },

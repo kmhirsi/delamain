@@ -5,7 +5,7 @@ import path from 'node:path';
 const IGNORED =
   /(^|\/)(node_modules|\.git|dist|build|out|bin\/(Debug|Release)|obj|coverage|\.next|\.nuxt|\.svelte-kit|\.turbo|\.cache|\.gradle|\.idea|\.vs|target|vendor|vendored|third_party|Pods|DerivedData|__pycache__|\.venv|venv|env|site-packages|\.claude|\.delamain|\.pytest_cache|\.mypy_cache|\.tox)(\/|$)/u;
 const SKIPPED =
-  /\.min\.\w+$|\.map$|\.d\.ts$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb|Cargo\.lock|go\.sum|poetry\.lock)$|\.(test|spec|e2e|stories|story|snap)\.\w+$|(^|\/)(__tests__|tests?|e2e|fixtures|__fixtures__|__mocks__|mocks?|mockups?|storybook-static|\.storybook|generated|__generated__)\//u;
+  /\.min\.\w+$|\.map$|\.d\.ts$|(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb|Cargo\.lock|go\.sum|poetry\.lock)$|\.(test|spec|e2e|stories|story|snap)\.\w+$|_test\.(go|py|dart|exs)$|(^|\/)(__tests__|tests?|e2e|fixtures|__fixtures__|__mocks__|mocks?|mockups?|storybook-static|\.storybook|generated|__generated__)\//u;
 const OWN = /(^|\/)docs\/design\/(DESIGN-REPORT\.md|design-spec\.json)$/u;
 const GENERATED = /\.(g|generated|designer)\.\w+$|(^|\/)R\.java$|Designer\.cs$/u;
 

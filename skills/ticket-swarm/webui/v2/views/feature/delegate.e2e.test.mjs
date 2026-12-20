@@ -264,6 +264,10 @@ class El extends AttrElement {
     return this.kids.filter((c) => c instanceof El);
   }
 
+  get firstElementChild() {
+    return this.children[0] ?? null;
+  }
+
   get childNodes() {
     return this.kids;
   }
@@ -561,11 +565,15 @@ function browser(t, get) {
     fetch: globalThis.fetch,
     matchMedia: globalThis.matchMedia,
     MutationObserver: globalThis.MutationObserver,
+    ResizeObserver: globalThis.ResizeObserver,
+    getComputedStyle: globalThis.getComputedStyle,
   };
   globalThis.matchMedia = () => ({ matches: false, addEventListener: () => {} });
   globalThis.MutationObserver = class {
     observe() {}
   };
+  globalThis.ResizeObserver = globalThis.MutationObserver;
+  globalThis.getComputedStyle = () => ({ fontSize: '16px', getPropertyValue: () => '' });
   globalThis.document = pageOf(body);
   globalThis.fetch = async (url, options = {}) => {
     if ((options.method ?? 'GET') === 'POST') {
