@@ -416,5 +416,5 @@ export function quickForm(ui) {
     }
   });
   const made = state.quickMade ? h('p', { class: 'plan-note', role: 'status' }, state.quickMade) : null;
-  return h('section', { class: 'plan-saved' }, h('h2', {}, 'Quick ticket'), form, made);
+  return h('section', { class: 'plan-quick-box', 'aria-label': 'Write one ticket' }, form, made);
 }

@@ -15,21 +15,23 @@ export default {
     {
       id: 'index',
       action: 'The owner opens Plan',
-      caption: 'Plan: a new session, a quick ticket, and the sessions of the repo.',
-      anchors: { idea: '#plan-idea', start: '[data-item="start"]', quick: '#quick-title', saved },
+      caption:
+        'Plan: one box for the idea, one ticket written by hand, and the plans of the repo with where each stands.',
+      anchors: { idea: '#plan-idea', start: '[data-item="start"]', quick: '[data-item="quick-open"]', saved },
       notes: [
         { on: 'idea', text: 'The idea of a new feature.' },
         { on: 'start', text: 'Starts a plan session with an agent.' },
-        { on: 'quick', text: 'One ticket with no session: a title and a text.' },
-        { on: 'saved', text: 'A session can be left and opened again: its answers and its cost stay.' },
+        { on: 'quick', text: 'One ticket with no plan session: a title and a text.' },
+        { on: 'saved', text: 'A plan can be left and opened again: its answers and its cost stay.' },
       ],
     },
     {
       id: 'quick',
-      place: { id: 'quick', name: 'Quick ticket', in: 'plan' },
+      place: { id: 'quick', name: 'Write one ticket', in: 'plan' },
       action: 'writes a quick ticket',
-      trigger: '#quick-title',
+      trigger: '[data-item="quick-open"]',
       go: async ({ tap, type }) => {
+        await tap('[data-item="quick-open"]');
         await tap('#quick-title');
         await type('#quick-title', 'Fix the typo in the empty state');
         await type('#quick-body', 'The empty state of the Notes page says "No note yets".');

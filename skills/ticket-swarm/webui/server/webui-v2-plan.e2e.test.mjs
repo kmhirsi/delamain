@@ -548,6 +548,7 @@ void test('the quick ticket form shows "No test seam" under the text, with no Fi
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  await page.click('[data-item="quick-open"]');
   const form = page.locator('.plan-quick');
   await form.locator('#quick-title').fill('Change the webui');
   await form.locator('#quick-body').fill('Change the webui.');
@@ -1142,6 +1143,7 @@ for (const [name, unit] of [
       posted.push(route.request().postDataJSON());
       return route.fulfill({ json: {} });
     });
+    await page.click('[data-item="quick-open"]');
     const form = page.locator('form').filter({ has: page.locator('#quick-title') });
     await form.locator('#quick-title').fill('A quick one');
     await pickUnit(form, 'ui');

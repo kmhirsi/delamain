@@ -75,6 +75,7 @@ const state = {
   modelState: modelState('Tier 2'),
   modelError: '',
   quickMade: '',
+  quickOpen: false,
   quickWarnings: [],
   split: false,
   contract: null,
@@ -927,7 +928,14 @@ export function render(el, model, nav) {
     void load();
   }
   schedule();
-  const busy = [state.sending, Boolean(state.starting), state.publishing, state.quickMade, [...state.started]];
+  const busy = [
+    state.sending,
+    Boolean(state.starting),
+    state.publishing,
+    state.quickMade,
+    state.quickOpen,
+    [...state.started],
+  ];
   const { id, tab, rev, error } = state.edit ?? {};
   const edits = [id, tab, rev, error, state.note, state.saving];
   const seen = JSON.stringify([

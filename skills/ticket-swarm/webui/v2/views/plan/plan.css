@@ -431,7 +431,50 @@ article > .draft-suggestion {
 .plan-index {
   max-width: 44rem;
   margin: 0 auto;
-  padding: var(--space-4);
+  padding: var(--space-8) var(--space-4) var(--space-4);
+}
+
+.plan-index > h1 {
+  margin: 0;
+  font-size: var(--text-display);
+}
+
+.plan-lede {
+  margin: 0;
+  color: var(--muted);
+}
+
+.plan-new {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-node);
+  background: var(--panel);
+}
+
+.plan-new:focus-within {
+  border-color: var(--blue);
+}
+
+.plan .plan-new textarea {
+  border: 0;
+  background: none;
+  resize: none;
+}
+
+.plan-new-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-2);
+  color: var(--faint);
+}
+
+.plan-or {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--faint);
 }
 
 .plan textarea {
@@ -445,25 +488,41 @@ article > .draft-suggestion {
 .plan-saved {
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-3);
+  margin-top: var(--space-5);
 }
 
-.plan-saved li a {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-half) var(--space-2);
-  margin-bottom: var(--space-2);
-  padding: var(--space-2) var(--space-3);
+.plan-saved ul {
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-node);
   background: var(--panel);
+}
+
+.plan-saved li + li {
+  border-top: 1px solid var(--line);
+}
+
+.plan-saved li a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   color: inherit;
   text-decoration: none;
 }
 
+.plan-saved li a:hover {
+  background: var(--raised);
+}
+
+.plan-saved li .chip {
+  flex: none;
+}
+
 .plan-saved small {
-  grid-column: 1 / -1;
-  color: var(--muted);
+  flex: none;
+  margin-left: auto;
+  color: var(--faint);
 }
 
 .plan-tickets {
@@ -551,7 +610,6 @@ article > .draft-suggestion {
   align-items: start;
 }
 
-.plan-new,
 .quick-fields {
   display: grid;
   gap: var(--space-2);
@@ -1743,4 +1801,14 @@ article > .draft-suggestion {
   border: 1px solid var(--line);
   border-radius: var(--radius-node);
   background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem var(--canvas);
+}
+
+@media (width <= 40rem) {
+  .plan-saved li a {
+    flex-wrap: wrap;
+  }
+
+  .plan-saved li b {
+    flex-basis: 100%;
+  }
 }

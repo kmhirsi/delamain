@@ -44,7 +44,7 @@ export default {
     },
     {
       id: 'questions',
-      action: 'presses Start the grill session',
+      action: 'presses Start planning',
       trigger: '.plan-new [data-item="start"]',
       go: async ({ press, scene, open }) => {
         await press('.plan-new [data-item="start"]');
