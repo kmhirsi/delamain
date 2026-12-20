@@ -241,7 +241,7 @@
 .node-foot .cut,
 .ev-text,
 .cb-finding-title,
-.pet-work-title,
+.talk-work-title,
 .pc-name {
   flex: 1;
   overflow: hidden;
@@ -361,8 +361,8 @@
 .repo-folder-name,
 .pet-chip span,
 .pet-past span:first-child,
-.pet-tag span,
-.pf-ask-tall .pf-scope > span {
+.talk-tag span,
+.pf-compose .pf-scope > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -849,17 +849,6 @@
   justify-items: end;
 }
 
-.orch-bubble {
-  display: grid;
-  gap: var(--space-2);
-  max-width: 85%;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-card) var(--radius-card) var(--radius-mark);
-  background: color-mix(in srgb, var(--blue) 14%, var(--panel));
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
 .orch-msg.pending .orch-bubble {
   opacity: 0.7;
 }
@@ -890,7 +879,7 @@
 .lens-files,
 .gd-variants,
 .gd-grades,
-.pet-tags,
+.talk-tags,
 .orbit-crew {
   display: flex;
   flex-wrap: wrap;
@@ -901,11 +890,6 @@
   max-width: 6rem;
   max-height: 4.5rem;
   border-radius: var(--radius-mark);
-}
-
-.orch-msg.bot > b {
-  color: var(--muted);
-  font-size: var(--text-small);
 }
 
 .orch-md {
@@ -1031,7 +1015,6 @@
   position: sticky;
   z-index: 2;
   bottom: 0;
-  border-top: 1px solid var(--line);
   background: var(--panel);
 }
 
@@ -1040,6 +1023,7 @@
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line-soft);
 }
 
 .orch-off p {
@@ -1054,41 +1038,18 @@
   box-shadow: var(--shadow-float);
 }
 
-.orch-composer {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3) var(--space-2);
-}
-
 .orch-composer[data-drop='true'] {
   outline: 2px dashed var(--blue);
   outline-offset: -4px;
 }
 
-.chat-send,
-.orch-input {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-end;
-}
-
-.orch-input textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 12.5rem;
-  padding: var(--space-2) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--canvas);
-  color: inherit;
-  font: inherit;
-  resize: none;
-}
-
 .orch-attach {
-  width: 1.75rem;
+  flex: none;
+  width: 28px;
+  height: 28px;
   padding: 0;
   justify-content: center;
+  border-radius: 50%;
 }
 
 .chips,
@@ -1099,7 +1060,7 @@
 .lens-ui-rail,
 .ph-restores,
 .ui-spec-glyphs,
-.pet-ask-row,
+.talk-ask-row,
 .pf-quick-acts,
 .orbit-peek-answers,
 .orbit-peek-acts {
@@ -1133,7 +1094,7 @@
   line-height: 1;
 }
 
-.orch-foot .orch-slot {
+.orch-slot {
   display: inline-flex;
 }
 
@@ -1165,7 +1126,6 @@
 
 .home-passport header,
 .home-value,
-.chat header,
 .chat-bar,
 .uic-head,
 .uic-bar,

@@ -516,10 +516,6 @@ a.mini:hover,
   color: var(--blue);
 }
 
-.shipped-more {
-  color: var(--blue);
-}
-
 a.commit {
   border-radius: var(--radius-control);
   cursor: pointer;

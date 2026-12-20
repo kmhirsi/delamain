@@ -2,43 +2,89 @@ import { mergePending } from './chat-pending.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { providerTag } from '../../shell/provider-mark.mjs';
 import { TURBO_WARNING } from '../feature/provider-pick.mjs';
+import { fillLog, sayBlock, workBlock, youBubble } from '../../shell/talk.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
 
-function message(chat, { t, kind, text, tool, pending }) {
-  if (kind === 'user' || kind === 'assistant') {
-    return h('p', { class: `msg ${kind}${pending ? ' pending' : ''}`, title: pending ? 'Sending…' : '' }, text);
+function you({ text, pending }) {
+  const el = youBubble({ text });
+  if (pending) {
+    el.dataset.pending = '';
+    el.title = 'Sending…';
   }
-  const id = `${t}|${kind}|${text}`;
-  const [first] = text.trim().split('\n');
-  const isTool = kind === 'tool';
-  const head = isTool ? h('b', {}, `${tool.name} `) : '↳ ';
-  const full = isTool ? JSON.stringify(tool.input, null, 2) : text;
-  const el = h(
-    'details',
-    { class: 'msg step', open: chat.opened.has(id) },
-    h('summary', {}, head, first || (isTool ? '' : '(no output)')),
-    h('pre', {}, full),
-  );
-  el.addEventListener('toggle', () => (el.open ? chat.opened.add(id) : chat.opened.delete(id)));
   return el;
+}
+
+const firstLine = (text) => text.trim().split('\n')[0];
+
+function stepOf({ kind, text, tool }) {
+  if (kind === 'tool') {
+    return { title: `${tool.name} ${text}`.trim(), state: 'ok', result: JSON.stringify(tool.input, null, 2) };
+  }
+  return { title: `↳ ${firstLine(text) || '(no output)'}`, state: 'ok', result: text };
+}
+
+function addStep(items, m) {
+  const last = items.at(-1);
+  const step = last?.kind === 'work' ? last.steps.at(-1) : null;
+  if (m.kind === 'result' && step?.awaits) {
+    step.result = m.text;
+    step.awaits = false;
+    return;
+  }
+  const next = { ...stepOf(m), awaits: m.kind === 'tool' };
+  if (step) {
+    last.steps.push(next);
+  } else {
+    items.push({ kind: 'work', key: `${m.t}|${items.length}`, steps: [next] });
+  }
+}
+
+export function chatItems(messages, busy = false) {
+  const items = [];
+  for (const m of messages) {
+    if (m.kind === 'user' || m.kind === 'assistant') {
+      items.push(m);
+    } else {
+      addStep(items, m);
+    }
+  }
+  const last = items.at(-1);
+  if (busy && last?.kind === 'work') {
+    last.steps.at(-1).state = 'run';
+  }
+  for (const item of items) {
+    if (item.kind === 'work') {
+      item.title = item.steps.at(-1).title;
+    }
+  }
+  return items;
+}
+
+function itemEl(chat, item) {
+  if (item.kind === 'user') {
+    return you(item);
+  }
+  if (item.kind === 'assistant') {
+    return sayBlock(item.text);
+  }
+  return workBlock(item, item.key, chat.opened);
 }
 
 function drawLog(chat, off) {
   const { log } = chat.parts;
   const messages = off ? [] : mergePending(chat.data?.messages ?? [], chat.pending ?? []);
-  const seen = JSON.stringify([off, messages]);
+  const busy = !off && Boolean(chat.data?.busy);
+  const seen = JSON.stringify([off, busy, messages]);
   if (chat.seen === seen) {
     return;
   }
   chat.seen = seen;
   const empty = off ? 'Orchestrator chats are off.' : 'No messages yet.';
-  const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.replaceChildren(
-    ...(messages.length > 0 ? messages.map((m) => message(chat, m)) : [h('p', { class: 'msg step' }, empty)]),
+  const items = chatItems(messages, busy);
+  fillLog(
+    log,
+    items.length > 0 ? items.map((item) => itemEl(chat, item)) : [h('div', { class: 'talk-empty' }, h('p', {}, empty))],
   );
-  if (atEnd) {
-    log.scrollTop = log.scrollHeight;
-  }
 }
 
 function runState(live) {

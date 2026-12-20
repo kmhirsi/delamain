@@ -12,15 +12,12 @@ import { pendingNote } from '../../shell/pending.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
-const SHIPPED_SHOWN = 8;
-
 const view = {
   filter: 'all',
   draw: null,
   model: null,
   blocker: null,
   providers: {},
-  allShipped: false,
   held: false,
 };
 
@@ -250,24 +247,6 @@ function shippedLine(line, model) {
   return h('div', { class: 'shipped-line' }, commit, feed);
 }
 
-function shippedLines(shipped, model) {
-  const all = view.allShipped || view.filter === 'shipped' || shipped.length <= SHIPPED_SHOWN;
-  const lines = (all ? shipped : shipped.slice(0, SHIPPED_SHOWN)).map((line) => shippedLine(line, model));
-  if (all) {
-    return lines;
-  }
-  const more = h(
-    'button',
-    { type: 'button', class: 'ghost shipped-more' },
-    `Show ${shipped.length - SHIPPED_SHOWN} more`,
-  );
-  more.addEventListener('click', () => {
-    view.allShipped = true;
-    view.draw();
-  });
-  return [...lines, more];
-}
-
 function header(counts) {
   const filters = FILTERS.map(({ id, name }) => {
     const empty = counts[id] === 0;
@@ -318,7 +297,7 @@ function trunk(model, lanes, nav) {
     ...kept.map(([feature, info]) => lane(feature, info, { model, nav })),
     filter === 'all' && loose.length > 0 ? looseLane(loose, model) : null,
     lines.length > 0 ? h('h2', { class: 'caps' }, 'Shipped') : null,
-    ...shippedLines(lines, model),
+    ...lines.map((line) => shippedLine(line, model)),
   );
 }
 

@@ -3,12 +3,20 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
+import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { startServer } from '../../server/webui-server.mjs';
 import { removeLater } from '../../../fixtures/remove-later.mjs';
+
+registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === '/orbs.js'
+      ? { url: 'data:text/javascript,export const MODE_FRAMES = {};', shortCircuit: true }
+      : next(specifier, context),
+});
 
 const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', '..', '..', 'fixtures', 'webui');
@@ -75,7 +83,8 @@ async function rawGet(url, route) {
       res.on('end', () => {
         const bytes = Buffer.concat(chunks);
         const type = res.headers['content-type'] ?? '';
-        resolve({ status: res.statusCode, type, bytes, body: bytes.toString('utf8') });
+        const cache = res.headers['cache-control'] ?? '';
+        resolve({ status: res.statusCode, type, cache, bytes, body: bytes.toString('utf8') });
       });
     });
     req.on('timeout', () => {
@@ -96,8 +105,28 @@ void test('GET / serves the v2 page', async (t) => {
   const page = await rawGet(url, '/');
   assert.equal(page.status, 200);
   assert.match(page.type, /^text\/html/u);
-  const withoutPreloads = page.body.replaceAll(/^[ \t]*<link rel="modulepreload"[^>]*>\r?\n/gmu, '');
+  const withoutPreloads = page.body
+    .replaceAll(/^[ \t]*<link rel="modulepreload"[^>]*>\r?\n/gmu, '')
+    .replaceAll(/\/@[0-9a-f]{12}\//gu, '/');
   assert.equal(withoutPreloads, readFileSync(path.join(V2, 'shell', 'index.html'), 'utf8'));
+});
+
+void test('the page asks for its files under one version, and those answers are kept for good', async (t) => {
+  const url = await webui(t);
+  const page = await rawGet(url, '/');
+  const versions = new Set(Array.from(page.body.matchAll(/(?:href|src)="\/@([0-9a-f]{12})\//gu), (m) => m[1]));
+  assert.equal(versions.size, 1, 'one version for every file of the page');
+  const [version] = versions;
+  assert.doesNotMatch(page.body, /(?:href|src)="\/v2\//u, 'no file of the page is asked for without its version');
+  assert.equal(page.cache, 'no-cache', 'the page itself is asked again each time');
+  const kept = await rawGet(url, `/@${version}/v2/shell/shell.mjs`);
+  assert.equal(kept.status, 200);
+  assert.match(kept.cache, /immutable/u);
+  assert.equal(kept.body, readFileSync(path.join(V2, 'shell', 'shell.mjs'), 'utf8'));
+  const shared = await rawGet(url, `/@${version}/server/webui-ready.mjs`);
+  assert.equal(shared.status, 200);
+  const plain = await rawGet(url, '/v2/shell/shell.mjs');
+  assert.equal(plain.cache, 'no-cache', 'a file asked without a version is asked again each time');
 });
 
 void test('each module and style of v2/ is served with its type', async (t) => {
@@ -300,6 +329,11 @@ class FakeEl {
     this.scrollTop = 0;
     this.scrollHeight = 0;
     this.clientHeight = 0;
+    this.style = {
+      setProperty(key, value) {
+        this[key] = value;
+      },
+    };
   }
 
   get firstElementChild() {
@@ -386,6 +420,11 @@ class FakeEl {
   focus() {}
 }
 
+async function orbsLoaded() {
+  await import('/orbs.js');
+  await sleep(0);
+}
+
 function walk(root, predicate, found = []) {
   if (!(root instanceof FakeEl)) {
     return found;
@@ -402,12 +441,21 @@ function walk(root, predicate, found = []) {
 function withFakeDom(t, { eventSources = null } = {}) {
   const prevDoc = globalThis.document;
   const prevES = globalThis.EventSource;
+  const prevMedia = globalThis.matchMedia;
+  const prevObserver = globalThis.MutationObserver;
   const body = new FakeEl('body');
   globalThis.document = {
     body,
+    documentElement: new FakeEl('html'),
     activeElement: null,
+    visibilityState: 'hidden',
+    addEventListener: () => {},
     createElement: (tag) => new FakeEl(tag),
     createElementNS: (_ns, tag) => new FakeEl(tag),
+  };
+  globalThis.matchMedia = () => ({ matches: false, addEventListener: () => {} });
+  globalThis.MutationObserver = class {
+    observe() {}
   };
   if (eventSources) {
     globalThis.EventSource = class FakeEventSource {
@@ -438,6 +486,8 @@ function withFakeDom(t, { eventSources = null } = {}) {
   t.after(() => {
     globalThis.document = prevDoc;
     globalThis.EventSource = prevES;
+    globalThis.matchMedia = prevMedia;
+    globalThis.MutationObserver = prevObserver;
   });
   return { body };
 }
@@ -502,6 +552,7 @@ void test('chat model picker shows the model labels of a second Provider with ca
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 200);
+  await orbsLoaded();
   t.after(() => {
     dismissChat(inspector);
     for (const src of sources) {
@@ -530,6 +581,7 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 201);
+  await orbsLoaded();
   t.after(() => {
     dismissChat(inspector);
     for (const src of sources) {
@@ -539,7 +591,7 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
   assert.ok(sources.length > 0, 'chat opened an EventSource');
 
   const source = sources.at(-1);
-  const note = walk(inspector, (node) => node.getAttribute('class') === 'chat-note')[0];
+  const note = walk(inspector, (node) => node.getAttribute('class') === 'talk-note')[0];
   assert.ok(note, 'chat panel renders a note element');
 
   source.emit('message', makeModel(STAND_IN_PROVIDER));

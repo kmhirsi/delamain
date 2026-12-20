@@ -88,7 +88,7 @@
 }
 
 .cb-scope,
-.orbit-win-title small {
+.orbit-win-sub {
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-small);

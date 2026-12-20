@@ -49,7 +49,7 @@ async function say(el, message) {
     find(el, (c) => c.getAttribute('aria-label') === 'Message to the assistant'),
     message,
   );
-  find(el, (c) => c.tagName === 'BUTTON' && c.textContent.startsWith('Send')).fire('click');
+  find(el, (c) => c.tagName === 'BUTTON' && c.getAttribute('aria-label') === 'Send').fire('click');
   await settle();
 }
 

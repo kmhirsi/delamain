@@ -365,12 +365,6 @@ ol.stepper > li > .gate {
   padding: var(--space-3);
 }
 
-.chat h2 {
-  flex: 1;
-  margin: 0;
-  font-size: var(--text-title);
-}
-
 .chat select {
   flex: 1 1 8rem;
   min-width: 0;
@@ -383,63 +377,8 @@ ol.stepper > li > .gate {
   font: inherit;
 }
 
-.chat-log {
-  flex: 1;
-  overflow: auto;
-  min-height: 6rem;
-}
-
-.chat .msg {
-  margin: 0 0 var(--space-3);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.chat .msg.user {
-  width: fit-content;
-  max-width: 88%;
-  margin-left: auto;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-node);
-  background: var(--raised);
-}
-
-.chat .msg.step {
-  margin-bottom: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.chat summary {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.chat details pre {
-  max-height: 14rem;
-  margin: var(--space-1) 0;
-  overflow: auto;
-  white-space: pre-wrap;
-}
-
-.chat-note {
-  margin: 0;
-  color: var(--muted);
+.chat > .talk-note {
   white-space: pre-line;
-  font-size: var(--text-small);
-}
-
-.chat-send textarea {
-  flex: 1;
-  resize: vertical;
-  padding: var(--space-2) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--canvas);
-  color: inherit;
-  font: inherit;
 }
 
 .confirm {

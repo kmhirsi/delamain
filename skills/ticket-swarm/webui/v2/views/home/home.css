@@ -226,7 +226,7 @@ button.ghost.home-pass-open::after {
   flex: 1 0 20rem;
 }
 
-.home-pet:not([data-talking]) .pet-log {
+.home-pet:not([data-talking]) .talk-log {
   display: none;
 }
 
@@ -537,7 +537,7 @@ button.ghost.home-pass-open::after {
 }
 
 .home-every summary,
-.pet-work summary {
+.talk-work summary {
   display: flex;
   align-items: center;
   gap: var(--space-2);

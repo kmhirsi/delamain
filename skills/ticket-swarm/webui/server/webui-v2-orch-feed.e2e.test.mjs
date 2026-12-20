@@ -233,7 +233,7 @@ void test('the head of the window and the chip of the feed say the same of the o
   const { inspector, errors } = await open(t);
   const chip = (await inspector.locator('.orch-status').first().innerText()).trim();
   assert.ok(chip.length > 0, 'the chip says something');
-  const title = await inspector.locator('.orbit-win-title small').first().innerText();
+  const title = await inspector.locator('.orbit-win-sub').first().innerText();
   assert.ok(title.includes(chip), `the head says "${title}", the chip "${chip}"`);
   assert.deepEqual(errors, []);
 });

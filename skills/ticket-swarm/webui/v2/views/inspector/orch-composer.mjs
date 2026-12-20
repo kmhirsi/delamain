@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { sendButton, talkComposer, talkInput } from '../../shell/talk.mjs';
 import { refuseImage, IMAGES_MAX, IMAGE_TYPES } from './orch-compose.mjs';
 
 const GROW_MAX = 200;
@@ -21,12 +22,7 @@ let counter = 0;
 
 export function composer({ onSend }) {
   const state = { images: [], reading: 0, enabled: true, start: 0, end: 0, focused: false };
-  const box = h('textarea', {
-    rows: 2,
-    maxlength: 8000,
-    placeholder: 'Message the orchestrator',
-    'aria-label': 'Message the orchestrator',
-  });
+  const box = talkInput({ placeholder: 'Message the orchestrator', 'aria-label': 'Message the orchestrator' });
   const thumbs = h('div', { class: 'orch-thumbs', hidden: true });
   const hint = h('p', { class: 'orch-hint', hidden: true });
   const error = h('p', { class: 'orch-error', role: 'alert', hidden: true });
@@ -36,17 +32,19 @@ export function composer({ onSend }) {
     { type: 'button', class: 'orch-attach', title: 'Attach images', 'aria-label': 'Attach images' },
     '+',
   );
-  const send = h('button', { type: 'submit', class: 'primary orch-send' }, 'Send');
+  const send = sendButton({ type: 'submit' });
   const slots = { mode: h('span', { class: 'orch-slot' }), stop: h('span', { class: 'orch-slot' }) };
-  const form = h(
-    'form',
-    { class: 'orch-composer', 'aria-label': 'Message the orchestrator' },
-    thumbs,
-    h('div', { class: 'orch-input' }, attach, box),
-    error,
-    h('div', { class: 'orch-foot' }, slots.mode, hint, slots.stop, send),
-    file,
-  );
+  const form = talkComposer({
+    tag: 'form',
+    input: box,
+    send,
+    lead: attach,
+    before: [thumbs, error],
+    foot: [slots.mode, hint, slots.stop],
+    props: { 'aria-label': 'Message the orchestrator' },
+  });
+  form.classList.add('orch-composer');
+  form.append(file);
 
   const refresh = () => {
     const empty = box.value.trim() === '' && state.images.length === 0;
@@ -200,13 +198,12 @@ export function composer({ onSend }) {
       drawThumbs();
       return true;
     },
-    setState({ enabled, hint: note, placeholder, sendLabel = 'Send' }) {
+    setState({ enabled, hint: note, placeholder }) {
       state.enabled = enabled;
       box.disabled = !enabled;
       box.placeholder = placeholder || 'Message the orchestrator';
       hint.textContent = note ?? '';
       hint.hidden = !note;
-      send.textContent = sendLabel;
       form.dataset.enabled = String(enabled);
       refresh();
     },

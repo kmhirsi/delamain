@@ -13,9 +13,20 @@ import {
 } from './agent-settings.mjs';
 import { roundFlow } from '../inspector/flow.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
-import { orb } from '../../shell/marks.mjs';
+import {
+  fillLog,
+  noteLine,
+  sayBlock,
+  sendButton,
+  sendOnEnter,
+  talkComposer,
+  talkHead,
+  talkInput,
+  talkLog,
+  workingLine,
+  youBubble,
+} from '../../shell/talk.mjs';
 import { flowPipeline, unitFlow } from './pipeline-draft.mjs';
-import { writing } from '../plan/plan-session.mjs';
 import { checkStages } from '../../../agents/webui-stages.mjs';
 
 const EXAMPLE = {
@@ -179,10 +190,10 @@ function drawHead(c) {
 
 function turnOf(c, turn) {
   if (turn.by === 'owner') {
-    return h('div', { class: 'ac-msg' }, turn.text);
+    return [youBubble({ text: turn.text })];
   }
   if (turn.by === 'error') {
-    return h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, turn.text);
+    return [noteLine(turn.text, 'bad')];
   }
   const show = () => {
     c.state.at = turn.draft;
@@ -191,9 +202,9 @@ function turnOf(c, turn) {
   };
   const chip =
     turn.draft === undefined
-      ? h('small', {}, 'The draft did not change.')
+      ? 'The draft did not change.'
       : action(`Draft ${numberOf(c, turn.draft)}`, show, { title: 'Show this draft' });
-  return h('div', { class: 'ac-say' }, h('div', { class: 'markdown' }, ...renderMarkdown(turn.text)), chip);
+  return [sayBlock(turn.text), noteLine(chip)];
 }
 
 function drawChat(c) {
@@ -201,13 +212,16 @@ function drawChat(c) {
   const start = ctx.from ? `Say how the new agent differs from ${ctx.from}.` : WORDS[kind].first;
   const first = ctx.target ? `Say what to change of ${ctx.target}.` : start;
   const empty = h(
-    'p',
-    { class: 'empty', 'data-size': 'line' },
-    `${first} The assistant writes a draft. Nothing is written until you keep it.`,
+    'div',
+    { class: 'talk-empty' },
+    h('p', {}, `${first} The assistant writes a draft. Nothing is written until you keep it.`),
   );
-  c.chat.replaceChildren(
-    ...(state.turns.length > 0 ? state.turns.map((turn) => turnOf(c, turn)) : [empty]),
-    state.running ? writing('The assistant works on the draft.') : '',
+  fillLog(
+    c.chat,
+    [
+      ...(state.turns.length > 0 ? state.turns.flatMap((turn) => turnOf(c, turn)) : [empty]),
+      state.running ? workingLine('The assistant works on the draft.') : null,
+    ].filter(Boolean),
   );
 }
 
@@ -260,47 +274,31 @@ async function send(c) {
 
 function drawAsk(c) {
   const { state, kind } = c;
-  const area = h('textarea', {
+  const area = talkInput({
     rows: 2,
     placeholder: 'Ask for a change, or edit the draft on the right…',
     'aria-label': 'Message to the assistant',
-    maxlength: 8000,
   });
   area.value = state.message;
   area.addEventListener('input', () => {
     state.message = area.value;
   });
-  area.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      void send(c);
-    }
-  });
+  sendOnEnter(area, () => void send(c));
+  const go = sendButton({ onSend: () => void send(c) });
+  go.disabled = state.running;
   const asked = state.turns.filter((t) => t.by === 'owner').length;
-  const sendButton = action(['Send ', h('kbd', {}, 'Ctrl ↵')], () => void send(c), {
-    kind: 'primary',
-    disabled: state.running,
-  });
   c.ask.replaceChildren(
-    h(
-      'div',
-      { class: 'ae-row' },
-      h('small', {}, 'Change'),
-      h('span', { class: 'chip', 'data-tone': 'blue' }, WORDS[kind].whole),
-    ),
-    h(
-      'label',
-      { class: 'ac-ask-box' },
-      state.running ? null : orb({ role: 'listener', pattern: 'listening', model: 'tier3', size: 24 }),
-      area,
-    ),
-    h(
-      'div',
-      { class: 'ae-row' },
-      h('small', {}, `${asked} ${asked === 1 ? 'turn' : 'turns'} · ${money(state.cost)}`),
-      h('span', { class: 'ae-grow' }),
-      sendButton,
-    ),
+    talkComposer({
+      input: area,
+      send: go,
+      before: h(
+        'div',
+        { class: 'ae-row' },
+        h('small', {}, 'Change'),
+        h('span', { class: 'chip', 'data-tone': 'blue' }, WORDS[kind].whole),
+      ),
+      foot: h('small', {}, `${asked} ${asked === 1 ? 'turn' : 'turns'} · ${money(state.cost)}`),
+    }),
   );
 }
 
@@ -615,8 +613,8 @@ export function agentCanvas(kind, ctx) {
     kind,
     ctx,
     head: h('header', { class: 'ac-head' }),
-    chat: h('div', { class: 'ac-chat', 'aria-live': 'polite' }),
-    ask: h('div', { class: 'ac-ask' }),
+    chat: talkLog(),
+    ask: h('div', {}),
     doc: h('div', { class: 'ac-doc' }),
     stale: null,
     state: {
@@ -648,6 +646,11 @@ export function agentCanvas(kind, ctx) {
     'div',
     { class: 'ac', 'data-kind': kind },
     c.head,
-    h('div', { class: 'ac-cols' }, h('section', { class: 'ac-talk' }, c.chat, c.ask), h('section', {}, c.doc)),
+    h(
+      'div',
+      { class: 'ac-cols' },
+      h('section', { class: 'ac-talk' }, talkHead({ role: 'Assistant', slot: true }), c.chat, c.ask),
+      h('section', {}, c.doc),
+    ),
   );
 }
