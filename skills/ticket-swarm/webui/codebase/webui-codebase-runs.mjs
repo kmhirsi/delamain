@@ -87,7 +87,11 @@ const TITLES = {
 
 const dirOf = (root) => path.join(root, '.claude', 'swarm', 'discovery');
 const fileOf = (root, id, ext) => path.join(dirOf(root), `${id}.${ext}`);
-const now = () => new Date().toISOString();
+let last = 0;
+const now = () => {
+  last = Math.max(Date.now(), last + 1);
+  return new Date(last).toISOString();
+};
 
 function save(root, record) {
   mkdirSync(dirOf(root), { recursive: true });
