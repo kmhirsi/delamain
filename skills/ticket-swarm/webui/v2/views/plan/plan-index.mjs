@@ -1,6 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { ago } from '../../shell/run-panel.mjs';
-import { quickForm } from './plan-draft.mjs';
+import { quickForm } from './plan-quick.mjs';
 import { lensesIn } from './plan-lenses.mjs';
 import { asking, label, titleOf, writing } from './plan-session.mjs';
 
@@ -31,35 +31,41 @@ export function standing(s) {
   return { tone: 'blue', text: 'Draft to write' };
 }
 
-function factsOf(s, now) {
-  const questions = s.decisions.filter((d) => !d.lookup);
-  const decided = questions.filter((d) => d.status === 'settled').length;
-  const facts = [`$${(s.costUsd ?? 0).toFixed(2)}`, ago(s.updatedAt, now)];
-  return (questions.length > 0 && decided < questions.length ? [`${decided} of ${questions.length} decided`] : [])
-    .concat(facts)
-    .join(' · ');
+function row(s, now) {
+  const { tone, text } = standing(s);
+  return h(
+    'li',
+    {},
+    h(
+      'a',
+      { href: `#plan/${s.id}` },
+      h('span', {}, titleOf(s)),
+      h('span', { class: 'chip', 'data-tone': tone, 'data-state': s.state }, text),
+      h('small', {}, ago(s.updatedAt, now)),
+    ),
+  );
 }
 
-export function plans(sessions, now = Date.now()) {
-  const rows = sessions.map((s) => {
-    const { tone, text } = standing(s);
-    return h(
-      'li',
-      {},
-      h(
-        'a',
-        { href: `#plan/${s.id}` },
-        h('b', {}, titleOf(s)),
-        h('span', { class: 'chip', 'data-tone': tone, 'data-state': s.state }, text),
-        h('small', {}, factsOf(s, now)),
-      ),
-    );
+export function plans(ui, sessions, now = Date.now()) {
+  const open = sessions.filter((s) => !s.published);
+  const done = sessions.filter((s) => s.published);
+  const shown = ui.state.doneOpen ? sessions : open;
+  const toggle = h(
+    'button',
+    { type: 'button', class: 'plan-link', 'data-item': 'done-open' },
+    ui.state.doneOpen ? 'Hide them' : 'Show them',
+  );
+  toggle.addEventListener('click', () => {
+    ui.state.doneOpen = !ui.state.doneOpen;
+    ui.redraw();
   });
+  const onBoard = `${done.length} ${open.length > 0 ? 'more ' : ''}${done.length === 1 ? 'plan is' : 'plans are'} on the board.`;
   return h(
     'section',
     { class: 'plan-saved', 'aria-label': 'Your plans' },
-    h('h2', {}, 'Your plans'),
-    rows.length > 0 ? h('ul', {}, ...rows) : h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No plan yet.'),
+    open.length > 0 ? h('h2', {}, 'Still open') : null,
+    shown.length > 0 ? h('ul', {}, ...shown.map((s) => row(s, now))) : null,
+    done.length > 0 ? h('p', { class: 'plan-done' }, onBoard, ' ', toggle) : null,
   );
 }
 
@@ -103,35 +109,44 @@ function ideaBox({ state, start }) {
 }
 
 function other(ui) {
-  const open = Boolean(ui.state.quickOpen);
   const toggle = h(
     'button',
-    { type: 'button', 'data-item': 'quick-open', 'aria-expanded': String(open) },
-    open ? 'Plan with the planner instead' : 'Write one ticket myself',
+    { type: 'button', class: 'plan-link', 'data-item': 'quick-open' },
+    'Write one ticket yourself',
   );
   toggle.addEventListener('click', () => {
-    ui.state.quickOpen = !open;
+    ui.state.quickOpen = true;
     ui.redraw();
   });
-  return h('div', { class: 'plan-or' }, h('span', {}, 'Or'), toggle);
+  return h('p', { class: 'plan-or' }, h('span', {}, 'Already know the change?'), toggle);
 }
 
 export function index(ui, sessions) {
   const { state } = ui;
-  const head = [
-    h('h1', {}, state.quickOpen ? 'Write one ticket' : 'What do you want to build?'),
+  if (state.quickOpen && !state.starting) {
+    return h(
+      'div',
+      { class: 'plan-index' },
+      h('h1', {}, 'Write one ticket'),
+      h(
+        'p',
+        { class: 'plan-lede' },
+        'For a change you already know. It goes straight to the board, with no planning round.',
+      ),
+      quickForm(ui),
+    );
+  }
+  return h(
+    'div',
+    { class: 'plan-index' },
+    h('h1', {}, 'What do you want to build?'),
     h(
       'p',
       { class: 'plan-lede' },
-      state.quickOpen
-        ? 'One ticket straight to the board, with no planning round.'
-        : 'The planner asks a few questions, then drafts the spec and the tickets. Nothing goes on the board before you sign.',
+      'The planner asks a few questions, then drafts the spec and the tickets. Nothing goes on the board before you sign.',
     ),
-  ];
-  const first = state.starting
-    ? writing('Claude writes the first round.')
-    : state.quickOpen
-      ? quickForm(ui)
-      : ideaBox(ui);
-  return h('div', { class: 'plan-index' }, ...head, first, state.starting ? null : other(ui), plans(sessions));
+    state.starting ? writing('Claude writes the first round.') : ideaBox(ui),
+    state.starting ? null : other(ui),
+    plans(ui, sessions),
+  );
 }

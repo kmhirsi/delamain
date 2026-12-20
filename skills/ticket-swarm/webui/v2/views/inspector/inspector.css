@@ -353,7 +353,7 @@
 .plan-session > header h1,
 .tree-node b,
 .tree-node small,
-.plan-saved b,
+.plan-saved li a > span:first-child,
 .pf-qtext,
 .dz-side .dz-fresh li span,
 .cb-run-one,

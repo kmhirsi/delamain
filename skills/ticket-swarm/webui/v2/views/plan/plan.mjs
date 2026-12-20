@@ -1,7 +1,7 @@
 import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
-import { preview } from './plan-draft.mjs';
+import { confirmCreate, preview } from './plan-draft.mjs';
 import { index } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits } from './plan-ticket.mjs';
@@ -76,6 +76,7 @@ const state = {
   modelError: '',
   quickMade: '',
   quickOpen: false,
+  doneOpen: false,
   quickWarnings: [],
   split: false,
   contract: null,
@@ -861,7 +862,10 @@ function frameActions(data) {
       askFocus(text);
     },
     create: () => {
-      if (signedAll(data)) {
+      const here = !state.history && (state.part ?? (data.published ? 'tickets' : null)) === 'tickets';
+      if (here) {
+        confirmCreate(ui, data);
+      } else if (signedAll(data)) {
         mine({ step: 'tickets', part: 'tickets', sub: null, history: false });
       }
     },
@@ -934,6 +938,7 @@ export function render(el, model, nav) {
     state.publishing,
     state.quickMade,
     state.quickOpen,
+    state.doneOpen,
     [...state.started],
   ];
   const { id, tab, rev, error } = state.edit ?? {};

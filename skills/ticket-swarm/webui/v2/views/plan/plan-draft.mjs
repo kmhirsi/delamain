@@ -1,8 +1,6 @@
 import { h } from '../../shell/dom.mjs';
-import { tierBadge, tierName, unitMark } from '../../shell/marks.mjs';
-import { pendingModel } from './plan-model.mjs';
-import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
-import { RUBRIC, TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
+import { tierBadge, unitMark } from '../../shell/marks.mjs';
+import { unitInBody } from './plan-ticket.mjs';
 import { openDecisions, unsignedLenses } from './plan-lenses.mjs';
 import { createWaits, unapproved } from './plan-mockups.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
@@ -204,7 +202,7 @@ function openWarnings(ui, session) {
   return [shown, all];
 }
 
-function actions(ui, session) {
+export function createActions(ui, session) {
   const done = session.published?.complete;
   return h(
     'div',
@@ -217,7 +215,7 @@ function actions(ui, session) {
   );
 }
 
-function waitLine(session) {
+export function waitLine(session) {
   const waits = session.published || !session.draft?.tickets.length ? [] : createWaits(session);
   return waits.length > 0
     ? h(
@@ -320,101 +318,6 @@ export function preview(ui, session, selected = null, graphed = false) {
     droppedList(ui, session),
     ui.state.publishing ? null : partial(session),
     waitLine(session),
-    actions(ui, session),
+    createActions(ui, session),
   );
-}
-
-function quickConfirm(ui) {
-  const { title, body, model, unit } = ui.state.quick;
-  const lines = (ui.state.quickWarnings ?? []).map((w) =>
-    h('p', { class: 'banner draft-warn', 'data-size': 'line' }, w.text),
-  );
-  ask(
-    'Create this ticket?',
-    [
-      h('p', {}, h('b', {}, title)),
-      h('p', { class: 'draft-text' }, body),
-      h('p', {}, `Planned model: ${tierName(model)}`),
-      unit ? h('p', {}, `Unit: ${unit}`) : null,
-      ...lines,
-    ],
-    { label: 'Create ticket', submit: () => void ui.quick() },
-  );
-}
-
-const quickWarned = (warnings) =>
-  warnings.length > 0
-    ? h(
-        'ul',
-        { class: 'quick-warnings', 'aria-label': 'Warnings' },
-        ...warnings.map((w) => h('li', { class: 'banner draft-warn', 'data-size': 'line' }, w.text)),
-      )
-    : null;
-
-function bound({ quick }, name, control) {
-  control.value = quick[name];
-  control.addEventListener('input', () => {
-    quick[name] = control.value;
-  });
-  return control;
-}
-
-function markPending(select, { pending }) {
-  select.dataset.pending = pending ? 'true' : 'false';
-  select.setAttribute('aria-busy', String(pending));
-}
-
-export function quickForm(ui) {
-  const { state } = ui;
-  const title = h('input', { id: 'quick-title', 'data-item': 'quick-title', maxlength: 250, required: true });
-  const text = h('textarea', { id: 'quick-body', 'data-item': 'quick-body', rows: 5, maxlength: 20_000 });
-  const model = h(
-    'select',
-    { id: 'quick-model', 'data-item': 'quick-model' },
-    ...TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m))),
-  );
-  title.addEventListener('input', () => ui.warnQuick());
-  text.addEventListener('input', () => ui.warnQuick());
-  model.addEventListener('change', () => {
-    state.modelState = pendingModel(state.modelState, model.value);
-    state.modelError = '';
-    markPending(model, state.modelState);
-    ui.warnQuick();
-  });
-  markPending(model, state.modelState);
-  const fields = h(
-    'div',
-    { class: 'quick-fields' },
-    h('label', { for: 'quick-title' }, 'Title'),
-    bound(state, 'title', title),
-    h('label', { for: 'quick-body' }, 'Text'),
-    bound(state, 'body', text),
-    quickWarned(state.quickWarnings ?? []),
-    h('label', { for: 'quick-model' }, 'Planned model'),
-    bound(state, 'model', model),
-    state.modelError ? h('p', { class: 'edit-error', role: 'alert' }, state.modelError) : null,
-    unitPicker(pipelineUnits(ui.redraw), state.quick.unit, { item: 'quick-unit' }, (unit) => {
-      state.quick.unit = unit;
-      ui.warnQuick();
-    }),
-    h(
-      'button',
-      { type: 'submit', class: 'primary', 'data-item': 'quick', disabled: state.publishing },
-      'Create ticket',
-    ),
-  );
-  const rubric = h(
-    'dl',
-    { class: 'rubric', 'aria-label': 'Which planned model' },
-    ...RUBRIC.flatMap(([name, when]) => [h('dt', {}, tierName(name)), h('dd', {}, when)]),
-  );
-  const form = h('form', { class: 'plan-quick' }, fields, rubric);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (state.quick.title.trim() && !state.publishing) {
-      quickConfirm(ui);
-    }
-  });
-  const made = state.quickMade ? h('p', { class: 'plan-note', role: 'status' }, state.quickMade) : null;
-  return h('section', { class: 'plan-quick-box', 'aria-label': 'Write one ticket' }, form, made);
 }

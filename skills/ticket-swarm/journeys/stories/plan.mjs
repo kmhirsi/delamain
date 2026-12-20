@@ -15,8 +15,7 @@ export default {
     {
       id: 'index',
       action: 'The owner opens Plan',
-      caption:
-        'Plan: one box for the idea, one ticket written by hand, and the plans of the repo with where each stands.',
+      caption: 'Plan: one box for the idea, a link to write one ticket by hand, and the plans still open.',
       anchors: { idea: '#plan-idea', start: '[data-item="start"]', quick: '[data-item="quick-open"]', saved },
       notes: [
         { on: 'idea', text: 'The idea of a new feature.' },
@@ -48,12 +47,9 @@ export default {
       id: 'model',
       action: 'picks the planned model',
       trigger: '#quick-model',
-      go: async ({ tap, page }) => {
-        await tap('#quick-model');
-        await page.selectOption('#quick-model', 'Tier 3');
-      },
+      go: ({ tap }) => tap('#quick-model label:has(input[value="Tier 3"])'),
       clip: true,
-      caption: 'The planned model of the ticket: the first one that tries it.',
+      caption: 'How hard the ticket is: four cards, one per tier. The tier picks the first model that tries it.',
     },
     {
       id: 'unit',

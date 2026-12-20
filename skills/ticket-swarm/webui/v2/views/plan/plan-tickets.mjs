@@ -1,6 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { tierBadge } from '../../shell/marks.mjs';
-import { delegateButton, estimateLine, numberOf, partial, withoutButton } from './plan-draft.mjs';
+import { createActions, estimateLine, numberOf, partial, waitLine } from './plan-draft.mjs';
 import { editForm } from './plan-edit.mjs';
 import { ticketGraph } from './plan-graph.mjs';
 import { asks, button, heldOf, pane } from './plan-pane.mjs';
@@ -114,34 +114,7 @@ function rewriteStrip(ui, session, tickets) {
 
 function warnStrip(ui, session) {
   const waiting = rewritten(session);
-  if (waiting.length > 0) {
-    return rewriteStrip(ui, session, waiting);
-  }
-  const total = list(session.draft?.tickets).reduce((n, t) => n + list(t.warnings).length, 0);
-  if (total === 0) {
-    return null;
-  }
-  return h(
-    'p',
-    { class: 'banner pf-warn', 'data-size': 'line', 'data-item': 'warning-count' },
-    `▲ ${plural(total, 'warning')} `,
-    session.published
-      ? null
-      : button(
-          'fix-all',
-          () => void ui.fix(null),
-          { disabled: Boolean(ui.state.sending) || thinking(session) },
-          'Fix all',
-        ),
-  );
-}
-
-function boardActs(ui, session) {
-  if (session.published?.complete) {
-    return h('div', { class: 'plan-actions' }, delegateButton(ui, session), h('a', { href: '#map' }, 'Open the Map'));
-  }
-  const without = withoutButton(ui, session);
-  return without && !without.disabled ? h('div', { class: 'plan-actions' }, without) : null;
+  return waiting.length > 0 ? rewriteStrip(ui, session, waiting) : null;
 }
 
 function topOf(ui, session) {
@@ -152,7 +125,8 @@ function topOf(ui, session) {
     ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
     ui.state.publishing ? null : partial(session),
     warnStrip(ui, session),
-    boardActs(ui, session),
+    waitLine(session),
+    createActions(ui, session),
   ].filter(Boolean);
 }
 
@@ -163,7 +137,7 @@ function restOf({ draft, estimate, published }) {
   }
   return [
     published
-      ? h('b', {}, `On the board: ${plural(total, 'ticket')}`)
+      ? h('b', {}, `On the board under #${published.parent}: ${plural(total, 'ticket')}`)
       : h('b', {}, `What you sign up for: ${plural(total, 'ticket')}, one PR to main`),
     estimate ? estimateLine(estimate) : null,
   ];

@@ -255,7 +255,8 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-const cardOf = (page, n) => page.locator(`.plan-graph [data-item="ticket:t${n}"]`);
+const cardOf = (page, n) => page.locator(`.pf-main .canvas [data-item="node:t${n}"]`);
+const ticketsOf = (page) => page.locator('.pf[data-part="tickets"]');
 
 async function open(t, { extra = [], before, tracker, units, unsigned = false } = {}) {
   const served = await webui(t, extra, { tracker, units });
@@ -273,21 +274,34 @@ async function open(t, { extra = [], before, tracker, units, unsigned = false } 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${url}/#plan/${id}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
-  const preview = page.getByText('Ticket preview');
+  const tickets = ticketsOf(page);
   await page.locator('.pf').waitFor();
-  assert.equal(await preview.count(), 0, 'no ticket shows before the gate');
+  assert.equal(await tickets.count(), 0, 'no ticket shows before the gate');
   if (!unsigned) {
     await page.locator('[data-item="gate-create"]').click();
-    await preview.waitFor();
+    await cardOf(page, 1).waitFor();
   }
-  const middle = page.locator('.pf-tickets > .pf-main');
+  const middle = tickets.locator('.pf-main');
   const article = middle.locator('article[data-ticket]');
   const row = (n) => cardOf(page, n);
-  const select = async (n) => {
+  const back = async () => {
+    const button = middle.locator('[data-item="graph"]');
+    if ((await button.count()) > 0) {
+      await button.click();
+    }
+    await middle.locator('.canvas').waitFor();
+  };
+  const pick = async (n) => {
+    await back();
     await row(n).click();
+    await eventually(async () => (await row(n).getAttribute('aria-current')) === 'true', `ticket ${n} is picked`);
+  };
+  const select = async (n) => {
+    await pick(n);
+    await row(n).press('Enter');
     await article.getByText(`build-marker-${n}`).waitFor();
   };
-  return { page, middle, article, row, select, errors, session, url, id, served };
+  return { page, middle, article, row, back, pick, select, errors, session, url, id, served };
 }
 
 const textOf = async (locator) => {
@@ -311,11 +325,10 @@ const blueOutline = (card) =>
 const TREE_HELP = /Each node is one decision/u;
 
 void test('with a draft, the middle column shows a ticket and not the design tree', OPTIONS, async (t) => {
-  const { page, middle, errors } = await open(t);
-  await middle
-    .getByText(/build-marker-\d/u)
-    .first()
-    .waitFor();
+  const { page, middle, row, select, errors } = await open(t);
+  assert.equal(await row(1).isVisible(), true, 'the ticket graph shows');
+  await select(1);
+  await middle.getByText('build-marker-1').waitFor();
   assert.equal(await page.getByText(TREE_HELP).isVisible(), false);
   assert.deepEqual(errors, []);
 });
@@ -325,26 +338,28 @@ void test(
   OPTIONS,
   async (t) => {
     const { page, served, errors } = await open(t, { unsigned: true });
-    const preview = page.getByText('Ticket preview');
+    const tickets = ticketsOf(page);
     const look = async (part) => {
-      const button = page.locator(`[data-item="part:${part}"]`);
+      const button = page.locator(`[data-item="tile:${part}"]`);
       if ((await button.count()) > 0) {
         await button.click();
-        await page.locator('.pf').waitFor();
-        assert.equal(await preview.count(), 0, `no ticket on the ${part} part`);
+        await page.locator(`.pf[data-part="${part}"]`).waitFor();
+        assert.equal(await tickets.count(), 0, `no ticket on the ${part} part`);
         assert.equal(await page.getByRole('button', { name: /^drop/iu }).count(), 0, `no Drop on the ${part} part`);
       }
     };
     await ['interview', 'story', 'code'].reduce((done, part) => done.then(() => look(part)), Promise.resolve());
-    assert.equal(await page.locator('[data-item="gate"]').count(), 1, 'the gate is shut');
-    assert.equal(await page.locator('[data-item="gate-create"]').count(), 0);
+    assert.equal(await page.locator('[data-item="gate-create"]').count(), 0, 'the gate is shut');
+    await page.locator('[data-item="tile:tickets"]').click();
+    const create = page.getByRole('button', { name: /^create .*on the board/iu }).first();
+    assert.equal(await create.isDisabled(), true, 'Create is off while a part is not signed');
     await signAll(served);
     await page.reload();
     await page.waitForSelector('body[data-ready]', { state: 'attached' });
+    await page.locator('[data-item="tile:story"]').click();
+    await page.locator('.pf[data-part="story"]').waitFor();
     await page.locator('[data-item="gate-create"]').click();
-    await preview.waitFor();
-    await page.locator('.pf-tickets').getByText(TITLES[0]).first().waitFor();
-    const create = page.getByRole('button', { name: /^create .*on the board/iu }).first();
+    await tickets.getByText(TITLES[0]).first().waitFor();
     assert.equal(await create.isEnabled(), true, 'Create is on in the Tickets step');
     assert.deepEqual(errors, []);
   },
@@ -369,11 +384,11 @@ void test('the Planner window opens on Ask the planner and not by itself', OPTIO
 });
 
 void test('a click on a ticket card selects it with a solid blue outline', OPTIONS, async (t) => {
-  const { row, select, errors } = await open(t);
-  await select(2);
+  const { row, pick, errors } = await open(t);
+  await pick(2);
   assert.equal(await blueOutline(row(2)), true, 'the selected card');
   assert.equal(await blueOutline(row(4)), false, 'another card');
-  await select(4);
+  await pick(4);
   assert.equal(await blueOutline(row(4)), true, 'the new selected card');
   assert.equal(await blueOutline(row(2)), false, 'the card selected before');
   assert.deepEqual(errors, []);
@@ -441,14 +456,13 @@ void test('a ticket without "from" shows "From the spec" empty, with no error', 
 void test('the toggle switches between the design tree and the selected ticket', OPTIONS, async (t) => {
   const { page, middle, select, errors } = await open(t);
   await select(2);
-  const name = { name: 'Design tree', exact: true };
-  const tree = page.getByRole('button', name).or(page.getByRole('tab', name));
-  await tree.click();
+  await page.locator('[data-item="tile:interview"]').click();
+  await page.locator('[data-item="view:graph"]').click();
   await page.getByText(TREE_HELP).waitFor();
-  assert.equal(await middle.getByText('build-marker-2').isVisible(), false, 'the ticket is gone');
+  assert.equal(await page.getByText('build-marker-2').isVisible(), false, 'the ticket is gone');
   await page.waitForTimeout(1500);
   assert.equal(await page.getByText(TREE_HELP).isVisible(), true, 'the tree stays');
-  await tree.locator('xpath=..').locator('button, [role="tab"]').filter({ hasNotText: 'Design tree' }).click();
+  await page.locator('[data-item="tile:tickets"]').click();
   await middle.getByText('build-marker-2').waitFor();
   assert.equal(await page.getByText(TREE_HELP).isVisible(), false, 'the tree is gone');
   assert.deepEqual(errors, []);
@@ -483,13 +497,15 @@ void test('Edit opens a form with title, model rubric, blockers and Write and Pr
 
 void test('a saved title edit is stored and its card shows "edited by you"', OPTIONS, async (t) => {
   const view = await open(t);
-  const { page, middle, select, errors } = view;
+  const { page, middle, back, select, errors } = view;
   await select(2);
   await editButton(middle).click();
   await middle.getByRole('textbox', { name: /title/iu }).fill('Bravo renamed by me');
   const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/plan/edit'));
   await middle.getByRole('button', { name: /^save/iu }).click();
   await posted;
+  await middle.locator('article[data-ticket]').getByText('Bravo renamed by me').waitFor();
+  await back();
   const card = cardOf(page, 2).filter({ hasText: 'Bravo renamed by me' });
   await card.getByText('edited by you').waitFor();
   assert.equal(await cardOf(page, 4).getByText('edited by you').count(), 0, 'another card');
@@ -568,30 +584,33 @@ const changeBox = (page) =>
     .or(page.getByPlaceholder(/change/iu))
     .first();
 
-void test('the change box shows the target pill: whole draft, then the ticket', OPTIONS, async (t) => {
-  const { page, select, errors } = await open(t);
-  const box = changeBox(page);
-  await box.waitFor();
-  await page.getByText('Whole draft', { exact: true }).first().waitFor();
-  const holder = await box.evaluateHandle((el) => {
-    let node = el;
-    while (node && !node.textContent.includes('Whole draft')) {
-      node = node.parentElement;
-    }
-    return node;
-  });
-  await select(2);
+const plannerOf = async (page) => {
+  const planner = page.getByRole('dialog', { name: 'Planner' });
+  if ((await planner.count()) === 0) {
+    await page.locator('[data-item="ask-open"]').click();
+  }
+  await planner.waitFor();
+  return planner;
+};
+
+void test('the change box shows the target pill: all tickets, then the ticket', OPTIONS, async (t) => {
+  const { page, pick, errors } = await open(t);
+  const planner = await plannerOf(page);
+  await changeBox(planner).waitFor();
+  const scope = planner.locator('.pf-scope');
+  await scope.getByText('@ All tickets', { exact: true }).waitFor();
+  await pick(2);
   const end = Date.now() + 5000;
   let text = '';
   for await (const _ of loopWhile(() => Date.now() < end)) {
-    text = await holder.evaluate((node) => node?.innerText ?? '');
-    if (text.includes(TITLES[1]) && !text.includes('Whole draft')) {
+    text = await scope.innerText().catch(() => '');
+    if (text.includes(TITLES[1]) && !text.includes('All tickets')) {
       break;
     }
     await sleep(50);
   }
   assert.ok(text.includes(TITLES[1]), `the pill names the selected ticket: ${text}`);
-  assert.ok(!text.includes('Whole draft'), `the pill is not "Whole draft": ${text}`);
+  assert.ok(!text.includes('All tickets'), `the pill is not "All tickets": ${text}`);
   assert.deepEqual(errors, []);
 });
 
@@ -605,10 +624,11 @@ const askChange = async ({ url, id }) => {
   assert.equal(response.status, 200, await response.text());
 };
 
-void test('a change shows in the conversation as a round titled "Change: <comment>"', OPTIONS, async (t) => {
+void test('a change shows in the conversation as your turn with its comment', OPTIONS, async (t) => {
   const { page, errors } = await open(t, { extra: [DRAFT], before: askChange });
-  await page.getByText('Change: merge-marker 1 and 2').first().waitFor();
-  assert.equal(await changeBox(page).isVisible(), true, 'the change box stays after the round');
+  const planner = await plannerOf(page);
+  await planner.locator('.pf-turn').filter({ hasText: 'merge-marker 1 and 2' }).first().waitFor();
+  assert.equal(await changeBox(planner).isVisible(), true, 'the change box stays after the round');
   assert.deepEqual(errors, []);
 });
 
@@ -635,12 +655,12 @@ const ticket2 = async (view) => (await readPlan(view)).draft.tickets.find((x) =>
 const keepIn = (scope) => scope.getByRole('button', { name: /^keep/iu }).first();
 const discardIn = (scope) => scope.getByRole('button', { name: /^discard/iu }).first();
 
-async function fixTwo({ page, middle, select }) {
+async function fixTwo({ page, article, select }) {
   await select(2);
   const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/plan/fix'));
-  await middle.getByRole('button', { name: 'Fix', exact: true }).first().click();
+  await article.getByRole('button', { name: 'Fix', exact: true }).first().click();
   const request = await posted;
-  await keepIn(middle).waitFor();
+  await keepIn(article).waitFor();
   return request.postDataJSON();
 }
 
@@ -665,12 +685,13 @@ const eventually = async (check, what) => {
 
 void test('Fix shows a suggestion with Keep and Discard in the ticket, and its card says so', OPTIONS, async (t) => {
   const view = await open(t, { extra: [FIXED] });
-  const { middle, row, errors, id } = view;
+  const { article, row, back, errors, id } = view;
   assert.deepEqual(await fixTwo(view), { id, ticket: 't2' });
-  assert.equal(await discardIn(middle).isVisible(), true);
-  assert.ok((await textOf(middle)).includes('fixed-marker'), 'the suggestion shows');
-  await row(2).getByText('suggested rewrite').waitFor();
-  assert.equal(await row(4).getByText('suggested rewrite').count(), 0, 'another card');
+  assert.equal(await discardIn(article).isVisible(), true);
+  assert.ok((await textOf(article)).includes('fixed-marker'), 'the suggestion shows');
+  await back();
+  await row(2).getByText('rewritten').waitFor();
+  assert.equal(await row(4).getByText('rewritten').count(), 0, 'another card');
   const saved = await ticket2(view);
   assert.ok(saved.body.includes('seam-marker-2'), 'nothing is applied on its own');
   assert.deepEqual(errors, []);
@@ -678,29 +699,30 @@ void test('Fix shows a suggestion with Keep and Discard in the ticket, and its c
 
 void test('Keep in the ticket view applies the suggestion', OPTIONS, async (t) => {
   const view = await open(t, { extra: [FIXED] });
-  const { middle, errors } = view;
+  const { article, errors } = view;
   await fixTwo(view);
-  await keepIn(middle).click();
+  await keepIn(article).click();
   await eventually(async () => (await ticket2(view)).body.includes('fixed-marker'), 'the suggestion is applied');
-  await eventually(async () => (await middle.getByRole('button', { name: /^keep/iu }).count()) === 0, 'Keep is gone');
+  await eventually(async () => (await article.getByRole('button', { name: /^keep/iu }).count()) === 0, 'Keep is gone');
   assert.ok(!(await ticket2(view)).suggestion);
   assert.deepEqual(errors, []);
 });
 
 void test('Discard in the ticket view drops the suggestion', OPTIONS, async (t) => {
   const view = await open(t, { extra: [FIXED] });
-  const { middle, row, errors } = view;
+  const { middle, article, row, back, errors } = view;
   await fixTwo(view);
-  await discardIn(middle).click();
+  await discardIn(article).click();
   await eventually(async () => !(await ticket2(view)).suggestion, 'the suggestion is gone');
   assert.ok((await ticket2(view)).body.includes('seam-marker-2'), 'the ticket stays');
   await eventually(async () => (await keepIn(middle).count()) === 0, 'Keep is gone');
-  await eventually(async () => (await row(2).getByText('suggested rewrite').count()) === 0, 'the card is clean');
+  await back();
+  await eventually(async () => (await row(2).getByText('rewritten').count()) === 0, 'the card is clean');
   assert.deepEqual(errors, []);
 });
 
 void test('Fix all asks to fix each ticket', OPTIONS, async (t) => {
-  const { page, middle, row, id, errors } = await open(t, { extra: [FIXED] });
+  const { page, article, row, pick, id, errors } = await open(t, { extra: [FIXED] });
   const posted = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/plan/fix'));
   await page
     .getByRole('button', { name: /^fix all/iu })
@@ -709,9 +731,10 @@ void test('Fix all asks to fix each ticket', OPTIONS, async (t) => {
   const body = (await posted).postDataJSON();
   assert.equal(body.id, id);
   assert.ok(!body.ticket, 'no ticket');
-  await row(2).getByText('suggested rewrite').waitFor();
-  await row(2).click();
-  await keepIn(middle).waitFor();
+  await row(2).getByText('rewritten').waitFor();
+  await pick(2);
+  await row(2).press('Enter');
+  await keepIn(article).waitFor();
   assert.deepEqual(errors, []);
 });
 
@@ -934,13 +957,16 @@ void test('a publish starts nothing and stays on the Plan view', OPTIONS, async 
 
 void test('the published graph shows the parent and each ticket with number, model and status', OPTIONS, async (t) => {
   const view = await board(t);
-  const { middle, article, row, publish, session, delegateButton, errors } = view;
+  const { page, middle, article, row, back, publish, session, delegateButton, errors } = view;
   await publish();
   const { published } = await readPlan(view);
   const numberOf = (id) => published.created.find((c) => c.draftId === id).number;
-  const graph = await textOf(middle.locator('.plan-graph > .plan-note'));
-  assert.match(graph, new RegExp(String.raw`#${published.parent}\b`, 'u'), `the parent: ${graph}`);
-  assert.ok(graph.includes('Save the board layout'), `the parent title: ${graph}`);
+  const parent = new RegExp(String.raw`#${published.parent}\b`, 'u');
+  const head = await textOf(page.locator('.pf-headbar [data-item="gate-done"]'));
+  assert.match(head, parent, `the parent in the head: ${head}`);
+  const graph = await textOf(middle.locator('.pc-foot'));
+  assert.match(graph, parent, `the parent: ${graph}`);
+  assert.match(graph, new RegExp(String.raw`\b${TITLES.length} tickets\b`, 'u'), `the ticket count: ${graph}`);
   const check = async (ticket_, n) => {
     const card = row(n);
     const text = await textOf(card);
@@ -952,13 +978,14 @@ void test('the published graph shows the parent and each ticket with number, mod
     for (const blocker of ticket_.blockedBy) {
       assert.ok(text.includes(`#${numberOf(blocker)}`), `the blocker of ${ticket_.id}: ${text}`);
     }
+    await card.click();
     await card.press('Enter');
     await article.getByText(`build-marker-${n}`).waitFor();
-    await card.click();
     const whole = await textOf(article);
     for (const warning of ticket_.warnings ?? []) {
       assert.ok(whole.includes(warning.text), `the warning "${warning.text}": ${whole}`);
     }
+    await back();
   };
   await session.draft.tickets.reduce((done, x, i) => done.then(() => check(x, i + 1)), Promise.resolve());
   const near = await textOf(delegateButton.locator('xpath=../..'));
@@ -1099,21 +1126,25 @@ void test('the unit picked on a draft ticket is saved, and Default takes it away
 });
 
 void test('the card of a draft ticket names its unit only when it is not the default', OPTIONS, async (t) => {
-  const { middle, row, select, errors } = await open(t, { units: true });
-  const shown = async () => {
-    const ticketText = await middle.evaluate((el) => {
+  const view = await open(t, { units: true });
+  const { middle, row, back, select, errors } = view;
+  const ticketText = () =>
+    middle.evaluate((el) => {
       const copy = el.cloneNode(true);
       for (const control of copy.querySelectorAll('select')) {
         control.remove();
       }
       return copy.textContent;
     });
-    return `${await row(2).innerText()} ${ticketText}`;
-  };
   await select(2);
-  assert.ok(!(await shown()).includes('zeta-unit'), 'no unit name for the default');
+  assert.ok(!(await ticketText()).includes('zeta-unit'), 'no unit name in the ticket for the default');
+  await back();
+  assert.ok(!(await row(2).innerText()).includes('zeta-unit'), 'no unit name on the card for the default');
+  await select(2);
   await pickUnit(middle, 'zeta-unit');
-  await eventually(async () => (await shown()).includes('zeta-unit'), 'the card names the unit');
+  await eventually(async () => (await readPlan(view)).draft.tickets[1].unit === 'zeta-unit', 'the draft has the unit');
+  await back();
+  await eventually(async () => (await row(2).innerText()).includes('zeta-unit'), 'the card names the unit');
   assert.ok(!(await row(4).innerText()).includes('zeta-unit'), 'another ticket');
   assert.deepEqual(errors, []);
 });
