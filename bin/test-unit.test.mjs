@@ -14,6 +14,7 @@ import {
   BUSY_TARGET,
   OUT_OF_TIME,
   budgetOf,
+  fastestFirst,
   admits,
   firstCap,
   launchesBrowser,
@@ -225,14 +226,32 @@ void test('runFiles stops at its budget: the files it cut are unfinished, not fa
   );
 });
 
-void test('budgetOf takes --budget seconds out of the arguments', () => {
+void test('budgetOf takes --budget seconds and the --first files out of the arguments', () => {
   assert.deepEqual(budgetOf(['--only', 'a.test.mjs', '--budget', '300']), {
     rest: ['--only', 'a.test.mjs'],
+    first: [],
     budgetMs: 300e3,
   });
-  assert.deepEqual(budgetOf(['--all']), { rest: ['--all'], budgetMs: Infinity });
-  assert.deepEqual(budgetOf(['--budget', 'x']).budgetMs, Infinity);
+  assert.deepEqual(budgetOf(['--all']), { rest: ['--all'], first: [], budgetMs: Infinity });
+  assert.equal(budgetOf(['--budget', 'x']).budgetMs, Infinity);
+  assert.deepEqual(budgetOf(['--first', 'a.test.mjs', 'b.test.mjs', '--budget', '60']), {
+    rest: [],
+    first: ['a.test.mjs', 'b.test.mjs'],
+    budgetMs: 60e3,
+  });
   assert.equal(OUT_OF_TIME, 3);
+});
+
+void test('fastestFirst runs the priority files first, then the quickest, so a budget covers the most files', () => {
+  const ms = { 'a.test.mjs': 90, 'b.test.mjs': 5, 'c.test.mjs': 1, 'd.test.mjs': 50 };
+  assert.deepEqual(
+    fastestFirst(Object.keys(ms), (f) => ms[f], ['d.test.mjs', 'a.test.mjs']),
+    ['d.test.mjs', 'a.test.mjs', 'c.test.mjs', 'b.test.mjs'],
+  );
+  assert.deepEqual(
+    fastestFirst(Object.keys(ms), (f) => ms[f]),
+    ['c.test.mjs', 'b.test.mjs', 'd.test.mjs', 'a.test.mjs'],
+  );
 });
 
 const END_TO_END = [
@@ -274,17 +293,88 @@ const END_TO_END = [
   'webui/server/webui-fetch',
   'webui/codebase/webui-codebase-review',
   'webui/server/webui-refresh',
+  'health/architecture/architecture-uses-all',
+  'health/architecture/architecture',
+  'health/quality/coverage',
+  'health/standards/standards-checks',
+  'runner/commands/lock',
+  'runner/commands/slots',
+  'runner/pause/peers',
+  'runner/pause/worktree-guard',
+  'runner/pipeline/base-defs-all',
+  'runner/worktrees/stale',
+  'webui/codebase/webui-codebase-map',
+  'webui/codebase/webui-codebase',
+  'webui/model/webui-ticket',
+  'webui/server/webui-proofs',
+  'webui/server/webui-v2-orch-chat',
+  'webui/v2/views/inspector/inspector',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
+END_TO_END.push(
+  'skills/update-gh-board/github.e2e.test.mjs',
+  'skills/ticket-swarm/health/architecture/architecture-findings.e2e.test.mjs',
+  'skills/ticket-swarm/health/architecture/architecture-pairs.e2e.test.mjs',
+  'skills/ticket-swarm/health/architecture/architecture-stories.e2e.test.mjs',
+  'skills/ticket-swarm/health/quality/quality.e2e.test.mjs',
+  'skills/ticket-swarm/health/registry/health-runtime.e2e.test.mjs',
+  'skills/ticket-swarm/health/runtime/tracker-board.e2e.test.mjs',
+  'skills/ticket-swarm/health/standards/ci-gates.e2e.test.mjs',
+  'skills/ticket-swarm/runner/merge/affected-config.e2e.test.mjs',
+  'skills/ticket-swarm/runner/merge/affected.e2e.test.mjs',
+  'skills/ticket-swarm/runner/merge/merge.e2e.test.mjs',
+  'skills/ticket-swarm/runner/pause/decisions.e2e.test.mjs',
+  'skills/ticket-swarm/runner/pipeline/pipeline.e2e.test.mjs',
+  'skills/ticket-swarm/runner/run-files/proc-checkout.e2e.test.mjs',
+  'skills/ticket-swarm/runner/worktrees/gc.e2e.test.mjs',
+  'skills/ticket-swarm/webui/agents/webui-pipeline-save.e2e.test.mjs',
+  'skills/ticket-swarm/webui/agents/webui-pipeline-units.e2e.test.mjs',
+  'skills/ticket-swarm/webui/codebase/webui-codebase-draft.e2e.test.mjs',
+  'skills/ticket-swarm/webui/codebase/webui-codebase-review-all.e2e.test.mjs',
+  'skills/ticket-swarm/webui/codebase/webui-codebase-stories.e2e.test.mjs',
+  'skills/ticket-swarm/webui/codebase/webui-places.e2e.test.mjs',
+  'skills/ticket-swarm/webui/health/webui-health.e2e.test.mjs',
+  'skills/ticket-swarm/webui/orchestrators/webui-chat.e2e.test.mjs',
+  'skills/ticket-swarm/webui/orchestrators/webui-orch-provider.e2e.test.mjs',
+  'skills/ticket-swarm/webui/orchestrators/webui-orch-questions.e2e.test.mjs',
+  'skills/ticket-swarm/webui/orchestrators/webui-orch-usage.e2e.test.mjs',
+  'skills/ticket-swarm/webui/plan/webui-draft-all.e2e.test.mjs',
+  'skills/ticket-swarm/webui/plan/webui-mockup-create.e2e.test.mjs',
+  'skills/ticket-swarm/webui/plan/webui-mockup-takes.e2e.test.mjs',
+  'skills/ticket-swarm/webui/plan/webui-plan-change.e2e.test.mjs',
+  'skills/ticket-swarm/webui/plan/webui-plan-edit.e2e.test.mjs',
+  'skills/ticket-swarm/webui/plan/webui-plan-fix.e2e.test.mjs',
+  'skills/ticket-swarm/webui/plan/webui-plan.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-landing.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-provider-pick.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-slots.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-stale.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-tree-routes.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-tree.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-ui-accept.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-docs.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-mockups.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-orch-feed.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-page.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-phone.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-quality.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-review.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/windows-hide.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/shell/hive-optimizer.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/views/codebase/codebase-layout.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/views/feature/delegate.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/views/health/health-ci-state.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/views/health/health.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/views/inspector/flow.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/views/map/lanes-orch-life.e2e.test.mjs',
+  'skills/ticket-swarm/webui/v2/views/ui/ui.e2e.test.mjs',
+);
+
 const SPLIT = new Set(
-  [
-    'health/registry/health',
-    'health/architecture/architecture-uses',
-    'runner/merge/gates',
-    'webui/server/webui-fetch',
-    'webui/codebase/webui-codebase-review',
-    'webui/server/webui-refresh',
-  ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`),
+  ['health/registry/health', 'runner/merge/gates', 'webui/server/webui-fetch', 'webui/server/webui-refresh'].map(
+    (name) => `skills/ticket-swarm/${name}.e2e.test.mjs`,
+  ),
 );
 
 void test('in this repo the slow test files are end-to-end: unit runs leave them out and `npm test` runs them', () => {
@@ -323,20 +413,20 @@ void test('progressLine prints a total line and a done line as one # swarm-progr
   assert.equal(done.trim().split('\n').length, 1);
 });
 
-void test('jobsFrom takes a whole number from 1 up, and any other value keeps CPUs - 1 (at least 1)', () => {
+void test('jobsFrom takes a whole number from 1 up, and any other value keeps twice the CPUs', () => {
   assert.equal(jobsFrom({ SWARM_TEST_JOBS: '2' }, 8), 2);
   assert.equal(jobsFrom({ SWARM_TEST_JOBS: '16' }, 8), 16);
   for (const bad of ['0', '-1', 'abc', '', '1.5', undefined]) {
-    assert.equal(jobsFrom({ SWARM_TEST_JOBS: bad }, 8), 7, `value ${bad}`);
+    assert.equal(jobsFrom({ SWARM_TEST_JOBS: bad }, 8), 16, `value ${bad}`);
   }
-  assert.equal(jobsFrom({}, 8), 7);
-  assert.equal(jobsFrom({}, 1), 1);
+  assert.equal(jobsFrom({}, 8), 16);
+  assert.equal(jobsFrom({}, 1), 2);
 });
 
 void test('on CI jobsFrom keeps every CPU, and SWARM_TEST_JOBS still wins', () => {
   assert.equal(jobsFrom({ CI: 'true' }, 4), 4);
   assert.equal(jobsFrom({ CI: '1' }, 4), 4);
-  assert.equal(jobsFrom({ CI: 'false' }, 4), 3);
+  assert.equal(jobsFrom({ CI: 'false' }, 4), 8);
   assert.equal(jobsFrom({ CI: 'true', SWARM_TEST_JOBS: '2' }, 4), 2);
   assert.deepEqual(
     ['true', 'TRUE', '1', 'false', '0', '', undefined].map((CI) => onCi({ CI })),

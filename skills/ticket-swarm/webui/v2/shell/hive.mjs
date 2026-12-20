@@ -224,7 +224,7 @@ async function changeFiles(el, k) {
   draw(el);
 }
 
-const autoOf = ({ run }) => Math.max(1, run.tests.cpus - 1);
+const autoOf = ({ run }) => Math.max(1, run.tests.cpus * 2);
 
 function filesStepper(el) {
   const move = (by) => async () => changeFiles(el, (filesOf(el.model) ?? autoOf(el.model)) + by);

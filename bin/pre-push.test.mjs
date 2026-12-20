@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import test from 'node:test';
 import {
   BUDGET_SECONDS,
+  CORE,
   MOST_FILES,
   OUT_OF_TIME,
   SECONDS_ENV,
@@ -97,22 +99,45 @@ test('the opt-out skips the run and says so', () => {
   assert.ok(lines[0].includes(SKIP_ENV));
 });
 
-test('the plan runs the unit tests of what the push changes, and no end-to-end test', () => {
-  const plan = planOf(['a.mjs'], () => ({
-    files: ['bin/a.test.mjs', 'skills/x/b.e2e.test.mjs', 'skills/x/c.test.mjs'],
-  }));
-  assert.deepEqual(plan.args, ['--only', 'bin/a.test.mjs', 'skills/x/c.test.mjs']);
+const CORE_TWO = ['bin/core-a.test.mjs', 'bin/core-b.test.mjs'];
+
+test('the plan runs the core and the affected unit tests, and no end-to-end test', () => {
+  const plan = planOf(
+    ['a.mjs'],
+    () => ({ files: ['bin/a.test.mjs', 'skills/x/b.e2e.test.mjs', 'skills/x/c.test.mjs'] }),
+    CORE_TWO,
+  );
+  assert.deepEqual(plan.args, ['--only', ...CORE_TWO, 'bin/a.test.mjs', 'skills/x/c.test.mjs']);
 });
 
-test('the plan runs nothing when no unit test is affected, and every unit test when that cannot be told', () => {
-  assert.equal(planOf(['a.mjs'], () => ({ files: ['skills/x/b.e2e.test.mjs'] })).args, null);
-  assert.deepEqual(planOf(['package.json'], () => ({ full: 'package.json changed' })).args, []);
+test('the plan runs nothing when no unit test is affected', () => {
+  assert.equal(planOf(['a.mjs'], () => ({ files: ['skills/x/b.e2e.test.mjs'] }), CORE_TWO).args, null);
+});
+
+test('the plan runs every unit test, core first, when that cannot be told or too many are affected', () => {
+  assert.deepEqual(planOf(['package.json'], () => ({ full: 'package.json changed' }), CORE_TWO).args, [
+    '--first',
+    ...CORE_TWO,
+  ]);
   assert.deepEqual(
-    planOf(['a.mjs'], () => {
-      throw new Error('no git');
-    }).args,
-    [],
+    planOf(
+      ['a.mjs'],
+      () => {
+        throw new Error('no git');
+      },
+      CORE_TWO,
+    ).args,
+    ['--first', ...CORE_TWO],
   );
   const many = Array.from({ length: MOST_FILES + 1 }, (_, i) => `bin/t${i}.test.mjs`);
-  assert.deepEqual(planOf(['a.mjs'], () => ({ files: many })).args, []);
+  assert.deepEqual(planOf(['a.mjs'], () => ({ files: many }), CORE_TWO).args, ['--first', ...CORE_TWO, ...many]);
+});
+
+test('the core tests are unit tests that exist', () => {
+  assert.ok(CORE.length > 0);
+  for (const file of CORE) {
+    assert.ok(existsSync(file), `${file} is missing`);
+    assert.match(file, /\.test\.mjs$/u);
+    assert.doesNotMatch(file, /\.e2e\.test\.mjs$/u);
+  }
 });

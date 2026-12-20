@@ -47,7 +47,7 @@ export function jobsFrom(env, cpus) {
   if (/^[1-9]\d*$/u.test(raw) && Number.isSafeInteger(Number(raw))) {
     return Number(raw);
   }
-  return Math.max(1, onCi(env) ? cpus : cpus - 1);
+  return Math.max(1, onCi(env) ? cpus : cpus * 2);
 }
 
 export const BUSY_TARGET = 0.95;
@@ -101,6 +101,12 @@ export const nextCap = ({ cap, max, over }) => (over ? Math.max(1, Math.floor(ca
 
 export const slowestFirst = (files, expectedOf) => files.toSorted((a, b) => expectedOf(b) - expectedOf(a));
 
+export const fastestFirst = (files, expectedOf, priority = []) => {
+  const rank = new Set(priority);
+  const key = (file) => (rank.has(file) ? 0 : 1);
+  return files.toSorted((a, b) => key(a) - key(b) || expectedOf(a) - expectedOf(b));
+};
+
 export const allFiles = (tracked) => [...new Set(tracked.map(slashed).filter((f) => TEST.test(f)))];
 
 export function expectedMs(file, times, hash) {
@@ -147,6 +153,7 @@ export async function runFiles(
     sampleMs = SAMPLE_MS,
     browser = { is: () => false, cap: Infinity },
     budgetMs = Infinity,
+    priority = [],
   },
 ) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'NODE_TEST_CONTEXT'));
@@ -157,7 +164,7 @@ export async function runFiles(
   const live = new Set();
   let halted = false;
   let unfinished = 0;
-  const queue = slowestFirst(files, expectedOf);
+  const queue = Number.isFinite(budgetMs) ? fastestFirst(files, expectedOf, priority) : slowestFirst(files, expectedOf);
   const again = [];
   let doneMs = 0;
   out.write(`${progressLine({ total: files.length, totalMs: files.reduce((sum, f) => sum + expectedOf(f), 0) })}\n`);
@@ -288,12 +295,17 @@ export const OUT_OF_TIME = 3;
 export function budgetOf(args) {
   const at = args.indexOf('--budget');
   const seconds = at < 0 ? Number.NaN : Number(args[at + 1]);
-  const rest = at < 0 ? args : args.filter((_, i) => i !== at && i !== at + 1);
-  return { rest, budgetMs: seconds > 0 ? seconds * 1000 : Infinity };
+  const withoutBudget = at < 0 ? args : args.filter((_, i) => i !== at && i !== at + 1);
+  const from = withoutBudget.indexOf('--first');
+  const stop = from < 0 ? -1 : withoutBudget.findIndex((arg, i) => i > from && arg.startsWith('--'));
+  const end = from < 0 ? -1 : stop < 0 ? withoutBudget.length : stop;
+  const rest = from < 0 ? withoutBudget : [...withoutBudget.slice(0, from), ...withoutBudget.slice(end)];
+  const first = from < 0 ? [] : withoutBudget.slice(from + 1, end);
+  return { rest, first, budgetMs: seconds > 0 ? seconds * 1000 : Infinity };
 }
 
 async function main(given) {
-  const { rest: args, budgetMs } = budgetOf(given);
+  const { rest: args, budgetMs, first: priority } = budgetOf(given);
   const root = path.resolve(import.meta.dirname, '..');
   process.chdir(root);
   const only = args[0] === '--only';
@@ -323,6 +335,7 @@ async function main(given) {
     concurrency,
     first,
     budgetMs,
+    priority,
     browser: { is: (file) => heavy.has(file), cap: browserJobsFrom(process.env) },
     expectedOf: (file) => expectedMs(file, times, hashes.get(file)),
   });
