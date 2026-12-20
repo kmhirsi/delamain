@@ -456,7 +456,7 @@ async function chat(browser, url, parent, postMs) {
   try {
     await page.goto(`${url}v2#feature/${parent}?tab=orch`, { waitUntil: 'domcontentloaded' });
     await settle(page, 0);
-    const box = page.locator('#inspector textarea, aside textarea').first();
+    const box = page.locator('.orbit-win textarea').first();
     if (!(await box.isVisible().catch(() => false))) {
       return { skipped: 'no chat composer: chats are off, or the feature has no orchestrator' };
     }

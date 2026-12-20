@@ -32,6 +32,8 @@ const CLIS = {
     install: 'npm install -g @anthropic-ai/claude-code',
     status: ['auth', 'status'],
     signIn: 'claude auth login',
+    update: 'claude update',
+    flags: ['--permission-prompts'],
   },
   antigravity: {
     bin: 'agy',
@@ -116,6 +118,19 @@ function loggedOut(text) {
   }
 }
 
+function lackingFlags(run, flags = []) {
+  let help;
+  try {
+    help = run(['--help']);
+  } catch {
+    return [];
+  }
+  if (!/\s--[a-z]/u.test(help)) {
+    return [];
+  }
+  return flags.filter((flag) => !new RegExp(`${flag}\\b`, 'u').test(help));
+}
+
 function agentCli(root, { exec, provider: id }) {
   const provider = providerOf(root, id);
   const cli = cliOf(provider.id);
@@ -126,6 +141,11 @@ function agentCli(root, { exec, provider: id }) {
     version = run(['--version']);
   } catch (error) {
     return result('fail', `the CLI does not run: ${error.message}`, { command: cli.install });
+  }
+  const lacking = /Claude Code/u.test(version) ? lackingFlags(run, cli.flags) : [];
+  if (lacking.length > 0) {
+    const detail = `${version} is too old: it has no ${lacking.join(', ')}. Update Claude Code, then run health again.`;
+    return result('fail', detail, { command: cli.update });
   }
   const fix = { command: cli.signIn };
   try {

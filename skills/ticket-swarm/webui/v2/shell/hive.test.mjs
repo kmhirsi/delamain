@@ -311,7 +311,7 @@ void test('the files stepper shows auto with the CPU count and posts the testSlo
   const view = new FakeEl('div');
   hiveBar(view, withTests('p319a', { gates: GATES, files: { now: null, pending: null, max: 24 }, cpus: 24 }));
   assert.match(view.textContent, /Files per gate/u);
-  assert.match(view.textContent, /auto\s*\(23\)/u);
+  assert.match(view.textContent, /auto\s*\(48\)/u);
   fire(button(view, 'One file more per gate'), 'click');
   await tick();
   assert.equal(sent.length, 1);
@@ -331,16 +331,16 @@ void test('the files stepper shows the value, and a pending change until the nex
   assert.doesNotMatch(view.textContent, /changes from 4 to 6/u);
 });
 
-void test('the hive warns exactly when gates × files is over the CPUs', () => {
+void test('the hive warns exactly when gates × files is over two per CPU', () => {
   const view = new FakeEl('div');
-  hiveBar(view, atBoth(3, 12));
-  assert.match(view.textContent, /3 × 12 files > 24 CPUs: tests will slow each other/u);
-  hiveBar(view, atBoth(2, 12));
+  hiveBar(view, atBoth(5, 12));
+  assert.match(view.textContent, /5 × 12 files > 48 slots \(2 per CPU\): tests will slow each other/u);
+  hiveBar(view, atBoth(4, 12));
   assert.doesNotMatch(view.textContent, /slow each other/u);
   hiveBar(view, atBoth(3, 8));
   assert.doesNotMatch(view.textContent, /slow each other/u);
-  hiveBar(view, atBoth(5, 5));
-  assert.match(view.textContent, /5 × 5 files > 24 CPUs/u);
+  hiveBar(view, atBoth(7, 7));
+  assert.match(view.textContent, /7 × 7 files > 48 slots/u);
 });
 
 const hiveModule = await import('./hive.mjs');

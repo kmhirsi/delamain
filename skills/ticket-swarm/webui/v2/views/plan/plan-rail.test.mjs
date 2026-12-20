@@ -6,8 +6,9 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { askScope, blockCards, diffLines, mainAction, partOf, planFrame, sendEffects, summaryOf } =
+const { askScope, blockCards, diffLines, mainAction, partOf, planDock, planFrame, sendEffects, summaryOf } =
   await import('./plan-frame.mjs');
+const dockOf = (s, fx) => planDock(s, fx).el;
 const { gateOf, interviewState, lensState, nextThings, rail, subRows } = await import('./plan-rail.mjs');
 const { conversation } = await import('./plan-session.mjs');
 const { answerText, codeCounts, interviewStage, interviewSummary } = await import('./plan-stages.mjs');
@@ -259,11 +260,14 @@ test('interviewStage: a settled question takes one line, a question that waits i
 });
 
 test('planFrame: the Thread tab leaves the ask bar its box alone; Sign-off shows the box under the last turns', () => {
-  const thread = planFrame(session(), { part: 'code', side: 'thread', iview: 'thread' });
+  const thread = dockOf(session(), { part: 'code', side: 'thread', iview: 'thread' });
   const dock = all(thread).find((el) => el.tag === 'footer');
   assert.equal(dock.attrs.get('data-only'), 'box');
-  assert.match(item(thread, 'side:thread').textContent, /Thread/);
-  const story = planFrame(session(), { part: 'interview', side: 'signoff', iview: 'thread' });
+  assert.match(
+    item(planFrame(session(), { part: 'code', side: 'thread', iview: 'thread' }), 'side:thread').textContent,
+    /Thread/,
+  );
+  const story = dockOf(session(), { part: 'interview', side: 'signoff', iview: 'thread' });
   const storyDock = all(story).find((el) => el.tag === 'footer');
   assert.equal(storyDock.attrs.has('data-only'), false);
 });

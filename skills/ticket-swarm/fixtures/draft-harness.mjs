@@ -1,5 +1,5 @@
 // The fake tracker, plan sessions and Web UI of the publish and quick-ticket tests (SPEC 5.5), shared by
-// webui-draft.test.mjs and webui-draft.e2e.test.mjs. The fake takes `['gh', ...]` and `['board.mjs', ...]` argument
+// webui-draft-all.e2e.test.mjs and webui-draft.e2e.test.mjs. The fake takes `['gh', ...]` and `['board.mjs', ...]` argument
 // lists. It never starts a process.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

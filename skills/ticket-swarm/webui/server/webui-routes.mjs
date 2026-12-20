@@ -10,12 +10,20 @@ import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-c
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
-import { codebaseRunsRead, codebaseRunsRoute } from '../codebase/webui-codebase-runs.mjs';
+import { codebaseRunsRead, codebaseRunsRoute, jobsRead, jobsStopRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { designSpecRoutes } from './webui-design-spec.mjs';
-import { homeChatRoute } from '../home/webui-home-chat.mjs';
 import { passportModelRoute, passportRoute } from '../home/webui-passport.mjs';
-import { hereRoute, openRoute, quitRoute, repoRoots, reposRoute, stopRoute } from '../home/webui-repos.mjs';
+import { passportMoreRoute } from '../home/webui-passport-size.mjs';
+import {
+  foldersRoute,
+  hereRoute,
+  openRoute,
+  quitRoute,
+  repoRoots,
+  reposRoute,
+  stopRoute,
+} from '../home/webui-repos.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { insightsOf, RANGES } from '../insights/webui-insights.mjs';
@@ -23,6 +31,7 @@ import { branchHealthRoute } from '../health/webui-branch-health.mjs';
 import { journeyRoutes } from './webui-journeys.mjs';
 import { lessonRoutes } from '../insights/webui-lesson-routes.mjs';
 import { pipelineRoutes } from '../agents/webui-pipeline-routes.mjs';
+import { petRoutes } from '../pet/pet-routes.mjs';
 import { planRoutes } from '../plan/webui-plan-routes.mjs';
 import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from '../model/webui-roster.mjs';
@@ -318,6 +327,7 @@ export function pageRoutes(options) {
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
+  const pet = petRoutes({ root, spawn });
   const journeys = journeyRoutes({
     root,
     spawn,
@@ -340,8 +350,8 @@ export function pageRoutes(options) {
     '/codebase/coverage': coverageRoute({ root, changed }),
     '/design-spec': design.post,
     '/design-spec/write': design.write,
-    '/home/chat': homeChatRoute({ root, spawn }),
     '/passport/model': passportModelRoute({ root }),
+    '/jobs/stop': jobsStopRoute({ root }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
@@ -361,8 +371,11 @@ export function pageRoutes(options) {
     '/design-spec/run': own(design.status),
     '/branches': own(branchesRoute({ root })),
     '/passport': own(passportRoute({ root })),
+    '/passport/more': own(passportMoreRoute({ root })),
+    '/jobs': own(jobsRead({ root })),
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),
     '/repos/here': own(hereRoute({ root })),
+    '/repos/folders': own(foldersRoute({ root, home: home ?? homedir() })),
   };
   const reading = new Set();
   const handle = (req, res, url) => {
@@ -391,11 +404,12 @@ export function pageRoutes(options) {
       void healthRun(options, { req, res });
       return true;
     }
-    const rest = [journeys, proofs, pipelines, plans, lessons, chat];
+    const rest = [pet, journeys, proofs, pipelines, plans, lessons, chat];
     return rest.some((next) => next(req, res, url));
   };
   return Object.assign(handle, {
     close: async () => {
+      pet.close();
       await Promise.all(reading);
     },
   });

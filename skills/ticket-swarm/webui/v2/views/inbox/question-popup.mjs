@@ -82,10 +82,10 @@ function show(item, post) {
   dialog.show();
 }
 
-export function popQuestions(model, post, route = {}) {
+export function popQuestions(model, post, route = {}, taken = () => false) {
   const items = model?.inbox ?? [];
-  const there = route.view === 'map' || (route.view === 'feature' && route.query?.tab === 'orch');
-  if (open.dialog && (there || !items.some((i) => i.id === open.id))) {
+  const there = route.view === 'map';
+  if (open.dialog && (there || !items.some((i) => i.id === open.id && !taken(i)))) {
     open.dialog.close();
   }
   if (there) {
@@ -95,7 +95,7 @@ export function popQuestions(model, post, route = {}) {
     return;
   }
   const next = items
-    .filter((i) => i.popup && !shown.has(i.id))
+    .filter((i) => i.popup && !shown.has(i.id) && !taken(i))
     .toSorted((a, b) => String(a.at).localeCompare(String(b.at)))[0];
   if (next) {
     show(next, post);

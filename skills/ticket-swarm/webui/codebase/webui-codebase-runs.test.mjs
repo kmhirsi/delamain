@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { readRuns, runsOf, settleRuns, startRun, withRun } from './webui-codebase-runs.mjs';
+import { jobsOf, readRuns, runsOf, settleRuns, startRun, stopRun, withRun } from './webui-codebase-runs.mjs';
 
 const dirOf = (root) => path.join(root, '.claude', 'swarm', 'discovery');
 
@@ -197,4 +197,25 @@ void test('a run another live Web UI process holds stays running', (t) => {
   const [other] = runsOf(root);
   assert.equal(other.status, 'running');
   assert.equal(other.here, false, 'a page of this server does not join it');
+});
+
+void test('the jobs are the running runs and those that ended in the last ten minutes, and a stop aborts one', async (t) => {
+  const root = rootOf(t);
+  const old = startRun(root, { kind: 'stories', mode: 'first' });
+  old.end('done');
+  const run = startRun(root, { kind: 'passport', mode: 'first' });
+  run.step('agent');
+
+  const jobs = jobsOf(root).toSorted((a, b) => a.kind.localeCompare(b.kind));
+  assert.deepEqual(
+    jobs.map((one) => [one.kind, one.status, one.view, Boolean(one.step)]),
+    [
+      ['passport', 'running', 'home', true],
+      ['stories', 'done', 'codebase', false],
+    ],
+  );
+  assert.equal(jobsOf(root, { at: Date.now() + 11 * 60e3 }).length, 1);
+  assert.equal(stopRun(run.id), true);
+  assert.equal(run.signal.aborted, true);
+  assert.equal(stopRun('nothing'), false);
 });

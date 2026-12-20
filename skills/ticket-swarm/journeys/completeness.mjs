@@ -21,7 +21,7 @@ const FAMILIES = [
   [/^an? ticket stopped$/u, '0 ticket stopped'],
   [/^go to a ticket or run a command/u, 'the command box'],
   [/^(repo|notes)$/u, 'the repo crumb of the codebase'],
-  [/^stack by (model|provider)$/u, 'the stack toggle of a chart'],
+  [/^stack by (model|provider|tier)$/u, 'the stack toggle of a chart'],
   [/ladder ?(haiku ?sonnet ?opus$|tier 0 ?tier)/u, 'a model list of a stage'],
   [/ladder ?medium ?high ?xhigh$/u, 'an effort list of a stage'],
   [/soft ?hard$/u, 'a list of what a fail does'],

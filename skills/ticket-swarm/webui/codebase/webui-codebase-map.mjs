@@ -98,7 +98,7 @@ export async function diffOf(before, after, file = MAP_DOC) {
   }
 }
 
-const quiet = { step() {}, note() {}, model() {}, onOut: undefined };
+const quiet = { step() {}, note() {}, model() {}, onOut: undefined, signal: undefined };
 
 function readWords(text, tracked) {
   const sources = plural(tracked.filter(isSource).length, 'source file');
@@ -126,6 +126,7 @@ async function ask({ root, cfg, run, prompt, model, record }) {
     schema: SCHEMA,
     timeoutMs: TIMEOUT_MS,
     onOut: record.onOut,
+    signal: record.signal,
   });
   if (answer.status === 'fail' || typeof answer.map !== 'string' || !answer.map.trim()) {
     throw new Error(`The run gave no map. ${answer.detail ?? ''}`.trim());
@@ -146,11 +147,15 @@ async function shardsAnswer({ root, cfg, run, tracked, record }) {
     root,
     tracked,
     run: (options) => run({ ...options, cfg }),
+    signal: record.signal,
     onStep: (step) => {
       done += 1;
       record.note('agent', `${done} runs done · last: ${step.name}, ${step.status}`);
     },
   });
+  if (record.signal?.aborted) {
+    throw new Error('Stopped.');
+  }
   const failed = shards.steps.filter((step) => step.status === 'fail');
   const placing = shards.steps.filter((step) => step.name !== 'top');
   if (placing.length > 0 && placing.every((step) => step.status === 'fail')) {

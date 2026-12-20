@@ -242,7 +242,8 @@
   text-overflow: ellipsis;
 }
 
-.pf-next .pf-word {
+.pf-next .pf-word,
+.pf-quick header small {
   margin-left: auto;
   color: var(--muted);
   font-size: var(--text-small);
@@ -867,7 +868,6 @@ button.pu-pick[aria-expanded='true'] {
   line-height: 1;
 }
 
-.home-talk,
 .plan-session,
 .plan-index,
 .mockup-chat-column,

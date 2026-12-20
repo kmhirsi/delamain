@@ -8,7 +8,8 @@ register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
 const { changesLine, clock, compareCards, historyStage, partHistory, questionTurns, revisionsOf, versionsLine } =
   await import('./plan-history.mjs');
-const { planFrame } = await import('./plan-frame.mjs');
+const { planDock, planFrame } = await import('./plan-frame.mjs');
+const dockOf = (s, fx) => planDock(s, fx).el;
 
 class El {
   constructor(tag) {
@@ -355,7 +356,7 @@ test('historyStage: Diff on a changed part opens what changed between the revisi
 test('planFrame: the ask bar of the History asks the planner about the revision compared with now', () => {
   const sent = [];
   const fx = { history: true, histRev: 4, askSend: (...args) => sent.push(args) };
-  const open = planFrame(session(), fx);
+  const open = dockOf(session(), fx);
   const box = item(open, 'ask');
   assert.equal(box.attrs.get('placeholder'), 'Ask what changed between r4 and now, or what a restore would undo');
   assert.match(open.textContent, /@ r4/u);
@@ -363,7 +364,7 @@ test('planFrame: the ask bar of the History asks the planner about the revision 
   const form = all(open).find((el) => el.tag === 'form');
   form.on.submit({ preventDefault() {} });
   assert.deepEqual(sent, [['history', 4, undefined]]);
-  assert.match(planFrame(session(), { history: true }).textContent, /@ History/u);
+  assert.match(dockOf(session(), { history: true }).textContent, /@ History/u);
 });
 
 test('the History ask bar shows the questions and answers, read only with their cost, and the one being answered', () => {
@@ -372,7 +373,7 @@ test('the History ask bar shows the questions and answers, read only with their 
     { question: 'What did the order field change?', answer: 'It sorts by room now.', rev: 4, costUsd: 0.03 },
     { question: 'And the whole plan?', answer: 'Three revisions changed the draft.', rev: null, costUsd: 0.02 },
   ];
-  const open = planFrame(session({ questions }), { history: true, histRev: 4 });
+  const open = dockOf(session({ questions }), { history: true, histRev: 4 });
   const turns = item(open, 'questions');
   assert.ok(turns, 'the dock lists the questions');
   const lines = all(turns).filter((el) => el.tag === 'li');
@@ -393,5 +394,5 @@ test('the History ask bar shows the questions and answers, read only with their 
   );
   assert.match(now[1].textContent, /Reading the history from r3…/u);
   assert.equal(questionTurns(session()).length, 0);
-  assert.equal(item(planFrame(session(), { history: true }), 'questions'), undefined, 'no list with no question');
+  assert.equal(item(dockOf(session(), { history: true }), 'questions'), undefined, 'no list with no question');
 });

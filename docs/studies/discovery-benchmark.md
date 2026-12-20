@@ -10,7 +10,7 @@ December 2026. Full paper: [DISCOVERY-PAPER.md](../DISCOVERY-PAPER.md). Raw file
 - **Opus does not buy claim accuracy.** On Passport and UI, tier3 is no better than tier2, at 4 to 30 times the cost.
 - **Maps are the exception.** Only the Opus map (tier3) passed the gate (≥ 95% of source files, no missing paths) on every repo of the first sets, at about $2.40 a map. On D the Haiku map passed 15 of 20 and named 16 missing paths; the Sonnet map passed 16 of 20.
 - **The codebook is the cheapest gain.** Of the 30 worst misses on B, 15 were codebook gaps, 12 model errors and 3 truth errors. Codebook v4 came from them.
-- **UX cannot be read; it has to be walked.** See [container-walk.md](container-walk.md).
+- **UX cannot be read; it has to be walked.** Delamain walks the owner's own trusted repos on the host; walking strangers' repos in containers was dropped.
 
 ## What it changed in the product
 

@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  attachOf,
+  boxBeside,
+  cacheLine,
+  clampBox,
+  clampOrb,
+  clock,
+  contextLine,
+  costText,
+  hintOf,
+  limitRows,
+  minutesText,
+  orbStatus,
+  planLine,
+  resetText,
+  seesOf,
+  sidesFor,
+  threadKey,
+  tokens,
+  viewName,
+  whenText,
+} from './pet-model.mjs';
+
+const at = (d, hh, mm) => new Date(2026, 11, d, hh, mm).getTime();
+
+test('views carry the names the owner sees', () => {
+  assert.equal(viewName('codebase'), 'Architecture');
+  assert.equal(viewName('design'), 'UX');
+  assert.equal(viewName('ui'), 'UI');
+  assert.equal(threadKey('inspector'), 'feature');
+});
+
+test('tokens and clock read short', () => {
+  assert.equal(tokens(812), '812');
+  assert.equal(tokens(46_200), '46k');
+  assert.equal(tokens(1_000_000), '1M');
+  assert.equal(clock(at(19, 9, 5)), '09:05');
+});
+
+test('a reset today shows the time, a later one the day too', () => {
+  const now = at(19, 10, 0);
+  assert.equal(resetText(at(19, 14, 30), now), 'resets 14:30');
+  assert.equal(resetText(new Date(at(24, 1, 0)).toISOString(), now), 'resets Thu 01:00');
+  assert.equal(resetText(at(19, 9, 0), now), '');
+  assert.equal(resetText(null, now), '');
+});
+
+test('minutes left read to the minute', () => {
+  assert.equal(minutesText(30e3), 'under a minute');
+  assert.equal(minutesText(4 * 60e3 + 59e3), '4 min');
+  assert.equal(minutesText(65 * 60e3), '1 h 5 min');
+  assert.equal(minutesText(120 * 60e3), '2 h');
+});
+
+test('the cache line counts down and says when it went cold', () => {
+  const meta = { cache: { at: at(19, 14, 0), ttl: 5 * 60e3 } };
+  const warm = cacheLine(meta, at(19, 14, 1));
+  assert.equal(warm.warm, true);
+  assert.equal(warm.text, 'Cache 4 min left');
+  assert.match(warm.title, /until 14:05/u);
+  const cold = cacheLine(meta, at(19, 14, 9));
+  assert.deepEqual([cold.warm, cold.text], [false, 'Cache cold since 14:05']);
+  assert.equal(cacheLine({ cache: { at: null } }), null);
+});
+
+test('the context line gives the share and the tokens', () => {
+  const line = contextLine({ context: { used: 46_000, window: 200_000 } });
+  assert.equal(line.text, '23% context');
+  assert.match(line.title, /46k of 200k tokens/u);
+});
+
+test('limits come from the thread first, then from the plan usage', () => {
+  const now = at(19, 10, 0);
+  const plan = [
+    {
+      provider: 'claude',
+      windows: [
+        { name: 'five_hour', used: 0.2, resetsAt: new Date(at(19, 12, 0)).toISOString() },
+        { name: 'seven_day', used: 0.55, resetsAt: new Date(at(23, 8, 0)).toISOString() },
+      ],
+    },
+  ];
+  const rows = limitRows({ five_hour: { used: 0.41, resetsAt: at(19, 13, 0) } }, plan, now);
+  assert.deepEqual(rows, [
+    { id: 'five_hour', name: '5 hours', used: 0.41, reset: 'resets 13:00' },
+    { id: 'seven_day', name: 'Week', used: 0.55, reset: 'resets Wed 08:00' },
+  ]);
+  const line = planLine(rows);
+  assert.equal(line.text, 'Plan 55%');
+  assert.match(line.title, /5 hours: 41% used, resets 13:00/u);
+  assert.equal(planLine([]), null);
+});
+
+test('cost reads in dollars, and nothing when free', () => {
+  assert.equal(costText(0), '');
+  assert.equal(costText(0.004), 'under $0.01');
+  assert.equal(costText(1.234), '$1.23');
+});
+
+test('the orb says what waits on the owner, or what it does', () => {
+  const ask = { kind: 'ask', state: 'open', title: 'It wants to run npm test' };
+  assert.equal(orbStatus({ items: [ask], meta: { busy: true } }), 'Needs your OK: run npm test');
+  const work = { kind: 'work', title: 'Read 2 files', steps: [{ title: 'Read a.mjs' }, { title: 'Read b.mjs' }] };
+  assert.equal(orbStatus({ items: [work], meta: { busy: true } }), 'Working: Read b.mjs');
+  assert.equal(orbStatus({ items: [], meta: { busy: true, draft: 'Hi' } }), 'Writing the answer');
+  assert.equal(orbStatus({ items: [work], meta: { busy: false } }), '');
+});
+
+test('the orb and the box stay on the screen', () => {
+  const screen = { w: 1200, h: 800 };
+  assert.deepEqual(clampOrb({ x: 5000, y: -40 }, screen), { x: 1128, y: 48 });
+  assert.deepEqual(clampBox({ x: -10, y: 700, w: 100, h: 2000 }, screen), { x: 8, y: 48, w: 340, h: 744 });
+});
+
+test('the chat opens beside the orb, on the side with room', () => {
+  const screen = { w: 1200, h: 800 };
+  const size = { w: 480, h: 600 };
+  assert.deepEqual(boxBeside({ x: 20, y: 700 }, size, screen), {
+    x: 94,
+    y: 164,
+    w: 480,
+    h: 600,
+    sides: { x: 'right', y: 'up' },
+  });
+  assert.deepEqual(boxBeside({ x: 1100, y: 60 }, size, screen), {
+    x: 610,
+    y: 60,
+    w: 480,
+    h: 600,
+    sides: { x: 'left', y: 'down' },
+  });
+  assert.deepEqual(sidesFor({ x: 600, y: 300 }, size, screen), { x: 'right', y: 'down' });
+  const tight = boxBeside({ x: 20, y: 300 }, size, { w: 1200, h: 500 }, { x: 'right', y: 'up' });
+  assert.equal(tight.h, 360);
+  assert.equal(tight.y, 48);
+});
+
+test('what the agent sees, and what goes with a message', () => {
+  const seen = { title: 'Architecture: webui / pet', lines: ['Lens: structure'], files: ['a.mjs', 'b.mjs'] };
+  assert.deepEqual(
+    seesOf('codebase', seen, { picture: true }).map((c) => c.text),
+    ['Architecture: webui / pet', '2 files', 'Picture'],
+  );
+  assert.deepEqual(
+    seesOf('map', null).map((c) => c.text),
+    ['Execution'],
+  );
+  const attach = attachOf({ view: 'codebase', seen, hash: '#codebase/webui', picture: true });
+  assert.equal(attach.view, 'Architecture');
+  assert.equal(attach.picture, true);
+  assert.deepEqual(attach.files, ['a.mjs', 'b.mjs']);
+  assert.equal(attachOf({ view: 'map', seen: null, picture: true }).picture, false);
+});
+
+test('each view has its own hint, and the feature view shares one', () => {
+  assert.match(hintOf('codebase'), /files/u);
+  assert.equal(hintOf('inspector'), hintOf('feature'));
+  assert.match(hintOf('map'), /^Ask about Execution/u);
+});
+
+test('past chats say when they last changed', () => {
+  const now = new Date(2026, 11, 19, 15, 30).getTime();
+  assert.equal(whenText(now - 20e3, now), 'just now');
+  assert.equal(whenText(now - 12 * 60e3, now), '12 min ago');
+  assert.equal(whenText(new Date(2026, 11, 19, 9, 5).getTime(), now), '09:05');
+  assert.equal(whenText(new Date(2026, 11, 17, 9, 5).getTime(), now), 'Thu 09:05');
+  assert.equal(whenText(null, now), '');
+});

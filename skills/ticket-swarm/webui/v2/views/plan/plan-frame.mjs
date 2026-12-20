@@ -495,7 +495,7 @@ function dock(session, fx, part) {
   input.value = fx.askText ?? '';
   input.addEventListener('input', () => {
     fx.askType?.(input.value);
-    const settles = input.closest?.('.pf')?.querySelector('[data-item="settles"] .pf-card-text span');
+    const settles = document.querySelector('.pf [data-item="settles"] .pf-card-text span');
     if (settles && part === 'interview') {
       settles.textContent = input.value.trim() || sendEffects(session)[0]?.[2] || '';
     }
@@ -548,13 +548,57 @@ function dock(session, fx, part) {
   return h('footer', { class: 'pf-dock', 'data-part': part }, ...dockTurns(session, fx, part), pop, form);
 }
 
-export function planFrame(session, given = {}) {
-  const part = partOf(session, given.part, given.impacting);
-  let fx = given;
-  if (part === 'ui') {
-    const at = uiFocus(session, given);
-    fx = { ...given, uiAt: at, selected: at.screen?.id ?? null, from: at.shown || null };
+function framing(session, given) {
+  if (given.history) {
+    return { part: 'history', fx: given };
   }
+  const part = partOf(session, given.part, given.impacting);
+  if (part !== 'ui') {
+    return { part, fx: given };
+  }
+  const at = uiFocus(session, given);
+  return { part, fx: { ...given, uiAt: at, selected: at.screen?.id ?? null, from: at.shown || null } };
+}
+
+function quickCard(session, fx) {
+  const d = asking(session)[0];
+  const ui = fx.ui;
+  if (!d || !ui) {
+    return null;
+  }
+  const off = ui.state?.sending ? true : null;
+  const pick = (answer) => {
+    const el = h('button', { type: 'button', disabled: off }, answer);
+    el.addEventListener('click', () => void ui.send({ [d.id]: answer }));
+    return el;
+  };
+  const accept = h('button', { type: 'button', class: 'primary', disabled: off }, 'Accept ', h('kbd', {}, 'Y'));
+  accept.addEventListener('click', () => void ui.send({ [d.id]: d.recommended }));
+  const other = h('button', { type: 'button', disabled: off }, 'Other…');
+  other.addEventListener('click', () => ui.other(d.id));
+  const left = asking(session).length - 1;
+  return h(
+    'article',
+    { class: 'pf-quick', 'aria-label': `${label(session, d)}: ${d.question}` },
+    h(
+      'header',
+      {},
+      h('span', { class: 'chip', 'data-tone': 'blue' }, label(session, d)),
+      h('b', {}, d.question),
+      left > 0 ? h('small', {}, `${left} more`) : null,
+    ),
+    d.recommended ? h('p', {}, h('b', {}, 'Recommended: '), d.recommended) : null,
+    h('div', { class: 'pf-quick-acts' }, ...(d.recommended ? [accept, other] : d.options.map(pick))),
+  );
+}
+
+export function planDock(session, given = {}) {
+  const { part, fx } = framing(session, given);
+  return { el: dock(session, fx, part), card: quickCard(session, fx) };
+}
+
+export function planFrame(session, given = {}) {
+  const { part, fx } = framing(session, given);
   const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
   const at = fx.uiAt;
   const comparing = Boolean(
@@ -569,7 +613,7 @@ export function planFrame(session, given = {}) {
       'div',
       { class: 'pf', 'data-part': 'history', 'data-lenses': lensesIn(session).join(' ') },
       rail(session, fx, null),
-      historyStage(session, { ...fx, histNote: note, histDock: dock(session, fx, 'history') }),
+      historyStage(session, { ...fx, histNote: note }),
     );
   }
   return h(
@@ -586,7 +630,6 @@ export function planFrame(session, given = {}) {
         h('div', { class: 'pf-main' }, note, stageOf(session, fx, part)),
         comparing ? null : side(session, fx, part),
       ),
-      dock(session, fx, part),
     ),
   );
 }

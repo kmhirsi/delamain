@@ -91,6 +91,9 @@ function answerOf(stream) {
 }
 
 function verdictOf(r, stream, schema) {
+  if (r.stopped) {
+    return { status: 'fail', detail: 'The run was stopped.', findings: [] };
+  }
   if (r.timedOut) {
     return { status: 'fail', detail: 'The probe run timed out.', findings: [] };
   }
@@ -132,6 +135,7 @@ async function runOnce(options) {
     timeoutMs: options.timeoutMs ?? PROBE_TIMEOUT_MS,
     env: providerEnv(adapter, undefined),
     onOut: options.onOut,
+    signal: options.signal,
   });
   const stream = adapter.readStream(r.out ?? '');
   const at = new Date().toISOString();
@@ -147,7 +151,16 @@ async function runOnce(options) {
   appendFileSync(path.join(swarmDir(root), 'usage.jsonl'), `${JSON.stringify(record)}\n`);
   const read = verdictOf(r, stream, schema);
   const verdict = judge ? judge({ run: r, stream, verdict: read }) : read;
-  return { ...verdict, costUsd: record.costUsd ?? 0, at };
+  const { usage, durationMs, tools } = record;
+  return {
+    ...verdict,
+    costUsd: record.costUsd ?? 0,
+    at,
+    usage,
+    durationMs,
+    tools: tools ?? {},
+    stopped: Boolean(r.stopped),
+  };
 }
 
 export const cacheKey = (kind, id, hash) => `${kind}:${id}:${hash}`;

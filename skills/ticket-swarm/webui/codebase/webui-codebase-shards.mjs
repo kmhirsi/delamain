@@ -625,6 +625,7 @@ export async function shardMap({
   inline = true,
   shardChars = SHARD_CHARS,
   rest = true,
+  signal,
   onStep = () => {},
 }) {
   const ask = (files) => shardPrompt(skeleton, files, inline ? excerptsOf(root, files, shardChars) : null);
@@ -632,7 +633,7 @@ export async function shardMap({
   const timed = async (name, model, prompt, schema) => {
     const t = Date.now();
     try {
-      const answer = await run({ root, prompt, model, schema, timeoutMs });
+      const answer = await run({ root, prompt, model, schema, timeoutMs, signal });
       steps.push({
         name,
         model,

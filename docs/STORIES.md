@@ -49,10 +49,10 @@ The owner hands a feature to an orchestrator.
 
 ### Talk to the orchestrator of a feature
 
-The owner follows a feature on its graph and steers its orchestrator in the chat.
+The owner follows a feature on its graph and steers its orchestrator from its orb in the orbit.
 
-1. The owner opens the feature and its chat. `skills/ticket-swarm/webui/v2/views/feature/feature.mjs` Frame: the graph of the tickets, with the hive bar of the agents at work.
-2. The owner writes to the orchestrator and sends. `skills/ticket-swarm/webui/v2/views/inspector/chat.mjs` Frame: the chat with the messages of the orchestrator.
+1. The owner sees the orb of the orchestrator circle the pet, with its agents around it, and presses it. `skills/ticket-swarm/webui/v2/shell/orbit.mjs` Frame: the orb with the crew around it, an amber ring on a crew orb that is stuck.
+2. The owner writes to the orchestrator in its window and sends. `skills/ticket-swarm/webui/v2/views/inspector/orch-tab.mjs` Frame: the window with the feed of the orchestrator and the box to write in.
 3. The server takes the message. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 4. The message goes to the orchestrator of the feature. `skills/ticket-swarm/webui/orchestrators/webui-chat.mjs`
 

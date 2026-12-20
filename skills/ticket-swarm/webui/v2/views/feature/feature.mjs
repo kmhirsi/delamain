@@ -1,16 +1,15 @@
 import { graphCanvas } from './canvas.mjs';
 import { catchUpRow, updateCatchUpRow } from './catch-up.mjs';
-import { dismissChat, restoreChat } from '../inspector/chat.mjs';
+import { restoreChat } from '../inspector/chat.mjs';
 import { featureRuns, modelsOf, providerTags } from '../../shell/provider-mark.mjs';
 import { h } from '../../shell/dom.mjs';
 import { hiveBar } from '../../shell/hive.mjs';
-import { showOrchestrator, showTicket } from '../inspector/inspector.mjs';
+import { showTicket } from '../inspector/inspector.mjs';
 import { landingOf, laneInfo } from '../map/lanes.mjs';
 import { money, orchOrb } from '../../shell/orch-cell.mjs';
 import { elapsed, haltOf, ticketNode } from './node.mjs';
 import { demoBadge, openProof } from '../inbox/proof-viewer.mjs';
 import { issueUrl } from '../../shell/router.mjs';
-import { chooseTab } from '../inspector/ticket-tabs.mjs';
 import { targetWarning } from '../../shell/status.mjs';
 import { viewReady } from '../../../server/webui-ready.mjs';
 import { pendingNote, sourcePending } from '../../shell/pending.mjs';
@@ -65,26 +64,14 @@ function pauseControl(key, run, post) {
   return h('details', { class: 'menu' }, h('summary', {}, 'Pause'), h('div', {}, ...items));
 }
 
-function openOrchestrator(nav, n) {
-  if (nav.query?.tab === 'orch' && !nav.query?.sel) {
-    nav.inspector.replaceChildren();
-    nav.inspector.hidden = true;
-    nav.go(`#feature/${n}`);
-    nav.redraw();
-    return;
-  }
-  dismissChat(nav.inspector);
-  nav.inspector.replaceChildren(h('p', { class: 'orch-pending', role: 'status' }, `Loading Orchestrator #${n}…`));
-  nav.inspector.hidden = false;
-  chooseTab('Orchestrator');
-  nav.go(`#feature/${n}?tab=orch`);
-  nav.redraw();
+function openOrchestrator(n) {
+  dispatchEvent(new CustomEvent('orch-window', { detail: n }));
 }
 
-function orchButton({ n, orchestrator }, model, nav) {
+function orchButton({ n, orchestrator }, model) {
   const models = modelsOf(model, `p${n}`);
   const orch = orchestrator ?? { state: 'idle', model: null };
-  const el = button('', { kind: 'orch-button', click: () => openOrchestrator(nav, n) });
+  const el = button('', { kind: 'orch-button', click: () => openOrchestrator(n) });
   el.append(orchOrb(orch, { models, size: 20 }), 'Orchestrator');
   if (orchestrator) {
     el.append(h('span', { class: 'mono' }, money(orchestrator.costUsd)));
@@ -125,7 +112,7 @@ function headOf(feature, model, nav) {
     behind > 0 ? button(`${behind} behind main · Catch up`, { click: catchUp }) : null,
     ...proofControls(feature, model),
     pauseControl(key, run, nav.post),
-    feature.orchestrator ? null : orchButton(feature, model, nav),
+    feature.orchestrator ? null : orchButton(feature, model),
   ].filter(Boolean);
 }
 
@@ -206,9 +193,6 @@ export function render(el, model, nav) {
   if (!feature) {
     missing(el, model, n);
     hiveBar(el, model, { parent: n });
-    if (model && n && nav.query?.tab === 'orch') {
-      showOrchestrator(n, { model, nav });
-    }
     return;
   }
   el.querySelector(':scope > .empty')?.remove();
@@ -261,9 +245,7 @@ export function render(el, model, nav) {
     showTicket(ticket, { feature, model, nav });
   }
   hiveBar(el, model, { parent: n });
-  if (!selected && nav.query?.tab === 'orch') {
-    showOrchestrator(n, { model, nav });
-  } else if (!selected) {
+  if (!selected) {
     restoreChat(nav, n);
   }
 }

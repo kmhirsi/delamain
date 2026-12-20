@@ -1,0 +1,15 @@
+[
+  "bin/init.test.mjs",
+  "bin/pre-push.test.mjs",
+  "bin/setup.test.mjs",
+  "skills/update-gh-board/board.test.mjs",
+  "skills/update-gh-board/tiers.test.mjs",
+  "skills/ticket-swarm/health/registry/health.test.mjs",
+  "skills/ticket-swarm/runner/commands/automerge.test.mjs",
+  "skills/ticket-swarm/runner/ladder/backup.test.mjs",
+  "skills/ticket-swarm/runner/ladder/ladder.test.mjs",
+  "skills/ticket-swarm/runner/merge/gate-progress.test.mjs",
+  "skills/ticket-swarm/runner/merge/land.test.mjs",
+  "skills/ticket-swarm/runner/pipeline/pipeline-repo-file.test.mjs",
+  "skills/ticket-swarm/runner/pipeline/pipeline-units.test.mjs"
+]
