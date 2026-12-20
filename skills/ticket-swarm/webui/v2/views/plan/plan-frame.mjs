@@ -88,6 +88,9 @@ const LINKS = {
   ui: ['Open UI rules', '#ui'],
 };
 
+const askButton = (fx, part) =>
+  button('ask-open', () => fx.ui?.other?.(), { class: 'pf-act' }, glyph('msg'), `Ask the ${talksWith(part, fx)}`);
+
 function stageHead(session, fx, part) {
   if (part === 'ui') {
     const head = uiHead(session, fx);
@@ -96,7 +99,13 @@ function stageHead(session, fx, part) {
       { class: 'pf-head pu-head' },
       head.crumbs,
       head.summary ? h('span', { class: 'pf-summary' }, head.summary) : null,
-      h('div', { class: 'pf-actions' }, ...head.right, head.sign ? mainAction(session, fx, part) : null),
+      h(
+        'div',
+        { class: 'pf-actions' },
+        ...head.right,
+        askButton(fx, part),
+        head.sign ? mainAction(session, fx, part) : null,
+      ),
     );
   }
   const right =
@@ -111,10 +120,12 @@ function stageHead(session, fx, part) {
             fx.iview === 'graph' ? 'graph' : 'thread',
             (key) => fx.iviewTo?.(key),
           ),
+          askButton(fx, part),
         ]
       : [
           stateChip(partState(session, part, fx.impacting)),
           h('a', { class: 'pf-link', href: LINKS[part][1] }, glyph('link'), LINKS[part][0]),
+          askButton(fx, part),
           mainAction(session, fx, part),
         ];
   return h(
@@ -289,7 +300,7 @@ function interviewTab(session, fx) {
   return [
     effects.length > 0
       ? h('h3', {}, 'If you send this answer')
-      : sideCard('done', 'You answered every question', 'Ask the planner below to change the draft.'),
+      : sideCard('done', 'You answered every question', 'Ask the planner to change the draft.'),
     ...effects.map(([kind, title, line], i) => {
       const el = sideCard(kind, title, line);
       if (i === 0) {

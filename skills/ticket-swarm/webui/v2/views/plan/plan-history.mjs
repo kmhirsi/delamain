@@ -343,6 +343,7 @@ export function historyStage(session, fx = {}) {
         seg('Parts', [['all', 'All parts'], ...parts.map((part) => [part, partName(part)])], filter ?? 'all', (key) =>
           fx.histFilter?.(key === 'all' ? null : key),
         ),
+        button('ask-open', () => fx.ui?.other?.(), { class: 'pf-act' }, 'Ask the planner'),
         button('history-close', () => fx.historyClose?.(), { class: 'pf-act' }, '× Close'),
       ),
     ),

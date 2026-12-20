@@ -63,7 +63,6 @@ const state = {
   later: new Set(read('later', [], sessionStorage)),
   answered: new Set(),
   planner: null,
-  planClosed: read('planClosed', false),
   swing: 0,
   laps: new Map(),
   last: 0,
@@ -470,10 +469,6 @@ function openWindow(key, { saved = null, focus = true } = {}) {
     state.windows.set(key, win);
     panes.append(win.el);
   }
-  if (key === PLAN && state.planClosed) {
-    state.planClosed = false;
-    keep('planClosed', false);
-  }
   raise(win);
   drawWindow(win);
   placeWindow(win);
@@ -496,10 +491,6 @@ function closeWindow(key) {
   }
   win.el.remove();
   state.windows.delete(key);
-  if (key === PLAN) {
-    state.planClosed = true;
-    keep('planClosed', true);
-  }
   saveWindows();
   drawRing();
 }
@@ -727,9 +718,7 @@ export const planner = {
   set(entry) {
     const had = Boolean(state.planner);
     state.planner = entry;
-    if (entry && !state.windows.has(PLAN) && !state.planClosed) {
-      openWindow(PLAN, { focus: false });
-    } else if (entry || had) {
+    if (entry || had) {
       draw();
     }
   },

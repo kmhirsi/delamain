@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { tierBadge, unitMark } from '../../shell/marks.mjs';
 import { graphCanvas } from '../feature/canvas.mjs';
 import { ticketNode } from '../feature/node.mjs';
 import { miniNode } from '../map/mini-graph.mjs';
@@ -10,7 +11,7 @@ const label = (published, t, i) => {
   return number ? `#${number}` : `T${i + 1}`;
 };
 
-export function draftFeature({ id, draft, published }) {
+export function draftFeature({ id, draft, published }, status = null) {
   const index = new Map(draft.tickets.map((t, i) => [t.id, i + 1]));
   const tickets = draft.tickets.map((t, i) => ({
     n: i + 1,
@@ -22,7 +23,7 @@ export function draftFeature({ id, draft, published }) {
     unit: t.unit ?? unitInBody(t.body),
     agents: [],
     run: 'plan',
-    notes: notesOf(t, published),
+    notes: notesOf(t, published, status),
   }));
   const names = new Map(tickets.map((t) => [t.n, t.name]));
   for (const t of tickets) {
@@ -31,12 +32,14 @@ export function draftFeature({ id, draft, published }) {
   return { n: `plan:${id}`, tickets, total: tickets.length };
 }
 
-function notesOf(ticket, published) {
+function notesOf(ticket, published, status) {
+  const open = ticket.warnings?.length ?? 0;
+  const warned = open > 0 ? `${open} warning${open === 1 ? '' : 's'}` : null;
   if (published) {
-    return [];
+    return [status, warned].filter(Boolean);
   }
   return [
-    ticket.warnings?.length ? `${ticket.warnings.length} warning${ticket.warnings.length === 1 ? '' : 's'}` : null,
+    warned,
     ticket.suggestion ? 'suggested rewrite' : null,
     ticket.marks?.includes('rewriting') ? 'rewriting' : null,
     ticket.marks?.includes('edited') ? 'edited by you' : null,
@@ -81,20 +84,30 @@ function small(ui, selected) {
   const draw = (t, siblings) => {
     const el = opener(miniNode(t, siblings, { feature: null }), ui, t, selected);
     el.classList.add('tall');
-    el.querySelector('.mini-meta').textContent = [t.after, ...t.notes].join(' · ');
+    const unit = unitMark(t.unit);
+    const words = [t.after, ...t.notes].join(' · ');
+    el.querySelector('.mini-meta').replaceChildren(
+      tierBadge(null, t.planned, { mini: true }),
+      ...(unit ? [' ', unit] : []),
+      ` ${words}`,
+    );
     return el;
   };
   return { draw, tall: true };
 }
 
 export function ticketGraph(ui, session, selected) {
-  const feature = draftFeature(session);
+  const { draft, published } = session;
+  const todo = published?.complete && !ui.state.started.has(published.parent);
+  const feature = draftFeature(session, todo ? 'Todo' : null);
   const canvas = graphCanvas();
   const seen = JSON.stringify([feature, selected]);
   canvas.update(feature, full(ui, feature, selected), seen, null, small(ui, selected));
   const count = feature.total === 1 ? '1 ticket' : `${feature.total} tickets`;
-  const parent = session.published?.parent;
-  const note = parent ? `On the board under #${parent}: ${count}` : `What you sign up for: ${count}, one PR to main`;
+  const parent = published?.parent;
+  const note = parent
+    ? `On the board under #${parent} ${draft.title}: ${count}`
+    : `What you sign up for: ${count}, one PR to main`;
   return h(
     'section',
     { class: 'plan-graph', 'aria-label': 'Ticket graph' },

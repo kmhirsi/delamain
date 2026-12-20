@@ -87,7 +87,7 @@ export function interviewStage(session, fx) {
       ? writing(session.rewriting?.length ? 'Claude rewrites the draft.' : 'Claude writes the next round.')
       : null,
     session.state === 'done' && asking(session).length === 0
-      ? h('p', { class: 'plan-note' }, 'No question is left. Ask the planner below to change the draft.')
+      ? h('p', { class: 'plan-note' }, 'No question is left. Ask the planner to change the draft.')
       : null,
   );
 }
