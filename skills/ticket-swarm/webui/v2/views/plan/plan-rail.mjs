@@ -2,6 +2,7 @@ import { h, s } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
 import { LENSES, blockers, checkComponents, lensesIn, mockupsLeft, openDecisions } from './plan-lenses.mjs';
+import { createWaits, stateOf } from './plan-mockups.mjs';
 import { asking, label, thinking, titleOf } from './plan-session.mjs';
 import { hasTakes, screenWord, vLabel } from './plan-takes.mjs';
 
@@ -139,6 +140,11 @@ export function subRows(session, lens) {
   ].filter(Boolean);
 }
 
+const undrawnOf = (session) =>
+  list(session.screens).filter(
+    (one) => stateOf(list(session.mockups).find((m) => m.screen === one.id) ?? { versions: [] }) === 'to draw',
+  );
+
 export function nextThings(session, impacting = false) {
   const things = asking(session).map((d) => ({ part: 'interview', sub: null, text: `answer ${label(session, d)}` }));
   if (!session.draft || session.published || session.impactRunning || impacting) {
@@ -155,8 +161,15 @@ export function nextThings(session, impacting = false) {
     const rows = subRows(session, lens);
     const mine = [
       ...rows.filter((r) => r.fails > 0).map((r) => ({ part: lens, sub: r.key, text: `fix ${r.fails} in ${r.name}` })),
+      ...(rows.some((r) => r.key === 'decisions')
+        ? openDecisions(session).map((d) => ({ part: lens, sub: 'decisions', text: `choose: ${d.question}` }))
+        : []),
+      ...(lens === 'ui' && undrawnOf(session).length > 0
+        ? [{ part: lens, sub: null, draw: true, text: `draw ${plural(undrawnOf(session).length, 'mockup')}` }]
+        : []),
       ...(lens === 'ui'
         ? list(session.screens)
+            .filter((one) => !undrawnOf(session).includes(one))
             .filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0)
             .map((one) => ({
               part: lens,
@@ -164,9 +177,6 @@ export function nextThings(session, impacting = false) {
               screen: one.id,
               text: `approve ${one.title}`,
             }))
-        : []),
-      ...(rows.some((r) => r.key === 'decisions')
-        ? openDecisions(session).map((d) => ({ part: lens, sub: 'decisions', text: `choose: ${d.question}` }))
         : []),
     ];
     const again = session.signatures?.[lens]?.changed;
@@ -192,7 +202,8 @@ export function gateOf(session) {
     tickets > 0 &&
     !session.published &&
     !thinking(session) &&
-    mockupsLeft(session).length === 0;
+    mockupsLeft(session).length === 0 &&
+    !list(session.mockups).some((m) => m.checking || m.checksMissing);
   return { segs, signed, of: lenses.length, tickets, ready };
 }
 
@@ -222,6 +233,38 @@ const PATHS = {
   stop: ['M4.5 4.5h7v7h-7z'],
 };
 const RING = 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5z';
+
+export function askForm(name, submit, ...parts) {
+  const form = h('form', { class: name }, ...parts);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submit();
+  });
+  return form;
+}
+
+export function askBox({ name, chip, field, value = '', typed, send, busy, submit }) {
+  const input = h('input', { autocomplete: 'off', maxlength: 8000, ...field });
+  input.value = value;
+  input.addEventListener('input', () => typed?.(input.value));
+  const go = h(
+    'button',
+    { type: 'submit', class: 'primary', 'data-item': send.item, disabled: busy ? true : null },
+    ...send.label,
+  );
+  return askForm(
+    name,
+    () => {
+      const text = input.value.trim();
+      if (text && !busy) {
+        submit(text);
+      }
+    },
+    chip,
+    input,
+    go,
+  );
+}
 
 export const glyph = (name) =>
   s(
@@ -283,11 +326,13 @@ export const kindChip = (kind, ...kids) =>
 export const costOf = (session) => `$${(Number(session.costUsd) || 0).toFixed(2)}`;
 
 function top(session, actions) {
+  const named = actions.shell
+    ? []
+    : [h('a', { class: 'back', href: '#plan' }, 'All sessions'), h('h1', { class: 'pf-title' }, titleOf(session))];
   return h(
     'div',
     { class: 'pf-top' },
-    h('a', { class: 'back', href: '#plan' }, 'All sessions'),
-    h('h1', { class: 'pf-title' }, titleOf(session)),
+    ...named,
     h(
       'div',
       { class: 'pf-meta' },
@@ -353,7 +398,67 @@ function partRow(session, actions, part, current) {
   );
 }
 
-function foot(session, actions) {
+export const warningsIn = (session) => list(session.draft?.tickets).reduce((n, t) => n + list(t.warnings).length, 0);
+
+export function ticketsState(session) {
+  const total = list(session.draft?.tickets).length + keptMapTickets(session).length;
+  const warnings = warningsIn(session);
+  if (session.published?.complete) {
+    return { kind: 'ok', total, warnings, word: 'on the board' };
+  }
+  return warnings > 0
+    ? { kind: 'need', total, warnings, word: plural(warnings, 'warning') }
+    : { kind: total > 0 ? 'ok' : 'blocked', total, warnings, word: total > 0 ? 'no warnings' : '' };
+}
+
+function ticketsRow(session, actions, current) {
+  const state = ticketsState(session);
+  if (state.total === 0) {
+    return null;
+  }
+  return h(
+    'li',
+    { class: 'pf-part', 'data-part': 'tickets', 'data-kind': state.kind },
+    button(
+      'part:tickets',
+      () => actions.pick?.('tickets', null),
+      {
+        class: 'pf-row',
+        'data-kind': state.kind,
+        'data-loud': String(state.warnings > 0),
+        'aria-current': current === 'tickets' ? 'true' : null,
+      },
+      mark(state.kind),
+      h('span', { class: 'pf-name' }, `Tickets · ${state.total}`),
+      h('span', { class: 'pf-word', title: state.word || null }, state.word),
+    ),
+  );
+}
+
+function publishedFoot(session, actions, current) {
+  const { published } = session;
+  if (published.complete || current === 'tickets') {
+    const line = published.complete
+      ? `On the board under #${published.parent}`
+      : 'Some tickets are not on the board yet';
+    return h('div', { class: 'pf-foot' }, h('p', { class: 'pf-gate', 'data-item': 'gate-done' }, line));
+  }
+  return h(
+    'div',
+    { class: 'pf-foot' },
+    button(
+      'gate-create',
+      () => actions.create?.(),
+      { class: 'pf-gate pf-create', disabled: actions.publishing ? true : null },
+      h('span', { class: 'pf-name' }, actions.publishing ? 'Creating…' : 'Next: create the missing tickets'),
+    ),
+  );
+}
+
+function foot(session, actions, current) {
+  if (session.published) {
+    return publishedFoot(session, actions, current);
+  }
   const things = nextThings(session, actions.impacting);
   const next =
     things.length > 0
@@ -373,27 +478,34 @@ function foot(session, actions) {
     { class: 'pf-gatebar', role: 'img', 'aria-label': `${gate.signed} of ${gate.of} signed` },
     ...gate.segs.map((one) => h('i', { 'data-kind': one.kind, title: `${partName(one.lens)}: ${one.kind}` })),
   );
-  const what = `Create ${plural(gate.tickets, 'ticket')}`;
+  const here = current === 'tickets';
+  const waits = createWaits(session);
+  const tickets = plural(gate.tickets, 'ticket');
   const counted = h('span', { class: 'pf-word' }, `${gate.signed} of ${gate.of} signed`);
-  const line = gate.ready
-    ? button(
-        'gate-create',
-        () => actions.create?.(),
-        {
-          class: 'pf-gate pf-create',
-          disabled: actions.publishing ? true : null,
-          title: 'Open the Tickets step: read, edit and create the tickets.',
-        },
-        h('span', { class: 'pf-name' }, actions.publishing ? 'Creating…' : what),
-        counted,
-      )
-    : h(
-        'p',
-        { class: 'pf-gate', 'data-item': 'gate', title: 'Sign every part to create the tickets.' },
-        glyph('lock'),
-        h('span', { class: 'pf-name' }, what),
-        counted,
-      );
+  const line =
+    gate.ready && !here
+      ? button(
+          'gate-create',
+          () => actions.create?.(),
+          {
+            class: 'pf-gate pf-create',
+            disabled: actions.publishing ? true : null,
+            title: 'Open the Tickets step: read, edit and create the tickets.',
+          },
+          h('span', { class: 'pf-name' }, actions.publishing ? 'Creating…' : `Next: create ${tickets}`),
+          counted,
+        )
+      : h(
+          'p',
+          {
+            class: 'pf-gate',
+            'data-item': 'gate',
+            title: waits.length > 0 ? `Waits for: ${waits.join(', ')}` : 'Every part is signed.',
+          },
+          gate.ready ? null : glyph('lock'),
+          h('span', { class: 'pf-name' }, gate.ready ? `Ready: create ${tickets}` : `Create ${tickets}`),
+          counted,
+        );
   return h('div', { class: 'pf-foot' }, next, bar, line);
 }
 
@@ -402,7 +514,12 @@ export function rail(session, actions = {}, current = null) {
     'nav',
     { class: 'pf-rail', 'aria-label': 'Parts of the plan' },
     top(session, actions),
-    h('ol', { class: 'pf-parts' }, ...partsOf(session).map((part) => partRow(session, actions, part, current))),
-    foot(session, actions),
+    h(
+      'ol',
+      { class: 'pf-parts' },
+      ...partsOf(session).map((part) => partRow(session, actions, part, current)),
+      ticketsRow(session, actions, current),
+    ),
+    foot(session, actions, current),
   );
 }

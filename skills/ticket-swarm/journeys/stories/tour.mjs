@@ -206,7 +206,7 @@ export default {
       settle: '#plan-idea',
       clip: true,
       caption: 'Plan: an idea becomes a feature here, or one ticket alone.',
-      anchors: { idea: '#plan-idea', quick: '#quick-title', saved: 'a[href^="#plan/"]' },
+      anchors: { idea: '#plan-idea', quick: '[data-item="quick-open"]', saved: 'a[href^="#plan/"]' },
       notes: [
         { on: 'idea', text: 'A plan session starts from one sentence.' },
         { on: 'quick', text: 'A quick ticket: one ticket with no session.' },

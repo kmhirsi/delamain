@@ -3,6 +3,8 @@ import { defaultBranch } from '../../runner/interface-processes.mjs';
 import { checkQuick, publishDraft, quickTicket } from './webui-draft.mjs';
 import { configOf, shotPlaceholders } from '../../health/index.mjs';
 import { commitMockups } from './webui-mockup-create.mjs';
+import { checkingOf } from './webui-checks.mjs';
+import { unlikeOf } from './webui-look.mjs';
 import { CONTRACT, contractFile, impactText, lensesOf, openChoices, storyFile, unsigned } from './webui-impact.mjs';
 import { withMapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
@@ -28,6 +30,7 @@ function contractOf(root, home, session, withoutMockups) {
             htmlFile,
             pngFile: mockupFile({ home, id: session.id, screen: s.id, v: version, kind: 'png' }),
             checks: session.checks?.[s.id] ?? [],
+            unlike: unlikeOf(session, s.id, version),
           },
         ]
       : [];
@@ -76,6 +79,15 @@ async function publishSession({ root, home, exec, saved }, { id, withoutMockups 
   const choices = openChoices(session);
   if (choices.length > 0) {
     throw new PlanError(409, `Choose first: ${choices.map((d) => d.question).join('; ')}`);
+  }
+  const unwritten = withoutMockups
+    ? []
+    : screensFor(session)
+        .map((s) => Object.assign({ title: s.title }, checkingOf(session, s.id)))
+        .filter((s) => s.checking || s.checksMissing);
+  if (unwritten.length > 0) {
+    const names = unwritten.map((s) => s.title).join(', ');
+    throw new PlanError(409, `The checks are not written yet: ${names}. Wait for them, or write them again.`);
   }
   const done = session.published ?? { parent: null, created: [], steps: [] };
   if (!done.parent && !defaultBranch(root)) {

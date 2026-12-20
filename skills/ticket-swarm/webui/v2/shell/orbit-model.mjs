@@ -1,6 +1,6 @@
 import { boxBeside } from './pet-model.mjs';
 
-export const ORBIT = { r: 130, ring: 70, arc: 100, span: 200, orb: 40, crew: 36, mini: 20, step: 40, margin: 8 };
+export const ORBIT = { r: 130, ring: 70, arc: 100, span: 200, orb: 40, crew: 36, mini: 20, step: 40, fold: 24 };
 export const WINDOW = { w: 410, h: 610 };
 export const PEEK_W = 260;
 
@@ -20,6 +20,10 @@ export const LAP_S = 30;
 export const swingAt = (seconds) => Math.sin((seconds * 2 * Math.PI) / SWING_S);
 export const lapAt = (seconds) => ((seconds % LAP_S) / LAP_S) * 2 * Math.PI;
 
+export const ORBIT_LAP_S = 80;
+
+export const turnAt = (seconds) => ((seconds % ORBIT_LAP_S) / ORBIT_LAP_S) * 2 * Math.PI;
+
 function reachOf(c, r, facing, screen) {
   const half = ORBIT.orb / 2;
   const inside = (a) => {
@@ -27,12 +31,17 @@ function reachOf(c, r, facing, screen) {
     const y = c.y + r * Math.sin(a);
     return x >= EDGE + half && x <= screen.w - EDGE - half && y >= TOP + half && y <= screen.h - EDGE - half;
   };
-  const top = rad(ORBIT.span) / 2;
-  let reach = 0;
-  while (reach < top && inside(facing + reach + rad(1)) && inside(facing - reach - rad(1))) {
-    reach += rad(1);
-  }
-  return reach;
+  const far = (way) => {
+    let reach = 0;
+    while (reach < Math.PI && inside(facing + way * (reach + rad(1)))) {
+      reach += rad(1);
+    }
+    return reach;
+  };
+  const back = far(-1);
+  const on = far(1);
+  const whole = back >= Math.PI && on >= Math.PI;
+  return { whole, reach: (back + on) / 2, mid: whole ? facing : facing + (on - back) / 2 };
 }
 
 function ringsOf(pet, n, screen) {
@@ -43,37 +52,36 @@ function ringsOf(pet, n, screen) {
     const r = ORBIT.r + ORBIT.ring * ring;
     const step = ORBIT.arc / r;
     const count = Math.min(Math.floor(rad(ORBIT.span) / step) + 1, left);
-    const used = ((count - 1) * step) / 2;
-    const amp = Math.max(0, reachOf(c, r, facing, screen) - used);
-    rings.push({ ring, r, step, count, used, amp, facing, c });
+    const { whole, reach, mid } = reachOf(c, r, facing, screen);
+    const amp = Math.max(0, reach - ((count - 1) * step) / 2);
+    rings.push({ ring, r, step, count, amp, whole, mid, c });
     left -= count;
   }
   return rings;
 }
 
-export function orbitSpots(pet, n, screen, swing = 0) {
+export function orbitSpots(pet, n, screen, seconds = 0) {
   const half = ORBIT.orb / 2;
-  return ringsOf(pet, n, screen).flatMap(({ ring, r, step, count, amp, facing, c }) =>
-    Array.from({ length: count }, (_, i) => {
-      const a = facing + (i - (count - 1) / 2) * step + (ring % 2 === 0 ? 1 : -1) * swing * amp;
+  return ringsOf(pet, n, screen).flatMap(({ ring, r, step, count, amp, whole, mid, c }) => {
+    const moved = (ring % 2 === 0 ? 1 : -1) * (whole ? turnAt(seconds) : swingAt(seconds) * amp);
+    return Array.from({ length: count }, (_, i) => {
+      const a = mid + (i - (count - 1) / 2) * step + moved;
       return {
         x: Math.round(clamp(c.x + r * Math.cos(a) - half, EDGE, screen.w - ORBIT.orb - EDGE)),
         y: Math.round(clamp(c.y + r * Math.sin(a) - half, TOP, screen.h - ORBIT.orb - EDGE)),
         ring,
       };
-    }),
-  );
-}
-
-export function orbitTracks(pet, n, screen) {
-  return ringsOf(pet, n, screen).map(({ ring, r, used, amp, facing, c }) => {
-    const reach = used + amp + rad(ORBIT.margin);
-    const from = facing - reach;
-    const to = facing + reach;
-    const at = (a) => `${Math.round(c.x + r * Math.cos(a))} ${Math.round(c.y + r * Math.sin(a))}`;
-    return { ring, d: `M ${at(from)} A ${r} ${r} 0 ${to - from > Math.PI ? 1 : 0} 1 ${at(to)}` };
+    });
   });
 }
+
+export const orbitTracks = (pet, n, screen) =>
+  ringsOf(pet, n, screen).map(({ ring, r, c }) => ({ ring, r, x: c.x, y: c.y }));
+
+export const foldAt = (pet, screen) => ({
+  x: Math.round(clamp(pet.x - 15, EDGE, screen.w - ORBIT.fold - EDGE)),
+  y: Math.round(clamp(pet.y + PET - ORBIT.fold + 15, TOP, screen.h - ORBIT.fold - EDGE)),
+});
 
 export function crewSpots(n, turn = 0) {
   const step = Math.min(ORBIT.step, 360 / Math.max(n, 1));
@@ -117,8 +125,19 @@ export function familiesOf(model, look = () => null) {
   });
 }
 
-export function windowBeside(orb, size, screen) {
-  return boxBeside(orb, size, screen, null, ORBIT.orb);
+const GAP = 10;
+
+const covers = (box, pet) =>
+  box.x < pet.x + PET && box.x + box.w > pet.x && box.y < pet.y + PET && box.y + box.h > pet.y;
+
+export function windowBeside(orb, size, screen, pet = null) {
+  const box = boxBeside(orb, size, screen, null, ORBIT.orb);
+  if (!pet || !covers(box, pet)) {
+    return box;
+  }
+  const spots = [pet.x + PET + GAP, pet.x - GAP - box.w];
+  const x = spots.find((at) => at >= EDGE && at + box.w <= screen.w - EDGE);
+  return x === undefined ? box : { ...box, x };
 }
 
 export function tailOf(box, orb) {

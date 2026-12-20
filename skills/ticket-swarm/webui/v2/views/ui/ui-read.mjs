@@ -1,8 +1,24 @@
 import { h } from '../../shell/dom.mjs';
 import { SCALE, SCHEMES, allTokens } from './ui-tokens.mjs';
 
-export function readTokens(el) {
-  const names = [...new Set([...allTokens(), 'canvas', 'text'])];
+export function declaredTokens(doc = document) {
+  const names = [];
+  for (const sheet of doc.styleSheets) {
+    try {
+      for (const rule of sheet.cssRules) {
+        if (rule.selectorText === ':root') {
+          names.push(...[...rule.style].filter((name) => name.startsWith('--')).map((name) => name.slice(2)));
+        }
+      }
+    } catch {
+      continue;
+    }
+  }
+  return names;
+}
+
+export function readTokens(el, more = []) {
+  const names = [...new Set([...allTokens(), ...more, 'canvas', 'text'])];
   const values = {};
   for (const scheme of SCHEMES) {
     const probes = names.map((name) => h('i', { style: `color: var(--${name})` }));

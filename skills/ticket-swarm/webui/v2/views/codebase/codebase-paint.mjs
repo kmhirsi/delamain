@@ -92,6 +92,7 @@ const STYLE = {
   'cb-impact': { stroke: 'amber', width: 2.5 },
   'cb-impact.remove': { stroke: 'red', dash: [5, 3] },
   'cb-impact.new': { stroke: 'green' },
+  'cb-pick': { stroke: 'text', width: 3 },
   'cb-impact-badge': { fill: 'amber', stroke: 'canvas', width: 1 },
   'cb-impact-badge.remove': { fill: 'red' },
   'cb-impact-badge.new': { fill: 'green' },

@@ -1,7 +1,7 @@
 import { h } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
-import { specNote, switcher } from './plan-ticket.mjs';
+import { specNote } from './plan-ticket.mjs';
 import { RUBRIC } from '../../../../runner/ladder/rubric.mjs';
 import { TIERS, tierTitle } from '../../../../runner/interface-ladder.mjs';
 
@@ -192,10 +192,5 @@ export function editForm(ui, session, ticketId) {
     delete form.error;
     void ui.change({ ticket: ticketId, edit });
   });
-  return h(
-    'section',
-    { class: 'plan-ticket', 'aria-label': 'Draft ticket' },
-    switcher(ui, session, ticketId, 'ticket'),
-    el,
-  );
+  return h('section', { class: 'plan-ticket', 'aria-label': 'Draft ticket' }, el);
 }

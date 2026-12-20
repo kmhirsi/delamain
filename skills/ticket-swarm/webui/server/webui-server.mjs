@@ -38,6 +38,7 @@ const FILES = {
   ],
   '/plan/webui-colour.mjs': ['plan/webui-colour.mjs', 'text/javascript; charset=utf-8'],
   '/plan/webui-ui-delta.mjs': ['plan/webui-ui-delta.mjs', 'text/javascript; charset=utf-8'],
+  '/plan/plan-tiles.mjs': ['plan/plan-tiles.mjs', 'text/javascript; charset=utf-8'],
   '/runner/ladder/rubric.mjs': ['../runner/ladder/rubric.mjs', 'text/javascript; charset=utf-8'],
 };
 const WEBUI = path.resolve(import.meta.dirname, '..');
@@ -57,7 +58,7 @@ const selves = new Map();
 export function selfOf(root) {
   if (!selves.has(root)) {
     try {
-      selves.set(root, JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).name === 'delamain');
+      selves.set(root, JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).name === '@kmhirsi/delamain');
     } catch {
       selves.set(root, false);
     }

@@ -101,6 +101,16 @@ test('Rust and Python: the version each manifest asks for, and the CPUs and syst
   assert.deepEqual(values(python, 'ships'), ['Python package']);
 });
 
+test('a Rust program under src/bin is a command-line tool, a file beside it is not', () => {
+  const cargo = { 'Cargo.toml': '[package]\nname = "x"\n', 'src/lib.rs': '' };
+  for (const main of ['src/bin/bat/main.rs', 'src/bin/bat.rs']) {
+    const tool = targets({ ...cargo, [main]: '' });
+    assert.equal(tool.kind, 'Command-line tool', main);
+    assert.deepEqual(values(tool, 'ships'), ['Rust binary'], main);
+  }
+  assert.equal(targets({ ...cargo, 'src/bin/bat/app.rs': '' }).kind, 'Library');
+});
+
 test('a row shows at most eight values, then a count of the rest', () => {
   const names = Array.from({ length: 12 }, (_, i) => `a${i}`);
   const files = Object.fromEntries(names.map((name) => [`arch/${name}/Kconfig`, '']));

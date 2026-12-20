@@ -79,7 +79,7 @@ const MESSY = {
 async function open(t, hash, { theme = 'dark', self = true, files = {}, ready = '.ui .ui-assets' } = {}) {
   const root = tempDir(t, 'webui-ui-');
   cpSync(FIXTURE, root, { recursive: true });
-  const own = self ? { 'package.json': '{"name":"delamain"}' } : {};
+  const own = self ? { 'package.json': '{"name":"@kmhirsi/delamain"}' } : {};
   for (const [file, text] of Object.entries({ ...own, ...files })) {
     writeFileSync(path.join(root, file), text);
   }

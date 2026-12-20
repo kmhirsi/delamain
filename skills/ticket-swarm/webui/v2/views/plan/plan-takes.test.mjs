@@ -32,6 +32,19 @@ class El {
     this.on[name] = fn;
   }
   focus() {}
+  get dataset() {
+    return Object.fromEntries(
+      [...this.attrs]
+        .filter(([name]) => name.startsWith('data-'))
+        .map(([name, value]) => [name.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase()), value]),
+    );
+  }
+  querySelectorAll(selector) {
+    const name = selector.slice(1);
+    return all(this)
+      .slice(1)
+      .filter((one) => (one.attrs.get('class') ?? '').split(' ').includes(name));
+  }
   get textContent() {
     return this.children.map((c) => (c instanceof El ? c.textContent : String(c))).join('');
   }
@@ -213,7 +226,7 @@ test('compareOn: on while a take of several is drawn, and while the owner keeps 
   assert.equal(compareOn({ versions: [{ version: 1 }] }, { takesView: { screen: 'home' } }, 'home'), false);
 });
 
-test('Compare side by side: a card per take with its facts, the drawing one with Stop, Continue with and Fold', () => {
+test('Compare side by side: the screen page draws the takes, a card per take with its facts, the drawing one with Stop, Continue with and Fold', () => {
   const calls = [];
   const fx = {
     id: 'shelf',
@@ -227,7 +240,10 @@ test('Compare side by side: a card per take with its facts, the drawing one with
     takes: [...mockup().takes, { id: 'D', title: 'Bigger chips', from: 5, folded: false, versions: [] }],
   });
   const s = session({ mockups: [drawing] });
-  const stage = uiStage(s, fx);
+  const page = uiStage(s, fx);
+  assert.equal(item(page, 'row:home').attrs.get('aria-pressed'), 'true');
+  assert.equal(item(page, 'all-pictures').textContent, '← All pictures');
+  const stage = all(page).find((el) => el.attrs.has('data-mode'));
   assert.equal(stage.attrs.get('data-mode'), 'side');
   const cards = all(stage).filter((el) => el.tag === 'article');
   assert.deepEqual(
@@ -249,9 +265,14 @@ test('Compare side by side: a card per take with its facts, the drawing one with
   assert.equal(item(stage, 'take-stop:D').attrs.get('disabled'), undefined);
 });
 
-test('Compare head: the summary, the modes and Close compare; the frame hides its side panel', () => {
+test('Compare head: the summary, the modes and Close compare; the frame draws the takes with All pictures and the modes', () => {
   const moves = [];
-  const fx = { takesView: { screen: 'home', mode: 'side' }, takesTo: (...a) => moves.push(a) };
+  const looks = [];
+  const fx = {
+    takesView: { screen: 'home', mode: 'side' },
+    takesTo: (...a) => moves.push(a),
+    compareTo: (...a) => looks.push(a),
+  };
   const head = uiHead(session(), fx);
   assert.equal(head.summary, '3 takes · none chosen yet');
   const right = flat(head.right);
@@ -262,12 +283,17 @@ test('Compare head: the summary, the modes and Close compare; the frame hides it
     ['home', { off: true }],
   ]);
   const frame = planFrame(session(), Object.assign({ part: 'ui' }, fx));
+  const main = all(frame).find((el) => el.attrs.get('class') === 'pf-main');
   assert.equal(
-    all(frame)
-      .find((el) => el.attrs.get('class') === 'pf-work')
-      .attrs.get('data-compare'),
-    'takes',
+    all(main)
+      .find((el) => el.attrs.has('data-mode'))
+      .attrs.get('data-mode'),
+    'side',
   );
+  assert.ok(item(main, 'takes-mode:swipe'));
+  click(item(main, 'all-pictures'));
+  assert.deepEqual(looks, [['home', null]]);
+  assert.deepEqual(moves.at(-1), ['home', { off: true }]);
 });
 
 test('Compare as a swipe and an overlay: two takes on one stage, the list of the takes beside them', () => {

@@ -915,7 +915,10 @@ const GLYPHS = /[✓✔✗✘✖×⚠❌✅❗❓•·→⇒▶►▸➜❯›�
 const ENV_AWARE =
   /\bNO_COLOR\b|\bFORCE_COLOR\b|\bisTTY\b|\bisatty\(|\bsupportsColor\b|\bsupports-color\b|--no-colou?r|\bCLICOLOR\b|\bcolorama\.(init|just_fix_windows_console)\b|\bhasColors\(|\bstdout\.isTerminal|\bIsTerminal\(|\bterm\.IsTerminal|\bstd::io::IsTerminal|\bis_terminal\(|\bConsole\.IsOutputRedirected/u;
 
-export function readCli(file, text) {
+const COMMENT = /^[ \t]*(?:\/\/.*$|\/\*[\s\S]*?\*\/)/gmu;
+
+export function readCli(file, source) {
+  const text = source.replace(COMMENT, '');
   const words = new Map();
   let calls = 0;
   for (const [re] of CLI_STYLE) {

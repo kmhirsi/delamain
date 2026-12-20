@@ -1,3 +1,4 @@
+import { lookRule } from './webui-look.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -5,7 +6,7 @@ import path from 'node:path';
 import { readMap, readStories, storyId } from '../../health/index.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
 import { addCost, loadSession, patchSession, PlanError } from './webui-plan.mjs';
-import { isSigned, signature, withoutOld } from './webui-revisions.mjs';
+import { isSigned, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
 export const LENSES = ['story', 'code', 'ui'];
@@ -403,7 +404,10 @@ export function impactMessage({ idea, outline, decisions, tickets, screens, stor
     parts.push(`YOUR LAST IMPACT:\n${json(last)}`);
   }
   if (ask) {
-    parts.push(`THE OWNER'S ASK:\n${ask}`);
+    parts.push(
+      `THE OWNER'S ASK:\n${ask}\n\nAdd "reply" to the JSON object: one to three plain sentences to the owner that answer the ask ` +
+        'and say what you changed, or why nothing changes. Name things in everyday words, not by item id.',
+    );
   }
   if (errors?.length) {
     parts.push(`THESE ITEMS DID NOT CHECK. Fix each one:\n${errors.map((e) => `- ${e}`).join('\n')}`);
@@ -460,6 +464,7 @@ export async function impactTurn(ctx, { id, ask }) {
     let sessionId = null;
     let checked = null;
     let reads = null;
+    let reply = '';
     const attempt = async (errors, again) => {
       const turn = await runTurn({ root, spawn, cfg, provider }, sessionId, impactMessage({ ...base, errors }));
       cost += Number(turn.result?.total_cost_usd) || 0;
@@ -469,6 +474,7 @@ export async function impactTurn(ctx, { id, ask }) {
       }
       const raw = impactOf(typeof turn.result?.result === 'string' ? turn.result.result : '');
       if (raw) {
+        reply = text(raw.reply, REPLY_MAX) || reply;
         checked = checkImpact(withReads(cleanImpact(raw), reads), facts);
       }
       const left = raw ? failures(checked) : ['The answer had no ```json fence with one object.'];
@@ -495,6 +501,8 @@ export async function impactTurn(ctx, { id, ask }) {
       revision: (next) => ({
         by: 'planner',
         what: base.ask ? `Impact again: ${base.ask}` : 'The impact: story, code and UI',
+        ask: base.ask,
+        reply,
         costUsd: cost,
         parts: lensesOf(next),
       }),
@@ -705,6 +713,7 @@ export function contractFile({
       'Decisions',
       list(impact.decisions).map((d) => `- ${d.question} ${choices[d.id] ? `Chosen: ${choices[d.id]}.` : 'Open.'}`),
     ),
+    ...lookRule(screens),
     ...block(
       'Tickets',
       draft.tickets.map((t) => {

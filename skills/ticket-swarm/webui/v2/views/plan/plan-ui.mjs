@@ -12,8 +12,10 @@ import {
   lensView,
   openDecisions,
 } from './plan-lenses.mjs';
-import { frame, latestOf, screenForm, stateOf, undrawnBar } from './plan-mockups.mjs';
+import { frame, latestOf, screenForm, undrawnBar } from './plan-mockups.mjs';
+import { screenSection } from './plan-gallery.mjs';
 import { glyph, kindChip, mark } from './plan-rail.mjs';
+import { heldOf, pane } from './plan-pane.mjs';
 import { png, swipe, swipeTags } from './plan-shot.mjs';
 import { approvedNow, defaultShown, hasTakes, newestOfTake, openTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { branchChip, compareHead, compareOn, headTakes, takesStage } from './plan-takes-view.mjs';
@@ -197,14 +199,6 @@ export function uiHead(session, fx = {}) {
         : null,
     ];
     if (shown === 0) {
-      right.push(
-        button(
-          `draw:${screen.id}`,
-          () => fx.draw?.(screen.id),
-          { class: 'pf-act primary', disabled: fx.sending || mockup.running ? true : null },
-          'Draw',
-        ),
-      );
       return { crumbs: lead, summary: null, right, sign: false };
     }
     if (mockup.approved && mockup.approved !== shown && approvedNow(mockup) && hasTakes(mockup)) {
@@ -315,6 +309,71 @@ function captionOf(session, at) {
   ];
 }
 
+const lookWords = (session, ids) =>
+  ids.map((id) => list(session.impact?.decisions).find((d) => d.id === id)?.question ?? id);
+
+const noticeBar = (attrs, words, action) => h('div', { class: 'banner pu-unlike', ...attrs }, words, action);
+
+export function unlikeBar(session, fx, screen, mockup, v) {
+  const ids = list(list(mockup?.versions).find((one) => one.version === v)?.unlike);
+  if (ids.length === 0) {
+    return null;
+  }
+  const choices = ids.map((id) => session.choices?.[id]).filter((one) => typeof one === 'string');
+  const text = `Draw this again with the look choices made since: ${choices.join('; ') || ids.join(', ')}.`;
+  return noticeBar(
+    { 'data-tone': 'amber', 'data-item': `unlike:${screen.id}` },
+    h(
+      'span',
+      { title: lookWords(session, ids).join('\n') },
+      h('b', {}, `Drawn before ${ids.length} look choice${ids.length === 1 ? '' : 's'}. `),
+      `${vLabel(mockup, v)} does not show ${ids.length === 1 ? 'it' : 'them'}.`,
+    ),
+    session.published
+      ? null
+      : button(
+          `redraw:${screen.id}`,
+          () => fx.redraw?.(screen.id, v, text),
+          { class: 'pf-act', disabled: fx.sending || mockup.running || mockup.checking ? true : null },
+          'Redraw with the choices',
+        ),
+  );
+}
+
+export function checksNote(fx, screen, mockup) {
+  if (mockup?.checking) {
+    return h(
+      'p',
+      { class: 'pu-checking', role: 'status', 'data-item': `checking:${screen.id}` },
+      orb({ role: 'designer', model: 'tier3', size: 20 }),
+      h('span', {}, `${vLabel(mockup, mockup.approved)} is approved. Claude writes its checks now; you can go on.`),
+    );
+  }
+  if (!mockup?.checksMissing) {
+    return null;
+  }
+  return noticeBar(
+    { 'data-tone': 'red', role: 'alert', 'data-item': `checks-missing:${screen.id}` },
+    h('span', {}, h('b', {}, 'The checks were not written. '), mockup.checksError ?? ''),
+    button(
+      `checks-again:${screen.id}`,
+      () => fx.approve?.(screen.id, mockup.approved),
+      { class: 'pf-act', disabled: fx.saving ? true : null },
+      'Write the checks again',
+    ),
+  );
+}
+
+function checksFact(mockup) {
+  if (mockup.checking) {
+    return 'being written';
+  }
+  if (mockup.checksMissing) {
+    return 'not written: write them again';
+  }
+  return mockup.approved ? coverage(mockup.checks) : 'written when you approve a version';
+}
+
 function screensStage(session, fx, at) {
   const views = at.pool;
   const tail = fx.adding
@@ -393,7 +452,7 @@ function screensStage(session, fx, at) {
     );
   }
   const checks =
-    mockup.approved && mockup.approved === shown
+    mockup.approved && mockup.approved === shown && !mockup.checking && !mockup.checksMissing
       ? checksList(screen, mockup.checks, { ...fx, dropped: mockup.dropped })
       : null;
   return h(
@@ -401,93 +460,11 @@ function screensStage(session, fx, at) {
     { class: 'pu-stage', 'data-kind': 'screens', 'data-screen': screen.id },
     screenNote(session, screen, fx.refresh),
     undrawnBar(session, views, fx),
+    unlikeBar(session, fx, screen, mockup, shown),
+    checksNote(fx, screen, mockup),
     body,
     checks,
     tail,
-  );
-}
-
-const componentPng = (session, fx, screen, v) =>
-  png(fx, screen, v, session.mockupVersions?.[screen.id]?.[v]?.cropped ? { 'data-fit': 'sheet' } : {});
-
-function componentCard(session, fx, screen, focused) {
-  const mockup = mockupOf(session, screen.id);
-  const newest = defaultShown(mockup);
-  const v = mockup.approved || newest;
-  const state = versionState(mockup, newest);
-  const card = h(
-    'article',
-    {
-      class: 'pu-comp',
-      'data-screen': screen.id,
-      'data-state': approvedNow(mockup) ? 'approved' : stateOf(mockup),
-      'aria-current': focused ? 'true' : null,
-      'aria-label': `${screen.title}: ${state.word}`,
-    },
-    v > 0
-      ? componentPng(session, fx, screen, v)
-      : h(
-          'div',
-          { class: 'pu-png pu-empty' },
-          mockup.running ? orb({ role: 'designer', model: 'tier3', size: 32 }) : null,
-          mockup.running ? 'drawing' : 'not drawn yet',
-        ),
-    h(
-      'div',
-      { class: 'pu-comp-meta' },
-      h('h3', {}, screen.title),
-      h('span', { class: 'pu-v' }, v > 0 ? `${vLabel(mockup, v)}${mockup.approved ? ' approved' : ''}` : 'no version'),
-      chipOf(state),
-    ),
-    h(
-      'div',
-      { class: 'pu-comp-act' },
-      v > 0 ? button(`open:${screen.id}`, () => fx.open?.(screen.id, v), { class: 'pf-act' }, 'Open') : null,
-      newest === 0
-        ? button(
-            `draw:${screen.id}`,
-            () => fx.draw?.(screen.id),
-            { class: 'pf-act primary', disabled: fx.sending || mockup.running ? true : null },
-            'Draw',
-          )
-        : mockup.approved === newest
-          ? null
-          : button(
-              `approve:${screen.id}:${newest}`,
-              () => fx.approve?.(screen.id, newest),
-              { class: 'pf-act primary', disabled: fx.saving || mockup.running ? true : null },
-              glyph('check'),
-              `Approve ${vLabel(mockup, newest)}`,
-            ),
-      button(
-        `focus:${screen.id}`,
-        () => fx.focus?.(screen.id),
-        { class: 'ghost pf-link', 'aria-pressed': String(focused) },
-        focused ? 'The ask bar talks about it' : 'Ask about it',
-      ),
-    ),
-  );
-  return card;
-}
-
-function componentsStage(session, fx, at) {
-  const opened = at.pool.find((s) => s.id === fx.opened?.screen);
-  return h(
-    'div',
-    { class: 'pu-stage', 'data-kind': 'components' },
-    undrawnBar(session, at.pool, fx),
-    opened ? frame(fx, opened, fx.opened.v) : null,
-    at.pool.length > 0
-      ? h('div', { class: 'pu-comps' }, ...at.pool.map((s) => componentCard(session, fx, s, s.id === at.screen?.id)))
-      : h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No component has a mockup of its own.'),
-    session.impact
-      ? h(
-          'section',
-          { class: 'pu-checked', 'aria-label': 'Checked against the UI view' },
-          h('h3', {}, 'Checked against the UI view'),
-          ...componentTiles(checkComponents(session.impact.components), session),
-        )
-      : null,
   );
 }
 
@@ -612,41 +589,194 @@ function assetsStage(session) {
   );
 }
 
-export function uiStage(session, fx = {}) {
+const MORE = new Set(['decisions', 'colour', 'checked', 'assets']);
+
+function moreRows(session, fx) {
+  if (!session.impact) {
+    return [];
+  }
+  const { decisions, components, assets } = session.impact;
+  const checked = componentTiles(checkComponents(components), session);
+  const open = openDecisions(session).length;
+  const fails = list(session.screens).some((screen) => (colourFails(session, fx, screen) ?? 0) > 0);
+  return [
+    list(decisions).length > 0
+      ? {
+          key: 'decisions',
+          name: 'Look choices',
+          lead: mark(open > 0 ? 'ready' : 'done'),
+          flag: open > 0 ? `${plural(open, 'choice')} to make` : null,
+          draw: () =>
+            h('div', { class: 'lens-decisions' }, ...list(decisions).map((d) => decisionCard(session, fx, d))),
+        }
+      : null,
+    list(session.screens).length > 0
+      ? {
+          key: 'colour',
+          name: 'Colours',
+          lead: mark(fails ? 'fail' : 'done'),
+          title: fails ? 'Colours: some text is hard to read' : 'Colours',
+          draw: () => colourStage(session, fx),
+        }
+      : null,
+    checked.length > 0
+      ? {
+          key: 'checked',
+          name: 'Components it uses',
+          lead: mark('done'),
+          draw: () => h('div', { class: 'pu-checked' }, ...checked),
+        }
+      : null,
+    list(assets).length > 0
+      ? {
+          key: 'assets',
+          name: 'New icons and images',
+          lead: mark(list(assets).some((one) => one.ok === false) ? 'fail' : 'done'),
+          draw: () => assetsStage(session),
+        }
+      : null,
+  ].filter(Boolean);
+}
+
+function screenRow(session, fx, sub, screen) {
+  const mockup = mockupOf(session, screen.id);
+  const picked = Number(fx.shown?.[screen.id]);
+  const v = list(mockup.versions).some((one) => one.version === picked) ? picked : defaultShown(mockup);
+  const state = versionState(mockup, v);
+  return {
+    key: screen.id,
+    name: screen.title,
+    title: `${screen.title}: ${state.word}`,
+    lead: mark(state.kind),
+    sub,
+    screen,
+    draw: () =>
+      screenSection(
+        session,
+        { ...fx, published: Boolean(session.published) },
+        {
+          screen,
+          mockup,
+          v,
+          state,
+          notes: [
+            screenNote(session, screen, fx.refresh),
+            v > 0 ? unlikeBar(session, fx, screen, mockup, v) : null,
+            checksNote(fx, screen, mockup),
+          ],
+          after: [
+            mockup.approved && mockup.approved === v && !mockup.checking && !mockup.checksMissing
+              ? checksList(screen, mockup.checks, { ...fx, dropped: mockup.dropped })
+              : null,
+          ],
+        },
+      ),
+  };
+}
+
+const namedPage = (one) => [h('h3', {}, one.name), one.draw()];
+
+function atRow(session, fx, held, rows) {
+  const want = fx.compare?.screen ?? (MORE.has(fx.sub) ? fx.sub : fx.focusScreen) ?? null;
+  if (want && want !== held.want) {
+    held.at = want;
+  }
+  held.want = want;
+  if (!rows.some((one) => one.key === held.at)) {
+    const next = rows.find((one) => one.screen && needs(session, one.screen)) ?? rows[0];
+    held.at = next?.key ?? null;
+  }
+  return rows.find((one) => one.key === held.at) ?? null;
+}
+
+function comparedAt(session, fx) {
   const at = fx.uiAt ?? uiFocus(session, fx);
-  const lensFirst = !session.impact && ['colour', 'assets', 'decisions'].includes(at.kind);
-  if (lensFirst || session.impactRunning || fx.impacting) {
-    if (at.kind === 'screens' || at.kind === 'components') {
-      return h(
-        'div',
-        { class: 'pu-wait' },
-        lensView(session, fx, 'ui'),
-        at.kind === 'screens' ? screensStage(session, fx, at) : componentsStage(session, fx, at),
-      );
-    }
-    return lensView(session, fx, 'ui');
+  const asked = list(session.screens).find((s) => s.id === fx.compare?.screen);
+  const screen = asked ?? at.screen;
+  const mockup = screen ? mockupOf(session, screen.id) : null;
+  const versions = list(mockup?.versions);
+  if (!screen || versions.length < 2 || (!asked && !compareOn(mockup, fx, screen.id))) {
+    return null;
   }
-  if (at.kind === 'screens') {
-    return screensStage(session, fx, at);
-  }
-  if (at.kind === 'components') {
-    return componentsStage(session, fx, at);
-  }
-  if (at.kind === 'colour') {
-    return colourStage(session, fx);
-  }
-  if (at.kind === 'assets') {
-    return assetsStage(session);
-  }
-  const decisions = list(session.impact.decisions);
-  return h(
-    'div',
-    { class: 'pu-stage', 'data-kind': 'decisions' },
-    h('p', { class: 'pf-note' }, 'The choices the mockups leave open. A choice takes the sign-off of the UI back.'),
-    decisions.length > 0
-      ? h('div', { class: 'lens-decisions' }, ...decisions.map((d) => decisionCard(session, fx, d)))
-      : h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No decision to take.'),
+  return { ...at, kind: 'screens', screen, mockup, shown: screen === at.screen ? at.shown : defaultShown(mockup) };
+}
+
+function comparePage(session, fx, at) {
+  const back = button(
+    'all-pictures',
+    () => {
+      fx.compareTo?.(at.screen.id, null);
+      fx.takesTo?.(at.screen.id, { off: true });
+    },
+    { class: 'ghost' },
+    '← All pictures',
   );
+  const takes = fx.compare?.screen === at.screen.id ? null : uiHead(session, { ...fx, uiAt: at });
+  return [
+    h('div', { class: 'pg-back' }, back, takes ? h('div', { class: 'pf-actions' }, ...takes.right) : null),
+    screensStage(session, fx, at),
+  ];
+}
+
+export function uiStage(session, fx = {}) {
+  const held = heldOf(session, 'ui');
+  const groups = [
+    { name: 'Screens', rows: viewsOf(session).map((one) => screenRow(session, fx, 'screens', one)) },
+    { name: 'Components', rows: componentsOf(session).map((one) => screenRow(session, fx, 'components', one)) },
+    { name: 'The rest of the look', rows: moreRows(session, fx) },
+  ];
+  const now = atRow(
+    session,
+    fx,
+    held,
+    groups.flatMap((g) => g.rows),
+  );
+  const at = comparedAt(session, fx);
+  const estimating = !session.impact;
+  const pageOf = (one) => {
+    if (fx.adding) {
+      return [screenForm(fx)];
+    }
+    if (at && at.screen.id === one?.key) {
+      return comparePage(session, fx, at);
+    }
+    if (!one) {
+      return [h('p', { class: 'plan-note' }, 'No screen to draw yet.')];
+    }
+    return one.screen ? [one.draw()] : namedPage(one);
+  };
+  const page = h('div', { class: 'pc-page pg', tabindex: '-1' }, ...pageOf(now));
+  page.addEventListener('scroll', () => {
+    held.read = page.scrollTop;
+  });
+  const view = pane({
+    groups,
+    held,
+    main: page,
+    keep: true,
+    label: 'Screens',
+    anchors: ['screens', 'pictures'],
+    top: [estimating ? lensView(session, fx, 'ui') : null],
+    after: [
+      fx.adding ? null : button('add-screen', () => fx.openScreen?.(), { class: 'ghost pu-add' }, 'Add a screen'),
+    ],
+    show: (one) => {
+      held.read = 0;
+      held.want = one.key;
+      held.focus = true;
+      page.replaceChildren(...(one.screen ? [one.draw()] : namedPage(one)));
+      page.scrollTop = 0;
+      fx.rowTo?.(one.sub ?? one.key, one.screen?.id ?? null, one.screen ? null : one.name);
+    },
+  });
+  globalThis.requestAnimationFrame?.(() => {
+    page.scrollTop = held.read ?? 0;
+    if (held.focus && page.isConnected) {
+      held.focus = false;
+      view.reveal()?.focus({ preventScroll: true });
+    }
+  });
+  return view.el;
 }
 
 export function screenFacts(session, at) {
@@ -666,7 +796,7 @@ export function screenFacts(session, at) {
     ['Place', place],
     ['Size', `${screen.width ?? 1440} px · ${screen.theme ?? 'dark'}`],
     ['Ticket', tickets.length > 0 ? tickets.map((t) => t.title).join(', ') : 'no ticket names it yet'],
-    ['Checks', mockup.approved ? coverage(mockup.checks) : 'written when you approve a version'],
+    ['Checks', checksFact(mockup)],
   ];
 }
 

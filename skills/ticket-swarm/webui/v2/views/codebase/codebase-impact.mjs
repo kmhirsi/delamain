@@ -79,7 +79,7 @@ function badge(r, change) {
   ];
 }
 
-function chips(r, files) {
+function chipSpots(r, files) {
   const out = [];
   let x = r.x + CHIP_GAP;
   let row = 0;
@@ -92,16 +92,45 @@ function chips(r, files) {
       row += 1;
     }
     const y = r.y + r.height - (row + 1) * (CHIP_H + CHIP_GAP);
-    out.push(
-      group(
-        tip(fileSays(one)),
-        box({ x, y, width, height: CHIP_H }, 'cb-impact-chip', 2),
-        text(x + 3, y + CHIP_H - 2.5, `+ ${name}`, 'cb-impact-chip-n', { max: width - 6 }),
-      ),
-    );
+    out.push({ one, name, rect: { x, y, width, height: CHIP_H } });
     x += width + CHIP_GAP;
   }
   return out;
+}
+
+const chips = (r, files) =>
+  chipSpots(r, files).map(({ one, name, rect }) =>
+    group(
+      tip(fileSays(one)),
+      box(rect, 'cb-impact-chip', 2),
+      text(rect.x + 3, rect.y + CHIP_H - 2.5, `+ ${name}`, 'cb-impact-chip-n', { max: rect.width - 6 }),
+    ),
+  );
+
+function newHomes(placed) {
+  const homes = new Map();
+  for (const { one, part, area } of placed.filter((p) => !p.file)) {
+    const key = area ? `${part.name}\n${area.name}` : part.name;
+    homes.set(key, { r: (area ?? part).rect, files: [...(homes.get(key)?.files ?? []), one] });
+  }
+  return [...homes.values()];
+}
+
+export function impactSpots(world, impact) {
+  const { placed } = placeImpact(world, impact);
+  const spots = new Map(placed.filter((p) => p.file).map(({ one, file }) => [one.path, file.rect]));
+  for (const { r, files } of newHomes(placed)) {
+    for (const { one, rect } of chipSpots(r, files)) {
+      spots.set(one.path, rect);
+    }
+  }
+  const faces = facesOf(impact);
+  for (const tag of world.parts.flatMap((part) => part.tags ?? [])) {
+    if (faces.has(tag.name)) {
+      spots.set(tag.name, tag.rect);
+    }
+  }
+  return spots;
 }
 
 function countTag(r, files, where) {
@@ -131,12 +160,7 @@ export function impactItems(world, impact) {
       group(tip(fileSays(one)), box(file.rect, `cb-impact ${one.change}`, 1), ...badge(file.rect, one.change)),
     );
   }
-  const homes = new Map();
-  for (const { one, part, area } of placed.filter((p) => !p.file)) {
-    const key = area ? `${part.name}\n${area.name}` : part.name;
-    homes.set(key, { r: (area ?? part).rect, files: [...(homes.get(key)?.files ?? []), one] });
-  }
-  for (const { r, files } of homes.values()) {
+  for (const { r, files } of newHomes(placed)) {
     items.push(...chips(r, files));
   }
   const counted = new Map();

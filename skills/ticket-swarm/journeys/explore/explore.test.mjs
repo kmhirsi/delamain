@@ -38,6 +38,30 @@ void test('appsOf finds a Vite app in a workspace folder and starts it on the po
   assert.deepEqual(run.args, ['--port', '4173', '--strictPort', '--host', '127.0.0.1']);
 });
 
+void test('appsOf reads the workspace lists, and puts a Vite folder with a page before a root that only has the tool', (t) => {
+  const app = { name: 'draw-app', devDependencies: { vite: '5' } };
+  const tool = { name: 'mono', devDependencies: { vite: '5' } };
+  const pnpm = repo(t, {
+    'package.json': tool,
+    'pnpm-workspace.yaml': 'packages:\n  - draw-app\n  # samples\n  - "examples/*"\n\noverrides:\n  - other\n',
+    'draw-app/package.json': app,
+    'draw-app/index.html': '<!doctype html>',
+    'examples/one/package.json': { name: 'one' },
+    'other/package.json': app,
+  });
+  assert.deepEqual(foldersOf(pnpm), ['.', 'draw-app', 'examples/one']);
+  assert.deepEqual(
+    appsOf(pnpm).map((one) => one.dir),
+    ['draw-app', '.'],
+  );
+  const npm = repo(t, {
+    'package.json': { ...tool, workspaces: ['./draw-app', '!old'] },
+    'draw-app/package.json': app,
+    'draw-app/index.html': '<!doctype html>',
+  });
+  assert.equal(appsOf(npm)[0].dir, 'draw-app');
+});
+
 void test('appsOf names a missing install instead of starting nothing', (t) => {
   const root = repo(t, { 'package.json': { name: 'site', dependencies: { next: '15' } } });
   const [app] = appsOf(root);

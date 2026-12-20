@@ -22,6 +22,7 @@ export const LABEL_MOST = 16;
 const LABEL_CHAR = 0.56;
 
 const MARGIN = 32;
+export const USER_NAME = 'The user';
 const USER_W = 220;
 const USER_MOST = 320;
 const STORY_SIZE = 11;
@@ -464,7 +465,8 @@ function placePart(part, size, { x, y, column, side, nameSize, split = 0 }) {
 
 function userOf(stories, y, extra) {
   const longest = Math.max(0, ...stories.map((story) => String(story.name ?? story.id).length));
-  const width = clamp(longest * STORY_SIZE * STORY_CHAR + 2 * PAD + 16, USER_W, USER_MOST);
+  const named = USER_NAME.length * (NAME_SIZE + extra) * LABEL_CHAR + 2 * PAD + 16;
+  const width = Math.max(named, clamp(longest * STORY_SIZE * STORY_CHAR + 2 * PAD + 16, USER_W, USER_MOST));
   const groups = [];
   for (const story of stories) {
     const surface = story.surface ?? 'Other';

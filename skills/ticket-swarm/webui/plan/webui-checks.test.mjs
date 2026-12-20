@@ -5,7 +5,16 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { approve, checksErrors, keepEdits, KINDS, RELATIONS, saveChecks } from './webui-checks.mjs';
+import {
+  approve,
+  checkingOf,
+  checksErrors,
+  keepEdits,
+  KINDS,
+  RELATIONS,
+  saveChecks,
+  startApproval,
+} from './webui-checks.mjs';
 import { saveMockup } from './webui-mockups.mjs';
 import { loadSession } from './webui-plan.mjs';
 import { startServer } from '../server/webui-server.mjs';
@@ -156,8 +165,9 @@ test('approve saves the checks of the version and sets the state approved', asyn
   );
   const saved = loadSession({ home, id: 's1' });
   assert.equal(saved.approved.board, 1);
+  assert.equal(saved.revisions[0].what, 'Approved board v1');
   const { snap: _snap, at: _at, ...rev } = saved.revisions.at(-1);
-  assert.deepEqual(rev, { n: 1, by: 'you', what: 'Approved board v1', parts: ['ui'], costUsd: 0.01 });
+  assert.deepEqual(rev, { n: 2, by: 'designer', what: 'Wrote the checks of board v1', parts: ['ui'], costUsd: 0.01 });
 });
 
 test('a turn whose checks do not validate can answer once more', async () => {
@@ -226,4 +236,29 @@ test('a later approval keeps the owner edits that still apply', async () => {
     spawn: fakeClaude([stream(answerOf(rewrite))]),
   });
   assert.equal(second.checks.find((c) => c.id === 'bell').text, 'Owner text');
+});
+
+test('the approval is saved before its checks are written, and a refused list can be written again', async () => {
+  const home = tmp();
+  seed(home);
+  await saveMockup({ home, id: 's1', screen: 'board', html: HTML, render });
+  const now = () => loadSession({ home, id: 's1' });
+  const input = { home, root: home, id: 's1', screen: 'board', version: 1 };
+  const bad = stream(answerOf([{ id: 'c', kind: 'nope', text: 't' }]));
+  const { written } = startApproval({ ...input, spawn: fakeClaude([bad, bad]) });
+  assert.equal(now().approved.board, 1);
+  assert.equal(checkingOf(now(), 'board').checking, true);
+  assert.throws(() => startApproval({ ...input, spawn: fakeClaude([]) }), /are being written/u);
+  await assert.rejects(written, /refused/u);
+  const left = checkingOf(now(), 'board');
+  assert.deepEqual([left.checking, left.checksMissing], [false, true]);
+  assert.match(left.checksError, /refused/u);
+  await approve({ ...input, spawn: fakeClaude([stream(answerOf(EXAMPLE))]) });
+  assert.deepEqual(checkingOf(now(), 'board'), { checking: false, checksMissing: false, checksError: null });
+  assert.equal(now().revisions.filter((r) => r.what === 'Approved board v1').length, 1);
+});
+
+test('a session approved by an earlier version of the app has no check to wait for', () => {
+  const old = { id: 'old', approved: { board: 1 }, checks: { board: EXAMPLE } };
+  assert.deepEqual(checkingOf(old, 'board'), { checking: false, checksMissing: false, checksError: null });
 });

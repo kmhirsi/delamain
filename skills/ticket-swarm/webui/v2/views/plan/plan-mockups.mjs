@@ -2,6 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { checksList, coverage } from './plan-checks.mjs';
 import { LENSES, lensView, signoffStrip, unsignedLenses } from './plan-lenses.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { askBox } from './plan-rail.mjs';
 
 const query = (id, screen, v) =>
   `id=${encodeURIComponent(id)}&screen=${encodeURIComponent(screen)}&v=${encodeURIComponent(v)}`;
@@ -193,42 +194,28 @@ function changeBox(actions, screens, session) {
   const onLens = Boolean(lens) && Boolean(session.impact) && !toDesigner;
   const target = screens.find((s) => s.id === actions.selected) ?? screens[0];
   const what = onLens ? 'Say what to change on this lens' : 'Say what to change on the selected mockup';
-  const input = h('input', {
-    'data-item': 'mockup-change',
-    autocomplete: 'off',
-    maxlength: 8000,
-    'aria-label': what,
-    placeholder: what,
-  });
-  input.value = actions.text ?? '';
-  input.addEventListener('input', () => actions.type?.(input.value));
   const busy =
     Boolean(actions.sending) ||
     (onLens ? Boolean(session.impactRunning || actions.impacting) : (session.mockups ?? []).some((m) => m.running));
-  const form = h(
-    'form',
-    { class: 'answer-box change-box mockup-change' },
-    h('span', { class: 'chip', 'data-tone': 'blue' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
-    input,
-    h(
-      'button',
-      { type: 'submit', class: 'primary', 'data-item': onLens ? 'send-planner' : 'send-designer', disabled: busy },
-      onLens ? 'Send to the planner' : 'Send to the designer',
-    ),
-  );
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = input.value.trim();
-    if (!text || busy) {
-      return;
-    }
-    if (onLens) {
-      void actions.impact?.(`On the ${lens[1]} lens: ${text}`);
-    } else if (target) {
-      void actions.send?.(text, target.id);
-    }
+  return askBox({
+    name: 'answer-box change-box mockup-change',
+    chip: h('span', { class: 'chip', 'data-tone': 'blue' }, onLens ? `◎ ${lens[1]}` : (target?.title ?? 'No screen')),
+    field: { 'data-item': 'mockup-change', 'aria-label': what, placeholder: what },
+    value: actions.text ?? '',
+    typed: (text) => actions.type?.(text),
+    send: {
+      item: onLens ? 'send-planner' : 'send-designer',
+      label: [onLens ? 'Send to the planner' : 'Send to the designer'],
+    },
+    busy,
+    submit: (text) => {
+      if (onLens) {
+        void actions.impact?.(`On the ${lens[1]} lens: ${text}`);
+      } else if (target) {
+        void actions.send?.(text, target.id);
+      }
+    },
   });
-  return form;
 }
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -359,6 +346,25 @@ export function unapproved(session) {
   return (session.screens ?? []).filter(
     (s) => stateOf((session.mockups ?? []).find((m) => m.screen === s.id) ?? { versions: [] }) !== 'approved',
   );
+}
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export function createWaits(session) {
+  const { decisions = [], mockups = [] } = session;
+  const open = decisions.filter((d) => d.status !== 'settled').length;
+  const left = unapproved(session).length;
+  const unsigned = unsignedLenses(session).map((lens) => LENSES.find(([name]) => name === lens)[1]);
+  const writing = mockups.filter((m) => m.checking).length;
+  const missing = mockups.filter((m) => m.checksMissing).length;
+  return [
+    session.state === 'thinking' ? 'the planner is writing' : null,
+    open > 0 ? `${plural(open, 'question')} to answer` : null,
+    left > 0 ? `${plural(left, 'mockup')} to approve` : null,
+    writing > 0 ? `checks being written for ${plural(writing, 'mockup')}` : null,
+    missing > 0 ? `checks missing on ${plural(missing, 'mockup')}` : null,
+    unsigned.length > 0 ? `${unsigned.join(', ')} to sign` : null,
+  ].filter(Boolean);
 }
 
 function noUiCheck(session) {

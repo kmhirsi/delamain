@@ -165,6 +165,7 @@ async function forget() {
           for (const kind of ['success', 'error', 'blocked']) {
             request.addEventListener(kind, done);
           }
+          setTimeout(done, 1000);
         }),
     ),
   );
@@ -205,7 +206,9 @@ export class Walker {
     await context.addInitScript({ path: PAGE });
     const page = await context.newPage();
     page.on('pageerror', (error) => this.report.errors.add(String(error.message).slice(0, 200)));
-    page.on('dialog', (dialog) => dialog.dismiss().catch(() => {}));
+    page.on('dialog', (dialog) =>
+      (dialog.type() === 'beforeunload' ? dialog.accept() : dialog.dismiss()).catch(() => {}),
+    );
     page.on('popup', (popup) => popup.close().catch(() => {}));
     return { context, page, size: { width, height } };
   }

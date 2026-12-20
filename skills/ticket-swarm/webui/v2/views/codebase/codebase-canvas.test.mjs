@@ -44,24 +44,24 @@ globalThis.MutationObserver = class {
 const { mapCanvas } = await import('./codebase-canvas.mjs');
 
 const map = () => mapCanvas({ items: [], fit: { x: 0, y: 0, width: 100, height: 100 }, label: 'The map' });
-const scale = (el) => el.children[2].children[1];
+const level = (el) => el.children[0].dataset;
 
 void test('a new system theme repaints the map, as a theme the owner picks does', () => {
   const { el } = map();
   const [query, onScheme] = schemes.at(-1);
   assert.equal(query, '(prefers-color-scheme: dark)');
   assert.deepEqual(observers.at(-1)[0], ['data-theme']);
-  assert.equal(scale(el).textContent, undefined);
+  assert.equal(level(el).level, undefined);
   onScheme();
-  assert.equal(scale(el).textContent, '300%');
-  scale(el).textContent = '';
+  assert.equal(level(el).level, '3');
+  delete level(el).level;
   observers.at(-1)[1]();
-  assert.equal(scale(el).textContent, '300%');
+  assert.equal(level(el).level, '3');
 });
 
 void test('a map no longer on the page is not painted for a new theme', () => {
   const { el } = map();
   el.isConnected = false;
   schemes.at(-1)[1]();
-  assert.equal(scale(el).textContent, undefined);
+  assert.equal(level(el).level, undefined);
 });

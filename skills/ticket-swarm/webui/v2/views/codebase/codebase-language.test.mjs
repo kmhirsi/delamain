@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { filesOf, languageOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
+import { filesOf, LANGUAGES, languageOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
 
 void test('the language of a file is told by the end of its name', () => {
   assert.equal(languageOf('skills/ticket-swarm/swarm.mjs'), 'javascript');
@@ -13,6 +14,11 @@ void test('the language of a file is told by the end of its name', () => {
   assert.equal(languageOf('bin/setup.sh'), 'shell');
   assert.equal(languageOf('tool.py'), 'python');
   assert.equal(languageOf('src/app.tsx'), 'typescript');
+  assert.equal(languageOf('pkg/gui/gui.go'), 'go');
+  assert.equal(languageOf('src/bin/bat/main.rs'), 'rust');
+  assert.equal(languageOf('include/api.h'), 'c');
+  assert.equal(languageOf('src/api.cpp'), 'cpp');
+  assert.equal(languageOf('src/App.vue'), 'vue');
 });
 
 void test('a file of no known language has none', () => {
@@ -75,6 +81,9 @@ void test('a share is said in whole percents', () => {
 void test('the logo of a language is a file of the Web UI server', () => {
   assert.equal(logoOf('css'), '/v2/views/codebase/logos/css3.svg');
   assert.equal(logoOf('shell'), '/v2/views/codebase/logos/bash.svg');
+  for (const { id, logo } of LANGUAGES) {
+    assert.ok(existsSync(new URL(`logos/${logo}.svg`, import.meta.url)), id);
+  }
 });
 
 const part = (name, ...paths) => ({ name, areas: [{ files: paths.map((path) => ({ path, lines: 1 })) }] });

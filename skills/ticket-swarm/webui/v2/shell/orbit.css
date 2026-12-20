@@ -21,6 +21,40 @@
   z-index: 1;
 }
 
+.orbit-fold {
+  position: fixed;
+  top: var(--pet-y);
+  left: var(--pet-x);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.orbit-fold[hidden] {
+  display: none;
+}
+
+.orbit-fold:hover,
+.orbit-fold:focus-visible {
+  color: var(--text);
+}
+
+.orbit-fold[data-amber] {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
 .orbit-tracks {
   position: fixed;
   inset: 0;
@@ -250,7 +284,8 @@
   user-select: none;
 }
 
-.orbit-win-title {
+.orbit-win-title,
+.pg-viewer-text {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -300,9 +335,31 @@
 }
 
 .orbit-win-body > .pf-dock {
-  margin-top: auto;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
   border-top: 0;
   background: none;
+}
+
+.orbit-win-body > .pf-dock > .pf-turns {
+  flex: 0 1 auto;
+  min-height: 4rem;
+  max-height: none;
+}
+
+.orbit-win-body > .pf-dock > .pf-ask {
+  flex: none;
+}
+
+.orbit-win-body > .pf-dock > .pu-options {
+  position: static;
+  flex: none;
+  width: auto;
+  margin-bottom: var(--space-2);
+  box-shadow: none;
 }
 
 .pf-quick {

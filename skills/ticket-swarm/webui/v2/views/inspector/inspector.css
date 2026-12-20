@@ -241,7 +241,8 @@
 .node-foot .cut,
 .ev-text,
 .cb-finding-title,
-.pet-work-title {
+.pet-work-title,
+.pc-name {
   flex: 1;
   overflow: hidden;
   min-width: 0;
@@ -352,7 +353,7 @@
 .plan-session > header h1,
 .tree-node b,
 .tree-node small,
-.plan-saved b,
+.plan-saved li a > span:first-child,
 .pf-qtext,
 .dz-side .dz-fresh li span,
 .cb-run-one,
@@ -360,7 +361,8 @@
 .repo-folder-name,
 .pet-chip span,
 .pet-past span:first-child,
-.pet-tag span {
+.pet-tag span,
+.pf-ask-tall .pf-scope > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

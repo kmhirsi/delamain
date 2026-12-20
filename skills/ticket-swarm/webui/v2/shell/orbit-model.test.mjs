@@ -5,6 +5,7 @@ import {
   crewSpots,
   doingOf,
   familiesOf,
+  foldAt,
   lapAt,
   ORBIT,
   orbitSpots,
@@ -52,8 +53,8 @@ test('an orbit that fills its ring starts a wider one, and shows them all', () =
 });
 
 test('no orbit spot leaves the screen, at any point of the sweep', () => {
-  for (const swing of [-1, 0, 1]) {
-    for (const spot of orbitSpots({ x: 8, y: 48 }, 9, screen, swing)) {
+  for (const seconds of [0, 10, 20, 30]) {
+    for (const spot of orbitSpots({ x: 8, y: 48 }, 9, screen, seconds)) {
       assert.ok(spot.x >= 8 && spot.x <= screen.w - ORBIT.orb - 8);
       assert.ok(spot.y >= 48 && spot.y <= screen.h - ORBIT.orb - 8);
     }
@@ -132,6 +133,16 @@ test('a window opens beside its orchestrator orb, and its tail points at the orb
   assert.equal(tailOf(left, right).side, 'right');
 });
 
+test('a window that would cover the pet opens on the free side of it', () => {
+  const orb = { x: 700, y: 500 };
+  const pet = { x: 760, y: 500 };
+  const plain = windowBeside(orb, WINDOW, screen);
+  assert.ok(plain.x < pet.x && plain.x + plain.w > pet.x, 'the plain place covers the pet');
+  const moved = windowBeside(orb, WINDOW, screen, pet);
+  assert.ok(moved.x >= pet.x + 64 || moved.x + moved.w <= pet.x, `beside the pet: ${moved.x}`);
+  assert.equal(moved.y, plain.y);
+});
+
 test('a peek card sits beside the orb and stays above the status bar', () => {
   assert.deepEqual(peekAt({ x: 100, y: 300 }, { w: 260, h: 200 }, screen), { x: 152, y: 280 });
   const near = peekAt({ x: 1500, y: 960 }, { w: 260, h: 200 }, screen);
@@ -184,10 +195,34 @@ test('each ring has a track that holds all its orbs along the whole sweep', () =
   const pet = { x: 700, y: 500 };
   const tracks = orbitTracks(pet, 12, screen);
   assert.equal(tracks.length, new Set(orbitSpots(pet, 12, screen).map((s) => s.ring)).size);
-  for (const track of tracks) {
-    assert.match(track.d, /^M -?\d+ -?\d+ A \d+ \d+ 0 [01] 1 -?\d+ -?\d+$/u);
+  for (const seconds of [0, 20, 55]) {
+    for (const spot of orbitSpots(pet, 12, screen, seconds)) {
+      const at = centre(spot);
+      const track = tracks[spot.ring];
+      assert.ok(Math.abs(Math.hypot(at.x - track.x, at.y - track.y) - track.r) < 2);
+    }
   }
   assert.deepEqual(orbitTracks(pet, 0, screen), []);
+});
+
+const sides = (pet) => {
+  const seen = new Set();
+  for (let seconds = 0; seconds < 80; seconds += 1) {
+    const at = centre(orbitSpots(pet, 1, screen, seconds)[0]);
+    seen.add(`${at.x > pet.x + 32 ? 'right' : 'left'} ${at.y > pet.y + 32 ? 'under' : 'over'}`);
+  }
+  return seen.size;
+};
+
+test('the orbs go all the way round when the ring fits, and stay on the part in view when it does not', () => {
+  assert.equal(sides({ x: 700, y: 500 }), 4);
+  assert.ok(sides({ x: 1500, y: 880 }) < 4);
+});
+
+test('the fold button sits on the edge of the pet and stays on the screen', () => {
+  assert.deepEqual(foldAt({ x: 700, y: 500 }, screen), { x: 685, y: 555 });
+  assert.equal(foldAt({ x: 0, y: 980 }, screen).x, 8);
+  assert.equal(foldAt({ x: 0, y: 980 }, screen).y, screen.h - ORBIT.fold - 8);
 });
 
 test('the crew turns round its orchestrator, a lap keeps the ring', () => {

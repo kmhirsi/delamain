@@ -110,23 +110,35 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   const at = (name) => page.locator(`[data-item="${name}"]`);
-  const word = () => at('sub:ui:screens').locator('.pf-word').textContent();
+  const shelf = () => page.locator(`section.pg-screen[data-screen="${SCREEN.id}"]`);
+  const uiHistory = async () => {
+    await page.locator('.pf-headbar [data-item="history"]').click();
+    await at('parts:ui').click();
+    await at(`versions:${SCREEN.id}`).waitFor();
+  };
   const saved = () => JSON.parse(readFileSync(path.join(home, '.claude', 'swarm-plan', `${ID}.json`), 'utf8'));
 
   await page.goto(`${server.url}#/plan/${ID}`);
-  await at('part:ui').click();
+  await at('tile:ui').click();
+  await page.locator('.pf-headbar [data-item="ask-open"]').click();
   await at('options').click();
   await at('takes-n:3').click();
   await at('take-hint:B').fill('Chips in one line');
   await at('take-hint:C').fill('A column at the left');
   await at('draw-takes').click();
   await at('take-stop:C').waitFor();
-  assert.equal(await word(), 'drawing take C');
+  const pending = page.locator('.pu-take-pending[data-take="C"]');
+  assert.equal(await pending.getAttribute('data-state'), 'drawing');
+  assert.match(await pending.textContent(), /The designer is drawing take C/u);
   assert.ok(calls[0].stdin.includes('Chips in one line'), 'take B is told its line');
   releaseC();
   await at('take-stop:C').waitFor({ state: 'detached' });
   await at('take-go:C').waitFor();
-  assert.equal(await word(), '3 takes to pick');
+  assert.deepEqual(
+    await page.locator('article.pu-take-card').evaluateAll((cards) => cards.map((card) => card.dataset.take)),
+    ['A', 'B', 'C'],
+  );
+  assert.equal(await page.locator('.pu-take-pending').count(), 0);
   assert.deepEqual(
     saved().takes[SCREEN.id].map((x) => [x.id, x.title]),
     [
@@ -137,10 +149,11 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   );
 
   await at('take-go:B').click();
-  await page.waitForFunction(() => document.querySelector('[data-item="takes-folded"]')?.textContent.includes('+2'));
-  assert.equal(await word(), 'B1 to approve');
+  await at(`approve:${SCREEN.id}:4`).waitFor();
+  assert.equal(await shelf().getAttribute('aria-label'), `${SCREEN.title}: to approve`);
+  await page.locator('.orbit-close').click();
 
-  await at('side:history').click();
+  await uiHistory();
   await at('track-map').waitFor();
   const rows = at(`versions:${SCREEN.id}`).locator(':scope > li');
   assert.match(await rows.first().textContent(), /B1.*to approve/u);
@@ -149,16 +162,18 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   await page.waitForFunction(() => document.querySelectorAll('li.ph-folded').length === 1);
   assert.equal(saved().takes[SCREEN.id].find((x) => x.id === 'A').folded, false);
 
-  await at('side:signoff').click();
+  await at('history-close').click();
   await at(`approve:${SCREEN.id}:4`).click();
   await page.waitForFunction((n) => !document.querySelector(`[data-item="approve:${n}:4"]`), SCREEN.id);
   assert.equal(saved().approved[SCREEN.id], 4);
-  await at('side:history').click();
+  await uiHistory();
   assert.equal(await at(`branch-v:${SCREEN.id}:4`).count(), 0);
   await at(`branch-v:${SCREEN.id}:3`).click();
   await page.locator('.lens-note').waitFor();
   assert.match(await page.locator('.lens-note').textContent(), /Say in the ask bar what the new take tries/u);
+  await at('ask').waitFor();
   await at('ask').fill('Two a row, roomier');
+  await page.locator('.orbit-close').click();
   await at(`branch-v:${SCREEN.id}:3`).click();
   await page.waitForFunction((n) => document.querySelector(`[data-item="versions:${n}"] li[data-v="6"]`), SCREEN.id);
   const kept = (tries) =>
@@ -175,12 +190,15 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
     SCREEN.id,
   );
   assert.equal(saved().approved[SCREEN.id], 4);
+  await at('history-close').click();
   await at(`approve:${SCREEN.id}:6`).waitFor();
   assert.equal(await at(`approve:${SCREEN.id}:6`).textContent(), 'Approve D1 instead');
   await at(`approve:${SCREEN.id}:6`).click();
   await page.waitForFunction((n) => !document.querySelector(`[data-item="approve:${n}:6"]`), SCREEN.id);
   assert.equal(saved().approved[SCREEN.id], 6);
-  assert.equal(await word(), 'D1 approved');
+  assert.equal(await shelf().getAttribute('aria-label'), `${SCREEN.title}: approved`);
+  await uiHistory();
+  assert.match(await at(`versions:${SCREEN.id}`).locator('li[data-v="6"]').textContent(), /D1.*approved/u);
   assert.deepEqual(errors, []);
 });
 
@@ -206,8 +224,9 @@ test('a question in the History of the plan is answered in the dock and changes 
   const was = saved();
 
   await page.goto(`${server.url}#/plan/${ID}`);
-  await at('history').click();
+  await page.locator('.pf-headbar [data-item="history"]').click();
   await at('rev:1').click();
+  await page.locator('.ph .pf-head [data-item="ask-open"]').click();
   await at('ask').fill('What did r1 change?');
   await at('ask-send').click();
   await page.locator('[data-item="questions"] [data-state="reading"]').waitFor();
@@ -228,10 +247,10 @@ test('a question in the History of the plan is answered in the dock and changes 
   assert.deepEqual(errors, []);
 });
 
-const feet = async (page) => {
-  const [main, side] = await page.evaluate(
-    (sels) =>
-      sels.map((sel) => {
+const feet = (page, sels) =>
+  page.evaluate(
+    (all) =>
+      all.map((sel) => {
         const el = document.querySelector(sel);
         el.scrollTop = el.scrollHeight;
         let last = el;
@@ -239,22 +258,23 @@ const feet = async (page) => {
         const bottom = el.getBoundingClientRect().bottom;
         return { bottom, last: last.getBoundingClientRect().bottom, fits: el.scrollHeight <= el.clientHeight };
       }),
-    ['.pf-work > .pf-main', '.pf-side-body'],
+    sels,
   );
-  return { main, side };
-};
 
 async function uiPart(t, url, height) {
   const page = await browser.newPage({ viewport: { width: 1440, height } });
   t.after(() => page.close());
   const at = (name) => page.locator(`[data-item="${name}"]`);
   await page.goto(`${url}#/plan/${ID}`);
-  await at('part:ui').click();
+  await at('tile:ui').click();
   await at('add-screen').waitFor();
-  await page.waitForFunction(() => document.querySelector('.pu-figure .pu-png')?.complete);
-  await at('side:history').click();
+  await page.waitForFunction(() => document.querySelector('.pg-card img')?.complete);
+  const [main, stage, list] = await feet(page, ['.pf-work > .pf-main', '.pc-page', '.pc-list']);
+  await page.locator('.pf-headbar [data-item="history"]').click();
+  await at('parts:ui').click();
   await at(`versions:${SCREEN.id}`).waitFor();
-  return { height, ...(await feet(page)) };
+  const [side] = await feet(page, ['.pf-side-body']);
+  return { height, main, stage, list, side };
 }
 
 test('the stage clips nothing: the mockup fits above Add a screen, and the foot of the stage and the side panel can be scrolled into view', async (t) => {
@@ -265,9 +285,9 @@ test('the stage clips nothing: the mockup fits above Add a screen, and the foot 
   t.after(() => server.close());
   await server.loaded?.();
   const looks = await Promise.all([800, 900].map((height) => uiPart(t, server.url, height)));
-  for (const { height, main, side } of looks) {
+  for (const { height, main, ...parts } of looks) {
     assert.ok(main.fits, `at ${height}: the stage needs no scroll`);
-    for (const [name, part] of Object.entries({ main, side })) {
+    for (const [name, part] of Object.entries({ main, ...parts })) {
       assert.ok(part.last <= part.bottom + 0.5, `at ${height}: the last thing in ${name} can be scrolled into view`);
     }
   }

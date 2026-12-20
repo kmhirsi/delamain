@@ -6,67 +6,151 @@
   </picture>
 </h1>
 
-Delamain Web UI for autonomous agent swarms, repo health monitor, GitHub Projects board integration, and Claude engineering skills. Run directly via `npx` or install as a dev dependency — works in any repository (Node.js or not).
+You have an idea for a feature. Delamain asks you the questions you would have hit halfway through, cuts the answer into tickets, and lets a small team of coding agents build them. You get one pull request to read.
 
-## Key features
-
-Each reel is a journey of the Web UI on the demo repo, recorded by `skills/ticket-swarm/journeys` and turned into a reel by `journeys/readme-reels.mjs`.
-
-**From an idea to a merged feature.** Write an idea, answer the agent's questions, and hand the tickets to the swarm.
+It is a local web app that runs beside your repo, on your own Claude Code login. Your issues and your board stay on GitHub.
 
 ![From an idea to a merged feature](docs/reels/idea-to-merge.webp)
 
-**Steer a run.** Pause or drain, change the slots and the gates, and pick the Provider while the agents work.
+```bash
+npx @kmhirsi/delamain setup
+npx @kmhirsi/delamain webui
+```
+
+It is on npm as [`@kmhirsi/delamain`](https://www.npmjs.com/package/@kmhirsi/delamain).
+
+## One feature, start to finish
+
+Say you have a small notes app, and you want dark mode.
+
+### 1. You write one sentence
+
+Press **New feature** and type "Dark mode for the app". That is the whole brief. An agent reads the code and comes back with what it cannot decide alone.
+
+### 2. It asks, and shows you why it asks
+
+Which theme does a new user get? Where does the switch go? One question at a time, each with a recommended answer you can accept with a key, or overrule in your own words.
+
+The other half of the screen shows what the question is about: the parts of the code that would change, a mock of the Settings page, or the colours in that mock that would be unreadable in dark mode. You find out about the bad grey now, not in review.
+
+![Answering the questions beside the code, the mocks and the colours](docs/reels/grill.webp)
+
+### 3. You see the work before it starts
+
+Two answers later there is a spec and three tickets. They are drawn as the graph that will run: the colours and the switch first, side by side, then remembering the choice, then the pull request. Each ticket says what to build, how it will be checked and which model gets it. Edit one, drop one, or ask for a change.
+
+![Three tickets, drawn in the order they will run](docs/reels/stills/tickets.webp)
+
+### 4. Agents build it, and other agents check it
+
+Press **Delegate**. For each ticket, a coder and a tester work in parallel, each in a git worktree of its own, so your checkout stays as you left it. Then your repo's own checks run, and a reviewer who wrote none of the code reads the result.
+
+Here the reviewer sent the switch back once. The second round went one step up, to more effort, and a ticket that keeps failing moves to a stronger model. Cheap models get the first try, and every round shows what it cost.
+
+![The second round of a ticket, with its agents, checks and cost](docs/reels/stills/inspector.webp)
+
+### 5. You get on with something else
+
+Running agents circle in the corner of the window, whatever page you are on. When one needs you, its question appears there with the answers to press. Click it to read along or to step in.
+
+![Agents in orbit, with a question to answer](docs/reels/orbit.webp)
+
+### 6. You merge
+
+Three tickets, one pull request. Merging is yours unless you turn on **Auto merge**. The feature moves to **Shipped** with its rounds and its cost, and the next idea starts from the same box.
+
+## It knows the repo first
+
+The questions are only as good as the agent's picture of your code, so Delamain draws that picture and lets you look at it too: the **architecture**, the **UX** as a map of every screen, and the **UI** as the tokens and components in use.
+
+[![The architecture of AstroPaper, as Delamain draws it](demo/astro-paper/architecture.webp)](demo/README.md)
+
+That is [AstroPaper](https://github.com/satnaing/astro-paper), a repo we had no part in. **[See all six in the demo folder](demo/README.md)**: Excalidraw, AstroPaper, Hextris, lazygit, bat and Requests, with what each view found, what it missed and what it cost.
+
+## Also in the box
+
+<details>
+<summary><b>Steer</b>: pause a run, change how many agents work at once, or switch provider while it goes</summary>
 
 ![Steer a run](docs/reels/steer.webp)
 
-**The orbit.** Each orchestrator is an orb that circles the pet, with its agents around it as small orbs and an amber ring on one that is stuck. A question appears beside its orb with the answers to press, and a click on the orb opens its window to read the feed and write to it.
+</details>
 
-![The orbit of the orchestrators](docs/reels/orbit.webp)
+<details>
+<summary><b>Health</b>: is this repo ready for agents, and what to fix if not</summary>
 
-| Start from Home                                                                    | Repo health for agents                                                    |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| ![Start from Home](docs/reels/home.webp)                                           | ![Check whether the repo is ready](docs/reels/health.webp)                |
-| What the repo is, where it runs, a question for the agent, and a look at each view | A blocking check fails: see it on the Map, read it in Health, fix it      |
-| **Insights**                                                                       | **Codebase map**                                                          |
-| ![Read what the runs cost](docs/reels/insights.webp)                               | ![Read the codebase as a map](docs/reels/codebase.webp)                   |
-| Spend and results: tiles, charts, the table view and the retro                     | The repo as its parts: structure, user stories, code quality and security |
-| **The UI rules**                                                                   |                                                                           |
-| ![Read the rules of the interface](docs/reels/ui.webp)                             |                                                                           |
-| The brand, colours, type, every component and the words, checked by a UI census    |                                                                           |
+![Check whether the repo is ready](docs/reels/health.webp)
 
-## Install & Update
+</details>
 
-Run the one-command bootstrap in any repository (no `package.json` required):
+<details>
+<summary><b>Insights</b>: what the runs cost, and what they got done</summary>
+
+![Read what the runs cost](docs/reels/insights.webp)
+
+</details>
+
+<details>
+<summary><b>Home</b>: what the repo is, where it runs, and a place to ask about it</summary>
+
+![Start from Home](docs/reels/home.webp)
+
+</details>
+
+<details>
+<summary><b>Architecture</b>: structure, user stories, code quality and security on one map</summary>
+
+![Read the codebase as a map](docs/reels/codebase.webp)
+
+</details>
+
+<details>
+<summary><b>UI</b>: the brand, colours, type, components and words of your app</summary>
+
+![Read the rules of the interface](docs/reels/ui.webp)
+
+</details>
+
+## Install
+
+You need Node.js 22 or later, Git, the [GitHub CLI](https://cli.github.com) with the `project` scope (`gh auth refresh -s project`), and the `claude` CLI, signed in. Your repo can be in any language and needs no `package.json`.
 
 ```bash
-npx github:kmhirsi/delamain setup
+npx @kmhirsi/delamain setup     # skills, agents, labels, board, docs, then a health check
+npx @kmhirsi/delamain webui     # open the app
 ```
 
-Or install as a dev dependency in a Node.js repository:
+In a Node.js repo you can keep it as a dev dependency, and then plain `npx delamain` works:
 
 ```bash
-npm i -D delamain            # or: npm i -D github:kmhirsi/delamain
+npm i -D @kmhirsi/delamain
 npx delamain setup
 ```
 
-`delamain setup` installs `.claude/skills` and `.claude/agents`, ensures canonical triage labels, creates or links the GitHub Projects board (auto-configuring `Status` options, custom fields, and `docs/agents/board.json`), scaffolds `docs/agents/*`, `CLAUDE.md`, `docs/MAP.md`, and `GLOSSARY.md`, sets up `.mcp.json` when `ccc` is available, and runs the readiness health check.
+> [!NOTE]
+> Keep the `@kmhirsi/` in front. The plain `delamain` package on npm is an unrelated project.
 
-`--target antigravity` (or `all`, for both) gives Antigravity (`agy`) the skills in `.agents/skills/`, the rules in `AGENTS.md` (`agy` does not read `CLAUDE.md`) and the `.mcp.json` servers in `.agents/mcp_config.json`. Git ignores these generated files, and a rerun keeps your edits to `AGENTS.md` and the MCP config.
+To update, run `npx @kmhirsi/delamain@latest init --force`. As a dev dependency, run `npm i -D @kmhirsi/delamain@latest`, then `npx delamain init --force`.
 
-**Updating:**
+Optional: `ccc` gives the agents code search by meaning (the `cocoindex-code` MCP server), and Chrome with `playwright-core` lets the UX view walk your app.
 
-```bash
-# With npx (any repo)
-npx github:kmhirsi/delamain init --force
+<details>
+<summary>What <code>setup</code> changes in your repo</summary>
 
-# With devDependencies (Node.js repo)
-npm update delamain && npx delamain init --force
-```
+- Installs `.claude/skills` and `.claude/agents`.
+- Creates the triage labels, and creates or links a GitHub Projects board with its fields and `docs/agents/board.json`.
+- Writes starting versions of `docs/agents/*`, `CLAUDE.md`, `docs/MAP.md` and `GLOSSARY.md`.
+- Sets up `.mcp.json` when `ccc` is available.
+- Runs the health check.
 
-## Setup with an AI Agent
+`--target antigravity` (or `all`, for both) sets up Antigravity (`agy`) as well: the skills in `.agents/skills/`, the rules in `AGENTS.md` and the MCP servers in `.agents/mcp_config.json`. Git ignores these generated files, and a rerun keeps your edits to `AGENTS.md` and the MCP config.
 
-Copy this prompt into Claude Code (or your coding agent) inside any repository:
+</details>
+
+<details>
+<summary>Let an agent set it up: a prompt to paste into Claude Code</summary>
+
+Run it inside your repo. Other coding agents work too.
 
 ```text
 Set up Delamain (https://github.com/kmhirsi/delamain) in this repository:
@@ -80,30 +164,29 @@ Set up Delamain (https://github.com/kmhirsi/delamain) in this repository:
    If any required prerequisite or auth scope is missing, stop and give me the exact command to install or sign in before continuing.
 
 2. Run the one-command bootstrap:
-   - Any repo: `npx github:kmhirsi/delamain setup`
-   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D delamain && npx delamain setup` (or `npm i -D github:kmhirsi/delamain && npx delamain setup`)
+   - Any repo: `npx @kmhirsi/delamain setup`
+   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D @kmhirsi/delamain && npx delamain setup`
+   Never install plain `delamain`: that npm name belongs to an unrelated package.
    Pass `--project <number>` to link an existing GitHub Project board, `--skip-board` for non-GitHub trackers, or `--no-search` to skip `ccc`.
 
 3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow `.claude/skills/setup-khalil-skills/SKILL.md`.
 4. If `package.json` exists, offer to add `"health": "delamain health"` and `"webui": "delamain webui"` to `scripts`.
-5. Re-run `npx delamain health` (or `npx github:kmhirsi/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx github:kmhirsi/delamain webui`) to verify.
+5. Re-run `npx delamain health` (or `npx @kmhirsi/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx @kmhirsi/delamain webui`) to verify.
 ```
 
-## Requirements
-
-- **Machine**: Node.js >= 22, Git, `gh` CLI (with `project` scope), `claude` CLI (for swarms, Plan, Retro, Chat).
-- **Optional**: `ccc` (`cocoindex-code` MCP), `playwright-core` + Chrome (only for `webui --shot`).
-- **Target repo**: Any language or stack (no `package.json` required).
+</details>
 
 ## Commands
 
-With `delamain` installed in `devDependencies` (or replace `npx delamain` with `npx github:kmhirsi/delamain` in any repo):
+Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamain`.
 
 ```bash
-npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--no-search] [--link]
-npx delamain health [--json] [--only <id|group>] [--strict]
 npx delamain webui [--port 4471] [--no-open]
+npx delamain health [--json] [--only <id|group>] [--strict]
+npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--no-search] [--link]
 npx delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
+npx delamain journeys --repo <dir>     # walk a web app for the UX view
+npx delamain design [repo]             # read the design spec for the UI view
 npx delamain swarm <args...>
 npx delamain board <args...>
 npx delamain check [args...]
@@ -111,7 +194,10 @@ npx delamain check [args...]
 
 ## Stacks
 
-Delamain names one stack per target, and the passport of each repo says how well it is supported: **Supported** when every language with at least 10% of the code has a verified standards pack (TypeScript, JavaScript, Python, Go, Rust, C++ and C, and Protocol Buffers), **Best effort** for any other git repo. See [Stacks and support](docs/STACKS.md) and [ADR 0011](docs/adr/0011-one-stack-for-every-target.md).
+Any git repo works. Delamain also keeps checked coding standards for TypeScript, JavaScript, Python, Go, Rust, C, C++ and Protocol Buffers. A repo is **Supported** when each language with at least 10% of its code is on that list, and **Best effort** otherwise. [Stacks and support](docs/STACKS.md) has the details, and [ADR 0011](docs/adr/0011-one-stack-for-every-target.md) the reasons.
+
+<details>
+<summary>The stack Delamain suggests for each target</summary>
 
 | Target                             | Language                         | Framework or shell                                    | Tests                     | Build            |
 | ---------------------------------- | -------------------------------- | ----------------------------------------------------- | ------------------------- | ---------------- |
@@ -126,9 +212,18 @@ Delamain names one stack per target, and the passport of each repo says how well
 | Native libraries                   | Rust; C++ only to wrap a library | —                                                     | cargo test, GoogleTest    | cargo, CMake     |
 | Contracts                          | protobuf                         | Buf                                                   | buf breaking              | Buf              |
 
+</details>
+
 ## Docs
 
-- [Web UI Spec](docs/SPEC.md) — Views (`map`, `feature`, `inbox`, `plan`, `agents`, `insights`, `health`), components, and keyboard shortcuts
-- [Stacks and support](docs/STACKS.md) — Support levels, standards packs and how a pack is verified
-- [Editable Pipeline](docs/PIPELINE.md) — Customizing `docs/agents/pipeline.json`
-- [Skill Reference](skills/ticket-swarm/SKILL.md) — Swarm loop, ladder, pause/resume, optimizer, and health checks
+- [The demo folder](demo/README.md): six public repos, read by Delamain
+- [Web UI spec](docs/SPEC.md): every view, component and keyboard shortcut
+- [Pipeline](docs/PIPELINE.md): change the steps a ticket goes through
+- [Ticket swarm](skills/ticket-swarm/SKILL.md): how rounds, models, pause and review work
+- [How to read a repo we did not write](docs/studies/discovery-benchmark.md): the study behind the maps
+
+The reels are recordings of the app on a sample repo, made by `skills/ticket-swarm/journeys`.
+
+## License
+
+[MIT](LICENSE)

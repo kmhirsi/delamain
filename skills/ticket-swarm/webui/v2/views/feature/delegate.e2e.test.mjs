@@ -264,6 +264,10 @@ class El extends AttrElement {
     return this.kids.filter((c) => c instanceof El);
   }
 
+  get firstElementChild() {
+    return this.children[0] ?? null;
+  }
+
   get childNodes() {
     return this.kids;
   }
@@ -561,11 +565,15 @@ function browser(t, get) {
     fetch: globalThis.fetch,
     matchMedia: globalThis.matchMedia,
     MutationObserver: globalThis.MutationObserver,
+    ResizeObserver: globalThis.ResizeObserver,
+    getComputedStyle: globalThis.getComputedStyle,
   };
   globalThis.matchMedia = () => ({ matches: false, addEventListener: () => {} });
   globalThis.MutationObserver = class {
     observe() {}
   };
+  globalThis.ResizeObserver = globalThis.MutationObserver;
+  globalThis.getComputedStyle = () => ({ fontSize: '16px', getPropertyValue: () => '' });
   globalThis.document = pageOf(body);
   globalThis.fetch = async (url, options = {}) => {
     if ((options.method ?? 'GET') === 'POST') {
@@ -916,7 +924,7 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
     return post(url, body);
   };
   draw();
-  const gate = await until('the open gate', () => buttonNamed(page.body, /^Create \d+ tickets?/iu));
+  const gate = await until('the open gate', () => buttonNamed(page.body, /^(?:Next: )?create \d+ tickets?/iu));
   gate.click();
   const create = await until('Create on the board', () => buttonNamed(page.body, /^Create .*on the board/iu));
   const both = /^Publish and delegate$/u;

@@ -55,7 +55,7 @@ const spawn = () => {
 async function open(t, hash, { theme = 'dark', viewport = { width: 1440, height: 900 } } = {}) {
   const root = tempDir(t, 'webui-guide-');
   cpSync(FIXTURE, root, { recursive: true });
-  writeFileSync(path.join(root, 'package.json'), '{"name":"delamain"}');
+  writeFileSync(path.join(root, 'package.json'), '{"name":"@kmhirsi/delamain"}');
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-guide-home-') });
   t.after(() => server.close());
   await server.loaded();
@@ -75,7 +75,7 @@ void test('every command the guide names is a command of the CLI', () => {
   const cli = readFileSync(path.join(REPO, 'bin', 'cli.mjs'), 'utf8');
   for (const [name, line] of COMMANDS) {
     assert.match(cli, new RegExp(`^  delamain ${name}\\b`, 'mu'), name);
-    assert.match(line, new RegExp(`^npx delamain ${name}\\b`, 'u'), line);
+    assert.match(line, new RegExp(`^npx @kmhirsi/delamain ${name}\\b`, 'u'), line);
   }
 });
 

@@ -733,6 +733,18 @@ span.dz-tag {
   opacity: 0.35;
 }
 
+.dx-place[data-picked] {
+  z-index: 2;
+  outline: calc(var(--bar) * 2) solid var(--blue);
+  outline-offset: calc(var(--bar) * 3);
+  opacity: 1;
+}
+
+.dx-way[data-picked] path {
+  stroke: var(--blue);
+  opacity: 1;
+}
+
 .dx-place[data-change='new'] {
   --dx-c: var(--dx-new);
 }

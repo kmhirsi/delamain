@@ -1,9 +1,9 @@
-import { levelOf, zoomAt } from './codebase-camera.mjs';
+import { glideCamera, levelOf, zoomAt } from './codebase-camera.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
 import { h } from '../../shell/dom.mjs';
 
 const WHEEL = 0.0015;
-const STEP = 1.25;
+const GLIDE_MS = 450;
 const MOST = 9;
 const SLIP = 4;
 
@@ -16,19 +16,16 @@ export function boxCamera(r, viewport) {
   };
 }
 
-function control(text, title, act) {
-  const el = h('button', { type: 'button', title, 'aria-label': title }, text);
-  el.addEventListener('click', act);
-  return el;
-}
+const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-export function mapCanvas({ items, fit, label }) {
+export function mapCanvas({ items, fit, label, onPick }) {
   const canvas = h('canvas', { class: 'cb-canvas', role: 'img', 'aria-label': label });
   const tipEl = h('div', { class: 'tooltip', role: 'tooltip', hidden: true });
-  const scaleEl = h('output', { class: 'cb-embed-scale', 'aria-label': 'Scale' });
   let camera = null;
   let fitted = true;
   let box = fit;
+  let picked = null;
+  let gliding = 0;
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight });
   const paint = () => {
     if (canvas.clientWidth === 0 || canvas.clientHeight === 0) {
@@ -38,33 +35,17 @@ export function mapCanvas({ items, fit, label }) {
       camera = boxCamera(box, size());
     }
     canvas.dataset.level = String(levelOf(camera.scale));
-    scaleEl.textContent = `${Math.round(camera.scale * 100)}%`;
-    paintWorld(canvas, items, camera);
+    paintWorld(canvas, picked ? [...items, picked] : items, camera);
   };
-  const zoom = (factor, at = { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 }) => {
+  const zoom = (factor, at) => {
     if (camera) {
+      gliding += 1;
       camera = zoomAt(camera, at, factor);
       fitted = false;
       paint();
     }
   };
-  const el = h(
-    'div',
-    { class: 'cb-embed' },
-    canvas,
-    tipEl,
-    h(
-      'div',
-      { class: 'cb-embed-controls' },
-      control('−', 'Zoom out', () => zoom(1 / STEP)),
-      scaleEl,
-      control('+', 'Zoom in', () => zoom(STEP)),
-      control('Fit', 'Fit the changes', () => {
-        fitted = true;
-        paint();
-      }),
-    ),
-  );
+  const el = h('div', { class: 'cb-embed' }, canvas, tipEl);
   canvas.addEventListener(
     'wheel',
     (e) => {
@@ -93,6 +74,7 @@ export function mapCanvas({ items, fit, label }) {
     if (from && camera && !press) {
       camera = { ...camera, x: camera.x + e.clientX - from.x, y: camera.y + e.clientY - from.y };
       from = { x: e.clientX, y: e.clientY };
+      gliding += 1;
       fitted = false;
       tipEl.hidden = true;
       paint();
@@ -105,7 +87,11 @@ export function mapCanvas({ items, fit, label }) {
     tipEl.style.top = `${e.clientY - top + 12}px`;
   });
   for (const end of ['pointerup', 'pointercancel']) {
-    canvas.addEventListener(end, () => {
+    canvas.addEventListener(end, (e) => {
+      if (end === 'pointerup' && press && camera) {
+        const { left, top } = canvas.getBoundingClientRect();
+        onPick?.({ x: (e.clientX - left - camera.x) / camera.scale, y: (e.clientY - top - camera.y) / camera.scale });
+      }
       from = null;
       press = null;
       delete canvas.dataset.drag;
@@ -130,10 +116,32 @@ export function mapCanvas({ items, fit, label }) {
     new MutationObserver(themed).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   }
   globalThis.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', themed);
-  const show = (to) => {
+  const show = (to, outlined = null) => {
     box = to ?? fit;
-    fitted = true;
-    paint();
+    picked = outlined ? { kind: 'rect', cls: 'cb-pick', rect: outlined, radius: 1 } : null;
+    gliding += 1;
+    if (!camera || still() || canvas.clientWidth === 0) {
+      fitted = true;
+      paint();
+      return;
+    }
+    const run = gliding;
+    const start = camera;
+    const began = performance.now();
+    fitted = false;
+    const step = (now) => {
+      if (run !== gliding) {
+        return;
+      }
+      const t = Math.min(1, (now - began) / GLIDE_MS);
+      camera = glideCamera(start, boxCamera(box, size()), size(), Math.max(0, t));
+      fitted = t >= 1;
+      paint();
+      if (t < 1) {
+        requestAnimationFrame(step);
+      }
+    };
+    requestAnimationFrame(step);
   };
   return { el, paint, show };
 }

@@ -7,6 +7,19 @@ export const LANGUAGES = [
   { id: 'json', name: 'JSON', short: 'JSON', logo: 'json', ends: ['json', 'jsonc', 'jsonl'] },
   { id: 'shell', name: 'Shell', short: 'SH', logo: 'bash', ends: ['sh', 'bash'] },
   { id: 'python', name: 'Python', short: 'PY', logo: 'python', ends: ['py'] },
+  { id: 'go', name: 'Go', short: 'GO', logo: 'go', ends: ['go'] },
+  { id: 'rust', name: 'Rust', short: 'RS', logo: 'rust', ends: ['rs'] },
+  { id: 'c', name: 'C', short: 'C', logo: 'c', ends: ['c', 'h'] },
+  { id: 'cpp', name: 'C++', short: 'C++', logo: 'cplusplus', ends: ['cpp', 'cc', 'cxx', 'hpp', 'hh', 'hxx'] },
+  { id: 'csharp', name: 'C#', short: 'C#', logo: 'csharp', ends: ['cs'] },
+  { id: 'java', name: 'Java', short: 'JAVA', logo: 'java', ends: ['java'] },
+  { id: 'kotlin', name: 'Kotlin', short: 'KT', logo: 'kotlin', ends: ['kt', 'kts'] },
+  { id: 'swift', name: 'Swift', short: 'SW', logo: 'swift', ends: ['swift'] },
+  { id: 'dart', name: 'Dart', short: 'DART', logo: 'dart', ends: ['dart'] },
+  { id: 'ruby', name: 'Ruby', short: 'RB', logo: 'ruby', ends: ['rb'] },
+  { id: 'php', name: 'PHP', short: 'PHP', logo: 'php', ends: ['php'] },
+  { id: 'vue', name: 'Vue', short: 'VUE', logo: 'vuejs', ends: ['vue'] },
+  { id: 'svelte', name: 'Svelte', short: 'SV', logo: 'svelte', ends: ['svelte'] },
 ];
 
 const BY_ID = new Map(LANGUAGES.map((one) => [one.id, one]));

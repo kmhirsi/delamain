@@ -6,6 +6,7 @@ import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
 import { journeysStatus, oldShots, storyWarning } from './plan-fresh.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { heldOf } from './plan-pane.mjs';
 
 export const LENSES = [
   ['story', 'Story'],
@@ -235,35 +236,49 @@ function journeysWorld(actions) {
   return journeysRead ?? { loading: true };
 }
 
-function storyMap(session, actions) {
+const NO_IMPACT = { files: [], interfaces: [], places: [], ways: [], screens: [], components: [] };
+
+export const journeysError = () => journeysRead?.error ?? null;
+
+export function storyMap(session, actions) {
   const read = journeysWorld(actions);
   const variant = read.data ? read.variantOf({ scheme: schemeNow() }, read.data) : null;
   if (!variant) {
     return null;
   }
-  const { places, ways } = session.impact;
+  const impact = session.impact ?? NO_IMPACT;
+  const { places, ways } = impact;
   const stale = oldShots(journeysStatus(actions.refresh));
   const key = JSON.stringify([
     [...stale],
     variant.key,
     places.map((p) => [p.id, p.change, p.note]),
     ways.map((w) => [w.from, w.to, w.change]),
-    list(session.impact.screens).map((p) => [p.id, p.place, p.ok]),
+    list(impact.screens).map((p) => [p.id, p.place, p.ok]),
   ]);
   let embed = storyEmbeds.get(session.id);
   if (embed?.key !== key) {
-    const overlaid = read.overlaidMap(read.data.maps[variant.key], session.impact);
+    const overlaid = read.overlaidMap(read.data.maps[variant.key], impact);
+    const pick = heldOf(session, 'story');
     const map = read.journeyCanvas({
       ...overlaid,
+      onPick: (id) => pick.hit?.(id),
       shotOf: read.shotOf,
       label: 'The changes of the plan on the map of the journeys',
       stale,
     });
-    embed = { key, ...map, outside: overlaid.outside };
+    embed = { key, ...map, fresh: true, outside: overlaid.outside };
     storyEmbeds.set(session.id, embed);
   }
   globalThis.requestAnimationFrame?.(() => embed.paint());
   return embed;
+}
+
+export function storyMapNote() {
+  if (journeysRead?.error) {
+    return `▲ The map of the journeys could not be read (${journeysRead.error}).`;
+  }
+  return journeysRead?.data ? '▲ The journeys have no map to draw.' : 'Drawing the map of the journeys…';
 }
 
 function storyLens(session, actions) {
@@ -438,21 +453,32 @@ function codeWorld(actions) {
 const impactKey = ({ files, interfaces }) =>
   JSON.stringify([files.map((f) => [f.path, f.change, f.part, f.area]), interfaces.map((i) => [i.name, i.change])]);
 
+function spotAt(spots, { x, y }) {
+  const under = [...spots].filter(([, r]) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height);
+  return under.toSorted(([, a], [, b]) => a.width * a.height - b.width * b.height)[0]?.[0] ?? null;
+}
+
 export function codeMap(session, actions) {
   const read = codeWorld(actions);
   if (!read.world) {
     return null;
   }
-  const key = impactKey(session.impact);
+  const { impact } = session;
+  const key = impact ? impactKey(impact) : 'none';
   let embed = embeds.get(session.id);
   if (embed?.key !== key) {
+    const spots = impact ? read.impactSpots(read.world, impact) : new Map();
+    const pick = heldOf(session, 'code');
     const map = read.mapCanvas({
-      items: read.drawWorld(read.world, read.snapshot, { impact: session.impact }),
-      fit: read.impactBounds(read.world, session.impact),
-      label: 'The changes of the plan on the map of the code',
+      items: read.drawWorld(read.world, read.snapshot, impact ? { impact } : {}),
+      fit: impact
+        ? read.impactBounds(read.world, impact)
+        : { x: 0, y: 0, width: read.world.width, height: read.world.height },
+      label: impact ? 'The changes of the plan on the map of the code' : 'The map of the code',
+      onPick: (point) => pick.hit?.(spotAt(spots, point)),
     });
-    const { outside } = read.placeImpact(read.world, session.impact);
-    embed = { key, ...map, outside, areas: read.impactAreas(read.world, session.impact) };
+    const outside = impact ? read.placeImpact(read.world, impact).outside : [];
+    embed = { key, ...map, fresh: true, spots, outside, areas: impact ? read.impactAreas(read.world, impact) : [] };
     embeds.set(session.id, embed);
   }
   globalThis.requestAnimationFrame?.(() => embed.paint());
@@ -460,6 +486,8 @@ export function codeMap(session, actions) {
 }
 
 export const fileSays = (f) => codeRead?.fileSays?.(f) ?? '';
+
+export const codeError = () => codeRead?.error ?? null;
 
 export const codeMapNote = () =>
   codeRead?.error ? `▲ The map of the code could not be read (${codeRead.error}).` : 'Drawing the map of the code…';
@@ -680,8 +708,8 @@ let app = null;
 
 async function appOf() {
   if (!app) {
-    const { readTokens, selectorTexts } = await import('../ui/ui-read.mjs');
-    app = { tokens: readTokens(document.body), appClasses: selectorClasses(selectorTexts()) };
+    const { declaredTokens, readTokens, selectorTexts } = await import('../ui/ui-read.mjs');
+    app = { tokens: readTokens(document.body, declaredTokens()), appClasses: selectorClasses(selectorTexts()) };
   }
   return app;
 }
@@ -728,7 +756,7 @@ const shownVersion = (session, screen) => {
 const cell = (scheme, hex, ratio) =>
   ratio === null || ratio === undefined
     ? h('span', { class: 'lens-why' }, scheme === 'light' ? 'no light value yet' : 'not read')
-    : check(scheme, { hex, ratio, ok: ratio >= NEED.text }, 'text');
+    : check(scheme, { hex, ratio, ok: ratio >= NEED.text, on: 'canvas' }, 'text');
 
 const swatches = (light, dark) =>
   h(
@@ -746,7 +774,7 @@ const colourRow = (kind, light, dark, name, meaning, cells) =>
     swatches(light, dark),
     h('th', { scope: 'row' }, h('code', {}, name)),
     h('td', {}, ...meaning),
-    ...cells.map((c) => h('td', {}, c)),
+    ...cells.map((c, n) => h('td', { 'data-label': n === 0 ? 'Light' : 'Dark' }, c)),
   );
 
 function colourRows(delta, fixes = null) {
@@ -1098,6 +1126,8 @@ function uiLens(session, actions) {
     ),
   );
 }
+
+export const lensBody = { story: storyLens, code: codeLens, ui: uiLens };
 
 export function lensView(session, actions, lens) {
   if (session.impactRunning || actions.impacting) {
