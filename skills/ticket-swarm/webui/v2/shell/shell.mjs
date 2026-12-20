@@ -14,7 +14,8 @@ import { repoMenu } from './repo-menu.mjs';
 import { jobs, kick, onJobs, stopJob, watchJobs } from './jobs.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
-import { parseHash } from './router.mjs';
+import { VIEWS, parseHash } from './router.mjs';
+import { leave } from './transition.mjs';
 import { petUpdate } from './pet.mjs';
 import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
@@ -31,7 +32,9 @@ const state = {
   focus: null,
   refreshing: false,
 };
-const stream = { source: null, key: undefined };
+const stream = { source: null, key: undefined, text: null };
+let drawn = null;
+const viewModule = (name) => import(`../views/${name}/${name}.mjs`);
 
 const navigation = () => ({
   ...state.route,
@@ -47,16 +50,19 @@ const navigation = () => ({
 
 async function renderView() {
   const { route } = state;
-  const module = await import(`../views/${route.view}/${route.view}.mjs`);
+  const module = await viewModule(route.view);
   if (route !== state.route) {
     return;
   }
   const view = byId('view');
+  const entered = drawn === route ? null : leave(view, drawn, route);
+  drawn = route;
   view.dataset.view = route.view;
   drawBranchNote(byId('branch-note'), state.model?.webui.head, route.view, { changed: branchChanged });
   const mark = focusMark(view);
   stage.before(view);
   module.render(view, state.model, navigation());
+  entered?.();
   stage.play(view);
   const wanted = state.focus ? view.querySelector(`:is(.mini, .node)[data-n="${CSS.escape(state.focus)}"]`) : null;
   if (wanted) {
@@ -211,7 +217,6 @@ function changeRoute() {
   state.route = parseHash(location.hash);
   state.focus = state.route.query.sel ?? null;
   stage.clear();
-  byId('view').replaceChildren();
   byId('inspector').replaceChildren();
   byId('inspector').hidden = true;
   orbitUpdate(state.model, navigation());
@@ -357,7 +362,12 @@ function connect(key) {
   const source = new EventSource(key ? `/events?${new URLSearchParams({ key })}` : '/events');
   stream.source = source;
   stream.key = key;
+  stream.text = null;
   source.addEventListener('message', (e) => {
+    if (e.data === stream.text) {
+      return;
+    }
+    stream.text = e.data;
     const prev = state.model;
     state.model = JSON.parse(e.data);
     stage.add(diffModel(prev, state.model), prev, state.model);
@@ -377,6 +387,30 @@ function connect(key) {
   });
 }
 
+function warm(name) {
+  if (VIEWS.includes(name)) {
+    void viewModule(name).catch(() => {});
+  }
+}
+
+function preloadViews() {
+  document.querySelector('.activity')?.addEventListener('pointerover', (e) => {
+    warm(e.target.closest?.('a[href^="#"]')?.hash.slice(1));
+  });
+  document.querySelector('.activity')?.addEventListener('focusin', (e) => {
+    warm(e.target.closest?.('a[href^="#"]')?.hash.slice(1));
+  });
+  const idle = globalThis.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
+  const all = () => {
+    if (document.body.dataset.ready === undefined) {
+      setTimeout(() => idle(all, { timeout: 4000 }), 500);
+    } else {
+      VIEWS.forEach(warm);
+    }
+  };
+  idle(all, { timeout: 4000 });
+}
+
 function applyTheme() {
   const theme = localStorage.getItem('webui.theme');
   if (theme === 'light' || theme === 'dark') {
@@ -388,6 +422,7 @@ applyTheme();
 listenPresses(document);
 listenAudio();
 listen();
+preloadViews();
 changeRoute();
 renderPanel();
 connect();

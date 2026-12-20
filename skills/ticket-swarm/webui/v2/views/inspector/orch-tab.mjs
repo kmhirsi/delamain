@@ -1,6 +1,6 @@
 import { switchRow } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
-import { renderMarkdown } from '../../shell/markdown.mjs';
+import { noteLine, sayBlock, workingLine } from '../../shell/talk.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
 import { composerOf, countBefore, MODES, shownText, statusOf, stillPending } from './orch-compose.mjs';
 import { composer } from './orch-composer.mjs';
@@ -75,19 +75,25 @@ function actionRow(panel, row, id) {
   return h('li', { 'data-type': row.type, class: 'orch-act' }, ...[body, link].filter(Boolean));
 }
 
+const bubble = (...parts) => h('div', { class: 'talk-you orch-bubble' }, ...parts);
+
+function said(text, caret = null) {
+  const el = sayBlock(text);
+  el.classList.add('orch-md');
+  el.append(...[caret].filter(Boolean));
+  return el;
+}
+
+const noteRow = (text) => h('li', { 'data-type': 'message', class: 'orch-note' }, noteLine(text));
+
 function messageRow(row) {
   if (row.from === 'you' && row.text.startsWith('[Request interrupted')) {
-    return h('li', { 'data-type': 'message', class: 'orch-note' }, 'Interrupted');
+    return noteRow('Interrupted');
   }
   if (row.from === 'you') {
-    return h('li', { 'data-type': 'message', class: 'orch-msg you' }, h('div', { class: 'orch-bubble' }, row.text));
+    return h('li', { 'data-type': 'message', class: 'orch-msg you' }, bubble(h('p', {}, row.text)));
   }
-  return h(
-    'li',
-    { 'data-type': 'message', class: 'orch-msg bot' },
-    h('b', {}, row.from),
-    h('div', { class: 'orch-md' }, ...renderMarkdown(row.text)),
-  );
+  return h('li', { 'data-type': 'message', class: 'orch-msg bot' }, said(row.text));
 }
 
 function rowOf(panel, row, session, i) {
@@ -152,7 +158,7 @@ function pendingRow(panel, entry) {
     entry.images.length > 0
       ? h('span', { class: 'orch-pics' }, ...entry.images.map((i) => h('img', { src: i.url, alt: i.name })))
       : null;
-  const text = entry.text ? h('span', {}, entry.text) : null;
+  const text = entry.text ? h('p', {}, entry.text) : null;
   const status = h('small', { class: 'orch-pending-state' }, failed ? 'Not sent' : 'Sending…');
   const actions = failed
     ? [
@@ -163,7 +169,7 @@ function pendingRow(panel, entry) {
   return h(
     'li',
     { class: 'orch-msg you pending', 'data-type': 'message', 'data-status': entry.status },
-    h('div', { class: 'orch-bubble' }, ...[pics, text].filter(Boolean)),
+    bubble(...[pics, text].filter(Boolean)),
     h('div', { class: 'orch-pending-line' }, status, ...actions),
   );
 }
@@ -177,34 +183,14 @@ function tailOf(panel, feed, d) {
   const last = feed.sessions.at(-1);
   if (d.live && d.busy) {
     if (d.chats && showBubbles && last?.partial) {
-      rows.push(
-        h(
-          'li',
-          { class: 'orch-msg bot streaming', 'data-type': 'message' },
-          h('b', {}, 'orchestrator'),
-          h(
-            'div',
-            { class: 'orch-md' },
-            ...renderMarkdown(last.partial),
-            h('span', { class: 'orch-caret', 'aria-hidden': 'true' }),
-          ),
-        ),
-      );
+      const caret = h('span', { class: 'orch-caret', 'aria-hidden': 'true' });
+      rows.push(h('li', { class: 'orch-msg bot streaming', 'data-type': 'message' }, said(last.partial, caret)));
     } else {
-      rows.push(
-        h(
-          'li',
-          { class: 'orch-working', role: 'status' },
-          h('span', { class: 'spinner', 'aria-hidden': 'true' }),
-          'working…',
-        ),
-      );
+      rows.push(h('li', { class: 'orch-working', role: 'status' }, workingLine('working…', panel.model)));
     }
   }
   if (d.queued > 0) {
-    rows.push(
-      h('li', { class: 'orch-note' }, `${d.queued} message${d.queued === 1 ? '' : 's'} wait for the turn to end.`),
-    );
+    rows.push(noteRow(`${d.queued} message${d.queued === 1 ? '' : 's'} wait for the turn to end.`));
   }
   return rows.length > 0 ? [h('ul', { class: 'orch-rows orch-tail' }, ...rows)] : [];
 }
@@ -605,6 +591,7 @@ export function orchPanel(parent, model, post, nav = null) {
   panel.chats = chats;
   const own = model.webui?.orchestrators?.find((o) => o.parent === parent);
   panel.own = own;
+  panel.model = model.hive?.orchestrators?.find((o) => o.parent === parent)?.model ?? null;
   if (fresh) {
     draw(panel);
   }
