@@ -495,7 +495,8 @@ pre {
 
 .repo-item,
 .orch-filter,
-.tree-legend span {
+.tree-legend span,
+.pc-line {
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -1206,7 +1207,6 @@ main {
 }
 
 .usage-window,
-.mockup-head,
 .mockup-open,
 .mockup-versions,
 .pf-top,
@@ -1618,7 +1618,8 @@ svg,
   flex: none;
 }
 
-.tier {
+.tier,
+.pf-headbar-acts button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);

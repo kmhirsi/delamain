@@ -2,9 +2,11 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { designTurn, proseOf } from './webui-design-turn.mjs';
+import { lookChoices, lookKept, unlikeOf } from './webui-look.mjs';
 import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
 import { ID } from './webui-plan-turn.mjs';
 import { renderFile } from '../server/webui-shot.mjs';
+import { FORM, formsOf } from './webui-forms.mjs';
 
 const ATTRIBUTES =
   /\b(src|href|srcset|poster|data|action|formaction|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/giu;
@@ -13,6 +15,7 @@ const IMPORT = /@import\b/iu;
 const VERSION = /^v(\d+)\.html$/u;
 
 const SCREENS = /^screens?$/iu;
+const formPng = (dir, version, form) => path.join(dir, `v${version}.${form}.png`);
 
 const slug = (text) =>
   String(text)
@@ -152,6 +155,7 @@ function versionOf(session, screen, version, takes) {
     take: takeOfVersion(session, screen, version),
     label: labelOf(takes, version),
     restored: Boolean(kept?.restored),
+    unlike: unlikeOf(session, screen, version).map((c) => c.id),
     costUsd,
   };
 }
@@ -243,6 +247,7 @@ export async function saveMockup({
   width = 1440,
   theme = 'dark',
   crop = false,
+  forms = [],
 }) {
   check(id, screen);
   const errors = mockupErrors(html);
@@ -255,7 +260,23 @@ export async function saveMockup({
   const file = { version, html: path.join(dir, `v${version}.html`), png: path.join(dir, `v${version}.png`) };
   writeFileSync(file.html, html);
   await render(file.html, file.png, { width, theme, crop });
-  return crop ? { ...file, cropped: true } : file;
+  const extra = forms.filter((f) => !f.main && FORM.test(f.id));
+  const drawnForms = await Promise.all(
+    extra.map(async (f) => {
+      try {
+        await render(file.html, formPng(dir, version, f.id), { width: f.width, theme: f.theme, crop });
+        return f;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  const shown = forms.filter((f) => f.main || drawnForms.includes(f));
+  return {
+    ...file,
+    ...(crop ? { cropped: true } : {}),
+    ...(shown.length > 1 ? { forms: shown } : {}),
+  };
 }
 
 export function listMockups({ home = homedir(), id }) {
@@ -314,8 +335,20 @@ export function restoreMockup({ home = homedir(), id, screen, v }) {
     copyFileSync(found.png, path.join(dir, `v${version}.png`));
   }
   const take = takeOfVersion(session, screen, found.version);
-  const cropped = session.mockupVersions?.[screen]?.[found.version]?.cropped === true;
-  const kept = { parent: found.version, restored: true, take, ...(cropped ? { cropped } : {}) };
+  const { cropped, look, forms } = session.mockupVersions?.[screen]?.[found.version] ?? {};
+  for (const f of forms ?? []) {
+    if (FORM.test(f.id) && existsSync(formPng(dir, found.version, f.id))) {
+      copyFileSync(formPng(dir, found.version, f.id), formPng(dir, version, f.id));
+    }
+  }
+  const kept = {
+    parent: found.version,
+    restored: true,
+    take,
+    ...(cropped ? { cropped } : {}),
+    ...(forms ? { forms } : {}),
+    ...(look ? { look } : {}),
+  };
   const after = takesOf(
     { ...session, mockupVersions: versionKept(session.mockupVersions, screen, version, kept) },
     screen,
@@ -373,20 +406,26 @@ export function foldTakes({ home = homedir(), id, screen, take, folded = true, k
 
 const names = (takes) => takes.map((t) => t.id).join(' and ');
 
-export function mockupFile({ home = homedir(), id, screen, v, kind = 'html' }) {
+export function mockupFile({ home = homedir(), id, screen, v, kind = 'html', form }) {
   check(id, screen);
-  const found = versionsOf(path.join(mockupsDir(home, id), screen)).find((x) => String(x.version) === String(v));
+  const dir = path.join(mockupsDir(home, id), screen);
+  const found = versionsOf(dir).find((x) => String(x.version) === String(v));
+  if (found && kind === 'png' && form && FORM.test(form)) {
+    const file = formPng(dir, found.version, form);
+    return existsSync(file) ? file : null;
+  }
   return found && existsSync(found[kind]) ? found[kind] : null;
 }
 
 const REFUSED = 'The answer has no html fence with a whole document.';
 
-async function drawn({ ctx, id, screen, ask, base, name, take, signal }) {
-  const parent = base.parent?.version ?? null;
+async function drawn({ ctx, id, screen, ask, base: given, name, take, signal }) {
+  const parent = given.parent?.version ?? null;
   const { home = homedir(), root, spawn, cfg, render = renderFile } = ctx;
   const session = loadSession({ home, id });
   const provider = ctx.provider ?? session.provider;
   const run = { root, spawn, cfg, provider, signal };
+  const base = { ...given, forms: formsOf({ root, css: given.css, screen, component: Boolean(screen.component) }) };
   let turn = await designTurn(run, null, { ...base, ask });
   let cost = turn.cost;
   let errors = turn.html ? mockupErrors(turn.html) : [REFUSED];
@@ -417,6 +456,7 @@ async function drawn({ ctx, id, screen, ask, base, name, take, signal }) {
     width: Number(screen.width) || 1440,
     theme: screen.theme === 'light' ? 'light' : 'dark',
     crop: Boolean(screen.component),
+    forms: base.forms.forms,
   });
   const now = loadSession({ home, id });
   const kept = { ...now, mockupVersions: versionKept(now.mockupVersions, name, saved.version, { parent, take }) };
@@ -432,6 +472,8 @@ async function drawn({ ctx, id, screen, ask, base, name, take, signal }) {
       ask: ask ?? null,
       answer: proseOf(turn.answer),
       ...(saved.cropped ? { cropped: true } : {}),
+      ...(saved.forms ? { forms: saved.forms } : {}),
+      ...lookKept(base.look),
       ...(takes.length > 1 ? { label: labelOf(takes, saved.version) } : {}),
     },
     costUsd: cost,
@@ -443,6 +485,7 @@ const baseOf = (session, { screen, shot, css, parent, hint }) => ({
   screen,
   spec: session.outline,
   decisions: (session.decisions ?? []).filter((d) => d.answer !== null),
+  look: lookChoices(session),
   shot,
   css,
   parent,

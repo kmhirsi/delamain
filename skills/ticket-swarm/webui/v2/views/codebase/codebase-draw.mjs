@@ -3,7 +3,7 @@ import { impactItems, touchedParts } from './codebase-impact.mjs';
 import { draftItems } from './codebase-draft.mjs';
 import { debtState, dimOfStory, fileTint, wireTip } from './codebase-lens.mjs';
 import { filesOf, languageOf, languageShares, shareText } from './codebase-language.mjs';
-import { CHAR_W, NAME_SIZE, PIN_R, TAG_W } from './codebase-layout.mjs';
+import { CHAR_W, NAME_SIZE, PIN_R, TAG_W, USER_NAME } from './codebase-layout.mjs';
 import { contractOf, interfaceText, usedText } from './codebase-outside.mjs';
 import { MARK_MOST, MARKS, markLeft, markStrip, marksOf } from './codebase-marks.mjs';
 import { routeBetween } from './codebase-route.mjs';
@@ -346,7 +346,7 @@ function userItems(world, traced) {
   const wires = new Map((world.storyWires ?? []).map((wire) => [wire.id, wire.path]));
   const out = [
     box(user, 'cb-user', { rx: 12 }),
-    nameText(user.x + 12, user.y + 26 + world.nameSize - NAME_SIZE, 'The user', world.nameSize),
+    nameText(user.x + 12, user.y + 26 + world.nameSize - NAME_SIZE, USER_NAME, world.nameSize),
     ...(world.captions ?? []).map((one) => text(one.point.x, one.point.y + 4, one.text, 'cb-group')),
   ];
   for (const story of world.stories) {

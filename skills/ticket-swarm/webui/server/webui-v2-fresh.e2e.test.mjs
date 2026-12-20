@@ -329,19 +329,18 @@ test('the Story lens warns that places of the plan changed since the capture, an
   const { root, home, server, page, spawned, errors } = await serve(t, 'fresh-story');
   seedSession(home, root);
   await page.goto(`${server.url}#/plan/${ID}`);
-  await page.locator('[data-item="part:story"]').click();
-  const warn = page.locator('.lens[data-lens="story"] .lens-fresh');
+  await page.locator('[data-item="tile:story"]').click();
+  const warn = page.locator('.pc-side > .lens-fresh');
   await warn.waitFor();
   assert.equal(
-    await text(warn.locator('.lens-fresh-text')),
-    'The Design map is 13 commits old; 1 place this plan changes has changed since. Plan was captured at b044e023 ' +
-      'on 13 Dec. The planner and the designer read those shots, so they may plan against screens that are gone.',
+    await text(warn.locator('.lens-fresh-text > b')),
+    'The Design map is 13 commits old; 1 place this plan changes has changed since.',
   );
   assert.equal(
-    await page.locator('.lens[data-lens="story"] .lens-fresh + .lens-legend').count(),
-    1,
-    'the warning is right above the legend',
+    (await warn.locator('.lens-fresh-text > p').textContent()).replace(/\s+/g, ' ').trim(),
+    'Plan was captured at b044e023 on 13 Dec. The planner and the designer read those shots, so they may plan against screens that are gone.',
   );
+  assert.equal(await page.locator('.pc-side > .lens-fresh:first-child').count(), 1, 'the warning heads the list');
   await page.locator('.dx-place[data-id="plan"][data-stale]').waitFor();
   assert.equal(await text(page.locator('.dx-place[data-id="plan"] .dx-old')), '◷ old shot · 13 Dec');
   assert.equal(await page.locator('.dx-place[data-stale]').count(), 3);
@@ -356,8 +355,8 @@ test('a screen of the UI part whose view changed since the capture has a note; D
   const { root, home, server, page, errors } = await serve(t, 'fresh-ui');
   seedSession(home, root);
   await page.goto(`${server.url}#/plan/${ID}`);
-  await page.locator('[data-item="part:ui"]').click();
-  const note = page.locator(`.pu-stage[data-screen="${SCREEN.id}"] > .pu-fresh`);
+  await page.locator('[data-item="tile:ui"]').click();
+  const note = page.locator('.pc-page .pu-fresh');
   await note.waitFor();
   assert.equal(
     await text(note.locator('.lens-fresh-text')),
@@ -367,8 +366,8 @@ test('a screen of the UI part whose view changed since the capture has a note; D
   await note.getByRole('button', { name: 'Draw anyway' }).click();
   await note.waitFor({ state: 'detached' });
   await page.reload();
-  await page.locator('[data-item="part:ui"]').click();
-  await page.locator(`.pu-stage[data-screen="${SCREEN.id}"]`).waitFor();
+  await page.locator('[data-item="tile:ui"]').click();
+  await page.locator('.pc-page > *').first().waitFor();
   assert.equal(await page.locator('.pu-fresh').count(), 0);
   assert.deepEqual(errors, []);
 });

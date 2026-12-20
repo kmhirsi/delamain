@@ -11,12 +11,12 @@ import {
   crewSpots,
   crewWords,
   doingOf,
+  foldAt,
   familiesOf,
   lapAt,
   orbitSpots,
   orbitTracks,
   peekAt,
-  swingAt,
   tailOf,
   windowBeside,
 } from './orbit-model.mjs';
@@ -63,18 +63,27 @@ const state = {
   later: new Set(read('later', [], sessionStorage)),
   answered: new Set(),
   planner: null,
-  planClosed: read('planClosed', false),
   swing: 0,
   laps: new Map(),
   last: 0,
   frame: 0,
+  folded: read('folded', false),
 };
 
 const tracks = s('svg', { class: 'orbit-tracks', 'aria-hidden': 'true' });
 const ring = h('div', { class: 'orbit-ring', hidden: true }, tracks);
 const panes = h('div', { class: 'orbit-panes' });
 const peekEl = h('aside', { class: 'orbit-peek', role: 'dialog', hidden: true });
-const root = h('div', { class: 'orbit', id: 'orbit' }, panes, ring, peekEl);
+const foldEl = h('button', { type: 'button', class: 'orbit-fold', hidden: true });
+foldEl.addEventListener('click', () => {
+  state.folded = !state.folded;
+  keep('folded', state.folded);
+  if (state.peek?.kind === 'crew') {
+    closePeek();
+  }
+  placeAll();
+});
+const root = h('div', { class: 'orbit', id: 'orbit' }, panes, ring, foldEl, peekEl);
 const orbs = new Map();
 
 const keyOf = (key) => (key === PLAN ? PLAN : Number(key));
@@ -196,16 +205,42 @@ function drawRing() {
   placeRing();
 }
 
+function drawFold(on) {
+  foldEl.hidden = !on;
+  if (!on) {
+    return;
+  }
+  const n = orbs.size;
+  const many = `${n} ${n === 1 ? 'agent' : 'agents'}`;
+  const calls = state.families.some((f) => f.amber || pending(f).length > 0);
+  const label = state.folded ? `Show ${many}${calls ? ': one needs you' : ''}` : `Fold ${many}`;
+  foldEl.textContent = state.folded ? String(n) : '−';
+  foldEl.setAttribute('aria-label', label);
+  foldEl.setAttribute('aria-expanded', String(!state.folded));
+  foldEl.title = label;
+  foldEl.toggleAttribute('data-amber', state.folded && calls);
+  place(foldEl, foldAt(state.pet, viewport()));
+}
+
 function placeRing() {
-  const on = ringOn() && orbs.size > 0;
+  const some = ringOn() && orbs.size > 0;
+  const on = some && !state.folded;
+  drawFold(some);
   ring.hidden = !on;
   state.spots.clear();
   tracks.replaceChildren();
+  if (some && !on) {
+    for (const key of orbs.keys()) {
+      state.spots.set(key, { x: state.pet.x + 12, y: state.pet.y + 12 });
+    }
+  }
   if (!on) {
     return;
   }
   tracks.append(
-    ...orbitTracks(state.pet, orbs.size, viewport()).map((t) => s('path', { class: 'orbit-track', d: t.d })),
+    ...orbitTracks(state.pet, orbs.size, viewport()).map((t) =>
+      s('circle', { class: 'orbit-track', cx: t.x, cy: t.y, r: t.r }),
+    ),
   );
   moveRing();
   wake();
@@ -213,7 +248,7 @@ function placeRing() {
 
 function moveRing() {
   const keys = [...orbs.keys()];
-  const spots = orbitSpots(state.pet, keys.length, viewport(), calm.matches ? 0 : swingAt(state.swing));
+  const spots = orbitSpots(state.pet, keys.length, viewport(), calm.matches ? 0 : state.swing);
   for (const [i, key] of keys.entries()) {
     state.spots.set(key, spots[i]);
     place(orbs.get(key), { x: spots[i].x, y: spots[i].y });
@@ -239,7 +274,7 @@ function tick(now) {
   const dt = Math.min((now - state.last) / 1000, 0.1);
   state.last = now;
   state.frame = 0;
-  if (!ringOn() || orbs.size === 0 || calm.matches) {
+  if (!ringOn() || state.folded || orbs.size === 0 || calm.matches) {
     ring.removeAttribute('data-sweep');
     return;
   }
@@ -257,7 +292,7 @@ function tick(now) {
 }
 
 function wake() {
-  if (state.frame || calm.matches || !ringOn() || orbs.size === 0) {
+  if (state.frame || calm.matches || state.folded || !ringOn() || orbs.size === 0) {
     return;
   }
   ring.dataset.sweep = '';
@@ -284,7 +319,7 @@ function tailFor(win) {
 function placeWindow(win) {
   const spot = tailFor(win);
   if (spot) {
-    const beside = windowBeside(spot, { w: win.box.w, h: win.box.h }, viewport());
+    const beside = windowBeside(spot, { w: win.box.w, h: win.box.h }, viewport(), state.pet);
     win.box = { x: beside.x, y: beside.y, w: beside.w, h: beside.h };
     const tail = tailOf(win.box, spot);
     win.el.dataset.tail = tail.side;
@@ -385,7 +420,22 @@ function fillPlanner(win) {
   const active = document.activeElement;
   const mark = win.body.contains(active) ? active.dataset?.item : null;
   const at = mark && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
+  const before = win.body.querySelector('.pf-turns');
+  const was = before ? { top: before.scrollTop, last: before.lastElementChild?.textContent } : null;
   win.body.replaceChildren(...parts);
+  const turns = win.body.querySelector('.pf-turns');
+  const last = turns?.lastElementChild;
+  if (last) {
+    const toNewest = () => {
+      turns.scrollTop += last.getBoundingClientRect().top - turns.getBoundingClientRect().top;
+    };
+    if (was?.last === last.textContent) {
+      turns.scrollTop = was.top;
+    } else {
+      toNewest();
+      requestAnimationFrame(toNewest);
+    }
+  }
   const again = mark ? win.body.querySelector(`[data-item="${CSS.escape(mark)}"]`) : null;
   if (again) {
     again.focus({ preventScroll: true });
@@ -470,10 +520,6 @@ function openWindow(key, { saved = null, focus = true } = {}) {
     state.windows.set(key, win);
     panes.append(win.el);
   }
-  if (key === PLAN && state.planClosed) {
-    state.planClosed = false;
-    keep('planClosed', false);
-  }
   raise(win);
   drawWindow(win);
   placeWindow(win);
@@ -496,10 +542,6 @@ function closeWindow(key) {
   }
   win.el.remove();
   state.windows.delete(key);
-  if (key === PLAN) {
-    state.planClosed = true;
-    keep('planClosed', true);
-  }
   saveWindows();
   drawRing();
 }
@@ -727,9 +769,7 @@ export const planner = {
   set(entry) {
     const had = Boolean(state.planner);
     state.planner = entry;
-    if (entry && !state.windows.has(PLAN) && !state.planClosed) {
-      openWindow(PLAN, { focus: false });
-    } else if (entry || had) {
+    if (entry || had) {
       draw();
     }
   },

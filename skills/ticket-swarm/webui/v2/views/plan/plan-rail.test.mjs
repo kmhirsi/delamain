@@ -6,11 +6,10 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { askScope, blockCards, diffLines, mainAction, partOf, planDock, planFrame, sendEffects, summaryOf } =
+const { askScope, blockCards, diffLines, mainAction, partOf, planDock, planFrame, summaryOf } =
   await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
 const { gateOf, interviewState, lensState, nextThings, rail, subRows } = await import('./plan-rail.mjs');
-const { conversation } = await import('./plan-session.mjs');
 const { answerText, codeCounts, interviewStage, interviewSummary } = await import('./plan-stages.mjs');
 
 class El {
@@ -18,6 +17,7 @@ class El {
     this.tag = tag;
     this.attrs = new Map();
     this.children = [];
+    this.on = {};
     this.style = {};
   }
   setAttribute(name, value) {
@@ -29,7 +29,19 @@ class El {
   replaceChildren(...kids) {
     this.children = kids;
   }
-  addEventListener() {}
+  addEventListener(name, fn) {
+    this.on[name] = fn;
+  }
+  get dataset() {
+    const data = [...this.attrs].filter(([name]) => name.startsWith('data-'));
+    return Object.fromEntries(data.map(([name, value]) => [name.slice(5), value]));
+  }
+  querySelectorAll(selector) {
+    const name = selector.replace(/^\./u, '');
+    return all(this)
+      .slice(1)
+      .filter((one) => (one.attrs.get('class') ?? '').split(' ').includes(name));
+  }
   get textContent() {
     return this.children.map((c) => (c instanceof El ? c.textContent : String(c))).join('');
   }
@@ -49,6 +61,7 @@ globalThis.MutationObserver = class {
 
 const all = (el) => [el, ...el.children.filter((c) => c instanceof El).flatMap(all)];
 const item = (el, name) => all(el).find((one) => one.attrs.get('data-item') === name);
+const click = (el) => el.on.click?.({ preventDefault() {} });
 
 const settled = (id, question, answer) => ({ id, question, status: 'settled', answer });
 
@@ -211,8 +224,12 @@ test('askScope: the open question is answered in the box; a part asks its planne
     send: 'Answer Q3',
     placeholder: 'Answer Q3 in your own words…',
   });
-  assert.equal(askScope(session(), 'code').scope, 'Code');
-  assert.equal(askScope(session(), 'code').send, 'Send to the planner');
+  assert.deepEqual(askScope(session(), 'code'), {
+    scope: 'Architecture',
+    send: 'Send to the planner',
+    busy: false,
+    placeholder: 'Ask for a change to the architecture, or ask why a file is on it',
+  });
   const ui = session({ screens: [{ id: 'home', title: 'Home with the shelf' }] });
   assert.deepEqual(
     [askScope(ui, 'ui', { selected: 'home' }).scope, askScope(ui, 'ui', { selected: 'home' }).send],
@@ -220,16 +237,17 @@ test('askScope: the open question is answered in the box; a part asks its planne
   );
 });
 
-test('mainAction: Sign again once changed, off with what blocks it as its title, Take back once signed', () => {
+test('mainAction: Approve again once changed, off with what blocks it as its title, Take back once signed', () => {
   const changed = mainAction(session({ signatures: { code: { signedAt: 5, changed: true } } }), {}, 'code');
   assert.equal(changed.attrs.get('data-item'), 'signoff:code');
-  assert.match(changed.textContent, /Sign Code again/);
+  assert.equal(changed.textContent, 'Approve Architecture again');
   assert.equal(changed.attrs.has('disabled'), false);
   const s = session();
   s.impact.files.push(unreadFile);
   const off = mainAction(s, {}, 'code');
   assert.equal(off.attrs.has('disabled'), true);
   assert.equal(off.attrs.get('title'), 'Not read: open it.');
+  assert.equal(mainAction(session(), {}, 'code').textContent, 'Approve Architecture');
   assert.equal(mainAction(session({ signoff: { code: true } }), {}, 'code').textContent, 'Take back');
 });
 
@@ -245,7 +263,7 @@ test('rail: a row per part with its state, Next on key N, and the gate locked un
   assert.equal(item(nav, 'gate-create'), undefined);
   const ready = rail(session({ signoff: { story: true, code: true } }));
   assert.equal(item(ready, 'next-none').textContent, 'Nothing needs you');
-  assert.match(item(ready, 'gate-create').textContent, /Create 2 tickets.*2 of 2 signed/);
+  assert.match(item(ready, 'gate-create').textContent, /Next: create 2 tickets.*2 of 2 signed/);
 });
 
 test('interviewStage: a settled question takes one line, a question that waits is dashed', () => {
@@ -259,17 +277,34 @@ test('interviewStage: a settled question takes one line, a question that waits i
   assert.match(lines[0].textContent, /Q1Where do the pins live\?Per user/);
 });
 
-test('planFrame: the Thread tab leaves the ask bar its box alone; Sign-off shows the box under the last turns', () => {
-  const thread = dockOf(session(), { part: 'code', side: 'thread', iview: 'thread' });
-  const dock = all(thread).find((el) => el.tag === 'footer');
-  assert.equal(dock.attrs.get('data-only'), 'box');
-  assert.match(
-    item(planFrame(session(), { part: 'code', side: 'thread', iview: 'thread' }), 'side:thread').textContent,
-    /Thread/,
+test('planDock: the ask bar shows the last turns of the part over its box; Read the thread opens the History', () => {
+  const opened = [];
+  const s = session({
+    revisions: [
+      { n: 1, by: 'planner', what: 'Wrote the draft', costUsd: 0.4, parts: ['story'] },
+      { n: 2, by: 'planner', what: 'Estimated the impact', costUsd: 0.3, parts: ['code'] },
+    ],
+  });
+  const dock = dockOf(s, { part: 'code', historyOpen: () => opened.push('history') });
+  assert.equal(dock.tag, 'footer');
+  assert.equal(dock.attrs.get('data-part'), 'code');
+  assert.match(dock.textContent, /Architecture with the planner · 1 turn · \$0\.30/);
+  const turns = dock.children.findIndex((el) => el.tag === 'ol');
+  const box = dock.children.findIndex((el) => el.tag === 'form');
+  assert.ok(turns >= 0 && box > turns, 'the box sits under the last turns');
+  assert.match(dock.children[turns].textContent, /Estimated the impact/);
+  assert.doesNotMatch(dock.children[turns].textContent, /Wrote the draft/);
+  assert.ok(item(dock.children[box], 'ask'));
+  click(item(dock, 'read-thread'));
+  assert.deepEqual(opened, ['history']);
+  const quiet = dockOf(s, { part: 'interview' });
+  assert.match(quiet.textContent, /Questions with the planner · 0 turns/);
+  assert.equal(item(quiet, 'read-thread'), undefined);
+  assert.equal(
+    quiet.children.some((el) => el.tag === 'ol'),
+    false,
   );
-  const story = dockOf(session(), { part: 'interview', side: 'signoff', iview: 'thread' });
-  const storyDock = all(story).find((el) => el.tag === 'footer');
-  assert.equal(storyDock.attrs.has('data-only'), false);
+  assert.ok(item(quiet, 'ask'));
 });
 
 test('answerText: the screens a question settles read as their titles; other answers as they are', () => {
@@ -287,48 +322,31 @@ test('answerText: the screens a question settles read as their titles; other ans
   const text = interviewStage(s, {}).textContent;
   assert.match(text, /Home shelf, Edit pins/);
   assert.doesNotMatch(text, /"title"/);
-  const tickets = conversation(
-    { redraw() {}, state: { step: 'tickets', answers: {} } },
-    { ...s, state: 'done' },
-  ).textContent;
-  assert.match(tickets, /Home shelf, Edit pins/);
-  assert.doesNotMatch(tickets, /"title"/);
 });
 
-test('sendEffects: the open question settles, a question locked on it opens, nothing signed is taken back', () => {
-  assert.deepEqual(sendEffects(session()), []);
-  const s = session({ signoff: { story: true, code: true } });
-  s.decisions.push(
-    { id: 'last', question: 'Show the last run?', status: 'asking', recommended: 'Yes', after: [] },
-    { id: 'sort', question: 'Sort by name?', status: 'locked', after: ['last', 'storage'] },
-    { id: 'far', question: 'Pin teams?', status: 'locked', after: ['last', 'never'] },
-  );
-  const effects = sendEffects(s);
-  assert.deepEqual(effects[0], ['done', 'Q3 settles', 'as recommended: Yes']);
-  assert.deepEqual(effects[1], ['asking', 'Q4 opens', 'Sort by name?']);
-  assert.equal(effects.length, 3, 'a question that waits on another open one does not open');
-  assert.deepEqual(effects[2], [
-    'done',
-    'Nothing signed is taken back',
-    'Story and Code stay signed: an answer changes the Interview only',
-  ]);
-  assert.equal(sendEffects(s, 'No')[0][2], 'No');
-});
-
-test('planFrame: the Interview panel shows what the answer does and the spec, and no ticket before the gate', () => {
+test('planFrame: the Interview lists each question, its card takes the recommended answer, the Spec tab the outline, and no ticket before the gate', () => {
   const s = session();
   s.decisions.push({ id: 'last', question: 'Show the last run?', status: 'asking', recommended: 'Yes', after: [] });
-  const frame = planFrame(s, { part: 'interview', side: 'signoff', iview: 'thread' });
+  const frame = planFrame(s, { part: 'interview', iview: 'thread' });
   const text = frame.textContent;
-  assert.match(text, /If you send this answer/);
-  assert.match(text, /Q3 settles/);
-  assert.match(text, /The spec these answers build/);
+  assert.match(text, /Q1Where do the pins live\?Per user/);
+  assert.match(text, /Q3Show the last run\?/);
   assert.doesNotMatch(text, /Ticket preview|Spec draft/);
   assert.equal(
     all(frame).some((el) => el.tag === 'button' && el.textContent.startsWith('Drop')),
     false,
   );
-  assert.match(item(frame, 'side:signoff').textContent, /Answer/);
+  const tab = item(frame, 'tile:interview');
+  assert.equal(tab.attrs.get('aria-selected'), 'true');
+  assert.match(tab.textContent, /Questions1 open/);
+  const sent = [];
+  const { card } = planDock(s, { part: 'interview', ui: { state: {}, send: (one) => sent.push(one), other() {} } });
+  assert.match(card.textContent, /Q3Show the last run\?Recommended: Yes/);
+  click(all(card).find((el) => el.tag === 'button' && el.textContent.startsWith('Accept')));
+  assert.deepEqual(sent, [{ last: 'Yes' }]);
+  const spec = planFrame(s, { part: 'spec', ui: {} });
+  assert.match(item(spec, 'section').textContent, /Pins/);
+  assert.match(spec.textContent, /The text comes when the questions are settled\./);
 });
 
 test('rail: the state word of a row and of a sub row keeps one line and carries its whole text as its title', () => {

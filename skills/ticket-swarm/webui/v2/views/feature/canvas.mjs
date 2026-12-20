@@ -4,6 +4,8 @@ import { graphWidth, wholeGraph } from '../map/mini-graph.mjs';
 const MINI_BELOW = 0.7;
 const ZOOM = { min: 0.2, max: 2 };
 const PAD = 24;
+const TALLEST = 26;
+const GLIDE_MS = 450;
 
 const kept = new Map();
 
@@ -17,16 +19,64 @@ function fitZoom({ el, feature }) {
   return room > 0 ? Math.max(ZOOM.min, Math.min(1, room / width)) : 1;
 }
 
+const along = (room, size, middle) => {
+  if (size + 2 * PAD <= room) {
+    return Math.max(PAD, (room - size) / 2);
+  }
+  return Math.min(PAD, Math.max(room - size - PAD, room / 2 - middle));
+};
+
+export function openAt({ view, graph, node }) {
+  return {
+    x: along(view.width, graph.width, node?.x ?? 0),
+    y: along(view.height, graph.height, node?.y ?? 0),
+  };
+}
+
+const inside = (start, room, middle, size) => {
+  const least = PAD / 2 - (middle - size / 2);
+  const most = room - PAD / 2 - (middle + size / 2);
+  return least > most ? least : Math.min(most, Math.max(least, start));
+};
+
+export function bringIn(at, view, node) {
+  if (!node) {
+    return at;
+  }
+  return {
+    x: inside(at.x, view.width, node.x, node.width),
+    y: inside(at.y, view.height, node.y, node.height),
+  };
+}
+
+const middleOf = (el, scale) =>
+  el
+    ? {
+        x: (el.offsetLeft + el.offsetWidth / 2) * scale,
+        y: (el.offsetTop + el.offsetHeight / 2) * scale,
+        width: el.offsetWidth * scale,
+        height: el.offsetHeight * scale,
+      }
+    : null;
+
+function restAt(canvas, place, { zoom, view, graph, node }) {
+  const same = place.rest?.zoom === zoom && place.rest.width === view.width;
+  const at = bringIn(same ? place.rest : openAt({ view, graph, node }), view, node);
+  kept.set(canvas.feature.n, { ...place, rest: { ...at, zoom, width: view.width } });
+  return at;
+}
+
 function apply(canvas) {
-  const { el, stage, feature, node, seen, modelsFor } = canvas;
+  const { el, stage, feature, node, seen, modelsFor, small } = canvas;
   const place = kept.get(feature.n);
-  const zoom = place.zoom ?? fitZoom(canvas);
+  const fit = fitZoom(canvas);
+  const zoom = place.zoom ?? Math.max(fit, canvas.floor);
   const mini = zoom < MINI_BELOW;
   const mark = `${mini}|${seen}`;
   if (stage.dataset.seen !== mark) {
     stage.dataset.seen = mark;
     const held = stage.contains(document.activeElement) ? document.activeElement.dataset.n : null;
-    stage.replaceChildren(wholeGraph(feature, mini ? null : node, modelsFor));
+    stage.replaceChildren(wholeGraph(feature, mini ? null : node, modelsFor, small));
     if (held) {
       stage.querySelector(`:is(.mini, .node)[data-n="${held}"]`)?.focus({ preventScroll: true });
     }
@@ -35,9 +85,24 @@ function apply(canvas) {
   const scale = mini ? (zoom * graphWidth(feature.tickets, true)) / graphWidth(feature.tickets) : zoom;
   const width = numberOf(graph.style.width, 'rem') * rootPx() * scale;
   const height = numberOf(graph.style.height, 'rem') * rootPx() * scale;
-  const { x, y } = place.at ?? { x: Math.max(PAD, (el.clientWidth - width) / 2), y: PAD };
+  const tall = height + 2 * PAD;
+  const limit = canvas.fill ? el.clientHeight : canvas.floor > fit ? Math.min(tall, TALLEST * rootPx()) : tall;
+  if (!canvas.fill) {
+    el.style.minHeight = `${limit}px`;
+  }
+  const { x, y } =
+    place.at ??
+    (canvas.floor > 0
+      ? restAt(canvas, place, {
+          zoom,
+          view: { width: el.clientWidth, height: Math.max(limit, el.clientHeight) },
+          graph: { width, height },
+          node: middleOf(stage.querySelector('[aria-current="true"]'), scale),
+        })
+      : { x: Math.max(PAD, (el.clientWidth - width) / 2), y: PAD });
   canvas.now = { zoom, x, y };
-  el.style.minHeight = `${height + 2 * PAD}px`;
+  canvas.scale = scale;
+  el.dataset.cut = String(canvas.floor > fit);
   stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
 }
 
@@ -53,7 +118,7 @@ function zoomAt(canvas, event) {
 }
 
 function drag(canvas, down) {
-  if (down.button !== 0 || down.target.closest('a, button')) {
+  if (down.button !== 0 || down.target.closest('a, button, [role="button"]')) {
     return;
   }
   const { el } = canvas;
@@ -73,14 +138,68 @@ function drag(canvas, down) {
   el.addEventListener('lostpointercapture', end, { once: true });
 }
 
-export function graphCanvas() {
+function followFocus(canvas, card) {
+  if (canvas.floor === 0 || !card?.matches(':focus-visible')) {
+    return;
+  }
+  const { el, now, feature } = canvas;
+  const frame = el.getBoundingClientRect();
+  const box = card.getBoundingClientRect();
+  const node = {
+    x: box.left + box.width / 2 - frame.left - now.x,
+    y: box.top + box.height / 2 - frame.top - now.y,
+    width: box.width,
+    height: box.height,
+  };
+  const at = bringIn(now, { width: frame.width, height: frame.height }, node);
+  if (at.x !== now.x || at.y !== now.y) {
+    kept.set(feature.n, { ...kept.get(feature.n), zoom: now.zoom, at });
+    apply(canvas);
+  }
+}
+
+function glide({ stage }) {
+  stage.classList.add('gliding');
+  setTimeout(() => stage.classList.remove('gliding'), GLIDE_MS);
+}
+
+function showNode(canvas, n) {
+  const { el, stage, feature, floor } = canvas;
+  glide(canvas);
+  if (n === null) {
+    kept.set(feature.n, { zoom: null, at: null });
+    apply(canvas);
+    return;
+  }
+  const zoom = Math.max(canvas.now?.zoom ?? 0, floor);
+  kept.set(feature.n, { zoom, at: canvas.now ? { x: canvas.now.x, y: canvas.now.y } : null });
+  apply(canvas);
+  const node = middleOf(stage.querySelector(`:is(.mini, .node)[data-n="${n}"]`), canvas.scale);
+  if (node) {
+    kept.set(feature.n, { zoom, at: { x: el.clientWidth / 2 - node.x, y: el.clientHeight / 2 - node.y } });
+    apply(canvas);
+  }
+}
+
+export function graphCanvas({ floor = 0, wheel = false, fill = false } = {}) {
   const stage = h('div', { class: 'stage' });
   const el = h('div', { class: 'canvas' }, stage);
-  const canvas = { el, stage, feature: null, node: null, seen: '', now: null, modelsFor: null };
+  const canvas = {
+    el,
+    stage,
+    feature: null,
+    node: null,
+    seen: '',
+    now: null,
+    modelsFor: null,
+    small: null,
+    floor,
+    fill,
+  };
   el.addEventListener(
     'wheel',
     (event) => {
-      if (event.ctrlKey) {
+      if (wheel || event.ctrlKey) {
         event.preventDefault();
         zoomAt(canvas, event);
       }
@@ -88,8 +207,13 @@ export function graphCanvas() {
     { passive: false },
   );
   el.addEventListener('pointerdown', (event) => drag(canvas, event));
+  el.addEventListener('focusin', (event) => followFocus(canvas, event.target.closest('.node, .mini')));
   el.addEventListener('fit', () => {
     kept.set(canvas.feature.n, { zoom: null, at: null });
+    apply(canvas);
+  });
+  el.addEventListener('whole', () => {
+    kept.set(canvas.feature.n, { zoom: fitZoom(canvas), at: null });
     apply(canvas);
   });
   const resized = new ResizeObserver(() => {
@@ -100,12 +224,13 @@ export function graphCanvas() {
   resized.observe(el);
   return {
     el,
-    update(feature, node, seen, modelsFor) {
+    update(feature, node, seen, modelsFor, small = null) {
       if (!kept.has(feature.n)) {
         kept.set(feature.n, { zoom: null, at: null });
       }
-      Object.assign(canvas, { feature, node, seen, modelsFor });
+      Object.assign(canvas, { feature, node, seen, modelsFor, small });
       apply(canvas);
     },
+    show: (n) => showNode(canvas, n),
   };
 }

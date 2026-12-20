@@ -38,6 +38,7 @@ const ANY = 'Any CPU the runtime supports';
 const ANY_OS = 'Any system the runtime supports';
 const ANY_BROWSER = 'Any system with a web browser';
 const ASIDE = /^(?:docs?|examples?|tests?|fixtures?|vendor)\//u;
+const RUST_MAIN = /^src\/(?:main|bin\/[^/]+(?:\/main)?)\.rs$/u;
 const SERVED = /^[^/]+\/index\.html$|(?:^|\/)templates\/.+\.html$/u;
 const NATIVE_GUI = /\bfind_package\s*\(\s*Qt\d?\b|\bQt\d?::Widgets\b|\bgtk[+\d-]*\b|\bwxWidgets\b/iu;
 
@@ -98,7 +99,10 @@ function signsOf({ files, manifest, read }) {
     board: (top.has('platformio.ini') ? 'platformio.ini' : null) ?? first((f) => f.endsWith('.ino')),
     container: first((f) => isTop(f) && /^(?:Dockerfile|Containerfile|docker-compose\.ya?ml|compose\.ya?ml)$/u.test(f)),
     nodeBin: manifest?.bin ? 'package.json' : null,
-    rustBin: /^\[\[bin\]\]/mu.test(cargo) || files.includes('src/main.rs') ? 'Cargo.toml' : null,
+    rustBin:
+      top.has('Cargo.toml') && (/^\[\[bin\]\]/mu.test(cargo) || files.some((f) => RUST_MAIN.test(f)))
+        ? 'Cargo.toml'
+        : null,
     goMain: top.has('go.mod') ? first((f) => f === 'main.go' || /^cmd\/[^/]+\/main\.go$/u.test(f)) : null,
     pyScript:
       (/^\[project\.scripts\]/mu.test(pyproject) ? 'pyproject.toml' : null) ??

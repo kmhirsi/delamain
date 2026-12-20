@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { signOff, unsigned } from './webui-impact.mjs';
 import { compareRevisions, loadSession, patchSession, restore } from './webui-plan.mjs';
-import { isSigned, revise, revisionsFor, signedMap } from './webui-revisions.mjs';
+import { isSigned, revise, revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'revisions-'));
 
@@ -173,4 +173,17 @@ test('a whole restore brings the plan back as it was, sign-offs too', () => {
   assert.equal(back.impact.story.text, IMPACT.story.text);
   assert.equal(isSigned(back, 'story'), true);
   assert.equal(back.state, 'done');
+});
+
+test('staleOf names the parts that changed since the spec and tickets were drafted', () => {
+  const drafted = revise(plan(), { by: 'planner', what: 'Drafted', parts: ['draft'], drafted: true });
+  assert.equal(staleOf(drafted), null);
+  assert.equal(staleOf({ ...drafted, draft: null }), null);
+  const files = [{ ...IMPACT.files[0], delta: '+96' }];
+  const moved = revise({ ...drafted, impact: { ...IMPACT, files } }, { by: 'planner', what: 'Impact again' });
+  const stale = staleOf(moved);
+  assert.equal(stale.since, 1);
+  assert.deepEqual(stale.parts, ['code']);
+  assert.equal(stale.count, stale.lines.length);
+  assert.match(stale.lines[0], /^Architecture: /u);
 });

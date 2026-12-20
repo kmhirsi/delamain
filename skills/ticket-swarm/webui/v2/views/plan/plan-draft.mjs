@@ -1,10 +1,9 @@
 import { h } from '../../shell/dom.mjs';
-import { tierBadge, tierName, unitMark } from '../../shell/marks.mjs';
-import { pendingModel } from './plan-model.mjs';
-import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
-import { RUBRIC, TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
+import { tierBadge, unitMark } from '../../shell/marks.mjs';
+import { unitInBody } from './plan-ticket.mjs';
 import { openDecisions, unsignedLenses } from './plan-lenses.mjs';
-import { unapproved } from './plan-mockups.mjs';
+import { createWaits, unapproved } from './plan-mockups.mjs';
+import { markdown } from '../inspector/ticket-markdown.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 
 const count = (n) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
@@ -16,6 +15,18 @@ function blockers(tickets, ticket) {
 
 const warned = (ticket) =>
   (ticket.warnings ?? []).map((w) => h('small', { class: 'banner draft-warn', 'data-size': 'line' }, w.text));
+
+export function editNote(ticket) {
+  if (ticket.marks?.includes('edited')) {
+    return 'edited by you';
+  }
+  return ticket.marks?.includes('rewritten') ? 'rewritten by the planner' : null;
+}
+
+export const rewriteLine = ({ suggestion: found }) => {
+  const more = (found.added ?? []).length;
+  return more > 0 ? `The planner rewrote this ticket and adds ${count(more)}.` : 'The planner rewrote this ticket.';
+};
 
 export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
   if (!ticket.suggestion) {
@@ -31,13 +42,29 @@ export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
     return el;
   };
   const next = ticket.suggestion.ticket;
+  const added = ticket.suggestion.added ?? [];
+  const more =
+    added.length > 0 ? `Keep also adds ${count(added.length)}: ${added.map((t) => t.title).join(', ')}` : null;
+  const acts = h('div', { class: 'plan-actions' }, button('Keep', 'keep'), button('Discard', 'discard'));
+  if (full) {
+    return h(
+      'div',
+      { class: 'draft-suggestion' },
+      h('p', { class: 'banner', 'data-size': 'line', 'data-item': `adds${mark}` }, rewriteLine(ticket), acts),
+      h('h3', {}, next.title),
+      markdown(next.body),
+      ...added.flatMap((t) => [
+        h('h3', {}, h('span', { class: 'chip', 'data-tone': 'green' }, 'new'), ' ', t.title),
+        markdown(t.body),
+      ]),
+    );
+  }
   return h(
     'div',
     { class: 'draft-suggestion' },
     h('small', {}, 'suggested rewrite'),
-    full ? h('p', {}, h('b', {}, next.title)) : null,
-    full ? h('p', { class: 'draft-text' }, next.body) : null,
-    h('div', { class: 'plan-actions' }, button('Keep', 'keep'), button('Discard', 'discard')),
+    more ? h('p', { class: 'draft-adds', 'data-item': `adds${mark}` }, more) : null,
+    acts,
   );
 }
 
@@ -52,7 +79,7 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
     unitMark(ticket.unit ?? unitInBody(ticket.body)),
     status ? h('small', { class: 'draft-status' }, status) : null,
     ticket.why ? h('small', {}, ticket.why) : null,
-    ticket.marks?.includes('edited') ? h('small', { class: 'draft-edited' }, 'edited by you') : null,
+    editNote(ticket) ? h('small', { class: 'draft-edited' }, editNote(ticket)) : null,
     ticket.marks?.includes('rewriting') ? h('small', { class: 'draft-rewriting' }, 'rewriting') : null,
     pending ?? (ticket.suggestion ? h('small', { class: 'draft-suggestion' }, 'suggested rewrite') : null),
     blockers(tickets, ticket),
@@ -60,7 +87,7 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
   );
 }
 
-function estimateLine(estimate) {
+export function estimateLine(estimate) {
   const text = estimate
     ? `Estimate: $${estimate.costUsd.toFixed(2)} and ${estimate.rounds.toFixed(1)} rounds, from similar tickets.`
     : 'Estimate: no data.';
@@ -117,7 +144,7 @@ function createButton(ui, session) {
   const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
   const total = draft?.tickets.length ? draft.tickets.length + keptMapTickets(session).length : 0;
   const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
-  const waiting = unapproved(session).length > 0 || unsignedLenses(session).length > 0;
+  const waiting = createWaits(session).length > 0;
   const disabled = open || total === 0 || ui.state.publishing || waiting;
   const create = h(
     'button',
@@ -128,7 +155,7 @@ function createButton(ui, session) {
   return create;
 }
 
-function withoutButton(ui, session) {
+export function withoutButton(ui, session) {
   const waiting = unapproved(session).length > 0 || unsignedLenses(session).includes('ui');
   if (session.published || (session.screens ?? []).length === 0 || !waiting) {
     return null;
@@ -150,7 +177,7 @@ function withoutButton(ui, session) {
   return el;
 }
 
-function delegateButton(ui, { published }) {
+export function delegateButton(ui, { published }) {
   const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
   const props = { type: 'button', class: published?.complete ? 'primary' : null, 'data-item': 'delegate' };
   const el = h('button', { ...props, disabled: !ready }, 'Delegate');
@@ -175,7 +202,7 @@ function openWarnings(ui, session) {
   return [shown, all];
 }
 
-function actions(ui, session) {
+export function createActions(ui, session) {
   const done = session.published?.complete;
   return h(
     'div',
@@ -188,7 +215,19 @@ function actions(ui, session) {
   );
 }
 
-function partial({ published }) {
+export function waitLine(session) {
+  const waits = session.published || !session.draft?.tickets.length ? [] : createWaits(session);
+  return waits.length > 0
+    ? h(
+        'p',
+        { class: 'plan-note draft-waits', 'data-item': 'create-waits' },
+        h('b', {}, 'Create waits for '),
+        `${waits.join(', ')}.`,
+      )
+    : null;
+}
+
+export function partial({ published }) {
   if (!published || published.complete) {
     return null;
   }
@@ -250,14 +289,21 @@ const parentRow = ({ draft, published }, status) =>
     status ? h('small', { class: 'draft-status' }, status) : null,
   );
 
-export function preview(ui, session, selected = null) {
+function listOf(ui, session, { selected, status, first, graphed }) {
+  if (graphed) {
+    return null;
+  }
+  const items = session.draft.tickets.map((t) => choice(ui, session, t, { selected, status }));
+  return h('ul', { class: 'draft-list' }, first, ...items);
+}
+
+export function preview(ui, session, selected = null, graphed = false) {
   const { draft, estimate, published } = session;
   const done = Boolean(published?.complete);
   const started = done && ui.state.started.has(published.parent);
   const status = done && !started ? 'Todo' : null;
   const none = draft?.dropped?.length ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
   const empty = h('p', { class: 'empty plan-note', 'data-size': 'line' }, none);
-  const items = (draft?.tickets ?? []).map((t) => choice(ui, session, t, { selected, status }));
   const first = done ? parentRow(session, status) : null;
   const note = started ? 'The swarm start is sent.' : 'On the board. The swarm has not started.';
   return h(
@@ -265,107 +311,13 @@ export function preview(ui, session, selected = null) {
     { class: 'plan-tickets' },
     h('h2', {}, done ? 'On the board' : 'Ticket preview'),
     done ? h('p', { class: 'plan-note', role: 'status' }, note) : null,
-    draft?.tickets.length ? h('ul', { class: 'draft-list' }, first, ...items) : empty,
+    draft?.tickets.length ? listOf(ui, session, { selected, status, first, graphed }) : empty,
     draft?.tickets.length ? estimateLine(estimate ?? null) : null,
     ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
     mapList(ui, session),
     droppedList(ui, session),
     ui.state.publishing ? null : partial(session),
-    actions(ui, session),
+    waitLine(session),
+    createActions(ui, session),
   );
-}
-
-function quickConfirm(ui) {
-  const { title, body, model, unit } = ui.state.quick;
-  const lines = (ui.state.quickWarnings ?? []).map((w) =>
-    h('p', { class: 'banner draft-warn', 'data-size': 'line' }, w.text),
-  );
-  ask(
-    'Create this ticket?',
-    [
-      h('p', {}, h('b', {}, title)),
-      h('p', { class: 'draft-text' }, body),
-      h('p', {}, `Planned model: ${tierName(model)}`),
-      unit ? h('p', {}, `Unit: ${unit}`) : null,
-      ...lines,
-    ],
-    { label: 'Create ticket', submit: () => void ui.quick() },
-  );
-}
-
-const quickWarned = (warnings) =>
-  warnings.length > 0
-    ? h(
-        'ul',
-        { class: 'quick-warnings', 'aria-label': 'Warnings' },
-        ...warnings.map((w) => h('li', { class: 'banner draft-warn', 'data-size': 'line' }, w.text)),
-      )
-    : null;
-
-function bound({ quick }, name, control) {
-  control.value = quick[name];
-  control.addEventListener('input', () => {
-    quick[name] = control.value;
-  });
-  return control;
-}
-
-function markPending(select, { pending }) {
-  select.dataset.pending = pending ? 'true' : 'false';
-  select.setAttribute('aria-busy', String(pending));
-}
-
-export function quickForm(ui) {
-  const { state } = ui;
-  const title = h('input', { id: 'quick-title', 'data-item': 'quick-title', maxlength: 250, required: true });
-  const text = h('textarea', { id: 'quick-body', 'data-item': 'quick-body', rows: 5, maxlength: 20_000 });
-  const model = h(
-    'select',
-    { id: 'quick-model', 'data-item': 'quick-model' },
-    ...TICKET_MODELS.map((m) => h('option', { value: m }, tierName(m))),
-  );
-  title.addEventListener('input', () => ui.warnQuick());
-  text.addEventListener('input', () => ui.warnQuick());
-  model.addEventListener('change', () => {
-    state.modelState = pendingModel(state.modelState, model.value);
-    state.modelError = '';
-    markPending(model, state.modelState);
-    ui.warnQuick();
-  });
-  markPending(model, state.modelState);
-  const fields = h(
-    'div',
-    { class: 'quick-fields' },
-    h('label', { for: 'quick-title' }, 'Title'),
-    bound(state, 'title', title),
-    h('label', { for: 'quick-body' }, 'Text'),
-    bound(state, 'body', text),
-    quickWarned(state.quickWarnings ?? []),
-    h('label', { for: 'quick-model' }, 'Planned model'),
-    bound(state, 'model', model),
-    state.modelError ? h('p', { class: 'edit-error', role: 'alert' }, state.modelError) : null,
-    unitPicker(pipelineUnits(ui.redraw), state.quick.unit, { item: 'quick-unit' }, (unit) => {
-      state.quick.unit = unit;
-      ui.warnQuick();
-    }),
-    h(
-      'button',
-      { type: 'submit', class: 'primary', 'data-item': 'quick', disabled: state.publishing },
-      'Create ticket',
-    ),
-  );
-  const rubric = h(
-    'dl',
-    { class: 'rubric', 'aria-label': 'Which planned model' },
-    ...RUBRIC.flatMap(([name, when]) => [h('dt', {}, tierName(name)), h('dd', {}, when)]),
-  );
-  const form = h('form', { class: 'plan-quick' }, fields, rubric);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (state.quick.title.trim() && !state.publishing) {
-      quickConfirm(ui);
-    }
-  });
-  const made = state.quickMade ? h('p', { class: 'plan-note', role: 'status' }, state.quickMade) : null;
-  return h('section', { class: 'plan-saved' }, h('h2', {}, 'Quick ticket'), form, made);
 }

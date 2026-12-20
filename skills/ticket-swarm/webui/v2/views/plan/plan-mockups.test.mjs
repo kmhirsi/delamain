@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mockupCard, stateOf, undrawnBar, weightOf } from './plan-mockups.mjs';
+import { createWaits, mockupCard, stateOf, undrawnBar, weightOf } from './plan-mockups.mjs';
 
 class El {
   constructor(tag) {
@@ -107,4 +107,23 @@ test('a card whose image fails to load shows a note in its place, not a broken i
   img.handlers.error();
   assert.match(replaced.textContent, /No preview image was rendered/u);
   assert.match(replaced.attrs.get('class'), /no-png/u);
+});
+
+test('Create names what it waits for, the mockup checks included', () => {
+  const words = createWaits({
+    state: 'thinking',
+    decisions: [{ id: 'D1', status: 'open' }],
+    mockups: [
+      { screen: 'a', checking: true },
+      { screen: 'b', checksMissing: true },
+    ],
+  });
+  for (const said of [
+    'the planner is writing',
+    '1 question to answer',
+    'checks being written for 1 mockup',
+    'checks missing on 1 mockup',
+  ]) {
+    assert.ok(words.includes(said), `${said}: ${words.join(', ')}`);
+  }
 });

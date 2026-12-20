@@ -10,6 +10,7 @@ import {
   componentScreens,
   listMockups,
   mockupErrors,
+  mockupFile,
   saveMockup,
   screensFor,
   screensOf,
@@ -289,4 +290,60 @@ test('designMessage asks for a screen, or for a component alone in its states an
   assert.doesNotMatch(drawn, /SCREEN:/u);
   const [extended] = componentScreens({ components: [{ name: 'Chips', change: 'extend' }] });
   assert.match(designMessage({ screen: extended }), /draw it as it is today, then the new states/u);
+});
+
+test('designMessage gives each state its own titled figure, and names the forms it is drawn in', () => {
+  const [part] = componentScreens({ components: [{ name: 'Chips', change: 'new' }] });
+  assert.match(designMessage({ screen: part }), /its own `<figure>`.*No two figures on the sheet share a title/su);
+  const forms = {
+    devices: ['Browser'],
+    os: ['Linux', 'Windows'],
+    forms: [
+      { id: 'desktop-dark', label: 'Desktop, dark', width: 1440, theme: 'dark', main: true },
+      { id: 'phone-light', label: 'Phone, light', width: 390, theme: 'light' },
+    ],
+  };
+  const message = designMessage({ screen: { id: 'map', title: 'Map', width: 1440 }, ask: 'Make it calmer', forms });
+  assert.match(message, /THE APP RUNS ON: Browser, on Linux and Windows./u);
+  assert.match(message, /Desktop, dark \(1440 wide\); Phone, light \(390 wide\)/u);
+  assert.ok(message.indexOf('THE APP RUNS ON') < message.indexOf('Make it calmer'), 'the forms come before the ask');
+  assert.doesNotMatch(designMessage({ screen: { id: 'map', title: 'Map' } }), /THE APP RUNS ON/u);
+});
+
+test('saveMockup draws each extra form beside the main one, and mockupFile serves it', async () => {
+  const home = tmp();
+  const seen = [];
+  const drawEach = async (htmlPath, pngPath, opts) => {
+    seen.push([path.basename(pngPath), opts.width, opts.theme]);
+    if (opts.width === 390 && opts.theme === 'light') {
+      throw new Error('no browser');
+    }
+    writeFileSync(pngPath, 'PNG');
+  };
+  const forms = [
+    { id: 'desktop-dark', width: 1440, theme: 'dark', main: true },
+    { id: 'desktop-light', width: 1440, theme: 'light' },
+    { id: 'phone-dark', width: 390, theme: 'dark' },
+    { id: 'phone-light', width: 390, theme: 'light' },
+  ];
+  const saved = await saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: drawEach, forms });
+  assert.deepEqual(seen.map(([name]) => name).toSorted(), [
+    'v1.desktop-light.png',
+    'v1.phone-dark.png',
+    'v1.phone-light.png',
+    'v1.png',
+  ]);
+  assert.deepEqual(
+    saved.forms.map((f) => f.id),
+    ['desktop-dark', 'desktop-light', 'phone-dark'],
+    'a form that failed to draw is left out',
+  );
+  assert.equal(
+    path.basename(mockupFile({ home, id: 's1', screen: 'board', v: 1, kind: 'png', form: 'phone-dark' })),
+    'v1.phone-dark.png',
+  );
+  assert.equal(mockupFile({ home, id: 's1', screen: 'board', v: 1, kind: 'png', form: 'phone-light' }), null);
+  assert.equal(mockupFile({ home, id: 's1', screen: 'board', v: 1, kind: 'png', form: '../x' }), saved.png);
+  const one = await saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render, forms: forms.slice(0, 1) });
+  assert.equal(one.forms, undefined);
 });

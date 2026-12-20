@@ -15,21 +15,22 @@ export default {
     {
       id: 'index',
       action: 'The owner opens Plan',
-      caption: 'Plan: a new session, a quick ticket, and the sessions of the repo.',
-      anchors: { idea: '#plan-idea', start: '[data-item="start"]', quick: '#quick-title', saved },
+      caption: 'Plan: one box for the idea, a link to write one ticket by hand, and the plans still open.',
+      anchors: { idea: '#plan-idea', start: '[data-item="start"]', quick: '[data-item="quick-open"]', saved },
       notes: [
         { on: 'idea', text: 'The idea of a new feature.' },
         { on: 'start', text: 'Starts a plan session with an agent.' },
-        { on: 'quick', text: 'One ticket with no session: a title and a text.' },
-        { on: 'saved', text: 'A session can be left and opened again: its answers and its cost stay.' },
+        { on: 'quick', text: 'One ticket with no plan session: a title and a text.' },
+        { on: 'saved', text: 'A plan can be left and opened again: its answers and its cost stay.' },
       ],
     },
     {
       id: 'quick',
-      place: { id: 'quick', name: 'Quick ticket', in: 'plan' },
+      place: { id: 'quick', name: 'Write one ticket', in: 'plan' },
       action: 'writes a quick ticket',
-      trigger: '#quick-title',
+      trigger: '[data-item="quick-open"]',
       go: async ({ tap, type }) => {
+        await tap('[data-item="quick-open"]');
         await tap('#quick-title');
         await type('#quick-title', 'Fix the typo in the empty state');
         await type('#quick-body', 'The empty state of the Notes page says "No note yets".');
@@ -46,12 +47,9 @@ export default {
       id: 'model',
       action: 'picks the planned model',
       trigger: '#quick-model',
-      go: async ({ tap, page }) => {
-        await tap('#quick-model');
-        await page.selectOption('#quick-model', 'Tier 3');
-      },
+      go: ({ tap }) => tap('#quick-model label:has(input[value="Tier 3"])'),
       clip: true,
-      caption: 'The planned model of the ticket: the first one that tries it.',
+      caption: 'How hard the ticket is: four cards, one per tier. The tier picks the first model that tries it.',
     },
     {
       id: 'unit',
@@ -122,10 +120,10 @@ export default {
         target: '[data-item="change-target"]',
       },
       notes: [
-        { on: 'toggle', text: 'The middle column: the design tree, or the ticket that is open.' },
+        { on: 'toggle', text: 'The design tree of the session, or the tickets of the draft.' },
         { on: 'ticket', text: 'Edit the ticket by hand.' },
         { on: 'drop', text: 'Take the ticket out of the draft.' },
-        { on: 'preview', text: 'The tickets of the draft. A click opens one.' },
+        { on: 'preview', text: 'The tickets drawn as the run will build them. A click opens one.' },
         { on: 'create', text: 'Writes the feature and its tickets to GitHub and the board.' },
         { on: 'delegate', text: 'Creates the tickets and hands the feature to an orchestrator at once.' },
         { on: 'target', text: 'What a change request is about: the whole draft, or the open ticket.' },

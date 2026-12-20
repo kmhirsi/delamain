@@ -30,7 +30,8 @@ function marked(session, raw, mark) {
   const entry = entryOf(session, raw.id);
   const ticket = edited(session, raw);
   const rewriting = session.state === 'thinking' && (session.rewriting ?? []).includes(raw.id);
-  const marks = [...(entry.edit ? ['edited'] : []), ...(rewriting ? ['rewriting'] : []), ...(mark ? [mark] : [])];
+  const by = entry.by === 'planner' ? 'rewritten' : 'edited';
+  const marks = [...(entry.edit ? [by] : []), ...(rewriting ? ['rewriting'] : []), ...(mark ? [mark] : [])];
   const blockedBy = (ticket.blockedBy ?? []).filter((id) => !isDropped(session, id));
   return { ...ticket, blockedBy, marks, againstSpec: entry.edit ? against(session, raw, ticket) : [] };
 }
@@ -139,25 +140,58 @@ function suggested(session, raw) {
   return edit;
 }
 
+function withAdded(session, raw) {
+  const known = new Set(session.draft.tickets.map((t) => t.id));
+  const added = (raw.suggestion.added ?? []).filter((t) => !known.has(t.id));
+  const ids = new Set([...known, ...added.map((t) => t.id)]);
+  const fresh = added.map((t) =>
+    Object.assign({}, t, { blockedBy: t.blockedBy.filter((id) => id !== t.id && ids.has(id)) }),
+  );
+  const tickets = session.draft.tickets.flatMap((t) => (t.id === raw.id ? [t, ...fresh] : [t]));
+  return { next: { ...session, draft: { ...session.draft, tickets } }, fresh };
+}
+
+function waitingEdits(session, raw) {
+  const ids = new Set(session.draft.tickets.map((t) => t.id));
+  return Object.entries(raw.suggestion.waiting ?? {})
+    .filter(([id]) => ids.has(id) && !isDropped(session, id))
+    .map(([id, blockedBy]) => {
+      const value = blockedBy.filter((by) => by !== id && ids.has(by) && !isDropped(session, by));
+      const ticket = session.draft.tickets.find((t) => t.id === id);
+      return [id, byPlanner(session, withEdit(session, ticket, { blockedBy: value }), id)];
+    });
+}
+
+function byPlanner(session, entry, id) {
+  return entryOf(session, id).edit && entryOf(session, id).by !== 'planner' ? entry : { ...entry, by: 'planner' };
+}
+
+function kept(session, raw) {
+  const { next, fresh } = withAdded(session, raw);
+  const edit = suggested(next, raw);
+  const waiting = waitingEdits(next, raw);
+  const own = Object.keys(edit).length > 0 ? [[raw.id, byPlanner(session, withEdit(next, raw, edit), raw.id)]] : [];
+  const edits = { ...session.edits, ...Object.fromEntries([...waiting, ...own]) };
+  const moved = [...(edit.blockedBy ? [raw.id] : []), ...fresh.map((t) => t.id), ...waiting.map(([id]) => id)];
+  for (const id of moved) {
+    noLoop({ ...next, edits }, id);
+  }
+  return { edits, tickets: next.draft.tickets };
+}
+
 function settle(session, raw, keep) {
   if (!raw.suggestion) {
     throw new PlanError(400, `Ticket ${raw.id} has no suggestion.`);
   }
-  const edit = keep ? suggested(session, raw) : {};
-  const edits =
-    Object.keys(edit).length > 0 ? { ...session.edits, [raw.id]: withEdit(session, raw, edit) } : session.edits;
-  const tickets = session.draft.tickets.map((t) => {
+  const { edits, tickets } = keep ? kept(session, raw) : { edits: session.edits, tickets: session.draft.tickets };
+  const settled = tickets.map((t) => {
     if (t.id !== raw.id) {
       return t;
     }
     const { suggestion: _done, ...rest } = t;
     return rest;
   });
-  const draft = { ...session.draft, tickets };
-  if (edit.blockedBy) {
-    noLoop({ ...session, draft, edits }, raw.id);
-  }
-  return { edits, draft, changed: [] };
+  return { edits, draft: { ...session.draft, tickets: settled }, changed: [] };
 }
 
 export function changeDraft(session, { ticket, edit, drop, undo, keep, discard }) {
@@ -173,7 +207,9 @@ export function changeDraft(session, { ticket, edit, drop, undo, keep, discard }
     return settle(session, raw, keep === true);
   }
   const entry =
-    edit === undefined ? { ...entryOf(session, raw.id), dropped: drop === true } : withEdit(session, raw, edit);
+    edit === undefined
+      ? { ...entryOf(session, raw.id), dropped: drop === true }
+      : { ...withEdit(session, raw, edit), by: undefined };
   const edits = { ...session.edits, [raw.id]: entry };
   const next = { ...session, edits };
   if (undo === true || (edit !== undefined && Object.hasOwn(edit, 'blockedBy'))) {

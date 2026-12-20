@@ -6,11 +6,27 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { assetCard, colourFixes, screenFacts, swipe, uiFocus, uiHead, uiKind, uiStage, versionState } =
-  await import('./plan-ui.mjs');
+const {
+  assetCard,
+  checksNote,
+  colourFixes,
+  screenFacts,
+  swipe,
+  uiFocus,
+  uiHead,
+  uiKind,
+  uiStage,
+  unlikeBar,
+  versionState,
+} = await import('./plan-ui.mjs');
 const { planDock, planFrame } = await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
 const { nextThings, subRows } = await import('./plan-rail.mjs');
+const { frameHead } = await import('./plan-shell.mjs');
+
+const blank = { querySelector: () => null, querySelectorAll: () => [], body: { children: [] } };
+const shot = { width: 1440, height: 900, doc: blank, cuts: [] };
+const made = [];
 
 class El {
   constructor(tag) {
@@ -38,15 +54,54 @@ class El {
     this.on[name] = fn;
   }
   focus() {}
+  remove() {}
+  get naturalWidth() {
+    return shot.width;
+  }
+  get naturalHeight() {
+    return shot.height;
+  }
+  get contentDocument() {
+    return shot.doc;
+  }
+  getContext() {
+    return {
+      drawImage: (...args) => shot.cuts.push(args.slice(1, 5)),
+      getImageData: () => ({ data: [10, 20, 30] }),
+    };
+  }
+  toBlob(done) {
+    done(new Blob([this.tag]));
+  }
+  get dataset() {
+    return Object.fromEntries(
+      [...this.attrs]
+        .filter(([name]) => name.startsWith('data-'))
+        .map(([name, value]) => [name.slice(5).replace(/-(\w)/g, (_, c) => c.toUpperCase()), value]),
+    );
+  }
+  querySelectorAll(selector) {
+    const name = selector.slice(1);
+    return all(this)
+      .slice(1)
+      .filter((one) => (one.attrs.get('class') ?? '').split(' ').includes(name));
+  }
   get textContent() {
     return this.children.map((c) => (c instanceof El ? c.textContent : String(c))).join('');
   }
 }
 
+const make = (tag) => {
+  const el = new El(tag);
+  made.push(el);
+  return el;
+};
+
 globalThis.document = {
-  createElement: (tag) => new El(tag),
-  createElementNS: (_ns, tag) => new El(tag),
+  createElement: make,
+  createElementNS: (_ns, tag) => make(tag),
   documentElement: new El('html'),
+  body: new El('body'),
   visibilityState: 'hidden',
   addEventListener() {},
 };
@@ -63,6 +118,15 @@ const items = (el) =>
     .filter(Boolean);
 const flat = (kids) => kids.filter(Boolean).flatMap((k) => (k instanceof El ? all(k) : []));
 const click = (el) => el.on.click?.({ preventDefault() {} });
+const loaded = async () => {
+  for (const one of made.splice(0)) {
+    one.on.load?.();
+  }
+  await new Promise((done) => {
+    setImmediate(done);
+  });
+};
+const classed = (el, name) => all(el).find((one) => one.attrs.get('class') === name);
 
 const versions = (...parents) => parents.map((parent, i) => ({ version: i + 1, parent }));
 
@@ -177,29 +241,58 @@ test('uiHead: the stepper, Approve v3 instead once v2 is approved, and the caret
   );
 });
 
-test('uiHead: the approved version shown hands the head to the sign-off; a first version reads Approve v1', () => {
+test("uiHead: the approved version shown hands the head to the sign-off; a first version reads Approve v1; Draw is the head bar's", () => {
   assert.equal(uiHead(session(), { shown: { home: 2 } }).sign, true);
   const first = session();
   first.mockups[0] = { screen: 'home', versions: versions(0) };
   const right = flat(uiHead(first, {}).right);
   assert.match(right.find((el) => el.attrs.get('data-item') === 'approve:home:1').textContent, /^.*Approve v1$/);
-  const none = session();
+  const none = session({ choices: { d1: 'left' } });
   none.mockups[0] = { screen: 'home', versions: [] };
-  assert.ok(flat(uiHead(none, {}).right).some((el) => el.attrs.get('data-item') === 'draw:home'));
+  const undrawn = flat(uiHead(none, {}).right);
+  assert.deepEqual(undrawn.map((el) => el.attrs.get('data-item')).filter(Boolean), []);
+  assert.match(undrawn.map((el) => el.textContent).join(' '), /to draw/);
+  const drawn = [];
+  const draw = item(frameHead(none, { drawUndrawn: () => drawn.push('all') }, 'ui'), 'draw-undrawn');
+  assert.equal(draw.textContent, 'Draw 2 mockups');
+  click(draw);
+  assert.deepEqual(drawn, ['all']);
 });
 
-test('uiStage Screens: the mockup shown big with how it came, Compare with its parent, checks once approved', () => {
+test('uiStage Screens: the page of the screen shows its picture and state, Compare with another version, and Approve until approved', async () => {
+  shot.doc = blank;
   const calls = [];
-  const stage = uiStage(session(), { id: 'shelf', compareTo: (...a) => calls.push(a) });
-  const img = all(stage).find((el) => el.attrs.get('class') === 'pu-png');
-  assert.equal(img.attrs.get('src'), '/plan/mockup.png?id=shelf&screen=home&v=3');
-  assert.match(stage.textContent, /v3 drawn from v2 · \$0\.12 · your ask: “Make the shelf denser”/);
+  const fx = {
+    id: 'shelf',
+    focusScreen: 'home',
+    compareTo: (...a) => calls.push(['compare', ...a]),
+    approve: (...a) => calls.push(['approve', ...a]),
+  };
+  const stage = uiStage(session(), fx);
+  assert.equal(item(stage, 'row:home').attrs.get('aria-pressed'), 'true');
+  assert.equal(item(stage, 'row:home').attrs.get('title'), 'Home with the shelf: to approve');
+  assert.equal(classed(stage, 'pg-screen').attrs.get('aria-label'), 'Home with the shelf: to approve');
   const compare = item(stage, 'compare');
-  assert.equal(compare.textContent, 'Compare with v2, the approved one');
+  assert.equal(compare.textContent, 'Compare with v2');
   click(compare);
-  assert.deepEqual(calls, [['home', 2]]);
-  assert.equal(item(stage, 'save-checks'), undefined);
-  assert.ok(item(uiStage(session(), { shown: { home: 2 } }), 'save-checks'));
+  click(item(stage, 'approve:home:3'));
+  assert.deepEqual(calls, [
+    ['compare', 'home', 2],
+    ['approve', 'home', 3],
+  ]);
+  await loaded();
+  const picture = item(stage, 'picture:home:0');
+  assert.equal(picture.attrs.get('title'), 'Home with the shelf');
+  assert.equal(
+    all(picture)
+      .find((el) => el.tag === 'img')
+      .attrs.get('src'),
+    '/plan/mockup.png?id=shelf&screen=home&v=3',
+  );
+  const approved = uiStage(session(), { ...fx, shown: { home: 2 } });
+  assert.equal(classed(approved, 'pg-screen').attrs.get('aria-label'), 'Home with the shelf: approved');
+  assert.equal(item(approved, 'approve:home:2'), undefined);
+  assert.equal(item(approved, 'compare').textContent, 'Compare with v3');
 });
 
 test('uiStage Screens: Compare draws a swipe of the two versions with a slider and a pick of the other version', () => {
@@ -242,41 +335,86 @@ test('swipe: the bar is a slider that moves with the arrows, Page keys, Home and
   assert.deepEqual(kept.slice(-2), [25, 50]);
 });
 
-test('uiStage Components: each component drawn alone with its version and its approval, then the checked tiles', () => {
-  const s = session();
+test('uiStage Components: each component has its row and its page with its version and its approval, then the checked tiles', () => {
+  const s = session({ id: 'comps' });
   s.mockups[2] = { screen: 'card', versions: versions(0, 1), approved: 1 };
   const calls = [];
-  const stage = uiStage(s, { sub: 'components', id: 'shelf', approve: (...a) => calls.push(a) });
-  const card = all(stage).find((el) => el.attrs.get('class') === 'pu-comp');
-  assert.equal(card.attrs.get('aria-current'), 'true');
-  assert.match(card.textContent, /Pin card/);
-  assert.match(card.textContent, /v1 approved/);
-  assert.match(card.textContent, /to approve/);
+  const fx = { id: 'comps', focusScreen: 'card', approve: (...a) => calls.push(a) };
+  const stage = uiStage(s, fx);
+  const group = all(stage).find((el) => el.tag === 'section' && el.attrs.get('aria-label') === 'Components');
+  assert.deepEqual(items(group), ['row:card']);
+  assert.equal(item(stage, 'row:card').attrs.get('aria-pressed'), 'true');
+  const page = classed(stage, 'pg-screen');
+  assert.equal(page.attrs.get('aria-label'), 'Pin card: to approve');
+  assert.match(page.textContent, /^Pin cardto approve/);
   click(item(stage, 'approve:card:2'));
   assert.deepEqual(calls, [['card', 2]]);
-  assert.match(stage.textContent, /Checked against the UI view/);
+  const older = uiStage(s, { ...fx, shown: { card: 1 } });
+  assert.equal(classed(older, 'pg-screen').attrs.get('aria-label'), 'Pin card: approved');
+  assert.equal(item(older, 'approve:card:1'), undefined);
+  const checked = uiStage(s, { ...fx, sub: 'checked' });
+  assert.equal(item(checked, 'row:checked').attrs.get('aria-pressed'), 'true');
+  const tiles = classed(checked, 'pu-checked');
+  assert.match(tiles.textContent, /PinCard/);
+  assert.match(classed(checked, 'pc-page pg').textContent, /^Components it uses/);
 });
 
-const fit = (stage) => all(stage).find((el) => el.tag === 'img' && el.attrs.get('class') === 'pu-png');
-
-test('uiStage Components: a cropped PNG shows whole as its sheet; an older one, the width of a page, as before', () => {
-  const s = session({ mockupVersions: { card: { 2: { parent: 1, restored: false, cropped: true } } } });
+test('uiStage Components: a cropped PNG is cut from the corner of its sheet; an older one, from the corner of the page', async () => {
+  const sheet = { getBoundingClientRect: () => ({ left: 100, top: 60, width: 400, height: 300 }) };
+  const caption = {
+    textContent: 'Pin card hover',
+    querySelector: () => ({ textContent: 'Pin card' }),
+    getBoundingClientRect: () => ({ top: 190, bottom: 210 }),
+  };
+  const figure = {
+    getBoundingClientRect: () => ({ left: 120, top: 80, width: 200, height: 100, bottom: 180 }),
+    querySelector: () => caption,
+    closest: () => null,
+  };
+  const doc = { querySelector: () => sheet, querySelectorAll: () => [figure], body: { children: [sheet] } };
+  await loaded();
+  Object.assign(shot, { width: 480, height: 400, doc, cuts: [] });
+  const s = session({ id: 'crop', mockupVersions: { card: { 2: { parent: 1, restored: false, cropped: true } } } });
   s.mockups[2] = { screen: 'card', versions: versions(0, 1), approved: 2 };
-  assert.equal(fit(uiStage(s, { sub: 'components', id: 'shelf' })).attrs.get('data-fit'), 'sheet');
-  s.mockups[2] = { screen: 'card', versions: versions(0, 1), approved: 1 };
-  assert.equal(fit(uiStage(s, { sub: 'components', id: 'shelf' })).attrs.get('data-fit'), undefined);
+  const cropped = uiStage(s, { id: 'crop', focusScreen: 'card' });
+  await loaded();
+  const older = uiStage(s, { id: 'crop', focusScreen: 'card', shown: { card: 1 } });
+  await loaded();
+  Object.assign(shot, { width: 1440, height: 900, doc: blank });
+  assert.deepEqual(shot.cuts, [
+    [36, 36, 200, 110],
+    [120, 80, 200, 110],
+  ]);
+  for (const stage of [cropped, older]) {
+    const picture = item(stage, 'picture:card:0');
+    assert.equal(picture.textContent, 'Pin card');
+    assert.equal(picture.attrs.get('title'), 'hover');
+    assert.equal(classed(picture, 'pg-thumb').attrs.get('style'), 'background: rgb(10 20 30)');
+    assert.match(
+      all(picture)
+        .find((el) => el.tag === 'img')
+        .attrs.get('src'),
+      /^blob:/,
+    );
+  }
 });
 
-test('uiStage Assets and Decisions: the rows of the lens, and each decision as its card', () => {
-  const assets = uiStage(session(), { sub: 'assets' });
-  assert.equal(assets.attrs.get('data-kind'), 'assets');
-  assert.match(assets.textContent, /pin\.svg/);
-  const decisions = uiStage(session(), { sub: 'decisions' });
-  assert.match(decisions.textContent, /Pins left or right\?/);
-  assert.match(
-    uiStage(session({ impact: { ...session().impact, decisions: [] } }), { sub: 'decisions' }).textContent,
-    /No decision to take/,
-  );
+const rest = (stage) =>
+  items(all(stage).find((el) => el.tag === 'section' && el.attrs.get('aria-label') === 'The rest of the look'));
+
+test('uiStage Assets and Decisions: a row each under the rest of the look, each decision as its card, no row without one', () => {
+  const look = (over = {}) => session({ id: 'look', ...over });
+  const assets = uiStage(look(), { sub: 'assets' });
+  assert.deepEqual(rest(assets), ['row:decisions', 'row:colour', 'row:checked', 'row:assets']);
+  assert.equal(item(assets, 'row:assets').attrs.get('aria-pressed'), 'true');
+  assert.equal(classed(assets, 'pu-stage').attrs.get('data-kind'), 'assets');
+  assert.match(classed(assets, 'pc-page pg').textContent, /^New icons and images.*pin\.svg/);
+  const decisions = uiStage(look(), { sub: 'decisions' });
+  assert.equal(item(decisions, 'row:decisions').attrs.get('aria-pressed'), 'true');
+  assert.match(classed(decisions, 'pc-page pg').textContent, /^Look choicesPins left or right\?/);
+  const none = uiStage(look({ impact: { ...session().impact, decisions: [] } }), { sub: 'decisions' });
+  assert.equal(item(none, 'row:decisions'), undefined);
+  assert.doesNotMatch(none.textContent, /Pins left or right\?/);
 });
 
 test('uiStage Colour: one table per mockup; the fixes of a row fill the ask bar for that screen', () => {
@@ -322,16 +460,17 @@ test('planFrame UI: the ask bar talks to the designer about the version shown, a
   assert.ok(items(planFrame(session(), { part: 'ui' })).includes('screen-facts'));
 });
 
-test('the rail: Screens counts the views, Components asks for its own mockups, Next goes to the screen', () => {
+test('the rail: Screens counts the views, Components asks for its own mockups, Next draws the undrawn at once, then goes to the screen', () => {
   const [screens, components] = subRows(session(), 'ui');
   assert.deepEqual([screens.count, screens.word], [2, 'v3 to approve']);
   assert.deepEqual([components.kind, components.word], ['need', 'to draw']);
-  const ui = nextThings(session()).filter((t) => t.part === 'ui' && t.screen);
+  const ui = nextThings(session()).filter((t) => t.part === 'ui');
   assert.deepEqual(
-    ui.map((t) => [t.sub, t.screen]),
+    ui.map((t) => [t.sub, t.screen ?? null, Boolean(t.draw), t.text]),
     [
-      ['screens', 'home'],
-      ['components', 'card'],
+      ['decisions', null, false, 'choose: Pins left or right?'],
+      [null, null, true, 'draw 1 mockup'],
+      ['screens', 'home', false, 'approve Home with the shelf'],
     ],
   );
 });
@@ -364,9 +503,11 @@ test('uiStage Assets: each asset is a card with its thumbnail, its name, what us
   assert.equal(font.attrs.get('data-kind'), 'fail');
   assert.match(font.textContent, /^Aainter\.woff2.*nothing names it yet.*Not in the repo.*replace · fails$/u);
   assert.match(assetCard({ path: 'logo.png', usedBy: 'Header' }).textContent, /^PNGlogo\.pngUsed by Headernew$/u);
-  assert.match(
-    uiStage(session({ impact: { ...session().impact, assets: [] } }), { sub: 'assets' }).textContent,
-    /names no new asset/u,
+  const none = uiStage(session({ impact: { ...session().impact, assets: [] } }), { sub: 'assets' });
+  assert.equal(item(none, 'row:assets'), undefined);
+  assert.equal(
+    all(none).find((el) => el.attrs.get('data-item')?.startsWith('asset:')),
+    undefined,
   );
 });
 
@@ -381,4 +522,36 @@ test('planFrame UI: the dock shows the designer turns of the screen in focus, ne
   });
   assert.match(item(none, 'designer-turns').textContent, /with the designer · No designer turn yet/u);
   assert.doesNotMatch(none.textContent, /Other screen|planner/u);
+});
+
+const HOME = { id: 'home', title: 'Home' };
+
+test('a version drawn before a look choice says so, and Redraw sends the words of the choice', () => {
+  const mockup = { screen: 'home', versions: [{ version: 1, unlike: ['D4'] }, { version: 2 }] };
+  const plan = session({ choices: { D4: 'Rows, not cards' }, decisions: [{ id: 'D4', question: 'Rows or cards?' }] });
+  const sent = [];
+  const fx = { redraw: (...args) => sent.push(args) };
+  const bar = unlikeBar(plan, fx, HOME, mockup, 1);
+  assert.match(bar.textContent, /Drawn before 1 look choice\. v1 does not show it\./u);
+  click(item(bar, 'redraw:home'));
+  assert.deepEqual(sent, [['home', 1, 'Draw this again with the look choices made since: Rows, not cards.']]);
+  assert.equal(unlikeBar(plan, fx, HOME, mockup, 2), null);
+  assert.equal(item(unlikeBar({ ...plan, published: {} }, fx, HOME, mockup, 1), 'redraw:home'), undefined);
+});
+
+test('an approved mockup says its checks are being written, and offers them again when they failed', () => {
+  const drawn = [{ version: 1 }];
+  const writing = checksNote({}, HOME, { versions: drawn, approved: 1, checking: true });
+  assert.match(writing.textContent, /v1 is approved.*you can go on/u);
+  const asked = [];
+  const failed = checksNote({ approve: (...args) => asked.push(args) }, HOME, {
+    versions: drawn,
+    approved: 1,
+    checksMissing: true,
+    checksError: 'Claude stopped',
+  });
+  assert.match(failed.textContent, /The checks were not written\. Claude stopped/u);
+  click(item(failed, 'checks-again:home'));
+  assert.deepEqual(asked, [['home', 1]]);
+  assert.equal(checksNote({}, HOME, { versions: drawn, approved: 1 }), null);
 });

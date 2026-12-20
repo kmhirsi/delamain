@@ -239,7 +239,7 @@ void test('Fix with no ticket covers each ticket with a warning in one turn', as
   untouched(three, THREE);
 });
 
-void test('Keep applies the suggestion as a user edit and clears it', async (t) => {
+void test('Keep applies the suggestion as the planner rewrite and clears it', async (t) => {
   const { calls, ok, read } = await withDraft(t);
   await ok('/plan/fix', {});
   const turns = calls.length;
@@ -248,7 +248,8 @@ void test('Keep applies the suggestion as a user edit and clears it', async (t) 
   const session = await read();
   const one = ticketOf(session, 'tk-one');
   assert.equal(one.body, FIXED_ONE.body);
-  assert.ok(one.marks.includes('edited'), 'a user edit');
+  assert.ok(one.marks.includes('rewritten'), 'rewritten by the planner');
+  assert.ok(!one.marks.includes('edited'), 'not a user edit');
   assert.ok(!one.suggestion, 'the suggestion is cleared');
   assert.deepEqual(kindsOf(one), [], 'the warning is gone');
   assert.equal(ticketOf(session, 'tk-two').suggestion?.by, 'fix', 'the other suggestion stays');
@@ -280,4 +281,44 @@ void test('Fix of a ticket with no warning is refused with 400 and runs no turn'
   assert.equal(got.status, 400, JSON.stringify(got.body));
   assert.equal(calls.length, before, 'no turn');
   assert.ok(!ticketOf(await read(), 'tk-three').suggestion);
+});
+
+const SPLIT_TWO = { ...TWO, body: bodyOf('two', { items: 4 }) };
+const OTHER_HALF = {
+  ...ticket('tk-two-rest', 'Ticket two, the rest', bodyOf('rest', { items: 3 })),
+  blockedBy: ['tk-two'],
+};
+const SPLIT = turn(draftOf(ONE, SPLIT_TWO, OTHER_HALF, { ...THREE, blockedBy: ['tk-two-rest'] }));
+
+void test('a split names the new ticket in its suggestion, and Keep adds it and points the waiting ticket at it', async (t) => {
+  const { calls, ok, read } = await withDraft(t, [SPLIT]);
+  await ok('/plan/fix', { ticket: 'tk-two' });
+  assert.match(calls.at(-1).stdin, /new ticket with a new id/u);
+  const asked = await read();
+  assert.deepEqual(
+    ticketOf(asked, 'tk-two').suggestion.added.map((x) => x.id),
+    ['tk-two-rest'],
+  );
+  assert.equal(asked.draft.tickets.length, 3, 'nothing is added before Keep');
+  await ok('/plan/edit', { ticket: 'tk-two', keep: true });
+  const session = await read();
+  assert.deepEqual(
+    session.draft.tickets.map((x) => x.id),
+    ['tk-one', 'tk-two', 'tk-two-rest', 'tk-three'],
+  );
+  assert.equal(ticketOf(session, 'tk-two').body, SPLIT_TWO.body);
+  assert.equal(ticketOf(session, 'tk-two-rest').body, OTHER_HALF.body);
+  assert.deepEqual(ticketOf(session, 'tk-two-rest').blockedBy, ['tk-two']);
+  assert.deepEqual(ticketOf(session, 'tk-three').blockedBy, ['tk-two-rest']);
+  assert.deepEqual(kindsOf(ticketOf(session, 'tk-two')), [], 'the warning is gone');
+});
+
+void test('Discard of a split adds no ticket and moves no blocker', async (t) => {
+  const { ok, read } = await withDraft(t, [SPLIT]);
+  await ok('/plan/fix', { ticket: 'tk-two' });
+  await ok('/plan/edit', { ticket: 'tk-two', discard: true });
+  const session = await read();
+  assert.equal(session.draft.tickets.length, 3);
+  assert.equal(ticketOf(session, 'tk-two').body, TWO.body);
+  assert.deepEqual(ticketOf(session, 'tk-three').blockedBy, []);
 });

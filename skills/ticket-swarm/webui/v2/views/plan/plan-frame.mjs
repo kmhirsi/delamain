@@ -1,12 +1,16 @@
 import { h } from '../../shell/dom.mjs';
-import { blockers, lensesIn, unread } from './plan-lenses.mjs';
-import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
-import { asking, label } from './plan-session.mjs';
-import { glyph, kindChip, mark, nextThings, partName, partState, partsOf, rail, subRows } from './plan-rail.mjs';
+import { blockers, lensesIn, mockupsLeft, unread } from './plan-lenses.mjs';
+import { askedOf, changeLine, diffLines, historyStage, questionTurns } from './plan-history.mjs';
+import { asking, changeTarget, label, thinking, ticketName } from './plan-session.mjs';
+import { markdown } from '../inspector/ticket-markdown.mjs';
+import { askForm, glyph, mark, nextThings, partsOf, subRows } from './plan-rail.mjs';
+import { frameHead, frameTabs, mainAction, shortName, TAB_NAME } from './plan-shell.mjs';
+import { specWork } from './plan-spec.mjs';
+import { ticketsWork } from './plan-tickets.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
 import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
-import { compareOn, optionsPanel } from './plan-takes-view.mjs';
-import { mockupOf, screenBlock, uiFocus, uiHead } from './plan-ui.mjs';
+import { optionsPanel } from './plan-takes-view.mjs';
+import { mockupOf, screenBlock, uiFocus } from './plan-ui.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -25,7 +29,16 @@ export function partOf(session, picked, impacting = false) {
   return nextThings(session, impacting)[0]?.part ?? parts.at(-1);
 }
 
-export const turnsOf = (session, part) => list(session.revisions).filter((r) => list(r.parts).includes(part));
+const WHOLE = new Set(['spec', 'tickets']);
+
+const LENS = new Set(['code', 'story', 'ui']);
+
+const lensless = (r) => list(r.parts).every((part) => !LENS.has(part));
+
+export const turnsOf = (session, part) =>
+  list(session.revisions).filter(
+    (r) => list(r.parts).includes(part) || (WHOLE.has(part) && Boolean(r.ask) && lensless(r)),
+  );
 
 const costOfTurns = (turns) => `$${turns.reduce((n, r) => n + (Number(r.costUsd) || 0), 0).toFixed(2)}`;
 
@@ -49,73 +62,7 @@ export function summaryOf(session, part) {
   return `${plural(list(session.screens).length, 'screen')} · ${plural(list(impact.components).length, 'component')}`;
 }
 
-export const stateChip = (state) => kindChip(state.kind, mark(state.kind), state.word);
-
-export function mainAction(session, fx, lens) {
-  const state = partState(session, lens, fx.impacting);
-  const signed = state.kind === 'signed';
-  const left = session.impact ? blockers(session, lens) : ['No impact yet.'];
-  const name = partName(lens);
-  const text = signed ? 'Take back' : state.kind === 'changed' ? `Sign ${name} again` : `Sign ${name}`;
-  return button(
-    `signoff:${lens}`,
-    () => fx.signoff?.(lens, !signed),
-    {
-      class: signed ? 'pf-act' : 'pf-act primary',
-      disabled: fx.saving || state.kind === 'waiting' || (!signed && left.length > 0) ? true : null,
-      title: !signed && left.length > 0 ? left.join('\n') : null,
-      'aria-pressed': String(signed),
-    },
-    signed ? null : glyph('check'),
-    text,
-  );
-}
-
-const LINKS = {
-  story: ['Open in Design', '#design'],
-  code: ['Open in Codebase', '#codebase'],
-  ui: ['Open UI rules', '#ui'],
-};
-
-function stageHead(session, fx, part) {
-  if (part === 'ui') {
-    const head = uiHead(session, fx);
-    return h(
-      'header',
-      { class: 'pf-head pu-head' },
-      head.crumbs,
-      head.summary ? h('span', { class: 'pf-summary' }, head.summary) : null,
-      h('div', { class: 'pf-actions' }, ...head.right, head.sign ? mainAction(session, fx, part) : null),
-    );
-  }
-  const right =
-    part === 'interview'
-      ? [
-          seg(
-            'View',
-            [
-              ['thread', glyph('list'), 'Thread'],
-              ['graph', glyph('graph'), 'Graph'],
-            ],
-            fx.iview === 'graph' ? 'graph' : 'thread',
-            (key) => fx.iviewTo?.(key),
-          ),
-        ]
-      : [
-          stateChip(partState(session, part, fx.impacting)),
-          h('a', { class: 'pf-link', href: LINKS[part][1] }, glyph('link'), LINKS[part][0]),
-          mainAction(session, fx, part),
-        ];
-  return h(
-    'header',
-    { class: 'pf-head' },
-    h('h2', {}, partName(part)),
-    h('span', { class: 'pf-summary' }, summaryOf(session, part)),
-    h('div', { class: 'pf-actions' }, ...right),
-  );
-}
-
-export { diffLines };
+export { diffLines, mainAction };
 
 const sideCard = (kind, title, line, more = [], act = null) =>
   h(
@@ -195,7 +142,7 @@ function signoffTab(session, fx, lens) {
     const left = blockers(session, lens);
     if (left.length > 0) {
       out.push(
-        h('h3', {}, `Blocks the sign-off of ${partName(lens)}`),
+        h('h3', {}, `Blocks the sign-off of ${shortName(lens)}`),
         ...blockCards(session, lens, left).map(([title, line]) => sideCard('fail', title, line)),
       );
     }
@@ -226,9 +173,9 @@ function signoffTab(session, fx, lens) {
         () => fx.restore?.({ rev: at, part: lens }),
         { class: 'pf-restore', disabled: fx.saving ? true : null },
         glyph('undo'),
-        `${partName(lens)} back to r${at}`,
+        `${shortName(lens)} back to r${at}`,
       ),
-      h('p', { class: 'pf-note' }, `Copies ${partName(lens)} as you signed it into a new revision.`),
+      h('p', { class: 'pf-note' }, `Copies ${shortName(lens)} as you signed it into a new revision.`),
     );
   }
   if (!session.impact) {
@@ -240,72 +187,49 @@ function signoffTab(session, fx, lens) {
   return out;
 }
 
-export function sendEffects(session, text = '') {
-  const open = asking(session)[0];
-  if (!open) {
-    return [];
-  }
-  const q = label(session, open);
-  const said = String(text).trim();
-  const settled = new Set(
-    list(session.decisions)
-      .filter((d) => d.status === 'settled')
-      .map((d) => d.id),
+const yourTurn = ({ about, text }) =>
+  h(
+    'li',
+    { class: 'pf-turn pf-yours', 'data-item': 'your-turn' },
+    h(
+      'span',
+      { class: 'pf-who' },
+      'You',
+      about ? h('span', { class: 'chip pf-about', 'data-tone': 'blue' }, `@ ${about}`) : null,
+    ),
+    h('span', { class: 'pf-what' }, text),
   );
-  settled.add(open.id);
-  const opens = list(session.decisions).filter(
-    (d) => d.status === 'locked' && list(d.after).includes(open.id) && list(d.after).every((id) => settled.has(id)),
-  );
-  const signed = lensesIn(session).filter((lens) => session.signoff?.[lens] === true);
-  return [
-    ['done', `${q} settles`, said || (open.recommended ? `as recommended: ${open.recommended}` : 'with your answer')],
-    ...opens.map((d) => ['asking', `${label(session, d)} opens`, d.question]),
-    signed.length > 0
-      ? [
-          'done',
-          'Nothing signed is taken back',
-          `${signed.map(partName).join(' and ')} stay${signed.length === 1 ? 's' : ''} signed: an answer changes the Interview only`,
-        ]
-      : ['done', 'Nothing signed is taken back', 'no part is signed yet'],
-  ];
-}
 
-const SECTION_KIND = { done: 'done', waiting: 'asking', locked: 'blocked' };
-
-function interviewTab(session, fx) {
-  const effects = sendEffects(session, fx.askText);
-  const sections = list(session.outline);
-  return [
-    effects.length > 0
-      ? h('h3', {}, 'If you send this answer')
-      : sideCard('done', 'You answered every question', 'Ask the planner below to change the draft.'),
-    ...effects.map(([kind, title, line], i) => {
-      const el = sideCard(kind, title, line);
-      if (i === 0) {
-        el.setAttribute('data-item', 'settles');
-      }
-      return el;
-    }),
-    h('h3', {}, 'The spec these answers build'),
-    ...(sections.length > 0
-      ? sections.map(({ title, status }) =>
-          sideCard(
-            SECTION_KIND[status] ?? 'blocked',
-            String(title),
-            status === 'done' ? 'written' : (status ?? 'locked'),
-          ),
-        )
-      : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'The outline comes with the first round.')]),
-    h('p', { class: 'pf-note' }, 'The tickets open once every part is signed: Create on the rail opens them.'),
-  ];
+function workingTurns(session, fx, part) {
+  const sent = fx.sent?.part === part ? fx.sent : null;
+  const busy = LENS.has(part)
+    ? session.impactRunning || fx.impacting
+    : WHOLE.has(part) && (thinking(session) || fx.sending);
+  return busy || sent
+    ? [
+        sent ? yourTurn(sent) : null,
+        h(
+          'li',
+          { class: 'pf-turn', 'data-item': 'planner-working' },
+          h('span', { class: 'pf-who' }, 'Planner'),
+          h('span', { class: 'pf-what pf-working' }, 'Reading the code and working on it…'),
+        ),
+      ].filter(Boolean)
+    : [];
 }
 
 function receipt(fx, r) {
+  const asked = askedOf(r);
+  const turn = plannerTurn(fx, r, asked ? r.reply || 'Done: the plan is updated.' : r.what || '—');
+  return asked ? [yourTurn(asked), turn] : [turn];
+}
+
+function plannerTurn(fx, r, says) {
   return h(
     'li',
     { class: 'pf-turn', 'data-rev': String(r.n) },
     h('span', { class: 'pf-who' }, r.by === 'you' ? 'You' : r.by === 'designer' ? 'Designer' : 'Planner'),
-    h('span', { class: 'pf-what' }, r.what || '—'),
+    h('span', { class: 'pf-what' }, says),
     h(
       'span',
       { class: 'pf-rcpt' },
@@ -325,47 +249,28 @@ function receipt(fx, r) {
   );
 }
 
-function side(session, fx, part) {
-  const tab = ['history', 'thread'].includes(fx.side) ? fx.side : 'signoff';
-  const turns = turnsOf(session, part);
-  const tabs = [
-    ['signoff', part === 'interview' ? (asking(session).length > 0 ? 'Answer' : 'Spec') : 'Sign-off', null],
-    ['history', 'History', turns.length],
-    ['thread', 'Thread', turns.length],
-  ];
-  const body =
-    tab === 'thread'
-      ? turns.length > 0
-        ? [h('ol', { class: 'pf-turns' }, ...turns.map((r) => receipt(fx, r)))]
-        : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No turn on this part yet.')]
-      : tab === 'history'
-        ? partHistory(session, fx, part)
-        : part === 'interview'
-          ? interviewTab(session, fx)
-          : signoffTab(session, fx, part);
-  return h(
-    'aside',
-    { class: 'pf-side', 'aria-label': `${partName(part)}: ${tab}` },
-    h(
-      'div',
-      { class: 'tabs', role: 'tablist' },
-      ...tabs.map(([key, text, n]) =>
-        button(
-          `side:${key}`,
-          () => fx.sideTo?.(key),
-          { role: 'tab', 'aria-selected': String(tab === key) },
-          text,
-          n ? h('small', {}, ` · ${n}`) : null,
-        ),
-      ),
-    ),
-    h('div', { class: 'pf-side-body' }, ...body),
-  );
+const talksWith = (part, fx) => (part === 'ui' && fx.selected && !fx.aims?.ui ? 'designer' : 'planner');
+
+function wholeScope(session, part, fx) {
+  const id = part === 'tickets' && fx.ui ? changeTarget(fx.ui, session) : null;
+  const title = id ? ticketName(session, id) : null;
+  const about = part === 'spec' ? fx.aims?.spec?.name : null;
+  return {
+    scope: title ?? about ?? (part === 'tickets' ? 'All tickets' : TAB_NAME[part]),
+    aimed: Boolean(title ?? about),
+    send: 'Send to the planner',
+    placeholder: title
+      ? 'Say what to change on this ticket'
+      : about
+        ? 'Say what to change in this section'
+        : `Say what to change on ${part === 'tickets' ? 'the tickets' : 'the spec'}`,
+  };
 }
 
-const talksWith = (part, fx) => (part === 'ui' && fx.selected ? 'designer' : 'planner');
-
 export function askScope(session, part, fx = {}) {
+  if (WHOLE.has(part)) {
+    return wholeScope(session, part, fx);
+  }
   const open = part === 'interview' ? asking(session)[0] : null;
   if (open) {
     const q = label(session, open);
@@ -380,40 +285,61 @@ export function askScope(session, part, fx = {}) {
         : 'Ask what changed between two revisions, or what a restore would undo',
     };
   }
+  const about = fx.aims?.[part]?.name;
+  if (about) {
+    return {
+      scope: about,
+      aimed: part !== 'ui',
+      send: 'Send to the planner',
+      placeholder: `Say what to change about ${about}`,
+    };
+  }
   const who = talksWith(part, fx);
   const screen = part === 'ui' && fx.selected ? list(session.screens).find((s) => s.id === fx.selected) : null;
   const mockup = screen ? mockupOf(session, screen.id) : null;
   const drawing = drawingTake(mockup);
   const take = mockup && fx.from && hasTakes(mockup) ? takeOfV(mockup, fx.from)?.id : null;
   return {
-    scope: screen ? `${screen.title}${fx.from ? ` · ${vLabel(mockup, fx.from)}` : ''}` : partName(part),
+    scope: screen ? `${screen.title}${fx.from ? ` · ${vLabel(mockup, fx.from)}` : ''}` : shortName(part),
     send: `Send to the ${who}`,
     busy: Boolean(drawing && hasTakes(mockup)),
     placeholder:
       part === 'interview'
         ? 'Ask the planner for a change of the draft'
         : part === 'code'
-          ? 'Ask for a change to the code plan, or ask why a file is on it'
+          ? 'Ask for a change to the architecture, or ask why a file is on it'
           : drawing && hasTakes(mockup)
             ? `Take ${drawing} is being drawn: send once it is done`
             : take
               ? `Say what to change on take ${take}`
               : screen
                 ? 'Say what to change on this mockup'
-                : `Ask for a change to ${partName(part)}`,
+                : `Ask for a change to ${shortName(part)}`,
   };
+}
+
+const FIRST_WORDS = 160;
+
+function firstWords(text) {
+  const line = text.split('\n')[0].replaceAll('**', '').replaceAll('`', '');
+  return line.length > FIRST_WORDS ? `${line.slice(0, FIRST_WORDS)}…` : line;
 }
 
 export const designerTurns = (session, screen) => list(session.mockupChat).filter((c) => screen && c.screen === screen);
 
-function designerTurn(mockup, c) {
+function designerTurn(mockup, c, newest = false) {
   const name = (v) => vLabel(mockup, v);
   const said = answerWords(c.answer);
   return h(
     'li',
     { class: 'pf-turn', 'data-v': String(c.version ?? '') },
     h('span', { class: 'pf-who' }, c.ask ? 'You' : 'Designer'),
-    h('span', { class: 'pf-what' }, c.ask || said || '—', c.ask && said ? h('small', {}, ` · ${said}`) : null),
+    h(
+      'span',
+      { class: 'pf-what' },
+      c.ask || (newest ? 'Drew it' : firstWords(said)) || '—',
+      c.ask && said && !newest ? h('small', {}, ` · ${firstWords(said)}`) : null,
+    ),
     h(
       'span',
       { class: 'pf-rcpt' },
@@ -421,6 +347,7 @@ function designerTurn(mockup, c) {
       h('b', {}, c.parent ? `${name(c.parent)} → ${name(c.version)}` : c.version ? name(c.version) : '—'),
       c.costUsd ? ` $${Number(c.costUsd).toFixed(2)}` : '',
     ),
+    newest && said ? h('div', { class: 'pf-answer', 'data-item': 'designer-answer' }, markdown(said)) : null,
   );
 }
 
@@ -459,35 +386,38 @@ function dockTurns(session, fx, part) {
       turns.length > 0
         ? h(
             'ol',
-            { class: 'pf-turns pf-last' },
-            ...turns.slice(-2).map((c) => designerTurn(mockupOf(session, fx.selected), c)),
+            { class: 'pf-turns pf-last pf-designer' },
+            ...turns.slice(-2).map((c) => designerTurn(mockupOf(session, fx.selected), c, c === turns.at(-1))),
           )
         : null,
     ];
   }
   const turns = turnsOf(session, part);
-  const last = turns.slice(-2);
+  const working = workingTurns(session, fx, part);
+  const last = turns.slice(working.length > 0 ? -1 : -2);
   return [
     h(
       'div',
       { class: 'pf-dock-head' },
       glyph('msg'),
-      h('b', {}, partName(part)),
+      h('b', {}, shortName(part)),
       h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
       turns.length > 0
-        ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'ghost pf-link' }, 'Read the thread')
+        ? button('read-thread', () => fx.historyOpen?.(), { class: 'ghost pf-link' }, 'Read the thread')
         : null,
     ),
-    last.length > 0 ? h('ol', { class: 'pf-turns pf-last' }, ...last.map((r) => receipt(fx, r))) : null,
+    last.length + working.length > 0
+      ? h('ol', { class: 'pf-turns pf-last' }, ...last.flatMap((r) => receipt(fx, r)), ...working)
+      : null,
   ];
 }
 
 function dock(session, fx, part) {
   const scope = askScope(session, part, fx);
-  const input = h('input', {
+  const input = h('textarea', {
     id: 'plan-ask',
     'data-item': 'ask',
-    autocomplete: 'off',
+    rows: 3,
     maxlength: 8000,
     'aria-label': `${scope.send}: ${scope.scope}`,
     placeholder: scope.placeholder,
@@ -495,10 +425,6 @@ function dock(session, fx, part) {
   input.value = fx.askText ?? '';
   input.addEventListener('input', () => {
     fx.askType?.(input.value);
-    const settles = document.querySelector('.pf [data-item="settles"] .pf-card-text span');
-    if (settles && part === 'interview') {
-      settles.textContent = input.value.trim() || sendEffects(session)[0]?.[2] || '';
-    }
   });
   const at = part === 'ui' ? fx.uiAt : null;
   const takes = at?.screen && at.kind === 'screens' && at.shown > 0 ? at : null;
@@ -519,10 +445,22 @@ function dock(session, fx, part) {
         'Options',
       )
     : null;
-  const form = h(
-    'form',
-    { class: 'pf-ask' },
-    h('span', { class: 'chip pf-scope', 'data-tone': 'blue' }, `@ ${scope.scope}`),
+  const form = askForm(
+    'pf-ask pf-ask-tall',
+    () => fx.askSend?.(part, part === 'history' ? fx.histRev : fx.aims?.[part] ? null : fx.selected, fx.from),
+    h(
+      'span',
+      { class: 'chip pf-scope', 'data-tone': 'blue', title: scope.scope },
+      h('span', {}, `@ ${scope.scope}`),
+      scope.aimed
+        ? button(
+            'unaim',
+            () => fx.unaim?.(part),
+            { title: 'Ask about the whole part', 'aria-label': 'Ask about the whole part' },
+            '×',
+          )
+        : null,
+    ),
     input,
     options,
     h(
@@ -537,20 +475,22 @@ function dock(session, fx, part) {
       scope.send,
     ),
   );
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    fx.askSend?.(part, part === 'history' ? fx.histRev : fx.selected, fx.from);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
   });
   const pop = optionsOpen && !takes.mockup.running ? optionsPanel(session, fx, takes) : null;
-  if (fx.side === 'thread' && part !== 'history') {
-    return h('footer', { class: 'pf-dock', 'data-only': 'box' }, pop, form);
-  }
   return h('footer', { class: 'pf-dock', 'data-part': part }, ...dockTurns(session, fx, part), pop, form);
 }
 
 function framing(session, given) {
   if (given.history) {
     return { part: 'history', fx: given };
+  }
+  if (WHOLE.has(given.part) && given.ui) {
+    return { part: given.part, fx: given };
   }
   const part = partOf(session, given.part, given.impacting);
   if (part !== 'ui') {
@@ -597,39 +537,132 @@ export function planDock(session, given = {}) {
   return { el: dock(session, fx, part), card: quickCard(session, fx) };
 }
 
-export function planFrame(session, given = {}) {
-  const { part, fx } = framing(session, given);
-  const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
-  const at = fx.uiAt;
-  const comparing = Boolean(
-    at?.kind === 'screens' &&
-    at.screen &&
-    at.shown > 0 &&
-    compareOn(at.mockup, fx, at.screen.id) &&
-    fx.opened?.screen !== at.screen.id,
+function notice(session, fx, lens) {
+  const sig = session.signatures?.[lens];
+  const changes = list(sig?.changes).length;
+  const left = session.impact && session.signoff?.[lens] !== true ? blockers(session, lens) : [];
+  const fails = left.length > 0 && (lens !== 'ui' || left.length > mockupsLeft(session).length);
+  if (changes === 0 && !fails) {
+    return null;
+  }
+  const text = fails
+    ? left.length === 1
+      ? left[0]
+      : `${left.length} things to fix before you approve ${shortName(lens)}`
+    : `${plural(changes, 'change')} since you approved ${shortName(lens)}`;
+  return h(
+    'details',
+    {
+      class: 'pf-notice',
+      'data-tone': fails ? 'red' : 'amber',
+      open: String(fx.openDiff ?? '').startsWith(`${lens}:`) ? true : null,
+    },
+    h('summary', {}, text),
+    h('div', { class: 'pf-notice-body' }, ...signoffTab(session, fx, lens)),
   );
-  if (fx.history) {
-    return h(
+}
+
+const viewSwitch = (fx) =>
+  seg(
+    'View',
+    [
+      ['thread', glyph('list'), 'Thread'],
+      ['graph', glyph('graph'), 'Graph'],
+    ],
+    fx.iview === 'graph' ? 'graph' : 'thread',
+    (key) => fx.iviewTo?.(key),
+  );
+
+const STALE_NAME = { story: 'Journeys', code: 'Architecture', ui: 'UI' };
+const ASK_MAX = 7000;
+
+const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
+
+export function updateAsk(stale) {
+  const head = [
+    `${names(stale.parts.map((p) => STALE_NAME[p]))} changed after you wrote the spec and the tickets.`,
+    'Update the spec outline and the tickets so they match what the plan now says, and keep what still holds.',
+    'What changed:',
+  ].join(' ');
+  const more = stale.count > stale.lines.length ? [`and ${stale.count - stale.lines.length} more changes`] : [];
+  return [head, ...[...stale.lines, ...more].map((line) => `- ${line}`)].join('\n').slice(0, ASK_MAX);
+}
+
+export function staleBanner(session, fx) {
+  const { stale } = session;
+  if (!stale || !session.draft || session.published) {
+    return null;
+  }
+  const busy = thinking(session) || Boolean(fx.sending);
+  const what = names(stale.parts.map((p) => STALE_NAME[p]));
+  return h(
+    'div',
+    { class: 'banner pf-stale', 'data-tone': 'red', 'data-item': 'stale', role: 'alert' },
+    h(
       'div',
-      { class: 'pf', 'data-part': 'history', 'data-lenses': lensesIn(session).join(' ') },
-      rail(session, fx, null),
-      historyStage(session, { ...fx, histNote: note }),
+      {},
+      h('b', {}, 'The spec and the tickets are out of date'),
+      h(
+        'p',
+        {},
+        `${what} changed after they were written: ${stale.count} ${stale.count === 1 ? 'change' : 'changes'} since revision ${stale.since}. Update them before you publish.`,
+      ),
+    ),
+    button(
+      'update-draft',
+      () => fx.ui?.ask?.(updateAsk(stale), null),
+      { class: 'primary', disabled: busy ? true : null },
+      busy ? 'Updating…' : 'Update the spec and tickets',
+    ),
+  );
+}
+
+function frameBody(session, fx, part, note) {
+  if (fx.history) {
+    return historyStage(session, { ...fx, histNote: note });
+  }
+  if (WHOLE.has(part)) {
+    return h(
+      'section',
+      { class: 'pf-stage', 'aria-label': TAB_NAME[part] },
+      h(
+        'div',
+        { class: 'pf-work' },
+        h(
+          'div',
+          { class: 'pf-main' },
+          note,
+          staleBanner(session, fx),
+          part === 'tickets' ? ticketsWork(fx.ui, session) : specWork(session, fx.ui),
+        ),
+      ),
     );
   }
   return h(
-    'div',
-    { class: 'pf', 'data-part': part, 'data-lenses': lensesIn(session).join(' ') },
-    rail(session, fx, part),
+    'section',
+    { class: 'pf-stage', 'aria-label': shortName(part) },
     h(
-      'section',
-      { class: 'pf-stage', 'aria-label': partName(part) },
-      stageHead(session, fx, part),
+      'div',
+      { class: 'pf-work' },
       h(
         'div',
-        { class: 'pf-work', 'data-compare': comparing ? 'takes' : null },
-        h('div', { class: 'pf-main' }, note, stageOf(session, fx, part)),
-        comparing ? null : side(session, fx, part),
+        { class: 'pf-main' },
+        note,
+        part === 'interview' ? viewSwitch(fx) : notice(session, fx, part),
+        stageOf(session, fx, part),
       ),
     ),
+  );
+}
+
+export function planFrame(session, given = {}) {
+  const { part, fx } = framing(session, given);
+  const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
+  return h(
+    'div',
+    { class: 'pf', 'data-part': fx.history ? 'history' : part, 'data-lenses': lensesIn(session).join(' ') },
+    frameHead(session, fx, part),
+    frameTabs(session, fx, part),
+    frameBody(session, fx, part, note),
   );
 }

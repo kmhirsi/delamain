@@ -60,11 +60,33 @@ const dirsOf = (dir) => {
   }
 };
 
+function workspacesOf(root) {
+  const { workspaces } = readJson(path.join(root, 'package.json')) ?? {};
+  const listed = Array.isArray(workspaces) ? workspaces : (workspaces?.packages ?? []);
+  const block = /^packages:[^\n]*\n((?:[ \t]*(?:-|#)[^\n]*\n?|[ \t]*\n)*)/mu.exec(
+    readText(path.join(root, 'pnpm-workspace.yaml')).replaceAll('\r', ''),
+  );
+  const pnpm = [...(block?.[1] ?? '').matchAll(/^[ \t]*-[ \t]*['"]?([^'"\s#]+)/gmu)].map((match) => match[1]);
+  return [...listed, ...pnpm]
+    .filter((one) => typeof one === 'string' && !one.startsWith('!'))
+    .map((one) => one.replace(/^\.\//u, '').replace(/\/$/u, ''))
+    .flatMap((one) => {
+      const place = /^([^*]+)\/\*{1,2}$/u.exec(one)?.[1];
+      if (place) {
+        return dirsOf(path.join(root, place)).map((name) => `${place}/${name}`);
+      }
+      return one.includes('*') || one.startsWith('..') || !existsSync(path.join(root, one)) ? [] : [one];
+    });
+}
+
 export function foldersOf(root) {
   return [
-    '.',
-    ...PLACES.flatMap((place) => dirsOf(path.join(root, place)).map((name) => `${place}/${name}`)),
-    ...FOLDERS.filter((name) => existsSync(path.join(root, name))),
+    ...new Set([
+      '.',
+      ...PLACES.flatMap((place) => dirsOf(path.join(root, place)).map((name) => `${place}/${name}`)),
+      ...FOLDERS.filter((name) => existsSync(path.join(root, name))),
+      ...workspacesOf(root),
+    ]),
   ];
 }
 
@@ -109,6 +131,7 @@ function nodeApp(root, dir) {
     kind: 'node',
     framework: framework.name,
     name: pkg.name ?? path.basename(path.resolve(root, dir)),
+    pageless: framework.name === 'Vite' && !existsSync(path.join(root, dir, 'index.html')),
     command: (port) => ({
       file: bin,
       args: framework.args(String(port), entry),
@@ -208,7 +231,7 @@ function staticApp(root, dir) {
 const rank = (app) => {
   const kind = { node: 0, python: 1, static: 2 }[app.kind];
   const favoured = FAVOURED.test(app.dir) ? 0 : 1;
-  return kind * 10 + favoured + (app.dir === '.' ? 0 : 0.5);
+  return kind * 10 + (app.pageless ? 5 : 0) + favoured + (app.dir === '.' ? 0 : 0.5);
 };
 
 export function appsOf(root) {

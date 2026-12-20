@@ -158,18 +158,26 @@ async function asked(ctx, sessionId, input) {
   };
 }
 
-export async function approve({ home = homedir(), root, id, screen, version, spawn, cfg }) {
+const writing = new Map();
+const refused = new Map();
+const keyOf = (id, screen) => `${id}/${screen}`;
+
+export function checkingOf(session, screen) {
+  const key = keyOf(session.id, screen);
+  const approved = session.approved?.[screen] ?? null;
+  const unwritten =
+    approved !== null && Object.hasOwn(session.checked ?? {}, screen) && session.checked[screen] !== approved;
+  const busy = unwritten && writing.get(key) === approved;
+  return {
+    checking: busy,
+    checksMissing: unwritten && !busy,
+    checksError: unwritten ? (refused.get(key) ?? null) : null,
+  };
+}
+
+async function writeChecks({ home, root, id, screen, version, html, spawn, cfg }) {
   const session = loadSession({ home, id });
-  if (!session) {
-    throw new PlanError(404, 'No such session.');
-  }
-  const file = mockupFile({ home, id, screen, v: version, kind: 'html' });
-  if (!file) {
-    throw new PlanError(404, 'No such mockup version.');
-  }
-  const html = readFileSync(file, 'utf8');
-  const provider = session.provider ?? undefined;
-  const ctx = { root: root ?? session.root, spawn, cfg, provider };
+  const ctx = { root: root ?? session.root, spawn, cfg, provider: session.provider ?? undefined };
   const first = await asked(ctx, null, { screen, version, html, errors: [] });
   const second =
     first.errors.length > 0 ? await asked(ctx, first.sessionId, { screen, version, html, errors: first.errors }) : null;
@@ -179,18 +187,65 @@ export async function approve({ home = homedir(), root, id, screen, version, spa
   if (errors.length > 0) {
     throw Object.assign(new PlanError(422, `The checks were refused: ${errors.join('; ')}.`), { errors });
   }
-  const { checks, dropped } = keepEdits(session.checks?.[screen], list, session.checkEdits?.[screen]);
+  const now = loadSession({ home, id });
+  const { checks, dropped } = keepEdits(now.checks?.[screen], list, now.checkEdits?.[screen]);
+  if (now.approved?.[screen] === version) {
+    patchSession({
+      home,
+      id,
+      patch: (s) => ({
+        checked: { ...s.checked, [screen]: version },
+        checks: { ...s.checks, [screen]: checks },
+        checkDropped: { ...s.checkDropped, [screen]: dropped },
+      }),
+      revision: { by: 'designer', what: `Wrote the checks of ${screen} v${version}`, costUsd: cost, parts: ['ui'] },
+    });
+  }
+  return { checks, dropped };
+}
+
+export function startApproval({ home = homedir(), root, id, screen, version, spawn, cfg }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  const file = mockupFile({ home, id, screen, v: version, kind: 'html' });
+  if (!file) {
+    throw new PlanError(404, 'No such mockup version.');
+  }
+  const key = keyOf(id, screen);
+  const at = Number(version);
+  if (writing.get(key) === at) {
+    throw new PlanError(409, `The checks of ${screen} v${at} are being written.`);
+  }
+  const html = readFileSync(file, 'utf8');
+  const again = session.approved?.[screen] === at;
   patchSession({
     home,
     id,
-    patch: (s) => ({
-      approved: { ...s.approved, [screen]: Number(version) },
-      checks: { ...s.checks, [screen]: checks },
-      checkDropped: { ...s.checkDropped, [screen]: dropped },
-    }),
-    revision: { by: 'you', what: `Approved ${screen} v${Number(version)}`, costUsd: cost, parts: ['ui'] },
+    patch: (s) => ({ approved: { ...s.approved, [screen]: at }, checked: { ...s.checked, [screen]: null } }),
+    revision: again ? null : { by: 'you', what: `Approved ${screen} v${at}`, costUsd: 0, parts: ['ui'] },
   });
-  return { checks, dropped };
+  writing.set(key, at);
+  refused.delete(key);
+  const written = writeChecks({ home, root, id, screen, version: at, html, spawn, cfg })
+    .catch((error) => {
+      if (writing.get(key) === at) {
+        refused.set(key, error.message);
+      }
+      throw error;
+    })
+    .finally(() => {
+      if (writing.get(key) === at) {
+        writing.delete(key);
+      }
+    });
+  return { written };
+}
+
+export async function approve(input) {
+  const out = await startApproval(input).written;
+  return out;
 }
 
 export function saveChecks({ home = homedir(), id, screen, checks }) {

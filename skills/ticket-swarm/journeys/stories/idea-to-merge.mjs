@@ -44,22 +44,30 @@ export default {
     },
     {
       id: 'questions',
-      action: 'presses Start the grill session',
+      action: 'presses Start planning',
       trigger: '.plan-new [data-item="start"]',
       go: async ({ press, scene, open }) => {
         await press('.plan-new [data-item="start"]');
         await scene('asking');
         await open(`plan/${SESSION}`);
       },
-      settle: '.question',
+      settle: '.pf-code-map > :not(.plan-note)',
       clip: true,
-      caption: 'The agent asks what it cannot decide alone, one card per question.',
-      anchors: { card: '.question', accept: '[data-accept]', tree: '.tree-node', outline: '.plan-outline' },
+      caption: 'The agent asks what it cannot decide alone, one question at a time, beside the map of the code.',
+      anchors: {
+        card: '.focus-card',
+        accept: '[data-accept]',
+        tabs: '.focus-tabs [role="tablist"]',
+        split: '[data-item="split"]',
+      },
       notes: [
         { on: 'card', text: 'A question with its options. The agent says which it would pick.' },
         { on: 'accept', text: 'Y accepts the recommended answer.' },
-        { on: 'tree', text: 'The design tree: each decision, and what depends on it.' },
-        { on: 'outline', text: 'The spec fills in as the questions close.' },
+        {
+          on: 'tabs',
+          text: 'What to look at beside the question: the code, the journeys, the mocks, the UI, the spec.',
+        },
+        { on: 'split', text: 'Two tabs side by side.' },
       ],
     },
     {

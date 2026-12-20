@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { PLAN_TOOL, SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
+import { tilesOf } from './plan-tiles.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
@@ -88,6 +89,7 @@ function decisionOf(raw, lookup, round) {
     options: strings(raw.options),
     answer: found,
     after: strings(raw.after ?? raw.parents),
+    ...(!lookup && { tiles: tilesOf(raw.tiles) }),
     status: 'asking',
     round,
     ...(lookup && { lookup: true }),
@@ -136,6 +138,31 @@ function withSuggestions(old, next, edited) {
   return { ...next, tickets: [...tickets, ...left.map((id) => before.get(id))] };
 }
 
+const linked = (a, b) => a.blockedBy.includes(b.id) || b.blockedBy.includes(a.id);
+
+function splitOff(old, found, targets) {
+  const known = new Set(old.map((t) => t.id));
+  const fresh = [...found.values()].filter((t) => t.id && !known.has(t.id));
+  const [first] = targets.keys();
+  const hostOf = new Map();
+  for (const id of targets.keys()) {
+    const queue = found.has(id) ? [found.get(id)] : [];
+    for (const at of queue) {
+      for (const t of fresh.filter((f) => !hostOf.has(f.id) && linked(at, f))) {
+        hostOf.set(t.id, id);
+        queue.push(t);
+      }
+    }
+  }
+  const addedTo = Map.groupBy(fresh, (t) => hostOf.get(t.id) ?? first);
+  const waiting = (id) => {
+    const mine = new Set((addedTo.get(id) ?? []).map((t) => t.id));
+    const moved = old.filter((t) => !targets.has(t.id) && found.get(t.id)?.blockedBy.some((by) => mine.has(by)));
+    return Object.fromEntries(moved.map((t) => [t.id, found.get(t.id).blockedBy]));
+  };
+  return (id) => (addedTo.has(id) ? { added: addedTo.get(id), waiting: waiting(id) } : null);
+}
+
 export function mergeFix(session, rounds, targets) {
   const found = new Map(
     rounds.flatMap((round) => (round?.draft ? draftOf(round.draft).tickets : [])).map((t) => [t.id, t]),
@@ -144,11 +171,13 @@ export function mergeFix(session, rounds, targets) {
     session,
     rounds.map((round) => ({ ...round, draft: undefined })),
   );
+  const splitOf = splitOff(merged.draft.tickets, found, targets);
   const tickets = merged.draft.tickets.map((t) => {
     const was = targets.get(t.id);
-    const next = found.get(t.id);
-    return was && next && !sameTicket(draftOf({ tickets: [was] }).tickets[0], next)
-      ? { ...t, suggestion: { by: 'fix', ticket: next } }
+    const split = was ? splitOf(t.id) : null;
+    const next = found.get(t.id) ?? (split ? was : null);
+    return was && next && (split || !sameTicket(draftOf({ tickets: [was] }).tickets[0], next))
+      ? { ...t, suggestion: { by: 'fix', ticket: next, ...split } }
       : t;
   });
   return { ...merged, draft: { ...merged.draft, tickets } };
