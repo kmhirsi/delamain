@@ -17,6 +17,8 @@ npx @kmhirsi/delamain setup
 npx @kmhirsi/delamain webui
 ```
 
+It is on npm as [`@kmhirsi/delamain`](https://www.npmjs.com/package/@kmhirsi/delamain).
+
 ## One feature, start to finish
 
 Say you have a small notes app, and you want dark mode.
@@ -221,3 +223,7 @@ Any git repo works. Delamain also keeps checked coding standards for TypeScript,
 - [How to read a repo we did not write](docs/studies/discovery-benchmark.md): the study behind the maps
 
 The reels are recordings of the app on a sample repo, made by `skills/ticket-swarm/journeys`.
+
+## License
+
+[MIT](LICENSE)
