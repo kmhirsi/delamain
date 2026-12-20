@@ -10,7 +10,6 @@ const { askScope, blockCards, diffLines, mainAction, partOf, planDock, planFrame
   await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
 const { gateOf, interviewState, lensState, nextThings, rail, subRows } = await import('./plan-rail.mjs');
-const { conversation } = await import('./plan-session.mjs');
 const { answerText, codeCounts, interviewStage, interviewSummary } = await import('./plan-stages.mjs');
 
 class El {
@@ -245,7 +244,7 @@ test('rail: a row per part with its state, Next on key N, and the gate locked un
   assert.equal(item(nav, 'gate-create'), undefined);
   const ready = rail(session({ signoff: { story: true, code: true } }));
   assert.equal(item(ready, 'next-none').textContent, 'Nothing needs you');
-  assert.match(item(ready, 'gate-create').textContent, /Create 2 tickets.*2 of 2 signed/);
+  assert.match(item(ready, 'gate-create').textContent, /Next: create 2 tickets.*2 of 2 signed/);
 });
 
 test('interviewStage: a settled question takes one line, a question that waits is dashed', () => {
@@ -287,12 +286,6 @@ test('answerText: the screens a question settles read as their titles; other ans
   const text = interviewStage(s, {}).textContent;
   assert.match(text, /Home shelf, Edit pins/);
   assert.doesNotMatch(text, /"title"/);
-  const tickets = conversation(
-    { redraw() {}, state: { step: 'tickets', answers: {} } },
-    { ...s, state: 'done' },
-  ).textContent;
-  assert.match(tickets, /Home shelf, Edit pins/);
-  assert.doesNotMatch(tickets, /"title"/);
 });
 
 test('sendEffects: the open question settles, a question locked on it opens, nothing signed is taken back', () => {

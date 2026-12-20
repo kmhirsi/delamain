@@ -1,3 +1,4 @@
+import { lookRule } from './webui-look.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -705,6 +706,7 @@ export function contractFile({
       'Decisions',
       list(impact.decisions).map((d) => `- ${d.question} ${choices[d.id] ? `Chosen: ${choices[d.id]}.` : 'Open.'}`),
     ),
+    ...lookRule(screens),
     ...block(
       'Tickets',
       draft.tickets.map((t) => {

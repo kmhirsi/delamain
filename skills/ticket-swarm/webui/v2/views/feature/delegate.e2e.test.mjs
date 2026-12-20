@@ -924,7 +924,7 @@ void test('Publish and delegate publishes, then opens the dialog of the new pare
     return post(url, body);
   };
   draw();
-  const gate = await until('the open gate', () => buttonNamed(page.body, /^Create \d+ tickets?/iu));
+  const gate = await until('the open gate', () => buttonNamed(page.body, /^(?:Next: )?create \d+ tickets?/iu));
   gate.click();
   const create = await until('Create on the board', () => buttonNamed(page.body, /^Create .*on the board/iu));
   const both = /^Publish and delegate$/u;

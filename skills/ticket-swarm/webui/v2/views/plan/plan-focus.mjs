@@ -1,13 +1,12 @@
 import { h } from '../../shell/dom.mjs';
 import { TILES } from '../../../plan/plan-tiles.mjs';
+import { planHead, TAB_NAME as NAME, tabButton } from './plan-shell.mjs';
 import { codeMap, codeMapNote, journeysError, storyMap } from './plan-lenses.mjs';
-import { focusChat, focused, label, outline, stepBar, titleOf } from './plan-session.mjs';
+import { focusChat, focused, label, outline } from './plan-session.mjs';
 import { seg, stageOf } from './plan-stages.mjs';
 import { uiFocus, uiStage } from './plan-ui.mjs';
 
 export const FIRST_TILES = ['code'];
-
-const NAME = Object.fromEntries(TILES.map(([id, name]) => [id, name]));
 
 const LINE = {
   code: 'what this feature changes in the code',
@@ -109,11 +108,11 @@ const spark = () => h('span', { class: 'focus-hint', 'aria-hidden': 'true' }, 'â
 
 function tab(fx, id, shown, hints) {
   const hint = hints.get(id);
-  return button([hint ? spark() : null, NAME[id]].filter(Boolean), `tile:${id}`, () => fx.tileTo(id), {
-    class: 'focus-tab',
-    role: 'tab',
-    'aria-selected': String(shown.includes(id)),
-    'data-hint': hint ? 'yes' : null,
+  return tabButton(id, {
+    on: shown.includes(id),
+    click: () => fx.tileTo(id),
+    mark: hint ? spark() : null,
+    hint: hint ? 'yes' : null,
     title: hint ? `${hint.q} suggests it: ${hint.why}` : LINE[id],
   });
 }
@@ -180,26 +179,23 @@ export function hintsOf(ui, session) {
   return new Map((d?.tiles ?? []).map(({ tile: id, why: text }) => [id, { q, why: text }]));
 }
 
+const paneRow = (session, fx, shown, hints) =>
+  h('div', { class: 'focus-panes' }, ...shown.map((id) => pane(session, fx, id, hints, fx.split)));
+
 export function focusView(ui, session, fx) {
   const hints = hintsOf(ui, session);
   const shown = shownOf(fx, hints);
   return h(
     'div',
     { class: 'plan-focus' },
-    h(
-      'header',
-      { class: 'focus-head' },
-      h('a', { class: 'back', href: '#plan' }, 'All sessions'),
-      h('h1', {}, titleOf(session)),
-      stepBar(ui, session),
-    ),
+    planHead(ui, session),
     focusChat(ui, session),
     h(
       'div',
       { class: 'focus-side', 'data-split': fx.split ? 'yes' : null },
       tabs(fx, shown, hints),
       suggestion(fx, shown, hints),
-      h('div', { class: 'focus-panes' }, ...shown.map((id) => pane(session, fx, id, hints, fx.split))),
+      paneRow(session, fx, shown, hints),
     ),
   );
 }

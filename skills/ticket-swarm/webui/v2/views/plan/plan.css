@@ -529,7 +529,6 @@
 .draft-suggestion .draft-text {
   max-height: 16rem;
   overflow: auto;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -1832,6 +1831,15 @@
   justify-content: space-between;
   gap: var(--space-2);
   align-items: baseline;
+}
+
+.plan-graph > .plan-note > small {
+  margin-left: auto;
+}
+
+.plan-graph-size {
+  display: flex;
+  gap: var(--space-1);
 }
 
 .plan-graph > .canvas {

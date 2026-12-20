@@ -95,13 +95,14 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
     parts: ['ui'],
     versions: { [entry.screen]: entry.version },
   });
-  const { label: _label, cropped, ...said } = entry;
+  const { label: _label, cropped, look, ...said } = entry;
   const line = { ...said, costUsd: Number(costUsd) || 0, rev: revised.revisions.at(-1).n };
   const kept = {
     parent: entry.parent ?? null,
     restored: false,
     ...(entry.take ? { take: entry.take } : {}),
     ...(cropped ? { cropped: true } : {}),
+    ...(look ? { look } : {}),
   };
   return save(home, {
     ...revised,
@@ -464,6 +465,7 @@ function fixMessage(targets, draft) {
     'Fix the warnings of these tickets. Change only what the warnings need and keep the rest of each text.',
     ...targets.map(({ ticket: t, found }) => `- ticket ${t.id} "${t.title}": ${found.map((w) => w.text).join('; ')}`),
     '',
+    'To split a ticket, keep its id for the first part and give each other part as a new ticket with a new id, its full text and its blockers. Move every criterion to exactly one part, and point the tickets that waited for the old one at the part they need.',
     'Make the fix with the tool: give the new "draft" and "outline". The owner keeps or discards each fix.',
     '',
     'CURRENT DRAFT:',

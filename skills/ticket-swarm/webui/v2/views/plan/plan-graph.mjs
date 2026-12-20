@@ -6,6 +6,8 @@ import { miniNode } from '../map/mini-graph.mjs';
 import { unitInBody } from './plan-ticket.mjs';
 import { numberOf } from './plan-draft.mjs';
 
+const READABLE = 0.72;
+
 const label = (published, t, i) => {
   const number = numberOf(published, t.id);
   return number ? `#${number}` : `T${i + 1}`;
@@ -100,7 +102,19 @@ export function ticketGraph(ui, session, selected) {
   const { draft, published } = session;
   const todo = published?.complete && !ui.state.started.has(published.parent);
   const feature = draftFeature(session, todo ? 'Todo' : null);
-  const canvas = graphCanvas();
+  const canvas = graphCanvas({ floor: READABLE });
+  const size = (text, title, event) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'ghost',
+        title,
+        'data-item': `graph-${event}`,
+        onclick: () => canvas.el.dispatchEvent(new Event(event)),
+      },
+      text,
+    );
   const seen = JSON.stringify([feature, selected]);
   canvas.update(feature, full(ui, feature, selected), seen, null, small(ui, selected));
   const count = feature.total === 1 ? '1 ticket' : `${feature.total} tickets`;
@@ -111,7 +125,18 @@ export function ticketGraph(ui, session, selected) {
   return h(
     'section',
     { class: 'plan-graph', 'aria-label': 'Ticket graph' },
-    h('p', { class: 'plan-note' }, h('span', {}, note), h('small', {}, 'Ctrl + wheel to zoom')),
+    h(
+      'p',
+      { class: 'plan-note' },
+      h('span', {}, note),
+      h('small', {}, 'Drag to move, Ctrl + wheel to zoom'),
+      h(
+        'span',
+        { class: 'plan-graph-size' },
+        size('Readable', 'Show the tickets at a readable size', 'fit'),
+        size('Whole graph', 'Fit all the tickets in the frame', 'whole'),
+      ),
+    ),
     canvas.el,
   );
 }

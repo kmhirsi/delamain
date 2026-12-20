@@ -65,11 +65,6 @@ export function card(ui, session, d) {
   );
 }
 
-function answered(session, d) {
-  const name = h('b', {}, `${label(session, d)} ${d.question} `);
-  return h('li', { class: 'answered' }, icon('pass'), h('span', {}, name, answerText(d.answer)));
-}
-
 function lookup(d) {
   const open = d.answer === null;
   const text = open ? `An agent looks up a fact: ${d.question}` : `Fact: ${d.question} ${d.answer}`;
@@ -96,50 +91,9 @@ function keptFold(state, mark, first, name, ...parts) {
   return el;
 }
 
-function fold(ui, session, { mark, item, title, line, questions, facts }) {
-  return keptOpen(
-    ui,
-    mark,
-    'round',
-    h('summary', { 'data-item': item }, icon('pass'), h('b', {}, title), h('span', {}, line)),
-    h('ul', {}, ...questions.map((d) => answered(session, d))),
-    ...facts.map((d) => lookup(d)),
-  );
-}
-
-function folded(ui, session, list) {
-  const round = list[0].round ?? 1;
-  const questions = list.filter((d) => !d.lookup);
-  const count = `${questions.length} ${questions.length === 1 ? 'answer' : 'answers'}`;
-  return fold(ui, session, {
-    mark: `${session.id}:${round}`,
-    item: `round:${round}`,
-    title: `Round ${round} · ${count}`,
-    line: list.map((d) => d.id).join(', '),
-    questions,
-    facts: list.filter((d) => d.lookup),
-  });
-}
-
-function roundParts(ui, session, round) {
-  const newest = session.decisions.every((d) => (d.round ?? 1) <= round);
-  const list = session.decisions.filter((d) => (d.round ?? 1) === round && d.status !== 'locked');
-  const open = list.some((d) => d.status === 'asking');
-  if (!open && (!newest || thinking(session))) {
-    return list.some((d) => d.status === 'settled') ? [folded(ui, session, list)] : [];
-  }
-  const facts = list.filter((d) => d.lookup).map((d) => lookup(d));
-  const settled = list.filter((d) => !d.lookup && d.status === 'settled');
-  const next = thinking(session) ? [] : list.filter((d) => d.status === 'asking');
-  const cards = next.map((d) => card(ui, session, d));
-  const done = settled.map((d) => answered(session, d));
-  const answers = done.length > 0 ? h('ul', { class: 'settled' }, ...done) : null;
-  return [...facts, answers, ...cards];
-}
-
 const changes = (session) => (session.rounds ?? []).filter((r) => r?.kind === 'change');
 
-const ticketName = (session, id) => session.draft?.tickets?.find((t) => t.id === id)?.title ?? id;
+export const ticketName = (session, id) => session.draft?.tickets?.find((t) => t.id === id)?.title ?? id;
 
 function changeRound(session, entry, index) {
   const target = entry.ticket ? ticketName(session, entry.ticket) : 'Whole draft';
@@ -149,36 +103,6 @@ function changeRound(session, entry, index) {
     icon('pass'),
     h('b', {}, `Change: ${entry.comment}`),
     h('span', { class: 'chip', 'data-tone': 'blue' }, target),
-  );
-}
-
-function rounds(ui, session) {
-  const list = changes(session);
-  const numbers = [
-    ...new Set([...session.decisions.map((d) => d.round ?? 1), ...list.map((c) => c.round ?? 1)]),
-  ].toSorted((a, b) => a - b);
-  return numbers.flatMap((round) => {
-    const asked = list.flatMap((c, i) => ((c.round ?? 1) === round ? [changeRound(session, c, i)] : []));
-    return asked.concat(roundParts(ui, session, round));
-  });
-}
-
-function acceptAll(ui, session) {
-  const open = asking(session).filter((d) => d.recommended);
-  if (open.length === 0) {
-    return null;
-  }
-  const locked = session.decisions.filter((d) => d.status === 'locked').length;
-  const more = `${locked} more ${locked === 1 ? 'decision opens' : 'decisions open'} after this round`;
-  return h(
-    'div',
-    { class: 'accept-all' },
-    button(`Accept all ${open.length} recommended`, 'accept-all', {
-      kind: 'primary',
-      off: ui.state.sending,
-      click: () => void ui.send(acceptAnswers(open)),
-    }),
-    locked > 0 ? h('span', {}, more) : null,
   );
 }
 
@@ -251,45 +175,6 @@ function changeBox(ui, session) {
   return box.form;
 }
 
-function answerBox(ui, session) {
-  const { state } = ui;
-  const open = asking(session);
-  const target = open.find((d) => d.id === state.target) ?? open[0];
-  if (!target) {
-    return changeBox(ui, session);
-  }
-  const name = label(session, target);
-  const input = h('input', {
-    id: 'plan-reply',
-    'data-item': 'reply',
-    autocomplete: 'off',
-    maxlength: 8000,
-    'aria-label': `Answer ${name}`,
-    placeholder: `Claude listens. Answer ${name}…`,
-  });
-  input.value = state.reply;
-  input.addEventListener('input', () => {
-    state.reply = input.value;
-  });
-  const form = h(
-    'form',
-    { class: 'answer-box' },
-    orb({ role: 'listener', pattern: 'listening', model: 'tier3', size: 28 }),
-    input,
-    h('kbd', {}, 'Enter'),
-  );
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = state.reply.trim();
-    if (text && !state.sending) {
-      state.reply = '';
-      state.target = null;
-      void ui.send({ [target.id]: text });
-    }
-  });
-  return form;
-}
-
 function failure(ui, session) {
   return h(
     'div',
@@ -336,37 +221,24 @@ export function stepBar(ui, session) {
       h('span', { class: 'step-n' }, String(n)),
       name,
     );
-    el.addEventListener('click', () => {
-      ui.state.step = key;
-      ui.redraw();
-    });
+    el.addEventListener('click', () => ui.stepTo(key));
     return h('li', {}, el);
   });
   return h('ol', { class: 'plan-steps', 'aria-label': 'Steps' }, ...items);
 }
 
-export function conversation(ui, session) {
+export function changeTalk(ui, session) {
   const waiting = thinking(session);
-  const round = Math.max(1, ...session.decisions.map((d) => d.round ?? 1));
-  const phase = session.state === 'done' ? 'Grill · done' : `Grill · round ${round}`;
-  const heading = h('h1', {}, titleOf(session));
-  const head = h('header', {}, heading, h('span', { class: 'chip', 'data-tone': 'blue' }, phase));
-  return h(
-    'section',
-    { class: 'plan-session' },
-    h('a', { class: 'back', href: '#plan' }, 'All sessions'),
-    head,
-    stepBar(ui, session),
-    h('p', { class: 'idea' }, session.idea ?? `Grill issue #${session.issue}`),
-    ...rounds(ui, session),
+  const list = changes(session);
+  const parts = [
+    ...list.map((c, i) => changeRound(session, c, i)),
     waiting
       ? writing(session.rewriting?.length ? 'Claude rewrites the draft.' : 'Claude writes the next round.')
       : null,
     !waiting && session.error ? failure(ui, session) : null,
-    session.state === 'done' ? h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'No question is left.') : null,
-    waiting ? null : acceptAll(ui, session),
-    waiting ? null : answerBox(ui, session),
-  );
+    waiting ? null : changeBox(ui, session),
+  ].filter(Boolean);
+  return parts.length > 0 ? h('section', { class: 'change-talk', 'aria-label': 'Changes' }, ...parts) : null;
 }
 
 export function focused(ui, session) {

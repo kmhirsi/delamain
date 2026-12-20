@@ -280,7 +280,7 @@ async function open(t, { extra = [], before, tracker, units, unsigned = false } 
     await page.locator('[data-item="gate-create"]').click();
     await preview.waitFor();
   }
-  const middle = page.locator('#view > div > *').nth(1);
+  const middle = page.locator('.pf-tickets > .pf-main');
   const article = middle.locator('article[data-ticket]');
   const row = (n) => cardOf(page, n);
   const select = async (n) => {
@@ -343,7 +343,7 @@ void test(
     await page.waitForSelector('body[data-ready]', { state: 'attached' });
     await page.locator('[data-item="gate-create"]').click();
     await preview.waitFor();
-    await page.getByText(TITLES[0], { exact: true }).first().waitFor();
+    await page.locator('.pf-tickets').getByText(TITLES[0]).first().waitFor();
     const create = page.getByRole('button', { name: /^create .*on the board/iu }).first();
     assert.equal(await create.isEnabled(), true, 'Create is on in the Tickets step');
     assert.deepEqual(errors, []);
@@ -951,8 +951,9 @@ void test('the published graph shows the parent and each ticket with number, mod
     for (const blocker of ticket_.blockedBy) {
       assert.ok(text.includes(`#${numberOf(blocker)}`), `the blocker of ${ticket_.id}: ${text}`);
     }
-    await card.click();
+    await card.press('Enter');
     await article.getByText(`build-marker-${n}`).waitFor();
+    await card.click();
     const whole = await textOf(article);
     for (const warning of ticket_.warnings ?? []) {
       assert.ok(whole.includes(warning.text), `the warning "${warning.text}": ${whole}`);

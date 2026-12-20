@@ -8,6 +8,20 @@ const STEP = 1.25;
 const LEAST = 0.04;
 const MOST = 2;
 const SLIP = 4;
+const READ = 0.32;
+const ROOM = { room: 90, most: 0.6 };
+
+export function openCamera(rects, fit, viewport) {
+  const whole = frameCamera(fit, viewport, ROOM);
+  if (whole.scale >= READ || rects.length === 0) {
+    return whole;
+  }
+  const near = (a, b) =>
+    Math.abs(a.x - b.x) * READ <= viewport.width / 2 && Math.abs(a.y - b.y) * READ <= viewport.height / 2;
+  const seen = (one) => rects.filter((other) => near(one, other)).length;
+  const at = rects.reduce((best, one) => (seen(one) > seen(best) ? one : best));
+  return { x: viewport.width / 2 - at.x * READ, y: viewport.height / 2 - at.y * READ, scale: READ };
+}
 
 export const SIGN = { new: '+', extend: '+', modify: '~', remove: '−' };
 const CHANGE_TONES = { new: 'green', extend: 'blue', modify: 'amber', remove: 'red' };
@@ -123,14 +137,17 @@ export function journeyCanvas({ map, marks, shotOf, label, stale = new Map() }) 
   const stage = h('div', { class: 'dx-stage', role: 'img', 'aria-label': label }, world);
   const scaleEl = h('output', { class: 'cb-embed-scale', 'aria-label': 'Scale' });
   let camera = null;
-  let fitted = true;
+  let fitted = false;
   const paint = () => {
     const viewport = { width: stage.clientWidth, height: stage.clientHeight };
     if (viewport.width === 0 || viewport.height === 0 || !fit) {
       return;
     }
-    if (!camera || fitted) {
-      camera = frameCamera(fit, viewport, { room: 90, most: 0.6 });
+    if (!camera) {
+      const rects = markedIds(map, marks).map((id) => layout.places.get(id));
+      camera = openCamera(rects.filter(Boolean), fit, viewport);
+    } else if (fitted) {
+      camera = frameCamera(fit, viewport, ROOM);
     }
     world.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
     scaleEl.textContent = `${Math.round(camera.scale * 100)}%`;

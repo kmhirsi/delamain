@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { designTurn, proseOf } from './webui-design-turn.mjs';
+import { lookChoices, lookKept, unlikeOf } from './webui-look.mjs';
 import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
 import { ID } from './webui-plan-turn.mjs';
 import { renderFile } from '../server/webui-shot.mjs';
@@ -152,6 +153,7 @@ function versionOf(session, screen, version, takes) {
     take: takeOfVersion(session, screen, version),
     label: labelOf(takes, version),
     restored: Boolean(kept?.restored),
+    unlike: unlikeOf(session, screen, version).map((c) => c.id),
     costUsd,
   };
 }
@@ -314,8 +316,14 @@ export function restoreMockup({ home = homedir(), id, screen, v }) {
     copyFileSync(found.png, path.join(dir, `v${version}.png`));
   }
   const take = takeOfVersion(session, screen, found.version);
-  const cropped = session.mockupVersions?.[screen]?.[found.version]?.cropped === true;
-  const kept = { parent: found.version, restored: true, take, ...(cropped ? { cropped } : {}) };
+  const { cropped, look } = session.mockupVersions?.[screen]?.[found.version] ?? {};
+  const kept = {
+    parent: found.version,
+    restored: true,
+    take,
+    ...(cropped ? { cropped } : {}),
+    ...(look ? { look } : {}),
+  };
   const after = takesOf(
     { ...session, mockupVersions: versionKept(session.mockupVersions, screen, version, kept) },
     screen,
@@ -432,6 +440,7 @@ async function drawn({ ctx, id, screen, ask, base, name, take, signal }) {
       ask: ask ?? null,
       answer: proseOf(turn.answer),
       ...(saved.cropped ? { cropped: true } : {}),
+      ...lookKept(base.look),
       ...(takes.length > 1 ? { label: labelOf(takes, saved.version) } : {}),
     },
     costUsd: cost,
@@ -443,6 +452,7 @@ const baseOf = (session, { screen, shot, css, parent, hint }) => ({
   screen,
   spec: session.outline,
   decisions: (session.decisions ?? []).filter((d) => d.answer !== null),
+  look: lookChoices(session),
   shot,
   css,
   parent,

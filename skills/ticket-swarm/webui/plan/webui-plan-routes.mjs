@@ -6,7 +6,7 @@ import { shotPlaceholders } from '../../health/ui-check/ui-check.mjs';
 import { knownUnits } from '../../runner/interface-files.mjs';
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
-import { approve, saveChecks } from './webui-checks.mjs';
+import { checkingOf, saveChecks, startApproval } from './webui-checks.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from '../insights/webui-insights.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
@@ -56,7 +56,7 @@ function withScreens(session, home, root) {
   return {
     ...shown(session),
     screens: screensFor(session),
-    mockups: mockupsOf({ home, session }),
+    mockups: mockupsOf({ home, session }).map((m) => Object.assign({}, m, checkingOf(session, m.screen))),
     mapTickets: session.draft
       ? mapTickets(session.impact, session.draft.tickets, session.mapDropped, mockupColours({ home, session }))
       : [],
@@ -253,8 +253,16 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     },
   };
   mockupPosts['/plan/approve'] = async (body) => {
-    const out = await approve({ home, root, id: body?.id, screen: body?.screen, version: body?.version, spawn });
-    return { ...out, session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
+    const { written } = startApproval({
+      home,
+      root,
+      id: body?.id,
+      screen: body?.screen,
+      version: body?.version,
+      spawn,
+    });
+    written.catch(() => null);
+    return { session: hintsOf(loadSession({ home, id: body.id }), { root, home }) };
   };
   mockupPosts['/plan/mockup/restore'] = async (body) => {
     const out = restoreMockup({ home, id: body?.id, screen: body?.screen, v: body?.v });

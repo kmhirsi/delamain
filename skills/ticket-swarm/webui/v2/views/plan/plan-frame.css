@@ -531,7 +531,8 @@ a.pf-link {
   align-items: start;
 }
 
-.pf-side .pf-turn {
+.pf-side .pf-turn,
+.orbit-win-body .pf-turn {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -631,6 +632,57 @@ a.pf-link {
   background: none;
   color: var(--text);
   font: inherit;
+}
+
+.pf-ask-tall {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  height: auto;
+  padding: var(--space-2);
+}
+
+.pf-ask-tall textarea {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  width: 100%;
+  min-height: 4.5rem;
+  max-height: 14rem;
+  padding: var(--space-1);
+  border: 0;
+  outline: transparent;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+}
+
+.pf-ask-tall .pf-scope {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pf-ask-tall > [data-item='ask-send'] {
+  grid-column: 3;
+}
+
+.pf-answer {
+  grid-column: 1 / -1;
+  padding: var(--space-2) var(--space-3);
+  box-shadow: inset var(--edge) 0 var(--blue);
+  overflow-wrap: anywhere;
+}
+
+.focus-tab small[data-warn] {
+  color: var(--amber);
+}
+
+.draft-waits {
+  color: var(--text);
 }
 
 .pf-ask:focus-within {
@@ -1398,6 +1450,15 @@ button.pu-pick[aria-expanded='true'] {
 }
 
 @media (width <= 60rem) {
+  .pf-head {
+    flex-wrap: wrap;
+    padding-block: var(--space-2);
+  }
+
+  .pf-parts > li:not(:has([aria-current='true'])) > .pf-subs {
+    display: none;
+  }
+
   .pf {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1871,4 +1932,78 @@ button.pu-pick[aria-expanded='true'] {
 .pu-track-key .pf-glyph {
   width: 0.75rem;
   height: 0.75rem;
+}
+
+.plan-whole > .pf {
+  grid-column: 1 / -1;
+  height: auto;
+}
+
+.pf-stage:has(> .focus-tabs) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.focus-tab > small {
+  color: var(--muted);
+}
+
+.pf-tickets {
+  grid-template-columns: minmax(0, 1fr) 22rem;
+}
+
+.pf-spec {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pf-tickets .plan-ticket,
+.pf-tickets .plan-tree,
+.pf-spec .plan-outline {
+  border-left: 0;
+  background: none;
+}
+
+.change-talk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.banner.pu-unlike {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+
+.pu-unlike > span {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.pu-checking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+}
+
+.draft-adds {
+  margin: 0;
+}
+
+.draft-added > summary {
+  cursor: pointer;
+}
+
+.draft-added > .draft-text {
+  margin-top: var(--space-2);
+}
+
+.plan .draft-maps .draft-list button {
+  justify-self: start;
+  width: auto;
 }

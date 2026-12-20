@@ -17,7 +17,7 @@ export function proseOf(text) {
     .trim();
 }
 
-export function designMessage({ screen, ask, spec, decisions, shot, css, errors, parent, hint }) {
+export function designMessage({ screen, ask, spec, decisions, shot, css, errors, parent, hint, look }) {
   const s = screen ?? {};
   const parts = s.component
     ? [
@@ -55,6 +55,12 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
   }
   if (decisions?.length) {
     parts.push(`SETTLED DECISIONS:\n${json(decisions)}`);
+  }
+  if (look?.length) {
+    parts.push(
+      `LOOK CHOICES OF THE OWNER: draw each one as chosen. They win over the mockup to change and over the spec.\n` +
+        look.map((c) => `- ${c.question} ${c.chosen}`).join('\n'),
+    );
   }
   if (shot) {
     parts.push(`SCREENSHOT OF THE VIEW TODAY (read this image): ${shot}`);

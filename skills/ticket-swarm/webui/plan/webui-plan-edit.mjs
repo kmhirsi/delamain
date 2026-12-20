@@ -139,25 +139,54 @@ function suggested(session, raw) {
   return edit;
 }
 
+function withAdded(session, raw) {
+  const known = new Set(session.draft.tickets.map((t) => t.id));
+  const added = (raw.suggestion.added ?? []).filter((t) => !known.has(t.id));
+  const ids = new Set([...known, ...added.map((t) => t.id)]);
+  const fresh = added.map((t) =>
+    Object.assign({}, t, { blockedBy: t.blockedBy.filter((id) => id !== t.id && ids.has(id)) }),
+  );
+  const tickets = session.draft.tickets.flatMap((t) => (t.id === raw.id ? [t, ...fresh] : [t]));
+  return { next: { ...session, draft: { ...session.draft, tickets } }, fresh };
+}
+
+function waitingEdits(session, raw) {
+  const ids = new Set(session.draft.tickets.map((t) => t.id));
+  return Object.entries(raw.suggestion.waiting ?? {})
+    .filter(([id]) => ids.has(id) && !isDropped(session, id))
+    .map(([id, blockedBy]) => {
+      const value = blockedBy.filter((by) => by !== id && ids.has(by) && !isDropped(session, by));
+      const ticket = session.draft.tickets.find((t) => t.id === id);
+      return [id, withEdit(session, ticket, { blockedBy: value })];
+    });
+}
+
+function kept(session, raw) {
+  const { next, fresh } = withAdded(session, raw);
+  const edit = suggested(next, raw);
+  const waiting = waitingEdits(next, raw);
+  const own = Object.keys(edit).length > 0 ? [[raw.id, withEdit(next, raw, edit)]] : [];
+  const edits = { ...session.edits, ...Object.fromEntries([...waiting, ...own]) };
+  const moved = [...(edit.blockedBy ? [raw.id] : []), ...fresh.map((t) => t.id), ...waiting.map(([id]) => id)];
+  for (const id of moved) {
+    noLoop({ ...next, edits }, id);
+  }
+  return { edits, tickets: next.draft.tickets };
+}
+
 function settle(session, raw, keep) {
   if (!raw.suggestion) {
     throw new PlanError(400, `Ticket ${raw.id} has no suggestion.`);
   }
-  const edit = keep ? suggested(session, raw) : {};
-  const edits =
-    Object.keys(edit).length > 0 ? { ...session.edits, [raw.id]: withEdit(session, raw, edit) } : session.edits;
-  const tickets = session.draft.tickets.map((t) => {
+  const { edits, tickets } = keep ? kept(session, raw) : { edits: session.edits, tickets: session.draft.tickets };
+  const settled = tickets.map((t) => {
     if (t.id !== raw.id) {
       return t;
     }
     const { suggestion: _done, ...rest } = t;
     return rest;
   });
-  const draft = { ...session.draft, tickets };
-  if (edit.blockedBy) {
-    noLoop({ ...session, draft, edits }, raw.id);
-  }
-  return { edits, draft, changed: [] };
+  return { edits, draft: { ...session.draft, tickets: settled }, changed: [] };
 }
 
 export function changeDraft(session, { ticket, edit, drop, undo, keep, discard }) {

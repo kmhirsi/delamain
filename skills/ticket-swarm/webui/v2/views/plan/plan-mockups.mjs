@@ -348,6 +348,25 @@ export function unapproved(session) {
   );
 }
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+export function createWaits(session) {
+  const { decisions = [], mockups = [] } = session;
+  const open = decisions.filter((d) => d.status !== 'settled').length;
+  const left = unapproved(session).length;
+  const unsigned = unsignedLenses(session).map((lens) => LENSES.find(([name]) => name === lens)[1]);
+  const writing = mockups.filter((m) => m.checking).length;
+  const missing = mockups.filter((m) => m.checksMissing).length;
+  return [
+    session.state === 'thinking' ? 'the planner is writing' : null,
+    open > 0 ? `${plural(open, 'question')} to answer` : null,
+    left > 0 ? `${plural(left, 'mockup')} to approve` : null,
+    writing > 0 ? `checks being written for ${plural(writing, 'mockup')}` : null,
+    missing > 0 ? `checks missing on ${plural(missing, 'mockup')}` : null,
+    unsigned.length > 0 ? `${unsigned.join(', ')} to sign` : null,
+  ].filter(Boolean);
+}
+
 function noUiCheck(session) {
   if (!session.uiCheck || session.uiCheck.ready) {
     return null;

@@ -2,17 +2,16 @@ import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
 import { preview } from './plan-draft.mjs';
-import { ticketGraph } from './plan-graph.mjs';
-import { editForm } from './plan-edit.mjs';
 import { index } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
-import { pipelineUnits, switcher, ticketView } from './plan-ticket.mjs';
+import { pipelineUnits } from './plan-ticket.mjs';
 import { mockupsStep } from './plan-mockups.mjs';
 import { FIRST_TILES, focusView } from './plan-focus.mjs';
 import { planDock, planFrame } from './plan-frame.mjs';
 import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
-import { asking, conversation, currentStep, outline, stepBar, thinking, titleOf } from './plan-session.mjs';
+import { planHead } from './plan-shell.mjs';
+import { asking, changeTarget, currentStep, outline, thinking, titleOf } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
@@ -98,7 +97,7 @@ async function followStart() {
   }
 }
 
-const drawingNow = () => Boolean(state.data?.mockups?.some((m) => m.running));
+const drawingNow = () => Boolean(state.data?.mockups?.some((m) => m.running || m.checking));
 const waits = () =>
   Boolean(
     state.starting ||
@@ -485,8 +484,18 @@ function cancel() {
   redraw();
 }
 
+const STEP_PART = { grill: 'interview', spec: 'spec', review: null, tickets: 'tickets', start: 'tickets' };
+const PART_STEP = { interview: 'grill', spec: 'spec', tickets: 'tickets' };
+
+function stepTo(step) {
+  const framed = state.data?.draft ? { part: STEP_PART[step], sub: null, history: false } : {};
+  Object.assign(state, { step, ...framed });
+  redraw();
+}
+
 const ui = {
   state,
+  stepTo,
   send,
   ask,
   fix,
@@ -504,32 +513,8 @@ const ui = {
   other: answerBoxFocus,
 };
 
-function columns(data) {
-  const tickets = data.draft?.tickets ?? [];
-  if (tickets.length === 0) {
-    return [designTree(ui, data), outline(data, preview(ui, data))];
-  }
-  const id = tickets.some((t) => t.id === state.ticket) ? state.ticket : tickets[0].id;
-  const settled = data.decisions.every((d) => d.status === 'settled');
-  const middle = state.middle ?? (settled ? 'ticket' : 'tree');
-  const editing = state.edit?.id === id && !data.published;
-  const selected = middle === 'ticket' || state.ticket ? id : null;
-  if (middle !== 'ticket') {
-    return [designTree(ui, data, switcher(ui, data, id, 'tree')), outline(data, preview(ui, data, selected))];
-  }
-  const column = editing ? editForm(ui, data, id) : ticketView(ui, data, id, ticketGraph(ui, data, id));
-  return [column, outline(data, preview(ui, data, selected, !editing))];
-}
-
 function mockupActions(data) {
-  const head = () =>
-    h(
-      'div',
-      { class: 'mockup-head' },
-      h('a', { class: 'back', href: '#plan' }, 'All sessions'),
-      h('h1', {}, titleOf(data)),
-      stepBar(ui, data),
-    );
+  const head = () => planHead(ui, data);
   const mine = (patch) => {
     Object.assign(state, patch);
     redraw();
@@ -597,6 +582,10 @@ function askSend(part, selected, from = null) {
     void ask(text, null);
   } else if (part === 'history') {
     void question(text, selected);
+  } else if (part === 'spec') {
+    void ask(text, null);
+  } else if (part === 'tickets') {
+    void ask(text, changeTarget(ui, data));
   } else if (part === 'ui' && selected) {
     void designer(text, selected, from);
   } else {
@@ -658,8 +647,9 @@ function frameActions(data) {
   };
   return {
     ...base,
+    shell: true,
     ui: { ...ui, other: () => askFocus() },
-    part: state.part,
+    part: state.part ?? (data.published ? 'tickets' : null),
     sub: state.sub,
     side: state.side,
     area: state.area,
@@ -680,7 +670,7 @@ function frameActions(data) {
     asked: state.asked,
     pick: (part, sub, screen) => {
       const at = screen ? { screen, compare: null, opened: null } : {};
-      const picked = { part, sub, openDiff: null, uiMenu: false, history: false };
+      const picked = { part, sub, openDiff: null, uiMenu: false, history: false, step: PART_STEP[part] ?? 'review' };
       mine({ ...picked, ...at, ...(part === state.part ? {} : { area: null }) });
       if (sub) {
         scrollTo(sub);
@@ -712,6 +702,8 @@ function frameActions(data) {
       state.swipe = at;
     },
     menuTo: (uiMenu) => mine({ uiMenu }),
+    redraw: (screen, from, text) => void designer(text, screen, from),
+    askOpen: () => askFocus(),
     approve: (screen, version) => lensPost('/plan/approve', { screen, version }),
     save: (screen, checks) => lensPost('/plan/checks', { screen, checks }),
     restoreVersion: (screen, v) => lensPost('/plan/mockup/restore', { screen, v }),
@@ -772,7 +764,7 @@ function frameActions(data) {
     },
     create: () => {
       if (signedAll(data)) {
-        mine({ step: 'tickets' });
+        mine({ step: 'tickets', part: 'tickets', sub: null, history: false });
       }
     },
   };
@@ -799,12 +791,7 @@ const signedAll = (data) => {
   return gate.signed === gate.of && mockupsLeft(data).length === 0;
 };
 
-function framed(data) {
-  if (!data.draft || data.published) {
-    return false;
-  }
-  return !(state.step === 'tickets' && signedAll(data));
-}
+const framed = (data) => Boolean(data.draft);
 
 function parts() {
   const { data, key } = state;
@@ -828,15 +815,12 @@ function parts() {
     return [index(ui, data.sessions ?? [])];
   }
   if (data.decisions && framed(data)) {
-    return [planFrame(data, fx)];
+    return [h('div', { class: 'plan-focus plan-whole' }, planHead(ui, data), planFrame(data, fx))];
   }
   if (data.decisions && currentStep(ui, data) === 'review') {
     return [mockupsStep(data, mockupActions(data))];
   }
-  if (data.decisions && !data.draft) {
-    return [focusView(ui, data, focusActions(data))];
-  }
-  return [conversation(ui, data), ...columns(data)];
+  return [focusView(ui, data, focusActions(data))];
 }
 
 function seed(query) {

@@ -143,7 +143,18 @@ export const withoutOld = (signoff, lenses = LENS_PARTS) =>
 
 export const nextRev = (session) => (list(session?.revisions).at(-1)?.n ?? 0) + 1;
 
-const SNAP = ['decisions', 'outline', 'draft', 'edits', 'impact', 'choices', 'approved', 'checks', 'checkDropped'];
+const SNAP = [
+  'decisions',
+  'outline',
+  'draft',
+  'edits',
+  'impact',
+  'choices',
+  'approved',
+  'checks',
+  'checked',
+  'checkDropped',
+];
 
 function snapOf(session, versions) {
   const snap = Object.fromEntries(SNAP.map((k) => [k, session[k] ?? null]));
@@ -232,6 +243,7 @@ export function restoredFields(session, snap, parts) {
     Object.assign(out, {
       approved: snap.approved ?? {},
       checks: snap.checks ?? {},
+      checked: snap.checked ?? {},
       checkDropped: snap.checkDropped ?? {},
     });
   }

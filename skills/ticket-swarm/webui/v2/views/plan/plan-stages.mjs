@@ -163,7 +163,9 @@ export function codeStage(session, fx) {
   }
   const drawn = codeMap(session, fx);
   const areas = drawn?.areas ?? [];
-  const area = areas.find((a) => a.key === fx.area) ?? null;
+  const most = areas.toSorted((a, b) => b.paths.length - a.paths.length)[0] ?? null;
+  const chosen = areas.find((a) => a.key === fx.area) ?? null;
+  const area = fx.area === '' ? null : (chosen ?? most);
   if (drawn) {
     const want = area?.key ?? '';
     if (drawn.shown !== want) {
@@ -180,7 +182,7 @@ export function codeStage(session, fx) {
       'div',
       { class: 'pf-code-top' },
       strip(session.impact),
-      areas.length > 1 ? seg('Area', choices, area?.key ?? '', (key) => fx.areaTo?.(key || null)) : null,
+      areas.length > 1 ? seg('Area', choices, area?.key ?? '', (key) => fx.areaTo?.(key)) : null,
     ),
     h(
       'div',
@@ -191,7 +193,7 @@ export function codeStage(session, fx) {
     h(
       'ul',
       { class: 'pf-files', 'aria-label': 'Files', 'data-anchor': 'files' },
-      ...list(session.impact.files).map((f) => fileRow(session, f, area)),
+      ...list(session.impact.files).map((f) => fileRow(session, f, chosen)),
     ),
     list(session.impact.interfaces).length > 0
       ? h(

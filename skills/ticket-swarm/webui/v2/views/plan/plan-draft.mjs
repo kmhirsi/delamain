@@ -4,7 +4,8 @@ import { pendingModel } from './plan-model.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from './plan-ticket.mjs';
 import { RUBRIC, TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
 import { openDecisions, unsignedLenses } from './plan-lenses.mjs';
-import { unapproved } from './plan-mockups.mjs';
+import { createWaits, unapproved } from './plan-mockups.mjs';
+import { markdown } from '../inspector/ticket-markdown.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 
 const count = (n) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
@@ -16,6 +17,14 @@ function blockers(tickets, ticket) {
 
 const warned = (ticket) =>
   (ticket.warnings ?? []).map((w) => h('small', { class: 'banner draft-warn', 'data-size': 'line' }, w.text));
+
+const addedTicket = (t) =>
+  h(
+    'details',
+    { class: 'draft-added' },
+    h('summary', {}, h('span', { class: 'chip', 'data-tone': 'green' }, 'new'), ' ', t.title),
+    h('div', { class: 'draft-text' }, markdown(t.body)),
+  );
 
 export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
   if (!ticket.suggestion) {
@@ -31,12 +40,17 @@ export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
     return el;
   };
   const next = ticket.suggestion.ticket;
+  const added = ticket.suggestion.added ?? [];
+  const more =
+    added.length > 0 ? `Keep also adds ${count(added.length)}: ${added.map((t) => t.title).join(', ')}` : null;
   return h(
     'div',
     { class: 'draft-suggestion' },
     h('small', {}, 'suggested rewrite'),
+    more ? h('p', { class: 'draft-adds', 'data-item': `adds${mark}` }, more) : null,
     full ? h('p', {}, h('b', {}, next.title)) : null,
-    full ? h('p', { class: 'draft-text' }, next.body) : null,
+    full ? h('div', { class: 'draft-text' }, markdown(next.body)) : null,
+    ...(full ? added.map(addedTicket) : []),
     h('div', { class: 'plan-actions' }, button('Keep', 'keep'), button('Discard', 'discard')),
   );
 }
@@ -117,7 +131,7 @@ function createButton(ui, session) {
   const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
   const total = draft?.tickets.length ? draft.tickets.length + keptMapTickets(session).length : 0;
   const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
-  const waiting = unapproved(session).length > 0 || unsignedLenses(session).length > 0;
+  const waiting = createWaits(session).length > 0;
   const disabled = open || total === 0 || ui.state.publishing || waiting;
   const create = h(
     'button',
@@ -186,6 +200,18 @@ function actions(ui, session) {
     done ? h('a', { href: '#map' }, 'Open the Map') : null,
     ...openWarnings(ui, session),
   );
+}
+
+function waitLine(session) {
+  const waits = session.published || !session.draft?.tickets.length ? [] : createWaits(session);
+  return waits.length > 0
+    ? h(
+        'p',
+        { class: 'plan-note draft-waits', 'data-item': 'create-waits' },
+        h('b', {}, 'Create waits for '),
+        `${waits.join(', ')}.`,
+      )
+    : null;
 }
 
 function partial({ published }) {
@@ -278,6 +304,7 @@ export function preview(ui, session, selected = null, graphed = false) {
     mapList(ui, session),
     droppedList(ui, session),
     ui.state.publishing ? null : partial(session),
+    waitLine(session),
     actions(ui, session),
   );
 }

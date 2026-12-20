@@ -1,7 +1,8 @@
 import { h } from '../../shell/dom.mjs';
 import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { changeLine, diffLines, historyStage, partHistory, questionTurns } from './plan-history.mjs';
-import { asking, label } from './plan-session.mjs';
+import { asking, changeTarget, label, ticketName } from './plan-session.mjs';
+import { markdown } from '../inspector/ticket-markdown.mjs';
 import {
   askForm,
   glyph,
@@ -13,7 +14,10 @@ import {
   partsOf,
   rail,
   subRows,
+  ticketsState,
 } from './plan-rail.mjs';
+import { frameTabs, TAB_NAME } from './plan-shell.mjs';
+import { specWork, ticketsWork } from './plan-tickets.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
 import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { compareOn, optionsPanel } from './plan-takes-view.mjs';
@@ -63,6 +67,9 @@ export function summaryOf(session, part) {
 export const stateChip = (state) => kindChip(state.kind, mark(state.kind), state.word);
 
 export function mainAction(session, fx, lens) {
+  if (session.published) {
+    return null;
+  }
   const state = partState(session, lens, fx.impacting);
   const signed = state.kind === 'signed';
   const left = session.impact ? blockers(session, lens) : ['No impact yet.'];
@@ -318,7 +325,11 @@ function interviewTab(session, fx) {
           ),
         )
       : [h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'The outline comes with the first round.')]),
-    h('p', { class: 'pf-note' }, 'The tickets open once every part is signed: Create on the rail opens them.'),
+    h(
+      'p',
+      { class: 'pf-note' },
+      'The Tickets row shows the draft at any time. Create waits until every part is signed.',
+    ),
   ];
 }
 
@@ -385,9 +396,26 @@ function side(session, fx, part) {
   );
 }
 
+const WHOLE = new Set(['spec', 'tickets']);
+
 const talksWith = (part, fx) => (part === 'ui' && fx.selected ? 'designer' : 'planner');
 
+function wholeScope(session, part, fx) {
+  const id = part === 'tickets' && fx.ui ? changeTarget(fx.ui, session) : null;
+  const title = id ? ticketName(session, id) : null;
+  return {
+    scope: title ?? (part === 'tickets' ? 'Whole draft' : TAB_NAME[part]),
+    send: 'Send to the planner',
+    placeholder: title
+      ? 'Say what to change on this ticket'
+      : `Say what to change on ${part === 'tickets' ? 'the tickets' : 'the spec'}`,
+  };
+}
+
 export function askScope(session, part, fx = {}) {
+  if (WHOLE.has(part)) {
+    return wholeScope(session, part, fx);
+  }
   const open = part === 'interview' ? asking(session)[0] : null;
   if (open) {
     const q = label(session, open);
@@ -426,16 +454,28 @@ export function askScope(session, part, fx = {}) {
   };
 }
 
+const FIRST_WORDS = 160;
+
+function firstWords(text) {
+  const line = text.split('\n')[0].replaceAll('**', '').replaceAll('`', '');
+  return line.length > FIRST_WORDS ? `${line.slice(0, FIRST_WORDS)}…` : line;
+}
+
 export const designerTurns = (session, screen) => list(session.mockupChat).filter((c) => screen && c.screen === screen);
 
-function designerTurn(mockup, c) {
+function designerTurn(mockup, c, newest = false) {
   const name = (v) => vLabel(mockup, v);
   const said = answerWords(c.answer);
   return h(
     'li',
     { class: 'pf-turn', 'data-v': String(c.version ?? '') },
     h('span', { class: 'pf-who' }, c.ask ? 'You' : 'Designer'),
-    h('span', { class: 'pf-what' }, c.ask || said || '—', c.ask && said ? h('small', {}, ` · ${said}`) : null),
+    h(
+      'span',
+      { class: 'pf-what' },
+      c.ask || (newest ? 'Drew it' : firstWords(said)) || '—',
+      c.ask && said && !newest ? h('small', {}, ` · ${firstWords(said)}`) : null,
+    ),
     h(
       'span',
       { class: 'pf-rcpt' },
@@ -443,6 +483,7 @@ function designerTurn(mockup, c) {
       h('b', {}, c.parent ? `${name(c.parent)} → ${name(c.version)}` : c.version ? name(c.version) : '—'),
       c.costUsd ? ` $${Number(c.costUsd).toFixed(2)}` : '',
     ),
+    newest && said ? h('div', { class: 'pf-answer', 'data-item': 'designer-answer' }, markdown(said)) : null,
   );
 }
 
@@ -481,8 +522,8 @@ function dockTurns(session, fx, part) {
       turns.length > 0
         ? h(
             'ol',
-            { class: 'pf-turns pf-last' },
-            ...turns.slice(-2).map((c) => designerTurn(mockupOf(session, fx.selected), c)),
+            { class: 'pf-turns pf-last pf-designer' },
+            ...turns.slice(-2).map((c) => designerTurn(mockupOf(session, fx.selected), c, c === turns.at(-1))),
           )
         : null,
     ];
@@ -494,7 +535,7 @@ function dockTurns(session, fx, part) {
       'div',
       { class: 'pf-dock-head' },
       glyph('msg'),
-      h('b', {}, partName(part)),
+      h('b', {}, WHOLE.has(part) ? TAB_NAME[part] : partName(part)),
       h('span', {}, ` with the ${talksWith(part, fx)} · ${plural(turns.length, 'turn')} · ${costOfTurns(turns)}`),
       turns.length > 0
         ? button('read-thread', () => fx.sideTo?.('thread'), { class: 'ghost pf-link' }, 'Read the thread')
@@ -506,10 +547,10 @@ function dockTurns(session, fx, part) {
 
 function dock(session, fx, part) {
   const scope = askScope(session, part, fx);
-  const input = h('input', {
+  const input = h('textarea', {
     id: 'plan-ask',
     'data-item': 'ask',
-    autocomplete: 'off',
+    rows: 3,
     maxlength: 8000,
     'aria-label': `${scope.send}: ${scope.scope}`,
     placeholder: scope.placeholder,
@@ -542,7 +583,7 @@ function dock(session, fx, part) {
       )
     : null;
   const form = askForm(
-    'pf-ask',
+    'pf-ask pf-ask-tall',
     () => fx.askSend?.(part, part === 'history' ? fx.histRev : fx.selected, fx.from),
     h('span', { class: 'chip pf-scope', 'data-tone': 'blue' }, `@ ${scope.scope}`),
     input,
@@ -559,6 +600,12 @@ function dock(session, fx, part) {
       scope.send,
     ),
   );
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
   const pop = optionsOpen && !takes.mockup.running ? optionsPanel(session, fx, takes) : null;
   if (fx.side === 'thread' && part !== 'history') {
     return h('footer', { class: 'pf-dock', 'data-only': 'box' }, pop, form);
@@ -569,6 +616,9 @@ function dock(session, fx, part) {
 function framing(session, given) {
   if (given.history) {
     return { part: 'history', fx: given };
+  }
+  if (WHOLE.has(given.part) && given.ui) {
+    return { part: given.part, fx: given };
   }
   const part = partOf(session, given.part, given.impacting);
   if (part !== 'ui') {
@@ -615,6 +665,31 @@ export function planDock(session, given = {}) {
   return { el: dock(session, fx, part), card: quickCard(session, fx) };
 }
 
+function wholeStage(session, fx, part) {
+  const state = ticketsState(session);
+  const warnings = state.warnings > 0 ? kindChip('need', mark('need'), plural(state.warnings, 'warning')) : null;
+  const line = part === 'tickets' ? plural(state.total, 'ticket') : plural(list(session.outline).length, 'section');
+  return h(
+    'section',
+    { class: 'pf-stage', 'aria-label': TAB_NAME[part] },
+    h(
+      'header',
+      { class: 'pf-head' },
+      h('h2', {}, TAB_NAME[part]),
+      h('span', { class: 'pf-summary' }, line),
+      h('div', { class: 'pf-actions' }, part === 'tickets' ? warnings : null, askButton(fx, part)),
+    ),
+    part === 'tickets' ? ticketsWork(fx.ui, session) : specWork(session),
+  );
+}
+
+function tabbed(session, fx, part, stage) {
+  if (fx.shell) {
+    stage.prepend(frameTabs(session, fx, part));
+  }
+  return stage;
+}
+
 export function planFrame(session, given = {}) {
   const { part, fx } = framing(session, given);
   const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
@@ -631,22 +706,35 @@ export function planFrame(session, given = {}) {
       'div',
       { class: 'pf', 'data-part': 'history', 'data-lenses': lensesIn(session).join(' ') },
       rail(session, fx, null),
-      historyStage(session, { ...fx, histNote: note }),
+      tabbed(session, fx, part, historyStage(session, { ...fx, histNote: note })),
+    );
+  }
+  if (WHOLE.has(part)) {
+    return h(
+      'div',
+      { class: 'pf', 'data-part': part, 'data-lenses': lensesIn(session).join(' ') },
+      rail(session, fx, part),
+      tabbed(session, fx, part, wholeStage(session, fx, part)),
     );
   }
   return h(
     'div',
     { class: 'pf', 'data-part': part, 'data-lenses': lensesIn(session).join(' ') },
     rail(session, fx, part),
-    h(
-      'section',
-      { class: 'pf-stage', 'aria-label': partName(part) },
-      stageHead(session, fx, part),
+    tabbed(
+      session,
+      fx,
+      part,
       h(
-        'div',
-        { class: 'pf-work', 'data-compare': comparing ? 'takes' : null },
-        h('div', { class: 'pf-main' }, note, stageOf(session, fx, part)),
-        comparing ? null : side(session, fx, part),
+        'section',
+        { class: 'pf-stage', 'aria-label': partName(part) },
+        stageHead(session, fx, part),
+        h(
+          'div',
+          { class: 'pf-work', 'data-compare': comparing ? 'takes' : null },
+          h('div', { class: 'pf-main' }, note, stageOf(session, fx, part)),
+          comparing ? null : side(session, fx, part),
+        ),
       ),
     ),
   );

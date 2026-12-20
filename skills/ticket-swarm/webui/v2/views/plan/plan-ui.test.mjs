@@ -6,8 +6,19 @@ const hooks = `export const resolve = (name, context, next) =>
   name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { assetCard, colourFixes, screenFacts, swipe, uiFocus, uiHead, uiKind, uiStage, versionState } =
-  await import('./plan-ui.mjs');
+const {
+  assetCard,
+  checksNote,
+  colourFixes,
+  screenFacts,
+  swipe,
+  uiFocus,
+  uiHead,
+  uiKind,
+  uiStage,
+  unlikeBar,
+  versionState,
+} = await import('./plan-ui.mjs');
 const { planDock, planFrame } = await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
 const { nextThings, subRows } = await import('./plan-rail.mjs');
@@ -381,4 +392,36 @@ test('planFrame UI: the dock shows the designer turns of the screen in focus, ne
   });
   assert.match(item(none, 'designer-turns').textContent, /with the designer · No designer turn yet/u);
   assert.doesNotMatch(none.textContent, /Other screen|planner/u);
+});
+
+const HOME = { id: 'home', title: 'Home' };
+
+test('a version drawn before a look choice says so, and Redraw sends the words of the choice', () => {
+  const mockup = { screen: 'home', versions: [{ version: 1, unlike: ['D4'] }, { version: 2 }] };
+  const plan = session({ choices: { D4: 'Rows, not cards' }, decisions: [{ id: 'D4', question: 'Rows or cards?' }] });
+  const sent = [];
+  const fx = { redraw: (...args) => sent.push(args) };
+  const bar = unlikeBar(plan, fx, HOME, mockup, 1);
+  assert.match(bar.textContent, /Drawn before 1 look choice\. v1 does not show it\./u);
+  click(item(bar, 'redraw:home'));
+  assert.deepEqual(sent, [['home', 1, 'Draw this again with the look choices made since: Rows, not cards.']]);
+  assert.equal(unlikeBar(plan, fx, HOME, mockup, 2), null);
+  assert.equal(item(unlikeBar({ ...plan, published: {} }, fx, HOME, mockup, 1), 'redraw:home'), undefined);
+});
+
+test('an approved mockup says its checks are being written, and offers them again when they failed', () => {
+  const drawn = [{ version: 1 }];
+  const writing = checksNote({}, HOME, { versions: drawn, approved: 1, checking: true });
+  assert.match(writing.textContent, /v1 is approved.*you can go on/u);
+  const asked = [];
+  const failed = checksNote({ approve: (...args) => asked.push(args) }, HOME, {
+    versions: drawn,
+    approved: 1,
+    checksMissing: true,
+    checksError: 'Claude stopped',
+  });
+  assert.match(failed.textContent, /The checks were not written\. Claude stopped/u);
+  click(item(failed, 'checks-again:home'));
+  assert.deepEqual(asked, [['home', 1]]);
+  assert.equal(checksNote({}, HOME, { versions: drawn, approved: 1 }), null);
 });

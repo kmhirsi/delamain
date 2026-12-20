@@ -315,6 +315,71 @@ function captionOf(session, at) {
   ];
 }
 
+const lookWords = (session, ids) =>
+  ids.map((id) => list(session.impact?.decisions).find((d) => d.id === id)?.question ?? id);
+
+const noticeBar = (attrs, words, action) => h('div', { class: 'banner pu-unlike', ...attrs }, words, action);
+
+export function unlikeBar(session, fx, screen, mockup, v) {
+  const ids = list(list(mockup?.versions).find((one) => one.version === v)?.unlike);
+  if (ids.length === 0) {
+    return null;
+  }
+  const choices = ids.map((id) => session.choices?.[id]).filter((one) => typeof one === 'string');
+  const text = `Draw this again with the look choices made since: ${choices.join('; ') || ids.join(', ')}.`;
+  return noticeBar(
+    { 'data-tone': 'amber', 'data-item': `unlike:${screen.id}` },
+    h(
+      'span',
+      { title: lookWords(session, ids).join('\n') },
+      h('b', {}, `Drawn before ${ids.length} look choice${ids.length === 1 ? '' : 's'}. `),
+      `${vLabel(mockup, v)} does not show ${ids.length === 1 ? 'it' : 'them'}.`,
+    ),
+    session.published
+      ? null
+      : button(
+          `redraw:${screen.id}`,
+          () => fx.redraw?.(screen.id, v, text),
+          { class: 'pf-act', disabled: fx.sending || mockup.running || mockup.checking ? true : null },
+          'Redraw with the choices',
+        ),
+  );
+}
+
+export function checksNote(fx, screen, mockup) {
+  if (mockup?.checking) {
+    return h(
+      'p',
+      { class: 'pu-checking', role: 'status', 'data-item': `checking:${screen.id}` },
+      orb({ role: 'designer', model: 'tier3', size: 20 }),
+      h('span', {}, `${vLabel(mockup, mockup.approved)} is approved. Claude writes its checks now; you can go on.`),
+    );
+  }
+  if (!mockup?.checksMissing) {
+    return null;
+  }
+  return noticeBar(
+    { 'data-tone': 'red', role: 'alert', 'data-item': `checks-missing:${screen.id}` },
+    h('span', {}, h('b', {}, 'The checks were not written. '), mockup.checksError ?? ''),
+    button(
+      `checks-again:${screen.id}`,
+      () => fx.approve?.(screen.id, mockup.approved),
+      { class: 'pf-act', disabled: fx.saving ? true : null },
+      'Write the checks again',
+    ),
+  );
+}
+
+function checksFact(mockup) {
+  if (mockup.checking) {
+    return 'being written';
+  }
+  if (mockup.checksMissing) {
+    return 'not written: write them again';
+  }
+  return mockup.approved ? coverage(mockup.checks) : 'written when you approve a version';
+}
+
 function screensStage(session, fx, at) {
   const views = at.pool;
   const tail = fx.adding
@@ -393,7 +458,7 @@ function screensStage(session, fx, at) {
     );
   }
   const checks =
-    mockup.approved && mockup.approved === shown
+    mockup.approved && mockup.approved === shown && !mockup.checking && !mockup.checksMissing
       ? checksList(screen, mockup.checks, { ...fx, dropped: mockup.dropped })
       : null;
   return h(
@@ -401,6 +466,8 @@ function screensStage(session, fx, at) {
     { class: 'pu-stage', 'data-kind': 'screens', 'data-screen': screen.id },
     screenNote(session, screen, fx.refresh),
     undrawnBar(session, views, fx),
+    unlikeBar(session, fx, screen, mockup, shown),
+    checksNote(fx, screen, mockup),
     body,
     checks,
     tail,
@@ -439,6 +506,8 @@ function componentCard(session, fx, screen, focused) {
       h('span', { class: 'pu-v' }, v > 0 ? `${vLabel(mockup, v)}${mockup.approved ? ' approved' : ''}` : 'no version'),
       chipOf(state),
     ),
+    unlikeBar(session, fx, screen, mockup, v),
+    checksNote(fx, screen, mockup),
     h(
       'div',
       { class: 'pu-comp-act' },
@@ -461,9 +530,12 @@ function componentCard(session, fx, screen, focused) {
             ),
       button(
         `focus:${screen.id}`,
-        () => fx.focus?.(screen.id),
+        () => {
+          fx.focus?.(screen.id);
+          fx.askOpen?.();
+        },
         { class: 'ghost pf-link', 'aria-pressed': String(focused) },
-        focused ? 'The ask bar talks about it' : 'Ask about it',
+        focused ? 'The Planner window talks about it' : 'Ask about it',
       ),
     ),
   );
@@ -666,7 +738,7 @@ export function screenFacts(session, at) {
     ['Place', place],
     ['Size', `${screen.width ?? 1440} px · ${screen.theme ?? 'dark'}`],
     ['Ticket', tickets.length > 0 ? tickets.map((t) => t.title).join(', ') : 'no ticket names it yet'],
-    ['Checks', mockup.approved ? coverage(mockup.checks) : 'written when you approve a version'],
+    ['Checks', checksFact(mockup)],
   ];
 }
 
