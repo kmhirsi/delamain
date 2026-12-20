@@ -432,6 +432,7 @@ function fillPlanner(win) {
     if (was?.last === last.textContent) {
       turns.scrollTop = was.top;
     } else {
+      toNewest();
       requestAnimationFrame(toNewest);
     }
   }

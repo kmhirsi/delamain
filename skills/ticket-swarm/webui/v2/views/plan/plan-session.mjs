@@ -175,7 +175,7 @@ function changeBox(ui, session) {
   return box.form;
 }
 
-function failure(ui, session) {
+export function failure(ui, session) {
   return h(
     'div',
     { class: 'banner plan-error', 'data-tone': 'red', role: 'alert' },

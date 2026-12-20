@@ -224,6 +224,46 @@
       "match": "skills/ticket-swarm/webui/v2/views/inspector/flow.css#.flow-name small length",
       "kinds": ["literal"],
       "reason": "The small part of a flow name is in em, relative to the name it follows in any size"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/design/design-canvas.mjs#journeyCanvas",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/insights/insights-charts.mjs#charts",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#staleBanner",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a banner with a title and a line): both already use the shared .banner; the out-of-date banner adds the update action and its own copy"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/guide/guide.mjs#banner",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a banner with a title and a line): both already use the shared .banner; the out-of-date banner adds the update action and its own copy"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#workingTurns",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a list row of two spans): a planner turn in the ask bar and a ticket row on the rail are different pieces"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-rail.mjs#ticketsRow",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a list row of two spans): a planner turn in the ask bar and a ticket row on the rail are different pieces"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#yourTurn",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a list row of three spans): your turn in the ask bar, not a timeline row"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#notice",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a details with a summary and a body): the note of what blocks an approval, not a settings or retry control"
     }
   ],
   "baseline": {

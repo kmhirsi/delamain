@@ -18,13 +18,17 @@ function blockers(tickets, ticket) {
 const warned = (ticket) =>
   (ticket.warnings ?? []).map((w) => h('small', { class: 'banner draft-warn', 'data-size': 'line' }, w.text));
 
-const addedTicket = (t) =>
-  h(
-    'details',
-    { class: 'draft-added' },
-    h('summary', {}, h('span', { class: 'chip', 'data-tone': 'green' }, 'new'), ' ', t.title),
-    h('div', { class: 'draft-text' }, markdown(t.body)),
-  );
+export function editNote(ticket) {
+  if (ticket.marks?.includes('edited')) {
+    return 'edited by you';
+  }
+  return ticket.marks?.includes('rewritten') ? 'rewritten by the planner' : null;
+}
+
+export const rewriteLine = ({ suggestion: found }) => {
+  const more = (found.added ?? []).length;
+  return more > 0 ? `The planner rewrote this ticket and adds ${count(more)}.` : 'The planner rewrote this ticket.';
+};
 
 export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
   if (!ticket.suggestion) {
@@ -43,15 +47,26 @@ export function suggestion(ui, ticket, { full = true, mark = '' } = {}) {
   const added = ticket.suggestion.added ?? [];
   const more =
     added.length > 0 ? `Keep also adds ${count(added.length)}: ${added.map((t) => t.title).join(', ')}` : null;
+  const acts = h('div', { class: 'plan-actions' }, button('Keep', 'keep'), button('Discard', 'discard'));
+  if (full) {
+    return h(
+      'div',
+      { class: 'draft-suggestion' },
+      h('p', { class: 'banner', 'data-size': 'line', 'data-item': `adds${mark}` }, rewriteLine(ticket), acts),
+      h('h3', {}, next.title),
+      markdown(next.body),
+      ...added.flatMap((t) => [
+        h('h3', {}, h('span', { class: 'chip', 'data-tone': 'green' }, 'new'), ' ', t.title),
+        markdown(t.body),
+      ]),
+    );
+  }
   return h(
     'div',
     { class: 'draft-suggestion' },
     h('small', {}, 'suggested rewrite'),
     more ? h('p', { class: 'draft-adds', 'data-item': `adds${mark}` }, more) : null,
-    full ? h('p', {}, h('b', {}, next.title)) : null,
-    full ? h('div', { class: 'draft-text' }, markdown(next.body)) : null,
-    ...(full ? added.map(addedTicket) : []),
-    h('div', { class: 'plan-actions' }, button('Keep', 'keep'), button('Discard', 'discard')),
+    acts,
   );
 }
 
@@ -66,7 +81,7 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
     unitMark(ticket.unit ?? unitInBody(ticket.body)),
     status ? h('small', { class: 'draft-status' }, status) : null,
     ticket.why ? h('small', {}, ticket.why) : null,
-    ticket.marks?.includes('edited') ? h('small', { class: 'draft-edited' }, 'edited by you') : null,
+    editNote(ticket) ? h('small', { class: 'draft-edited' }, editNote(ticket)) : null,
     ticket.marks?.includes('rewriting') ? h('small', { class: 'draft-rewriting' }, 'rewriting') : null,
     pending ?? (ticket.suggestion ? h('small', { class: 'draft-suggestion' }, 'suggested rewrite') : null),
     blockers(tickets, ticket),
@@ -74,7 +89,7 @@ function row(tickets, ticket, number, { props = {}, title = titleOf(ticket, numb
   );
 }
 
-function estimateLine(estimate) {
+export function estimateLine(estimate) {
   const text = estimate
     ? `Estimate: $${estimate.costUsd.toFixed(2)} and ${estimate.rounds.toFixed(1)} rounds, from similar tickets.`
     : 'Estimate: no data.';
@@ -142,7 +157,7 @@ function createButton(ui, session) {
   return create;
 }
 
-function withoutButton(ui, session) {
+export function withoutButton(ui, session) {
   const waiting = unapproved(session).length > 0 || unsignedLenses(session).includes('ui');
   if (session.published || (session.screens ?? []).length === 0 || !waiting) {
     return null;
@@ -164,7 +179,7 @@ function withoutButton(ui, session) {
   return el;
 }
 
-function delegateButton(ui, { published }) {
+export function delegateButton(ui, { published }) {
   const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
   const props = { type: 'button', class: published?.complete ? 'primary' : null, 'data-item': 'delegate' };
   const el = h('button', { ...props, disabled: !ready }, 'Delegate');
@@ -214,7 +229,7 @@ function waitLine(session) {
     : null;
 }
 
-function partial({ published }) {
+export function partial({ published }) {
   if (!published || published.complete) {
     return null;
   }

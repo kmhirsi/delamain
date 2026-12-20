@@ -1,5 +1,7 @@
 import { h } from '../../shell/dom.mjs';
-import { chip, codeMap, codeMapNote, extrasCard, fileSays, legend, lensView, sign, unread } from './plan-lenses.mjs';
+import { storyWarning } from './plan-fresh.mjs';
+import { codeMap, codeMapNote, lensView, sign, storyMap, storyMapNote, unread } from './plan-lenses.mjs';
+import { asks, button, heldOf, legend, pane } from './plan-pane.mjs';
 import { uiStage } from './plan-ui.mjs';
 import { answerText, asking, card, label, thinking, writing } from './plan-session.mjs';
 
@@ -8,12 +10,6 @@ import { mark } from './plan-rail.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-function button(item, click, props, ...kids) {
-  const el = h('button', { type: 'button', 'data-item': item, ...props }, ...kids);
-  el.addEventListener('click', click);
-  return el;
-}
 
 export function seg(name, choices, now, pick, extra = {}) {
   return h(
@@ -115,8 +111,6 @@ function strip(impact) {
     h('span', { class: 'lens-plus' }, `+${n.added}`),
     ' ',
     h('span', { class: 'lens-minus' }, `−${n.removed}`),
-    ` · ${plural(n.parts, 'part')} · ${plural(n.interfaces, 'interface')} · ${plural(n.assets, 'asset')}`,
-    n.unread > 0 ? ' ' : null,
     n.unread > 0
       ? h('span', { class: 'banner pf-warn', 'data-size': 'line' }, `▲ ${plural(n.unread, 'file')} not read`)
       : null,
@@ -126,104 +120,243 @@ function strip(impact) {
 const changeOf = (session, path) =>
   list(session.signatures?.code?.changes).find((c) => c.kind === 'file' && c.key === path) ?? null;
 
-function fileRow(session, f, area) {
-  const since = changeOf(session, f.path);
-  const at = session.signatures?.code?.signedAt;
-  const was = since?.was?.delta;
-  return h(
-    'li',
-    {
-      class: 'pf-file',
-      'data-ok': String(f.ok !== false),
-      'data-dim': area && !area.paths.includes(f.path) ? 'true' : null,
-      'data-changed': since ? 'true' : null,
-    },
-    chip(f.change),
-    h('code', { class: 'pf-path', title: f.path }, f.path.split('/').pop()),
-    h(
-      'span',
-      { class: 'pf-where' },
-      [f.part, f.area].filter(Boolean).join(' · ') || 'outside the map',
-      f.note ? ` · ${f.note}` : '',
-      unread(f) ? h('span', { class: 'chip lens-guess', 'data-tone': 'amber' }, 'not read') : null,
-      f.ok === false ? h('span', { class: 'lens-why fail' }, ` ▲ ${f.why}`) : null,
+const TEST = /\.test\.[a-z]+$|(^|\/)(tests?|__tests__)\//u;
+const AROUND = 7;
+
+function sinceOf(session, path) {
+  const since = changeOf(session, path);
+  if (!since) {
+    return null;
+  }
+  const was = since.was?.delta;
+  return typeof was === 'number' && session.signatures?.code?.signedAt
+    ? `${sign(was)} lines when you signed`
+    : 'changed since you signed';
+}
+
+function fileEntry(session, f) {
+  const bad = f.ok === false ? f.why : null;
+  const since = sinceOf(session, f.path);
+  const skipped = unread(f);
+  return {
+    key: f.path,
+    change: f.change,
+    name: f.path.split('/').pop(),
+    title: f.path,
+    says: f.note ?? '',
+    end: f.delta ? sign(f.delta) : null,
+    flag: bad ?? since ?? (skipped ? 'not read' : null),
+    bad,
+    unread: skipped,
+    since,
+  };
+}
+
+const extra = (name, rows) => [{ name, rows, tests: [] }];
+
+const plain = (one, kind, name, says, more = {}) => ({
+  key: `${kind}:${name}`,
+  change: one.change ?? 'add',
+  name: name.split('/').pop(),
+  title: name,
+  says,
+  bad: one.ok === false ? one.why : null,
+  flag: one.ok === false ? one.why : null,
+  ...more,
+});
+
+function codeGroups(session) {
+  const impact = session.impact;
+  const areas = new Map();
+  for (const f of list(impact.files)) {
+    const name = f.area ?? f.part ?? 'Outside the map';
+    areas.set(name, [...(areas.get(name) ?? []), f]);
+  }
+  const groups = [...areas]
+    .toSorted(([, a], [, b]) => b.length - a.length)
+    .map(([name, files]) => ({
+      name,
+      rows: files.filter((f) => !TEST.test(f.path)).map((f) => fileEntry(session, f)),
+      tests: files.filter((f) => TEST.test(f.path)).map((f) => fileEntry(session, f)),
+    }));
+  return [
+    ...groups,
+    ...extra(
+      'Interfaces',
+      list(impact.interfaces).map((i) => plain(i, 'face', i.name, i.note ?? '', { name: i.name, spot: i.name })),
     ),
-    since && typeof was === 'number' && at
-      ? h('span', { class: 'pf-was' }, mark('changed'), `${sign(was)} at r${at}`)
-      : since
-        ? mark('changed')
-        : null,
-    h('span', { class: 'lens-num' }, f.delta === null || f.delta === undefined ? '' : sign(f.delta)),
+    ...extra(
+      'Packages',
+      list(impact.deps).map((d) => plain(d, 'dep', d.name, d.note ?? '', { name: d.name })),
+    ),
+    ...extra(
+      'Assets',
+      list(impact.assets).map((a) =>
+        plain(a, 'asset', a.path, list(a.usedBy).length > 0 ? `Used by ${a.usedBy.join(', ')}` : (a.kind ?? '')),
+      ),
+    ),
+  ];
+}
+
+const around = (r) => ({
+  x: r.x + r.width / 2 - (r.width * AROUND) / 2,
+  y: r.y - r.height,
+  width: r.width * AROUND,
+  height: r.height * 3,
+});
+
+const entrySays = (one, onMap) => [
+  h('b', {}, one.name),
+  one.bad ? h('span', { class: 'fail' }, `▲ ${one.bad}`) : null,
+  one.says ? h('span', {}, one.says) : null,
+  one.since ? h('span', { class: 'pc-since' }, one.since) : null,
+  one.unread ? h('span', { class: 'pc-since' }, 'The planner did not read this file.') : null,
+  onMap ? null : h('span', {}, 'Not on the map.'),
+];
+
+function freshMap(drawn) {
+  const fresh = drawn?.fresh === true;
+  if (fresh) {
+    drawn.fresh = false;
+  }
+  return fresh;
+}
+
+const BARE = {
+  code: { draw: codeMap, wait: codeMapNote, what: 'the code as it is' },
+  story: { draw: storyMap, wait: storyMapNote, what: 'the journeys as they are' },
+};
+
+function bareMap(session, fx, lens) {
+  if (session.impactRunning || fx.impacting) {
+    return lensView(session, { ...fx, headless: true }, lens);
+  }
+  const { draw, wait, what } = BARE[lens];
+  const drawn = draw(session, fx);
+  return h(
+    'div',
+    { class: 'pc-map', 'data-bare': 'true', 'data-anchor': 'map' },
+    h(
+      'p',
+      { class: 'pf-strip' },
+      h('span', {}, `No impact yet: this is ${what}. One planner turn marks what the feature changes on it.`),
+      button('estimate-impact', () => fx.impact?.(''), { disabled: fx.sending ? true : null }, 'Estimate the impact'),
+    ),
+    drawn ? drawn.el : h('p', { class: 'plan-note' }, wait()),
   );
 }
 
 export function codeStage(session, fx) {
-  if (!session.impact || session.impactRunning || fx.impacting) {
-    return lensView(session, { ...fx, headless: true }, 'code');
+  if (!session.impact) {
+    return bareMap(session, fx, 'code');
   }
   const drawn = codeMap(session, fx);
-  const areas = drawn?.areas ?? [];
-  const most = areas.toSorted((a, b) => b.paths.length - a.paths.length)[0] ?? null;
-  const chosen = areas.find((a) => a.key === fx.area) ?? null;
-  const area = fx.area === '' ? null : (chosen ?? most);
-  if (drawn) {
-    const want = area?.key ?? '';
-    if (drawn.shown !== want) {
-      drawn.shown = want;
-      globalThis.requestAnimationFrame?.(() => drawn.show(area?.rect ?? null));
-    }
-  }
-  const choices = [['', 'Overview'], ...areas.map((a) => [a.key, a.label])];
-  const outside = drawn?.outside ?? [];
-  return h(
-    'div',
-    { class: 'pf-code' },
-    h(
-      'div',
-      { class: 'pf-code-top' },
-      strip(session.impact),
-      areas.length > 1 ? seg('Area', choices, area?.key ?? '', (key) => fx.areaTo?.(key)) : null,
-    ),
-    h(
-      'div',
-      { class: 'pf-code-map', 'data-anchor': 'map' },
-      drawn ? drawn.el : h('p', { class: 'plan-note' }, codeMapNote()),
-    ),
-    drawn ? legend() : null,
-    h(
-      'ul',
-      { class: 'pf-files', 'aria-label': 'Files', 'data-anchor': 'files' },
-      ...list(session.impact.files).map((f) => fileRow(session, f, chosen)),
-    ),
-    list(session.impact.interfaces).length > 0
-      ? h(
-          'ul',
-          { class: 'pf-files pf-faces', 'aria-label': 'Interfaces', 'data-anchor': 'interfaces' },
-          ...session.impact.interfaces.map((i) =>
-            h(
-              'li',
-              { class: 'pf-file', 'data-ok': String(i.ok !== false) },
-              chip(i.change),
-              h('code', { class: 'pf-path' }, i.name),
-              h('span', { class: 'pf-where' }, i.note ?? '', i.ok === false ? ` ▲ ${i.why}` : ''),
-            ),
-          ),
-        )
-      : null,
-    h('div', { 'data-anchor': 'assets' }, extrasCard(session.impact)),
-    outside.length > 0
-      ? h(
-          'div',
-          { class: 'lens-card lens-outside' },
-          h('h3', {}, `Outside the map · ${outside.length}`),
-          h(
-            'ul',
-            {},
-            ...outside.map((f) => h('li', {}, chip(f.change), ' ', h('code', { title: fileSays(f) }, f.path))),
-          ),
-        )
-      : null,
+  const held = heldOf(session, 'code');
+  const groups = codeGroups(session);
+  const spotOf = (one) => drawn?.spots.get(one.spot ?? one.key) ?? null;
+  const { el, go } = pane({
+    groups,
+    held,
+    fresh: freshMap(drawn),
+    top: [strip(session.impact)],
+    main: drawn ? drawn.el : h('p', { class: 'plan-note' }, codeMapNote()),
+    rest: legend,
+    ask: asks(fx, 'code'),
+    says: (one) => entrySays(one, !drawn || spotOf(one) !== null),
+    show: (one) => {
+      const spot = one ? spotOf(one) : null;
+      drawn?.show(spot ? around(spot) : null, spot);
+    },
+  });
+  const known = new Set(groups.flatMap((g) => g.rows.concat(g.tests)).map((one) => one.key));
+  held.hit = (name) => go(known.has(name) ? name : `face:${name}`);
+  return el;
+}
+
+const placeName = (id) => id.split('/').pop();
+
+function storyGroups(session, drawn) {
+  const { places, ways, story } = session.impact;
+  const missing = new Map(
+    list(drawn?.outside).map((one) => [one.id ? `place:${one.id}` : `way:${one.from}>${one.to}`, one.why]),
   );
+  const rows = [
+    ...list(places).map((p) => ({
+      area: drawn?.areas.get(p.id) ?? 'Places',
+      row: {
+        key: `place:${p.id}`,
+        change: p.change,
+        name: p.name ?? placeName(p.id),
+        title: p.id,
+        says: p.note ?? '',
+        bad: p.ok === false ? p.why : null,
+        spots: [p.id],
+      },
+    })),
+    ...list(ways).map((w) => ({
+      area: 'Ways',
+      row: {
+        key: `way:${w.from}>${w.to}`,
+        change: w.change,
+        name: `${placeName(w.from)} → ${placeName(w.to)}`,
+        title: `${w.from} → ${w.to}`,
+        says: w.label ?? w.note ?? '',
+        bad: w.ok === false ? w.why : null,
+        spots: [w.from, w.to],
+      },
+    })),
+  ];
+  const areas = new Map();
+  for (const { area, row } of rows) {
+    const why = missing.get(row.key);
+    const bad = row.bad ?? why ?? null;
+    Object.assign(row, { bad, flag: bad, spots: why ? [] : row.spots });
+    const name = why ? 'Not on the map' : area;
+    areas.set(name, [...(areas.get(name) ?? []), row]);
+  }
+  return [
+    ...[...areas].map(([name, kids]) => ({ name, rows: kids })),
+    {
+      name: 'Stories',
+      rows: list(story.stories).map((one) => ({
+        key: `story:${one.name}`,
+        change: one.change,
+        name: one.name,
+        says: one.note ?? '',
+        bad: one.ok === false ? one.why : null,
+        flag: one.ok === false ? one.why : null,
+        spots: [],
+      })),
+    },
+  ];
+}
+
+const storySays = (one) => [
+  h('b', {}, one.name),
+  one.bad ? h('span', { class: 'fail' }, `▲ ${one.bad}`) : null,
+  one.says ? h('span', {}, one.says) : null,
+];
+
+export function storyStage(session, fx) {
+  if (!session.impact) {
+    return bareMap(session, fx, 'story');
+  }
+  const drawn = storyMap(session, fx);
+  const held = heldOf(session, 'story');
+  const { story } = session.impact;
+  const { el, go } = pane({
+    groups: storyGroups(session, drawn),
+    held,
+    fresh: freshMap(drawn),
+    top: [storyWarning(session, fx.refresh)].filter(Boolean),
+    main: drawn ? drawn.el : h('p', { class: 'plan-note' }, storyMapNote()),
+    rest: () => [story.text ? h('span', { class: 'pc-story' }, story.text) : null, ...legend()],
+    says: storySays,
+    ask: asks(fx, 'story'),
+    show: (one) => drawn?.show(one && one.spots.length > 0 ? one.spots : null),
+  });
+  held.hit = (id) => go(id ? `place:${id}` : null);
+  return el;
 }
 
 export function stageOf(session, fx, part) {
@@ -233,6 +366,9 @@ export function stageOf(session, fx, part) {
   }
   if (part === 'code') {
     return codeStage(session, headless);
+  }
+  if (part === 'story') {
+    return storyStage(session, headless);
   }
   if (part === 'ui') {
     return uiStage(session, headless);

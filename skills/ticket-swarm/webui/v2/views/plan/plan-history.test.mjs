@@ -37,6 +37,16 @@ class El {
     this.on[name] = fn;
   }
   focus() {}
+  get dataset() {
+    const data = [...this.attrs].filter(([name]) => name.startsWith('data-'));
+    return Object.fromEntries(data.map(([name, value]) => [name.slice(5), value]));
+  }
+  querySelectorAll(selector) {
+    const name = selector.replace(/^\./u, '');
+    return all(this)
+      .slice(1)
+      .filter((one) => (one.attrs.get('class') ?? '').split(' ').includes(name));
+  }
   get textContent() {
     return this.children.map((c) => (c instanceof El ? c.textContent : String(c))).join('');
   }

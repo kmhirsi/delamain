@@ -1,19 +1,15 @@
 import { h } from '../../shell/dom.mjs';
 import { TILES } from '../../../plan/plan-tiles.mjs';
-import { stepBar, titleOf } from './plan-session.mjs';
-import { lensesIn } from './plan-lenses.mjs';
-import { ticketsState } from './plan-rail.mjs';
+import { asking, stepBar, thinking, titleOf } from './plan-session.mjs';
+import { blockers, lensesIn, openDecisions } from './plan-lenses.mjs';
+import { costOf, gateOf, glyph, mark, nextThings, partName, partState, ticketsState } from './plan-rail.mjs';
+import { tierName } from '../../shell/marks.mjs';
 
 export const TAB_NAME = Object.fromEntries(TILES.map(([id, name]) => [id, name]));
 
-const AT = {
-  code: ['code', null],
-  story: ['story', null],
-  mocks: ['ui', 'screens'],
-  ui: ['ui', 'components'],
-  spec: ['spec', null],
-  tickets: ['tickets', null],
-};
+const SHORT = { interview: 'Questions', code: 'Architecture', story: 'Journeys', ui: 'UI' };
+
+export const shortName = (part) => SHORT[part] ?? TAB_NAME[part] ?? partName(part);
 
 export function planHead(ui, session) {
   return h(
@@ -25,7 +21,7 @@ export function planHead(ui, session) {
   );
 }
 
-export function tabButton(id, { on, click, title, mark = null, count = null, hint = null }) {
+export function tabButton(id, { on, click, title, name = TAB_NAME[id], badge = null, count = null, hint = null }) {
   const el = h(
     'button',
     {
@@ -37,42 +33,174 @@ export function tabButton(id, { on, click, title, mark = null, count = null, hin
       'data-hint': hint,
       title,
     },
-    ...[mark, TAB_NAME[id], count].filter(Boolean),
+    ...[badge, name, count].filter(Boolean),
   );
   el.addEventListener('click', click);
   return el;
 }
 
-const hasTab = (session, id) => {
-  const lenses = lensesIn(session);
-  if (id === 'mocks') {
-    return lenses.includes('ui') && (session.screens ?? []).length > 0;
+function button(item, click, props, ...kids) {
+  const el = h('button', { type: 'button', 'data-item': item, ...props }, ...kids);
+  el.addEventListener('click', click);
+  return el;
+}
+
+export function mainAction(session, fx, lens) {
+  if (session.published) {
+    return null;
   }
-  return id === 'spec' || id === 'tickets' || lenses.includes(id);
-};
+  const state = partState(session, lens, fx.impacting);
+  const signed = state.kind === 'signed';
+  const left = session.impact ? blockers(session, lens) : ['No impact yet.'];
+  const name = shortName(lens);
+  return button(
+    `signoff:${lens}`,
+    () => fx.signoff?.(lens, !signed),
+    {
+      class: signed ? 'ghost' : 'primary',
+      disabled: fx.saving || state.kind === 'waiting' || (!signed && left.length > 0) ? true : null,
+      title: !signed && left.length > 0 ? left.join('\n') : null,
+      'aria-pressed': String(signed),
+    },
+    signed ? null : glyph('check'),
+    signed ? 'Take back' : state.kind === 'changed' ? `Approve ${name} again` : `Approve ${name}`,
+  );
+}
 
-const tabOf = (part, fx) => (part === 'ui' && fx.uiAt?.kind === 'screens' ? 'mocks' : part);
+const canSign = (session, fx, part) =>
+  lensesIn(session).includes(part) &&
+  Boolean(session.impact) &&
+  !session.published &&
+  session.signoff?.[part] !== true &&
+  partState(session, part, fx.impacting).kind !== 'waiting' &&
+  blockers(session, part).length === 0;
 
-const ticketCount = ({ total, warnings }) =>
-  h('small', { 'data-warn': warnings > 0 ? 'true' : null }, warnings > 0 ? `${total} · ▲ ${warnings}` : String(total));
+function createButton(fx, text) {
+  return button(
+    'gate-create',
+    () => fx.create?.(),
+    { class: 'primary', disabled: fx.publishing ? true : null },
+    fx.publishing ? 'Creating…' : text,
+  );
+}
+
+function frameMain(session, fx, part) {
+  if (session.draft && !session.published && (session.impactRunning || fx.impacting || thinking(session))) {
+    return h(
+      'span',
+      { class: 'pf-working', role: 'status', 'data-item': 'planner-busy' },
+      session.impact ? 'The planner is changing the plan…' : 'The planner is working…',
+    );
+  }
+  if (session.published) {
+    return session.published.complete
+      ? h(
+          'p',
+          { class: 'chip', 'data-tone': 'green', 'data-item': 'gate-done' },
+          `On the board under #${session.published.parent}`,
+        )
+      : createButton(fx, 'Create the missing tickets');
+  }
+  if (!fx.history && canSign(session, fx, part)) {
+    return mainAction(session, fx, part);
+  }
+  const next = nextThings(session, fx.impacting)[0];
+  if (part === 'ui' && (session.mockups ?? []).some((m) => m.running)) {
+    return h('span', { class: 'pf-working', role: 'status', 'data-item': 'designer-busy' }, 'The designer is drawing…');
+  }
+  if (next?.draw && next.part === part && !fx.history) {
+    return button(
+      'draw-undrawn',
+      () => fx.drawUndrawn?.(),
+      { class: 'primary', disabled: fx.sending ? true : null },
+      next.text.replace('draw', 'Draw'),
+    );
+  }
+  if (next) {
+    const sign = next.text.startsWith('sign ');
+    const choices = next.sub === 'decisions' ? openDecisions(session).length : 0;
+    const text = sign
+      ? `approve ${shortName(next.part)}`
+      : choices > 0
+        ? `make ${choices} look choice${choices === 1 ? '' : 's'}`
+        : next.text;
+    const open = next.screen ? next.screen === fx.selected && !fx.aims?.ui : !next.sub || next.sub === fx.sub;
+    const here = !fx.history && next.part === part && open;
+    return here
+      ? null
+      : button('next', () => fx.pick?.(next.part, next.sub, next.screen), { class: 'primary' }, `Next: ${text}`);
+  }
+  const gate = gateOf(session);
+  return gate.ready ? createButton(fx, `Next: create ${gate.tickets} ticket${gate.tickets === 1 ? '' : 's'}`) : null;
+}
+
+export function frameHead(session, fx, part) {
+  const signed = !fx.history && session.signoff?.[part] === true && !session.published;
+  const designer = part === 'ui' && fx.selected && !fx.aims?.ui;
+  return h(
+    'header',
+    { class: 'pf-headbar' },
+    h('a', { class: 'back', href: '#plan', title: 'All sessions', 'aria-label': 'All sessions' }, '←'),
+    h('h1', { title: titleOf(session) }, titleOf(session).split('. ')[0]),
+    h('span', { class: 'pf-cost', title: 'What planning it cost so far' }, `${tierName('tier3')} · ${costOf(session)}`),
+    h(
+      'div',
+      { class: 'pf-headbar-acts' },
+      button(
+        'history',
+        () => (fx.history ? fx.historyClose?.() : fx.historyOpen?.()),
+        { class: 'ghost', 'aria-pressed': String(Boolean(fx.history)) },
+        'History',
+      ),
+      button('ask-open', () => fx.ui?.other?.(), { class: 'ghost' }, `Ask the ${designer ? 'designer' : 'planner'}`),
+      signed ? mainAction(session, fx, part) : null,
+      frameMain(session, fx, part),
+    ),
+  );
+}
+
+function tabCount(session, id, state, tickets) {
+  if ((id === 'spec' || id === 'tickets') && session.stale && session.draft && !session.published) {
+    return h('small', { 'data-warn': 'true' }, 'out of date');
+  }
+  if (id === 'tickets') {
+    return tickets.total > 0
+      ? h(
+          'small',
+          { 'data-warn': tickets.warnings > 0 ? 'true' : null },
+          tickets.warnings > 0 ? `▲ ${tickets.warnings}` : String(tickets.total),
+        )
+      : null;
+  }
+  if (id === 'interview') {
+    const left = asking(session).length;
+    return left > 0 ? h('small', { 'data-warn': 'true' }, `${left} open`) : null;
+  }
+  return ['fail', 'need', 'changed'].includes(state?.kind) ? h('small', { 'data-warn': 'true' }, state.word) : null;
+}
 
 export function frameTabs(session, fx, part) {
-  const now = tabOf(part, fx);
   const tickets = ticketsState(session);
+  const lenses = ['code', 'story', 'ui'].filter((id) => lensesIn(session).includes(id));
+  const ids = [...((session.decisions ?? []).length > 0 ? ['interview'] : []), ...lenses, 'spec', 'tickets'];
   return h(
     'div',
     { class: 'focus-tabs' },
     h(
       'div',
       { role: 'tablist', 'aria-label': 'Parts of the plan' },
-      ...TILES.filter(([id]) => hasTab(session, id)).map(([id, name]) =>
-        tabButton(id, {
-          on: id === now,
-          click: () => fx.pick?.(...AT[id]),
-          title: `Open ${name}`,
-          count: id === 'tickets' && tickets.total > 0 ? ticketCount(tickets) : null,
-        }),
-      ),
+      ...ids.map((id) => {
+        const state = lenses.includes(id) ? partState(session, id, fx.impacting) : null;
+        const done = state?.kind === 'signed' || (id === 'interview' && asking(session).length === 0);
+        return tabButton(id, {
+          on: !fx.history && id === part,
+          click: () => fx.pick?.(id, null),
+          name: shortName(id),
+          title: `Open ${shortName(id)}`,
+          badge: done ? mark('signed') : null,
+          count: tabCount(session, id, state, tickets),
+        });
+      }),
     ),
   );
 }

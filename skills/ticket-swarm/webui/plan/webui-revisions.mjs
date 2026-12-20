@@ -161,7 +161,12 @@ function snapOf(session, versions) {
   return { ...snap, signoff: session.signoff ?? {}, versions };
 }
 
-export function revise(session, { by, what, costUsd = 0, parts = [], versions = {}, restored }) {
+export const REPLY_MAX = 2000;
+
+export function revise(
+  session,
+  { by, what, ask, reply, costUsd = 0, parts = [], versions = {}, restored, drafted = false },
+) {
   const revisions = list(session.revisions);
   const prev = revisions.at(-1)?.snap ?? {};
   const last = lastLens(session);
@@ -180,12 +185,58 @@ export function revise(session, { by, what, costUsd = 0, parts = [], versions = 
       .replaceAll(/\s+/gu, ' ')
       .trim()
       .slice(0, 200),
+    ...(ask ? { ask: String(ask) } : {}),
+    ...(reply ? { reply: String(reply).trim().slice(0, REPLY_MAX) } : {}),
     parts: touched,
     costUsd: Number(costUsd) || 0,
     ...(restored ? { restored } : {}),
+    ...(drafted ? { drafted: true } : {}),
     snap: snapOf(session, { ...prev.versions, ...versions }),
   };
   return { ...session, revisions: [...revisions, revision] };
+}
+
+const LENS_NAME = { story: 'Journeys', code: 'Architecture', ui: 'UI' };
+
+function draftedAt(session) {
+  const all = list(session.revisions);
+  return all.findLast((r) => r.drafted) ?? all.findLast((r, i) => r.snap?.draft && !all[i - 1]?.snap?.draft) ?? null;
+}
+
+function changeLine({ kind, key, change, now }) {
+  if (kind === 'decision') {
+    return `chose "${now?.choice ?? 'nothing'}" for "${now?.question ?? key}"`;
+  }
+  if (kind === 'mockup') {
+    return now?.approved ? `approved mockup ${key} v${now.approved}` : `took back the mockup ${key}`;
+  }
+  if (kind === 'story') {
+    return `the story now reads: ${String(now?.text ?? '').slice(0, 300)}`;
+  }
+  return `${change} ${kind} ${key}`;
+}
+
+const STALE_LINES = 60;
+
+export function staleOf(session) {
+  const base = session?.draft ? draftedAt(session) : null;
+  if (!base?.snap) {
+    return null;
+  }
+  const last = lastLens(session);
+  const changed = LENS_PARTS.map((lens) => [lens, changesOf(base.snap, session, lens, last)]).filter(
+    ([, changes]) => changes.length > 0,
+  );
+  if (changed.length === 0) {
+    return null;
+  }
+  const lines = changed.flatMap(([lens, changes]) => changes.map((one) => `${LENS_NAME[lens]}: ${changeLine(one)}`));
+  return {
+    since: base.n,
+    parts: changed.map(([lens]) => lens),
+    count: lines.length,
+    lines: lines.slice(0, STALE_LINES),
+  };
 }
 
 export const revisionOf = (session, n) => list(session.revisions).find((r) => r.n === Number(n)) ?? null;

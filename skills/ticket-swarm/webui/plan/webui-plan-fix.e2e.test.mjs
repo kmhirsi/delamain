@@ -239,7 +239,7 @@ void test('Fix with no ticket covers each ticket with a warning in one turn', as
   untouched(three, THREE);
 });
 
-void test('Keep applies the suggestion as a user edit and clears it', async (t) => {
+void test('Keep applies the suggestion as the planner rewrite and clears it', async (t) => {
   const { calls, ok, read } = await withDraft(t);
   await ok('/plan/fix', {});
   const turns = calls.length;
@@ -248,7 +248,8 @@ void test('Keep applies the suggestion as a user edit and clears it', async (t) 
   const session = await read();
   const one = ticketOf(session, 'tk-one');
   assert.equal(one.body, FIXED_ONE.body);
-  assert.ok(one.marks.includes('edited'), 'a user edit');
+  assert.ok(one.marks.includes('rewritten'), 'rewritten by the planner');
+  assert.ok(!one.marks.includes('edited'), 'not a user edit');
   assert.ok(!one.suggestion, 'the suggestion is cleared');
   assert.deepEqual(kindsOf(one), [], 'the warning is gone');
   assert.equal(ticketOf(session, 'tk-two').suggestion?.by, 'fix', 'the other suggestion stays');

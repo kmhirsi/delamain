@@ -208,7 +208,8 @@ button.ghost.home-pass-open::after {
 }
 
 .home-top,
-.home-bottom {
+.home-bottom,
+.pg {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

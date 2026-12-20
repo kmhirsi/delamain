@@ -2,7 +2,7 @@ import { h, s } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
 import { LENSES, blockers, checkComponents, lensesIn, mockupsLeft, openDecisions } from './plan-lenses.mjs';
-import { createWaits } from './plan-mockups.mjs';
+import { createWaits, stateOf } from './plan-mockups.mjs';
 import { asking, label, thinking, titleOf } from './plan-session.mjs';
 import { hasTakes, screenWord, vLabel } from './plan-takes.mjs';
 
@@ -140,6 +140,11 @@ export function subRows(session, lens) {
   ].filter(Boolean);
 }
 
+const undrawnOf = (session) =>
+  list(session.screens).filter(
+    (one) => stateOf(list(session.mockups).find((m) => m.screen === one.id) ?? { versions: [] }) === 'to draw',
+  );
+
 export function nextThings(session, impacting = false) {
   const things = asking(session).map((d) => ({ part: 'interview', sub: null, text: `answer ${label(session, d)}` }));
   if (!session.draft || session.published || session.impactRunning || impacting) {
@@ -156,8 +161,15 @@ export function nextThings(session, impacting = false) {
     const rows = subRows(session, lens);
     const mine = [
       ...rows.filter((r) => r.fails > 0).map((r) => ({ part: lens, sub: r.key, text: `fix ${r.fails} in ${r.name}` })),
+      ...(rows.some((r) => r.key === 'decisions')
+        ? openDecisions(session).map((d) => ({ part: lens, sub: 'decisions', text: `choose: ${d.question}` }))
+        : []),
+      ...(lens === 'ui' && undrawnOf(session).length > 0
+        ? [{ part: lens, sub: null, draw: true, text: `draw ${plural(undrawnOf(session).length, 'mockup')}` }]
+        : []),
       ...(lens === 'ui'
         ? list(session.screens)
+            .filter((one) => !undrawnOf(session).includes(one))
             .filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0)
             .map((one) => ({
               part: lens,
@@ -165,9 +177,6 @@ export function nextThings(session, impacting = false) {
               screen: one.id,
               text: `approve ${one.title}`,
             }))
-        : []),
-      ...(rows.some((r) => r.key === 'decisions')
-        ? openDecisions(session).map((d) => ({ part: lens, sub: 'decisions', text: `choose: ${d.question}` }))
         : []),
     ];
     const again = session.signatures?.[lens]?.changed;

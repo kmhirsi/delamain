@@ -284,7 +284,8 @@
   user-select: none;
 }
 
-.orbit-win-title {
+.orbit-win-title,
+.pg-viewer-text {
   display: flex;
   flex: 1;
   flex-direction: column;

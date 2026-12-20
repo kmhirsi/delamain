@@ -5,6 +5,7 @@ const MINI_BELOW = 0.7;
 const ZOOM = { min: 0.2, max: 2 };
 const PAD = 24;
 const TALLEST = 26;
+const GLIDE_MS = 450;
 
 const kept = new Map();
 
@@ -85,8 +86,10 @@ function apply(canvas) {
   const width = numberOf(graph.style.width, 'rem') * rootPx() * scale;
   const height = numberOf(graph.style.height, 'rem') * rootPx() * scale;
   const tall = height + 2 * PAD;
-  const limit = canvas.floor > fit ? Math.min(tall, TALLEST * rootPx()) : tall;
-  el.style.minHeight = `${limit}px`;
+  const limit = canvas.fill ? el.clientHeight : canvas.floor > fit ? Math.min(tall, TALLEST * rootPx()) : tall;
+  if (!canvas.fill) {
+    el.style.minHeight = `${limit}px`;
+  }
   const { x, y } =
     place.at ??
     (canvas.floor > 0
@@ -98,6 +101,7 @@ function apply(canvas) {
         })
       : { x: Math.max(PAD, (el.clientWidth - width) / 2), y: PAD });
   canvas.now = { zoom, x, y };
+  canvas.scale = scale;
   el.dataset.cut = String(canvas.floor > fit);
   stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
 }
@@ -154,14 +158,48 @@ function followFocus(canvas, card) {
   }
 }
 
-export function graphCanvas({ floor = 0 } = {}) {
+function glide({ stage }) {
+  stage.classList.add('gliding');
+  setTimeout(() => stage.classList.remove('gliding'), GLIDE_MS);
+}
+
+function showNode(canvas, n) {
+  const { el, stage, feature, floor } = canvas;
+  glide(canvas);
+  if (n === null) {
+    kept.set(feature.n, { zoom: null, at: null });
+    apply(canvas);
+    return;
+  }
+  const zoom = Math.max(canvas.now?.zoom ?? 0, floor);
+  kept.set(feature.n, { zoom, at: canvas.now ? { x: canvas.now.x, y: canvas.now.y } : null });
+  apply(canvas);
+  const node = middleOf(stage.querySelector(`:is(.mini, .node)[data-n="${n}"]`), canvas.scale);
+  if (node) {
+    kept.set(feature.n, { zoom, at: { x: el.clientWidth / 2 - node.x, y: el.clientHeight / 2 - node.y } });
+    apply(canvas);
+  }
+}
+
+export function graphCanvas({ floor = 0, wheel = false, fill = false } = {}) {
   const stage = h('div', { class: 'stage' });
   const el = h('div', { class: 'canvas' }, stage);
-  const canvas = { el, stage, feature: null, node: null, seen: '', now: null, modelsFor: null, small: null, floor };
+  const canvas = {
+    el,
+    stage,
+    feature: null,
+    node: null,
+    seen: '',
+    now: null,
+    modelsFor: null,
+    small: null,
+    floor,
+    fill,
+  };
   el.addEventListener(
     'wheel',
     (event) => {
-      if (event.ctrlKey) {
+      if (wheel || event.ctrlKey) {
         event.preventDefault();
         zoomAt(canvas, event);
       }
@@ -193,5 +231,6 @@ export function graphCanvas({ floor = 0 } = {}) {
       Object.assign(canvas, { feature, node, seen, modelsFor, small });
       apply(canvas);
     },
+    show: (n) => showNode(canvas, n),
   };
 }

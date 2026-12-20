@@ -382,25 +382,6 @@
   position: absolute;
 }
 
-.cb-embed-controls {
-  position: absolute;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-}
-
-.cb-embed-scale {
-  min-width: 2.75rem;
-  font-size: var(--text-small);
-  text-align: center;
-}
-
 .cb-legend {
   position: absolute;
   bottom: 4rem;

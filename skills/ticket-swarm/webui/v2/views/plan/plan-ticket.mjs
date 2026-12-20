@@ -1,7 +1,7 @@
 import { h } from '../../shell/dom.mjs';
 import { fenced, markdown } from '../inspector/ticket-markdown.mjs';
 import { tierBadge } from '../../shell/marks.mjs';
-import { numberOf, suggestion } from './plan-draft.mjs';
+import { editNote, numberOf, suggestion } from './plan-draft.mjs';
 
 const UNITS_MS = 10_000;
 const unitCache = { list: [], at: 0 };
@@ -75,22 +75,6 @@ function draftUnit(ui, ticket) {
 function nameOf({ draft, published }, ticket) {
   const number = numberOf(published, ticket.id);
   return number ? `#${number}` : `T${draft.tickets.indexOf(ticket) + 1}`;
-}
-
-export function switcher(ui, session, ticketId, shown) {
-  const ticket = session.draft.tickets.find((t) => t.id === ticketId);
-  const side = (view, text, title = null) => {
-    const props = { type: 'button', 'data-item': `middle:${view}`, 'aria-pressed': String(shown === view), title };
-    const el = h('button', props, text);
-    el.addEventListener('click', () => ui.show(view, ticketId));
-    return el;
-  };
-  return h(
-    'div',
-    { class: 'seg', role: 'group', 'aria-label': 'Middle column' },
-    side('tree', 'Design tree'),
-    side('ticket', 'Tickets', `${nameOf(session, ticket)}: ${ticket.title}`),
-  );
 }
 
 const headingOf = (line) => /^\s{0,3}(?<marks>#{1,6})\s+(?<text>.*?)[\s#]*$/u.exec(line)?.groups;
@@ -202,7 +186,16 @@ function warningBox(ui, session, ticket) {
   ];
 }
 
-export function ticketView(ui, session, ticketId, graph = null) {
+function ticketBody(ui, session, ticket) {
+  const body = markdown(ticket.body);
+  const next = session.published ? null : suggestion(ui, ticket);
+  if (next) {
+    return [next, h('details', { class: 'draft-was' }, h('summary', {}, 'The ticket as it is now'), body)];
+  }
+  return [...warningBox(ui, session, ticket), body];
+}
+
+export function ticketView(ui, session, ticketId) {
   const { tickets } = session.draft;
   const ticket = tickets.find((t) => t.id === ticketId);
   const blockers = ticket.blockedBy.map((id) => tickets.find((t) => t.id === id) ?? { title: id });
@@ -211,21 +204,17 @@ export function ticketView(ui, session, ticketId, graph = null) {
   return h(
     'section',
     { class: 'plan-ticket', 'aria-label': 'Draft ticket' },
-    switcher(ui, session, ticketId, 'ticket'),
-    graph,
     h(
       'article',
       { 'data-ticket': ticket.id },
       h('header', {}, h('h2', {}, title), tierBadge(null, ticket.model)),
-      ticket.marks?.includes('edited') ? h('p', { class: 'plan-note' }, 'edited by you') : null,
+      editNote(ticket) ? h('p', { class: 'plan-note' }, editNote(ticket)) : null,
       session.published ? null : actions(ui, ticket),
       session.published ? null : draftUnit(ui, ticket),
       specNote(ticket),
       links('Blocked by', blockers),
       links('Blocks', blocked),
-      ...warningBox(ui, session, ticket),
-      session.published ? null : suggestion(ui, ticket),
-      markdown(ticket.body),
+      ...ticketBody(ui, session, ticket),
     ),
     sources(session, ticket),
   );

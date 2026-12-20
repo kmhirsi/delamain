@@ -41,7 +41,7 @@ import {
   restore,
 } from './webui-plan.mjs';
 import { askQuestion } from './webui-plan-question.mjs';
-import { revisionsFor, signedMap } from './webui-revisions.mjs';
+import { revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
 
 const shown = (session) =>
   session && Array.isArray(session.decisions) && session.signatures === undefined
@@ -62,6 +62,7 @@ function withScreens(session, home, root) {
       : [],
     uiCheck: { ready: shot.ready, missing: shot.missing },
     impactRunning: impactRunning(session.id),
+    stale: staleOf(session),
   };
 }
 
@@ -142,6 +143,7 @@ function serveMockup({ home }, { req, res, url }) {
       screen: q.get('screen'),
       v: q.get('v'),
       kind: png ? 'png' : 'html',
+      form: q.get('form') || undefined,
     });
     if (!file) {
       reply(res, 404, { error: 'No such mockup.' });

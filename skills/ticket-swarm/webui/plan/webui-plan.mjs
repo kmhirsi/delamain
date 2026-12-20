@@ -21,6 +21,7 @@ import {
 } from './webui-plan-turn.mjs';
 import { run } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
+import { targetsPrompt } from './webui-forms.mjs';
 import { compare, partsArg, restoredFields, revise, revisionOf } from './webui-revisions.mjs';
 import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
 import { tileRule } from './plan-tiles.mjs';
@@ -95,13 +96,14 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
     parts: ['ui'],
     versions: { [entry.screen]: entry.version },
   });
-  const { label: _label, cropped, look, ...said } = entry;
+  const { label: _label, cropped, look, forms, ...said } = entry;
   const line = { ...said, costUsd: Number(costUsd) || 0, rev: revised.revisions.at(-1).n };
   const kept = {
     parent: entry.parent ?? null,
     restored: false,
     ...(entry.take ? { take: entry.take } : {}),
     ...(cropped ? { cropped: true } : {}),
+    ...(forms ? { forms } : {}),
     ...(look ? { look } : {}),
   };
   return save(home, {
@@ -134,7 +136,12 @@ export function addScreen({ home = homedir(), id, screen }) {
   return save(home, { ...session, addedScreens: [...others, screen] });
 }
 
-async function turn({ home, spawn }, session, message, { keep = false, fixing, by = 'planner', what = 'A turn' } = {}) {
+async function turn(
+  { home, spawn },
+  session,
+  message,
+  { keep = false, fixing, ask, by = 'planner', what = 'A turn', whole = false } = {},
+) {
   const file = fileOf(home, session.id);
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
   running.add(file);
@@ -171,7 +178,9 @@ async function turn({ home, spawn }, session, message, { keep = false, fixing, b
       costUsd: (session.costUsd ?? 0) + cost,
       rewriting: undefined,
     };
-    const revised = revise(next, { by, what, costUsd: cost, parts: ['interview'] });
+    const reply = ask && !failed ? detail : '';
+    const drafted = Boolean(next.draft) && !failed && !fixing && (!keep || whole);
+    const revised = revise(next, { by, what, ask, reply, costUsd: cost, parts: ['interview'], drafted });
     const n = revised.revisions.at(-1).n;
     const lastRound = revised.rounds?.at(-1);
     if (keep && lastRound?.kind === 'change' && lastRound.costUsd === undefined) {
@@ -240,7 +249,7 @@ function issueText(provider, root, issue) {
 
 function startMessage({ idea, issue, root, provider: id }) {
   const provider = getProvider(readBoardConfig(root), id);
-  const parts = [prompt(provider.planTool(SERVER, TOOL)), unitPrompt(root)];
+  const parts = [prompt(provider.planTool(SERVER, TOOL)), unitPrompt(root), targetsPrompt(root)];
   if (issue !== null) {
     parts.push(`Grill issue #${issue}. ${issueText(provider, root, issue)}`);
   }
@@ -423,7 +432,8 @@ function changeMessage(comment, ticket, draft) {
     `TARGET: ${target}`,
     '',
     'Make the change with the tool: give the new "draft" and "outline". A comment that goes against a settled',
-    'decision gets a question about that decision, never a silent change.',
+    'decision gets a question about that decision, never a silent change. After the call, end with one to three plain',
+    'sentences to the owner: what you changed, or why nothing changes.',
     '',
     'CURRENT DRAFT:',
     JSON.stringify({ ...rest, tickets }, null, 2),
@@ -453,6 +463,8 @@ export async function change({ home = homedir(), id, comment, ticket = null, spa
   const first = next.claudeSession ? message : `${startMessage(next)}\n${message}`;
   return turn({ home, spawn }, next, first, {
     keep: true,
+    whole: target === null,
+    ask: text,
     what: `Change of ${target === null ? 'the draft' : `ticket ${target}`}: ${text}`,
   });
 }

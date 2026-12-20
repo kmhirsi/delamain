@@ -113,6 +113,24 @@ export function diffOf(session, cmp, part) {
   ];
 }
 
+const IMPACT_ASK = /^(?:Impact again: )?On the [\w ]+ lens: /u;
+const ABOUT = /^About "([^"]+)": /u;
+
+export function askedOf(r) {
+  const raw = r.ask ?? (IMPACT_ASK.test(r.what ?? '') ? r.what : null);
+  if (!raw) {
+    return null;
+  }
+  const plain = raw.replace(IMPACT_ASK, '');
+  const about = plain.match(ABOUT)?.[1] ?? null;
+  return { about: about ? about.split('/').at(-1) : null, text: plain.replace(ABOUT, '') };
+}
+
+const whatOf = (r) => {
+  const asked = askedOf(r);
+  return asked ? `${asked.about ? `About ${asked.about}: ` : ''}${asked.text}` : r.what || '—';
+};
+
 function questionReceipt(q) {
   return h(
     'span',
@@ -212,7 +230,7 @@ function revisionRow(session, fx, r) {
     h(
       'td',
       { class: 'ph-what' },
-      r.what || '—',
+      whatOf(r),
       r.restored ? h('small', {}, ` · restored r${r.restored}`) : null,
       now ? h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'now') : null,
       picked && !now ? h('span', { class: 'chip ph-tag', 'data-tone': 'blue' }, 'compared with now') : null,
@@ -325,6 +343,7 @@ export function historyStage(session, fx = {}) {
   const rows = revisionsOf(session, filter);
   const all = list(session.revisions);
   const total = all.reduce((n, r) => n + (Number(r.costUsd) || 0), 0);
+  const own = filter && !fx.histRev;
   return h(
     'section',
     { class: 'pf-stage ph', 'aria-label': 'History of the plan' },
@@ -388,8 +407,8 @@ export function historyStage(session, fx = {}) {
       ),
       h(
         'aside',
-        { class: 'pf-side', 'aria-label': 'Compared with now' },
-        h('div', { class: 'pf-side-body' }, ...compareSide(session, fx)),
+        { class: 'pf-side', 'aria-label': own ? `History of ${partName(filter)}` : 'Compared with now' },
+        h('div', { class: 'pf-side-body' }, ...(own ? partHistory(session, fx, filter) : compareSide(session, fx))),
       ),
     ),
   );
@@ -548,7 +567,7 @@ export function partHistory(session, fx, part) {
                 'li',
                 { 'data-rev': String(r.n) },
                 h('b', {}, `r${r.n}`),
-                h('span', {}, ` ${byName(r.by)} · ${r.what || '—'}`),
+                h('span', {}, ` ${byName(r.by)} · ${whatOf(r)}`),
                 r.costUsd ? h('small', {}, ` ${money(r.costUsd)}`) : null,
                 h(
                   'span',

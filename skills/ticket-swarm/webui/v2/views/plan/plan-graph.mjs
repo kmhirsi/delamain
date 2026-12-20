@@ -4,7 +4,7 @@ import { graphCanvas } from '../feature/canvas.mjs';
 import { ticketNode } from '../feature/node.mjs';
 import { miniNode } from '../map/mini-graph.mjs';
 import { unitInBody } from './plan-ticket.mjs';
-import { numberOf } from './plan-draft.mjs';
+import { editNote, numberOf } from './plan-draft.mjs';
 
 const READABLE = 0.72;
 
@@ -34,6 +34,8 @@ export function draftFeature({ id, draft, published }, status = null) {
   return { n: `plan:${id}`, tickets, total: tickets.length };
 }
 
+const splitNote = ({ added = [] }) => (added.length > 0 ? `rewritten, and ${added.length} new` : 'rewritten');
+
 function notesOf(ticket, published, status) {
   const open = ticket.warnings?.length ?? 0;
   const warned = open > 0 ? `${open} warning${open === 1 ? '' : 's'}` : null;
@@ -41,38 +43,40 @@ function notesOf(ticket, published, status) {
     return [status, warned].filter(Boolean);
   }
   return [
-    warned,
-    ticket.suggestion ? 'suggested rewrite' : null,
+    ticket.suggestion ? null : warned,
+    ticket.suggestion ? splitNote(ticket.suggestion) : null,
     ticket.marks?.includes('rewriting') ? 'rewriting' : null,
-    ticket.marks?.includes('edited') ? 'edited by you' : null,
+    editNote(ticket),
   ].filter(Boolean);
 }
 
-function opener(el, ui, t, selected) {
+function opener(el, t, { selected, pick, open }) {
   el.removeAttribute('href');
-  Object.assign(el.dataset, { item: `ticket:${t.id}` });
+  Object.assign(el.dataset, { item: `node:${t.id}` });
   el.classList.add('draft-open');
   el.setAttribute('role', 'button');
   el.setAttribute('tabindex', '0');
-  el.setAttribute('aria-current', selected === t.id ? 'true' : 'false');
+  el.setAttribute('aria-current', String(selected() === t.id));
   el.title = `${t.name} ${t.title}`;
   el.querySelector('b').textContent = t.name;
-  const open = (event) => {
+  el.addEventListener('click', (event) => {
     event.preventDefault();
-    ui.show('ticket', t.id);
-  };
-  el.addEventListener('click', open);
+    if (event.detail < 2) {
+      pick(t.id);
+    }
+  });
   el.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
-      open(event);
+      event.preventDefault();
+      open(t.id);
     }
   });
   return el;
 }
 
-function full(ui, feature, selected) {
+function full(feature, acts) {
   return (t) => {
-    const el = opener(ticketNode(t, { feature, model: {}, selected: null }), ui, t, selected);
+    const el = opener(ticketNode(t, { feature, model: {}, selected: null }), t, acts);
     el.querySelector('.node-phase').replaceChildren(t.after);
     el.querySelector('.node-foot')?.remove();
     if (t.notes.length > 0) {
@@ -82,9 +86,9 @@ function full(ui, feature, selected) {
   };
 }
 
-function small(ui, selected) {
+function small(acts) {
   const draw = (t, siblings) => {
-    const el = opener(miniNode(t, siblings, { feature: null }), ui, t, selected);
+    const el = opener(miniNode(t, siblings, { feature: null }), t, acts);
     el.classList.add('tall');
     const unit = unitMark(t.unit);
     const words = [t.after, ...t.notes].join(' · ');
@@ -98,45 +102,37 @@ function small(ui, selected) {
   return { draw, tall: true };
 }
 
-export function ticketGraph(ui, session, selected) {
-  const { draft, published } = session;
+const DOUBLE_MS = 500;
+
+export function ticketGraph(ui, session, { selected, pick, open }) {
+  const { published } = session;
   const todo = published?.complete && !ui.state.started.has(published.parent);
   const feature = draftFeature(session, todo ? 'Todo' : null);
-  const canvas = graphCanvas({ floor: READABLE });
-  const size = (text, title, event) =>
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'ghost',
-        title,
-        'data-item': `graph-${event}`,
-        onclick: () => canvas.el.dispatchEvent(new Event(event)),
-      },
-      text,
-    );
-  const seen = JSON.stringify([feature, selected]);
-  canvas.update(feature, full(ui, feature, selected), seen, null, small(ui, selected));
-  const count = feature.total === 1 ? '1 ticket' : `${feature.total} tickets`;
-  const parent = published?.parent;
-  const note = parent
-    ? `On the board under #${parent} ${draft.title}: ${count}`
-    : `What you sign up for: ${count}, one PR to main`;
-  return h(
-    'section',
-    { class: 'plan-graph', 'aria-label': 'Ticket graph' },
-    h(
-      'p',
-      { class: 'plan-note' },
-      h('span', {}, note),
-      h('small', {}, 'Drag to move, Ctrl + wheel to zoom'),
-      h(
-        'span',
-        { class: 'plan-graph-size' },
-        size('Readable', 'Show the tickets at a readable size', 'fit'),
-        size('Whole graph', 'Fit all the tickets in the frame', 'whole'),
-      ),
-    ),
-    canvas.el,
-  );
+  const canvas = graphCanvas({ floor: READABLE, wheel: true, fill: true });
+  let last = { id: null, at: 0 };
+  const acts = {
+    selected,
+    open,
+    pick: (id) => {
+      last = { id, at: performance.now() };
+      pick(id);
+    },
+  };
+  canvas.update(feature, full(feature, acts), JSON.stringify(feature), null, small(acts));
+  canvas.el.addEventListener('dblclick', () => {
+    if (last.id && performance.now() - last.at < DOUBLE_MS) {
+      open(last.id);
+    }
+  });
+  return {
+    el: canvas.el,
+    show: (id) => {
+      if (canvas.el.dataset.cut === 'true') {
+        canvas.show(feature.tickets.find((t) => t.id === id)?.n ?? null);
+      }
+      for (const node of canvas.el.querySelectorAll('[data-n]')) {
+        node.setAttribute('aria-current', String(node.dataset.item === `node:${id}`));
+      }
+    },
+  };
 }
