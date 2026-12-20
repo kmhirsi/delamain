@@ -115,6 +115,7 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
 
   await page.goto(`${server.url}#/plan/${ID}`);
   await at('part:ui').click();
+  await at('ask-open').click();
   await at('options').click();
   await at('takes-n:3').click();
   await at('take-hint:B').fill('Chips in one line');
@@ -208,6 +209,7 @@ test('a question in the History of the plan is answered in the dock and changes 
   await page.goto(`${server.url}#/plan/${ID}`);
   await at('history').click();
   await at('rev:1').click();
+  await at('ask-open').click();
   await at('ask').fill('What did r1 change?');
   await at('ask-send').click();
   await page.locator('[data-item="questions"] [data-state="reading"]').waitFor();
