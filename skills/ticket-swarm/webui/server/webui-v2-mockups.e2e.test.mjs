@@ -52,7 +52,9 @@ async function open(t) {
   const run = (fn, arg) =>
     page.evaluate(
       async ([src, a]) => {
-        const mockups = await import('/v2/views/plan/plan-mockups.mjs');
+        const mockups = await import(
+          `${new URL(document.querySelector('script[type="module"]').src).pathname.replace(/v2\/shell\/shell\.mjs$/u, '')}v2/views/plan/plan-mockups.mjs`
+        );
         return new Function('m', 'a', `return (${src})(m, a)`)(mockups, a);
       },
       [fn.toString(), arg],
@@ -72,7 +74,9 @@ void test(
     const { page } = await open(t);
     const bar = async (session) =>
       page.evaluate(async (s) => {
-        const { stepBar } = await import('/v2/views/plan/plan-session.mjs');
+        const { stepBar } = await import(
+          `${new URL(document.querySelector('script[type="module"]').src).pathname.replace(/v2\/shell\/shell\.mjs$/u, '')}v2/views/plan/plan-session.mjs`
+        );
         return stepBar({ state: {}, redraw() {} }, s).textContent;
       }, session);
     for (const text of await Promise.all([0, 2].map((n) => bar(withScreens(n))))) {
@@ -80,7 +84,9 @@ void test(
     }
     const tabs = async (session) =>
       page.evaluate(async (s) => {
-        const m = await import('/v2/views/plan/plan-mockups.mjs');
+        const m = await import(
+          `${new URL(document.querySelector('script[type="module"]').src).pathname.replace(/v2\/shell\/shell\.mjs$/u, '')}v2/views/plan/plan-mockups.mjs`
+        );
         const el = m.mockupsStep(s, {});
         const pressed = el.querySelector('[aria-pressed="true"]')?.dataset.item;
         return { pressed, tabs: [...el.querySelectorAll('[data-item^="tab:"]')].map((b) => b.dataset.item) };
