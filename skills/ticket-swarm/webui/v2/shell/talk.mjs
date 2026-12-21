@@ -123,7 +123,18 @@ export function shownLink(item) {
   );
 }
 
-export function talkItem(item, { key, open, onReply } = {}) {
+export function proposedCard(item, onPropose) {
+  const asked = button('Draft it on the map', () => onPropose?.(item), { cls: 'primary' });
+  return h(
+    'div',
+    { class: 'talk-ask', role: 'group', 'aria-label': 'The agent offers a draft' },
+    h('strong', {}, 'It can draft this change to the architecture map'),
+    h('p', {}, item.ask),
+    h('div', { class: 'talk-ask-row' }, asked),
+  );
+}
+
+export function talkItem(item, { key, open, onReply, onPropose } = {}) {
   switch (item.kind) {
     case 'you':
       return youBubble(item);
@@ -135,6 +146,8 @@ export function talkItem(item, { key, open, onReply } = {}) {
       return askCard(item, onReply);
     case 'shown':
       return shownLink(item);
+    case 'proposed':
+      return proposedCard(item, onPropose);
     case 'note':
       return noteLine(item.text, item.tone);
     default:

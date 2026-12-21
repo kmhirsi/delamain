@@ -32,7 +32,20 @@ import {
   staleWords,
 } from './design-fresh.mjs';
 import { chipsOf, loadOf, loadsOf, saidOf, speedOf, timeOf, waysOf } from './design-perf.mjs';
+import {
+  askLine,
+  askPrompt,
+  askedOf,
+  behindOf,
+  gapLine,
+  gapOf,
+  redoOf,
+  variantsKey,
+  variantsWords,
+} from './design-variants.mjs';
+import { petAsk } from '../../shell/pet.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { divergeLine, divergeSeed, divergeWords, divergencesOf, planHref } from './design-diverge.mjs';
 import { walkFailed, walkNotes } from './design-walk.mjs';
 import { captureBox, paintCapture } from './design-run.mjs';
 import { stateMark } from '../../shell/marks.mjs';
@@ -277,6 +290,142 @@ function banner(state, redraw) {
   return el;
 }
 
+const VARIANTS_HIDDEN = 'webui.design.variants-hidden';
+
+function askButton(gaps, label) {
+  const el = h(
+    'button',
+    { type: 'button', 'data-act': 'ask-delamain', title: 'Opens the chat with the stories and what failed' },
+    label,
+  );
+  el.addEventListener('click', () => petAsk(askPrompt(gaps)));
+  return el;
+}
+
+function variantsBanner(state, redraw) {
+  const words = variantsWords(state);
+  if (state.running || (words.count === 0 && words.asked === 0)) {
+    return null;
+  }
+  const key = variantsKey(state);
+  if (globalThis.localStorage?.getItem(VARIANTS_HIDDEN) === key) {
+    return null;
+  }
+  const close = h(
+    'button',
+    {
+      type: 'button',
+      class: 'dz-x',
+      'aria-label': 'Hide until the next capture',
+      title: 'Hide until the next capture',
+    },
+    '×',
+  );
+  const text = [
+    h('b', {}, words.title),
+    words.count > 0
+      ? [
+          ' The four variants of a story should be captured together; these were not, so the map shows other paths in them.',
+          ...words.lines.map((one) => h('p', {}, h('b', {}, `${one.name}: `), one.line)),
+          words.more > 0 ? h('p', { class: 'dz-note' }, `and ${words.more} more`) : null,
+        ]
+      : null,
+    words.asked > 0
+      ? [
+          h(
+            'p',
+            { class: 'dz-note' },
+            words.count > 0
+              ? 'These need a change of the story or the app; capturing again will not fix them:'
+              : ' Capturing again does not fix this: the story or the app needs a change.',
+          ),
+          ...words.asks.map((one) => h('p', {}, h('b', {}, `${one.name}: `), one.line)),
+          words.askMore > 0 ? h('p', { class: 'dz-note' }, `and ${words.askMore} more`) : null,
+        ]
+      : null,
+  ];
+  const acts = [];
+  if (words.count > 0) {
+    const again = h(
+      'button',
+      { type: 'button', class: 'primary', 'data-act': 'recapture-variants' },
+      `Re-capture the ${plural(words.count, 'story', 'stories')}`,
+    );
+    acts.push(runFrom(again, redoOf(state), redraw));
+  }
+  if (words.asked > 0) {
+    acts.push(askButton(askedOf(state), 'Ask Delamain to fix them'));
+  }
+  const el = h(
+    'div',
+    { class: 'banner dz-banner dz-variants', role: 'status', 'data-state': 'variants' },
+    h('div', { class: 'dz-text' }, ...text.flat().filter(Boolean)),
+    h('div', { class: 'dz-acts' }, ...acts, close),
+  );
+  close.addEventListener('click', () => {
+    globalThis.localStorage?.setItem(VARIANTS_HIDDEN, key);
+    el.remove();
+  });
+  return el;
+}
+
+const DIVERGE_HIDDEN = 'webui.design.diverge-hidden';
+
+const divergeKey = (found) => `${view.variant?.target}|${found.map((one) => one.key).join(',')}`;
+
+const firstName = () => view.data.kinds.find((kind) => kind.target)?.name ?? 'the first screen';
+
+function divergeBanner() {
+  const found = divergencesOf(view.map);
+  if (found.length === 0 || globalThis.localStorage?.getItem(DIVERGE_HIDDEN) === divergeKey(found)) {
+    return null;
+  }
+  const words = divergeWords(found, targetName());
+  const seed = divergeSeed(found, { target: targetName(), first: firstName() });
+  const close = h(
+    'button',
+    {
+      type: 'button',
+      class: 'dz-x',
+      'aria-label': 'Hide until the next capture',
+      title: 'Hide until the next capture',
+    },
+    '×',
+  );
+  const el = h(
+    'div',
+    { class: 'banner dz-banner dz-variants', role: 'status', 'data-state': 'diverged', 'data-banner': 'diverged' },
+    h(
+      'div',
+      { class: 'dz-text' },
+      h('b', {}, words.title),
+      ' The walk could not press these on this screen. This is a difference in the app, not a capture to run again.',
+      ...words.lines.map((one) => h('p', {}, h('b', {}, `${one.name}: `), one.line)),
+      words.more > 0 ? h('p', { class: 'dz-note' }, `and ${words.more} more`) : null,
+    ),
+    h(
+      'div',
+      { class: 'dz-acts' },
+      h(
+        'a',
+        {
+          class: 'button primary',
+          href: planHref(seed),
+          'data-act': 'plan-diverged',
+          title: 'Open a new feature with this written as the idea. Nothing is created until you send it.',
+        },
+        `Plan the fix of ${plural(found.length, 'thing')}`,
+      ),
+      close,
+    ),
+  );
+  close.addEventListener('click', () => {
+    globalThis.localStorage?.setItem(DIVERGE_HIDDEN, divergeKey(found));
+    el.remove();
+  });
+  return el;
+}
+
 const WALK_HIDDEN = 'webui.design.walk-hidden';
 
 function walkBanner(found) {
@@ -341,14 +490,26 @@ function staleMarks(state) {
 
 function freshen(state, redraw, moved) {
   const { nodes } = view;
-  const key = JSON.stringify([state.freshness, state.capture, state.running, hiddenFor(), state.walk]);
+  const key = JSON.stringify([
+    state.freshness,
+    state.capture,
+    state.running,
+    hiddenFor(),
+    state.walk,
+    variantsKey(state),
+    globalThis.localStorage?.getItem(VARIANTS_HIDDEN),
+    divergeKey(divergencesOf(view.map)),
+    globalThis.localStorage?.getItem(DIVERGE_HIDDEN),
+  ]);
   if (nodes.fresh === key) {
     return;
   }
   const first = nodes.fresh === undefined;
   nodes.fresh = key;
   nodes.stage.querySelector('.dz-banners')?.remove();
-  const shown = [banner(state, redraw), walkBanner(state.walk)].filter(Boolean);
+  const shown = [banner(state, redraw), variantsBanner(state, redraw), divergeBanner(), walkBanner(state.walk)].filter(
+    Boolean,
+  );
   if (shown.length > 0) {
     nodes.stage.append(h('div', { class: 'dz-banners' }, ...shown));
   }
@@ -935,19 +1096,23 @@ function drawRail(focus) {
         ...stories.map((story) => {
           const on = story.id === focus.story;
           const places = new Set(story.steps.map((step) => step.place)).size;
-          const { steps, walked, none, broken } = walkOf(story);
+          const { steps, walked, none, broken, diverged } = walkOf(story);
           const facts = [
             walked === steps ? `${steps} steps` : `${walked} of ${steps} steps`,
             `${places} ${places === 1 ? 'place' : 'places'}`,
           ];
           const lacks = [
             broken > 0 ? h('small', { 'data-state': 'failed' }, `${broken} not walked on ${targetName()}`) : null,
+            diverged > 0
+              ? h('small', { 'data-state': 'diverged' }, `${diverged} not reachable on ${targetName()}`)
+              : null,
             story.none
               ? h('small', { 'data-state': 'none' }, `Not on ${targetName()}: ${story.none}`)
               : none > 0
                 ? h('small', { 'data-state': 'none' }, `${none} not on ${targetName()}`)
                 : null,
           ];
+          const gap = gapOf(view.status, story.id);
           return h(
             'a',
             {
@@ -959,6 +1124,16 @@ function drawRail(focus) {
             story.story,
             h('small', {}, facts.join(' · ')),
             ...lacks,
+            gap
+              ? h(
+                  'small',
+                  {
+                    'data-state': 'variants',
+                    title: [gap.fix ? gapLine(gap) : null, gap.ask ? askLine(gap) : null].filter(Boolean).join(' · '),
+                  },
+                  gap.fix ? 'Variants captured apart' : 'Needs a change to be walked',
+                )
+              : null,
           );
         }),
       ];
@@ -996,9 +1171,18 @@ function drawHead(focus, state, redraw) {
   const { target, scheme } = view.variant;
   const first = kinds.find((kind) => kind.target)?.id;
   const pickOf = (name, id, base) => () => go(hashOf({ ...focus, [name]: id === base ? null : id }, map));
-  const seg = (label, name, on, act, disabled = false) => {
-    const el = button(label, name, act, disabled);
+  const behind = behindOf(view.status);
+  const seg = (label, name, on, act, disabled = false, late = 0) => {
+    const el = button(
+      label,
+      late > 0 ? `${name}. ${plural(late, 'story', 'stories')} captured earlier than the others` : name,
+      act,
+      disabled,
+    );
     el.setAttribute('aria-pressed', String(on));
+    if (late > 0) {
+      el.setAttribute('data-gap', String(late));
+    }
     return el;
   };
   const targets = h(
@@ -1011,7 +1195,15 @@ function drawHead(focus, state, redraw) {
         : captured
           ? `The app on ${kind.name}`
           : `${kind.name}: not captured yet`;
-      return seg(kind.name, title, kind.id === target, pickOf('target', kind.id, first), !kind.target || !captured);
+      const late = schemes.reduce((sum, one) => Math.max(sum, behind.get(`${kind.id}-${one}`) ?? 0), 0);
+      return seg(
+        kind.name,
+        title,
+        kind.id === target,
+        pickOf('target', kind.id, first),
+        !kind.target || !captured,
+        late,
+      );
     }),
   );
   const colours = h(
@@ -1024,6 +1216,7 @@ function drawHead(focus, state, redraw) {
         one === scheme,
         pickOf('scheme', one, schemes[0]),
         !maps[`${target}-${one}`],
+        behind.get(`${target}-${one}`) ?? 0,
       ),
     ),
   );
@@ -1041,7 +1234,9 @@ function drawHead(focus, state, redraw) {
     }),
   );
   const broken = map.stories.reduce((sum, one) => sum + walkOf(one).broken, 0);
+  const firstBroken = map.stories.find((one) => walkOf(one).broken > 0);
   const none = map.stories.reduce((sum, one) => sum + walkOf(one).none, 0);
+  const diverged = divergencesOf(map).length;
   const lacks = [
     map.absent?.places > 0 ? `${map.absent.places} ${map.absent.places === 1 ? 'place' : 'places'}` : null,
     map.absent?.ways > 0 ? `${map.absent.ways} ${map.absent.ways === 1 ? 'way' : 'ways'}` : null,
@@ -1049,7 +1244,17 @@ function drawHead(focus, state, redraw) {
   const gaps = [
     lacks.length > 0 ? `${lacks.join(' and ')} not reached on ${targetName()}` : null,
     none > 0 ? `${none} ${none === 1 ? 'step' : 'steps'} not on ${targetName()}` : null,
-    broken > 0 ? `${broken} ${broken === 1 ? 'step' : 'steps'} not walked` : null,
+    diverged > 0 ? `${plural(diverged, 'thing')} ${targetName()} cannot do` : null,
+    broken > 0
+      ? h(
+          'a',
+          {
+            href: hashOf({ ...focus, story: firstBroken.id, step: 0 }, map),
+            title: 'Open the first story with steps not walked: why, and what to do about it',
+          },
+          `${broken} ${broken === 1 ? 'step' : 'steps'} not walked`,
+        )
+      : null,
   ].filter(Boolean);
   const crumbs = story
     ? [
@@ -1083,7 +1288,9 @@ function drawHead(focus, state, redraw) {
     colours,
     loads,
     ...crumbs,
-    ...(gaps.length > 0 ? [h('span', { class: 'dz-lacks' }, gaps.join(' · '))] : []),
+    ...(gaps.length > 0
+      ? [h('span', { class: 'dz-lacks' }, ...gaps.flatMap((one, n) => (n === 0 ? [one] : [' · ', one])))]
+      : []),
     h(
       'label',
       { class: 'dz-shell', title: 'The ways and the controls of the bars of every view: grey, the ways dashed' },
@@ -1150,6 +1357,51 @@ function seeDesign(focus, map) {
   });
 }
 
+function variantsSide(story) {
+  const gap = gapOf(view.status, story.id);
+  if (!gap) {
+    return null;
+  }
+  const running = Boolean(view.status?.running);
+  const again = h(
+    'button',
+    { type: 'button', class: 'primary', 'data-act': 'recapture-story', disabled: running },
+    running ? 'Capturing…' : 'Re-capture this story in every variant',
+  );
+  const lines = [
+    gap.fix ? `Captured apart: ${gapLine(gap)}.` : null,
+    gap.ask ? `Needs a change: ${askLine(gap)}.` : null,
+  ].filter(Boolean);
+  return h(
+    'section',
+    { class: 'banner dz-variants', 'data-state': 'variants' },
+    ...lines.map((line) => h('p', { class: 'dz-state', 'data-state': 'variants' }, line)),
+    h(
+      'div',
+      { class: 'dz-acts' },
+      gap.fix ? runFrom(again, [story.id], view.redraw) : null,
+      gap.ask ? askButton([gap], 'Ask Delamain to fix it') : null,
+    ),
+  );
+}
+
+function divergeSide(story, step) {
+  const found = divergencesOf({
+    stories: [{ ...story, steps: [step, ...story.steps.filter((one) => one.behind === step.id)] }],
+  });
+  if (found.length === 0) {
+    return null;
+  }
+  const seed = divergeSeed(found, { target: targetName(), first: firstName() });
+  return h(
+    'p',
+    {},
+    h('a', { class: 'button', href: planHref(seed), 'data-act': 'plan-diverged-step' }, 'Plan the fix of this'),
+    ' ',
+    h('span', { class: 'dz-note' }, divergeLine(found[0])),
+  );
+}
+
 function storySide(story, focus) {
   const { map } = view;
   const names = new Map(map.places.map((one) => [one.id, one.name]));
@@ -1158,12 +1410,19 @@ function storySide(story, focus) {
   const said = {
     none: `Not on ${targetName()}: ${step.why}`,
     failed: `Not walked on ${targetName()}: the capture stopped here. ${step.why ?? ''}`,
-    unreached: `Not walked on ${targetName()}: a step before it stopped the capture.`,
+    unreached: step.behind
+      ? `Not walked on ${targetName()}: it comes after a step ${targetName()} cannot do.`
+      : `Not walked on ${targetName()}: a step before it stopped the capture.`,
+    diverged: `${targetName()} cannot do this: ${step.why}`,
   }[state];
   return [
+    variantsSide(story),
     h('h2', {}, `${focus.step + 1}. ${step.action}`),
     h('p', { class: 'dz-note' }, `In ${names.get(step.place)}`),
-    said ? h('p', { class: 'dz-state', 'data-state': state }, said) : null,
+    said
+      ? h('p', { class: 'dz-state', 'data-state': state === 'unreached' && step.behind ? 'none' : state }, said)
+      : null,
+    state === 'diverged' ? divergeSide(story, step) : null,
     step.shot ? h('img', { class: 'dz-shot', src: shotOf(step.shot), alt: step.caption }) : null,
     h('p', {}, step.caption),
     step.here.length > 0 ? h('p', { class: 'dz-note' }, `With no change of place: ${step.here.join(', ')}`) : null,

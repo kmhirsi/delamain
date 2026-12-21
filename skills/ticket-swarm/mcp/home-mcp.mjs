@@ -5,8 +5,11 @@ import { serveLines, toolServer } from './stdio-server.mjs';
 
 export const SERVER = 'swarm-home';
 export const TOOL = 'show';
+export const PROPOSE = 'propose';
+const ASK_MAX = 2000;
 export const SHOWN = ['inbox', 'codebase', 'design', 'ui', 'plan', 'map', 'agents', 'health', 'insights'];
 const WHY_MAX = 300;
+const MAP_FILE = 'docs/MAP.md';
 
 export const SHOW_SCHEMA = {
   type: 'object',
@@ -27,15 +30,43 @@ export function checkShow(args) {
   return { isError: false, text: 'The owner sees a card that opens this view. Go on with your answer.' };
 }
 
+export const PROPOSE_SCHEMA = {
+  type: 'object',
+  required: ['ask'],
+  properties: {
+    ask: {
+      type: 'string',
+      description: `What to change on the architecture map of the repo (${MAP_FILE}), in the owner's terms. At most ${ASK_MAX} characters.`,
+    },
+  },
+};
+
+export function checkPropose(args) {
+  if (typeof args?.ask !== 'string' || !args.ask.trim() || args.ask.length > ASK_MAX) {
+    return { isError: true, text: `Give "ask" as the change to make, at most ${ASK_MAX} characters.` };
+  }
+  return {
+    isError: false,
+    text: 'The owner sees a card that drafts this change in the Architecture view. Nothing is written until they accept the draft. Go on with your answer.',
+  };
+}
+
+const check = (args, tool) => (tool === PROPOSE ? checkPropose(args) : checkShow(args));
+
 const TOOLS = [
   {
     name: TOOL,
     description: 'Point the owner at one view of the Web UI, with one sentence on what is there.',
     inputSchema: SHOW_SCHEMA,
   },
+  {
+    name: PROPOSE,
+    description: `Offer the owner a draft of a change to the architecture map (${MAP_FILE}). Use it instead of editing the map yourself: the draft is marked on the map and written only when the owner accepts it.`,
+    inputSchema: PROPOSE_SCHEMA,
+  },
 ];
 
-export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check: checkShow });
+export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check });
 
 function isMain() {
   try {

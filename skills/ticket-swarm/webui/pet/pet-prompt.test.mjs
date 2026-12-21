@@ -11,7 +11,7 @@ const PASSPORT = {
   madeOf: { languages: [{ name: 'Go', share: 1 }], files: 12, licence: 'MIT' },
 };
 
-test('the show tool takes a view of the app with a reason, and nothing else', () => {
+test('the show tool takes a view of the app with a reason, and nothing else; the server also lists propose', () => {
   assert.equal(checkShow({ view: 'plan', why: 'Plan the first feature there.' }).isError, false);
   assert.equal(checkShow({ view: 'home', why: 'x' }).isError, true);
   assert.equal(checkShow({ view: 'plan' }).isError, true);
@@ -20,7 +20,7 @@ test('the show tool takes a view of the app with a reason, and nothing else', ()
   const listed = answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }));
   assert.deepEqual(
     listed.result.tools.map((tool) => tool.name),
-    [TOOL],
+    [TOOL, 'propose'],
   );
 });
 

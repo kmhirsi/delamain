@@ -42,6 +42,7 @@ import {
   trashSession,
   untrashSession,
 } from './webui-plan.mjs';
+import { cascading, declineCascade, offerCascade, runCascade } from './webui-plan-cascade.mjs';
 import { askQuestion } from './webui-plan-question.mjs';
 import { revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
 
@@ -96,6 +97,13 @@ function hintsOf(session, { root, home }) {
   const hinted = { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
   return withScreens(hinted, home, root);
 }
+
+const STILL = 'The plan is still updating: wait for the strip to finish.';
+const idle = (body) => {
+  if (cascading(body?.id)) {
+    throw Object.assign(new Error(STILL), { status: 409 });
+  }
+};
 
 async function post(req, res, run) {
   try {
@@ -181,36 +189,46 @@ function serveMockup({ home }, { req, res, url }) {
 }
 
 export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed, saved }) {
+  const cascade = { home, root, spawn, changed };
   const posts = {
     ...draftPosts({ root, home, exec, saved }),
     '/plan': async (body) => createSession({ home, root, idea: body?.idea, issue: body?.issue, spawn }),
     '/plan/answer': async (body) => {
+      idle(body);
       if (typeof body?.reopen === 'string') {
         return reopen({ home, id: body?.id, decision: body.reopen });
       }
-      return answer({ home, id: body?.id, answers: body?.answers, spawn });
+      const out = await answer({ home, id: body?.id, answers: body?.answers, spawn });
+      if (!out.error) {
+        offerCascade(cascade, { id: out.id, from: 'interview' });
+      }
+      return out;
     },
-    '/plan/change': async (body) =>
-      hintsOf(await change({ home, id: body?.id, comment: body?.comment, ticket: body?.ticket ?? null, spawn }), {
-        root,
-        home,
-      }),
+    '/plan/change': async (body) => {
+      idle(body);
+      const session = await change({ home, id: body?.id, comment: body?.comment, ticket: body?.ticket ?? null, spawn });
+      return hintsOf(session, { root, home });
+    },
     '/plan/question': async (body) => {
+      idle(body);
       await askQuestion({ home, id: body?.id, question: body?.question, rev: body?.rev ?? null, spawn });
       const session = loadSession({ home, id: body?.id });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
     },
     '/plan/fix': async (body) => {
+      idle(body);
       const session = await fix({ home, root, id: body?.id, ticket: body?.ticket ?? null, spawn });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
     },
     '/plan/restore': async (body) => {
+      idle(body);
       const session = restore({ home, id: body?.id, rev: body?.rev, part: body?.part, undo: body?.undo });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
     },
     '/plan/delete': async (body) => trashSession({ home, id: body?.id }),
     '/plan/undelete': async (body) => untrashSession({ home, id: body?.id }),
     '/plan/edit': async (body) => {
+      idle(body);
       const { id, ticket, edit, drop, undo, keep, discard } = body ?? {};
       return hintsOf(await editDraft({ home, id, ticket, edit, drop, undo, keep, discard }), { root, home });
     },
@@ -298,9 +316,20 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     return { ...out, session: hintsOf(loadSession({ home, id }), { root, home }) };
   };
   mockupPosts['/plan/mockup/stop'] = async (body) => stopMockup({ id: body?.id, screen: body?.screen });
-  mockupPosts['/plan/impact'] = async (body) => ({
-    impact: await impactTurn({ home, root, spawn }, { id: body?.id, ask: body?.ask }),
-  });
+  mockupPosts['/plan/cascade'] = async (body) => {
+    if (body?.accept === true) {
+      void runCascade(cascade, { id: body?.id });
+    } else {
+      declineCascade({ home, id: body?.id });
+    }
+    return hintsOf(loadSession({ home, id: body?.id }), { root, home });
+  };
+  mockupPosts['/plan/impact'] = async (body) => {
+    idle(body);
+    const impact = await impactTurn({ home, root, spawn }, { id: body?.id, ask: body?.ask });
+    offerCascade(cascade, { id: body?.id, from: 'lens', what: body?.ask || 'the impact' });
+    return { impact };
+  };
   mockupPosts['/plan/signoff'] = async (body) =>
     hintsOf(signOff({ home, id: body?.id, lens: body?.lens, on: body?.on !== false }), { root, home });
   mockupPosts['/plan/map-ticket'] = async (body) =>

@@ -50,7 +50,7 @@ after(async () => {
   await closeBrowser(browser);
 });
 
-function seedCapture(root, { stamped = true } = {}) {
+function seedCapture(root, { stamped = true, mobile = false } = {}) {
   const dir = path.join(root, '.claude', 'journeys');
   for (const one of MAP.places) {
     mkdirSync(path.join(dir, path.dirname(one.shot)), { recursive: true });
@@ -67,9 +67,23 @@ function seedCapture(root, { stamped = true } = {}) {
   writeFileSync(
     path.join(dir, 'map.json'),
     JSON.stringify({
-      kinds: [{ id: 'desktop', name: 'Desktop app', target: true }],
+      kinds: [
+        { id: 'desktop', name: 'Desktop app', target: true },
+        ...(mobile ? [{ id: 'web-mobile', name: 'Mobile web', target: true }] : []),
+      ],
       schemes: ['dark'],
-      maps: { 'desktop-dark': map },
+      maps: {
+        'desktop-dark': map,
+        ...(mobile
+          ? {
+              'web-mobile-dark': {
+                ...structuredClone(map),
+                places: map.places.filter((one) => one.id !== 'ticket'),
+                edges: map.edges.filter((edge) => edge.from !== 'ticket' && edge.to !== 'ticket'),
+              },
+            }
+          : {}),
+      },
     }),
   );
   if (stamped) {
@@ -116,9 +130,9 @@ function fakeSpawn() {
   return { spawn, spawned };
 }
 
-async function serve(t, name, { stamped = true, log = STALE_LOG } = {}) {
+async function serve(t, name, { stamped = true, log = STALE_LOG, mobile = false } = {}) {
   const { root, home } = dirs(t, name);
-  seedCapture(root, { stamped });
+  seedCapture(root, { stamped, mobile });
   const world = { head: 'ea5dcdb1ffffffff', log };
   const { spawn, spawned } = fakeSpawn();
   const server = await startServer({
@@ -276,7 +290,7 @@ const SCREEN = {
   exists: true,
 };
 
-function seedSession(home, root) {
+function seedSession(home, root, { ticketOn = null } = {}) {
   let session = {
     id: ID,
     root,
@@ -304,7 +318,14 @@ function seedSession(home, root) {
       story: { text: 'As an owner, I want a board in Plan.', stories: [] },
       places: [
         { id: 'plan', name: 'Plan', change: 'modify', note: 'A board', ok: true },
-        { id: 'ticket', name: 'Ticket inspector', change: 'modify', note: 'A link', ok: true },
+        {
+          id: 'ticket',
+          name: 'Ticket inspector',
+          change: 'modify',
+          note: 'A link',
+          ok: true,
+          ...(ticketOn ? { on: ticketOn } : {}),
+        },
       ],
       ways: [],
       files: [],
@@ -348,6 +369,53 @@ test('the Story lens warns that places of the plan changed since the capture, an
   await warn.getByRole('button', { name: 'Capture the screens' }).click();
   await warn.getByRole('button', { name: 'Re-capturing…' }).waitFor();
   assert.deepEqual(spawned[0].args.slice(1), ['loop']);
+  assert.deepEqual(errors, []);
+});
+
+test('the Story lens draws the plan on every captured variant, and says which ones lose a change', async (t) => {
+  const { root, home, server, page, errors } = await serve(t, 'fresh-variants', { mobile: true });
+  seedSession(home, root);
+  await page.goto(`${server.url}#/plan/${ID}`);
+  await page.locator('[data-item="tile:story"]').click();
+  const bar = page.locator('[data-bar="variants"]');
+  await bar.waitFor();
+  assert.equal(await bar.locator('[aria-label="Target"] [aria-pressed="true"]').textContent(), 'Desktop app');
+  assert.match(await text(bar.locator('.pc-reach')), /Also not on Mobile web, dark \(1\)/u);
+  await page.locator('.dx-place[data-id="ticket"]').waitFor();
+  await bar.getByRole('button', { name: 'Mobile web' }).click();
+  await page
+    .locator('[data-bar="variants"] [aria-label="Target"] [aria-pressed="true"]', { hasText: 'Mobile web' })
+    .waitFor();
+  assert.match(
+    await text(page.locator('[data-bar="variants"] .pc-reach')),
+    /1 change of the plan not on Mobile web, dark/u,
+  );
+  assert.equal(await page.locator('.dx-place[data-id="ticket"]').count(), 0);
+  const gone = page.locator('.pc-list .pc-flag[title*="Desktop app, dark"]');
+  assert.match(
+    await gone.first().getAttribute('title'),
+    /not on the map on Mobile web, dark; the map has it on Desktop app, dark/u,
+  );
+  await page.locator('[data-bar="variants"]').getByRole('button', { name: 'Desktop app' }).click();
+  await page.locator('.dx-place[data-id="ticket"]').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('a change that says which screens it is for is drawn and counted only on those', async (t) => {
+  const { root, home, server, page, errors } = await serve(t, 'fresh-scoped', { mobile: true });
+  seedSession(home, root, { ticketOn: ['desktop'] });
+  await page.goto(`${server.url}#/plan/${ID}`);
+  await page.locator('[data-item="tile:story"]').click();
+  const bar = page.locator('[data-bar="variants"]');
+  await bar.waitFor();
+  assert.match(await text(bar.locator('.pc-reach')), /Every change of the plan is on all 2 screens/u);
+  const row = page.locator('.pc-row[data-key="place:ticket"]');
+  assert.match(await row.innerText(), /Ticket inspector/u);
+  assert.equal(await row.getAttribute('data-off'), null);
+  await bar.getByRole('button', { name: 'Mobile web' }).click();
+  await page.locator('.pc-row[data-key="place:ticket"][data-off]').waitFor();
+  assert.equal(await page.locator('.pc-row[data-key="place:ticket"] .pc-flag').count(), 0);
+  assert.match(await text(page.locator('.pc-row[data-key="place:ticket"]')), /not on this screen/u);
   assert.deepEqual(errors, []);
 });
 

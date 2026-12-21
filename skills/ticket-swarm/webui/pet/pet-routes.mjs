@@ -35,10 +35,17 @@ export function pictureTaker({ root, shoot = realShoot }) {
   };
 }
 
-export function petRoutes({ root, spawn, shoot, sessions: given }) {
+export function petRoutes({ root, spawn, shoot, sessions: given, onEdit }) {
   const take = pictureTaker({ root, ...(shoot ? { shoot } : {}) });
   let port = 0;
-  const sessions = given ?? petSessions({ root, ...(spawn ? { spawn } : {}), picture: (attach) => take(port, attach) });
+  const sessions =
+    given ??
+    petSessions({
+      root,
+      ...(spawn ? { spawn } : {}),
+      picture: (attach) => take(port, attach),
+      ...(onEdit ? { onEdit } : {}),
+    });
 
   const posts = {
     '/pet/send': (body) => {

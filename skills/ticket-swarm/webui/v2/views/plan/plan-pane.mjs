@@ -18,6 +18,16 @@ export function button(item, click, props, ...kids) {
   return el;
 }
 
+export function seg(name, choices, now, pick, extra = {}) {
+  return h(
+    'div',
+    { class: 'seg', role: 'group', 'aria-label': name, ...extra },
+    ...choices.map(([key, ...text]) =>
+      button(`${name.toLowerCase()}:${key}`, () => pick(key), { 'aria-pressed': String(now === key) }, ...text),
+    ),
+  );
+}
+
 export function heldOf(session, part) {
   const key = `${session.id}:${part}`;
   if (!kept.has(key)) {
@@ -45,12 +55,14 @@ function rowOf(one, hit) {
       'data-change': one.change ?? null,
       'data-ok': String(!one.bad),
       'data-wrap': one.wrap ? '' : null,
+      'data-off': one.off ? '' : null,
       'aria-pressed': 'false',
       title: one.title ?? one.name,
     },
     one.lead ?? swatch(one.change),
     h('span', { class: 'pc-name' }, one.name),
     one.flag ? h('span', { class: 'pc-flag', 'aria-label': one.flag, title: one.flag }, '▲') : null,
+    one.off ? h('span', { class: 'lens-num' }, 'not on this screen') : null,
     one.end ? h('span', { class: 'lens-num' }, one.end) : null,
   );
   return one.act ? h('div', { class: 'pc-line' }, row, one.act) : row;

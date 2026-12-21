@@ -27,6 +27,13 @@ const json = (value) => JSON.stringify(value, null, 2);
 const text = (value, max = 400) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const list = (value) => (Array.isArray(value) ? value : []);
 
+const onOf = (one) => {
+  const on = [...new Set(list(one.on).map((token) => text(String(token), 40).toLowerCase()))].filter(Boolean);
+  return on.length > 0 ? { on: on.slice(0, 8) } : {};
+};
+
+const onLine = (one) => (list(one.on).length > 0 ? ` [only on ${one.on.join(', ')}]` : '');
+
 const PACKAGE_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
 
 const slashed = (value) => text(value, 300).replaceAll('\\', '/').replace(/^\.\//u, '');
@@ -63,6 +70,21 @@ export function repoFacts(root) {
   } catch {
     places = null;
   }
+  let variants = null;
+  try {
+    const found = JSON.parse(read('.claude/journeys/map.json') ?? 'null');
+    if (found?.maps) {
+      variants = new Set([
+        ...list(found.kinds)
+          .filter((kind) => kind.target)
+          .map((kind) => kind.id),
+        ...list(found.schemes),
+        ...Object.keys(found.maps),
+      ]);
+    }
+  } catch {
+    variants = null;
+  }
   let packages = null;
   try {
     const pkg = JSON.parse(read('package.json') ?? 'null');
@@ -74,6 +96,7 @@ export function repoFacts(root) {
     stories: storiesText === null ? null : readStories(storiesText).surfaces,
     map: mapText === null ? null : readMap(mapText, tracked).parts,
     places,
+    variants,
     packages,
     tracked,
   };
@@ -109,8 +132,13 @@ export function cleanImpact(raw) {
       category: text(story.category, 80),
       stories: items(story, 'stories', (one) => ({ name: text(one.name, 200), note: text(one.note) })),
     },
-    places: items(raw, 'places', (one) => ({ id: text(one.id, 120), note: text(one.note) })),
-    ways: items(raw, 'ways', (one) => ({ from: text(one.from, 120), to: text(one.to, 120), label: text(one.label) })),
+    places: items(raw, 'places', (one) => ({ id: text(one.id, 120), note: text(one.note), ...onOf(one) })),
+    ways: items(raw, 'ways', (one) => ({
+      from: text(one.from, 120),
+      to: text(one.to, 120),
+      label: text(one.label),
+      ...onOf(one),
+    })),
     files: items(raw, 'files', (one) => ({
       path: slashed(one.path),
       delta: Number.isFinite(Number(one.delta)) ? Math.round(Number(one.delta)) : null,
@@ -195,14 +223,15 @@ export function checkImpact(impact, facts, readFile = (file) => readFileSync(fil
   });
   const places = impact.places.map((one) => {
     if (!facts.places) {
-      return { ...one, name: one.id, ok: true, why: 'The repo has no journeys map: run the Journeys.' };
+      return scoped({ ...one, name: one.id, ok: true, why: 'The repo has no journeys map: run the Journeys.' }, facts);
     }
     const name = facts.places.get(one.id);
     if (one.change === 'new') {
-      return { ...one, name: one.id, ...pass(!name, `The place ${one.id} is on the map already.`) };
+      return scoped({ ...one, name: one.id, ...pass(!name, `The place ${one.id} is on the map already.`) }, facts);
     }
-    return { ...one, name: name ?? one.id, ...pass(name, 'No such place on the journeys map.') };
+    return scoped({ ...one, name: name ?? one.id, ...pass(name, 'No such place on the journeys map.') }, facts);
   });
+  const ways = list(impact.ways).map((one) => scoped({ ok: true, ...one }, facts));
   const files = impact.files.map((one) => {
     const where = areaOf(facts.map, one.path);
     if (facts.tracked.length === 0) {
@@ -281,11 +310,24 @@ export function checkImpact(impact, facts, readFile = (file) => readFileSync(fil
     ...impact,
     story: { ...impact.story, stories },
     places,
+    ways,
     files,
     interfaces,
     deps,
     assets,
     screens: placeScreens(impact, facts),
+  };
+}
+
+function scoped(one, facts) {
+  const unknown = facts.variants ? list(one.on).filter((token) => !facts.variants.has(token)) : [];
+  if (one.ok === false || unknown.length === 0) {
+    return one;
+  }
+  return {
+    ...one,
+    ok: false,
+    why: `No screen ${unknown.join(', ')} on the journeys map: use ${[...facts.variants].join(', ')}.`,
   };
 }
 
@@ -345,7 +387,7 @@ const failing = (rows) => list(rows).filter((one) => one.ok === false);
 
 export function problemsOf(impact) {
   return {
-    story: [...failing(impact?.story?.stories), ...failing(impact?.places)],
+    story: [...failing(impact?.story?.stories), ...failing(impact?.places), ...failing(impact?.ways)],
     code: [
       ...failing(impact?.files),
       ...failing(impact?.interfaces),
@@ -365,8 +407,13 @@ export function impactMessage({ idea, outline, decisions, tickets, screens, stor
     [
       '- story: { text (the user story: As a ..., I want ..., so that ...), category, stories: [{ name (a ### of',
       '  docs/STORIES.md, or a new one), change: modify | extend | new, note }] }',
-      '- places: [{ id (a place of the app map below), change: modify | extend | new | remove, note }]',
-      '- ways: [{ from, to, change: new | remove, label }] between places',
+      '- places: [{ id (a place of the app map below), change: modify | extend | new | remove, note, on }]',
+      '- ways: [{ from, to, change: new | remove, label, on }] between places',
+      '  on (places and ways): the screens the change is for, when it is not for all of them: a list of target ids',
+      '  (web-pc, web-mobile), schemes (dark, light) or one variant (web-mobile-dark). The map is drawn once for each',
+      '  variant, and a change with `on` is drawn only on those. Leave it out for a change that is for every screen;',
+      '  never write "mobile only" in a note instead. When one place changes differently on two screens, write two',
+      '  entries, each with its own `on` and note.',
       '- files: [{ path, change: new | edit | remove, delta (lines added minus removed, a guess), tickets (draft',
       '  ticket ids), read (true if you opened the file this turn), note }]',
       '- interfaces: [{ name (a route like POST /plan/x, a file format, an export), change: add | change, note }]',
@@ -424,6 +471,7 @@ const failures = (checked) =>
   [
     ...checked.story.stories.map((one) => [one, `story "${one.name}" (${one.change})`]),
     ...checked.places.map((one) => [one, `place ${one.id} (${one.change})`]),
+    ...list(checked.ways).map((one) => [one, `way ${one.from} to ${one.to} (${one.change})`]),
     ...checked.files.map((one) => [one, `file ${one.path} (${one.change})`]),
     ...checked.interfaces.map((one) => [one, `interface ${one.name} (${one.change})`]),
     ...list(checked.deps).map((one) => [one, `dep ${one.name} (${one.change})`]),
@@ -599,11 +647,11 @@ export function storyFile(impact, choices = {}) {
     ),
     ...block(
       'Places',
-      list(impact.places).map((p) => `- ${p.change}: ${p.name ?? p.id}${p.note ? `. ${p.note}` : ''}`),
+      list(impact.places).map((p) => `- ${p.change}: ${p.name ?? p.id}${onLine(p)}${p.note ? `. ${p.note}` : ''}`),
     ),
     ...block(
       'Ways',
-      list(impact.ways).map((w) => `- ${w.change}: ${w.from} to ${w.to}${w.label ? ` (${w.label})` : ''}`),
+      list(impact.ways).map((w) => `- ${w.change}: ${w.from} to ${w.to}${onLine(w)}${w.label ? ` (${w.label})` : ''}`),
     ),
     ...block(
       'Decisions',
@@ -663,11 +711,11 @@ export function contractFile({
     ),
     ...block(
       'Places of the app',
-      list(impact.places).map((p) => `- ${p.change}: ${p.name ?? p.id}${p.note ? `. ${p.note}` : ''}`),
+      list(impact.places).map((p) => `- ${p.change}: ${p.name ?? p.id}${onLine(p)}${p.note ? `. ${p.note}` : ''}`),
     ),
     ...block(
       'Ways between places',
-      list(impact.ways).map((w) => `- ${w.change}: ${w.from} to ${w.to}${w.label ? ` (${w.label})` : ''}`),
+      list(impact.ways).map((w) => `- ${w.change}: ${w.from} to ${w.to}${onLine(w)}${w.label ? ` (${w.label})` : ''}`),
     ),
     ...block(
       'Files',

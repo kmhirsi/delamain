@@ -4,6 +4,7 @@ import { asking, stepBar, thinking, titleOf } from './plan-session.mjs';
 import { blockers, lensesIn, openDecisions } from './plan-lenses.mjs';
 import { costOf, gateOf, glyph, mark, nextThings, partName, partState, ticketsState } from './plan-rail.mjs';
 import { tierName } from '../../shell/marks.mjs';
+import { rippleOf } from './plan-ripple.mjs';
 
 export const TAB_NAME = Object.fromEntries(TILES.map(([id, name]) => [id, name]));
 
@@ -21,7 +22,10 @@ export function planHead(ui, session) {
   );
 }
 
-export function tabButton(id, { on, click, title, name = TAB_NAME[id], badge = null, count = null, hint = null }) {
+export function tabButton(
+  id,
+  { on, click, title, name = TAB_NAME[id], badge = null, count = null, hint = null, ripple = null },
+) {
   const el = h(
     'button',
     {
@@ -31,6 +35,7 @@ export function tabButton(id, { on, click, title, name = TAB_NAME[id], badge = n
       'data-item': `tile:${id}`,
       'aria-selected': String(on),
       'data-hint': hint,
+      'data-ripple': ripple,
       title,
     },
     ...[badge, name, count].filter(Boolean),
@@ -199,6 +204,7 @@ export function frameTabs(session, fx, part) {
           title: `Open ${shortName(id)}`,
           badge: done ? mark('signed') : null,
           count: tabCount(session, id, state, tickets),
+          ripple: rippleOf(session, id),
         });
       }),
     ),

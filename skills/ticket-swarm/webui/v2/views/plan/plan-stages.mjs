@@ -1,7 +1,20 @@
 import { h } from '../../shell/dom.mjs';
 import { storyWarning } from './plan-fresh.mjs';
-import { codeMap, codeMapNote, lensView, sign, storyMap, storyMapNote, unread } from './plan-lenses.mjs';
-import { asks, button, heldOf, legend, pane } from './plan-pane.mjs';
+import {
+  codeMap,
+  codeMapNote,
+  lensView,
+  sign,
+  scopeOff,
+  scopeWords,
+  storyMap,
+  storyMapNote,
+  storyVariants,
+  unread,
+} from './plan-lenses.mjs';
+import { asks, button, heldOf, legend, pane, seg } from './plan-pane.mjs';
+
+export { seg };
 import { uiStage } from './plan-ui.mjs';
 import { answerText, asking, card, label, thinking, writing } from './plan-session.mjs';
 
@@ -10,16 +23,6 @@ import { mark } from './plan-rail.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-export function seg(name, choices, now, pick, extra = {}) {
-  return h(
-    'div',
-    { class: 'seg', role: 'group', 'aria-label': name, ...extra },
-    ...choices.map(([key, ...text]) =>
-      button(`${name.toLowerCase()}:${key}`, () => pick(key), { 'aria-pressed': String(now === key) }, ...text),
-    ),
-  );
-}
 
 export const questionsOf = (session) => list(session.decisions).filter((d) => !d.lookup);
 
@@ -275,6 +278,9 @@ export function codeStage(session, fx) {
 
 const placeName = (id) => id.split('/').pop();
 
+const scoped = (one, said = one.note) =>
+  [Array.isArray(one.on) && one.on.length > 0 ? scopeWords(one.on) : '', said ?? ''].filter(Boolean).join(' · ');
+
 function storyGroups(session, drawn) {
   const { places, ways, story } = session.impact;
   const missing = new Map(
@@ -288,9 +294,10 @@ function storyGroups(session, drawn) {
         change: p.change,
         name: p.name ?? placeName(p.id),
         title: p.id,
-        says: p.note ?? '',
+        says: scoped(p),
         bad: p.ok === false ? p.why : null,
-        spots: [p.id],
+        spots: scopeOff(p.on) ? [] : [p.id],
+        off: scopeOff(p.on),
       },
     })),
     ...list(ways).map((w) => ({
@@ -300,9 +307,10 @@ function storyGroups(session, drawn) {
         change: w.change,
         name: `${placeName(w.from)} → ${placeName(w.to)}`,
         title: `${w.from} → ${w.to}`,
-        says: w.label ?? w.note ?? '',
+        says: scoped(w, w.label ?? w.note),
         bad: w.ok === false ? w.why : null,
-        spots: [w.from, w.to],
+        spots: scopeOff(w.on) ? [] : [w.from, w.to],
+        off: scopeOff(w.on),
       },
     })),
   ];
@@ -348,7 +356,7 @@ export function storyStage(session, fx) {
     groups: storyGroups(session, drawn),
     held,
     fresh: freshMap(drawn),
-    top: [storyWarning(session, fx.refresh)].filter(Boolean),
+    top: [storyWarning(session, fx.refresh), storyVariants(session, fx)].filter(Boolean),
     main: drawn ? drawn.el : h('p', { class: 'plan-note' }, storyMapNote()),
     rest: () => [story.text ? h('span', { class: 'pc-story' }, story.text) : null, ...legend()],
     says: storySays,
