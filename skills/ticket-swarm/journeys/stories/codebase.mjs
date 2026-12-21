@@ -49,9 +49,6 @@ export default {
       action: 'clicks the first finding',
       trigger: '.cb-finding',
       go: ({ tap }) => tap('.cb-finding'),
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
-      },
       settle: 'main button:has-text("Copy the fix for an agent")',
       rest: REST,
       clip: true,
@@ -73,9 +70,6 @@ export default {
       action: 'presses Copy the fix for an agent',
       trigger: 'main button:has-text("Copy the fix for an agent")',
       go: ({ tap }) => tap('main button:has-text("Copy the fix for an agent")'),
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
-      },
       settle: 'main button:has-text("Zoom out")',
       rest: REST,
       clip: true,
@@ -89,9 +83,6 @@ export default {
       action: 'presses Details',
       trigger: 'main button:has-text("Details")',
       go: ({ tap }) => tap('main button:has-text("Details")'),
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
-      },
       settle: '.cb-fix',
       rest: REST,
       clip: true,
@@ -105,9 +96,6 @@ export default {
       action: 'presses the repo in the breadcrumb',
       trigger: '.cb-crumbs a',
       go: ({ tap }) => tap('.cb-crumbs a'),
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
-      },
       rest: REST,
       clip: true,
       caption: 'The first crumb is the repo: it leaves the part and shows the whole map.',
@@ -208,7 +196,6 @@ export default {
         await tap('button[aria-label="Fit"]');
         await tap('main button:has-text("Everything")');
       },
-      on: { 'web-mobile': { none: 'A phone zooms the map with two fingers: it has no buttons for it.' } },
       rest: REST,
       clip: true,
       caption: 'The camera: zoom in, zoom out and fit. Everything shows the inside of each part again.',
@@ -225,9 +212,6 @@ export default {
         const names = await page.locator('.cb-group .cb-group-name').allInnerTexts();
         await inOrder(names, (name) => tap(`.cb-group:has(.cb-group-name:text-is("${name}"))`));
       },
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
-      },
       rest: REST,
       clip: true,
       caption: 'Each group of findings folds with a click on its name: cycles, unused names, uses around an interface.',
@@ -243,9 +227,6 @@ export default {
         await tap(lens('quality'));
         await tap('.cb-group:has(.cb-group-name:text-is("Unused exports"))');
       },
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
-      },
       rest: REST,
       clip: true,
       caption: 'Thin modules is a long group: it shows eight rows and says how many more.',
@@ -258,9 +239,6 @@ export default {
       action: 'presses Show more under a long group',
       trigger: '.cb-more',
       go: ({ tap }) => tap('.cb-more'),
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
-      },
       rest: REST,
       clip: true,
       caption: 'A group shows eight rows; Show more lists the rest.',
@@ -276,9 +254,6 @@ export default {
         await tap('.cb-finding');
         await tap('main button:has-text("Details")');
         await tap('.cb-fix');
-      },
-      on: {
-        'web-mobile': { none: 'A phone does not list the findings of a lens: it shows the map and the lenses only.' },
       },
       rest: REST,
       clip: true,

@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { COVERAGE } from './coverage.mjs';
 import { MOCKUPS, mockupPng, writeRepo, writeScene } from './demo.mjs';
+import { divergenceOf, divergenceWords } from './diverge.mjs';
 import { reportOf } from './interactions.mjs';
 import { CATEGORIES, absentOf, mapOf, sourcesOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
@@ -177,10 +178,16 @@ function handsOf(page, root) {
 async function walk(page, journey, { out, hands, size, scale, spots, target, tag }) {
   const steps = [];
   let stopped = false;
+  let behind = null;
   for await (const step of journey.steps) {
     const { id, action, caption } = step;
     if (step.none || stopped) {
-      steps.push({ id, action, caption, ...(step.none ? { none: step.none } : { unreached: true }) });
+      steps.push({
+        id,
+        action,
+        caption,
+        ...(step.none ? { none: step.none } : { unreached: true, ...(behind ? { behind } : {}) }),
+      });
       console.log(`  [${tag}] step ${id}: ${step.none ? 'none on this target' : 'not reached'}`);
       continue;
     }
@@ -196,6 +203,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
       });
     }
     let failed = null;
+    let diverged = null;
     try {
       await step.go?.(hands);
       if (step.settle) {
@@ -204,6 +212,12 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
     } catch (error) {
       failed = String(error.message).split('\n').slice(0, 14).join(' | ');
       stopped = true;
+      const lost = target === TARGETS[0].id ? null : await divergenceOf(page, step);
+      if (lost) {
+        diverged = { ...lost, why: divergenceWords(lost) };
+        failed = null;
+        behind = id;
+      }
     }
     await page.waitForTimeout(step.rest ?? REST_MS);
     let clip = null;
@@ -221,6 +235,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
     const anchors = await boxesOf(page, step.anchors);
     steps.push({
       ...(failed ? { failed } : {}),
+      ...(diverged ? { diverged } : {}),
       controls: await spots(),
       id: step.id,
       action: step.action,
@@ -233,7 +248,8 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
       anchors,
       notes: notesFor(step.notes ?? [], anchors, target),
     });
-    console.log(failed ? `  [${tag}] step ${step.id}: FAILED, ${failed}` : `  [${tag}] step ${step.id}`);
+    const line = failed ? `: FAILED, ${failed}` : diverged ? `: diverged, ${diverged.why}` : '';
+    console.log(`  [${tag}] step ${step.id}${line}`);
   }
   return steps;
 }
@@ -270,13 +286,23 @@ async function drawMockups(browser, root) {
   }
 }
 
-async function build(browser, story, { out, target, scheme, tag }) {
+async function buildOnce(browser, story, { out, target, scheme, tag, retried = false }) {
   const { theme, size, scale, options } = contextOf(story, { target, scheme });
   const journey = { ...stepFor(story, target), steps: story.steps.map((step) => stepFor(step, target)) };
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const write = (steps) => {
-    const data = { id: journey.id, story: journey.story, about: journey.about, target, theme, size, scale, steps };
+    const data = {
+      id: journey.id,
+      story: journey.story,
+      about: journey.about,
+      target,
+      theme,
+      size,
+      scale,
+      steps,
+      ...(retried ? { retried } : {}),
+    };
     writeFileSync(path.join(out, 'journey.json'), `${JSON.stringify({ ...data, none: journey.none }, null, 2)}\n`);
     const board = fill('board.html', '__JOURNEY__', { ...data, steps: steps.filter((step) => step.shot) });
     writeFileSync(path.join(out, 'index.html'), board);
@@ -321,12 +347,22 @@ async function build(browser, story, { out, target, scheme, tag }) {
     const data = write(steps);
     const stale = steps.flatMap((s) => (s.notes ?? []).filter((n) => !s.anchors[n.on]).map((n) => `${s.id}: ${n.on}`));
     console.log(`  [${tag}] ${stale.length > 0 ? `stale pins: ${stale.join(', ')}` : 'no stale pin'}`);
-    return cardOf(data);
+    return { ...cardOf(data), failed: steps.some((step) => step.failed) };
   } finally {
     stopBeat();
     stopTree(child);
     rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+async function build(browser, story, options) {
+  const { failed, ...card } = await buildOnce(browser, story, options);
+  if (!failed) {
+    return card;
+  }
+  console.log(`  [${options.tag}] a step failed: walking the story again`);
+  const { failed: _failed, ...second } = await buildOnce(browser, story, { ...options, retried: true });
+  return second;
 }
 
 function openInBrowser(file) {

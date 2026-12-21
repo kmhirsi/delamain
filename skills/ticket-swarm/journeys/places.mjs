@@ -108,8 +108,16 @@ function pathOf(journey, hop, did, declare) {
   return journey.steps.map((step) => {
     const hops = [];
     const here = [];
-    const went = step.none ? 'none' : step.unreached ? 'unreached' : step.failed ? 'failed' : 'walked';
-    const done = went === 'none' || went === 'unreached' ? [] : acts.filter((one) => one.step === step.id);
+    const went = step.none
+      ? 'none'
+      : step.unreached
+        ? 'unreached'
+        : step.diverged
+          ? 'diverged'
+          : step.failed
+            ? 'failed'
+            : 'walked';
+    const done = ['none', 'unreached', 'diverged'].includes(went) ? [] : acts.filter((one) => one.step === step.id);
     if (!step.place && done.length > 0) {
       state.named = null;
     }
@@ -185,7 +193,17 @@ function pathOf(journey, hop, did, declare) {
       action: step.action,
       caption: step.caption,
       state: went,
-      why: step.none ?? step.failed ?? null,
+      why: step.none ?? step.diverged?.why ?? step.failed ?? null,
+      diverged: step.diverged
+        ? {
+            kind: step.diverged.kind,
+            label: step.diverged.label ?? null,
+            selector: step.diverged.selector ?? null,
+            by: step.diverged.by ?? null,
+            media: step.diverged.media ?? null,
+          }
+        : null,
+      behind: step.behind ?? null,
       shot: step.shot ? `${base}/${step.shot}` : null,
       clip: step.clip?.map(({ file, at: time }) => ({ file: `${base}/${file}`, at: time })) ?? null,
       trigger: step.trigger ?? null,
@@ -262,6 +280,7 @@ export function mapOf({ journeys, coverage }) {
       category: journey.category,
       base: journey.base ?? journey.id,
       none: journey.none ?? null,
+      retried: journey.retried ?? false,
       steps,
     };
   });

@@ -160,3 +160,23 @@ void test('captureRuns writes nothing while no capture has run', (t) => {
   assert.deepEqual(captureRuns(root, null), { run: null, earlier: [] });
   assert.equal(existsSync(path.join(root, '.claude', 'journeys-runs.json')), false);
 });
+
+void test('a step the screen cannot do is a line of its own, and is not a failure', () => {
+  const lines = [
+    'capture: stories plan-a-feature',
+    'capture: screens web-mobile-dark',
+    'web-mobile-dark: Plan a feature',
+    '  [web-mobile-dark/plan-a-feature] 2 steps',
+    '  [web-mobile-dark/plan-a-feature] step open: diverged, #bell is in the page and hidden by .titlebar at (width < 900px).',
+  ];
+  const run = captureRunOf(lines.join('\n'), { running: true });
+  assert.equal(run.failed, 0);
+  assert.deepEqual(
+    run.feed.find((one) => one.verb === 'misses'),
+    {
+      verb: 'misses',
+      text: 'Mobile web · dark · Plan a feature · open: #bell is in the page and hidden by .titlebar at (width < 900px).',
+      file: 'variants/web-mobile-dark/plan-a-feature/open.png',
+    },
+  );
+});

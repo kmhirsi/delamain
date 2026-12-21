@@ -1,3 +1,4 @@
+import { divergenceWords } from '../diverge.mjs';
 import { absentOf } from '../places.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS } from '../targets.mjs';
 
@@ -66,7 +67,7 @@ export function walkOf(explored) {
   return { places, stories, ids };
 }
 
-export function mapOf(walk, seen, { target, scheme, size }) {
+export function mapOf(walk, seen, { target, scheme, size, lost = new Map() }) {
   const places = new Map();
   const edges = new Map();
   const stories = walk.stories.map((one) => {
@@ -76,8 +77,16 @@ export function mapOf(walk, seen, { target, scheme, size }) {
         id: `s${n + 1}`,
         action: place.state.via ? `Press ${place.state.via.label}` : `Open ${place.state.route}`,
         caption: place.name,
-        state: got ? 'walked' : 'unreached',
-        why: got ? null : (place.why ?? 'This place did not show on this screen.'),
+        state: got ? 'walked' : lost.has(place.id) ? 'diverged' : 'unreached',
+        why: got
+          ? null
+          : lost.has(place.id)
+            ? divergenceWords(lost.get(place.id))
+            : (place.why ?? 'This place did not show on this screen.'),
+        diverged: lost.has(place.id)
+          ? { kind: lost.get(place.id).kind, label: lost.get(place.id).label, selector: null, by: null, media: null }
+          : null,
+        behind: null,
         shot: got?.shot ?? null,
         clip: null,
         trigger: got?.via?.box ?? null,
@@ -145,7 +154,7 @@ export function mapsOf(walk, variants) {
     if (!got) {
       continue;
     }
-    const map = mapOf(walk, got.seen, { target, scheme, size: got.size });
+    const map = mapOf(walk, got.seen, { target, scheme, size: got.size, lost: got.lost });
     const reference = maps[`${TARGETS[0].id}-${scheme}`] ?? maps[VARIANTS[0].key];
     maps[key] = target === TARGETS[0].id || !reference ? map : absentOf(map, reference);
   }

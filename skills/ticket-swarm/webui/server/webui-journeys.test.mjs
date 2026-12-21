@@ -72,6 +72,7 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
     running: false,
     perf: false,
     freshness: null,
+    variants: null,
     capture: null,
     walk: null,
     run: null,
