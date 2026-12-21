@@ -280,6 +280,20 @@ test('a step is done another way on a target, or says why the target has none of
   assert.equal(stepFor(keys, 'web-pc').none, undefined);
 });
 
+test('on Mobile web the lanes story settles on the lane head and taps the lane title, never the folded node', async () => {
+  const story = (await stories()).find((one) => one.id === 'lanes');
+  assert.ok(story, 'the lanes story exists');
+  for (const step of story.steps) {
+    const phone = stepFor(step, 'web-mobile');
+    for (const key of ['trigger', 'settle']) {
+      assert.ok(!String(phone[key] ?? '').includes('.mini.fold'), `lanes/${step.id}: ${key} names the folded node`);
+    }
+  }
+  const fold = story.steps.find((one) => one.id === 'fold');
+  assert.ok(fold, 'the lanes story has a fold step');
+  assert.ok(String(stepFor(fold, 'web-mobile').trigger).includes('.lane-title'), 'fold taps the lane title');
+});
+
 test('each story names a way or a reason only for a target of the app', async () => {
   const ids = new Set(TARGETS.map((one) => one.id));
   for (const story of await stories()) {
