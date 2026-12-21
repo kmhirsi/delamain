@@ -1,6 +1,3 @@
-// Page changes on one canvas: the old view stays on screen until the new one is drawn, then slides out
-// while the new one slides in from the side of its rail button, and the dotted canvas pans along.
-
 const RAIL = ['home', 'codebase', 'design', 'ui', 'inbox', 'plan', 'map', 'agents', 'health', 'insights', 'guide'];
 const SHIFT = 28;
 const OUT_MS = 120;
@@ -10,8 +7,6 @@ const EASE_OUT = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
 
 const place = (view) => (view === 'feature' ? RAIL.indexOf('map') + 0.5 : RAIL.indexOf(view));
 
-// What a route change looks like: 'none' (a new selection on the same page), 'fade' (another item of the
-// same page), or a slide whose sign follows the rail order.
 export function motionOf(from, to) {
   if (!from) {
     return { kind: 'none', dx: 0 };
@@ -26,8 +21,6 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let leaving = null;
 let entering = 0;
 
-// Takes the old view off #view into a copy that sits in the same grid cell, so #view is empty only within
-// this task. Call the returned function once the new view is drawn.
 export function leave(view, from, to) {
   clearTimeout(entering);
   view.classList.remove('view-entering');
@@ -62,8 +55,6 @@ export function leave(view, from, to) {
   return () => enter(view, motion);
 }
 
-// The new page comes in through a class rather than one animation per child: views that draw again once
-// their data arrives (Plan) put new elements in, and those come in the same way.
 function enter(view, { dx }) {
   clearTimeout(entering);
   view.style.setProperty('--enter-from', `${dx}px ${dx ? 0 : 6}px`);
