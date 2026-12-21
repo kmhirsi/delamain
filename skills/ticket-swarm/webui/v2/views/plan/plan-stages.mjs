@@ -1,6 +1,17 @@
 import { h } from '../../shell/dom.mjs';
 import { storyWarning } from './plan-fresh.mjs';
-import { codeMap, codeMapNote, lensView, sign, storyMap, storyMapNote, storyVariants, unread } from './plan-lenses.mjs';
+import {
+  codeMap,
+  codeMapNote,
+  lensView,
+  sign,
+  scopeOff,
+  scopeWords,
+  storyMap,
+  storyMapNote,
+  storyVariants,
+  unread,
+} from './plan-lenses.mjs';
 import { asks, button, heldOf, legend, pane, seg } from './plan-pane.mjs';
 
 export { seg };
@@ -267,6 +278,9 @@ export function codeStage(session, fx) {
 
 const placeName = (id) => id.split('/').pop();
 
+const scoped = (one, said = one.note) =>
+  [Array.isArray(one.on) && one.on.length > 0 ? scopeWords(one.on) : '', said ?? ''].filter(Boolean).join(' · ');
+
 function storyGroups(session, drawn) {
   const { places, ways, story } = session.impact;
   const missing = new Map(
@@ -280,9 +294,10 @@ function storyGroups(session, drawn) {
         change: p.change,
         name: p.name ?? placeName(p.id),
         title: p.id,
-        says: p.note ?? '',
+        says: scoped(p),
         bad: p.ok === false ? p.why : null,
-        spots: [p.id],
+        spots: scopeOff(p.on) ? [] : [p.id],
+        off: scopeOff(p.on),
       },
     })),
     ...list(ways).map((w) => ({
@@ -292,9 +307,10 @@ function storyGroups(session, drawn) {
         change: w.change,
         name: `${placeName(w.from)} → ${placeName(w.to)}`,
         title: `${w.from} → ${w.to}`,
-        says: w.label ?? w.note ?? '',
+        says: scoped(w, w.label ?? w.note),
         bad: w.ok === false ? w.why : null,
-        spots: [w.from, w.to],
+        spots: scopeOff(w.on) ? [] : [w.from, w.to],
+        off: scopeOff(w.on),
       },
     })),
   ];

@@ -7,7 +7,7 @@ import { journeysStatus, oldShots, storyWarning } from './plan-fresh.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 import { heldOf } from './plan-pane.mjs';
-import { reachOf, variantBar, whyHere } from './plan-variants.mjs';
+import { appliesTo, forVariant, onWords, reachOf, variantBar, whyHere } from './plan-variants.mjs';
 
 export const LENSES = [
   ['story', 'Story'],
@@ -243,6 +243,13 @@ const NO_IMPACT = { files: [], interfaces: [], places: [], ways: [], screens: []
 
 export const journeysError = () => journeysRead?.error ?? null;
 
+let shown = null;
+
+export const scopeWords = (on) =>
+  journeysRead?.data ? onWords(journeysRead.data, on) : list(on).length > 0 ? `${on.join(' and ')} only` : '';
+
+export const scopeOff = (on) => shown !== null && !appliesTo(on, shown);
+
 export function storyMap(session, actions) {
   const read = journeysWorld(actions);
   const variant = read.data
@@ -253,17 +260,18 @@ export function storyMap(session, actions) {
   }
   const impact = session.impact ?? NO_IMPACT;
   const { places, ways } = impact;
+  shown = variant.key;
   const stale = oldShots(journeysStatus(actions.refresh));
   const key = JSON.stringify([
     [...stale],
     variant.key,
-    places.map((p) => [p.id, p.change, p.note]),
-    ways.map((w) => [w.from, w.to, w.change]),
+    places.map((p) => [p.id, p.change, p.note, p.on]),
+    ways.map((w) => [w.from, w.to, w.change, w.on]),
     list(impact.screens).map((p) => [p.id, p.place, p.ok]),
   ]);
   let embed = storyEmbeds.get(session.id);
   if (embed?.key !== key) {
-    const overlaid = read.overlaidMap(read.data.maps[variant.key], impact);
+    const overlaid = read.overlaidMap(read.data.maps[variant.key], forVariant(impact, variant.key));
     const pick = heldOf(session, 'story');
     const map = read.journeyCanvas({
       ...overlaid,
@@ -310,7 +318,14 @@ function storyLens(session, actions) {
         { 'data-ok': String(one.ok !== false) },
         h('td', {}, chip(one.change)),
         h('td', {}, h('b', {}, name(one))),
-        h('td', {}, one.note, why(one)),
+        h(
+          'td',
+          {},
+          list(one.on).length > 0 ? h('span', { class: 'chip', 'data-tone': 'blue' }, scopeWords(one.on)) : null,
+          list(one.on).length > 0 ? ' ' : null,
+          one.note,
+          why(one),
+        ),
       ),
     );
   const changed = places.length;

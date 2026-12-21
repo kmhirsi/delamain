@@ -242,6 +242,29 @@ test('checkImpact checks stories, places, files and routes against the repo', ()
   assert.equal(testing.failures(checked).length, 8 + 2 + 4 + 2);
 });
 
+test('a place or way says which screens it is for, and an unknown screen does not check', () => {
+  const raw = {
+    places: [
+      { id: 'plan', change: 'modify', on: ['Web-Mobile', 'web-mobile', 'dark'] },
+      { id: 'plan', change: 'modify', on: ['tablet'] },
+      { id: 'plan', change: 'modify' },
+    ],
+    ways: [{ from: 'plan', to: 'plan', change: 'new', on: ['web-mobile-dark'] }],
+  };
+  const clean = cleanImpact(raw);
+  assert.deepEqual(clean.places[0].on, ['web-mobile', 'dark']);
+  assert.equal('on' in clean.places[2], false);
+  const facts = { ...FACTS, variants: new Set(['web-pc', 'web-mobile', 'dark', 'light', 'web-mobile-dark']) };
+  const checked = checkImpact(clean, facts, readFile);
+  assert.deepEqual(
+    checked.places.map((p) => p.ok),
+    [true, false, true],
+  );
+  assert.match(checked.places[1].why, /No screen tablet on the journeys map: use web-pc, web-mobile/u);
+  assert.equal(checked.ways[0].ok, true);
+  assert.match(storyFile(checked), /only on web-mobile, dark/u);
+});
+
 test('checkImpact passes every item, with a why, when the repo has nothing to check against', () => {
   const checked = checkImpact(cleanImpact(RAW), { stories: null, map: null, places: null, tracked: [] }, readFile);
   const problems = problemsOf(checked);

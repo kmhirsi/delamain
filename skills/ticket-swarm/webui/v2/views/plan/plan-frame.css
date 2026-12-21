@@ -2535,3 +2535,7 @@ button.pu-pick[aria-expanded='true'] {
 .pc-reach[data-lost='true'] {
   color: var(--amber);
 }
+
+.pc-row[data-off] {
+  opacity: 0.5;
+}

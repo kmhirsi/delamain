@@ -18,9 +18,34 @@ export const variantsOf = (data) =>
         })),
     );
 
+export function appliesTo(on, key) {
+  const tokens = Array.isArray(on) ? on : [];
+  return (
+    tokens.length === 0 ||
+    tokens.some((token) => token === key || key.startsWith(`${token}-`) || key.endsWith(`-${token}`))
+  );
+}
+
+export function forVariant(impact, key) {
+  const here = (one) => appliesTo(one.on, key);
+  return { ...impact, places: (impact.places ?? []).filter(here), ways: (impact.ways ?? []).filter(here) };
+}
+
+export function onWords(data, on) {
+  if (!Array.isArray(on) || on.length === 0) {
+    return '';
+  }
+  const names = new Map(data.kinds.map((kind) => [kind.id, kind.name]));
+  const words = on.map((token) => {
+    const target = [...names].find(([id]) => token.startsWith(`${id}-`));
+    return names.get(token) ?? (target ? `${target[1]}, ${token.slice(target[0].length + 1)}` : token);
+  });
+  return `${words.join(' and ')} only`;
+}
+
 export function reachOf(data, impact, overlaid) {
   return variantsOf(data).map((one) => {
-    const { outside } = overlaid(data.maps[one.key], impact);
+    const { outside } = overlaid(data.maps[one.key], forVariant(impact, one.key));
     return Object.assign({}, one, { lost: outside.length });
   });
 }
