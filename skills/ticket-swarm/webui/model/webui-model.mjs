@@ -19,6 +19,7 @@ import {
   lockHolds,
   lockLines,
   lockWaits,
+  maxTestFiles,
   testSlots,
   waitTotals,
   waitsAhead,
@@ -285,7 +286,7 @@ function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
     slots,
     tests: {
       gates: { now: gatesNow(root, read), pending: null, max: MAX_SLOTS },
-      files: { now: testSlots(root, read).files ?? null, pending: null, max: availableParallelism() },
+      files: { now: testSlots(root, read).files ?? null, pending: null, max: maxTestFiles() },
       cpus: availableParallelism(),
     },
     startedAt: startedAt(lines),

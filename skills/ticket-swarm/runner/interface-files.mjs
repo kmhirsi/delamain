@@ -14,6 +14,7 @@ export {
 export {
   commonDir,
   MAX_SLOTS,
+  maxTestFiles,
   lockWaits,
   waitsAhead,
   lockLines,

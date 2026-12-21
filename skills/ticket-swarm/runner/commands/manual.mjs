@@ -7,7 +7,7 @@ import { debug } from './debug.mjs';
 import { dismissFlaky, fileFlakyIssues, openFlaky, readFlaky } from '../merge/flaky.mjs';
 import { readJson, runnerLive } from '../files.mjs';
 import { TIERS, STOPPED, tierKey } from '../ladder/ladder.mjs';
-import { MAX_SLOTS, testSlots } from './lockrecord.mjs';
+import { MAX_SLOTS, maxTestFiles, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from '../optimizer/optimizer-events.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from '../pause/pause.mjs';
@@ -204,12 +204,12 @@ function testSlotsCommand(cfg, a) {
   }
   if (a.includes('--files')) {
     const raw = opt(a, '--files');
-    const cpus = availableParallelism();
+    const most = maxTestFiles();
     const m = Number(raw);
     if (raw === 'default') {
       delete next.files;
-    } else if (!/^\d+$/u.test(String(raw)) || m < 1 || m > cpus) {
-      throw new Error(`test-slots: --files must be a whole number from 1 to ${cpus}, or default`);
+    } else if (!/^\d+$/u.test(String(raw)) || m < 1 || m > most) {
+      throw new Error(`test-slots: --files must be a whole number from 1 to ${most}, or default`);
     } else {
       next.files = m;
     }
