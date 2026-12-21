@@ -1,0 +1,409 @@
+{
+  "story": {
+    "text": "As an owner who follows a swarm from a phone, I want every step of the Inbox, Codebase and long lane stories to have a way that works on Mobile web, so that I can answer agents, read findings and open a feature without going back to a PC.",
+    "category": "answer",
+    "stories": [
+      {
+        "change": "extend",
+        "name": "Answer what an agent asks",
+        "note": "Mobile web only: the Inbox tab replaces the bell, and the Inbox view also lists what is for information. Covers the answer, question, deny and allow-tray journeys. PC web keeps the bell and the tray.",
+        "ok": true
+      },
+      {
+        "change": "extend",
+        "name": "See the repo as one world",
+        "note": "Mobile web only: the findings list shows under the map, with its groups, filter, Plan a fix and Copy the fix, and scrolls together with the outline. PC web has it beside the map already.",
+        "ok": true
+      },
+      {
+        "change": "extend",
+        "name": "Walk the stories on a target of the app",
+        "note": "A test fails when a step of the six stories is not walked on Mobile web and has no written reason.",
+        "ok": true
+      }
+    ]
+  },
+  "places": [
+    {
+      "change": "extend",
+      "id": "inbox",
+      "note": "Mobile web only: gains the For information section with Mark all read, at the end of the page under the detail of the open item, also when nothing needs the owner. No change on PC web, where the tray has it.",
+      "name": "Inbox",
+      "ok": true
+    },
+    {
+      "change": "extend",
+      "id": "codebase",
+      "note": "Mobile web only: the map keeps 45% of the height. Below it, the findings and then the outline scroll as one area, and the outline loses its own Findings section. No change on PC web.",
+      "name": "Codebase",
+      "ok": true
+    },
+    {
+      "change": "extend",
+      "id": "finding",
+      "note": "Mobile web only: a finding can be opened from the findings list. No change on PC web.",
+      "name": "A finding",
+      "ok": true
+    },
+    {
+      "change": "extend",
+      "id": "groups",
+      "note": "Mobile web only: the groups of findings show and fold. No change on PC web.",
+      "name": "The groups of findings",
+      "ok": true
+    },
+    {
+      "change": "extend",
+      "id": "show-more",
+      "note": "Mobile web only: Show more of a long group can be tapped. No change on PC web.",
+      "name": "A long group",
+      "ok": true
+    }
+  ],
+  "ways": [
+    {
+      "change": "new",
+      "from": "map",
+      "to": "inbox",
+      "label": "Mobile web only: taps the Inbox tab (question, deny and allow-tray stories)"
+    },
+    {
+      "change": "new",
+      "from": "busy",
+      "to": "feature",
+      "label": "Mobile web only: taps the lane head, in place of the folded node"
+    },
+    {
+      "change": "new",
+      "from": "inbox",
+      "to": "feature",
+      "label": "Mobile web only: taps a merged feature or an optimizer under For information"
+    }
+  ],
+  "files": [
+    {
+      "change": "new",
+      "path": "skills/ticket-swarm/webui/v2/views/inbox/notices.mjs",
+      "delta": 95,
+      "tickets": [
+        "inbox-information"
+      ],
+      "read": false,
+      "note": "trayNotices, the read time and Mark all read, moved out of the tray so that both the tray and the Inbox view use them. A direct import from the tray would be circular, because the tray imports inbox.mjs.",
+      "part": "Web UI pages",
+      "area": "Inbox view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/shell/inbox-tray.mjs",
+      "delta": -60,
+      "tickets": [
+        "inbox-information"
+      ],
+      "read": true,
+      "note": "Imports the notices from the shared module and exports trayNotices again. The tray looks and works as before on PC web.",
+      "part": "Web UI pages",
+      "area": "Shell",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/shell/inbox-tray.test.mjs",
+      "delta": 35,
+      "tickets": [
+        "inbox-information"
+      ],
+      "read": true,
+      "note": "Tests that the Inbox view draws the notices with items, with none, and after Mark all read.",
+      "part": "Web UI pages",
+      "area": "Shell",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/views/inbox/inbox.mjs",
+      "delta": 30,
+      "tickets": [
+        "inbox-information"
+      ],
+      "read": true,
+      "note": "Draws For information after the detail of the open item, and in the empty state. Adds the notices to the seen key so that a new one redraws the view.",
+      "part": "Web UI pages",
+      "area": "Inbox view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/views/inbox/inbox.css",
+      "delta": 26,
+      "tickets": [
+        "inbox-information"
+      ],
+      "read": true,
+      "note": "Hides the section from 900 px, so PC web does not change, and lays it out as the last row of the page below that. The 40vh cap of the list stays.",
+      "part": "Web UI pages",
+      "area": "Inbox view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/server/webui-v2-phone.e2e.test.mjs",
+      "delta": 45,
+      "tickets": [
+        "inbox-information"
+      ],
+      "read": true,
+      "note": "At 390 px the section shows under the detail and Mark all read empties it. From 900 px it does not show.",
+      "part": "Web UI server",
+      "area": "Server and actions",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/views/codebase/codebase.css",
+      "delta": 16,
+      "tickets": [
+        "findings-list"
+      ],
+      "read": true,
+      "note": "Styles the new block that holds the findings and the outline. Below 900 px the map keeps its 45% of the height and the block is the only scroll area, full width. From 900 px it is the side column, as today.",
+      "part": "Web UI pages",
+      "area": "Codebase view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/views/codebase/codebase.mjs",
+      "delta": 6,
+      "tickets": [
+        "findings-list"
+      ],
+      "read": true,
+      "note": "The outline is a sibling of the map block today, with the draft and Agents at work between them. It moves into one block with the findings so that both scroll together. The redraw of the outline finds it at its new place, and it no longer takes the findings of the lens.",
+      "part": "Web UI pages",
+      "area": "Codebase view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/views/codebase/codebase-outline.mjs",
+      "delta": -16,
+      "tickets": [
+        "findings-list"
+      ],
+      "read": true,
+      "note": "Drops the Findings group and its helpers, which would repeat the list just above it. The outline only displays below 900 px, so the PC layout loses nothing.",
+      "part": "Web UI pages",
+      "area": "Codebase view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/views/codebase/codebase-outline.test.mjs",
+      "delta": -6,
+      "tickets": [
+        "findings-list"
+      ],
+      "read": true,
+      "note": "The two tests on the findings of a lens become one: the outline has no findings. The other calls lose the lens argument.",
+      "part": "Web UI pages",
+      "area": "Codebase view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/webui/v2/views/codebase/codebase.e2e.test.mjs",
+      "delta": 45,
+      "tickets": [
+        "findings-list"
+      ],
+      "read": true,
+      "note": "On a phone the map keeps its height, the list is under it and above the outline, one scroll moves both, and a finding opens with Plan a fix and Copy the fix.",
+      "part": "Web UI pages",
+      "area": "Codebase view",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/journeys/stories/answer.mjs",
+      "delta": 10,
+      "tickets": [
+        "inbox-stories"
+      ],
+      "read": true,
+      "note": "The tray step gets a Mobile web way through the Inbox tab. The item step taps the tab today, so it must now follow on from there.",
+      "part": "Command line",
+      "area": "Journeys",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/journeys/stories/question.mjs",
+      "delta": 28,
+      "tickets": [
+        "inbox-stories"
+      ],
+      "read": true,
+      "note": "Mobile web taps the tab and reads the notice in the Inbox view. Its last step taps the first answer instead of the key A.",
+      "part": "Command line",
+      "area": "Journeys",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/journeys/stories/deny.mjs",
+      "delta": 18,
+      "tickets": [
+        "inbox-stories"
+      ],
+      "read": true,
+      "note": "Mobile web taps the tab, then Deny in the Inbox view, with the Inbox as the place of the step.",
+      "part": "Command line",
+      "area": "Journeys",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/journeys/stories/allow-tray.mjs",
+      "delta": 18,
+      "tickets": [
+        "inbox-stories"
+      ],
+      "read": true,
+      "note": "Mobile web taps the tab, then Allow in the Inbox view, with the Inbox as the place of the step.",
+      "part": "Command line",
+      "area": "Journeys",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/journeys/stories/lanes.mjs",
+      "delta": 16,
+      "tickets": [
+        "lane-story"
+      ],
+      "read": true,
+      "note": "Mobile web settles on the lane head and taps it. It lands on the same Feature view. The lane itself does not change.",
+      "part": "Command line",
+      "area": "Journeys",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "skills/ticket-swarm/journeys/stories/codebase.mjs",
+      "delta": 22,
+      "tickets": [
+        "codebase-story"
+      ],
+      "read": true,
+      "note": "Removes the phone-only settle of the first step, closes the part panel before the breadcrumb on Mobile web, and gives any later gap a way or a reason. The panel itself does not change.",
+      "part": "Command line",
+      "area": "Journeys",
+      "ok": true
+    },
+    {
+      "change": "new",
+      "path": "skills/ticket-swarm/journeys/phone-walk.e2e.test.mjs",
+      "delta": 80,
+      "tickets": [
+        "walk-guard"
+      ],
+      "read": false,
+      "note": "Walks the six stories with --target web-mobile into a temporary folder, reads each journey.json, and fails on a step that failed, diverged or was not reached without a written reason.",
+      "part": "Command line",
+      "area": "Journeys",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "docs/SPEC.md",
+      "delta": 4,
+      "tickets": [
+        "inbox-information",
+        "findings-list"
+      ],
+      "read": true,
+      "note": "Where For information goes on a phone, the place of the findings list under To look at, the Without the canvas paragraph, and section 9.",
+      "part": "Docs and config",
+      "area": "Specifications",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "docs/MAP.md",
+      "delta": 0,
+      "tickets": [
+        "inbox-information"
+      ],
+      "read": true,
+      "note": "Names notices.mjs in the Inbox view area, on a line that exists.",
+      "part": "Docs and config",
+      "area": "Specifications",
+      "ok": true
+    },
+    {
+      "change": "edit",
+      "path": "docs/STORIES.md",
+      "delta": 0,
+      "tickets": [
+        "inbox-stories",
+        "codebase-story"
+      ],
+      "read": true,
+      "note": "Says how the phone does it in the two stories, on lines that exist.",
+      "part": "Docs and config",
+      "area": "Specifications",
+      "ok": true
+    }
+  ],
+  "interfaces": [
+    {
+      "change": "change",
+      "name": "trayNotices (export of shell/inbox-tray.mjs)",
+      "note": "Moves to views/inbox/notices.mjs with the same arguments and result. inbox-tray.mjs exports it again.",
+      "ok": true
+    },
+    {
+      "change": "add",
+      "name": "views/inbox/notices.mjs",
+      "note": "The notices, the stored read time and Mark all read, shared by the tray and the Inbox view.",
+      "ok": true
+    },
+    {
+      "change": "change",
+      "name": "outlineOf(snapshot, lens) of codebase-outline.mjs",
+      "note": "Loses the lens argument and the Findings group.",
+      "ok": true
+    }
+  ],
+  "components": [
+    {
+      "change": "reused",
+      "name": "Section label",
+      "note": "The For information heading, as in the tray."
+    },
+    {
+      "change": "reused",
+      "name": "State marks",
+      "note": "The merged and optimizer icons of the notices."
+    },
+    {
+      "change": "reused",
+      "name": "Buttons",
+      "note": "Mark all read, Plan a fix and Copy the fix for an agent."
+    },
+    {
+      "change": "reused",
+      "name": "Chips",
+      "note": "The count of the findings list."
+    }
+  ],
+  "deps": [],
+  "assets": [],
+  "screens": [],
+  "decisions": [],
+  "at": "2026-12-21T20:54:16.997Z",
+  "ask": "The owner changed the plan: Answered phone-findings. Update the impact to match the settled decisions.",
+  "choices": {}
+}
