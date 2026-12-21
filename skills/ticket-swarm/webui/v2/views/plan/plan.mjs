@@ -105,6 +105,7 @@ const waits = () =>
     state.sending ||
     state.impacting ||
     state.data?.impactRunning ||
+    state.data?.cascade?.state === 'running' ||
     (state.data?.decisions && thinking(state.data)) ||
     drawingNow(),
   );
@@ -800,6 +801,7 @@ function frameActions(data) {
     },
     askSend: (part, selected = base.selected, from = null) => askSend(part, selected, from),
     restore: (body) => lensPost('/plan/restore', body),
+    cascade: (yes) => lensPost('/plan/cascade', { accept: yes }),
     historyOpen: (rev = null, part = null) => {
       mine({ history: true, histRev: rev, histPart: part, histData: null, histError: '' });
       void loadCompare();

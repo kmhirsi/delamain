@@ -5,6 +5,7 @@ import { asking, changeTarget, label, thinking, ticketName } from './plan-sessio
 import { markdown } from '../inspector/ticket-markdown.mjs';
 import { glyph, mark, nextThings, partsOf, subRows } from './plan-rail.mjs';
 import { frameHead, frameTabs, mainAction, shortName, TAB_NAME } from './plan-shell.mjs';
+import { rippleStrip } from './plan-ripple.mjs';
 import { specWork } from './plan-spec.mjs';
 import { ticketsWork } from './plan-tickets.mjs';
 import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
@@ -681,10 +682,17 @@ function frameBody(session, fx, part, note) {
 export function planFrame(session, given = {}) {
   const { part, fx } = framing(session, given);
   const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
+  const ripple = rippleStrip(session, fx);
   return h(
     'div',
-    { class: 'pf', 'data-part': fx.history ? 'history' : part, 'data-lenses': lensesIn(session).join(' ') },
+    {
+      class: 'pf',
+      'data-part': fx.history ? 'history' : part,
+      'data-lenses': lensesIn(session).join(' '),
+      'data-ripple': ripple ? '' : null,
+    },
     frameHead(session, fx, part),
+    ripple,
     frameTabs(session, fx, part),
     frameBody(session, fx, part, note),
   );

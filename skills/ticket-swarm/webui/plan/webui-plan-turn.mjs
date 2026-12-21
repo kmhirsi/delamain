@@ -265,7 +265,7 @@ function planEnv() {
 }
 
 export async function runTurn(
-  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN, signal },
+  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN, signal, onRounds },
   sessionId,
   message,
 ) {
@@ -313,8 +313,22 @@ export async function runTurn(
       resolve({ ...read(out), timedOut: true });
     }, ms);
     timer.unref?.();
+    let shown = 0;
+    let armed = false;
     child.stdout?.on?.('data', (chunk) => {
-      out += String(chunk);
+      const text = String(chunk);
+      out += text;
+      armed ||= out.includes(tool.server, Math.max(0, out.length - text.length - tool.server.length));
+      if (onRounds && armed) {
+        try {
+          const { rounds } = read(out);
+          if (rounds.length > shown) {
+            shown = rounds.length;
+            armed = false;
+            onRounds(rounds);
+          }
+        } catch {}
+      }
     });
     child.stdout?.on?.('end', end);
     child.stderr?.resume?.();

@@ -19,7 +19,6 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: deny,
-      on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab has the same answers.' } },
       clip: true,
       caption: 'The tray has the answers of the question.',
       anchors: { deny },
@@ -34,7 +33,6 @@ export default {
         await press(deny);
         await scene('review');
       },
-      on: { 'web-mobile': { none: 'A phone has no Inbox tray.' } },
       clip: true,
       caption: 'The answer goes to the agent, and the ticket is no longer amber.',
       anchors: { ticket: `${lane} .mini[data-n="14"]`, bell: '#inbox-bell' },

@@ -137,3 +137,27 @@ void test('Plan a fix of a file in Code quality seeds Plan, and creates no ticke
     [],
   );
 });
+
+void test(
+  'the button to plan the fix of all the findings seeds Plan with every one, and creates no ticket',
+  OPTIONS,
+  async (t) => {
+    const { page, posts } = await open(t, '#codebase?lens=quality');
+    const all = page.locator('#view a.cb-plan-all');
+    await all.waitFor();
+    assert.match(await all.innerText(), /^Plan the fix of all \d+$/u);
+    await all.click();
+    await page.waitForFunction(() => /^#\/?plan/u.test(location.hash));
+    await page.locator('#view[data-view="plan"] textarea').first().waitFor();
+    await sleep(2000);
+    const seed = await page.evaluate(() =>
+      [...document.querySelectorAll('#view input, #view textarea')].map((el) => el.value).join('\n'),
+    );
+    assert.ok(seed.includes('format.mjs'), `the file in: ${seed}`);
+    assert.ok(seed.includes(SKILL), `the skill in: ${seed}`);
+    assert.deepEqual(
+      posts.filter((p) => ['/plan/publish', '/ticket/quick', '/action'].includes(p)),
+      [],
+    );
+  },
+);

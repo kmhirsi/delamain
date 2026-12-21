@@ -7,6 +7,7 @@ import { journeysStatus, oldShots, storyWarning } from './plan-fresh.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 import { heldOf } from './plan-pane.mjs';
+import { appliesTo, forVariant, onWords, reachOf, variantBar, whyHere } from './plan-variants.mjs';
 
 export const LENSES = [
   ['story', 'Story'],
@@ -191,6 +192,8 @@ function head(session, actions, lens, title, line, [linkText, href]) {
 let journeysRead = null;
 const storyEmbeds = new Map();
 
+const picked = { target: null, scheme: null };
+
 const schemeNow = () =>
   globalThis.document?.documentElement.dataset.theme ??
   (globalThis.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -240,25 +243,35 @@ const NO_IMPACT = { files: [], interfaces: [], places: [], ways: [], screens: []
 
 export const journeysError = () => journeysRead?.error ?? null;
 
+let shown = null;
+
+export const scopeWords = (on) =>
+  journeysRead?.data ? onWords(journeysRead.data, on) : list(on).length > 0 ? `${on.join(' and ')} only` : '';
+
+export const scopeOff = (on) => shown !== null && !appliesTo(on, shown);
+
 export function storyMap(session, actions) {
   const read = journeysWorld(actions);
-  const variant = read.data ? read.variantOf({ scheme: schemeNow() }, read.data) : null;
+  const variant = read.data
+    ? read.variantOf({ target: picked.target, scheme: picked.scheme ?? schemeNow() }, read.data)
+    : null;
   if (!variant) {
     return null;
   }
   const impact = session.impact ?? NO_IMPACT;
   const { places, ways } = impact;
+  shown = variant.key;
   const stale = oldShots(journeysStatus(actions.refresh));
   const key = JSON.stringify([
     [...stale],
     variant.key,
-    places.map((p) => [p.id, p.change, p.note]),
-    ways.map((w) => [w.from, w.to, w.change]),
+    places.map((p) => [p.id, p.change, p.note, p.on]),
+    ways.map((w) => [w.from, w.to, w.change, w.on]),
     list(impact.screens).map((p) => [p.id, p.place, p.ok]),
   ]);
   let embed = storyEmbeds.get(session.id);
   if (embed?.key !== key) {
-    const overlaid = read.overlaidMap(read.data.maps[variant.key], impact);
+    const overlaid = read.overlaidMap(read.data.maps[variant.key], forVariant(impact, variant.key));
     const pick = heldOf(session, 'story');
     const map = read.journeyCanvas({
       ...overlaid,
@@ -267,11 +280,26 @@ export function storyMap(session, actions) {
       label: 'The changes of the plan on the map of the journeys',
       stale,
     });
-    embed = { key, ...map, fresh: true, outside: overlaid.outside };
+    const outside = overlaid.outside.map((one) =>
+      Object.assign({}, one, { why: whyHere(read.data, variant.key, one) }),
+    );
+    const reach = reachOf(read.data, impact, read.overlaidMap);
+    embed = { key, ...map, fresh: true, outside, reach, variant: variant.key };
     storyEmbeds.set(session.id, embed);
   }
   globalThis.requestAnimationFrame?.(() => embed.paint());
   return embed;
+}
+
+export function storyVariants(session, actions) {
+  const embed = storyEmbeds.get(session.id);
+  if (!journeysRead?.data || !embed?.reach) {
+    return null;
+  }
+  return variantBar(journeysRead.data, embed.reach, embed.variant, (next) => {
+    Object.assign(picked, next);
+    actions.refresh?.();
+  });
 }
 
 export function storyMapNote() {
@@ -290,7 +318,14 @@ function storyLens(session, actions) {
         { 'data-ok': String(one.ok !== false) },
         h('td', {}, chip(one.change)),
         h('td', {}, h('b', {}, name(one))),
-        h('td', {}, one.note, why(one)),
+        h(
+          'td',
+          {},
+          list(one.on).length > 0 ? h('span', { class: 'chip', 'data-tone': 'blue' }, scopeWords(one.on)) : null,
+          list(one.on).length > 0 ? ' ' : null,
+          one.note,
+          why(one),
+        ),
       ),
     );
   const changed = places.length;
@@ -331,6 +366,7 @@ function storyLens(session, actions) {
         `${changed} place${changed === 1 ? '' : 's'} · ${ways.length} way${ways.length === 1 ? '' : 's'}`,
       ),
     ),
+    storyVariants(session, actions),
     drawn?.el ?? mapNote,
     outside.length > 0
       ? h(

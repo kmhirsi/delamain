@@ -301,3 +301,30 @@ test('a place that a step names has the folders of the place it is in, and an un
   assert.deepEqual(sourcesOf({ id: 'nowhere' }), []);
   assert.deepEqual(sourcesOf({ id: 'loop', in: 'loop' }), []);
 });
+
+test('a step the screen cannot do is a divergence, with what hid it; the steps after it say what they are behind', () => {
+  const stuck = {
+    ...journey,
+    steps: [
+      journey.steps[0],
+      {
+        ...journey.steps[1],
+        diverged: { kind: 'hidden', selector: '#bell', by: '.titlebar', media: '(width < 900px)', why: 'Hidden.' },
+      },
+      { ...journey.steps[2], unreached: true, behind: 'plan' },
+    ],
+  };
+  const [first, second, third] = mapOf({ journeys: [stuck], coverage }).stories[0].steps;
+  assert.equal(first.state, 'walked');
+  assert.equal(second.state, 'diverged');
+  assert.equal(second.why, 'Hidden.');
+  assert.deepEqual(second.diverged, {
+    kind: 'hidden',
+    label: null,
+    selector: '#bell',
+    by: '.titlebar',
+    media: '(width < 900px)',
+  });
+  assert.equal(third.state, 'unreached');
+  assert.equal(third.behind, 'plan');
+});

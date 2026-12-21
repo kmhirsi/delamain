@@ -37,7 +37,6 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: full,
-      on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab opens the full page.' } },
       clip: true,
       caption: 'The Inbox tray: the question, and its answers, with no change of view.',
       anchors: { counts: '.tray-counts', allow: 'button:has-text("Allow")', full },

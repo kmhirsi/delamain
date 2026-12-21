@@ -9,8 +9,8 @@ export function toolServer({ name, tools, check }) {
     }),
     ping: () => ({}),
     'tools/list': () => ({ tools }),
-    'tools/call': ({ arguments: args = {} }) => {
-      const { isError, text } = check(args);
+    'tools/call': ({ name: tool, arguments: args = {} }) => {
+      const { isError, text } = check(args, tool);
       return { content: [{ type: 'text', text }], isError };
     },
   };

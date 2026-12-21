@@ -72,7 +72,7 @@ test('a variant that is no target of the app, or has no map, falls back to the f
 
 test('a story counts the steps walked, those the target has none of, and those not walked', () => {
   const steps = ['walked', 'none', 'failed', 'unreached', undefined].map((state) => ({ state }));
-  assert.deepEqual(walkOf({ steps }), { steps: 5, walked: 2, none: 1, broken: 2 });
+  assert.deepEqual(walkOf({ steps }), { steps: 5, walked: 2, none: 1, diverged: 0, behind: 0, broken: 2 });
 });
 
 test('the boxes of the controls are drawn only when the address asks', () => {

@@ -2,7 +2,6 @@ import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
 const fold = `${lane} .mini.fold`;
-const PHONE = { 'web-mobile': { none: 'A phone shows the bar of the tickets of a lane, and no card of a ticket.' } };
 
 export default {
   id: 'lanes',
@@ -34,7 +33,6 @@ export default {
         await scene('busy');
         await open('map');
       },
-      on: PHONE,
       settle: fold,
       clip: true,
       caption: 'Five tickets in a row are done. The lane folds them into one node, so the open tickets stay in view.',
@@ -49,7 +47,6 @@ export default {
       action: 'clicks the folded node',
       trigger: fold,
       go: ({ tap }) => tap(fold),
-      on: PHONE,
       clip: true,
       caption: 'The folded node opens the Feature view, where each done ticket has its card.',
       anchors: { head: '.feature-head' },

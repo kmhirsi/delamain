@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { VARIANTS } from '../targets.mjs';
-import { kindOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
+import { kindOf, mapOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
 import { appsOf, foldersOf } from './detect.mjs';
 import { DANGER, lockFlags } from './explore.mjs';
 import { budgetOf, cleanRoute, routesIn, routesOf } from './routes.mjs';
@@ -248,4 +248,20 @@ void test('lockFlags starts a second Vite beside the owner dev server only when 
   assert.deepEqual(lockFlags(held), ['--bypass-lock']);
   assert.equal(lockFlags('Error: Port 5173 is already in use'), null);
   assert.equal(lockFlags(''), null);
+});
+
+void test('a place a screen cannot reach, because a control of the way there is not on it, is a divergence', () => {
+  const walk = walkOf(explored);
+  const [first] = walk.places;
+  const seen = new Map();
+  const lost = new Map(walk.places.map((place) => [place.id, { kind: 'missing', label: 'New', tag: 'button' }]));
+  const map = mapOf(walk, seen, { target: 'web-mobile', scheme: 'dark', size: { width: 390, height: 844 }, lost });
+  const step = map.stories[0].steps[0];
+  assert.equal(map.stories[0].steps.length > 0, true);
+  assert.equal(step.state, 'diverged');
+  assert.equal(step.why, 'New is not in the page.');
+  assert.deepEqual(step.diverged, { kind: 'missing', label: 'New', selector: null, by: null, media: null });
+  assert.ok(first);
+  const none = mapOf(walk, seen, { target: 'web-mobile', scheme: 'dark', size: { width: 390, height: 844 } });
+  assert.equal(none.stories[0].steps[0].state, 'unreached', 'with no reason found it stays not reached');
 });

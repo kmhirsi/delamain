@@ -12,6 +12,7 @@ import {
 import { git as gitIn, hiddenSpawn } from '../../runner/interface-processes.mjs';
 import { RefusalError, guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { captureRuns } from './webui-journeys-run.mjs';
+import { variantGaps } from './webui-journeys-variants.mjs';
 
 const CAPTURE = path.join(import.meta.dirname, '..', '..', 'journeys', 'capture.mjs');
 const EXPLORE = path.join(import.meta.dirname, '..', '..', 'journeys', 'explore', 'explore.mjs');
@@ -113,7 +114,18 @@ export function journeyStatus(root, { git = appGit, own = ownRepo(root) } = {}) 
       }
     : null;
   const runs = captureRuns(root, captureRunning(root) ?? marker, { own });
-  return { report: at !== null, at, running: marker != null, perf, freshness, capture, walk: readWalk(root), ...runs };
+  const variants = own && at !== null ? variantGaps(path.resolve(root, JOURNEYS_DIR)) : null;
+  return {
+    report: at !== null,
+    at,
+    running: marker != null,
+    perf,
+    freshness,
+    variants,
+    capture,
+    walk: readWalk(root),
+    ...runs,
+  };
 }
 
 function storiesOf(body) {

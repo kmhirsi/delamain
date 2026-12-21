@@ -7,13 +7,14 @@ import { findClaude, inputLine, interruptLine, modeLine, modelLine } from '../..
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { attachLabels, passportLines, petMessage, readFiles, SYSTEM } from './pet-prompt.mjs';
-import { emptyThread, reduce, SHOW_TOOL } from './pet-thread.mjs';
+import { emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL } from './pet-thread.mjs';
 
 export const MODELS = ['haiku', 'sonnet', 'opus'];
 export const EFFORTS = ['low', 'medium', 'high', 'max'];
 export const MODES = ['default', 'acceptEdits', 'plan', 'auto'];
 export const DEFAULTS = { model: 'sonnet', effort: 'medium', mode: 'default' };
 const IDLE_MS = 30 * 60e3;
+const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 const WAIT_MS = 25e3;
 const LIST_MAX = 20;
 const SHOW_SERVER = {
@@ -50,7 +51,7 @@ export function petArgs({ settings, session, allow = [] }) {
     '--mcp-config',
     JSON.stringify({ mcpServers: { [SERVER]: SHOW_SERVER } }),
     '--settings',
-    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL] } }),
+    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL] } }),
     '--append-system-prompt',
     SYSTEM,
   ];
@@ -84,6 +85,7 @@ export function petSessions({
   picture = null,
   now = Date.now,
   idleMs = IDLE_MS,
+  onEdit = null,
   dir = path.join(root, '.claude', 'swarm', 'pet'),
 }) {
   const threads = new Map();
@@ -144,6 +146,16 @@ export function petSessions({
       });
     }
     apply(t, event);
+    const used = event.type === 'assistant' ? (event.message?.content ?? []) : [];
+    if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
+      t.edited = true;
+    }
+    if (t.edited && (event.type === 'user' || event.type === 'result')) {
+      t.edited = false;
+      try {
+        onEdit?.();
+      } catch {}
+    }
     if (event.type === 'result') {
       save(t);
       clearTimeout(t.idle);

@@ -122,11 +122,14 @@ export function startOf(edge, map, focus) {
 
 export function walkOf(story) {
   const count = (...states) => story.steps.filter((step) => states.includes(step.state ?? 'walked')).length;
+  const behind = story.steps.filter((step) => step.state === 'unreached' && step.behind).length;
   return {
     steps: story.steps.length,
     walked: count('walked'),
     none: count('none'),
-    broken: count('failed', 'unreached'),
+    diverged: count('diverged'),
+    behind,
+    broken: count('failed', 'unreached') - behind,
   };
 }
 

@@ -146,8 +146,12 @@ async function turn(
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
   running.add(file);
   try {
+    const live = (rounds) => {
+      const base = keep ? session : { ...session, draft: null, edits: undefined };
+      save(home, merge({ ...base, provider: pinned }, rounds, keep ? { edited: editedIds(session) } : undefined));
+    };
     const { rounds, sessionId, result } = await runTurn(
-      { root: session.root, spawn, provider: pinned },
+      { root: session.root, spawn, provider: pinned, ...(fixing ? {} : { onRounds: live }) },
       session.claudeSession,
       message,
     );

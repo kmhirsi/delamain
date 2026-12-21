@@ -101,7 +101,9 @@ function storiesState(lines, wanted) {
       continue;
     }
     const file = `${folderOf(key)}${folderOf(key) ? '/' : ''}${id}/${stepId}.png`;
-    if (how?.startsWith('FAILED')) {
+    if (how?.startsWith('diverged')) {
+      feed.push({ verb: 'misses', text: `${where}: ${how.replace(/^diverged,\s*/u, '')}`, file });
+    } else if (how?.startsWith('FAILED')) {
       story.failed += 1;
       feed.push({ verb: 'fails', text: `${where}: ${how.replace(/^FAILED,\s*/u, '')}`, file });
     } else {
