@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyThread, reduce, SHOW_TOOL, toolTitle, workSummary } from './pet-thread.mjs';
+import { emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL, toolTitle, workSummary } from './pet-thread.mjs';
 
 const ROOT = 'C:\\repo';
 const run = (events, now = 1000) => events.reduce((s, e) => reduce(s, e, { root: ROOT, now }), emptyThread());
@@ -63,6 +63,11 @@ describe('the thread', () => {
   it('turns the show tool into a card, not a step', () => {
     const s = run([tool('t1', SHOW_TOOL, { view: 'codebase', why: 'The map.' })]);
     assert.deepEqual(s.items, [{ kind: 'shown', view: 'codebase', why: 'The map.' }]);
+  });
+
+  it('turns the propose tool into a card, and ignores an empty ask', () => {
+    const s = run([tool('t1', PROPOSE_TOOL, { ask: '  Split the CLI.  ' }), tool('t2', PROPOSE_TOOL, { ask: '   ' })]);
+    assert.deepEqual(s.items, [{ kind: 'proposed', view: 'codebase', ask: 'Split the CLI.' }]);
   });
 
   it('keeps the meters: context, cache lifetime, cost and limits', () => {

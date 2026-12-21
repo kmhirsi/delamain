@@ -3,6 +3,7 @@ import { draggable, place, resized } from './drag.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { orb } from './marks.mjs';
 import { orbitAt } from './orbit.mjs';
+import { askMap } from '../views/codebase/codebase-map.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
   EFFORT_OPTIONS,
@@ -910,6 +911,10 @@ function itemEl(item, at) {
     key: `${state.id}:${at}`,
     open: state.openWork,
     onReply: (id, choice) => void reply(id, choice),
+    onPropose: ({ ask }) => {
+      location.hash = '#codebase';
+      askMap(ask);
+    },
   });
 }
 

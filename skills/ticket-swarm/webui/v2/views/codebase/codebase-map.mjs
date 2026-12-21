@@ -56,6 +56,7 @@ const runs = Object.fromEntries(
       note: '',
       failed: false,
       remark: '',
+      ask: '',
       box: null,
     },
   ]),
@@ -120,6 +121,7 @@ async function send(name, dryRun, remark = '') {
     mode: state.mode,
     dryRun,
     ...(remark ? { remark } : {}),
+    ...(dryRun && state.ask ? { ask: state.ask } : {}),
     ...(state.way === 'shards' ? { way: 'shards' } : {}),
   });
   runEnded();
@@ -147,10 +149,10 @@ async function send(name, dryRun, remark = '') {
   paint();
 }
 
-function start(name, mode, way = 'single') {
+function start(name, mode, way = 'single', wish = '') {
   const state = runs[name];
   if (!state.busy) {
-    Object.assign(state, { mode, way, diff: null, cost: 0, notes: '', remark: '' });
+    Object.assign(state, { mode, way, ask: wish, diff: null, cost: 0, notes: '', remark: '' });
     setDraft(name, null);
     void send(name, true);
   }
@@ -159,6 +161,12 @@ function start(name, mode, way = 'single') {
 export function joinRun(name, mode, way = 'single') {
   if (DOCS[name] && !runs[name].busy && runs[name].diff === null) {
     start(name, mode, way);
+  }
+}
+
+export function askMap(wish) {
+  if (!runs.map.busy) {
+    start('map', 'update', 'single', wish);
   }
 }
 

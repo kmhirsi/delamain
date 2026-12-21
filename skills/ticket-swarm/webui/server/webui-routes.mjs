@@ -320,6 +320,7 @@ export function pageRoutes(options) {
     quit,
     journeysGit,
     journeysOwn,
+    edited,
   } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
@@ -327,7 +328,7 @@ export function pageRoutes(options) {
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
-  const pet = petRoutes({ root, spawn });
+  const pet = petRoutes({ root, spawn, onEdit: edited });
   const journeys = journeyRoutes({
     root,
     spawn,

@@ -1,6 +1,7 @@
-import { SERVER, TOOL } from '../../mcp/home-mcp.mjs';
+import { PROPOSE, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
 
 export const SHOW_TOOL = `mcp__${SERVER}__${TOOL}`;
+export const PROPOSE_TOOL = `mcp__${SERVER}__${PROPOSE}`;
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const RESULT_MAX = 600;
@@ -195,6 +196,13 @@ function addTool(next, block, root) {
     const { view, why } = block.input ?? {};
     if (typeof view === 'string') {
       next.items.push({ kind: 'shown', view, why: String(why ?? '') });
+    }
+    return;
+  }
+  if (block.name === PROPOSE_TOOL) {
+    const { ask } = block.input ?? {};
+    if (typeof ask === 'string' && ask.trim()) {
+      next.items.push({ kind: 'proposed', view: 'codebase', ask: ask.trim() });
     }
     return;
   }

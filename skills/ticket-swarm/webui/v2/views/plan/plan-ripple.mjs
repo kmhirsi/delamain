@@ -1,0 +1,99 @@
+import { h } from '../../shell/dom.mjs';
+import { lensesIn } from './plan-lenses.mjs';
+
+const ORDER = ['code', 'story', 'ui', 'spec', 'tickets'];
+const NAME = { code: 'Architecture', story: 'Journeys', ui: 'UI', spec: 'Spec', tickets: 'Tickets' };
+const MARK = { queued: '·', running: '⟳', done: '✓', skipped: '–', stopped: '✕' };
+const WORD = {
+  queued: 'waits',
+  running: 'is being revised',
+  done: 'is updated',
+  skipped: 'needed no change',
+  stopped: 'did not finish',
+};
+
+const list = (value) => (Array.isArray(value) ? value : []);
+
+export function rippleOf(session, id) {
+  return session.cascade?.steps?.[id] ?? null;
+}
+
+export const rippling = (session) => session.cascade?.state === 'running';
+
+function cost(session) {
+  const from = session.cascade?.from ?? 0;
+  const usd = list(session.revisions)
+    .filter((r) => r.n > from)
+    .reduce((sum, r) => sum + (Number(r.costUsd) || 0), 0);
+  return usd > 0 ? `$${usd.toFixed(2)}` : '';
+}
+
+function chip(id, status) {
+  return h(
+    'li',
+    { class: 'pf-ripple-step', 'data-step': id, 'data-status': status, title: `${NAME[id]} ${WORD[status] ?? status}` },
+    h('span', { class: 'pf-ripple-mark', 'aria-hidden': 'true' }, MARK[status] ?? '·'),
+    NAME[id],
+  );
+}
+
+const ASKED = {
+  offered: (c) => `You changed ${c.what}. Update the rest of the plan to match?`,
+  running: (c) => `Following your change: ${c.what}`,
+  done: (c) => `Followed from: ${c.what}`,
+};
+
+function act(item, text, click, props = {}) {
+  const el = h('button', { type: 'button', 'data-item': item, ...props }, text);
+  el.addEventListener('click', click);
+  return el;
+}
+
+export function rippleStrip(session, fx) {
+  const c = session.cascade;
+  if (!c || session.published) {
+    return null;
+  }
+  const state = c.state ?? 'done';
+  const latest = list(session.revisions).at(-1)?.n ?? 0;
+  const undoable = state === 'done' && latest > c.from;
+  if (state === 'done' && !undoable && !c.error) {
+    return null;
+  }
+  const shown = new Set(lensesIn(session));
+  const ids = ORDER.filter((id) => c.steps?.[id] && (!['code', 'story', 'ui'].includes(id) || shown.has(id)));
+  const money = cost(session);
+  const off = fx.saving ? true : null;
+  const buttons =
+    state === 'offered'
+      ? [
+          act('ripple-accept', 'Update the plan', () => fx.cascade?.(true), {
+            class: 'primary',
+            disabled: off,
+            title: 'The planner revises the tiles listed here. Nothing runs until you press this.',
+          }),
+          act('ripple-decline', 'Not now', () => fx.cascade?.(false), { class: 'ghost', disabled: off }),
+        ]
+      : undoable
+        ? [act('ripple-undo', 'Undo cascade', () => fx.restore?.({ rev: c.from }), { class: 'ghost', disabled: off })]
+        : [];
+  const meta = state === 'running' ? 'the planner is on it' : '';
+  return h(
+    'div',
+    {
+      class: 'pf-ripple',
+      role: 'status',
+      'data-item': 'ripple',
+      'data-state': c.error ? 'error' : state,
+    },
+    h('span', { class: 'pf-ripple-what', title: c.what }, ASKED[state](c)),
+    h(
+      'ol',
+      { class: 'pf-ripple-steps', 'aria-label': 'What the change updates' },
+      ...ids.map((id) => chip(id, c.steps[id])),
+    ),
+    h('span', { class: 'pf-ripple-meta' }, [money, meta].filter(Boolean).join(' · ')),
+    c.error ? h('span', { class: 'pf-ripple-error' }, c.error) : null,
+    ...buttons,
+  );
+}

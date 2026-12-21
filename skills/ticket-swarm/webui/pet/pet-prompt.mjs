@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { SHOW_TOOL } from './pet-thread.mjs';
+import { PROPOSE_TOOL, SHOW_TOOL } from './pet-thread.mjs';
 
 export const FILE_MAX = 16 * 1024;
 export const FILES_MAX = 8;
@@ -49,6 +49,7 @@ export const SYSTEM = [
   '- Say what you did in one line when you changed something, not a log of each step.',
   '- Say only what you read in the repo, the files or the picture. When you do not know, say so.',
   `- When a view of the Web UI is the place to go, call ${SHOW_TOOL} for it, at most twice in a turn.`,
+  `- When the owner asks to change the architecture map (docs/MAP.md), do not edit it: call ${PROPOSE_TOOL} with the change. The owner then sees a draft marked on the Architecture view and accepts it there.`,
   '',
   'THE VIEWS (the name the owner sees: what it is for):',
   ...VIEW_GUIDE.map(([view, name, what]) => `- ${view} (${name}): ${what}`),
