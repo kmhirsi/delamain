@@ -37,10 +37,11 @@ test('a fixture history gives the churn and the hotspot of each file', async (t)
   }
 });
 
-test('the record has the HEAD, the time, the grades and the issues of each file, and no coverage', async (t) => {
+test('the record has the checkout, its HEAD, the time, the grades and the issues of each file, and no coverage', async (t) => {
   const before = Date.now();
   const { root, record } = await recordOf(t, { 'src/a.js': source(1) });
-  assert.equal(record.sha, git(root, ['rev-parse', 'main']).trim());
+  assert.equal(record.head, git(root, ['rev-parse', 'main']).trim());
+  assert.match(record.sha, /^checkout-[0-9a-f]{12}$/u);
   const at = new Date(record.at).getTime();
   assert.ok(at >= before - 1000 && at <= Date.now() + 1000, `at ${record.at}`);
   assert.match(record.grade, /^[A-F]$/u);
@@ -54,13 +55,32 @@ test('the record has the HEAD, the time, the grades and the issues of each file,
   assert.equal(row.coverageGrade, null);
 });
 
-test('the grades read the files in git at the HEAD, not the checkout', async (t) => {
+test('the grades read the files checked out, and an edit on the same HEAD replaces its record', async (t) => {
   const root = repo(t);
   commit(root, { 'src/a.js': source(1) }, 1);
   write(root, { 'src/a.js': source(3), 'src/b.js': source(2) });
-  const [record] = await runUntil(schedule(root, fakeWorld()), root);
-  assert.equal(fileOf(record, 'src/a.js').issues.length, 1);
-  assert.ok(!record.files.some((f) => f.file.endsWith('b.js')), 'a file that is not committed is graded');
+  const checks = schedule(root, fakeWorld());
+  const [record] = await runUntil(checks, root);
+  assert.equal(fileOf(record, 'src/a.js').issues.length, 3);
+  assert.ok(
+    record.files.some((f) => f.file.endsWith('b.js')),
+    'a file not yet committed is graded',
+  );
+  write(root, { 'src/a.js': source(2) });
+  const deadline = Date.now() + 30e3;
+  const replaced = async () => {
+    if (records(root).at(-1)?.sha !== record.sha || Date.now() >= deadline) {
+      return;
+    }
+    checks.tick();
+    await sleep(300);
+    await replaced();
+  };
+  await replaced();
+  const kept = records(root);
+  assert.equal(kept.length, 1, 'one point for the HEAD');
+  assert.notEqual(kept[0].sha, record.sha);
+  assert.equal(fileOf(kept[0], 'src/a.js').issues.length, 2);
 });
 
 test('the record of a HEAD holds the eight architecture counts', async (t) => {
@@ -87,7 +107,7 @@ test('the record runs no test, takes no lock and leaves the checkout and its ind
   assert.equal(git(root, ['status', '--porcelain', '--untracked-files=all']), status);
 });
 
-test('one record for each HEAD of main: a second tick does not record, a new HEAD appends', async (t) => {
+test('one record for each HEAD: a second tick does not record, a new HEAD appends', async (t) => {
   const root = repo(t);
   commit(root, { 'src/a.js': source(0, 1) }, 5);
   const checks = schedule(root, fakeWorld());
@@ -101,6 +121,6 @@ test('one record for each HEAD of main: a second tick does not record, a new HEA
   const both = await runUntil(checks, root, 2);
   assert.equal(both.length, 2);
   assert.deepEqual(both[0], first);
-  assert.equal(both[1].sha, git(root, ['rev-parse', 'main']).trim());
+  assert.equal(both[1].head, git(root, ['rev-parse', 'main']).trim());
   assert.equal(fileOf(both[1], 'src/a.js').churn, 2);
 });

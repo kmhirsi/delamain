@@ -74,8 +74,8 @@ function testedOf(tracked) {
   return tested;
 }
 
-export async function pairsOf({ root, sha, exec, uses = [], docs = new Map() }) {
-  const tracked = await trackedAt(root, sha, exec);
+export async function pairsOf({ root, sha, exec, uses = [], docs = new Map(), tracked: given = null }) {
+  const tracked = given ? new Set(given) : await trackedAt(root, sha, exec);
   const tested = testedOf(tracked);
   const eligible = (file) => tracked.has(file) && !TEST_FILE.test(file) && !tested.has(file);
   const linked = new Set(

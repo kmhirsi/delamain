@@ -1,10 +1,11 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { architectureOf, mainSha, recordArchitecture } from '../../health/architecture-record.mjs';
+import { architectureOf, recordArchitecture } from '../../health/architecture-record.mjs';
 import { runCoverage } from '../../health/coverage-record.mjs';
 import { execFile, lastQualityRecord, lensesOf } from '../../health/index.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
+import { checkoutOf } from '../../health/architecture/checkout.mjs';
 
 const KEPT_MOST = 6;
 const kept = new Map();
@@ -27,11 +28,11 @@ async function shaOf(root, exec, ref) {
   }
 }
 
-async function makeSnapshot(root, exec, sha) {
-  if (!sha || sha === (await mainSha(root, exec))) {
-    return recordArchitecture({ root, exec, sha: sha ?? undefined });
+async function makeSnapshot(root, exec, sha, checkout) {
+  if (checkout) {
+    return recordArchitecture({ root, exec, checkout });
   }
-  return architectureOf(root, { exec, sha });
+  return sha ? architectureOf(root, { exec, sha }) : recordArchitecture({ root, exec });
 }
 
 function unknownBranch(branch) {
@@ -44,7 +45,9 @@ export async function codebaseOf(root, { exec = execFile, branch = null } = {}) 
   if (branch !== null && !(await branchesOf(root))?.branches.some((one) => one.name === branch)) {
     throw unknownBranch(branch);
   }
-  const sha = await shaOf(root, exec, branch === null ? 'HEAD' : `refs/heads/${branch}`);
+  const at = await shaOf(root, exec, branch === null ? 'HEAD' : `refs/heads/${branch}`);
+  const checkout = branch === null ? await checkoutOf(root, at, exec) : null;
+  const sha = checkout?.stamp ?? at;
   const key = `${root}\n${sha}`;
   if (sha && kept.has(key)) {
     const snapshot = kept.get(key);
@@ -52,7 +55,7 @@ export async function codebaseOf(root, { exec = execFile, branch = null } = {}) 
     return snapshot;
   }
   if (!making.has(key)) {
-    const made = makeSnapshot(root, exec, sha).finally(() => making.delete(key));
+    const made = makeSnapshot(root, exec, sha, checkout).finally(() => making.delete(key));
     making.set(key, made);
   }
   const snapshot = await making.get(key);
@@ -81,7 +84,10 @@ export async function branchesOf(root) {
   return { sha, current, default: branches.some((one) => one.name === named) ? named : null, branches };
 }
 
-export const headOf = (root) => branchesOf(root);
+export async function headOf(root) {
+  const head = await branchesOf(root);
+  return head && { ...head, work: (await checkoutOf(root, head.sha))?.stamp ?? head.sha };
+}
 
 export function branchesRoute({ root }) {
   return async ({ res }) => {
@@ -93,9 +99,15 @@ export function branchesRoute({ root }) {
   };
 }
 
+function sameCheckout(record, snapshot) {
+  return (
+    Boolean(record) && (record.sha === snapshot.sha || (record.head ?? record.sha) === (snapshot.head ?? snapshot.sha))
+  );
+}
+
 export function servedOf(root, snapshot, branch = null) {
   const record = lastQualityRecord(root);
-  const records = record?.sha === snapshot.sha ? [record] : [];
+  const records = sameCheckout(record, snapshot) ? [record] : [];
   const lenses = lensesOf(snapshot, { records });
   const rows = records[0]?.files ?? [];
   const fileStates = Object.fromEntries(
