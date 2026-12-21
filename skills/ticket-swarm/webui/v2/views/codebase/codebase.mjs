@@ -3,7 +3,17 @@ import { drawWorld } from './codebase-draw.mjs';
 import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from './codebase-focus.mjs';
 import { slug } from '../health/docs.mjs';
 import { filesOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
-import { GROUP_ROWS, filesOf as findingFiles, groupsOf, isOpen, keyOf, seedOf, titleOf } from './codebase-findings.mjs';
+import {
+  GROUP_ROWS,
+  batchSeedOf,
+  filesOf as findingFiles,
+  groupsOf,
+  isOpen,
+  keptOf,
+  keyOf,
+  seedOf,
+  titleOf,
+} from './codebase-findings.mjs';
 import { layoutPins, layoutWorld } from './codebase-layout.mjs';
 import { legendOf } from './codebase-legend.mjs';
 import { MARKS } from './codebase-marks.mjs';
@@ -680,7 +690,14 @@ function listItems(snapshot, place, lens) {
   });
   filter.value = list.query;
   const body = h('div', { class: 'cb-groups' });
+  const scope = place ? (place.area ?? place.part) : 'the whole repo';
+  const planAll = h('a', { class: 'button cb-plan-all', 'data-act': 'plan-findings' });
   list.draw = () => {
+    const kept = keptOf(found, list.query);
+    planAll.hidden = kept.length === 0;
+    planAll.textContent = list.query ? `Plan the fix of these ${kept.length}` : `Plan the fix of all ${kept.length}`;
+    planAll.href = `#plan?${new URLSearchParams(batchSeedOf(kept, scope))}`;
+    planAll.title = 'Open a new feature with these findings written as the idea. Nothing is created until you send it.';
     const groups = groupsOf(found, list.query);
     body.replaceChildren(
       ...(groups.length > 0
@@ -701,6 +718,7 @@ function listItems(snapshot, place, lens) {
       h('span', { class: 'cb-scope' }, place ? (place.area ?? place.part) : 'Whole repo'),
     ),
     found.length > 0 ? h('label', { class: 'field cb-find', 'data-size': 'small' }, filter) : null,
+    found.length > 0 ? h('p', { class: 'cb-plan' }, planAll) : null,
     body,
   ];
 }

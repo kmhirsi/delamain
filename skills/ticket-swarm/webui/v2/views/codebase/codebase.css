@@ -1096,3 +1096,11 @@ svg.cb-key {
   color: var(--muted);
   text-align: right;
 }
+
+.cb-plan {
+  margin: 0 0 var(--space-2);
+}
+
+.cb-plan a[hidden] {
+  display: none;
+}
