@@ -1,5 +1,3 @@
-// One chat look for every chat in the app. The pet, the Planner, the orchestrators and the
-// Agents assistant draw their messages and their message box with these parts (talk.css).
 import { h, icon } from './dom.mjs';
 import { orb } from './marks.mjs';
 import { renderMarkdown } from './markdown.mjs';
@@ -47,7 +45,6 @@ export function workingLine(text, model) {
   );
 }
 
-// A run of tool steps, folded. `open` keeps which ones the person unfolded across redraws.
 export function workBlock(item, key, open = new Set()) {
   const running = item.steps.some((step) => step.state === 'run');
   const failed = item.steps.some((step) => step.state === 'fail');
@@ -126,7 +123,6 @@ export function shownLink(item) {
   );
 }
 
-// One item of a chat thread, as the pet's and the Planner's threads carry them.
 export function talkItem(item, { key, open, onReply } = {}) {
   switch (item.kind) {
     case 'you':
@@ -146,7 +142,6 @@ export function talkItem(item, { key, open, onReply } = {}) {
   }
 }
 
-// Fills a chat log, and keeps it at the bottom when it was there (or when `stick` says so).
 export function fillLog(log, children, { stick = false } = {}) {
   const atEnd = stick || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   log.replaceChildren(...children);
@@ -159,7 +154,6 @@ export const talkLog = (props = {}) => h('div', { class: 'talk-log', role: 'log'
 
 export const talkInput = (props = {}) => h('textarea', { class: 'talk-input', rows: 1, maxlength: 8000, ...props });
 
-// Enter sends, Shift+Enter starts a new line, an IME composition is left alone.
 export function sendOnEnter(input, send) {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -169,7 +163,6 @@ export function sendOnEnter(input, send) {
   });
 }
 
-// The round send button. It turns into a stop button while the agent works, when given onStop.
 export function sendButton({ onSend, onStop = null, type = 'button', label = 'Send' }) {
   const el = h('button', { type, class: 'talk-send primary', 'aria-label': label, title: `${label} (Enter)` }, '↑');
   let working = false;
@@ -191,8 +184,6 @@ export function sendButton({ onSend, onStop = null, type = 'button', label = 'Se
   return el;
 }
 
-// The message box: the text and its send button in one rounded box, with optional rows before
-// it (a scope chip, attachments) and a foot under it (the provider, model pickers, hints).
 export function talkComposer({ input, send, lead = [], before = [], foot = [], tag = 'div', props = {} }) {
   const lines = [foot].flat().filter(Boolean);
   return h(
@@ -204,7 +195,6 @@ export function talkComposer({ input, send, lead = [], before = [], foot = [], t
   );
 }
 
-// The face of a chat: the orb the pet lands on when it flies into this chat.
 export const talkFace = ({ model, working = false, size = 20 } = {}) =>
   h(
     'span',
@@ -212,12 +202,9 @@ export const talkFace = ({ model, working = false, size = 20 } = {}) =>
     orb({ model, role: 'agent', size, idle: !working, pattern: working ? 'working' : 'breathing' }),
   );
 
-// "Delamain · Planner": every chat is Delamain, in the role the page gives it.
 export const talkName = (role) =>
   h('strong', { class: 'talk-name' }, 'Delamain', role ? h('span', { class: 'talk-role' }, ` · ${role}`) : null);
 
-// A chat's head: its face, its name and its buttons. A chat that is where Delamain lives on its
-// page sets `slot`, and the pet flies into its face when the page opens (pet.mjs).
 export function talkHead({ role, model, working = false, acts = [], slot = false, props = {} }) {
   return h(
     'header',

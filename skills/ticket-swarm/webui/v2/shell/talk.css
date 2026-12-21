@@ -1,5 +1,3 @@
-/* One chat look for every chat in the app: the pet, the Planner, orchestrators, the Agents assistant. */
-
 .talk-log {
   display: flex;
   flex: 1;
@@ -294,7 +292,6 @@
   gap: var(--space-half);
 }
 
-/* The pet is on its way into this face: the face shows once it lands. */
 [data-pet-landing] {
   opacity: 0;
 }
