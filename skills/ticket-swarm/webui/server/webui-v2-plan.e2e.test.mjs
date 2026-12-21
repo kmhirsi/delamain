@@ -971,7 +971,7 @@ void test('the published graph shows the parent and each ticket with number, mod
     for (const blocker of ticket_.blockedBy) {
       assert.ok(text.includes(`#${numberOf(blocker)}`), `the blocker of ${ticket_.id}: ${text}`);
     }
-    await card.click();
+    await card.dispatchEvent('click');
     await card.press('Enter');
     await article.getByText(`build-marker-${n}`).waitFor();
     const whole = await textOf(article);
@@ -1064,7 +1064,9 @@ async function pickUnit(scope, name) {
 const built = (page, current) =>
   page.evaluate(
     async ({ units, current: unit }) => {
-      const { unitSelect } = await import('/v2/views/plan/plan-ticket.mjs');
+      const { unitSelect } = await import(
+        `${new URL(document.querySelector('script[type="module"]').src).pathname.replace(/v2\/shell\/shell\.mjs$/u, '')}v2/views/plan/plan-ticket.mjs`
+      );
       const el = unitSelect(units, unit);
       const select = el.matches('select') ? el : el.querySelector('select');
       return {

@@ -151,7 +151,6 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   await at('take-go:B').click();
   await at(`approve:${SCREEN.id}:4`).waitFor();
   assert.equal(await shelf().getAttribute('aria-label'), `${SCREEN.title}: to approve`);
-  await page.locator('.orbit-close').click();
 
   await uiHistory();
   await at('track-map').waitFor();
@@ -173,7 +172,6 @@ test('takes: draw two, stop shows while one draws, continue with B, the track ma
   assert.match(await page.locator('.lens-note').textContent(), /Say in the ask bar what the new take tries/u);
   await at('ask').waitFor();
   await at('ask').fill('Two a row, roomier');
-  await page.locator('.orbit-close').click();
   await at(`branch-v:${SCREEN.id}:3`).click();
   await page.waitForFunction((n) => document.querySelector(`[data-item="versions:${n}"] li[data-v="6"]`), SCREEN.id);
   const kept = (tries) =>
