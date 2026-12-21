@@ -174,3 +174,73 @@ void test('the tray lists the features merged in the last day and the optimizers
     ['optimizer-p201-200'],
   );
 });
+
+const merged = (n, closedAt) => ({ n, title: `Feature ${n}`, total: 2, rounds: 1, costUsd: 1, closedAt });
+
+function viewWith(t, model, item) {
+  t.mock.timers.reset();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  FakeEl.prototype.scrollIntoView = () => {};
+  const el = new FakeEl('main');
+  const nav = {
+    query: item ? { item: item.id } : {},
+    redraw: () => {},
+    go: () => {},
+    post: () => Promise.resolve(true),
+  };
+  render(el, model, nav);
+  return el;
+}
+
+void test('trayNotices is also exported by the notices module', async () => {
+  const mod = await import('../views/inbox/notices.mjs');
+  assert.equal(mod.trayNotices, trayNotices);
+  assert.equal(typeof mod.storedReadAt, 'function');
+  assert.equal(typeof mod.markRead, 'function');
+});
+
+void test('the Inbox view draws the notices after the detail, and with none it does not', (t) => {
+  const now = Date.now();
+  const model = { ...modelOf(prItem(null)), shipped: [merged(901, new Date(now - 1000).toISOString())] };
+  const text = viewWith(t, model, prItem(null)).textContent;
+  assert.match(text, /For information/u);
+  assert.ok(text.indexOf('For information') > text.indexOf('The proof feature'));
+  assert.match(text, /#901 merged/u);
+  assert.doesNotMatch(viewWith(t, modelOf(prItem(null)), prItem(null)).textContent, /For information|Mark all read/u);
+});
+
+void test('the Inbox view draws the notices under "Nothing needs you"', (t) => {
+  const model = {
+    ...modelOf(prItem(null)),
+    inbox: [],
+    shipped: [merged(902, new Date(Date.now() - 1000).toISOString())],
+  };
+  const text = viewWith(t, model, null).textContent;
+  assert.match(text, /Nothing needs you/u);
+  assert.match(text, /For information/u);
+  assert.match(text, /#902 merged/u);
+});
+
+void test('Mark all read empties the notices of the view and of the tray', (t) => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  t.after(() => delete globalThis.localStorage);
+  const model = {
+    ...modelOf(prItem(null)),
+    inbox: [],
+    shipped: [merged(903, new Date(Date.now() - 1000).toISOString())],
+  };
+  const el = viewWith(t, model, null);
+  const read = el.all().find((c) => c.tagName === 'BUTTON' && c.textContent.trim() === 'Mark all read');
+  assert.ok(read, 'the view has Mark all read');
+  const stamp = Date.now() + 5;
+  t.mock.method(Date, 'now', () => stamp);
+  read.fire('click');
+  assert.ok(Number([...store.values()][0]) > 0, 'the read time is stored');
+  const again = viewWith(t, model, null);
+  assert.doesNotMatch(again.textContent, /#903 merged|For information/u);
+  const tray = new FakeEl('div');
+  tray.hidePopover = () => {};
+  drawInboxTray(tray, model, { post: () => Promise.resolve(true) });
+  assert.doesNotMatch(tray.textContent, /#903 merged/u);
+});

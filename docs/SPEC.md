@@ -287,7 +287,7 @@ Questions (both Providers): the Orchestrator and chats ask through the `ask` too
 - `J` `K` move, the letter on the button answers. An answer opens the next item.
 - Worktrees have no panel. Clean up is one Inbox item and one Health row. Nothing else shows worktrees, apart from the Branches of a ticket.
 - Each item also shows on its node (amber halo), on its lane (chip) and on the bell (its count).
-- **Inbox tray**: the bell of the title bar opens the same items as a list under it, in any view. Each row has its kind icon, title, run and ticket, age and timer, and opens its item in the Inbox view. An item shows up to two of its answers and the tray sends them as the Inbox view does; an answer that opens a page, and a Clean up (it shows its list first), stay in the Inbox view.
+- **Inbox tray**: the bell of the title bar opens the same items as a list under it, in any view. Each row has its kind icon, title, run and ticket, age and timer, and opens its item in the Inbox view. An item shows up to two of its answers and the tray sends them as the Inbox view does; an answer that opens a page, and a Clean up (it shows its list first), stay in the Inbox view. Below 900 px the Inbox view also lists For information as its last row, under the detail of the open item and under Nothing needs you: the same merged features and optimizers as the tray, each a link to its place, with Mark all read (which empties it here and in the tray). It shows only when it has an item; from 900 px the tray alone has it.
 - Empty: "Nothing needs you" and the time of the last answer.
 
 ### 5.5 Plan: from an idea to tickets
@@ -1060,7 +1060,7 @@ The Settings popover of the orchestrator window also has an **Auto merge** switc
 
 ## 9. Small screens and access
 
-- Below 900 px the activity bar moves to the bottom and the inspector opens as a full sheet. The Map shows the lane heads as a list; a lane opens its graph. The Inbox is the first tab on a phone, and the Plan view has a tab; the bell of the title bar does not show there.
+- Below 900 px the activity bar moves to the bottom and the inspector opens as a full sheet. The Map shows the lane heads as a list; a lane opens its graph. The Inbox is the first tab on a phone, and the Plan view has a tab; the bell of the title bar does not show there. The Inbox view also ends with For information and Mark all read, since a phone has no bell tray.
 - Each node is a button with a full label (`#316, Feature graph, in review, round 3, Tier 1 high`). The graph also exists as a list for screen readers.
 - State never shows by colour alone. Contrast is 4.5:1 for text in both themes. Focus rings are 2 px blue.
 
