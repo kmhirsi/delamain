@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { architectureCounts } from '../architecture/architecture-findings.mjs';
@@ -42,6 +42,12 @@ function recorded(root, sha) {
 function append(root, record) {
   const file = historyOf(root);
   mkdirSync(path.dirname(file), { recursive: true });
+  const last = lastQualityRecord(root);
+  if (record.head && last?.head === record.head) {
+    const kept = readText(file).trimEnd().split('\n').slice(0, -1);
+    writeFileSync(file, [...kept, JSON.stringify(record)].map((line) => `${line}\n`).join(''));
+    return;
+  }
   appendFileSync(file, `${JSON.stringify(record)}\n`);
 }
 
@@ -78,10 +84,12 @@ function joined(graded, churn) {
   });
 }
 
-export async function recordQuality({ root, sha, exec, now, dir: given }) {
+export async function recordQuality({ root, sha: commit, exec, now, dir: asked, checkout = null }) {
+  const sha = checkout?.stamp ?? commit;
+  const given = checkout ? root : asked;
   let snapshot = null;
   try {
-    snapshot = await recordArchitecture({ root, sha, exec });
+    snapshot = await recordArchitecture({ root, sha: commit, exec, checkout });
   } catch (error) {
     process.stderr.write(`architecture record at ${sha.slice(0, 8)}: ${error.message}
 `);
@@ -104,13 +112,14 @@ export async function recordQuality({ root, sha, exec, now, dir: given }) {
   }
   let churn = new Map();
   try {
-    churn = churnOf(root, sha, exec);
+    churn = checkout && !checkout.head ? churn : churnOf(root, checkout ? checkout.head : sha, exec);
   } catch (error) {
     notes.push(`No churn: ${error.message}`);
   }
   const files = joined(quality.files, churn);
   const record = {
     sha,
+    ...(checkout && { head: checkout.head }),
     at: new Date(now()).toISOString(),
     grade: quality.grade,
     ratio: quality.ratio,

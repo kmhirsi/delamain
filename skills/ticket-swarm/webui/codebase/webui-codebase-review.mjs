@@ -4,15 +4,13 @@ import path from 'node:path';
 import {
   adrFiles,
   cacheKey,
-  lastQualityRecord,
-  lensesOf,
   probeRunner,
   readCache,
   reviewSkills,
   skillText,
   writeCache,
 } from '../../health/index.mjs';
-import { codebaseOf } from './webui-codebase.mjs';
+import { codebaseOf, servedOf } from './webui-codebase.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 
 const KIND = 'architecture';
@@ -218,10 +216,8 @@ export function codebaseReviewRoute({ root }) {
         reply(res, 400, { error: 'Send a part, and an area for one area of it.' });
         return;
       }
-      const snapshot = await codebaseOf(root, { branch: branch || null });
-      const record = lastQualityRecord(root);
-      const lenses = lensesOf(snapshot, { records: record?.sha === snapshot.sha ? [record] : [] });
-      reply(res, 200, await reviewPlace({ root, part, area, snapshot: { ...snapshot, lenses } }));
+      const snapshot = servedOf(root, await codebaseOf(root, { branch: branch || null }));
+      reply(res, 200, await reviewPlace({ root, part, area, snapshot }));
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

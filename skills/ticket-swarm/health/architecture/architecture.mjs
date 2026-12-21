@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { devFindings, isDevFile } from './architecture-dev.mjs';
 import { pairFindings, rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
@@ -114,12 +115,39 @@ async function treeOf(root, sha, exec) {
   return { tracked, lines, texts };
 }
 
-async function textAt(root, sha, file, { tracked, texts }, exec) {
+const BINARY_PROBE = 8000;
+
+export async function checkoutFiles(root, exec) {
+  const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '.', ':(exclude).claude/swarm'];
+  const listed = await git(exec, root, args);
+  return [...new Set(listed.split(NUL).filter(Boolean))].toSorted();
+}
+
+async function diskTreeOf(root, exec, listed = null) {
+  const names = listed ?? (await checkoutFiles(root, exec));
+  const lines = new Map();
+  const texts = new Map();
+  const read = await Promise.all(names.map((file) => readFile(path.join(root, file)).catch(() => null)));
+  const tracked = names.filter((_, at) => read[at] !== null);
+  names.forEach((file, at) => {
+    const bytes = read[at];
+    if (bytes === null || bytes.subarray(0, BINARY_PROBE).includes(0)) {
+      return;
+    }
+    const text = bytes.toString('utf8');
+    const count = text === '' ? 0 : text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
+    lines.set(file, count);
+    texts.set(file, text);
+  });
+  return { tracked, lines, texts, disk: true };
+}
+
+async function textAt(root, sha, file, { tracked, texts, disk }, exec) {
   if (!tracked.includes(file)) {
     return null;
   }
-  if (texts.has(file)) {
-    return texts.get(file);
+  if (texts.has(file) || disk) {
+    return texts.get(file) ?? null;
   }
   try {
     return await git(exec, root, ['show', `${sha}:${file}`]);
@@ -272,8 +300,11 @@ function placesOf(parts, lines, terms) {
   return { parts: outParts, areas, files };
 }
 
-export async function architectureOf(root, { exec, sha: given, parser: givenParser, texts = {} } = {}) {
-  const sha = given ?? (await mainSha(root, exec));
+export async function architectureOf(
+  root,
+  { exec, sha: given, parser: givenParser, texts = {}, checkout = null } = {},
+) {
+  const sha = checkout?.stamp ?? given ?? (await mainSha(root, exec));
   if (!sha) {
     const empty = {
       parts: [],
@@ -288,7 +319,7 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     };
     return { sha: null, ...empty, note: 'No commit to read: the repo has no main branch.' };
   }
-  const tree = await treeOf(root, sha, exec);
+  const tree = checkout ? await diskTreeOf(root, exec, checkout.files) : await treeOf(root, sha, exec);
   const { tracked, lines } = tree;
   const [mapText, storiesText, glossaryText] = await Promise.all(
     [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) =>
@@ -325,6 +356,7 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
   const files = read.files.map((file) => (isDevFile(file.path) ? { ...file, dev: true } : file));
   const snapshot = {
     sha,
+    ...(checkout ? { head: checkout.head } : {}),
     ...places,
     files,
     interfaces: read.interfaces,
@@ -340,7 +372,14 @@ export async function architectureOf(root, { exec, sha: given, parser: givenPars
     data: dataOf(tree, places.files),
     imports,
     links: read.links,
-    pairs: await hiddenPairs({ root, sha, exec, uses: read.links, docs: docTexts }),
+    pairs: await hiddenPairs({
+      root,
+      sha: checkout ? checkout.head : sha,
+      exec,
+      uses: read.links,
+      docs: docTexts,
+      tracked: checkout ? tree.tracked : null,
+    }),
     stories: merged,
     terms,
     findings: [...map.findings, ...checked.findings],
@@ -423,13 +462,14 @@ export function writeArchitecture(root, snapshot) {
   writeFileSync(file, `${JSON.stringify(snapshot)}\n`);
 }
 
-export async function recordArchitecture({ root, exec, sha: given }) {
-  const sha = given ?? (await mainSha(root, exec));
+export async function recordArchitecture({ root, exec, sha: given, checkout = null }) {
+  const sha = checkout?.stamp ?? given ?? (await mainSha(root, exec));
   const kept = readArchitecture(root);
   if (sha && kept?.sha === sha && kept.reader === READER) {
     return kept;
   }
-  const snapshot = { ...(await architectureOf(root, { exec, sha: sha ?? undefined })), reader: READER };
+  const read = checkout ? { exec, checkout } : { exec, sha: sha ?? undefined };
+  const snapshot = { ...(await architectureOf(root, read)), reader: READER };
   if (snapshot.sha) {
     writeArchitecture(root, snapshot);
   }
