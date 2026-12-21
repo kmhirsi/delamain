@@ -12,3 +12,5 @@ skills/ticket-swarm/journeys/inventory.json
 skills/ticket-swarm/journeys/uncovered.json
 # Copied byte for byte from the scratch drivers, so their sha256 in addendum-pick.md still matches.
 docs/discovery-study/addendum-scripts/
+# Written by Create of the Plan view (webui-mockup-create.mjs) and committed to parent/<n> as they are.
+docs/mockups/
