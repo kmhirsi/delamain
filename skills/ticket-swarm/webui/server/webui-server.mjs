@@ -404,6 +404,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
       orch,
       health,
       changed: hub.schedule,
+      edited: () => void hub.cache.head.refresh(true),
       saved,
       runHealth,
       spawn,

@@ -83,3 +83,18 @@ test('each MCP server keeps the realpathSync CLI entrypoint guard', () => {
     assert.match(source, /realpathSync/u, `${name} lost its realpathSync entrypoint guard`);
   }
 });
+
+test('the home server answers show and propose, each by its own check', async () => {
+  const { answerLine, checkPropose } = await import('./home-mcp.mjs');
+  const call = (name, args) =>
+    answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }));
+  const names = answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).result.tools.map(
+    (t) => t.name,
+  );
+  assert.deepEqual(names, ['show', 'propose']);
+  assert.equal(call('show', { view: 'codebase', why: 'The map.' }).result.isError, false);
+  assert.equal(call('propose', { ask: 'Add a part.' }).result.isError, false);
+  assert.equal(call('propose', { view: 'codebase', why: 'x' }).result.isError, true);
+  assert.equal(checkPropose({ ask: '  ' }).isError, true);
+  assert.equal(checkPropose({ ask: 'x'.repeat(2001) }).isError, true);
+});

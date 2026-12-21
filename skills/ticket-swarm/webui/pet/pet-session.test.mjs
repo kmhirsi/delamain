@@ -46,6 +46,45 @@ const sessions = (spawn) =>
     dir: path.join(root, 'pet'),
   });
 
+describe('the pet session, edits', () => {
+  it('tells the server after the agent changed a file, once per edit and not for a read', async () => {
+    const { spawn, calls } = fakeSpawn();
+    let edits = 0;
+    const pet = petSessions({
+      root,
+      spawn,
+      bin: 'claude',
+      passport: () => Promise.reject(new Error('none')),
+      dir: path.join(root, 'pet-edits'),
+      onEdit: () => {
+        edits += 1;
+      },
+    });
+    await pet.send({ id: null, text: 'Update the map', attach: checkAttach({}), settings: {} });
+    const { child } = calls[0];
+    child.feed({
+      type: 'assistant',
+      message: { id: 'a', content: [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: 'a.md' } }] },
+    });
+    child.feed({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: '# A' }] } });
+    await tick();
+    assert.equal(edits, 0);
+    child.feed({
+      type: 'assistant',
+      message: {
+        id: 'b',
+        content: [
+          { type: 'tool_use', id: 't2', name: 'Edit', input: { file_path: 'a.md', old_string: 'A', new_string: 'B' } },
+        ],
+      },
+    });
+    child.feed({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't2', content: 'ok' }] } });
+    child.feed({ type: 'result', total_cost_usd: 0.01 });
+    await tick();
+    assert.equal(edits, 1);
+  });
+});
+
 describe('the pet session', () => {
   it('starts one live claude, sends the message with the view and files, and reads the answer', async () => {
     const { spawn, calls } = fakeSpawn();
@@ -155,7 +194,7 @@ describe('the pet prompt', () => {
     assert.equal(text, 'THE OWNER IS ON: UI\n\nMESSAGE OF THE OWNER:\nHi');
   });
 
-  it('allows the show tool and resumes a known session', () => {
+  it('allows the show and propose tools and resumes a known session', () => {
     const argv = petArgs({
       settings: { model: 'sonnet', effort: 'low', mode: 'plan' },
       session: 's',
@@ -164,6 +203,7 @@ describe('the pet prompt', () => {
     assert.deepEqual(JSON.parse(argv[argv.indexOf('--settings') + 1]).permissions.allow, [
       'Bash(ls)',
       'mcp__swarm-home__show',
+      'mcp__swarm-home__propose',
     ]);
     assert.equal(argv[argv.indexOf('--resume') + 1], 's');
   });
