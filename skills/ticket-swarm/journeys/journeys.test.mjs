@@ -346,3 +346,27 @@ test('a phone drops the notes whose control it does not show; the reference keep
   assert.deepEqual(notesFor(notes, anchors, 'web-pc'), notes);
   assert.deepEqual(notesFor(notes, anchors, 'web-mobile'), [{ on: 'head' }]);
 });
+
+test('on Mobile web the four Inbox stories open the Inbox from its tab, never the bell or the tray, with no step none', async () => {
+  const ids = ['answer', 'question', 'deny', 'allow-tray'];
+  const all = await stories();
+  for (const id of ids) {
+    const story = all.find((one) => one.id === id);
+    assert.ok(story, `${id} story exists`);
+    for (const step of story.steps) {
+      const phone = stepFor(step, 'web-mobile');
+      const trigger = String(phone.trigger ?? '');
+      assert.ok(!trigger.includes('#inbox-bell'), `${id}/${step.id}: trigger names the bell`);
+      assert.ok(!trigger.includes('#inbox-tray'), `${id}/${step.id}: trigger names the tray`);
+      assert.equal(phone.none, undefined, `${id}/${step.id}: marked none on Mobile web`);
+      assert.ok(!/tray/i.test(String(phone.caption ?? '')), `${id}/${step.id}: caption speaks of a tray on a phone`);
+    }
+    const tray = story.steps.find((one) => one.id === 'tray');
+    assert.ok(tray, `${id} has a tray step`);
+    const phoneTray = stepFor(tray, 'web-mobile');
+    assert.ok(
+      String(phoneTray.trigger).includes('a.phone[href="#inbox"]'),
+      `${id}/tray: the phone trigger is not the Inbox tab`,
+    );
+  }
+});
