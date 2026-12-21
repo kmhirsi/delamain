@@ -246,21 +246,6 @@
       "reason": "Same tag shape only (a banner with a title and a line): both already use the shared .banner; the out-of-date banner adds the update action and its own copy"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#workingTurns",
-      "kinds": ["duplicate"],
-      "reason": "Same tag shape only (a list row of two spans): a planner turn in the ask bar and a ticket row on the rail are different pieces"
-    },
-    {
-      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-rail.mjs#ticketsRow",
-      "kinds": ["duplicate"],
-      "reason": "Same tag shape only (a list row of two spans): a planner turn in the ask bar and a ticket row on the rail are different pieces"
-    },
-    {
-      "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#yourTurn",
-      "kinds": ["duplicate"],
-      "reason": "Same tag shape only (a list row of three spans): your turn in the ask bar, not a timeline row"
-    },
-    {
       "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#notice",
       "kinds": ["duplicate"],
       "reason": "Same tag shape only (a details with a summary and a body): the note of what blocks an approval, not a settings or retry control"
@@ -269,6 +254,6 @@
   "baseline": {
     "literal": 0,
     "inline": 9,
-    "duplicate": 29
+    "duplicate": 28
   }
 }

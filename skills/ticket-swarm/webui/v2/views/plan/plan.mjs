@@ -2,14 +2,14 @@ import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
 import { confirmCreate, preview } from './plan-draft.mjs';
-import { index } from './plan-index.mjs';
+import { index, indexSeen } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits } from './plan-ticket.mjs';
 import { planDock, planFrame } from './plan-frame.mjs';
 import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
 import { planHead } from './plan-shell.mjs';
-import { asking, changeTarget, outline, thinking, ticketName, titleOf } from './plan-session.mjs';
+import { asking, changeTarget, outline, thinking, ticketName } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
@@ -596,10 +596,37 @@ export function nextPart() {
   return true;
 }
 
+function chatAt(host) {
+  const active = document.activeElement;
+  const turns = host?.querySelector('.pf-turns');
+  const mark = host?.contains(active) ? active.dataset?.item : null;
+  return {
+    mark,
+    at: mark && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null,
+    top: turns?.scrollTop ?? 0,
+    last: turns?.lastElementChild?.textContent ?? null,
+  };
+}
+
+function chatBack(host, was) {
+  const turns = host?.querySelector('.pf-turns');
+  if (turns) {
+    turns.scrollTop = was.last === turns.lastElementChild?.textContent ? was.top : turns.scrollHeight;
+  }
+  const again = was.mark ? host.querySelector(`[data-item="${CSS.escape(was.mark)}"]`) : null;
+  again?.focus({ preventScroll: true });
+  if (again && was.at && 'setSelectionRange' in again) {
+    again.setSelectionRange(...was.at);
+  }
+}
+
 function dockNow() {
   const { data, key } = state;
-  if (key && data?.decisions) {
-    state.nav?.planner?.set({ title: titleOf(data), ...planDock(data, frameActions(data)) });
+  const host = document.querySelector('#view .plan-chat');
+  if (host && key && data?.decisions) {
+    const was = chatAt(host);
+    host.replaceChildren(planDock(data, frameActions(data)).el);
+    chatBack(host, was);
   }
 }
 
@@ -709,7 +736,6 @@ async function loadCompare() {
 }
 
 function askFocus(text = null) {
-  state.nav?.planner?.open();
   setTimeout(() => {
     const box = document.querySelector('#plan-ask');
     if (box && text !== null) {
@@ -880,7 +906,6 @@ const signedAll = (data) => {
 function parts() {
   const { data, key } = state;
   const fx = key && data?.decisions ? frameActions(data) : null;
-  state.nav?.planner?.set(fx ? { title: titleOf(data), ...planDock(data, fx) } : null);
   if (!data) {
     return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Reading the plan sessions.')];
   }
@@ -899,7 +924,14 @@ function parts() {
     return [index(ui, data.sessions ?? [])];
   }
   return fx
-    ? [h('div', { class: 'plan-focus plan-whole' }, planFrame(data, fx))]
+    ? [
+        h(
+          'div',
+          { class: 'plan-focus plan-whole' },
+          planFrame(data, fx),
+          h('div', { class: 'plan-chat' }, planDock(data, fx).el),
+        ),
+      ]
     : [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Reading the plan session.')];
 }
 
@@ -940,6 +972,7 @@ export function render(el, model, nav) {
     state.quickOpen,
     state.doneOpen,
     [...state.started],
+    key ? null : indexSeen(model),
   ];
   const { id, tab, rev, error } = state.edit ?? {};
   const edits = [id, tab, rev, error, state.note, state.saving];
@@ -965,11 +998,9 @@ export function render(el, model, nav) {
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
     return;
   }
+  const was = chatAt(el.querySelector('.plan-chat'));
   el.replaceChildren(h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen }, ...parts()));
-  const asked = el.querySelector('[data-item="questions"]');
-  if (asked) {
-    asked.scrollTop = asked.scrollHeight;
-  }
+  chatBack(el.querySelector('.plan-chat'), was);
   const log = el.querySelector('.focus-log');
   if (log) {
     log.scrollTop = log.scrollHeight;

@@ -69,8 +69,8 @@ const LAYING = { layout: layoutWorld, pins: layoutPins };
 
 const askedOf = (branch, sha) => `${branch ?? ''}@${sha}`;
 
-async function load(viewed, redraw) {
-  Object.assign(read, { asked: askedOf(viewed.query, viewed.sha), pending: true, error: null });
+async function load(viewed, asked, redraw) {
+  Object.assign(read, { asked, pending: true, error: null });
   try {
     const response = await fetch(`/codebase${branchQuery(viewed)}`);
     const body = await response.json();
@@ -86,16 +86,18 @@ async function load(viewed, redraw) {
 }
 
 function readFor(model, redraw) {
-  const viewed = viewedBranch(model.webui?.head);
-  const asked = askedOf(viewed.query, viewed.sha);
+  const head = model.webui?.head;
+  const viewed = viewedBranch(head);
+  const sha = viewed.checkedOut ? (head?.work ?? viewed.sha) : viewed.sha;
+  const asked = askedOf(viewed.query, sha);
   const snapshot = read.snapshot && askedOf(read.snapshot.branch ?? null, read.snapshot.sha);
-  const moved = viewed.sha !== null && asked !== read.asked && asked !== snapshot;
+  const moved = sha !== null && asked !== read.asked && asked !== snapshot;
   const none = read.snapshot === null && read.error === null;
   const at = model.quality?.at(-1)?.coverageAt ?? null;
   const measured = at !== null && at !== read.measured;
   if (!read.pending && (none || moved || measured)) {
     read.measured = at;
-    void load(viewed, redraw);
+    void load(viewed, asked, redraw);
   }
 }
 
@@ -305,7 +307,7 @@ async function measure(redraw) {
 function coverageText({ sha, coverageGrade, coverageSha, coverageAt, coverageNote }) {
   const measured = coverageSha
     ? [
-        `Coverage ${coverageGrade ?? '–'}, measured at ${coverageSha.slice(0, 8)} on ${coverageAt.slice(0, 10)}`,
+        `Coverage ${coverageGrade ?? '–'}, measured at ${coverageSha.replace(/^checkout-/u, '').slice(0, 8)} on ${coverageAt.slice(0, 10)}`,
         coverageSha === sha ? null : 'older than the grades',
       ]
     : [];
@@ -331,7 +333,7 @@ function qualityLine(records, redraw) {
   const words = [
     issues === null ? null : plural(issues, 'issue'),
     changeText(change),
-    `main at ${String(records.at(-1).sha).slice(0, 8)}`,
+    `at ${String(records.at(-1).head ?? records.at(-1).sha).slice(0, 8)}`,
   ];
   const label = grade ? `Grade ${grade}` : 'No grade';
   return h(

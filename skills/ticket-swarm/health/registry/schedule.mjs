@@ -7,7 +7,8 @@ import { summarize } from '../registry.mjs';
 import { modelCheck } from '../runtime/model-check.mjs';
 import { recordQuality } from '../quality/quality-history.mjs';
 import { searchReachable } from '../context/search-reachable.mjs';
-import { execAll, mainBranch, result, tryExec } from './shared.mjs';
+import { checkoutOf } from '../architecture/checkout.mjs';
+import { execAll, result } from './shared.mjs';
 
 export { ciState } from '../standards/ci-state.mjs';
 
@@ -20,20 +21,30 @@ function gateCheck(root, { exec, now, ciState }) {
   let tests = outcome;
   const watch = ciWatch(root, { exec, now, read: ciState });
   let drawn = null;
-  const draw = () => {
-    const ref = `refs/heads/${mainBranch(root, exec)}`;
-    const sha = tryExec(exec, 'git', ['-C', root, 'rev-parse', '--verify', ref]);
-    if (!sha || sha === drawn) {
+  let drawing = false;
+  const draw = async () => {
+    const checkout = await checkoutOf(root, undefined, exec);
+    if (!checkout || checkout.stamp === drawn) {
       return;
     }
-    drawn = sha;
-    recordQuality({ root, sha, exec, now }).catch((error) => {
-      process.stderr.write(`quality record at ${sha.slice(0, 8)}: ${error.message}
-`);
-    });
+    drawn = checkout.stamp;
+    await recordQuality({ root, exec, now, checkout });
+  };
+  const redraw = () => {
+    if (drawing) {
+      return;
+    }
+    drawing = true;
+    draw()
+      .catch((error) => {
+        process.stderr.write(`quality record of the checkout: ${error.message}\n`);
+      })
+      .finally(() => {
+        drawing = false;
+      });
   };
   const tick = (again) => {
-    draw();
+    redraw();
     const { mode, ignoredLocal } = gatesMode(root);
     if (ignoredLocal) {
       warnIgnoredLocal();

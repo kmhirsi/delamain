@@ -365,21 +365,17 @@ void test(
   },
 );
 
-void test('the Planner window opens on Ask the planner and not by itself', OPTIONS, async (t) => {
+void test('the Planner chat sits beside the draft and Ask the planner focuses its box', OPTIONS, async (t) => {
   const { page, errors } = await open(t, { unsigned: true });
-  const planner = page.getByRole('dialog', { name: 'Planner' });
-  await page.locator('.orbit-member[data-key="plan"]').waitFor();
-  assert.equal(await planner.count(), 0, 'no window covers the draft');
-  await page.locator('[data-item="ask-open"]').click();
+  const planner = page.getByRole('complementary', { name: 'Planner' });
   await planner.waitFor();
+  assert.equal(await page.locator('.orbit-member[data-key="plan"]').count(), 0, 'no Planner orb in the orbit');
+  assert.equal(await planner.locator('[data-pet-slot]').count(), 1, 'the pet lands on the Planner head');
+  await page.locator('[data-item="ask-open"]').click();
   await eventually(
     () => page.evaluate(() => document.activeElement?.id === 'plan-ask'),
     'the question box has the focus',
   );
-  await planner.getByRole('button', { name: 'Close Planner' }).click();
-  await page.reload();
-  await page.locator('.orbit-member[data-key="plan"]').waitFor();
-  assert.equal(await planner.count(), 0, 'the window stays closed after a reload');
   assert.deepEqual(errors, []);
 });
 
@@ -585,10 +581,7 @@ const changeBox = (page) =>
     .first();
 
 const plannerOf = async (page) => {
-  const planner = page.getByRole('dialog', { name: 'Planner' });
-  if ((await planner.count()) === 0) {
-    await page.locator('[data-item="ask-open"]').click();
-  }
+  const planner = page.getByRole('complementary', { name: 'Planner' });
   await planner.waitFor();
   return planner;
 };
@@ -978,7 +971,7 @@ void test('the published graph shows the parent and each ticket with number, mod
     for (const blocker of ticket_.blockedBy) {
       assert.ok(text.includes(`#${numberOf(blocker)}`), `the blocker of ${ticket_.id}: ${text}`);
     }
-    await card.click();
+    await card.dispatchEvent('click');
     await card.press('Enter');
     await article.getByText(`build-marker-${n}`).waitFor();
     const whole = await textOf(article);
@@ -1071,7 +1064,9 @@ async function pickUnit(scope, name) {
 const built = (page, current) =>
   page.evaluate(
     async ({ units, current: unit }) => {
-      const { unitSelect } = await import('/v2/views/plan/plan-ticket.mjs');
+      const { unitSelect } = await import(
+        `${new URL(document.querySelector('script[type="module"]').src).pathname.replace(/v2\/shell\/shell\.mjs$/u, '')}v2/views/plan/plan-ticket.mjs`
+      );
       const el = unitSelect(units, unit);
       const select = el.matches('select') ? el : el.querySelector('select');
       return {

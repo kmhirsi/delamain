@@ -14,6 +14,7 @@ let holds = 0;
 const mainSwarmDir = (cwd) => swarmDir(path.dirname(commonDir(cwd)));
 
 export const MAX_SLOTS = 16;
+export const maxTestFiles = () => availableParallelism() * 2;
 
 const valid = (n) => Number.isInteger(n) && n >= 1 && n <= MAX_SLOTS;
 
@@ -37,7 +38,7 @@ export function testSlots(root, read = readJson) {
     out.gates = file.gates;
   }
   const files = file?.files;
-  if (Number.isInteger(files) && files >= 1 && files <= availableParallelism()) {
+  if (Number.isInteger(files) && files >= 1 && files <= maxTestFiles()) {
     out.files = files;
   }
   return out;

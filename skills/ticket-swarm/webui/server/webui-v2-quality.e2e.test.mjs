@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { checkoutOf } from '../../health/architecture/checkout.mjs';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 import { startServer } from './webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
@@ -41,13 +42,15 @@ const SKIP = HAS_PLAYWRIGHT
   : 'playwright-core not installed';
 const OPTIONS = { timeout: 60e3, skip: SKIP };
 
-before(() => {
+before(async () => {
   if (SKIP) return;
   repo = makeArchitectureRepo();
   cpSync(FIXTURE, repo.root, { recursive: true });
-  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo.root, encoding: 'utf8' }).trim();
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo.root, encoding: 'utf8' }).trim();
+  const checkout = await checkoutOf(repo.root, head);
   const record = {
-    sha,
+    sha: checkout.stamp,
+    head,
     at: '2026-05-15T10:00:00.000Z',
     grade: 'D',
     ratio: 0.31,

@@ -3,7 +3,7 @@ import { blockers, lensesIn, mockupsLeft, unread } from './plan-lenses.mjs';
 import { askedOf, changeLine, diffLines, historyStage, questionTurns } from './plan-history.mjs';
 import { asking, changeTarget, label, thinking, ticketName } from './plan-session.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
-import { askForm, glyph, mark, nextThings, partsOf, subRows } from './plan-rail.mjs';
+import { glyph, mark, nextThings, partsOf, subRows } from './plan-rail.mjs';
 import { frameHead, frameTabs, mainAction, shortName, TAB_NAME } from './plan-shell.mjs';
 import { specWork } from './plan-spec.mjs';
 import { ticketsWork } from './plan-tickets.mjs';
@@ -11,6 +11,16 @@ import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
 import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { optionsPanel } from './plan-takes-view.mjs';
 import { mockupOf, screenBlock, uiFocus } from './plan-ui.mjs';
+import {
+  sayBlock,
+  sendButton,
+  sendOnEnter,
+  talkComposer,
+  talkHead,
+  talkInput,
+  workingLine,
+  youBubble,
+} from '../../shell/talk.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -191,28 +201,22 @@ const yourTurn = ({ about, text }) =>
   h(
     'li',
     { class: 'pf-turn pf-yours', 'data-item': 'your-turn' },
-    h(
-      'span',
-      { class: 'pf-who' },
-      'You',
-      about ? h('span', { class: 'chip pf-about', 'data-tone': 'blue' }, `@ ${about}`) : null,
-    ),
-    h('span', { class: 'pf-what' }, text),
+    about ? h('span', { class: 'chip pf-about', 'data-tone': 'blue' }, `@ ${about}`) : null,
+    youBubble({ text }),
   );
+
+const busyIn = (session, fx, part) =>
+  LENS.has(part) ? session.impactRunning || fx.impacting : WHOLE.has(part) && (thinking(session) || fx.sending);
 
 function workingTurns(session, fx, part) {
   const sent = fx.sent?.part === part ? fx.sent : null;
-  const busy = LENS.has(part)
-    ? session.impactRunning || fx.impacting
-    : WHOLE.has(part) && (thinking(session) || fx.sending);
-  return busy || sent
+  return busyIn(session, fx, part) || sent
     ? [
         sent ? yourTurn(sent) : null,
         h(
           'li',
           { class: 'pf-turn', 'data-item': 'planner-working' },
-          h('span', { class: 'pf-who' }, 'Planner'),
-          h('span', { class: 'pf-what pf-working' }, 'Reading the code and working on it…'),
+          workingLine('Reading the code and working on it…', session.model),
         ),
       ].filter(Boolean)
     : [];
@@ -229,7 +233,7 @@ function plannerTurn(fx, r, says) {
     'li',
     { class: 'pf-turn', 'data-rev': String(r.n) },
     h('span', { class: 'pf-who' }, r.by === 'you' ? 'You' : r.by === 'designer' ? 'Designer' : 'Planner'),
-    h('span', { class: 'pf-what' }, says),
+    sayBlock(says),
     h(
       'span',
       { class: 'pf-rcpt' },
@@ -351,6 +355,9 @@ function designerTurn(mockup, c, newest = false) {
   );
 }
 
+const turnList = (props, ...turns) =>
+  h('ol', { class: 'talk-log pf-turns', role: 'log', 'aria-live': 'polite', ...props }, ...turns);
+
 function dockTurns(session, fx, part) {
   if (part === 'history') {
     const asked = questionTurns(session, { asked: fx.asked });
@@ -362,7 +369,7 @@ function dockTurns(session, fx, part) {
         h('b', {}, 'History'),
         h('span', {}, ' with the planner · a question here reads the plan: it changes nothing and does not restore'),
       ),
-      asked.length > 0 ? h('ol', { class: 'pf-turns pf-last', 'data-item': 'questions' }, ...asked) : null,
+      asked.length > 0 ? turnList({ 'data-item': 'questions' }, ...asked) : null,
     ];
   }
   if (talksWith(part, fx) === 'designer') {
@@ -384,9 +391,8 @@ function dockTurns(session, fx, part) {
         ),
       ),
       turns.length > 0
-        ? h(
-            'ol',
-            { class: 'pf-turns pf-last pf-designer' },
+        ? turnList(
+            { 'data-who': 'designer' },
             ...turns.slice(-2).map((c) => designerTurn(mockupOf(session, fx.selected), c, c === turns.at(-1))),
           )
         : null,
@@ -406,19 +412,45 @@ function dockTurns(session, fx, part) {
         ? button('read-thread', () => fx.historyOpen?.(), { class: 'ghost pf-link' }, 'Read the thread')
         : null,
     ),
-    last.length + working.length > 0
-      ? h('ol', { class: 'pf-turns pf-last' }, ...last.flatMap((r) => receipt(fx, r)), ...working)
-      : null,
+    last.length + working.length > 0 ? turnList({}, ...last.flatMap((r) => receipt(fx, r)), ...working) : null,
   ];
 }
 
-function dock(session, fx, part) {
-  const scope = askScope(session, part, fx);
-  const input = h('textarea', {
+function optionsButton(fx, takes, open) {
+  return button(
+    'options',
+    () => fx.optionsTo?.(open ? null : takes.screen.id),
+    {
+      class: 'pf-act',
+      'aria-expanded': String(Boolean(open)),
+      disabled: fx.sending || takes.mockup.running ? true : null,
+      title: takes.mockup.running ? 'Options waits until the designer is done' : 'Ask for other takes of this screen',
+    },
+    glyph('takes'),
+    'Options',
+  );
+}
+
+function scopeChip(fx, part, scope) {
+  return h(
+    'span',
+    { class: 'chip pf-scope', 'data-tone': 'blue', title: scope.scope },
+    h('span', {}, `@ ${scope.scope}`),
+    scope.aimed
+      ? button(
+          'unaim',
+          () => fx.unaim?.(part),
+          { title: 'Ask about the whole part', 'aria-label': 'Ask about the whole part' },
+          '×',
+        )
+      : null,
+  );
+}
+
+function askInput(fx, scope) {
+  const input = talkInput({
     id: 'plan-ask',
     'data-item': 'ask',
-    rows: 3,
-    maxlength: 8000,
     'aria-label': `${scope.send}: ${scope.scope}`,
     placeholder: scope.placeholder,
   });
@@ -426,63 +458,53 @@ function dock(session, fx, part) {
   input.addEventListener('input', () => {
     fx.askType?.(input.value);
   });
+  return input;
+}
+
+function askSend(fx, scope) {
+  const send = sendButton({ type: 'submit', label: scope.send });
+  send.setAttribute('data-item', 'ask-send');
+  if (fx.sending || scope.busy) {
+    send.setAttribute('disabled', '');
+  }
+  return send;
+}
+
+function dock(session, fx, part, card) {
+  const scope = askScope(session, part, fx);
+  const input = askInput(fx, scope);
   const at = part === 'ui' ? fx.uiAt : null;
   const takes = at?.screen && at.kind === 'screens' && at.shown > 0 ? at : null;
   const optionsOpen = takes && fx.options?.screen === takes.screen.id;
-  const options = takes
-    ? button(
-        'options',
-        () => fx.optionsTo?.(optionsOpen ? null : takes.screen.id),
-        {
-          class: 'pf-act',
-          'aria-expanded': String(Boolean(optionsOpen)),
-          disabled: fx.sending || takes.mockup.running ? true : null,
-          title: takes.mockup.running
-            ? 'Options waits until the designer is done'
-            : 'Ask for other takes of this screen',
-        },
-        glyph('takes'),
-        'Options',
-      )
-    : null;
-  const form = askForm(
-    'pf-ask pf-ask-tall',
-    () => fx.askSend?.(part, part === 'history' ? fx.histRev : fx.aims?.[part] ? null : fx.selected, fx.from),
-    h(
-      'span',
-      { class: 'chip pf-scope', 'data-tone': 'blue', title: scope.scope },
-      h('span', {}, `@ ${scope.scope}`),
-      scope.aimed
-        ? button(
-            'unaim',
-            () => fx.unaim?.(part),
-            { title: 'Ask about the whole part', 'aria-label': 'Ask about the whole part' },
-            '×',
-          )
-        : null,
-    ),
+  const form = talkComposer({
+    tag: 'form',
     input,
-    options,
-    h(
-      'button',
-      {
-        type: 'submit',
-        class: 'primary',
-        'data-item': 'ask-send',
-        disabled: fx.sending || scope.busy ? true : null,
-      },
-      glyph('send'),
-      scope.send,
-    ),
-  );
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-      e.preventDefault();
-      form.requestSubmit();
-    }
+    send: askSend(fx, scope),
+    before: scopeChip(fx, part, scope),
+    foot: takes ? optionsButton(fx, takes, optionsOpen) : null,
+    props: { class: 'talk-compose pf-compose' },
   });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    fx.askSend?.(part, part === 'history' ? fx.histRev : fx.aims?.[part] ? null : fx.selected, fx.from);
+  });
+  sendOnEnter(input, () => form.requestSubmit());
   const pop = optionsOpen && !takes.mockup.running ? optionsPanel(session, fx, takes) : null;
-  return h('footer', { class: 'pf-dock', 'data-part': part }, ...dockTurns(session, fx, part), pop, form);
+  const head = talkHead({
+    role: talksWith(part, fx) === 'designer' ? 'Designer' : 'Planner',
+    model: session.model,
+    working: Boolean(busyIn(session, fx, part)),
+    slot: true,
+  });
+  return h(
+    'aside',
+    { class: 'pf-dock', 'data-part': part, 'aria-label': 'Planner' },
+    head,
+    card,
+    ...dockTurns(session, fx, part),
+    pop,
+    form,
+  );
 }
 
 function framing(session, given) {
@@ -534,7 +556,8 @@ function quickCard(session, fx) {
 
 export function planDock(session, given = {}) {
   const { part, fx } = framing(session, given);
-  return { el: dock(session, fx, part), card: quickCard(session, fx) };
+  const card = quickCard(session, fx);
+  return { el: dock(session, fx, part, card), card };
 }
 
 function notice(session, fx, lens) {
