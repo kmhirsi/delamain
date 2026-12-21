@@ -22,12 +22,12 @@ import {
 } from './orbit-model.mjs';
 import { clampBox } from './pet-model.mjs';
 import { modelsOf } from './provider-mark.mjs';
+import { talkHead } from './talk.mjs';
 import { lookOf } from '../views/feature/node.mjs';
 import { orchPanel, orchStatus } from '../views/inspector/orch-tab.mjs';
 
 const KEY = 'webui.pet.';
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
-const PLAN = 'plan';
 const SPRING = 'cubic-bezier(0.22, 1.25, 0.36, 1)';
 
 function read(name, fallback, store = localStorage) {
@@ -62,7 +62,6 @@ const state = {
   peek: null,
   later: new Set(read('later', [], sessionStorage)),
   answered: new Set(),
-  planner: null,
   swing: 0,
   laps: new Map(),
   last: 0,
@@ -86,7 +85,6 @@ foldEl.addEventListener('click', () => {
 const root = h('div', { class: 'orbit', id: 'orbit' }, panes, ring, foldEl, peekEl);
 const orbs = new Map();
 
-const keyOf = (key) => (key === PLAN ? PLAN : Number(key));
 const familyOf = (parent) => state.families.find((f) => f.parent === parent) ?? null;
 const ringOn = () => state.shown && Boolean(state.pet);
 const pending = (f) => f.asks.filter((a) => !state.answered.has(a.id));
@@ -155,22 +153,7 @@ function familyNode(f) {
   ];
 }
 
-function plannerNode(p) {
-  const face = orb({ model: 'opus', role: 'agent', size: 26, idle: true, pattern: 'listening' });
-  return [
-    orbButton(PLAN, `Planner: ${p.title}. Open the chat`, face, () => toggleWindow(PLAN)),
-    h('span', { class: 'orbit-label' }, h('b', {}, 'Planner')),
-  ];
-}
-
-function members() {
-  const list = state.families.map((f) => ({ key: f.parent, stamp: f, node: () => familyNode(f) }));
-  if (state.planner) {
-    const p = state.planner;
-    list.unshift({ key: PLAN, stamp: { title: p.title }, node: () => plannerNode(p) });
-  }
-  return list;
-}
+const members = () => state.families.map((f) => ({ key: f.parent, stamp: f, node: () => familyNode(f) }));
 
 function drawRing() {
   const list = members();
@@ -193,7 +176,7 @@ function drawRing() {
       el.replaceChildren(...m.node());
     }
     ring.append(el);
-    const f = m.key === PLAN ? null : familyOf(m.key);
+    const f = familyOf(m.key);
     const badge = el.querySelector('.orbit-badge');
     if (badge) {
       badge.hidden = !f || pending(f).length === 0;
@@ -283,7 +266,7 @@ function tick(now) {
     moveRing();
   }
   for (const [key, el] of orbs) {
-    if (key !== PLAN && !crewHeld(key, el)) {
+    if (!crewHeld(key, el)) {
       state.laps.set(key, (state.laps.get(key) ?? 0) + dt);
       turnCrew(key, el);
     }
@@ -305,9 +288,7 @@ calm.addEventListener('change', () => {
   state.laps.clear();
   placeRing();
   for (const [key, el] of orbs) {
-    if (key !== PLAN) {
-      turnCrew(key, el);
-    }
+    turnCrew(key, el);
   }
 });
 
@@ -373,37 +354,33 @@ function chip(agent) {
 }
 
 function headOf(win) {
-  if (win.key === PLAN) {
-    const p = state.planner;
-    return [
-      orb({ model: 'opus', role: 'agent', size: 20, idle: true, pattern: 'listening' }),
-      h('span', { class: 'orbit-win-title' }, h('b', {}, 'Planner'), h('small', {}, p?.title ?? '')),
-    ];
-  }
   const f = familyOf(win.key);
-  const models = modelsOf(state.model, `p${win.key}`);
-  const face = orchOrb(f ?? { state: 'idle', model: null }, { models, size: 20 });
   const status = orchStatus(win.key, state.model)?.label ?? (f ? STATUS[f.state] : null);
   const sub = [f?.title, status ?? 'Not running', f ? money(f.costUsd) : null].filter(Boolean).join(' · ');
-  return [face, h('span', { class: 'orbit-win-title' }, h('b', {}, `Orchestrator #${win.key}`), h('small', {}, sub))];
+  const head = talkHead({
+    role: `Orchestrator #${win.key}`,
+    model: f?.model,
+    working: f?.state === 'turn',
+    acts: win.close,
+    props: { class: 'talk-head orbit-win-top' },
+  });
+  return [head, h('small', { class: 'orbit-win-sub' }, sub)];
 }
 
 function drawWindow(win) {
-  const crew = win.key === PLAN ? [] : (familyOf(win.key)?.crew ?? []);
+  const crew = familyOf(win.key)?.crew ?? [];
   const stamp = JSON.stringify([
-    win.key === PLAN ? state.planner?.title : familyOf(win.key),
-    win.key === PLAN ? null : orchStatus(win.key, state.model)?.id,
+    familyOf(win.key),
+    orchStatus(win.key, state.model)?.id,
     crew.map((c) => [c.key, c.amber]),
   ]);
   if (win.head.dataset.stamp !== stamp) {
     win.head.dataset.stamp = stamp;
-    win.top.replaceChildren(...headOf(win), win.close);
     win.crew.replaceChildren(...crew.map(chip));
     win.crew.hidden = crew.length === 0;
+    win.head.replaceChildren(...headOf(win), win.crew);
   }
-  if (win.key === PLAN) {
-    fillPlanner(win);
-  } else if (state.model) {
+  if (state.model) {
     const panel = orchPanel(win.key, state.model, state.nav?.post, state.nav);
     if (panel.parentNode !== win.body) {
       win.body.replaceChildren(panel);
@@ -411,46 +388,11 @@ function drawWindow(win) {
   }
 }
 
-function fillPlanner(win) {
-  const p = state.planner;
-  const parts = p ? [p.card, p.el].filter(Boolean) : [];
-  if (parts.every((el, i) => win.body.children[i] === el) && win.body.children.length === parts.length) {
-    return;
-  }
-  const active = document.activeElement;
-  const mark = win.body.contains(active) ? active.dataset?.item : null;
-  const at = mark && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
-  const before = win.body.querySelector('.pf-turns');
-  const was = before ? { top: before.scrollTop, last: before.lastElementChild?.textContent } : null;
-  win.body.replaceChildren(...parts);
-  const turns = win.body.querySelector('.pf-turns');
-  const last = turns?.lastElementChild;
-  if (last) {
-    const toNewest = () => {
-      turns.scrollTop += last.getBoundingClientRect().top - turns.getBoundingClientRect().top;
-    };
-    if (was?.last === last.textContent) {
-      turns.scrollTop = was.top;
-    } else {
-      toNewest();
-      requestAnimationFrame(toNewest);
-    }
-  }
-  const again = mark ? win.body.querySelector(`[data-item="${CSS.escape(mark)}"]`) : null;
-  if (again) {
-    again.focus({ preventScroll: true });
-    if (at && 'setSelectionRange' in again) {
-      again.setSelectionRange(...at);
-    }
-  }
-}
-
 function buildWindow(key, saved = null) {
-  const label = key === PLAN ? 'Planner' : `Orchestrator #${key}`;
+  const label = `Orchestrator #${key}`;
   const close = h('button', { type: 'button', class: 'ghost orbit-close', 'aria-label': `Close ${label}` }, '×');
-  const top = h('div', { class: 'orbit-win-top' });
   const crew = h('div', { class: 'orbit-crew', hidden: true });
-  const head = h('header', { class: 'orbit-win-head' }, top, crew);
+  const head = h('div', { class: 'orbit-win-head' }, crew);
   const body = h('div', { class: 'orbit-win-body', 'data-scroll': '' });
   const el = h(
     'section',
@@ -463,7 +405,6 @@ function buildWindow(key, saved = null) {
     key,
     el,
     head,
-    top,
     crew,
     body,
     close,
@@ -527,7 +468,7 @@ function openWindow(key, { saved = null, focus = true } = {}) {
     grow(win);
   }
   if (focus) {
-    win.el.querySelector('#plan-ask, textarea')?.focus({ preventScroll: true });
+    win.el.querySelector('textarea')?.focus({ preventScroll: true });
   }
   closePeek();
   saveWindows();
@@ -699,13 +640,7 @@ function nextAsk() {
 function draw() {
   drawRing();
   for (const win of state.windows.values()) {
-    if (win.key === PLAN && !state.planner) {
-      continue;
-    }
     drawWindow(win);
-  }
-  for (const win of state.windows.values()) {
-    win.el.hidden = win.key === PLAN && !state.planner;
   }
   if (state.peek && !ringOn()) {
     peekEl.hidden = true;
@@ -737,9 +672,6 @@ export function orbitUpdate(model, nav) {
     }
   }
   state.families = familiesOf(model, lookOf);
-  if (nav?.view !== 'plan' && state.planner) {
-    state.planner = null;
-  }
   draw();
 }
 
@@ -765,20 +697,7 @@ export function orbitRoute() {
   return true;
 }
 
-export const planner = {
-  set(entry) {
-    const had = Boolean(state.planner);
-    state.planner = entry;
-    if (entry || had) {
-      draw();
-    }
-  },
-  open() {
-    if (state.planner) {
-      openWindow(PLAN, { focus: false });
-    }
-  },
-};
+export const planner = { set() {}, open() {} };
 
 addEventListener('orch-window', (e) => openOrchWindow(e.detail));
 addEventListener('resize', () => placeAll());
@@ -789,8 +708,8 @@ addEventListener('pointerdown', (e) => {
 });
 document.body.append(root);
 for (const saved of read('windows', [])) {
-  const key = keyOf(saved.key);
-  if (key && key !== PLAN) {
+  const key = Number(saved.key);
+  if (key) {
     openWindow(key, { saved, focus: false });
   }
 }

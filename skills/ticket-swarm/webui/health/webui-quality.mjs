@@ -25,12 +25,13 @@ function parse(text) {
   const bySha = new Map();
   for (const record of text.split('\n').map((line) => recordOf(line))) {
     if (record) {
-      bySha.delete(record.sha);
-      bySha.set(record.sha, record);
+      const key = record.head ?? record.sha;
+      bySha.delete(key);
+      bySha.set(key, record);
     }
   }
   return [...bySha.values()].map((record) => {
-    const { sha, at, grade, ratio, coverageGrade, coverageSha, coverageAt, coverageNote, architecture } = record;
+    const { sha, head, at, grade, ratio, coverageGrade, coverageSha, coverageAt, coverageNote, architecture } = record;
     const point = {
       sha,
       at,
@@ -41,6 +42,7 @@ function parse(text) {
     };
     return Object.assign(
       point,
+      head && { head },
       coverageSha && { coverageSha, coverageAt },
       coverageNote && { coverageNote },
       architecture && { architecture },

@@ -3,14 +3,12 @@ import { draggable, place, resized } from './drag.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { orb } from './marks.mjs';
 import { orbitAt } from './orbit.mjs';
-import { renderMarkdown } from './markdown.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
   EFFORT_OPTIONS,
   MODEL_OPTIONS,
   MODE_OPTIONS,
   PANEL,
-  STEP_WORDS,
   attachOf,
   boxBeside,
   cacheLine,
@@ -32,12 +30,23 @@ import {
   whenText,
 } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
+import {
+  fillLog,
+  noteLine,
+  sayBlock,
+  sendButton,
+  talkComposer,
+  talkInput,
+  talkItem,
+  talkLog,
+  workingLine,
+  youBubble,
+} from './talk.mjs';
 
 const KEY = 'webui.pet.';
 const DEFAULTS = { model: 'sonnet', effort: 'medium', mode: 'default' };
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const DOCK_ZONE = 24;
-const ANSWERED = { yes: 'Allowed', always: 'Allowed for this chat', no: 'Refused', gone: 'Not answered' };
 const TAG_ICONS = { view: 'eye', files: 'file', picture: 'browser' };
 
 function read(name, fallback) {
@@ -184,9 +193,9 @@ const head = h(
 );
 const historyEl = h('nav', { class: 'pet-history', 'aria-label': 'Past chats', hidden: true });
 const metersEl = h('div', { class: 'pet-meters', hidden: true });
-const log = h('div', { class: 'pet-log', role: 'log', 'aria-live': 'polite' });
-const input = h('textarea', { class: 'pet-input', rows: 1, 'aria-label': 'Message the agent' });
-const go = button('Send', '↑', () => (busy() ? stop() : submit()), { cls: 'pet-send primary' });
+const log = talkLog();
+const input = talkInput({ 'aria-label': 'Message the agent', maxlength: null });
+const go = sendButton({ onSend: () => void submit(), onStop: () => void stop() });
 const modelPick = picker(MODEL_OPTIONS, 'Model', (v) => pick('model', v));
 const effortPick = picker(EFFORT_OPTIONS, 'Effort', (v) => pick('effort', v));
 const modePick = picker(MODE_OPTIONS, 'Permissions', (v) => pick('mode', v));
@@ -216,13 +225,10 @@ const pie = button(
 const planEl = h('span', { class: 'pet-stat' });
 const cacheEl = h('span', { class: 'pet-stat pet-cache' }, icon('clock'), h('span', {}));
 const costEl = h('span', { class: 'pet-stat', title: 'This chat so far, at API prices' });
-const compose = h(
-  'div',
-  { class: 'pet-compose' },
-  h('div', { class: 'pet-compose-box' }, input, go),
-  h(
-    'div',
-    { class: 'pet-compose-foot' },
+const compose = talkComposer({
+  input,
+  send: go,
+  foot: [
     h(
       'span',
       { class: 'provider-tag', 'data-provider': 'claude', title: 'Claude Code, on your plan' },
@@ -232,9 +238,9 @@ const compose = h(
     modelPick,
     effortPick,
     modePick,
-  ),
-  h('div', { class: 'pet-stats' }, pie, planEl, cacheEl, costEl),
-);
+  ],
+});
+compose.append(h('div', { class: 'pet-stats' }, pie, planEl, cacheEl, costEl));
 const panel = h(
   'section',
   { class: 'pet-panel', role: 'dialog', 'aria-label': 'Agent', hidden: true },
@@ -437,7 +443,7 @@ panel.addEventListener('keydown', (e) => {
 function placeOrb() {
   place(orbEl, { x: state.orbAt.x, y: state.orbAt.y });
   status.dataset.side = state.orbAt.x + 32 > innerWidth / 2 ? 'left' : 'right';
-  orbitAt(state.orbAt, !isInline() && !showing());
+  orbitAt(state.orbAt, !flight.housed && !showing());
 }
 
 function adopt(home) {
@@ -460,9 +466,142 @@ function placePanel() {
   place(panel, { x: box.x, y: box.y, w: box.w, h: box.h });
 }
 
+const flight = { housed: false, spot: null, rect: null, anim: null, token: 0, wait: 0, release: false };
+const FLIGHT_MS = 480;
+const HANDOFF_MS = 200;
+
+function slotFace() {
+  return document.querySelector('#view [data-pet-slot] .talk-face');
+}
+
+function rectOf(spot) {
+  const r = spot?.isConnected ? spot.getBoundingClientRect() : null;
+  if (!r || r.width <= 0) {
+    return null;
+  }
+  const top = spot.closest('#view > *');
+  if (!top?.getAnimations().length) {
+    return r;
+  }
+  const [x = 0, y = 0] = getComputedStyle(top)
+    .translate.split(' ')
+    .map((v) => Number.parseFloat(v) || 0);
+  return new DOMRect(r.left - x, r.top - y, r.width, r.height);
+}
+
+function pose(rect) {
+  const here = orbCenter();
+  return { x: rect.left + rect.width / 2 - here.x, y: rect.top + rect.height / 2 - here.y, scale: rect.width / 64 };
+}
+
+const frameOf = (p) => ({ translate: `${Math.round(p.x)}px ${Math.round(p.y)}px`, scale: String(p.scale) });
+
+function fly(from, to, done) {
+  flight.anim?.cancel();
+  const token = ++flight.token;
+  const lift = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 48, scale: (from.scale + to.scale) / 2 };
+  flight.anim = orbEl.animate([frameOf(from), { ...frameOf(lift), offset: 0.5 }, frameOf(to)], {
+    duration: FLIGHT_MS,
+    easing: 'cubic-bezier(0.45, 0, 0.2, 1)',
+  });
+  void flight.anim.finished.then(
+    () => {
+      if (token === flight.token) {
+        flight.anim = null;
+        done();
+      }
+    },
+    () => false,
+  );
+}
+
+function grounded() {
+  flight.anim?.cancel();
+  flight.anim = null;
+  flight.token += 1;
+}
+
+const ORB_POSE = { x: 0, y: 0, scale: 1 };
+
+function land(spot) {
+  flight.spot = spot;
+  flight.rect = rectOf(spot);
+  if (!flight.rect || calm.matches || orbEl.hidden) {
+    grounded();
+    return;
+  }
+  spot.toggleAttribute('data-pet-landing', true);
+  fly(ORB_POSE, pose(flight.rect), arrived);
+}
+
+function arrived() {
+  flight.spot?.removeAttribute('data-pet-landing');
+  layout();
+}
+
+const near = (a, b) => Math.abs(a.left - b.left) < 8 && Math.abs(a.top - b.top) < 8 && Math.abs(a.width - b.width) < 4;
+
+function hop(spot) {
+  const from = flight.rect ?? rectOf(flight.spot);
+  const to = rectOf(spot);
+  const landing = Boolean(flight.anim) && Boolean(flight.spot?.hasAttribute('data-pet-landing'));
+  flight.spot?.removeAttribute('data-pet-landing');
+  flight.spot = spot;
+  flight.rect = to ?? from;
+  if (from && to && near(from, to)) {
+    spot.toggleAttribute('data-pet-landing', landing);
+    return;
+  }
+  if (!from || !to || calm.matches) {
+    grounded();
+    return;
+  }
+  spot.toggleAttribute('data-pet-landing', true);
+  fly(pose(from), pose(to), arrived);
+}
+
+function launch() {
+  const from = flight.rect ?? rectOf(flight.spot);
+  flight.spot?.removeAttribute('data-pet-landing');
+  flight.spot = null;
+  if (!from || calm.matches) {
+    grounded();
+    return;
+  }
+  fly(pose(from), ORB_POSE, () => false);
+}
+
+function house(spot) {
+  if (spot) {
+    clearTimeout(flight.wait);
+    flight.wait = 0;
+    flight.release = false;
+    if (!flight.housed) {
+      flight.housed = true;
+      land(spot);
+    } else if (spot !== flight.spot) {
+      hop(spot);
+    }
+  } else if (flight.housed && flight.release) {
+    flight.release = false;
+    flight.housed = false;
+    launch();
+  } else if (flight.housed && !flight.wait) {
+    flight.wait = setTimeout(() => {
+      flight.wait = 0;
+      flight.release = true;
+      layout();
+    }, HANDOFF_MS);
+  }
+}
+
 function layout() {
+  if (flight.housed && !flight.anim) {
+    flight.rect = rectOf(flight.spot) ?? flight.rect;
+  }
   const inline = isInline();
   const greet = meeting();
+  const slot = inline ? null : slotFace();
   const home = inline ? state.host : root;
   if (panel.parentNode !== home) {
     adopt(home);
@@ -473,12 +612,14 @@ function layout() {
     meetEl.remove();
   }
   panel.toggleAttribute('data-inline', inline);
-  const floating = !inline && showing();
+  const waiting = flight.housed && !flight.release && !inline && !slot;
+  const floating = !inline && !slot && !waiting && showing();
   const docked = floating && state.docked && canDock();
   panel.hidden = inline ? greet : !floating;
   panel.toggleAttribute('data-docked', docked);
   document.documentElement.toggleAttribute('data-pet-docked', docked);
-  orbEl.hidden = inline || docked;
+  house(inline ? (greet ? meetOrb : headFace) : slot);
+  orbEl.hidden = (flight.housed && !flight.anim) || docked;
   orbEl.setAttribute('aria-expanded', String(floating));
   dockBtn.hidden = inline || !canDock();
   closeBtn.hidden = inline;
@@ -572,7 +713,7 @@ function fold() {
   );
 }
 
-function toggle(open = !state.open) {
+function toggle(open = !state.open, { focus = true } = {}) {
   const was = showing() && !isInline();
   const animate = !isInline() && !state.docked && !calm.matches;
   state.open = open;
@@ -592,7 +733,7 @@ function toggle(open = !state.open) {
       grow();
     }
     input.focus({ preventScroll: true });
-  } else {
+  } else if (focus) {
     orbEl.focus();
   }
 }
@@ -757,139 +898,19 @@ function drawStats(now = Date.now()) {
   cacheEl.title = cache?.title ?? '';
   costEl.textContent = costText(meta?.cost);
   costEl.hidden = !costEl.textContent;
-  go.setAttribute('aria-label', busy() ? 'Stop' : 'Send');
-  go.title = busy() ? 'Stop (Esc)' : 'Send (Enter)';
-  go.textContent = busy() ? '■' : '↑';
-  go.className = busy() ? 'pet-send pet-stop' : 'pet-send primary';
+  go.setBusy(busy());
   go.disabled = state.sending;
   input.placeholder = busy() ? 'Working. Esc stops it.' : `Ask the agent about ${viewName(state.view)}`;
 }
 
-function workEl(item, key) {
-  const running = item.steps.some((step) => step.state === 'run');
-  const failed = item.steps.some((step) => step.state === 'fail');
-  const n = item.steps.length;
-  const el = h(
-    'details',
-    { class: 'pet-work', 'data-state': running ? 'run' : failed ? 'fail' : 'ok', open: state.openWork.has(key) },
-    h(
-      'summary',
-      {},
-      h('span', { class: 'pet-work-mark', 'aria-hidden': 'true' }),
-      h('span', { class: 'pet-work-title' }, item.title),
-      n > 1 ? h('span', { class: 'pet-work-count' }, `${n} steps`) : null,
-    ),
-    h(
-      'ul',
-      { class: 'pet-steps' },
-      ...item.steps.map((step) =>
-        h(
-          'li',
-          { 'data-state': step.state, title: step.state === 'fail' ? null : step.result || null },
-          h('span', {}, step.title),
-          STEP_WORDS[step.state] ? h('span', { class: 'pet-step-word' }, STEP_WORDS[step.state]) : null,
-          step.state === 'fail' && step.result ? h('p', { class: 'pet-step-result mono' }, step.result) : null,
-        ),
-      ),
-    ),
-  );
-  el.addEventListener('toggle', () => {
-    if (el.open) {
-      state.openWork.add(key);
-    } else {
-      state.openWork.delete(key);
-    }
-  });
-  return el;
-}
-
-function askEl(item) {
-  const what = item.title.replace(/^It wants to /u, '');
-  if (item.state !== 'open') {
-    return h(
-      'p',
-      { class: 'pet-answered', 'data-state': item.state },
-      `${ANSWERED[item.state] ?? 'Answered'}: ${what}`,
-    );
-  }
-  const answer = (choice) => () => void reply(item.id, choice);
-  return h(
-    'div',
-    { class: 'pet-ask', role: 'group', 'aria-label': 'The agent asks' },
-    h('strong', {}, item.title),
-    item.detail ? h('p', { class: 'mono' }, item.detail) : null,
-    h(
-      'div',
-      { class: 'pet-ask-row' },
-      button('Yes', 'Yes', answer('yes'), { cls: 'primary' }),
-      item.always
-        ? button('Yes, for this chat', 'Yes, for this chat', answer('always'), {
-            cls: '',
-            title: 'Allow this kind of step for the rest of this chat',
-          })
-        : null,
-      button('No', 'No', answer('no'), { cls: 'ghost' }),
-    ),
-  );
-}
-
-function shownEl(item) {
-  const target = String(item.view).replace(/^#/u, '');
-  return h(
-    'a',
-    { class: 'pet-shown', href: `#${target}` },
-    icon('external'),
-    h('span', {}, `Look at ${viewName(parseHash(`#${target}`).view)}`),
-    item.why ? h('span', { class: 'muted' }, item.why) : null,
-  );
-}
-
-function youEl(item) {
-  return h(
-    'div',
-    { class: 'pet-you' },
-    h('p', {}, item.text),
-    item.attach?.length
-      ? h(
-          'div',
-          { class: 'pet-tags' },
-          ...item.attach.map((a) =>
-            h('span', { class: 'pet-tag', title: a.label }, icon(TAG_ICONS[a.kind] ?? 'file'), h('span', {}, a.label)),
-          ),
-        )
-      : null,
-  );
-}
+const workingEl = (text) => workingLine(text, settingsNow().model);
 
 function itemEl(item, at) {
-  if (item.kind === 'you') {
-    return youEl(item);
-  }
-  if (item.kind === 'say') {
-    return h('div', { class: 'pet-say markdown' }, ...renderMarkdown(item.text ?? ''));
-  }
-  if (item.kind === 'work') {
-    return workEl(item, `${state.id}:${at}`);
-  }
-  if (item.kind === 'ask') {
-    return askEl(item);
-  }
-  if (item.kind === 'shown') {
-    return shownEl(item);
-  }
-  if (item.kind === 'note') {
-    return h('p', { class: 'pet-note', 'data-tone': item.tone, role: item.tone === 'bad' ? 'alert' : null }, item.text);
-  }
-  return null;
-}
-
-function workingEl(text) {
-  return h(
-    'div',
-    { class: 'pet-working' },
-    orb({ model: settingsNow().model, role: 'agent', size: 16, pattern: 'working' }),
-    h('span', {}, text),
-  );
+  return talkItem(item, {
+    key: `${state.id}:${at}`,
+    open: state.openWork,
+    onReply: (id, choice) => void reply(id, choice),
+  });
 }
 
 function liveEl() {
@@ -901,19 +922,19 @@ function liveEl() {
     return null;
   }
   if (meta.draft) {
-    return h('div', { class: 'pet-say markdown', 'data-draft': '' }, ...renderMarkdown(meta.draft));
+    return sayBlock(meta.draft, { draft: true });
   }
   return openAsk(state.thread) ? null : workingEl(orbStatus(state.thread));
 }
 
-const errorEl = (text) => h('p', { class: 'pet-note', 'data-tone': 'bad', role: 'alert' }, text);
+const errorEl = (text) => noteLine(text, 'bad');
 
-const emptyEl = () => h('div', { class: 'pet-empty' }, h('p', {}, hintOf(state.view)));
+const emptyEl = () => h('div', { class: 'talk-empty' }, h('p', {}, hintOf(state.view)));
 
 function logItems() {
   const shown = [
     ...(state.thread?.items ?? []).map(itemEl),
-    state.pending ? youEl({ text: state.pending }) : null,
+    state.pending ? youBubble({ text: state.pending }) : null,
     liveEl(),
     state.error ? errorEl(state.error) : null,
   ].filter(Boolean);
@@ -936,12 +957,9 @@ function drawLog() {
     return;
   }
   logKey = key;
-  const stick = logId !== state.id || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const stick = logId !== state.id;
   logId = state.id;
-  log.replaceChildren(...logItems());
-  if (stick) {
-    log.scrollTop = log.scrollHeight;
-  }
+  fillLog(log, logItems(), { stick });
 }
 
 function draw() {
@@ -1170,7 +1188,59 @@ export function petAsk(text) {
   void submit(text);
 }
 
+let slotFrame = 0;
+const slotWatch = new MutationObserver(() => {
+  slotFrame ||= requestAnimationFrame(() => {
+    slotFrame = 0;
+    if (!isInline() && slotFace() !== (flight.housed && !flight.wait ? flight.spot : null)) {
+      layout();
+    }
+  });
+});
+
+function watchSlots() {
+  const view = document.getElementById('view');
+  if (view) {
+    slotWatch.observe(view, { childList: true, subtree: true });
+  }
+}
+
+const IDLE_MS = 90e3;
+let lastInput = performance.now();
+
+const homeSpot = () => clampOrb({ x: innerWidth - 96, y: innerHeight - 120 }, viewport());
+
+function goHome() {
+  const idle = performance.now() - lastInput;
+  if (idle < IDLE_MS || motion.held || state.docked || isInline()) {
+    return;
+  }
+  if (showing() && !flight.housed) {
+    if (
+      idle >= 2 * IDLE_MS &&
+      !busy() &&
+      !state.sending &&
+      !input.value.trim() &&
+      !panel.contains(document.activeElement)
+    ) {
+      toggle(false, { focus: false });
+    }
+    return;
+  }
+  const home = homeSpot();
+  if (Math.hypot(home.x - state.orbAt.x, home.y - state.orbAt.y) < 2) {
+    return;
+  }
+  keep('orb', null);
+  moveOrb(home);
+}
+
+for (const type of ['pointerdown', 'keydown', 'wheel']) {
+  addEventListener(type, () => (lastInput = performance.now()), { capture: true, passive: true });
+}
+
 document.body.append(root);
+watchSlots();
 addEventListener('hashchange', onRoute);
 addEventListener('resize', () => {
   state.orbAt = clampOrb(state.orbAt, viewport());
@@ -1187,5 +1257,6 @@ setInterval(() => {
   drawMeters();
   drawStats();
 }, 15e3);
+setInterval(goHome, 5e3);
 draw();
 restartPoll();

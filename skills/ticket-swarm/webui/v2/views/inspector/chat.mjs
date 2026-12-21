@@ -1,6 +1,7 @@
 import { draw, parentProvider } from './chat-draw.mjs';
 import { stillSending, userCount } from './chat-pending.mjs';
 import { h } from '../../shell/dom.mjs';
+import { noteLine, sendButton, sendOnEnter, talkComposer, talkHead, talkInput, talkLog } from '../../shell/talk.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
 
 const kept = new Map();
@@ -58,7 +59,7 @@ function connect(chat) {
   source.addEventListener('message', (event) => takeModel(chat, JSON.parse(event.data)));
   source.addEventListener('chat', (event) => {
     chat.data = JSON.parse(event.data);
-    chat.pending = stillSending(chat.data.messages ?? [], chat.pending);
+    chat.pending = stillSending(chat.data?.messages ?? [], chat.pending);
     redraw(chat);
   });
 }
@@ -103,15 +104,10 @@ async function send(chat, post) {
 }
 
 function sendForm(chat, post) {
-  const box = h('textarea', { rows: 2, maxlength: 8000, placeholder: 'Message the orchestrator' });
-  const form = h('form', { class: 'chat-send' }, box, h('button', { type: 'submit' }, 'Send'));
+  const box = talkInput({ placeholder: 'Message the orchestrator' });
+  const form = talkComposer({ tag: 'form', input: box, send: sendButton({ type: 'submit' }) });
   box.addEventListener('input', () => drafts.set(memory(chat.parent).pick, box.value));
-  box.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      form.requestSubmit();
-    }
-  });
+  sendOnEnter(box, () => form.requestSubmit());
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     void send(chat, post);
@@ -223,8 +219,8 @@ function elements(chat, post) {
     ...startRow(chat, post),
     mode: modeSelect(post),
     ...autoMergeBox(post),
-    log: h('div', { class: 'chat-log', tabindex: '0', 'aria-label': 'Chat' }),
-    note: h('p', { class: 'chat-note', hidden: true }),
+    log: talkLog({ tabindex: '0', 'aria-label': 'Chat' }),
+    note: Object.assign(noteLine(''), { hidden: true }),
     ...sendForm(chat, post),
   };
 }
@@ -255,16 +251,10 @@ function build({ inspector, post, redraw: redrawView }, parent) {
   chat.el = h(
     'section',
     { class: 'chat', 'data-n': parent },
-    h(
-      'header',
-      {},
-      h('h2', {}, `Orchestrator of #${parent}`),
-      parts.tag,
-      parts.state,
-      parts.terminal,
-      parts.stop,
-      button('Close', close, { class: 'ghost' }),
-    ),
+    talkHead({
+      role: `Orchestrator of #${parent}`,
+      acts: [parts.tag, parts.state, parts.terminal, parts.stop, button('Close', close, { class: 'ghost' })],
+    }),
     h('div', { class: 'chat-bar' }, parts.pick, parts.mode, parts.autoMergeLabel, parts.turnOn, parts.turnOff),
     parts.start,
     parts.log,

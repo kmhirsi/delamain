@@ -51,23 +51,23 @@ export default {
         await scene('asking');
         await open(`plan/${SESSION}`);
       },
-      settle: '.pf-code-map > :not(.plan-note)',
+      settle: '.pf-dock',
       clip: true,
-      caption: 'The agent asks what it cannot decide alone, one question at a time, beside the map of the code.',
+      caption: 'The agent asks what it cannot decide alone, and the Planner chat keeps the question at hand.',
       anchors: {
-        card: '.focus-card',
-        accept: '[data-accept]',
+        card: '.pf-questions .question >> nth=0',
+        accept: '[data-accept] >> nth=0',
         tabs: '.focus-tabs [role="tablist"]',
-        split: '[data-item="split"]',
+        dock: 'aside.pf-dock',
       },
       notes: [
         { on: 'card', text: 'A question with its options. The agent says which it would pick.' },
         { on: 'accept', text: 'Y accepts the recommended answer.' },
         {
           on: 'tabs',
-          text: 'What to look at beside the question: the code, the journeys, the mocks, the UI, the spec.',
+          text: 'One tab per part of the plan: the questions, the code, the journeys, the UI, the spec and the tickets.',
         },
-        { on: 'split', text: 'Two tabs side by side.' },
+        { on: 'dock', text: 'The Planner chat: the open question, and a box to answer or to ask for a change.' },
       ],
     },
     {
@@ -75,17 +75,17 @@ export default {
       place: { id: 'other', name: 'Other answer', in: 'session' },
       action: 'presses Other and writes an answer of their own',
       trigger: '[data-item="other:default"]',
-      lands: '#plan-reply',
+      lands: '#plan-ask',
       go: async ({ tap, type }) => {
         await tap('[data-item="other:default"]');
-        await type('#plan-reply', 'Light, unless the device is dark');
+        await type('#plan-ask', 'Light, unless the device is dark');
       },
-      settle: '#plan-reply',
+      settle: '#plan-ask',
       clip: true,
       caption: 'None of the options fits: the owner answers in their own words.',
-      anchors: { other: '[data-item="other:default"]', reply: '#plan-reply' },
+      anchors: { other: '[data-item="other:default"]', reply: '#plan-ask' },
       notes: [
-        { on: 'other', text: 'Other opens the answer box on this question.' },
+        { on: 'other', text: 'Other puts the cursor in the Planner chat, on this question.' },
         { on: 'reply', text: 'Enter sends the answer to the agent, which asks again or settles the decision.' },
       ],
     },
@@ -95,7 +95,7 @@ export default {
       action: 'thinks again, accepts the recommended answers, and opens the Tickets step',
       trigger: '[data-accept]',
       go: async ({ page, press, scene, open, tap }) => {
-        await page.fill('#plan-reply', '');
+        await page.fill('#plan-ask', '');
         await press('[data-accept]');
         await scene('draft');
         await open('plan');
@@ -105,10 +105,10 @@ export default {
       settle: 'button:has-text("on the board")',
       clip: true,
       caption: 'The draft: the feature as three tickets, each with its model and what blocks it.',
-      anchors: { create: 'button:has-text("on the board")', outline: '.plan-outline', estimate: 'text=Estimate' },
+      anchors: { create: 'button:has-text("on the board")', list: '.pc-list', graph: '.pc-map' },
       notes: [
-        { on: 'outline', text: 'The spec is complete: every section is done.' },
-        { on: 'estimate', text: 'What the run should cost, once the repo has runs to compare with.' },
+        { on: 'list', text: 'The tickets of the draft, in order.' },
+        { on: 'graph', text: 'The same tickets drawn as the run will build them: a dashed line is a blocker.' },
         { on: 'create', text: 'Writes the feature and its tickets to GitHub and the board.' },
       ],
     },

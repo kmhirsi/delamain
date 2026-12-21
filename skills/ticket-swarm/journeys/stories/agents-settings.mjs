@@ -189,11 +189,11 @@ export default {
         await tap('button:has-text("Ask an agent…") >> visible=true >> nth=-1');
         await page.waitForSelector('main textarea');
         await type('main textarea', 'Make the coder stop at a lower budget.');
-        await tap('button:has-text("Send")');
+        await tap('.ac-talk button[aria-label="Send"]');
       },
       clip: true,
       caption: 'The assistant edits the agent: the stand-in answers, and no real agent runs.',
-      anchors: { ask: 'main textarea', send: 'button:has-text("Send")' },
+      anchors: { ask: 'main textarea', send: '.ac-talk button[aria-label="Send"]' },
       notes: [],
     },
     {

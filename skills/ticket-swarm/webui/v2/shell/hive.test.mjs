@@ -302,14 +302,14 @@ const atFiles = (files) => withTests('p319b', { gates: GATES, files, cpus: 24 })
 const atBoth = (gates, files) =>
   withTests('p319c', {
     gates: { now: gates, pending: null, max: 16 },
-    files: { now: files, pending: null, max: 24 },
+    files: { now: files, pending: null, max: 48 },
     cpus: 24,
   });
 
 void test('the files stepper shows auto with the CPU count and posts the testSlots action', async (t) => {
   const sent = fakeFetch(t);
   const view = new FakeEl('div');
-  hiveBar(view, withTests('p319a', { gates: GATES, files: { now: null, pending: null, max: 24 }, cpus: 24 }));
+  hiveBar(view, withTests('p319a', { gates: GATES, files: { now: null, pending: null, max: 48 }, cpus: 24 }));
   assert.match(view.textContent, /Files per gate/u);
   assert.match(view.textContent, /auto\s*\(48\)/u);
   fire(button(view, 'One file more per gate'), 'click');
@@ -317,17 +317,17 @@ void test('the files stepper shows auto with the CPU count and posts the testSlo
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0], { url: '/action', key: null, action: 'testSlots', args: { files: sent[0].args.files } });
   assert.ok(Number.isInteger(sent[0].args.files));
-  hiveBar(view, atFiles({ now: sent[0].args.files, pending: null, max: 24 }));
+  hiveBar(view, atFiles({ now: sent[0].args.files, pending: null, max: 48 }));
 });
 
 void test('the files stepper shows the value, and a pending change until the next snapshot', () => {
   const view = new FakeEl('div');
-  hiveBar(view, atFiles({ now: 4, pending: null, max: 24 }));
+  hiveBar(view, atFiles({ now: 4, pending: null, max: 48 }));
   assert.doesNotMatch(view.textContent, /auto\s*\(/u);
   assert.doesNotMatch(view.textContent, /changes from 4 to 6/u);
-  hiveBar(view, atFiles({ now: 4, pending: 6, max: 24 }));
+  hiveBar(view, atFiles({ now: 4, pending: 6, max: 48 }));
   assert.match(view.textContent, /changes from 4 to 6/u);
-  hiveBar(view, atFiles({ now: 6, pending: null, max: 24 }));
+  hiveBar(view, atFiles({ now: 6, pending: null, max: 48 }));
   assert.doesNotMatch(view.textContent, /changes from 4 to 6/u);
 });
 

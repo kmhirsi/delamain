@@ -1,5 +1,5 @@
 import { availableParallelism } from 'node:os';
-import { DEBUG_ROLES, MAX_SLOTS } from '../../runner/interface-files.mjs';
+import { DEBUG_ROLES, MAX_SLOTS, maxTestFiles } from '../../runner/interface-files.mjs';
 import { EFFORTS } from '../../runner/interface-ladder.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
 import { needsValue, skillArgs } from './webui-fix.mjs';
@@ -99,9 +99,9 @@ const ACTIONS = {
       argv.push('--gates', String(gates));
     }
     if (files !== undefined) {
-      const cpus = availableParallelism();
-      if (files !== 'default' && (!Number.isInteger(files) || files < 1 || files > cpus)) {
-        throw new ActionError(`The files must be a number from 1 to ${cpus}, or default.`);
+      const most = maxTestFiles();
+      if (files !== 'default' && (!Number.isInteger(files) || files < 1 || files > most)) {
+        throw new ActionError(`The files must be a number from 1 to ${most}, or default.`);
       }
       argv.push('--files', String(files));
     }

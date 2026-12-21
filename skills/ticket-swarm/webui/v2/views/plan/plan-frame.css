@@ -402,7 +402,8 @@
   min-height: 0;
 }
 
-.pc-body {
+.pc-body,
+.pf-dock {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -953,18 +954,6 @@ a.pf-link {
   color: var(--muted);
 }
 
-.pf-turn {
-  display: grid;
-  grid-template-columns: 7.375rem minmax(0, 1fr);
-  gap: var(--space-1) var(--space-2);
-  align-items: start;
-}
-
-.pf-side .pf-turn,
-.orbit-win-body .pf-turn {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .pf-who {
   color: var(--text);
   font-size: var(--text-small);
@@ -975,21 +964,17 @@ a.pf-link {
   overflow-wrap: anywhere;
 }
 
-.pf-turn > :not(.pf-who, .pf-what) {
-  grid-column: -2;
-}
-
 .pf-about {
   margin-left: var(--space-2);
   font-weight: 400;
 }
 
-.pf-yours > .pf-what {
-  justify-self: start;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-card);
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
-  color: var(--text);
+.pf-yours {
+  justify-items: end;
+}
+
+.pf-turn > .talk-say {
+  justify-self: stretch;
 }
 
 .pf-working {
@@ -1036,20 +1021,58 @@ a.pf-link {
   font-size: var(--text-small);
 }
 
-.pf-dock {
+.plan-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.pf-dock > .talk-head {
+  padding: var(--space-3) var(--space-3) var(--space-1);
+}
+
+.pf-quick {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) var(--space-3);
-  border-top: 1px solid var(--line);
-  background: var(--panel);
+  margin: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+}
+
+.pf-quick p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.pf-dock > .pf-compose {
+  margin-top: auto;
+}
+
+.pf-compose .pf-scope {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.pf-compose .pf-scope > button {
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
 }
 
 .pf-dock-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   min-height: 1.75rem;
+  padding: 0 var(--space-3);
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -1064,13 +1087,6 @@ a.pf-link {
 .pf-dock-head .pf-link {
   margin-left: auto;
   font-size: var(--text-small);
-}
-
-.pf-turns.pf-last {
-  gap: var(--space-2);
-  max-height: 9rem;
-  overflow: auto;
-  padding-bottom: var(--space-2);
 }
 
 .pf-ask {
@@ -1091,47 +1107,6 @@ a.pf-link {
   background: none;
   color: var(--text);
   font: inherit;
-}
-
-.pf-ask-tall {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  height: auto;
-  padding: var(--space-2);
-}
-
-.pf-ask-tall textarea {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  width: 100%;
-  min-height: 4.5rem;
-  max-height: 14rem;
-  padding: var(--space-1);
-  border: 0;
-  outline: transparent;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  resize: none;
-  field-sizing: content;
-}
-
-.pf-ask-tall .pf-scope {
-  justify-self: start;
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.pf-ask-tall .pf-scope > button {
-  padding: 0 var(--space-1);
-  border: 0;
-  background: none;
-  color: inherit;
-}
-
-.pf-ask-tall > [data-item='ask-send'] {
-  grid-column: 3;
 }
 
 .pf-answer {
@@ -2048,7 +2023,8 @@ button.pu-pick[aria-expanded='true'] {
 .focus-head h1,
 .receipt-line,
 .plan .lookup span,
-.pu-take-card header b {
+.pu-take-card header b,
+.toast-undo span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2208,19 +2184,11 @@ button.pu-pick[aria-expanded='true'] {
   opacity: var(--fade);
 }
 
-.pf-dock {
-  position: relative;
-}
-
 .pu-options {
-  position: absolute;
-  right: 1rem;
-  bottom: calc(100% - 0.5rem);
-  z-index: 6;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  width: min(30rem, calc(100% - 2rem));
+  margin: 0 var(--space-3) var(--space-2);
   padding: var(--space-4);
   font-size: var(--text-body);
 }
@@ -2392,11 +2360,18 @@ button.pu-pick[aria-expanded='true'] {
 
 .plan-focus.plan-whole {
   grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
 }
 
 .plan-whole > .pf {
-  grid-column: 1 / -1;
   height: auto;
+}
+
+@media (width <= 64rem) {
+  .plan-chat {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
 }
 
 .focus-tab > small {

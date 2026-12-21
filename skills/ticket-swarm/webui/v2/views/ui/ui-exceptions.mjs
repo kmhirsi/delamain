@@ -10,12 +10,6 @@ export const KEPT = [
     why: 'The context bar has one part per kind of context, each its own colour; `.progress` has one fill.',
   },
   {
-    selector: '.ac-ask-box',
-    file: 'views/agents/agent-editor.css',
-    view: 'Agents · assistant',
-    why: 'The question box of the assistant holds its listening orb beside the text, which `.field` does not.',
-  },
-  {
     selector: '.pflow .loop',
     file: 'views/agents/pipeline.css',
     view: 'Agents · pipeline',

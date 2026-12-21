@@ -182,7 +182,9 @@ void test('each view module renders its name into the element', OPTIONS, async (
   const { page } = await open(t);
   for await (const view of VIEWS) {
     const text = await page.evaluate(async (name) => {
-      const { render } = await import(`/v2/views/${name}/${name}.mjs`);
+      const { render } = await import(
+        `${new URL(document.querySelector('script[type="module"]').src).pathname.replace(/v2\/shell\/shell\.mjs$/u, '')}v2/views/${name}/${name}.mjs`
+      );
       const stream = new EventSource('/events');
       const model = await new Promise((resolve) => {
         stream.addEventListener('message', (event) => resolve(JSON.parse(event.data)));
@@ -221,7 +223,7 @@ void test('the title bar shows the Delamain mark, tracked wordmark, SVG favicon 
   const idle = await open(t);
   assert.equal(await idle.page.title(), 'Delamain');
   const brand = await readBrand(idle.page);
-  assert.equal(brand.iconHref, '/v2/shell/logos/delamain.svg');
+  assert.match(brand.iconHref, /^(\/@[0-9a-f]{12})?\/v2\/shell\/logos\/delamain\.svg$/u);
   assert.equal(brand.iconType, 'image/svg+xml');
   assert.deepEqual(brand.cells, [true, true, true]);
   assert.equal(brand.text, 'Delamain');

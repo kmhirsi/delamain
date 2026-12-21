@@ -100,10 +100,10 @@ export default {
           'One slot less',
           'One gate more',
           'One gate less',
-          'One file more per gate',
-          'Files per gate: the default',
-          'One file more per gate',
           'One file less per gate',
+          'Files per gate: the default',
+          'One file less per gate',
+          'One file more per gate',
         ];
         await inOrder(labels, async (label) => {
           await page.locator(`.hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
@@ -222,10 +222,10 @@ export default {
         const labels = [
           'One gate more',
           'One gate less',
-          'One file more per gate',
-          'Files per gate: the default',
-          'One file more per gate',
           'One file less per gate',
+          'Files per gate: the default',
+          'One file less per gate',
+          'One file more per gate',
           'One slot less',
           'One slot more',
         ];

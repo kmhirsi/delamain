@@ -277,7 +277,7 @@ test('interviewStage: a settled question takes one line, a question that waits i
   assert.match(lines[0].textContent, /Q1Where do the pins live\?Per user/);
 });
 
-test('planDock: the ask bar shows the last turns of the part over its box; Read the thread opens the History', () => {
+test('planDock: the Planner chat shows the last turns of the part over its box; Read the thread opens the History', () => {
   const opened = [];
   const s = session({
     revisions: [
@@ -286,8 +286,10 @@ test('planDock: the ask bar shows the last turns of the part over its box; Read 
     ],
   });
   const dock = dockOf(s, { part: 'code', historyOpen: () => opened.push('history') });
-  assert.equal(dock.tag, 'footer');
+  assert.equal(dock.tag, 'aside');
+  assert.equal(dock.attrs.get('aria-label'), 'Planner');
   assert.equal(dock.attrs.get('data-part'), 'code');
+  assert.equal(dock.children[0].attrs.get('data-pet-slot'), '', 'the pet lands on the Planner head');
   assert.match(dock.textContent, /Architecture with the planner · 1 turn · \$0\.30/);
   const turns = dock.children.findIndex((el) => el.tag === 'ol');
   const box = dock.children.findIndex((el) => el.tag === 'form');

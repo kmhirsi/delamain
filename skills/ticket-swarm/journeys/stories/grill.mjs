@@ -1,41 +1,39 @@
 import { SESSION } from '../demo.mjs';
 
-const drawn = '.pf-code-map > :not(.plan-note)';
+const dock = 'aside.pf-dock';
 
 export default {
   id: 'grill',
   order: 13,
   category: 'build',
-  story: 'Answer the grill beside the code, the screens and the contract',
+  story: 'Answer the grill beside the code, the journeys and the screens',
   about:
-    'The grill of a plan session: one question at a time on the left, and beside it the tab the question needs: the map of the code, the mocks, the UI contract or the spec.',
+    'The grill of a plan session: the questions in one tab, the Planner chat beside them, and the tabs the questions need: the architecture, the journeys, the UI and the spec.',
   scene: 'asking',
   start: `plan/${SESSION}`,
   steps: [
     {
       id: 'open',
       action: 'The owner opens the grill session',
-      settle: drawn,
-      caption: 'The grill: the question on the left, the map of the code beside it.',
+      settle: dock,
+      caption: 'The grill: the questions in the first tab, and the Planner chat beside them.',
       anchors: {
-        card: '.focus-card',
+        card: '.pf-questions .question >> nth=0',
+        accept: '[data-accept] >> nth=0',
         tabs: '.focus-tabs [role="tablist"]',
-        hint: '[data-item="tile:ui"]',
-        suggest: '.focus-suggest',
-        map: '.pf-code-map',
+        dock,
       },
       notes: [
-        { on: 'card', text: 'One question at a time, with the answer the agent would pick.' },
-        { on: 'tabs', text: 'What to look at beside the question. Architecture is open first.' },
-        { on: 'hint', text: '✦ marks the tab the question asks for.' },
-        { on: 'suggest', text: 'The agent says why, and one click shows it.' },
-        { on: 'map', text: 'The parts of the code and how they connect.' },
+        { on: 'card', text: 'One question with its options, and the answer the agent would pick.' },
+        { on: 'accept', text: 'Y accepts the recommended answer.' },
+        { on: 'tabs', text: 'One tab per part of the plan. The questions come first.' },
+        { on: 'dock', text: 'The Planner chat: the open question, and a box to answer or to ask.' },
       ],
     },
     {
       id: 'mark',
       place: { id: 'mark', name: 'Mark what changes', in: 'session' },
-      action: 'opens Architecture and presses Mark what changes',
+      action: 'opens Architecture and presses Estimate the impact',
       trigger: '[data-item="tile:code"]',
       go: async ({ tap, press, scene }) => {
         await tap('[data-item="tile:code"]');
@@ -45,82 +43,36 @@ export default {
       settle: '.pf-strip',
       clip: true,
       caption: 'One planner turn marks the files the feature changes, on the map of the code.',
-      anchors: { strip: '.pf-strip', areas: '[aria-label="Area"]', map: '.pf-code-map' },
+      anchors: { strip: '.pf-strip', files: '.pc-list', map: '.pc-map' },
       notes: [
-        { on: 'strip', text: 'What changes: files, parts, interfaces and assets. No file is written yet.' },
-        { on: 'areas', text: 'Each area that changes, one click away.' },
-        { on: 'map', text: 'The Theme and the Settings page change: the rest stays as it is.' },
-      ],
-    },
-    {
-      id: 'hint',
-      place: { id: 'hint', name: 'Suggested tab', in: 'session' },
-      action: 'presses Show UI contract',
-      trigger: '[data-item="tile-open:ui"]',
-      go: ({ tap }) => tap('[data-item="tile-open:ui"]'),
-      settle: '.focus-pane[data-tile="ui"]',
-      clip: true,
-      caption: 'The tab the question suggests, with the reason on top.',
-      anchors: { why: '.focus-pane[data-tile="ui"] .focus-why', contract: '[aria-label="Contract"]' },
-      notes: [
-        { on: 'why', text: 'Q1 asks for it: a theme adds a light and a dark value to every colour.' },
-        { on: 'contract', text: 'The components, colours, assets and decisions of the UI.' },
-      ],
-    },
-    {
-      id: 'colour',
-      action: 'opens the colours of the contract',
-      trigger: '[data-item="contract:colour"]',
-      go: ({ tap }) => tap('[data-item="contract:colour"]'),
-      settle: '[data-item="contract:colour"][aria-pressed="true"]',
-      clip: true,
-      caption: 'The colours of the mocks, measured in each theme.',
-    },
-    {
-      id: 'next',
-      place: { id: 'next', name: 'Next question', in: 'session' },
-      action: 'picks Q2',
-      trigger: '[data-item="focus:where"]',
-      go: ({ tap }) => tap('[data-item="focus:where"]'),
-      settle: '.focus-suggest[data-tile="mocks"]',
-      clip: true,
-      caption: 'Another question, another tab: Q2 suggests the mocks.',
-      anchors: { pill: '[data-item="focus:where"]', suggest: '.focus-suggest', hint: '[data-item="tile:mocks"]' },
-      notes: [
-        { on: 'pill', text: 'The open questions of the round. Any one can go first.' },
-        { on: 'suggest', text: 'Where the switch sits is a question of the screen.' },
-        { on: 'hint', text: 'The ✦ moves with the question.' },
+        { on: 'strip', text: 'What changes: the files, and the lines added and removed. No file is written yet.' },
+        { on: 'files', text: 'Each file that changes, by area, one click away.' },
+        { on: 'map', text: 'The Theme and the Pages change: the rest stays as it is.' },
       ],
     },
     {
       id: 'mocks',
-      place: { id: 'mocks', name: 'Mocks tab', in: 'session' },
-      action: 'presses Show Mocks',
-      trigger: '[data-item="tile-open:mocks"]',
-      go: ({ tap }) => tap('[data-item="tile-open:mocks"]'),
-      settle: '.focus-pane[data-tile="mocks"]',
+      place: { id: 'mocks', name: 'UI tab', in: 'session' },
+      action: 'opens the UI tab',
+      trigger: '[data-item="tile:ui"]',
+      go: ({ tap }) => tap('[data-item="tile:ui"]'),
+      settle: '.pc-page',
       clip: true,
-      caption: 'The mocks of the screens the feature changes.',
-      anchors: { screens: '[aria-label="Screen"]', pane: '.focus-pane[data-tile="mocks"] .focus-pane-body' },
+      caption: 'The UI of the plan: the mocks of the screens the feature changes.',
+      anchors: { list: '.pc-list', page: '.pc-page' },
       notes: [
-        { on: 'screens', text: 'One mock per screen the feature changes.' },
-        { on: 'pane', text: 'The Settings page, with the switch where Q2 would put it.' },
+        { on: 'list', text: 'The screens, the components and the rest of the look, one row each.' },
+        { on: 'page', text: 'The Settings page, with the switch where Q2 would put it.' },
       ],
     },
     {
-      id: 'split',
-      place: { id: 'split', name: 'Split', in: 'session' },
-      action: 'presses Split',
-      trigger: '[data-item="split"]',
-      go: ({ tap }) => tap('[data-item="split"]'),
-      settle: '.focus-side[data-split="yes"]',
+      id: 'colour',
+      action: 'opens the colours',
+      trigger: '[data-item="row:colour"]',
+      go: ({ tap }) => tap('[data-item="row:colour"]'),
+      settle: '[data-item="row:colour"][aria-pressed="true"]',
       clip: true,
-      caption: 'Split: two tabs side by side, the last two the owner opened.',
-      anchors: { split: '[data-item="split"]', panes: '.focus-side' },
-      notes: [
-        { on: 'split', text: 'Shows one tab or two.' },
-        { on: 'panes', text: 'The mock and the contract of its colours, together.' },
-      ],
+      caption: 'The colours of the mocks, measured in each theme.',
     },
     {
       id: 'spec',
@@ -128,18 +80,22 @@ export default {
       action: 'opens the Spec',
       trigger: '[data-item="tile:spec"]',
       go: ({ tap }) => tap('[data-item="tile:spec"]'),
-      settle: '.focus-pane[data-tile="spec"]',
+      settle: '[aria-label="Sections"]',
       clip: true,
       caption: 'The spec fills in, section by section, as the questions close.',
-      anchors: { spec: '.focus-pane[data-tile="spec"] .focus-pane-body' },
-      notes: [{ on: 'spec', text: 'The sections of the spec: written, or waiting for an answer.' }],
+      anchors: { sections: '[aria-label="Sections"]', page: '.pc-page' },
+      notes: [
+        { on: 'sections', text: 'The sections of the spec: written, or waiting for an answer.' },
+        { on: 'page', text: 'The text of each section, as far as it is written.' },
+      ],
     },
     {
       id: 'accept',
       place: { id: 'accept', name: 'Accept all', in: 'session' },
-      action: 'accepts both recommended answers',
+      action: 'accepts the recommended answers',
       trigger: '[data-accept]',
-      go: async ({ press, scene, page }) => {
+      go: async ({ tap, press, scene, page }) => {
+        await tap('[data-item="tile:interview"]');
         await press('[data-accept]');
         await page.route(`**/plan?id=${SESSION}`, async (route) => {
           const response = await route.fetch();
@@ -147,10 +103,10 @@ export default {
         });
         await scene('writing');
       },
-      settle: '.focus-log .writing',
+      settle: '.pf-thread-stage .writing',
       clip: true,
       caption: 'The answers go to the agent, and it writes the next round.',
-      anchors: { writing: '.focus-log .writing' },
+      anchors: { writing: '.pf-thread-stage .writing' },
       notes: [{ on: 'writing', text: 'The agent at work: its orb stays until the round is ready.' }],
     },
     {
@@ -161,24 +117,14 @@ export default {
         await page.unroute(`**/plan?id=${SESSION}`);
         await scene('round2');
       },
-      settle: '[data-item="round:1"]',
+      settle: '.pf-q[data-status="asking"]',
       clip: true,
-      caption: 'Round 1 stays as a receipt of the answers, and round 2 asks the next question.',
-      anchors: { round: '[data-item="round:1"]', lookup: '.focus-log .lookup', card: '.focus-card' },
+      caption: 'The settled questions stay as lines with their answers, and round 2 asks the next question.',
+      anchors: { settled: '.pf-q[data-status="settled"] >> nth=0', card: '.pf-questions .question >> nth=0' },
       notes: [
-        { on: 'round', text: 'The answers of round 1. A click folds them into one line.' },
-        { on: 'lookup', text: 'The agent reads the code for what it can find alone.' },
-        { on: 'card', text: 'The question of round 2, with its own tab to look at.' },
+        { on: 'settled', text: 'A settled question: its answer in one line.' },
+        { on: 'card', text: 'The question of round 2, with its options and the answer the agent would pick.' },
       ],
-    },
-    {
-      id: 'fold',
-      action: 'folds round 1',
-      trigger: '[data-item="round:1"]',
-      go: ({ tap }) => tap('[data-item="round:1"]'),
-      settle: 'details:not([open]) > [data-item="round:1"]',
-      clip: true,
-      caption: 'Round 1 folds into one line, and the question of round 2 keeps the room.',
     },
   ],
 };

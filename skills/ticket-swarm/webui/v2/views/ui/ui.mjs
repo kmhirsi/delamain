@@ -30,6 +30,20 @@ import { crewSpots } from '../../shell/orbit-model.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { stampOf } from '../../shell/stamps.mjs';
+import {
+  askCard,
+  noteLine,
+  sayBlock,
+  sendButton,
+  shownLink,
+  talkComposer,
+  talkHead,
+  talkInput,
+  talkLog,
+  workBlock,
+  youBubble,
+} from '../../shell/talk.mjs';
+import { undoToast } from '../../shell/toast.mjs';
 import { drawUsagePanel } from '../../shell/usage-panel.mjs';
 import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
@@ -697,11 +711,6 @@ function orbitPictures() {
     orb({ model: 'opus', role: 'orchestrator', size: 26, idle: true }),
     { badge: true, minis: CREW },
   );
-  const planner = orbitMember(
-    'Planner',
-    'Planner',
-    orb({ model: 'opus', role: 'agent', size: 26, idle: true, pattern: 'listening' }),
-  );
   const ask = h(
     'div',
     { class: 'orbit-peek ui-orbit-peek', 'data-kind': 'ask' },
@@ -746,7 +755,53 @@ function orbitPictures() {
       h('button', { type: 'button', class: 'primary' }, 'Message orchestrator #312'),
     ),
   );
-  return [h('div', { class: 'ui-orbit' }, orchestrator, planner, ask, crew)];
+  return [h('div', { class: 'ui-orbit' }, orchestrator, ask, crew)];
+}
+
+const CHAT_WORK = {
+  title: 'Read 3 files',
+  steps: [
+    { title: 'Read ui.mjs', state: 'ok', result: '' },
+    { title: 'Read talk.mjs', state: 'ok', result: '' },
+    { title: 'Run the tests', state: 'fail', result: '1 test failed' },
+  ],
+};
+const CHAT_RUNNING = { title: 'Reading the Plan view', steps: [{ title: 'Read plan.mjs', state: 'run' }] };
+const CHAT_ASK = { id: 'a1', state: 'open', title: 'It wants to run npm test', detail: 'npm test', always: true };
+
+function chatPictures() {
+  const thread = talkLog({ 'aria-live': null });
+  thread.append(
+    youBubble({ text: 'Why did the Plan view reload?', attach: [{ kind: 'view', label: 'Plan' }] }),
+    sayBlock('The draft **saved** twice. See `plan.mjs`.'),
+    workBlock(CHAT_WORK, 'done'),
+    workBlock(CHAT_RUNNING, 'run'),
+    askCard(CHAT_ASK),
+    askCard({ ...CHAT_ASK, id: 'a2', state: 'yes' }),
+    shownLink({ view: '#plan', why: 'the draft' }),
+    noteLine('The chat stopped: the Provider is offline.', 'bad'),
+  );
+  const input = talkInput({ placeholder: 'Message Delamain', 'aria-label': 'Message' });
+  const compose = talkComposer({
+    input,
+    send: sendButton({ onSend: () => {} }),
+    foot: h('small', { class: 'muted' }, 'Enter sends, Shift+Enter a new line'),
+  });
+  const chat = h(
+    'div',
+    { class: 'ui-chat' },
+    talkHead({ role: 'Planner', model: 'opus', acts: h('button', { type: 'button', class: 'ghost' }, 'New chat') }),
+    thread,
+    compose,
+  );
+  const heads = h(
+    'div',
+    { class: 'ui-chat-heads' },
+    talkHead({ role: 'Home', model: 'sonnet' }),
+    talkHead({ role: 'Agents', model: 'sonnet', working: true }),
+    talkHead({ role: 'Orchestrator #312', model: 'opus' }),
+  );
+  return [chat, heads];
 }
 
 function branchSample() {
@@ -892,8 +947,9 @@ function componentsSection() {
         h('span', { class: 'toast' }, '#13 passed · 2 rounds · $0.12'),
         h('span', { class: 'toast', 'data-tone': 'green' }, 'Paused: the running agents stop now.'),
         h('span', { class: 'toast', 'data-tone': 'red' }, 'Pause did not run.'),
+        undoToast('Deleted “Plan the chat”', () => {}, 2 ** 31 - 1),
       ],
-      'A short line for a change that happened out of view. A red one keeps a way to the output.',
+      'A short line for a change that happened out of view. A red one keeps a way to the output. One with Undo says what was removed and keeps Undo for 6 seconds.',
     ],
     [
       'Section label',
@@ -1188,7 +1244,12 @@ function componentsSection() {
     [
       'Orbit',
       orbitPictures(),
-      'The agents around the assistant. The orbs of the orchestrators sweep along a dashed track around it, and the crew of each turns on a dashed ring round its orchestrator; all of it stops while you point at it or have a window or card open, and rests under `prefers-reduced-motion`. An orchestrator is an orb with its crew in small orbs; a crew orb with an amber ring is stuck or blocked. The Planner is an orb of its own. An amber dot says a question waits: a card beside the orb, with the answers, Open and Later. A crew orb opens a read-only card; the orb of an orchestrator opens its chat in a window with a tail that points at it.',
+      'The agents around the assistant. The orbs of the orchestrators sweep along a dashed track around it, and the crew of each turns on a dashed ring round its orchestrator; all of it stops while you point at it or have a window or card open, and rests under `prefers-reduced-motion`. An orchestrator is an orb with its crew in small orbs; a crew orb with an amber ring is stuck or blocked. On Plan there is no Planner orb: the assistant is the Planner, in the chat beside the draft. An amber dot says a question waits: a card beside the orb, with the answers, Open and Later. A crew orb opens a read-only card; the orb of an orchestrator opens its chat in a window with a tail that points at it.',
+    ],
+    [
+      'Chat',
+      chatPictures(),
+      'One chat UI everywhere: Home, the Planner of Plan, the assistant of Agents, the orchestrator window and the legacy chat all draw it with the parts of talk.mjs. The head is the Delamain face (an orb in the colour of the model), the name Delamain with the role the page gives it, and its buttons. A head marked data-pet-slot is where the assistant lands: the pet flies into its face when the page opens (not marked here, so it stays out of this page). A tool run folds into one line; an ask card has its answers and becomes one line once answered; the message box is one rounded box with the round send button, which turns into stop while it works.',
     ],
     ['Branch picker', branchSample(), BRANCH_WHY],
     ['Branch strip', stripSample(), STRIP_WHY],
@@ -1573,19 +1634,19 @@ const logoStrip = (logos) =>
     ),
   );
 
-const V2 = '/v2/';
+const V2 = /^(?:\/@[0-9a-f]{12})?\/v2\//u;
 
 async function loadedRules() {
   const hrefs = [...document.styleSheets]
     .map((sheet) => sheet.href && new URL(sheet.href))
-    .filter((url) => url && url.origin === location.origin && url.pathname.startsWith(V2));
+    .filter((url) => url && url.origin === location.origin && V2.test(url.pathname));
   const texts = await Promise.all(
     hrefs.map(async (url) => {
       const answer = await fetch(url);
       if (!answer.ok) {
-        throw new Error(`The stylesheet ${url.pathname.slice(V2.length)} could not be read again.`);
+        throw new Error(`The stylesheet ${url.pathname.replace(V2, '')} could not be read again.`);
       }
-      return rulesOf(await answer.text(), url.pathname.slice(V2.length));
+      return rulesOf(await answer.text(), url.pathname.replace(V2, ''));
     }),
   );
   return texts.flat();

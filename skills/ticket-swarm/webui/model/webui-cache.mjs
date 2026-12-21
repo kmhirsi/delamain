@@ -11,6 +11,7 @@ function timedCache({ read, ms, label, empty = [], done }, changed) {
   let failure = null;
   const load = async () => {
     tried = Date.now();
+    const before = JSON.stringify([items, failure]);
     try {
       items = await read();
       failure = null;
@@ -21,7 +22,9 @@ function timedCache({ read, ms, label, empty = [], done }, changed) {
       items ??= empty;
     }
     pending = null;
-    changed();
+    if (JSON.stringify([items, failure]) !== before) {
+      changed();
+    }
   };
   const refresh = async (force) => {
     if (force) {
@@ -134,12 +137,15 @@ function worktreeCache(source, changed) {
   let peers = [];
   let reading = null;
   const load = async () => {
+    const before = JSON.stringify([worktrees, peers]);
     try {
       [worktrees, peers] = await Promise.all([source.worktrees(), source.peers()]);
     } finally {
       reading = null;
     }
-    changed();
+    if (JSON.stringify([worktrees, peers]) !== before) {
+      changed();
+    }
   };
   const refresh = async () => {
     if (!reading) {
