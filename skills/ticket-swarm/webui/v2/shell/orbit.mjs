@@ -98,14 +98,11 @@ function saveWindows() {
   );
 }
 
+const badgeOf = () => h('span', { class: 'orbit-badge', hidden: true });
+
 function orbButton(key, onTap) {
   const disc = h('span', { class: 'orbit-disc' });
-  const el = h(
-    'button',
-    { type: 'button', class: 'orbit-orb', 'data-key': String(key) },
-    disc,
-    h('span', { class: 'orbit-badge', hidden: true }),
-  );
+  const el = h('button', { type: 'button', class: 'orbit-orb', 'data-key': String(key) }, disc, badgeOf());
   el.addEventListener('click', onTap);
   return { el, disc };
 }
