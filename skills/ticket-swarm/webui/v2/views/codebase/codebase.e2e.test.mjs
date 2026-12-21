@@ -1789,3 +1789,121 @@ void test('the tags of the agents at work show in all three lenses', OPTIONS, as
     assert.ok(tagsOf(await frame(page), 317).length > 0, hash);
   }
 });
+
+const scrolls = (el) => /auto|scroll/u.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight;
+const phone = async (t, options) => {
+  const opened = await codebase(t, options);
+  await opened.page.setViewportSize({ width: 390, height: 844 });
+  await settle(opened.page);
+  return opened;
+};
+const boxOf = (page, selector) => page.locator(`#view ${selector}`).first().boundingBox();
+
+void test('at 390 px the order is map, findings, outline and the map keeps 45% of the height', OPTIONS, async (t) => {
+  const { page } = await phone(t);
+  const map = await boxOf(page, '.cb-stage');
+  const findings = await boxOf(page, '.cb-findings');
+  const outline = await boxOf(page, '.cb-outline');
+  assert.ok(findings && outline, 'the list and the outline show');
+  assert.ok(findings.y >= map.y + map.height - 1, 'findings under the map');
+  assert.ok(outline.y >= findings.y + findings.height - 1, 'outline under the findings');
+  assert.ok(Math.abs(findings.width - 390) <= 2 || findings.width > 340, 'findings at full width');
+  const whole = await page.evaluate(() => {
+    let el = document.querySelector('#view .cb-stage').parentElement;
+    while (getComputedStyle(el).display === 'contents') el = el.parentElement;
+    return el.getBoundingClientRect().height;
+  });
+  assert.ok(Math.abs(map.height - whole * 0.45) <= 40, `map is 45% of the ${whole}px view, got ${map.height}`);
+});
+
+void test('at 390 px one scroll area moves the list and the outline', OPTIONS, async (t) => {
+  const { page } = await phone(t);
+  const scrollers = await page.evaluate((scrollsSrc) => {
+    const isScroller = new Function(`return ${scrollsSrc}`)();
+    const climb = (sel) => {
+      const found = [];
+      for (let el = document.querySelector(sel); el && el !== document.body; el = el.parentElement) {
+        if (isScroller(el)) found.push(el);
+      }
+      return found;
+    };
+    const a = climb('.cb-findings');
+    const b = climb('.cb-outline');
+    return { shared: a.filter((el) => b.includes(el)).length, inner: a.length + b.length };
+  }, scrolls.toString());
+  assert.ok(scrollers.shared >= 1, 'one ancestor scrolls both');
+});
+
+void test('at 390 px a tap opens a finding with both fix buttons', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const around = findingText(snapshot, 'around:');
+  const { page } = await phone(t);
+  const row = rowOf(page, around).first();
+  await row.scrollIntoViewIfNeeded();
+  await row
+    .locator('.cb-finding')
+    .tap?.()
+    .catch(() => null);
+  if ((await row.locator('.cb-finding-detail').count()) === 0) await row.locator('.cb-finding').click();
+  const opened = rowOf(page, around).first();
+  await opened.locator('.cb-finding-detail').waitFor();
+  assert.ok(await opened.getByRole('link', { name: 'Plan a fix' }).isVisible());
+  assert.ok(await opened.getByRole('button', { name: 'Copy the fix for an agent' }).isVisible());
+  const map = await boxOf(page, '.cb-stage');
+  assert.ok(map.y + map.height > 0 && map.y < 844, 'the map stays in view');
+});
+
+void test('at 390 px the filter and a group work', OPTIONS, async (t) => {
+  const { page } = await phone(t);
+  const list = page.locator('#view .cb-findings');
+  const all = await list.locator('.cb-finding').count();
+  assert.ok(all > 0);
+  await list.locator('.cb-filter').fill('no such word at all');
+  await settle(page);
+  assert.equal(await list.locator('.cb-finding').count(), 0);
+  await list.locator('.cb-filter').fill('');
+  await settle(page);
+  assert.equal(await list.locator('.cb-finding').count(), all);
+  const group = list.locator('.cb-group').first();
+  const was = await group.getAttribute('aria-expanded');
+  await group.click();
+  assert.notEqual(await group.getAttribute('aria-expanded'), was);
+});
+
+void test('at 390 px the outline has no Findings section and Agents at work is not between', OPTIONS, async (t) => {
+  const { page } = await phone(t);
+  const outline = page.locator('#view .cb-outline').first();
+  assert.equal(await outline.getByText(/^Findings$/u).count(), 0);
+  assert.ok(await outline.getByRole('link', { name: 'Saves', exact: true }).first().isVisible());
+  const findings = await boxOf(page, '.cb-findings');
+  const outlineBox = await boxOf(page, '.cb-outline');
+  const label = shown(page, /Agents at work/u).first();
+  if ((await label.count()) > 0) {
+    const at = await label.boundingBox();
+    assert.ok(at.y < findings.y || at.y > outlineBox.y, 'not between the list and the outline');
+  }
+});
+
+void test('at 390 px the Stories lens shows no findings list and still the outline', OPTIONS, async (t) => {
+  const { page } = await phone(t, { hash: '#codebase?lens=stories' });
+  assert.equal(await page.locator('#view .cb-findings:visible').count(), 0);
+  assert.ok((await page.locator('#view .cb-outline:visible').count()) > 0);
+});
+
+for (const theme of ['dark', 'light']) {
+  void test(`at 390 px there is no sideways scroll in ${theme}`, OPTIONS, async (t) => {
+    const { page } = await phone(t, { theme });
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(wide <= 0, `page is ${wide}px too wide`);
+  });
+}
+
+void test('at 1200 px the list is at the right and the outline is hidden', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await settle(page);
+  const map = await boxOf(page, '.cb-stage');
+  const findings = await boxOf(page, '.cb-findings');
+  assert.ok(findings.x >= map.x + map.width - 2, 'list beside the map');
+  assert.equal(await page.locator('#view .cb-outline:visible').count(), 0);
+});
