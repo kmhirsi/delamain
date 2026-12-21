@@ -290,7 +290,7 @@ const SCREEN = {
   exists: true,
 };
 
-function seedSession(home, root) {
+function seedSession(home, root, { ticketOn = null } = {}) {
   let session = {
     id: ID,
     root,
@@ -318,7 +318,14 @@ function seedSession(home, root) {
       story: { text: 'As an owner, I want a board in Plan.', stories: [] },
       places: [
         { id: 'plan', name: 'Plan', change: 'modify', note: 'A board', ok: true },
-        { id: 'ticket', name: 'Ticket inspector', change: 'modify', note: 'A link', ok: true },
+        {
+          id: 'ticket',
+          name: 'Ticket inspector',
+          change: 'modify',
+          note: 'A link',
+          ok: true,
+          ...(ticketOn ? { on: ticketOn } : {}),
+        },
       ],
       ways: [],
       files: [],
@@ -391,6 +398,24 @@ test('the Story lens draws the plan on every captured variant, and says which on
   );
   await page.locator('[data-bar="variants"]').getByRole('button', { name: 'Desktop app' }).click();
   await page.locator('.dx-place[data-id="ticket"]').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('a change that says which screens it is for is drawn and counted only on those', async (t) => {
+  const { root, home, server, page, errors } = await serve(t, 'fresh-scoped', { mobile: true });
+  seedSession(home, root, { ticketOn: ['desktop'] });
+  await page.goto(`${server.url}#/plan/${ID}`);
+  await page.locator('[data-item="tile:story"]').click();
+  const bar = page.locator('[data-bar="variants"]');
+  await bar.waitFor();
+  assert.match(await text(bar.locator('.pc-reach')), /Every change of the plan is on all 2 screens/u);
+  const row = page.locator('.pc-row[data-key="place:ticket"]');
+  assert.match(await row.innerText(), /Ticket inspector/u);
+  assert.equal(await row.getAttribute('data-off'), null);
+  await bar.getByRole('button', { name: 'Mobile web' }).click();
+  await page.locator('.pc-row[data-key="place:ticket"][data-off]').waitFor();
+  assert.equal(await page.locator('.pc-row[data-key="place:ticket"] .pc-flag').count(), 0);
+  assert.match(await text(page.locator('.pc-row[data-key="place:ticket"]')), /not on this screen/u);
   assert.deepEqual(errors, []);
 });
 
