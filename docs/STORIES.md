@@ -68,7 +68,7 @@ The owner opens a ticket of the graph and reads what each round did.
 
 ### Answer what an agent asks
 
-An agent needs a permission or an answer; the bell sounds, the owner answers it in the Inbox and the run goes on.
+An agent needs a permission or an answer; the bell sounds, the owner answers it in the Inbox and the run goes on. On a phone there is no bell: the owner taps the Inbox tab, and opens the item from its row.
 
 1. The owner opens the item and picks an answer. `skills/ticket-swarm/webui/v2/views/inbox/inbox.mjs` Frame: the detail of the item with its answers.
 2. The server takes the answer as an action. `skills/ticket-swarm/webui/server/webui-server.mjs`

@@ -2,7 +2,10 @@ import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
 const TRAY = { id: 'tray', name: 'The Inbox tray', in: 'map' };
+const INBOX = { id: 'inbox', name: 'Inbox', kind: 'view' };
+const tab = 'nav.activity a.phone[href="#inbox"]';
 const allow = '#inbox-tray button:has-text("Allow")';
+const phoneAllow = 'main .inbox-detail button:has-text("Allow")';
 
 export default {
   id: 'allow-tray',
@@ -23,6 +26,18 @@ export default {
       caption: 'The tray has the answers of the question.',
       anchors: { allow },
       notes: [{ on: 'allow', text: 'Allows the command this once.' }],
+      on: {
+        'web-mobile': {
+          action: 'taps the Inbox tab',
+          trigger: tab,
+          go: ({ tap }) => tap(tab),
+          place: INBOX,
+          settle: phoneAllow,
+          caption: 'The Inbox has the answers of the question.',
+          anchors: { allow: phoneAllow },
+          notes: [{ on: 'allow', text: 'Allows the command this once.' }],
+        },
+      },
     },
     {
       id: 'refused',
@@ -40,6 +55,17 @@ export default {
         { on: 'ticket', text: 'The agent runs its command.' },
         { on: 'bell', text: 'The count is gone from every view.' },
       ],
+      on: {
+        'web-mobile': {
+          place: INBOX,
+          trigger: phoneAllow,
+          go: async ({ press, scene }) => {
+            await press(phoneAllow);
+            await scene('review');
+          },
+          anchors: { ticket: `${lane} .mini[data-n="14"]`, bell: tab },
+        },
+      },
     },
   ],
 };
