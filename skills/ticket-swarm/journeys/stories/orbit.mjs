@@ -2,7 +2,7 @@ import { FEATURE } from '../demo.mjs';
 
 const orb = `.orbit-orb[data-key="${FEATURE}"]`;
 const win = '.orbit-win';
-const box = `${win} [aria-label="Message the orchestrator"]`;
+const box = `${win} textarea[aria-label="Message the orchestrator"]`;
 
 export default {
   id: 'orbit',
@@ -51,7 +51,15 @@ export default {
       id: 'window',
       action: 'clicks the orchestrator',
       trigger: orb,
-      go: ({ tap }) => tap(orb),
+      go: async ({ tap, page }) => {
+        const covered = await page.evaluate((sel) => {
+          const el = document.querySelector(sel);
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return top !== el && !el.contains(top);
+        }, orb);
+        await tap(covered ? '.orbit-peek-acts button' : orb);
+      },
       settle: `${win} .orch-feed`,
       clip: true,
       caption: 'The chat of the orchestrator opens beside its orb, with its agents in the header.',
@@ -68,7 +76,7 @@ export default {
       go: async ({ tap, type }) => {
         await tap(box);
         await type(box, 'Hold ticket 15 until the colours land.');
-        await tap(`${win} button:has-text("Send")`);
+        await tap(`${win} button[aria-label="Send"]`);
       },
       settle: `${win} .orch-log :text("Hold ticket 15")`,
       clip: true,

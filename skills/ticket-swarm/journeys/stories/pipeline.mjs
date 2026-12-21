@@ -57,7 +57,7 @@ export default {
       anchors: {
         stage: stage('review'),
         role: 'text=Agent definition',
-        fail: 'text=A FAIL is',
+        fail: 'text=A failed review is',
         add: 'button:has-text("Add agent")',
         move: 'button:has-text("Move earlier")',
         remove: 'button:has-text("Remove stage")',
@@ -361,13 +361,13 @@ export default {
       caption: 'The assistant: say what the unit is for, and it writes a draft.',
       anchors: {
         ask: 'main textarea',
-        send: 'button:has-text("Send")',
+        send: '.ac-talk button[aria-label="Send"]',
         keep: 'button:has-text("Keep")',
         discard: 'button:has-text("Discard")',
       },
       notes: [
         { on: 'ask', text: 'What the unit is for, in words. Each answer is a new draft on the right.' },
-        { on: 'send', text: 'A turn of the agent. The cost of the turns shows beside it.' },
+        { on: 'send', text: 'A turn of the agent. The cost of the turns shows under the box.' },
         { on: 'keep', text: 'Writes the draft to the repo. Nothing is written before.' },
         { on: 'discard', text: 'Leaves with no change.' },
       ],
@@ -379,11 +379,11 @@ export default {
       trigger: 'main textarea',
       go: async ({ tap, type }) => {
         await type('main textarea', 'A unit for the tickets that change only the docs: no tester.');
-        await tap('button:has-text("Send")');
+        await tap('.ac-talk button[aria-label="Send"]');
       },
       clip: true,
       caption: 'A turn of the assistant. The stand-in agent answers, and no real agent runs.',
-      anchors: { ask: 'main textarea', send: 'button:has-text("Send")' },
+      anchors: { ask: 'main textarea', send: '.ac-talk button[aria-label="Send"]' },
       notes: [],
     },
     {
@@ -400,7 +400,7 @@ export default {
       settle: 'button:has-text("Discard")',
       clip: true,
       caption: 'The assistant for an agent: say what the agent is for, and it writes a draft.',
-      anchors: { ask: 'main textarea', send: 'button:has-text("Send")' },
+      anchors: { ask: 'main textarea', send: '.ac-talk button[aria-label="Send"]' },
       notes: [],
     },
     {
@@ -410,7 +410,7 @@ export default {
       trigger: 'main textarea',
       go: async ({ tap, type }) => {
         await type('main textarea', 'An agent that reads a ticket and lists the files it will touch.');
-        await tap('button:has-text("Send")');
+        await tap('.ac-talk button[aria-label="Send"]');
       },
       clip: true,
       caption: 'A turn of the assistant for an agent: the stand-in answers.',

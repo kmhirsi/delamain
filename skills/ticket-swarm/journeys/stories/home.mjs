@@ -39,11 +39,11 @@ export default {
       id: 'meet',
       action: 'clicks the orb',
       trigger: '.pet-meet-orb',
-      lands: '.pet-input',
+      lands: '.talk-input',
       go: ({ tap }) => tap('.pet-meet-orb'),
-      settle: '.pet-input',
+      settle: '.talk-input',
       caption: 'The orb opens into the chat box. From then on, Home shows the box.',
-      anchors: { box: '.pet-input' },
+      anchors: { box: '.talk-input' },
       notes: [{ on: 'box', text: 'Any question about the repo or about Delamain, and what to do next.' }],
     },
     {
@@ -77,18 +77,18 @@ export default {
     {
       id: 'ask',
       action: 'types a question and sends it',
-      trigger: '.pet-input',
+      trigger: '.talk-input',
       go: async ({ page, tap, type }) => {
-        await tap('.pet-input');
-        await type('.pet-input', 'How do I start?');
+        await tap('.talk-input');
+        await type('.talk-input', 'How do I start?');
         await page.keyboard.press('Enter');
       },
-      settle: '.pet-log .pet-you ~ .pet-say',
+      settle: '.talk-log .talk-you ~ .talk-say',
       clip: true,
       caption: 'The agent answers in the chat. It reads the repo and changes nothing.',
       anchors: {
-        you: '.pet-log .pet-you',
-        answer: '.pet-log .pet-you ~ .pet-say',
+        you: '.talk-log .talk-you',
+        answer: '.talk-log .talk-you ~ .talk-say',
       },
       notes: [
         { on: 'you', text: 'The question of the owner.' },
@@ -107,7 +107,7 @@ export default {
       action: 'picks a starter',
       trigger: 'button.home-starter',
       go: ({ tap }) => tap('button.home-starter'),
-      settle: '.pet-log .pet-you ~ .pet-say',
+      settle: '.talk-log .talk-you ~ .talk-say',
       caption: 'A starter is a question that is already written.',
     },
     {

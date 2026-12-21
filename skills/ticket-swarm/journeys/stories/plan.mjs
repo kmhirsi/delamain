@@ -8,20 +8,23 @@ export default {
   category: 'build',
   story: 'Shape a draft before it goes to the board',
   about:
-    'The Plan view past the questions: a quick ticket, the saved sessions, the signed parts, the design tree and the draft editor.',
+    'The Plan view past the questions: a quick ticket, the saved sessions, the signed tabs, the design tree and the draft editor.',
   scene: 'draft',
   start: 'plan',
   steps: [
     {
       id: 'index',
       action: 'The owner opens Plan',
-      caption: 'Plan: one box for the idea, a link to write one ticket by hand, and the plans still open.',
+      caption: 'Plan: one box for the idea, a link to write one ticket by hand, and the plans in groups.',
       anchors: { idea: '#plan-idea', start: '[data-item="start"]', quick: '[data-item="quick-open"]', saved },
       notes: [
         { on: 'idea', text: 'The idea of a new feature.' },
         { on: 'start', text: 'Starts a plan session with an agent.' },
         { on: 'quick', text: 'One ticket with no plan session: a title and a text.' },
-        { on: 'saved', text: 'A plan can be left and opened again: its answers and its cost stay.' },
+        {
+          on: 'saved',
+          text: 'Plans are grouped by where they stand. One can be left and opened again: its answers and cost stay.',
+        },
       ],
     },
     {
@@ -81,77 +84,92 @@ export default {
       id: 'session',
       action: 'goes back to Plan and opens the saved session',
       trigger: saved,
-      go: async ({ open, tap }) => {
+      go: async ({ page, open, tap }) => {
         await open('plan');
+        const close = page.locator('[data-item="quick-close"]');
+        await page.waitForTimeout(400);
+        if (await close.isVisible()) {
+          await tap('[data-item="quick-close"]');
+        }
         await tap(saved);
       },
       settle: '[data-item="gate-create"]',
       clip: true,
-      caption: 'The session, part by part: every part is signed, so the tickets can be made.',
+      caption: 'The session, tab by tab: every part is signed, so the tickets can be made.',
       anchors: {
-        story: '[data-item="part:story"]',
-        code: '[data-item="part:code"]',
-        bar: '.pf-gatebar',
+        tabs: '.focus-tabs [role="tablist"]',
+        signoff: '[data-item="signoff:code"]',
+        dock: 'aside.pf-dock',
         gate: '[data-item="gate-create"]',
       },
       notes: [
-        { on: 'story', text: 'The story the feature serves, signed by the owner.' },
-        { on: 'code', text: 'The files the feature changes, signed by the owner.' },
-        { on: 'bar', text: 'One mark per part: signed, changed since, or open.' },
-        { on: 'gate', text: 'Opens the Tickets step once every part is signed.' },
-      ],
-    },
-    {
-      id: 'tickets',
-      place: { id: 'tickets', name: 'Tickets step', in: 'session' },
-      action: 'presses Create 3 tickets',
-      trigger: '[data-item="gate-create"]',
-      go: ({ tap }) => tap('[data-item="gate-create"]'),
-      settle: '[data-item="create"]',
-      clip: true,
-      caption: 'The Tickets step: the spec, the tickets, and one ticket in full.',
-      anchors: {
-        toggle: '[aria-label="Middle column"]',
-        ticket: '[data-item="edit"]',
-        drop: '[data-item="drop"]',
-        preview: '.draft-open',
-        create: '[data-item="create"]',
-        delegate: '[data-item="delegate"]',
-        target: '[data-item="change-target"]',
-      },
-      notes: [
-        { on: 'toggle', text: 'The design tree of the session, or the tickets of the draft.' },
-        { on: 'ticket', text: 'Edit the ticket by hand.' },
-        { on: 'drop', text: 'Take the ticket out of the draft.' },
-        { on: 'preview', text: 'The tickets drawn as the run will build them. A click opens one.' },
-        { on: 'create', text: 'Writes the feature and its tickets to GitHub and the board.' },
-        { on: 'delegate', text: 'Creates the tickets and hands the feature to an orchestrator at once.' },
-        { on: 'target', text: 'What a change request is about: the whole draft, or the open ticket.' },
+        { on: 'tabs', text: 'One tab per part of the plan. A check mark: the owner signed that part.' },
+        { on: 'signoff', text: 'Take back reopens a signed part for a change.' },
+        { on: 'dock', text: 'The Planner chat: ask about the open tab, or for a change to it.' },
+        { on: 'gate', text: 'Opens the Tickets tab once every part is signed.' },
       ],
     },
     {
       id: 'tree',
       place: { id: 'tree', name: 'Design tree', in: 'session' },
-      action: 'opens the design tree',
-      trigger: '[data-item="middle:tree"]',
-      go: ({ tap }) => tap('[data-item="middle:tree"]'),
+      action: 'opens the Questions tab as a graph',
+      trigger: '[data-item="tile:interview"]',
+      go: async ({ tap }) => {
+        await tap('[data-item="tile:interview"]');
+        await tap('[data-item="view:graph"]');
+      },
       settle: '.tree-graph',
       clip: true,
       caption: 'The design tree: each decision of the session, and its answer.',
-      anchors: { tree: '.tree-graph', legend: '.tree-legend', node: '[data-item="node:default"]' },
+      anchors: {
+        view: '[aria-label="View"]',
+        tree: '.tree-graph',
+        legend: '.tree-legend',
+        node: '[data-item="node:default"]',
+      },
       notes: [
+        { on: 'view', text: 'The questions as a thread, or as a graph.' },
         { on: 'tree', text: 'The idea, and the decisions under it.' },
         { on: 'legend', text: 'Settled, asking, locked until another closes, or a lookup of the agent.' },
         { on: 'node', text: 'A settled decision opens again with a click.' },
       ],
     },
     {
+      id: 'tickets',
+      place: { id: 'tickets', name: 'Tickets step', in: 'session' },
+      action: 'presses Next: create 3 tickets',
+      trigger: '[data-item="gate-create"]',
+      go: ({ tap }) => tap('[data-item="gate-create"]'),
+      settle: '[data-item="create"]',
+      clip: true,
+      caption: 'The Tickets tab: the tickets, and the graph the run will build them as.',
+      anchors: {
+        list: '.pc-list',
+        ticket: '[data-item="ticket:a"]',
+        graph: '.pc-map',
+        preview: '.draft-open >> nth=0',
+        create: '[data-item="create"]',
+        delegate: '[data-item="delegate"]',
+        target: '.pf-scope',
+      },
+      notes: [
+        { on: 'list', text: 'The tickets of the draft, with the one that is open marked.' },
+        { on: 'ticket', text: 'A click shows the ticket on the graph. A second click reads it.' },
+        { on: 'graph', text: 'The tickets drawn as the run will build them. A dashed line is a blocker.' },
+        { on: 'preview', text: 'A ticket on the graph. A click picks it, a double click reads it.' },
+        { on: 'create', text: 'Writes the feature and its tickets to GitHub and the board.' },
+        { on: 'delegate', text: 'Creates the tickets and hands the feature to an orchestrator at once.' },
+        { on: 'target', text: 'What a change request is about: all the tickets, or the open one.' },
+      ],
+    },
+    {
       id: 'edit',
       place: { id: 'edit', name: 'Edit a ticket', in: 'session' },
-      action: 'opens the ticket and presses Edit',
-      trigger: '[data-item="middle:ticket"]',
+      action: 'opens the first ticket and presses Edit',
+      trigger: '[data-item="ticket:a"]',
       go: async ({ tap }) => {
-        await tap('[data-item="middle:ticket"]');
+        await tap('[data-item="ticket:a"]');
+        await tap('[data-item="open-ticket"]');
         await tap('[data-item="edit"]');
       },
       settle: '#edit-title',
@@ -175,18 +193,18 @@ export default {
       id: 'change',
       place: { id: 'change', name: 'Ask for a change', in: 'session' },
       action: 'asks the agent for a change instead',
-      trigger: '#plan-reply',
+      trigger: '#plan-ask',
       go: async ({ tap, type }) => {
         await tap('[data-item="cancel"]');
-        await tap('#plan-reply');
-        await type('#plan-reply', 'Split the contrast check into its own ticket');
+        await tap('#plan-ask');
+        await type('#plan-ask', 'Split the contrast check into its own ticket');
       },
       clip: true,
       caption: 'A change request: the agent rewrites the draft, or the one ticket that is its target.',
-      anchors: { reply: '#plan-reply', target: '[data-item="change-target"]' },
+      anchors: { reply: '#plan-ask', target: '.pf-scope' },
       notes: [
         { on: 'reply', text: 'Enter sends it. The agent answers with a new draft.' },
-        { on: 'target', text: 'The target of the request: here the open ticket.' },
+        { on: 'target', text: 'The target of the request: here the open ticket. The cross asks about all of them.' },
       ],
     },
     {
@@ -195,7 +213,7 @@ export default {
       action: 'opens a ticket of a draft with a warning',
       trigger: '[data-item="ticket:c"]',
       go: async ({ page, scene, tap }) => {
-        await page.locator('#plan-reply').fill('');
+        await page.locator('#plan-ask').fill('');
         await scene('warned');
         await tap('[data-item="ticket:c"]');
       },
