@@ -18,6 +18,16 @@ export function button(item, click, props, ...kids) {
   return el;
 }
 
+export function seg(name, choices, now, pick, extra = {}) {
+  return h(
+    'div',
+    { class: 'seg', role: 'group', 'aria-label': name, ...extra },
+    ...choices.map(([key, ...text]) =>
+      button(`${name.toLowerCase()}:${key}`, () => pick(key), { 'aria-pressed': String(now === key) }, ...text),
+    ),
+  );
+}
+
 export function heldOf(session, part) {
   const key = `${session.id}:${part}`;
   if (!kept.has(key)) {

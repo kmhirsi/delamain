@@ -1,7 +1,9 @@
 import { h } from '../../shell/dom.mjs';
 import { storyWarning } from './plan-fresh.mjs';
-import { codeMap, codeMapNote, lensView, sign, storyMap, storyMapNote, unread } from './plan-lenses.mjs';
-import { asks, button, heldOf, legend, pane } from './plan-pane.mjs';
+import { codeMap, codeMapNote, lensView, sign, storyMap, storyMapNote, storyVariants, unread } from './plan-lenses.mjs';
+import { asks, button, heldOf, legend, pane, seg } from './plan-pane.mjs';
+
+export { seg };
 import { uiStage } from './plan-ui.mjs';
 import { answerText, asking, card, label, thinking, writing } from './plan-session.mjs';
 
@@ -10,16 +12,6 @@ import { mark } from './plan-rail.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-export function seg(name, choices, now, pick, extra = {}) {
-  return h(
-    'div',
-    { class: 'seg', role: 'group', 'aria-label': name, ...extra },
-    ...choices.map(([key, ...text]) =>
-      button(`${name.toLowerCase()}:${key}`, () => pick(key), { 'aria-pressed': String(now === key) }, ...text),
-    ),
-  );
-}
 
 export const questionsOf = (session) => list(session.decisions).filter((d) => !d.lookup);
 
@@ -348,7 +340,7 @@ export function storyStage(session, fx) {
     groups: storyGroups(session, drawn),
     held,
     fresh: freshMap(drawn),
-    top: [storyWarning(session, fx.refresh)].filter(Boolean),
+    top: [storyWarning(session, fx.refresh), storyVariants(session, fx)].filter(Boolean),
     main: drawn ? drawn.el : h('p', { class: 'plan-note' }, storyMapNote()),
     rest: () => [story.text ? h('span', { class: 'pc-story' }, story.text) : null, ...legend()],
     says: storySays,
