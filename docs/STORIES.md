@@ -133,7 +133,7 @@ The owner applies a lesson, and its note goes into the file it names.
 
 ### See the repo as one world
 
-The owner looks at the parts, the stories and the findings of the codebase.
+The owner looks at the parts, the stories and the findings of the codebase. A phone shows the findings under the map, and they scroll together with the outline.
 
 1. The owner opens the Codebase view. `skills/ticket-swarm/webui/v2/views/codebase/codebase.mjs` Frame: the repo on its canvas, lit by a lens.
 2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`

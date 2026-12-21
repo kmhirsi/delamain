@@ -1907,3 +1907,20 @@ void test('at 1200 px the list is at the right and the outline is hidden', OPTIO
   assert.ok(findings.x >= map.x + map.width - 2, 'list beside the map');
   assert.equal(await page.locator('#view .cb-outline:visible').count(), 0);
 });
+
+void test('at 390 px the sheet of a part closes and the breadcrumb then lands on #codebase', OPTIONS, async (t) => {
+  const { page } = await phone(t);
+  const first = page.locator('#view .cb-finding').first();
+  await first.scrollIntoViewIfNeeded();
+  await first.click();
+  await page.locator('main button:has-text("Details")').first().click();
+  const panel = page.locator('#view .cb-panel').first();
+  await panel.waitFor();
+  await page.locator('button[aria-label="Close the panel"]').first().click();
+  await settle(page);
+  assert.equal(await page.locator('#view .cb-panel').count(), 0, 'the sheet is closed');
+  await page.locator('#view .cb-crumbs a').first().click();
+  await settle(page);
+  assert.match(await page.evaluate(() => location.hash), /^#codebase(\?.*)?$/u);
+  assert.equal(await page.locator('#view .cb-panel').count(), 0);
+});
