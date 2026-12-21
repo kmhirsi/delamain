@@ -7,6 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
 import { ignoreOwnFiles } from '../../runner/run-files/own-files.mjs';
+import { divergenceWords } from '../diverge.mjs';
 import { TARGETS, VARIANTS, folderOf } from '../targets.mjs';
 import { mapsOf, reportOf, stampOf, walkOf } from './build.mjs';
 import { appsOf } from './detect.mjs';
@@ -226,13 +227,14 @@ export class Walker {
     });
   }
 
-  async press(page, step) {
+  async pressed(page, step) {
     const seen = await this.look(page);
     const control =
       seen.controls.find((one) => one.tag === step.tag && one.label === step.label && one.nth === step.nth) ??
       seen.controls.find((one) => one.tag === step.tag && one.label === step.label);
+    const lost = (kind) => ({ lost: { kind, label: step.label, tag: step.tag } });
     if (!control) {
-      return null;
+      return lost('missing');
     }
     const handle = await page.evaluateHandle(
       ({ source, pick, seeds }) => window.delamainExplore.pick(source, pick, seeds),
@@ -240,15 +242,19 @@ export class Walker {
     );
     const element = handle.asElement();
     if (!element) {
-      return null;
+      return lost('missing');
     }
     try {
       await element.click({ timeout: 2500 });
     } catch {
-      return null;
+      return lost('blocked');
     }
     await this.settle(page);
-    return control.box;
+    return { box: control.box };
+  }
+
+  async press(page, step) {
+    return (await this.pressed(page, step)).box ?? null;
   }
 
   async fresh(page) {
@@ -274,10 +280,11 @@ export class Walker {
     await this.settle(page);
     let box = null;
     for await (const step of walk.presses) {
-      box = await this.press(page, step);
-      if (!box) {
-        return { ok: false };
+      const got = await this.pressed(page, step);
+      if (!got.box) {
+        return { ok: false, lost: got.lost };
       }
+      box = got.box;
     }
     return { ok: true, box };
   }
@@ -432,6 +439,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
 export async function replay({ walker, out, walk, variant, deadline, say }) {
   const { context, page, size } = await walker.open(variant);
   const seen = new Map();
+  const lost = new Map();
   say(`  [${variant.key}] ${walk.places.length} places`);
   try {
     for await (const place of walk.places) {
@@ -441,6 +449,10 @@ export async function replay({ walker, out, walk, variant, deadline, say }) {
       }
       const reached = await walker.reach(page, place.state.walk);
       if (!reached.ok) {
+        if (reached.lost) {
+          lost.set(place.id, reached.lost);
+          say(`  [${variant.key}] ${place.name}: diverged, ${divergenceWords(reached.lost)}`);
+        }
         continue;
       }
       const look = await walker.look(page);
@@ -458,7 +470,7 @@ export async function replay({ walker, out, walk, variant, deadline, say }) {
   } finally {
     await context.close();
   }
-  return { seen, size };
+  return { seen, lost, size };
 }
 
 function commitOf(root) {

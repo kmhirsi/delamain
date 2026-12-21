@@ -29,7 +29,6 @@ export default {
       trigger: '#inbox-bell',
       go: ({ tap }) => tap('#inbox-bell'),
       settle: '.tray-counts',
-      on: { 'web-mobile': { none: 'A phone has no Inbox tray: the Inbox tab opens the full page.' } },
       clip: true,
       caption: 'The tray: what needs the owner, then what is only for information.',
       anchors: {

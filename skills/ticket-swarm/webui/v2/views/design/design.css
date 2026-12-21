@@ -539,8 +539,20 @@ span.dz-tag {
 }
 
 .dz-story small[data-state='none'],
+.dz-story small[data-state='variants'],
+.dz-story small[data-state='diverged'],
+.dz-state[data-state='diverged'],
+.dz-state[data-state='variants'],
 .dz-state[data-state='none'] {
   color: var(--amber);
+}
+
+.dz-variants p {
+  margin: var(--space-1) 0 0;
+}
+
+.dz-variants .dz-note {
+  color: var(--muted);
 }
 
 .dz-step[data-state='failed'] i,
@@ -549,12 +561,14 @@ span.dz-tag {
   color: var(--on-solid);
 }
 
+.dz-step[data-state='diverged'] i,
 .dz-step[data-state='none'] i {
   background: none;
   border: 1px dashed var(--amber);
   color: var(--amber);
 }
 
+.dz-step[data-state='diverged'] span,
 .dz-step[data-state='none'] span,
 .dz-step[data-state='unreached'] span {
   color: var(--muted);
@@ -1122,4 +1136,19 @@ span.dz-tag {
 .dz-run-frames a[data-new] {
   border-color: var(--blue);
   box-shadow: 0 0 0 1px var(--blue);
+}
+
+.seg > button[data-gap]::after {
+  content: '';
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  margin-left: var(--space-1);
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+.dz-lacks a {
+  color: inherit;
+  text-decoration: underline;
 }

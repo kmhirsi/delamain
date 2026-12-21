@@ -1,7 +1,7 @@
 const SKILL = 'improve-codebase-architecture';
 const IDEA_MAX = 8000;
 
-export function seedIdea({ file, issues, skill } = {}) {
+export function seedIdea({ file, issues, skill, ask } = {}) {
   if (!file) {
     return null;
   }
@@ -9,6 +9,6 @@ export function seedIdea({ file, issues, skill } = {}) {
     .split('\n')
     .filter(Boolean)
     .map((issue) => `- ${issue}`);
-  const text = [`Use the ${skill ?? SKILL} skill to plan a fix for ${file}.`, 'Issues:', ...list].join('\n');
+  const text = [ask ?? `Use the ${skill ?? SKILL} skill to plan a fix for ${file}.`, 'Issues:', ...list].join('\n');
   return text.slice(0, IDEA_MAX);
 }
