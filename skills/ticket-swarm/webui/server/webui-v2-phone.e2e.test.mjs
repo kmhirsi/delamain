@@ -216,3 +216,77 @@ void test('on a phone the Map is a list of lanes, and a lane opens its graph', O
   await node(page, 316).first().waitFor();
   assert.deepEqual(errors, []);
 });
+
+const withNotice = (page, { empty = false } = {}) =>
+  page.addInitScript(
+    ({ wipe, closedAt }) => {
+      const parse = JSON.parse;
+      JSON.parse = function patched(...args) {
+        const value = parse.apply(this, args);
+        if (value && typeof value === 'object' && Array.isArray(value.inbox)) {
+          value.shipped = [{ n: 901, title: 'A merged feature', total: 2, rounds: 1, costUsd: 1.5, closedAt }];
+          if (wipe) {
+            value.inbox = [];
+          }
+        }
+        return value;
+      };
+    },
+    { wipe: empty, closedAt: new Date(Date.now() - 60e3).toISOString() },
+  );
+
+const forInfo = (page) => page.locator('#view').getByText('For information').filter({ visible: true });
+
+async function openNotices(t, options = {}) {
+  const { empty = false, ...rest } = options;
+  const chromeOf = await (chrome ??= launchBrowser());
+  void chromeOf;
+  const root = tempDir(t, 'webui-notice-');
+  cpSync(FIXTURE, root, { recursive: true });
+  const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-notice-home-') });
+  t.after(() => server.close());
+  await server.loaded();
+  const context = await (await chrome).newContext({ viewport: rest.viewport ?? PHONE });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await withNotice(page, { empty });
+  await page.goto(`${server.url}#inbox`);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  return { page, errors, server };
+}
+
+void test('at 390 px the Inbox shows the notices under the open item', OPTIONS, async (t) => {
+  const { page, errors } = await openNotices(t);
+  await forInfo(page).first().waitFor();
+  await page.locator('#view').getByText('#901 merged').first().waitFor();
+  const detail = await page.locator('.inbox-detail').first().boundingBox();
+  const head = await forInfo(page).first().boundingBox();
+  assert.ok(head.y >= detail.y + detail.height - 1, `section y ${head.y}, detail ends ${detail.y + detail.height}`);
+  const past = await overflow(page);
+  assert.ok(past.page <= 0 && past.view <= 0, `too wide: ${JSON.stringify(past)}`);
+  assert.deepEqual(errors, []);
+});
+
+void test('at 390 px the notices show under "Nothing needs you" and Mark all read empties them', OPTIONS, async (t) => {
+  const { page, errors } = await openNotices(t, { empty: true });
+  await page.locator('#view').getByText('Nothing needs you').first().waitFor();
+  await forInfo(page).first().waitFor();
+  await page.locator('#view').getByRole('button', { name: 'Mark all read' }).click();
+  await forInfo(page).first().waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#view').getByText('#901 merged').count(), 0);
+  await page.reload();
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  await page.locator('#view').getByText('Nothing needs you').first().waitFor();
+  assert.equal(await forInfo(page).count(), 0, 'stays empty after a reload');
+  assert.deepEqual(errors, []);
+});
+
+void test('at 1280 px the Inbox view does not show the notices', OPTIONS, async (t) => {
+  const { page, errors } = await openNotices(t, { viewport: { width: 1280, height: 900 } });
+  await page.locator('#view .inbox-row').first().waitFor();
+  assert.equal(await forInfo(page).count(), 0);
+  assert.deepEqual(errors, []);
+});
