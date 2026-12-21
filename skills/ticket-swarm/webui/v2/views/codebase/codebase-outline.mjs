@@ -1,7 +1,5 @@
 import { roleNames } from './codebase-outside.mjs';
 
-const findingsOf = (lens) => (Array.isArray(lens) ? lens : (lens?.structure ?? []));
-
 const fileHref = (path) => `?file=${path.split('/').map(encodeURIComponent).join('/')}`;
 const partHref = (part) => `#codebase/${part}`;
 const areaHref = (part, area) => `#codebase/${part}/${area}`;
@@ -54,18 +52,6 @@ function partNode(snapshot, name, files) {
   };
 }
 
-function findingNode(finding) {
-  const file = finding.files?.[0] ?? (finding.lens === 'quality' ? finding.places?.[0] : undefined);
-  const part = finding.parts?.[0];
-  let href = null;
-  if (file) {
-    href = fileHref(file);
-  } else if (part) {
-    href = partHref(part);
-  }
-  return { label: finding.text, href, children: [] };
-}
-
 function outsideNode(system) {
   return {
     label: [system.purpose ? `${system.name}: ${system.purpose}` : system.name, roleNames(system)]
@@ -76,7 +62,7 @@ function outsideNode(system) {
   };
 }
 
-export function outlineOf(snapshot, lens) {
+export function outlineOf(snapshot) {
   const files = snapshot.files ?? [];
   const names = [];
   for (const name of [...(snapshot.parts ?? []).map((one) => one.name), ...files.map((one) => one.part)]) {
@@ -103,7 +89,6 @@ export function outlineOf(snapshot, lens) {
       ...((snapshot.outside ?? []).length > 0
         ? [{ label: 'Outside', href: null, children: snapshot.outside.map(outsideNode) }]
         : []),
-      { label: 'Findings', href: null, children: findingsOf(lens).map(findingNode) },
     ],
   };
 }

@@ -635,7 +635,7 @@ Six rules:
 
 **Interfaces only.** A switch beside the zoom controls dims the files that are no part of a contract and the area labels, so the canvas shows the interface names, the files used around them, and the wires: the contracts of the repo and nothing else.
 
-**To look at.** In Structure, Code quality and Security, the findings of the lens for the place in focus are a list at the right of the canvas, with their count and the place they are of (**Whole repo**, or the part or the area in focus).
+**To look at.** In Structure, Code quality and Security, the findings of the lens for the place in focus are a list at the right of the canvas, with their count and the place they are of (**Whole repo**, or the part or the area in focus). Under 900 px the list is under the map at full width, above the outline, and the two scroll as one area while the map keeps 45% of the height; a tap on a row opens it and the map goes to its place.
 
 - The findings are in **groups by kind of problem** (Cycles, Uses around an interface, Story gaps, …), the worst kind first, each with its count. An open group says in one line what the kind is and how it is fixed, then has its rows, the heaviest first, 8 of them and **Show n more**. With at most 12 findings every group is open; with more, the first one is. A click on the name of a group opens or shuts it.
 - A **row** is one line: the number of its pin, a short title (the parts, the file or the story it is about) and its measure in a few words (`14 files`, `30 names`, `16 commits`). The snapshot gives each finding its `kind`, `title`, `measure` and `weight`; a finding with no title has the head of its sentence.
@@ -655,7 +655,7 @@ Six rules:
 
 ![Code quality](mocks/10j-codebase-quality.png)
 
-**Without the canvas.** Under 900 px, and for a screen reader, the same data is an outline: the stories first, each with its steps, then the parts in the order of the map doc, each with its interface names and who relies on them, its areas and their files, then the systems outside with the parts that use each, and the findings of the lens. The canvas has `aria-hidden`, and each story, part, area and file of the outline is a link to its focus.
+**Without the canvas.** Under 900 px, and for a screen reader, the same data is an outline: the stories first, each with its steps, then the parts in the order of the map doc, each with its interface names and who relies on them, its areas and their files, then the systems outside with the parts that use each. The canvas has `aria-hidden`, and each story, part, area and file of the outline is a link to its focus.
 
 **The map doc is the source of the names.** `docs/MAP.md` is read like this:
 

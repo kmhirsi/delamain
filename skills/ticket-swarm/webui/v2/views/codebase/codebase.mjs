@@ -1021,7 +1021,8 @@ ${lang}`;
     mapKey.toggle,
   );
   const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, mapKey.el, controls, side.el);
-  return { bar, el: h('div', { class: 'cb-body' }, map, findings), below, row: row.el, sync, working };
+  const column = h('div', { class: 'cb-column' }, findings);
+  return { bar, column, el: h('div', { class: 'cb-body' }, map, column), below, row: row.el, sync, working };
 }
 
 const routeOf = (href) => (href.startsWith('?') ? `#codebase${href}` : href);
@@ -1042,8 +1043,7 @@ function outlineList(nodes) {
 }
 
 function outline(snapshot) {
-  const quality = lensOf(parseHash(location.hash).query) === 'quality';
-  const tree = outlineOf(snapshot, quality ? snapshot.lenses?.quality : snapshot.lenses);
+  const tree = outlineOf(snapshot);
   return h(
     'nav',
     { class: 'cb-outline', 'aria-label': 'Codebase outline' },
@@ -1078,7 +1078,7 @@ export function render(el, model, nav) {
       shown,
       world,
       (snapshot) => {
-        next.querySelector(':scope > .cb-outline').replaceWith(outline(snapshot));
+        next.querySelector('.cb-column > .cb-outline').replaceWith(outline(snapshot));
       },
       draft,
     );
@@ -1090,7 +1090,8 @@ export function render(el, model, nav) {
     };
     canvas = { sync };
     syncs.set(next, sync);
-    next.append(mapPanel(read.snapshot), made.bar, made.el, made.below, made.row, outline(shown));
+    made.column.append(outline(shown));
+    next.append(mapPanel(read.snapshot), made.bar, made.el, made.below, made.row);
   }
   if (read.error || !read.world) {
     next.append(
