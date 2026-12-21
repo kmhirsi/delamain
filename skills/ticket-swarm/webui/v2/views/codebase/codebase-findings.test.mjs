@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALL_OPEN, KINDS, filesOf, groupsOf, isOpen, keyOf, kindOf, seedOf, titleOf } from './codebase-findings.mjs';
+import {
+  ALL_OPEN,
+  KINDS,
+  batchSeedOf,
+  filesOf,
+  groupsOf,
+  isOpen,
+  keptOf,
+  keyOf,
+  kindOf,
+  seedOf,
+  titleOf,
+} from './codebase-findings.mjs';
 
 const cycle = (name, weight) => ({
   id: `cycle:${name}`,
@@ -94,4 +106,29 @@ void test('the seed of a fix has the place, the sentence, what the kind asks for
   assert.deepEqual(seed.issues.split('\n'), [one.text, KINDS.cycle[1], 'Files: a/one.mjs, b/two.mjs']);
   assert.equal(seedOf(story).file, 'x.mjs');
   assert.deepEqual(filesOf({ files: ['a'], places: ['a', 'b'] }), ['a', 'b']);
+});
+
+void test('the findings kept by a filter are the ones the groups show, in their order', () => {
+  const rows = [cycle('A', 3), cycle('B', 9)];
+  assert.deepEqual(
+    keptOf(rows).map((one) => one.title),
+    ['B', 'A'],
+  );
+  assert.deepEqual(keptOf(rows, 'nothing like it'), []);
+});
+
+void test('a set of findings is one seed: a line each with its files, cut at forty with the count of the rest', () => {
+  const seed = batchSeedOf([cycle('A', 3), cycle('B', 9)], 'Saves');
+  assert.equal(seed.file, 'Saves');
+  assert.deepEqual(seed.issues.split('\n'), [
+    'A use each other in a ring. (a/one.mjs, b/two.mjs)',
+    'B use each other in a ring. (a/one.mjs, b/two.mjs)',
+  ]);
+  const many = batchSeedOf(
+    Array.from({ length: 45 }, (_, n) => cycle(`N${n}`, n)),
+    'the whole repo',
+  );
+  const lines = many.issues.split('\n');
+  assert.equal(lines.length, 41);
+  assert.equal(lines.at(-1), 'and 5 more in the Codebase view');
 });

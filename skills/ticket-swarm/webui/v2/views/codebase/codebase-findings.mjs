@@ -125,3 +125,19 @@ export function seedOf(finding) {
     skill: SKILL,
   };
 }
+
+const BATCH_MOST = 40;
+const BATCH_FILES = 4;
+
+export const keptOf = (findings, query = '') => groupsOf(findings, query).flatMap((group) => group.rows);
+
+export function batchSeedOf(findings, scope) {
+  const lines = findings.slice(0, BATCH_MOST).map((one) => {
+    const files = filesOf(one).slice(0, BATCH_FILES);
+    return files.length > 0 ? `${one.text} (${files.join(', ')})` : one.text;
+  });
+  if (findings.length > BATCH_MOST) {
+    lines.push(`and ${findings.length - BATCH_MOST} more in the Codebase view`);
+  }
+  return { file: scope, issues: lines.join('\n'), skill: SKILL };
+}
