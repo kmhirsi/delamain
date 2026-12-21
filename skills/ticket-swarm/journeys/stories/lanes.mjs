@@ -2,6 +2,8 @@ import { FEATURE } from '../demo.mjs';
 
 const lane = `.lane[data-n="${FEATURE}"]`;
 const fold = `${lane} .mini.fold`;
+const head = `${lane} .lane-head`;
+const title = `${lane} .lane-title`;
 
 export default {
   id: 'lanes',
@@ -40,6 +42,19 @@ export default {
       notes: [
         { on: 'fold', text: 'The done tickets of the lane. A click opens the Feature view, with a card for each.' },
       ],
+      on: {
+        'web-mobile': {
+          settle: head,
+          caption: 'Five tickets in a row are done. The lane head counts them, so the open tickets stay in view.',
+          anchors: { head, lane },
+          notes: [
+            {
+              on: 'head',
+              text: 'The lane head counts the done tickets. A tap opens the Feature view, with a card for each.',
+            },
+          ],
+        },
+      },
     },
     {
       id: 'fold',
@@ -51,6 +66,15 @@ export default {
       caption: 'The folded node opens the Feature view, where each done ticket has its card.',
       anchors: { head: '.feature-head' },
       notes: [],
+      on: {
+        'web-mobile': {
+          action: 'taps the title of the lane',
+          place: { id: 'feature', name: 'Feature', kind: 'view' },
+          trigger: title,
+          go: ({ tap }) => tap(title),
+          caption: 'The lane title opens the Feature view, where each done ticket has its card.',
+        },
+      },
     },
     {
       id: 'stopped-lead',
