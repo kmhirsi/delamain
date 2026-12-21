@@ -16,8 +16,16 @@ export default {
       id: 'structure',
       action: 'The owner opens Codebase',
       settle: '.cb-finding',
-      on: { 'web-mobile': { settle: lens('structure') } },
       rest: REST,
+      on: {
+        'web-mobile': {
+          notes: [
+            { on: 'list', text: 'To look at: the findings by kind, under the map, and they scroll with the outline.' },
+            { on: 'finding', text: 'A finding. A tap flies the camera to it.' },
+            { on: 'zoom', text: 'Zoom and fit: the buttons, or a pinch. A drag moves the map.' },
+          ],
+        },
+      },
       caption: 'Structure: the parts of the repo by tier, and how each relies on the others.',
       anchors: {
         lenses: lens('structure'),
@@ -96,6 +104,15 @@ export default {
       action: 'presses the repo in the breadcrumb',
       trigger: '.cb-crumbs a',
       go: ({ tap }) => tap('.cb-crumbs a'),
+      on: {
+        'web-mobile': {
+          action: 'closes the sheet of the part and taps the repo in the breadcrumb',
+          go: async ({ tap }) => {
+            await tap('button[aria-label="Close the panel"]');
+            await tap('.cb-crumbs a');
+          },
+        },
+      },
       rest: REST,
       clip: true,
       caption: 'The first crumb is the repo: it leaves the part and shows the whole map.',
@@ -201,6 +218,11 @@ export default {
       caption: 'The camera: zoom in, zoom out and fit. Everything shows the inside of each part again.',
       anchors: { zoom: 'button[aria-label="Zoom in"]', fit: 'button[aria-label="Fit"]' },
       notes: [{ on: 'zoom', text: 'The wheel zooms too, a drag moves the map, and 0 fits.' }],
+      on: {
+        'web-mobile': {
+          notes: [{ on: 'zoom', text: 'A pinch zooms too, a drag moves the map, and Fit fits it.' }],
+        },
+      },
     },
     {
       id: 'groups',
