@@ -328,6 +328,7 @@ The owner reads the same map on the screens of a phone, with what a phone does n
 
 1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs` Frame: the board page with a shot per step and per variant.
 2. Each story is walked once for each target of the app in each colour scheme. `skills/ticket-swarm/journeys/targets.mjs` Frame: the same map on the screens of a phone.
+3. A test walks the answer, question, deny, allow-tray, codebase and lanes stories on Mobile web in both colour schemes and fails on a step that failed, diverged or was not reached without a written reason. `skills/ticket-swarm/journeys/phone-walk.e2e.test.mjs`
 
 ### Write the map of the app
 
