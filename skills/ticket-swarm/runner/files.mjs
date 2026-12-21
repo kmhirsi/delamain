@@ -33,6 +33,22 @@ export function writeAtomic(file, text) {
   }
 }
 
+// Windows refuses a rename while an indexer or a virus scan still holds a file just written: wait and try again.
+const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
+
+export function renameRetry(from, to, { tries = 8, pauseMs = 100, rename = renameSync } = {}) {
+  for (let i = 0; ; i++) {
+    try {
+      return rename(from, to);
+    } catch (error) {
+      if (i >= tries - 1 || !HELD.has(error.code)) {
+        throw error;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseMs * (i + 1));
+    }
+  }
+}
+
 export function readJson(file) {
   try {
     const value = JSON.parse(readText(file));
