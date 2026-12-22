@@ -351,7 +351,11 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
   } finally {
     stopBeat();
     stopTree(child);
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    try {
+      rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    } catch (error) {
+      console.log(`  [${tag}] left ${home}: ${error.code ?? error.message}`);
+    }
   }
 }
 
