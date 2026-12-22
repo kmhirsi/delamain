@@ -674,7 +674,8 @@
   color: var(--blue);
 }
 
-.pf-next .pf-name {
+.pf-next .pf-name,
+.kit-picked {
   overflow: hidden;
   font-weight: 600;
   white-space: nowrap;

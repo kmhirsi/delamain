@@ -1,8 +1,7 @@
 import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from './codebase-camera.mjs';
 import { drawWorld } from './codebase-draw.mjs';
-import { hashOf, hitAt, interfaceSentence, knownPlace, placeOf, stepOut } from './codebase-focus.mjs';
-import { slug } from '../health/docs.mjs';
-import { filesOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
+import { hashOf, hitAt, knownPlace, placeOf } from './codebase-focus.mjs';
+import { filesOf, languageShares } from './codebase-language.mjs';
 import {
   GROUP_ROWS,
   batchSeedOf,
@@ -15,41 +14,39 @@ import {
   titleOf,
 } from './codebase-findings.mjs';
 import { layoutPins, layoutWorld } from './codebase-layout.mjs';
-import { legendOf } from './codebase-legend.mjs';
-import { MARKS } from './codebase-marks.mjs';
+import { devOnly, productWorld } from './codebase-calm.mjs';
+import { placeItems, wholeItems } from './codebase-box.mjs';
+import { NO_PANEL, goWith, lookOf, makeHead, plural } from './codebase-head.mjs';
 import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft } from './codebase-map.mjs';
-import { readingWork, runBox, runShown, watchRuns } from './codebase-runs.mjs';
+import { liveRun, readingWork, runBox, runShown, watchRuns } from './codebase-runs.mjs';
 import {
   filesIn,
   findingsOf,
-  healthShares,
   lensWorld,
-  modularSentence,
   pathCamera,
-  qualityBar,
   qualityHead,
   repinned,
-  securitySentence,
   withWork,
   worldFor,
 } from './codebase-lens.mjs';
 import { outlineOf } from './codebase-outline.mjs';
 import { drawPanel, panelOf } from './codebase-panel.mjs';
-import { reviewSection } from './codebase-review.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
-import { storyPanel } from './codebase-stories.mjs';
+import { storyItems } from './codebase-stories.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
-import { h, icon, s } from '../../shell/dom.mjs';
+import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
+import { h, icon } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
-import { branchPill, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
+import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
 const GLIDE_MS = 500;
 const CONTROLS_ROOM = 60;
+const EDGE = 16;
 const SLIP = 4;
 const NARROW = '(max-width: 899px)';
 
@@ -58,8 +55,10 @@ const coverage = { pending: false, error: null };
 const view = { camera: null, fitted: true, size: '', place: '' };
 const syncs = new WeakMap();
 const drawn = new WeakMap();
+const page = { root: null };
 const draftWorlds = new WeakMap();
-const legend = { open: false };
+const folds = { part: 'look' };
+const runsSeen = { open: false, shut: null };
 let repaint = () => {};
 
 if (globalThis.document) {
@@ -113,176 +112,20 @@ function readFor(model, redraw) {
 
 const SEVERITY_TONES = { warning: 'amber', error: 'red', info: 'blue' };
 
-const plural = (value, word) => `${value.toLocaleString('en-US')} ${word}${value === 1 ? '' : 's'}`;
-
-function sizeLine(world) {
-  const files = world.parts.flatMap((part) => part.areas.flatMap((area) => area.files));
-  const lines = files.reduce((sum, file) => sum + file.lines, 0);
-  const stories = world.stories.length;
-  return [
-    plural(world.parts.length, 'part'),
-    plural(files.length, 'file'),
-    plural(lines, 'line'),
-    `${stories} ${stories === 1 ? 'story' : 'stories'}`,
-  ].join(' · ');
-}
-
-function crumbs(model, arg) {
-  const repo = model?.webui?.repo?.split('/').at(-1) || 'repo';
-  const place = placeOf(arg);
-  const { lens } = parseHash(location.hash).query;
-  const viewed = viewedBranch(model?.webui?.head);
-  const links = [
-    h('a', { href: hashOf(null, { lens }) }, repo),
-    ...(viewed.sha ? [' ', ...branchPill(viewed, 'The branch the map is of')] : []),
-  ];
-  if (place) {
-    links.push(' › ', h('a', { href: hashOf({ part: place.part }, { lens }) }, place.part));
-  }
-  if (place?.area) {
-    links.push(' › ', h('a', { href: hashOf(place, { lens }) }, place.area));
-  }
-  return h('nav', { class: 'cb-crumbs', 'aria-label': 'Breadcrumb' }, ...links);
-}
-
 const inStories = (query) => query.lens === 'stories' || Boolean(query.story);
 
-function trace(id) {
-  const { query } = parseHash(location.hash);
-  location.hash = hashOf(null, { lens: 'stories', story: id, layer: query.layer });
-}
+const trace = (id) => goWith({ ...NO_PANEL, lens: 'stories', story: id }, null);
 
 function lensOf(query) {
   if (inStories(query)) {
     return 'stories';
   }
-  return ['quality', 'security'].includes(query.lens) ? query.lens : null;
-}
-
-function pressNow(el) {
-  for (const one of el.parentElement?.querySelectorAll(':scope > button') ?? []) {
-    one.setAttribute('aria-pressed', String(one === el));
-  }
-}
-
-function lensCount(value) {
-  const snapshot = read.snapshot;
-  if (!snapshot) {
-    return null;
-  }
-  if (value === 'stories') {
-    return { n: (snapshot.stories ?? []).length, tone: null, word: 'stories' };
-  }
-  const found = snapshot.lenses?.[value ?? 'structure'] ?? [];
-  const worst = ['error', 'warning'].find((severity) => found.some((one) => one.severity === severity));
-  return { n: found.length, tone: { error: 'red', warning: 'amber' }[worst] ?? null, word: 'to look at' };
-}
-
-function lensSwitch() {
-  const on = lensOf(parseHash(location.hash).query);
-  const lens = (label, value) => {
-    const count = lensCount(value);
-    const el = h(
-      'button',
-      { type: 'button', 'aria-pressed': String(on === value), 'data-lens': value ?? 'structure' },
-      icon(value ?? 'structure'),
-      h('span', {}, label),
-      count && count.n > 0
-        ? h(
-            'span',
-            { class: 'chip cb-count', 'data-tone': count.tone, title: `${count.n} ${count.word}` },
-            `${count.n}`,
-          )
-        : null,
-    );
-    el.addEventListener('click', () => {
-      pressNow(el);
-      const route = parseHash(location.hash);
-      location.hash = hashOf(placeOf(route.arg), { ...route.query, lens: value, story: null });
-    });
-    return el;
-  };
-  return h(
-    'div',
-    { class: 'seg', role: 'group', 'aria-label': 'Lens' },
-    lens('Structure', null),
-    lens('Stories', 'stories'),
-    lens('Code quality', 'quality'),
-    lens('Security', 'security'),
-  );
+  return ['quality', 'security'].includes(query.lens) ? query.lens : 'structure';
 }
 
 const languages = () => (read.world ? languageShares(filesOf(read.world)) : []);
 
 const langOf = (query) => (languages().some((one) => one.id === query.lang) ? query.lang : null);
-
-function langSwitch() {
-  const found = languages();
-  if (found.length < 2) {
-    return null;
-  }
-  const on = langOf(parseHash(location.hash).query);
-  const pick = (id, ...kids) => {
-    const el = h('button', { type: 'button', 'aria-pressed': String(on === id), 'data-lang': id ?? 'all' }, ...kids);
-    el.addEventListener('click', () => {
-      const route = parseHash(location.hash);
-      location.hash = hashOf(placeOf(route.arg), { ...route.query, lang: id });
-    });
-    return el;
-  };
-  return h(
-    'div',
-    { class: 'seg', role: 'group', 'aria-label': 'Language' },
-    pick(null, h('span', {}, 'All')),
-    ...found.map((one) =>
-      pick(
-        one.id,
-        h('img', { class: 'cb-logo', src: logoOf(one.id), alt: '', width: 16, height: 16 }),
-        h('span', {}, one.name),
-        h('span', { class: 'cb-share', title: `${one.lines.toLocaleString('en-US')} lines` }, shareText(one.share)),
-      ),
-    ),
-  );
-}
-
-function legendSample(one) {
-  if (one.mark) {
-    const { path, tone } = MARKS[one.mark];
-    return s(
-      'svg',
-      { class: 'cb-key', 'data-tone': tone, viewBox: '0 0 16 16', 'aria-hidden': 'true' },
-      s('path', { d: path }),
-    );
-  }
-  return h('i', { class: 'cb-key', 'data-key': one.key, 'aria-hidden': 'true' });
-}
-
-function legendItems(lens) {
-  return legendOf(lens).map((section) =>
-    h(
-      'section',
-      {},
-      h('h3', {}, section.title),
-      h('ul', {}, ...section.rows.map((one) => h('li', {}, legendSample(one), h('span', {}, one.says)))),
-    ),
-  );
-}
-
-function legendPanel() {
-  const el = h('aside', { class: 'cb-legend', id: 'cb-legend', 'aria-label': 'Legend', hidden: !legend.open });
-  const toggle = h(
-    'button',
-    { type: 'button', 'aria-expanded': String(legend.open), 'aria-controls': 'cb-legend' },
-    'Legend',
-  );
-  toggle.addEventListener('click', () => {
-    legend.open = !legend.open;
-    el.hidden = !legend.open;
-    toggle.setAttribute('aria-expanded', String(legend.open));
-  });
-  const show = (lens) => el.replaceChildren(...legendItems(lens));
-  return { el, toggle, show };
-}
 
 function changeText(change) {
   if (change === null) {
@@ -350,22 +193,8 @@ function qualityLine(records, redraw) {
     'span',
     { class: 'cb-quality' },
     h('span', { class: 'grade', 'data-grade': grade ?? 'none', role: 'img', 'aria-label': label }, grade ?? '–'),
-    h('span', {}, words.filter(Boolean).join(' · ')),
+    h('span', { class: 'cb-graded' }, words.filter(Boolean).join(' · ')),
     ...coverageItems(records.at(-1), redraw),
-  );
-}
-
-const sizeNote = () => h('span', { class: 'cb-size' }, read.world ? sizeLine(read.world) : '');
-
-function header(model, nav) {
-  return h(
-    'header',
-    { class: 'cb-head' },
-    h('h1', {}, 'Codebase'),
-    crumbs(model, nav.arg),
-    lensSwitch(),
-    langSwitch(),
-    lensOf(parseHash(location.hash).query) === 'quality' ? qualityLine(model?.quality, nav.redraw) : sizeNote(),
   );
 }
 
@@ -415,38 +244,6 @@ function listen(canvas, { move, zoom, click }) {
   }
 }
 
-function button(label, name, act) {
-  const el = h('button', { type: 'button', 'aria-label': name, title: name }, label);
-  el.addEventListener('click', act);
-  return el;
-}
-
-function termsLine(snapshot, names) {
-  if (!names?.length) {
-    return null;
-  }
-  const meaning = new Map((snapshot.terms ?? []).map((one) => [one.term, one.meaning]));
-  return h(
-    'p',
-    { class: 'cb-terms' },
-    h('span', {}, 'Glossary'),
-    ...names.map((term) =>
-      h('span', {}, h('a', { href: `#health/docs/glossary/${slug(term)}` }, term), ` ${meaning.get(term) ?? ''}`),
-    ),
-  );
-}
-
-const NO_PANEL = { file: null, panel: null, out: null, data: null };
-
-function numbersButton() {
-  const el = h('button', { type: 'button' }, 'Details');
-  el.addEventListener('click', () => {
-    const route = parseHash(location.hash);
-    location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL, panel: 'numbers' });
-  });
-  return el;
-}
-
 function closePanel() {
   const route = parseHash(location.hash);
   location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
@@ -460,8 +257,7 @@ function panelSlot(snapshot) {
     if (key !== shownFor) {
       shownFor = key;
       const panel = target && panelOf(snapshot, target);
-      const review = panel?.kind === 'part' ? reviewSection({ ...target, branch: snapshot.branch ?? null }) : null;
-      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel, review)] : []));
+      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel)] : []));
     }
   };
   return { el, show };
@@ -485,69 +281,14 @@ function seeArchitecture(snapshot, place, query) {
   });
 }
 
-function panelTarget(query, place) {
+function panelTarget(query) {
   if (query.file) {
     return { file: query.file };
   }
-  if (query.out || query.data) {
-    return query.out ? { outside: query.out } : { data: query.data };
+  if (query.out) {
+    return { outside: query.out };
   }
-  return query.panel && place ? { part: place.part, area: place.area } : null;
-}
-
-function healthBar(snapshot, place) {
-  const shares = healthShares(filesIn(snapshot, place));
-  const states = [
-    ['green', 'Healthy'],
-    ['amber', 'Some debt'],
-    ['red', 'Needs work'],
-  ];
-  const label = states
-    .map(([tint, word]) => `${word} ${Math.round((100 * shares[tint]) / (shares.lines || 1))}%`)
-    .join(', ');
-  return h(
-    'div',
-    { class: 'cb-health', role: 'img', 'aria-label': label, title: label },
-    ...states.map(([tint]) => h('i', { 'data-state': tint, style: `flex:${shares[tint]} 0 0` })),
-  );
-}
-
-function barItems(snapshot, place, lens) {
-  const debt = lens === 'quality' ? qualityBar(snapshot, place) : null;
-  if (!place && lens === 'security') {
-    return [h('p', { class: 'cb-modular' }, securitySentence(snapshot))];
-  }
-  if (!place) {
-    return debt
-      ? [h('p', { class: 'cb-modular' }, h('strong', {}, debt.issues), ` ${debt.work}`), healthBar(snapshot, place)]
-      : [h('p', { class: 'cb-modular' }, modularSentence(snapshot))];
-  }
-  const facts = place.area
-    ? (snapshot.areas ?? []).find((one) => one.part === place.part && one.name === place.area)
-    : (snapshot.parts ?? []).find((one) => one.name === place.part);
-  const out = h('button', { type: 'button' }, 'Zoom out');
-  out.addEventListener('click', () => {
-    location.hash = stepOut(parseHash(location.hash)) ?? '#codebase';
-  });
-  return [
-    h(
-      'div',
-      { class: 'cb-about' },
-      h(
-        'p',
-        {},
-        h('strong', {}, place.area ?? place.part),
-        ` `,
-        h('span', { class: 'cb-purpose' }, facts?.purpose ?? ''),
-        ` `,
-        h('span', {}, debt ? `${debt.issues} ${debt.work}` : interfaceSentence(snapshot, place.part)),
-      ),
-      termsLine(snapshot, facts?.terms),
-    ),
-    ...(debt ? [healthBar(snapshot, place)] : []),
-    numbersButton(),
-    out,
-  ];
+  return query.data ? { data: query.data } : null;
 }
 
 const list = {
@@ -680,7 +421,7 @@ function findingGroup(groups, at) {
 }
 
 function listItems(snapshot, place, lens) {
-  const found = findingsOf(snapshot, lens ?? 'structure', place);
+  const found = findingsOf(snapshot, lens, place);
   list.stories = (snapshot.stories ?? []).length > 0;
   const filter = h('input', {
     type: 'search',
@@ -710,38 +451,13 @@ function listItems(snapshot, place, lens) {
     list.draw();
   });
   list.draw();
-  return [
-    h(
-      'div',
-      { class: 'cb-list-head' },
-      h('h2', {}, 'To look at', h('span', { class: 'chip cb-count' }, found.length)),
-      h('span', { class: 'cb-scope' }, place ? (place.area ?? place.part) : 'Whole repo'),
-    ),
+  return h(
+    'div',
+    { class: 'cb-findings', role: 'group', 'aria-label': 'Findings' },
     found.length > 0 ? h('label', { class: 'field cb-find', 'data-size': 'small' }, filter) : null,
-    found.length > 0 ? h('p', { class: 'cb-plan' }, planAll) : null,
     body,
-  ];
-}
-
-function layerButton(label, layer) {
-  const el = h('button', { type: 'button', 'aria-pressed': 'false' }, label);
-  el.addEventListener('click', () => {
-    pressNow(el);
-    const route = parseHash(location.hash);
-    location.hash = hashOf(placeOf(route.arg), { ...route.query, layer });
-  });
-  return el;
-}
-
-function layerSwitch() {
-  const all = layerButton('Everything', null);
-  const only = layerButton('Interfaces only', 'interfaces');
-  const el = h('div', { class: 'seg', role: 'group', 'aria-label': 'Layer' }, all, only);
-  const show = (layer) => {
-    all.setAttribute('aria-pressed', String(!layer));
-    only.setAttribute('aria-pressed', String(layer));
-  };
-  return { el, show };
+    found.length > 0 ? h('p', { class: 'cb-plan' }, planAll) : null,
+  );
 }
 
 function stage(base, laid, changed, draft = null) {
@@ -753,9 +469,10 @@ function stage(base, laid, changed, draft = null) {
   let drawnFor = null;
   let frame = 0;
   let stories = false;
-  let quality = false;
-  let lens = null;
+  let lens = 'structure';
   let story = null;
+  let seen = laid;
+  let query = {};
   let hover = null;
   let pointed = null;
   let layer = false;
@@ -772,10 +489,17 @@ function stage(base, laid, changed, draft = null) {
   hideFromAssistive();
   narrow.addEventListener('change', hideFromAssistive);
   const label = h('output', { class: 'cb-scale', 'aria-label': 'Scale' });
-  const bar = h('section', { class: 'cb-bar', 'aria-label': 'In focus' });
-  const findings = h('aside', { class: 'cb-findings', 'aria-label': 'Findings' });
-  const layers = layerSwitch();
-  const mapKey = legendPanel();
+  const box = h('aside', { class: 'cb-box kit-float', 'aria-label': 'In focus', hidden: true });
+  const runs = h(
+    'aside',
+    { class: 'cb-agent kit-float', 'aria-label': 'What the agent does', hidden: true },
+    iconButton('close', 'Close', () => {
+      Object.assign(runsSeen, { open: false, shut: liveRun() });
+      sync();
+    }),
+  );
+  runs.firstChild.classList.add('kit-bare');
+  const head = makeHead();
   const side = panelSlot(snapshot);
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight, bottom: CONTROLS_ROOM });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
@@ -790,10 +514,16 @@ function stage(base, laid, changed, draft = null) {
     Object.assign(view, { camera, fitted });
     apply();
   };
-  const shownWorld = () => lensWorld(world, lens);
+  const worldOf = () => {
+    const whole = lensWorld(world, lens);
+    const focus = world.parts.find((part) => part.name === place?.part);
+    return query.dev === 'on' || draft || devOnly(focus) ? whole : productWorld(whole);
+  };
   const redraw = () => {
-    const focus = { place, layer, stories, story, hover, quality, work, trace: pointed, lang, draft: draft?.changes };
-    items = drawWorld(shownWorld(), snapshot, focus);
+    seen = worldOf();
+    const focus = { place, layer, stories, story, hover, work, trace: pointed, lang, draft: draft?.changes };
+    const calm = query.wires !== 'all' && !layer;
+    items = drawWorld(seen, snapshot, { ...focus, quality: lens === 'quality', calm, logos: lang !== null });
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -811,7 +541,7 @@ function stage(base, laid, changed, draft = null) {
       [r, ...tags.map((tag) => tag.rect)].some(
         (one) => px >= one.x && px <= one.x + one.width && py >= one.y && py <= one.y + one.height,
       );
-    return [...world.parts, ...(world.outside ?? []), ...(world.data ?? [])].find(holds)?.name ?? null;
+    return [...seen.parts, ...(seen.outside ?? []), ...(seen.data ?? [])].find(holds)?.name ?? null;
   };
   const boxAt = (at) => {
     const name = partAt(at);
@@ -830,9 +560,7 @@ function stage(base, laid, changed, draft = null) {
     }
   };
   list.point = traceTo;
-  const panel = storyPanel(snapshot, { hover: pointTo, pick: trace, draft: draft?.name === 'stories' ? draft : null });
   const below = h('div', { class: 'cb-draft-below' });
-  const mapDraft = () => (draft?.name === 'map' && !narrow.matches ? [draft.box] : []);
   const storyAt = (at) => {
     const { x, y, scale } = view.camera;
     const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
@@ -841,17 +569,15 @@ function stage(base, laid, changed, draft = null) {
     );
     return tag?.id ?? null;
   };
+  const framed = (make) => {
+    const { width, height, bottom } = size();
+    const left = box.hidden || narrow.matches ? 0 : box.offsetWidth + EDGE;
+    const camera = make({ width: Math.max(1, width - left), height, bottom });
+    return { ...camera, x: camera.x + left };
+  };
   const target = () => {
     view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
-    if (place || !story) {
-      return focusCamera(world, place, size());
-    }
-    const top = panel.bar.offsetHeight;
-    const camera = pathCamera(world, story, {
-      width: Math.max(1, canvas.clientWidth - panel.list.offsetWidth),
-      height: Math.max(1, canvas.clientHeight - top),
-    });
-    return { ...camera, y: camera.y + top };
+    return framed((room) => (place || !story ? focusCamera(seen, place, room) : pathCamera(seen, story, room)));
   };
   const glide = (to) => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -875,7 +601,11 @@ function stage(base, laid, changed, draft = null) {
     };
     frame = requestAnimationFrame(step);
   };
-  const fitAll = () => move(fitCamera(world, size()), place === null && story === null);
+  const fitAll = () =>
+    move(
+      framed((room) => fitCamera(seen, room)),
+      place === null && story === null,
+    );
   const zoom = (factor, point) => {
     const { width, height } = size();
     move(zoomAt(view.camera, point ?? { x: width / 2, y: height / 2 }, factor));
@@ -896,7 +626,7 @@ function stage(base, laid, changed, draft = null) {
       return;
     }
     const { x, y, scale } = view.camera;
-    const hit = hitAt(shownWorld(), { x: (point.x - x) / scale, y: (point.y - y) / scale });
+    const hit = hitAt(seen, { x: (point.x - x) / scale, y: (point.y - y) / scale });
     if (hit?.file) {
       location.hash = hashOf(place, { ...route.query, ...NO_PANEL, file: hit.file });
     } else if (hit) {
@@ -914,53 +644,100 @@ function stage(base, laid, changed, draft = null) {
       apply();
     }
   };
-  const sync = () => {
-    const route = parseHash(location.hash);
-    if (route.view !== 'codebase') {
-      return;
+  const listFor = () => listItems(snapshot, place, lens);
+  const boxItems = (records) => {
+    const drafted = draft && !narrow.matches ? [draft.box] : [];
+    if (place) {
+      const { n, tone } = lookOf(snapshot, lens === 'stories' ? 'structure' : lens, place);
+      const found = lens === 'stories' ? listItems(snapshot, place, 'structure') : listFor();
+      return [...drafted, ...placeItems(folds, { snapshot, place, lens, count: { count: n, tone }, list: found })];
     }
-    place = knownPlace(world, placeOf(route.arg));
-    layer = route.query.layer === 'interfaces';
-    stories = inStories(route.query);
-    quality = lensOf(route.query) === 'quality';
-    lens = stories ? null : lensOf(route.query);
-    story = world.storyPaths[route.query.story] ? route.query.story : null;
-    lang = langOf(route.query);
-    let key = place ? `${place.part}\n${place.area ?? ''}` : '';
-    if (!place && story) {
-      key = `story\n${story}`;
+    if (stories) {
+      const stored = draft?.name === 'stories' ? draft : null;
+      return [...drafted, ...storyItems(snapshot, { story, hover: pointTo, pick: trace, draft: stored, query })];
     }
-    const moved = key !== view.place;
-    view.place = key;
-    panel.show(stories, story, !narrow.matches);
-    bar.hidden = stories && place === null;
-    const running = runShown() && !narrow.matches;
-    findings.hidden = stories && !running;
-    const shows = `${key}
-${running}
-${layer}
-${stories}
-${lens}
-${story}
-${lang}`;
-    if (drawnFor !== shows) {
-      drawnFor = shows;
-      hover = null;
-      redraw();
-      bar.replaceChildren(...(bar.hidden ? [] : barItems(snapshot, place, lens)));
-      findings.replaceChildren(
-        ...(running ? [runBox()] : []),
-        ...(stories ? [] : [...mapDraft(), ...listItems(snapshot, place, lens)]),
-      );
-      layers.show(layer);
-      mapKey.show(stories ? 'stories' : lens);
+    const quality = lens === 'quality' ? qualityLine(records, () => sync()) : null;
+    return [
+      ...drafted,
+      ...wholeItems({ snapshot, world, lens, quality, measured: records?.length > 0, list: listFor() }),
+    ];
+  };
+  const toggle = () => {
+    if (place) {
+      folds.part = folds.part === 'look' ? null : 'look';
+      drawnFor = null;
+      sync();
+    } else {
+      goWith({ look: query.look === 'on' ? null : 'on' });
     }
+  };
+  const runsRow = () => {
+    if (!runShown()) {
+      return null;
+    }
+    const el = h('button', { type: 'button', class: 'kit-row ghost' }, icon('clock'), 'Agent runs');
+    el.addEventListener('click', () => {
+      runsSeen.open = true;
+      sync();
+    });
+    return el;
+  };
+  const showRuns = () => {
+    const live = liveRun();
+    const on = runShown() && !narrow.matches && (runsSeen.open || (live !== null && live !== runsSeen.shut));
+    if (on && runBox().parentNode !== runs) {
+      runs.append(runBox());
+    }
+    runs.hidden = !on;
     below.replaceChildren(
       ...(runShown() && narrow.matches ? [runBox()] : []),
       ...(draft && narrow.matches ? [draft.box] : []),
     );
-    side.show(panelTarget(route.query, place));
-    seeArchitecture(snapshot, place, route.query);
+  };
+  let records = null;
+  const sync = (latest) => {
+    records = latest ?? records;
+    const route = parseHash(location.hash);
+    if (route.view !== 'codebase') {
+      return;
+    }
+    ({ query } = route);
+    place = knownPlace(world, placeOf(route.arg));
+    layer = query.layer === 'interfaces';
+    stories = inStories(query);
+    lens = lensOf(query);
+    story = world.storyPaths[query.story] ? query.story : null;
+    lang = langOf(query);
+    let key = place ? `${place.part}\n${place.area ?? ''}` : '';
+    if (!place && story) {
+      key = `story\n${story}`;
+    }
+    const open = place !== null || story !== null || query.look === 'on' || draft !== null || narrow.matches;
+    const moved = key !== view.place || (view.open !== open && view.fitted);
+    Object.assign(view, { place: key, open });
+    if (query.panel === 'numbers' && place) {
+      folds.part = 'numbers';
+    }
+    const shows = JSON.stringify([key, layer, stories, lens, story, lang, open, query.wires, query.dev]);
+    const says = JSON.stringify([shows, records?.at(-1)?.sha, records?.length, coverage]);
+    if (drawnFor !== shows) {
+      drawnFor = shows;
+      hover = null;
+      redraw();
+      view.says = null;
+    }
+    if (view.says !== says) {
+      view.says = says;
+      box.hidden = !open;
+      box.classList.toggle('cb-side', stories && !place);
+      box.toggleAttribute('data-whole', !place && !story);
+      box.replaceChildren(...(open ? boxItems(records) : []));
+    }
+    const on = place ? folds.part === 'look' : query.look === 'on';
+    head.show({ snapshot, world, place, lens, story, lang, query, open: on, hover: pointTo, toggle, runs: runsRow() });
+    showRuns();
+    side.show(panelTarget(query));
+    seeArchitecture(snapshot, place, query);
     if (!sized()) {
       return;
     }
@@ -1010,19 +787,25 @@ ${lang}`;
   };
   listen(canvas, { move, zoom, click });
   new ResizeObserver(shown).observe(canvas);
-  const controls = h(
+  const tools = h(
     'div',
-    { class: 'cb-controls' },
-    button('−', 'Zoom out', () => zoom(1 / STEP)),
+    { class: 'seg kit-tools', role: 'group', 'aria-label': 'Zoom' },
+    iconButton('less', 'Zoom out', () => zoom(1 / STEP)),
     label,
-    button('+', 'Zoom in', () => zoom(STEP)),
-    button('Fit', 'Fit', fitAll),
-    layers.el,
-    mapKey.toggle,
+    iconButton('more', 'Zoom in', () => zoom(STEP)),
+    iconButton('fit', 'Fit', fitAll),
   );
-  const map = h('div', { class: 'cb-stage' }, canvas, panel.bar, panel.list, mapKey.el, controls, side.el);
-  const column = h('div', { class: 'cb-column' }, findings);
-  return { bar, column, el: h('div', { class: 'cb-body' }, map, column), below, row: row.el, sync, working };
+  const map = h('div', { class: 'cb-stage' }, canvas, tools, side.el);
+  const column = h('div', { class: 'cb-column' }, box);
+  return {
+    head: head.el,
+    column,
+    el: h('div', { class: 'cb-body' }, map, column, runs),
+    below,
+    row: row.el,
+    sync,
+    working,
+  };
 }
 
 const routeOf = (href) => (href.startsWith('?') ? `#codebase${href}` : href);
@@ -1060,13 +843,14 @@ export function render(el, model, nav) {
   const draft = read.snapshot ? draftShown() : null;
   const shown = draft?.snapshot ?? read.snapshot;
   const shows = read.error ?? shown;
-  const root = el.querySelector(':scope > .codebase');
-  if (root && drawn.get(root) === shows) {
-    root.querySelector('.cb-head').replaceWith(header(model, nav));
-    syncs.get(root)?.(model);
+  if (page.root && shown && drawn.get(page.root) === shows) {
+    if (page.root.parentNode !== el) {
+      el.replaceChildren(page.root);
+    }
+    syncs.get(page.root)?.(model);
     return;
   }
-  const next = h('div', { class: 'codebase' }, header(model, nav));
+  const next = h('div', { class: 'codebase kit' });
   drawn.set(next, shows);
   let canvas = null;
   if (read.world) {
@@ -1086,12 +870,14 @@ export function render(el, model, nav) {
       if (latest) {
         made.working([...workOf(latest), ...readingWork()]);
       }
-      made.sync();
+      made.sync(latest?.quality ?? null);
     };
     canvas = { sync };
     syncs.set(next, sync);
     made.column.append(outline(shown));
-    next.append(mapPanel(read.snapshot), made.bar, made.el, made.below, made.row);
+    next.append(made.head, mapPanel(read.snapshot), made.el, made.below, made.row);
+  } else {
+    next.append(h('header', { class: 'cb-head' }, h('h1', {}, 'Architecture')));
   }
   if (read.error || !read.world) {
     next.append(
@@ -1104,6 +890,9 @@ export function render(el, model, nav) {
         : h('p', { class: 'empty cb-note' }, 'Reading the codebase…'),
     );
   }
+  closeMenus(next);
+  view.says = null;
+  page.root = next;
   el.replaceChildren(next);
   canvas?.sync(model);
 }

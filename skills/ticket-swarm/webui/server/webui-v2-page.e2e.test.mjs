@@ -10,6 +10,7 @@ import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
+const TITLES = { design: 'UX' };
 const VIEWS = ['home', 'map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
 const BAR = [
   ['map', 'Execution'],
@@ -198,7 +199,7 @@ void test('each view module renders its name into the element', OPTIONS, async (
       el.remove();
       return shown;
     }, view);
-    assert.match(text, new RegExp(view, 'iu'), `views/${view}.mjs`);
+    assert.match(text, new RegExp(TITLES[view] ?? view, 'iu'), `views/${view}.mjs`);
   }
 });
 

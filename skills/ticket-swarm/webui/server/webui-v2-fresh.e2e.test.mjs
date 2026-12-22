@@ -158,52 +158,56 @@ async function serve(t, name, { stamped = true, log = STALE_LOG, mobile = false 
 
 const text = async (locator) => (await locator.innerText()).replace(/\s+/g, ' ').trim();
 
-test('a stale capture: the banner names the places that changed, Show the N, and its close holds for that HEAD', async (t) => {
+test('a stale capture: one loud line, the places behind Details, marks after Show them, and a close that holds for that HEAD', async (t) => {
   const { world, server, page, errors } = await serve(t, 'fresh-stale');
   await page.goto(`${server.url}#design`);
-  const banner = page.locator('.dz-banner');
-  await banner.waitFor();
-  assert.equal(
-    await text(banner.locator('.dz-text')),
-    'This map may be out of date. 13 commits landed since it was captured at b044e023, and 3 of its places changed: ' +
-      'Plan, Plan session and Map. Their shots show the app as it was on 13 Dec. Capture the screens again to update them ' +
-      '(a few minutes).',
-  );
+  const strip = page.locator('.dz-strip');
+  await strip.waitFor();
+  assert.equal(await strip.getAttribute('data-tone'), 'amber');
+  assert.equal(await text(strip.locator('.dz-said')), 'Out of date: 3 of 4 places changed since 13 Dec');
+  assert.equal(await page.locator('.dz-more').count(), 0);
+  await strip.getByRole('button', { name: 'Details' }).click();
+  const more = page.locator('.dz-more');
   assert.match(
-    await text(page.locator('.dz-head .dz-age')),
-    /^Captured \d+ days? ago at b044e023 · 13 commits since, 3 places changed$/,
+    await text(more),
+    /^This map may be out of date\. 13 commits landed since it was captured at b044e023, and 3 of its places changed\. Their shots show the app as it was on 13 Dec\. Capture the screens again to update them \(a few minutes\)\./,
   );
-  assert.equal(await page.locator('.dz-age').getAttribute('data-state'), 'stale');
-  assert.equal(await text(page.locator('.dz-place[data-id="plan"] .dz-badge')), '9 commits since capture');
-  assert.equal(await text(page.locator('.dz-place[data-id="map"] .dz-badge')), '2 commits since capture');
-  assert.equal(await page.locator('.dz-place[data-id="ticket"]').getAttribute('data-stale'), null);
-  assert.equal(await page.locator('.dz-place[data-stale]').count(), 3);
-  assert.equal(await text(page.locator('.dz-side .dz-fresh-head')), 'CHANGED SINCE CAPTURE 3 of 4 places');
   assert.deepEqual(await page.locator('.dz-fresh-list li').evaluateAll((rows) => rows.map((row) => row.textContent)), [
     'Plan9 commits · 9 files',
     'Plan session9 commits · 9 files',
     'Map2 commits · 2 files',
   ]);
-  await banner.getByRole('button', { name: 'Show the 3' }).click();
-  await banner.getByRole('button', { name: 'Hide until the next commit' }).click();
-  await banner.waitFor({ state: 'detached' });
+  assert.equal(await page.locator('.dz-place[data-stale]').count(), 3);
+  assert.equal(await page.locator('.dz-place[data-id="ticket"]').getAttribute('data-stale'), null);
+  assert.equal(await page.locator('.dz-stage[data-marked]').count(), 0);
+  await strip.getByRole('button', { name: 'Show them' }).click();
+  await page.locator('.dz-stage[data-marked]').waitFor();
+  assert.equal(await text(page.locator('.dz-place[data-id="plan"] .dz-badge')), '9 commits since capture');
+  assert.equal(await text(page.locator('.dz-place[data-id="map"] .dz-badge')), '2 commits since capture');
+  await strip.getByRole('button', { name: 'Unmark them' }).click();
+  assert.equal(await page.locator('.dz-stage[data-marked]').count(), 0);
+  await page.locator('summary[aria-label="Capture"]').click();
+  assert.match(await text(page.locator('.dz-head .dz-age')), /^Captured \d+ days? ago at b044e023 · 13 commits since$/);
+  await strip.getByRole('button', { name: 'Hide until something changes' }).click();
+  await strip.waitFor({ state: 'detached' });
   await page.reload();
-  await page.locator('.dz-age').waitFor();
-  assert.equal(await page.locator('.dz-banner').count(), 0);
+  await page.locator('.dz-place').first().waitFor();
+  assert.equal(await page.locator('.dz-strip').count(), 0);
   world.head = 'f00dfeed12345678';
   world.log = [commit(40, 'views/plan/'), ...STALE_LOG];
   await page.reload();
-  await page.locator('.dz-banner').waitFor();
-  assert.match(await text(page.locator('.dz-banner')), /14 commits landed/);
+  await page.locator('.dz-strip').waitFor();
   assert.deepEqual(errors, []);
 });
 
-test('the side of a stale place lists its commits and files, and Re-capture takes its stories again', async (t) => {
+test('the box of a stale place lists its commits and files, and Re-capture takes its stories again', async (t) => {
   const { server, page, spawned, errors } = await serve(t, 'fresh-side');
   await page.goto(`${server.url}#design?place=plan`);
-  const side = page.locator('.dz-side .dz-fresh');
-  await side.waitFor();
-  assert.equal(await text(side.locator('h3')), 'CHANGED SINCE CAPTURE 9 commits · 9 files');
+  const fold = page.locator('.dz-side [data-part="fresh"]');
+  await fold.waitFor();
+  assert.equal(await text(fold.locator('> summary')), 'Changed since capture 9 commits');
+  await fold.locator('> summary').click();
+  const side = fold.locator('.dz-fresh');
   assert.equal(
     await text(side.locator('p')),
     'This shot is from 13 Dec at b044e023. Since then these commits changed views/plan/:',
@@ -218,35 +222,36 @@ test('the side of a stale place lists its commits and files, and Re-capture take
   assert.equal(rows[6], 'and 3 more');
   assert.match(await text(side.locator('summary')), /^9 files: file1\.mjs, file2\.mjs, file3\.mjs…$/);
   await side.getByRole('button', { name: 'Re-capture its 1 story' }).click();
-  await page.locator('.dz-age[data-state="running"]').waitFor();
+  await page.locator('.dz-strip[data-state="running"]').waitFor();
   assert.deepEqual(spawned[0].args.slice(1), ['loop']);
   assert.equal(await text(side.locator('button')), 'Re-capturing…');
   assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Capturing again…');
   assert.deepEqual(errors, []);
 });
 
-test('a capture from before the stamps has a banner of unknown age that asks for one full run', async (t) => {
+test('a capture from before the stamps is of unknown age, and asks for one full run', async (t) => {
   const { server, page, spawned, errors } = await serve(t, 'fresh-unknown', { stamped: false });
   await page.goto(`${server.url}#design`);
-  const banner = page.locator('.dz-banner');
-  await banner.waitFor();
-  assert.equal(await banner.getAttribute('data-state'), 'unknown');
+  const strip = page.locator('.dz-strip');
+  await strip.waitFor();
+  assert.equal(await text(strip.locator('.dz-said')), 'Out of date: the age of this capture is unknown');
+  await strip.getByRole('button', { name: 'Details' }).click();
   assert.equal(
-    await text(banner.locator('.dz-text')),
+    await text(page.locator('.dz-more')),
     'This map may be out of date. It was captured before captures were stamped, so the Design view cannot tell ' +
       'which places changed since. Capture the screens once to update every story (a few minutes).',
   );
-  assert.equal(await banner.getByRole('button', { name: /^Show/ }).count(), 0);
+  assert.equal(await strip.getByRole('button', { name: /^Show/ }).count(), 0);
   assert.equal(await page.locator('.dz-place[data-stale]').count(), 0);
-  await banner.getByRole('button', { name: 'Capture the screens' }).click();
-  await page.locator('.dz-age[data-state="running"]').waitFor();
+  await strip.getByRole('button', { name: 'Capture again' }).click();
+  await page.locator('.dz-strip[data-state="running"]').waitFor();
   assert.deepEqual(spawned[0].args.slice(1), []);
-  assert.equal(await text(page.locator('.dz-age')), 'Capturing every story…');
-  assert.equal(await page.locator('.dz-banner').count(), 0);
+  assert.equal(await text(page.locator('.dz-strip .dz-age')), 'Capturing every story…');
+  assert.equal(await page.locator('.dz-more').count(), 0);
   assert.deepEqual(errors, []);
 });
 
-test('while a re-capture after a landing runs, the head says how far it got and the places it redoes are blue', async (t) => {
+test('while a re-capture after a landing runs, the line says how far it got and the places it redoes are blue', async (t) => {
   const { root, server, page, errors } = await serve(t, 'fresh-running');
   writeFileSync(
     path.join(root, '.claude', 'journeys.running.json'),
@@ -260,7 +265,7 @@ test('while a re-capture after a landing runs, the head says how far it got and 
   const start = page.locator('[data-act="run-journeys"]');
   assert.equal(await start.textContent(), 'Capturing again…');
   assert.equal(await start.isDisabled(), true);
-  assert.equal(await page.locator('.dz-banner').count(), 0);
+  assert.equal(await page.locator('.dz-strip').getAttribute('data-tone'), 'blue');
   assert.equal(await page.locator('.dz-place[data-id="map"]').getAttribute('data-stale'), 'running');
   assert.equal(await text(page.locator('.dz-place[data-id="map"] .dz-badge')), 'Re-capturing…');
   assert.equal(await page.locator('.dz-place[data-id="plan"]').getAttribute('data-stale'), '');
@@ -268,15 +273,74 @@ test('while a re-capture after a landing runs, the head says how far it got and 
   assert.deepEqual(errors, []);
 });
 
-test('a fresh capture says so in the head, with no banner and no marks', async (t) => {
+test('a fresh capture says so in the Capture menu, with no line and no marks', async (t) => {
   const { server, page, errors } = await serve(t, 'fresh-fresh', { log: STALE_LOG.slice(-2) });
   await page.goto(`${server.url}#design`);
+  await page.locator('summary[aria-label="Capture"]').click();
   const age = page.locator('.dz-age[data-state="fresh"]');
   await age.waitFor();
   assert.match(await text(age), /^Captured \d+ days? ago at b044e023 · up to date$/);
-  assert.equal(await page.locator('.dz-banner').count(), 0);
+  assert.equal(await page.locator('.dz-strip').count(), 0);
   assert.equal(await page.locator('.dz-place[data-stale]').count(), 0);
   assert.equal(await page.locator('[data-act="run-journeys"]').textContent(), 'Capture the screens');
+  assert.deepEqual(errors, []);
+});
+
+test('the map has the whole width: stories open from the head, and only what is picked has a box', async (t) => {
+  const { server, page, errors } = await serve(t, 'fresh-menus', { log: STALE_LOG.slice(-2), mobile: true });
+  await page.goto(`${server.url}#design`);
+  const stage = page.locator('.dz-stage');
+  await stage.waitFor();
+  assert.equal(
+    await stage.evaluate((el) => el.clientWidth),
+    await page.locator('.design').evaluate((el) => el.clientWidth),
+  );
+  assert.equal(await page.locator('.dz-side').isVisible(), false);
+  assert.equal(await page.locator('.dz-dock').isVisible(), false);
+  const pick = page.locator('.kit-pick > summary');
+  await pick.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.kit-pick[open]').count(), 0);
+  await pick.click();
+  await page.locator('summary[aria-label="What the map shows"]').click();
+  assert.equal(await page.locator('details.menu[open]').count(), 1, 'one menu at a time');
+  await page.getByRole('switch', { name: 'Bars of every view' }).check();
+  await page.waitForURL(/shell=on/);
+  await page.locator('.dz-stage:not([data-noshell])').waitFor();
+  await page.getByRole('switch', { name: 'Bars of every view' }).uncheck();
+  await page.locator('.dz-stage[data-noshell]').waitFor();
+  await pick.click();
+  await page.locator('.kit-find').fill('glance');
+  await page.locator('.dz-story').click();
+  await page.waitForURL(/#design\/glance/);
+  assert.equal(await page.locator('.kit-pick[open]').count(), 0);
+  await page.locator('.kit-picked', { hasText: 'Glance at the map' }).waitFor();
+  assert.equal(await page.locator('.dz-side').isVisible(), true);
+  assert.equal(await page.locator('.dz-dock').isVisible(), true);
+  await page.getByRole('link', { name: 'Whole app (Esc)' }).click();
+  await page.locator('.dz-side').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByRole('button', { name: 'The app on Mobile web' }).locator('svg').count(), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('the player walks a story: next, back and the keys move the step, and its box follows', async (t) => {
+  const { server, page, errors } = await serve(t, 'fresh-player', { log: STALE_LOG.slice(-2) });
+  const { steps } = MAP.stories.find((one) => one.id === 'loop');
+  await page.goto(`${server.url}#design/loop`);
+  const dock = page.locator('.dz-dock');
+  await dock.waitFor();
+  const at = (n) => page.locator('.dz-dock .dz-note', { hasText: `${n} / ${steps.length}` }).waitFor();
+  await at(1);
+  assert.equal(await dock.getByRole('button', { name: 'Step back (Left)' }).isDisabled(), true);
+  await dock.getByRole('button', { name: 'Next step (Right)' }).click();
+  await at(2);
+  assert.equal(await text(page.locator('.dz-step[aria-current="true"] span')), steps[1].action);
+  await page.keyboard.press('ArrowRight');
+  await at(3);
+  await dock.getByRole('button', { name: 'Step back (Left)' }).click();
+  await at(2);
+  await page.keyboard.press('Escape');
+  await dock.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
 });
 

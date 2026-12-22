@@ -22,9 +22,9 @@ import {
 const at = (hash) => focusOf(parseHash(hash), MAP);
 
 test('the address says what is singled out: nothing, a place, or a story at one of its steps', () => {
-  const plain = { shell: true, spots: false, target: null, scheme: null, load: null };
+  const plain = { shell: false, spots: false, target: null, scheme: null, load: null };
   assert.deepEqual(at('#design'), { story: null, step: 0, place: null, ...plain });
-  assert.deepEqual(at('#design?place=plan&shell=off'), { story: null, step: 0, place: 'plan', ...plain, shell: false });
+  assert.deepEqual(at('#design?place=plan&shell=on'), { story: null, step: 0, place: 'plan', ...plain, shell: true });
   assert.deepEqual(at('#design/loop'), { story: 'loop', step: 0, place: null, ...plain });
   assert.deepEqual(at('#design/loop?step=grill'), { story: 'loop', step: 2, place: null, ...plain });
 });
@@ -107,17 +107,17 @@ test('a story, a place or a step the map does not have singles nothing out', () 
 });
 
 test('the hash of a focus reads back as the same focus', () => {
-  for (const hash of ['#design', '#design?place=plan', '#design/loop', '#design/loop?step=grill&shell=off']) {
+  for (const hash of ['#design', '#design?place=plan', '#design/loop', '#design/loop?step=grill&shell=on']) {
     assert.deepEqual(at(hashOf(at(hash), MAP)), at(hash), hash);
   }
   assert.equal(hashOf(at('#design/loop?step=start'), MAP), '#design/loop');
 });
 
-test('a step out of a story or a place is the whole app, and keeps the shell ways off', () => {
+test('a step out of a story or a place is the whole app, and keeps the shell ways on', () => {
   assert.equal(stepOut(parseHash('#design/loop?step=grill')), '#design');
-  assert.equal(stepOut(parseHash('#design?place=plan&shell=off')), '#design?shell=off');
+  assert.equal(stepOut(parseHash('#design?place=plan&shell=on')), '#design?shell=on');
   assert.equal(stepOut(parseHash('#design')), null);
-  assert.equal(stepOut(parseHash('#design/loop?spots=on&shell=off')), '#design?shell=off&spots=on');
+  assert.equal(stepOut(parseHash('#design/loop?spots=on&shell=on')), '#design?shell=on&spots=on');
 });
 
 test('the next step of a story stops at its ends; no story has no step', () => {
@@ -149,12 +149,12 @@ test('a story lights its loop: each way with its step, the way of the step it is
 });
 
 test('a place lights its ways in and out; those of the shell only when they are on', () => {
-  assert.deepEqual([...litOf(MAP, at('#design?place=map')).edges].toSorted(), [
+  assert.deepEqual([...litOf(MAP, at('#design?place=map&shell=on')).edges].toSorted(), [
     'map>plan',
     'map>ticket',
     'session>map',
   ]);
-  const off = litOf(MAP, at('#design?place=map&shell=off'));
+  const off = litOf(MAP, at('#design?place=map'));
   assert.deepEqual([...off.edges].toSorted(), ['map>ticket', 'session>map']);
   assert.deepEqual([...off.places].toSorted(), ['map', 'session', 'ticket']);
 });
@@ -185,7 +185,7 @@ test('a click on a spot does what its control does: the step of the story that t
   const start = { to: 'session', way: 'plan>session' };
   assert.equal(spotHash(at('#design/loop'), MAP, 'plan', start), '#design/loop?step=grill');
   assert.equal(spotHash(at('#design/peek'), MAP, 'plan', start), '#design?place=session');
-  assert.equal(spotHash(at('#design?shell=off'), MAP, 'plan', start), '#design?place=session&shell=off');
+  assert.equal(spotHash(at('#design?shell=on'), MAP, 'plan', start), '#design?place=session&shell=on');
 });
 
 test('a spot that stays in its place singles the place out', () => {
