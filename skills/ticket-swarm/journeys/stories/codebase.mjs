@@ -46,7 +46,7 @@ export default {
           text: 'Agents at work: each ticket in progress, its agent, and the area it changes. On the map, the blue #14 tag marks that area.',
         },
         { on: 'pick', text: 'The parts by tier, and a search over parts, areas and files.' },
-        { on: 'lenses', text: 'The lens: structure, stories, code quality or security.' },
+        { on: 'lenses', text: 'The lens: structure, stories, code quality, security, or what changed.' },
         { on: 'look', text: 'How many findings this lens has. A click lists them.' },
         {
           on: 'layers',

@@ -7,6 +7,7 @@ import { agentNewRoute } from '../agents/webui-agent-new.mjs';
 import { assistRoute } from '../agents/webui-assist.mjs';
 import { chatRoutes } from '../orchestrators/webui-chat.mjs';
 import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-codebase.mjs';
+import { codebaseChangesRoute } from '../codebase/webui-codebase-changes.mjs';
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
@@ -367,6 +368,7 @@ export function pageRoutes(options) {
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root, home: home ?? homedir() }, request)),
     '/codebase': own(codebaseRoute({ root })),
+    '/codebase/changes': own(codebaseChangesRoute({ root })),
     '/codebase/runs': own(codebaseRunsRead({ root })),
     '/design-spec': own(design.read),
     '/design-spec/run': own(design.status),

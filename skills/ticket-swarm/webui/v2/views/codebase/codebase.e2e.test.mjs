@@ -782,6 +782,7 @@ void test('Plan a fix opens Plan with the place, the findings and the skill, and
 });
 
 const lens = () => import('./codebase-lens.mjs');
+const idOf = (snapshot, prefix) => structureOf(snapshot).find((one) => one.id?.startsWith(prefix)).id;
 const structureOf = (snapshot) => snapshot.lenses?.structure ?? snapshot.findings;
 const findingText = (snapshot, id) => structureOf(snapshot).find((one) => one.id?.startsWith(id)).text;
 const shown = (page, text) => page.locator('#view').getByText(text).locator('visible=true');
@@ -1960,4 +1961,55 @@ void test('the hints are not counted as things to look at, and are under a head 
   await page.locator('#view .cb-group', { hasText: 'Files that change together' }).click();
   await rowOf(page, 'The pair 0.').first().waitFor();
   assert.match(await page.locator('#view .cb-plan-all').innerText(), new RegExp(`all ${problems}$`, 'u'));
+});
+
+void test('the Changes lens paints the lines of each file, then says the new problems', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  const snapshot = JSON.parse(snapshotText);
+  const asked = [];
+  const held = Promise.withResolvers();
+  await page.route(
+    (url) => url.pathname === '/codebase/changes',
+    async (route) => {
+      const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+      asked.push(query);
+      if (query.problems) await held.promise;
+      const files = [
+        { path: 'saves/store.mjs', added: 30, removed: 12 },
+        { path: 'gone/old.mjs', added: 0, removed: 8, deleted: true },
+      ];
+      const fresh = query.problems ? { fresh: [{ id: idOf(snapshot, 'around:') }], fixed: 1 } : {};
+      const body = {
+        sha: snapshot.sha,
+        since: query.since ?? 'branch',
+        base: 'b',
+        main: 'main',
+        commits: 2,
+        files,
+        ...fresh,
+      };
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    },
+  );
+  await page.locator('#view button[data-lens="changes"]').click();
+  const look = page.locator('#view .cb-look');
+  await look.filter({ hasText: '2 files changed' }).waitFor();
+  assert.match((await frame(page)).text, /\+30 −12/u, 'beside the name of the part');
+  await look.click();
+  const box = page.locator('#view .cb-box');
+  await box.getByText('2 files in 2 commits, not in main yet.').waitFor();
+  await box.getByText('Looking for new problems…').waitFor();
+  held.resolve();
+  await look.filter({ hasText: '1 new problem' }).waitFor();
+  await box.getByText('1 new problem. 1 old one is gone.').waitFor();
+  assert.equal(await box.locator('[data-change="Saves"]').count(), 1);
+  assert.equal(await box.locator('[data-change="Not drawn on the map"] s').count(), 1, 'a file that is gone');
+  await box.locator('button[data-since="week"]').click();
+  await page.waitForFunction(() => location.hash.includes('since=week'));
+  await box.getByText('in the last 7 days').waitFor();
+  assert.deepEqual(asked.map((one) => [one.since ?? null, one.problems ?? null]).slice(0, 3), [
+    [null, null],
+    [null, 'on'],
+    ['week', null],
+  ]);
 });

@@ -17,6 +17,7 @@ import {
   titleOf,
 } from './codebase-findings.mjs';
 import { PIN_SCALE, layoutPins, layoutWorld } from './codebase-layout.mjs';
+import { changeItems, changeLook, changedWorld, changesFor, changesOn } from './codebase-changes.mjs';
 import { isTests, productWorld } from './codebase-calm.mjs';
 import { placeItems, wholeItems } from './codebase-box.mjs';
 import { NO_PANEL, goWith, lookOf, makeHead, plural } from './codebase-head.mjs';
@@ -130,7 +131,7 @@ function lensOf(query) {
   if (inStories(query)) {
     return 'stories';
   }
-  return ['quality', 'security'].includes(query.lens) ? query.lens : 'structure';
+  return ['quality', 'security', 'changes'].includes(query.lens) ? query.lens : 'structure';
 }
 
 const languages = () => (read.world ? languageShares(filesOf(read.world)) : []);
@@ -537,8 +538,12 @@ function stage(base, laid, changed, draft = null) {
     Object.assign(view, { camera, fitted });
     apply();
   };
+  let changes = null;
+  let marked = null;
   const worldOf = () => {
-    const whole = lensWorld(world, lens);
+    const laidOut = lensWorld(world, lens);
+    marked = changes?.data ? changesOn(world, { ...changes.data, fresh: changes.fresh ?? [] }) : null;
+    const whole = marked ? changedWorld(laidOut, marked) : laidOut;
     const focus = world.parts.find((part) => part.name === place?.part);
     return query.dev === 'on' || draft || isTests(focus) ? { ...whole, fold: null } : productWorld(whole);
   };
@@ -547,7 +552,7 @@ function stage(base, laid, changed, draft = null) {
     const focus = { place, layer, stories, story, hover, work, trace: pointed, lang, draft: draft?.changes };
     const calm = query.wires !== 'all' && !layer;
     const numbered = place !== null || query.look === 'on';
-    const looks = { quality: lens === 'quality', calm, numbered, logos: lang !== null };
+    const looks = { quality: lens === 'quality', calm, numbered, logos: lang !== null, changes: marked };
     items = drawWorld(seen, snapshot, { ...focus, ...looks });
   };
   const pointTo = (id) => {
@@ -577,7 +582,7 @@ function stage(base, laid, changed, draft = null) {
   const tracedAt = (at) => {
     const found = badgeAt(at);
     if (found?.badge.id === 'ban') {
-      return { part: found.part.name, kind: 'forbidden' };
+      return { part: found.part.name, kind: 'forbidden', ...(marked ? { pairs: marked.pairs } : {}) };
     }
     const p = worldPoint(at);
     const part = seen.parts.find((one) => insideOf(one.body, p));
@@ -701,13 +706,17 @@ function stage(base, laid, changed, draft = null) {
   const boxItems = (records) => {
     const drafted = draft && !narrow.matches ? [draft.box] : [];
     if (place) {
-      const { n, tone } = lookOf(snapshot, lens === 'stories' ? 'structure' : lens, place);
-      const found = lens === 'stories' ? listItems(snapshot, place, 'structure') : listFor();
+      const own = ['stories', 'changes'].includes(lens) ? 'structure' : lens;
+      const { n, tone } = lookOf(snapshot, own, place);
+      const found = own !== lens ? listItems(snapshot, place, 'structure') : listFor();
       return [...drafted, ...placeItems(folds, { snapshot, place, lens, count: { count: n, tone }, list: found })];
     }
     if (stories) {
       const stored = draft?.name === 'stories' ? draft : null;
       return [...drafted, ...storyItems(snapshot, { story, hover: pointTo, pick: trace, draft: stored, query })];
+    }
+    if (changes) {
+      return [...drafted, ...changeItems({ snapshot, world, changes, rowOf: findingRow })];
     }
     const quality = lens === 'quality' ? qualityLine(records, () => sync()) : null;
     return [
@@ -759,6 +768,7 @@ function stage(base, laid, changed, draft = null) {
     layer = query.layer === 'interfaces';
     stories = inStories(query);
     lens = lensOf(query);
+    changes = lens === 'changes' && !draft ? changesFor(snapshot, query.since ?? null, () => sync()) : null;
     story = world.storyPaths[query.story] ? query.story : null;
     lang = langOf(query);
     let key = place ? `${place.part}\n${place.area ?? ''}` : '';
@@ -771,7 +781,19 @@ function stage(base, laid, changed, draft = null) {
     if (query.panel === 'numbers' && place) {
       folds.part = 'numbers';
     }
-    const shows = JSON.stringify([key, layer, stories, lens, story, lang, open, query.wires, query.dev, query.look]);
+    const shows = JSON.stringify([
+      key,
+      layer,
+      stories,
+      lens,
+      story,
+      lang,
+      open,
+      query.wires,
+      query.dev,
+      query.look,
+      changes?.key,
+    ]);
     const says = JSON.stringify([shows, records?.at(-1)?.sha, records?.length, coverage]);
     if (drawnFor !== shows) {
       drawnFor = shows;
@@ -787,7 +809,10 @@ function stage(base, laid, changed, draft = null) {
       box.replaceChildren(...(open ? boxItems(records) : []));
     }
     const on = place ? folds.part === 'look' : query.look === 'on';
-    head.show({ snapshot, world, place, lens, story, lang, query, open: on, hover: pointTo, toggle, runs: runsRow() });
+    const whole = changes ? changeLook(changes) : null;
+    const look = changes && place ? lookOf(snapshot, 'structure', place) : whole;
+    const now = { snapshot, world, place, lens, story, lang, query, look, open: on };
+    head.show({ ...now, hover: pointTo, toggle, runs: runsRow() });
     showRuns();
     side.show(panelTarget(query));
     seeArchitecture(snapshot, place, query);

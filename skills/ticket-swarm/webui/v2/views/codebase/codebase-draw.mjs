@@ -77,6 +77,9 @@ export function sharedPrefix(files) {
 export const isBig = (file) => file.lines > BIG_FILE && isCode(file);
 
 function fileClass(file, facts) {
+  if (facts.changes) {
+    return facts.changes.files.has(file.path) ? 'cb-file quiet changed' : 'cb-file quiet';
+  }
   const tint = facts.tinted ? fileTint(facts.quality[file.path]) : null;
   const lang = languageOf(file.path);
   const { pick } = facts.lang;
@@ -91,13 +94,17 @@ function fileClass(file, facts) {
     .join(' ');
 }
 
+const deltaText = ({ added, removed }) =>
+  [added > 0 ? `+${added}` : null, removed > 0 ? `−${removed}` : null].filter(Boolean).join(' ') || 'moved';
+
 function fileSaid(file, facts) {
   const use = [
     file.interface ? 'part of the interface' : null,
     file.around ? 'used past the interface' : null,
     isBig(file) ? 'a large file' : null,
   ].filter(Boolean);
-  const head = `${file.path} · ${count(file.lines, 'line')}`;
+  const change = facts.changes?.files.get(file.path);
+  const head = `${file.path} · ${count(file.lines, 'line')}${change ? ` · ${deltaText(change)}` : ''}`;
   return [head, use.join(' · '), facts.files.get(file.path)?.purpose ?? ''].filter(Boolean).join('\n');
 }
 
@@ -106,6 +113,7 @@ function fileItems(file, facts, { lead, prefix }) {
   const quality = facts.quality[file.path];
   const max = width - 6;
   const nameMax = leftOfPins(file.rect, facts.pins, lead, lead + 10) - 6;
+  const change = facts.changes?.files.get(file.path);
   const rows = [
     facts.files.get(file.path)?.purpose ?? '',
     `${count(file.lines, 'line')} · ${gradeWord(quality?.grade)}`,
@@ -124,6 +132,7 @@ function fileItems(file, facts, { lead, prefix }) {
   const inset = Math.min(DOT.r, width / 2, height / 2);
   const out = group(
     box(file.rect, fileClass(file, facts), { rx: 1 }),
+    change ? { kind: 'change', cls: 'cb-change', rect: file.rect, lines: file.lines, ...change } : null,
     frame(
       file.rect,
       tip(fileSaid(file, facts)),
@@ -133,9 +142,10 @@ function fileItems(file, facts, { lead, prefix }) {
             least: 4,
           })
         : null,
-      ...rows,
+      change && height >= lead + 16 ? text(3, lead + 15.5, deltaText(change), 'cb-file-delta l2', { max }) : null,
+      ...(change ? [] : rows),
     ),
-    file.around
+    file.around && !facts.changes
       ? { kind: 'circle', cls: 'cb-dot', x: x + width - inset, y: y + inset, r: Math.min(DOT.r, inset), px: DOT.px }
       : null,
   );
@@ -548,12 +558,14 @@ function linksOf(world, trace) {
     return [];
   }
   return onceEach(world.wires).flatMap((wire) => {
-    if (trace.kind && (wire.kind !== trace.kind || !wire.ends.includes(trace.part) || wire.ends[0] !== trace.part)) {
+    if (trace.kind && (wire.kind !== trace.kind || wire.ends[0] !== trace.part)) {
       return [];
     }
     const users =
       trace.file && wire.file !== trace.file ? wire.userFiles.filter((one) => one === trace.file) : wire.userFiles;
-    return users.map((user) => ({ wire, user, file: wire.file }));
+    return users
+      .filter((user) => !trace.pairs || trace.pairs.includes(`${user}\n${wire.file}`))
+      .map((user) => ({ wire, user, file: wire.file }));
   });
 }
 
@@ -653,7 +665,7 @@ function foldItems({ fold }) {
       tip(`${fold.names.join(', ')}\n${count(fold.files, 'file')}, ${count(fold.lines, 'line')}. Press to open them.`),
       box(fold.rect, 'cb-hit'),
       box(r, 'cb-fold', { rx: 4 }),
-      titleItem({ rect: fold.rect, title, support: true }),
+      titleItem({ rect: fold.rect, title, support: true, delta: fold.delta }),
       { kind: 'icon', cls: 'cb-fold-icon', mark: 'open', x: r.x + width / 2, y: r.y + r.height / 2, px: 18 },
     ),
   ];
@@ -885,8 +897,9 @@ function workItems(world, work) {
   ]);
 }
 
-function factsOf(world, snapshot, { place, layer, quality, lang, logos, dim, pins }) {
+function factsOf(world, snapshot, { place, layer, quality, lang, logos, dim, pins, changes }) {
   return {
+    changes,
     lang: { pick: lang },
     langs: new Map(
       world.parts.map((part) => {
@@ -938,6 +951,7 @@ export function drawWorld(
     calm = false,
     logos = true,
     numbered = true,
+    changes = null,
   } = {},
 ) {
   const traced = place ? null : story;
@@ -945,7 +959,7 @@ export function drawWorld(
   const dim = traced ? dimOfStory(snapshot, traced) : litSet(snapshot, place).dim;
   const path = world.storyPaths[hover ?? story];
   const pins = stories || !numbered ? [] : world.pins;
-  const facts = factsOf(world, snapshot, { place, layer, quality, lang, logos, dim, pins });
+  const facts = factsOf(world, snapshot, { place, layer, quality, lang, logos, dim, pins, changes });
   const pointed = !place && !traced && seen?.part && !seen.kind ? seen.part : null;
   const near = pointed ? nearOf(world, snapshot, pointed) : null;
   const touched = impact ? touchedParts(world, impact) : null;

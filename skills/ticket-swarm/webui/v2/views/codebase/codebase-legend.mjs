@@ -80,6 +80,17 @@ const LEGENDS = {
     PINS,
   ],
   security: [OUTSIDE, PINS, WIRES],
+  changes: [
+    {
+      title: 'Files, each as large as its lines',
+      rows: [
+        row('change-added', 'The share of its lines that are new'),
+        row('change-removed', 'Lines taken out, against what it had'),
+        row('change-none', 'Not touched'),
+        mark('ban', 'New imports that a rule forbids'),
+      ],
+    },
+  ],
 };
 
 export function legendOf(lens) {

@@ -26,6 +26,9 @@ const STYLE = {
   'cb-no-face': { stroke: 'amber', width: 4, dash: [5, 3] },
   'cb-file': { fill: 'cb-file', stroke: 'panel', width: 1.25 },
   'cb-file.big': { fill: 'cb-file-big' },
+  'cb-file.quiet': { fill: 'cb-file-quiet' },
+  'cb-change': {},
+  'cb-file-delta': { fill: 'text', size: 5, px: 10, most: 7, weight: 600 },
   'cb-file.face': { fill: 'cb-file-face' },
   'cb-dot': { fill: 'cb-around' },
   'cb-hot': { fill: 'cb-file-big', stroke: 'cb-wire', width: 2 },
@@ -373,7 +376,52 @@ function drawLogos(pen, langs, { x: from, y, right, size }) {
   }
 }
 
+function drawDelta(pen, delta, { x: from, y, size }) {
+  if (!delta) {
+    return null;
+  }
+  const { ctx } = pen;
+  ctx.font = `600 ${size}px ${pen.sans}`;
+  ctx.textAlign = 'left';
+  let x = from;
+  for (const [sign, value, tone] of [
+    ['+', delta.added, 'green'],
+    ['−', delta.removed, 'red'],
+  ]) {
+    if (value > 0) {
+      const said = `${sign}${value.toLocaleString('en-US')}`;
+      ctx.fillStyle = pen.colour(tone);
+      ctx.fillText(said, x, y);
+      x += widthOf(ctx, said) + size * 0.4;
+    }
+  }
+  return x;
+}
+
+export function changeShares({ height, lines, added, removed, least }) {
+  const all = Math.max(1, lines + removed);
+  const heightOf = (part, room) => (part > 0 ? Math.min(room, Math.max(least, (height * part) / all)) : 0);
+  const gone = heightOf(removed, height / 2);
+  return { added: heightOf(added, height - gone), removed: gone };
+}
+
+const CHANGE_PX = 2;
+
 const SHAPES = {
+  change(pen, { rect: r, lines, added, removed }) {
+    const { ctx } = pen;
+    const high = changeShares({ height: r.height, lines, added, removed, least: CHANGE_PX / pen.scale });
+    const floor = r.y + r.height;
+    ctx.fillStyle = pen.colour('cb-added');
+    ctx.fillRect(r.x, floor - high.added, r.width, high.added);
+    ctx.fillStyle = pen.colour('cb-removed');
+    ctx.fillRect(r.x, floor - high.added - high.removed, r.width, high.removed);
+    const edge = 1 / pen.scale;
+    ctx.setLineDash([]);
+    ctx.lineWidth = edge;
+    ctx.strokeStyle = pen.colour('muted');
+    ctx.strokeRect(r.x + edge, r.y + edge, Math.max(0, r.width - 2 * edge), Math.max(0, r.height - 2 * edge));
+  },
   title(pen, item, style) {
     const { ctx, scale } = pen;
     const { part, langs = [] } = item;
@@ -391,9 +439,11 @@ const SHAPES = {
     ctx.fillText(title.text, x, title.base);
     const spots = badgeSpots(part, scale);
     spots.forEach((spot) => drawBadge(pen, spot, item.on && spot.id === 'ban'));
-    const after = spots.at(-1)?.rect;
+    const badge = spots.at(-1)?.rect;
+    const end = badge ? badge.x + badge.width : x + widthOf(ctx, title.text);
+    const after = drawDelta(pen, part.delta, { x: end + size * 0.4, y: title.base, size: size * 0.82 }) ?? end;
     drawLogos(pen, langs, {
-      x: after ? after.x + after.width : x + widthOf(ctx, title.text),
+      x: after,
       y: title.base,
       right: Math.max(part.rect.x + part.rect.width, part.body?.x + part.body?.width || 0),
       size,

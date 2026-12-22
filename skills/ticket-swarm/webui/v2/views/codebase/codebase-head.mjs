@@ -16,6 +16,7 @@ const LENSES = [
   ['stories', 'Stories'],
   ['quality', 'Code quality'],
   ['security', 'Security'],
+  ['changes', 'Changes'],
 ];
 
 export const NO_PANEL = { file: null, panel: null, out: null, data: null };
@@ -32,6 +33,9 @@ export const plural = (value, word, many = `${word}s`) =>
   `${value.toLocaleString('en-US')} ${value === 1 ? word : many}`;
 
 export function lookOf(snapshot, lens, place) {
+  if (lens === 'changes') {
+    return { n: 0, tone: null, words: 'files changed', none: 'Nothing changed' };
+  }
   if (lens === 'stories') {
     const { length } = storyListOf(snapshot).filter((story) => !story.clear || !story.hasPath);
     return { n: length, tone: length > 0 ? 'amber' : null, words: 'with a problem', none: 'No story with a problem' };
@@ -300,11 +304,11 @@ export function makeHead() {
     if (!pick.isConnected) {
       el.append(pick, lenses, h('span', { class: 'cb-fill' }), look, layers);
     }
-    const count = lookOf(snapshot, lens, place);
+    const count = now.look ?? lookOf(snapshot, lens, place);
     look.dataset.tone = count.tone ?? '';
     look.setAttribute('aria-expanded', String(now.open));
     look.replaceChildren(
-      icon(count.n > 0 ? 'need' : 'pass'),
+      icon(count.mark ?? (count.n > 0 ? 'need' : 'pass')),
       h('span', {}, ...(count.n > 0 ? [h('b', {}, count.n.toLocaleString('en-US')), ` ${count.words}`] : [count.none])),
     );
     showLayers(layers, now, seen);
