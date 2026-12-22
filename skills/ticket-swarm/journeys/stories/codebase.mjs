@@ -262,15 +262,16 @@ export default {
     {
       id: 'long',
       place: { id: 'show-more', name: 'A long group', in: 'codebase' },
-      action: 'picks Code quality and folds Unused exports',
+      action: 'picks Code quality and opens Thin modules, under the hints',
       trigger: lens('quality'),
       go: async ({ tap }) => {
         await tap(lens('quality'));
-        await tap('.cb-group:has(.cb-group-name:text-is("Unused exports"))');
+        await tap('.cb-group:has(.cb-group-name:text-is("Thin modules"))');
       },
       rest: REST,
       clip: true,
-      caption: 'Thin modules is a long group: it shows eight rows and says how many more.',
+      caption:
+        'The hints are closed at first. Thin modules is a long group: it shows eight rows and says how many more.',
       anchors: { group: '.cb-group' },
       notes: [],
     },
