@@ -112,9 +112,11 @@ void test('the Health view has no Code quality tab', OPTIONS, async (t) => {
 void test('#health/quality redirects to the Code quality lens, with the grade and the findings', OPTIONS, async (t) => {
   const { page } = await open(t, '#health/quality');
   await page.waitForFunction(() => /^#codebase\?(.*&)?lens=quality\b/u.test(location.hash));
+  await page.locator('#view .cb-look').click();
+  await page.locator('#view button.cb-finding').first().waitFor();
+  const text = await page.locator('#view').innerText();
   await page.locator('#view button.cb-finding', { hasText: 'format.mjs' }).first().click();
   await finding(page).waitFor();
-  const text = await page.locator('#view').innerText();
   assert.match(text, /\b2 issues\b/iu);
   assert.match(text, /grade\W{0,3}D\b|^\s*D\s*$/imu, 'the grade');
   assert.doesNotMatch(text, /\d\s?(min|h|hours?|minutes?)\b|time to fix/iu, 'no time to fix');
@@ -142,7 +144,7 @@ void test(
   'the button to plan the fix of all the findings seeds Plan with every one, and creates no ticket',
   OPTIONS,
   async (t) => {
-    const { page, posts } = await open(t, '#codebase?lens=quality');
+    const { page, posts } = await open(t, '#codebase?lens=quality&look=on');
     const all = page.locator('#view a.cb-plan-all');
     await all.waitFor();
     assert.match(await all.innerText(), /^Plan the fix of all \d+$/u);

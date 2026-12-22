@@ -139,7 +139,7 @@ async function panel(t) {
   await page.goto(`${server.url.replace(/\/$/u, '')}/#codebase/Saves`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   const view = page.locator('#view');
-  await view.getByRole('button', { name: /^details$/iu }).click();
+  await view.locator('.cb-box [data-part="review"] > summary').click();
   const button = view.getByRole('button', { name: /^\s*review\s*$/iu });
   await button.waitFor();
   return { ...fixture, page, view, button };

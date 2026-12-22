@@ -216,6 +216,10 @@ async function open(t, options = {}) {
   return { page, reads, mapCalls, storyCalls };
 }
 
+const LOOK = '#codebase?look=on';
+const openFold = (page, id) => page.locator(`#view .cb-box [data-part="${id}"] > summary`).click();
+const openLayers = (page) => page.locator('#view summary[aria-label="What the map shows"]').click();
+
 const canvasOf = (page) => page.locator('#view canvas');
 const scaleLabel = (page) => page.locator('#view').getByText(/^\s*\d+\s?%\s*$/u);
 const scaleOf = async (page) => Number.parseInt(await scaleLabel(page).first().textContent(), 10);
@@ -302,6 +306,7 @@ void test('the nav entry Architecture opens #codebase, with its head and control
     'u',
   );
   const view = page.locator('#view');
+  await view.locator('.cb-look').click();
   await view.getByText(size).first().waitFor();
   await view
     .getByText(/\brepo\b/iu)
@@ -603,28 +608,25 @@ for (const [motion, moves] of [
   });
 }
 
-void test('the bar of a part has its sentence, terms and Zoom out', OPTIONS, async (t) => {
+void test('the box of a part has its sentence, its terms and a way out', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });
   const view = page.locator('#view');
   await view.getByText(/Offers 3 names to 2 parts\.\s*1 of their 2 uses go(es)? around the interface/u).waitFor();
   await view.getByText('Keeps each save of a player on disk.').first().waitFor();
-  await view
-    .getByText(/^Details$/u)
-    .first()
-    .waitFor();
+  await openFold(page, 'terms');
   const term = view.locator('a[href^="#health/docs/glossary/"]', { hasText: 'Save' });
   assert.equal(await term.first().getAttribute('href'), '#health/docs/glossary/save');
-  await view.locator('button, a', { hasText: /^\s*Zoom out\s*$/u }).click();
+  await view.getByRole('link', { name: 'Whole repo (Esc)' }).click();
   await atPlace(page, '#codebase');
 });
 
-void test('the bar of a part with no interface says so', OPTIONS, async (t) => {
+void test('the box of a part with no interface says so', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Rendering' });
   const view = page.locator('#view');
   await view.getByText('Draws the level on the canvas.').first().waitFor();
   await view
+    .locator('.cb-say')
     .getByText(/no interface/iu)
-    .first()
     .waitFor();
   assert.equal(await view.getByText(/Offers \d+ name/u).count(), 0);
 });
@@ -660,7 +662,8 @@ void test('?layer=interfaces dims the files of no contract and the area labels',
 
 void test('the switch Interfaces only sets the layer in the route', OPTIONS, async (t) => {
   const { page } = await codebase(t);
-  await page.locator('#view').getByText('Interfaces only').click();
+  await openLayers(page);
+  await page.getByRole('switch', { name: 'Interfaces only' }).check();
   await page.waitForFunction(() => location.hash.includes('layer=interfaces'));
 });
 
@@ -743,28 +746,28 @@ void test('a click on a file opens its panel, and closing keeps the camera and d
   await page.waitForFunction(() => !location.hash.includes('file='));
   await settle(page);
   assert.equal(await placeOf(page), '#codebase/Saves/Save store', 'the focus stays');
-  assert.equal(await planFix(page).count(), 0, 'the panel is gone');
+  assert.equal(await page.locator('#view .cb-panel').count(), 0, 'the panel is gone');
   assert.equal(await scaleOf(page), scale);
   const closed = await savesAt(page);
   assert.ok(Math.hypot(closed.x - opened.x, closed.y - opened.y) < 3, 'the camera does not move');
 });
 
-void test('Details opens the panel of a part with its names, users and numbers', OPTIONS, async (t) => {
+void test('the box of a part has its names with who takes them, and its numbers', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });
-  await page
-    .locator('#view')
-    .getByRole('button', { name: /^details$/iu })
-    .click();
+  await openFold(page, 'offers');
   await page.locator('#view').getByText('loadSave').first().waitFor();
   const text = await panelText(page);
   assert.match(textAfter(text, 'loadSave'), /Command line/u);
   assert.doesNotMatch(textAfter(text, 'loadSave'), /\baround\b/iu);
   assert.match(textAfter(text, 'writeRecord'), /around/iu);
   assert.match(text, /Web UI/u);
+  await openFold(page, 'numbers');
+  await page.locator('#view').getByText('Names offered').waitFor();
+  const numbers = await panelText(page);
   for (const label of [/offered/iu, /used/iu, /rel(y|ies)/iu, /through/iu, /commits/iu]) {
-    assert.match(text, label);
+    assert.match(numbers, label);
   }
-  assert.match(text, /offered\D{0,12}\b3\b|\b3\b[^\d\n]{0,12}offered/iu, 'three names offered');
+  assert.match(numbers, /offered\D{0,12}\b3\b|\b3\b[^\d\n]{0,12}offered/iu, 'three names offered');
 });
 
 void test('Plan a fix opens Plan with the place, the findings and the skill, and no ticket', OPTIONS, async (t) => {
@@ -798,21 +801,21 @@ const rowOf = (page, text) => page.locator('#view .cb-findings li').filter({ has
 
 const rowNumber = async (page, text) => Number(await rowOf(page, text).first().locator('.cb-n').innerText());
 
-void test('with no focus the bar has the sentence on how modular the repo is', OPTIONS, async (t) => {
+void test('with no focus the box has the sentence on how modular the repo is', OPTIONS, async (t) => {
   const { modularSentence } = await lens();
   const sentence = modularSentence(JSON.parse(snapshotText));
-  const { page } = await codebase(t);
+  const { page } = await codebase(t, { hash: LOOK });
   await shown(page, sentence).first().waitFor();
   await page.evaluate(() => {
     location.hash = '#codebase/Saves';
   });
   await settle(page);
-  assert.equal(await shown(page, sentence).count(), 0, 'a part in focus has its own bar');
+  assert.equal(await shown(page, sentence).count(), 0, 'a part in focus has its own box');
 });
 
-void test('the findings are a list at the right, in the order of the spec, with numbers', OPTIONS, async (t) => {
+void test('the findings are a list over the map, in the order of the spec, with numbers', OPTIONS, async (t) => {
   const snapshot = JSON.parse(snapshotText);
-  const { page } = await codebase(t);
+  const { page } = await codebase(t, { hash: LOOK });
   const canvas = await canvasOf(page).boundingBox();
   const tops = [];
   for await (const id of ['around:', 'no-interface:', 'unused:', 'cycle:', 'scattered:']) {
@@ -820,7 +823,7 @@ void test('the findings are a list at the right, in the order of the spec, with 
     const row = rowOf(page, text).first();
     await row.waitFor();
     const box = await row.boundingBox();
-    assert.ok(box.x > canvas.x + canvas.width / 2, `${id} is at the right`);
+    assert.ok(box.x + box.width < canvas.x + canvas.width / 2, `${id} is at the left, over the map`);
     tops.push(box.y);
     assert.ok((await rowNumber(page, text)) > 0, `${id} has a number`);
   }
@@ -837,7 +840,7 @@ void test(
   async (t) => {
     const snapshot = JSON.parse(snapshotText);
     const around = findingText(snapshot, 'around:');
-    const { page } = await codebase(t);
+    const { page } = await codebase(t, { hash: LOOK });
     const list = page.locator('#view .cb-findings');
     const group = list.locator('.cb-group', { hasText: 'Uses around an interface' });
     await group.waitFor();
@@ -860,7 +863,7 @@ void test(
     assert.equal(seed.get('skill'), 'improve-codebase-architecture');
     assert.ok(await opened.getByRole('button', { name: 'Copy the fix for an agent' }).isVisible());
     await page.evaluate(() => {
-      location.hash = '#codebase';
+      location.hash = '#codebase?look=on';
     });
     await settle(page);
     await rowOf(page, around).first().locator('.cb-finding-detail').waitFor();
@@ -878,7 +881,7 @@ void test(
 void test('the list of a part in focus has only its findings, with the same numbers', OPTIONS, async (t) => {
   const snapshot = JSON.parse(snapshotText);
   const around = findingText(snapshot, 'around:');
-  const { page } = await codebase(t);
+  const { page } = await codebase(t, { hash: LOOK });
   await rowOf(page, around).first().waitFor();
   const number = await rowNumber(page, around);
   await page.evaluate(() => {
@@ -896,7 +899,7 @@ for (const [id, place] of [
   ['scattered:', '#codebase/Web UI/Settings'],
 ]) {
   void test(`a click on the row of ${id} focuses ${place}`, OPTIONS, async (t) => {
-    const { page } = await codebase(t);
+    const { page } = await codebase(t, { hash: LOOK });
     const fitted = await scaleOf(page);
     await rowOf(page, findingText(JSON.parse(snapshotText), id))
       .first()
@@ -958,7 +961,7 @@ void test('the pins have the numbers of the list and the colour of their severit
   for (const list of [snapshot.findings, structureOf(snapshot)]) {
     list.find((one) => one.id?.startsWith('around:')).severity = 'error';
   }
-  const { page, shapes } = await shapesOf(t, { body: JSON.stringify(snapshot) });
+  const { page, shapes } = await shapesOf(t, { hash: LOOK, body: JSON.stringify(snapshot) });
   const pins = Object.entries(shapes.circles).map(([at, fill]) => ({ n: Number(shapes.texts[at]), fill }));
   assert.ok(pins.length > 1, 'pins are drawn');
   const numbers = new Set();
@@ -1193,8 +1196,8 @@ void test('the list says the name a step goes through and a cycle', OPTIONS, asy
   assert.match(last, /cycle/iu);
 });
 
-void test('the bar of Stories with no story counts paths and unclear contracts', OPTIONS, async (t) => {
-  const { page } = await codebase(t, { hash: '#codebase?lens=stories' });
+void test('the box of Stories with no story counts paths and unclear contracts', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase?lens=stories&look=on' });
   const text = await viewText(page, /not clear|unclear/iu);
   assert.match(text, /\b(2|two)\b[^\n]*path/iu);
   assert.match(text, /\b(2|two)\b[^\n]*(not clear|unclear)|(not clear|unclear)[^\n]*\b(2|two)\b/iu);
@@ -1286,7 +1289,7 @@ void test('accepting the proposed map asks the server to write it', OPTIONS, asy
 });
 
 void test('files not on the map give the finding Update the map, which asks only on a click', OPTIONS, async (t) => {
-  const { page, mapCalls } = await codebase(t);
+  const { page, mapCalls } = await codebase(t, { hash: LOOK });
   await proposes(page);
   await action(page, UPDATE).first().waitFor();
   assert.equal(await action(page, WRITE).count(), 0);
@@ -1302,7 +1305,7 @@ void test('a map that names a gone file has Update the map', OPTIONS, async (t) 
     const map = readFileSync(file, 'utf8');
     writeFileSync(file, map.replace('`cli/export.mjs`', '`cli/export.mjs`, `cli/gone.mjs`, `tools/stray.mjs`'));
   });
-  const { page } = await codebase(t, { body });
+  const { page } = await codebase(t, { hash: LOOK, body });
   await action(page, UPDATE).first().waitFor();
 });
 
@@ -1367,7 +1370,7 @@ void test('a story finding gives Update the stories', OPTIONS, async (t) => {
   const snapshot = JSON.parse(snapshotText);
   const one = snapshot.findings[0];
   snapshot.findings.push({ ...one, id: 'surface-no-story:extra', kind: 'surface-no-story' });
-  const { page, storyCalls } = await codebase(t, { body: JSON.stringify(snapshot) });
+  const { page, storyCalls } = await codebase(t, { hash: LOOK, body: JSON.stringify(snapshot) });
   await drafts(page);
   assert.equal(await action(page, WRITE_STORIES).count(), 0, 'the stories exist');
   await action(page, UPDATE_STORIES).first().click();
@@ -1423,7 +1426,7 @@ void test('a stories draft opens the Stories lens with a chip on each story and 
   };
   const removed = [{ id: 'old-story', name: 'Print a save', surface: 'cli', text: 'Gone now.', steps: [] }];
   snapshot.findings.push({ ...snapshot.findings[0], id: 'surface-no-story:extra', kind: 'surface-no-story' });
-  const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
+  const { page } = await codebase(t, { hash: LOOK, body: JSON.stringify(snapshot) });
   await answering(page, '/codebase/stories', {
     diff: '+## Story: Save a game',
     cost: 0.3,
@@ -1439,6 +1442,7 @@ void test('a stories draft opens the Stories lens with a chip on each story and 
 });
 
 const QUALITY = '#codebase?lens=quality';
+const QUALITY_LOOK = `${QUALITY}&look=on`;
 const historyFile = (root) => path.join(root, '.claude', 'swarm', 'quality.jsonl');
 
 function writeHistory(root, records) {
@@ -1571,10 +1575,10 @@ void test('a part in focus has a health bar with the share of its lines in each 
   }
 });
 
-void test('with no focus the bar has the issues, the files that need work and the health bar', OPTIONS, async (t) => {
+void test('with no focus the box has the issues, the files that need work and the health bar', OPTIONS, async (t) => {
   const { modularSentence } = await lens();
   const snapshot = qualitySnapshot(DEBT);
-  const { page } = await codebase(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
+  const { page } = await codebase(t, { hash: QUALITY_LOOK, body: JSON.stringify(snapshot) });
   await settle(page);
   const told = await toldBy(page);
   assert.match(told, /\b3 issues\b/iu);
@@ -1583,20 +1587,20 @@ void test('with no focus the bar has the issues, the files that need work and th
   assert.equal(await shown(page, modularSentence(snapshot)).count(), 0, 'no Structure sentence');
 });
 
-void test('the quality findings are a numbered list at the right, in the order of the spec', OPTIONS, async (t) => {
+void test('the quality findings are a numbered list over the map, in the order of the spec', OPTIONS, async (t) => {
   const snapshot = qualitySnapshot(DEBT);
   const found = snapshot.lenses.quality;
   const kinds = ['fix-first', 'needs-work', 'thinly-tested', 'thin-module', 'unused-exports'];
   const firsts = kinds.map((kind) => found.find((one) => one.kind === kind)).filter(Boolean);
   assert.ok(firsts.length >= 3, `the fixture has findings: ${found.map((one) => one.kind)}`);
-  const { page } = await codebase(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
+  const { page } = await codebase(t, { hash: QUALITY_LOOK, body: JSON.stringify(snapshot) });
   const canvas = await canvasOf(page).boundingBox();
   const tops = [];
   for await (const { kind, text } of firsts) {
     const row = rowOf(page, text).first();
     await row.waitFor();
     const box = await row.boundingBox();
-    assert.ok(box.x > canvas.x + canvas.width / 2, `${kind} is at the right`);
+    assert.ok(box.x + box.width < canvas.x + canvas.width / 2, `${kind} is at the left, over the map`);
     tops.push(box.y);
     assert.ok((await rowNumber(page, text)) > 0, `${kind} has a number`);
   }
@@ -1612,7 +1616,7 @@ void test('the quality findings are a numbered list at the right, in the order o
 void test('the quality findings have pins with the numbers of the list', OPTIONS, async (t) => {
   const snapshot = qualitySnapshot(DEBT);
   const first = snapshot.lenses.quality.find((one) => one.kind === 'fix-first').text;
-  const { page, shapes } = await shapesOf(t, { hash: QUALITY, body: JSON.stringify(snapshot) });
+  const { page, shapes } = await shapesOf(t, { hash: QUALITY_LOOK, body: JSON.stringify(snapshot) });
   await rowOf(page, first).first().waitFor();
   const number = await rowNumber(page, first);
   const pins = Object.keys(shapes.circles).map((at) => Number(shapes.texts[at]));
@@ -1639,13 +1643,13 @@ function weekHistory(sha) {
   ];
 }
 
-void test('the head of Code quality has the grade, the issues and their change over a week', OPTIONS, async (t) => {
+void test('the box of Code quality has the grade, the issues and their change over a week', OPTIONS, async (t) => {
   const kept = readFileSync(historyFile(repo.root), 'utf8');
   t.after(() => writeFileSync(historyFile(repo.root), kept));
   const history = weekHistory(JSON.parse(kept.split('\n')[0]).sha);
   writeHistory(repo.root, history);
   const body = await (await fetch(`http://127.0.0.1:${api.address().port}/codebase`)).text();
-  const { page } = await codebase(t, { hash: QUALITY, body, history });
+  const { page } = await codebase(t, { hash: QUALITY_LOOK, body, history });
   await shown(page, /\b5 issues\b/iu)
     .first()
     .waitFor();
@@ -1703,15 +1707,9 @@ const bluesOf = (drawn) =>
     (one) => one.toLowerCase() === BLUE,
   ).length;
 
-async function atRight(page, wanted) {
-  const canvas = await canvasOf(page).boundingBox();
+async function inList(page, wanted) {
   await rowOf(page, wanted).first().waitFor();
-  const found = [];
-  for await (const one of await rowOf(page, wanted).all()) {
-    const box = await one.boundingBox();
-    if (box.x > canvas.x + canvas.width / 2) found.push(await one.textContent());
-  }
-  return found;
+  return rowOf(page, wanted).allTextContents();
 }
 
 void test('a ticket in progress has a blue tag on each changed file', OPTIONS, async (t) => {
@@ -1767,17 +1765,17 @@ void test('a ticket that changes an interface file is a finding with the relying
   const offered = face.names.filter((one) => one.file === 'saves/index.mjs');
   const relying = [...new Set(offered.flatMap((one) => one.reliedOnBy))];
   assert.ok(relying.length > 0);
-  const { page } = await codebase(t, { work: [working(317, ['saves/index.mjs'])] });
-  const [text] = await atRight(page, /#317 is changing the interface of Saves/u);
+  const { page } = await codebase(t, { hash: LOOK, work: [working(317, ['saves/index.mjs'])] });
+  const [text] = await inList(page, /#317 is changing the interface of Saves/u);
   assert.ok(text, 'in the findings list');
   assert.ok(text.includes('index.mjs'), text);
   for (const part of relying) assert.ok(text.includes(part), `${part} in: ${text}`);
 });
 
 void test('two tickets in one area are one finding that names both', OPTIONS, async (t) => {
-  const { page } = await codebase(t, { work: [INNER, working(318, ['saves/store.mjs'])] });
+  const { page } = await codebase(t, { hash: LOOK, work: [INNER, working(318, ['saves/store.mjs'])] });
   const wanted = /^(?=[\s\S]*#317)(?=[\s\S]*#318)(?=[\s\S]*Save store)/u;
-  assert.equal((await atRight(page, wanted)).length, 1);
+  assert.equal((await inList(page, wanted)).length, 1);
 });
 
 void test('the tags of the agents at work show in all three lenses', OPTIONS, async (t) => {
@@ -1898,29 +1896,110 @@ for (const theme of ['dark', 'light']) {
   });
 }
 
-void test('at 1200 px the list is at the right and the outline is hidden', OPTIONS, async (t) => {
+void test(
+  'at 1200 px the map has the whole width, the list is a box over it and the outline is hidden',
+  OPTIONS,
+  async (t) => {
+    const { page } = await codebase(t, { hash: LOOK });
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await settle(page);
+    const map = await boxOf(page, '.cb-stage');
+    const findings = await boxOf(page, '.cb-findings');
+    const view = await page.locator('#view .codebase').boundingBox();
+    assert.ok(Math.abs(map.width - view.width) <= 1, 'no panel beside the map');
+    assert.ok(findings.x > map.x && findings.x + findings.width < map.x + map.width, 'the list is over the map');
+    assert.equal(await page.locator('#view .cb-outline:visible').count(), 0);
+  },
+);
+
+void test(
+  'at 390 px a file of a part opens a sheet that closes, and the box then leads out to #codebase',
+  OPTIONS,
+  async (t) => {
+    const { page } = await phone(t);
+    const first = page.locator('#view .cb-finding').first();
+    await first.scrollIntoViewIfNeeded();
+    await first.click();
+    await openFold(page, 'files');
+    await page.locator('#view .cb-box [data-part="files"] a').first().click();
+    const panel = page.locator('#view .cb-panel').first();
+    await panel.waitFor();
+    await page.locator('button[aria-label="Close the panel"]').first().click();
+    await settle(page);
+    assert.equal(await page.locator('#view .cb-panel').count(), 0, 'the sheet is closed');
+    await page.getByRole('link', { name: 'Whole repo (Esc)' }).click();
+    await settle(page);
+    assert.match(await page.evaluate(() => location.hash), /^#codebase(\?.*)?$/u);
+    assert.equal(await page.locator('#view .cb-panel').count(), 0);
+  },
+);
+
+void test('the map opens with nothing over it, and one box shows what is asked for', OPTIONS, async (t) => {
   const { page } = await codebase(t);
-  await page.setViewportSize({ width: 1200, height: 900 });
+  const box = page.locator('#view .cb-box');
+  const look = page.locator('#view .cb-look');
+  assert.equal(await box.isVisible(), false);
+  assert.match(await look.innerText(), /^\s*\d+ to look at\s*$/u);
+  const plain = await savesAt(page);
+  await look.click();
+  await box.waitFor();
+  await page.keyboard.press('0');
   await settle(page);
-  const map = await boxOf(page, '.cb-stage');
-  const findings = await boxOf(page, '.cb-findings');
-  assert.ok(findings.x >= map.x + map.width - 2, 'list beside the map');
-  assert.equal(await page.locator('#view .cb-outline:visible').count(), 0);
+  assert.equal(await look.getAttribute('aria-expanded'), 'true');
+  assert.ok((await savesAt(page)).x > plain.x, 'the map makes room for the box');
+  await page.getByRole('link', { name: 'Close', exact: true }).click();
+  await box.waitFor({ state: 'hidden' });
+  await page.keyboard.press('0');
+  await settle(page);
+  assert.ok(Math.abs((await savesAt(page)).x - plain.x) < 3, 'and takes it back');
 });
 
-void test('at 390 px the sheet of a part closes and the breadcrumb then lands on #codebase', OPTIONS, async (t) => {
-  const { page } = await phone(t);
-  const first = page.locator('#view .cb-finding').first();
-  await first.scrollIntoViewIfNeeded();
-  await first.click();
-  await page.locator('main button:has-text("Details")').first().click();
-  const panel = page.locator('#view .cb-panel').first();
-  await panel.waitFor();
-  await page.locator('button[aria-label="Close the panel"]').first().click();
-  await settle(page);
-  assert.equal(await page.locator('#view .cb-panel').count(), 0, 'the sheet is closed');
-  await page.locator('#view .cb-crumbs a').first().click();
-  await settle(page);
-  assert.match(await page.evaluate(() => location.hash), /^#codebase(\?.*)?$/u);
-  assert.equal(await page.locator('#view .cb-panel').count(), 0);
+void test('the menu finds a part, an area and a file, and closes on a pick or Esc', OPTIONS, async (t) => {
+  const { page } = await codebase(t);
+  const menu = page.locator('#view .kit-pick');
+  const unfold = () => menu.locator('> summary').click();
+  await unfold();
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.getAttribute('open'), null);
+  assert.equal(await placeOf(page), '#codebase', 'Esc only closes the menu');
+  await unfold();
+  await menu.locator('.kit-find').fill('format.mjs');
+  await menu.getByRole('link', { name: 'saves/format.mjs' }).waitFor();
+  await menu.locator('.kit-find').fill('save store');
+  await menu.getByRole('link', { name: 'Saves › Save store' }).click();
+  await atPlace(page, '#codebase/Saves/Save store');
+  assert.equal(await menu.getAttribute('open'), null);
+  assert.equal(await menu.locator('.kit-picked').innerText(), 'Save store');
+  await page.locator('#view .cb-up').click();
+  await atPlace(page, '#codebase/Saves');
+});
+
+void test(
+  'a use through an interface is faint until Every wire, and one that breaks a rule is not',
+  OPTIONS,
+  async (t) => {
+    const snapshot = JSON.parse(snapshotText);
+    const alphas = async (hash) => {
+      await go(page, hash);
+      const drawn = await frame(page);
+      return drawn.texts.filter((one) => /^\d+$/u.test(one.text)).length;
+    };
+    const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
+    const calm = await alphas('#codebase');
+    const every = await alphas('#codebase?wires=all');
+    assert.ok(every > calm, `the numbers of the wires show with every wire: ${every} over ${calm}`);
+    await openLayers(page);
+    assert.equal(await page.getByRole('switch', { name: 'Every wire' }).isChecked(), true);
+    await page.getByRole('switch', { name: 'Every wire' }).uncheck();
+    await page.waitForFunction(() => !location.hash.includes('wires='));
+  },
+);
+
+void test('a pick of a story keeps the box of the findings and the layers that are on', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: '#codebase?lens=stories&look=on&wires=all' });
+  await page.locator('#view .cb-stories button').first().click();
+  await page.waitForFunction(() => location.hash.includes('story='));
+  assert.deepEqual(Object.keys(await queryOf(page)).toSorted(), ['lens', 'look', 'story', 'wires']);
+  await page.locator('#view button[data-lens="quality"]').click();
+  await page.locator('#view .cb-findings').waitFor();
 });

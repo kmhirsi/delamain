@@ -11,7 +11,7 @@ export function focusOf(route, map) {
     story: story?.id ?? null,
     step,
     place,
-    shell: route.query.shell !== 'off',
+    shell: route.query.shell === 'on',
     spots: route.query.spots === 'on',
     target: route.query.target ?? null,
     scheme: route.query.scheme ?? null,
@@ -39,8 +39,8 @@ export function hashOf(focus, map) {
   if (!story && focus.place) {
     query.set('place', focus.place);
   }
-  if (!focus.shell) {
-    query.set('shell', 'off');
+  if (focus.shell) {
+    query.set('shell', 'on');
   }
   if (focus.spots) {
     query.set('spots', 'on');
@@ -60,7 +60,7 @@ export function stepOut(route) {
   }
   const query = new URLSearchParams();
   for (const [name, value] of [
-    ['shell', 'off'],
+    ['shell', 'on'],
     ['spots', 'on'],
     ['target', route.query.target],
     ['scheme', route.query.scheme],
