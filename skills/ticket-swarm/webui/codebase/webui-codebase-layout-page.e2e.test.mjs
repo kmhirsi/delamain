@@ -9,7 +9,7 @@ import { MAP, makeArchitectureRepo } from '../../fixtures/architecture-harness.m
 import { architectureOf } from '../../health/architecture/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from './webui-codebase-layout-page.mjs';
-import { layoutWorld } from '../v2/views/codebase/codebase-layout.mjs';
+import { layoutWorld, productHeight } from '../v2/views/codebase/codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -50,19 +50,15 @@ test('the page command writes a page of this repo with an SVG in both themes', (
   assert.ok(html.includes('skills/ticket-swarm/'), 'the page shows the files of this repo');
 });
 
-test('this repo fitted to 1440x900 shows each part name at 12 px or more, the world between 4:3 and 2:1', async () => {
-  const snapshot = await thisRepo();
-  const world = layoutWorld(snapshot);
+test('the product of this repo, with its tests closed, fits a wide window with each part name at 12 px or more', async () => {
+  const world = layoutWorld(await thisRepo());
   assert.ok(MAP_READ(world), NO_MAP);
-  const css = layoutPage(world).match(/--name:\s*([\d.]+)px/);
-  const namePx = css ? Number(css[1]) : 15;
-  const scale = Math.min(1440 / world.width, 900 / world.height);
-  assert.ok(
-    namePx * scale >= 12,
-    `a part name is ${(namePx * scale).toFixed(1)} px on screen (world ${world.width}x${world.height})`,
-  );
-  const aspect = world.width / world.height;
-  assert.ok(aspect >= 4 / 3 - 1e-9 && aspect <= 2 + 1e-9, `the world is ${aspect.toFixed(2)}:1`);
+  const height = productHeight(world);
+  assert.ok(height < world.height, 'the open tests are under what is fitted');
+  const namePx = world.nameSize * Math.min(1390 / world.width, 720 / height);
+  assert.ok(namePx >= 12, `a part name is ${namePx.toFixed(1)} px on screen (product ${world.width}x${height})`);
+  const aspect = world.width / height;
+  assert.ok(aspect >= 1.6 && aspect <= 2.6, `the product is ${aspect.toFixed(2)}:1`);
 });
 
 const WINDOW = { width: 1440, height: 900 };
