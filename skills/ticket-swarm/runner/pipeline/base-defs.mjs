@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../files.mjs';
 import { PIPELINE_FILE, completed, pipelinePath, validatePipeline } from './pipeline.mjs';
 import { git } from '../run-files/proc.mjs';
 
@@ -27,7 +28,7 @@ export function snapshotDefs(root, dir, head) {
   }
   mkdirSync(tmp, { recursive: true });
   try {
-    renameSync(tmp, out);
+    renameRetry(tmp, out);
   } catch (error) {
     rmSync(tmp, { recursive: true, force: true });
     if (!existsSync(out)) {
