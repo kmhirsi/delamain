@@ -51,9 +51,6 @@ export function contextOf(story, { target = TARGETS[0].id, scheme = SCHEMES[0] }
   };
 }
 
-const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'].concat(
-  process.platform === 'win32' ? ['--use-angle=d3d11'] : [],
-);
 const REST_MS = 900;
 
 const HELP = `delamain journeys: build the journeys of the Web UI, as shots and clips of the app on a demo repo
@@ -231,7 +228,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
       });
     }
     const shot = `${step.id}.png`;
-    await page.screenshot({ path: path.join(out, shot) });
+    await page.screenshot({ path: path.join(out, shot), timeout: 90_000 });
     const anchors = await boxesOf(page, step.anchors);
     steps.push({
       ...(failed ? { failed } : {}),
@@ -329,9 +326,19 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
     context.setDefaultTimeout(STEP_MS);
     const page = await context.newPage();
     page.on('pageerror', (error) => console.log(`  [${tag}] PAGE ERROR: ${String(error.message).split('\n')[0]}`));
+    page.on('console', (message) => {
+      if (message.type() === 'error') {
+        console.log(`  [${tag}] CONSOLE ERROR: ${message.text().split('\n')[0]}`);
+      }
+    });
+    page.on('requestfailed', (request) => {
+      console.log(`  [${tag}] REQUEST FAILED: ${request.url()} ${request.failure()?.errorText ?? ''}`);
+    });
     const watch = await watchOf(page);
-    await page.goto(`${url}v2#${journey.start}`);
+    const began = Date.now();
+    await page.goto(`${url}v2#${journey.start}`, { timeout: 90_000 });
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
+    console.log(`  [${tag}] ready after ${((Date.now() - began) / 1000).toFixed(1)} s`);
     const hands = watch.hands(handsOf(page, root));
     const steps = await walk(page, watch.journey(journey), {
       out,
@@ -351,7 +358,11 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
   } finally {
     stopBeat();
     stopTree(child);
-    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    try {
+      rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+    } catch (error) {
+      console.log(`  [${tag}] left ${home}: ${error.code ?? error.message}`);
+    }
   }
 }
 
@@ -409,7 +420,6 @@ export async function main(argv) {
   const browser = await chromium.launch({
     headless: true,
     ...(chrome ? { executablePath: chrome } : { channel: 'chrome' }),
-    args: GPU,
   });
   const variants = VARIANTS.filter(
     (one) => (!values.target || one.target === values.target) && (!values.theme || one.scheme === values.theme),

@@ -12,6 +12,7 @@ import { COVERAGE } from './coverage.mjs';
 import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
 import { CATEGORIES } from './places.mjs';
 import { FRAME_MS, thin } from './reel.mjs';
+import { codeOf } from './watch.mjs';
 
 const frame = (at, byte) => ({ at, data: Buffer.from([byte]) });
 
@@ -280,6 +281,20 @@ test('a step is done another way on a target, or says why the target has none of
   assert.equal(stepFor(keys, 'web-pc').none, undefined);
 });
 
+test('on Mobile web the lanes story settles on the lane head and taps the lane title, never the folded node', async () => {
+  const story = (await stories()).find((one) => one.id === 'lanes');
+  assert.ok(story, 'the lanes story exists');
+  for (const step of story.steps) {
+    const phone = stepFor(step, 'web-mobile');
+    for (const key of ['trigger', 'settle']) {
+      assert.ok(!String(phone[key] ?? '').includes('.mini.fold'), `lanes/${step.id}: ${key} names the folded node`);
+    }
+  }
+  const fold = story.steps.find((one) => one.id === 'fold');
+  assert.ok(fold, 'the lanes story has a fold step');
+  assert.ok(String(stepFor(fold, 'web-mobile').trigger).includes('.lane-title'), 'fold taps the lane title');
+});
+
 test('each story names a way or a reason only for a target of the app', async () => {
   const ids = new Set(TARGETS.map((one) => one.id));
   for (const story of await stories()) {
@@ -331,4 +346,47 @@ test('a phone drops the notes whose control it does not show; the reference keep
   const anchors = { head: { x: 0 } };
   assert.deepEqual(notesFor(notes, anchors, 'web-pc'), notes);
   assert.deepEqual(notesFor(notes, anchors, 'web-mobile'), [{ on: 'head' }]);
+});
+
+test('on Mobile web the codebase structure step settles on the finding, as on a PC', async () => {
+  const story = (await stories()).find((one) => one.id === 'codebase');
+  assert.ok(story, 'the codebase story exists');
+  const structure = story.steps.find((one) => one.id === 'structure');
+  assert.equal(stepFor(structure, 'web-mobile').settle, '.cb-finding');
+  assert.equal(stepFor(structure, 'web-pc').settle, '.cb-finding');
+});
+
+test('on Mobile web the four Inbox stories open the Inbox from its tab, never the bell or the tray, with no step none', async () => {
+  const ids = ['answer', 'question', 'deny', 'allow-tray'];
+  const all = await stories();
+  for (const id of ids) {
+    const story = all.find((one) => one.id === id);
+    assert.ok(story, `${id} story exists`);
+    for (const step of story.steps) {
+      const phone = stepFor(step, 'web-mobile');
+      const trigger = String(phone.trigger ?? '');
+      assert.ok(!trigger.includes('#inbox-bell'), `${id}/${step.id}: trigger names the bell`);
+      assert.ok(!trigger.includes('#inbox-tray'), `${id}/${step.id}: trigger names the tray`);
+      assert.equal(phone.none, undefined, `${id}/${step.id}: marked none on Mobile web`);
+      assert.ok(!/tray/i.test(String(phone.caption ?? '')), `${id}/${step.id}: caption speaks of a tray on a phone`);
+    }
+    const tray = story.steps.find((one) => one.id === 'tray');
+    assert.ok(tray, `${id} has a tray step`);
+    const phoneTray = stepFor(tray, 'web-mobile');
+    assert.ok(
+      String(phoneTray.trigger).includes('a.phone[href="#inbox"]'),
+      `${id}/tray: the phone trigger is not the Inbox tab`,
+    );
+  }
+});
+
+const coverageEntry = (url) => ({
+  url,
+  source: 'function a() {}',
+  functions: [{ functionName: 'a', ranges: [{ startOffset: 0, count: 1 }] }],
+});
+
+test('the code a walk reached skips a script whose URL is a file path, such as the probe', () => {
+  const code = codeOf([coverageEntry('/home/runner/work/probe.js'), coverageEntry('http://127.0.0.1:1/v2/app.mjs')]);
+  assert.deepEqual(Object.keys(code), ['v2/app.mjs']);
 });

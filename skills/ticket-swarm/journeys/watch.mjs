@@ -29,9 +29,12 @@ function controlOf(raw, hash) {
   return raw && { key: controlKey(raw), label: raw.name, area: areaOf(raw, hashPattern(hash)) };
 }
 
-function codeOf(entries) {
+export function codeOf(entries) {
   const code = {};
   for (const { url, source = '', functions } of entries) {
+    if (!URL.canParse(url)) {
+      continue;
+    }
     const { pathname } = new URL(url);
     if (!/^\/(?:v2|runner)\/.+\.m?js$/u.test(pathname)) {
       continue;

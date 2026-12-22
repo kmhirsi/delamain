@@ -18,8 +18,6 @@ function nodesOf(tree) {
 
 const labels = (tree) => nodesOf(tree).map((node) => node.label);
 
-const lensOf = (doc, lens) => doc.findings.filter((one) => one.lens === lens);
-
 const at = (tree, text) => labels(tree).findIndex((label) => String(label).includes(text));
 
 const nodeAt = (tree, text) => nodesOf(tree).find((node) => String(node.label).includes(text));
@@ -105,7 +103,7 @@ function snapshot(overrides = {}) {
 }
 
 test('the outline lists the stories before the parts', () => {
-  const tree = outlineOf(snapshot(), lensOf(snapshot(), 'structure'));
+  const tree = outlineOf(snapshot());
   const story = at(tree, 'Start a run from the Plan view');
   const part = at(tree, 'Swarm and Web UI');
   assert.ok(story >= 0, 'a story is listed');
@@ -115,7 +113,7 @@ test('the outline lists the stories before the parts', () => {
 });
 
 test('each story lists its steps under it', () => {
-  const tree = outlineOf(snapshot(), lensOf(snapshot(), 'structure'));
+  const tree = outlineOf(snapshot());
   const story = nodeAt(tree, 'Start a run from the Plan view');
   assert.ok(story, 'the story is a node');
   const under = nodesOf({ children: story.children ?? [] }).map((node) => JSON.stringify(node));
@@ -127,14 +125,14 @@ test('each story lists its steps under it', () => {
 
 test('the parts come in the order of the map doc', () => {
   const doc = snapshot();
-  const forward = outlineOf(doc, lensOf(doc, 'structure'));
+  const forward = outlineOf(doc);
   assert.ok(at(forward, 'Swarm and Web UI') < at(forward, 'Health'), 'Swarm and Web UI first, as in the map doc');
-  const reversed = outlineOf({ ...doc, parts: [...doc.parts].toReversed() }, lensOf(doc, 'structure'));
+  const reversed = outlineOf({ ...doc, parts: [...doc.parts].toReversed() });
   assert.ok(at(reversed, 'Health') < at(reversed, 'Swarm and Web UI'), 'the order follows the parts of the snapshot');
 });
 
 test('a part lists its interface names and who relies on them before its areas and files', () => {
-  const tree = outlineOf(snapshot(), lensOf(snapshot(), 'structure'));
+  const tree = outlineOf(snapshot());
   const part = nodeAt(tree, 'Health');
   assert.ok(part, 'the part is a node');
   const inside = nodesOf({ children: part.children ?? [] });
@@ -148,7 +146,7 @@ test('a part lists its interface names and who relies on them before its areas a
 });
 
 test('each area lists its files, and each file is linked', () => {
-  const tree = outlineOf(snapshot(), lensOf(snapshot(), 'structure'));
+  const tree = outlineOf(snapshot());
   const area = nodeAt(tree, 'Readiness checks');
   assert.ok(area, 'the area is a node');
   const files = nodesOf({ children: area.children ?? [] }).map((node) => node.label);
@@ -157,7 +155,7 @@ test('each area lists its files, and each file is linked', () => {
 });
 
 test('every story, part, area and file is a link to the codebase or to a file', () => {
-  const tree = outlineOf(snapshot(), lensOf(snapshot(), 'structure'));
+  const tree = outlineOf(snapshot());
   const named = [
     'Start a run from the Plan view',
     'Check the repo is ready',
@@ -177,7 +175,7 @@ test('every story, part, area and file is a link to the codebase or to a file', 
 });
 
 test('the links in the outline all point at the codebase route or a file', () => {
-  const tree = outlineOf(snapshot(), lensOf(snapshot(), 'structure'));
+  const tree = outlineOf(snapshot());
   for (const node of nodesOf(tree)) {
     if (node.href !== undefined && node.href !== null && node.href !== '') {
       assert.match(String(node.href), LINK, `${node.label} has a codebase link`);
@@ -185,28 +183,22 @@ test('the links in the outline all point at the codebase route or a file', () =>
   }
 });
 
-test('the Structure lens lists its findings and not the Code quality ones', () => {
-  const text = JSON.stringify(outlineOf(snapshot(), lensOf(snapshot(), 'structure')));
-  assert.ok(text.includes('Swarm and Web UI uses Health around its interface'));
-  assert.ok(!text.includes('checks.mjs needs work'));
-});
-
-test('the Code quality lens lists its findings and not the Structure ones', () => {
-  const text = JSON.stringify(outlineOf(snapshot(), lensOf(snapshot(), 'quality')));
-  assert.ok(text.includes('checks.mjs needs work'));
-  assert.ok(!text.includes('Swarm and Web UI uses Health around its interface'));
+test('the outline has no Findings group', () => {
+  const tree = outlineOf(snapshot());
+  assert.equal(labels(tree).includes('Findings'), false);
+  assert.ok(!JSON.stringify(tree).includes('checks.mjs needs work'));
 });
 
 test('the outline of the same snapshot and lens is the same every time, and the snapshot is not changed', () => {
   const doc = snapshot();
   const before = JSON.stringify(doc);
-  const once = outlineOf(doc, lensOf(doc, 'structure'));
-  assert.deepEqual(outlineOf(doc, lensOf(doc, 'structure')), once);
+  const once = outlineOf(doc);
+  assert.deepEqual(outlineOf(doc), once);
   assert.equal(JSON.stringify(doc), before);
 });
 
 test('an empty snapshot gives an outline with no parts and no stories', () => {
-  const tree = outlineOf({}, []);
+  const tree = outlineOf({});
   assert.ok(Array.isArray(tree) || typeof tree === 'object', 'the outline is a tree');
   assert.equal(
     labels(tree).some((label) => String(label).includes('Health')),

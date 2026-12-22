@@ -68,7 +68,7 @@ The owner opens a ticket of the graph and reads what each round did.
 
 ### Answer what an agent asks
 
-An agent needs a permission or an answer; the bell sounds, the owner answers it in the Inbox and the run goes on.
+An agent needs a permission or an answer; the bell sounds, the owner answers it in the Inbox and the run goes on. On a phone there is no bell: the owner taps the Inbox tab, and opens the item from its row.
 
 1. The owner opens the item and picks an answer. `skills/ticket-swarm/webui/v2/views/inbox/inbox.mjs` Frame: the detail of the item with its answers.
 2. The server takes the answer as an action. `skills/ticket-swarm/webui/server/webui-server.mjs`
@@ -133,7 +133,7 @@ The owner applies a lesson, and its note goes into the file it names.
 
 ### See the repo as one world
 
-The owner looks at the parts, the stories and the findings of the codebase.
+The owner looks at the parts, the stories and the findings of the codebase. A phone shows the findings under the map, and they scroll together with the outline.
 
 1. The owner opens the Codebase view. `skills/ticket-swarm/webui/v2/views/codebase/codebase.mjs` Frame: the repo on its canvas, lit by a lens.
 2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
@@ -328,6 +328,7 @@ The owner reads the same map on the screens of a phone, with what a phone does n
 
 1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs` Frame: the board page with a shot per step and per variant.
 2. Each story is walked once for each target of the app in each colour scheme. `skills/ticket-swarm/journeys/targets.mjs` Frame: the same map on the screens of a phone.
+3. A test walks the answer, question, deny, allow-tray, codebase and lanes stories on Mobile web in both colour schemes and fails on a step that failed, diverged or was not reached without a written reason. `skills/ticket-swarm/journeys/phone-walk.e2e.test.mjs`
 
 ### Write the map of the app
 
