@@ -8,6 +8,8 @@ import {
   batchSeedOf,
   filesOf as findingFiles,
   groupsOf,
+  isHint,
+  isHintOpen,
   isOpen,
   keptOf,
   keyOf,
@@ -392,9 +394,18 @@ function findingRow(finding) {
   );
 }
 
-function findingGroup(groups, at) {
+function hintsHead(rows) {
+  return h(
+    'header',
+    { class: 'cb-hints' },
+    h('h3', {}, 'Hints ', h('span', { class: 'chip cb-count' }, rows)),
+    h('p', { class: 'cb-group-why' }, 'No faults: good to know when you change these files.'),
+  );
+}
+
+function findingGroup(groups, at, hint = false) {
   const group = groups[at];
-  const open = isOpen(groups, at, list.picked);
+  const open = (hint ? isHintOpen : isOpen)(groups, at, list.picked);
   const head = h(
     'button',
     { type: 'button', class: 'cb-group', 'aria-expanded': String(open) },
@@ -442,16 +453,20 @@ function listItems(snapshot, place, lens) {
   const scope = place ? (place.area ?? place.part) : 'the whole repo';
   const planAll = h('a', { class: 'button cb-plan-all', 'data-act': 'plan-findings' });
   list.draw = () => {
-    const kept = keptOf(found, list.query);
+    const all = keptOf(found, list.query);
+    const problems = all.filter((one) => !isHint(one));
+    const kept = problems.length > 0 ? problems : all;
     planAll.hidden = kept.length === 0;
     planAll.textContent = list.query ? `Plan the fix of these ${kept.length}` : `Plan the fix of all ${kept.length}`;
     planAll.href = `#plan?${new URLSearchParams(batchSeedOf(kept, scope))}`;
     planAll.title = 'Open a new feature with these findings written as the idea. Nothing is created until you send it.';
-    const groups = groupsOf(found, list.query);
+    const groups = groupsOf(problems);
+    const hints = groupsOf(all.filter(isHint));
     body.replaceChildren(
-      ...(groups.length > 0
-        ? groups.map((_, at) => findingGroup(groups, at))
-        : [h('p', {}, found.length > 0 ? 'No finding matches.' : 'Nothing to look at here.')]),
+      ...(all.length > 0 ? [] : [h('p', {}, found.length > 0 ? 'No finding matches.' : 'Nothing to look at here.')]),
+      ...groups.map((_, at) => findingGroup(groups, at)),
+      ...(hints.length > 0 ? [hintsHead(all.length - problems.length)] : []),
+      ...hints.map((_, at) => findingGroup(hints, at, true)),
     );
   };
   filter.addEventListener('input', () => {

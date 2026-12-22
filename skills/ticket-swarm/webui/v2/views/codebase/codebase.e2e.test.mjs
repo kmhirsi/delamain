@@ -1937,3 +1937,27 @@ void test('a press on the closed tests opens them, and one on the user opens the
   );
   await page.waitForFunction(() => location.hash.includes('lens=stories'));
 });
+
+void test('the hints are not counted as things to look at, and are under a head of their own', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const problems = structureOf(snapshot).filter((one) => one.severity !== 'info').length;
+  const hints = Array.from({ length: 20 }, (_, at) => ({
+    id: `pair:${at}`,
+    kind: 'pair',
+    severity: 'info',
+    title: `one + two ${at}`,
+    text: `The pair ${at}.`,
+    files: [],
+    parts: [],
+    place: 'saves/store.mjs',
+  }));
+  for (const list of new Set([snapshot.findings, structureOf(snapshot)])) list.push(...hints);
+  const { page } = await codebase(t, { hash: LOOK, body: JSON.stringify(snapshot) });
+  assert.equal(await page.locator('#view .cb-look b').innerText(), String(problems));
+  const head = page.locator('#view .cb-hints');
+  assert.match(await head.innerText(), /Hints\s*\d+/u);
+  assert.equal(await rowOf(page, 'The pair 0.').count(), 0, 'closed at first');
+  await page.locator('#view .cb-group', { hasText: 'Files that change together' }).click();
+  await rowOf(page, 'The pair 0.').first().waitFor();
+  assert.match(await page.locator('#view .cb-plan-all').innerText(), new RegExp(`all ${problems}$`, 'u'));
+});

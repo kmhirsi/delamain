@@ -1,4 +1,5 @@
 import { foundIn, partGroups } from './codebase-calm.mjs';
+import { isHint } from './codebase-findings.mjs';
 import { findingsOf, storyListOf } from './codebase-lens.mjs';
 import { hashOf, placeOf } from './codebase-focus.mjs';
 import { filesOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
@@ -38,7 +39,9 @@ export function lookOf(snapshot, lens, place) {
   const found = findingsOf(snapshot, lens, place);
   const worst = ['error', 'warning'].find((severity) => found.some((one) => one.severity === severity));
   const tone = { error: 'red', warning: 'amber' }[worst] ?? null;
-  return { n: found.length, tone, words: 'to look at', none: 'Nothing to look at' };
+  const hints = found.filter(isHint).length;
+  const none = hints > 0 ? plural(hints, 'hint') : 'Nothing to look at';
+  return { n: found.length - hints, hints, tone, words: 'to look at', none };
 }
 
 export function sizeLine(world) {
@@ -78,12 +81,13 @@ function lensSeg(snapshot, lens) {
   return segOf(
     'Lens',
     LENSES.map(([id, name]) => {
-      const { n, words } = lookOf(snapshot, id, null);
+      const { n, words, hints = 0 } = lookOf(snapshot, id, null);
+      const said = [n > 0 ? `${n} ${words}` : null, hints > 0 ? plural(hints, 'hint') : null].filter(Boolean);
       return {
         mark: id,
         words: id === lens ? h('span', {}, name) : null,
         name,
-        title: n > 0 ? `${name}: ${n} ${words}` : name,
+        title: said.length > 0 ? `${name}: ${said.join(', ')}` : name,
         on: id === lens,
         act: () => goWith({ lens: id === 'structure' ? null : id, story: null }),
         data: { lens: id },

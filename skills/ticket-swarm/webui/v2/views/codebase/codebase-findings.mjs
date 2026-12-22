@@ -80,6 +80,8 @@ export function kindOf(finding) {
   return kind === 'not-on-the-map' ? 'map' : kind || 'other';
 }
 
+export const isHint = (finding) => finding.severity === 'info';
+
 export const keyOf = (finding) => finding.id ?? `${kindOf(finding)}\n${finding.text}`;
 
 export function titleOf(finding) {
@@ -112,6 +114,11 @@ export function isOpen(groups, at, picked = new Map()) {
     return picked.get(kind);
   }
   return at === 0 || groups.reduce((sum, group) => sum + group.rows.length, 0) <= ALL_OPEN;
+}
+
+export function isHintOpen(groups, at, picked = new Map()) {
+  const { kind } = groups[at];
+  return picked.get(kind) ?? (kind === 'work' || groups.reduce((sum, group) => sum + group.rows.length, 0) <= ALL_OPEN);
 }
 
 export const filesOf = (finding) => [...new Set([...(finding.files ?? []), ...(finding.places ?? [])])];

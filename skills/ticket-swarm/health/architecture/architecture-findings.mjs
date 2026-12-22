@@ -1,5 +1,6 @@
 import { healthConfig } from '../context/context.mjs';
 import { THRESHOLDS } from '../quality/quality.mjs';
+import { isDevFile } from './architecture-dev.mjs';
 import { ALL_NAMES } from './architecture-uses.mjs';
 import { TEST_NAME } from './map-reader.mjs';
 
@@ -120,8 +121,9 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       place,
     });
 
+  const ruled = links.filter((one) => !isDevFile(one.file));
   for (const rule of rules) {
-    const broken = links.filter(
+    const broken = ruled.filter(
       (one) =>
         holds(rule.from, byPath.get(one.file)) &&
         holds(rule.deny, byPath.get(one.target)) &&
@@ -462,7 +464,7 @@ export function pairFindings(snapshot) {
     id: `pair:${pair.a}|${pair.b}`,
     kind: 'pair',
     lens: 'structure',
-    severity: 'warning',
+    severity: 'info',
     title: `${baseOf(pair.a)} + ${baseOf(pair.b)}`,
     measure: plural(pair.shared, 'commit'),
     weight: pair.shared,

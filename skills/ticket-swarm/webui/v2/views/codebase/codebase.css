@@ -434,6 +434,18 @@
   font-size: var(--text-small);
 }
 
+.cb-hints {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.cb-hints h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-body);
+}
+
 .cb-embed {
   position: relative;
   overflow: hidden;

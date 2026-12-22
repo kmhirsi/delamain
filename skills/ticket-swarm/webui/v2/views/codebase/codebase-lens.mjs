@@ -9,7 +9,6 @@ const ORDER = [
   ['story-no-path'],
   ['story-step-broken'],
   ['no-interface'],
-  ['pair'],
   ['unused'],
   ['surface-no-story'],
   ['cycle'],
@@ -18,6 +17,7 @@ const ORDER = [
   ['scattered', 'mixed'],
   ['work'],
   ['map', 'not-on-the-map', 'gone-from-map', 'avoid'],
+  ['pair'],
 ];
 
 const kindOf = (finding) => finding.kind ?? String(finding.id ?? '').split(':')[0];
