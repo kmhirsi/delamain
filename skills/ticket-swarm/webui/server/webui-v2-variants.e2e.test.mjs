@@ -152,23 +152,30 @@ async function serve(t, name, options) {
   return { server, page, spawned, errors };
 }
 
+async function openStories(page) {
+  await page.locator('.kit-pick > summary').click();
+  await page.locator('.kit-list details[data-flag] > summary').click();
+}
+
 const text = async (locator) => (await locator.innerText()).replace(/\s+/g, ' ').trim();
 
 test('a story captured on another day in one variant is flagged, and the banner re-captures it in every variant', async (t) => {
   const { server, page, spawned, errors } = await serve(t, 'variants-late', { late: ['loop'] });
   await page.goto(`${server.url}#design`);
-  const banner = page.locator('.dz-variants');
+  await page.locator('.dz-strip').getByRole('button', { name: 'Details' }).click();
+  const banner = page.locator('.dz-more [data-part="variants"]');
   await banner.waitFor();
-  assert.match(await text(banner.locator('.dz-text')), /^1 story was not captured the same way in every variant\./);
-  assert.match(await text(banner.locator('.dz-text')), /PC dark from \d+ \w+, PC light from \d+ \w+/u);
+  assert.match(await text(banner), /^1 story was not captured the same way in every variant\./);
+  assert.match(await text(banner), /PC dark from \d+ \w+, PC light from \d+ \w+/u);
+  await openStories(page);
   const marked = page.locator('.dz-story small[data-state="variants"]');
   assert.equal(await text(marked), 'Variants captured apart');
   assert.equal(await marked.count(), 1);
-  assert.equal(await page.locator('.seg button[data-gap]').count(), 2);
+  assert.equal(await page.locator('.seg button[data-gap]').count(), 1);
   await banner.getByRole('button', { name: 'Re-capture the 1 story' }).click();
   await page.locator('.dz-age[data-state="running"]').waitFor();
   assert.deepEqual(spawned[0].args.slice(1), ['loop']);
-  assert.equal(await page.locator('.dz-variants').count(), 0);
+  assert.equal(await page.locator('.dz-more').count(), 0);
   assert.deepEqual(errors, []);
 });
 
@@ -186,12 +193,14 @@ test('the side of a flagged story offers its own re-capture', async (t) => {
 test('other paths in the two schemes of a capture made together are shown, with no re-capture to offer', async (t) => {
   const { server, page, errors } = await serve(t, 'variants-paths', { light: { loop: 'plan' } });
   await page.goto(`${server.url}#design`);
-  const banner = page.locator('.dz-variants');
+  await page.locator('.dz-strip').getByRole('button', { name: 'Details' }).click();
+  const banner = page.locator('.dz-more [data-part="variants"]');
   await banner.waitFor();
   assert.match(await text(banner), /^1 story cannot be walked as written\./);
   assert.match(await text(banner), /the story or the app needs a change/);
   assert.equal(await banner.getByRole('button', { name: /Re-capture/ }).count(), 0);
   assert.equal(await banner.getByRole('button', { name: 'Ask Delamain to fix them' }).count(), 1);
+  await openStories(page);
   assert.equal(await text(page.locator('.dz-story small[data-state="variants"]')), 'Needs a change to be walked');
   assert.deepEqual(errors, []);
 });
@@ -199,13 +208,13 @@ test('other paths in the two schemes of a capture made together are shown, with 
 test('a capture whose variants agree has no warning', async (t) => {
   const { server, page, errors } = await serve(t, 'variants-ok');
   await page.goto(`${server.url}#design`);
-  await page.locator('.dz-age').waitFor();
-  assert.equal(await page.locator('.dz-variants').count(), 0);
+  await page.locator('.dz-place').first().waitFor();
+  assert.equal(await page.locator('.dz-strip').count(), 0);
   assert.equal(await page.locator('.seg button[data-gap]').count(), 0);
   assert.deepEqual(errors, []);
 });
 
-test('a step that fails again on the second try is a link in the head, and the banner asks Delamain with the story and the error', async (t) => {
+test('a step that fails again on the second try is a link in the menu of stories, and the details ask Delamain with the story and the error', async (t) => {
   const { server, page, errors } = await serve(t, 'variants-failed', { broken: { story: 'loop', retried: true } });
   const sent = [];
   await page.route('**/pet/send', async (route) => {
@@ -213,7 +222,8 @@ test('a step that fails again on the second try is a link in the head, and the b
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   await page.goto(`${server.url}#design`);
-  const banner = page.locator('.dz-variants');
+  await page.locator('.dz-strip').getByRole('button', { name: 'Details' }).click();
+  const banner = page.locator('.dz-more [data-part="variants"]');
   await banner.waitFor();
   assert.match(await text(banner), /^1 story cannot be walked as written\./);
   assert.match(
@@ -221,6 +231,7 @@ test('a step that fails again on the second try is a link in the head, and the b
     /step \w+ fails in PC dark and PC light even on a second try: locator\.scrollIntoViewIfNeeded/,
   );
   assert.equal(await banner.getByRole('button', { name: /Re-capture/ }).count(), 0);
+  await openStories(page);
   assert.match(await text(page.locator('.dz-lacks a')), /^\d+ steps? not walked$/);
   await banner.getByRole('button', { name: 'Ask Delamain to fix them' }).click();
   await page.waitForFunction(() => true);
@@ -236,7 +247,8 @@ test('a step that failed in a capture without a second try is one to walk again'
     broken: { story: 'loop', retried: false },
   });
   await page.goto(`${server.url}#design`);
-  const banner = page.locator('.dz-variants');
+  await page.locator('.dz-strip').getByRole('button', { name: 'Details' }).click();
+  const banner = page.locator('.dz-more [data-part="variants"]');
   await banner.waitFor();
   assert.match(await text(banner), /step \w+ failed in PC dark and PC light/);
   assert.equal(await banner.getByRole('button', { name: 'Ask Delamain to fix them' }).count(), 0);
@@ -249,11 +261,13 @@ test('a step that failed in a capture without a second try is one to walk again'
 test('a step the screen cannot do is a difference in the app: the banner opens the new feature with the prompt written', async (t) => {
   const { server, page, spawned, errors } = await serve(t, 'diverged', { diverged: 'loop' });
   await page.goto(`${server.url}#design`);
-  const banner = page.locator('.dz-variants[data-banner="diverged"]');
+  await page.locator('.dz-strip').getByRole('button', { name: 'Details' }).click();
+  const banner = page.locator('.dz-more [data-part="diverged"]');
   await banner.waitFor();
   assert.match(await text(banner), /^PC web cannot do 1 thing that the first screen can\./);
   assert.match(await text(banner), /hidden/);
   assert.equal(await banner.getByRole('button', { name: /Re-capture/ }).count(), 0);
+  await openStories(page);
   const marked = page.locator('.dz-story small[data-state="diverged"]');
   assert.equal(await text(marked), '1 not reachable on PC web');
   assert.match(await text(page.locator('.dz-lacks')), /1 thing PC web cannot do/);

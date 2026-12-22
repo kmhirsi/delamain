@@ -2,6 +2,11 @@ import { inOrder } from '../in-order.mjs';
 
 const lens = (name) => `button[data-lens="${name}"]`;
 const REST = 2500;
+const LOOK = 'main .cb-look';
+const LAYERS = 'main summary[aria-label="What the map shows"]';
+const OUT = 'main a[aria-label="Whole repo (Esc)"]';
+const layer = (name) => `main input[aria-label="${name}"]`;
+const fold = (id) => `main .cb-box [data-part="${id}"] > summary`;
 
 export default {
   id: 'codebase',
@@ -15,26 +20,23 @@ export default {
     {
       id: 'structure',
       action: 'The owner opens Codebase',
-      settle: '.cb-finding',
+      settle: LOOK,
       rest: REST,
       on: {
         'web-mobile': {
           notes: [
-            { on: 'list', text: 'To look at: the findings by kind, under the map, and they scroll with the outline.' },
-            { on: 'finding', text: 'A finding. A tap flies the camera to it.' },
+            { on: 'look', text: 'How many findings there are. They are listed under the map.' },
             { on: 'zoom', text: 'Zoom and fit: the buttons, or a pinch. A drag moves the map.' },
           ],
         },
       },
-      caption: 'Structure: the parts of the repo by tier, and how each relies on the others.',
+      caption: 'Structure: the parts of the repo by tier. Only the uses that break a rule are at full strength.',
       anchors: {
         lenses: lens('structure'),
-        list: '.cb-group',
-        finding: '.cb-finding',
-        filter: 'main input',
+        look: LOOK,
         zoom: 'button[aria-label="Fit"]',
-        detail: 'main button:has-text("Interfaces only")',
-        legend: 'main button:has-text("Legend")',
+        layers: LAYERS,
+        pick: 'main .kit-pick > summary',
         work: 'section.cb-work',
       },
       notes: [
@@ -42,13 +44,28 @@ export default {
           on: 'work',
           text: 'Agents at work: each ticket in progress, its agent, and the area it changes. On the map, the blue #14 tag marks that area.',
         },
-        { on: 'lenses', text: 'The lens, with the count of what it found.' },
-        { on: 'list', text: 'To look at: the findings by kind, the most important first.' },
+        { on: 'pick', text: 'The parts by tier, and a search over parts, areas and files.' },
+        { on: 'lenses', text: 'The lens: structure, stories, code quality or security.' },
+        { on: 'look', text: 'How many findings this lens has. A click lists them.' },
+        { on: 'layers', text: 'Every wire, only the interfaces, the tests and docs, one language, and the legend.' },
+        { on: 'zoom', text: 'Zoom and fit. The wheel zooms, a drag moves, and 0 fits.' },
+      ],
+    },
+    {
+      id: 'look',
+      place: { id: 'to-look-at', name: 'To look at', in: 'codebase' },
+      action: 'presses to look at',
+      trigger: LOOK,
+      go: ({ tap }) => tap(LOOK),
+      settle: '.cb-finding',
+      rest: REST,
+      clip: true,
+      caption: 'To look at: the findings by kind, the most important first, in a box over the map.',
+      anchors: { list: '.cb-group', finding: '.cb-finding', filter: '.cb-findings input' },
+      notes: [
+        { on: 'list', text: 'The findings by kind.' },
         { on: 'finding', text: 'A finding. A click flies the camera to it.' },
         { on: 'filter', text: 'Keeps the findings of one part, file or word.' },
-        { on: 'zoom', text: 'Zoom and fit. The wheel zooms, a drag moves, and 0 fits.' },
-        { on: 'detail', text: 'Everything, or only the interfaces between the parts.' },
-        { on: 'legend', text: 'What each colour and line means.' },
       ],
     },
     {
@@ -63,13 +80,16 @@ export default {
       caption: 'A finding in place: Pages reaches into Store past its interface.',
       anchors: {
         copy: 'main button:has-text("Copy the fix for an agent")',
-        out: 'main button:has-text("Zoom out")',
-        review: 'main button:has-text("Details")',
+        out: OUT,
+        numbers: fold('numbers'),
       },
       notes: [
         { on: 'copy', text: 'A prompt that fixes this finding, to hand to an agent.' },
         { on: 'out', text: 'Back to the whole repo.' },
-        { on: 'review', text: 'The numbers of the part, and a review of it by an agent.' },
+        {
+          on: 'numbers',
+          text: 'The numbers of the part. Under it, who relies on it, its files, and a review by an agent.',
+        },
       ],
     },
     {
@@ -78,45 +98,37 @@ export default {
       action: 'presses Copy the fix for an agent',
       trigger: 'main button:has-text("Copy the fix for an agent")',
       go: ({ tap }) => tap('main button:has-text("Copy the fix for an agent")'),
-      settle: 'main button:has-text("Zoom out")',
+      settle: OUT,
       rest: REST,
       clip: true,
       caption: 'The prompt of the finding is on the clipboard, ready for an agent.',
-      anchors: { out: 'main button:has-text("Zoom out")' },
+      anchors: { out: OUT },
       notes: [{ on: 'out', text: 'Back to the whole repo.' }],
     },
     {
       id: 'numbers',
-      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
-      action: 'presses Details',
-      trigger: 'main button:has-text("Details")',
-      go: ({ tap }) => tap('main button:has-text("Details")'),
+      place: { id: 'part-panel', name: 'The box of a part', in: 'codebase' },
+      action: 'opens Numbers',
+      trigger: fold('numbers'),
+      go: ({ tap }) => tap(fold('numbers')),
       settle: '.cb-fix',
       rest: REST,
       clip: true,
-      caption: 'The panel of the part: its numbers, what it offers, and Plan a fix, which seeds a plan of the fix.',
+      caption:
+        'The box of the part: its numbers, one section open at a time, and Plan a fix, which seeds a plan of the fix.',
       anchors: { fix: '.cb-fix' },
       notes: [{ on: 'fix', text: 'Opens the Plan view with the fix as the idea. Nothing is written yet.' }],
     },
     {
       id: 'crumb',
-      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
-      action: 'presses the repo in the breadcrumb',
-      trigger: '.cb-crumbs a',
-      go: ({ tap }) => tap('.cb-crumbs a'),
-      on: {
-        'web-mobile': {
-          action: 'closes the sheet of the part and taps the repo in the breadcrumb',
-          go: async ({ tap }) => {
-            await tap('button[aria-label="Close the panel"]');
-            await tap('.cb-crumbs a');
-          },
-        },
-      },
+      place: { id: 'to-look-at', name: 'To look at', in: 'codebase' },
+      action: 'closes the box of the part',
+      trigger: OUT,
+      go: ({ tap }) => tap(OUT),
       rest: REST,
       clip: true,
-      caption: 'The first crumb is the repo: it leaves the part and shows the whole map.',
-      anchors: { crumbs: '.cb-crumbs' },
+      caption: 'The box closes, and the map is the whole repo again.',
+      anchors: { pick: 'main .kit-pick > summary' },
       notes: [],
     },
     {
@@ -126,15 +138,14 @@ export default {
       trigger: lens('stories'),
       go: async ({ tap }) => {
         await tap(lens('stories'));
-        await tap('main li button');
+        await tap('main .cb-stories button');
       },
       settle: '.cb-step',
       rest: REST,
       clip: true,
       caption: 'Stories: what a person does with the product, as a path through the code.',
-      anchors: { story: 'main li button', step: '.cb-step', gap: '.cb-step.unclear' },
+      anchors: { step: '.cb-step', gap: '.cb-step.unclear' },
       notes: [
-        { on: 'story', text: 'The stories of docs/STORIES.md.' },
         { on: 'step', text: 'A step, with the part and the file where it happens.' },
         { on: 'gap', text: 'A step that crosses a contract that is not clear.' },
       ],
@@ -177,7 +188,7 @@ export default {
       rest: REST,
       clip: true,
       caption: 'Security: where the product takes input from outside, and what it trusts.',
-      anchors: { lens: lens('security'), list: 'main h2:has-text("To look at")' },
+      anchors: { lens: lens('security'), list: LOOK },
       notes: [
         { on: 'lens', text: 'The same map, read for what crosses the edge of the product.' },
         { on: 'list', text: 'Nothing to look at in a repo this small.' },
@@ -187,16 +198,17 @@ export default {
       id: 'interfaces',
       place: { id: 'lens-interfaces', name: 'Interfaces only', in: 'codebase' },
       action: 'goes back to Structure and presses Interfaces only',
-      trigger: 'main button:has-text("Interfaces only")',
+      trigger: LAYERS,
       go: async ({ tap }) => {
         await tap(lens('structure'));
-        await tap('main button:has-text("Interfaces only")');
-        await tap('main button:has-text("Legend")');
+        await tap(LAYERS);
+        await tap(layer('Interfaces only'));
+        await tap('main .cb-legend > summary');
       },
       rest: REST,
       clip: true,
       caption: 'Only the interfaces: what each part offers to the others, with the legend open.',
-      anchors: { detail: 'main button:has-text("Interfaces only")', legend: 'main button:has-text("Legend")' },
+      anchors: { detail: layer('Interfaces only'), legend: 'main .cb-legend > summary' },
       notes: [
         { on: 'detail', text: 'The inside of each part is folded away.' },
         { on: 'legend', text: 'The legend of the map.' },
@@ -205,13 +217,16 @@ export default {
     {
       id: 'zoom',
       place: { id: 'zoomed', name: 'Zoomed map', in: 'codebase' },
-      action: 'zooms in, zooms out, fits the map and shows everything again',
-      trigger: 'button[aria-label="Zoom in"]',
+      action: 'closes the layers, zooms in, zooms out, fits the map and shows everything again',
+      trigger: LAYERS,
       go: async ({ tap }) => {
+        await tap(LAYERS);
         await tap('button[aria-label="Zoom in"]');
         await tap('button[aria-label="Zoom out"]');
         await tap('button[aria-label="Fit"]');
-        await tap('main button:has-text("Everything")');
+        await tap(LAYERS);
+        await tap(layer('Interfaces only'));
+        await tap(LAYERS);
       },
       rest: REST,
       clip: true,
@@ -269,12 +284,11 @@ export default {
     },
     {
       id: 'plan-fix',
-      place: { id: 'part-panel', name: 'The panel of a part', in: 'codebase' },
+      place: { id: 'part-panel', name: 'The box of a part', in: 'codebase' },
       action: 'goes back to the part and presses Plan a fix',
       trigger: '.cb-fix',
       go: async ({ tap }) => {
         await tap('.cb-finding');
-        await tap('main button:has-text("Details")');
         await tap('.cb-fix');
       },
       rest: REST,

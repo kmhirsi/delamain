@@ -348,12 +348,12 @@ test('a phone drops the notes whose control it does not show; the reference keep
   assert.deepEqual(notesFor(notes, anchors, 'web-mobile'), [{ on: 'head' }]);
 });
 
-test('on Mobile web the codebase structure step settles on the finding, as on a PC', async () => {
+test('on Mobile web the codebase structure step settles on the count of findings, as on a PC', async () => {
   const story = (await stories()).find((one) => one.id === 'codebase');
   assert.ok(story, 'the codebase story exists');
   const structure = story.steps.find((one) => one.id === 'structure');
-  assert.equal(stepFor(structure, 'web-mobile').settle, '.cb-finding');
-  assert.equal(stepFor(structure, 'web-pc').settle, '.cb-finding');
+  assert.equal(stepFor(structure, 'web-mobile').settle, 'main .cb-look');
+  assert.equal(stepFor(structure, 'web-pc').settle, 'main .cb-look');
 });
 
 test('on Mobile web the four Inbox stories open the Inbox from its tab, never the bell or the tray, with no step none', async () => {

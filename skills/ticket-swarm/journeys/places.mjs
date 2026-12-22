@@ -8,6 +8,7 @@ export const CATEGORIES = [
 ];
 
 const VIEWS = {
+  home: 'Home',
   map: 'Map',
   feature: 'Feature',
   plan: 'Plan',

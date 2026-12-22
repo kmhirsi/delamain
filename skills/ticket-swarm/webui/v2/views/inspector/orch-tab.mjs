@@ -1,5 +1,5 @@
 import { switchRow } from '../feature/delegate.mjs';
-import { h } from '../../shell/dom.mjs';
+import { h, menuOf } from '../../shell/dom.mjs';
 import { noteLine, sayBlock, workingLine } from '../../shell/talk.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
 import { composerOf, countBefore, MODES, shownText, statusOf, stillPending } from './orch-compose.mjs';
@@ -282,7 +282,7 @@ function moreOf(panel, d) {
       ),
     );
   }
-  return h('details', { class: 'menu orch-more' }, h('summary', { 'aria-label': 'More' }, '⋯'), h('div', {}, ...items));
+  return menuOf({ kind: 'orch-more', title: 'More' }, ['⋯'], ...items);
 }
 
 function drawHead(panel, d) {
