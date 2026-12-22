@@ -314,7 +314,7 @@ test('the map has the whole width: stories open from the head, and only what is 
   await page.locator('.dz-story').click();
   await page.waitForURL(/#design\/glance/);
   assert.equal(await page.locator('.kit-pick[open]').count(), 0);
-  assert.equal(await text(page.locator('.kit-picked')), 'Glance at the map');
+  await page.locator('.kit-picked', { hasText: 'Glance at the map' }).waitFor();
   assert.equal(await page.locator('.dz-side').isVisible(), true);
   assert.equal(await page.locator('.dz-dock').isVisible(), true);
   await page.getByRole('link', { name: 'Whole app (Esc)' }).click();

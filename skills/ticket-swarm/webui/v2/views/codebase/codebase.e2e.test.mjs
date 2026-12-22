@@ -1969,7 +1969,7 @@ void test('the menu finds a part, an area and a file, and closes on a pick or Es
   await menu.getByRole('link', { name: 'Saves › Save store' }).click();
   await atPlace(page, '#codebase/Saves/Save store');
   assert.equal(await menu.getAttribute('open'), null);
-  assert.equal(await menu.locator('.kit-picked').innerText(), 'Save store');
+  await menu.locator('.kit-picked', { hasText: 'Save store' }).waitFor();
   await page.locator('#view .cb-up').click();
   await atPlace(page, '#codebase/Saves');
 });
