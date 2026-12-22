@@ -91,6 +91,20 @@ void test('a tread with runs shows what landed, the pass rate and the cost of a 
   assert.match(card.querySelector('.stop').textContent, /1 ticket$/u);
 });
 
+void test('each step and each pass bar takes the colour of its tier, a colour the stylesheet defines', () => {
+  const rungs = [{ effort: 'medium', landed: 1, passed: 1, rounds: 1, meanCost: 0.1 }];
+  const stats = [1, 2, 3].map((n) => ({ tier: `tier${n}`, rungs, passed: 1, rounds: 1 }));
+  const card = cardOf(stats);
+  assert.equal(card.querySelector('[data-rung="1"]').getAttribute('style'), '--m:var(--tier-1)');
+  assert.equal(card.querySelector('[data-rung="4"]').getAttribute('style'), '--m:var(--tier-2)');
+  assert.equal(card.querySelector('[data-rung="9"]').getAttribute('style'), '--m:var(--tier-3)');
+  const fills = card.querySelectorAll('.progress').map((bar) => bar.getAttribute('style'));
+  assert.deepEqual(
+    fills.map((style) => style.split('--fill:')[1]),
+    ['var(--tier-1)', 'var(--tier-2)', 'var(--tier-3)'],
+  );
+});
+
 void test('a tread with no run says so, and the treads of another Provider say they have no numbers', () => {
   const rungs = [{ effort: 'high', landed: 0, passed: 0, rounds: 0, meanCost: 0 }];
   const card = cardOf([{ tier: 'tier1', rungs }, { tier: 'tier2' }]);

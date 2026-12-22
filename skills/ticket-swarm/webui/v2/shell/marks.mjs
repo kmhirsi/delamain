@@ -138,6 +138,8 @@ export const tierNumber = (tier) => TIERS.indexOf(tierKey(tier)) + 1;
 
 export const tierClass = (tier) => (tierNumber(tier) ? `tier-${tierNumber(tier)}` : null);
 
+export const tierColour = (tier) => (tierNumber(tier) ? `var(--tier-${tierNumber(tier)})` : 'var(--grey)');
+
 export const tierName = (tier) => (tierNumber(tier) ? `Tier ${tierNumber(tier)}` : capital(String(tier ?? '')));
 
 export const modelName = (tier, models) => tierName(models?.find((m) => m.tier === tier)?.tier ?? tier);
