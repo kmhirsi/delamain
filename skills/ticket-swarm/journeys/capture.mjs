@@ -231,7 +231,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
       });
     }
     const shot = `${step.id}.png`;
-    await page.screenshot({ path: path.join(out, shot) });
+    await page.screenshot({ path: path.join(out, shot), timeout: 90_000 });
     const anchors = await boxesOf(page, step.anchors);
     steps.push({
       ...(failed ? { failed } : {}),
