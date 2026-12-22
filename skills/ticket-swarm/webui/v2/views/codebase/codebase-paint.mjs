@@ -76,6 +76,8 @@ const STYLE = {
   'cb-wire-line.forbidden': { stroke: 'red', width: 2 },
   'cb-wire-line.outside': { stroke: 'cb-wire-out', width: 1, dash: [2, 3] },
   'cb-wire-line.read': { stroke: 'cb-data', width: 1, dash: [4, 3] },
+  'cb-wire-line.ring': { stroke: 'amber' },
+  'cb-hot.ring': { stroke: 'amber' },
   'cb-wire-line.link': { width: 2, dash: [] },
   'cb-outside': { fill: 'canvas', stroke: 'cb-wire-out', width: 1.25 },
   'cb-outside.lit': { width: 3 },
@@ -120,7 +122,7 @@ const STYLE = {
 for (const { id } of LANGUAGES) {
   STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };
 }
-const TONES = { bad: 'red', warn: 'amber' };
+const TONES = { bad: 'red', warn: 'amber', calm: 'muted' };
 const FAINT = 0.22;
 const LEVEL_OF_CLASS = { l2: 2, l3: 3 };
 const NEAR = 4;

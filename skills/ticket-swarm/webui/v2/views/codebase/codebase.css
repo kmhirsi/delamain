@@ -408,6 +408,7 @@
   --cb-asset: color-mix(in srgb, var(--green) 60%, var(--line));
   --cb-badge-red: color-mix(in srgb, var(--red) 18%, var(--canvas));
   --cb-badge-red-on: color-mix(in srgb, var(--red) 42%, var(--canvas));
+  --cb-badge-muted: color-mix(in srgb, var(--muted) 16%, var(--canvas));
   --cb-badge-amber: color-mix(in srgb, var(--amber) 18%, var(--canvas));
   --cb-tag-fill: color-mix(in srgb, var(--blue) 24%, var(--panel));
   --cb-wire: color-mix(in srgb, var(--grey) 85%, var(--canvas));
@@ -775,7 +776,26 @@ svg.cb-key {
   display: none;
 }
 
+.cb-columns {
+  display: none;
+}
+
 @media (max-width: 899px) {
+  .cb-columns:not([hidden]) {
+    position: absolute;
+    inset: var(--space-2) 0 auto;
+    display: flex;
+    justify-content: center;
+  }
+
+  .cb-tiers {
+    background: var(--panel);
+  }
+
+  .cb-words {
+    display: none;
+  }
+
   .cb-head {
     flex-wrap: wrap;
     padding: var(--space-2);

@@ -30,6 +30,22 @@ export function focusCamera(world, place, viewport) {
   };
 }
 
+const TIER = { side: 26, top: 70, least: 0.42, most: 0.7 };
+
+export function tierCamera(world, name, viewport) {
+  const tier = world.tiers.find((one) => one.name === name);
+  if (!tier) {
+    return fitCamera(world, viewport);
+  }
+  const inTier = ({ rect }) => rect.x >= tier.left - 1 && rect.x <= tier.right;
+  const boxes = [...world.parts.filter((part) => part.column >= 0), ...(world.outside ?? [])].filter(inTier);
+  const top = Math.min(...boxes.map(({ rect }) => rect.y));
+  const wide = tier.right - tier.left + 2 * TIER.side;
+  const scale = Math.min(TIER.most, Math.max(TIER.least, viewport.width / wide));
+  const slack = Math.max(0, viewport.width - wide * scale) / 2;
+  return { x: slack + (TIER.side - tier.left) * scale, y: TIER.top - top * scale, scale };
+}
+
 export function glideCamera(from, to, viewport, t) {
   if (t >= 1) {
     return to;

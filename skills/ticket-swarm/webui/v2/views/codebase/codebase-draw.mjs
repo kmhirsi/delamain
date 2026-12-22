@@ -276,10 +276,17 @@ function stateSaid(part, facts) {
     : part.state;
 }
 
+function assetSaid(part) {
+  if (!part.asset) {
+    return null;
+  }
+  return part.idle ? `${part.of}: the ones that no code names` : `${part.of}: the ones that ${part.beside} uses most`;
+}
+
 function titleItems(part, facts) {
   const owner = ownerOf(part);
   const says = [
-    part.asset ? `${part.of}: the ones that ${part.beside} uses most` : part.name,
+    assetSaid(part) ?? part.name,
     facts.parts.get(owner)?.purpose ?? part.purpose,
     interfaceSaid(part, facts.faces.get(part.name)),
     stateSaid(part, facts),
@@ -346,7 +353,7 @@ function partItems(part, facts) {
   ];
   return group(
     faint(box(grown(part.body, SHELL), cls.filter(Boolean).join(' '), { rx: 3 }), dim),
-    part.asset ? faint(trayLead(part), dim) : null,
+    part.asset && !part.idle ? faint(trayLead(part), dim) : null,
     ...edgeItems(part).map((item) => faint(item, dim)),
     faint(titleItems(part, facts), facts.dim.has(`from:${owner}`)),
     ...part.areas.flatMap((area) => areaItems(part, area, facts)),
@@ -553,7 +560,18 @@ function wireItems(world, snapshot, focus) {
   return [...items.map((one) => one.line), ...items.map((one) => one.label).filter(Boolean)];
 }
 
+const ringOf = (world, { ring, kind }) => {
+  const wires = onceEach(world.wires);
+  return ring.map(([user, file]) => {
+    const wire = wires.find((one) => one.file === file && one.userFiles.includes(user)) ?? null;
+    return { user, file, wire, kind };
+  });
+};
+
 function linksOf(world, trace) {
+  if (trace?.ring) {
+    return ringOf(world, trace);
+  }
   if (!trace?.file && !trace?.kind) {
     return [];
   }
@@ -565,13 +583,25 @@ function linksOf(world, trace) {
       trace.file && wire.file !== trace.file ? wire.userFiles.filter((one) => one === trace.file) : wire.userFiles;
     return users
       .filter((user) => !trace.pairs || trace.pairs.includes(`${user}\n${wire.file}`))
-      .map((user) => ({ wire, user, file: wire.file }));
+      .map((user) => ({ wire, user, file: wire.file, kind: wire.kind }));
   });
 }
 
 export const hasLinks = (world, file) => linksOf(world, { file }).length > 0;
 
 const sideOf = (r, x) => ({ x: x > r.x + r.width / 2 ? r.x + r.width : r.x, y: r.y + r.height / 2 });
+
+function linkPath({ from, into, wire }) {
+  if (!wire) {
+    const [start, end] = [sideOf(from, into.x), sideOf(into, from.x)];
+    const middle = (start.x + end.x) / 2;
+    return [start, { x: middle, y: start.y }, { x: middle, y: end.y }, end];
+  }
+  const { lanes } = wire;
+  const start = sideOf(from, lanes.out ?? from.x);
+  const end = into ? sideOf(into, (lanes.near ? lanes.out : lanes.in) ?? into.x) : wire.path.at(-1);
+  return laneTurns(lanes, start, end);
+}
 
 function linkItems(world, snapshot, trace) {
   const links = linksOf(world, trace);
@@ -583,18 +613,13 @@ function linkItems(world, snapshot, trace) {
   );
   const hot = new Map();
   const lines = [];
-  for (const { wire, user, file } of links.filter((one) => rects.has(one.user))) {
-    const { lanes, kind } = wire;
-    const from = rects.get(user);
-    const start = sideOf(from, lanes.out ?? from.x);
-    const into = rects.get(file);
-    const end = into ? sideOf(into, (lanes.near ? lanes.out : lanes.in) ?? into.x) : wire.path.at(-1);
-    lines.push(
-      group(
-        tip(wireTip(wire, snapshot)),
-        line(laneTurns(lanes, start, end), `cb-wire-line ${kind} link`, { end: 'arrow' }),
-      ),
-    );
+  for (const { wire, user, file, kind } of links.filter((one) => rects.has(one.user))) {
+    const [from, into] = [rects.get(user), rects.get(file)];
+    const says = wire ? wireTip(wire, snapshot) : `${user} imports ${file}`;
+    if (into || wire) {
+      const path = linkPath({ from, into, wire });
+      lines.push(group(tip(says), line(path, `cb-wire-line ${kind} link`, { end: 'arrow' })));
+    }
     for (const path of [user, file].filter((one) => rects.has(one))) {
       if (!hot.has(path) || KINDS.indexOf(kind) > KINDS.indexOf(hot.get(path))) {
         hot.set(path, kind);
@@ -604,9 +629,10 @@ function linkItems(world, snapshot, trace) {
   const boxes = [...hot].map(([path, kind]) =>
     group(tip(path), box(rects.get(path), `cb-hot ${path === trace.file ? 'self' : kind}`, { rx: 1 })),
   );
-  const near = new Set(links.flatMap((one) => one.wire.ends));
+  const near = new Set(links.flatMap((one) => one.wire?.ends ?? []));
+  const holds = (part) => part.areas.some((area) => area.files.some((one) => hot.has(one.path)));
   const names = world.parts
-    .filter((part) => near.has(part.name))
+    .filter((part) => near.has(part.name) || holds(part))
     .map((part) => titleItem(part, { langs: [], on: trace.kind !== undefined && part.name === trace.part }));
   return [...lines, ...boxes, ...names];
 }

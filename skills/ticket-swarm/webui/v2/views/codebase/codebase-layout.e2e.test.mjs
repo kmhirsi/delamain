@@ -1303,3 +1303,19 @@ test('the pin of a part is on its files, not beside a narrow part, and the data 
   assert.ok(inside(pin.point, tool.body), 'the pin is on the files of Tool');
   assert.ok(world.data[0].rect.y - world.shelf.y >= world.nameSize, 'the caption has a line of its own');
 });
+
+test('the assets that no code names are a tray of their own that says so', () => {
+  const snapshot = tiered();
+  snapshot.parts.push({ name: 'Skills', tier: 'assets' });
+  snapshot.files.push(file('skills/used.md', 90, 'Skills', 'Used'), file('skills/idle.md', 60, 'Skills', 'Idle'));
+  snapshot.data = [
+    { kind: 'Agent instructions', files: [{ path: 'skills/used.md', readers: ['server/routes.mjs'] }], readers: [] },
+  ];
+  const world = layoutWorld(snapshot);
+  const [used, idle] = ['Skills · Server', 'Skills · no code'].map((name) => partOf(world, name));
+  assert.deepEqual([used.idle, used.badges], [false, []]);
+  assert.deepEqual(
+    [idle.idle, idle.badges.map((badge) => badge.id), idle.areas.map((area) => area.name)],
+    [true, ['by-hand'], ['Idle']],
+  );
+});

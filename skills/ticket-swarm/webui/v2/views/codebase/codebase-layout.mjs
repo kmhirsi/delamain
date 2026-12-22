@@ -487,6 +487,7 @@ function placePart(part, size, { x, y, column, side, nameSize, row = null }) {
     base: Boolean(part.base),
     support: Boolean(part.support),
     asset: Boolean(part.asset),
+    idle: Boolean(part.idle),
     dev: Boolean(part.dev),
     folded: Boolean(part.folded),
     outside: Boolean(part.outside),

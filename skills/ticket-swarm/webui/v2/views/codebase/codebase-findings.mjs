@@ -121,6 +121,21 @@ export function isHintOpen(groups, at, picked = new Map()) {
   return picked.get(kind) ?? (kind === 'work' || groups.reduce((sum, group) => sum + group.rows.length, 0) <= ALL_OPEN);
 }
 
+export function traceOf(finding) {
+  if (!finding) {
+    return null;
+  }
+  if (finding.ring) {
+    return { ring: finding.ring, kind: 'ring' };
+  }
+  if (finding.pairs) {
+    return { ring: finding.pairs, kind: 'forbidden' };
+  }
+  return finding.at?.part ? { part: finding.at.part } : null;
+}
+
+export const showsItself = (finding) => Boolean(finding?.ring ?? finding?.pairs);
+
 export const filesOf = (finding) => [...new Set([...(finding.files ?? []), ...(finding.places ?? [])])];
 
 export function seedOf(finding) {

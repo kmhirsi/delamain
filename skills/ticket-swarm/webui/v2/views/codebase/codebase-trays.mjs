@@ -44,13 +44,14 @@ export function traysOf(assets, columns, snapshot) {
       return { area, score: summed(users.filter((user) => tierOf.has(user)).map((user) => new Map([[user, 1]]))) };
     });
     const home = mostOf(summed(scored.map((one) => one.score))) ?? columns.at(-1)?.parts.at(-1)?.name ?? null;
-    const byTier = Map.groupBy(scored, ({ score }) => tierOf.get(mostOf(score) ?? home));
+    const byTier = Map.groupBy(scored, ({ score }) => (score.size > 0 ? tierOf.get(mostOf(score)) : null));
     return [...byTier].map(([tier, list]) => {
       const inTier = [...summed(list.map((one) => one.score))].filter(([user]) => tierOf.get(user) === tier);
       const beside = mostOf(new Map(inTier)) ?? home;
       const areas = list.map(({ area }) => area);
-      const name = byTier.size > 1 ? `${asset.name} · ${beside}` : asset.name;
-      return Object.assign({}, asset, { name, of: asset.name, beside, areas, lines: linesIn(areas), names: [] });
+      const idle = tier === null;
+      const name = byTier.size > 1 ? `${asset.name} · ${idle ? 'no code' : beside}` : asset.name;
+      return Object.assign({}, asset, { name, of: asset.name, beside, idle, areas, lines: linesIn(areas), names: [] });
     });
   });
 }

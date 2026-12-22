@@ -400,3 +400,17 @@ test('an area with a root is still scattered when files lie outside the root in 
   const files = ['skills/a/x.md', 'one/a.mjs', 'two/b.mjs', 'three/c.mjs'];
   assert.equal(scatteredOf(scatteredSnapshot({ files, root: 'skills' })).length, 1);
 });
+
+const inFolder = (file) => ({ path: file, part: file.split('/')[0].toUpperCase(), area: 'All' });
+
+test('a cycle has the import that closes each step of its ring', () => {
+  const links = [
+    ['a/one.mjs', 'b/one.mjs'],
+    ['b/two.mjs', 'c/one.mjs'],
+    ['c/one.mjs', 'a/two.mjs'],
+  ];
+  const files = [...new Set(links.flat())].map(inFolder);
+  const snapshot = { files, links: links.map(([file, target]) => ({ file, target, names: ['x'] })) };
+  const cycle = structureFindings(snapshot, [], []).find((one) => one.kind === 'cycle');
+  assert.deepEqual(cycle.ring.toSorted(), links.toSorted());
+});

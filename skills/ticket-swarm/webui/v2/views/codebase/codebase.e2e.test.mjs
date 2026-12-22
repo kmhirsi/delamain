@@ -2013,3 +2013,43 @@ void test('the Changes lens paints the lines of each file, then says the new pro
     ['week', null],
   ]);
 });
+
+void test(
+  'a press on a cycle or on the ban sign shows its imports and stays, a press beside lets go',
+  OPTIONS,
+  async (t) => {
+    const snapshot = JSON.parse(snapshotText);
+    const cycle = structureOf(snapshot).find((one) => one.kind === 'cycle');
+    assert.ok(cycle?.ring.length > 1, 'the fixture has a cycle');
+    const { page } = await codebase(t, { hash: LOOK });
+    const lit = async () => {
+      await settle(page);
+      const { inks } = await frame(page);
+      return inks.filter((one) => one.colour === AMBER && !one.dashed).length;
+    };
+    const rest = await lit();
+    const row = rowOf(page, cycle.text).first().locator('.cb-finding');
+    await row.click();
+    assert.equal(await placeOf(page), '#codebase', 'the whole map stays');
+    assert.ok((await lit()) > rest, 'the ring is drawn with the pointer away');
+    await row.click();
+    assert.equal(await lit(), rest, 'closing the row lets go');
+  },
+);
+
+void test('at 390 px the map opens on one column, and the buttons go to the others and to all', OPTIONS, async (t) => {
+  const { page } = await open(t);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await canvasOf(page).waitFor();
+  const seg = page.locator('#view .cb-tiers');
+  await seg.waitFor();
+  assert.equal(await seg.locator('[aria-pressed="true"]').getAttribute('data-tier'), 'front');
+  await settle(page);
+  const one = await scaleOf(page);
+  await seg.locator('[data-tier="all"]').click();
+  await settle(page);
+  assert.ok((await scaleOf(page)) < one, 'all of it is smaller');
+  await page.setViewportSize(VIEWPORT);
+  assert.equal(await seg.isVisible(), false, 'a wide window has no such buttons');
+});

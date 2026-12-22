@@ -1,5 +1,7 @@
 const MANY = 3;
 
+const ICON_USER = 'M8 7.6a2.8 2.8 0 1 0 0-5.6a2.8 2.8 0 0 0 0 5.6M2.5 14.2c.3-3 2.5-4.4 5.5-4.4s5.2 1.4 5.5 4.4';
+
 export const MARKS = {
   door: { path: 'M2.5 14h11M4.5 14V2.5h7V14M9 8.4v.2', tone: 'calm', word: 'One door' },
   'no-door': { path: 'M8 2.2 14.6 13.6H1.4zM8 6.6v3.3M8 11.7v.2', tone: 'warn', word: 'No one door' },
@@ -15,6 +17,7 @@ export const MARKS = {
     tone: 'warn',
     word: 'Not on the map',
   },
+  'by-hand': { path: ICON_USER, tone: 'calm', word: 'Started by hand' },
   asset: {
     path: 'M8 1.8 13.5 4.8v6.4L8 14.2l-5.5-3V4.8zM2.5 4.8 8 7.8l5.5-3M8 7.8v6.4',
     tone: 'good',
@@ -24,7 +27,7 @@ export const MARKS = {
 };
 
 export const ICONS = {
-  user: 'M8 7.6a2.8 2.8 0 1 0 0-5.6a2.8 2.8 0 0 0 0 5.6M2.5 14.2c.3-3 2.5-4.4 5.5-4.4s5.2 1.4 5.5 4.4',
+  user: ICON_USER,
   front: 'M1.75 2.75h12.5v10.5H1.75zM1.75 5.75h12.5',
   middle: 'M8 2 14 5.25 8 8.5 2 5.25zM2.5 8.25 8 11.25l5.5-3M2.5 11 8 14l5.5-3',
   plumbing: 'M1.75 2.75h12.5v10.5H1.75zM4.25 6.25 6.5 8.25l-2.25 2M8 10.25h3.5',

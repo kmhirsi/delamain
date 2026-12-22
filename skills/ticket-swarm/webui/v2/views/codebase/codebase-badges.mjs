@@ -28,6 +28,9 @@ export function badgesOf(part, broken) {
   if (part.stray) {
     return [{ id: 'stray', says: 'Files that no area of the map holds. Update the map to place them.' }];
   }
+  if (part.idle) {
+    return [{ id: 'by-hand', says: 'No code names these files: a person or an agent starts them' }];
+  }
   const out = [];
   if (broken > 0) {
     const what = broken === 1 ? '1 import that a rule forbids' : `${broken} imports that a rule forbids`;

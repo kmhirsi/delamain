@@ -32,6 +32,34 @@ export function goWith(change, place) {
 export const plural = (value, word, many = `${word}s`) =>
   `${value.toLocaleString('en-US')} ${value === 1 ? word : many}`;
 
+const TIERS = {
+  front: ['browser', 'Front'],
+  plumbing: ['terminal', 'Plumbing'],
+  middle: ['layers', 'Middle'],
+  back: ['server', 'Back'],
+  outside: ['external', 'Outside'],
+};
+
+export function tierSeg(world, picked, pick) {
+  const item = (id, mark, name) => ({
+    mark,
+    words: id === picked ? h('span', {}, name) : null,
+    name,
+    title: id ? `${name}: this column alone` : 'The whole map',
+    on: id === picked,
+    act: () => pick(id),
+    data: { tier: id ?? 'all' },
+  });
+  return segOf(
+    'Column',
+    [
+      item(null, 'fit', 'All'),
+      ...world.tiers.filter(({ name }) => TIERS[name]).map(({ name }) => item(name, ...TIERS[name])),
+    ],
+    { class: 'seg cb-tiers' },
+  );
+}
+
 export function lookOf(snapshot, lens, place) {
   if (lens === 'changes') {
     return { n: 0, tone: null, words: 'files changed', none: 'Nothing changed' };
@@ -309,7 +337,13 @@ export function makeHead() {
     look.setAttribute('aria-expanded', String(now.open));
     look.replaceChildren(
       icon(count.mark ?? (count.n > 0 ? 'need' : 'pass')),
-      h('span', {}, ...(count.n > 0 ? [h('b', {}, count.n.toLocaleString('en-US')), ` ${count.words}`] : [count.none])),
+      h(
+        'span',
+        {},
+        ...(count.n > 0
+          ? [h('b', {}, count.n.toLocaleString('en-US')), h('span', { class: 'cb-words' }, ` ${count.words}`)]
+          : [count.none]),
+      ),
     );
     showLayers(layers, now, seen);
     const key = JSON.stringify([snapshot.sha, lens, place, story, query]);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitCamera, focusCamera, levelOf, zoomAt } from './codebase-camera.mjs';
+import { fitCamera, focusCamera, levelOf, tierCamera, zoomAt } from './codebase-camera.mjs';
 import { layoutWorld } from './codebase-layout.mjs';
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`);
@@ -100,4 +100,27 @@ void test('the camera of a part that is not on the map is the whole repo', () =>
   const world = layoutWorld(ASSET_SNAPSHOT);
   const viewport = { width: 1440, height: 800 };
   assert.deepEqual(focusCamera(world, { part: 'Nowhere' }, viewport), fitCamera(world, viewport));
+});
+
+test('a column alone fits its width at the top of the view, and an unknown one is the whole map', () => {
+  const world = {
+    width: 2000,
+    height: 1500,
+    tiers: [
+      { name: 'front', left: 200, right: 1000 },
+      { name: 'back', left: 1200, right: 1300 },
+    ],
+    parts: [
+      { name: 'Pages', column: 0, rect: { x: 200, y: 150, width: 800, height: 900 } },
+      { name: 'Docs', column: -1, rect: { x: 200, y: 20, width: 800, height: 90 } },
+      { name: 'Store', column: 1, rect: { x: 1200, y: 150, width: 100, height: 90 } },
+    ],
+  };
+  const phone = { width: 390, height: 330 };
+  const front = tierCamera(world, 'front', phone);
+  assert.ok(front.x + 200 * front.scale >= 0 && front.x + 1000 * front.scale <= phone.width, 'the column is in view');
+  assert.ok(front.y + 150 * front.scale > 40 && front.y + 150 * front.scale < 120, 'its first part is at the top');
+  const back = tierCamera(world, 'back', phone);
+  assert.ok(back.scale < 1 && back.x + 1200 * back.scale > 100, 'a narrow column is in the middle, not blown up');
+  assert.deepEqual(tierCamera(world, 'none', phone), fitCamera(world, phone));
 });

@@ -303,14 +303,31 @@ export function handleOf(file) {
     return null;
   }
   const { name, dir } = path.posix.parse(file);
-  const handle = name === 'SKILL' ? path.posix.basename(dir) : name;
-  return handle.includes('-') ? handle : null;
+  return name === 'SKILL' ? path.posix.basename(dir) : name;
+}
+
+const LISTED = `${Q}[a-z\\d]+(?:-[a-z\\d]+)+${Q}`;
+
+const SHORT = 3;
+
+function namesHandle(handle) {
+  const word = escape(handle);
+  if (handle.includes('-')) {
+    return `[/'"\`]${word}(?:['"\`\\s]|\\.md\\b|/SKILL\\.md\\b)`;
+  }
+  const inList = `${LISTED}[^[\\]]*${quoted(handle)}|${quoted(handle)}[^[\\]]*${LISTED}`;
+  const alone = [
+    `(?:skills|agents)/${word}(?:/SKILL)?(?:\\.md\\b|['"\`\\s])`,
+    `${Q}/${word}(?:['"\`\\s])`,
+    `\\bskill:\\s*${quoted(handle)}`,
+  ];
+  return [...alone, ...(handle.length > SHORT ? [`\\[[^[\\]]*(?:${inList})[^[\\]]*\\]`] : [])].join('|');
 }
 
 function namesFile(file) {
   const handle = handleOf(file);
   if (handle) {
-    return new RegExp(`[/'"\`]${escape(handle)}(?:['"\`\\s]|\\.md\\b|/SKILL\\.md\\b)`, 'u');
+    return new RegExp(namesHandle(handle), 'u');
   }
   const base = path.posix.basename(file);
   const folder = path.posix.basename(path.posix.dirname(file));

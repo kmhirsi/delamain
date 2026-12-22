@@ -10,6 +10,8 @@ import {
   isHint,
   isHintOpen,
   isOpen,
+  showsItself,
+  traceOf,
   keptOf,
   keyOf,
   kindOf,
@@ -144,4 +146,16 @@ void test('a finding with nothing wrong is a hint, and hints are closed when the
   assert.ok(!isHintOpen(many, 0) && isHintOpen(many, 1));
   assert.ok(isHintOpen(many, 0, new Map([['pair', true]])));
   assert.ok(!isHintOpen(many, 1, new Map([['work', false]])));
+});
+
+void test('a cycle and a rule break show their exact imports, any other finding its part', () => {
+  const ring = [['a.mjs', 'b.mjs']];
+  assert.deepEqual(traceOf({ ring, at: { part: 'A' } }), { ring, kind: 'ring' });
+  assert.deepEqual(traceOf({ pairs: ring }), { ring, kind: 'forbidden' });
+  assert.deepEqual(traceOf({ at: { part: 'A' } }), { part: 'A' });
+  assert.deepEqual([traceOf({}), traceOf(null)], [null, null]);
+  assert.deepEqual(
+    [showsItself({ ring }), showsItself({ at: { part: 'A' } }), showsItself(null)],
+    [true, false, false],
+  );
 });

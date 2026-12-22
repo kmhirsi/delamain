@@ -1,4 +1,4 @@
-import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from './codebase-camera.mjs';
+import { fitCamera, focusCamera, glideCamera, levelOf, tierCamera, zoomAt } from './codebase-camera.mjs';
 import { badgeSpots } from './codebase-badges.mjs';
 import { drawWorld, hasLinks } from './codebase-draw.mjs';
 import { hashOf, hitAt, knownPlace, placeOf } from './codebase-focus.mjs';
@@ -14,13 +14,15 @@ import {
   keptOf,
   keyOf,
   seedOf,
+  showsItself,
   titleOf,
+  traceOf,
 } from './codebase-findings.mjs';
 import { PIN_SCALE, layoutPins, layoutWorld } from './codebase-layout.mjs';
 import { changeItems, changeLook, changedWorld, changesFor, changesOn } from './codebase-changes.mjs';
 import { isTests, productWorld } from './codebase-calm.mjs';
 import { placeItems, wholeItems } from './codebase-box.mjs';
-import { NO_PANEL, goWith, lookOf, makeHead, plural } from './codebase-head.mjs';
+import { NO_PANEL, goWith, lookOf, makeHead, plural, tierSeg } from './codebase-head.mjs';
 import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft } from './codebase-map.mjs';
 import { liveRun, readingWork, runBox, runShown, watchRuns } from './codebase-runs.mjs';
 import {
@@ -56,7 +58,7 @@ const NARROW = '(max-width: 899px)';
 
 const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
 const coverage = { pending: false, error: null };
-const view = { camera: null, fitted: true, size: '', place: '' };
+const view = { camera: null, fitted: true, size: '', place: '', tier: 'front' };
 const syncs = new WeakMap();
 const drawn = new WeakMap();
 const page = { root: null };
@@ -133,6 +135,11 @@ function lensOf(query) {
   }
   return ['quality', 'security', 'changes'].includes(query.lens) ? query.lens : 'structure';
 }
+
+const problemsOnly = (world, place) =>
+  place
+    ? world
+    : { ...world, pins: world.pins.filter((pin) => (pin.findings ?? [pin.finding]).some((one) => !isHint(one))) };
 
 const languages = () => (read.world ? languageShares(filesOf(read.world)) : []);
 
@@ -307,6 +314,7 @@ const list = {
   picked: new Map(),
   more: new Set(),
   row: null,
+  hold: () => {},
   stories: true,
   draw: () => {},
   point: () => {},
@@ -380,11 +388,12 @@ function findingRow(finding) {
   row.addEventListener('click', () => {
     list.row = open ? null : keyOf(finding);
     list.draw();
-    if (!open && finding.at) {
+    list.hold(!open && showsItself(finding) ? finding : null);
+    if (!open && finding.at && !showsItself(finding)) {
       location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, ...NO_PANEL });
     }
   });
-  row.addEventListener('pointerenter', () => list.point(finding.at?.part ?? null));
+  row.addEventListener('pointerenter', () => list.point(finding));
   row.addEventListener('pointerleave', () => list.point(null));
   return h(
     'li',
@@ -499,6 +508,7 @@ function stage(base, laid, changed, draft = null) {
   let query = {};
   let hover = null;
   let pointed = null;
+  let held = null;
   let layer = false;
   let lang = null;
   const canvas = h('canvas', { class: 'cb-canvas' });
@@ -543,13 +553,23 @@ function stage(base, laid, changed, draft = null) {
   const worldOf = () => {
     const laidOut = lensWorld(world, lens);
     marked = changes?.data ? changesOn(world, { ...changes.data, fresh: changes.fresh ?? [] }) : null;
-    const whole = marked ? changedWorld(laidOut, marked) : laidOut;
+    const whole = marked ? changedWorld(laidOut, marked) : problemsOnly(laidOut, place);
     const focus = world.parts.find((part) => part.name === place?.part);
     return query.dev === 'on' || draft || isTests(focus) ? { ...whole, fold: null } : productWorld(whole);
   };
   const redraw = () => {
     seen = worldOf();
-    const focus = { place, layer, stories, story, hover, work, trace: pointed, lang, draft: draft?.changes };
+    const focus = {
+      place,
+      layer,
+      stories,
+      story,
+      hover,
+      work,
+      trace: pointed ?? (place ? null : held),
+      lang,
+      draft: draft?.changes,
+    };
     const calm = query.wires !== 'all' && !layer;
     const numbered = place !== null || query.look === 'on';
     const looks = { quality: lens === 'quality', calm, numbered, logos: lang !== null, changes: marked };
@@ -609,7 +629,15 @@ function stage(base, laid, changed, draft = null) {
       }
     }
   };
-  list.point = (part) => traceTo(part ? { part } : null);
+  const holdTo = (next) => {
+    held = next;
+    redraw();
+    if (view.camera) {
+      apply();
+    }
+  };
+  list.point = (finding) => traceTo(traceOf(finding));
+  list.hold = (finding) => holdTo(traceOf(finding));
   const below = h('div', { class: 'cb-draft-below' });
   const storyAt = (at) => {
     if (!stories && levelOf(view.camera.scale) === 1) {
@@ -626,6 +654,9 @@ function stage(base, laid, changed, draft = null) {
   };
   const target = () => {
     view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (narrow.matches && !place && !story && view.tier) {
+      return tierCamera(seen, view.tier, size());
+    }
     return framed((room) => (place || !story ? focusCamera(seen, place, room) : pathCamera(seen, story, room)));
   };
   const glide = (to) => {
@@ -650,11 +681,24 @@ function stage(base, laid, changed, draft = null) {
     };
     frame = requestAnimationFrame(step);
   };
-  const fitAll = () =>
+  const columns = h('div', { class: 'cb-columns' });
+  const drawColumns = () => {
+    const pick = (tier) => {
+      view.tier = tier;
+      drawColumns();
+      glide(target());
+    };
+    columns.hidden = place !== null || story !== null;
+    columns.replaceChildren(...[tierSeg(world, view.tier, pick)].filter(Boolean));
+  };
+  const fitAll = () => {
+    view.tier = null;
+    drawColumns();
     move(
       framed((room) => fitCamera(seen, room)),
       place === null && story === null,
     );
+  };
   const zoom = (factor, point) => {
     const { width, height } = size();
     move(zoomAt(view.camera, point ?? { x: width / 2, y: height / 2 }, factor));
@@ -676,6 +720,14 @@ function stage(base, laid, changed, draft = null) {
     if (seen.fold && insideOf(seen.fold.rect, worldPoint(point))) {
       goWith({ dev: 'on' }, null);
       return;
+    }
+    const badge = tracedAt(point);
+    if (badge?.kind) {
+      holdTo(JSON.stringify(held) === JSON.stringify(badge) ? null : badge);
+      return;
+    }
+    if (held) {
+      holdTo(null);
     }
     const opened = boxAt(point);
     if (opened) {
@@ -781,6 +833,8 @@ function stage(base, laid, changed, draft = null) {
     if (query.panel === 'numbers' && place) {
       folds.part = 'numbers';
     }
+    const keepHeld = view.shown === `${key}\n${lens}`;
+    view.shown = `${key}\n${lens}`;
     const shows = JSON.stringify([
       key,
       layer,
@@ -798,6 +852,7 @@ function stage(base, laid, changed, draft = null) {
     if (drawnFor !== shows) {
       drawnFor = shows;
       hover = null;
+      held = keepHeld ? held : null;
       redraw();
       view.says = null;
     }
@@ -814,6 +869,7 @@ function stage(base, laid, changed, draft = null) {
     const now = { snapshot, world, place, lens, story, lang, query, look, open: on };
     head.show({ ...now, hover: pointTo, toggle, runs: runsRow() });
     showRuns();
+    drawColumns();
     side.show(panelTarget(query));
     seeArchitecture(snapshot, place, query);
     if (!sized()) {
@@ -873,7 +929,7 @@ function stage(base, laid, changed, draft = null) {
     iconButton('more', 'Zoom in', () => zoom(STEP)),
     iconButton('fit', 'Fit', fitAll),
   );
-  const map = h('div', { class: 'cb-stage' }, canvas, tools, side.el);
+  const map = h('div', { class: 'cb-stage' }, canvas, columns, tools, side.el);
   const column = h('div', { class: 'cb-column' }, box);
   return {
     head: head.el,

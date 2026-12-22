@@ -8,6 +8,7 @@ const ISSUES = {
     mark('no-face', 'No interface, and other parts reach in'),
     mark('stray', 'Files that no area of the map holds'),
     mark('asset', 'Assets: they ship, and the part above uses them most'),
+    mark('by-hand', 'Assets that no code names: a person or an agent starts them'),
   ],
 };
 const EDGE = {

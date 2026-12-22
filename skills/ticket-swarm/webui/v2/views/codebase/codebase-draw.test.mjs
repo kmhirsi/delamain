@@ -337,3 +337,20 @@ void test('the tip of a bundle says the uses of its pair, then the sentence of e
     );
   }
 });
+
+void test('a ring draws the import of each step, also one inside a part, and lights the files of it alone', () => {
+  const ring = [
+    ['pages/view-a.mjs', 'store/index.mjs'],
+    ['store/index.mjs', 'store/disk.mjs'],
+    ['store/disk.mjs', 'pages/view-a.mjs'],
+  ];
+  const items = drawn({ trace: { ring, kind: 'ring' } });
+  assert.deepEqual(
+    lines(items).map((item) => item.cls),
+    ['cb-wire-line ring link', 'cb-wire-line ring link', 'cb-wire-line ring link'],
+  );
+  const hot = items.filter((item) => item.cls?.startsWith('cb-hot')).map((item) => item.rect);
+  assert.deepEqual(hot.length, 3);
+  assert.ok(ring.every(([file_]) => hot.includes(rectOf(file_))));
+  assert.ok(items.some((item) => item.kind === 'tip' && item.value === 'store/index.mjs imports store/disk.mjs'));
+});
