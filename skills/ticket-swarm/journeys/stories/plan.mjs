@@ -1,5 +1,6 @@
 import { SESSION } from '../demo.mjs';
 
+const QUICK = { id: 'quick', name: 'Write one ticket', in: 'plan' };
 const saved = `a[href="#plan/${SESSION}"]`;
 
 export default {
@@ -29,7 +30,7 @@ export default {
     },
     {
       id: 'quick',
-      place: { id: 'quick', name: 'Write one ticket', in: 'plan' },
+      place: QUICK,
       action: 'writes a quick ticket',
       trigger: '[data-item="quick-open"]',
       go: async ({ tap, type }) => {
@@ -48,6 +49,7 @@ export default {
     },
     {
       id: 'model',
+      place: QUICK,
       action: 'picks the planned model',
       trigger: '#quick-model',
       go: ({ tap }) => tap('#quick-model label:has(input[value="Tier 3"])'),
@@ -56,6 +58,7 @@ export default {
     },
     {
       id: 'unit',
+      place: QUICK,
       action: 'opens the unit picker',
       trigger: '[data-item="quick-unit"]',
       go: ({ tap }) => tap('[data-item="quick-unit"]'),
@@ -64,6 +67,7 @@ export default {
     },
     {
       id: 'created',
+      place: { id: 'map', name: 'Map', kind: 'view' },
       action: 'creates it, and opens the Map',
       trigger: '[data-item="quick"]',
       go: async ({ press, scene, open }) => {
