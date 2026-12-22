@@ -5,8 +5,8 @@
   "agents|default: the pipeline as written": "A choice of the create dialogs, which no story opens yet.",
   "agents|input": "The prompt box of the create dialogs, which no story opens yet.",
   "agents|open the prompt tab": "The prompt tab of an agent: no story switches tabs of the agent panel yet.",
-  "agents|preview": "The preview of a prompt: no story opens the prompt tab yet.",
   "agents|run defaultclaude codeantigravi…": "The provider list of a run of the create dialogs; no story opens them yet.",
+  "agents|send ctrl ↵": "The send button of the assistant for a new agent: the story opens the assistant and stops before sending, because a send starts an agent run that the demo does not answer.",
   "codebase|0a.js names in 0 line": "A row of the demo data, told by its own words: the Codebase story presses a row of this list, and the other rows open the same panel.",
   "codebase|0b.js names in 0 line": "A row of the demo data, told by its own words: the Codebase story presses a row of this list, and the other rows open the same panel.",
   "codebase|0c.js names in 0 line": "A row of the demo data, told by its own words: the Codebase story presses a row of this list, and the other rows open the same panel.",
@@ -24,12 +24,13 @@
   "codebase|copy fix prompt": "Shown only on a finding that has a fix; the demo repo has no such finding on the Codebase view.",
   "codebase|switch to the dark theme": "The theme toggle of the Codebase map: a story would only repeat a colour scheme that every story already walks.",
   "codebase|thin modules": "The Codebase lens that lists thin modules: no story switches lens yet.",
-  "feature|demonstrator": "The demonstrator agent of a feature: the demo repo has no demonstration to press.",
   "feature|map": "A link of the Feature head back to the Map, shown only for some features of the sweep.",
   "feature|the running agents finish": "A control of a feature that waits for running agents; the demo state reads it only at the moment of the sweep.",
   "inbox|toggle in settings0mp · #0 ·…": "A row of the demo data, told by its own words: the Inbox stories press a question of this list, and the other rows open the same panel.",
   "map|0 needs you": "The chip of the lanes that need the owner; it shows only when the count is 0, and the demo Map always has a lane that needs the owner.",
   "map|plan usage · the default provid…": "The plan usage of the status bar, with the words of the demo provider: the Provider story presses the same control as its menu.",
   "map|toggle in settings0mallow bash?…": "A question row of the demo Inbox shown on the Map; the Inbox stories press the question.",
-  "plan|dark mode for the appdone answ…": "A draft row of the demo Plan list, told by its own words; the Plan stories press a draft."
+  "plan|dark mode for the appdone answ…": "A draft row of the demo Plan list, told by its own words; the Plan stories press a draft.",
+  "plan|planned model": "The four tier cards of a quick ticket read as one control in the sweep, with all four tiers in its name; the Plan story presses the Tier 3 card, which has its own name.",
+  "plan|start the grill session": "The button of the idea box is named Start planning now; the sweep still holds its old name, Start the grill session, and the Plan stories press the button under its new name."
 }

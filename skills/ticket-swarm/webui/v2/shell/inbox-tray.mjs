@@ -3,6 +3,9 @@ import { elapsed } from '../views/feature/node.mjs';
 import { pendingNote, sourcePending } from './pending.mjs';
 import { demoBadge, openProof } from '../views/inbox/proof-viewer.mjs';
 import { ageOf, KINDS, place, timerText } from '../views/inbox/inbox.mjs';
+import { markRead, onRead, storedReadAt, trayNotices } from '../views/inbox/notices.mjs';
+
+export { trayNotices };
 
 const MINUTE = 60e3;
 const PENDING_MS = 10e3;
@@ -10,6 +13,8 @@ const PENDING_MS = 10e3;
 const state = { pending: new Set(), seen: null, redraw: null };
 
 const SHOWN = 2;
+
+onRead(() => state.redraw?.());
 
 export const plainAnswers = (item) =>
   item.kind === 'cleanup' ? [] : (item.answers ?? []).filter(({ action }) => !action.url && !action.proof);
@@ -81,63 +86,9 @@ function entry(item, tray, post) {
   return trayRow(tray, row, answers(item, tray, post));
 }
 
-const DAY = 24 * 3600e3;
-const money = (usd) => `$${(usd ?? 0).toFixed(2)}`;
-const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
-const parentOfKey = (key) => /^p(?<n>\d+)/u.exec(String(key))?.groups.n ?? null;
-
-export function trayNotices(model, { now = Date.now(), readAt = 0 } = {}) {
-  const merged = (model?.shipped ?? [])
-    .filter((f) => Date.parse(f.closedAt) > Math.max(now - DAY, readAt))
-    .map((f) => ({
-      id: `shipped-${f.n}`,
-      icon: 'pass',
-      tone: 'green',
-      title: `#${f.n} merged`,
-      sub: [f.title, plural(f.total, 'ticket'), plural(f.rounds, 'round'), money(f.costUsd)]
-        .filter(Boolean)
-        .join(' · '),
-      at: f.closedAt,
-      href: `#feature/${f.n}`,
-    }));
-  const optimizers = (model?.hive?.optimizers ?? [])
-    .filter((o) => !(Date.parse(o.since) <= readAt))
-    .map((o) => {
-      const parent = parentOfKey(o.key);
-      return {
-        id: `optimizer-${o.key}-${o.ticket}`,
-        icon: 'star',
-        tone: 'purple',
-        title: `Optimizer is looking at #${o.ticket}`,
-        sub: [o.reason || o.trigger, 'No action needed'].filter(Boolean).join(' · '),
-        at: o.since,
-        href: parent ? `#feature/${parent}` : '#map',
-      };
-    });
-  return [...merged, ...optimizers].toSorted((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
-}
-
 function notice(item, tray) {
   const age = Date.parse(item.at) > 0 ? elapsed(item.at) : '';
   return trayRow(tray, { ...item, id: undefined, word: undefined, age, cut: true });
-}
-
-const READ_KEY = 'webui.inboxReadAt';
-
-function storedReadAt() {
-  try {
-    return Number(globalThis.localStorage?.getItem(READ_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function markRead() {
-  try {
-    globalThis.localStorage?.setItem(READ_KEY, String(Date.now()));
-  } catch {}
-  state.redraw();
 }
 
 const section = (name, tone, rows) =>

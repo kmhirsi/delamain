@@ -5,6 +5,7 @@ import { pendingNote } from '../../shell/pending.mjs';
 import { demoBadge, openProof } from './proof-viewer.mjs';
 import { eventTime } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
+import { markRead, onRead, storedReadAt, trayNotices } from './notices.mjs';
 
 export const KINDS = {
   permission: { word: 'Permission', icon: 'lock', tone: 'amber' },
@@ -172,10 +173,10 @@ function detail(item, model) {
   );
 }
 
-function nothing(answeredAt, reading) {
+function nothing(answeredAt, reading, info) {
   const ago = elapsed(answeredAt);
   const last = answeredAt ? `Last answer at ${eventTime(answeredAt)}${ago ? ` (${ago} ago)` : ''}` : 'No answer yet';
-  const words = [h('h1', {}, 'Nothing needs you'), h('p', {}, last), reading];
+  const words = [h('h1', {}, 'Nothing needs you'), h('p', {}, last), reading, info];
   return h('div', { class: 'empty' }, h('div', {}, ...words));
 }
 
@@ -201,6 +202,37 @@ function notices() {
   });
   return h('span', { class: 'notices' }, el, hint);
 }
+
+function information(list) {
+  if (list.length === 0) {
+    return null;
+  }
+  const rows = list.map((n) =>
+    h(
+      'div',
+      { class: 'tray-item' },
+      h(
+        'a',
+        { class: 'inbox-row', href: n.href },
+        h('span', { class: 'inbox-icon', 'data-tone': n.tone }, icon(n.icon)),
+        h('span', { class: 'inbox-title cut' }, n.title),
+        h('span', { class: 'inbox-age' }, Date.parse(n.at) > 0 ? elapsed(n.at) : ''),
+        h('span', { class: 'inbox-sub cut' }, n.sub),
+      ),
+    ),
+  );
+  const read = h('button', { type: 'button', class: 'ghost' }, 'Mark all read');
+  read.addEventListener('click', markRead);
+  return h(
+    'section',
+    { class: 'inbox-info' },
+    h('h3', { class: 'caps tray-section', 'data-tone': 'grey' }, 'For information'),
+    ...rows,
+    h('div', { class: 'inbox-info-foot' }, read),
+  );
+}
+
+onRead(() => state.nav?.redraw());
 
 function asked(items, query = {}) {
   return items.find((i) => i.id === query.item || (query.ticket && String(i.ticket) === query.ticket));
@@ -235,6 +267,7 @@ export function render(el, model, nav) {
   tick(el, nav);
   const item = current(items, nav.query);
   const found = item?.ticket ? ticketOf(item, model) : null;
+  const list = trayNotices(model, { readAt: storedReadAt() });
   const minute = Math.floor(Date.now() / MINUTE);
   const reading = pendingNote(['stale'], model);
   const seen = JSON.stringify([
@@ -246,6 +279,7 @@ export function render(el, model, nav) {
     found,
     model.hive,
     !reading,
+    list,
   ]);
   const old = el.firstElementChild;
   if (old?.dataset.seen === seen) {
@@ -253,9 +287,10 @@ export function render(el, model, nav) {
   }
   const rows = items.map((i) => row(i, i === item));
   const head = h('header', {}, h('h2', {}, 'Inbox'), h('span', { class: 'chip' }, `Open ${items.length}`), notices());
+  const info = information(list);
   const box = item
-    ? h('div', { class: 'inbox' }, h('div', { class: 'inbox-list' }, head, reading, ...rows), detail(item, model))
-    : nothing(model.answeredAt, reading);
+    ? h('div', { class: 'inbox' }, h('div', { class: 'inbox-list' }, head, reading, ...rows), detail(item, model), info)
+    : nothing(model.answeredAt, reading, info);
   box.dataset.seen = seen;
   el.replaceChildren(box);
   box.querySelector('[aria-current="true"].inbox-row')?.scrollIntoView({ block: 'nearest' });

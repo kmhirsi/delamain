@@ -151,7 +151,24 @@
   font-size: var(--text-small);
 }
 
+.inbox-info {
+  display: none;
+}
+
 @media (width < 900px) {
+  .inbox-info {
+    display: block;
+    min-width: 0;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .inbox-info-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--space-2) var(--space-4);
+  }
+
   .inbox {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: max-content;
