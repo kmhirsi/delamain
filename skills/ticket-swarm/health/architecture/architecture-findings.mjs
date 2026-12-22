@@ -144,6 +144,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
         title: `${rule.from} must not use ${rule.deny}`,
         measure: plural(broken.length, 'import'),
         weight: broken.length,
+        pairs: broken.map((one) => [one.file, one.target]),
       },
     );
   }

@@ -1,18 +1,18 @@
 import { LANGUAGES, logoOf } from './codebase-language.mjs';
-import { MARK_MOST, MARKS, markLeft } from './codebase-marks.mjs';
+import { ICON_ROOM, badgeSpots, nameSizeAt } from './codebase-badges.mjs';
+import { ICONS, MARK_MOST, MARKS, markLeft } from './codebase-marks.mjs';
 
 const STYLE = {
   'cb-part': { fill: 'panel', stroke: 'line', width: 1.5 },
-  'cb-part.stray': { dash: [6, 4] },
+  'cb-part.stray': { stroke: 'amber', dash: [6, 4] },
+  'cb-part.asset': { stroke: 'cb-asset' },
   'cb-part.focus': { stroke: 'blue' },
-  'cb-part-name': { fill: 'text', size: 22, weight: 600 },
-  'cb-state': { fill: 'text', size: 12, align: 'right', px: 8.5, most: 22, hide: 7 },
-  'cb-state.good': { fill: 'green' },
-  'cb-state.warn': { fill: 'amber' },
-  'cb-state.bad': { fill: 'red' },
-  'cb-edge': { stroke: 'green', width: 3 },
-  'cb-edge.warn': { stroke: 'amber' },
-  'cb-edge.bad': { stroke: 'red' },
+  'cb-part-name': { fill: 'text', weight: 600 },
+  'cb-part-name.soft': { fill: 'muted' },
+  'cb-part-name.stray': { fill: 'amber' },
+  'cb-outside-name': { fill: 'text', size: 13, px: 13, most: 60, weight: 600 },
+  'cb-bar': { stroke: 'blue', width: 6 },
+  'cb-bar.around': { stroke: 'cb-around' },
   'cb-share': { fill: 'muted' },
   'cb-logo': { fill: 'cb-logo-plate' },
   'cb-glyph': { stroke: 'muted', width: 1.4 },
@@ -20,49 +20,60 @@ const STYLE = {
   'cb-glyph.warn': { stroke: 'amber' },
   'cb-glyph.bad': { stroke: 'red' },
   'cb-glyph.info': { stroke: 'blue' },
+  'cb-glyph.good': { stroke: 'green' },
   'cb-hit': {},
   'cb-part-purpose': { fill: 'muted', size: 12, px: 8.5, most: 13, hide: 7 },
-  'cb-part-surface': { fill: 'text', size: 12, weight: 600, px: 8.5, most: 13, hide: 7 },
-  'cb-part-face': { fill: 'muted', size: 11, px: 8.5, most: 13, hide: 7 },
-  'cb-no-face': { stroke: 'amber', width: 2, dash: [6, 4] },
-  'cb-file': { fill: 'raised', stroke: 'cb-file-edge', width: 1 },
-  'cb-file.face': { stroke: 'blue', width: 1.5 },
-  'cb-file.around': { stroke: 'cb-around', width: 1.5 },
+  'cb-no-face': { stroke: 'amber', width: 4, dash: [5, 3] },
+  'cb-file': { fill: 'cb-file', stroke: 'panel', width: 1.25 },
+  'cb-file.big': { fill: 'cb-file-big' },
+  'cb-file.face': { fill: 'cb-file-face' },
+  'cb-dot': { fill: 'cb-around' },
+  'cb-hot': { fill: 'cb-file-big', stroke: 'cb-wire', width: 2 },
+  'cb-hot.self': { stroke: 'text' },
+  'cb-hot.around': { stroke: 'cb-around' },
+  'cb-hot.no-interface': { stroke: 'amber' },
+  'cb-hot.forbidden': { stroke: 'red' },
+  'cb-hot.read': { stroke: 'green' },
+  'cb-hot.outside': { stroke: 'cb-wire-out' },
+  'cb-fold': { fill: 'panel', stroke: 'line', width: 1.25, dash: [5, 4] },
+  'cb-fold-icon': { stroke: 'muted', width: 1.75 },
   'cb-file.tint-green': { fill: 'cb-tint-green' },
   'cb-file.tint-amber': { fill: 'cb-tint-amber' },
   'cb-file.tint-red': { fill: 'cb-tint-red' },
-  'cb-file-name': { fill: 'text', size: 5, px: 9.5, most: 6.5 },
+  'cb-file-name': { fill: 'text', size: 5, px: 10, most: 8 },
   'cb-file-text': { fill: 'muted', size: 3.5 },
-  'cb-area': { stroke: 'faint', width: 1.25 },
-  'cb-area-name': { fill: 'text', size: 8, weight: 600, px: 8.5, most: 16, hide: 6.5, plate: 'panel' },
-  'cb-area-purpose': { fill: 'muted', size: 4.5 },
+  'cb-area': { stroke: 'panel', width: 3 },
+  'cb-area-name': { fill: 'text', size: 8, weight: 600, px: 11, most: 16, hide: 6.5 },
+  'cb-area-tag': { fill: 'text', size: 7, weight: 600, px: 9.5, most: 11, hide: 6.5, plate: 'panel' },
   'cb-tag': { fill: 'cb-tag-fill', stroke: 'blue', width: 1 },
   'cb-tag-name.out': { mono: true, hide: 6 },
-  'cb-tag.out': { stroke: 'cb-wire-out' },
-  'cb-tag.hard': { stroke: 'red' },
-  'cb-tag.undeclared': { fill: 'panel', stroke: 'amber', dash: [4, 3] },
   'cb-tag.unused': { fill: 'panel', stroke: 'amber', dash: [4, 3] },
-  'cb-tag-name': { fill: 'text', size: 6, px: 9, most: 6.6 },
+  'cb-tag-name': { fill: 'text', size: 6, px: 9, most: 6.6, hide: 6.5 },
+  'cb-op': { fill: 'cb-op' },
+  'cb-op.hard': { fill: 'cb-op-hard' },
+  'cb-op.undeclared': { fill: 'panel', stroke: 'amber', width: 1, dash: [3, 2] },
+  'cb-tray-lead': { stroke: 'green', width: 1.75, dash: [2.5, 2.5] },
   'cb-package-box': { fill: 'panel', stroke: 'line', width: 1 },
   'cb-package-name': { fill: 'text', size: 7, mono: true },
   'cb-user': { fill: 'panel', stroke: 'blue', width: 1.5 },
+  'cb-user-icon': { stroke: 'blue', width: 1.5 },
+  'cb-user-wire': { stroke: 'blue', width: 1.75, alpha: 0.8, round: 7 },
   'cb-story': { fill: 'panel', stroke: 'blue', width: 1 },
   'cb-story.no-path': { stroke: 'amber', dash: [4, 3] },
   'cb-story.traced': { fill: 'raised', width: 2.5 },
-  'cb-story-name': { fill: 'text', size: 11, px: 8.5, most: 15 },
+  'cb-story-name': { fill: 'text', size: 4.8, px: 8.5, most: 5.6 },
   'cb-story-wire': { stroke: 'blue', width: 1, alpha: 0.7, round: 5 },
-  'cb-group': { fill: 'muted', size: 11, weight: 600, px: 8.5, most: 13 },
+  'cb-group': { fill: 'muted', size: 5, weight: 600, px: 8.5, most: 6.5 },
   'cb-divider': { stroke: 'line', width: 1, dash: [8, 6] },
-  'cb-divider.dev': { stroke: 'muted', width: 2, dash: [14, 8] },
-  'cb-caption': { fill: 'muted', size: 12, px: 11, most: 44 },
-  'cb-caption.dev': { size: 20, px: 11.5, most: 46 },
-  'cb-caption.end': { align: 'right' },
+  'cb-divider.dev': { stroke: 'muted', width: 1.5, dash: [9, 6], alpha: 0.7 },
+  'cb-caption': { fill: 'faint', stroke: 'faint', width: 1.25, weight: 600 },
   'cb-wire-line': { stroke: 'cb-wire', width: 1.25, round: 7 },
   'cb-wire-line.around': { stroke: 'cb-around', width: 1.5 },
   'cb-wire-line.no-interface': { stroke: 'cb-wire-soft', width: 1, dash: [4, 4] },
   'cb-wire-line.forbidden': { stroke: 'red', width: 2 },
   'cb-wire-line.outside': { stroke: 'cb-wire-out', width: 1, dash: [2, 3] },
-  'cb-wire-line.lit': { width: 2.5, dash: [] },
+  'cb-wire-line.read': { stroke: 'cb-data', width: 1, dash: [4, 3] },
+  'cb-wire-line.link': { width: 2, dash: [] },
   'cb-outside': { fill: 'canvas', stroke: 'cb-wire-out', width: 1.25 },
   'cb-outside.lit': { width: 3 },
   'cb-data': { fill: 'canvas', stroke: 'cb-data', width: 1.25 },
@@ -72,10 +83,6 @@ const STYLE = {
   'cb-data-line.rest': { width: 1, dash: [2, 3], alpha: 0.7 },
   'cb-file.data': { fill: 'canvas', stroke: 'cb-data', dash: [3, 2] },
   'cb-part.lit': { stroke: 'blue', width: 2.5 },
-  'cb-wire-tail': { stroke: 'cb-wire', width: 1, alpha: 0.3 },
-  'cb-wire-tail.around': { stroke: 'cb-around' },
-  'cb-wire-tail.no-interface': { stroke: 'amber', dash: [4, 4] },
-  'cb-wire-tail.forbidden': { stroke: 'red' },
   'cb-path': { stroke: 'blue', width: 2.5, round: 7 },
   'cb-path.unclear': { stroke: 'amber', dash: [7, 5] },
   'cb-mark': { fill: 'blue', stroke: 'canvas', width: 1.5 },
@@ -84,7 +91,10 @@ const STYLE = {
   'cb-pin.error': { fill: 'red' },
   'cb-pin.info': { fill: 'blue' },
   'cb-pin-n': { fill: 'on-solid', size: 8, weight: 700, align: 'center' },
-  'cb-wire-n': { fill: 'text', size: 7, weight: 600, px: 9.5, most: 22, plate: 'canvas' },
+  'cb-wire-n': { fill: 'text', size: 7, weight: 600, px: 11, most: 26, plate: 'canvas' },
+  'cb-wire-n.around': { fill: 'cb-around' },
+  'cb-wire-n.forbidden': { fill: 'red' },
+  'cb-wire-n.read': { fill: 'green' },
   'cb-more': { fill: 'muted', size: 6, align: 'center' },
   'cb-work': { fill: 'blue', stroke: 'canvas', width: 1 },
   'cb-reading': { stroke: 'blue', width: 2.5 },
@@ -107,14 +117,16 @@ const STYLE = {
 for (const { id } of LANGUAGES) {
   STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };
 }
-const FAINT = 0.2;
+const TONES = { bad: 'red', warn: 'amber' };
+const FAINT = 0.22;
 const LEVEL_OF_CLASS = { l2: 2, l3: 3 };
 const NEAR = 4;
 
 function look(cls) {
   const [base, ...rest] = cls.split(' ');
   const level = Math.max(1, ...rest.map((one) => LEVEL_OF_CLASS[one] ?? 1));
-  return { style: Object.assign({}, STYLE[base], ...rest.map((one) => STYLE[`${base}.${one}`])), level };
+  const most = rest.includes('l1') ? 1 : Infinity;
+  return { style: Object.assign({}, STYLE[base], ...rest.map((one) => STYLE[`${base}.${one}`])), level, most };
 }
 
 function theme(canvas) {
@@ -131,15 +143,6 @@ function theme(canvas) {
   };
   return { colour, sans, mono };
 }
-
-const SHADES = [
-  'none',
-  'brightness(1.3)',
-  'brightness(0.78)',
-  'hue-rotate(-16deg) brightness(1.15)',
-  'hue-rotate(14deg) brightness(0.9)',
-  'saturate(0.6) brightness(1.2)',
-];
 
 function ink({ ctx, colour, scale }, style) {
   if (style.fill) {
@@ -187,7 +190,7 @@ function cut(ctx, value, max, least = 3) {
 
 function sizeOf({ scale }, item, style) {
   const size = item.size ?? style.size;
-  return style.px ? Math.min(style.most ?? size, Math.max(size, style.px / scale)) : size;
+  return style.px ? Math.min(item.most ?? style.most ?? size, Math.max(size, style.px / scale)) : size;
 }
 
 function shown(pen, item, style) {
@@ -293,60 +296,121 @@ export function headFit({ room, full, short, logo, logos: count, shares, gap, fa
 const paths = new Map();
 const pathOf = (d) => paths.get(d) ?? paths.set(d, new Path2D(d)).get(d);
 
+const CAPTION_PX = 12;
+
+function drawIcon(pen, { x, y, size, stroke, width }, mark) {
+  const { ctx, scale } = pen;
+  const unit = size / 16;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(unit, unit);
+  ctx.strokeStyle = pen.colour(stroke);
+  ctx.lineWidth = width / (scale * unit);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.setLineDash([]);
+  ctx.stroke(pathOf(ICONS[mark] ?? MARKS[mark].path));
+  ctx.restore();
+}
+
+function drawBadge(pen, { id, n, rect }, on) {
+  const { ctx, scale } = pen;
+  const tone = TONES[MARKS[id].tone];
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.width, rect.height, rect.height / 2);
+  ctx.fillStyle = pen.colour(`cb-badge-${tone}${on ? '-on' : ''}`);
+  ctx.fill();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = pen.colour(tone);
+  ctx.lineWidth = (on ? 2 : 1) / scale;
+  ctx.stroke();
+  const size = rect.height * 0.68;
+  const inset = (rect.height - size) / 2;
+  const left = n === undefined ? (rect.width - size) / 2 : inset * 1.7;
+  drawIcon(pen, { x: rect.x + left, y: rect.y + inset, size, stroke: tone, width: 1.5 }, id);
+  if (n !== undefined) {
+    ctx.font = `700 ${rect.height * 0.7}px ${pen.sans}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pen.colour(tone);
+    ctx.fillText(String(n), rect.x + left + size + inset, rect.y + rect.height * 0.75);
+  }
+}
+
+function drawLogos(pen, langs, { x: from, y, right, size }) {
+  if (langs.length === 0) {
+    return;
+  }
+  const { ctx, scale } = pen;
+  const logo = Math.min(size * 0.95, Math.max(size * 0.62, LOGO.px / scale));
+  const gap = size * 0.35;
+  const shareSize = logo * 0.6;
+  const shareFont = `500 ${shareSize}px ${pen.sans}`;
+  ctx.font = shareFont;
+  const shares = shareSize * scale >= LOGO.share ? langs.map((one) => widthOf(ctx, one.share)) : null;
+  const room = right - from - gap;
+  const fit = headFit({ room, full: null, short: null, logo, logos: langs.length, shares, gap });
+  const top = y - size * 0.36 - logo / 2;
+  let x = from + gap;
+  for (const [at, lang] of langs.slice(0, fit.logos).entries()) {
+    ctx.fillStyle = pen.colour(STYLE['cb-logo'].fill);
+    ctx.beginPath();
+    ctx.roundRect(x, top, logo, logo, logo * 0.2);
+    ctx.fill();
+    const image = logoImage(logoOf(lang.id));
+    if (image) {
+      const inset = logo * 0.1;
+      ctx.drawImage(image, x + inset, top + inset, logo - 2 * inset, logo - 2 * inset);
+    }
+    x += logo;
+    if (fit.shares) {
+      ctx.font = shareFont;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pen.colour(STYLE['cb-share'].fill);
+      ctx.fillText(lang.share, x + logo * 0.22, top + logo / 2 + shareSize * 0.36);
+      x += logo * 0.22 + shares[at];
+    }
+    x += logo * 0.4;
+  }
+}
+
 const SHAPES = {
-  badges(pen, item, style) {
+  title(pen, item, style) {
     const { ctx, scale } = pen;
-    const name = STYLE['cb-part-name'];
-    ctx.font = `${name.weight} ${item.size}px ${pen.sans}`;
-    const gap = item.size * 0.35;
-    const nameWidth = Math.min(widthOf(ctx, item.name), item.right - item.x);
-    const logo = Math.min(item.size * 0.95, Math.max(item.size * 0.62, LOGO.px / scale));
-    const langs = logo * scale >= LOGO.least ? item.langs : [];
-    const shareSize = logo * 0.6;
-    const shareFont = `500 ${shareSize}px ${pen.sans}`;
-    ctx.font = shareFont;
-    const shares = shareSize * scale >= LOGO.share ? langs.map((one) => widthOf(ctx, one.share)) : null;
-    const size = sizeOf(pen, {}, style);
-    const stateFont = `${style.weight ?? 400} ${size}px ${pen.sans}`;
-    ctx.font = stateFont;
-    const unread = style.hide !== undefined && size * scale < style.hide;
-    const fit = headFit({
-      room: item.right - item.x - nameWidth - gap,
-      full: item.state && !unread ? widthOf(ctx, item.state) : null,
-      short: item.state ? widthOf(ctx, item.short) : null,
-      logo,
-      logos: langs.length,
-      shares,
-      gap,
-      far: size > style.size,
+    const { part, langs = [] } = item;
+    const { title } = part;
+    const size = nameSizeAt(title.size, scale);
+    let { x } = part.rect;
+    if (title.icon) {
+      const tone = MARKS[title.icon] ? 'green' : 'muted';
+      drawIcon(pen, { x, y: title.base - size * 0.84, size: size * 0.95, stroke: tone, width: 1.5 }, title.icon);
+      x += size * ICON_ROOM;
+    }
+    ctx.font = `${style.weight} ${size}px ${pen.sans}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pen.colour(style.fill);
+    ctx.fillText(title.text, x, title.base);
+    const spots = badgeSpots(part, scale);
+    spots.forEach((spot) => drawBadge(pen, spot, item.on && spot.id === 'ban'));
+    const after = spots.at(-1)?.rect;
+    drawLogos(pen, langs, {
+      x: after ? after.x + after.width : x + widthOf(ctx, title.text),
+      y: title.base,
+      right: Math.max(part.rect.x + part.rect.width, part.body?.x + part.body?.width || 0),
+      size,
     });
-    if (fit.state) {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = pen.colour(style.fill);
-      ctx.fillText(fit.state === 'full' ? item.state : item.short, item.right, item.y - 2);
-    }
-    const top = item.y - item.size * 0.36 - logo / 2;
-    let x = item.x + nameWidth + gap;
-    for (const [at, lang] of langs.slice(0, fit.logos).entries()) {
-      ctx.fillStyle = pen.colour(STYLE['cb-logo'].fill);
-      ctx.beginPath();
-      ctx.roundRect(x, top, logo, logo, logo * 0.2);
-      ctx.fill();
-      const image = logoImage(logoOf(lang.id));
-      if (image) {
-        const inset = logo * 0.1;
-        ctx.drawImage(image, x + inset, top + inset, logo - 2 * inset, logo - 2 * inset);
-      }
-      x += logo;
-      if (fit.shares) {
-        ctx.font = shareFont;
-        ctx.textAlign = 'left';
-        ctx.fillStyle = pen.colour(STYLE['cb-share'].fill);
-        ctx.fillText(lang.share, x + logo * 0.22, top + logo / 2 + shareSize * 0.36);
-        x += logo * 0.22 + shares[at];
-      }
-      x += logo * 0.4;
-    }
+  },
+  caption(pen, item, style) {
+    const { ctx, scale } = pen;
+    const size = CAPTION_PX / scale;
+    drawIcon(pen, { x: item.x, y: item.y - size * 0.62, size: size * 1.2, ...style }, item.mark);
+    ctx.font = `${style.weight} ${size}px ${pen.sans}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pen.colour(style.fill);
+    ctx.fillText(item.value, item.x + size * 1.7, item.y + size * 0.36);
+  },
+  icon(pen, item, style) {
+    const size = item.px / pen.scale;
+    drawIcon(pen, { x: item.x - size / 2, y: item.y - size / 2, size, ...style }, item.mark);
   },
   glyph(pen, item, style) {
     const { ctx, scale } = pen;
@@ -373,18 +437,14 @@ const SHAPES = {
   },
   line(pen, item, style) {
     trace(pen.ctx, item.points, (style.round ?? 0) / pen.scale);
-    if (item.shade !== undefined) {
-      pen.ctx.filter = SHADES[item.shade % SHADES.length];
-    }
     ink(pen, item.extra ? { ...style, width: style.width + item.extra } : style);
     if (item.end) {
       lineEnd(pen, item, style);
     }
-    pen.ctx.filter = 'none';
   },
-  circle(pen, { x, y, r }, style) {
+  circle(pen, { x, y, r, px }, style) {
     pen.ctx.beginPath();
-    pen.ctx.arc(x, y, r, 0, Math.PI * 2);
+    pen.ctx.arc(x, y, px ? Math.min(r, px / pen.scale) : r, 0, Math.PI * 2);
     ink(pen, style);
   },
   text(pen, item, style) {
@@ -414,6 +474,8 @@ const SHAPES = {
   },
 };
 
+const growth = ({ least }, scale) => Math.max(1, least / scale);
+
 function paint(pen, item) {
   if (item.kind === 'group') {
     const { ctx } = pen;
@@ -427,12 +489,22 @@ function paint(pen, item) {
       ctx.clip();
       ctx.translate(x, y);
     }
+    const { scale } = pen;
+    if (item.grown) {
+      const by = growth(item.grown, scale);
+      const { at } = item.grown;
+      ctx.translate(at.x, at.y);
+      ctx.scale(by, by);
+      ctx.translate(-at.x, -at.y);
+      pen.scale = scale * by;
+    }
     item.items.forEach((one) => paint(pen, one));
+    pen.scale = scale;
     pen.fade = fade;
     ctx.restore();
   } else if (item.kind !== 'tip') {
-    const { style, level } = look(item.cls);
-    if (level <= pen.level) {
+    const { style, level, most } = look(item.cls);
+    if (level <= pen.level && pen.level <= most) {
       pen.ctx.globalAlpha = (style.alpha ?? 1) * (item.dim ? FAINT : pen.fade);
       SHAPES[item.kind](pen, item, style);
     }
@@ -484,7 +556,10 @@ function tipsAt(items, point, near, found) {
     if (clip && !inside(clip, point)) {
       continue;
     }
-    const at = clip ? { x: point.x - clip.x, y: point.y - clip.y } : point;
+    const by = group.grown ? growth(group.grown, NEAR / near) : 1;
+    const from = group.grown?.at ?? { x: 0, y: 0 };
+    const shrunk = { x: from.x + (point.x - from.x) / by, y: from.y + (point.y - from.y) / by };
+    const at = clip ? { x: point.x - clip.x, y: point.y - clip.y } : shrunk;
     const value = group.items.find((one) => one.kind === 'tip')?.value;
     if (value) {
       const sizes = clip

@@ -1,5 +1,6 @@
 import { fitCamera, focusCamera, glideCamera, levelOf, zoomAt } from './codebase-camera.mjs';
-import { drawWorld } from './codebase-draw.mjs';
+import { badgeSpots } from './codebase-badges.mjs';
+import { drawWorld, hasLinks } from './codebase-draw.mjs';
 import { hashOf, hitAt, knownPlace, placeOf } from './codebase-focus.mjs';
 import { filesOf, languageShares } from './codebase-language.mjs';
 import {
@@ -13,8 +14,8 @@ import {
   seedOf,
   titleOf,
 } from './codebase-findings.mjs';
-import { layoutPins, layoutWorld } from './codebase-layout.mjs';
-import { devOnly, productWorld } from './codebase-calm.mjs';
+import { PIN_SCALE, layoutPins, layoutWorld } from './codebase-layout.mjs';
+import { isTests, productWorld } from './codebase-calm.mjs';
 import { placeItems, wholeItems } from './codebase-box.mjs';
 import { NO_PANEL, goWith, lookOf, makeHead, plural } from './codebase-head.mjs';
 import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft } from './codebase-map.mjs';
@@ -109,6 +110,13 @@ function readFor(model, redraw) {
     void load(viewed, asked, redraw);
   }
 }
+
+function worldPoint(at) {
+  const { x, y, scale } = view.camera;
+  return { x: (at.x - x) / scale, y: (at.y - y) / scale };
+}
+
+const insideOf = (r, p) => p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
 
 const SEVERITY_TONES = { warning: 'amber', error: 'red', info: 'blue' };
 
@@ -517,13 +525,15 @@ function stage(base, laid, changed, draft = null) {
   const worldOf = () => {
     const whole = lensWorld(world, lens);
     const focus = world.parts.find((part) => part.name === place?.part);
-    return query.dev === 'on' || draft || devOnly(focus) ? whole : productWorld(whole);
+    return query.dev === 'on' || draft || isTests(focus) ? { ...whole, fold: null } : productWorld(whole);
   };
   const redraw = () => {
     seen = worldOf();
     const focus = { place, layer, stories, story, hover, work, trace: pointed, lang, draft: draft?.changes };
     const calm = query.wires !== 'all' && !layer;
-    items = drawWorld(seen, snapshot, { ...focus, quality: lens === 'quality', calm, logos: lang !== null });
+    const numbered = place !== null || query.look === 'on';
+    const looks = { quality: lens === 'quality', calm, numbered, logos: lang !== null };
+    items = drawWorld(seen, snapshot, { ...focus, ...looks });
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -535,13 +545,33 @@ function stage(base, laid, changed, draft = null) {
     }
   };
   const partAt = (at) => {
-    const { x, y, scale } = view.camera;
-    const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
-    const holds = ({ rect: r, tags = [] }) =>
-      [r, ...tags.map((tag) => tag.rect)].some(
-        (one) => px >= one.x && px <= one.x + one.width && py >= one.y && py <= one.y + one.height,
-      );
+    const p = worldPoint(at);
+    const holds = ({ rect: r, tags = [] }) => [r, ...tags.map((tag) => tag.rect)].some((one) => insideOf(one, p));
     return [...seen.parts, ...(seen.outside ?? []), ...(seen.data ?? [])].find(holds)?.name ?? null;
+  };
+  const badgeAt = (at) => {
+    const p = worldPoint(at);
+    for (const part of seen.parts) {
+      const badge = badgeSpots(part, view.camera.scale).find((one) => insideOf(one.rect, p));
+      if (badge) {
+        return { part, badge };
+      }
+    }
+    return null;
+  };
+  const tracedAt = (at) => {
+    const found = badgeAt(at);
+    if (found?.badge.id === 'ban') {
+      return { part: found.part.name, kind: 'forbidden' };
+    }
+    const p = worldPoint(at);
+    const part = seen.parts.find((one) => insideOf(one.body, p));
+    if (!part) {
+      const name = partAt(at);
+      return name ? { part: name } : null;
+    }
+    const file = part.areas.flatMap((area) => area.files).find((one) => insideOf(one.rect, p));
+    return file && hasLinks(seen, file.path) ? { file: file.path } : null;
   };
   const boxAt = (at) => {
     const name = partAt(at);
@@ -550,24 +580,23 @@ function stage(base, laid, changed, draft = null) {
     }
     return (world.data ?? []).some((one) => one.name === name) ? { data: name } : null;
   };
-  const traceTo = (name) => {
-    if (name !== pointed) {
-      pointed = name;
+  const traceTo = (next) => {
+    if (JSON.stringify(next) !== JSON.stringify(pointed)) {
+      pointed = next;
       redraw();
       if (view.camera) {
         apply();
       }
     }
   };
-  list.point = traceTo;
+  list.point = (part) => traceTo(part ? { part } : null);
   const below = h('div', { class: 'cb-draft-below' });
   const storyAt = (at) => {
-    const { x, y, scale } = view.camera;
-    const [px, py] = [(at.x - x) / scale, (at.y - y) / scale];
-    const tag = world.stories.find(
-      ({ rect: r }) => px >= r.x && px <= r.x + r.width && py >= r.y && py <= r.y + r.height,
-    );
-    return tag?.id ?? null;
+    if (!stories && levelOf(view.camera.scale) === 1) {
+      return null;
+    }
+    const p = worldPoint(at);
+    return world.stories.find((one) => insideOf(one.rect, p))?.id ?? null;
   };
   const framed = (make) => {
     const { width, height, bottom } = size();
@@ -620,13 +649,22 @@ function stage(base, laid, changed, draft = null) {
       return;
     }
     const route = parseHash(location.hash);
+    if (!stories && insideOf(world.user, worldPoint(point))) {
+      goWith({ ...NO_PANEL, lens: 'stories' }, null);
+      return;
+    }
+    if (seen.fold && insideOf(seen.fold.rect, worldPoint(point))) {
+      goWith({ dev: 'on' }, null);
+      return;
+    }
     const opened = boxAt(point);
     if (opened) {
       location.hash = hashOf(place, { ...route.query, ...NO_PANEL, ...opened });
       return;
     }
-    const { x, y, scale } = view.camera;
-    const hit = hitAt(seen, { x: (point.x - x) / scale, y: (point.y - y) / scale });
+    const numbers = place !== null || query.look === 'on' ? seen.pins : [];
+    const grown = Math.max(1, PIN_SCALE / view.camera.scale);
+    const hit = hitAt({ ...seen, pins: numbers }, worldPoint(point), grown);
     if (hit?.file) {
       location.hash = hashOf(place, { ...route.query, ...NO_PANEL, file: hit.file });
     } else if (hit) {
@@ -718,7 +756,7 @@ function stage(base, laid, changed, draft = null) {
     if (query.panel === 'numbers' && place) {
       folds.part = 'numbers';
     }
-    const shows = JSON.stringify([key, layer, stories, lens, story, lang, open, query.wires, query.dev]);
+    const shows = JSON.stringify([key, layer, stories, lens, story, lang, open, query.wires, query.dev, query.look]);
     const says = JSON.stringify([shows, records?.at(-1)?.sha, records?.length, coverage]);
     if (drawnFor !== shows) {
       drawnFor = shows;
@@ -772,9 +810,9 @@ function stage(base, laid, changed, draft = null) {
     const at = { x: e.clientX - left, y: e.clientY - top };
     if (view.camera && !('drag' in canvas.dataset)) {
       pointTo(storyAt(at));
-      traceTo(partAt(at));
+      traceTo(tracedAt(at));
     }
-    canvas.title = view.camera ? tipAt(items, view.camera, at) : '';
+    canvas.title = view.camera ? (badgeAt(at)?.badge.says ?? tipAt(items, view.camera, at)) : '';
   });
   canvas.addEventListener('pointerleave', () => {
     pointTo(null);

@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dataKind, dataOf, listedOf, outsideFindings, outsideOf, securityFindings } from './architecture-outside.mjs';
+import {
+  dataKind,
+  dataOf,
+  handleOf,
+  listedOf,
+  outsideFindings,
+  outsideOf,
+  securityFindings,
+} from './architecture-outside.mjs';
 
 const TEXTS = new Map([
   [
@@ -203,6 +211,28 @@ test('the data of a repo is its files by kind, each with the parts whose code na
     { part: 'Pages', files: ['ui/server.mjs'], reads: ['ui/page.html'] },
   ]);
   assert.deepEqual(data.get('Test data').files[0].readers, ['ui/server.test.mjs']);
+});
+
+test('a skill or an agent file is read by the code that names its hyphenated name, not by a longer path', () => {
+  assert.equal(handleOf('skills/to-tickets/SKILL.md'), 'to-tickets');
+  assert.equal(handleOf('agents/swarm-coder.md'), 'swarm-coder');
+  assert.equal(handleOf('skills/tdd/SKILL.md'), null);
+  assert.equal(handleOf('docs/SPEC.md'), null);
+  const tracked = ['skills/ticket-swarm/SKILL.md', 'agents/swarm-coder.md', 'run.mjs', 'path.mjs', 'slash.mjs'];
+  const texts = new Map([
+    ['run.mjs', "spawn('swarm-coder');"],
+    ['path.mjs', "import './.claude/skills/ticket-swarm/swarm.mjs';"],
+    ['slash.mjs', 'const hint = `/ticket-swarm `;'],
+  ]);
+  const files = ['run.mjs', 'path.mjs', 'slash.mjs'].map((one) => ({ path: one, part: 'Runner' }));
+  const kind = dataOf({ tracked, lines: new Map(), texts }, files).find((one) => one.kind === 'Agent instructions');
+  assert.deepEqual(
+    kind.files.map((file) => [file.path, file.readers]),
+    [
+      ['skills/ticket-swarm/SKILL.md', ['slash.mjs']],
+      ['agents/swarm-coder.md', ['run.mjs']],
+    ],
+  );
 });
 
 test('the Security findings name what comes in, the open port, what is hard to undo and each shell', () => {

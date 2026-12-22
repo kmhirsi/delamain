@@ -1,3 +1,4 @@
+import { ownerOf } from './codebase-focus.mjs';
 import { CHAR_W } from './codebase-layout.mjs';
 
 export const CHANGES = {
@@ -46,7 +47,8 @@ export function placeImpact(world, impact) {
       placed.push({ one, ...known });
       continue;
     }
-    const part = world.parts.find((p) => p.name === one.part);
+    const own = world.parts.filter((p) => ownerOf(p) === one.part);
+    const part = own.find((p) => p.areas.some((a) => a.name === one.area)) ?? own[0];
     const area = part?.areas.find((a) => a.name === one.area) ?? null;
     if (part) {
       placed.push({ one, part, area, file: null });

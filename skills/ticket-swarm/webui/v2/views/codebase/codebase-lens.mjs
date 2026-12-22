@@ -368,6 +368,7 @@ export function pathCamera(world, id, viewport) {
   if (rects.length === 0) {
     return fitCamera(world, viewport);
   }
+  rects.push(world.user);
   const x = Math.min(...rects.map((r) => r.x)) - PATH_ROOM;
   const y = Math.min(...rects.map((r) => r.y)) - PATH_ROOM;
   const box = {

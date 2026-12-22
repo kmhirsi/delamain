@@ -1,7 +1,7 @@
-import { knownPlace } from './codebase-focus.mjs';
+import { knownPlace, placeRect } from './codebase-focus.mjs';
 
 const SCALE = { min: 0.3, max: 9 };
-const LEVELS = { names: 1.45, text: 2.9 };
+const LEVELS = { names: 1.05, text: 2.9 };
 
 export function fitCamera(world, viewport) {
   const high = viewport.height - (viewport.bottom ?? 0);
@@ -20,8 +20,7 @@ export function focusCamera(world, place, viewport) {
   if (!focus) {
     return fitCamera(world, viewport);
   }
-  const part = world.parts.find((one) => one.name === focus.part);
-  const { rect } = focus.area ? part.areas.find((one) => one.name === focus.area) : part;
+  const rect = placeRect(world, focus);
   const room = focus.area ? ROOM.area : ROOM.part;
   const scale = Math.min(SCALE.max, (viewport.width * room) / rect.width, (viewport.height * room) / rect.height);
   return {

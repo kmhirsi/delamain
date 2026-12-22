@@ -30,7 +30,8 @@ export default {
           ],
         },
       },
-      caption: 'Structure: the parts of the repo by tier. Only the uses that break a rule are at full strength.',
+      caption:
+        'Structure: the parts of the repo by tier. Each is as large as its files, a bar says how clear its interface is, and an icon what is wrong.',
       anchors: {
         lenses: lens('structure'),
         look: LOOK,
@@ -47,7 +48,10 @@ export default {
         { on: 'pick', text: 'The parts by tier, and a search over parts, areas and files.' },
         { on: 'lenses', text: 'The lens: structure, stories, code quality or security.' },
         { on: 'look', text: 'How many findings this lens has. A click lists them.' },
-        { on: 'layers', text: 'Every wire, only the interfaces, the tests and docs, one language, and the legend.' },
+        {
+          on: 'layers',
+          text: 'Every wire, only the interfaces, the tests and the data, one language, and the legend.',
+        },
         { on: 'zoom', text: 'Zoom and fit. The wheel zooms, a drag moves, and 0 fits.' },
       ],
     },

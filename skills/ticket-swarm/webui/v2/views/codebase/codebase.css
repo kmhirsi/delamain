@@ -397,7 +397,15 @@
   --cb-tint-green: color-mix(in srgb, var(--green) 28%, var(--panel));
   --cb-tint-amber: color-mix(in srgb, var(--amber) 32%, var(--panel));
   --cb-tint-red: color-mix(in srgb, var(--red) 34%, var(--panel));
-  --cb-file-edge: color-mix(in srgb, var(--line) 55%, var(--raised));
+  --cb-file: color-mix(in srgb, var(--muted) 27%, var(--panel));
+  --cb-file-big: color-mix(in srgb, var(--muted) 62%, var(--panel));
+  --cb-file-face: color-mix(in srgb, var(--blue) 50%, var(--panel));
+  --cb-op: color-mix(in srgb, var(--purple) 38%, var(--canvas));
+  --cb-op-hard: color-mix(in srgb, var(--red) 55%, var(--canvas));
+  --cb-asset: color-mix(in srgb, var(--green) 60%, var(--line));
+  --cb-badge-red: color-mix(in srgb, var(--red) 18%, var(--canvas));
+  --cb-badge-red-on: color-mix(in srgb, var(--red) 42%, var(--canvas));
+  --cb-badge-amber: color-mix(in srgb, var(--amber) 18%, var(--canvas));
   --cb-tag-fill: color-mix(in srgb, var(--blue) 24%, var(--panel));
   --cb-wire: color-mix(in srgb, var(--grey) 85%, var(--canvas));
   --cb-wire-out: color-mix(in srgb, var(--purple) 75%, var(--canvas));
@@ -517,7 +525,7 @@ svg.cb-key {
   --key: var(--blue);
 }
 
-.cb-key[data-key^='state-'] {
+.cb-key[data-key^='bar'] {
   width: 0;
   height: 1rem;
   margin: 0 var(--space-2);
@@ -525,17 +533,40 @@ svg.cb-key {
   border-left: var(--bar) solid var(--key);
 }
 
-.cb-key[data-key='state-good'] {
+.cb-key[data-key='bar'] {
+  --key: var(--blue);
+}
+
+.cb-key[data-key='bar-around'] {
+  --key: var(--cb-around);
+}
+
+.cb-key[data-key='bar-none'] {
+  --key: var(--amber);
+  border-left-style: dashed;
+}
+
+.cb-key[data-key^='op'] {
+  width: 1.5rem;
+  height: 0.5rem;
+  border: 0;
+  border-radius: var(--radius-mark);
+  background: color-mix(in srgb, var(--purple) 38%, var(--canvas));
+}
+
+.cb-key[data-key='op-hard'] {
+  background: color-mix(in srgb, var(--red) 55%, var(--canvas));
+}
+
+.cb-key[data-tone='good'] {
   --key: var(--green);
 }
 
-.cb-key[data-key='state-warn'],
 .cb-key[data-key='wire-soft'],
 .cb-key[data-key='path-unclear'] {
   --key: var(--amber);
 }
 
-.cb-key[data-key='state-bad'],
 .cb-key[data-key='wire-forbidden'] {
   --key: var(--red);
 }
@@ -572,22 +603,20 @@ svg.cb-key {
 }
 
 .cb-key[data-key='file-face'] {
-  --key: var(--blue);
+  --key: transparent;
+  background: color-mix(in srgb, var(--blue) 50%, var(--panel));
 }
 
 .cb-key[data-key='file-around'] {
-  --key: var(--cb-around);
+  --key: transparent;
+  background:
+    radial-gradient(circle at 78% 32%, var(--cb-around) 0 18%, transparent 24%),
+    color-mix(in srgb, var(--muted) 27%, var(--panel));
 }
 
-.cb-key[data-key='file-data'] {
-  --key: var(--green);
-  border-style: dashed;
-  background: var(--canvas);
-}
-
-.cb-key[data-key='file-lang'] {
-  --key: var(--line);
-  background: var(--cb-lang-css);
+.cb-key[data-key='file-big'] {
+  --key: transparent;
+  background: color-mix(in srgb, var(--muted) 62%, var(--panel));
 }
 
 .cb-key[data-key^='tint-'] {

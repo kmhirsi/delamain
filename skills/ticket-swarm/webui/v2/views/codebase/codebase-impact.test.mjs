@@ -144,3 +144,31 @@ test('impactAreas: one area per part and area the files land in, in the order of
   assert.deepEqual([loop.x, loop.width], [320, 760]);
   assert.deepEqual(impactAreas(world, { files: [], interfaces: [] }), []);
 });
+
+test('placeImpact: an edited file of an asset tray lands on the tray, whatever the name of the tray', () => {
+  const tray = {
+    name: 'Assets · Web UI',
+    of: 'Assets',
+    asset: true,
+    rect: rect(0, 320, 400, 100),
+    areas: [
+      {
+        name: 'Icons',
+        rect: rect(10, 350, 380, 60),
+        files: [{ path: 'assets/logo.svg', rect: rect(20, 360, 60, 40) }],
+      },
+    ],
+    tags: [],
+  };
+  const trayed = { ...world, parts: [...world.parts, tray] };
+  const { placed, outside } = placeImpact(trayed, {
+    files: [{ path: 'assets/logo.svg', change: 'edit' }],
+    interfaces: [],
+  });
+  assert.deepEqual(outside, []);
+  assert.equal(placed[0].part.name, 'Assets · Web UI');
+  assert.deepEqual(
+    [...touchedParts(trayed, { files: [{ path: 'assets/logo.svg', change: 'edit' }], interfaces: [] })],
+    ['Assets · Web UI'],
+  );
+});

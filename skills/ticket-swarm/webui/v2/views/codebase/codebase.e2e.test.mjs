@@ -11,7 +11,7 @@ import { makeArchitectureRepo } from '../../../../fixtures/architecture-harness.
 import { lensesOf } from '../../../../health/index.mjs';
 import { pageRoutes } from '../../../server/webui-routes.mjs';
 import { startServer } from '../../../server/webui-server.mjs';
-import { wireLines } from './codebase-draw.mjs';
+import { onceEach } from './codebase-draw.mjs';
 import { layoutWorld } from './codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { removeLater } from '../../../../fixtures/remove-later.mjs';
@@ -393,13 +393,13 @@ void test('the zoom stops at 900% and at 30%, and the buttons zoom and fit', OPT
   assert.ok((await scaleOf(page)) < closer, '− zooms out');
 });
 
-const ALWAYS = [/Web UI/u, /Saves/u, /Rendering/u, /Save store/u, /Play a level/u];
-const FROM_145 = [/loadSave/u, /writeSave/u, /format\.mjs/u, /store\.mjs/u, /Reads and writes the saves/u];
+const ALWAYS = [/Web UI/u, /Saves/u, /Rendering/u, /Play screen/u];
+const FROM_105 = [/loadSave/u, /writeSave/u, /format\.mjs/u, /store\.mjs/u, /Play a level/u];
 const OVER_290 = [/file format of a save/u, /3,?111/u, /Some debt/u, /Thinly tested/u];
 
 for (const [percent, level] of [
-  [144, 1],
-  [146, 2],
+  [104, 1],
+  [106, 2],
   [289, 2],
   [291, 3],
 ]) {
@@ -411,7 +411,7 @@ for (const [percent, level] of [
       assert.match(text, pattern, `shown at every level: ${pattern}`);
     }
     for (const [patterns, from] of [
-      [FROM_145, 2],
+      [FROM_105, 2],
       [OVER_290, 3],
     ]) {
       for (const pattern of patterns) {
@@ -423,7 +423,7 @@ for (const [percent, level] of [
 
 void test('the packages a part imports are on the map', OPTIONS, async (t) => {
   const { page } = await codebase(t);
-  await fitAt(page, 200);
+  await fitAt(page, 300);
   assert.match((await frame(page)).text, /\b(node:)?events\b/u);
 });
 
@@ -517,41 +517,30 @@ void test(
   },
 );
 
-const keyOfLine = (points) => points.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(' ');
-const keyOf = (world, wire) => keyOfLine(wireLines(world, wire).main);
-
-void test('all wires of the part in focus show, also those that cross other parts', OPTIONS, async (t) => {
-  const snapshot = JSON.parse(snapshotText);
-  snapshot.uses.push({
-    user: 'Command line',
-    part: 'Not on the map',
-    file: 'tools/stray.mjs',
-    names: ['stray'],
-    uses: 1,
-    userFiles: ['cli/export.mjs'],
-    around: false,
-    noInterface: true,
-  });
-  const world = layoutWorld({ ...snapshot, findings: snapshot.lenses?.structure ?? snapshot.findings });
-  const far = world.wires.filter((wire) => !wire.near && wire.kind !== 'outside');
-  assert.ok(far.length > 0, 'the fixture has a wire that is not between neighbours');
-  const name = far[0].from;
-  const own = world.wires.filter((wire) => wire.from === name || wire.to === name);
-
-  const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
-  assert.ok(!(await frame(page)).lines.includes(keyOf(world, far[0])), 'with no focus only neighbour wires show');
-  await page.evaluate(
-    (next) => {
-      location.hash = next;
-    },
-    `#codebase/${encodeURIComponent(name)}`,
-  );
+const go = async (page, hash) => {
+  await page.evaluate((next) => {
+    location.hash = next;
+  }, hash);
   await settle(page);
-  const { lines } = await frame(page);
-  for (const wire of own) {
-    const { main, past } = wireLines(world, wire, true);
-    assert.ok(lines.includes(keyOfLine(main)), `the wire from ${wire.from} to ${wire.to} (${wire.file}) shows`);
-    assert.ok(!past || lines.includes(keyOfLine(past)), `the wire to ${wire.file} goes on to its file`);
+};
+
+const usesOf = (wires) =>
+  [...Map.groupBy(wires, (wire) => `${wire.ends.join()} ${wire.kind}`).values()].map((bundle) =>
+    String(onceEach(bundle).reduce((sum, wire) => sum + wire.uses, 0)),
+  );
+
+void test('a part in focus shows a bundle for each kind of its uses, with its number', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const world = layoutWorld({ ...snapshot, findings: snapshot.lenses?.structure ?? snapshot.findings });
+  const own = world.wires.filter((wire) => wire.kind !== 'outside' && [wire.from, wire.to].includes('Saves'));
+  assert.ok(own.length > 0);
+  const { page } = await codebase(t);
+  const numbers = async () => (await frame(page)).texts.map((one) => one.text).filter((text) => /^\d+$/u.test(text));
+  assert.deepEqual(await numbers(), [], 'at rest no wire and no pin has a number');
+  await go(page, '#codebase/Saves');
+  const seen = await numbers();
+  for (const uses of usesOf(own)) {
+    assert.ok(seen.includes(uses), `a bundle of ${uses} uses shows: ${seen}`);
   }
 });
 
@@ -645,7 +634,7 @@ void test('a direct visit to a part or an area opens in that focus', OPTIONS, as
 });
 
 const CONTRACTS = {
-  lit: ['loadSave', 'step', 'clamp', 'store.mjs'],
+  lit: ['loadSave', 'step', 'store.mjs'],
   dim: ['Save store', 'format.mjs'],
 };
 
@@ -985,56 +974,14 @@ void test('the pins have the numbers of the list and the colour of their severit
 void test('no file has a state tint in the Structure lens', OPTIONS, async (t) => {
   const snapshot = JSON.parse(snapshotText);
   const { shapes } = await shapesOf(t);
-  const files = worldOf(snapshot).parts.flatMap((part) => part.areas.flatMap((area) => area.files));
+  const files = worldOf(snapshot)
+    .parts.flatMap((part) => part.areas.flatMap((area) => area.files))
+    .filter((file) => !file.interface && file.lines <= 800);
   const fills = files.map(
     ({ rect }) => shapes.rects[[rect.x, rect.y, rect.width, rect.height].map(Math.round).join(',')],
   );
   assert.ok(fills.every(Boolean), 'each file block is filled');
   assert.equal(new Set(fills).size, 1, `one plain tint: ${[...new Set(fills)]}`);
-});
-
-for (const state of ['Breaks a rule', 'In a cycle', 'Used around its interface', 'No interface', 'Clear contracts']) {
-  void test(`a part card shows the state ${state} with an icon`, OPTIONS, async (t) => {
-    const snapshot = JSON.parse(snapshotText);
-    for (const part of snapshot.parts) part.state = state;
-    const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
-    const { text } = await frame(page);
-    assert.match(text, new RegExp(`[✓✔✕✖✗⚠●○◆▲!↻⟳] ?${state}`, 'u'));
-  });
-}
-
-void test('the tip of a wire is the sentence of its kind', OPTIONS, async (t) => {
-  const { wireTip } = await lens();
-  const snapshot = JSON.parse(snapshotText);
-  const { page, shapes } = await shapesOf(t);
-  const box = await canvasOf(page).boundingBox();
-  const world = worldOf(snapshot);
-  const near = world.wires.filter((wire) => wire.near);
-  for await (const kind of new Set(near.map((wire) => wire.kind))) {
-    const wanted = near.filter((wire) => wire.kind === kind).map((wire) => wireTip(wire, snapshot));
-    const spots = near
-      .filter((wire) => wire.kind === kind)
-      .flatMap((wire) => {
-        const { main } = wireLines(world, wire);
-        const m = shapes.strokes[keyOfLine(main)];
-        if (!m) return [];
-        return main.slice(1).flatMap((b, at) => {
-          const a = main[at];
-          return [0.5, 0.25, 0.75].map((s) => ({
-            x: box.x + m.e + m.a * (a.x + (b.x - a.x) * s),
-            y: box.y + m.f + m.a * (a.y + (b.y - a.y) * s),
-          }));
-        });
-      });
-    const seen = [];
-    const said = (title) => (title ?? '').split('\n').some((one) => wanted.includes(one));
-    for await (const spot of spots) {
-      await page.mouse.move(spot.x, spot.y);
-      seen.push(await canvasOf(page).getAttribute('title'));
-      if (said(seen.at(-1))) break;
-    }
-    assert.ok(said(seen.at(-1)), `a ${kind} wire says ${wanted[0]}; seen: ${[...new Set(seen)]}`);
-  }
 });
 
 const AMBER = '#d29922';
@@ -1074,13 +1021,6 @@ async function placesOf(page, labels) {
     return { x: (one.x - saves.x) / scale, y: (one.y - saves.y) / scale };
   });
 }
-
-const go = async (page, hash) => {
-  await page.evaluate((next) => {
-    location.hash = next;
-  }, hash);
-  await settle(page);
-};
 
 async function viewText(page, wanted) {
   const view = page.locator('#view');
@@ -1139,7 +1079,7 @@ void test('a direct visit to a traced story dims what is no part of its path', O
 
 void test('nothing moves between Structure and Stories', OPTIONS, async (t) => {
   const { page } = await codebase(t);
-  const labels = ['Web UI', 'Rendering', 'Physics', 'Helpers', 'Command line', 'Play a level'];
+  const labels = ['Web UI', 'Rendering', 'Physics', 'Helpers', 'Command line'];
   const structure = await placesOf(page, labels);
   await go(page, '#codebase?lens=stories&story=play-a-level');
   const stories = await placesOf(page, labels);
@@ -1155,10 +1095,11 @@ void test('a step with no clear contract is amber and dashed, a clear one is not
     await go(page, hash);
     await page.keyboard.press('0');
     await settle(page);
-    const { inks } = await frame(page);
-    return inks.filter((one) => one.dashed && one.colour === AMBER).length;
+    const { inks, texts } = await frame(page);
+    const redraws = texts.filter((one) => one.text === 'Saves').length;
+    return inks.filter((one) => one.dashed && one.colour === AMBER).length / redraws;
   };
-  const none = await amber('#codebase?lens=stories');
+  const none = await amber('#codebase?lens=stories&look=on');
   assert.equal(await amber('#codebase?lens=stories&story=read-a-record'), none, 'a clear path adds none');
   assert.ok((await amber('#codebase?lens=stories&story=play-a-level')) > none, 'a part with no interface');
   assert.ok((await amber('#codebase?lens=stories&story=save-a-game')) > none, 'around an interface');
@@ -1536,30 +1477,6 @@ for (const theme of ['dark', 'light']) {
       'three states, three tints',
     );
   });
-}
-
-function savesWith(debt) {
-  return qualitySnapshot(
-    { 'saves/format.mjs': { grade: 'D', issues: issuesOf(1) } },
-    { 'saves/format.mjs': debt, 'saves/store.mjs': 1500, 'saves/index.mjs': 1500 },
-  );
-}
-
-for (const [debt, builds] of [
-  [1000, false],
-  [1100, true],
-]) {
-  void test(
-    `a part with ${debt} lines of debt beside 3000 healthy ones: debt builds up ${builds}`,
-    OPTIONS,
-    async (t) => {
-      const { page } = await codebase(t, { hash: QUALITY, body: JSON.stringify(savesWith(debt)) });
-      const { text } = await frame(page);
-      assert.match(text, /Healthy/u);
-      assert.equal(/Debt builds up/u.test(text), builds);
-      assert.doesNotMatch(text, /Clear contracts|In a cycle|Breaks a rule/u, 'no Structure state');
-    },
-  );
 }
 
 void test('a part in focus has a health bar with the share of its lines in each state', OPTIONS, async (t) => {
@@ -1974,26 +1891,22 @@ void test('the menu finds a part, an area and a file, and closes on a pick or Es
   await atPlace(page, '#codebase/Saves');
 });
 
-void test(
-  'a use through an interface is faint until Every wire, and one that breaks a rule is not',
-  OPTIONS,
-  async (t) => {
-    const snapshot = JSON.parse(snapshotText);
-    const alphas = async (hash) => {
-      await go(page, hash);
-      const drawn = await frame(page);
-      return drawn.texts.filter((one) => /^\d+$/u.test(one.text)).length;
-    };
-    const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
-    const calm = await alphas('#codebase');
-    const every = await alphas('#codebase?wires=all');
-    assert.ok(every > calm, `the numbers of the wires show with every wire: ${every} over ${calm}`);
-    await openLayers(page);
-    assert.equal(await page.getByRole('switch', { name: 'Every wire' }).isChecked(), true);
-    await page.getByRole('switch', { name: 'Every wire' }).uncheck();
-    await page.waitForFunction(() => !location.hash.includes('wires='));
-  },
-);
+void test('no use shows a number until Every wire is on', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const numbers = async (hash) => {
+    await go(page, hash);
+    const drawn = await frame(page);
+    return drawn.texts.filter((one) => /^\d+$/u.test(one.text)).length;
+  };
+  const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
+  const calm = await numbers('#codebase');
+  const every = await numbers('#codebase?wires=all');
+  assert.ok(every > calm, `the numbers of the wires show with every wire: ${every} over ${calm}`);
+  await openLayers(page);
+  assert.equal(await page.getByRole('switch', { name: 'Every wire' }).isChecked(), true);
+  await page.getByRole('switch', { name: 'Every wire' }).uncheck();
+  await page.waitForFunction(() => !location.hash.includes('wires='));
+});
 
 void test('a pick of a story keeps the box of the findings and the layers that are on', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase?lens=stories&look=on&wires=all' });
@@ -2002,4 +1915,25 @@ void test('a pick of a story keeps the box of the findings and the layers that a
   assert.deepEqual(Object.keys(await queryOf(page)).toSorted(), ['lens', 'look', 'story', 'wires']);
   await page.locator('#view button[data-lens="quality"]').click();
   await page.locator('#view .cb-findings').waitFor();
+});
+
+void test('a press on the closed tests opens them, and one on the user opens the stories', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  for (const file of snapshot.files.filter((one) => one.path.startsWith('rendering/'))) file.dev = true;
+  const { page } = await codebase(t, { body: JSON.stringify(snapshot) });
+  await clickText(page, 'Tests');
+  await page.waitForFunction(() => location.hash.includes('dev=on'));
+  await settle(page);
+  assert.match((await frame(page)).text, /Rendering: tests/u);
+  await go(page, '#codebase');
+  const world = worldOf(snapshot);
+  const pages = (await frame(page)).texts.findLast((one) => one.text === 'Web UI');
+  const scale = (await scaleOf(page)) / 100;
+  const part = world.parts.find((one) => one.name === 'Web UI');
+  const box = await canvasOf(page).boundingBox();
+  await page.mouse.click(
+    box.x + pages.x + (world.user.x + world.user.width / 2 - part.rect.x) * scale,
+    box.y + pages.y + (world.user.y + 4 - part.title.base) * scale,
+  );
+  await page.waitForFunction(() => location.hash.includes('lens=stories'));
 });

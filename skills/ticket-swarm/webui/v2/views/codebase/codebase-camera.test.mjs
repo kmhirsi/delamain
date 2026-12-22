@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitCamera, levelOf, zoomAt } from './codebase-camera.mjs';
+import { fitCamera, focusCamera, levelOf, zoomAt } from './codebase-camera.mjs';
+import { layoutWorld } from './codebase-layout.mjs';
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`);
 const worldAt = (camera, point) => ({
@@ -51,7 +52,52 @@ void test('zoomAt stays between 30% and 900%, and the pointer stays put at a lim
   }
 });
 
-void test('levelOf gives 1 under 145%, 2 up to 290% and 3 over it', () => {
-  const levels = [0.3, 1, 1.44, 1.45, 1.46, 2.89, 2.91, 9].map((scale) => levelOf(scale));
-  assert.deepEqual(levels, [1, 1, 1, 2, 2, 2, 3, 3]);
+void test('levelOf gives 1 when far, 2 when near, 3 when close, never a lower level when closer, and 3 over 290%', () => {
+  const scales = Array.from({ length: 91 }, (_, at) => 0.3 + at * 0.1);
+  const levels = scales.map((scale) => levelOf(scale));
+  assert.deepEqual([...new Set(levels)], [1, 2, 3]);
+  levels.slice(1).forEach((level, at) => assert.ok(level >= levels[at], `no fall at ${scales[at + 1]}`));
+  assert.equal(levelOf(0.3), 1);
+  assert.equal(levelOf(2.89), 2);
+  assert.equal(levelOf(2.91), 3);
+  assert.equal(levelOf(9), 3);
+});
+
+const file = (path, part, area, lines) => ({ path, part, area, lines });
+const ASSET_SNAPSHOT = {
+  parts: [
+    { name: 'Pages', tier: 'front', surface: 'views' },
+    { name: 'Store', tier: 'back' },
+    { name: 'Assets', tier: 'assets' },
+  ],
+  files: [
+    file('pages/view.mjs', 'Pages', 'Views', 3000),
+    file('store/db.mjs', 'Store', 'DB', 3000),
+    file('assets/logo.svg', 'Assets', 'Icons', 1200),
+    file('assets/seed.json', 'Assets', 'Seeds', 1200),
+  ],
+  uses: [
+    { user: 'Pages', part: 'Assets', file: 'assets/logo.svg', names: [], uses: 2, userFiles: ['pages/view.mjs'] },
+    { user: 'Store', part: 'Assets', file: 'assets/seed.json', names: [], uses: 2, userFiles: ['store/db.mjs'] },
+  ],
+  findings: [],
+};
+
+void test('the camera of an asset part shows all its trays', () => {
+  const world = layoutWorld(ASSET_SNAPSHOT);
+  const trays = world.parts.filter((part) => part.asset);
+  assert.equal(trays.length, 2);
+  const viewport = { width: 1440, height: 800 };
+  const { x, y, scale } = focusCamera(world, { part: 'Assets' }, viewport);
+  for (const { rect } of trays) {
+    assert.ok(rect.x * scale + x >= -1 && (rect.x + rect.width) * scale + x <= viewport.width + 1, 'across');
+    assert.ok(rect.y * scale + y >= -1 && (rect.y + rect.height) * scale + y <= viewport.height + 1, 'down');
+  }
+  assert.ok(scale > fitCamera(world, viewport).scale, 'closer than the whole repo');
+});
+
+void test('the camera of a part that is not on the map is the whole repo', () => {
+  const world = layoutWorld(ASSET_SNAPSHOT);
+  const viewport = { width: 1440, height: 800 };
+  assert.deepEqual(focusCamera(world, { part: 'Nowhere' }, viewport), fitCamera(world, viewport));
 });

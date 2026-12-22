@@ -296,7 +296,22 @@ const COMMON = /^(?:SKILL|README|index|package|config)\./iu;
 
 export const dataKind = (file) => DATA_KINDS.find(([, is]) => is.test(file))?.[0] ?? null;
 
+const HANDLED = /(?:^|\/)(?:skills\/[^/]+\/SKILL|agents\/[^/]+)\.md$/u;
+
+export function handleOf(file) {
+  if (!HANDLED.test(file)) {
+    return null;
+  }
+  const { name, dir } = path.posix.parse(file);
+  const handle = name === 'SKILL' ? path.posix.basename(dir) : name;
+  return handle.includes('-') ? handle : null;
+}
+
 function namesFile(file) {
+  const handle = handleOf(file);
+  if (handle) {
+    return new RegExp(`[/'"\`]${escape(handle)}(?:['"\`\\s]|\\.md\\b|/SKILL\\.md\\b)`, 'u');
+  }
   const base = path.posix.basename(file);
   const folder = path.posix.basename(path.posix.dirname(file));
   if (COMMON.test(base) && folder !== '.') {

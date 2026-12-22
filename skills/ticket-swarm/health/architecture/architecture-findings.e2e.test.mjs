@@ -295,6 +295,15 @@ test('a rule with except: an import whose target matches except is no rule break
   assert.equal(breaks[0].text.includes('interface-run'), false, 'the excepted import is not named in the finding');
 });
 
+test('a rule finding carries the exact importing and imported file of each break', () => {
+  const rule = { from: 'webui/**', deny: 'runner/**', why: 'ADR-0002' };
+  const found = structureFindings(EXCEPT_SNAPSHOT, [rule], []).find((f) => f.id.startsWith('rule:'));
+  assert.deepEqual(found.pairs, [
+    ['webui/play.mjs', 'runner/interface-run.mjs'],
+    ['webui/play.mjs', 'runner/loop.mjs'],
+  ]);
+});
+
 test('a rule with except whose target matches except alone gives no finding', () => {
   const rule = { from: 'webui/**', deny: 'runner/**', except: 'runner/**' };
   const list = structureFindings(EXCEPT_SNAPSHOT, [rule], []);

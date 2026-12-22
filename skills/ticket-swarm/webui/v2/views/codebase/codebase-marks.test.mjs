@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { MARK_GAP, MARK_MOST, MARKS, markLeft, markStrip, marksOf } from './codebase-marks.mjs';
+import { ICONS, MARK_GAP, MARK_MOST, MARKS, markLeft, markStrip, marksOf } from './codebase-marks.mjs';
 
 const users = (...parts) => parts.map((part) => ({ part, files: [`${part}.mjs`] }));
 
@@ -66,7 +66,7 @@ void test('no system has no mark, and every mark has a path, a tone and a word',
   assert.deepEqual(marksOf(undefined), []);
   for (const mark of Object.values(MARKS)) {
     assert.match(mark.path, /^M/u);
-    assert.ok(['calm', 'warn', 'bad', 'info'].includes(mark.tone));
+    assert.ok(['calm', 'warn', 'bad', 'info', 'good'].includes(mark.tone));
     assert.ok(mark.word.length > 0);
   }
 });
@@ -82,5 +82,30 @@ void test('marks of any size end at the right edge, side by side, inside the str
     assert.equal(lefts[2] + size, 100);
     assert.equal(lefts[1] + size + MARK_GAP, lefts[2]);
     assert.ok(lefts[0] >= 100 - markStrip(3) + MARK_GAP);
+  }
+});
+
+void test('the marks of the badges and of the assets are marks of the set', () => {
+  for (const id of ['ban', 'no-face', 'stray', 'asset']) {
+    assert.ok(MARKS[id], `${id} is a mark`);
+  }
+  assert.equal(MARKS.ban.tone, 'bad');
+  assert.equal(MARKS['no-face'].tone, 'warn');
+  assert.equal(MARKS.stray.tone, 'warn');
+});
+
+void test('a system never has the mark of a badge', () => {
+  const system = { name: 'GitHub', door: 'Board', brings: 'issues', users: users('Board'), operations: [] };
+  const badges = new Set(['ban', 'no-face', 'stray', 'asset']);
+  assert.ok(marksOf(system).every((mark) => !badges.has(mark.id)));
+});
+
+void test('each icon of the head and the tiers is a path', () => {
+  const ids = ['user', 'front', 'middle', 'plumbing', 'back', 'outside', 'tests', 'data', 'open'];
+  for (const id of ids) {
+    assert.ok(ICONS[id], `${id} has an icon`);
+  }
+  for (const path of Object.values(ICONS)) {
+    assert.match(path, /^M/u);
   }
 });

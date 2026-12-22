@@ -45,7 +45,7 @@ export function sizeLine(world) {
   const files = filesOf(world);
   const lines = files.reduce((sum, file) => sum + file.lines, 0);
   return [
-    plural(world.parts.length, 'part'),
+    plural(new Set(world.parts.filter((one) => !one.stray).map((one) => one.of ?? one.name)).size, 'part'),
     plural(files.length, 'file'),
     plural(lines, 'line'),
     plural(world.stories.length, 'story', 'stories'),
@@ -200,7 +200,7 @@ const LAYERS = [
     value: 'all',
     mark: 'structure',
     words: 'Every wire',
-    title: 'All the uses between the parts at full strength, not only those that break a rule',
+    title: 'All the uses between the parts, each kind with its number',
   },
   {
     id: 'layer',
@@ -213,8 +213,8 @@ const LAYERS = [
     id: 'dev',
     value: 'on',
     mark: 'folder',
-    words: 'Tests, docs and data',
-    title: 'What only the developers of the repo use, and the files that are read and not run',
+    words: 'Tests and data',
+    title: 'The tests of each part, and the files that are read and not run',
   },
 ];
 

@@ -5,15 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { architectureOf } from '../../health/architecture-record.mjs';
 import { execFile } from '../../health/index.mjs';
-import {
-  CHAR_W,
-  NAME_SIZE,
-  PIN_R,
-  PURPOSE_SIZE,
-  STATE_SIZE,
-  TAG_W,
-  layoutWorld,
-} from '../v2/views/codebase/codebase-layout.mjs';
+import { CHAR_W, PIN_R, layoutWorld } from '../v2/views/codebase/codebase-layout.mjs';
 import { shellTokens } from '../v2/shell/tokens.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -37,90 +29,23 @@ const text = (x, y, value, cls) => `<text class="${cls}" x="${n(x)}" y="${n(y)}"
 const line = (points, cls) =>
   `<polyline class="${cls}" points="${points.map((p) => `${n(p.x)},${n(p.y)}`).join(' ')}"/>`;
 
-function interfaceLine(part, snapshot) {
-  const face = (snapshot.interfaces ?? []).find((one) => one.part === part.name);
-  if (!face) {
-    return '';
-  }
-  if (face.hasInterface) {
-    const around = (face.around ?? []).reduce((sum, use) => sum + (use.uses ?? 0), 0);
-    return `Interface · ${face.names.length} names · ${face.reliedOnBy.length} parts rely on it · ${around} around it`;
-  }
-  if (face.top) {
-    return 'The top: no part uses it';
-  }
-  const files = part.areas.reduce((sum, area) => sum + area.files.length, 0);
-  return `No interface · ${(face.reached ?? []).length} of ${files} files are used from outside`;
-}
-
-function wrap(value, width, size, count) {
-  const room = Math.max(1, Math.floor(width / (size * CHAR_W)));
-  const lines = [];
-  let row = '';
-  for (const word of String(value ?? '')
-    .split(/\s+/)
-    .filter(Boolean)) {
-    if (!row || row.length + 1 + word.length <= room) {
-      row = row ? `${row} ${word}` : word;
-      continue;
-    }
-    lines.push(row);
-    row = word;
-    if (lines.length === count) {
-      break;
-    }
-  }
-  if (row && lines.length < count) {
-    lines.push(row);
-  } else if (row && lines.length === count) {
-    lines[count - 1] = `${lines[count - 1].slice(0, room - 1)}…`;
-  }
-  return lines.map((one) => fit(one, width, size));
-}
-
-function partSvg(part, snapshot) {
+function partSvg(part, limit) {
   const out = [];
-  const r = part.rect;
-  const cls = `part${part.front ? ' front' : ''}${part.base ? ' base' : ''}${part.stray ? ' stray' : ''}`;
-  out.push(box(r, cls, ' rx="10"'));
-  if (!part.hasInterface && !part.front && !part.stray) {
-    const edge = part.base
-      ? [
-          { x: r.x + 10, y: r.y },
-          { x: r.x + r.width - 10, y: r.y },
-        ]
-      : [
-          { x: r.x, y: r.y + part.head },
-          { x: r.x, y: r.y + r.height - 10 },
-        ];
-    out.push(line(edge, 'no-face'));
-  }
-  const size = part.title.size;
-  const files = part.areas.reduce((sum, area) => sum + area.files.length, 0);
-  out.push(text(r.x + 10, r.y + size + 4, part.name, 'part-name'));
-  if (part.stray) {
-    const rest = `${files} files that no area of the map holds`;
+  const cls = `part${part.stray ? ' stray' : ''}`;
+  out.push(box(part.body, cls, ' rx="10"'));
+  if (part.faceless && !part.base) {
     out.push(
-      text(
-        r.x + 22 + part.name.length * size * CHAR_W,
-        r.y + size + 4,
-        fit(rest, r.width - 40 - part.name.length * size * CHAR_W, 12),
-        'part-face',
+      line(
+        [
+          { x: part.body.x, y: part.body.y },
+          { x: part.body.x, y: part.body.y + part.body.height },
+        ],
+        'no-face',
       ),
     );
-  } else {
-    if (part.state) {
-      out.push(text(r.x + r.width - 10, r.y + size + 2, part.state, 'part-state'));
-    }
-    const beside = part.tags.some((tag) => tag.side !== 'top' && tag.rect.y < r.y + part.head);
-    const column = beside ? TAG_W / 2 + 4 : 0;
-    const x = r.x + 10 + (part.side === 'left' ? column : 0);
-    const width = r.width - 20 - column;
-    wrap(part.purpose, width, PURPOSE_SIZE, 2).forEach((one, at) => {
-      out.push(text(x, r.y + 48 + size - NAME_SIZE + at * 16, one, 'part-purpose'));
-    });
-    out.push(text(x, r.y + part.head - 8, fit(interfaceLine(part, snapshot), width, 12), 'part-face'));
   }
+  const wide = part.title.text.length * part.title.size * CHAR_W;
+  out.push(text(Math.min(part.body.x + 6, limit - wide - 4), part.title.base, part.title.text, 'part-name'));
   for (const area of part.areas) {
     for (const file of area.files) {
       const fileCls = `file${file.interface ? ' face-file' : ''}${file.around ? ' around-file' : ''}`;
@@ -148,7 +73,7 @@ function partSvg(part, snapshot) {
   return out.join('');
 }
 
-export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
+export function layoutPage(world, { title = 'Codebase' } = {}) {
   const svg = [];
   const files = world.parts.reduce(
     (sum, part) => sum + part.areas.reduce((acc, area) => acc + area.files.length, 0),
@@ -156,21 +81,8 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
   );
   const lines = world.parts.reduce((sum, part) => sum + part.lines, 0);
   const head = `${world.parts.length} parts · ${files} files · ${lines.toLocaleString('en-US')} lines · ${world.stories.length} stories`;
-  if (world.front) {
-    svg.push(
-      line(
-        [
-          { x: world.front.x, y: 8 },
-          { x: world.front.x, y: world.height - 8 },
-        ],
-        'divider',
-      ),
-    );
-    svg.push(text(world.front.x - 12, 24, 'Front: what the user touches', 'caption end'));
-    svg.push(text(world.front.x + 12, 24, 'Plumbing: hidden from the user', 'caption'));
-  }
   svg.push(box(world.user, 'user', ' rx="12"'));
-  svg.push(text(world.user.x + 12, world.user.y + 26 + world.nameSize - NAME_SIZE, 'The user', 'part-name'));
+  svg.push(text(world.user.x + 12, world.user.y + world.nameSize + 4, 'The user', 'part-name'));
   for (const caption of world.captions ?? []) {
     svg.push(text(caption.point.x, caption.point.y + 4, caption.text, 'group'));
   }
@@ -179,7 +91,7 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
     svg.push(text(story.rect.x + 8, story.rect.y + 15, fit(story.name, story.rect.width - 14, 11), 'story-name'));
   }
   for (const part of world.parts) {
-    svg.push(partSvg(part, snapshot));
+    svg.push(partSvg(part, world.width));
   }
   for (const wire of world.wires) {
     const near = wire.near ? '' : ' far';
@@ -214,8 +126,8 @@ export function layoutPage(world, snapshot, { title = 'Codebase' } = {}) {
 <style>
 ${shellTokens()}
 body { --file:color-mix(in srgb, var(--line) 60%, var(--panel)); --area-edge:var(--faint);
-  --tag:color-mix(in srgb, var(--blue) 24%, var(--panel)); --name:${world.nameSize}px; --state:${STATE_SIZE}px;
-  --purpose:${PURPOSE_SIZE}px; --face:12px; --area:10px; --story:11px; --file-size:8px; --tag-size:7px;
+  --tag:color-mix(in srgb, var(--blue) 24%, var(--panel)); --name:${world.nameSize}px;
+  --area:10px; --story:11px; --file-size:8px; --tag-size:7px;
   margin:0; background:var(--canvas); color:var(--text); font:var(--text-body) var(--ui); }
 header { position:fixed; left:var(--space-2); bottom:var(--space-2); max-width:220px; padding:var(--space-1) var(--space-3);
   background:var(--panel); border:1px solid var(--line); border-radius:var(--radius-node); box-shadow:var(--shadow-float); }
@@ -224,11 +136,10 @@ header b { font-size:var(--text-title); } header span { color:var(--muted); }
 header a { color:var(--blue); margin-right:var(--space-2); }
 svg { display:block; width:100vw; height:100vh; }
 .actual svg { width:${n(world.width)}px; height:${n(world.height)}px; }
-text { fill:var(--text); } .end { text-anchor:end; }
-.part { fill:var(--panel); stroke:var(--line); stroke-width:1.5; } .part.base { stroke-dasharray:none; }
-.part-name { font-size:var(--name); font-weight:600; } .part-state { font-size:var(--state); fill:var(--muted); text-anchor:end; }
-.part-purpose { font-size:var(--purpose); fill:var(--muted); } .part-face { font-size:var(--face); fill:var(--muted); }
-.part.stray { stroke-dasharray:6 4; }
+text { fill:var(--text); }
+.part { fill:var(--panel); stroke:var(--line); stroke-width:1.5; }
+.part-name { font-size:var(--name); font-weight:600; }
+.part.stray { stroke:var(--amber); stroke-dasharray:6 4; }
 .no-face { fill:none; stroke:var(--amber); stroke-width:3; stroke-dasharray:6 4; }
 .file { fill:var(--file); stroke:var(--panel); stroke-width:0.8; }
 .face-file { stroke:var(--blue); stroke-width:1.5; } .around-file { stroke:var(--amber); stroke-width:1.5; }
@@ -241,7 +152,6 @@ text { fill:var(--text); } .end { text-anchor:end; }
 .group { font-size:var(--story); fill:var(--muted); font-weight:600; }
 .story { fill:var(--tag); stroke:var(--blue); } .story.no-path { fill:none; stroke:var(--amber); stroke-dasharray:4 3; }
 .story-name { font-size:var(--story); }
-.divider { stroke:var(--muted); stroke-dasharray:8 6; } .caption { font-size:var(--face); fill:var(--muted); }
 .far, .story-path { display:none; } .all-wires .far, .stories .story-path { display:inline; }
 .wire-line { fill:none; stroke-width:1.2; opacity:0.75; }
 .through .wire-line { stroke:var(--grey); } .around .wire-line { stroke:var(--amber); }
@@ -284,10 +194,7 @@ export async function writeLayoutPage({ root = REPO, out }) {
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   const snapshot = await architectureOf(root, { exec: execFile, sha });
   const world = layoutWorld(snapshot);
-  writeFileSync(
-    out,
-    layoutPage(world, snapshot, { title: `Codebase of ${path.basename(root)} at ${sha.slice(0, 7)}` }),
-  );
+  writeFileSync(out, layoutPage(world, { title: `Codebase of ${path.basename(root)} at ${sha.slice(0, 7)}` }));
   return { world, snapshot };
 }
 

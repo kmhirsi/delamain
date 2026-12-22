@@ -54,7 +54,7 @@ test('this repo fitted to 1440x900 shows each part name at 12 px or more, the wo
   const snapshot = await thisRepo();
   const world = layoutWorld(snapshot);
   assert.ok(MAP_READ(world), NO_MAP);
-  const css = layoutPage(world, snapshot).match(/--name:\s*([\d.]+)px/);
+  const css = layoutPage(world).match(/--name:\s*([\d.]+)px/);
   const namePx = css ? Number(css[1]) : 15;
   const scale = Math.min(1440 / world.width, 900 / world.height);
   assert.ok(
@@ -94,10 +94,10 @@ test('the page of this repo in a 1440x900 window shows the whole map, each part 
   const browser = await launchBrowser();
   t.after(() => closeBrowser(browser));
   const page = await browser.newPage({ viewport: WINDOW });
-  await page.setContent(layoutPage(world, snapshot));
+  await page.setContent(layoutPage(world));
   const seen = await page.evaluate(
     seenOnScreen,
-    world.parts.map((part) => part.name),
+    world.parts.map((part) => part.title.text),
   );
   assert.ok(seen.shapes >= world.parts.length, 'the map is drawn');
   assert.equal(seen.cut, 0, `${seen.cut} of ${seen.shapes} shapes of the map are cut off by the window`);
@@ -141,10 +141,10 @@ async function assertNamesReadable(t, snapshot) {
   const browser = await launchBrowser();
   t.after(() => closeBrowser(browser));
   const page = await browser.newPage({ viewport: WINDOW });
-  await page.setContent(layoutPage(world, snapshot));
+  await page.setContent(layoutPage(world));
   const seen = await page.evaluate(
     seenOnScreen,
-    world.parts.map((part) => part.name),
+    world.parts.map((part) => part.title.text),
   );
   assert.equal(seen.cut, 0, `${seen.cut} of ${seen.shapes} shapes of the map are cut off by the window`);
   const small = seen.sizes.filter(([, px]) => px < 12 - 0.05).map(([name, px]) => `${name}: ${px.toFixed(1)} px`);
