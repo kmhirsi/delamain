@@ -1,7 +1,7 @@
 import { EFFORTS, TIERS, tierKey } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { capital, chip, glyph, money, pill, plogo } from './agents-marks.mjs';
-import { modelName, orb, tierBadge } from '../../shell/marks.mjs';
+import { modelName, orb, tierBadge, tierColour } from '../../shell/marks.mjs';
 
 const FIRST = 88;
 const RISE = 9;
@@ -61,7 +61,12 @@ function stepEl(step, { provider, models }) {
   const tip = `${name} ${step.effort} on ${provider.displayName}: rung ${step.rung} of 9, ${step.modelId}`;
   return h(
     'div',
-    { class: step.off ? 'step off' : 'step', style: `--m:var(--${step.tier})`, title: tip, 'data-rung': step.rung },
+    {
+      class: step.off ? 'step off' : 'step',
+      style: `--m:${tierColour(step.tier)}`,
+      title: tip,
+      'data-rung': step.rung,
+    },
     h('span', { class: 'flag' }, ...flag),
     h(
       'div',
@@ -98,7 +103,7 @@ function rateRow(stat, tier) {
     return row(muted('Round pass rate'), muted('no rounds in the last 30 days', 'cut'));
   }
   const rate = share(stat.passed, stat.rounds);
-  const bar = h('div', { class: 'progress grow', style: `--used:${rate}%;--fill:var(--${tier})` }, h('i'));
+  const bar = h('div', { class: 'progress grow', style: `--used:${rate}%;--fill:${tierColour(tier)}` }, h('i'));
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', `Round pass rate ${rate}%`);
   return row(
