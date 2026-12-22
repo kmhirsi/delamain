@@ -1,4 +1,4 @@
-import { h, s } from '../../shell/dom.mjs';
+import { h, icon, menuOf, s } from '../../shell/dom.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { glideCamera, zoomAt } from '../codebase/codebase-camera.mjs';
 import {
@@ -25,7 +25,6 @@ import {
   hideKey,
   plural,
   redoneOf,
-  runningLine,
   short,
   staleOf,
   staleRanked,
@@ -43,11 +42,14 @@ import {
   variantsKey,
   variantsWords,
 } from './design-variants.mjs';
+import { runningOf, stripOf } from './design-strip.mjs';
+import { boxHead, closeMenus, foldEl, foldOf, kitRow, segOf } from '../../shell/canvas-kit.mjs';
 import { petAsk } from '../../shell/pet.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { divergeLine, divergeSeed, divergeWords, divergencesOf, planHref } from './design-diverge.mjs';
 import { walkFailed, walkNotes } from './design-walk.mjs';
 import { captureBox, paintCapture } from './design-run.mjs';
+import { switchRow } from '../feature/delegate.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 
@@ -58,6 +60,20 @@ const WHEEL = 0.0015;
 const MOST = 2.5;
 const SLIP = 4;
 const FAR = 0.5;
+const ROOM = { whole: 110, path: 90, step: 200, place: 110 };
+const EDGE = 16;
+const LABEL = 20;
+const NARROW = 900;
+const ZOOM_BY = 1.4;
+const CATEGORY_ICONS = {
+  build: 'package',
+  run: 'steer',
+  answer: 'question',
+  read: 'clock',
+  repo: 'folder',
+  around: 'compass',
+};
+const TARGET_ICONS = { desktop: 'browser', 'web-pc': 'desktop', 'web-mobile': 'phone', mobile: 'phone' };
 
 const view = {
   root: null,
@@ -76,6 +92,10 @@ const view = {
   ways: new Map(),
   status: null,
   redraw: null,
+  marked: false,
+  more: false,
+  running: false,
+  part: 'for',
 };
 let timer = null;
 let turns = 0;
@@ -137,58 +157,28 @@ function ageLine(state) {
   const mode = freshMode(state);
   const fresh = state.freshness;
   if (mode === 'running') {
-    const total = view.map?.stories.length ?? 0;
-    const { what, how } = runningLine(state.capture, total);
+    const { what, how } = runningOf(state.capture, view.map?.stories.length ?? 0);
     return h(
       'span',
       { class: 'dz-age', 'data-state': 'running' },
       h('i', { class: 'spinner', 'aria-hidden': 'true' }),
-      h('span', {}, what, how ? h('span', { class: 'dz-sub' }, ` ${how}`) : null),
+      h('span', {}, h('b', {}, what), how ? h('span', { class: 'dz-sub' }, ` ${how}`) : null),
     );
   }
   if (mode === 'none') {
     return h('span', { class: 'dz-note' }, state.at ? `Captured ${new Date(state.at).toLocaleString()}.` : '');
   }
-  const when = fresh?.stamp?.at ?? state.at;
-  const captured = ['Captured ', agoOf(when)];
-  if (mode === 'unknown') {
-    return h(
-      'span',
-      { class: 'dz-age', 'data-state': 'unknown' },
-      stateMark('needs', 'Age unknown'),
-      h(
-        'span',
-        {},
-        ...captured,
-        fresh?.stamp ? [' at ', h('code', {}, short(fresh.stamp.commit))] : [],
-        ' · age unknown',
-      ),
-    );
-  }
-  const at = [' at ', h('code', {}, short(fresh.stamp.commit))];
-  if (mode === 'fresh') {
-    return h(
-      'span',
-      { class: 'dz-age', 'data-state': 'fresh' },
-      stateMark('done', 'Up to date'),
-      h('span', {}, ...captured, ...at, ' · up to date'),
-    );
-  }
-  const stale = staleOf(fresh);
-  const mark = h(
-    'a',
-    { href: '#', 'data-act': 'mark-stale', title: 'Show them on the map' },
-    `${plural(stale.length, 'place')} changed`,
-  );
-  mark.addEventListener('click', (e) => {
-    e.preventDefault();
-    glideTo(cameraOn(stale.map((one) => one.id)));
-  });
+  const at = fresh?.stamp ? [' at ', h('code', {}, short(fresh.stamp.commit))] : [];
+  const [mark, title, words] = {
+    unknown: ['needs', 'Age unknown', 'age unknown'],
+    fresh: ['done', 'Up to date', 'up to date'],
+    stale: ['needs', 'Changed since', `${plural(fresh?.commitsSince ?? 0, 'commit')} since`],
+  }[mode];
   return h(
     'span',
-    { class: 'dz-age', 'data-state': 'stale' },
-    stateMark('needs', 'Changed since'),
-    h('span', {}, ...captured, ...at, ` · ${plural(fresh.commitsSince, 'commit')} since, `, mark),
+    { class: 'dz-age', 'data-state': mode },
+    stateMark(mark, title),
+    h('span', {}, `Captured ${agoOf(fresh?.stamp?.at ?? state.at)}`, ...at, ` · ${words}`),
   );
 }
 
@@ -212,8 +202,14 @@ function runBar(state, redraw) {
   return [note, start];
 }
 
-const HIDDEN = 'webui.design.fresh-hidden';
-const hiddenFor = () => globalThis.localStorage?.getItem(HIDDEN) ?? null;
+const HIDDEN = {
+  fresh: 'webui.design.fresh-hidden',
+  variants: 'webui.design.variants-hidden',
+  diverged: 'webui.design.diverge-hidden',
+  walk: 'webui.design.walk-hidden',
+  run: 'webui.design.run-hidden',
+};
+const hiddenAs = (name, key) => globalThis.localStorage?.getItem(HIDDEN[name]) === key;
 
 function runFrom(el, stories, redraw) {
   el.addEventListener('click', async () => {
@@ -229,69 +225,6 @@ function runFrom(el, stories, redraw) {
   return el;
 }
 
-function banner(state, redraw) {
-  const mode = freshMode(state);
-  const fresh = state.freshness;
-  if ((mode !== 'stale' && mode !== 'unknown') || hiddenFor() === hideKey(fresh)) {
-    return null;
-  }
-  const close = h(
-    'button',
-    { type: 'button', class: 'dz-x', 'aria-label': 'Hide until the next commit', title: 'Hide until the next commit' },
-    '×',
-  );
-  let text;
-  let acts;
-  if (mode === 'stale') {
-    const words = staleWords(fresh, nameOf, kindOf);
-    const ids = staleOf(fresh).map((one) => one.id);
-    const showAll = h('button', { type: 'button', 'data-act': 'show-stale' }, `Show the ${words.count}`);
-    showAll.addEventListener('click', () => glideTo(cameraOn(ids)));
-    text = [
-      h('b', {}, 'This map may be out of date.'),
-      ` ${words.commits} landed since it was captured at `,
-      h('code', {}, words.at),
-      `, and ${words.count} of its places changed: ${words.names}.`,
-      h(
-        'p',
-        {},
-        `Their shots show the app as it was on ${words.day}. Capture the screens again to update them (a few minutes).`,
-      ),
-    ];
-    const again = h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Capture the screens');
-    acts = [showAll, runFrom(again, fresh.stale, redraw)];
-  } else {
-    text = [
-      h('b', {}, 'This map may be out of date.'),
-      fresh?.stamp
-        ? [' It was captured at ', h('code', {}, short(fresh.stamp.commit)), ', a commit git cannot read here,']
-        : ' It was captured before captures were stamped,',
-      ' so the Design view cannot tell which places changed since.',
-      h('p', {}, 'Capture the screens once to update every story (a few minutes).'),
-    ];
-    acts = [
-      runFrom(
-        h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, 'Capture the screens'),
-        [],
-        redraw,
-      ),
-    ];
-  }
-  const el = h(
-    'div',
-    { class: 'banner dz-banner', role: 'status', 'data-state': mode },
-    h('div', { class: 'dz-text' }, ...text.flat()),
-    h('div', { class: 'dz-acts' }, ...acts, close),
-  );
-  close.addEventListener('click', () => {
-    globalThis.localStorage?.setItem(HIDDEN, hideKey(fresh));
-    el.remove();
-  });
-  return el;
-}
-
-const VARIANTS_HIDDEN = 'webui.design.variants-hidden';
-
 function askButton(gaps, label) {
   const el = h(
     'button',
@@ -302,32 +235,79 @@ function askButton(gaps, label) {
   return el;
 }
 
-function variantsBanner(state, redraw) {
-  const words = variantsWords(state);
-  if (state.running || (words.count === 0 && words.asked === 0)) {
-    return null;
-  }
-  const key = variantsKey(state);
-  if (globalThis.localStorage?.getItem(VARIANTS_HIDDEN) === key) {
-    return null;
-  }
-  const close = h(
-    'button',
-    {
-      type: 'button',
-      class: 'dz-x',
-      'aria-label': 'Hide until the next capture',
-      title: 'Hide until the next capture',
-    },
-    '×',
+const partOf = (kind, ...text) => h('section', { class: 'dz-part', 'data-part': kind }, ...text.flat().filter(Boolean));
+
+const linesOf = (lines, more) => [
+  ...lines.map((one) => h('p', {}, h('b', {}, `${one.name}: `), one.line)),
+  more > 0 ? h('p', { class: 'dz-note' }, `and ${more} more`) : null,
+];
+
+function changedList(fresh) {
+  return h(
+    'ul',
+    { class: 'dz-fresh-list' },
+    ...staleRanked(fresh, kindOf).map((one) =>
+      h(
+        'li',
+        {},
+        h('a', { href: hashOf({ ...view.shown, story: null, place: one.id }, view.map) }, nameOf(one.id)),
+        h('small', {}, `${plural(one.commits, 'commit')} · ${plural(one.files.length, 'file')}`),
+      ),
+    ),
   );
-  const text = [
+}
+
+function agePart(state) {
+  const mode = freshMode(state);
+  const fresh = state.freshness;
+  if ((mode !== 'stale' && mode !== 'unknown') || hiddenAs('fresh', hideKey(fresh))) {
+    return null;
+  }
+  const title = h('b', {}, 'This map may be out of date.');
+  if (mode === 'unknown') {
+    return partOf(
+      'age',
+      title,
+      fresh?.stamp
+        ? [' It was captured at ', h('code', {}, short(fresh.stamp.commit)), ', a commit git cannot read here,']
+        : ' It was captured before captures were stamped,',
+      ' so the Design view cannot tell which places changed since.',
+      h('p', {}, 'Capture the screens once to update every story (a few minutes).'),
+    );
+  }
+  const words = staleWords(fresh, nameOf, kindOf);
+  return partOf(
+    'age',
+    title,
+    ` ${words.commits} landed since it was captured at `,
+    h('code', {}, words.at),
+    `, and ${words.count} of its places changed.`,
+    h(
+      'p',
+      {},
+      `Their shots show the app as it was on ${words.day}. Capture the screens again to update them (a few minutes).`,
+    ),
+    changedList(fresh),
+  );
+}
+
+function variantsPart(state, redraw) {
+  const words = variantsWords(state);
+  if ((words.count === 0 && words.asked === 0) || hiddenAs('variants', variantsKey(state))) {
+    return null;
+  }
+  const again = h(
+    'button',
+    { type: 'button', 'data-act': 'recapture-variants' },
+    `Re-capture the ${plural(words.count, 'story', 'stories')}`,
+  );
+  return partOf(
+    'variants',
     h('b', {}, words.title),
     words.count > 0
       ? [
           ' The four variants of a story should be captured together; these were not, so the map shows other paths in them.',
-          ...words.lines.map((one) => h('p', {}, h('b', {}, `${one.name}: `), one.line)),
-          words.more > 0 ? h('p', { class: 'dz-note' }, `and ${words.more} more`) : null,
+          ...linesOf(words.lines, words.more),
         ]
       : null,
     words.asked > 0
@@ -337,101 +317,54 @@ function variantsBanner(state, redraw) {
             { class: 'dz-note' },
             words.count > 0
               ? 'These need a change of the story or the app; capturing again will not fix them:'
-              : ' Capturing again does not fix this: the story or the app needs a change.',
+              : 'Capturing again does not fix this: the story or the app needs a change.',
           ),
-          ...words.asks.map((one) => h('p', {}, h('b', {}, `${one.name}: `), one.line)),
-          words.askMore > 0 ? h('p', { class: 'dz-note' }, `and ${words.askMore} more`) : null,
+          ...linesOf(words.asks, words.askMore),
         ]
       : null,
-  ];
-  const acts = [];
-  if (words.count > 0) {
-    const again = h(
-      'button',
-      { type: 'button', class: 'primary', 'data-act': 'recapture-variants' },
-      `Re-capture the ${plural(words.count, 'story', 'stories')}`,
-    );
-    acts.push(runFrom(again, redoOf(state), redraw));
-  }
-  if (words.asked > 0) {
-    acts.push(askButton(askedOf(state), 'Ask Delamain to fix them'));
-  }
-  const el = h(
-    'div',
-    { class: 'banner dz-banner dz-variants', role: 'status', 'data-state': 'variants' },
-    h('div', { class: 'dz-text' }, ...text.flat().filter(Boolean)),
-    h('div', { class: 'dz-acts' }, ...acts, close),
+    h(
+      'div',
+      { class: 'dz-acts' },
+      words.count > 0 ? runFrom(again, redoOf(state), redraw) : null,
+      words.asked > 0 ? askButton(askedOf(state), 'Ask Delamain to fix them') : null,
+    ),
   );
-  close.addEventListener('click', () => {
-    globalThis.localStorage?.setItem(VARIANTS_HIDDEN, key);
-    el.remove();
-  });
-  return el;
 }
-
-const DIVERGE_HIDDEN = 'webui.design.diverge-hidden';
 
 const divergeKey = (found) => `${view.variant?.target}|${found.map((one) => one.key).join(',')}`;
 
 const firstName = () => view.data.kinds.find((kind) => kind.target)?.name ?? 'the first screen';
 
-function divergeBanner() {
-  const found = divergencesOf(view.map);
-  if (found.length === 0 || globalThis.localStorage?.getItem(DIVERGE_HIDDEN) === divergeKey(found)) {
+const planLink = (found, kind = 'button') =>
+  h(
+    'a',
+    {
+      class: kind,
+      href: planHref(divergeSeed(found, { target: targetName(), first: firstName() })),
+      'data-act': 'plan-diverged',
+      title: 'Open a new feature with this written as the idea. Nothing is created until you send it.',
+    },
+    `Plan the fix of ${plural(found.length, 'thing')}`,
+  );
+
+function divergePart(found) {
+  if (found.length === 0 || hiddenAs('diverged', divergeKey(found))) {
     return null;
   }
   const words = divergeWords(found, targetName());
-  const seed = divergeSeed(found, { target: targetName(), first: firstName() });
-  const close = h(
-    'button',
-    {
-      type: 'button',
-      class: 'dz-x',
-      'aria-label': 'Hide until the next capture',
-      title: 'Hide until the next capture',
-    },
-    '×',
+  return partOf(
+    'diverged',
+    h('b', {}, words.title),
+    ' The walk could not press these on this screen. This is a difference in the app, not a capture to run again.',
+    ...linesOf(words.lines, words.more),
+    h('div', { class: 'dz-acts' }, planLink(found)),
   );
-  const el = h(
-    'div',
-    { class: 'banner dz-banner dz-variants', role: 'status', 'data-state': 'diverged', 'data-banner': 'diverged' },
-    h(
-      'div',
-      { class: 'dz-text' },
-      h('b', {}, words.title),
-      ' The walk could not press these on this screen. This is a difference in the app, not a capture to run again.',
-      ...words.lines.map((one) => h('p', {}, h('b', {}, `${one.name}: `), one.line)),
-      words.more > 0 ? h('p', { class: 'dz-note' }, `and ${words.more} more`) : null,
-    ),
-    h(
-      'div',
-      { class: 'dz-acts' },
-      h(
-        'a',
-        {
-          class: 'button primary',
-          href: planHref(seed),
-          'data-act': 'plan-diverged',
-          title: 'Open a new feature with this written as the idea. Nothing is created until you send it.',
-        },
-        `Plan the fix of ${plural(found.length, 'thing')}`,
-      ),
-      close,
-    ),
-  );
-  close.addEventListener('click', () => {
-    globalThis.localStorage?.setItem(DIVERGE_HIDDEN, divergeKey(found));
-    el.remove();
-  });
-  return el;
 }
 
-const WALK_HIDDEN = 'webui.design.walk-hidden';
-
-function walkBanner(found) {
+function walkSaid(found) {
   const failed = walkFailed(found);
   const notes = failed ? [] : walkNotes(found);
-  if ((!failed && notes.length === 0) || globalThis.localStorage?.getItem(WALK_HIDDEN) === found.at) {
+  if ((!failed && notes.length === 0) || hiddenAs('walk', found.at)) {
     return null;
   }
   const tone = failed ? failed.tone : ['red', 'amber', 'blue'].find((one) => notes.some((note) => note.tone === one));
@@ -441,22 +374,147 @@ function walkBanner(found) {
         h('b', {}, `The walk of the app found ${plural(notes.length, 'thing')} to know.`),
         ...notes.map((note) => h('p', { 'data-tone': note.tone }, h('b', {}, note.title), ` ${note.text}`)),
       ];
-  const close = h(
-    'button',
-    { type: 'button', class: 'dz-x', 'aria-label': 'Hide until the next walk', title: 'Hide until the next walk' },
-    '×',
-  );
-  const el = h(
-    'div',
-    { class: 'banner dz-banner dz-walk', role: failed ? 'alert' : 'status', 'data-tone': tone },
-    h('div', { class: 'dz-text' }, ...text),
-    h('div', { class: 'dz-acts' }, close),
-  );
-  close.addEventListener('click', () => {
-    globalThis.localStorage?.setItem(WALK_HIDDEN, found.at);
-    el.remove();
-  });
+  return { failed: failed?.title ?? null, notes: notes.length, tone, text };
+}
+
+function walkBanner(found) {
+  const said = walkSaid(found);
+  return said
+    ? h(
+        'div',
+        { class: 'banner dz-walk', role: said.failed ? 'alert' : 'status', 'data-tone': said.tone },
+        h('div', { class: 'dz-text' }, ...said.text),
+      )
+    : null;
+}
+
+function toggleOf(label, on, act) {
+  const el = h('button', { type: 'button', 'aria-expanded': String(on) }, label);
+  el.addEventListener('click', act);
   return el;
+}
+
+const repaint = () => freshen(view.status, view.redraw, true);
+
+function showRun(on) {
+  view.running = on;
+  repaint();
+}
+
+const keep = (name, key) => globalThis.localStorage?.setItem(HIDDEN[name], key);
+
+function hideStrip(state, found) {
+  keep('fresh', hideKey(state.freshness));
+  keep('variants', variantsKey(state));
+  keep('diverged', divergeKey(found));
+  if (state.walk?.at) {
+    keep('walk', state.walk.at);
+  }
+  if (state.run?.status === 'failed') {
+    keep('run', state.run.startedAt);
+  }
+}
+
+function runningStrip(state) {
+  const { share } = runningOf(state.capture, view.map?.stories.length ?? 0);
+  return h(
+    'div',
+    { class: 'banner dz-strip', role: 'status', 'data-tone': 'blue', 'data-state': 'running' },
+    ageLine(state),
+    h(
+      'div',
+      { class: 'dz-acts' },
+      toggleOf('Details', view.running, () => showRun(!view.running)),
+    ),
+    h('span', { class: 'progress dz-strip-bar', style: `--used: ${(share * 100).toFixed(1)}%` }, h('i')),
+  );
+}
+
+function stripAct(act, state, found, redraw) {
+  if (act === 'plan') {
+    return planLink(found, 'button primary');
+  }
+  if (act === 'ask') {
+    return askButton(askedOf(state), 'Ask Delamain to fix them');
+  }
+  if (act !== 'capture' && act !== 'variants') {
+    return null;
+  }
+  const redo = redoOf(state);
+  const stories =
+    act === 'variants'
+      ? redo
+      : freshMode(state) === 'stale'
+        ? [...new Set([...(state.freshness.stale ?? []), ...redo])]
+        : [];
+  const words = act === 'variants' ? `Re-capture the ${plural(redo.length, 'story', 'stories')}` : 'Capture again';
+  return runFrom(
+    h('button', { type: 'button', class: 'primary', 'data-act': 'recapture' }, icon('camera'), words),
+    stories,
+    redraw,
+  );
+}
+
+function markStale(on) {
+  view.marked = on;
+  view.nodes.stage.toggleAttribute('data-marked', on);
+  if (on) {
+    glideTo(cameraOn(staleOf(view.status?.freshness).map((one) => one.id)));
+  }
+  repaint();
+}
+
+function warningStrip(state, redraw) {
+  const found = divergencesOf(view.map);
+  const age = agePart(state);
+  const variants = variantsPart(state, redraw);
+  const diverged = divergePart(found);
+  const walked = walkSaid(state.walk);
+  const words = variantsWords(state);
+  const failed = state.run?.status === 'failed' && !hiddenAs('run', state.run.startedAt);
+  const strip = failed
+    ? { tone: 'red', title: 'The capture stopped', text: state.run.error ?? 'It did not finish.', act: 'capture' }
+    : stripOf({
+        mode: age ? freshMode(state) : 'fresh',
+        fresh: state.freshness,
+        total: view.map.places.length,
+        apart: variants ? words.count : 0,
+        asked: variants ? words.asked : 0,
+        diverged: diverged ? found.length : 0,
+        target: targetName(),
+        walk: walked,
+      });
+  if (!strip) {
+    return [];
+  }
+  const close = button(icon('close'), 'Hide until something changes', () => {
+    hideStrip(state, found);
+    view.more = false;
+    repaint();
+  });
+  close.classList.add('kit-bare');
+  const details = failed
+    ? toggleOf('Details', view.running, () => showRun(!view.running))
+    : toggleOf('Details', view.more, () => {
+        view.more = !view.more;
+        repaint();
+      });
+  const marks =
+    age && freshMode(state) === 'stale' && !failed
+      ? toggleOf(view.marked ? 'Unmark them' : 'Show them', view.marked, () => markStale(!view.marked))
+      : null;
+  const line = h(
+    'div',
+    { class: 'banner dz-strip', role: strip.tone === 'red' ? 'alert' : 'status', 'data-tone': strip.tone },
+    icon('need'),
+    h('span', { class: 'dz-said' }, h('b', {}, `${strip.title}: `), strip.text),
+    h('div', { class: 'dz-acts' }, details, marks, stripAct(strip.act, state, found, redraw), close),
+  );
+  if (!view.more || failed) {
+    return [line];
+  }
+  const parts = [age, variants, diverged, walked ? partOf('walk', walked.text) : null];
+  return [line, h('div', { class: 'dz-more' }, ...parts.filter(Boolean))];
 }
 
 function staleMarks(state) {
@@ -494,28 +552,26 @@ function freshen(state, redraw, moved) {
     state.freshness,
     state.capture,
     state.running,
-    hiddenFor(),
+    state.run?.status,
     state.walk,
     variantsKey(state),
-    globalThis.localStorage?.getItem(VARIANTS_HIDDEN),
     divergeKey(divergencesOf(view.map)),
-    globalThis.localStorage?.getItem(DIVERGE_HIDDEN),
+    Object.values(HIDDEN).map((name) => globalThis.localStorage?.getItem(name)),
+    view.more,
+    view.marked,
+    view.running,
   ]);
   if (nodes.fresh === key) {
     return;
   }
   const first = nodes.fresh === undefined;
   nodes.fresh = key;
-  nodes.stage.querySelector('.dz-banners')?.remove();
-  const shown = [banner(state, redraw), variantsBanner(state, redraw), divergeBanner(), walkBanner(state.walk)].filter(
-    Boolean,
-  );
-  if (shown.length > 0) {
-    nodes.stage.append(h('div', { class: 'dz-banners' }, ...shown));
-  }
+  nodes.strip.replaceChildren(...(state.running ? [runningStrip(state)] : warningStrip(state, redraw)));
+  nodes.run.hidden = !view.running;
   staleMarks(state);
   if (!moved && !first) {
     drawSide(view.shown);
+    drawRail(view.shown);
   }
 }
 
@@ -532,14 +588,8 @@ function emptyPage(el, state, redraw) {
   el.replaceChildren(
     h(
       'section',
-      { class: 'design' },
-      h(
-        'header',
-        { class: 'dz-head' },
-        h('h1', {}, 'Design'),
-        h('span', { class: 'dz-fill' }),
-        ...runBar(state, redraw),
-      ),
+      { class: 'design kit' },
+      h('header', { class: 'dz-head' }, h('h1', {}, 'UX'), h('span', { class: 'dz-fill' }), ...runBar(state, redraw)),
       captureBox(),
       walkBanner(state.walk) ?? text,
     ),
@@ -557,6 +607,7 @@ function place(camera) {
   const { world, stage } = view.nodes;
   world.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
   world.style.setProperty('--dz-grow', String(Math.min(3, Math.max(1, 0.8 / camera.scale))));
+  world.style.setProperty('--dz-inv', String(1 / camera.scale));
   world.style.setProperty('--dz-thin', String(Math.min(4, 1 / camera.scale)));
   stage.toggleAttribute('data-far', camera.scale < FAR);
 }
@@ -585,13 +636,37 @@ function glideTo(to, fitted = false) {
   requestAnimationFrame(tick);
 }
 
-function cameraOn(ids) {
-  const all = [...view.layout.places.keys()];
-  const rect = rectOf(view.layout, ids.length > 0 ? ids : all) ?? rectOf(view.layout, all);
-  return rect ? frameCamera(rect, viewport()) : { x: 0, y: 0, scale: 1 };
+function framed(rect, options) {
+  const { width, height } = viewport();
+  const { side, dock } = view.nodes;
+  const wide = width >= NARROW;
+  const left = wide && !side.hidden ? side.offsetWidth + EDGE : 0;
+  const sheets = [dock, ...(wide ? [] : [side])].filter((one) => !one.hidden);
+  const under = sheets.reduce((sum, one) => sum + one.offsetHeight + EDGE, LABEL);
+  const camera = frameCamera(rect, { width: width - left, height: height - under }, options);
+  return { ...camera, x: camera.x + left, y: camera.y + LABEL };
 }
 
-const fitAll = () => glideTo(cameraOn([]), true);
+function cameraOn(ids, room = ROOM.whole) {
+  const all = [...view.layout.places.keys()];
+  const rect = rectOf(view.layout, ids.length > 0 ? ids : all) ?? rectOf(view.layout, all);
+  return rect ? framed(rect, { room }) : { x: 0, y: 0, scale: 1 };
+}
+
+function home() {
+  const story = view.map.stories.find((one) => one.id === view.shown?.story);
+  return story ? cameraOn(pathPlaces(story, view.map), ROOM.path) : cameraOn([]);
+}
+
+function zoom(by) {
+  const { width, height } = viewport();
+  const next = zoomAt(view.camera, { x: width / 2, y: height / 2 }, by);
+  if (next.scale <= MOST) {
+    glideTo(next);
+  }
+}
+
+const fitAll = () => glideTo(home(), true);
 
 function listen(stage) {
   stage.addEventListener(
@@ -609,6 +684,17 @@ function listen(stage) {
     },
     { passive: false },
   );
+  let near = null;
+  stage.addEventListener('pointerover', (e) => {
+    const id = e.target.closest('.dz-place')?.dataset.id ?? null;
+    if (id === near) {
+      return;
+    }
+    near = id;
+    for (const { key, from: start, to } of view.map.edges) {
+      view.nodes.ways.get(key).group.toggleAttribute('data-near', id !== null && (start === id || to === id));
+    }
+  });
   let from = null;
   let press = null;
   stage.addEventListener('pointerdown', (e) => {
@@ -660,7 +746,7 @@ function listen(stage) {
   new ResizeObserver(() => {
     if (view.fitted && view.root?.isConnected && view.camera) {
       glides += 1;
-      place(cameraOn([]));
+      place(home());
     }
   }).observe(stage);
 }
@@ -760,18 +846,7 @@ function gapBox(gap) {
 
 const targetName = () => view.data.kinds.find((kind) => kind.id === view.variant.target)?.name ?? view.variant.target;
 
-const walkedOf = (one) => `${one.controls - one.gaps.length} of ${one.controls} controls walked`;
-
 function placeCard(one, rect, map) {
-  const shown = one.features.filter((feature) => feature.at).length;
-  const out = map.edges.filter((edge) => edge.from === one.id && !edge.shell).length;
-  const facts = one.absent
-    ? [`Not reached on ${targetName()}`]
-    : [
-        one.features.length > 0 ? `${shown} of ${one.features.length} features shown` : null,
-        one.controls > 0 ? walkedOf(one) : null,
-        out > 0 ? `${out} ${out === 1 ? 'way' : 'ways'} out` : null,
-      ].filter(Boolean);
   return h(
     'figure',
     {
@@ -797,8 +872,7 @@ function placeCard(one, rect, map) {
       { class: 'dz-bubble' },
       h('span', { class: 'dz-nums' }),
       h('b', {}, one.name),
-      h('em', {}, one.kind),
-      h('small', {}, facts.join(' · ')),
+      one.absent ? h('small', {}, `Not reached on ${targetName()}`) : null,
       h('span', { class: 'dz-chips' }),
     ),
   );
@@ -859,7 +933,7 @@ function speedSide(one, focus) {
   const load = loadOf({ load: focus.load }, view.perf);
   const mine = view.speed.get(one.id);
   if (!load || !mine || (!mine.ready && !mine.paint && mine.problems.length === 0 && mine.pressed === 0)) {
-    return [];
+    return { count: 0, rows: [] };
   }
   const slow = mine.problems.reduce((sum, p) => sum + p.count, 0);
   const said = [
@@ -872,11 +946,10 @@ function speedSide(one, focus) {
       ? `${slow} ${slow === 1 ? 'press does' : 'presses do'} not answer at once: no change on screen until the reply, or a late one.`
       : null,
   ].filter(Boolean);
-  return [
-    h('h3', {}, `Speed on ${titled(load)}`, mine.pressed > 0 ? h('small', {}, `${mine.pressed} pressed`) : null),
-    h('p', { class: 'dz-note' }, said.join(' ')),
-    mine.problems.length > 0 ? h('ul', {}, ...pressRows(mine.problems)) : null,
-  ];
+  return {
+    count: slow > 0 ? `${slow} slow` : mine.ready ? `${mine.ready.ms} ms` : 'at once',
+    rows: [h('p', { class: 'dz-note' }, `On ${titled(load)}: ${said.join(' ')}`), ...listOf(pressRows(mine.problems))],
+  };
 }
 
 function speedWhole(focus) {
@@ -966,12 +1039,50 @@ function build(el, map) {
   const head = h('header', { class: 'dz-head' });
   const find = h('input', {
     type: 'search',
-    class: 'dz-find',
+    class: 'kit-find',
     placeholder: 'Find a story, a place or an action',
     'aria-label': 'Find a story, a place or an action',
   });
-  const list = h('div', { class: 'dz-list' });
-  const side = h('aside', { class: 'dz-side', 'aria-label': 'What is singled out' });
+  const list = h('div', { class: 'kit-list' });
+  const lacks = h('p', { class: 'dz-lacks' });
+  const picked = h('span', { class: 'kit-picked' });
+  const pickMenu = menuOf(
+    { kind: 'kit-pick', name: 'dz-menu', title: 'Pick a story' },
+    [icon('stories'), picked],
+    find,
+    lacks,
+    list,
+  );
+  pickMenu.dataset.align = 'start';
+  const side = h('aside', { class: 'dz-side kit-float', 'aria-label': 'What is singled out' });
+  const shut = button(icon('close'), 'Close', () => showRun(false));
+  shut.classList.add('kit-bare');
+  const runBox = h('aside', { class: 'dz-running kit-float', 'aria-label': 'The capture' }, shut, captureBox());
+  const dock = h('div', { class: 'dz-dock kit-float', role: 'group', 'aria-label': 'Walk the story' });
+  const strip = h('div', { class: 'dz-strips' });
+  const layers = menuOf({ kind: 'kit-icon', name: 'dz-menu', title: 'What the map shows' }, [icon('layers')]);
+  const capture = menuOf({ kind: 'kit-icon', name: 'dz-menu', title: 'Capture' }, [icon('camera')]);
+  const variants = h('span', { class: 'dz-variant' });
+  const tools = h(
+    'div',
+    { class: 'seg kit-tools', role: 'group', 'aria-label': 'Zoom' },
+    button(icon('less'), 'Zoom out', () => zoom(1 / ZOOM_BY)),
+    button(icon('more'), 'Zoom in', () => zoom(ZOOM_BY)),
+    button(icon('fit'), 'Fit (0)', fitAll),
+  );
+  const report = h(
+    'a',
+    {
+      class: 'button kit-square',
+      href: REPORT,
+      target: '_blank',
+      rel: 'noopener',
+      title: 'Coverage report',
+      'aria-label': 'Coverage report',
+    },
+    icon('report'),
+  );
+  head.append(h('h1', {}, 'UX'), pickMenu, h('span', { class: 'dz-fill' }), variants, layers, capture, report);
   const wires = s(
     'svg',
     { class: 'dz-wires', width: '1', height: '1', 'aria-hidden': 'true' },
@@ -1005,10 +1116,12 @@ function build(el, map) {
   const stage = h('div', { class: 'dz-stage' }, world);
   const root = h(
     'section',
-    { class: 'design' },
+    { class: 'design kit' },
     head,
-    h('div', { class: 'dz-body' }, h('aside', { class: 'dz-rail', 'aria-label': 'Stories' }, find, list), stage, side),
+    strip,
+    h('div', { class: 'dz-body' }, stage, side, runBox, dock, tools),
   );
+  closeMenus(root);
   el.replaceChildren(root);
   Object.assign(view, {
     root,
@@ -1016,7 +1129,27 @@ function build(el, map) {
     layout,
     camera: null,
     shown: null,
-    nodes: { head, find, list, side, stage, world, ways, cards },
+    nodes: {
+      head,
+      find,
+      list,
+      lacks,
+      picked,
+      pickMenu,
+      variants,
+      layers,
+      capture,
+      strip,
+      side,
+      run: runBox,
+      dock,
+      stage,
+      world,
+      ways,
+      cards,
+    },
+    marked: false,
+    more: false,
   });
   listen(stage);
   find.addEventListener('input', () => drawRail(view.shown));
@@ -1037,6 +1170,7 @@ function paint(focus) {
   nodes.stage.toggleAttribute('data-focus', lit.places.size > 0);
   nodes.stage.toggleAttribute('data-spots', focus.spots);
   nodes.stage.toggleAttribute('data-noshell', !focus.shell);
+  nodes.stage.toggleAttribute('data-timed', Boolean(focus.load));
   for (const [id, card] of nodes.cards) {
     card.toggleAttribute('data-lit', lit.places.has(id));
     card.toggleAttribute('data-at', lit.at === id);
@@ -1082,62 +1216,85 @@ function paint(focus) {
   }
 }
 
+const flagged = (story) => {
+  const { broken, diverged } = walkOf(story);
+  return broken > 0 || diverged > 0 || Boolean(gapOf(view.status, story.id));
+};
+
+function storyLink(story, focus) {
+  const { map, nodes } = view;
+  const { steps, walked, none, broken, diverged } = walkOf(story);
+  const gap = gapOf(view.status, story.id);
+  const lacks = [
+    broken > 0 ? ['failed', `${broken} not walked on ${targetName()}`] : null,
+    diverged > 0 ? ['diverged', `${diverged} not reachable on ${targetName()}`] : null,
+    story.none ? ['none', `Not on ${targetName()}: ${story.none}`] : null,
+    !story.none && none > 0 ? ['none', `${none} not on ${targetName()}`] : null,
+    gap
+      ? [
+          'variants',
+          gap.fix ? 'Variants captured apart' : 'Needs a change to be walked',
+          [gap.fix ? gapLine(gap) : null, gap.ask ? askLine(gap) : null].filter(Boolean).join(' · '),
+        ]
+      : null,
+  ].filter(Boolean);
+  const el = h(
+    'a',
+    {
+      class: 'dz-story',
+      href: hashOf({ ...focus, story: story.id, step: 0 }, map),
+      title: story.about,
+      'aria-current': String(story.id === focus.story),
+    },
+    h('span', {}, story.story),
+    h('small', { class: 'kit-count', title: 'Steps' }, walked === steps ? String(steps) : `${walked}/${steps}`),
+    ...lacks.map(([state, words, title]) => h('small', { 'data-state': state, title }, words)),
+  );
+  el.addEventListener('click', () => {
+    nodes.pickMenu.open = false;
+  });
+  return el;
+}
+
+function wholeLink(focus) {
+  const el = h(
+    'a',
+    {
+      class: 'kit-whole',
+      href: hashOf({ ...focus, story: null, place: null }, view.map),
+      'aria-current': String(!focus.story && !focus.place),
+    },
+    icon('structure'),
+    'Whole app',
+  );
+  el.addEventListener('click', () => {
+    view.nodes.pickMenu.open = false;
+  });
+  return el;
+}
+
 function drawRail(focus) {
   const { map, nodes } = view;
+  const asked = nodes.find.value.trim() !== '';
   const found = findStories(map, nodes.find.value);
+  const open = map.stories.find((one) => one.id === focus.story)?.category ?? null;
+  const shown = map.categories
+    .map((category) => ({ category, stories: found.filter((one) => one.category === category.id) }))
+    .filter(({ stories }) => stories.length > 0);
   nodes.list.replaceChildren(
-    ...map.categories.flatMap((category) => {
-      const stories = found.filter((story) => story.category === category.id);
-      if (stories.length === 0) {
-        return [];
-      }
-      return [
-        h('h2', { 'data-category': category.id }, category.name, h('small', {}, String(stories.length))),
-        ...stories.map((story) => {
-          const on = story.id === focus.story;
-          const places = new Set(story.steps.map((step) => step.place)).size;
-          const { steps, walked, none, broken, diverged } = walkOf(story);
-          const facts = [
-            walked === steps ? `${steps} steps` : `${walked} of ${steps} steps`,
-            `${places} ${places === 1 ? 'place' : 'places'}`,
-          ];
-          const lacks = [
-            broken > 0 ? h('small', { 'data-state': 'failed' }, `${broken} not walked on ${targetName()}`) : null,
-            diverged > 0
-              ? h('small', { 'data-state': 'diverged' }, `${diverged} not reachable on ${targetName()}`)
-              : null,
-            story.none
-              ? h('small', { 'data-state': 'none' }, `Not on ${targetName()}: ${story.none}`)
-              : none > 0
-                ? h('small', { 'data-state': 'none' }, `${none} not on ${targetName()}`)
-                : null,
-          ];
-          const gap = gapOf(view.status, story.id);
-          return h(
-            'a',
-            {
-              class: 'dz-story',
-              href: on ? hashOf({ ...focus, story: null }, map) : hashOf({ ...focus, story: story.id, step: 0 }, map),
-              title: story.about,
-              'aria-current': String(on),
-            },
-            story.story,
-            h('small', {}, facts.join(' · ')),
-            ...lacks,
-            gap
-              ? h(
-                  'small',
-                  {
-                    'data-state': 'variants',
-                    title: [gap.fix ? gapLine(gap) : null, gap.ask ? askLine(gap) : null].filter(Boolean).join(' · '),
-                  },
-                  gap.fix ? 'Variants captured apart' : 'Needs a change to be walked',
-                )
-              : null,
-          );
-        }),
-      ];
-    }),
+    ...(asked ? [] : [wholeLink(focus)]),
+    ...shown.map(({ category, stories }) =>
+      foldEl(
+        {
+          'data-category': category.id,
+          'data-flag': stories.some(flagged),
+          name: asked ? null : 'dz-category',
+          open: asked || category.id === open,
+        },
+        { mark: CATEGORY_ICONS[category.id] ?? 'stories', title: category.name, count: stories.length },
+        ...stories.map((one) => storyLink(one, focus)),
+      ),
+    ),
     ...(found.length === 0 ? [h('p', { class: 'dz-note' }, 'No story has these words.')] : []),
   );
 }
@@ -1148,168 +1305,179 @@ function button(label, name, act, disabled = false) {
   return el;
 }
 
-function drawHead(focus, state, redraw) {
-  const { map, nodes } = view;
-  const story = map.stories.find((one) => one.id === focus.story);
-  const shell = h('input', { type: 'checkbox', checked: focus.shell });
-  shell.addEventListener('change', () => go(hashOf({ ...focus, shell: shell.checked }, map)));
-  const spots = h('input', { type: 'checkbox', checked: focus.spots });
-  spots.addEventListener('change', () => go(hashOf({ ...focus, spots: spots.checked }, map)));
-  const pause = h('input', {
-    type: 'number',
-    class: 'dz-pause',
-    min: '0',
-    step: '100',
-    value: String(auto.pause),
-    'aria-label': 'Pause between two steps, in ms',
-    title: 'Pause between two steps, in ms',
-  });
-  pause.addEventListener('input', () => {
-    auto.pause = Math.max(0, Number(pause.value) || 0);
-  });
+const goWith = (change) => () => go(hashOf({ ...view.shown, ...change }, view.map));
+
+function targetSeg() {
   const { kinds, schemes, maps } = view.data;
-  const { target, scheme } = view.variant;
-  const first = kinds.find((kind) => kind.target)?.id;
-  const pickOf = (name, id, base) => () => go(hashOf({ ...focus, [name]: id === base ? null : id }, map));
   const behind = behindOf(view.status);
-  const seg = (label, name, on, act, disabled = false, late = 0) => {
-    const el = button(
-      label,
-      late > 0 ? `${name}. ${plural(late, 'story', 'stories')} captured earlier than the others` : name,
-      act,
-      disabled,
-    );
-    el.setAttribute('aria-pressed', String(on));
-    if (late > 0) {
-      el.setAttribute('data-gap', String(late));
-    }
-    return el;
-  };
-  const targets = h(
-    'span',
-    { class: 'seg', role: 'group', 'aria-label': 'Target' },
-    ...kinds.map((kind) => {
+  const mine = kinds.filter((kind) => kind.target);
+  return segOf(
+    'Target',
+    mine.map((kind) => {
       const captured = schemes.some((one) => maps[`${kind.id}-${one}`]);
-      const title = !kind.target
-        ? `${kind.name}: not a target of this app`
-        : captured
-          ? `The app on ${kind.name}`
-          : `${kind.name}: not captured yet`;
-      const late = schemes.reduce((sum, one) => Math.max(sum, behind.get(`${kind.id}-${one}`) ?? 0), 0);
-      return seg(
-        kind.name,
-        title,
-        kind.id === target,
-        pickOf('target', kind.id, first),
-        !kind.target || !captured,
-        late,
-      );
+      const mark = TARGET_ICONS[kind.id];
+      const alone = mark && mine.filter((one) => TARGET_ICONS[one.id] === mark).length === 1;
+      return {
+        mark,
+        words: alone ? null : kind.name,
+        name: captured ? `The app on ${kind.name}` : `${kind.name}: not captured yet`,
+        on: kind.id === view.variant.target,
+        act: goWith({ target: kind.id === mine[0].id ? null : kind.id }),
+        disabled: !captured,
+        late: Math.max(0, ...schemes.map((one) => behind.get(`${kind.id}-${one}`) ?? 0)),
+      };
     }),
   );
-  const colours = h(
-    'span',
-    { class: 'seg', role: 'group', 'aria-label': 'Colour scheme' },
-    ...schemes.map((one) =>
-      seg(
-        one[0].toUpperCase() + one.slice(1),
-        maps[`${target}-${one}`] ? `The ${one} scheme` : `The ${one} scheme: not captured yet`,
-        one === scheme,
-        pickOf('scheme', one, schemes[0]),
-        !maps[`${target}-${one}`],
-        behind.get(`${target}-${one}`) ?? 0,
+}
+
+function schemeSeg() {
+  const { schemes, maps } = view.data;
+  const { target, scheme } = view.variant;
+  const behind = behindOf(view.status);
+  const marks = { dark: 'moon', light: 'sun' };
+  return segOf(
+    'Colour scheme',
+    schemes.map((one) => {
+      const captured = Boolean(maps[`${target}-${one}`]);
+      return {
+        mark: marks[one],
+        words: marks[one] ? null : titled(one),
+        name: captured ? `The ${one} scheme` : `The ${one} scheme: not captured yet`,
+        on: one === scheme,
+        act: goWith({ scheme: one === schemes[0] ? null : one }),
+        disabled: !captured,
+        late: behind.get(`${target}-${one}`) ?? 0,
+      };
+    }),
+  );
+}
+
+function layerSwitch(mark, words, title, name) {
+  const row = switchRow(words, false, (on) => goWith({ [name]: on })(), title);
+  Object.assign(row.querySelector('input').dataset, { layer: name, item: `layer-${name}` });
+  row.classList.add('kit-row');
+  row.prepend(icon(mark));
+  return row;
+}
+
+function speedSeg(focus) {
+  const speeds = loadsOf(view.perf).have.map((id) => ({
+    words: titled(id),
+    name: `The speed of the app on the ${id} repo`,
+    on: id === focus.load,
+    act: goWith({ load: id }),
+  }));
+  const off = { words: 'Off', name: 'No speed on the map', on: !focus.load, act: goWith({ load: null }) };
+  return segOf('Speed', [off, ...speeds]);
+}
+
+function showLayers(focus) {
+  const { layers } = view.nodes;
+  const rows = layers.lastElementChild;
+  if (rows.childElementCount === 0) {
+    rows.append(
+      layerSwitch(
+        'browser',
+        'Bars of every view',
+        'The ways and the controls of the bars of every view: grey, the ways dashed',
+        'shell',
       ),
-    ),
-  );
-  const timed = loadsOf(view.perf);
-  const load = loadOf({ load: focus.load }, view.perf);
-  const loads = h(
-    'span',
-    { class: 'seg', role: 'group', 'aria-label': 'Load' },
-    ...timed.names.map((id) => {
-      const have = timed.have.includes(id);
-      const title = have
-        ? `The speed of the app on the ${id} repo`
-        : `${titled(id)}: not timed yet (npm run bench:webui -- --scene ${id})`;
-      return seg(titled(id), title, id === load, pickOf('load', id, timed.have[0]), !have);
-    }),
-  );
-  const broken = map.stories.reduce((sum, one) => sum + walkOf(one).broken, 0);
-  const firstBroken = map.stories.find((one) => walkOf(one).broken > 0);
-  const none = map.stories.reduce((sum, one) => sum + walkOf(one).none, 0);
+      layerSwitch(
+        'control',
+        'Control boxes',
+        'A box over each control: one a story presses, one of the shell (grey), one no story presses (dashed)',
+        'spots',
+      ),
+      kitRow('gauge', 'Speed', h('span', { class: 'dz-speeds' })),
+    );
+  }
+  for (const input of rows.querySelectorAll('[data-layer]')) {
+    input.checked = focus[input.dataset.layer];
+  }
+  const speeds = speedSeg(focus);
+  rows.lastElementChild.hidden = speeds === null;
+  rows.querySelector('.dz-speeds').replaceChildren(...(speeds ? [speeds] : []));
+  layers.toggleAttribute('data-on', focus.shell || focus.spots || Boolean(focus.load));
+}
+
+function captureRows(state, redraw) {
+  const [note, start] = runBar(state, redraw);
+  if (state.running) {
+    return [start];
+  }
+  const last = state.run
+    ? toggleOf('The last capture', view.running, () => {
+        view.nodes.capture.open = false;
+        showRun(true);
+      })
+    : null;
+  return [note, start, last].filter(Boolean);
+}
+
+function lacksOf(focus) {
+  const { map } = view;
+  const count = (name) => map.stories.reduce((sum, one) => sum + walkOf(one)[name], 0);
+  const broken = count('broken');
+  const none = count('none');
   const diverged = divergencesOf(map).length;
-  const lacks = [
-    map.absent?.places > 0 ? `${map.absent.places} ${map.absent.places === 1 ? 'place' : 'places'}` : null,
-    map.absent?.ways > 0 ? `${map.absent.ways} ${map.absent.ways === 1 ? 'way' : 'ways'}` : null,
+  const absent = [
+    map.absent?.places > 0 ? plural(map.absent.places, 'place') : null,
+    map.absent?.ways > 0 ? plural(map.absent.ways, 'way') : null,
   ].filter(Boolean);
-  const gaps = [
-    lacks.length > 0 ? `${lacks.join(' and ')} not reached on ${targetName()}` : null,
-    none > 0 ? `${none} ${none === 1 ? 'step' : 'steps'} not on ${targetName()}` : null,
+  const first = map.stories.find((one) => walkOf(one).broken > 0);
+  return [
+    absent.length > 0 ? `${absent.join(' and ')} not reached on ${targetName()}` : null,
+    none > 0 ? `${plural(none, 'step')} not on ${targetName()}` : null,
     diverged > 0 ? `${plural(diverged, 'thing')} ${targetName()} cannot do` : null,
     broken > 0
       ? h(
           'a',
           {
-            href: hashOf({ ...focus, story: firstBroken.id, step: 0 }, map),
+            href: hashOf({ ...focus, story: first.id, step: 0 }, map),
             title: 'Open the first story with steps not walked: why, and what to do about it',
           },
-          `${broken} ${broken === 1 ? 'step' : 'steps'} not walked`,
+          `${plural(broken, 'step')} not walked`,
         )
       : null,
   ].filter(Boolean);
-  const crumbs = story
-    ? [
-        h('a', { href: hashOf({ ...focus, story: null }, map) }, 'Whole app'),
-        h('span', { class: 'dz-note' }, '›'),
-        h('b', {}, story.story),
-        h('span', { class: 'dz-note' }, `${focus.step + 1} of ${story.steps.length}`),
-        button('←', 'Step back (Left)', () => walk(-1), !stepHash(focus, map, -1)),
-        button('→', 'Next step (Right)', () => walk(1), !stepHash(focus, map, 1)),
-        auto.on
-          ? button('Pause', 'Stop the walk', stopAuto)
-          : button('Play', 'Walk the story to its end, each step with its clip', () => void autoplay()),
-        h('label', { class: 'dz-shell' }, pause, 'ms'),
-        button('Whole path', 'Show the whole path', () => glideTo(cameraOn(pathPlaces(story, map)))),
-      ]
-    : [
-        h(
-          'span',
-          { class: 'dz-note' },
-          [
-            plural(map.places.length, 'place'),
-            plural(map.edges.length, 'way'),
-            plural(map.stories.length, 'story', 'stories'),
-          ].join(' · '),
-        ),
-        button('Fit', 'Fit (0)', fitAll),
-      ];
-  nodes.head.replaceChildren(
-    h('h1', {}, 'Design'),
-    targets,
-    colours,
-    loads,
-    ...crumbs,
-    ...(gaps.length > 0
-      ? [h('span', { class: 'dz-lacks' }, ...gaps.flatMap((one, n) => (n === 0 ? [one] : [' · ', one])))]
-      : []),
-    h(
-      'label',
-      { class: 'dz-shell', title: 'The ways and the controls of the bars of every view: grey, the ways dashed' },
-      shell,
-      'Shell',
-    ),
-    h(
-      'label',
-      {
-        class: 'dz-shell',
-        title: 'A box over each control: one a story presses, one of the shell (grey), one no story presses (dashed)',
-      },
-      spots,
-      'Controls',
-    ),
-    h('span', { class: 'dz-fill' }),
-    h('a', { class: 'dz-note', href: REPORT, target: '_blank', rel: 'noopener' }, 'Coverage report'),
-    ...runBar(state, redraw),
+}
+
+function drawDock(focus) {
+  const { map, nodes } = view;
+  const story = map.stories.find((one) => one.id === focus.story);
+  nodes.dock.hidden = !story;
+  if (!story) {
+    return;
+  }
+  const step = story.steps[focus.step];
+  const play = auto.on
+    ? button(icon('pause'), 'Stop the walk', stopAuto)
+    : button(icon('play'), 'Walk the story to its end, each step with its clip', () => void autoplay());
+  play.classList.add('dz-play');
+  const used = ((focus.step + 1) / story.steps.length) * 100;
+  nodes.dock.dataset.category = story.category;
+  nodes.dock.replaceChildren(
+    button(icon('back'), 'Step back (Left)', () => walk(-1), !stepHash(focus, map, -1)),
+    play,
+    button(icon('next'), 'Next step (Right)', () => walk(1), !stepHash(focus, map, 1)),
+    h('p', {}, h('b', {}, step.action), h('small', { title: step.caption }, step.caption)),
+    h('span', { class: 'dz-note' }, `${focus.step + 1} / ${story.steps.length}`),
+    h('span', { class: 'progress', style: `--used: ${used.toFixed(1)}%` }, h('i')),
   );
+}
+
+function drawHead(focus, state, redraw) {
+  const { map, nodes } = view;
+  const lacks = lacksOf(focus);
+  const story = map.stories.find((one) => one.id === focus.story);
+  nodes.picked.textContent = story?.story ?? (focus.place ? nameOf(focus.place) : 'Whole app');
+  nodes.pickMenu.toggleAttribute('data-lacks', lacks.length > 0 || map.stories.some(flagged));
+  nodes.lacks.replaceChildren(...lacks.flatMap((one, n) => (n === 0 ? [one] : [' · ', one])));
+  nodes.lacks.hidden = lacks.length === 0;
+  nodes.variants.replaceChildren(...[targetSeg(), schemeSeg()].filter(Boolean));
+  showLayers(focus);
+  nodes.capture.lastElementChild.replaceChildren(...captureRows(state, redraw));
+  drawDock(focus);
 }
 
 const section = (title, count, ...rows) =>
@@ -1402,6 +1570,10 @@ function divergeSide(story, step) {
   );
 }
 
+const wholeHref = (focus) => hashOf({ ...focus, story: null, place: null }, view.map);
+
+const listOf = (rows) => (rows.length > 0 ? [h('ul', {}, ...rows)] : []);
+
 function storySide(story, focus) {
   const { map } = view;
   const names = new Map(map.places.map((one) => [one.id, one.name]));
@@ -1415,29 +1587,30 @@ function storySide(story, focus) {
       : `Not walked on ${targetName()}: a step before it stopped the capture.`,
     diverged: `${targetName()} cannot do this: ${step.why}`,
   }[state];
-  return [
-    variantsSide(story),
-    h('h2', {}, `${focus.step + 1}. ${step.action}`),
-    h('p', { class: 'dz-note' }, `In ${names.get(step.place)}`),
+  const now = h(
+    'div',
+    { class: 'dz-now' },
     said
       ? h('p', { class: 'dz-state', 'data-state': state === 'unreached' && step.behind ? 'none' : state }, said)
       : null,
     state === 'diverged' ? divergeSide(story, step) : null,
-    step.shot ? h('img', { class: 'dz-shot', src: shotOf(step.shot), alt: step.caption }) : null,
-    h('p', {}, step.caption),
     step.here.length > 0 ? h('p', { class: 'dz-note' }, `With no change of place: ${step.here.join(', ')}`) : null,
     h(
-      'p',
-      {},
-      h(
-        'a',
-        { href: `/journeys/${story.base ?? story.id}/index.html#${step.id}`, target: '_blank', rel: 'noopener' },
-        'Open the frame, with its notes and its clip',
-      ),
+      'a',
+      { href: `/journeys/${story.base ?? story.id}/index.html#${step.id}`, target: '_blank', rel: 'noopener' },
+      'Open the frame and its notes',
     ),
-    ...section(
-      'The steps',
-      story.steps.length,
+  );
+  return [
+    boxHead(story.story, {
+      mark: CATEGORY_ICONS[story.category] ?? 'stories',
+      href: wholeHref(focus),
+      off: 'Whole app (Esc)',
+    }),
+    variantsSide(story),
+    h(
+      'ul',
+      { class: 'dz-steps' },
       ...story.steps.map((one, index) =>
         h(
           'li',
@@ -1448,11 +1621,13 @@ function storySide(story, focus) {
               class: 'dz-step',
               'data-state': one.state ?? 'walked',
               href: hashOf({ ...focus, step: index }, map),
+              title: `${one.action} (${names.get(one.place)})`,
               'aria-current': String(index === focus.step),
             },
             h('i', {}, String(index + 1)),
-            h('span', {}, one.action, h('small', {}, names.get(one.place))),
+            h('span', {}, one.action),
           ),
+          index === focus.step ? now : null,
         ),
       ),
     ),
@@ -1477,13 +1652,7 @@ function freshSide(one) {
   const more = mine.log.length - LOGGED;
   return h(
     'section',
-    { class: 'banner dz-fresh', 'data-state': redone ? 'running' : 'stale' },
-    h(
-      'h3',
-      {},
-      'Changed since capture',
-      h('small', {}, `${plural(mine.commits, 'commit')} · ${plural(mine.files.length, 'file')}`),
-    ),
+    { class: 'dz-fresh', 'data-state': redone ? 'running' : 'stale' },
     h(
       'p',
       {},
@@ -1529,32 +1698,7 @@ function freshSide(one) {
   );
 }
 
-function freshWhole(focus) {
-  const stale = staleRanked(view.status?.freshness, kindOf);
-  if (stale.length === 0) {
-    return [];
-  }
-  return [
-    h(
-      'h3',
-      { class: 'dz-fresh-head' },
-      'Changed since capture',
-      h('small', {}, `${stale.length} of ${view.map.places.length} places`),
-    ),
-    h(
-      'ul',
-      { class: 'dz-fresh-list' },
-      ...stale.map((one) =>
-        h(
-          'li',
-          { class: 'dz-slow', 'data-state': 'stale' },
-          h('a', { href: hashOf({ ...focus, place: one.id }, view.map) }, nameOf(one.id)),
-          h('small', {}, `${plural(one.commits, 'commit')} · ${plural(one.files.length, 'file')}`),
-        ),
-      ),
-    ),
-  ];
-}
+const plainRow = (words) => h('li', {}, words);
 
 function placeSide(one, focus) {
   const { map } = view;
@@ -1574,65 +1718,75 @@ function placeSide(one, focus) {
   const into = map.edges.filter((edge) => edge.to === one.id && (focus.shell || !edge.shell));
   const through = map.stories.filter((story) => story.steps.some((step) => step.place === one.id));
   const shown = one.features.filter((feature) => feature.at).length;
+  const old = staleOf(view.status?.freshness).find((each) => each.id === one.id);
+  const slow = speedSide(one, focus);
+  const gaps = [...new Set(one.gaps.filter((gap) => focus.shell || !gap.shell).map((gap) => gap.label))];
+  const storyRow = (story) => {
+    const step = story.steps.findIndex((each) => each.place === one.id);
+    const href = hashOf({ ...focus, story: story.id, step }, map);
+    return h('li', { 'data-category': story.category }, h('a', { href }, story.story));
+  };
+  const features = listOf(featureRows(one.features, focus));
   return [
-    h('h2', {}, one.name, h('span', { class: 'dz-tag' }, one.kind)),
-    one.shot ? h('img', { class: 'dz-shot', src: shotOf(one.shot), alt: '' }) : null,
-    freshSide(one),
-    ...speedSide(one, focus),
-    ...section('What it is for', `${shown} of ${one.features.length} shown`, ...featureRows(one.features, focus)),
-    ...section('What is done here', one.actions.length, ...one.actions.map((words) => h('li', {}, words))),
-    ...section(
-      'No story presses',
-      `${one.gaps.length} of ${one.controls} controls`,
-      ...[...new Set(one.gaps.filter((gap) => focus.shell || !gap.shell).map((gap) => gap.label))].map((words) =>
-        h('li', {}, words),
-      ),
+    boxHead(one.name, { tag: one.kind, href: wholeHref(focus), off: 'Whole app (Esc)' }),
+    old
+      ? foldOf(
+          view,
+          {
+            id: 'fresh',
+            mark: 'need',
+            title: 'Changed since capture',
+            count: plural(old.commits, 'commit'),
+            tone: 'amber',
+          },
+          freshSide(one),
+        )
+      : null,
+    foldOf(
+      view,
+      { id: 'for', mark: 'pass', title: 'What it is for', count: `${shown} of ${one.features.length}` },
+      ...features,
     ),
-    ...section('Ways out', out.length, ...out.map((edge) => way(edge, edge.to))),
-    ...section('Ways in', into.length, ...into.map((edge) => way(edge, edge.from))),
-    ...section(
-      'Stories through it',
-      through.length,
-      ...through.map((story) =>
-        h(
-          'li',
-          { 'data-category': story.category },
-          h(
-            'a',
-            {
-              href: hashOf(
-                { ...focus, story: story.id, step: story.steps.findIndex((step) => step.place === one.id) },
-                map,
-              ),
-            },
-            story.story,
-          ),
-        ),
-      ),
+    foldOf(
+      view,
+      { id: 'done', mark: 'steer', title: 'What is done here', count: one.actions.length },
+      ...listOf(one.actions.map(plainRow)),
+    ),
+    foldOf(
+      view,
+      { id: 'through', mark: 'stories', title: 'Stories through it', count: through.length },
+      ...listOf(through.map(storyRow)),
+    ),
+    foldOf(
+      view,
+      { id: 'out', mark: 'leave', title: 'Ways out', count: out.length },
+      ...listOf(out.map((edge) => way(edge, edge.to))),
+    ),
+    foldOf(
+      view,
+      { id: 'into', mark: 'enter', title: 'Ways in', count: into.length },
+      ...listOf(into.map((edge) => way(edge, edge.from))),
+    ),
+    foldOf(view, { id: 'speed', mark: 'gauge', title: 'Speed', count: slow.count }, ...slow.rows),
+    foldOf(
+      view,
+      { id: 'gaps', mark: 'control', title: 'No story presses', count: gaps.length },
+      ...listOf(gaps.map(plainRow)),
     ),
   ];
 }
 
 function wholeSide(focus) {
-  return [
-    h('h2', {}, 'The app as its stories go'),
-    h(
-      'p',
-      { class: 'dz-note' },
-      'A card is a place of the app: a view, or a panel or a dialog that opens over one. An arrow is a way from one ' +
-        'place to another that a story used: it starts at the control that takes it, and has the colour of its group ' +
-        'of stories. A thick arrow is used by several stories; a dashed grey one is of the bars of every view.',
-    ),
-    h(
-      'p',
-      { class: 'dz-note' },
-      'Click a place for what it is for, or a control on its shot to do what it does. Pick a story to single out its ' +
-        'path; walk it with the Left and Right keys, or let Play walk it.',
-    ),
-    ...freshWhole(focus),
-    ...speedWhole(focus),
-    ...view.map.shell.flatMap((part) => section(part.area, null, ...featureRows(part.features, focus))),
-  ];
+  const bars = focus.shell
+    ? view.map.shell.flatMap((part) => section(part.area, null, ...featureRows(part.features, focus)))
+    : [];
+  const rows = [...(focus.load ? speedWhole(focus) : []), ...bars];
+  const layers = {
+    mark: 'layers',
+    href: hashOf({ ...focus, load: null, shell: false }, view.map),
+    off: 'Turn these layers off',
+  };
+  return rows.length > 0 ? [boxHead('What the map shows', layers), ...rows] : [];
 }
 
 function drawSide(focus) {
@@ -1640,7 +1794,10 @@ function drawSide(focus) {
   const story = map.stories.find((one) => one.id === focus.story);
   const one = map.places.find((p) => p.id === focus.place);
   const kids = story ? storySide(story, focus) : one ? placeSide(one, focus) : wholeSide(focus);
-  nodes.side.replaceChildren(captureBox(), ...kids.filter(Boolean));
+  const rows = kids.filter(Boolean);
+  nodes.side.dataset.category = story?.category ?? '';
+  nodes.side.replaceChildren(...rows);
+  nodes.side.hidden = rows.length === 0;
   nodes.side.scrollTop = 0;
 }
 
@@ -1750,9 +1907,9 @@ function screens(focus) {
   }
 }
 
-const cameraNear = (id, room = 110) => {
+const cameraNear = (id, room = ROOM.place) => {
   const rect = rectOf(view.layout, [id]);
-  return rect ? frameCamera(rect, viewport(), { room, most: 2.4 }) : cameraOn([]);
+  return rect ? framed(rect, { room, most: 2.4 }) : cameraOn([]);
 };
 
 function follow(focus, before) {
@@ -1760,10 +1917,10 @@ function follow(focus, before) {
   const story = map.stories.find((one) => one.id === focus.story);
   if (story) {
     const fresh = before?.story !== story.id && focus.step === 0;
-    glideTo(fresh ? cameraOn(pathPlaces(story, map)) : cameraNear(story.steps[focus.step].place, 200));
+    glideTo(fresh ? home() : cameraNear(story.steps[focus.step].place, ROOM.step), fresh);
   } else if (focus.place) {
     glideTo(cameraNear(focus.place));
-  } else if (!before || before.story) {
+  } else if (!before || before.story || before.place) {
     fitAll();
   }
 }

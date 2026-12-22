@@ -350,7 +350,7 @@ export function panelOf(snapshot, target) {
 
 const section = (title, ...content) => h('section', {}, h('h3', {}, title), ...content);
 
-const offerRow = ({ name, parts, around }) =>
+export const offerRow = ({ name, parts, around }) =>
   h(
     'li',
     {},
@@ -361,10 +361,10 @@ const offerRow = ({ name, parts, around }) =>
     around ? h('span', { class: 'cb-around' }, 'around') : null,
   );
 
-const numbersList = (panel) =>
+export const numbersList = (panel) =>
   h('dl', {}, ...panel.numbers.map(({ label, value }) => h('div', {}, h('dt', {}, label), h('dd', {}, `${value}`))));
 
-const sectionRow = ({ name, code, text }) =>
+export const sectionRow = ({ name, code, text }) =>
   h(
     'li',
     {},

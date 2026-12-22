@@ -328,7 +328,7 @@ pre {
 
 .brand,
 .lens-fresh-acts,
-.dz-banner .dz-acts {
+.dz-acts {
   display: flex;
   flex: none;
   align-items: center;

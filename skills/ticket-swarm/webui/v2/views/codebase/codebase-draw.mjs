@@ -499,7 +499,9 @@ function ownItems(world, snapshot, wires, shade) {
   return [...drawn.values()].map(({ tips, lines }) => group(tip(tipsOf(tips)), ...lines));
 }
 
-function wireItems(world, snapshot, { place, traced, trace }) {
+const breaksRule = (wires) => wires.some((wire) => wire.kind === 'forbidden');
+
+function wireItems(world, snapshot, { place, traced, trace, calm }) {
   const order = new Map(world.parts.map((part, at) => [part.name, at]));
   const under = new Set(world.parts.filter((part) => part.column === -1).map((part) => part.name));
   const area = world.parts.find((one) => one.name === place?.part)?.areas.find((one) => one.name === place?.area);
@@ -520,7 +522,8 @@ function wireItems(world, snapshot, { place, traced, trace }) {
     if ((under.has(from) || under.has(to)) && !pointed) {
       continue;
     }
-    const dim = Boolean(traced) || Boolean(place) || (Boolean(trace) && !pointed);
+    const quiet = trace ? !pointed : calm && !breaksRule(wires);
+    const dim = Boolean(traced) || Boolean(place) || quiet;
     (dim ? dimmed : lit).push(bundleItem(world, snapshot, wires, { dim, shade, taken, strong: pointed && !dim }));
   }
   return [...dimmed, ...lit];
@@ -838,6 +841,8 @@ export function drawWorld(
     lang = null,
     impact = null,
     draft = null,
+    calm = false,
+    logos = true,
   } = {},
 ) {
   const traced = place ? null : story;
@@ -847,7 +852,7 @@ export function drawWorld(
     lang: { pick: lang, main: shares(world)[0]?.id ?? null },
     langs: new Map(
       world.parts.map((part) => {
-        const found = shares(part).slice(0, LOGOS);
+        const found = logos ? shares(part).slice(0, LOGOS) : [];
         return [part.name, found.map((one) => ({ id: one.id, share: found.length > 1 ? shareText(one.share) : '' }))];
       }),
     ),
@@ -863,7 +868,7 @@ export function drawWorld(
     faces: new Map((snapshot.interfaces ?? []).map((one) => [one.part, one])),
     quality: snapshot.fileStates ?? {},
   };
-  const wires = wireItems(world, snapshot, { place, traced, trace });
+  const wires = wireItems(world, snapshot, { place, traced, trace, calm });
   const pointed = !place && !traced && trace ? trace : null;
   const near = pointed
     ? new Set([

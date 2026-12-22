@@ -10,6 +10,14 @@ function fill(el, props, kids) {
 
 export const h = (tag, props = {}, ...kids) => fill(document.createElement(tag), props, kids);
 
+export const menuOf = ({ kind, title, name = null }, label, ...rows) =>
+  h(
+    'details',
+    { class: `menu ${kind}`, name },
+    h('summary', { title, 'aria-label': title }, ...label),
+    h('div', {}, ...rows),
+  );
+
 export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 
@@ -62,6 +70,33 @@ export const ICONS = {
     'M4.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 5v6',
     'M11.5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11.5 5.5c0 3-7 2.25-7 5.5',
   ],
+  moon: ['M13.25 9.6A5.75 5.75 0 1 1 6.4 2.75a4.5 4.5 0 0 0 6.85 6.85z'],
+  sun: [
+    'M8 5.25a2.75 2.75 0 1 0 0 5.5 2.75 2.75 0 0 0 0-5.5z',
+    'M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25',
+    'M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9',
+  ],
+  layers: ['M8 2 14 5.25 8 8.5 2 5.25z', 'M2.5 8.25 8 11.25l5.5-3M2.5 11 8 14l5.5-3'],
+  camera: ['M1.75 4.75h3l1.25-2h4l1.25 2h3v8.5H1.75z', 'M8 6.5a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5z'],
+  report: ['M3 1.75h7L13 4.75v9.5H3z', 'M5.5 11.5V9M8 11.5V6.75M10.5 11.5V8'],
+  fit: ['M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5'],
+  more: ['M8 3.5v9M3.5 8h9'],
+  less: ['M3.5 8h9'],
+  play: ['M4.75 2.75 12.5 8l-7.75 5.25z'],
+  pause: ['M5.25 3.25v9.5M10.75 3.25v9.5'],
+  back: ['M10 3.5 5.5 8l4.5 4.5'],
+  next: ['M6 3.5 10.5 8 6 12.5'],
+  close: ['M4 4l8 8M12 4l-8 8'],
+  package: ['M8 1.75 13.5 4.9v6.2L8 14.25 2.5 11.1V4.9z', 'M2.5 4.9 8 8l5.5-3.1M8 8v6.25'],
+  steer: [
+    'M2 5h6.5M11.5 5H14M2 11h2.5M7.5 11H14',
+    'M10 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM6 9.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  ],
+  compass: ['M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5z', 'M10.75 5.25 9 9l-3.75 1.75L7 7z'],
+  leave: ['M6.5 2.75H2.75v10.5H6.5', 'M6 8h7.75M10.75 5l3 3-3 3'],
+  enter: ['M9.5 2.75h3.75v10.5H9.5', 'M2.25 8H10M7 5l3 3-3 3'],
+  gauge: ['M2 11.5a6 6 0 1 1 12 0', 'M8 11.5l2.75-4'],
+  control: ['M1.75 4.25h12.5v7.5H1.75z', 'M5 8h6'],
 };
 
 export const LOGOS = new Set(['claude', 'antigravity']);

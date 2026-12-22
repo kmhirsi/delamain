@@ -706,8 +706,10 @@
 .cb-legend ul,
 .cb-stories,
 .cb-panel ul,
+.cb-ties-of,
 .cb-draft-gone,
-.dz-side ul {
+.dz-side ul,
+.dz-more ul {
   margin: 0;
   padding: 0;
   list-style: none;

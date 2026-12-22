@@ -175,6 +175,11 @@ export const runBox = () => panel.box();
 
 export const runShown = () => state.runs.length > 0;
 
+export function liveRun() {
+  const [last] = state.runs;
+  return ['running', 'review'].includes(last?.status) ? last.id : null;
+}
+
 function paint() {
   panel.paint(runItems(state.runs));
 }
