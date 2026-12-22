@@ -329,9 +329,19 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
     context.setDefaultTimeout(STEP_MS);
     const page = await context.newPage();
     page.on('pageerror', (error) => console.log(`  [${tag}] PAGE ERROR: ${String(error.message).split('\n')[0]}`));
+    page.on('console', (message) => {
+      if (message.type() === 'error') {
+        console.log(`  [${tag}] CONSOLE ERROR: ${message.text().split('\n')[0]}`);
+      }
+    });
+    page.on('requestfailed', (request) => {
+      console.log(`  [${tag}] REQUEST FAILED: ${request.url()} ${request.failure()?.errorText ?? ''}`);
+    });
     const watch = await watchOf(page);
+    const began = Date.now();
     await page.goto(`${url}v2#${journey.start}`, { timeout: 90_000 });
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
+    console.log(`  [${tag}] ready after ${((Date.now() - began) / 1000).toFixed(1)} s`);
     const hands = watch.hands(handsOf(page, root));
     const steps = await walk(page, watch.journey(journey), {
       out,

@@ -109,7 +109,11 @@ test(
       [path.join(HERE, 'capture.mjs'), ...STORIES, '--target', 'web-mobile', '--out', out],
       { encoding: 'utf8', windowsHide: true, timeout: 580e3 },
     );
-    assert.equal(run.status, 0, `capture ended with ${run.status}: ${(run.stderr || run.stdout).slice(-1500)}`);
+    assert.equal(
+      run.status,
+      0,
+      `capture ended with ${run.status}: ${run.stderr.slice(-1500)}\nits output ended:\n${run.stdout.slice(-3500)}`,
+    );
 
     const stories = Object.fromEntries(
       await Promise.all(
