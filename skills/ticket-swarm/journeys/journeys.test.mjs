@@ -12,6 +12,7 @@ import { COVERAGE } from './coverage.mjs';
 import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
 import { CATEGORIES } from './places.mjs';
 import { FRAME_MS, thin } from './reel.mjs';
+import { codeOf } from './watch.mjs';
 
 const frame = (at, byte) => ({ at, data: Buffer.from([byte]) });
 
@@ -377,4 +378,15 @@ test('on Mobile web the four Inbox stories open the Inbox from its tab, never th
       `${id}/tray: the phone trigger is not the Inbox tab`,
     );
   }
+});
+
+const coverageEntry = (url) => ({
+  url,
+  source: 'function a() {}',
+  functions: [{ functionName: 'a', ranges: [{ startOffset: 0, count: 1 }] }],
+});
+
+test('the code a walk reached skips a script whose URL is a file path, such as the probe', () => {
+  const code = codeOf([coverageEntry('/home/runner/work/probe.js'), coverageEntry('http://127.0.0.1:1/v2/app.mjs')]);
+  assert.deepEqual(Object.keys(code), ['v2/app.mjs']);
 });
