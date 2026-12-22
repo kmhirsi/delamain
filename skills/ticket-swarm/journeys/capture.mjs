@@ -51,9 +51,6 @@ export function contextOf(story, { target = TARGETS[0].id, scheme = SCHEMES[0] }
   };
 }
 
-const GPU = ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'].concat(
-  process.platform === 'win32' ? ['--use-angle=d3d11'] : [],
-);
 const REST_MS = 900;
 
 const HELP = `delamain journeys: build the journeys of the Web UI, as shots and clips of the app on a demo repo
@@ -423,7 +420,6 @@ export async function main(argv) {
   const browser = await chromium.launch({
     headless: true,
     ...(chrome ? { executablePath: chrome } : { channel: 'chrome' }),
-    args: GPU,
   });
   const variants = VARIANTS.filter(
     (one) => (!values.target || one.target === values.target) && (!values.theme || one.scheme === values.theme),
