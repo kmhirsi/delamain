@@ -2,25 +2,23 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { FINDINGS_COMMAND } from '../../health/index.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findClaude, inputLine, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { attachLabels, passportLines, petMessage, readFiles, SYSTEM } from './pet-prompt.mjs';
-import { emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL } from './pet-thread.mjs';
+import { emptyThread, FINDING_CALLS, PROPOSE_TOOL, reduce, SHOW_TOOL, WRITING_CALLS } from './pet-thread.mjs';
 
 export const MODELS = ['haiku', 'sonnet', 'opus'];
 export const EFFORTS = ['low', 'medium', 'high', 'max'];
 export const MODES = ['default', 'acceptEdits', 'plan', 'auto'];
 export const DEFAULTS = { model: 'sonnet', effort: 'medium', mode: 'default' };
 const IDLE_MS = 30 * 60e3;
-const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
+const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit', ...WRITING_CALLS]);
 const WAIT_MS = 25e3;
 const LIST_MAX = 20;
-const SHOW_SERVER = {
-  command: process.execPath,
-  args: [path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs')],
-};
+const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 
 export class PetError extends Error {
   constructor(status, message) {
@@ -30,7 +28,8 @@ export class PetError extends Error {
   }
 }
 
-export function petArgs({ settings, session, allow = [] }) {
+export function petArgs({ settings, session, allow = [], root = process.cwd() }) {
+  const server = { command: process.execPath, args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND] };
   return [
     '-p',
     ...(session ? ['--resume', session] : []),
@@ -49,9 +48,9 @@ export function petArgs({ settings, session, allow = [] }) {
     '--permission-prompt-tool',
     'stdio',
     '--mcp-config',
-    JSON.stringify({ mcpServers: { [SERVER]: SHOW_SERVER } }),
+    JSON.stringify({ mcpServers: { [SERVER]: server } }),
     '--settings',
-    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL] } }),
+    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } }),
     '--append-system-prompt',
     SYSTEM,
   ];
@@ -166,7 +165,7 @@ export function petSessions({
 
   function start(t) {
     const cfg = readBoardConfig(root);
-    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [] });
+    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [], root });
     const child = spawn(bin ?? findClaude(cfg), argv, {
       cwd: root,
       stdio: ['pipe', 'pipe', 'pipe'],

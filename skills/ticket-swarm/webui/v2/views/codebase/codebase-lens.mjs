@@ -106,8 +106,12 @@ function isAbout(finding, place, files) {
   return finding.place === place.part || (finding.parts ?? []).includes(place.part);
 }
 
-export function findingsOf(snapshot, lens, place = null) {
-  const found = lensFindings(snapshot, lens);
+const acceptedIn = (snapshot, lens) => (snapshot.lenses?.accepted ?? []).filter((one) => one.lens === lens);
+
+export const acceptedOf = (snapshot, lens, place = null) =>
+  findingsOf(snapshot, lens, place, acceptedIn(snapshot, lens));
+
+export function findingsOf(snapshot, lens, place = null, found = lensFindings(snapshot, lens)) {
   const ordered = lens === 'structure' ? found.toSorted((a, b) => rankOf(a) - rankOf(b)) : found;
   const parts = partsIn(snapshot);
   const pins = new Map(

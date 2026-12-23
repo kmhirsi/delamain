@@ -82,16 +82,28 @@ async function filesSince(root, base, tip, snapshot) {
 const isProblem = (finding) => finding.severity !== 'info';
 const pairKey = ([file, target]) => `${file}\n${target}`;
 
+const allOf = (snapshot) => [...(snapshot.findings ?? []), ...(snapshot.accepted ?? [])];
+
 const pairsOf = (snapshot, name) =>
-  (snapshot.findings ?? []).flatMap((one) => one.pairs ?? []).map((pair) => pairKey(pair.map(name)));
+  allOf(snapshot)
+    .flatMap((one) => one.pairs ?? [])
+    .map((pair) => pairKey(pair.map(name)));
 
 export function freshProblems(now, before, files = []) {
   const renamed = new Map(files.filter((file) => file.from).map((file) => [file.from, file.path]));
   const at = (file) => renamed.get(file) ?? file;
   const old = new Set(pairsOf(before, at));
   const kept = new Set(pairsOf(now, (file) => file));
-  const known = new Set((before.findings ?? []).map((one) => one.id).filter(Boolean));
-  const current = new Set((now.findings ?? []).map((one) => one.id).filter(Boolean));
+  const known = new Set(
+    allOf(before)
+      .map((one) => one.id)
+      .filter(Boolean),
+  );
+  const current = new Set(
+    allOf(now)
+      .map((one) => one.id)
+      .filter(Boolean),
+  );
   const fresh = (now.findings ?? [])
     .filter((one) => one.id && isProblem(one))
     .flatMap((one) => {
