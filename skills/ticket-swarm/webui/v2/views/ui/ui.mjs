@@ -675,7 +675,7 @@ function orbitMember(key, label, face, minis) {
   const rail = s('circle', { class: 'orbit-track', cx: 0, cy: 0, r: ORBIT.crew });
   return h(
     'div',
-    { class: 'orbit-member ui-orbit-member', 'data-crew': '' },
+    { class: 'orbit-member ui-orbit-member' },
     s('svg', { class: 'orbit-crew-ring', 'aria-hidden': 'true' }, rail),
     h('button', { type: 'button', class: 'orbit-orb', 'aria-label': label }, h('span', { class: 'orbit-face' }, face)),
     ...minis.map(({ model, role, amber }, i) => {

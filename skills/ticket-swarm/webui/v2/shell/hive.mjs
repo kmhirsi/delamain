@@ -1,4 +1,5 @@
 import { gateMark, gateText, updateGateMark } from '../views/feature/gate-mark.mjs';
+import { s } from './dom.mjs';
 import { orb, tierClass } from './marks.mjs';
 import { agentLook } from './orb-act.mjs';
 import { queueBubble } from '../views/feature/node.mjs';
@@ -282,11 +283,12 @@ function cell(className, { mark, head, line }) {
   return element('div', className, mark, element('span', 'who', head, small));
 }
 
-function awayRing(model) {
-  const ring = element('span', `ring away c-${tierClass(model) ?? 'blue'}`);
-  ring.setAttribute('aria-hidden', 'true');
-  return ring;
-}
+const awayRing = (model) =>
+  s(
+    'svg',
+    { class: `ring away c-${tierClass(model) ?? 'blue'}`, viewBox: '0 0 32 32', 'aria-hidden': 'true' },
+    s('circle', { cx: 16, cy: 16, r: 15, pathLength: 16 }),
+  );
 
 function agentCell({ key, ticket, role, model, tool, lockWait }, { run, runs, webui, provider }, away) {
   const paused = Boolean(runs?.find((r) => r.key === key)?.pause);

@@ -1,6 +1,6 @@
 import { boxBeside } from './pet-model.mjs';
 
-export const ORBIT = { r: 130, ring: 100, arc: 100, span: 200, orb: 40, crew: 36, mini: 20, fold: 24 };
+export const ORBIT = { r: 130, ring: 100, arc: 100, span: 200, orb: 40, crew: 36, mini: 20, fold: 24, bare: 10 };
 export const WINDOW = { w: 410, h: 610 };
 export const PEEK_W = 260;
 
@@ -117,6 +117,10 @@ export const foldAt = (pet, screen) => ({
 });
 
 export const crewRadius = (n) => Math.max(ORBIT.crew, Math.ceil((n * (ORBIT.mini + 4)) / TAU));
+
+export const crewReach = (n) => (n > 0 ? crewRadius(n) : ORBIT.bare);
+
+export const crewShown = (r) => Math.min(1, Math.max(0, (r - ORBIT.bare) / (ORBIT.crew - ORBIT.bare)));
 
 export const crewAngles = (n, turn = 0) =>
   Array.from({ length: n }, (_, i) => -Math.PI / 2 + (i * TAU) / Math.max(n, 1) + turn);
