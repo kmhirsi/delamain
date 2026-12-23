@@ -5,5 +5,5 @@
     "suspicious": "error",
     "perf": "error"
   },
-  "ignorePatterns": ["skills/ticket-swarm/vendor/**"]
+  "ignorePatterns": ["docs/vendor/**"]
 }

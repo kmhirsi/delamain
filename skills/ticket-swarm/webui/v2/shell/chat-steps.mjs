@@ -379,7 +379,7 @@ export function helperCard(step, ctx, key = `${ctx.key}:${step.id}`) {
     h(
       'header',
       {},
-      orb({ model, role: 'agent', size: 18, idle: !running, pattern: running ? 'searching' : 'breathing' }),
+      orb({ model, role: 'agent', size: 18, act: running ? 'searching' : 'resting' }),
       h('strong', {}, helperName(helper.type)),
       helper.model ? h('span', { class: 'ck-helper-model' }, helper.model) : null,
       helper.bg ? h('span', { class: 'ck-tag' }, icon('layers'), 'background') : null,

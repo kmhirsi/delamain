@@ -345,7 +345,7 @@ export function checksNote(fx, screen, mockup) {
     return h(
       'p',
       { class: 'pu-checking', role: 'status', 'data-item': `checking:${screen.id}` },
-      orb({ role: 'designer', model: 'tier3', size: 20 }),
+      orb({ role: 'designer', model: 'tier3', size: 20, act: 'writing' }),
       h('span', {}, `${vLabel(mockup, mockup.approved)} is approved. Claude writes its checks now; you can go on.`),
     );
   }
@@ -407,7 +407,7 @@ function screensStage(session, fx, at) {
     body = h(
       'div',
       { class: 'pu-png pu-empty', 'data-state': mockup.running ? 'drawing' : 'to draw' },
-      mockup.running ? orb({ role: 'designer', model: 'tier3', size: 48 }) : null,
+      mockup.running ? orb({ role: 'designer', model: 'tier3', size: 48, act: 'writing' }) : null,
       h('p', {}, mockup.running ? 'The designer is drawing it.' : 'Not drawn yet: Draw asks the designer for it.'),
     );
   } else if (fx.opened?.screen === screen.id) {

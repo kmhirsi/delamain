@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -12,13 +11,6 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { matchCommands } from '../../shell/commands.mjs';
 
 registerStandInProvider({ mapModel: OWN_CHOICES.mapModel });
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === '/orbs.js'
-      ? { url: 'data:text/javascript,export const MODE_FRAMES = {};', shortCircuit: true }
-      : next(specifier, context),
-});
-
 const FIXTURE = path.join(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'webui');
 const REGISTER = pathToFileURL(
   path.join(import.meta.dirname, '..', '..', '..', '..', 'fixtures', 'stand-in-register.mjs'),

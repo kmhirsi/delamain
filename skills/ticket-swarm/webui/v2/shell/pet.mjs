@@ -7,6 +7,7 @@ import { draggable, place, resized } from './drag.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
 import { orb } from './marks.mjs';
+import { setOrb } from './orb-loop.mjs';
 import { orbitAt } from './orbit.mjs';
 import { askMap } from '../views/codebase/codebase-map.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
@@ -17,6 +18,7 @@ import {
   clampOrb,
   contextLine,
   limitRows,
+  orbAct,
   planLine,
   sidesFor,
   startersOf,
@@ -701,18 +703,41 @@ function meet() {
   box.input.focus({ preventScroll: true });
 }
 
-let faceKey = '';
+const faces = { model: null, orbs: [], worked: null, ended: null };
+const ENDED_MS = 1800;
+
+function endedNow(working) {
+  if (faces.worked && faces.worked === state.id && !working) {
+    const ended = state.error || state.thread?.meta?.error ? 'failed' : 'done';
+    faces.ended = ended;
+    setTimeout(() => {
+      faces.ended = null;
+      drawOrb();
+    }, ENDED_MS);
+  }
+  faces.worked = working ? state.id : null;
+  return working ? null : faces.ended;
+}
 
 function drawOrb(now = activity()) {
   const look = ACTS[now.act] ?? ACTS.idle;
   const { model } = settingsNow();
-  const key = `${model}|${now.act}`;
-  if (key !== faceKey) {
-    faceKey = key;
-    const given = { model, role: 'agent', idle: !look.busy, pattern: look.pattern };
-    face.replaceChildren(orb({ ...given, size: 40 }));
-    headFace.replaceChildren(orb({ ...given, size: 20 }));
-    meetFace.replaceChildren(orb({ ...given, size: 48 }));
+  const working = busy() || state.sending;
+  const act = orbAct(state.thread, { sending: state.sending, snapping: state.snapping, ended: endedNow(working) });
+  if (model !== faces.model || faces.orbs.length === 0) {
+    faces.model = model;
+    faces.orbs = [
+      [face, 40],
+      [headFace, 20],
+      [meetFace, 48],
+    ].map(([el, size]) => {
+      const mark = orb({ model, role: 'agent', size, act, id: 'delamain' });
+      el.replaceChildren(mark);
+      return mark;
+    });
+  }
+  for (const mark of faces.orbs) {
+    setOrb(mark, { act });
   }
   const meta = state.thread?.meta;
   const context = contextLine(meta);

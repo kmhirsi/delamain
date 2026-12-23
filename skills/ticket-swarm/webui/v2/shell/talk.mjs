@@ -146,7 +146,7 @@ export function workingLine(text, model, act = 'think') {
   return h(
     'div',
     { class: 'talk-working', 'data-tone': look.tone },
-    orb({ model, role: 'agent', size: 16, pattern: look.pattern }),
+    orb({ model, role: 'agent', size: 16, act: look.orb }),
     h('span', {}, text),
   );
 }
@@ -343,12 +343,8 @@ export function talkComposer({ input, send, lead = [], before = [], foot = [], t
   );
 }
 
-export const talkFace = ({ model, working = false, size = 20, pattern = working ? 'working' : 'breathing' } = {}) =>
-  h(
-    'span',
-    { class: 'talk-face', 'aria-hidden': 'true' },
-    orb({ model, role: 'agent', size, idle: !working, pattern }),
-  );
+export const talkFace = ({ model, size = 20, act = 'resting' } = {}) =>
+  h('span', { class: 'talk-face', 'aria-hidden': 'true' }, orb({ model, role: 'agent', size, act }));
 
 export const talkName = (role) =>
   h('strong', { class: 'talk-name' }, 'Delamain', role ? h('span', { class: 'talk-role' }, ` · ${role}`) : null);
@@ -377,7 +373,7 @@ export function talkHead({
       'data-pet-slot': slot ? '' : null,
       ...props,
     },
-    talkFace({ model, working: look.busy, size, pattern: look.pattern }),
+    talkFace({ model, size, act: look.orb }),
     h('div', { class: 'talk-id' }, talkName(role), statusLine(status)),
     h('div', { class: 'talk-acts' }, ...[acts].flat()),
     h('span', { class: 'talk-rail', 'aria-hidden': 'true' }),

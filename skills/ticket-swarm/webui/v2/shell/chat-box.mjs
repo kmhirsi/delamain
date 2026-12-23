@@ -163,7 +163,7 @@ export function emptyState({ view, seen, choice, model, starters = [], onStarter
     h(
       'div',
       { class: 'ck-empty-top' },
-      orb({ model, role: 'agent', size: 36, idle: true, pattern: 'breathing' }),
+      orb({ model, role: 'agent', size: 36, act: 'resting' }),
       h('h3', {}, `You are on ${rows[0].detail}`, h('span', {}, 'The agent answers with what this page shows.')),
     ),
     h('p', { class: 'ck-empty-cap' }, 'Sent with each message'),
@@ -1145,7 +1145,7 @@ export function chatBox(host) {
           'div',
           { class: 'ck-tray-row' },
           row.helper
-            ? orb({ model: task(row)?.model ?? host.settings().model, role: 'agent', size: 18, pattern: 'searching' })
+            ? orb({ model: task(row)?.model ?? host.settings().model, role: 'agent', size: 18, act: 'searching' })
             : tile('terminal', 'text'),
           h('span', { class: 'ck-tray-text' }, h('strong', {}, row.title), h('span', {}, row.note)),
           row.helper ? null : btn('Show the output', 'Output', () => host.showOutput(task(row)), { cls: 'ghost' }),

@@ -1,3 +1,5 @@
+import { toolAct } from './orb-act.mjs';
+
 export const VIEW_NAMES = {
   home: 'Home',
   codebase: 'Architecture',
@@ -140,6 +142,42 @@ export function costText(cost) {
 }
 
 export const openAsk = (thread) => thread?.items?.findLast((i) => i.kind === 'ask' && i.state === 'open') ?? null;
+
+export function orbStatus(thread) {
+  const ask = openAsk(thread);
+  if (ask) {
+    return `Needs your OK: ${ask.title.replace(/^It wants to /u, '')}`;
+  }
+  if (!thread?.meta?.busy) {
+    return '';
+  }
+  const last = thread.items.at(-1);
+  if (last?.kind === 'work') {
+    return `Working: ${last.steps.at(-1)?.title ?? last.title}`;
+  }
+  return thread.meta.draft ? 'Writing the answer' : 'Thinking';
+}
+
+export function orbAct(thread, { sending = false, snapping = false, ended = null } = {}) {
+  if (sending) {
+    return snapping ? 'snapping' : 'reasoning';
+  }
+  if (openAsk(thread)) {
+    return 'asking';
+  }
+  if (!thread?.meta?.busy) {
+    return ended ?? 'resting';
+  }
+  if (thread.meta.draft) {
+    return 'writing';
+  }
+  const last = thread.items.at(-1);
+  if (last?.kind === 'work') {
+    const step = last.steps.at(-1);
+    return toolAct({ name: step?.tool, target: step?.title });
+  }
+  return 'reasoning';
+}
 
 const ORB = 64;
 const TOP = 48;

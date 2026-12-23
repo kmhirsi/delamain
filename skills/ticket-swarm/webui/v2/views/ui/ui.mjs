@@ -2,18 +2,7 @@ import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/br
 import { ICONS, LOGOS, h, icon } from '../../shell/dom.mjs';
 import { LANGUAGES, logoOf } from '../codebase/codebase-language.mjs';
 import { LANGUAGE_LOGOS, PLATFORM_LOGOS, logoFile } from '../home/home-logos.mjs';
-import {
-  ORB_PATTERNS,
-  PATTERNS,
-  STATES,
-  humanCoin,
-  orb,
-  pips,
-  stateMark,
-  stepMark,
-  tierBadge,
-  tierName,
-} from '../../shell/marks.mjs';
+import { STATES, humanCoin, orb, pips, stateMark, stepMark, tierBadge, tierName } from '../../shell/marks.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { row as healthRow } from '../health/health.mjs';
 import { gateMark } from '../feature/gate-mark.mjs';
@@ -696,7 +685,7 @@ function orbitMember(key, label, face, { badge = false, minis = [] } = {}) {
       const el = h(
         'button',
         { type: 'button', class: 'orbit-mini', 'data-amber': agent.amber ? '' : null, 'aria-label': agent.role },
-        orb({ model: agent.model, role: agent.role, size: 14, idle: true }),
+        orb({ model: agent.model, role: agent.role, size: 14, bare: true }),
       );
       place(el, { mx: spots[i].x, my: spots[i].y });
       return el;
@@ -709,7 +698,7 @@ function orbitPictures() {
   const orchestrator = orbitMember(
     '#312',
     'Orchestrator #312',
-    orb({ model: 'opus', role: 'orchestrator', size: 26, idle: true }),
+    orb({ model: 'opus', role: 'orchestrator', size: 26, act: 'idle' }),
     { badge: true, minis: CREW },
   );
   const ask = h(
@@ -736,7 +725,7 @@ function orbitPictures() {
     h(
       'header',
       { class: 'orbit-peek-head' },
-      orb({ model: 'opus', role: 'reviewer', size: 20, idle: true }),
+      orb({ model: 'opus', role: 'reviewer', size: 20, act: 'reading' }),
       h('b', {}, 'reviewer'),
       h('a', { href: '#ui/components' }, '#316'),
     ),
@@ -925,7 +914,7 @@ function componentsSection() {
         humanCoin(),
         humanCoin({ due: true }),
       ],
-      'An orb is an agent that thinks: its colour is the tier, its pattern the role. A coin is a person. Every pattern, motion and size is under Orbs and the gate.',
+      'An orb is an agent that thinks: its colour is the tier, its form the role, its motion what it does now. A coin is a person. Every form, act and size is under Orbs and the gate.',
     ],
     [
       'Pills',
@@ -1181,7 +1170,7 @@ function componentsSection() {
         gateMark({ mode: 'unknown', elapsedMs: 72e3 }),
         gateMark({ mode: 'waiting', ahead: 1 }, { size: 'mini' }),
       ],
-      'The runner testing a ticket: a ring round a flask that fills as the files pass. A count when the tests are counted, ~ when guessed from a past run, the time when neither; a tick, a cross, or an hourglass while it waits for the lock. Every mode at each size is under Orbs and the gate.',
+      'The runner testing a ticket: a blue orb that bubbles, and fills from the bottom as the files pass. A count when the tests are counted, ~ when guessed from a past run, the time when neither; a tick, a cross, or amber beads while it waits for the lock. Every mode at each size is under Orbs and the gate.',
     ],
     [
       'Queue bubble',
@@ -1275,17 +1264,36 @@ function componentsSection() {
   );
 }
 
-const ORB_WORK = {
-  working: 'Coder: writes the code of a ticket',
-  composing: 'Tester: writes the tests of a ticket',
-  searching: 'Reviewer: reads the branch against its ticket',
-  weaving: 'Merger: settles a merge that stopped on conflicts',
-  solving: 'Optimizer: splits a ticket that ran too long',
-  connecting: 'Orchestrator: runs the turns of a feature',
-  shaping: 'An agent that waits for a lock',
-  listening: 'Claude waits for you: the answer box of Plan, the ask box of an assistant',
-  breathing: 'No role: the mark of a role, and the brand',
-};
+const ORB_ROLES = [
+  ['orbits', 'coder', 'Coder: a few bold runners on tilted orbits'],
+  ['ribbon', 'tester', 'Tester: a sash that rolls round the ball'],
+  ['globe', 'reviewer', 'Reviewer: a globe of latitude rings'],
+  ['braid', 'merger', 'Merger: three strands that whirl into one point'],
+  ['cube', 'optimizer', 'Optimizer: a cube whose layers turn'],
+  ['web', 'orchestrator', 'Orchestrator: nodes, their links, and what runs along them'],
+  ['sphere', 'agent', 'Delamain at work, a planner, a designer, the runner: a plain ball'],
+  ['hive', 'agent', 'Delamain at rest: the brand mark in dots', 'resting'],
+];
+const ORB_ACTS = [
+  ['reasoning', 'Thinks, with no tool at work'],
+  ['reading', 'Reads a file'],
+  ['searching', 'Searches the code'],
+  ['browsing', 'Is on the web'],
+  ['writing', 'Edits a file, or writes an answer'],
+  ['running', 'Runs a command'],
+  ['testing', 'Runs the tests, or the checks'],
+  ['delegating', 'Asks a helper'],
+  ['waiting', 'Waits in line for a lock: a bead for each wait ahead, and its own, bright, at the back', { ahead: 2 }],
+  ['paused', 'Its run is paused'],
+  ['asking', 'Waits for the owner to answer'],
+  ['listening', 'Waits for the owner to write'],
+  ['snapping', 'Takes a picture of the view'],
+  ['idle', 'Alive, between turns'],
+  ['resting', 'Delamain with nothing to do'],
+  ['done', 'Its turn ended well: for two seconds'],
+  ['failed', 'Its turn failed: for two seconds'],
+];
+const ACT_ROLES = ['agent', 'coder', 'tester', 'reviewer'];
 const MODEL_NAMES = ['tier1', 'tier2', 'tier3'];
 const ORB_SIZES = [
   [20, 'A ticket node; each agent at the corner of a mini node; a lookup of the assistant'],
@@ -1294,6 +1302,7 @@ const ORB_SIZES = [
   [28, 'An agent row (Agents); listening in the answer box (Plan)'],
   [32, 'The running round (Inspector); a fact lookup (Plan); the head of the agent inspector'],
   [40, 'A cell of the hive bar; the orchestrator of a lane'],
+  [60, 'The assistant, in its disc in the corner of every view'],
   [96, 'The session while Claude writes the next round (Plan); the Retro card (Insights)'],
 ];
 const GATE_MODES = [
@@ -1303,18 +1312,17 @@ const GATE_MODES = [
     { mode: 'count', pct: 62, done: 62, total: 100 },
   ],
   ['estimate', 'Guessed from a past run, with the time left', { mode: 'estimate', pct: 40, eta: 95e3 }],
-  ['unknown', 'No count and no past run: a spinning arc and the time', { mode: 'unknown', elapsedMs: 72e3 }],
-  ['waiting', 'Waits for the test lock: its place in line', { mode: 'waiting', ahead: 1 }],
-  ['pass', 'Passed: a full green ring and a tick', { mode: 'pass', total: 412 }],
-  ['fail', 'Failed: a red ring, stopped where it was', { mode: 'fail', pct: 71 }],
+  ['unknown', 'No count and no past run: it bubbles, unfilled, with the time', { mode: 'unknown', elapsedMs: 72e3 }],
+  ['waiting', 'Waits for the test lock: a bead for each wait ahead', { mode: 'waiting', ahead: 1 }],
+  ['pass', 'Passed: a green tick', { mode: 'pass', total: 412 }],
+  ['fail', 'Failed: a red cross', { mode: 'fail', pct: 71 }],
 ];
 const GATE_SIZES = [
   ['mini', '20 px: a mini node'],
   ['node', '30 px: the state icon of a node'],
+  ['cell', '32 px: a runner cell of the hive bar'],
   ['big', '108 px: the Inspector'],
 ];
-
-const roleOf = (pattern) => Object.keys(PATTERNS).find((role) => PATTERNS[role] === pattern) ?? pattern;
 
 const grid = (caption, heads, rows) =>
   h(
@@ -1326,13 +1334,22 @@ const grid = (caption, heads, rows) =>
   );
 
 function orbsSection() {
-  const patterns = ORB_PATTERNS.map((pattern) =>
+  const forms = ORB_ROLES.map(([form, role, text, act]) =>
     h(
       'tr',
-      { 'data-pattern': pattern },
-      h('th', { scope: 'row' }, h('code', {}, pattern)),
-      h('td', {}, ORB_WORK[pattern]),
-      ...MODEL_NAMES.map((model) => h('td', {}, orb({ model, role: roleOf(pattern), pattern, size: 32 }))),
+      { 'data-form': form },
+      h('th', { scope: 'row' }, h('code', {}, form)),
+      h('td', {}, text),
+      ...MODEL_NAMES.map((model) => h('td', {}, orb({ model, role, act, size: 32 }))),
+    ),
+  );
+  const acts = ORB_ACTS.map(([act, text, more]) =>
+    h(
+      'tr',
+      { 'data-act': act },
+      h('th', { scope: 'row' }, h('code', {}, act)),
+      h('td', {}, text),
+      ...ACT_ROLES.map((role) => h('td', {}, orb({ model: 'tier2', role, act, size: 40, ...more }))),
     ),
   );
   const gates = GATE_MODES.map(([mode, text, gate]) =>
@@ -1347,11 +1364,16 @@ function orbsSection() {
   return section(
     'orbs',
     'Orbs and the gate',
-    'Every pattern of the orb, in each tier, and every mode of the gate mark, at each size. They move here as they move in the app, and stand still with reduced motion.',
+    'Every form of the orb, in each tier, every act, and every mode of the gate mark, at each size. They move here as they move in the app, and stand still with reduced motion.',
     h(
       'div',
       { class: 'ui-grid-wrap', inert: true },
-      grid('The pattern is the work', ['Pattern', 'Whose work', ...MODEL_NAMES.map(tierName)], patterns),
+      grid('The form is who it is', ['Form', 'Who', ...MODEL_NAMES.map(tierName)], forms),
+    ),
+    h(
+      'div',
+      { class: 'ui-grid-wrap', inert: true },
+      grid('The act is what it does now', ['Act', 'When', 'Delamain', 'Coder', 'Tester', 'Reviewer'], acts),
     ),
     h(
       'div',
@@ -1359,12 +1381,12 @@ function orbsSection() {
       tile({
         show: orb({ model: 'tier2', role: 'coder', size: 40 }),
         name: 'At work',
-        text: 'Its agent runs: the orb moves at full speed.',
+        text: 'Its agent runs: the orb plays the act of its last tool.',
       }),
       tile({
-        show: orb({ model: 'tier2', role: 'coder', size: 40, idle: true }),
-        name: 'Slowed',
-        text: 'The run is paused, or the agent waits for a lock: a tenth of the speed.',
+        show: orb({ model: 'tier2', role: 'coder', size: 40, act: 'waiting', bare: true }),
+        name: 'Bare',
+        text: 'In the orbit of the assistant nothing circles an orb: it waits, smaller and dim, with no beads.',
       }),
       tile({
         show: orb({ model: 'tier2', role: 'orchestrator', size: 40, still: true }),
@@ -1397,12 +1419,13 @@ function orbsSection() {
     h(
       'div',
       { class: 'ui-grid-wrap', inert: true },
-      grid('The gate is a ring, not an orb', ['Mode', 'What it says', 'Mini', 'Node', 'Big'], gates),
+      grid('The gate is the orb of the runner', ['Mode', 'What it says', 'Mini', 'Node', 'Cell', 'Big'], gates),
     ),
     rules(
-      'The colour is the tier, the pattern the work. An orb is never a spinner: a load, a gate or a git command is not thinking.',
+      'The colour is the tier, the form the role, the motion the act. An orb is never a spinner: a load or a git command has none.',
+      'A change of form or act moves the same dots. An orb is never swapped for another.',
       'Below 20 px the dots do not read. A small orb gets more ink.',
-      'The runner is no model: a ticket at its gates has the gate mark, never an orb.',
+      'The runner is no model, so its orb has no tier: it is the plain ball, in blue.',
       'One loop paints every orb, and stops while the tab is hidden.',
     ),
   );

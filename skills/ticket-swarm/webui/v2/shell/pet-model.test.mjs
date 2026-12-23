@@ -10,6 +10,8 @@ import {
   costText,
   limitRows,
   minutesText,
+  orbAct,
+  orbStatus,
   planLine,
   resetText,
   sidesFor,
@@ -94,6 +96,41 @@ test('cost reads in dollars, and nothing when free', () => {
   assert.equal(costText(0), '');
   assert.equal(costText(0.004), 'under $0.01');
   assert.equal(costText(1.234), '$1.23');
+});
+
+test('the orb says what waits on the owner, or what it does', () => {
+  const ask = { kind: 'ask', state: 'open', title: 'It wants to run npm test' };
+  assert.equal(orbStatus({ items: [ask], meta: { busy: true } }), 'Needs your OK: run npm test');
+  const work = { kind: 'work', title: 'Read 2 files', steps: [{ title: 'Read a.mjs' }, { title: 'Read b.mjs' }] };
+  assert.equal(orbStatus({ items: [work], meta: { busy: true } }), 'Working: Read b.mjs');
+  assert.equal(orbStatus({ items: [], meta: { busy: true, draft: 'Hi' } }), 'Writing the answer');
+  assert.equal(orbStatus({ items: [work], meta: { busy: false } }), '');
+});
+
+const work = (tool, title) => ({
+  kind: 'work',
+  title,
+  steps: [
+    { tool: 'Read', title: 'Read a.mjs' },
+    { tool, title },
+  ],
+});
+const busyWith = (...items) => ({ items, meta: { busy: true } });
+
+test('the orb plays what it does: rest, a picture, a tool, an answer, a question, and how a turn ended', () => {
+  assert.equal(orbAct(null), 'resting');
+  assert.equal(orbAct({ items: [], meta: { busy: false } }), 'resting');
+  assert.equal(orbAct(null, { sending: true }), 'reasoning');
+  assert.equal(orbAct(null, { sending: true, snapping: true }), 'snapping');
+  assert.equal(orbAct(busyWith()), 'reasoning');
+  assert.equal(orbAct(busyWith(work('Grep', 'Search orb'))), 'searching');
+  assert.equal(orbAct(busyWith(work('Bash', 'npm test'))), 'testing');
+  assert.equal(orbAct({ items: [], meta: { busy: true, draft: 'Hi' } }), 'writing');
+  assert.equal(orbAct({ items: [work('Grep', 'Search orb')], meta: { busy: true, draft: 'Hi' } }), 'writing');
+  const ask = { kind: 'ask', state: 'open', title: 'It wants to run npm test' };
+  assert.equal(orbAct(busyWith(work('Bash', 'npm test'), ask)), 'asking');
+  assert.equal(orbAct({ items: [], meta: { busy: false } }, { ended: 'done' }), 'done');
+  assert.equal(orbAct(busyWith(), { ended: 'done' }), 'reasoning', 'a new turn takes the tick away');
 });
 
 test('the orb and the box stay on the screen', () => {

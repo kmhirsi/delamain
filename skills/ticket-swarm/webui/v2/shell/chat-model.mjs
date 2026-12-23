@@ -1,16 +1,16 @@
 import { PICTURE_VIEWS, minutesText, openAsk, tokens as kTokens, viewName } from './pet-model.mjs';
 
 export const ACTS = {
-  idle: { tone: 'grey', pattern: 'breathing', busy: false },
-  think: { tone: 'purple', pattern: 'solving', busy: true },
-  write: { tone: 'purple', pattern: 'composing', busy: true },
-  look: { tone: 'blue', pattern: 'searching', busy: true },
-  change: { tone: 'green', pattern: 'composing', busy: true },
-  run: { tone: 'text', pattern: 'working', busy: true },
-  helpers: { tone: 'purple', pattern: 'connecting', busy: true },
-  need: { tone: 'amber', pattern: 'listening', busy: false },
-  fail: { tone: 'red', pattern: 'breathing', busy: false },
-  done: { tone: 'green', pattern: 'breathing', busy: false },
+  idle: { tone: 'grey', orb: 'resting', busy: false },
+  think: { tone: 'purple', orb: 'reasoning', busy: true },
+  write: { tone: 'purple', orb: 'writing', busy: true },
+  look: { tone: 'blue', orb: 'searching', busy: true },
+  change: { tone: 'green', orb: 'writing', busy: true },
+  run: { tone: 'text', orb: 'running', busy: true },
+  helpers: { tone: 'purple', orb: 'delegating', busy: true },
+  need: { tone: 'amber', orb: 'asking', busy: false },
+  fail: { tone: 'red', orb: 'failed', busy: false },
+  done: { tone: 'green', orb: 'done', busy: false },
 };
 
 export const KINDS = {
