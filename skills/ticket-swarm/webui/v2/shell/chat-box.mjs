@@ -35,8 +35,11 @@ const EFFORT_NOTES = {
   low: 'Quick answers, little thinking.',
   medium: 'The everyday setting.',
   high: 'Thinks longer before it answers.',
+  xhigh: 'Thinks a lot longer. Slow.',
   max: 'Thinks as long as it needs. The slowest.',
 };
+
+const effortName = (id) => (id === 'xhigh' ? 'Extra' : capital(id));
 
 const baseName = (file) => file.split('/').at(-1);
 const dirName = (file) => file.split('/').slice(0, -1).join('/');
@@ -214,7 +217,6 @@ export function chatBox(host) {
   };
   const rowsNow = () => seesRows(view(), seenOf(view()), choiceOf(view()));
   const look = () => modelOf(host.options(), host.settings());
-  const can = () => look().provider?.can ?? { ask: true, steer: true, skills: true, inline: true, tasks: true };
   const hasDraft = () => Boolean(input.value.trim() || draft.skill || draft.atts.length || draft.picture);
 
   function close({ focus = false } = {}) {
@@ -409,7 +411,7 @@ export function chatBox(host) {
       draw();
       return;
     }
-    if (!hasDraft() || (host.busy() && !can().steer)) {
+    if (!hasDraft()) {
       return;
     }
     state.queued = false;
@@ -463,7 +465,7 @@ export function chatBox(host) {
     const name = view();
     const rows = rowsNow();
     const total = rows.reduce((sum, row) => sum + (row.on ? row.tokens : 0), 0);
-    const window = host.thread()?.meta?.context?.window || 200_000;
+    const window = host.thread()?.meta?.context?.window || look().provider?.window || 200_000;
     return {
       label: 'What the agent sees',
       rows: [
@@ -575,19 +577,11 @@ export function chatBox(host) {
     });
 
   function slashPop() {
-    const all = host.options()?.skills ?? [];
+    const { provider } = look();
+    const all = (host.options()?.skills ?? []).filter((skill) => !skill.only || skill.only === provider?.id);
     const found = filterSkills(all, state.filter);
     const skills = found.filter((skill) => skill.from !== 'built in');
     const built = found.filter((skill) => skill.from === 'built in');
-    if (!can().skills) {
-      return {
-        label: 'Skills',
-        rows: [
-          popTitle(h('span', {}, 'Skills')),
-          popNote(`${look().provider?.name ?? 'This provider'} cannot run skills. Pick Claude Code to use them.`),
-        ],
-      };
-    }
     return {
       label: 'Skills',
       rows: [
@@ -653,7 +647,6 @@ export function chatBox(host) {
   }
 
   function attachPop() {
-    const inline = can().inline;
     return {
       size: 'menu',
       label: 'Attach',
@@ -672,8 +665,7 @@ export function chatBox(host) {
           {
             lead: tile('camera', 'blue'),
             title: 'A picture of this page',
-            note: inline ? `${viewName(view())}, as it shows now` : 'This provider cannot take pictures',
-            disabled: !inline,
+            note: `${viewName(view())}, as it shows now`,
           },
           () => {
             draft.picture = true;
@@ -692,10 +684,7 @@ export function chatBox(host) {
           () => void fromClipboard(),
         ),
         h('hr'),
-        optRow(
-          { lead: tile('slash', 'grey'), title: 'Use a skill', tail: h('kbd', {}, '/'), disabled: !can().skills },
-          typedTool('slash', '/'),
-        ),
+        optRow({ lead: tile('slash', 'grey'), title: 'Use a skill', tail: h('kbd', {}, '/') }, typedTool('slash', '/')),
         optRow({ lead: tile('at', 'grey'), title: 'Point at a file', tail: h('kbd', {}, '@') }, typedTool('at', '@')),
         popFoot(h('span', {}, 'Or paste or drop anything here')),
       ],
@@ -769,7 +758,12 @@ export function chatBox(host) {
     const others = (host.options()?.providers ?? []).filter((entry) => entry.id !== provider?.id);
     const context = contextLine(host.thread()?.meta);
     const busy = host.busy();
-    const efforts = (provider?.efforts ?? []).map((id) => ({ id, name: capital(id), note: EFFORT_NOTES[id] ?? '' }));
+    const own = provider?.models.find((model) => model.id === now.model)?.efforts;
+    const efforts = (own ?? provider?.efforts ?? []).map((id) => ({
+      id,
+      name: effortName(id),
+      note: EFFORT_NOTES[id] ?? '',
+    }));
     const modes = (provider?.modes ?? []).map((mode) => ({ id: mode.id, name: mode.name, note: mode.hint }));
     return {
       size: 'set',
@@ -795,7 +789,6 @@ export function chatBox(host) {
             popTitle(h('span', {}, 'What it may do alone')),
             segment('What it may do alone', modes, now.mode, (mode) => host.pick({ mode })),
             popNote(provider.modes.find((mode) => mode.id === now.mode)?.hint ?? ''),
-            provider.can.ask ? null : popNote(`${provider.name} cannot stop to ask, so it has no Ask first.`),
             h('hr'),
             optRow(
               {
@@ -812,13 +805,14 @@ export function chatBox(host) {
   }
 
   function usagePop() {
+    const { provider } = look();
     const meta = host.thread()?.meta;
     const context = contextLine(meta);
     const used = meta?.context?.used ?? 0;
-    const window = meta?.context?.window || 200_000;
+    const window = meta?.context?.window || provider?.window || 200_000;
     const cost = costText(meta?.cost);
     const cache = cacheLine(meta);
-    const limits = limitRows(meta?.limits, host.planUsage());
+    const limits = limitRows(meta?.limits, host.planUsage(), { provider: provider?.id });
     const tone = context.share >= 0.9 ? 'red' : context.share >= 0.7 ? 'amber' : 'purple';
     const bar = h('i', { 'data-tone': tone });
     bar.style.setProperty('--used', pct(context.share));
@@ -855,7 +849,7 @@ export function chatBox(host) {
                 { text: '', attach: [{ kind: 'skill', label: '/compact' }] },
               );
             },
-            { cls: '', props: { disabled: !host.thread()?.id || host.busy() || !can().skills } },
+            { cls: '', props: { disabled: !host.thread()?.id || host.busy() } },
           ),
           btn(
             'Start a new chat',
@@ -1167,7 +1161,7 @@ export function chatBox(host) {
     setKey = key;
     const mode = provider?.modes.find((entry) => entry.id === now.mode);
     const name = model?.name ?? capital(String(now.model ?? 'model'));
-    const effort = capital(now.effort ?? 'medium');
+    const effort = effortName(now.effort ?? 'medium');
     const alone = mode?.name ?? String(now.mode ?? '');
     const free = Boolean(mode?.free);
     setBtn.setAttribute(
@@ -1192,11 +1186,10 @@ export function chatBox(host) {
 
   function drawSend() {
     const busy = host.busy();
-    const steer = busy && can().steer;
-    const stop = busy && !(steer && hasDraft());
+    const stop = busy && !hasDraft();
     go.className = stop ? 'talk-send talk-stop' : 'talk-send';
     go.setAttribute('aria-label', stop ? 'Stop' : 'Send');
-    go.title = stop ? 'Stop (Esc)' : steer ? 'Send while it works (Enter)' : 'Send (Enter)';
+    go.title = stop ? 'Stop (Esc)' : busy ? 'Send while it works (Enter)' : 'Send (Enter)';
     go.disabled = host.sending() || (!stop && !hasDraft());
     if (go.dataset.shows !== String(stop)) {
       go.dataset.shows = String(stop);
@@ -1206,12 +1199,8 @@ export function chatBox(host) {
     input.placeholder = draft.skill
       ? 'Say what the skill should look at'
       : busy
-        ? steer
-          ? 'Steer it, or wait'
-          : 'Working. Esc stops it.'
-        : can().skills
-          ? 'Ask, or type / for skills and @ for files'
-          : 'Ask, or type @ for files';
+        ? 'Steer it, or wait'
+        : 'Ask, or type / for skills and @ for files';
     attachTool.setAttribute('aria-expanded', String(state.menu === 'attach'));
   }
 

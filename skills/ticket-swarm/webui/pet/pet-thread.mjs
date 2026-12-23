@@ -400,7 +400,7 @@ function onTaskStarted(next, event, { now }) {
     now: '',
     tokens: 0,
     tools: 0,
-    out: null,
+    out: event.output_file ?? null,
   };
   next.meta.tasks = [...next.meta.tasks, task].slice(-TASKS_MAX);
   const at = locate(next, task.tool);
@@ -542,8 +542,13 @@ const OWN = {
   'pet/effort': (next, event) => {
     next.meta.effort = event.effort;
   },
+  'pet/context': (next, event) => {
+    const { used, window } = next.meta.context;
+    next.meta.context = { used: event.used || used, window: event.window || window };
+  },
   'pet/provider': (next, event) => {
     next.meta.provider = event.provider;
+    next.meta.context = { ...next.meta.context, window: event.window ?? next.meta.context.window };
   },
   'pet/start': (next, event) => {
     next.meta.costBase = next.meta.cost;
@@ -558,8 +563,8 @@ const OWN = {
   },
   'pet/task': (next, event) => {
     const task = taskOf(next, event.id);
-    if (task && task.state === 'run') {
-      task.state = 'stopping';
+    if (task && (task.state === 'run' || task.state === 'stopping')) {
+      task.state = event.state ?? 'stopping';
     }
   },
   'pet/exit': (next, event) => {
