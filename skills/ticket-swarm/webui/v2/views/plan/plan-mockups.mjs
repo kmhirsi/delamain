@@ -50,7 +50,11 @@ export function mockupCard(screen, mockup, actions = {}) {
       ? image()
       : state === 'to draw'
         ? h('div', { class: 'mockup-png to-draw' }, 'Not drawn yet')
-        : h('div', { class: 'mockup-png drawing' }, orb({ role: 'designer', model: 'tier3', size: 48 }));
+        : h(
+            'div',
+            { class: 'mockup-png drawing' },
+            orb({ role: 'designer', model: 'tier3', size: 48, act: 'writing' }),
+          );
   const none = version === 0;
   const select = () => actions.select?.(screen.id);
   const card = h(

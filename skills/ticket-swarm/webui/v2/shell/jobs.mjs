@@ -87,7 +87,7 @@ function beeOf(job) {
     mark = h(
       'span',
       { class: 'bee', 'data-job': job.id },
-      orb({ model: job.model, role: 'reviewer', size: 16, pattern: 'searching' }),
+      orb({ model: job.model, role: 'reviewer', size: 16, act: 'reading' }),
     );
     state.orbs.set(job.id, mark);
   }

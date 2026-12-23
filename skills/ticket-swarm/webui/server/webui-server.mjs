@@ -24,7 +24,6 @@ const FOLLOW_MS = 1e3;
 const GIT_MS = 5e3;
 const FILES = {
   '/': ['v2/shell/index.html', 'text/html; charset=utf-8'],
-  '/orbs.js': ['../vendor/thinking-orbs/engine.es.js', 'text/javascript; charset=utf-8'],
   '/runner/interface-ladder.mjs': ['../runner/interface-ladder.mjs', 'text/javascript; charset=utf-8'],
   '/runner/ladder/ladder.mjs': ['../runner/ladder/ladder.mjs', 'text/javascript; charset=utf-8'],
   '/update-gh-board/tiers.mjs': ['../../update-gh-board/tiers.mjs', 'text/javascript; charset=utf-8'],

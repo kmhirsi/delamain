@@ -346,7 +346,7 @@ export function screenSection(session, fx, { screen, mockup, v, state, notes, af
       h(
         'p',
         { class: 'empty pf-note', 'data-size': 'line' },
-        mockup.running ? orb({ role: 'designer', model: 'tier3', size: 20 }) : null,
+        mockup.running ? orb({ role: 'designer', model: 'tier3', size: 20, act: 'writing' }) : null,
         mockup.running ? 'The designer is drawing it.' : 'Not drawn yet.',
       ),
     );

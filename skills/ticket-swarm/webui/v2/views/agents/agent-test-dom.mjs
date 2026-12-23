@@ -1,5 +1,3 @@
-import { register } from 'node:module';
-
 const nothing = () => {};
 
 const dataAttr = (key) => `data-${String(key).replaceAll(/[A-Z]/gu, (c) => `-${c.toLowerCase()}`)}`;
@@ -211,10 +209,6 @@ globalThis.MutationObserver = class {
 globalThis.ResizeObserver = globalThis.MutationObserver;
 globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = nothing;
-
-const hooks = `export const resolve = (name, context, next) =>
-  name === '/orbs.js' ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context);`;
-register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
 export function fakeFetch(routes) {
   const calls = [];

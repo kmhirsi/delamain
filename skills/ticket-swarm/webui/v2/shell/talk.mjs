@@ -36,13 +36,8 @@ export const sayBlock = (text, { draft = false } = {}) =>
 export const noteLine = (text, tone) =>
   h('p', { class: 'talk-note', 'data-tone': tone ?? null, role: tone === 'bad' ? 'alert' : null }, text);
 
-export function workingLine(text, model) {
-  return h(
-    'div',
-    { class: 'talk-working' },
-    orb({ model, role: 'agent', size: 16, pattern: 'working' }),
-    h('span', {}, text),
-  );
+export function workingLine(text, model, act = 'reasoning') {
+  return h('div', { class: 'talk-working' }, orb({ model, role: 'agent', size: 16, act }), h('span', {}, text));
 }
 
 export function workBlock(item, key, open = new Set()) {
@@ -212,7 +207,7 @@ export const talkFace = ({ model, working = false, size = 20 } = {}) =>
   h(
     'span',
     { class: 'talk-face', 'aria-hidden': 'true' },
-    orb({ model, role: 'agent', size, idle: !working, pattern: working ? 'working' : 'breathing' }),
+    orb({ model, role: 'agent', size, act: working ? 'reasoning' : 'resting' }),
   );
 
 export const talkName = (role) =>

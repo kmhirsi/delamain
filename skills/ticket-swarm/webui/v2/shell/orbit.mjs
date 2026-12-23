@@ -1,6 +1,8 @@
 import { h, icon, s } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
 import { orb } from './marks.mjs';
+import { agentLook, orchAct } from './orb-act.mjs';
+import { setOrb } from './orb-loop.mjs';
 import { money, orchOrb, STATUS } from './orch-cell.mjs';
 import {
   ORBIT,
@@ -132,6 +134,8 @@ function memberOf(parent) {
   return part;
 }
 
+const placeOf = ({ key, ticket, role }) => `${key}#${ticket}#${role}`;
+
 function updateMini(mini, agent) {
   const label = `${agent.role} on #${agent.ticket}${agent.amber ? `: ${STATE_WORDS[agent.state]}` : ''}`;
   mini.el.setAttribute('aria-label', label);
@@ -140,8 +144,10 @@ function updateMini(mini, agent) {
   const face = JSON.stringify([agent.model, agent.role]);
   if (mini.face !== face) {
     mini.face = face;
-    mini.el.replaceChildren(orb({ model: agent.model, role: agent.role, size: 14, idle: true }));
+    mini.orb = orb({ model: agent.model, role: agent.role, size: 14, bare: true, id: placeOf(agent) });
+    mini.el.replaceChildren(mini.orb);
   }
+  setOrb(mini.orb, agentLook({ tool: agent.tool, lockWait: agent.lockWait }));
 }
 
 function updateCrew(part, f) {
@@ -174,8 +180,10 @@ function updateFamily(part, f) {
   const face = JSON.stringify([f.state, f.model, models]);
   if (part.face !== face) {
     part.face = face;
-    part.button.disc.replaceChildren(orchOrb(f, { models, size: 26 }));
+    part.orb = orchOrb(f, { models, size: 26, bare: true });
+    part.button.disc.replaceChildren(part.orb);
   }
+  setOrb(part.orb, { act: orchAct({ ...f, question: f.asks.length > 0 }) });
   if (part.title !== f.title) {
     part.title = f.title;
     part.label.replaceChildren(h('b', {}, `#${f.parent}`), f.title ? ` ${f.title}` : '');
@@ -555,7 +563,7 @@ function crewPeek({ parent, key }) {
     h(
       'header',
       { class: 'orbit-peek-head' },
-      orb({ model: agent.model, role: agent.role, size: 20, idle: true }),
+      orb({ model: agent.model, role: agent.role, size: 20, bare: true, id: placeOf(agent), ...agentLook(agent) }),
       h('b', {}, agent.role),
       h('a', { href: `#feature/${parent}?sel=${agent.ticket}` }, `#${agent.ticket}`),
     ),

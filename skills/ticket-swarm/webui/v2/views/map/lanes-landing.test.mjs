@@ -87,11 +87,26 @@ function element() {
   return el;
 }
 
+const nothing = () => {};
+const PAGE = {
+  document: {
+    visibilityState: 'visible',
+    createElement: element,
+    createElementNS: element,
+    addEventListener: nothing,
+  },
+  matchMedia: () => ({ matches: false, addEventListener: nothing }),
+  MutationObserver: class {
+    observe() {}
+  },
+  requestAnimationFrame: () => 1,
+};
+
 function fakeDom(t) {
-  const before = globalThis.document;
-  globalThis.document = { createElement: element, createElementNS: element };
+  const before = Object.keys(PAGE).map((name) => [name, globalThis[name]]);
+  Object.assign(globalThis, PAGE);
   t.after(() => {
-    globalThis.document = before;
+    Object.assign(globalThis, Object.fromEntries(before));
   });
 }
 
