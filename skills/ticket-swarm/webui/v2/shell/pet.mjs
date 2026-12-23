@@ -1,54 +1,38 @@
+import { chatBox, emptyState } from './chat-box.mjs';
+import { ACTS, activityOf, changesOf, filesOf, mergeThread, openAsk, providerOf, seesRows } from './chat-model.mjs';
+import { stepCtx } from './chat-steps.mjs';
+import { btn } from './code-block.mjs';
 import { h, icon, s } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
 import { answerOf, failureOf } from './failure.mjs';
+import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
 import { orb } from './marks.mjs';
 import { orbitAt } from './orbit.mjs';
 import { askMap } from '../views/codebase/codebase-map.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
-  EFFORT_OPTIONS,
-  MODEL_OPTIONS,
-  MODE_OPTIONS,
   PANEL,
-  attachOf,
   boxBeside,
-  cacheLine,
   clampBox,
   clampOrb,
   contextLine,
-  costText,
-  hintOf,
   limitRows,
-  openAsk,
-  orbStatus,
-  pct,
   planLine,
-  seesOf,
   sidesFor,
+  startersOf,
   threadKey,
-  tokens,
   viewName,
   whenText,
 } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
-import {
-  fillLog,
-  noteLine,
-  sayBlock,
-  sendButton,
-  talkComposer,
-  talkInput,
-  talkItem,
-  talkLog,
-  workingLine,
-  youBubble,
-} from './talk.mjs';
+import { noteLine, sayBlock, setHead, talkHead, talkItem, talkLog, workingLine, youBubble } from './talk.mjs';
 
 const KEY = 'webui.pet.';
-const DEFAULTS = { model: 'sonnet', effort: 'medium', mode: 'default' };
+const DEFAULTS = { provider: 'claude', model: 'sonnet', effort: 'medium', mode: 'default' };
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const DOCK_ZONE = 24;
-const TAG_ICONS = { view: 'eye', files: 'file', picture: 'browser' };
+const TEXT_FIELDS = 'input, textarea, select, [contenteditable]';
+const ANSWER_KEYS = { y: 'yes', a: 'always', n: 'no' };
 
 function read(name, fallback) {
   try {
@@ -86,8 +70,8 @@ const state = {
   met: read('met', false),
   docked: read('dock', false),
   settings: { ...DEFAULTS, ...read('settings', {}) },
-  picture: read('picture', true),
-  meters: read('meters', false),
+  options: null,
+  unfolded: read('unfolded', false),
   history: false,
   threads: [],
   id: read(`thread.${threadKey(firstView)}`, null),
@@ -95,37 +79,24 @@ const state = {
   error: '',
   sending: false,
   snapping: false,
-  pending: '',
+  pending: null,
   sentCount: 0,
   host: null,
-  openWork: new Set(),
+  folds: {},
+  cache: new Map(),
+  replied: new Map(),
 };
 
 const settingsNow = () => ({ ...state.settings, ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
 const canDock = () => innerWidth >= 900;
 const isInline = () => state.view === 'home' && Boolean(state.host?.isConnected);
-const talking = () => Boolean(state.sending || state.pending || state.thread?.items?.length);
+const talking = () => Boolean(state.sending || state.pending || state.error || state.thread?.items?.length);
 const meeting = () => isInline() && !state.met && !state.id;
 const showing = () => state.open || state.folding;
+const activity = () => activityOf(state.thread, { sending: state.sending, snapping: state.snapping });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const SPRING = 'cubic-bezier(0.22, 1.25, 0.36, 1)';
-
-function button(label, content, run, { cls = 'ghost pet-act', title = label } = {}) {
-  const el = h('button', { type: 'button', class: cls, 'aria-label': label, title }, ...[content].flat());
-  el.addEventListener('click', run);
-  return el;
-}
-
-function picker(options, label, onPick) {
-  const el = h(
-    'select',
-    { 'aria-label': label, title: label },
-    ...options.map(([id, text, tip]) => h('option', { value: id, title: tip ?? null }, text)),
-  );
-  el.addEventListener('change', () => onPick(el.value));
-  return el;
-}
 
 function ring(r, cls) {
   return s('circle', { class: cls, r, cx: 40, cy: 40, transform: 'rotate(-90 40 40)', 'stroke-dasharray': '0 999' });
@@ -162,96 +133,70 @@ const orbEl = h(
   status,
 );
 
-const headFace = h('span', { class: 'pet-head-face' });
-const nameEl = h('strong', { class: 'pet-name' });
-const historyBtn = button('Past chats', icon('clock'), () => {
+const foldBtn = btn('Show every step in full', icon('unfold'), () => {
+  state.unfolded = !state.unfolded;
+  keep('unfolded', state.unfolded);
+  for (const key of Object.keys(state.folds)) {
+    delete state.folds[key];
+  }
+  draw();
+});
+const historyBtn = btn('Earlier chats', icon('clock'), () => {
   state.history = !state.history;
   if (state.history) {
     void loadThreads();
   }
   draw();
 });
-const metersBtn = button('Usage', icon('feed'), () => toggleMeters());
-const newBtn = button('New chat', '+', () => newChat(), { cls: 'ghost pet-act pet-new' });
-const dockBtn = button('Dock to the right', '⇥', () => {
+const newBtn = btn('New chat', icon('plus'), () => newChat());
+const dockBtn = btn('Dock to the right', icon('dock'), () => {
   state.docked = !state.docked;
   keep('dock', state.docked);
   draw();
 });
-const closeBtn = button('Close', '×', () => toggle(false));
-const chipsEl = h('div', { class: 'pet-chips' });
-const head = h(
-  'header',
-  { class: 'pet-head' },
-  h(
-    'div',
-    { class: 'pet-head-row' },
-    headFace,
-    nameEl,
-    h('div', { class: 'pet-acts' }, historyBtn, metersBtn, newBtn, dockBtn, closeBtn),
-  ),
-  chipsEl,
-);
-const historyEl = h('nav', { class: 'pet-history', 'aria-label': 'Past chats', hidden: true });
-const metersEl = h('div', { class: 'pet-meters', hidden: true });
-const log = talkLog();
-const input = talkInput({ 'aria-label': 'Message the agent', maxlength: null });
-const go = sendButton({ onSend: () => void submit(), onStop: () => void stop() });
-const modelPick = picker(MODEL_OPTIONS, 'Model', (v) => pick('model', v));
-const effortPick = picker(EFFORT_OPTIONS, 'Effort', (v) => pick('effort', v));
-const modePick = picker(MODE_OPTIONS, 'Permissions', (v) => pick('mode', v));
-const pieFill = s('circle', {
-  r: 6,
-  cx: 8,
-  cy: 8,
-  class: 'pet-pie-fill',
-  transform: 'rotate(-90 8 8)',
-  'stroke-dasharray': '0 99',
+const closeBtn = btn('Close', icon('close'), () => toggle(false), { title: 'Close (Esc)' });
+const head = talkHead({
+  role: viewName(firstView),
+  model: state.settings.model,
+  status: 'Ready',
+  acts: [foldBtn, historyBtn, newBtn, dockBtn, closeBtn],
+  props: { class: 'talk-head pet-head' },
 });
-const pieText = h('span', {});
-const pie = button(
-  'Context',
-  [
-    s(
-      'svg',
-      { viewBox: '0 0 16 16', class: 'pet-pie', 'aria-hidden': 'true' },
-      s('circle', { r: 6, cx: 8, cy: 8, class: 'pet-pie-track' }),
-      pieFill,
-    ),
-    pieText,
-  ],
-  () => toggleMeters(),
-  { cls: 'ghost pet-stat' },
-);
-const planEl = h('span', { class: 'pet-stat' });
-const cacheEl = h('span', { class: 'pet-stat pet-cache' }, icon('clock'), h('span', {}));
-const costEl = h('span', { class: 'pet-stat', title: 'This chat so far, at API prices' });
-const compose = talkComposer({
-  input,
-  send: go,
-  foot: [
-    h(
-      'span',
-      { class: 'provider-tag', 'data-provider': 'claude', title: 'Claude Code, on your plan' },
-      icon('provider-claude'),
-      'Claude Code',
-    ),
-    modelPick,
-    effortPick,
-    modePick,
-  ],
+const headFace = head.querySelector('.talk-face');
+headFace.classList.add('pet-head-face');
+const roleEl = head.querySelector('.talk-role');
+const historyEl = h('nav', { class: 'pet-history', 'aria-label': 'Earlier chats', hidden: true });
+const log = talkLog({ tabindex: 0, 'aria-label': 'The chat with the agent' });
+const box = chatBox({
+  view: () => state.view,
+  options: () => state.options,
+  settings: settingsNow,
+  thread: () => state.thread,
+  busy,
+  sending: () => state.sending,
+  planUsage: () => state.model?.planUsage,
+  fail: (text) => {
+    state.error = text;
+    draw();
+  },
+  send: (message, shown) => submit(message, shown),
+  stop: () => void stop(),
+  pick: (change) => void pick(change),
+  newChat: () => newChat(),
+  showOutput: (task) => showOutput(task),
+  stopTask: (task) => void stopTask(task),
+  changed: () => draw(),
 });
-compose.append(h('div', { class: 'pet-stats' }, pie, planEl, cacheEl, costEl));
 const panel = h(
   'section',
-  { class: 'pet-panel', role: 'dialog', 'aria-label': 'Agent', hidden: true },
+  { class: 'pet-panel ck-chat', role: 'dialog', 'aria-label': 'Agent', hidden: true },
   head,
   historyEl,
-  metersEl,
   log,
-  compose,
+  box.el,
   ...EDGES.map(grip),
 );
+box.dropOn(panel);
 const root = h('div', { class: 'pet', id: 'pet' }, orbEl, panel);
 const meetFace = h('span', { class: 'pet-face' });
 const meetOrb = h(
@@ -275,8 +220,8 @@ function grip(edge) {
     onMove: (dx, dy) => {
       from ??= panelBox();
       state.lock ??= state.sides;
-      const box = clampBox(resized(from, edge, dx, dy), viewport());
-      state.size = { w: box.w, h: box.h };
+      const next = clampBox(resized(from, edge, dx, dy), viewport());
+      state.size = { w: next.w, h: next.h };
       layout();
     },
     onEnd: () => {
@@ -418,26 +363,26 @@ orbEl.addEventListener('keydown', (e) => {
   }
 });
 
-input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-    e.preventDefault();
-    if (!busy()) {
-      void submit();
-    }
-  } else if (e.key === 'Escape') {
-    if (busy()) {
-      e.preventDefault();
-      void stop();
-    } else if (!isInline() && state.open) {
-      e.preventDefault();
-      toggle(false);
-    }
-  }
-});
+const takesKeys = (el) => Boolean(el && panel.contains(el) && !el.matches(TEXT_FIELDS));
+
+panel.addEventListener('focusin', (e) => panel.toggleAttribute('data-keys', takesKeys(e.target)));
+panel.addEventListener('focusout', (e) => panel.toggleAttribute('data-keys', takesKeys(e.relatedTarget)));
 
 panel.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && e.target !== input && !isInline() && state.open) {
-    toggle(false);
+  if (e.key === 'Escape') {
+    if (!isInline() && state.open) {
+      toggle(false);
+    }
+    return;
+  }
+  const choice = ANSWER_KEYS[e.key.toLowerCase()];
+  const ask = openAsk(state.thread);
+  if (!choice || !ask || e.ctrlKey || e.metaKey || e.altKey || !takesKeys(e.target)) {
+    return;
+  }
+  if (choice !== 'always' || ask.always) {
+    e.preventDefault();
+    void reply(ask.id, choice);
   }
 });
 
@@ -448,6 +393,7 @@ function placeOrb() {
 }
 
 function adopt(home) {
+  const input = box.input;
   const focused = document.activeElement === input;
   const { selectionStart, selectionEnd } = input;
   const top = log.scrollTop;
@@ -460,11 +406,11 @@ function adopt(home) {
 }
 
 function placePanel() {
-  const box = boxBeside(state.orbAt, state.size, viewport(), state.lock ?? undefined);
-  state.sides = box.sides;
-  panel.dataset.x = box.sides.x;
-  panel.dataset.y = box.sides.y;
-  place(panel, { x: box.x, y: box.y, w: box.w, h: box.h });
+  const spot = boxBeside(state.orbAt, state.size, viewport(), state.lock ?? undefined);
+  state.sides = spot.sides;
+  panel.dataset.x = spot.sides.x;
+  panel.dataset.y = spot.sides.y;
+  place(panel, { x: spot.x, y: spot.y, w: spot.w, h: spot.h });
 }
 
 const flight = { housed: false, spot: null, rect: null, anim: null, token: 0, wait: 0, release: false };
@@ -626,6 +572,7 @@ function layout() {
   closeBtn.hidden = inline;
   dockBtn.setAttribute('aria-pressed', String(state.docked));
   dockBtn.title = state.docked ? 'Float' : 'Dock to the right';
+  dockBtn.setAttribute('aria-label', dockBtn.title);
   placeOrb();
   if (!floating || docked) {
     delete panel.dataset.x;
@@ -680,7 +627,7 @@ function grow(at = orbCenter()) {
     ],
     { duration: 560, easing: SPRING },
   );
-  for (const [n, part] of [head, log, compose].entries()) {
+  for (const [n, part] of [head, log, box.el].entries()) {
     part.animate(
       [
         { opacity: 0, translate: '0 10px' },
@@ -720,6 +667,9 @@ function toggle(open = !state.open, { focus = true } = {}) {
   state.open = open;
   keep('open', open);
   state.folding = !open && was && animate;
+  if (!open) {
+    box.close();
+  }
   if (state.folding) {
     void fold().then((done) => {
       if (done) {
@@ -733,7 +683,10 @@ function toggle(open = !state.open, { focus = true } = {}) {
     if (animate) {
       grow();
     }
-    input.focus({ preventScroll: true });
+    if (!state.options) {
+      void loadOptions();
+    }
+    box.input.focus({ preventScroll: true });
   } else if (focus) {
     orbEl.focus();
   }
@@ -745,70 +698,73 @@ function meet() {
   keep('met', true);
   draw();
   grow({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-  input.focus({ preventScroll: true });
-}
-
-function toggleMeters() {
-  state.meters = !state.meters;
-  keep('meters', state.meters);
-  draw();
+  box.input.focus({ preventScroll: true });
 }
 
 let faceKey = '';
 
-function drawOrb() {
-  const working = busy() || state.sending;
+function drawOrb(now = activity()) {
+  const look = ACTS[now.act] ?? ACTS.idle;
   const { model } = settingsNow();
-  const key = `${model}|${working}`;
+  const key = `${model}|${now.act}`;
   if (key !== faceKey) {
     faceKey = key;
-    const pattern = working ? 'working' : 'breathing';
-    face.replaceChildren(orb({ model, role: 'agent', size: 40, idle: !working, pattern }));
-    headFace.replaceChildren(orb({ model, role: 'agent', size: 20, idle: !working, pattern }));
-    meetFace.replaceChildren(orb({ model, role: 'agent', size: 48, idle: !working, pattern }));
+    const given = { model, role: 'agent', idle: !look.busy, pattern: look.pattern };
+    face.replaceChildren(orb({ ...given, size: 40 }));
+    headFace.replaceChildren(orb({ ...given, size: 20 }));
+    meetFace.replaceChildren(orb({ ...given, size: 48 }));
   }
   const meta = state.thread?.meta;
   const context = contextLine(meta);
   const plan = planLine(limitRows(meta?.limits, state.model?.planUsage));
   fillRing(ringContext, context.share);
   fillRing(ringPlan, plan?.share ?? 0);
-  dot.hidden = !openAsk(state.thread);
-  const words = orbStatus(state.thread);
-  status.textContent = words;
-  status.hidden = !words || state.open;
-  orbEl.toggleAttribute('data-working', working);
-  orbEl.setAttribute('aria-label', words ? `Agent: ${words}. Open the chat.` : 'Open the agent');
+  const loud = look.busy || now.act === 'need';
+  dot.hidden = now.act !== 'need';
+  status.textContent = loud ? now.text : '';
+  status.hidden = !loud || state.open;
+  orbEl.dataset.act = now.act;
+  orbEl.toggleAttribute('data-working', look.busy);
+  orbEl.setAttribute('aria-label', loud ? `Agent: ${now.text}. Open the chat.` : 'Open the agent');
   orbEl.title = [`Agent on ${viewName(state.view)}`, context.text, plan?.text].filter(Boolean).join(' · ');
 }
 
-function chipEl(chip) {
-  if (chip.kind !== 'picture') {
-    return h(
-      'span',
-      { class: 'pet-chip', 'data-kind': chip.kind, title: chip.title ?? null },
-      icon(TAG_ICONS[chip.kind]),
-      h('span', {}, chip.text),
-    );
+function drawHead(now = activity()) {
+  roleEl.textContent = ` · ${viewName(state.view)}`;
+  setHead(head, { act: now.act, status: now.text });
+  const full = state.unfolded;
+  foldBtn.setAttribute('aria-pressed', String(full));
+  foldBtn.title = full ? 'Fold the steps again' : 'Show every step in full';
+  foldBtn.setAttribute('aria-label', foldBtn.title);
+  if (foldBtn.dataset.shows !== String(full)) {
+    foldBtn.dataset.shows = String(full);
+    foldBtn.replaceChildren(icon(full ? 'fold' : 'unfold'));
   }
-  const el = h(
-    'button',
-    { type: 'button', class: 'pet-chip', 'data-kind': 'picture', 'aria-pressed': String(chip.on), title: chip.title },
-    icon('browser'),
-    chip.text,
-  );
-  el.addEventListener('click', () => {
-    state.picture = !state.picture;
-    keep('picture', state.picture);
-    drawHead();
-  });
-  return el;
+  historyBtn.setAttribute('aria-pressed', String(state.history));
 }
 
-function drawHead() {
-  nameEl.textContent = viewName(state.view);
-  chipsEl.replaceChildren(...seesOf(state.view, seenOf(state.view), { picture: state.picture }).map(chipEl));
-  historyBtn.setAttribute('aria-pressed', String(state.history));
-  metersBtn.setAttribute('aria-pressed', String(state.meters));
+function pastRow(past) {
+  const row = btn(
+    past.title || 'Untitled chat',
+    [
+      icon(`provider-${past.provider === 'antigravity' ? 'antigravity' : 'claude'}`),
+      h('span', { class: 'pet-past-title' }, past.title || 'Untitled chat'),
+      past.busy ? h('span', { class: 'spinner' }) : null,
+      h(
+        'time',
+        { class: 'muted', datetime: Number.isFinite(past.updated) ? new Date(past.updated).toISOString() : null },
+        whenText(past.updated),
+      ),
+    ],
+    () => {
+      state.history = false;
+      setId(past.id);
+      draw();
+    },
+    { cls: 'ghost pet-past' },
+  );
+  row.setAttribute('aria-current', String(past.id === state.id));
+  return row;
 }
 
 function drawHistory() {
@@ -816,165 +772,177 @@ function drawHistory() {
   if (!state.history) {
     return;
   }
-  const rows = state.threads.map((t) =>
-    button(
-      t.title || 'Untitled chat',
-      [h('span', {}, t.title || 'Untitled chat'), h('span', { class: 'muted' }, whenText(t.updated))],
-      () => {
-        state.history = false;
-        setId(t.id);
-        draw();
-      },
-      { cls: 'ghost pet-past' },
-    ),
-  );
-  for (const [at, row] of rows.entries()) {
-    row.setAttribute('aria-current', String(state.threads[at].id === state.id));
+  const rows = state.threads.map(pastRow);
+  historyEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted' }, 'No earlier chats yet.')]));
+}
+
+const taskOf = (id) => state.thread?.meta?.tasks?.find((task) => task.id === id) ?? null;
+
+function openFile(file, opts = {}) {
+  return openFileViewer(file, {
+    ...opts,
+    change: changesOf(state.thread?.items).get(file) ?? null,
+    root: state.options?.root ?? '',
+  });
+}
+
+function showOutput(task) {
+  const id = state.id;
+  return openOutputViewer(task, {
+    read: async () =>
+      answerOf(await fetch(`/pet/task-output?id=${encodeURIComponent(id)}&task=${encodeURIComponent(task.id)}`)),
+  });
+}
+
+function asked() {
+  const ids = new Set();
+  for (const item of state.thread?.items ?? []) {
+    if (item.kind === 'ask' && item.state === 'open' && item.step?.id) {
+      ids.add(item.step.id);
+    }
   }
-  historyEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted' }, 'No past chats yet.')]));
+  return ids;
 }
 
-function meter(label, used, detail, title) {
-  const fill = h('span', { class: 'pet-meter-fill' });
-  fill.style.setProperty('--pet-share', pct(used));
-  return h(
-    'div',
-    { class: 'pet-meter', 'data-tone': used >= 0.9 ? 'red' : used >= 0.7 ? 'amber' : 'blue', title },
-    h('span', { class: 'pet-meter-label' }, label),
-    h('span', { class: 'pet-meter-track' }, fill),
-    h('span', { class: 'pet-meter-value mono' }, pct(used)),
-    h('span', { class: 'pet-meter-detail' }, detail),
-  );
+function ctxNow() {
+  const waiting = asked();
+  return stepCtx({
+    known: filesOf(state.thread?.items),
+    folds: state.folds,
+    cache: state.cache,
+    unfolded: state.unfolded,
+    model: settingsNow().model,
+    openFile,
+    taskOf,
+    waits: (id) => waiting.has(id),
+    replied: (id) => state.replied.get(id) ?? null,
+    stopTask: (task) => void stopTask(task),
+    showOutput,
+    keys: true,
+  });
 }
 
-function drawMeters(now = Date.now()) {
-  metersEl.hidden = !state.meters;
-  if (!state.meters) {
-    return;
-  }
-  const meta = state.thread?.meta;
-  const context = contextLine(meta);
-  const cache = cacheLine(meta, now);
-  metersEl.replaceChildren(
-    meter(
-      'Context',
-      context.share,
-      `${tokens(meta?.context?.used ?? 0)} of ${tokens(meta?.context?.window || 200_000)}`,
-      context.title,
-    ),
-    ...limitRows(meta?.limits, state.model?.planUsage, now).map((r) =>
-      meter(r.name, r.used, r.reset, `${r.name} window of your Claude plan: ${pct(r.used)} used`),
-    ),
-    cache
-      ? h(
-          'p',
-          { class: 'pet-cache-line', 'data-warm': String(cache.warm), title: cache.title },
-          icon('clock'),
-          cache.text,
-        )
-      : h('p', { class: 'pet-cache-line muted' }, icon('clock'), 'The cache starts with the first answer.'),
-  );
-}
-
-function drawStats(now = Date.now()) {
-  const settings = settingsNow();
-  modelPick.value = settings.model;
-  effortPick.value = settings.effort;
-  modePick.value = settings.mode;
-  effortPick.disabled = busy();
-  effortPick.title = busy() ? 'Effort changes once this answer ends' : 'Effort';
-  const meta = state.thread?.meta;
-  const context = contextLine(meta);
-  pieFill.setAttribute('stroke-dasharray', `${2 * Math.PI * 6 * context.share} 99`);
-  pieText.textContent = pct(context.share);
-  pie.title = `${context.title}\nClick for the usage meters.`;
-  const plan = planLine(limitRows(meta?.limits, state.model?.planUsage, now));
-  planEl.hidden = !plan;
-  planEl.textContent = plan?.text ?? '';
-  planEl.title = plan?.title ?? '';
-  const cache = cacheLine(meta, now);
-  cacheEl.hidden = !cache;
-  cacheEl.dataset.warm = String(cache?.warm ?? false);
-  cacheEl.lastChild.textContent = cache?.text ?? '';
-  cacheEl.title = cache?.title ?? '';
-  costEl.textContent = costText(meta?.cost);
-  costEl.hidden = !costEl.textContent;
-  go.setBusy(busy());
-  go.disabled = state.sending;
-  input.placeholder = busy() ? 'Working. Esc stops it.' : `Ask the agent about ${viewName(state.view)}`;
-}
-
-const workingEl = (text) => workingLine(text, settingsNow().model);
-
-function itemEl(item, at) {
+function itemEl(item, at, ctx) {
   return talkItem(item, {
     key: `${state.id}:${at}`,
-    open: state.openWork,
     onReply: (id, choice) => void reply(id, choice),
     onPropose: ({ ask }) => {
       location.hash = '#codebase';
       askMap(ask);
     },
+    ctx,
   });
 }
 
-function liveEl() {
-  if (state.sending) {
-    return workingEl(state.snapping ? 'Taking a picture of the view…' : 'Sending…');
+const nodes = new Map();
+const tail = { pending: null, live: null, empty: null, error: null };
+let logFor = '';
+
+function kept(slot, key, make) {
+  if (tail[slot]?.key !== key) {
+    tail[slot] = { key, el: make() };
   }
+  return tail[slot].el;
+}
+
+function liveEl(now) {
   const meta = state.thread?.meta;
-  if (!meta?.busy) {
+  if (!state.sending && !meta?.busy) {
     return null;
   }
-  if (meta.draft) {
-    return sayBlock(meta.draft, { draft: true });
+  if (!state.sending && meta.draft) {
+    return kept('live', `draft|${meta.draft}`, () => sayBlock(meta.draft, { draft: true }));
   }
-  return openAsk(state.thread) ? null : workingEl(orbStatus(state.thread));
+  if (now.act === 'need') {
+    return null;
+  }
+  return kept('live', `${now.act}|${now.text}|${settingsNow().model}`, () =>
+    workingLine(now.text, settingsNow().model, now.act),
+  );
 }
 
-const errorEl = (text) => noteLine(text, 'bad');
-
-const emptyEl = () => h('div', { class: 'talk-empty' }, h('p', {}, hintOf(state.view)));
-
-function logItems() {
-  const shown = [
-    ...(state.thread?.items ?? []).map(itemEl),
-    state.pending ? youBubble({ text: state.pending }) : null,
-    liveEl(),
-    state.error ? errorEl(state.error) : null,
-  ].filter(Boolean);
-  return shown.length ? shown : [emptyEl()];
+function emptyEl() {
+  const { model } = settingsNow();
+  const seen = seenOf(state.view);
+  const rows = seesRows(state.view, seen, box.choice()).map((row) => [row.id, row.on, row.detail]);
+  return kept('empty', JSON.stringify([state.view, model, rows]), () =>
+    emptyState({
+      view: state.view,
+      seen,
+      choice: box.choice(),
+      model,
+      starters: startersOf(state.view),
+      onStarter: (text) => box.fill(text),
+    }),
+  );
 }
 
-let logKey = '';
-let logId;
-
-function drawLog() {
-  const key = JSON.stringify([
-    state.view,
-    state.id,
-    state.thread?.seq ?? null,
-    state.sending,
-    state.pending,
-    state.error,
-  ]);
-  if (key === logKey) {
-    return;
+function sync(parent, want) {
+  let at = parent.firstChild;
+  for (const el of want) {
+    if (el === at) {
+      at = at.nextSibling;
+    } else {
+      parent.insertBefore(el, at);
+    }
   }
-  logKey = key;
-  const stick = logId !== state.id;
-  logId = state.id;
-  fillLog(log, logItems(), { stick });
+  while (at) {
+    const next = at.nextSibling;
+    at.remove();
+    at = next;
+  }
+}
+
+function drawLog(now = activity()) {
+  const items = state.thread?.items ?? [];
+  const key = `${threadKey(state.view)}|${state.id}`;
+  const fresh = key !== logFor;
+  if (fresh) {
+    logFor = key;
+    nodes.clear();
+  }
+  const ctx = ctxNow();
+  const tasks = (state.thread?.meta?.tasks ?? []).map((task) => `${task.id}:${task.state}`).join(',');
+  const waiting = [...asked()].join(',');
+  const want = [];
+  for (const [at, item] of items.entries()) {
+    const live = item.kind === 'work' || item.kind === 'note' ? `${tasks}|${waiting}` : '';
+    const sent = item.kind === 'ask' ? (state.replied.get(item.id) ?? '') : '';
+    const sig = `${item.kind}|${item.rev}|${state.unfolded}|${live}|${sent}`;
+    if (nodes.get(at)?.sig !== sig) {
+      nodes.set(at, { sig, el: itemEl(item, at, ctx) });
+    }
+    want.push(nodes.get(at).el);
+  }
+  for (const at of nodes.keys()) {
+    if (at >= items.length) {
+      nodes.delete(at);
+    }
+  }
+  if (state.pending) {
+    want.push(kept('pending', state.pending, () => youBubble(state.pending, ctx)));
+  }
+  want.push(liveEl(now));
+  if (state.error) {
+    want.push(kept('error', state.error, () => noteLine(state.error, 'bad')));
+  }
+  const shown = want.filter(Boolean);
+  const atEnd = fresh || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  const waits = Boolean(state.id) && !state.thread;
+  sync(log, shown.length || waits ? shown : [emptyEl()]);
+  if (atEnd) {
+    log.scrollTop = log.scrollHeight;
+  }
 }
 
 function draw() {
+  const now = activity();
   layout();
-  drawOrb();
-  drawHead();
+  drawOrb(now);
+  drawHead(now);
   drawHistory();
-  drawMeters();
-  drawLog();
-  drawStats();
+  drawLog(now);
+  box.draw();
   state.host?.toggleAttribute('data-talking', talking());
 }
 
@@ -991,6 +959,14 @@ async function post(path, body) {
   }
 }
 
+function told(answer) {
+  if (answer.error) {
+    state.error = answer.error;
+    draw();
+  }
+  return !answer.error;
+}
+
 async function loadThreads() {
   try {
     const answer = await answerOf(await fetch('/pet/threads'));
@@ -1001,88 +977,120 @@ async function loadThreads() {
   draw();
 }
 
+let optionsAsked = false;
+
+async function loadOptions() {
+  if (optionsAsked) {
+    return;
+  }
+  optionsAsked = true;
+  try {
+    const answer = await answerOf(await fetch('/pet/options'));
+    state.options = answer.error ? null : answer;
+  } catch {
+    state.options = null;
+  }
+  optionsAsked = Boolean(state.options);
+  draw();
+}
+
+function forget() {
+  state.thread = null;
+  state.error = '';
+  state.folds = {};
+  state.cache = new Map();
+  state.replied = new Map();
+}
+
 function setId(id) {
   if (id === state.id) {
     return;
   }
   state.id = id;
   keep(`thread.${threadKey(state.view)}`, id);
-  state.thread = null;
-  state.error = '';
-  state.openWork.clear();
+  forget();
   restartPoll();
 }
 
-async function submit(text = input.value) {
-  const words = text.trim();
-  if (!words || state.sending || busy()) {
-    return;
+async function submit(message, shown) {
+  if (state.sending) {
+    return false;
   }
-  const attach = attachOf({
-    view: state.view,
-    seen: seenOf(state.view),
-    hash: location.hash,
-    width: innerWidth,
-    theme: document.documentElement.dataset.theme || 'dark',
-    picture: state.picture,
-  });
   state.sending = true;
-  state.snapping = attach.picture;
-  state.pending = words;
+  state.snapping = Boolean(message.attach?.picture);
+  state.pending = shown ?? null;
   state.sentCount = state.thread?.items?.length ?? 0;
   state.error = '';
-  input.value = '';
   draw();
-  const answer = await post('/pet/send', {
-    ...(state.id && { id: state.id }),
-    text: words,
-    attach,
-    settings: state.settings,
-  });
+  log.scrollTop = log.scrollHeight;
+  const answer = await post('/pet/send', { ...(state.id && { id: state.id }), ...message, settings: settingsNow() });
   state.sending = false;
   state.snapping = false;
   if (answer.error) {
-    state.pending = '';
+    state.pending = null;
     state.error = answer.error;
-    input.value ||= words;
   } else if (answer.id !== state.id) {
     setId(answer.id);
   }
   draw();
+  return !answer.error;
 }
 
 async function stop() {
-  if (!state.id) {
-    return;
-  }
-  const answer = await post('/pet/stop', { id: state.id });
-  if (answer.error) {
-    state.error = answer.error;
-    draw();
+  if (state.id) {
+    told(await post('/pet/stop', { id: state.id }));
   }
 }
 
 async function reply(ask, choice) {
-  const answer = await post('/pet/answer', { id: state.id, ask, choice });
-  if (answer.error) {
-    state.error = answer.error;
+  if (state.replied.has(ask)) {
+    return;
+  }
+  state.replied.set(ask, choice);
+  drawLog();
+  if (!told(await post('/pet/answer', { id: state.id, ask, choice }))) {
+    state.replied.delete(ask);
     draw();
   }
 }
 
-async function pick(name, value) {
-  state.settings = { ...state.settings, [name]: value };
+async function stopTask(task) {
+  told(await post('/pet/task', { id: state.id, task: task.id }));
+}
+
+function remember(change) {
+  state.settings = { ...state.settings, ...change };
   keep('settings', state.settings);
+}
+
+async function move({ provider, model }) {
+  const to = providerOf(state.options, provider);
+  const settings = { ...to?.defaults, provider, ...(model && { model }) };
+  if (!state.id) {
+    remember(settings);
+    draw();
+    return;
+  }
+  const answer = await post('/pet/move', { id: state.id, settings });
+  if (told(answer)) {
+    remember(settings);
+    setId(answer.id);
+    draw();
+  }
+}
+
+async function pick({ provider, ...change }) {
+  if (provider && provider !== settingsNow().provider) {
+    await move({ provider, model: change.model });
+    return;
+  }
+  remember(change);
   if (state.thread) {
-    state.thread = { ...state.thread, settings: { ...state.thread.settings, [name]: value } };
+    state.thread = { ...state.thread, settings: { ...state.thread.settings, ...change } };
   }
   draw();
   if (state.id) {
-    const answer = await post('/pet/set', { id: state.id, [name]: value });
-    if (answer.error) {
-      state.error = answer.error;
-      draw();
-    }
+    told(await post('/pet/set', { id: state.id, ...change }));
   }
 }
 
@@ -1093,16 +1101,16 @@ function newChat() {
   state.history = false;
   setId(null);
   draw();
-  input.focus();
+  box.input.focus();
 }
 
 let pollToken = 0;
 let pollAbort = null;
 
-function onThread(thread) {
-  state.thread = thread;
-  if (state.pending && (thread.items?.length ?? 0) > state.sentCount) {
-    state.pending = '';
+function onThread(answer) {
+  state.thread = mergeThread(state.thread, answer);
+  if (state.pending && state.thread.items.slice(state.sentCount).some((item) => item.kind === 'you')) {
+    state.pending = null;
   }
   draw();
 }
@@ -1159,13 +1167,12 @@ function onRoute() {
   state.view = view;
   if (changed) {
     state.history = false;
-    state.pending = '';
+    state.pending = null;
+    box.close();
     const id = read(`thread.${threadKey(view)}`, null);
     if (id !== state.id) {
       state.id = id;
-      state.thread = null;
-      state.error = '';
-      state.openWork.clear();
+      forget();
       restartPoll();
     }
   }
@@ -1175,8 +1182,7 @@ function onRoute() {
 export function petUpdate(model) {
   state.model = model;
   drawOrb();
-  drawMeters();
-  drawStats();
+  box.draw();
 }
 
 export function petInline(host) {
@@ -1190,7 +1196,8 @@ export function petAsk(text) {
   } else if (!isInline() && !state.open) {
     toggle(true);
   }
-  void submit(text);
+  box.input.value = text;
+  void box.send();
 }
 
 let slotFrame = 0;
@@ -1225,7 +1232,7 @@ function goHome() {
       idle >= 2 * IDLE_MS &&
       !busy() &&
       !state.sending &&
-      !input.value.trim() &&
+      !box.input.value.trim() &&
       !panel.contains(document.activeElement)
     ) {
       toggle(false, { focus: false });
@@ -1254,14 +1261,15 @@ addEventListener('resize', () => {
 });
 onSeen((view) => {
   if (threadKey(view) === threadKey(state.view)) {
-    drawHead();
+    drawLog();
+    box.draw();
   }
 });
 setInterval(() => {
   drawOrb();
-  drawMeters();
-  drawStats();
+  box.draw();
 }, 15e3);
 setInterval(goHome, 5e3);
 draw();
 restartPoll();
+void loadOptions();

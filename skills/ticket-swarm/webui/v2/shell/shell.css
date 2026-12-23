@@ -413,7 +413,8 @@ pre {
 
 .titlebar .branch,
 .legend span,
-.pu-track-key span {
+.pu-track-key span,
+.ck-tray-sum > span {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -655,8 +656,7 @@ pre {
   stroke: var(--blue);
 }
 
-.repo-tag,
-.talk-work-count {
+.repo-tag {
   flex: none;
   color: var(--faint);
   font-size: var(--text-label);
@@ -1964,8 +1964,9 @@ svg,
 .pu-options header,
 .ui-spec .ui-rail a,
 .gd-who,
-.pet-head-row,
-.orbit-peek-head {
+.orbit-peek-head,
+.ck-todo li,
+.talk-ask > header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -2687,7 +2688,8 @@ a.card[data-lit] {
 .pf-note,
 .ui-spec-saved,
 .talk-answered,
-.talk-note {
+.talk-note,
+.ck-ask-why {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-small);
