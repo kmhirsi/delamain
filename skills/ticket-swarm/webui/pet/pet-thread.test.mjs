@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL, toolTitle, workSummary } from './pet-thread.mjs';
+import { emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL, since, toolTitle, workSummary } from './pet-thread.mjs';
 
 const ROOT = 'C:\\repo';
 const run = (events, now = 1000) => events.reduce((s, e) => reduce(s, e, { root: ROOT, now }), emptyThread());
@@ -20,7 +20,8 @@ const result = (id, content, isError = false) => ({
 describe('tool titles', () => {
   it('says what a tool did in plain words, with paths short', () => {
     assert.equal(toolTitle('Read', { file_path: 'C:\\repo\\docs\\SPEC.md' }, ROOT), 'Read docs/SPEC.md');
-    assert.equal(toolTitle('Bash', { command: 'npm run check', description: 'Run the checks' }), 'Ran Run the checks');
+    assert.equal(toolTitle('Bash', { command: 'npm run check', description: 'Run the checks' }), 'Run the checks');
+    assert.equal(toolTitle('PowerShell', { command: 'npm  run check' }), 'Ran npm run check');
     assert.equal(
       toolTitle('Edit', { file_path: 'C:/repo/a.mjs', old_string: 'x', new_string: 'y\nz' }, ROOT),
       'Edited a.mjs (+2 −1)',
@@ -31,6 +32,17 @@ describe('tool titles', () => {
 
   it('asks in the present tense', () => {
     assert.equal(toolTitle('Write', { file_path: 'b.txt', content: 'hi' }, '', true), 'write b.txt (1 line)');
+    assert.equal(toolTitle('Bash', { command: 'rm x' }, '', true), 'run rm x');
+    assert.equal(toolTitle('Bash', { command: 'rm x', description: 'Delete x' }, '', true), 'run a command: Delete x');
+  });
+
+  it('counts the lines an edit really changes, not the lines it quotes', () => {
+    const input = {
+      file_path: 'a.mjs',
+      old_string: 'const a = 1;\n',
+      new_string: "import b from 'b';\n\nconst a = 1;\n",
+    };
+    assert.equal(toolTitle('Edit', input), 'Edited a.mjs (+2 −0)');
   });
 
   it('sums up a run of steps in one line', () => {
@@ -62,12 +74,12 @@ describe('the thread', () => {
 
   it('turns the show tool into a card, not a step', () => {
     const s = run([tool('t1', SHOW_TOOL, { view: 'codebase', why: 'The map.' })]);
-    assert.deepEqual(s.items, [{ kind: 'shown', view: 'codebase', why: 'The map.' }]);
+    assert.deepEqual(s.items, [{ kind: 'shown', view: 'codebase', why: 'The map.', rev: 1 }]);
   });
 
   it('turns the propose tool into a card, and ignores an empty ask', () => {
     const s = run([tool('t1', PROPOSE_TOOL, { ask: '  Split the CLI.  ' }), tool('t2', PROPOSE_TOOL, { ask: '   ' })]);
-    assert.deepEqual(s.items, [{ kind: 'proposed', view: 'codebase', ask: 'Split the CLI.' }]);
+    assert.deepEqual(s.items, [{ kind: 'proposed', view: 'codebase', ask: 'Split the CLI.', rev: 1 }]);
   });
 
   it('keeps the meters: context, cache lifetime, cost and limits', () => {
@@ -134,7 +146,7 @@ describe('the thread', () => {
       },
       { type: 'pet/answered', id: 'r1', choice: 'always' },
     ]);
-    assert.equal(s.items[0].title, 'It wants to run Delete x');
+    assert.equal(s.items[0].title, 'It wants to run a command: Delete x');
     assert.equal(s.items[0].detail, 'rm x');
     assert.equal(s.items[0].state, 'always');
   });
@@ -163,5 +175,292 @@ describe('the thread', () => {
     assert.equal(died.items.at(-1).tone, 'bad');
     const stopped = run([{ type: 'pet/you', text: 'x' }, { type: 'pet/stopped' }, { type: 'result', is_error: true }]);
     assert.equal(stopped.items.at(-1).text, 'Stopped.');
+  });
+});
+
+const sys = (subtype, rest) => ({ type: 'system', subtype, ...rest });
+const start = (block, parent = null) => ({
+  type: 'stream_event',
+  parent_tool_use_id: parent,
+  event: { type: 'content_block_start', content_block: block },
+});
+
+describe('what the agent is doing', () => {
+  it('follows the phase of a turn: waiting, thinking, a tool, writing', () => {
+    const phases = [];
+    let s = emptyThread();
+    for (const event of [
+      { type: 'pet/you', text: 'hi' },
+      start({ type: 'thinking' }),
+      start({ type: 'tool_use', name: 'Edit' }),
+      start({ type: 'text' }),
+      { type: 'result' },
+    ]) {
+      s = reduce(s, event);
+      phases.push([s.meta.phase, s.meta.tool]);
+    }
+    assert.deepEqual(phases, [
+      ['wait', null],
+      ['think', null],
+      ['tool', 'edit'],
+      ['write', null],
+      [null, null],
+    ]);
+  });
+
+  it('is busy again when a turn starts by itself, and says so while it shortens the chat', () => {
+    const idle = run([{ type: 'pet/you', text: 'hi' }, { type: 'result' }]);
+    assert.equal(idle.meta.busy, false);
+    const again = reduce(idle, sys('status', { status: 'requesting' }));
+    assert.deepEqual([again.meta.busy, again.meta.phase], [true, 'wait']);
+    const short = run([
+      sys('status', { status: 'compacting' }),
+      sys('compact_boundary', { compact_metadata: { trigger: 'manual', pre_tokens: 81_400, post_tokens: 9200 } }),
+    ]);
+    assert.equal(short.meta.context.used, 9200);
+    assert.equal(short.items.at(-1).text, 'The chat was made shorter: 81k → 9k tokens.');
+    assert.equal(reduce(idle, sys('status', { status: null })), idle);
+  });
+
+  it('keeps a thought as a step when it took time', () => {
+    const s = run([
+      {
+        type: 'assistant',
+        thinking_duration_ms: 2400,
+        message: { id: 'm1', content: [{ type: 'thinking', thinking: '' }] },
+      },
+      {
+        type: 'assistant',
+        thinking_duration_ms: 20,
+        message: { id: 'm2', content: [{ type: 'thinking', thinking: '' }] },
+      },
+      tool('t1', 'Read', { file_path: 'C:\\repo\\a.md' }),
+    ]);
+    assert.deepEqual(
+      s.items[0].steps.map((step) => [step.kind, step.ms ?? 0]),
+      [
+        ['think', 2400],
+        ['read', 0],
+      ],
+    );
+    assert.equal(s.items[0].title, 'Thought, read 1 file');
+  });
+
+  it('shows what an approval is about as a step', () => {
+    const s = run([
+      {
+        type: 'control_request',
+        request_id: 'r1',
+        request: {
+          subtype: 'can_use_tool',
+          tool_name: 'PowerShell',
+          tool_use_id: 't9',
+          input: { command: 'Remove-Item x' },
+        },
+      },
+    ]);
+    assert.deepEqual(s.items[0].step.cmd, { shell: 'ps', text: 'Remove-Item x', bg: false });
+    assert.equal(s.items[0].step.state, 'ask');
+  });
+
+  it('marks a step the owner refused as refused, and keeps that when the agent reports the refusal', () => {
+    const ask = {
+      type: 'control_request',
+      request_id: 'r1',
+      request: {
+        subtype: 'can_use_tool',
+        tool_name: 'Write',
+        tool_use_id: 't1',
+        input: { file_path: 'a.txt', content: 'x' },
+      },
+    };
+    const s = run([
+      { type: 'pet/you', text: 'go', attach: [] },
+      tool('t1', 'Write', { file_path: 'a.txt', content: 'x' }),
+      ask,
+      { type: 'pet/answered', id: 'r1', choice: 'no' },
+      result('t1', 'The user does not want to proceed with this tool use.', true),
+    ]);
+    const work = s.items.find((i) => i.kind === 'work');
+    assert.equal(work.steps[0].state, 'refused');
+    const yes = run([
+      { type: 'pet/you', text: 'go', attach: [] },
+      tool('t1', 'Write', { file_path: 'a.txt', content: 'x' }),
+      ask,
+      { type: 'pet/answered', id: 'r1', choice: 'yes' },
+      result('t1', 'File created'),
+    ]);
+    assert.equal(yes.items.find((i) => i.kind === 'work').steps[0].state, 'ok');
+  });
+
+  it('marks the steps a stop cuts as stopped, not as done', () => {
+    const s = run([
+      { type: 'pet/you', text: 'go', attach: [] },
+      tool('t1', 'Read', { file_path: 'a.txt' }),
+      result('t1', 'text'),
+      tool('t2', 'Bash', { command: 'sleep 60' }),
+      { type: 'pet/stopped' },
+      { type: 'result', subtype: 'success', result: '' },
+      result('t2', '[Request interrupted by user for tool use]', true),
+    ]);
+    const { steps } = s.items.find((i) => i.kind === 'work');
+    assert.deepEqual(
+      steps.map((step) => step.state),
+      ['ok', 'stopped'],
+    );
+    assert.equal(s.meta.busy, false);
+  });
+
+  it('keeps the to-do list of the agent, on the thread and on the step that wrote it', () => {
+    const todos = [
+      { content: 'Read the code', status: 'completed' },
+      { content: 'Write the fix', status: 'in_progress' },
+      { content: 'Run the tests', status: 'pending' },
+      { status: 'pending' },
+    ];
+    const s = run([{ type: 'pet/you', text: 'go', attach: [] }, tool('t1', 'TodoWrite', { todos })]);
+    const want = [
+      { text: 'Read the code', state: 'ok' },
+      { text: 'Write the fix', state: 'run' },
+      { text: 'Run the tests', state: 'todo' },
+    ];
+    assert.deepEqual(s.meta.todos, want);
+    const [step] = s.items.find((i) => i.kind === 'work').steps;
+    assert.equal(step.kind, 'todo');
+    assert.deepEqual(step.todos, want);
+  });
+
+  it('marks a message sent while the agent works as steering', () => {
+    const s = run([
+      { type: 'pet/you', text: 'go' },
+      { type: 'pet/you', text: 'not that file', steer: true },
+    ]);
+    assert.deepEqual(
+      s.items.map((i) => i.steer ?? false),
+      [false, true],
+    );
+  });
+});
+
+const helper = () => [
+  { type: 'pet/you', text: 'go' },
+  tool('h1', 'Agent', { description: 'Count files', prompt: 'Count the files.', subagent_type: 'Explore' }),
+  {
+    type: 'user',
+    tool_use_result: { isAsync: true, status: 'async_launched', agentId: 'a9' },
+    message: { content: [{ type: 'tool_result', tool_use_id: 'h1', content: 'Async agent launched' }] },
+  },
+  sys('task_started', { task_id: 'a9', tool_use_id: 'h1', description: 'Count files', task_type: 'local_agent' }),
+];
+const inside = (content) => ({ type: 'assistant', parent_tool_use_id: 'h1', message: { id: 'sub', content } });
+
+describe('helpers and background tasks', () => {
+  it('puts the work of a helper inside its step, and never in the answer', () => {
+    const s = run([
+      ...helper(),
+      inside([{ type: 'tool_use', id: 's1', name: 'Glob', input: { pattern: '**/*.js' } }]),
+      { ...delta('leak'), parent_tool_use_id: 'h1' },
+      inside([{ type: 'text', text: 'There are 3 files.' }]),
+      {
+        type: 'user',
+        parent_tool_use_id: 'h1',
+        message: { content: [{ type: 'tool_result', tool_use_id: 's1', content: 'a.js' }] },
+      },
+    ]);
+    assert.deepEqual(
+      s.items.map((i) => i.kind),
+      ['you', 'work'],
+    );
+    assert.equal(s.meta.draft, '');
+    const step = s.items[1].steps[0];
+    assert.equal(step.state, 'run');
+    assert.deepEqual(
+      step.helper.steps.map((x) => [x.kind, x.state]),
+      [['search', 'ok']],
+    );
+    assert.equal(step.helper.now, 'There are 3 files.');
+    assert.equal(step.helper.agent, 'a9');
+  });
+
+  it('keeps a background helper running past the end of the turn, then takes its report', () => {
+    const mid = run([
+      ...helper(),
+      sys('task_progress', {
+        task_id: 'a9',
+        description: 'Reading a.js',
+        usage: { total_tokens: 900, tool_uses: 2, duration_ms: 1500 },
+      }),
+      { type: 'result' },
+    ]);
+    assert.equal(mid.items[1].steps[0].state, 'run');
+    assert.deepEqual(
+      mid.meta.tasks.map((t) => [t.id, t.type, t.state, t.now, t.tools]),
+      [['a9', 'agent', 'run', 'Reading a.js', 2]],
+    );
+    const end = reduce(
+      mid,
+      sys('task_notification', {
+        task_id: 'a9',
+        status: 'completed',
+        summary: 'There are 3 files.',
+        summary_is_report: true,
+        usage: { total_tokens: 1400, tool_uses: 3, duration_ms: 2600 },
+      }),
+    );
+    const step = end.items[1].steps[0];
+    assert.deepEqual(
+      [step.state, step.helper.state, step.helper.report, step.helper.tokens, step.helper.ms],
+      ['ok', 'ok', 'There are 3 files.', 1400, 2600],
+    );
+    assert.equal(end.meta.tasks[0].state, 'ok');
+    assert.equal(end.items.length, 2);
+  });
+
+  it('tracks a background command and says when it ends', () => {
+    const s = run([
+      tool('b1', 'Bash', { command: 'npm run dev', run_in_background: true }),
+      sys('task_started', { task_id: 'k1', tool_use_id: 'b1', description: 'npm run dev', task_type: 'local_bash' }),
+      { type: 'result' },
+      { type: 'pet/task', id: 'k1' },
+    ]);
+    assert.equal(s.meta.tasks[0].state, 'stopping');
+    assert.equal(s.items[0].steps[0].task, 'k1');
+    const killed = reduce(s, sys('task_updated', { task_id: 'k1', patch: { status: 'killed' } }), { now: 4000 });
+    assert.equal(killed.meta.tasks[0].state, 'stopped');
+    assert.deepEqual(
+      [killed.items.at(-1).kind, killed.items.at(-1).tone, killed.items.at(-1).text],
+      ['note', 'bg', 'Background: npm run dev was stopped · 3 s'],
+    );
+    const twice = reduce(killed, sys('task_notification', { task_id: 'k1', status: 'stopped' }));
+    assert.equal(twice, killed);
+  });
+
+  it('ends every task when the agent goes away', () => {
+    const s = run([...helper(), { type: 'result' }, { type: 'pet/exit', text: '' }]);
+    assert.equal(s.meta.tasks[0].state, 'stopped');
+    assert.equal(s.items[1].steps[0].helper.state, 'stopped');
+  });
+});
+
+describe('what changed since', () => {
+  it('answers only the items that changed after a point', () => {
+    const first = run([{ type: 'pet/you', text: 'hi' }, tool('t1', 'Read', { file_path: 'C:\\repo\\a.md' })]);
+    const later = reduce(first, result('t1', 'text'));
+    const all = since(later, -1);
+    assert.deepEqual([all.total, all.changed.length, all.seq], [2, 2, 3]);
+    const part = since(later, first.seq);
+    assert.deepEqual(
+      part.changed.map(([at, item]) => [at, item.kind]),
+      [[1, 'work']],
+    );
+    assert.deepEqual(since(later, later.seq).changed, []);
+  });
+
+  it('does not copy the items for a text delta', () => {
+    const first = run([{ type: 'pet/you', text: 'hi' }]);
+    const next = reduce(first, delta('He'));
+    assert.equal(next.items, first.items);
+    assert.equal(next.meta.draft, 'He');
+    assert.equal(first.meta.draft, '');
   });
 });
