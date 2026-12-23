@@ -54,6 +54,15 @@
   --track-label: 0.06em;
   --track-wordmark: 0.14em;
   --shadow-float: 0 4px 12px rgb(0 0 0 / 25%);
+  --orb-veil: radial-gradient(closest-side, color-mix(in srgb, var(--canvas) 62%, transparent) 36%, transparent 92%);
+  --move-quick: 120ms;
+  --move-base: 200ms;
+  --move-glide: 320ms;
+  --move-travel: 440ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-both: cubic-bezier(0.45, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 
 :root[data-theme='light'] {
@@ -999,7 +1008,7 @@ main.view-leaving {
 
 @media (prefers-reduced-motion: no-preference) {
   main.view-entering > * {
-    animation: view-in var(--enter-ms) cubic-bezier(0.2, 0.7, 0.2, 1) var(--enter-delay) backwards;
+    animation: view-in var(--enter-ms) var(--ease-out) var(--enter-delay) backwards;
   }
 }
 
@@ -1520,9 +1529,12 @@ main:has(> .hive) > .map {
 }
 
 .hive .ring.away {
-  border-style: solid;
-  border-color: currentcolor;
-  opacity: 0.6;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  stroke-width: 1.5;
+  stroke-dasharray: 0.01 0.99;
+  opacity: 0.7;
 }
 
 .orch-ring {
@@ -1531,14 +1543,6 @@ main:has(> .hive) > .map {
   padding: var(--space-half);
   border: var(--bar) solid transparent;
   border-radius: 50%;
-}
-
-.orch-ring[data-state='stopped'] {
-  border-color: var(--grey);
-}
-
-.orch-ring[data-state='dead'] {
-  border-color: var(--red);
 }
 
 .hive .ask-dot {
@@ -1617,6 +1621,11 @@ main:has(> .hive) > .map {
 .orb {
   display: block;
   flex: none;
+}
+
+.orb.floats {
+  border-radius: 50%;
+  background: var(--orb-veil);
 }
 
 svg,
@@ -1916,8 +1925,6 @@ svg,
 
 .activity .bee {
   padding: 0;
-  background: none;
-  box-shadow: none;
 }
 
 .rail-tip {

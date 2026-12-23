@@ -2,14 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   chatRoute,
+  crewAngles,
+  crewRadius,
+  crewReach,
+  crewShown,
   crewSpots,
   doingOf,
   familiesOf,
   foldAt,
   lapAt,
   ORBIT,
+  orbitAngles,
+  memberHalo,
+  orbitPlan,
+  orbitRails,
   orbitSpots,
-  orbitTracks,
   parentOf,
   peekAt,
   swingAt,
@@ -21,7 +28,9 @@ import {
 const screen = { w: 1600, h: 1000 };
 const centre = (spot) => ({ x: spot.x + ORBIT.orb / 2, y: spot.y + ORBIT.orb / 2 });
 
-const crewRadius = (spot) => Math.hypot(spot.x - 10, spot.y - 10);
+const fromOrb = (spot) => Math.hypot(spot.x - 10, spot.y - 10);
+const about = (a, b, slack = 1e-9) => Math.abs(a - b) < slack;
+const turns = (angles) => angles.map((a, i) => (angles[(i + 1) % angles.length] - a + 4 * Math.PI) % (2 * Math.PI));
 
 const lookOfTest = (ticket) => (ticket.state === 'need' ? 'needs' : 'progress');
 
@@ -34,12 +43,12 @@ test('parentOf reads the parent from a run key', () => {
 
 test('the orbit puts every orchestrator on a ring around the agent orb, facing the screen', () => {
   const pet = { x: 1500, y: 880 };
-  const spots = orbitSpots(pet, 3, screen);
-  assert.equal(spots.length, 3);
+  const spots = orbitSpots(pet, 2, screen);
+  assert.equal(spots.length, 2);
   const c = { x: pet.x + 32, y: pet.y + 32 };
   for (const spot of spots) {
     const at = centre(spot);
-    assert.ok(Math.abs(Math.hypot(at.x - c.x, at.y - c.y) - ORBIT.r) < 2);
+    assert.ok(about(Math.hypot(at.x - c.x, at.y - c.y), ORBIT.r), 'an orb is off its ring');
     assert.ok(at.x < c.x + 20, 'a corner orb sends its orbit toward the middle');
     assert.equal(spot.ring, 0);
   }
@@ -61,13 +70,110 @@ test('no orbit spot leaves the screen, at any point of the sweep', () => {
   }
 });
 
-test('the crew sits on a small ring over its orchestrator, first ones on top', () => {
+test('the crew shares a small ring round its orchestrator evenly, the first one on top', () => {
   const [one] = crewSpots(1);
-  assert.deepEqual(one, { x: 10, y: -26 });
-  const three = crewSpots(3);
-  assert.equal(three.length, 3);
-  assert.ok(three[0].x < three[1].x && three[1].x < three[2].x);
-  assert.equal(new Set(crewSpots(12).map((s) => `${s.x},${s.y}`)).size, 12);
+  assert.ok(about(one.x, 10) && about(one.y, -26));
+  const [top, bottom] = crewSpots(2);
+  assert.ok(about(top.x, bottom.x) && about(bottom.y - top.y, 2 * ORBIT.crew), 'two agents sit on opposite sides');
+  for (const n of [2, 3, 5, 9, 12]) {
+    for (const gap of turns(crewAngles(n))) {
+      assert.ok(about(gap, (2 * Math.PI) / n), `${n} agents are not evenly spaced`);
+    }
+    for (const spot of crewSpots(n)) {
+      assert.ok(about(fromOrb(spot), crewRadius(n)), 'an agent is off its ring');
+    }
+  }
+});
+
+test('a large crew gets a wider ring, so no two agents overlap', () => {
+  assert.equal(crewRadius(1), ORBIT.crew);
+  assert.equal(crewRadius(9), ORBIT.crew);
+  for (const n of [10, 12, 16]) {
+    const spots = crewSpots(n);
+    const apart = Math.hypot(spots[1].x - spots[0].x, spots[1].y - spots[0].y);
+    assert.ok(apart >= ORBIT.mini, `${n} agents overlap: ${apart}`);
+  }
+});
+
+test('an orchestrator with no crew keeps its label close, and its crew ring fades in as it grows', () => {
+  assert.equal(crewReach(0), ORBIT.bare);
+  assert.equal(crewReach(1), ORBIT.crew);
+  assert.equal(crewReach(12), crewRadius(12));
+  assert.equal(crewShown(ORBIT.bare), 0, 'a ring with no reach is drawn');
+  assert.equal(crewShown(ORBIT.crew), 1);
+  assert.equal(crewShown(crewRadius(16)), 1, 'a wide ring is drawn past full');
+  assert.equal(crewShown(0), 0, 'a ring below its rest is drawn');
+  const mid = crewShown((ORBIT.bare + ORBIT.crew) / 2);
+  assert.ok(about(mid, 0.5), `half the way out is not half shown: ${mid}`);
+});
+
+test('orchestrators share a whole ring evenly, whatever their count', () => {
+  const pet = { x: 700, y: 500 };
+  for (const n of [2, 3, 4, 5]) {
+    const plan = orbitPlan(pet, n, screen);
+    assert.equal(plan.length, 1);
+    assert.ok(plan[0].whole);
+    for (const seconds of [0, 13, 61]) {
+      for (const gap of turns(orbitAngles(plan, seconds).map((at) => at.a))) {
+        assert.ok(about(gap, (2 * Math.PI) / n), `${n} orchestrators are not evenly spaced`);
+      }
+    }
+  }
+});
+
+test('where the screen cuts the ring, the orbs share the part in view and none is pushed off its track', () => {
+  for (const pet of [
+    { x: 1500, y: 880 },
+    { x: 1520, y: 56 },
+    { x: 16, y: 500 },
+  ]) {
+    const c = { x: pet.x + 32, y: pet.y + 32 };
+    for (const n of [1, 2, 3, 5, 8]) {
+      const plan = orbitPlan(pet, n, screen);
+      for (const ring of plan) {
+        assert.ok(!ring.whole);
+        assert.ok(ring.count === 1 || ring.gap * ring.r >= ORBIT.arc - 1e-9, 'orbs on a ring crowd each other');
+      }
+      for (let seconds = 0; seconds < 40; seconds += 2.5) {
+        for (const spot of orbitSpots(pet, n, screen, seconds)) {
+          const at = centre(spot);
+          const r = ORBIT.r + ORBIT.ring * spot.ring;
+          assert.ok(
+            about(Math.hypot(at.x - c.x, at.y - c.y), r, 1e-6),
+            `an orb is pushed off its track: ${n} at ${seconds}`,
+          );
+        }
+      }
+    }
+  }
+});
+
+test('an orchestrator keeps its crew and its label on the screen, wherever the agent orb sits', () => {
+  const reach = ORBIT.crew + ORBIT.mini / 2;
+  for (const pet of [
+    { x: 1504, y: 880 },
+    { x: 1504, y: 56 },
+    { x: 8, y: 880 },
+    { x: 8, y: 400 },
+    { x: 700, y: 880 },
+  ]) {
+    for (const n of [1, 3, 8]) {
+      for (const seconds of [0, 5, 10, 20, 30]) {
+        for (const spot of orbitSpots(pet, n, screen, seconds)) {
+          const at = centre(spot);
+          assert.ok(at.x - reach >= 8 - 1e-6 && at.x + reach <= screen.w - 8 + 1e-6, `a crew leaves the side: ${at.x}`);
+          assert.ok(at.y - reach >= 48 - 1e-6, `a crew covers the top bar: ${at.y}`);
+          assert.ok(at.y + reach + 26 <= screen.h - 8 + 1e-6, `a label leaves the bottom: ${at.y}`);
+        }
+      }
+    }
+  }
+});
+
+test('an orb moves by fractions of a pixel, never in whole steps', () => {
+  const xs = [0, 0.05, 0.1, 0.15].map((seconds) => orbitSpots({ x: 700, y: 500 }, 1, screen, seconds)[0].x);
+  assert.equal(new Set(xs).size, 4);
+  assert.ok(xs.some((x) => !Number.isInteger(x)));
 });
 
 test('families group the agents under their orchestrator, with the stuck ones amber and the questions', () => {
@@ -176,7 +282,8 @@ test('the orbs sweep along their ring and never leave the screen, at any point o
     for (const swing of [-1, -0.5, 0, 0.5, 1]) {
       for (const spot of at(swing)) {
         const mid = centre(spot);
-        assert.ok(Math.abs(Math.hypot(mid.x - c.x, mid.y - c.y) - ORBIT.r) < 2, 'an orb leaves its track');
+        const r = ORBIT.r + ORBIT.ring * spot.ring;
+        assert.ok(about(Math.hypot(mid.x - c.x, mid.y - c.y), r, 1e-6), 'an orb leaves its track');
       }
     }
     assert.notDeepEqual(at(-1), at(1));
@@ -191,18 +298,52 @@ test('the swing runs from -1 to 1 and back, and the lap turns once round', () =>
   assert.ok(lapAt(1000) < 2 * Math.PI);
 });
 
-test('each ring has a track that holds all its orbs along the whole sweep', () => {
-  const pet = { x: 700, y: 500 };
-  const tracks = orbitTracks(pet, 12, screen);
-  assert.equal(tracks.length, new Set(orbitSpots(pet, 12, screen).map((s) => s.ring)).size);
-  for (const seconds of [0, 20, 55]) {
-    for (const spot of orbitSpots(pet, 12, screen, seconds)) {
-      const at = centre(spot);
-      const track = tracks[spot.ring];
-      assert.ok(Math.abs(Math.hypot(at.x - track.x, at.y - track.y) - track.r) < 2);
+const railEnds = (d) => {
+  const points = d.split(' A ').map((part) => {
+    const [x, y] = part.split(' ').slice(-2).map(Number);
+    return { x, y };
+  });
+  return [points[0], points.at(-1)];
+};
+
+test('a ring that fits on the screen has a closed rail, drawn on the ring', () => {
+  const rings = orbitPlan({ x: 700, y: 500 }, 12, screen);
+  const rails = orbitRails(rings);
+  assert.equal(rails.length, rings.length);
+  for (const [i, { r, c }] of rings.entries()) {
+    const [from, to] = railEnds(rails[i]);
+    assert.deepEqual(from, to);
+    assert.ok(about(Math.hypot(from.x - c.x, from.y - c.y), r, 0.1));
+  }
+  assert.deepEqual(orbitRails([]), []);
+});
+
+test('a ring the screen cuts has a rail only where its orbs go, and a little beyond', () => {
+  const pet = { x: 1500, y: 880 };
+  const rings = orbitPlan(pet, 5, screen);
+  const rails = orbitRails(rings);
+  for (const [i, { r, c, mid, count, gap, whole }] of rings.entries()) {
+    assert.equal(whole, false);
+    const [from, to] = railEnds(rails[i]);
+    const span = (count * gap) / 2;
+    for (const end of [from, to]) {
+      assert.ok(about(Math.hypot(end.x - c.x, end.y - c.y), r, 0.1));
+      const off = Math.abs(Math.atan2(end.y - c.y, end.x - c.x) - mid);
+      const turn = Math.min(off, 2 * Math.PI - off);
+      assert.ok(turn > span && turn < span + 40 / r);
+      assert.ok(end.x > 0 && end.x < screen.w && end.y > 0 && end.y < screen.h);
     }
   }
-  assert.deepEqual(orbitTracks(pet, 0, screen), []);
+});
+
+test('one halo says what an orchestrator needs: a question first, then a dead run, a stuck ticket, an open chat', () => {
+  assert.equal(memberHalo({ state: 'turn' }), null);
+  assert.equal(memberHalo({ state: 'turn' }, { open: true }), 'open');
+  assert.equal(memberHalo({ state: 'turn', amber: true }, { open: true }), 'stuck');
+  assert.equal(memberHalo({ state: 'dead', amber: true }, { open: true }), 'dead');
+  assert.equal(memberHalo({ state: 'dead', amber: true }, { asks: 1, open: true }), 'call');
+  assert.equal(memberHalo({ state: 'stopped' }), 'stopped');
+  assert.equal(memberHalo({ state: 'stopped' }, { open: true }), 'open');
 });
 
 const sides = (pet) => {
@@ -229,8 +370,10 @@ test('the crew turns round its orchestrator, a lap keeps the ring', () => {
   const still = crewSpots(3);
   const turned = crewSpots(3, Math.PI / 2);
   assert.notDeepEqual(still, turned);
-  assert.deepEqual(crewSpots(3, 2 * Math.PI), still);
+  for (const [i, spot] of crewSpots(3, 2 * Math.PI).entries()) {
+    assert.ok(about(spot.x, still[i].x) && about(spot.y, still[i].y));
+  }
   for (const spot of turned) {
-    assert.ok(Math.abs(crewRadius(spot) - ORBIT.crew) < 1.5);
+    assert.ok(about(fromOrb(spot), ORBIT.crew));
   }
 });

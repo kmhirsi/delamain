@@ -32,19 +32,15 @@
   user-select: none;
   rotate: var(--pet-tilt, 0deg);
   transition:
-    rotate 0.5s cubic-bezier(0.22, 1.25, 0.36, 1),
-    scale 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
+    rotate var(--move-travel) var(--ease-spring),
+    scale var(--move-glide) var(--ease-spring);
 }
 
-.pet-disc {
+.pet-float {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--raised);
-  box-shadow: var(--shadow-float);
   animation: pet-float 4.6s ease-in-out infinite;
 }
 
@@ -61,13 +57,27 @@
   scale: 1.1;
 }
 
-.pet-orb[data-lifted] .pet-disc {
+.pet-orb[data-lifted] .pet-float {
   animation-play-state: paused;
+}
+
+.pet-orb[data-flying] {
+  translate: var(--fly-x, 0) var(--fly-y, 0);
+  scale: var(--fly-k, 1);
+  rotate: 0deg;
+  opacity: var(--fly-shade, 1);
+  transition: none;
+  pointer-events: none;
+  will-change: translate, scale;
+}
+
+.pet-orb[data-flying] .pet-status {
+  display: none;
 }
 
 @keyframes pet-float {
   50% {
-    translate: 0 -5px;
+    translate: 0 calc(-5px * var(--bob, 1));
   }
 }
 
@@ -91,31 +101,7 @@
   border-radius: 50%;
   background: none;
   cursor: pointer;
-  transition: scale 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
-}
-
-.pet-meet-orb .pet-disc::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border: var(--bar) solid var(--blue);
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  animation: pet-halo 2.8s ease-out infinite;
-}
-
-@keyframes pet-halo {
-  0% {
-    opacity: 0.5;
-    scale: 1;
-  }
-
-  70%,
-  100% {
-    opacity: 0;
-    scale: 1.45;
-  }
+  transition: scale var(--move-glide) var(--ease-spring);
 }
 
 .pet-meet-title {
@@ -136,50 +122,6 @@
 .pet-head-face {
   display: grid;
   place-items: center;
-}
-
-.pet-dot {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 14px;
-  height: 14px;
-  border: var(--bar) solid var(--raised);
-  border-radius: 50%;
-  background: var(--amber);
-  animation: pet-pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes pet-pulse {
-  50% {
-    transform: scale(1.25);
-  }
-}
-
-.pet-rings {
-  position: absolute;
-  inset: -9px;
-  width: 80px;
-  height: 80px;
-  pointer-events: none;
-}
-
-.pet-rings circle {
-  fill: none;
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-
-.pet-ring-track {
-  stroke: var(--line-soft);
-}
-
-.pet-ring-context {
-  stroke: var(--blue);
-}
-
-.pet-ring-plan {
-  stroke: var(--amber);
 }
 
 .pet-status {
@@ -394,11 +336,6 @@
   border-color: color-mix(in srgb, var(--act) 45%, var(--line));
 }
 
-.pet-orb[data-working] .pet-disc,
-.pet-orb[data-act='need'] .pet-disc {
-  border-color: color-mix(in srgb, var(--act) 60%, var(--line));
-}
-
 .pet-history {
   display: flex;
   flex-direction: column;
@@ -468,11 +405,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pet-dot,
   .pet-orb,
-  .pet-disc,
-  .pet-meet-orb,
-  .pet-meet-orb .pet-disc::after {
+  .pet-float,
+  .pet-meet-orb {
     animation: none;
     transition: none;
   }

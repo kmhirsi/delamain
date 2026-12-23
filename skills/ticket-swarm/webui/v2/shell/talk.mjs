@@ -350,8 +350,8 @@ export function talkComposer({ input, send, lead = [], before = [], foot = [], t
   );
 }
 
-export const talkFace = ({ model, size = 20, act = 'resting' } = {}) =>
-  h('span', { class: 'talk-face', 'aria-hidden': 'true' }, orb({ model, role: 'agent', size, act }));
+export const talkFace = ({ model, size = 20, act = 'resting', id = 'delamain' } = {}) =>
+  h('span', { class: 'talk-face', 'aria-hidden': 'true' }, orb({ model, role: 'agent', size, act, id }));
 
 export const talkName = (role) =>
   h('strong', { class: 'talk-name' }, 'Delamain', role ? h('span', { class: 'talk-role' }, ` · ${role}`) : null);
@@ -368,6 +368,7 @@ export function talkHead({
   acts = [],
   slot = false,
   size = 20,
+  id,
   props = {},
 }) {
   const look = ACTS[act] ?? ACTS.idle;
@@ -380,7 +381,7 @@ export function talkHead({
       'data-pet-slot': slot ? '' : null,
       ...props,
     },
-    talkFace({ model, size, act: look.orb }),
+    talkFace({ model, size, act: look.orb, id }),
     h('div', { class: 'talk-id' }, talkName(role), statusLine(status)),
     h('div', { class: 'talk-acts' }, ...[acts].flat()),
     h('span', { class: 'talk-rail', 'aria-hidden': 'true' }),

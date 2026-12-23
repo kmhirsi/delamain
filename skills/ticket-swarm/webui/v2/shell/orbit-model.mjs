@@ -1,14 +1,17 @@
 import { boxBeside } from './pet-model.mjs';
 
-export const ORBIT = { r: 130, ring: 70, arc: 100, span: 200, orb: 40, crew: 36, mini: 20, step: 40, fold: 24 };
+export const ORBIT = { r: 130, ring: 100, arc: 100, span: 200, orb: 40, crew: 36, mini: 20, fold: 24, bare: 10 };
 export const WINDOW = { w: 410, h: 610 };
 export const PEEK_W = 260;
 
-const PET = 64;
+export const PET = 64;
+export const PET_LIFT = 5;
 const TOP = 48;
 const EDGE = 8;
 const FOOT = 32;
+const LABEL = 26;
 const AMBER = new Set(['needs', 'stopped']);
+const TAU = 2 * Math.PI;
 const rad = (deg) => (deg * Math.PI) / 180;
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -25,11 +28,11 @@ export const ORBIT_LAP_S = 80;
 export const turnAt = (seconds) => ((seconds % ORBIT_LAP_S) / ORBIT_LAP_S) * 2 * Math.PI;
 
 function reachOf(c, r, facing, screen) {
-  const half = ORBIT.orb / 2;
+  const pad = EDGE + ORBIT.crew + ORBIT.mini / 2;
   const inside = (a) => {
     const x = c.x + r * Math.cos(a);
     const y = c.y + r * Math.sin(a);
-    return x >= EDGE + half && x <= screen.w - EDGE - half && y >= TOP + half && y <= screen.h - EDGE - half;
+    return x >= pad && x <= screen.w - pad && y >= TOP + pad && y <= screen.h - pad - LABEL;
   };
   const far = (way) => {
     let reach = 0;
@@ -44,52 +47,92 @@ function reachOf(c, r, facing, screen) {
   return { whole, reach: (back + on) / 2, mid: whole ? facing : facing + (on - back) / 2 };
 }
 
-function ringsOf(pet, n, screen) {
+export function orbitPlan(pet, n, screen) {
   const c = { x: pet.x + PET / 2, y: pet.y + PET / 2 };
   const facing = Math.atan2(screen.h / 2 - c.y, screen.w / 2 - c.x);
   const rings = [];
   for (let left = n, ring = 0; left > 0; ring++) {
     const r = ORBIT.r + ORBIT.ring * ring;
-    const step = ORBIT.arc / r;
-    const count = Math.min(Math.floor(rad(ORBIT.span) / step) + 1, left);
     const { whole, reach, mid } = reachOf(c, r, facing, screen);
-    const amp = Math.max(0, reach - ((count - 1) * step) / 2);
-    rings.push({ ring, r, step, count, amp, whole, mid, c });
+    const full = Math.floor((rad(ORBIT.span) * r) / ORBIT.arc) + 1;
+    const room = whole ? full : Math.min(full, Math.floor((2 * reach * r) / ORBIT.arc));
+    const count = Math.min(Math.max(room, 1), left);
+    rings.push({ ring, r, c, whole, mid, count, gap: (whole ? TAU : 2 * reach) / count });
     left -= count;
   }
   return rings;
 }
 
-export function orbitSpots(pet, n, screen, seconds = 0) {
-  const half = ORBIT.orb / 2;
-  return ringsOf(pet, n, screen).flatMap(({ ring, r, step, count, amp, whole, mid, c }) => {
-    const moved = (ring % 2 === 0 ? 1 : -1) * (whole ? turnAt(seconds) : swingAt(seconds) * amp);
-    return Array.from({ length: count }, (_, i) => {
-      const a = mid + (i - (count - 1) / 2) * step + moved;
-      return {
-        x: Math.round(clamp(c.x + r * Math.cos(a) - half, EDGE, screen.w - ORBIT.orb - EDGE)),
-        y: Math.round(clamp(c.y + r * Math.sin(a) - half, TOP, screen.h - ORBIT.orb - EDGE)),
-        ring,
-      };
-    });
+export function orbitAngles(rings, seconds = 0) {
+  return rings.flatMap(({ ring, r, whole, mid, count, gap }) => {
+    const way = ring % 2 === 0 ? 1 : -1;
+    const moved = way * (whole ? turnAt(seconds) : (swingAt(seconds) * gap) / 2);
+    return Array.from({ length: count }, (_, i) => ({ a: mid + (i - (count - 1) / 2) * gap + moved, r, ring }));
   });
 }
 
-export const orbitTracks = (pet, n, screen) =>
-  ringsOf(pet, n, screen).map(({ ring, r, c }) => ({ ring, r, x: c.x, y: c.y }));
+export const orbitSpot = (c, { a, r }, screen) => ({
+  x: clamp(c.x + r * Math.cos(a) - ORBIT.orb / 2, EDGE, screen.w - ORBIT.orb - EDGE),
+  y: clamp(c.y + r * Math.sin(a) - ORBIT.orb / 2, TOP, screen.h - ORBIT.orb - EDGE),
+});
+
+export function orbitSpots(pet, n, screen, seconds = 0) {
+  const rings = orbitPlan(pet, n, screen);
+  return orbitAngles(rings, seconds).map((at) => Object.assign(orbitSpot(rings[0].c, at, screen), { ring: at.ring }));
+}
+
+const RAIL_EASE = ORBIT.orb / 2 + 12;
+
+const railPoint = (c, r, a) => `${(c.x + r * Math.cos(a)).toFixed(1)} ${(c.y + r * Math.sin(a)).toFixed(1)}`;
+
+export const orbitRails = (rings) =>
+  rings.map(({ r, c, whole, mid, count, gap }) => {
+    const half = whole ? Math.PI : Math.min(Math.PI, (count * gap) / 2 + RAIL_EASE / r);
+    const arc = (a, large) => `A ${r} ${r} 0 ${large} 1 ${railPoint(c, r, a)}`;
+    if (half >= Math.PI) {
+      return `M ${railPoint(c, r, 0)} ${arc(Math.PI, 1)} ${arc(0, 1)}`;
+    }
+    return `M ${railPoint(c, r, mid - half)} ${arc(mid + half, half > Math.PI / 2 ? 1 : 0)}`;
+  });
+
+export const memberHalo = ({ state, amber } = {}, { asks = 0, open = false } = {}) => {
+  if (asks > 0) {
+    return 'call';
+  }
+  if (state === 'dead') {
+    return 'dead';
+  }
+  if (amber) {
+    return 'stuck';
+  }
+  if (open) {
+    return 'open';
+  }
+  return state === 'stopped' ? 'stopped' : null;
+};
 
 export const foldAt = (pet, screen) => ({
   x: Math.round(clamp(pet.x - 15, EDGE, screen.w - ORBIT.fold - EDGE)),
   y: Math.round(clamp(pet.y + PET - ORBIT.fold + 15, TOP, screen.h - ORBIT.fold - EDGE)),
 });
 
+export const crewRadius = (n) => Math.max(ORBIT.crew, Math.ceil((n * (ORBIT.mini + 4)) / TAU));
+
+export const crewReach = (n) => (n > 0 ? crewRadius(n) : ORBIT.bare);
+
+export const crewShown = (r) => Math.min(1, Math.max(0, (r - ORBIT.bare) / (ORBIT.crew - ORBIT.bare)));
+
+export const crewAngles = (n, turn = 0) =>
+  Array.from({ length: n }, (_, i) => -Math.PI / 2 + (i * TAU) / Math.max(n, 1) + turn);
+
+export const crewSpot = (a, r) => ({
+  x: (ORBIT.orb - ORBIT.mini) / 2 + r * Math.cos(a),
+  y: (ORBIT.orb - ORBIT.mini) / 2 + r * Math.sin(a),
+});
+
 export function crewSpots(n, turn = 0) {
-  const step = Math.min(ORBIT.step, 360 / Math.max(n, 1));
-  const mid = ORBIT.orb / 2 - ORBIT.mini / 2;
-  return Array.from({ length: n }, (_, i) => {
-    const a = rad(-90 + (i - (n - 1) / 2) * step) + turn;
-    return { x: Math.round(mid + ORBIT.crew * Math.cos(a)), y: Math.round(mid + ORBIT.crew * Math.sin(a)) };
-  });
+  const r = crewRadius(n);
+  return crewAngles(n, turn).map((a) => crewSpot(a, r));
 }
 
 const asksOf = (inbox, parent) =>

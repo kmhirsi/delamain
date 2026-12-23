@@ -1,5 +1,6 @@
 import { HEAT_STEPS, Orb, paintDots } from './orb-engine.mjs';
 import { formOf } from './orb-forms.mjs';
+import { Halo } from './orb-halo.mjs';
 
 const STILL_AT = 0.6;
 const HANDOVER_MS = 1500;
@@ -13,6 +14,8 @@ const INKS = {
   green: '--green',
   red: '--red',
   amber: '--amber',
+  blue: '--blue',
+  grey: '--grey',
 };
 
 const orbs = new Map();
@@ -71,7 +74,9 @@ function paint(entry, dots, ms) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(px / size, 0, 0, px / size, 0, 0);
   ctx.clearRect(0, 0, size, size);
-  paintDots(ctx, dots, inksFor(entry, ms));
+  const inks = inksFor(entry, ms);
+  paintDots(ctx, dots, inks);
+  paintDots(ctx, entry.halo.dots(size, ms / 1000), inks);
 }
 
 const seedOf = (key) => [...key].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) % 997, 7) / 199.4;
@@ -87,10 +92,10 @@ function depart(entry, ms) {
     }
   }
   departed.set(entry.key, [...(departed.get(entry.key) ?? []), { orb: entry.orb, at: ms }]);
-  Object.assign(entry, { orb: null, seen: false, painted: false, last: undefined });
+  Object.assign(entry, { orb: null, seen: false, painted: false, shown: false, last: undefined });
 }
 
-function bodyOf({ key, size, still, bare, look }, ms) {
+function bodyOf({ key, kin, size, still, bare, look }, ms) {
   const before = departed.get(key)?.find(({ at }) => ms >= at && ms - at < HANDOVER_MS);
   if (before) {
     departed.set(
@@ -102,7 +107,7 @@ function bodyOf({ key, size, still, bare, look }, ms) {
   }
   const { form, act } = look;
   const time = still ? STILL_AT : ms / 1000;
-  const orb = new Orb({ size, form, act, still, bare, time, seed: still ? 0 : seedOf(key) });
+  const orb = new Orb({ size, form, act, still, bare, time, seed: still ? 0 : seedOf(kin) });
   orb.set(look);
   return orb;
 }
@@ -120,21 +125,25 @@ function step(entry, ms) {
   const { orb } = entry;
   if (loop.reduced.matches) {
     if (!entry.painted) {
+      entry.halo.step(entry.look, 0, true);
       paint(entry, orb.settle(), ms);
       entry.painted = true;
     }
     return false;
   }
   if (entry.painted && ms - entry.last < FRAME_MS) {
-    return !orb.rests;
+    return entry.live;
   }
   const dt = entry.last === undefined ? 0 : Math.min(0.1, (ms - entry.last) / 1000);
   entry.last = ms;
-  if (!orb.rests || !entry.painted) {
+  const ringed = entry.halo.step(entry.look, dt, !entry.shown);
+  entry.live = !orb.rests || ringed;
+  if (entry.live || !entry.painted) {
     paint(entry, orb.step(dt), ms);
     entry.painted = true;
+    entry.shown = true;
   }
-  return !orb.rests;
+  return entry.live;
 }
 
 function tick(ms) {
@@ -204,25 +213,29 @@ export function setOrb(canvas, look) {
   return canvas;
 }
 
-export function orbCanvas({ role, tone, size, act, still = false, bare = false, id, ...look }) {
+export function orbCanvas({ role, tone, size, act, still = false, bare = false, floats = false, id, ...look }) {
   start();
   const canvas = document.createElement('canvas');
-  canvas.className = `orb c-${tone}`;
+  canvas.className = `orb c-${tone}${floats ? ' floats' : ''}`;
   canvas.style.width = `${size / 16}rem`;
   canvas.style.height = canvas.style.width;
   canvas.setAttribute('data-motion', still ? 'still' : 'live');
-  const key = `${id ?? `${role} ${tone}`} ${size}`;
+  const kin = id ?? `${role} ${tone}`;
   entries.set(canvas, {
     canvas,
     role,
-    key,
+    key: `${kin} ${size}`,
+    kin,
     size,
     still,
     bare,
     look: {},
     orb: null,
+    halo: new Halo(),
     seen: false,
     painted: false,
+    shown: false,
+    live: false,
     color: null,
   });
   return setOrb(canvas, { act, ...look });

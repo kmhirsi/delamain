@@ -12,11 +12,12 @@ import {
 } from './chat-model.mjs';
 import { stepCtx } from './chat-steps.mjs';
 import { btn } from './code-block.mjs';
-import { h, icon, s } from './dom.mjs';
+import { h, icon } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
 import { orb } from './marks.mjs';
+import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull } from './motion.mjs';
 import { setOrb } from './orb-loop.mjs';
 import { orbitAt } from './orbit.mjs';
 import { askMap } from '../views/codebase/codebase-map.mjs';
@@ -33,11 +34,13 @@ import {
   sidesFor,
   startersOf,
   threadKey,
+  usageShare,
   viewName,
   whenText,
 } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
 import { noteLine, sayBlock, setHead, talkHead, talkItem, talkLog, workingLine, youBubble } from './talk.mjs';
+import { turn } from './transition.mjs';
 
 const KEY = 'webui.pet.';
 const DEFAULTS = { provider: 'claude', model: 'sonnet', effort: 'medium', mode: 'default' };
@@ -108,40 +111,14 @@ const meeting = () => isInline() && !state.met && !state.id;
 const showing = () => state.open || state.folding;
 const activity = () => activityOf(state.thread, { sending: state.sending, snapping: state.snapping });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const SPRING = 'cubic-bezier(0.22, 1.25, 0.36, 1)';
 
-function ring(r, cls) {
-  return s('circle', { class: cls, r, cx: 40, cy: 40, transform: 'rotate(-90 40 40)', 'stroke-dasharray': '0 999' });
-}
-
-function fillRing(circle, share) {
-  const r = Number(circle.getAttribute('r'));
-  circle.setAttribute('stroke-dasharray', `${2 * Math.PI * r * share} 999`);
-  circle.toggleAttribute('hidden', !(share > 0));
-}
-
-const ringContext = ring(37, 'pet-ring-context');
-const ringPlan = ring(33, 'pet-ring-plan');
 const face = h('span', { class: 'pet-face' });
-const dot = h('span', { class: 'pet-dot', hidden: true });
+const floatEl = h('span', { class: 'pet-float' }, face);
 const status = h('span', { class: 'pet-status', hidden: true });
 const orbEl = h(
   'div',
   { class: 'pet-orb', role: 'button', tabindex: 0, 'aria-haspopup': 'dialog', 'aria-expanded': 'false' },
-  h(
-    'span',
-    { class: 'pet-disc' },
-    s(
-      'svg',
-      { class: 'pet-rings', viewBox: '0 0 80 80', 'aria-hidden': 'true' },
-      s('circle', { class: 'pet-ring-track', r: 37, cx: 40, cy: 40 }),
-      ringContext,
-      s('circle', { class: 'pet-ring-track', r: 33, cx: 40, cy: 40 }),
-      ringPlan,
-    ),
-    face,
-    dot,
-  ),
+  floatEl,
   status,
 );
 
@@ -237,10 +214,11 @@ const panel = h(
 box.dropOn(panel);
 const root = h('div', { class: 'pet', id: 'pet' }, orbEl, panel);
 const meetFace = h('span', { class: 'pet-face' });
+const meetFloat = h('span', { class: 'pet-float' }, meetFace);
 const meetOrb = h(
   'button',
   { type: 'button', class: 'pet-meet-orb', 'aria-label': 'Meet your chief of staff' },
-  h('span', { class: 'pet-disc' }, meetFace),
+  meetFloat,
 );
 const meetEl = h(
   'div',
@@ -276,15 +254,17 @@ function panelBox() {
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 
-const motion = { target: null, frame: 0, tilt: 0, held: false };
+const motion = { target: null, frame: 0, tilt: 0, held: false, last: null };
 
-function spring() {
+function spring(now) {
   motion.frame = 0;
+  const near = pull(Math.min((now - (motion.last ?? now)) / 1000, 0.05));
+  motion.last = now;
   const to = motion.target;
   const dx = to.x - state.orbAt.x;
   const dy = to.y - state.orbAt.y;
   const done = Math.hypot(dx, dy) < 0.5;
-  state.orbAt = done ? to : { x: state.orbAt.x + dx * 0.3, y: state.orbAt.y + dy * 0.3 };
+  state.orbAt = done ? to : { x: state.orbAt.x + dx * near, y: state.orbAt.y + dy * near };
   const tilt = done ? 0 : Math.max(-14, Math.min(14, dx * 0.6));
   if (tilt !== motion.tilt) {
     motion.tilt = tilt;
@@ -309,7 +289,10 @@ function moveOrb(to) {
     layout();
     return;
   }
-  motion.frame ||= requestAnimationFrame(spring);
+  if (!motion.frame) {
+    motion.last = null;
+    motion.frame = requestAnimationFrame(spring);
+  }
 }
 
 function settle() {
@@ -329,8 +312,8 @@ function settle() {
   if (sides.x !== state.sides.x || sides.y !== state.sides.y) {
     const after = panelBox();
     panel.animate([{ translate: `${before.x - after.x}px ${before.y - after.y}px` }, { translate: '0 0' }], {
-      duration: 420,
-      easing: SPRING,
+      duration: MOVE.travel,
+      easing: EASE.spring,
     });
   }
 }
@@ -427,7 +410,9 @@ panel.addEventListener('keydown', (e) => {
 function placeOrb() {
   place(orbEl, { x: state.orbAt.x, y: state.orbAt.y });
   status.dataset.side = state.orbAt.x + 32 > innerWidth / 2 ? 'left' : 'right';
-  orbitAt(state.orbAt, !flight.housed && !showing());
+  if (!aloft()) {
+    orbitAt(state.orbAt, !flight.seat && !showing());
+  }
 }
 
 function adopt(home) {
@@ -451,9 +436,23 @@ function placePanel() {
   place(panel, { x: spot.x, y: spot.y, w: spot.w, h: spot.h });
 }
 
-const flight = { housed: false, spot: null, rect: null, anim: null, token: 0, wait: 0, release: false };
-const FLIGHT_MS = 480;
-const HANDOFF_MS = 200;
+const flight = {
+  seat: null,
+  seated: false,
+  pose: null,
+  aim: null,
+  stay: null,
+  wait: 0,
+  parts: [],
+  frame: 0,
+  fade: 0,
+  left: new Set(),
+};
+const FRESH_MS = 100;
+const JUMP = 16;
+const AXES = ['x', 'y', 'k', 'b'];
+
+const aloft = () => flight.frame !== 0;
 
 function slotFace() {
   return document.querySelector('#view [data-pet-slot] .talk-face');
@@ -474,115 +473,221 @@ function rectOf(spot) {
   return new DOMRect(r.left - x, r.top - y, r.width, r.height);
 }
 
-function pose(rect) {
-  const here = orbCenter();
-  return { x: rect.left + rect.width / 2 - here.x, y: rect.top + rect.height / 2 - here.y, scale: rect.width / 64 };
-}
+const perch = () => ({ x: Math.round(state.orbAt.x) + 32, y: Math.round(state.orbAt.y) + 32, k: 1, b: 1 });
 
-const frameOf = (p) => ({ translate: `${Math.round(p.x)}px ${Math.round(p.y)}px`, scale: String(p.scale) });
-
-function fly(from, to, done) {
-  flight.anim?.cancel();
-  const token = ++flight.token;
-  const lift = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - 48, scale: (from.scale + to.scale) / 2 };
-  flight.anim = orbEl.animate([frameOf(from), { ...frameOf(lift), offset: 0.5 }, frameOf(to)], {
-    duration: FLIGHT_MS,
-    easing: 'cubic-bezier(0.45, 0, 0.2, 1)',
-  });
-  void flight.anim.finished.then(
-    () => {
-      if (token === flight.token) {
-        flight.anim = null;
-        done();
-      }
-    },
-    () => false,
-  );
-}
-
-function grounded() {
-  flight.anim?.cancel();
-  flight.anim = null;
-  flight.token += 1;
-}
-
-const ORB_POSE = { x: 0, y: 0, scale: 1 };
-
-function land(spot) {
-  flight.spot = spot;
-  flight.rect = rectOf(spot);
-  if (!flight.rect || calm.matches || orbEl.hidden) {
-    grounded();
-    return;
+function poseOf(seat) {
+  const rect = rectOf(seat);
+  if (!rect) {
+    return null;
   }
-  spot.toggleAttribute('data-pet-landing', true);
-  fly(ORB_POSE, pose(flight.rect), arrived);
+  const k = (seat.querySelector('canvas')?.offsetWidth || rect.width) / 64;
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, k, b: seat === meetOrb ? 1 / k : 0 };
 }
 
-function arrived() {
-  flight.spot?.removeAttribute('data-pet-landing');
+function goal() {
+  if (flight.stay) {
+    return flight.stay;
+  }
+  if (flight.seat) {
+    flight.pose = poseOf(flight.seat) ?? flight.pose;
+  }
+  return (flight.seat && flight.pose) || perch();
+}
+
+const plus = (pose, off, sign = 1) =>
+  Object.fromEntries(AXES.map((axis) => [axis, pose[axis] + sign * (off[axis] ?? 0)]));
+
+const poseAt = (now) => plus(goal(), glideAt(flight.parts, now));
+
+const near = (a, b) => Math.abs(a.x - b.x) < 8 && Math.abs(a.y - b.y) < 8 && Math.abs(a.k - b.k) < 0.06;
+
+function show(pose, shade = 1) {
+  const home = perch();
+  orbEl.style.setProperty('--fly-x', `${(pose.x - home.x).toFixed(2)}px`);
+  orbEl.style.setProperty('--fly-y', `${(pose.y - home.y).toFixed(2)}px`);
+  orbEl.style.setProperty('--fly-k', pose.k.toFixed(4));
+  orbEl.style.setProperty('--fly-shade', shade.toFixed(3));
+  orbEl.style.setProperty('--bob', pose.b.toFixed(3));
+  orbitAt({ x: pose.x - 32, y: pose.y - 32 }, false);
+}
+
+function chase(now) {
+  const was = flight.aim;
+  const to = goal();
+  flight.aim = to;
+  if (was && !flight.stay && Math.hypot(to.x - was.x, to.y - was.y) > JUMP) {
+    const ms = Math.max(glideEnd(flight.parts) - now, MOVE.quick);
+    flight.parts = glideAdd(flight.parts, plus(was, to, -1), now, ms);
+  }
+}
+
+function inStep(lead, follow) {
+  const [from] = lead.getAnimations();
+  const [to] = follow.getAnimations();
+  if (from && to) {
+    to.startTime = from.startTime;
+  }
+}
+
+function unmark() {
+  for (const el of flight.left) {
+    el.removeAttribute('data-pet-landing');
+  }
+  flight.left.clear();
+}
+
+function ground() {
+  flight.parts = [];
+  flight.aim = null;
+  flight.fade = 0;
+  unmark();
+  orbEl.removeAttribute('data-flying');
+  orbEl.style.setProperty('--bob', '1');
+}
+
+function rest() {
+  cancelAnimationFrame(flight.frame);
+  clearTimeout(flight.wait);
+  Object.assign(flight, { frame: 0, wait: 0, stay: null, seated: Boolean(flight.seat) });
+  flight.seat?.removeAttribute('data-pet-landing');
+  ground();
+}
+
+function sit() {
+  flight.seated = true;
+  ground();
   layout();
 }
 
-const near = (a, b) => Math.abs(a.left - b.left) < 8 && Math.abs(a.top - b.top) < 8 && Math.abs(a.width - b.width) < 4;
-
-function hop(spot) {
-  const from = flight.rect ?? rectOf(flight.spot);
-  const to = rectOf(spot);
-  const landing = Boolean(flight.anim) && Boolean(flight.spot?.hasAttribute('data-pet-landing'));
-  flight.spot?.removeAttribute('data-pet-landing');
-  flight.spot = spot;
-  flight.rect = to ?? from;
-  if (from && to && near(from, to)) {
-    spot.toggleAttribute('data-pet-landing', landing);
-    return;
+function alight() {
+  const folded = panel.hidden;
+  ground();
+  layout();
+  if (folded && !panel.hidden && !isInline()) {
+    grow();
   }
-  if (!from || !to || calm.matches) {
-    grounded();
-    return;
-  }
-  spot.toggleAttribute('data-pet-landing', true);
-  fly(pose(from), pose(to), arrived);
 }
 
-function launch() {
-  const from = flight.rect ?? rectOf(flight.spot);
-  flight.spot?.removeAttribute('data-pet-landing');
-  flight.spot = null;
-  if (!from || calm.matches) {
-    grounded();
-    return;
-  }
-  fly(pose(from), ORB_POSE, () => false);
-}
-
-function house(spot) {
-  if (spot) {
-    clearTimeout(flight.wait);
-    flight.wait = 0;
-    flight.release = false;
-    if (!flight.housed) {
-      flight.housed = true;
-      land(spot);
-    } else if (spot !== flight.spot) {
-      hop(spot);
+function fly(now) {
+  flight.frame = 0;
+  if (flight.fade) {
+    const faded = (now - flight.fade) / TURN.land;
+    if (faded >= 1) {
+      sit();
+      return;
     }
-  } else if (flight.housed && flight.release) {
-    flight.release = false;
-    flight.housed = false;
-    launch();
-  } else if (flight.housed && !flight.wait) {
-    flight.wait = setTimeout(() => {
-      flight.wait = 0;
-      flight.release = true;
-      layout();
-    }, HANDOFF_MS);
+    show(poseAt(now), 1 - faded);
+  } else {
+    chase(now);
+    show(poseAt(now));
+    if (!flight.stay && glideDone(flight.parts, now)) {
+      if (!flight.seat) {
+        alight();
+        return;
+      }
+      flight.fade = glideEnd(flight.parts) || now;
+      flight.parts = [];
+      flight.seat.removeAttribute('data-pet-landing');
+      unmark();
+    }
   }
+  flight.frame = requestAnimationFrame(fly);
+}
+
+function rise(old, now) {
+  if (old) {
+    flight.left.add(old);
+    old.toggleAttribute('data-pet-landing', true);
+  }
+  flight.seated = false;
+  flight.fade = 0;
+  orbEl.hidden = false;
+  orbEl.toggleAttribute('data-flying', true);
+  if (old === meetOrb) {
+    inStep(meetFloat, floatEl);
+  }
+  flight.frame ||= requestAnimationFrame(fly);
+  show(poseAt(now));
+}
+
+function steer(next, now) {
+  const from = poseAt(now);
+  const before = goal();
+  const old = flight.seat;
+  clearTimeout(flight.wait);
+  Object.assign(flight, { wait: 0, stay: null, seat: next, pose: null });
+  const to = goal();
+  flight.aim = to;
+  if (next && near(before, to) && (flight.seated || aloft())) {
+    old?.removeAttribute('data-pet-landing');
+    next.toggleAttribute('data-pet-landing', !flight.seated);
+    return;
+  }
+  const end = turn.until - now >= MOVE.base ? turn.until : now + MOVE.travel;
+  const ms = end - now - (next ? TURN.land : 0);
+  flight.parts = glideAdd(flight.parts, plus(plus(from, to, -1), glideAt(flight.parts, now), -1), now, ms);
+  flight.left.delete(next);
+  next?.toggleAttribute('data-pet-landing', true);
+  rise(old, now);
+  if (next === meetOrb) {
+    inStep(floatEl, meetFloat);
+  }
+}
+
+function seatAt(next, still) {
+  const now = clock();
+  if (next === flight.seat && !flight.stay) {
+    return;
+  }
+  if (still) {
+    if (flight.seat) {
+      flight.left.add(flight.seat);
+    }
+    flight.seat = next;
+    rest();
+    return;
+  }
+  const turned = now - turn.at < FRESH_MS;
+  if (next || turned) {
+    steer(next, now);
+    return;
+  }
+  if (flight.stay) {
+    return;
+  }
+  const old = flight.seat;
+  Object.assign(flight, { stay: goal(), seat: null, aim: null });
+  flight.wait = setTimeout(() => {
+    flight.wait = 0;
+    steer(null, clock());
+  }, MOVE.base);
+  rise(old, now);
+}
+
+let parting = null;
+
+function recede() {
+  if (parting) {
+    return;
+  }
+  parting = panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TURN.out, easing: EASE.in, fill: 'forwards' });
+  const leaving = parting;
+  const gone = () => {
+    if (parting === leaving) {
+      parting = null;
+      leaving.cancel();
+      if (!isInline()) {
+        panel.hidden = true;
+      }
+      layout();
+    }
+  };
+  leaving.finished.then(gone, gone);
 }
 
 function layout() {
-  if (flight.housed && !flight.anim) {
-    flight.rect = rectOf(flight.spot) ?? flight.rect;
+  if (flight.seated) {
+    flight.pose = poseOf(flight.seat) ?? flight.pose;
   }
   const inline = isInline();
   const greet = meeting();
@@ -597,20 +702,28 @@ function layout() {
     meetEl.remove();
   }
   panel.toggleAttribute('data-inline', inline);
-  const waiting = flight.housed && !flight.release && !inline && !slot;
-  const floating = !inline && !slot && !waiting && showing();
-  const docked = floating && state.docked && canDock();
-  panel.hidden = inline ? greet : !floating;
+  if (inline) {
+    panel.hidden = greet;
+  }
+  const seat = inline ? (greet ? meetOrb : headFace) : slot;
+  const docks = !seat && showing() && state.docked && canDock();
+  seatAt(seat, calm.matches || docks || panel.hasAttribute('data-docked'));
+  const floating = !inline && !slot && showing() && !aloft();
+  const docked = floating && docks;
+  if (!inline && !floating && !panel.hidden && aloft() && showing()) {
+    recede();
+  } else if (!inline && !parting) {
+    panel.hidden = !floating;
+  }
   panel.toggleAttribute('data-docked', docked);
   document.documentElement.toggleAttribute('data-pet-docked', docked);
-  house(inline ? (greet ? meetOrb : headFace) : slot);
-  orbEl.hidden = (flight.housed && !flight.anim) || docked;
+  orbEl.hidden = flight.seated || docked;
   orbEl.setAttribute('aria-expanded', String(floating));
   dockBtn.hidden = inline || !canDock();
   closeBtn.hidden = inline;
   nameRow(dockBtn, state.docked ? 'Float' : 'Dock to the right');
   placeOrb();
-  if (!floating || docked) {
+  if ((!floating && !parting) || docked) {
     delete panel.dataset.x;
     delete panel.dataset.y;
   }
@@ -642,7 +755,7 @@ function circleAt(at) {
 function bounce(el, scales, delay = 0) {
   el.animate(
     scales.map((scale) => ({ scale: String(scale) })),
-    { duration: 520, delay, easing: 'ease-out' },
+    { duration: MOVE.travel - delay, delay, easing: EASE.out },
   );
 }
 
@@ -661,23 +774,21 @@ function grow(at = orbCenter()) {
       { clipPath: small, scale: '0.72', opacity: 0.5, transformOrigin: origin },
       { clipPath: big, scale: '1', opacity: 1, transformOrigin: origin },
     ],
-    { duration: 560, easing: SPRING },
+    { duration: MOVE.travel, easing: EASE.spring },
   );
   for (const [n, part] of [head, log, box.el].entries()) {
+    const delay = MOVE.quick + n * 40;
     part.animate(
       [
         { opacity: 0, translate: '0 10px' },
         { opacity: 1, translate: '0 0' },
       ],
-      {
-        duration: 320,
-        delay: 160 + n * 70,
-        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-        fill: 'backwards',
-      },
+      { duration: MOVE.travel - delay, delay, easing: EASE.out, fill: 'backwards' },
     );
   }
-  bounce(orbEl, [1, 1.16, 0.94, 1]);
+  if (!aloft()) {
+    bounce(orbEl, [1, 1.16, 0.94, 1]);
+  }
 }
 
 function fold() {
@@ -688,9 +799,9 @@ function fold() {
       { clipPath: big, scale: '1', opacity: 1, transformOrigin: origin },
       { clipPath: small, scale: '0.72', opacity: 0.3, transformOrigin: origin },
     ],
-    { duration: 300, easing: 'cubic-bezier(0.55, 0, 0.75, 0.05)' },
+    { duration: MOVE.glide, easing: EASE.in },
   );
-  bounce(orbEl, [1, 0.86, 1.1, 1], 220);
+  bounce(orbEl, [1, 0.86, 1.1, 1], MOVE.quick);
   return reveal.finished.then(
     () => true,
     () => false,
@@ -761,29 +872,27 @@ function drawOrb(now = activity()) {
   if (model !== faces.model || faces.orbs.length === 0) {
     faces.model = model;
     faces.orbs = [
-      [face, 40],
-      [headFace, 20],
-      [meetFace, 48],
-    ].map(([el, size]) => {
-      const mark = orb({ model, role: 'agent', size, act, id: 'delamain' });
+      [face, 64, true],
+      [headFace, 20, false],
+      [meetFace, 72, true],
+    ].map(([el, size, floats]) => {
+      const mark = orb({ model, role: 'agent', size, act, floats, id: 'delamain' });
       el.replaceChildren(mark);
       return mark;
     });
   }
-  for (const mark of faces.orbs) {
-    setOrb(mark, { act });
-  }
   const meta = state.thread?.meta;
   const context = contextLine(meta);
   const plan = planLine(limitRows(meta?.limits, state.model?.planUsage, { provider: meta?.provider }));
-  fillRing(ringContext, context.share);
-  fillRing(ringPlan, plan?.share ?? 0);
-  const loud = look.busy || now.act === 'need';
-  dot.hidden = now.act !== 'need';
+  const needs = now.act === 'need';
+  const [floating, inHead, greeting] = faces.orbs;
+  setOrb(floating, { act, gauge: usageShare(context, plan), halo: needs ? 'call' : null });
+  setOrb(inHead, { act });
+  setOrb(greeting, { act, halo: 'invite' });
+  const loud = look.busy || needs;
   status.textContent = loud ? now.text : '';
   status.hidden = !loud || state.open;
   orbEl.dataset.act = now.act;
-  orbEl.toggleAttribute('data-working', look.busy);
   orbEl.setAttribute('aria-label', loud ? `Agent: ${now.text}. Open the chat.` : 'Open the agent');
   orbEl.title = [`Agent on ${viewName(state.view)}`, context.text, plan?.text].filter(Boolean).join(' · ');
 }
@@ -1271,9 +1380,13 @@ export function petAsk(text) {
 
 let slotFrame = 0;
 const slotWatch = new MutationObserver(() => {
+  if (flight.seat && !flight.seat.isConnected && !isInline()) {
+    layout();
+    return;
+  }
   slotFrame ||= requestAnimationFrame(() => {
     slotFrame = 0;
-    if (!isInline() && slotFace() !== (flight.housed && !flight.wait ? flight.spot : null)) {
+    if (!isInline() && (flight.stay || slotFace() !== flight.seat)) {
       layout();
     }
   });
@@ -1296,7 +1409,7 @@ function goHome() {
   if (idle < IDLE_MS || motion.held || state.docked || isInline()) {
     return;
   }
-  if (showing() && !flight.housed) {
+  if (showing() && !flight.seat) {
     if (
       idle >= 2 * IDLE_MS &&
       !busy() &&

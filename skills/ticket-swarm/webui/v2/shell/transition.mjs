@@ -1,9 +1,9 @@
+import { EASE, TURN, clock } from './motion.mjs';
+
 const RAIL = ['home', 'codebase', 'design', 'ui', 'inbox', 'plan', 'map', 'agents', 'health', 'insights', 'guide'];
 const SHIFT = 28;
-const OUT_MS = 120;
-const IN_MS = 240;
-const IN_DELAY = 80;
-const EASE_OUT = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+
+export const turn = { at: -Infinity, until: -Infinity };
 
 const place = (view) => (view === 'feature' ? RAIL.indexOf('map') + 0.5 : RAIL.indexOf(view));
 
@@ -31,6 +31,8 @@ export function leave(view, from, to) {
     view.replaceChildren();
     return () => {};
   }
+  turn.at = clock();
+  turn.until = turn.at + TURN.total;
   const ghost = view.cloneNode(false);
   ghost.removeAttribute('id');
   ghost.classList.add('view-leaving');
@@ -46,7 +48,7 @@ export function leave(view, from, to) {
       { opacity: 1, translate: '0 0' },
       { opacity: 0, translate: `${-motion.dx}px 0` },
     ],
-    { duration: OUT_MS, easing: 'ease-in', fill: 'forwards' },
+    { duration: TURN.out, easing: EASE.in, fill: 'forwards' },
   );
   void out.finished.then(
     () => ghost.remove(),
@@ -58,14 +60,14 @@ export function leave(view, from, to) {
 function enter(view, { dx }) {
   clearTimeout(entering);
   view.style.setProperty('--enter-from', `${dx}px ${dx ? 0 : 6}px`);
-  view.style.setProperty('--enter-ms', `${IN_MS}ms`);
-  view.style.setProperty('--enter-delay', `${IN_DELAY}ms`);
+  view.style.setProperty('--enter-ms', `${TURN.in}ms`);
+  view.style.setProperty('--enter-delay', `${TURN.out}ms`);
   view.classList.add('view-entering');
-  entering = setTimeout(() => view.classList.remove('view-entering'), IN_DELAY + IN_MS + 20);
+  entering = setTimeout(() => view.classList.remove('view-entering'), TURN.total + 20);
   if (dx) {
     view.animate([{ backgroundPosition: `${dx * 2}px 0` }, { backgroundPosition: '0 0' }], {
-      duration: IN_MS + IN_DELAY,
-      easing: EASE_OUT,
+      duration: TURN.total,
+      easing: EASE.out,
     });
   }
 }
