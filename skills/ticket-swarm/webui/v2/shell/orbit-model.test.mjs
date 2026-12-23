@@ -11,9 +11,10 @@ import {
   lapAt,
   ORBIT,
   orbitAngles,
+  memberHalo,
   orbitPlan,
+  orbitRails,
   orbitSpots,
-  orbitTracks,
   parentOf,
   peekAt,
   swingAt,
@@ -283,18 +284,52 @@ test('the swing runs from -1 to 1 and back, and the lap turns once round', () =>
   assert.ok(lapAt(1000) < 2 * Math.PI);
 });
 
-test('each ring has a track that holds all its orbs along the whole sweep', () => {
-  const pet = { x: 700, y: 500 };
-  const tracks = orbitTracks(pet, 12, screen);
-  assert.equal(tracks.length, new Set(orbitSpots(pet, 12, screen).map((s) => s.ring)).size);
-  for (const seconds of [0, 20, 55]) {
-    for (const spot of orbitSpots(pet, 12, screen, seconds)) {
-      const at = centre(spot);
-      const track = tracks[spot.ring];
-      assert.ok(about(Math.hypot(at.x - track.x, at.y - track.y), track.r, 1e-6));
+const railEnds = (d) => {
+  const points = d.split(' A ').map((part) => {
+    const [x, y] = part.split(' ').slice(-2).map(Number);
+    return { x, y };
+  });
+  return [points[0], points.at(-1)];
+};
+
+test('a ring that fits on the screen has a closed rail, drawn on the ring', () => {
+  const rings = orbitPlan({ x: 700, y: 500 }, 12, screen);
+  const rails = orbitRails(rings);
+  assert.equal(rails.length, rings.length);
+  for (const [i, { r, c }] of rings.entries()) {
+    const [from, to] = railEnds(rails[i]);
+    assert.deepEqual(from, to);
+    assert.ok(about(Math.hypot(from.x - c.x, from.y - c.y), r, 0.1));
+  }
+  assert.deepEqual(orbitRails([]), []);
+});
+
+test('a ring the screen cuts has a rail only where its orbs go, and a little beyond', () => {
+  const pet = { x: 1500, y: 880 };
+  const rings = orbitPlan(pet, 5, screen);
+  const rails = orbitRails(rings);
+  for (const [i, { r, c, mid, count, gap, whole }] of rings.entries()) {
+    assert.equal(whole, false);
+    const [from, to] = railEnds(rails[i]);
+    const span = (count * gap) / 2;
+    for (const end of [from, to]) {
+      assert.ok(about(Math.hypot(end.x - c.x, end.y - c.y), r, 0.1));
+      const off = Math.abs(Math.atan2(end.y - c.y, end.x - c.x) - mid);
+      const turn = Math.min(off, 2 * Math.PI - off);
+      assert.ok(turn > span && turn < span + 40 / r);
+      assert.ok(end.x > 0 && end.x < screen.w && end.y > 0 && end.y < screen.h);
     }
   }
-  assert.deepEqual(orbitTracks(pet, 0, screen), []);
+});
+
+test('one halo says what an orchestrator needs: a question first, then a dead run, a stuck ticket, an open chat', () => {
+  assert.equal(memberHalo({ state: 'turn' }), null);
+  assert.equal(memberHalo({ state: 'turn' }, { open: true }), 'open');
+  assert.equal(memberHalo({ state: 'turn', amber: true }, { open: true }), 'stuck');
+  assert.equal(memberHalo({ state: 'dead', amber: true }, { open: true }), 'dead');
+  assert.equal(memberHalo({ state: 'dead', amber: true }, { asks: 1, open: true }), 'call');
+  assert.equal(memberHalo({ state: 'stopped' }), 'stopped');
+  assert.equal(memberHalo({ state: 'stopped' }, { open: true }), 'open');
 });
 
 const sides = (pet) => {

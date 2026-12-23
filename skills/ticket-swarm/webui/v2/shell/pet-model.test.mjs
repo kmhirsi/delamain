@@ -18,6 +18,7 @@ import {
   startersOf,
   threadKey,
   tokens,
+  usageShare,
   viewName,
   whenText,
 } from './pet-model.mjs';
@@ -90,6 +91,15 @@ test('limits come from the thread first, then from the plan usage', () => {
   assert.equal(line.text, 'Plan 55%');
   assert.match(line.title, /5 hours: 41% used, resets 13:00/u);
   assert.equal(planLine([]), null);
+});
+
+test('the gauge of the orb shows the fuller of context and plan, and nothing when nearly empty', () => {
+  const context = contextLine({ context: { used: 46_000, window: 200_000 } });
+  assert.equal(usageShare(context, { share: 0.55 }), 0.55);
+  assert.equal(usageShare(context, { share: 0.1 }), 0.23);
+  assert.equal(usageShare(context, null), 0.23);
+  assert.equal(usageShare({ share: 0.01 }, null), null);
+  assert.equal(usageShare(null, null), null);
 });
 
 test('cost reads in dollars, and nothing when free', () => {

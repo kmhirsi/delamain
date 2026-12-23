@@ -25,25 +25,24 @@ function tokensText(n = 0) {
   return n >= 1e3 ? `${Math.round(n / 1e3)}k tokens` : `${n} tokens`;
 }
 
-export const orchOrb = (orch, { models, size, bare = false }) =>
+const ENDED = { stopped: 'stopped', dead: 'dead' };
+
+export const orchOrb = (orch, { models, size, floats = false }) =>
   orb({
     model: orch.model,
     models,
     role: 'orchestrator',
     size,
-    bare,
+    floats,
     id: orch.parent ? `orchestrator#${orch.parent}` : undefined,
     act: orchAct(orch),
+    halo: ENDED[orch.state] ?? null,
     still: orch.state !== 'turn' && orch.state !== 'idle',
   });
 
 export const orchLetter = ({ model }, models) => tierBadge({ model }, null, { mini: true, models });
 
-function ring(orch, options) {
-  const el = element('span', 'orch-ring', orchOrb(orch, options));
-  el.dataset.state = orch.state;
-  return el;
-}
+const ring = (orch, options) => element('span', 'orch-ring', orchOrb(orch, options));
 
 async function bringBack({ parent }, redraw) {
   refused.delete(parent);

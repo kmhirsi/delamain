@@ -322,9 +322,6 @@ a.mini:hover,
 
 .bee {
   padding: var(--space-half);
-  border-radius: 50%;
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--line);
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -80,8 +80,35 @@ export function orbitSpots(pet, n, screen, seconds = 0) {
   return orbitAngles(rings, seconds).map((at) => Object.assign(orbitSpot(rings[0].c, at, screen), { ring: at.ring }));
 }
 
-export const orbitTracks = (pet, n, screen) =>
-  orbitPlan(pet, n, screen).map(({ ring, r, c }) => ({ ring, r, x: c.x, y: c.y }));
+const RAIL_EASE = ORBIT.orb / 2 + 12;
+
+const railPoint = (c, r, a) => `${(c.x + r * Math.cos(a)).toFixed(1)} ${(c.y + r * Math.sin(a)).toFixed(1)}`;
+
+export const orbitRails = (rings) =>
+  rings.map(({ r, c, whole, mid, count, gap }) => {
+    const half = whole ? Math.PI : Math.min(Math.PI, (count * gap) / 2 + RAIL_EASE / r);
+    const arc = (a, large) => `A ${r} ${r} 0 ${large} 1 ${railPoint(c, r, a)}`;
+    if (half >= Math.PI) {
+      return `M ${railPoint(c, r, 0)} ${arc(Math.PI, 1)} ${arc(0, 1)}`;
+    }
+    return `M ${railPoint(c, r, mid - half)} ${arc(mid + half, half > Math.PI / 2 ? 1 : 0)}`;
+  });
+
+export const memberHalo = ({ state, amber } = {}, { asks = 0, open = false } = {}) => {
+  if (asks > 0) {
+    return 'call';
+  }
+  if (state === 'dead') {
+    return 'dead';
+  }
+  if (amber) {
+    return 'stuck';
+  }
+  if (open) {
+    return 'open';
+  }
+  return state === 'stopped' ? 'stopped' : null;
+};
 
 export const foldAt = (pet, screen) => ({
   x: Math.round(clamp(pet.x - 15, EDGE, screen.w - ORBIT.fold - EDGE)),

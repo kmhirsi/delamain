@@ -2,7 +2,7 @@ import { chatBox, emptyState } from './chat-box.mjs';
 import { ACTS, activityOf, changesOf, filesOf, mergeThread, openAsk, providerOf, seesRows } from './chat-model.mjs';
 import { stepCtx } from './chat-steps.mjs';
 import { btn } from './code-block.mjs';
-import { h, icon, s } from './dom.mjs';
+import { h, icon } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
@@ -23,6 +23,7 @@ import {
   sidesFor,
   startersOf,
   threadKey,
+  usageShare,
   viewName,
   whenText,
 } from './pet-model.mjs';
@@ -100,38 +101,12 @@ const activity = () => activityOf(state.thread, { sending: state.sending, snappi
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const SPRING = 'cubic-bezier(0.22, 1.25, 0.36, 1)';
 
-function ring(r, cls) {
-  return s('circle', { class: cls, r, cx: 40, cy: 40, transform: 'rotate(-90 40 40)', 'stroke-dasharray': '0 999' });
-}
-
-function fillRing(circle, share) {
-  const r = Number(circle.getAttribute('r'));
-  circle.setAttribute('stroke-dasharray', `${2 * Math.PI * r * share} 999`);
-  circle.toggleAttribute('hidden', !(share > 0));
-}
-
-const ringContext = ring(37, 'pet-ring-context');
-const ringPlan = ring(33, 'pet-ring-plan');
 const face = h('span', { class: 'pet-face' });
-const dot = h('span', { class: 'pet-dot', hidden: true });
 const status = h('span', { class: 'pet-status', hidden: true });
 const orbEl = h(
   'div',
   { class: 'pet-orb', role: 'button', tabindex: 0, 'aria-haspopup': 'dialog', 'aria-expanded': 'false' },
-  h(
-    'span',
-    { class: 'pet-disc' },
-    s(
-      'svg',
-      { class: 'pet-rings', viewBox: '0 0 80 80', 'aria-hidden': 'true' },
-      s('circle', { class: 'pet-ring-track', r: 37, cx: 40, cy: 40 }),
-      ringContext,
-      s('circle', { class: 'pet-ring-track', r: 33, cx: 40, cy: 40 }),
-      ringPlan,
-    ),
-    face,
-    dot,
-  ),
+  h('span', { class: 'pet-float' }, face),
   status,
 );
 
@@ -204,7 +179,7 @@ const meetFace = h('span', { class: 'pet-face' });
 const meetOrb = h(
   'button',
   { type: 'button', class: 'pet-meet-orb', 'aria-label': 'Meet your chief of staff' },
-  h('span', { class: 'pet-disc' }, meetFace),
+  h('span', { class: 'pet-float' }, meetFace),
 );
 const meetEl = h(
   'div',
@@ -727,29 +702,27 @@ function drawOrb(now = activity()) {
   if (model !== faces.model || faces.orbs.length === 0) {
     faces.model = model;
     faces.orbs = [
-      [face, 40],
-      [headFace, 20],
-      [meetFace, 48],
-    ].map(([el, size]) => {
-      const mark = orb({ model, role: 'agent', size, act, id: 'delamain' });
+      [face, 64, true],
+      [headFace, 20, false],
+      [meetFace, 72, true],
+    ].map(([el, size, floats]) => {
+      const mark = orb({ model, role: 'agent', size, act, floats, id: 'delamain' });
       el.replaceChildren(mark);
       return mark;
     });
   }
-  for (const mark of faces.orbs) {
-    setOrb(mark, { act });
-  }
   const meta = state.thread?.meta;
   const context = contextLine(meta);
   const plan = planLine(limitRows(meta?.limits, state.model?.planUsage));
-  fillRing(ringContext, context.share);
-  fillRing(ringPlan, plan?.share ?? 0);
-  const loud = look.busy || now.act === 'need';
-  dot.hidden = now.act !== 'need';
+  const needs = now.act === 'need';
+  const [floating, inHead, greeting] = faces.orbs;
+  setOrb(floating, { act, gauge: usageShare(context, plan), halo: needs ? 'call' : null });
+  setOrb(inHead, { act });
+  setOrb(greeting, { act, halo: 'invite' });
+  const loud = look.busy || needs;
   status.textContent = loud ? now.text : '';
   status.hidden = !loud || state.open;
   orbEl.dataset.act = now.act;
-  orbEl.toggleAttribute('data-working', look.busy);
   orbEl.setAttribute('aria-label', loud ? `Agent: ${now.text}. Open the chat.` : 'Open the agent');
   orbEl.title = [`Agent on ${viewName(state.view)}`, context.text, plan?.text].filter(Boolean).join(' · ');
 }

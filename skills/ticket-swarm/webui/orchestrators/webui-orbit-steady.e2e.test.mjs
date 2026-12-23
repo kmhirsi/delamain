@@ -93,7 +93,7 @@ test(
       async ({ first, same, more, fewer }) => {
         const orbit = await import('/v2/shell/orbit.mjs');
         const ring = document.querySelector('.orbit-ring');
-        const faces = () => [...ring.querySelectorAll('.orbit-disc canvas, .orbit-mini canvas')];
+        const faces = () => [...ring.querySelectorAll('.orbit-face canvas, .orbit-mini canvas')];
         const nodes = () => [...ring.querySelectorAll('.orbit-member, .orbit-orb, .orbit-mini')];
         orbit.orbitAt({ x: 500, y: 300 }, true);
         orbit.orbitUpdate(first, {});
