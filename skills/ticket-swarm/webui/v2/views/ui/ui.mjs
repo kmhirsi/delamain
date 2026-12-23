@@ -14,7 +14,7 @@ import { drawProviderMenu } from '../../shell/provider-menu.mjs';
 import { providerTag } from '../../shell/provider-mark.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { repoMenu } from '../../shell/repo-menu.mjs';
-import { place } from '../../shell/drag.mjs';
+import { shift } from '../../shell/drag.mjs';
 import { crewSpots } from '../../shell/orbit-model.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { uiContext } from './ui-context.mjs';
@@ -687,7 +687,7 @@ function orbitMember(key, label, face, { badge = false, minis = [] } = {}) {
         { type: 'button', class: 'orbit-mini', 'data-amber': agent.amber ? '' : null, 'aria-label': agent.role },
         orb({ model: agent.model, role: agent.role, size: 14, bare: true }),
       );
-      place(el, { mx: spots[i].x, my: spots[i].y });
+      shift(el, spots[i]);
       return el;
     }),
     h('span', { class: 'orbit-label' }, h('b', {}, key)),

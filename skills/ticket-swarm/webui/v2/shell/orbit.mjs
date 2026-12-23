@@ -1,6 +1,7 @@
 import { h, icon, s } from './dom.mjs';
-import { draggable, place, resized } from './drag.mjs';
+import { draggable, place, resized, shift } from './drag.mjs';
 import { orb } from './marks.mjs';
+import { nearest, settle } from './motion.mjs';
 import { agentLook, orchAct } from './orb-act.mjs';
 import { setOrb } from './orb-loop.mjs';
 import { money, orchOrb, STATUS } from './orch-cell.mjs';
@@ -10,14 +11,17 @@ import {
   STATE_WORDS,
   WINDOW,
   chatRoute,
-  crewSpots,
+  crewAngles,
+  crewRadius,
+  crewSpot,
   crewWords,
   doingOf,
   foldAt,
   familiesOf,
   lapAt,
-  orbitSpots,
-  orbitTracks,
+  orbitAngles,
+  orbitPlan,
+  orbitSpot,
   peekAt,
   tailOf,
   windowBeside,
@@ -66,6 +70,7 @@ const state = {
   answered: new Set(),
   swing: 0,
   laps: new Map(),
+  plan: null,
   last: 0,
   frame: 0,
   folded: read('folded', false),
@@ -109,13 +114,30 @@ function orbButton(key, onTap) {
   return { el, disc };
 }
 
-function crewMini(agent, parent) {
-  const el = h('button', { type: 'button', class: 'orbit-mini', 'data-key': agent.key });
+const atRest = () => ({ da: 0, va: 0, dr: 0, vr: 0, at: null });
+
+function ease(body, to, moved, dt) {
+  if (calm.matches || !body.at) {
+    Object.assign(body, atRest());
+  } else {
+    if (moved) {
+      body.da = nearest(body.da + body.at.a - to.a);
+      body.dr += body.at.r - to.r;
+    }
+    [body.da, body.va] = settle(body.da, body.va, dt);
+    [body.dr, body.vr] = settle(body.dr, body.vr, dt);
+  }
+  body.at = to;
+  return { a: to.a + body.da, r: to.r + body.dr };
+}
+
+function crewMini(agent, parent, id) {
+  const el = h('button', { type: 'button', class: 'orbit-mini', 'data-key': agent.key, 'data-place': id });
   el.addEventListener('click', (e) => {
     e.stopPropagation();
-    togglePeek({ kind: 'crew', parent, key: agent.key });
+    togglePeek({ kind: 'crew', parent, key: id });
   });
-  return { el, face: '' };
+  return { el, face: '', body: atRest() };
 }
 
 function crewTurn(parent) {
@@ -127,7 +149,17 @@ function memberOf(parent) {
   const button = orbButton(parent, () => toggleWindow(parent));
   const label = h('span', { class: 'orbit-label' });
   const el = h('div', { class: 'orbit-member', 'data-key': String(parent) }, button.el, label);
-  const part = { el, button, label, face: '', title: undefined, minis: new Map() };
+  const part = {
+    el,
+    button,
+    label,
+    face: '',
+    title: undefined,
+    minis: new Map(),
+    crew: [],
+    moved: false,
+    body: atRest(),
+  };
   parts.set(parent, part);
   orbs.set(parent, el);
   ring.append(el);
@@ -135,6 +167,16 @@ function memberOf(parent) {
 }
 
 const placeOf = ({ key, ticket, role }) => `${key}#${ticket}#${role}`;
+
+function crewIds(crew) {
+  const seen = new Map();
+  return crew.map((agent) => {
+    const id = placeOf(agent);
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    return n ? `${id}#${n}` : id;
+  });
+}
 
 function updateMini(mini, agent) {
   const label = `${agent.role} on #${agent.ticket}${agent.amber ? `: ${STATE_WORDS[agent.state]}` : ''}`;
@@ -151,24 +193,29 @@ function updateMini(mini, agent) {
 }
 
 function updateCrew(part, f) {
-  const live = new Set(f.crew.map((agent) => agent.key));
-  for (const [key, mini] of part.minis) {
-    if (!live.has(key)) {
+  const ids = crewIds(f.crew);
+  const live = new Set(ids);
+  for (const [id, mini] of part.minis) {
+    if (!live.has(id)) {
       mini.el.remove();
-      part.minis.delete(key);
+      part.minis.delete(id);
     }
   }
-  const spots = crewSpots(f.crew.length, crewTurn(f.parent));
   for (const [i, agent] of f.crew.entries()) {
-    let mini = part.minis.get(agent.key);
+    let mini = part.minis.get(ids[i]);
     if (!mini) {
-      mini = crewMini(agent, f.parent);
-      part.minis.set(agent.key, mini);
+      mini = crewMini(agent, f.parent, ids[i]);
+      part.minis.set(ids[i], mini);
       part.label.before(mini.el);
     }
     updateMini(mini, agent);
-    place(mini.el, { mx: spots[i].x, my: spots[i].y });
   }
+  if (part.crew.join() !== ids.join()) {
+    part.crew = ids;
+    part.moved = true;
+    part.el.style.setProperty('--crew-r', `${crewRadius(ids.length)}px`);
+  }
+  turnCrew(f.parent);
 }
 
 function updateFamily(part, f) {
@@ -253,36 +300,60 @@ function placeRing() {
     }
   }
   if (!on) {
+    state.plan = null;
     drawTracks([]);
     return;
   }
-  drawTracks(orbitTracks(state.pet, orbs.size, viewport()));
+  drawTracks(planOf().rings.map(({ r, c }) => ({ r, x: c.x, y: c.y })));
+  bob();
   moveRing();
   wake();
 }
 
-function moveRing() {
-  const keys = [...orbs.keys()];
-  const spots = orbitSpots(state.pet, keys.length, viewport(), calm.matches ? 0 : state.swing);
-  for (const [i, key] of keys.entries()) {
-    state.spots.set(key, spots[i]);
-    place(orbs.get(key), { x: spots[i].x, y: spots[i].y });
+function planOf() {
+  const screen = viewport();
+  const stamp = [state.pet.x, state.pet.y, screen.w, screen.h, ...orbs.keys()].join();
+  if (state.plan?.stamp !== stamp) {
+    state.plan = { stamp, screen, rings: orbitPlan(state.pet, orbs.size, screen), moved: true };
+  }
+  return state.plan;
+}
+
+function moveRing(dt = 0) {
+  const plan = planOf();
+  const { rings, screen, moved } = plan;
+  plan.moved = false;
+  const to = orbitAngles(rings, calm.matches ? 0 : state.swing);
+  for (const [i, key] of [...orbs.keys()].entries()) {
+    const part = parts.get(key);
+    state.spots.set(key, orbitSpot(rings[0].c, to[i], screen));
+    shift(part.el, orbitSpot(rings[0].c, ease(part.body, to[i], moved, dt), screen));
   }
 }
 
-function turnCrew(parent) {
-  const f = familyOf(parent);
+function turnCrew(parent, dt = 0) {
   const part = parts.get(parent);
-  if (!f || !part) {
+  if (!part) {
     return;
   }
-  const spots = crewSpots(f.crew.length, crewTurn(parent));
-  for (const [i, agent] of f.crew.entries()) {
-    const mini = part.minis.get(agent.key);
-    if (mini) {
-      place(mini.el, { mx: spots[i].x, my: spots[i].y });
-    }
+  const { crew, moved } = part;
+  part.moved = false;
+  const r = crewRadius(crew.length);
+  const to = crewAngles(crew.length, crewTurn(parent));
+  for (const [i, id] of crew.entries()) {
+    const at = ease(part.minis.get(id).body, { a: to[i], r }, moved, dt);
+    shift(part.minis.get(id).el, crewSpot(at.a, at.r));
   }
+}
+
+let floater = null;
+
+function bob() {
+  if (!floater?.isConnected) {
+    floater = document.querySelector('.pet-orb .pet-disc');
+  }
+  const lift = calm.matches || !floater ? 0 : Number.parseFloat(getComputedStyle(floater).translate.split(' ')[1]) || 0;
+  ring.style.setProperty('--orbit-lift', `${lift.toFixed(2)}px`);
 }
 
 const ringHeld = () => state.windows.size > 0 || Boolean(state.peek) || ring.matches(':hover, :focus-within');
@@ -295,18 +366,18 @@ function tick(now) {
   state.last = now;
   state.frame = 0;
   if (!ringOn() || state.folded || orbs.size === 0 || calm.matches) {
-    ring.removeAttribute('data-sweep');
     return;
   }
   if (!ringHeld()) {
     state.swing += dt;
-    moveRing();
   }
+  bob();
+  moveRing(dt);
   for (const [key, el] of orbs) {
     if (!crewHeld(key, el)) {
       state.laps.set(key, (state.laps.get(key) ?? 0) + dt);
-      turnCrew(key);
     }
+    turnCrew(key, dt);
   }
   state.frame = requestAnimationFrame(tick);
 }
@@ -315,7 +386,6 @@ function wake() {
   if (state.frame || calm.matches || state.folded || !ringOn() || orbs.size === 0) {
     return;
   }
-  ring.dataset.sweep = '';
   state.last = performance.now();
   state.frame = requestAnimationFrame(tick);
 }
@@ -550,7 +620,8 @@ function togglePeek(peek) {
 }
 
 function crewPeek({ parent, key }) {
-  const agent = familyOf(parent)?.crew.find((c) => c.key === key);
+  const crew = familyOf(parent)?.crew ?? [];
+  const agent = crew[crewIds(crew).indexOf(key)];
   if (!agent) {
     return null;
   }
