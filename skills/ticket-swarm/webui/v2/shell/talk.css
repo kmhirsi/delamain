@@ -61,8 +61,6 @@
 .talk-compose-box:focus-within,
 .ck-box:has(.ck-input:focus-visible) {
   border-color: var(--blue);
-  outline: 2px solid var(--blue);
-  outline-offset: 1px;
 }
 
 .talk-input:focus-visible {

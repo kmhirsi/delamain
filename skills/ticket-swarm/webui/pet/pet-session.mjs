@@ -5,22 +5,13 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { FINDINGS_COMMAND } from '../../health/index.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
-import { findAgy, stdinLine } from '../../providers/antigravity.mjs';
+import { findAgy } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
-import { agyArgs, agyTranslator } from './pet-agy.mjs';
+import { agyChats, agySkill } from './pet-agy.mjs';
 import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
-import {
-  attachLabels,
-  passportLines,
-  PetError,
-  petMessage,
-  petParts,
-  readFiles,
-  SYSTEM,
-  SYSTEM_PLAIN,
-} from './pet-prompt.mjs';
+import { attachLabels, passportLines, PetError, petMessage, petParts, readFiles, SYSTEM } from './pet-prompt.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import {
   emptyThread,
@@ -118,6 +109,7 @@ export function petSessions({
   spawn = nodeSpawn,
   bin = null,
   agyBin = null,
+  home = undefined,
   passport = passportOf,
   picture = null,
   now = Date.now,
@@ -147,7 +139,11 @@ export function petSessions({
       idle: null,
     };
     if (t.settings.provider !== 'claude') {
-      t.state = reduce(t.state, { type: 'pet/provider', provider: t.settings.provider });
+      t.state = reduce(t.state, {
+        type: 'pet/provider',
+        provider: t.settings.provider,
+        window: PROVIDERS[t.settings.provider].window,
+      });
     }
     threads.set(id, t);
     return t;
@@ -182,6 +178,19 @@ export function petSessions({
     t.waiters.clear();
   };
 
+  const rest = (t) => {
+    clearTimeout(t.idle);
+    t.idle = setTimeout(() => {
+      const { busy, tasks } = t.state.meta;
+      if (busy || t.asks.size > 0 || tasks.some((task) => task.state === 'run' || task.state === 'stopping')) {
+        rest(t);
+      } else {
+        t.child?.stdin?.end?.();
+      }
+    }, idleMs);
+    t.idle.unref?.();
+  };
+
   const onEvent = (t, event) => {
     if (event.type === 'control_request' && event.request?.subtype === 'can_use_tool') {
       t.asks.set(event.request_id, {
@@ -205,9 +214,7 @@ export function petSessions({
     }
     if (event.type === 'result') {
       save(t);
-      clearTimeout(t.idle);
-      t.idle = setTimeout(() => t.child?.stdin?.end?.(), idleMs);
-      t.idle.unref?.();
+      rest(t);
     }
   };
 
@@ -234,7 +241,12 @@ export function petSessions({
     return child;
   }
 
-  const pipes = () => ({ cwd: root, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: childEnv() });
+  const pipes = (env = {}) => ({
+    cwd: root,
+    stdio: ['pipe', 'pipe', 'pipe'],
+    windowsHide: true,
+    env: { ...childEnv(), ...env },
+  });
 
   function startClaude(t) {
     const cfg = readBoardConfig(root);
@@ -242,18 +254,13 @@ export function petSessions({
     return watch(t, spawn(bin ?? findClaude(cfg), argv, pipes()), (event) => onEvent(t, event));
   }
 
-  function runAgy(t, message) {
-    const cfg = readBoardConfig(root);
-    const argv = agyArgs({ settings: t.settings, conversation: t.state.meta.session, allow: cfg?.swarm?.allow ?? [] });
-    const translate = agyTranslator({ root, model: t.settings.model });
-    const child = watch(t, spawn(agyBin ?? findAgy(cfg), argv, pipes()), (raw) => {
-      for (const event of translate(raw)) {
-        onEvent(t, event);
-      }
-    });
-    child.stdin.write(stdinLine(message));
-    child.stdin.end();
-  }
+  const agy = agyChats({
+    root,
+    dir,
+    emit: onEvent,
+    allow: () => readBoardConfig(root)?.swarm?.allow ?? [],
+    launch: (t, argv, env, each) => watch(t, spawn(agyBin ?? findAgy(readBoardConfig(root)), argv, pipes(env)), each),
+  });
 
   const DRIVE = {
     claude: {
@@ -262,29 +269,22 @@ export function petSessions({
         t.child.stdin.write(interruptLine());
         for (const [ask, pending] of t.asks) {
           t.child.stdin.write(answerLine(ask, 'no', pending));
-          apply(t, { type: 'pet/answered', id: ask, choice: 'no' });
         }
-        t.asks.clear();
       },
       model: (t, model) => t.child?.stdin.write(modelLine(model)),
       mode: (t, mode) => t.child?.stdin.write(modeLine(mode)),
       effort: (t) => {
+        if (t.state.meta.busy) {
+          throw new PetError(409, 'Change the effort when the agent is done.');
+        }
         const child = t.child;
         t.child = null;
         child?.stdin?.end?.();
       },
+      answer: (t, ask, choice, pending) => t.child.stdin.write(answerLine(ask, choice, pending)),
+      stopTask: (t, task) => t.child.stdin.write(controlLine({ subtype: 'stop_task', task_id: task.id })),
     },
-    antigravity: {
-      write: (t, message) => runAgy(t, message),
-      stop: (t) => {
-        const child = t.child;
-        t.child = null;
-        child.kill?.();
-      },
-      model: () => {},
-      mode: () => {},
-      effort: () => {},
-    },
+    antigravity: agy,
   };
 
   const need = (id) => {
@@ -297,8 +297,7 @@ export function petSessions({
 
   async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [], shot = false }) {
     const files = await readFiles(root, attach.files);
-    const first = !t.state.items.some((item) => item.kind === 'you');
-    const plain = t.settings.provider !== 'claude';
+    const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
     const pass = first ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
     return {
       files,
@@ -308,9 +307,8 @@ export function petSessions({
         files,
         picture: shot,
         passport: pass,
-        system: first && plain ? SYSTEM_PLAIN : '',
         before: first ? t.before : '',
-        extra: extraParts({ uploads, pastes, mentions, byPath: plain }),
+        extra: extraParts({ uploads, pastes, mentions, byPath: PROVIDERS[t.settings.provider].byPath }),
       },
     };
   }
@@ -318,29 +316,36 @@ export function petSessions({
   async function send(input) {
     const { id, text, attach, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
     const t = id ? need(id) : make(randomUUID(), settings, titleOf(input));
-    const { can } = PROVIDERS[t.settings.provider];
     const steer = t.state.meta.busy;
-    if (steer && !(can.steer && t.child)) {
-      throw new PetError(409, 'The agent is still on the last message. Stop it or wait.');
-    }
+    const stops = t.stops ?? 0;
+    const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
     clearTimeout(t.idle);
     const stored = await saveUploads(dir, t.id, uploads, now());
     const { files, args } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
-    const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill: can.skills ? skill : null });
+    const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill });
     apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, attach.picture, more), steer });
     save(t);
     const shot = attach.picture && picture ? await picture(attach).catch(() => null) : null;
     if (attach.picture && !shot) {
       apply(t, { type: 'pet/note', text: 'The picture of the view could not be taken, so it goes without one.' });
     }
-    const message = petMessage({ ...args, picture: Boolean(shot), skill: can.skills ? skill : null });
+    t.again = first && (t.stops ?? 0) !== stops;
+    if ((t.stops ?? 0) !== stops) {
+      return { id: t.id };
+    }
+    const message = petMessage({ ...args, picture: Boolean(shot), ...skillOf(t, skill) });
     try {
-      DRIVE[t.settings.provider].write(t, message, { shot: can.inline ? shot : null, uploads: stored });
+      DRIVE[t.settings.provider].write(t, message, { shot, uploads: stored });
     } catch (error) {
       apply(t, { type: 'pet/exit', text: error.message });
     }
     return { id: t.id };
   }
+
+  const skillOf = (t, skill) =>
+    skill && skill !== 'compact' && t.settings.provider === 'antigravity'
+      ? { skill, call: agySkill({ root, home, name: skill }) }
+      : { skill };
 
   async function preview(input) {
     const t = input.id
@@ -348,7 +353,7 @@ export function petSessions({
       : { settings: normalSettings(input.settings), state: emptyThread(), before: '' };
     const { args } = await parts(t, { ...input, shot: input.attach.picture });
     const sizes = petParts(args).map((part) => ({ label: part.label, own: part.own, chars: part.text.length }));
-    const text = petMessage({ ...args, skill: PROVIDERS[t.settings.provider].can.skills ? input.skill : null });
+    const text = petMessage({ ...args, ...skillOf(t, input.skill) });
     return { text, chars: text.length, parts: sizes };
   }
 
@@ -359,15 +364,22 @@ export function petSessions({
       throw new PetError(409, 'This question is no longer open.');
     }
     t.asks.delete(ask);
-    t.child.stdin.write(answerLine(ask, choice, pending));
+    DRIVE[t.settings.provider].answer(t, ask, choice, pending);
     apply(t, { type: 'pet/answered', id: ask, choice });
     return { ok: true };
   }
 
   function stop({ id }) {
     const t = need(id);
-    if (t.child && t.state.meta.busy) {
-      DRIVE[t.settings.provider].stop(t);
+    if (t.state.meta.busy) {
+      t.stops = (t.stops ?? 0) + 1;
+      if (t.child) {
+        DRIVE[t.settings.provider].stop(t);
+      }
+      for (const ask of t.asks.keys()) {
+        apply(t, { type: 'pet/answered', id: ask, choice: 'no' });
+      }
+      t.asks.clear();
       apply(t, { type: 'pet/stopped' });
     }
     return { ok: true };
@@ -393,11 +405,8 @@ export function petSessions({
       apply(t, { type: 'pet/mode', mode: next.mode });
     }
     if (next.effort !== t.settings.effort) {
-      if (t.state.meta.busy) {
-        throw new PetError(409, 'Change the effort when the agent is done.');
-      }
-      t.settings.effort = next.effort;
       drive.effort(t);
+      t.settings.effort = next.effort;
       apply(t, { type: 'pet/effort', effort: next.effort });
     }
     save(t);
@@ -427,8 +436,8 @@ export function petSessions({
     if (!found || found.state !== 'run' || !t.child) {
       throw new PetError(409, 'This task is no longer running.');
     }
-    t.child.stdin.write(controlLine({ subtype: 'stop_task', task_id: task }));
     apply(t, { type: 'pet/task', id: task });
+    DRIVE[t.settings.provider].stopTask(t, found);
     return { ok: true };
   }
 

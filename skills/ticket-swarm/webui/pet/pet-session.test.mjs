@@ -37,6 +37,18 @@ function fakeSpawn() {
   return { spawn, calls };
 }
 
+function answerAgy(child) {
+  for (const { id, method } of child.written) {
+    child.feed({ jsonrpc: '2.0', id, result: method === 'session/new' ? { sessionId: 's1' } : {} });
+  }
+  child.stdin.on('data', (data) => {
+    for (const line of String(data).trim().split('\n')) {
+      const { id, method } = JSON.parse(line);
+      child.feed({ jsonrpc: '2.0', id, result: method === 'session/new' ? { sessionId: 's1' } : {} });
+    }
+  });
+}
+
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const b64 = (text) => Buffer.from(text).toString('base64');
 const sessions = (spawn) =>
@@ -335,52 +347,26 @@ describe('the pet session, tasks and providers', () => {
     pet.close();
   });
 
-  it('runs Antigravity one turn per process, plan only by default, and reads its events', async () => {
+  it('keeps the process of a chat while a background command runs, and ends it after', async () => {
     const { spawn, calls } = fakeSpawn();
     const pet = petSessions({
       root,
       spawn,
       bin: 'claude',
-      agyBin: 'agy',
+      idleMs: 30,
       passport: () => Promise.reject(new Error('none')),
-      dir: path.join(root, 'pet-agy'),
+      dir: path.join(root, 'pet-idle'),
     });
-    const settings = { provider: 'antigravity' };
-    const { id } = await pet.send({ id: null, text: 'What is a.md?', attach: checkAttach({}), settings, skill: 'tdd' });
-    await tick();
-    const { bin, argv, child } = calls[0];
-    assert.equal(bin, 'agy');
-    assert.equal(argv[argv.indexOf('--model') + 1], 'gemini-4-neon');
-    assert.equal(argv.includes('--dangerously-skip-permissions'), false);
-    assert.match(argv[argv.indexOf('--settings') + 1], /write_file\(\*\)/u);
-    assert.match(child.written[0].message.content, /^You are the Delamain agent/u);
-    assert.match(child.written[0].message.content, /MESSAGE OF THE OWNER:\nWhat is a\.md\?$/u);
-    await assert.rejects(pet.send({ id, text: 'again', attach: checkAttach({}) }), { status: 409 });
-    const step = (rest) => child.feed({ event: 'step_update', step_update: { conversation_id: 'c1', ...rest } });
-    child.feed({ event: 'init', conversation_id: 'c1', init: { model: 'gemini-4-neon', tools: ['read_file'] } });
-    const info = { name: 'read_file', parameters: { Path: path.join(root, 'a.md') } };
-    step({ step_index: 1, state: 'ACTIVE', step_type: 'tool', tool_name: 'read_file', tool_info: info });
-    step({ step_index: 1, state: 'DONE', step_type: 'tool', tool_name: 'read_file', tool_info: info });
-    step({ step_index: 2, state: 'ACTIVE', step_type: 'agent_response', text_delta: 'A doc.' });
-    step({ step_index: 2, state: 'DONE', step_type: 'agent_response', text_delta: '\n' });
-    child.feed({ event: 'result', result: { conversation_id: 'c1', status: 'SUCCESS', response: 'A doc.\n' } });
-    await tick();
-    const seen = await pet.view({ id });
-    assert.deepEqual(
-      seen.changed.map(([, item]) => item.kind),
-      ['you', 'work', 'say'],
-    );
-    assert.equal(seen.changed[1][1].steps[0].title, 'Read a.md');
-    assert.deepEqual([seen.meta.provider, seen.meta.session, seen.meta.busy], ['antigravity', 'c1', false]);
-    child.emit('close');
-    await pet.send({ id, text: 'And b?', attach: checkAttach({}) });
-    assert.equal(calls.length, 2);
-    assert.equal(calls[1].argv[calls[1].argv.indexOf('--conversation') + 1], 'c1');
-    pet.set({ id, mode: 'auto', model: 'opus' });
-    assert.deepEqual(
-      [(await pet.view({ id })).settings.mode, (await pet.view({ id })).settings.model],
-      ['auto', 'gemini-4-neon'],
-    );
+    await pet.send({ id: null, text: 'Start it', attach: checkAttach({}), settings: {} });
+    const { child } = calls[0];
+    const task = { type: 'system', task_id: 'k1', task_type: 'local_bash', description: 'dev' };
+    child.feed({ ...task, subtype: 'task_started' });
+    child.feed({ type: 'result', total_cost_usd: 0 });
+    await new Promise((r) => setTimeout(r, 90));
+    assert.equal(child.stdin.writableEnded, false);
+    child.feed({ ...task, subtype: 'task_notification', status: 'completed' });
+    await new Promise((r) => setTimeout(r, 90));
+    assert.equal(child.stdin.writableEnded, true);
     pet.close();
   });
 
@@ -407,7 +393,10 @@ describe('the pet session, tasks and providers', () => {
     assert.match(fresh.changed[0][1].text, /^A new chat with Antigravity\./u);
     await pet.send({ id: moved.id, text: 'Go on', attach: checkAttach({}) });
     await tick();
-    const sent = calls[1].child.written[0].message.content;
+    assert.deepEqual([calls[1].bin, calls[1].argv[0]], ['agy', 'acp']);
+    answerAgy(calls[1].child);
+    await tick();
+    const sent = calls[1].child.written.find((line) => line.method === 'session/prompt').params.prompt[0].text;
     assert.match(sent, /A SUMMARY OF THE CHAT BEFORE THIS ONE:\nThe owner talked with Claude Code before/u);
     assert.match(sent, /OWNER: Rename the map\nAGENT: Renamed\./u);
     assert.deepEqual(
