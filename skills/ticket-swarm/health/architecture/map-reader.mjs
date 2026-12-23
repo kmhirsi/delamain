@@ -6,7 +6,7 @@ const AREA = /^[-*+]\s+\*\*(?<name>[^*]+?)\*\*[\s:.—–-]*(?<rest>.*)$/u;
 const BULLET = /^[-*+]\s+/u;
 const KEYS = ['Surface', 'Interface', 'Contract', 'Tier'];
 const NEXT_KEY = /(?<=\s)(?:Surface|Interface|Contract|Tier):\s/u;
-export const TIERS = ['front', 'middle', 'back', 'support'];
+export const TIERS = ['front', 'middle', 'back', 'assets', 'support'];
 const OUTSIDE = /^outside$/iu;
 export const TEST_NAME = /^(?<stem>.+?)(?:\.e2e)?\.(?:test|spec)(?<ext>\.[^./]+)$/u;
 

@@ -80,7 +80,32 @@ export function kindOf(finding) {
   return kind === 'not-on-the-map' ? 'map' : kind || 'other';
 }
 
-export const keyOf = (finding) => finding.id ?? `${kindOf(finding)}\n${finding.text}`;
+export const isHint = (finding) => finding.severity === 'info';
+
+export function keyOf(finding) {
+  const key = finding.id ?? `${kindOf(finding)}\n${finding.text}`;
+  return finding.accepted ? `accepted\n${key}\n${finding.accepted.reason}` : key;
+}
+
+export const ACCEPTED = 'accepted';
+
+export const acceptedGroup = (rows, query = '') => ({
+  kind: ACCEPTED,
+  name: 'Accepted',
+  why: 'Left as they are, each with its reason. One comes back when it grows, or when you tell the agent to reopen it.',
+  rows: keptOf(rows, query),
+});
+
+const dayText = (at) => (at ? ` on ${at}` : '');
+
+export function acceptedLine({ accepted, was }) {
+  if (accepted) {
+    return `Accepted${dayText(accepted.at)}: ${accepted.reason}`;
+  }
+  return was ? `Accepted${dayText(was.at)}, and it has grown since. The reason was: ${was.reason}` : null;
+}
+
+export const saidOf = (finding) => (finding.ref ? `[${finding.ref}] ${finding.text}` : finding.text);
 
 export function titleOf(finding) {
   if (finding.title) {
@@ -91,7 +116,14 @@ export function titleOf(finding) {
 }
 
 const wordsOf = (finding) =>
-  [titleOf(finding), finding.measure, finding.text, ...(finding.parts ?? []), ...(finding.names ?? [])]
+  [
+    titleOf(finding),
+    finding.measure,
+    finding.text,
+    finding.accepted?.reason,
+    ...(finding.parts ?? []),
+    ...(finding.names ?? []),
+  ]
     .join('\n')
     .toLowerCase();
 
@@ -114,6 +146,26 @@ export function isOpen(groups, at, picked = new Map()) {
   return at === 0 || groups.reduce((sum, group) => sum + group.rows.length, 0) <= ALL_OPEN;
 }
 
+export function isHintOpen(groups, at, picked = new Map()) {
+  const { kind } = groups[at];
+  return picked.get(kind) ?? (kind === 'work' || groups.reduce((sum, group) => sum + group.rows.length, 0) <= ALL_OPEN);
+}
+
+export function traceOf(finding) {
+  if (!finding) {
+    return null;
+  }
+  if (finding.ring) {
+    return { ring: finding.ring, kind: 'ring' };
+  }
+  if (finding.pairs) {
+    return { ring: finding.pairs, kind: finding.accepted ? 'through' : 'forbidden' };
+  }
+  return finding.at?.part ? { part: finding.at.part } : null;
+}
+
+export const showsItself = (finding) => Boolean(finding?.ring ?? finding?.pairs);
+
 export const filesOf = (finding) => [...new Set([...(finding.files ?? []), ...(finding.places ?? [])])];
 
 export function seedOf(finding) {
@@ -121,23 +173,22 @@ export function seedOf(finding) {
   const files = filesOf(finding);
   return {
     file: finding.at?.part ?? files[0] ?? titleOf(finding),
-    issues: [finding.text, why, files.length > 0 ? `Files: ${files.join(', ')}` : null].filter(Boolean).join('\n'),
+    issues: [saidOf(finding), why, files.length > 0 ? `Files: ${files.join(', ')}` : null].filter(Boolean).join('\n'),
     skill: SKILL,
   };
 }
 
-const BATCH_MOST = 40;
-const BATCH_FILES = 4;
+const BATCH_MOST = 60;
 
 export const keptOf = (findings, query = '') => groupsOf(findings, query).flatMap((group) => group.rows);
 
 export function batchSeedOf(findings, scope) {
   const lines = findings.slice(0, BATCH_MOST).map((one) => {
-    const files = filesOf(one).slice(0, BATCH_FILES);
-    return files.length > 0 ? `${one.text} (${files.join(', ')})` : one.text;
+    const said = [titleOf(one), one.measure].filter(Boolean).join(', ');
+    return one.ref ? `[${one.ref}] ${said}` : said;
   });
   if (findings.length > BATCH_MOST) {
-    lines.push(`and ${findings.length - BATCH_MOST} more in the Codebase view`);
+    lines.push(`and ${findings.length - BATCH_MOST} more in the Architecture view`);
   }
   return { file: scope, issues: lines.join('\n'), skill: SKILL };
 }

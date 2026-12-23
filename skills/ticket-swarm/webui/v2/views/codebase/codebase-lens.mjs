@@ -9,7 +9,6 @@ const ORDER = [
   ['story-no-path'],
   ['story-step-broken'],
   ['no-interface'],
-  ['pair'],
   ['unused'],
   ['surface-no-story'],
   ['cycle'],
@@ -18,6 +17,7 @@ const ORDER = [
   ['scattered', 'mixed'],
   ['work'],
   ['map', 'not-on-the-map', 'gone-from-map', 'avoid'],
+  ['pair'],
 ];
 
 const kindOf = (finding) => finding.kind ?? String(finding.id ?? '').split(':')[0];
@@ -106,8 +106,12 @@ function isAbout(finding, place, files) {
   return finding.place === place.part || (finding.parts ?? []).includes(place.part);
 }
 
-export function findingsOf(snapshot, lens, place = null) {
-  const found = lensFindings(snapshot, lens);
+const acceptedIn = (snapshot, lens) => (snapshot.lenses?.accepted ?? []).filter((one) => one.lens === lens);
+
+export const acceptedOf = (snapshot, lens, place = null) =>
+  findingsOf(snapshot, lens, place, acceptedIn(snapshot, lens));
+
+export function findingsOf(snapshot, lens, place = null, found = lensFindings(snapshot, lens)) {
   const ordered = lens === 'structure' ? found.toSorted((a, b) => rankOf(a) - rankOf(b)) : found;
   const parts = partsIn(snapshot);
   const pins = new Map(
@@ -368,6 +372,7 @@ export function pathCamera(world, id, viewport) {
   if (rects.length === 0) {
     return fitCamera(world, viewport);
   }
+  rects.push(world.user);
   const x = Math.min(...rects.map((r) => r.x)) - PATH_ROOM;
   const y = Math.min(...rects.map((r) => r.y)) - PATH_ROOM;
   const box = {
@@ -471,6 +476,9 @@ export function lensWorld(world, lens) {
   }
   if (lens === 'security') {
     return { ...world, pins: world.securityPins };
+  }
+  if (lens === 'changes') {
+    return { ...world, pins: [] };
   }
   return world;
 }

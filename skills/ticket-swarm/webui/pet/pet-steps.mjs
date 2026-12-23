@@ -1,3 +1,5 @@
+import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
+import { SERVER } from '../../mcp/home-mcp.mjs';
 import { fromPatch, lineDiff, newFile } from './pet-diff.mjs';
 
 const RESULT_MAX = 600;
@@ -12,6 +14,10 @@ const SEARCHES = new Set(['Glob', 'Grep', 'ToolSearch']);
 const EDITS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 const WEB = new Set(['WebFetch', 'WebSearch']);
 const SHELLS = { Bash: 'sh', PowerShell: 'ps' };
+
+export const callOf = (name) => `mcp__${SERVER}__${name}`;
+const [LIST_CALL, ACCEPT_CALL, REOPEN_CALL] = [FINDINGS, ACCEPT, REOPEN].map((name) => callOf(name));
+export const WRITING_CALLS = [ACCEPT_CALL, REOPEN_CALL];
 
 export const clip = (text, max = LINE_MAX) => {
   const one = String(text ?? '')
@@ -85,6 +91,11 @@ function hostOf(url) {
   }
 }
 
+function idsText(ids) {
+  const named = Array.isArray(ids) ? ids.filter(Boolean) : [];
+  return named.length === 1 ? clip(named[0], 80) : `${named.length} findings`;
+}
+
 export function toolTitle(name, input = {}, root = '', ask = false) {
   const file = shortPath(input.file_path ?? input.notebook_path ?? input.path ?? '', root);
   const v = (done, todo) => (ask ? todo : done);
@@ -116,6 +127,12 @@ export function toolTitle(name, input = {}, root = '', ask = false) {
     case 'Task':
     case 'Agent':
       return `${v('Asked', 'ask')} a helper: ${clip(input.description, 50)}`;
+    case LIST_CALL:
+      return `${v('Read', 'read')} the findings of the architecture`;
+    case ACCEPT_CALL:
+      return `${v('Accepted', 'accept')} ${idsText((input.findings ?? []).map((one) => one?.id))}`;
+    case REOPEN_CALL:
+      return `${v('Reopened', 'reopen')} ${idsText(input.ids)}`;
     case 'TodoWrite':
       return v('Updated its to-do list', 'update its to-do list');
     default:

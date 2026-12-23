@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
-import { PLAN_TOOL, SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
+import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
+import { FINDINGS_COMMAND } from '../../health/index.mjs';
+import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { tilesOf } from './plan-tiles.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
@@ -9,10 +11,15 @@ import { guard, readBody, reply } from '../server/webui-http.mjs';
 const PLAN_MODEL = 'tier3';
 const TURN_MS = 30 * 60e3;
 export const ID = /^[\w-]{1,64}$/u;
-const PLAN_SERVER = {
-  command: process.execPath,
-  args: [path.join(import.meta.dirname, '../..', 'mcp', 'plan-mcp.mjs')],
-};
+const PLAN_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'plan-mcp.mjs');
+
+const planOf = (root) => ({
+  server: SERVER,
+  tool: TOOL,
+  more: FINDING_TOOLS,
+  command: { command: process.execPath, args: [PLAN_SERVER, path.resolve(root ?? '.'), FINDINGS_COMMAND] },
+});
+
 export function readBoardConfig(root) {
   if (!root) {
     return {};
@@ -39,8 +46,6 @@ export function unitPrompt(root) {
     '',
   ].join('\n');
 }
-
-const PLAN = { server: SERVER, tool: TOOL, command: PLAN_SERVER };
 
 function isPlanTool(name, tool) {
   if (typeof name !== 'string' || !name) {
@@ -238,14 +243,15 @@ export function readStream(text, tool = TOOL) {
 
 export function planArgv(sessionId, cfg, opts) {
   const provider = getProvider(cfg, opts?.provider);
-  const { server, tool, command } = opts?.tool ?? PLAN;
+  const { server, tool, more = [], command } = opts?.tool ?? planOf(opts?.root);
   return provider.planArgs({
     sessionId,
     model: provider.mapModel(PLAN_MODEL, cfg),
     cfg,
     root: opts?.root,
     server,
-    planTool: opts?.tool ? `mcp__${server}__${tool}` : PLAN_TOOL,
+    planTool: `mcp__${server}__${tool}`,
+    moreTools: more.map((name) => `mcp__${server}__${name}`),
     mcpServers: { [server]: command },
   });
 }
@@ -265,7 +271,7 @@ function planEnv() {
 }
 
 export async function runTurn(
-  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = PLAN, signal, onRounds },
+  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds },
   sessionId,
   message,
 ) {

@@ -16,6 +16,10 @@ From the top down. A part may import only the parts below it:
 
 Pairs with no import today keep that order too. For example, Health checks take nothing from the Web UI server, and the Runner takes nothing from the MCP servers.
 
+## Tests are exempt
+
+A rule is for what the product runs. A test, a fixture and what the tests share may import any part, for a test often has to reach inside another part to set it up or to look at it. So `health.architecture.rules` is not held against the files of the tests (`isDevFile`), and no rule has to name them.
+
 ## Direction of each pair
 
 - **Web UI pages over Web UI server.** A page may import server modules that need no `node:` module, served to the browser by the static route. `webui-ready.mjs` is served this way today. The server never imports a file under `webui/v2/`.

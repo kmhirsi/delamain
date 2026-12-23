@@ -87,12 +87,12 @@ const SPEC_ORDER = [
   'noPath',
   'step',
   'noFace',
-  'pair',
   'unused',
   'surface',
   'cycle',
   'scattered',
   'map',
+  'pair',
 ];
 
 const FILES = [

@@ -1,10 +1,23 @@
-import { PROPOSE, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
-import { clip, finishStep, kindOf, shortPath, stepOf, thinkStep, toolTitle, workSummary } from './pet-steps.mjs';
+import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
+import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
+import {
+  callOf,
+  clip,
+  finishStep,
+  kindOf,
+  shortPath,
+  stepOf,
+  thinkStep,
+  toolTitle,
+  workSummary,
+  WRITING_CALLS,
+} from './pet-steps.mjs';
 
-export { kindOf, shortPath, toolTitle, workSummary };
+export { kindOf, shortPath, toolTitle, workSummary, WRITING_CALLS };
 
-export const SHOW_TOOL = `mcp__${SERVER}__${TOOL}`;
-export const PROPOSE_TOOL = `mcp__${SERVER}__${PROPOSE}`;
+export const SHOW_TOOL = callOf(TOOL);
+export const PROPOSE_TOOL = callOf(PROPOSE);
+export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;

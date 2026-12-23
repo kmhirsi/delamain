@@ -34,6 +34,11 @@ export function lastQualityRecord(root) {
   }
 }
 
+export function recordsAt(root, { sha, head }) {
+  const record = lastQualityRecord(root);
+  return record && (record.sha === sha || (record.head ?? record.sha) === (head ?? sha)) ? [record] : [];
+}
+
 function recorded(root, sha) {
   const last = lastQualityRecord(root);
   return last?.sha === sha && !last.coverageOnly;

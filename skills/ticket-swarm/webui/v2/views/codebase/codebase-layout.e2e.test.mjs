@@ -6,7 +6,19 @@ import { fileURLToPath } from 'node:url';
 import { makeArchitectureRepo } from '../../../../fixtures/architecture-harness.mjs';
 import { architectureOf } from '../../../../health/architecture-record.mjs';
 import { execFile } from '../../../../health/index.mjs';
-import { AREA_TOLERANCE, LINE_AREA, devName, devOwner, layoutWorld } from './codebase-layout.mjs';
+import { badgeSpots } from './codebase-badges.mjs';
+import { isTests, productWorld } from './codebase-calm.mjs';
+import {
+  AREA_TOLERANCE,
+  BAR_ROOM,
+  LINE_AREA,
+  TAG_H,
+  TAG_W,
+  WIRE_KINDS,
+  devName,
+  devOwner,
+  layoutWorld,
+} from './codebase-layout.mjs';
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_')) {
@@ -122,26 +134,27 @@ function titleOf(part) {
   return { x: r.x, y, width: r.w, height: TITLE_H };
 }
 
-const HALF_SLACK = 0.25;
+const SIDES = new Set(['left', 'right', 'top']);
 
-function edgeOf(tag, part) {
-  const t = box(tag.rect);
-  const r = box(part.rect);
-  const acrossX = (x) => t.x + t.w * HALF_SLACK <= x && t.x + t.w * (1 - HALF_SLACK) >= x;
-  const acrossY = (y) => t.y + t.h * HALF_SLACK <= y && t.y + t.h * (1 - HALF_SLACK) >= y;
-  const inY = t.y + t.h / 2 >= r.y - EDGE && t.y + t.h / 2 <= r.y + r.h + EDGE;
-  const inX = t.x + t.w / 2 >= r.x - EDGE && t.x + t.w / 2 <= r.x + r.w + EDGE;
-  if (inY && acrossX(r.x)) return 'left';
-  if (inY && acrossX(r.x + r.w)) return 'right';
-  if (inX && acrossY(r.y)) return 'top';
-  if (inX && acrossY(r.y + r.h)) return 'bottom';
-  return null;
-}
-
-function assertTagsStraddle(part) {
+function assertTagsBeside(part) {
   const tags = part.tags ?? [];
-  const off = tags.filter((tag) => !edgeOf(tag, part)).map(tagName);
-  assert.deepEqual(off, [], `${off.length} of ${tags.length} tags of ${part.name} are off its edges`);
+  const body = box(part.body);
+  for (const tag of tags) {
+    const t = box(tag.rect);
+    assert.ok(SIDES.has(tag.side), `${tagName(tag)} of ${part.name} has a side`);
+    if (tag.side === 'left') {
+      assert.ok(body.x - (t.x + t.w) >= BAR_ROOM - EDGE, `${tagName(tag)} of ${part.name} is clear of the body`);
+      assert.ok(body.x - t.x <= TAG_W + BAR_ROOM + EDGE, `${tagName(tag)} of ${part.name} is near the body`);
+    } else if (tag.side === 'right') {
+      assert.ok(t.x - (body.x + body.w) >= BAR_ROOM - EDGE, `${tagName(tag)} of ${part.name} is clear of the body`);
+      assert.ok(t.x + t.w - (body.x + body.w) <= TAG_W + BAR_ROOM + EDGE, `${tagName(tag)} of ${part.name} is near`);
+    }
+    if (tag.side !== 'top') {
+      assert.ok(t.y >= body.y - EDGE, `${tagName(tag)} of ${part.name} starts at the height of the body`);
+      assert.ok(t.y + t.h <= body.y + body.h + EDGE, `${tagName(tag)} of ${part.name} ends at the height of the body`);
+      assert.ok(t.h <= TAG_H + EDGE, `${tagName(tag)} of ${part.name} is no taller than a tag`);
+    }
+  }
   for (let i = 0; i < tags.length; i++) {
     for (let j = i + 1; j < tags.length; j++) {
       assert.ok(
@@ -152,13 +165,23 @@ function assertTagsStraddle(part) {
   }
 }
 
+function assertTagsOutOfParts(world) {
+  for (const part of world.parts) {
+    for (const tag of part.tags ?? []) {
+      for (const other of world.parts.filter((one) => one !== part)) {
+        assert.ok(!overlap(tag.rect, other.rect), `the tag ${tagName(tag)} of ${part.name} lies over ${other.name}`);
+      }
+    }
+  }
+}
+
 function assertEndsOnTag(wire, to) {
-  const label = `the through wire ${wire.from} -> ${wire.to}`;
+  const label = `the through wire ${wire.ends.join(' -> ')}`;
   const tags = to.tags ?? [];
   const end = lastOf(wire.path);
   assert.ok(
     tags.some((tag) => inside(end, tag.rect)),
-    `${label} ends on a tag of ${wire.to}`,
+    `${label} ends on a tag of ${to.name}`,
   );
   for (const tag of tags.filter((one) => !inside(end, one.rect))) {
     for (let i = 1; i < wire.path.length; i++) {
@@ -172,25 +195,26 @@ function assertEndsOnTag(wire, to) {
 
 function assertTagsOnEdge(world) {
   for (const part of world.parts) {
-    assertTagsStraddle(part);
+    assertTagsBeside(part);
   }
+  assertTagsOutOfParts(world);
   for (const wire of world.wires.filter((one) => one.kind === 'through')) {
-    const to = world.parts.find((part) => part.name === wire.to);
-    assert.ok(to, `the through wire ${wire.from} -> ${wire.to} goes to a part`);
+    const to = world.parts.find((part) => part.name === wire.ends[1]);
+    assert.ok(to, `the through wire ${wire.ends.join(' -> ')} goes to a part`);
     assertEndsOnTag(wire, to);
   }
 }
 
-function assertWiresInGaps(world) {
-  for (const wire of world.wires) {
-    for (const part of world.parts) {
-      if (part.name === wire.from || part.name === wire.to) {
+function assertWiresInGaps(world, wires = world.wires) {
+  for (const wire of wires) {
+    for (const part of [...world.parts, ...world.outside]) {
+      if (wire.ends.includes(part.name)) {
         continue;
       }
       for (let i = 1; i < wire.path.length; i++) {
         assert.ok(
           !segmentCrosses(wire.path[i - 1], wire.path[i], part.rect),
-          `the wire ${wire.from} -> ${wire.to} crosses ${part.name} at segment ${i}`,
+          `the wire ${wire.ends.join(' -> ')} crosses ${part.name} at segment ${i}`,
         );
       }
     }
@@ -235,6 +259,11 @@ async function thisRepo() {
   }
   return structuredClone(repoSnapshot);
 }
+
+const roomy = (snapshot) => ({
+  ...snapshot,
+  files: snapshot.files.map((file) => ({ ...file, lines: (file.lines || 1) * 400 })),
+});
 
 let fixture;
 async function fixtureSnapshot() {
@@ -361,10 +390,10 @@ test(`each file's area follows its lines within ${AREA_TOLERANCE * 100}%`, async
 test('each wire carries a kind and ends on its name tag, or on its file for a use around an interface', async () => {
   const snapshot = await fixtureSnapshot();
   const world = layoutWorld(snapshot);
-  const kinds = new Set(['through', 'around', 'no-interface', 'forbidden']);
+  const kinds = new Set([...WIRE_KINDS, 'outside']);
   for (const wire of world.wires) {
-    assert.ok(kinds.has(wire.kind), `wire ${wire.from} -> ${wire.to} has kind ${wire.kind}`);
-    assert.ok(wire.path.length >= 2, `wire ${wire.from} -> ${wire.to} has a path`);
+    assert.ok(kinds.has(wire.kind), `wire ${wire.ends.join(' -> ')} has kind ${wire.kind}`);
+    assert.ok(wire.path.length >= 2, `wire ${wire.ends.join(' -> ')} has a path`);
   }
   const files = filesOf(world);
   for (const use of snapshot.uses) {
@@ -482,7 +511,7 @@ test('a leg of a story path is flat and upright, and runs through no part but th
 });
 
 test('each pin lies inside a place of each of its findings', async () => {
-  const snapshot = await fixtureSnapshot();
+  const snapshot = roomy(await fixtureSnapshot());
   const world = layoutWorld(snapshot);
   const placed = snapshot.findings.filter((finding) => finding.place);
   assert.ok(placed.length > 0);
@@ -542,8 +571,15 @@ test('no wire crosses a part that is not its end (fixture and this repo)', async
   assertWiresInGaps(layoutWorld(await thisRepo()));
 });
 
+test('no wire between the parts of the product crosses a part that is not its end (this repo)', async () => {
+  const world = layoutWorld(await thisRepo());
+  const product = productWorld(world);
+  assert.ok(product.wires.length > 0, 'this repo has wires between its parts');
+  assertWiresInGaps(product);
+});
+
 test('findings at one place share one pin with the lowest number', async () => {
-  const snapshot = await fixtureSnapshot();
+  const snapshot = roomy(await fixtureSnapshot());
   const first = snapshot.findings.find((finding) => finding.place);
   const extra = [1, 2, 3].map((k) => ({
     id: `extra-${k}`,
@@ -568,7 +604,7 @@ test('findings at one place share one pin with the lowest number', async () => {
 });
 
 test('pins never overlap, never cover a part name and are no more than the findings with a place (fixture and this repo)', async () => {
-  const shared = await fixtureSnapshot();
+  const shared = roomy(await fixtureSnapshot());
   assertPins(layoutWorld(shared), shared);
   const repo = await thisRepo();
   assertPins(layoutWorld(repo), repo);
@@ -658,11 +694,32 @@ test('the tiers are columns from the user inward, with what is outside last and 
   for (const part of [pages, server, store, database]) {
     assert.ok(part.rect.y + part.rect.height < fakes.rect.y, `${part.name} is over the support row`);
   }
-  for (const tier of world.tiers.slice(1)) {
-    assert.ok(tier.x < tier.left, `the line of ${tier.name} is before its column`);
-  }
+  world.tiers.forEach((tier, at) => {
+    assert.ok(tier.right > tier.left, `${tier.name} has a width`);
+    assert.ok(tier.left > world.user.x + world.user.width, `${tier.name} is after the user`);
+    assert.ok(at === 0 || tier.left > world.tiers[at - 1].right, `${tier.name} is after the tier before`);
+  });
   assert.equal(database.name, 'Database');
   assert.ok(!world.parts.some((part) => part.name === 'Database'), 'a system outside is no part');
+});
+
+test('the parts of a column are one under another, and each column begins at the same top', () => {
+  const world = layoutWorld(tiered());
+  const columns = Map.groupBy(
+    world.parts.filter((part) => part.column >= 0),
+    (part) => part.column,
+  );
+  assert.ok(columns.size >= 3);
+  const tops = [...columns.values()].map((list) => Math.min(...list.map((part) => part.rect.y)));
+  for (const top of tops) {
+    assert.ok(Math.abs(top - tops[0]) < 1e-6, `every column begins at ${tops[0]}, one at ${top}`);
+  }
+  for (const list of columns.values()) {
+    const sorted = list.toSorted((a, b) => a.rect.y - b.rect.y);
+    sorted.slice(1).forEach((part, at) => {
+      assert.ok(part.rect.y >= sorted[at].rect.y + sorted[at].rect.height, `${part.name} is under ${sorted[at].name}`);
+    });
+  }
 });
 
 test('the data of a repo is a shelf of boxes under the map, side by side, and a repo with none has no shelf', () => {
@@ -708,9 +765,9 @@ test('a name has one tag, those in use first, and the unused ones are one tag wh
   );
   assert.equal(store.tags[0].used, true, 'a name that a second interface file exports again is used when one is');
   assert.equal(store.tags[2].more.length, 12);
-  const roomy = tiered();
-  roomy.files.find((one) => one.path === 'back/api.mjs').lines = 9000;
-  assert.equal(partOf(layoutWorld(roomy), 'Store').tags.length, 14);
+  const wide = tiered();
+  wide.files.find((one) => one.path === 'back/api.mjs').lines = 9000;
+  assert.equal(partOf(layoutWorld(wide), 'Store').tags.length, 14);
 });
 
 test('a part with few lines is narrower than its column', () => {
@@ -786,61 +843,71 @@ test('the tests of a part are a part of their own under the line, with the suppo
   );
 });
 
-test('a system that the front reaches is over the columns, one of the back is beside them', () => {
+const withMail = (operations = []) => {
   const snapshot = tiered();
-  snapshot.outside.push({
-    name: 'Mail',
-    purpose: 'sends the mails.',
-    users: [{ part: 'Pages', files: ['pages/view.mjs'] }],
-  });
-  const world = layoutWorld(snapshot);
-  const [mail, database] = ['Mail', 'Database'].map((name) => world.outside.find((one) => one.name === name));
-  const [pages, server, store] = ['Pages', 'Server', 'Store'].map((name) => partOf(world, name));
-  assert.ok(world.roof, 'the world has the line under the systems over the columns');
-  assert.ok(mail.rect.y + mail.rect.height < world.roof.y, 'Mail is over the line');
-  for (const part of [pages, server, store, database]) {
-    assert.ok(part.rect.y > world.roof.y, `${part.name} is under the line`);
-  }
-  assert.ok(world.user.y > world.roof.y, 'the user is beside the front');
-  assert.ok(mail.rect.x < store.rect.x + store.rect.width, 'Mail is over a column of the parts');
-  assert.ok(store.rect.x + store.rect.width < database.rect.x, 'Database is right of the back');
-  assertNoOverlaps(world);
-  assert.equal(layoutWorld(tiered()).roof, null);
-});
-
-test('a system over the columns with many pins has half of them on each edge', () => {
-  const snapshot = tiered();
-  const operations = Array.from({ length: 12 }, (_, at) => ({
-    name: `mail send ${at}`,
-    kind: 'change',
-    files: ['pages/view.mjs'],
-  }));
   snapshot.outside.push({
     name: 'Mail',
     purpose: 'sends the mails.',
     users: [{ part: 'Pages', files: ['pages/view.mjs'] }],
     operations,
   });
-  const world = layoutWorld(snapshot);
-  const mail = world.outside.find((one) => one.name === 'Mail');
-  assert.deepEqual(
-    mail.tags.map((tag) => tag.side),
-    [...Array(6).fill('left'), ...Array(6).fill('right')],
+  return snapshot;
+};
+
+test('every system outside is in the last column, whichever part reaches it', () => {
+  const world = layoutWorld(withMail());
+  const [mail, database] = ['Mail', 'Database'].map((name) => world.outside.find((one) => one.name === name));
+  assert.equal(world.outside.length, 2);
+  assert.equal(world.tiers.at(-1).name, 'outside');
+  assert.equal(mail.rect.x, database.rect.x, 'both are in one column');
+  assert.equal(mail.column, database.column);
+  const right = Math.max(
+    ...world.parts.filter((part) => part.column >= 0).map((part) => part.rect.x + part.rect.width),
   );
-  assert.equal(mail.tags[0].rect.y, mail.tags[6].rect.y, 'the two halves begin at the same height');
-  assert.ok(mail.tags[5].rect.y + mail.tags[5].rect.height <= mail.rect.y + mail.rect.height);
-  assert.ok(world.caption.y > world.roof.y, 'the captions of the tiers are under the line');
-  assertNoOverlaps(world);
+  assert.ok(mail.rect.x > right, 'Mail is after every part');
+  assert.ok(mail.rect.y + mail.rect.height < database.rect.y || database.rect.y + database.rect.height < mail.rect.y);
+  assert.ok(!('roof' in world), 'no line over the columns');
+  assertNoOverlaps({ parts: [...world.parts, ...world.outside] });
+  assertWiresInGaps(world);
 });
 
-test('the parts of a low column are spread over the height of the highest', () => {
-  const world = layoutWorld(tiered());
-  const [pages, tool, server] = ['Pages', 'Tool', 'Server'].map((name) => partOf(world, name));
-  const [top, bottom] = [pages.rect.y, tool.rect.y + tool.rect.height];
-  const middle = server.rect.y + server.rect.height / 2;
-  assert.ok(
-    Math.abs(middle - (top + bottom) / 2) < 1,
-    'the one part of the middle is at the middle of the front column',
+test('the pins of a system outside are all on its left edge, in a grid inside its sheet', () => {
+  const operations = Array.from({ length: 12 }, (_, at) => ({
+    name: `mail send ${at}`,
+    kind: 'change',
+    files: ['pages/view.mjs'],
+  }));
+  const world = layoutWorld(withMail(operations));
+  const mail = world.outside.find((one) => one.name === 'Mail');
+  assert.ok(mail.tags.length >= 12);
+  assert.ok(mail.tags.every((tag) => tag.side === 'left'));
+  for (const tag of mail.tags) {
+    assert.ok(inside({ x: tag.rect.x, y: tag.rect.y }, mail.rect), `${tag.name} starts inside the sheet`);
+    assert.ok(
+      inside({ x: tag.rect.x + tag.rect.width, y: tag.rect.y + tag.rect.height }, mail.rect),
+      `${tag.name} ends inside the sheet`,
+    );
+  }
+  for (const wire of world.wires.filter((one) => one.ends[1] === 'Mail')) {
+    assert.ok(
+      mail.tags.some((tag) => inside(lastOf(wire.path), tag.rect)),
+      'a wire of Mail ends on a pin',
+    );
+  }
+});
+
+test('Not on the map is in the last column of the parts, and the systems outside come after it', () => {
+  const snapshot = tiered();
+  snapshot.files.push(file('tools/stray.mjs', 80, 'Not on the map', 'Not on the map'));
+  const world = layoutWorld(snapshot);
+  const stray = partOf(world, 'Not on the map');
+  const columns = world.parts.filter((part) => part.column >= 0).map((part) => part.column);
+  assert.equal(stray.column, Math.max(...columns));
+  assert.equal(stray.column, partOf(world, 'Store').column);
+  assert.ok(world.outside.every((system) => system.rect.x > stray.rect.x + stray.rect.width));
+  assert.deepEqual(
+    stray.badges.map((badge) => badge.id),
+    ['stray'],
   );
 });
 
@@ -849,4 +916,406 @@ test('the user is at the middle of the front column', () => {
   const [pages, tool] = ['Pages', 'Tool'].map((name) => partOf(world, name));
   const front = (pages.rect.y + tool.rect.y + tool.rect.height) / 2;
   assert.ok(Math.abs(world.user.y + world.user.height / 2 - front) < 1, 'the middles are the same');
+});
+
+const close = (a, b) => Math.abs(a - b) < 1e-6;
+
+function assertTitleAndBody(world) {
+  for (const part of world.parts.filter((one) => one.areas.length > 0)) {
+    const [r, title, body] = [box(part.rect), box(part.title.rect), box(part.body)];
+    assert.ok(close(title.x, r.x) && close(title.y, r.y) && close(title.w, r.w), `${part.name}: the title is the top`);
+    assert.ok(title.h > 0 && close(body.y, title.y + title.h), `${part.name}: the body is under the title`);
+    assert.ok(close(body.y + body.h, r.y + r.h), `${part.name}: the body ends with the part`);
+    assert.ok(body.x >= r.x - 1e-6 && body.x + body.w <= r.x + r.w + 1e-6, `${part.name}: the body is in the part`);
+    for (const area of part.areas) {
+      const a = box(area.rect);
+      assert.ok(a.x >= body.x - EDGE && a.x + a.w <= body.x + body.w + EDGE, `${area.name} is across the body`);
+      assert.ok(a.y >= body.y - EDGE && a.y + a.h <= body.y + body.h + EDGE, `${area.name} is down the body`);
+    }
+    const held = part.areas.reduce((sum, area) => sum + box(area.rect).w * box(area.rect).h, 0);
+    assert.ok(
+      Math.abs(held - body.w * body.h) <= body.w * body.h * 1e-6 + 1e-6,
+      `${part.name}: the areas fill the body`,
+    );
+  }
+}
+
+test('a part is its title row on top of a body of files, in the fixture and in this repo', async () => {
+  assertTitleAndBody(layoutWorld(await fixtureSnapshot()));
+  assertTitleAndBody(layoutWorld(await thisRepo()));
+});
+
+function assertStrips(world) {
+  const strips = world.parts.flatMap((part) => part.areas.filter((area) => area.strip > 0));
+  for (const area of world.parts.flatMap((part) => part.areas)) {
+    const a = box(area.rect);
+    assert.ok(area.strip >= 0 && area.strip < a.h, `${area.name} has a strip inside it`);
+    const files = area.files.reduce((sum, one) => sum + box(one.rect).w * box(one.rect).h, 0);
+    if (area.strip > 0) {
+      assert.ok(
+        Math.abs(files - a.w * (a.h - area.strip)) <= a.w * a.h * 1e-6 + 1e-6,
+        `${area.name}: files fill the rest`,
+      );
+    } else {
+      assert.ok(files <= a.w * a.h + 1e-6, `${area.name}: files lie in the area`);
+    }
+    for (const one of area.files) {
+      assert.ok(box(one.rect).y >= a.y + area.strip - 1e-6, `${one.path} is under the strip of ${area.name}`);
+    }
+  }
+  return strips;
+}
+
+test('an area with room has a strip for its name over its files, which fill the rest exactly', async () => {
+  const strips = assertStrips(layoutWorld(tiered()));
+  assert.ok(strips.length > 0, 'the areas of Pages have room for their names');
+  assertStrips(layoutWorld(await fixtureSnapshot()));
+  assertStrips(layoutWorld(await thisRepo()));
+});
+
+test('the names of an interface do not stretch the part: tags are a column of their own, squeezed to the body', () => {
+  const [few, many] = [tiered(), tiered()];
+  many.interfaces[0].names.push(
+    ...Array.from({ length: 40 }, (_, at) => ({ name: `more${at}`, file: 'back/api.mjs', used: true })),
+  );
+  const [small, big] = [few, many].map((snapshot) => partOf(layoutWorld(snapshot), 'Store'));
+  assert.ok(big.tags.length > small.tags.length);
+  for (const key of ['x', 'y', 'width', 'height']) {
+    assert.ok(close(big.rect[key], small.rect[key]), `${key} of the part does not follow its names`);
+    assert.ok(close(big.body[key], small.body[key]), `${key} of the body does not follow its names`);
+  }
+  assertTagsBeside(big);
+  assert.ok(
+    big.tags.every((tag) => tag.rect.height < TAG_H),
+    'tags that do not fit are squeezed',
+  );
+  assert.ok(small.tags.every((tag) => tag.rect.height <= TAG_H + EDGE));
+  const bigger = tiered();
+  bigger.files.find((one) => one.path === 'back/api.mjs').lines = 9000;
+  const wide = partOf(layoutWorld(bigger), 'Store');
+  assert.ok(
+    wide.tags.every((tag) => close(tag.rect.height, TAG_H)),
+    'tags of a part with room are at full size',
+  );
+  assertTagsBeside(wide);
+});
+
+function rulesOf(pairs, extra = {}) {
+  const snapshot = tiered();
+  snapshot.files.push(file('server/jobs.mjs', 400, 'Server', 'Routes'));
+  const use = snapshot.uses[1];
+  use.userFiles = ['server/routes.mjs', 'server/jobs.mjs'];
+  snapshot.findings.push({
+    id: 'rule:no-server-store',
+    lens: 'structure',
+    severity: 'error',
+    text: 'Server may not use Store.',
+    files: ['server/routes.mjs', 'server/jobs.mjs', 'back/api.mjs'],
+    parts: ['Server', 'Store'],
+    ...(pairs ? { pairs } : {}),
+    ...extra,
+  });
+  return snapshot;
+}
+
+const between = (world, kind) =>
+  world.wires.filter((wire) => wire.ends[0] === 'Server' && wire.ends[1] === 'Store' && wire.kind === kind);
+
+const sumOnce = (wires) =>
+  [...new Map(wires.map((wire) => [wire.id, wire.uses]))].reduce((sum, [, uses]) => sum + uses, 0);
+
+test('a finding with pairs forbids only those file pairs, and a use with some forbidden user files splits in two', () => {
+  const world = layoutWorld(rulesOf([['server/routes.mjs', 'back/api.mjs']]));
+  const [bad, good] = [between(world, 'forbidden'), between(world, 'through')];
+  assert.ok(bad.length > 0 && good.length > 0, 'one use is both forbidden and allowed');
+  assert.ok(bad.every((wire) => wire.userFiles.join() === 'server/routes.mjs'));
+  assert.ok(good.every((wire) => wire.userFiles.join() === 'server/jobs.mjs'));
+  assert.equal(new Set(bad.map((wire) => wire.id)).size, 1);
+  assert.equal(new Set(good.map((wire) => wire.id)).size, 1);
+  assert.notEqual(bad[0].id, good[0].id);
+  assert.equal(sumOnce([...bad, ...good]), 9, 'the uses of the use are kept, each counted once per id');
+  assert.ok(sumOnce(bad) >= 1 && sumOnce(good) >= 1);
+  const server = partOf(world, 'Server');
+  assert.deepEqual(
+    server.badges.filter((badge) => badge.id === 'ban').map((badge) => badge.n),
+    [1],
+  );
+});
+
+test('files that merely both occur in a finding with pairs stay allowed', () => {
+  const world = layoutWorld(rulesOf([['server/jobs.mjs', 'server/routes.mjs']]));
+  assert.deepEqual(between(world, 'forbidden'), []);
+  assert.ok(between(world, 'through').length > 0);
+  assert.equal(partOf(world, 'Server').badges.filter((badge) => badge.id === 'ban').length, 0);
+});
+
+test('a finding with no pairs falls back to its files, and every pair of them is forbidden', () => {
+  const world = layoutWorld(rulesOf(null));
+  assert.ok(between(world, 'forbidden').length > 0);
+  assert.deepEqual(between(world, 'through'), []);
+  assert.equal(sumOnce(between(world, 'forbidden')), 9);
+  assert.deepEqual(
+    partOf(world, 'Server')
+      .badges.filter((badge) => badge.id === 'ban')
+      .map((badge) => badge.n),
+    [2],
+    'one pair for each user file',
+  );
+});
+
+test('a finding that is not a rule forbids nothing', () => {
+  const snapshot = rulesOf([['server/routes.mjs', 'back/api.mjs']]);
+  snapshot.findings.at(-1).id = 'around:Server->Store';
+  const world = layoutWorld(snapshot);
+  assert.deepEqual(between(world, 'forbidden'), []);
+});
+
+test('a badge sits in the title row of its part, after the name', () => {
+  const world = layoutWorld(rulesOf([['server/routes.mjs', 'back/api.mjs']]));
+  const server = partOf(world, 'Server');
+  assert.deepEqual(
+    server.badges.map((badge) => badge.id),
+    ['ban', 'no-face'],
+  );
+  const spots = badgeSpots(server, 1);
+  assert.equal(spots.length, 2);
+  for (const spot of spots) {
+    const [t, r] = [box(server.title.rect), box(spot.rect)];
+    assert.ok(r.y >= t.y - EDGE && r.y + r.h <= t.y + t.h + EDGE, `${spot.id} is in the title row`);
+    assert.ok(
+      r.x >= server.rect.x && r.x + r.w <= server.rect.x + server.rect.width + EDGE,
+      `${spot.id} is in the part`,
+    );
+  }
+  assert.ok(!overlap(spots[0].rect, spots[1].rect));
+  for (const part of world.parts.filter((one) => one !== server && one.badges.length > 0)) {
+    assert.ok(part.badges.every((badge) => ['stray', 'no-face', 'ban'].includes(badge.id)));
+  }
+  assert.deepEqual(partOf(world, 'Pages').badges, []);
+});
+
+test('each wire carries one id for a use, the names of its two boxes, and its lanes', () => {
+  const world = layoutWorld(tiered());
+  const names = new Set([...world.parts, ...world.outside].map((box_) => box_.name));
+  for (const wire of world.wires) {
+    assert.equal(typeof wire.id, 'number');
+    assert.equal(wire.ends.length, 2);
+    assert.ok(
+      wire.ends.every((end) => names.has(end)),
+      `${wire.ends.join(' -> ')} are boxes`,
+    );
+    assert.ok('near' in wire.lanes && 'y' in wire.lanes && 'out' in wire.lanes && 'in' in wire.lanes);
+    assert.equal(wire.lanes.near, wire.near);
+  }
+  const serverStore = world.wires.filter((wire) => wire.ends.join() === 'Server,Store');
+  assert.equal(serverStore.length, 2, 'one wire for each name of the use');
+  assert.equal(new Set(serverStore.map((wire) => wire.id)).size, 1, 'both come from one use');
+  assert.equal(sumOnce(serverStore), 9, 'the uses of a use are counted once');
+  const ids = world.wires.map((wire) => wire.id);
+  assert.ok(
+    ids.every((id, at) => at === 0 || id >= ids[at - 1]),
+    'the ids follow the uses',
+  );
+});
+
+const assetUse = (user, path_, from) => ({
+  user,
+  part: 'Assets',
+  file: path_,
+  names: [],
+  uses: 2,
+  userFiles: [from],
+  noInterface: true,
+});
+
+function withAssets(users) {
+  const snapshot = tiered();
+  snapshot.parts.push({ name: 'Assets', tier: 'assets' });
+  snapshot.files.push(
+    file('assets/logo.svg', 600, 'Assets', 'Icons'),
+    file('assets/font.woff', 300, 'Assets', 'Icons'),
+    file('assets/seed.json', 500, 'Assets', 'Seeds'),
+  );
+  snapshot.uses.push(
+    assetUse('Pages', 'assets/logo.svg', 'pages/view.mjs'),
+    assetUse('Pages', 'assets/font.woff', 'pages/shell.mjs'),
+  );
+  if (users === 'two') {
+    snapshot.uses.push(assetUse('Store', 'assets/seed.json', 'back/api.mjs'));
+  } else {
+    snapshot.uses.push(assetUse('Pages', 'assets/seed.json', 'pages/view.mjs'));
+  }
+  return snapshot;
+}
+
+const traysOf = (world) => world.parts.filter((part) => part.asset);
+
+test('an asset part with one tier of users is one tray, under the part that uses it most, named as the part', () => {
+  const world = layoutWorld(withAssets('one'));
+  const [tray, ...more] = traysOf(world);
+  assert.equal(more.length, 0);
+  assert.equal(tray.name, 'Assets');
+  assert.equal(tray.of, 'Assets');
+  assert.equal(tray.beside, 'Pages');
+  assert.equal(tray.tier, 'assets');
+  const pages = partOf(world, 'Pages');
+  assert.equal(tray.column, pages.column);
+  assert.ok(tray.rect.y >= pages.rect.y + pages.rect.height, 'under the part');
+  assert.ok(close(tray.rect.x, pages.rect.x));
+  assert.equal(tray.title.icon, 'asset');
+  assertNoOverlaps(world);
+});
+
+test('an asset part used from two tiers is one tray for each, each under the part that uses its areas most', () => {
+  const world = layoutWorld(withAssets('two'));
+  const trays = traysOf(world);
+  assert.deepEqual(trays.map((tray) => tray.name).toSorted(), ['Assets · Pages', 'Assets · Store']);
+  for (const tray of trays) {
+    const owner = partOf(world, tray.beside);
+    assert.equal(tray.of, 'Assets');
+    assert.equal(tray.name, `Assets · ${tray.beside}`);
+    assert.equal(tray.column, owner.column, `${tray.name} is in the column of ${tray.beside}`);
+    assert.ok(tray.rect.y >= owner.rect.y + owner.rect.height);
+    assert.equal(tray.title.text, 'Assets', 'the title is the name of the part');
+  }
+  const held = trays.flatMap((tray) => tray.areas.map((area) => area.name)).toSorted();
+  assert.deepEqual(held, ['Icons', 'Seeds'], 'each area is in one tray');
+  assert.equal(
+    trays.reduce((sum, tray) => sum + tray.lines, 0),
+    1400,
+    'the lines of the asset part are shared out',
+  );
+  assertNoOverlaps(world);
+  assertTitleAndBody(world);
+  assertWiresInGaps(world);
+});
+
+test('a use of an asset ends on its tray, and a reader of a data file reaches it by a read wire', () => {
+  const snapshot = withAssets('two');
+  snapshot.data = [
+    { kind: 'Images', files: [{ path: 'assets/logo.svg', readers: ['pages/shell.mjs', 'back/lib.mjs'] }] },
+  ];
+  const world = layoutWorld(snapshot);
+  const beside = (name) => traysOf(world).find((tray) => tray.beside === name);
+  const used = world.wires.filter((wire) => wire.to === 'Assets' && wire.kind === 'no-interface');
+  assert.ok(used.some((wire) => wire.ends.join() === `Pages,${beside('Pages').name}`));
+  assert.ok(used.some((wire) => wire.ends.join() === `Store,${beside('Store').name}`));
+  const reads = world.wires.filter((wire) => wire.kind === 'read');
+  assert.ok(reads.length >= 1);
+  for (const wire of reads) {
+    assert.equal(wire.to, 'Assets');
+    assert.ok(wire.ends[1].startsWith('Assets'));
+    assert.ok(wire.uses >= 1 && wire.userFiles.length >= 1);
+    assert.ok(WIRE_KINDS.includes(wire.kind));
+  }
+  assert.ok(reads.some((wire) => wire.userFiles.includes('pages/shell.mjs')));
+  assertWiresInGaps(world);
+});
+
+test('an asset part reached by nothing is one tray beside the last part of the last column', () => {
+  const snapshot = tiered();
+  snapshot.parts.push({ name: 'Assets', tier: 'assets' });
+  snapshot.files.push(file('assets/logo.svg', 600, 'Assets', 'Icons'));
+  const world = layoutWorld(snapshot);
+  const [tray] = traysOf(world);
+  assert.equal(traysOf(world).length, 1);
+  assert.equal(tray.name, 'Assets');
+  assert.ok(world.parts.some((part) => part.name === tray.beside && !part.asset));
+});
+
+function withTests() {
+  const snapshot = tiered();
+  snapshot.files.push(
+    { ...file('server/routes.test.mjs', 4000, 'Server', 'Routes'), dev: true },
+    { ...file('back/api.test.mjs', 900, 'Store', 'API'), dev: true },
+  );
+  return snapshot;
+}
+
+test('under the line: the support parts first, then the closed Tests box, then the tests of each part', () => {
+  const world = layoutWorld(withTests());
+  const [fakes, serverTests, storeTests] = [
+    partOf(world, 'Fakes'),
+    ...['Server', 'Store'].map((n) => partOf(world, devName(n))),
+  ];
+  assert.ok(world.divide && world.fold);
+  const fold = box(world.fold.rect);
+  assert.ok(fold.y > world.divide.y, 'the Tests box is under the line');
+  assert.equal(world.fold.files, 2);
+  assert.equal(world.fold.lines, serverTests.lines + storeTests.lines);
+  assert.equal(world.fold.lines, 4900);
+  assert.ok(world.fold.head > 0 && world.fold.size > 0);
+  assert.ok(fakes.rect.y < serverTests.rect.y && fakes.rect.y < storeTests.rect.y, 'the support is before the tests');
+  for (const tests of [serverTests, storeTests]) {
+    assert.ok(tests.rect.y >= fold.y + fold.h - EDGE, `${tests.name} is under the Tests box`);
+    assert.ok(tests.rect.y > fakes.rect.y + fakes.rect.height - EDGE, `${tests.name} is under the support`);
+  }
+  for (const part of world.parts) {
+    assert.ok(!overlap(world.fold.rect, part.rect), `the Tests box does not cover ${part.name}`);
+  }
+  assert.ok(world.fold.rect.x + world.fold.rect.width <= world.width);
+  assert.equal(layoutWorld(tiered()).fold, null, 'a repo with no tests has no Tests box');
+});
+
+test('the product alone keeps the support parts and the Tests box, and drops the tests, their wires and the data', () => {
+  const snapshot = withTests();
+  snapshot.data = [{ kind: 'Config', files: [] }];
+  const world = layoutWorld(snapshot);
+  const product = productWorld(world);
+  const tests = world.parts.filter(isTests).map((part) => part.name);
+  assert.deepEqual(tests.toSorted(), [devName('Server'), devName('Store')].toSorted());
+  assert.ok(
+    product.parts.some((part) => part.name === 'Fakes'),
+    'the support part stays',
+  );
+  assert.ok(product.parts.every((part) => !tests.includes(part.name)));
+  assert.ok(product.wires.every((wire) => wire.ends.every((end) => !tests.includes(end))));
+  assert.deepEqual([product.data, product.shelf], [[], null]);
+  assert.equal(product.fold, world.fold);
+  assert.ok(product.height < world.height);
+  const fold = box(world.fold.rect);
+  assert.ok(product.height >= fold.y + fold.h, 'the map holds the Tests box');
+  const [low] = product.parts.toSorted((a, b) => b.rect.y + b.rect.height - a.rect.y - a.rect.height);
+  assert.ok(product.height >= low.rect.y + low.rect.height);
+});
+
+test('a support part that holds only dev files is for the developers, and one with files that run is not', () => {
+  const snapshot = tiered();
+  assert.equal(partOf(layoutWorld(snapshot), 'Fakes').dev, false);
+  snapshot.files.find((one) => one.path === 'fakes/fake.mjs').dev = true;
+  const world = layoutWorld(snapshot);
+  const fakes = partOf(world, 'Fakes');
+  assert.equal(fakes.dev, true);
+  assert.equal(isTests(fakes), true);
+  assert.equal(fakes.support, true);
+  assert.ok(productWorld(world).parts.every((part) => part.name !== 'Fakes'));
+  snapshot.files.push(file('fakes/helper.mjs', 40, 'Fakes', 'Fakes'));
+  assert.equal(partOf(layoutWorld(snapshot), 'Fakes').dev, false);
+});
+
+test('the pin of a part is on its files, not beside a narrow part, and the data is clear of its caption', () => {
+  const snapshot = tiered();
+  snapshot.findings.push({ id: 'relies:Tool', severity: 'warning', text: 'Tool relies on many.', place: 'Tool' });
+  snapshot.data = [{ kind: 'Config', files: [], readers: [] }];
+  const world = layoutWorld(snapshot);
+  const tool = partOf(world, 'Tool');
+  const [pin] = world.pins;
+  assert.ok(inside(pin.point, tool.body), 'the pin is on the files of Tool');
+  assert.ok(world.data[0].rect.y - world.shelf.y >= world.nameSize, 'the caption has a line of its own');
+});
+
+test('the assets that no code names are a tray of their own that says so', () => {
+  const snapshot = tiered();
+  snapshot.parts.push({ name: 'Skills', tier: 'assets' });
+  snapshot.files.push(file('skills/used.md', 90, 'Skills', 'Used'), file('skills/idle.md', 60, 'Skills', 'Idle'));
+  snapshot.data = [
+    { kind: 'Agent instructions', files: [{ path: 'skills/used.md', readers: ['server/routes.mjs'] }], readers: [] },
+  ];
+  const world = layoutWorld(snapshot);
+  const [used, idle] = ['Skills · Server', 'Skills · no code'].map((name) => partOf(world, name));
+  assert.deepEqual([used.idle, used.badges], [false, []]);
+  assert.deepEqual(
+    [idle.idle, idle.badges.map((badge) => badge.id), idle.areas.map((area) => area.name)],
+    [true, ['by-hand'], ['Idle']],
+  );
 });

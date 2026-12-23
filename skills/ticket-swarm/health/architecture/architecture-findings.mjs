@@ -1,5 +1,7 @@
 import { healthConfig } from '../context/context.mjs';
 import { THRESHOLDS } from '../quality/quality.mjs';
+import { refOf, splitAccepted } from './architecture-accepted.mjs';
+import { isDevFile } from './architecture-dev.mjs';
 import { ALL_NAMES } from './architecture-uses.mjs';
 import { TEST_NAME } from './map-reader.mjs';
 
@@ -93,11 +95,11 @@ function findRing(edges, start, at, path_, visiting) {
 function cycleFinding(kind, ring, edges) {
   const closing = ring.flatMap((node, at) => {
     const link = edges.get(node)?.get(ring[(at + 1) % ring.length]) ?? [];
-    return link.slice(0, 1).map((one) => `${one.file} imports ${one.target}`);
+    return link.slice(0, 1).map((one) => [one.file, one.target]);
   });
   const names = [...ring, ring[0]].join(' → ');
-  const files = closing.flatMap((text) => text.split(' imports '));
-  return { names, closing, files: [...new Set(files)] };
+  const said = closing.map(([file, target]) => `${file} imports ${target}`);
+  return { names, closing: said, imports: closing, files: [...new Set(closing.flat())] };
 }
 
 export function structureFindings(snapshot, rules = [], glossary = []) {
@@ -120,8 +122,9 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       place,
     });
 
+  const ruled = links.filter((one) => !isDevFile(one.file));
   for (const rule of rules) {
-    const broken = links.filter(
+    const broken = ruled.filter(
       (one) =>
         holds(rule.from, byPath.get(one.file)) &&
         holds(rule.deny, byPath.get(one.target)) &&
@@ -144,6 +147,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
         title: `${rule.from} must not use ${rule.deny}`,
         measure: plural(broken.length, 'import'),
         weight: broken.length,
+        pairs: broken.map((one) => [one.file, one.target]),
       },
     );
   }
@@ -241,7 +245,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
       one.files,
       one.ring.map((node) => node.split('/')[0]),
       one.kind === 'areas' ? one.ring[0].slice(one.ring[0].indexOf('/') + 1) : one.ring[0],
-      { title: one.names, measure: plural(one.files.length, 'file'), weight: one.files.length },
+      { title: one.names, measure: plural(one.files.length, 'file'), weight: one.files.length, ring: one.imports },
     );
   }
 
@@ -350,9 +354,8 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   return out;
 }
 
-export function stateOf(part, findings, snapshot) {
+export function stateOf(part, findings) {
   const mine = findings.filter((one) => one.parts.includes(part));
-  const face = (snapshot.interfaces ?? []).find((one) => one.part === part);
   if (mine.some((one) => one.id.startsWith('rule:') && one.parts.includes(part))) {
     return STATES.rule;
   }
@@ -362,7 +365,7 @@ export function stateOf(part, findings, snapshot) {
   if (mine.some((one) => one.id.startsWith('around:') && one.parts[1] === part)) {
     return STATES.around;
   }
-  if (face && !face.hasInterface && !face.top && face.reached?.length > 0) {
+  if (mine.some((one) => one.id === `no-interface:${part}`)) {
     return STATES.none;
   }
   return STATES.clear;
@@ -404,6 +407,7 @@ const make = (kind, severity, row, rank, text, measure) => ({
   measure,
   weight: rank,
   text,
+  issues: row.issues?.length ?? 0,
   places: [row.file],
   score: rank,
 });
@@ -461,7 +465,7 @@ export function pairFindings(snapshot) {
     id: `pair:${pair.a}|${pair.b}`,
     kind: 'pair',
     lens: 'structure',
-    severity: 'warning',
+    severity: 'info',
     title: `${baseOf(pair.a)} + ${baseOf(pair.b)}`,
     measure: plural(pair.shared, 'commit'),
     weight: pair.shared,
@@ -539,10 +543,16 @@ function unusedExports(snapshot) {
   return found;
 }
 
+const named = (found) => found.map((one) => Object.assign({ lens: 'structure', ref: refOf(one) }, one));
+
 export function lensesOf(snapshot, { records = [] } = {}) {
-  const own = (snapshot.findings ?? []).filter((one) => !one.id?.startsWith('pair:'));
-  const structure = [...own, ...pairFindings(snapshot)].map((one) => Object.assign({ lens: 'structure' }, one));
-  return { structure, quality: qualityFindings(snapshot, records), security: snapshot.security ?? [] };
+  const quality = splitAccepted(qualityFindings(snapshot, records), snapshot.exceptions ?? []);
+  return {
+    structure: named(snapshot.findings ?? []),
+    quality: named(quality.open),
+    security: named(snapshot.security ?? []),
+    accepted: named([...(snapshot.accepted ?? []), ...quality.accepted]),
+  };
 }
 
 export function architectureCounts(snapshot, quality) {

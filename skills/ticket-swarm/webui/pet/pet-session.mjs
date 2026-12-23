@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import path from 'node:path';
+import { FINDINGS_COMMAND } from '../../health/index.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy, stdinLine } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
@@ -21,21 +22,27 @@ import {
   SYSTEM_PLAIN,
 } from './pet-prompt.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
-import { emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL, since as changedSince } from './pet-thread.mjs';
+import {
+  emptyThread,
+  FINDING_CALLS,
+  PROPOSE_TOOL,
+  reduce,
+  SHOW_TOOL,
+  since as changedSince,
+  WRITING_CALLS,
+} from './pet-thread.mjs';
 
 export { PetError };
 export const DEFAULTS = PROVIDERS.claude.defaults;
 const IDLE_MS = 30 * 60e3;
-const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
+const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit', ...WRITING_CALLS]);
 const WAIT_MS = 25e3;
 const LIST_MAX = 30;
 const TAIL_MAX = 64 * 1024;
-const SHOW_SERVER = {
-  command: process.execPath,
-  args: [path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs')],
-};
+const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
 
-export function petArgs({ settings, session, allow = [] }) {
+export function petArgs({ settings, session, allow = [], root = process.cwd() }) {
+  const server = { command: process.execPath, args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND] };
   return [
     '-p',
     ...(session ? ['--resume', session] : []),
@@ -54,9 +61,9 @@ export function petArgs({ settings, session, allow = [] }) {
     '--permission-prompt-tool',
     'stdio',
     '--mcp-config',
-    JSON.stringify({ mcpServers: { [SERVER]: SHOW_SERVER } }),
+    JSON.stringify({ mcpServers: { [SERVER]: server } }),
     '--settings',
-    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL] } }),
+    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } }),
     '--append-system-prompt',
     SYSTEM,
   ];
@@ -231,7 +238,7 @@ export function petSessions({
 
   function startClaude(t) {
     const cfg = readBoardConfig(root);
-    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [] });
+    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [], root });
     return watch(t, spawn(bin ?? findClaude(cfg), argv, pipes()), (event) => onEvent(t, event));
   }
 

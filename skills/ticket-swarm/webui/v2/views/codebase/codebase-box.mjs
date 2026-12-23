@@ -60,7 +60,7 @@ const fileRow = (file) =>
     file.path,
   );
 
-function rowsOf(rows, more = 0) {
+export function rowsOf(rows, more = 0) {
   if (rows.length === 0) {
     return [];
   }

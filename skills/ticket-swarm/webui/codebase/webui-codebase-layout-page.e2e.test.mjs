@@ -9,7 +9,7 @@ import { MAP, makeArchitectureRepo } from '../../fixtures/architecture-harness.m
 import { architectureOf } from '../../health/architecture/architecture.mjs';
 import { execFile } from '../../health/index.mjs';
 import { layoutPage } from './webui-codebase-layout-page.mjs';
-import { layoutWorld } from '../v2/views/codebase/codebase-layout.mjs';
+import { layoutWorld, productHeight } from '../v2/views/codebase/codebase-layout.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -50,19 +50,15 @@ test('the page command writes a page of this repo with an SVG in both themes', (
   assert.ok(html.includes('skills/ticket-swarm/'), 'the page shows the files of this repo');
 });
 
-test('this repo fitted to 1440x900 shows each part name at 12 px or more, the world between 4:3 and 2:1', async () => {
-  const snapshot = await thisRepo();
-  const world = layoutWorld(snapshot);
+test('the product of this repo, with its tests closed, fits a wide window with each part name at 12 px or more', async () => {
+  const world = layoutWorld(await thisRepo());
   assert.ok(MAP_READ(world), NO_MAP);
-  const css = layoutPage(world, snapshot).match(/--name:\s*([\d.]+)px/);
-  const namePx = css ? Number(css[1]) : 15;
-  const scale = Math.min(1440 / world.width, 900 / world.height);
-  assert.ok(
-    namePx * scale >= 12,
-    `a part name is ${(namePx * scale).toFixed(1)} px on screen (world ${world.width}x${world.height})`,
-  );
-  const aspect = world.width / world.height;
-  assert.ok(aspect >= 4 / 3 - 1e-9 && aspect <= 2 + 1e-9, `the world is ${aspect.toFixed(2)}:1`);
+  const height = productHeight(world);
+  assert.ok(height < world.height, 'the open tests are under what is fitted');
+  const namePx = world.nameSize * Math.min(1390 / world.width, 720 / height);
+  assert.ok(namePx >= 12, `a part name is ${namePx.toFixed(1)} px on screen (product ${world.width}x${height})`);
+  const aspect = world.width / height;
+  assert.ok(aspect >= 1.6 && aspect <= 2.6, `the product is ${aspect.toFixed(2)}:1`);
 });
 
 const WINDOW = { width: 1440, height: 900 };
@@ -94,10 +90,10 @@ test('the page of this repo in a 1440x900 window shows the whole map, each part 
   const browser = await launchBrowser();
   t.after(() => closeBrowser(browser));
   const page = await browser.newPage({ viewport: WINDOW });
-  await page.setContent(layoutPage(world, snapshot));
+  await page.setContent(layoutPage(world));
   const seen = await page.evaluate(
     seenOnScreen,
-    world.parts.map((part) => part.name),
+    world.parts.map((part) => part.title.text),
   );
   assert.ok(seen.shapes >= world.parts.length, 'the map is drawn');
   assert.equal(seen.cut, 0, `${seen.cut} of ${seen.shapes} shapes of the map are cut off by the window`);
@@ -141,10 +137,10 @@ async function assertNamesReadable(t, snapshot) {
   const browser = await launchBrowser();
   t.after(() => closeBrowser(browser));
   const page = await browser.newPage({ viewport: WINDOW });
-  await page.setContent(layoutPage(world, snapshot));
+  await page.setContent(layoutPage(world));
   const seen = await page.evaluate(
     seenOnScreen,
-    world.parts.map((part) => part.name),
+    world.parts.map((part) => part.title.text),
   );
   assert.equal(seen.cut, 0, `${seen.cut} of ${seen.shapes} shapes of the map are cut off by the window`);
   const small = seen.sizes.filter(([, px]) => px < 12 - 0.05).map(([name, px]) => `${name}: ${px.toFixed(1)} px`);
