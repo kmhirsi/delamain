@@ -12,7 +12,7 @@ const WEBUI_DIR = path.join(SKILL_DIR, 'webui');
 const SWARM = path.join(SKILL_DIR, 'swarm.mjs');
 
 const TOP_FILES = ['SKILL.md', 'swarm.mjs', 'webui.mjs'];
-const TOP_DIRS = ['agent-streams', 'fixtures', 'health', 'journeys', 'mcp', 'providers', 'runner', 'vendor', 'webui'];
+const TOP_DIRS = ['agent-streams', 'fixtures', 'health', 'journeys', 'mcp', 'providers', 'runner', 'webui'];
 
 const MOVED = [
   ...`agentrun agents ask backup base catchup commands debug decisions deps errors findings gates gc guard history ladder
@@ -31,7 +31,7 @@ const MOVED = [
 
 function sources(dir, out = [], all = false) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (['node_modules', 'vendor', 'fixtures'].includes(entry.name)) continue;
+    if (['node_modules', 'fixtures'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) sources(full, out, all);
     else if (all || entry.name.endsWith('.mjs')) out.push(full);
