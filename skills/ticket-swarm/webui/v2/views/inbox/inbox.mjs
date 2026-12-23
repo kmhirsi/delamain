@@ -5,6 +5,8 @@ import { pendingNote } from '../../shell/pending.mjs';
 import { demoBadge, openProof } from './proof-viewer.mjs';
 import { eventTime } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
+import { inboxContext } from './inbox-context.mjs';
 import { markRead, onRead, storedReadAt, trayNotices } from './notices.mjs';
 
 export const KINDS = {
@@ -266,6 +268,7 @@ export function render(el, model, nav) {
   }
   tick(el, nav);
   const item = current(items, nav.query);
+  petSees('inbox', inboxContext({ items, item }));
   const found = item?.ticket ? ticketOf(item, model) : null;
   const list = trayNotices(model, { readAt: storedReadAt() });
   const minute = Math.floor(Date.now() / MINUTE);

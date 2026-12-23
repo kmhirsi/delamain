@@ -6,6 +6,8 @@ import { pendingNote, sourcePending } from '../../shell/pending.mjs';
 import { healthSentence, providerNameOf } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
+import { healthContext, healthDocsContext } from './health-context.mjs';
 import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const GROUPS = {
@@ -431,10 +433,15 @@ export function render(el, model, nav) {
   const viewed = viewedBranch(model?.webui?.head);
   state.viewed = viewed;
   if (page === 'docs') {
+    petSees('health', healthDocsContext(rest));
     renderDocs(el, rest, viewed);
     return;
   }
   readBranch(viewed);
+  petSees(
+    'health',
+    healthContext({ health: shownHealth(model, viewed), branch: viewed.name, warnings: model?.warnings ?? [] }),
+  );
   const seen = seenOf(model, viewed);
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;

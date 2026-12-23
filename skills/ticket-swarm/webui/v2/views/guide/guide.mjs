@@ -2,6 +2,8 @@ import { h, s } from '../../shell/dom.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { listenTips, marked, percent } from '../insights/viz.mjs';
 import { revealSection, sectionRail } from '../ui/ui-parts.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
+import { guideContext } from './guide-context.mjs';
 
 export const RAIL = [
   [
@@ -902,7 +904,10 @@ function commandsSection() {
   );
 }
 
-const reveal = (root, arg) => revealSection(root, 'guide', RAIL, arg);
+const reveal = (root, arg) => {
+  petSees('guide', guideContext({ arg, rail: RAIL }));
+  return revealSection(root, 'guide', RAIL, arg);
+};
 
 export function render(el, model, nav) {
   const arg = nav?.view === 'guide' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;

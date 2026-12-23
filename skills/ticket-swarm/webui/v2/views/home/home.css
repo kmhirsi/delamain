@@ -536,8 +536,7 @@ button.ghost.home-pass-open::after {
   white-space: nowrap;
 }
 
-.home-every summary,
-.talk-work summary {
+.home-every summary {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -746,7 +745,8 @@ button.ghost.home-pass-open::after {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.home-reading-body {
+.home-reading-body,
+.ck-ask-edit {
   display: grid;
   gap: var(--space-1);
   min-width: 0;

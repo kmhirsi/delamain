@@ -872,7 +872,8 @@ article > .draft-suggestion {
   gap: var(--space-1);
 }
 
-.plan .plan-steps button {
+.plan .plan-steps button,
+.ck-usage-row {
   display: flex;
   gap: var(--space-2);
   align-items: center;

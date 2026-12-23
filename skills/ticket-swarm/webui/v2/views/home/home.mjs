@@ -1,7 +1,8 @@
 import { h } from '../../shell/dom.mjs';
 import { petAsk, petInline } from '../../shell/pet.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
-import { AXES, briefOf, contextLines, isFresh } from './home-status.mjs';
+import { homeContext } from './home-context.mjs';
+import { AXES, briefOf, isFresh } from './home-status.mjs';
 import { inboxCount } from '../../shell/status.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
@@ -371,7 +372,7 @@ export function render(el, model, nav) {
   }
   read(model);
   const fresh = isFresh(model, { drafts: state.drafts });
-  petSees('home', { title: `Home: ${nameOf(model)}`, lines: contextLines(model, { drafts: state.drafts }) });
+  petSees('home', homeContext(model, { name: nameOf(model), drafts: state.drafts }));
   const { top, pet, bottom, root } = frame();
   top.replaceChildren(hero(model, fresh), passLine(), brief(model) ?? '');
   bottom.replaceChildren(starters(model, fresh));
