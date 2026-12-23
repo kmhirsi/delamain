@@ -61,7 +61,8 @@ async function skillsIn(dir, from) {
 }
 
 export async function skillList({ root, home = homedir(), known = [] }) {
-  const [repo, user] = await Promise.all([
+  const [agents, repo, user] = await Promise.all([
+    skillsIn(path.join(root, '.agents', 'skills'), 'this repo'),
     skillsIn(path.join(root, '.claude', 'skills'), 'this repo'),
     skillsIn(path.join(home, '.claude', 'skills'), 'you'),
   ]);
@@ -69,9 +70,14 @@ export async function skillList({ root, home = homedir(), known = [] }) {
   for (const skill of [...user, ...repo]) {
     byName.set(skill.name, skill);
   }
+  for (const skill of agents) {
+    if (!byName.has(skill.name)) {
+      byName.set(skill.name, { ...skill, only: 'antigravity' });
+    }
+  }
   for (const name of known) {
     if (typeof name === 'string' && !byName.has(name)) {
-      byName.set(name, { name, about: '', from: name.includes(':') ? 'a plugin' : 'Claude Code' });
+      byName.set(name, { name, about: '', from: name.includes(':') ? 'a plugin' : 'Claude Code', only: 'claude' });
     }
   }
   const skills = [...byName.values()].toSorted((a, b) => a.name.localeCompare(b.name));

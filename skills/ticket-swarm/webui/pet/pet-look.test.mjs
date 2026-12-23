@@ -21,6 +21,8 @@ write(
   '.claude/skills/pr/SKILL.md',
   '---\nname: pr\ndescription: >\n  Write the body\n  of a pull request.\nother: x\n---\n',
 );
+write('.agents/skills/tdd/SKILL.md', '---\ndescription: The one for other agents.\n---\n');
+write('.agents/skills/gem/SKILL.md', '---\ndescription: For Antigravity.\n---\n');
 write('home/.claude/skills/mine/SKILL.md', '---\ndescription: "Quoted: yes"\n---\n');
 write('home/.claude/skills/tdd/SKILL.md', '---\ndescription: The one of the user.\n---\n');
 write('pet/uploads/t1/1-0-a.png', 'png');
@@ -36,14 +38,15 @@ describe('the skills a chat can use', () => {
   it('lists the skills of the repo, of the user and of the agent, the repo first when a name is twice', async () => {
     const skills = await skillList({ root, home, known: ['tdd', 'docs:pdf', 'init'] });
     assert.deepEqual(
-      skills.map((skill) => [skill.name, skill.about, skill.from]),
+      skills.map((skill) => [skill.name, skill.about, skill.from, skill.only]),
       [
-        ['docs:pdf', '', 'a plugin'],
-        ['init', '', 'Claude Code'],
-        ['mine', 'Quoted: yes', 'you'],
-        ['pr', 'Write the body of a pull request.', 'this repo'],
-        ['tdd', 'Test first. Then code.', 'this repo'],
-        ['compact', 'Make the chat shorter, to free room in the context.', 'built in'],
+        ['docs:pdf', '', 'a plugin', 'claude'],
+        ['gem', 'For Antigravity.', 'this repo', 'antigravity'],
+        ['init', '', 'Claude Code', 'claude'],
+        ['mine', 'Quoted: yes', 'you', undefined],
+        ['pr', 'Write the body of a pull request.', 'this repo', undefined],
+        ['tdd', 'Test first. Then code.', 'this repo', undefined],
+        ['compact', 'Make the chat shorter, to free room in the context.', 'built in', undefined],
       ],
     );
   });
@@ -55,12 +58,13 @@ describe('the skills a chat can use', () => {
         throw new Error('agy CLI not found.');
       },
     };
+    const modes = ['default', 'acceptEdits', 'plan', 'auto'];
     const { providers } = await optionsOf({ root, home, finders });
     assert.deepEqual(
-      providers.map((p) => [p.id, p.ready, p.why, p.models.length, p.can.ask]),
+      providers.map((p) => [p.id, p.ready, p.why, p.models.length, p.modes.map((m) => m.id)]),
       [
-        ['claude', true, '', 3, true],
-        ['antigravity', false, 'agy CLI not found.', 3, false],
+        ['claude', true, '', 3, modes],
+        ['antigravity', false, 'agy CLI not found.', 3, modes],
       ],
     );
   });

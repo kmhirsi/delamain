@@ -70,6 +70,9 @@ export function groupSteps(steps, { unfolded = false } = {}) {
   return out;
 }
 
+export const stepsShown = (steps, { unfolded = false, tray = false, waits = () => false } = {}) =>
+  tray && !unfolded ? steps.filter((step) => kindOfStep(step) !== 'todo' && !waits(step.id)) : steps;
+
 export function quietSummary(steps) {
   const seen = new Map();
   for (const step of steps) {
@@ -82,7 +85,10 @@ export function quietSummary(steps) {
 
 const HALTED = new Set(['refused', 'stopped']);
 
-export function openByDefault(step, { unfolded = false } = {}) {
+export function openByDefault(step, { unfolded = false, tray = false } = {}) {
+  if (tray && !unfolded && step.cmd?.bg && step.state !== 'fail') {
+    return false;
+  }
   return unfolded || step.state === 'fail' || (!isQuiet(step) && !HALTED.has(step.state));
 }
 
@@ -184,6 +190,8 @@ export function mergeThread(local, answer) {
   };
 }
 
+const FILES_SENT = 40;
+
 export const tokensOf = (chars) => Math.ceil((Number(chars) || 0) / 4);
 
 export { kTokens, openAsk };
@@ -235,14 +243,34 @@ export function seesRows(view, seen, choice = {}) {
   return rows;
 }
 
-export function seesSummary(view, rows) {
-  const on = rows.filter((row) => row.on && !row.lock);
-  return {
-    title: rows[0]?.detail || viewName(view),
-    bits: on.map((row) => ({ icon: row.icon, text: row.id === 'picture' ? 'Picture' : row.label })),
-    count: on.length,
-    of: rows.filter((row) => !row.lock && !row.empty).length,
-  };
+const partOf = (title) => /^[^:]+: (?<part>.+)$/su.exec(String(title ?? ''))?.groups.part ?? '';
+
+export const seesShort = (rows) => partOf(rows[0]?.detail) || 'this page';
+
+export function seesLine(rows) {
+  const on = rows.filter((row) => row.on);
+  const files = Math.min(FILES_SENT, new Set(on.flatMap((row) => row.files)).size);
+  const parts = [
+    seesShort(rows),
+    files ? `${files} ${files === 1 ? 'file' : 'files'}` : '',
+    on.some((row) => row.id === 'picture') ? 'a picture of it' : '',
+  ].filter(Boolean);
+  return `I see ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`;
+}
+
+export const PAGE_PARTS = new Set(['view', 'files', 'picture']);
+
+const pagePartsOf = (item) => (item?.attach ?? []).filter((part) => PAGE_PARTS.has(part.kind));
+
+export const sentLine = (parts) =>
+  parts.map((part) => (part.kind === 'picture' ? 'a picture' : partOf(part.label) || part.label)).join(', ');
+
+const pageKey = (item) => JSON.stringify(pagePartsOf(item).map((part) => part.label));
+
+export function onlyNews(item, before) {
+  return before && pageKey(item) === pageKey(before)
+    ? { ...item, attach: (item.attach ?? []).filter((part) => !PAGE_PARTS.has(part.kind)) }
+    : item;
 }
 
 export function attachOf({ view, seen, choice = {}, hash = '', width = 1280, theme = 'dark' }) {
@@ -251,7 +279,7 @@ export function attachOf({ view, seen, choice = {}, hash = '', width = 1280, the
     view: viewName(view),
     title: seen?.title || viewName(view),
     lines: rows.flatMap((row) => row.lines).slice(0, 30),
-    files: [...new Set(rows.flatMap((row) => row.files))].slice(0, 40),
+    files: [...new Set(rows.flatMap((row) => row.files))].slice(0, FILES_SENT),
     picture: rows.some((row) => row.id === 'picture'),
     hash,
     width,
@@ -380,15 +408,6 @@ export function tookText(ms) {
   }
   return seconds(ms);
 }
-
-export const EFFORT_LEVEL = { low: 1, medium: 2, high: 3, max: 4 };
-
-export const MODE_LOOK = {
-  default: { icon: 'need', tone: 'amber' },
-  acceptEdits: { icon: 'pencil', tone: 'green' },
-  plan: { icon: 'eye', tone: 'blue' },
-  auto: { icon: 'bolt', tone: 'purple' },
-};
 
 export function providerOf(options, id) {
   return options?.providers?.find((provider) => provider.id === id) ?? options?.providers?.[0] ?? null;
