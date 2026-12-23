@@ -292,7 +292,7 @@ function pendingCard(fx, at, take) {
     h(
       'div',
       { class: 'pu-png pu-empty' },
-      drawing ? orb({ role: 'designer', model: 'tier3', size: 40 }) : null,
+      drawing ? orb({ role: 'designer', model: 'tier3', size: 40, act: 'writing' }) : null,
       h('b', {}, drawing ? `The designer is drawing take ${take.id}` : `Take ${take.id} is drawn next`),
       h('p', {}, `It starts from ${from ?? 'the spec'}${take.title ? ' and your hint' : ''}.`),
     ),

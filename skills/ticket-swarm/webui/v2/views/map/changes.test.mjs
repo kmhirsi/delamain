@@ -1,19 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { diffModel } from './changes.mjs';
 import { snapshot } from '../../../model/webui-model.mjs';
-
-const ENGINE = 'export const MODE_FRAMES = { m: () => ({ dots: [], lines: [] }) };';
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === '/orbs.js'
-      ? { url: `data:text/javascript,${encodeURIComponent(ENGINE)}`, shortCircuit: true }
-      : next(specifier, context),
-});
 
 const AT = '2026-11-29T10:00:00.000Z';
 const LATER = '2026-11-29T10:05:00.000Z';

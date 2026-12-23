@@ -65,24 +65,9 @@
   animation-play-state: paused;
 }
 
-.pet-orb .pet-face,
-.pet-meet-orb .pet-face {
-  animation: pet-spin 22s linear infinite;
-}
-
-.pet-orb[data-working] .pet-face {
-  animation-duration: 6s;
-}
-
 @keyframes pet-float {
   50% {
     translate: 0 -5px;
-  }
-}
-
-@keyframes pet-spin {
-  to {
-    rotate: 1turn;
   }
 }
 
@@ -596,9 +581,7 @@ button.pet-stat {
   .pet-dot,
   .pet-orb,
   .pet-disc,
-  .pet-orb .pet-face,
   .pet-meet-orb,
-  .pet-meet-orb .pet-face,
   .pet-meet-orb .pet-disc::after {
     animation: none;
     transition: none;

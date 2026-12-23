@@ -1,5 +1,6 @@
 import { gateMark, gateText, updateGateMark } from '../views/feature/gate-mark.mjs';
 import { orb, tierClass } from './marks.mjs';
+import { agentLook } from './orb-act.mjs';
 import { queueBubble } from '../views/feature/node.mjs';
 import { orchCells } from './orch-cell.mjs';
 import { modelsOf } from './provider-mark.mjs';
@@ -296,9 +297,10 @@ function agentCell({ key, ticket, role, model, tool, lockWait }, { run, runs, we
     : orb({
         model,
         models,
-        role: state === 'lock' || lockWait ? 'lock' : role,
+        role,
         size: 40,
-        idle: paused || state === 'lock' || Boolean(lockWait) || state === 'paused',
+        id: `${key}#${ticket}#${role}`,
+        ...agentLook({ tool, lockWait, state }, { paused }),
       });
   const head = element('b', '', `${role} · #${ticket}`);
   if (lockWait) {
@@ -341,7 +343,7 @@ function fillRunner(el, runner) {
 }
 
 export function runnerCell(runner) {
-  const mark = gateMark(runner.gate, { size: 'mini' });
+  const mark = gateMark(runner.gate, { size: 'cell' });
   const bar = element('span', 'slot-bar', element('i', ''));
   bar.setAttribute('role', 'progressbar');
   bar.setAttribute('aria-valuemin', '0');

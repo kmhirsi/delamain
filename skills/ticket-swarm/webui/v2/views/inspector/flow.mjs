@@ -2,6 +2,7 @@ import { h, s } from '../../shell/dom.mjs';
 import { layoutOf, SIZES } from './flow-layout.mjs';
 import { isDone } from '../map/lanes.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { agentLook } from '../../shell/orb-act.mjs';
 import { checkStages, stageIndex, workersOf } from '../../../agents/webui-stages.mjs';
 
 function namedRoles(workers, round) {
@@ -167,7 +168,7 @@ function orbsOf(ticket, place, { agents, models }) {
       return [orb({ model: ticket.history?.at(-1)?.tier?.model ?? ticket.tier?.model, models, role })];
     }
     const agent = agents.find((a) => a.role === role);
-    return agent ? [orb({ model: agent.model, models, role })] : [];
+    return agent ? [orb({ model: agent.model, models, role, ...agentLook(agent) })] : [];
   });
 }
 

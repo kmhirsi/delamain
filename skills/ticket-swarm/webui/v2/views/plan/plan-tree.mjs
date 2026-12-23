@@ -12,7 +12,7 @@ const MARKS = {
   settled: () => icon('pass'),
   asking: () => icon('question'),
   locked: () => icon('lock'),
-  lookup: () => orb({ role: 'reviewer', model: 'tier3', size: 16 }),
+  lookup: () => orb({ role: 'reviewer', model: 'tier3', size: 16, act: 'searching' }),
 };
 
 function nameOf(id) {

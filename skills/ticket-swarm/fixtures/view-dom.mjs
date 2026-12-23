@@ -1,17 +1,6 @@
 // The DOM, for Node, that the tests of the v2 views draw the Map, the Feature view and the hive on: the elements,
-// the document and the window globals, and an orb engine that draws nothing. A test imports it before the views.
-import { registerHooks } from 'node:module';
+// the document and the window globals. A test imports it before the views.
 import { FakeElement } from './view-dom-node.mjs';
-// The orb engine is served by the Web UI server: here it draws nothing.
-const ENGINE = `export const MODE_FRAMES = { m: () => ({ dots: [], lines: [] }) };
-export const resolvePreset = () => ({ mode: 'm', speed: 1, opts: {} });`;
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === '/orbs.js'
-      ? { url: `data:text/javascript,${encodeURIComponent(ENGINE)}`, shortCircuit: true }
-      : next(specifier, context),
-});
-
 const nothing = () => {};
 
 export class FakeEl extends FakeElement {
