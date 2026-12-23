@@ -15,6 +15,8 @@ import {
   chatRoute,
   crewAngles,
   crewRadius,
+  crewReach,
+  crewShown,
   crewSpot,
   crewWords,
   doingOf,
@@ -99,6 +101,7 @@ foldEl.addEventListener('click', () => {
 const root = h('div', { class: 'orbit', id: 'orbit' }, panes, ring, foldEl, peekEl);
 const orbs = new Map();
 const parts = new Map();
+const leaving = new Map();
 
 const familyOf = (parent) => state.families.find((f) => f.parent === parent) ?? null;
 const ringOn = () => state.shown && Boolean(state.pet);
@@ -164,7 +167,9 @@ function crewMini(agent, parent, id) {
     e.stopPropagation();
     togglePeek({ kind: 'crew', parent, key: id });
   });
-  return { el, face: '', body: atRest() };
+  const mini = { el, face: '', body: atRest(), life: unborn() };
+  present(el, mini.life);
+  return mini;
 }
 
 function crewTurn(parent) {
@@ -184,6 +189,7 @@ function memberOf(parent) {
     label,
   );
   const part = {
+    key: parent,
     el,
     button,
     label,
@@ -191,16 +197,77 @@ function memberOf(parent) {
     face: '',
     title: undefined,
     minis: new Map(),
+    left: new Map(),
     crew: [],
     moved: false,
+    grown: false,
     body: atRest(),
     life: unborn(),
+    span: { r: ORBIT.bare, v: 0, drawn: '' },
   };
   present(el, part.life);
+  reach(part, 0, 0);
   parts.set(parent, part);
   orbs.set(parent, el);
   ring.append(el);
   return part;
+}
+
+function retire(key) {
+  const part = parts.get(key);
+  parts.delete(key);
+  orbs.delete(key);
+  if (calm.matches || ring.hidden || part.life.k === 0) {
+    part.el.remove();
+    return;
+  }
+  part.el.inert = true;
+  leaving.set(key, part);
+}
+
+function revive(key) {
+  const part = leaving.get(key);
+  if (part) {
+    leaving.delete(key);
+    part.el.inert = false;
+    parts.set(key, part);
+    orbs.set(key, part.el);
+  }
+  return part;
+}
+
+function dismiss(part, id) {
+  const mini = part.minis.get(id);
+  part.minis.delete(id);
+  if (calm.matches || ring.hidden || mini.life.k === 0) {
+    mini.el.remove();
+    return;
+  }
+  mini.el.inert = true;
+  part.left.set(id, mini);
+}
+
+function recall(part, id) {
+  const mini = part.left.get(id);
+  if (mini) {
+    part.left.delete(id);
+    mini.el.inert = false;
+    part.minis.set(id, mini);
+  }
+  return mini;
+}
+
+function purge() {
+  for (const part of leaving.values()) {
+    part.el.remove();
+  }
+  leaving.clear();
+  for (const part of parts.values()) {
+    for (const mini of part.left.values()) {
+      mini.el.remove();
+    }
+    part.left.clear();
+  }
 }
 
 const placeOf = ({ key, ticket, role }) => `${key}#${ticket}#${role}`;
@@ -232,14 +299,13 @@ function updateMini(mini, agent) {
 function updateCrew(part, f) {
   const ids = crewIds(f.crew);
   const live = new Set(ids);
-  for (const [id, mini] of part.minis) {
+  for (const id of part.minis.keys()) {
     if (!live.has(id)) {
-      mini.el.remove();
-      part.minis.delete(id);
+      dismiss(part, id);
     }
   }
   for (const [i, agent] of f.crew.entries()) {
-    let mini = part.minis.get(ids[i]);
+    let mini = part.minis.get(ids[i]) ?? recall(part, ids[i]);
     if (!mini) {
       mini = crewMini(agent, f.parent, ids[i]);
       part.minis.set(ids[i], mini);
@@ -250,10 +316,7 @@ function updateCrew(part, f) {
   if (part.crew.join() !== ids.join()) {
     part.crew = ids;
     part.moved = true;
-    part.rail.setAttribute('r', String(crewRadius(ids.length)));
-    part.el.style.setProperty('--crew-r', `${crewRadius(ids.length)}px`);
   }
-  turnCrew(f.parent);
 }
 
 function updateFamily(part, f) {
@@ -276,7 +339,7 @@ function updateFamily(part, f) {
   part.button.el.toggleAttribute('data-open', open);
   if (part.title !== f.title) {
     part.title = f.title;
-    const title = f.title ? h('span', { class: 'orbit-title' }, ` ${f.title}`) : '';
+    const title = f.title ? h('span', { class: 'orbit-title' }, h('span', {}, ` ${f.title}`)) : '';
     part.label.replaceChildren(h('b', {}, `#${f.parent}`), title);
   }
   updateCrew(part, f);
@@ -284,17 +347,13 @@ function updateFamily(part, f) {
 
 function drawRing() {
   const keys = new Set(state.families.map((f) => f.parent));
-  for (const [key, el] of orbs) {
+  for (const key of orbs.keys()) {
     if (!keys.has(key)) {
-      el.remove();
-      orbs.delete(key);
-      parts.delete(key);
+      retire(key);
     }
   }
   for (const f of state.families) {
-    const part = parts.get(f.parent) ?? memberOf(f.parent);
-    updateFamily(part, f);
-    part.el.toggleAttribute('data-crew', f.crew.length > 0);
+    updateFamily(parts.get(f.parent) ?? revive(f.parent) ?? memberOf(f.parent), f);
   }
   placeRing();
 }
@@ -325,12 +384,12 @@ function drawTracks(list) {
   tracks.replaceChildren(...list.map((d) => s('path', { class: 'orbit-track', d })));
 }
 
-const ringOpen = () => ringOn() && orbs.size > 0 && !state.folded;
+const ringLive = () => ringOn() && orbs.size > 0;
+const ringOpen = () => ringLive() && !state.folded;
 
-function stagger() {
+function stagger(lives) {
   let n = 0;
-  for (const key of orbs.keys()) {
-    const { life } = parts.get(key);
+  for (const life of lives) {
     if (life.k === 0) {
       life.wait = n * STAGGER_S;
       n += 1;
@@ -339,11 +398,11 @@ function stagger() {
 }
 
 function placeRing() {
-  const some = ringOn() && orbs.size > 0;
+  const some = ringLive();
   const open = some && !state.folded;
   drawFold(some);
   if (open && !state.open) {
-    stagger();
+    stagger([...parts.values()].map((part) => part.life));
   }
   state.open = open;
   state.spots.clear();
@@ -358,7 +417,7 @@ function placeRing() {
   } else {
     state.plan = null;
   }
-  moveRing();
+  moveAll();
   wake();
 }
 
@@ -388,45 +447,94 @@ function spotOf(body, slot, moved, dt) {
   return body.at ? ease(body, body.at, false, dt) : CENTRE;
 }
 
+function seat(part, slot, moved, dt, frame) {
+  const at = spotOf(part.body, slot, moved, dt);
+  const k = age(part.life, slot ? 1 : 0, dt);
+  shift(part.el, orbitSpot(frame.c, { a: at.a, r: at.r * k }, frame.screen));
+  present(part.el, part.life);
+  return k;
+}
+
 function moveRing(dt = 0) {
   if (!state.pet) {
     return;
   }
-  const screen = viewport();
-  const c = { x: state.pet.x + PET / 2, y: state.pet.y + PET / 2 };
+  const frame = { c: { x: state.pet.x + PET / 2, y: state.pet.y + PET / 2 }, screen: viewport() };
   const { to, moved } = slotsNow();
   let seen = Boolean(to);
-  for (const [i, key] of [...orbs.keys()].entries()) {
-    const part = parts.get(key);
-    const at = spotOf(part.body, to?.[i], moved, dt);
-    const k = age(part.life, to ? 1 : 0, dt);
+  for (const [i, part] of [...parts.values()].entries()) {
     if (to) {
-      state.spots.set(key, orbitSpot(c, to[i], screen));
+      state.spots.set(part.key, orbitSpot(frame.c, to[i], frame.screen));
     }
-    shift(part.el, orbitSpot(c, { a: at.a, r: at.r * k }, screen));
-    present(part.el, part.life);
-    seen ||= k > 0;
+    seen = seat(part, to?.[i], moved, dt, frame) > 0 || seen;
+  }
+  for (const [key, part] of leaving) {
+    if (seat(part, null, false, dt, frame) > 0) {
+      seen = true;
+    } else {
+      part.el.remove();
+      leaving.delete(key);
+    }
   }
   age(state.rails, to ? 1 : 0, dt);
   present(tracks, state.rails);
   ring.hidden = !seen;
   if (!seen) {
     drawTracks([]);
+    purge();
   }
 }
 
-function turnCrew(parent, dt = 0) {
-  const part = parts.get(parent);
-  if (!part) {
-    return;
+function perch(mini, slot, moved, to, dt) {
+  const at = spotOf(mini.body, slot, moved, dt);
+  const k = age(mini.life, to, dt);
+  shift(mini.el, crewSpot(at.a, at.r * k));
+  present(mini.el, mini.life);
+  return k;
+}
+
+function reach(part, n, dt) {
+  const { span } = part;
+  const to = crewReach(n);
+  [span.r, span.v] = calm.matches ? [to, 0] : approach(span.r, span.v, to, dt);
+  const drawn = span.r.toFixed(2);
+  if (span.drawn !== drawn) {
+    span.drawn = drawn;
+    part.rail.setAttribute('r', drawn);
+    part.el.style.setProperty('--crew-r', `${drawn}px`);
+    part.el.style.setProperty('--crew-on', crewShown(span.r).toFixed(3));
   }
+}
+
+function turnCrew(part, dt = 0) {
   const { crew, moved } = part;
   part.moved = false;
+  const grown = part.life.to > 0 && part.life.k > 0.5;
+  if (grown && !part.grown) {
+    stagger(crew.map((id) => part.minis.get(id).life));
+  }
+  part.grown = grown;
   const r = crewRadius(crew.length);
-  const to = crewAngles(crew.length, crewTurn(parent));
+  const to = crewAngles(crew.length, crewTurn(part.key));
   for (const [i, id] of crew.entries()) {
-    const at = ease(part.minis.get(id).body, { a: to[i], r }, moved, dt);
-    shift(part.minis.get(id).el, crewSpot(at.a, at.r));
+    perch(part.minis.get(id), { a: to[i], r }, moved, grown ? 1 : 0, dt);
+  }
+  for (const [id, mini] of part.left) {
+    if (perch(mini, null, false, 0, dt) === 0) {
+      mini.el.remove();
+      part.left.delete(id);
+    }
+  }
+  reach(part, grown ? crew.length : 0, dt);
+}
+
+function moveAll(dt = 0) {
+  moveRing(dt);
+  for (const part of parts.values()) {
+    turnCrew(part, dt);
+  }
+  for (const part of leaving.values()) {
+    turnCrew(part, dt);
   }
 }
 
@@ -463,16 +571,14 @@ function turn(dt) {
   if (!ringHeld()) {
     state.swing += dt;
   }
-  moveRing(dt);
   for (const [key, el] of orbs) {
     if (!crewHeld(key, el)) {
       state.laps.set(key, (state.laps.get(key) ?? 0) + dt);
     }
-    turnCrew(key, dt);
   }
 }
 
-const asleep = () => calm.matches || !state.pet || parts.size === 0 || (ring.hidden && !(ringOn() && orbs.size > 0));
+const asleep = () => calm.matches || !state.pet || parts.size + leaving.size === 0 || (ring.hidden && !ringLive());
 
 function tick(now) {
   const dt = Math.min((now - (state.last ?? now)) / 1000, 0.1);
@@ -484,9 +590,8 @@ function tick(now) {
   bob();
   if (ringOpen()) {
     turn(dt);
-  } else {
-    moveRing(dt);
   }
+  moveAll(dt);
   state.frame = requestAnimationFrame(tick);
 }
 
@@ -502,9 +607,6 @@ calm.addEventListener('change', () => {
   state.swing = 0;
   state.laps.clear();
   placeRing();
-  for (const key of orbs.keys()) {
-    turnCrew(key);
-  }
 });
 
 function tailFor(win) {
@@ -576,6 +678,7 @@ function headOf(win) {
     role: `Orchestrator #${win.key}`,
     model: f?.model,
     working: f?.state === 'turn',
+    id: `orchestrator#${win.key}`,
     acts: win.close,
     props: { class: 'talk-head orbit-win-top' },
   });

@@ -4,6 +4,8 @@ import {
   chatRoute,
   crewAngles,
   crewRadius,
+  crewReach,
+  crewShown,
   crewSpots,
   doingOf,
   familiesOf,
@@ -91,6 +93,18 @@ test('a large crew gets a wider ring, so no two agents overlap', () => {
     const apart = Math.hypot(spots[1].x - spots[0].x, spots[1].y - spots[0].y);
     assert.ok(apart >= ORBIT.mini, `${n} agents overlap: ${apart}`);
   }
+});
+
+test('an orchestrator with no crew keeps its label close, and its crew ring fades in as it grows', () => {
+  assert.equal(crewReach(0), ORBIT.bare);
+  assert.equal(crewReach(1), ORBIT.crew);
+  assert.equal(crewReach(12), crewRadius(12));
+  assert.equal(crewShown(ORBIT.bare), 0, 'a ring with no reach is drawn');
+  assert.equal(crewShown(ORBIT.crew), 1);
+  assert.equal(crewShown(crewRadius(16)), 1, 'a wide ring is drawn past full');
+  assert.equal(crewShown(0), 0, 'a ring below its rest is drawn');
+  const mid = crewShown((ORBIT.bare + ORBIT.crew) / 2);
+  assert.ok(about(mid, 0.5), `half the way out is not half shown: ${mid}`);
 });
 
 test('orchestrators share a whole ring evenly, whatever their count', () => {

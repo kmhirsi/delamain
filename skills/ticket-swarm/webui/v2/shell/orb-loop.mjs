@@ -95,7 +95,7 @@ function depart(entry, ms) {
   Object.assign(entry, { orb: null, seen: false, painted: false, shown: false, last: undefined });
 }
 
-function bodyOf({ key, size, still, bare, look }, ms) {
+function bodyOf({ key, kin, size, still, bare, look }, ms) {
   const before = departed.get(key)?.find(({ at }) => ms >= at && ms - at < HANDOVER_MS);
   if (before) {
     departed.set(
@@ -107,7 +107,7 @@ function bodyOf({ key, size, still, bare, look }, ms) {
   }
   const { form, act } = look;
   const time = still ? STILL_AT : ms / 1000;
-  const orb = new Orb({ size, form, act, still, bare, time, seed: still ? 0 : seedOf(key) });
+  const orb = new Orb({ size, form, act, still, bare, time, seed: still ? 0 : seedOf(kin) });
   orb.set(look);
   return orb;
 }
@@ -220,11 +220,12 @@ export function orbCanvas({ role, tone, size, act, still = false, bare = false, 
   canvas.style.width = `${size / 16}rem`;
   canvas.style.height = canvas.style.width;
   canvas.setAttribute('data-motion', still ? 'still' : 'live');
-  const key = `${id ?? `${role} ${tone}`} ${size}`;
+  const kin = id ?? `${role} ${tone}`;
   entries.set(canvas, {
     canvas,
     role,
-    key,
+    key: `${kin} ${size}`,
+    kin,
     size,
     still,
     bare,
