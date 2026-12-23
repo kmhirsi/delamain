@@ -1,5 +1,15 @@
 import { chatBox, emptyState } from './chat-box.mjs';
-import { ACTS, activityOf, changesOf, filesOf, mergeThread, openAsk, providerOf, seesRows } from './chat-model.mjs';
+import {
+  ACTS,
+  activityOf,
+  changesOf,
+  filesOf,
+  mergeThread,
+  onlyNews,
+  openAsk,
+  providerOf,
+  seesRows,
+} from './chat-model.mjs';
 import { stepCtx } from './chat-steps.mjs';
 import { btn } from './code-block.mjs';
 import { h, icon, s } from './dom.mjs';
@@ -135,7 +145,8 @@ const orbEl = h(
   status,
 );
 
-const foldBtn = btn('Show every step in full', icon('unfold'), () => {
+const menuRow = (label, name, run) => btn(label, [icon(name), h('span', {}, label)], run, { cls: 'ghost' });
+const foldBtn = menuRow('Show every step in full', 'unfold', () => {
   state.unfolded = !state.unfolded;
   keep('unfolded', state.unfolded);
   for (const key of Object.keys(state.folds)) {
@@ -143,7 +154,7 @@ const foldBtn = btn('Show every step in full', icon('unfold'), () => {
   }
   draw();
 });
-const historyBtn = btn('Earlier chats', icon('clock'), () => {
+const historyBtn = menuRow('Earlier chats', 'clock', () => {
   state.history = !state.history;
   if (state.history) {
     void loadThreads();
@@ -151,17 +162,42 @@ const historyBtn = btn('Earlier chats', icon('clock'), () => {
   draw();
 });
 const newBtn = btn('New chat', icon('plus'), () => newChat());
-const dockBtn = btn('Dock to the right', icon('dock'), () => {
+const dockBtn = menuRow('Dock to the right', 'dock', () => {
   state.docked = !state.docked;
   keep('dock', state.docked);
   draw();
+});
+const moreMenu = h('div', { class: 'pet-more-menu', hidden: true }, historyBtn, foldBtn, dockBtn);
+const moreBtn = btn('More', icon('dots'), () => showMore(moreMenu.hidden), { props: { 'aria-expanded': 'false' } });
+const more = h('div', { class: 'pet-more' }, moreBtn, moreMenu);
+
+function showMore(open) {
+  moreMenu.hidden = !open;
+  moreBtn.setAttribute('aria-expanded', String(open));
+}
+
+moreMenu.addEventListener('click', () => {
+  showMore(false);
+  moreBtn.focus();
+});
+more.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !moreMenu.hidden) {
+    e.stopPropagation();
+    showMore(false);
+    moreBtn.focus();
+  }
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!more.contains(e.target)) {
+    showMore(false);
+  }
 });
 const closeBtn = btn('Close', icon('close'), () => toggle(false), { title: 'Close (Esc)' });
 const head = talkHead({
   role: viewName(firstView),
   model: state.settings.model,
   status: 'Ready',
-  acts: [foldBtn, historyBtn, newBtn, dockBtn, closeBtn],
+  acts: [newBtn, more, closeBtn],
   props: { class: 'talk-head pet-head' },
 });
 const headFace = head.querySelector('.talk-face');
@@ -572,9 +608,7 @@ function layout() {
   orbEl.setAttribute('aria-expanded', String(floating));
   dockBtn.hidden = inline || !canDock();
   closeBtn.hidden = inline;
-  dockBtn.setAttribute('aria-pressed', String(state.docked));
-  dockBtn.title = state.docked ? 'Float' : 'Dock to the right';
-  dockBtn.setAttribute('aria-label', dockBtn.title);
+  nameRow(dockBtn, state.docked ? 'Float' : 'Dock to the right');
   placeOrb();
   if (!floating || docked) {
     delete panel.dataset.x;
@@ -754,16 +788,22 @@ function drawOrb(now = activity()) {
   orbEl.title = [`Agent on ${viewName(state.view)}`, context.text, plan?.text].filter(Boolean).join(' · ');
 }
 
+function nameRow(row, label) {
+  if (row.title !== label) {
+    row.title = label;
+    row.setAttribute('aria-label', label);
+    row.lastElementChild.textContent = label;
+  }
+}
+
 function drawHead(now = activity()) {
   roleEl.textContent = ` · ${viewName(state.view)}`;
-  setHead(head, { act: now.act, status: now.text });
+  setHead(head, { act: now.act, status: now.act === 'need' ? 'Needs your OK' : now.text });
   const full = state.unfolded;
-  foldBtn.setAttribute('aria-pressed', String(full));
-  foldBtn.title = full ? 'Fold the steps again' : 'Show every step in full';
-  foldBtn.setAttribute('aria-label', foldBtn.title);
+  nameRow(foldBtn, full ? 'Fold the steps again' : 'Show every step in full');
   if (foldBtn.dataset.shows !== String(full)) {
     foldBtn.dataset.shows = String(full);
-    foldBtn.replaceChildren(icon(full ? 'fold' : 'unfold'));
+    foldBtn.firstElementChild.replaceWith(icon(full ? 'fold' : 'unfold'));
   }
   historyBtn.setAttribute('aria-pressed', String(state.history));
 }
@@ -836,6 +876,7 @@ function ctxNow() {
     folds: state.folds,
     cache: state.cache,
     unfolded: state.unfolded,
+    tray: true,
     model: settingsNow().model,
     openFile,
     taskOf,
@@ -847,7 +888,10 @@ function ctxNow() {
   });
 }
 
-function itemEl(item, at, ctx) {
+const lastYou = (items) => items.findLast((item) => item.kind === 'you');
+
+function itemEl(given, at, ctx) {
+  const item = given.kind === 'you' ? onlyNews(given, lastYou((state.thread?.items ?? []).slice(0, at))) : given;
   return talkItem(item, {
     key: `${state.id}:${at}`,
     onReply: (id, choice) => void reply(id, choice),
@@ -945,7 +989,7 @@ function drawLog(now = activity()) {
     }
   }
   if (state.pending) {
-    want.push(kept('pending', state.pending, () => youBubble(state.pending, ctx)));
+    want.push(kept('pending', state.pending, () => youBubble(onlyNews(state.pending, lastYou(items)), ctx)));
   }
   want.push(liveEl(now));
   if (state.error) {

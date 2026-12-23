@@ -15,7 +15,7 @@ export const PROVIDERS = {
       { id: 'default', name: 'Ask first', hint: 'It asks before it changes a file or runs a command.' },
       { id: 'acceptEdits', name: 'Edits alone', hint: 'It changes files without asking, and asks for commands.' },
       { id: 'plan', name: 'Plan only', hint: 'It reads and plans, and changes nothing.' },
-      { id: 'auto', name: 'Acts alone', hint: 'It works without asking, inside the rules of the repo.' },
+      { id: 'auto', name: 'Acts alone', hint: 'It works without asking, inside the rules of the repo.', free: true },
     ],
     defaults: { model: 'sonnet', effort: 'medium', mode: 'default' },
     can: { ask: true, steer: true, skills: true, inline: true, tasks: true, live: true },
@@ -31,7 +31,12 @@ export const PROVIDERS = {
     efforts: EFFORTS,
     modes: [
       { id: AGY_MODES[0], name: 'Plan only', hint: 'It reads and plans, and changes nothing.' },
-      { id: AGY_MODES[1], name: 'Acts alone', hint: 'It works without asking, inside the rules of the repo.' },
+      {
+        id: AGY_MODES[1],
+        name: 'Acts alone',
+        hint: 'It works without asking, inside the rules of the repo.',
+        free: true,
+      },
     ],
     defaults: { model: AGY_MODELS[1], effort: 'medium', mode: AGY_MODES[0] },
     can: { ask: false, steer: false, skills: false, inline: false, tasks: false, live: false },

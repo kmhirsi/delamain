@@ -1239,7 +1239,7 @@ function componentsSection() {
     [
       'Chat',
       chatPictures(),
-      'One chat UI everywhere: Home, the Planner of Plan, the assistant of Agents, the orchestrator window and the legacy chat all draw it with the parts of talk.mjs. The head is the Delamain face (an orb in the colour of the model), the name Delamain with the role the page gives it, and its buttons. A head marked data-pet-slot is where the assistant lands: the pet flies into its face when the page opens (not marked here, so it stays out of this page). A tool run folds into one line; an ask card has its answers and becomes one line once answered; the message box is one rounded box with the round send button, which turns into stop while it works.',
+      'One chat UI everywhere: Home, the Planner of Plan, the assistant of Agents, the orchestrator window and the legacy chat all draw it with the parts of talk.mjs. The head is the Delamain face (an orb in the colour of the model), the name Delamain with the role the page gives it, and its buttons. A head marked data-pet-slot is where the assistant lands: the pet flies into its face when the page opens (not marked here, so it stays out of this page). A tool run folds into one line; an ask card has its answers and, once answered, gives way to its step, or to one line where it has no step; the message box is one rounded box with the round send button, which turns into stop while it works.',
     ],
     ['Branch picker', branchSample(), BRANCH_WHY],
     ['Branch strip', stripSample(), STRIP_WHY],

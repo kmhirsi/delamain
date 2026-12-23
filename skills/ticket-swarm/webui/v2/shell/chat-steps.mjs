@@ -1,4 +1,13 @@
-import { KINDS, groupSteps, kTokens, kindOfStep, openByDefault, quietSummary, tookText } from './chat-model.mjs';
+import {
+  KINDS,
+  groupSteps,
+  kTokens,
+  kindOfStep,
+  openByDefault,
+  quietSummary,
+  stepsShown,
+  tookText,
+} from './chat-model.mjs';
 import { btn, codeBlock, diffBlock, termBlock } from './code-block.mjs';
 import { h, icon } from './dom.mjs';
 import { openFileViewer } from './file-viewer.mjs';
@@ -33,6 +42,7 @@ export function stepCtx(given = {}) {
     folds: {},
     cache: null,
     unfolded: false,
+    tray: false,
     model: null,
     openFile: (file, opts) => openFileViewer(file, opts),
     taskOf: () => null,
@@ -355,6 +365,50 @@ function sub(title, key, ctx, body, count = null) {
 
 const helperName = (type) => (type && type !== 'helper' && type !== 'general-purpose' ? `Helper · ${type}` : 'Helper');
 
+const HELPER_VERB = {
+  run: 'Started a helper',
+  stopping: 'Started a helper',
+  fail: 'A helper failed',
+  stopped: 'A helper stopped',
+};
+
+function helperRow(step, { state, stats, key, ctx, inner }) {
+  const helper = step.helper;
+  const live = state === 'run' || state === 'stopping';
+  const failed = state === 'fail';
+  const title = String(step.title ?? '').replace(/^Asked a helper: /u, '') || helper.task;
+  return remember(
+    h(
+      'details',
+      {
+        class: 'ck-step',
+        'data-kind': 'helper',
+        'data-tone': failed ? 'red' : 'purple',
+        'data-state': failed ? 'fail' : 'ok',
+        open: ctx.folds[key] ?? failed,
+      },
+      h(
+        'summary',
+        { class: 'ck-line' },
+        h('span', { class: 'ck-ico' }, icon('helpers')),
+        h('span', { class: 'ck-verb' }, HELPER_VERB[state] ?? 'Asked a helper'),
+        h('span', { class: 'ck-what' }, title),
+        meta([live ? 'in the background' : stats], failed ? 'bad' : null),
+        h('span', { class: 'ck-chev' }, icon('next')),
+      ),
+      h(
+        'div',
+        { class: 'ck-body ck-helper-body' },
+        helper.task && helper.task !== title ? h('p', { class: 'ck-helper-task' }, helper.task) : null,
+        helper.report ? h('div', { class: 'talk-say markdown ck-report' }, ...renderMarkdown(helper.report)) : null,
+        helper.steps?.length ? trail(helper.steps, inner) : null,
+      ),
+    ),
+    key,
+    ctx,
+  );
+}
+
 export function helperCard(step, ctx, key = `${ctx.key}:${step.id}`) {
   const helper = step.helper;
   const task = helper.agent ? ctx.taskOf(helper.agent) : null;
@@ -368,7 +422,10 @@ export function helperCard(step, ctx, key = `${ctx.key}:${step.id}`) {
   ]
     .filter(Boolean)
     .join(' · ');
-  const inner = { ...ctx, key, unfolded: false };
+  const inner = { ...ctx, key, unfolded: false, tray: false };
+  if (!ctx.unfolded && (!running || (helper.bg && ctx.tray))) {
+    return helperRow(step, { state, stats, key, ctx, inner });
+  }
   const stop =
     running && task && ctx.stopTask
       ? btn('Stop this helper', [icon('stop'), 'Stop'], () => ctx.stopTask(task), { cls: 'ghost kb-fold' })
@@ -433,22 +490,19 @@ function stepEl(step, at, ctx) {
 
 function quietGroup(steps, all, ctx) {
   const { kinds, text } = quietSummary(steps);
-  const running = steps.some((step) => step.state === 'run');
+  const live = steps.find((step) => step.state === 'run');
+  const lead = KINDS[live ? kindOfStep(live) : kinds[0]];
   const key = `${ctx.key}:q:${steps[0].id ?? all.indexOf(steps[0])}`;
   return remember(
     h(
       'details',
-      { class: 'ck-quiet', 'data-state': running ? 'run' : 'ok', open: ctx.folds[key] ?? false },
+      { class: 'ck-quiet', 'data-state': live ? 'run' : 'ok', open: ctx.folds[key] ?? false },
       h(
         'summary',
         { class: 'ck-line' },
-        h(
-          'span',
-          { class: 'ck-stack' },
-          ...kinds.map((kind) => h('span', { class: 'ck-ico', 'data-tone': KINDS[kind].tone }, icon(KINDS[kind].icon))),
-        ),
+        h('span', { class: 'ck-ico', 'data-tone': lead.tone }, icon(lead.icon)),
         h('span', { class: 'ck-what' }, text),
-        h('span', { class: 'ck-meta' }, running ? h('span', { class: 'spinner' }) : null, `${steps.length} steps`),
+        h('span', { class: 'ck-meta' }, live ? h('span', { class: 'spinner' }) : null, `${steps.length} steps`),
         h('span', { class: 'ck-chev' }, icon('next')),
       ),
       h('div', { class: 'ck-trail ck-nest' }, ...steps.map((step) => stepEl(step, all.indexOf(step), ctx))),
@@ -460,7 +514,11 @@ function quietGroup(steps, all, ctx) {
 
 export function trail(steps, given) {
   const ctx = given?.taskOf ? given : stepCtx(given);
-  const rows = groupSteps(steps, { unfolded: ctx.unfolded }).map((part) =>
+  const shown = stepsShown(steps, ctx);
+  if (shown.length === 0) {
+    return null;
+  }
+  const rows = groupSteps(shown, { unfolded: ctx.unfolded }).map((part) =>
     part.type === 'quiet' ? quietGroup(part.steps, steps, ctx) : stepEl(part.step, steps.indexOf(part.step), ctx),
   );
   return h('div', { class: 'ck-trail' }, ...rows);

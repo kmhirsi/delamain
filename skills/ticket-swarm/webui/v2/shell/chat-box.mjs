@@ -1,6 +1,4 @@
 import {
-  EFFORT_LEVEL,
-  MODE_LOOK,
   attachOf,
   dropMention,
   filterSkills,
@@ -8,8 +6,9 @@ import {
   kTokens,
   mentionOf,
   modelOf,
+  seesLine,
   seesRows,
-  seesSummary,
+  seesShort,
   slashOf,
   taskRows,
   tokensOf,
@@ -30,6 +29,8 @@ const TOTAL_BYTES = 24 * 1024 * 1024;
 const PASTES_MAX = 6;
 const MENTIONS_MAX = 20;
 const TYPED = new Set(['slash', 'at']);
+const DIALOGS = new Set(['sees', 'preview', 'set']);
+const CONTEXT_HIGH = 0.7;
 const EFFORT_NOTES = {
   low: 'Quick answers, little thinking.',
   medium: 'The everyday setting.',
@@ -60,9 +61,6 @@ function keepChoice(view, choice) {
   }
   return true;
 }
-
-export const effortBars = (level) =>
-  h('span', { class: 'ck-bars', 'data-level': String(level), 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'));
 
 export function ringEl(share) {
   const r = 6;
@@ -164,23 +162,8 @@ export function emptyState({ view, seen, choice, model, starters = [], onStarter
       'div',
       { class: 'ck-empty-top' },
       orb({ model, role: 'agent', size: 36, act: 'resting' }),
-      h('h3', {}, `You are on ${rows[0].detail}`, h('span', {}, 'The agent answers with what this page shows.')),
+      h('h3', {}, `Ask about ${viewName(view)}`, h('span', {}, seesLine(rows))),
     ),
-    h('p', { class: 'ck-empty-cap' }, 'Sent with each message'),
-    h(
-      'ul',
-      { class: 'ck-empty-list' },
-      ...rows.map((row) =>
-        h(
-          'li',
-          { 'data-off': row.on ? null : '' },
-          tile(row.icon, row.on ? 'blue' : 'grey'),
-          h('strong', {}, row.label),
-          h('span', {}, row.on ? row.detail : row.empty ? 'nothing to send yet' : 'off'),
-        ),
-      ),
-    ),
-    starters.length ? h('p', { class: 'ck-empty-cap' }, 'Try') : null,
     starters.length
       ? h(
           'div',
@@ -214,12 +197,11 @@ export function chatBox(host) {
   const atts = h('div', { class: 'ck-atts', hidden: true });
   const input = h('textarea', { class: 'talk-input ck-input', rows: 1, 'aria-label': 'Message the agent' });
   const filePick = h('input', { type: 'file', multiple: true, hidden: true, tabindex: -1, 'aria-hidden': 'true' });
-  const hint = h('span', { class: 'ck-tools-hint' });
+  const hint = h('span', { class: 'ck-tools-hint', hidden: true }, 'It goes as soon as the first message is in');
   const go = h('button', { type: 'button', class: 'talk-send' });
   const tools = h('div', { class: 'ck-tools' });
-  const settings = h('div', { class: 'ck-set' });
-  const box = h('div', { class: 'ck-box' }, strip, atts, input, tools);
-  const el = h('div', { class: 'ck-composer' }, tray, box, settings, filePick);
+  const box = h('div', { class: 'ck-box' }, atts, input, tools);
+  const el = h('div', { class: 'ck-composer' }, tray, box, filePick);
   let pop = null;
   let opener = null;
 
@@ -258,7 +240,11 @@ export function chatBox(host) {
     draw();
     if (!TYPED.has(menu)) {
       const options = optionsIn();
-      (options.find((row) => row.getAttribute('aria-selected') === 'true') ?? options[0])?.focus();
+      (
+        options.find((row) => row.matches('[aria-selected="true"], [aria-pressed="true"]')) ??
+        options[0] ??
+        pop
+      )?.focus();
     }
   }
 
@@ -705,104 +691,123 @@ export function chatBox(host) {
           },
           () => void fromClipboard(),
         ),
-        popFoot(h('span', {}, 'Or drop anything on the chat')),
+        h('hr'),
+        optRow(
+          { lead: tile('slash', 'grey'), title: 'Use a skill', tail: h('kbd', {}, '/'), disabled: !can().skills },
+          typedTool('slash', '/'),
+        ),
+        optRow({ lead: tile('at', 'grey'), title: 'Point at a file', tail: h('kbd', {}, '@') }, typedTool('at', '@')),
+        popFoot(h('span', {}, 'Or paste or drop anything here')),
       ],
     };
   }
+
+  const backToSettings = () =>
+    btn('Back to the settings', [icon('back'), 'Back'], () => open('set', opener), { cls: 'ghost kb-fold' });
+
+  const providerRows = (provider) => [
+    popTitle(
+      icon(`provider-${provider.id}`),
+      h('span', {}, provider.name),
+      provider.ready ? null : h('span', {}, 'not set up'),
+    ),
+    provider.ready ? null : popNote(provider.why || 'This provider is not installed on this computer.'),
+    provider.models.map((model) =>
+      optRow(
+        {
+          lead: tierDot(model.tier),
+          title: model.name,
+          note: `Tier ${model.tier} · ${model.note}`,
+          disabled: !provider.ready,
+        },
+        () => {
+          close({ focus: true });
+          host.pick({ provider: provider.id, model: model.id });
+        },
+      ),
+    ),
+  ];
 
   function modelPop() {
-    const now = host.settings();
-    const providers = host.options()?.providers ?? [];
+    const now = look().provider?.id;
+    const others = (host.options()?.providers ?? []).filter((provider) => provider.id !== now);
     return {
       size: 'menu',
-      label: 'Provider and model',
+      label: 'Another provider',
       rows: [
-        ...providers.flatMap((provider, at) => [
-          at ? h('hr') : null,
-          popTitle(
-            icon(`provider-${provider.id}`),
-            h('span', {}, provider.name),
-            provider.ready ? null : h('span', {}, 'not set up'),
-          ),
-          provider.ready ? null : popNote(provider.why || 'This provider is not installed on this computer.'),
-          ...provider.models.map((model) =>
-            optRow(
-              {
-                lead: tierDot(model.tier),
-                title: model.name,
-                note: `Tier ${model.tier} · ${model.note}`,
-                selected: now.provider === provider.id && now.model === model.id,
-                disabled: !provider.ready,
-              },
-              () => {
-                close({ focus: true });
-                host.pick({ provider: provider.id, model: model.id });
-              },
-            ),
-          ),
-        ]),
-        providers.length === 0 ? popNote('Reading the providers of this computer') : null,
-        providers.length > 1
-          ? popFoot(h('span', {}, 'A change of provider starts a new chat and hands over a summary'))
-          : null,
+        ...others.flatMap(providerRows).flat(),
+        popNote('A change of provider starts a new chat and hands over a summary.'),
+        popFoot(backToSettings()),
       ],
     };
   }
 
-  function effortPop() {
-    const now = host.settings();
-    const busy = host.busy();
-    return {
-      size: 'menu',
-      label: 'Effort',
-      rows: [
-        popTitle(h('span', {}, 'Effort')),
-        ...(look().provider?.efforts ?? []).map((id) =>
-          optRow(
-            {
-              lead: h('span', { class: 'ck-ico', 'data-tone': 'text' }, effortBars(EFFORT_LEVEL[id] ?? 2)),
-              title: capital(id),
-              note: EFFORT_NOTES[id] ?? '',
-              selected: now.effort === id,
-              disabled: busy,
-            },
-            () => {
-              close({ focus: true });
-              host.pick({ effort: id });
-            },
-          ),
-        ),
-        busy ? popNote('The effort changes once this answer ends.') : null,
-      ],
-    };
+  function segment(label, rows, now, run, disabled = false) {
+    return h(
+      'div',
+      { class: 'ck-seg', role: 'group', 'aria-label': label },
+      ...rows.map(({ id, name, note }) => {
+        const made = h(
+          'button',
+          { type: 'button', class: 'ghost ck-seg-btn', 'aria-pressed': String(id === now), title: note, disabled },
+          name,
+        );
+        made.addEventListener('click', () => {
+          const at = optionsIn().indexOf(made);
+          run(id);
+          drawPop();
+          optionsIn()[at]?.focus();
+        });
+        return made;
+      }),
+    );
   }
 
-  function modePop() {
+  function setPop() {
     const now = host.settings();
     const { provider } = look();
+    const others = (host.options()?.providers ?? []).filter((entry) => entry.id !== provider?.id);
+    const context = contextLine(host.thread()?.meta);
+    const busy = host.busy();
+    const efforts = (provider?.efforts ?? []).map((id) => ({ id, name: capital(id), note: EFFORT_NOTES[id] ?? '' }));
+    const modes = (provider?.modes ?? []).map((mode) => ({ id: mode.id, name: mode.name, note: mode.hint }));
     return {
-      size: 'menu',
-      label: 'What it may do alone',
-      rows: [
-        popTitle(h('span', {}, 'What it may do alone')),
-        ...(provider?.modes ?? []).map((mode) =>
-          optRow(
-            {
-              lead: tile(MODE_LOOK[mode.id]?.icon ?? 'control', MODE_LOOK[mode.id]?.tone ?? 'grey'),
-              title: mode.name,
-              note: mode.hint,
-              selected: now.mode === mode.id,
-            },
-            () => {
-              close({ focus: true });
-              host.pick({ mode: mode.id });
-            },
-          ),
-        ),
-        provider && !provider.can.ask
-          ? popNote(`${provider.name} cannot stop to ask, so Ask first and Edits alone are off for it.`)
-          : null,
-      ],
+      size: 'set',
+      label: 'Settings of this chat',
+      rows: provider
+        ? [
+            popTitle(h('span', {}, 'Model'), h('span', {}, provider.name)),
+            segment('Model', provider.models, now.model, (model) => host.pick({ provider: provider.id, model })),
+            ...others.map((entry) =>
+              optRow(
+                {
+                  lead: h('span', { class: 'ck-ico' }, icon(`provider-${entry.id}`)),
+                  title: `Use ${entry.name}`,
+                  note: entry.ready ? 'A new chat, with a summary of this one' : 'Not set up on this computer',
+                  tail: icon('next'),
+                },
+                () => open('model', opener),
+              ),
+            ),
+            popTitle(h('span', {}, 'Effort')),
+            segment('Effort', efforts, now.effort, (effort) => host.pick({ effort }), busy),
+            busy ? popNote('The effort changes once this answer ends.') : null,
+            popTitle(h('span', {}, 'What it may do alone')),
+            segment('What it may do alone', modes, now.mode, (mode) => host.pick({ mode })),
+            popNote(provider.modes.find((mode) => mode.id === now.mode)?.hint ?? ''),
+            provider.can.ask ? null : popNote(`${provider.name} cannot stop to ask, so it has no Ask first.`),
+            h('hr'),
+            optRow(
+              {
+                lead: h('span', { class: 'ck-ico' }, ringEl(context.share)),
+                title: `Context ${pct(context.share)}`,
+                note: [costText(host.thread()?.meta?.cost), 'limits, compact'].filter(Boolean).join(' · '),
+                tail: icon('next'),
+              },
+              () => open('usage', opener),
+            ),
+          ]
+        : [popNote('Reading the providers of this computer')],
     };
   }
 
@@ -839,6 +844,7 @@ export function chatBox(host) {
           ),
         ),
         popFoot(
+          backToSettings(),
           btn(
             'Sum up the chat to free context',
             [icon('fold'), 'Compact'],
@@ -866,19 +872,18 @@ export function chatBox(host) {
   }
 
   const POPS = {
+    set: setPop,
     sees: seesPop,
     preview: previewPop,
     slash: slashPop,
     at: atPop,
     attach: attachPop,
     model: modelPop,
-    effort: effortPop,
-    mode: modePop,
     usage: usagePop,
   };
 
   function optionsIn() {
-    return pop ? [...pop.querySelectorAll('.ck-opt:not(:disabled):not([aria-disabled="true"])')] : [];
+    return pop ? [...pop.querySelectorAll(':is(.ck-opt, .ck-seg-btn):not(:disabled, [aria-disabled="true"])')] : [];
   }
 
   function mark() {
@@ -901,7 +906,8 @@ export function chatBox(host) {
       'div',
       {
         class: 'ck-pop',
-        role: state.menu === 'sees' || state.menu === 'preview' ? 'dialog' : 'listbox',
+        tabindex: -1,
+        role: DIALOGS.has(state.menu) ? 'dialog' : 'listbox',
         'aria-label': made.label,
         'data-size': made.size ?? null,
         'data-menu': state.menu,
@@ -1050,40 +1056,30 @@ export function chatBox(host) {
     opener = null;
     input.focus({ preventScroll: true });
   };
-  const attachTool = tool('Attach a picture or a file', 'plus', 'attach', toggle('attach'));
-  const slashTool = tool('Use a skill', 'slash', 'slash', typedTool('slash', '/'));
-  const atTool = tool('Point at a file', 'at', 'at', typedTool('at', '@'));
-  tools.append(attachTool, slashTool, atTool, hint, go);
+  const attachTool = tool('Attach, use a skill or point at a file', 'plus', 'attach', toggle('attach'));
 
   const pickBtn = (menu) => {
     const made = h('button', {
       type: 'button',
       class: 'ghost ck-pick',
       'data-menu-of': menu,
-      'aria-haspopup': 'listbox',
+      'aria-haspopup': 'dialog',
     });
     made.addEventListener('click', toggle(menu));
     return made;
   };
-  const modelBtn = pickBtn('model');
-  const effortBtn = pickBtn('effort');
-  const modeBtn = pickBtn('mode');
   const usageBtn = pickBtn('usage');
-  settings.append(modelBtn, effortBtn, modeBtn, h('span', { class: 'ck-set-end' }, usageBtn));
+  const setBtn = pickBtn('set');
+  tools.append(attachTool, strip, h('span', { class: 'ck-gap' }), hint, usageBtn, setBtn, go);
 
   function drawStrip() {
     const rows = rowsNow();
-    const sum = seesSummary(view(), rows);
     const total = rows.reduce((n, row) => n + (row.on ? row.tokens : 0), 0);
+    const title = rows[0].detail;
     strip.setAttribute('aria-expanded', String(state.menu === 'sees' || state.menu === 'preview'));
-    strip.title = 'What goes to the agent with each message from this page. Click to choose.';
-    strip.replaceChildren(
-      icon('eye'),
-      h('b', {}, 'Sees'),
-      h('strong', {}, sum.title),
-      h('span', { class: 'ck-sees-bits' }, ...sum.bits.map((bit) => h('span', {}, icon(bit.icon), bit.text))),
-      h('span', { class: 'ck-sees-size' }, kTokens(total), icon('next')),
-    );
+    strip.setAttribute('aria-label', `The agent sees ${title}`);
+    strip.title = `The agent sees ${title}, about ${kTokens(total)} tokens a message. Click to choose.`;
+    strip.replaceChildren(icon('eye'), h('span', {}, `Sees ${seesShort(rows)}`));
   }
 
   let trayKey = '';
@@ -1106,8 +1102,7 @@ export function chatBox(host) {
     const done = todos.length - left.length;
     const shells = rows.filter((row) => !row.helper).length;
     const helpers = rows.length - shells;
-    const prog = h('i');
-    prog.style.setProperty('--used', pct(todos.length ? done / todos.length : 0));
+    const step = todos.find((todo) => todo.state === 'run') ?? left[0];
     const task = (row) => meta.tasks.find((entry) => entry.id === row.id);
     const made = h(
       'details',
@@ -1115,30 +1110,23 @@ export function chatBox(host) {
       h(
         'summary',
         {},
-        tile('layers', 'grey'),
         h(
           'span',
           { class: 'ck-tray-sum' },
-          showTodos ? h('span', {}, icon('todo'), `Step ${Math.min(done + 1, todos.length)} of ${todos.length}`) : null,
+          showTodos
+            ? h(
+                'span',
+                { class: 'ck-tray-step' },
+                icon('todo'),
+                `Step ${Math.min(done + 1, todos.length)} of ${todos.length}`,
+                step ? h('span', { class: 'ck-now' }, step.text) : null,
+              )
+            : null,
           shells ? h('span', {}, h('i', { 'data-live': '' }), `${plural(shells, 'command')} running`) : null,
           helpers ? h('span', {}, h('i', { 'data-live': '' }), plural(helpers, 'helper')) : null,
         ),
         h('span', { class: 'ck-chev' }, icon('next')),
       ),
-      showTodos
-        ? h(
-            'div',
-            { class: 'ck-tray-row' },
-            tile('todo', 'purple'),
-            h(
-              'span',
-              { class: 'ck-tray-text' },
-              h('strong', {}, (todos.find((todo) => todo.state === 'run') ?? left[0] ?? todos.at(-1)).text),
-              h('span', {}, `${done} of ${plural(todos.length, 'step')} done`),
-            ),
-            h('span', { class: 'ck-prog' }, prog),
-          )
-        : null,
       showTodos ? todoList(todos) : null,
       ...rows.map((row) =>
         h(
@@ -1179,45 +1167,27 @@ export function chatBox(host) {
     setKey = key;
     const mode = provider?.modes.find((entry) => entry.id === now.mode);
     const name = model?.name ?? capital(String(now.model ?? 'model'));
-    modelBtn.setAttribute('aria-label', `Provider and model: ${provider?.name ?? 'Claude Code'}, ${name}`);
-    modelBtn.title = 'Provider and model';
-    modelBtn.replaceChildren(
-      icon(`provider-${provider?.id ?? now.provider ?? 'claude'}`),
-      tierDot(model?.tier),
+    const effort = capital(now.effort ?? 'medium');
+    const alone = mode?.name ?? String(now.mode ?? '');
+    const free = Boolean(mode?.free);
+    setBtn.setAttribute(
+      'aria-label',
+      `Settings of this chat: ${provider?.name ?? 'Claude Code'}, ${name}, effort ${effort}, ${alone}`,
+    );
+    setBtn.title = 'Model, effort and what it may do alone';
+    setBtn.replaceChildren(
       h('span', { class: 'ck-pick-text', 'data-keep': '' }, name),
+      h('span', { class: 'ck-pick-text' }, effort),
+      h('span', { class: 'ck-pick-text', 'data-keep': free ? '' : null, 'data-tone': free ? 'amber' : null }, alone),
       down(),
     );
-    effortBtn.setAttribute('aria-label', `Effort: ${capital(now.effort ?? 'medium')}`);
-    effortBtn.title = 'Effort: how long it thinks';
-    effortBtn.replaceChildren(
-      effortBars(EFFORT_LEVEL[now.effort] ?? 2),
-      h('span', { class: 'ck-pick-text' }, capital(now.effort ?? 'medium')),
-      down(),
-    );
-    modeBtn.setAttribute('aria-label', `What it may do alone: ${mode?.name ?? now.mode}`);
-    modeBtn.title = mode?.hint ?? 'What it may do alone';
-    modeBtn.dataset.tone = MODE_LOOK[now.mode]?.tone ?? 'grey';
-    modeBtn.replaceChildren(
-      icon(MODE_LOOK[now.mode]?.icon ?? 'control'),
-      h('span', { class: 'ck-pick-text' }, mode?.name ?? String(now.mode ?? '')),
-      down(),
-    );
+    usageBtn.hidden = context.share < CONTEXT_HIGH;
     usageBtn.setAttribute('aria-label', `Context ${pct(context.share)}${cost ? `, ${cost} so far` : ''}`);
     usageBtn.title = `${context.title}\nClick for the usage of this chat.`;
-    usageBtn.dataset.tone = context.share >= 0.9 ? 'red' : context.share >= 0.7 ? 'amber' : 'grey';
-    usageBtn.replaceChildren(
-      ringEl(context.share),
-      h('span', {}, pct(context.share)),
-      ...(cost ? [h('span', { class: 'ck-pick-text' }, `· ${cost}`)] : []),
-    );
-    for (const [menu, made] of [
-      ['model', modelBtn],
-      ['effort', effortBtn],
-      ['mode', modeBtn],
-      ['usage', usageBtn],
-    ]) {
-      made.setAttribute('aria-expanded', String(state.menu === menu));
-    }
+    usageBtn.dataset.tone = context.share >= 0.9 ? 'red' : 'amber';
+    usageBtn.replaceChildren(ringEl(context.share), h('span', {}, pct(context.share)));
+    setBtn.setAttribute('aria-expanded', String(['set', 'model'].includes(state.menu)));
+    usageBtn.setAttribute('aria-expanded', String(state.menu === 'usage'));
   }
 
   function drawSend() {
@@ -1232,27 +1202,17 @@ export function chatBox(host) {
       go.dataset.shows = String(stop);
       go.replaceChildren(icon(stop ? 'stop' : 'send'));
     }
-    hint.textContent = state.queued
-      ? 'It goes as soon as the first message is in'
-      : busy
-        ? steer
-          ? 'Type to steer it while it works'
-          : 'Working. Esc stops it.'
-        : 'Paste or drop pictures and files';
+    hint.hidden = !state.queued;
     input.placeholder = draft.skill
       ? 'Say what the skill should look at'
       : busy
         ? steer
           ? 'Steer it, or wait'
           : 'Working. Esc stops it.'
-        : `Ask the agent about ${viewName(view())}`;
-    for (const [menu, made] of [
-      ['attach', attachTool],
-      ['slash', slashTool],
-      ['at', atTool],
-    ]) {
-      made.setAttribute('aria-expanded', String(state.menu === menu));
-    }
+        : can().skills
+          ? 'Ask, or type / for skills and @ for files'
+          : 'Ask, or type @ for files';
+    attachTool.setAttribute('aria-expanded', String(state.menu === 'attach'));
   }
 
   function draw(now = Date.now()) {
