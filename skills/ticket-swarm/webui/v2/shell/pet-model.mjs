@@ -133,6 +133,13 @@ export function planLine(rows) {
   };
 }
 
+const USAGE_SHOWN = 0.02;
+
+export function usageShare(context, plan) {
+  const top = Math.max(context?.share ?? 0, plan?.share ?? 0);
+  return top >= USAGE_SHOWN ? top : null;
+}
+
 export function costText(cost) {
   const v = Number(cost) || 0;
   if (v <= 0) {

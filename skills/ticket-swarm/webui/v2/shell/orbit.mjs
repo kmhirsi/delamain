@@ -19,8 +19,10 @@ import {
   foldAt,
   familiesOf,
   lapAt,
+  memberHalo,
   orbitAngles,
   orbitPlan,
+  orbitRails,
   orbitSpot,
   peekAt,
   tailOf,
@@ -105,13 +107,11 @@ function saveWindows() {
   );
 }
 
-const badgeOf = () => h('span', { class: 'orbit-badge', hidden: true });
-
 function orbButton(key, onTap) {
-  const disc = h('span', { class: 'orbit-disc' });
-  const el = h('button', { type: 'button', class: 'orbit-orb', 'data-key': String(key) }, disc, badgeOf());
+  const face = h('span', { class: 'orbit-face' });
+  const el = h('button', { type: 'button', class: 'orbit-orb', 'data-key': String(key) }, face);
   el.addEventListener('click', onTap);
-  return { el, disc };
+  return { el, face };
 }
 
 const atRest = () => ({ da: 0, va: 0, dr: 0, vr: 0, at: null });
@@ -148,11 +148,19 @@ function crewTurn(parent) {
 function memberOf(parent) {
   const button = orbButton(parent, () => toggleWindow(parent));
   const label = h('span', { class: 'orbit-label' });
-  const el = h('div', { class: 'orbit-member', 'data-key': String(parent) }, button.el, label);
+  const rail = s('circle', { class: 'orbit-track', cx: 0, cy: 0, r: ORBIT.crew });
+  const el = h(
+    'div',
+    { class: 'orbit-member', 'data-key': String(parent) },
+    s('svg', { class: 'orbit-crew-ring', 'aria-hidden': 'true' }, rail),
+    button.el,
+    label,
+  );
   const part = {
     el,
     button,
     label,
+    rail,
     face: '',
     title: undefined,
     minis: new Map(),
@@ -182,14 +190,14 @@ function updateMini(mini, agent) {
   const label = `${agent.role} on #${agent.ticket}${agent.amber ? `: ${STATE_WORDS[agent.state]}` : ''}`;
   mini.el.setAttribute('aria-label', label);
   mini.el.title = label;
-  mini.el.toggleAttribute('data-amber', Boolean(agent.amber));
   const face = JSON.stringify([agent.model, agent.role]);
   if (mini.face !== face) {
     mini.face = face;
-    mini.orb = orb({ model: agent.model, role: agent.role, size: 14, bare: true, id: placeOf(agent) });
+    mini.orb = orb({ model: agent.model, role: agent.role, size: ORBIT.mini, floats: true, id: placeOf(agent) });
     mini.el.replaceChildren(mini.orb);
   }
-  setOrb(mini.orb, agentLook({ tool: agent.tool, lockWait: agent.lockWait }));
+  const look = agentLook({ tool: agent.tool, lockWait: agent.lockWait });
+  setOrb(mini.orb, { ...look, halo: agent.amber ? 'stuck' : null });
 }
 
 function updateCrew(part, f) {
@@ -213,6 +221,7 @@ function updateCrew(part, f) {
   if (part.crew.join() !== ids.join()) {
     part.crew = ids;
     part.moved = true;
+    part.rail.setAttribute('r', String(crewRadius(ids.length)));
     part.el.style.setProperty('--crew-r', `${crewRadius(ids.length)}px`);
   }
   turnCrew(f.parent);
@@ -227,13 +236,19 @@ function updateFamily(part, f) {
   const face = JSON.stringify([f.state, f.model, models]);
   if (part.face !== face) {
     part.face = face;
-    part.orb = orchOrb(f, { models, size: 26, bare: true });
-    part.button.disc.replaceChildren(part.orb);
+    part.orb = orchOrb(f, { models, size: ORBIT.orb, floats: true });
+    part.button.face.replaceChildren(part.orb);
   }
-  setOrb(part.orb, { act: orchAct({ ...f, question: f.asks.length > 0 }) });
+  const open = state.windows.has(f.parent);
+  setOrb(part.orb, {
+    act: orchAct({ ...f, question: f.asks.length > 0 }),
+    halo: memberHalo(f, { asks: pending(f).length, open }),
+  });
+  part.button.el.toggleAttribute('data-open', open);
   if (part.title !== f.title) {
     part.title = f.title;
-    part.label.replaceChildren(h('b', {}, `#${f.parent}`), f.title ? ` ${f.title}` : '');
+    const title = f.title ? h('span', { class: 'orbit-title' }, ` ${f.title}`) : '';
+    part.label.replaceChildren(h('b', {}, `#${f.parent}`), title);
   }
   updateCrew(part, f);
 }
@@ -250,14 +265,7 @@ function drawRing() {
   for (const f of state.families) {
     const part = parts.get(f.parent) ?? memberOf(f.parent);
     updateFamily(part, f);
-    const el = part.el;
-    const badge = el.querySelector('.orbit-badge');
-    if (badge) {
-      badge.hidden = pending(f).length === 0;
-    }
-    el.toggleAttribute('data-amber', Boolean(f.amber));
-    el.toggleAttribute('data-crew', f.crew.length > 0);
-    part.button.el.toggleAttribute('data-open', state.windows.has(f.parent));
+    part.el.toggleAttribute('data-crew', f.crew.length > 0);
   }
   placeRing();
 }
@@ -285,7 +293,7 @@ function drawTracks(list) {
     return;
   }
   tracks.dataset.stamp = stamp;
-  tracks.replaceChildren(...list.map((t) => s('circle', { class: 'orbit-track', cx: t.x, cy: t.y, r: t.r })));
+  tracks.replaceChildren(...list.map((d) => s('path', { class: 'orbit-track', d })));
 }
 
 function placeRing() {
@@ -299,15 +307,15 @@ function placeRing() {
       state.spots.set(key, { x: state.pet.x + 12, y: state.pet.y + 12 });
     }
   }
+  bob();
+  wake();
   if (!on) {
     state.plan = null;
     drawTracks([]);
     return;
   }
-  drawTracks(planOf().rings.map(({ r, c }) => ({ r, x: c.x, y: c.y })));
-  bob();
+  drawTracks(orbitRails(planOf().rings));
   moveRing();
-  wake();
 }
 
 function planOf() {
@@ -350,10 +358,10 @@ let floater = null;
 
 function bob() {
   if (!floater?.isConnected) {
-    floater = document.querySelector('.pet-orb .pet-disc');
+    floater = document.querySelector('.pet-orb .pet-float');
   }
   const lift = calm.matches || !floater ? 0 : Number.parseFloat(getComputedStyle(floater).translate.split(' ')[1]) || 0;
-  ring.style.setProperty('--orbit-lift', `${lift.toFixed(2)}px`);
+  root.style.setProperty('--orbit-lift', `${lift.toFixed(2)}px`);
 }
 
 const ringHeld = () => state.windows.size > 0 || Boolean(state.peek) || ring.matches(':hover, :focus-within');
@@ -361,17 +369,10 @@ const ringHeld = () => state.windows.size > 0 || Boolean(state.peek) || ring.mat
 const crewHeld = (parent, el) =>
   el.matches(':hover, :focus-within') || (state.peek?.kind === 'crew' && state.peek.parent === parent);
 
-function tick(now) {
-  const dt = Math.min((now - state.last) / 1000, 0.1);
-  state.last = now;
-  state.frame = 0;
-  if (!ringOn() || state.folded || orbs.size === 0 || calm.matches) {
-    return;
-  }
+function turn(dt) {
   if (!ringHeld()) {
     state.swing += dt;
   }
-  bob();
   moveRing(dt);
   for (const [key, el] of orbs) {
     if (!crewHeld(key, el)) {
@@ -379,11 +380,24 @@ function tick(now) {
     }
     turnCrew(key, dt);
   }
+}
+
+function tick(now) {
+  const dt = Math.min((now - state.last) / 1000, 0.1);
+  state.last = now;
+  state.frame = 0;
+  if (!ringOn() || orbs.size === 0 || calm.matches) {
+    return;
+  }
+  bob();
+  if (!state.folded) {
+    turn(dt);
+  }
   state.frame = requestAnimationFrame(tick);
 }
 
 function wake() {
-  if (state.frame || calm.matches || state.folded || !ringOn() || orbs.size === 0) {
+  if (state.frame || calm.matches || !ringOn() || orbs.size === 0) {
     return;
   }
   state.last = performance.now();

@@ -1,5 +1,5 @@
 import { drawBranchButton, drawBranchMenu, drawBranchNote } from '../../shell/branch-menu.mjs';
-import { ICONS, LOGOS, h, icon } from '../../shell/dom.mjs';
+import { ICONS, LOGOS, h, icon, s } from '../../shell/dom.mjs';
 import { LANGUAGES, logoOf } from '../codebase/codebase-language.mjs';
 import { LANGUAGE_LOGOS, PLATFORM_LOGOS, logoFile } from '../home/home-logos.mjs';
 import { STATES, humanCoin, orb, pips, stateMark, stepMark, tierBadge, tierName } from '../../shell/marks.mjs';
@@ -15,7 +15,7 @@ import { providerTag } from '../../shell/provider-mark.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { repoMenu } from '../../shell/repo-menu.mjs';
 import { shift } from '../../shell/drag.mjs';
-import { crewSpots } from '../../shell/orbit-model.mjs';
+import { ORBIT, crewSpots } from '../../shell/orbit-model.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { uiContext } from './ui-context.mjs';
 import { parseHash } from '../../shell/router.mjs';
@@ -670,23 +670,17 @@ const CREW = [
   { role: 'reviewer', model: 'opus', ticket: 316, amber: true },
 ];
 
-function orbitMember(key, label, face, { badge = false, minis = [] } = {}) {
+function orbitMember(key, label, face, minis) {
   const spots = crewSpots(minis.length);
+  const rail = s('circle', { class: 'orbit-track', cx: 0, cy: 0, r: ORBIT.crew });
   return h(
     'div',
-    { class: 'orbit-member ui-orbit-member' },
-    h(
-      'button',
-      { type: 'button', class: 'orbit-orb', 'aria-label': label },
-      h('span', { class: 'orbit-disc' }, face),
-      h('span', { class: 'orbit-badge', hidden: !badge }),
-    ),
-    ...minis.map((agent, i) => {
-      const el = h(
-        'button',
-        { type: 'button', class: 'orbit-mini', 'data-amber': agent.amber ? '' : null, 'aria-label': agent.role },
-        orb({ model: agent.model, role: agent.role, size: 14, bare: true }),
-      );
+    { class: 'orbit-member ui-orbit-member', 'data-crew': '' },
+    s('svg', { class: 'orbit-crew-ring', 'aria-hidden': 'true' }, rail),
+    h('button', { type: 'button', class: 'orbit-orb', 'aria-label': label }, h('span', { class: 'orbit-face' }, face)),
+    ...minis.map(({ model, role, amber }, i) => {
+      const dots = orb({ model, role, size: ORBIT.mini, floats: true, halo: amber ? 'stuck' : null });
+      const el = h('button', { type: 'button', class: 'orbit-mini', 'aria-label': role }, dots);
       shift(el, spots[i]);
       return el;
     }),
@@ -698,8 +692,8 @@ function orbitPictures() {
   const orchestrator = orbitMember(
     '#312',
     'Orchestrator #312',
-    orb({ model: 'opus', role: 'orchestrator', size: 26, act: 'idle' }),
-    { badge: true, minis: CREW },
+    orb({ model: 'opus', role: 'orchestrator', size: ORBIT.orb, act: 'idle', floats: true, halo: 'call' }),
+    CREW,
   );
   const ask = h(
     'div',
@@ -1302,7 +1296,7 @@ const ORB_SIZES = [
   [28, 'An agent row (Agents); listening in the answer box (Plan)'],
   [32, 'The running round (Inspector); a fact lookup (Plan); the head of the agent inspector'],
   [40, 'A cell of the hive bar; the orchestrator of a lane'],
-  [60, 'The assistant, in its disc in the corner of every view'],
+  [64, 'The assistant, floating in the corner of every view'],
   [96, 'The session while Claude writes the next round (Plan); the Retro card (Insights)'],
 ];
 const GATE_MODES = [
@@ -1386,7 +1380,27 @@ function orbsSection() {
       tile({
         show: orb({ model: 'tier2', role: 'coder', size: 40, act: 'waiting', bare: true }),
         name: 'Bare',
-        text: 'In the orbit of the assistant nothing circles an orb: it waits, smaller and dim, with no beads.',
+        text: 'In a tight row nothing circles an orb: it waits, smaller and dim, with no beads.',
+      }),
+      tile({
+        show: orb({ model: 'tier3', role: 'orchestrator', size: 40, act: 'idle', halo: 'call' }),
+        name: 'It needs you',
+        text: 'A ring of amber dots with a light that goes round: a question waits for the owner.',
+      }),
+      tile({
+        show: orb({ model: 'tier3', role: 'orchestrator', size: 40, act: 'idle', halo: 'open' }),
+        name: 'Open',
+        text: 'A ring of blue dots: its chat is open. Amber and still: a ticket of its crew is stuck. Red: it ended with no result.',
+      }),
+      tile({
+        show: orb({ model: 'tier2', role: 'agent', size: 64, act: 'resting', gauge: 0.42, id: 'delamain' }),
+        name: 'Usage',
+        text: 'The dots fill clockwise with the context or the plan in use, whichever is nearer its limit: blue, amber from 70%, red from 90%. Nothing is drawn at zero.',
+      }),
+      tile({
+        show: orb({ model: 'tier2', role: 'coder', size: 40, floats: true }),
+        name: 'Floating',
+        text: 'Over the page an orb has no disc: a soft veil of the page colour keeps the lines under it from cutting through.',
       }),
       tile({
         show: orb({ model: 'tier2', role: 'orchestrator', size: 40, still: true }),
@@ -1427,6 +1441,7 @@ function orbsSection() {
       'Below 20 px the dots do not read. A small orb gets more ink.',
       'The runner is no model, so its orb has no tier: it is the plain ball, in blue.',
       'One loop paints every orb, and stops while the tab is hidden.',
+      'Nothing wraps an orb: no disc, no border. What an orb must say beyond its act, it says with a ring of dots that its own canvas draws.',
     ),
   );
 }

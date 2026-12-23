@@ -31,6 +31,10 @@
   position: fixed;
   inset: 0;
   z-index: 1;
+}
+
+.orbit-ring,
+.orbit-fold {
   translate: 0 var(--orbit-lift, 0);
   will-change: translate;
 }
@@ -45,11 +49,11 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: 50%;
-  background: var(--raised);
+  background: var(--orb-veil);
   color: var(--muted);
-  font-size: var(--text-small);
+  font: 500 var(--text-label) var(--mono);
   line-height: 1;
   pointer-events: auto;
   cursor: pointer;
@@ -65,7 +69,6 @@
 }
 
 .orbit-fold[data-amber] {
-  border-color: var(--amber);
   color: var(--amber);
 }
 
@@ -80,18 +83,24 @@
 
 .orbit-track {
   fill: none;
-  stroke: color-mix(in srgb, var(--muted) 55%, transparent);
-  stroke-dasharray: 3 6;
+  stroke: color-mix(in srgb, var(--muted) 50%, transparent);
+  stroke-width: 1.25;
+  stroke-dasharray: 0.1 6;
   stroke-linecap: round;
 }
 
-.orbit-member[data-crew]::before {
-  content: '';
+.orbit-crew-ring {
   position: absolute;
-  inset: calc(20px - var(--crew-r, 36px));
-  border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent);
-  border-radius: 50%;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  overflow: visible;
   pointer-events: none;
+}
+
+.orbit-member:not([data-crew]) .orbit-crew-ring {
+  display: none;
 }
 
 .orbit-member {
@@ -140,46 +149,17 @@
   height: 100%;
 }
 
-.orbit-disc {
+.orbit-face {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--raised);
-  box-shadow: var(--shadow-float);
   transition: scale 0.2s cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 
-.orbit-orb:hover .orbit-disc,
-.orbit-orb:focus-visible .orbit-disc {
+.orbit-orb:hover .orbit-face,
+.orbit-orb:focus-visible .orbit-face {
   scale: 1.08;
-}
-
-.orbit-orb[data-open] .orbit-disc {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 var(--bar) color-mix(in srgb, var(--blue) 35%, transparent);
-}
-
-.orbit-member[data-amber] .orbit-disc {
-  border-color: var(--amber);
-}
-
-.orbit-badge {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--panel);
-  border-radius: 50%;
-  background: var(--amber);
-  animation: pet-pulse 1.8s ease-in-out infinite;
-}
-
-.orbit-badge[hidden] {
-  display: none;
 }
 
 .orbit-mini {
@@ -191,9 +171,7 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--line);
   border-radius: 50%;
-  background: var(--panel);
   transition: scale 0.2s cubic-bezier(0.22, 1.25, 0.36, 1);
 }
 
@@ -202,21 +180,15 @@
   scale: 1.2;
 }
 
-.orbit-mini[data-amber] {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 var(--bar) color-mix(in srgb, var(--amber) 30%, transparent);
-}
-
 .orbit-label {
   position: absolute;
-  top: 46px;
+  top: 42px;
   left: 50%;
   max-width: 9rem;
   overflow: hidden;
-  padding: 1px var(--space-2);
-  border: 1px solid var(--line-soft);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  background: color-mix(in srgb, var(--canvas) 82%, transparent);
   color: var(--muted);
   font-size: var(--text-label);
   white-space: nowrap;
@@ -226,7 +198,16 @@
 }
 
 .orbit-member[data-crew] .orbit-label {
-  top: calc(34px + var(--crew-r, 36px));
+  top: calc(32px + var(--crew-r, 36px));
+}
+
+.orbit-title {
+  display: none;
+}
+
+.orbit-member:is(:hover, :focus-within) .orbit-title,
+.orbit-orb[data-open] ~ .orbit-label .orbit-title {
+  display: inline;
 }
 
 .orbit-label b {
@@ -410,8 +391,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .orbit-member,
-  .orbit-disc,
-  .orbit-badge {
+  .orbit-face,
+  .orbit-mini {
     transition: none;
     animation: none;
   }
