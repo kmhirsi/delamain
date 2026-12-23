@@ -4,7 +4,8 @@ export const ORBIT = { r: 130, ring: 100, arc: 100, span: 200, orb: 40, crew: 36
 export const WINDOW = { w: 410, h: 610 };
 export const PEEK_W = 260;
 
-const PET = 64;
+export const PET = 64;
+export const PET_LIFT = 5;
 const TOP = 48;
 const EDGE = 8;
 const FOOT = 32;

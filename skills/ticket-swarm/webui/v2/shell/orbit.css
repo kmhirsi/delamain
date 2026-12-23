@@ -78,6 +78,7 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  opacity: var(--born, 1);
   pointer-events: none;
 }
 
@@ -109,28 +110,9 @@
   left: 0;
   width: 40px;
   height: 40px;
+  opacity: var(--born, 1);
   translate: var(--at-x) var(--at-y);
-  will-change: translate;
-  animation: orbit-in 0.45s cubic-bezier(0.22, 1.25, 0.36, 1) both;
-}
-
-.orbit-member:nth-child(2) {
-  animation-delay: 40ms;
-}
-
-.orbit-member:nth-child(3) {
-  animation-delay: 80ms;
-}
-
-.orbit-member:nth-child(n + 4) {
-  animation-delay: 120ms;
-}
-
-@keyframes orbit-in {
-  from {
-    opacity: 0;
-    scale: 0.4;
-  }
+  will-change: translate, opacity;
 }
 
 .orbit-orb,
@@ -147,6 +129,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  scale: calc(0.4 + 0.6 * var(--born, 1));
 }
 
 .orbit-face {
@@ -154,7 +137,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  transition: scale 0.2s cubic-bezier(0.22, 1.25, 0.36, 1);
+  transition: scale var(--move-base) var(--ease-spring);
 }
 
 .orbit-orb:hover .orbit-face,
@@ -172,7 +155,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  transition: scale 0.2s cubic-bezier(0.22, 1.25, 0.36, 1);
+  transition: scale var(--move-base) var(--ease-spring);
 }
 
 .orbit-mini:hover,
@@ -390,11 +373,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orbit-member,
   .orbit-face,
   .orbit-mini {
     transition: none;
-    animation: none;
   }
 }
 

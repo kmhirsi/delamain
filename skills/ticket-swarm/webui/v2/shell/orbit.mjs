@@ -1,13 +1,15 @@
 import { h, icon, s } from './dom.mjs';
 import { draggable, place, resized, shift } from './drag.mjs';
 import { orb } from './marks.mjs';
-import { nearest, settle } from './motion.mjs';
+import { EASE, FOLLOW, LEAVE, MOVE, approach, nearest, settle, swayAt } from './motion.mjs';
 import { agentLook, orchAct } from './orb-act.mjs';
 import { setOrb } from './orb-loop.mjs';
 import { money, orchOrb, STATUS } from './orch-cell.mjs';
 import {
   ORBIT,
   PEEK_W,
+  PET,
+  PET_LIFT,
   STATE_WORDS,
   WINDOW,
   chatRoute,
@@ -36,7 +38,8 @@ import { orchPanel, orchStatus } from '../views/inspector/orch-tab.mjs';
 
 const KEY = 'webui.pet.';
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
-const SPRING = 'cubic-bezier(0.22, 1.25, 0.36, 1)';
+const STAGGER_S = 0.03;
+const CENTRE = { a: 0, r: 0 };
 
 function read(name, fallback, store = localStorage) {
   try {
@@ -73,9 +76,11 @@ const state = {
   swing: 0,
   laps: new Map(),
   plan: null,
-  last: 0,
+  last: null,
   frame: 0,
   folded: read('folded', false),
+  open: false,
+  rails: { k: 0, v: 0, to: 0, wait: 0, drawn: '' },
 };
 
 const tracks = s('svg', { class: 'orbit-tracks', 'aria-hidden': 'true' });
@@ -115,6 +120,28 @@ function orbButton(key, onTap) {
 }
 
 const atRest = () => ({ da: 0, va: 0, dr: 0, vr: 0, at: null });
+const unborn = () => ({ k: 0, v: 0, to: 0, wait: 0, drawn: '' });
+
+function age(life, to, dt) {
+  life.to = to;
+  if (calm.matches) {
+    Object.assign(life, { k: to, v: 0, wait: 0 });
+  } else if (to > 0 && life.wait > 0) {
+    life.wait = Math.max(0, life.wait - dt);
+  } else {
+    life.wait = 0;
+    [life.k, life.v] = approach(life.k, life.v, to, dt, to > 0 ? FOLLOW : LEAVE);
+  }
+  return life.k;
+}
+
+function present(el, life) {
+  const k = life.k.toFixed(3);
+  if (life.drawn !== k) {
+    life.drawn = k;
+    el.style.setProperty('--born', k);
+  }
+}
 
 function ease(body, to, moved, dt) {
   if (calm.matches || !body.at) {
@@ -167,7 +194,9 @@ function memberOf(parent) {
     crew: [],
     moved: false,
     body: atRest(),
+    life: unborn(),
   };
+  present(el, part.life);
   parts.set(parent, part);
   orbs.set(parent, el);
   ring.append(el);
@@ -296,26 +325,41 @@ function drawTracks(list) {
   tracks.replaceChildren(...list.map((d) => s('path', { class: 'orbit-track', d })));
 }
 
+const ringOpen = () => ringOn() && orbs.size > 0 && !state.folded;
+
+function stagger() {
+  let n = 0;
+  for (const key of orbs.keys()) {
+    const { life } = parts.get(key);
+    if (life.k === 0) {
+      life.wait = n * STAGGER_S;
+      n += 1;
+    }
+  }
+}
+
 function placeRing() {
   const some = ringOn() && orbs.size > 0;
-  const on = some && !state.folded;
+  const open = some && !state.folded;
   drawFold(some);
-  ring.hidden = !on;
+  if (open && !state.open) {
+    stagger();
+  }
+  state.open = open;
   state.spots.clear();
-  if (some && !on) {
+  if (some && !open) {
     for (const key of orbs.keys()) {
       state.spots.set(key, { x: state.pet.x + 12, y: state.pet.y + 12 });
     }
   }
   bob();
-  wake();
-  if (!on) {
+  if (open) {
+    drawTracks(orbitRails(planOf().rings));
+  } else {
     state.plan = null;
-    drawTracks([]);
-    return;
   }
-  drawTracks(orbitRails(planOf().rings));
   moveRing();
+  wake();
 }
 
 function planOf() {
@@ -327,15 +371,47 @@ function planOf() {
   return state.plan;
 }
 
-function moveRing(dt = 0) {
+function slotsNow() {
+  if (!ringOpen()) {
+    return { to: null, moved: false };
+  }
   const plan = planOf();
-  const { rings, screen, moved } = plan;
+  const { moved } = plan;
   plan.moved = false;
-  const to = orbitAngles(rings, calm.matches ? 0 : state.swing);
+  return { to: orbitAngles(plan.rings, calm.matches ? 0 : state.swing), moved };
+}
+
+function spotOf(body, slot, moved, dt) {
+  if (slot) {
+    return ease(body, slot, moved, dt);
+  }
+  return body.at ? ease(body, body.at, false, dt) : CENTRE;
+}
+
+function moveRing(dt = 0) {
+  if (!state.pet) {
+    return;
+  }
+  const screen = viewport();
+  const c = { x: state.pet.x + PET / 2, y: state.pet.y + PET / 2 };
+  const { to, moved } = slotsNow();
+  let seen = Boolean(to);
   for (const [i, key] of [...orbs.keys()].entries()) {
     const part = parts.get(key);
-    state.spots.set(key, orbitSpot(rings[0].c, to[i], screen));
-    shift(part.el, orbitSpot(rings[0].c, ease(part.body, to[i], moved, dt), screen));
+    const at = spotOf(part.body, to?.[i], moved, dt);
+    const k = age(part.life, to ? 1 : 0, dt);
+    if (to) {
+      state.spots.set(key, orbitSpot(c, to[i], screen));
+    }
+    shift(part.el, orbitSpot(c, { a: at.a, r: at.r * k }, screen));
+    present(part.el, part.life);
+    seen ||= k > 0;
+  }
+  age(state.rails, to ? 1 : 0, dt);
+  present(tracks, state.rails);
+  ring.hidden = !seen;
+  if (!seen) {
+    drawTracks([]);
   }
 }
 
@@ -354,14 +430,28 @@ function turnCrew(parent, dt = 0) {
   }
 }
 
-let floater = null;
+const float = { el: null, clock: null, period: 0, drawn: '' };
+
+function floatClock() {
+  if (!float.el?.isConnected) {
+    Object.assign(float, { el: document.querySelector('.pet-orb .pet-float'), clock: null });
+  }
+  if (float.el && (!float.clock || float.clock.playState === 'idle')) {
+    float.clock = float.el.getAnimations()[0] ?? null;
+    float.period = Number(float.clock?.effect.getComputedTiming().duration) || 0;
+  }
+  return float.period > 0 ? float.clock : null;
+}
 
 function bob() {
-  if (!floater?.isConnected) {
-    floater = document.querySelector('.pet-orb .pet-float');
+  const clock = calm.matches ? null : floatClock();
+  const weight = Number.parseFloat(float.el?.parentElement.style.getPropertyValue('--bob') || '1');
+  const lift = clock ? -PET_LIFT * weight * swayAt(Number(clock.currentTime) || 0, float.period) : 0;
+  const drawn = lift.toFixed(2);
+  if (float.drawn !== drawn) {
+    float.drawn = drawn;
+    root.style.setProperty('--orbit-lift', `${drawn}px`);
   }
-  const lift = calm.matches || !floater ? 0 : Number.parseFloat(getComputedStyle(floater).translate.split(' ')[1]) || 0;
-  root.style.setProperty('--orbit-lift', `${lift.toFixed(2)}px`);
 }
 
 const ringHeld = () => state.windows.size > 0 || Boolean(state.peek) || ring.matches(':hover, :focus-within');
@@ -382,25 +472,29 @@ function turn(dt) {
   }
 }
 
+const asleep = () => calm.matches || !state.pet || parts.size === 0 || (ring.hidden && !(ringOn() && orbs.size > 0));
+
 function tick(now) {
-  const dt = Math.min((now - state.last) / 1000, 0.1);
+  const dt = Math.min((now - (state.last ?? now)) / 1000, 0.1);
   state.last = now;
   state.frame = 0;
-  if (!ringOn() || orbs.size === 0 || calm.matches) {
+  if (asleep()) {
     return;
   }
   bob();
-  if (!state.folded) {
+  if (ringOpen()) {
     turn(dt);
+  } else {
+    moveRing(dt);
   }
   state.frame = requestAnimationFrame(tick);
 }
 
 function wake() {
-  if (state.frame || calm.matches || !ringOn() || orbs.size === 0) {
+  if (state.frame || asleep()) {
     return;
   }
-  state.last = performance.now();
+  state.last = null;
   state.frame = requestAnimationFrame(tick);
 }
 
@@ -570,7 +664,7 @@ function grow(win) {
       { clipPath: `circle(20px at ${cx}px ${cy}px)`, scale: '0.8', opacity: 0.4, transformOrigin: `${cx}px ${cy}px` },
       { clipPath: `circle(${far}px at ${cx}px ${cy}px)`, scale: '1', opacity: 1, transformOrigin: `${cx}px ${cy}px` },
     ],
-    { duration: 480, easing: SPRING },
+    { duration: MOVE.travel, easing: EASE.spring },
   );
 }
 
@@ -724,7 +818,7 @@ function drawPeek() {
           { opacity: 0, scale: '0.92' },
           { opacity: 1, scale: '1' },
         ],
-        { duration: 260, easing: SPRING },
+        { duration: MOVE.base, easing: EASE.spring },
       );
     }
   }
