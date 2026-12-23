@@ -6,6 +6,8 @@ import { retroCard, retroSeen } from './retro.mjs';
 import { providerNameOf } from '../../shell/status.mjs';
 import { emptyText, listenTips } from './viz.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
+import { insightsContext } from './insights-context.mjs';
 
 const RANGES = [
   { id: '24h', name: '24 h', span: '24 hours' },
@@ -98,6 +100,7 @@ export function render(el, model, nav) {
   const scope = SCOPES.some(({ id }) => id === nav.query.scope) ? nav.query.scope : 'repo';
   const query = { range: range.id, scope };
   const { data, error, pending } = entryOf(query, nav.redraw);
+  petSees('insights', insightsContext({ range: range.span, scope, data, error, tables: page.tables }));
   const loading = Boolean(pending || (page.shown?.loading && !data));
   const seen = JSON.stringify([query, page.tables, page.stack, loading, error, data, model?.providers, retroSeen()]);
   if (el.querySelector(':scope > .insights')?.dataset.seen === seen) {

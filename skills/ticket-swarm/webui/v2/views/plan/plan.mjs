@@ -11,6 +11,8 @@ import { mockupsLeft } from './plan-lenses.mjs';
 import { planHead } from './plan-shell.mjs';
 import { asking, changeTarget, outline, thinking, ticketName } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
+import { planIndexContext, planSessionContext } from './plan-context.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 const FRESH_MS = 1000;
@@ -962,6 +964,8 @@ export function render(el, model, nav) {
     state.loading = false;
     state.part = keptPart(key);
   }
+  const session = state.data && !state.data.error ? state.data : null;
+  petSees('plan', key ? planSessionContext({ session, part: state.part }) : planIndexContext(session?.sessions));
   if (Date.now() - state.at >= FRESH_MS) {
     void load();
   }

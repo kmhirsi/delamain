@@ -9,6 +9,8 @@ import { featureRuns, modelsOf, providerTags } from '../../shell/provider-mark.m
 import { targetWarning } from '../../shell/status.mjs';
 import { viewReady } from '../../../server/webui-ready.mjs';
 import { pendingNote } from '../../shell/pending.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
+import { mapContext } from './map-context.mjs';
 
 const LEGEND = ['blocked', 'ready', 'progress', 'review', 'done', 'need'];
 
@@ -321,6 +323,19 @@ function draw(el, model, nav) {
   const features = model?.features ?? [];
   const lanes = features.map((feature) => [feature, laneInfo(feature, model)]);
   const counts = countsOf(lanes, model?.shipped?.length ?? 0);
+  if (!waits) {
+    const { keeps, name } = FILTERS.find((f) => f.id === view.filter);
+    petSees(
+      'map',
+      mapContext({
+        lanes: lanes.filter(([feature, info]) => keeps(feature, info)),
+        filterName: name,
+        shipped: ['all', 'shipped'].includes(view.filter) ? counts.shipped : 0,
+        loose: view.filter === 'all' ? (model.loose ?? []).length : 0,
+        blocker: view.blocker,
+      }),
+    );
+  }
   const body = waits ? h('p', { class: 'empty no-feature' }, 'Loading') : trunk(model, lanes, nav);
   const map = h('div', { class: 'map' }, header(counts), waits ? null : pendingNote(['stale'], model), body);
   const old = el.querySelector(':scope > .map');

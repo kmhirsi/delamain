@@ -1,32 +1,45 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { FINDINGS_COMMAND } from '../../health/index.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
-import { findClaude, inputLine, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
+import { findAgy, stdinLine } from '../../providers/antigravity.mjs';
+import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
-import { attachLabels, passportLines, petMessage, readFiles, SYSTEM } from './pet-prompt.mjs';
-import { emptyThread, FINDING_CALLS, PROPOSE_TOOL, reduce, SHOW_TOOL, WRITING_CALLS } from './pet-thread.mjs';
+import { agyArgs, agyTranslator } from './pet-agy.mjs';
+import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
+import {
+  attachLabels,
+  passportLines,
+  PetError,
+  petMessage,
+  petParts,
+  readFiles,
+  SYSTEM,
+  SYSTEM_PLAIN,
+} from './pet-prompt.mjs';
+import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
+import {
+  emptyThread,
+  FINDING_CALLS,
+  PROPOSE_TOOL,
+  reduce,
+  SHOW_TOOL,
+  since as changedSince,
+  WRITING_CALLS,
+} from './pet-thread.mjs';
 
-export const MODELS = ['haiku', 'sonnet', 'opus'];
-export const EFFORTS = ['low', 'medium', 'high', 'max'];
-export const MODES = ['default', 'acceptEdits', 'plan', 'auto'];
-export const DEFAULTS = { model: 'sonnet', effort: 'medium', mode: 'default' };
+export { PetError };
+export const DEFAULTS = PROVIDERS.claude.defaults;
 const IDLE_MS = 30 * 60e3;
 const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit', ...WRITING_CALLS]);
 const WAIT_MS = 25e3;
-const LIST_MAX = 20;
+const LIST_MAX = 30;
+const TAIL_MAX = 64 * 1024;
 const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
-
-export class PetError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.name = 'PetError';
-    this.status = status;
-  }
-}
 
 export function petArgs({ settings, session, allow = [], root = process.cwd() }) {
   const server = { command: process.execPath, args: [HOME_SERVER, path.resolve(root), FINDINGS_COMMAND] };
@@ -69,17 +82,42 @@ export function answerLine(id, choice, ask) {
 }
 
 function childEnv() {
-  const env = { ...process.env, SWARM_HEADLESS: '1' };
+  const env = { ...process.env, SWARM_HEADLESS: '1', AGY_CLI_DISABLE_AUTO_UPDATE: 'true' };
   delete env.CLAUDE_CODE_ENTRYPOINT;
   return env;
 }
 
-const NAMES = { haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' };
+function onLines(stream, each) {
+  let buf = '';
+  stream?.on?.('data', (chunk) => {
+    buf += String(chunk);
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for (const line of lines) {
+      try {
+        each(JSON.parse(line));
+      } catch {}
+    }
+  });
+}
+
+async function tailOf(file) {
+  const handle = await open(file, 'r');
+  try {
+    const { size } = await handle.stat();
+    const length = Math.min(size, TAIL_MAX);
+    const { buffer } = await handle.read(Buffer.alloc(length), 0, length, size - length);
+    return { text: buffer.toString('utf8'), cut: size > length };
+  } finally {
+    await handle.close();
+  }
+}
 
 export function petSessions({
   root,
   spawn = nodeSpawn,
   bin = null,
+  agyBin = null,
   passport = passportOf,
   picture = null,
   now = Date.now,
@@ -88,12 +126,32 @@ export function petSessions({
   dir = path.join(root, '.claude', 'swarm', 'pet'),
 }) {
   const threads = new Map();
+  let skills = [];
 
   const save = (t) => {
     mkdirSync(dir, { recursive: true });
-    const { id, title, settings, state } = t;
-    writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, title, settings, state, updated: now() }));
+    const { id, title, settings, state, before } = t;
+    writeFileSync(path.join(dir, `${id}.json`), JSON.stringify({ id, title, settings, state, before, updated: now() }));
   };
+
+  function make(id, settings, title = '') {
+    const t = {
+      id,
+      title,
+      settings: normalSettings(settings),
+      state: emptyThread(),
+      before: '',
+      child: null,
+      waiters: new Set(),
+      asks: new Map(),
+      idle: null,
+    };
+    if (t.settings.provider !== 'claude') {
+      t.state = reduce(t.state, { type: 'pet/provider', provider: t.settings.provider });
+    }
+    threads.set(id, t);
+    return t;
+  }
 
   const load = (id) => {
     if (threads.has(id)) {
@@ -106,24 +164,11 @@ export function petSessions({
       return null;
     }
     const t = make(id, saved.settings, saved.title);
-    t.state = { ...saved.state, meta: { ...saved.state.meta, busy: false, draft: '' } };
+    const meta = { ...emptyThread().meta, ...saved.state.meta, busy: false, draft: '', phase: null, tool: null };
+    t.state = reduce({ ...saved.state, meta }, { type: 'pet/exit', text: '' });
+    t.before = saved.before ?? '';
     return t;
   };
-
-  function make(id, settings, title = '') {
-    const t = {
-      id,
-      title,
-      settings: { ...DEFAULTS, ...settings },
-      state: emptyThread(),
-      child: null,
-      waiters: new Set(),
-      asks: new Map(),
-      idle: null,
-    };
-    threads.set(id, t);
-    return t;
-  }
 
   const apply = (t, event) => {
     const next = reduce(t.state, event, { root, now: now() });
@@ -144,6 +189,9 @@ export function petSessions({
         suggestions: event.request.permission_suggestions ?? [],
       });
     }
+    if (event.type === 'system' && event.subtype === 'init' && Array.isArray(event.skills) && event.skills.length > 0) {
+      ({ skills } = event);
+    }
     apply(t, event);
     const used = event.type === 'assistant' ? (event.message?.content ?? []) : [];
     if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
@@ -163,29 +211,11 @@ export function petSessions({
     }
   };
 
-  function start(t) {
-    const cfg = readBoardConfig(root);
-    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [], root });
-    const child = spawn(bin ?? findClaude(cfg), argv, {
-      cwd: root,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-      env: childEnv(),
-    });
+  function watch(t, child, each) {
+    let err = '';
     t.child = child;
     apply(t, { type: 'pet/start', effort: t.settings.effort });
-    let buf = '';
-    let err = '';
-    child.stdout?.on?.('data', (chunk) => {
-      buf += String(chunk);
-      const lines = buf.split('\n');
-      buf = lines.pop();
-      for (const line of lines) {
-        try {
-          onEvent(t, JSON.parse(line));
-        } catch {}
-      }
-    });
+    onLines(child.stdout, each);
     child.stderr?.on?.('data', (chunk) => {
       err = `${err}${chunk}`.slice(-2000);
     });
@@ -197,15 +227,64 @@ export function petSessions({
       t.child = null;
       t.asks.clear();
       apply(t, { type: 'pet/exit', text });
+      save(t);
     };
     child.once?.('close', () => gone(err.trim().split('\n').at(-1)?.slice(0, 300) ?? ''));
     child.once?.('error', (error) => gone(`The agent could not start: ${error.message}`));
     return child;
   }
 
-  const write = (t, line) => {
-    const child = t.child ?? start(t);
-    child.stdin.write(line);
+  const pipes = () => ({ cwd: root, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, env: childEnv() });
+
+  function startClaude(t) {
+    const cfg = readBoardConfig(root);
+    const argv = petArgs({ settings: t.settings, session: t.state.meta.session, allow: cfg?.swarm?.allow ?? [], root });
+    return watch(t, spawn(bin ?? findClaude(cfg), argv, pipes()), (event) => onEvent(t, event));
+  }
+
+  function runAgy(t, message) {
+    const cfg = readBoardConfig(root);
+    const argv = agyArgs({ settings: t.settings, conversation: t.state.meta.session, allow: cfg?.swarm?.allow ?? [] });
+    const translate = agyTranslator({ root, model: t.settings.model });
+    const child = watch(t, spawn(agyBin ?? findAgy(cfg), argv, pipes()), (raw) => {
+      for (const event of translate(raw)) {
+        onEvent(t, event);
+      }
+    });
+    child.stdin.write(stdinLine(message));
+    child.stdin.end();
+  }
+
+  const DRIVE = {
+    claude: {
+      write: (t, message, extra) => (t.child ?? startClaude(t)).stdin.write(userLine(message, extra)),
+      stop: (t) => {
+        t.child.stdin.write(interruptLine());
+        for (const [ask, pending] of t.asks) {
+          t.child.stdin.write(answerLine(ask, 'no', pending));
+          apply(t, { type: 'pet/answered', id: ask, choice: 'no' });
+        }
+        t.asks.clear();
+      },
+      model: (t, model) => t.child?.stdin.write(modelLine(model)),
+      mode: (t, mode) => t.child?.stdin.write(modeLine(mode)),
+      effort: (t) => {
+        const child = t.child;
+        t.child = null;
+        child?.stdin?.end?.();
+      },
+    },
+    antigravity: {
+      write: (t, message) => runAgy(t, message),
+      stop: (t) => {
+        const child = t.child;
+        t.child = null;
+        child.kill?.();
+      },
+      model: () => {},
+      mode: () => {},
+      effort: () => {},
+    },
   };
 
   const need = (id) => {
@@ -216,27 +295,61 @@ export function petSessions({
     return t;
   };
 
-  async function send({ id, text, attach, settings }) {
-    const t = id ? need(id) : make(randomUUID(), settings, text.slice(0, 80));
-    if (t.state.meta.busy) {
+  async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [], shot = false }) {
+    const files = await readFiles(root, attach.files);
+    const first = !t.state.items.some((item) => item.kind === 'you');
+    const plain = t.settings.provider !== 'claude';
+    const pass = first ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
+    return {
+      files,
+      args: {
+        text,
+        attach,
+        files,
+        picture: shot,
+        passport: pass,
+        system: first && plain ? SYSTEM_PLAIN : '',
+        before: first ? t.before : '',
+        extra: extraParts({ uploads, pastes, mentions, byPath: plain }),
+      },
+    };
+  }
+
+  async function send(input) {
+    const { id, text, attach, settings, skill = null, uploads = [], pastes = [], mentions = [] } = input;
+    const t = id ? need(id) : make(randomUUID(), settings, titleOf(input));
+    const { can } = PROVIDERS[t.settings.provider];
+    const steer = t.state.meta.busy;
+    if (steer && !(can.steer && t.child)) {
       throw new PetError(409, 'The agent is still on the last message. Stop it or wait.');
     }
     clearTimeout(t.idle);
-    const files = await readFiles(root, attach.files);
-    const first = t.state.items.length === 0;
-    apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, attach.picture) });
+    const stored = await saveUploads(dir, t.id, uploads, now());
+    const { files, args } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
+    const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill: can.skills ? skill : null });
+    apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, attach.picture, more), steer });
+    save(t);
     const shot = attach.picture && picture ? await picture(attach).catch(() => null) : null;
     if (attach.picture && !shot) {
       apply(t, { type: 'pet/note', text: 'The picture of the view could not be taken, so it goes without one.' });
     }
-    const pass = first ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
-    const message = petMessage({ text, attach, files, picture: Boolean(shot), passport: pass });
+    const message = petMessage({ ...args, picture: Boolean(shot), skill: can.skills ? skill : null });
     try {
-      write(t, inputLine(message, shot ? [{ mediaType: 'image/png', data: shot }] : []));
+      DRIVE[t.settings.provider].write(t, message, { shot: can.inline ? shot : null, uploads: stored });
     } catch (error) {
       apply(t, { type: 'pet/exit', text: error.message });
     }
     return { id: t.id };
+  }
+
+  async function preview(input) {
+    const t = input.id
+      ? need(input.id)
+      : { settings: normalSettings(input.settings), state: emptyThread(), before: '' };
+    const { args } = await parts(t, { ...input, shot: input.attach.picture });
+    const sizes = petParts(args).map((part) => ({ label: part.label, own: part.own, chars: part.text.length }));
+    const text = petMessage({ ...args, skill: PROVIDERS[t.settings.provider].can.skills ? input.skill : null });
+    return { text, chars: text.length, parts: sizes };
   }
 
   function answer({ id, ask, choice }) {
@@ -254,55 +367,89 @@ export function petSessions({
   function stop({ id }) {
     const t = need(id);
     if (t.child && t.state.meta.busy) {
-      t.child.stdin.write(interruptLine());
-      for (const [ask, pending] of t.asks) {
-        t.child.stdin.write(answerLine(ask, 'no', pending));
-        apply(t, { type: 'pet/answered', id: ask, choice: 'no' });
-      }
-      t.asks.clear();
+      DRIVE[t.settings.provider].stop(t);
       apply(t, { type: 'pet/stopped' });
     }
     return { ok: true };
   }
 
-  function set({ id, model, mode, effort }) {
+  function set({ id, ...given }) {
     const t = need(id);
-    if (model && model !== t.settings.model) {
-      t.settings.model = model;
-      if (t.child) {
-        t.child.stdin.write(modelLine(model));
-      }
-      apply(t, { type: 'pet/model', model });
+    const { provider } = t.settings;
+    const drive = DRIVE[provider];
+    const next = normalSettings({ ...given, provider }, t.settings);
+    if (next.model !== t.settings.model) {
+      t.settings.model = next.model;
+      drive.model(t, next.model);
+      apply(t, { type: 'pet/model', model: next.model });
       apply(t, {
         type: 'pet/note',
-        text: `Now on ${NAMES[model]}. The next answer reads the chat again, so it costs a bit more.`,
+        text: `Now on ${modelName(provider, next.model)}. The next answer reads the chat again, so it costs a bit more.`,
       });
     }
-    if (mode && mode !== t.settings.mode) {
-      t.settings.mode = mode;
-      if (t.child) {
-        t.child.stdin.write(modeLine(mode));
-      }
-      apply(t, { type: 'pet/mode', mode });
+    if (next.mode !== t.settings.mode) {
+      t.settings.mode = next.mode;
+      drive.mode(t, next.mode);
+      apply(t, { type: 'pet/mode', mode: next.mode });
     }
-    if (effort && effort !== t.settings.effort) {
+    if (next.effort !== t.settings.effort) {
       if (t.state.meta.busy) {
         throw new PetError(409, 'Change the effort when the agent is done.');
       }
-      t.settings.effort = effort;
-      const child = t.child;
-      t.child = null;
-      child?.stdin?.end?.();
-      apply(t, { type: 'pet/effort', effort });
+      t.settings.effort = next.effort;
+      drive.effort(t);
+      apply(t, { type: 'pet/effort', effort: next.effort });
     }
     save(t);
     return { ok: true };
   }
 
+  function moveTo({ id, settings }) {
+    const from = need(id);
+    if (from.state.meta.busy) {
+      throw new PetError(409, 'Wait until the agent is done, or stop it, then change the provider.');
+    }
+    const t = make(randomUUID(), settings, from.title);
+    const name = PROVIDERS[from.settings.provider].name;
+    t.before = handover(from.state.items, name);
+    apply(t, {
+      type: 'pet/note',
+      tone: 'plain',
+      text: `A new chat with ${PROVIDERS[t.settings.provider].name}. It gets a summary of the chat with ${name} with your first message.`,
+    });
+    save(t);
+    return { id: t.id };
+  }
+
+  function stopTask({ id, task }) {
+    const t = need(id);
+    const found = t.state.meta.tasks.find((entry) => entry.id === task);
+    if (!found || found.state !== 'run' || !t.child) {
+      throw new PetError(409, 'This task is no longer running.');
+    }
+    t.child.stdin.write(controlLine({ subtype: 'stop_task', task_id: task }));
+    apply(t, { type: 'pet/task', id: task });
+    return { ok: true };
+  }
+
+  async function taskOutput({ id, task }) {
+    const t = need(id);
+    const found = t.state.meta.tasks.find((entry) => entry.id === task);
+    const steps = t.state.items.flatMap((item) => (item.kind === 'work' ? item.steps : []));
+    const step = steps.find((entry) => entry.task === task);
+    const file = found?.out ?? step?.outFile ?? null;
+    if (!found || !file) {
+      throw new PetError(404, 'This task kept no output.');
+    }
+    const tail = await tailOf(file).catch(() => ({ text: '', cut: false }));
+    return { task, state: found.state, title: found.title, cmd: step?.cmd ?? null, ...tail };
+  }
+
   function view({ id, since = -1, wait = WAIT_MS }) {
     const t = need(id);
-    const answerNow = () => ({ id: t.id, settings: t.settings, ...t.state });
-    if (t.state.seq !== since || wait <= 0) {
+    const from = since > t.state.seq ? -1 : since;
+    const answerNow = () => ({ id: t.id, title: t.title, settings: t.settings, ...changedSince(t.state, from) });
+    if (t.state.seq !== from || wait <= 0) {
       return Promise.resolve(answerNow());
     }
     return new Promise((resolve) => {
@@ -329,8 +476,16 @@ export function petSessions({
     return names
       .map((n) => {
         try {
-          const { id, title, updated } = JSON.parse(readFileSync(path.join(dir, n), 'utf8'));
-          return { id, title, updated };
+          const { id, title, updated, settings } = JSON.parse(readFileSync(path.join(dir, n), 'utf8'));
+          const live = threads.get(id);
+          return {
+            id,
+            title,
+            updated,
+            provider: settings?.provider ?? 'claude',
+            model: settings?.model ?? null,
+            busy: live?.state.meta.busy === true,
+          };
         } catch {
           return null;
         }
@@ -351,5 +506,19 @@ export function petSessions({
     }
   }
 
-  return { send, answer, stop, set, view, list, close };
+  return {
+    send,
+    preview,
+    answer,
+    stop,
+    set,
+    moveTo,
+    stopTask,
+    taskOutput,
+    view,
+    list,
+    close,
+    dir,
+    skills: () => skills,
+  };
 }

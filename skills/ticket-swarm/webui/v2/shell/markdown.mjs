@@ -1,3 +1,4 @@
+import { fencedBlock } from './code-block.mjs';
 import { h } from './dom.mjs';
 
 const BLOCKED = /<(script|style|iframe|object|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/giu;
@@ -64,8 +65,8 @@ function fenced(lines, at) {
   while (end < lines.length && !lines[end].trim().startsWith(mark)) {
     end += 1;
   }
-  const code = h('code', {}, lines.slice(at + 1, end).join('\n'));
-  return [h('pre', {}, code), end + 1];
+  const info = lines[at].trim().slice(mark.length);
+  return [fencedBlock(lines.slice(at + 1, end).join('\n'), info), end + 1];
 }
 
 const cells = (line) =>

@@ -52,6 +52,7 @@ import { captureBox, paintCapture } from './design-run.mjs';
 import { switchRow } from '../feature/delegate.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { designContext } from './design-context.mjs';
 
 const REPORT = '/journeys/index.html';
 const POLL = 2000;
@@ -1499,30 +1500,7 @@ function featureRows(features, focus) {
 }
 
 function seeDesign(focus, map) {
-  const names = new Map(map.places.map((one) => [one.id, one.name]));
-  const story = map.stories.find((one) => one.id === focus.story);
-  const step = story?.steps[focus.step];
-  if (step) {
-    petSees('design', {
-      title: `UX: ${story.story ?? story.id}, step ${focus.step + 1}`,
-      lines: [
-        `Journey: ${story.story ?? story.id}`,
-        `Step ${focus.step + 1} of ${story.steps.length}: ${step.action}`,
-        `Place: ${names.get(step.place) ?? step.place}`,
-        step.caption ? `Caption: ${step.caption}` : null,
-        step.state && step.state !== 'walked' ? `State: ${step.state}` : null,
-      ].filter(Boolean),
-    });
-    return;
-  }
-  const spot = focus.place ? names.get(focus.place) : null;
-  petSees('design', {
-    title: spot ? `UX: ${spot}` : 'UX: the journey map',
-    lines: [
-      spot ? `The owner looks at the place ${spot} on the UX map.` : 'The owner looks at the whole UX map.',
-      `${map.places.length} places, ${map.stories.length} journeys.`,
-    ],
-  });
+  petSees('design', designContext(focus, map));
 }
 
 function variantsSide(story) {

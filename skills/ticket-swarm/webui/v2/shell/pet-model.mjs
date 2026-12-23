@@ -17,26 +17,6 @@ export const VIEW_NAMES = {
 
 export const PICTURE_VIEWS = new Set(['codebase', 'design', 'ui']);
 
-export const MODEL_OPTIONS = [
-  ['haiku', 'Haiku', 'Fast and cheap, for quick questions'],
-  ['sonnet', 'Sonnet', 'The default: good for most work'],
-  ['opus', 'Opus', 'The strongest, and the dearest'],
-];
-
-export const EFFORT_OPTIONS = [
-  ['low', 'Low effort'],
-  ['medium', 'Medium effort'],
-  ['high', 'High effort'],
-  ['max', 'Max effort'],
-];
-
-export const MODE_OPTIONS = [
-  ['default', 'Ask first', 'It asks before it changes a file or runs a command'],
-  ['acceptEdits', 'Accept edits', 'It changes files without asking, and asks before it runs a command'],
-  ['plan', 'Plan only', 'It reads and plans, and changes nothing'],
-  ['auto', 'Auto', 'It decides by itself what is safe to do'],
-];
-
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WINDOWS = [
   ['five_hour', '5 hours'],
@@ -249,57 +229,23 @@ export function boxBeside(orb, size, screen, sides = null, side = ORB) {
   return { ...clampBox({ x, y, w, h }, screen), sides };
 }
 
-export function seesOf(view, seen, { picture = false } = {}) {
-  const chips = [{ kind: 'view', text: seen?.title || viewName(view) }];
-  const files = seen?.files?.length ?? 0;
-  if (files > 0) {
-    chips.push({
-      kind: 'files',
-      text: files === 1 ? '1 file' : `${files} files`,
-      title: seen.files.slice(0, 12).join('\n') + (files > 12 ? `\nand ${files - 12} more` : ''),
-    });
-  }
-  if (PICTURE_VIEWS.has(view)) {
-    chips.push({
-      kind: 'picture',
-      text: 'Picture',
-      on: picture,
-      title: picture
-        ? 'A picture of the view goes with each message. Click to stop sending it.'
-        : 'Click to send a picture of the view with each message.',
-    });
-  }
-  return chips;
-}
-
-export function attachOf({ view, seen, hash = '', width = 1280, theme = 'dark', picture = false }) {
-  return {
-    view: viewName(view),
-    title: seen?.title ?? '',
-    lines: seen?.lines ?? [],
-    files: seen?.files ?? [],
-    picture: picture && PICTURE_VIEWS.has(view),
-    hash,
-    width,
-    theme,
-  };
-}
-
-export const STEP_WORDS = { run: 'running', ok: '', fail: 'failed' };
-
-const HINTS = {
-  home: 'Ask anything about this repo: what it is, what to do next, or how to start.',
-  codebase:
-    'Ask about the part of the code you have selected. It reads those files, and can look at a picture of the view.',
-  design:
-    'Ask about this journey and its screens. It reads the files behind them, and can look at a picture of the view.',
-  ui: 'Ask about the look of this part of the app. It can look at a picture of the view.',
+const STARTERS = {
+  home: ['What is this repo?', 'What should I do next?', 'What changed lately?'],
+  codebase: ['Explain the part I selected', 'What depends on this?', 'Where is the risk here?'],
+  design: ['Walk me through this journey', 'Which steps have no test?', 'What is missing in this flow?'],
+  ui: ['What is off on this screen?', 'Which parts repeat?', 'How would you tidy this page?'],
+  map: ['What runs now?', 'Why is this ticket stuck?', 'What runs next?'],
+  feature: ['Sum up this feature', 'What is left to do?', 'Is it ready to merge?'],
+  inbox: ['What needs me first?', 'Sum up what waits for me', 'Which of these can wait?'],
+  plan: ['Is this plan complete?', 'Which ticket is the riskiest?', 'What would you cut?'],
+  agents: ['What does each agent do?', 'Which agent costs the most?', 'How would you tune this agent?'],
+  insights: ['What stands out here?', 'Where does the money go?', 'What got slower?'],
+  health: ['What should I fix first?', 'Why does this check fail?', 'How do I fix this?'],
+  guide: ['Where do I start?', 'What does a swarm do?', 'How do I plan a feature?'],
 };
 
-export function hintOf(view) {
-  const key = threadKey(view);
-  return HINTS[key] ?? `Ask about ${viewName(key)}, or anything else in this repo.`;
-}
+export const startersOf = (view) =>
+  STARTERS[threadKey(view)] ?? ['What does this page show?', 'What should I do next?'];
 
 export function whenText(ms, now = Date.now()) {
   const at = timeOf(ms);

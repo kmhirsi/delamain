@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  attachOf,
   boxBeside,
   cacheLine,
   clampBox,
@@ -9,15 +8,14 @@ import {
   clock,
   contextLine,
   costText,
-  hintOf,
   limitRows,
   minutesText,
   orbAct,
   orbStatus,
   planLine,
   resetText,
-  seesOf,
   sidesFor,
+  startersOf,
   threadKey,
   tokens,
   viewName,
@@ -164,27 +162,11 @@ test('the chat opens beside the orb, on the side with room', () => {
   assert.equal(tight.y, 48);
 });
 
-test('what the agent sees, and what goes with a message', () => {
-  const seen = { title: 'Architecture: webui / pet', lines: ['Lens: structure'], files: ['a.mjs', 'b.mjs'] };
-  assert.deepEqual(
-    seesOf('codebase', seen, { picture: true }).map((c) => c.text),
-    ['Architecture: webui / pet', '2 files', 'Picture'],
-  );
-  assert.deepEqual(
-    seesOf('map', null).map((c) => c.text),
-    ['Execution'],
-  );
-  const attach = attachOf({ view: 'codebase', seen, hash: '#codebase/webui', picture: true });
-  assert.equal(attach.view, 'Architecture');
-  assert.equal(attach.picture, true);
-  assert.deepEqual(attach.files, ['a.mjs', 'b.mjs']);
-  assert.equal(attachOf({ view: 'map', seen: null, picture: true }).picture, false);
-});
-
-test('each view has its own hint, and the feature view shares one', () => {
-  assert.match(hintOf('codebase'), /files/u);
-  assert.equal(hintOf('inspector'), hintOf('feature'));
-  assert.match(hintOf('map'), /^Ask about Execution/u);
+test('each view offers its own first questions, and the feature view shares them', () => {
+  assert.equal(startersOf('codebase').length, 3);
+  assert.notDeepEqual(startersOf('codebase'), startersOf('design'));
+  assert.deepEqual(startersOf('inspector'), startersOf('feature'));
+  assert.deepEqual(startersOf('nowhere'), ['What does this page show?', 'What should I do next?']);
 });
 
 test('past chats say when they last changed', () => {

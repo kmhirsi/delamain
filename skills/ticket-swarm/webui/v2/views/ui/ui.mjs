@@ -17,6 +17,7 @@ import { repoMenu } from '../../shell/repo-menu.mjs';
 import { place } from '../../shell/drag.mjs';
 import { crewSpots } from '../../shell/orbit-model.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { uiContext } from './ui-context.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { stampOf } from '../../shell/stamps.mjs';
 import {
@@ -1815,11 +1816,7 @@ const UI_FILES = ['skills/ticket-swarm/webui/v2/tokens.mjs', 'skills/ticket-swar
 const SECTION_NAME = new Map(RAIL.flatMap(([group, links]) => links.map(([id, name]) => [id, `${group}: ${name}`])));
 
 const seeUi = (arg) =>
-  petSees('ui', {
-    title: `UI: ${SECTION_NAME.get(sectionOf(arg))}`,
-    lines: [`The owner reads the ${SECTION_NAME.get(sectionOf(arg))} section of the UI rules of the Web UI.`],
-    files: UI_FILES,
-  });
+  petSees('ui', uiContext({ spec: false, name: SECTION_NAME.get(sectionOf(arg)), files: UI_FILES }));
 
 const reveal = (root, arg) => {
   seeUi(arg);
@@ -1829,10 +1826,7 @@ const reveal = (root, arg) => {
 export function render(el, model, nav) {
   const arg = nav?.view === 'ui' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;
   if (arg === 'spec' || model?.webui?.self === false) {
-    petSees('ui', {
-      title: 'UI: the design spec',
-      lines: ['The owner reads the design spec of the repo, read from its code and graded.'],
-    });
+    petSees('ui', uiContext({ spec: true }));
     renderSpec(el, model, nav);
     return;
   }

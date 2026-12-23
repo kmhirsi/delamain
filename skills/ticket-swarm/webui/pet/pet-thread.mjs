@@ -1,26 +1,36 @@
-import { ACCEPT, FINDING_TOOLS, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
-import { PROPOSE, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
+import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
+import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
+import {
+  callOf,
+  clip,
+  finishStep,
+  kindOf,
+  shortPath,
+  stepOf,
+  thinkStep,
+  toolTitle,
+  workSummary,
+  WRITING_CALLS,
+} from './pet-steps.mjs';
 
-export const SHOW_TOOL = `mcp__${SERVER}__${TOOL}`;
-export const PROPOSE_TOOL = `mcp__${SERVER}__${PROPOSE}`;
-export const FINDING_CALLS = FINDING_TOOLS.map((name) => `mcp__${SERVER}__${name}`);
-const [LIST_CALL, ACCEPT_CALL, REOPEN_CALL] = [FINDINGS, ACCEPT, REOPEN].map((name) => `mcp__${SERVER}__${name}`);
-export const WRITING_CALLS = [ACCEPT_CALL, REOPEN_CALL];
+export { kindOf, shortPath, toolTitle, workSummary, WRITING_CALLS };
+
+export const SHOW_TOOL = callOf(TOOL);
+export const PROPOSE_TOOL = callOf(PROPOSE);
+export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
-const RESULT_MAX = 600;
-const LINE_MAX = 72;
-
-const READS = new Set(['Read', 'NotebookRead', 'LS']);
-const SEARCHES = new Set(['Glob', 'Grep', 'ToolSearch']);
-const EDITS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
-const WEB = new Set(['WebFetch', 'WebSearch']);
+const THINK_MIN_MS = 400;
+const HELPER_STEPS = 60;
+const TASKS_MAX = 20;
+const REPORT_MAX = 6000;
 
 export function emptyThread() {
   return {
     seq: 0,
     items: [],
     meta: {
+      provider: 'claude',
       model: null,
       mode: null,
       effort: null,
@@ -28,7 +38,11 @@ export function emptyThread() {
       skills: [],
       tools: 0,
       busy: false,
+      phase: null,
+      tool: null,
       draft: '',
+      tasks: [],
+      todos: [],
       context: { used: 0, window: 200_000 },
       cache: { at: null, ttl: TTL_5M },
       cost: 0,
@@ -39,151 +53,32 @@ export function emptyThread() {
   };
 }
 
-const clip = (text, max = LINE_MAX) => {
-  const one = String(text ?? '')
-    .replaceAll(/\s+/gu, ' ')
-    .trim();
-  return one.length > max ? `${one.slice(0, max - 1)}…` : one;
+const mark = (next, item) => {
+  item.rev = next.seq;
+  return item;
 };
 
-export function shortPath(file, root) {
-  const norm = String(file ?? '').replaceAll('\\', '/');
-  const base = String(root ?? '')
-    .replaceAll('\\', '/')
-    .replace(/\/$/u, '');
-  if (base && norm.toLowerCase().startsWith(`${base.toLowerCase()}/`)) {
-    return norm.slice(base.length + 1);
-  }
-  return norm;
-}
-
-const lineCount = (text) => (typeof text === 'string' && text.length > 0 ? text.split('\n').length : 0);
-
-function editSize(name, input) {
-  if (name === 'Write') {
-    const n = lineCount(input.content);
-    return ` (${n} ${n === 1 ? 'line' : 'lines'})`;
-  }
-  const pairs = name === 'MultiEdit' ? (input.edits ?? []) : [input];
-  const added = pairs.reduce((n, e) => n + lineCount(e.new_string), 0);
-  const removed = pairs.reduce((n, e) => n + lineCount(e.old_string), 0);
-  return added || removed ? ` (+${added} −${removed})` : '';
-}
-
-export function kindOf(name) {
-  if (READS.has(name)) {
-    return 'read';
-  }
-  if (SEARCHES.has(name)) {
-    return 'search';
-  }
-  if (EDITS.has(name)) {
-    return 'edit';
-  }
-  if (name === 'Bash' || name === 'PowerShell') {
-    return 'run';
-  }
-  if (WEB.has(name)) {
-    return 'web';
-  }
-  if (name === 'Skill') {
-    return 'skill';
-  }
-  if (name === 'Task' || name === 'Agent') {
-    return 'helper';
-  }
-  return 'other';
-}
-
-function idsText(ids) {
-  const named = Array.isArray(ids) ? ids.filter(Boolean) : [];
-  return named.length === 1 ? clip(named[0], 80) : `${named.length} findings`;
-}
-
-export function toolTitle(name, input = {}, root = '', ask = false) {
-  const file = shortPath(input.file_path ?? input.notebook_path ?? input.path ?? '', root);
-  const v = (done, todo) => (ask ? todo : done);
-  switch (name) {
-    case 'Read':
-    case 'NotebookRead':
-      return `${v('Read', 'read')} ${file}`;
-    case 'LS':
-      return `${v('Listed', 'list')} ${file || 'a folder'}`;
-    case 'Glob':
-      return `${v('Looked', 'look')} for files ${clip(input.pattern, 48)}`;
-    case 'Grep':
-      return `${v('Searched', 'search')} the code for “${clip(input.pattern, 40)}”`;
-    case 'Edit':
-    case 'MultiEdit':
-    case 'NotebookEdit':
-      return `${v('Edited', 'edit')} ${file}${editSize(name, input)}`;
-    case 'Write':
-      return `${v('Wrote', 'write')} ${file}${editSize(name, input)}`;
-    case 'Bash':
-    case 'PowerShell':
-      return `${v('Ran', 'run')} ${clip(input.description || input.command, 60)}`;
-    case 'WebFetch':
-      return `${v('Opened', 'open')} ${hostOf(input.url)}`;
-    case 'WebSearch':
-      return `${v('Searched', 'search')} the web for “${clip(input.query, 40)}”`;
-    case 'Skill':
-      return `${v('Used', 'use')} the skill ${input.skill ?? input.name ?? ''}`.trim();
-    case 'Task':
-    case 'Agent':
-      return `${v('Asked', 'ask')} a helper: ${clip(input.description, 50)}`;
-    case LIST_CALL:
-      return `${v('Read', 'read')} the findings of the architecture`;
-    case ACCEPT_CALL:
-      return `${v('Accepted', 'accept')} ${idsText((input.findings ?? []).map((one) => one?.id))}`;
-    case REOPEN_CALL:
-      return `${v('Reopened', 'reopen')} ${idsText(input.ids)}`;
-    case 'TodoWrite':
-      return v('Updated its to-do list', 'update its to-do list');
-    default:
-      return `${v('Used', 'use')} ${name.startsWith('mcp__') ? name.split('__').at(-1) : name}`;
-  }
-}
-
-function hostOf(url) {
-  try {
-    return new URL(url).host;
-  } catch {
-    return 'a web page';
-  }
-}
-
-const COUNT = {
-  read: ['read 1 file', (n) => `read ${n} files`],
-  search: ['searched once', (n) => `searched ${n} times`],
-  edit: ['changed 1 file', (n) => `changed ${n} files`],
-  run: ['ran 1 command', (n) => `ran ${n} commands`],
-  web: ['looked at the web once', (n) => `looked at the web ${n} times`],
-  skill: ['used 1 skill', (n) => `used ${n} skills`],
-  helper: ['asked 1 helper', (n) => `asked ${n} helpers`],
-  other: ['used 1 tool', (n) => `used ${n} tools`],
+const push = (next, item) => {
+  next.items.push(mark(next, item));
+  return item;
 };
 
-export function workSummary(steps) {
-  if (steps.length === 1) {
-    return steps[0].title;
+function locate(next, id) {
+  if (!id) {
+    return null;
   }
-  const counts = new Map();
-  for (const step of steps) {
-    counts.set(step.kind, (counts.get(step.kind) ?? 0) + 1);
+  for (const item of next.items) {
+    for (const step of item.kind === 'work' ? item.steps : []) {
+      if (step.id === id) {
+        return { item, step };
+      }
+      const inner = step.helper?.steps.find((s) => s.id === id);
+      if (inner) {
+        return { item, step: inner, parent: step };
+      }
+    }
   }
-  const parts = [...counts].map(([kind, n]) => (n === 1 ? COUNT[kind][0] : COUNT[kind][1](n)));
-  const text = parts.join(', ');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function resultText(content) {
-  const text = Array.isArray(content)
-    ? content
-        .filter((c) => c?.type === 'text')
-        .map((c) => c.text)
-        .join('\n')
-    : String(content ?? '');
-  return text.length > RESULT_MAX ? `${text.slice(0, RESULT_MAX)}…` : text;
+  return null;
 }
 
 const askTitle = (name, input, root) => `It wants to ${toolTitle(name, input, root, true)}`;
@@ -206,47 +101,48 @@ function lastWork(items) {
   return last?.kind === 'work' ? last : null;
 }
 
-function addTool(next, block, root) {
+function addStep(next, step) {
+  const work = lastWork(next.items);
+  if (work) {
+    work.steps.push(step);
+    work.title = workSummary(work.steps);
+    mark(next, work);
+  } else {
+    push(next, { kind: 'work', title: step.title, steps: [step] });
+  }
+}
+
+function todosOf(input) {
+  return (Array.isArray(input?.todos) ? input.todos : [])
+    .filter((todo) => typeof todo?.content === 'string')
+    .slice(0, 40)
+    .map((todo) => ({
+      text: clip(todo.content, 120),
+      state: todo.status === 'completed' ? 'ok' : todo.status === 'in_progress' ? 'run' : 'todo',
+    }));
+}
+
+function addTool(next, block, { root, now }) {
   if (block.name === SHOW_TOOL) {
     const { view, why } = block.input ?? {};
     if (typeof view === 'string') {
-      next.items.push({ kind: 'shown', view, why: String(why ?? '') });
+      push(next, { kind: 'shown', view, why: String(why ?? '') });
     }
     return;
   }
   if (block.name === PROPOSE_TOOL) {
     const { ask } = block.input ?? {};
     if (typeof ask === 'string' && ask.trim()) {
-      next.items.push({ kind: 'proposed', view: 'codebase', ask: ask.trim() });
+      push(next, { kind: 'proposed', view: 'codebase', ask: ask.trim() });
     }
     return;
   }
-  const step = {
-    id: block.id,
-    kind: kindOf(block.name),
-    tool: block.name,
-    title: toolTitle(block.name, block.input, root),
-    state: 'run',
-    result: '',
-  };
-  const work = lastWork(next.items);
-  if (work) {
-    work.steps.push(step);
-    work.title = workSummary(work.steps);
-  } else {
-    next.items.push({ kind: 'work', title: step.title, steps: [step] });
+  const step = stepOf(block, { root, now });
+  if (block.name === 'TodoWrite') {
+    next.meta.todos = todosOf(block.input);
+    step.todos = next.meta.todos;
   }
-}
-
-function setResult(next, block) {
-  for (const item of next.items) {
-    const step = item.kind === 'work' ? item.steps.find((s) => s.id === block.tool_use_id) : null;
-    if (step) {
-      step.state = block.is_error ? 'fail' : 'ok';
-      step.result = resultText(block.content);
-      return;
-    }
-  }
+  addStep(next, step);
 }
 
 function ttlOf(usage, ttl) {
@@ -260,7 +156,32 @@ function ttlOf(usage, ttl) {
   return ttl;
 }
 
+function onHelperSays(next, event, { root, now }) {
+  const at = locate(next, event.parent_tool_use_id);
+  const helper = at?.step.helper;
+  if (!helper) {
+    return;
+  }
+  for (const block of event.message?.content ?? []) {
+    if (block.type === 'text' && block.text.trim()) {
+      helper.now = clip(block.text, 160);
+      helper.said = block.text.trim().slice(0, REPORT_MAX);
+    }
+    if (block.type === 'tool_use') {
+      const step = stepOf(block, { root, now });
+      helper.steps = [...helper.steps, step].slice(-HELPER_STEPS);
+      helper.tools = Math.max(helper.tools + 1, helper.steps.length);
+      helper.now = step.title;
+    }
+  }
+  mark(next, at.item);
+}
+
 function onAssistant(next, event, { root, now }) {
+  if (event.parent_tool_use_id) {
+    onHelperSays(next, event, { root, now });
+    return;
+  }
   const usage = event.message?.usage;
   if (usage) {
     const used =
@@ -271,45 +192,80 @@ function onAssistant(next, event, { root, now }) {
     next.meta.cache = { at: now, ttl: ttlOf(usage, next.meta.cache.ttl) };
   }
   for (const block of event.message?.content ?? []) {
+    if (block.type === 'thinking') {
+      const ms = Number(event.thinking_duration_ms) || 0;
+      const text = String(block.thinking ?? '');
+      if (ms >= THINK_MIN_MS || text.trim()) {
+        addStep(next, thinkStep({ id: `think-${next.seq}`, text, ms, now }));
+      }
+    }
     if (block.type === 'text' && block.text.trim()) {
       next.meta.draft = '';
       const last = next.items.at(-1);
       if (last?.kind === 'say' && last.message === event.message.id) {
         last.text += `\n\n${block.text}`;
+        mark(next, last);
       } else {
-        next.items.push({ kind: 'say', message: event.message.id ?? null, text: block.text });
+        push(next, { kind: 'say', message: event.message.id ?? null, text: block.text });
       }
     }
     if (block.type === 'tool_use') {
       next.meta.draft = '';
-      addTool(next, block, root);
+      addTool(next, block, { root, now });
     }
   }
 }
 
-function onUser(next, event) {
+function onUser(next, event, { now }) {
   const content = event.message?.content;
   if (!Array.isArray(content)) {
     return;
   }
-  for (const block of content) {
-    if (block.type === 'tool_result') {
-      setResult(next, block);
+  const results = content.filter((block) => block.type === 'tool_result');
+  for (const block of results) {
+    const at = locate(next, block.tool_use_id);
+    if (at && !Object.hasOwn(KEPT, at.step.state)) {
+      finishStep(at.step, block, { extra: results.length === 1 ? (event.tool_use_result ?? null) : null, now });
+      mark(next, at.item);
     }
   }
+}
+
+const KEPT = { refused: true, stopped: true };
+
+function halt(next) {
+  for (const item of next.items) {
+    const steps = item.kind === 'work' ? item.steps : [];
+    const cut = [...steps, ...steps.flatMap((step) => step.helper?.steps ?? [])].filter(
+      (step) => step.state === 'run' && !(step.helper?.bg && step.helper.state === 'run'),
+    );
+    for (const step of cut) {
+      step.state = 'stopped';
+    }
+    if (cut.length > 0) {
+      mark(next, item);
+    }
+  }
+}
+
+function settle(step) {
+  const waits = step.helper?.bg && step.helper.state === 'run';
+  if (step.state === 'run' && !waits) {
+    step.state = 'ok';
+    return true;
+  }
+  return false;
 }
 
 function onResult(next, event) {
   const was = next.meta.busy;
   next.meta.busy = false;
+  next.meta.phase = null;
+  next.meta.tool = null;
   next.meta.draft = '';
   for (const item of next.items) {
-    if (item.kind === 'work') {
-      for (const step of item.steps) {
-        if (step.state === 'run') {
-          step.state = 'ok';
-        }
-      }
+    if (item.kind === 'work' && item.steps.map(settle).some(Boolean)) {
+      mark(next, item);
     }
   }
   const cost = Number(event.total_cost_usd);
@@ -322,7 +278,7 @@ function onResult(next, event) {
   }
   if (event.is_error && was) {
     const text = typeof event.result === 'string' && event.result.trim() ? event.result.trim() : 'The turn failed.';
-    next.items.push({ kind: 'note', tone: 'bad', text: clip(text, 300) });
+    push(next, { kind: 'note', tone: 'bad', text: clip(text, 300) });
   }
 }
 
@@ -341,28 +297,47 @@ function onLimits(next, event) {
   next.meta.limits = limits;
 }
 
-function onAsk(next, event, root) {
+function onAsk(next, event, { root, now }) {
   const { request_id: id, request = {} } = event;
   if (request.subtype !== 'can_use_tool') {
     return;
   }
   const input = request.input ?? {};
-  next.items.push({
+  const name = String(request.tool_name ?? '');
+  push(next, {
     kind: 'ask',
     id,
-    tool: request.tool_name,
-    title: askTitle(request.tool_name, input, root),
-    detail: askDetail(request.tool_name, input, root),
+    tool: name,
+    title: askTitle(name, input, root),
+    detail: askDetail(name, input, root),
+    step: { ...stepOf({ id: request.tool_use_id ?? id, name, input }, { root, now, ask: true }), state: 'ask' },
     always: Array.isArray(request.permission_suggestions) && request.permission_suggestions.length > 0,
     state: 'open',
   });
 }
 
+const BLOCK_PHASE = { thinking: 'think', text: 'write', tool_use: 'tool' };
+
 function onDelta(next, event) {
-  const delta = event.event?.delta;
-  if (event.event?.type === 'content_block_delta' && delta?.type === 'text_delta') {
-    next.meta.draft += delta.text;
+  if (event.parent_tool_use_id) {
+    return false;
   }
+  const { type, delta, content_block: block } = event.event ?? {};
+  if (type === 'content_block_delta' && delta?.type === 'text_delta') {
+    next.meta.draft += delta.text;
+    return true;
+  }
+  if (type === 'content_block_start' && Object.hasOwn(BLOCK_PHASE, block?.type)) {
+    const phase = BLOCK_PHASE[block.type];
+    const tool = phase === 'tool' ? kindOf(String(block.name ?? '')) : null;
+    if (next.meta.phase === phase && next.meta.tool === tool) {
+      return false;
+    }
+    next.meta.phase = phase;
+    next.meta.tool = tool;
+    return true;
+  }
+  return false;
 }
 
 function onInit(next, event) {
@@ -374,20 +349,188 @@ function onInit(next, event) {
   meta.tools = Array.isArray(event.tools) ? event.tools.length : meta.tools;
 }
 
+function onStatus(next, event) {
+  if (event.status === 'requesting') {
+    next.meta.busy = true;
+    next.meta.phase = 'wait';
+    return true;
+  }
+  if (event.status === 'compacting') {
+    next.meta.busy = true;
+    next.meta.phase = 'compact';
+    return true;
+  }
+  return false;
+}
+
+const k = (n) => `${Math.round(n / 1000)}k`;
+
+function onCompact(next, event) {
+  const { pre_tokens: before, post_tokens: after } = event.compact_metadata ?? {};
+  if (typeof after === 'number') {
+    next.meta.context = { ...next.meta.context, used: after };
+  }
+  const sizes = typeof before === 'number' && typeof after === 'number' ? `: ${k(before)} → ${k(after)} tokens` : '';
+  push(next, { kind: 'note', tone: 'plain', text: `The chat was made shorter${sizes}.` });
+  return true;
+}
+
+const TASK_STATE = { completed: 'ok', failed: 'fail', killed: 'stopped', stopped: 'stopped' };
+const TASK_WORD = { ok: 'finished', fail: 'failed', stopped: 'was stopped' };
+
+const seconds = (ms) => (ms >= 60e3 ? `${Math.round(ms / 60e3)} min` : `${Math.max(1, Math.round(ms / 1000))} s`);
+
+function taskOf(next, id) {
+  return next.meta.tasks.find((task) => task.id === id) ?? null;
+}
+
+function onTaskStarted(next, event, { now }) {
+  if (taskOf(next, event.task_id)) {
+    return false;
+  }
+  const type = event.task_type === 'local_agent' ? 'agent' : 'bash';
+  const task = {
+    id: event.task_id,
+    type,
+    title: clip(event.description ?? '', 80) || (type === 'agent' ? 'A helper' : 'A command'),
+    tool: event.tool_use_id ?? null,
+    state: 'run',
+    at: now,
+    ms: 0,
+    now: '',
+    tokens: 0,
+    tools: 0,
+    out: null,
+  };
+  next.meta.tasks = [...next.meta.tasks, task].slice(-TASKS_MAX);
+  const at = locate(next, task.tool);
+  if (at?.step.helper) {
+    at.step.helper = { ...at.step.helper, agent: task.id, bg: at.step.helper.bg || event.is_backgrounded === true };
+    mark(next, at.item);
+  } else if (at?.step.cmd) {
+    at.step.cmd = { ...at.step.cmd, bg: true };
+    at.step.task = task.id;
+    mark(next, at.item);
+  }
+  return true;
+}
+
+function usageInto(target, usage) {
+  target.tokens = Number(usage?.total_tokens) || target.tokens;
+  target.tools = Number(usage?.tool_uses) || target.tools;
+  target.ms = Number(usage?.duration_ms) || target.ms;
+}
+
+function onTaskProgress(next, event) {
+  const task = taskOf(next, event.task_id);
+  if (!task) {
+    return false;
+  }
+  task.now = clip(event.description ?? '', 100);
+  usageInto(task, event.usage);
+  const at = locate(next, task.tool);
+  if (at?.step.helper) {
+    at.step.helper.now = task.now || at.step.helper.now;
+    usageInto(at.step.helper, event.usage);
+    mark(next, at.item);
+  }
+  return true;
+}
+
+function onTaskEnd(next, event, { now }) {
+  const task = taskOf(next, event.task_id);
+  const state = TASK_STATE[event.status ?? event.patch?.status];
+  if (!task || !state || task.state === state) {
+    return false;
+  }
+  const first = task.state === 'run' || task.state === 'stopping';
+  task.state = state;
+  task.ms = Number(event.duration_ms) || Number(event.usage?.duration_ms) || task.ms || Math.max(0, now - task.at);
+  task.out = event.output_file ?? task.out;
+  usageInto(task, event.usage);
+  const at = locate(next, task.tool);
+  if (at?.step.helper) {
+    const helper = at.step.helper;
+    const report = event.summary_is_report && event.summary ? String(event.summary) : (helper.said ?? helper.report);
+    at.step.helper = { ...helper, state, report: String(report ?? '').slice(0, REPORT_MAX), ms: task.ms };
+    usageInto(at.step.helper, event.usage);
+    at.step.state = state === 'fail' ? 'fail' : 'ok';
+    mark(next, at.item);
+  } else if (at?.step.cmd) {
+    const code = /exit code (?<code>\d+)/iu.exec(String(event.summary ?? ''))?.groups.code;
+    at.step.exit = code === undefined ? at.step.exit : Number(code);
+    at.step.bg = state;
+    at.step.ms = task.ms;
+    mark(next, at.item);
+  }
+  if (first && task.type === 'bash') {
+    push(next, {
+      kind: 'note',
+      tone: state === 'fail' ? 'bad' : 'bg',
+      task: task.id,
+      text: `Background: ${task.title} ${TASK_WORD[state]} · ${seconds(task.ms)}`,
+    });
+  }
+  return true;
+}
+
+function endTasks(next) {
+  for (const task of next.meta.tasks) {
+    if (task.state === 'run' || task.state === 'stopping') {
+      task.state = 'stopped';
+    }
+  }
+  for (const item of next.items) {
+    for (const step of item.kind === 'work' ? item.steps : []) {
+      if (step.helper?.state === 'run') {
+        step.helper.state = 'stopped';
+        step.state = 'ok';
+        mark(next, item);
+      }
+    }
+  }
+}
+
+const SYSTEM = {
+  init: (next, event) => {
+    onInit(next, event);
+    return true;
+  },
+  status: onStatus,
+  compact_boundary: onCompact,
+  task_started: onTaskStarted,
+  task_progress: onTaskProgress,
+  task_updated: onTaskEnd,
+  task_notification: onTaskEnd,
+};
+
 const OWN = {
   'pet/you': (next, event, { now }) => {
     next.meta.busy = true;
+    next.meta.phase = 'wait';
     next.meta.error = null;
-    next.items.push({ kind: 'you', text: event.text, attach: event.attach ?? [], at: now });
+    push(next, {
+      kind: 'you',
+      text: event.text,
+      attach: event.attach ?? [],
+      at: now,
+      ...(event.steer ? { steer: true } : {}),
+    });
   },
   'pet/answered': (next, event) => {
     const ask = next.items.find((i) => i.kind === 'ask' && i.id === event.id);
     if (ask) {
       ask.state = event.choice;
+      mark(next, ask);
+    }
+    const at = event.choice === 'no' ? locate(next, ask?.step?.id) : null;
+    if (at) {
+      at.step.state = 'refused';
+      mark(next, at.item);
     }
   },
   'pet/note': (next, event) => {
-    next.items.push({ kind: 'note', tone: event.tone ?? 'plain', text: event.text });
+    push(next, { kind: 'note', tone: event.tone ?? 'plain', text: event.text });
   },
   'pet/model': (next, event) => {
     next.meta.model = event.model;
@@ -399,52 +542,90 @@ const OWN = {
   'pet/effort': (next, event) => {
     next.meta.effort = event.effort;
   },
+  'pet/provider': (next, event) => {
+    next.meta.provider = event.provider;
+  },
   'pet/start': (next, event) => {
     next.meta.costBase = next.meta.cost;
     next.meta.effort = event.effort ?? next.meta.effort;
+  },
+  'pet/patch': (next, event) => {
+    const at = locate(next, event.id);
+    if (at) {
+      at.step.edit = event.edit;
+      mark(next, at.item);
+    }
+  },
+  'pet/task': (next, event) => {
+    const task = taskOf(next, event.id);
+    if (task && task.state === 'run') {
+      task.state = 'stopping';
+    }
   },
   'pet/exit': (next, event) => {
     for (const item of next.items) {
       if (item.kind === 'ask' && item.state === 'open') {
         item.state = 'gone';
+        mark(next, item);
       }
     }
+    endTasks(next);
+    halt(next);
+    next.meta.phase = null;
     if (next.meta.busy) {
       next.meta.busy = false;
       next.meta.draft = '';
-      next.items.push({ kind: 'note', tone: 'bad', text: event.text || 'The agent stopped before it answered.' });
+      push(next, { kind: 'note', tone: 'bad', text: event.text || 'The agent stopped before it answered.' });
     }
   },
   'pet/stopped': (next) => {
+    halt(next);
     next.meta.busy = false;
+    next.meta.phase = null;
     next.meta.draft = '';
-    next.items.push({ kind: 'note', tone: 'plain', text: 'Stopped.' });
+    push(next, { kind: 'note', tone: 'plain', text: 'Stopped.' });
   },
 };
 
-export function reduce(state, event, { root = '', now = Date.now() } = {}) {
-  const next = structuredClone(state);
-  next.seq += 1;
+function apply(next, event, ctx) {
   const type = event?.type;
   if (Object.hasOwn(OWN, type)) {
-    OWN[type](next, event, { now });
-  } else if (type === 'system' && event.subtype === 'init') {
-    onInit(next, event);
-  } else if (type === 'assistant') {
-    onAssistant(next, event, { root, now });
-  } else if (type === 'user') {
-    onUser(next, event);
-  } else if (type === 'result') {
-    onResult(next, event);
-  } else if (type === 'rate_limit_event') {
-    onLimits(next, event);
-  } else if (type === 'control_request') {
-    onAsk(next, event, root);
-  } else if (type === 'stream_event') {
-    onDelta(next, event);
-  } else {
-    next.seq -= 1;
-    return state;
+    OWN[type](next, event, ctx);
+    return true;
   }
-  return next;
+  if (type === 'system') {
+    return Object.hasOwn(SYSTEM, event.subtype) ? SYSTEM[event.subtype](next, event, ctx) : false;
+  }
+  if (type === 'stream_event') {
+    return onDelta(next, event);
+  }
+  const handlers = {
+    assistant: onAssistant,
+    user: onUser,
+    result: onResult,
+    rate_limit_event: onLimits,
+    control_request: onAsk,
+  };
+  if (!Object.hasOwn(handlers, type)) {
+    return false;
+  }
+  handlers[type](next, event, ctx);
+  return true;
+}
+
+export function reduce(state, event, { root = '', now = Date.now() } = {}) {
+  const next = event?.type === 'stream_event' ? { ...state, meta: { ...state.meta } } : structuredClone(state);
+  next.seq += 1;
+  return apply(next, event, { root, now }) ? next : state;
+}
+
+export function since(state, seq) {
+  const all = !(seq >= 0);
+  const changed = [];
+  for (const [at, item] of state.items.entries()) {
+    if (all || (item.rev ?? 0) > seq) {
+      changed.push([at, item]);
+    }
+  }
+  return { seq: state.seq, meta: state.meta, total: state.items.length, changed };
 }

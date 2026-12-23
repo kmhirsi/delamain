@@ -13,6 +13,8 @@ import { issueUrl } from '../../shell/router.mjs';
 import { targetWarning } from '../../shell/status.mjs';
 import { viewReady } from '../../../server/webui-ready.mjs';
 import { pendingNote, sourcePending } from '../../shell/pending.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
+import { featureContext } from './feature-context.mjs';
 
 const MINUTE = 60e3;
 
@@ -153,6 +155,9 @@ function showCatchUp(box, catchUp, minute, open = false) {
 
 function missing(el, model, n) {
   const waits = !model || !viewReady('feature', model.webui);
+  if (!waits) {
+    petSees('feature', featureContext({ n, feature: null }));
+  }
   const url = waits || !n ? null : issueUrl(model.webui?.repo, n);
   const feed = !waits && Boolean(model.webui?.orchestrators?.some((o) => o.parent === n));
   const seen = JSON.stringify([waits, n, url, feed]);
@@ -225,6 +230,7 @@ export function render(el, model, nav) {
   }
   showCatchUp(box, model.parents?.[n]?.catchUp, minute, nav.query?.catchup === 'open');
   const selected = Number(nav.query?.sel) || null;
+  petSees('feature', featureContext({ n, feature, info: laneInfo(feature, model), selected }));
   const mine = (model.hive?.agents ?? []).filter((a) => feature.tickets.some((t) => t.n === a.ticket));
   const halts = feature.tickets.map((t) => haltOf(t, model));
   const graph = JSON.stringify([

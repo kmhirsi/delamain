@@ -675,7 +675,8 @@
 }
 
 .pf-next .pf-name,
-.kit-picked {
+.kit-picked,
+.ck-opt-text strong {
   overflow: hidden;
   font-weight: 600;
   white-space: nowrap;

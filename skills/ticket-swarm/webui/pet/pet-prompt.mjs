@@ -38,25 +38,45 @@ export function passportLines(passport) {
   ];
 }
 
+export class PetError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.name = 'PetError';
+    this.status = status;
+  }
+}
+
 const [LIST_CALL, ACCEPT_CALL, REOPEN_CALL] = FINDING_CALLS;
 
-export const SYSTEM = [
-  'You are the Delamain agent, in the Web UI of this repo. The owner talks to you from a floating chat that sits on every view.',
+const INTRO = [
+  'You are the Delamain agent, in the Web UI of this repo. The owner talks to you from a chat that sits on every view.',
   'Delamain builds software with a swarm of agents: the owner plans a feature, the tickets go on a board,',
   'agents write, test and review each ticket, and the owner reviews and merges.',
-  'Each message says which view is open and what it shows. It can carry files of the repo and a picture of the view.',
+  'Each message says which view is open and what it shows. It can carry files of the repo, files and pictures',
+  'the owner attached, and a picture of the view.',
   '',
   'HOW TO ANSWER:',
   '- Lead with the answer. A few plain sentences or a short list. No headings unless asked. Use no em dash.',
   '- Say what you did in one line when you changed something, not a log of each step.',
   '- Say only what you read in the repo, the files or the picture. When you do not know, say so.',
-  `- When a view of the Web UI is the place to go, call ${SHOW_TOOL} for it, at most twice in a turn.`,
-  `- When the owner asks to change the architecture map (docs/MAP.md), do not edit it: call ${PROPOSE_TOOL} with the change. The owner then sees a draft marked on the Architecture view and accepts it there.`,
-  `- The findings of the Architecture view come from ${LIST_CALL}, each with an id. When the owner agrees to leave one as it is, record it at once with ${ACCEPT_CALL}, with the reason you agreed on; ${REOPEN_CALL} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
+  '- Put code, commands and file content in fenced blocks that name their language.',
+];
+
+const VIEWS = [
   '',
   'THE VIEWS (the name the owner sees: what it is for):',
   ...VIEW_GUIDE.map(([view, name, what]) => `- ${view} (${name}): ${what}`),
+];
+
+export const SYSTEM = [
+  ...INTRO,
+  `- When a view of the Web UI is the place to go, call ${SHOW_TOOL} for it, at most twice in a turn.`,
+  `- When the owner asks to change the architecture map (docs/MAP.md), do not edit it: call ${PROPOSE_TOOL} with the change. The owner then sees a draft marked on the Architecture view and accepts it there.`,
+  `- The findings of the Architecture view come from ${LIST_CALL}, each with an id. When the owner agrees to leave one as it is, record it at once with ${ACCEPT_CALL}, with the reason you agreed on; ${REOPEN_CALL} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
+  ...VIEWS,
 ].join('\n');
+
+export const SYSTEM_PLAIN = [...INTRO, ...VIEWS].join('\n');
 
 const one = (line) => String(line).replaceAll(/\s+/gu, ' ').trim().slice(0, LINE_MAX);
 
@@ -130,25 +150,59 @@ export function checkText(text) {
   return typeof text === 'string' && text.trim() && text.length <= TEXT_MAX ? text.trim() : null;
 }
 
-export function petMessage({ text, attach, files = { read: [], listed: [] }, picture = false, passport = [] }) {
-  const head = attach.title ? `THE OWNER IS ON: ${attach.title}` : '';
-  const lines = attach.lines.length > 0 ? ['WHAT THE VIEW SHOWS:', ...attach.lines.map((l) => `- ${l}`)] : [];
-  const pic = picture ? ['A PICTURE OF THE VIEW AS THE OWNER SEES IT IS ATTACHED.'] : [];
-  const read =
-    files.read.length > 0
-      ? [
-          'FILES OF THE PART THE OWNER HAS OPEN:',
-          ...files.read.flatMap((f) => [`--- ${f.path}${f.cut ? ' (cut)' : ''} ---`, f.text, '']),
-        ]
-      : [];
-  const listed =
-    files.listed.length > 0 ? [`MORE FILES OF THAT PART (read them if needed): ${files.listed.join(', ')}`] : [];
-  const pass = passport.length > 0 ? ['THE PASSPORT OF THIS REPO:', ...passport] : [];
-  const blocks = [pass, [head], lines, pic, read, listed].map((b) => b.filter(Boolean)).filter((b) => b.length > 0);
-  return [...blocks.map((b) => b.join('\n')), `MESSAGE OF THE OWNER:\n${text}`].join('\n\n');
+export function petParts({
+  text,
+  attach,
+  files = { read: [], listed: [] },
+  picture = false,
+  passport = [],
+  before = '',
+  system = '',
+  extra = [],
+}) {
+  const read = files.read.flatMap((f) => [`--- ${f.path}${f.cut ? ' (cut)' : ''} ---`, f.text, '']);
+  return [
+    { label: 'How the agent should answer', lines: system ? [system] : [] },
+    {
+      label: 'The passport of the repo',
+      lines: passport.length > 0 ? ['THE PASSPORT OF THIS REPO:', ...passport] : [],
+    },
+    { label: 'The chat before', lines: before ? ['A SUMMARY OF THE CHAT BEFORE THIS ONE:', before] : [] },
+    { label: 'The page you are on', lines: attach.title ? [`THE OWNER IS ON: ${attach.title}`] : [] },
+    {
+      label: 'What the page shows',
+      lines: attach.lines.length > 0 ? ['WHAT THE VIEW SHOWS:', ...attach.lines.map((l) => `- ${l}`)] : [],
+    },
+    {
+      label: 'A picture of the page',
+      lines: picture ? ['A PICTURE OF THE VIEW AS THE OWNER SEES IT IS ATTACHED.'] : [],
+    },
+    { label: 'Files of the page', lines: read.length > 0 ? ['FILES OF THE PART THE OWNER HAS OPEN:', ...read] : [] },
+    {
+      label: 'More files of the page, by name',
+      lines:
+        files.listed.length > 0 ? [`MORE FILES OF THAT PART (read them if needed): ${files.listed.join(', ')}`] : [],
+    },
+    ...extra,
+    { label: 'Your message', lines: [`MESSAGE OF THE OWNER:\n${text}`], own: true },
+  ]
+    .map((part) => ({ label: part.label, own: part.own === true, text: part.lines.filter(Boolean).join('\n') }))
+    .filter((part) => part.text);
 }
 
-export function attachLabels(attach, files, picture) {
+const BARE = new Set(['compact', 'clear', 'context', 'cost']);
+
+export function petMessage({ skill = null, ...rest }) {
+  const parts = petParts(rest);
+  if (!skill) {
+    return parts.map((part) => part.text).join('\n\n');
+  }
+  const head = `/${skill} ${rest.text}`.trim();
+  const context = BARE.has(skill) ? [] : parts.filter((part) => !part.own).map((part) => part.text);
+  return context.length > 0 ? [head, 'CONTEXT FROM THE WEB UI:', ...context].join('\n\n') : head;
+}
+
+export function attachLabels(attach, files, picture, more = []) {
   const count = files.read.length + files.listed.length;
   return [
     attach.title && { kind: 'view', label: attach.title },
@@ -157,5 +211,6 @@ export function attachLabels(attach, files, picture) {
       label: count === 1 ? (files.read[0] ?? { path: files.listed[0] }).path : `${count} files`,
     },
     picture && { kind: 'picture', label: 'Picture of the view' },
+    ...more,
   ].filter(Boolean);
 }

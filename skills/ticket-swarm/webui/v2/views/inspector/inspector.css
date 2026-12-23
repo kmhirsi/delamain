@@ -6,7 +6,8 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-.insp-head h2 {
+.insp-head h2,
+.ck-empty h3 {
   margin: 0;
   font-size: var(--text-title);
   line-height: 1.3;
@@ -241,8 +242,8 @@
 .node-foot .cut,
 .ev-text,
 .cb-finding-title,
-.talk-work-title,
-.pc-name {
+.pc-name,
+.pet-past-title {
   flex: 1;
   overflow: hidden;
   min-width: 0;
@@ -359,9 +360,6 @@
 .cb-run-one,
 .cb-run-name,
 .repo-folder-name,
-.pet-chip span,
-.pet-past span:first-child,
-.talk-tag span,
 .pf-compose .pf-scope > span {
   overflow: hidden;
   white-space: nowrap;
@@ -673,7 +671,8 @@
 }
 
 .orch-filter .total,
-.orch-session .spend {
+.orch-session .spend,
+.ck-usage-row span:last-child {
   margin-left: auto;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -881,8 +880,8 @@
 .lens-files,
 .gd-variants,
 .gd-grades,
-.talk-tags,
-.orbit-crew {
+.orbit-crew,
+.ck-starters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -984,7 +983,8 @@
 }
 
 .orch-working,
-.inbox-meta {
+.inbox-meta,
+.ck-helper-now {
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -1065,7 +1065,8 @@
 .talk-ask-row,
 .pf-quick-acts,
 .orbit-peek-answers,
-.orbit-peek-acts {
+.orbit-peek-acts,
+.ck-atts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
