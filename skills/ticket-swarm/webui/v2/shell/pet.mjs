@@ -2,6 +2,7 @@ import { h, icon, s } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { orb } from './marks.mjs';
+import { setOrb } from './orb-loop.mjs';
 import { orbitAt } from './orbit.mjs';
 import { askMap } from '../views/codebase/codebase-map.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
@@ -20,6 +21,7 @@ import {
   hintOf,
   limitRows,
   openAsk,
+  orbAct,
   orbStatus,
   pct,
   planLine,
@@ -754,18 +756,40 @@ function toggleMeters() {
   draw();
 }
 
-let faceKey = '';
+const faces = { model: null, orbs: [], worked: null, ended: null };
+const ENDED_MS = 1800;
+
+function endedNow(working) {
+  if (faces.worked && faces.worked === state.id && !working) {
+    const ended = state.error || state.thread?.meta?.error ? 'failed' : 'done';
+    faces.ended = ended;
+    setTimeout(() => {
+      faces.ended = null;
+      drawOrb();
+    }, ENDED_MS);
+  }
+  faces.worked = working ? state.id : null;
+  return working ? null : faces.ended;
+}
 
 function drawOrb() {
   const working = busy() || state.sending;
   const { model } = settingsNow();
-  const key = `${model}|${working}`;
-  if (key !== faceKey) {
-    faceKey = key;
-    const pattern = working ? 'working' : 'breathing';
-    face.replaceChildren(orb({ model, role: 'agent', size: 40, idle: !working, pattern }));
-    headFace.replaceChildren(orb({ model, role: 'agent', size: 20, idle: !working, pattern }));
-    meetFace.replaceChildren(orb({ model, role: 'agent', size: 48, idle: !working, pattern }));
+  const act = orbAct(state.thread, { sending: state.sending, snapping: state.snapping, ended: endedNow(working) });
+  if (model !== faces.model || faces.orbs.length === 0) {
+    faces.model = model;
+    faces.orbs = [
+      [face, 60],
+      [headFace, 20],
+      [meetFace, 68],
+    ].map(([el, size]) => {
+      const mark = orb({ model, role: 'agent', size, act, id: 'delamain' });
+      el.replaceChildren(mark);
+      return mark;
+    });
+  }
+  for (const mark of faces.orbs) {
+    setOrb(mark, { act });
   }
   const meta = state.thread?.meta;
   const context = contextLine(meta);
@@ -776,7 +800,6 @@ function drawOrb() {
   const words = orbStatus(state.thread);
   status.textContent = words;
   status.hidden = !words || state.open;
-  orbEl.toggleAttribute('data-working', working);
   orbEl.setAttribute('aria-label', words ? `Agent: ${words}. Open the chat.` : 'Open the agent');
   orbEl.title = [`Agent on ${viewName(state.view)}`, context.text, plan?.text].filter(Boolean).join(' · ');
 }
@@ -904,7 +927,7 @@ function drawStats(now = Date.now()) {
   input.placeholder = busy() ? 'Working. Esc stops it.' : `Ask the agent about ${viewName(state.view)}`;
 }
 
-const workingEl = (text) => workingLine(text, settingsNow().model);
+const workingEl = (text, act) => workingLine(text, settingsNow().model, act);
 
 function itemEl(item, at) {
   return talkItem(item, {
@@ -920,7 +943,7 @@ function itemEl(item, at) {
 
 function liveEl() {
   if (state.sending) {
-    return workingEl(state.snapping ? 'Taking a picture of the view…' : 'Sending…');
+    return workingEl(...(state.snapping ? ['Taking a picture of the view…', 'snapping'] : ['Sending…']));
   }
   const meta = state.thread?.meta;
   if (!meta?.busy) {
@@ -929,7 +952,7 @@ function liveEl() {
   if (meta.draft) {
     return sayBlock(meta.draft, { draft: true });
   }
-  return openAsk(state.thread) ? null : workingEl(orbStatus(state.thread));
+  return openAsk(state.thread) ? null : workingEl(orbStatus(state.thread), orbAct(state.thread));
 }
 
 const errorEl = (text) => noteLine(text, 'bad');

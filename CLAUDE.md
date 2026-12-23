@@ -7,7 +7,7 @@ Delamain Web UI for autonomous agent swarms, repo health monitor, GitHub Project
 ## Layout
 
 - `bin/cli.mjs`, `bin/init.mjs`: CLI entry point (`delamain health`, `webui`, `swarm`, `board`, `check`, `init`)
-- `skills/`: Engineering skills and `ticket-swarm` (`skills/ticket-swarm/`: `swarm.mjs` and `webui.mjs` entrypoints; `runner/`, `webui/`, `mcp/`, `health/`, `providers/`, `fixtures/`, `journeys/`, `vendor/`; see `docs/MAP.md`)
+- `skills/`: Engineering skills and `ticket-swarm` (`skills/ticket-swarm/`: `swarm.mjs` and `webui.mjs` entrypoints; `runner/`, `webui/`, `mcp/`, `health/`, `providers/`, `fixtures/`, `journeys/`; see `docs/MAP.md`)
 - `agents/`: Swarm agent definitions (`swarm-coder`, `swarm-tester`, `swarm-reviewer`, `swarm-ui-reviewer`, `swarm-merger`, `swarm-optimizer`, `swarm-demonstrator`)
 - `docs/`: Specifications (`docs/SPEC.md`, `docs/PIPELINE.md`) and per-repo agent configuration (`docs/agents/`)
 

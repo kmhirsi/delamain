@@ -10,7 +10,9 @@ import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { BASELINE, KEPT } from './ui-exceptions.mjs';
 import { ICONS } from '../../shell/dom.mjs';
 import { RUNNER_WORDS } from '../../shell/hive.mjs';
-import { ORB_PATTERNS, STATES } from '../../shell/marks.mjs';
+import { STATES } from '../../shell/marks.mjs';
+import { ACTS } from '../../shell/orb-acts.mjs';
+import { FORMS } from '../../shell/orb-forms.mjs';
 import { STATUS } from '../../shell/orch-cell.mjs';
 import { removeLater } from '../../../../fixtures/remove-later.mjs';
 
@@ -120,38 +122,50 @@ void test('the view has its eleven sections, each named in the rail, and every c
 });
 
 void test(
-  'every pattern of the orb is shown in each tier, in each motion and tone, and every gate mode at each size',
+  'every form of the orb is shown in each tier, every act, and every gate mode at each size',
   OPTIONS,
   async (t) => {
     const { page, errors } = await open(t, '#ui/orbs');
     const orbs = page.locator('#ui-orbs');
-    const rows = await orbs.locator('tr[data-pattern]').evaluateAll((all) => all.map((el) => el.dataset.pattern));
-    assert.deepEqual(new Set(rows), new Set(ORB_PATTERNS));
-    assert.equal(rows.length, ORB_PATTERNS.length);
+    const forms = await orbs.locator('tr[data-form]').evaluateAll((all) => all.map((el) => el.dataset.form));
+    const ends = ['tick', 'cross'];
+    assert.deepEqual(new Set([...forms, ...ends]), new Set(Object.keys(FORMS)));
+    assert.equal(new Set(forms).size, forms.length, 'no form is listed twice');
     const cells = await orbs
-      .locator('tr[data-pattern]')
+      .locator('tr[data-form]')
       .evaluateAll((all) =>
-        all.map((row) => [...row.querySelectorAll('canvas')].map((el) => [el.dataset.pattern, el.classList[1]])),
+        all.map((row) => [...row.querySelectorAll('canvas')].map((el) => [el.dataset.form, el.classList[1]])),
       );
-    for (const [i, pattern] of rows.entries()) {
+    for (const [i, form] of forms.entries()) {
       assert.deepEqual(cells[i], [
-        [pattern, 'c-tier-1'],
-        [pattern, 'c-tier-2'],
-        [pattern, 'c-tier-3'],
+        [form, 'c-tier-1'],
+        [form, 'c-tier-2'],
+        [form, 'c-tier-3'],
       ]);
     }
+    const acts = await orbs.locator('tr[data-act]').evaluateAll((all) => all.map((el) => el.dataset.act));
+    assert.deepEqual(new Set(acts), new Set(Object.keys(ACTS)));
+    assert.equal(new Set(acts).size, acts.length, 'no act is listed twice');
+    const played = await orbs
+      .locator('tr[data-act]')
+      .evaluateAll((all) => all.map((row) => [...row.querySelectorAll('canvas')].map((el) => el.dataset.act)));
+    for (const [i, act] of acts.entries()) {
+      assert.deepEqual(played[i], [act, act, act, act]);
+    }
+    const drawn = await orbs.locator('tr[data-act="done"] canvas').first().getAttribute('data-form');
+    assert.equal(drawn, 'tick', 'an act that ends takes the form of its mark');
     const motions = await orbs.locator('canvas[data-motion]').evaluateAll((all) => all.map((el) => el.dataset.motion));
-    assert.deepEqual(new Set(motions), new Set(['live', 'slow', 'still']));
+    assert.deepEqual(new Set(motions), new Set(['live', 'still']));
     assert.ok(await orbs.locator('canvas.c-blue').count(), 'an orb with no model is shown');
     assert.ok(await orbs.locator('canvas.c-text').count(), 'the plain mark of a role is shown');
-    assert.equal(await orbs.locator('.ui-orb-size').count(), 7);
+    assert.equal(await orbs.locator('.ui-orb-size').count(), 8);
     const modes = await orbs.locator('tr[data-mode]').evaluateAll((all) => all.map((el) => el.dataset.mode));
     assert.deepEqual(new Set(modes), new Set(['count', 'estimate', 'unknown', 'waiting', 'pass', 'fail']));
     const gates = await orbs
       .locator('tr[data-mode]')
       .evaluateAll((all) => all.map((row) => [...row.querySelectorAll('.gate')].map((el) => el.dataset.size)));
     for (const [i, mode] of modes.entries()) {
-      assert.deepEqual(gates[i], ['mini', 'node', 'big'], `the ${mode} gate at each size`);
+      assert.deepEqual(gates[i], ['mini', 'node', 'cell', 'big'], `the ${mode} gate at each size`);
     }
     assert.deepEqual(errors, []);
   },

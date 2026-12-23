@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
 
-const { gateMark, updateGateMark } = await import('./gate-mark.mjs').catch(() => ({}));
+const { dropGateMark, endGateMark, gateMark, keptGateMark, updateGateMark } = await import('./gate-mark.mjs').catch(
+  () => ({}),
+);
 
 const count = (pct, over = {}) => ({
   mode: 'count',
@@ -22,37 +24,13 @@ const unknown = (elapsedMs) => count(undefined, { mode: 'unknown', done: 0, tota
 const pass = () => count(100, { mode: 'pass', end: { ok: true, failed: null } });
 const fail = () => count(62, { mode: 'fail', end: { ok: false, failed: 'npm run test:unit' } });
 
-const DASH = ['stroke-dasharray', 'stroke-dashoffset'];
+const waiting = () => ({ mode: 'waiting', elapsedMs: 80e3, ahead: 1, recent: [] });
 
-function arcOf(el) {
-  const all = [el, ...el.all()];
-  const dashed = all.filter((c) => DASH.some((name) => c.hasAttribute(name)));
-  const parts = dashed.length > 0 ? dashed : all.filter((c) => c.hasAttribute('d'));
-  const names = dashed.length > 0 ? [...DASH, 'pathLength'] : ['d'];
-  return parts.map((c) => names.map((name) => c.getAttribute(name) ?? '').join('|')).join(';');
-}
-
-const classesOf = (el) => [el, ...el.all()].flatMap((c) => c.className.split(/\s+/u)).filter(Boolean);
+const orbOf = (el) => el.querySelector('.orb');
+const actOf = (el) => orbOf(el).getAttribute('data-act');
 
 const dump = (el) =>
   [el, ...el.all()].map((c) => `${c.tagName}${JSON.stringify([...c.attrs])}${c.textContent}`).join('\n');
-
-const ANIMATION = /spin|bubbles|anim|motion|rise|pulse|turn|rotat/iu;
-
-function withMotion(reduce, fn) {
-  const was = globalThis.matchMedia;
-  globalThis.matchMedia = (query) => ({
-    matches: /prefers-reduced-motion/u.test(query) ? reduce : false,
-    media: query,
-    addEventListener() {},
-    removeEventListener() {},
-  });
-  try {
-    return fn();
-  } finally {
-    globalThis.matchMedia = was;
-  }
-}
 
 void test('the module exports gateMark and updateGateMark', () => {
   assert.equal(typeof gateMark, 'function');
@@ -83,32 +61,52 @@ void test('a passed and a failed gate show no percentage, and differ', () => {
   assert.notEqual(dump(ok), dump(bad));
 });
 
-const at = (gate) => arcOf(gateMark(gate, { size: 'node' }));
-
-void test('the arc length follows the percentage, and a passed ring differs from a part one', () => {
-  assert.equal(at(count(62)), at(count(62)), 'the same value draws the same arc');
-  assert.notEqual(at(count(40)), at(count(62)));
-  assert.notEqual(at(estimate(40)), at(estimate(62)));
-  assert.notEqual(at(pass()), at(count(62)));
+void test('the gate is the orb of the runner: one canvas, in the plain ball', () => {
+  for (const gate of [count(62), estimate(62), unknown(95e3), waiting()]) {
+    const el = gateMark(gate, { size: 'node' });
+    assert.equal(el.all().filter((c) => c.tagName === 'CANVAS').length, 1, gate.mode);
+    assert.equal(orbOf(el).getAttribute('data-form'), 'sphere', gate.mode);
+  }
 });
 
-void test('an estimate arc is drawn apart from a count arc', () => {
+void test('a gate that runs plays the testing act; one that waits, passed or failed plays its own', () => {
+  assert.equal(actOf(gateMark(count(62))), 'testing');
+  assert.equal(actOf(gateMark(estimate(62))), 'testing');
+  assert.equal(actOf(gateMark(unknown(95e3))), 'testing');
+  assert.equal(actOf(gateMark(waiting())), 'waiting');
+  assert.equal(actOf(gateMark(pass())), 'done');
+  assert.equal(actOf(gateMark(fail())), 'failed');
+});
+
+void test('an estimate mark is told apart from a count mark', () => {
   assert.notEqual(dump(gateMark(estimate(62), { size: 'node' })), dump(gateMark(count(62), { size: 'node' })));
 });
 
-void test('updateGateMark changes the arc and the text of the same element', () => {
+void test('updateGateMark changes the text of the same element, and keeps its orb', () => {
   const el = gateMark(count(40), { size: 'node' });
-  const kids = el.all();
-  const back = updateGateMark(el, count(62));
-  assert.ok(back === undefined || back === el, 'it returns nothing or the same element');
+  const orb = orbOf(el);
+  assert.equal(updateGateMark(el, count(62)), el);
   assert.match(el.textContent, /62%/u);
   assert.doesNotMatch(el.textContent, /40%/u);
-  assert.equal(arcOf(el), arcOf(gateMark(count(62), { size: 'node' })));
-  const after = new Set(el.all());
-  assert.ok(
-    kids.some((k) => after.has(k)),
-    'the update keeps the elements of the mark',
-  );
+  assert.equal(orbOf(el), orb, 'the update keeps the orb');
+});
+
+void test('a mark that ends plays its end until the gate starts again', () => {
+  const el = gateMark(count(40), { size: 'node' });
+  endGateMark(el, 'pass');
+  assert.equal(actOf(el), 'done');
+  updateGateMark(el, count(41));
+  assert.equal(actOf(el), 'done', 'the same run does not take the tick away');
+  updateGateMark(el, waiting());
+  assert.equal(actOf(el), 'waiting');
+});
+
+void test('a kept mark is the same element at each draw, until it is dropped', () => {
+  const el = keptGateMark('277', count(40));
+  assert.equal(keptGateMark('277', count(41)), el);
+  dropGateMark('277');
+  assert.notEqual(keptGateMark('277', count(42)), el);
+  dropGateMark('277');
 });
 
 void test('updateGateMark moves a mark from count to estimate, unknown and pass in place', () => {
@@ -121,40 +119,10 @@ void test('updateGateMark moves a mark from count to estimate, unknown and pass 
   assert.doesNotMatch(el.textContent, /%/u);
 });
 
-void test('the mark comes in node, mini and big sizes', () => {
-  const marks = ['node', 'mini', 'big'].map((size) => dump(gateMark(count(62), { size })));
-  assert.equal(new Set(marks).size, 3, 'each size draws its own mark');
+void test('the mark comes in mini, node, cell and big sizes', () => {
+  const marks = ['mini', 'node', 'cell', 'big'].map((size) => dump(gateMark(count(62), { size })));
+  assert.equal(new Set(marks).size, 4, 'each size draws its own mark');
 });
-
-void test('a running mark moves; under reduced motion no animation class is set, and the arc still shows', () => {
-  const moving = withMotion(false, () => gateMark(unknown(95e3), { size: 'node' }));
-  assert.ok(
-    classesOf(moving).some((c) => ANIMATION.test(c)),
-    classesOf(moving).join(' '),
-  );
-  for (const gate of [count(62), estimate(62), unknown(95e3)]) {
-    const still = withMotion(true, () => gateMark(gate, { size: 'node' }));
-    const moves = classesOf(still).filter((c) => ANIMATION.test(c));
-    assert.deepEqual(moves, [], `${gate.mode}: ${moves.join(' ')}`);
-  }
-  const still = withMotion(true, () => gateMark(count(62), { size: 'node' }));
-  assert.match(still.textContent, /62%/u);
-  assert.equal(
-    arcOf(still),
-    withMotion(false, () => arcOf(gateMark(count(62), { size: 'node' }))),
-  );
-});
-
-void test('an update under reduced motion sets no animation class', () => {
-  const el = withMotion(true, () => gateMark(count(40), { size: 'node' }));
-  withMotion(true, () => updateGateMark(el, unknown(95e3)));
-  assert.deepEqual(
-    classesOf(el).filter((c) => ANIMATION.test(c)),
-    [],
-  );
-});
-
-const waiting = () => ({ mode: 'waiting', elapsedMs: 80e3, ahead: 1, recent: [] });
 
 void test('a waiting mark shows no percentage and is drawn apart from the running modes', () => {
   const el = gateMark(waiting(), { size: 'node' });
@@ -164,42 +132,9 @@ void test('a waiting mark shows no percentage and is drawn apart from the runnin
   }
 });
 
-void test('a waiting mark draws a dashed ring', () => {
-  const el = gateMark(waiting(), { size: 'node' });
-  const all = [el, ...el.all()];
-  assert.ok(
-    all.some((c) => c.hasAttribute('stroke-dasharray')) || classesOf(el).some((c) => /dash|wait/iu.test(c)),
-    classesOf(el).join(' '),
-  );
-});
-
-void test('a waiting ring turns; its flask does not bubble', () => {
-  const el = withMotion(false, () => gateMark(waiting(), { size: 'node' }));
-  const classes = classesOf(el);
-  assert.ok(
-    classes.some((c) => ANIMATION.test(c)),
-    classes.join(' '),
-  );
-  assert.ok(!classes.includes('bubbles'), `the flask is still: ${classes.join(' ')}`);
-});
-
-void test('under reduced motion the waiting ring does not turn', () => {
-  const el = withMotion(true, () => gateMark(waiting(), { size: 'node' }));
-  assert.deepEqual(
-    classesOf(el).filter((c) => ANIMATION.test(c)),
-    [],
-  );
-  const moved = withMotion(true, () => gateMark(count(40), { size: 'node' }));
-  withMotion(true, () => updateGateMark(moved, waiting()));
-  assert.deepEqual(
-    classesOf(moved).filter((c) => ANIMATION.test(c)),
-    [],
-  );
-});
-
 void test('updateGateMark moves a mark from waiting to count in place', () => {
   const el = gateMark(waiting(), { size: 'node' });
   updateGateMark(el, count(62));
   assert.match(el.textContent, /62%/u);
-  assert.equal(arcOf(el), arcOf(gateMark(count(62), { size: 'node' })));
+  assert.equal(actOf(el), 'testing');
 });

@@ -455,7 +455,7 @@ function historySection(more) {
 }
 
 function liveFooter({ job, onStop }, refs) {
-  refs.orb ??= orb({ model: job?.model ?? 'tier2', role: 'reviewer', size: 28, pattern: 'searching' });
+  refs.orb ??= orb({ model: job?.model ?? 'tier2', role: 'reviewer', size: 28, act: 'reading' });
   refs.stats = h('p', { class: 'home-stats' }, liveWords(job ?? { startedAt: new Date().toISOString() }).join(' · '));
   refs.now = h('p', { class: 'home-now mono' }, nowWords(job?.now) ?? job?.step ?? 'Starting the agent…');
   const stop = h('button', { type: 'button', class: 'ghost', disabled: job ? null : '' }, 'Stop');

@@ -1,15 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { setImmediate as tick } from 'node:timers/promises';
 import { FakeElement } from '../../../fixtures/view-dom-node.mjs';
-
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === '/orbs.js'
-      ? { url: 'data:text/javascript,export const MODE_FRAMES = {};', shortCircuit: true }
-      : next(specifier, context),
-});
 
 class FakeEl extends FakeElement {
   constructor(tag) {

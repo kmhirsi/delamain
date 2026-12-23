@@ -1,4 +1,5 @@
 import { orb, tierBadge } from './marks.mjs';
+import { orchAct } from './orb-act.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 
@@ -24,14 +25,16 @@ function tokensText(n = 0) {
   return n >= 1e3 ? `${Math.round(n / 1e3)}k tokens` : `${n} tokens`;
 }
 
-export const orchOrb = ({ state, model }, { models, size }) =>
+export const orchOrb = (orch, { models, size, bare = false }) =>
   orb({
-    model,
+    model: orch.model,
     models,
     role: 'orchestrator',
     size,
-    still: state !== 'turn' && state !== 'idle',
-    idle: state === 'idle',
+    bare,
+    id: orch.parent ? `orchestrator#${orch.parent}` : undefined,
+    act: orchAct(orch),
+    still: orch.state !== 'turn' && orch.state !== 'idle',
   });
 
 export const orchLetter = ({ model }, models) => tierBadge({ model }, null, { mini: true, models });

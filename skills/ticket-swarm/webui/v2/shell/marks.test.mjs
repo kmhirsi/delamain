@@ -1,22 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { ORB_PATTERNS, PATTERNS, roundPips, tierLabel } from './marks.mjs';
-
-void test('each role has its orb pattern', () => {
-  const roles = {
-    coder: 'working',
-    tester: 'composing',
-    reviewer: 'searching',
-    merger: 'weaving',
-    optimizer: 'solving',
-    orchestrator: 'connecting',
-  };
-  for (const [role, pattern] of Object.entries(roles)) {
-    assert.equal(PATTERNS[role], pattern, role);
-  }
-});
+import { roundPips, tierLabel } from './marks.mjs';
 
 void test('the tier badge names the tier, from its key or its board name', () => {
   for (const [model, tier] of [
@@ -80,22 +64,4 @@ void test('the running round has its own pip', () => {
 
 void test('a ticket with no round has no pip', () => {
   assert.deepEqual(roundPips([]), []);
-});
-
-void test('an agent that waits for the lock has its own orb pattern, not the breathing fallback (#315)', () => {
-  const pattern = PATTERNS.lock;
-  assert.equal(typeof pattern, 'string');
-  assert.ok(pattern.length > 0);
-  assert.notEqual(pattern, 'breathing');
-  const others = Object.entries(PATTERNS).filter(([role]) => role !== 'lock');
-  assert.ok(!others.some(([, p]) => p === pattern), `${pattern} is the pattern of another role`);
-});
-
-void test('the UI view shows every pattern of the orb engine, none more and none less', () => {
-  const engine = readFileSync(path.join(import.meta.dirname, '../../../vendor/thinking-orbs/engine.es.js'), 'utf8');
-  const block = /\{\s*working: "orbits",[^}]*\}/.exec(engine);
-  assert.ok(block, 'the pattern map of the engine is found');
-  const names = [...block[0].matchAll(/(\w+):\s*"/g)].map((m) => m[1]);
-  assert.deepEqual(new Set(ORB_PATTERNS), new Set(names));
-  assert.equal(ORB_PATTERNS.length, names.length, 'no pattern is listed twice');
 });

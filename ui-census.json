@@ -131,7 +131,7 @@
       "reason": "Places the branch menu under its button, measured at run time"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/shell/marks.mjs#.style.*",
+      "match": "skills/ticket-swarm/webui/v2/shell/orb-loop.mjs#.style.*",
       "kinds": ["inline"],
       "reason": "Sizes the orb canvas to the size its caller asks for, in rem"
     },

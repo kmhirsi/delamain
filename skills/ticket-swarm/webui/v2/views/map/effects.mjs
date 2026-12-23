@@ -1,5 +1,6 @@
 import { h, s } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { endGateMark } from '../feature/gate-mark.mjs';
 
 const SAMPLES = 12;
 
@@ -227,8 +228,7 @@ function gateEnd(item, node) {
     return;
   }
   const passed = item.type === 'gatePass';
-  mark.setAttribute('data-end', passed ? 'pass' : 'fail');
-  mark.setAttribute('data-end-mode', mark.getAttribute('data-mode') ?? '');
+  endGateMark(mark, passed ? 'pass' : 'fail');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     return;
   }

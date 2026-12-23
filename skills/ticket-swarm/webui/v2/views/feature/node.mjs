@@ -5,6 +5,7 @@ import { humanProof, openProof } from '../inbox/proof-viewer.mjs';
 import { isDone, ticketState } from '../map/lanes.mjs';
 import { dropGateMark, etaText, gateText, keptGateMark } from './gate-mark.mjs';
 import { humanCoin, orb, pips, stateMark, tierBadge, unitMark } from '../../shell/marks.mjs';
+import { agentLook } from '../../shell/orb-act.mjs';
 import { checkStages, pipelineOf, stageIndex, stageKindOf } from '../../../agents/webui-stages.mjs';
 import { lockWaitText, placeText, waitedText } from '../../shell/status.mjs';
 
@@ -213,8 +214,9 @@ function stateIcon(ticket, { look, agents, model, models, halt }) {
   return orb({
     model: first.model,
     models,
-    role: state === 'lock' ? 'lock' : first.role,
-    idle: paused || state === 'lock' || state === 'paused',
+    role: first.role,
+    id: `${gatePlace(ticket)}#${first.role}`,
+    ...agentLook({ tool: first.tool, lockWait: first.lockWait, state }, { paused }),
   });
 }
 
