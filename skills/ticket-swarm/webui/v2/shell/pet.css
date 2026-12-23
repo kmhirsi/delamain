@@ -32,8 +32,8 @@
   user-select: none;
   rotate: var(--pet-tilt, 0deg);
   transition:
-    rotate 0.5s cubic-bezier(0.22, 1.25, 0.36, 1),
-    scale 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
+    rotate var(--move-travel) var(--ease-spring),
+    scale var(--move-glide) var(--ease-spring);
 }
 
 .pet-float {
@@ -61,9 +61,23 @@
   animation-play-state: paused;
 }
 
+.pet-orb[data-flying] {
+  translate: var(--fly-x, 0) var(--fly-y, 0);
+  scale: var(--fly-k, 1);
+  rotate: 0deg;
+  opacity: var(--fly-shade, 1);
+  transition: none;
+  pointer-events: none;
+  will-change: translate, scale;
+}
+
+.pet-orb[data-flying] .pet-status {
+  display: none;
+}
+
 @keyframes pet-float {
   50% {
-    translate: 0 -5px;
+    translate: 0 calc(-5px * var(--bob, 1));
   }
 }
 
@@ -87,7 +101,7 @@
   border-radius: 50%;
   background: none;
   cursor: pointer;
-  transition: scale 0.35s cubic-bezier(0.22, 1.25, 0.36, 1);
+  transition: scale var(--move-glide) var(--ease-spring);
 }
 
 .pet-meet-title {
