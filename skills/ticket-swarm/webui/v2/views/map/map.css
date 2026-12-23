@@ -366,7 +366,8 @@ a.mini:hover,
   text-overflow: ellipsis;
 }
 
-.mini-meta {
+.mini-meta,
+.ck-opt-text span {
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-label);

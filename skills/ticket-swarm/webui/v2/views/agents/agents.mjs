@@ -5,6 +5,8 @@ import { ladderCard } from './agents-ladder.mjs';
 import { glyph } from './agents-marks.mjs';
 import { agentsCard, unitsCard } from './agents-rows.mjs';
 import { h } from '../../shell/dom.mjs';
+import { petSees } from '../../shell/pet-context.mjs';
+import { agentsContext } from './agents-context.mjs';
 import { stateMark, tierName } from '../../shell/marks.mjs';
 import {
   closeSettings,
@@ -232,11 +234,29 @@ function draftKey() {
   return [draft?.agents, draft?.profiles, draft?.ladder, draft?.stages?.map((s) => s.id), unit, selected];
 }
 
+function seeAgents(model) {
+  const { draft, unit, selected, dirty } = pipelineState();
+  petSees(
+    'agents',
+    agentsContext({
+      roster: model?.roster,
+      agent: ui.agent,
+      unit,
+      provider: ui.provider ?? model?.provider?.id ?? null,
+      draft,
+      dirty,
+      stageOpen: selected !== null,
+      assist: ui.assist,
+    }),
+  );
+}
+
 export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAgentFields }) {
   readQuery(nav.query);
   const tools = { nav, deps };
   watchPipeline(() => nav.redraw?.());
   if (ui.assist) {
+    seeAgents(model);
     drawCanvas(el, model, tools);
     return;
   }
@@ -246,6 +266,7 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
     nav.redraw?.();
   };
   if (!roster) {
+    seeAgents(model);
     el.replaceChildren(
       h('header', { class: 'ag-head' }, ...head(model, [], { assist })),
       h('p', { class: 'empty ag-none', 'data-size': 'line' }, 'No agent data yet.'),
@@ -272,6 +293,7 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
   if (pipelineState().selected !== null) {
     ui.agent = null;
   }
+  seeAgents(model);
   drawInspector(nav.inspector, roster, { ...tools, providers, assist, root: model.webui?.root });
   const labels = providers.map((p) => [p.id, p.displayName, p.models.map((m) => [m.model, m.label, m.maxEffort])]);
   const seen = JSON.stringify([
