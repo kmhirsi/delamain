@@ -201,11 +201,15 @@ async function toTab(page) {
   }, PARENT);
   const win = page.locator(`.orbit-win[data-key="${PARENT}"]`);
   if (!(await win.isVisible())) {
+    await page.waitForFunction((n) => {
+      const member = document.querySelector(`.orbit-member[data-key="${n}"]`);
+      return member?.checkVisibility() && member.style.getPropertyValue('--born') === '1.000';
+    }, PARENT);
     await page
       .getByRole('button', { name: new RegExp(`^Orchestrator #${PARENT}.*open the chat$`, 'iu') })
       .filter({ visible: true })
       .first()
-      .click();
+      .click({ force: true });
   }
   await win.waitFor({ state: 'visible' });
   return win;

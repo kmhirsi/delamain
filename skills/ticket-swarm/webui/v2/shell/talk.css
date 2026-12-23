@@ -126,6 +126,6 @@
   min-width: 0;
 }
 
-[data-pet-landing] {
+[data-pet-landing] .orb {
   opacity: 0;
 }

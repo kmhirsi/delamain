@@ -182,11 +182,11 @@ export function pips(rounds) {
   return describe(el, `Rounds: ${list.map((kind) => PIPS[kind].name).join(', ') || 'none'}`);
 }
 
-export function orb({ model, models, role, size = 20, act, still = false, plain = false, bare = false, ahead, id }) {
+export function orb({ model, models, role, size = 20, act, still = false, plain = false, bare = false, id, ...look }) {
   const name = (model ?? '').toLowerCase();
   const unknown = plain ? 'text' : 'blue';
   const tone = tierClass(name) ?? unknown;
   const doing = act ?? (still ? 'idle' : 'reasoning');
-  const canvas = orbCanvas({ role, tone, size, act: doing, still, bare, ahead, id });
+  const canvas = orbCanvas({ role, tone, size, act: doing, still, bare, id, ...look });
   return describe(canvas, tone === unknown ? role : `${modelName(name, models)} ${role}`);
 }

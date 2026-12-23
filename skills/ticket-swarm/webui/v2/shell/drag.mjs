@@ -58,3 +58,8 @@ export function place(el, vars) {
     el.style.setProperty(`--pet-${name}`, `${Math.round(value)}px`);
   }
 }
+
+export function shift(el, { x, y }) {
+  el.style.setProperty('--at-x', `${x.toFixed(2)}px`);
+  el.style.setProperty('--at-y', `${y.toFixed(2)}px`);
+}

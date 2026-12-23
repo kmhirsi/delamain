@@ -108,7 +108,14 @@ function bees(t, { model, modelsFor, halt }) {
   const agents = agentsOf(t, model).map(({ role, model: tier, tool, lockWait }) => {
     const look = agentLook({ tool, lockWait, state: stateOf(role) }, { paused: Boolean(run?.pause) });
     const still = look.act === 'paused' || look.act === 'waiting';
-    const mark = orb({ model: tier, models: modelsFor?.(t), role, id: `${gatePlace(t)}#${role}`, ...look });
+    const mark = orb({
+      model: tier,
+      models: modelsFor?.(t),
+      role,
+      floats: true,
+      id: `${gatePlace(t)}#${role}`,
+      ...look,
+    });
     return h('span', { class: still ? 'bee still' : 'bee', 'data-role': role }, mark);
   });
   return agents.length > 0 ? h('span', { class: 'bees' }, ...agents) : null;
