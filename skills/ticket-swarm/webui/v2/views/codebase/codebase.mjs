@@ -5,6 +5,9 @@ import { hashOf, hitAt, knownPlace, placeOf } from './codebase-focus.mjs';
 import { filesOf, languageShares } from './codebase-language.mjs';
 import {
   GROUP_ROWS,
+  ACCEPTED,
+  acceptedGroup,
+  acceptedLine,
   batchSeedOf,
   filesOf as findingFiles,
   groupsOf,
@@ -27,6 +30,7 @@ import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft } from './c
 import { liveRun, readingWork, runBox, runShown, watchRuns } from './codebase-runs.mjs';
 import {
   filesIn,
+  acceptedOf,
   findingsOf,
   lensWorld,
   pathCamera,
@@ -347,6 +351,7 @@ const fileLine = (file) => {
 
 function findingDetail(finding) {
   const seed = seedOf(finding);
+  const said = acceptedLine(finding);
   const copy = h('button', { type: 'button' }, 'Copy the fix for an agent');
   copy.addEventListener('click', () => {
     void navigator.clipboard?.writeText(seedIdea(seed)).then(() => {
@@ -356,15 +361,18 @@ function findingDetail(finding) {
   return h(
     'div',
     { class: 'cb-finding-detail' },
+    said ? h('p', { class: 'cb-accepted' }, said) : null,
     h('p', { class: 'cb-finding-text', title: finding.text }, finding.text),
     detailList('Names', finding.names ?? []),
     detailList('Files', findingFiles(finding), fileLine),
-    h(
-      'div',
-      { class: 'cb-finding-acts' },
-      h('a', { class: 'primary cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
-      copy,
-    ),
+    finding.accepted
+      ? null
+      : h(
+          'div',
+          { class: 'cb-finding-acts' },
+          h('a', { class: 'primary cb-finding-plan', href: `#plan?${new URLSearchParams(seed)}` }, 'Plan a fix'),
+          copy,
+        ),
   );
 }
 
@@ -377,10 +385,10 @@ function findingRow(finding) {
       'span',
       {
         class: `chip cb-n ${finding.severity ?? 'warning'}`,
-        'data-fill': 'solid',
-        'data-tone': SEVERITY_TONES[finding.severity] ?? 'amber',
+        'data-fill': finding.accepted ? null : 'solid',
+        'data-tone': finding.accepted ? null : (SEVERITY_TONES[finding.severity] ?? 'amber'),
       },
-      finding.n ?? '–',
+      finding.accepted ? '✓' : (finding.n ?? '–'),
     ),
     h('span', { class: 'cb-finding-title' }, titleOf(finding)),
     finding.measure ? h('span', { class: 'cb-finding-measure' }, finding.measure) : null,
@@ -415,7 +423,10 @@ function hintsHead(rows) {
 
 function findingGroup(groups, at, hint = false) {
   const group = groups[at];
-  const open = (hint ? isHintOpen : isOpen)(groups, at, list.picked);
+  const open =
+    group.kind === ACCEPTED
+      ? (list.picked.get(ACCEPTED) ?? false)
+      : (hint ? isHintOpen : isOpen)(groups, at, list.picked);
   const head = h(
     'button',
     { type: 'button', class: 'cb-group', 'aria-expanded': String(open) },
@@ -451,6 +462,7 @@ function findingGroup(groups, at, hint = false) {
 
 function listItems(snapshot, place, lens) {
   const found = findingsOf(snapshot, lens, place);
+  const left = acceptedOf(snapshot, lens, place);
   list.stories = (snapshot.stories ?? []).length > 0;
   const filter = h('input', {
     type: 'search',
@@ -472,11 +484,13 @@ function listItems(snapshot, place, lens) {
     planAll.title = 'Open a new feature with these findings written as the idea. Nothing is created until you send it.';
     const groups = groupsOf(problems);
     const hints = groupsOf(all.filter(isHint));
+    const accepted = [acceptedGroup(left, list.query)].filter((group) => group.rows.length > 0);
     body.replaceChildren(
       ...(all.length > 0 ? [] : [h('p', {}, found.length > 0 ? 'No finding matches.' : 'Nothing to look at here.')]),
       ...groups.map((_, at) => findingGroup(groups, at)),
       ...(hints.length > 0 ? [hintsHead(all.length - problems.length)] : []),
       ...hints.map((_, at) => findingGroup(hints, at, true)),
+      ...accepted.map((_, at) => findingGroup(accepted, at)),
     );
   };
   filter.addEventListener('input', () => {

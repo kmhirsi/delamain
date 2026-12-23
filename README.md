@@ -186,6 +186,8 @@ npx delamain health [--json] [--only <id|group>] [--strict]
 npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--no-search] [--link]
 npx delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
 npx delamain journeys --repo <dir>     # walk a web app for the UX view
+npx delamain findings                  # the architecture findings, each with its id
+npx delamain findings accept <id> --reason "<why>"   # keep one as an accepted exception
 npx delamain design [repo]             # read the design spec for the UI view
 npx delamain swarm <args...>
 npx delamain board <args...>

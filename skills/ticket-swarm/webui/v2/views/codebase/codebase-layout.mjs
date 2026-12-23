@@ -232,7 +232,12 @@ function partsOf(snapshot) {
         base: Boolean(face.base) && !front && !tier,
         hasInterface: Boolean(face.hasInterface),
         faceless:
-          !face.hasInterface && !front && tier !== 'assets' && tier !== 'support' && (face.reached ?? []).length > 0,
+          !face.hasInterface &&
+          !front &&
+          tier !== 'assets' &&
+          tier !== 'support' &&
+          (face.reached ?? []).length > 0 &&
+          !(snapshot.accepted ?? []).some((one) => one.id === `no-interface:${name}`),
         around: shareAround(snapshot.uses, name),
         names: namesOf(face.names ?? []),
         areas,

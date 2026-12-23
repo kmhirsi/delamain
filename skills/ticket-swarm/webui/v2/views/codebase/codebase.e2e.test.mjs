@@ -1963,6 +1963,29 @@ void test('the hints are not counted as things to look at, and are under a head 
   assert.match(await page.locator('#view .cb-plan-all').innerText(), new RegExp(`all ${problems}$`, 'u'));
 });
 
+void test(
+  'the accepted findings are off the count and off the map, under a head of their own with the reason',
+  OPTIONS,
+  async (t) => {
+    const snapshot = JSON.parse(snapshotText);
+    const id = idOf(snapshot, 'around:');
+    const kept = structureOf(snapshot).find((one) => one.id === id);
+    const reason = 'The store has one user.';
+    const accepted = [{ ...kept, lens: 'structure', ref: id, accepted: { reason, at: '2026-12-23' } }];
+    const structure = structureOf(snapshot).filter((one) => one.id !== id);
+    snapshot.findings = snapshot.findings.filter((one) => one.id !== id);
+    snapshot.lenses = { ...snapshot.lenses, structure, accepted };
+    const { page } = await codebase(t, { hash: LOOK, body: JSON.stringify(snapshot) });
+    const problems = structure.filter((one) => one.severity !== 'info').length;
+    assert.equal(await page.locator('#view .cb-look b').innerText(), String(problems));
+    assert.equal(await rowOf(page, kept.text).count(), 0, 'closed at first');
+    await page.locator('#view .cb-group', { hasText: 'Accepted' }).click();
+    await rowOf(page, kept.text).first().click();
+    assert.equal(await page.locator('#view .cb-accepted').innerText(), `Accepted on 2026-12-23: ${reason}`);
+    assert.equal(await page.locator('#view .cb-finding-plan').count(), 0, 'nothing to fix');
+  },
+);
+
 void test('the Changes lens paints the lines of each file, then says the new problems', OPTIONS, async (t) => {
   const { page } = await codebase(t);
   const snapshot = JSON.parse(snapshotText);

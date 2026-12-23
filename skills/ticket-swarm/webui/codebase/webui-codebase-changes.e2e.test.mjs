@@ -59,6 +59,12 @@ test('a problem is new when its import or its id was not there, a renamed file k
   });
 });
 
+test('a risk is no old problem that is gone, whether it was accepted before or is reopened now', () => {
+  const risk = { id: 'security:hard:git', lens: 'security', severity: 'warning' };
+  const before = { findings: [], accepted: [risk] };
+  assert.deepEqual(freshProblems({ findings: [], accepted: [] }, before), { fresh: [], fixed: 0 });
+});
+
 test('a branch is held against the default one, with what is not committed, and a new rule break is found', async (t) => {
   const root = repoOf(t);
   forbid(root, 'cli/**', 'physics/**');

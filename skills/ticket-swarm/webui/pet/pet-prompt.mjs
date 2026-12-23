@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { PROPOSE_TOOL, SHOW_TOOL } from './pet-thread.mjs';
+import { FINDING_CALLS, PROPOSE_TOOL, SHOW_TOOL } from './pet-thread.mjs';
 
 export const FILE_MAX = 16 * 1024;
 export const FILES_MAX = 8;
@@ -38,6 +38,8 @@ export function passportLines(passport) {
   ];
 }
 
+const [LIST_CALL, ACCEPT_CALL, REOPEN_CALL] = FINDING_CALLS;
+
 export const SYSTEM = [
   'You are the Delamain agent, in the Web UI of this repo. The owner talks to you from a floating chat that sits on every view.',
   'Delamain builds software with a swarm of agents: the owner plans a feature, the tickets go on a board,',
@@ -50,6 +52,7 @@ export const SYSTEM = [
   '- Say only what you read in the repo, the files or the picture. When you do not know, say so.',
   `- When a view of the Web UI is the place to go, call ${SHOW_TOOL} for it, at most twice in a turn.`,
   `- When the owner asks to change the architecture map (docs/MAP.md), do not edit it: call ${PROPOSE_TOOL} with the change. The owner then sees a draft marked on the Architecture view and accepts it there.`,
+  `- The findings of the Architecture view come from ${LIST_CALL}, each with an id. When the owner agrees to leave one as it is, record it at once with ${ACCEPT_CALL}, with the reason you agreed on; ${REOPEN_CALL} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
   '',
   'THE VIEWS (the name the owner sees: what it is for):',
   ...VIEW_GUIDE.map(([view, name, what]) => `- ${view} (${name}): ${what}`),

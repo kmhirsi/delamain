@@ -13,6 +13,7 @@ import { defaultProvider, providerSet } from './runtime/runtime.mjs';
 import { configOf, execFile } from './registry/shared.mjs';
 import { cachedModels } from '../providers/index.mjs';
 
+export const FINDINGS_COMMAND = path.join(import.meta.dirname, 'findings.mjs');
 export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
 
 const cachedList = (adapter, cfg) => cachedModels(adapter, cfg, { exec: listExec }).models;
@@ -39,7 +40,7 @@ export {
 export { goneOf, readMap } from './architecture/map-reader.mjs';
 export { readStories, storyId } from './architecture/stories-reader.mjs';
 export { pipelineSteps } from './runtime/pipeline.mjs';
-export { lastQualityRecord } from './quality/quality-history.mjs';
+export { lastQualityRecord, recordsAt } from './quality/quality-history.mjs';
 export { installCommand, missingSkills } from './runtime/runtime.mjs';
 
 function checked({ id, group, title, blocking, run: runCheck }, root, tools, extra = {}) {

@@ -1,5 +1,6 @@
 import { healthConfig } from '../context/context.mjs';
 import { THRESHOLDS } from '../quality/quality.mjs';
+import { refOf, splitAccepted } from './architecture-accepted.mjs';
 import { isDevFile } from './architecture-dev.mjs';
 import { ALL_NAMES } from './architecture-uses.mjs';
 import { TEST_NAME } from './map-reader.mjs';
@@ -353,9 +354,8 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   return out;
 }
 
-export function stateOf(part, findings, snapshot) {
+export function stateOf(part, findings) {
   const mine = findings.filter((one) => one.parts.includes(part));
-  const face = (snapshot.interfaces ?? []).find((one) => one.part === part);
   if (mine.some((one) => one.id.startsWith('rule:') && one.parts.includes(part))) {
     return STATES.rule;
   }
@@ -365,7 +365,7 @@ export function stateOf(part, findings, snapshot) {
   if (mine.some((one) => one.id.startsWith('around:') && one.parts[1] === part)) {
     return STATES.around;
   }
-  if (face && !face.hasInterface && !face.top && face.reached?.length > 0) {
+  if (mine.some((one) => one.id === `no-interface:${part}`)) {
     return STATES.none;
   }
   return STATES.clear;
@@ -407,6 +407,7 @@ const make = (kind, severity, row, rank, text, measure) => ({
   measure,
   weight: rank,
   text,
+  issues: row.issues?.length ?? 0,
   places: [row.file],
   score: rank,
 });
@@ -542,10 +543,16 @@ function unusedExports(snapshot) {
   return found;
 }
 
+const named = (found) => found.map((one) => Object.assign({ lens: 'structure', ref: refOf(one) }, one));
+
 export function lensesOf(snapshot, { records = [] } = {}) {
-  const own = (snapshot.findings ?? []).filter((one) => !one.id?.startsWith('pair:'));
-  const structure = [...own, ...pairFindings(snapshot)].map((one) => Object.assign({ lens: 'structure' }, one));
-  return { structure, quality: qualityFindings(snapshot, records), security: snapshot.security ?? [] };
+  const quality = splitAccepted(qualityFindings(snapshot, records), snapshot.exceptions ?? []);
+  return {
+    structure: named(snapshot.findings ?? []),
+    quality: named(quality.open),
+    security: named(snapshot.security ?? []),
+    accepted: named([...(snapshot.accepted ?? []), ...quality.accepted]),
+  };
 }
 
 export function architectureCounts(snapshot, quality) {

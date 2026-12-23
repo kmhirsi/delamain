@@ -3,6 +3,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { TICKET_MODELS } from '../runner/ladder/rubric.mjs';
 import { TILE_IDS, tileRule } from '../webui/plan/plan-tiles.mjs';
+import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
 export const SERVER = 'swarm-plan';
@@ -108,9 +109,14 @@ export function checkAsk(args) {
   };
 }
 
-const TOOLS = [{ name: TOOL, description: 'Ask the owner one round of questions.', inputSchema: ASK_SCHEMA }];
+const TOOLS = [
+  { name: TOOL, description: 'Ask the owner one round of questions.', inputSchema: ASK_SCHEMA },
+  ...FINDING_SPECS,
+];
 
-export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check: checkAsk });
+const check = (args, tool) => (FINDING_TOOLS.includes(tool) ? runFindings(tool, args) : checkAsk(args));
+
+export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check });
 
 function isMain() {
   try {

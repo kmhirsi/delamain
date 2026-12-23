@@ -881,6 +881,11 @@ export const COMMANDS = [
     'Check the repo is ready for agents; run it until every blocking check passes',
   ],
   ['webui', 'npx @kmhirsi/delamain webui', 'Open this Web UI; --port picks the port'],
+  [
+    'findings',
+    'npx @kmhirsi/delamain findings',
+    'List the architecture findings, or accept one as an exception with its reason',
+  ],
   ['design', 'npx @kmhirsi/delamain design [repo]', 'Read the design spec of a repo, grade it and write docs/design'],
   ['journeys', 'npx @kmhirsi/delamain journeys', 'Walk the stories in a browser and capture the frames'],
   ['swarm', 'npx @kmhirsi/delamain swarm <args>', 'Run or manage a swarm'],

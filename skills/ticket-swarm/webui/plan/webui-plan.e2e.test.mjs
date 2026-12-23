@@ -388,6 +388,7 @@ void test('the session has no write access to the repo or the tracker', async (t
   }
   const allowed = valuesOf(argv, '--allowedTools');
   assert.ok(allowed.includes(PLAN_TOOL), 'the question tool is allowed');
+  assert.ok(allowed.includes('mcp__swarm-plan__accept_findings'), 'an accepted finding can be recorded');
   for (const tool of allowed) {
     assert.ok(!/^(?:Edit|Write|NotebookEdit)\b/u.test(tool), `${tool} is not allowed`);
     if (tool.startsWith('Bash')) {

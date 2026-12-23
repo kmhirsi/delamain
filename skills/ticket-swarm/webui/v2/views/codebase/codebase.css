@@ -467,6 +467,11 @@
   list-style: none;
 }
 
+.cb-accepted {
+  margin: var(--space-half) 0 var(--space-1);
+  font-weight: 600;
+}
+
 .cb-hints {
   margin-top: var(--space-3);
   padding-top: var(--space-3);

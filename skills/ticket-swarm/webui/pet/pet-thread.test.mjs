@@ -27,6 +27,10 @@ describe('tool titles', () => {
     );
     assert.equal(toolTitle('Skill', { skill: 'tdd' }), 'Used the skill tdd');
     assert.equal(toolTitle('mcp__x__find', {}), 'Used find');
+    const accept = 'mcp__swarm-home__accept_findings';
+    assert.equal(toolTitle(accept, { findings: [{ id: 'cycle:A' }] }), 'Accepted cycle:A');
+    assert.equal(toolTitle(accept, { findings: [{ id: 'a' }, { id: 'b' }] }), 'Accepted 2 findings');
+    assert.equal(toolTitle('mcp__swarm-home__reopen_findings', { ids: ['a'] }), 'Reopened a');
   });
 
   it('asks in the present tense', () => {

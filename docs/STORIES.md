@@ -140,6 +140,13 @@ The owner looks at the parts, the stories and the findings of the codebase. A ph
 3. The server makes the architecture snapshot of HEAD, once for each HEAD. `skills/ticket-swarm/webui/codebase/webui-codebase.mjs`
 4. The map, the stories and the imports are read and checked. `skills/ticket-swarm/health/architecture/architecture.mjs`
 
+### Accept a finding as it is
+
+The owner agrees with an agent to leave a finding as it is, in the chat or in the grilling of a plan, or records it by hand. It leaves the map and the lists, with its reason kept.
+
+1. The owner says yes to an exception, and the agent calls the tool; or the owner runs delamain findings accept. `skills/ticket-swarm/health/findings.mjs`
+2. The finding, its reason and what it covers go in the list of the repo. `skills/ticket-swarm/health/architecture/architecture-accepted.mjs`
+
 ### Walk a story on the map of the app
 
 The owner sees the places of the app and the ways between them on one canvas, and singles out one story.

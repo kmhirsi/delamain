@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { ACCEPTED_DOC, readAccepted, splitAccepted } from './architecture-accepted.mjs';
 import { devFindings, isDevFile } from './architecture-dev.mjs';
 import { pairFindings, rulesOf, stateOf, structureFindings } from './architecture-findings.mjs';
 import {
@@ -321,8 +322,8 @@ export async function architectureOf(
   }
   const tree = checkout ? await diskTreeOf(root, exec, checkout.files) : await treeOf(root, sha, exec);
   const { tracked, lines } = tree;
-  const [mapText, storiesText, glossaryText] = await Promise.all(
-    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC].map((file) =>
+  const [mapText, storiesText, glossaryText, acceptedText] = await Promise.all(
+    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC, ACCEPTED_DOC].map((file) =>
       Object.hasOwn(texts, file) ? texts[file] : textAt(root, sha, file, tree, exec),
     ),
   );
@@ -335,6 +336,10 @@ export async function architectureOf(
   }
   if (glossaryText === null) {
     notes.push(`No terms: there is no ${GLOSSARY_DOC}`);
+  }
+  const exceptions = readAccepted(acceptedText);
+  if (exceptions.note) {
+    notes.push(exceptions.note);
   }
   const places = placesOf(map.parts, lines, terms);
   const read = await usesAt({ root, sha, tree, exec, places, parser, notes });
@@ -385,17 +390,21 @@ export async function architectureOf(
     findings: [...map.findings, ...checked.findings],
     note: notes.join('; '),
   };
-  const found = structureFindings(snapshot, rulesOf(root), terms);
-  snapshot.findings = [
+  const split = (findings) => splitAccepted(findings, exceptions.entries, files);
+  const found = split(structureFindings(snapshot, rulesOf(root), terms));
+  const rest = split([
     ...map.findings.filter((one) => one.kind !== 'not-on-the-map'),
     ...checked.findings,
-    ...found,
     ...outsideFindings(snapshot.outside, support),
     ...devFindings({ files, links: read.links, support, packageText }),
     ...pairFindings(snapshot),
-  ];
-  snapshot.security = securityFindings(snapshot.outside, { files: places.files, texts: tree.texts, support });
-  snapshot.parts = snapshot.parts.map((part) => ({ ...part, state: stateOf(part.name, found, snapshot) }));
+  ]);
+  const risks = split(securityFindings(snapshot.outside, { files: places.files, texts: tree.texts, support }));
+  snapshot.findings = [...found.open, ...rest.open];
+  snapshot.security = risks.open;
+  snapshot.accepted = [...found.accepted, ...rest.accepted, ...risks.accepted];
+  snapshot.exceptions = exceptions.entries;
+  snapshot.parts = snapshot.parts.map((part) => ({ ...part, state: stateOf(part.name, found.open) }));
   return snapshot;
 }
 

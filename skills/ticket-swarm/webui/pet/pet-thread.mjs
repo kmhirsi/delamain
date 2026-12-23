@@ -1,7 +1,11 @@
+import { ACCEPT, FINDING_TOOLS, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
 
 export const SHOW_TOOL = `mcp__${SERVER}__${TOOL}`;
 export const PROPOSE_TOOL = `mcp__${SERVER}__${PROPOSE}`;
+export const FINDING_CALLS = FINDING_TOOLS.map((name) => `mcp__${SERVER}__${name}`);
+const [LIST_CALL, ACCEPT_CALL, REOPEN_CALL] = [FINDINGS, ACCEPT, REOPEN].map((name) => `mcp__${SERVER}__${name}`);
+export const WRITING_CALLS = [ACCEPT_CALL, REOPEN_CALL];
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const RESULT_MAX = 600;
@@ -91,6 +95,11 @@ export function kindOf(name) {
   return 'other';
 }
 
+function idsText(ids) {
+  const named = Array.isArray(ids) ? ids.filter(Boolean) : [];
+  return named.length === 1 ? clip(named[0], 80) : `${named.length} findings`;
+}
+
 export function toolTitle(name, input = {}, root = '', ask = false) {
   const file = shortPath(input.file_path ?? input.notebook_path ?? input.path ?? '', root);
   const v = (done, todo) => (ask ? todo : done);
@@ -122,6 +131,12 @@ export function toolTitle(name, input = {}, root = '', ask = false) {
     case 'Task':
     case 'Agent':
       return `${v('Asked', 'ask')} a helper: ${clip(input.description, 50)}`;
+    case LIST_CALL:
+      return `${v('Read', 'read')} the findings of the architecture`;
+    case ACCEPT_CALL:
+      return `${v('Accepted', 'accept')} ${idsText((input.findings ?? []).map((one) => one?.id))}`;
+    case REOPEN_CALL:
+      return `${v('Reopened', 'reopen')} ${idsText(input.ids)}`;
     case 'TodoWrite':
       return v('Updated its to-do list', 'update its to-do list');
     default:
