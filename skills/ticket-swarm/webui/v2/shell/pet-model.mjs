@@ -21,6 +21,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WINDOWS = [
   ['five_hour', '5 hours'],
   ['seven_day', 'Week'],
+  ['weekly', 'Week'],
 ];
 
 export const viewName = (view) => VIEW_NAMES[view] ?? `${view.charAt(0).toUpperCase()}${view.slice(1)}`;
@@ -109,8 +110,8 @@ export function contextLine(meta) {
   };
 }
 
-export function limitRows(limits = {}, planUsage = [], now = Date.now()) {
-  const plan = (planUsage ?? []).find((p) => p.provider === 'claude')?.windows ?? [];
+export function limitRows(limits = {}, planUsage = [], { provider = 'claude', now = Date.now() } = {}) {
+  const plan = (planUsage ?? []).find((p) => p.provider === provider)?.windows ?? [];
   return WINDOWS.flatMap(([id, name]) => {
     const live = limits?.[id];
     const known = live ?? plan.find((w) => w.name === id);

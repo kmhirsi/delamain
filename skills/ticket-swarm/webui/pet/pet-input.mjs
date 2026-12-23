@@ -126,21 +126,20 @@ const inline = (what, item) => ({
   lines: [`${what.toUpperCase()} FROM THE OWNER: ${item.name}${item.cut ? ' (cut)' : ''}`, '```', item.text, '```'],
 });
 
-export function extraParts({ uploads = [], pastes = [], mentions = [], byPath = false }) {
+export function extraParts({ uploads = [], pastes = [], mentions = [], byPath = [] }) {
   const texts = uploads.filter((upload) => upload.kind === 'text');
   const binary = uploads.filter((upload) => upload.kind !== 'text');
-  const paths = binary.map((upload) => upload.full).filter(Boolean);
+  const shown = binary.filter((upload) => !byPath.includes(upload.kind));
+  const paths = binary.filter((upload) => byPath.includes(upload.kind)).map((upload) => upload.full ?? upload.name);
   return [
     ...texts.map((upload) => inline('File', upload)),
     ...pastes.map((paste) => inline('Pasted text', paste)),
     {
       label: 'Pictures and PDF you attached',
-      lines:
-        binary.length === 0
-          ? []
-          : byPath
-            ? [`FILES THE OWNER ATTACHED (open them from the disk): ${paths.join(', ')}`]
-            : [`THE OWNER ATTACHED: ${binary.map((upload) => upload.name).join(', ')}`],
+      lines: [
+        shown.length > 0 ? `THE OWNER ATTACHED: ${shown.map((upload) => upload.name).join(', ')}` : '',
+        paths.length > 0 ? `FILES THE OWNER ATTACHED (open them from the disk): ${paths.join(', ')}` : '',
+      ],
     },
     {
       label: 'Files you pointed at',

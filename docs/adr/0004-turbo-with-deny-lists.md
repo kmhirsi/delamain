@@ -1,5 +1,7 @@
 # Antigravity agents run in turbo, with deny lists
 
+The chats of the agent of the Web UI no longer do: see ADR 0013.
+
 Swarm agents, the Orchestrator and chats on Antigravity run with every permission approved, and each role keeps its deny list. We trust the Provider, and an unattended agent cannot answer a prompt: without turbo, Antigravity refuses a command it has no rule for and still reports success, which leaves work half done. Testing showed that deny rules hold under turbo.
 
 We rejected allow lists with edits auto-approved, because of that silent refusal. We rejected Antigravity's sandbox, because agents could not commit inside it.

@@ -1,6 +1,14 @@
-import { AGY_MODELS, AGY_MODES } from './pet-agy.mjs';
+import { AGY_EFFORTS, capEffort, MODEL_MAP } from '../../providers/antigravity.mjs';
 
 const EFFORTS = ['low', 'medium', 'high', 'max'];
+const AGY_MODELS = Object.values(MODEL_MAP);
+
+const MODES = [
+  { id: 'default', name: 'Ask first', hint: 'It asks before it changes a file or runs a command.' },
+  { id: 'acceptEdits', name: 'Edits alone', hint: 'It changes files without asking, and asks for commands.' },
+  { id: 'plan', name: 'Plan only', hint: 'It reads and plans, and changes nothing.' },
+  { id: 'auto', name: 'Acts alone', hint: 'It works without asking, inside the rules of the repo.', free: true },
+];
 
 export const PROVIDERS = {
   claude: {
@@ -11,14 +19,10 @@ export const PROVIDERS = {
       { id: 'opus', name: 'Opus', tier: 3, note: 'The strongest. Slower, and it costs the most.' },
     ],
     efforts: EFFORTS,
-    modes: [
-      { id: 'default', name: 'Ask first', hint: 'It asks before it changes a file or runs a command.' },
-      { id: 'acceptEdits', name: 'Edits alone', hint: 'It changes files without asking, and asks for commands.' },
-      { id: 'plan', name: 'Plan only', hint: 'It reads and plans, and changes nothing.' },
-      { id: 'auto', name: 'Acts alone', hint: 'It works without asking, inside the rules of the repo.' },
-    ],
+    modes: MODES,
+    byPath: [],
+    window: 200_000,
     defaults: { model: 'sonnet', effort: 'medium', mode: 'default' },
-    can: { ask: true, steer: true, skills: true, inline: true, tasks: true, live: true },
   },
   antigravity: {
     name: 'Antigravity',
@@ -26,15 +30,14 @@ export const PROVIDERS = {
       id,
       name: id.replace(/^gemini-4-/u, '').replace(/^./u, (c) => c.toUpperCase()),
       tier: at + 1,
+      efforts: AGY_EFFORTS.filter((effort) => capEffort(effort, id) === effort),
       note: ['Fast and cheap.', 'The everyday one.', 'The strongest, and the slowest.'][at] ?? '',
     })),
-    efforts: EFFORTS,
-    modes: [
-      { id: AGY_MODES[0], name: 'Plan only', hint: 'It reads and plans, and changes nothing.' },
-      { id: AGY_MODES[1], name: 'Acts alone', hint: 'It works without asking, inside the rules of the repo.' },
-    ],
-    defaults: { model: AGY_MODELS[1], effort: 'medium', mode: AGY_MODES[0] },
-    can: { ask: false, steer: false, skills: false, inline: false, tasks: false, live: false },
+    efforts: AGY_EFFORTS,
+    modes: MODES,
+    byPath: ['pdf'],
+    window: 1_048_576,
+    defaults: { model: AGY_MODELS[1], effort: 'medium', mode: 'default' },
   },
 };
 
@@ -51,10 +54,12 @@ export function normalSettings(given = {}, base = null) {
   const provider = wanted ?? base?.provider ?? 'claude';
   const p = PROVIDERS[provider];
   const from = base?.provider === provider ? base : p.defaults;
+  const model = pick(given.model, p.models, pick(from.model, p.models, p.defaults.model));
+  const effort = pick(given.effort, p.efforts, pick(from.effort, p.efforts, p.defaults.effort));
   return {
     provider,
-    model: pick(given.model, p.models, pick(from.model, p.models, p.defaults.model)),
-    effort: pick(given.effort, p.efforts, pick(from.effort, p.efforts, p.defaults.effort)),
+    model,
+    effort: provider === 'antigravity' ? capEffort(effort, model) : effort,
     mode: pick(given.mode, p.modes, pick(from.mode, p.modes, p.defaults.mode)),
   };
 }
