@@ -30,7 +30,8 @@ export default {
           ],
         },
       },
-      caption: 'Structure: the parts of the repo by tier. Only the uses that break a rule are at full strength.',
+      caption:
+        'Structure: the parts of the repo by tier. Each is as large as its files, a bar says how clear its interface is, and an icon what is wrong.',
       anchors: {
         lenses: lens('structure'),
         look: LOOK,
@@ -45,9 +46,12 @@ export default {
           text: 'Agents at work: each ticket in progress, its agent, and the area it changes. On the map, the blue #14 tag marks that area.',
         },
         { on: 'pick', text: 'The parts by tier, and a search over parts, areas and files.' },
-        { on: 'lenses', text: 'The lens: structure, stories, code quality or security.' },
+        { on: 'lenses', text: 'The lens: structure, stories, code quality, security, or what changed.' },
         { on: 'look', text: 'How many findings this lens has. A click lists them.' },
-        { on: 'layers', text: 'Every wire, only the interfaces, the tests and docs, one language, and the legend.' },
+        {
+          on: 'layers',
+          text: 'Every wire, only the interfaces, the tests and the data, one language, and the legend.',
+        },
         { on: 'zoom', text: 'Zoom and fit. The wheel zooms, a drag moves, and 0 fits.' },
       ],
     },
@@ -258,15 +262,16 @@ export default {
     {
       id: 'long',
       place: { id: 'show-more', name: 'A long group', in: 'codebase' },
-      action: 'picks Code quality and folds Unused exports',
+      action: 'picks Code quality and opens Thin modules, under the hints',
       trigger: lens('quality'),
       go: async ({ tap }) => {
         await tap(lens('quality'));
-        await tap('.cb-group:has(.cb-group-name:text-is("Unused exports"))');
+        await tap('.cb-group:has(.cb-group-name:text-is("Thin modules"))');
       },
       rest: REST,
       clip: true,
-      caption: 'Thin modules is a long group: it shows eight rows and says how many more.',
+      caption:
+        'The hints are closed at first. Thin modules is a long group: it shows eight rows and says how many more.',
       anchors: { group: '.cb-group' },
       notes: [],
     },

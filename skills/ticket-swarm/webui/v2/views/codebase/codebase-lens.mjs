@@ -9,7 +9,6 @@ const ORDER = [
   ['story-no-path'],
   ['story-step-broken'],
   ['no-interface'],
-  ['pair'],
   ['unused'],
   ['surface-no-story'],
   ['cycle'],
@@ -18,6 +17,7 @@ const ORDER = [
   ['scattered', 'mixed'],
   ['work'],
   ['map', 'not-on-the-map', 'gone-from-map', 'avoid'],
+  ['pair'],
 ];
 
 const kindOf = (finding) => finding.kind ?? String(finding.id ?? '').split(':')[0];
@@ -368,6 +368,7 @@ export function pathCamera(world, id, viewport) {
   if (rects.length === 0) {
     return fitCamera(world, viewport);
   }
+  rects.push(world.user);
   const x = Math.min(...rects.map((r) => r.x)) - PATH_ROOM;
   const y = Math.min(...rects.map((r) => r.y)) - PATH_ROOM;
   const box = {
@@ -471,6 +472,9 @@ export function lensWorld(world, lens) {
   }
   if (lens === 'security') {
     return { ...world, pins: world.securityPins };
+  }
+  if (lens === 'changes') {
+    return { ...world, pins: [] };
   }
   return world;
 }

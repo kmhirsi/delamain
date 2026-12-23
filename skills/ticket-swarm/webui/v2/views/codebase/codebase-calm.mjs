@@ -1,22 +1,23 @@
-export const devOnly = (part) => Boolean(part?.support || part?.dev);
+import { productHeight } from './codebase-layout.mjs';
+
+export const isTests = (part) => Boolean(part?.dev || part?.folded);
 
 const inside = (r, p) => p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
 
 export function productWorld(world) {
-  const gone = world.parts.filter(devOnly);
+  const gone = world.parts.filter(isTests);
   if (gone.length === 0 && !(world.data?.length > 0)) {
-    return world;
+    return { ...world, fold: null };
   }
   const names = new Set(gone.map((part) => part.name));
-  const height = world.divide?.y ?? world.mapHeight ?? world.height;
+  const height = productHeight(world);
   return {
     ...world,
-    parts: world.parts.filter((part) => !devOnly(part)),
-    wires: world.wires.filter((wire) => !names.has(wire.from) && !names.has(wire.to)),
+    parts: world.parts.filter((part) => !isTests(part)),
+    wires: world.wires.filter((wire) => !wire.ends.some((name) => names.has(name))),
     pins: world.pins.filter((pin) => !gone.some((part) => inside(part.rect, pin.point))),
     data: [],
     shelf: null,
-    divide: null,
     mapHeight: height,
     height,
   };
@@ -27,6 +28,7 @@ const TIERS = {
   middle: { name: 'In between', mark: 'layers' },
   plumbing: { name: 'Hidden from the user', mark: 'terminal' },
   back: { name: 'What the others build on', mark: 'server' },
+  assets: { name: 'Assets it ships', mark: 'folder' },
   support: { name: 'For the developers', mark: 'control' },
   stray: { name: 'On no part of the map', mark: 'question' },
 };

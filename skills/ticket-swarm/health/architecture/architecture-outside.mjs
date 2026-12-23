@@ -296,7 +296,39 @@ const COMMON = /^(?:SKILL|README|index|package|config)\./iu;
 
 export const dataKind = (file) => DATA_KINDS.find(([, is]) => is.test(file))?.[0] ?? null;
 
+const HANDLED = /(?:^|\/)(?:skills\/[^/]+\/SKILL|agents\/[^/]+)\.md$/u;
+
+export function handleOf(file) {
+  if (!HANDLED.test(file)) {
+    return null;
+  }
+  const { name, dir } = path.posix.parse(file);
+  return name === 'SKILL' ? path.posix.basename(dir) : name;
+}
+
+const LISTED = `${Q}[a-z\\d]+(?:-[a-z\\d]+)+${Q}`;
+
+const SHORT = 3;
+
+function namesHandle(handle) {
+  const word = escape(handle);
+  if (handle.includes('-')) {
+    return `[/'"\`]${word}(?:['"\`\\s]|\\.md\\b|/SKILL\\.md\\b)`;
+  }
+  const inList = `${LISTED}[^[\\]]*${quoted(handle)}|${quoted(handle)}[^[\\]]*${LISTED}`;
+  const alone = [
+    `(?:skills|agents)/${word}(?:/SKILL)?(?:\\.md\\b|['"\`\\s])`,
+    `${Q}/${word}(?:['"\`\\s])`,
+    `\\bskill:\\s*${quoted(handle)}`,
+  ];
+  return [...alone, ...(handle.length > SHORT ? [`\\[[^[\\]]*(?:${inList})[^[\\]]*\\]`] : [])].join('|');
+}
+
 function namesFile(file) {
+  const handle = handleOf(file);
+  if (handle) {
+    return new RegExp(namesHandle(handle), 'u');
+  }
   const base = path.posix.basename(file);
   const folder = path.posix.basename(path.posix.dirname(file));
   if (COMMON.test(base) && folder !== '.') {
