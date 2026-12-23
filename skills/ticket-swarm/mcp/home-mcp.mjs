@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
 export const SERVER = 'swarm-home';
@@ -51,7 +52,12 @@ export function checkPropose(args) {
   };
 }
 
-const check = (args, tool) => (tool === PROPOSE ? checkPropose(args) : checkShow(args));
+function check(args, tool) {
+  if (FINDING_TOOLS.includes(tool)) {
+    return runFindings(tool, args);
+  }
+  return tool === PROPOSE ? checkPropose(args) : checkShow(args);
+}
 
 const TOOLS = [
   {
@@ -64,6 +70,7 @@ const TOOLS = [
     description: `Offer the owner a draft of a change to the architecture map (${MAP_FILE}). Use it instead of editing the map yourself: the draft is marked on the map and written only when the owner accepts it.`,
     inputSchema: PROPOSE_SCHEMA,
   },
+  ...FINDING_SPECS,
 ];
 
 export const answerLine = toolServer({ name: SERVER, tools: TOOLS, check });

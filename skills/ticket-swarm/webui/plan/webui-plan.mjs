@@ -23,6 +23,7 @@ import { run } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
 import { targetsPrompt } from './webui-forms.mjs';
 import { compare, partsArg, restoredFields, revise, revisionOf } from './webui-revisions.mjs';
+import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
 import { tileRule } from './plan-tiles.mjs';
 import { getProvider } from '../../providers/index.mjs';
@@ -30,9 +31,11 @@ import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 
 const TEXT_MAX = 8000;
 
-const prompt = (
-  planTool,
-) => `You run a grilling session (the "grilling" skill) that plans work in this repo. The owner answers
+const prompt = (toolName) => {
+  const [planTool, findingsTool, acceptTool, reopenTool] = [TOOL, FINDINGS, ACCEPT, REOPEN].map((name) =>
+    toolName(SERVER, name),
+  );
+  return `You run a grilling session (the "grilling" skill) that plans work in this repo. The owner answers
 in a page, not in this chat: ask only through the tool ${planTool}, never in text. One call is one round. Give
 each question a short stable id, the question, your recommended answer, the options, and "after": the ids of the
 decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) and give them as "lookups". Give
@@ -49,10 +52,20 @@ The owner may ask for a change in a message headed CHANGE, on one ticket or on t
 the tool: give the new "draft" and "outline". When the comment goes against a settled decision, never change it
 in silence: ask a question about it (a question card), with the id of that decision.
 
+ARCHITECTURE FINDINGS:
+The idea can be to deal with findings of the architecture record, each with its id in brackets. Read them in full
+with the tool ${findingsTool}. Put those with one cause together, and ask about each group whether to fix it or to
+accept it as an exception. Recommend one, with the reason you found in the code: accept only what costs more to fix
+than it harms. When the owner agrees to accept, record it at once with the tool ${acceptTool}: the ids, and the reason
+you agreed on. Do this before your next question. Then name it in "lookups", with the answer "Accepted: <reason>".
+Never accept a finding the owner did not agree to. An accepted finding gets no ticket. The tool ${reopenTool} takes one
+back. This list is the only thing you can write in the repo. When no finding is left to fix, the draft has no ticket.
+
 PLANNED MODEL:
 ${RUBRIC.map(([model, when]) => `- ${model}: ${when}`).join('\n')}
 
 `;
+};
 
 export { mergedDraft, PlanError };
 
@@ -253,7 +266,7 @@ function issueText(provider, root, issue) {
 
 function startMessage({ idea, issue, root, provider: id }) {
   const provider = getProvider(readBoardConfig(root), id);
-  const parts = [prompt(provider.planTool(SERVER, TOOL)), unitPrompt(root), targetsPrompt(root)];
+  const parts = [prompt(provider.planTool), unitPrompt(root), targetsPrompt(root)];
   if (issue !== null) {
     parts.push(`Grill issue #${issue}. ${issueText(provider, root, issue)}`);
   }

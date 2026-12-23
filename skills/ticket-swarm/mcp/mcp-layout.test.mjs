@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
@@ -91,10 +92,28 @@ test('the home server answers show and propose, each by its own check', async ()
   const names = answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).result.tools.map(
     (t) => t.name,
   );
-  assert.deepEqual(names, ['show', 'propose']);
+  assert.deepEqual(names, ['show', 'propose', ...FINDING_TOOLS]);
   assert.equal(call('show', { view: 'codebase', why: 'The map.' }).result.isError, false);
   assert.equal(call('propose', { ask: 'Add a part.' }).result.isError, false);
   assert.equal(call('propose', { view: 'codebase', why: 'x' }).result.isError, true);
   assert.equal(checkPropose({ ask: '  ' }).isError, true);
   assert.equal(checkPropose({ ask: 'x'.repeat(2001) }).isError, true);
+});
+
+test('a finding tool runs the command it was started with, and says how to go on with none', () => {
+  const calls = [];
+  const spawn = (bin, args, options) => {
+    calls.push({ args, input: options.input });
+    return { status: 0, stdout: 'done\n' };
+  };
+  const argv = ['/repo', '/findings.mjs'];
+  const findings = [{ id: 'rule:A->B', reason: 'It is a table.', only: ['a.mjs'] }];
+  assert.deepEqual(runFindings('accept_findings', { findings }, { argv, spawn }), { isError: false, text: 'done' });
+  runFindings('reopen_findings', { ids: ['--root=/x'], only: ['a.mjs'] }, { argv, spawn });
+  assert.deepEqual(calls[0], {
+    args: ['/findings.mjs', '--root=/repo', 'accept', '--stdin'],
+    input: JSON.stringify(findings),
+  });
+  assert.deepEqual(calls[1].args, ['/findings.mjs', '--root=/repo', 'reopen', '--only=a.mjs', '--', '--root=/x']);
+  assert.match(runFindings('findings', {}, { argv: [], spawn }).text, /npx @kmhirsi\/delamain findings/u);
 });

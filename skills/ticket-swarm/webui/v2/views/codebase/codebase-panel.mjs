@@ -1,6 +1,7 @@
 import { devOwner } from './codebase-layout.mjs';
 import { contractOf, roleNames } from './codebase-outside.mjs';
 import { h } from '../../shell/dom.mjs';
+import { saidOf } from './codebase-findings.mjs';
 import { seedIdea } from './health-quality.mjs';
 
 const SKILL = 'improve-codebase-architecture';
@@ -57,11 +58,13 @@ function offersOf(offered, uses) {
 function findingsOf(snapshot, holds) {
   const structure = snapshot.lenses?.structure ?? snapshot.findings ?? [];
   const quality = snapshot.lenses?.quality ?? [];
-  return unique([...structure, ...quality].filter(holds).map((one) => one.text));
+  return [...structure, ...quality].filter(holds);
 }
 
+const textsOf = (findings) => unique(findings.map((one) => one.text));
+
 function planOf(place, findings, issues) {
-  const lines = [...findings, ...issues];
+  const lines = [...unique(findings.map(saidOf)), ...issues];
   const seed = {
     file: place,
     issues: (lines.length > 0 ? lines : ['No finding is recorded for this place.']).join('\n'),
@@ -127,7 +130,7 @@ function filePanel(snapshot, file) {
     ]),
     offers,
     issues,
-    findings,
+    findings: textsOf(findings),
     ...planOf(`${place} (${file.path})`, findings, issues),
   };
 }
@@ -164,7 +167,7 @@ function partPanel(snapshot, part) {
     ]),
     offers: offersOf(names, uses),
     issues,
-    findings,
+    findings: textsOf(findings),
     ...planOf(part.name, findings, issues),
   };
 }

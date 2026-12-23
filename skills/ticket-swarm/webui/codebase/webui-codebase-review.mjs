@@ -106,6 +106,14 @@ function findingLines(snapshot, place, paths) {
   return [...new Set(all.filter(holds).map((one) => one.text))];
 }
 
+function acceptedLines(snapshot, place, paths) {
+  const holds = (one) =>
+    (!place.area && (one.parts ?? []).includes(place.part)) ||
+    (one.places ?? one.files ?? []).some((file) => paths.has(file));
+  const all = snapshot.lenses?.accepted ?? snapshot.accepted ?? [];
+  return all.filter(holds).map((one) => `${one.text} Accepted: ${one.accepted.reason}`);
+}
+
 function promptOf(root, snapshot, place) {
   const paths = new Set(place.files);
   const vocabulary = skillText(root, VOCABULARY);
@@ -122,6 +130,7 @@ function promptOf(root, snapshot, place) {
     listed('Interface, and who relies on each name', interfaceLines(snapshot, place, paths)),
     listed('Uses around the interface', aroundLines(snapshot, place, paths)),
     listed('Findings', findingLines(snapshot, place, paths)),
+    listed('Findings the owner accepted: propose none of them', acceptedLines(snapshot, place, paths)),
     listed('ADRs', adrTitles(root)),
   ]
     .filter(Boolean)

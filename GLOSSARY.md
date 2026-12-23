@@ -229,6 +229,10 @@ _Avoid_: Compatibility, status
 The tools that gate one language, one per gate: format, lint, types, tests, coverage and security. Verified when its fixture repo proves in CI, on Linux, Windows and macOS, that every gate runs and fails when it should (`docs/STACKS.md`).
 _Avoid_: Toolchain, preset
 
+**Accepted finding**:
+A finding of the architecture record that the owner agreed to leave as it is, kept with its reason in `docs/agents/accepted-findings.json`. It leaves the map and the lists, and comes back when it grows.
+_Avoid_: Waiver, ignored finding, dismissed finding
+
 **Lens**:
 What the codebase canvas lights and lists: Structure, Stories or Code quality.
 _Avoid_: Mode, filter, tab

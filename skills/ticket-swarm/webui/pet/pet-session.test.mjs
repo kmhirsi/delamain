@@ -194,7 +194,7 @@ describe('the pet prompt', () => {
     assert.equal(text, 'THE OWNER IS ON: UI\n\nMESSAGE OF THE OWNER:\nHi');
   });
 
-  it('allows the show and propose tools and resumes a known session', () => {
+  it('allows its own tools and resumes a known session', () => {
     const argv = petArgs({
       settings: { model: 'sonnet', effort: 'low', mode: 'plan' },
       session: 's',
@@ -204,6 +204,9 @@ describe('the pet prompt', () => {
       'Bash(ls)',
       'mcp__swarm-home__show',
       'mcp__swarm-home__propose',
+      'mcp__swarm-home__findings',
+      'mcp__swarm-home__accept_findings',
+      'mcp__swarm-home__reopen_findings',
     ]);
     assert.equal(argv[argv.indexOf('--resume') + 1], 's');
   });

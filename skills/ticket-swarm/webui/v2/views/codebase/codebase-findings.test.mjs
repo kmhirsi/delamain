@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import {
   ALL_OPEN,
   KINDS,
+  acceptedGroup,
+  acceptedLine,
   batchSeedOf,
   filesOf,
   groupsOf,
@@ -18,6 +20,7 @@ import {
   seedOf,
   titleOf,
 } from './codebase-findings.mjs';
+import { seedIdea } from './health-quality.mjs';
 
 const cycle = (name, weight) => ({
   id: `cycle:${name}`,
@@ -121,20 +124,36 @@ void test('the findings kept by a filter are the ones the groups show, in their 
   assert.deepEqual(keptOf(rows, 'nothing like it'), []);
 });
 
-void test('a set of findings is one seed: a line each with its files, cut at forty with the count of the rest', () => {
-  const seed = batchSeedOf([cycle('A', 3), cycle('B', 9)], 'Saves');
+void test('a set of findings is one seed: a line each with its id, cut at sixty with the count of the rest', () => {
+  const seed = batchSeedOf([{ ...cycle('A', 3), ref: 'cycle:A' }, cycle('B', 9)], 'Saves');
   assert.equal(seed.file, 'Saves');
-  assert.deepEqual(seed.issues.split('\n'), [
-    'A use each other in a ring. (a/one.mjs, b/two.mjs)',
-    'B use each other in a ring. (a/one.mjs, b/two.mjs)',
-  ]);
+  assert.deepEqual(seed.issues.split('\n'), ['[cycle:A] A, 3 files', 'B, 9 files']);
   const many = batchSeedOf(
-    Array.from({ length: 45 }, (_, n) => cycle(`N${n}`, n)),
+    Array.from({ length: 65 }, (_, n) => cycle(`N${n}`, n)),
     'the whole repo',
   );
   const lines = many.issues.split('\n');
-  assert.equal(lines.length, 41);
-  assert.equal(lines.at(-1), 'and 5 more in the Codebase view');
+  assert.equal(lines.length, 61);
+  assert.equal(lines.at(-1), 'and 5 more in the Architecture view');
+});
+
+void test('an accepted finding is a row of its own beside the open rest, with its reason and its date', () => {
+  const kept = { ...cycle('A', 3), accepted: { reason: 'Small and stable.', at: '2026-12-23' } };
+  assert.notEqual(keyOf(kept), keyOf(cycle('A', 3)));
+  assert.equal(acceptedLine(kept), 'Accepted on 2026-12-23: Small and stable.');
+  assert.match(acceptedLine({ was: { reason: 'Old.', at: null } }), /grown since.*Old\./u);
+  assert.equal(acceptedLine(cycle('A', 3)), null);
+  assert.equal(acceptedGroup([kept], 'stable').rows.length, 1);
+  assert.equal(acceptedGroup([kept], 'walrus').rows.length, 0);
+  assert.equal(traceOf({ pairs: [['a', 'b']], accepted: kept.accepted }).kind, 'through');
+});
+
+void test('the idea of a plan tells the agent to sort the findings that have an id, and to accept none alone', () => {
+  const idea = seedIdea({ ...batchSeedOf([{ ...cycle('A', 3), ref: 'cycle:A' }], 'Saves') });
+  assert.match(idea, /accept_findings/u);
+  assert.match(idea, /Accept nothing without my yes/u);
+  assert.match(idea, /- \[cycle:A\] A, 3 files$/u);
+  assert.doesNotMatch(seedIdea({ file: 'a.mjs', issues: 'Too long.' }), /accept_findings/u);
 });
 
 const group = (kind, n) => ({ kind, rows: Array.from({ length: n }, () => ({})) });
