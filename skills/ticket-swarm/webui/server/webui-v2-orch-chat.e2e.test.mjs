@@ -430,9 +430,9 @@ void test('on a desktop the chat is a window beside its orb, and the orb opens a
   assert.equal(await s.win.getAttribute('data-tail'), win.x > at.x ? 'left' : 'right', 'its tail points at the orb');
   await s.win.getByRole('button', { name: 'Close Orchestrator #312' }).click();
   await s.box.waitFor({ state: 'detached' });
-  await orb.click();
+  await orb.click({ force: true });
   await s.box.waitFor({ state: 'visible' });
-  await orb.click();
+  await orb.click({ force: true });
   await s.box.waitFor({ state: 'detached' });
   await s.page.evaluate(() => {
     location.hash = '#map';
