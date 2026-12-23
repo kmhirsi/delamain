@@ -472,7 +472,7 @@ function codeWorld(actions) {
         }
         codeRead = {
           snapshot: body,
-          world: layout.layoutWorld({ ...body, findings: [] }),
+          world: { ...layout.layoutWorld({ ...body, findings: [] }), fold: null },
           drawWorld: draw.drawWorld,
           ...marks,
           mapCanvas: canvas.mapCanvas,
@@ -506,7 +506,7 @@ export function codeMap(session, actions) {
     const spots = impact ? read.impactSpots(read.world, impact) : new Map();
     const pick = heldOf(session, 'code');
     const map = read.mapCanvas({
-      items: read.drawWorld(read.world, read.snapshot, impact ? { impact } : {}),
+      items: read.drawWorld(read.world, read.snapshot, { calm: true, ...(impact ? { impact } : {}) }),
       fit: impact
         ? read.impactBounds(read.world, impact)
         : { x: 0, y: 0, width: read.world.width, height: read.world.height },

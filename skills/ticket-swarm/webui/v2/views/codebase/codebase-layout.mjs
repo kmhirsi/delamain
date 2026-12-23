@@ -1,20 +1,19 @@
-import { pinsOf as outsidePins, usedBy } from './codebase-outside.mjs';
+import { endsOf } from './codebase-ends.mjs';
+import { pinsOf as outsidePins } from './codebase-outside.mjs';
+import { traysOf } from './codebase-trays.mjs';
+import { badgesOf, textWidth } from './codebase-badges.mjs';
 import { markStrip, marksOf } from './codebase-marks.mjs';
 import { routeBetween } from './codebase-route.mjs';
 import { pinGroupsOf } from './codebase-lens.mjs';
 
 export const LINE_AREA = 8;
 export const AREA_TOLERANCE = 0.01;
-export const WIRE_KINDS = ['through', 'around', 'no-interface', 'forbidden'];
+export const WIRE_KINDS = ['through', 'around', 'no-interface', 'forbidden', 'read'];
 
 export const NAME_SIZE = 22;
 export const CHAR_W = 0.58;
-export const STATE_SIZE = 12;
-export const PURPOSE_SIZE = 13;
-export const HEAD = 90;
-export const TITLE_H = 32;
-export const STRIP_HEAD = 34;
 export const PIN_R = 7;
+export const PIN_SCALE = 0.9;
 export const TAG_W = 56;
 export const TAG_H = 10;
 
@@ -23,53 +22,56 @@ const LABEL_CHAR = 0.56;
 
 const MARGIN = 32;
 export const USER_NAME = 'The user';
-const USER_W = 220;
-const USER_MOST = 320;
-const STORY_SIZE = 11;
-const STORY_CHAR = 0.52;
-const USER_HEAD = 40;
-const GROUP_H = 22;
-const STORY_H = 20;
-const STORY_GAP = 5;
+const USER_W = 112;
+const USER_LEAST = 150;
+const GROUP_H = 9;
+const STORY_H = 7;
+const STORY_GAP = 1.5;
 const PAD = 10;
-const PART_GAP = 18;
-const MIN_CONTENT_W = 220;
-const MIN_CONTENT_H = 60;
-const CONTENT_ASPECT = 1.5;
+const LEAST_BODY = 30;
+const BODY_ASPECT = 1.5;
+const FULL_WIDTH = 0.4;
+const PART_ROOM = 0.9;
+const NAME_ROOM = 14;
+const BADGE_ROOM = 3.4;
+const LABEL_ROW = 0.86;
+const LABEL_ROUNDS = 14;
+const NAMED_ROUNDS = 5;
+const LABEL_LEAST = { width: 3.2, height: 2.6 };
+const LABEL_SLACK = 0.5;
+const TRAY_NAME = 0.82;
 const TAG_GAP = 2;
 const TAG_STEP = TAG_H + TAG_GAP;
-const MIN_TAG_STEP = 9;
 const MIN_TAG_W = 8;
-const TAG_INSET = TAG_W / 2 + 4 - PAD;
+export const BAR_ROOM = 14;
+const REACH = TAG_W + BAR_ROOM;
 const FRONT_WIDTHS = [1, 1.15, 1.3, 1.45];
 const SLIMS = [1, 0.8, 0.65];
-const LANE = 10;
+const LANE = 4;
 const outsideLane = (system) => `outside\n${system}`;
-const TIERS = new Set(['front', 'middle', 'back', 'support']);
+const TIERS = new Set(['front', 'middle', 'back', 'assets', 'support']);
 const ownOf = (end) => `\n${end.from}>${end.to}`;
 const flat = (p, q) => p.y === q.y;
-const ROOF_LEAD = 24;
-const ROOF_LINE = 12;
-const CAPTION_ROOM = 56;
-const SPLIT_PINS = 8;
-const SPLIT_W = 320;
+const CAPTION_ROOM = 44;
 const DEV_NAME = 0.85;
-const ROOF_FAR = 400;
+const SUPPORT_ROOM = 0.8;
+const HEAVY = 0.5;
+const FOLD_W = 130;
+const FOLD_H = 60;
 
 const DIVIDE_LEAD = 28;
-const DIVIDE_ROOM = 66;
-const DIVIDE_TEXT = 54;
 const GAP_EDGE = 4;
 
-const isUnder = (part) => part.base || part.support || part.stray;
+const isUnder = (part) => part.base || part.support || part.stray || part.asset;
 const OUTSIDE_W = 220;
 const OUTSIDE_H = 58;
-const OUTSIDE_HEAD = 74;
+const OUTSIDE_PIN = 8;
+const OUTSIDE_GRID = TAG_W + 8;
 
 export const OUTSIDE_NAME = 15;
-const OUTSIDE_GAP = 10;
+const OUTSIDE_GAP = 14;
 const ROUNDS = 8;
-const STORY_LANE = 6;
+const STORY_LANE = 1.5;
 const STORY_PORT = 7;
 const LEG_GAP = 8;
 const LEG_STEP = 5;
@@ -77,19 +79,18 @@ const LEGS = 4;
 const CROSSING = 2500;
 const GUTTER_MIN = 28;
 const BAND_MIN = 24;
-const STRIP_H = 40;
-const STRIP_MIN_W = 200;
 const BASE_MIN_H = 40;
-const BASE_LOW_H = 14;
+const ROW_MOST = 280;
 const BOTTOM_MIN_W = 600;
-const WINDOW = { width: 1100, height: 750 };
-const NAME_PX = 12;
+const WINDOW = { width: 1390, height: 720 };
+const NAME_PX = 14;
 const NAME_MOST = 10 * NAME_SIZE;
-const LOGO_ROOM = 1.45;
-const ASPECT = { min: 4 / 3, max: 2 };
+const ASPECT = { min: 1.85, max: 2.5 };
 const FLOW_STEPS = 16;
 const NOT_ON_THE_MAP = 'Not on the map';
 const CLEAR_REACH = new Set(['first', 'interface', 'declared']);
+
+const headOf = (nameSize) => nameSize + NAME_ROOM;
 
 export const fileArea = (lines) => Math.max(1, Number(lines) || 0) * LINE_AREA;
 
@@ -168,6 +169,13 @@ function namesOf(names) {
   return [...list.filter((one) => one.used), ...list.filter((one) => !one.used)];
 }
 
+const usesIn = (list) => list.reduce((total, use) => total + (use.uses ?? 1), 0);
+
+function shareAround(uses, part) {
+  const own = (uses ?? []).filter((use) => use.part === part && use.user !== part);
+  return own.length === 0 ? 0 : usesIn(own.filter((use) => use.around)) / Math.max(1, usesIn(own));
+}
+
 function partsOf(snapshot) {
   const files = snapshot.files ?? [];
   const interfaces = new Map((snapshot.interfaces ?? []).map((one) => [one.part, one]));
@@ -220,8 +228,12 @@ function partsOf(snapshot) {
         tier,
         front,
         support: tier === 'support',
+        asset: tier === 'assets',
         base: Boolean(face.base) && !front && !tier,
         hasInterface: Boolean(face.hasInterface),
+        faceless:
+          !face.hasInterface && !front && tier !== 'assets' && tier !== 'support' && (face.reached ?? []).length > 0,
+        around: shareAround(snapshot.uses, name),
         names: namesOf(face.names ?? []),
         areas,
         lines: areas.reduce((sum, area) => sum + area.files.reduce((acc, file) => acc + file.lines, 0), 0),
@@ -244,7 +256,10 @@ function apartOf(part) {
       .map((area) => ({ ...area, files: area.files.filter((file) => file.dev === dev) }))
       .filter((area) => area.files.length > 0);
   const [own, tests] = [pick(false), pick(true)];
-  if (part.support || tests.length === 0) {
+  if (part.support) {
+    return [{ ...part, dev: own.length === 0 }];
+  }
+  if (tests.length === 0) {
     return [part];
   }
   return [
@@ -316,27 +331,66 @@ const areaArea = (area) => area.files.reduce((acc, file) => acc + fileArea(file.
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-function tagColumn(part, height, extra, names = part.names) {
-  const count = part.base ? 0 : names.length;
-  if (count === 0) {
-    return null;
+const traySize = (nameSize) => Math.max(NAME_SIZE * TRAY_NAME, nameSize * TRAY_NAME);
+
+const plainAreas = (own, width, height) => ({
+  height,
+  rects: treemap(own, rect(0, 0, width, height)),
+  strips: new Map(),
+});
+
+function labelledAreas(part, width, label) {
+  const own = part.areas.map((area) => ({ key: area.name, value: areaArea(area) }));
+  const heightOf = (list) => list.reduce((sum, one) => sum + one.value, 0) / width;
+  if (part.areas.length < 2) {
+    return plainAreas(own, width, heightOf(own));
   }
-  if (HEAD + extra + count * TAG_STEP <= height) {
-    return { count, top: HEAD + extra, pitch: TAG_STEP };
+  const roomy = (r) => r.width >= label * LABEL_LEAST.width && r.height >= label * LABEL_LEAST.height;
+  let named = new Set(part.areas.map((area) => area.name));
+  let wants = new Map();
+  let laid = null;
+  for (let round = 0; round < LABEL_ROUNDS; round += 1) {
+    const before = wants;
+    const values = own.map(({ key, value }) => ({ key, value: value + (before.get(key) ?? 0) }));
+    laid = plainAreas(values, width, heightOf(values));
+    const { rects } = laid;
+    if (round < NAMED_ROUNDS) {
+      named = new Set(own.map(({ key }) => key).filter((key) => roomy(rects.get(key))));
+    }
+    const next = [...named].map((key) => [key, label * rects.get(key).width]);
+    wants = new Map(round < 2 ? next : next.map(([key, value]) => [key, (value + (before.get(key) ?? value)) / 2]));
   }
-  const top = TITLE_H + extra + 2 * TAG_GAP;
-  return { count, top, pitch: clamp((height - top - PAD) / count, MIN_TAG_STEP, TAG_STEP) };
+  const strips = new Map(
+    own.map(({ key, value }) => [key, laid.rects.get(key).height - value / laid.rects.get(key).width]),
+  );
+  return [...strips.values()].some((strip) => strip < -LABEL_SLACK)
+    ? plainAreas(own, width, heightOf(own))
+    : { ...laid, strips };
+}
+
+const laidAreas = new WeakMap();
+
+function areasIn(part, width, label) {
+  const kept = laidAreas.get(part) ?? new Map();
+  laidAreas.set(part, kept);
+  const key = `${width} ${label}`;
+  if (!kept.has(key)) {
+    kept.set(key, labelledAreas(part, width, label));
+  }
+  return kept.get(key);
 }
 
 function titleWidth(part, nameSize) {
-  const state = !part.stray && part.state ? PAD + part.state.length * STATE_SIZE * CHAR_W : 0;
-  const logo = part.outside || part.stray ? 0 : nameSize * LOGO_ROOM;
-  return 2 * PAD + part.name.length * nameSize * CHAR_W + logo + state + markStrip(part.marks ?? 0);
+  if (part.outside) {
+    return 2 * PAD + textWidth(part.name, nameSize) + markStrip(part.marks ?? 0);
+  }
+  const reserve = part.support ? 0 : BADGE_ROOM * nameSize;
+  return textWidth(part.asset ? part.of : part.name, nameSize) + reserve;
 }
 
-function shownNames(part, height, extra) {
+function shownNames(part, height) {
   const unused = part.names.filter((one) => !one.used);
-  if (part.base || unused.length < 2 || HEAD + extra + part.names.length * TAG_STEP <= height) {
+  if (part.base || unused.length < 2 || part.names.length * TAG_STEP <= height) {
     return part.names;
   }
   const rest = {
@@ -349,228 +403,141 @@ function shownNames(part, height, extra) {
   return [...part.names.filter((one) => one.used), rest];
 }
 
-function widthIn(part, nameSize, outer) {
-  const inset = !part.base && part.names.length > 0 ? TAG_INSET : 0;
-  const content = outer - 2 * PAD - inset;
-  const area = areaOf(part);
-  const unused = part.names.filter((one) => !one.used).length;
-  const tags = part.names.length - unused + Math.min(unused, 1);
-  const high = Math.max(MIN_CONTENT_H, inset > 0 ? TITLE_H + tags * MIN_TAG_STEP - HEAD : 0);
-  if (area / content >= high) {
-    return outer;
-  }
-  const least = Math.max(MIN_CONTENT_W, titleWidth(part, nameSize) - 2 * PAD - inset, area / high);
-  return Math.min(content, least) + 2 * PAD + inset;
-}
-
-function leastWidth(part, nameSize) {
-  const inset = !part.base && part.names.length > 0 ? TAG_INSET : 0;
-  return Math.max(MIN_CONTENT_W + 2 * PAD + inset, titleWidth(part, nameSize));
-}
-
-function sizeOf(part, nameSize, outer) {
-  const area = areaOf(part);
-  const extra = nameSize - NAME_SIZE;
-  const inset = !part.base && part.names.length > 0 ? TAG_INSET : 0;
-  const content =
-    outer === undefined
-      ? Math.max(MIN_CONTENT_W, titleWidth(part, nameSize) - 2 * PAD - inset, Math.sqrt(area * CONTENT_ASPECT))
-      : outer - 2 * PAD - inset;
-  const own = HEAD + extra + area / content + PAD;
-  const names = shownNames(part, own, extra);
-  const tags = tagColumn(part, own, extra, names);
+function sizeWith(part, nameSize, width) {
+  const label = nameSize * LABEL_ROW;
+  const head = headOf(nameSize);
+  const laid = areasIn(part, width, label);
+  const names = shownNames(part, laid.height);
   return {
-    area,
-    head: HEAD + extra,
+    label,
+    head,
     names,
-    tags,
-    inset,
-    content: { width: content, height: area / content },
-    width: content + 2 * PAD + inset,
-    height: tags ? Math.max(own, tags.top + tags.count * tags.pitch + PAD) : own,
+    laid,
+    pitch: names.length > 0 ? Math.min(TAG_STEP, laid.height / names.length) : 0,
+    body: { width, height: laid.height },
+    width: Math.max(width, titleWidth(part, nameSize)),
+    height: head + laid.height,
   };
 }
 
-const reachOf = (size, side, placedSide) => (size.tags && (side === placedSide || size.both) ? TAG_W / 2 : 0);
+function sizeOf(part, nameSize, { outer = Infinity, stretch = 1 } = {}) {
+  const wide = Math.max(LEAST_BODY, Math.sqrt(areaOf(part) * BODY_ASPECT) * stretch);
+  return sizeWith(part, nameSize, wide >= outer * FULL_WIDTH ? outer : wide);
+}
+
+const reachOf = (part, side, placedSide) => (part.names.length > 0 && !part.outside && side === placedSide ? REACH : 0);
 
 const topTagWidth = (part, width) => clamp((width - 2 * PAD + TAG_GAP) / part.names.length - TAG_GAP, MIN_TAG_W, TAG_W);
 
-function placePart(part, size, { x, y, column, side, nameSize, split = 0 }) {
-  const box = rect(x, y, size.width, size.height);
-  const inset = side === 'left' ? size.inset : 0;
-  const content = rect(x + PAD + inset, y + size.head, size.content.width, size.content.height);
-  const areaRects = treemap(
-    part.areas.map((area) => ({ key: area.name, value: areaArea(area) })),
-    content,
-  );
-  const areas = part.areas.map((area) => {
-    const r = areaRects.get(area.name);
-    const fileRects = treemap(
-      area.files.map((file) => ({ key: file.path, value: fileArea(file.lines) })),
-      r,
-    );
-    return {
-      name: area.name,
-      rect: r,
-      lines: area.files.reduce((acc, file) => acc + file.lines, 0),
-      files: area.files.map((file) => ({ ...file, rect: fileRects.get(file.path) })),
-    };
-  });
-  const pill = side === 'top' ? topTagWidth(part, size.width) : TAG_W;
-  const tagRect = (at) => {
-    if (side === 'top') {
-      return rect(x + PAD + at * (pill + TAG_GAP), y - TAG_H / 2, pill, TAG_H);
-    }
-    const { top, pitch } = size.tags;
-    const edge = side === 'right' ? x + size.width : x;
-    if (split > 0) {
-      const half = size.width / 2 - 1;
-      return at < split
-        ? rect(x - TAG_W / 2, y + top + at * pitch, TAG_W / 2 + half, pitch - TAG_GAP)
-        : rect(x + size.width - half, y + top + (at - split) * pitch, TAG_W / 2 + half, pitch - TAG_GAP);
-    }
-    const wide = part.outside ? size.width - PAD : TAG_W / 2;
-    return rect(edge - TAG_W / 2, y + top + at * pitch, TAG_W / 2 + wide, pitch - TAG_GAP);
-  };
-  const tags = (size.names ?? part.names).map((one, at) =>
-    Object.assign({}, one, { side: split > 0 && at >= split ? 'right' : side, rect: tagRect(at) }),
+function tagRectOf(part, size, body, side) {
+  if (side === 'top') {
+    const pill = topTagWidth(part, size.width);
+    return (at) => rect(body.x + PAD + at * (pill + TAG_GAP), body.y - size.head - TAG_H / 2, pill, TAG_H);
+  }
+  if (part.outside) {
+    return (at) =>
+      rect(
+        body.x + PAD + (at % size.columns) * OUTSIDE_GRID,
+        body.y + Math.floor(at / size.columns) * (OUTSIDE_PIN + TAG_GAP),
+        TAG_W,
+        OUTSIDE_PIN,
+      );
+  }
+  const height = size.pitch - Math.min(TAG_GAP, size.pitch / 4);
+  const x = side === 'right' ? body.x + body.width + BAR_ROOM : body.x - REACH;
+  return (at) => rect(x, body.y + at * size.pitch, TAG_W, height);
+}
+
+function placeArea(area, own, { body, label, strip }) {
+  const r = rect(body.x + own.x, body.y + own.y, own.width, own.height);
+  const fileRects = treemap(
+    area.files.map((file) => ({ key: file.path, value: fileArea(file.lines) })),
+    rect(r.x, r.y + strip, r.width, r.height - strip),
   );
   return {
+    name: area.name,
+    rect: r,
+    strip: strip >= label * 0.75 ? strip : 0,
+    row: Math.min(strip, label),
+    lines: area.files.reduce((acc, file) => acc + file.lines, 0),
+    files: area.files.map((file) => ({ ...file, rect: fileRects.get(file.path) })),
+  };
+}
+
+function placePart(part, size, { x, y, column, side, nameSize, row = null }) {
+  const body = rect(x, y + size.head, size.body.width, size.body.height);
+  const { label } = size;
+  const areas = part.areas.map((area) =>
+    placeArea(area, size.laid.rects.get(area.name), {
+      body,
+      label,
+      strip: Math.max(0, size.laid.strips.get(area.name) ?? 0),
+    }),
+  );
+  const tagRect = tagRectOf(part, size, body, side);
+  const tags = (size.names ?? part.names).map((one, at) => Object.assign({}, one, { side, rect: tagRect(at) }));
+  return {
     name: part.name,
+    of: part.of ?? null,
+    beside: part.beside ?? null,
     purpose: part.purpose,
     state: part.state,
     tier: part.tier ?? null,
     front: Boolean(part.front),
     base: Boolean(part.base),
     support: Boolean(part.support),
+    asset: Boolean(part.asset),
+    idle: Boolean(part.idle),
     dev: Boolean(part.dev),
-    of: part.of ?? null,
+    folded: Boolean(part.folded),
     outside: Boolean(part.outside),
     stray: Boolean(part.stray),
+    faceless: Boolean(part.faceless),
+    around: part.around ?? 0,
     column,
+    row,
     side: tags.length > 0 ? side : null,
     hasInterface: part.hasInterface,
     lines: part.lines,
-    rect: box,
+    rect: rect(x, y, size.width, size.height),
+    body,
     head: size.head,
     title: {
-      text: part.name,
+      text: part.asset ? part.of : part.name,
+      icon: part.asset ? 'asset' : null,
       size: nameSize,
-      rect: rect(x, y, size.width, (part.stray ? STRIP_HEAD : TITLE_H) + nameSize - NAME_SIZE),
+      base: y + size.head - NAME_ROOM / 2 - nameSize * 0.12,
+      rect: rect(x, y, size.width, size.head),
     },
+    badges: badgesOf(part, part.broken ?? 0),
     tags,
     areas,
   };
 }
 
-function userOf(stories, y, extra) {
-  const longest = Math.max(0, ...stories.map((story) => String(story.name ?? story.id).length));
-  const named = USER_NAME.length * (NAME_SIZE + extra) * LABEL_CHAR + 2 * PAD + 16;
-  const width = Math.max(named, clamp(longest * STORY_SIZE * STORY_CHAR + 2 * PAD + 16, USER_W, USER_MOST));
-  const groups = [];
-  for (const story of stories) {
-    const surface = story.surface ?? 'Other';
-    let group = groups.find((one) => one.surface === surface);
-    if (!group) {
-      group = { surface, stories: [] };
-      groups.push(group);
-    }
-    group.stories.push(story);
-  }
-  let at = y + USER_HEAD + extra;
+function userOf(stories, middle) {
+  const groups = Map.groupBy(stories, (story) => story.surface ?? 'Other');
+  const high = groups.size * GROUP_H + stories.length * (STORY_H + STORY_GAP) + 2 * PAD;
+  const height = Math.max(USER_LEAST, high);
+  const top = Math.max(MARGIN, middle - height / 2);
+  let at = top + (height - high) / 2 + PAD;
   const placed = [];
   const captions = [];
-  for (const group of groups) {
-    captions.push({ text: group.surface, point: { x: MARGIN + PAD, y: at + GROUP_H / 2 } });
+  for (const [surface, list] of groups) {
+    captions.push({ text: surface, point: { x: MARGIN + PAD, y: at + GROUP_H / 2 } });
     at += GROUP_H;
-    for (const story of group.stories) {
+    for (const story of list) {
       placed.push({
         id: story.id,
         name: story.name ?? story.id,
-        surface: group.surface,
+        surface,
         hasPath: (story.steps ?? []).length > 0,
-        rect: rect(MARGIN + PAD, at, width - 2 * PAD, STORY_H),
+        rect: rect(MARGIN + PAD, at, USER_W - 2 * PAD, STORY_H),
       });
       at += STORY_H + STORY_GAP;
     }
   }
-  const height = Math.max(at - y + PAD, USER_HEAD + 2 * PAD);
-  return { user: rect(MARGIN, y, width, height), stories: placed, captions };
-}
-
-function kindOf(use, ruleFindings) {
-  const forbidden = ruleFindings.some(
-    (finding) =>
-      (finding.files ?? []).includes(use.file) && (use.userFiles ?? []).some((file) => finding.files.includes(file)),
-  );
-  if (forbidden) {
-    return 'forbidden';
-  }
-  if (use.around) {
-    return 'around';
-  }
-  return use.noInterface ? 'no-interface' : 'through';
-}
-
-const ALL_NAMES = 'all names';
-
-const nameAt = (names, name, file) => {
-  const at = names.findIndex((one) => one.name === name && one.file === file);
-  return at >= 0 ? at : names.findIndex((one) => one.name === name);
-};
-
-function tagsOf(to, names, file) {
-  const tags = [];
-  for (const name of names) {
-    const at = name === ALL_NAMES ? to.names.findIndex((one) => one.file === file) : nameAt(to.names, name, file);
-    if (at >= 0 && !tags.some((one) => one.tag === at)) {
-      tags.push({ name: to.names[at].name, tag: at });
-    }
-  }
-  return tags;
-}
-
-function endsOf(snapshot, parts) {
-  const byPart = new Map(parts.map((part) => [part.name, part]));
-  const files = new Set(parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((file) => file.path))));
-  const rules = (snapshot.findings ?? []).filter((finding) => String(finding.id ?? '').startsWith('rule:'));
-  const ends = [];
-  for (const use of snapshot.uses ?? []) {
-    const [from, to] = [byPart.get(use.user), byPart.get(use.part)];
-    if (!from || !to || from === to || to.base || !files.has(use.file)) {
-      continue;
-    }
-    const kind = kindOf(use, rules);
-    const names = use.names ?? [];
-    const tagged = kind === 'through' || kind === 'forbidden' ? tagsOf(to, names, use.file) : [];
-    for (const { name, tag } of tagged) {
-      ends.push({ use, from: from.name, to: to.name, kind, name, tag });
-    }
-    if (tagged.length === 0) {
-      ends.push({ use, from: from.name, to: to.name, kind, name: null, tag: -1 });
-    }
-  }
-  for (const system of (snapshot.outside ?? []).filter((one) => one.kind !== 'library')) {
-    const pins = outsidePins(system);
-    for (const user of system.users ?? []) {
-      if (!byPart.has(user.part)) {
-        continue;
-      }
-      const userFiles = user.files ?? [];
-      const end = { from: user.part, to: system.name, kind: 'outside' };
-      const used = usedBy(system, userFiles);
-      for (const name of used) {
-        const own = userFiles.filter((file) => pins.find((pin) => pin.name === name).files.includes(file));
-        const use = { file: null, names: [name], uses: own.length, userFiles: own };
-        ends.push({ ...end, use, name, tag: pins.findIndex((pin) => pin.name === name) });
-      }
-      if (used.length === 0) {
-        const use = { file: null, names: [], uses: Math.max(1, userFiles.length), userFiles };
-        ends.push({ ...end, use, name: null, tag: -1 });
-      }
-    }
-  }
-  return ends;
+  return { user: rect(MARGIN, top, USER_W, height), stories: placed, captions };
 }
 
 function sidesOf(parts, uses, colOf) {
@@ -646,18 +613,20 @@ function routesOf(ends, colOf, sides) {
 const gutterOf = (plan, channel) =>
   Math.max(GUTTER_MIN, 2 * PAD + ((plan.slots.get(channel) ?? []).length + 1) * plan.slot);
 
-function flow(list, sizes, limit) {
+const gapOf = (nameSize) => Math.max(PAD, nameSize * PART_ROOM);
+
+function flow(list, sizes, limit, gap) {
   const columns = [];
   let column = [];
   let height = 0;
   for (const part of list) {
     const h = sizes.get(part.name).height;
-    if (column.length > 0 && height + PART_GAP + h > limit) {
+    if (column.length > 0 && height + gap + h > limit) {
       columns.push(column);
       column = [];
       height = 0;
     }
-    height += (column.length > 0 ? PART_GAP : 0) + h;
+    height += (column.length > 0 ? gap : 0) + h;
     column.push(part);
   }
   if (column.length > 0) {
@@ -666,146 +635,116 @@ function flow(list, sizes, limit) {
   return columns;
 }
 
-function bottomSizes(bottom, avail, nameSize) {
-  const sizes = new Map();
-  const extra = nameSize - NAME_SIZE;
-  const stray = bottom.find((part) => part.stray);
-  const bases = bottom.filter((part) => !part.stray);
-  let strayW = 0;
-  if (stray) {
-    const area = areaOf(stray);
-    const most = (bases.length > 0 ? avail * 0.35 : avail) - 2 * PAD;
-    const width = clamp(area / STRIP_H, 1, Math.max(1, most));
-    const size = {
-      area,
-      head: STRIP_HEAD + extra,
-      tags: null,
-      inset: 0,
-      content: { width, height: area / width },
-      width: Math.max(width + 2 * PAD, STRIP_MIN_W, titleWidth(stray, nameSize)),
-      height: STRIP_HEAD + extra + area / width + PAD,
-    };
-    sizes.set(stray.name, size);
-    strayW = size.width + PART_GAP;
-  }
-  if (bases.length > 0) {
-    const leastOf = (part) =>
-      Math.max(
-        MIN_CONTENT_W + 2 * PAD,
-        titleWidth(part, nameSize),
-        2 * PAD + part.names.length * (MIN_TAG_W + TAG_GAP) - TAG_GAP,
-      );
-    const narrow = new Set();
-    let height = BASE_MIN_H;
-    for (;;) {
-      const wide = bases.filter((part) => !narrow.has(part));
-      const taken = [...narrow].reduce((sum, part) => sum + leastOf(part), 0);
-      const room = Math.max(100, avail - strayW - taken - (bases.length - 1) * PART_GAP - 2 * PAD * wide.length);
-      height = Math.max(BASE_MIN_H, wide.reduce((sum, part) => sum + areaOf(part), 0) / room);
-      const more = wide.filter((part) => areaOf(part) / height + 2 * PAD < leastOf(part));
-      if (more.length === 0 || more.length === wide.length) {
-        break;
-      }
-      more.forEach((part) => narrow.add(part));
+const leastBody = (part) =>
+  Math.max(LEAST_BODY, part.base ? 2 * PAD + part.names.length * (MIN_TAG_W + TAG_GAP) - TAG_GAP : 0);
+
+function rowSizes(row, avail, nameSize) {
+  const wanted = (part) => Math.max(leastBody(part), titleWidth(part, nameSize));
+  const narrow = new Set();
+  let height = BASE_MIN_H;
+  for (;;) {
+    const wide = row.filter((part) => !narrow.has(part));
+    const taken = [...narrow].reduce((sum, part) => sum + wanted(part), 0);
+    const room = Math.max(100, avail - taken - (row.length - 1) * gapOf(nameSize));
+    const high = Math.max(BASE_MIN_H, wide.reduce((sum, part) => sum + areaOf(part), 0) / room);
+    height = high;
+    const more = wide.filter((part) => areaOf(part) / high < wanted(part));
+    if (more.length === 0 || more.length === wide.length) {
+      break;
     }
-    for (const part of bases) {
-      const area = areaOf(part);
-      const width = narrow.has(part) ? leastOf(part) - 2 * PAD : area / height;
-      const high = narrow.has(part) ? clamp(area / width, BASE_LOW_H, height) : height;
-      sizes.set(part.name, {
-        area,
-        head: HEAD + extra,
-        tags: null,
-        inset: 0,
-        content: { width, height: high },
-        width: Math.max(width + 2 * PAD, leastOf(part)),
-        height: HEAD + extra + high + PAD,
-      });
-    }
+    more.forEach((part) => narrow.add(part));
   }
-  return sizes;
+  return new Map(
+    row.map((part) => [part.name, sizeWith(part, nameSize, Math.max(leastBody(part), areaOf(part) / height))]),
+  );
 }
 
 const fitOf = ({ width, height }) => Math.min(WINDOW.width / width, WINDOW.height / height);
 
-function rankOf({ width, height }, nameSize) {
+function rankOf(world, nameSize) {
+  const { width } = world;
+  const height = productHeight(world);
   const scale = fitOf({ width, height });
-  const good =
-    scale * nameSize >= NAME_PX && width / (height + SHELF_H + PAD) >= ASPECT.min && width / height <= ASPECT.max;
+  const good = scale * nameSize >= NAME_PX && width / height >= ASPECT.min && width / height <= ASPECT.max;
   return good ? [1, -width * height] : [0, scale];
 }
 
-function arrange(ctx, limit, widen) {
-  const frontCount = ctx.front.length > 0 ? 1 : 0;
-  const inner = [
-    ...(frontCount > 0 ? [{ tier: 'front', list: ctx.front }] : []),
-    ...ctx.groups.flatMap(({ tier, parts }) => flow(parts, ctx.natural, limit).map((list) => ({ tier, list }))),
-  ];
-  const over = overOf(ctx, inner);
+function columnsOf(ctx, limit) {
   const outName = outsideName(ctx.nameSize);
-  const split = new Map(
-    [...over.values()]
-      .flat()
-      .filter((system) => system.names.length > SPLIT_PINS)
-      .map((system) => [system.name, Math.ceil(system.names.length / 2)]),
-  );
-  const beside = ctx.outside.filter((system) => ![...over.values()].flat().includes(system));
+  const outWidth = Math.max(OUTSIDE_W, ...ctx.outside.map((part) => titleWidth(part, outName)));
+  const outSizes = new Map(ctx.outside.map((part) => [part.name, outsideSize(outWidth, part.names.length, outName)]));
   const tiered = [
-    ...inner,
-    ...flow(beside, new Map(beside.map((part) => [part.name, outsideSize(0, part.names.length, outName)])), limit).map(
-      (list) => ({ tier: 'outside', list }),
+    ...(ctx.front.length > 0 ? [{ tier: 'front', list: ctx.front }] : []),
+    ...ctx.groups.flatMap(({ tier, parts }) =>
+      flow(parts, ctx.natural, limit, gapOf(ctx.nameSize)).map((list) => ({ tier, list })),
     ),
+    ...flow(ctx.outside, outSizes, limit, OUTSIDE_GAP).map((list) => ({ tier: 'outside', list })),
   ];
-  const columns = tiered.map((one, at) => [...(over.get(at) ?? []), ...one.list]);
-  const colOf = new Map(columns.flatMap((list, at) => list.map((part) => [part.name, at])));
-  const sizes = new Map();
-  for (const [at, list] of columns.entries()) {
-    if (tiered[at].tier === 'outside') {
-      const width = Math.max(OUTSIDE_W, ...list.map((part) => titleWidth(part, outName)));
-      list.forEach((part) => sizes.set(part.name, outsideSize(width, part.names.length, outName)));
-      continue;
+  return { tiered, outName, outSizes };
+}
+
+function inRows(list, wide, nameSize) {
+  const rows = [[]];
+  let used = 0;
+  for (const part of list) {
+    const least = Math.max(LEAST_BODY, titleWidth(part, nameSize), areaOf(part) / ROW_MOST) + gapOf(nameSize);
+    if (rows.at(-1).length > 0 && used + least > wide) {
+      rows.push([]);
+      used = 0;
     }
-    for (const system of list.filter((part) => part.outside)) {
-      const rows = split.get(system.name);
-      const wide = Math.max(rows ? SPLIT_W : OUTSIDE_W, titleWidth(system, outName));
-      sizes.set(system.name, { ...outsideSize(wide, rows ?? system.names.length, outName), both: Boolean(rows) });
-    }
-    const own = list.filter((part) => !part.outside);
-    const width = Math.max(...own.map((part) => ctx.natural.get(part.name).width));
-    const least = Math.max(...own.map((part) => leastWidth(part, ctx.nameSize)));
-    const outer = Math.max(least, width * (at < frontCount ? widen : 1) * (ctx.slim ?? 1));
-    own.forEach((part) => sizes.set(part.name, sizeOf(part, ctx.nameSize, widthIn(part, ctx.nameSize, outer))));
+    rows.at(-1).push(part);
+    used += least;
   }
+  return rows.filter((row) => row.length > 0);
+}
+
+function foldOf(parts, { x, y, high, nameSize }) {
+  const head = headOf(nameSize);
+  const files = parts.flatMap((part) => part.areas.flatMap((area) => area.files));
+  return {
+    rect: rect(x, y, FOLD_W, head + high),
+    head,
+    size: nameSize,
+    files: files.length,
+    names: parts.map((part) => part.name),
+    title: parts.every((part) => part.dev) ? 'Tests' : 'Tests and more',
+    lines: parts.reduce((sum, part) => sum + part.lines, 0),
+  };
+}
+
+function arrange(ctx, limit, widen) {
+  const gap = gapOf(ctx.nameSize);
+  const trayName = traySize(ctx.nameSize);
+  const traysAt = (part) => ctx.trays.filter((tray) => tray.beside === part.name);
+  const { tiered, outName, outSizes } = columnsOf(ctx, limit);
+  const columns = tiered.map((one) => one.list);
+  const colOf = new Map(
+    columns.flatMap((list, at) => list.flatMap((part) => [part, ...traysAt(part)].map((one) => [one.name, at]))),
+  );
+  const sizes = new Map(outSizes);
+  for (const { tier, list } of tiered.filter((one) => one.tier !== 'outside')) {
+    const stretch = (tier === 'front' ? widen : 1) * (ctx.slim ?? 1);
+    const outer = Math.max(LEAST_BODY, ...list.map((part) => ctx.natural.get(part.name).body.width * stretch));
+    for (const part of list) {
+      sizes.set(part.name, sizeOf(part, ctx.nameSize, { outer, stretch }));
+      traysAt(part).forEach((tray) => sizes.set(tray.name, sizeOf(tray, trayName, { outer })));
+    }
+  }
+  const highOf = (part) =>
+    traysAt(part).reduce((sum, tray) => sum + gap + sizes.get(tray.name).height, sizes.get(part.name).height);
+  const wideOf = (part) => Math.max(...[part, ...traysAt(part)].map((one) => sizes.get(one.name).width));
   const sides = sidesOf(
     columns.flat().filter((part) => part.names.length > 0),
     ctx.uses,
     colOf,
   );
-  columns.flat().forEach((part) => part.outside && sides.set(part.name, 'left'));
-  for (const system of columns.flat().filter((part) => split.has(part.name))) {
-    system.names.slice(split.get(system.name)).forEach((pin) => sides.set(`${system.name}\n${pin.name}`, 'right'));
-  }
+  ctx.outside.forEach((part) => sides.set(part.name, 'left'));
   const plan = routesOf(ctx.ends, colOf, sides);
-  const stack = (list, gap) => list.reduce((sum, part) => sum + sizes.get(part.name).height + gap, 0);
-  const roofOf = (list) =>
-    stack(
-      list.filter((part) => part.outside),
-      OUTSIDE_GAP,
-    );
-  const roofs = columns.map((list, at) => (tiered[at].tier === 'outside' ? 0 : roofOf(list)));
-  const roof = Math.max(0, ...roofs) > 0 ? Math.max(...roofs) + ROOF_LEAD : 0;
-  const tallest = Math.max(0, ...inner.map((one) => stack(one.list, PART_GAP) - PART_GAP));
-  const reach = (list, side) =>
-    Math.max(0, ...list.map((part) => reachOf(sizes.get(part.name), side, sides.get(part.name))));
-  const laneTop = MARGIN + roof + CAPTION_ROOM;
-  const top = laneTop + (plan.lanes.top.length > 0 ? PAD + plan.lanes.top.length * plan.slot : 0);
-  const frontHigh = frontCount > 0 ? tallest : 0;
-  const userHigh = userOf(ctx.stories, 0, ctx.nameSize - NAME_SIZE).user.height;
-  const { user, stories, captions } = userOf(
-    ctx.stories,
-    top + Math.max(0, (frontHigh - userHigh) / 2),
-    ctx.nameSize - NAME_SIZE,
-  );
+  const reach = (list, side) => Math.max(0, ...list.map((part) => reachOf(part, side, sides.get(part.name))));
+  const laneTop = MARGIN;
+  const top = laneTop + plan.lanes.top.length * plan.slot + CAPTION_ROOM;
+  const frontHigh = ctx.front.reduce((sum, part) => sum + highOf(part) + gap, -gap);
+  const { user, stories, captions } = userOf(ctx.stories, top + Math.max(0, frontHigh) / 2);
   const placed = [];
   const bounds = new Map();
   let cursor = user.x + user.width + (ctx.storyLanes > 0 ? ctx.storyLanes * STORY_LANE + PAD : 0);
@@ -816,36 +755,29 @@ function arrange(ctx, limit, widen) {
     const left = cursor + gutterOf(plan, column - 1) + reach(list, 'left');
     bounds.get(column - 1).right = left - reach(list, 'left');
     const { tier } = tiered[column];
-    let y = tier === 'outside' ? top : MARGIN;
-    const nameSize = tier === 'outside' ? outsideName(ctx.nameSize) : ctx.nameSize;
-    const wanted = tier === 'outside' ? nearUsers(list, ctx.ends, placed) : null;
-    const own = tier === 'outside' ? list : list.filter((part) => !part.outside);
-    for (const system of tier === 'outside' ? [] : list.filter((part) => part.outside)) {
-      const size = sizes.get(system.name);
-      const pins = { side: 'left', nameSize: outName, split: split.get(system.name) ?? 0 };
-      placed.push(placePart(system, size, { x: left, y, column, ...pins }));
-      y += size.height + OUTSIDE_GAP;
-    }
-    const slack = tier === 'outside' ? 0 : Math.max(0, tallest - (stack(own, PART_GAP) - PART_GAP));
-    const spread = slack / (own.length + 1);
-    y = tier === 'outside' ? top : top + spread;
-    const gap = tier === 'outside' ? OUTSIDE_GAP : PART_GAP + spread;
-    for (const part of wanted ? own.toSorted((a, b) => wanted.get(a.name) - wanted.get(b.name)) : own) {
+    const out = tier === 'outside';
+    const step = out ? OUTSIDE_GAP : gap;
+    const wanted = out ? nearUsers(list, ctx.ends, placed) : null;
+    let y = top;
+    for (const part of wanted ? list.toSorted((a, b) => wanted.get(a.name) - wanted.get(b.name)) : list) {
       const size = sizes.get(part.name);
-      const side = sides.get(part.name) ?? 'left';
       if (wanted && Number.isFinite(wanted.get(part.name))) {
         y = Math.max(y, wanted.get(part.name) - size.height / 2);
       }
-      placed.push(placePart(part, size, { x: left, y, column, side, nameSize }));
-      y += size.height + gap;
+      const side = sides.get(part.name) ?? 'left';
+      placed.push(placePart(part, size, { x: left, y, column, side, nameSize: out ? outName : ctx.nameSize }));
+      y += size.height + step;
+      for (const tray of traysAt(part)) {
+        placed.push(placePart(tray, sizes.get(tray.name), { x: left, y, column, side: 'left', nameSize: trayName }));
+        y += sizes.get(tray.name).height + step;
+      }
     }
-    bottom = Math.max(bottom, y - gap + (tier === 'outside' ? 0 : spread));
-    const width = Math.max(...list.map((part) => sizes.get(part.name).width));
+    bottom = Math.max(bottom, y - step);
+    const width = Math.max(...list.map(wideOf));
     if (tiers.at(-1)?.name === tier) {
       tiers.at(-1).right = left + width;
     } else {
-      const gutter = bounds.get(column - 1);
-      tiers.push({ name: tier, left, right: left + width, x: column > 0 ? (gutter.left + gutter.right) / 2 : null });
+      tiers.push({ name: tier, left, right: left + width });
     }
     cursor = left + width + reach(list, 'right');
     bounds.set(column, { left: cursor });
@@ -855,56 +787,54 @@ function arrange(ctx, limit, widen) {
   if ((plan.slots.get(last) ?? []).length > 0) {
     cursor = bounds.get(last).right;
   }
-  const columnsBottom = bottom;
+  const bandY = bottom + PAD;
+  const x0 = columns.length > 0 ? bounds.get(-1).right : user.x + user.width + GUTTER_MIN;
+  const wide = Math.max(BOTTOM_MIN_W, cursor - x0);
   let right = cursor;
-  let bandY = null;
-  let divide = null;
-  const dev = ctx.dev ?? [];
-  if (ctx.bottom.length > 0 || dev.length > 0) {
-    const x0 = columns.length > 0 ? bounds.get(-1).right : user.x + user.width + GUTTER_MIN;
-    const avail = Math.max(BOTTOM_MIN_W, cursor - x0);
-    const reachTop = ctx.bottom.some((part) => part.base && part.names.length > 0) ? TAG_H / 2 : 0;
-    const band = Math.max(BAND_MIN, 2 * PAD + plan.lanes.band.length * plan.slot);
-    bandY = columnsBottom + PAD;
-    let rowTop = columnsBottom + band + reachTop;
-    const place = (list, from = x0, room = avail, nameSize = ctx.nameSize) => {
-      const row = bottomSizes(list, room, nameSize);
-      let x = from;
-      for (const part of list) {
-        const size = row.get(part.name);
-        placed.push(placePart(part, size, { x, y: rowTop, column: -1, side: 'top', nameSize }));
-        x += size.width + PART_GAP;
-        bottom = Math.max(bottom, rowTop + size.height);
-      }
-      right = Math.max(right, x - PART_GAP);
-    };
-    if (ctx.bottom.length > 0) {
-      place(ctx.bottom);
-      rowTop = bottom + PAD;
+  let rowTop = bottom;
+  const place = (list, room, nameSize) => {
+    const row = rowSizes(list, room, nameSize);
+    const lower = placed.some((part) => part.column === -1);
+    const under = lower ? { x: x0 - PAD, y: rowTop - PAD / 2 } : null;
+    let x = x0;
+    for (const part of list) {
+      const size = row.get(part.name);
+      placed.push(placePart(part, size, { x, y: rowTop, column: -1, side: 'top', nameSize, row: under }));
+      x += size.width + gapOf(nameSize);
+      bottom = Math.max(bottom, rowTop + size.height);
     }
-    if (dev.length > 0) {
-      divide = {
-        y: rowTop + DIVIDE_LEAD / 2,
-        left: MARGIN,
-        text: { x: MARGIN + PAD, y: rowTop + DIVIDE_LEAD / 2 + DIVIDE_TEXT },
-      };
-      rowTop += DIVIDE_LEAD + DIVIDE_ROOM;
-      const wide = Math.max(BOTTOM_MIN_W, cursor - MARGIN);
-      const devSize = Math.max(NAME_SIZE, Math.round(ctx.nameSize * DEV_NAME));
-      const rows = [[]];
-      let used = 0;
-      for (const part of dev) {
-        const least = Math.max(MIN_CONTENT_W + 2 * PAD, titleWidth(part, devSize)) + PART_GAP;
-        if (rows.at(-1).length > 0 && used + least > wide) {
-          rows.push([]);
-          used = 0;
-        }
-        rows.at(-1).push(part);
-        used += least;
-      }
-      for (const row of rows) {
-        place(row, MARGIN, wide, devSize);
-        rowTop = bottom + PART_GAP;
+    right = Math.max(right, x - gapOf(nameSize));
+    return x;
+  };
+  if (ctx.bottom.length > 0) {
+    const reachTop = ctx.bottom.some((part) => part.names.length > 0) ? TAG_H / 2 : 0;
+    rowTop = bottom + Math.max(BAND_MIN, 2 * PAD + plan.lanes.band.length * plan.slot) + reachTop;
+    place(ctx.bottom, wide, ctx.nameSize);
+  }
+  let divide = null;
+  let fold = null;
+  if (ctx.dev.length > 0) {
+    const devSize = Math.max(NAME_SIZE, Math.round(ctx.nameSize * DEV_NAME));
+    divide = { y: bottom + 1.5 * DIVIDE_LEAD, left: x0 };
+    rowTop = bottom + 2.5 * DIVIDE_LEAD;
+    const folded = ctx.dev.filter((part) => part.folded);
+    const spot = { x: x0, y: rowTop, high: FOLD_H, nameSize: devSize };
+    const rowsOf = (list, room) => inRows(list, room, devSize);
+    for (const row of rowsOf(
+      ctx.dev.filter((part) => !part.folded),
+      wide * SUPPORT_ROOM,
+    )) {
+      spot.y = rowTop;
+      spot.x = place(row, wide * SUPPORT_ROOM, devSize);
+      spot.high = Math.max(BASE_MIN_H, bottom - rowTop - headOf(devSize));
+      rowTop = bottom + gapOf(devSize);
+    }
+    if (folded.length > 0) {
+      fold = foldOf(folded, spot);
+      right = Math.max(right, spot.x + FOLD_W);
+      for (const row of rowsOf(folded, wide)) {
+        place(row, wide, devSize);
+        rowTop = bottom + gapOf(devSize);
       }
     }
   }
@@ -917,7 +847,6 @@ function arrange(ctx, limit, widen) {
     via === 'top'
       ? laneTop + (plan.lanes.top.indexOf(key) + 0.5) * plan.slot
       : bandY + (plan.lanes.band.indexOf(key) + 0.5) * plan.slot;
-  const frontX = frontCount > 0 ? (bounds.get(frontCount - 1).left + bounds.get(frontCount - 1).right) / 2 : null;
   return {
     width: right + MARGIN,
     height: bottom + MARGIN,
@@ -930,43 +859,9 @@ function arrange(ctx, limit, widen) {
     laneY,
     tiers,
     divide,
-    caption: { y: laneTop - 14 },
-    roof:
-      roof > 0
-        ? roofWith(placed, { y: laneTop - CAPTION_ROOM - ROOF_LEAD + ROOF_LINE, left: bounds.get(-1).right, right })
-        : null,
-    front: frontX === null ? null : { x: frontX },
+    fold,
+    caption: { y: top - CAPTION_ROOM / 2 },
   };
-}
-
-function overOf(ctx, inner) {
-  const over = new Map();
-  if (inner.length === 0) {
-    return over;
-  }
-  const colOf = new Map(inner.flatMap((one, at) => one.list.map((part) => [part.name, at])));
-  const back = new Set(inner.flatMap((one) => (one.tier === 'back' ? one.list.map((part) => part.name) : [])));
-  const height = new Map();
-  for (const system of ctx.outside.toSorted((a, b) => b.names.length - a.names.length)) {
-    const users = [
-      ...new Set(
-        ctx.ends
-          .filter((end) => end.kind === 'outside' && end.to === system.name && colOf.has(end.from))
-          .map((end) => end.from),
-      ),
-    ];
-    const fore = users.filter((name) => !back.has(name));
-    if (fore.length === 0 || fore.length * 2 <= users.length) {
-      continue;
-    }
-    const mean = fore.reduce((sum, name) => sum + colOf.get(name), 0) / fore.length + 1;
-    const costAt = (at) => Math.abs(at - mean) * ROOF_FAR + (height.get(at) ?? 0);
-    const at = inner.map((_, i) => i).reduce((best, i) => (costAt(i) < costAt(best) ? i : best), 0);
-    over.set(at, [...(over.get(at) ?? []), system]);
-    const rows = system.names.length > SPLIT_PINS ? Math.ceil(system.names.length / 2) : system.names.length;
-    height.set(at, (height.get(at) ?? 0) + outsideSize(0, rows, outsideName(ctx.nameSize)).height + OUTSIDE_GAP);
-  }
-  return over;
 }
 
 function nearUsers(list, ends, placed) {
@@ -981,22 +876,68 @@ function nearUsers(list, ends, placed) {
   );
 }
 
-const outsideName = (nameSize) => clamp(Math.round(nameSize * 0.9), OUTSIDE_NAME, OUTSIDE_NAME + 60);
+const outsideName = (nameSize) => clamp(Math.round(nameSize * 0.85), OUTSIDE_NAME, OUTSIDE_NAME + 60);
 
-function roofWith(placed, roof) {
-  const first = Math.min(...placed.filter((part) => part.outside && part.rect.y < roof.y).map((part) => part.rect.x));
-  return { ...roof, text: { x: roof.left + PAD, y: roof.y - 20, max: first - roof.left - 3 * PAD } };
+function outsideSize(width, pins, name) {
+  const columns = Math.max(1, Math.floor((width - 2 * PAD + OUTSIDE_GRID - TAG_W) / OUTSIDE_GRID));
+  const rows = Math.ceil(pins / columns);
+  const head = name + 2 * PAD;
+  const height = rows > 0 ? rows * (OUTSIDE_PIN + TAG_GAP) + PAD / 2 : 0;
+  const laid = { rects: new Map(), strips: new Map() };
+  return { head, columns, laid, label: 0, body: { width, height }, width, height: head + height };
 }
 
-const outsideSize = (width, pins, name = OUTSIDE_NAME) => ({
-  area: 0,
-  head: OUTSIDE_HEAD + name - OUTSIDE_NAME,
-  tags: pins > 0 ? { count: pins, top: OUTSIDE_HEAD + name - OUTSIDE_NAME, pitch: TAG_STEP } : null,
-  inset: 0,
-  content: { width: width - 2 * PAD, height: 0 },
-  width,
-  height: OUTSIDE_HEAD + name - OUTSIDE_NAME + (pins > 0 ? pins * TAG_STEP + PAD / 2 : 0),
-});
+export function laneTurns(lanes, start, end, shift = 0) {
+  const out = lanes.out === null ? start.x : lanes.out + shift;
+  if (lanes.near) {
+    return [start, { x: out, y: start.y }, { x: out, y: end.y }, end];
+  }
+  const y = lanes.y + shift;
+  const into = lanes.in === null ? end.x : lanes.in + shift;
+  const beside = (row, x) =>
+    row
+      ? [
+          { x, y: row.y },
+          { x: row.x, y: row.y },
+          { x: row.x, y },
+        ]
+      : [{ x, y }];
+  return [
+    start,
+    { x: out, y: start.y },
+    ...beside(lanes.from, out),
+    ...beside(lanes.to, into).toReversed(),
+    { x: into, y: end.y },
+    end,
+  ];
+}
+
+function startOf(from, route, list) {
+  const { body } = from;
+  const share = (list.indexOf(route.startAt) + 1) / (list.length + 1);
+  if (route.side === 'top') {
+    return { x: body.x + share * body.width, y: from.rect.y };
+  }
+  const reach = from.side === route.side ? BAR_ROOM : 0;
+  const x = route.side === 'right' ? body.x + body.width + reach : body.x - reach;
+  return { x, y: body.y + share * body.height };
+}
+
+function endOf(to, route, routes, fileRect) {
+  if (route.tag >= 0) {
+    const tag = tagOf(to, route.name, route.use.file) ?? to.tags.at(-1);
+    const t = tag.rect;
+    if (tag.side === 'top') {
+      return { x: t.x + t.width / 2, y: t.y + 2 };
+    }
+    return { x: tag.side === 'right' || to.outside ? t.x + 2 : t.x + t.width - 2, y: t.y + t.height / 2 };
+  }
+  if (to.outside) {
+    const users = [...new Set(routes.filter((one) => one.to === route.to).map((one) => one.from))];
+    return { x: to.rect.x, y: to.rect.y + ((users.indexOf(route.from) + 1) * to.rect.height) / (users.length + 1) };
+  }
+  return centre(fileRect.get(route.use.file));
+}
 
 function wiresOf(world, placed) {
   const byPart = new Map(placed.map((part) => [part.name, part]));
@@ -1007,62 +948,32 @@ function wiresOf(world, placed) {
   const through = gapsOf(placed, world.plan.slot);
   return routes.map((route) => {
     const [from, to] = [byPart.get(route.from), byPart.get(route.to)];
-    const list = starts.get(`${route.from}\n${route.side}`);
-    const [k, count] = [list.indexOf(route.startAt), list.length];
-    const r = from.rect;
-    const lowest = from.side === route.side && route.side !== 'top' ? from.tags.at(-1).rect : null;
-    const under = lowest ? lowest.y + lowest.height : 0;
-    const head = under > 0 && r.y + r.height - under >= PAD ? Math.max(r.y + from.head, under) : r.y + from.head;
-    const y = head + ((k + 1) * Math.max(0, r.y + r.height - head)) / (count + 1);
-    const start =
-      route.side === 'top'
-        ? { x: r.x + ((k + 1) * r.width) / (count + 1), y: r.y }
-        : { x: route.side === 'right' ? r.x + r.width : r.x, y: Math.min(y, r.y + r.height - PAD / 2) };
-    let end;
-    if (route.tag >= 0) {
-      const tag = tagOf(to, route.name, route.use.file) ?? to.tags.at(-1);
-      const t = tag.rect;
-      end =
-        tag.side === 'top'
-          ? { x: t.x + t.width / 2, y: t.y + 2 }
-          : { x: tag.side === 'right' ? t.x + t.width - 2 : t.x + 2, y: t.y + t.height / 2 };
-    } else if (to.outside) {
-      const users = routes.filter((one) => one.to === route.to).map((one) => one.from);
-      end = { x: to.rect.x, y: to.rect.y + ((users.indexOf(route.from) + 1) * to.rect.height) / (users.length + 1) };
-    } else {
-      end = centre(fileRect.get(route.use.file));
-    }
-    const path = [start];
-    const xd = route.dep === null ? null : world.channelX(route.dep, route.out);
-    if (route.via === 'near') {
-      path.push({ x: xd, y: start.y }, { x: xd, y: end.y });
-    } else {
-      const lane = world.laneY(route.via, route.lane);
-      const ly = route.via === 'top' ? (through(route, start.y, end.y, lane) ?? lane) : lane;
-      if (xd === null) {
-        path.push({ x: start.x, y: ly });
-      } else {
-        path.push({ x: xd, y: start.y }, { x: xd, y: ly });
-      }
-      if (route.arr === null) {
-        path.push({ x: end.x, y: ly });
-      } else {
-        const xa = world.channelX(route.arr, route.in);
-        path.push({ x: xa, y: ly }, { x: xa, y: end.y });
-      }
-    }
-    path.push(end);
+    const start = startOf(from, route, starts.get(`${route.from}\n${route.side}`));
+    const end = endOf(to, route, routes, fileRect);
+    const near = route.via === 'near';
+    const lane = near ? null : world.laneY(route.via, route.lane);
+    const lanes = {
+      near,
+      from: route.dep === null ? from.row : null,
+      to: route.arr === null ? to.row : null,
+      out: route.dep === null ? null : world.channelX(route.dep, route.out),
+      in: near || route.arr === null ? null : world.channelX(route.arr, route.in),
+      y: route.via === 'top' ? (through(route, start.y, end.y, lane) ?? lane) : lane,
+    };
     return {
-      from: route.from,
-      to: route.to,
+      id: route.id,
+      from: from.of ?? from.name,
+      to: to.of ?? to.name,
+      ends: [from.name, to.name],
       kind: route.kind,
       name: route.name,
       file: route.use.file,
       names: route.use.names ?? [],
       uses: route.use.uses ?? 0,
       userFiles: route.use.userFiles ?? [],
-      near: route.via === 'near',
-      path: dedupe(path),
+      near,
+      lanes,
+      path: dedupe(laneTurns(lanes, start, end)),
     };
   });
 }
@@ -1185,15 +1096,7 @@ function spotIn(r, taken, half = PIN_R) {
 function pinsOf(snapshot, placed) {
   const places = new Map();
   for (const part of placed) {
-    places.set(
-      `part\n${part.name}`,
-      rect(
-        part.rect.x,
-        part.title.rect.y + part.title.rect.height,
-        part.rect.width,
-        part.rect.y + part.rect.height - part.title.rect.y - part.title.rect.height,
-      ),
-    );
+    places.set(`part\n${part.name}`, part.body);
     for (const area of part.areas) {
       places.set(`area\n${part.name}\n${area.name}`, area.rect);
       if (!places.has(`area\n\n${area.name}`)) {
@@ -1232,13 +1135,13 @@ function storyWiresOf(stories, targets, placed, user) {
   const groups = new Map();
   for (const story of stories) {
     const part = byPart.get(targets.get(story.id));
-    if (story.hasPath && part?.column === 0) {
+    if (story.hasPath && part?.column === 0 && !part.asset) {
       groups.set(part, [...(groups.get(part) ?? []), story]);
     }
   }
   const wires = [];
   for (const [part, list] of groups) {
-    const [low, high] = [part.rect.y + 14, part.rect.y + part.rect.height - 10];
+    const [low, high] = [part.body.y + 4, part.body.y + part.body.height - 4];
     const gap = Math.min(STORY_PORT, (high - low) / Math.max(1, list.length - 1));
     const ports = list.map((story) => clamp(story.rect.y + story.rect.height / 2, low, high));
     for (let at = 1; at < ports.length; at += 1) {
@@ -1250,7 +1153,12 @@ function storyWiresOf(stories, targets, placed, user) {
     }
     list.forEach((story, at) => {
       const from = { x: story.rect.x + story.rect.width, y: story.rect.y + story.rect.height / 2 };
-      wires.push({ id: story.id, to: part.name, from, end: { x: part.rect.x, y: ports[at] } });
+      wires.push({
+        id: story.id,
+        to: part.name,
+        from,
+        end: { x: part.side === 'left' ? part.body.x - BAR_ROOM : part.body.x, y: ports[at] },
+      });
     });
   }
   const bent = wires.filter((wire) => Math.abs(wire.from.y - wire.end.y) > 0.5);
@@ -1330,8 +1238,9 @@ function reorder(base, world, nameSize) {
     let found = null;
     for (let at = -1; at < best.groups.length; at += 1) {
       const count = (at < 0 ? best.front : best.groups[at].parts).length;
+      const list = at < 0 ? best.front : best.groups[at].parts;
       for (let a = 0; a < count; a += 1) {
-        for (let b = a + 1; b < count; b += 1) {
+        for (let b = a + 1; b < count && !list[b].stray; b += 1) {
           const next = swapped(best, at, a, b);
           const cost = costOf(arrange({ ...ctx, ...next, slim: world.slim }, world.limit, world.widen), base.targets);
           if (cost < least - 1e-6) {
@@ -1348,12 +1257,21 @@ function reorder(base, world, nameSize) {
   return best;
 }
 
+export function productHeight(world) {
+  if (!world.divide) {
+    return world.mapHeight ?? world.height;
+  }
+  const kept = (world.placed ?? world.parts).filter((part) => !part.folded && part.column === -1);
+  const lowest = [...kept, ...(world.fold ? [world.fold] : [])].map(({ rect: r }) => r.y + r.height);
+  return Math.max(world.divide.y, ...lowest) + MARGIN;
+}
+
 function bestWorld(base, nameSize) {
   const ctx = contextOf(base, nameSize);
   const { natural } = ctx;
   const heights = base.groups.map((group) => group.parts.map((part) => natural.get(part.name).height));
   const low = Math.max(0, ...heights.flat());
-  const high = Math.max(low, ...heights.map((list) => list.reduce((sum, h) => sum + h + PART_GAP, 0)));
+  const high = Math.max(low, ...heights.map((list) => list.reduce((sum, h) => sum + h + gapOf(nameSize), 0)));
   let world = null;
   let best = null;
   for (const slim of SLIMS) {
@@ -1374,11 +1292,16 @@ function bestWorld(base, nameSize) {
 export function layoutWorld(snapshot) {
   const parts = partsOf(snapshot ?? {});
   for (const part of parts) {
-    part.stray = part.name === NOT_ON_THE_MAP && !part.front && !part.base && !part.tier;
+    part.stray = part.name === NOT_ON_THE_MAP && !part.front && !part.tier;
+    part.base = part.base && !part.stray;
   }
   const uses = snapshot?.uses ?? [];
-  const bottom = [...parts.filter((part) => part.base), ...parts.filter((part) => part.stray)];
+  const bottom = parts.filter((part) => part.base);
   const dev = [...parts.filter((part) => part.support && !part.dev), ...parts.filter((part) => part.dev)];
+  const product = parts.filter((part) => !part.support).reduce((sum, part) => sum + part.lines, 0);
+  for (const part of dev) {
+    part.folded = part.dev || part.lines > product * HEAVY;
+  }
   const inColumns = parts.filter((part) => !isUnder(part));
   const front = inColumns.filter((part) => part.front);
   const depth = depthsOf(inColumns, uses);
@@ -1406,6 +1329,23 @@ export function layoutWorld(snapshot) {
       groups.push({ tier: tier ?? 'plumbing', parts: list });
     }
   }
+  const stray = parts.filter((part) => part.stray);
+  if (stray.length > 0 && groups.length === 0) {
+    groups.push({ tier: 'back', parts: [] });
+  }
+  groups.at(-1)?.parts.push(...stray);
+  const columns = [...(front.length > 0 ? [{ tier: 'front', parts: front }] : []), ...groups];
+  const trays = traysOf(
+    parts.filter((part) => part.asset),
+    columns,
+    snapshot ?? {},
+  );
+  const boxes = [...parts.filter((part) => !part.asset), ...trays];
+  const ends = endsOf(snapshot ?? {}, boxes);
+  for (const part of boxes) {
+    const red = ends.filter((end) => end.kind === 'forbidden' && end.from === part.name);
+    part.broken = new Set(red.flatMap((end) => end.use.userFiles.map((file) => `${file}\n${end.use.file}`))).size;
+  }
   const known = new Set(parts.map((part) => part.name));
   const outside = (snapshot?.outside ?? [])
     .filter((system) => system.kind !== 'library')
@@ -1419,7 +1359,7 @@ export function layoutWorld(snapshot) {
       areas: [],
     }));
   const partOfFile = new Map(
-    parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((file) => [file.path, part]))),
+    boxes.flatMap((part) => part.areas.flatMap((area) => area.files.map((file) => [file.path, part]))),
   );
   const targets = new Map();
   for (const story of snapshot?.stories ?? []) {
@@ -1434,10 +1374,11 @@ export function layoutWorld(snapshot) {
     groups,
     bottom,
     dev,
+    trays,
     outside,
     uses,
     targets,
-    ends: endsOf(snapshot ?? {}, parts),
+    ends,
     stories: snapshot?.stories ?? [],
     storyLanes: [...targets.values()].filter((name) => frontNames.has(name)).length,
   };
@@ -1445,14 +1386,13 @@ export function layoutWorld(snapshot) {
   let world = bestWorld(base, nameSize);
   base = reorder(base, world, nameSize);
   world = bestWorld(base, nameSize);
-  const room = (snapshot?.data ?? []).length > 0 ? SHELF_H : 0;
-  const fit = () => fitOf({ width: world.width, height: world.height + room });
+  const fit = () => fitOf({ width: world.width, height: productHeight(world) });
   while (fit() * nameSize < NAME_PX && nameSize < NAME_MOST) {
     nameSize = Math.min(NAME_MOST, Math.max(nameSize + 1, Math.ceil(NAME_PX / fit())));
     world = bestWorld(base, nameSize);
   }
   const shelf = shelfOf(snapshot, world, nameSize);
-  const ordered = parts.map((part) => world.placed.find((one) => one.name === part.name));
+  const ordered = boxes.map((part) => world.placed.find((one) => one.name === part.name));
   return {
     width: Math.max(world.width, (shelf.shelf?.right ?? 0) + PAD),
     height: shelf.height,
@@ -1467,9 +1407,8 @@ export function layoutWorld(snapshot) {
     shelf: shelf.shelf,
     tiers: world.tiers,
     divide: world.divide,
-    roof: world.roof,
+    fold: world.fold,
     caption: world.caption,
-    front: world.front,
     wires: wiresOf(world, world.placed),
     storyWires: storyWiresOf(world.stories, targets, ordered, world.user),
     storyPaths: storyPathsOf(snapshot ?? {}, ordered, world.stories, world.user),
@@ -1479,9 +1418,8 @@ export function layoutWorld(snapshot) {
 
 export const layoutPins = (world, findings) => pinsOf({ findings }, world.parts);
 
-const SHELF_LEAD = 56;
+const SHELF_LEAD = 3;
 const SHELF_GAP = 16;
-const SHELF_H = SHELF_LEAD + OUTSIDE_H;
 
 function shelfOf(snapshot, world, nameSize) {
   const kinds = snapshot?.data ?? [];
@@ -1489,7 +1427,8 @@ function shelfOf(snapshot, world, nameSize) {
     return { data: [], height: world.height, shelf: null };
   }
   const size = outsideName(nameSize);
-  const top = world.height + SHELF_LEAD;
+  const lead = nameSize * SHELF_LEAD;
+  const top = world.height + lead;
   const widths = kinds.map((kind) => Math.max(OUTSIDE_W, 2 * PAD + SHELF_GAP + kind.kind.length * size * CHAR_W));
   const whole = widths.reduce((sum, width) => sum + width + SHELF_GAP, -SHELF_GAP);
   const left = Math.max(PAD, world.width - PAD - whole);
@@ -1503,7 +1442,7 @@ function shelfOf(snapshot, world, nameSize) {
   return {
     data,
     height: top + OUTSIDE_H + PAD,
-    shelf: { y: world.height + SHELF_LEAD / 2, left, right: x - SHELF_GAP },
+    shelf: { y: world.height + lead / 2, left, right: x - SHELF_GAP },
   };
 }
 

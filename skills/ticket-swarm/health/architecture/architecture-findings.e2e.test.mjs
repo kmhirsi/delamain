@@ -295,6 +295,15 @@ test('a rule with except: an import whose target matches except is no rule break
   assert.equal(breaks[0].text.includes('interface-run'), false, 'the excepted import is not named in the finding');
 });
 
+test('a rule finding carries the exact importing and imported file of each break', () => {
+  const rule = { from: 'webui/**', deny: 'runner/**', why: 'ADR-0002' };
+  const found = structureFindings(EXCEPT_SNAPSHOT, [rule], []).find((f) => f.id.startsWith('rule:'));
+  assert.deepEqual(found.pairs, [
+    ['webui/play.mjs', 'runner/interface-run.mjs'],
+    ['webui/play.mjs', 'runner/loop.mjs'],
+  ]);
+});
+
 test('a rule with except whose target matches except alone gives no finding', () => {
   const rule = { from: 'webui/**', deny: 'runner/**', except: 'runner/**' };
   const list = structureFindings(EXCEPT_SNAPSHOT, [rule], []);
@@ -313,22 +322,22 @@ test('a rule without except still breaks on every import of the denied part', ()
 const EXCEPT_FROM_SNAPSHOT = {
   files: [
     { path: 'webui/play.mjs', part: 'Web UI', area: 'Play' },
-    { path: 'webui/play.test.mjs', part: 'Web UI', area: 'Play' },
+    { path: 'webui/old.mjs', part: 'Web UI', area: 'Play' },
     { path: 'runner/loop.mjs', part: 'Runner', area: 'Loop' },
   ],
   links: [
     { file: 'webui/play.mjs', target: 'runner/loop.mjs', names: ['tick'] },
-    { file: 'webui/play.test.mjs', target: 'runner/loop.mjs', names: ['tick'] },
+    { file: 'webui/old.mjs', target: 'runner/loop.mjs', names: ['tick'] },
   ],
 };
 
 test('a rule with exceptFrom: an import whose importing file matches exceptFrom is no rule break', () => {
-  const rule = { from: 'webui/**', deny: 'runner/**', exceptFrom: '**/*.test.mjs', why: 'ADR-0002' };
+  const rule = { from: 'webui/**', deny: 'runner/**', exceptFrom: '**/old.mjs', why: 'ADR-0002' };
   const list = structureFindings(EXCEPT_FROM_SNAPSHOT, [rule], []);
   const breaks = list.filter((f) => f.id.startsWith('rule:'));
   assert.equal(breaks.length, 1, breaks.map((f) => f.text).join('\n'));
   assert.ok(mentions(breaks[0], 'webui/play.mjs', 'runner/loop.mjs'), breaks[0].text);
-  assert.equal(breaks[0].files.includes('webui/play.test.mjs'), false, breaks[0].files.join(', '));
+  assert.equal(breaks[0].files.includes('webui/old.mjs'), false, breaks[0].files.join(', '));
 });
 
 test('a rule with except and exceptFrom given as lists applies every spec in each list', () => {
@@ -336,13 +345,23 @@ test('a rule with except and exceptFrom given as lists applies every spec in eac
     from: 'webui/**',
     deny: 'runner/**',
     except: ['runner/interface-*.mjs', 'runner/loop.mjs'],
-    exceptFrom: ['**/*.test.mjs', 'webui/other/**'],
+    exceptFrom: ['**/old.mjs', 'webui/other/**'],
   };
   assert.equal(structureFindings(EXCEPT_SNAPSHOT, [rule], []).filter((f) => f.id.startsWith('rule:')).length, 0);
-  const onlyTests = { from: 'webui/**', deny: 'runner/**', exceptFrom: ['**/*.test.mjs', 'webui/other/**'] };
+  const onlyTests = { from: 'webui/**', deny: 'runner/**', exceptFrom: ['**/old.mjs', 'webui/other/**'] };
   const breaks = structureFindings(EXCEPT_FROM_SNAPSHOT, [onlyTests], []).filter((f) => f.id.startsWith('rule:'));
   assert.equal(breaks.length, 1, breaks.map((f) => f.text).join('\n'));
-  assert.equal(breaks[0].files.includes('webui/play.test.mjs'), false, breaks[0].files.join(', '));
+  assert.equal(breaks[0].files.includes('webui/old.mjs'), false, breaks[0].files.join(', '));
+});
+
+test('a test, a fixture and what the tests share are exempt from every rule, with no exceptFrom', () => {
+  const users = ['webui/play.test.mjs', 'webui/play.e2e.test.mjs', 'webui/fixtures/fake.mjs', 'webui/play.mjs'];
+  const snapshot = {
+    files: [...users, 'runner/loop.mjs'].map((file) => ({ path: file, part: file.split('/')[0], area: 'All' })),
+    links: users.map((file) => ({ file, target: 'runner/loop.mjs', names: ['tick'] })),
+  };
+  const found = structureFindings(snapshot, [{ from: 'webui/**', deny: 'runner/**' }], []);
+  assert.deepEqual(found.find((one) => one.kind === 'rule').pairs, [['webui/play.mjs', 'runner/loop.mjs']]);
 });
 
 test('board.json has a Runner rule that uses except for the Runner interface files', () => {
@@ -380,4 +399,18 @@ test('an area with files in 3 folders and no root is still found as scattered', 
 test('an area with a root is still scattered when files lie outside the root in 3 folders', () => {
   const files = ['skills/a/x.md', 'one/a.mjs', 'two/b.mjs', 'three/c.mjs'];
   assert.equal(scatteredOf(scatteredSnapshot({ files, root: 'skills' })).length, 1);
+});
+
+const inFolder = (file) => ({ path: file, part: file.split('/')[0].toUpperCase(), area: 'All' });
+
+test('a cycle has the import that closes each step of its ring', () => {
+  const links = [
+    ['a/one.mjs', 'b/one.mjs'],
+    ['b/two.mjs', 'c/one.mjs'],
+    ['c/one.mjs', 'a/two.mjs'],
+  ];
+  const files = [...new Set(links.flat())].map(inFolder);
+  const snapshot = { files, links: links.map(([file, target]) => ({ file, target, names: ['x'] })) };
+  const cycle = structureFindings(snapshot, [], []).find((one) => one.kind === 'cycle');
+  assert.deepEqual(cycle.ring.toSorted(), links.toSorted());
 });

@@ -1,6 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dataKind, dataOf, listedOf, outsideFindings, outsideOf, securityFindings } from './architecture-outside.mjs';
+import {
+  dataKind,
+  dataOf,
+  handleOf,
+  listedOf,
+  outsideFindings,
+  outsideOf,
+  securityFindings,
+} from './architecture-outside.mjs';
 
 const TEXTS = new Map([
   [
@@ -205,6 +213,28 @@ test('the data of a repo is its files by kind, each with the parts whose code na
   assert.deepEqual(data.get('Test data').files[0].readers, ['ui/server.test.mjs']);
 });
 
+test('a skill or an agent file is read by the code that names its hyphenated name, not by a longer path', () => {
+  assert.equal(handleOf('skills/to-tickets/SKILL.md'), 'to-tickets');
+  assert.equal(handleOf('agents/swarm-coder.md'), 'swarm-coder');
+  assert.equal(handleOf('skills/tdd/SKILL.md'), 'tdd');
+  assert.equal(handleOf('docs/SPEC.md'), null);
+  const tracked = ['skills/ticket-swarm/SKILL.md', 'agents/swarm-coder.md', 'run.mjs', 'path.mjs', 'slash.mjs'];
+  const texts = new Map([
+    ['run.mjs', "spawn('swarm-coder');"],
+    ['path.mjs', "import './.claude/skills/ticket-swarm/swarm.mjs';"],
+    ['slash.mjs', 'const hint = `/ticket-swarm `;'],
+  ]);
+  const files = ['run.mjs', 'path.mjs', 'slash.mjs'].map((one) => ({ path: one, part: 'Runner' }));
+  const kind = dataOf({ tracked, lines: new Map(), texts }, files).find((one) => one.kind === 'Agent instructions');
+  assert.deepEqual(
+    kind.files.map((file) => [file.path, file.readers]),
+    [
+      ['skills/ticket-swarm/SKILL.md', ['slash.mjs']],
+      ['agents/swarm-coder.md', ['run.mjs']],
+    ],
+  );
+});
+
 test('the Security findings name what comes in, the open port, what is hard to undo and each shell', () => {
   const found = securityFindings([github()], READ);
   assert.ok(found.every((one) => one.lens === 'security' && one.id.startsWith('security:')));
@@ -252,4 +282,20 @@ test('a system reached by a package alone is a library, which is a note of the S
   const note = securityFindings(outside, READ).find((one) => one.id === 'security:library:Database');
   assert.equal(note.severity, 'info');
   assert.match(note.text, /Database is a library \(`pg`\) that ships with the product: Board uses it/u);
+});
+
+test('a skill of one word is read where the code clearly names a skill, and not where the word is only a word', () => {
+  const texts = new Map([
+    ['a/list.mjs', "const SKILLS = ['to-spec', 'grilling', 'to-tickets'];"],
+    ['a/slash.mjs', "run('/grilling now');"],
+    ['a/path.mjs', "read('skills/grilling/SKILL.md');"],
+    ['a/word.mjs', "const mood = 'grilling'; const kinds = ['grilling', 'baking'];"],
+    ['a/lanes.mjs', "const LANES = ['needs-you', 'pr'];"],
+  ]);
+  const skills = ['skills/grilling/SKILL.md', 'skills/pr/SKILL.md'];
+  const files = [...texts.keys(), ...skills].map((file) => ({ path: file, part: 'All' }));
+  const data = dataOf({ tracked: files.map((file) => file.path), lines: new Map(), texts }, files);
+  const readers = (file) => data.flatMap((kind) => kind.files).find((one) => one.path === file).readers;
+  assert.deepEqual(readers(skills[0]).toSorted(), ['a/list.mjs', 'a/path.mjs', 'a/slash.mjs']);
+  assert.deepEqual(readers(skills[1]), [], 'a very short word in a list is no skill');
 });

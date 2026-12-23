@@ -16,13 +16,34 @@ export function placeOf(place) {
   return place?.part ? { part: place.part, area: place.area ?? null } : null;
 }
 
+export const ownerOf = (part) => (part.asset ? (part.of ?? part.name) : part.name);
+
+export const boxesOf = (world, name) => world.parts.filter((one) => ownerOf(one) === name);
+
 export function knownPlace(world, place) {
   const wanted = placeOf(place);
-  const part = wanted && world.parts.find((one) => one.name === wanted.part);
-  if (!part) {
+  const boxes = wanted ? boxesOf(world, wanted.part) : [];
+  if (boxes.length === 0) {
     return null;
   }
-  return { part: part.name, area: part.areas.some((one) => one.name === wanted.area) ? wanted.area : null };
+  const held = boxes.some((part) => part.areas.some((one) => one.name === wanted.area));
+  return { part: wanted.part, area: held ? wanted.area : null };
+}
+
+export function placeRect(world, { part, area }) {
+  const boxes = boxesOf(world, part);
+  const found = area ? boxes.flatMap((one) => one.areas).find((one) => one.name === area) : null;
+  if (found) {
+    return found.rect;
+  }
+  const x = Math.min(...boxes.map(({ rect: r }) => r.x));
+  const y = Math.min(...boxes.map(({ rect: r }) => r.y));
+  return {
+    x,
+    y,
+    width: Math.max(...boxes.map(({ rect: r }) => r.x + r.width)) - x,
+    height: Math.max(...boxes.map(({ rect: r }) => r.y + r.height)) - y,
+  };
 }
 
 export function hashOf(place, query = {}) {
@@ -105,26 +126,32 @@ export function litSet(snapshot, place) {
 const inside = (r, p) => p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
 
 function hitPart(part, point) {
+  const owner = ownerOf(part);
   const area = part.areas.find((one) => inside(one.rect, point));
   if (area) {
-    const width = Math.min(area.rect.width, area.name.length * AREA_LABEL.char + AREA_LABEL.pad);
-    if (inside({ x: area.rect.x, y: area.rect.y, width, height: AREA_LABEL.height + 1 }, point)) {
-      return { place: { part: part.name, area: area.name } };
+    const named = Math.min(area.rect.width, area.name.length * AREA_LABEL.char + AREA_LABEL.pad);
+    const label = area.strip
+      ? { width: area.rect.width, height: area.strip }
+      : { width: named, height: AREA_LABEL.height + 1 };
+    if (inside({ x: area.rect.x, y: area.rect.y, ...label }, point)) {
+      return { place: { part: owner, area: area.name } };
     }
     const file = area.files.find((one) => inside(one.rect, point));
     if (file) {
       return { file: file.path };
     }
   }
-  return { place: { part: part.name, area: null } };
+  return { place: { part: owner, area: null } };
 }
 
-export function hitAt(world, point) {
-  const pin = world.pins.find((one) => inside(one.rect, point));
+export function hitAt(world, point, by = 1) {
+  const pin = world.pins.find(({ rect: r, point: at }) =>
+    inside(r, { x: at.x + (point.x - at.x) / by, y: at.y + (point.y - at.y) / by }),
+  );
   if (pin) {
     const part = world.parts.find((one) => inside(one.rect, pin.point));
     const area = pin.on === 'part' ? null : part?.areas.find((one) => inside(one.rect, pin.point));
-    return part ? { place: { part: part.name, area: area?.name ?? null } } : null;
+    return part ? { place: { part: ownerOf(part), area: area?.name ?? null } } : null;
   }
   const tagged = world.parts.find((part) => part.tags.some((tag) => inside(tag.rect, point)));
   if (tagged) {

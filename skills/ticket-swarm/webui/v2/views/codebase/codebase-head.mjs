@@ -1,4 +1,5 @@
 import { foundIn, partGroups } from './codebase-calm.mjs';
+import { isHint } from './codebase-findings.mjs';
 import { findingsOf, storyListOf } from './codebase-lens.mjs';
 import { hashOf, placeOf } from './codebase-focus.mjs';
 import { filesOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
@@ -15,6 +16,7 @@ const LENSES = [
   ['stories', 'Stories'],
   ['quality', 'Code quality'],
   ['security', 'Security'],
+  ['changes', 'Changes'],
 ];
 
 export const NO_PANEL = { file: null, panel: null, out: null, data: null };
@@ -30,7 +32,38 @@ export function goWith(change, place) {
 export const plural = (value, word, many = `${word}s`) =>
   `${value.toLocaleString('en-US')} ${value === 1 ? word : many}`;
 
+const TIERS = {
+  front: ['browser', 'Front'],
+  plumbing: ['terminal', 'Plumbing'],
+  middle: ['layers', 'Middle'],
+  back: ['server', 'Back'],
+  outside: ['external', 'Outside'],
+};
+
+export function tierSeg(world, picked, pick) {
+  const item = (id, mark, name) => ({
+    mark,
+    words: id === picked ? h('span', {}, name) : null,
+    name,
+    title: id ? `${name}: this column alone` : 'The whole map',
+    on: id === picked,
+    act: () => pick(id),
+    data: { tier: id ?? 'all' },
+  });
+  return segOf(
+    'Column',
+    [
+      item(null, 'fit', 'All'),
+      ...world.tiers.filter(({ name }) => TIERS[name]).map(({ name }) => item(name, ...TIERS[name])),
+    ],
+    { class: 'seg cb-tiers' },
+  );
+}
+
 export function lookOf(snapshot, lens, place) {
+  if (lens === 'changes') {
+    return { n: 0, tone: null, words: 'files changed', none: 'Nothing changed' };
+  }
   if (lens === 'stories') {
     const { length } = storyListOf(snapshot).filter((story) => !story.clear || !story.hasPath);
     return { n: length, tone: length > 0 ? 'amber' : null, words: 'with a problem', none: 'No story with a problem' };
@@ -38,14 +71,16 @@ export function lookOf(snapshot, lens, place) {
   const found = findingsOf(snapshot, lens, place);
   const worst = ['error', 'warning'].find((severity) => found.some((one) => one.severity === severity));
   const tone = { error: 'red', warning: 'amber' }[worst] ?? null;
-  return { n: found.length, tone, words: 'to look at', none: 'Nothing to look at' };
+  const hints = found.filter(isHint).length;
+  const none = hints > 0 ? plural(hints, 'hint') : 'Nothing to look at';
+  return { n: found.length - hints, hints, tone, words: 'to look at', none };
 }
 
 export function sizeLine(world) {
   const files = filesOf(world);
   const lines = files.reduce((sum, file) => sum + file.lines, 0);
   return [
-    plural(world.parts.length, 'part'),
+    plural(new Set(world.parts.filter((one) => !one.stray).map((one) => one.of ?? one.name)).size, 'part'),
     plural(files.length, 'file'),
     plural(lines, 'line'),
     plural(world.stories.length, 'story', 'stories'),
@@ -78,12 +113,13 @@ function lensSeg(snapshot, lens) {
   return segOf(
     'Lens',
     LENSES.map(([id, name]) => {
-      const { n, words } = lookOf(snapshot, id, null);
+      const { n, words, hints = 0 } = lookOf(snapshot, id, null);
+      const said = [n > 0 ? `${n} ${words}` : null, hints > 0 ? plural(hints, 'hint') : null].filter(Boolean);
       return {
         mark: id,
         words: id === lens ? h('span', {}, name) : null,
         name,
-        title: n > 0 ? `${name}: ${n} ${words}` : name,
+        title: said.length > 0 ? `${name}: ${said.join(', ')}` : name,
         on: id === lens,
         act: () => goWith({ lens: id === 'structure' ? null : id, story: null }),
         data: { lens: id },
@@ -200,7 +236,7 @@ const LAYERS = [
     value: 'all',
     mark: 'structure',
     words: 'Every wire',
-    title: 'All the uses between the parts at full strength, not only those that break a rule',
+    title: 'All the uses between the parts, each kind with its number',
   },
   {
     id: 'layer',
@@ -213,8 +249,8 @@ const LAYERS = [
     id: 'dev',
     value: 'on',
     mark: 'folder',
-    words: 'Tests, docs and data',
-    title: 'What only the developers of the repo use, and the files that are read and not run',
+    words: 'Tests and data',
+    title: 'The tests of each part, and the files that are read and not run',
   },
 ];
 
@@ -296,12 +332,18 @@ export function makeHead() {
     if (!pick.isConnected) {
       el.append(pick, lenses, h('span', { class: 'cb-fill' }), look, layers);
     }
-    const count = lookOf(snapshot, lens, place);
+    const count = now.look ?? lookOf(snapshot, lens, place);
     look.dataset.tone = count.tone ?? '';
     look.setAttribute('aria-expanded', String(now.open));
     look.replaceChildren(
-      icon(count.n > 0 ? 'need' : 'pass'),
-      h('span', {}, ...(count.n > 0 ? [h('b', {}, count.n.toLocaleString('en-US')), ` ${count.words}`] : [count.none])),
+      icon(count.mark ?? (count.n > 0 ? 'need' : 'pass')),
+      h(
+        'span',
+        {},
+        ...(count.n > 0
+          ? [h('b', {}, count.n.toLocaleString('en-US')), h('span', { class: 'cb-words' }, ` ${count.words}`)]
+          : [count.none]),
+      ),
     );
     showLayers(layers, now, seen);
     const key = JSON.stringify([snapshot.sha, lens, place, story, query]);

@@ -7,7 +7,11 @@ import {
   batchSeedOf,
   filesOf,
   groupsOf,
+  isHint,
+  isHintOpen,
   isOpen,
+  showsItself,
+  traceOf,
   keptOf,
   keyOf,
   kindOf,
@@ -131,4 +135,27 @@ void test('a set of findings is one seed: a line each with its files, cut at for
   const lines = many.issues.split('\n');
   assert.equal(lines.length, 41);
   assert.equal(lines.at(-1), 'and 5 more in the Codebase view');
+});
+
+const group = (kind, n) => ({ kind, rows: Array.from({ length: n }, () => ({})) });
+
+void test('a finding with nothing wrong is a hint, and hints are closed when they are many, but for the work of now', () => {
+  assert.ok(isHint({ severity: 'info' }) && !isHint({ severity: 'warning' }));
+  assert.ok(isHintOpen([group('pair', 3)], 0));
+  const many = [group('pair', 60), group('work', 1)];
+  assert.ok(!isHintOpen(many, 0) && isHintOpen(many, 1));
+  assert.ok(isHintOpen(many, 0, new Map([['pair', true]])));
+  assert.ok(!isHintOpen(many, 1, new Map([['work', false]])));
+});
+
+void test('a cycle and a rule break show their exact imports, any other finding its part', () => {
+  const ring = [['a.mjs', 'b.mjs']];
+  assert.deepEqual(traceOf({ ring, at: { part: 'A' } }), { ring, kind: 'ring' });
+  assert.deepEqual(traceOf({ pairs: ring }), { ring, kind: 'forbidden' });
+  assert.deepEqual(traceOf({ at: { part: 'A' } }), { part: 'A' });
+  assert.deepEqual([traceOf({}), traceOf(null)], [null, null]);
+  assert.deepEqual(
+    [showsItself({ ring }), showsItself({ at: { part: 'A' } }), showsItself(null)],
+    [true, false, false],
+  );
 });

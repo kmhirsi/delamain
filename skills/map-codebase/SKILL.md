@@ -40,7 +40,8 @@ The tier of a part is how far it is from the user. Write it from the uses you co
 - `front`: the part has a surface and the user touches it.
 - `middle`: it serves the front and builds on the back.
 - `back`: the others build on it, it serves no surface of its own, and it reaches what is outside. A library with a small command that most parts import is of the back.
-- `support`: it is no part of the running product: fixtures, vendored code, docs and config.
+- `assets`: it ships with the product and other parts read it as text or run it as a tool: skills, prompts, templates, a gate script. The view puts each of its areas beside the part that uses it most, so an area holds files of one use.
+- `support`: it is no part of the running product: fixtures, vendored code, docs and config, and the tools that only the developers of the repo run.
 
 A part that uses a part of a tier before its own is a problem for your reply: say which use goes outward.
 
@@ -52,7 +53,7 @@ A part that uses a part of a tier before its own is a problem for your reply: sa
 - A `##` heading is a part. The first paragraph under it is its purpose, in one or two sentences, and holds the lines of the part:
   - `Surface: <text>` names what the user touches: `Surface: the Plan view (#plan)`, `Surface: delamain health`.
   - `Interface: <paths>` names the interface files, by the rule above.
-  - `Tier: <front|middle|back|support>` names its tier, by the rule above.
+  - `Tier: <front|middle|back|assets|support>` names its tier, by the rule above.
   - `Contract: <kind>, <where>, for <part>` names what the part offers by another way than an import. The kinds are `HTTP routes`, `commands` and `files on disk`: `Contract: HTTP routes, webui/server/webui-routes.mjs, for Pages`.
 - A bullet that starts with bold text is an area: `- **Name**: purpose sentence. Surface: <text>. <paths>`. The bold text is its name and the first sentence its purpose. Each path in backticks is a tracked file, a tracked folder (with a trailing `/`) or a glob that matches one; the first file is the **entry**. Text in brackets after a path is the purpose of that file; a file with none takes the first sentence of its top comment.
 - The last section is `## Outside`. It is no part and holds no file: each bullet is a system outside the repo, `- **Name**: what it is.` then how the code reaches it: `Commands: <names>.` for a command it runs (a call whose first argument is that name), `Packages: <names>.` for a package it imports for it, or `Used by: <parts>.` when the code does not show the use, such as a command whose name is in a config. Then its interface, each key only where it applies: `Reads: <operations>.`, `Changes: <operations>.` and `Hard to undo: <operations>.` with each operation in backticks as the code passes it (`` `issue view` ``, `` `pr merge` ``, `` `--force` ``); `Door: <part>.` when one part is meant to be the only one that reaches it; `Brings in: <text>.` when it returns text or files that someone outside the repo can write, such as issue comments.

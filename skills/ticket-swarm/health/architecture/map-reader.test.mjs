@@ -114,6 +114,11 @@ test('Tier: names the tier of a part, and a part with none has none', () => {
   assert.equal(readMap(MAP, []).parts[0].tier, null);
 });
 
+test('Tier: assets is a tier of its own', () => {
+  const map = '# Map\n\n## Images\n\nThe logos. Tier: assets.\n\n- **Logos**: Logos. `ui/logo.svg`\n';
+  assert.equal(readMap(map, ['ui/logo.svg']).parts[0].tier, 'assets');
+});
+
 test('the Outside section is no part: each bullet is a system with its commands, packages and users', () => {
   const { parts, outside } = readMap(TIERED, ['ui/view.mjs', 'core/board.mjs', 'core/fake.mjs']);
   assert.ok(!parts.some((one) => one.name === 'Outside'));
