@@ -1228,7 +1228,7 @@ function componentsSection() {
     [
       'Orbit',
       orbitPictures(),
-      'The agents around the assistant. The orbs of the orchestrators sweep along a dashed track around it, and the crew of each turns on a dashed ring round its orchestrator; all of it stops while you point at it or have a window or card open, and rests under `prefers-reduced-motion`. An orchestrator is an orb with its crew in small orbs; a crew orb with an amber ring is stuck or blocked. On Plan there is no Planner orb: the assistant is the Planner, in the chat beside the draft. An amber dot says a question waits: a card beside the orb, with the answers, Open and Later. A crew orb opens a read-only card; the orb of an orchestrator opens its chat in a window with a tail that points at it.',
+      'The agents around the assistant. The orbs of the orchestrators move along a dotted track around it, and the crew of each turns on a dotted ring round its orchestrator; all of it stops while you point at it or have a window or card open, and rests under `prefers-reduced-motion`. An orchestrator is an orb with its crew in small orbs; a crew orb with an amber halo is stuck or blocked. On Plan there is no Planner orb: the assistant is the Planner, in the chat beside the draft. An amber halo that goes round says a question waits: a card beside the orb, with the answers, Open and Later. A crew orb opens a read-only card; the orb of an orchestrator opens its chat in a window with a tail that points at it.',
     ],
     [
       'Chat',
