@@ -82,11 +82,17 @@ test('limits come from the thread first, then from the plan usage', () => {
       ],
     },
   ];
-  const rows = limitRows({ five_hour: { used: 0.41, resetsAt: at(19, 13, 0) } }, plan, now);
+  const rows = limitRows({ five_hour: { used: 0.41, resetsAt: at(19, 13, 0) } }, plan, { now });
   assert.deepEqual(rows, [
     { id: 'five_hour', name: '5 hours', used: 0.41, reset: 'resets 13:00' },
     { id: 'seven_day', name: 'Week', used: 0.55, reset: 'resets Wed 08:00' },
   ]);
+  const agy = [...plan, { provider: 'antigravity', windows: [{ name: 'weekly', used: 0.12, resetsAt: null }] }];
+  assert.deepEqual(
+    limitRows({}, agy, { provider: 'antigravity', now }).map((row) => [row.name, row.used]),
+    [['Week', 0.12]],
+  );
+  assert.deepEqual(limitRows({}, plan, { provider: 'antigravity', now }), []);
   const line = planLine(rows);
   assert.equal(line.text, 'Plan 55%');
   assert.match(line.title, /5 hours: 41% used, resets 13:00/u);

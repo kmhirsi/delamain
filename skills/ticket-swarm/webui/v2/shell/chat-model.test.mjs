@@ -17,17 +17,22 @@ import {
   mentionOf,
   mergeThread,
   modelOf,
+  onlyNews,
   openByDefault,
   quietSummary,
+  seesLine,
   seesRows,
-  seesSummary,
+  seesShort,
+  sentLine,
   slashOf,
+  stepsShown,
   taskRows,
   tookText,
 } from './chat-model.mjs';
 
 const thread = (items, meta = {}) => ({ id: 't', items, meta: { busy: false, tasks: [], ...meta } });
 const work = (...steps) => ({ kind: 'work', steps });
+const waits = (id) => id === '3';
 const at = (step) => activityOf(thread([work(step)], { busy: true }));
 
 describe('what the agent does, as one colour', () => {
@@ -157,6 +162,27 @@ describe('steps', () => {
     assert.equal(openByDefault({ kind: 'edit', state: 'refused' }, { unfolded: true }), true);
   });
 
+  it('leaves out of the chat what the tray or the permission card already shows', () => {
+    const steps = [
+      { id: '1', kind: 'read', state: 'ok' },
+      { id: '2', kind: 'todo', state: 'ok' },
+      { id: '3', kind: 'edit', state: 'run' },
+    ];
+    const ids = (ctx) => stepsShown(steps, ctx).map((step) => step.id);
+    assert.deepEqual(ids({ tray: true, waits }), ['1']);
+    assert.deepEqual(ids({ tray: true }), ['1', '3']);
+    assert.deepEqual(ids({ tray: true, unfolded: true, waits }), ['1', '2', '3']);
+    assert.deepEqual(ids({ waits }), ['1', '2', '3']);
+  });
+
+  it('keeps a background command to one line where a tray shows it', () => {
+    const step = { kind: 'run', state: 'ok', cmd: { bg: true } };
+    assert.equal(openByDefault(step, { tray: true }), false);
+    assert.equal(openByDefault(step), true);
+    assert.equal(openByDefault(step, { tray: true, unfolded: true }), true);
+    assert.equal(openByDefault({ ...step, state: 'fail' }, { tray: true }), true);
+  });
+
   it('says how long a step took, and nothing for a short one', () => {
     assert.equal(tookText(400), '');
     assert.equal(tookText(2400), '2 s');
@@ -222,16 +248,48 @@ describe('what the agent sees of the page', () => {
     );
     assert.equal(rows[0].detail, 'Architecture: Web UI server');
     assert.ok(rows[1].tokens > 0);
-    assert.deepEqual(seesSummary('codebase', rows), {
-      title: 'Architecture: Web UI server',
-      bits: [
-        { icon: 'tree', text: 'The part you selected' },
-        { icon: 'folder', text: 'Files of the part' },
-        { icon: 'camera', text: 'Picture' },
-      ],
-      count: 3,
-      of: 4,
+  });
+
+  it('says what it sees in one short line and in one sentence', () => {
+    const rows = seesRows('codebase', seen);
+    const files = new Set(rows.filter((row) => row.on).flatMap((row) => row.files)).size;
+    assert.equal(seesShort(rows), 'Web UI server');
+    assert.equal(
+      seesLine(rows),
+      `I see Web UI server, ${files} ${files === 1 ? 'file' : 'files'} and a picture of it.`,
+    );
+    const alone = seesRows('codebase', seen, { part: false, files: false, picture: false });
+    assert.equal(seesLine(alone), 'I see Web UI server.');
+    assert.equal(seesShort([]), 'this page');
+  });
+
+  it('counts no more files than it sends', () => {
+    const files = Array.from({ length: 60 }, (_, n) => `f${n}.mjs`);
+    const rows = seesRows('codebase', {
+      title: 'Architecture: all',
+      items: [{ id: 'files', icon: 'folder', label: 'Files', lines: ['60 files'], files }],
     });
+    assert.match(seesLine(rows), /, 40 files/u);
+    assert.equal(
+      attachOf({
+        view: 'codebase',
+        seen: { items: [{ id: 'files', icon: 'folder', label: 'Files', lines: ['60'], files }] },
+      }).files.length,
+      40,
+    );
+  });
+
+  it('says what went with a message once, until it changes', () => {
+    const view = { kind: 'view', label: 'Architecture: the whole repo' };
+    const files = { kind: 'files', label: '40 files' };
+    const picture = { kind: 'picture', label: 'Picture of the page' };
+    const own = { kind: 'image', label: 'shot.png' };
+    const first = { text: 'a', attach: [view, files, picture] };
+    assert.equal(sentLine(first.attach), 'the whole repo, 40 files, a picture');
+    assert.equal(onlyNews(first, null), first);
+    assert.deepEqual(onlyNews({ text: 'b', attach: [view, files, picture, own] }, first).attach, [own]);
+    const moved = { text: 'c', attach: [{ ...view, label: 'UX: checkout' }, files, picture] };
+    assert.equal(onlyNews(moved, first), moved);
   });
 
   it('follows the choice of the owner, but never sends an empty part', () => {

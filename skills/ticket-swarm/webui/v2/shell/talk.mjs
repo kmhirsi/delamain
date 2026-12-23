@@ -1,4 +1,4 @@
-import { ACTS, fileRef } from './chat-model.mjs';
+import { ACTS, PAGE_PARTS, fileRef, sentLine } from './chat-model.mjs';
 import { counts, fileLink, stepCtx, trail } from './chat-steps.mjs';
 import { btn, codeBlock, diffBlock, termBlock } from './code-block.mjs';
 import { h, icon } from './dom.mjs';
@@ -20,7 +20,6 @@ const ATT_ICONS = {
   paste: 'paste',
   mention: 'at',
 };
-const SENT = new Set(['view', 'files', 'picture']);
 const WANTS = /^It wants to /u;
 const FOLDS = new WeakMap();
 
@@ -79,8 +78,8 @@ export function attChip(att, onRemove = null, ctx = null) {
 export function youBubble({ text, attach = [], steer = false }, ctx = null) {
   const list = (attach ?? []).map((a) => (typeof a === 'string' ? { kind: 'file', label: a } : a));
   const skill = list.find((a) => a.kind === 'skill');
-  const sent = list.filter((a) => SENT.has(a.kind));
-  const given = list.filter((a) => !SENT.has(a.kind) && a !== skill);
+  const sent = list.filter((a) => PAGE_PARTS.has(a.kind));
+  const given = list.filter((a) => !PAGE_PARTS.has(a.kind) && a !== skill);
   return h(
     'div',
     { class: 'talk-you', 'data-steer': steer ? '' : null },
@@ -90,11 +89,9 @@ export function youBubble({ text, attach = [], steer = false }, ctx = null) {
     sent.length
       ? h(
           'div',
-          { class: 'ck-sent', title: 'What went with this message' },
-          ...sent.flatMap((a, at) => [
-            at ? h('i', {}, '·') : null,
-            h('span', { class: 'ck-sent-bit', title: a.label }, icon(ATT_ICONS[a.kind]), a.label),
-          ]),
+          { class: 'ck-sent', title: `Went with this message: ${sent.map((a) => a.label).join(' · ')}` },
+          icon('eye'),
+          h('span', {}, sentLine(sent)),
         )
       : null,
     steer ? h('span', { class: 'ck-steer' }, icon('bolt'), 'Sent while it worked') : null,
@@ -153,7 +150,7 @@ export function workingLine(text, model, act = 'think') {
 
 export function workBlock(item, key, given) {
   const el = trail(item.steps, ctxOf(given, key));
-  el.classList.add('talk-work');
+  el?.classList.add('talk-work');
   return el;
 }
 
@@ -183,9 +180,19 @@ function askPreview(item, ctx) {
   return item.detail ? h('p', { class: 'mono ck-ask-why' }, item.detail) : null;
 }
 
+function askWords({ step, title }) {
+  if (step?.edit?.hunks.length) {
+    return step.edit.mode === 'new' ? 'to write a file' : 'to change a file';
+  }
+  return title.replace(WANTS, 'to ');
+}
+
 export function askCard(item, onReply, given) {
   const ctx = ctxOf(given, 'ask');
   const what = item.title.replace(WANTS, '');
+  if (item.step && (item.state === 'yes' || item.state === 'no')) {
+    return null;
+  }
   if (item.state !== 'open') {
     return h(
       'p',
@@ -211,7 +218,7 @@ export function askCard(item, onReply, given) {
       {},
       h('span', { class: 'ck-ico', 'data-tone': 'amber' }, icon('need')),
       h('strong', {}, 'Needs your OK'),
-      h('span', {}, item.title),
+      h('span', {}, askWords(item)),
     ),
     askPreview(item, ctx),
     h(
@@ -284,7 +291,7 @@ export function talkItem(item, { key, open, onReply, onPropose, ctx = open } = {
 
 export function fillLog(log, children, { stick = false } = {}) {
   const atEnd = stick || log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  log.replaceChildren(...children);
+  log.replaceChildren(...children.filter(Boolean));
   if (atEnd) {
     log.scrollTop = log.scrollHeight;
   }
