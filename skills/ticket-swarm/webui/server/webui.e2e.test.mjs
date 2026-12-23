@@ -274,7 +274,7 @@ void test('the page and the orb engine are served with no network use', { timeou
   assert.match(css, /prefers-reduced-motion/u);
   assert.doesNotMatch(css, remote);
 
-  const orbs = await fetch(`${url}/orbs.js`);
+  const orbs = await fetch(`${url}/v2/shell/orb-engine.mjs`);
   assert.equal(orbs.status, 200);
   assert.match(orbs.headers.get('content-type'), /javascript/u);
   const engine = await orbs.text();

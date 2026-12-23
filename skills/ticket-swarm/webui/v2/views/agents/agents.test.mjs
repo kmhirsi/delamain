@@ -97,17 +97,12 @@ globalThis.fetch = async () => {
   return { ok: true, json: async () => Promise.resolve(answer) };
 };
 
-const hooks = `const EMPTY = { url: 'data:text/javascript,', shortCircuit: true };
-const STUB = {
+const hooks = `const STUB = {
   url: 'data:text/javascript,export const agentEditor = () => null; export const agentCanvas = () => null; export const markAgentFields = () => {};',
   shortCircuit: true,
 };
-export const resolve = (name, context, next) => {
-  if (name === '/orbs.js') {
-    return EMPTY;
-  }
-  return /agent-(?:editor|canvas)\\.mjs$/u.test(name) ? STUB : next(name, context);
-};`;
+export const resolve = (name, context, next) =>
+  /agent-(?:editor|canvas)\\.mjs$/u.test(name) ? STUB : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
 const { render } = await import('./agents.mjs');

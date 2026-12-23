@@ -2,6 +2,7 @@ import { h, icon, s } from '../../shell/dom.mjs';
 import { layout, nodeLabel } from '../feature/graph.mjs';
 import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { agentLook } from '../../shell/orb-act.mjs';
 import { dropGateMark, etaText, keptGateMark } from '../feature/gate-mark.mjs';
 import { agentsOf, coinOf, gatePlace, gating, haltOf, lookOf, phaseBar, phaseOf, started } from '../feature/node.mjs';
 import { pipelineOf } from '../../../agents/webui-stages.mjs';
@@ -104,10 +105,10 @@ function bees(t, { model, modelsFor, halt }) {
   const run = model.runs?.find((r) => r.key === t.run);
   const states = model.webui?.selected === t.run ? (model.run?.agents ?? []) : [];
   const stateOf = (role) => states.find((a) => a.ticket === t.n && a.role === role)?.state;
-  const agents = agentsOf(t, model).map(({ role, model: tier }) => {
-    const state = stateOf(role);
-    const still = Boolean(run?.pause) || state === 'lock' || state === 'paused';
-    const mark = orb({ model: tier, models: modelsFor?.(t), role: state === 'lock' ? 'lock' : role, idle: still });
+  const agents = agentsOf(t, model).map(({ role, model: tier, tool, lockWait }) => {
+    const look = agentLook({ tool, lockWait, state: stateOf(role) }, { paused: Boolean(run?.pause) });
+    const still = look.act === 'paused' || look.act === 'waiting';
+    const mark = orb({ model: tier, models: modelsFor?.(t), role, id: `${gatePlace(t)}#${role}`, ...look });
     return h('span', { class: still ? 'bee still' : 'bee', 'data-role': role }, mark);
   });
   return agents.length > 0 ? h('span', { class: 'bees' }, ...agents) : null;

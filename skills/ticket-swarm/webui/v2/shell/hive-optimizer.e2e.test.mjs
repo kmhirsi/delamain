@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { registerHooks, syncBuiltinESMExports } from 'node:module';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -11,15 +11,6 @@ import { Swarm } from '../../../runner/loop/loop.mjs';
 import { snapshot } from '../../model/webui-model.mjs';
 import { orchestrators } from '../../orchestrators/webui-orch.mjs';
 import { spendModel } from '../../model/webui-usage.mjs';
-
-const ENGINE = `export const MODE_FRAMES = { m: () => ({ dots: [], lines: [] }) };
-export const resolvePreset = () => ({ mode: 'm', speed: 1, opts: {} });`;
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === '/orbs.js'
-      ? { url: `data:text/javascript,${encodeURIComponent(ENGINE)}`, shortCircuit: true }
-      : next(specifier, context),
-});
 
 for (const name of Object.keys(process.env)) {
   if (name.startsWith('GIT_') || name === 'CLAUDE_BIN' || name === 'SWARM_EFFORT') {

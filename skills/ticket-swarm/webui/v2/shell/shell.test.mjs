@@ -3,20 +3,12 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
-import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { startServer } from '../../server/webui-server.mjs';
 import { removeLater } from '../../../fixtures/remove-later.mjs';
-
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === '/orbs.js'
-      ? { url: 'data:text/javascript,export const MODE_FRAMES = {};', shortCircuit: true }
-      : next(specifier, context),
-});
 
 const HERE = import.meta.dirname;
 const FIXTURE = path.join(HERE, '..', '..', '..', 'fixtures', 'webui');
@@ -420,11 +412,6 @@ class FakeEl {
   focus() {}
 }
 
-async function orbsLoaded() {
-  await import('/orbs.js');
-  await sleep(0);
-}
-
 function walk(root, predicate, found = []) {
   if (!(root instanceof FakeEl)) {
     return found;
@@ -552,7 +539,7 @@ void test('chat model picker shows the model labels of a second Provider with ca
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 200);
-  await orbsLoaded();
+  await sleep(0);
   t.after(() => {
     dismissChat(inspector);
     for (const src of sources) {
@@ -581,7 +568,7 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 201);
-  await orbsLoaded();
+  await sleep(0);
   t.after(() => {
     dismissChat(inspector);
     for (const src of sources) {

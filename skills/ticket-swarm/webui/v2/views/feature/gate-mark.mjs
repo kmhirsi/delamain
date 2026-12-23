@@ -1,15 +1,10 @@
-import { h, s } from '../../shell/dom.mjs';
+import { h } from '../../shell/dom.mjs';
+import { gateLook } from '../../shell/orb-act.mjs';
+import { orbCanvas, setOrb } from '../../shell/orb-loop.mjs';
 import { placeText } from '../../shell/status.mjs';
 
-const R = 15;
-export const RING = 2 * Math.PI * R;
-const SPIN_SHARE = 0.25;
-const PERIOD_MS = 1600;
-
-const SIZES = new Set(['node', 'mini', 'big']);
+const SIZES = { mini: 20, node: 30, cell: 32, big: 108 };
 const MODES = new Set(['count', 'estimate', 'unknown', 'pass', 'fail', 'waiting']);
-
-const reduced = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
 export function clockText(ms) {
   const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
@@ -58,17 +53,6 @@ function subText(gate) {
   return mode === 'fail' ? 'failed' : 'no past run';
 }
 
-export function arcShare(gate) {
-  const mode = modeOf(gate);
-  if (mode === 'pass' || mode === 'waiting') {
-    return 1;
-  }
-  if (mode === 'unknown') {
-    return SPIN_SHARE;
-  }
-  return Math.max(0, Math.min(100, Number(gate?.pct) || 0)) / 100;
-}
-
 function labelOf(gate) {
   const mode = modeOf(gate);
   const what = {
@@ -84,49 +68,29 @@ function labelOf(gate) {
   return `Runner testing${gate?.cmd ? ` ${gate.cmd}` : ''}: ${what}`;
 }
 
-const flask = () =>
-  s(
-    'g',
-    { class: 'fl' },
-    s('path', {
-      class: 'flask',
-      d: 'M15.5 10.5h5M16.3 10.5v4.2l-3.6 7.2a1.4 1.4 0 0 0 1.25 2h8.1a1.4 1.4 0 0 0 1.25-2l-3.6-7.2v-4.2',
-    }),
-    s('path', { class: 'liquid', d: 'M13.6 21h8.8l.7 1.3a.9.9 0 0 1-.8 1.3h-8.6a.9.9 0 0 1-.8-1.3z' }),
-    s('circle', { class: 'bubble', cx: '16.6', cy: '20', r: '.8' }),
-    s('circle', { class: 'bubble b2', cx: '18.8', cy: '20.5', r: '.6' }),
-    s('circle', { class: 'bubble b3', cx: '17.8', cy: '19.6', r: '.5' }),
-  );
+const parts = new WeakMap();
 
 export function gateMark(gate, { size = 'node' } = {}) {
-  const arc = s('circle', { class: 'arc', cx: '18', cy: '18', r: String(R), 'stroke-dasharray': RING.toFixed(2) });
-  const svg = s(
-    'svg',
-    { viewBox: '0 0 36 36', 'aria-hidden': 'true' },
-    s('circle', { class: 'track', cx: '18', cy: '18', r: String(R) }),
-    arc,
-    flask(),
-  );
+  const named = Object.hasOwn(SIZES, size) ? size : 'node';
+  const canvas = orbCanvas({ role: 'runner', tone: 'gate', size: SIZES[named], ...gateLook(gate) });
+  canvas.setAttribute('aria-hidden', 'true');
   const text = h('b', { class: 'gate-text' });
   const sub = h('span', { class: 'gate-sub' });
-  const el = h(
-    'span',
-    { 'data-size': SIZES.has(size) ? size : 'node', role: 'img' },
-    svg,
-    h('span', { class: 'center' }, text, sub),
-  );
-  el.style?.setProperty('--phase', `-${Date.now() % PERIOD_MS}ms`);
+  const words = h('span', { class: 'gate-words' }, text, sub);
+  const el = h('span', { 'data-size': named, role: 'img' }, canvas, words);
+  parts.set(el, { canvas, text, sub });
   return updateGateMark(el, gate);
+}
+
+export function endGateMark(el, mode) {
+  el.setAttribute('data-end', mode);
+  el.setAttribute('data-end-mode', el.getAttribute('data-mode') ?? '');
+  setOrb(parts.get(el).canvas, gateLook({ mode }));
 }
 
 export function updateGateMark(el, gate) {
   const mode = modeOf(gate);
-  const still = reduced();
-  const moving = !still && ['count', 'estimate', 'unknown'].includes(mode);
-  const turning = !still && mode === 'waiting';
-  const classes = ['gate', mode, moving ? 'bubbles' : null, moving && mode === 'unknown' ? 'spin' : null];
-  classes.push(turning ? 'turn' : null);
-  el.setAttribute('class', classes.filter(Boolean).join(' '));
+  el.setAttribute('class', `gate ${mode}`);
   if (mode === 'pass' || mode === 'fail') {
     el.setAttribute('data-end', mode);
   } else if (el.getAttribute('data-end') && el.getAttribute('data-end-mode') !== mode) {
@@ -137,18 +101,11 @@ export function updateGateMark(el, gate) {
   const label = labelOf(gate);
   el.setAttribute('aria-label', label);
   el.setAttribute('title', label);
-  const arc = el.querySelector('.arc');
-  const share = arcShare(gate);
-  arc?.setAttribute('stroke-dashoffset', (RING * (1 - share)).toFixed(2));
-  arc?.setAttribute('data-length', (RING * share).toFixed(2));
-  const text = el.querySelector('.gate-text');
-  if (text) {
-    text.textContent = gateText(gate);
-  }
-  const sub = el.querySelector('.gate-sub');
-  if (sub) {
-    sub.textContent = subText(gate);
-  }
+  const end = el.getAttribute('data-end');
+  const { canvas, text, sub } = parts.get(el);
+  setOrb(canvas, gateLook(end ? { mode: end } : { ...gate, mode }));
+  text.textContent = gateText(gate);
+  sub.textContent = subText(gate);
   return el;
 }
 

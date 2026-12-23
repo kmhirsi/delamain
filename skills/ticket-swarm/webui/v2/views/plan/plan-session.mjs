@@ -28,7 +28,7 @@ const acceptAnswers = (list) => Object.fromEntries(list.map((d) => [d.id, d.reco
 export const thinking = (session) => session.state === 'thinking';
 
 export const writing = (text) =>
-  h('div', { class: 'writing' }, orb({ role: 'orchestrator', model: 'tier3', size: 96 }), h('p', {}, text));
+  h('div', { class: 'writing' }, orb({ role: 'planner', model: 'tier3', size: 96, act: 'writing' }), h('p', {}, text));
 
 function button(text, mark, { kind = null, off = false, click, extra = {} }) {
   const el = h('button', { type: 'button', class: kind, 'data-item': mark, disabled: off, ...extra }, ...[text].flat());
@@ -71,7 +71,7 @@ function lookup(d) {
   return h(
     'p',
     { class: 'lookup', title: text },
-    open ? orb({ role: 'reviewer', model: 'tier3', size: 32 }) : icon('pass'),
+    open ? orb({ role: 'reviewer', model: 'tier3', size: 32, act: 'searching' }) : icon('pass'),
     h('span', {}, text),
   );
 }
@@ -128,7 +128,7 @@ function changeForm(ui) {
   const form = h(
     'form',
     { class: 'answer-box change-box' },
-    orb({ role: 'listener', pattern: 'listening', model: 'tier3', size: 28 }),
+    orb({ role: 'listener', act: 'listening', model: 'tier3', size: 28 }),
     pill,
     input,
     h('kbd', {}, 'Enter'),

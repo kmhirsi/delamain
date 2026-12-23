@@ -10,7 +10,7 @@
 - `health/` — repo readiness checks (`index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `git.mjs`, `pipeline.mjs`).
 - `providers/` — adapters to external services (tracker, model, and board providers).
 - `fixtures/` — test and demo fixture data. Not shipped code.
-- `vendor/` — third-party code copied in verbatim. Not edited in place.
+- `vendor/` — third-party code copied in verbatim. Not edited in place. (Now empty: its one tenant, the orb engine, moved to `docs/vendor/` when the app got its own.)
 
 Thin root entrypoints stay at `skills/ticket-swarm/`:
 

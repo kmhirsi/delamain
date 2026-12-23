@@ -2,6 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { roundFlow } from './flow.mjs';
 import { clockText, etaText, gateMark, updateGateMark } from '../feature/gate-mark.mjs';
 import { orb, stepMark, tierBadge } from '../../shell/marks.mjs';
+import { agentLook } from '../../shell/orb-act.mjs';
 import { elapsed, gatePlace } from '../feature/node.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
 import { placeText, waitedText } from '../../shell/status.mjs';
@@ -283,11 +284,11 @@ function rowsOf(round, ticket) {
 }
 
 function liveRows(agents, stepAt, models) {
-  return agents.map(({ role, model, tool }) =>
+  return agents.map(({ key, ticket, role, model, tool, lockWait }) =>
     h(
       'li',
       { class: 'live' },
-      orb({ model, models, role, size: 32 }),
+      orb({ model, models, role, size: 32, id: `${key}#${ticket}#${role}`, ...agentLook({ tool, lockWait }) }),
       h(
         'span',
         { class: 'ev-text' },

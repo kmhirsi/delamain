@@ -1,16 +1,5 @@
 import { EFFORTS, TIERS, tierAt, tierKey } from '../../../runner/interface-ladder.mjs';
-
-export const PATTERNS = {
-  coder: 'working',
-  tester: 'composing',
-  reviewer: 'searching',
-  merger: 'weaving',
-  optimizer: 'solving',
-  orchestrator: 'connecting',
-  lock: 'shaping',
-};
-
-export const ORB_PATTERNS = [...Object.values(PATTERNS), 'listening', 'breathing'];
+import { orbCanvas } from './orb-loop.mjs';
 
 const rung = ({ model, effort }) => TIERS.indexOf(tierKey(model)) * EFFORTS.length + EFFORTS.indexOf(effort);
 
@@ -193,148 +182,11 @@ export function pips(rounds) {
   return describe(el, `Rounds: ${list.map((kind) => PIPS[kind].name).join(', ') || 'none'}`);
 }
 
-const STILL_AT = 0.6;
-
-const orbs = new Map();
-const departed = new Map();
-const HANDOVER_MS = 1500;
-const loop = { frame: 0, engine: null, reduced: null };
-
-function paint({ canvas, size, pattern }, seconds) {
-  const { MODE_FRAMES, resolvePreset } = loop.engine;
-  const base = size >= 72 ? 64 : 20;
-  const px = Math.round(size * Math.min(2, devicePixelRatio || 1));
-  if (canvas.width !== px) {
-    canvas.width = px;
-    canvas.height = px;
-  }
-  const preset = resolvePreset(pattern, base);
-  const { dots, lines } = MODE_FRAMES[preset.mode](base, seconds * preset.speed, preset.opts);
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(px / base, 0, 0, px / base, 0, 0);
-  ctx.clearRect(0, 0, base, base);
-  const { color } = getComputedStyle(canvas);
-  ctx.fillStyle = color;
-  ctx.strokeStyle = color;
-  const boost = size <= 28 ? 2 : 1.2;
-  const ink = (p) => Math.min(1, (p.a ?? 1) * (1 - 0.8 * Math.min(1, Math.max(0, p.white))) * boost);
-  for (const line of lines) {
-    ctx.globalAlpha = ink(line);
-    ctx.lineWidth = line.w;
-    ctx.beginPath();
-    ctx.moveTo(line.x1, line.y1);
-    ctx.lineTo(line.x2, line.y2);
-    ctx.stroke();
-  }
-  for (const dot of dots) {
-    ctx.globalAlpha = ink(dot);
-    ctx.beginPath();
-    ctx.arc(dot.x, dot.y, Math.max(0, dot.r), 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
-
-const IDLE_RATE = 0.12;
-const EASE = 2.5;
-
-function step(entry, ms) {
-  if (!entry.canvas.isConnected) {
-    if (entry.seen) {
-      orbs.delete(entry.canvas);
-      departed.set(entry.key, { rate: entry.rate, time: entry.time, at: ms });
-    }
-    return !entry.seen;
-  }
-  if (!entry.seen) {
-    const before = departed.get(entry.key);
-    if (before && ms >= before.at && ms - before.at < HANDOVER_MS) {
-      Object.assign(entry, { rate: before.rate, time: before.time });
-    }
-    entry.time ??= entry.still ? STILL_AT : ms / 1000;
-  }
-  entry.seen = true;
-  if (loop.reduced.matches) {
-    if (!entry.painted) {
-      paint(entry, STILL_AT);
-      entry.painted = true;
-    }
-    return false;
-  }
-  const dt = entry.last === undefined ? 0 : Math.min(0.1, (ms - entry.last) / 1000);
-  entry.last = ms;
-  const target = entry.still ? 0 : entry.idle ? IDLE_RATE : 1;
-  entry.rate += (target - entry.rate) * Math.min(1, EASE * dt);
-  entry.time += dt * entry.rate;
-  const rests = target === 0 && entry.rate < 0.01;
-  if (!rests || !entry.painted) {
-    paint(entry, entry.time);
-    entry.painted = true;
-  }
-  return !rests;
-}
-
-function tick(ms) {
-  loop.frame = 0;
-  let again = false;
-  for (const entry of orbs.values()) {
-    again = step(entry, ms) || again;
-  }
-  if (again) {
-    schedule();
-  }
-}
-
-function schedule() {
-  if (!loop.frame && loop.engine && document.visibilityState !== 'hidden') {
-    loop.frame = requestAnimationFrame(tick);
-  }
-}
-
-function repaint() {
-  for (const entry of orbs.values()) {
-    entry.painted = false;
-  }
-  schedule();
-}
-
-async function loadEngine() {
-  loop.engine = await import('/orbs.js');
-  schedule();
-}
-
-function start() {
-  if (loop.reduced) {
-    return;
-  }
-  loop.reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  loop.reduced.addEventListener('change', repaint);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaint);
-  new MutationObserver(repaint).observe(document.documentElement, { attributeFilter: ['data-theme'] });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      cancelAnimationFrame(loop.frame);
-      loop.frame = 0;
-    } else {
-      schedule();
-    }
-  });
-  void loadEngine();
-}
-
-export function orb({ model, models, role, size = 20, still = false, idle = false, plain = false, pattern: work }) {
-  start();
+export function orb({ model, models, role, size = 20, act, still = false, plain = false, bare = false, ahead, id }) {
   const name = (model ?? '').toLowerCase();
   const unknown = plain ? 'text' : 'blue';
   const tone = tierClass(name) ?? unknown;
-  const canvas = element('canvas', `orb c-${tone}`);
-  canvas.style.width = `${size / 16}rem`;
-  canvas.style.height = canvas.style.width;
-  const pattern = work ?? (Object.hasOwn(PATTERNS, role) ? PATTERNS[role] : 'breathing');
-  const rate = still ? 0 : idle ? IDLE_RATE : 1;
-  canvas.setAttribute('data-pattern', pattern);
-  canvas.setAttribute('data-motion', still ? 'still' : idle ? 'slow' : 'live');
-  const key = `${pattern} ${size} ${tone}`;
-  orbs.set(canvas, { canvas, key, size, pattern, still, idle, rate, seen: false, painted: false });
-  schedule();
+  const doing = act ?? (still ? 'idle' : 'reasoning');
+  const canvas = orbCanvas({ role, tone, size, act: doing, still, bare, ahead, id });
   return describe(canvas, tone === unknown ? role : `${modelName(name, models)} ${role}`);
 }

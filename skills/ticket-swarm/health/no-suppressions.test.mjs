@@ -56,7 +56,7 @@ test('the vitest plugin is not enabled', () => {
 
 test('no suppression moved into another lint config or an ignore list', () => {
   const config = readJson('.oxlintrc.json');
-  assert.deepEqual(config.ignorePatterns, ['skills/ticket-swarm/vendor/**']);
+  assert.deepEqual(config.ignorePatterns, ['docs/vendor/**']);
   assert.equal(config.extends, undefined);
   const configs = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 ** 2 })
     .split('\0')
