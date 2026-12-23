@@ -82,7 +82,10 @@ async function filesSince(root, base, tip, snapshot) {
 const isProblem = (finding) => finding.severity !== 'info';
 const pairKey = ([file, target]) => `${file}\n${target}`;
 
-const allOf = (snapshot) => [...(snapshot.findings ?? []), ...(snapshot.accepted ?? [])];
+const allOf = (snapshot) => [
+  ...(snapshot.findings ?? []),
+  ...(snapshot.accepted ?? []).filter((one) => one.lens !== 'security'),
+];
 
 const pairsOf = (snapshot, name) =>
   allOf(snapshot)
