@@ -109,8 +109,10 @@ describe('a move to another provider', () => {
       provider: 'antigravity',
       model: 'gemini-4-neon',
       effort: 'high',
-      mode: 'plan',
+      mode: 'default',
     });
+    assert.equal(normalSettings({ model: 'gemini-4-hydrogen', effort: 'xhigh' }).effort, 'xhigh');
+    assert.equal(normalSettings({ model: 'gemini-4-carbon', effort: 'xhigh' }).effort, 'high');
     const kept = normalSettings({ mode: 'plan' }, { provider: 'claude', model: 'opus', effort: 'low', mode: 'auto' });
     assert.deepEqual(kept, { provider: 'claude', model: 'opus', effort: 'low', mode: 'plan' });
   });

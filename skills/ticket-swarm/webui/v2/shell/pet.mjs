@@ -775,7 +775,7 @@ function drawOrb(now = activity()) {
   }
   const meta = state.thread?.meta;
   const context = contextLine(meta);
-  const plan = planLine(limitRows(meta?.limits, state.model?.planUsage));
+  const plan = planLine(limitRows(meta?.limits, state.model?.planUsage, { provider: meta?.provider }));
   fillRing(ringContext, context.share);
   fillRing(ringPlan, plan?.share ?? 0);
   const loud = look.busy || now.act === 'need';

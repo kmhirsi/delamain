@@ -1,6 +1,8 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { FINDING_CALLS, PROPOSE_TOOL, SHOW_TOOL } from './pet-thread.mjs';
+import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
+import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
+import { callOf } from './pet-steps.mjs';
 
 export const FILE_MAX = 16 * 1024;
 export const FILES_MAX = 8;
@@ -46,8 +48,6 @@ export class PetError extends Error {
   }
 }
 
-const [LIST_CALL, ACCEPT_CALL, REOPEN_CALL] = FINDING_CALLS;
-
 const INTRO = [
   'You are the Delamain agent, in the Web UI of this repo. The owner talks to you from a chat that sits on every view.',
   'Delamain builds software with a swarm of agents: the owner plans a feature, the tickets go on a board,',
@@ -68,15 +68,16 @@ const VIEWS = [
   ...VIEW_GUIDE.map(([view, name, what]) => `- ${view} (${name}): ${what}`),
 ];
 
-export const SYSTEM = [
-  ...INTRO,
-  `- When a view of the Web UI is the place to go, call ${SHOW_TOOL} for it, at most twice in a turn.`,
-  `- When the owner asks to change the architecture map (docs/MAP.md), do not edit it: call ${PROPOSE_TOOL} with the change. The owner then sees a draft marked on the Architecture view and accepts it there.`,
-  `- The findings of the Architecture view come from ${LIST_CALL}, each with an id. When the owner agrees to leave one as it is, record it at once with ${ACCEPT_CALL}, with the reason you agreed on; ${REOPEN_CALL} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
-  ...VIEWS,
-].join('\n');
+export const systemFor = (call) =>
+  [
+    ...INTRO,
+    `- When a view of the Web UI is the place to go, call ${call(TOOL)} for it, at most twice in a turn.`,
+    `- When the owner asks to change the architecture map (docs/MAP.md), do not edit it: call ${call(PROPOSE)} with the change. The owner then sees a draft marked on the Architecture view and accepts it there.`,
+    `- The findings of the Architecture view come from ${call(FINDINGS)}, each with an id. When the owner agrees to leave one as it is, record it at once with ${call(ACCEPT)}, with the reason you agreed on; ${call(REOPEN)} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
+    ...VIEWS,
+  ].join('\n');
 
-export const SYSTEM_PLAIN = [...INTRO, ...VIEWS].join('\n');
+export const SYSTEM = systemFor(callOf);
 
 const one = (line) => String(line).replaceAll(/\s+/gu, ' ').trim().slice(0, LINE_MAX);
 
@@ -157,12 +158,10 @@ export function petParts({
   picture = false,
   passport = [],
   before = '',
-  system = '',
   extra = [],
 }) {
   const read = files.read.flatMap((f) => [`--- ${f.path}${f.cut ? ' (cut)' : ''} ---`, f.text, '']);
   return [
-    { label: 'How the agent should answer', lines: system ? [system] : [] },
     {
       label: 'The passport of the repo',
       lines: passport.length > 0 ? ['THE PASSPORT OF THIS REPO:', ...passport] : [],
@@ -192,12 +191,12 @@ export function petParts({
 
 const BARE = new Set(['compact', 'clear', 'context', 'cost']);
 
-export function petMessage({ skill = null, ...rest }) {
+export function petMessage({ skill = null, call = `/${skill}`, ...rest }) {
   const parts = petParts(rest);
   if (!skill) {
     return parts.map((part) => part.text).join('\n\n');
   }
-  const head = `/${skill} ${rest.text}`.trim();
+  const head = `${call} ${rest.text}`.trim();
   const context = BARE.has(skill) ? [] : parts.filter((part) => !part.own).map((part) => part.text);
   return context.length > 0 ? [head, 'CONTEXT FROM THE WEB UI:', ...context].join('\n\n') : head;
 }

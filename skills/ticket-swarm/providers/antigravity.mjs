@@ -14,6 +14,7 @@ export const ANTIGRAVITY_ID = 'antigravity';
 export const MODEL_MAP = { tier1: 'gemini-4-hydrogen', tier2: 'gemini-4-neon', tier3: 'gemini-4-carbon' };
 
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+export const AGY_EFFORTS = EFFORTS;
 const MAX_EFFORT = { 'gemini-4-hydrogen': 'xhigh', 'gemini-4-neon': 'xhigh', 'gemini-4-carbon': 'high' };
 
 const PRICE = {
@@ -132,7 +133,10 @@ function permissionSettings(allow = []) {
   return settingsJson(undefined, allow);
 }
 
-export function orchPermissions(allow = []) {
+export const orchDeny = () =>
+  ORCH_DENY.flatMap(denyRules).map((rule) => /^command\(regex:(?<body>.*)\)$/su.exec(rule).groups.body);
+
+function orchPermissions(allow = []) {
   return { allow: (allow ?? []).map(allowRule), deny: ORCH_DENY.flatMap(denyRules) };
 }
 

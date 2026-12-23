@@ -1,244 +1,485 @@
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
-import { antigravityProvider, capEffort, MODEL_MAP, orchPermissions } from '../../providers/antigravity.mjs';
-import { lineDiff, newFile } from './pet-diff.mjs';
+import { FINDINGS_COMMAND } from '../../health/index.mjs';
+import { FINDINGS } from '../../mcp/finding-tools.mjs';
+import { PROPOSE, SERVER, TOOL } from '../../mcp/home-mcp.mjs';
+import { antigravityProvider, capEffort, orchDeny } from '../../providers/antigravity.mjs';
+import { agyClient } from './agy-client.mjs';
+import {
+  EDIT_TOOLS,
+  EVENTS_FILE,
+  GUARD_ENV,
+  isFree,
+  isInside,
+  judge,
+  pathOf,
+  POLICY_FILE,
+  realOf,
+  SHELL_TOOLS,
+} from './agy-guard.mjs';
+import { agySteps, homeTool, toolOf } from './agy-steps.mjs';
+import { handover } from './pet-input.mjs';
+import { systemFor } from './pet-prompt.mjs';
 
-export const AGY_MODELS = Object.values(MODEL_MAP);
-export const AGY_MODES = ['plan', 'auto'];
-const SNAP_MAX = 400_000;
-const READ_ONLY = { allow: ['read_file(*)'], deny: ['write_file(*)', 'command(*)', 'command(regex:.*)'] };
+const POLL_MS = 250;
+const GUARD_SCRIPT = path.join(import.meta.dirname, 'agy-guard.mjs');
+const HOME_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'home-mcp.mjs');
+const SHELL = process.platform === 'win32' ? 'PowerShell' : 'Bash';
+const AGY_MODE = { default: 'default', acceptEdits: 'accept-edits', plan: 'default', auto: 'accept-edits' };
+const READ_ONLY = new Set([TOOL, PROPOSE, FINDINGS]);
+const ROOT_WORK = new Set(['agent_message_chunk', 'agent_thought_chunk', 'tool_call']);
+const SAID = new Set(['agent_message_chunk', 'agent_thought_chunk']);
+const COMPACT = '/compact';
+const REFUSED = 'The owner said no to that. Do not try it again; say in one or two lines what you would do instead.';
 
-export function agyArgs({ settings, conversation = null, allow = [] }) {
-  const acts = settings.mode === 'auto';
-  const effort = capEffort(settings.effort, settings.model);
+const SYSTEM = systemFor((tool) => `the tool "${tool}" of the MCP server "${SERVER}"`);
+
+const commandOf = (call) => String(call.args?.CommandLine ?? call.args?.Command ?? '');
+
+export function isAllowed(command, rules = []) {
+  if (!command || /[;&|<>`$(){}@\r\n]/u.test(command)) {
+    return false;
+  }
+  return rules.some((rule) => {
+    const wanted = /^Bash\((?<cmd>.*)\)$/su.exec(rule)?.groups.cmd;
+    if (!wanted) {
+      return false;
+    }
+    const start = wanted.replace(/(?::| )\*$/u, '');
+    return command === start || (start !== wanted && !start.includes('*') && command.startsWith(`${start} `));
+  });
+}
+
+const isHere = (call, root) => !call.args?.Cwd || path.relative(root, path.resolve(root, call.args.Cwd)) === '';
+
+export function grantOf(call, root) {
+  if (EDIT_TOOLS.has(call.name)) {
+    const file = pathOf(call.args);
+    if (!file) {
+      return null;
+    }
+    return isFree(root, file) ? 'edit' : `edit:${realOf(path.resolve(root, file))}`;
+  }
+  if (SHELL_TOOLS.has(call.name)) {
+    return commandOf(call) && isHere(call, root) ? `run:${commandOf(call)}` : null;
+  }
+  return `tool:${toolOf(call, SHELL)[0]}`;
+}
+
+export function agySkill({ root, home = homedir(), name }) {
+  const file = [
+    path.join(root, '.agents', 'skills'),
+    path.join(root, '.claude', 'skills'),
+    path.join(home, '.claude', 'skills'),
+  ]
+    .map((folder) => path.join(folder, name, 'SKILL.md'))
+    .find((at) => existsSync(at));
+  return file ? `Use the skill "${name}": read ${file} and follow it.` : `/${name}`;
+}
+
+const image = (mimeType, data) => ({ type: 'image', mimeType, data });
+
+export function agyBlocks(message, { shot = null, uploads = [] } = {}) {
   return [
-    '--input-format',
-    'stream-json',
-    '--output-format',
-    'stream-json',
-    ...(conversation ? ['--conversation', conversation] : []),
-    '--model',
-    settings.model,
-    ...(effort ? ['--effort', effort] : []),
-    ...(acts ? ['--dangerously-skip-permissions'] : []),
-    '--settings',
-    JSON.stringify(
-      acts ? { toolPermission: 'always-proceed', permissions: orchPermissions(allow) } : { permissions: READ_ONLY },
-    ),
-    '--disable-slash-commands',
+    { type: 'text', text: message },
+    ...(shot ? [image('image/png', shot)] : []),
+    ...uploads
+      .filter((upload) => upload.kind === 'image')
+      .map((upload) => image(upload.type, upload.bytes.toString('base64'))),
   ];
 }
 
-export function readSnap(file) {
-  try {
-    if (!file || statSync(file).size > SNAP_MAX) {
-      return null;
+export function writeGuard(dir) {
+  const folder = path.join(dir, 'agy-guard');
+  const hook = { type: 'command', command: `"${process.execPath}" "${GUARD_SCRIPT}"`, timeout: 20 };
+  const tools = [{ matcher: '*', hooks: [hook] }];
+  mkdirSync(path.join(folder, '.agents'), { recursive: true });
+  writeFileSync(
+    path.join(folder, '.agents', 'hooks.json'),
+    JSON.stringify({ delamain: { PreToolUse: tools, PostToolUse: tools, Stop: [hook] } }),
+  );
+  return folder;
+}
+
+function lineReader(file) {
+  let at = 0;
+  return () => {
+    let text = '';
+    try {
+      text = readFileSync(file, 'utf8').slice(at);
+    } catch {
+      return [];
     }
-    const text = readFileSync(file, 'utf8');
-    return text.includes('\0') ? null : text;
-  } catch {
-    return null;
-  }
-}
-
-const FILE_KEYS = ['Path', 'AbsolutePath', 'TargetFile', 'FilePath', 'File'];
-const first = (params, keys) =>
-  keys.map((key) => params?.[key]).find((value) => typeof value === 'string' && value) ?? '';
-const fileOf = (params) => first(params, FILE_KEYS);
-
-function parsed(value) {
-  if (typeof value !== 'string') {
-    return value && typeof value === 'object' ? value : {};
-  }
-  try {
-    return JSON.parse(value) ?? {};
-  } catch {
-    return {};
-  }
-}
-
-const read = (p) => ['Read', { file_path: fileOf(p) }];
-const edit = (p) => ['Edit', { file_path: fileOf(p) }];
-const write = (p) => {
-  const content = first(p, ['CodeContent', 'Content', 'Text']);
-  return content ? ['Write', { file_path: fileOf(p), content }] : edit(p);
-};
-
-const TOOLS = {
-  read_file: read,
-  view_file: read,
-  list_dir: (p) => ['LS', { path: first(p, ['DirectoryPath', ...FILE_KEYS]) }],
-  grep_search: (p) => ['Grep', { pattern: first(p, ['Query', 'Pattern']) }],
-  find_by_name: (p) => ['Glob', { pattern: first(p, ['Pattern', 'Query']) }],
-  write_file: write,
-  write_to_file: write,
-  edit_file: edit,
-  replace_file_content: edit,
-  multi_replace_file_content: edit,
-  search_web: (p) => ['WebSearch', { query: first(p, ['Query', 'query']) }],
-  read_url_content: (p) => ['WebFetch', { url: first(p, ['Url', 'URL', 'url']) }],
-  call_mcp_tool: (p) => [`mcp__${p?.ServerName ?? 'server'}__${p?.ToolName ?? 'tool'}`, parsed(p?.Arguments)],
-};
-
-function toolOf(step, shell) {
-  const params = step.tool_info?.parameters ?? {};
-  const name = String(step.tool_name ?? step.tool_info?.name ?? 'tool');
-  if (name === 'run_command') {
-    return [shell, { command: first(params, ['CommandLine', 'Command']) }];
-  }
-  return Object.hasOwn(TOOLS, name) ? TOOLS[name](params) : [name, params];
-}
-
-const RAN = /^Command exited with code (?<code>-?\d+)\.\s*(?:Command output:\n?)?(?<out>[\s\S]*)$/u;
-
-function resultOf(step, name) {
-  const info = step.tool_info ?? {};
-  const failed = step.state === 'ERROR' || Boolean(info.error);
-  const error = typeof info.error === 'string' ? info.error : (info.error?.message ?? '');
-  const output = typeof info.output === 'string' ? info.output : info.output ? JSON.stringify(info.output) : '';
-  const ran = name === 'Bash' || name === 'PowerShell' ? RAN.exec(output) : null;
-  if (!ran) {
-    return { content: failed ? error || output || 'It failed.' : output, failed, extra: null };
-  }
-  const code = Number(ran.groups.code);
-  const out = ran.groups.out.replaceAll('\r\n', '\n').replace(/\n+$/u, '');
-  return {
-    content: code === 0 ? out : `Exit code ${code}\n${out}`,
-    failed: failed || code !== 0,
-    extra: { stdout: out, stderr: '' },
-  };
-}
-
-function patchOf(before, after) {
-  if (after === null || after === before) {
-    return null;
-  }
-  return before === null ? { mode: 'new', ...newFile(after) } : { mode: 'edit', ...lineDiff(before, after) };
-}
-
-function priceOf(raw, model) {
-  try {
-    const stream = antigravityProvider.readStream(JSON.stringify(raw));
-    return antigravityProvider.costOf(stream, model, {}).usd;
-  } catch {
-    return 0;
-  }
-}
-
-const usageOf = (usage) =>
-  usage ? { input_tokens: usage.input_tokens ?? 0, cache_read_input_tokens: usage.cache_read_tokens ?? 0 } : undefined;
-
-export function agyTranslator({
-  root = '',
-  model = '',
-  snapshot = readSnap,
-  shell = process.platform === 'win32' ? 'PowerShell' : 'Bash',
-} = {}) {
-  const open = new Map();
-  let text = '';
-
-  const begin = (step) => {
-    const id = `agy-${step.conversation_id ?? ''}-${step.step_index}`;
-    if (open.has(id)) {
-      return { id, events: [] };
-    }
-    const [name, input] = toolOf(step, shell);
-    const file = name === 'Edit' || name === 'Write' ? input.file_path : '';
-    open.set(id, { name, file, before: file ? snapshot(path.resolve(root, file)) : null });
-    return {
-      id,
-      events: [
-        {
-          type: 'stream_event',
-          event: { type: 'content_block_start', content_block: { type: 'tool_use', name } },
-        },
-        { type: 'assistant', message: { id: `m-${id}`, content: [{ type: 'tool_use', id, name, input }] } },
-      ],
-    };
-  };
-
-  const onTool = (step) => {
-    const { id, events } = begin(step);
-    if (step.state !== 'DONE' && step.state !== 'ERROR') {
-      return events;
-    }
-    const { name, file, before } = open.get(id);
-    open.delete(id);
-    const { content, failed, extra } = resultOf(step, name);
-    const patched = file && !failed ? patchOf(before, snapshot(path.resolve(root, file))) : null;
-    return [
-      ...events,
-      {
-        type: 'user',
-        ...(extra ? { tool_use_result: extra } : {}),
-        message: { content: [{ type: 'tool_result', tool_use_id: id, content, is_error: failed }] },
-      },
-      ...(patched ? [{ type: 'pet/patch', id, edit: patched }] : []),
-    ];
-  };
-
-  const onSays = (step) => {
-    const events = [];
-    if (typeof step.text_delta === 'string' && step.text_delta) {
-      if (!text) {
-        events.push({ type: 'stream_event', event: { type: 'content_block_start', content_block: { type: 'text' } } });
-      }
-      text += step.text_delta;
-      events.push({
-        type: 'stream_event',
-        event: { type: 'content_block_delta', delta: { type: 'text_delta', text: step.text_delta } },
+    const whole = text.slice(0, text.lastIndexOf('\n') + 1);
+    at += whole.length;
+    return whole
+      .split('\n')
+      .filter(Boolean)
+      .flatMap((line) => {
+        try {
+          return [JSON.parse(line)];
+        } catch {
+          return [];
+        }
       });
+  };
+}
+
+function priceOf(usage, model) {
+  const counted = {
+    input: usage?.inputTokens ?? 0,
+    output: usage?.outputTokens ?? 0,
+    cacheRead: usage?.cachedReadTokens ?? 0,
+  };
+  return antigravityProvider.costOf({ result: { usage }, usage: counted, turn: counted }, model, {}).usd;
+}
+
+const quietly = (work) => void work.catch(() => {});
+
+function rested(live) {
+  clearInterval(live.poll);
+  live.poll = null;
+}
+
+const liveOf = (t) => (t.agy && t.agy.child === t.child ? t.agy : null);
+
+async function tune(t, live) {
+  const { model, effort, mode } = t.settings;
+  const set = (configId, value) =>
+    live.client.call('session/set_config_option', { sessionId: live.session, configId, value });
+  await set('model', model);
+  await set('thought_level', capEffort(effort, model));
+  await set('mode', AGY_MODE[mode]);
+}
+
+export function agyChats({ root: given, dir, launch, emit, allow = () => [], pollMs = POLL_MS }) {
+  const root = path.resolve(given);
+  const folderOf = (t) => path.join(dir, 'agy', t.id);
+
+  const policyOf = (t) => ({ mode: t.settings.mode, root, own: path.resolve(dir), deny: orchDeny() });
+  const writePolicy = (t) => writeFileSync(path.join(folderOf(t), POLICY_FILE), JSON.stringify(policyOf(t)));
+
+  async function connect(t, live) {
+    const { client } = live;
+    const known = t.state.meta.session;
+    const setup = {
+      cwd: root,
+      mcpServers: [{ name: SERVER, command: process.execPath, args: [HOME_SERVER, root, FINDINGS_COMMAND], env: [] }],
+      _meta: { antigravity: { systemPrompt: { append: SYSTEM } } },
+    };
+    await client.hello();
+    if (known) {
+      live.session = await client.call('session/resume', { ...setup, sessionId: known }).then(
+        () => known,
+        () => null,
+      );
     }
-    if (step.state !== 'DONE') {
-      return events;
+    if (!live.session) {
+      const made = await client.call('session/new', setup);
+      live.session = made.sessionId;
+      live.before = known ? handover(t.state.items, 'Antigravity') : '';
+      if (known) {
+        emit(t, { type: 'pet/note', text: 'Antigravity no longer has this chat, so it goes on from a summary of it.' });
+      }
     }
-    const said = text.trim();
-    text = '';
-    const ms = Math.round((Number(step.duration_seconds) || 0) * 1000);
-    events.push({
-      type: 'assistant',
-      ...(said ? {} : { thinking_duration_ms: ms }),
-      message: {
-        id: `agy-say-${step.step_index}`,
-        content: [said ? { type: 'text', text: said } : { type: 'thinking', thinking: '' }],
-        usage: usageOf(step.usage),
+    emit(t, { type: 'system', subtype: 'init', session_id: live.session, model: t.settings.model, skills: [] });
+    await tune(t, live);
+  }
+
+  function rest(t, live) {
+    if (live.pending > 0 && !live.idle && live.steps.working()) {
+      live.idle = true;
+      live.steps.pause();
+      emit(t, { type: 'result', is_error: false });
+    }
+  }
+
+  function drain(t, live) {
+    try {
+      for (const line of live.lines()) {
+        live.steps.guard(line);
+        if (line.event === 'Stop' && line.chat === line.root) {
+          rest(t, live);
+        }
+      }
+    } catch {}
+  }
+
+  const busy = (t, live) => {
+    live.idle = false;
+    emit(t, { type: 'system', subtype: 'status', status: 'requesting' });
+  };
+
+  function onUpdate(t, live, update) {
+    if (live.unsafe || (live.muted && SAID.has(update.sessionUpdate))) {
+      return;
+    }
+    if (live.idle && ROOT_WORK.has(update.sessionUpdate) && !update.toolCallId?.includes(':')) {
+      busy(t, live);
+    }
+    if (update.sessionUpdate === 'agent_message_chunk') {
+      live.refused = false;
+    }
+    live.steps.update(update);
+  }
+
+  function verdict(t, live, call) {
+    const own = homeTool(call);
+    if (judge({ toolCall: call }, policyOf(t)).decision === 'deny') {
+      return 'reject';
+    }
+    if (t.settings.mode === 'plan') {
+      return READ_ONLY.has(own) ? 'allow' : 'reject';
+    }
+    const free =
+      t.settings.mode === 'auto' ||
+      own !== null ||
+      live.grants.has(grantOf(call, root)) ||
+      (SHELL_TOOLS.has(call.name) && isHere(call, root) && isAllowed(commandOf(call), live.allow));
+    return free ? 'allow' : null;
+  }
+
+  function onAsk(t, live, rpc, { toolCall: call = {}, options = [] }) {
+    const option = (kind) => options.find((one) => String(one.kind).startsWith(kind))?.optionId ?? null;
+    if (live.muted || live.unsafe) {
+      live.client.pick(rpc, null);
+      return;
+    }
+    const known = verdict(t, live, call);
+    const grant = grantOf(call, root);
+    live.steps.begin(call);
+    live.steps.allow(call.toolCallId);
+    if (known) {
+      live.client.pick(rpc, option(known));
+      return;
+    }
+    const [name, input] = toolOf(call, SHELL);
+    const ask = `agy-ask-${live.session}-${call.toolCallId}`;
+    live.asks.set(ask, { rpc, allow: option('allow'), reject: option('reject'), grant });
+    emit(t, {
+      type: 'control_request',
+      request_id: ask,
+      request: {
+        subtype: 'can_use_tool',
+        tool_name: name,
+        input,
+        tool_use_id: call.toolCallId,
+        permission_suggestions: grant ? [{ type: 'grant' }] : [],
       },
     });
-    return events;
+  }
+
+  function onUnasked(t, live, { file, input }) {
+    const artifact = isInside(antigravityProvider.sessionsDir(), file);
+    if (artifact || live.unsafe) {
+      return;
+    }
+    live.unsafe = true;
+    t.unsafe = true;
+    live.asks.clear();
+    t.asks.clear();
+    rested(live);
+    t.child = null;
+    live.client.fail('The chat was stopped.');
+    live.child.kill?.();
+    busy(t, live);
+    emit(t, {
+      type: 'pet/exit',
+      text: `Antigravity did this without asking: ${file || input.command}. The guard of this chat did not run, so the chat was stopped. Check the change, then start a new chat.`,
+    });
+  }
+
+  function start(t) {
+    mkdirSync(folderOf(t), { recursive: true });
+    const events = path.join(folderOf(t), EVENTS_FILE);
+    writeFileSync(events, '');
+    writePolicy(t);
+    t.grants ??= new Set();
+    const live = {
+      session: null,
+      before: '',
+      pending: 0,
+      running: 0,
+      stops: 0,
+      allow: allow(),
+      spent: 0,
+      idle: false,
+      muted: false,
+      refused: false,
+      unsafe: false,
+      asks: new Map(),
+      grants: t.grants,
+      lines: lineReader(events),
+    };
+    live.steps = agySteps({
+      root,
+      shell: SHELL,
+      emit: (event) => emit(t, event),
+      mode: () => t.settings.mode,
+      onUnasked: (entry) => onUnasked(t, live, entry),
+      outputOf: (task) =>
+        path.join(antigravityProvider.sessionsDir(), live.session, '.system_generated', 'tasks', `${task}.log`),
+    });
+    live.child = launch(t, ['acp', '--add-dir', writeGuard(dir)], { [GUARD_ENV]: folderOf(t) }, (message) =>
+      live.client.read(message),
+    );
+    live.client = agyClient(live.child, {
+      onUpdate: (update) => onUpdate(t, live, update),
+      onAsk: (rpc, params) => onAsk(t, live, rpc, params),
+    });
+    live.child.once?.('close', () => {
+      rested(live);
+      live.client.fail('Antigravity ended.');
+    });
+    t.agy = live;
+    live.ready = connect(t, live).then(
+      () => true,
+      (error) => {
+        if (t.child === live.child) {
+          t.child = null;
+          emit(t, { type: 'pet/exit', text: `Antigravity could not open the chat: ${error.message}` });
+        }
+        live.child.kill?.();
+        return false;
+      },
+    );
+    return live;
+  }
+
+  function settle(t, live, { usage, error }) {
+    live.pending -= 1;
+    live.running -= 1;
+    live.muted = false;
+    live.spent += priceOf(usage, t.settings.model);
+    if (live.pending > 0) {
+      return;
+    }
+    if (live.refused && error === undefined) {
+      live.refused = false;
+      quietly(prompt(t, live, agyBlocks(REFUSED)));
+      return;
+    }
+    rested(live);
+    if (t.child !== live.child) {
+      return;
+    }
+    drain(t, live);
+    live.steps.end();
+    live.idle = false;
+    emit(t, { type: 'result', is_error: error !== undefined, result: error ?? '', total_cost_usd: live.spent });
+  }
+
+  async function prompt(t, live, blocks, { alone = false } = {}) {
+    const { stops } = live;
+    live.pending += 1;
+    live.poll ??= setInterval(() => drain(t, live), pollMs);
+    live.poll.unref?.();
+    if (!(await live.ready) || live.stops !== stops || live.unsafe) {
+      live.pending -= 1;
+      if (live.pending === 0) {
+        rested(live);
+      }
+      t.unsent = alone ? t.unsent : [...(t.unsent ?? []), ...blocks];
+      return false;
+    }
+    const before = live.before ? [{ type: 'text', text: live.before }] : [];
+    const lead = alone ? [] : [...before, ...(t.unsent ?? [])];
+    if (!alone) {
+      live.before = '';
+      t.unsent = [];
+    }
+    live.running += 1;
+    const { usage, error } = await live.client
+      .call('session/prompt', { sessionId: live.session, prompt: [...lead, ...blocks] })
+      .catch((failed) => ({ error: failed.message }));
+    settle(t, live, { usage, error });
+    return error === undefined;
+  }
+
+  async function compact(t, live) {
+    emit(t, { type: 'system', subtype: 'status', status: 'compacting' });
+    if (await prompt(t, live, agyBlocks(COMPACT), { alone: true })) {
+      emit(t, { type: 'system', subtype: 'compact_boundary' });
+    }
+  }
+
+  const retune = (t) => {
+    const live = liveOf(t);
+    if (!live) {
+      return;
+    }
+    writePolicy(t);
+    live.ready = live.ready.then(async (ok) => {
+      if (ok) {
+        await tune(t, live).catch((error) =>
+          emit(t, { type: 'pet/note', tone: 'bad', text: `Antigravity kept its settings: ${error.message}` }),
+        );
+      }
+      return ok;
+    });
   };
 
-  return (raw) => {
-    if (raw?.event === 'init') {
-      return [
-        {
-          type: 'system',
-          subtype: 'init',
-          model: raw.init?.model,
-          session_id: raw.conversation_id,
-          tools: raw.init?.tools ?? [],
-          skills: [],
-        },
-      ];
+  async function stopTask(t, task) {
+    const live = liveOf(t);
+    const what =
+      task.type === 'agent'
+        ? `the helper "${task.title}" (conversation ${live.steps.chatOf(task.id) ?? 'unknown'})`
+        : `the background task ${live.session}/${task.id}`;
+    busy(t, live);
+    live.steps.stopping(task.id);
+    await prompt(t, live, agyBlocks(`Stop ${what} now. Do nothing else, and say in one short line that it stopped.`), {
+      alone: true,
+    });
+    if (t.state.meta.tasks.find((one) => one.id === task.id)?.state === 'stopping') {
+      emit(t, { type: 'pet/task', id: task.id, state: 'run' });
+      emit(t, { type: 'pet/note', tone: 'bad', text: `Antigravity did not stop “${task.title}”. It still runs.` });
     }
-    if (raw?.event === 'step_update') {
-      const step = raw.step_update && typeof raw.step_update === 'object' ? raw.step_update : raw;
-      if (step.step_type === 'tool' || step.tool_name) {
-        return onTool(step);
+  }
+
+  return {
+    write: (t, message, extra) => {
+      if (t.unsafe) {
+        throw new Error('This chat did something without asking, so it takes no more messages. Start a new chat.');
       }
-      return step.step_type === 'agent_response' ? onSays(step) : [];
-    }
-    if (raw?.event === 'result') {
-      const result = raw.result && typeof raw.result === 'object' ? raw.result : raw;
-      const failed = result.status !== 'SUCCESS';
-      return [
-        {
-          type: 'result',
-          is_error: failed,
-          result: failed ? String(result.error ?? result.response ?? '') : '',
-          total_cost_usd: priceOf(raw, model),
-        },
-      ];
-    }
-    return [];
+      const live = liveOf(t) ?? start(t);
+      live.idle = false;
+      quietly(message === COMPACT ? compact(t, live) : prompt(t, live, agyBlocks(message, extra)));
+    },
+    stop: (t) => {
+      const live = liveOf(t);
+      if (!live?.session) {
+        const { child } = t;
+        t.child = null;
+        live?.client.fail('The chat was stopped.');
+        child.kill?.();
+        return;
+      }
+      live.steps.pause();
+      live.stops += 1;
+      live.refused = false;
+      if (live.running > 0) {
+        live.muted = true;
+        live.client.notify('session/cancel', { sessionId: live.session });
+      }
+      for (const { rpc } of live.asks.values()) {
+        live.client.pick(rpc, null);
+      }
+      live.asks.clear();
+    },
+    answer: (t, ask, choice) => {
+      const live = liveOf(t);
+      const { rpc, allow: yes, reject, grant } = live.asks.get(ask);
+      live.asks.delete(ask);
+      if (choice === 'always' && grant) {
+        live.grants.add(grant);
+      }
+      live.refused = choice === 'no';
+      live.client.pick(rpc, choice === 'no' ? reject : yes);
+    },
+    model: retune,
+    mode: retune,
+    effort: retune,
+    stopTask: (t, task) => quietly(stopTask(t, task)),
   };
 }
