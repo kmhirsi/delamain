@@ -3,6 +3,7 @@ import path from 'node:path';
 import { getProvider } from '../../providers/index.mjs';
 import { readJson } from '../../runner/interface-files.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
+import { appendUsage } from '../../agent-streams/usage/ledger.mjs';
 import { resolveModelChoice } from '../model/webui-providers.mjs';
 
 const since = (now, before) => Math.round((now >= before ? now - before : now) * 1e9) / 1e9;
@@ -62,11 +63,7 @@ function account({ root, readCfg }, record, done) {
   const from = done ?? (record.ledger ? 0 : turns.length);
   for (let i = from; i < turns.length; i++) {
     const line = recordOf({ provider, cfg, record, text }, turns[i], turns[i - 1]);
-    appendFileSync(
-      path.join(root, '.claude', 'swarm', 'usage.jsonl'),
-      `${JSON.stringify(line)}
-`,
-    );
+    appendUsage(path.join(root, '.claude', 'swarm'), line);
   }
   return Math.max(from, turns.length);
 }

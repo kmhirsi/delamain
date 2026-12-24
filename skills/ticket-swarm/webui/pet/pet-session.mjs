@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import path from 'node:path';
+import { recordTurn, usageSince } from '../../agent-streams/usage/ledger.mjs';
 import { FINDINGS_COMMAND } from '../../health/index.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
@@ -191,6 +192,27 @@ export function petSessions({
     t.idle.unref?.();
   };
 
+  const track = (t, event, spent) => {
+    const { meta } = t.state;
+    const { total, usage } = usageSince(t.counted, event.usage);
+    t.counted = total;
+    const usd = Math.max(0, (Number(meta.cost) || 0) - (Number(spent) || 0));
+    if (usd === 0 && Object.values(usage).every((count) => count === 0)) {
+      return;
+    }
+    recordTurn(root, {
+      provider: meta.provider,
+      role: 'delamain',
+      key: 'webui',
+      model: meta.model,
+      effort: meta.effort,
+      usd,
+      usage,
+      durationMs: Number(event.duration_ms) || null,
+      at: new Date(now()),
+    });
+  };
+
   const onEvent = (t, event) => {
     if (event.type === 'control_request' && event.request?.subtype === 'can_use_tool') {
       t.asks.set(event.request_id, {
@@ -201,7 +223,11 @@ export function petSessions({
     if (event.type === 'system' && event.subtype === 'init' && Array.isArray(event.skills) && event.skills.length > 0) {
       ({ skills } = event);
     }
+    const spent = t.state.meta.cost;
     apply(t, event);
+    if (event.type === 'result') {
+      track(t, event, spent);
+    }
     const used = event.type === 'assistant' ? (event.message?.content ?? []) : [];
     if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
       t.edited = true;
@@ -221,6 +247,7 @@ export function petSessions({
   function watch(t, child, each) {
     let err = '';
     t.child = child;
+    t.counted = null;
     apply(t, { type: 'pet/start', effort: t.settings.effort });
     onLines(child.stdout, each);
     child.stderr?.on?.('data', (chunk) => {

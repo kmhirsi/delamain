@@ -93,6 +93,7 @@ The readers of what an agent CLI writes: its stream of events and transcript, it
 
 - **Stream and transcript**: the event stream of an agent run and its transcript. `skills/ticket-swarm/agent-streams/stream/stream.mjs`.
 - **Usage**: the tokens and cost an agent run spent, and the plan usage. `skills/ticket-swarm/agent-streams/usage/usage.mjs`.
+- **Usage ledger**: the one writer of `usage.jsonl`. Every agent run of the Runner and the Web UI records its role, cost and tokens through it. `skills/ticket-swarm/agent-streams/usage/ledger.mjs`.
 - **Agent files**: the files an agent run leaves beside its stream. `skills/ticket-swarm/agent-streams/agent-files/agent-files.mjs`.
 - **Ask server names**: the name, launch command and tool names of the owner ask server. `skills/ticket-swarm/agent-streams/ask-server/ask-server.mjs`.
 

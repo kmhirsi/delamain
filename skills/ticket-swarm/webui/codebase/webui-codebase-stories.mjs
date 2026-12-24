@@ -133,6 +133,7 @@ async function ask({ root, prompt, model, run, record = quiet }) {
     model,
     schema: SCHEMA,
     timeoutMs: TIMEOUT_MS,
+    role: 'mapper',
     onOut: record.onOut,
     signal: record.signal,
   });

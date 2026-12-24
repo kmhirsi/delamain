@@ -122,6 +122,13 @@ describe('the pet session', () => {
     child.feed({ type: 'assistant', message: { id: 'm', content: [{ type: 'text', text: 'A doc.' }] } });
     child.feed({ type: 'result', total_cost_usd: 0.01 });
     await tick();
+    const spent = readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l))
+      .filter((r) => r.role === 'delamain');
+    assert.equal(spent.at(-1).costUsd, 0.01);
+    assert.equal(spent.at(-1).provider, 'claude');
     const seen = await pet.view({ id, since: -1 });
     assert.deepEqual(
       seen.changed.map(([at, item]) => [at, item.kind]),

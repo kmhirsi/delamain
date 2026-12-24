@@ -7,6 +7,7 @@ import { tilesOf } from './plan-tiles.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
 
 const PLAN_MODEL = 'tier3';
 const TURN_MS = 30 * 60e3;
@@ -271,7 +272,7 @@ function planEnv() {
 }
 
 export async function runTurn(
-  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds },
+  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds, role = 'planner' },
   sessionId,
   message,
 ) {
@@ -292,8 +293,16 @@ export async function runTurn(
       cfg: resolvedCfg,
     }) ?? readStream(text, tool.tool);
   const env = providerEnv(provider, planEnv());
-  return new Promise((resolve) => {
+  return new Promise((settle) => {
     let out = '';
+    let recorded = false;
+    const resolve = (turn) => {
+      if (!recorded && out) {
+        recorded = true;
+        recordQuietly(root, { provider, cfg: resolvedCfg, out, role, key: 'webui', model: PLAN_MODEL });
+      }
+      settle(turn);
+    };
     let ended = 0;
     let timer = null;
     const end = () => {

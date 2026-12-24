@@ -139,6 +139,7 @@ async function ask({ root, cfg, run, prompt, model, record }) {
     model,
     schema: SCHEMA,
     timeoutMs: TIMEOUT_MS,
+    role: 'mapper',
     onOut: record.onOut,
     signal: record.signal,
   });

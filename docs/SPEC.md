@@ -496,6 +496,8 @@ The rest of this section is the design of parent #161. Its later tickets build i
 - Stop can also pause the runner.
 - A parent whose orchestrator runs in a terminal (the peers lock) shows "orchestrated from a terminal", and Delegate is disabled.
 
+**Every agent run is recorded**: each agent run the Web UI starts appends one record to `usage.jsonl` through `agent-streams/usage/ledger.mjs`, with key `webui` and its role: `planner`, `designer`, `lens`, `ticket-writer`, `agent-editor`, `delamain` (one record per chat turn), `retro`, `mapper`, `doc-review` and `health`. No part of the Web UI writes to the file by another way, and a test fails when a file starts an agent CLI without recording it.
+
 **Spend records**: each orchestrator `result` appends one record to `usage.jsonl` with `role: "orchestrator"`, no ticket, the parent, model, Provider, session id and the difference to the previous total of that session. Past sessions are not backfilled. The feature total and the parent's board Cost include it; ticket costs do not change. Optimizer spend shows as its own line.
 
 **Optimizer default**: on unless a repo sets `swarm.optimizer: false`. With no key it uses `{ compactions: 3, failRounds: 3, cost: 15 }` with the timeout and size triggers; an object overrides only the keys it names. It stays Tier 2 at medium effort. Health says once that it is now on by default. The Delegate dialog and the orchestrator window turn it off for one feature. The runner emits an event when it starts and when it answers. Undo restores the ticket while no new child has started.
