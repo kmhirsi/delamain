@@ -1,7 +1,7 @@
 import { perform } from './actions.mjs';
 import { alarm, listenAudio } from './alarm.mjs';
-import { diffModel } from '../views/map/changes.mjs';
-import * as stage from '../views/map/choreography.mjs';
+import { diffModel, passedWords } from '../views/map/changes.mjs';
+import { drawCue } from '../views/execution/cue.mjs';
 import { commandBox } from './command-box.mjs';
 import { openDelegate } from '../views/feature/delegate.mjs';
 import { drawInboxTray } from './inbox-tray.mjs';
@@ -36,6 +36,9 @@ const stream = { source: null, key: undefined, text: null };
 let drawn = null;
 const viewModule = (name) => import(`../views/${name}/${name}.mjs`);
 
+const failures = (name, n) =>
+  [...state.actions.values()].filter((one) => one.action === name && one.n === n && one.done && one.code !== 0).length;
+
 const navigation = () => ({
   ...state.route,
   go: (hash) => {
@@ -45,6 +48,7 @@ const navigation = () => ({
   jobs: { list: jobs, kick, on: onJobs, stop: stopJob },
   planner,
   post,
+  failures,
   redraw: () => void renderView(),
 });
 
@@ -60,11 +64,11 @@ async function renderView() {
   view.dataset.view = route.view;
   drawBranchNote(byId('branch-note'), state.model?.webui.head, route.view, { changed: branchChanged });
   const mark = focusMark(view);
-  stage.before(view);
   module.render(view, state.model, navigation());
   entered?.();
-  stage.play(view);
-  const wanted = state.focus ? view.querySelector(`:is(.mini, .node)[data-n="${CSS.escape(state.focus)}"]`) : null;
+  const wanted = state.focus
+    ? view.querySelector(`:is(.mini, .node, .ex-card)[data-n="${CSS.escape(state.focus)}"]`)
+    : null;
   if (wanted) {
     state.focus = null;
     wanted.focus();
@@ -77,7 +81,7 @@ async function renderView() {
 }
 
 setInterval(() => {
-  if (state.model?.features?.some((f) => f.landing?.state === 'run')) {
+  if (['map', 'feature'].includes(state.route.view) && document.title !== 'Delamain') {
     void renderView();
   }
 }, 30e3);
@@ -216,11 +220,11 @@ function changeRoute() {
   orbitRoute();
   state.route = parseHash(location.hash);
   state.focus = state.route.query.sel ?? null;
-  stage.clear();
   byId('inspector').replaceChildren();
   byId('inspector').hidden = true;
   orbitUpdate(state.model, navigation());
   markActivity();
+  cue();
   follow();
   void renderView();
 }
@@ -272,7 +276,14 @@ const TAKEN = {
   resume: 'Resumed.',
   retry: 'Retry started.',
   catchup: 'Catching up with the base branch.',
+  human: 'Your answer is on its way.',
+  land: 'The landing goes on.',
   split: 'Split asked for: the new tickets show on the board when it is done.',
+};
+
+const FAILED = {
+  human: 'Your answer did not reach the ticket.',
+  land: 'The landing did not go on.',
 };
 
 async function send(path, body) {
@@ -344,6 +355,11 @@ function listen() {
   }
 }
 
+function cue() {
+  const { view, arg } = state.route;
+  drawCue(state.model, view === 'feature' ? Number(arg) : null);
+}
+
 function runOfRoute() {
   const { view, arg } = state.route;
   const key = `p${arg}`;
@@ -370,7 +386,10 @@ function connect(key) {
     stream.text = e.data;
     const prev = state.model;
     state.model = JSON.parse(e.data);
-    stage.add(diffModel(prev, state.model), prev, state.model);
+    for (const words of passedWords(diffModel(prev, state.model), state.model)) {
+      notice(words, 'green', false);
+    }
+    cue();
     alarm(state.model);
     renderBars();
     renderPanel();
@@ -384,6 +403,12 @@ function connect(key) {
     const action = JSON.parse(e.data);
     state.actions.set(action.id, action);
     renderPanel();
+    if (action.done && action.code !== 0) {
+      state.tab = 'output';
+      renderPanel();
+      notice(FAILED[action.action] ?? `${action.action} failed.`, 'red', true);
+      void renderView();
+    }
   });
 }
 

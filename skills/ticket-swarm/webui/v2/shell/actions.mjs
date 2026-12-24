@@ -1,4 +1,5 @@
-import { dismissChat } from '../views/inspector/chat.mjs';
+import { stepOut as stepOutOfAgents } from '../views/agents/agents.mjs';
+import { outOf } from '../views/execution/route.mjs';
 import { stepOut } from '../views/codebase/codebase-focus.mjs';
 import { walk } from '../views/design/design.mjs';
 import { stepOut as stepOutOfDesign } from '../views/design/design-focus.mjs';
@@ -10,12 +11,12 @@ import { accept, nextPart } from '../views/plan/plan.mjs';
 const byId = (id) => document.querySelector(`#${id}`);
 
 function selected(view, route) {
-  const node = document.activeElement?.closest(':is(.mini, .node)[data-n]');
+  const node = document.activeElement?.closest(':is(.mini, .node, .ex-card)[data-n]');
   return Number((node && view.contains(node) ? node.dataset.n : route.query.sel) ?? 0) || null;
 }
 
 function viewRun(model, route) {
-  const lane = document.activeElement?.closest('.lane[data-n]')?.dataset.n;
+  const lane = document.activeElement?.closest('.ex-row[data-n]')?.dataset.n;
   const parent = route.view === 'feature' ? route.arg : lane;
   return parent ? `p${parent}` : model?.webui.selected;
 }
@@ -28,19 +29,17 @@ function runCommand(id, query, { model, app }) {
 
 function close({ route, app }) {
   const inspector = byId('inspector');
-  if (!inspector.hidden || route.query.sel) {
-    dismissChat(inspector);
+  if (!inspector.hidden) {
     inspector.hidden = true;
-    if (route.query.sel || route.query.tab) {
-      app.go(`#${[route.view, route.arg].filter(Boolean).join('/')}`);
-    }
   } else if (!byId('panel').hidden) {
     app.panel();
+  } else if (outOf(route)) {
+    app.go(outOf(route));
   } else if (route.view === 'codebase' && stepOut(route)) {
     app.go(stepOut(route));
   } else if (route.view === 'design' && stepOutOfDesign(route)) {
     app.go(stepOutOfDesign(route));
-  } else {
+  } else if (route.view !== 'agents' || !stepOutOfAgents()) {
     document.activeElement?.blur();
   }
   return true;
@@ -60,12 +59,12 @@ const HANDLERS = {
   close,
   open: ({ route }) => {
     const n = selected(byId('view'), route);
-    const node = n && byId('view').querySelector(`a:is(.mini, .node)[data-n="${n}"]`);
+    const node = n && byId('view').querySelector(`a:is(.mini, .node, .ex-card)[data-n="${n}"]`);
     node?.click();
     return Boolean(node);
   },
   fit: () => {
-    byId('view').querySelector('.canvas, .cb-canvas, .dz-stage')?.dispatchEvent(new CustomEvent('fit'));
+    byId('view').querySelector('.canvas, .cb-canvas, .dz-stage, .ex-canvas')?.dispatchEvent(new CustomEvent('fit'));
     byId('view').scrollTo(0, 0);
     return true;
   },
