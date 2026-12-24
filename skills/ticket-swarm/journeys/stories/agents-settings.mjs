@@ -1,19 +1,9 @@
 import { inOrder } from '../in-order.mjs';
+import { AGENT_BOX, TEAM, agent, editTeam, leaveTeam, stage } from '../marks.mjs';
 
-const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
 const newAgent = 'button[title="Ask an agent for a new agent"]';
-const coder = '[aria-label="Coder: open its settings"]';
-const STAGE_LISTS = '#inspector select';
+const STAGE_LISTS = `${AGENT_BOX} select`;
 const AGENT_LISTS = '.ae select';
-
-const close = async (page) => {
-  await page.keyboard.press('Escape');
-  const button = page.locator('#inspector button[aria-label="Close"]:visible').first();
-  if ((await button.count()) > 0) {
-    await button.click();
-  }
-  await page.keyboard.press('Escape');
-};
 
 const pickAll = async ({ page, tap }, lists) => {
   const count = await page.locator(lists).count();
@@ -43,52 +33,52 @@ export default {
     {
       id: 'agents',
       action: 'The owner opens Agents',
-      caption: 'Agents: the ladder, the pipeline of a round, and the agents.',
-      anchors: { pipeline: '.pipe-editor', agent: newAgent },
-      notes: [{ on: 'pipeline', text: 'Each stage of the round opens its settings.' }],
+      caption: 'Agents: the team of a round, as the tickets run it.',
+      anchors: { pipeline: TEAM, agent: newAgent },
+      notes: [{ on: 'pipeline', text: 'In Edit team, each seat opens the settings of its stage.' }],
     },
     {
       id: 'gates',
       place: STAGE_GATES,
-      action: 'clicks the gates stage and picks a choice in each of its lists',
+      action: 'presses Edit team, clicks the gates and picks a choice in each of its lists',
       trigger: stage('gates'),
-      go: async ({ page, tap, show }) => {
-        await show(stage('gates'));
+      go: async (hands) => {
+        const { page, tap } = hands;
+        await editTeam(hands);
         await tap(stage('gates'));
         await page.waitForSelector(STAGE_LISTS, { state: 'attached' });
         await pickAll({ page, tap }, STAGE_LISTS);
       },
       clip: true,
       caption: 'The gates stage: the commands it runs, what a FAIL does, and which checks run again.',
-      anchors: { inspector: '#inspector' },
-      notes: [{ on: 'inspector', text: 'The choices change the draft only. The file is not written.' }],
+      anchors: { box: AGENT_BOX },
+      notes: [{ on: 'box', text: 'The choices change the draft only. The file is not written.' }],
     },
     {
       id: 'review',
       place: STAGE_REVIEW,
-      action: 'clicks the review stage and picks a choice in each of its lists',
+      action: 'clicks the reviewer and picks a choice in each of its lists',
       trigger: stage('review'),
-      go: async ({ page, tap, show }) => {
-        await close(page);
-        await show(stage('review'));
+      go: async (hands) => {
+        const { page, tap } = hands;
+        await editTeam(hands);
         await tap(stage('review'));
         await page.waitForSelector(STAGE_LISTS, { state: 'attached' });
         await pickAll({ page, tap }, STAGE_LISTS);
       },
       clip: true,
       caption: 'The review stage: its agent, model and effort, when to split a diff, and what a FAIL does.',
-      anchors: { inspector: '#inspector' },
-      notes: [{ on: 'inspector', text: 'The choices change the draft only. The file is not written.' }],
+      anchors: { box: AGENT_BOX },
+      notes: [{ on: 'box', text: 'The choices change the draft only. The file is not written.' }],
     },
     {
       id: 'agent',
       place: AGENT,
-      action: 'opens the settings of the coder',
-      trigger: coder,
-      go: async ({ page, show, tap }) => {
-        await close(page);
-        await show(coder);
-        await tap(coder);
+      action: 'leaves Edit team and clicks the coder',
+      trigger: agent('coder'),
+      go: async (hands) => {
+        await leaveTeam(hands);
+        await hands.tap(agent('coder'));
       },
       clip: true,
       caption: 'An agent: where it runs, what it may touch, its context and its limits.',
@@ -204,10 +194,10 @@ export default {
       go: async ({ page, tap }) => {
         const duplicate = 'button:has-text("Duplicate")';
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
-        await page.locator(`#inspector ${duplicate}`).waitFor();
+        await page.locator(`${AGENT_BOX} ${duplicate}`).waitFor();
         await tap(duplicate);
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
-        await page.locator(`#inspector ${duplicate}`).waitFor();
+        await page.locator(`${AGENT_BOX} ${duplicate}`).waitFor();
       },
       clip: true,
       caption: 'Duplicate opens the assistant with the agent as its start; Discard leaves with no change.',
@@ -217,15 +207,16 @@ export default {
     {
       id: 'plus',
       place: { id: 'add-here', name: 'Add a stage here', in: 'agents' },
-      action: 'presses the plus between two stages, and picks Gates and Review',
-      trigger: 'summary[aria-label="Add a stage here"]',
-      go: async ({ page, tap }) => {
-        await close(page);
-        await tap('summary[aria-label="Add a stage here"] >> nth=0');
-        await tap('.ins[open] button:has-text("Gates")');
-        await close(page);
-        await tap('summary[aria-label="Add a stage here"] >> nth=0');
-        await tap('.ins[open] button:has-text("Review")');
+      action: 'presses Edit team, then the plus between two stages, and picks Gates and Review',
+      trigger: '.st-open',
+      go: async (hands) => {
+        const { tap } = hands;
+        await editTeam(hands);
+        await tap('.st-open >> nth=0');
+        await tap('.ag-add button:has-text("Gates")');
+        await editTeam(hands);
+        await tap('.st-open >> nth=0');
+        await tap('.ag-add button:has-text("Review")');
       },
       clip: true,
       caption: 'The plus sign between two stages offers a gates stage and a review stage.',
@@ -236,10 +227,9 @@ export default {
       id: 'new-agent',
       action: 'presses Ask an agent for a new agent',
       trigger: newAgent,
-      go: async ({ page, show, tap }) => {
-        await close(page);
-        await show(newAgent);
-        await tap(newAgent);
+      go: async (hands) => {
+        await leaveTeam(hands);
+        await hands.tap(newAgent);
       },
       settle: 'button:has-text("Discard")',
       clip: true,

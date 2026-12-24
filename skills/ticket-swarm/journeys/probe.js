@@ -24,7 +24,7 @@
   ].join(', ');
   const LANDMARK =
     'dialog, nav, header, footer, aside, form, table, details, [popover], [role=toolbar], [role=tablist], [role=listbox], [role=menu], [role=dialog], [role=group]';
-  const SURFACE = 'dialog, [popover], [role=dialog], #inspector, #panel';
+  const SURFACE = 'dialog, [popover], [role=dialog], .ex-box, .ag-box, #panel';
   const NOT_TEXT = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file']);
   const dom = {};
   dom.overlay = (node) => node.parentNode === document.body && node.style?.zIndex === '99999';
@@ -134,7 +134,7 @@
   const onScreen = () => {
     const found = [...document.querySelectorAll(CONTROL)].filter(dom.visible);
     const inside = new Set(found);
-    for (const el of document.querySelectorAll('#view *, #inspector *, #panel *, dialog[open] *')) {
+    for (const el of document.querySelectorAll('#view *, .ex-box *, .ag-box *, #panel *, dialog[open] *')) {
       const markup = el instanceof HTMLElement || el instanceof SVGElement;
       if (markup && !inside.has(el) && !el.closest(CONTROL) && dom.pointing(el) && dom.visible(el)) {
         found.push(el);
@@ -166,7 +166,7 @@
   const surfaceOf = (el) =>
     Object.assign(dom.info(el), {
       summary: el.localName === 'details' ? dom.text(el.querySelector('summary')) : null,
-      shows: el.matches('#inspector, #panel') && el.firstElementChild ? dom.info(el.firstElementChild) : null,
+      shows: el.matches('.ex-box, .ag-box, #panel') && el.firstElementChild ? dom.info(el.firstElementChild) : null,
       title: el.matches('dialog:not([id])')
         ? el.getAttribute('aria-label') || dom.text(el.querySelector('h1, h2, h3, legend')) || null
         : null,
@@ -174,7 +174,7 @@
   const snapshot = () => {
     const open = [
       ...document.querySelectorAll(
-        'dialog[open], :popover-open, [role=dialog], #inspector, #panel, details[open], [role=menu], [role=listbox]',
+        'dialog[open], :popover-open, [role=dialog], .ex-box, .ag-box, #panel, details[open], [role=menu], [role=listbox]',
       ),
     ]
       .filter((el) => !el.hidden && dom.visible(el))

@@ -1,6 +1,15 @@
 import path from 'node:path';
-import { changedMs, processAlive, readJson, landingFile, readLanding } from '../../runner/interface-files.mjs';
+import {
+  changedMs,
+  processAlive,
+  readJson,
+  landingFile,
+  readLanding,
+  runnerLive,
+  writeLanding,
+} from '../../runner/interface-files.mjs';
 import { liveKeys } from '../../runner/interface-decisions.mjs';
+import { landingPhase } from '../inbox/webui-landing.mjs';
 import { NOTICE, records, storedState } from './webui-procs.mjs';
 
 const ownRun = (parent) => new RegExp(`^p${parent}(?:-catchup)?$`, 'u');
@@ -9,22 +18,72 @@ export const bringBackMessage = (parent) =>
   `${NOTICE} you stopped before #${parent} was finished. Read \`swarm.mjs status p${parent}\`, restart a dead ` +
   'runner, and watch it again.';
 
-function landed(root, record, boards) {
-  if (boards.find((b) => b?.parent?.n === record.parent)?.parent.pr?.state === 'OPEN') {
+const NOTICE_AFTER_MS = 60e3;
+
+const again = (parent) =>
+  `Run \`swarm.mjs run ${parent}\` and watch it until its tickets are done, then land the PR again as in step 7.`;
+
+const landingMessage = (parent, fixes) =>
+  `${NOTICE} the landing of #${parent} found more work: ${fixes.map((n) => `#${n}`).join(', ')}. ${again(parent)}`;
+
+export const sendBackMessage = (parent, text) =>
+  `${NOTICE} the owner looked at the review of #${parent} and sent it back:\n\n${text}\n\n` +
+  `Open child tickets of #${parent} for this, with their planned models. ${again(parent)}`;
+
+function landingOf(root, record) {
+  const fresh = changedMs(landingFile(root, record.parent)) >= Date.parse(record.startedAt) - 1000;
+  return fresh ? readLanding(root, record.parent) : null;
+}
+
+function landed({ root, procs, boards }, record) {
+  const phase = landingPhase(landingOf(root, record), Date.now());
+  if (phase === 'merged') {
     return true;
   }
-  const landing = readLanding(root, record.parent);
-  return (
-    landing?.step === 'merged' && changedMs(landingFile(root, record.parent)) >= Date.parse(record.startedAt) - 1000
-  );
+  if (phase === 'ready') {
+    return !procs.busy(record);
+  }
+  const open = boards.find((b) => b?.parent?.n === record.parent)?.parent.pr?.state === 'OPEN';
+  return open && phase === null && !procs.live(record);
 }
 
 export function endLanded({ root, store, procs, boards }) {
   for (const record of store.all()) {
-    if (!record.ended && landed(root, record, boards)) {
+    if (!record.ended && landed({ root, procs, boards }, record)) {
       procs.end(record.parent);
     }
   }
+}
+
+function dueNotice(root, procs, record) {
+  const landing = readLanding(root, record.parent);
+  const { state, since, told, fixes = [] } = landing ?? {};
+  if (state !== 'fixing' || told === since || fixes.length === 0 || record.stopped || procs.busy(record)) {
+    return null;
+  }
+  const run = readJson(path.join(root, '.claude', 'swarm', `p${record.parent}.alive`));
+  return Date.now() - Date.parse(since) < NOTICE_AFTER_MS || runnerLive(run) ? null : landing;
+}
+
+export function tellLandings({ root, store, procs }) {
+  for (const record of store.all()) {
+    const landing = dueNotice(root, procs, record);
+    if (landing) {
+      writeLanding(root, record.parent, { told: landing.since });
+      try {
+        procs.send(record.parent, landingMessage(record.parent, landing.fixes));
+      } catch (error) {
+        console.error(`landing of #${record.parent}: ${error.message}`);
+      }
+    }
+  }
+}
+
+export function sendBack(root, parent, send) {
+  send(parent);
+  const { since } = writeLanding(root, parent, { state: 'fixing', reason: 'sent back', fixes: [] });
+  writeLanding(root, parent, { told: since });
+  return { sent: true };
 }
 
 export function storedOrchestrators(root, alive = processAlive) {
@@ -100,7 +159,8 @@ export function orchInbox(items, { orchestrators, features, closed }) {
   for (const o of orchestrators) {
     const own = ownRun(o.parent);
     const feature = features?.features?.find((f) => f.n === o.parent);
-    const over = closed.has(o.parent) || shipped.has(o.parent) || feature?.pr?.state === 'OPEN';
+    const landing = feature?.pr?.state === 'OPEN' && landingPhase(feature.landing, Date.now()) !== 'fixing';
+    const over = closed.has(o.parent) || shipped.has(o.parent) || landing;
     const dead = o.state === 'dead' && !over;
     const asking = Boolean(o.question) && out.some((i) => i.id === o.question);
     if (dead || asking || handles(o)) {

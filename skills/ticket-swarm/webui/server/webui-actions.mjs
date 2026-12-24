@@ -140,6 +140,27 @@ const ACTIONS = {
     const note = textArg(args.note ?? '', 'note');
     return ['catchup', parent, ...(note ? ['--note', note] : [])];
   },
+  land: ({ key, args }) => {
+    const parent = /^p(?<n>\d+)$/u.exec(key)?.groups.n;
+    if (!parent) {
+      throw new ActionError('Only a parent ticket can land.');
+    }
+    return ['automerge', parent, '--detach', ...(flagArg(args, 'merge') ? ['--on'] : [])];
+  },
+  human: ({ key, args }) => {
+    const parent = /^p(?<n>\d+)$/u.exec(key)?.groups.n;
+    if (!parent || !['approve', 'back'].includes(args.answer)) {
+      throw new ActionError('Approve the ticket of a parent, or send it back.');
+    }
+    if (!Number.isInteger(args.n) || args.n < 1) {
+      throw new ActionError(`Ticket ${String(args.n)} is not a ticket.`);
+    }
+    const note = textArg(args.note ?? '', 'note');
+    if (args.answer === 'back' && !note) {
+      throw new ActionError('Say what is wrong.');
+    }
+    return ['human', parent, String(args.n), `--${args.answer}`, ...(note ? ['--note', note] : [])];
+  },
   flaky: ({ args }) => {
     const issues = flagArg(args, 'issues');
     const dismiss = flagArg(args, 'dismiss');

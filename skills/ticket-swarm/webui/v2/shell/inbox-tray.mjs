@@ -1,7 +1,7 @@
 import { h, icon } from './dom.mjs';
 import { elapsed } from '../views/feature/node.mjs';
 import { pendingNote, sourcePending } from './pending.mjs';
-import { demoBadge, openProof } from '../views/inbox/proof-viewer.mjs';
+import { demoBadge, demoHref } from '../views/execution/proof.mjs';
 import { ageOf, KINDS, place, timerText } from '../views/inbox/inbox.mjs';
 import { markRead, onRead, storedReadAt, trayNotices } from '../views/inbox/notices.mjs';
 
@@ -17,7 +17,9 @@ const SHOWN = 2;
 onRead(() => state.redraw?.());
 
 export const plainAnswers = (item) =>
-  item.kind === 'cleanup' ? [] : (item.answers ?? []).filter(({ action }) => !action.url && !action.proof);
+  item.kind === 'cleanup'
+    ? []
+    : (item.answers ?? []).filter(({ action }) => !action.url && !action.proof && !action.page);
 
 async function send(item, action, post) {
   state.pending.add(item.id);
@@ -34,12 +36,15 @@ async function send(item, action, post) {
   state.redraw();
 }
 
-const PROVEN = new Set(['pr', 'human']);
+const PROVEN = new Set(['pr', 'human', 'land']);
 
 function take(item, action, { tray, post }) {
-  if (action.proof) {
+  if (action.page) {
     tray.hidePopover?.();
-    void openProof(action.proof);
+    location.hash = action.page;
+  } else if (action.proof) {
+    tray.hidePopover?.();
+    location.hash = demoHref(action.proof);
   } else if (!action.url) {
     void send(item, action, post);
   } else if (/^https?:/u.test(action.url)) {

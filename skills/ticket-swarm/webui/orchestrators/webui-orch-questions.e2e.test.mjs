@@ -216,7 +216,7 @@ async function toTab(page) {
 }
 
 const cardOf = (page) => page.locator('.orbit-win .q').filter({ visible: true });
-const lanePrompt = (page) => page.locator(`.lane[data-n="${PARENT}"]`);
+const rowOf = (page) => page.locator(`.ex-row[data-n="${PARENT}"]`);
 const asked = (scope) => scope.getByText(QUESTION, { exact: false }).filter({ visible: true });
 const pick = (scope) =>
   scope
@@ -230,10 +230,10 @@ async function go(page, hash) {
   }, hash);
 }
 
-async function toLane(page) {
+async function toRow(page) {
   await go(page, '#map');
-  await lanePrompt(page).waitFor({ state: 'visible' });
-  return lanePrompt(page);
+  await rowOf(page).waitFor({ state: 'visible' });
+  return rowOf(page);
 }
 
 async function toInbox(page) {
@@ -258,7 +258,7 @@ const PLACES = {
 };
 
 void test(
-  'an open question is a card with a countdown and an Inbox item; its lane only shows a notification',
+  'an open question is a card with a countdown and an Inbox item; its line in Execution only links to it',
   OPTIONS,
   async (t) => {
     const s = await serve(t);
@@ -274,9 +274,10 @@ void test(
     const detail = await PLACES.Inbox(page);
     assert.ok(await pick(detail).isEnabled(), 'the Inbox item has no answer button');
 
-    const lane = await toLane(page);
-    assert.equal(await asked(lane).count(), 0, 'the lane repeats the question');
-    assert.equal(await lane.locator('.orch .ask-dot').count(), 1, 'the lane has no notification');
+    const row = await toRow(page);
+    assert.equal(await asked(row).count(), 0, 'the line repeats the question');
+    await row.getByRole('link', { name: 'Answer' }).click();
+    await asked(page.locator('.inbox-detail')).first().waitFor({ state: 'visible' });
     assert.deepEqual(errors, []);
   },
 );
@@ -288,8 +289,8 @@ for (const place of Object.keys(PLACES)) {
     await pick(await PLACES[place](page)).click();
     await until(() => openItems(s.root).length === 0, 'the question stays open');
 
-    const lane = await toLane(page);
-    await until(async () => (await asked(lane).count()) === 0, 'the lane still asks');
+    const row = await toRow(page);
+    await until(async () => (await row.getByRole('link', { name: 'Answer' }).count()) === 0, 'the line still asks');
 
     await toInbox(page);
     await until(async () => (await asked(page.locator('.inbox')).count()) === 0, 'the Inbox still asks');

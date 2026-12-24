@@ -40,7 +40,10 @@ export default {
       id: 'agent',
       action: 'clicks an agent of the crew',
       trigger: '.orbit-mini',
-      go: ({ tap }) => tap('.orbit-mini'),
+      go: async ({ page, tap }) => {
+        await page.locator('.orbit-mini').first().focus();
+        await tap('.orbit-mini');
+      },
       settle: '.orbit-peek[data-kind="crew"]',
       clip: true,
       caption: 'An agent opens a read-only card: what it does, its ticket and its model.',

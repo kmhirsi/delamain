@@ -35,7 +35,7 @@ function ticketsOf({ features = [], loose = [], shipped = [], webui }) {
     }
   }
   for (const t of loose) {
-    add(t, `#map?sel=${t.n}`);
+    add(t, `#feature/loose?sel=${t.n}`);
   }
   for (const t of shipped) {
     add(t, `#feature/${t.n}`, issueUrl(webui?.repo, t.n));

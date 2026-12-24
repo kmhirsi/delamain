@@ -1,6 +1,6 @@
 import { h, icon, s } from '../../shell/dom.mjs';
 import { layout, nodeLabel } from '../feature/graph.mjs';
-import { isDone, landingOf, STATES, ticketState } from './lanes.mjs';
+import { landingOf, STATES, ticketState } from './lanes.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { agentLook } from '../../shell/orb-act.mjs';
 import { dropGateMark, etaText, keptGateMark } from '../feature/gate-mark.mjs';
@@ -13,8 +13,6 @@ const FULL = { node: { w: 264, h: 132, gx: 72, gy: 16 }, land: { w: 136, h: 48 }
 const BARS = 8;
 const END_SUB = 20;
 const CHANNEL = 6;
-const LIMIT = 4;
-const FOLD = 0;
 
 const rem = (px) => `${px / 16}rem`;
 
@@ -22,21 +20,6 @@ const extent = (nodes) => ({
   cols: Math.max(0, ...nodes.map((n) => n.col + 1)),
   rows: Math.max(0, ...nodes.map((n) => n.row + 1)),
 });
-
-function behindFold(t, done) {
-  const blockedBy = (t.blockedBy ?? []).map((n) => (done.has(n) ? FOLD : n));
-  return { ...t, blockedBy };
-}
-
-function folded(tickets) {
-  const { cols, rows } = extent(layout(tickets).nodes);
-  const done = new Set(tickets.filter((t) => isDone(t)).map((t) => t.n));
-  if ((cols <= LIMIT && rows <= LIMIT) || done.size === 0) {
-    return tickets;
-  }
-  const open = tickets.filter((t) => !done.has(t.n)).map((t) => behindFold(t, done));
-  return [{ n: FOLD, fold: done.size, state: 'done', blockedBy: [] }, ...open];
-}
 
 function places(nodes, size) {
   const { cols, rows } = extent(nodes);
@@ -79,7 +62,7 @@ function edgeKind(from, to) {
 }
 
 function lines({ edges, tickets, at, land, size }) {
-  const state = new Map(tickets.map((t) => [t.n, t.fold ? 'done' : ticketState(t, tickets)]));
+  const state = new Map(tickets.map((t) => [t.n, ticketState(t, tickets)]));
   const links = edges.map(({ from, to, skips }) => {
     const kind = edgeKind(state.get(from), state.get(to));
     return { from, to, skips, kind, a: right(at.get(from), size), b: left(at.get(to), size) };
@@ -143,13 +126,6 @@ function gateCorner(t, { model, halt, look }) {
 }
 
 export function miniNode(t, siblings, { feature, modelsFor, model }) {
-  if (t.fold) {
-    const label = `${t.fold} done tickets`;
-    const props = { class: 'mini fold', 'data-state': 'done', 'aria-label': label };
-    return feature === null
-      ? h('div', { ...props, role: 'group', tabindex: '0' }, `+${t.fold} done`)
-      : h('a', { ...props, href: `#feature/${feature}` }, `+${t.fold} done`);
-  }
   const state = ticketState(t, siblings);
   const halt = model ? haltOf(t, model) : null;
   const look = lookOf(t, siblings);
@@ -183,7 +159,7 @@ const place = (el, { x, y }, { w, h: height }) => {
   return el;
 };
 
-export function landNode(feature, landing, endGates = feature.endGates ?? null) {
+function landNode(feature, landing, endGates = feature.endGates ?? null) {
   const { pr, total } = feature;
   const ready = pr?.state === 'OPEN';
   const bars = landing && h('span', { class: 'land-bars', 'aria-hidden': 'true' });
@@ -286,20 +262,10 @@ function graphOf(feature, tickets, { sizes, draw, modelsFor }) {
   return graph;
 }
 
-export function featureGraph(feature, modelsFor, model) {
-  const draw = (t, siblings) => miniNode(t, siblings, { feature: feature.n, modelsFor, model });
-  return graphOf(feature, folded(feature.tickets), { sizes: MINI, draw, modelsFor });
-}
-
 export function wholeGraph(feature, node, modelsFor, small = null) {
   const mini = (t, siblings) =>
     small ? small.draw(t, siblings) : miniNode(t, siblings, { feature: feature.n, modelsFor });
   const draw = (t, siblings) => (node ? node(t) : mini(t, siblings));
   const sizes = node ? FULL : small?.tall ? TALL : MINI;
   return graphOf(feature, feature.tickets, { sizes, draw, modelsFor });
-}
-
-export function looseNodes(tickets, modelsFor, model) {
-  const nodes = tickets.map((t) => miniNode(t, tickets, { feature: null, modelsFor, model }));
-  return h('div', { class: 'loose' }, ...nodes);
 }

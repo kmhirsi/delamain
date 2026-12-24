@@ -2,7 +2,7 @@ import { permission, askPermission } from '../../shell/alarm.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { elapsed, ticketNode } from '../feature/node.mjs';
 import { pendingNote } from '../../shell/pending.mjs';
-import { demoBadge, openProof } from './proof-viewer.mjs';
+import { demoBadge, demoHref } from '../execution/proof.mjs';
 import { eventTime } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
@@ -14,7 +14,8 @@ export const KINDS = {
   question: { word: 'Question', icon: 'question', tone: 'blue' },
   stop: { word: 'Stopped', icon: 'died', tone: 'red' },
   died: { word: 'Runner crashed', icon: 'died', tone: 'red' },
-  pr: { word: 'PR ready', icon: 'pr', tone: 'purple' },
+  pr: { word: 'Ready to review', icon: 'pr', tone: 'purple' },
+  land: { word: 'Landing stopped', icon: 'pr', tone: 'amber' },
   cleanup: { word: 'Clean up', icon: 'trash', tone: 'grey' },
   flaky: { word: 'Flaky tests', icon: 'need', tone: 'amber' },
   orch: { word: 'Orchestrator crashed', icon: 'died', tone: 'red' },
@@ -76,7 +77,11 @@ async function send(item, action) {
 
 function answer(item, { label, action }) {
   if (action.proof) {
-    void openProof(action.proof);
+    state.nav.go(demoHref(action.proof));
+    return;
+  }
+  if (action.page) {
+    state.nav.go(`#${action.page}`);
     return;
   }
   if (action.url) {

@@ -187,7 +187,7 @@ export function agentEditor(agent, ctx) {
     }
     ctx.onTab?.(tab);
   };
-  el.replaceChildren(head(v), tabs, body, foot);
+  el.replaceChildren(...[head(v), ctx.work ?? null, tabs, body, foot].filter(Boolean));
   feet.set(el, () => {
     const dirty = typeof ctx.dirty === 'function' ? ctx.dirty() : Boolean(ctx.dirty);
     if (dirty !== v.footDirty) {

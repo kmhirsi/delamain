@@ -3,6 +3,7 @@ export { STARTS } from './commands/start.mjs';
 export { MANUAL_COMMANDS, requestDrain, requestProvider, requestSlots, requestTestJobs } from './commands/manual.mjs';
 export { opt } from './commands/options.mjs';
 export { automergeCommand } from './commands/automerge.mjs';
+export { humanCommand } from './demo/demo-owner.mjs';
 export { lock, shellJoin, withLock } from './commands/lock.mjs';
 export { Swarm } from './loop/loop.mjs';
 export { SwarmAgents } from './loop/agentrun.mjs';

@@ -1,8 +1,8 @@
 import { h } from '../../shell/dom.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
-import { parseHash } from '../../shell/router.mjs';
 import { countChips } from './codebase-draft.mjs';
 import { hashOf } from './codebase-focus.mjs';
+import { routeNow } from './codebase-seat.mjs';
 import { discardRun, runEnded, runStarted } from './codebase-runs.mjs';
 
 const DOCS = {
@@ -74,7 +74,7 @@ export function draftShown() {
 }
 
 function showLens(name) {
-  const { view, arg, query } = parseHash(location.hash);
+  const { view, arg, query } = routeNow();
   const lens = DOCS[name].lens;
   if (view === 'codebase' && ((query.lens ?? null) !== lens || arg)) {
     location.hash = hashOf(null, { lens, layer: query.layer });

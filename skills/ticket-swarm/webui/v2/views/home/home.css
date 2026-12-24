@@ -424,6 +424,7 @@ button.ghost.home-pass-open::after {
   font-weight: 600;
 }
 
+.ex-top,
 .home-missing li,
 .home-everywhere li {
   display: flex;

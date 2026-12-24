@@ -61,9 +61,10 @@ function attemptsOf(root, parent) {
 }
 
 function withTickets(item, state) {
-  const { loops = [], gaps = [] } = state.milestones?.[item.milestone] ?? {};
+  const { loops = [], gaps = [], accepted = null } = state.milestones?.[item.milestone] ?? {};
   const opened = gaps.length > 0 && gaps.length === item.gaps && Math.max(...loops) === item.attempt;
-  return opened ? { ...item, tickets: gaps } : item;
+  const seen = accepted !== null && accepted === item.head ? { ...item, accepted: true } : item;
+  return opened ? { ...seen, tickets: gaps } : seen;
 }
 
 export function listProofs(root, parent) {

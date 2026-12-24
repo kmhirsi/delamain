@@ -5,11 +5,16 @@ const SHIFT = 28;
 
 export const turn = { at: -Infinity, until: -Infinity };
 
+const SURFACE = new Set(['map', 'feature']);
+
 const place = (view) => (view === 'feature' ? RAIL.indexOf('map') + 0.5 : RAIL.indexOf(view));
 
 export function motionOf(from, to) {
   if (!from) {
     return { kind: 'none', dx: 0 };
+  }
+  if (SURFACE.has(from.view) && SURFACE.has(to.view)) {
+    return { kind: 'stay', dx: 0 };
   }
   if (from.view === to.view) {
     return { kind: from.arg === to.arg ? 'none' : 'fade', dx: 0 };
@@ -27,6 +32,9 @@ export function leave(view, from, to) {
   leaving?.remove();
   leaving = null;
   const motion = motionOf(from, to);
+  if (motion.kind === 'stay') {
+    return () => {};
+  }
   if (motion.kind === 'none' || still() || !view.firstChild) {
     view.replaceChildren();
     return () => {};

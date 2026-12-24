@@ -1,4 +1,6 @@
-export const AREA_LABEL = { height: 11, char: 4.8, pad: 6 };
+import { routeNow, seatedHash } from './codebase-seat.mjs';
+
+const AREA_LABEL = { height: 11, char: 4.8, pad: 6 };
 
 const decode = (text) => {
   try {
@@ -48,7 +50,12 @@ export function placeRect(world, { part, area }) {
 
 export function hashOf(place, query = {}) {
   const path = [place?.part, place?.area].filter(Boolean).map((one) => encodeURIComponent(one));
-  const search = new URLSearchParams(Object.entries(query).filter(([, value]) => value)).toString();
+  const kept = Object.fromEntries(Object.entries(query).filter(([, value]) => value));
+  const { feature } = routeNow();
+  if (feature) {
+    return seatedHash(feature, path, kept);
+  }
+  const search = new URLSearchParams(kept).toString();
   return `#${['codebase', ...path].join('/')}${search ? `?${search}` : ''}`;
 }
 

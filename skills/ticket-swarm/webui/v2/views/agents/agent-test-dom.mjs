@@ -30,6 +30,7 @@ export class FakeEl {
         this.attrs.set(dataAttr(key), String(value));
         return true;
       },
+      deleteProperty: (_, key) => this.attrs.delete(dataAttr(key)) || true,
     },
   );
 
@@ -101,8 +102,23 @@ export class FakeEl {
     this.replaceChildren(String(text ?? ''));
   }
 
+  get lastElementChild() {
+    return this.children.at(-1) ?? null;
+  }
+
   get classList() {
-    return { contains: (name) => this.className.split(/\s+/u).includes(name) };
+    const names = () => new Set(this.className.split(/\s+/u).filter(Boolean));
+    const toggle = (name, on = !names().has(name)) => {
+      const own = names();
+      own[on ? 'add' : 'delete'](name);
+      this.className = [...own].join(' ');
+    };
+    return {
+      contains: (name) => names().has(name),
+      add: (name) => toggle(name, true),
+      remove: (name) => toggle(name, false),
+      toggle,
+    };
   }
 
   setAttribute(name, value) {
@@ -141,6 +157,17 @@ export class FakeEl {
   replaceChildren(...kids) {
     this.childNodes = [];
     this.append(...kids);
+  }
+
+  insertBefore(kid, next) {
+    kid.remove();
+    kid.parentElement = this;
+    const at = next ? this.childNodes.indexOf(next) : this.childNodes.length;
+    this.childNodes.splice(at, 0, kid);
+  }
+
+  closest(selector) {
+    return matches(this, selector) ? this : (this.parentElement?.closest(selector) ?? null);
   }
 
   remove() {

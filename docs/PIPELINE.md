@@ -89,14 +89,14 @@ Example:
 
 ### 3.4 The Web UI
 
-- The round flow (SPEC 4.10), the phase track (4.4) and the agents of a step come from the pipeline of the run. `STEP_ROLES` goes away.
-- Agents view, "How a ticket runs": the round flow at full width is the editor.
-  - Select a stage: its settings open in the inspector.
+- The strand of a team (SPEC 4.4, 4.10) and the agents of a step come from the pipeline of the run. `STEP_ROLES` goes away.
+- Agents view: the strand of the team at full width is the editor, once **Edit team** is on.
+  - Select a stage: its settings open in the box.
   - Add or remove an agent in a `work` or `review` stage. Add, remove or move a `gates` or `review` stage.
   - Each change validates at once. An invalid pipeline cannot be saved, and the field with the error is marked.
   - Save shows the diff of the file first, then writes it. The status bar and a Health row say that the pipeline changed and is not committed.
-  - A unit picker (Default, each unit, New unit) is above the flow. With a unit picked, the flow shows its stages, marks what it adds and strikes through what it drops (both can be restored), and each change is saved as that unit's diff (`add`, `drop`, `agents`, `remove`, `stages`, `ladder`). The base stages do not change.
-  - The inspector sets `model` and `effort` of an agent (blank: the ladder), `back` of a check stage, and the `ladder` keys of a unit.
+  - A unit picker (Default, each unit, New unit) is in the head. With a unit picked, the strand shows its stages, marks what it adds and strikes through what it drops (both can be restored), and each change is saved as that unit's diff (`add`, `drop`, `agents`, `remove`, `stages`, `ladder`). The base stages do not change.
+  - The box sets `model` and `effort` of an agent (blank: the ladder), `back` of a check stage, and the `ladder` keys of a unit.
 - The Agents view also edits the agents themselves (SPEC 5.6 has the shapes):
   - `POST /agent-file` `{ name, text, dryRun }` returns `{ errors, diff }` and writes the definition file `.claude/agents/<name>.md` only with no error and no dry run. It does not commit.
   - `POST /agents/assist` `{ id?, kind, target?, message, draft? }` is one turn of the assistant canvas. It returns `{ id, reply, proposal, errors, cost }`: a proposed agent (`{ kind: 'agent', name, text, settings }`, with `settings` of 3.6) or unit (`{ kind: 'unit', name, unit }`), and what the check says about it. It writes nothing: Keep saves a unit and the run settings with `POST /pipeline`.

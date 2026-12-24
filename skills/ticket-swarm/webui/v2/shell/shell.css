@@ -1378,195 +1378,12 @@ main.view-leaving {
   --tone: var(--grey);
 }
 
-main:has(> .hive) {
-  display: flex;
-  flex-direction: column;
-}
-
-main:has(> .hive) > .empty,
-main:has(> .hive) > .map {
-  flex: 1 0 auto;
-  height: auto;
-}
-
-.hive {
-  display: flex;
-  position: sticky;
-  z-index: 8;
-  bottom: 0;
-  left: 0;
-  flex: none;
-  overflow-x: auto;
-  border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
-  backdrop-filter: blur(10px);
-  white-space: nowrap;
-}
-
-.hive > div {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 3.375rem;
-  padding: var(--space-2) var(--space-3);
-  border-right: 1px solid var(--line-soft);
-  font-size: var(--text-small);
-}
-
-.hive .who {
-  display: grid;
-  line-height: 1.25;
-}
-
-.hive .who b {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-weight: 600;
-}
-
-.hive .who small {
-  overflow: hidden;
-  max-width: 11rem;
-  color: var(--muted);
-  font-size: var(--text-label);
-  text-overflow: ellipsis;
-}
-
-.hive .free b {
-  color: var(--muted);
-}
-
-.hive > .runner {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--blue) 9%, transparent), transparent);
-  cursor: pointer;
-}
-
-.hive > .runner .gate {
-  margin: var(--space-1);
-}
-
-.hive .slot-bar {
-  display: block;
-  overflow: hidden;
-  width: 10rem;
-  height: 2px;
-  margin-top: var(--space-1);
-  border-radius: var(--radius-mark);
-  background: var(--line);
-}
-
-.hive .slot-bar i,
 .gate-panel .cmds .bar i {
   display: block;
   width: var(--p, 0%);
   height: 100%;
   background: var(--blue);
   transition: width 0.45s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hive .slot-bar i {
-    transition: none;
-  }
-}
-
-.hive > .agent.lock .who small {
-  color: var(--amber);
-}
-
-.hive .ring {
-  width: 2rem;
-  height: 2rem;
-  margin: var(--space-1);
-  border: 1px dashed var(--grey);
-  border-radius: 50%;
-}
-
-.hive .caps {
-  margin: 0;
-}
-
-.hive .refused {
-  color: var(--red);
-}
-
-.hive .waits {
-  padding: 0 var(--space-2);
-  border: 1px dashed var(--grey);
-  border-radius: var(--radius-mark);
-  color: var(--muted);
-  font-size: var(--text-label);
-}
-
-.hive [hidden] {
-  display: none;
-}
-
-.hive > .orch.compact {
-  display: flex;
-  position: relative;
-  flex: none;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2);
-  color: inherit;
-  font-size: var(--text-small);
-  text-decoration: none;
-}
-
-.hive .orch-status {
-  font-weight: 600;
-}
-
-.orch[data-state='turn'] .orch-status {
-  color: var(--green);
-}
-
-.orch[data-state='dead'] .orch-status {
-  color: var(--red);
-}
-
-.hive .ring.away {
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  stroke-width: 1.5;
-  stroke-dasharray: 0.01 0.99;
-  opacity: 0.7;
-}
-
-.orch-ring {
-  display: inline-flex;
-  flex: none;
-  padding: var(--space-half);
-  border: var(--bar) solid transparent;
-  border-radius: 50%;
-}
-
-.hive .ask-dot {
-  position: absolute;
-  top: 0.375rem;
-  right: 0.125rem;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--amber);
-}
-
-.hive > .orch-more {
-  align-self: center;
-  padding: 0 var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.hive > .orch-divider {
-  flex: none;
-  align-self: stretch;
-  width: 2px;
-  background: var(--line);
 }
 
 .c-tier-1,
@@ -1697,6 +1514,10 @@ svg,
   pointer-events: auto;
 }
 
+.human-coin[role='button'] {
+  cursor: pointer;
+}
+
 .human-coin .icon {
   width: 0.8125rem;
   height: 0.8125rem;
@@ -1791,53 +1612,6 @@ svg,
   50% {
     opacity: 0.35;
   }
-}
-
-.flight {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 30;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.stamp {
-  position: absolute;
-  z-index: 5;
-  box-sizing: border-box;
-  height: 20px;
-  padding: 0 var(--space-2);
-  visibility: hidden;
-  background: var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--tone),
-    0 0 0 var(--bar) var(--canvas);
-  color: var(--text);
-  font-weight: 400;
-  white-space: nowrap;
-  transform: translateX(-100%);
-  pointer-events: none;
-}
-
-.stamp > svg {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  fill: none;
-  stroke: currentcolor;
-}
-
-.stamp > .cut {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-}
-
-.pass-dot {
-  fill: var(--green);
-  opacity: 0;
-  pointer-events: none;
 }
 
 .toasts {
@@ -1956,10 +1730,9 @@ svg,
   justify-items: start;
 }
 
+.ex-round,
 .unit-picker label,
 .home-passport header,
-.shipped-line,
-.insp-line,
 .pipe-changes li,
 .pipe-removed,
 .tree-node b,
@@ -2004,22 +1777,6 @@ svg,
 
 .draft-list .unit-name {
   justify-self: start;
-}
-
-.orch[role='button'] {
-  position: relative;
-  border-radius: var(--radius-node);
-  cursor: pointer;
-}
-
-.orch[role='button']:is(:hover, :focus-visible) {
-  background: var(--raised, rgb(128 128 128 / 0.12));
-  outline: 1px solid var(--line);
-}
-
-.orch[role='button'] .ask-dot {
-  top: 0.25rem;
-  right: 0.25rem;
 }
 
 .source-pending,
@@ -2453,7 +2210,8 @@ ol.stepper > li > small {
 }
 
 .card > header :is(img, svg),
-:is(.ag-head, .ag-page, .pflow-box) .i {
+.ex-refused svg,
+.ag-page .i {
   flex: none;
   width: 1rem;
   height: 1rem;

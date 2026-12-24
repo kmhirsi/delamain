@@ -2023,9 +2023,10 @@ button.pu-pick[aria-expanded='true'] {
   min-height: 1.75rem;
 }
 
+.ex .cut,
 .node-places .cut,
 .inbox .cut,
-:is(.ag-head, .ag-page, .pflow-box) .cut,
+.ag-page .cut,
 .focus-head h1,
 .receipt-line,
 .plan .lookup span,

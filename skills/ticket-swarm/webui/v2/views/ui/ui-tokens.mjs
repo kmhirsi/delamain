@@ -55,7 +55,7 @@ export const SURFACES = [
 ];
 
 export const SCHEMES = ['light', 'dark'];
-export const BEHIND = {
+const BEHIND = {
   surfaces: ['canvas', 'panel', 'raised'],
   solids: ['grey', 'blue', 'purple', 'green', 'amber', 'red'],
 };
@@ -182,8 +182,7 @@ export const COMPONENTS = [
   'Popover',
   'Gate mark',
   'Queue bubble',
-  'Stamp',
-  'Hive cells',
+  'Team strand',
   'Provider tag',
   'Rendered markdown',
   'Icons',

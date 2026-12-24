@@ -155,6 +155,7 @@
   color: var(--dz-category, var(--muted));
 }
 
+.ex-live h3 small,
 .kit-fold > summary > small,
 .kit-list summary > small,
 .kit-count {
