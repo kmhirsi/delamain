@@ -22,7 +22,7 @@ export const CHECKS = [
 
 export const STATUSES = new Set(['pass', 'warn', 'fail']);
 
-export const counts = (check) => !check.optional && STATUSES.has(check.status);
+export const counts = (check) => !check.optional && !check.extra && STATUSES.has(check.status);
 
 export function summarize(checks) {
   const counted = checks.filter(counts);

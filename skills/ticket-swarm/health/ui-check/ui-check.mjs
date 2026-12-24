@@ -16,10 +16,12 @@ export function uiCheckRow(root) {
   if (ready) {
     return result('pass', 'the shot command has every placeholder of the UI check', { open: OPEN });
   }
-  const names = missing.join(' ');
-  const detail =
-    typeof shot === 'string' && shot !== ''
-      ? `the shot command lacks ${names}: the UI check needs every placeholder`
-      : `board.json has no shot command: the UI check needs ${names}`;
+  if (typeof shot !== 'string' || shot === '') {
+    const names = PLACEHOLDERS.join(' ');
+    return result('skip', `no shot command in board.json: only a repo with a web UI needs one, with ${names}`, {
+      open: OPEN,
+    });
+  }
+  const detail = `the shot command lacks ${missing.join(' ')}: the UI check needs every placeholder`;
   return result('warn', detail, { open: OPEN });
 }

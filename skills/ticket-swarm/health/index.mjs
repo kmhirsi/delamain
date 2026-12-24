@@ -9,7 +9,7 @@ import { modelsListed } from './runtime/models-listed.mjs';
 import { pipelineChecks } from './runtime/pipeline.mjs';
 import { CHECKS, STATUSES, summarize } from './registry.mjs';
 import { withReviews } from './context/review.mjs';
-import { defaultProvider, harnessesOf, providerSet } from './runtime/runtime.mjs';
+import { defaultProvider, harnessesOf, providerSet, requiredProviders } from './runtime/runtime.mjs';
 import { configOf, execFile } from './registry/shared.mjs';
 import { cachedModels } from '../providers/index.mjs';
 
@@ -87,13 +87,22 @@ export function runChecks({ root, exec = execFile, now, only, provider, statfs }
   let set = null;
   const providers = () => (set ??= providerSet(root, { exec, provider }));
   const lead = provider || defaultProvider(root);
+  const required = provider ? [provider] : requiredProviders(root);
   const outcomes = asked.flatMap((c) => {
     if (!c.perProvider) {
       return [checked(c, root, { exec, now, provider })];
     }
     return providers().map((id) => {
       const head = id === lead ? c : { ...c, blocking: false };
-      return checked(head, root, { exec, provider: id, named: Boolean(provider) && id === lead }, { provider: id });
+      return checked(
+        head,
+        root,
+        { exec, provider: id, named: Boolean(provider) && id === lead },
+        {
+          provider: id,
+          ...(!required.includes(id) && { extra: true }),
+        },
+      );
     });
   });
   const harnesses = wanted && !wanted.has('harness') ? [] : harnessesOf(root, { provider });

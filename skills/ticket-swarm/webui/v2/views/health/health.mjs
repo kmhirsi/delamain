@@ -249,10 +249,12 @@ async function runBusy(mark, path, body) {
   }
 }
 
-const counts = (check) => !check.optional && COUNTED.has(check.status);
+const tallied = (check) => !check.optional && COUNTED.has(check.status);
+
+const counts = (check) => tallied(check) && !check.extra;
 
 function tally(checks) {
-  const counted = checks.filter(counts);
+  const counted = checks.filter(tallied);
   return { done: counted.filter((c) => c.status === 'pass').length, total: counted.length };
 }
 

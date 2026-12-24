@@ -87,6 +87,12 @@ void test('gates-cover names a missing test gate', (t) => {
   assertFlagged(rowOf(repo(t, { checks: ['npm run check'] }), 'gates-cover'), /test/iu);
 });
 
+void test('gates-cover gives example commands in the language of the repo', (t) => {
+  const rust = repo(t, { checks: [], files: { 'Cargo.toml': '[package]\nname = "demo"\n' } });
+  assertFlagged(rowOf(rust, 'gates-cover'), 'cargo fmt', 'cargo clippy', 'cargo test');
+  assertFlagged(rowOf(repo(t, { checks: [] }), 'gates-cover'), 'prettier --check', 'node --test');
+});
+
 void test('gates-cover accepts a test script run through bin/test-unit.mjs --all', (t) => {
   const scripts = { ...SCRIPTS, test: 'node bin/test-unit.mjs --all' };
   assertPass(rowOf(repo(t, { scripts }), 'gates-cover'));

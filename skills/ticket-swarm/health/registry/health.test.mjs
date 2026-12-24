@@ -95,6 +95,11 @@ void test('summarize counts what is set up, and leaves optional and skipped item
   assert.equal('score' in health, false);
 });
 
+void test('summarize leaves the rows of a harness that is not required out of the count', () => {
+  const health = summarize([row('a', 'pass'), row('b', 'warn', { extra: true }), row('c', 'pass', { extra: true })]);
+  assert.deepEqual({ done: health.done, total: health.total, left: health.left }, { done: 1, total: 1, left: 0 });
+});
+
 void test('the groups of the checks are the groups of the Health view', () => {
   const groups = new Set(CHECKS.map((c) => c.group));
   assert.deepEqual([...groups].toSorted(), ['context', 'gates', 'harness', 'swarm', 'tracker', 'views']);
