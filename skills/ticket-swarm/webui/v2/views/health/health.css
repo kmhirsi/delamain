@@ -17,33 +17,12 @@
   color: var(--muted);
 }
 
-.health-head .acts,
-.health .acts {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  margin-left: auto;
-}
-
 .health {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   max-width: 1480px;
   padding: var(--space-3) var(--space-5) var(--space-8);
-}
-
-.health ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.health .cd {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  background: var(--panel);
 }
 
 .health .cd > header {
@@ -54,13 +33,7 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-.health .cd > header > div {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
+.health .cd > header > div,
 .health .cd h3 {
   margin: 0;
   font-size: var(--text-body);
@@ -75,25 +48,12 @@
   text-overflow: ellipsis;
 }
 
-.health .cnt {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--text-small);
-  white-space: nowrap;
-}
-
 .health .cnt.all {
   color: var(--green);
 }
 
 .health .cnt + .acts {
   margin-left: var(--space-3);
-}
-
-.health .btn {
-  height: 1.5rem;
-  padding: 0 0.55rem;
-  font-size: var(--text-small);
 }
 
 .health .btn.big {
@@ -105,9 +65,9 @@
 .health .btn .dm {
   width: 16px;
   height: 16px;
-  padding: 2px;
+  padding: var(--space-half);
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-primary);
 }
 
 .hero {
@@ -126,7 +86,7 @@
 }
 
 .hero p {
-  margin: 2px 0 0;
+  margin: var(--space-half) 0 0;
   color: var(--muted);
 }
 
@@ -138,7 +98,7 @@
   place-content: center;
   width: 54px;
   height: 54px;
-  border: 4px solid var(--tone);
+  box-shadow: inset 0 0 0 var(--space-1) var(--tone);
   border-radius: 50%;
   text-align: center;
 }
@@ -188,12 +148,6 @@
   min-width: 0;
 }
 
-.sech {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .sech > div {
   display: flex;
   align-items: baseline;
@@ -206,19 +160,13 @@
   font-size: var(--text-body);
 }
 
-.sech p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
 .gic {
   display: grid;
   flex: none;
   place-content: center;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-node);
   background: var(--raised);
 }
 
@@ -258,13 +206,6 @@
   align-items: stretch;
 }
 
-.hcols > div {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
 .hcols > div > .cd:last-child {
   flex: 1;
 }
@@ -292,7 +233,7 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 0.34rem var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--line-soft);
 }
 
@@ -335,7 +276,7 @@
 }
 
 :is(.health, .ui-branch-row) .tag {
-  padding: 0 0.4rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   color: var(--muted);
@@ -388,10 +329,9 @@
 
 .health .tab {
   height: auto;
-  padding: 0.3rem 0.7rem 0.4rem;
+  padding: var(--space-1) var(--space-3) var(--space-2);
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--radius-node) var(--radius-node) 0 0;
   background: none;
   color: var(--muted);
   text-align: left;
@@ -401,7 +341,7 @@
 .tab > svg:first-child {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   object-fit: contain;
 }
 
@@ -421,7 +361,7 @@
 }
 
 .health .tab.on {
-  border-bottom-color: var(--blue);
+  box-shadow: inset 0 calc(-1 * var(--space-half)) 0 var(--blue);
   background: var(--raised);
 }
 
@@ -437,20 +377,8 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-.ph h3 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.ph p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
 .need {
-  padding: 0 0.45rem;
+  padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   color: var(--muted);
@@ -477,12 +405,6 @@
   align-items: center;
   gap: var(--space-4);
   padding: var(--space-3);
-}
-
-.abs p {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-small);
 }
 
 .abs code {
@@ -516,15 +438,6 @@
 }
 
 .strip li span {
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.tidy {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
   color: var(--muted);
   font-size: var(--text-small);
 }

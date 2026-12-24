@@ -519,6 +519,7 @@
 .streams,
 .orch-rows,
 .health-group ul,
+.health ul,
 .plan ul,
 .pf ol,
 .pf ul,
@@ -1208,17 +1209,4 @@ body.uic-shot #inspector {
   .gate-panel .ticker div {
     animation: gp-tick 0.3s ease;
   }
-}
-
-.delegate-gate h3.caps {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: space-between;
-}
-
-.delegate-gate li {
-  display: flex;
-  gap: var(--space-2);
-  align-items: baseline;
 }

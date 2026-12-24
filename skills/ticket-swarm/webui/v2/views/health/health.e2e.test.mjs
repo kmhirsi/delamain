@@ -140,7 +140,7 @@ void test('Set up this repo drafts a prompt in a new Delamain chat, and sends no
   );
   setup.listeners.get('click')();
   assert.equal(calls.drafts.length, 1);
-  assert.match(calls.drafts[0], /npx delamain setup/u);
+  assert.match(calls.drafts[0], /npx @kmhirsi\/delamain setup/u);
   assert.match(calls.drafts[0], /Swarm agents \(claude\)/u);
   assert.deepEqual(calls.posts, []);
   assert.ok(buttonOf(el, 'Copy the command'), 'a Copy the command button');

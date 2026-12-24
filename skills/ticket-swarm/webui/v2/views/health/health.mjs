@@ -10,7 +10,7 @@ import { petSees } from '../../shell/pet-context.mjs';
 import { healthContext, healthDocsContext } from './health-context.mjs';
 import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
-const SETUP_COMMAND = 'npx delamain setup';
+const SETUP_COMMAND = 'npx @kmhirsi/delamain setup';
 const DELAMAIN = '/v2/shell/logos/delamain.svg';
 const FILE_LOGOS = '/v2/views/codebase/logos';
 
