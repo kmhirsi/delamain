@@ -82,7 +82,11 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
 }
 
 export async function designTurn({ root, spawn, cfg, provider, signal }, sessionId, input) {
-  const turn = await runTurn({ root, spawn, cfg, provider, signal }, sessionId ?? null, designMessage(input ?? {}));
+  const turn = await runTurn(
+    { root, spawn, cfg, provider, signal, role: 'designer' },
+    sessionId ?? null,
+    designMessage(input ?? {}),
+  );
   const answer = typeof turn.result?.result === 'string' ? turn.result.result : '';
   return {
     html: htmlOf(answer),

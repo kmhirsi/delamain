@@ -8,6 +8,7 @@ import { roundHistory } from '../model/webui-history.mjs';
 import { insightsOf, RANGES } from './webui-insights.mjs';
 import { KINDS, lessonOf, METRICS, ROLES, saveLessons } from './webui-lessons.mjs';
 import { claudeBin } from '../model/webui-providers.mjs';
+import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
 
 const RETRO_MODEL = claudeProvider.mapModel('tier2');
 const RETRO_MS = 10 * 60e3;
@@ -252,6 +253,16 @@ export async function runRetro({ root, home, range, spawn = nodeSpawn, now = new
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
   const { code, text } = await runClaude({ root, spawn }, promptOf(data), path.join(dir, 'retro.out'));
+  recordQuietly(root, {
+    provider: claudeProvider,
+    out: valuesOf(text.trim())
+      .map((v) => JSON.stringify(v))
+      .join('\n'),
+    role: 'retro',
+    key: 'webui',
+    model: RETRO_MODEL,
+    at: now,
+  });
   const { lessons, costUsd } = resultOf(text, code);
   const all = saveLessons({ root, home, lessons });
   const retro = { at: now.toISOString(), range, read, costUsd, count: lessons.length };

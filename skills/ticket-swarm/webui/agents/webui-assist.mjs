@@ -300,7 +300,11 @@ function unitFound(root, name) {
 export async function assist({ root, spawn = nodeSpawn, ms = TURN_MS, now }, body) {
   const { id, kind, target, message, draft } = requestOf(root, body);
   const text = assistMessage({ root, kind, target, message, draft, first: id === undefined, now });
-  const turn = await runTurn({ root, spawn, ms, provider: 'claude', tool: PROPOSE }, id ?? null, text);
+  const turn = await runTurn(
+    { root, spawn, ms, provider: 'claude', tool: PROPOSE, role: 'agent-editor' },
+    id ?? null,
+    text,
+  );
   const answer = turnText(turn);
   const proposal = turn.rounds.map((raw) => proposalOf(raw)).findLast(Boolean) ?? null;
   return {
