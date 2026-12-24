@@ -100,13 +100,22 @@ async function main(argv) {
   const { values, positionals: stories } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { root: { type: 'string' }, at: { type: 'string' }, parent: { type: 'string' } },
+    options: {
+      root: { type: 'string' },
+      at: { type: 'string' },
+      parent: { type: 'string' },
+      out: { type: 'string' },
+    },
   });
-  const { root, at, parent } = values;
+  const { root, at, parent, out: own } = values;
   const started = Date.now();
-  markRunning(root, process.pid, stories, Number(parent) || null);
+  if (!own) {
+    markRunning(root, process.pid, stories, Number(parent) || null);
+  }
   const wt = path.join(root, '.claude', 'worktrees', `journeys-${at.slice(0, 8)}`);
-  const outFile = path.join(root, '.claude', 'journeys.out');
+  const outDir = own ?? path.join(root, JOURNEYS_DIR);
+  const outFile = own ? `${own}.out` : path.join(root, '.claude', 'journeys.out');
+  mkdirSync(path.dirname(outFile), { recursive: true });
   let code = null;
   let reason = null;
   try {
@@ -116,7 +125,7 @@ async function main(argv) {
       const script = captureScript(wt, readStamp(root));
       const out = openSync(outFile, 'w');
       try {
-        const args = [script, ...stories, '--out', path.join(root, JOURNEYS_DIR)];
+        const args = [script, ...stories, '--out', outDir];
         const child = hiddenSpawn(process.execPath, args, { cwd: wt, stdio: ['ignore', out, out] });
         const timer = setTimeout(() => killTree(child), CAPTURE_MS);
         code = await new Promise((resolve) => {
@@ -127,15 +136,19 @@ async function main(argv) {
       } finally {
         closeSync(out);
       }
-      if (code !== 0) reason = `capture exited ${code ?? 'without a code'}; see .claude/journeys.out`;
+      if (code !== 0)
+        reason = `capture exited ${code ?? 'without a code'}; see ${path.relative(root, outFile).split(path.sep).join('/')}`;
     }
   } finally {
     removeWorktree(root, null, wt);
     gitOk(root, 'worktree', 'prune');
-    rmSync(runningFile(root), { force: true });
+    if (!own) {
+      rmSync(runningFile(root), { force: true });
+    }
     const end = { stories, code, ms: Date.now() - started, ...(reason ? { reason } : {}) };
-    logEvent(root, parent, `journeys.recapture end ${JSON.stringify(end)}`);
+    logEvent(root, parent, `journeys.${own ? 'branch' : 'recapture'} end ${JSON.stringify(end)}`);
   }
+  process.exitCode = code === 0 ? 0 : 1;
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inboxModel } from '../../../inbox/webui-inbox.mjs';
-import { catchUpBanner, laneInfo } from './lanes.mjs';
-import { featureGraph, wholeGraph } from './mini-graph.mjs';
+import { laneInfo } from './lanes.mjs';
+import { wholeGraph } from './mini-graph.mjs';
 
 const NOW = new Date('2026-11-20T12:00:00.000Z');
 const MINUTE = 60e3;
@@ -124,39 +124,30 @@ function landOf(graph) {
 
 const live = (over) => record(over.step, over.state, { now: Date.now(), ...over });
 
-const GRAPHS = [
-  ['Map', featureGraph],
-  ['Feature view', wholeGraph],
-];
+void test('the PR node shows the step and its age', (t) => {
+  fakeDom(t);
+  const landing = live({ step: 'ci', state: 'run', since: 4 * MINUTE + 5e3, checks: CHECKS });
+  assert.match(textOf(landOf(wholeGraph(feature(landing)))), /CI 2\/3 · 4 min/u);
+});
 
-for (const [name, graph] of GRAPHS) {
-  void test(`the PR node of the ${name} shows the step and its age`, (t) => {
-    fakeDom(t);
-    const landing = live({ step: 'ci', state: 'run', since: 4 * MINUTE + 5e3, checks: CHECKS });
-    assert.match(textOf(landOf(graph(feature(landing)))), /CI 2\/3 · 4 min/u);
-  });
+void test('the PR node has the reason of a held landing as tooltip', (t) => {
+  fakeDom(t);
+  const reason = 'the PR is not mergeable (CONFLICTING): settle its conflicts';
+  const node = landOf(wholeGraph(feature(live({ step: 'ci', state: 'held', reason }))));
+  assert.match(textOf(node), /\bheld\b/u);
+  assert.ok(
+    titles(node).some((title) => title.includes(reason)),
+    `no tooltip with the reason: ${JSON.stringify(titles(node))}`,
+  );
+});
 
-  void test(`the PR node of the ${name} has the reason of a held landing as tooltip`, (t) => {
-    fakeDom(t);
-    const reason = 'the PR is not mergeable (CONFLICTING): settle its conflicts';
-    const node = landOf(graph(feature(live({ step: 'ci', state: 'held', reason }))));
-    assert.match(textOf(node), /\bheld\b/u);
-    assert.ok(
-      titles(node).some((title) => title.includes(reason)),
-      `no tooltip with the reason: ${JSON.stringify(titles(node))}`,
-    );
-  });
-}
-
-for (const [name, graph] of GRAPHS) {
-  void test(`the PR node of the ${name} reads "tests passed" for done tests, with no age`, (t) => {
-    fakeDom(t);
-    const landing = live({ step: 'tests', state: 'done', since: 190 * MINUTE, beat: 190 * MINUTE });
-    const text = textOf(landOf(graph(feature(landing))));
-    assert.match(text, /tests passed/u);
-    assert.doesNotMatch(text, /\bmin\b/u);
-  });
-}
+void test('the PR node reads "tests passed" for done tests, with no age', (t) => {
+  fakeDom(t);
+  const landing = live({ step: 'tests', state: 'done', since: 190 * MINUTE, beat: 190 * MINUTE });
+  const text = textOf(landOf(wholeGraph(feature(landing))));
+  assert.match(text, /tests passed/u);
+  assert.doesNotMatch(text, /\bmin\b/u);
+});
 
 for (const [name, landing, text, tone] of [
   ['waiting for CI', { step: 'ci', state: 'run' }, 'waiting for CI', null],
@@ -180,7 +171,7 @@ void test('with no landing record the node and the chip are as before', (t) => {
   fakeDom(t);
   const f = feature(null);
   assert.equal(
-    textOf(landOf(featureGraph(f)))
+    textOf(landOf(wholeGraph(f)))
       .replaceAll(/\s+/gu, ' ')
       .trim(),
     'PR #9 ready for review',
@@ -208,7 +199,7 @@ void test('while a ticket is open, an old record changes neither the node nor th
   ]) {
     const without = feature(null, open);
     const withOld = feature(landing, open);
-    assert.deepEqual(dump(landOf(featureGraph(withOld))), dump(landOf(featureGraph(without))));
+    assert.deepEqual(dump(landOf(wholeGraph(withOld))), dump(landOf(wholeGraph(without))));
     assert.deepEqual(laneInfo(withOld, {}).chip, laneInfo(without, {}).chip);
   }
 });
@@ -223,81 +214,40 @@ const endState = (over) => ({
   ...over,
 });
 
-for (const [name, graph] of GRAPHS) {
-  void test(`the PR node of the ${name} shows the full suite and its time left while it runs`, (t) => {
-    fakeDom(t);
-    const f = { ...feature(null), endGates: endState({ gate: END_GATE }) };
-    const text = textOf(landOf(graph(f)));
-    assert.match(text, /full suite/u);
-    assert.match(text, /62%/u);
-    assert.match(text, /~3m( 0s)? left/u);
-  });
-
-  void test(`the PR node of the ${name} reads "full suite passed" with its time`, (t) => {
-    fakeDom(t);
-    const f = { ...feature(null), endGates: endState({ phase: 'passed', ms: 252e3 }) };
-    assert.match(textOf(landOf(graph(f))), /full suite passed · 4m 12s/u);
-  });
-
-  void test(`the PR node of the ${name} reads "full suite failed" with the tail as tooltip`, (t) => {
-    fakeDom(t);
-    const f = {
-      ...feature(null),
-      endGates: endState({ phase: 'failed', ms: 9e4, failedCmd: 'npm test', tail: 'not ok 3 - the thing' }),
-    };
-    const node = landOf(graph(f));
-    assert.match(textOf(node), /full suite failed: npm test/u);
-    assert.ok(
-      titles(node).some((title) => title.includes('not ok 3 - the thing')),
-      `no tooltip with the tail: ${JSON.stringify(titles(node))}`,
-    );
-  });
-
-  void test(`the PR node of the ${name} keeps its four land-bars with end gates`, (t) => {
-    fakeDom(t);
-    const landing = live({ step: 'tests', state: 'run' });
-    const f = { ...feature(landing), endGates: endState({ gate: END_GATE }) };
-    const bars = (n) =>
-      typeof n === 'string' ? 0 : (n.attrs.has('data-bar') ? 1 : 0) + n.children.reduce((a, c) => a + bars(c), 0);
-    assert.equal(bars(landOf(graph(f))), 4);
-  });
-}
-
-const dotsOf = (node) =>
-  typeof node === 'string' ? [] : [...(node.attrs.has('data-s') ? [node] : []), ...node.children.flatMap(dotsOf)];
-const stateOf = (dot) => [...dot.attrs.values()].join(' ');
-
-const bannerOf = (t, catchUp) => {
+void test('the PR node shows the full suite and its time left while it runs', (t) => {
   fakeDom(t);
-  return catchUpBanner(catchUp);
-};
-
-void test('a running catch-up banner has 8 dots: done ones, one running, and the step with its time', (t) => {
-  const el = bannerOf(t, {
-    phase: 'gates',
-    steps: [
-      { step: 'merging', ms: 4000 },
-      { step: 'gates', at: '2026-11-20T11:58:50.000Z' },
-    ],
-  });
-  const dots = dotsOf(el);
-  assert.equal(dots.length, 8);
-  assert.equal(dots.filter((d) => /\brun\b/u.test(stateOf(d))).length, 1);
-  assert.match(stateOf(dots[4]), /\brun\b/u);
-  assert.match(stateOf(dots[0]), /\bdone\b/u);
-  assert.match(textOf(el), /Gates/u);
-  assert.doesNotMatch(textOf(el), /catching up/u);
+  const f = { ...feature(null), endGates: endState({ gate: END_GATE }) };
+  const text = textOf(landOf(wholeGraph(f)));
+  assert.match(text, /full suite/u);
+  assert.match(text, /62%/u);
+  assert.match(text, /~3m( 0s)? left/u);
 });
 
-void test('a banner of a re-sync says the pass', (t) => {
-  const el = bannerOf(t, { phase: 'resync', pass: 2, steps: [{ step: 'gates', ms: 1000 }, { step: 'resync' }] });
-  assert.match(textOf(el), /pass 2/u);
+void test('the PR node reads "full suite passed" with its time', (t) => {
+  fakeDom(t);
+  const f = { ...feature(null), endGates: endState({ phase: 'passed', ms: 252e3 }) };
+  assert.match(textOf(landOf(wholeGraph(f))), /full suite passed · 4m 12s/u);
 });
 
-for (const phase of ['failed', 'died']) {
-  void test(`a ${phase} catch-up banner is red and names the step that failed`, (t) => {
-    const el = bannerOf(t, { phase, steps: [{ step: 'merging', ms: 1000 }, { step: 'gates' }] });
-    assert.match(JSON.stringify(dump(el)), /red|fail/u);
-    assert.match(textOf(el), /Gates/u);
-  });
-}
+void test('the PR node reads "full suite failed" with the tail as tooltip', (t) => {
+  fakeDom(t);
+  const f = {
+    ...feature(null),
+    endGates: endState({ phase: 'failed', ms: 9e4, failedCmd: 'npm test', tail: 'not ok 3 - the thing' }),
+  };
+  const node = landOf(wholeGraph(f));
+  assert.match(textOf(node), /full suite failed: npm test/u);
+  assert.ok(
+    titles(node).some((title) => title.includes('not ok 3 - the thing')),
+    `no tooltip with the tail: ${JSON.stringify(titles(node))}`,
+  );
+});
+
+void test('the PR node keeps its four land-bars with end gates', (t) => {
+  fakeDom(t);
+  const landing = live({ step: 'tests', state: 'run' });
+  const f = { ...feature(landing), endGates: endState({ gate: END_GATE }) };
+  const bars = (n) =>
+    typeof n === 'string' ? 0 : (n.attrs.has('data-bar') ? 1 : 0) + n.children.reduce((a, c) => a + bars(c), 0);
+  assert.equal(bars(landOf(wholeGraph(f))), 4);
+});

@@ -343,14 +343,8 @@ for (const pause of [true, false]) {
 }
 
 for (const [name, change] of [
-  [
-    'its PR opens',
-    (root) =>
-      editData(root, (_data, feature) => {
-        feature.parent.pr = { n: 400, url: 'https://github.com/acme/demo/pull/400', state: 'OPEN' };
-      }),
-  ],
-  ['it lands', (root) => writeLanding(root, PARENT, { step: 'merged' })],
+  ['is ready to review', (root) => writeLanding(root, PARENT, { step: 'ready', state: 'done' })],
+  ['lands', (root) => writeLanding(root, PARENT, { step: 'merged', state: 'done' })],
 ]) {
   void test(`the orchestrator ends when the parent ${name}`, { timeout: 60e3 }, async (t) => {
     const s = await serve(t, (root) => {
@@ -364,6 +358,18 @@ for (const [name, change] of [
     }, 'the record does not say ended');
   });
 }
+
+void test('an orchestrator lives on when the PR opens, to land it', { timeout: 60e3 }, async (t) => {
+  const s = await serve(t, (root) => {
+    writeOrchestrator(root, { live: true });
+    editData(root, (_data, feature) => {
+      feature.parent.pr = { n: 400, url: 'https://github.com/acme/demo/pull/400', state: 'OPEN' };
+    });
+  });
+  await modelOf(s);
+  await sleep(3000);
+  assert.deepEqual(s.killed, []);
+});
 
 void test('a parent orchestrated from a terminal has the chip and refuses Delegate', { timeout: 60e3 }, async (t) => {
   const s = await serve(t, (root) => writeRun(root, true));

@@ -26,11 +26,15 @@ Every run is also a pilot of the swarm: keep a **run log** of each problem you s
 
 6. **Open the PR** when every child is Done. From the default branch, run `swarm.mjs catchup <parent>`: it merges the default branch into `parent/<parent>`, a merger agent settles conflicts, and the repo gates run. On `critical`, fix the script and rerun it. When the merge is clean but a gate fails on the merged code (a test of the default branch broken by the parent's changes), add a child ticket that fixes it, rerun the catch-up with `--land-failed` so the parent branch holds the code to fix, run the parent again, then catch up once more. Then push `parent/<parent>`, and open a PR with the `pr` skill. Its base is always the default branch (`--base <default>`), never another `parent/<n>`, even when this parent is blocked by another one. Its body closes the parent issue.
 
-7. **Merge.** With `swarm.autoMerge` off (the default) and no `--auto`, give the user the PR link and ask them to merge it: merging is their call. With it on, or with `--auto`, run `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent>` (with `--auto`, add `--on`) in the background and act on the line it prints:
-   - `MERGED`: the commits are on the default branch and the parent is closed. Report it.
-   - `WAIT`: children are still open, or a blocking parent is not on the default branch yet. Rerun it after that one merges (its `PEER done` line, or the next watch expiry).
-   - `HELD`: CI failed or is missing, the PR has conflicts, targets another branch, or the merge failed. The PR stays open and a decision is in the Web UI. Report the reason; never merge by hand.
-   - `OFF`: the setting is off; as above.
+7. **Land it.** Do not ask the owner to look at the PR: they are pinged once, when the review is complete. Run `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent> --detach` (with `--auto`, add `--on`), then watch it with the Monitor tool running `node .claude/skills/ticket-swarm/swarm.mjs watch p<parent> --landing`, re-armed as in step 3. It catches the branch up, waits for CI and the demonstrator, and prints one line:
+   - `LANDING READY`: the review is complete and waits for the owner in the Web UI. Go to the final report.
+   - `LANDING MERGED` (with `swarm.autoMerge` on, or `--on`): the commits are on the default branch and the parent is closed. Report it.
+   - `LANDING FIX`: failed CI or gaps of the demo became child tickets. Go back to step 2 for this parent, and when they are done, land it again.
+   - `LANDING WAIT`: children are still open, or a blocking parent is not on the default branch yet. Land it again after that one merges (its `PEER done` line, or the next watch expiry).
+   - `LANDING HELD`: a decision with the reason is in the Web UI. Report the reason; never merge by hand. The owner's answer starts the landing again.
+   - `LANDING DIED`: its process is gone. Start it again with the same command; it goes on where it was.
+
+   A `Swarm watch:` message about the landing means tickets for you to run, or a review that the owner sent back: do what it says, then land again. Say nothing when you did it already.
 
 Done when every child is Done, or each remaining child is held, stopped, blocked by a stopped ticket, or waiting on the user. Stop early only on a critical failure you cannot fix in the script.
 
@@ -38,7 +42,7 @@ Done when every child is Done, or each remaining child is held, stopped, blocked
 
 The owner is away. `--auto` covers this parent and merging it:
 
-- Merge with `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent> --on`, and rerun it on `WAIT` as in step 7. `--on` changes no setting and keeps every check.
+- Land with `node .claude/skills/ticket-swarm/swarm.mjs automerge <parent> --on --detach`, and act on its end as in step 7. `--on` changes no setting and keeps every check.
 - Never stop to ask the owner. Put each question through the `ask` tool with a safe default, as in the Headless rule, and act on the answer.
 - Work on until nothing more can move.
 - At the end, report what you merged and what you left, with the reason for each.

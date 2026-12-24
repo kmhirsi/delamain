@@ -246,7 +246,7 @@ void test('a message about a target names it', async () => {
   assert.deepEqual(calls[0].body, { kind: 'unit', message: 'Drop the review.', target: 'light' });
 });
 
-void test('a unit shows its flow with marks, its changes in words and its JSON, and Keep saves the pipeline', async () => {
+void test('a unit shows its team, its changes in words and its JSON, and Keep saves the pipeline', async () => {
   const unit = { when: 'docs', remove: ['tester'], drop: ['review'], stages: { gates: { commands: ['npm run fmt'] } } };
   const calls = fakeFetch({
     'POST /agents/assist': () => ({
@@ -261,9 +261,6 @@ void test('a unit shows its flow with marks, its changes in words and its JSON, 
   });
   const { el, seen } = open('unit');
   await say(el, 'A unit for docs.');
-  const nodes = el.querySelectorAll('.flow-node');
-  const marks = Object.fromEntries(nodes.map((n) => [n.getAttribute('data-node'), n.getAttribute('data-mark')]));
-  assert.deepEqual(marks, { coder: null, merge: null, gates: 'changed', review: 'dropped', land: null });
   assert.match(
     el.querySelector('.ac-changes').textContent,
     /The agent tester is removed\..*The review stage is dropped\./u,

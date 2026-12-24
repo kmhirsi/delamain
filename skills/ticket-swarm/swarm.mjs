@@ -7,6 +7,7 @@ import { allow, ask, showPeers } from './runner/interface-decisions.mjs';
 import {
   automergeCommand,
   COMMANDS,
+  humanCommand,
   lock,
   shellJoin,
   MANUAL_COMMANDS,
@@ -25,16 +26,20 @@ const ALL_COMMANDS = {
   allow,
   automerge: automergeCommand,
   coverage: coverageCommandLine,
+  human: humanCommand,
 };
 
 const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <id>] [--[no-]backup]   swarm every ready child until none is left
   ticket <n>[,<n>...] [--base <branch>] [--provider <id>] [--[no-]backup]   swarm the named tickets only
   catchup <parent> [--from <ref>] [--model <tier>] [--effort <e>] [--note <text>] [--land-failed]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates (--land-failed: land even when a gate fails, for a ticket that fixes it)
-  automerge <parent> [--on] [--ci-timeout <min>]   with swarm.autoMerge on, or --on (this call only, no setting changed):
-                                                 merge the parent's PR into the default branch once
-                                                 every child is closed, blocking parents landed, CI green, no conflicts;
-                                                 prints OFF, WAIT, HELD (a decision in the Web UI) or MERGED
+  automerge <parent> [--on] [--detach] [--ci-timeout <min>] [--demo-timeout <min>]
+                                                 bring the parent's PR to a complete review once every child is closed and
+                                                 blocking parents landed: caught up, CI green, demo proved. With
+                                                 swarm.autoMerge on, or --on (this call only, no setting changed), merge it too.
+                                                 Failed CI and demo gaps become child tickets.
+                                                 Prints READY, MERGED, FIX (tickets to run), WAIT, HELD (a decision in the
+                                                 Web UI) or RUNS; --detach: start it on its own and print its pid
   status [<key>]                                 phase, rounds and tier of each ticket in a run
   retry <key> <n>                                [--model <tier>]  resume a stopped ticket from its kept branches (--model: restart the ladder at <tier>: tier1, tier2 or tier3; else exhausted: one more top-tier round)
   split <key> <n>                                run the optimizer on a stopped ticket (restarts a dead run)
@@ -60,8 +65,13 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
                                                  one agent in the ticket's worktree with your guidance; no squash, no close
   usage                                          plan usage per window and its reset time (claude -p /usage: no model call, no cost)
   watch <key> [--match <regex>] [--min <m>]      print new event-log lines that match (default: stops, needs, failures); exit at FINISHED or after <m> min (29)
+  watch p<parent> --landing [--min <m>]          wait for the end of the landing (automerge) and print it: LANDING READY, MERGED,
+                                                 FIX, WAIT, HELD or DIED
   demo <parent> --at pr|human:<n>                prove the milestone in two throwaway clones (.tmp-demo/) with swarm-demonstrator;
                                                  writes proof.json, and at pr comments the proof on the parent's PR
+  human <parent> <n> --approve|--back [--note <text>]
+                                                 the owner's answer to a Human ticket: approve it (it closes), or send it back
+                                                 (a new ticket with the note builds it, and blocks this one until it is done)
   gc [--dry] [--only <name>] [--json]            remove stale worktrees and ticket branches, ended demo clones and unused
                                                  shared installs (--dry: list only; --only: one worktree or branch;
                                                  --json: print the stale items)

@@ -1,6 +1,5 @@
 import { FEATURE } from '../demo.mjs';
-
-const lane = `.lane[data-n="${FEATURE}"]`;
+import { BOX, OPEN, boxOf } from '../marks.mjs';
 
 export default {
   id: 'keys',
@@ -14,14 +13,39 @@ export default {
   steps: [
     {
       id: 'map',
-      action: 'The owner is on the Map',
+      action: 'The owner is on Execution',
       caption: 'No key acts while the owner types in a field. Everywhere else, the keys below work.',
       anchors: { command: '#command kbd', nav: 'nav.activity' },
       notes: [
         { on: 'command', text: 'Ctrl K opens the command box.' },
         {
           on: 'nav',
-          text: 'g then m, a, n or h goes to the Map, Agents, Insights or Health. g i is the Inbox, g p is Plan.',
+          text: 'g then m, a, n or h goes to Execution, Agents, Insights or Health. g i is the Inbox, g p is Plan.',
+        },
+      ],
+    },
+    {
+      id: 'features',
+      action: 'presses Down',
+      go: ({ keys }) => keys('ArrowDown'),
+      settle: '.ex-link:focus',
+      clip: true,
+      caption: 'Up and Down move between the features.',
+      anchors: { focus: '.ex-link:focus' },
+      notes: [{ on: 'focus', text: 'The feature in focus.' }],
+    },
+    {
+      id: 'zoom',
+      action: 'presses Enter',
+      go: ({ keys }) => keys('Enter'),
+      settle: OPEN,
+      clip: true,
+      caption: 'Enter zooms in on the tickets of the feature.',
+      anchors: { graph: '.ex-canvas' },
+      notes: [
+        {
+          on: 'graph',
+          text: 'Here 0 puts the tickets back in place, R retries the ticket in focus and Space pauses the run.',
         },
       ],
     },
@@ -29,29 +53,23 @@ export default {
       id: 'arrows',
       action: 'presses Right twice',
       go: ({ keys }) => keys('ArrowRight', 'ArrowRight'),
+      settle: `${OPEN} .ex-card:focus`,
       clip: true,
-      caption: 'The arrows move the focus along the edges of the graph.',
-      anchors: { focus: `${lane} .mini:focus`, lane },
+      caption: 'The arrows move the focus along the lines between the tickets.',
+      anchors: { focus: `${OPEN} .ex-card:focus` },
       notes: [
         { on: 'focus', text: 'The ticket in focus. Left and Right follow what blocks what; Up and Down change row.' },
-        { on: 'lane', text: 'Past the last ticket of a lane, Down goes to the next feature.' },
       ],
     },
     {
       id: 'enter',
       action: 'presses Enter',
       go: ({ keys }) => keys('Enter'),
-      settle: '#inspector:not([hidden]) .insp-head',
+      settle: `${BOX} h2`,
       clip: true,
-      caption: 'Enter opens the ticket in its feature, with the inspector.',
-      anchors: { inspector: '#inspector', graph: '.graph' },
-      notes: [
-        { on: 'inspector', text: 'Esc closes it.' },
-        {
-          on: 'graph',
-          text: 'On a graph, 0 fits it to the view, R retries the ticket in focus and Space pauses the run.',
-        },
-      ],
+      caption: 'Enter opens the box of the ticket, beside the tickets.',
+      anchors: { box: BOX },
+      notes: [{ on: 'box', text: 'Esc closes it. Esc again goes back to every feature.' }],
     },
     {
       id: 'inbox',
@@ -96,11 +114,11 @@ export default {
       id: 'ticket',
       action: 'presses Enter',
       go: ({ keys }) => keys('Enter'),
-      settle: '#inspector:not([hidden]) .insp-head',
+      settle: `${boxOf(14)} h2`,
       clip: true,
       caption: 'From Insights to the ticket in two keys.',
-      anchors: { inspector: '#inspector .insp-head' },
-      notes: [{ on: 'inspector', text: 'Ticket #14, open in its feature.' }],
+      anchors: { box: `${BOX} h2` },
+      notes: [{ on: 'box', text: `Ticket #14, open in feature #${FEATURE}.` }],
     },
     {
       id: 'panel',

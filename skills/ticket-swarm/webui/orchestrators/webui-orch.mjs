@@ -22,7 +22,14 @@ import { parentCost } from './webui-orch-cost.mjs';
 import { feedOptimizer, feedQuestions, feedRecords, optimizerSwitch } from './webui-orch-feed.mjs';
 import { spendLedger } from './webui-orch-spend.mjs';
 import { hiddenSpawn, hostedSpawn } from '../../runner/interface-processes.mjs';
-import { bringBackMessage, endLanded, terminalParents } from './webui-orch-life.mjs';
+import {
+  bringBackMessage,
+  endLanded,
+  sendBack,
+  sendBackMessage,
+  tellLandings,
+  terminalParents,
+} from './webui-orch-life.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { setDefaultProvider } from './webui-orch-default.mjs';
 import { chatOf, sessionList, terminalOf } from '../model/webui-transcripts.mjs';
@@ -200,6 +207,16 @@ function actions({ root, store, procs, readCfg }) {
       const given = imagesArg(images);
       return procs.send(parent, textArg(text, given.length > 0), given);
     },
+    'send-back': (parent, { text }) => {
+      const words = textArg(text);
+      return sendBack(root, parent, (n) => {
+        if (store.get(n)?.sessionId || procs.live(store.get(n))) {
+          procs.send(n, sendBackMessage(n, words));
+        } else {
+          ACTIONS.start(n, { note: sendBackMessage(n, words) });
+        }
+      });
+    },
     interrupt: (parent) => procs.interrupt(parent),
     mode: (parent, { mode }) => procs.setMode(parent, mode),
     stop: (parent, { pause }) => {
@@ -290,6 +307,7 @@ export function orchestrators({
     drain: (boards = []) => {
       settle();
       endLanded({ root, store, procs, boards });
+      tellLandings({ root, store, procs });
       follow();
       procs.drain();
       deliverAnswers(root, {

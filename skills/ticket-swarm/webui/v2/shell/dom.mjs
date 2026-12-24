@@ -18,6 +18,9 @@ export const menuOf = ({ kind, title, name = null }, label, ...rows) =>
     h('div', {}, ...rows),
   );
 
+export const rowOf = (props, mark, words, end, ...more) =>
+  h('li', props, mark, h('span', { class: 'cut' }, words), h('small', {}, end), ...more);
+
 export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 

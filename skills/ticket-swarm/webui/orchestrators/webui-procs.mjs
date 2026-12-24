@@ -228,7 +228,7 @@ function resume(ctx, record, text, images = []) {
     const argv = ctx.argv.resume(record.sessionId, text, provider);
     pid = launch(ctx, { parent: record.parent, provider, argv, stream, mode });
   }
-  ctx.store.put({ ...record, provider, pid, mode, stopped: false, newSession: false });
+  ctx.store.put({ ...record, provider, pid, mode, stopped: false, ended: false, newSession: false });
 }
 
 function newStream(dir, parent, startedAt) {

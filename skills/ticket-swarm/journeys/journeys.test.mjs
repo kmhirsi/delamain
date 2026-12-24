@@ -9,7 +9,7 @@ import { validateProof } from '../runner/interface-files.mjs';
 import { cardOf, contextOf, stories } from './capture.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
 import { COVERAGE } from './coverage.mjs';
-import { FEATURE, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
+import { FEATURE, LOOK, SCENES, SESSION, scene, writeRepo, writeScene } from './demo.mjs';
 import { CATEGORIES } from './places.mjs';
 import { FRAME_MS, thin } from './reel.mjs';
 import { codeOf } from './watch.mjs';
@@ -36,11 +36,13 @@ test('thin of an empty reel is empty', () => {
   assert.deepEqual(thin([]), []);
 });
 
-test('a scene with the feature on the board has it under its number, with three tickets, or seven in the long lane', () => {
+const CHILDREN = { busy: 7, turn: 4 };
+
+test('a scene with the feature on the board has it under its number, with its tickets', () => {
   for (const name of SCENES.slice(SCENES.indexOf('planned'))) {
     const { data } = scene(name);
     assert.equal(data.boards[FEATURE].parent.n, FEATURE, name);
-    assert.equal(data.boards[FEATURE].children.length, name === 'busy' ? 7 : 3, name);
+    assert.equal(data.boards[FEATURE].children.length, CHILDREN[name] ?? 3, name);
     assert.equal(data.features[0], data.boards[FEATURE], name);
     assert.deepEqual(new Set(data.features), new Set(Object.values(data.boards)), name);
   }
@@ -158,6 +160,48 @@ test('the pr scene has a valid proof with a picture of each side', () => {
   assert.deepEqual(validateProof(proof), []);
   for (const file of proof.scenarios.flatMap((s) => s.before.files.concat(s.after.files))) {
     assert.equal(swarm[path.join(dir, file)].subarray(1, 4).toString(), 'PNG', file);
+  }
+});
+
+test('a ticket for a person waits with a valid demo of its own in the turn scene', () => {
+  const { data, swarm } = scene('turn');
+  const { children } = data.boards[FEATURE];
+  assert.equal(children.find((c) => c.n === LOOK.n).planned, 'Human');
+  const proof = JSON.parse(swarm[path.join('proofs', `p${FEATURE}`, `human-${LOOK.n}-1`, 'proof.json')]);
+  assert.deepEqual(validateProof(proof), []);
+});
+
+const landingOf = (name) => JSON.parse(scene(name).swarm[`p${FEATURE}-landing.json`]);
+
+test('the landing scene waits for CI and the demo; the ready one has both, and the screens', () => {
+  const lands = landingOf('landing');
+  assert.equal(lands.step, 'ci');
+  assert.equal(lands.demo.state, 'run');
+  assert.ok(lands.checks.some((check) => check.bucket === 'pending'));
+  const ready = landingOf('ready');
+  assert.equal(ready.step, 'ready');
+  assert.equal(ready.demo.verdict, 'PASS');
+  assert.ok(ready.checks.every((check) => check.bucket === 'pass'));
+  const { swarm, walks } = scene('ready');
+  const map = JSON.parse(swarm[path.join('captures', `p${FEATURE}`, 'map.json')]);
+  for (const { places } of Object.values(map.maps)) {
+    for (const { shot } of places.filter((place) => !place.absent)) {
+      assert.ok(swarm[path.join('captures', `p${FEATURE}`, shot)], shot);
+      assert.ok(walks[shot], shot);
+    }
+  }
+});
+
+test('the ready scene has the branch of the feature, with what it changes', () => {
+  const home = mkdtempSync(path.join(tmpdir(), 'journeys-test-'));
+  try {
+    const root = writeRepo(home);
+    const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+    writeScene(root, 'ready');
+    assert.equal(git('diff', '--name-only', 'main', `parent/${FEATURE}`), 'notes/src/settings.js');
+    assert.equal(git('branch', '--show-current'), 'main');
+  } finally {
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 });
 
@@ -279,20 +323,6 @@ test('a step is done another way on a target, or says why the target has none of
   const keys = { id: 'enter', on: { 'web-mobile': { none: 'A phone has no keyboard.' } } };
   assert.equal(stepFor(keys, 'web-mobile').none, 'A phone has no keyboard.');
   assert.equal(stepFor(keys, 'web-pc').none, undefined);
-});
-
-test('on Mobile web the lanes story settles on the lane head and taps the lane title, never the folded node', async () => {
-  const story = (await stories()).find((one) => one.id === 'lanes');
-  assert.ok(story, 'the lanes story exists');
-  for (const step of story.steps) {
-    const phone = stepFor(step, 'web-mobile');
-    for (const key of ['trigger', 'settle']) {
-      assert.ok(!String(phone[key] ?? '').includes('.mini.fold'), `lanes/${step.id}: ${key} names the folded node`);
-    }
-  }
-  const fold = story.steps.find((one) => one.id === 'fold');
-  assert.ok(fold, 'the lanes story has a fold step');
-  assert.ok(String(stepFor(fold, 'web-mobile').trigger).includes('.lane-title'), 'fold taps the lane title');
 });
 
 test('each story names a way or a reason only for a target of the app', async () => {

@@ -1,4 +1,4 @@
-import { EFFORTS, TIERS, STOPPED } from '../../../../runner/interface-ladder.mjs';
+import { EFFORTS, TIERS } from '../../../../runner/interface-ladder.mjs';
 import { h } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 
@@ -14,52 +14,6 @@ export const providerModels = (model) =>
   DEFAULT_MODELS;
 
 export const presetTier = (models) => models.find((m) => m.preset)?.tier ?? 'tier3';
-
-function button(text, { disabled = false, title = null, click } = {}) {
-  const el = h('button', { type: 'button', 'data-act': text, disabled, title }, text);
-  if (click) {
-    el.addEventListener('click', click);
-  }
-  return el;
-}
-
-function retryControl(ticket, act, models) {
-  if (!STOPPED.has(ticket.phase)) {
-    return button('Retry', { disabled: true, title: 'Only a stopped ticket can retry' });
-  }
-  const { n } = ticket;
-  const menu = h('details', { class: 'menu', 'data-align': 'start' }, h('summary', { 'data-act': 'Retry' }, 'Retry'));
-  const item = (text, args) => {
-    const click = () => {
-      menu.open = false;
-      act('retry', args);
-    };
-    return button(text, { click });
-  };
-  const onModel = models.map(({ tier, label }) => item(`Retry on ${label}`, { n, model: tier }));
-  menu.append(h('div', {}, item('Retry now', { n }), ...onModel));
-  return menu;
-}
-
-function testJobsControl(ticket, cpus, act) {
-  const current = ticket.testJobs ?? null;
-  const label = `Test files at once: ${current ?? 'Default'}`;
-  const menu = h(
-    'details',
-    { class: 'menu', 'data-align': 'start' },
-    h('summary', { 'data-act': 'Test files at once' }, label),
-  );
-  const item = (text, value) =>
-    button(text, {
-      click: () => {
-        menu.open = false;
-        act('testJobs', { n: ticket.n, jobs: value });
-      },
-    });
-  const counts = Array.from({ length: Math.max(1, cpus) }, (_, i) => item(String(i + 1), i + 1));
-  menu.append(h('div', {}, item('Default (run-wide value)', 'default'), ...counts));
-  return menu;
-}
 
 export function ask(title, body, { label = null, submit, disabled = false, also = null }) {
   const cancel = h('button', { type: 'button' }, label ? 'Cancel' : 'Close');
@@ -92,7 +46,7 @@ function choose(label, values, first = null) {
   return h('select', { 'aria-label': label }, first ? h('option', { value: '' }, first) : null, ...options);
 }
 
-function debugDialog(n, act, models) {
+export function debugDialog(n, act, models) {
   const role = choose('Role', ROLES);
   const model = choose(
     'Model',
@@ -115,39 +69,12 @@ function debugDialog(n, act, models) {
   ask(`Debug #${n}`, [fields, field('Prompt', prompt)], { label: 'Next', submit });
 }
 
-function debugControl(ticket, run, act, models) {
-  const busy = run?.live && ['running', 'resume'].includes(ticket.phase);
-  const ended = ['done', 'closed'].includes(ticket.phase);
-  const disabled = !ticket.run || busy || ended;
-  return button('Debug…', { disabled, click: () => debugDialog(ticket.n, act, models) });
-}
-
-function splitControl(ticket, act) {
-  if (!STOPPED.has(ticket.phase) || !ticket.run) {
-    return button('Ask for a split', { disabled: true, title: 'Only a stopped ticket can be split' });
-  }
-  return button('Ask for a split', { click: () => act('split', { n: ticket.n }) });
-}
-
-function holdControl(ticket, decisions, act) {
-  const mine = (decisions ?? []).find(
-    (d) => d.key === ticket.run && d.ticket === ticket.n && d.options.some((o) => o.label === 'Hold'),
-  );
-  const click = () => act('answer', { id: mine.id, label: 'Hold' });
-  return button('Hold', { disabled: !mine, title: mine ? null : 'No stop of this ticket offers Hold', click });
-}
-
-export function ticketActions(ticket, { model, post }) {
-  const run = model.runs?.find((r) => r.key === ticket.run);
-  const models = providerModels(run?.provider ? { provider: run.provider } : model);
-  const act = (action, args) => post('/action', { key: ticket.run, action, args });
-  return h(
-    'div',
-    { class: 'insp-actions' },
-    retryControl(ticket, act, models),
-    debugControl(ticket, run, act, models),
-    splitControl(ticket, act),
-    holdControl(ticket, model.decisions, act),
-    testJobsControl(ticket, run?.tests?.cpus ?? model.run?.tests?.cpus ?? 1, act),
-  );
+export function jobsDialog(ticket, cpus, act) {
+  const counts = Array.from({ length: Math.max(1, cpus) }, (_, i) => String(i + 1));
+  const pick = choose('Test files at once', counts, 'The same as the run');
+  pick.value = String(ticket.testJobs ?? '');
+  ask('Test files at once', [field(`For #${ticket.n}`, pick)], {
+    label: 'Set',
+    submit: () => act('testJobs', { n: ticket.n, jobs: Number(pick.value) || 'default' }),
+  });
 }

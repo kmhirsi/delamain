@@ -1,8 +1,10 @@
 import { FEATURE } from '../demo.mjs';
+import { BOX, HEAD, boxOf, card, fold } from '../marks.mjs';
 
-const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
-const insp = '#inspector';
 const dialog = 'dialog.ask[open]';
+const place = `${fold('changes')} p.links a`;
+const more = `${BOX} summary[title="More"]`;
+const debug = `${BOX} button:has-text("Debug with one agent")`;
 const pick = async ({ page, tap }, n) => {
   await tap(`${dialog} select >> nth=${n}`);
   await page.locator(`${dialog} select`).nth(n).selectOption({ index: 1 });
@@ -13,35 +15,35 @@ export default {
   order: 44,
   category: 'run',
   story: 'Set up one agent on a ticket',
-  about: 'The Debug dialog of a stopped ticket: its role, its model and its effort. Then the cards of the graph.',
+  about: 'Where a ticket changes the code, then the Debug dialog of a stopped ticket: its role, model and effort.',
   scene: 'running',
   start: `feature/${FEATURE}`,
   steps: [
     {
       id: 'places',
-      action: 'clicks the ticket at work',
-      trigger: node(14),
-      lands: insp,
-      go: ({ tap }) => tap(node(14)),
-      settle: `${insp} .insp-places a`,
+      action: 'clicks the ticket at work and opens Changes',
+      trigger: card(14),
+      lands: '.ex-box',
+      go: async ({ tap }) => {
+        await tap(card(14));
+        await tap(`${fold('changes')} > summary`);
+      },
+      settle: place,
       clip: true,
-      caption: 'The inspector lists the places of the ticket: each is a part and an area of the repo.',
-      anchors: { places: `${insp} .insp-places` },
+      caption: 'Changes lists the places of the ticket: each is a part and an area of the repo.',
+      anchors: { places: `${fold('changes')} p.links` },
       notes: [
-        {
-          on: 'places',
-          text: 'The part and the area that the ticket changes. A click opens that area in the Codebase.',
-        },
+        { on: 'places', text: 'The part and the area that the ticket changes. A click opens it in the Codebase.' },
       ],
     },
     {
       id: 'to-code',
       action: 'clicks the first place of the ticket',
-      trigger: `${insp} .insp-places a`,
-      go: ({ tap }) => tap(`${insp} .insp-places a`),
+      trigger: place,
+      go: ({ tap }) => tap(place),
       settle: '.cb-look',
       clip: true,
-      caption: 'The link leaves the Feature view: the Codebase opens on the area of the ticket.',
+      caption: 'The Codebase opens on the area of the ticket.',
       anchors: { pick: '.kit-pick' },
       notes: [{ on: 'pick', text: 'The area the ticket changes. The menu goes to any other part.' }],
     },
@@ -52,30 +54,33 @@ export default {
         await open(`feature/${FEATURE}`);
         await scene('stopped');
       },
-      settle: `${node(15)}[data-state="stopped"]`,
+      settle: `${card(15)}[data-look="stopped"]`,
       clip: true,
       caption: 'The run ended: #15 stopped, so the owner may run one agent on it.',
-      anchors: { ticket: node(15), graph: '.graph' },
+      anchors: { ticket: card(15) },
       notes: [{ on: 'ticket', text: 'Red: the runner stopped this ticket.' }],
     },
     {
       id: 'open',
-      action: 'clicks the ticket that stopped',
-      trigger: node(15),
-      lands: insp,
-      go: ({ tap }) => tap(node(15)),
-      settle: `${insp} .ticket[data-n="15"] [data-act="Debug…"]`,
+      action: 'clicks the ticket that stopped and opens its More menu',
+      trigger: card(15),
+      lands: '.ex-box',
+      go: async ({ tap }) => {
+        await tap(card(15));
+        await tap(`${boxOf(15)} summary[title="More"]`);
+      },
+      settle: debug,
       clip: true,
-      caption: 'The inspector of #15 has Debug among its actions.',
-      anchors: { debug: `${insp} [data-act="Debug…"]`, actions: `${insp} .insp-actions` },
+      caption: 'More has what the owner seldom needs.',
+      anchors: { debug, menu: more },
       notes: [{ on: 'debug', text: 'Runs one agent on the ticket, with a prompt of the owner.' }],
     },
     {
       id: 'debug',
       action: 'presses Debug, then picks a role, a model and an effort',
-      trigger: `${insp} [data-act="Debug…"]`,
+      trigger: debug,
       go: async (hands) => {
-        await hands.tap(`${insp} [data-act="Debug…"]`);
+        await hands.tap(debug);
         await hands.page.locator(dialog).waitFor();
         await pick(hands, 0);
         await pick(hands, 1);
@@ -94,7 +99,7 @@ export default {
     },
     {
       id: 'cancel',
-      action: 'presses Next, cancels the confirmation and closes the inspector',
+      action: 'presses Next, cancels the confirmation and closes the box',
       trigger: `${dialog} button:has-text("Cancel")`,
       go: async ({ page, tap, keys }) => {
         await tap(`${dialog} button[type="submit"]`);
@@ -103,31 +108,9 @@ export default {
         await keys('Escape');
       },
       clip: true,
-      caption: 'Cancel runs no agent. Esc closes the inspector, and the graph is whole again.',
-      anchors: { graph: '.graph' },
-      notes: [{ on: 'graph', text: 'The cards of the graph are the tickets of the feature.' }],
-    },
-    {
-      id: 'cards',
-      place: { id: 'zoom', name: 'Zoomed graph', in: 'feature' },
-      action: 'zooms out with Ctrl and the wheel, and taps the small cards',
-      go: async ({ page, tap, keys }) => {
-        await page.mouse.move(640, 420);
-        await page.keyboard.down('Control');
-        await page.mouse.wheel(0, 400);
-        await page.keyboard.up('Control');
-        await page.locator('.canvas .mini').first().waitFor();
-        await tap('.canvas .mini[data-n="14"]');
-        await keys('Escape');
-        await tap('.canvas .mini[data-n="13"]');
-        await keys('Escape');
-      },
-      clip: true,
-      caption: 'Below 70% each ticket is a small card; a tap on it opens the same inspector.',
-      anchors: { mini: '.canvas .mini[data-n="13"]' },
-      notes: [
-        { on: 'mini', text: 'The number, the title and the state of the ticket. The key 0 fits the graph again.' },
-      ],
+      caption: 'Cancel runs no agent. Esc closes the box.',
+      anchors: { head: HEAD },
+      notes: [{ on: 'head', text: 'The feature, with every ticket in view again.' }],
     },
   ],
 };

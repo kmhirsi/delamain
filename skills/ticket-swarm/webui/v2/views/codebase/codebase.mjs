@@ -42,6 +42,7 @@ import {
 import { outlineOf } from './codebase-outline.mjs';
 import { drawPanel, panelOf } from './codebase-panel.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
+import { branchSeen, routeNow } from './codebase-seat.mjs';
 import { storyItems } from './codebase-stories.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
 import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
@@ -51,7 +52,7 @@ import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { architectureContext } from './codebase-context.mjs';
-import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
+import { branchQuery } from '../../shell/branch-menu.mjs';
 
 const STEP = 1.25;
 const WHEEL = 0.0015;
@@ -79,7 +80,7 @@ if (globalThis.document) {
 }
 
 globalThis.addEventListener?.('hashchange', () => {
-  if (parseHash(location.hash).view !== 'codebase') {
+  if (routeNow().view !== 'codebase') {
     view.camera = null;
     read.error = null;
   }
@@ -107,7 +108,7 @@ async function load(viewed, asked, redraw) {
 
 function readFor(model, redraw) {
   const head = model.webui?.head;
-  const viewed = viewedBranch(head);
+  const viewed = branchSeen(head);
   const sha = viewed.checkedOut ? (head?.work ?? viewed.sha) : viewed.sha;
   const asked = askedOf(viewed.query, sha);
   const snapshot = read.snapshot && askedOf(read.snapshot.branch ?? null, read.snapshot.sha);
@@ -117,6 +118,10 @@ function readFor(model, redraw) {
   const measured = at !== null && at !== read.measured;
   if (!read.pending && (none || moved || measured)) {
     read.measured = at;
+    if (read.snapshot && (read.snapshot.branch ?? null) !== viewed.query) {
+      Object.assign(read, { snapshot: null, world: null });
+      view.camera = null;
+    }
     void load(viewed, asked, redraw);
   }
 }
@@ -268,7 +273,7 @@ function listen(canvas, { move, zoom, click }) {
 }
 
 function closePanel() {
-  const route = parseHash(location.hash);
+  const route = routeNow();
   location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
@@ -386,7 +391,7 @@ function findingRow(finding) {
     list.draw();
     list.hold(!open && showsItself(finding) ? finding : null);
     if (!open && finding.at && !showsItself(finding)) {
-      location.hash = hashOf(finding.at, { ...parseHash(location.hash).query, ...NO_PANEL });
+      location.hash = hashOf(finding.at, { ...routeNow().query, ...NO_PANEL });
     }
   });
   row.addEventListener('pointerenter', () => list.point(finding));
@@ -714,7 +719,7 @@ function stage(base, laid, changed, draft = null) {
       trace(tagged);
       return;
     }
-    const route = parseHash(location.hash);
+    const route = routeNow();
     if (!stories && insideOf(world.user, worldPoint(point))) {
       goWith({ ...NO_PANEL, lens: 'stories' }, null);
       return;
@@ -813,7 +818,7 @@ function stage(base, laid, changed, draft = null) {
   let records = null;
   const sync = (latest) => {
     records = latest ?? records;
-    const route = parseHash(location.hash);
+    const route = routeNow();
     if (route.view !== 'codebase') {
       return;
     }
@@ -944,7 +949,14 @@ function stage(base, laid, changed, draft = null) {
   };
 }
 
-const routeOf = (href) => (href.startsWith('?') ? `#codebase${href}` : href);
+function routeOf(href) {
+  const own = href.startsWith('?') ? `#codebase${href}` : href;
+  if (!routeNow().feature) {
+    return own;
+  }
+  const { arg, query } = parseHash(own);
+  return hashOf(placeOf(arg), query);
+}
 
 function outlineList(nodes) {
   return h(

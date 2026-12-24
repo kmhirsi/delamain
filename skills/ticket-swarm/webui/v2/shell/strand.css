@@ -1,0 +1,235 @@
+.st {
+  position: relative;
+  flex: none;
+}
+
+.st-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.st-seat,
+.st-open {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.st-seat {
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  margin: calc(-1 * var(--r)) 0 0 calc(-1 * var(--r));
+  border-radius: 50%;
+}
+
+.st-seat:is([data-state='todo'], [data-ghost='true']) {
+  color: var(--faint);
+}
+
+.st-seat > :is(canvas, .st-dot, .st-ghost) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: opacity 0.4s;
+}
+
+.st-seat[data-state='todo'] > canvas {
+  opacity: 0.32;
+}
+
+.st-seat[data-state='rest'] > canvas {
+  opacity: 0.62;
+}
+
+.st-seat[data-state='done'] > canvas {
+  opacity: 0.85;
+}
+
+button.st-seat::before {
+  position: absolute;
+  inset: calc(var(--r) * -0.08);
+  border-radius: 50%;
+  content: '';
+}
+
+button.st-seat:is([data-on], :focus-visible)::before {
+  box-shadow: 0 0 0 var(--space-half) var(--blue);
+}
+
+button.st-seat:focus-visible {
+  outline-color: transparent;
+}
+
+button.st-seat:hover::before {
+  background: color-mix(in srgb, var(--grey) 14%, transparent);
+}
+
+.st-dot,
+.st-ghost {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--faint);
+}
+
+.st-dot svg {
+  width: 56%;
+  height: 56%;
+  stroke-width: 2;
+}
+
+.st-seat[data-state='done'] .st-dot {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.st-seat[data-state='now'] .st-dot {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.st-seat[data-failed='true'] .st-dot {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.st-ghost {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.st-ghost svg,
+.st-open svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+button.st-seat:hover .st-ghost,
+.st-open:hover {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.st-open {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  translate: -50% -50%;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.st-words {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  transform: translateX(-50%);
+  font-size: var(--text-label);
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.st-words b {
+  font-weight: 600;
+}
+
+.st-words small {
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
+.st-seat[data-failed='true'] .st-words b {
+  color: var(--red);
+}
+
+.st[data-size='l'] .st-words {
+  padding-bottom: var(--space-half);
+  font-size: var(--text-small);
+  line-height: 1.6;
+}
+
+.st[data-size='l']:is([data-level='0'], [data-level='1']) .st-words b {
+  font-size: var(--text-section);
+}
+
+.st[data-size='l'] .st-words small {
+  font-size: var(--text-small);
+}
+
+.st-tokens {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.st-tokens i {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--blue) 18%, transparent);
+  color: var(--blue);
+  font: 500 var(--text-label) / 1.65 var(--mono);
+}
+
+.st-back {
+  --c: var(--red);
+
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: var(--c);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.st-back[data-tone='amber'] {
+  --c: var(--amber);
+}
+
+.st[data-size='m'] .st-back {
+  font-size: var(--text-label);
+}
+
+.st-off {
+  position: absolute;
+  bottom: -0.25rem;
+  left: calc(100% - 0.625rem);
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.st-off:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.st-off svg {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-seat > * {
+    transition: none;
+  }
+}

@@ -5,10 +5,10 @@ import { hashOf, placeOf } from './codebase-focus.mjs';
 import { filesOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
 import { legendOf } from './codebase-legend.mjs';
 import { MARKS } from './codebase-marks.mjs';
+import { routeNow } from './codebase-seat.mjs';
 import { switchRow } from '../feature/delegate.mjs';
 import { foldEl, kitRow, segOf } from '../../shell/canvas-kit.mjs';
 import { h, icon, menuOf, s } from '../../shell/dom.mjs';
-import { parseHash } from '../../shell/router.mjs';
 
 const FOUND = 8;
 const LENSES = [
@@ -21,9 +21,7 @@ const LENSES = [
 
 export const NO_PANEL = { file: null, panel: null, out: null, data: null };
 
-const route = () => parseHash(location.hash);
-
-export const hashWith = (change, place = placeOf(route().arg)) => hashOf(place, { ...route().query, ...change });
+export const hashWith = (change, place = placeOf(routeNow().arg)) => hashOf(place, { ...routeNow().query, ...change });
 
 export function goWith(change, place) {
   location.hash = hashWith(change, place);
@@ -154,7 +152,7 @@ function storyRows({ snapshot, story, hover, close }, query) {
   return [...Map.groupBy(kept, (one) => one.surface ?? 'Everywhere')].map(([surface, stories]) => {
     const rows = stories.map((one) => {
       const bad = !one.clear || !one.hasPath;
-      const el = linkTo(hashOf(null, { ...route().query, ...NO_PANEL, lens: 'stories', story: one.id }), one.name, {
+      const el = linkTo(hashOf(null, { ...routeNow().query, ...NO_PANEL, lens: 'stories', story: one.id }), one.name, {
         on: one.id === story,
         count: one.steps.length,
         flag: bad,
@@ -170,7 +168,7 @@ function storyRows({ snapshot, story, hover, close }, query) {
   });
 }
 
-const to = (target) => hashOf(target, { ...route().query, ...NO_PANEL });
+const to = (target) => hashOf(target, { ...routeNow().query, ...NO_PANEL });
 
 function partRows({ snapshot, place, lens, close }, query) {
   const all = query.trim() !== '';
@@ -309,7 +307,7 @@ export function makeHead() {
   const drawList = () => {
     const { lens, place, story } = seen.now;
     const whole = linkTo(
-      hashOf(null, { ...route().query, ...NO_PANEL, story: null }),
+      hashOf(null, { ...routeNow().query, ...NO_PANEL, story: null }),
       lens === 'stories' ? 'Every story' : 'Whole repo',
       {
         on: !place && !story,

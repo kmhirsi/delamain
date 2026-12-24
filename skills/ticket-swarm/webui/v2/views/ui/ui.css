@@ -997,20 +997,6 @@ details.ui-menu > div {
   list-style: none;
 }
 
-.ui-stamp {
-  position: static;
-  visibility: visible;
-  transform: none;
-}
-
-.ui-hive {
-  position: static;
-  flex: 1 1 100%;
-  max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-}
-
 .ui-markdown {
   max-width: 32rem;
 }

@@ -105,7 +105,7 @@ export const resolve = (name, context, next) =>
   /agent-(?:editor|canvas)\\.mjs$/u.test(name) ? STUB : next(name, context);`;
 register(`data:text/javascript,${encodeURIComponent(hooks)}`);
 
-const { render } = await import('./agents.mjs');
+const { render, stepOut } = await import('./agents.mjs');
 
 const tierEntries = (labels) =>
   ['tier1', 'tier2', 'tier3'].map((tier, i) => ({ tier, model: `${labels[i].toLowerCase()}-id`, label: labels[i] }));
@@ -185,6 +185,7 @@ async function draw(model, page = { el: new FakeEl('main'), aside: new FakeEl('a
   return page;
 }
 
+const boxOf = (el) => el.querySelector('.ag-box');
 const find = (el, wanted) => el.all().find((c) => wanted(c));
 const byAttr = (el, name, value) => find(el, (c) => c.getAttribute(name) === value);
 const button = (el, text) => find(el, (c) => c.tagName === 'BUTTON' && c.textContent.trim() === text);
@@ -200,7 +201,7 @@ const badgesOf = (el) =>
 
 const thrice = (list) => list.flatMap((item) => [item, item, item]);
 
-void test('the head has the hive mark with the agents at work and the free slots', async () => {
+void test('the head says who is at work and how many slots are free', async () => {
   const hive = {
     agents: [
       { role: 'coder', model: 'tier2' },
@@ -209,20 +210,69 @@ void test('the head has the hive mark with the agents at work and the free slots
     free: [{ key: 'p1' }],
   };
   const { el } = await draw(pageModel(CLAUDE, { hive, status: { agents: 2, free: 1 } }));
-  const mark = el.querySelector('.hive-mark');
-  assert.equal(mark.getAttribute('aria-label'), '2 agents at work, 1 free slot');
-  assert.equal(mark.querySelectorAll('.lit').length, 1, 'one cell is lit: the coder');
-  assert.equal(mark.querySelectorAll('.pip').length, 2);
-  assert.equal(mark.querySelectorAll('.free').length, 1);
-  assert.match(el.querySelector('.ag-head').textContent, /2 at work · 1 free slot/u);
+  assert.match(el.querySelector('.ag-head').textContent, /2 at work.*1 free slot(?!s)/u);
+  assert.equal(el.querySelector('.ex-state').getAttribute('data-live'), 'true');
   assert.match(rowText(el, 'coder'), /2 at work/u);
 });
 
-void test('with no agent at work, no cell is lit and the count is not in progress', async () => {
+void test('with no agent at work the head is quiet', async () => {
   const { el } = await draw(pageModel());
-  assert.equal(el.querySelectorAll('.lit').length, 0);
-  assert.equal(el.querySelectorAll('.ag-at-work .c-blue').length, 0);
-  assert.equal(el.querySelectorAll('.ag-at-work .state-mark').length, 1);
+  assert.match(el.querySelector('.ex-state').textContent, /Nobody at work/u);
+  assert.equal(el.querySelector('.ex-state').getAttribute('data-live'), 'false');
+});
+
+void test('the roles that are not in the team are on call, and a click opens one', async () => {
+  const { el } = await draw(pageModel());
+  const call = el.querySelector('.ag-call');
+  assert.match(call.textContent, /On callOptimizerOrchestrator$/u);
+  byAttr(el, 'data-item', 'call-optimizer').click();
+  assert.equal(boxOf(el).hidden, false);
+  assert.equal(byAttr(el, 'data-item', 'call-optimizer').getAttribute('aria-pressed'), 'true');
+  byAttr(el, 'data-item', 'call-optimizer').click();
+  assert.equal(boxOf(el).hidden, true);
+});
+
+void test('the small ladder names the Provider and its backup, and opens the ladder of the sheet', async () => {
+  const { el } = await draw(pageModel(CLAUDE, { defaultBackup: 'antigravity' }));
+  const mini = el.querySelector('.ag-mini');
+  assert.match(mini.title, /Runs on Claude Code, and on Antigravity after a usage limit/u);
+  const sheet = el.querySelector('.ag-sheet');
+  assert.equal(sheet.hidden, true);
+  mini.click();
+  assert.equal(sheet.hidden, false);
+  assert.equal(el.querySelector('.ag-ladder-slot').hidden, false);
+  assert.equal(el.querySelector('.ag-units-slot').hidden, true);
+  byAttr(el, 'data-item', 'sheet-units').click();
+  assert.equal(el.querySelector('.ag-units-slot').hidden, false);
+  assert.equal(stepOut(), true, 'Escape closes the sheet');
+  assert.equal(sheet.hidden, true);
+  assert.equal(stepOut(), false, 'then nothing is left to close');
+});
+
+void test('Edit team shows what a unit changes, and Escape leaves it with the draft kept', async () => {
+  const page = await draw(pageModel());
+  button(page.el, 'light').click();
+  assert.equal(page.el.querySelector('.ag-changes').hidden, true);
+  button(page.el, 'Edit team').click();
+  assert.match(page.el.querySelector('.ag-changes').textContent, /removed agent tester.*Restore tester/u);
+  assert.match(page.el.querySelector('.pipe-status').textContent, /Press \+ to add/u);
+  assert.equal(button(page.el, 'Edit team'), undefined);
+  assert.ok(button(page.el, 'Done'));
+  assert.equal(stepOut(), true);
+  assert.ok(button(page.el, 'Edit team'));
+  button(page.el, 'Default').click();
+});
+
+void test('the box of an agent at work links to its tickets', async () => {
+  const features = [{ n: 40, tickets: [{ n: 44, title: 'Draw the notices' }] }];
+  const hive = { agents: [{ role: 'coder', model: 'tier2', key: 'p40', ticket: 44 }], free: [] };
+  const page = await draw(pageModel(CLAUDE, { hive, features }));
+  byAttr(page.el, 'data-agent', 'coder').click();
+  const { work, close } = lastOf(page, 'editor').ctx;
+  assert.equal(work.hidden, false);
+  assert.equal(work.querySelector('a').getAttribute('href'), '#feature/40?sel=44');
+  assert.match(work.textContent, /Draw the noticesTier 2/u);
+  close();
 });
 
 void test('the ladder names each tier by its number, whatever the Provider, beside the model of the Provider', async () => {
@@ -279,13 +329,13 @@ void test('a click on a row opens the inspector of that agent on the pipeline dr
   assert.equal(editor, 'coder');
   assert.equal(ctx.tab, 'limits');
   assert.deepEqual(ctx.draft.agents, PIPELINE.agents);
-  assert.equal(page.aside.hidden, false);
+  assert.equal(boxOf(page.el).hidden, false);
   assert.ok(byAttr(page.el, 'data-agent', 'coder').classList.contains('on'));
   ctx.onTab('context');
   assert.equal(lastOf(page, 'editor').ctx.tab, 'context');
   lastOf(page, 'editor').ctx.close();
-  assert.equal(page.aside.hidden, true);
-  assert.equal(page.aside.children.length, 0);
+  assert.equal(boxOf(page.el).hidden, true);
+  assert.equal(boxOf(page.el).children.length, 0);
 });
 
 void test('a change in the inspector shows in the row and in the save bar', async () => {

@@ -127,103 +127,12 @@
     min-width: 0;
   }
 
-  .map-head {
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-  }
-
   .seg > button {
     padding: 0 var(--space-2);
   }
 
   .legend {
     display: none;
-  }
-
-  .trunk {
-    margin: var(--space-3) var(--space-3) var(--space-4) var(--space-5);
-    padding-left: var(--space-4);
-  }
-
-  .trunk-head {
-    margin-left: calc(-1 * var(--space-6) - var(--space-1));
-  }
-
-  .lane {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-2);
-  }
-
-  .lane::before {
-    left: calc(-1 * var(--space-4) - var(--space-half));
-    width: 1rem;
-    height: 1.5rem;
-  }
-
-  .lane-head {
-    width: auto;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .lane > .graph {
-    display: none;
-  }
-
-  .lane-go {
-    align-items: flex-start;
-    margin-left: 0;
-  }
-
-  .lane-go:empty {
-    display: none;
-  }
-
-  .lane .loose {
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
-  .commit {
-    display: flex;
-    flex-wrap: wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .hive {
-    flex-wrap: wrap;
-    white-space: normal;
-  }
-
-  .feature-head {
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-  }
-
-  .feature-head h1 {
-    flex-basis: 100%;
-    min-width: 0;
-  }
-
-  #inspector > :is(.ticket, .orch) {
-    display: flex;
-    flex-direction: column;
-  }
-
-  #inspector > :is(.ticket, .orch) > * {
-    flex-shrink: 0;
-  }
-
-  #inspector > :is(.ticket, .orch) > .tabs {
-    position: sticky;
-    z-index: 1;
-    top: 0;
-    order: -1;
-    overflow-x: auto;
-    white-space: nowrap;
-    background: var(--panel);
   }
 }
 

@@ -308,7 +308,7 @@ const END_TO_END = [
   'webui/model/webui-ticket',
   'webui/server/webui-proofs',
   'webui/server/webui-v2-orch-chat',
-  'webui/v2/views/inspector/inspector',
+  'webui/v2/views/execution/ticket-box',
 ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`);
 
 END_TO_END.push(
@@ -361,12 +361,10 @@ END_TO_END.push(
   'skills/ticket-swarm/webui/server/webui-v2-review.e2e.test.mjs',
   'skills/ticket-swarm/webui/server/webui.e2e.test.mjs',
   'skills/ticket-swarm/webui/server/windows-hide.e2e.test.mjs',
-  'skills/ticket-swarm/webui/v2/shell/hive-optimizer.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/codebase/codebase-layout.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/feature/delegate.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/health/health-ci-state.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/health/health.e2e.test.mjs',
-  'skills/ticket-swarm/webui/v2/views/inspector/flow.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/map/lanes-orch-life.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/ui/ui.e2e.test.mjs',
 );

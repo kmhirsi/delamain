@@ -1,6 +1,7 @@
 import { SESSION } from '../demo.mjs';
 
 const QUICK = { id: 'quick', name: 'Write one ticket', in: 'plan' };
+const LOOSE = '.ex-row[data-n="0"]';
 const saved = `a[href="#plan/${SESSION}"]`;
 
 export default {
@@ -67,21 +68,20 @@ export default {
     },
     {
       id: 'created',
-      place: { id: 'map', name: 'Map', kind: 'view' },
-      action: 'creates it, and opens the Map',
+      place: { id: 'map', name: 'Execution', kind: 'view' },
+      action: 'creates it, and opens Execution',
       trigger: '[data-item="quick"]',
       go: async ({ press, scene, open }) => {
         await press('[data-item="quick"]');
         await scene('loose');
         await open('map');
       },
-      settle: '.lane[data-kind="loose"]',
+      settle: LOOSE,
       clip: true,
-      caption: 'The Map: a ticket of no feature waits under Loose tickets.',
-      anchors: { lane: '.lane[data-kind="loose"] .lane-head', ticket: '.lane[data-kind="loose"] .mini[data-n="17"]' },
+      caption: 'Execution: the tickets of no feature share one line.',
+      anchors: { row: LOOSE },
       notes: [
-        { on: 'lane', text: 'Tickets with no parent feature. They branch from main.' },
-        { on: 'ticket', text: 'The quick ticket, ready for an agent.' },
+        { on: 'row', text: 'Tickets with no parent feature. They branch from main. The quick ticket is one of them.' },
       ],
     },
     {

@@ -691,6 +691,8 @@ details[open] > summary > .ck-chev {
   color: var(--text);
 }
 
+.ex-list,
+.ex-steps,
 .ck-hits,
 .ck-todo {
   display: grid;
@@ -1767,10 +1769,17 @@ details[open] > summary > .ck-chev {
   margin: auto;
 }
 
-.ck-empty-top {
+.ck-empty-top,
+.ag-acts {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+.ck-empty h3 {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: 1.3;
 }
 
 .ck-empty h3 span {

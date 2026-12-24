@@ -385,6 +385,7 @@ export function snapshot(root, now, opts = {}) {
     orchestrators,
     pidAlive,
     read,
+    cfg,
   });
   const parents = parentsModel({ root, runs: found, features: tracked.features, pidAlive, now: now.getTime(), read });
   const lists = found

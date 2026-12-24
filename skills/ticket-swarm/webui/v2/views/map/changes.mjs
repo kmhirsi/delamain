@@ -1,4 +1,3 @@
-import { answerText } from '../inspector/optimizer-row.mjs';
 import { isDone, ticketState } from './lanes.mjs';
 import { phaseOf } from '../feature/node.mjs';
 import { pipelineOf } from '../../../agents/webui-stages.mjs';
@@ -85,94 +84,12 @@ export function diffModel(prev, next) {
   return [...ticketChanges(prev, next), ...runChanges(prev, next), ...landings(prev, next)];
 }
 
-const FLIGHT = 600;
-const STAMP = 4000;
-const HIGHLIGHT = 1000;
-const BATCH = 3;
-const WINDOW = 5000;
-const NARROW = 900;
-
-function orchestratorActions(model) {
-  return (model.hive?.orchestrators ?? []).flatMap(({ parent, actions = [] }) =>
-    actions.map((a) => ({ ...a, id: `o${parent}:${a.id}`, from: 'orchestrator', parent })),
-  );
-}
-
-function optimizerActions(model) {
-  return (model.features ?? []).flatMap((f) =>
-    f.tickets.flatMap((ticket) =>
-      (ticket.optimizer ?? []).map((row) => ({
-        id: `opt:${row.id}`,
-        from: 'optimizer',
-        parent: f.n,
-        ticket: ticket.n,
-        text: answerText(row),
-        read: row.answer === 'keep' || !row.applied,
-      })),
-    ),
-  );
-}
-
-export function newActions(prev, next) {
-  if (!prev || !next || prev.webui?.ready === false) {
-    return [];
-  }
-  const seen = new Set([...orchestratorActions(prev), ...optimizerActions(prev)].map((a) => a.id));
-  const parents = new Set((prev.hive?.orchestrators ?? []).map((o) => o.parent));
-  const tickets = ticketsOf(prev);
-  return [
-    ...orchestratorActions(next).filter((a) => parents.has(a.parent)),
-    ...optimizerActions(next).filter((a) => tickets.has(a.ticket)),
-  ].filter((a) => !seen.has(a.id));
-}
-
-const timeOf = (t, now) => {
-  const ms = typeof t === 'number' ? t : Date.parse(t);
-  return Number.isFinite(ms) ? ms : now;
-};
-
-function batches(changes) {
-  const found = [];
-  let i = 0;
-  while (i < changes.length) {
-    const end = changes[i].t + WINDOW;
-    const within = changes.slice(i).filter((a) => a.t <= end);
-    const group = within.length > BATCH ? within : [changes[i]];
-    found.push(group);
-    i += group.length;
-  }
-  return found;
-}
-
-const stampOf = ({ ticket, from, text = '' }, start, row) => ({ ticket, from, text, start, duration: STAMP, row });
-
-function stampsOf(group, landing, row) {
-  const latest = new Map(group.map((a) => [a.ticket, a]));
-  return Array.from(latest.values(), (a) => stampOf(a, Math.max(a.t, landing), row));
-}
-
-export function flightPlan(actions, { now = Date.now(), reducedMotion = false, width = Infinity } = {}) {
-  const row = width < NARROW;
-  const timed = (actions ?? []).map((a) => Object.assign({}, a, { t: timeOf(a.t, now) })).toSorted((a, b) => a.t - b.t);
-  const plan = { flights: [], stamps: [], highlights: [], tags: [] };
-  plan.tags = timed.filter((a) => a.read).map((a) => stampOf(a, a.t, row));
-  let free = -Infinity;
-  for (const group of batches(timed.filter((a) => !a.read))) {
-    let landing = -Infinity;
-    if (!reducedMotion && !row) {
-      const [{ ticket, from, parent, t }] = group;
-      const start = Math.max(t, free);
-      landing = start + FLIGHT;
-      free = landing;
-      const tickets = [...new Set(group.map((a) => a.ticket))];
-      plan.flights.push({ ticket, tickets, from, parent, start, duration: FLIGHT });
-    }
-    const stamps = stampsOf(group, landing, row);
-    plan.stamps.push(...stamps);
-    if (reducedMotion) {
-      plan.highlights.push(...stamps.map(({ ticket, start }) => ({ ticket, start, duration: HIGHLIGHT })));
-    }
-  }
-  const running = ({ start, duration }) => start + duration > now;
-  return Object.fromEntries(Object.entries(plan).map(([name, list]) => [name, list.filter(running)]));
+export function passedWords(changes, model) {
+  const tickets = [...(model.features ?? []).flatMap((f) => f.tickets), ...(model.loose ?? [])];
+  return changes
+    .filter(({ type }) => type === 'pass')
+    .map(({ ticket }) => {
+      const { title, costUsd = 0 } = tickets.find((t) => t.n === ticket) ?? {};
+      return `#${ticket} ${title ?? ''} passed for $${costUsd.toFixed(2)}`;
+    });
 }

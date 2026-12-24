@@ -1,40 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
 import { getProvider } from '../../../providers/index.mjs';
-import { snapshot } from '../../model/webui-model.mjs';
 import { providerInfo } from '../../model/webui-providers.mjs';
-import { providerTag, providerTags } from './provider-mark.mjs';
+import { providerTag } from './provider-mark.mjs';
 import { providerPicker } from '../views/feature/provider-pick.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { providerModels } from '../views/inspector/ticket-actions.mjs';
 
 const TIERS = ['haiku', 'sonnet', 'opus'];
-
-function write(file, value) {
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(value));
-}
-
-function tempDir(t) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'provider-show-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
-  return dir;
-}
-
-function makeRepo(t, { provider = 'claude', swarm = {}, runs }) {
-  const root = tempDir(t);
-  write(path.join(root, 'docs', 'agents', 'board.json'), { repo: 'acme/demo', swarm: { provider, ...swarm } });
-  for (const [key, saved] of Object.entries(runs)) {
-    const state = { base: `parent/${key.slice(1)}`, tickets: {}, ...(saved && { provider: saved }) };
-    write(path.join(root, '.claude', 'swarm', `${key}.json`), state);
-  }
-  return root;
-}
-
-const look = (root, key) => snapshot(root, new Date(), { key });
 
 const choices = (name) => TIERS.map((tier) => ({ tier, model: `${name}-${tier}`, label: `${name} ${tier}` }));
 
@@ -97,16 +70,6 @@ void test('the tag of a Claude Code session shows its mode without the warning',
   assert.match(seen(tag), /Claude Code/u);
   assert.match(seen(tag), /\bauto\b/iu);
   assert.doesNotMatch(told(tag), /turbo|every action is approved|deny list/iu);
-});
-
-void test('the run badges of a Feature show each Provider with its mode', (t) => {
-  fakeDom(t);
-  const root = makeRepo(t, { runs: { p100: 'antigravity', p200: 'claude' } });
-  const tags = providerTags(look(root).runs);
-  assert.equal(tags.length, 2);
-  const turbo = tags.map(seen).filter((text) => /\bturbo\b/iu.test(text));
-  assert.equal(turbo.length, 1);
-  assert.match(turbo[0], /Antigravity/u);
 });
 
 void test('the picker shows why Antigravity is unavailable and the command that repairs it', (t) => {

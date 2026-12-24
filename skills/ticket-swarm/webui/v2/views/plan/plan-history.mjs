@@ -1,4 +1,4 @@
-import { h } from '../../shell/dom.mjs';
+import { h, rowOf } from '../../shell/dom.mjs';
 import { latestOf } from './plan-mockups.mjs';
 import { glyph, mark, partName, partsOf } from './plan-rail.mjs';
 import { seg } from './plan-stages.mjs';
@@ -480,12 +480,11 @@ function versionRow(session, fx, m, v, shownV) {
 }
 
 function foldedRow(fx, m, take) {
-  return h(
-    'li',
+  return rowOf(
     { class: 'ph-folded', 'data-take': take.id },
     takeBadge(take.id, 'fold'),
-    h('span', {}, takeName(take)),
-    h('small', {}, plural(take.versions.length, 'version')),
+    takeName(take),
+    plural(take.versions.length, 'version'),
     button(
       `unfold:${m.screen}:${take.id}`,
       () => fx.foldTake?.(m.screen, take.id, false),

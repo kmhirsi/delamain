@@ -4,6 +4,7 @@ import { getIssue, sync } from '../../../update-gh-board/board.mjs';
 import { readJson } from '../files.mjs';
 import { gc } from '../worktrees/gc.mjs';
 import { realDeps, runDemo } from '../demo/demo.mjs';
+import { onProof, settle } from '../demo/demo-gaps.mjs';
 import { demonstratorOn } from '../demo/demo-setting.mjs';
 import { RESUMABLE, tierKey } from '../ladder/ladder.mjs';
 import { git } from '../run-files/proc.mjs';
@@ -90,6 +91,7 @@ export class Swarm extends SwarmTicket {
         if (c.state !== 'OPEN') {
           continue;
         }
+        demos.add(this.demoAnswer(parent, c.number));
         const issue = getIssue(this.cfg, c.number);
         if (demoDue(this.state, issue, { on, head, siblings })) {
           this.state.demos = { ...this.state.demos, [issue.n]: head };
@@ -102,9 +104,25 @@ export class Swarm extends SwarmTicket {
     }
   }
 
+  async demoAnswer(parent, n) {
+    const startDemo = () => {
+      this.state.demos = { ...this.state.demos, [n]: null };
+      this.save();
+    };
+    try {
+      await settle(parent, `human-${n}`, { cfg: this.cfg, startDemo, log: (line) => this.emit(line) });
+    } catch (error) {
+      this.emit(`DEMO answer of p${parent} human-${n} not applied: ${error.message}`);
+    }
+  }
+
   async demoJob(parent, n) {
     try {
-      await runDemo({ cfg: this.cfg, parent, milestone: `human:${n}` }, await realDeps(this.cfg, parent));
+      const deps = await realDeps(this.cfg, parent);
+      const proof = await runDemo({ cfg: this.cfg, parent, milestone: `human:${n}` }, deps);
+      if (proof) {
+        await onProof(proof, { cfg: this.cfg, log: (line) => this.emit(line) });
+      }
     } catch (error) {
       this.emit(`DEMO error p${parent} human-${n}: ${error.message}`);
     }

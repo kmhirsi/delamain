@@ -1003,10 +1003,10 @@ void test('Delegate after the publish posts one start of the published parent', 
   assert.deepEqual(errors, []);
 });
 
-void test('"Open the Map" goes to the Map', OPTIONS, async (t) => {
+void test('"Open Execution" goes to the Map', OPTIONS, async (t) => {
   const { page, publish, starts, errors } = await board(t);
   await publish();
-  await page.locator('#view').getByRole('link', { name: 'Open the Map' }).click();
+  await page.locator('#view').getByRole('link', { name: 'Open Execution' }).click();
   await eventually(() => new URL(page.url()).hash === '#map', 'the Map');
   assert.deepEqual(starts(), []);
   assert.deepEqual(errors, []);
@@ -1219,26 +1219,26 @@ async function todoBrief(t, body) {
   t.after(() => server.close());
   await server.loaded?.();
   const { page, errors } = await visit(t, server.url.replace(/\/$/u, ''), '#feature/312?sel=316');
-  const inspector = page.locator('#inspector');
-  await inspector.getByRole('tab', { name: 'Brief' }).click();
-  await inspector.getByText('brief-marker').first().waitFor();
-  return { inspector, issue, errors };
+  const box = page.locator('.ex-box');
+  await box.locator('[data-part="brief"] summary').first().click();
+  await box.getByText('brief-marker').first().waitFor();
+  return { box, issue, errors };
 }
 
 const unitLines = (body) => body.split(/\r?\n/u).filter((l) => /^unit:/iu.test(l));
 
-void test('picking ui in the Brief tab saves "Unit: ui" in the issue text', OPTIONS, async (t) => {
-  const { inspector, issue, errors } = await todoBrief(t, TODO_TEXT);
-  await pickUnit(inspector, 'ui');
+void test('picking ui in the Brief of a ticket saves "Unit: ui" in the issue text', OPTIONS, async (t) => {
+  const { box, issue, errors } = await todoBrief(t, TODO_TEXT);
+  await pickUnit(box, 'ui');
   await eventually(() => unitLines(issue.body).length > 0, 'the issue has a Unit: line');
   assert.deepEqual(unitLines(issue.body), ['Unit: ui']);
   assert.ok(issue.body.includes('brief-marker') && issue.body.includes('seam-marker'), issue.body);
   assert.deepEqual(errors, []);
 });
 
-void test('picking Default in the Brief tab removes the "Unit:" line', OPTIONS, async (t) => {
-  const { inspector, issue, errors } = await todoBrief(t, `${TODO_TEXT}\n\nUnit: ui`);
-  await pickUnit(inspector, 'Default');
+void test('picking Default in the Brief of a ticket removes the "Unit:" line', OPTIONS, async (t) => {
+  const { box, issue, errors } = await todoBrief(t, `${TODO_TEXT}\n\nUnit: ui`);
+  await pickUnit(box, 'Default');
   await eventually(() => unitLines(issue.body).length === 0, 'the Unit: line is gone');
   assert.ok(issue.body.includes('brief-marker') && issue.body.includes('seam-marker'), issue.body);
   assert.deepEqual(errors, []);

@@ -10,18 +10,6 @@ export const KEPT = [
     why: 'The context bar has one part per kind of context, each its own colour; `.progress` has one fill.',
   },
   {
-    selector: '.pflow .loop',
-    file: 'views/agents/pipeline.css',
-    view: 'Agents · pipeline',
-    why: 'The name of a loop sits on the line of the loop, in its tone, where the layout of the flow puts it.',
-  },
-  {
-    selector: '.pflow .pland',
-    file: 'views/agents/pipeline.css',
-    view: 'Agents · pipeline',
-    why: 'The landing at the end of the pipeline is a node of the flow, placed by its layout, not a chip.',
-  },
-  {
     selector: '.pu-tag',
     file: 'views/plan/plan-frame.css',
     view: 'Plan · swipe of two mockups',

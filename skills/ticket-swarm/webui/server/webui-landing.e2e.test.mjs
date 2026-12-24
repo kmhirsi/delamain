@@ -65,6 +65,16 @@ for (const [name, rec, expected] of [
     record('merged', 'done', { beat: 60 * MINUTE }),
     { bars: ['done', 'done', 'done', 'done'], label: 'merged', tone: 'done', chip: null },
   ],
+  [
+    'ready',
+    record('ready', 'done', { beat: 60 * MINUTE }),
+    { bars: ['done', 'done', 'done', 'wait'], label: 'ready for you', tone: 'done', chip: null },
+  ],
+  [
+    'CI with findings',
+    { ...record('ci', 'fixing'), fixes: [61, 62] },
+    { bars: ['done', 'done', 'run', 'wait'], label: 'fixing #61 #62', tone: 'run', chip: 'fixing' },
+  ],
 ]) {
   void test(`the step ${name} gives its bars, line, tone and chip`, () => {
     assert.deepEqual(landingView(rec, NOW), expected);
@@ -226,11 +236,46 @@ const feature = (landing, over = {}) => ({
 
 const inboxOf = (f) => inboxModel({ features: { features: [f], loose: [] }, now: NOW });
 
-void test('with no landing record the Inbox shows "PR ready"', () => {
-  assert.deepEqual(
-    inboxOf(feature(null)).map((i) => i.kind),
-    ['pr'],
-  );
+const orchestrated = (f, state) =>
+  inboxModel({ features: { features: [f], loose: [] }, now: NOW, orchestrators: [{ parent: 7, state }] });
+
+const ready = (head) => feature({ ...record('ready', 'done'), head });
+
+const kinds = (items) => items.map((i) => i.kind);
+
+void test('only a complete review shows "Ready to review", with an id of its own for each head', () => {
+  const [item, ...more] = inboxOf(ready('aaaa1111aaaa'));
+  assert.deepEqual([item.kind, more], ['pr', []]);
+  assert.deepEqual(item.answers[0].action, { page: 'feature/7?lens=demo' });
+  assert.notEqual(item.id, inboxOf(ready('bbbb2222bbbb'))[0].id);
+});
+
+void test('an open PR that nothing lands offers to prepare its review, not a review', () => {
+  for (const landing of [null, record('tests', 'done')]) {
+    const [item, ...more] = inboxOf(feature(landing));
+    assert.deepEqual([item.kind, more], ['land', []]);
+    assert.deepEqual(item.answers[0], {
+      letter: 'A',
+      label: 'Prepare the review',
+      action: { key: 'p7', action: 'land', args: {} },
+    });
+  }
+});
+
+void test('an open PR asks nothing while its orchestrator works, or while its demo runs', () => {
+  assert.deepEqual(orchestrated(feature(null), 'live'), []);
+  assert.deepEqual(orchestrated(feature(null), 'idle'), []);
+  assert.deepEqual(kinds(orchestrated(feature(null), 'ended')), ['land']);
+  const proofs = { 7: { pr: [{ running: true }] } };
+  assert.deepEqual(inboxModel({ features: { features: [feature(null)], loose: [] }, now: NOW, proofs }), []);
+});
+
+void test('a landing that died offers to go on, one that is held or fixes its findings asks nothing', () => {
+  const died = record('ci', 'run', { beat: 3 * MINUTE });
+  assert.equal(inboxOf(feature(died))[0].answers[0].label, 'Go on');
+  assert.deepEqual(orchestrated(feature(died), 'live'), []);
+  assert.deepEqual(inboxOf(feature(record('ci', 'held', { reason: 'no CI checks' }))), []);
+  assert.deepEqual(inboxOf(feature(record('ci', 'fixing'))), []);
 });
 
 for (const [step, state] of [

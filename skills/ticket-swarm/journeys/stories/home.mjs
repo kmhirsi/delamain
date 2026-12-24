@@ -9,6 +9,8 @@ const PHONE = {
   },
 };
 
+const folder = '#repo-menu .repo-folder:has-text("notes")';
+
 export default {
   id: 'home',
   order: 0,
@@ -98,8 +100,8 @@ export default {
     {
       id: 'new-chat',
       action: 'presses New chat',
-      trigger: '.pet-new',
-      go: ({ tap }) => tap('.pet-new'),
+      trigger: 'main button[aria-label="New chat"]',
+      go: ({ tap }) => tap('main button[aria-label="New chat"]'),
       caption: 'New chat forgets the talk and starts again.',
     },
     {
@@ -114,10 +116,10 @@ export default {
       id: 'rail',
       action: 'presses Execution in the activity bar',
       trigger: '.activity a[href="#map"]',
-      lands: '.lane',
+      lands: '.ex-row',
       go: ({ tap }) => tap('.activity a[href="#map"]'),
-      settle: '.lane',
-      caption: 'The activity bar opens every view. The Map shows the feature that runs.',
+      settle: '.ex-row',
+      caption: 'The activity bar opens every view. Execution shows the feature that runs.',
     },
     {
       id: 'home-back',
@@ -152,10 +154,10 @@ export default {
       id: 'repos-browse',
       place: MENU,
       action: 'opens a folder to see the folders in it',
-      trigger: '#repo-menu .repo-folder',
+      trigger: folder,
       go: async ({ page, tap }) => {
-        await page.locator('#repo-menu .repo-folder').first().waitFor();
-        await tap('#repo-menu .repo-folder');
+        await page.locator(folder).first().waitFor();
+        await tap(folder);
       },
       settle: '#repo-menu .repo-crumb[aria-current="location"][title$="notes"]',
       caption: 'Each part of the path is a button; each folder opens into its own folders.',

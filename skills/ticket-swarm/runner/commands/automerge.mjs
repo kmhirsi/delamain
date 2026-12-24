@@ -4,20 +4,24 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { configPath, done, getIssue } from '../../../update-gh-board/board.mjs';
 import { createRequest } from '../pause/decisions.mjs';
-import { acceptedHead, readState } from '../demo/demo-gaps.mjs';
-import { demonstratorOn } from '../demo/demo-setting.mjs';
+import { applyAnswer, onProof, settle } from '../demo/demo-gaps.mjs';
 import { demoDir, demoRunning } from '../demo/demo.mjs';
-import { readJson } from '../files.mjs';
+import { processAlive, readJson } from '../files.mjs';
+import { fixCi } from '../merge/ci-fix.mjs';
 import { hiddenSpawn } from '../run-files/hidden.mjs';
 import { keepBeat, readLanding, writeLanding } from '../merge/landing.mjs';
+import { captureBranch, dropShots } from '../merge/branch-shots.mjs';
 import { recaptureAfterLanding } from '../merge/recapture.mjs';
+import { POLL_MS, settleReview, waitForChecks, waitForProof } from '../merge/pr-review.mjs';
+import { launch } from './restart.mjs';
 import { opt } from './options.mjs';
 import { latestProof } from '../demo/proof.mjs';
 import { git, gitOk } from '../run-files/proc.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
 const DECISION_MIN = 7 * 24 * 60;
-const POLL_MS = 30e3;
+const AGAIN = 'Try again';
+const LEAVE = 'Leave it';
 
 export const autoMergeOn = (cfg) => cfg?.swarm?.autoMerge === true;
 
@@ -71,13 +75,19 @@ function raise(cfg, parent, text) {
     key: `p${parent}`,
     ticket: parent,
     text,
-    options: ['OK'],
+    options: [AGAIN, LEAVE],
+    landing: [AGAIN],
     timeoutMin: DECISION_MIN,
   });
 }
 
+function prDemo(cfg, parent) {
+  const marker = readJson(path.join(demoDir(cfg.root, parent, 'pr'), 'demo.json'));
+  return demoRunning(marker) ? marker : null;
+}
+
 function startPrDemo(cfg, parent) {
-  if (demoRunning(readJson(path.join(demoDir(cfg.root, parent, 'pr'), 'demo.json')))) {
+  if (prDemo(cfg, parent)) {
     return 'runs';
   }
   const swarm = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
@@ -91,6 +101,18 @@ function startPrDemo(cfg, parent) {
   return child.pid ? 'started' : 'failed';
 }
 
+async function settleAnswer(cfg, parent, label) {
+  let again = false;
+  const startDemo = () => {
+    again = true;
+  };
+  const at = { parent, milestone: 'pr' };
+  const children = await (label
+    ? applyAnswer(label, at, { cfg, startDemo })
+    : settle(parent, 'pr', { cfg, startDemo }));
+  return { children, again };
+}
+
 export const AUTO_MERGE_DEPS = {
   git,
   gitOk,
@@ -100,37 +122,18 @@ export const AUTO_MERGE_DEPS = {
   catchUp: runCatchUp,
   raise,
   latestProof,
+  demoRuns: prDemo,
   startDemo: startPrDemo,
+  onProof: (proof, cfg) => onProof(proof, { cfg }),
+  settle: settleAnswer,
+  fixCi,
   recapture: recaptureAfterLanding,
+  capture: captureBranch,
+  dropShots,
   sleep: (ms) => sleep(ms),
   now: () => Date.now(),
   log: (line) => console.log(line),
 };
-
-export async function proofGate({ cfg, parent, head }, d) {
-  if (!demonstratorOn(cfg)) {
-    return 'go';
-  }
-  const root = cfg.root;
-  if (acceptedHead(readState(root, parent), parent, 'pr') === head) {
-    return 'go';
-  }
-  const proof = d.latestProof(root, parent, 'pr', { head });
-  if (!proof) {
-    d.log(`#${parent} automerge: no proof of ${head.slice(0, 8)} yet`);
-    if ((await d.startDemo(cfg, parent)) === 'failed') {
-      d.log(`#${parent} automerge: the demo of ${head.slice(0, 8)} did not start`);
-    }
-    return 'wait';
-  }
-  if (proof.verdict === 'PASS') {
-    return 'go';
-  }
-  const reason = `the proof of ${head.slice(0, 8)} reads ${proof.verdict}, not PASS`;
-  writeLanding(root, parent, { step: 'proof', state: 'held', reason, checks: [] });
-  await d.raise(cfg, parent, `Auto merge of #${parent} stopped: ${reason}.`);
-  return 'held';
-}
 
 function originDefault(d, root) {
   try {
@@ -165,36 +168,6 @@ function blockerLanded(d, root, blocker, main) {
     return d.gitOk(root, 'merge-base', '--is-ancestor', ref, `refs/remotes/origin/${main}`);
   }
   return blocker.state === 'CLOSED';
-}
-
-async function waitForChecks(d, cfg, n, { timeoutMs, graceMs, seen }) {
-  const start = d.now();
-  for await (const _ of loopWhile()) {
-    const r = d.gh(['pr', 'checks', String(n), '--repo', cfg.repo, '--json', 'name,state,bucket']);
-    let checks = [];
-    try {
-      checks = JSON.parse(r.out || '[]') ?? [];
-    } catch {
-      checks = [];
-    }
-    seen(checks.map(({ name, bucket }) => ({ name, bucket })));
-    const elapsed = d.now() - start;
-    if (checks.length > 0) {
-      const failed = checks.filter((c) => c.bucket === 'fail' || c.bucket === 'cancel');
-      if (failed.length > 0) {
-        return { ci: 'failed', names: failed.map((c) => c.name) };
-      }
-      if (checks.every((c) => c.bucket === 'pass' || c.bucket === 'skipping')) {
-        return { ci: 'green' };
-      }
-    } else if (elapsed >= graceMs) {
-      return { ci: 'missing' };
-    }
-    if (elapsed >= timeoutMs) {
-      return { ci: 'timeout' };
-    }
-    await d.sleep(POLL_MS);
-  }
 }
 
 async function waitForHead(d, cfg, n, sha, { timeoutMs }) {
@@ -241,29 +214,46 @@ function catchUpParent(d, { cfg, parent, head, main, pr }) {
   return { sha: d.git(root, 'rev-parse', local) };
 }
 
-export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciGraceMin = 5, on = false } = {}) {
+const FRESH_MS = 60e3;
+
+function landsElsewhere(root, parent) {
+  const landing = readLanding(root, parent);
+  return (
+    landing?.state === 'run' &&
+    Boolean(landing.pid) &&
+    landing.pid !== process.pid &&
+    Date.now() - Date.parse(landing.beat) < FRESH_MS &&
+    processAlive(landing.pid)
+  );
+}
+
+export async function autoMerge(cfg, parent, deps = {}, options = {}) {
+  const { ciTimeoutMin = 60, ciGraceMin = 5, demoTimeoutMin = 150, on = false, answer = null } = options;
   const d = { ...AUTO_MERGE_DEPS, ...deps };
-  if (on !== true && !autoMergeOn(cfg)) {
-    return { result: 'off', reason: 'swarm.autoMerge is off: the PR stays for the owner' };
-  }
   const root = cfg.root;
+  if (landsElsewhere(root, parent)) {
+    return { result: 'runs', reason: `a landing of #${parent} runs already` };
+  }
+  writeLanding(root, parent, { waiting: null });
   const head = `parent/${parent}`;
   const at = { step: 'ci', checks: [] };
-  const hold = (reason, pr) => {
+  const hold = async (reason, { pr, asked = false } = {}) => {
     const step = at.step === 'catchup' && readLanding(root, parent)?.step === 'tests' ? 'tests' : at.step;
     writeLanding(root, parent, { step, state: 'held', reason, checks: at.checks });
-    d.raise(
-      cfg,
-      parent,
-      `Auto merge of #${parent} stopped: ${reason}.${pr?.url ? ` The PR stays open: ${pr.url}` : ''}`,
-    );
+    if (!asked) {
+      const link = pr?.url ? ` The PR stays open: ${pr.url}` : '';
+      await d.raise(cfg, parent, `The landing of #${parent} stopped: ${reason}.${link}`);
+    }
     return { result: 'held', reason };
   };
   const wait = (reason) => {
-    if (readLanding(root, parent)?.state === 'run') {
-      writeLanding(root, parent, { state: 'held', reason });
-    }
+    writeLanding(root, parent, { waiting: reason });
     return { result: 'wait', reason };
+  };
+  const fix = (tickets) => {
+    const list = tickets.map((n) => `#${n}`).join(', ');
+    writeLanding(root, parent, { step: at.step, state: 'fixing', reason: null, fixes: tickets, checks: at.checks });
+    return { result: 'fix', reason: `${list}: run #${parent} again, then land it again` };
   };
   if (!d.gitOk(root, 'fetch', '--quiet', 'origin')) {
     return hold('could not fetch origin');
@@ -277,7 +267,11 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
     return hold(`no open PR from ${head}`);
   }
   if (pr.baseRefName !== main) {
-    return hold(`the PR targets ${pr.baseRefName}, not the default branch ${main}`, pr);
+    return hold(`the PR targets ${pr.baseRefName}, not the default branch ${main}`, { pr });
+  }
+  const { children: asked, again } = await d.settle(cfg, parent, answer);
+  if (asked.length > 0) {
+    return fix(asked);
   }
   const issue = d.getIssue(cfg, parent);
   const open = issue.children.filter((c) => c.state !== 'CLOSED').map((c) => `#${c.number}`);
@@ -288,9 +282,14 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   if (waiting.length > 0) {
     return wait(`blocked by parents not on ${main} yet: ${waiting.join(', ')}`);
   }
+  const land = on === true || autoMergeOn(cfg);
+  const approved = land && !again && reviewed(root, parent, pr);
+  writeLanding(root, parent, { pid: process.pid, pr: { n: pr.number, url: pr.url }, fixes: [] });
   const stop = keepBeat(root, parent);
+  const run = { cfg, parent, head, main, pr, at, hold, fix, again, land };
   try {
-    return await mergePr(d, { cfg, parent, head, main, pr, at, hold, wait }, { ciTimeoutMin, ciGraceMin });
+    const sha = approved ? pr.headRefOid : await review(d, run, { ciTimeoutMin, ciGraceMin, demoTimeoutMin });
+    return typeof sha === 'string' ? await finish(d, run, sha) : sha;
   } catch (error) {
     writeLanding(root, parent, { state: 'failed', reason: String(error.message).slice(0, 300) });
     throw error;
@@ -299,72 +298,92 @@ export async function autoMerge(cfg, parent, deps = {}, { ciTimeoutMin = 60, ciG
   }
 }
 
-async function mergePr(d, { cfg, parent, head, main, pr, at, hold, wait }, { ciTimeoutMin, ciGraceMin }) {
+function reviewed(root, parent, pr) {
+  const landing = readLanding(root, parent);
+  return (
+    landing?.step === 'ready' &&
+    landing.state === 'done' &&
+    landing.head === pr.headRefOid &&
+    pr.mergeable === 'MERGEABLE'
+  );
+}
+
+async function review(d, run, { ciTimeoutMin, ciGraceMin, demoTimeoutMin }) {
+  const { cfg, parent, head, main, pr, at, hold, fix, again } = run;
   const root = cfg.root;
-  const step = (name) => {
+  const step = (name, more = {}) => {
     at.step = name;
-    writeLanding(root, parent, { step: name, state: 'run', checks: [], reason: null });
+    writeLanding(root, parent, { step: name, state: 'run', checks: [], reason: null, ...more });
   };
   let sha = pr.headRefOid;
   if (!d.gitOk(root, 'merge-base', '--is-ancestor', `refs/remotes/origin/${main}`, sha)) {
-    step('catchup');
+    step('catchup', { demo: null });
     const caught = catchUpParent(d, { cfg, parent, head, main, pr });
     if (caught.hold) {
-      return hold(caught.hold, pr);
+      return hold(caught.hold, { pr });
     }
     sha = caught.sha;
-    step('ci');
-    if (!(await waitForHead(d, cfg, pr.number, sha, { timeoutMs: ciGraceMin * 60e3 }))) {
-      return hold(`the PR head did not move to the pushed ${sha.slice(0, 8)}`, pr);
-    }
   }
-  const gate = await proofGate({ cfg, parent, head: sha }, d);
-  if (gate === 'wait') {
-    return wait(`no proof of ${sha.slice(0, 8)} yet: a demo of the PR runs`);
+  step('ci', { head: sha, demo: null, shots: null });
+  if (sha !== pr.headRefOid && !(await waitForHead(d, cfg, pr.number, sha, { timeoutMs: ciGraceMin * 60e3 }))) {
+    return hold(`the PR head did not move to the pushed ${sha.slice(0, 8)}`, { pr });
   }
-  if (gate === 'held') {
-    return { result: 'held', reason: `the proof of ${sha.slice(0, 8)} is not PASS: see the Inbox` };
+  d.log(`#${parent} automerge: wait for CI, the demo and the screens of ${sha.slice(0, 8)}`);
+  const [ci, demo] = await Promise.all([
+    waitForChecks(d, cfg, pr.number, {
+      timeoutMs: ciTimeoutMin * 60e3,
+      graceMs: ciGraceMin * 60e3,
+      seen: (checks) => {
+        at.checks = checks;
+        writeLanding(root, parent, { checks });
+      },
+    }),
+    waitForProof(
+      d,
+      { cfg, parent, head: sha, again },
+      {
+        timeoutMs: demoTimeoutMin * 60e3,
+        seen: (state) => writeLanding(root, parent, { demo: state }),
+      },
+    ),
+    d.capture({ cfg, parent, head: sha }, { seen: (shots) => writeLanding(root, parent, { shots }) }),
+  ]);
+  const settled = await settleReview(d, { cfg, parent, head: sha, ci, demo });
+  if (settled.tickets) {
+    return fix(settled.tickets);
   }
-  step('ci');
-  d.log(`#${parent} automerge: wait for CI on ${sha.slice(0, 8)}`);
-  const ci = await waitForChecks(d, cfg, pr.number, {
-    timeoutMs: ciTimeoutMin * 60e3,
-    graceMs: ciGraceMin * 60e3,
-    seen: (checks) => {
-      at.checks = checks;
-      writeLanding(root, parent, { checks });
-    },
-  });
-  if (ci.ci !== 'green') {
-    const why = {
-      failed: `CI failed (${ci.names?.join(', ')})`,
-      missing: 'no CI checks',
-      timeout: 'CI did not finish',
-    };
-    return hold(why[ci.ci], pr);
-  }
+  return settled.hold ? hold(settled.hold, { pr, asked: settled.asked }) : sha;
+}
+
+async function finish(d, { cfg, parent, head, main, pr, hold, land }, sha) {
+  const root = cfg.root;
   const now = await mergeableOf(d, cfg, pr.number);
   if (now.headRefOid !== sha) {
-    return hold(`the PR head moved to ${String(now.headRefOid).slice(0, 8)} during the checks`, pr);
+    return hold(`the PR head moved to ${String(now.headRefOid).slice(0, 8)} during the checks`, { pr });
   }
   if (now.baseRefName !== main) {
-    return hold(`the PR targets ${now.baseRefName}, not the default branch ${main}`, pr);
+    return hold(`the PR targets ${now.baseRefName}, not the default branch ${main}`, { pr });
   }
   if (now.mergeable !== 'MERGEABLE') {
-    return hold(`the PR is not mergeable (${now.mergeable}): settle its conflicts`, pr);
+    return hold(`the PR is not mergeable (${now.mergeable}): settle its conflicts`, { pr });
+  }
+  if (!land) {
+    writeLanding(root, parent, { step: 'ready', state: 'done', reason: null, head: sha, ciLoops: [] });
+    return { result: 'ready', reason: `the review of #${parent} is complete at ${sha.slice(0, 8)}: ${pr.url}` };
   }
   const merged = d.gh(['pr', 'merge', String(pr.number), '--repo', cfg.repo, '--merge', '--match-head-commit', sha]);
   if (merged.code !== 0) {
-    return hold(`gh pr merge failed: ${(merged.err || merged.out).slice(0, 300)}`, pr);
+    return hold(`gh pr merge failed: ${(merged.err || merged.out).slice(0, 300)}`, { pr });
   }
   if (
     !d.gitOk(root, 'fetch', '--quiet', 'origin') ||
     !d.gitOk(root, 'merge-base', '--is-ancestor', sha, `refs/remotes/origin/${main}`)
   ) {
-    return hold(`the merge reported success but ${sha.slice(0, 8)} is not on ${main}`, pr);
+    return hold(`the merge reported success but ${sha.slice(0, 8)} is not on ${main}`, { pr });
   }
-  writeLanding(root, parent, { step: 'merged', state: 'done', reason: null });
+  writeLanding(root, parent, { step: 'merged', state: 'done', reason: null, ciLoops: [] });
   d.closeParent(cfg, parent, `Merged into ${main} by auto merge: ${pr.url}`);
+  d.dropShots(root, parent);
   try {
     d.recapture({ cfg, parent, tip: `refs/remotes/origin/${main}` });
   } catch {}
@@ -376,7 +395,22 @@ export async function automergeCommand(cfg, a) {
   if (!parent) {
     throw new Error('automerge needs a parent issue number');
   }
-  const ciTimeoutMin = Number(opt(a, '--ci-timeout', '60'));
-  const { result, reason } = await autoMerge(cfg, parent, {}, { ciTimeoutMin, on: a.includes('--on') });
+  if (a.includes('--detach')) {
+    const argv = ['automerge', ...a.filter((word) => word !== '--detach')];
+    const pid = launch(cfg.root, argv, path.join(cfg.root, '.claude', 'swarm', `p${parent}.landing.out`));
+    console.log(`STARTED the landing of #${parent} (pid ${pid})`);
+    return;
+  }
+  const { result, reason } = await autoMerge(
+    cfg,
+    parent,
+    {},
+    {
+      ciTimeoutMin: Number(opt(a, '--ci-timeout', '60')),
+      demoTimeoutMin: Number(opt(a, '--demo-timeout', '150')),
+      on: a.includes('--on'),
+      answer: opt(a, '--answer', null),
+    },
+  );
   console.log(`${result.toUpperCase()} ${reason}`);
 }

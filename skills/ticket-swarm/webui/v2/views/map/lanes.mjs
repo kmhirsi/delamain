@@ -1,6 +1,5 @@
-import { stepperOf } from '../feature/catch-up.mjs';
 import { h } from '../../shell/dom.mjs';
-import { stepMark } from '../../shell/marks.mjs';
+
 import { landingView } from '../../../inbox/webui-landing.mjs';
 
 const DONE = new Set(['done', 'closed', 'Done']);
@@ -39,7 +38,7 @@ export function ticketState(t, siblings = []) {
   return held || t.status === 'Backlog' ? 'blocked' : 'ready';
 }
 
-export function runsOf(feature, runs) {
+function runsOf(feature, runs) {
   const own = new RegExp(`^p${feature.n}(?:-catchup)?$`, 'u');
   const held = new Set(feature.tickets.map((t) => t.run));
   return runs.filter((r) => !r.old && (own.test(r.key) || held.has(r.key)));
@@ -109,31 +108,6 @@ function chipOf({ feature, mine, live, died }) {
   return { tone: 'grey', text: started ? 'not running' : 'not started' };
 }
 
-export function catchUpBanner(catchUp) {
-  const { phase, pass = 1 } = catchUp;
-  const ended = phase === 'failed' || phase === 'died';
-  const steps = stepperOf(catchUp);
-  const now = steps.find((s) => ['run', 'wait', 'fail'].includes(s.state)) ?? steps[0];
-  const sub = now.state === 'fail' ? '' : now.time;
-  const text = [ended ? `${phase === 'died' ? 'Died' : 'Failed'} at ${now.name}` : now.name, sub]
-    .filter(Boolean)
-    .join(' · ');
-  const dots = steps.map((s) => stepMark(s.state, s.name));
-  return h(
-    'a',
-    {
-      class: 'banner map-banner',
-      'data-size': 'line',
-      'data-tone': { waiting: 'amber', failed: 'red', died: 'red' }[phase] ?? 'blue',
-      'data-phase': phase,
-      'aria-label': `Catch-up: ${text}`,
-    },
-    h('span', { class: 'mini-steps' }, ...dots),
-    h('span', { class: 'banner-text' }, text),
-    pass > 1 ? h('span', { class: 'banner-pass' }, `pass ${pass}`) : null,
-  );
-}
-
 function kindOf({ feature, live, died }) {
   if (died) {
     return 'died';
@@ -182,11 +156,3 @@ export function laneInfo(feature, model) {
     action: dueAction(context),
   };
 }
-
-export const FILTERS = [
-  { id: 'all', name: 'All', keeps: () => true },
-  { id: 'live', name: 'Live', keeps: (feature, info) => info.live || info.kind === 'live' },
-  { id: 'needs', name: 'Needs you', keeps: (feature, info) => feature.lane === 'needs-you' || info?.needs > 0 },
-  { id: 'planned', name: 'Planned', keeps: (feature) => feature.lane === 'planned' },
-  { id: 'shipped', name: 'Shipped', keeps: () => false },
-];

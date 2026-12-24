@@ -266,6 +266,8 @@ async function land(t, root, over = {}) {
     },
     catchUp: () => ({ code: 0, out: '' }),
     raise: () => {},
+    settle: async () => ({ children: [], again: false }),
+    fixCi: () => null,
     sleep: async (ms) => {
       const record = readLanding(root, PARENT);
       const age = record ? Date.now() - Date.parse(record.beat) : null;

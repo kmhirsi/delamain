@@ -3,250 +3,6 @@
   color: var(--amber);
 }
 
-.pipe-editor .pipe-picker {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  font-weight: 400;
-}
-
-.pflow-box {
-  overflow: auto hidden;
-  padding: var(--space-3) var(--space-4);
-  border-radius: 0 0 var(--radius-node) var(--radius-node);
-  background-color: var(--canvas);
-  background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
-  background-size: 16px 16px;
-}
-
-.pflow-meta {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.pflow-meta b {
-  color: var(--text);
-}
-
-.pflow {
-  position: relative;
-  margin: 0 auto;
-}
-
-.pflow > svg {
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  width: auto;
-  height: auto;
-  fill: none;
-  stroke-width: 1.5;
-}
-
-.pflow .wire {
-  stroke: var(--grey);
-}
-
-.pflow .soft {
-  stroke: var(--amber);
-  stroke-dasharray: 4 4;
-}
-
-.pflow .hard {
-  stroke: var(--red);
-  stroke-dasharray: 4 4;
-}
-
-.pflow .stage {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  box-shadow: none;
-  font-size: var(--text-small);
-  cursor: pointer;
-}
-
-.pflow .stage:hover,
-.pflow .stage.sel {
-  border-color: var(--blue);
-}
-
-.pflow .stage.sel {
-  outline: var(--bar) solid color-mix(in srgb, var(--blue) 25%, transparent);
-}
-
-.pflow .stage.add,
-.pflow .stage.chg {
-  border-color: color-mix(in srgb, var(--green) 60%, var(--line));
-  box-shadow: inset var(--bar) 0 0 var(--green);
-}
-
-.pflow .stage.drop {
-  border-style: dashed;
-  background: none;
-  box-shadow: none;
-  opacity: 0.55;
-}
-
-.pflow .stage[data-invalid] {
-  border-color: var(--red);
-  background: color-mix(in srgb, var(--red) 12%, var(--panel));
-}
-
-.pflow .stage.drop header b,
-.pflow .fa.drop b {
-  text-decoration: line-through;
-}
-
-.pflow .stage > header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 1.75rem;
-  padding: 0 var(--space-2);
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.pflow .stage > header b {
-  white-space: nowrap;
-}
-
-.pflow .stage > header .i {
-  width: 0.875rem;
-  height: 0.875rem;
-  color: var(--muted);
-}
-
-.pflow .stage > header .caps {
-  font-size: var(--text-label);
-}
-
-.pflow .stage .sb {
-  display: grid;
-  flex: 1;
-  align-content: center;
-  gap: var(--space-half);
-  min-height: 0;
-  padding: var(--space-1) var(--space-2);
-}
-
-.pflow .fa {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  height: 1.625rem;
-}
-
-.pflow .fa.drop {
-  opacity: 0.5;
-}
-
-.pflow .fa small,
-.pflow .stage .ln {
-  color: var(--muted);
-  font-size: var(--text-label);
-}
-
-.pflow .stage .ln.mono {
-  color: var(--text);
-  font-family: var(--mono);
-}
-
-.pflow .ins {
-  position: absolute;
-  z-index: 2;
-  transform: translate(-50%, -50%);
-}
-
-.pflow .ins summary {
-  display: grid;
-  place-items: center;
-  width: 1.125rem;
-  height: 1.125rem;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--canvas);
-  color: var(--muted);
-  list-style: none;
-  cursor: pointer;
-}
-
-.pflow .ins summary::-webkit-details-marker {
-  display: none;
-}
-
-.pflow .ins summary:hover,
-.pflow .ins[open] summary {
-  border-color: var(--grey);
-  color: var(--text);
-}
-
-.pflow .ins .i {
-  width: 0.625rem;
-  height: 0.625rem;
-}
-
-.pflow .ins > div {
-  position: absolute;
-  top: calc(100% + var(--space-1));
-  left: 50%;
-  display: flex;
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  box-shadow: var(--shadow-float);
-  transform: translateX(-50%);
-}
-
-.pflow .loop {
-  position: absolute;
-  padding: 0 var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-  border-radius: var(--radius-pill);
-  background: var(--canvas);
-  color: var(--c);
-  font-size: var(--text-label);
-  font-weight: 600;
-  white-space: nowrap;
-  transform: translate(-50%, -50%);
-}
-
-.pflow .pland {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  height: 2.25rem;
-  padding: 0 var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--green) 55%, var(--line));
-  border-radius: var(--radius-pill);
-  background: var(--panel);
-  font-size: var(--text-small);
-  white-space: nowrap;
-  transform: translateY(-50%);
-}
-
-.pflow .pland span {
-  display: grid;
-  line-height: 1.2;
-}
-
-.pflow .pland small {
-  color: var(--muted);
-  font-size: var(--text-label);
-}
-
 .pipe-changes {
   display: grid;
   margin: 0;
@@ -280,22 +36,26 @@
   font-size: var(--text-small);
 }
 
-.ag-page:has(> .pipe-bar:not([hidden])) {
-  padding-bottom: calc(var(--space-8) * 2.5);
+.ag-low > .pipe-bar {
+  position: relative;
+  display: grid;
+  flex: 0 1 44rem;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  font-size: var(--text-small);
 }
 
-.pipe-bar {
-  position: sticky;
-  bottom: var(--space-3);
-  z-index: 4;
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  box-shadow: var(--shadow-float);
-  font-size: var(--text-small);
+.ag-low > .pipe-bar[hidden],
+.ag-page:has(.ae) .pipe-bar:not([data-bad]) {
+  display: none;
+}
+
+.pipe-all-errors:empty {
+  display: none;
+}
+
+.pipe-file {
+  color: var(--faint);
 }
 
 .pipe-tools .pipe-status {

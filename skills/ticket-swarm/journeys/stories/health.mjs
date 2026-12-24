@@ -1,8 +1,8 @@
 import { inOrder } from '../in-order.mjs';
-import { FEATURE } from '../demo.mjs';
+import { DELEGATE_ON_PHONE, ROW } from '../marks.mjs';
 
 const DELEGATE = { id: 'delegate', name: 'Delegate dialog', in: 'map' };
-const lane = `.lane[data-n="${FEATURE}"]`;
+const start = `${ROW} .ex-due button`;
 const badge = 'nav.activity a[href="#health"]';
 
 export default {
@@ -10,7 +10,7 @@ export default {
   order: 10,
   category: 'repo',
   story: 'Check whether the repo is ready for agents',
-  about: 'A blocking check fails: the owner sees it on the Map, reads it in Health, and fixes it.',
+  about: 'A blocking check fails: the owner sees it on Execution, reads it in Health, and fixes it.',
   scene: 'unhealthy',
   start: 'map',
   steps: [
@@ -18,19 +18,28 @@ export default {
       id: 'badge',
       action: 'The owner opens the app',
       caption: 'The score of the repo is on every view, and it is not 100.',
-      anchors: { badge, lane },
+      anchors: { badge, start },
       notes: [
         { on: 'badge', text: 'The health score. Red means a blocking check fails.' },
-        { on: 'lane', text: 'A feature that is ready to delegate.' },
+        { on: 'start', text: 'A feature whose tickets are ready.' },
       ],
+      on: {
+        'web-mobile': {
+          anchors: { badge, row: ROW },
+          notes: [
+            { on: 'badge', text: 'The health score. Red means a blocking check fails.' },
+            { on: 'row', text: 'A feature whose tickets are ready.' },
+          ],
+        },
+      },
     },
     {
       id: 'delegate',
       place: DELEGATE,
       action: 'presses Delegate anyway',
-      trigger: `${lane} button.primary`,
+      trigger: start,
       lands: 'dialog.delegate',
-      go: ({ tap }) => tap(`${lane} button.primary`),
+      go: ({ tap }) => tap(start),
       settle: 'dialog.delegate[open]',
       clip: true,
       caption: 'The Delegate dialog names the check that fails, and asks before it goes on.',
@@ -50,6 +59,7 @@ export default {
         { on: 'note', text: 'A note for the orchestrator.' },
         { on: 'confirm', text: 'The button says "anyway": the owner can still start, and knows the risk.' },
       ],
+      on: { 'web-mobile': DELEGATE_ON_PHONE },
     },
     {
       id: 'delegate-options',

@@ -13,11 +13,6 @@ export function editable(pipeline) {
 
 const stageOfKind = (draft, kind) => draft.stages.find((s) => s.kind === kind);
 
-export function flowPipeline(draft) {
-  const workers = (stageOfKind(draft, 'work')?.agents ?? []).map((a) => String(a.role ?? ''));
-  return { workers: workers.length > 0 ? workers : ['?'], stages: draft.stages };
-}
-
 const listed = new WeakMap();
 
 const nameOf = (agent) => listed.get(agent) ?? agent.role;

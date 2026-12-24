@@ -7,9 +7,7 @@ import { failureOf } from '../../shell/failure.mjs';
 import { row as healthRow } from '../health/health.mjs';
 import { gateMark } from '../feature/gate-mark.mjs';
 import { queueBubble } from '../feature/node.mjs';
-import { RUNNER_WORDS, runnerCell } from '../../shell/hive.mjs';
 import { drawInboxTray } from '../../shell/inbox-tray.mjs';
-import { STATUS, orchCells } from '../../shell/orch-cell.mjs';
 import { drawProviderMenu } from '../../shell/provider-menu.mjs';
 import { providerTag } from '../../shell/provider-mark.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
@@ -19,7 +17,8 @@ import { ORBIT, crewSpots } from '../../shell/orbit-model.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { uiContext } from './ui-context.mjs';
 import { parseHash } from '../../shell/router.mjs';
-import { stampOf } from '../../shell/stamps.mjs';
+import { strand } from '../../shell/strand.mjs';
+import { open, par, seat, seq } from '../../shell/strand-tree.mjs';
 import {
   askCard,
   noteLine,
@@ -91,7 +90,7 @@ function markSection() {
   return section(
     'mark',
     'Mark',
-    'Three hexagon cells, one per model tier, rising from Tier 1 to Tier 2 to Tier 3. The cells are the hive: the same shape the Agents view draws for each agent at work. The Tier 3 cell carries the dot.',
+    'Three hexagon cells, one per model tier, rising from Tier 1 to Tier 2 to Tier 3. The Tier 3 cell carries the dot.',
     h(
       'div',
       { class: 'ui-mark-stage' },
@@ -262,7 +261,7 @@ function colourSection(rows) {
     h(
       'p',
       { class: 'ui-note' },
-      'A tier colour shows on four things only: the label of the tier, the orb of an agent on it, its cell in the hive while it thinks, and its series in a chart.',
+      'A tier colour shows on four things only: the label of the tier, the orb of an agent on it, its seat on a strand while it works, and its series in a chart.',
     ),
     h('h3', {}, 'Surfaces'),
     h(
@@ -457,35 +456,24 @@ const MARKDOWN_SAMPLE = [
   '> Keep the radius of a card at 12 px.',
 ].join('\n');
 
-const RUNNER_GATES = {
-  gates: { mode: 'count', pct: 62, done: 62, total: 100, cmd: 'npm run test:unit' },
-  catchup: { mode: 'estimate', pct: 40, eta: 95e3, cmd: 'npm run check' },
-  end: { mode: 'pass', pct: 100, total: 412, cmd: 'npm test' },
-};
+const step = (id, name, role, state, more = {}) => seat({ id, name, role, state, model: 'tier2', ...more });
 
-const hiveCell = (orch, compact) => orchCells({ hive: { orchestrators: [orch] } }, { compact, redraw() {} })[0];
+const nothing = () => {};
 
-function hiveSample() {
-  const orchs = Object.keys(STATUS).map((state, i) => ({
-    parent: 402 + i,
-    state,
-    tokens: 182e3,
-    costUsd: 1.24,
-    lastAction: state === 'turn' ? 'started #415' : STATUS[state],
-  }));
-  const runners = Object.keys(RUNNER_WORDS).map((label, i) =>
-    runnerCell({ ticket: 318 + i, label, gate: RUNNER_GATES[label] }),
-  );
+function strandSamples() {
+  const coder = step('coder', 'Coder', 'coder', 'done', { subs: ['4m'] });
+  const tester = step('tester', 'Tester', 'tester', 'done', { model: 'tier1', subs: ['3m'] });
+  const gates = step('gates', 'Gates', 'runner', 'now', { act: 'testing', progress: 0.62, subs: ['62%'] });
+  const reviewer = step('review', 'Reviewer', 'reviewer', 'todo', { model: 'tier3' });
+  const land = seat({ id: 'land', name: 'Land', state: 'todo', dot: true });
+  const more = seat({ id: 'more', name: 'Add', ghost: true, state: 'todo', onAdd: nothing });
+  const team = seq(par(coder, tester), gates, reviewer, land);
+  const editor = seq(open('first', nothing), par(coder, tester, more), open('next', nothing), reviewer, land);
   return [
-    h('div', { class: 'hive ui-hive' }, ...orchs.map((orch) => hiveCell(orch, false)), ...runners),
-    h('div', { class: 'hive ui-hive' }, ...orchs.map((orch) => hiveCell(orch, true))),
+    strand(team, { id: 'ui-team', size: 'm', w: 420, backs: [{ from: 'review', tone: 'red', text: 'Round 1' }] }),
+    strand(team, { id: 'ui-team', size: 's', w: 240 }),
+    strand(editor, { id: 'ui-editor', size: 'm', w: 420 }),
   ];
-}
-
-function stampSample(entry, kind, options) {
-  const el = stampOf(entry, kind, options);
-  el.classList.add('ui-stamp');
-  return el;
 }
 
 const AGO = (minutes) => new Date(Date.now() - minutes * 60e3).toISOString();
@@ -1172,18 +1160,9 @@ function componentsSection() {
       'A ticket waiting for the test lock: its place in line and a dot for each wait before it.',
     ],
     [
-      'Stamp',
-      [
-        stampSample({ ticket: 13, from: 'coder', text: 'opened a branch' }, 'change'),
-        stampSample({ ticket: 13, from: 'reviewer', text: 'read the diff' }, 'read'),
-        stampSample({ ticket: 13, from: 'coder', text: 'opened a branch', row: true }, 'change', { named: true }),
-      ],
-      'What an agent just did to a ticket, on the top border of its node for a moment: blue for a change, grey with an eye for a read. On a row, a lane or a fold it names its ticket. With reduced motion the node is lit in its place.',
-    ],
-    [
-      'Hive cells',
-      hiveSample(),
-      'The bar under the Map: the orchestrator of each feature in its ring, in each state (taking a turn, idle, stopped, ended, which offers Bring back), a small cell of the same on a narrow bar, then the runner at each gate (gates, catch-up, end gates) with its small gate mark and bar. A click opens the chat or the ticket.',
+      'Team strand',
+      strandSamples(),
+      'A team of agents, on a ticket, on the landing of a feature and in Agents: one thread runs through each step, splits for agents side by side, and is lit as far as the work is. A round that was sent back is an arc. The same strand is small on a card, and has openings where a step or an agent can be added.',
     ],
     [
       'Provider tag',

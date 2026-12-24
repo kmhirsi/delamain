@@ -4,17 +4,17 @@ import { NO_PANEL, hashWith, plural, sizeLine } from './codebase-head.mjs';
 import { filesIn, healthShares, modularSentence, qualityBar, securitySentence } from './codebase-lens.mjs';
 import { numbersList, offerRow, panelOf, sectionRow } from './codebase-panel.mjs';
 import { reviewSection } from './codebase-review.mjs';
+import { routeNow } from './codebase-seat.mjs';
 import { slug } from '../health/docs.mjs';
 import { boxHead, foldOf } from '../../shell/canvas-kit.mjs';
 import { h } from '../../shell/dom.mjs';
-import { parseHash } from '../../shell/router.mjs';
 
 const FILES = 40;
 const WHOLE = 'Whole repo (Esc)';
 
 const say = (...text) => h('p', { class: 'cb-say' }, ...text);
 
-export function healthBar(snapshot, place) {
+function healthBar(snapshot, place) {
   const shares = healthShares(filesIn(snapshot, place));
   const states = [
     ['green', 'Healthy'],
@@ -44,7 +44,7 @@ export function wholeItems({ snapshot, world, lens, quality, measured, list }) {
   ].filter(Boolean);
 }
 
-const toPart = (name) => hashOf({ part: name }, { ...parseHash(location.hash).query, ...NO_PANEL });
+const toPart = (name) => hashOf({ part: name }, { ...routeNow().query, ...NO_PANEL });
 
 const linkRow = (href, name, note, title = null) =>
   h('li', {}, h('a', { href, title }, name), note ? h('small', {}, note) : null);
@@ -102,9 +102,7 @@ function partFolds(state, { snapshot, place, panel }) {
       state,
       { id: 'areas', mark: 'folder', title: 'Areas', count: areas.length },
       ...rowsOf(
-        areas.map((area) =>
-          linkRow(hashOf({ part: area.part, area: area.name }, parseHash(location.hash).query), area.name),
-        ),
+        areas.map((area) => linkRow(hashOf({ part: area.part, area: area.name }, routeNow().query), area.name)),
       ),
     ),
   ];
@@ -117,7 +115,7 @@ export function placeItems(state, { snapshot, place, lens, count, list }) {
     ? (snapshot.areas ?? []).find((one) => one.part === place.part && one.name === place.area)
     : (snapshot.parts ?? []).find((one) => one.name === place.part);
   const files = filesIn(snapshot, place);
-  const { query } = parseHash(location.hash);
+  const { query } = routeNow();
   const terms = termRows(snapshot, facts?.terms);
   const sections = panel?.sections ?? null;
   const issues = (panel?.issues ?? []).filter((issue) => files.some((file) => issue.startsWith(`${file.path}: `)));

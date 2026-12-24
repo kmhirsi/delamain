@@ -1,6 +1,6 @@
-import { FEATURE } from '../demo.mjs';
+import { card } from '../marks.mjs';
 
-const lane = `.lane[data-n="${FEATURE}"]`;
+const needs = 'h2.ex-group:has-text("Waits for you")';
 const full = 'a[href="#inbox"]:has-text("Open full page")';
 const tab = 'nav.activity a.phone[href="#inbox"]';
 const INBOX = { id: 'inbox', name: 'Inbox', kind: 'view' };
@@ -22,31 +22,31 @@ export default {
       caption: 'The question shows in two places at once.',
       anchors: {
         bell: '#inbox-bell',
-        ticket: `${lane} .mini[data-n="14"]`,
-        needs: '[data-filter="needs"]',
+        ticket: card(14),
+        needs,
       },
       notes: [
         {
           on: 'bell',
           text: 'The bell counts what waits, on every view. It also sounds, and can notify on the desktop.',
         },
-        { on: 'ticket', text: 'The ticket that asks turns amber on its lane.' },
-        { on: 'needs', text: 'The filter that keeps only the features that wait for the owner.' },
+        { on: 'ticket', text: 'The dot of the ticket that asks turns amber.' },
+        { on: 'needs', text: 'The features that wait for the owner come first.' },
       ],
       on: {
         'web-mobile': {
           anchors: {
             bell: tab,
-            ticket: `${lane} .mini[data-n="14"]`,
-            needs: 'main [data-filter="needs"]',
+            ticket: card(14),
+            needs,
           },
           notes: [
             {
               on: 'bell',
               text: 'The Inbox tab counts what waits, on every view. It also sounds, and can notify on the desktop.',
             },
-            { on: 'ticket', text: 'The ticket that asks turns amber on its lane.' },
-            { on: 'needs', text: 'The filter that keeps only the features that wait for the owner.' },
+            { on: 'ticket', text: 'The dot of the ticket that asks turns amber.' },
+            { on: 'needs', text: 'The features that wait for the owner come first.' },
           ],
         },
       },

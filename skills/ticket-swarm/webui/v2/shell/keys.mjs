@@ -50,7 +50,8 @@ export function listenKeys({ view, busy, perform }) {
   });
 }
 
-const NODES = ':is(.mini, .node)';
+const NODES = ':is(.mini, .node, .ex-card[href], .ex-link, .ex-past)';
+const GROUPS = '.graph, .loose, .ex-stage[data-at="in"], .ex-canvas[data-open="false"] .ex-world';
 
 const nodesOf = (group) => [...group.querySelectorAll(NODES)];
 
@@ -70,7 +71,7 @@ function along(group, node, direction) {
 }
 
 function across(root, node, direction) {
-  const group = node.closest('.graph, .loose');
+  const group = node.closest(GROUPS);
   const step = direction === 'down' ? 1 : -1;
   const column = nodesOf(group)
     .filter((other) => other.offsetLeft === node.offsetLeft)
@@ -79,21 +80,20 @@ function across(root, node, direction) {
   if (next) {
     return next;
   }
-  const groups = [...root.querySelectorAll('.graph, .loose')];
+  const groups = [...root.querySelectorAll(GROUPS)];
   const near = groups[groups.indexOf(group) + step];
   return near ? nodesOf(near).at(step === 1 ? 0 : -1) : null;
 }
 
 export function moveFocus(root, direction) {
   const node = document.activeElement?.closest(NODES);
-  if (!node || !root.contains(node)) {
-    const first = root.querySelector(NODES);
+  const group = node?.closest(GROUPS);
+  if (!group || !root.contains(group)) {
+    const [first] = [...root.querySelectorAll(GROUPS)].flatMap(nodesOf);
     first?.focus();
     return Boolean(first);
   }
-  const next = ['up', 'down'].includes(direction)
-    ? across(root, node, direction)
-    : along(node.closest('.graph, .loose'), node, direction)[0];
+  const next = ['up', 'down'].includes(direction) ? across(root, node, direction) : along(group, node, direction)[0];
   next?.focus();
   return true;
 }

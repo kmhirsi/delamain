@@ -1,5 +1,6 @@
 import path from 'node:path';
-import { landingView } from './webui-landing.mjs';
+import { markDemos } from './webui-human.mjs';
+import { landingPhase } from './webui-landing.mjs';
 import { featuresModel } from '../model/webui-features.mjs';
 import { markOrchestration, orchInbox, storedOrchestrators } from '../orchestrators/webui-orch-life.mjs';
 import { listProofs } from '../server/webui-proofs.mjs';
@@ -132,52 +133,99 @@ function diedItem(run) {
   };
 }
 
-const seeProof = (parent, milestone) => ({ label: 'See proof', action: { proof: { parent, milestone } } });
-
 const demoOf = ([latest] = []) => (latest?.running ? 'running' : (latest?.verdict ?? null));
 
-function prItem(feature, runs, proofs = {}) {
-  const held = new Set((feature.tickets ?? []).map((t) => t.run));
-  const own = new RegExp(`^p${feature.n}(?:-catchup)?$`, 'u');
+const reviewId = (feature) => ['pr', feature.landing.head?.slice(0, 8)].filter(Boolean).join('|');
+
+function prItem(feature, proofs = {}) {
   return {
-    id: `p${feature.n}|pr`,
+    id: `p${feature.n}|${reviewId(feature)}`,
     kind: 'pr',
     key: `p${feature.n}`,
     ticket: null,
     title: feature.title ?? `#${feature.n}`,
-    reason: `All ${feature.total} tickets are done.`,
+    reason: 'The review is complete: CI is green and the demo is done.',
     detail: feature.pr.url,
-    at: newest(runs.filter((r) => own.test(r.key) || held.has(r.key)).map((r) => r.changedAt)),
+    at: feature.landing.since ?? UNDATED,
     deadline: null,
-    answers: lettered([seeProof(feature.n, 'pr'), { label: 'Review PR', action: { url: feature.pr.url } }]),
+    answers: lettered([
+      { label: 'Review', action: { page: `feature/${feature.n}?lens=demo` } },
+      { label: 'Open PR', action: { url: feature.pr.url } },
+    ]),
     demo: demoOf(proofs.pr),
   };
 }
 
-const byStart = ([, [a]], [, [b]]) => String(b.startedAt).localeCompare(String(a.startedAt));
+const DROPPED = {
+  died: 'The landing stopped before the review was complete.',
+  none: 'All tickets are done, and nothing prepares the review of the PR.',
+};
 
-function humanItems(feature, proofs = {}, closed) {
-  const all = Object.entries(proofs).toSorted(byStart);
-  if (all.length === 0) {
+function landItem(feature, why, runs) {
+  const held = new Set((feature.tickets ?? []).map((t) => t.run));
+  const own = new RegExp(`^p${feature.n}(?:-catchup)?$`, 'u');
+  const since = newest(runs.filter((r) => own.test(r.key) || held.has(r.key)).map((r) => r.changedAt));
+  return {
+    id: `p${feature.n}|land-${why}`,
+    kind: 'land',
+    key: `p${feature.n}`,
+    ticket: null,
+    title: feature.title ?? `#${feature.n}`,
+    reason: DROPPED[why],
+    detail: feature.pr.url,
+    at: feature.landing?.beat ?? since,
+    deadline: null,
+    answers: lettered([
+      {
+        label: why === 'died' ? 'Go on' : 'Prepare the review',
+        action: { key: `p${feature.n}`, action: 'land', args: {} },
+      },
+      { label: 'Open PR', action: { url: feature.pr.url } },
+    ]),
+  };
+}
+
+const working = (o) => ['live', 'idle'].includes(o?.state);
+
+function reviewItems(feature, { runs, proofs, orchestrators, now }) {
+  if (feature.pr?.state !== 'OPEN' || !(feature.total > 0) || feature.done !== feature.total) {
     return [];
   }
-  const done = (t) => closed.has(t.n) || ['done', 'closed', 'Done'].includes(t.state);
+  const phase = landingPhase(feature.landing, now);
+  if (phase === 'ready') {
+    return [prItem(feature, proofs)];
+  }
+  const alone = !working(orchestrators.find((o) => o.parent === feature.n)) && !proofs?.pr?.[0]?.running;
+  if (!alone || (phase !== null && phase !== 'died')) {
+    return [];
+  }
+  return [landItem(feature, phase ?? 'none', runs)];
+}
+
+const HUMAN = {
+  proof: { reason: 'The demo of this ticket is ready for you.', label: 'Look at the demo' },
+  none: { reason: 'This ticket waits for you.', label: 'Open the ticket' },
+};
+
+function humanItems(feature) {
   return (feature.tickets ?? [])
-    .filter((t) => String(t.planned).toLowerCase() === 'human' && !done(t) && !(t.openBlockers?.length > 0))
+    .filter((t) => t.turn)
     .map((t) => {
-      const [milestone, list] = all.find(([name]) => name === `human-${t.n}`) ?? all[0];
+      const milestone = `human-${t.n}`;
+      const { reason, label } = HUMAN[t.demo ? 'proof' : 'none'];
+      const query = t.demo ? `lens=demo&at=${milestone}` : `sel=${t.n}`;
       return {
-        id: `p${feature.n}|human-${t.n}`,
+        id: `p${feature.n}|${milestone}`,
         kind: 'human',
         key: `p${feature.n}`,
         ticket: t.n,
         title: t.title ?? `#${t.n}`,
-        reason: 'This ticket waits for you.',
-        detail: `A proof of #${feature.n} (${milestone}) is ready to look at.`,
-        at: newest([list[0].endedAt ?? list[0].startedAt]),
+        reason,
+        detail: reason,
+        at: newest([t.demo?.at ?? t.demo?.since]),
         deadline: null,
-        answers: lettered([seeProof(feature.n, milestone)]),
-        demo: demoOf(list),
+        answers: lettered([{ label, action: { page: `feature/${feature.n}?${query}` } }]),
+        demo: t.demo ? 'PASS' : null,
       };
     });
 }
@@ -257,11 +305,8 @@ export function inboxModel({ runs = [], features, stale = [], flaky = [], now, .
     ...titled,
     ...current.filter((r) => r.died).map((r) => diedItem(r)),
     ...current.flatMap((r) => alertItems(r, { now, titleOf, asks, closed, answered })),
-    ...(features?.features ?? [])
-      .filter((f) => f.pr?.state === 'OPEN' && f.total > 0 && f.done === f.total)
-      .filter((f) => landingView(f.landing, now)?.tone !== 'run')
-      .map((f) => prItem(f, runs, proofs[f.n])),
-    ...(features?.features ?? []).flatMap((f) => humanItems(f, proofs[f.n], closed)),
+    ...(features?.features ?? []).flatMap((f) => reviewItems(f, { runs, proofs: proofs[f.n], orchestrators, now })),
+    ...(features?.features ?? []).flatMap((f) => humanItems(f)),
   ];
   const items = orchInbox(found, { orchestrators, features, closed });
   const cleanup = cleanupItem(stale);
@@ -307,7 +352,7 @@ function markAsking({ features = [], loose = [] }, inbox) {
   }
 }
 
-export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, decisions = [], read, ...live }) {
+export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, decisions = [], read, cfg, ...live }) {
   const features = featuresModel({ root, runs, boards, closed, now, read });
   const dir = path.join(root, '.claude', 'swarm');
   const asks = decisions;
@@ -316,6 +361,7 @@ export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, 
   const { pidAlive = processAlive } = live;
   const orchestrators = live.orchestrators ?? storedOrchestrators(root, pidAlive);
   const proofs = Object.fromEntries((features.features ?? []).map((f) => [f.n, listProofs(root, f.n)]));
+  markDemos(features.features ?? [], { cfg, proofs, runs, closed });
   const inbox = inboxModel({
     runs,
     features,

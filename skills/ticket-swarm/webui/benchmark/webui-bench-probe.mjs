@@ -199,7 +199,7 @@ export function controls() {
     const base = `${role}|${label}`;
     const index = seen.get(base) ?? 0;
     seen.set(base, index + 1);
-    const zone = el.closest('#view') ? 'view' : el.closest('#inspector') ? 'inspector' : 'shell';
+    const zone = el.closest('#view') ? 'view' : el.closest('#inspector, .ex-box, .ag-box') ? 'inspector' : 'shell';
     out.push({ key: `${base}|${index}`, zone, label: said });
   }
   return out;

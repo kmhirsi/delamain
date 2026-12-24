@@ -3,6 +3,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { SKILLS } from '../health/coverage-record.mjs';
+import { mapOf } from './places.mjs';
+import { KINDS, SCHEMES, TARGETS, folderOf, variantOf } from './targets.mjs';
 
 const AGENTS = path.join(import.meta.dirname, '..', '..', '..', 'agents');
 
@@ -212,6 +214,7 @@ const parent = (status, more = {}) => ({
 });
 
 const [tokens, toggle, remember] = TICKETS;
+export const LOOK = { n: 18, title: 'Look at both themes and sign them off', planned: 'Human', blockedBy: [13, 14] };
 
 const EARLIER = 5;
 const DAY = 24 * 60;
@@ -274,6 +277,18 @@ const BOARDS = {
   busy: { parent: parent('In progress'), children: BUSY },
   stopped: { parent: parent('In progress'), children: [done(tokens, 1, 35), done(toggle, 2, 32), stopped(remember)] },
   pr: {
+    parent: parent('In review', { pr: { ...PR, state: 'OPEN' } }),
+    children: [done(tokens), done(toggle, 2), done(remember)],
+  },
+  turn: {
+    parent: parent('In progress'),
+    children: [done(tokens), done(toggle, 2), ready(LOOK), building(remember)],
+  },
+  landing: {
+    parent: parent('In review', { pr: { ...PR, state: 'OPEN' } }),
+    children: [done(tokens), done(toggle, 2), done(remember)],
+  },
+  ready: {
     parent: parent('In review', { pr: { ...PR, state: 'OPEN' } }),
     children: [done(tokens), done(toggle, 2), done(remember)],
   },
@@ -600,14 +615,16 @@ function notesPage(theme, withSwitch) {
 const PAGE_LIGHT = { page: 'ffffff', bar: 'f6f8fa', box: 'eaeef2', text: '1f2328', muted: '8c959f', accent: '0969da' };
 const PAGE_DARK = { page: '0d1117', bar: '161b22', box: '21262d', text: 'e6edf3', muted: '6e7681', accent: '2f81f7' };
 
-const PROOF = (() => {
-  const dir = path.join('proofs', `p${FEATURE}`, 'pr-1');
+const HEAD = '4f1c2e8a9b7d3c6e5f0a1b2c3d4e5f6a7b8c9d0e';
+
+function proofFiles(milestone) {
+  const dir = path.join('proofs', `p${FEATURE}`, `${milestone}-1`);
   const proof = {
     version: 1,
     parent: FEATURE,
-    milestone: 'pr',
+    milestone,
     attempt: 1,
-    head: '4f1c2e8a9b7d3c6e5f0a1b2c3d4e5f6a7b8c9d0e',
+    head: HEAD,
     base: '9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b',
     startedAt: ago(12),
     endedAt: ago(8),
@@ -639,7 +656,91 @@ const PROOF = (() => {
     [path.join(dir, 'before.png')]: notesPage(PAGE_LIGHT, false),
     [path.join(dir, 'after.png')]: notesPage(PAGE_DARK, true),
   };
-})();
+}
+
+const CI = ['Lint and format', 'Tests, Linux', 'Tests, Windows', 'Tests, macOS'];
+
+function landingFiles(name) {
+  const ended = name === 'ready';
+  const landing = {
+    parent: FEATURE,
+    step: ended ? 'ready' : 'ci',
+    state: ended ? 'done' : 'run',
+    since: ago(9),
+    beat: ago(0),
+    reason: null,
+    waiting: null,
+    head: HEAD,
+    pr: PR,
+    checks: CI.map((check, i) => ({ name: check, bucket: ended || i < 2 ? 'pass' : 'pending', link: PR.url })),
+    demo: ended ? { state: 'done', verdict: 'PASS', attempt: 1 } : { state: 'run', since: ago(3), attempt: 1 },
+    shots: { state: ended ? 'done' : 'run', since: ago(4) },
+  };
+  const steps = [
+    ['Read', { file_path: 'docs/STORIES.md' }],
+    ['Bash', { command: 'npm start', description: 'Start the app' }],
+    ['Bash', { command: 'node walk.mjs dark-theme', description: 'Record the switch in Settings' }],
+  ].map(([tool, input], i) => ({
+    type: 'assistant',
+    timestamp: ago(3 - i),
+    message: { role: 'assistant', content: [{ type: 'tool_use', id: `step-${i}`, name: tool, input }] },
+  }));
+  return {
+    [`p${FEATURE}-landing.json`]: JSON.stringify(landing),
+    ...(ended
+      ? proofFiles('pr')
+      : {
+          [path.join(`p${FEATURE}`, `${FEATURE}-demonstrator-demo-pr.jsonl`)]: steps
+            .map((line) => `${JSON.stringify(line)}\n`)
+            .join(''),
+        }),
+  };
+}
+
+const WALKED = [
+  { id: 'notes', name: 'Notes', action: 'The owner opens the app', caption: 'The notes, and the search box.' },
+  { id: 'settings', name: 'Settings', action: 'opens Settings', caption: 'What the owner can change.' },
+];
+
+function walkOf(key) {
+  const steps = WALKED.map(({ id, name, action, caption }) => ({
+    id,
+    action,
+    caption,
+    shot: `${id}.png`,
+    controls: [],
+    place: { id, name, kind: 'view' },
+  }));
+  const hashes = WALKED.map(({ id }) => ({ step: id, hash: `#${id}` }));
+  return {
+    id: 'theme',
+    story: 'Switch to the dark theme',
+    category: 'around',
+    base: [folderOf(key), 'theme'].filter(Boolean).join('/'),
+    size: { width: 320, height: 200 },
+    steps,
+    uses: { acts: [], hashes },
+  };
+}
+
+function walkFiles(withSwitch) {
+  const [target] = TARGETS;
+  const files = { 'capture.json': JSON.stringify({ version: 1, commit: HEAD, at: ago(5), places: {}, stories: {} }) };
+  const maps = {};
+  for (const scheme of SCHEMES) {
+    const key = variantOf(target.id, scheme);
+    const journey = walkOf(key);
+    maps[key] = { ...mapOf({ journeys: [journey], coverage: [] }), target: target.id, scheme };
+    for (const { shot } of journey.steps) {
+      files[`${journey.base}/${shot}`] = notesPage(
+        withSwitch && scheme === 'dark' ? PAGE_DARK : PAGE_LIGHT,
+        withSwitch,
+      );
+    }
+  }
+  const kinds = KINDS.map((kind) => ({ id: kind.id, name: kind.name, target: kind.id === target.id }));
+  return { ...files, 'map.json': JSON.stringify({ kinds, schemes: SCHEMES, maps }) };
+}
 
 const clock = (minutes) => new Date(Date.now() - minutes * 60e3).toTimeString().slice(0, 5);
 
@@ -737,7 +838,18 @@ export function swarmOf(name, boards) {
     files[`p${FEATURE}.pause.json`] = JSON.stringify(pause);
   }
   if (name === 'pr') {
-    Object.assign(files, PROOF);
+    Object.assign(files, proofFiles('pr'));
+  }
+  if (name === 'turn') {
+    Object.assign(files, proofFiles(`human-${LOOK.n}`));
+  }
+  if (['landing', 'ready'].includes(name)) {
+    Object.assign(files, landingFiles(name));
+  }
+  if (name === 'ready') {
+    for (const [file, bytes] of Object.entries(walkFiles(true))) {
+      files[path.join('captures', `p${FEATURE}`, file)] = bytes;
+    }
   }
   return files;
 }
@@ -766,6 +878,9 @@ export const SCENES = [
   'stopped',
   'behind',
   'busy',
+  'turn',
+  'landing',
+  'ready',
 ];
 
 export function scene(name, root = '/demo') {
@@ -799,6 +914,7 @@ export function scene(name, root = '/demo') {
     sessions,
     plans: plan === 'asking' || name in GRILL ? MOCKUPS : {},
     swarm: swarmOf(name, boards),
+    walks: ['landing', 'ready'].includes(name) ? walkFiles(false) : {},
   };
 }
 
@@ -958,20 +1074,73 @@ const REPO = {
   ].join('\n'),
 };
 
+const CONTRACT = {
+  ...IMPACT,
+  places: [
+    { id: 'settings', change: 'edit', name: 'Settings', note: 'A switch with Light, Dark and System.' },
+    { id: 'notes', change: 'edit', name: 'Notes', note: 'The page takes the colours of the theme.' },
+  ],
+};
+
+function put(folder, files) {
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
+    writeFileSync(path.join(folder, file), text);
+  }
+}
+
+const AS_DEMO = ['-c', 'user.name=Demo', '-c', 'user.email=demo@example.com'];
+
 export function writeRepo(home) {
   const root = path.join(home, 'notes');
-  for (const [file, text] of Object.entries(REPO)) {
-    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    writeFileSync(path.join(root, file), text);
-  }
+  const contract = `docs/mockups/p${FEATURE}/impact.json`;
+  put(root, REPO);
+  put(home, { [contract]: `${JSON.stringify(CONTRACT, null, 2)}\n` });
   const git = (...args) => execFileSync('git', args, { cwd: home, stdio: 'ignore', windowsHide: true });
   git('init', '--quiet', '--initial-branch', 'main');
-  git('add', ...Object.keys(REPO).map((file) => `notes/${file}`));
-  git('-c', 'user.name=Demo', '-c', 'user.email=demo@example.com', 'commit', '--quiet', '--no-gpg-sign', '-m', 'Notes');
+  git('add', contract, ...Object.keys(REPO).map((file) => `notes/${file}`));
+  git(...AS_DEMO, 'commit', '--quiet', '--no-gpg-sign', '-m', 'Notes');
   return root;
 }
 
+const BUILT = {
+  'src/settings.js': [
+    "import { read, write } from './store.js';",
+    "import { tokens } from './theme.js';",
+    '',
+    "const CHOICES = ['light', 'dark', 'system'];",
+    '',
+    "export const savedTheme = () => read('theme') ?? 'system';",
+    '',
+    '/** Use the theme `name`, and keep the choice. */',
+    'export function setTheme(name) {',
+    '  if (CHOICES.includes(name)) {',
+    "    write('theme', name);",
+    '  }',
+    '  return tokens(savedTheme());',
+    '}',
+    '',
+  ].join('\n'),
+};
+
+function writeBranch(root) {
+  const env = { ...process.env, GIT_INDEX_FILE: path.join(root, '.claude', 'demo-index') };
+  const git = (args, input) =>
+    execFileSync('git', args, { cwd: root, env, input, encoding: 'utf8', windowsHide: true }).trim();
+  mkdirSync(path.join(root, '.claude'), { recursive: true });
+  git(['read-tree', 'main']);
+  for (const [file, text] of Object.entries(BUILT)) {
+    const blob = git(['hash-object', '-w', '--stdin'], text);
+    git(['update-index', '--cacheinfo', `100644,${blob},notes/${file}`]);
+  }
+  const commit = git([...AS_DEMO, 'commit-tree', git(['write-tree']), '-p', 'main', '-m', 'Dark mode']);
+  git(['branch', '--force', `parent/${FEATURE}`, commit]);
+}
+
 export function writeScene(root, name) {
+  if (['landing', 'ready'].includes(name)) {
+    writeBranch(root);
+  }
   writeSceneFiles(root, scene(name, path.resolve(root)));
 }
 
@@ -979,7 +1148,7 @@ const demoFile = (n) => TICKETS.find((t) => t.n === n).file;
 
 export const mockupPng = (root, file) => path.join(root, '.claude', 'demo-mockups', file.replace(/\.html$/u, '.png'));
 
-export function writeSceneFiles(root, { data, sessions, swarm, plans: saved = {} }, fileOf = demoFile) {
+export function writeSceneFiles(root, { data, sessions, swarm, walks = {}, plans: saved = {} }, fileOf = demoFile) {
   const plans = path.join(root, '.claude', 'swarm-plan');
   rmSync(plans, { recursive: true, force: true });
   mkdirSync(plans, { recursive: true });
@@ -995,10 +1164,8 @@ export function writeSceneFiles(root, { data, sessions, swarm, plans: saved = {}
   }
   const runs = path.join(root, '.claude', 'swarm');
   rmSync(runs, { recursive: true, force: true });
-  for (const [file, text] of Object.entries(swarm)) {
-    mkdirSync(path.dirname(path.join(runs, file)), { recursive: true });
-    writeFileSync(path.join(runs, file), text);
-  }
+  put(runs, swarm);
+  put(path.join(root, '.claude', 'journeys'), walks);
   for (const folder of ['.claude', '.agents']) {
     for (const skill of SKILLS) {
       mkdirSync(path.join(root, folder, 'skills', skill), { recursive: true });

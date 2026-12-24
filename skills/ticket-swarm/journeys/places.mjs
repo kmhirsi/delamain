@@ -9,7 +9,7 @@ export const CATEGORIES = [
 
 const VIEWS = {
   home: 'Home',
-  map: 'Map',
+  map: 'Execution',
   feature: 'Feature',
   plan: 'Plan',
   session: 'Plan session',
@@ -24,13 +24,12 @@ const VIEWS = {
 };
 
 const SURFACES = [
-  ['aside#inspector › .ticket', 'ticket', 'Ticket inspector', 'panel'],
+  ['section.ex-box', 'ticket', 'Ticket box', 'panel'],
   ['section.orbit-win', 'orchestrator', 'Orchestrator window', 'panel'],
-  ['aside#inspector › .pipe-settings', 'stage', 'Stage settings', 'panel'],
+  ['section.ag-box', 'stage', 'Agent box', 'panel'],
   ['dialog.command-box', 'command', 'Command box', 'dialog'],
   ['dialog.ask.delegate', 'delegate', 'Delegate', 'dialog'],
   ['dialog.ask.question-popup', 'question', 'Question popup', 'dialog'],
-  ['dialog.proof', 'proof', 'Proof', 'dialog'],
   ['dialog.ask "Fix', 'fix', 'Fix a check', 'dialog'],
   ['dialog.ask "Debug', 'debug', 'Debug a ticket', 'dialog'],
   ['dialog.ask', 'ask', 'Ask an agent', 'dialog'],
@@ -40,16 +39,16 @@ const SURFACES = [
 ];
 
 const SOURCES = {
-  map: ['views/map/', 'views/home/'],
+  map: ['views/execution/', 'views/map/'],
+  feature: ['views/execution/', 'views/feature/'],
   session: ['views/plan/'],
   docs: ['views/health/'],
-  ticket: ['views/inspector/'],
+  ticket: ['views/execution/', 'views/inspector/'],
   orchestrator: ['views/inspector/'],
   stage: ['views/agents/'],
   command: ['shell/'],
   delegate: ['views/feature/'],
   question: ['views/inbox/'],
-  proof: ['views/inbox/'],
   fix: ['views/inspector/', 'views/health/'],
   debug: ['views/inspector/'],
   ask: ['views/inspector/', 'views/agents/'],

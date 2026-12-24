@@ -2,6 +2,7 @@ import { existsSync, statSync, openSync, readSync, closeSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { processAlive, readJson, readText } from '../files.mjs';
+import { readLanding } from '../merge/landing.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 import { logLines, unfinished } from '../run-files/runlog.mjs';
 
@@ -53,6 +54,45 @@ export async function watch(cfg, key, { match, min }) {
     }
     if (runnerGone(path.dirname(file), key)) {
       console.log(`RUNNER DIED ${key}: restart it with \`swarm.mjs restart ${key}\`, then watch again`);
+      return;
+    }
+    await sleep(1000);
+  }
+  console.log(`watch ${key}: ${min} min passed, re-arm to go on`);
+}
+
+const LANDING_START_MS = 60e3;
+const LANDING_STALE_MS = 60e3;
+
+export function landingLine(landing, key, now) {
+  const { step, state, reason, fixes = [], beat, waiting } = landing ?? {};
+  if (waiting) {
+    return `LANDING WAIT ${key}: ${waiting}`;
+  }
+  if (state === 'run') {
+    const died = now - Date.parse(beat) > LANDING_STALE_MS;
+    return died ? `LANDING DIED ${key}: start it again with \`swarm.mjs automerge ${key.slice(1)} --detach\`` : null;
+  }
+  if (state === 'done') {
+    return ['ready', 'merged'].includes(step) ? `LANDING ${step.toUpperCase()} ${key}` : null;
+  }
+  if (state === 'fixing') {
+    return `LANDING FIX ${key}: ${fixes.map((n) => `#${n}`).join(', ')}`;
+  }
+  return state === 'held' || state === 'failed' ? `LANDING HELD ${key}: ${reason}` : null;
+}
+
+export async function watchLanding(cfg, key, { min }) {
+  const start = Date.now();
+  const parent = Number(key.slice(1));
+  const was = readLanding(cfg.root, parent)?.since;
+  let began = readLanding(cfg.root, parent)?.state === 'run';
+  for await (const _ of loopWhile(() => Date.now() < start + min * 60e3)) {
+    const landing = readLanding(cfg.root, parent);
+    began ||= landing?.since !== was || Boolean(landing?.waiting) || Date.now() - start >= LANDING_START_MS;
+    const line = began ? landingLine(landing, key, Date.now()) : null;
+    if (line) {
+      console.log(line);
       return;
     }
     await sleep(1000);

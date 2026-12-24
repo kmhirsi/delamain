@@ -35,10 +35,26 @@ void test('drain maps to the drain command', () => {
   assert.deepEqual(argv('drain'), ['drain', 'p200']);
 });
 
+void test('land starts the landing on its own, and merges only when told to', () => {
+  assert.deepEqual(argv('land'), ['automerge', '200', '--detach']);
+  assert.deepEqual(argv('land', { merge: true }), ['automerge', '200', '--detach', '--on']);
+  assert.throws(() => argv('land', { merge: 'yes' }), /true or false/u);
+});
+
 void test('catchup maps to the catchup command of the parent, with the optional note', () => {
   assert.deepEqual(argv('catchup'), ['catchup', '200']);
   const note = 'keep "both" sides; rm -rf $HOME';
   assert.deepEqual(argv('catchup', { note }), ['catchup', '200', '--note', note]);
+});
+
+void test('human maps to the answer of the owner on a ticket for a person', () => {
+  assert.deepEqual(argv('human', { n: 20, answer: 'approve' }), ['human', '200', '20', '--approve']);
+  const note = 'the list is empty; $(rm x)';
+  assert.deepEqual(argv('human', { n: 20, answer: 'back', note }), ['human', '200', '20', '--back', '--note', note]);
+  refused('human', { n: 20, answer: 'back' }, 'sending back needs words');
+  refused('human', { n: 20, answer: 'maybe' });
+  refused('human', { n: '20', answer: 'approve' });
+  assert.throws(() => argv('human', { n: 20, answer: 'approve' }, 't5'), /parent/u);
 });
 
 void test('gc maps to the gc command; a dry run passes --dry', () => {

@@ -85,7 +85,7 @@ const node = (page, n) => {
 
 const overflow = (page) =>
   page.evaluate(() => {
-    const parts = { body: 'body', view: '#view', inspector: '#inspector' };
+    const parts = { body: 'body', view: '#view', inspector: '#inspector', box: '.ex-box' };
     const past = Object.entries(parts).map(([name, selector]) => {
       const el = document.querySelector(selector);
       return [name, el && el.clientWidth > 0 ? el.scrollWidth - el.clientWidth : 0];
@@ -152,6 +152,7 @@ for (const hash of HASHES) {
       assert.ok(past.view <= 0, `the view is ${past.view} px too wide`);
     }
     assert.ok(past.inspector <= 0, `the inspector is ${past.inspector} px too wide`);
+    assert.ok(past.box <= 0, `the box is ${past.box} px too wide`);
     assert.deepEqual(errors, []);
   });
 }
@@ -191,28 +192,30 @@ void test('on a phone the Inbox is the first tab and opens', OPTIONS, async (t) 
   await page.waitForFunction(() => location.hash.startsWith('#inbox'));
 });
 
-void test('on a phone the inspector is a full sheet that closes', OPTIONS, async (t) => {
+void test('on a phone the box of a ticket is a sheet at the bottom that closes', OPTIONS, async (t) => {
   const { page, errors } = await open(t, { hash: '#feature/312?sel=316' });
-  const sheet = page.getByRole('complementary', { name: 'Inspector' });
+  const sheet = page.locator('.ex-box');
   await sheet.waitFor({ state: 'visible' });
+  await page.waitForFunction(() => {
+    const [box, canvas] = ['.ex-box', '.ex-canvas'].map((one) => document.querySelector(one).getBoundingClientRect());
+    return Math.abs(box.bottom - canvas.bottom) <= 1;
+  });
   const box = await sheet.boundingBox();
   assert.ok(box.x <= 1 && box.width >= PHONE.width - 2, `x ${box.x}, width ${box.width}`);
-  assert.ok(box.height >= PHONE.height * 0.75, `height ${box.height}`);
-  assert.ok(box.y >= 0 && box.y + box.height <= PHONE.height + 1, `y ${box.y}, height ${box.height}`);
-  await sheet.getByRole('button', { name: 'Close' }).first().click();
+  const place = await page.locator('.ex-canvas').boundingBox();
+  assert.ok(Math.abs(box.y + box.height - (place.y + place.height)) <= 1, `y ${box.y}, height ${box.height}`);
+  assert.ok(box.height <= place.height * 0.76, `the graph shows over the box: height ${box.height}`);
+  await sheet.getByRole('link', { name: 'Close' }).first().click();
   await sheet.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
 });
 
-void test('on a phone the Map is a list of lanes, and a lane opens its graph', OPTIONS, async (t) => {
-  const wide = await open(t, { hash: '#map', viewport: { width: 1280, height: 900 } });
-  await node(wide.page, 316).first().waitFor();
-
+void test('on a phone Execution is a list of features, and a feature opens its graph', OPTIONS, async (t) => {
   const { page, errors } = await open(t, { hash: '#map' });
-  const lane = page.getByRole('link', { name: /#312\b/u }).first();
-  await lane.waitFor({ state: 'visible' });
+  const row = page.locator('.ex-row[data-n="312"] .ex-link');
+  await row.waitFor({ state: 'visible' });
   assert.equal(await node(page, 316).count(), 0, 'the list shows no graph');
-  await lane.click();
+  await row.click();
   await node(page, 316).first().waitFor();
   assert.deepEqual(errors, []);
 });

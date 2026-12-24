@@ -1,6 +1,6 @@
 import { FEATURE } from '../demo.mjs';
+import { card } from '../marks.mjs';
 
-const lane = `.lane[data-n="${FEATURE}"]`;
 const popup = 'dialog.question-popup';
 const tab = 'nav.activity a.phone[href="#inbox"]';
 const INBOX = { id: 'inbox', name: 'Inbox', kind: 'view' };
@@ -22,14 +22,14 @@ export default {
       id: 'asked',
       action: 'The orchestrator asks a question',
       caption: 'A question waits, and an earlier feature merged an hour ago.',
-      anchors: { bell: '#inbox-bell', ticket: `${lane} .mini[data-n="13"]` },
+      anchors: { bell: '#inbox-bell', ticket: card(13) },
       notes: [
         { on: 'bell', text: 'The bell counts only what needs an answer, on every view.' },
         { on: 'ticket', text: 'The question is about this ticket, so it turns amber.' },
       ],
       on: {
         'web-mobile': {
-          anchors: { bell: tab, ticket: `${lane} .mini[data-n="13"]` },
+          anchors: { bell: tab, ticket: card(13) },
           notes: [
             { on: 'bell', text: 'The Inbox tab counts only what needs an answer, on every view.' },
             { on: 'ticket', text: 'The question is about this ticket, so it turns amber.' },
@@ -104,7 +104,7 @@ export default {
         later: `${popup} .question-later`,
       },
       notes: [
-        { on: 'popup', text: 'It shows once in this tab. The Map does not pop it up.' },
+        { on: 'popup', text: 'It shows once in this tab. Execution does not pop it up.' },
         { on: 'default', text: 'The default answer.' },
         { on: 'note', text: 'When the default is taken if nobody answers.' },
         { on: 'later', text: 'Closes the pop-up. The question stays in the Inbox.' },

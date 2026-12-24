@@ -10,7 +10,7 @@ let current = null;
 
 function memory(parent) {
   if (!kept.has(parent)) {
-    kept.set(parent, { open: false, pick: `p${parent}` });
+    kept.set(parent, { pick: `p${parent}` });
   }
   return kept.get(parent);
 }
@@ -243,7 +243,6 @@ function build({ inspector, post, redraw: redrawView }, parent) {
   const parts = elements(chat, post);
   chat.parts = parts;
   const close = () => {
-    dismissChat(inspector);
     chat.el.remove();
     inspector.hidden = true;
     redrawView();
@@ -264,7 +263,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
   return chat;
 }
 
-function show(nav, parent) {
+export function openChat(nav, parent) {
   const { inspector } = nav;
   if (current?.parent !== parent) {
     current?.source.close();
@@ -278,21 +277,4 @@ function show(nav, parent) {
     current.parts.log.scrollTop = current.parts.log.scrollHeight;
   }
   inspector.hidden = false;
-}
-
-export function openChat(nav, parent) {
-  memory(parent).open = true;
-  show(nav, parent);
-}
-
-export function restoreChat(nav, parent) {
-  if (memory(parent).open) {
-    show(nav, parent);
-  }
-}
-
-export function dismissChat(inspector) {
-  if (current && current.el.parentElement === inspector && !inspector.hidden) {
-    memory(current.parent).open = false;
-  }
 }

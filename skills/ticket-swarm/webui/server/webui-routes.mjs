@@ -8,6 +8,7 @@ import { assistRoute } from '../agents/webui-assist.mjs';
 import { chatRoutes } from '../orchestrators/webui-chat.mjs';
 import { branchesRoute, codebaseRoute, coverageRoute } from '../codebase/webui-codebase.mjs';
 import { codebaseChangesRoute } from '../codebase/webui-codebase-changes.mjs';
+import { contractFileRoute, contractRoute, contractShots } from '../model/webui-contract.mjs';
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
@@ -36,6 +37,7 @@ import { petRoutes } from '../pet/pet-routes.mjs';
 import { planRoutes } from '../plan/webui-plan-routes.mjs';
 import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from '../model/webui-roster.mjs';
+import { stepsRoute } from '../model/webui-steps.mjs';
 import { editTicket, fixTicket, ticketDetail, uiCheckOf } from '../model/webui-ticket.mjs';
 import { acceptShot, lastShotOf, waiveCheck } from './webui-ui-accept.mjs';
 import { onTree } from './webui-tree.mjs';
@@ -360,6 +362,9 @@ export function pageRoutes(options) {
   };
   const reads = {
     '/ticket': async (request) => ticket({ root, exec, home }, request),
+    '/ticket/steps': own(stepsRoute({ root })),
+    '/contract': own(contractRoute({ root })),
+    '/contract/file': own(contractFileRoute({ root })),
     '/ticket/ui-check': (request) => uiCheckRoute({ root }, request),
     '/ticket/ui-image': async (request) => uiImageRoute({ root }, request),
     '/health': own(branchHealthRoute({ root, health })),
@@ -380,6 +385,7 @@ export function pageRoutes(options) {
     '/repos/here': own(hereRoute({ root })),
     '/repos/folders': own(foldersRoute({ root, home: home ?? homedir() })),
   };
+  const shots = contractShots({ root });
   const reading = new Set();
   const handle = (req, res, url) => {
     if (req.method === 'GET' && Object.hasOwn(reads, url.pathname)) {
@@ -407,7 +413,7 @@ export function pageRoutes(options) {
       void healthRun(options, { req, res });
       return true;
     }
-    const rest = [pet, journeys, proofs, pipelines, plans, lessons, chat];
+    const rest = [pet, journeys, shots, proofs, pipelines, plans, lessons, chat];
     return rest.some((next) => next(req, res, url));
   };
   return Object.assign(handle, {

@@ -72,6 +72,8 @@ async function rereadAfter(cache, event) {
   } else if (event.action === 'gc' && event.done) {
     await cache.stale.refresh(true);
     await cache.refreshWorktrees();
+  } else if (event.action === 'human' && event.done) {
+    await Promise.all([cache.closed.refresh(true), cache.features.refresh(true)]);
   }
 }
 

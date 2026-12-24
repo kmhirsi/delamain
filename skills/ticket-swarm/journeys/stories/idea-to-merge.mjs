@@ -1,7 +1,9 @@
 import { FEATURE, SESSION } from '../demo.mjs';
+import { BOX, DELEGATE_ON_PHONE, HEAD, ROW, boxOf, card, lens } from '../marks.mjs';
 
-const lane = `.lane[data-n="${FEATURE}"]`;
-const node = (n) => `.feature :is(.node, .mini)[data-n="${n}"]`;
+const merge = `${HEAD} button:has-text("Merge")`;
+const shipped = `.ex-past[data-n="${FEATURE}"]`;
+const start = `${ROW} .ex-due button`;
 
 export default {
   id: 'idea-to-merge',
@@ -16,11 +18,11 @@ export default {
     {
       id: 'empty-map',
       action: 'The owner runs delamain webui',
-      caption: 'The Map of a repo with no feature yet.',
+      caption: 'Execution, in a repo with no feature yet.',
       anchors: { nav: 'nav', start: '.no-feature a.primary', command: '#command' },
       notes: [
         { on: 'start', text: 'Every feature starts here, with an idea.' },
-        { on: 'nav', text: 'The views of the app. The Map is the first.' },
+        { on: 'nav', text: 'The views of the app.' },
         { on: 'command', text: 'Ctrl K goes to any ticket or runs any command.' },
       ],
     },
@@ -117,28 +119,38 @@ export default {
       place: { id: 'planned', name: 'Tickets on the board', in: 'session' },
       action: 'presses Create 3 tickets on the board',
       trigger: 'button:has-text("on the board")',
-      lands: lane,
+      lands: '.ex-row',
       go: async ({ press, scene, open }) => {
         await press('button:has-text("on the board")');
         await scene('planned');
         await open('map');
       },
-      settle: lane,
+      settle: start,
       clip: true,
-      caption: 'Back on the Map: the feature has a lane, and its tickets wait.',
-      anchors: { lane, delegate: `${lane} button.primary`, tickets: `${lane} .mini` },
+      caption: 'Back on Execution: the feature is one line, and its tickets wait.',
+      anchors: { row: ROW, start, ticket: card(13) },
       notes: [
-        { on: 'lane', text: 'One lane per feature, on the trunk of main.' },
-        { on: 'tickets', text: 'The tickets in the order they can run. A dashed one waits for another.' },
-        { on: 'delegate', text: 'Hands the feature to an orchestrator.' },
+        { on: 'row', text: 'One line per feature, off the trunk of main.' },
+        { on: 'ticket', text: 'A dot per ticket, in the order they can run.' },
+        { on: 'start', text: 'Hands the feature to an orchestrator.' },
       ],
+      on: {
+        'web-mobile': {
+          settle: ROW,
+          anchors: { row: ROW, ticket: card(13) },
+          notes: [
+            { on: 'row', text: 'One line per feature. A tap opens it.' },
+            { on: 'ticket', text: 'A dot per ticket, in the order they can run.' },
+          ],
+        },
+      },
     },
     {
       id: 'delegate',
       action: 'presses Delegate',
-      trigger: `${lane} button.primary`,
+      trigger: start,
       lands: 'dialog.delegate',
-      go: ({ tap }) => tap(`${lane} button.primary`),
+      go: ({ tap }) => tap(start),
       settle: 'dialog.delegate[open]',
       clip: true,
       caption: 'The Delegate dialog: who runs the feature, and how far it may go alone.',
@@ -152,6 +164,7 @@ export default {
         { on: 'health', text: 'The health checks that must pass before a run starts.' },
         { on: 'confirm', text: 'From here the agents work, and the owner watches.' },
       ],
+      on: { 'web-mobile': DELEGATE_ON_PHONE },
     },
     {
       id: 'running',
@@ -163,24 +176,24 @@ export default {
         await scene('running');
         await open(`feature/${FEATURE}`);
       },
-      settle: node(13),
+      settle: card(13),
       clip: true,
-      caption: 'The Feature view: the graph of the tickets. Two are built at the same time.',
-      anchors: { building: node(13), waiting: node(15), head: '.feature-head' },
+      caption: 'The feature, open: its tickets in the order they run. Two are built at the same time.',
+      anchors: { building: card(13), waiting: card(15), head: HEAD },
       notes: [
         { on: 'building', text: 'A coder and a tester work on this ticket, each in a worktree of its own.' },
         { on: 'waiting', text: 'Blocked until the two tickets before it are done.' },
-        { on: 'head', text: 'The feature: its progress, its cost, Pause and the orchestrator.' },
+        { on: 'head', text: 'The feature: its progress, its cost, Pause and its settings.' },
       ],
     },
     {
       id: 'review',
       action: 'waits while the agents work',
       go: ({ scene }) => scene('review'),
-      settle: `${node(13)}[data-state="done"], ${node(14)}`,
+      settle: `${card(13)}[data-look="done"]`,
       clip: true,
       caption: 'One ticket is done. The reviewer sent the other back once, and reads round 2.',
-      anchors: { done: node(13), review: node(14) },
+      anchors: { done: card(13), review: card(14) },
       notes: [
         { on: 'done', text: 'Passed the gates and the review in one round.' },
         { on: 'review', text: 'In review. A click opens what happened in each round.' },
@@ -189,50 +202,83 @@ export default {
     {
       id: 'inspector',
       action: 'clicks the ticket in review',
-      trigger: node(14),
-      lands: '#inspector',
-      go: ({ tap }) => tap(node(14)),
-      settle: '#inspector:not([hidden]) .insp-head',
+      trigger: card(14),
+      lands: '.ex-box',
+      go: ({ tap }) => tap(card(14)),
+      settle: `${boxOf(14)} h2`,
       clip: true,
-      caption: 'The inspector: the rounds of the ticket, its agents, gates and findings.',
-      anchors: { head: '#inspector .insp-head', inspector: '#inspector' },
+      caption: 'The box of the ticket: its team, the agent at work, and its rounds.',
+      anchors: { head: `${BOX} .ex-box-head`, team: `${BOX} .ex-team` },
       notes: [
-        { on: 'head', text: 'The state, the rounds and the cost of the ticket.' },
-        { on: 'inspector', text: 'Round 1 failed the review with one finding; round 2 fixed it.' },
+        { on: 'head', text: 'What happens now, and in which round.' },
+        { on: 'team', text: 'Round 1 failed the review with one finding; round 2 fixed it.' },
       ],
     },
     {
       id: 'pull-request',
-      place: { id: 'pr', name: 'Pull request', in: 'feature' },
-      action: 'waits for the last ticket',
+      place: { id: 'land', name: 'Landing box', in: 'feature' },
+      action: 'waits for the last ticket, and for the one notice',
       go: async ({ scene, open }) => {
-        await scene('pr');
+        await scene('ready');
         await open('map');
       },
-      settle: `${lane} a.primary[href]`,
+      settle: `${ROW} .ex-due a:has-text("Review")`,
       clip: true,
-      caption: 'Every ticket is done. The feature is one pull request, ready for the owner.',
-      anchors: { lane, review: `${lane} a.primary[href]` },
+      caption: 'The review is complete: CI is green, the demo is recorded, and the feature waits for the owner.',
+      anchors: { row: ROW, review: `${ROW} .ex-due a` },
       notes: [
-        { on: 'lane', text: 'Three tickets done, with what the run cost.' },
-        { on: 'review', text: 'The one thing the agents leave to a person: the merge.' },
+        { on: 'row', text: 'Three tickets done, and a pull request that every check passes.' },
+        { on: 'review', text: 'The one thing the agents leave to a person: the look, and the merge.' },
       ],
+      on: {
+        'web-mobile': {
+          settle: `${ROW} .ex-count:has-text("Ready")`,
+          anchors: { row: ROW },
+          notes: [{ on: 'row', text: 'Ready: three tickets done, and a pull request that every check passes.' }],
+        },
+      },
+    },
+    {
+      id: 'review-demo',
+      place: { id: 'review-lens', name: 'Review of a feature', in: 'feature' },
+      action: 'presses Review',
+      trigger: `${ROW} .ex-due a`,
+      go: ({ tap }) => tap(`${ROW} .ex-due a`),
+      settle: '.ex-lens[data-lens="demo"] .ex-pair',
+      clip: true,
+      caption: 'The review opens on the demo: the story of the feature, before and after.',
+      anchors: { shot: '.ex-lens .ex-shot', merge },
+      notes: [{ on: 'merge', text: 'Beside it: the story, the screens and the code that changed.' }],
+      on: {
+        'web-mobile': {
+          action: 'opens the feature and its demo',
+          trigger: `${ROW} .ex-link`,
+          go: async ({ tap }) => {
+            await tap(`${ROW} .ex-link`);
+            await tap(lens('Demo'));
+          },
+        },
+      },
     },
     {
       id: 'shipped',
-      action: 'merges the pull request on GitHub',
-      trigger: `${lane} a.primary[href]`,
-      lands: '.shipped-line',
-      go: async ({ press, scene }) => {
-        await press(`${lane} a.primary[href]`);
+      place: { id: 'map', name: 'Execution', kind: 'view' },
+      action: 'presses Merge and confirms',
+      trigger: merge,
+      lands: '.ex-shelf',
+      go: async ({ page, tap, press, scene, open }) => {
+        await tap(merge);
+        await press('dialog.ask[open] button[type="submit"]');
+        await page.keyboard.press('Escape');
         await scene('shipped');
+        await open('map');
       },
-      settle: '.shipped-line',
+      settle: shipped,
       clip: true,
-      caption: 'The feature is on main. The Map keeps it under Shipped.',
-      anchors: { shipped: '.shipped-line', start: 'text=New feature' },
+      caption: 'The feature is on main, under Shipped.',
+      anchors: { shipped, start: 'text=New feature' },
       notes: [
-        { on: 'shipped', text: 'The merged feature, with its tickets, rounds and cost.' },
+        { on: 'shipped', text: 'The feature that merged, on the trunk of main.' },
         { on: 'start', text: 'And the next idea starts here.' },
       ],
     },

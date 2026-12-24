@@ -1,11 +1,16 @@
 import { FEATURE } from '../demo.mjs';
 import { inOrder } from '../in-order.mjs';
+import { BOX, boxOf, card } from '../marks.mjs';
 
-const lane = `.lane[data-n="${FEATURE}"]`;
-const RETRY = { id: 'retry', name: 'Retry menu', in: 'ticket' };
+const RETRY = { id: 'retry', name: 'Another tier', in: 'ticket' };
 const STOP = { id: 'stop', name: 'A stop in the Inbox', in: 'inbox' };
-const retry = '#inspector summary[data-act="Retry"]';
-const debug = '#inspector [data-act="Debug…"]';
+const need = `${boxOf(15)} [data-part="need"]`;
+const again = `${need} button:has-text("Try again")`;
+const split = `${need} button:has-text("Split it")`;
+const tiers = `${need} summary[title="Try again on another tier"]`;
+const onTier = (name) => `${need} button:has-text("On ${name}")`;
+const more = `${BOX} summary[title="More"]`;
+const debug = `${BOX} button:has-text("Debug with one agent")`;
 
 export default {
   id: 'stopped',
@@ -28,7 +33,7 @@ export default {
       clip: true,
       caption: 'The command box delegates a feature whose tickets are ready.',
       anchors: { delegate: `[data-id="start:${FEATURE}"]` },
-      notes: [{ on: 'delegate', text: 'Opens the Delegate dialog of #12, as the button on its lane does.' }],
+      notes: [{ on: 'delegate', text: 'Opens the dialog of #12 that starts it, as Delegate on its line does.' }],
     },
     {
       id: 'stopped',
@@ -40,11 +45,11 @@ export default {
         await scene('stopped');
         await open('map');
       },
-      settle: `${lane} .mini[data-n="15"][data-state="stopped"]`,
+      settle: `${card(15)}[data-look="stopped"]`,
       on: { 'web-mobile': { settle: '#lead:has-text("stopped")' } },
       clip: true,
       caption: 'Two tickets landed. The last one stopped, and the run ended.',
-      anchors: { ticket: `${lane} .mini[data-n="15"]`, lead: '#lead', bell: '#inbox-bell' },
+      anchors: { ticket: card(15), lead: '#lead', bell: '#inbox-bell' },
       notes: [
         { on: 'ticket', text: 'Red: the runner stopped this ticket.' },
         { on: 'lead', text: 'The status bar says it on every view. A click goes to the Inbox.' },
@@ -80,25 +85,25 @@ export default {
       action: 'presses Open the ticket',
       trigger: '[data-answer="O"]',
       go: ({ tap }) => tap('[data-answer="O"]'),
-      settle: retry,
+      settle: again,
       clip: true,
-      caption: 'The ticket in its feature: the inspector has the same actions.',
-      anchors: { ladder: '#inspector .ladder', actions: '#inspector .insp-actions' },
+      caption: 'The ticket in its feature: its box says why it stopped, and has the same answers.',
+      anchors: { need, team: `${boxOf(15)} [data-part="team"]` },
       notes: [
-        { on: 'ladder', text: 'The rungs of the ladder the ticket used. None is left before a stop.' },
-        { on: 'actions', text: 'Retry, Debug, Ask for a split and Hold work here, and in the Inbox.' },
+        { on: 'need', text: 'Why it stopped, then Try again, Split it, another tier and Hold.' },
+        { on: 'team', text: 'The team of the ticket, and where the last round broke.' },
       ],
     },
     {
       id: 'retry',
       place: RETRY,
-      action: 'opens the Retry menu',
-      trigger: retry,
-      go: ({ tap }) => tap(retry),
-      settle: '#inspector details[open] [data-act="Retry on Tier 3"]',
+      action: 'opens On another tier',
+      trigger: tiers,
+      go: ({ tap }) => tap(tiers),
+      settle: onTier('Tier 3'),
       clip: true,
-      caption: 'Retry now, or retry on a model.',
-      anchors: { now: '#inspector [data-act="Retry now"]', tier3: '#inspector [data-act="Retry on Tier 3"]' },
+      caption: 'Try again as it was, or on a tier the owner picks.',
+      anchors: { now: again, tier3: onTier('Tier 3') },
       notes: [
         { on: 'now', text: 'The ticket gets one more round on its last model.' },
         { on: 'tier3', text: 'Starts the ladder again from the model picked here.' },
@@ -107,28 +112,31 @@ export default {
     {
       id: 'retries',
       place: RETRY,
-      action: 'presses Retry now, then Retry on each model, then Ask for a split',
-      trigger: '#inspector [data-act="Retry now"]',
-      go: async ({ tap }) => {
-        await tap('#inspector [data-act="Retry now"]');
-        await inOrder(['Tier 1', 'Tier 2', 'Tier 3'], async (model) => {
-          await tap(retry);
-          await tap(`#inspector [data-act="Retry on ${model}"]`);
+      action: 'picks each tier, then presses Try again and Split it',
+      trigger: onTier('Tier 1'),
+      go: async ({ page, tap }) => {
+        await tap(tiers);
+        await inOrder(['Tier 1', 'Tier 2', 'Tier 3'], async (tier) => {
+          await tap(tiers);
+          await tap(onTier(tier));
         });
-        await tap('#inspector [data-act="Ask for a split"]');
+        await inOrder([again, split], async (button) => {
+          await page.locator(`${button} >> visible=true`).waitFor();
+          await tap(button);
+        });
       },
       clip: true,
       caption:
         'Each press starts a job. The demo repo has a board file but no GitHub, so each job that reads GitHub ends with an error, a short note says so and the Output tab holds it, and no agent runs.',
-      anchors: { actions: '#inspector .insp-actions' },
-      notes: [{ on: 'actions', text: 'The ticket stays stopped until a real run says otherwise.' }],
+      anchors: { need },
+      notes: [{ on: 'need', text: 'The ticket stays stopped until a real run says otherwise.' }],
     },
     {
       id: 'debug',
-      action: 'closes the menu, presses Debug, picks a role and writes a prompt',
-      trigger: debug,
+      action: 'opens More, presses Debug, picks a role and writes a prompt',
+      trigger: more,
       go: async ({ page, tap, type }) => {
-        await tap(retry);
+        await tap(more);
         await tap(debug);
         await page.locator('dialog.ask[open] select').first().selectOption({ index: 1 });
         await type('dialog.ask[open] textarea', 'Find why the theme is lost in a private window');

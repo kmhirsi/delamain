@@ -42,7 +42,7 @@ The owner reads the draft and puts it on the board as a feature with its tickets
 
 The owner hands a feature to an orchestrator.
 
-1. The owner opens a feature from its lane on the Map. `skills/ticket-swarm/webui/v2/views/map/map.mjs` Frame: the trunk with one lane per feature.
+1. The owner finds the feature under **Up next** in Execution. `skills/ticket-swarm/webui/v2/views/execution/surface.mjs` Frame: one line per feature off the line of main, in groups.
 2. The owner presses Delegate and picks the Provider. `skills/ticket-swarm/webui/v2/views/feature/delegate.mjs` Frame: the Delegate dialog with the Provider picker.
 3. The server takes the action. `skills/ticket-swarm/webui/server/webui-server.mjs`
 4. The server checks the blocking health checks and starts the orchestrator of the feature. `skills/ticket-swarm/webui/server/webui-control.mjs`
@@ -60,11 +60,35 @@ The owner follows a feature on its graph and steers its orchestrator from its or
 
 The owner opens a ticket of the graph and reads what each round did.
 
-1. The owner clicks a node. `skills/ticket-swarm/webui/v2/views/inspector/inspector.mjs` Frame: the inspector with the ladder rail.
-2. The owner opens the Timeline tab. `skills/ticket-swarm/webui/v2/views/inspector/ticket-tabs.mjs` Frame: the rounds of the ticket on the Timeline tab.
+1. The owner clicks a card. `skills/ticket-swarm/webui/v2/views/execution/ticket-box.mjs` Frame: the box of the ticket beside the graph, with the strand of its team.
+2. The owner opens the Rounds fold. `skills/ticket-swarm/webui/v2/views/execution/rounds.mjs` Frame: the rounds of the ticket, newest first, each with its verdict and cost.
 3. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 4. The server reads the ticket, its rounds and its gates. `skills/ticket-swarm/webui/model/webui-ticket.mjs`
 5. The rounds come from the run files. `skills/ticket-swarm/runner/files.mjs`
+
+### Look at what a feature will be, and what is built
+
+The owner opens the contract of a feature at any time, from its first ticket to the merge.
+
+1. The owner opens a feature and picks Story, UI, Architecture or Demo in its head. `skills/ticket-swarm/webui/v2/views/execution/contract.mjs` Frame: the real view of the app, on what was agreed or on what is built.
+2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+3. The server reads the plan of the feature from its branch, and what the branch changed. `skills/ticket-swarm/webui/model/webui-contract.mjs`
+
+### Answer a ticket for a person
+
+A demo is recorded, and the owner approves it or sends it back with words.
+
+1. The owner opens the ticket and looks at its stories. `skills/ticket-swarm/webui/v2/views/execution/human-box.mjs` Frame: the box with the stories of the demo, Approve and Send back.
+2. The server takes the answer and runs the swarm command. `skills/ticket-swarm/webui/server/webui-actions.mjs`
+3. The ticket closes, or a child ticket with the words of the owner blocks it. `skills/ticket-swarm/runner/demo/demo-owner.mjs`
+
+### Review a feature that is complete
+
+The last ticket landed; the owner is pinged once, when the demo, the screens and CI are done.
+
+1. The owner opens the feature and presses its landing. `skills/ticket-swarm/webui/v2/views/execution/landing-box.mjs` Frame: the box of the landing, with each step done.
+2. The landing caught up with main, waited for CI and for the demo, and walked the screens of the branch. `skills/ticket-swarm/runner/commands/automerge.mjs`
+3. The owner looks at the demo and at what changed, then presses Merge. `skills/ticket-swarm/webui/v2/views/execution/lens-demo.mjs` Frame: the video of a story, with the pictures before and after.
 
 ### Answer what an agent asks
 
@@ -99,8 +123,8 @@ The owner reads the readiness checks and fixes one that fails.
 
 The owner edits the stages of the pipeline and saves the file.
 
-1. The owner opens the Agents view. `skills/ticket-swarm/webui/v2/views/agents/agents.mjs` Frame: the hive mark, the ladder and the Pipeline card.
-2. The owner changes a stage in the pipeline editor and saves. `skills/ticket-swarm/webui/v2/views/agents/pipeline-editor.mjs` Frame: the flow of the draft and the settings of the stage.
+1. The owner opens the Agents view and presses Edit team. `skills/ticket-swarm/webui/v2/views/agents/agents.mjs` Frame: the strand of the team, with an opening at each place where a stage or an agent can join.
+2. The owner changes a stage and saves. `skills/ticket-swarm/webui/v2/views/agents/pipeline-editor.mjs` Frame: the strand of the draft and the settings of the stage.
 3. The server takes the draft. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 4. The server checks the draft and writes the file. `skills/ticket-swarm/webui/agents/webui-pipeline-routes.mjs`
 5. The file is checked against its schema. `skills/ticket-swarm/runner/pipeline/pipeline.mjs`
@@ -219,7 +243,7 @@ The owner follows the event log of a run.
 The owner starts the server and opens the page.
 
 1. The owner runs delamain webui, and the launcher starts the server. `skills/ticket-swarm/webui.mjs` Frame: the address of the page.
-2. The server serves the page and streams the view model. `skills/ticket-swarm/webui/server/webui-server.mjs` Frame: the Map view with its bars.
+2. The server serves the page and streams the view model. `skills/ticket-swarm/webui/server/webui-server.mjs` Frame: the Execution view with its bars.
 
 ### Run the unit tests
 

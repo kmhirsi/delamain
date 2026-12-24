@@ -490,35 +490,10 @@ void test('statusTexts exposes provider displayName and gates usage share on pro
   assert.equal(claude.share, 0.42);
 });
 
-void test('ticketActions renders the model labels of a second Provider in Retry and Debug while sending canonical tiers', async (t) => {
+void test('the Debug dialog shows the model labels of a second Provider with canonical tier values', async (t) => {
   const { body } = withFakeDom(t);
-  const { ticketActions } = await import('../views/inspector/ticket-actions.mjs');
-  const posted = [];
-  const post = (route, payload) => {
-    posted.push({ route, payload });
-    return Promise.resolve(true);
-  };
-  const ticket = { n: 201, run: 'p200', phase: 'blocked' };
-  const el = ticketActions(ticket, { model: makeModel(STAND_IN_PROVIDER), post });
-
-  const buttons = walk(el, (node) => node.tagName === 'BUTTON');
-  for (const [tier, label] of [
-    ['haiku', 'Flash-Lite'],
-    ['sonnet', 'Flash'],
-    ['opus', 'Pro'],
-  ]) {
-    const btn = buttons.find((b) => b.textContent.trim().endsWith(` ${label}`));
-    assert.ok(btn, `Retry menu has a button labelled ${label}`);
-    btn.click();
-    assert.deepEqual(posted.at(-1), {
-      route: '/action',
-      payload: { key: 'p200', action: 'retry', args: { n: 201, model: tier } },
-    });
-  }
-
-  const debugBtn = buttons.find((b) => b.textContent.includes('Debug'));
-  assert.ok(debugBtn, 'Debug button exists');
-  debugBtn.click();
+  const { debugDialog, providerModels } = await import('../views/inspector/ticket-actions.mjs');
+  debugDialog(201, () => {}, providerModels(makeModel(STAND_IN_PROVIDER)));
   const selects = walk(body, (node) => node.tagName === 'SELECT');
   const modelSelect = selects.find((sel) => walk(sel, (o) => o.tagName === 'OPTION' && o.value === 'haiku').length > 0);
   assert.ok(modelSelect, 'Debug dialog has model select');
@@ -535,13 +510,12 @@ void test('ticketActions renders the model labels of a second Provider in Retry 
 void test('chat model picker shows the model labels of a second Provider with canonical tier values', async (t) => {
   const sources = [];
   withFakeDom(t, { eventSources: sources });
-  const { openChat, dismissChat } = await import('../views/inspector/chat.mjs');
+  const { openChat } = await import('../views/inspector/chat.mjs');
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 200);
   await sleep(0);
   t.after(() => {
-    dismissChat(inspector);
     for (const src of sources) {
       src.close();
     }
@@ -564,13 +538,12 @@ void test('chat model picker shows the model labels of a second Provider with ca
 void test('orchestrator chat panel shows a policy-governed note when interactivePermissions is false', async (t) => {
   const sources = [];
   withFakeDom(t, { eventSources: sources });
-  const { openChat, dismissChat } = await import('../views/inspector/chat.mjs');
+  const { openChat } = await import('../views/inspector/chat.mjs');
   const inspector = new FakeEl('aside');
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 201);
   await sleep(0);
   t.after(() => {
-    dismissChat(inspector);
     for (const src of sources) {
       src.close();
     }

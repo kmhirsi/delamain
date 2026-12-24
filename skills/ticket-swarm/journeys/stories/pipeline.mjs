@@ -1,4 +1,5 @@
-const stage = (id) => `.pipe-editor .stage[data-stage="${id}"]`;
+import { AGENT_BOX, MORE, TEAM, agent, closeBox, editTeam, leaveTeam, sheet, stage } from '../marks.mjs';
+
 const newUnit = 'button[title="Ask an agent for a new unit"]';
 const pickLists = async ({ page, tap }) => {
   const lists = page.locator('.ae select');
@@ -24,33 +25,48 @@ export default {
     {
       id: 'agents',
       action: 'The owner opens Agents',
-      caption: 'Agents: the ladder of the models over the pipeline of a round.',
+      caption: 'Agents: the team of a round, drawn as the tickets run it.',
       anchors: {
-        ladder: '.ladder-card',
-        provider: '[data-item="provider-antigravity"]',
-        pipeline: '.pipe-editor',
-        unit: newUnit,
+        team: TEAM,
+        unit: '.pipe-picker',
+        ladder: '.ag-mini',
+        call: '.ag-call',
+        edit: '[data-act="edit-team"]',
         agent: newAgent,
       },
       notes: [
         {
-          on: 'ladder',
-          text: 'Nine steps. Each shows how many tickets started there, landed there, and at what cost.',
+          on: 'team',
+          text: 'A round: build, merge, gates, review, land. The lines that go back are what a failed round does.',
         },
-        { on: 'provider', text: 'The ladder of each Provider.' },
-        {
-          on: 'pipeline',
-          text: 'A round: build, merge, gates, review, land. The dashed lines are where a FAIL goes back.',
-        },
-        { on: 'unit', text: 'Ask an agent to draft a new unit.' },
+        { on: 'unit', text: 'The units of the repo: another team for one kind of ticket.' },
+        { on: 'ladder', text: 'A ticket starts on its planned tier, and climbs one step when a round fails.' },
+        { on: 'call', text: 'The agents that work when something calls for them.' },
+        { on: 'edit', text: 'Changes the team: who works, in what order, and what a failure does.' },
         { on: 'agent', text: 'Ask an agent to draft a new agent.' },
       ],
     },
     {
+      id: 'ladder',
+      place: { id: 'ladder', name: 'The ladder', in: 'agents' },
+      action: 'clicks the small ladder',
+      trigger: '.ag-mini',
+      go: ({ tap }) => tap('.ag-mini'),
+      settle: '.ladder-card',
+      clip: true,
+      caption: 'Nine steps. Each shows how many tickets started there, landed there, and at what cost.',
+      anchors: { ladder: '.ladder-card', provider: '[data-item="provider-antigravity"]' },
+      notes: [{ on: 'provider', text: 'The ladder of each Provider.' }],
+    },
+    {
       id: 'stage',
-      action: 'clicks the review stage',
+      action: 'closes it, presses Edit team and clicks the reviewer',
       trigger: stage('review'),
-      go: ({ tap }) => tap(stage('review')),
+      go: async (hands) => {
+        await hands.page.keyboard.press('Escape');
+        await editTeam(hands);
+        await hands.tap(stage('review'));
+      },
       settle: 'text=Review stage',
       clip: true,
       caption: 'The settings of a stage: its agents, and what a FAIL does.',
@@ -74,11 +90,11 @@ export default {
     {
       id: 'choices',
       action: 'picks another choice in each list of the stage',
-      trigger: '#inspector select',
+      trigger: `${AGENT_BOX} select`,
       go: async ({ page, tap }) => {
         const pick = async (n) => {
-          await tap(`#inspector select >> nth=${n}`);
-          await page.locator('#inspector select').nth(n).selectOption({ index: 1 });
+          await tap(`${AGENT_BOX} select >> nth=${n}`);
+          await page.locator(`${AGENT_BOX} select`).nth(n).selectOption({ index: 1 });
         };
         await pick(0);
         await pick(1);
@@ -131,46 +147,33 @@ export default {
     {
       id: 'add',
       place: { id: 'add-stage', name: 'Add a stage', in: 'agents' },
-      action: 'presses Add gates stage',
-      trigger: '[data-act="add-gates"]',
-      go: async ({ page, tap }) => {
-        await page.keyboard.press('Escape');
-        await tap('[data-act="add-gates"]');
+      action: 'presses the plus between two stages, and picks Gates',
+      trigger: '.st-open',
+      go: async (hands) => {
+        await closeBox(hands);
+        await hands.tap('.st-open');
+        await hands.tap('.ag-add button:has-text("Gates")');
       },
       clip: true,
-      caption: 'A draft of the pipeline with one more stage. The file changes only on Save.',
-      anchors: { flow: '.pipe-flow', file: '.pipe-file', ask: '[data-act="ask"]' },
+      caption: 'A draft of the team with one more stage. The file changes only on Save.',
+      anchors: { flow: '.pipe-flow', file: '.pipe-file' },
       notes: [
-        { on: 'flow', text: 'The new stage is in the flow. The plus signs between two stages add one there.' },
+        { on: 'flow', text: 'The new stage is in the team. Each line between two stages has a plus.' },
         { on: 'file', text: 'The state of the pipeline file: the default, saved, or a draft with changes.' },
-        { on: 'ask', text: 'Or say the change in words, and an agent edits the draft.' },
       ],
     },
     {
       id: 'add-review',
       place: { id: 'add-review', name: 'Add a review stage', in: 'agents' },
-      action: 'presses Add review stage',
-      trigger: '[data-act="add-review"]',
-      go: async ({ page, tap }) => {
-        await page.keyboard.press('Escape');
-        await tap('[data-act="add-review"]');
+      action: 'presses the last plus, and picks Review',
+      trigger: '.st-open',
+      go: async (hands) => {
+        await closeBox(hands);
+        await hands.tap('.st-open >> nth=-1');
+        await hands.tap('.ag-add button:has-text("Review")');
       },
       clip: true,
       caption: 'A review stage in the draft.',
-      anchors: {},
-      notes: [],
-    },
-    {
-      id: 'plus',
-      place: { id: 'add-here', name: 'Add a stage here', in: 'agents' },
-      action: 'presses the plus between two stages',
-      trigger: 'summary[aria-label="Add a stage here"]',
-      go: async ({ page, tap }) => {
-        await page.keyboard.press('Escape');
-        await tap('summary[aria-label="Add a stage here"]');
-      },
-      clip: true,
-      caption: 'The plus sign between two stages adds one there.',
       anchors: {},
       notes: [],
     },
@@ -179,15 +182,9 @@ export default {
       place: { id: 'unit', name: 'Unit picker', in: 'agents' },
       action: 'picks the unit no-tests',
       trigger: '[data-item="unit-no-tests"]',
-      go: ({ tap }) => tap('[data-item="unit-no-tests"]'),
-      on: {
-        'web-mobile': {
-          action: 'closes the stage and picks the unit no-tests',
-          go: async ({ page, tap }) => {
-            await page.keyboard.press('Escape');
-            await tap('[data-item="unit-no-tests"]');
-          },
-        },
+      go: async (hands) => {
+        await closeBox(hands);
+        await hands.tap('[data-item="unit-no-tests"]');
       },
       clip: true,
       caption: 'A unit: another pipeline for one kind of ticket. This one has no tester.',
@@ -204,7 +201,8 @@ export default {
       trigger: 'button:has-text("Restore tester")',
       go: ({ tap }) => tap('button:has-text("Restore tester")'),
       clip: true,
-      caption: 'The unit takes the tester back: a change of the draft, not of the file.',
+      caption:
+        'The changes of the unit against the default. The unit takes the tester back: in the draft, not in the file.',
       anchors: {},
       notes: [],
     },
@@ -224,9 +222,9 @@ export default {
       place: { id: 'unit', name: 'Unit picker', in: 'agents' },
       action: 'goes back to the Default unit',
       trigger: '[data-item="unit-"]',
-      go: async ({ tap }) => {
-        await tap('button[aria-label="Close"] >> visible=true >> nth=0');
-        await tap('[data-item="unit-"]');
+      go: async (hands) => {
+        await closeBox(hands);
+        await hands.tap('[data-item="unit-"]');
       },
       clip: true,
       caption: 'Default is the pipeline as written, with no unit.',
@@ -236,45 +234,47 @@ export default {
     {
       id: 'tables',
       place: { id: 'agent-tables', name: 'Agents and units', in: 'agents' },
-      action: 'scrolls to the agents and the units',
-      go: ({ show }) => show('main h2:has-text("Units")'),
+      action: 'opens All agents',
+      trigger: '.ag-call button[aria-label="All agents"]',
+      go: ({ tap }) => tap('.ag-call button[aria-label="All agents"]'),
+      settle: '.ag-sheet:not([hidden])',
       clip: true,
-      caption: 'Every agent with what it may touch, and every unit with when it applies.',
-      anchors: { agents: 'main h2:has-text("Agents")', units: 'main h2:has-text("Units")' },
+      caption: 'Every agent, with what it may touch and its numbers.',
+      anchors: { agents: '.ag-sheet', units: '[data-item="sheet-units"]' },
       notes: [
         {
           on: 'agents',
           text: 'The agents: where each runs, its access, its context and its numbers. A row opens the agent.',
         },
-        { on: 'units', text: 'The units: their name, what they are for, and when a ticket takes them.' },
+        { on: 'units', text: 'The units, in the same place.' },
       ],
     },
     {
       id: 'units-card',
       place: { id: 'agent-tables', name: 'Agents and units', in: 'agents' },
-      action: 'presses a unit of the table, and then the default',
-      trigger: '[data-unit="no-tests"]',
-      go: async ({ show, tap }) => {
-        await show('[data-unit="no-tests"]');
+      action: 'opens the units and presses one, then the default',
+      trigger: '[data-item="sheet-units"]',
+      go: async ({ tap }) => {
+        await tap('[data-item="sheet-units"]');
         await tap('[data-unit="no-tests"]');
-        await show('[data-unit="default"]');
+        await tap(MORE);
+        await tap(sheet('units'));
         await tap('[data-unit="default"]');
       },
       clip: true,
-      caption: 'A row of the Units table shows that unit in the pipeline; the default row goes back.',
-      anchors: { units: 'main h2:has-text("Units")' },
+      caption: 'A unit of the table shows its team; the default row goes back.',
+      anchors: { team: TEAM },
       notes: [],
     },
     {
       id: 'agent',
       place: { id: 'agent-settings', name: 'Settings of an agent', in: 'agents' },
-      action: 'opens the settings of the coder',
-      trigger: '[aria-label="Coder: open its settings"]',
-      go: async ({ page, show, tap }) => {
-        await page.keyboard.press('Escape');
-        await show('[aria-label="Coder: open its settings"]');
-        await tap('[aria-label="Coder: open its settings"]');
-        await pickLists({ page, tap });
+      action: 'leaves Edit team and clicks the coder',
+      trigger: agent('coder'),
+      go: async (hands) => {
+        await leaveTeam(hands);
+        await hands.tap(agent('coder'));
+        await pickLists(hands);
       },
       clip: true,
       caption: 'An agent: where it runs, what it may touch, its context and its limits.',
@@ -343,17 +343,17 @@ export default {
       trigger: '.ae-head button[aria-label="Close"]',
       go: ({ tap }) => tap('.ae-head button[aria-label="Close"]'),
       clip: true,
-      caption: 'The Agents view again, with the units and the agents to ask for.',
-      anchors: { unit: newUnit, agent: newAgent },
+      caption: 'The team again.',
+      anchors: { team: TEAM },
       notes: [],
     },
     {
       id: 'new-unit',
       place: NEW_UNIT,
-      action: 'presses New unit',
-      trigger: newUnit,
-      go: async ({ show, tap }) => {
-        await show(newUnit);
+      action: 'opens More and presses New unit',
+      trigger: MORE,
+      go: async ({ tap }) => {
+        await tap(MORE);
         await tap(newUnit);
       },
       settle: 'button:has-text("Discard")',
@@ -391,10 +391,9 @@ export default {
       place: { id: 'new-agent', name: 'New agent', in: 'agents' },
       action: 'leaves, and presses New agent',
       trigger: newAgent,
-      go: async ({ page, show, tap }) => {
+      go: async ({ page, tap }) => {
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
         await page.keyboard.press('Escape');
-        await show(newAgent);
         await tap(newAgent);
       },
       settle: 'button:has-text("Discard")',
@@ -422,10 +421,9 @@ export default {
       place: { id: 'unit-form', name: 'The form of a new unit', in: 'agents' },
       action: 'leaves, and presses the plus of the unit picker',
       trigger: '[aria-label="Add a unit"]',
-      go: async ({ page, show, tap }) => {
+      go: async ({ page, tap }) => {
         await tap('button:has-text("Discard") >> visible=true >> nth=-1');
         await page.keyboard.press('Escape');
-        await show('[aria-label="Add a unit"]');
         await tap('[aria-label="Add a unit"]');
       },
       settle: 'input[name="name"]',
@@ -452,11 +450,10 @@ export default {
       id: 'save-open',
       place: { id: 'save-dialog', name: 'The dialog to save the pipeline', in: 'agents' },
       action: 'presses Save',
-      trigger: 'button:has-text("Save…")',
-      go: async ({ page, show, tap }) => {
-        await page.keyboard.press('Escape');
-        await show('button:has-text("Save…")');
-        await tap('button:has-text("Save…")');
+      trigger: '.pipe-save',
+      go: async (hands) => {
+        await closeBox(hands);
+        await hands.tap('.pipe-save');
       },
       settle: 'dialog[open] button:has-text("Save file")',
       clip: true,

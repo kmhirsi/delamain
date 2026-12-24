@@ -424,6 +424,9 @@ void test('on a desktop the chat is a window beside its orb, and the orb opens a
   const past = await s.body.evaluate((el) => el.scrollWidth - el.clientWidth);
   assert.ok(past <= 0, `the chat window does not scroll sideways (${past}px)`);
   const orb = s.page.getByRole('button', { name: /^Orchestrator #312.*Open the chat$/u });
+  await s.page.waitForFunction(
+    () => document.querySelector('.orbit-member[data-key="312"]')?.style.getPropertyValue('--born') === '1.000',
+  );
   const at = await orb.boundingBox();
   const near = Math.min(Math.abs(win.x - (at.x + at.width)), Math.abs(at.x - (win.x + win.width)));
   assert.ok(near < 40, `the window sits beside its orb (${near}px)`);
@@ -437,8 +440,9 @@ void test('on a desktop the chat is a window beside its orb, and the orb opens a
   await s.page.evaluate(() => {
     location.hash = '#map';
   });
-  await s.page.locator('.lane[data-n="312"] .orch[role="button"]').click();
+  await s.page.locator('.ex-row[data-n="312"]').waitFor({ state: 'visible' });
+  await orb.click({ force: true });
   await s.box.waitFor({ state: 'visible' });
-  assert.match(s.page.url(), /#map$/u, 'the Map stays the page under the window');
+  assert.match(s.page.url(), /#map$/u, 'Execution stays the page under the window');
   assert.deepEqual(s.errors, []);
 });

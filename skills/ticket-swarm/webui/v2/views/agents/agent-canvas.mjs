@@ -11,7 +11,8 @@ import {
   thousands,
   tokenGuess,
 } from './agent-settings.mjs';
-import { roundFlow } from '../inspector/flow.mjs';
+import { teamOf } from './agents-team.mjs';
+import { strand } from '../../shell/strand.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import {
   fillLog,
@@ -26,17 +27,10 @@ import {
   workingLine,
   youBubble,
 } from '../../shell/talk.mjs';
-import { flowPipeline, unitFlow } from './pipeline-draft.mjs';
-import { checkStages } from '../../../agents/webui-stages.mjs';
+import { unitFlow } from './pipeline-draft.mjs';
 
-const EXAMPLE = {
-  state: 'done',
-  history: [
-    { round: 1, verdict: 'fail', stage: 'review', findings: [{ role: 'coder' }, { role: 'tester' }] },
-    { round: 2, verdict: 'pass', agents: [{ role: 'coder' }, { role: 'tester' }] },
-  ],
-};
-const MARK_TEXT = { added: 'added', dropped: 'dropped', changed: 'changed' };
+const TEAM_LEAST = 640;
+const TEAM_TALL = 280;
 const WORDS = {
   agent: { made: 'New agent', change: 'Change agent', whole: 'Whole agent', first: 'Say what the agent must do.' },
   unit: { made: 'New unit', change: 'Change unit', whole: 'Whole unit', first: 'Say what the unit is for.' },
@@ -410,45 +404,32 @@ function settingsCard(c, draft, can) {
   );
 }
 
-function markOf(node, stage, marks, unit) {
-  if (node.dataset.kind === 'work') {
-    return marks.agents[node.dataset.node] === 'added' ? 'added' : null;
+function drawTeam(pipeline, draft, place) {
+  const { name, unit } = draft;
+  const merged = { ...clone(pipeline), profiles: { ...pipeline.profiles, [name]: clone(unit) } };
+  const touched = (id) => Boolean(unit.stages?.[id] ?? unit.agents?.[id]);
+  const { tree, backs } = teamOf(unitFlow(merged, name), { marked: true, touched });
+  if (!(place.clientWidth > 0)) {
+    return;
   }
-  const touched = unit.stages?.[stage?.id] || unit.agents?.[stage?.id];
-  return marks.stages[stage?.id] ?? (touched ? 'changed' : null);
-}
-
-function flowOf(pipeline, draft) {
-  const merged = { ...clone(pipeline), profiles: { ...pipeline.profiles, [draft.name]: clone(draft.unit) } };
-  const { stages, marks } = unitFlow(merged, draft.name);
-  const graph = roundFlow(EXAMPLE, { wide: true, pipeline: flowPipeline({ stages }) });
-  const place = (kind) => stages.findIndex((s) => s.kind === kind);
-  const workers = flowPipeline({ stages }).workers.map(() => place('work'));
-  const places = [...workers, ...checkStages({ stages }).map((s) => stages.indexOf(s)), place('land')];
-  for (const [k, node] of graph.querySelectorAll('.flow-node').entries()) {
-    const mark = markOf(node, stages[places[k]], marks, draft.unit);
-    if (mark) {
-      node.dataset.mark = mark;
-      node.title = `${node.dataset.node}: ${MARK_TEXT[mark]}`;
-      node.setAttribute('aria-label', node.title);
-    }
+  const el = strand(tree, { id: 'draft', size: 'l', w: Math.max(TEAM_LEAST, place.clientWidth), h: TEAM_TALL, backs });
+  if (el.parentElement !== place) {
+    place.replaceChildren(el);
   }
-  return graph;
 }
 
 function drawFlow(c, draft, place, changes) {
-  let graph;
-  try {
-    graph = c.ctx.draft ? flowOf(c.ctx.draft, draft) : h('p', {}, 'The pipeline is not read yet.');
-  } catch (error) {
-    console.warn(error);
-    graph = h(
-      'p',
-      { class: 'banner', 'data-tone': 'red' },
-      'The flow cannot be drawn from this pipeline. Check its stages.',
-    );
+  if (c.ctx.draft) {
+    try {
+      drawTeam(c.ctx.draft, draft, place);
+    } catch (error) {
+      console.warn(error);
+      const words = 'The team cannot be drawn from this pipeline. Check its stages.';
+      place.replaceChildren(h('p', { class: 'banner', 'data-tone': 'red' }, words));
+    }
+  } else {
+    place.replaceChildren(h('p', {}, 'The pipeline is not read yet.'));
   }
-  place.replaceChildren(graph);
   const lines = unitChanges(draft.unit);
   changes.replaceChildren(
     ...(lines.length > 0 ? lines : ['The unit changes nothing.']).map((line) => h('li', {}, line)),
@@ -507,6 +488,7 @@ function unitCards(c, draft, can) {
     draft.name = name.trim();
     edited(c);
   };
+  new ResizeObserver(() => drawFlow(c, draft, flow, changes)).observe(flow);
   refresh();
   return [
     card(
@@ -522,7 +504,7 @@ function unitCards(c, draft, can) {
         field('Name', textBox(draft.name, { set: rename, disabled: !can || Boolean(ctx.target) })),
       ),
     ),
-    card([h('b', {}, 'Flow'), h('small', {}, 'against the default pipeline')], flow, changes),
+    card([h('b', {}, 'Team'), h('small', {}, 'against the default pipeline')], flow, changes),
     card(
       [h('b', {}, 'File'), h('code', {}, 'docs/agents/pipeline.json')],
       h('div', { class: 'ac-body' }, keys, area, bad),

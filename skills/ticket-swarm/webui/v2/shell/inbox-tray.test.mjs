@@ -57,11 +57,11 @@ function trayOf(item) {
   return tray;
 }
 
-function viewOf(t, item) {
+function viewOf(t, item, go = () => {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   FakeEl.prototype.scrollIntoView = () => {};
   const el = new FakeEl('main');
-  const nav = { query: { item: item.id }, redraw: () => {}, go: () => {}, post: () => Promise.resolve(true) };
+  const nav = { query: { item: item.id }, redraw: () => {}, go, post: () => Promise.resolve(true) };
   render(el, modelOf(item), nav);
   return el;
 }
@@ -118,34 +118,19 @@ const human = {
   answers: [{ letter: 'S', label: 'See proof', action: { proof: { parent: 267, milestone: 'human-276' } } }],
 };
 
-function openDialog() {
-  this.setAttribute('open', '');
-}
-
-for (const [name, item] of [
-  ['PR', prItem('PASS')],
-  ['Human', human],
+for (const [name, item, hash] of [
+  ['PR', prItem('PASS'), '#feature/267?lens=demo'],
+  ['Human', human, '#feature/267?lens=demo&at=human-276'],
 ]) {
-  void test(`"See proof" of the ${name} item opens the viewer in the page, not a new tab`, async (t) => {
-    FakeEl.prototype.showModal = openDialog;
-    const asked = [];
-    const tabs = [];
+  void test(`"See proof" of the ${name} item goes to the demo of the feature, not to a new tab`, (t) => {
+    const [tabs, went] = [[], []];
     window.open = (url) => tabs.push(url);
-    globalThis.fetch = (url) => {
-      asked.push(String(url));
-      return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
-    };
-    const el = viewOf(t, item);
+    const el = viewOf(t, item, (to) => went.push(to));
     el.all()
       .find((c) => c.tagName === 'BUTTON' && c.textContent.startsWith('See proof'))
       .fire('click');
-    t.mock.timers.reset();
-    await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(tabs, []);
-    assert.ok(
-      asked.some((url) => url.includes('267')),
-      'the viewer reads the proofs of #267',
-    );
+    assert.deepEqual(went, [hash]);
   });
 }
 
