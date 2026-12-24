@@ -11,7 +11,7 @@ Scaffold the per-repo configuration that the engineering skills assume:
 - **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)
 - **Triage labels**: the strings used for the five canonical triage roles
 - **Project board**: the GitHub Projects board the swarm skills write to
-- **Coding standards**: hand off to `setup-coding-standards` at the end
+- **Everything else Health counts** (gates, git hooks, coding standards doc, harness files): one setup prompt, run by an agent at the end
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
 
 This skill supports two paths:
@@ -36,8 +36,9 @@ npx delamain setup
 - Creates or links the GitHub Projects board (pass `--project <number>` to link an existing board), automatically configures its `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) plus `Planned model`, `Rounds`, and `Cost` fields, and writes `docs/agents/board.json` with default `swarm` settings
 - Non-destructively scaffolds `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, `CLAUDE.md`, `docs/MAP.md`, and `GLOSSARY.md`
 - Runs the readiness health check (`delamain health`)
+- When rows are left, offers to open a Claude Code session with Health's setup prompt (`--agent` starts it without asking, `--no-agent` skips it)
 
-After `delamain setup` finishes, review any remaining health warnings and offer `setup-coding-standards` if the repo has no `check` script. You only need the manual walkthrough below for non-GitHub trackers (`--skip-board`) or custom overrides.
+The rest of the setup is one flow: Health's setup prompt. It lists every counted row that does not pass, with its fix, and tells the agent to detect the repo's languages, write true content, say what it installs, run the gates honestly (through `setup-coding-standards` for any language) and rerun `delamain health` until every row passes. The same prompt is behind `delamain setup --agent`, the "Let Delamain set it up" button of the Web UI and the Health view's "Set up this repo". If you are that agent, work through it; otherwise point the user to one of those three. You only need the manual walkthrough below for non-GitHub trackers (`--skip-board`) or custom overrides.
 
 `delamain setup` does not choose the test levels. For a repo with a board, always ask Section E below and write its keys to `docs/agents/board.json`.
 
@@ -167,4 +168,4 @@ For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch us
 
 Tell the user the setup is complete and which engineering skills will now read from these files. Mention they can edit `docs/agents/*.md` directly later; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
 
-Then offer `setup-coding-standards` if the repo has no `check` script that runs a linter, a formatter check and a type checker.
+Then run `npx @kmhirsi/delamain setup --agent` (or tell the user to press "Let Delamain set it up" in the Web UI): the setup prompt covers the gates, hooks and coding standards doc through `setup-coding-standards`, in the repo's own languages.
