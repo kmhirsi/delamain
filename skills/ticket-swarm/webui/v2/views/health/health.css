@@ -48,6 +48,14 @@
   text-overflow: ellipsis;
 }
 
+.health .cd > header > div {
+  min-width: 0;
+}
+
+.health .cnt {
+  flex: none;
+}
+
 .health .cnt.all {
   color: var(--green);
 }
@@ -247,7 +255,6 @@
 
 .ckb b {
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .check.opt .ckb b {
