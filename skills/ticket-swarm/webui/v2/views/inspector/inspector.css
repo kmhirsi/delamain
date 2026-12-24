@@ -78,7 +78,8 @@
 .node-foot .cut,
 .cb-finding-title,
 .pc-name,
-.pet-past-title {
+.pet-past-title,
+.insights .lead .grow {
   flex: 1;
   overflow: hidden;
   min-width: 0;

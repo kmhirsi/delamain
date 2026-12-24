@@ -174,7 +174,7 @@ export function hbars(rows, { tone = 'red' } = {}) {
       h(
         r.href ? 'a' : 'div',
         { href: r.href ?? null, 'data-row': r.id ?? null },
-        h('p', {}, h('span', { class: r.mono ? 'mono' : null }, r.name), h('b', {}, r.shown)),
+        h('p', {}, h('span', { class: r.mono ? 'cut mono' : 'cut' }, r.name), h('b', {}, r.shown)),
         h('i', { style: `width:${(100 * r.value) / max}%` }),
       ),
     ),

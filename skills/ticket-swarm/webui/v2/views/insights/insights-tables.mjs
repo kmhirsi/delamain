@@ -32,8 +32,8 @@ export const more = (text, run) => {
   return button;
 };
 
-export const featureCell = (n, title, href) =>
-  h('td', { class: 'wrap' }, h('a', { href }, `#${n}`), title ? h('small', {}, title) : null);
+export const featureCell = (n, title, href, cls = 'wrap') =>
+  h('td', { class: cls }, href ? h('a', { href }, `#${n}`) : `#${n}`, title ? h('small', {}, title) : null);
 
 function agentRow(a, { max, hrefOf, go }) {
   const href = hrefOf(`agent/${encodeURIComponent(a.role)}`);

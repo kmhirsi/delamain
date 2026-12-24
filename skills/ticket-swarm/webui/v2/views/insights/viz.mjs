@@ -19,6 +19,9 @@ export function card({ id, title, extra = [], flush = false }, body) {
   );
 }
 
+export const sec = (title, note, ...body) =>
+  h('section', { class: 'sec' }, h('h2', {}, title, note ? h('small', {}, note) : null), ...body);
+
 export const emptyText = (text) => h('p', { class: 'empty', 'data-size': 'line' }, text);
 
 function place(tip, mark) {
