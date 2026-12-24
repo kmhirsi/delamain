@@ -985,6 +985,14 @@ article > .draft-suggestion {
   justify-content: space-between;
 }
 
+.delegate-gate h3.caps {
+  justify-content: flex-start;
+}
+
+.delegate-gate h3.caps button {
+  margin-left: auto;
+}
+
 .mockup-scroll {
   max-width: 100%;
   overflow: auto;
