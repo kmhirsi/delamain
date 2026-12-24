@@ -59,8 +59,14 @@ function insightsRoute({ root, home }, { res, url }) {
     reply(res, 400, { error: 'The range is 24h, 7d, 30d or all, and the scope is repo or all.' });
     return;
   }
+  const detail = Object.fromEntries(
+    ['agent', 'feature', 'day'].flatMap((name) =>
+      url.searchParams.has(name) ? [[name, url.searchParams.get(name)]] : [],
+    ),
+  );
   try {
-    reply(res, 200, insightsOf(scope === 'all' ? repoRoots({ home, root }) : [root], range));
+    const roots = scope === 'all' ? repoRoots({ home, root }) : [root];
+    reply(res, 200, insightsOf(roots, range, new Date(), detail));
   } catch (error) {
     reply(res, 500, { error: error.message });
   }
