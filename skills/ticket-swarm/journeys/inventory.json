@@ -165,12 +165,19 @@
   "insights": [
     "0 d",
     "0 h",
+    "agent",
+    "agents",
     "all",
     "all repos",
-    "run retro",
-    "table view",
-    "the stack toggle of a chart",
-    "this repo"
+    "features",
+    "lessons",
+    "overview",
+    "provider",
+    "rounds",
+    "run the retro",
+    "spend",
+    "this repo",
+    "tier"
   ],
   "map": [
     "0 done tickets",

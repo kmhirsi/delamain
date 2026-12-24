@@ -198,7 +198,7 @@ Places and sizes:
 - Ticket box: 20 px beside the role, when more than one agent works on the ticket.
 - The assistant: 64 px floating, 72 px at the greeting of Home, 20 px in the head of its chat. In its orbit: 40 px for an orchestrator, 20 px for an agent. No disc or border is drawn under any of them.
 - Plan: 32 px on a fact lookup; 28 px, listening, in the answer box while Claude waits; 96 px in the session while Claude writes the next round.
-- Insights: 96 px in the Retro card while the retro runs.
+- Insights: 20 px beside the name of an agent in its tables, 40 px in the head of the page of one agent. Each is still.
 - Agents: 28 px on each row of the agents list, 32 px in the head of the agent box, and the seats of the strand. With no agent of the role at work it is white and still, as the mark of the role. In the assistant canvas: 20 px on a lookup, 24 px, listening, in the ask box while the assistant waits for you (none while it works: then the chat shows the orb that writes).
 
 **The gate is the orb of the runner.** The runner is no model, so its orb has no tier: it is the plain ball, in blue. This is the gate mark (`v2/views/feature/gate-mark.mjs`), and its motion is the state of the gate. `count`: bubbles rise in the ball, and it fills from the bottom to the share, `62%`. `estimate`: the same with a rougher surface, `~62%`. `unknown` (no count, no past run): it bubbles, unfilled, with the elapsed time, never a made-up percentage. `waiting` (the ticket waits for the test lock): it shrinks and dims, and an amber bead goes round it for each wait ahead, with its own, bright, at the back; `⧗` and its place in line (`2nd in line`). `pass`: the dots gather into a green tick. `fail`: into a red cross. Sizes: `mini` (20 px), `node` (30 px), `cell` (32 px) and `big` (108 px, with the text and a second line under it, in the ticket box). A new snapshot changes the fill and the text of the same element (`updateGateMark`), and a redraw takes the mark again, so the motion never restarts. With reduced motion it stands still and the fill still shows the value.
@@ -427,25 +427,30 @@ Later: a table of ticket kind against model with the first-pass rate, when ticke
 
 ![Insights](mocks/07-insights.png)
 
-Filters: time range (24 h, 7 d, 30 d, all) and scope (this repo, all repos: the sum of every repo on the Home list). Each chart has a tooltip and a table view.
+Head: the title, the range (24 h, 7 d, 30 d, All), the scope (This repo, or All repos: the sum of every repo on the Home list) and six tabs with icons. Each tab and each page under it is in the address (`#insights/rounds?range=7d&scope=repo`), so Back works. Insights shows no plan usage: the status bar keeps its meter.
 
-| Block                | Form                                                      | Question it answers                                                                          |
-| -------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| 6 tiles              | Number, with a change where it helps                      | Spend, tickets landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend |
-| Plan usage           | One bar per Provider: used % and reset time; merged spend | How close is each plan to its limit                                                          |
-| Spend per day        | Stacked columns by Provider, or by model                  | Where does the money go                                                                      |
-| Round that passed    | Columns: round 1, 2, 3, 4, 5+                             | The success rate per round                                                                   |
-| Why rounds fail      | Bars, sorted                                              | What to fix first                                                                            |
-| Planned → passed     | 3 × 3 table of counts                                     | Are the planned models right                                                                 |
-| Tokens per agent run | Dots per role, with the mean                              | Which conversations are too large                                                            |
-| Waiting for locks    | Bars per day: minutes waited, with the number of waits    | Do the test locks slow the run                                                               |
+| Tab      | What it shows                                                                                                                                                                                                                                               |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview | Six tiles that each open their tab (spend, tickets landed, first-pass rate, rounds to pass, cost per landed ticket, wasted spend); the top lesson of the last retro on one line; Spend per day beside Why rounds fail; Top agents beside Costliest features |
+| Spend    | Spend per day at full width, then Top agents and Costliest features                                                                                                                                                                                         |
+| Rounds   | Round that passed, Why rounds fail, planned tier against the tier that passed; then the failed rounds of one cause                                                                                                                                          |
+| Agents   | Every agent role: its orb, runs, spend (blue bar for a swarm agent, purple for a Web UI agent, with a "new" chip), mean cost, tokens and time, and its costliest run                                                                                        |
+| Features | One line per feature: last run, tickets landed, rounds, failed rounds, spend and cost per ticket; the first twelve, then Show all                                                                                                                           |
+| Lessons  | The Retro card and its lessons                                                                                                                                                                                                                              |
 
-**Retro** (right column). A Claude prompt reads the rounds, findings, stops, usage records and the optimizer counts of the range. It returns **lessons**. A lesson has a title, the evidence with numbers and ticket links, a scope (`This repo` or `All repos`), and one action:
+- **Spend per day.** Stacked columns, split by Provider, by tier or by agent, with one line that says what stands out. Each day opens its page.
+- **Failed rounds by cause.** Four tabs: Repo gates, Review, Build, Other. A table of the failed rounds of the cause, a card of the gate (or step) that failed, a card of what the rounds cost, and for the review some findings of the reviewer.
+- **Pages.** One agent (`#insights/agent/coder`): five tiles, its spend per day, a table by tier, and its costliest runs. One feature (`#insights/feature/452`): five tiles, its tickets with a dot per round and the tier that passed, its spend by agent, and the lessons that name a ticket of it. One day (`#insights/day/2026-12-24`): five tiles, its spend per hour, by feature and by agent, and its costliest runs. Each page has a breadcrumb back to Insights and to its tab.
+- **Layout.** Cards that share a row share a height; each row of a table is one line.
+
+**Retro** (the Lessons tab). A Claude prompt reads the rounds, findings, stops, usage records and the optimizer counts of the range. It returns **lessons**. A lesson has a title, the evidence with numbers and ticket links, a scope (`This repo` or `All repos`), and one action:
 
 - change the planned-model rubric, add a size check to Plan, or add a line to an agent prompt;
-- or Dismiss.
+- or Drop.
 
-A lesson is `New`, then `Applied`, then `Verified` when its number improves after the change. Lessons for all repos are about how to cut and plan work, not about this code: ticket too large, model too strong, vague test seam. The Plan view and the Agents view read the lessons. The card shows what the retro read and its cost.
+**Run the retro** (or **Run again**, once a retro ran) carries the Delamain mark: it opens a new Delamain chat with the prompt drafted and not sent. The prompt runs `npx @kmhirsi/delamain retro 7d` (the range of the view), which runs the retro and lists its new lessons, and asks which to keep and why.
+
+A lesson is `New`, then `Kept`, then `Verified` when its number improves after the change. Lessons for all repos are about how to cut and plan work, not about this code: ticket too large, model too strong, vague test seam. The Plan view and the Agents view read the lessons. The card shows what the retro read and its cost.
 
 ### 5.8 Health: is the repo ready for agents
 
@@ -1076,7 +1081,7 @@ Each change takes 600 ms or less. Two changes on one card run in order, not at t
 | Events panel                   | Rounds of the ticket; last event in the status bar; raw log in the Panel             |
 | Worktrees panel, Clean up      | Branches of the ticket; one Inbox item; one Health row                               |
 | Board panel                    | The bar of a feature; the cards                                                      |
-| Usage meter                    | Status bar; Insights                                                                 |
+| Usage meter                    | Status bar                                                                           |
 | Orchestrator chat              | The orchestrator window beside its orb                                               |
 
 The orchestrator window shows the permission mode of the orchestrator (Ask for permission, Accept edits, Auto mode) and the owner can change it: a live Claude process takes it at once, a resumed one starts with it. It starts as Auto mode when `swarm.autoMode` is true, else as `swarm.permissionMode`, else as Auto mode. No mode skips the permission checks.
