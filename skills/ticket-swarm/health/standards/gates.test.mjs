@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { GATE_EXAMPLES, GATE_PATTERNS, cheatingChecks, gateExamples } from './cheating.mjs';
+import { GATE_EXAMPLES, GATE_RULES, cheatingChecks, gateExamples } from './cheating.mjs';
 import { PACKS } from '../stacks.mjs';
 
 const KINDS = ['format', 'lint', 'tests'];
@@ -13,7 +13,7 @@ void test('every gate a verified standards pack runs counts as that gate', () =>
     for (const kind of KINDS.filter((one) => pack.checks[one])) {
       const parts = pack.checks[kind].split(/&&|\|\||;|\|/u).map((part) => part.trim());
       assert.ok(
-        parts.some((part) => GATE_PATTERNS[kind].test(part)),
+        parts.some((part) => GATE_RULES[kind].test(part)),
         `${pack.id} ${kind}: ${pack.checks[kind]}`,
       );
     }
@@ -23,16 +23,16 @@ void test('every gate a verified standards pack runs counts as that gate', () =>
 void test('every example Health gives counts as the gate it is given for', () => {
   for (const [file, examples] of GATE_EXAMPLES) {
     for (const [kind, command] of Object.entries(examples)) {
-      assert.ok(GATE_PATTERNS[kind].test(command), `${file} ${kind}: ${command}`);
+      assert.ok(GATE_RULES[kind].test(command), `${file} ${kind}: ${command}`);
     }
   }
 });
 
 void test('a format command does not pass as a linter', () => {
-  assert.equal(GATE_PATTERNS.lint.test('golangci-lint fmt --diff'), false);
-  assert.equal(GATE_PATTERNS.lint.test('golangci-lint run ./...'), true);
-  assert.equal(GATE_PATTERNS.format.test('golangci-lint fmt'), false);
-  assert.equal(GATE_PATTERNS.format.test('clang-format -i src/a.cpp'), false);
+  assert.equal(GATE_RULES.lint.test('golangci-lint fmt --diff'), false);
+  assert.equal(GATE_RULES.lint.test('golangci-lint run ./...'), true);
+  assert.equal(GATE_RULES.format.test('golangci-lint fmt'), false);
+  assert.equal(GATE_RULES.format.test('clang-format -i src/a.cpp'), false);
 });
 
 void test('a mixed repo gets an example for each of its languages', (t) => {
