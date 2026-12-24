@@ -6,14 +6,14 @@ import { hiddenSpawn } from '../run-files/hidden.mjs';
 import { logLines, rerunArgv } from '../run-files/runlog.mjs';
 import { heartbeat } from '../../agent-streams/stream/stream.mjs';
 
-function launch(root, argv, file) {
+export function launch(root, argv, file) {
   const out = openSync(file, 'a');
   try {
     const options = { cwd: root, detached: true, stdio: ['ignore', out, out], windowsHide: true };
     const child = hiddenSpawn(process.execPath, [SELF, ...argv], options);
     child.on('error', (error) => console.error(error.message));
     if (!child.pid) {
-      throw new Error('restart: the runner did not start');
+      throw new Error('the runner did not start');
     }
     child.unref();
     return child.pid;

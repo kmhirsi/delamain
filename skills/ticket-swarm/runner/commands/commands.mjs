@@ -10,7 +10,7 @@ import { pipelineCommand } from '../pipeline/pipeline.mjs';
 import { probeUsage } from '../run-files/proc.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { usageLine } from '../../agent-streams/usage/usage.mjs';
-import { watch, WATCH_MATCH } from './watch.mjs';
+import { watch, WATCH_MATCH, watchLanding } from './watch.mjs';
 
 const stateDir = (cfg) => path.join(cfg.root, '.claude', 'swarm');
 
@@ -72,10 +72,12 @@ async function watchRun(cfg, a) {
   if (!a[0]) {
     throw new Error('watch needs a run key, like p115');
   }
-  await watch(cfg, a[0], {
-    match: opt(a, '--match', WATCH_MATCH),
-    min: Number(opt(a, '--min', '29')),
-  });
+  const min = Number(opt(a, '--min', '29'));
+  if (a.includes('--landing')) {
+    await watchLanding(cfg, a[0], { min });
+    return;
+  }
+  await watch(cfg, a[0], { match: opt(a, '--match', WATCH_MATCH), min });
 }
 
 function collect(cfg, a) {

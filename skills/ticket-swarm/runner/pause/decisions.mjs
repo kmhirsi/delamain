@@ -239,7 +239,14 @@ function requested(dir, id, now, read = reader()) {
   }
   const labels = request.interactive ? [] : options;
   const deadline = typeof request.default === 'string' && Number.isFinite(ends) ? new Date(ends).toISOString() : null;
-  const adds = (label) => (label === 'Always allow' && request.rule ? [['allow', request.rule]] : []);
+  const lands = (label) =>
+    Number.isInteger(ticket) && Array.isArray(request.landing) && request.landing.includes(label);
+  const adds = (label) => {
+    if (label === 'Always allow' && request.rule) {
+      return [['allow', request.rule]];
+    }
+    return lands(label) ? [['automerge', String(ticket), '--detach', '--answer', label]] : [];
+  };
   const choices = labels.map((label) => option(label, ...adds(label)));
   const fallback = deadline ? { fallback: request.default } : {};
   return { id, source, key, ticket, text, options: choices, since, deadline, ...fallback };
