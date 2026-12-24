@@ -59,7 +59,7 @@
     "provider": "claude"
   },
   "health": {
-    "docSizeIgnore": ["docs/SPEC.md", "skills/ticket-swarm/SKILL.md"],
+    "suppressions": true,
     "architecture": {
       "rules": [
         {

@@ -1,21 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import {
-  ARCHIVE_DAYS,
-  PLANNED,
-  STATUSES,
-  archive,
-  configPath,
-  loadConfig,
-  readWaits,
-} from '../../../update-gh-board/board.mjs';
-
-const PLANNED_Q = `query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){
-  pageInfo{hasNextPage endCursor}
-  nodes{
-    fieldValues(first:30){nodes{
-      ... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2FieldCommon{id}}}}}
-    content{... on Issue{number state repository{nameWithOwner} subIssues{totalCount}}}}}}}}`;
+import { PLANNED, STATUSES, configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 
 const BOARD = path.join(import.meta.dirname, '..', '..', '..', 'update-gh-board', 'board.mjs');
 const ROLES = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
@@ -91,118 +76,10 @@ function triageLabels(root, { exec }) {
   return result('warn', `missing: ${missing.join(', ')}`, { command });
 }
 
-function boardItems(cfg, exec) {
-  const items = [];
-  let after = null;
-  do {
-    const args = ['api', 'graphql', '-f', `query=${PLANNED_Q}`, '-f', `id=${cfg.projectId}`];
-    const cursor = after ? ['-f', `after=${after}`] : [];
-    const page = JSON.parse(exec('gh', [...args, ...cursor])).data.node.items;
-    items.push(...page.nodes);
-    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-  } while (after);
-  return items;
-}
-
-function plannedModel(root, { exec }) {
-  const skip = noConfig(root);
-  if (skip) {
-    return skip;
-  }
-  const cfg = loadConfig(root);
-  const open = boardItems(cfg, exec).filter(
-    ({ content }) =>
-      content?.repository?.nameWithOwner === cfg.repo && content.state === 'OPEN' && !content.subIssues?.totalCount,
-  );
-  const unplanned = open
-    .filter((i) => !i.fieldValues.nodes.some((v) => v.field?.id === cfg.fields.planned.id && v.name))
-    .map((i) => i.content.number)
-    .toSorted((a, b) => a - b);
-  if (unplanned.length === 0) {
-    return result('pass', `${open.length} open tickets, each with a planned model`);
-  }
-  const detail = `no planned model: ${unplanned.map((n) => `#${n}`).join(', ')}`;
-  return result('fail', detail, { command: `node "${BOARD}" planned ${unplanned[0]} <model>` });
-}
-
-const MINUTE_MS = 60e3;
-const WARN_SHARE = 0.8;
-const RECENT_MS = 10 * MINUTE_MS;
-const HOUR_MS = 60 * MINUTE_MS;
-const reads = new WeakMap();
-
-function rateLimit(exec, at) {
-  const last = reads.get(exec);
-  if (last && at - last.at < MINUTE_MS) {
-    return last;
-  }
-  let read;
-  try {
-    const { resources } = JSON.parse(exec('gh', ['api', 'rate_limit']));
-    const budgets = ['core', 'graphql'].map((name) => {
-      const { limit, used, remaining, reset } = resources[name];
-      return { name, limit, used, remaining, reset };
-    });
-    read = { at, budgets };
-  } catch (error) {
-    read = {
-      at,
-      error: String(error.stderr || error.message || error)
-        .trim()
-        .split('\n')[0],
-    };
-  }
-  reads.set(exec, read);
-  return read;
-}
-
-const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
-
-function githubApi(root, { exec, now = Date.now }) {
-  const at = now();
-  const { budgets, error } = rateLimit(exec, at);
-  if (error !== undefined) {
-    return result('skip', `cannot read the GitHub rate limit: ${error}`);
-  }
-  const recent = readWaits(root).filter((wait) => at - wait.at < HOUR_MS);
-  const last = recent.at(-1) ?? null;
-  const used = budgets.map((b) => `${b.name} ${b.used} of ${b.limit} used, resets ${clock(b.reset * 1000)}`);
-  const waited = last
-    ? [`${recent.length} rate-limit waits in the last hour, last ${clock(last.at)} (${last.call})`]
-    : [];
-  const detail = [...used, ...waited].join(' · ');
-  let status = 'pass';
-  if (budgets.some((b) => b.remaining <= 0)) {
-    status = 'fail';
-  } else if (budgets.some((b) => b.used > b.limit * WARN_SHARE) || (last && at - last.at < RECENT_MS)) {
-    status = 'warn';
-  }
-  return { ...result(status, detail), budgets, waits: { count: recent.length, last } };
-}
-
-export const BOARD_ITEM_LIMIT = 1200;
-
-function boardSize(root, { exec, now = Date.now }) {
-  const skip = noConfig(root);
-  if (skip) {
-    return skip;
-  }
-  const cfg = loadConfig(root);
-  const limit = cfg.health?.boardItemLimit ?? BOARD_ITEM_LIMIT;
-  const { total, finished } = archive(cfg, { dry: true, exec: (args) => exec('gh', args), now });
-  const detail = `${total} of ${limit} items, ${finished.length} finished to archive (closed ${ARCHIVE_DAYS}+ days)`;
-  const fix = finished.length > 0 ? { command: `node "${BOARD}" archive` } : undefined;
-  const status = total > limit * WARN_SHARE ? 'warn' : 'pass';
-  return { ...result(status, detail, fix), count: total, limit, archivable: finished.length };
-}
-
 const check = (id, title, run) => ({ id, group: 'tracker', title, blocking: false, run });
 
 export const trackerChecks = [
-  check('gh-login', 'gh login', ghLogin),
-  check('github-api', 'GitHub API', githubApi),
-  check('board-config', 'Board config matches the project', boardConfig),
+  check('gh-login', 'gh signed in', ghLogin),
+  check('board-config', 'Board matches board.json', boardConfig),
   check('triage-labels', 'Triage labels', triageLabels),
-  check('board-size', 'Board size', boardSize),
-  { ...check('planned-model', 'A planned model on each open ticket', plannedModel), blocking: true },
 ];

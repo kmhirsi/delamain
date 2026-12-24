@@ -258,10 +258,11 @@ export async function runSetup(argv = [], deps = {}) {
 
   const provider = target === 'antigravity' ? target : undefined;
   const report = await runChecks({ root, exec, provider });
-  const score = report?.score ?? 0;
+  const done = report?.done ?? 0;
+  const total = report?.total ?? 0;
   const blocking = report?.blocking ?? 0;
-  log(`\nReadiness score: ${score}/100 (${blocking} blocking)`);
+  log(`\nSet up: ${done} of ${total} (${blocking} blocking)`);
   log('Next step: npx @kmhirsi/delamain webui');
 
-  return { score, blocking, created, skipped };
+  return { done, total, blocking, created, skipped };
 }

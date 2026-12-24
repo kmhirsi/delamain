@@ -42,7 +42,7 @@ function makeDeps(root, options = {}) {
   const {
     remoteUrl = 'https://github.com/acme/widget.git',
     existingLabels = [],
-    health = { checks: [], score: 88, blocking: 0 },
+    health = { checks: [], done: 22, total: 25, blocking: 0 },
   } = options;
 
   const execCalls = [];
@@ -128,7 +128,7 @@ void test('runSetup creates missing docs, runs init/labels/board/checks, and ret
   const root = makeTempDir(t);
   const { deps, execCalls, initCalls, boardCalls, checkCalls } = makeDeps(root, {
     remoteUrl: 'https://github.com/acme/widget.git',
-    health: { checks: [], score: 91, blocking: 0 },
+    health: { checks: [], done: 24, total: 25, blocking: 0 },
   });
 
   const result = await runSetup(['--root', root], deps);
@@ -155,7 +155,8 @@ void test('runSetup creates missing docs, runs init/labels/board/checks, and ret
 
   assert.equal(checkCalls.length, 1, 'runChecks should be invoked once');
 
-  assert.equal(result.score, 91);
+  assert.equal(result.done, 24);
+  assert.equal(result.total, 25);
   assert.equal(result.blocking, 0);
   assert.ok(Array.isArray(result.created), 'result.created should be an array');
   assert.ok(Array.isArray(result.skipped), 'result.skipped should be an array');

@@ -14,9 +14,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runChecks } from '../index.mjs';
 import { runtimeChecks } from '../runtime/runtime.mjs';
+import { delamain } from './shared.mjs';
 
 const ROLES = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
-const FIX = 'delamain init --target antigravity';
+const FIX = delamain('init --target antigravity');
 
 function put(name, value) {
   if (value === undefined) {
@@ -135,7 +136,7 @@ void test('antigravity agent-definitions passes with a working generator and lea
   const outcome = health(world, fake);
 
   assert.equal(outcome.status, 'pass', outcome.detail);
-  assert.match(outcome.detail, /5 agent definitions/u);
+  assert.match(outcome.detail, /5 of 5 in \.agents\/agents/u);
   assert.ok(!fake.calls.some((line) => /(?:^| )(?:-p|--print|--prompt)(?: |$)/u.test(line)), fake.calls.join('; '));
   assertNothingLeft(world);
 });
@@ -146,7 +147,7 @@ void test('antigravity agent-definitions runs the generator outside the repo for
   const outcome = checkWith(world, fake.generate);
 
   assert.equal(outcome.status, 'pass', outcome.detail);
-  assert.match(outcome.detail, /5 agent definitions/u);
+  assert.match(outcome.detail, /5 of 5 in \.agents\/agents/u);
   assert.deepEqual(fake.made.map((m) => m.role).toSorted(), ROLES.toSorted());
   for (const { cwd } of fake.made) {
     assert.ok(path.relative(world.root, cwd).startsWith('..'), `generated inside the repo: ${cwd}`);
