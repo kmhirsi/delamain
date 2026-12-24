@@ -64,7 +64,7 @@ const exec = async () => {
   return { code: 0, out: '' };
 };
 
-async function serve(t, { orchestrator, gate = 'pass' } = {}) {
+async function serve(t, { orchestrator, gate = 'pass', startGate = [] } = {}) {
   setEnv(t, 'CLAUDE_BIN', undefined);
   setEnv(t, 'NODE_OPTIONS', `${process.env.NODE_OPTIONS ?? ''} --import=${REGISTER}`);
   const root = tempDir(t, 'delegate-');
@@ -80,7 +80,7 @@ async function serve(t, { orchestrator, gate = 'pass' } = {}) {
   writeFileSync(board, JSON.stringify({ repo: 'acme/demo', swarm }));
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
-  writeFileSync(file, JSON.stringify({ ...data, health: healthOf(gate) }));
+  writeFileSync(file, JSON.stringify({ ...data, health: healthOf(gate), startGate }));
   const spawned = [];
   const spawn = (command, argv, options) => {
     spawned.push({ command, argv: Array.isArray(argv) ? argv : [], inbox: options?.env?.SWARM_INBOX });
@@ -853,6 +853,49 @@ void test('a failing blocking check gives "Delegate anyway" and override true', 
   assert.ok(!buttonNamed(dialog, /^Delegate$/u), 'a plain Delegate confirm with a failing check');
   const body = await confirm(page, n, /^Delegate anyway$/u);
   assert.equal(body.override, true);
+});
+
+const PLANNED_FAIL = {
+  id: 'planned-feature',
+  group: 'start',
+  title: 'A planned model on each ticket',
+  blocking: true,
+  status: 'fail',
+  detail: 'no planned model: #412',
+};
+const MAIN_GREEN = {
+  id: 'gates-main',
+  group: 'start',
+  title: 'Gates are green on main',
+  blocking: true,
+  status: 'pass',
+};
+
+void test(
+  'the dialog reads the Start gate fresh: a fail shows under Before start and asks Delegate anyway',
+  { timeout: 30e3 },
+  async (t) => {
+    const n = 411;
+    const page = await mapPage(t, n, { startGate: [MAIN_GREEN, PLANNED_FAIL] });
+    await openFromLane(page, n);
+    const dialog = () => dialogOf(page.body, n);
+    await until('the Start gate rows', () => dialog().textContent.includes(PLANNED_FAIL.title));
+    assert.match(dialog().textContent, /Before start · checked just now/u);
+    assert.ok(dialog().textContent.includes(MAIN_GREEN.title), dialog().textContent);
+    assert.ok(buttonNamed(dialog(), /^Check again$/u), 'no Check again');
+    assert.ok(!buttonNamed(dialog(), /^Delegate$/u), 'a plain Delegate confirm with a Start gate fail');
+    const body = await confirm(page, n, /^Delegate anyway$/u);
+    assert.equal(body.override, true);
+  },
+);
+
+void test('a passing Start gate keeps the plain Delegate', { timeout: 30e3 }, async (t) => {
+  const n = 412;
+  const page = await mapPage(t, n, { startGate: [MAIN_GREEN] });
+  await openFromLane(page, n);
+  const dialog = () => dialogOf(page.body, n);
+  await until('the Start gate rows', () => dialog().textContent.includes(MAIN_GREEN.title));
+  assert.ok(buttonNamed(dialog(), /^Delegate$/u), 'no Delegate confirm');
 });
 
 for (const gate of ['pass', 'fail']) {

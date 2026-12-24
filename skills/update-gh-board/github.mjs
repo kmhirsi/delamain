@@ -276,6 +276,14 @@ export function done(cfg, n, { rounds = null, body = '', cost = null } = {}) {
   return setStatus(cfg, n, 'Done');
 }
 
+export function childrenPlanned(cfg, parent, { exec = gh } = {}) {
+  const read = readIssue(cfg, parent, { query: SYNC_Q, exec });
+  return issueOf(cfg, read).children.map((child) => {
+    const is = issueOf(cfg, child);
+    return { n: is.n, state: is.state, planned: is.item?.planned ?? null };
+  });
+}
+
 export function sync(cfg, parent, { dry = false, exec = gh } = {}) {
   const read = readIssue(cfg, parent, { query: SYNC_Q, exec });
   const p = issueOf(cfg, read);

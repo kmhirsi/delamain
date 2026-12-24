@@ -7,11 +7,18 @@ import { PROVIDER_CHECKS } from '../../health/index.mjs';
 
 const HEALTH = path.join(import.meta.dirname, '../..', 'health', 'registry', 'schedule.mjs');
 const INDEX = path.join(import.meta.dirname, '../..', 'health', 'index.mjs');
+const GATE = path.join(import.meta.dirname, '../..', 'health', 'start', 'start-gate.mjs');
 const CHECK_MS = 3 * 60e3;
 const CLOSE_MS = 5e3;
 
 export async function providerChecks(root, id) {
   const args = [INDEX, root, '--provider', id, '--only', PROVIDER_CHECKS.join(',')];
+  const { stdout } = await promisify(execFile)(process.execPath, args, { windowsHide: true, timeout: CHECK_MS });
+  return JSON.parse(stdout).checks;
+}
+
+export async function startGate(root, parent) {
+  const args = [GATE, root, String(parent ?? '')];
   const { stdout } = await promisify(execFile)(process.execPath, args, { windowsHide: true, timeout: CHECK_MS });
   return JSON.parse(stdout).checks;
 }
@@ -52,6 +59,7 @@ export function healthSource(root) {
   };
   return {
     providerChecks: async (id) => providerChecks(root, id),
+    startGate: async (parent) => startGate(root, parent),
     health: async () => {
       if (!child && !closed) {
         start();

@@ -37,12 +37,23 @@ function healthField(model) {
   return { known: Boolean(model.health), checks, warnings, blocker: blockingFailOf(model) };
 }
 
+const GATE_TONES = { pass: 'green', fail: 'red', warn: 'amber' };
+
+export function gateField(gate) {
+  if (!gate) {
+    return { state: 'reading', checks: [], failed: [] };
+  }
+  const checks = gate.checks ?? [];
+  return { ...gate, checks, failed: checks.filter((c) => c.blocking && c.status === 'fail') };
+}
+
 export function delegateModel(parent, viewModel, picked = {}) {
   const model = viewModel ?? {};
   const feature = model.features?.find((f) => f.n === parent);
   const provider = providerField(model, feature, picked);
   const health = healthField(model);
-  const override = Boolean(health.blocker || picked.refused);
+  const gate = gateField(picked.gate);
+  const override = Boolean(health.blocker || picked.refused || gate.failed.length > 0);
   return {
     parent,
     title: `Delegate #${parent} to an orchestrator`,
@@ -53,6 +64,7 @@ export function delegateModel(parent, viewModel, picked = {}) {
     optimizer: picked.optimizer ?? true,
     note: picked.note ?? '',
     health,
+    gate,
     override,
     confirm: override ? 'Delegate anyway' : 'Delegate',
     canConfirm: provider?.canStart !== false,
@@ -124,9 +136,48 @@ function healthBlock({ known, checks, warnings, blocker }) {
   );
 }
 
+const GATE_HEADS = { reading: 'checking now', read: 'checked just now' };
+
+function gateBlock(gate, again) {
+  const head = GATE_HEADS[gate.state] ?? `not checked: ${gate.error}`;
+  const button = h('button', { type: 'button', class: 'quiet', disabled: gate.state === 'reading' }, 'Check again');
+  button.addEventListener('click', again);
+  return h(
+    'section',
+    { class: 'delegate-gate', 'aria-label': 'Before start' },
+    h('h3', { class: 'caps' }, 'Before start ', h('span', { class: 'muted' }, `· ${head}`), button),
+    h(
+      'ul',
+      {},
+      ...gate.checks.map((c) =>
+        h(
+          'li',
+          { 'data-check': c.id },
+          h('span', { class: 'chip', 'data-tone': GATE_TONES[c.status] ?? 'blue' }, c.status),
+          ` ${c.title}`,
+          c.detail ? h('span', { class: 'muted' }, ` · ${c.detail}`) : null,
+        ),
+      ),
+    ),
+  );
+}
+
+async function readGate(parent, provider) {
+  const query = new URLSearchParams({ parent: String(parent), ...(provider && { provider }) });
+  try {
+    const response = await fetch(`/start-check?${query}`);
+    const body = await response.json();
+    return response.ok
+      ? { state: 'read', checks: body.checks ?? [] }
+      : { state: 'error', error: body.error, checks: [] };
+  } catch (error) {
+    return { state: 'error', error: failureOf(error), checks: [] };
+  }
+}
+
 const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
 
-function controls(fields, change, keep) {
+function controls(fields, change, keep, again) {
   const model = h(
     'select',
     { 'aria-label': 'Orchestrator model' },
@@ -151,6 +202,7 @@ function controls(fields, change, keep) {
     switchRow('Auto merge', fields.autoMerge, (autoMerge) => change({ autoMerge }), 'Merge the finished parent'),
     switchRow('Optimizer', fields.optimizer, (optimizer) => change({ optimizer }), 'Split or replan costly tickets'),
     field('Note to the orchestrator (optional)', note),
+    gateBlock(fields.gate, again),
     healthBlock(fields.health),
   ];
 }
@@ -164,6 +216,7 @@ export function openDelegate(parent, { model, done = () => {} }) {
   const read = () => delegateModel(parent, model(), picked);
   const keep = (values) => Object.assign(picked, values);
   let drawn = null;
+  let closed = false;
   const draw = () => {
     const fields = read();
     drawn = fields;
@@ -184,10 +237,18 @@ export function openDelegate(parent, { model, done = () => {} }) {
     );
     form.replaceChildren(
       h('h2', {}, fields.title),
-      ...controls(fields, change, keep).filter(Boolean),
+      ...controls(fields, change, keep, again).filter(Boolean),
       ...(error ? [h('p', { class: 'lane-error', role: 'alert' }, error)] : []),
       h('div', { class: 'buttons' }, cancel, main),
     );
+  };
+  const again = async () => {
+    picked.gate = null;
+    draw();
+    picked.gate = await readGate(parent, picked.provider);
+    if (!closed) {
+      draw();
+    }
   };
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -212,8 +273,12 @@ export function openDelegate(parent, { model, done = () => {} }) {
     draw();
   });
   dialog.addEventListener('keydown', (event) => event.stopPropagation());
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('close', () => {
+    closed = true;
+    dialog.remove();
+  });
   draw();
   document.body.append(dialog);
   dialog.showModal();
+  void again();
 }

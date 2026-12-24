@@ -285,6 +285,10 @@ function recordedSource(root) {
       const { features = [] } = await read();
       return features;
     },
+    startGate: async () => {
+      const { startGate = [] } = await read();
+      return startGate;
+    },
     health: async () => {
       const { health = null } = await read();
       return health;

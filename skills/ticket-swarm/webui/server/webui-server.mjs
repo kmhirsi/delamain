@@ -10,7 +10,7 @@ import { headOf } from '../codebase/webui-codebase.mjs';
 import { dataSource } from '../model/webui-git.mjs';
 import { importGraph, staticFiles } from './webui-static.mjs';
 import { snapshot } from '../model/webui-model.mjs';
-import { providerChecks } from '../health/webui-health.mjs';
+import { providerChecks, startGate } from '../health/webui-health.mjs';
 import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
@@ -375,12 +375,17 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
   const health = () => hub.cache.health.first();
   const start = (parent, model, provider, backup, extra) =>
     orch.act({ action: 'start', parent, model, provider, backup, ...extra });
-  const startChecks = async (parent, asked) => {
+  const harnessChecks = async (parent, asked) => {
     const id = orch.providerOf(parent, asked);
     if (source.providerChecks) {
       return source.providerChecks(id);
     }
     return asked ? providerChecks(root, id) : [];
+  };
+  const gateChecks = async (parent) => (source.startGate ? source.startGate(parent) : startGate(root, parent));
+  const startChecks = async (parent, asked) => {
+    const [own, gate] = await Promise.all([harnessChecks(parent, asked), gateChecks(parent)]);
+    return [...own, ...gate];
   };
   const { terminal } = orch;
   const recheck = async () => {
@@ -404,6 +409,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
       exec,
       orch,
       health,
+      startChecks,
       changed: hub.schedule,
       edited: () => void hub.cache.head.refresh(true),
       saved,

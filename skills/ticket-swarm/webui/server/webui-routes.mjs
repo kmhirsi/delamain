@@ -310,12 +310,35 @@ async function healthRun({ runHealth, changed }, { req, res }) {
   }
 }
 
+const PARENT = /^\d+$/u;
+
+export function startCheckRoute({ startChecks }) {
+  return async ({ res, url }) => {
+    const parent = url.searchParams.get('parent') ?? '';
+    const provider = url.searchParams.get('provider') || undefined;
+    if (!PARENT.test(parent)) {
+      reply(res, 400, { error: 'Send the number of a parent issue.' });
+      return;
+    }
+    if (!startChecks) {
+      reply(res, 200, { checks: [] });
+      return;
+    }
+    try {
+      reply(res, 200, { checks: await startChecks(Number(parent), provider) });
+    } catch (error) {
+      reply(res, 500, { error: error.message });
+    }
+  };
+}
+
 export function pageRoutes(options) {
   const {
     root,
     exec = swarmExec(root),
     orch,
     health,
+    startChecks,
     changed,
     saved,
     spawn,
@@ -368,6 +391,7 @@ export function pageRoutes(options) {
     '/ticket/ui-check': (request) => uiCheckRoute({ root }, request),
     '/ticket/ui-image': async (request) => uiImageRoute({ root }, request),
     '/health': own(branchHealthRoute({ root, health })),
+    '/start-check': own(startCheckRoute({ startChecks })),
     '/health-file': own(onTree(root, async (request) => healthFile({ root: request.tree.root, health }, request))),
     '/context-docs': own(onTree(root, (request) => docsRoute({ root: request.tree.root }, request))),
     '/agent-file': async (request) => agentFile({ root }, request),
