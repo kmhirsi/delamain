@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CHECKS, summarize } from '../registry.mjs';
 import { runChecks } from '../index.mjs';
+import { MAP_PLACEHOLDER } from '../context/views.mjs';
 
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
 const FIELDS = {
@@ -194,4 +195,13 @@ void test('a harness that is not on this machine is one row that counts for noth
   const claudeRows = health.checks.filter((c) => c.provider === 'claude' && !c.optional);
   assert.ok(claudeRows.length >= 3);
   assert.equal(health.total, health.checks.filter((c) => !c.optional && c.status !== 'skip').length);
+});
+
+void test('the map that setup wrote does not count as a map', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'health-map-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(path.join(root, 'docs'));
+  writeFileSync(path.join(root, 'docs', 'MAP.md'), `# Repository Map\n\n## Features\n\n${MAP_PLACEHOLDER}\n`);
+  const map = CHECKS.find((c) => c.id === 'map-doc');
+  assert.equal(map.run(root, {}).status, 'warn');
 });

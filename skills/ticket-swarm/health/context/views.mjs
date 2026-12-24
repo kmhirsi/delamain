@@ -5,6 +5,7 @@ import { result } from '../registry/shared.mjs';
 
 const FEATURE_DIRS = ['src/features', 'features'];
 const LISTED = 5;
+export const MAP_PLACEHOLDER = 'Add key modules and feature folders here as the codebase grows.';
 const MAP = 'docs/MAP.md';
 const STORIES = 'docs/STORIES.md';
 const SPEC = 'docs/design/design-spec.json';
@@ -37,6 +38,9 @@ function mapDoc(root) {
     return result('fail', `${MAP} is missing`, WRITE_MAP);
   }
   const text = readFileSync(path.join(root, ...MAP.split('/')), 'utf8');
+  if (text.includes(MAP_PLACEHOLDER)) {
+    return result('warn', `${MAP} is still the empty map that setup wrote`, WRITE_MAP);
+  }
   const features = FEATURE_DIRS.flatMap((dir) => entries(path.join(root, dir)))
     .filter((e) => e.isDirectory())
     .map((e) => e.name);

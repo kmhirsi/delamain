@@ -27,9 +27,10 @@ function rowLine(check) {
 
 const RULES = [
   'Find the languages, package managers and tools of this repo first: its manifests, lock files, CI workflows and lint or format configs. Do not assume Node.',
-  'Write each missing file with short, true content about this repo. Read the code before you describe it.',
+  'Write each missing file with short, true content about this repo. Read the code before you describe it. Fill the empty files `delamain setup` wrote too (docs/MAP.md, GLOSSARY.md). docs/STORIES.md has one `##` per surface, one `###` per story and a numbered list of steps, each with a file path in backticks.',
   'Install what is needed (git hooks, linters, formatters, skills). Before each install, say what you install and why.',
-  'Choose gates that really run here, and run each one once. When the existing code does not pass a gate, say so and keep the gate: never weaken a gate, lower a rule or add a suppression to make it pass. /setup-coding-standards says how to choose and wire the gates, the hooks and docs/agents/coding-standards.md for any language.',
+  'Choose gates that really run here, and run each one once. When the existing code does not pass a gate, say so and keep the gate: never weaken a gate, lower a rule or add a suppression to make it pass. /setup-coding-standards says how to choose and wire the gates, the hooks and docs/agents/coding-standards.md for any language: read .claude/skills/setup-coding-standards/SKILL.md.',
+  'Fetch the git submodules before you run a gate. When a gate cannot run because a toolchain is missing, keep the gate, tell me what to install, and report it as not run.',
   'Never write a stub, a placeholder or a fake command only to turn a row green. When a row cannot be fixed for real, leave it and say why.',
   `Run \`${HEALTH_COMMAND}\` after your changes, until every row it counts passes or what is left is explained.`,
   'End with a list: what you changed, what you installed, and what is left and why.',
@@ -49,6 +50,7 @@ export function setupPrompt(left) {
     'How to work:',
     ...RULES.map((rule, i) => `${i + 1}. ${rule}`),
     '',
+    'Do not commit, file tickets or add CI unless I ask.',
     'Ask me before any outward action: no push, no pull request, and no new GitHub issue, label, board or setting beyond what `delamain setup` made.',
   ].join('\n');
 }
