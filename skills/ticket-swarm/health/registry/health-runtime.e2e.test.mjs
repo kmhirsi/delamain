@@ -218,15 +218,14 @@ function inGroup(result, anchor, pattern) {
   return hit;
 }
 
-const ANCHORS = { standards: /hook/iu, runtime: /\bcli\b/iu };
+const ANCHORS = { gates: /hook/iu, harness: /\bcli\b/iu };
 const ROWS = {
-  standards: { CI: /\bci\b/iu, 'git hooks': /hook/iu },
-  runtime: {
+  gates: { 'gates cover': /gates-cover/iu, 'git hooks': /hook/iu },
+  harness: {
     'Claude CLI': /\bcli\b/iu,
-    'plan usage': /usage/iu,
-    'agent definitions': /agent/iu,
+    'signed in': /signin/iu,
+    'agent definitions': /agent-definitions/iu,
     skills: /skill/iu,
-    'shared install': /install|lockfile/iu,
   },
 };
 
@@ -242,11 +241,14 @@ for (const [group, rows] of Object.entries(ROWS)) {
   });
 }
 
-void test('the two groups differ, and the result has a score and the blocking count', async (t) => {
+void test('the two groups differ, and the result has the count and the blocking count', async (t) => {
   const { result } = await start(t);
   const groups = new Set(Object.values(ANCHORS).map((anchor) => groupOf(result, anchor)[0].group));
   assert.equal(groups.size, 2);
-  assert.ok(result.score >= 0 && result.score <= 100, `score ${result.score}`);
+  assert.equal('score' in result, false);
+  assert.ok(result.done <= result.total, `${result.done} of ${result.total}`);
+  assert.equal(result.left, result.total - result.done);
+  assert.equal(result.checks.find((c) => c.id === 'shared-install')?.group, 'swarm');
   assert.equal(result.blocking, result.checks.filter((c) => c.blocking && c.status === 'fail').length);
 });
 
@@ -258,19 +260,14 @@ const hasFix = (c) => {
 
 void test('a broken repo is flagged with a fix: git hooks', async (t) => {
   const { result } = await start(t, { broken: true });
-  const c = inGroup(result, ANCHORS.standards, ROWS.standards['git hooks']);
+  const c = inGroup(result, ANCHORS.gates, ROWS.gates['git hooks']);
   flagged(c);
   hasFix(c);
 });
 
 void test('a Claude CLI that does not run is flagged', async (t) => {
   const { result } = await start(t, { noClaude: true });
-  flagged(inGroup(result, ANCHORS.runtime, ROWS.runtime['Claude CLI']));
-});
-
-void test('a red CI on main is flagged', async (t) => {
-  const { result } = await start(t, { redCi: true });
-  flagged(inGroup(result, ANCHORS.standards, ROWS.standards.CI));
+  flagged(inGroup(result, ANCHORS.harness, ROWS.harness['Claude CLI']));
 });
 
 void test('the checks list their fixes and run none of them', async (t) => {
@@ -291,15 +288,34 @@ void test('the checks list their fixes and run none of them', async (t) => {
   }
 });
 
-void test('no gate runs and no lock is taken: the gates check shows CI', async (t) => {
+void test('no gate runs and no lock is taken, and the checks of Start are not rows', async (t) => {
   const { world, result } = await start(t);
   for (const gate of GATES) {
     assert.equal(gateRuns(world, gate).length, 0, `${gate} ran`);
   }
   assert.equal(world.held, 0, 'the lock is held');
-  const gates = result.checks.find((c) => c.id === 'repo-gates');
-  assert.ok(gates, 'no repo-gates check');
-  assert.equal(gates.blocking, true);
+  const moved = new Set([
+    'repo-gates',
+    'tests-ran',
+    'ci-main',
+    'plan-usage',
+    'planned-model',
+    'github-api',
+    'board-size',
+  ]);
+  assert.deepEqual(
+    result.checks.filter((c) => moved.has(c.id)).map((c) => c.id),
+    [],
+  );
+});
+
+void test('plan usage is read for each Provider, outside the rows', async (t) => {
+  const { world, result } = await start(t);
+  assert.ok(
+    result.usage.some((u) => u.provider === 'claude'),
+    JSON.stringify(result.usage),
+  );
+  assert.ok(world.calls.some((c) => /claude/iu.test(c.line) && c.line.includes('/usage')));
 });
 
 void test('the fast checks run at start and again after 5 minutes, not before', async (t) => {
@@ -316,10 +332,10 @@ void test('the fast checks run at start and again after 5 minutes, not before', 
 
 void test('the fast checks see the change after 5 minutes', async (t) => {
   const { world, schedule } = await start(t);
-  world.redCi = true;
+  world.noClaude = true;
   world.time += 6 * MINUTE;
   await tick(schedule);
-  flagged(inGroup(schedule.result(), ANCHORS.standards, ROWS.standards.CI));
+  flagged(inGroup(schedule.result(), ANCHORS.harness, ROWS.harness['Claude CLI']));
 });
 
 const RUNTIME_SKILLS = [
@@ -365,21 +381,17 @@ function recordExec({ claudeMissing = false } = {}) {
   return { calls, exec };
 }
 
-void test('default claude provider checks claude CLI, probes plan-usage, and validates .claude/skills', (t) => {
+void test('default claude provider checks claude CLI and validates .claude/skills', (t) => {
   bareMachine(t);
   const root = repo(t, { files: skillFiles('.claude/skills') });
   const { calls, exec } = recordExec();
-  const result = runChecks({ root, exec, only: 'runtime' });
+  const result = runChecks({ root, exec, only: 'harness' });
 
   const cli = runtimeCheck(result, 'agent-cli');
   assert.equal(cli.status, 'pass', cli.detail);
   assert.ok(
     calls.some((c) => /claude/iu.test(c.cmd) && c.args.includes('--version')),
     `expected claude --version call, got: ${calls.map((c) => c.line).join('; ')}`,
-  );
-  assert.ok(
-    calls.some((c) => /claude/iu.test(c.cmd) && c.args.includes('/usage')),
-    `expected claude /usage probe, got: ${calls.map((c) => c.line).join('; ')}`,
   );
   assert.deepEqual(
     calls.filter((c) => !/claude/iu.test(c.cmd)).map((c) => c.line),
@@ -391,7 +403,7 @@ void test('default claude provider checks claude CLI, probes plan-usage, and val
   assert.equal(skills.status, 'pass', skills.detail);
 
   const missingClaudeSkills = repo(t, { files: skillFiles('.other/skills') });
-  flagged(runtimeCheck(runChecks({ root: missingClaudeSkills, exec, only: 'runtime' }), 'webui-skills'));
+  flagged(runtimeCheck(runChecks({ root: missingClaudeSkills, exec, only: 'harness' }), 'webui-skills'));
 });
 
 function isolate(t) {
@@ -446,7 +458,7 @@ function agyExec({ missing = false, signedOut = false } = {}) {
 }
 
 const agyChecks = (root, fake = agyExec()) =>
-  runChecks({ root, exec: fake.exec, provider: 'antigravity', only: ['context', 'runtime'] });
+  runChecks({ root, exec: fake.exec, provider: 'antigravity', only: ['context', 'harness'] });
 
 const rulesProblems = (result) =>
   result.checks.filter((c) => (c.status === 'warn' || c.status === 'fail') && /AGENTS\.md/u.test(c.detail));
@@ -476,13 +488,13 @@ void test('antigravity health passes with a signed-in agy, its skills and AGENTS
   assert.ok(!fake.calls.some((line) => /claude(?:\.exe)? /u.test(line)), fake.calls.join('; '));
 });
 
-for (const [name, mode] of [
-  ['a missing agy', { missing: true }],
-  ['a signed-out agy', { signedOut: true }],
+for (const [name, mode, id] of [
+  ['a missing agy', { missing: true }, 'agent-cli'],
+  ['a signed-out agy', { signedOut: true }, 'agent-signin'],
 ]) {
   void test(`antigravity health reports ${name} with a repair command`, (t) => {
     const root = agyRepo(t);
-    const cli = runtimeCheck(agyChecks(root, agyExec(mode)), 'agent-cli');
+    const cli = runtimeCheck(agyChecks(root, agyExec(mode)), id);
 
     assert.equal(cli.status, 'fail', cli.detail);
     assert.ok(cli.fix?.command, `no fix command: ${JSON.stringify(cli)}`);
@@ -507,7 +519,7 @@ void test('antigravity health reports missing skills with the init command', (t)
   const skills = runtimeCheck(agyChecks(root), 'webui-skills');
 
   assert.equal(skills.status, 'fail', skills.detail);
-  assert.match(skills.fix?.command ?? '', /delamain init\b.*--target antigravity/u);
+  assert.match(skills.fix?.command ?? '', /(?:delamain|cli\.mjs"?) init\b.*--target antigravity/u);
 });
 
 void test('antigravity health reports a missing rules file with the command that writes it', (t) => {
@@ -516,12 +528,12 @@ void test('antigravity health reports a missing rules file with the command that
   const [rules] = rulesProblems(result);
 
   assert.ok(rules, `no check reports AGENTS.md: ${listed(result.checks)}`);
-  assert.match(rules.fix?.command ?? '', /delamain (?:init|setup)\b.*antigravity/u);
+  assert.match(rules.fix?.command ?? '', /(?:delamain|cli\.mjs"?) (?:init|setup)\b.*antigravity/u);
 });
 
 void test('claude health asks for no AGENTS.md', (t) => {
   const root = repo(t, { files: skillFiles('.claude/skills') });
-  const result = runChecks({ root, exec: recordExec().exec, only: ['context', 'runtime'] });
+  const result = runChecks({ root, exec: recordExec().exec, only: ['context', 'harness'] });
 
   assert.deepEqual(rulesProblems(result), []);
 });
@@ -537,7 +549,7 @@ void test('every agy start of the health checks has its updater off', (t) => {
   }
 });
 
-const PER_PROVIDER = ['agent-cli', 'plan-usage', 'agent-definitions', 'webui-skills'];
+const PER_PROVIDER = ['agent-cli', 'agent-signin', 'agent-definitions', 'webui-skills'];
 const baseId = (c) => c.id.split('@')[0];
 const providerTag = (c) => c.provider ?? c.id.split('@')[1];
 
@@ -616,7 +628,7 @@ function bothRepo(t) {
 
 void test('a config naming claude and antigravity runs each per-provider check for both', (t) => {
   const root = bothRepo(t);
-  const result = runChecks({ root, exec: bothExec().exec, only: 'runtime' });
+  const result = runChecks({ root, exec: bothExec().exec, only: 'harness' });
 
   for (const id of PER_PROVIDER) {
     for (const provider of ['claude', 'antigravity']) {
@@ -634,13 +646,13 @@ void test('a failing agy agent-cli blocks only when antigravity is the named pro
   const root = bothRepo(t);
   const fake = bothExec({ agyFails: true });
 
-  const byDefault = runChecks({ root, exec: fake.exec, only: 'runtime' });
+  const byDefault = runChecks({ root, exec: fake.exec, only: 'harness' });
   const agyDefault = tagged(byDefault, 'agent-cli', 'antigravity');
   assert.equal(agyDefault.status, 'fail', agyDefault.detail);
   assert.equal(agyDefault.blocking, false);
   assert.equal(byDefault.blocking, 0, listed(byDefault.checks));
 
-  const onAgy = runChecks({ root, exec: fake.exec, only: 'runtime', provider: 'antigravity' });
+  const onAgy = runChecks({ root, exec: fake.exec, only: 'harness', provider: 'antigravity' });
   const agyNamed = tagged(onAgy, 'agent-cli', 'antigravity');
   assert.equal(agyNamed.status, 'fail', agyNamed.detail);
   assert.equal(agyNamed.blocking, true);
@@ -654,23 +666,26 @@ const noCli = (cmd) => {
 void test('a failing default claude agent-cli still blocks under its own name', (t) => {
   bareMachine(t);
   const root = providersRepo(t, { provider: 'claude' });
-  const result = runChecks({ root, exec: noCli, only: 'runtime', provider: 'claude' });
+  const result = runChecks({ root, exec: noCli, only: 'harness', provider: 'claude' });
   const cli = tagged(result, 'agent-cli', 'claude');
   assert.equal(cli.status, 'fail');
   assert.equal(cli.blocking, true);
   assert.ok(result.blocking >= 1);
 });
 
-void test('with only claude configured and agy not on PATH there is no agy outcome', (t) => {
+void test('with only claude configured and agy not on PATH agy is one row that counts for nothing', (t) => {
   bareMachine(t);
   const root = providersRepo(t, { provider: 'claude' });
-  const result = runChecks({ root, exec: bothExec({ agyOnPath: false }).exec, only: 'runtime' });
+  const result = runChecks({ root, exec: bothExec({ agyOnPath: false }).exec, only: 'harness' });
 
   const agy = result.checks.filter((c) => providerTag(c) === 'antigravity');
   assert.deepEqual(
-    agy.map((c) => c.id),
-    [],
+    agy.map((c) => [c.id, c.status, c.absent, c.optional]),
+    [['agent-cli', 'skip', true, true]],
   );
+  assert.match(agy[0].fix?.command ?? '', /antigravity/u);
+  const harness = result.harnesses.find((h) => h.id === 'antigravity');
+  assert.deepEqual([harness.required, harness.checked], [false, false]);
   for (const id of PER_PROVIDER) {
     tagged(result, id, 'claude');
   }
@@ -678,16 +693,15 @@ void test('with only claude configured and agy not on PATH there is no agy outco
 
 void test('each provider outcome is counted once', (t) => {
   const root = bothRepo(t);
-  const result = runChecks({ root, exec: bothExec({ agyFails: true }).exec, only: 'runtime' });
+  const result = runChecks({ root, exec: bothExec({ agyFails: true }).exec, only: 'harness' });
   const clis = result.checks.filter((c) => baseId(c) === 'agent-cli');
   assert.deepEqual(clis.map((c) => [providerTag(c), c.status]).toSorted(), [
     ['antigravity', 'fail'],
     ['claude', 'pass'],
   ]);
-  const counted = result.checks.filter((c) => c.status !== 'skip');
-  const worth = { pass: 1, warn: 0.5, fail: 0 };
-  const sum = counted.reduce((total, c) => total + worth[c.status], 0);
-  assert.equal(result.score, Math.round((100 * sum) / counted.length));
+  const counted = result.checks.filter((c) => !c.optional && c.status !== 'skip');
+  assert.equal(result.total, counted.length);
+  assert.equal(result.done, counted.filter((c) => c.status === 'pass').length);
 });
 
 void test('PROVIDER_CHECKS still names the checks a named provider blocks on', () => {
@@ -703,7 +717,7 @@ void test('a claude CLI whose help lacks --permission-prompts fails agent-cli an
     /claude/iu.test(String(command)) && args.includes('--help')
       ? 'Options:\n  --model <model>\n  --permission-mode <mode>\n  --permission-prompt-tool <tool>\n'
       : base(command, args);
-  const cli = runtimeCheck(runChecks({ root, exec, only: 'runtime' }), 'agent-cli');
+  const cli = runtimeCheck(runChecks({ root, exec, only: 'harness' }), 'agent-cli');
   assert.equal(cli.status, 'fail', cli.detail);
   assert.match(cli.detail, /too old: it has no --permission-prompts\. Update Claude Code/u);
   assert.equal(cli.fix?.command, 'claude update', JSON.stringify(cli));
@@ -717,6 +731,6 @@ void test('a claude CLI whose help lists --permission-prompts passes agent-cli',
     /claude/iu.test(String(command)) && args.includes('--help')
       ? 'Options:\n  --permission-prompts <mode>\n  --permission-prompt-tool <tool>\n'
       : base(command, args);
-  const cli = runtimeCheck(runChecks({ root, exec, only: 'runtime' }), 'agent-cli');
+  const cli = runtimeCheck(runChecks({ root, exec, only: 'harness' }), 'agent-cli');
   assert.equal(cli.status, 'pass', cli.detail);
 });

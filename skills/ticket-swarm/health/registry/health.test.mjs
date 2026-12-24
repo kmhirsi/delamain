@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { CHECKS } from '../registry.mjs';
-import { trackerChecks } from '../runtime/tracker.mjs';
+import { CHECKS, summarize } from '../registry.mjs';
+import { runChecks } from '../index.mjs';
+
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
 const FIELDS = {
   status: ['Backlog', 'Ready', 'In progress', 'In review', 'Done'],
@@ -58,8 +59,6 @@ function repo(t, { files = {}, config = CONFIG } = {}) {
   return root;
 }
 
-const failure = (message) => Object.assign(new Error(message), { code: 1, status: 1, out: '', stderr: message });
-
 void test('CHECKS lists each check with the fields of the seam and a unique id', () => {
   assert.ok(CHECKS.length >= 11);
   for (const c of CHECKS) {
@@ -72,84 +71,122 @@ void test('CHECKS lists each check with the fields of the seam and a unique id',
   assert.equal(new Set(CHECKS.map((c) => c.id)).size, CHECKS.length);
 });
 
-// The GitHub API budget card. Each test takes a time hours after the one before, so no cached answer carries over.
-let apiTime = Date.now();
-const nextTime = () => (apiTime += 3 * 3600e3);
-
-const apiCheck = () => {
-  const check = trackerChecks.find((c) => c.title === 'GitHub API');
-  assert.ok(check, 'a tracker check titled "GitHub API"');
-  return check;
+const outcome = (t, id, options = {}) => {
+  const check = CHECKS.find((c) => c.id === id);
+  assert.ok(check, `a check with the id ${id}`);
+  return check.run(repo(t, options), {});
 };
 
-/** A reset at 14:37 local time, in epoch seconds. */
-const RESET = new Date(2027, 0, 5, 14, 37).getTime() / 1000;
-const RESET_TEXT = /(?:\b14|\b0?2)[:.h]37/u;
+const row = (id, status, more = {}) => ({ id, status, blocking: false, ...more });
 
-const budget = (used, limit = 5000) => ({ limit, used, remaining: limit - used, reset: RESET });
+void test('summarize counts what is set up, and leaves optional and skipped items out', () => {
+  const health = summarize([
+    row('a', 'pass'),
+    row('b', 'warn'),
+    row('c', 'fail', { blocking: true }),
+    row('d', 'skip'),
+    row('e', 'pass', { optional: true }),
+    row('f', 'fail', { optional: true }),
+  ]);
+  assert.deepEqual(
+    { done: health.done, total: health.total, left: health.left, blocking: health.blocking },
+    { done: 1, total: 3, left: 2, blocking: 1 },
+  );
+  assert.equal('score' in health, false);
+});
 
-/** A fake `exec` that answers `rate_limit` with these budgets and counts the calls. */
-function rateLimit({ core = budget(2500), graphql = budget(2500) } = {}) {
-  const calls = [];
-  const exec = (cmd, args) => {
-    const line = [cmd, ...args].join(' ');
-    if (!line.includes('rate_limit')) {
-      return '';
-    }
-    calls.push(line);
-    return JSON.stringify({ resources: { core, graphql }, rate: core });
-  };
-  return { calls, exec };
-}
-
-const apiOutcome = (t, budgets) => apiCheck().run(repo(t), { exec: rateLimit(budgets).exec, now: () => nextTime() });
-
-void test('the GitHub API card is in the tracker group and shows both budgets', (t) => {
-  assert.equal(apiCheck().group, 'tracker');
-  const outcome = apiOutcome(t, { core: budget(1234), graphql: budget(2345, 4800) });
-  assert.equal(outcome.status, 'pass');
-  for (const value of [1234, 5000, 2345, 4800]) {
-    assert.match(JSON.stringify(outcome), new RegExp(String.raw`\b${value}\b`, 'u'));
+void test('the groups of the checks are the groups of the Health view', () => {
+  const groups = new Set(CHECKS.map((c) => c.group));
+  assert.deepEqual([...groups].toSorted(), ['context', 'gates', 'harness', 'swarm', 'tracker', 'views']);
+  const gone = [
+    'ci-main',
+    'ci-branch',
+    'repo-gates',
+    'tests-ran',
+    'github-api',
+    'plan-usage',
+    'board-size',
+    'planned-model',
+    'other-docs',
+  ];
+  for (const id of gone) {
+    assert.equal(
+      CHECKS.some((c) => c.id === id),
+      false,
+      `${id} is not a setup check`,
+    );
   }
 });
 
-for (const name of ['core', 'graphql']) {
-  void test(`the GitHub API check warns above 80% of ${name}`, (t) => {
-    const outcome = apiOutcome(t, { [name]: budget(4250) });
-    assert.equal(outcome.status, 'warn');
-    assert.match(outcome.detail, RESET_TEXT);
-  });
-
-  void test(`the GitHub API check fails when ${name} is spent`, (t) => {
-    const outcome = apiOutcome(t, { [name]: budget(5000) });
-    assert.equal(outcome.status, 'fail');
-    assert.match(outcome.detail, RESET_TEXT);
-  });
-}
-
-void test('the GitHub API check reads rate_limit at most once a minute', (t) => {
-  const root = repo(t);
-  const { calls, exec } = rateLimit();
-  const check = apiCheck();
-  const start = nextTime();
-  const at = (ms) => check.run(root, { exec, now: () => start + ms });
-  assert.equal(at(0).status, 'pass');
-  assert.equal(at(30e3).status, 'pass');
-  assert.equal(calls.length, 1);
-  at(61e3);
-  assert.equal(calls.length, 2);
+void test('suppressions is off unless board.json opts in', (t) => {
+  assert.equal(outcome(t, 'suppressions').status, 'skip');
+  assert.match(outcome(t, 'suppressions').detail, /health\.suppressions/u);
 });
 
-for (const [why, message] of [
-  ['there is no gh login', 'To get started with GitHub CLI, please run: gh auth login'],
-  ['rate_limit fails', 'gh: Server Error (HTTP 500)'],
-]) {
-  const exec = () => {
-    throw failure(message);
-  };
-  void test(`the GitHub API check is skipped, and says so, when ${why}`, (t) => {
-    const outcome = apiCheck().run(repo(t), { exec, now: () => nextTime() });
-    assert.equal(outcome.status, 'skip');
-    assert.match(outcome.detail, /gh\b|rate.?limit|login/iu);
+void test('the glossary and the decision records are optional', () => {
+  for (const id of ['glossary', 'adr', 'accepted-findings', 'models-listed', 'model-check']) {
+    const check = CHECKS.find((c) => c.id === id);
+    if (check) {
+      assert.equal(check.optional, true, id);
+    }
+  }
+});
+
+void test('the files of each view are their own checks, with a prompt to write a missing one', (t) => {
+  const views = CHECKS.filter((c) => c.group === 'views');
+  assert.deepEqual(
+    views.map((c) => [c.id, c.view]),
+    [
+      ['map-doc', 'architecture'],
+      ['accepted-findings', 'architecture'],
+      ['stories-doc', 'journeys'],
+      ['design-spec', 'ui'],
+      ['design-report', 'ui'],
+    ],
+  );
+  const root = repo(t);
+  const stories = views.find((c) => c.id === 'stories-doc').run(root, {});
+  assert.equal(stories.status, 'fail');
+  assert.match(stories.fix.prompt, /docs\/STORIES\.md/u);
+  assert.equal(views.find((c) => c.id === 'accepted-findings').run(root, {}).status, 'skip');
+  assert.equal(views.find((c) => c.id === 'map-doc').run(root, {}).status, 'pass');
+});
+
+void test('a missing CLAUDE.md asks an agent to write it', (t) => {
+  const missing = outcome(t, 'claude-md', { files: { 'CLAUDE.md': null } });
+  assert.equal(missing.status, 'fail');
+  assert.match(missing.fix.prompt, /CLAUDE\.md/u);
+  const big = outcome(t, 'claude-md', { files: { 'CLAUDE.md': 'x'.repeat(11 * 1024) } });
+  assert.equal(big.status, 'warn');
+  assert.match(big.detail, /of 10\.0 KB/u);
+});
+
+const notFound = (cmd) => {
+  throw Object.assign(new Error(`${cmd} not found`), { code: 'ENOENT' });
+};
+
+void test('a harness that is not on this machine is one row that counts for nothing', (t) => {
+  const root = repo(t, { config: { ...CONFIG, swarm: { provider: 'claude' } } });
+  const exec = notFound;
+  const saved = process.env.PATH;
+  process.env.PATH = '';
+  t.after(() => {
+    process.env.PATH = saved;
   });
-}
+  const health = runChecks({ root, exec, only: ['harness'] });
+  assert.equal(health.harnesses.find((h) => h.id === 'antigravity')?.checked, false);
+  const claude = health.harnesses.find((h) => h.id === 'claude');
+  assert.equal(claude.required, true);
+  assert.equal(claude.checked, true);
+  for (const absent of health.harnesses.filter((h) => !h.checked)) {
+    assert.equal(absent.required, false);
+    const rows = health.checks.filter((c) => c.provider === absent.id);
+    assert.deepEqual(
+      rows.map((c) => [c.id, c.status, c.optional, c.absent]),
+      [['agent-cli', 'skip', true, true]],
+    );
+  }
+  const claudeRows = health.checks.filter((c) => c.provider === 'claude' && !c.optional);
+  assert.ok(claudeRows.length >= 3);
+  assert.equal(health.total, health.checks.filter((c) => !c.optional && c.status !== 'skip').length);
+});

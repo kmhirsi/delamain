@@ -7,14 +7,14 @@ import { customChecks } from './registry/custom.mjs';
 import { hygieneWarnings } from './hygiene/hygiene.mjs';
 import { modelsListed } from './runtime/models-listed.mjs';
 import { pipelineChecks } from './runtime/pipeline.mjs';
-import { CHECKS, summarize, WORTH } from './registry.mjs';
+import { CHECKS, STATUSES, summarize } from './registry.mjs';
 import { withReviews } from './context/review.mjs';
-import { defaultProvider, providerSet } from './runtime/runtime.mjs';
+import { defaultProvider, harnessesOf, providerSet } from './runtime/runtime.mjs';
 import { configOf, execFile } from './registry/shared.mjs';
 import { cachedModels } from '../providers/index.mjs';
 
 export const FINDINGS_COMMAND = path.join(import.meta.dirname, 'findings.mjs');
-export const PROVIDER_CHECKS = ['agent-cli', 'webui-skills'];
+export const PROVIDER_CHECKS = ['agent-cli', 'agent-signin', 'webui-skills'];
 
 const cachedList = (adapter, cfg) => cachedModels(adapter, cfg, { exec: listExec }).models;
 
@@ -43,12 +43,16 @@ export { pipelineSteps } from './runtime/pipeline.mjs';
 export { lastQualityRecord, recordsAt } from './quality/quality-history.mjs';
 export { installCommand, missingSkills } from './runtime/runtime.mjs';
 
-function checked({ id, group, title, blocking, run: runCheck }, root, tools, extra = {}) {
-  const named = Boolean(tools.named ?? tools.provider) && PROVIDER_CHECKS.includes(id);
-  const head = { id, group, title, blocking: blocking || named, ...extra };
+const OWN = new Set(['run', 'perProvider']);
+
+function checked(def, root, tools, extra = {}) {
+  const meta = Object.fromEntries(Object.entries(def).filter(([key]) => !OWN.has(key)));
+  const runCheck = def.run;
+  const named = Boolean(tools.named ?? tools.provider) && PROVIDER_CHECKS.includes(meta.id);
+  const head = { ...meta, blocking: meta.blocking || named, ...extra };
   try {
     const outcome = runCheck(root, tools);
-    if (outcome.status !== 'skip' && !Object.hasOwn(WORTH, outcome.status)) {
+    if (outcome.status !== 'skip' && !STATUSES.has(outcome.status)) {
       throw new Error(`unknown status "${outcome.status}"`);
     }
     return { ...head, ...outcome };
@@ -56,6 +60,21 @@ function checked({ id, group, title, blocking, run: runCheck }, root, tools, ext
     const detail = String(error.stderr || error.message || error).trim();
     return { ...head, status: 'fail', detail };
   }
+}
+
+function absentRow({ id, name, bin, install }) {
+  return {
+    id: 'agent-cli',
+    group: 'harness',
+    title: 'CLI found',
+    blocking: false,
+    optional: true,
+    absent: true,
+    provider: id,
+    status: 'skip',
+    detail: `${name} is not on this machine: no ${bin} on PATH`,
+    ...(install && { fix: { command: install } }),
+  };
 }
 
 export function runChecks({ root, exec = execFile, now, only, provider, statfs }) {
@@ -77,9 +96,12 @@ export function runChecks({ root, exec = execFile, now, only, provider, statfs }
       return checked(head, root, { exec, provider: id, named: Boolean(provider) && id === lead }, { provider: id });
     });
   });
-  const health = summarize(withReviews(root, outcomes, { provider }));
+  const harnesses = wanted && !wanted.has('harness') ? [] : harnessesOf(root, { provider });
+  const absent = harnesses.filter((one) => !one.checked).map(absentRow);
+  const health = summarize(withReviews(root, [...outcomes, ...absent], { provider }));
   return {
     ...health,
+    harnesses,
     warnings: [...hygieneWarnings(root, { exec, statfs, wanted }), ...configNotes(root, { wanted })],
   };
 }

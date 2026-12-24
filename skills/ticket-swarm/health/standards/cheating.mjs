@@ -3,6 +3,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { configOf, result } from '../registry/shared.mjs';
 import { scanSuppressions } from '../suppressions.mjs';
+import { STANDARDS_PROMPT } from './standards.mjs';
+
+const STANDARDS_FIX = { prompt: STANDARDS_PROMPT };
 
 export const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
 const LISTED = 5;
@@ -89,7 +92,9 @@ function gatesCover(root) {
   const wanted = Object.keys(GATES).filter((kind) => kind !== 'types' || typed(root));
   const missing = wanted.filter((kind) => !programs.some((program) => GATES[kind].test(program)));
   return missing.length > 0
-    ? result('fail', `swarm.checks does not cover: ${missing.join(', ')}`, { open: 'docs/agents/board.json' })
+    ? result('fail', `swarm.checks does not cover: ${missing.join(', ')}`, {
+        prompt: `Choose the gates of this repo: add commands to swarm.checks in docs/agents/board.json so they cover ${missing.join(', ')}. Use the scripts in package.json where they exist.`,
+      })
     : result('pass', `swarm.checks covers ${wanted.join(', ')}`);
 }
 
@@ -240,10 +245,13 @@ function lintStrict(root) {
   }
   return programs.length > 0
     ? result('pass', 'no weakened rule, warnings denied')
-    : result('warn', 'no lint command denies warnings', { skill: '/setup-coding-standards' });
+    : result('warn', 'no lint command denies warnings', STANDARDS_FIX);
 }
 
 function suppressions(root) {
+  if (configOf(root)?.health?.suppressions !== true) {
+    return result('skip', 'off: set health.suppressions to true in docs/agents/board.json to check');
+  }
   let hits;
   try {
     hits = scanSuppressions(root);
@@ -263,16 +271,14 @@ function suppressions(root) {
 
 function codingStandardsDoc(root) {
   const found = STANDARDS.find((file) => existsSync(path.join(root, file)));
-  return found
-    ? result('pass', found)
-    : result('warn', 'no coding standards doc', { skill: '/setup-coding-standards' });
+  return found ? result('pass', found) : result('warn', 'no coding standards doc', STANDARDS_FIX);
 }
 
-const check = (id, title, run, blocking = false) => ({ id, group: 'standards', title, blocking, run });
+const check = (id, title, run, blocking = false) => ({ id, group: 'gates', title, blocking, run });
 
 export const cheatingChecks = [
   check('gates-cover', 'Gates cover format, lint, tests and types', gatesCover),
   check('lint-strict', 'Lint rules not weakened', lintStrict),
-  check('suppressions', 'No suppressions or comments', suppressions, true),
   check('coding-standards-doc', 'Coding standards doc', codingStandardsDoc),
+  check('suppressions', 'No suppressions or comments', suppressions, true),
 ];

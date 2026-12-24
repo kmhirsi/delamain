@@ -416,11 +416,11 @@ export function snapshot(root, now, opts = {}) {
     ...providers.fields,
     warnings: [
       ...leftoverWarnings({ stale: stale ?? [], branches, closed, liveBases }),
-      ...(health?.warnings ?? []).filter((w) => w.id !== 'leftovers'),
+      ...(health?.warnings ?? []).filter((w) => w.id !== 'tidy'),
       ...unread,
     ],
     roster: rosterModel(root, found, now, { read, cfg }),
-    planUsage: planUsageModel(readLines(path.join(dir, 'usage.jsonl')), health?.checks ?? [], {
+    planUsage: planUsageModel(readLines(path.join(dir, 'usage.jsonl')), health?.usage ?? [], {
       now,
       autoPause: cfg.swarm?.autoPause ?? false,
     }),

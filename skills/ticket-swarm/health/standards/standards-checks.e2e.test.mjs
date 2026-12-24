@@ -20,12 +20,15 @@ const GATES = ['npm run check', 'npm test'];
 
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-function repo(t, { scripts = SCRIPTS, checks = GATES, lint = OXLINT, files = {} } = {}) {
+function repo(
+  t,
+  { scripts = SCRIPTS, checks = GATES, lint = OXLINT, files = {}, health = { suppressions: true } } = {},
+) {
   const root = mkdtempSync(path.join(tmpdir(), 'standards-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const all = {
     'package.json': json({ name: 'demo', scripts }),
-    'docs/agents/board.json': json({ swarm: { checks } }),
+    'docs/agents/board.json': json({ swarm: { checks }, health }),
     'docs/agents/coding-standards.md': '# Coding standards\n',
     '.oxlintrc.json': json(lint),
     'src/a.mjs': 'export const a = 1;\n',
@@ -44,7 +47,7 @@ function repo(t, { scripts = SCRIPTS, checks = GATES, lint = OXLINT, files = {} 
 }
 
 function standards(root, id) {
-  const result = runChecks({ root, only: 'standards' });
+  const result = runChecks({ root, only: 'gates' });
   const row = result.checks.find((c) => c.id === id);
   assert.ok(row, `no ${id} check in: ${result.checks.map((c) => c.id).join(', ')}`);
   return { result, row };
@@ -64,12 +67,12 @@ function assertFlagged(row, ...names) {
   }
 }
 
-void test('the standards group holds the four checks, and only suppressions is blocking', (t) => {
-  const result = runChecks({ root: repo(t), only: 'standards' });
+void test('the gates group holds the four checks, and only suppressions is blocking', (t) => {
+  const result = runChecks({ root: repo(t), only: 'gates' });
   for (const id of IDS) {
     const row = result.checks.find((c) => c.id === id);
     assert.ok(row, `no ${id} check`);
-    assert.equal(row.group, 'standards', id);
+    assert.equal(row.group, 'gates', id);
     assert.equal(row.blocking, id === 'suppressions', id);
     assertPass(row);
   }
@@ -183,6 +186,14 @@ void test('suppressions lists only the first 5 entries', (t) => {
   assert.equal(row.status, 'fail', row.detail);
   const lines = [...row.detail.matchAll(/src\/many\.mjs:(\d+)/gu)].map((m) => Number(m[1]));
   assert.deepEqual(lines, [1, 2, 3, 4, 5], row.detail);
+});
+
+void test('suppressions is off unless board.json opts in, and says how to turn it on', (t) => {
+  const root = repo(t, { health: {}, files: { 'src/b.mjs': '// @ts-ignore\nexport const b = 1;\n' } });
+  const { result, row } = standards(root, 'suppressions');
+  assert.equal(row.status, 'skip', row.detail);
+  assert.match(row.detail, /health\.suppressions/u);
+  assert.equal(result.blocking, 0);
 });
 
 void test('coding-standards-doc warns when the doc is missing', (t) => {

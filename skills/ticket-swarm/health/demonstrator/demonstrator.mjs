@@ -67,16 +67,18 @@ function browserRow(root) {
 export const demonstratorChecks = [
   {
     id: 'demonstrator-definition',
-    group: 'runtime',
+    group: 'swarm',
     title: 'Swarm demonstrator agent',
     blocking: false,
+    optional: true,
     run: definitionRow,
   },
   {
     id: 'demonstrator-browser',
-    group: 'runtime',
+    group: 'swarm',
     title: 'Swarm demonstrator browser',
     blocking: false,
+    optional: true,
     run: browserRow,
   },
 ];
