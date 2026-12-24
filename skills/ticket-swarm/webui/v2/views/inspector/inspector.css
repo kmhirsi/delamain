@@ -1,4 +1,3 @@
-.insp-head,
 .ae-sec {
   display: grid;
   gap: var(--space-2);
@@ -6,38 +5,8 @@
   border-bottom: 1px solid var(--line-soft);
 }
 
-.insp-head h2,
-.ck-empty h3 {
-  margin: 0;
-  font-size: var(--text-title);
-  line-height: 1.3;
-}
-
-.insp-line .grow,
 .round .grow {
   flex: 1;
-}
-
-.insp-numbers,
-.timeline .muted {
-  color: var(--muted);
-}
-
-.insp-attempts,
-.insp-places {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-small);
-}
-
-.insp-attempts small {
-  display: block;
-  color: var(--muted);
-}
-
-.insp-line code {
-  color: var(--muted);
 }
 
 .github {
@@ -53,22 +22,6 @@
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-node);
   background: var(--canvas);
-}
-
-.ladder .grp {
-  --c: var(--tier-1);
-
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-}
-
-.ladder .grp.c-tier-2 {
-  --c: var(--tier-2);
-}
-
-.ladder .grp.c-tier-3 {
-  --c: var(--tier-3);
 }
 
 .ladder .mp {
@@ -87,83 +40,6 @@
   --c: var(--tier-3);
 }
 
-.ladder .rungs {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--space-half);
-  height: 2.75rem;
-}
-
-.ladder .rungs i {
-  position: relative;
-  width: 1.25rem;
-  height: 45%;
-  border: 1px solid color-mix(in srgb, var(--c) 60%, var(--line));
-  border-bottom: 0;
-  border-radius: var(--radius-mark) var(--radius-mark) 0 0;
-  background: color-mix(in srgb, var(--c) 12%, transparent);
-}
-
-.ladder .rungs i[data-i='1'] {
-  height: 52%;
-}
-
-.ladder .rungs i[data-i='2'] {
-  height: 59%;
-}
-
-.ladder .rungs i[data-i='3'] {
-  height: 66%;
-}
-
-.ladder .rungs i[data-i='4'] {
-  height: 72%;
-}
-
-.ladder .rungs i[data-i='5'] {
-  height: 79%;
-}
-
-.ladder .rungs i[data-i='6'] {
-  height: 86%;
-}
-
-.ladder .rungs i[data-i='7'] {
-  height: 93%;
-}
-
-.ladder .rungs i[data-i='8'] {
-  height: 100%;
-}
-
-.ladder .rungs i.below {
-  opacity: 0.35;
-}
-
-.ladder .rungs i.failed {
-  border-color: var(--red);
-  background: color-mix(in srgb, var(--red) 30%, transparent);
-}
-
-.ladder .rungs i.current {
-  border-color: var(--c);
-  background: var(--c);
-}
-
-.ladder .rungs i::after {
-  content: attr(data-m);
-  position: absolute;
-  inset: auto 0 0.1875rem;
-  color: var(--text);
-  font: 700 var(--text-label)/1 var(--mono);
-  font-style: normal;
-  text-align: center;
-}
-
-.ladder .rungs i.current::after {
-  color: var(--on-solid);
-}
-
 .ladder .say {
   display: grid;
   align-self: center;
@@ -176,16 +52,6 @@
 .ladder .say b {
   color: var(--text);
   font-size: var(--text-body);
-}
-
-.insp-actions button:disabled {
-  opacity: 0.5;
-}
-
-.timeline {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-6);
 }
 
 .round header {
@@ -201,11 +67,6 @@
   font-size: var(--text-body);
 }
 
-.soft-note {
-  margin: var(--space-2) var(--space-3);
-}
-
-.events li,
 .findings li {
   display: flex;
   align-items: center;
@@ -214,33 +75,7 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.ev-mark {
-  --c: var(--muted);
-
-  width: 1rem;
-  color: var(--c);
-  text-align: center;
-}
-
-.events li[data-state='ok'] .ev-mark {
-  --c: var(--green);
-}
-
-.events li[data-state='bad'] .ev-mark {
-  --c: var(--red);
-}
-
-.events li[data-state='active'] .ev-mark {
-  --c: var(--blue);
-}
-
-.events li[data-state='todo'],
-.events li[data-state='skip'] {
-  color: var(--muted);
-}
-
 .node-foot .cut,
-.ev-text,
 .cb-finding-title,
 .pc-name,
 .pet-past-title {
@@ -249,13 +84,6 @@
   min-width: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.feature-head .numbers,
-.ev-end {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .findings {
@@ -350,6 +178,7 @@
 }
 
 .branch-name,
+.ex-head h1 > span,
 .tray-item .cut,
 .plan-session > header h1,
 .tree-node b,
@@ -445,8 +274,6 @@
 .ticket-edit input,
 .ticket-edit textarea,
 .ticket-edit select,
-.plan .quick-fields input,
-.plan .quick-fields select,
 .plan .plan-edit input[type='text'],
 .plan .plan-edit select {
   padding: var(--space-2) var(--space-2);
@@ -488,10 +315,6 @@
 .links {
   display: flex;
   gap: var(--space-2);
-}
-
-.cut-note {
-  margin-bottom: var(--space-2);
 }
 
 .diff {
@@ -690,7 +513,6 @@
 }
 
 .home-diff,
-.events,
 .findings,
 .branches ul,
 .accept,
@@ -745,17 +567,6 @@
 .orch-feed .muted {
   margin: 0;
   color: var(--muted);
-}
-
-.commit-orch {
-  color: var(--blue);
-  font-size: var(--text-small);
-}
-
-#inspector .ticket > .tabs {
-  gap: 0;
-  overflow-x: auto;
-  white-space: nowrap;
 }
 
 .orch-rows li > .q {
@@ -982,6 +793,7 @@
   font-size: var(--text-small);
 }
 
+.ex-sent,
 .orch-working,
 .inbox-meta,
 .ck-helper-now {
@@ -1055,7 +867,6 @@
 }
 
 .chips,
-.insp-actions,
 .q-answers,
 .orch-thumbs,
 .tree-choices,
@@ -1162,8 +973,7 @@
   margin-left: auto;
 }
 
-.uic-panes,
-.proof-sides {
+.uic-panes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
@@ -1202,6 +1012,7 @@
   mix-blend-mode: difference;
 }
 
+.ex-accept,
 .uic-checks,
 .plan .draft-list,
 .ask .draft-list,
@@ -1257,10 +1068,6 @@ body.uic-shot #inspector {
   width: min(72rem, 100%);
   margin: 0 auto;
   border-right: 1px solid var(--line);
-}
-.events li.gate-live {
-  display: block;
-  padding: var(--space-2) var(--space-3);
 }
 
 .gate-panel {

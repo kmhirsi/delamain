@@ -82,12 +82,6 @@ export function gateMark(gate, { size = 'node' } = {}) {
   return updateGateMark(el, gate);
 }
 
-export function endGateMark(el, mode) {
-  el.setAttribute('data-end', mode);
-  el.setAttribute('data-end-mode', el.getAttribute('data-mode') ?? '');
-  setOrb(parts.get(el).canvas, gateLook({ mode }));
-}
-
 export function updateGateMark(el, gate) {
   const mode = modeOf(gate);
   el.setAttribute('class', `gate ${mode}`);

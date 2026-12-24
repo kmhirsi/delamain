@@ -210,7 +210,7 @@ export function createActions(ui, session) {
     done ? null : createButton(ui, session),
     done ? null : withoutButton(ui, session),
     delegateButton(ui, session),
-    done ? h('a', { href: '#map' }, 'Open the Map') : null,
+    done ? h('a', { href: '#map' }, 'Open Execution') : null,
     ...openWarnings(ui, session),
   );
 }

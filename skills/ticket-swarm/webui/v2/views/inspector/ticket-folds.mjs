@@ -1,28 +1,17 @@
 import { codeLink } from './branches.mjs';
 import { h } from '../../shell/dom.mjs';
-import { tierName } from '../../shell/marks.mjs';
+import { stateMark, tierName } from '../../shell/marks.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
 import { pipelineUnits, unitInBody, unitPicker } from '../plan/plan-ticket.mjs';
 import { TICKET_MODELS } from '../../../../runner/ladder/rubric.mjs';
 import { tierTitle } from '../../../../runner/interface-ladder.mjs';
-import { timeline } from './timeline.mjs';
 import { uiCheckTab } from './ui-check-tab.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
-const TABS = ['Timeline', 'Brief', 'Diff', 'Transcripts'];
-const UI_TAB = 'UI check';
 const uiChecks = new Map();
 const cache = new Map();
 const edits = new Map();
 const unitSaves = new Map();
-let chosen = 'Timeline';
-
-export const chosenTab = () => chosen;
-
-const uiTabs = new Map();
-const probed = new Map();
-
-export const uiTabOf = (key, n) => uiTabs.get(`${key}/${n}`);
 
 async function read({ key, n }) {
   try {
@@ -34,50 +23,27 @@ async function read({ key, n }) {
   }
 }
 
-async function refresh(entry, ticket) {
-  entry.data = await read(ticket);
-  if (entry.data?.uiTab) {
-    uiTabs.set(`${ticket.key}/${ticket.n}`, entry.data.uiTab);
-  }
-  entry.draw(entry.data);
+async function refresh(entry, at) {
+  entry.data = await read(at);
+  at.again();
 }
 
-function probe({ id, key, n, stamp }, redraw) {
-  if (probed.get(id) === stamp) {
-    return;
-  }
-  probed.set(id, stamp);
-  const before = uiTabs.get(id);
-  void read({ key, n }).then((data) => {
-    const now = data?.uiTab;
-    if (now && uiTabs.get(id) === before && JSON.stringify(now) !== JSON.stringify(before)) {
-      uiTabs.set(id, now);
-      redraw();
-    }
-  });
-}
-
-function withDetail({ key, n, stamp }, draw) {
-  const id = `${key}/${n}`;
-  const entry = cache.get(id) ?? { data: null, stamp: null };
-  cache.set(id, entry);
-  entry.draw = draw;
-  draw(entry.data);
+export function detailOf(at, stamp) {
+  const entry = cache.get(at.id) ?? { data: null, stamp: null };
+  cache.set(at.id, entry);
   if (entry.stamp !== stamp) {
     entry.stamp = stamp;
-    void refresh(entry, { key, n });
+    uiChecks.delete(at.id);
+    void refresh(entry, at);
   }
+  return entry.data;
 }
 
 const note = (text) => h('p', { class: 'muted' }, text);
 const part = (title, ...kids) => h('section', {}, h('h3', {}, title), ...kids);
-const prose = (text, none) => (text ? h('div', { class: 'prose' }, text) : note(none));
 
 function ticketLinks(numbers, { feature }) {
-  if (numbers.length === 0) {
-    return note('None');
-  }
-  const links = numbers.map((n) => h('a', { href: `#feature/${feature}?sel=${n}` }, `#${n}`));
+  const links = numbers.map((n) => h('a', { href: `#feature/${feature || 'loose'}?sel=${n}` }, `#${n}`));
   return h('p', { class: 'links' }, ...links);
 }
 
@@ -225,7 +191,12 @@ function unitControl(b, at) {
   return [picker, error];
 }
 
-function brief({ brief: b }, at) {
+export const metOf = ({ brief: b }, done) => ({
+  met: b.acceptance.filter((a) => done || a.done).length,
+  all: b.acceptance.length,
+});
+
+export function briefRows({ brief: b }, at) {
   if (!b.editable && !b.error) {
     edits.delete(at.id);
     dropFix(at.id);
@@ -234,28 +205,30 @@ function brief({ brief: b }, at) {
   if (open) {
     return [warningBar(b.warnings), editor(open, at)];
   }
-  const items = b.acceptance.map(({ text, done }) =>
-    h(
-      'li',
-      { 'data-done': String(done) },
-      h('span', { role: 'img', 'aria-label': done ? 'met' : 'open' }, done ? '✓' : '○'),
-      h('span', {}, text),
-    ),
-  );
+  const items = b.acceptance.map(({ text, done }) => {
+    const met = at.done || done;
+    return h('li', {}, stateMark(met ? 'done' : 'todo', met ? 'met' : 'open'), h('span', {}, text));
+  });
   const fixable = b.editable && (b.warnings ?? []).length > 0;
   const here = { ...at, reread: () => reread(at) };
   return [
     warningBar(b.warnings),
     fixable ? fixButton(b, here) : null,
     ...proposalOf(b, here),
-    b.editable ? editButton(b, at) : null,
-    ...(b.editable ? unitControl(b, at) : []),
     b.error ? note(b.error) : null,
-    part('Ticket', prose(b.body, 'No text.')),
-    part('Acceptance', items.length > 0 ? h('ul', { class: 'accept' }, ...items) : note('None')),
-    part('Where to test', prose(b.seam, 'None')),
-    part('Blocked by', ticketLinks(b.blockedBy, at)),
-    part('Blocks', ticketLinks(b.blocks, at)),
+    items.length > 0 ? h('ul', { class: 'ex-accept' }, ...items) : null,
+    b.body
+      ? h(
+          'details',
+          { class: 'ex-text', open: items.length === 0 },
+          h('summary', {}, 'The whole ticket'),
+          h('div', { class: 'prose' }, b.body),
+        )
+      : null,
+    b.blockedBy.length > 0 ? part('Blocked by', ticketLinks(b.blockedBy, at)) : null,
+    b.blocks.length > 0 ? part('Blocks', ticketLinks(b.blocks, at)) : null,
+    ...(b.editable ? unitControl(b, at) : []),
+    b.editable ? editButton(b, at) : null,
   ];
 }
 
@@ -266,21 +239,53 @@ function lineKind(line) {
   return { '+': 'add', '-': 'del', '@': 'hunk' }[line[0]] ?? null;
 }
 
-function diff({ diff: d }) {
-  if (!d.text) {
-    return [note('No diff: the ticket has no integration branch and no commit.')];
-  }
-  const lines = d.text.split('\n').map((line) => h('span', { 'data-kind': lineKind(line) }, `${line}\n`));
-  const cut = d.cut
-    ? h('p', { class: 'banner cut-note', 'data-size': 'line' }, 'The diff is cut: only the first 2000 lines show.')
-    : null;
-  return [cut, h('pre', { class: 'diff', tabindex: '0' }, ...lines)];
+export function filesOf(text) {
+  return (text ?? '')
+    .split(/^(?=diff --git )/mu)
+    .filter((own) => own.startsWith('diff --git '))
+    .map((own) => {
+      const lines = own.trimEnd().split('\n');
+      const kinds = lines.map((line) => lineKind(line));
+      return {
+        path: / b\/(?<path>.+)$/u.exec(lines[0])?.groups.path ?? lines[0],
+        added: kinds.filter((kind) => kind === 'add').length,
+        removed: kinds.filter((kind) => kind === 'del').length,
+        lines: lines.filter((_, i) => kinds[i] !== 'file'),
+      };
+    });
 }
 
-function transcripts({ transcripts: list }, { root }) {
-  if (list.length === 0) {
-    return [note('No transcript.')];
-  }
+const signs = ({ added, removed }) =>
+  h(
+    'small',
+    {},
+    h('i', { class: 'ex-add' }, `+${added}`),
+    ' ',
+    removed ? h('i', { class: 'ex-del' }, `−${removed}`) : null,
+  );
+
+function fileRow(file) {
+  const box = h('details', {}, h('summary', { title: file.path }, h('span', {}, h('bdi', {}, file.path)), signs(file)));
+  box.addEventListener(
+    'toggle',
+    () => {
+      const lines = file.lines.map((line) => h('span', { 'data-kind': lineKind(line) }, `${line}\n`));
+      box.append(h('pre', { class: 'diff', tabindex: '0' }, ...lines));
+    },
+    { once: true },
+  );
+  return box;
+}
+
+export function changeRows({ diff }) {
+  const files = filesOf(diff.text);
+  return [
+    files.length > 0 ? h('div', { class: 'ex-files' }, ...files.map((file) => fileRow(file))) : null,
+    diff.cut ? note('Only the first 2000 lines show.') : null,
+  ].filter(Boolean);
+}
+
+export function transcriptRows({ transcripts: list }, { root }) {
   const rounds = Map.groupBy(list, (t) => t.round);
   return Array.from(rounds, ([round, streams]) => {
     const rows = streams.map(({ role, path }) => {
@@ -291,7 +296,7 @@ function transcripts({ transcripts: list }, { root }) {
   });
 }
 
-function uiCheck(_detail, at) {
+export function uiCheckRows(at) {
   const body = h('div', { class: 'ui-check-body' }, note('Loading…'));
   const post = async (path, payload) => {
     const response = await fetch(path, {
@@ -326,72 +331,4 @@ function uiCheck(_detail, at) {
     })();
   }
   return [body];
-}
-
-const DRAW = { Brief: brief, Diff: diff, Transcripts: transcripts, [UI_TAB]: uiCheck };
-
-function tabBar(redraw, ui) {
-  const names = ui?.mockup ? [...TABS, UI_TAB] : TABS;
-  const buttons = names.map((name) => {
-    const props = {
-      type: 'button',
-      role: 'tab',
-      'data-act': `tab:${name}`,
-      'aria-selected': String(name === chosen),
-    };
-    const button = h('button', props, name);
-    if (name === UI_TAB && ui.failed > 0) {
-      button.replaceChildren(
-        name,
-        ' ',
-        h('span', { class: 'badge', 'data-tone': 'red', 'data-badge': 'ui-check' }, String(ui.failed)),
-      );
-    }
-    button.addEventListener('click', () => {
-      chosen = name;
-      redraw();
-    });
-    return button;
-  });
-  return h('div', { class: 'tabs', role: 'tablist' }, ...buttons);
-}
-
-function content(data, at) {
-  if (!data) {
-    return [note('Loading…')];
-  }
-  return data.error ? [note(data.error)] : DRAW[chosen](data, at).filter(Boolean);
-}
-
-export function ticketTabs(ticket, at) {
-  const id = `${at.key}/${ticket.n}`;
-  const stamp = JSON.stringify([ticket.phase, ticket.step, ticket.round, ticket.commit, at.live.length]);
-  const ui = uiTabs.get(id);
-  if (chosen === UI_TAB && ui && !ui.mockup) {
-    chosen = 'Timeline';
-  }
-  const bar = tabBar(at.redraw, ui);
-  if (chosen === 'Timeline') {
-    probe({ id, key: at.key, n: ticket.n, stamp }, at.redraw);
-    return [bar, timeline(ticket, at.live, at.pipeline, at.models, at.post)];
-  }
-  probed.set(id, stamp);
-  const body = h('div', { class: 'tab-body', 'data-tab-body': chosen });
-  const again = () => {
-    const entry = cache.get(id);
-    entry.draw(entry.data);
-  };
-  const here = { ...at, id, n: ticket.n, again };
-  withDetail({ key: at.key, n: ticket.n, stamp }, (data) => {
-    if (body.dataset.tabBody === chosen) {
-      if (chosen === UI_TAB) {
-        uiChecks.delete(id);
-      }
-      body.replaceChildren(...content(data, here));
-      if (JSON.stringify(uiTabs.get(id)) !== JSON.stringify(ui)) {
-        at.redraw();
-      }
-    }
-  });
-  return [bar, body];
 }

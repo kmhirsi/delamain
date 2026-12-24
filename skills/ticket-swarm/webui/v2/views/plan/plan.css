@@ -771,6 +771,7 @@ article > .draft-suggestion {
   outline-offset: 2px;
 }
 
+.ex-swipe > input,
 .quick-tiers input {
   position: absolute;
   opacity: 0;

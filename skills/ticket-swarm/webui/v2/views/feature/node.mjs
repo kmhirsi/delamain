@@ -1,7 +1,7 @@
 import { h } from '../../shell/dom.mjs';
 import { nodeLabel } from './graph.mjs';
 import { modelsOf } from '../../shell/provider-mark.mjs';
-import { humanProof, openProof } from '../inbox/proof-viewer.mjs';
+import { demoHref } from '../execution/proof.mjs';
 import { isDone, ticketState } from '../map/lanes.mjs';
 import { dropGateMark, etaText, gateText, keptGateMark } from './gate-mark.mjs';
 import { humanCoin, orb, pips, stateMark, tierBadge, unitMark } from '../../shell/marks.mjs';
@@ -31,6 +31,12 @@ function phaseAt(ticket, { phases, state, pipeline }) {
         0,
       )
     : 0;
+}
+
+export function stagePlace(ticket) {
+  const { pipeline } = ticket;
+  const phases = phasesOf(pipeline);
+  return { phases, at: phaseAt(ticket, { phases, state: ticketState(ticket), pipeline }) };
 }
 
 const track = (phases, at, running = false) =>
@@ -294,7 +300,7 @@ function proofCoin(coin, at) {
   const show = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    void openProof(at);
+    location.hash = demoHref(at);
   };
   coin.addEventListener('click', show);
   coin.addEventListener('keydown', (event) => {
@@ -314,7 +320,10 @@ export function ticketNode(ticket, { feature, model, selected }) {
   const { segments, line } = phaseOf({ ...ticket, pipeline }, Date.now(), halt);
   const title = ticket.title ?? '';
   const bar = started(ticket, look) ? phaseBar(pipeline, segments) : null;
-  const coin = proofCoin(coinOf(ticket, look, feature.tickets), humanProof(model, feature.n, ticket.n));
+  const coin = proofCoin(coinOf(ticket, look, feature.tickets), {
+    parent: feature.n,
+    milestone: `human-${ticket.n}`,
+  });
   const name = h('span', { class: 'node-name' }, h('b', {}, `#${ticket.n}`), ' ', title);
   const cost = ticket.costUsd ? h('span', {}, `$${ticket.costUsd.toFixed(2)}`) : null;
   const rounds = ticket.round ? [h('span', {}, `R${ticket.round}`), pips(ticket.history)] : [];

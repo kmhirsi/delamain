@@ -2,9 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
 
-const { dropGateMark, endGateMark, gateMark, keptGateMark, updateGateMark } = await import('./gate-mark.mjs').catch(
-  () => ({}),
-);
+const { dropGateMark, gateMark, keptGateMark, updateGateMark } = await import('./gate-mark.mjs');
 
 const count = (pct, over = {}) => ({
   mode: 'count',
@@ -89,16 +87,6 @@ void test('updateGateMark changes the text of the same element, and keeps its or
   assert.match(el.textContent, /62%/u);
   assert.doesNotMatch(el.textContent, /40%/u);
   assert.equal(orbOf(el), orb, 'the update keeps the orb');
-});
-
-void test('a mark that ends plays its end until the gate starts again', () => {
-  const el = gateMark(count(40), { size: 'node' });
-  endGateMark(el, 'pass');
-  assert.equal(actOf(el), 'done');
-  updateGateMark(el, count(41));
-  assert.equal(actOf(el), 'done', 'the same run does not take the tick away');
-  updateGateMark(el, waiting());
-  assert.equal(actOf(el), 'waiting');
 });
 
 void test('a kept mark is the same element at each draw, until it is dropped', () => {
