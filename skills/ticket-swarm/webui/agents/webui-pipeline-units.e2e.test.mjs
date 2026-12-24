@@ -85,11 +85,25 @@ async function open(t, pipeline, viewport = { width: 1440, height: 900 }) {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${server.url.replace(/\/$/u, '')}/#agents`);
+  await page.getByRole('button', { name: 'Edit team' }).click();
   await node(page, 'build').waitFor();
   return { page, root, errors };
 }
 
 const node = (page, id) => page.getByRole('button', { name: new RegExp(`Settings of the ${id} stage`, 'iu') }).first();
+
+async function closeBox(page) {
+  const close = page.locator('.ag-box:not([hidden])').getByRole('button', { name: 'Close' });
+  if ((await close.count()) > 0) {
+    await close.first().click();
+  }
+}
+
+async function addReview(page) {
+  await closeBox(page);
+  await page.locator('.st-open').last().click();
+  await page.locator('.ag-add').getByRole('button', { name: 'Review' }).click();
+}
 
 async function pick(page, name) {
   const start = new RegExp(String.raw`^\s*${name}(?![\w-])`, 'iu');
@@ -174,7 +188,7 @@ browserTest('a review stage added with ui picked is saved as profiles.ui.add', a
   const base = pipelineWith();
   const { page, root, errors } = await open(t, base);
   await pick(page, 'ui');
-  await page.getByRole('button', { name: 'Add review stage' }).click();
+  await addReview(page);
   const file = await save(page, root);
   assert.deepEqual(file.stages, base.stages);
   assert.equal(file.profiles.ui.add.length, 1);
@@ -271,7 +285,7 @@ browserTest('a setting changed with a unit picked is saved as profiles.ui.stages
   assert.equal(file.profiles.ui.stages.review.splitAbove, 100);
 });
 
-browserTest('the inspector sets the model and effort of an agent; blank leaves the ladder', async (t) => {
+browserTest('the settings of a stage set the model and effort of an agent; blank leaves the ladder', async (t) => {
   const { page, root } = await open(t, pipelineWith());
   await node(page, 'build').click();
   const model = page.getByRole('combobox', { name: /\bmodel\b/iu }).first();
@@ -319,7 +333,7 @@ browserTest('the inspector sets the model and effort of an agent; blank leaves t
   assert.ok(!('model' in blank) && !('effort' in blank));
 });
 
-browserTest('the inspector sets who works again and what is checked again for a check stage', async (t) => {
+browserTest('the settings of a stage set who works again and what is checked again for a check stage', async (t) => {
   const { page, root } = await open(t, pipelineWith());
   await node(page, 'review').click();
   await page.getByRole('textbox', { name: /who works/iu }).fill('all-workers');
@@ -410,7 +424,7 @@ browserTest('the error for a stage with no agent marks the removed agents and bl
   const { page } = await open(t, pipelineWith());
   await pick(page, 'ui');
   await node(page, 'review').click();
-  const restores = page.getByRole('complementary', { name: 'Inspector' }).getByRole('button', { name: /^Restore / });
+  const restores = page.locator('.ag-box').getByRole('button', { name: /^Restore / });
   await page.getByRole('button', { name: 'Remove agent' }).nth(1).click();
   const valid = await lookOfField(page, restores);
   await page.getByRole('button', { name: 'Remove agent' }).first().click();
@@ -433,9 +447,9 @@ browserTest('the error for a stage with no agent marks the removed agents and bl
 browserTest('a review stage added on Default after one added in a unit keeps the unit valid', async (t) => {
   const { page, root, errors } = await open(t, pipelineWith());
   await pick(page, 'ui');
-  await page.getByRole('button', { name: 'Add review stage' }).click();
+  await addReview(page);
   await pick(page, 'Default');
-  await page.getByRole('button', { name: 'Add review stage' }).click();
+  await addReview(page);
   assert.equal(
     await until(
       () => saveButton(page).isDisabled(),

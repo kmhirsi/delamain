@@ -65,7 +65,7 @@ export const swarmExec = (root) => async (argv, onOut) =>
     }
     child.on('error', (error) => resolve({ code: 1, out: `${out}${error.message}` }));
     child.on('close', (code) => {
-      if (argv[0] === 'board.mjs' && !BOARD_READS.has(argv[1])) {
+      if (argv[0] === 'human' || (argv[0] === 'board.mjs' && !BOARD_READS.has(argv[1]))) {
         clearBoardItems();
       }
       resolve({ code: code ?? 1, out });
@@ -189,7 +189,8 @@ async function parse(root, req, tools) {
   }
   const dir = path.join(root, '.claude', 'swarm');
   const state = key && readJson(path.join(dir, `${key}.json`));
-  if (!state && !(body?.action === 'restart' && runKeys(dir).includes(key))) {
+  const known = ['land', 'human'].includes(body?.action) || (body?.action === 'restart' && runKeys(dir).includes(key));
+  if (!key || (!state && !known)) {
     throw new RefusalError(400, 'No such run.');
   }
   const run = {
@@ -199,7 +200,7 @@ async function parse(root, req, tools) {
   };
   const argv = toArgv(body, run, boardConfig(root));
   const { action } = body;
-  const n = ['retry', 'split', 'undo', 'debug'].includes(action) ? Number(argv[2]) : null;
+  const n = ['retry', 'split', 'undo', 'debug', 'human'].includes(action) ? Number(argv[2]) : null;
   return { key, action, kind: `${key}/${action}`, n, runs: [argv], log: { argv } };
 }
 

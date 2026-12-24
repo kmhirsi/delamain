@@ -20,6 +20,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { ask } from '../../runner/commands/ask.mjs';
 import { writeAnswer } from '../../runner/pause/decisions.mjs';
 import { onProof } from '../../runner/demo/demo-gaps.mjs';
+import { writeLanding } from '../../runner/merge/landing.mjs';
 import { proofDir, writeProof } from '../../runner/demo/proof.mjs';
 import { answerJob } from '../server/webui-answer.mjs';
 import { toArgv } from '../server/webui-actions.mjs';
@@ -670,47 +671,55 @@ function writeDemoProof(root, milestone, verdict = 'PASS') {
 const proofInbox = (root, boards) =>
   view(root, { boards, pidAlive: (pid) => pid === PID || pid === process.pid }).inbox;
 
+const reviewed = (root) => writeLanding(root, 267, { step: 'ready', state: 'done', head: 'abc1234def' });
+
 const prItemOf = (root) => proofInbox(root, parentBoard()).find((i) => i.kind === 'pr');
 
-void test('the PR item answers "See proof" first, then "Review PR"', (t) => {
+void test('the PR item opens the review first, then the PR', (t) => {
   const { root } = emptyRoot(t);
+  reviewed(root);
   const item = prItemOf(root);
   assert.ok(item, 'no pr item');
+  assert.equal(item.id, 'p267|pr|abc1234d');
   assert.deepEqual(item.answers, [
-    { letter: 'A', label: 'See proof', action: { proof: { parent: 267, milestone: 'pr' } } },
-    { letter: 'B', label: 'Review PR', action: { url: REVIEW } },
+    { letter: 'A', label: 'Review', action: { page: 'feature/267?lens=demo' } },
+    { letter: 'B', label: 'Open PR', action: { url: REVIEW } },
   ]);
   assert.equal(item.demo, null);
 });
 
-for (const verdict of ['PASS', 'GAPS', 'BLOCKED']) {
-  void test(`the PR item has the demo verdict ${verdict}`, (t) => {
-    const { root } = emptyRoot(t);
-    writeDemoProof(root, 'pr', verdict);
-    assert.equal(prItemOf(root).demo, verdict);
-  });
-}
-
-void test('the PR item has demo "running" while a demo runs', (t) => {
+void test('the PR item has the demo verdict', (t) => {
   const { root } = emptyRoot(t);
+  reviewed(root);
   writeDemoProof(root, 'pr');
-  const dir = path.join(root, '.tmp-demo', 'p267-pr');
-  mkdirSync(dir, { recursive: true });
-  const marker = { pid: process.pid, parent: 267, milestone: 'pr', attempt: 2, head: 'abc1234' };
-  writeFileSync(path.join(dir, 'demo.json'), JSON.stringify(marker));
-  assert.equal(prItemOf(root).demo, 'running');
-  writeFileSync(path.join(dir, 'demo.json'), JSON.stringify({ ...marker, endedAt: NOW.toISOString() }));
   assert.equal(prItemOf(root).demo, 'PASS');
 });
 
-void test('a ready Human ticket of a parent with a proof makes a "human" item with "See proof"', (t) => {
+void test('a ready Human ticket of a parent with a proof makes a "human" item that opens the demo', (t) => {
   const { root } = emptyRoot(t);
   writeDemoProof(root, 'human-276');
   const items = proofInbox(root, parentBoard([human()])).filter((i) => i.kind === 'human');
   assert.equal(items.length, 1);
   assert.equal(items[0].ticket, 276);
-  const see = items[0].answers.find((a) => a.label === 'See proof');
-  assert.deepEqual(see?.action, { proof: { parent: 267, milestone: 'human-276' } });
+  assert.deepEqual(items[0].answers, [
+    { letter: 'A', label: 'Look at the demo', action: { page: 'feature/267?lens=demo&at=human-276' } },
+  ]);
+});
+
+void test('a "human" item waits for the end of its own demo and a proof that passes', (t) => {
+  const { root } = emptyRoot(t);
+  const humans = () => proofInbox(root, parentBoard([human()])).filter((i) => i.kind === 'human');
+  writeDemoProof(root, 'pr');
+  assert.deepEqual(humans(), [], 'the proof of another milestone does not count');
+  writeDemoProof(root, 'human-276', 'GAPS');
+  assert.deepEqual(humans(), []);
+  writeDemoProof(root, 'human-276');
+  assert.equal(humans().length, 1);
+  const dir = path.join(root, '.tmp-demo', 'p267-human-276');
+  mkdirSync(dir, { recursive: true });
+  const marker = { pid: process.pid, parent: 267, milestone: 'human-276', attempt: 2, head: 'abc1234' };
+  writeFileSync(path.join(dir, 'demo.json'), JSON.stringify(marker));
+  assert.deepEqual(humans(), [], 'a new demo of the milestone runs');
 });
 
 void test('no "human" item with no proof, an open blocker or a closed ticket', (t) => {
