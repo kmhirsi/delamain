@@ -36,29 +36,21 @@ async function serve(t, { health } = {}) {
 test('POST /health-run starts the named check of the Provider', async (t) => {
   const { post, started } = await serve(t);
   assert.equal(await post({ provider: 'antigravity', check: 'model-check' }), 200);
-  assert.equal(await post({ provider: 'claude', check: 'search-reachable' }), 200);
+  assert.equal(await post({ provider: 'claude', check: 'model-check' }), 200);
   assert.deepEqual(
     started.map((args) => args.slice(0, 2)),
     [
       ['antigravity', 'model-check'],
-      ['claude', 'search-reachable'],
+      ['claude', 'model-check'],
     ],
   );
 });
 
-test('POST /health-run with no check starts the search probe', async (t) => {
+test('POST /health-run with no check or an unknown check gives 400 and starts nothing', async (t) => {
   const { post, started } = await serve(t);
-  assert.equal(await post({ provider: 'claude' }), 200);
-  assert.equal(started.length, 1);
-  const [provider, check = 'search-reachable'] = started[0];
-  assert.deepEqual([provider, check], ['claude', 'search-reachable']);
-});
-
-test('POST /health-run with an unknown check gives 400 and starts nothing', async (t) => {
-  const { post, started } = await serve(t);
-  const unknown = ['gates', '', 'model-check x', 7];
+  const unknown = ['gates', '', 'model-check x', 7, undefined];
   const statuses = await Promise.all(unknown.map((check) => post({ provider: 'claude', check })));
-  assert.deepEqual(statuses, [400, 400, 400, 400]);
+  assert.deepEqual(statuses, [400, 400, 400, 400, 400]);
   assert.deepEqual(started, []);
 });
 

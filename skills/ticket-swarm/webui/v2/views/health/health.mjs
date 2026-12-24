@@ -12,7 +12,6 @@ import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.m
 
 const GROUPS = {
   context: 'Agent context',
-  search: 'Code search',
   standards: 'Standards on main',
   tracker: 'Tracker and board',
   runtime: 'Swarm runtime',
@@ -110,10 +109,6 @@ function actionOf(check) {
     const opens = check.fix?.open && check.group !== 'context';
     return opens ? { word: 'Open', run: () => void openFile(check) } : null;
   }
-  if (check.id === 'search-reachable') {
-    const body = { provider: check.provider };
-    return { word: 'Run', run: () => void runBusy(markOf(check), '/health-run', body) };
-  }
   if (check.id === 'model-check') {
     const body = { provider: check.provider, check: check.id };
     return { word: 'Run', run: () => void runBusy(markOf(check), '/health-run', body) };
@@ -169,7 +164,7 @@ function button(text, mark, { primary = false, click }) {
   return el;
 }
 
-const PER_PROVIDER = new Set(['search-reachable', 'model-check']);
+const PER_PROVIDER = new Set(['model-check']);
 
 const markOf = ({ id, provider }) => (PER_PROVIDER.has(id) ? `${id}:${provider}` : id);
 

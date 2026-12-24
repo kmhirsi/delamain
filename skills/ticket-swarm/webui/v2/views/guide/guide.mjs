@@ -876,7 +876,7 @@ function wordsSection() {
 }
 
 export const COMMANDS = [
-  ['setup', 'npx @kmhirsi/delamain setup', 'Install the skills, labels, board, docs and code search in a repo'],
+  ['setup', 'npx @kmhirsi/delamain setup', 'Install the skills, labels, board and docs in a repo'],
   [
     'health',
     'npx @kmhirsi/delamain health',

@@ -288,7 +288,7 @@ async function healthReview({ root, saved, changed }, { req, res }) {
   }
 }
 
-const RUN_CHECKS = new Set(['search-reachable', 'model-check']);
+const RUN_CHECKS = new Set(['model-check']);
 
 async function healthRun({ runHealth, changed }, { req, res }) {
   try {
@@ -298,7 +298,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
       reply(res, 400, { error: 'Send a provider.' });
       return;
     }
-    if (check !== undefined && !RUN_CHECKS.has(check)) {
+    if (!RUN_CHECKS.has(check)) {
       reply(res, 400, { error: 'Send a known check.' });
       return;
     }

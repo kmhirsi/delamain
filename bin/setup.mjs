@@ -1,5 +1,4 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { execFile as defaultExec, runChecks as defaultRunChecks } from '../skills/ticket-swarm/health/index.mjs';
@@ -24,19 +23,6 @@ const TRIAGE_LABELS = [
   { name: 'ready-for-human', color: '1D76DB', description: 'Requires human implementation' },
   { name: 'wontfix', color: 'CCCCCC', description: 'Will not be actioned' },
 ];
-
-const MCP_JSON = `${JSON.stringify(
-  {
-    mcpServers: {
-      'cocoindex-code': {
-        command: 'ccc',
-        args: ['mcp'],
-      },
-    },
-  },
-  null,
-  2,
-)}\n`;
 
 const GLOSSARY_MD = `# Glossary
 
@@ -190,43 +176,6 @@ function setupBoard({ root, remote, project, skipBoard, initBoard, created, skip
   }
 }
 
-function setupSearch({ root, noSearch, exec, created, skipped, log }) {
-  if (noSearch) {
-    log('Skipping code search setup (--no-search).');
-    return;
-  }
-
-  let hasCcc = false;
-  try {
-    exec('ccc', ['--help']);
-    hasCcc = true;
-  } catch {
-    hasCcc = false;
-  }
-
-  if (!hasCcc) {
-    log('Optional `ccc` (cocoindex-code) not found; skipping code search setup.');
-    return;
-  }
-
-  scaffoldFile(root, '.mcp.json', MCP_JSON, { created, skipped });
-
-  const globalSettings = path.join(homedir(), '.cocoindex_code', 'global_settings.yml');
-  if (!existsSync(globalSettings)) {
-    try {
-      exec('ccc', ['init'], { cwd: root });
-    } catch (err) {
-      log(`  warn: ccc init failed: ${String(err?.stderr || err?.message || err).trim()}`);
-    }
-  }
-
-  try {
-    exec('ccc', ['index'], { cwd: root });
-  } catch (err) {
-    log(`  warn: ccc index failed: ${String(err?.stderr || err?.message || err).trim()}`);
-  }
-}
-
 export async function runSetup(argv = [], deps = {}) {
   const {
     exec = defaultExec,
@@ -243,7 +192,6 @@ export async function runSetup(argv = [], deps = {}) {
       link: { type: 'boolean', default: false },
       project: { type: 'string' },
       'skip-board': { type: 'boolean', default: false },
-      'no-search': { type: 'boolean', default: false },
       target: { type: 'string', default: 'claude' },
     },
     allowPositionals: true,
@@ -296,15 +244,6 @@ export async function runSetup(argv = [], deps = {}) {
   }
   scaffoldFile(root, 'docs/MAP.md', buildMapMd(root), { created, skipped });
   scaffoldFile(root, 'GLOSSARY.md', GLOSSARY_MD, { created, skipped });
-
-  setupSearch({
-    root,
-    noSearch: values['no-search'],
-    exec,
-    created,
-    skipped,
-    log,
-  });
 
   if (target !== 'claude') {
     syncMcpConfig(root, log);

@@ -389,19 +389,19 @@ function recordOf(steps) {
 }
 
 void test('the usage record of an agy run counts each tool step once by tool name', () => {
-  const SEARCH = 'mcp__cocoindex-code__search';
-  const mcp = ['call_mcp_tool', { ServerName: 'cocoindex-code', ToolName: 'search' }];
+  const LOOKUP = 'mcp__notes__lookup';
+  const mcp = ['call_mcp_tool', { ServerName: 'notes', ToolName: 'lookup' }];
   const grep = ['Grep', {}];
   const steps = [mcp, grep, mcp, grep, mcp].flatMap(([name, parameters], i) => [
     toolStep(i + 1, 'ACTIVE', name, parameters),
     toolStep(i + 1, i === 4 ? 'ERROR' : 'DONE', name, parameters, i === 4 ? 'no match' : undefined),
   ]);
   steps.push({ event: 'step_update', step_update: { step_index: 6, text_delta: 'Done.' } });
-  assert.deepEqual(recordOf(steps).tools, { [SEARCH]: 3, Grep: 2 });
+  assert.deepEqual(recordOf(steps).tools, { [LOOKUP]: 3, Grep: 2 });
 });
 
 void test('an agy MCP step without a server or tool name counts as call_mcp_tool', () => {
-  const steps = [{}, { ServerName: 'cocoindex-code' }, { ToolName: 'search' }].map((parameters, i) =>
+  const steps = [{}, { ServerName: 'notes' }, { ToolName: 'lookup' }].map((parameters, i) =>
     toolStep(i + 1, 'DONE', 'call_mcp_tool', parameters),
   );
   assert.deepEqual(recordOf(steps).tools, { call_mcp_tool: 3 });

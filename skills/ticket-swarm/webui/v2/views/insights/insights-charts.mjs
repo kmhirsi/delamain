@@ -262,38 +262,6 @@ function tokensBlock({ tokensByRole }) {
   };
 }
 
-const TOOLS = { search: 'Code search', grep: 'Grep+Glob' };
-
-function toolColumn(d, max, label) {
-  const tip = `${d.day}: ${TOOLS.search} ${d.search}, ${TOOLS.grep} ${d.grep}`;
-  const bars = Object.keys(TOOLS)
-    .filter((k) => d[k] > 0)
-    .map((k) => h('i', { 'data-tool': k, style: `height:${(100 * d[k]) / max}%` }));
-  return h('li', {}, marked('div', { class: 'stack', tip }, ...bars), h('span', { 'aria-hidden': 'true' }, label));
-}
-
-function toolChart(days) {
-  const max = niceMax(Math.max(...days.map((d) => d.search + d.grep)));
-  const step = Math.ceil(days.length / 14);
-  const columns = days.map((d, i) => toolColumn(d, max, i % step === 0 ? Number(d.day.slice(8)) : ''));
-  const axis = yAxis(max, (v) => String(Number(v.toFixed(1))));
-  return [h('div', { class: 'columns' }, axis, h('ol', {}, ...columns))];
-}
-
-function searchBlock({ searchByDay }) {
-  const days = daysOf(searchByDay, (day) => ({ day, search: 0, grep: 0 }));
-  const keys = Object.entries(TOOLS).map(([k, name]) => h('li', { 'data-tool': k }, name));
-  return {
-    id: 'search',
-    title: 'Code search vs grep',
-    extra: h('ul', { class: 'viz-legend' }, ...keys),
-    empty: days.length === 0,
-    chart: () => toolChart(days),
-    head: ['Day', ...Object.values(TOOLS)],
-    rows: () => days.map((d) => [d.day, d.search, d.grep]),
-  };
-}
-
 const minutesOf = (ms) => Number((ms / 60e3).toFixed(1));
 
 function waitColumn(d, max, label) {
@@ -324,9 +292,10 @@ function locksBlock({ lockWaits = [] }) {
 
 export function charts(data, { tables, ...spend }) {
   const draw = (block) => blockOf(block(data, spend), tables);
+  const locks = data.lockWaits?.length ? [h('div', { class: 'row-locks' }, draw(locksBlock))] : [];
   return [
     h('div', { class: 'row-top' }, draw(spendBlock), draw(passBlock)),
     h('div', { class: 'row-low' }, draw(causesBlock), draw(matrixBlock), draw(tokensBlock)),
-    h('div', { class: 'row-search' }, draw(searchBlock), data.lockWaits?.length ? draw(locksBlock) : null),
+    ...locks,
   ];
 }

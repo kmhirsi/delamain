@@ -1,7 +1,6 @@
 import path from 'node:path';
 import { readJson, readLines, runKeys, lockLines } from '../../runner/interface-files.mjs';
 import { TIERS, tierKey } from '../../runner/interface-ladder.mjs';
-import { searchCalls } from '../../agent-streams/stream/stream.mjs';
 import { roundHistory } from '../model/webui-history.mjs';
 import { byProvider, providerOf, totals } from '../model/webui-usage.mjs';
 
@@ -52,16 +51,6 @@ function tokensByRoleOf(spent) {
     .toSorted(([a], [b]) => a.localeCompare(b))
     .map(([role, rs]) => ({ role, mean: mean(rs.map((r) => tokensOf(r))), tokens: rs.map((r) => tokensOf(r)) }));
   return { mean: mean(spent.map((r) => tokensOf(r))), roles };
-}
-
-function searchByDayOf(spent) {
-  return [...Map.groupBy(spent, (r) => dayOf(at(r.t)))]
-    .toSorted(([a], [b]) => a.localeCompare(b))
-    .map(([day, rs]) => {
-      const calls = rs.map((r) => searchCalls(r.tools));
-      return { day, search: sum(calls.map((c) => c.search)), grep: sum(calls.map((c) => c.grep + c.glob)) };
-    })
-    .filter((d) => d.search + d.grep > 0);
 }
 
 function lockWaitsOf(records) {
@@ -125,7 +114,6 @@ export function insights({ usage = [], rows = [], history = [], locks = [], from
     causes,
     plannedPassed: plannedPassedOf(landed),
     tokensByRole: tokensByRoleOf(spent),
-    searchByDay: searchByDayOf(spent),
     lockWaits: lockWaitsOf(locks.filter((r) => inRange(r.t, lo, hi))),
   };
 }

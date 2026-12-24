@@ -92,20 +92,18 @@ export default {
       id: 'why',
       place: { id: 'why', name: 'Why it cost', in: 'insights' },
       action: 'scrolls down',
-      go: ({ show }) => show(title('Code search vs grep')),
+      go: ({ show }) => show(title('Tokens per agent run')),
       clip: true,
       caption: 'Why rounds fail, and whether the planned tier was the right one.',
       anchors: {
         fail: title('Why rounds fail'),
         tier: title('Planned tier'),
         tokens: title('Tokens per agent run'),
-        search: title('Code search vs grep'),
       },
       notes: [
         { on: 'fail', text: 'The stage that sent each failed round back: a gate, or the review.' },
         { on: 'tier', text: 'The tier a ticket was planned on, against the one that passed it.' },
         { on: 'tokens', text: 'How many tokens a run of each role reads.' },
-        { on: 'search', text: 'How often the agents search the code by meaning, and how often by text.' },
       ],
     },
     {

@@ -3,13 +3,11 @@ import { contextChecks } from './context/context.mjs';
 import { demonstratorChecks } from './demonstrator/demonstrator.mjs';
 import { pipelineChecks } from './runtime/pipeline.mjs';
 import { runtimeChecks } from './runtime/runtime.mjs';
-import { searchChecks } from './context/search.mjs';
 import { standardsChecks } from './standards/standards.mjs';
 import { trackerChecks } from './runtime/tracker.mjs';
 
 export const CHECKS = [
   ...contextChecks,
-  ...searchChecks,
   ...standardsChecks,
   ...cheatingChecks,
   ...trackerChecks,

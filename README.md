@@ -132,7 +132,7 @@ npx delamain setup
 
 To update, run `npx @kmhirsi/delamain@latest init --force`. As a dev dependency, run `npm i -D @kmhirsi/delamain@latest`, then `npx delamain init --force`.
 
-Optional: `ccc` gives the agents code search by meaning (the `cocoindex-code` MCP server), and Chrome with `playwright-core` lets the UX view walk your app.
+Optional: Chrome with `playwright-core` lets the UX view walk your app.
 
 <details>
 <summary>What <code>setup</code> changes in your repo</summary>
@@ -140,7 +140,6 @@ Optional: `ccc` gives the agents code search by meaning (the `cocoindex-code` MC
 - Installs `.claude/skills` and `.claude/agents`.
 - Creates the triage labels, and creates or links a GitHub Projects board with its fields and `docs/agents/board.json`.
 - Writes starting versions of `docs/agents/*`, `CLAUDE.md`, `docs/MAP.md` and `GLOSSARY.md`.
-- Sets up `.mcp.json` when `ccc` is available.
 - Runs the health check.
 
 `--target antigravity` (or `all`, for both) sets up Antigravity (`agy`) as well: the skills in `.agents/skills/`, the rules in `AGENTS.md` and the MCP servers in `.agents/mcp_config.json`. Git ignores these generated files, and a rerun keeps your edits to `AGENTS.md` and the MCP config.
@@ -160,14 +159,13 @@ Set up Delamain (https://github.com/kmhirsi/delamain) in this repository:
    - Git (`git --version`)
    - GitHub CLI (`gh auth status`) with the `project` scope (if missing: `gh auth login` and `gh auth refresh -s project`)
    - Claude Code CLI (`claude --version`, `claude auth status`) for swarms, Plan, Retro, and Orchestrator Chat (if missing: `npm install -g @anthropic-ai/claude-code` and `claude auth login`)
-   - Optional: `ccc` (`cocoindex-code` MCP search)
    If any required prerequisite or auth scope is missing, stop and give me the exact command to install or sign in before continuing.
 
 2. Run the one-command bootstrap:
    - Any repo: `npx @kmhirsi/delamain setup`
    - Or in a Node.js repo (installs in `devDependencies`): `npm i -D @kmhirsi/delamain && npx delamain setup`
    Never install plain `delamain`: that npm name belongs to an unrelated package.
-   Pass `--project <number>` to link an existing GitHub Project board, `--skip-board` for non-GitHub trackers, or `--no-search` to skip `ccc`.
+   Pass `--project <number>` to link an existing GitHub Project board, or `--skip-board` for non-GitHub trackers.
 
 3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow `.claude/skills/setup-khalil-skills/SKILL.md`.
 4. If `package.json` exists, offer to add `"health": "delamain health"` and `"webui": "delamain webui"` to `scripts`.
@@ -183,7 +181,7 @@ Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamai
 ```bash
 npx delamain webui [--port 4471] [--no-open]
 npx delamain health [--json] [--only <id|group>] [--strict]
-npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--no-search] [--link]
+npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--link]
 npx delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
 npx delamain journeys --repo <dir>     # walk a web app for the UX view
 npx delamain findings                  # the architecture findings, each with its id

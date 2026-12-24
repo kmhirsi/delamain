@@ -297,7 +297,7 @@ void test('the estimate counts a message once when its lines repeat', () => {
   assert.ok(Math.abs(once - twice) < 1e-12, `${once} vs ${twice}`);
 });
 
-const SEARCH = 'mcp__cocoindex-code__search';
+const LOOKUP = 'mcp__notes__lookup';
 const calls = (names, extra = {}) =>
   names.map((name, i) =>
     JSON.stringify({
@@ -311,10 +311,10 @@ const toolsOf = (lines) => usageRecord(readStream(lines.join('\n')), ctx).tools;
 
 void test('usageRecord counts the tool calls of a whole run by tool name', () => {
   const lines = [
-    ...calls([SEARCH, 'Grep', SEARCH, 'Grep', SEARCH]),
+    ...calls([LOOKUP, 'Grep', LOOKUP, 'Grep', LOOKUP]),
     '{"type":"result","subtype":"success","total_cost_usd":0.1}',
   ];
-  assert.deepEqual(toolsOf(lines), { [SEARCH]: 3, Grep: 2 });
+  assert.deepEqual(toolsOf(lines), { [LOOKUP]: 3, Grep: 2 });
 });
 
 const message = (...content) =>

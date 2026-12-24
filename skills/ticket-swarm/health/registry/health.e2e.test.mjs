@@ -334,8 +334,13 @@ void test('no check is in group git or has a removed id', (t) => {
   }
 });
 
-void test('mcp-config is in the search group', (t) => {
-  assert.equal(rowOf(run(repo(t)), 'mcp-config').group, 'search');
+void test('mcp-config is in the context group, and no check is in a search group', (t) => {
+  const result = run(repo(t));
+  assert.equal(rowOf(result, 'mcp-config').group, 'context');
+  assert.deepEqual(
+    result.checks.filter((c) => c.group === 'search').map((c) => c.id),
+    [],
+  );
 });
 
 void test('board-config is one check with the merged title', (t) => {

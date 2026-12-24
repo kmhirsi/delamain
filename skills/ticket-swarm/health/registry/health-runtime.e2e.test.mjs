@@ -218,9 +218,8 @@ function inGroup(result, anchor, pattern) {
   return hit;
 }
 
-const ANCHORS = { search: /index/iu, standards: /hook/iu, runtime: /\bcli\b/iu };
+const ANCHORS = { standards: /hook/iu, runtime: /\bcli\b/iu };
 const ROWS = {
-  search: { 'MCP server': /mcp|server/iu, index: /index/iu },
   standards: { CI: /\bci\b/iu, 'git hooks': /hook/iu },
   runtime: {
     'Claude CLI': /\bcli\b/iu,
@@ -243,10 +242,10 @@ for (const [group, rows] of Object.entries(ROWS)) {
   });
 }
 
-void test('the three new groups differ, and the result has a score and the blocking count', async (t) => {
+void test('the two groups differ, and the result has a score and the blocking count', async (t) => {
   const { result } = await start(t);
   const groups = new Set(Object.values(ANCHORS).map((anchor) => groupOf(result, anchor)[0].group));
-  assert.equal(groups.size, 3);
+  assert.equal(groups.size, 2);
   assert.ok(result.score >= 0 && result.score <= 100, `score ${result.score}`);
   assert.equal(result.blocking, result.checks.filter((c) => c.blocking && c.status === 'fail').length);
 });
