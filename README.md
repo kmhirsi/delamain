@@ -120,6 +120,8 @@ npx @kmhirsi/delamain setup     # skills, agents, labels, board, docs, then a he
 npx @kmhirsi/delamain webui     # open the app
 ```
 
+When setup ends with things left to set up, it offers a Claude Code session that sets them up: it writes the docs, installs the gates and hooks for your language, and asks you before each file and command. Pass `--agent` to start it without the question, or `--no-agent` to skip it. You can start it later with `npx @kmhirsi/delamain setup --agent`, or with **Let Delamain set it up** in the web UI.
+
 In a Node.js repo you can keep it as a dev dependency, and then plain `npx delamain` works:
 
 ```bash
@@ -181,7 +183,7 @@ Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamai
 ```bash
 npx delamain webui [--port 4471] [--no-open]
 npx delamain health [--json] [--only <id|group>] [--strict]
-npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--link]
+npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--link] [--agent|--no-agent]
 npx delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
 npx delamain journeys --repo <dir>     # walk a web app for the UX view
 npx delamain findings                  # the architecture findings, each with its id
