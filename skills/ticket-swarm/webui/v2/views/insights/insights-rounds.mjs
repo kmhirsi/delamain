@@ -3,7 +3,7 @@ import { tierName } from '../../shell/marks.mjs';
 import { CAUSE_TABS, causesCard, hbars, matrixCard, passCard } from './insights-charts.mjs';
 import { stageName, usd } from './insights-marks.mjs';
 import { headRow, more, rowLink } from './insights-tables.mjs';
-import { card, emptyText, percent, total } from './viz.mjs';
+import { card, emptyText, percent, sec, total } from './viz.mjs';
 
 const SHOWN = 9;
 
@@ -107,14 +107,10 @@ function costCard(group) {
 function findingsOf(failures, many) {
   const review = failures.find((f) => f.stage === 'review');
   const list = (review?.findings ?? []).slice(0, many ? 8 : 4);
-  const head = h('h2', {}, 'Review findings ', h('small', {}, 'a sample, for the Review tab'));
+  const title = 'Review findings';
+  const note = 'a sample, for the Review tab';
   if (list.length === 0) {
-    return h(
-      'section',
-      { class: 'sec' },
-      head,
-      h('div', { class: 'card' }, emptyText('No review finding in this range.')),
-    );
+    return sec(title, note, h('div', { class: 'card' }, emptyText('No review finding in this range.')));
   }
   const rows = list.map((f) =>
     h(
@@ -125,12 +121,13 @@ function findingsOf(failures, many) {
       h('td', { class: 'l wrap', title: f.text }, f.text),
     ),
   );
-  return h(
-    'section',
-    { class: 'sec', 'data-block': 'findings' },
-    head,
-    h('div', { class: 'card' }, h('table', { class: 'grid findings' }, h('tbody', {}, ...rows))),
+  const found = sec(
+    title,
+    note,
+    h('div', { class: 'card' }, h('table', { class: 'grid sample' }, h('tbody', {}, ...rows))),
   );
+  found.setAttribute('data-block', 'findings');
+  return found;
 }
 
 export function roundsTab(data, { cause, hrefOf, go, all, onAll }) {
@@ -138,7 +135,11 @@ export function roundsTab(data, { cause, hrefOf, go, all, onAll }) {
   const groups = CAUSE_TABS.map((tab) => groupOf(tab, failures));
   const current = groups.find((g) => g.tab.id === cause) ?? groups[0];
   return [
-    h('div', { class: 'row three' }, passCard(data), causesCard(data, { hrefOf }), matrixCard(data)),
+    sec(
+      'Rounds',
+      'how often work passes, and what stops it',
+      h('div', { class: 'row three' }, passCard(data), causesCard(data, { hrefOf }), matrixCard(data)),
+    ),
     h('section', { class: 'sec' }, causeTabs(groups, current.tab.id, hrefOf)),
     h(
       'div',

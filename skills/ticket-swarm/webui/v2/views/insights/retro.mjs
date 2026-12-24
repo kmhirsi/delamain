@@ -179,8 +179,8 @@ export function leadCard({ redraw, hrefOf }) {
   const waiting = list.filter((l) => l.status === 'new').length;
   const top = list[0];
   const text = top
-    ? [h('b', {}, 'The top lesson of the last retro'), ` · ${top.title}`]
-    : [h('b', {}, 'No retro yet'), ' · run one to learn from the failed rounds'];
+    ? [h('b', {}, top.title), h('span', { class: 'muted' }, ' · the top lesson of the last retro')]
+    : [h('b', {}, 'No retro yet'), h('span', { class: 'muted' }, ' · run one to learn from the failed rounds')];
   return h(
     'a',
     { class: 'card lead', href: hrefOf('lessons'), 'data-block': 'lead' },

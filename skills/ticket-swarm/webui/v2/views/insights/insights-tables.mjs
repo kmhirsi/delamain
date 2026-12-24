@@ -148,7 +148,7 @@ export function topAgents({ agents }, { hrefOf }) {
       ),
     );
   const body =
-    rows.length > 0 ? [h('table', { class: 'mini' }, h('tbody', {}, ...rows))] : [emptyText('No agent ran.')];
+    rows.length > 0 ? [h('table', { class: 'brief' }, h('tbody', {}, ...rows))] : [emptyText('No agent ran.')];
   return card({ id: 'top-agents', title: 'Top agents', extra: allLink(hrefOf('agents')), flush: true }, body);
 }
 
@@ -164,7 +164,7 @@ export function topFeatures({ features }, { model, hrefOf }) {
       ),
     );
   const body =
-    rows.length > 0 ? [h('table', { class: 'mini' }, h('tbody', {}, ...rows))] : [emptyText('No feature ran.')];
+    rows.length > 0 ? [h('table', { class: 'brief' }, h('tbody', {}, ...rows))] : [emptyText('No feature ran.')];
   return card(
     { id: 'top-features', title: 'Costliest features', extra: allLink(hrefOf('features')), flush: true },
     body,

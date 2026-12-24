@@ -149,9 +149,10 @@
   --c: var(--purple);
 
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
   color: var(--text);
   font-size: var(--text-body);
 }
@@ -211,14 +212,22 @@
 .viz-key,
 .insights .card > header p,
 .insights table.grid th,
+.insights .card > header .right,
+.insights .retro-read {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.insights .card > header p {
+  margin: 0;
+}
+
 .insights .card > header .right {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   margin-left: auto;
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: 400;
 }
 
 .insights .card > header a.right {
@@ -237,8 +246,6 @@
   font-size: var(--text-section);
 }
 
-.insights .sec > h2 small,
-.insights .sec-head small,
 .viz-body {
   display: grid;
   flex: 1;
@@ -450,28 +457,28 @@
 }
 
 .insights table.grid,
-.insights table.mini {
+.insights table.brief {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
-.insights :is(table.grid, table.mini) :is(th, td) {
+.insights :is(table.grid, table.brief) :is(th, td) {
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--line-soft);
   text-align: right;
   white-space: nowrap;
 }
 
-.insights :is(table.grid, table.mini) :is(th:first-child, td:first-child, .l) {
+.insights :is(table.grid, table.brief) :is(th:first-child, td:first-child, .l) {
   text-align: left;
 }
 
-.insights :is(table.grid, table.mini) tbody tr:last-child td {
+.insights :is(table.grid, table.brief) tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.insights :is(table.grid, table.mini) tbody tr:hover {
+.insights :is(table.grid, table.brief) tbody tr:hover {
   background: var(--raised);
 }
 
@@ -479,36 +486,48 @@
   cursor: pointer;
 }
 
-.insights :is(table.grid, table.mini) td a {
+.insights :is(table.grid, table.brief) td a {
   color: inherit;
   font-weight: 600;
   text-decoration: none;
 }
 
-.insights :is(table.grid, table.mini) td a:hover {
+.insights :is(table.grid, table.brief) td a:hover {
   color: var(--blue);
 }
 
-.insights :is(table.grid, table.mini) td small {
+.insights .sec > h2 small,
+.insights .sec-head small,
+.insights :is(table.grid, table.brief) td small {
   margin-left: var(--space-2);
   color: var(--muted);
   font-size: var(--text-small);
   font-weight: 400;
 }
 
-.insights table.mini {
+.insights table.brief,
+.insights table.sample {
   table-layout: fixed;
 }
 
-.insights table.mini td:last-child {
+.insights table.sample td:not(.wrap) {
+  width: 6rem;
+}
+
+.insights table.grid.sample td.wrap {
+  width: auto;
+}
+
+.insights table.brief td:last-child {
   width: 5.5rem;
 }
 
-.insights table.mini td.l {
+.insights table.brief td.l {
   width: 40%;
 }
 
 .insights td.who canvas {
+  display: inline-block;
   margin-right: var(--space-2);
   vertical-align: middle;
 }
@@ -527,7 +546,7 @@
   width: 45%;
 }
 
-.insights table.mini td.wrap {
+.insights table.brief td.wrap {
   width: auto;
 }
 
@@ -636,12 +655,8 @@
   font-size: var(--text-body);
 }
 
-.insights .retro-read {
-  color: var(--muted);
-  font-size: var(--text-small);
-  font-weight: 400;
-}
-
+.insights .card > .empty,
+.insights .viz-body.flush > .empty,
 .insights .retro > .banner {
   margin: var(--space-3) var(--space-4);
 }
