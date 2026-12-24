@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { execFile as defaultExec, runChecks as defaultRunChecks } from '../skills/ticket-swarm/health/index.mjs';
 import { init as defaultInitBoard } from '../skills/update-gh-board/board.mjs';
 import { PROJECT_GUIDE, parseTarget, runInit as defaultRunInit, syncMcpConfig } from './init.mjs';
+import { offerAgent as defaultOfferAgent } from './setup-agent.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const SEED_DIR = path.join(PKG_ROOT, 'skills', 'setup-khalil-skills');
@@ -190,7 +191,8 @@ const USAGE = `Usage: delamain setup [options]
 
 Sets Delamain up in a repo: installs the skills and agents, creates the triage labels
 and a GitHub Project board on the repo of the origin remote, writes the starting docs,
-then prints the Health count.
+then prints the Health count. When rows are left, it offers to open a Claude Code
+session that writes, installs and sets up the rest (Claude Code asks before each step).
 
 Options:
   --root <dir>       repo to set up (default: current directory)
@@ -198,6 +200,8 @@ Options:
   --project <n>      link the existing GitHub Project board <n>, create none
   --skip-board       create and link no board
   --link             link the skills, do not copy them
+  --agent            open the Claude Code session for the rows left, without asking
+  --no-agent         do not offer the Claude Code session
   -h, --help         show this text`;
 
 export async function runSetup(argv = [], deps = {}) {
@@ -206,6 +210,7 @@ export async function runSetup(argv = [], deps = {}) {
     runInit = defaultRunInit,
     initBoard = defaultInitBoard,
     runChecks = defaultRunChecks,
+    offerAgent = defaultOfferAgent,
     log = console.log,
   } = deps;
 
@@ -217,6 +222,8 @@ export async function runSetup(argv = [], deps = {}) {
       project: { type: 'string' },
       'skip-board': { type: 'boolean', default: false },
       target: { type: 'string', default: 'claude' },
+      agent: { type: 'boolean' },
+      'no-agent': { type: 'boolean' },
       help: { type: 'boolean', short: 'h', default: false },
     },
     allowPositionals: true,
@@ -227,6 +234,9 @@ export async function runSetup(argv = [], deps = {}) {
     return { done: 0, total: 0, blocking: 0, created: [], skipped: [] };
   }
 
+  if (values.agent && values['no-agent']) {
+    throw new Error('Pass --agent or --no-agent, not both.');
+  }
   const target = parseTarget(values.target);
   const root = path.resolve(values.root ?? process.cwd());
   const created = [];
@@ -287,12 +297,25 @@ export async function runSetup(argv = [], deps = {}) {
   }
 
   const provider = target === 'antigravity' ? target : undefined;
-  const report = await runChecks({ root, exec, provider });
-  const done = report?.done ?? 0;
-  const total = report?.total ?? 0;
-  const blocking = report?.blocking ?? 0;
-  log(`\nSet up: ${done} of ${total} (${blocking} blocking)`);
-  log('Next step: npx @kmhirsi/delamain webui');
+  const check = async () => {
+    const report = await runChecks({ root, exec, provider });
+    const done = report?.done ?? 0;
+    const total = report?.total ?? 0;
+    const left = report?.left ?? total - done;
+    const blocking = report?.blocking ?? 0;
+    log(`\nSet up: ${done} of ${total}${left > 0 ? ` · ${left} left` : ''} (${blocking} blocking)`);
+    return { done, total, left, blocking, prompt: report?.setup ?? null };
+  };
+  let health = await check();
+  const choice = values['no-agent'] ? false : values.agent;
+  const agent = await offerAgent({ root, left: health.left, prompt: health.prompt, choice }, { log });
+  if (agent === 'ran' || agent === 'failed') {
+    health = await check();
+  }
+  if (agent !== 'later' && agent !== 'declined') {
+    log('Next step: npx @kmhirsi/delamain webui');
+  }
 
-  return { done, total, blocking, created, skipped };
+  const { done, total, blocking } = health;
+  return { done, total, blocking, agent, created, skipped };
 }
