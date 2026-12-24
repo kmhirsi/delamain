@@ -423,7 +423,8 @@ pre {
 .titlebar .branch,
 .legend span,
 .pu-track-key span,
-.ck-tray-sum > span {
+.ck-tray-sum > span,
+.insights .key li {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -1745,7 +1746,8 @@ svg,
 .orbit-peek-head,
 .ck-todo li,
 .talk-ask > header,
-.ph h3 {
+.ph h3,
+.insights .tile > h2 {
   display: flex;
   align-items: center;
   gap: var(--space-2);

@@ -10,7 +10,7 @@ import { roundsTab } from './insights-rounds.mjs';
 import { agentsTable, featuresTable, topAgents, topFeatures } from './insights-tables.mjs';
 import { overviewTiles } from './insights-tiles.mjs';
 import { leadCard, lessonsOf, lessonsTab, retroSeen } from './retro.mjs';
-import { emptyText, listenTips } from './viz.mjs';
+import { emptyText, listenTips, sec } from './viz.mjs';
 
 const RANGES = [
   { id: '24h', name: '24 h', span: '24 hours' },
@@ -119,8 +119,6 @@ function headOf({ query, arg, tab }) {
     h('nav', { class: 'jump', 'aria-label': 'Insights' }, ...tabs),
   );
 }
-
-const sec = (title, note, ...body) => h('section', { class: 'sec' }, h('h2', {}, title, h('small', {}, note)), ...body);
 
 function partsOf(data, route, look) {
   const { redraw } = look;

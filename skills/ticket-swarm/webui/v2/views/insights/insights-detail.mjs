@@ -5,7 +5,7 @@ import { columns, daysOf, hbars } from './insights-charts.mjs';
 import { bar, clockOf, dayName, minutes, roleName, roleOrb, stageName, usd, weekdayName } from './insights-marks.mjs';
 import { featureCell, headRow, more, rowLink, titleOf } from './insights-tables.mjs';
 import { tileRow } from './insights-tiles.mjs';
-import { card, compact, emptyText, percent, plural } from './viz.mjs';
+import { card, compact, emptyText, percent, plural, sec } from './viz.mjs';
 
 const RUNS_SHOWN = 8;
 const TICKETS_SHOWN = 10;
@@ -16,19 +16,11 @@ function crumbs(trail, hrefOf) {
   return h('nav', { class: 'crumbs', 'aria-label': 'Breadcrumb' }, ...parts, h('span', {}, trail.at(-1)[0]));
 }
 
-const sec = (title, note, ...body) =>
-  h('section', { class: 'sec' }, h('h2', {}, title, note ? h('small', {}, note) : null), ...body);
-
 const tierOf = (run) => (run.model ? `${tierName(run.model)}${run.effort ? ` · ${run.effort}` : ''}` : '—');
 
 function ticketCell(run) {
   const href = run.n ? `#feature/${run.n}?sel=${run.ticket}` : null;
-  return h(
-    'td',
-    { class: 'l' },
-    href ? h('a', { href }, `#${run.ticket}`) : `#${run.ticket}`,
-    run.n && run.n !== run.ticket ? h('small', {}, `in #${run.n}`) : null,
-  );
+  return featureCell(run.ticket, run.n && run.n !== run.ticket ? `in #${run.n}` : '', href, 'l');
 }
 
 function runsTable(runs, { names, cells, go, all, onAll, block }) {
