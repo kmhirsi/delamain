@@ -253,7 +253,7 @@ export async function runSetup(argv = [], deps = {}) {
   if (values.link) {
     initArgs.push('--link');
   }
-  runInit(initArgs, { log });
+  runInit(initArgs, { log, nextSteps: false });
 
   if (remote) {
     ensureTriageLabels(remote, exec, log);

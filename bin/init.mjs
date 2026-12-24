@@ -375,7 +375,7 @@ export function runInit(argv = [], deps = {}) {
     log(`  agy:    ${hasBin(resolveAgy) ? 'ok' : 'missing (needed for Antigravity swarms)'}`);
   }
 
-  if (!values.global) {
+  if (!values.global && deps.nextSteps !== false) {
     log('\nNext steps:');
     log('  1. Run `delamain health` to check repo readiness');
     log('  2. Run `delamain webui` to open the dashboard');
