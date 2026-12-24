@@ -88,13 +88,13 @@ const EXAMPLES = [
   ['Cargo.toml', { format: 'cargo fmt --all -- --check', lint: 'cargo clippy', tests: 'cargo test' }],
   ['go.mod', { format: 'gofmt -l .', lint: 'golangci-lint run', tests: 'go test ./...' }],
   ['pyproject.toml', { format: 'ruff format --check', lint: 'ruff check', tests: 'pytest', types: 'mypy .' }],
+  ['package.json', { format: 'prettier --check .', lint: 'eslint .', tests: 'node --test', types: 'tsc --noEmit' }],
 ];
 
-const NODE_EXAMPLES = { format: 'prettier --check .', lint: 'eslint .', tests: 'node --test', types: 'tsc --noEmit' };
-
 function examplesFor(root, kinds) {
-  const own = EXAMPLES.find(([file]) => existsSync(path.join(root, file)))?.[1] ?? NODE_EXAMPLES;
-  return kinds.map((kind) => `"${own[kind] ?? NODE_EXAMPLES[kind]}"`).join(', ');
+  const [, node] = EXAMPLES.at(-1);
+  const [, own] = EXAMPLES.find(([file]) => existsSync(path.join(root, file))) ?? EXAMPLES.at(-1);
+  return kinds.map((kind) => JSON.stringify(own[kind] ?? node[kind])).join(', ');
 }
 
 function gatesCover(root) {
