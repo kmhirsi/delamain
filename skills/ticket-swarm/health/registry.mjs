@@ -3,6 +3,7 @@ import { contextChecks } from './context/context.mjs';
 import { demonstratorChecks } from './demonstrator/demonstrator.mjs';
 import { pipelineChecks } from './runtime/pipeline.mjs';
 import { runtimeChecks } from './runtime/runtime.mjs';
+import { setupPrompt } from './setup-prompt.mjs';
 import { standardsChecks } from './standards/standards.mjs';
 import { trackerChecks } from './runtime/tracker.mjs';
 import { viewsChecks } from './context/views.mjs';
@@ -26,12 +27,13 @@ export const counts = (check) => !check.optional && !check.extra && STATUSES.has
 
 export function summarize(checks) {
   const counted = checks.filter(counts);
-  const done = counted.filter((c) => c.status === 'pass').length;
+  const left = counted.filter((c) => c.status !== 'pass');
   return {
     checks,
-    done,
+    done: counted.length - left.length,
     total: counted.length,
-    left: counted.length - done,
+    left: left.length,
+    setup: setupPrompt(left),
     blocking: checks.filter((c) => c.blocking && c.status === 'fail').length,
   };
 }
