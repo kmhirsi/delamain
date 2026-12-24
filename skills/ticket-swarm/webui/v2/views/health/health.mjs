@@ -692,16 +692,6 @@ function banners(warnings) {
   return h('ul', { class: 'health-warnings' }, ...items);
 }
 
-function setupPrompt(checks) {
-  const left = checks.filter((c) => counts(c) && c.status !== 'pass');
-  const lines = left.map((c) => `- ${c.title}${c.provider ? ` (${c.provider})` : ''}: ${c.detail}`);
-  return [
-    `Set up this repo for Delamain agents. Run \`${SETUP_COMMAND}\` first, and answer what it asks.`,
-    'Then fix what Health still lists as not set up, one at a time, and tell me what you changed:',
-    ...lines,
-  ].join('\n');
-}
-
 function hero(health) {
   const { done, total } = tally(health.checks);
   const left = total - done;
@@ -733,14 +723,15 @@ function hero(health) {
     { class: 'prog', 'data-tone': tone },
     h('i', { style: `width:${Math.round((100 * done) / (total || 1))}%` }),
   );
-  const acts = many
-    ? h(
-        'span',
-        { class: 'acts' },
-        agentButton('Set up this repo', 'setup', setupPrompt(health.checks), { primary: true, big: true }),
-        button('Copy the command', 'copy-setup', { big: true, click: () => copy(SETUP_COMMAND) }),
-      )
-    : null;
+  const acts =
+    many && health.setup
+      ? h(
+          'span',
+          { class: 'acts' },
+          agentButton('Set up this repo', 'setup', health.setup, { primary: true, big: true }),
+          button('Copy the command', 'copy-setup', { big: true, click: () => copy(SETUP_COMMAND) }),
+        )
+      : null;
   return h(
     'section',
     { class: 'hero' },

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runChecks } from '../../../../health/index.mjs';
 import { SKILLS } from '../../../../health/coverage-record.mjs';
+import { summarize } from '../../../../health/registry.mjs';
 import { render, row } from './health.mjs';
 
 class El {
@@ -68,12 +69,7 @@ const HARNESSES = [
   { id: 'claude', name: 'Claude Code', required: true, checked: true, bin: 'claude', install: 'install claude' },
 ];
 
-function healthOf(checks, harnesses = HARNESSES) {
-  const counted = checks.filter((c) => !c.optional && ['pass', 'warn', 'fail'].includes(c.status));
-  const done = counted.filter((c) => c.status === 'pass').length;
-  const blocking = counted.filter((c) => c.blocking && c.status === 'fail').length;
-  return { checks, done, total: counted.length, left: counted.length - done, blocking, harnesses };
-}
+const healthOf = (checks, harnesses = HARNESSES) => ({ ...summarize(checks), harnesses });
 
 const SETUP = [
   check('agent-cli', 'harness', 'pass', { provider: 'claude', title: 'CLI found' }),
@@ -140,7 +136,8 @@ void test('Set up this repo drafts a prompt in a new Delamain chat, and sends no
   );
   setup.listeners.get('click')();
   assert.equal(calls.drafts.length, 1);
-  assert.match(calls.drafts[0], /npx @kmhirsi\/delamain setup/u);
+  assert.equal(calls.drafts[0], summarize(SETUP).setup);
+  assert.match(calls.drafts[0], /^Finish the Delamain setup of this repo/u);
   assert.match(calls.drafts[0], /Swarm agents \(claude\)/u);
   assert.deepEqual(calls.posts, []);
   assert.ok(buttonOf(el, 'Copy the command'), 'a Copy the command button');
