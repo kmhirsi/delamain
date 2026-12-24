@@ -261,9 +261,13 @@ function fill(file, mark, data) {
 function beatOf(root) {
   const dir = path.join(root, '.claude', 'swarm');
   const beat = () => {
-    for (const file of existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.alive')) : []) {
-      const alive = JSON.parse(readFileSync(path.join(dir, file), 'utf8'));
-      writeFileSync(path.join(dir, file), JSON.stringify({ ...alive, t: new Date().toISOString() }));
+    const now = new Date().toISOString();
+    for (const file of existsSync(dir) ? readdirSync(dir) : []) {
+      const field = { '.alive': 't', '.json': file.endsWith('-landing.json') && 'beat' }[path.extname(file)];
+      if (field) {
+        const kept = JSON.parse(readFileSync(path.join(dir, file), 'utf8'));
+        writeFileSync(path.join(dir, file), JSON.stringify({ ...kept, [field]: now }));
+      }
     }
   };
   const timer = setInterval(beat, 10_000);

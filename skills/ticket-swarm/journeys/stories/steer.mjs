@@ -1,13 +1,20 @@
 import { FEATURE } from '../demo.mjs';
 import { inOrder } from '../in-order.mjs';
+import { HEAD, card, menu } from '../marks.mjs';
 
-const lane = `.lane[data-n="${FEATURE}"]`;
 const JOB_MS = 2000;
-const MAP_RUN = { id: 'map-run', name: 'A lane with a run', in: 'map' };
-const pause = '.feature-head details.menu';
+const pause = `${HEAD} details.menu:has(> summary[title="Pause"])`;
+const settings = `${HEAD} details.menu:has(> summary[title="Run settings"])`;
 const PAUSE = { id: 'pause', name: 'Pause menu', in: 'feature' };
-const closeMenu = (page) =>
-  page.evaluate(() => document.querySelector('.feature-head details.menu')?.removeAttribute('open'));
+const SETTINGS = { id: 'slots', name: 'Run settings', in: 'feature' };
+const orchestrator = `${settings} [data-act="orchestrator"]`;
+const closeMenus = (page) =>
+  page.evaluate(() => document.querySelectorAll('.ex-head details.menu[open]').forEach((el) => (el.open = false)));
+const openSettings = async ({ page, tap }) => {
+  if ((await page.locator(`${settings}[open]`).count()) === 0) {
+    await tap(menu('Run settings'));
+  }
+};
 
 export default {
   id: 'steer',
@@ -22,19 +29,18 @@ export default {
       id: 'run',
       action: 'The owner opens the feature that runs',
       caption: 'A live run: two tickets are built, and each has a coder and a tester.',
-      anchors: { head: '.feature-head', node: '.feature :is(.node, .mini)[data-n="13"]', hive: '.hive' },
+      anchors: { head: HEAD, node: card(13), state: `${HEAD} .ex-state` },
       notes: [
-        { on: 'head', text: 'How long the run is live, its Provider, its branch, and what it cost so far.' },
-        { on: 'node', text: 'The step of the ticket, and what each agent does right now.' },
-        { on: 'hive', text: 'The hive bar: the limits of the run, then one cell per agent.' },
+        { on: 'state', text: 'The dot beats while agents work, with how long the run is live.' },
+        { on: 'node', text: 'The team of the ticket, and what it does right now.' },
       ],
     },
     {
       id: 'pause',
       place: PAUSE,
       action: 'opens the Pause menu',
-      trigger: `${pause} summary`,
-      go: ({ tap }) => tap(`${pause} summary`),
+      trigger: menu('Pause'),
+      go: ({ tap }) => tap(menu('Pause')),
       settle: `${pause}[open]`,
       clip: true,
       caption: 'Pause: stop at once, or let the agents at work finish first.',
@@ -51,77 +57,111 @@ export default {
       trigger: `${pause} button:has-text("Pause now")`,
       go: async ({ page, press }) => {
         await press(`${pause} button:has-text("Pause now")`);
-        await closeMenu(page);
+        await closeMenus(page);
       },
       clip: true,
       caption:
         'The press starts a job of the machine. The demo repo has a board file but no GitHub, so a job that reads GitHub ends with an error and one that only writes the repo runs.',
-      anchors: { menu: `${pause} summary` },
-      notes: [{ on: 'menu', text: 'On a real run the lane turns grey and Resume takes the place of Pause.' }],
+      anchors: { menu: menu('Pause') },
+      notes: [{ on: 'menu', text: 'On a real run the feature turns grey and Resume takes the place of Pause.' }],
     },
     {
       id: 'drain',
       place: PAUSE,
-      action: 'presses Drain',
-      trigger: `${pause} summary`,
+      action: 'presses Finish, then stop',
+      trigger: menu('Pause'),
       go: async ({ page, tap, press }) => {
-        await tap(`${pause} summary`);
+        await tap(menu('Pause'));
         await press(`${pause} button:has-text("Finish, then stop")`);
-        await closeMenu(page);
+        await closeMenus(page);
       },
       clip: true,
-      caption: 'Drain lets the agents at work finish, then ends the run.',
-      anchors: { menu: `${pause} summary` },
+      caption: 'It lets the agents at work finish, then ends the run.',
+      anchors: { menu: menu('Pause') },
       notes: [
         { on: 'menu', text: 'The press starts a job of the machine, which ends with an error on the demo repo.' },
       ],
     },
     {
       id: 'slots',
-      place: { id: 'slots', name: 'Hive: slots and gates', in: 'feature' },
-      action: 'looks at the limits of the run',
-      go: ({ page }) => closeMenu(page),
+      place: SETTINGS,
+      action: 'opens Run settings',
+      trigger: menu('Run settings'),
+      go: ({ tap }) => tap(menu('Run settings')),
+      settle: `${settings} [aria-label="Agents at once: one more"]`,
       clip: true,
-      caption: 'The limits: how many tickets run at once, and how heavy the gates may be.',
-      anchors: { slots: '.hive .slots', gates: '.hive .gates', bar: '.hive' },
+      caption: 'The limits of the run, and who runs it.',
+      anchors: {
+        slots: `${settings} .kit-row:has-text("Agents at once")`,
+        gates: `${settings} .kit-row:has-text("Gates at once")`,
+        provider: `${settings} button[data-provider="antigravity"]`,
+        backup: `${settings} input[data-backup]`,
+      },
       notes: [
-        { on: 'slots', text: 'The slots: one ticket per slot. More slots, more tickets at the same time.' },
+        { on: 'slots', text: 'How many tickets run at the same time.' },
         { on: 'gates', text: 'How many tickets may run their gates at once, so the machine keeps up.' },
-        { on: 'bar', text: 'Then the test files per gate, and each agent with its tool call.' },
+        { on: 'provider', text: 'The Provider of this feature alone.' },
+        { on: 'backup', text: 'Use the backup Provider when the first one is at its limit.' },
       ],
     },
     {
       id: 'tune',
-      action: 'moves the slots and the gates',
-      trigger: '.hive [aria-label="One slot more"]',
+      place: SETTINGS,
+      action: 'moves each limit',
+      trigger: `${settings} [aria-label="Agents at once: one more"]`,
       go: async ({ page, tap }) => {
         const labels = [
-          'One slot more',
-          'One slot less',
-          'One gate more',
-          'One gate less',
-          'One file less per gate',
-          'Files per gate: the default',
-          'One file less per gate',
-          'One file more per gate',
+          'Agents at once: one more',
+          'Agents at once: one less',
+          'Gates at once: one more',
+          'Gates at once: one less',
+          'Test files per gate: one less',
+          'Test files per gate: the default',
+          'Test files per gate: one less',
+          'Test files per gate: one more',
         ];
         await inOrder(labels, async (label) => {
-          await page.locator(`.hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
-          await tap(`.hive [aria-label="${label}"]`);
+          await page.locator(`${settings} [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
+          await tap(`${settings} [aria-label="${label}"]`);
           await page.waitForTimeout(JOB_MS);
         });
       },
       clip: true,
       caption: 'Each limit moves one step at a time, and the run follows at once.',
-      anchors: { slots: '.hive .slots', gates: '.hive .gates' },
+      anchors: { slots: `${settings} .kit-row:has-text("Agents at once")` },
       notes: [{ on: 'slots', text: 'The plus and the minus change the limit of the run, not the repo settings.' }],
     },
     {
+      id: 'backup',
+      place: SETTINGS,
+      action: 'turns on the backup Provider, then picks another Provider',
+      trigger: `${settings} input[data-backup]`,
+      go: async (hands) => {
+        const { page, tap } = hands;
+        await openSettings(hands);
+        await page.locator(`${settings} input[data-backup]:enabled`).waitFor({ timeout: 90_000 });
+        await tap(`${settings} input[data-backup]`);
+        await tap(`${settings} button[data-provider="antigravity"]`);
+        await tap(`${settings} button[data-provider="claude"]`);
+        await closeMenus(page);
+      },
+      clip: true,
+      caption:
+        'Each press starts a job of the machine. The demo repo has a board file but no GitHub, so a job that reads GitHub ends with an error and the choice stays as it was.',
+      anchors: { menu: menu('Run settings') },
+      notes: [
+        { on: 'menu', text: 'On a real run, the feature moves to the backup Provider when the first is at its limit.' },
+      ],
+    },
+    {
       id: 'orchestrator',
-      action: 'opens the Orchestrator',
-      trigger: '.orch-button',
+      action: 'opens Run settings, then the orchestrator',
+      trigger: menu('Run settings'),
       lands: '.orbit-win',
-      go: ({ tap }) => tap('.orch-button'),
+      go: async (hands) => {
+        await openSettings(hands);
+        await hands.tap(orchestrator);
+      },
       settle: '.orch-feed',
       clip: true,
       caption:
@@ -189,95 +229,6 @@ export default {
         { on: 'choice', text: 'The default Provider of the repo, and the model behind each step of the ladder.' },
         { on: 'badge', text: 'The Provider and its mode. With a plan, the share that is used shows beside it.' },
       ],
-    },
-    {
-      id: 'lane',
-      place: MAP_RUN,
-      action: 'goes back to the Map',
-      go: async ({ page, open }) => {
-        await page.evaluate(() => document.getElementById('provider-menu')?.hidePopover?.());
-        await page.keyboard.press('Escape');
-        await open('map');
-      },
-      settle: lane,
-      clip: true,
-      caption: 'The same run on the Map: the lane holds its slots and its Provider.',
-      anchors: {
-        provider: `${lane} button[data-provider="antigravity"]`,
-        backup: `${lane} input[data-backup]`,
-        live: '.map-head [data-filter="live"]',
-      },
-      notes: [
-        { on: 'provider', text: 'The Provider of this feature alone.' },
-        { on: 'backup', text: 'Use the backup Provider when the first one is at its limit.' },
-        { on: 'live', text: 'The filter that keeps only the features that run.' },
-      ],
-    },
-    {
-      id: 'map-tune',
-      place: MAP_RUN,
-      action: 'moves the slots and the gates from the Map',
-      trigger: `${lane} .hive [aria-label="One slot more"]`,
-      go: async ({ page, tap }) => {
-        const labels = [
-          'One gate more',
-          'One gate less',
-          'One file less per gate',
-          'Files per gate: the default',
-          'One file less per gate',
-          'One file more per gate',
-          'One slot less',
-          'One slot more',
-        ];
-        await inOrder(labels, async (label) => {
-          await page.locator(`${lane} .hive [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
-          await tap(`${lane} .hive [aria-label="${label}"]`);
-          await page.waitForTimeout(JOB_MS);
-        });
-      },
-      clip: true,
-      caption: 'The hive bar of the Map moves the same limits as the one of the feature.',
-      anchors: { hive: `${lane} .hive` },
-      notes: [{ on: 'hive', text: 'The same limits of the run, from the Map.' }],
-    },
-    {
-      id: 'map-backup',
-      place: MAP_RUN,
-      action: 'turns on the backup Provider of the lane',
-      trigger: `${lane} input[data-backup]`,
-      go: async ({ page, tap }) => {
-        await page.locator(`${lane} input[data-backup]:enabled`).waitFor({ timeout: 90_000 });
-        await tap(`${lane} input[data-backup]`);
-      },
-      clip: true,
-      caption:
-        'The switch starts a job of the machine. The demo repo has a board file but no GitHub, so a job that reads GitHub ends with an error and the switch stays as it was.',
-      anchors: { backup: `${lane} input[data-backup]` },
-      notes: [
-        {
-          on: 'backup',
-          text: 'On a real run, the feature moves to the backup Provider when the first is at its limit.',
-        },
-      ],
-    },
-    {
-      id: 'map-provider',
-      action: 'picks the Provider of the repo from the status bar',
-      trigger: '#status-provider',
-      go: async ({ page, tap }) => {
-        await tap(`${lane} button[data-provider="antigravity"]`);
-        await tap(`${lane} button[data-provider="claude"]`);
-        await tap('#status-provider');
-        await tap('#provider-choice [data-provider="antigravity"]');
-        await tap('#status-provider');
-        await tap('#provider-choice [data-provider="claude"]');
-        await page.evaluate(() => document.getElementById('provider-menu')?.hidePopover?.());
-        await page.keyboard.press('Escape');
-      },
-      clip: true,
-      caption: 'The status bar holds the default Provider of every feature, on every view.',
-      anchors: { badge: '#status-provider' },
-      notes: [{ on: 'badge', text: 'The default Provider, and the plan usage of the day.' }],
     },
     {
       id: 'command',

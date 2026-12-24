@@ -136,14 +136,19 @@
       "reason": "Sizes the orb canvas to the size its caller asks for, in rem"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/shell/stamps.mjs#.style.*",
+      "match": "skills/ticket-swarm/webui/v2/shell/strand.mjs#.style.transform =",
       "kinds": ["inline"],
-      "reason": "Places a stamp over the element it marks, measured at run time"
+      "reason": "Places each seat of a strand on its curve, laid out for any team at run time"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/views/agents/pipeline-flow.mjs#.style.zoom =",
+      "match": "skills/ticket-swarm/webui/v2/shell/strand-draw.mjs#.style.color =",
       "kinds": ["inline"],
-      "reason": "Zooms the pipeline flow to fit the width of its box, measured at run time"
+      "reason": "A hidden probe that reads a token's computed colour for the canvas painter; it styles nothing shown"
+    },
+    {
+      "match": "skills/ticket-swarm/webui/v2/views/execution/surface.mjs#.style.*",
+      "kinds": ["inline"],
+      "reason": "Places the rows, the cards and the camera of the Execution surface, laid out from the tickets at run time"
     },
     {
       "match": "skills/ticket-swarm/webui/v2/views/codebase/codebase-canvas.mjs#.style.*",
@@ -186,11 +191,6 @@
       "reason": "The opacity slider of the overlay: the value is the slider's"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/views/map/map.mjs#.style.flex =",
-      "kinds": ["inline"],
-      "reason": "A part of the state bar is as wide as its count of tickets"
-    },
-    {
       "match": "skills/ticket-swarm/webui/v2/shell/shell.css#*[data-sent]::before length",
       "kinds": ["literal"],
       "reason": "The gap after the sent tick is in em, so it scales with the text of whatever control wears it"
@@ -221,11 +221,6 @@
       "reason": "The gap is in em, so it scales with the text of the slow note"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/views/inspector/flow.css#.flow-name small length",
-      "kinds": ["literal"],
-      "reason": "The small part of a flow name is in em, relative to the name it follows in any size"
-    },
-    {
       "match": "skills/ticket-swarm/webui/v2/views/design/design-canvas.mjs#journeyCanvas",
       "kinds": ["duplicate"],
       "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
@@ -254,6 +249,6 @@
   "baseline": {
     "literal": 0,
     "inline": 9,
-    "duplicate": 28
+    "duplicate": 18
   }
 }

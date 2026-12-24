@@ -1,84 +1,72 @@
 import { FEATURE } from '../demo.mjs';
+import { HEAD, OPEN, ROW, card } from '../marks.mjs';
 
-const lane = `.lane[data-n="${FEATURE}"]`;
-const fold = `${lane} .mini.fold`;
-const head = `${lane} .lane-head`;
-const title = `${lane} .lane-title`;
+const behind = `${HEAD} .ex-behind`;
+const BUSY = { id: 'busy', name: 'A long feature', in: 'map' };
+const STOPPED = { id: 'stopped-feature', name: 'A stopped ticket, in its feature', in: 'feature' };
 
 export default {
   id: 'lanes',
   order: 45,
   category: 'run',
-  story: 'Catch up a feature, and read a long lane',
+  story: 'Catch up a feature, and read a long one',
   about:
-    'The default branch moved ahead of a feature: the owner catches the feature up. A long lane folds its done tickets.',
+    'The default branch moved ahead of a feature: the owner catches the feature up. A long feature is still one line.',
   scene: 'behind',
   start: `feature/${FEATURE}`,
   steps: [
     {
+      id: 'behind',
+      place: { id: 'behind', name: 'A feature behind main', in: 'feature' },
+      action: 'The owner opens a feature that is behind main',
+      caption: 'The head of the feature counts the commits of main that it does not have yet.',
+      anchors: { behind },
+      notes: [{ on: 'behind', text: 'Three commits behind. A press merges them into the feature.' }],
+    },
+    {
       id: 'catch-up',
       place: { id: 'behind', name: 'A feature behind main', in: 'feature' },
-      action: 'presses "3 behind main · Catch up" in the head of the feature',
-      trigger: 'button:has-text("behind main")',
-      go: ({ tap }) => tap('button:has-text("behind main")'),
+      action: 'presses the arrow with the 3',
+      trigger: behind,
+      go: ({ tap }) => tap(behind),
       clip: true,
       caption:
         'The runner merges the default branch into the feature. The demo repo has no GitHub, so it stops with an error.',
-      anchors: { head: '.feature-head', output: '#output' },
-      notes: [{ on: 'head', text: 'The button says how far behind the feature is.' }],
+      anchors: { head: HEAD },
+      notes: [{ on: 'head', text: 'On a real repo the merge, the tests and the push show step by step.' }],
     },
     {
       id: 'busy',
-      place: { id: 'busy', name: 'A long lane', in: 'map' },
-      action: 'opens the Map in a repo with a long feature',
+      place: BUSY,
+      action: 'opens Execution in a repo with a long feature',
       go: async ({ scene, open }) => {
         await scene('busy');
         await open('map');
       },
-      settle: fold,
+      settle: card(26),
       clip: true,
-      caption: 'Five tickets in a row are done. The lane folds them into one node, so the open tickets stay in view.',
-      anchors: { fold, lane },
+      caption: 'Seven tickets, and still one line: a dot for each ticket, and the count beside the name.',
+      anchors: { row: ROW, count: `${ROW} .ex-count` },
       notes: [
-        { on: 'fold', text: 'The done tickets of the lane. A click opens the Feature view, with a card for each.' },
+        { on: 'row', text: 'The feature. A click zooms in on its tickets.' },
+        { on: 'count', text: 'How many of its tickets are done.' },
       ],
-      on: {
-        'web-mobile': {
-          settle: head,
-          caption: 'Five tickets in a row are done. The lane head counts them, so the open tickets stay in view.',
-          anchors: { head, lane },
-          notes: [
-            {
-              on: 'head',
-              text: 'The lane head counts the done tickets. A tap opens the Feature view, with a card for each.',
-            },
-          ],
-        },
-      },
     },
     {
       id: 'fold',
-      place: { id: 'busy', name: 'A long lane', in: 'map' },
-      action: 'clicks the folded node',
-      trigger: fold,
-      go: ({ tap }) => tap(fold),
+      place: { id: 'feature', name: 'Feature', kind: 'view' },
+      action: 'clicks the feature',
+      trigger: `${ROW} .ex-link`,
+      go: ({ tap }) => tap(`${ROW} .ex-link`),
+      settle: OPEN,
       clip: true,
-      caption: 'The folded node opens the Feature view, where each done ticket has its card.',
-      anchors: { head: '.feature-head' },
-      notes: [],
-      on: {
-        'web-mobile': {
-          action: 'taps the title of the lane',
-          place: { id: 'feature', name: 'Feature', kind: 'view' },
-          trigger: title,
-          go: ({ tap }) => tap(title),
-          caption: 'The lane title opens the Feature view, where each done ticket has its card.',
-        },
-      },
+      caption: 'The line opens in place: each dot grows into the card of its ticket.',
+      anchors: { head: HEAD },
+      notes: [{ on: 'head', text: 'The arrow, Esc, or a pinch goes back to every feature.' }],
     },
     {
       id: 'stopped-lead',
-      place: { id: 'stopped-feature', name: 'A stopped ticket, on the Feature view', in: 'feature' },
+      place: STOPPED,
       action: 'comes back later, when a ticket of the feature has stopped',
       go: async ({ scene, open }) => {
         await scene('stopped');
@@ -92,7 +80,7 @@ export default {
     },
     {
       id: 'lead',
-      place: { id: 'stopped-feature', name: 'A stopped ticket, on the Feature view', in: 'feature' },
+      place: STOPPED,
       action: 'presses the red segment of the status bar',
       trigger: '#lead',
       go: ({ tap }) => tap('#lead'),

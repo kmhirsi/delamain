@@ -1,6 +1,5 @@
-import { FEATURE } from '../demo.mjs';
+import { card } from '../marks.mjs';
 
-const lane = `.lane[data-n="${FEATURE}"]`;
 const TRAY = { id: 'tray', name: 'The Inbox tray', in: 'map' };
 const INBOX = { id: 'inbox', name: 'Inbox', kind: 'view' };
 const tab = 'nav.activity a.phone[href="#inbox"]';
@@ -49,8 +48,8 @@ export default {
         await scene('review');
       },
       clip: true,
-      caption: 'The answer goes to the agent, and the ticket is no longer amber.',
-      anchors: { ticket: `${lane} .mini[data-n="14"]`, bell: '#inbox-bell' },
+      caption: 'The answer goes to the agent, and the ticket no longer waits.',
+      anchors: { ticket: card(14), bell: '#inbox-bell' },
       notes: [
         { on: 'ticket', text: 'The agent goes on without the command.' },
         { on: 'bell', text: 'The count is gone from every view.' },
@@ -63,7 +62,7 @@ export default {
             await press(phoneDeny);
             await scene('review');
           },
-          anchors: { ticket: `${lane} .mini[data-n="14"]`, bell: tab },
+          anchors: { ticket: card(14), bell: tab },
         },
       },
     },
