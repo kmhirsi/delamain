@@ -1,19 +1,28 @@
 import { h } from '../../shell/dom.mjs';
 import { hold } from '../../shell/pressed.mjs';
-import { glyph, plogo } from './agents-marks.mjs';
+import { strand } from '../../shell/strand.mjs';
+import { seatsOf } from '../../shell/strand-tree.mjs';
+import { glyph } from './agents-marks.mjs';
+import { addMenu, rolesIn, teamOf } from './agents-team.mjs';
 import { addStage, editable, moveStage, unitEdit, within } from './pipeline-draft.mjs';
 import { stageSettings, unitSettings } from './pipeline-fields.mjs';
-import { fitFlow, pipeFlow } from './pipeline-flow.mjs';
 import { changeList, errorPaths, unitPicker, viewOf } from './pipeline-picker.mjs';
+import { baseTarget, unitTarget } from './pipeline-target.mjs';
 import { profileOf } from './pipeline-units.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
 const FILE = 'docs/agents/pipeline.json';
+const LEAST = { seat: 120, par: 120, open: 40 };
+const HINT = 'Press + to add and × to take out. A click opens the settings.';
 
 const state = {
   el: null,
   bar: null,
+  picker: null,
+  changes: null,
+  edit: false,
+  seat: null,
   look: {},
   watch: null,
   file: null,
@@ -74,45 +83,86 @@ function insertStage(kind, { at, after }) {
   void check();
 }
 
-function drawFlow() {
+function targetOf(i) {
+  const editing = editingNow();
+  return state.unit ? unitTarget(viewOf(state).stages[i], editing) : baseTarget(i, editing);
+}
+
+function change(i, edit) {
+  edit(targetOf(i));
+  drawSettings();
+  void check();
+}
+
+const showAgent = (k) =>
+  state.aside.querySelectorAll('.pipe-agents > fieldset')[k]?.scrollIntoView?.({ block: 'nearest' });
+
+const EDIT = {
+  take: (i, k) => {
+    state.selected = null;
+    change(i, (target) => (k === null ? target.removeStage() : target.removeAgent(k)));
+  },
+  beside: (i) => {
+    state.selected = i;
+    change(i, (target) => target.addAgent());
+    const { id, agents } = viewOf(state).stages[i];
+    state.seat = `${id}:${agents.at(-1).role}`;
+    showAgent(agents.length - 1);
+    drawFlow();
+  },
+  between: (el, place) => addMenu(el, (kind) => insertStage(kind, place)),
+};
+
+function pickSeat(own) {
+  if (!state.edit && own.entry !== null) {
+    state.look.open?.(own.entry);
+    return;
+  }
+  const again = state.selected === own.stage && state.seat === own.id;
+  state.seat = own.id;
+  select(again ? null : own.stage);
+  showAgent(own.k ?? -1);
+}
+
+function seatOn(seats) {
+  const { selected, seat, look } = state;
+  if (selected === null) {
+    return seats.find((own) => look.agent && own.entry === look.agent)?.id ?? null;
+  }
+  const mine = seats.filter((own) => own.stage === selected);
+  return (mine.find((own) => own.id === seat) ?? mine[0])?.id ?? null;
+}
+
+export function drawFlow() {
   const place = state.el.querySelector('.pipe-flow');
   if (!state.draft) {
     place.replaceChildren();
     return;
   }
-  const focus = [...place.querySelectorAll('.stage')].indexOf(document.activeElement);
-  const { live, models } = state.look;
-  const flow = pipeFlow(
-    { ...viewOf(state), base: state.draft.stages },
-    {
-      selected: state.selected,
-      invalid: hasError,
-      select,
-      add: insertStage,
-      live,
-      models,
-      pin: pins(),
-      back: state.draft.back,
-      softFails: state.draft.ladder?.softFailsPerTier,
-    },
-  );
-  place.replaceChildren(flow);
-  fitFlow(flow, place);
-  place.querySelectorAll('.stage')[focus]?.focus({ preventScroll: true });
-}
-
-const named = (p) => [plogo(p), h('b', {}, p.displayName)];
-
-function drawMeta() {
-  const { provider, backup } = state.look;
-  state.el
-    .querySelector('.pflow-meta')
-    .replaceChildren(
-      ...(provider ? ['Runs on', ...named(provider)] : []),
-      ...(provider && backup ? [h('span', {}, '· at a usage limit it goes on with'), ...named(backup)] : []),
-      h('span', { class: 'grow' }),
-      h('span', {}, 'Select a stage to change it'),
-    );
+  if (!(place.clientWidth > 0)) {
+    return;
+  }
+  const { tree, backs } = teamOf(viewOf(state), {
+    ...state.look,
+    pin: pins(),
+    back: state.draft.back,
+    softFails: state.draft.ladder?.softFailsPerTier,
+    invalid: hasError,
+    edit: state.edit ? EDIT : null,
+  });
+  const least = tree.kids.reduce((sum, kid) => sum + LEAST[kid.kind], 0);
+  const el = strand(tree, {
+    id: 'team',
+    size: 'l',
+    w: Math.max(least, place.clientWidth),
+    h: place.clientHeight,
+    backs,
+    pick: pickSeat,
+    selected: seatOn(seatsOf(tree)),
+  });
+  if (el.parentElement !== place) {
+    place.replaceChildren(el);
+  }
 }
 
 function markFields() {
@@ -141,7 +191,7 @@ function statusText() {
   if (dirty()) {
     return valid() ? 'Changes not saved.' : 'Checking…';
   }
-  return state.message;
+  return state.message || (state.edit ? HINT : '');
 }
 
 function refresh() {
@@ -149,7 +199,7 @@ function refresh() {
   drawFlow();
   markFields();
   drawBar(statusText());
-  state.el.querySelector('.pipe-file').textContent = state.file ? FILE : 'no file: this is the default';
+  state.bar.querySelector('.pipe-file').textContent = state.file ? FILE : 'no file: this is the default';
   state.watch?.();
 }
 
@@ -157,6 +207,7 @@ function drawBar(text) {
   const { bar } = state;
   const changed = Boolean(state.draft) && dirty();
   bar.hidden = !text && !changed && state.errors.length === 0;
+  bar.toggleAttribute('data-bad', state.errors.length > 0);
   bar.querySelector('.pipe-status').textContent = text;
   bar.querySelector('.pipe-all-errors').replaceChildren(...state.errors.map((e) => errorLine(e)));
   bar.querySelector('.pipe-save').disabled = !changed || !valid();
@@ -179,19 +230,8 @@ async function check() {
   }
 }
 
-function drawSettings() {
-  const { aside, selected } = state;
-  const stages = state.draft ? viewOf(state).stages : [];
-  if (!(selected === 'unit' ? state.unit : stages[selected])) {
-    state.selected = null;
-    if (aside.querySelector(':scope > .pipe-settings')) {
-      aside.replaceChildren();
-      aside.hidden = true;
-    }
-    state.settingsKey = null;
-    return;
-  }
-  const editing = {
+function editingNow() {
+  return {
     get draft() {
       return state.draft;
     },
@@ -211,6 +251,21 @@ function drawSettings() {
       void check();
     },
   };
+}
+
+function drawSettings() {
+  const { aside, selected } = state;
+  const stages = state.draft ? viewOf(state).stages : [];
+  if (!(selected === 'unit' ? state.unit : stages[selected])) {
+    state.selected = null;
+    if (aside.querySelector(':scope > .pipe-settings')) {
+      aside.replaceChildren();
+      aside.hidden = true;
+    }
+    state.settingsKey = null;
+    return;
+  }
+  const editing = editingNow();
   const parts = selected === 'unit' ? unitSettings(editing) : stageSettings(selected, editing);
   const panel = h('div', { class: 'pipe-settings', tabindex: '-1' }, ...parts);
   panel.addEventListener('keydown', (event) => {
@@ -251,13 +306,15 @@ function drawUnits() {
       void check();
     },
   };
-  const picker = state.el.querySelector('.pipe-picker');
+  const { picker } = state;
   const focused = picker.contains(document.activeElement) ? document.activeElement.dataset.item : null;
   picker.replaceChildren(...unitPicker(state, actions));
   if (focused) {
     [...picker.querySelectorAll('button')].find((b) => b.dataset.item === focused)?.focus({ preventScroll: true });
   }
-  state.el.querySelector('.pipe-changes').replaceChildren(...changeList(state, actions));
+  const changes = state.edit ? changeList(state, actions) : [];
+  state.changes.hidden = changes.length === 0;
+  state.changes.querySelector('.pipe-changes').replaceChildren(...changes);
 }
 
 function select(i) {
@@ -341,23 +398,6 @@ export async function reloadAgents() {
   }
 }
 
-function addedStage(kind) {
-  if (!state.unit) {
-    return addStage(state.draft, kind);
-  }
-  const before = new Set(viewOf(state).stages.map((s) => s.id));
-  state.draft = unitEdit(state.draft, state.unit, { op: 'addStage', kind });
-  return viewOf(state).stages.findIndex((s) => !before.has(s.id));
-}
-
-function add(kind) {
-  if (state.draft) {
-    state.selected = addedStage(kind);
-    drawSettings();
-    void check();
-  }
-}
-
 function discard() {
   state.selected = null;
   drawSettings();
@@ -379,11 +419,12 @@ function act(name, text, { click, mark = null, disabled = false, accent = false 
 function buildBar() {
   return h(
     'div',
-    { class: 'pipe-bar', hidden: true },
+    { class: 'pipe-bar kit-float', hidden: true },
     h(
       'div',
       { class: 'pipe-tools' },
       h('p', { class: 'pipe-status', role: 'status' }),
+      h('code', { class: 'pipe-file' }),
       act('discard', 'Discard', { click: discard, disabled: true }),
       act('save', 'Save…', { click: () => void save(), disabled: true, accent: true }),
     ),
@@ -393,54 +434,53 @@ function buildBar() {
 
 function build() {
   const flow = h('div', { class: 'pipe-flow' });
-  new ResizeObserver(() => fitFlow(flow.querySelector('.pflow'), flow)).observe(flow);
-  return h(
-    'section',
-    { class: 'card pipe-editor' },
-    h(
-      'header',
-      {},
-      h('h2', {}, 'Pipeline'),
-      h('span', { class: 'pipe-picker' }),
-      h('span', { class: 'grow' }),
-      h('span', { class: 'mono muted plain pipe-file' }),
-      act('add-gates', 'Add gates stage', { click: () => add('gates'), mark: 'plus' }),
-      act('add-review', 'Add review stage', { click: () => add('review'), mark: 'plus' }),
-      act('ask', 'Ask an agent…', { click: () => state.look.ask?.(state.unit), mark: 'spark' }),
+  new ResizeObserver(() => drawFlow()).observe(flow);
+  Object.assign(state, {
+    el: h('div', { class: 'ag-team', 'aria-label': 'Pipeline' }, flow),
+    bar: buildBar(),
+    picker: h('span', { class: 'pipe-picker' }),
+    changes: h(
+      'section',
+      { class: 'ag-card ag-changes kit-float', hidden: true },
+      h('h2', {}, 'Changes'),
+      h('ul', { class: 'pipe-changes', 'aria-label': 'Changes of the unit' }),
     ),
-    h('div', { class: 'pflow-box' }, h('div', { class: 'pflow-meta' }), flow),
-    h('ul', { class: 'pipe-changes', 'aria-label': 'Changes of the unit' }),
-  );
+  });
 }
-
-const lookKey = ({ live, models, provider, backup }) =>
-  JSON.stringify([live, models?.map((m) => m.label), provider?.id, backup?.id]);
 
 export function pipelineEditor(aside, fresh, look = {}) {
   state.aside = aside;
   if (!state.el) {
-    state.bar = buildBar();
-    state.el = build();
+    build();
   }
-  const changed = lookKey(look) !== lookKey(state.look);
   state.look = look;
-  if (changed) {
-    drawMeta();
-    drawFlow();
-  }
   if (fresh && !(state.draft && dirty())) {
     state.selected = null;
     void load();
   }
-  return state.el;
+  return { team: state.el, picker: state.picker, changes: state.changes, bar: state.bar };
 }
 
-export const pipelineBar = () => state.bar;
+export function editTeam(on, { keep = false } = {}) {
+  if (state.edit === on) {
+    return;
+  }
+  state.edit = on;
+  state.selected = null;
+  drawSettings();
+  refresh();
+  if (!on && !keep && dirty() && valid()) {
+    void save();
+  }
+}
+
+export const teamRoles = () => (state.draft ? rolesIn(viewOf(state)) : new Set());
 
 export const pipelineState = () => ({
   draft: state.draft,
   unit: state.unit,
   selected: state.selected,
+  edit: state.edit,
   agents: state.agents,
   errors: state.errors,
   dirty: Boolean(state.draft) && dirty(),

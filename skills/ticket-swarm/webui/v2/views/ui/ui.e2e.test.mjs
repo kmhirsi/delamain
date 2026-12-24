@@ -9,11 +9,9 @@ import { startServer } from '../../../server/webui-server.mjs';
 import { closeBrowser, launchBrowser } from '../../../../fixtures/browser.mjs';
 import { BASELINE, KEPT } from './ui-exceptions.mjs';
 import { ICONS } from '../../shell/dom.mjs';
-import { RUNNER_WORDS } from '../../shell/hive.mjs';
 import { STATES } from '../../shell/marks.mjs';
 import { ACTS } from '../../shell/orb-acts.mjs';
 import { FORMS } from '../../shell/orb-forms.mjs';
-import { STATUS } from '../../shell/orch-cell.mjs';
 import { removeLater } from '../../../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../../../..', 'fixtures', 'webui');
@@ -116,8 +114,8 @@ void test('the view has its eleven sections, each named in the rail, and every c
   assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
-  assert.equal(await page.locator('.ui-samples button').count(), 93);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 93);
+  assert.equal(await page.locator('.ui-samples button').count(), 95);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 95);
   assert.deepEqual(errors, []);
 });
 
@@ -172,7 +170,7 @@ void test(
 );
 
 void test(
-  'Components shows every icon, state, hive cell and stamp, and the four popovers of the shell',
+  'Components shows every icon and state, the strand of a team, and the four popovers of the shell',
   OPTIONS,
   async (t) => {
     const { page, errors } = await open(t, '#ui/components');
@@ -194,24 +192,9 @@ void test(
       Object.values(STATES).map(({ text }) => text),
       'every state, held included',
     );
-    const states = Object.keys(STATUS);
-    assert.deepEqual(
-      await list('Hive cells', '.orch:not(.compact)', (all) => all.map((el) => el.dataset.state)),
-      states,
-    );
-    assert.deepEqual(await list('Hive cells', '.orch.compact', (all) => all.map((el) => el.dataset.state)), states);
-    assert.equal(await part('Hive cells').locator('.orch button', { hasText: 'Bring back' }).count(), 1);
-    assert.deepEqual(
-      await list('Hive cells', '.runner', (all) => all.map((el) => el.dataset.label)),
-      Object.keys(RUNNER_WORDS),
-    );
-    const heads = await list('Hive cells', '.runner .who b', (all) => all.map((el) => el.textContent));
-    for (const [i, word] of Object.values(RUNNER_WORDS).entries()) {
-      assert.match(heads[i], new RegExp(`#${318 + i} ${word}$`, 'u'));
-    }
-    const kinds = await list('Stamp', '.stamp', (all) => all.map((el) => el.dataset.kind));
-    assert.deepEqual(kinds, ['change', 'read', 'change'], 'the kinds that the shell sets');
-    assert.equal(await part('Stamp').locator('.stamp svg').count(), 1, 'a read has the eye');
+    const seats = await list('Team strand', '.st-seat', (all) => all.map((el) => el.dataset.seat));
+    assert.ok(new Set(seats).size >= 5, `the seats of a team: ${seats.join(', ')}`);
+    assert.ok((await part('Team strand').locator('.st-open').count()) > 0, 'an opening where a step can be added');
     const rest = ['Inbox tray', 'Repo menu', 'Usage panel', 'Provider menu'];
     const tone = (name) => list(name, '.progress', (all) => all.map((el) => el.dataset.tone));
     const trays = part('Inbox tray').locator('.ui-tray');

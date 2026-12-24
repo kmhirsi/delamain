@@ -159,6 +159,7 @@
   border: 0;
 }
 
+.ex-act,
 .ae-rules > div > span {
   flex: 1;
   overflow: hidden;
@@ -266,11 +267,6 @@
   font: var(--text-label)/1.5 var(--mono);
   overflow: auto;
   white-space: pre;
-}
-
-#inspector:has(> .ae) {
-  display: flex;
-  flex-direction: column;
 }
 
 .ae {
@@ -507,28 +503,10 @@
 }
 
 .ac-flow {
-  padding: var(--space-3) var(--space-4);
+  overflow: auto hidden;
   background-color: var(--canvas);
   background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
   background-size: 16px 16px;
-}
-
-.ac-flow .flow-node[data-mark='added'],
-.ac-flow .flow-node[data-mark='changed'] {
-  border-color: color-mix(in srgb, var(--green) 60%, var(--line));
-  box-shadow: inset var(--bar) 0 0 var(--green);
-}
-
-.ac-flow .flow-node[data-mark='added'] {
-  border-style: dashed;
-}
-
-.ac-flow .flow-node[data-mark='dropped'] {
-  border-style: dashed;
-  background: none;
-  box-shadow: none;
-  text-decoration: line-through;
-  opacity: 0.55;
 }
 
 .ac-changes {

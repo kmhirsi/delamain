@@ -1,24 +1,28 @@
 import { agentCanvas } from './agent-canvas.mjs';
 import { agentEditor, markAgentFields } from './agent-editor.mjs';
-import { hiveMark, liveByRole } from './agents-hive-mark.mjs';
 import { ladderCard } from './agents-ladder.mjs';
-import { glyph } from './agents-marks.mjs';
+import { ladderMini, onCall, workOn } from './agents-low.mjs';
 import { agentsCard, unitsCard } from './agents-rows.mjs';
-import { h } from '../../shell/dom.mjs';
+import { gatesNow, liveByRole } from './agents-team.mjs';
+import { closeMenus, iconButton, segOf } from '../../shell/canvas-kit.mjs';
+import { h, icon, menuOf } from '../../shell/dom.mjs';
+import { stateEl } from '../execution/head.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { agentsContext } from './agents-context.mjs';
-import { stateMark, tierName } from '../../shell/marks.mjs';
+import { tierName } from '../../shell/marks.mjs';
 import {
   closeSettings,
   discardPipeline,
   draftChanged,
+  drawFlow,
+  editTeam,
   pickUnit,
-  pipelineBar,
   pipelineEditor,
   pipelineState,
   reloadAgents,
   reloadPipeline,
   savePipeline,
+  teamRoles,
   watchPipeline,
 } from './pipeline-editor.mjs';
 
@@ -32,6 +36,11 @@ const CLAUDE = {
   })),
 };
 const TABS = new Set(['prompt', 'limits', 'permissions', 'context']);
+const SHEETS = [
+  { id: 'ladder', name: 'Ladder', mark: 'gauge' },
+  { id: 'agents', name: 'Agents', mark: 'helpers' },
+  { id: 'units', name: 'Units', mark: 'layers' },
+];
 
 const ui = {
   agent: null,
@@ -43,6 +52,11 @@ const ui = {
   shown: null,
   canvas: null,
   read: null,
+  sheet: null,
+  box: null,
+  work: null,
+  edit: false,
+  redraw: null,
 };
 
 function readQuery(query = {}) {
@@ -58,6 +72,8 @@ function readQuery(query = {}) {
     ui.assist = { kind: query.assist, target: undefined, from: query.from };
   }
   ui.unit = query.unit ?? null;
+  ui.sheet = SHEETS.some(({ id }) => id === query.sheet) ? query.sheet : ui.sheet;
+  ui.edit = query.edit !== undefined;
 }
 
 const providersOf = (model) => {
@@ -67,46 +83,114 @@ const providersOf = (model) => {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-function head(model, roles, { assist }) {
-  const { hive, status } = model ?? {};
-  const free = status?.free ?? hive?.free?.length ?? 0;
+function act(words, { mark, title = null, name = null, main = false, click }) {
+  const el = h(
+    'button',
+    { type: 'button', class: main ? 'primary' : null, title, 'aria-label': words, 'data-act': name },
+    icon(mark),
+    h('span', {}, words),
+  );
+  el.addEventListener('click', click);
+  return el;
+}
+
+function atWork({ status, hive } = {}) {
   const count = status?.agents ?? 0;
-  const button = (text, kind, accent) => {
-    const el = h(
-      'button',
-      {
-        type: 'button',
-        class: accent ? 'primary' : null,
-        'data-size': 'small',
-        title: `Ask an agent for a ${text.toLowerCase()}`,
-      },
-      glyph('plus'),
-      text,
-    );
-    el.addEventListener('click', () => assist(kind));
-    return el;
-  };
-  const mark = count > 0 ? stateMark('progress', 'Agents at work') : stateMark('todo', 'No agent at work');
+  const live = count > 0;
+  const free = plural(status?.free ?? hive?.free?.length ?? 0, 'free slot');
+  return stateEl({
+    tone: live ? 'blue' : 'grey',
+    word: live ? `${count} at work` : 'Nobody at work',
+    time: free,
+    live,
+  });
+}
+
+function headEnd(model, { assist }) {
+  const { edit, unit, draft } = pipelineState();
+  const asks = (text, kind) => ({ title: `Ask an agent for a ${text}`, click: () => assist(kind) });
+  const team = act(edit ? 'Done' : 'Edit team', {
+    mark: edit ? 'check' : 'pencil',
+    name: 'edit-team',
+    main: edit,
+    click: () => {
+      Object.assign(ui, { agent: null, sheet: null });
+      editTeam(!edit);
+    },
+  });
   return [
-    hiveMark({ roles, hive: { ...hive, agents: hive?.agents ?? [] }, free, models: model?.provider?.models }),
-    h('h1', {}, 'Agents'),
-    h('span', { class: 'muted' }, 'Who works, how each one runs, and what it costs.'),
-    h('span', { class: 'grow' }),
-    status ? h('span', { class: 'ag-at-work' }, mark, `${count} at work · ${plural(free, 'free slot')}`) : null,
-    button('New unit', 'unit', false),
-    button('New agent', 'agent', true),
+    atWork(model ?? {}),
+    draft ? team : null,
+    act('New agent', { mark: 'plus', ...asks('new agent', 'agent') }),
+    menuOf(
+      { kind: 'kit-icon ex-more', title: 'More', name: 'ag-menu' },
+      [icon('dots')],
+      act('New unit', { mark: 'plus', ...asks('new unit', 'unit') }),
+      act('Ask an agent…', {
+        mark: 'spark',
+        name: 'ask',
+        title: 'Ask an agent to change this team',
+        click: () => assist('unit', unit ?? undefined),
+      }),
+      ...SHEETS.map(({ id, name, mark }) => act(name, { mark, name: `open-${id}`, click: () => openSheet(id) })),
+    ),
   ].filter(Boolean);
+}
+
+function openSheet(id) {
+  ui.sheet = id;
+  ui.redraw?.();
 }
 
 const slot = (name) => h('div', { class: `ag-slot ag-${name}-slot` });
 
-function skeleton(el, editor) {
-  const page = h('div', { class: 'ag-page' }, slot('ladder'), editor, slot('rows'), slot('units'), pipelineBar());
-  el.replaceChildren(h('header', { class: 'ag-head' }), page);
+function sheetEl() {
+  return h(
+    'section',
+    { class: 'ag-sheet kit-float', hidden: true, 'aria-label': 'Ladder, agents and units' },
+    h('header', {}),
+    slot('ladder'),
+    slot('rows'),
+    slot('units'),
+  );
+}
+
+function boxNow() {
+  ui.box ??= h('section', { class: 'ag-box ex-box kit-float', hidden: true, 'aria-label': 'Settings' });
+  return ui.box;
+}
+
+function workNow(model) {
+  ui.work ??= h('ul', { class: 'ag-work', 'aria-label': 'At work on' });
+  const links = workOn(ui.agent, model);
+  ui.work.hidden = links.length === 0;
+  ui.work.replaceChildren(...links);
+  return ui.work;
+}
+
+const headEl = (picker) =>
+  h(
+    'header',
+    { class: 'ex-head ag-head' },
+    h('h1', {}, h('span', {}, 'Agents')),
+    picker,
+    h('span', { class: 'ag-acts' }),
+  );
+
+function skeleton(el, { team, picker, changes, bar }) {
+  const low = h('div', { class: 'ag-low' }, bar, changes, h('div', { class: 'ag-cards' }));
+  const page = h(
+    'section',
+    { class: 'ex kit ag-page', 'data-open': 'false' },
+    headEl(picker),
+    h('div', { class: 'ex-body' }, team, low, sheetEl(), boxNow()),
+  );
+  closeMenus(page);
+  el.replaceChildren(page);
   return page;
 }
 
-function drawInspector(aside, roster, { nav, deps, providers, assist, root }) {
+function drawInspector(aside, roster, { nav, deps, providers, assist, root, work }) {
   const agent = roster.roles.find((r) => r.role === ui.agent) ?? null;
   const { draft, unit, errors, dirty } = pipelineState();
   if (!agent || !draft) {
@@ -136,6 +220,7 @@ function drawInspector(aside, roster, { nav, deps, providers, assist, root }) {
     assist: (definition) => assist('agent', definition),
     duplicate: (definition) => assist('agent', undefined, definition),
     root,
+    work,
     baseDeny: roster.baseDeny,
     baseTools: roster.baseTools,
     tab: ui.tab,
@@ -161,7 +246,7 @@ function drawCanvas(el, model, { nav, deps }) {
   if (!pipelineState().draft && ui.read !== 'done') {
     if (!ui.read) {
       ui.read = 'wait';
-      pipelineEditor(nav.inspector, false);
+      pipelineEditor(boxNow(), false);
       void reloadPipeline().then(() => {
         ui.read = 'done';
         nav.redraw?.();
@@ -186,8 +271,8 @@ function drawCanvas(el, model, { nav, deps }) {
       void reloadPipeline();
     },
   });
-  nav.inspector.replaceChildren();
-  nav.inspector.hidden = true;
+  boxNow().replaceChildren();
+  boxNow().hidden = true;
   ui.shown = null;
   el.replaceChildren(ui.canvas);
 }
@@ -216,22 +301,84 @@ function fill(page, model, { nav, live, providers }) {
       redraw();
     },
   });
-  const open = (role) => {
-    closeSettings();
-    ui.agent = ui.agent === role ? null : role;
-    redraw();
-  };
   const look = { live, models, providers, active, draft, unit, selected: ui.agent };
   page.querySelector('.ag-ladder-slot').replaceChildren(ladder);
-  page.querySelector('.ag-rows-slot').replaceChildren(agentsCard(roster.roles, look, open));
+  page.querySelector('.ag-rows-slot').replaceChildren(agentsCard(roster.roles, look, openAgent));
+  const show = (name) => {
+    ui.sheet = null;
+    pickUnit(name);
+  };
   page
     .querySelector('.ag-units-slot')
-    .replaceChildren(unitsCard({ draft, picked: unit, models, stats: roster.units }, pickUnit));
+    .replaceChildren(unitsCard({ draft, picked: unit, models, stats: roster.units }, show));
+}
+
+function openAgent(role) {
+  closeSettings();
+  ui.agent = ui.agent === role ? null : role;
+  ui.redraw?.();
+}
+
+function drawSheet(page) {
+  const sheet = page.querySelector('.ag-sheet');
+  sheet.hidden = ui.sheet === null;
+  const tabs = SHEETS.map(({ id, name, mark }) => ({
+    mark,
+    words: name,
+    name,
+    on: id === ui.sheet,
+    act: () => openSheet(id),
+    data: { item: `sheet-${id}` },
+  }));
+  const close = iconButton('close', 'Close (Esc)', () => openSheet(null));
+  close.className = 'kit-bare';
+  sheet.querySelector('header').replaceChildren(segOf('Numbers', tabs), close);
+  for (const [id, name] of Object.entries({ ladder: 'ladder', agents: 'rows', units: 'units' })) {
+    sheet.querySelector(`.ag-${name}-slot`).hidden = id !== ui.sheet;
+  }
+}
+
+function drawLow(page, { roster, live, provider, backup }) {
+  const { draft, unit } = pipelineState();
+  const team = teamRoles();
+  const bench = roster.roles.filter(({ role }) => !team.has(role));
+  page
+    .querySelector('.ag-cards')
+    .replaceChildren(
+      onCall(bench, { live, selected: ui.agent, open: openAgent, all: () => openSheet('agents') }),
+      ladderMini({ used: unitLadder(draft, unit)?.models, provider, backup, open: () => openSheet('ladder') }),
+    );
+}
+
+export function stepOut() {
+  const menu = document.querySelector('.ag-add');
+  if (menu) {
+    menu.hidePopover();
+    return true;
+  }
+  if (ui.assist) {
+    return false;
+  }
+  if (pipelineState().selected !== null) {
+    closeSettings();
+    ui.redraw?.();
+    return true;
+  }
+  if (ui.agent !== null || ui.sheet !== null) {
+    Object.assign(ui, ui.agent === null ? { sheet: null } : { agent: null });
+    ui.redraw?.();
+    return true;
+  }
+  if (pipelineState().edit) {
+    editTeam(false, { keep: true });
+    return true;
+  }
+  return false;
 }
 
 function draftKey() {
-  const { draft, unit, selected } = pipelineState();
-  return [draft?.agents, draft?.profiles, draft?.ladder, draft?.stages?.map((s) => s.id), unit, selected];
+  const { draft, unit, selected, edit } = pipelineState();
+  return [draft?.agents, draft?.profiles, draft?.ladder, draft?.stages, unit, selected, edit];
 }
 
 function seeAgents(model) {
@@ -252,9 +399,11 @@ function seeAgents(model) {
 }
 
 export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAgentFields }) {
+  ui.redraw = () => nav.redraw?.();
   readQuery(nav.query);
   const tools = { nav, deps };
-  watchPipeline(() => nav.redraw?.());
+  watchPipeline(ui.redraw);
+  nav.inspector.hidden = true;
   if (ui.assist) {
     seeAgents(model);
     drawCanvas(el, model, tools);
@@ -268,7 +417,7 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
   if (!roster) {
     seeAgents(model);
     el.replaceChildren(
-      h('header', { class: 'ag-head' }, ...head(model, [], { assist })),
+      h('header', { class: 'ex-head ag-head' }, h('h1', {}, h('span', {}, 'Agents')), ...headEnd(model, { assist })),
       h('p', { class: 'empty ag-none', 'data-size': 'line' }, 'No agent data yet.'),
     );
     return;
@@ -278,40 +427,42 @@ export function render(el, model, nav, deps = { agentEditor, agentCanvas, markAg
   const active = providers.find((p) => p.id === model.provider?.id) ?? providers[0];
   const backup = model.defaultBackup ? providers.find((p) => p.id !== active.id && p.available !== false) : null;
   const old = el.querySelector(':scope > .ag-page');
-  const editor = pipelineEditor(nav.inspector, !old, {
-    live,
-    models: model.provider?.models,
-    provider: active,
-    backup: backup ?? null,
-    ask: (unit) => assist('unit', unit ?? undefined),
+  const aside = boxNow();
+  const parts = pipelineEditor(aside, !old, {
+    agent: ui.agent,
+    roles: roster.roles,
+    agents: model.hive?.agents ?? [],
+    gates: gatesNow(model),
+    open: openAgent,
   });
-  const page = old ?? skeleton(el, editor);
+  const page = old ?? skeleton(el, parts);
   if (ui.unit) {
     pickUnit(ui.unit);
     ui.unit = pipelineState().draft ? null : ui.unit;
+  }
+  if (ui.edit && pipelineState().draft) {
+    ui.edit = false;
+    editTeam(true);
   }
   if (pipelineState().selected !== null) {
     ui.agent = null;
   }
   seeAgents(model);
-  drawInspector(nav.inspector, roster, { ...tools, providers, assist, root: model.webui?.root });
+  const work = workNow(model);
+  drawInspector(aside, roster, { ...tools, providers, assist, root: model.webui?.root, work });
+  drawFlow();
   const labels = providers.map((p) => [p.id, p.displayName, p.models.map((m) => [m.model, m.label, m.maxEffort])]);
   const seen = JSON.stringify([
-    roster,
-    live,
-    model.status?.agents,
-    model.status?.free,
-    labels,
-    model.provider?.id,
-    ui.agent,
-    ui.provider,
+    [roster, live, model.status?.agents, model.status?.free, labels],
+    [model.provider?.id, backup?.id, ui.agent, ui.provider, ui.sheet],
     draftKey(),
   ]);
   if (page.dataset.seen === seen) {
     return;
   }
   page.dataset.seen = seen;
-  const roles = roster.roles.map((r) => r.role);
-  el.querySelector(':scope > .ag-head').replaceChildren(...head(model, roles, { assist }));
+  page.querySelector('.ag-acts').replaceChildren(...headEnd(model, { assist }));
   fill(page, model, { nav, live, providers });
+  drawSheet(page);
+  drawLow(page, { roster, live, provider: active, backup });
 }
