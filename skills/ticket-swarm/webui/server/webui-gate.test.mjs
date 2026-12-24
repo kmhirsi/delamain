@@ -83,10 +83,10 @@ async function healthModel(url) {
   }
 }
 
-async function gateServer(t, { run } = {}) {
+async function gateServer(t, { run, health = HEALTH, startGate } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'webui-gate-'));
   t.after(() => removeLater(root));
-  writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health: HEALTH }));
+  writeFileSync(path.join(root, 'webui-data.json'), JSON.stringify({ health, ...(startGate && { startGate }) }));
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
   if (run) {
@@ -124,7 +124,11 @@ async function gateServer(t, { run } = {}) {
     });
     return { status: response.status, text: await response.text() };
   };
-  return { root, post, ran, lines };
+  const read = async (query) => {
+    const response = await fetch(`${url}/start-check?${query}`, { signal: AbortSignal.timeout(10e3) });
+    return { status: response.status, body: await response.json() };
+  };
+  return { root, post, ran, lines, read };
 }
 
 const start = (extra = {}) => ({ action: 'start', parent: 315, model: 'opus', ...extra });
@@ -342,4 +346,50 @@ void test('a recheck that throws leaves the saved result to decide', { timeout: 
   assert.equal(JSON.parse(text).error, refusal(GATE.title));
   assert.equal(calls.recheck, 1);
   assert.deepEqual(calls.started, []);
+});
+
+const PASSING = { ...HEALTH, checks: HEALTH.checks.filter((c) => !c.blocking), blocking: 0 };
+const PLANNED = {
+  id: 'planned-feature',
+  group: 'start',
+  title: 'A planned model on each ticket',
+  blocking: true,
+  status: 'fail',
+  detail: 'no planned model: #316',
+};
+const GREEN = { id: 'gates-main', group: 'start', title: 'Gates are green on main', blocking: true, status: 'pass' };
+
+void test('a fail of the Start gate turns Start off and names the check', { timeout: 30e3 }, async (t) => {
+  const { post, ran } = await gateServer(t, { health: PASSING, startGate: [GREEN, PLANNED] });
+  const { status, text } = await post(start());
+  assert.equal(status, 409, text);
+  assert.match(JSON.parse(text).error, /"A planned model on each ticket" fails\. Delegate anyway/u);
+  await sleep(100);
+  assert.deepEqual(ran, []);
+});
+
+void test('Delegate anyway starts past a Start gate fail and logs its id', { timeout: 30e3 }, async (t) => {
+  const { root, post } = await gateServer(t, { health: PASSING, startGate: [GREEN, PLANNED] });
+  const { status, text } = await post(start({ override: true }));
+  assert.ok(accepted(status), `status ${status}: ${text}`);
+  const entry = (await actionLog(root))
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .find((line) => line.override);
+  assert.ok(JSON.stringify(entry).includes('planned-feature'), JSON.stringify(entry));
+});
+
+void test('/start-check reads the Start gate of one feature, fresh', { timeout: 30e3 }, async (t) => {
+  const { read } = await gateServer(t, { health: PASSING, startGate: [GREEN, PLANNED] });
+  const { status, body } = await read('parent=315');
+  assert.equal(status, 200);
+  assert.deepEqual(
+    body.checks.map((c) => [c.id, c.status]),
+    [
+      ['gates-main', 'pass'],
+      ['planned-feature', 'fail'],
+    ],
+  );
+  assert.equal((await read('parent=abc')).status, 400);
 });
