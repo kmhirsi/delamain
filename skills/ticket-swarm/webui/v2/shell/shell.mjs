@@ -16,7 +16,7 @@ import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { VIEWS, parseHash } from './router.mjs';
 import { leave } from './transition.mjs';
-import { petUpdate } from './pet.mjs';
+import { petDraft, petUpdate } from './pet.mjs';
 import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
@@ -49,6 +49,7 @@ const navigation = () => ({
   planner,
   post,
   failures,
+  draft: (text) => petDraft(text),
   redraw: () => void renderView(),
 });
 
@@ -109,10 +110,10 @@ function inboxBadges(count) {
 function renderHealth(mark, pending) {
   const count = byId('health-count');
   count.hidden = !mark && !pending;
-  count.textContent = mark?.score ?? (pending ? '…' : '');
+  count.textContent = mark?.count ?? (pending ? '…' : '');
   count.dataset.tone = mark?.tone ?? '';
   const title = pending ? 'Health: not checked yet' : 'Health';
-  count.parentElement.title = mark ? `Health ${mark.score}: ${mark.text}` : title;
+  count.parentElement.title = mark ? `Health ${mark.count} set up: ${mark.text}` : title;
 }
 
 function renderRefresh() {

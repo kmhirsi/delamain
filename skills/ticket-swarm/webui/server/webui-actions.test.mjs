@@ -176,6 +176,20 @@ void test('health-fix for a skill check uses the stand-in or claude according to
   ]);
 });
 
+void test('health-fix of a harness row runs the fix of the harness that the request names', () => {
+  const health = {
+    checks: [
+      { id: 'agent-definitions', provider: 'claude', fix: { command: 'delamain init --target claude' } },
+      { id: 'agent-definitions', provider: 'antigravity', fix: { command: 'delamain init --target antigravity' } },
+    ],
+  };
+  const fixOf = (provider) => toArgv({ action: 'health-fix', id: 'agent-definitions', provider }, health, CFG);
+
+  assert.deepEqual(fixOf('antigravity'), ['shell', 'delamain init --target antigravity']);
+  assert.deepEqual(fixOf('claude'), ['shell', 'delamain init --target claude']);
+  assert.deepEqual(fixOf(undefined), ['shell', 'delamain init --target claude']);
+});
+
 void test('retry and debug accept all canonical tiers and reject invalid models for any provider', () => {
   for (const cfg of [CFG, { root: '.', swarm: { provider: 'standin' } }]) {
     for (const [model, tier] of [

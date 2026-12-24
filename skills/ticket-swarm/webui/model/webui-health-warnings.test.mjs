@@ -18,7 +18,7 @@ function root(t) {
 function onDisk(dir, gb) {
   const statfs = () => ({ bsize: 4096, bavail: Math.round((gb * GB) / 4096) });
   const warnings = hygieneWarnings(dir, { exec: () => '', statfs, wanted: new Set(['disk-space']) });
-  const health = { score: 90, blocking: 0, checks: [{ id: 'one', status: 'pass' }], warnings };
+  const health = { done: 9, total: 10, blocking: 0, checks: [{ id: 'one', status: 'pass' }], warnings };
   const view = snapshot(dir, NOW, { health, pidAlive: () => false });
   return { health, disk: view.warnings.filter((w) => /disk/iu.test(`${w.id} ${w.text}`)) };
 }
@@ -39,11 +39,11 @@ void test('2 GB or more free does not block Start', (t) => {
   assert.ok(!disk.some((w) => blocksStart(w)), JSON.stringify(disk));
 });
 
-void test('the view model holds the health score and the blocking count', (t) => {
+void test('the view model holds the set-up count and the blocking count', (t) => {
   const dir = root(t);
-  const health = { score: 77, blocking: 2, checks: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], warnings: [] };
+  const health = { done: 77, blocking: 2, checks: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], warnings: [] };
   const view = snapshot(dir, NOW, { health, pidAlive: () => false });
-  assert.equal(view.health.score, 77);
+  assert.equal(view.health.done, 77);
   assert.equal(view.health.blocking, 2);
   assert.equal(view.health.checks.length, 3);
 });

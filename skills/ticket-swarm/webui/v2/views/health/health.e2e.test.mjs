@@ -5,12 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runChecks } from '../../../../health/index.mjs';
 import { SKILLS } from '../../../../health/coverage-record.mjs';
-import { getProvider } from '../../../../providers/index.mjs';
-import { providerInfo } from '../../../model/webui-providers.mjs';
-import { render } from './health.mjs';
-
-const PER_PROVIDER = new Set(['agent-cli', 'plan-usage', 'agent-definitions', 'webui-skills']);
-const NOT_BLOCKING = /does not block Start/iu;
+import { render, row } from './health.mjs';
 
 class El {
   constructor(tag) {
@@ -53,62 +48,262 @@ function fakeDom(t) {
 
 const all = (node) => (node instanceof El ? [node, ...node.children.flatMap(all)] : []);
 const texts = (node) => (node instanceof El ? node.children.flatMap(texts) : [String(node)]);
-const seen = (node) => texts(node).join(' ').replaceAll(/\s+/gu, ' ');
-const labels = (node) =>
-  all(node)
-    .map((e) => e.attrs.get('aria-label'))
-    .filter(Boolean);
-const told = (node) =>
-  [seen(node), ...labels(node), ...all(node).map((e) => e.attrs.get('title') ?? '')].join(' ').replaceAll(/\s+/gu, ' ');
+const seen = (node) => texts(node).join(' ').replaceAll(/\s+/gu, ' ').trim();
+const by = (node, name, value) => all(node).find((e) => e.attrs.get(name) === value);
+const buttonOf = (node, words) => all(node).find((e) => e.tag === 'button' && seen(e) === words);
+const classOf = (node, name) => all(node).filter((e) => (e.attrs.get('class') ?? '').split(' ').includes(name));
 
-function tomorrow(hour, minute) {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  d.setHours(hour, minute, 0, 0);
-  return d;
+const check = (id, group, status, more = {}) => ({
+  id,
+  group,
+  title: id,
+  blocking: false,
+  status,
+  detail: `${id} detail`,
+  ...more,
+});
+
+const HARNESSES = [
+  { id: 'antigravity', name: 'Antigravity', required: false, checked: false, bin: 'agy', install: 'install agy now' },
+  { id: 'claude', name: 'Claude Code', required: true, checked: true, bin: 'claude', install: 'install claude' },
+];
+
+function healthOf(checks, harnesses = HARNESSES) {
+  const counted = checks.filter((c) => !c.optional && ['pass', 'warn', 'fail'].includes(c.status));
+  const done = counted.filter((c) => c.status === 'pass').length;
+  const blocking = counted.filter((c) => c.blocking && c.status === 'fail').length;
+  return { checks, done, total: counted.length, left: counted.length - done, blocking, harnesses };
 }
 
-function claudeUsage() {
-  const at = tomorrow(1, 37);
-  const month = at.toLocaleString('en-US', { month: 'short' });
-  return `Current session: 42% used · resets ${month} ${at.getDate()}, 1:37am\n`;
-}
+const SETUP = [
+  check('agent-cli', 'harness', 'pass', { provider: 'claude', title: 'CLI found' }),
+  check('agent-signin', 'harness', 'pass', { provider: 'claude', title: 'Signed in' }),
+  check('agent-definitions', 'harness', 'fail', {
+    provider: 'claude',
+    title: 'Swarm agents',
+    fix: { command: 'delamain init --target claude' },
+  }),
+  check('model-check', 'harness', 'skip', { provider: 'claude', title: 'Models answer', optional: true }),
+  check('agent-cli', 'harness', 'skip', {
+    provider: 'antigravity',
+    title: 'CLI found',
+    optional: true,
+    absent: true,
+  }),
+  check('git-hooks', 'gates', 'pass'),
+  check('suppressions', 'gates', 'fail', { blocking: true }),
+  check('pipeline-file', 'swarm', 'pass', { fix: { open: 'docs/agents/pipeline.json' } }),
+  check('board-config', 'tracker', 'fail', { fix: { command: 'delamain board setup --owner <owner>' } }),
+  check('claude-md', 'context', 'pass'),
+  check('glossary', 'context', 'skip', { optional: true }),
+  check('map-doc', 'views', 'warn', { view: 'architecture', fix: { prompt: 'Name the missing parts.' } }),
+  check('accepted-findings', 'views', 'skip', { view: 'architecture', optional: true }),
+  check('stories-doc', 'views', 'fail', { view: 'journeys', fix: { prompt: 'Write the stories.' } }),
+  check('design-spec', 'views', 'fail', { view: 'ui', fix: { prompt: 'Read the UI.' } }),
+  check('design-report', 'views', 'fail', { view: 'ui', fix: { prompt: 'Read the UI.' } }),
+];
 
-const agyUsage = () => `Gemini Models\tFive Hour Limit remaining\t69%\t${tomorrow(2, 53).toISOString()}\n`;
-
-const fakeExec =
-  ({ broken } = {}) =>
-  (command, args = []) => {
-    const agy = /agy/iu.test(path.basename(String(command)));
-    const id = agy ? 'antigravity' : 'claude';
-    const list = new Set(args.map(String));
-    if (list.has('--version')) {
-      if (broken === id) {
-        throw new Error(`${id} is broken here`);
-      }
-      return agy ? '1.5.24\n' : '2.0.31 (Claude Code)\n';
-    }
-    if (agy) {
-      return agyUsage();
-    }
-    return list.has('auth') ? '{"loggedIn":true}' : claudeUsage();
+function show(t, { checks = SETUP, harnesses = HARNESSES, warnings = [] } = {}) {
+  fakeDom(t);
+  const calls = { posts: [], drafts: [], hashes: [] };
+  const el = new El('main');
+  const model = { health: healthOf(checks, harnesses), warnings, webui: { repo: 'acme/widget' } };
+  const nav = {
+    post: (...args) => {
+      calls.posts.push(args);
+      return Promise.resolve(true);
+    },
+    draft: (text) => calls.drafts.push(text),
+    go: (hash) => calls.hashes.push(hash),
+    redraw: () => render(el, model, nav),
   };
+  render(el, model, nav);
+  return { el, calls, model };
+}
 
-function repo(t, swarm) {
+void test('the head names the repo and the hero counts what is set up, without optional checks', (t) => {
+  const { el } = show(t);
+  assert.match(seen(el), /What widget needs so that agents work well in it\. Set up once\./u);
+  const meter = classOf(el, 'meter')[0];
+  assert.equal(meter.attrs.get('aria-label'), '5 of 12 set up');
+  assert.match(seen(el), /7 things left to set up/u);
+  assert.doesNotMatch(seen(el), /score/iu);
+});
+
+void test('Set up this repo drafts a prompt in a new Delamain chat, and sends nothing', (t) => {
+  const { el, calls } = show(t);
+  const setup = buttonOf(el, 'Set up this repo');
+  assert.ok(setup, 'a Set up this repo button');
+  assert.ok(
+    all(setup).some((e) => e.tag === 'img' && e.attrs.get('src') === '/v2/shell/logos/delamain.svg'),
+    'it carries the Delamain mark',
+  );
+  setup.listeners.get('click')();
+  assert.equal(calls.drafts.length, 1);
+  assert.match(calls.drafts[0], /npx delamain setup/u);
+  assert.match(calls.drafts[0], /Swarm agents \(claude\)/u);
+  assert.deepEqual(calls.posts, []);
+  assert.ok(buttonOf(el, 'Copy the command'), 'a Copy the command button');
+});
+
+void test('a repo with nothing left reads Ready for agents, with no setup button', (t) => {
+  const checks = [check('git-hooks', 'gates', 'pass'), check('glossary', 'context', 'skip', { optional: true })];
+  const { el } = show(t, { checks, harnesses: [] });
+  assert.match(seen(el), /Ready for agents/u);
+  assert.equal(buttonOf(el, 'Set up this repo'), undefined);
+  assert.equal(classOf(el, 'meter')[0].attrs.get('data-tone'), 'green');
+});
+
+void test('each harness has a tab with its logo, and Claude Code comes first as required', (t) => {
+  const { el } = show(t);
+  const tabs = classOf(el, 'tab');
+  assert.deepEqual(
+    tabs.map((e) => e.attrs.get('data-tab')),
+    ['claude', 'antigravity'],
+  );
+  for (const one of tabs) {
+    const id = one.attrs.get('data-tab');
+    assert.ok(all(one).some((e) => e.tag === 'img' && e.attrs.get('src') === `/v2/shell/logos/${id}.png`));
+  }
+  assert.match(seen(tabs[0]), /Claude Code 2 of 3/u);
+  assert.match(seen(tabs[1]), /Antigravity not installed/u);
+  const pane = by(el, 'data-pane', 'claude');
+  assert.match(seen(pane), /required/u);
+  assert.equal(classOf(pane, 'check').length, 4);
+});
+
+void test('an absent harness tab says how to install it and looks again', (t) => {
+  const { el, calls } = show(t);
+  const tab = classOf(el, 'tab').find((e) => e.attrs.get('data-tab') === 'antigravity');
+  tab.listeners.get('click')();
+  const pane = by(el, 'data-pane', 'antigravity');
+  assert.ok(pane, 'the Antigravity pane shows');
+  assert.match(seen(pane), /not on this machine: no agy on PATH/u);
+  assert.match(seen(pane), /optional/u);
+  assert.ok(buttonOf(pane, 'How to install'));
+  buttonOf(pane, 'Look again').listeners.get('click')();
+  assert.deepEqual(calls.posts, [['/health-again', {}]]);
+  classOf(el, 'tab')
+    .find((e) => e.attrs.get('data-tab') === 'claude')
+    .listeners.get('click')();
+  assert.ok(by(el, 'data-pane', 'claude'), 'the Claude Code pane shows again');
+});
+
+void test('the groups sit in two columns, Gates and Swarm left, Tracker and Agent context right', (t) => {
+  const { el } = show(t);
+  const [cols] = classOf(el, 'hcols');
+  const groups = cols.children.map((col) => all(col).flatMap((e) => e.attrs.get('data-group') ?? []));
+  assert.deepEqual(groups, [
+    ['gates', 'swarm'],
+    ['tracker', 'context'],
+  ]);
+  for (const group of classOf(cols, 'grp')) {
+    assert.equal(classOf(group, 'gic').length, 1, 'a group icon');
+    assert.ok(classOf(group, 'ri').length > 0, 'a row icon');
+  }
+  assert.match(seen(by(el, 'data-group', 'gates')), /1 of 2/u);
+  assert.match(seen(by(el, 'data-group', 'context')), /✓ 1 of 1/u);
+});
+
+void test('a blocking fail says it blocks Start, and an optional row is tagged', (t) => {
+  const { el } = show(t);
+  assert.match(seen(by(el, 'data-check', 'suppressions')), /blocks Start/u);
+  assert.match(seen(by(el, 'data-check', 'glossary')), /optional/u);
+});
+
+void test('a command fix with no values runs at once, with its provider; one with values is shown to copy', (t) => {
+  const { el, calls } = show(t);
+  const agents = all(el).find((e) => e.attrs.get('data-check') === 'agent-definitions');
+  buttonOf(agents, 'Install agents').listeners.get('click')();
+  assert.deepEqual(calls.posts, [['/action', { action: 'health-fix', id: 'agent-definitions', provider: 'claude' }]]);
+  const board = by(el, 'data-check', 'board-config');
+  assert.ok(buttonOf(board, 'Copy'), 'a Copy button');
+  assert.equal(buttonOf(board, 'Create the board'), undefined);
+});
+
+void test('Check models posts the provider and the check', (t) => {
+  const { el, calls } = show(t);
+  const models = all(el).find((e) => e.attrs.get('data-check') === 'model-check');
+  buttonOf(models, 'Check models').listeners.get('click')();
+  assert.deepEqual(calls.posts, [['/health-run', { provider: 'claude', check: 'model-check' }]]);
+});
+
+void test('the three view cards open their views and draft what is missing', (t) => {
+  const { el, calls } = show(t);
+  const cards = classOf(el, 'vw');
+  assert.deepEqual(
+    cards.map((e) => e.attrs.get('data-view')),
+    ['architecture', 'journeys', 'ui'],
+  );
+  for (const card of cards) {
+    buttonOf(card, 'Open the view').listeners.get('click')();
+  }
+  assert.deepEqual(calls.hashes, ['#codebase', '#design', '#ui']);
+  assert.match(seen(cards[0]), /docs\/MAP\.md/u);
+  assert.match(seen(cards[2]), /docs\/design\/design-spec\.json/u);
+  buttonOf(cards[0], 'Update the map').listeners.get('click')();
+  buttonOf(cards[1], 'Write the stories').listeners.get('click')();
+  buttonOf(cards[2], 'Read the UI').listeners.get('click')();
+  buttonOf(el, 'Write all three').listeners.get('click')();
+  assert.deepEqual(calls.drafts.slice(0, 3), ['Name the missing parts.', 'Write the stories.', 'Read the UI.']);
+  assert.match(calls.drafts[3], /1\. Name the missing parts\.\n2\. Write the stories\.\n3\. Read the UI\./u);
+  assert.deepEqual(calls.posts, []);
+});
+
+void test('the Start strip lists what Start checks, and the tidy line cleans up', (t) => {
+  const warnings = [
+    { id: 'stale', text: '3 stale worktrees', command: 'swarm.mjs gc' },
+    { id: 'branches', text: '4 merged branches' },
+    { id: 'disk-space', text: 'Low disk space' },
+  ];
+  const { el, calls } = show(t, { warnings });
+  const [strip] = classOf(el, 'strip');
+  assert.match(seen(strip), /Checked when you press Start, not here/u);
+  assert.match(seen(strip), /Gates are green on main/u);
+  assert.match(seen(strip), /A planned model on each ticket/u);
+  assert.match(seen(strip), /Plan usage shown in the status bar/u);
+  assert.equal(
+    all(strip)
+      .find((e) => e.tag === 'a')
+      .attrs.get('href'),
+    '#map',
+  );
+  const tidy = by(el, 'data-check', 'stale');
+  assert.match(seen(tidy), /Tidy up/u);
+  buttonOf(tidy, 'Clean up').listeners.get('click')();
+  assert.deepEqual(calls.posts, [['/action', { key: null, action: 'gc', args: {} }]]);
+  assert.doesNotMatch(seen(el), /merged branches/u);
+  assert.match(seen(el), /Low disk space/u);
+});
+
+void test('the row export draws one check for other views', (t) => {
+  fakeDom(t);
+  const item = row({
+    id: 'node',
+    group: 'tools',
+    status: 'pass',
+    title: 'Node on the PATH',
+    detail: 'v22',
+    machine: true,
+  });
+  assert.match(seen(item), /Node on the PATH this machine v22/u);
+});
+
+function repo(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'v2-health-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const config = { owner: 'acme', number: 9, repo: 'acme/widget', projectId: 'PVT_acme', fields: {} };
   const files = {
-    'docs/agents/board.json': JSON.stringify({ ...config, swarm: { checks: ['gate'], agyBin: 'agy-fake', ...swarm } }),
+    'docs/agents/board.json': JSON.stringify({
+      ...config,
+      swarm: { checks: ['gate'], provider: 'claude', backup: 'antigravity', agyBin: 'agy-fake' },
+    }),
     'agy-fake': '',
   };
   for (const dir of ['.claude/skills', '.agents/skills']) {
     for (const name of SKILLS) {
       files[`${dir}/${name}/SKILL.md`] = `# ${name}\n`;
     }
-  }
-  for (const role of ['coder', 'tester', 'reviewer', 'merger', 'optimizer']) {
-    files[`.claude/agents/swarm-${role}.md`] = `# ${role}\n`;
   }
   for (const [name, text] of Object.entries(files)) {
     const file = path.join(root, name);
@@ -118,163 +313,24 @@ function repo(t, swarm) {
   return root;
 }
 
-function show(t, { main = 'claude', backup, broken } = {}) {
-  const root = repo(t, { provider: main, ...(backup && { backup }) });
-  const health = runChecks({
-    root,
-    exec: fakeExec({ broken }),
-    only: ['runtime'],
-    ...(!backup && { provider: main }),
-  });
-  const cfg = { swarm: { provider: main } };
-  const model = {
-    health,
-    warnings: [],
-    provider: providerInfo(getProvider(cfg, main), cfg),
-    defaultProvider: main,
-  };
+const fakeExec = (command, args = []) => {
+  const agy = /agy/iu.test(path.basename(String(command)));
+  if (args.map(String).includes('--version')) {
+    return agy ? '1.5.24\n' : '2.0.31 (Claude Code)\n';
+  }
+  return agy ? 'signed in\n' : '{"loggedIn":true}';
+};
+
+void test('the real harness checks give one tab per harness and rows in each pane', (t) => {
+  const root = repo(t);
+  const health = runChecks({ root, exec: fakeExec, only: ['harness'] });
   fakeDom(t);
   const el = new El('main');
-  render(el, model, { post: () => Promise.resolve(true) });
-  const group = all(el).find((e) => e.attrs.get('data-group') === 'runtime');
-  assert.ok(group, 'the Swarm runtime group shows');
-  const outer = (node) =>
-    node.attrs.has('data-provider') ? [node] : node.children.filter((c) => c instanceof El).flatMap(outer);
-  const cards = outer(group);
-  const card = (id) => {
-    const hit = cards.find((c) => c.attrs.get('data-provider') === id);
-    assert.ok(hit, `a card for ${id}`);
-    return hit;
-  };
-  return { el, group, cards, card, health };
-}
-
-const outcomesOf = (health, id) => health.checks.filter((c) => c.provider === id && PER_PROVIDER.has(c.id));
-
-function assertRows(card, health, id) {
-  const outcomes = outcomesOf(health, id);
-  assert.equal(outcomes.length, 4, `${id} has 4 outcomes`);
-  for (const outcome of outcomes.filter((o) => o.id !== 'plan-usage')) {
-    assert.ok(told(card).includes(outcome.detail.replaceAll(/\s+/gu, ' ')), `${id} ${outcome.id}: ${outcome.detail}`);
-  }
-}
-
-function assertUsageBar(card, percent, minutes) {
-  const share = new RegExp(`(?<!\\d)${percent}\\s?%`, 'u');
-  const reset = new RegExp(`:${minutes}(?!\\d)`, 'u');
-  assert.ok(
-    labels(card).some((l) => share.test(l) && reset.test(l)),
-    `an aria-label with ${percent}% and the reset time :${minutes}, got ${JSON.stringify(labels(card))}`,
-  );
-}
-
-const hasLogo = (card, id) =>
-  all(card).some((e) => e.tag === 'img' && e.attrs.get('src') === `/v2/shell/logos/${id}.png`);
-const markedDefault = (card) => /\bdefault\b/iu.test(seen(card));
-
-void test('a one-provider model renders one card, marked default, with its rows', (t) => {
-  const { cards, card, health } = show(t);
-  assert.deepEqual(
-    cards.map((c) => c.attrs.get('data-provider')),
-    ['claude'],
-  );
-  const claude = card('claude');
-  assertRows(claude, health, 'claude');
-  assertUsageBar(claude, 42, 37);
-  assert.ok(hasLogo(claude, 'claude'), 'the card has the Provider logo');
-  assert.ok(markedDefault(claude), `marked default: ${seen(claude)}`);
-  assert.doesNotMatch(seen(claude), NOT_BLOCKING);
-});
-
-void test('a two-provider model renders two cards, each with its 4 rows', (t) => {
-  const { cards, card, health } = show(t, { backup: 'antigravity' });
-  assert.deepEqual(cards.map((c) => c.attrs.get('data-provider')).toSorted(), ['antigravity', 'claude']);
-  for (const id of ['claude', 'antigravity']) {
-    assertRows(card(id), health, id);
-    assert.ok(hasLogo(card(id), id), `the ${id} card has its logo`);
-  }
-  assert.ok(!told(card('claude')).includes('1.5.24'), 'the claude card holds no antigravity row');
-  assert.ok(!told(card('antigravity')).includes('2.0.31'), 'the antigravity card holds no claude row');
-});
-
-void test('each plan usage bar has an aria-label with the used % and the reset time', (t) => {
-  const { card } = show(t, { backup: 'antigravity' });
-  assertUsageBar(card('claude'), 42, 37);
-  assertUsageBar(card('antigravity'), 31, 53);
-});
-
-void test('only the card of the default Provider is marked default', (t) => {
-  for (const [main, other] of [
-    ['claude', 'antigravity'],
-    ['antigravity', 'claude'],
-  ]) {
-    const { card } = show(t, { main, backup: other });
-    assert.ok(markedDefault(card(main)), `${main} is the default: ${seen(card(main))}`);
-    assert.ok(!markedDefault(card(other)), `${other} is not the default: ${seen(card(other))}`);
-  }
-});
-
-void test('a failure on another card says that it does not block Start', (t) => {
-  const { card } = show(t, { backup: 'antigravity', broken: 'antigravity' });
-  assert.match(seen(card('antigravity')), /antigravity is broken here/u);
-  assert.match(seen(card('antigravity')), NOT_BLOCKING);
-  assert.doesNotMatch(seen(card('claude')), NOT_BLOCKING);
-});
-
-void test('cards with no failure do not speak about Start', (t) => {
-  const { card } = show(t, { backup: 'antigravity' });
-  for (const id of ['claude', 'antigravity']) {
-    assert.doesNotMatch(seen(card(id)), NOT_BLOCKING);
-  }
-});
-
-void test('Swarm pipeline stays a plain row under the cards', (t) => {
-  const { group, cards } = show(t, { backup: 'antigravity' });
-  const order = all(group);
-  const pipeline = order.find((e) => e.attrs.get('data-check') === 'pipeline-file');
-  assert.ok(pipeline, 'the Swarm pipeline row shows');
-  assert.match(seen(pipeline), /Swarm pipeline/u);
-  assert.equal(cards.length, 2);
-  for (const card of cards) {
-    assert.ok(!all(card).includes(pipeline), 'the row is in no card');
-    assert.ok(order.indexOf(pipeline) > order.indexOf(all(card).at(-1)), 'the row comes after the cards');
-  }
-});
-
-const modelRow = (provider, status, detail) => ({
-  id: 'model-check',
-  group: 'runtime',
-  title: `Models ${provider}`,
-  blocking: false,
-  provider,
-  status,
-  detail,
-});
-
-test('a model-check row has a Run button that posts the Provider and the check', (t) => {
-  fakeDom(t);
-  const checks = [modelRow('claude', 'skip', 'not run yet'), modelRow('antigravity', 'fail', 'sonnet gemini-4-neon')];
-  const posts = [];
-  const post = (...args) => {
-    posts.push(args);
-    return Promise.resolve(true);
-  };
-  const el = new El('main');
-  render(el, { health: { checks, score: 50 }, warnings: [], defaultProvider: 'claude' }, { post });
-  const rows = all(el).filter((e) => e.attrs.get('data-check') === 'model-check');
-  assert.equal(rows.length, 2);
-  for (const item of rows) {
-    const run = all(item).find((e) => e.tag === 'button' && seen(e).trim() === 'Run');
-    assert.ok(run, `a Run button on ${seen(item)}`);
-    run.listeners.get('click')();
-  }
-  assert.deepEqual(posts, [
-    ['/health-run', { provider: 'claude', check: 'model-check' }],
-    ['/health-run', { provider: 'antigravity', check: 'model-check' }],
-  ]);
-});
-
-void test('the Health view has no Code quality tab', (t) => {
-  const { el } = show(t);
-  assert.doesNotMatch(`${seen(el)} ${labels(el).join(' ')}`, /code quality/iu);
+  render(el, { health, warnings: [] }, { post: () => Promise.resolve(true), redraw: () => {} });
+  const ids = classOf(el, 'tab').map((e) => e.attrs.get('data-tab'));
+  assert.equal(ids[0], 'claude');
+  assert.ok(ids.includes('antigravity'), `tabs: ${ids.join(', ')}`);
+  const pane = by(el, 'data-pane', 'claude');
+  assert.ok(classOf(pane, 'check').length >= 3, seen(pane));
+  assert.ok(by(pane, 'data-check', 'agent-cli'));
 });
