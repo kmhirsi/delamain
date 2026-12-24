@@ -684,7 +684,8 @@
 }
 
 .pf-next .pf-word,
-.pf-quick header small {
+.pf-quick header small,
+.health .cnt {
   margin-left: auto;
   color: var(--muted);
   font-size: var(--text-small);

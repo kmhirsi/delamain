@@ -1744,7 +1744,8 @@ svg,
 .gd-who,
 .orbit-peek-head,
 .ck-todo li,
-.talk-ask > header {
+.talk-ask > header,
+.ph h3 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1919,7 +1920,8 @@ svg,
 .repo-stop,
 .repo-small,
 .seg[data-size='small'] > :is(button, a),
-.pipe-picker > button {
+.pipe-picker > button,
+.health .btn {
   height: 1.5rem;
   padding: 0 var(--space-2);
   font-size: var(--text-small);
@@ -2193,7 +2195,8 @@ ol.stepper > li > small {
   }
 }
 
-.card {
+.card,
+.health .cd {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
@@ -2315,7 +2318,10 @@ a.card[data-lit] {
 .ui-spec-saved,
 .talk-answered,
 .talk-note,
-.ck-ask-why {
+.ck-ask-why,
+.sech p,
+.ph p,
+.abs p {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-small);
