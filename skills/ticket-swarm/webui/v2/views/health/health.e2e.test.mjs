@@ -189,13 +189,13 @@ void test('an absent harness tab says how to install it and looks again', (t) =>
   assert.ok(by(el, 'data-pane', 'claude'), 'the Claude Code pane shows again');
 });
 
-void test('the groups sit in two columns, Gates and Swarm left, Tracker and Agent context right', (t) => {
+void test('the groups sit in two columns, Gates and Agent context left, Swarm and Tracker right', (t) => {
   const { el } = show(t);
   const [cols] = classOf(el, 'hcols');
   const groups = cols.children.map((col) => all(col).flatMap((e) => e.attrs.get('data-group') ?? []));
   assert.deepEqual(groups, [
-    ['gates', 'swarm'],
-    ['tracker', 'context'],
+    ['gates', 'context'],
+    ['swarm', 'tracker'],
   ]);
   for (const group of classOf(cols, 'grp')) {
     assert.equal(classOf(group, 'gic').length, 1, 'a group icon');
