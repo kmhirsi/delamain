@@ -1,4 +1,5 @@
 import { renderDocs } from './docs.mjs';
+import { agentButton as delamainButton } from '../../shell/agent-button.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
 import { isBusy, labelOf, pendingAction, settleAction } from './health-actions.mjs';
@@ -11,7 +12,6 @@ import { healthContext, healthDocsContext } from './health-context.mjs';
 import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
 const SETUP_COMMAND = 'npx @kmhirsi/delamain setup';
-const DELAMAIN = '/v2/shell/logos/delamain.svg';
 const FILE_LOGOS = '/v2/views/codebase/logos';
 
 const LINES = {
@@ -282,28 +282,20 @@ function statusMark(kind) {
   );
 }
 
-function button(text, mark, { primary = false, agent = false, big = false, click }) {
+function button(text, mark, { primary = false, big = false, click }) {
   const running = isBusy(state.busy, mark);
-  const classes = ['btn', primary && 'primary', agent && 'ag', big && 'big'].filter(Boolean).join(' ');
+  const classes = ['btn', primary && 'primary', big && 'big'].filter(Boolean).join(' ');
   const props = { type: 'button', class: classes, 'data-item': mark };
-  if (agent) {
-    props.title = 'Opens a new Delamain chat with the prompt ready. Nothing is sent until you press Enter.';
-  }
   if (running) {
     Object.assign(props, { disabled: true, 'aria-busy': 'true', 'data-sent': '' });
   }
-  const mark2 = agent ? h('img', { class: 'dm', src: DELAMAIN, alt: '', 'aria-hidden': 'true' }) : null;
-  const el = h('button', props, mark2, labelOf(text, running));
+  const el = h('button', props, labelOf(text, running));
   el.addEventListener('click', click);
   return el;
 }
 
-function draft(text) {
-  state.nav.draft?.(text);
-}
-
-const agentButton = (text, mark, prompt, more = {}) =>
-  button(text, mark, Object.assign({ agent: true, click: () => draft(prompt) }, more));
+const agentButton = (text, mark, prompt, { primary, big } = {}) =>
+  delamainButton(text, prompt, (ready) => state.nav.draft?.(ready), { primary, big, props: { 'data-item': mark } });
 
 function copy(text) {
   void globalThis.navigator?.clipboard?.writeText(text);

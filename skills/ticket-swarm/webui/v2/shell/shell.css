@@ -1927,6 +1927,14 @@ svg,
   font-size: var(--text-small);
 }
 
+.btn.ag .dm {
+  width: 16px;
+  height: 16px;
+  padding: var(--space-half);
+  border-radius: 50%;
+  background: var(--on-primary);
+}
+
 .seg[data-fill] {
   display: flex;
 }

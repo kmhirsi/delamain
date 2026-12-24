@@ -19,6 +19,7 @@ const SCRIPTS = {
   journeys: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'capture.mjs'),
   findings: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'health', 'findings.mjs'),
   design: path.join(PKG_ROOT, 'skills', 'design-spec', 'spec.mjs'),
+  retro: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'webui', 'insights', 'retro-cli.mjs'),
 };
 
 const EXPLORE = path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'explore', 'explore.mjs');
@@ -38,6 +39,7 @@ Usage:
   delamain journeys --repo <dir>  Walk another repo's web app and map its screens into <dir>/.claude/journeys
   delamain findings [accept|reopen] List the architecture findings, or record one as an accepted exception
   delamain design [repo]       Read a repo's design spec from its code, grade it, write docs/design
+  delamain retro [range]       Run the Insights retro of 24h, 7d, 30d or all, and list its new lessons
   delamain init [options]      Install agent skills (Claude Code, Antigravity) into a repo
   delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
 

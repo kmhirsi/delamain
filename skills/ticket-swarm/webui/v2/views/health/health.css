@@ -62,14 +62,6 @@
   font-size: var(--text-body);
 }
 
-.health .btn .dm {
-  width: 16px;
-  height: 16px;
-  padding: var(--space-half);
-  border-radius: 50%;
-  background: var(--on-primary);
-}
-
 .hero {
   display: flex;
   align-items: center;
