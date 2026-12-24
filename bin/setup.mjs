@@ -106,6 +106,7 @@ function ensureTriageLabels(remote, exec, log) {
     }
   } catch {}
 
+  const made = [];
   for (const label of TRIAGE_LABELS) {
     if (existing.has(label.name.toLowerCase())) {
       continue;
@@ -123,9 +124,13 @@ function ensureTriageLabels(remote, exec, log) {
         label.description,
         '--force',
       ]);
+      made.push(label.name);
     } catch (err) {
       log(`  warn: could not create label "${label.name}": ${String(err?.stderr || err?.message || err).trim()}`);
     }
+  }
+  if (made.length > 0) {
+    log(`Created labels on ${remote.fullName}: ${made.join(', ')}`);
   }
 }
 
@@ -171,10 +176,29 @@ function setupBoard({ root, remote, project, skipBoard, initBoard, created, skip
     if (!hadBoard && existsSync(boardPath)) {
       created.push(boardRel);
     }
+    const board = existsSync(boardPath) ? JSON.parse(readFileSync(boardPath, 'utf8')) : {};
+    if (board.number) {
+      const verb = opts.create ? 'Created' : 'Linked';
+      log(`${verb} GitHub Project board ${board.number} of ${board.owner ?? remote.owner} for ${remote.fullName}`);
+    }
   } catch (err) {
     log(`  warn: board init failed: ${String(err?.stderr || err?.message || err).trim()}`);
   }
 }
+
+const USAGE = `Usage: delamain setup [options]
+
+Sets Delamain up in a repo: installs the skills and agents, creates the triage labels
+and a GitHub Project board on the repo of the origin remote, writes the starting docs,
+then prints the Health count.
+
+Options:
+  --root <dir>       repo to set up (default: current directory)
+  --target <name>    claude, antigravity or all (default: claude)
+  --project <n>      link the existing GitHub Project board <n>, create none
+  --skip-board       create and link no board
+  --link             link the skills, do not copy them
+  -h, --help         show this text`;
 
 export async function runSetup(argv = [], deps = {}) {
   const {
@@ -193,9 +217,15 @@ export async function runSetup(argv = [], deps = {}) {
       project: { type: 'string' },
       'skip-board': { type: 'boolean', default: false },
       target: { type: 'string', default: 'claude' },
+      help: { type: 'boolean', short: 'h', default: false },
     },
     allowPositionals: true,
   });
+
+  if (values.help) {
+    log(USAGE);
+    return { done: 0, total: 0, blocking: 0, created: [], skipped: [] };
+  }
 
   const target = parseTarget(values.target);
   const root = path.resolve(values.root ?? process.cwd());

@@ -84,6 +84,19 @@ const typed = (root) =>
   existsSync(path.join(root, 'tsconfig.json')) ||
   /^[^/\n]*"checkJs"\s*:\s*true/mu.test(read(root, 'jsconfig.json') ?? '');
 
+const EXAMPLES = [
+  ['Cargo.toml', { format: 'cargo fmt --all -- --check', lint: 'cargo clippy', tests: 'cargo test' }],
+  ['go.mod', { format: 'gofmt -l .', lint: 'golangci-lint run', tests: 'go test ./...' }],
+  ['pyproject.toml', { format: 'ruff format --check', lint: 'ruff check', tests: 'pytest', types: 'mypy .' }],
+];
+
+const NODE_EXAMPLES = { format: 'prettier --check .', lint: 'eslint .', tests: 'node --test', types: 'tsc --noEmit' };
+
+function examplesFor(root, kinds) {
+  const own = EXAMPLES.find(([file]) => existsSync(path.join(root, file)))?.[1] ?? NODE_EXAMPLES;
+  return kinds.map((kind) => `"${own[kind] ?? NODE_EXAMPLES[kind]}"`).join(', ');
+}
+
 function gatesCover(root) {
   if (!configOf(root)) {
     return result('skip', 'no board config');
@@ -91,9 +104,10 @@ function gatesCover(root) {
   const programs = gateLeaves(root);
   const wanted = Object.keys(GATES).filter((kind) => kind !== 'types' || typed(root));
   const missing = wanted.filter((kind) => !programs.some((program) => GATES[kind].test(program)));
+  const sample = examplesFor(root, missing);
   return missing.length > 0
-    ? result('fail', `swarm.checks does not cover: ${missing.join(', ')}`, {
-        prompt: `Choose the gates of this repo: add commands to swarm.checks in docs/agents/board.json so they cover ${missing.join(', ')}. Use the scripts in package.json where they exist.`,
+    ? result('fail', `swarm.checks does not cover: ${missing.join(', ')} (for example ${sample})`, {
+        prompt: `Choose the gates of this repo: add commands to swarm.checks in docs/agents/board.json so they cover ${missing.join(', ')}, for example ${sample}. Use the scripts or tools the repo already has.`,
       })
     : result('pass', `swarm.checks covers ${wanted.join(', ')}`);
 }

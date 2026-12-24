@@ -140,10 +140,10 @@ void test('ui-check: warn naming the missing placeholders, and it does not block
   assert.equal(health.blocking, 0, JSON.stringify(health));
 });
 
-void test('ui-check: warn when the repo has no swarm.shot at all', (t) => {
+void test('ui-check: skipped when the repo has no swarm.shot at all', (t) => {
   const root = repo(t, { files: { [BOARD]: json({ swarm: {} }) } });
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const found = uiRow(root);
-  assert.equal(found.status, 'warn', JSON.stringify(found));
+  assert.equal(found.status, 'skip', JSON.stringify(found));
   assert.equal(found.blocking, false);
 });

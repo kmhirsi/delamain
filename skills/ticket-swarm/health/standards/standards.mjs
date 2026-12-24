@@ -24,7 +24,11 @@ function gitHooks(root, { exec }) {
     : [];
   return hooks.length > 0
     ? result('pass', hooks.map((e) => e.name).join(', '))
-    : result('warn', 'no git hook is installed', hooksFix(root));
+    : result(
+        'warn',
+        'no git hook is installed: put a pre-commit hook in a committed folder such as .githooks, then run "git config core.hooksPath .githooks" in each clone',
+        hooksFix(root),
+      );
 }
 
 export const standardsChecks = [

@@ -116,6 +116,18 @@ void test('parseGitHubRemote parses HTTPS and SSH GitHub URLs and rejects non-Gi
   assert.equal(parseGitHubRemote(''), null);
 });
 
+const fail = () => {
+  throw new Error('setup ran');
+};
+
+void test('setup --help prints its options and sets nothing up', async (t) => {
+  const root = makeTempDir(t);
+  const lines = [];
+  await runSetup(['--help', '--root', root], { log: (line) => lines.push(line), exec: fail, runInit: fail });
+  assert.match(lines.join('\n'), /--skip-board/u);
+  assert.equal(existsSync(path.join(root, 'CLAUDE.md')), false);
+});
+
 void test('delamain --help lists setup command', () => {
   const cliPath = path.join(PKG_ROOT, 'bin', 'cli.mjs');
   const res = spawnSync(process.execPath, [cliPath, '--help'], { encoding: 'utf8' });

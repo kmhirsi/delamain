@@ -67,22 +67,22 @@ test('uiCheckRow: warn that names the missing placeholders when some are absent'
   assert.equal(row.fix?.open, 'docs/agents/board.json', JSON.stringify(row));
 });
 
-test('uiCheckRow: warn with all six named when there is no swarm.shot', (t) => {
+test('uiCheckRow: skipped with all six named when there is no swarm.shot', (t) => {
   const root = repo({ swarm: {} });
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const row = uiCheckRow(root);
-  assert.equal(row.status, 'warn', JSON.stringify(row));
+  assert.equal(row.status, 'skip', JSON.stringify(row));
   for (const name of ALL) {
     assert.ok(row.detail.includes(name), `detail names ${name}: ${row.detail}`);
   }
   assert.equal(row.fix?.open, 'docs/agents/board.json', JSON.stringify(row));
 });
 
-test('uiCheckRow: warn with all six named when there is no board.json', (t) => {
+test('uiCheckRow: skipped with all six named when there is no board.json', (t) => {
   const root = repo(null);
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const row = uiCheckRow(root);
-  assert.equal(row.status, 'warn', JSON.stringify(row));
+  assert.equal(row.status, 'skip', JSON.stringify(row));
   for (const name of ALL) {
     assert.ok(row.detail.includes(name), `detail names ${name}: ${row.detail}`);
   }
