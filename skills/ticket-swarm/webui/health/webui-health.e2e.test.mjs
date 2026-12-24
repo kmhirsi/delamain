@@ -32,7 +32,7 @@ const HEALTH = {
     check('all-good', 'pass'),
     check('no-remedy', 'warn'),
   ],
-  score: 38,
+  done: 38,
   blocking: 1,
 };
 
@@ -143,9 +143,9 @@ void test('toArgv refuses a health fix of an unknown id with an ActionError', ()
   }
 });
 
-void test('the page gets the score and the exact fix of each check', { timeout: 30e3 }, async (t) => {
+void test('the page gets the count and the exact fix of each check', { timeout: 30e3 }, async (t) => {
   const { model } = await healthServer(t);
-  assert.equal(model.health.score, HEALTH.score);
+  assert.equal(model.health.done, HEALTH.done);
   assert.equal(model.health.blocking, 1);
   assert.deepEqual(
     model.health.checks.map((c) => c.fix),
@@ -221,7 +221,7 @@ void test('health-fix refuses a request of another origin', { timeout: 30e3 }, a
 function diskHealth(root, gb) {
   const statfs = () => ({ bsize: 4096, bavail: Math.round((gb * 1024 ** 3) / 4096) });
   const result = runChecks({ root, exec: () => '', statfs });
-  return { ...result, checks: [], score: 100, blocking: 0 };
+  return { ...result, checks: [], done: 0, total: 0, left: 0, blocking: 0 };
 }
 
 const start = (extra) => ({ action: 'start', parent: 315, model: 'opus', ...extra });

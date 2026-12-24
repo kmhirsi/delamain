@@ -11,7 +11,7 @@ import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
-const ROWS = ['claude-md', 'map-doc', 'glossary', 'adr', 'other-docs', 'coding-standards-doc'];
+const ROWS = ['claude-md', 'map-doc', 'glossary', 'adr', 'coding-standards-doc'];
 
 const HOSTILE = [
   '<script>window.pwned = 1;</script>',
@@ -54,7 +54,7 @@ function repo(t) {
   }
   const data = path.join(root, 'webui-data.json');
   const recorded = JSON.parse(readFileSync(data, 'utf8'));
-  recorded.health = runChecks({ root, only: ['context', 'coding-standards-doc'], provider: 'claude' });
+  recorded.health = runChecks({ root, only: ['context', 'views', 'coding-standards-doc'], provider: 'claude' });
   writeFileSync(data, JSON.stringify(recorded));
   return root;
 }

@@ -288,6 +288,17 @@ async function healthReview({ root, saved, changed }, { req, res }) {
   }
 }
 
+async function healthAgain({ saved, changed }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    await saved();
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 const RUN_CHECKS = new Set(['model-check']);
 
 async function healthRun({ runHealth, changed }, { req, res }) {
@@ -431,6 +442,10 @@ export function pageRoutes(options) {
     }
     if (req.method === 'POST' && url.pathname === '/health-review') {
       void healthReview({ root, saved, changed }, { req, res });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-again') {
+      void healthAgain({ saved, changed }, { req, res });
       return true;
     }
     if (req.method === 'POST' && url.pathname === '/health-run') {

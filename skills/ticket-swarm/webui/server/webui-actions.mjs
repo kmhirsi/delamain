@@ -196,8 +196,8 @@ const ACTIONS = {
   },
 };
 
-function healthFix(id, health, cfg) {
-  const check = health?.checks.find((c) => c.id === id);
+function healthFix({ id, provider }, health, cfg) {
+  const check = health?.checks.find((c) => c.id === id && (!provider || c.provider === provider));
   if (!check) {
     throw new ActionError('No such health check.');
   }
@@ -209,8 +209,7 @@ function healthFix(id, health, cfg) {
     return ['shell', command];
   }
   if (skill) {
-    const provider = getProvider(cfg);
-    return [provider.id, ...skillArgs(skill)];
+    return [getProvider(cfg).id, ...skillArgs(skill)];
   }
   throw new ActionError('This check has no fix to run.');
 }
@@ -218,7 +217,7 @@ function healthFix(id, health, cfg) {
 export function toArgv(req, run, cfg) {
   const { key, action, args } = req ?? {};
   if (action === 'health-fix') {
-    return healthFix(req.id, run, cfg);
+    return healthFix(req, run, cfg);
   }
   const noRun = key === null && (action === 'gc' || action === 'testSlots' || action === 'flaky');
   if (!noRun && (typeof key !== 'string' || !/^\w[\w-]*$/u.test(key))) {

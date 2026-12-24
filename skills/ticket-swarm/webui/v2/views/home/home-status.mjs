@@ -65,7 +65,7 @@ const LINES = {
     if (!mark) {
       return { line: sourcePending('health', model) ? 'Checking…' : 'Not checked', tone: 'grey' };
     }
-    return { line: `${mark.score} · ${mark.text}`, tone: mark.tone };
+    return { line: `${mark.count} set up · ${mark.text}`, tone: mark.tone };
   },
   insights: (model) => ({ line: `${money(model.status?.spendToday)} today`, tone: 'grey' }),
 };

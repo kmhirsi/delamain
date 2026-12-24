@@ -27,7 +27,7 @@ export function healthContext({ health, branch, warnings = [] }) {
               blocking === 0
                 ? 'The repo is ready for agents.'
                 : `The repo is not ready for agents: ${plural(blocking, 'blocking check fails', 'blocking checks fail')}.`,
-              `Score: ${health.score}. ${plural(checks.length, 'check', 'checks')}, ${failing.length} fail, ${warning.length} warn.`,
+              `${health.done ?? 0} of ${health.total ?? 0} set up. ${plural(checks.length, 'check', 'checks')}, ${failing.length} fail, ${warning.length} warn.`,
               branch ? `The checks are of the branch ${branch}.` : null,
             ].filter(Boolean)
           : ['The checks have no result yet.'],
