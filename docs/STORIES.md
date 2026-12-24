@@ -135,24 +135,23 @@ The owner edits the stages of the pipeline and saves the file.
 
 The owner reads the spend and the results of the runs.
 
-1. The owner opens the Insights view. `skills/ticket-swarm/webui/v2/views/insights/insights.mjs` Frame: the tiles and the charts.
+1. The owner opens the Insights view, picks a tab, and opens one agent, one feature or one day. `skills/ticket-swarm/webui/v2/views/insights/insights.mjs` Frame: the tiles, the charts and the tables.
 2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 3. The server sums the spend and the rounds. `skills/ticket-swarm/webui/insights/webui-insights.mjs`
 
 ### Learn from the runs with the retro
 
-The owner runs the retro and reads its lessons.
+The owner runs the retro from a Delamain chat and reads its lessons.
 
-1. The owner runs the retro. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the Retro card with its lessons.
-2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
-3. The lesson routes start the retro. `skills/ticket-swarm/webui/insights/webui-lesson-routes.mjs`
-4. A headless agent reads the rounds and returns lessons. `skills/ticket-swarm/webui/insights/webui-retro.mjs`
+1. The owner presses Run the retro on the Lessons tab: a new Delamain chat opens with the prompt drafted, and the owner presses Enter. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the Retro card with its lessons.
+2. The chat runs `delamain retro` with the range of the view. `skills/ticket-swarm/webui/insights/retro-cli.mjs`
+3. A headless agent reads the rounds and returns lessons. `skills/ticket-swarm/webui/insights/webui-retro.mjs`
 
 ### Apply a lesson of the retro
 
 The owner applies a lesson, and its note goes into the file it names.
 
-1. The owner presses Apply on a lesson, reads the change and presses it again. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the change of the lesson.
+1. The owner presses Keep on a lesson, reads the change and presses Write it. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the change of the lesson.
 2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 3. The lesson routes apply the lesson. `skills/ticket-swarm/webui/insights/webui-lesson-routes.mjs`
 4. The note is written into its file. `skills/ticket-swarm/webui/insights/webui-lesson-apply.mjs`
