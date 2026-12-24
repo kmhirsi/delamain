@@ -19,6 +19,9 @@ function crumbs(trail, hrefOf) {
 const tierOf = (run) => (run.model ? `${tierName(run.model)}${run.effort ? ` · ${run.effort}` : ''}` : '—');
 
 function ticketCell(run) {
+  if (run.ticket == null) {
+    return run.n ? featureCell(run.n, 'the whole feature', `#feature/${run.n}`, 'l') : h('td', { class: 'l' }, '—');
+  }
   const href = run.n ? `#feature/${run.n}?sel=${run.ticket}` : null;
   return featureCell(run.ticket, run.n && run.n !== run.ticket ? `in #${run.n}` : '', href, 'l');
 }
@@ -148,7 +151,8 @@ function ticketsCard(d, { model, go, page, redraw }) {
         })
       : null;
   const head = headRow([['Ticket'], ['Rounds', 'l'], ['Tier that passed'], ['Runs'], ['Spend', 'l spend']]);
-  return card({ id: 'tickets', title: 'Tickets', flush: true }, [
+  const extra = h('p', {}, 'costliest first · a row opens the ticket');
+  return card({ id: 'tickets', title: 'Tickets', flush: true, extra }, [
     list.length > 0
       ? h('table', { class: 'grid tickets' }, head, h('tbody', {}, ...rows))
       : emptyText('No ticket ran.'),
@@ -283,25 +287,28 @@ function dayPage(d, { data, model, hrefOf, go, page, redraw }) {
   ]);
   const max = d.features[0]?.costUsd || 1;
   const byFeature = card({ id: 'day-features', title: 'By feature', flush: true }, [
-    h(
-      'table',
-      { class: 'mini' },
-      h(
-        'tbody',
-        {},
-        ...d.features
-          .slice(0, 6)
-          .map((f) =>
-            h(
-              'tr',
-              {},
-              featureCell(f.n, titleOf(model, f.n), hrefOf(`feature/${f.n}`)),
-              h('td', { class: 'l' }, bar(f.costUsd / max, 'swarm', 80)),
-              h('td', {}, usd(f.costUsd)),
-            ),
+    d.features.length === 0 ? emptyText('No feature ran this day.') : null,
+    d.features.length === 0
+      ? null
+      : h(
+          'table',
+          { class: 'brief' },
+          h(
+            'tbody',
+            {},
+            ...d.features
+              .slice(0, 6)
+              .map((f) =>
+                h(
+                  'tr',
+                  {},
+                  featureCell(f.n, titleOf(model, f.n), hrefOf(`feature/${f.n}`)),
+                  h('td', { class: 'l' }, bar(f.costUsd / max, 'swarm', 80)),
+                  h('td', {}, usd(f.costUsd)),
+                ),
+              ),
           ),
-      ),
-    ),
+        ),
   ]);
   const roles = d.byRole.slice(0, 6).map((r) => ({
     id: r.role,
@@ -315,7 +322,7 @@ function dayPage(d, { data, model, hrefOf, go, page, redraw }) {
     names: [['At'], ['Agent', 'l'], ['Ticket', 'l'], ['Tier'], ['Time'], ['Cost']],
     cells: (r) => [
       h('td', {}, clockOf(r.t)),
-      h('td', { class: 'who' }, roleOrb(r.role, null), roleName(r.role)),
+      h('td', { class: 'who l' }, roleOrb(r.role, null), roleName(r.role)),
       ticketCell(r),
       h('td', {}, tierOf(r)),
       h('td', {}, minutes(r.ms)),
