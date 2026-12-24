@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { execFile as defaultExec, runChecks as defaultRunChecks } from '../skills/ticket-swarm/health/index.mjs';
+import { MAP_PLACEHOLDER } from '../skills/ticket-swarm/health/context/views.mjs';
 import { init as defaultInitBoard } from '../skills/update-gh-board/board.mjs';
 import { PROJECT_GUIDE, parseTarget, runInit as defaultRunInit, syncMcpConfig } from './init.mjs';
 import { offerAgent as defaultOfferAgent } from './setup-agent.mjs';
@@ -71,7 +72,7 @@ function buildMapMd(root) {
   const featureSection =
     features.length > 0
       ? `\n## Features\n\n${features.map((f) => `- \`${f}\``).join('\n')}\n`
-      : '\n## Features\n\nAdd key modules and feature folders here as the codebase grows.\n';
+      : `\n## Features\n\n${MAP_PLACEHOLDER}\n`;
 
   return `# Repository Map\n\nHigh-level map of where code, docs, and configuration live in this repository.\n${featureSection}\n## Agent Docs\n\n- \`docs/agents/issue-tracker.md\` — issue tracker conventions\n- \`docs/agents/triage-labels.md\` — triage label mapping\n- \`docs/agents/domain.md\` — domain doc conventions\n- \`docs/agents/board.json\` — GitHub Projects board & swarm config\n`;
 }
