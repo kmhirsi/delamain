@@ -18,12 +18,19 @@ const SHOW = {
   roundsToPass: (n) => Number(n).toFixed(1),
 };
 
-const compact = (n) => new Intl.NumberFormat('en', { notation: 'compact' }).format(n ?? 0);
+const TABS = {
+  overview: 'the overview',
+  spend: 'the spend',
+  rounds: 'the rounds',
+  agents: 'the agents',
+  features: 'the features',
+  lessons: 'the lessons of the retro',
+};
 
-export function insightsContext({ range, scope, data, error, tables }) {
+export function insightsContext({ range, scope, data, error, tab = 'overview', split = 'provider' }) {
   const tiles = data?.tiles ?? [];
-  const providers = data?.providers ?? [];
   const head = `${range} for ${scope === 'all' ? 'all repos' : 'this repo'}`;
+  const parts = data?.split;
   return {
     title: 'Insights',
     items: [
@@ -32,9 +39,7 @@ export function insightsContext({ range, scope, data, error, tables }) {
         icon: 'clock',
         label: 'The time range and scope',
         detail: head,
-        lines: [`The owner looks at the numbers of ${head}.`, tables ? 'The charts show as tables.' : null].filter(
-          Boolean,
-        ),
+        lines: [`The owner looks at ${TABS[tab] ?? tab}, for ${head}.`, `The spend per day is split by ${split}.`],
       },
       {
         id: 'tiles',
@@ -46,11 +51,16 @@ export function insightsContext({ range, scope, data, error, tables }) {
           : tiles.map((t) => `${NAMES[t.id] ?? t.id}: ${(SHOW[t.id] ?? String)(t.value)}.`),
       },
       {
-        id: 'providers',
+        id: 'split',
         icon: 'provider',
-        label: 'Spend by provider',
-        detail: providers.length > 0 ? `${providers.length} providers` : 'None',
-        lines: providers.map((p) => `Provider ${p.provider}: ${money(p.costUsd)}, ${compact(p.tokens)} tokens.`),
+        label: 'Swarm and Web UI spend',
+        detail: parts ? `${money(parts.swarm)} swarms` : 'Not read',
+        lines: parts
+          ? [
+              `Swarms cost ${money(parts.swarm)} and the Web UI ${money(parts.webui)}.`,
+              `Failed rounds took ${percent(parts.wastedShare)} of the swarm spend.`,
+            ]
+          : [],
       },
     ],
   };
