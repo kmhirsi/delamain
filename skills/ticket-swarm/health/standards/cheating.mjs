@@ -71,7 +71,7 @@ function gateLeaves(root) {
   return checks.flatMap((command) => leaves(command, scripts));
 }
 
-export const GATE_PATTERNS = {
+export const GATE_RULES = {
   format:
     /\b(?:prettier\b.*\s(?:--check|-c|--list-different|-l)\b|oxfmt\b.*--check|biome\s+(?:check|ci|format)\b|dprint\s+check|ruff\s+format\b.*--(?:check|diff)|black\b.*--check|cargo\s+fmt\b.*--check|gofmt\b|gofumpt\b|golangci-lint\s+fmt\b.*--diff|clang-format\b.*--dry-run|buf\s+format\b.*--exit-code|dotnet\s+format\b)/u,
   lint: /(?:^|[\s/])(?:oxlint|eslint|xo|clang-tidy)(?=\s|$)|(?:^|[\s/])golangci-lint\s+run\b|\bbiome\s+(?:lint|check|ci)\b|\bruff\s+check\b|\bcargo\s+clippy\b|\bbuf\s+lint\b/u,
@@ -112,8 +112,8 @@ function gatesCover(root) {
     return result('skip', 'no board config');
   }
   const programs = gateLeaves(root);
-  const wanted = Object.keys(GATE_PATTERNS).filter((kind) => kind !== 'types' || typed(root));
-  const missing = wanted.filter((kind) => !programs.some((program) => GATE_PATTERNS[kind].test(program)));
+  const wanted = Object.keys(GATE_RULES).filter((kind) => kind !== 'types' || typed(root));
+  const missing = wanted.filter((kind) => !programs.some((program) => GATE_RULES[kind].test(program)));
   const sample = gateExamples(root, missing)
     .map((command) => JSON.stringify(command))
     .join(', ');
