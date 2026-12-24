@@ -10,33 +10,16 @@ export const total = (xs) => xs.reduce((a, b) => a + b, 0);
 export const marked = (tag, { tip, ...props }, ...kids) =>
   h(tag, { ...props, 'data-tip': tip, tabindex: '0', 'aria-label': tip }, ...kids);
 
-function cellsOf(row) {
-  return row.map((cell, i) => h(i === 0 ? 'th' : 'td', { scope: i === 0 ? 'row' : null }, String(cell)));
-}
-
-export function table(head, rows) {
-  const names = head.map((name) => h('th', { scope: 'col' }, name));
-  const lines = rows.map((row) => h('tr', {}, ...cellsOf(row)));
-  return h('table', { class: 'viz-table' }, h('thead', {}, h('tr', {}, ...names)), h('tbody', {}, ...lines));
-}
-
-export function card({ id, title, extra = null }, body) {
+export function card({ id, title, extra = [], flush = false }, body) {
   return h(
     'section',
     { class: 'card', 'data-block': id, 'aria-label': title },
-    h('header', {}, h('h2', {}, title), extra),
-    h('div', { class: 'viz-body' }, ...body),
+    h('header', {}, h('h2', {}, title), ...[extra].flat()),
+    h('div', { class: flush ? 'viz-body flush' : 'viz-body' }, ...body),
   );
 }
 
 export const emptyText = (text) => h('p', { class: 'empty', 'data-size': 'line' }, text);
-
-export function blockOf({ empty, chart, head, rows, ...top }, tables) {
-  if (empty) {
-    return card({ ...top, extra: null }, [emptyText('No data in this range.')]);
-  }
-  return tables ? card({ ...top, extra: null }, [table(head, rows())]) : card(top, chart());
-}
 
 function place(tip, mark) {
   const box = mark.getBoundingClientRect();
