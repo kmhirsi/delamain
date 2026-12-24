@@ -103,8 +103,8 @@ const GROUPS = {
 };
 
 const COLUMNS = [
-  ['gates', 'swarm'],
-  ['tracker', 'context', 'custom'],
+  ['gates', 'context', 'custom'],
+  ['swarm', 'tracker'],
 ];
 
 const ROW_ICONS = {
@@ -578,7 +578,7 @@ function harnesses(health, model) {
     ),
     h(
       'section',
-      { class: 'cd tabs', 'data-group': 'harness' },
+      { class: 'cd', 'data-group': 'harness' },
       h('div', { class: 'tabbar', role: 'tablist' }, ...tabs),
       pane(shown, harnessRows(health.checks, shown.id)),
     ),
