@@ -6,7 +6,6 @@ import { runChecks } from '../index.mjs';
 import { summarize } from '../registry.mjs';
 import { modelCheck } from '../runtime/model-check.mjs';
 import { recordQuality } from '../quality/quality-history.mjs';
-import { searchReachable } from '../context/search-reachable.mjs';
 import { checkoutOf } from '../architecture/checkout.mjs';
 import { execAll, result } from './shared.mjs';
 
@@ -67,7 +66,6 @@ function gateCheck(root, { exec, now, ciState }) {
 
 export function scheduleChecks({ root, exec = execAll, now = Date.now, ciState }) {
   const gates = gateCheck(root, { exec, now, ciState });
-  const search = searchReachable(root, exec);
   const models = modelCheck(root);
   let fast = [];
   let warnings = [];
@@ -79,17 +77,14 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, ciState }
       ({ checks: fast, warnings } = runChecks({ root, exec, now }));
     }
     gates.tick(again);
-    search.tick();
     models.tick();
   };
-  const run = (provider, check = 'search-reachable') => {
+  const run = (provider, check) => {
     if (check === 'model-check') {
       void models.run(provider);
-    } else if (check === 'search-reachable') {
-      search.run(provider);
     }
   };
-  const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...search.checks(), ...models.checks()] : []);
+  const all = () => (fast.length > 0 ? [...fast, ...gates.checks(), ...models.checks()] : []);
   const outcome = () => ({ ...summarize(all()), warnings });
   return { tick, run, result: outcome };
 }

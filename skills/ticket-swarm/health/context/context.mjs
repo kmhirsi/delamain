@@ -168,5 +168,5 @@ export const contextChecks = [
   check('glossary', 'Glossary', glossary),
   check('adr', 'Architecture decision records', adrs),
   check('other-docs', 'Other docs', otherDocs),
-  { ...check('mcp-config', 'MCP config', mcpConfig), group: 'search' },
+  check('mcp-config', 'MCP config', mcpConfig),
 ];

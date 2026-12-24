@@ -255,7 +255,7 @@ test('the checks of the run settings', () => {
     tools: ['Read'],
     allow: ['Bash(npm test:*)'],
     deny: ['WebFetch'],
-    mcp: ['cocoindex-code'],
+    mcp: ['notes'],
     staticPrompt: true,
   };
   assert.deepEqual(Object.keys(good).toSorted(), Object.keys(SETTINGS).toSorted());

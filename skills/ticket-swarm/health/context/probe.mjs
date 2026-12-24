@@ -40,14 +40,14 @@ export function skillText(root, skill) {
   return '';
 }
 
-export function probeArgs({ provider, root, model, schema, mcp, allow = [], cfg }) {
+function probeArgs({ provider, root, model, schema, cfg }) {
   if (provider.prepareRun) {
     return {
       args: provider.workerArgs({ root, role: READ_ONLY_ROLE, agent: null, model, schema, cfg }),
       input: stdinLine,
     };
   }
-  const settings = JSON.stringify({ permissions: { allow, deny: DENIED } });
+  const settings = JSON.stringify({ permissions: { allow: [], deny: DENIED } });
   return {
     args: provider.workerArgs({
       root,
@@ -57,7 +57,7 @@ export function probeArgs({ provider, root, model, schema, mcp, allow = [], cfg 
       settings,
       tools: READ_TOOLS,
       agents: '',
-      mcpConfig: mcp ?? '',
+      mcpConfig: '',
       cfg,
     }),
     input: (text) => text,
@@ -123,10 +123,10 @@ export async function cheapRun({ kind, id, hash, ...options }) {
 }
 
 async function runOnce(options) {
-  const { root, provider, prompt, skill, mcp, schema, allow, judge, cfg = configOf(root), exec = sh } = options;
+  const { root, provider, prompt, skill, schema, judge, cfg = configOf(root), exec = sh } = options;
   const adapter = adapterOf(provider, cfg);
   const model = options.model ?? cheapestModel(adapter);
-  const { args, input } = probeArgs({ provider: adapter, root, model, schema, mcp, allow, cfg });
+  const { args, input } = probeArgs({ provider: adapter, root, model, schema, cfg });
   const text = [skillText(root, skill), prompt].filter(Boolean).join('\n\n');
   const bin = adapter.findBin(cfg);
   const r = await exec(bin, args, {

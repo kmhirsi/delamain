@@ -64,8 +64,7 @@ Setup options:
   --root <dir>                 Target repo root (default: current directory)
   --link                       Use symlinks/junctions instead of copying skills/agents
   --project <number>           Link an existing GitHub Project board number
-  --skip-board                 Skip GitHub Project board creation/linking
-  --no-search                  Skip cocoindex-code (.mcp.json & ccc index) setup`);
+  --skip-board                 Skip GitHub Project board creation/linking`);
 }
 
 function runHealth(argv) {

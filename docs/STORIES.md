@@ -207,7 +207,7 @@ The `delamain` commands of the Command line part.
 
 ### Set up a repo
 
-The owner bootstraps Delamain in a repo: skills, agents, labels, board, docs and search.
+The owner bootstraps Delamain in a repo: skills, agents, labels, board and docs.
 
 1. The owner runs delamain setup. `bin/cli.mjs` Frame: the help text, or the progress of the setup.
 2. Setup copies or links the skills and agents, and makes the labels, the board and the docs. `bin/setup.mjs`
@@ -308,7 +308,7 @@ The commands that install Delamain into a repo.
 The owner installs the skills and agents for Claude Code or Antigravity.
 
 1. The owner runs delamain init. `bin/init.mjs` Frame: the list of the skills and agents that were copied or linked.
-2. Init finds the Claude Code command to register the search server. `skills/ticket-swarm/runner/interface-commands.mjs`
+2. Init finds the Claude Code command and says whether it is there. `skills/ticket-swarm/runner/interface-commands.mjs`
 
 ### Bootstrap a repo
 

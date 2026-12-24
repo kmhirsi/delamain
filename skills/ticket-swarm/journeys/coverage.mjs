@@ -221,7 +221,7 @@ export const COVERAGE = [
       shown('Spend per day, by Provider or by model', 'insights/stack'),
       shown('Round that passed', 'insights/stack'),
       shown('Why rounds fail; planned tier against the tier that passed', 'insights/why'),
-      shown('Tokens per agent run; code search against grep', 'insights/why'),
+      shown('Tokens per agent run', 'insights/why'),
       shown('Retro card', 'insights/retro'),
       shown('Table view', 'insights/table'),
       gap('The lessons of a retro, and Apply', AGENT),

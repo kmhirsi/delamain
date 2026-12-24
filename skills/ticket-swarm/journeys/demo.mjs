@@ -543,7 +543,7 @@ function usageOf(board) {
         durationMs: a.ms,
         limitWaitMs: 0,
         compactions: 0,
-        tools: a.role === 'tester' ? { Grep: 2 } : { 'mcp__cocoindex-code__search': 3, Grep: 1 },
+        tools: a.role === 'tester' ? { Grep: 2 } : { Read: 3, Grep: 1 },
         provider: 'claude',
       })),
     ),
