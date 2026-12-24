@@ -11,7 +11,7 @@ export function gatesOf(root, { fix = false, only = null } = {}) {
   const pick = (prefix) =>
     Object.keys(scripts)
       .filter((s) => s.startsWith(prefix) && (!only || only.includes(s.slice(prefix.length))))
-      .map((name) => ({ name, command: `npm run --silent ${name}` }));
+      .map((name) => ({ name, command: `npm run --silent ${name}`, bin: 'npm', args: ['run', '--silent', name] }));
   const checks = pick('check:');
   if (checks.length > 0) {
     return { fixes: fix ? pick('fix:') : [], checks };
@@ -20,15 +20,17 @@ export function gatesOf(root, { fix = false, only = null } = {}) {
   const listed = [board?.swarm?.checks ?? []].flat().filter((c) => typeof c === 'string');
   return {
     fixes: [],
-    checks: listed.filter((command) => !only || only.includes(command)).map((command) => ({ name: command, command })),
+    checks: listed
+      .filter((command) => !only || only.includes(command))
+      .map((command) => ({ name: command, command, bin: command, args: [] })),
   };
 }
 
-function run(root, { name, command }) {
+function run(root, { name, bin, args }) {
   const t = Date.now();
   return new Promise((resolve) => {
     let out = '';
-    const p = spawn(command, { cwd: root, shell: true, env: process.env, windowsHide: true });
+    const p = spawn(bin, args, { cwd: root, shell: true, env: process.env, windowsHide: true });
     p.stdout.on('data', (d) => {
       out += d;
     });
