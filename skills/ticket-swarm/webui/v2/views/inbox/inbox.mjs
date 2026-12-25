@@ -6,6 +6,7 @@ import { demoBadge, demoHref } from '../execution/proof.mjs';
 import { eventTime } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { publishReview, reviewStamp } from './publish-review.mjs';
 import { inboxContext } from './inbox-context.mjs';
 import { markRead, onRead, storedReadAt, trayNotices } from './notices.mjs';
 
@@ -20,6 +21,7 @@ export const KINDS = {
   flaky: { word: 'Flaky tests', icon: 'need', tone: 'amber' },
   orch: { word: 'Orchestrator crashed', icon: 'died', tone: 'red' },
   human: { word: 'Your turn', icon: 'need', tone: 'amber' },
+  publish: { word: 'Ready to publish', icon: 'pr', tone: 'purple' },
 };
 const MINUTE = 60e3;
 const PENDING_MS = 10e3;
@@ -151,6 +153,9 @@ function buttons(item, found) {
 }
 
 function detail(item, model) {
+  if (item.kind === 'publish') {
+    return publishReview(item.parent, state.nav);
+  }
   const kind = KINDS[item.kind];
   const found = item.ticket ? ticketOf(item, model) : null;
   const age = ageOf(item);
@@ -278,12 +283,13 @@ export function render(el, model, nav) {
   const list = trayNotices(model, { readAt: storedReadAt() });
   const minute = Math.floor(Date.now() / MINUTE);
   const reading = pendingNote(['stale'], model);
+  const review = item?.kind === 'publish' ? reviewStamp(item.parent) : null;
   const seen = JSON.stringify([
     items,
     item?.id,
     [...state.pending],
     model.answeredAt,
-    minute,
+    review ?? minute,
     found,
     model.hive,
     !reading,

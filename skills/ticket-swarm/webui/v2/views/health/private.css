@@ -191,6 +191,39 @@
   color: var(--muted);
 }
 
+.inbox-detail.pv {
+  max-width: none;
+  overflow: auto;
+}
+
+.pv-added {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.pv-removed {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.pv-body {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.pv-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.pv-acts {
+  display: flex;
+  gap: var(--space-2);
+}
+
 .pv-foot {
   display: flex;
   flex-wrap: wrap;
