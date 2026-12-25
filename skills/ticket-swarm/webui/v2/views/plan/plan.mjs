@@ -922,10 +922,11 @@ function tabFrom() {
 }
 
 function tabTo(part) {
-  if (!state.key || !TABS.has(part)) {
+  const { hash } = globalThis.location ?? {};
+  if (!state.key || !TABS.has(part) || !hash) {
     return;
   }
-  const [path, search = ''] = location.hash.split('?', 2);
+  const [path, search = ''] = hash.split('?', 2);
   const now = new URLSearchParams(search);
   if (now.get('tab') !== part || now.has('auto') !== !state.part) {
     history.replaceState(null, '', `${path}?tab=${part}${state.part ? '' : '&auto=on'}`);

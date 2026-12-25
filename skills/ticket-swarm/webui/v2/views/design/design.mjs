@@ -2258,8 +2258,9 @@ export async function render(el, _model, nav) {
   turns += 1;
   const mine = turns;
   const redraw = nav?.redraw ?? (() => void render(el, null, nav));
-  const key = seatKey(seatOf());
-  const here = () => seatOf().view === 'design' && seatKey(seatOf()) === key;
+  const began = seatOf();
+  const key = seatKey(began);
+  const here = () => seatOf().view === began.view && seatKey(seatOf()) === key;
   sit(key);
   if (view.root && view.root.parentNode !== el) {
     el.replaceChildren(view.root);
