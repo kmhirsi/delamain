@@ -5,7 +5,20 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const STORIES = ['home', 'grill', 'idea-to-merge', 'steer', 'orbit', 'insights', 'health', 'codebase', 'ui'];
+export const STORIES = [
+  'home',
+  'grill',
+  'idea-to-merge',
+  'steer',
+  'orbit',
+  'insights',
+  'health',
+  'codebase',
+  'ui',
+  'draft-map',
+  'draft-ux',
+  'draft-ui',
+];
 
 const HOLD = 1.6;
 

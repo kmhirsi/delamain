@@ -111,6 +111,15 @@ That is [AstroPaper](https://github.com/satnaing/astro-paper), a repo we had no 
 
 </details>
 
+<details>
+<summary><b>Drafts</b>: ask the chat of a view for a change, see it on the view, then accept and commit</summary>
+
+![Change the map of the code by asking](docs/reels/draft-map.webp)
+
+Nothing is written until you accept. The same works on the [UX view](docs/reels/draft-ux.webp) and the [UI view](docs/reels/draft-ui.webp).
+
+</details>
+
 ## Install
 
 You need Node.js 22 or later, Git, the [GitHub CLI](https://cli.github.com) with the `project` scope (`gh auth refresh -s project`), and the `claude` CLI, signed in. Your repo can be in any language and needs no `package.json`.
