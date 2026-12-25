@@ -205,6 +205,21 @@ test('the ready scene has the branch of the feature, with what it changes', () =
   }
 });
 
+test('the ticket in review has a branch with what it changes, in the scenes that read it', () => {
+  const home = mkdtempSync(path.join(tmpdir(), 'journeys-test-'));
+  try {
+    const root = writeRepo(home);
+    const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+    for (const name of ['review', 'tour']) {
+      writeScene(root, name);
+      assert.equal(git('diff', '--name-only', `parent/${FEATURE}...ticket/14`), 'notes/src/settings.js', name);
+      assert.equal(git('rev-parse', `parent/${FEATURE}`), git('rev-parse', 'main'), name);
+    }
+  } finally {
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+});
+
 test('writeScene points the app at a worktree of each ticket at work, and drops the pointers after', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'journeys-test-'));
   try {
@@ -419,4 +434,21 @@ const coverageEntry = (url) => ({
 test('the code a walk reached skips a script whose URL is a file path, such as the probe', () => {
   const code = codeOf([coverageEntry('/home/runner/work/probe.js'), coverageEntry('http://127.0.0.1:1/v2/app.mjs')]);
   assert.deepEqual(Object.keys(code), ['v2/app.mjs']);
+});
+
+test('the Remote control story sets it up at the PC and is a tour of the phone, on the stand-in of Tailscale', async () => {
+  const { default: story } = await import('./stories/remote.mjs');
+  assert.deepEqual(Object.keys(story.remote), ['web-pc', 'web-mobile']);
+  const on = (target) =>
+    story.steps
+      .map((step) => stepFor(step, target))
+      .filter((step) => !step.none)
+      .map((step) => step.id);
+  const only = (one, other) => on(one).filter((id) => !on(other).includes(id));
+  assert.deepEqual(only('web-pc', 'web-mobile'), ['setup', 'sign-in', 'https', 'phone-app', 'on', 'code', 'connected']);
+  assert.ok(
+    ['transcript', 'changed-file', 'agent-file', 'sheet', 'repos', 'switch', 'off-yes'].every((id) =>
+      only('web-mobile', 'web-pc').includes(id),
+    ),
+  );
 });

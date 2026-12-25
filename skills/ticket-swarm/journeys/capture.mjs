@@ -11,6 +11,7 @@ import { divergenceOf, divergenceWords } from './diverge.mjs';
 import { reportOf } from './interactions.mjs';
 import { CATEGORIES, absentOf, mapOf, sourcesOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
+import { startRemotePair } from '../fixtures/remote-pair.mjs';
 import { launcherIn } from './stand-in-agent/launcher.mjs';
 import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
@@ -69,6 +70,8 @@ function stopTree(child) {
   }
 }
 
+const agentBin = () => launcherIn(path.join(tmpdir(), 'delamain-journeys-agent'));
+
 function startWebui(root) {
   const child = spawn(
     process.execPath,
@@ -76,7 +79,7 @@ function startWebui(root) {
     {
       stdio: ['ignore', 'pipe', 'inherit'],
       windowsHide: true,
-      env: { ...process.env, CLAUDE_BIN: launcherIn(path.join(tmpdir(), 'delamain-journeys-agent')) },
+      env: { ...process.env, CLAUDE_BIN: agentBin(), DELAMAIN_REMOTE: 'off' },
     },
   );
   return new Promise((resolve, reject) => {
@@ -85,11 +88,35 @@ function startWebui(root) {
       text += chunk;
       const url = /Web UI: (\S+)/u.exec(text)?.[1];
       if (url) {
-        resolve({ url, child });
+        resolve({ url, stop: () => stopTree(child) });
       }
     });
     child.on('exit', (code) => reject(new Error(`The Web UI ended with code ${code}.`)));
   });
+}
+
+async function startPair({ browser, root, home, target, how, options }) {
+  process.env.CLAUDE_BIN = agentBin();
+  const pair = await startRemotePair({ root, dir: home, ...how });
+  const through = { proxy: { server: pair.gate }, ignoreHTTPSErrors: true };
+  const far = target !== TARGETS[0].id;
+  const phones = [];
+  const phone = async () => {
+    const screen = contextOf({ id: 'phone' }, { target: 'web-mobile', scheme: options.colorScheme }).options;
+    const context = await browser.newContext({ ...screen, ...through });
+    phones.push(context);
+    const page = await context.newPage();
+    await page.goto(`${pair.address}v2#home`, { timeout: 90_000 });
+  };
+  return {
+    url: far ? pair.address : pair.url,
+    options: far ? through : {},
+    hands: { phone, tailscale: async (change) => pair.standIn.change(change) },
+    stop: async () => {
+      await Promise.all(phones.map((context) => context.close()));
+      await pair.close();
+    },
+  };
 }
 
 async function ringOn(page, selector) {
@@ -201,6 +228,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
     }
     let failed = null;
     let diverged = null;
+    let said = '';
     try {
       await step.go?.(hands);
       if (step.settle) {
@@ -212,6 +240,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
       const lost = target === TARGETS[0].id ? null : await divergenceOf(page, step);
       if (lost) {
         diverged = { ...lost, why: divergenceWords(lost) };
+        said = ` (${failed})`;
         failed = null;
         behind = id;
       }
@@ -245,7 +274,7 @@ async function walk(page, journey, { out, hands, size, scale, spots, target, tag
       anchors,
       notes: notesFor(step.notes ?? [], anchors, target),
     });
-    const line = failed ? `: FAILED, ${failed}` : diverged ? `: diverged, ${diverged.why}` : '';
+    const line = failed ? `: FAILED, ${failed}` : diverged ? `: diverged, ${diverged.why}${said}` : '';
     console.log(`  [${tag}] step ${step.id}${line}`);
   }
   return steps;
@@ -323,10 +352,13 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
     const file = path.join(root, 'package.json');
     writeFileSync(file, readFileSync(file, 'utf8').replace('"name": "notes"', '"name": "@kmhirsi/delamain"'));
   }
-  const { url, child } = await startWebui(root);
+  const how = story.remote?.[target];
+  const app = how
+    ? await startPair({ browser, root, home, target, how, options })
+    : { options: {}, hands: {}, ...(await startWebui(root)) };
   const stopBeat = beatOf(root);
   try {
-    const context = await browser.newContext(options);
+    const context = await browser.newContext({ ...options, ...app.options });
     context.setDefaultTimeout(STEP_MS);
     const page = await context.newPage();
     page.on('pageerror', (error) => console.log(`  [${tag}] PAGE ERROR: ${String(error.message).split('\n')[0]}`));
@@ -340,10 +372,10 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
     });
     const watch = await watchOf(page);
     const began = Date.now();
-    await page.goto(`${url}v2#${journey.start}`, { timeout: 90_000 });
+    await page.goto(`${app.url}v2#${journey.start}`, { timeout: 90_000 });
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
     console.log(`  [${tag}] ready after ${((Date.now() - began) / 1000).toFixed(1)} s`);
-    const hands = watch.hands(handsOf(page, root));
+    const hands = watch.hands({ ...handsOf(page, root), ...app.hands });
     const steps = await walk(page, watch.journey(journey), {
       out,
       hands,
@@ -361,7 +393,7 @@ async function buildOnce(browser, story, { out, target, scheme, tag, retried = f
     return { ...cardOf(data), failed: steps.some((step) => step.failed) };
   } finally {
     stopBeat();
-    stopTree(child);
+    await app.stop();
     try {
       rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
     } catch (error) {

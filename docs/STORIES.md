@@ -56,6 +56,7 @@ The owner follows a feature on its graph and steers its orchestrator from its or
 2. The owner writes to the orchestrator in its window and sends. `skills/ticket-swarm/webui/v2/views/inspector/orch-tab.mjs` Frame: the window with the feed of the orchestrator and the box to write in.
 3. The server takes the message. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 4. The message goes to the orchestrator of the feature. `skills/ticket-swarm/webui/orchestrators/webui-chat.mjs`
+5. The owner can open the session in a terminal; from the phone the button says that it opens on the PC. `skills/ticket-swarm/webui/v2/shell/device.mjs`
 
 ### Read the rounds of a ticket
 
@@ -66,6 +67,7 @@ The owner opens a ticket of the graph and reads what each round did.
 3. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 4. The server reads the ticket, its rounds and its gates. `skills/ticket-swarm/webui/model/webui-ticket.mjs`
 5. The rounds come from the run files. `skills/ticket-swarm/runner/files.mjs`
+6. The owner opens a changed file or a transcript: in the editor at the PC, inside Delamain on the phone. `skills/ticket-swarm/webui/v2/views/inspector/ticket-folds.mjs` Frame: the file viewer with the diff of the file.
 
 ### Look at what a feature will be, and what is built
 
@@ -103,9 +105,9 @@ An agent needs a permission or an answer; the bell sounds, the owner answers it 
 
 ### Run a command from the command box
 
-The owner runs a command, such as Pause, from any view.
+The owner runs a command, such as Pause or Go to Remote control, from any view.
 
-1. The owner presses Ctrl K. `skills/ticket-swarm/webui/v2/shell/shell.mjs`
+1. The owner presses Ctrl K, or the magnifier on the phone. `skills/ticket-swarm/webui/v2/shell/shell.mjs`
 2. The owner types, and the box lists the commands that match. `skills/ticket-swarm/webui/v2/shell/command-box.mjs` Frame: the command box over the view.
 3. The owner picks a command, and the page sends it. `skills/ticket-swarm/webui/v2/shell/commands.mjs`
 4. The server takes the action. `skills/ticket-swarm/webui/server/webui-server.mjs`
@@ -158,7 +160,7 @@ The owner applies a lesson, and its note goes into the file it names.
 
 ### See the repo as one world
 
-The owner looks at the parts, the stories and the findings of the codebase. A phone shows the findings under the map, and they scroll together with the outline.
+The owner looks at the parts, the stories and the findings of the codebase. A phone shows the findings under the map, and they scroll together with the outline. Two fingers zoom and move the map there, also where a plan or a feature shows it.
 
 1. The owner opens the Codebase view. `skills/ticket-swarm/webui/v2/views/codebase/codebase.mjs` Frame: the repo on its canvas, lit by a lens.
 2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
@@ -174,7 +176,7 @@ The owner agrees with an agent to leave a finding as it is, in the chat or in th
 
 ### Walk a story on the map of the app
 
-The owner sees the places of the app and the ways between them on one canvas, and singles out one story.
+The owner sees the places of the app and the ways between them on one canvas, and singles out one story. On a phone, two fingers zoom and move the canvas.
 
 1. The owner opens the Design view. `skills/ticket-swarm/webui/v2/views/design/design.mjs` Frame: a card per place, an arrow per way, the stories by category.
 2. The owner picks a story of a category. `skills/ticket-swarm/webui/v2/views/design/design-focus.mjs` Frame: the path of the story lit, each way with the number of its step.
@@ -201,6 +203,34 @@ The owner reads the brand and the rules of the UI, and takes the mark, a lockup 
 1. The owner opens the UI view. `skills/ticket-swarm/webui/v2/views/ui/ui.mjs` Frame: the mark with its construction, and the sections of the rules.
 2. The view draws the mark and its lockups. `skills/ticket-swarm/webui/v2/views/ui/ui-mark.mjs` Frame: the lockups, and what not to do with the mark.
 3. Each colour of the stylesheet is measured on the canvas of both themes. `skills/ticket-swarm/webui/v2/views/ui/ui-tokens.mjs` Frame: the colours with their meaning and their contrast.
+
+### Turn on Remote control and open Delamain on the phone
+
+The owner turns on one switch and scans a code, and the same Delamain is on the phone.
+
+1. The owner presses the mark in the title bar and turns on the switch. `skills/ticket-swarm/webui/v2/shell/remote-panel.mjs` Frame: the PC and the phone joined by a lit cable, the QR code, and who can get in.
+2. The server takes the switch. `skills/ticket-swarm/webui/server/webui-remote-routes.mjs`
+3. Each repo that is open gets its own lasting address, and the PC stays awake. `skills/ticket-swarm/webui/server/webui-remote.mjs`
+4. Tailscale gets one port for each repo, never one that is public. `skills/ticket-swarm/webui/server/webui-tailscale.mjs`
+5. The owner scans the code, and the server lets in only the login that owns the PC. `skills/ticket-swarm/webui/server/webui-trust.mjs` Frame: the phone lit, with its name.
+
+### Set up Tailscale for Remote control
+
+The owner does the steps that only they can do, once, and Delamain ticks each one.
+
+1. The owner opens Remote control before Tailscale is ready. `skills/ticket-swarm/webui/v2/shell/remote-panel.mjs` Frame: four steps, the next one marked, each with its link or its command.
+2. The owner signs in, allows HTTPS certificates and adds the phone. `docs/REMOTE.md`
+3. The server reads the state of Tailscale again and ticks the step; the switch opens when the first three are done. `skills/ticket-swarm/webui/server/webui-tailscale.mjs` Frame: the switch, ready to be pressed.
+
+### Use Delamain from the phone
+
+The owner does on the phone what they do at the PC, and turns Remote control off from there.
+
+1. The owner presses the Delamain mark. `skills/ticket-swarm/webui/v2/shell/here-sheet.mjs` Frame: the Delamain sheet with the repo, the branch, what runs now and Remote control.
+2. The owner picks another repo, which opens at its own address. `skills/ticket-swarm/webui/home/webui-repos.mjs`
+3. The owner opens a file of the PC inside Delamain. `skills/ticket-swarm/webui/v2/shell/file-viewer.mjs` Frame: the file over the whole screen, with what changed in it.
+4. The owner turns Remote control off, and the page asks first. `skills/ticket-swarm/webui/v2/shell/remote-panel.mjs` Frame: the question Turn off Remote control?
+5. The server closes every address and removes the ports it added. `skills/ticket-swarm/webui/server/webui-remote.mjs`
 
 ## The command line (Command line)
 
@@ -245,6 +275,7 @@ The owner starts the server and opens the page.
 
 1. The owner runs delamain webui, and the launcher starts the server. `skills/ticket-swarm/webui.mjs` Frame: the address of the page.
 2. The server serves the page and streams the view model. `skills/ticket-swarm/webui/server/webui-server.mjs` Frame: the Execution view with its bars.
+3. While Remote control is on, the server joins it with the address this repo had before. `skills/ticket-swarm/webui/server/webui-remote.mjs`
 
 ### Run the unit tests
 
@@ -360,7 +391,7 @@ The owner reads the same map on the screens of a phone, with what a phone does n
 
 1. The owner runs delamain journeys. `skills/ticket-swarm/journeys/capture.mjs` Frame: the board page with a shot per step and per variant.
 2. Each story is walked once for each target of the app in each colour scheme. `skills/ticket-swarm/journeys/targets.mjs` Frame: the same map on the screens of a phone.
-3. A test walks the answer, question, deny, allow-tray, codebase and lanes stories on Mobile web in both colour schemes and fails on a step that failed, diverged or was not reached without a written reason. `skills/ticket-swarm/journeys/phone-walk.e2e.test.mjs`
+3. Three tests walk every story on Mobile web, and fail on a step that failed, diverged or was not reached, or that is left out for another reason than the keyboard or the PC. `skills/ticket-swarm/fixtures/phone-walk.mjs`
 
 ### Write the map of the app
 
