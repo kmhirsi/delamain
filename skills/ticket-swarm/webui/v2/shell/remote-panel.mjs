@@ -1,3 +1,4 @@
+import { banner } from './banner.mjs';
 import { h, icon } from './dom.mjs';
 import { stateMark } from './marks.mjs';
 import { qrSvg } from './qr.mjs';
@@ -9,6 +10,7 @@ export const GONE = 'delamain:remote-off';
 const FUNNEL = /funnel/iu;
 const LID = 'Closing the lid or choosing Sleep still puts it to sleep.';
 const OFF_AT_PHONE = 'This phone loses Delamain. You can turn it on again only at your PC.';
+const FUNNEL_TITLE = 'Remote control was turned off because Funnel was on';
 const LINKS = { https: 'Allow HTTPS', phone: 'Get the phone app' };
 const STATUS = { done: 'Done', now: 'Your turn', next: 'Not done' };
 const STEP_MARKS = { done: 'done', now: 'progress', next: 'todo' };
@@ -141,11 +143,16 @@ export function remoteRows(state, here) {
   const page = pageOf(state);
   const [device] = state.devices ?? [];
   const lit = page === 'on' ? (device ? 'connected' : 'on') : 'off';
-  const [title, line] = wordsOf(page, state, remote);
+  const funnel = page === 'off' || page === 'setup' ? funnelOf(state) : null;
+  const [title, line] =
+    funnel && page === 'off'
+      ? ['Remote control is off', 'See the warning at the top of this page.']
+      : wordsOf(page, state, remote);
   const error = page === 'error' || (page === 'off' && !funnelOf(state)) ? (state.error ?? null) : null;
   return {
     page,
     remote,
+    warning: funnel ? { title: FUNNEL_TITLE, words: funnel } : null,
     sub: 'Delamain on your phone, through your own Tailscale network.',
     stage: { art: lit, words: ART[lit], title, line },
     names: [
@@ -154,7 +161,7 @@ export function remoteRows(state, here) {
       [device?.name ?? 'Your phone', device ? 'Connected' : 'Not connected'],
     ],
     switch: switchOf(page, state),
-    ready: page === 'off' && state.login ? 'Tailscale is connected on this PC' : null,
+    ready: page === 'off' && state.login && !funnel ? 'Tailscale is connected on this PC' : null,
     steps: page === 'setup' ? stepsOf(state) : null,
     error,
     address: page === 'on' && state.url ? { url: state.url, qr: !remote } : null,
@@ -357,6 +364,8 @@ export function remotePanel({ ask, post, here }) {
   let gone = false;
   let busy = false;
   let drawn = {};
+  let warned = null;
+  let warning = null;
 
   const scene = tunnelScene();
   const sub = h('p', {});
@@ -389,14 +398,8 @@ export function remotePanel({ ask, post, here }) {
   );
   const body = h('div', { class: 'remote-body' }, cards, safe, keep);
   const dialog = confirmDialog({ accept: () => turn(false), refuse: () => draw(true) });
-  const el = h(
-    'div',
-    { class: 'remote' },
-    h('div', { class: 'remote-head' }, h('h1', {}, 'Remote control'), sub),
-    stage,
-    body,
-    dialog.el,
-  );
+  const head = h('div', { class: 'remote-head' }, h('h1', {}, 'Remote control'), sub);
+  const el = h('div', { class: 'remote' }, head, stage, body, dialog.el);
 
   const redraw = (part, value, fill) => {
     const key = JSON.stringify(value);
@@ -405,6 +408,19 @@ export function remotePanel({ ask, post, here }) {
       fill();
     }
   };
+
+  function warn(next) {
+    const key = JSON.stringify(next);
+    if (warned === key) {
+      return;
+    }
+    warned = key;
+    warning?.remove();
+    warning = next ? banner('red', next.title, next.words) : null;
+    if (warning) {
+      head.after(warning);
+    }
+  }
 
   function draw(force = false) {
     if (!state || gone) {
@@ -417,6 +433,7 @@ export function remotePanel({ ask, post, here }) {
     el.dataset.page = rows.page;
     el.dataset.remote = String(rows.remote);
     sub.textContent = rows.sub;
+    warn(rows.warning);
     heading.textContent = rows.stage.title;
     line.textContent = rows.stage.line;
     redraw('ready', rows.ready, () => ready.replaceChildren(...(rows.ready ? [markOf('done'), rows.ready] : [])));

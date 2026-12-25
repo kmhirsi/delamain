@@ -670,7 +670,7 @@
     align-items: start;
   }
 
-  .remote > .remote-head {
+  .remote > :is(.remote-head, .banner) {
     grid-column: 1 / -1;
   }
 }
