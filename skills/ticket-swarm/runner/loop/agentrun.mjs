@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { comment } from '../../../update-gh-board/board.mjs';
+import { comment, textRule } from '../../../update-gh-board/board.mjs';
 import { providerEnv } from '../../providers/index.mjs';
 import { AgentGate } from './agent-gate.mjs';
 import { retestAt } from '../files.mjs';
@@ -427,7 +427,7 @@ export class SwarmAgents extends SwarmTriggers {
     const testLine = TEST_ROLES.has(role)
       ? `Tests: run one test file at a time with the repo's single-file command: ${(dir ? retestAt(dir, this.sw.retest) : this.sw.retest) ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
       : '';
-    return `${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
+    return `${textRule(this.root)}${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
   }
 
   facts({ n, issue, role, tier, extra = '' }) {

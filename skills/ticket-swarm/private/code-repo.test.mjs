@@ -9,6 +9,8 @@ import { waitForChecks } from '../runner/merge/pr-review.mjs';
 import { fixCi } from '../runner/merge/ci-fix.mjs';
 import { ciState } from '../health/standards/ci-state.mjs';
 import { repoArgs } from '../webui/plan/webui-draft.mjs';
+import { enterPrivate } from './state.mjs';
+import { teamRepo } from '../fixtures/private-repos.mjs';
 
 const TICKETS = 'me/notes';
 const CODE = 'acme/app';
@@ -111,4 +113,23 @@ test('the CI state of main is read in the code repo', (t) => {
   for (const args of asked) {
     assert.deepEqual(args.slice(-2), ['--repo', CODE]);
   }
+});
+
+test('a CI fix ticket of a private repo names nothing of the shared repo', (t) => {
+  const { mine } = teamRepo(t);
+  enterPrivate(mine, { sharedRepo: CODE });
+  const made = [];
+  const tracker = {
+    findIssue: () => null,
+    createIssue: (issue) => (made.push(issue), 9),
+    addSubIssue: () => {},
+    setPlanned: () => {},
+    setStatus: () => {},
+  };
+  const link = `https://github.com/${CODE}/actions/runs/1/job/2`;
+  const read = () => `test\tstep\t2026-01-01T00:00:00Z failed in ${CODE}\n`;
+  const failed = [{ name: 'test', link }];
+  fixCi({ cfg: { root: mine, repo: TICKETS, codeRepo: CODE }, parent: 45, head: 'abc', failed }, { tracker, read });
+  assert.match(made[0].body, /failed in the shared repo/u);
+  assert.ok(!made[0].body.includes(CODE));
 });

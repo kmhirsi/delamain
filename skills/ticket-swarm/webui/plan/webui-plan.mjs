@@ -19,7 +19,7 @@ import {
   unitPrompt,
   withStatus,
 } from './webui-plan-turn.mjs';
-import { repoFlag, run } from '../../../update-gh-board/board.mjs';
+import { repoFlag, run, textRule } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
 import { targetsPrompt } from './webui-forms.mjs';
 import { compare, partsArg, restoredFields, revise, revisionOf } from './webui-revisions.mjs';
@@ -266,7 +266,9 @@ function issueText(provider, root, issue) {
 
 function startMessage({ idea, issue, root, provider: id }) {
   const provider = getProvider(readBoardConfig(root), id);
-  const parts = [prompt(provider.planTool), unitPrompt(root), targetsPrompt(root)];
+  const parts = [prompt(provider.planTool), unitPrompt(root), targetsPrompt(root), textRule(root).trim()].filter(
+    Boolean,
+  );
   if (issue !== null) {
     parts.push(`Grill issue #${issue}. ${issueText(provider, root, issue)}`);
   }
