@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { defaultBranch } from '../../runner/interface-processes.mjs';
 import { checkQuick, publishDraft, quickTicket } from './webui-draft.mjs';
@@ -10,6 +11,7 @@ import { withMapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
 import { mockupFile, screensFor } from './webui-mockups.mjs';
 import { PlanError, publishable, savePublished } from './webui-plan.mjs';
+import { privateIn, privateWords } from './webui-private-names.mjs';
 import { signedMap } from './webui-revisions.mjs';
 
 function confirmed(body) {
@@ -66,6 +68,19 @@ function contractOf(root, home, session, withoutMockups) {
   };
 }
 
+function published({ home, session, withoutMockups }) {
+  const { draft, impact } = session;
+  const screens = withoutMockups ? [] : screensFor(session);
+  return [
+    ...screens.map(({ id, title }) => {
+      const file = mockupFile({ home, id: session.id, screen: id, v: session.approved?.[id], kind: 'html' });
+      return { title: title ?? id, text: file ? readFileSync(file, 'utf8') : '' };
+    }),
+    { title: 'the contract', text: JSON.stringify([impact, draft.title, draft.body]) },
+    ...draft.tickets.map(({ title, body }) => ({ title, text: `${title}\n${body}` })),
+  ];
+}
+
 async function publishSession({ root, home, exec, saved }, { id, withoutMockups }) {
   const found = publishable({ home, id, withoutMockups });
   const session = { ...found, draft: withMapTickets(found.draft, found, mockupColours({ home, session: found })) };
@@ -88,6 +103,10 @@ async function publishSession({ root, home, exec, saved }, { id, withoutMockups 
   if (unwritten.length > 0) {
     const names = unwritten.map((s) => s.title).join(', ');
     throw new PlanError(409, `The checks are not written yet: ${names}. Wait for them, or write them again.`);
+  }
+  const hidden = privateIn(root, published({ home, session, withoutMockups }));
+  if (hidden.length > 0) {
+    throw new PlanError(409, privateWords(hidden));
   }
   const done = session.published ?? { parent: null, created: [], steps: [] };
   if (!done.parent && !defaultBranch(root)) {
