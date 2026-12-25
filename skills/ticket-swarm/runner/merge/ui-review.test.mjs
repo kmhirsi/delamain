@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { lookChecks, mockupLines, shotFor, uiCheck } from './ui-review.mjs';
+import { lookChecks, lookTask, mockupLines, shotFor, uiCheck, withLook } from './ui-review.mjs';
 import { judgeChecks } from './ui-checks.mjs';
 
 const SHOT =
@@ -316,4 +316,27 @@ void test('the next UI check skips a waived check and gives the reviewer the acc
   assert.equal(results[0].checks.find((c) => c.id === 'look').state, 'waived');
   assert.equal(lookChecks(results).length, 0);
   assert.deepEqual(Object.keys(calls[0].input), ['bell.a']);
+});
+
+const lookResult = (...texts) => [
+  {
+    id: 'inbox',
+    checks: texts.map((text, i) => ({ id: `c${i}`, kind: 'look', text, state: 'look', judge: 'vision' })),
+  },
+];
+const statesOf = (results) => results[0].checks.map((c) => c.state);
+
+void test('a look check that the reviewer could not see is not counted as passed', () => {
+  const results = lookResult('Same order as the mockup', 'The dialog keeps the tone');
+  const skipped = ['The dialog keeps the tone: it needs a click'];
+  const judged = withLook(results, { verdict: 'PASS', findings: [], skipped });
+
+  assert.deepEqual(statesOf(judged), ['pass', 'look']);
+  assert.equal(judged[0].checks[1].reason, skipped[0]);
+  assert.deepEqual(statesOf(withLook(results, { verdict: 'PASS', findings: [] })), ['pass', 'pass']);
+});
+
+void test('the look task tells the reviewer to name what the image cannot show', () => {
+  const looks = lookChecks(lookResult('Same order as the mockup'));
+  assert.match(lookTask(looks), /cannot show .*`skipped`, with why; never pass it/u);
 });
