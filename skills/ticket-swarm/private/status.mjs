@@ -99,12 +99,13 @@ export function mapLag(root) {
   if (!tip || !stored || !existsSync(file) || isTheirs(root, MAP)) {
     return null;
   }
-  const [since] = lines(storeDirOf(root), ['log', '-1', '--format=%cI', '--', MAP]);
-  if (!since) {
+  const [saved] = lines(storeDirOf(root), ['log', '-1', '--format=%ct', '--', MAP]);
+  if (!saved) {
     return null;
   }
+  const since = `@${Number(saved) + 1}`;
   const behind = Number(gitText(root, ['rev-list', '--count', `--since=${since}`, tip]));
-  const [before] = lines(root, ['rev-list', '-1', `--before=${since}`, tip]);
+  const [before] = lines(root, ['rev-list', '-1', `--before=@${saved}`, tip]);
   const text = readFileSync(file, 'utf8');
   const added = [
     ...new Set(

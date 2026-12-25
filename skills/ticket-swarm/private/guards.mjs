@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { commonGitDir, loadConfig, readMark } from '../../update-gh-board/board.mjs';
 import { ignoreOwnFiles } from '../runner/run-files/own-files.mjs';
@@ -92,6 +92,15 @@ function writeSettings(root) {
 const hooksDirOf = (root) =>
   path.resolve(gitText(root, ['rev-parse', '--path-format=absolute', '--git-path', 'hooks']));
 
+function real(file) {
+  try {
+    return realpathSync.native(file);
+  } catch {
+    const up = path.dirname(file);
+    return up === file ? file : path.join(real(up), path.basename(file));
+  }
+}
+
 const inside = (dir, of) => !path.relative(of, dir).startsWith('..') && !path.isAbsolute(path.relative(of, dir));
 
 const hookText = (root) => `#!/bin/sh
@@ -110,18 +119,19 @@ esac
 const isOurs = (file) => existsSync(file) && readFileSync(file, 'utf8').includes(HOOK_MARK);
 
 function hookPlace(root) {
-  const dir = hooksDirOf(root);
-  const main = path.dirname(commonGitDir(root));
+  const dir = real(hooksDirOf(root));
+  const common = real(commonGitDir(root));
+  const main = path.dirname(common);
   if (!inside(dir, main)) {
     return { refused: 'outside the repo' };
   }
   const file = path.join(dir, 'pre-push');
-  const tracked = !inside(dir, commonGitDir(root)) && isTheirs(root, slashed(path.relative(main, file)));
-  return tracked ? { refused: 'theirs' } : { dir, file, main };
+  const tracked = !inside(dir, common) && isTheirs(root, slashed(path.relative(main, file)));
+  return tracked ? { refused: 'theirs' } : { dir, file, main, common };
 }
 
 function writeHook(root) {
-  const { refused, dir, file, main } = hookPlace(root);
+  const { refused, dir, file, main, common } = hookPlace(root);
   if (refused) {
     return refused;
   }
@@ -132,7 +142,7 @@ function writeHook(root) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(file, hookText(root));
   chmodSync(file, 0o755);
-  if (!inside(dir, commonGitDir(root))) {
+  if (!inside(dir, common)) {
     ignoreOwnFiles(
       main,
       [file, kept].map((one) => slashed(path.relative(main, one))),

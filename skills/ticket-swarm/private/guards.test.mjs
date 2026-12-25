@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync } from 'node:fs';
+import { chmodSync, existsSync, symlinkSync } from 'node:fs';
 import path from 'node:path';
 import { enterPrivate } from './state.mjs';
 import { guardEnv, guardSettings, guardState, installGuards } from './guards.mjs';
@@ -207,4 +207,12 @@ test('a hooks folder outside the repo is left alone', (t) => {
   assert.equal(existsSync(path.join(top, 'global-hooks')), false);
   assert.equal(guardState(mine).hook, false);
   execFileSync('git', ['-C', mine, 'config', '--unset', 'core.hooksPath']);
+});
+
+test('a clone reached through a directory link still gets the push guard', (t) => {
+  const { mine, top } = privateRepo(t);
+  const link = path.join(top, 'link');
+  symlinkSync(mine, link, 'junction');
+  assert.equal(installGuards(link).hook, 'installed');
+  assert.equal(guardState(link).hook, true);
 });
