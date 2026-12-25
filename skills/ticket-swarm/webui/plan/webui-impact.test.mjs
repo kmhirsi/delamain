@@ -385,7 +385,7 @@ test('contractFile: a lean contract with no screen, a full one with its screens 
   assert.match(lean, /^# Contract of #42: Lenses/u);
   assert.match(lean, /It holds while #42 is open/u);
   assert.match(lean, /Weight: lean, no screen\./u);
-  assert.match(lean, /Signed: Story yes, Code yes\./u);
+  assert.match(lean, /Signed: UX yes, Architecture yes\./u);
   assert.match(lean, /Files: story\.md, impact\.json\./u);
   assert.match(lean, /## Story\n\nAs an owner, I want lenses/u);
   assert.match(lean, /- edit: src\/a\.mjs/u);
@@ -406,7 +406,7 @@ test('contractFile: a lean contract with no screen, a full one with its screens 
     lenses: ['story', 'code', 'ui'],
   });
   assert.match(full, /Weight: full, 1 screen\./u);
-  assert.match(full, /Signed: Story no, Code no, UI no\./u);
+  assert.match(full, /Signed: UX no, Architecture no, UI no\./u);
   assert.match(full, /Files: story\.md, impact\.json, checks\.json, mockups\.html\./u);
   assert.match(full, /- Mockups step: mockups\.html, version 3, picture mockups\.png, 2 checks/u);
   assert.match(full, /## Components\n\n- extend: Chips/u);

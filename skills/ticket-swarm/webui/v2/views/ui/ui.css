@@ -854,6 +854,19 @@ details.ui-menu > div {
   background: var(--c);
 }
 
+@container seat (width <= 72rem) {
+  .ui-body.ui-ran {
+    grid-template-columns: 11rem minmax(0, 1fr);
+  }
+
+  .ui-ran > .ui-run {
+    position: static;
+    grid-column: 2;
+    max-height: none;
+    margin: 0 var(--space-4) var(--space-4);
+  }
+}
+
 @media (width <= 72rem) {
   .ui-body.ui-ran {
     grid-template-columns: 11rem minmax(0, 1fr);
@@ -880,9 +893,9 @@ details.ui-menu > div {
   .ui-rail {
     position: static;
     display: flex;
-    flex-wrap: wrap;
     gap: var(--space-1);
-    padding: var(--space-3) var(--space-4) 0;
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    overflow-x: auto;
   }
 
   .ui-rail .ui-label {
@@ -890,6 +903,7 @@ details.ui-menu > div {
   }
 
   .ui-rail a {
+    flex: none;
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
   }
@@ -903,6 +917,7 @@ details.ui-menu > div {
   }
 
   .ui-main {
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--space-4);
   }
 
@@ -911,6 +926,14 @@ details.ui-menu > div {
   .ui-samples > div {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
+  }
+
+  .ui-samples > div:has(> .ui-row > .st) {
+    overflow-x: auto;
+  }
+
+  .ui-row .human-coin {
+    position: static;
   }
 
   .ui-how {
@@ -1609,4 +1632,63 @@ details.ui-menu > div {
 
 .ui-draft-tokens li[data-mark='removed'] .ui-draft-name {
   text-decoration: line-through;
+}
+
+.ui[data-seat] {
+  overflow: auto;
+  overflow-anchor: none;
+  container: seat / inline-size;
+}
+
+.ui-feature {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.ui-feature .ct-box {
+  position: static;
+  width: auto;
+  max-width: 48rem;
+  max-height: none;
+  box-shadow: none;
+}
+
+.ui-main > .ui-spec-body {
+  padding: 0;
+}
+
+.ui-ghosts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.ui-ghosts > li {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-3);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-card);
+}
+
+.ui-ghosts p {
+  margin: 0;
+}
+
+.ui-ghosts small {
+  color: var(--muted);
+}
+
+.ui-agreed {
+  vertical-align: middle;
+}
+
+.ui [data-lit] {
+  outline: var(--edge) solid var(--blue);
+  outline-offset: calc(-1 * var(--edge));
+  border-radius: var(--radius-node);
 }

@@ -373,7 +373,7 @@ function shapesOf(places, groups) {
   );
 }
 
-export function layoutMap(map) {
+function layoutReal(map) {
   const parent = treeOf(map);
   const reach = reachOf(map);
   const size = new Map(map.places.map((place) => [place.id, sizeOf(place, reach.get(place.id))]));
@@ -406,6 +406,77 @@ export function layoutMap(map) {
   }
   const groups = groupsOf(map, parent);
   settle(places, map.edges, groups);
+  return { places, groups };
+}
+
+const AROUND = { turns: 16, rings: 80, step: 40, x: 190, y: 110 };
+
+function anchorOf(id, map, placed) {
+  const above = id.split('/').slice(0, -1).join('/');
+  const ends = map.edges.flatMap(({ from, to }) => (to === id ? [from] : from === id ? [to] : []));
+  return [above, ...ends].find((one) => placed.has(one)) ?? null;
+}
+
+function freeSpot(size, near, taken) {
+  const free = (rect) =>
+    taken.every(
+      (one) =>
+        Math.abs(one.x - rect.x) >= (one.width + rect.width) / 2 + ROOM.x ||
+        Math.abs(one.y - rect.y) >= (one.height + rect.height) / 2 + ROOM.y,
+    );
+  const far = { x: (near.width + size.width) / 2 + AROUND.x, y: (near.height + size.height) / 2 + AROUND.y };
+  for (let ring = 0; ring < AROUND.rings; ring++) {
+    for (let k = 0; k < AROUND.turns; k++) {
+      const angle = (k / AROUND.turns) * Math.PI * 2;
+      const rect = {
+        x: round(near.x + Math.cos(angle) * (far.x + ring * AROUND.step)),
+        y: round(near.y + Math.sin(angle) * (far.y + ring * AROUND.step)),
+        ...size,
+      };
+      if (free(rect)) {
+        return rect;
+      }
+    }
+  }
+  return { x: near.x, y: Math.max(...taken.map((one) => one.y + one.height)) + size.height, ...size };
+}
+
+function addGhosts({ places, groups }, map, ghosts) {
+  const reach = reachOf(map);
+  const left = [...ghosts];
+  while (left.length > 0) {
+    const at = Math.max(
+      0,
+      left.findIndex(({ id }) => anchorOf(id, map, places) !== null),
+    );
+    const [ghost] = left.splice(at, 1);
+    const anchor = anchorOf(ghost.id, map, places);
+    const group = [...groups.values()].find(({ ids }) => ids.includes(anchor));
+    const others = [...groups.values()]
+      .filter((one) => one !== group)
+      .map(({ ids }) => {
+        const { x, y, width, height } = rectOf({ places }, ids);
+        return { x: x + width / 2, y: y + height / 2, width, height };
+      });
+    const near = places.get(anchor) ?? places.values().next().value;
+    places.set(ghost.id, freeSpot(sizeOf(ghost, reach.get(ghost.id)), near, [...places.values(), ...others]));
+    if (group) {
+      group.ids.push(ghost.id);
+    } else {
+      groups.set(ghost.id, { id: ghost.id, name: ghost.name, ids: [ghost.id] });
+    }
+  }
+}
+
+export function layoutMap(map) {
+  const ghosts = map.places.filter((one) => one.ghost);
+  const real = map.places.filter((one) => !one.ghost);
+  const base =
+    ghosts.length < map.places.length ? { ...map, places: real, edges: map.edges.filter((edge) => !edge.ghost) } : map;
+  const { places, groups } = layoutReal(base);
+  if (base !== map) {
+    addGhosts({ places, groups }, map, ghosts);
+  }
   const layout = { places, edges: new Map(), groups: shapesOf(places, groups) };
   for (const edge of map.edges) {
     const spot = map.places.find((place) => place.id === edge.from)?.spots?.find((one) => one.way === edge.key);

@@ -187,3 +187,25 @@ test('proofPrText has no media links', () => {
   const text = proofPrText(proof());
   assert.doesNotMatch(text, /!\[|\]\(|<img|<video|<a\s|https?:\/\//i);
 });
+
+const agreed = (status, over = {}) => [{ key: 'place:inbox', status, note: 'seen', scenario: 's1', ...over }];
+
+test('validateProof accepts a proof without contract and one with a good contract', () => {
+  assert.deepEqual(validateProof(proof()), []);
+  assert.deepEqual(validateProof(proof({ contract: agreed('shown') })), []);
+  assert.deepEqual(validateProof(proof({ contract: agreed('differs') })), []);
+});
+
+test('validateProof says what is wrong with a contract list', () => {
+  assert.ok(validateProof(proof({ contract: 'x' })).some((e) => e.startsWith('contract:')));
+  assert.ok(validateProof(proof({ contract: agreed('maybe') })).some((e) => e.startsWith('contract[0].status')));
+  assert.ok(
+    validateProof(proof({ contract: agreed('shown', { key: '' }) })).some((e) => e.startsWith('contract[0].key')),
+  );
+});
+
+test('validateProof refuses a PASS with an agreed item not shown and names it', () => {
+  const errors = validateProof(proof({ verdict: 'PASS', reason: '', gaps: [], contract: agreed('not-shown') }));
+  assert.ok(errors.some((e) => e.includes('place:inbox') && e.includes('PASS')));
+  assert.deepEqual(validateProof(proof({ contract: agreed('not-shown') })), []);
+});

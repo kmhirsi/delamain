@@ -51,9 +51,9 @@ export function placeRect(world, { part, area }) {
 export function hashOf(place, query = {}) {
   const path = [place?.part, place?.area].filter(Boolean).map((one) => encodeURIComponent(one));
   const kept = Object.fromEntries(Object.entries(query).filter(([, value]) => value));
-  const { feature } = routeNow();
-  if (feature) {
-    return seatedHash(feature, path, kept);
+  const { host } = routeNow();
+  if (host) {
+    return seatedHash(host, path, kept);
   }
   const search = new URLSearchParams(kept).toString();
   return `#${['codebase', ...path].join('/')}${search ? `?${search}` : ''}`;

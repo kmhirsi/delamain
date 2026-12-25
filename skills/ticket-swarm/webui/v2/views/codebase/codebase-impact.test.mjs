@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fileSays, impactAreas, impactBounds, impactItems, placeImpact, touchedParts } from './codebase-impact.mjs';
+import {
+  agreedMarks,
+  fileSays,
+  impactAreas,
+  impactBounds,
+  impactItems,
+  impactSpots,
+  pickBounds,
+  placeImpact,
+  rectsOf,
+  spotAt,
+  touchedParts,
+  withPlaces,
+} from './codebase-impact.mjs';
 
 const rect = (x, y, width, height) => ({ x, y, width, height });
 
@@ -171,4 +184,147 @@ test('placeImpact: an edited file of an asset tray lands on the tray, whatever t
     [...touchedParts(trayed, { files: [{ path: 'assets/logo.svg', change: 'edit' }], interfaces: [] })],
     ['Assets · Web UI'],
   );
+});
+
+const A = 'webui/plan/a.mjs';
+const LOOP = 'runner/loop.mjs';
+const NEW = { path: 'webui/plan/c.mjs', change: 'new', part: 'Web UI', area: 'Plan' };
+const item = (kind, id, state = null, more = {}) => ({
+  key: `${kind}:${id}`,
+  kind,
+  at: [id],
+  state,
+  why: null,
+  ...more,
+});
+
+test('agreedMarks: every agreed file, asset and interface with its state, and what nobody agreed', () => {
+  const marks = agreedMarks(
+    {
+      files: [{ path: A, change: 'edit' }],
+      assets: [{ path: 'logo.svg', change: 'new' }],
+      interfaces: [{ name: 'POST /plan', change: 'change' }],
+    },
+    [
+      item('file', A, 'respected'),
+      item('asset', 'logo.svg', 'waiting'),
+      item('face', 'POST /plan', 'off', { why: 'Not changed' }),
+      { key: `file:${LOOP}`, at: [LOOP], change: 'edit', state: 'extra', why: null },
+    ],
+  );
+
+  assert.deepEqual(
+    marks.files.map(({ path, state }) => [path, state]),
+    [
+      [A, 'respected'],
+      ['logo.svg', 'waiting'],
+      [LOOP, 'extra'],
+    ],
+  );
+  assert.deepEqual([marks.interfaces[0].state, marks.interfaces[0].why], ['off', 'Not changed']);
+});
+
+function drawnAs(state) {
+  const items = impactItems(world, {
+    files: [
+      { path: A, change: 'edit', state },
+      { ...NEW, state },
+    ],
+    interfaces: [],
+  });
+  const wordsOf = (cls) => flat(items).find((one) => one.cls === cls).value;
+  const looks = classes(items).filter((one) => /^cb-impact(?:-chip|-tag)? ?[a-z ]*$/u.test(one));
+  return [looks, wordsOf('cb-impact-badge-n'), wordsOf('cb-impact-chip-n')];
+}
+
+test('impactItems: a state gives the mark its colour and its sign, and what waits stays as planned', () => {
+  const planned = [['cb-impact edit', 'cb-impact-chip', 'cb-impact-tag'], '~', '+ c.mjs'];
+
+  assert.deepEqual(drawnAs('waiting'), planned);
+  assert.deepEqual(drawnAs(null), planned);
+  for (const [state, sign] of [
+    ['respected', '✓'],
+    ['missing', '✕'],
+    ['off', '!'],
+    ['extra', '!'],
+  ]) {
+    assert.deepEqual(drawnAs(state), [
+      [`cb-impact edit ${state}`, `cb-impact-chip ${state}`, `cb-impact-tag ${state}`],
+      sign,
+      `${sign} c.mjs`,
+    ]);
+  }
+});
+
+test('impactItems: the count of an area takes the colour of its worst file, and a tip says why', () => {
+  const items = impactItems(world, {
+    files: [
+      { path: A, change: 'edit', state: 'respected' },
+      { path: 'webui/plan/b.mjs', change: 'edit', state: 'missing', why: 'It did not change.' },
+    ],
+    interfaces: [],
+  });
+
+  assert.ok(classes(items).includes('cb-impact-tag missing'));
+  assert.ok(tips(items).includes('edited webui/plan/b.mjs\nIt did not change.'));
+});
+
+test('a new file that is built is marked on its own box, and one that is gone keeps its sign as a ghost', () => {
+  const { placed } = placeImpact(world, { files: [{ path: A, change: 'new', state: 'respected' }], interfaces: [] });
+  const gone = { path: 'webui/plan/old.mjs', change: 'remove', part: 'Web UI', area: 'Plan' };
+  const ghost = flat(impactItems(world, { files: [gone], interfaces: [] })).find(
+    (one) => one.cls === 'cb-impact-chip-n',
+  );
+
+  assert.equal(placed[0].file.path, A);
+  assert.equal(ghost.value, '− old.mjs');
+});
+
+test('an interface is found by the name it starts with, when one part alone offers that name', () => {
+  const face = { name: 'POST (of the plan)', change: 'change' };
+  const tag = { name: 'POST', rect: rect(380, 120, 56, 10) };
+  const offered = (...at) => ({
+    ...world,
+    parts: world.parts.map((part, i) => ({ ...part, tags: at.includes(i) ? [tag] : [] })),
+  });
+  const spot = (where) => impactSpots(where, { files: [], interfaces: [face] }).get(face.name);
+
+  assert.deepEqual(spot(offered(0)), tag.rect);
+  assert.equal(spot(offered(0, 1)), undefined);
+});
+
+test('a press finds the smallest mark under it, and an item finds the boxes of what it names', () => {
+  const spots = impactSpots(world, { files: [{ path: A, change: 'edit' }, NEW], interfaces: [] });
+  const r = spots.get(A);
+
+  assert.equal(spotAt(spots, { x: r.x + 1, y: r.y + 1 }), A);
+  assert.equal(spotAt(spots, { x: 900, y: 500 }), null);
+  assert.deepEqual(rectsOf(spots, item('file', A)), [r]);
+  assert.deepEqual(rectsOf(spots, null), []);
+  const around = pickBounds([r]);
+  assert.ok(around.x < r.x && around.width >= 200);
+});
+
+test('an agreed file that is not on the map stays in the list and says so', () => {
+  const spots = impactSpots(world, { files: [{ path: A, change: 'edit' }], interfaces: [] });
+  const why = withPlaces(spots, [
+    item('file', A),
+    item('file', 'docs/x.md'),
+    item('file', 'docs/y.md', 'missing', { why: 'Not built' }),
+    item('dep', 'left-pad'),
+  ]).map((one) => one.why);
+
+  assert.deepEqual(why, [null, 'Not on the map of the code', 'Not built. Not on the map of the code', null]);
+});
+
+test('a new file of an area that is too small for it stands under the area, and the area has no count', () => {
+  const [part] = world.parts;
+  const small = { ...part.areas[0], rect: rect(10, 40, 20, 8) };
+  const tiny = { ...world, parts: [{ ...part, areas: [small] }] };
+  const impact = { files: [NEW], interfaces: [] };
+  const spot = impactSpots(tiny, impact).get(NEW.path);
+
+  assert.ok(spot.y >= 48 && spot.width > 20);
+  assert.ok(!classes(impactItems(tiny, impact)).includes('cb-impact-tag'));
+  assert.ok(classes(impactItems(world, impact)).includes('cb-impact-tag'));
 });

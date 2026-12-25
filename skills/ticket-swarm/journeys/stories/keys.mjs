@@ -88,7 +88,7 @@ export default {
       id: 'insights',
       action: 'presses g and n',
       go: ({ keys }) => keys('g', 'n'),
-      settle: '.table-toggle',
+      settle: 'main [data-block="spend"]',
       clip: true,
       caption: 'g n: Insights.',
       anchors: { view: 'nav.activity a[href="#insights"]' },

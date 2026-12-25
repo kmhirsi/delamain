@@ -2,67 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeFetch, settle } from '../agents/agent-test-dom.mjs';
 
-const { builtIn, codeItems, contractFor, sentence, storyItems } = await import('./contract.mjs');
-const { apart, uiLens, uiRows } = await import('./lens-ui.mjs');
+const { contractFor } = await import('./contract.mjs');
+const { apart, uiEmpty, uiRows } = await import('./lens-ui.mjs');
+const { verdictEl, worstPart } = await import('./verdict.mjs');
 
-const IMPACT = {
-  files: [
-    { path: 'src/export/write.mjs', change: 'new', area: 'Export' },
-    { path: 'src/export/name.mjs', change: 'new', area: 'Export' },
-    { path: 'src/board/head.mjs', change: 'edit', area: 'Board' },
-  ],
-  interfaces: [{ name: 'exportBoard (write.mjs)', change: 'new', note: 'Writes a board to a file' }],
-  places: [
-    { id: 'export', change: 'new', name: 'Export', note: 'pick a format. Then a file is saved.' },
-    { id: 'board', change: 'edit' },
-  ],
-  ways: [{ from: 'board', to: 'export', change: 'new', label: 'Export' }],
-};
-const FOLDERS = { export: ['src/export/'], board: ['src/board/'] };
-const open = { feature: { total: 2, done: 1 } };
-const ended = { feature: { total: 2, done: 2 } };
-const contract = (touched = [], more = {}) => ({ impact: IMPACT, folders: FOLDERS, touched, ...more });
-const marks = (items) => Object.fromEntries(items.map(({ name, built }) => [name, built]));
 const nothing = () => {};
-
-test('a place counts as built once every agreed file of it changed on the branch', () => {
-  const half = storyItems(contract(['src/export/write.mjs']), open);
-  const whole = storyItems(contract(['src/export/write.mjs', 'src/export/name.mjs']), open);
-
-  assert.deepEqual(marks(half), { Export: false, Board: false, 'Board → Export': false });
-  assert.deepEqual(marks(whole), { Export: true, Board: false, 'Board → Export': false });
-});
-
-test('all of it is built when every ticket is done', () => {
-  assert.ok(storyItems(contract(), ended).every(({ built }) => built));
-  assert.ok(codeItems(contract(), ended).every(({ built }) => built));
-});
-
-test('a place without a folder is not built by a guess', () => {
-  const { place } = builtIn(contract(['src/export/write.mjs'], { folders: {} }), open);
-
-  assert.equal(place('export'), false);
-});
-
-test('the code list counts the files of an area and finds the file that an interface names', () => {
-  const [face, area, board] = codeItems(contract(['src/export/write.mjs']), open);
-  const at = [IMPACT.interfaces[0].name, IMPACT.files[0].path];
-
-  assert.deepEqual([face.name, face.built, face.at], ['exportBoard', true, at]);
-  assert.deepEqual([area.name, area.change, area.say, area.built], ['Export', 'new', '1 of 2 files', false]);
-  assert.deepEqual([board.name, board.change, board.say], ['Board', 'edit', '1 file']);
-});
-
-test('an empty contract gives empty lists', () => {
-  assert.deepEqual(storyItems({ impact: {} }, open), []);
-  assert.deepEqual(codeItems({ impact: {} }, open), []);
-});
-
-test('the row says the first sentence of the note', () => {
-  assert.equal(sentence('pick a format. Then a file is saved.'), 'Pick a format');
-  assert.equal(sentence('One.'), 'One');
-  assert.equal(sentence(), '');
-});
 
 const contextAt = (done) => ({ feature: { n: 7, done, landing: null }, phase: null });
 
@@ -122,30 +66,36 @@ test('the walked screens are those of the theme in use, or the others when it ha
   assert.deepEqual(idsOf([shot('dark', { scheme: 'dark' })]), ['dark']);
 });
 
-const tools = { query: {}, link: () => '#', redraw: nothing };
+const emptyWords = ([phase, shots]) =>
+  uiEmpty({ feature: { landing: { shots } }, phase }).querySelector('h2').textContent;
 
-async function emptyWords([n, phase, shots]) {
-  const context = { feature: { n, done: 0, landing: { shots } }, phase };
-  uiLens(context, tools);
-  await settle();
-  return uiLens(context, tools).draw()[0].querySelector('h2').textContent;
-}
-
-test('the UI lens says why it has no screen to show', async () => {
-  fakeFetch({ 'GET /contract': () => ({ screens: [], shots: null }) });
-  const said = await Promise.all(
+test('the UI view of a feature says why it has no screen to show', () => {
+  assert.deepEqual(
     [
-      [21, null, null],
-      [22, 'run', { state: 'run' }],
-      [23, 'ready', { state: 'failed' }],
-      [24, 'ready', { state: 'done' }],
+      [null, null],
+      ['run', { state: 'run' }],
+      ['ready', { state: 'failed' }],
+      ['ready', { state: 'done' }],
     ].map(emptyWords),
+    ['No new screen was agreed', 'The screens are walked now', 'The screens could not be walked', 'No screen changed'],
   );
+});
 
-  assert.deepEqual(said, [
-    'No new screen was agreed',
-    'The screens are walked now',
-    'The screens could not be walked',
-    'No screen changed',
-  ]);
+test('the verdict shows with its tone, and a feature with no contract has none', () => {
+  const el = verdictEl({ state: 'broken', words: '1 of 5 agreed things is missing' });
+
+  assert.equal(el.dataset.tone, 'red');
+  assert.match(el.textContent, /1 of 5 agreed things is missing/u);
+  const inPart = verdictEl({ state: 'respected', words: '1 could not be checked', counts: { unknown: 1 } });
+  assert.notEqual(inPart.getAttribute('data-tone'), 'green');
+  assert.equal(verdictEl({ state: 'none', words: '' }), null);
+  assert.equal(verdictEl(undefined), null);
+});
+
+test('Look leads to the view that has the most to look at, else to Architecture', () => {
+  const good = { state: 'respected' };
+  const items = { code: [good], story: [good, { state: 'missing' }], ui: [{ state: 'waiting' }] };
+
+  assert.equal(worstPart(items), 'story');
+  assert.equal(worstPart({ code: [good], story: [good], ui: [] }), 'code');
 });
