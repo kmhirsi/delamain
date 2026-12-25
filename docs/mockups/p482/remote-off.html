@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Remote control, off</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --grey: light-dark(#636c76, #858d98);
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --amber: light-dark(#976500, #d29922);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --case-line: light-dark(#afb8c1, #484f58);
+  --on-solid: light-dark(#fff, #0d1117);
+  --primary: light-dark(#1f883d, #238636);
+  --on-primary: #fff;
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+  --radius-mark: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-node: 0.5rem;
+  --radius-card: 0.75rem;
+  --radius-pill: 999px;
+  --space-half: 0.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --text-label: 0.6875rem;
+  --text-small: 0.75rem;
+  --wordmark: 0.77rem;
+  --text-body: 0.8125rem;
+  --text-section: 0.875rem;
+  --text-title: 0.9375rem;
+  --text-heading: 1.25rem;
+  --bar: 0.1875rem;
+  --track-label: 0.06em;
+  --track-wordmark: 0.14em;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--text);
+  font: var(--text-body)/1.4 var(--ui);
+}
+
+svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+button, .button, .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ghost { border-color: transparent; background: none; color: var(--muted); }
+
+.primary {
+  flex: none;
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+kbd {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line);
+  border-bottom-width: var(--bar);
+  border-radius: var(--radius-mark);
+  font: var(--text-label) var(--mono);
+}
+
+.mono { font-family: var(--mono); font-size: var(--text-small); }
+
+.badge {
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-node);
+  background: var(--amber);
+  color: var(--on-solid);
+  font-size: var(--text-label);
+  font-weight: 700;
+  line-height: var(--space-4);
+  text-align: center;
+}
+
+/* Shell */
+.app {
+  display: grid;
+  grid-template:
+    'title title' 2.75rem
+    'act main' minmax(0, 1fr)
+    'status status' 1.5rem / 3rem minmax(0, 1fr);
+  height: 100vh;
+}
+
+.titlebar {
+  display: flex;
+  grid-area: title;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-3);
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--chrome);
+}
+
+.brand { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+.brand-mark { width: 1.25rem; height: 1.25rem; stroke: none; }
+.brand-cell-h { fill: var(--brand-tier-1); }
+.brand-cell-s { fill: var(--brand-tier-2); }
+.brand-cell-o { fill: var(--brand-tier-3); }
+
+.brand-name {
+  font-size: var(--wordmark);
+  font-weight: 700;
+  letter-spacing: var(--track-wordmark);
+  text-transform: uppercase;
+}
+
+.titlebar .repo {
+  height: auto;
+  padding: var(--space-half) var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.titlebar .branch svg { width: 0.875rem; height: 0.875rem; }
+.titlebar .repo:hover, .titlebar .tool:hover { background: var(--raised); color: var(--text); }
+
+.cmd {
+  flex: 0 1 30rem;
+  justify-content: space-between;
+  overflow: hidden;
+  min-width: 0;
+  margin: 0 auto;
+  background: var(--canvas);
+  color: var(--muted);
+}
+
+.cmd span { overflow: hidden; text-overflow: ellipsis; }
+
+.titlebar .tool { position: relative; flex: none; font-size: var(--text-small); }
+.titlebar .tool[aria-current] { border-color: var(--line); background: var(--raised); color: var(--text); }
+.titlebar .badge { position: absolute; top: -0.125rem; right: -0.25rem; }
+
+.activity {
+  display: flex;
+  grid-area: act;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-half);
+  padding: var(--space-2) 0;
+  border-right: 1px solid var(--line-soft);
+  background: var(--chrome);
+}
+
+.activity a {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 2.75rem;
+  color: var(--faint);
+}
+
+.activity a:hover { color: var(--text); }
+.activity svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.25; }
+.activity a.phone { display: none; }
+.activity-sep { flex: none; width: 1.25rem; height: 1px; margin: var(--space-1) 0; background: var(--line-soft); }
+
+.statusbar {
+  display: flex;
+  grid-area: status;
+  align-items: center;
+  gap: var(--space-4);
+  overflow: hidden;
+  padding: 0 var(--space-3);
+  border-top: 1px solid var(--line-soft);
+  background: var(--chrome);
+  color: var(--muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.statusbar .provider { display: flex; align-items: center; gap: var(--space-2); font-weight: 500; }
+.progress { width: 2.25rem; height: 0.375rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--line); }
+.progress i { display: block; width: 34%; height: 100%; background: var(--blue); }
+.statusbar .last { flex: 1; overflow: hidden; min-width: 0; text-align: right; text-overflow: ellipsis; }
+
+/* Remote control */
+main { grid-area: main; overflow: auto; min-width: 0; background: var(--canvas); }
+
+.remote-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.remote-head h1 { margin: 0; font-size: var(--text-title); }
+.remote-head p { margin: 0; color: var(--muted); }
+
+.remote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-6) var(--space-5) var(--space-6);
+}
+
+/* The artwork: the approved drawing in its off state */
+.remote-art {
+  --tube: var(--grey);
+  --collar: color-mix(in srgb, var(--grey) 60%, var(--panel));
+  --badge-ink: var(--grey);
+  --at-pc: 17.97%;
+  --at-tunnel: 59.38%;
+  --at-phone: 91.41%;
+
+  width: 100%;
+  max-width: 56rem;
+}
+
+.art { display: block; width: 100%; height: auto; stroke: none; }
+.art.narrow { display: none; }
+
+.a-case, .a-stand, .a-card, .a-live, .a-edge, .a-edge-live, .a-rim, .a-ring, .a-badge { vector-effect: non-scaling-stroke; }
+.a-case { fill: var(--chrome); stroke: var(--case-line); stroke-width: 1.25; }
+.a-stand { fill: var(--raised); stroke: var(--case-line); stroke-width: 1.25; }
+.a-screen { fill: var(--canvas); }
+.a-bar { fill: var(--chrome); }
+.a-card { fill: var(--panel); stroke: var(--line); stroke-width: 0.75; }
+.a-live { fill: color-mix(in srgb, var(--blue) 12%, var(--panel)); stroke: var(--blue); stroke-width: 1; }
+.a-ink { fill: var(--muted); }
+.a-dim { fill: var(--line); }
+.a-blue { fill: var(--blue); }
+.a-green { fill: var(--green); }
+.a-edge { fill: none; stroke: var(--line); stroke-width: 1; }
+.a-edge-live { fill: none; stroke: var(--blue); stroke-width: 1; }
+.a-rim { fill: none; stroke: var(--tube); stroke-width: 1.25; opacity: 0.75; }
+.a-ring { fill: none; stroke: var(--tube); stroke-width: 1; opacity: 0.42; }
+.a-collar { fill: var(--collar); }
+.a-badge { fill: var(--panel); stroke: var(--tube); stroke-width: 1.5; }
+.a-ts { fill: var(--badge-ink); }
+.a-ts .low { opacity: 0.25; }
+.stop-grey { stop-color: var(--grey); }
+
+/* A device with no light: the same drawing, all of it grey */
+.unlit {
+  --unlit: color-mix(in srgb, var(--grey) 55%, var(--panel));
+  --blue: var(--unlit);
+  --green: var(--unlit);
+  --muted: var(--unlit);
+  --brand-tier-1: var(--unlit);
+  --brand-tier-2: var(--unlit);
+  --brand-tier-3: var(--unlit);
+}
+
+.remote-names {
+  position: relative;
+  height: 1.25rem;
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+}
+
+.remote-names span { position: absolute; top: 0; white-space: nowrap; transform: translateX(-50%); }
+.remote-names .at-pc { left: var(--at-pc); }
+.remote-names .at-tunnel { left: var(--at-tunnel); }
+.remote-names .at-phone { left: var(--at-phone); }
+
+.remote-now {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  text-align: center;
+}
+
+.remote-now h2 { margin: 0; font-size: var(--text-heading); line-height: 1.3; text-wrap: balance; }
+.remote-now p { margin: 0; color: var(--muted); font-size: var(--text-section); }
+
+.switch { display: inline-flex; align-items: center; cursor: pointer; }
+
+.switch > input {
+  position: relative;
+  flex: none;
+  width: 1.75rem;
+  height: 1rem;
+  margin: 0;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+}
+
+.switch > input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.switch > input:checked { background: var(--blue); }
+.switch > input:checked::after { left: calc(100% - 0.75rem - 2px); background: var(--on-solid); }
+.switch > input:focus-visible { outline-offset: 2px; }
+
+.remote-switch {
+  gap: var(--space-3);
+  height: 2.75rem;
+  margin: var(--space-3) 0 var(--space-2);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  font-size: var(--text-section);
+}
+
+.remote-switch:hover { border-color: var(--muted); }
+.remote-switch b { font-weight: 600; }
+.remote-switch span { color: var(--muted); }
+.remote-switch > input { width: 2.75rem; height: 1.5rem; }
+.remote-switch > input::after { top: 3px; left: 3px; width: 1.125rem; height: 1.125rem; }
+.remote-switch[data-sent] { opacity: 0.65; cursor: progress; }
+
+.remote-switch[data-sent]::before {
+  content: '';
+  width: 0.7em;
+  height: 0.7em;
+  border: var(--bar) solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .remote-switch[data-sent]::before { animation: spin 0.8s linear infinite; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.remote-now .remote-ready {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.remote-ready svg { color: var(--green); }
+
+.remote-facts { width: 100%; max-width: 46rem; margin-top: var(--space-6); }
+
+.remote-facts h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+
+.remote-facts dl {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.remote-facts dl > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: var(--space-half) var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+}
+
+.remote-facts dl > div + div { border-top: 1px solid var(--line-soft); }
+.remote-facts dl > .with-switch { grid-template-columns: 9.5rem minmax(0, 1fr) auto; }
+.remote-facts dt { font-weight: 600; }
+.remote-facts dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.remote-facts dd .mono { color: var(--text); }
+
+/* A phone by the shorter side of its touch screen, or a narrow window with a mouse. A tablet keeps the desktop layout. */
+@media (pointer: coarse) and (width < 600px), (pointer: coarse) and (height < 600px), (pointer: fine) and (width < 900px) {
+  .app {
+    grid-template:
+      'title' 2.75rem
+      'main' minmax(0, 1fr)
+      'status' 1.5rem
+      'act' 3.25rem / minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  .titlebar { gap: var(--space-2); }
+  .titlebar .repo, .titlebar .inbox, .titlebar .remote-mark, .cmd kbd { display: none; }
+  .cmd { flex: 1; }
+
+  .activity {
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
+    border-right: 0;
+  }
+
+  .activity a, .activity a.phone { display: grid; flex: 1; width: auto; height: 100%; }
+  .activity a.first { order: -1; }
+  .activity-sep { display: none; }
+  .statusbar .fact { display: none; }
+
+  .remote { padding: var(--space-5) var(--space-4) var(--space-6); }
+  .remote-facts dl > div { grid-template-columns: minmax(0, 1fr); }
+  .remote-facts dl > .with-switch { grid-template-columns: minmax(0, 1fr) auto; }
+  .with-switch dt, .with-switch .why { grid-column: 1; }
+  .with-switch .act { grid-row: 1 / span 2; grid-column: 2; }
+  .remote-facts .switch { min-height: 2.75rem; }
+}
+
+/* The shorter tunnel of the approved drawing, where the wide one would get too small */
+@media (width < 600px) {
+  .remote-art { --at-pc: 23.56%; --at-tunnel: 62.29%; --at-phone: 88.73%; }
+  .art.wide { display: none; }
+  .art.narrow { display: block; }
+}
+
+@media (width < 480px) {
+  .brand-name { display: none; }
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="glass-grey" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop-grey" offset="0" stop-opacity="0.3" />
+      <stop class="stop-grey" offset="0.3" stop-opacity="0.08" />
+      <stop class="stop-grey" offset="0.7" stop-opacity="0.08" />
+      <stop class="stop-grey" offset="1" stop-opacity="0.3" />
+    </linearGradient>
+
+    <symbol id="mark" viewBox="8 8 48 48">
+      <path class="brand-cell-h" fill-rule="evenodd" d="M28.54 40.31 Q29.29 41.61 28.54 42.91 L26.24 46.89 Q25.49 48.19 23.99 48.19 L19.39 48.19 Q17.89 48.19 17.14 46.89 L14.84 42.91 Q14.09 41.61 14.84 40.31 L17.14 36.33 Q17.89 35.03 19.39 35.03 L23.99 35.03 Q25.49 35.03 26.24 36.33 Z M19.59 41.61 A2.1 2.1 0 1 0 23.79 41.61 A2.1 2.1 0 1 0 19.59 41.61 Z" />
+      <path class="brand-cell-s" fill-rule="evenodd" d="M30.28 22.56 Q31.18 24.12 30.28 25.68 L27.28 30.87 Q26.38 32.43 24.58 32.43 L18.58 32.43 Q16.78 32.43 15.88 30.87 L12.88 25.68 Q11.98 24.12 12.88 22.56 L15.88 17.37 Q16.78 15.81 18.58 15.81 L24.58 15.81 Q26.38 15.81 27.28 17.37 Z M25.03 23.51 Q25.38 24.12 25.03 24.73 L23.83 26.80 Q23.48 27.41 22.78 27.41 L20.38 27.41 Q19.68 27.41 19.33 26.80 L18.13 24.73 Q17.78 24.12 18.13 23.51 L19.33 21.44 Q19.68 20.83 20.38 20.83 L22.78 20.83 Q23.48 20.83 23.83 21.44 Z" />
+      <path class="brand-cell-o" fill-rule="evenodd" d="M50.93 32.86 Q52.03 34.77 50.93 36.68 L47.13 43.26 Q46.03 45.16 43.83 45.16 L36.23 45.16 Q34.03 45.16 32.93 43.26 L29.13 36.68 Q28.03 34.77 29.13 32.86 L32.93 26.28 Q34.03 24.38 36.23 24.38 L43.83 24.38 Q46.03 24.38 47.13 26.28 Z M44.93 33.90 Q45.43 34.77 44.93 35.64 L43.23 38.58 Q42.73 39.45 41.73 39.45 L38.33 39.45 Q37.33 39.45 36.83 38.58 L35.13 35.64 Q34.63 34.77 35.13 33.90 L36.83 30.96 Q37.33 30.09 38.33 30.09 L41.73 30.09 Q42.73 30.09 43.23 30.96 Z" />
+      <circle class="brand-cell-o" cx="40.03" cy="34.77" r="2.3" />
+    </symbol>
+
+    <g id="art-pc">
+      <path class="a-stand" d="M136 226h40l6 30h-52z" />
+      <rect class="a-stand" x="104" y="254" width="104" height="8" rx="4" />
+      <rect class="a-case" x="4" y="40" width="304" height="188" rx="12" />
+      <rect class="a-screen" x="12" y="48" width="288" height="172" rx="5" />
+      <path class="a-bar" d="M17 48h278a5 5 0 0 1 5 5v13H12V53a5 5 0 0 1 5-5zM12 66h16v154H17a5 5 0 0 1-5-5z" />
+      <use href="#mark" x="16" y="51" width="12" height="12" />
+      <rect class="a-ink" x="33" y="55" width="40" height="4" rx="2" />
+      <rect class="a-dim" x="112" y="53" width="90" height="8" rx="2" />
+      <rect class="a-dim" x="17" y="74" width="6" height="6" rx="1.5" />
+      <rect class="a-dim" x="17" y="88" width="6" height="6" rx="1.5" />
+      <rect class="a-blue" x="17" y="102" width="6" height="6" rx="1.5" />
+      <rect class="a-dim" x="17" y="116" width="6" height="6" rx="1.5" />
+      <path class="a-edge" d="M112 104c18 0 10 36 28 36M112 176c18 0 10-36 28-36" />
+      <path class="a-edge-live" d="M232 140h22" />
+      <rect class="a-card" x="42" y="88" width="70" height="32" rx="5" />
+      <rect class="a-green" x="42" y="92" width="3" height="24" rx="1.5" />
+      <rect class="a-ink" x="52" y="97" width="42" height="4" rx="2" />
+      <rect class="a-dim" x="52" y="107" width="28" height="4" rx="2" />
+      <rect class="a-card" x="42" y="160" width="70" height="32" rx="5" />
+      <rect class="a-green" x="42" y="164" width="3" height="24" rx="1.5" />
+      <rect class="a-ink" x="52" y="169" width="36" height="4" rx="2" />
+      <rect class="a-dim" x="52" y="179" width="46" height="4" rx="2" />
+      <rect class="a-live" x="140" y="112" width="92" height="56" rx="6" />
+      <rect class="a-blue" x="140" y="117" width="3" height="46" rx="1.5" />
+      <rect class="a-ink" x="151" y="122" width="58" height="5" rx="2.5" />
+      <path class="a-edge-live" d="M155 141h54" />
+      <circle class="a-blue" cx="155" cy="141" r="4" /><circle class="a-blue" cx="182" cy="141" r="5.5" /><circle class="a-dim" cx="209" cy="141" r="4" />
+      <rect class="a-dim" x="151" y="154" width="44" height="4" rx="2" />
+      <rect class="a-ink" x="254" y="133" width="34" height="14" rx="7" />
+    </g>
+
+    <g id="art-phone">
+      <rect class="a-case" x="12" y="4" width="112" height="228" rx="18" />
+      <rect class="a-screen" x="18" y="10" width="100" height="216" rx="13" />
+      <rect class="a-bar" x="54" y="15" width="28" height="7" rx="3.5" />
+      <use href="#mark" x="25" y="28" width="13" height="13" />
+      <rect class="a-ink" x="43" y="32" width="34" height="4" rx="2" />
+      <rect class="a-live" x="25" y="50" width="86" height="58" rx="6" />
+      <rect class="a-blue" x="25" y="55" width="3" height="48" rx="1.5" />
+      <rect class="a-ink" x="36" y="60" width="56" height="5" rx="2.5" />
+      <path class="a-edge-live" d="M40 80h54" />
+      <circle class="a-blue" cx="40" cy="80" r="4" /><circle class="a-blue" cx="67" cy="80" r="5.5" /><circle class="a-dim" cx="94" cy="80" r="4" />
+      <rect class="a-dim" x="36" y="94" width="42" height="4" rx="2" />
+      <rect class="a-card" x="25" y="116" width="86" height="32" rx="5" />
+      <rect class="a-green" x="25" y="120" width="3" height="24" rx="1.5" />
+      <rect class="a-ink" x="36" y="125" width="46" height="4" rx="2" />
+      <rect class="a-dim" x="36" y="135" width="30" height="4" rx="2" />
+      <rect class="a-card" x="25" y="156" width="86" height="32" rx="5" />
+      <rect class="a-green" x="25" y="160" width="3" height="24" rx="1.5" />
+      <rect class="a-ink" x="36" y="165" width="38" height="4" rx="2" />
+      <rect class="a-dim" x="36" y="175" width="50" height="4" rx="2" />
+      <path class="a-edge" d="M18 199h100" />
+      <rect class="a-dim" x="31" y="208" width="8" height="8" rx="2" />
+      <rect class="a-blue" x="53" y="208" width="8" height="8" rx="2" />
+      <rect class="a-dim" x="75" y="208" width="8" height="8" rx="2" />
+      <rect class="a-dim" x="97" y="208" width="8" height="8" rx="2" />
+    </g>
+
+    <g id="art-badge">
+      <circle class="a-badge" r="35" />
+      <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
+      <g class="a-ts" transform="translate(-17 -17) scale(1.5)">
+        <circle class="low" cx="3.3" cy="3.3" r="2.7" /><circle class="low" cx="11.33" cy="3.3" r="2.7" /><circle class="low" cx="19.4" cy="3.3" r="2.7" />
+        <circle cx="3.3" cy="11.33" r="2.7" /><circle cx="11.33" cy="11.33" r="2.7" /><circle cx="19.4" cy="11.33" r="2.7" />
+        <circle class="low" cx="3.3" cy="19.4" r="2.7" /><circle cx="11.33" cy="19.4" r="2.7" /><circle class="low" cx="19.4" cy="19.4" r="2.7" />
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="titlebar">
+    <span class="brand">
+      <svg class="brand-mark" aria-hidden="true"><use href="#mark" /></svg>
+      <span class="brand-name">Delamain</span>
+    </span>
+    <button type="button" class="mono repo" title="Switch repo">paper-trail</button>
+    <button type="button" class="mono repo branch" title="Switch branch">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.5" /><circle cx="4.5" cy="12.5" r="1.5" /><circle cx="11.5" cy="5.5" r="1.5" /><path d="M4.5 5v6M11.5 7c0 2.5-3.5 2-6.5 4" /></svg>main
+    </button>
+    <button type="button" class="cmd"><span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="ghost tool" aria-label="Read GitHub and git again">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>10:47
+    </button>
+    <a class="button ghost tool remote-mark" href="#remote" aria-current="page" aria-label="Remote control, off" title="Remote control is off">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8.5 10.5h-7V3h11v1.5M3.5 13h5M6 10.5V13" /><rect x="10.5" y="6.5" width="4" height="7" rx="1" /></svg>Off
+    </a>
+    <button type="button" class="ghost tool inbox" aria-label="Inbox, 2 need you">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5" /></svg>
+      <span class="badge">2</span>
+    </button>
+    <a class="primary" href="#plan"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>New feature</a>
+  </header>
+
+  <nav class="activity" aria-label="Views">
+    <a href="#home" title="Home" aria-label="Home"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.25 7.5 8 2.5l5.75 5v6h-4v-4h-3.5v4h-4z" /></svg></a>
+    <span class="activity-sep" aria-hidden="true"></span>
+    <a href="#codebase" title="Architecture" aria-label="Architecture"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12v11H2zM7 2.5v11M7 7.5h7" /></svg></a>
+    <a href="#design" title="UX" aria-label="UX"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2zM2 6h12M5 8.5h6M5 10.5h4" /></svg></a>
+    <a href="#ui" title="UI" aria-label="UI"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5H7V7H2.5zM9 2.5h4.5V7H9zM2.5 9H7v4.5H2.5z" /><circle cx="11.25" cy="11.25" r="2.25" /></svg></a>
+    <span class="activity-sep" aria-hidden="true"></span>
+    <a class="phone first" href="#inbox" title="Inbox" aria-label="Inbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5" /></svg></a>
+    <a class="phone" href="#plan" title="Planning" aria-label="Planning"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v8H8l-3 2.5V11H2zM8 5.25v3.5M6.25 7h3.5" /></svg></a>
+    <a href="#map" title="Execution" aria-label="Execution"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="4" r="1.75" /><circle cx="12.5" cy="4" r="1.75" /><circle cx="8" cy="12" r="1.75" /><path d="M5.25 4h5.5M4.4 5.5l2.7 5M11.6 5.5l-2.7 5" /></svg></a>
+    <a href="#agents" title="Agents" aria-label="Agents"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l2.6 1.5v3L8 7.6 5.4 6.1v-3zM4.9 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3zM11.1 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z" /><circle cx="8" cy="4.6" r=".9" fill="currentColor" stroke="none" /></svg></a>
+    <span class="activity-sep" aria-hidden="true"></span>
+    <a href="#health" title="Health" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" /></svg></a>
+    <a href="#insights" title="Insights" aria-label="Insights"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13" /></svg></a>
+    <a href="#guide" title="Guide" aria-label="Guide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3c2-1 4-1 6 .5C10 2 12 2 14 3v10c-2-1-4-1-6 .5C6 12 4 12 2 13zM8 3.5v10" /></svg></a>
+  </nav>
+
+  <main>
+    <header class="remote-head">
+      <h1>Remote control</h1>
+      <p>Delamain on your phone, through your own Tailscale network.</p>
+    </header>
+
+    <div class="remote">
+      <div class="remote-art">
+        <svg class="art wide" viewBox="0 48 1024 250" role="img" aria-label="This PC and your phone, with a grey, still tunnel between them">
+          <g transform="translate(340 66)">
+            <rect y="54" width="536" height="92" fill="url(#glass-grey)" />
+            <path class="a-ring" d="M22 54A14 46 0 0 1 22 146M82 54A14 46 0 0 1 82 146M142 54A14 46 0 0 1 142 146M202 54A14 46 0 0 1 202 146M262 54A14 46 0 0 1 262 146M322 54A14 46 0 0 1 322 146M382 54A14 46 0 0 1 382 146M442 54A14 46 0 0 1 442 146M502 54A14 46 0 0 1 502 146" />
+            <path class="a-rim" d="M0 54h536M0 146h536" />
+            <use href="#art-badge" x="268" y="100" />
+            <rect class="a-collar" x="-8" y="50" width="14" height="100" rx="4" />
+            <rect class="a-collar" x="529" y="50" width="16" height="100" rx="4" />
+          </g>
+          <use class="unlit" href="#art-pc" x="28" y="32" />
+          <use class="unlit" href="#art-phone" x="868" y="48" />
+        </svg>
+
+        <svg class="art narrow" viewBox="0 42 781 250" role="img" aria-label="This PC and your phone, with a grey, still tunnel between them">
+          <g transform="translate(340 60)">
+            <rect y="54" width="293" height="92" fill="url(#glass-grey)" />
+            <path class="a-ring" d="M20 54A14 46 0 0 1 20 146M80 54A14 46 0 0 1 80 146M140 54A14 46 0 0 1 140 146M200 54A14 46 0 0 1 200 146M260 54A14 46 0 0 1 260 146" />
+            <path class="a-rim" d="M0 54h293M0 146h293" />
+            <use href="#art-badge" x="146.5" y="100" />
+            <rect class="a-collar" x="-8" y="50" width="14" height="100" rx="4" />
+            <rect class="a-collar" x="286" y="50" width="16" height="100" rx="4" />
+          </g>
+          <use class="unlit" href="#art-pc" x="28" y="26" />
+          <use class="unlit" href="#art-phone" x="625" y="42" />
+        </svg>
+
+        <p class="remote-names">
+          <span class="at-pc">This PC</span>
+          <span class="at-tunnel">Tailscale</span>
+          <span class="at-phone">Your phone</span>
+        </p>
+      </div>
+
+      <section class="remote-now" aria-labelledby="now">
+        <h2 id="now">Only this PC can open Delamain</h2>
+        <p>Turn on Remote control, then scan the QR code with your phone.</p>
+        <label class="switch remote-switch" id="remote-switch">
+          <b>Remote control</b><span id="remote-word">Off</span>
+          <input type="checkbox" role="switch" aria-label="Remote control" />
+        </label>
+        <p class="remote-ready">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><path d="M5.25 8.25 7.25 10.25 10.75 6" /></svg>
+          Tailscale is connected on this PC
+        </p>
+      </section>
+
+      <section class="remote-facts" aria-labelledby="facts">
+        <h3 id="facts">When it is on</h3>
+        <dl>
+          <div>
+            <dt>Who can enter</dt>
+            <dd>Only devices signed in to Tailscale as <span class="mono">sam@example.com</span></dd>
+          </div>
+          <div>
+            <dt>What they can use</dt>
+            <dd>The 3 repos open in Delamain: <span class="mono">paper-trail</span>, <span class="mono">tide-table</span>, <span class="mono">orchard</span></dd>
+          </div>
+          <div>
+            <dt>Public internet</dt>
+            <dd>Never. Delamain stays inside your Tailscale network</dd>
+          </div>
+          <div>
+            <dt>After a restart</dt>
+            <dd>It is on again as soon as Delamain runs</dd>
+          </div>
+          <div class="with-switch">
+            <dt id="awake">Keep this PC awake</dt>
+            <dd class="why" id="awake-why">A sleeping PC cannot be reached. The screen may still turn off</dd>
+            <dd class="act"><label class="switch"><input type="checkbox" role="switch" checked aria-labelledby="awake" aria-describedby="awake-why" /></label></dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <span class="provider">Claude Code <span class="progress"><i></i></span> 34%</span>
+    <span class="fact">0 runs live · 0 agents · 6 free slots</span>
+    <span class="fact">$3.40 today · $0.00/h</span>
+    <span class="last">#201 Merged · 10:32</span>
+  </footer>
+</div>
+<script>
+  const control = document.getElementById('remote-switch');
+  control.querySelector('input').addEventListener('click', (event) => {
+    event.preventDefault();
+    control.dataset.sent = '';
+    control.setAttribute('aria-busy', 'true');
+    document.getElementById('remote-word').textContent = 'Turning on…';
+  });
+</script>
+</body>
+</html>

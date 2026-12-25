@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orb</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --grey: light-dark(#636c76, #858d98);
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --amber: light-dark(#976500, #d29922);
+  --red: light-dark(#cf222e, #f85149);
+  --tier-1: light-dark(#477502, #7dae1e);
+  --tier-2: light-dark(#077a9a, #1a9dc7);
+  --tier-3: light-dark(#8b2766, #f94cb6);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --veil: radial-gradient(closest-side, color-mix(in srgb, var(--canvas) 62%, transparent) 36%, transparent 92%);
+  --cols: 8;
+  --wide: 4;
+}
+* { box-sizing: border-box; }
+body { margin: 16px; background: var(--canvas); color: var(--text); font: 13px/1.4 var(--ui); }
+[data-sheet] { display: grid; gap: 12px; width: max-content; }
+section { padding: 12px; border: 1px solid var(--line-soft); border-radius: 12px; background: var(--panel); }
+h2 { margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.grid { display: grid; grid-template-columns: repeat(var(--cols), 101px); gap: 14px 10px; }
+.new .grid { grid-template-columns: repeat(var(--wide), 212px); }
+figure { min-width: 0; margin: 0; }
+.show { position: relative; display: grid; place-items: center; height: 64px; }
+.sizes .show { height: 100px; }
+.new .show { height: 112px; border-radius: 8px; background: var(--canvas); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.35; }
+figcaption b { color: var(--text); font-size: 12px; font-weight: 600; }
+figcaption span { display: block; }
+.new figcaption { font-size: 12px; }
+.chip { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 999px; background: light-dark(transparent, color-mix(in srgb, var(--blue) 15%, transparent)); box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--blue) 50%, transparent), transparent); color: var(--blue); font-size: 11px; font-style: normal; font-weight: 600; }
+canvas { position: relative; display: block; flex: none; }
+.floats { border-radius: 50%; background: var(--veil); }
+.over { border-radius: 8px; background: var(--canvas); }
+.over::before { content: ''; position: absolute; inset: 50% 0 auto; border-top: 2px dotted color-mix(in srgb, var(--muted) 50%, transparent); }
+.tip { position: absolute; top: 46px; left: 50%; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); box-shadow: 0 4px 12px rgb(0 0 0 / 25%); font-size: 11px; white-space: nowrap; translate: -42% 0; }
+.hand { position: absolute; top: 28px; left: 50%; width: 12px; height: 18px; fill: var(--text); stroke: var(--panel); }
+.who { position: relative; display: grid; justify-items: center; gap: 4px; }
+.who.row { display: flex; align-items: center; gap: 6px; }
+.name { max-width: 9rem; color: var(--muted); font-size: 12px; line-height: 1.35; text-align: center; text-wrap: balance; }
+.name i { color: var(--text); font-style: normal; }
+.name em { color: var(--amber); font-style: normal; font-weight: 600; }
+.pill { padding: 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--canvas) 82%, transparent); }
+.line { display: flex; align-items: center; gap: 8px; width: calc(100% - 24px); padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 12px; }
+.line span { margin-left: auto; color: var(--tier-2); font-weight: 600; }
+@media (max-width: 935px) { :root { --cols: 6; --wide: 3; } }
+@media (max-width: 713px) { :root { --cols: 4; --wide: 2; } }
+@media (max-width: 491px) {
+  body { margin: 8px; }
+  [data-sheet] { width: auto; }
+  .grid, .new .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<main data-sheet>
+<section>
+<h2>Form: who it is</h2>
+<div class="grid">
+<figure><div class="show"><canvas data-orb="tier-2 coder reasoning 40"></canvas></div><figcaption><b>Coder</b><span>Bold runners on tilted orbits.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 tester reasoning 40"></canvas></div><figcaption><b>Tester</b><span>A sash that rolls round the ball.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 reviewer reasoning 40"></canvas></div><figcaption><b>Reviewer</b><span>A globe of latitude rings.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 merger reasoning 40"></canvas></div><figcaption><b>Merger</b><span>Three strands that whirl into one point.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 optimizer reasoning 40"></canvas></div><figcaption><b>Optimizer</b><span>A cube whose layers turn.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 orchestrator reasoning 40"></canvas></div><figcaption><b>Orchestrator</b><span>Nodes and their links.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent reasoning 40"></canvas></div><figcaption><b>Any other agent</b><span>A plain ball.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent resting 40"></canvas></div><figcaption><b>Delamain</b><span>At rest: the brand mark in dots.</span></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Act: what it does now</h2>
+<div class="grid">
+<figure><div class="show"><canvas data-orb="tier-2 agent reasoning 40"></canvas></div><figcaption><b>Reasoning</b><span>Thinks, with no tool at work.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent reading 40"></canvas></div><figcaption><b>Reading</b><span>Reads a file.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent searching 40"></canvas></div><figcaption><b>Searching</b><span>Searches the code.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent browsing 40"></canvas></div><figcaption><b>Browsing</b><span>Is on the web.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent writing 40"></canvas></div><figcaption><b>Writing</b><span>Edits a file or writes an answer.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent running 40"></canvas></div><figcaption><b>Running</b><span>Runs a command.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent testing 40"></canvas></div><figcaption><b>Testing</b><span>Runs the tests or the checks.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent delegating 40"></canvas></div><figcaption><b>Delegating</b><span>Asks a helper.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent waiting 40" data-ahead="2"></canvas></div><figcaption><b>Waiting</b><span>In line for a lock: a bead for each wait ahead.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent paused 40"></canvas></div><figcaption><b>Paused</b><span>Its run is paused.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent asking 40"></canvas></div><figcaption><b>Asking</b><span>Waits for the owner to answer.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent listening 40"></canvas></div><figcaption><b>Listening</b><span>Waits for the owner to write.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent idle 40"></canvas></div><figcaption><b>Idle</b><span>Alive, between turns.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent resting 40"></canvas></div><figcaption><b>Resting</b><span>Delamain with nothing to do.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent done 40"></canvas></div><figcaption><b>Done</b><span>Its turn ended well.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent failed 40"></canvas></div><figcaption><b>Failed</b><span>Its turn failed.</span></figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Colour, kind and ring</h2>
+<div class="grid">
+<figure><div class="show"><canvas data-orb="tier-1 coder reasoning 40"></canvas></div><figcaption><b>Tier 1</b><span>The colour is the tier.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 coder reasoning 40"></canvas></div><figcaption><b>Tier 3</b><span>The same form on another tier.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="blue orchestrator reasoning 40"></canvas></div><figcaption><b>No tier</b><span>Blue: the brand, or a tier not known.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="text coder idle 40" data-still></canvas></div><figcaption><b>Role mark</b><span>Plain and still: no agent at work.</span></figcaption></figure>
+<figure><div class="show over"><canvas class="floats" data-orb="tier-2 coder reasoning 40"></canvas></div><figcaption><b>Floating</b><span>A soft veil hides the lines under it.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 coder waiting 40" data-bare></canvas></div><figcaption><b>Waiting, bare</b><span>In a tight row: no beads.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 coder reasoning 40"></canvas><svg class="hand" viewBox="0 0 12 18" aria-hidden="true"><path d="M1 1v13l3-3 2 5 2.5-1-2-5h4z"/></svg><span class="tip">Tier 2 coder</span></div><figcaption><b>Name, mouse hover</b><span>A tooltip, so a finger never sees it.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 orchestrator idle 40" data-halo="open"></canvas></div><figcaption><b>Ring, open</b><span>Blue: its chat is open.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 orchestrator idle 40" data-halo="call"></canvas></div><figcaption><b>Ring, needs you</b><span>Amber, with a light that goes round.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent resting 40" data-halo="invite"></canvas></div><figcaption><b>Ring, greeting</b><span>Blue, with a light: write to it.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 orchestrator idle 40" data-halo="stuck"></canvas></div><figcaption><b>Ring, stuck</b><span>Amber and still: a ticket is stuck.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 orchestrator idle 40" data-halo="stopped" data-still></canvas></div><figcaption><b>Ring, stopped</b><span>Grey, and the orb holds one frame.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 orchestrator idle 40" data-halo="dead" data-still></canvas></div><figcaption><b>Ring, ended</b><span>Red: it ended with no result.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent resting 40" data-gauge="0.42"></canvas></div><figcaption><b>Usage, 42%</b><span>Blue dots fill clockwise.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent resting 40" data-gauge="0.78"></canvas></div><figcaption><b>Usage, 78%</b><span>Amber from 70%.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-2 agent resting 40" data-gauge="0.94"></canvas></div><figcaption><b>Usage, 94%</b><span>Red from 90%.</span></figcaption></figure>
+</div>
+</section>
+<section class="sizes">
+<h2>Size</h2>
+<div class="grid">
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 20"></canvas></div><figcaption><b>20 px</b><span>A ticket node, a crew orb, a table.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 22"></canvas></div><figcaption><b>22 px</b><span>An agent of a stage card.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 24"></canvas></div><figcaption><b>24 px</b><span>The brand in the title bar.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 28"></canvas></div><figcaption><b>28 px</b><span>A row of the agents list.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 32"></canvas></div><figcaption><b>32 px</b><span>The running round, a fact lookup.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 40"></canvas></div><figcaption><b>40 px</b><span>An orchestrator round the assistant.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 64"></canvas></div><figcaption><b>64 px</b><span>The assistant, floating.</span></figcaption></figure>
+<figure><div class="show"><canvas data-orb="tier-3 reviewer reasoning 96"></canvas></div><figcaption><b>96 px</b><span>Plan, while the next round is written.</span></figcaption></figure>
+</div>
+</section>
+<section class="new">
+<h2>New: its name on a touch screen</h2>
+<div class="grid">
+<figure><div class="show"><div class="who"><canvas data-orb="tier-2 coder reasoning 40"></canvas><span class="name">Tier 2 <i>coder</i></span></div></div><figcaption><b>Touch, name under</b><i class="chip">New</i><span>The words of the tooltip stand under the orb, always.</span></figcaption></figure>
+<figure><div class="show"><div class="who row"><canvas data-orb="tier-1 tester testing 20"></canvas><span class="name">Tier 1 <i>tester</i></span></div></div><figcaption><b>Touch, name beside</b><i class="chip">New</i><span>At 28 px or less in a row, the name stands to the right.</span></figcaption></figure>
+<figure><div class="show"><div class="who"><canvas data-orb="tier-3 orchestrator reasoning 40"></canvas><span class="name"><i>Orchestrator #312:</i> Ticket graph</span></div></div><figcaption><b>Touch, long name</b><i class="chip">New</i><span>It wraps to a second line and is never cut.</span></figcaption></figure>
+<figure><div class="show"><div class="who"><canvas data-orb="blue orchestrator reasoning 40"></canvas><span class="name"><i>Orchestrator</i></span></div></div><figcaption><b>Touch, no tier</b><i class="chip">New</i><span>With no tier known, the name is the role alone.</span></figcaption></figure>
+<figure><div class="show over"><div class="who"><canvas class="floats" data-orb="tier-3 merger reasoning 40"></canvas><span class="name pill">Tier 3 <i>merger</i></span></div></div><figcaption><b>Touch, floating</b><i class="chip">New</i><span>Over the page, the name gets a soft pill of the page colour.</span></figcaption></figure>
+<figure><div class="show"><div class="who"><canvas data-orb="tier-3 orchestrator idle 40" data-halo="call"></canvas><span class="name"><i>Orchestrator #312</i><br><em>needs you</em></span></div></div><figcaption><b>Touch, needs you</b><i class="chip">New</i><span>The name also says in amber what the ring means.</span></figcaption></figure>
+<figure><div class="show"><div class="who"><canvas class="floats" data-orb="tier-3 reviewer waiting 20" data-bare data-halo="stuck"></canvas><span class="name"><i>Reviewer on #316</i><br><em>blocked</em></span></div></div><figcaption><b>Touch, crew orb blocked</b><i class="chip">New</i><span>A 20 px crew orb gives its role, its ticket and its state.</span></figcaption></figure>
+<figure><div class="show"><div class="line"><canvas data-orb="tier-2 coder writing 20"></canvas>coder<span>Tier 2</span></div></div><figcaption><b>Touch, already named</b><i class="chip">New</i><span>The row says who it is, so the orb adds no second name.</span></figcaption></figure>
+</div>
+</section>
+</main>
+<script>
+(() => {
+  const { sin, cos, abs, hypot, floor, ceil, max, min, round, sqrt, sign, exp, atan2, PI } = Math;
+  const TAU = PI * 2;
+  const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const smooth = (k) => k * k * (3 - 2 * k);
+  const frac = (x) => x - floor(x);
+  const hash = (i, s = 0) => frac(sin(i * 12.9898 + s * 78.233) * 43758.5453);
+  const bell = (d, w) => exp(-(d * d) / (w * w));
+  const wrap = (a) => atan2(sin(a), cos(a));
+  const list = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const dot = (x, y, z, more) => ({ x, y, z, w: 1, a: 1, ...more });
+
+  const fib = (n, r = 1, more) => list(n, (i) => {
+    const y = 1 - (2 * (i + 0.5)) / n;
+    const q = sqrt(1 - y * y) * r;
+    const a = i * PI * (3 - sqrt(5));
+    return dot(cos(a) * q, y * r, sin(a) * q, more);
+  });
+  function share(n, weights) {
+    const total = weights.reduce((a, b) => a + b, 0);
+    const raw = weights.map((w) => (w / total) * n);
+    const out = raw.map((r) => floor(r));
+    const order = raw.map((r, i) => [r - floor(r), i]).sort((a, b) => b[0] - a[0]);
+    let left = n - out.reduce((a, b) => a + b, 0);
+    for (let k = 0; left > 0; k++, left--) out[order[k % order.length][1]]++;
+    return out;
+  }
+  function basis(x, y, z) {
+    const l = hypot(x, y, z);
+    const n = [x / l, y / l, z / l];
+    const m = hypot(n[0], n[1]);
+    const e = [-n[1] / m, n[0] / m, 0];
+    return { n, e, f: [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]] };
+  }
+  function stroke(n, segs) {
+    const counts = share(n, segs.map(([a, b, c, d]) => hypot(c - a, d - b)));
+    return segs.flatMap(([a, b, c, d], s) =>
+      list(counts[s], (i) => dot(lerp(a, c, i / (counts[s] - 1)), lerp(b, d, i / (counts[s] - 1)), 0, { w: 1.25 })));
+  }
+  const TRACKS = [
+    [0.25, 1, 0.1, 1, 1.25], [1, 0.4, 0.25, 0.8, -1.6], [0.3, 0.45, 1, 0.62, 2.05],
+    [-0.75, 0.6, 0.5, 0.92, -1.1], [0.6, -0.5, 0.7, 0.5, 1.8],
+  ].map(([x, y, z, r, speed]) => ({ r, speed, ...basis(x, y, z) }));
+  const onRing = ({ r, e, f }, th) => {
+    const c = cos(th) * r;
+    const s = sin(th) * r;
+    return { x: c * e[0] + s * f[0], y: c * e[1] + s * f[1], z: c * e[2] + s * f[2] };
+  };
+  const SASH = basis(0.35, 1, 0.2);
+  function shell(g, h, more) {
+    const at = (k) => (g === 1 ? 0 : h * (-1 + (2 * k) / (g - 1)));
+    const edge = (k) => k === 0 || k === g - 1;
+    const out = [];
+    for (let i = 0; i < g; i++) for (let j = 0; j < g; j++) for (let k = 0; k < g; k++) {
+      if (edge(i) || edge(j) || edge(k)) out.push(dot(at(i), at(j), at(k), more));
+    }
+    return out;
+  }
+  const shellSize = (g) => (g < 2 ? 1 : g ** 3 - (g - 2) ** 3);
+  const hexIn = (x, y, r) => abs(y) <= (r * sqrt(3)) / 2 && sqrt(3) * abs(x) + abs(y) <= sqrt(3) * r;
+  const CELLS = [[21.69, 41.61, 7.6, 2.1, 0, 1], [21.58, 24.12, 9.6, 3.8, 0], [40.03, 34.77, 12, 5.4, 2.3]].map(
+    ([x, y, r, hole, core, ball], g) => ({
+      g, ball, tone: `brand-tier-${g + 1}`, area: r * r - hole * hole,
+      x: ((x - 32) / 24) * 1.12, y: (-(y - 32) / 24) * 1.12,
+      r: (r / 24) * 1.12, hole: (hole / 24) * 1.12, core: (core / 24) * 1.12,
+    }));
+  function fillCell(c, d) {
+    const out = [];
+    const rows = ceil(c.r / d / 0.866);
+    const cols = ceil(c.r / d) + 1;
+    for (let j = -rows; j <= rows; j++) for (let i = -cols; i <= cols; i++) {
+      const x = (i + (j % 2 ? 0.5 : 0)) * d;
+      const y = (j * d * sqrt(3)) / 2;
+      const far = hypot(x, y);
+      if (hexIn(x, y, c.r) && (far < c.core || (c.ball ? far > c.hole : !hexIn(x, y, c.hole)))) out.push([x, y, far]);
+    }
+    return out;
+  }
+  function lattice(c, want) {
+    let lo = 0.005;
+    let hi = c.r;
+    let best = [];
+    for (let i = 0; i < 22; i++) {
+      const d = (lo + hi) / 2;
+      const got = fillCell(c, d);
+      if (got.length >= want) { best = got; lo = d; } else hi = d;
+    }
+    return best.sort((a, b) => a[2] - b[2]).slice(0, want);
+  }
+
+  const FORMS = {
+    sphere: { points: (n) => fib(n) },
+    orbits: {
+      points(n) {
+        const tracks = TRACKS.slice(0, n < 50 ? 3 : n < 80 ? 4 : 5);
+        const bold = n < 50 ? 1.75 : n < 100 ? 2 : 2.25;
+        return share(n, tracks.map((t) => t.r)).flatMap((m, j) => {
+          const track = tracks[j];
+          const tail = min(1, floor((m - 2) / 2));
+          const dust = m - 2 * (1 + tail);
+          const back = (-sign(track.speed) * 2.3) / sqrt(n) / track.r;
+          const put = (th, more) => dot(0, 0, 0, { ...onRing(track, th), track, th, ...more });
+          return [
+            ...[0, 1].flatMap((h) => {
+              const th = j * 2.4 + h * PI;
+              return [put(th, { w: bold, run: 1, hold: 1 }), ...list(tail, () => put(th + back, { w: 1.05, a: 0.5, run: 1 }))];
+            }),
+            ...list(dust, (i) => put((i / dust) * TAU + j, { w: 0.62, a: 0.3 })),
+          ];
+        });
+      },
+      live: (p, t) => (p.run ? onRing(p.track, p.th + t * p.track.speed) : p),
+    },
+    globe: {
+      points(n) {
+        const rings = max(3, round(sqrt(n / 1.66)));
+        const lats = list(rings, (j) => -PI / 2 + ((j + 0.5) / rings) * PI);
+        const counts = share(n, lats.map((lat) => cos(lat)));
+        return lats.flatMap((lat, j) => list(counts[j], (i) => {
+          const th = (i / counts[j]) * TAU + j * 0.4;
+          return dot(cos(lat) * cos(th), sin(lat), cos(lat) * sin(th));
+        }));
+      },
+    },
+    ribbon: {
+      points(n) {
+        const lanes = n < 30 ? 3 : n < 50 ? 4 : n < 80 ? 5 : 6;
+        const bars = round(n / lanes);
+        return share(n, Array(bars).fill(1)).flatMap((m, b) => list(m, (i) => {
+          const at = m === 1 ? 0 : i / (m - 1) - 0.5;
+          return dot(0, 0, 0, { th: (b / bars) * TAU, off: at * (n < 50 ? 0.56 : 0.66), w: 1.2 - 0.5 * abs(at), a: 1 - 0.5 * abs(at) });
+        }));
+      },
+      live(p, t) {
+        const h = p.off + 0.2 * sin(p.th * 3 - t * 1.7) + 0.08 * sin(p.th * 5 + t * 1.1);
+        const v = [0, 1, 2].map((k) => cos(p.th) * SASH.e[k] + sin(p.th) * SASH.f[k] + h * SASH.n[k]);
+        const l = hypot(...v);
+        return { x: v[0] / l, y: v[1] / l, z: v[2] / l };
+      },
+    },
+    braid: {
+      lean: 0.95,
+      points(n) {
+        const strands = round(n * (n < 60 ? 0.74 : 0.6));
+        const turns = n < 60 ? 0.8 : 1;
+        return [
+          ...share(strands, [1, 1, 1]).flatMap((m, k) => list(m, (i) => dot(0, 0, 0, { at: i / m, phase: (k / 3) * TAU, turns, w: 1.4 }))),
+          ...fib(n - strands, 0.97, { w: 0.55, a: 0.24, fixed: 1 }),
+        ];
+      },
+      live(p, t) {
+        if (p.fixed) return p;
+        const v = frac(p.at + t * 0.05);
+        const swell = 1 + 0.05 * sin(v * TAU * p.turns * 2 + p.phase * 2 + t * 0.8);
+        const th = (2 * v - 1) * PI * p.turns + p.phase;
+        const run = frac(t * 0.36);
+        return {
+          x: cos(th) * sin(PI * v) * swell, y: -cos(PI * v) * swell, z: sin(th) * sin(PI * v) * swell,
+          a: min(1, (1 - v) / 0.025, v / 0.12),
+          L: 0.6 * bell(v - run * 1.08, 0.085) + (v > 0.85 ? 0.5 * bell(run - 0.94, 0.07) : 0),
+        };
+      },
+    },
+    cube: {
+      points(n) {
+        let g = 2;
+        while (shellSize(g + 1) <= n) g++;
+        const out = shell(g, 0.64);
+        let inner = 1;
+        while (shellSize(inner + 1) <= n - out.length) inner++;
+        out.push(...shell(inner, 0.256, { core: 1, w: 0.85, a: 0.8 }).slice(0, n - out.length));
+        const corners = shell(2, 0.64, { w: 1.2 });
+        for (let i = 0; out.length < n; i++) out.push({ ...corners[i % 8] });
+        return out;
+      },
+      live(p, t) {
+        const k = floor(t / 1.5);
+        const ph = frac(t / 1.5) / 0.6;
+        const axis = floor(hash(k, 2.3) * 3) % 3;
+        const v = [p.x, p.y, p.z];
+        if (p.core || ph > 1 || v[axis] * (hash(k, 5.9) < 0.5 ? 1 : -1) < 0.2176) return p;
+        const a = smooth(ph) * (PI / 2) * (hash(k, 7.7) < 0.5 ? 1 : -1);
+        const [i, j] = [[1, 2], [2, 0], [0, 1]][axis];
+        const [b, c] = [v[i], v[j]];
+        v[i] = b * cos(a) - c * sin(a);
+        v[j] = b * sin(a) + c * cos(a);
+        return { x: v[0], y: v[1], z: v[2], L: 0.35 * sin(ph * PI) };
+      },
+    },
+    web: {
+      points(n) {
+        const count = clamp(round(n / 10), 6, 15);
+        const nodes = fib(count).map((p, i) => {
+          const v = [p.x + 0.5 * (hash(i, 1.1) - 0.5), p.y + 0.5 * (hash(i, 2.2) - 0.5), p.z + 0.5 * (hash(i, 3.3) - 0.5)];
+          const l = hypot(...v);
+          return v.map((x) => x / l);
+        });
+        const gap = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        const links = new Map();
+        nodes.forEach((a, i) => nodes.map((b, j) => [gap(a, b), j]).filter(([, j]) => j !== i)
+          .sort((x, y) => x[0] - y[0]).slice(0, 2)
+          .forEach(([len, j]) => links.set(`${min(i, j)}-${max(i, j)}`, [min(i, j), max(i, j), len])));
+        const edges = [...links.values()];
+        const counts = share(n - count, edges.map((e) => e[2]));
+        return [
+          ...nodes.map((v, i) => dot(...v, { w: 1.9, node: i })),
+          ...edges.flatMap(([i, j], e) => list(counts[e], (s) => {
+            const k = (s + 1) / (counts[e] + 1);
+            return dot(...[0, 1, 2].map((d) => lerp(nodes[i][d], nodes[j][d], k)), { w: 0.6, a: 0.62, edge: e, k });
+          })),
+        ];
+      },
+      live(p, t) {
+        const { x, y, z } = p;
+        if (p.edge === undefined) return { x, y, z, L: 0.14 * (1 + sin(t * 1.4 + p.node * 2.7)) };
+        const lap = t * 0.55 + p.edge * 0.37;
+        return { x, y, z, L: hash(floor(lap), p.edge * 3.1) < 0.45 ? bell(p.k - frac(lap), 0.16) : 0 };
+      },
+    },
+    hive: {
+      flat: 1,
+      points(n) {
+        const counts = share(n, CELLS.map((c) => c.area));
+        return CELLS.flatMap((c, g) => lattice(c, counts[g]).map(([x, y]) => dot(x, y, 0, { c, tone: c.tone, w: 1.12 })));
+      },
+      live(p, t) {
+        const s = sin(t * 1.5 - p.c.g * 1.05);
+        return { x: p.c.x + p.x * (0.975 + 0.035 * s), y: p.c.y + p.y * (0.975 + 0.035 * s), z: 0, L: 0.16 * (1 + s) };
+      },
+    },
+    tick: { flat: 1, points: (n) => stroke(n, [[-0.64, -0.02, -0.22, -0.46], [-0.22, -0.46, 0.66, 0.5]]) },
+    cross: { flat: 1, points: (n) => stroke(n, [[-0.52, -0.52, 0.52, 0.52], [-0.52, 0.52, 0.52, -0.52]]) },
+  };
+  const ROLES = { coder: 'orbits', tester: 'ribbon', reviewer: 'globe', merger: 'braid', optimizer: 'cube', orchestrator: 'web' };
+  const ENDS = { resting: 'hive', done: 'tick', failed: 'cross' };
+
+  const wander = (t, k) => [
+    0.66 * sin(t * (0.83 - 0.12 * k) + k * 3.3 + 1.1 * sin(t * (0.31 - 0.04 * k))),
+    0.6 * sin(t * (0.67 - 0.08 * k) + 2 + k * 1.9 + 0.9 * sin(t * 0.43)),
+  ];
+  const beadAt = (b, tilt, node) => {
+    const x = 1.1 * cos(b);
+    const y = 1.1 * sin(b) * sin(tilt);
+    return { x: x * cos(node) - y * sin(node), y: x * sin(node) + y * cos(node), z: 1.1 * sin(b) * cos(tilt) };
+  };
+  const ACTS = {
+    resting: { spin: 0, tilt: 0 },
+    idle: {
+      spin: 0.32,
+      dot(p, c) {
+        const ph = frac(c.T / 5.6);
+        const open = ph > 0.955 ? 1 - sin(((ph - 0.955) / 0.045) * PI) : 1;
+        const m = 1 + 0.022 * sin(c.T * 1.25);
+        p.x *= m; p.y *= m; p.z *= m;
+        if (abs(p.y) > open * 1.02) { p.y = sign(p.y) * open * 1.02; p.A *= 0.55 + 0.45 * open; }
+      },
+    },
+    reasoning: {
+      pre(c) {
+        c.sparks = (c.size >= 48 ? [0, 1] : [0]).flatMap((k) => [[...wander(c.T, k), 1, 0.25], [...wander(c.T - 0.24, k), 0.4, 0.2]]);
+      },
+      dot(p, c) {
+        p.A *= 0.72;
+        if (p.z >= -0.15) p.L += min(1, c.sparks.reduce((l, [x, y, k, w]) => l + k * bell(hypot(p.x - x, p.y - y), w), 0));
+      },
+    },
+    reading: {
+      spin: 0.2,
+      dot(p, c) {
+        const d = p.y - 1.2 + 2.4 * frac(c.T * 0.5);
+        p.L += (bell(d, 0.17) + (d > 0 ? 0.24 * exp(-d * 2.4) : 0)) * (0.35 + 0.65 * clamp((p.z + 1) / 2));
+        p.A *= 0.7;
+      },
+    },
+    searching: {
+      spin: 0.26,
+      pre(c) {
+        const k = floor(c.T / 0.95);
+        const ph = c.T / 0.95 - k;
+        const m = ph < 0.6 ? 0 : 1 - (1 - (ph - 0.6) / 0.4) ** 3;
+        c.x = lerp(hash(k, 1.3) - 0.5, hash(k + 1, 1.3) - 0.5, m);
+        c.y = 0.92 * lerp(hash(k, 7.9) - 0.5, hash(k + 1, 7.9) - 0.5, m);
+        c.land = max(0, 1 - ph / 0.25);
+      },
+      dot(p, c) {
+        const d = hypot(p.x - c.x, p.y - c.y);
+        if (d >= 0.5 || p.z <= -0.25) { p.A *= 0.5; return; }
+        const k = 1 - (d / 0.5) ** 2;
+        p.x = c.x + (p.x - c.x) * (1 + 0.3 * k);
+        p.y = c.y + (p.y - c.y) * (1 + 0.3 * k);
+        p.S *= 1 + 0.55 * k;
+        p.L += 0.2 + 0.5 * k + 0.3 * c.land;
+      },
+      extra: (c) => list(c.size < 36 ? 0 : 12, (j) => ({ x: c.x + 0.58 * cos((j / 12) * TAU), y: c.y + 0.58 * sin((j / 12) * TAU), z: 1.05, S: 0.55, A: 0.55, L: 0.3 })),
+    },
+    browsing: {
+      spin: 0.3,
+      dot(p, c) {
+        const l = bell(wrap(atan2(p.z, p.x) - c.T * 2.2), 0.55);
+        p.L += l * (p.z > -0.2 ? 1 : 0.35);
+        p.A *= 0.55 + 0.45 * l;
+      },
+    },
+    writing: {
+      spin: 0.07, tilt: 0.12,
+      pre(c) { c.rows = c.size < 26 ? 4 : 5; c.q = (c.T / 0.5) % (c.rows + 2.2); },
+      dot(p, c) {
+        if (p.z < -0.05) { p.A *= 0.36; return; }
+        const row = clamp(floor(((0.82 - p.y) / 1.64) * c.rows), 0, c.rows - 1);
+        const col = (p.x + 0.95) / 1.9;
+        const head = floor(c.q);
+        const at = (c.q - head) * 1.12;
+        const word = hash(row * 31 + floor(col * 6), 2.2) > 0.2;
+        const ink = word && (row < head || (row === head && col < at)) ? clamp(c.rows + 2.2 - c.q) : 0;
+        const caret = row === head && abs(col - at) < 0.09 ? 1 : 0;
+        p.L += ink * 0.8 + caret * 1.1;
+        p.A *= 0.42 + 0.58 * min(1, ink + caret);
+      },
+    },
+    running: {
+      spin: 1.9, tilt: (c) => 0.34 + 0.2 * sin(c.T * 2.3), roll: (c) => 0.2 * cos(c.T * 2.3),
+      dot(p, c) { p.L += bell(p.oy - 1.15 + 2.3 * frac(c.T * 1.05), 0.2) * 0.95; p.A *= 0.8; },
+    },
+    testing: {
+      spin: 0.3, tilt: 0.2,
+      pre(c) {
+        c.bubbles = list(c.size < 26 ? 2 : 3, (j) => {
+          const lap = c.T / (1.5 + 0.23 * j) + j * 0.37;
+          const ph = frac(lap);
+          const y = lerp(-0.92, 0.98, ph);
+          const room = 0.8 * sqrt(max(0, 1 - y * y));
+          const x = clamp(hash(floor(lap), j * 3.1) - 0.5 + 0.07 * sin(c.T * 3.1 + j * 2), -room, room);
+          return { x, y, ph, pop: max(0, (ph - 0.86) / 0.14) };
+        });
+      },
+      dot(p, c) {
+        const near = c.bubbles.reduce((l, b) => l + bell(hypot(p.x - b.x, p.y - b.y), 0.2) * (1 - b.pop) * (p.z > -0.3 ? 1 : 0.3), 0);
+        p.L += min(0.7, near * 0.6);
+        p.A *= 0.8;
+      },
+      extra: (c) => c.bubbles.map((b) => ({ x: b.x, y: b.y, z: 1.05, S: 1.25 * (0.6 + 0.4 * b.ph) * (1 + b.pop), A: min(1, b.ph / 0.12) * (1 - b.pop), L: 1 })),
+    },
+    delegating: {
+      around: 1, spin: 0.4, scale: 0.78,
+      dot(p) { p.A *= 0.85; },
+      extra: (c) => list(9, (i) => {
+        const j = floor(i / 3);
+        const s = i % 3;
+        return { ...beadAt(c.T * (1.5 + 0.25 * j) + j * 2.1 - s * 0.17, 0.35 + j * 0.2, j * 1.05 - 0.6), S: s ? 0.85 - 0.2 * s : 1.6, A: s ? 0.55 - 0.15 * s : 1, L: s ? 0.2 : 0.9 };
+      }),
+    },
+    waiting: {
+      around: 1, hold: 0, spin: 0.08, scale: 0.76, mark: 'amber',
+      dot(p) { p.A *= 0.5; },
+      extra: (c) => list(c.ahead + 1, (s) => {
+        const a = c.T * 0.85 + s * 0.5;
+        return { x: 1.1 * cos(a), y: 1.1 * sin(a), z: 0.5, S: s ? 1.7 : 2.3, A: s ? 0.5 : 1, L: s ? 0 : 0.5 + 0.4 * sin(c.T * 3) };
+      }),
+    },
+    paused: {
+      hold: 0, spin: 0, tilt: 0.1,
+      dot(p, c) {
+        if (p.z <= -0.1 || abs(p.y) >= 0.66) { p.A *= 0.26; return; }
+        const bar = sign(p.x || 1) * 0.3;
+        p.x = bar + (p.x - bar) * 0.22;
+        p.L += 0.42 + 0.1 * sin(c.T * 1.6);
+      },
+    },
+    listening: {
+      spin: 0.16,
+      dot(p, c) {
+        const wave = 0.62 * sin(c.T * 4.4 - p.y * 5.2) + 0.38 * sin(c.T * 2.7 + p.y * 8.3);
+        p.x *= 1 + 0.15 * wave;
+        p.z *= 1 + 0.15 * wave;
+        p.L += max(0, wave) * 0.55;
+      },
+    },
+    asking: {
+      around: 1, spin: 0.14, scale: 0.78, mark: 'amber',
+      pre(c) { c.ph = frac(c.T / 1.7); },
+      dot(p, c) { p.y += 0.08 * bell(c.ph - 0.08, 0.09); p.L += 0.2 + 0.45 * bell(c.ph, 0.16); },
+      extra(c) {
+        const r = 0.82 + 0.4 * (1 - (1 - c.ph) ** 2.2);
+        return list(16, (j) => ({ x: r * cos((j / 16) * TAU), y: r * sin((j / 16) * TAU), z: -1.2, S: 0.9, A: (1 - c.ph) ** 1.4, L: 0.2 }));
+      },
+    },
+    done: { spin: 0, tilt: 0, ink: 'green' },
+    failed: { spin: 0, tilt: 0, ink: 'red' },
+  };
+  const HALOS = { open: ['blue'], call: ['amber', 1.6], stuck: ['amber'], stopped: ['grey'], dead: ['red'], invite: ['blue', 2.4] };
+
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.hidden = true;
+  const ramps = new Map();
+  const rgb = (token) => {
+    probe.style.color = `var(--${token})`;
+    return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+  };
+  function inkOf(token, heat) {
+    if (!ramps.has(token)) {
+      const [cold, hot] = [rgb(token), rgb('text')];
+      ramps.set(token, list(9, (i) => `rgb(${cold.map((v, j) => round(lerp(v, hot[j], (i / 8) * 0.82))).join(' ')})`));
+    }
+    return ramps.get(token)[round(clamp(heat) * 8)];
+  }
+
+  function make(canvas, i) {
+    const [tone, role, act, px] = canvas.dataset.orb.split(' ');
+    const size = Number(px);
+    const each = 1.9 + 1.1 * clamp((size - 20) / 76) ** 0.7;
+    const form = FORMS[ENDS[act] ?? ROLES[role] ?? 'sphere'];
+    const still = 'still' in canvas.dataset;
+    canvas.style.width = canvas.style.height = `${size / 16}rem`;
+    canvas.setAttribute('role', 'img');
+    const name = tone.startsWith('tier') ? `Tier ${tone.at(-1)} ${role}` : role;
+    canvas.setAttribute('aria-label', name);
+    if (!canvas.closest('.new')) canvas.title = name;
+    return {
+      canvas, tone, size, form, still, act: ACTS[act], points: form.points(round(clamp(size * each, 16, 420))),
+      yaw: still ? 0 : i * 0.61, bare: 'bare' in canvas.dataset, halo: HALOS[canvas.dataset.halo], gauge: Number(canvas.dataset.gauge ?? 0),
+      c: { size, T: act === 'asking' ? 0.1 : 1.2, ahead: Number(canvas.dataset.ahead ?? 0) },
+    };
+  }
+
+  function dotsOf(o, dt) {
+    const { size, form, act, c } = o;
+    const val = (x, base) => (typeof x === 'function' ? x(c) : x ?? base);
+    c.T += dt;
+    act.pre?.(c);
+    o.yaw += val(act.spin, 0.5) * dt;
+    const up = form.flat ? 0 : 1;
+    const yaw = o.yaw * up;
+    const tilt = (val(act.tilt, 0.34) + (form.lean ?? 0)) * up;
+    const roll = val(act.roll, 0) * up;
+    const r0 = 0.68 + 0.0056 * size;
+    const reach = size * 0.38;
+    const body = reach * (act.scale ?? 1);
+    const low = size <= 24 ? 0.14 : 0.22;
+    const boost = size <= 28 ? 1.3 : 1.08;
+    const out = o.points.map((b) => {
+      const v = form.live ? form.live(b, c.T) : b;
+      const x1 = v.x * cos(yaw) + v.z * sin(yaw);
+      const z1 = -v.x * sin(yaw) + v.z * cos(yaw);
+      const y2 = v.y * cos(tilt) - z1 * sin(tilt);
+      const p = { x: x1 * cos(roll) - y2 * sin(roll), y: x1 * sin(roll) + y2 * cos(roll), z: v.y * sin(tilt) + z1 * cos(tilt), oy: v.y, L: v.L ?? 0, A: 1, S: 1 };
+      act.dot?.(p, c);
+      const hold = (b.hold ?? 0) * (act.hold ?? 1);
+      const depth = clamp((p.z + 1) / 2);
+      const heat = clamp(p.L, 0, 1.3) * (1 - 0.5 * hold);
+      const shade = lerp(low + (1 - low) * depth ** 1.15, 0.62 + 0.38 * depth, hold);
+      return {
+        x: size / 2 + p.x * body, y: size / 2 - p.y * body, z: p.z, heat, ink: act.ink ?? b.tone ?? o.tone,
+        r: max(0.42, r0 * b.w * (0.62 + 0.62 * depth) * p.S * (1 + 0.38 * heat)),
+        a: clamp((v.a ?? b.a) * lerp(p.A, 1, 0.85 * hold) * shade * boost + heat * 0.42),
+      };
+    });
+    for (const e of (o.bare && act.around) || !act.extra ? [] : act.extra(c)) {
+      const depth = clamp((e.z + 1) / 2);
+      out.push({ x: size / 2 + e.x * reach, y: size / 2 - e.y * reach, z: e.z, heat: e.L, ink: act.mark ?? o.tone, r: max(0.45, r0 * (0.7 + 0.5 * depth) * e.S), a: clamp(e.A * (0.4 + 0.6 * depth)) });
+    }
+    out.sort((a, b) => a.z - b.z);
+    const n = round(clamp(size * 0.78, 12, 72));
+    const r = 0.52 + 0.0085 * size;
+    const gaugeInk = o.gauge >= 0.9 ? 'red' : o.gauge >= 0.7 ? 'amber' : 'blue';
+    for (let j = 0; j < n; j++) {
+      const a = -PI / 2 + (j / n) * TAU;
+      const at = { x: size / 2 + size * 0.47 * cos(a), y: size / 2 + size * 0.47 * sin(a) };
+      if (o.halo) {
+        const [ink, lap] = o.halo;
+        const head = lap ? bell(frac(j / n - c.T / lap) - 0.5, 0.16) : 0;
+        out.push({ ...at, ink, r: r * (1 + 0.5 * head), a: 0.62 + 0.38 * head, heat: 0.7 * head });
+      } else if (o.gauge * n > j) {
+        out.push({ ...at, ink: gaugeInk, r, a: 0.9 * clamp(o.gauge * n - j), heat: 0 });
+      }
+    }
+    return out;
+  }
+
+  function paint(o, dt) {
+    const px = round(o.size * min(2, devicePixelRatio || 1));
+    if (o.canvas.width !== px || o.canvas.height !== px) o.canvas.width = o.canvas.height = px;
+    const ctx = o.canvas.getContext('2d');
+    ctx.setTransform(px / o.size, 0, 0, px / o.size, 0, 0);
+    ctx.clearRect(0, 0, o.size, o.size);
+    for (const d of dotsOf(o, dt)) {
+      ctx.globalAlpha = d.a;
+      ctx.fillStyle = inkOf(d.ink, d.heat);
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  const orbs = [...document.querySelectorAll('canvas[data-orb]')].map(make);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let last = 0;
+  let frame = 0;
+  function tick(ms) {
+    const dt = last ? min(0.1, (ms - last) / 1000) : 0;
+    last = ms;
+    for (const o of orbs) if (!o.still) paint(o, dt);
+    frame = requestAnimationFrame(tick);
+  }
+  function start() {
+    cancelAnimationFrame(frame);
+    ramps.clear();
+    last = 0;
+    for (const o of orbs) paint(o, 0);
+    if (!calm.matches) frame = requestAnimationFrame(tick);
+  }
+  calm.addEventListener('change', start);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', start);
+  start();
+})();
+</script>
+</body>
+</html>

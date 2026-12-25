@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR code</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --text: light-dark(#1f2328, #e6edf3);
+    --blue: light-dark(#0969da, #4493f8);
+    --green: light-dark(#1a7f37, #3fb950);
+    --red: light-dark(#cf222e, #f85149);
+    --grey: light-dark(#636c76, #858d98);
+    --canvas: light-dark(#f6f8fa, #0d1117);
+    --panel: light-dark(#fff, #161b22);
+    --raised: light-dark(#f3f5f8, #1c2128);
+    --line: light-dark(#d0d7de, #30363d);
+    --line-soft: light-dark(#e4e8ec, #21262d);
+    --muted: light-dark(#59636e, #9198a1);
+    --faint: light-dark(#676f7a, #838a93);
+    --qr-dark: #1f2328;
+    --qr-light: #fff;
+    --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+    --radius-control: 0.375rem;
+    --radius-node: 0.5rem;
+    --radius-card: 0.75rem;
+    --radius-pill: 999px;
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-8: 2rem;
+    --text-label: 0.6875rem;
+    --text-small: 0.75rem;
+    --text-body: 0.8125rem;
+    --bar: 0.1875rem;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: var(--space-4);
+    background: var(--canvas);
+    color: var(--text);
+    font: var(--text-body)/1.4 var(--ui);
+  }
+
+  p,
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The sheet */
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(3, 16rem);
+    gap: var(--space-8);
+    align-items: start;
+    width: max-content;
+    padding: var(--space-4);
+    background: var(--canvas);
+  }
+
+  figure {
+    display: grid;
+    gap: var(--space-2);
+    width: 16rem;
+    margin: 0;
+  }
+
+  figcaption {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  figcaption b {
+    display: block;
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* Parts of the app */
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 1.75rem;
+    padding: 0 var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--raised);
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  :focus-visible,
+  .is-focus {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+
+  .icon {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .chip {
+    flex: none;
+    padding: 1px var(--space-2);
+    border-radius: var(--radius-pill);
+    background: light-dark(transparent, color-mix(in srgb, var(--grey) 15%, transparent));
+    box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--grey) 50%, transparent), transparent);
+    color: light-dark(var(--grey), var(--muted));
+    font-size: var(--text-label);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+    border: var(--bar) solid var(--line);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .spinner {
+      animation: spin 0.9s linear infinite;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .cut {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The QR code component */
+  .qr {
+    display: grid;
+    gap: var(--space-3);
+    width: 16rem;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--panel);
+  }
+
+  .qr-plate {
+    width: 222px;
+    height: 222px;
+    overflow: hidden;
+    border-radius: var(--radius-node);
+    background: var(--qr-light);
+    box-shadow: 0 0 0 1px light-dark(var(--line), transparent);
+  }
+
+  .qr-plate > .qr-code {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: var(--qr-dark);
+    shape-rendering: crispedges;
+  }
+
+  .qr-plate[data-empty] {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border: 1px dashed var(--line);
+    background: var(--raised);
+    box-shadow: none;
+    color: var(--muted);
+    font-size: var(--text-small);
+    text-align: center;
+  }
+
+  .qr-plate[data-empty] b {
+    color: var(--text);
+    font-size: var(--text-body);
+    font-weight: 600;
+  }
+
+  .qr-plate[data-empty] > :is(.icon, .spinner) {
+    margin-bottom: var(--space-1);
+  }
+
+  .qr-plate[data-empty] > .icon {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .qr-plate[data-empty] > button {
+    margin-top: var(--space-2);
+    color: var(--text);
+    font-size: var(--text-body);
+  }
+
+  .bad {
+    color: var(--red);
+  }
+
+  .qr-about {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .qr-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 1.25rem;
+  }
+
+  .qr-name b {
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .qr-address {
+    display: flex;
+    align-items: center;
+    height: 2rem;
+    padding-left: var(--space-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--canvas);
+  }
+
+  .qr-address .cut {
+    font: var(--text-small) var(--mono);
+  }
+
+  .qr-address button {
+    flex: none;
+    width: 1.75rem;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--muted);
+  }
+
+  .qr-address button:hover {
+    color: var(--text);
+  }
+
+  .qr-address[data-copied] .cut {
+    font: 600 var(--text-small) var(--ui);
+  }
+
+  .qr-address[data-copied] :is(.cut, button) {
+    color: var(--green);
+  }
+
+  .qr-wait {
+    display: block;
+    width: 9rem;
+    height: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--line);
+  }
+
+  .qr-others {
+    display: grid;
+    gap: var(--space-1);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .qr-others > p {
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .qr-others ul {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0 calc(var(--space-2) * -1);
+  }
+
+  .qr-repo {
+    justify-content: flex-start;
+    width: 100%;
+    border-color: transparent;
+    background: none;
+    text-align: left;
+  }
+
+  .qr-repo .icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--faint);
+  }
+
+  .qr-repo small {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .qr-repo .port {
+    font-family: var(--mono);
+  }
+
+  .qr-repo:hover,
+  .qr-repo.is-hover {
+    border-color: var(--line);
+    background: var(--raised);
+  }
+
+  .qr-repo:hover .icon,
+  .qr-repo.is-hover .icon {
+    color: var(--text);
+  }
+
+  /* Small: on the phone, beside its words */
+  .qr[data-size='small'] {
+    grid-template-columns: 111px minmax(0, 1fr);
+    padding: var(--space-3);
+  }
+
+  .qr[data-size='small'] .qr-plate {
+    width: 111px;
+    height: 111px;
+  }
+
+  .qr[data-size='small'] .qr-about {
+    grid-template-rows: auto auto 1fr;
+    gap: 0;
+    min-width: 0;
+    color: var(--muted);
+    font-size: var(--text-small);
+    line-height: 1.35;
+  }
+
+  .qr[data-size='small'] .qr-about b {
+    overflow: hidden;
+    color: var(--text);
+    font-size: var(--text-body);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .qr[data-size='small'] button {
+    align-self: end;
+    height: 2.75rem;
+    color: var(--text);
+    font-size: var(--text-body);
+  }
+
+  .qr[data-size='small'] .qr-plate > :is(.icon, .spinner) {
+    margin: 0;
+  }
+
+  @media (width < 900px) {
+    .sheet {
+      grid-template-columns: repeat(2, 16rem);
+    }
+  }
+
+  @media (width < 620px) {
+    .sheet {
+      grid-template-columns: 16rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 16 16"><path d="M5.5 5.5h7.75v7.75H5.5z"/><path d="M10.5 5.5V2.75H2.75v7.75H5.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13zM8 6.5V10M8 11.9v.2"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 16 16"><path d="M2.25 2.25h4v4h-4zM9.75 2.25h4v4h-4zM2.25 9.75h4v4h-4z"/><path d="M9.75 9.75h1.5v1.5M13.75 9.75v.01M13.75 12v1.75h-2M9.75 13.75v.01"/></symbol>
+</svg>
+
+<main class="sheet" data-sheet>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate"><svg class="qr-code" viewBox="0 0 37 37" role="img" aria-label="QR code that opens delamain" data-open="https://desk.tail1a2b.ts.net:4401"><path/></svg></div>
+      <div class="qr-about">
+        <div class="qr-name"><b>delamain</b><span class="chip">This repo</span></div>
+        <div class="qr-address"><span class="cut">desk.tail1a2b.ts.net:4401</span><button type="button" aria-label="Copy the address"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      </div>
+      <div class="qr-others">
+        <p>Other repos</p>
+        <ul>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">excalidraw</span><small class="port">:4402</small></button></li>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">nekodrop</span><small class="port">:4403</small></button></li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>Full, ready</b>The code opens the repo you are in, with the others listed below it.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate"><svg class="qr-code" viewBox="0 0 37 37" role="img" aria-label="QR code that opens excalidraw" data-open="https://desk.tail1a2b.ts.net:4402"><path/></svg></div>
+      <div class="qr-about">
+        <div class="qr-name"><b>excalidraw</b></div>
+        <div class="qr-address"><span class="cut">desk.tail1a2b.ts.net:4402</span><button type="button" aria-label="Copy the address"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      </div>
+      <div class="qr-others">
+        <p>Other repos</p>
+        <ul>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">delamain <small>· this repo</small></span><small class="port">:4401</small></button></li>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">nekodrop</span><small class="port">:4403</small></button></li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>Full, another repo chosen</b>The code and the address open excalidraw, and the repo you are in joins the list.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate"><svg class="qr-code" viewBox="0 0 37 37" role="img" aria-label="QR code that opens delamain" data-open="https://desk.tail1a2b.ts.net:4401"><path/></svg></div>
+      <div class="qr-about">
+        <div class="qr-name"><b>delamain</b><span class="chip">This repo</span></div>
+        <div class="qr-address"><span class="cut">desk.tail1a2b.ts.net:4401</span><button type="button" aria-label="Copy the address"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      </div>
+    </div>
+    <figcaption><b>Full, only one repo</b>With no other repo open in Delamain, the list is left out.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate"><svg class="qr-code" viewBox="0 0 37 37" role="img" aria-label="QR code that opens delamain" data-open="https://desk.tail1a2b.ts.net:4401"><path/></svg></div>
+      <div class="qr-about">
+        <div class="qr-name"><b>delamain</b><span class="chip">This repo</span></div>
+        <div class="qr-address"><span class="cut">desk.tail1a2b.ts.net:4401</span><button type="button" aria-label="Copy the address"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      </div>
+      <div class="qr-others">
+        <p>Other repos</p>
+        <ul>
+          <li><button type="button" class="qr-repo is-hover"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">excalidraw</span><small class="port">:4402</small></button></li>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">nekodrop</span><small class="port">:4403</small></button></li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>Full, pointer on a repo</b>The row under the pointer is raised; a click switches the code to it.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate"><svg class="qr-code" viewBox="0 0 37 37" role="img" aria-label="QR code that opens delamain" data-open="https://desk.tail1a2b.ts.net:4401"><path/></svg></div>
+      <div class="qr-about">
+        <div class="qr-name"><b>delamain</b><span class="chip">This repo</span></div>
+        <div class="qr-address"><span class="cut">desk.tail1a2b.ts.net:4401</span><button type="button" aria-label="Copy the address"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      </div>
+      <div class="qr-others">
+        <p>Other repos</p>
+        <ul>
+          <li><button type="button" class="qr-repo is-focus"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">excalidraw</span><small class="port">:4402</small></button></li>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">nekodrop</span><small class="port">:4403</small></button></li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>Full, keyboard on a repo</b>The blue ring of the app marks the row; Enter switches the code to it.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate"><svg class="qr-code" viewBox="0 0 37 37" role="img" aria-label="QR code that opens delamain" data-open="https://desk.tail1a2b.ts.net:4401"><path/></svg></div>
+      <div class="qr-about">
+        <div class="qr-name"><b>delamain</b><span class="chip">This repo</span></div>
+        <div class="qr-address" data-copied role="status"><span class="cut">Address copied</span><button type="button" aria-label="Copy the address"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></div>
+      </div>
+      <div class="qr-others">
+        <p>Other repos</p>
+        <ul>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">excalidraw</span><small class="port">:4402</small></button></li>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">nekodrop</span><small class="port">:4403</small></button></li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>Full, address copied</b>The address line says so for two seconds, then shows the address again.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr" aria-busy="true">
+      <div class="qr-plate" data-empty role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        <b>Getting the address…</b>
+        <span>The code shows here when it is ready.</span>
+      </div>
+      <div class="qr-about">
+        <div class="qr-name"><b>delamain</b><span class="chip">This repo</span></div>
+        <div class="qr-address"><span class="qr-wait" aria-hidden="true"></span></div>
+      </div>
+    </div>
+    <figcaption><b>Full, getting the address</b>Just after the switch is turned on; the plate keeps its size, so nothing jumps.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate" data-empty role="status">
+        <svg class="icon bad" aria-hidden="true"><use href="#i-alert"/></svg>
+        <b>No address for excalidraw</b>
+        <span>Its server on this PC does not answer.</span>
+        <button type="button">Try again</button>
+      </div>
+      <div class="qr-about">
+        <div class="qr-name"><b>excalidraw</b></div>
+      </div>
+      <div class="qr-others">
+        <p>Other repos</p>
+        <ul>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">delamain <small>· this repo</small></span><small class="port">:4401</small></button></li>
+          <li><button type="button" class="qr-repo"><svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg><span class="cut">nekodrop</span><small class="port">:4403</small></button></li>
+        </ul>
+      </div>
+    </div>
+    <figcaption><b>Full, no address</b>It says why there is no code to scan, and the other repos can still be chosen.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr">
+      <div class="qr-plate" data-empty>
+        <svg class="icon" aria-hidden="true"><use href="#i-qr"/></svg>
+        <b>Remote control is off</b>
+        <span>Turn it on to get a code to scan.</span>
+      </div>
+    </div>
+    <figcaption><b>Full, off</b>No old code stays on the screen, so nobody scans an address that is closed.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr" data-size="small">
+      <div class="qr-plate"><svg class="qr-code" viewBox="0 0 37 37" role="img" aria-label="QR code that opens delamain" data-open="https://desk.tail1a2b.ts.net:4401"><path/></svg></div>
+      <div class="qr-about">
+        <b>delamain</b>
+        <span>Open it on another device</span>
+        <button type="button" aria-label="Copy the address"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
+      </div>
+    </div>
+    <figcaption><b>Small, ready</b>On the phone, to open Delamain on a second device of yours.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr" data-size="small" aria-busy="true">
+      <div class="qr-plate" data-empty><span class="spinner" aria-hidden="true"></span></div>
+      <div class="qr-about" role="status">
+        <b>delamain</b>
+        <span>Getting the address…</span>
+      </div>
+    </div>
+    <figcaption><b>Small, getting the address</b>The words stand beside the plate, which keeps its size.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="qr" data-size="small">
+      <div class="qr-plate" data-empty><svg class="icon bad" aria-hidden="true"><use href="#i-alert"/></svg></div>
+      <div class="qr-about" role="status">
+        <b>No address</b>
+        <span>Its server does not answer.</span>
+        <button type="button">Try again</button>
+      </div>
+    </div>
+    <figcaption><b>Small, no address</b>The same reason in fewer words, with a button that fits a thumb.</figcaption>
+  </figure>
+
+</main>
+
+<script>
+  // Draws a real QR code: version 3, level M, byte mode, up to 42 characters.
+  (() => {
+    const SIZE = 29;
+    const WORDS = 44;
+    const CHECK = 26;
+    const QUIET = 4;
+    const exp = [];
+    const log = [];
+    for (let i = 0, x = 1; i < 255; i += 1) {
+      exp[i] = x;
+      log[x] = i;
+      x *= 2;
+      if (x > 255) x ^= 0x11d;
+    }
+    const times = (a, b) => (a && b ? exp[(log[a] + log[b]) % 255] : 0);
+    const byte = (n) => n.toString(2).padStart(8, '0');
+
+    function streamOf(text) {
+      const chars = [...text].map((c) => c.charCodeAt(0));
+      let bits = '0100' + byte(chars.length) + chars.map(byte).join('');
+      bits += '0'.repeat(Math.min(4, WORDS * 8 - bits.length));
+      while (bits.length % 8) bits += '0';
+      const words = bits.match(/.{8}/g).map((b) => parseInt(b, 2));
+      for (let odd = false; words.length < WORDS; odd = !odd) words.push(odd ? 0x11 : 0xec);
+
+      let poly = [1];
+      for (let i = 0; i < CHECK; i += 1) {
+        const next = Array(poly.length + 1).fill(0);
+        poly.forEach((c, j) => {
+          next[j] ^= c;
+          next[j + 1] ^= times(c, exp[i]);
+        });
+        poly = next;
+      }
+      const rest = [...words, ...Array(CHECK).fill(0)];
+      for (let i = 0; i < WORDS; i += 1) {
+        const lead = rest[i];
+        if (lead) poly.forEach((c, j) => { rest[i + j] ^= times(c, lead); });
+      }
+      return [...words, ...rest.slice(WORDS)].map(byte).join('') + '0000000';
+    }
+
+    const FORMAT_A = [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8], [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]];
+    const FORMAT_B = [[28, 8], [27, 8], [26, 8], [25, 8], [24, 8], [23, 8], [22, 8], [8, 21], [8, 22], [8, 23], [8, 24], [8, 25], [8, 26], [8, 27], [8, 28]];
+    const MASKS = [
+      (r, c) => (r + c) % 2,
+      (r) => r % 2,
+      (r, c) => c % 3,
+      (r, c) => (r + c) % 3,
+      (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2,
+      (r, c) => ((r * c) % 2) + ((r * c) % 3),
+      (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2,
+      (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2,
+    ];
+
+    function gridOf(text) {
+      const grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      for (const [top, left] of [[0, 0], [0, SIZE - 7], [SIZE - 7, 0]]) {
+        for (let y = -1; y < 8; y += 1) {
+          for (let x = -1; x < 8; x += 1) {
+            const r = top + y;
+            const c = left + x;
+            if (r >= 0 && c >= 0 && r < SIZE && c < SIZE) {
+              const far = Math.max(Math.abs(y - 3), Math.abs(x - 3));
+              grid[r][c] = far === 3 || far <= 1 ? 1 : 0;
+            }
+          }
+        }
+      }
+      for (let y = -2; y <= 2; y += 1) {
+        for (let x = -2; x <= 2; x += 1) {
+          grid[22 + y][22 + x] = Math.max(Math.abs(y), Math.abs(x)) === 1 ? 0 : 1;
+        }
+      }
+      for (let i = 8; i < SIZE - 8; i += 1) {
+        grid[6][i] = i % 2 ? 0 : 1;
+        grid[i][6] = i % 2 ? 0 : 1;
+      }
+      for (const [r, c] of [...FORMAT_A, ...FORMAT_B]) grid[r][c] = 0;
+      grid[21][8] = 1;
+
+      const free = grid.map((row) => row.map((v) => v === null));
+      const stream = streamOf(text);
+      let at = 0;
+      let up = true;
+      for (let c = SIZE - 1; c > 0; c -= 2) {
+        if (c === 6) c = 5;
+        for (let i = 0; i < SIZE; i += 1) {
+          const r = up ? SIZE - 1 - i : i;
+          for (const x of [c, c - 1]) {
+            if (free[r][x]) {
+              grid[r][x] = Number(stream[at]);
+              at += 1;
+            }
+          }
+        }
+        up = !up;
+      }
+
+      let best = null;
+      MASKS.forEach((mask, id) => {
+        const made = grid.map((row, r) => row.map((v, c) => (free[r][c] && mask(r, c) === 0 ? 1 - v : v)));
+        let left = id << 10;
+        for (let i = 14; i >= 10; i -= 1) {
+          if (left & (1 << i)) left ^= 0x537 << (i - 10);
+        }
+        const format = ((id << 10) | left) ^ 0x5412;
+        for (const spots of [FORMAT_A, FORMAT_B]) {
+          spots.forEach(([r, c], i) => { made[r][c] = (format >> (14 - i)) & 1; });
+        }
+        let score = 0;
+        const lines = [...made.map((row) => row.join('')), ...made.map((_, c) => made.map((row) => row[c]).join(''))];
+        for (const line of lines) {
+          for (const run of line.match(/0+|1+/g)) score += run.length > 4 ? run.length - 2 : 0;
+          score += 40 * (line.match(/(?=00001011101|10111010000)/g) || []).length;
+        }
+        for (let r = 0; r < SIZE - 1; r += 1) {
+          for (let c = 0; c < SIZE - 1; c += 1) {
+            const sum = made[r][c] + made[r][c + 1] + made[r + 1][c] + made[r + 1][c + 1];
+            score += sum === 0 || sum === 4 ? 3 : 0;
+          }
+        }
+        if (!best || score < best.score) best = { score, made };
+      });
+      return best.made;
+    }
+
+    const pathOf = (text) =>
+      gridOf(text)
+        .map((row, y) =>
+          [...row.join('').matchAll(/1+/g)]
+            .map((run) => 'M' + (run.index + QUIET) + ' ' + (y + QUIET) + 'h' + run[0].length + 'v1h-' + run[0].length + 'z')
+            .join(''),
+        )
+        .join('');
+
+    for (const code of document.querySelectorAll('[data-open]')) {
+      code.querySelector('path').setAttribute('d', pathOf(code.dataset.open));
+    }
+  })();
+</script>
+</body>
+</html>

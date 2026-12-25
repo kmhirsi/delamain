@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote control, first-time setup</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --grey: light-dark(#636c76, #858d98);
+  --brand-1: light-dark(#4c8c00, #82c91e);
+  --brand-2: light-dark(#0891b2, #22b8cf);
+  --brand-3: light-dark(#c2255c, #e64980);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --on-solid: light-dark(#fff, #0d1117);
+  --primary: light-dark(#1f883d, #238636);
+  --case-line: light-dark(#afb8c1, #484f58);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 0.8125rem/1.4 var(--ui); }
+svg { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, .button { display: inline-flex; flex: none; align-items: center; gap: 0.5rem; height: 1.75rem; padding: 0 0.5rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--raised); color: inherit; font: inherit; white-space: nowrap; text-decoration: none; cursor: pointer; }
+.button:hover { border-color: var(--muted); }
+.button svg { width: 0.75rem; height: 0.75rem; }
+.button svg.full { width: 1rem; height: 1rem; }
+.primary, .primary:hover { border-color: transparent; background: var(--primary); color: #fff; font-weight: 600; }
+.ghost { border-color: transparent; background: none; color: var(--muted); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.mono { font-family: var(--mono); font-size: 0.75rem; }
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* The shell of the app */
+.app { display: grid; grid-template: 'title title' 2.75rem 'act main' 1fr 'status status' 1.5rem / 3rem minmax(0, 1fr); min-height: 100vh; }
+.titlebar { display: flex; grid-area: title; align-items: center; gap: 0.75rem; padding: 0 0.75rem; border-bottom: 1px solid var(--line-soft); background: var(--chrome); }
+.brand { display: flex; flex: none; align-items: center; gap: 0.5rem; font-size: 0.77rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.brand svg { width: 1.25rem; height: 1.25rem; stroke: none; }
+.cell-1 { fill: var(--brand-1); }
+.cell-2 { fill: var(--brand-2); }
+.cell-3 { fill: var(--brand-3); }
+.repo { padding: 0.125rem 0.5rem; border: 0; background: none; color: var(--muted); }
+.repo svg { width: 0.875rem; height: 0.875rem; }
+.branch { gap: 0.25rem; }
+.cmd { flex: 0 1 30rem; justify-content: space-between; min-width: 0; margin: 0 auto; overflow: hidden; background: var(--canvas); color: var(--muted); }
+.cmd span { overflow: hidden; text-overflow: ellipsis; }
+kbd { padding: 0 0.25rem; border: 1px solid var(--line); border-bottom-width: 0.1875rem; border-radius: 0.25rem; font: 0.6875rem var(--mono); }
+.tool { position: relative; font-size: 0.75rem; }
+.tool[aria-current] { background: var(--raised); color: var(--text); }
+.tool .off { position: absolute; right: 0.25rem; bottom: 0.1875rem; width: 0.5rem; height: 0.5rem; border: 2px solid var(--grey); border-radius: 50%; background: var(--chrome); }
+.activity { display: flex; grid-area: act; flex-direction: column; align-items: center; gap: 0.125rem; padding: 0.5rem 0; border-right: 1px solid var(--line-soft); background: var(--chrome); }
+.activity a { display: grid; place-items: center; width: 3rem; height: 2.75rem; color: var(--faint); }
+.activity a:hover { color: var(--text); }
+.activity svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.25; }
+.activity i { width: 1.25rem; height: 1px; margin: 0.25rem 0; background: var(--line-soft); }
+.statusbar { display: flex; position: sticky; bottom: 0; z-index: 2; grid-area: status; align-items: stretch; gap: 1rem; overflow: hidden; padding-right: 0.75rem; border-top: 1px solid var(--line-soft); background: var(--chrome); color: var(--muted); font-size: 0.75rem; line-height: 1.4rem; white-space: nowrap; }
+.statusbar b { padding: 0 0.5rem; background: var(--grey); color: var(--on-solid); font-weight: 600; }
+.statusbar .last { flex: 1; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; }
+
+/* The view */
+main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--line-soft) 1px, transparent 1px); background-size: 1rem 1rem; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--line-soft); background: var(--canvas); }
+.head h1 { font-size: 0.9375rem; }
+.head p { color: var(--muted); }
+.switch { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; color: var(--muted); }
+.switch input { position: relative; width: 1.75rem; height: 1rem; margin: 0; border-radius: 999px; background: var(--line); opacity: 0.6; appearance: none; }
+.switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--text); }
+.remote { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; padding: 1rem 1.25rem 2rem; }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
+
+/* The artwork of the approved picture, still and grey. Dashed is the part that is missing. */
+.stage {
+  --tube: var(--grey);
+  --collar: color-mix(in srgb, var(--grey) 60%, var(--panel));
+  grid-column: 1 / -1;
+  overflow: hidden;
+  padding: 1.25rem 2rem 1.125rem;
+}
+.art-row { display: grid; grid-template-columns: 280px minmax(0, 1fr) 112px; align-items: center; max-width: 84rem; margin-inline: auto; }
+.art { display: block; width: 100%; height: auto; stroke: none; stroke-linecap: butt; }
+.device { position: relative; z-index: 1; }
+.tunnel { min-width: 0; margin: 0 -7px; }
+.tunnel .art { height: 175px; }
+.a-case, .a-stand, .a-card, .a-live, .a-edge, .a-edge-live, .a-rim, .a-ring, .a-badge { vector-effect: non-scaling-stroke; }
+.a-case { fill: var(--chrome); stroke: var(--case-line); stroke-width: 1.25; }
+.a-stand { fill: var(--raised); stroke: var(--case-line); stroke-width: 1.25; }
+.a-screen { fill: var(--canvas); }
+.a-bar { fill: var(--chrome); }
+.a-card { fill: var(--panel); stroke: var(--line); stroke-width: 0.75; }
+.a-live { fill: color-mix(in srgb, var(--blue) 12%, var(--panel)); stroke: var(--blue); stroke-width: 1; }
+.a-ink { fill: var(--muted); }
+.a-dim { fill: var(--line); }
+.a-blue { fill: var(--blue); }
+.a-green { fill: var(--green); }
+.a-edge { fill: none; stroke: var(--line); stroke-width: 1; }
+.a-edge-live { fill: none; stroke: var(--blue); stroke-width: 1; }
+.a-rim { fill: none; stroke: var(--tube); stroke-width: 1.25; opacity: 0.75; }
+.a-ring { fill: none; stroke: var(--tube); stroke-width: 1; opacity: 0.42; }
+.a-rim.missing { stroke-dasharray: 7 6; }
+.a-ring.missing { stroke-dasharray: 5 5; opacity: 0.55; }
+.a-collar { fill: var(--collar); }
+.a-badge { fill: var(--panel); stroke: var(--tube); stroke-width: 1.5; }
+.a-ts { fill: var(--tube); }
+.a-ts .low { opacity: 0.25; }
+.stop { stop-color: var(--grey); }
+
+/* A device with no light: the same drawing, all of it grey */
+.unlit {
+  --unlit: color-mix(in srgb, var(--grey) 55%, var(--panel));
+  --blue: var(--unlit);
+  --green: var(--unlit);
+  --muted: var(--unlit);
+  --brand-1: var(--unlit);
+  --brand-2: var(--unlit);
+  --brand-3: var(--unlit);
+}
+.names { align-items: start; margin-top: 0.5rem; text-align: center; }
+.names b { display: block; font-size: 0.875rem; font-weight: 600; }
+.names span { color: var(--muted); font-size: 0.75rem; }
+
+/* The checklist */
+.card > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line-soft); }
+.card h2 { font-size: 0.875rem; font-weight: 600; }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.live { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: auto; color: var(--muted); font-size: 0.75rem; }
+.spinner { flex: none; width: 0.75rem; height: 0.75rem; border: 0.1875rem solid var(--line); border-top-color: var(--blue); border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: spin 0.9s linear infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.steps li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: 0 0.75rem; align-items: center; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line-soft); }
+.steps li > svg { align-self: start; width: 1.25rem; height: 1.25rem; stroke-width: 1.25; }
+.steps h3 { font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; }
+.steps p { max-width: 66ch; color: var(--muted); overflow-wrap: anywhere; }
+.steps .done > svg { color: var(--green); }
+.steps .done h3 { font-weight: 400; }
+.steps .now { padding-block: 1rem; background: color-mix(in srgb, var(--blue) 7%, var(--panel)); }
+.steps .now > svg { color: var(--blue); }
+.steps .next > svg { color: var(--faint); }
+.then { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; color: var(--muted); }
+.then svg { width: 1.25rem; height: 1.25rem; stroke-width: 1.1; }
+
+/* Who can get in */
+.safe { align-self: start; }
+.safe ul { display: grid; gap: 0.875rem; padding: 0.875rem 1rem 1rem; }
+.safe li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: 0 0.75rem; }
+.safe li svg { margin-top: 0.0625rem; color: var(--muted); }
+.safe b { font-weight: 600; }
+.safe p { color: var(--muted); overflow-wrap: anywhere; }
+
+@media (width < 1100px) {
+  .remote { grid-template-columns: minmax(0, 1fr); }
+}
+@media (width < 900px) {
+  .stage { padding: 1rem; }
+  .art-row { grid-template-columns: 160px minmax(0, 1fr) 64px; }
+  .tunnel { margin: 0 -4px; }
+  .tunnel .art { height: 100px; }
+  .names { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+  .names > :first-child { text-align: left; }
+  .names > :last-child { text-align: right; }
+}
+/* A phone, either way up: the shorter side of a touch screen is under 600 px. A tablet keeps the desktop shell. */
+@media (pointer: coarse) and (width < 600px), (pointer: coarse) and (height < 600px), (pointer: fine) and (width < 900px) {
+  .app { grid-template: 'title' 2.75rem 'main' 1fr 'status' 1.5rem 'act' 3.25rem / minmax(0, 1fr); }
+  .titlebar { gap: 0.5rem; }
+  .repo, .cmd kbd, .tool.wide, .statusbar span:not(.last) { display: none; }
+  .cmd { flex: 1; }
+  .statusbar { bottom: 3.25rem; }
+  .activity { position: sticky; bottom: 0; z-index: 2; flex-direction: row; justify-content: space-around; padding: 0; border-top: 1px solid var(--line-soft); border-right: 0; }
+  .activity a { flex: 1; width: auto; min-width: 0; height: 100%; }
+  .activity i { display: none; }
+  .switch { margin-left: 0; }
+}
+@media (width < 600px) {
+  .brand span, .new span { display: none; }
+  .head { padding-inline: 0.75rem; }
+  .remote { padding: 0.75rem; }
+  .stage { padding: 1rem 0.75rem; }
+  .art-row:not(.names) { grid-template-columns: 120px minmax(0, 1fr) 48px; }
+  .tunnel .art { height: 75px; }
+  .live { margin-left: 0; }
+  .steps li { grid-template-columns: 1.25rem minmax(0, 1fr); }
+  .steps .button { grid-column: 2; justify-self: start; height: 2.75rem; margin-top: 0.5rem; padding: 0 0.75rem; }
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <symbol id="mark" viewBox="8 8 48 48">
+    <path class="cell-1" fill-rule="evenodd" d="M28.54 40.31 Q29.29 41.61 28.54 42.91 L26.24 46.89 Q25.49 48.19 23.99 48.19 L19.39 48.19 Q17.89 48.19 17.14 46.89 L14.84 42.91 Q14.09 41.61 14.84 40.31 L17.14 36.33 Q17.89 35.03 19.39 35.03 L23.99 35.03 Q25.49 35.03 26.24 36.33 Z M19.59 41.61 A2.1 2.1 0 1 0 23.79 41.61 A2.1 2.1 0 1 0 19.59 41.61 Z"/>
+    <path class="cell-2" fill-rule="evenodd" d="M30.28 22.56 Q31.18 24.12 30.28 25.68 L27.28 30.87 Q26.38 32.43 24.58 32.43 L18.58 32.43 Q16.78 32.43 15.88 30.87 L12.88 25.68 Q11.98 24.12 12.88 22.56 L15.88 17.37 Q16.78 15.81 18.58 15.81 L24.58 15.81 Q26.38 15.81 27.28 17.37 Z M25.03 23.51 Q25.38 24.12 25.03 24.73 L23.83 26.80 Q23.48 27.41 22.78 27.41 L20.38 27.41 Q19.68 27.41 19.33 26.80 L18.13 24.73 Q17.78 24.12 18.13 23.51 L19.33 21.44 Q19.68 20.83 20.38 20.83 L22.78 20.83 Q23.48 20.83 23.83 21.44 Z"/>
+    <path class="cell-3" fill-rule="evenodd" d="M50.93 32.86 Q52.03 34.77 50.93 36.68 L47.13 43.26 Q46.03 45.16 43.83 45.16 L36.23 45.16 Q34.03 45.16 32.93 43.26 L29.13 36.68 Q28.03 34.77 29.13 32.86 L32.93 26.28 Q34.03 24.38 36.23 24.38 L43.83 24.38 Q46.03 24.38 47.13 26.28 Z M44.93 33.90 Q45.43 34.77 44.93 35.64 L43.23 38.58 Q42.73 39.45 41.73 39.45 L38.33 39.45 Q37.33 39.45 36.83 38.58 L35.13 35.64 Q34.63 34.77 35.13 33.90 L36.83 30.96 Q37.33 30.09 38.33 30.09 L41.73 30.09 Q42.73 30.09 43.23 30.96 Z"/>
+    <circle class="cell-3" cx="40.03" cy="34.77" r="2.3"/>
+  </symbol>
+</svg>
+
+<div class="app">
+  <header class="titlebar">
+    <span class="brand">
+      <svg aria-hidden="true"><use href="#mark"/></svg>
+      <span>Delamain</span>
+    </span>
+    <button type="button" class="mono repo" title="Switch repo">acme/harbor</button>
+    <button type="button" class="mono repo branch" title="Switch branch"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 2.5-7 1.5-7 4"/></svg>main</button>
+    <button type="button" class="cmd"><span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd></button>
+    <button type="button" class="ghost tool wide" aria-label="Read GitHub and git again"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3"/></svg>14:12</button>
+    <a class="button ghost tool" href="#remote" aria-current="page" aria-label="Remote control, off" title="Remote control, off"><svg class="full" viewBox="0 0 16 16" aria-hidden="true"><path d="M8.5 11H1.75V3h11v2M4.5 13.5h4M10.75 7h3.5v6.5h-3.5z"/></svg><span class="off"></span></a>
+    <button type="button" class="ghost tool wide" aria-label="Inbox"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5"/></svg></button>
+    <a class="button primary new" href="#plan" aria-label="New feature"><svg class="full" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg><span>New feature</span></a>
+  </header>
+
+  <nav class="activity" aria-label="Views">
+    <a href="#home" title="Home" aria-label="Home"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.25 7.5 8 2.5l5.75 5v6h-4v-4h-3.5v4h-4z"/></svg></a>
+    <i></i>
+    <a href="#codebase" title="Architecture" aria-label="Architecture"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h12v11H2zM7 2.5v11M7 7.5h7"/></svg></a>
+    <a href="#design" title="UX" aria-label="UX"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12v9H2zM2 6h12M5 8.5h6M5 10.5h4"/></svg></a>
+    <a href="#ui" title="UI" aria-label="UI"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5H7V7H2.5zM9 2.5h4.5V7H9zM2.5 9H7v4.5H2.5z"/><circle cx="11.25" cy="11.25" r="2.25"/></svg></a>
+    <i></i>
+    <a href="#map" title="Execution" aria-label="Execution"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="4" r="1.75"/><circle cx="12.5" cy="4" r="1.75"/><circle cx="8" cy="12" r="1.75"/><path d="M5.25 4h5.5M4.4 5.5l2.7 5M11.6 5.5l-2.7 5"/></svg></a>
+    <a href="#agents" title="Agents" aria-label="Agents"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l2.6 1.5v3L8 7.6 5.4 6.1v-3zM4.9 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3zM11.1 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg></a>
+    <i></i>
+    <a href="#health" title="Health" aria-label="Health"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/></svg></a>
+    <a href="#insights" title="Insights" aria-label="Insights"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13"/></svg></a>
+    <a href="#guide" title="Guide" aria-label="Guide"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3c2-1 4-1 6 .5C10 2 12 2 14 3v10c-2-1-4-1-6 .5C6 12 4 12 2 13zM8 3.5v10"/></svg></a>
+  </nav>
+
+  <main>
+    <div class="head">
+      <h1>Remote control</h1>
+      <p>Use Delamain on your phone, through your own Tailscale network.</p>
+      <label class="switch">Off until the setup is done <input type="checkbox" role="switch" aria-label="Remote control" disabled></label>
+    </div>
+
+    <div class="remote">
+      <section class="card stage" aria-label="What is ready">
+        <div class="art-row" role="img" aria-label="This PC and your phone with a grey tunnel between them. The part from Tailscale to the phone is dashed: it is not set up yet.">
+          <div class="device unlit">
+            <svg class="art" viewBox="0 0 320 268">
+              <path class="a-stand" d="M136 226h40l6 30h-52z"/>
+              <rect class="a-stand" x="104" y="254" width="104" height="8" rx="4"/>
+              <rect class="a-collar" x="304" y="84" width="14" height="100" rx="4"/>
+              <rect class="a-case" x="4" y="40" width="304" height="188" rx="12"/>
+              <rect class="a-screen" x="12" y="48" width="288" height="172" rx="5"/>
+              <path class="a-bar" d="M17 48h278a5 5 0 0 1 5 5v13H12V53a5 5 0 0 1 5-5zM12 66h16v154H17a5 5 0 0 1-5-5z"/>
+              <use href="#mark" x="16" y="51" width="12" height="12"/>
+              <rect class="a-ink" x="33" y="55" width="40" height="4" rx="2"/>
+              <rect class="a-dim" x="112" y="53" width="90" height="8" rx="2"/>
+              <rect class="a-dim" x="17" y="74" width="6" height="6" rx="1.5"/>
+              <rect class="a-dim" x="17" y="88" width="6" height="6" rx="1.5"/>
+              <rect class="a-blue" x="17" y="102" width="6" height="6" rx="1.5"/>
+              <rect class="a-dim" x="17" y="116" width="6" height="6" rx="1.5"/>
+              <path class="a-edge" d="M112 104c18 0 10 36 28 36M112 176c18 0 10-36 28-36"/>
+              <path class="a-edge-live" d="M232 140h22"/>
+              <rect class="a-card" x="42" y="88" width="70" height="32" rx="5"/>
+              <rect class="a-green" x="42" y="92" width="3" height="24" rx="1.5"/>
+              <rect class="a-ink" x="52" y="97" width="42" height="4" rx="2"/>
+              <rect class="a-dim" x="52" y="107" width="28" height="4" rx="2"/>
+              <rect class="a-card" x="42" y="160" width="70" height="32" rx="5"/>
+              <rect class="a-green" x="42" y="164" width="3" height="24" rx="1.5"/>
+              <rect class="a-ink" x="52" y="169" width="36" height="4" rx="2"/>
+              <rect class="a-dim" x="52" y="179" width="46" height="4" rx="2"/>
+              <rect class="a-live" x="140" y="112" width="92" height="56" rx="6"/>
+              <rect class="a-blue" x="140" y="117" width="3" height="46" rx="1.5"/>
+              <rect class="a-ink" x="151" y="122" width="58" height="5" rx="2.5"/>
+              <path class="a-edge-live" d="M155 141h54"/>
+              <circle class="a-blue" cx="155" cy="141" r="4"/><circle class="a-blue" cx="182" cy="141" r="5.5"/><circle class="a-dim" cx="209" cy="141" r="4"/>
+              <rect class="a-dim" x="151" y="154" width="44" height="4" rx="2"/>
+              <rect class="a-ink" x="254" y="133" width="34" height="14" rx="7"/>
+            </svg>
+          </div>
+
+          <div class="tunnel">
+            <svg class="art" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="glass-grey" x1="0" y1="0" x2="0" y2="1">
+                  <stop class="stop" offset="0" stop-opacity="0.3"/>
+                  <stop class="stop" offset="0.3" stop-opacity="0.08"/>
+                  <stop class="stop" offset="0.7" stop-opacity="0.08"/>
+                  <stop class="stop" offset="1" stop-opacity="0.3"/>
+                </linearGradient>
+              </defs>
+
+              <!-- From the PC to the badge: it stands -->
+              <rect y="54" width="600" height="92" fill="url(#glass-grey)"/>
+              <path class="a-ring" d="M30 54A14 46 0 0 1 30 146M90 54A14 46 0 0 1 90 146M150 54A14 46 0 0 1 150 146M210 54A14 46 0 0 1 210 146M270 54A14 46 0 0 1 270 146M330 54A14 46 0 0 1 330 146M390 54A14 46 0 0 1 390 146M450 54A14 46 0 0 1 450 146M510 54A14 46 0 0 1 510 146M570 54A14 46 0 0 1 570 146"/>
+              <path class="a-rim" d="M0 54h600M0 146h600"/>
+
+              <!-- From the badge to the phone: the same tube, not set up yet -->
+              <rect x="600" y="54" width="600" height="92" fill="url(#glass-grey)" opacity="0.3"/>
+              <path class="a-ring missing" d="M630 54A14 46 0 0 1 630 146M690 54A14 46 0 0 1 690 146M750 54A14 46 0 0 1 750 146M810 54A14 46 0 0 1 810 146M870 54A14 46 0 0 1 870 146M930 54A14 46 0 0 1 930 146M990 54A14 46 0 0 1 990 146M1050 54A14 46 0 0 1 1050 146M1110 54A14 46 0 0 1 1110 146M1170 54A14 46 0 0 1 1170 146"/>
+              <path class="a-rim missing" d="M600 54h600M600 146h600"/>
+
+              <circle class="a-badge" cx="600" cy="100" r="35"/>
+              <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
+              <g class="a-ts" transform="translate(583 83) scale(1.5)">
+                <circle class="low" cx="3.3" cy="3.3" r="2.7"/><circle class="low" cx="11.33" cy="3.3" r="2.7"/><circle class="low" cx="19.4" cy="3.3" r="2.7"/>
+                <circle cx="3.3" cy="11.33" r="2.7"/><circle cx="11.33" cy="11.33" r="2.7"/><circle cx="19.4" cy="11.33" r="2.7"/>
+                <circle class="low" cx="3.3" cy="19.4" r="2.7"/><circle cx="11.33" cy="19.4" r="2.7"/><circle class="low" cx="19.4" cy="19.4" r="2.7"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="device unlit">
+            <svg class="art" viewBox="0 0 128 236">
+              <rect class="a-collar" x="1" y="68" width="16" height="100" rx="4"/>
+              <rect class="a-case" x="12" y="4" width="112" height="228" rx="18"/>
+              <rect class="a-screen" x="18" y="10" width="100" height="216" rx="13"/>
+              <rect class="a-bar" x="54" y="15" width="28" height="7" rx="3.5"/>
+              <use href="#mark" x="25" y="28" width="13" height="13"/>
+              <rect class="a-ink" x="43" y="32" width="34" height="4" rx="2"/>
+              <rect class="a-live" x="25" y="50" width="86" height="58" rx="6"/>
+              <rect class="a-blue" x="25" y="55" width="3" height="48" rx="1.5"/>
+              <rect class="a-ink" x="36" y="60" width="56" height="5" rx="2.5"/>
+              <path class="a-edge-live" d="M40 80h54"/>
+              <circle class="a-blue" cx="40" cy="80" r="4"/><circle class="a-blue" cx="67" cy="80" r="5.5"/><circle class="a-dim" cx="94" cy="80" r="4"/>
+              <rect class="a-dim" x="36" y="94" width="42" height="4" rx="2"/>
+              <rect class="a-card" x="25" y="116" width="86" height="32" rx="5"/>
+              <rect class="a-green" x="25" y="120" width="3" height="24" rx="1.5"/>
+              <rect class="a-ink" x="36" y="125" width="46" height="4" rx="2"/>
+              <rect class="a-dim" x="36" y="135" width="30" height="4" rx="2"/>
+              <rect class="a-card" x="25" y="156" width="86" height="32" rx="5"/>
+              <rect class="a-green" x="25" y="160" width="3" height="24" rx="1.5"/>
+              <rect class="a-ink" x="36" y="165" width="38" height="4" rx="2"/>
+              <rect class="a-dim" x="36" y="175" width="50" height="4" rx="2"/>
+              <path class="a-edge" d="M18 199h100"/>
+              <rect class="a-dim" x="31" y="208" width="8" height="8" rx="2"/>
+              <rect class="a-blue" x="53" y="208" width="8" height="8" rx="2"/>
+              <rect class="a-dim" x="75" y="208" width="8" height="8" rx="2"/>
+              <rect class="a-dim" x="97" y="208" width="8" height="8" rx="2"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="art-row names">
+          <div><b>This PC</b><span>studio-pc is ready</span></div>
+          <div><b>Tunnel</b><span>Waits until you allow HTTPS</span></div>
+          <div><b>Your phone</b><span>Not seen yet</span></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="setup">
+        <header>
+          <h2 id="setup">Set it up once</h2>
+          <span class="count">2 of 4 done</span>
+          <span class="live" role="status"><span class="spinner"></span>Ticks each step by itself</span>
+        </header>
+        <ol class="steps">
+          <li class="done">
+            <svg viewBox="0 0 16 16" role="img" aria-label="Done"><circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l2 2 3.5-4"/></svg>
+            <div><h3>Tailscale is on this PC</h3><p>Installed and running</p></div>
+          </li>
+          <li class="done">
+            <svg viewBox="0 0 16 16" role="img" aria-label="Done"><circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l2 2 3.5-4"/></svg>
+            <div><h3>You are signed in</h3><p>sam@example.com</p></div>
+          </li>
+          <li class="now" aria-current="step">
+            <svg viewBox="0 0 16 16" role="img" aria-label="Your turn"><circle cx="8" cy="8" r="6.25"/><circle cx="8" cy="8" r="2.25" fill="currentColor" stroke="none"/></svg>
+            <div><h3>Allow HTTPS in Tailscale</h3><p>This gives your PC a secure address inside your own Tailscale network. You allow it once, on the Tailscale website.</p></div>
+            <a class="button primary" href="#https">Allow HTTPS<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 2.5h4.5V7M13.5 2.5l-6 6"/></svg></a>
+          </li>
+          <li class="next">
+            <svg viewBox="0 0 16 16" role="img" aria-label="Not done"><circle cx="8" cy="8" r="6.25"/></svg>
+            <div><h3>Get Tailscale on your phone</h3><p>Install the app there and sign in as sam@example.com, the same login as on this PC.</p></div>
+            <a class="button" href="#phone">Get the phone app<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 2.5h4.5V7M13.5 2.5l-6 6"/></svg></a>
+          </li>
+        </ol>
+        <div class="then">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h4.5v4.5H2zM9.5 2H14v4.5H9.5zM2 9.5h4.5V14H2zM9.5 9.5H11V11M14 9.5V11M9.5 14v-1M12 12.5h2V14"/></svg>
+          <p>Then you can turn it on. The QR code for acme/harbor shows here, with your other repos below it.</p>
+        </div>
+      </section>
+
+      <section class="card safe" aria-labelledby="safe">
+        <header><h2 id="safe">Who can get in</h2></header>
+        <ul>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7.5h8v6H4zM5.75 7.5v-2a2.25 2.25 0 0 1 4.5 0v2"/></svg>
+            <div><b>Nobody yet</b><p>While it is off, Delamain answers only on this PC.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.5-3 2.5-4 5-4s4.5 1 5 4"/></svg>
+            <div><b>Once it is on, only you</b><p>Every request must come from sam@example.com. Any other login is refused.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5M8 1.75c4 4 4 8.5 0 12.5M8 1.75c-4 4-4 8.5 0 12.5"/></svg>
+            <div><b>Never the public internet</b><p>If Tailscale Funnel ever opens it to the public, Remote control turns itself off.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5l9.5 5-4 1.25L6.75 13z"/></svg>
+            <div><b>You do each step yourself</b><p>Delamain never installs Tailscale or signs in for you.</p></div>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <b>Idle</b>
+    <span>Claude Code</span>
+    <span>0 runs live · 0 agents · 3 free slots</span>
+    <span>$0.00 today · $0.00/h</span>
+    <span class="last">No event</span>
+  </footer>
+</div>
+</body>
+</html>
