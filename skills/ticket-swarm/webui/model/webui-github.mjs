@@ -1,5 +1,12 @@
 import { existsSync } from 'node:fs';
-import { configPath, historyPath, loadConfig, plannedName, readHistory } from '../../../update-gh-board/board.mjs';
+import {
+  configPath,
+  historyPath,
+  loadConfig,
+  plannedName,
+  readHistory,
+  statusName,
+} from '../../../update-gh-board/board.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
 import { unitOf } from '../../runner/interface-files.mjs';
 
@@ -131,7 +138,7 @@ function cardOf({ content, fieldValues }, cfg) {
     n: content.number,
     title: content.title,
     state: content.state,
-    status: value(status)?.name ?? null,
+    status: statusName(value(status)?.name ?? null),
     planned: plannedName(value(planned)?.name ?? null),
     rounds: value(rounds)?.number ?? null,
     cost: value(cost)?.number ?? null,
