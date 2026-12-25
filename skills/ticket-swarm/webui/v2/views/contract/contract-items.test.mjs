@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
-import { countOf } from './contract-box.mjs';
+import { countOf, signOf } from './contract-box.mjs';
 import { contractItems, withVerdict } from './contract-items.mjs';
 
 const of = (...states) => countOf(states.map((state) => ({ state })));
@@ -47,6 +47,7 @@ test('each thing the contract names is one item of one view, with a key of its o
 
 test('a feature with no contract has no item', () => {
   assert.deepEqual(contractItems(null), { code: [], story: [], ui: [] });
+  assert.equal(contractItems({ files: [null], interfaces: [{}] }).code.length, 1);
 });
 
 test('a verdict gives each item its state and adds what nobody agreed', () => {
@@ -68,5 +69,13 @@ test('the count says the worst first', () => {
   assert.deepEqual(of('respected', 'waiting'), { tone: null, words: '1 of 2 built' });
   assert.deepEqual(of('respected', 'respected'), { tone: 'green', words: 'As agreed' });
   assert.deepEqual(of('respected', 'missing', 'extra'), { tone: 'red', words: '1 missing · 1 not agreed' });
+  assert.deepEqual(of('respected', 'unknown'), { tone: null, words: '1 not checked' });
   assert.deepEqual(of('respected', 'extra'), { tone: 'amber', words: '1 not agreed' });
+});
+
+test('a component that is only used does not read as a change', () => {
+  assert.equal(signOf('reused')[2], 'Used as it is');
+  assert.equal(signOf('add')[2], 'New');
+  assert.equal(signOf('modify')[2], 'Changed');
+  assert.equal(signOf('remove')[2], 'Removed');
 });

@@ -419,6 +419,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
       quit,
       journeysGit,
       journeysOwn,
+      boards: () => hub.cache.features.items() ?? [],
     }),
   };
 }
