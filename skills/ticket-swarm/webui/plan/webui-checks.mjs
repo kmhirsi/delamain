@@ -177,7 +177,7 @@ export function checkingOf(session, screen) {
 
 async function writeChecks({ home, root, id, screen, version, html, spawn, cfg }) {
   const session = loadSession({ home, id });
-  const ctx = { root: root ?? session.root, spawn, cfg, provider: session.provider ?? undefined };
+  const ctx = { root: root ?? session.root, spawn, cfg, provider: session.provider ?? undefined, role: 'designer' };
   const first = await asked(ctx, null, { screen, version, html, errors: [] });
   const second =
     first.errors.length > 0 ? await asked(ctx, first.sessionId, { screen, version, html, errors: first.errors }) : null;

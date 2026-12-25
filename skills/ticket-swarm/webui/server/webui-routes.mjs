@@ -59,8 +59,14 @@ function insightsRoute({ root, home }, { res, url }) {
     reply(res, 400, { error: 'The range is 24h, 7d, 30d or all, and the scope is repo or all.' });
     return;
   }
+  const detail = Object.fromEntries(
+    ['agent', 'feature', 'day'].flatMap((name) =>
+      url.searchParams.has(name) ? [[name, url.searchParams.get(name)]] : [],
+    ),
+  );
   try {
-    reply(res, 200, insightsOf(scope === 'all' ? repoRoots({ home, root }) : [root], range));
+    const roots = scope === 'all' ? repoRoots({ home, root }) : [root];
+    reply(res, 200, insightsOf(roots, range, new Date(), detail));
   } catch (error) {
     reply(res, 500, { error: error.message });
   }
@@ -288,7 +294,18 @@ async function healthReview({ root, saved, changed }, { req, res }) {
   }
 }
 
-const RUN_CHECKS = new Set(['search-reachable', 'model-check']);
+async function healthAgain({ saved, changed }, { req, res }) {
+  try {
+    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    await saved();
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
+const RUN_CHECKS = new Set(['model-check']);
 
 async function healthRun({ runHealth, changed }, { req, res }) {
   try {
@@ -298,7 +315,7 @@ async function healthRun({ runHealth, changed }, { req, res }) {
       reply(res, 400, { error: 'Send a provider.' });
       return;
     }
-    if (check !== undefined && !RUN_CHECKS.has(check)) {
+    if (!RUN_CHECKS.has(check)) {
       reply(res, 400, { error: 'Send a known check.' });
       return;
     }
@@ -310,12 +327,35 @@ async function healthRun({ runHealth, changed }, { req, res }) {
   }
 }
 
+const PARENT = /^\d+$/u;
+
+export function startCheckRoute({ startChecks }) {
+  return async ({ res, url }) => {
+    const parent = url.searchParams.get('parent') ?? '';
+    const provider = url.searchParams.get('provider') || undefined;
+    if (!PARENT.test(parent)) {
+      reply(res, 400, { error: 'Send the number of a parent issue.' });
+      return;
+    }
+    if (!startChecks) {
+      reply(res, 200, { checks: [] });
+      return;
+    }
+    try {
+      reply(res, 200, { checks: await startChecks(Number(parent), provider) });
+    } catch (error) {
+      reply(res, 500, { error: error.message });
+    }
+  };
+}
+
 export function pageRoutes(options) {
   const {
     root,
     exec = swarmExec(root),
     orch,
     health,
+    startChecks,
     changed,
     saved,
     spawn,
@@ -368,6 +408,7 @@ export function pageRoutes(options) {
     '/ticket/ui-check': (request) => uiCheckRoute({ root }, request),
     '/ticket/ui-image': async (request) => uiImageRoute({ root }, request),
     '/health': own(branchHealthRoute({ root, health })),
+    '/start-check': own(startCheckRoute({ startChecks })),
     '/health-file': own(onTree(root, async (request) => healthFile({ root: request.tree.root, health }, request))),
     '/context-docs': own(onTree(root, (request) => docsRoute({ root: request.tree.root }, request))),
     '/agent-file': async (request) => agentFile({ root }, request),
@@ -407,6 +448,10 @@ export function pageRoutes(options) {
     }
     if (req.method === 'POST' && url.pathname === '/health-review') {
       void healthReview({ root, saved, changed }, { req, res });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-again') {
+      void healthAgain({ saved, changed }, { req, res });
       return true;
     }
     if (req.method === 'POST' && url.pathname === '/health-run') {

@@ -3,9 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { scheduleChecks } from '../registry/schedule.mjs';
-import { gatesMode } from './ci-state.mjs';
+import { gatesMode } from '../standards/ci-state.mjs';
+import { gatesMain, plannedFeature, startGate } from './start-gate.mjs';
 
 const MINUTE = 60e3;
 const SHA_1 = 'a1b2c3d4'.repeat(5);
@@ -125,15 +124,13 @@ function fakeWorld(changes = {}) {
 function start(t, changes, setup) {
   const world = fakeWorld(changes);
   const root = repo(t, setup);
-  const schedule = scheduleChecks({ root, exec: world.exec, lock: world.lock, now: world.now });
-  return { world, schedule };
+  const schedule = () => gatesMain(root, { exec: world.exec });
+  return { world, schedule, root };
 }
 
 async function gates(schedule) {
-  schedule.tick();
-  await sleep(300);
-  const found = schedule.result().checks.find((c) => c.id === 'repo-gates');
-  assert.ok(found, 'no repo-gates check');
+  const found = await schedule();
+  assert.equal(found.id, 'gates-main');
   return found;
 }
 
@@ -262,13 +259,81 @@ void test('gatesMode returns only ci or none, and flags an ignored local setting
   assert.deepEqual(mode({ swarm: { health: { gates: 'local' } } }), { mode: 'ci', ignoredLocal: true });
 });
 
-void test('the tests check is skipped "not counted: CI runs the tests", with no local run', async (t) => {
-  const { world, schedule } = start(t, {}, { swarm: { health: { gates: 'local' } } });
-  schedule.tick();
-  await sleep(300);
-  const check = schedule.result().checks.find((c) => c.id === 'tests-ran');
-  assert.ok(check, 'no tests check');
-  assert.equal(check.status, 'skip', check.detail);
-  assert.ok(check.detail.includes('not counted: CI runs the tests'), check.detail);
-  noLocalRun(world);
+const PLANNED_ID = 'PVTSSF_planned';
+const PROJECT = 'PVT_project';
+
+function plannedRepo(t, board = true) {
+  const root = mkdtempSync(path.join(tmpdir(), 'start-planned-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  if (board) {
+    const config = {
+      owner: 'acme',
+      number: 9,
+      repo: 'acme/widget',
+      projectId: PROJECT,
+      fields: { planned: { id: PLANNED_ID }, status: { id: 'S' }, rounds: { id: 'R' } },
+    };
+    mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
+    writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify(config));
+  }
+  return root;
+}
+
+function child(number, planned, state = 'OPEN') {
+  const values = planned ? [{ name: planned, field: { id: PLANNED_ID } }] : [];
+  const item = { id: `item-${number}`, project: { id: PROJECT }, fieldValues: { nodes: values } };
+  return { id: `issue-${number}`, number, state, projectItems: { nodes: [item] }, blockedBy: { nodes: [] } };
+}
+
+function boardExec(children, calls = []) {
+  return (command, args) => {
+    calls.push([command, ...args].join(' '));
+    const issue = { ...child(1, null), subIssues: { nodes: children } };
+    return JSON.stringify({ data: { repository: { issue } } });
+  };
+}
+
+void test('a feature whose open tickets all have a planned model passes', (t) => {
+  const exec = boardExec([child(2, 'Sonnet'), child(3, 'Haiku'), child(4, null, 'CLOSED')]);
+  const check = plannedFeature(plannedRepo(t), 1, { exec });
+  assert.equal(check.status, 'pass', check.detail);
+  assert.equal(check.blocking, true);
+  assert.match(check.detail, /^2 open tickets/u);
+});
+
+void test('an open ticket with no planned model fails and names it, with the command to set one', (t) => {
+  const calls = [];
+  const exec = boardExec([child(2, 'Sonnet'), child(5, null)], calls);
+  const check = plannedFeature(plannedRepo(t), 1, { exec });
+  assert.equal(check.status, 'fail');
+  assert.equal(check.detail, 'no planned model: #5');
+  assert.match(check.fix.command, /board\.mjs" planned 5 <model>$/u);
+  assert.ok(
+    calls.every((line) => line.startsWith('gh api graphql')),
+    calls.join('\n'),
+  );
+});
+
+void test('no board config, or no feature, is skipped and reads nothing', (t) => {
+  const calls = [];
+  const exec = boardExec([], calls);
+  assert.equal(plannedFeature(plannedRepo(t, false), 1, { exec }).status, 'skip');
+  assert.equal(plannedFeature(plannedRepo(t), undefined, { exec }).status, 'skip');
+  assert.deepEqual(calls, []);
+});
+
+const ghDown = () => {
+  throw Object.assign(new Error('gh: dial tcp refused'), { stderr: 'gh: dial tcp refused' });
+};
+
+void test('a gh that fails is a warning with the reason, not a fail', (t) => {
+  const check = plannedFeature(plannedRepo(t), 1, { exec: ghDown });
+  assert.equal(check.status, 'warn');
+  assert.match(check.detail, /dial tcp refused/u);
+});
+
+void test('the Start gate gives the two checks, in order', (t) => {
+  const exec = boardExec([child(2, 'Sonnet')]);
+  const ids = startGate(plannedRepo(t), 1, { exec }).map((c) => c.id);
+  assert.deepEqual(ids, ['gates-main', 'planned-feature']);
 });

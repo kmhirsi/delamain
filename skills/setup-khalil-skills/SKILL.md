@@ -1,6 +1,6 @@
 ---
 name: setup-khalil-skills
-description: 'Configure this repo for the engineering skills: issue tracker, triage labels, domain docs, project board, and code search. Run once before first use of the other engineering skills.'
+description: 'Configure this repo for the engineering skills: issue tracker, triage labels, domain docs, and project board. Run once before first use of the other engineering skills.'
 disable-model-invocation: true
 ---
 
@@ -11,8 +11,7 @@ Scaffold the per-repo configuration that the engineering skills assume:
 - **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)
 - **Triage labels**: the strings used for the five canonical triage roles
 - **Project board**: the GitHub Projects board the swarm skills write to
-- **Code search**: the cocoindex-code MCP server for semantic search
-- **Coding standards**: hand off to `setup-coding-standards` at the end
+- **Everything else Health counts** (gates, git hooks, coding standards doc, harness files): one setup prompt, run by an agent at the end
 - **Domain docs**: where `GLOSSARY.md` and ADRs live, and the consumer rules for reading them
 
 This skill supports two paths:
@@ -36,12 +35,12 @@ npx delamain setup
 - Creates the canonical triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`) on GitHub
 - Creates or links the GitHub Projects board (pass `--project <number>` to link an existing board), automatically configures its `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) plus `Planned model`, `Rounds`, and `Cost` fields, and writes `docs/agents/board.json` with default `swarm` settings
 - Non-destructively scaffolds `docs/agents/issue-tracker.md`, `docs/agents/triage-labels.md`, `docs/agents/domain.md`, `CLAUDE.md`, `docs/MAP.md`, and `GLOSSARY.md`
-- Configures `.mcp.json` and runs `ccc index` when `ccc` is installed (skip with `--no-search`)
 - Runs the readiness health check (`delamain health`)
+- When rows are left, offers to open a Claude Code session with Health's setup prompt (`--agent` starts it without asking, `--no-agent` skips it)
 
-After `delamain setup` finishes, review any remaining health warnings and offer `setup-coding-standards` if the repo has no `check` script. You only need the manual walkthrough below for non-GitHub trackers (`--skip-board`) or custom overrides.
+The rest of the setup is one flow: Health's setup prompt. It lists every counted row that does not pass, with its fix, and tells the agent to detect the repo's languages, write true content, say what it installs, run the gates honestly (through `setup-coding-standards` for any language) and rerun `delamain health` until every row passes. The same prompt is behind `delamain setup --agent`, the "Let Delamain set it up" button of the Web UI and the Health view's "Set up this repo". If you are that agent, work through it; otherwise point the user to one of those three. You only need the manual walkthrough below for non-GitHub trackers (`--skip-board`) or custom overrides.
 
-`delamain setup` does not choose the test levels. For a repo with a board, always ask Section F below and write its keys to `docs/agents/board.json`.
+`delamain setup` does not choose the test levels. For a repo with a board, always ask Section E below and write its keys to `docs/agents/board.json`.
 
 ## Manual Walkthrough (Non-GitHub Trackers & Custom Overrides)
 
@@ -58,7 +57,6 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
 - `docs/agents/board.json`: is a board already configured? `gh project list --owner <owner>`: which boards exist?
-- `.mcp.json`: is `cocoindex-code` configured? Is `ccc` on PATH (`ccc --help`)?
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
 - Monorepo signals: a `pnpm-workspace.yaml`, a `workspaces` field in `package.json`, or a populated `packages/*` with its own `src/`. These are present only in a genuinely large multi-package repo; their absence means single-context, which is almost every repo.
 
@@ -97,15 +95,7 @@ Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSS
 
 **Section D: Project board.** Only for a GitHub tracker. Recommend one GitHub Projects board per repo. For standard setups, `delamain setup` (or `npx @kmhirsi/delamain board init <owner> <owner/repo> --create`, or `npx @kmhirsi/delamain board init <owner> <number> <owner/repo>` for an existing board) automatically creates/links the board, adds any missing `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) via GraphQL, creates the `Planned model`, `Rounds`, and `Cost` fields, and writes `docs/agents/board.json` with default `swarm` settings. Only edit the `swarm` block in `docs/agents/board.json` if you need custom overrides (install command, test-file pattern, machine-lock commands, slots, or co-author names), and only add `Status` options manually in the board UI if the GraphQL update is blocked by token permissions. Done when `npx @kmhirsi/delamain board show <any issue>` (or `node .claude/skills/update-gh-board/board.mjs show <any issue>`) prints its status.
 
-**Section E: Code search.** Recommend the cocoindex-code MCP server. If `ccc` is missing, give the user its install command and wait. Write `.mcp.json` at the repo root (project scope, committed, so every clone gets it):
-
-```json
-{ "mcpServers": { "cocoindex-code": { "command": "ccc", "args": ["mcp"] } } }
-```
-
-Add `.cocoindex_code/` (the local index) to `.gitignore`. Headless swarm agents load project MCP servers only once they are approved: add `"enableAllProjectMcpServers": true` to `.claude/settings.json` after the user agrees. Done when a search through the MCP tool returns results.
-
-**Section F: Test levels.** Only when `docs/agents/board.json` exists. The swarm has two gate levels: while a feature is being built, a ticket runs only the tests it needs (the small unit tests); the big gates, end-to-end tests included, run at the end of the feature. A codebase should have both levels. Delamain defines the levels and when each runs; the repo decides which tests are unit and which are end-to-end.
+**Section E: Test levels.** Only when `docs/agents/board.json` exists. The swarm has two gate levels: while a feature is being built, a ticket runs only the tests it needs (the small unit tests); the big gates, end-to-end tests included, run at the end of the feature. A codebase should have both levels. Delamain defines the levels and when each runs; the repo decides which tests are unit and which are end-to-end.
 
 Ask for both levels:
 
@@ -156,13 +146,9 @@ The block:
 ### Project board
 
 GitHub Projects board <number>. Read and write it with `board.mjs` (`update-gh-board`); swarms run through `swarm.mjs` (`ticket-swarm`). Config: `docs/agents/board.json`.
-
-### Code search
-
-Use the `cocoindex-code` MCP search before Grep or Glob.
 ```
 
-Include `### Project board` only when Section D ran, and `### Code search` only when Section E ran.
+Include `### Project board` only when Section D ran.
 
 Include the `### Triage labels` sub-block, and write `docs/agents/triage-labels.md`, only when `triage` is installed and Section B ran. When it isn't, both are omitted.
 
@@ -182,4 +168,4 @@ For "other" issue trackers, write `docs/agents/issue-tracker.md` from scratch us
 
 Tell the user the setup is complete and which engineering skills will now read from these files. Mention they can edit `docs/agents/*.md` directly later; re-running this skill is only necessary if they want to switch issue trackers or restart from scratch.
 
-Then offer `setup-coding-standards` if the repo has no `check` script that runs a linter, a formatter check and a type checker.
+Then run `npx @kmhirsi/delamain setup --agent` (or tell the user to press "Let Delamain set it up" in the Web UI): the setup prompt covers the gates, hooks and coding standards doc through `setup-coding-standards`, in the repo's own languages.

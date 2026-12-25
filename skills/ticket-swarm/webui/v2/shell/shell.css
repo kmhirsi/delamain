@@ -319,6 +319,7 @@ pre {
   grid-template:
     'title title title' 2.75rem
     'act note insp' auto
+    'act setup insp' auto
     'act main insp' minmax(0, 1fr)
     'act panel panel' auto
     'status status status' 1.5rem / 3rem minmax(0, 1fr) auto;
@@ -423,7 +424,8 @@ pre {
 .titlebar .branch,
 .legend span,
 .pu-track-key span,
-.ck-tray-sum > span {
+.ck-tray-sum > span,
+.insights .key li {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -448,6 +450,31 @@ pre {
   background: var(--panel);
   color: var(--muted);
   font-size: var(--text-small);
+}
+
+.setup-note {
+  grid-area: setup;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  margin: var(--space-2) var(--space-4) 0;
+}
+
+.setup-note[hidden] {
+  display: none;
+}
+
+.setup-note-text {
+  flex: 1 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.setup-note-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .branch-note[hidden] {
@@ -1744,7 +1771,9 @@ svg,
 .gd-who,
 .orbit-peek-head,
 .ck-todo li,
-.talk-ask > header {
+.talk-ask > header,
+.ph h3,
+.insights .tile > h2 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1919,10 +1948,19 @@ svg,
 .repo-stop,
 .repo-small,
 .seg[data-size='small'] > :is(button, a),
-.pipe-picker > button {
+.pipe-picker > button,
+.health .btn {
   height: 1.5rem;
   padding: 0 var(--space-2);
   font-size: var(--text-small);
+}
+
+.btn.ag .dm {
+  width: 16px;
+  height: 16px;
+  padding: var(--space-half);
+  border-radius: 50%;
+  background: var(--on-primary);
 }
 
 .seg[data-fill] {
@@ -2193,7 +2231,8 @@ ol.stepper > li > small {
   }
 }
 
-.card {
+.card,
+.health .cd {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
@@ -2315,7 +2354,10 @@ a.card[data-lit] {
 .ui-spec-saved,
 .talk-answered,
 .talk-note,
-.ck-ask-why {
+.ck-ask-why,
+.sech p,
+.ph p,
+.abs p {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-small);

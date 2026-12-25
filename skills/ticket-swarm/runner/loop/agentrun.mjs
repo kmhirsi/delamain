@@ -23,6 +23,7 @@ import { liveBases, pidAlive } from '../pause/peers.mjs';
 import { SwarmTriggers } from '../optimizer/optimizer-gate.mjs';
 import { sh, git } from '../run-files/proc.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
+import { appendUsage } from '../../agent-streams/usage/ledger.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const TEST_ROLES = new Set(['coder', 'tester', 'reviewer']);
@@ -324,11 +325,10 @@ export class SwarmAgents extends SwarmTriggers {
     };
     const provider = this.providerFor(ticket);
     const s = provider.readStream(out);
-    const record = {
+    appendUsage(this.dir, {
       ...usageRecord(s, ctx, (stream, model) => provider.costOf(stream, model, this.cfg)),
       provider: provider.id,
-    };
-    appendFileSync(path.join(this.dir, 'usage.jsonl'), `${JSON.stringify(record)}\n`);
+    });
     this.emit(`#${ticket} ${ctx.role} compactions: ${s.compactions}`);
   }
 

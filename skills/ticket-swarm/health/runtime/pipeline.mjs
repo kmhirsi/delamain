@@ -120,10 +120,10 @@ function shotRow(root, pipeline) {
 }
 
 export function pipelineChecks(ctx = {}) {
-  const file = { id: 'pipeline-file', group: 'runtime', title: 'Swarm pipeline', blocking: true, run: pipelineFile };
+  const file = { id: 'pipeline-file', group: 'swarm', title: 'Swarm pipeline', blocking: true, run: pipelineFile };
   const uiCheck = {
     id: 'ui-check',
-    group: 'runtime',
+    group: 'swarm',
     title: 'Swarm UI check',
     blocking: false,
     run: (root) => uiCheckRow(root),
@@ -134,14 +134,14 @@ export function pipelineChecks(ctx = {}) {
   }
   const units = unitsOf(pipeline).map((name) => ({
     id: `pipeline-unit-${name}`,
-    group: 'runtime',
+    group: 'swarm',
     title: `Swarm unit ${name}`,
     blocking: true,
     run: (root) => unitRow(root, name),
   }));
   const shot = {
     id: 'pipeline-shot',
-    group: 'runtime',
+    group: 'swarm',
     title: 'Swarm screenshots',
     blocking: false,
     run: (root) => shotRow(root, fileOf(root) ?? pipeline),

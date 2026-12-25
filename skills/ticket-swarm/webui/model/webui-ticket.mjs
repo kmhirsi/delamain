@@ -548,7 +548,7 @@ export async function fixTicket({ root, key, n, exec, spawn = nodeSpawn, home = 
   const message = fixMessage({ n: number, title, body, found: list, spec: spec?.body });
   let turn;
   try {
-    turn = await runTurn({ root, spawn, ms }, null, message);
+    turn = await runTurn({ root, spawn, ms, role: 'ticket-writer' }, null, message);
   } catch (error) {
     throw refuse(502, `Fix gave no proposal: ${error.message}`);
   }

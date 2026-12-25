@@ -16,7 +16,6 @@ const EXPECTED_CREATED_FILES = [
   'CLAUDE.md',
   'docs/MAP.md',
   'GLOSSARY.md',
-  '.mcp.json',
 ];
 
 const PROTECTED_DOCS = [
@@ -42,9 +41,8 @@ function normalizeRelPath(entry, root) {
 function makeDeps(root, options = {}) {
   const {
     remoteUrl = 'https://github.com/acme/widget.git',
-    cccMissing = false,
     existingLabels = [],
-    health = { checks: [], score: 88, blocking: 0 },
+    health = { checks: [], done: 22, total: 25, blocking: 0 },
   } = options;
 
   const execCalls = [];
@@ -77,13 +75,6 @@ function makeDeps(root, options = {}) {
         return "github.com\n  - Token scopes: 'project', 'repo'\n";
       }
       return '';
-    }
-
-    if (cmd === 'ccc' || ((cmd === 'which' || cmd === 'where') && args.includes('ccc'))) {
-      if (cccMissing) {
-        throw Object.assign(new Error(`spawnSync ${cmd} ENOENT`), { code: 'ENOENT' });
-      }
-      return 'ok\n';
     }
 
     return '';
@@ -125,6 +116,18 @@ void test('parseGitHubRemote parses HTTPS and SSH GitHub URLs and rejects non-Gi
   assert.equal(parseGitHubRemote(''), null);
 });
 
+const fail = () => {
+  throw new Error('setup ran');
+};
+
+void test('setup --help prints its options and sets nothing up', async (t) => {
+  const root = makeTempDir(t);
+  const lines = [];
+  await runSetup(['--help', '--root', root], { log: (line) => lines.push(line), exec: fail, runInit: fail });
+  assert.match(lines.join('\n'), /--skip-board/u);
+  assert.equal(existsSync(path.join(root, 'CLAUDE.md')), false);
+});
+
 void test('delamain --help lists setup command', () => {
   const cliPath = path.join(PKG_ROOT, 'bin', 'cli.mjs');
   const res = spawnSync(process.execPath, [cliPath, '--help'], { encoding: 'utf8' });
@@ -133,11 +136,11 @@ void test('delamain --help lists setup command', () => {
   assert.match(res.stdout, /delamain\s+setup\b/u, `expected --help to list setup, got:\n${res.stdout}`);
 });
 
-void test('runSetup creates missing docs and .mcp.json, runs init/labels/board/checks, and returns summary', async (t) => {
+void test('runSetup creates missing docs, runs init/labels/board/checks, and returns summary', async (t) => {
   const root = makeTempDir(t);
   const { deps, execCalls, initCalls, boardCalls, checkCalls } = makeDeps(root, {
     remoteUrl: 'https://github.com/acme/widget.git',
-    health: { checks: [], score: 91, blocking: 0 },
+    health: { checks: [], done: 24, total: 25, blocking: 0 },
   });
 
   const result = await runSetup(['--root', root], deps);
@@ -148,10 +151,7 @@ void test('runSetup creates missing docs and .mcp.json, runs init/labels/board/c
     assert.ok(readFileSync(absPath, 'utf8').trim().length > 0, `expected ${relPath} to be non-empty`);
   }
 
-  assert.doesNotThrow(
-    () => JSON.parse(readFileSync(path.join(root, '.mcp.json'), 'utf8')),
-    '.mcp.json should be valid JSON',
-  );
+  assert.equal(existsSync(path.join(root, '.mcp.json')), false, 'setup writes no .mcp.json');
 
   assert.equal(initCalls.length, 1, 'runInit should be invoked once');
   assert.ok(initCalls[0].includes('--root') && initCalls[0].includes(root), 'runInit should receive --root');
@@ -167,7 +167,8 @@ void test('runSetup creates missing docs and .mcp.json, runs init/labels/board/c
 
   assert.equal(checkCalls.length, 1, 'runChecks should be invoked once');
 
-  assert.equal(result.score, 91);
+  assert.equal(result.done, 24);
+  assert.equal(result.total, 25);
   assert.equal(result.blocking, 0);
   assert.ok(Array.isArray(result.created), 'result.created should be an array');
   assert.ok(Array.isArray(result.skipped), 'result.skipped should be an array');
@@ -235,23 +236,7 @@ void test('runSetup is idempotent and never overwrites existing docs', async (t)
   }
 });
 
-void test('runSetup skips missing optional ccc cleanly without failing', async (t) => {
-  const root = makeTempDir(t);
-  const { deps, initCalls, boardCalls, checkCalls } = makeDeps(root, {
-    cccMissing: true,
-    health: { checks: [], score: 80, blocking: 0 },
-  });
-
-  const result = await runSetup(['--root', root], deps);
-
-  assert.equal(result.score, 80);
-  assert.equal(result.blocking, 0);
-  assert.equal(initCalls.length, 1);
-  assert.equal(boardCalls.length, 1);
-  assert.equal(checkCalls.length, 1);
-});
-
-void test('runSetup honors --skip-board, --project <number>, and --no-search flags', async (t) => {
+void test('runSetup honors --skip-board and --project <number> flags', async (t) => {
   const skipBoardRoot = makeTempDir(t);
   const skipBoardMock = makeDeps(skipBoardRoot);
   await runSetup(['--root', skipBoardRoot, '--skip-board'], skipBoardMock.deps);
@@ -267,13 +252,6 @@ void test('runSetup honors --skip-board, --project <number>, and --no-search fla
   assert.equal(projectMock.boardCalls.length, 1, '--project should invoke initBoard');
   assert.equal(Number(projectMock.boardCalls[0].number), 42, 'initBoard should receive project number 42');
   assert.ok(!projectMock.boardCalls[0].create, 'initBoard should not create a new project when --project is given');
-
-  const noSearchRoot = makeTempDir(t);
-  const noSearchMock = makeDeps(noSearchRoot);
-  await runSetup(['--root', noSearchRoot, '--no-search'], noSearchMock.deps);
-
-  const cccCalls = noSearchMock.execCalls.filter((call) => call.cmd === 'ccc');
-  assert.equal(cccCalls.length, 0, '--no-search should skip invoking ccc');
 });
 
 void test('runSetup rejects invalid --target values', async (t) => {
@@ -302,6 +280,9 @@ function realInitDeps(root) {
 const mcpServersOf = (root) =>
   JSON.parse(readFileSync(path.join(root, '.agents', 'mcp_config.json'), 'utf8')).mcpServers;
 
+const writeProjectMcp = (root) =>
+  writeFileSync(path.join(root, '.mcp.json'), JSON.stringify({ mcpServers: { notes: { command: 'notes-mcp' } } }));
+
 void test('delamain --help names the antigravity target', () => {
   const res = spawnSync(process.execPath, [path.join(PKG_ROOT, 'bin', 'cli.mjs'), '--help'], { encoding: 'utf8' });
 
@@ -309,14 +290,15 @@ void test('delamain --help names the antigravity target', () => {
   assert.match(res.stdout, /antigravity/u);
 });
 
-void test('runSetup --target antigravity gives agy the skills, rules and the .mcp.json it scaffolds', async (t) => {
+void test('runSetup --target antigravity gives agy the skills, rules and the servers of .mcp.json', async (t) => {
   const root = makeTempDir(t);
+  writeProjectMcp(root);
 
   await runSetup(['--target', 'antigravity', '--root', root], realInitDeps(root));
 
   assert.equal(existsSync(path.join(root, '.agents', 'skills', 'ticket-swarm', 'SKILL.md')), true);
   assert.equal(existsSync(path.join(root, 'AGENTS.md')), true);
-  assert.equal(mcpServersOf(root)['cocoindex-code']?.command, 'ccc');
+  assert.equal(mcpServersOf(root).notes?.command, 'notes-mcp');
   assert.equal(existsSync(path.join(root, '.claude', 'skills')), false, 'no Claude skills');
   for (const role of ['coder', 'tester', 'reviewer', 'merger', 'optimizer']) {
     assert.equal(existsSync(path.join(root, '.claude', 'agents', `swarm-${role}.md`)), true, `swarm-${role} agent`);
@@ -325,6 +307,7 @@ void test('runSetup --target antigravity gives agy the skills, rules and the .mc
 
 void test('rerunning runSetup --target antigravity keeps the rules and MCP edits of the user', async (t) => {
   const root = makeTempDir(t);
+  writeProjectMcp(root);
   await runSetup(['--target', 'antigravity', '--root', root], realInitDeps(root));
 
   writeFileSync(path.join(root, 'AGENTS.md'), 'my rules\n');

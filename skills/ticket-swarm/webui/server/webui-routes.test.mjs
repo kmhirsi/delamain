@@ -6,13 +6,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { pageRoutes } from './webui-routes.mjs';
 
-async function serve(t, { health } = {}) {
+async function serve(t, { health, saved = async () => {}, changed = () => {} } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'health-run-route-'));
   const started = [];
   const runHealth = async (...args) => {
     started.push(args);
   };
-  const routes = pageRoutes({ root, orch: {}, changed() {}, saved: async () => {}, runHealth, health });
+  const routes = pageRoutes({ root, orch: {}, changed, saved, runHealth, health });
   const server = createServer((req, res) => routes(req, res, new URL(req.url, 'http://127.0.0.1')));
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   t.after(() => {
@@ -36,30 +36,45 @@ async function serve(t, { health } = {}) {
 test('POST /health-run starts the named check of the Provider', async (t) => {
   const { post, started } = await serve(t);
   assert.equal(await post({ provider: 'antigravity', check: 'model-check' }), 200);
-  assert.equal(await post({ provider: 'claude', check: 'search-reachable' }), 200);
+  assert.equal(await post({ provider: 'claude', check: 'model-check' }), 200);
   assert.deepEqual(
     started.map((args) => args.slice(0, 2)),
     [
       ['antigravity', 'model-check'],
-      ['claude', 'search-reachable'],
+      ['claude', 'model-check'],
     ],
   );
 });
 
-test('POST /health-run with no check starts the search probe', async (t) => {
+test('POST /health-run with no check or an unknown check gives 400 and starts nothing', async (t) => {
   const { post, started } = await serve(t);
-  assert.equal(await post({ provider: 'claude' }), 200);
-  assert.equal(started.length, 1);
-  const [provider, check = 'search-reachable'] = started[0];
-  assert.deepEqual([provider, check], ['claude', 'search-reachable']);
+  const unknown = ['gates', '', 'model-check x', 7, undefined];
+  const statuses = await Promise.all(unknown.map((check) => post({ provider: 'claude', check })));
+  assert.deepEqual(statuses, [400, 400, 400, 400, 400]);
+  assert.deepEqual(started, []);
 });
 
-test('POST /health-run with an unknown check gives 400 and starts nothing', async (t) => {
-  const { post, started } = await serve(t);
-  const unknown = ['gates', '', 'model-check x', 7];
-  const statuses = await Promise.all(unknown.map((check) => post({ provider: 'claude', check })));
-  assert.deepEqual(statuses, [400, 400, 400, 400]);
-  assert.deepEqual(started, []);
+test('POST /health-again reads the checks again and tells the page, from the page only', async (t) => {
+  const calls = [];
+  const { origin } = await serve(t, {
+    saved: async () => {
+      calls.push('saved');
+    },
+    changed: () => calls.push('changed'),
+  });
+  const again = (from) =>
+    fetch(`${origin}/health-again`, {
+      method: 'POST',
+      headers: { origin: from, 'content-type': 'application/json' },
+      body: '{}',
+    }).then(async (r) => {
+      await r.arrayBuffer();
+      return r.status;
+    });
+  assert.equal(await again('https://evil.example'), 403);
+  assert.deepEqual(calls, []);
+  assert.equal(await again(origin), 200);
+  assert.deepEqual(calls, ['saved', 'changed']);
 });
 
 test('close waits for a read in progress, which may run a program in the repo', async (t) => {

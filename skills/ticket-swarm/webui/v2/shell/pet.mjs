@@ -1378,6 +1378,18 @@ export function petAsk(text) {
   void box.send();
 }
 
+export function petDraft(text) {
+  if (meeting()) {
+    meet();
+  } else if (!isInline() && !state.open) {
+    toggle(true);
+  }
+  state.history = false;
+  setId(null);
+  draw();
+  box.fill(text);
+}
+
 let slotFrame = 0;
 const slotWatch = new MutationObserver(() => {
   if (flight.seat && !flight.seat.isConnected && !isInline()) {

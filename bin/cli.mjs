@@ -19,6 +19,7 @@ const SCRIPTS = {
   journeys: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'capture.mjs'),
   findings: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'health', 'findings.mjs'),
   design: path.join(PKG_ROOT, 'skills', 'design-spec', 'spec.mjs'),
+  retro: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'webui', 'insights', 'retro-cli.mjs'),
 };
 
 const EXPLORE = path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'explore', 'explore.mjs');
@@ -38,6 +39,7 @@ Usage:
   delamain journeys --repo <dir>  Walk another repo's web app and map its screens into <dir>/.claude/journeys
   delamain findings [accept|reopen] List the architecture findings, or record one as an accepted exception
   delamain design [repo]       Read a repo's design spec from its code, grade it, write docs/design
+  delamain retro [range]       Run the Insights retro of 24h, 7d, 30d or all, and list its new lessons
   delamain init [options]      Install agent skills (Claude Code, Antigravity) into a repo
   delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
 
@@ -64,8 +66,69 @@ Setup options:
   --root <dir>                 Target repo root (default: current directory)
   --link                       Use symlinks/junctions instead of copying skills/agents
   --project <number>           Link an existing GitHub Project board number
-  --skip-board                 Skip GitHub Project board creation/linking
-  --no-search                  Skip cocoindex-code (.mcp.json & ccc index) setup`);
+  --skip-board                 Skip GitHub Project board creation/linking`);
+}
+
+const GROUPS = {
+  gates: 'Gates',
+  swarm: 'Swarm',
+  tracker: 'Tracker and board',
+  context: 'Agent context',
+  views: 'Files of the views',
+  custom: 'Custom checks',
+};
+
+const counted = (checks) => {
+  const shown = checks.filter((c) => !c.optional && ['pass', 'warn', 'fail'].includes(c.status));
+  return `${shown.filter((c) => c.status === 'pass').length} of ${shown.length}`;
+};
+
+function printFix(fix) {
+  if (fix?.command) {
+    console.log(`       fix: ${fix.command}`);
+  } else if (fix?.prompt) {
+    console.log(`       ask an agent: ${fix.prompt}`);
+  } else if (fix?.open) {
+    console.log(`       open: ${fix.open}`);
+  }
+}
+
+function printRows(checks) {
+  for (const c of checks) {
+    const tag = ICONS[c.status] ?? c.status.toUpperCase();
+    const block = c.blocking && c.status === 'fail' ? ' (BLOCKING)' : '';
+    const optional = c.optional ? ' (optional)' : '';
+    console.log(`  ${tag.padEnd(4)} ${c.title}${optional}${block}: ${c.detail}`);
+    printFix(c.fix);
+  }
+}
+
+function printHealth(report) {
+  for (const harness of report.harnesses ?? []) {
+    const rows = report.checks.filter((c) => c.group === 'harness' && c.provider === harness.id);
+    const state = harness.required ? 'required' : 'optional';
+    const count = harness.checked ? counted(rows) : 'not on this machine';
+    console.log(`\n[${harness.name}] ${count} · ${state}`);
+    printRows(rows);
+  }
+  for (const [id, name] of Object.entries(GROUPS)) {
+    const rows = report.checks.filter((c) => c.group === id);
+    if (rows.length > 0) {
+      console.log(`\n[${name}] ${counted(rows)}`);
+      printRows(rows);
+    }
+  }
+  if (report.warnings.length > 0) {
+    console.log('\n[warnings]');
+    for (const w of report.warnings) {
+      console.log(`  WARN ${w.text}${w.blocking ? ' (BLOCKING)' : ''}`);
+      if (w.command) {
+        console.log(`       fix: ${w.command}`);
+      }
+    }
+  }
+  const left = report.left > 0 ? ` · ${report.left} left` : '';
+  console.log(`\nSet up: ${report.done} of ${report.total}${left} (${report.blocking} blocking)`);
 }
 
 function runHealth(argv) {
@@ -86,37 +149,12 @@ function runHealth(argv) {
   if (values.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
-    let currentGroup = '';
-    for (const c of report.checks) {
-      if (c.group !== currentGroup) {
-        currentGroup = c.group;
-        console.log(`\n[${currentGroup}]`);
-      }
-      const tag = ICONS[c.status] ?? c.status.toUpperCase();
-      const block = c.blocking && c.status === 'fail' ? ' (BLOCKING)' : '';
-      console.log(`  ${tag.padEnd(4)} ${c.title}${block}: ${c.detail}`);
-      if (c.fix?.command) {
-        console.log(`       fix: ${c.fix.command}`);
-      } else if (c.fix?.skill) {
-        console.log(`       fix: run ${c.fix.skill}`);
-      } else if (c.fix?.open) {
-        console.log(`       open: ${c.fix.open}`);
-      }
-    }
-    if (report.warnings.length > 0) {
-      console.log('\n[warnings]');
-      for (const w of report.warnings) {
-        console.log(`  WARN ${w.text}${w.blocking ? ' (BLOCKING)' : ''}`);
-        if (w.command) {
-          console.log(`       fix: ${w.command}`);
-        }
-      }
-    }
-    console.log(`\nScore: ${report.score}/100 (${report.blocking} blocking)`);
+    printHealth(report);
   }
 
-  if (values.strict && (report.blocking > 0 || report.warnings.some((w) => w.blocking))) {
-    process.exit(1);
+  const blockingWarning = report.warnings.some((w) => w.blocking);
+  if (report.left > 0 || (values.strict && (report.blocking > 0 || blockingWarning))) {
+    process.exitCode = 1;
   }
 }
 

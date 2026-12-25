@@ -10,24 +10,24 @@ export default {
   order: 10,
   category: 'repo',
   story: 'Check whether the repo is ready for agents',
-  about: 'A blocking check fails: the owner sees it on Execution, reads it in Health, and fixes it.',
+  about: 'A blocking check fails: the owner sees it on Execution, reads it in Health, and fixes it with one button.',
   scene: 'unhealthy',
   start: 'map',
   steps: [
     {
       id: 'badge',
       action: 'The owner opens the app',
-      caption: 'The score of the repo is on every view, and it is not 100.',
+      caption: 'How much of the repo is set up is on every view, and something is left.',
       anchors: { badge, start },
       notes: [
-        { on: 'badge', text: 'The health score. Red means a blocking check fails.' },
+        { on: 'badge', text: 'The Health count. Red means a blocking check fails.' },
         { on: 'start', text: 'A feature whose tickets are ready.' },
       ],
       on: {
         'web-mobile': {
           anchors: { badge, row: ROW },
           notes: [
-            { on: 'badge', text: 'The health score. Red means a blocking check fails.' },
+            { on: 'badge', text: 'The Health count. Red means a blocking check fails.' },
             { on: 'row', text: 'A feature whose tickets are ready.' },
           ],
         },
@@ -87,52 +87,38 @@ export default {
         await page.keyboard.press('Escape');
         await tap(badge);
       },
-      settle: '[data-item="hero:gates"]',
+      settle: 'main .hero',
       clip: true,
-      caption: 'Health: one sentence, then the checks by group.',
+      caption: 'Health: how many things are set up, the harnesses in tabs, then the setup by group.',
       anchors: {
-        hero: '[data-item="hero:gates"]',
-        check: '[data-item="gates"]',
+        hero: 'main .hero',
+        harness: 'section[data-group="harness"]',
+        check: '[data-check="gates-cover"]',
         docs: '[data-item="view:claude-md"]',
-        groups: 'main h2:has-text("Tracker and board")',
+        groups: 'section[data-group="tracker"]',
       },
       notes: [
-        { on: 'hero', text: 'The one thing to do first.' },
-        { on: 'check', text: 'The check that fails, with what it found and its fix.' },
+        { on: 'hero', text: 'How many things are set up, and how many are left.' },
+        { on: 'harness', text: 'One tab per agent CLI. Claude Code is required.' },
+        { on: 'check', text: 'What is not set up, with what it found and the button that fixes it.' },
         { on: 'docs', text: 'Opens the file a check reads.' },
-        { on: 'groups', text: 'The checks by group: the context of the agents, the tracker, the standards.' },
-      ],
-    },
-    {
-      id: 'fix',
-      action: 'presses Fix',
-      trigger: '[data-item="gates"]',
-      lands: 'dialog.ask',
-      go: ({ tap }) => tap('[data-item="gates"]'),
-      settle: 'dialog.ask[open]',
-      clip: true,
-      caption: 'The fix: the exact command, shown before it runs.',
-      anchors: { command: '.fix-command', run: 'dialog.ask button.primary' },
-      notes: [
-        { on: 'command', text: 'What will run in the repo folder. A fix can also be a skill of an agent.' },
-        { on: 'run', text: 'Runs it, then checks the repo again.' },
+        { on: 'groups', text: 'The setup by group: gates, swarm, tracker and board, agent context.' },
       ],
     },
     {
       id: 'fixed',
-      action: 'presses Run',
-      trigger: 'dialog.ask button.primary',
-      go: async ({ page, press, scene }) => {
-        await press('dialog.ask button.primary');
-        await page.keyboard.press('Escape');
+      action: 'presses Fix',
+      trigger: '[data-item="gates-cover"]',
+      go: async ({ tap, scene }) => {
+        await tap('[data-item="gates-cover"]');
         await scene('planned');
       },
-      settle: 'main h2:has-text("Ready")',
+      settle: 'main h2:has-text("Ready for agents")',
       clip: true,
-      caption: 'Every check passes. The repo is ready, and the score is 100.',
-      anchors: { ready: 'main h2:has-text("Ready")', badge },
+      caption: 'The fix runs its command in the repo folder. Then everything is set up.',
+      anchors: { ready: 'main h2:has-text("Ready for agents")', badge },
       notes: [
-        { on: 'ready', text: 'The sentence of a healthy repo.' },
+        { on: 'ready', text: 'The sentence of a repo that is set up.' },
         { on: 'badge', text: 'Green on every view.' },
       ],
     },
@@ -200,7 +186,7 @@ export default {
       action: 'presses Back to Health',
       trigger: 'nav.docs-nav a[href="#health"]',
       go: ({ tap }) => tap('nav.docs-nav a[href="#health"]'),
-      settle: 'main h2:has-text("Ready")',
+      settle: 'main h2:has-text("Ready for agents")',
       clip: true,
       caption: 'Back to the checks.',
     },

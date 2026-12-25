@@ -51,12 +51,12 @@ void test('no pipeline file: pass, the default', (t) => {
   assert.match(outcome.detail, /default/u);
 });
 
-void test('the check is Swarm pipeline in the runtime group, blocking, with a file to open', (t) => {
+void test('the check is Swarm pipeline in the swarm group, blocking, with a file to open', (t) => {
   const root = repo(t);
   const result = runChecks({ root, exec: exec(root), only: 'pipeline-file' });
   assert.equal(result.checks.length, 1);
   const [found] = result.checks;
-  assert.equal(found.group, 'runtime');
+  assert.equal(found.group, 'swarm');
   assert.equal(found.title, 'Swarm pipeline');
   assert.equal(found.blocking, true);
   assert.equal(found.detail, 'default pipeline');
@@ -112,12 +112,12 @@ function uiRow(root) {
   return health.checks[0];
 }
 
-void test('the ui-check row is Swarm UI check in the runtime group, not blocking, with board.json to open', (t) => {
+void test('the ui-check row is Swarm UI check in the swarm group, not blocking, with board.json to open', (t) => {
   const root = repo(t, { files: { [BOARD]: json({ swarm: { shot: FULL_SHOT } }) } });
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const found = uiRow(root);
   assert.equal(found.id, 'ui-check');
-  assert.equal(found.group, 'runtime');
+  assert.equal(found.group, 'swarm');
   assert.equal(found.title, 'Swarm UI check');
   assert.equal(found.blocking, false);
 });
@@ -140,10 +140,10 @@ void test('ui-check: warn naming the missing placeholders, and it does not block
   assert.equal(health.blocking, 0, JSON.stringify(health));
 });
 
-void test('ui-check: warn when the repo has no swarm.shot at all', (t) => {
+void test('ui-check: skipped when the repo has no swarm.shot at all', (t) => {
   const root = repo(t, { files: { [BOARD]: json({ swarm: {} }) } });
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const found = uiRow(root);
-  assert.equal(found.status, 'warn', JSON.stringify(found));
+  assert.equal(found.status, 'skip', JSON.stringify(found));
   assert.equal(found.blocking, false);
 });

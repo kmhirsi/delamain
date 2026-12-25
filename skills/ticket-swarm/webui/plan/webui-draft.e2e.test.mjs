@@ -226,13 +226,13 @@ void test('POST /ticket/warnings from another origin is refused and writes nothi
   assert.deepEqual(tracker.writes, []);
 });
 
-function recordHealth(root, score) {
+function recordHealth(root, done) {
   const file = path.join(root, 'webui-data.json');
   const data = JSON.parse(readFileSync(file, 'utf8'));
-  writeFileSync(file, JSON.stringify({ ...data, health: { checks: [], score, blocking: 0 } }));
+  writeFileSync(file, JSON.stringify({ ...data, health: { checks: [], done, blocking: 0 } }));
 }
 
-async function shownScore(url, ms = 5000) {
+async function shownDone(url, ms = 5000) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), ms);
   try {
@@ -243,7 +243,7 @@ async function shownScore(url, ms = 5000) {
       text += decoder.decode(chunk, { stream: true });
       const end = text.indexOf('\n\n');
       if (end !== -1) {
-        return JSON.parse(text.slice('data: '.length, end)).health?.score;
+        return JSON.parse(text.slice('data: '.length, end)).health?.done;
       }
     }
     throw new Error('the event stream ended with no model');
@@ -258,13 +258,13 @@ async function shownScore(url, ms = 5000) {
   }
 }
 
-async function untilScore(url, score, ms) {
+async function untilDone(url, done, ms) {
   const end = Date.now() + ms;
   for await (const _ of loopWhile()) {
-    if ((await shownScore(url, Math.max(end - Date.now(), 100))) === score) {
+    if ((await shownDone(url, Math.max(end - Date.now(), 100))) === done) {
       return;
     }
-    assert.ok(Date.now() < end, `the health score ${score} did not show within ${ms} ms`);
+    assert.ok(Date.now() < end, `the health count ${done} did not show within ${ms} ms`);
     await sleep(50);
   }
 }
@@ -274,10 +274,10 @@ for (const route of ['/plan/publish', '/ticket/quick']) {
     const root = rootDir(t);
     recordHealth(root, 11);
     const { url, post, session } = await webui(t, root);
-    await untilScore(url, 11, 60e3);
+    await untilDone(url, 11, 60e3);
     recordHealth(root, 77);
     ok(await post(route, route === '/plan/publish' ? publishBody(session()) : { ...QUICK, confirm: true }));
-    await untilScore(url, 77, 8000);
+    await untilDone(url, 77, 8000);
   });
 }
 

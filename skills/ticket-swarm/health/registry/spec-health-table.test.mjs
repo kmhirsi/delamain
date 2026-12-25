@@ -20,7 +20,23 @@ const table = rows.join('\n');
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const hasId = (text, id) => new RegExp(`(?<![\\w-])${escape(id)}(?![\\w-])`).test(text);
 
-const REMOVED = ['main-sync', 'working-tree', 'board-fields', 'doc-size', 'leftovers', 'disk-space'];
+const REMOVED = [
+  'main-sync',
+  'working-tree',
+  'board-fields',
+  'doc-size',
+  'leftovers',
+  'disk-space',
+  'ci-main',
+  'ci-branch',
+  'repo-gates',
+  'tests-ran',
+  'github-api',
+  'plan-usage',
+  'board-size',
+  'planned-model',
+  'other-docs',
+];
 
 test('the SPEC 5.8 table lists each id in CHECKS', () => {
   assert.ok(rows.length > 0, 'section 5.8 has a table');

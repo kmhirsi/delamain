@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, promises } from 'node:fs';
+import { mkdtempSync, promises, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -62,6 +62,27 @@ void test('runTurn gives the rounds to onRounds while the turn still runs', asyn
   const turn = await runTurn({ root, spawn, cfg: {}, onRounds: (rounds) => seen.push(rounds.length) }, null, 'idea');
   assert.deepEqual(seen, [1, 2]);
   assert.equal(turn.rounds.length, 2);
+});
+
+const oneResult = () =>
+  child((one) => {
+    one.stdout.write(init);
+    one.stdout.write(result);
+    finish(one);
+  });
+
+void test('runTurn records the cost of the turn once, under the role it ran as', async (t) => {
+  const root = dir(t);
+  await runTurn({ root, spawn: oneResult, cfg: {}, role: 'designer' }, null, 'idea');
+  const lines = readFileSync(path.join(root, '.claude', 'swarm', 'usage.jsonl'), 'utf8')
+    .trim()
+    .split('\n');
+  assert.equal(lines.length, 1);
+  const record = JSON.parse(lines[0]);
+  assert.equal(record.role, 'designer');
+  assert.equal(record.key, 'webui');
+  assert.equal(record.costUsd, 0.1);
+  assert.equal(record.provider, 'claude');
 });
 
 void test('runTurn finds a tool call that a chunk boundary splits', async (t) => {

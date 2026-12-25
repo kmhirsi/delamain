@@ -11,12 +11,13 @@ import { hold, listenPresses } from './pressed.mjs';
 import { drawProviderMenu } from './provider-menu.mjs';
 import { branchMenu, drawBranchButton, drawBranchNote } from './branch-menu.mjs';
 import { repoMenu } from './repo-menu.mjs';
+import { drawSetupNote } from './setup-note.mjs';
 import { jobs, kick, onJobs, stopJob, watchJobs } from './jobs.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { VIEWS, parseHash } from './router.mjs';
 import { leave } from './transition.mjs';
-import { petUpdate } from './pet.mjs';
+import { petDraft, petUpdate } from './pet.mjs';
 import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
@@ -49,6 +50,7 @@ const navigation = () => ({
   planner,
   post,
   failures,
+  draft: (text) => petDraft(text),
   redraw: () => void renderView(),
 });
 
@@ -63,6 +65,7 @@ async function renderView() {
   drawn = route;
   view.dataset.view = route.view;
   drawBranchNote(byId('branch-note'), state.model?.webui.head, route.view, { changed: branchChanged });
+  drawSetup();
   const mark = focusMark(view);
   module.render(view, state.model, navigation());
   entered?.();
@@ -109,10 +112,10 @@ function inboxBadges(count) {
 function renderHealth(mark, pending) {
   const count = byId('health-count');
   count.hidden = !mark && !pending;
-  count.textContent = mark?.score ?? (pending ? '…' : '');
+  count.textContent = mark?.count ?? (pending ? '…' : '');
   count.dataset.tone = mark?.tone ?? '';
   const title = pending ? 'Health: not checked yet' : 'Health';
-  count.parentElement.title = mark ? `Health ${mark.score}: ${mark.text}` : title;
+  count.parentElement.title = mark ? `Health ${mark.count} set up: ${mark.text}` : title;
 }
 
 function renderRefresh() {
@@ -133,8 +136,13 @@ async function refresh() {
   renderRefresh();
 }
 
+function drawSetup() {
+  drawSetupNote(byId('setup-note'), state.model, state.route.view, { draft: petDraft, changed: drawSetup });
+}
+
 function renderBars() {
   const { model } = state;
+  drawSetup();
   renderRefresh();
   const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
   byId('repo-name').textContent = model?.webui.repo || folder || 'Repos';

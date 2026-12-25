@@ -38,7 +38,3 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root, created lazil
 ### Project board
 
 GitHub Projects board 5 (`Delamain`). Read and write it with `board.mjs` (`update-gh-board`); swarms run through `swarm.mjs` (`ticket-swarm`). Config: `docs/agents/board.json`.
-
-### Code search
-
-Use the `cocoindex-code` MCP search before Grep or Glob.

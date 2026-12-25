@@ -107,12 +107,13 @@ const rounds = [
   round({ round: 2, verdict: 'fail', stage: 'gates', startedAt: at(NOON2 + 45 * 60e3) }),
 ];
 
-const ROWS = [
-  { t: at(NOON1 + 10 * 60e3), key: 'p1', ticket: 1, round: 1, planned: 'tier1', passed: 'tier1', landed: true },
-  { t: at(NOON2), key: 'p1', ticket: 2, round: 2, planned: 'tier1', passed: 'tier2', landed: true },
+const TICKETS = [
+  { key: 'p1', ticket: 1, history: [rounds[0]] },
+  { key: 'p1', ticket: 2, history: [rounds[1], rounds[2]] },
+  { key: 'p1', ticket: 3, history: [rounds[3], rounds[4]] },
 ];
 
-const scene = (over = {}) => ({ usage, rows: ROWS, history: rounds, from: NOON1 - DAY, to: NOON2 + DAY, ...over });
+const scene = (over = {}) => ({ usage, tickets: TICKETS, from: NOON1 - DAY, to: NOON2 + DAY, ...over });
 
 void test('the six tiles: spend, landed, first-pass rate, rounds to PASS, cost per landed ticket, wasted spend', () => {
   const { tiles } = insights(scene());
@@ -122,11 +123,13 @@ void test('the six tiles: spend, landed, first-pass rate, rounds to PASS, cost p
   assert.ok(has(tiles, 0.5) || has(tiles, 50), 'a tile shows the first-pass rate of 1 in 2');
 });
 
-void test('spend per day is split by model', () => {
+void test('spend per day is split by model and by agent', () => {
   const { spendByDay } = insights(scene());
   const shown = JSON.stringify(spendByDay);
   assert.ok(shown.includes('tier1') && shown.includes('tier2'), 'both tiers appear');
   assert.ok(has(spendByDay, 4) && has(spendByDay, 2), 'the spend of each model on each day');
+  assert.deepEqual(spendByDay[0].roles, { coder: 4 });
+  assert.deepEqual(spendByDay[1].roles, { tester: 2, coder: 4 });
 });
 
 void test('the passing round counts round 1, 2, 3, 4 and 5+', () => {
@@ -149,30 +152,167 @@ void test('the planned against the passed model is a 3 by 3 table of counts', ()
   assert.equal(total(cells), 2, 'two passed tickets are counted');
 });
 
-void test('tokens per agent run are given by role, with the mean', () => {
-  const { tokensByRole } = insights(scene());
-  const shown = JSON.stringify(tokensByRole);
-  assert.ok(shown.includes('coder') && shown.includes('tester'), 'both roles appear');
-  assert.ok(has(tokensByRole, 350), 'the coder mean');
-  assert.ok(has(tokensByRole, 200), 'the tester mean');
-});
-
 void test('the range cuts the usage and the rounds by their time', () => {
   const { tiles } = insights(scene({ from: DAY2_START, to: NOON2 + DAY }));
   assert.ok(has(tiles, 6), 'only the spend of day 2 (2 + 4)');
   assert.ok(!has(tiles, 10), 'the day 1 spend is out of the range');
 });
 
+const webuiRun = { t: at(NOON2), key: 'webui', ticket: null, role: 'planner', model: 'opus', costUsd: 0.5 };
+const healthRun = { t: at(NOON2), key: 'health', ticket: null, role: 'health', model: 'tier1', costUsd: 0.25 };
+
+void test('the agents are every role of the ledger, costliest first, each with its runs and means', () => {
+  const extra = { t: at(NOON2), key: 'p9', ticket: 9, role: 'demonstrator', model: 'tier2', costUsd: 0.1 };
+  const { agents } = insights(scene({ usage: [...usage, webuiRun, healthRun, extra] }));
+  assert.deepEqual(
+    agents.map((a) => a.role),
+    ['coder', 'tester', 'planner', 'health', 'demonstrator'],
+  );
+  const coder = agents[0];
+  assert.equal(coder.runs, 3);
+  assert.equal(coder.costUsd, 8);
+  assert.equal(coder.topUsd, 4);
+  assert.ok(Math.abs(coder.meanCost - 8 / 3) < 1e-9);
+  assert.ok(Math.abs(coder.meanTokens - 350) < 1e-9);
+  assert.equal(coder.kind, 'swarm');
+  assert.equal(agents.find((a) => a.role === 'planner').kind, 'webui');
+  assert.equal(agents.find((a) => a.role === 'health').kind, 'webui');
+});
+
+void test('the spend split names the swarm part and the Web UI part', () => {
+  const { split } = insights(scene({ usage: [...usage, webuiRun] }));
+  assert.equal(split.swarm, 10);
+  assert.equal(split.webui, 0.5);
+  assert.equal(split.wastedShare, 0.7);
+});
+
+void test('the features give one line each: landed of tickets, rounds, failed rounds and spend', () => {
+  const two = { t: at(NOON2), key: 'p2-catchup', ticket: 7, role: 'coder', model: 'tier1', costUsd: 1 };
+  const { features, landedFeatures } = insights(scene({ usage: [...usage, two] }));
+  assert.deepEqual(
+    features.map(({ n, landed, tickets, rounds: count, failed, costUsd }) => ({
+      n,
+      landed,
+      tickets,
+      rounds: count,
+      failed,
+      costUsd,
+    })),
+    [
+      { n: 1, landed: 2, tickets: 3, rounds: 5, failed: 3, costUsd: 10 },
+      { n: 2, landed: 0, tickets: 0, rounds: 0, failed: 0, costUsd: 1 },
+    ],
+  );
+  assert.equal(features[0].perTicket, 5);
+  assert.equal(landedFeatures, 1);
+});
+
+void test('the failed rounds by cause carry their rounds, the gate that failed, their cost and the findings', () => {
+  const gate = [
+    { cmd: 'npm run check', ok: true },
+    { cmd: 'npm run test:unit', ok: false },
+  ];
+  const tickets = [
+    TICKETS[0],
+    TICKETS[1],
+    {
+      key: 'p1',
+      ticket: 3,
+      history: [
+        { ...rounds[3], gates: gate },
+        { ...rounds[4], gates: gate },
+      ],
+    },
+  ];
+  const { failures } = insights(scene({ tickets }));
+  assert.deepEqual(
+    failures.map((f) => [f.stage, f.count, f.costUsd]),
+    [
+      ['gates', 2, 4],
+      ['review', 1, 3],
+    ],
+  );
+  const [gates, review] = failures;
+  assert.deepEqual(gates.gates, [{ cmd: 'npm run test:unit', count: 2 }]);
+  assert.ok(Math.abs(gates.share - 4 / 7) < 1e-9);
+  assert.deepEqual(
+    gates.rounds.map((r) => [r.n, r.ticket, r.round, r.tier, r.what]),
+    [
+      [1, 3, 2, 'tier1', 'npm run test:unit'],
+      [1, 3, 1, 'tier1', 'npm run test:unit'],
+    ],
+  );
+  assert.equal(review.rounds[0].what, 'a.ts:1: unclear');
+  assert.deepEqual(review.findings, [{ ticket: 2, round: 1, text: 'a.ts:1: unclear' }]);
+});
+
+void test('the agent detail gives its spend per day, per tier, its costliest runs and its runs in failed rounds', () => {
+  const { detail } = insights(scene({ detail: { agent: 'coder' } }));
+  assert.equal(detail.kind, 'agent');
+  assert.equal(detail.runs, 3);
+  assert.equal(detail.costUsd, 8);
+  assert.ok(Math.abs(detail.share - 0.8) < 1e-9);
+  assert.deepEqual(
+    detail.byDay.map((d) => d.costUsd),
+    [4, 4],
+  );
+  assert.deepEqual(detail.byTier, [{ tier: 'tier1', runs: 3, costUsd: 8, meanCost: 8 / 3 }]);
+  assert.deepEqual(
+    detail.top.map((r) => r.costUsd),
+    [4, 3, 1],
+  );
+  assert.equal(detail.failedRuns, 2);
+  assert.equal(detail.wasted, 7);
+});
+
+void test('the feature detail gives its tickets with a verdict per round and its spend by agent', () => {
+  const { detail } = insights(scene({ detail: { feature: '1' } }));
+  assert.equal(detail.kind, 'feature');
+  assert.equal(detail.tickets, 3);
+  assert.equal(detail.landed, 2);
+  assert.equal(detail.rounds, 5);
+  assert.equal(detail.failed, 3);
+  assert.deepEqual(
+    detail.list.map((t) => [t.ticket, t.rounds, t.passed, t.runs, t.costUsd]),
+    [
+      [1, ['pass'], 'tier1', 1, 1],
+      [2, ['fail', 'pass'], 'tier2', 2, 5],
+      [3, ['fail', 'fail'], null, 1, 4],
+    ],
+  );
+  assert.deepEqual(detail.byRole, [
+    { role: 'coder', runs: 3, costUsd: 8 },
+    { role: 'tester', runs: 1, costUsd: 2 },
+  ]);
+  assert.equal(detail.firstPass, 0.5);
+});
+
+void test('the day detail gives the spend of each hour, the features, the agents and the costliest runs', () => {
+  const day = localDay(NOON2);
+  const { detail } = insights(scene({ detail: { day } }));
+  assert.equal(detail.kind, 'day');
+  assert.equal(detail.costUsd, 6);
+  assert.equal(detail.runs, 2);
+  assert.equal(detail.hours.length, 24);
+  assert.equal(total(detail.hours), 6);
+  assert.equal(detail.peak, new Date(NOON2).getHours());
+  assert.deepEqual(detail.features, [{ n: 1, runs: 2, costUsd: 6 }]);
+  assert.deepEqual(
+    detail.top.map((r) => r.role),
+    ['coder', 'tester'],
+  );
+});
+
 void test('empty data gives zeros, not NaN', () => {
-  const out = insights({ usage: [], rows: [], history: [], from: 0, to: NOON2 });
-  for (const key of ['tiles', 'spendByDay', 'passRound', 'causes', 'plannedPassed', 'tokensByRole']) {
+  const out = insights({ usage: [], tickets: [], from: 0, to: NOON2 });
+  for (const key of ['tiles', 'spendByDay', 'passRound', 'causes', 'plannedPassed', 'split']) {
     assert.ok(out[key] !== undefined, `${key} is there`);
     assert.ok(
       numbers(out[key]).every((v) => v === 0),
       `${key} holds only zeros`,
     );
   }
-  assert.deepEqual(out.lockWaits, []);
+  assert.deepEqual([out.agents, out.features, out.failures, out.detail], [[], [], [], null]);
 });
 
 const two = (n) => String(n).padStart(2, '0');
@@ -181,56 +321,6 @@ const localDay = (ms) => {
   const d = new Date(ms);
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 };
-
-const lockRecord = (ms, waitedMs, over = {}) => ({
-  t: at(ms),
-  name: 'gates',
-  ticket: 1,
-  by: 'runner',
-  role: null,
-  waitedMs,
-  heldMs: 1000,
-  cmd: 'npm test',
-  ...over,
-});
-
-const LOCKS = [
-  lockRecord(NOON1, 60_000),
-  lockRecord(NOON1 + 60e3, 120_000, { name: 'browser', by: 'agent', role: 'coder' }),
-  lockRecord(NOON2, 30_000, { ticket: null }),
-];
-
-void test('the lock waits are summed and counted per local day, oldest first', () => {
-  const { lockWaits } = insights(scene({ locks: LOCKS.toReversed() }));
-  assert.deepEqual(lockWaits, [
-    { day: localDay(NOON1), waitedMs: 180_000, count: 2 },
-    { day: localDay(NOON2), waitedMs: 30_000, count: 1 },
-  ]);
-});
-
-void test('the lock waits keep to the range', () => {
-  const { lockWaits } = insights(scene({ locks: LOCKS, from: DAY2_START }));
-  assert.deepEqual(lockWaits, [{ day: localDay(NOON2), waitedMs: 30_000, count: 1 }]);
-});
-
-void test('GET /insights reads the lock waits of the repo', async (t) => {
-  const root = repo(t, [], []);
-  const records = [lockRecord(Date.now() - HOUR, 45_000), lockRecord(Date.now() - 60 * DAY, 99_000)];
-  const file = path.join(root, '.claude', 'swarm', 'locks.jsonl');
-  writeFileSync(file, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
-  const get = await serve(t, root);
-  const { body } = await get('/insights?range=24h&scope=repo');
-  assert.deepEqual(
-    body.lockWaits.map(({ waitedMs, count }) => ({ waitedMs, count })),
-    [{ waitedMs: 45_000, count: 1 }],
-  );
-});
-
-void test('GET /insights with no lock record gives no lock wait', async (t) => {
-  const get = await serve(t, repo(t, [], []));
-  const { body } = await get('/insights?range=30d&scope=repo');
-  assert.deepEqual(body.lockWaits, []);
-});
 
 const unused = () => {
   throw new Error('the insights route starts no command');
@@ -300,7 +390,16 @@ void test('GET /insights answers each range with the tiles and the blocks', asyn
   for await (const range of ['24h', '7d', '30d', 'all']) {
     const { status, body } = await get(`/insights?range=${range}&scope=repo`);
     assert.equal(status, 200, range);
-    for (const key of ['tiles', 'spendByDay', 'passRound', 'causes', 'plannedPassed', 'tokensByRole']) {
+    for (const key of [
+      'tiles',
+      'spendByDay',
+      'passRound',
+      'causes',
+      'plannedPassed',
+      'agents',
+      'features',
+      'failures',
+    ]) {
       assert.ok(body[key] !== undefined, `${range}: ${key}`);
     }
   }
@@ -344,52 +443,30 @@ void test('GET /insights in an empty repo gives zeros', async (t) => {
   );
 });
 
-const RESET_CLAUDE = '2026-11-12T17:00:00.000Z';
-const RESET_AGY = '2026-11-13T09:00:00.000Z';
-const limit = (utilization, resetsAt) => ({ status: 'allowed', utilization, resetsAt });
+void test('GET /insights gives the detail of one agent, one feature or one day', async (t) => {
+  const get = await serve(t, repo(t, recent, oneRound));
+  const agent = await get('/insights?range=7d&scope=repo&agent=coder');
+  assert.equal(agent.body.detail.kind, 'agent');
+  assert.equal(agent.body.detail.costUsd, 10);
+  const feature = await get('/insights?range=7d&scope=repo&feature=1');
+  assert.equal(feature.body.detail.tickets, 1);
+  const day = await get(`/insights?range=7d&scope=repo&day=${localDay(now - HOUR)}`);
+  assert.equal(day.body.detail.runs, 1);
+  const none = await get('/insights?range=7d&scope=repo');
+  assert.equal(none.body.detail, null);
+});
+
 const run = (ms, over) => ({ t: at(ms), key: 'p1', ticket: 1, role: 'coder', ...over });
-const twoProviders = ({ claudeReset = RESET_CLAUDE, agyReset = RESET_AGY } = {}) => [
-  run(NOON2, { model: 'tier1', costUsd: 1, usage: { input: 10 }, rateLimit: limit(0.99, claudeReset) }),
-  run(NOON2 + 1000, {
-    provider: 'claude',
-    model: 'tier2',
-    costUsd: 2,
-    usage: { input: 20 },
-    rateLimit: limit(0.4, claudeReset),
-  }),
-  run(NOON2 + 2000, {
-    provider: 'antigravity',
-    model: 'gemini',
-    costUsd: 5,
-    usage: { input: 70 },
-    rateLimit: limit(0.8, agyReset),
-  }),
+const twoProviders = () => [
+  run(NOON2, { model: 'tier1', costUsd: 1, usage: { input: 10 } }),
+  run(NOON2 + 1000, { provider: 'claude', model: 'tier2', costUsd: 2, usage: { input: 20 } }),
+  run(NOON2 + 2000, { provider: 'antigravity', model: 'gemini', costUsd: 5, usage: { input: 70 } }),
 ];
 
-function entriesOf(x, name) {
-  if (!x || typeof x !== 'object') {
-    return [];
-  }
-  const own = Object.values(x).includes(name) ? [x] : [];
-  const keyed = x[name] && typeof x[name] === 'object' ? [x[name]] : [];
-  return [...own, ...keyed, ...Object.values(x).flatMap((v) => entriesOf(v, name))];
-}
-
-void test('the insights give one usage entry for each Provider: spend, tokens and the newest rate limit', () => {
+void test('the insights carry no plan usage', () => {
   const out = insights({ usage: twoProviders(), from: NOON1, to: NOON2 + DAY });
-  for (const [name, figures, reset] of [
-    ['claude', [3, 30, 0.4], RESET_CLAUDE],
-    ['antigravity', [5, 70, 0.8], RESET_AGY],
-  ]) {
-    const full = entriesOf(out, name).filter((e) => figures.every((n) => has(e, n)));
-    assert.ok(full.length > 0, `${name}: an entry with spend, tokens and used share ${figures.join(', ')}`);
-    assert.ok(
-      full.some((e) => JSON.stringify(e).includes(reset) || has(e, Date.parse(reset))),
-      `${name}: the entry has its reset time`,
-    );
-    assert.ok(!full.every((e) => has(e, 0.99)), `${name}: an older rate limit is not shown`);
-  }
-  assert.equal(out.tiles.find((x) => x.id === 'spend').value, 8, 'the merged total is the sum of both');
+  assert.equal(out.providers, undefined);
+  assert.ok(!JSON.stringify(out).includes('rateLimit'));
 });
 
 void test('the spend per day carries each Provider and each model', () => {

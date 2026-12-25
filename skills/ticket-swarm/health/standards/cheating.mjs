@@ -3,6 +3,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { configOf, result } from '../registry/shared.mjs';
 import { scanSuppressions } from '../suppressions.mjs';
+import { STANDARDS_PROMPT } from './standards.mjs';
+
+const STANDARDS_FIX = { prompt: STANDARDS_PROMPT };
 
 export const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
 const LISTED = 5;
@@ -68,12 +71,12 @@ function gateLeaves(root) {
   return checks.flatMap((command) => leaves(command, scripts));
 }
 
-const GATES = {
+export const GATE_RULES = {
   format:
-    /\b(?:prettier\b.*\s(?:--check|-c|--list-different|-l)\b|oxfmt\b.*--check|biome\s+(?:check|ci|format)\b|dprint\s+check|ruff\s+format\b.*--(?:check|diff)|black\b.*--check|cargo\s+fmt\b.*--check|gofmt\b|gofumpt\b|dotnet\s+format\b)/u,
-  lint: /(?:^|[\s/])(?:oxlint|eslint|xo|golangci-lint)(?=\s|$)|\bbiome\s+(?:lint|check|ci)\b|\bruff\s+check\b|\bcargo\s+clippy\b/u,
+    /\b(?:prettier\b.*\s(?:--check|-c|--list-different|-l)\b|oxfmt\b.*--check|biome\s+(?:check|ci|format)\b|dprint\s+check|ruff\s+format\b.*--(?:check|diff)|black\b.*--check|cargo\s+fmt\b.*--check|gofmt\b|gofumpt\b|golangci-lint\s+fmt\b.*--diff|clang-format\b.*--dry-run|buf\s+format\b.*--exit-code|dotnet\s+format\b)/u,
+  lint: /(?:^|[\s/])(?:oxlint|eslint|xo|clang-tidy)(?=\s|$)|(?:^|[\s/])golangci-lint\s+run\b|\bbiome\s+(?:lint|check|ci)\b|\bruff\s+check\b|\bcargo\s+clippy\b|\bbuf\s+lint\b/u,
   tests:
-    /\bnode\b.*\s--test(?![-\w])|\bnode\s+(?:\S*[/\\])?test-unit\.mjs\s+--all\b|(?:^|[\s/])(?:vitest|jest|mocha|ava|tap|pytest)(?=\s|$)|\b(?:playwright|cargo|go|bun|deno|dotnet)\s+test\b/u,
+    /\bnode\b.*\s--test(?![-\w])|\bnode\s+(?:\S*[/\\])?test-unit\.mjs\s+--all\b|(?:^|[\s/])(?:vitest|jest|mocha|ava|tap|pytest|ctest)(?=\s|$)|\b(?:playwright|cargo|go|bun|deno|dotnet)\s+test\b|\bcargo\s+nextest\s+run\b/u,
   types: /(?:^|[\s/])(?:tsc|vue-tsc|tsgo|mypy|pyright|svelte-check)(?=\s|$)|--type-?check\b|\bastro\s+check\b/u,
 };
 
@@ -81,15 +84,43 @@ const typed = (root) =>
   existsSync(path.join(root, 'tsconfig.json')) ||
   /^[^/\n]*"checkJs"\s*:\s*true/mu.test(read(root, 'jsconfig.json') ?? '');
 
+export const GATE_EXAMPLES = [
+  [
+    'Cargo.toml',
+    { format: 'cargo fmt --all --check', lint: 'cargo clippy --all-targets -- -D warnings', tests: 'cargo test' },
+  ],
+  ['go.mod', { format: 'golangci-lint fmt --diff', lint: 'golangci-lint run', tests: 'go test ./...' }],
+  ['pyproject.toml', { format: 'ruff format --check .', lint: 'ruff check .', tests: 'pytest', types: 'mypy .' }],
+  [
+    'package.json',
+    { format: 'prettier --check .', lint: 'oxlint --deny-warnings .', tests: 'node --test', types: 'tsc --noEmit' },
+  ],
+];
+
+export function gateExamples(root, kinds) {
+  const [, node] = GATE_EXAMPLES.at(-1);
+  const found = GATE_EXAMPLES.filter(([file]) => existsSync(path.join(root, file))).map(([, own]) => own);
+  const sets = found.length > 0 ? found : [node];
+  return kinds.flatMap((kind) => {
+    const own = [...new Set(sets.map((set) => set[kind]).filter(Boolean))];
+    return own.length > 0 ? own : [node[kind]];
+  });
+}
+
 function gatesCover(root) {
   if (!configOf(root)) {
     return result('skip', 'no board config');
   }
   const programs = gateLeaves(root);
-  const wanted = Object.keys(GATES).filter((kind) => kind !== 'types' || typed(root));
-  const missing = wanted.filter((kind) => !programs.some((program) => GATES[kind].test(program)));
+  const wanted = Object.keys(GATE_RULES).filter((kind) => kind !== 'types' || typed(root));
+  const missing = wanted.filter((kind) => !programs.some((program) => GATE_RULES[kind].test(program)));
+  const sample = gateExamples(root, missing)
+    .map((command) => JSON.stringify(command))
+    .join(', ');
   return missing.length > 0
-    ? result('fail', `swarm.checks does not cover: ${missing.join(', ')}`, { open: 'docs/agents/board.json' })
+    ? result('fail', `swarm.checks does not cover: ${missing.join(', ')} (for example ${sample})`, {
+        prompt: `Choose the gates of this repo: add commands to swarm.checks in docs/agents/board.json so they cover ${missing.join(', ')}, for example ${sample}. Use the scripts or tools the repo already has.`,
+      })
     : result('pass', `swarm.checks covers ${wanted.join(', ')}`);
 }
 
@@ -196,6 +227,7 @@ const LINTERS = [
   { re: /(?:^|[\s/])oxlint(?=\s|$)/u, deny: /--deny-warnings\b|--max-warnings[\s=]+0\b/u, flag: '--deny-warnings' },
   { re: /(?:^|[\s/])eslint(?=\s|$)/u, deny: /--max-warnings[\s=]+0\b/u, flag: '--max-warnings 0' },
   { re: /\bbiome\s+(?:lint|check|ci)\b/u, deny: /--error-on-warnings\b/u, flag: '--error-on-warnings' },
+  { re: /\bcargo\s+clippy\b/u, deny: /\s(?:-D|--deny)[\s=]*warnings\b/u, flag: '-- -D warnings' },
 ];
 
 const lints = (programs) => programs.filter((program) => LINTERS.some(({ re }) => re.test(program)));
@@ -231,7 +263,8 @@ function lintStrict(root) {
   );
   const problems = [...(weak.length > 0 ? [`weakened: ${weak.join(', ')}`] : []), ...new Set(lax)];
   if (problems.length > 0) {
-    const open = weak.length > 0 ? configs[0].name : 'package.json';
+    const listed = existsSync(path.join(root, 'package.json')) ? 'package.json' : 'docs/agents/board.json';
+    const open = weak.length > 0 ? configs[0].name : listed;
     return result('fail', problems.join('; '), { open });
   }
   const unread = configs.filter(({ tree }) => !tree).map(({ name }) => name);
@@ -240,10 +273,13 @@ function lintStrict(root) {
   }
   return programs.length > 0
     ? result('pass', 'no weakened rule, warnings denied')
-    : result('warn', 'no lint command denies warnings', { skill: '/setup-coding-standards' });
+    : result('warn', 'no lint command denies warnings', STANDARDS_FIX);
 }
 
 function suppressions(root) {
+  if (configOf(root)?.health?.suppressions !== true) {
+    return result('skip', 'off: set health.suppressions to true in docs/agents/board.json to check');
+  }
   let hits;
   try {
     hits = scanSuppressions(root);
@@ -263,16 +299,14 @@ function suppressions(root) {
 
 function codingStandardsDoc(root) {
   const found = STANDARDS.find((file) => existsSync(path.join(root, file)));
-  return found
-    ? result('pass', found)
-    : result('warn', 'no coding standards doc', { skill: '/setup-coding-standards' });
+  return found ? result('pass', found) : result('warn', 'no coding standards doc', STANDARDS_FIX);
 }
 
-const check = (id, title, run, blocking = false) => ({ id, group: 'standards', title, blocking, run });
+const check = (id, title, run, blocking = false) => ({ id, group: 'gates', title, blocking, run });
 
 export const cheatingChecks = [
   check('gates-cover', 'Gates cover format, lint, tests and types', gatesCover),
   check('lint-strict', 'Lint rules not weakened', lintStrict),
-  check('suppressions', 'No suppressions or comments', suppressions, true),
   check('coding-standards-doc', 'Coding standards doc', codingStandardsDoc),
+  check('suppressions', 'No suppressions or comments', suppressions, true),
 ];

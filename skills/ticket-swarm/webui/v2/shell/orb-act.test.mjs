@@ -7,7 +7,7 @@ void test('the act of an agent follows its last tool', () => {
     ['Read', 'a.mjs', 'reading'],
     ['Grep', 'orb', 'searching'],
     ['Glob', '**/*.css', 'searching'],
-    ['mcp__cocoindex-code__search', 'orbs', 'searching'],
+    ['mcp__notes__search', 'orbs', 'searching'],
     ['Edit', 'a.mjs', 'writing'],
     ['Write', 'a.mjs', 'writing'],
     ['WebFetch', 'https://example.com', 'browsing'],

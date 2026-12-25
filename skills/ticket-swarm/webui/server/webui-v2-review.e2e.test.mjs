@@ -91,7 +91,7 @@ function write(root, name, text) {
   writeFileSync(file, text);
 }
 
-const checksOf = (root) => runChecks({ root, only: ['context', 'coding-standards-doc'] }).checks;
+const checksOf = (root) => runChecks({ root, only: ['context', 'views', 'coding-standards-doc'] }).checks;
 const rowOf = (root, id) => checksOf(root).find((check) => check.id === id);
 
 function repo(t, { status = 'fail', health } = {}) {

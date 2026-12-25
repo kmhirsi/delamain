@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { configPath, loadConfig, run } from '../../../update-gh-board/board.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
+
+const CLI = path.join(import.meta.dirname, '..', '..', '..', '..', 'bin', 'cli.mjs');
+
+export const delamain = (args) => `node "${CLI}" ${args}`;
 
 export const result = (status, detail, fix) => (fix ? { status, detail, fix } : { status, detail });
 

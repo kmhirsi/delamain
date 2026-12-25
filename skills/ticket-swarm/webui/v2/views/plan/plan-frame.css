@@ -684,7 +684,9 @@
 }
 
 .pf-next .pf-word,
-.pf-quick header small {
+.pf-quick header small,
+.health .cnt,
+.insights .lesson .to {
   margin-left: auto;
   color: var(--muted);
   font-size: var(--text-small);
@@ -2031,7 +2033,8 @@ button.pu-pick[aria-expanded='true'] {
 .receipt-line,
 .plan .lookup span,
 .pu-take-card header b,
-.toast-undo span {
+.toast-undo span,
+.insights .cut {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

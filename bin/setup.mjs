@@ -1,10 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { execFile as defaultExec, runChecks as defaultRunChecks } from '../skills/ticket-swarm/health/index.mjs';
+import { MAP_PLACEHOLDER } from '../skills/ticket-swarm/health/context/views.mjs';
 import { init as defaultInitBoard } from '../skills/update-gh-board/board.mjs';
 import { PROJECT_GUIDE, parseTarget, runInit as defaultRunInit, syncMcpConfig } from './init.mjs';
+import { offerAgent as defaultOfferAgent } from './setup-agent.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const SEED_DIR = path.join(PKG_ROOT, 'skills', 'setup-khalil-skills');
@@ -24,19 +25,6 @@ const TRIAGE_LABELS = [
   { name: 'ready-for-human', color: '1D76DB', description: 'Requires human implementation' },
   { name: 'wontfix', color: 'CCCCCC', description: 'Will not be actioned' },
 ];
-
-const MCP_JSON = `${JSON.stringify(
-  {
-    mcpServers: {
-      'cocoindex-code': {
-        command: 'ccc',
-        args: ['mcp'],
-      },
-    },
-  },
-  null,
-  2,
-)}\n`;
 
 const GLOSSARY_MD = `# Glossary
 
@@ -84,7 +72,7 @@ function buildMapMd(root) {
   const featureSection =
     features.length > 0
       ? `\n## Features\n\n${features.map((f) => `- \`${f}\``).join('\n')}\n`
-      : '\n## Features\n\nAdd key modules and feature folders here as the codebase grows.\n';
+      : `\n## Features\n\n${MAP_PLACEHOLDER}\n`;
 
   return `# Repository Map\n\nHigh-level map of where code, docs, and configuration live in this repository.\n${featureSection}\n## Agent Docs\n\n- \`docs/agents/issue-tracker.md\` — issue tracker conventions\n- \`docs/agents/triage-labels.md\` — triage label mapping\n- \`docs/agents/domain.md\` — domain doc conventions\n- \`docs/agents/board.json\` — GitHub Projects board & swarm config\n`;
 }
@@ -120,6 +108,7 @@ function ensureTriageLabels(remote, exec, log) {
     }
   } catch {}
 
+  const made = [];
   for (const label of TRIAGE_LABELS) {
     if (existing.has(label.name.toLowerCase())) {
       continue;
@@ -137,9 +126,13 @@ function ensureTriageLabels(remote, exec, log) {
         label.description,
         '--force',
       ]);
+      made.push(label.name);
     } catch (err) {
       log(`  warn: could not create label "${label.name}": ${String(err?.stderr || err?.message || err).trim()}`);
     }
+  }
+  if (made.length > 0) {
+    log(`Created labels on ${remote.fullName}: ${made.join(', ')}`);
   }
 }
 
@@ -185,47 +178,32 @@ function setupBoard({ root, remote, project, skipBoard, initBoard, created, skip
     if (!hadBoard && existsSync(boardPath)) {
       created.push(boardRel);
     }
+    const board = existsSync(boardPath) ? JSON.parse(readFileSync(boardPath, 'utf8')) : {};
+    if (board.number) {
+      const verb = opts.create ? 'Created' : 'Linked';
+      log(`${verb} GitHub Project board ${board.number} of ${board.owner ?? remote.owner} for ${remote.fullName}`);
+    }
   } catch (err) {
     log(`  warn: board init failed: ${String(err?.stderr || err?.message || err).trim()}`);
   }
 }
 
-function setupSearch({ root, noSearch, exec, created, skipped, log }) {
-  if (noSearch) {
-    log('Skipping code search setup (--no-search).');
-    return;
-  }
+const USAGE = `Usage: delamain setup [options]
 
-  let hasCcc = false;
-  try {
-    exec('ccc', ['--help']);
-    hasCcc = true;
-  } catch {
-    hasCcc = false;
-  }
+Sets Delamain up in a repo: installs the skills and agents, creates the triage labels
+and a GitHub Project board on the repo of the origin remote, writes the starting docs,
+then prints the Health count. When rows are left, it offers to open a Claude Code
+session that writes, installs and sets up the rest (Claude Code asks before each step).
 
-  if (!hasCcc) {
-    log('Optional `ccc` (cocoindex-code) not found; skipping code search setup.');
-    return;
-  }
-
-  scaffoldFile(root, '.mcp.json', MCP_JSON, { created, skipped });
-
-  const globalSettings = path.join(homedir(), '.cocoindex_code', 'global_settings.yml');
-  if (!existsSync(globalSettings)) {
-    try {
-      exec('ccc', ['init'], { cwd: root });
-    } catch (err) {
-      log(`  warn: ccc init failed: ${String(err?.stderr || err?.message || err).trim()}`);
-    }
-  }
-
-  try {
-    exec('ccc', ['index'], { cwd: root });
-  } catch (err) {
-    log(`  warn: ccc index failed: ${String(err?.stderr || err?.message || err).trim()}`);
-  }
-}
+Options:
+  --root <dir>       repo to set up (default: current directory)
+  --target <name>    claude, antigravity or all (default: claude)
+  --project <n>      link the existing GitHub Project board <n>, create none
+  --skip-board       create and link no board
+  --link             link the skills, do not copy them
+  --agent            open the Claude Code session for the rows left, without asking
+  --no-agent         do not offer the Claude Code session
+  -h, --help         show this text`;
 
 export async function runSetup(argv = [], deps = {}) {
   const {
@@ -233,6 +211,7 @@ export async function runSetup(argv = [], deps = {}) {
     runInit = defaultRunInit,
     initBoard = defaultInitBoard,
     runChecks = defaultRunChecks,
+    offerAgent = defaultOfferAgent,
     log = console.log,
   } = deps;
 
@@ -243,12 +222,22 @@ export async function runSetup(argv = [], deps = {}) {
       link: { type: 'boolean', default: false },
       project: { type: 'string' },
       'skip-board': { type: 'boolean', default: false },
-      'no-search': { type: 'boolean', default: false },
       target: { type: 'string', default: 'claude' },
+      agent: { type: 'boolean' },
+      'no-agent': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h', default: false },
     },
     allowPositionals: true,
   });
 
+  if (values.help) {
+    log(USAGE);
+    return { done: 0, total: 0, blocking: 0, created: [], skipped: [] };
+  }
+
+  if (values.agent && values['no-agent']) {
+    throw new Error('Pass --agent or --no-agent, not both.');
+  }
   const target = parseTarget(values.target);
   const root = path.resolve(values.root ?? process.cwd());
   const created = [];
@@ -265,7 +254,7 @@ export async function runSetup(argv = [], deps = {}) {
   if (values.link) {
     initArgs.push('--link');
   }
-  runInit(initArgs, { log });
+  runInit(initArgs, { log, nextSteps: false });
 
   if (remote) {
     ensureTriageLabels(remote, exec, log);
@@ -297,15 +286,6 @@ export async function runSetup(argv = [], deps = {}) {
   scaffoldFile(root, 'docs/MAP.md', buildMapMd(root), { created, skipped });
   scaffoldFile(root, 'GLOSSARY.md', GLOSSARY_MD, { created, skipped });
 
-  setupSearch({
-    root,
-    noSearch: values['no-search'],
-    exec,
-    created,
-    skipped,
-    log,
-  });
-
   if (target !== 'claude') {
     syncMcpConfig(root, log);
   }
@@ -318,11 +298,25 @@ export async function runSetup(argv = [], deps = {}) {
   }
 
   const provider = target === 'antigravity' ? target : undefined;
-  const report = await runChecks({ root, exec, provider });
-  const score = report?.score ?? 0;
-  const blocking = report?.blocking ?? 0;
-  log(`\nReadiness score: ${score}/100 (${blocking} blocking)`);
-  log('Next step: npx @kmhirsi/delamain webui');
+  const check = async () => {
+    const report = await runChecks({ root, exec, provider });
+    const done = report?.done ?? 0;
+    const total = report?.total ?? 0;
+    const left = report?.left ?? total - done;
+    const blocking = report?.blocking ?? 0;
+    log(`\nSet up: ${done} of ${total}${left > 0 ? ` · ${left} left` : ''} (${blocking} blocking)`);
+    return { done, total, left, blocking, prompt: report?.setup ?? null };
+  };
+  let health = await check();
+  const choice = values['no-agent'] ? false : values.agent;
+  const agent = await offerAgent({ root, left: health.left, prompt: health.prompt, choice }, { log });
+  if (agent === 'ran' || agent === 'failed') {
+    health = await check();
+  }
+  if (agent !== 'later' && agent !== 'declined') {
+    log('Next step: npx @kmhirsi/delamain webui');
+  }
 
-  return { score, blocking, created, skipped };
+  const { done, total, blocking } = health;
+  return { done, total, blocking, agent, created, skipped };
 }

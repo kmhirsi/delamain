@@ -75,18 +75,24 @@ test('the Agents, Health, Architecture and Insights tiles read the status, the c
   const checks = [{ id: 'map-doc', status: 'pass' }];
   const m = model({
     status: { agents: 3, free: 1, spendToday: 4.5 },
-    health: { score: 92, blocking: 0, checks },
+    health: { done: 20, total: 21, left: 1, blocking: 0, checks },
   });
 
   assert.deepEqual(line(m, 'agents'), ['3 at work', 'blue']);
   assert.deepEqual(line(model({ status: { agents: 0, free: 2 } }), 'agents'), ['Idle · 2 free slots', 'grey']);
-  assert.deepEqual(line(m, 'health'), ['92 · Ready', 'amber']);
-  assert.deepEqual(line(model({ health: { score: 60, blocking: 2, checks: [] } }), 'health'), [
-    '60 · Not ready: 2 blocking checks fail',
+  assert.deepEqual(line(m, 'health'), ['20/21 set up · 1 thing left to set up', 'amber']);
+  assert.deepEqual(line(model({ health: { done: 10, total: 14, left: 4, blocking: 2, checks: [] } }), 'health'), [
+    '10/14 set up · 4 things left to set up · 2 checks block Start',
     'red',
   ]);
+  assert.deepEqual(line(model({ health: { done: 9, total: 9, left: 0, blocking: 0, checks: [] } }), 'health'), [
+    '9/9 set up · Ready for agents',
+    'green',
+  ]);
   assert.deepEqual(line(m, 'codebase'), ['Mapped', 'green']);
-  const stale = model({ health: { score: 90, blocking: 0, checks: [{ id: 'map-doc', status: 'warn' }] } });
+  const stale = model({
+    health: { done: 8, total: 9, left: 1, blocking: 0, checks: [{ id: 'map-doc', status: 'warn' }] },
+  });
   assert.deepEqual(line(stale, 'codebase'), ['No current map', 'amber']);
   assert.deepEqual(line(m, 'insights'), ['$4.50 today', 'grey']);
 });
@@ -101,7 +107,10 @@ test('while the health checks are not read, their two tiles say so', () => {
 test('the one message names the worst thing first, with its view', () => {
   const died = model({ runs: [{ died: true, old: false }], inbox: [{}] });
   const waits = model({ inbox: [{}, {}], features: [{ lane: 'live' }] });
-  const unready = model({ health: { score: 40, blocking: 1, checks: [] }, features: [{ lane: 'live' }] });
+  const unready = model({
+    health: { done: 4, total: 9, left: 5, blocking: 1, checks: [] },
+    features: [{ lane: 'live' }],
+  });
   const building = model({ features: [{ lane: 'live' }, { lane: 'pr' }] });
 
   assert.equal(briefOf(died).view, 'map');

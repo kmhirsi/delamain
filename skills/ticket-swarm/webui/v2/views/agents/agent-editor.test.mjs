@@ -163,7 +163,7 @@ void test('the base deny list is locked: the note always, the rules when the vie
 });
 
 void test('the Context tab shows what is measured, the MCP servers and the stable prefix', () => {
-  const { el, ctx } = open('coder', 'context', { mcpServers: ['cocoindex-code'] });
+  const { el, ctx } = open('coder', 'context', { mcpServers: ['notes'] });
   assert.match(el.textContent, /Not measured yet/u);
   const server = find(fieldOf(el, 'agents.swarm-coder.mcp'), (c) => c.getAttribute('type') === 'checkbox');
   assert.equal(server.checked, true, 'with no list the agent gets the servers of the run');
