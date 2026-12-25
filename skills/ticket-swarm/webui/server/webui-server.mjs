@@ -16,7 +16,8 @@ import { providerChecks, startGate } from '../health/webui-health.mjs';
 import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
-import { listenOn, ownHost } from './webui-http.mjs';
+import { listenOn, reply } from './webui-http.mjs';
+import { bindTrust, makeTrust, remoteRefusal } from './webui-trust.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 
@@ -338,7 +339,13 @@ function serveAsset(req, res, url) {
   }
 }
 
-function route({ hub, act, chat }, req, res) {
+function route({ hub, act, chat, remote }, req, res) {
+  bindTrust(req, makeTrust({ port: req.socket.localPort, remote }));
+  const refusal = remoteRefusal(req);
+  if (refusal) {
+    reply(res, 403, { error: refusal });
+    return;
+  }
   const url = new URL(req.url, `http://${HOST}`);
   if (chat(req, res, url)) {
     return;
@@ -349,8 +356,6 @@ function route({ hub, act, chat }, req, res) {
     void refreshRoute({ req, res }, hub.cache);
   } else if (req.method !== 'GET') {
     res.writeHead(405).end();
-  } else if (url.pathname === '/events' && !ownHost(req)) {
-    res.writeHead(403).end();
   } else if (url.pathname === '/events') {
     hub.add(res, url.searchParams.get('key') || undefined, url.searchParams.get('chat') || undefined);
   } else {
@@ -429,11 +434,11 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
   };
 }
 
-export async function startServer({ root, port, ...options }) {
+export async function startServer({ root, port, remoteTrust = () => null, ...options }) {
   ignoreOwnFiles(root);
   guardEnv(root);
   const { hub, act, chat } = await parts({ root, ...options });
-  const server = createServer((req, res) => route({ hub, act, chat }, req, res));
+  const server = createServer((req, res) => route({ hub, act, chat, remote: remoteTrust }, req, res));
   await listenOn(server, port, HOST);
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;
