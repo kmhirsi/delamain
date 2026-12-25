@@ -1163,3 +1163,189 @@ void test('the Remote control view stops reading GET /remote when it closes', OP
   await sleep(7000);
   assert.equal(calls.reads, closed);
 });
+
+const SHEET_HEAD = {
+  current: 'trunk',
+  sha: '86b3039aa0',
+  default: 'trunk',
+  branches: [{ name: 'trunk', sha: '86b3039aa0' }],
+};
+const SHEET_FACTS = {
+  status: {
+    live: 2,
+    agents: 3,
+    free: 1,
+    spendToday: 4.2,
+    spendPerHour: 1.86,
+    lastEvent: { t: '2026-11-29T14:32:00', ticket: 203, text: 'MERGED into parent/200' },
+  },
+  webui: { repo: 'example/widgets', head: SHEET_HEAD, remote: { on: true, state: 'on', devices: [] } },
+};
+
+function standInModel(facts) {
+  const Native = window.EventSource;
+  const patched = (data, patch = facts) => {
+    const model = JSON.parse(data);
+    Object.assign(model.status, patch.status);
+    Object.assign(model.webui, patch.webui);
+    return JSON.stringify(model);
+  };
+  window.EventSource = class extends Native {
+    addEventListener(type, listener, options) {
+      if (type !== 'message') {
+        super.addEventListener(type, listener, options);
+        return;
+      }
+      super.addEventListener(
+        type,
+        (event) => {
+          const data = patched(event.data);
+          window.pushFacts = (patch) => listener({ data: patched(data, patch) });
+          listener({ data });
+        },
+        options,
+      );
+    }
+  };
+}
+
+async function openSheetPage(t, { viewport = PHONE, hash = '#home', facts = SHEET_FACTS } = {}) {
+  const { page, errors } = await open(t, { viewport });
+  await page.addInitScript(standInModel, facts);
+  await page.goto(new URL(`/?facts=1${hash}`, page.url()).href);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  await page.waitForFunction(() => window.pushFacts);
+  return { page, errors };
+}
+
+const delamainMark = (page) => page.getByRole('banner').getByRole('button', { name: /delamain/iu });
+const hereDialog = (page) => page.getByRole('dialog', { name: /delamain/iu });
+const sheetRow = (page, name) =>
+  hereDialog(page).getByRole('button', { name }).or(hereDialog(page).getByRole('link', { name }));
+
+async function raise(page) {
+  await delamainMark(page).click();
+  await hereDialog(page).waitFor();
+}
+
+const markHasFocus = (page) =>
+  page.waitForFunction(() => {
+    const at = document.activeElement;
+    return Boolean(at?.matches('button') && at.closest('header') && /delamain/iu.test(at.textContent + at.ariaLabel));
+  });
+
+void test('at 390 px the sheet holds every fact that the bars hide', OPTIONS, async (t) => {
+  const { page, errors } = await openSheetPage(t);
+  await raise(page);
+  assert.match(page.url(), /sheet=here/u);
+  const text = await hereDialog(page).innerText();
+  for (const fact of [
+    /widgets/u,
+    /trunk/u,
+    /Live runs\s*2/iu,
+    /Agents\s*3/iu,
+    /1 free slot/u,
+    /\$4\.20/u,
+    /\$1\.86\/h/u,
+    /#203 Merged into parent\/200/u,
+    /\bLog\b/u,
+    /Remote control\s*On\b/iu,
+  ]) {
+    assert.match(text, fact);
+  }
+  assert.deepEqual(errors, []);
+});
+
+void test('the sheet updates while it is open', OPTIONS, async (t) => {
+  const { page, errors } = await openSheetPage(t);
+  await raise(page);
+  await page.evaluate(() =>
+    window.pushFacts({ status: { live: 7 }, webui: { remote: { on: false, state: 'off', devices: [] } } }),
+  );
+  await hereDialog(page)
+    .getByText(/Remote control\s*Off/iu)
+    .or(hereDialog(page).getByText(/^Off$/u))
+    .first()
+    .waitFor();
+  assert.match(await hereDialog(page).innerText(), /Live runs\s*7/iu);
+  assert.deepEqual(errors, []);
+});
+
+for (const [name, label, opened] of [
+  ['the repo menu', /^Repo\b/u, '#repo-menu'],
+  ['the branch menu', /^Branch\b/u, '#branch-menu'],
+  ['the Panel', /^Log\b/u, '#panel'],
+]) {
+  void test(`from the sheet ${name} opens and the sheet closes behind it`, OPTIONS, async (t) => {
+    const { page, errors } = await openSheetPage(t);
+    await raise(page);
+    await sheetRow(page, label).click();
+    await page.locator(opened).waitFor();
+    await hereDialog(page).waitFor({ state: 'hidden' });
+    await sleep(300);
+    assert.equal(await page.locator(opened).isVisible(), true, `${name} stays open`);
+    assert.doesNotMatch(page.url(), /sheet=here/u);
+    assert.deepEqual(errors, []);
+  });
+}
+
+void test('from the sheet Remote control opens its view', OPTIONS, async (t) => {
+  const { page, errors } = await openSheetPage(t);
+  await raise(page);
+  await sheetRow(page, /Remote control/u).click();
+  await page.waitForURL(/#remote$/u);
+  await hereDialog(page).waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, []);
+});
+
+for (const [way, shut] of [
+  ['Escape', (page) => page.keyboard.press('Escape')],
+  ['Back', (page) => page.goBack()],
+  ['a tap outside', (page) => page.mouse.click(10, 10)],
+  ['Close', (page) => hereDialog(page).getByRole('button', { name: 'Close', exact: true }).click()],
+]) {
+  void test(`${way} shuts the sheet and the focus goes back to the mark`, OPTIONS, async (t) => {
+    const { page, errors } = await openSheetPage(t);
+    await raise(page);
+    await shut(page);
+    await hereDialog(page).waitFor({ state: 'hidden' });
+    await markHasFocus(page);
+    assert.match(page.url(), /#home$/u);
+    assert.deepEqual(errors, []);
+  });
+}
+
+void test('each row of the sheet that opens something is at least 44 px high', OPTIONS, async (t) => {
+  const { page } = await openSheetPage(t);
+  await raise(page);
+  for await (const name of [/^Repo\b/u, /^Branch\b/u, /^Log\b/u, /Remote control/u]) {
+    const box = await sheetRow(page, name).boundingBox();
+    assert.ok(box.height >= 43.5, `${name} is ${box.height} px high`);
+  }
+});
+
+void test('from 900 px the Delamain mark is no button and the title bar has the Remote mark', OPTIONS, async (t) => {
+  const { page, errors } = await openSheetPage(t, { viewport: { width: 900, height: 800 } });
+  const banner = page.getByRole('banner');
+  assert.equal(await delamainMark(page).count(), 0);
+  const link = banner.getByRole('link', { name: /Remote control\W+on\b/iu });
+  await link.waitFor();
+  const past = await banner.evaluate((el) => ({
+    bar: el.scrollWidth - el.clientWidth,
+    page: document.scrollingElement.scrollWidth - innerWidth,
+    last: Math.max(...[...el.children].map((child) => child.getBoundingClientRect().right)) - innerWidth,
+  }));
+  assert.ok(past.bar <= 0 && past.page <= 0 && past.last <= 0.5, JSON.stringify(past));
+  await link.click();
+  await page.waitForURL(/#remote$/u);
+  assert.deepEqual(errors, []);
+});
+
+void test('the Delamain mark pulses only while a run is live', OPTIONS, async (t) => {
+  const { page } = await openSheetPage(t);
+  const running = () => delamainMark(page).evaluate((el) => el.getAnimations({ subtree: true }).length);
+  assert.ok((await running()) > 0, 'it pulses with two runs live');
+  await page.evaluate(() => window.pushFacts({ status: { live: 0 } }));
+  await sleep(500);
+  assert.equal(await running(), 0, 'it rests with no run live');
+});
