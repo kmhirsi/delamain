@@ -34,6 +34,7 @@ import { journeyRoutes } from './webui-journeys.mjs';
 import { lessonRoutes } from '../insights/webui-lesson-routes.mjs';
 import { pipelineRoutes } from '../agents/webui-pipeline-routes.mjs';
 import { petRoutes } from '../pet/pet-routes.mjs';
+import { repoActRoutes } from './webui-repo-acts.mjs';
 import { planRoutes } from '../plan/webui-plan-routes.mjs';
 import { proofRoutes } from './webui-proof-routes.mjs';
 import { definitions } from '../model/webui-roster.mjs';
@@ -372,6 +373,7 @@ export function pageRoutes(options) {
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
   const pet = petRoutes({ root, spawn, onEdit: edited });
+  const repoActs = repoActRoutes({ root, onChange: edited });
   const journeys = journeyRoutes({
     root,
     spawn,
@@ -396,6 +398,8 @@ export function pageRoutes(options) {
     '/design-spec/write': design.write,
     '/passport/model': passportModelRoute({ root }),
     '/jobs/stop': jobsStopRoute({ root }),
+    '/repo/commit': repoActs.commit,
+    '/repo/checkout': repoActs.checkout,
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
@@ -419,6 +423,7 @@ export function pageRoutes(options) {
     '/design-spec': own(design.read),
     '/design-spec/run': own(design.status),
     '/branches': own(branchesRoute({ root })),
+    '/repo/commit': own(repoActs.offer),
     '/passport': own(passportRoute({ root })),
     '/passport/more': own(passportMoreRoute({ root })),
     '/jobs': own(jobsRead({ root })),

@@ -14,6 +14,7 @@ import {
 import { teamOf } from './agents-team.mjs';
 import { strand } from '../../shell/strand.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
+import { commitOffer } from '../../shell/repo-acts.mjs';
 import {
   fillLog,
   noteLine,
@@ -66,6 +67,8 @@ function writesOf(c) {
   return { file: first.text !== work.text, pipeline: !same(first.settings, work.settings) };
 }
 
+const PIPELINE = 'docs/agents/pipeline.json';
+
 const errorsOf = (answer) =>
   answer.error
     ? [answer.error]
@@ -93,6 +96,7 @@ async function makeAgent(c) {
     return [made.error];
   }
   c.state.made = name;
+  c.state.wrote.add(made.file);
   return [];
 }
 
@@ -103,11 +107,15 @@ async function keepAgent(c) {
   if (made.length > 0) {
     return made;
   }
-  const file = needs.file ? errorsOf(await request('/agent-file', { name, text, dryRun: false })) : [];
+  const saved = needs.file ? await request('/agent-file', { name, text, dryRun: false }) : {};
+  const file = errorsOf(saved);
   if (file.length > 0) {
     return c.state.made === name
       ? [`.claude/agents/${name}.md is written from the template, not from the draft.`, ...file]
       : file;
+  }
+  if (saved.file) {
+    c.state.wrote.add(saved.file);
   }
   return needs.pipeline ? writePipeline((pipeline) => applySettings(pipeline, name, settings)) : [];
 }
@@ -117,9 +125,17 @@ const keepUnit = (c) =>
     pipeline.profiles = { ...pipeline.profiles, [c.state.work.name]: clone(c.state.work.unit) };
   });
 
+function writtenTurn(c, pipeline) {
+  const files = [...c.state.wrote, ...(pipeline ? [PIPELINE] : [])].filter(Boolean);
+  c.state.wrote.clear();
+  const words = `${files.join(' and ')} ${files.length === 1 ? 'is' : 'are'} written, and not committed yet.`;
+  return files.length > 0 ? { by: 'kept', text: words, offer: commitOffer(files) } : null;
+}
+
 async function keep(c) {
   Object.assign(c.state, { keeping: true, keepErrors: [] });
   drawHead(c);
+  const pipeline = c.kind === 'unit' || writesOf(c).pipeline;
   const errors = await (c.kind === 'agent' ? keepAgent(c) : keepUnit(c));
   c.state.keeping = false;
   if (errors.length > 0) {
@@ -128,6 +144,10 @@ async function keep(c) {
     return;
   }
   c.state.done = true;
+  const turn = writtenTurn(c, pipeline);
+  if (turn) {
+    c.state.turns.push(turn);
+  }
   draw(c);
   c.ctx.kept?.();
 }
@@ -138,7 +158,7 @@ function keepButton(c) {
   const count = Number(needs.file) + Number(needs.pipeline);
   const text = c.kind === 'unit' ? 'Keep: save the pipeline' : `Keep: write ${count} ${count === 1 ? 'file' : 'files'}`;
   const why = [
-    state.done && 'Written. The files are not committed.',
+    state.done && 'Written. The chat offers the commit.',
     !state.work && 'No draft yet',
     state.errors.length > 0 && !state.edited && 'The draft has errors',
     state.jsonError && 'The JSON of the unit does not parse',
@@ -159,9 +179,10 @@ function drawHead(c) {
   const words = WORDS[kind];
   const draft = shown(c);
   const copy = ctx.from && state.at === 0 ? ` · a copy of ${ctx.from}` : '';
-  const chip = state.work
+  const draftChip = state.work
     ? `Draft ${numberOf(c, state.at)}${copy} · nothing is written`
     : 'No draft yet · nothing is written';
+  const chip = state.done ? `Draft ${numberOf(c, state.at)} · written` : draftChip;
   const picks = state.drafts.map((d, i) => [String(i), `Draft ${numberOf(c, i)}`]);
   const pick = (i) => {
     state.at = Number(i);
@@ -173,7 +194,7 @@ function drawHead(c) {
     h('span', { 'aria-hidden': 'true' }, '›'),
     h('h1', {}, ctx.target ? words.change : words.made),
     h('code', {}, draft?.name || ctx.target || ''),
-    h('span', { class: 'chip', 'data-tone': 'amber' }, chip),
+    h('span', { class: 'chip', 'data-tone': state.done ? 'green' : 'amber' }, chip),
     h('span', { class: 'ae-grow' }),
     picks.length > 1 ? segments(picks, String(state.at), pick, 'Drafts') : null,
     action('Discard', () => ctx.close?.()),
@@ -188,6 +209,9 @@ function turnOf(c, turn) {
   }
   if (turn.by === 'error') {
     return [noteLine(turn.text, 'bad')];
+  }
+  if (turn.by === 'kept') {
+    return [noteLine(turn.text), turn.offer];
   }
   const show = () => {
     c.state.at = turn.draft;
@@ -613,6 +637,7 @@ export function agentCanvas(kind, ctx) {
       done: false,
       edited: false,
       made: null,
+      wrote: new Set(),
       mode: null,
       message: '',
       failure: '',

@@ -83,7 +83,7 @@ export function saveAgentFile({ root, name, text, dryRun }) {
   if (errors.length === 0 && !dryRun && diff) {
     writeAtomic(found.full, before.includes('\r\n') ? after.replaceAll('\n', '\r\n') : after);
   }
-  return { errors, diff };
+  return { errors, diff, file: found.file };
 }
 
 export function agentFileRoute({ root, changed }) {
