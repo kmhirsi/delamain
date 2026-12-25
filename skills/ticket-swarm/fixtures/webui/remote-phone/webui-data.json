@@ -27,6 +27,11 @@
       }
     ],
     "url": "https://workbench.example.ts.net/",
+    "repos": [
+      { "name": "paper-trail", "url": "https://workbench.example.ts.net/", "here": true },
+      { "name": "tide-table", "url": "https://workbench.example.ts.net:8443/", "here": false },
+      { "name": "orchard", "url": "https://workbench.example.ts.net:8444/", "here": false }
+    ],
     "login": "sam@example.com",
     "machine": "workbench",
     "error": null,

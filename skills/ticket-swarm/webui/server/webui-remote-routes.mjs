@@ -7,6 +7,7 @@ export const REMOTE_OFF = Object.freeze({
   state: 'off',
   steps: [],
   url: null,
+  repos: [],
   login: null,
   machine: null,
   error: null,

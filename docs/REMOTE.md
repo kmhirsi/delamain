@@ -15,17 +15,16 @@ You need a Tailscale account. Delamain never installs Tailscale, never signs in 
 
 1. On your PC, start Delamain in your repo: `npx @kmhirsi/delamain webui`.
 2. Press the small PC and phone in the title bar. Or press `Ctrl K` and choose **Go to Remote control**.
-3. Turn on the **Remote control** switch.
-4. If something is missing, the page says **Set up Tailscale first** and lists four steps. Each step ticks by itself, about 30 seconds after you did it:
+3. If something is missing, the page says **Set up Tailscale first** and lists four steps. Each step ticks by itself, a few seconds after you did it:
 
 | Step               | What you do                                                                                                                                                                                                                                                                                                                  |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tailscale on PC    | Install it from [tailscale.com/download](https://tailscale.com/download). Then stop Delamain and start it again: it looks for Tailscale only when it starts.                                                                                                                                                                 |
+| Tailscale on PC    | Install it from [tailscale.com/download](https://tailscale.com/download). The step ticks when Delamain finds it.                                                                                                                                                                                                             |
 | Sign in            | Sign in to Tailscale on the PC. If the page shows the command `tailscale up`, run it in a terminal.                                                                                                                                                                                                                          |
 | HTTPS certificates | Press **Allow HTTPS**. It opens the DNS page of the Tailscale admin console, where you turn on HTTPS certificates. A certificate lets the browser of your phone check that it talks to your PC. Tailscale then publishes the name of the PC in a public list, so first rename the PC in Tailscale if its name says too much. |
 | Your phone         | Install the Tailscale app from the app store, sign in with **the same account**, and turn it on. Delamain does not wait for this step, but the address does not open on the phone without it.                                                                                                                                |
 
-When the first three are done, Remote control starts by itself. The page then says **Remote control is on** and shows a QR code.
+4. When the first three are done, turn on the **Remote control** switch. The page then says **Remote control is on** and shows a QR code.
 
 5. Scan the QR code with the camera of your phone and open the link. The page on the PC changes to **Your phone is connected**.
 
@@ -42,7 +41,7 @@ Each repo has an address of its own, so the icon opens the repo you were in when
 
 Remote control is one switch for the whole PC. It stays as you left it: after a restart it is on again as soon as Delamain runs.
 
-**Addresses.** Each repo that is open in Delamain has its own address, and keeps it. The first is `https://studio-pc.example.ts.net/`. The next ones have a number at the end, from 8443: `https://studio-pc.example.ts.net:8443/`. The QR code opens the repo you look at. An address changes only when something else on your PC took its number in Tailscale.
+**Addresses.** Each repo that is open in Delamain has its own address, and keeps it. The first is `https://studio-pc.example.ts.net/`. The next ones have a number at the end, from 8443: `https://studio-pc.example.ts.net:8443/`. The QR code opens the repo you look at; below it you can choose another repo that runs. An address changes only when something else on your PC took its number in Tailscale.
 
 **On the phone:**
 

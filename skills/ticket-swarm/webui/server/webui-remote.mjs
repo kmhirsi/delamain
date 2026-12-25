@@ -5,6 +5,7 @@ import { keepAwake } from './webui-awake.mjs';
 import { readStatus, selfOf, serveOff, serveOn, servesOf, stepsOf } from './webui-tailscale.mjs';
 
 const READ_MS = 30_000;
+const LOOK_MS = 2_500;
 const FIRST_PORT = 443;
 const NEXT_PORT = 8443;
 const PORT_TRIES = 200;
@@ -105,7 +106,10 @@ const problemOf = ({ error, link, command }) => ({
 
 const originOf = (machine, port) => `https://${machine}${port === FIRST_PORT ? '' : `:${port}`}`;
 
-const blank = () => ({ state: 'off', steps: [], url: null, login: null, machine: null, error: null });
+const blank = () => ({ state: 'off', steps: [], url: null, repos: [], login: null, machine: null, error: null });
+
+const isReady = (steps) => steps.every((step) => !NEEDED.has(step.id) || step.state === 'done');
+const isSetUp = (steps) => steps.every((step) => step.state === 'done');
 
 const inTurn = (items, job) => items.reduce((done, item) => done.then(() => job(item)), Promise.resolve());
 
@@ -113,7 +117,8 @@ export function remoteControl({
   home,
   root,
   port,
-  run,
+  find = () => null,
+  run = find(),
   spawn,
   platform = process.platform,
   alive = isAlive,
@@ -124,12 +129,17 @@ export function remoteControl({
   let active = false;
   let closed = false;
   let readAt = 0;
+  let lookedAt = 0;
   let peers = [];
   let queue = Promise.resolve();
+  let waiting = 0;
   const fails = new Map();
 
   const later = (job) => {
-    const done = queue.then(job);
+    waiting += 1;
+    const done = queue.then(job).finally(() => {
+      waiting -= 1;
+    });
     queue = done.catch(() => {});
     return done;
   };
@@ -239,6 +249,7 @@ export function remoteControl({
     const keep = entry && (entry.target === String(own) || (await answers(claim, entry.target)));
     const saveTarget = () => writeJson(claimFile(home, at), { root: path.resolve(root), target: own });
     if (entry?.target === String(own)) saveTarget();
+    let shown = serves;
     if (!keep) {
       const result = await serveOn({ run, port: at, target: own });
       if (!result.ok) return failed(problemOf(result));
@@ -246,18 +257,51 @@ export function remoteControl({
       const after = await serveEntries();
       if (after.failed) return failed({ words: after.failed });
       if (await stopForFunnel(after.serves)) return undefined;
+      shown = after.serves;
     }
-    view = { ...view, state: 'on', url: `${originOf(view.machine, at)}/`, error: null };
+    view = { ...view, state: 'on', url: `${originOf(view.machine, at)}/`, repos: reposOf(shown), error: null };
     return undefined;
   };
 
-  const readAll = async () => {
+  const reposOf = (serves) =>
+    claimRecords(home)
+      .filter((claim) => serves.some((entry) => entry.port === claim.port && !entry.funnel && served(entry, claim)))
+      .map((claim) => ({
+        name: path.basename(claim.root),
+        url: `${originOf(view.machine, claim.port)}/`,
+        here: isMine(claim),
+      }))
+      .toSorted((a, b) => Number(b.here) - Number(a.here));
+
+  const readSteps = async () => {
+    run ??= find();
     const status = run ? await readStatus(run) : null;
     const self = status ? selfOf(status) : null;
-    const steps = stepsOf({ found: Boolean(run), self });
     peers = self?.peers ?? [];
-    view = { ...view, steps, login: self?.login ?? null, machine: self?.machine ?? null };
-    const ready = steps.every((step) => !NEEDED.has(step.id) || step.state === 'done');
+    view = {
+      ...view,
+      steps: stepsOf({ found: Boolean(run), self }),
+      login: self?.login ?? null,
+      machine: self?.machine ?? null,
+    };
+    return status;
+  };
+
+  const lookNow = async () => {
+    if (closed) return;
+    if (!readSetting(home).on) {
+      await readSteps();
+      return;
+    }
+    if (view.state === 'setup') await refresh();
+    if (view.state !== 'on') return;
+    const { serves } = await serveEntries();
+    if (serves) view = { ...view, repos: reposOf(serves) };
+  };
+
+  const readAll = async () => {
+    const status = await readSteps();
+    const ready = isReady(view.steps);
     let serves = [];
     if (status) {
       const read = await serveEntries();
@@ -301,6 +345,8 @@ export function remoteControl({
       return {
         on,
         ...blank(),
+        state: isSetUp(view.steps) ? 'off' : 'setup',
+        ready: isReady(view.steps),
         steps: view.steps,
         login: view.login,
         machine: view.machine,
@@ -315,6 +361,11 @@ export function remoteControl({
 
   return {
     tick: () => later(follow),
+    look() {
+      if (waiting > 0 || Number(now()) - lookedAt < LOOK_MS) return Promise.resolve();
+      lookedAt = Number(now());
+      return later(lookNow);
+    },
     turn(on) {
       writeSetting(home, { on, reason: null });
       wake();

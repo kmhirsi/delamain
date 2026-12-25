@@ -223,8 +223,9 @@ function streams(root, makeCache, orch, { clock, side }) {
   const files = fileCache();
   const remoteState = () => side.state([...clients].map((c) => c.from).filter((from) => from !== null));
   const build = (key) => {
-    const { on, state, devices = [] } = remoteState();
-    const model = message({ root, cache, orch, files, clock, remote: { on, state, devices } }, key);
+    const { on, state, devices = [], machine = null, error = null } = remoteState();
+    const remote = { on, state, devices, machine, error };
+    const model = message({ root, cache, orch, files, clock, remote }, key);
     parents.set(key, model.webui.parent);
     return model;
   };
@@ -439,7 +440,7 @@ function watchSwarm(root, changed) {
 
 function remoteApi(switcher, side, hub) {
   const state = async () => {
-    await side.reload();
+    await Promise.all([side.reload(), switcher?.look?.()]);
     return hub.remoteState();
   };
   const turn = async (on) => {

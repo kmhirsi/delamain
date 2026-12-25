@@ -90,7 +90,7 @@ Category: The Web UI
 - new: skills/ticket-swarm/webui/server/webui-remote.e2e.test.mjs (UI view), tickets phone-guard. The whole app through the stand-in tunnel: who may enter, and every page at phone size.
 - new: skills/ticket-swarm/journeys/stories/remote.mjs (Journeys), tickets stories. The three new stories. The journeys find the file by its folder.
 - new: docs/REMOTE.md (UI census), tickets docs, real-proof. Setup, safety, and the check on a real phone.
-- new: docs/adr/0014-remote-control-through-tailscale-serve.md (Decisions and words), tickets docs. Why serve is the only way in, and why never Funnel.
+- new: docs/adr/0015-remote-control-through-tailscale-serve.md (Decisions and words), tickets docs. Why serve is the only way in, and why never Funnel.
 - edit: skills/ticket-swarm/webui.mjs (Swarm and Web UI commands), tickets control. Passes remote in for a normal start only, never for a shot or a recorded root.
 - edit: skills/ticket-swarm/webui/server/webui-server.mjs (Server and actions), tickets trust, control, home-icon. The trust check moves to the front of route(), since static files have none today. Adds the remote routes, the remote state in the model, and the manifest type.
 - edit: skills/ticket-swarm/webui/server/webui-http.mjs (Server and actions), tickets trust. ownHost and guard ask the trust set.

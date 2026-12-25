@@ -72,6 +72,7 @@ import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petRect } from '../../shell/pet-ask.mjs';
+import { PHONE } from '../../shell/device.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { architectureContext } from './codebase-context.mjs';
 import { branchQuery } from '../../shell/branch-menu.mjs';
@@ -83,7 +84,6 @@ const CONTROLS_ROOM = 60;
 const EDGE = 16;
 const LEAST_ROOM = 240;
 const SLIP = 4;
-const NARROW = '(max-width: 899px)';
 
 const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
 const coverage = { pending: false, error: null };
@@ -568,7 +568,7 @@ function stage(base, laid, changed, draft = null) {
   let contract = null;
   const own = { at: null };
   const canvas = h('canvas', { class: 'cb-canvas' });
-  const narrow = matchMedia(NARROW);
+  const narrow = matchMedia(PHONE);
   const hideFromAssistive = () => {
     if (narrow.matches) {
       canvas.setAttribute('aria-hidden', 'true');

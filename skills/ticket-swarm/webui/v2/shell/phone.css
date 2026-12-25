@@ -1,4 +1,7 @@
-@media (width < 900px) {
+@media (width < 600px),
+  (width < 900px) and (not (pointer: coarse)),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .app {
     --foot: env(safe-area-inset-bottom);
 
@@ -334,26 +337,26 @@
   .seg > button {
     padding: 0 var(--space-2);
   }
-}
 
-@media (width < 900px) and (orientation: landscape) {
-  .here-body {
-    display: grid;
-    grid-template: 'place now' auto 'remote now' 1fr / minmax(0, 1fr) minmax(0, 1fr);
-  }
+  @media (orientation: landscape) {
+    .here-body {
+      display: grid;
+      grid-template: 'place now' auto 'remote now' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    }
 
-  .here-place {
-    grid-area: place;
-  }
+    .here-place {
+      grid-area: place;
+    }
 
-  .here-now {
-    grid-area: now;
-    border-block: 0;
-    border-left: 1px solid var(--line-soft);
-  }
+    .here-now {
+      grid-area: now;
+      border-block: 0;
+      border-left: 1px solid var(--line-soft);
+    }
 
-  .here-remote {
-    grid-area: remote;
+    .here-remote {
+      grid-area: remote;
+    }
   }
 }
 

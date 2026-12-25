@@ -353,10 +353,64 @@ void test('off on a remote page sends nothing before the dialog is answered', as
   assert.deepEqual(server.posts, []);
 });
 
-void test('on the phone the page says where you are in place of the QR code', async (t) => {
+void test('on the phone the page says where you are, and the code is for another device', async (t) => {
   const { el } = await open(t, CONNECTED, { remote: true });
   assert.match(textOf(el), /You are here, on .*iphone/iu);
-  assert.equal(qrOf(el).length, 0);
+  assert.match(textOf(el), /Add another phone or tablet/u);
+  assert.equal(qrOf(el).length, 1);
+});
+
+const URL_TIDE = 'https://studio-pc.example.ts.net:4402/';
+const REPOS = [
+  { name: 'paper-trail', url: URL_ON, here: true },
+  { name: 'tide-table', url: URL_TIDE, here: false },
+];
+const radios = (el) => nodesOf(el).filter((node) => node.getAttribute('type') === 'radio');
+const addressIn = (el) => textOf(nodesOf(el).find((node) => node.tagName === 'OUTPUT')).trim();
+
+void test('the code opens this repo, and another repo that runs switches the code and the address', async (t) => {
+  const { el, server, tick } = await open(t, stateWith({ repos: REPOS }), { repo: 'paper-trail' });
+  assert.deepEqual(
+    radios(el).map((input) => textOf(input.parentElement).trim()),
+    ['paper-trail This repo', 'tide-table Running'],
+  );
+  assert.equal(addressIn(el), URL_ON);
+  assert.match(labelOf(qrOf(el)[0]), /opens paper-trail/u);
+  press(radios(el)[1]);
+  assert.equal(addressIn(el), URL_TIDE);
+  assert.match(labelOf(qrOf(el)[0]), /opens tide-table/u);
+
+  server.state = stateWith({ repos: [...REPOS, { name: 'orchard', url: 'https://studio-pc.example.ts.net:4403/' }] });
+  await tick();
+  assert.equal(radios(el).length, 3);
+  assert.equal(addressIn(el), URL_TIDE, 'a new repo in the list keeps the choice');
+
+  server.state = stateWith({ repos: REPOS.slice(0, 1) });
+  await tick();
+  assert.equal(addressIn(el), URL_ON, 'a repo that stopped gives the code back to this repo');
+});
+
+void test('before the switch, an open step that Remote control needs keeps the switch off', async (t) => {
+  const { el } = await open(t, { ...setupWith(2), on: false, ready: false });
+  assert.equal(remoteSwitch(el).disabled, true);
+  assert.match(textOf(el), /Off until the setup is done/u);
+  assert.match(textOf(el), /Nobody yet/u);
+  assert.match(textOf(el), /Then you can turn it on/u);
+});
+
+void test('before the switch, a missing phone shows its step and leaves the switch free', async (t) => {
+  const { el, server } = await open(t, { ...setupWith(1), on: false, ready: true });
+  assert.match(textOf(el), /Get the phone app/u);
+  assert.match(textOf(el), /You can turn it on now/u);
+  assert.equal(remoteSwitch(el).disabled, false);
+  press(remoteSwitch(el));
+  await settle();
+  assert.deepEqual(server.posts, [['/remote', { on: true }]]);
+});
+
+void test('an error of the switch-off shows on the setup page too', async (t) => {
+  const { el } = await open(t, { ...setupWith(1), on: false, ready: true, error: { words: 'Not removed' } });
+  assert.match(textOf(el), /Not removed/u);
 });
 
 void test('keep awake shows the reason when it is not held, and the line on the lid and Sleep', async (t) => {

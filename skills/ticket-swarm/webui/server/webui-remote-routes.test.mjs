@@ -344,11 +344,24 @@ test('the server answers a remote request of the owner once it has joined', asyn
   assert.equal(answer.body.on, true);
 });
 
-test('a server started with the setting off runs no tailscale command', async (t) => {
+test('with the setting off no tailscale command runs, and the open page only reads the status', async (t) => {
   const { w, port } = await served(t, checkout(t), { setting: false });
   await sleep(6000);
-  assert.equal((await call(port)).body.on, false);
   assert.deepEqual(w.calls, []);
+  assert.equal((await call(port)).body.on, false);
+  assert.deepEqual(w.calls, [['status', '--json']]);
+});
+
+test('the view model names the PC and says why Remote control stopped', async (t) => {
+  const { w, port } = await served(t, checkout(t), { setting: true });
+  const page = await events(t, port);
+  await until(() => page.last()?.state === 'on', 'on');
+  assert.match(page.last().machine, /\.ts\.net$/u);
+  assert.equal(page.last().error, null);
+  w.tailscale.funnel(443);
+  await until(() => page.last().error, 'the reason', 40_000);
+  assert.equal(page.last().on, false);
+  assert.match(page.last().error.words, /Funnel/u);
 });
 
 test('startServer with no Remote control runs no tailscale command', async (t) => {

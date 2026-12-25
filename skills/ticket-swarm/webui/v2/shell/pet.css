@@ -378,7 +378,10 @@
   background: var(--raised);
 }
 
-@media (width < 600px), (width < 900px) and (height < 500px) {
+@media (width < 600px),
+  (width < 900px) and (height < 500px),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .pet-panel:not([data-inline]) {
     top: var(--seen-top, 0);
     left: 0;
