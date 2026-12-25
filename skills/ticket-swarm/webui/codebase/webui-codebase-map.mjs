@@ -13,7 +13,6 @@ const SKILL = 'map-codebase';
 const MODES = new Set(['first', 'update']);
 const WAYS = new Set(['single', 'shards']);
 const REPAIRS = 2;
-const ASK_MOST = 2000;
 const TIMEOUT_MS = 20 * 60e3;
 const SCHEMA = { type: 'object', properties: { map: { type: 'string' } }, required: ['map'] };
 
@@ -74,19 +73,6 @@ function updatePrompt(text, unmapped, gone) {
     ...ANSWER,
     ...listed('Files not on the map:', unmapped),
     ...listed('Paths the map names that are gone:', gone),
-    ...doc(text),
-  ].join('\n');
-}
-
-function askPrompt(text, tracked, want) {
-  return [
-    `Mode: Change. The owner asks for a change to ${MAP_DOC}. Apply it, and change nothing else.`,
-    'Do not rewrite, reorder or reformat any line the change does not touch.',
-    ...ANSWER,
-    '<ask>',
-    want,
-    '</ask>',
-    ...listed('The tracked source files:', tracked.filter(isSource)),
     ...doc(text),
   ].join('\n');
 }
@@ -191,22 +177,14 @@ async function repair(context, answer, round) {
   return repair(context, { map: fixed.map, cost: answer.cost + fixed.cost }, round + 1);
 }
 
-async function propose({ root, mode, way = 'single', want = '', run, record = quiet }) {
+async function propose({ root, mode, way = 'single', run, record = quiet }) {
   record.step('read');
   const text = mapText(root);
   const tracked = await trackedOf(root);
   const cfg = configOf(root);
   record.note('read', readWords(text, tracked));
   let answer;
-  if (want) {
-    if (text === null) {
-      throw new Error(`There is no ${MAP_DOC} to change: write the map first.`);
-    }
-    record.step('gaps', 'The owner asked for a change');
-    record.model('tier3');
-    record.step('agent');
-    answer = await ask({ root, cfg, run, prompt: askPrompt(text, tracked, want), model: 'tier3', record });
-  } else if (mode === 'first' && way === 'shards') {
+  if (mode === 'first' && way === 'shards') {
     record.step('gaps');
     answer = await shardsAnswer({ root, cfg, run, tracked, record });
   } else {
@@ -240,15 +218,14 @@ export async function mapRun({
   mode,
   dryRun,
   way = 'single',
-  want = '',
   run = cheapRun,
   draw = (drafted) => draftOf(root, drafted),
 }) {
   const key = `${path.resolve(root)}\n${mode}`;
   if (dryRun) {
-    return joined(`${key}\n${want}`, () =>
+    return joined(key, () =>
       withRun(root, { kind: 'map', mode, way }, async (record) => {
-        const proposal = await propose({ root, mode, way, want, run, record });
+        const proposal = await propose({ root, mode, way, run, record });
         if (!proposal) {
           proposals.delete(key);
           return { diff: '', cost: 0, nothing: true };
@@ -279,25 +256,12 @@ export function codebaseMapRoute({ root, run, draw }) {
   return async (req, res) => {
     try {
       guard(req, `http://127.0.0.1:${req.socket.localPort}`);
-      const { mode, dryRun, way = 'single', ask: wish = '' } = (await readBody(req)) ?? {};
-      const words = typeof wish === 'string' ? wish.trim() : null;
-      if (
-        !MODES.has(mode) ||
-        typeof dryRun !== 'boolean' ||
-        !WAYS.has(way) ||
-        words === null ||
-        words.length > ASK_MOST
-      ) {
-        reply(res, 400, {
-          error: `Send a mode (first or update), dryRun, a way (single or shards) if any, and an ask of at most ${ASK_MOST} characters if any.`,
-        });
+      const { mode, dryRun, way = 'single' } = (await readBody(req)) ?? {};
+      if (!MODES.has(mode) || typeof dryRun !== 'boolean' || !WAYS.has(way)) {
+        reply(res, 400, { error: 'Send a mode (first or update), dryRun, and a way (single or shards) if any.' });
         return;
       }
-      if (words && (mode !== 'update' || !dryRun)) {
-        reply(res, 400, { error: 'An ask changes the map: send it with mode update and dryRun.' });
-        return;
-      }
-      reply(res, 200, await mapRun({ root, mode, dryRun, way, want: words, run, draw }));
+      reply(res, 200, await mapRun({ root, mode, dryRun, way, run, draw }));
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

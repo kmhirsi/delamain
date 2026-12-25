@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
 
-const { branchSeen, routeNow, seatedHash } = await import('./codebase-seat.mjs');
+const { branchSeen, routeNow, seated, seatedHash } = await import('./codebase-seat.mjs');
 
 test('the Architecture view reads its own address as it is', () => {
   const { view, arg, query, feature } = routeNow('#codebase/ui?lens=quality');
@@ -21,6 +21,20 @@ test('inside a feature it reads the place and the lens from the address of the f
 test('it is nowhere on another lens, on the agreed plan and on another view', () => {
   for (const hash of ['#feature/7?lens=ui', '#feature/7?lens=code&as=agreed', '#feature/loose?lens=code', '#inbox']) {
     assert.deepEqual([routeNow(hash).view, routeNow(hash).feature], [null, null]);
+  }
+});
+
+test('it is seated inside a feature only, where a draft of the chat of the view has no place', () => {
+  assert.equal(seated('#feature/7?lens=code&as=built'), true);
+  assert.equal(seated(seatedHash(7, ['ui'], { lens: 'quality' })), true);
+  for (const hash of [
+    '#codebase',
+    '#codebase/ui?lens=quality',
+    '#feature/7?lens=code&as=agreed',
+    '#feature/7',
+    '#plan/x',
+  ]) {
+    assert.equal(seated(hash), false);
   }
 });
 

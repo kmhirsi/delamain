@@ -12,9 +12,9 @@ const STEP_WORDS = {
   new: ['New step', 'green'],
 };
 
-const PART_WORDS = { new: 'New part', changed: 'Changed part' };
-const AREA_WORDS = { new: 'New area', changed: 'Changed area' };
-const STROKES = { new: 'new', changed: 'edit' };
+const PART_WORDS = { new: 'New part', changed: 'Changed part', renamed: 'Renamed part' };
+const AREA_WORDS = { new: 'New area', changed: 'Changed area', renamed: 'Renamed area' };
+const STROKES = { new: 'new', changed: 'edit', renamed: 'edit' };
 const SIZES = { part: { size: 12, height: 17 }, area: { size: 7, height: 10 } };
 
 const chip = ([word, tone]) => h('span', { class: 'chip', ...(tone ? { 'data-tone': tone } : {}) }, word);
@@ -26,7 +26,13 @@ export const stepChip = (mark) => (STEP_WORDS[mark] ? chip(STEP_WORDS[mark]) : n
 export function draftCounts(changes) {
   const marks = Object.values(changes.parts ?? changes.stories ?? {}).map((one) => one.mark ?? one);
   const count = (mark) => marks.filter((one) => one === mark).length;
-  return { new: count('new'), changed: count('changed'), removed: changes.removed?.length ?? 0, same: count('same') };
+  return {
+    new: count('new'),
+    changed: count('changed'),
+    renamed: count('renamed'),
+    removed: changes.removed?.length ?? 0,
+    same: count('same'),
+  };
 }
 
 export function countChips(changes) {
@@ -34,6 +40,7 @@ export function countChips(changes) {
   return [
     ['new', 'green'],
     ['changed', 'amber'],
+    ['renamed', 'amber'],
     ['removed', 'red'],
     ['same', null],
   ]
@@ -78,15 +85,20 @@ export function draftItems(world, changes) {
   for (const part of world.parts) {
     const mark = changes.parts[part.name];
     if (PART_WORDS[mark]) {
-      items.push(marked(part.rect, mark, 'part', `${PART_WORDS[mark]} in the draft: ${part.name}`));
+      const was = changes.renamed?.[part.name];
+      const names = was ? `${was}, now ${part.name}` : part.name;
+      items.push(marked(part.rect, mark, 'part', `${PART_WORDS[mark]} in the draft: ${names}`));
     }
     if (mark === 'new') {
       continue;
     }
     for (const area of part.areas) {
-      const one = changes.areas?.[`${part.name}\n${area.name}`];
+      const key = `${part.name}\n${area.name}`;
+      const one = changes.areas?.[key];
       if (AREA_WORDS[one]) {
-        items.push(marked(area.rect, one, 'area', `${AREA_WORDS[one]} in the draft: ${part.name} › ${area.name}`));
+        const old = changes.renamedAreas?.[key];
+        const names = old ? `${old}, now ${area.name}` : area.name;
+        items.push(marked(area.rect, one, 'area', `${AREA_WORDS[one]} in the draft: ${part.name} › ${names}`));
       }
     }
   }

@@ -1,4 +1,4 @@
-import { fitCamera, focusCamera, glideCamera, levelOf, tierCamera, zoomAt } from './codebase-camera.mjs';
+import { fitCamera, focusCamera, glideCamera, levelOf, marksCamera, tierCamera, zoomAt } from './codebase-camera.mjs';
 import { badgeSpots } from './codebase-badges.mjs';
 import { drawWorld, hasLinks } from './codebase-draw.mjs';
 import { hashOf, hitAt, knownPlace, placeOf } from './codebase-focus.mjs';
@@ -26,7 +26,7 @@ import { changeItems, changeLook, changedWorld, changesFor, changesOn } from './
 import { isTests, productWorld } from './codebase-calm.mjs';
 import { placeItems, wholeItems } from './codebase-box.mjs';
 import { NO_PANEL, goWith, lookOf, makeHead, plural, tierSeg } from './codebase-head.mjs';
-import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft } from './codebase-map.mjs';
+import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft, seeChatDraft } from './codebase-map.mjs';
 import { liveRun, readingWork, runBox, runShown, watchRuns } from './codebase-runs.mjs';
 import {
   filesIn,
@@ -50,6 +50,7 @@ import { h, icon } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { petRect } from '../../shell/pet-ask.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { architectureContext } from './codebase-context.mjs';
 import { branchQuery } from '../../shell/branch-menu.mjs';
@@ -59,6 +60,7 @@ const WHEEL = 0.0015;
 const GLIDE_MS = 500;
 const CONTROLS_ROOM = 60;
 const EDGE = 16;
+const LEAST_ROOM = 240;
 const SLIP = 4;
 const NARROW = '(max-width: 899px)';
 
@@ -656,13 +658,22 @@ function stage(base, laid, changed, draft = null) {
   const framed = (make) => {
     const { width, height, bottom } = size();
     const left = box.hidden || narrow.matches ? 0 : box.offsetWidth + EDGE;
-    const camera = make({ width: Math.max(1, width - left), height, bottom });
+    const camera = make({ width: Math.max(1, width - left - chatCover(width - left)), height, bottom });
     return { ...camera, x: camera.x + left };
+  };
+  const chatCover = (room) => {
+    const chat = narrow.matches ? null : petRect();
+    const mine = canvas.getBoundingClientRect();
+    const over = chat ? mine.right - chat.left + EDGE : 0;
+    return over > 0 && room - over >= LEAST_ROOM ? over : 0;
   };
   const target = () => {
     view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
     if (narrow.matches && !place && !story && view.tier) {
       return tierCamera(seen, view.tier, size());
+    }
+    if (draft?.changes?.parts && !place && !story) {
+      return framed((room) => marksCamera(seen, draft.changes, room));
     }
     return framed((room) => (place || !story ? focusCamera(seen, place, room) : pathCamera(seen, story, room)));
   };
@@ -764,6 +775,9 @@ function stage(base, laid, changed, draft = null) {
   const listFor = () => listItems(snapshot, place, lens);
   const boxItems = (records) => {
     const drafted = draft && !narrow.matches ? [draft.box] : [];
+    if (drafted.length > 0 && !place && !(stories && draft.name === 'stories')) {
+      return drafted;
+    }
     if (place) {
       const own = ['stories', 'changes'].includes(lens) ? 'structure' : lens;
       const { n, tone } = lookOf(snapshot, own, place);
@@ -987,6 +1001,7 @@ export function render(el, model, nav) {
     readFor(model, () => nav.redraw());
   }
   onDraft(() => nav.redraw());
+  seeChatDraft();
   watchRuns({ redraw: () => nav.redraw(), join: joinRun, hasDraft });
   const draft = read.snapshot ? draftShown() : null;
   const shown = draft?.snapshot ?? read.snapshot;
