@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { runSetup } from './setup.mjs';
@@ -105,6 +106,10 @@ test('setup makes your private repo and writes nothing that names the shared one
   assert.match(inNotes(m.notes, 'GLOSSARY.md'), /Glossary/u);
   assert.deepEqual(report.guards, { settings: 'written', hook: 'installed' });
   assert.deepEqual(report.warnings, []);
+  git(m.mine, 'branch', 'parent/1');
+  const pushed = spawnSync('git', ['-C', m.mine, 'push', 'origin', 'parent/1'], { encoding: 'utf8' });
+  assert.match(pushed.stderr, /Refused in private mode/u);
+  assert.ok(read(m.mine, '.git/hooks/pre-push').includes('/mine/.claude/skills/ticket-swarm/private/push-guard.mjs'));
 });
 
 test('skills and docs the shared repo tracks are not overwritten', async (t) => {
@@ -124,12 +129,18 @@ test('skills and docs the shared repo tracks are not overwritten', async (t) => 
 for (const [name, options, argv, expected] of [
   ['a public repo', { visibility: { [NOTES]: 'PUBLIC' } }, [], /private/u],
   ['the shared repo as yours', {}, ['--repo', SHARED], /shared repo/u],
+  ['a board config that names the shared repo', { board: SHARED }, [], /move it aside/u],
   ['a tracked team config', { files: { 'docs/agents/board.json': '{}\n' } }, [], /board\.json/u],
   ['an account that cannot create repos', { refuse: true }, [], /--repo/u],
 ]) {
   test(`setup stops at ${name}, with nothing changed here`, async (t) => {
     const m = machine(t, options);
+    if (options.board) {
+      write(m.mine, '.git/info/exclude', 'docs/agents/\n');
+      write(m.mine, 'docs/agents/board.json', JSON.stringify({ repo: options.board }));
+    }
     await assert.rejects(m.setup(...argv), expected);
+    assert.deepEqual(options.refuse ? [] : writesOf(m.calls), []);
     assert.equal(privateState(m.mine), null);
     assert.equal(status(m.mine), '');
     assert.equal(existsSync(path.join(m.mine, '.claude')), false);

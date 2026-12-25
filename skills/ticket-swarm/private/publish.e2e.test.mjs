@@ -181,6 +181,16 @@ test('a merged pull request closes the parent, once, and an open or closed one d
   assert.ok(!s.closed[0].body.includes(SHARED));
 });
 
+test('after a merged pull request the next publish starts a new one', async (t) => {
+  const s = setup(t);
+  await approvePublish(s.cfg, 45, await preparePublish(s.cfg, 45, {}, s.deps), s.deps);
+  s.state.pr = { state: 'MERGED' };
+  await publishStatus(s.cfg, 45, s.deps);
+  const next = await preparePublish(s.cfg, 45, {}, s.deps);
+  assert.equal(next.pr, undefined);
+  assert.equal(next.pushed, undefined);
+});
+
 test('a fork gets the branch, and the pull request names it as the head', async (t) => {
   const s = setup(t, { mark: { fork: { repo: 'me/payments', remote: 'fork' } } });
   const fork = `${s.top}/fork.git`;

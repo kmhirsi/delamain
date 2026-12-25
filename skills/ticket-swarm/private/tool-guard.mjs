@@ -14,6 +14,7 @@ const OTHER_WRITES = {
   workflow: new Set(['run', 'disable', 'enable']),
 };
 const VALUE_FLAGS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace']);
+const SHELL_FLAG = /^-(?:l?c|command)$/iu;
 const FIELD_FLAGS = ['-f', '-F', '--field', '--raw-field', '--input'];
 
 const bare = (piece) => (/^(["'])[\s\S]*\1$/u.test(piece) ? piece.slice(1, -1) : piece);
@@ -27,7 +28,7 @@ function segmentsOf(command) {
       segments.at(-1).push(bare(piece));
     }
   }
-  const nested = segments.flat().filter((token) => /\b(?:git|gh)\s/u.test(token) && /^\s*\S+\s+\S/u.test(token));
+  const nested = segments.flatMap((tokens) => tokens.filter((_, at) => SHELL_FLAG.test(tokens[at - 1] ?? '')));
   return [...segments, ...nested.filter((token) => token !== command).flatMap(segmentsOf)];
 }
 

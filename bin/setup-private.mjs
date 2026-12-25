@@ -33,6 +33,14 @@ function originUrl(root, exec) {
 const urlLike = (origin) => (repo) =>
   /^(?:ssh:|[\w.-]+@)/u.test(origin) ? `git@github.com:${repo}.git` : `https://github.com/${repo}.git`;
 
+function boardRepoOf(root) {
+  try {
+    return JSON.parse(readFileSync(path.join(root, BOARD), 'utf8')).repo ?? null;
+  } catch {
+    return null;
+  }
+}
+
 function problemsOf(root, { sharedRepo, ticketRepo, visibility, fork }) {
   const bad = [];
   if (!sharedRepo) {
@@ -50,6 +58,10 @@ function problemsOf(root, { sharedRepo, ticketRepo, visibility, fork }) {
   }
   if (ticketRepo.toLowerCase() === sharedRepo?.toLowerCase()) {
     bad.push('Your private repo cannot be the shared repo.');
+  }
+  const named = boardRepoOf(root);
+  if (named && named.toLowerCase() !== ticketRepo.toLowerCase()) {
+    bad.push(`${BOARD} names ${named}, not ${ticketRepo}: move it aside and run setup again.`);
   }
   if (visibility && visibility !== 'PRIVATE') {
     bad.push(`${ticketRepo} is ${visibility.toLowerCase()}: your tickets and files need a private repo.`);
@@ -103,9 +115,8 @@ function addFork(root, fork, urlOf) {
 }
 
 function boardOf(root, plan, { values, initBoard, warnings, log }) {
-  const file = path.join(root, BOARD);
-  if (existsSync(file)) {
-    const { repo } = JSON.parse(readFileSync(file, 'utf8'));
+  if (existsSync(path.join(root, BOARD))) {
+    const repo = boardRepoOf(root);
     if (repo?.toLowerCase() !== plan.ticketRepo.toLowerCase()) {
       throw new Error(`${BOARD} names ${repo}, not ${plan.ticketRepo}: move it aside and run setup again.`);
     }
