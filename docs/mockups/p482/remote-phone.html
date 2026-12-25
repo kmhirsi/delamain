@@ -40,14 +40,12 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* the sheet of states */
 .states { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 32px; max-width: 1440px; margin: 0 auto; padding: 32px 38px 40px; }
 figure { width: 390px; margin: 0; }
 figure.side { width: 932px; }
 figcaption { max-width: 60ch; padding: 12px 4px 0; color: var(--muted); }
 figcaption b { display: block; color: var(--text); font-size: 14px; font-weight: 600; }
 
-/* the phone and the shell of the app */
 .phone { position: relative; display: flex; flex-direction: column; width: 100%; height: 844px; overflow: hidden; border: 1px solid var(--line); border-radius: 40px; background: var(--chrome); }
 .clock { display: flex; flex: none; align-items: center; justify-content: space-between; height: 40px; padding: 6px 28px 0; font-size: 14px; font-weight: 600; }
 .clock svg { width: 46px; height: 14px; }
@@ -71,7 +69,6 @@ figcaption b { display: block; color: var(--text); font-size: 14px; font-weight:
 .activity b { position: absolute; right: 2px; bottom: 6px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--amber); color: var(--on-solid); font-size: 11px; line-height: 16px; text-align: center; }
 .home-bar { flex: none; width: 128px; height: 4px; margin: 4px auto 8px; border-radius: 9px; background: var(--faint); }
 
-/* Remote control */
 .head { display: flex; align-items: center; justify-content: space-between; height: 26px; margin-bottom: 12px; }
 .head h1 { font-size: 15px; font-weight: 600; }
 .chip { --tone: var(--blue); display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 99px; background: light-dark(transparent, color-mix(in srgb, var(--tone) 15%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent); color: var(--tone); font-size: 11px; font-weight: 600; }
@@ -100,7 +97,6 @@ input[role='switch']:checked { background: var(--blue); }
 input[role='switch']:checked::after { left: 21px; background: var(--on-solid); }
 input[role='switch']:disabled { opacity: .45; cursor: default; }
 
-/* the approved drawing of the PC, the tunnel and the phone, in its own units */
 .a-case, .a-stand, .a-card, .a-live, .a-edge, .a-edge-live, .a-rim, .a-ring, .a-badge { vector-effect: non-scaling-stroke; }
 .a-case { fill: var(--chrome); stroke: var(--case-line); stroke-width: 1.25; }
 .a-stand { fill: var(--raised); stroke: var(--case-line); stroke-width: 1.25; }
@@ -126,7 +122,6 @@ input[role='switch']:disabled { opacity: .45; cursor: default; }
 .stop-grey { stop-color: var(--grey); }
 .stop-spark { stop-color: var(--spark); }
 
-/* light runs both ways; with reduced motion it fills the tube and stands still */
 .glow { opacity: .85; }
 .comet { transform: translateX(var(--at)); }
 .beams { display: none; }
@@ -143,7 +138,6 @@ input[role='switch']:disabled { opacity: .45; cursor: default; }
 @keyframes glow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 @keyframes run { from { transform: translateX(-180px); } to { transform: translateX(400px); } }
 
-/* the code */
 .code { display: grid; justify-items: center; padding: 16px 14px 12px; }
 .qr { width: 188px; height: 188px; border-radius: 8px; background: #fff; stroke: #0d1117; stroke-width: 1.02; stroke-linecap: butt; stroke-linejoin: miter; }
 .qr-b, .at-b { display: none; }
@@ -159,7 +153,6 @@ input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 0; accent-c
 .steps li { display: flex; gap: 10px; padding: 5px 2px; counter-increment: step; }
 .steps li::before { content: counter(step); flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; }
 
-/* the question, and the lost PC */
 .scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 55%); }
 .ask { position: absolute; right: 0; bottom: 0; left: 0; padding: 22px 20px 30px; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; background: var(--panel); box-shadow: 0 -4px 20px rgb(0 0 0 / 25%); }
 .ask h2 { font-size: 20px; font-weight: 600; }
@@ -172,7 +165,6 @@ input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 0; accent-c
 .lost span { display: grid; flex: 1; font-size: 12px; }
 .lost b { color: var(--red); font-size: 13px; }
 
-/* the phone on its side */
 .side .phone { height: 430px; }
 .side :is(.titlebar, .statusbar, .activity) { padding-inline: 56px; }
 .side .activity { height: 44px; }
@@ -287,7 +279,6 @@ input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 0; accent-c
 
     <g id="badge">
       <circle class="a-badge" r="35"/>
-      <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
       <g class="a-ts" transform="translate(-17 -17) scale(1.5)">
         <circle class="low" cx="3.3" cy="3.3" r="2.7"/><circle class="low" cx="11.33" cy="3.3" r="2.7"/><circle class="low" cx="19.4" cy="3.3" r="2.7"/>
         <circle cx="3.3" cy="11.33" r="2.7"/><circle cx="11.33" cy="11.33" r="2.7"/><circle cx="19.4" cy="11.33" r="2.7"/>
@@ -300,7 +291,6 @@ input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 0; accent-c
       <rect y="-2.5" width="168" height="5" rx="2.5" fill="url(#tail)"/>
     </g>
 
-    <!-- one solid tube, 293 units long at the size of a phone -->
     <g id="tube-glow">
       <rect y="4" width="293" height="192" fill="url(#halo)"/>
       <rect y="60" width="293" height="80" fill="url(#core)"/>

@@ -44,7 +44,6 @@
         font: var(--text-body)/1.4 var(--ui);
       }
 
-      /* The sheet */
       .sheet {
         display: grid;
         grid-template-columns: repeat(12, 3.875rem);
@@ -96,7 +95,6 @@
         background: none;
       }
 
-      /* The glyph: a PC with a phone in front of it */
       .glyph {
         display: block;
         flex: none;
@@ -153,7 +151,6 @@
         --glow: 12px;
       }
 
-      /* The mark in the title bar: a ghost tool, like Inbox beside it */
       .remote-mark {
         position: relative;
         display: inline-flex;
@@ -211,7 +208,6 @@
         text-align: center;
       }
 
-      /* The mark as a row of the phone sheet */
       .remote-row {
         display: flex;
         align-items: center;
@@ -280,7 +276,6 @@
     </svg>
 
     <div class="sheet" data-sheet>
-      <!-- Drawn large -->
       <figure class="wide">
         <div class="show large" data-state="off">
           <svg class="glyph" role="img" aria-label="Remote mark, off"><use href="#remote-glyph" /></svg>
@@ -300,7 +295,6 @@
         <figcaption><b>Stopped, drawn large</b>Hollow like off, in red: Remote control turned itself off.</figcaption>
       </figure>
 
-      <!-- Title bar, off -->
       <figure>
         <div class="show">
           <a class="remote-mark" data-state="off" href="#remote" title="Remote control: off" aria-label="Remote control, off">
@@ -334,7 +328,6 @@
         <figcaption><b>Off, view open</b>A blue line says you are in Remote control.</figcaption>
       </figure>
 
-      <!-- Title bar, on and stopped -->
       <figure>
         <div class="show">
           <a class="remote-mark" data-state="on" href="#remote" title="Remote control: on" aria-label="Remote control, on">
@@ -369,7 +362,6 @@
         <figcaption><b>Stopped, at rest</b>A port was open to the internet, so it turned off.</figcaption>
       </figure>
 
-      <!-- Phone sheet -->
       <figure class="wide">
         <div class="show row">
           <a class="remote-row" data-state="off" href="#remote">

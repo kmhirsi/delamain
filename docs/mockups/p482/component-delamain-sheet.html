@@ -36,7 +36,6 @@ body { margin: 0; background: var(--canvas); color: var(--text); font: 0.8125rem
 p, h2, figure, dl, dd, pre { margin: 0; }
 svg { flex: none; width: 1.125rem; height: 1.125rem; fill: none; stroke: currentcolor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 
-/* The board */
 [data-sheet] { display: grid; gap: 2.5rem; width: max-content; margin: 0 auto; padding: 1.5rem; background: var(--canvas); }
 .set { display: grid; grid-template-columns: repeat(2, 390px); gap: 1.75rem 2rem; align-items: end; }
 .set > h2 { grid-column: 1 / -1; margin-bottom: -0.75rem; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -44,13 +43,11 @@ svg { flex: none; width: 1.125rem; height: 1.125rem; fill: none; stroke: current
 figcaption { min-height: 4rem; padding: 0.625rem 0.125rem 0; color: var(--muted); font-size: 0.75rem; }
 figcaption b { display: block; color: var(--text); font-size: 0.8125rem; font-weight: 600; }
 
-/* What lies behind the sheet: the page, dimmed */
 .behind { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; padding-top: 3.5rem; border: 1px solid var(--line); border-radius: 0.75rem; background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 1rem 1rem var(--canvas); container-type: inline-size; }
 .behind::before { content: ''; position: absolute; inset: 0; background: var(--scrim); opacity: var(--dim, 1); }
 .at-360 { width: 360px; max-width: 100%; }
 .moving { height: 25rem; justify-content: flex-start; padding-top: var(--from); }
 
-/* The sheet */
 .sheet { position: relative; flex: none; width: 100%; padding-bottom: 1.25rem; border-top: 1px solid var(--line); border-radius: 0.75rem 0.75rem 0 0; background: var(--panel); box-shadow: var(--shadow-float); }
 .grab { display: block; width: 2.25rem; height: 0.25rem; margin: 0 auto; border-radius: 999px; background: var(--faint); opacity: 0.6; translate: 0 0.5rem; }
 .held .grab { width: 3rem; background: var(--text); opacity: 1; }
@@ -84,14 +81,12 @@ button:disabled { cursor: default; }
 .chip.green { --tone: var(--green); }
 .chip.amber { --tone: var(--amber); }
 
-/* The figures of the status bar */
 .facts { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 0.75rem; padding: 0.625rem 0.625rem 0.375rem; }
 .facts dt { color: var(--muted); font-size: 0.75rem; }
 .facts dd { font-size: 1.25rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .facts dd small { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
 .doing { padding: 0 0.625rem 0.375rem; color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
 
-/* The bar under the title */
 .bar { --tone: var(--amber); display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.625rem 1rem; border-top: 1px solid color-mix(in srgb, var(--tone) 55%, var(--line)); background: color-mix(in srgb, var(--tone) 10%, var(--panel)); }
 .bar svg { color: var(--tone); }
 .bar b { display: block; color: var(--tone); font-weight: 600; }
@@ -100,7 +95,6 @@ button:disabled { cursor: default; }
 @media (prefers-reduced-motion: no-preference) { .spin { animation: spin 0.9s linear infinite; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* The lists */
 .pair { display: flex; align-items: center; gap: 0.25rem; }
 .pair .row { flex: 1; min-width: 0; }
 .small { flex: none; height: 2.75rem; margin-right: 0.25rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--raised); font-size: 0.75rem; }
@@ -122,10 +116,8 @@ button:disabled { cursor: default; }
 pre { padding: 0.75rem 1rem 0; font: 0.75rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 pre i { color: var(--muted); font-style: normal; }
 
-/* One row alone, on the ground of the sheet */
 .alone { padding: 0.5rem 0.375rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
 
-/* A phone on its side: two columns, so nothing scrolls */
 @container (min-width: 600px) {
   .body { display: grid; grid-template: 'here now' auto 'go now' 1fr / 1fr 1fr; border-top: 1px solid var(--line-soft); }
   .body > .group:nth-child(1) { grid-area: here; border-top: 0; }

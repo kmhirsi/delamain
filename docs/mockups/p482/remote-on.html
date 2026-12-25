@@ -89,7 +89,6 @@ kbd {
   white-space: nowrap;
 }
 
-/* Shell */
 .app {
   display: grid;
   grid-template:
@@ -195,7 +194,6 @@ main {
   background: var(--blue);
 }
 
-/* View */
 .view-head {
   display: flex;
   flex-wrap: wrap;
@@ -210,7 +208,6 @@ main {
 .remote { display: grid; gap: 0.75rem; max-width: 1480px; padding: 0.75rem 1.25rem 1.25rem; }
 .card { min-width: 0; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
 
-/* The artwork */
 .stage {
   overflow: hidden;
   padding: 1.25rem 2rem 1.125rem;
@@ -267,7 +264,6 @@ main {
   50% { opacity: 1; }
 }
 
-/* Switch */
 .switch { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
 .switch input {
   position: relative;
@@ -298,7 +294,6 @@ main {
 .switch.main input::after { top: 3px; left: 3px; width: 1.125rem; height: 1.125rem; }
 .switch.main input:checked::after { left: calc(100% - 1.125rem - 3px); }
 
-/* Cards under the artwork */
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
@@ -411,7 +406,6 @@ main {
   .scan { grid-template-columns: minmax(0, 1fr); }
   .qr { margin: 0 auto; }
 }
-/* A phone, either way up: the shorter side of a touch screen is under 600 px. A tablet keeps the desktop shell. */
 @media (pointer: coarse) and (width < 600px), (pointer: coarse) and (height < 600px) {
   .app {
     grid-template:
@@ -589,7 +583,6 @@ main {
               </g>
               <path class="a-rim" d="M0 54h1200M0 146h1200" />
               <circle class="a-badge" cx="600" cy="100" r="35" />
-              <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
               <g class="a-ts" transform="translate(583 83) scale(1.5)">
                 <circle cx="3.3" cy="3.3" r="2.7" opacity="0.25" /><circle cx="11.33" cy="3.3" r="2.7" opacity="0.25" /><circle cx="19.4" cy="3.3" r="2.7" opacity="0.25" />
                 <circle cx="3.3" cy="11.33" r="2.7" /><circle cx="11.33" cy="11.33" r="2.7" /><circle cx="19.4" cy="11.33" r="2.7" />
@@ -722,7 +715,6 @@ main {
 </div>
 
 <script>
-  // A real QR code: version 3, level M, byte mode, mask 0. Holds 42 characters.
   function multiply(a, b) {
     let z = 0;
     for (let i = 7; i >= 0; i--) {
@@ -820,7 +812,6 @@ main {
     }
     setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
   });
-  // This sheet draws the "on" state alone; "off" is a screen of its own.
   document.getElementById('main-switch').addEventListener('click', (e) => e.preventDefault());
 </script>
 </body>

@@ -75,7 +75,6 @@ figcaption {
 
 figcaption b { display: block; color: var(--text); font-weight: 600; }
 
-/* The drawing of the approved picture, in its own units */
 .a-case, .a-stand, .a-card, .a-live, .a-edge, .a-edge-live, .a-rim, .a-ring, .a-badge { vector-effect: non-scaling-stroke; }
 .a-case { fill: var(--chrome); stroke: var(--case-line); stroke-width: 1.25; }
 .a-stand { fill: var(--raised); stroke: var(--case-line); stroke-width: 1.25; }
@@ -100,7 +99,6 @@ figcaption b { display: block; color: var(--text); font-weight: 600; }
 .a-ts { fill: var(--badge-ink); }
 .a-ts .low { opacity: 0.25; }
 
-/* The tunnel: lit, or grey when Remote control is off */
 figure {
   --tube: var(--blue);
   --collar: var(--blue);
@@ -113,7 +111,6 @@ figure[data-state='off'] {
   --badge-ink: var(--grey);
 }
 
-/* A device with no light: the same drawing, all of it grey */
 .unlit {
   --unlit: color-mix(in srgb, var(--grey) 55%, var(--panel));
   --blue: var(--unlit);
@@ -132,7 +129,6 @@ figure[data-state='off'] {
 .beam-soft { fill: var(--blue); opacity: 0.24; }
 .beam { fill: color-mix(in srgb, var(--spark) 55%, var(--blue)); }
 
-/* A streak rests at its own place, and runs only where motion is welcome. */
 .comet { transform: translateX(var(--at)); }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -262,7 +258,6 @@ figure[data-state='off'] {
 
     <g id="badge">
       <circle class="a-badge" r="35"/>
-      <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
       <g class="a-ts" transform="translate(-17 -17) scale(1.5)">
         <circle class="low" cx="3.3" cy="3.3" r="2.7"/><circle class="low" cx="11.33" cy="3.3" r="2.7"/><circle class="low" cx="19.4" cy="3.3" r="2.7"/>
         <circle cx="3.3" cy="11.33" r="2.7"/><circle cx="11.33" cy="11.33" r="2.7"/><circle cx="19.4" cy="11.33" r="2.7"/>
@@ -275,7 +270,6 @@ figure[data-state='off'] {
       <rect y="-2.5" width="168" height="5" rx="2.5" fill="url(#tail)"/>
     </g>
 
-    <!-- One solid tube: 536 units long when wide, 293 at the size of a phone -->
     <g id="wide-glow">
       <rect y="4" width="536" height="192" fill="url(#halo)"/>
       <rect y="60" width="536" height="80" fill="url(#core)"/>
