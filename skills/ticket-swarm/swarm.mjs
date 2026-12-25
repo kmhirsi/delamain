@@ -16,6 +16,8 @@ import {
 } from './runner/interface-commands.mjs';
 import { git } from './runner/interface-processes.mjs';
 import { ignoreOwnFiles } from './runner/interface-files.mjs';
+import { publishCommand } from './private/publish.mjs';
+import { guardEnv } from './private/guards.mjs';
 
 export { requestDrain, requestProvider, requestSlots, requestTestJobs } from './runner/interface-commands.mjs';
 
@@ -27,6 +29,7 @@ const ALL_COMMANDS = {
   automerge: automergeCommand,
   coverage: coverageCommandLine,
   human: humanCommand,
+  publish: publishCommand,
 };
 
 const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
@@ -40,6 +43,12 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
                                                  Failed CI and demo gaps become child tickets.
                                                  Prints READY, MERGED, FIX (tickets to run), WAIT, HELD (a decision in the
                                                  Web UI) or RUNS; --detach: start it on its own and print its pid
+  publish <parent> [--title <t>] [--body-file <f>] [--name <branch>] [--no-co-author]
+                                                 private mode: catch parent/<parent> up, rebuild it as a clean history and show
+                                                 what would go to the shared repo. Nothing is written there.
+  publish <parent> --approve <code>              push what that review showed and open the pull request; only from a terminal
+                                                 you type in
+  publish <parent> --status                      ask for the pull request; a merged one closes the parent
   status [<key>]                                 phase, rounds and tier of each ticket in a run
   retry <key> <n>                                [--model <tier>]  resume a stopped ticket from its kept branches (--model: restart the ladder at <tier>: tier1, tier2 or tier3; else exhausted: one more top-tier round)
   split <key> <n>                                run the optimizer on a stopped ticket (restarts a dead run)
@@ -118,6 +127,7 @@ async function main(argv) {
   }
   const root = repoRoot();
   ignoreOwnFiles(root);
+  guardEnv(root);
   const cfg = loadConfig(root);
   const commands = { ...ALL_COMMANDS, peers: showPeers };
   if (Object.hasOwn(commands, cmd)) {

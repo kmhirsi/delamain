@@ -1069,6 +1069,14 @@ The head has the title, one sentence and a link to the docs of the repo (`#healt
 
 A unit test holds the page to the code: each command is one of `bin/cli.mjs`, each view is one of the router, each word is a term of `GLOSSARY.md`, and the working files it names are the ones `own-files.mjs` keeps out of git. The browser test checks the sections and the rail in order, the scroll to a section, the activity bar link and a phone with no horizontal overflow.
 
+### 5.18 Private mode: one person in a shared repo
+
+- **Choose** (`#health/private`): on a repo that others pushed to in the last 30 days and that has no board yet, the setup banner leads here. Two cards, **Just for me** and **For the team**, each saying what colleagues see and what stays with you. Nothing is created on this screen.
+- **Set up** (`#health/private/set`): your private repo, your board, where pull requests come from, and the box that says you may store this in your own account. The files are listed as theirs, yours or to write. **Create and let Delamain write the files** runs `delamain setup --private`, then opens a new chat with the request written; you press Enter.
+- **Health**: your files with their last backup, what is kept out of their repo (with a button that puts the pre-push check back), and the AI co-author line. A map that the code overtook and that misses a new folder is a banner with **Update my map**. A check that only their repo could fix is optional and has no button.
+- **Title bar**: the shared repo, a **Private mode** chip, and a banner for a sync conflict of your files between two machines or a failed backup.
+- **Publish review** (in the Inbox, and from the landing box of a finished feature): the branch, the files, the commits and description, and what is held back. Each edit prepares it again. **Open the pull request** is off while anything of yours would show, and is the only step that writes to the shared repo. The parent closes once the pull request is merged.
+
 ## 6. Live choreography
 
 | Event                      | What the user sees                                                                                                         |

@@ -42,6 +42,7 @@ export const AGENT_DENY = [
   'Bash(npm run test:unit:*)',
   `Bash(node "${SELF}" automerge:*)`,
   'Bash(node *swarm.mjs* automerge*)',
+  'Bash(node *swarm.mjs* publish*)',
 ];
 
 export const ORCH_DENY = [
@@ -58,6 +59,7 @@ export const ORCH_DENY = [
   'Bash(git clean:*)',
   'Bash(gh issue delete:*)',
   'Bash(gh repo delete:*)',
+  'Bash(node *swarm.mjs* publish*--approve*)',
 ];
 
 const SILENT_RULE = `Output: write no text between or after tool calls. No plans, progress notes, explanations or recaps. Your only output is tool calls and the structured result. Keep each result field short and actionable.`;

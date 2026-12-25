@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/v2/views/inspector/inspector.css" />
     <link rel="stylesheet" href="/v2/views/inbox/inbox.css" />
     <link rel="stylesheet" href="/v2/views/health/health.css" />
+    <link rel="stylesheet" href="/v2/views/health/private.css" />
     <link rel="stylesheet" href="/v2/views/agents/agents.css" />
     <link rel="stylesheet" href="/v2/views/agents/pipeline.css" />
     <link rel="stylesheet" href="/v2/views/agents/agent-editor.css" />
@@ -63,6 +64,7 @@
         </span>
         <button type="button" class="mono repo" id="repo-name" popovertarget="repo-menu" title="Switch repo"></button>
         <button type="button" class="mono repo branch" id="branch-name" popovertarget="branch-menu" hidden></button>
+        <span class="chip" id="private-chip" data-tone="amber" hidden>Private mode</span>
         <button class="cmd" id="command"><span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd></button>
         <button class="ghost tool" id="refresh" aria-label="Read GitHub and git again">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>
@@ -148,6 +150,7 @@
         </a>
       </nav>
       <div id="branch-note" class="branch-note" role="note" hidden></div>
+      <section id="private-alert" class="banner setup-note private-alert" role="alert" hidden></section>
       <section id="setup-note" class="banner setup-note" aria-label="Setup left" hidden></section>
       <main id="view"></main>
       <aside id="inspector" aria-label="Inspector" hidden></aside>

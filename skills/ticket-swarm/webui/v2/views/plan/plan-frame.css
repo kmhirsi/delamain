@@ -1363,7 +1363,8 @@ button.pu-pick[aria-expanded='true'] {
 .plan-session,
 .plan-index,
 .pf-turns,
-.pu-stage {
+.pu-stage,
+.pv-mine {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

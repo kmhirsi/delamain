@@ -16,6 +16,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { realDir } from '../files.mjs';
 import { sh, git, gitOk } from '../run-files/proc.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
+import { dropTree } from '../../private/sync.mjs';
 
 export function depsHash(share, p) {
   const h = createHash('sha256');
@@ -66,6 +67,11 @@ export function unlinkDeps(share, p) {
 export function removeWorktree(root, share, p) {
   if (!existsSync(p)) {
     return true;
+  }
+  try {
+    dropTree(root, p);
+  } catch {
+    return false;
   }
   unlinkDeps(share, p);
   if (!gitOk(root, 'worktree', 'remove', '--force', p)) {

@@ -20,6 +20,8 @@ const SAMPLE = {
   'Bash(npm run test:unit:*)': 'npm run test:unit -- x.test.mjs',
   [`Bash(node "${SELF}" automerge:*)`]: `node "${SELF}" automerge 7`,
   'Bash(node *swarm.mjs* automerge*)': 'node ./skills/ticket-swarm/swarm.mjs automerge 7',
+  'Bash(node *swarm.mjs* publish*)': 'node ./skills/ticket-swarm/swarm.mjs publish 7',
+  'Bash(node *swarm.mjs* publish*--approve*)': 'node ./skills/ticket-swarm/swarm.mjs publish 7 --approve abc',
   'Bash(git reset --hard:*)': 'git reset --hard HEAD',
   'Bash(git clean:*)': 'git clean -fd',
   'Bash(gh issue delete:*)': 'gh issue delete 7',

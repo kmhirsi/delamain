@@ -6,6 +6,8 @@ import { MAP_PLACEHOLDER } from '../skills/ticket-swarm/health/context/views.mjs
 import { init as defaultInitBoard } from '../skills/update-gh-board/board.mjs';
 import { PROJECT_GUIDE, parseTarget, runInit as defaultRunInit, syncMcpConfig } from './init.mjs';
 import { offerAgent as defaultOfferAgent } from './setup-agent.mjs';
+import { runPrivateSetup } from './setup-private.mjs';
+import { privateState } from '../skills/ticket-swarm/private/state.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const SEED_DIR = path.join(PKG_ROOT, 'skills', 'setup-khalil-skills');
@@ -26,7 +28,7 @@ const TRIAGE_LABELS = [
   { name: 'wontfix', color: 'CCCCCC', description: 'Will not be actioned' },
 ];
 
-const GLOSSARY_MD = `# Glossary
+export const GLOSSARY_MD = `# Glossary
 
 Canonical domain terms for this repository. Add terms as they are introduced so humans and agents use consistent vocabulary.
 
@@ -54,11 +56,11 @@ export function parseGitHubRemote(url) {
   return { owner, repo, fullName: `${owner}/${repo}` };
 }
 
-function readSeed(name) {
+export function readSeed(name) {
   return readFileSync(path.join(SEED_DIR, name), 'utf8');
 }
 
-function buildMapMd(root) {
+export function buildMapMd(root) {
   const features = ['src/features', 'features'].flatMap((dir) => {
     const full = path.join(root, dir);
     if (!existsSync(full)) {
@@ -77,7 +79,7 @@ function buildMapMd(root) {
   return `# Repository Map\n\nHigh-level map of where code, docs, and configuration live in this repository.\n${featureSection}\n## Agent Docs\n\n- \`docs/agents/issue-tracker.md\` — issue tracker conventions\n- \`docs/agents/triage-labels.md\` — triage label mapping\n- \`docs/agents/domain.md\` — domain doc conventions\n- \`docs/agents/board.json\` — GitHub Projects board & swarm config\n`;
 }
 
-function scaffoldFile(root, relPath, content, { created, skipped }) {
+export function scaffoldFile(root, relPath, content, { created, skipped }) {
   const fullPath = path.join(root, relPath);
   if (existsSync(fullPath)) {
     skipped.push(relPath);
@@ -98,7 +100,7 @@ function detectRemote(root, exec) {
   }
 }
 
-function ensureTriageLabels(remote, exec, log) {
+export function ensureTriageLabels(remote, exec, log) {
   let existing = new Set();
   try {
     const out = exec('gh', ['label', 'list', '--repo', remote.fullName, '--limit', '500', '--json', 'name']);
@@ -200,6 +202,11 @@ Options:
   --target <name>    claude, antigravity or all (default: claude)
   --project <n>      link the existing GitHub Project board <n>, create none
   --skip-board       create and link no board
+  --private          you alone use Delamain in a shared repo: tickets and your files go to a
+                     private repo of yours, and nothing reaches the shared one without approval
+  --repo <o/name>    the private repo of --private (default: <you>/<repo>-notes, created if missing)
+  --fork <o/name>    your fork, when you cannot push to the shared repo
+  --dry-run          with --private: say what would happen and change nothing (--json: as JSON)
   --link             link the skills, do not copy them
   --agent            open the Claude Code session for the rows left, without asking
   --no-agent         do not offer the Claude Code session
@@ -226,6 +233,11 @@ export async function runSetup(argv = [], deps = {}) {
       agent: { type: 'boolean' },
       'no-agent': { type: 'boolean' },
       help: { type: 'boolean', short: 'h', default: false },
+      private: { type: 'boolean', default: false },
+      repo: { type: 'string' },
+      fork: { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
     },
     allowPositionals: true,
   });
@@ -240,6 +252,12 @@ export async function runSetup(argv = [], deps = {}) {
   }
   const target = parseTarget(values.target);
   const root = path.resolve(values.root ?? process.cwd());
+  if (values.private) {
+    return runPrivateSetup(root, values, { exec, runInit, initBoard, log, urlOf: deps.urlOf });
+  }
+  if (privateState(root)) {
+    throw new Error('This clone is in private mode: run delamain setup --private.');
+  }
   const created = [];
   const skipped = [];
 

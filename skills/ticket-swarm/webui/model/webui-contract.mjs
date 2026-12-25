@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { listFiles, readJson, readStamp, shotsDir } from '../../runner/interface-files.mjs';
 import { ownHost, reply } from '../server/webui-http.mjs';
+import { isYours } from '../../private/files.mjs';
 import { branchFacts, hasEnded } from './contract-facts.mjs';
 import { verdictOf } from './contract-verdict.mjs';
 import { git } from './webui-git.mjs';
@@ -37,8 +38,12 @@ function parsed(text) {
   }
 }
 
+const yourBytes = (root, file) =>
+  isYours(root, file) ? readFile(path.join(root, file)).catch(() => null) : Promise.resolve(null);
+
 async function jsonAt(root, refs, file) {
-  const texts = await Promise.all(refs.map((ref) => git(root, 'show', `${ref}:${file}`)));
+  const own = await yourBytes(root, file);
+  const texts = own ? [String(own)] : await Promise.all(refs.map((ref) => git(root, 'show', `${ref}:${file}`)));
   return texts.map(parsed).find(Boolean) ?? null;
 }
 
@@ -208,7 +213,9 @@ export function contractFileRoute({ root }) {
       return;
     }
     const { refs } = await refsOf(root, parent);
-    const found = await Promise.all(refs.map((ref) => bytesAt(root, ref, `${folderOf(parent)}/${name}`)));
+    const file = `${folderOf(parent)}/${name}`;
+    const own = await yourBytes(root, file);
+    const found = own ? [own] : await Promise.all(refs.map((ref) => bytesAt(root, ref, file)));
     const bytes = found.find(Boolean);
     if (bytes) {
       send(res, name, bytes);

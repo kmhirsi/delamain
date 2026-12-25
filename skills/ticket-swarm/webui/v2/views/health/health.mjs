@@ -1,4 +1,6 @@
 import { renderDocs } from './docs.mjs';
+import { renderSetup } from './private-setup.mjs';
+import { privateHealth } from './private-health.mjs';
 import { agentButton as delamainButton } from '../../shell/agent-button.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
@@ -692,7 +694,8 @@ function banners(warnings) {
   return h('ul', { class: 'health-warnings' }, ...items);
 }
 
-function hero(health) {
+function hero(health, { choose, private: mine } = {}) {
+  const command = mine ? `${SETUP_COMMAND} --private` : SETUP_COMMAND;
   const { done, total } = tally(health.checks);
   const left = total - done;
   const blocking = health.checks.some((c) => c.blocking && c.status === 'fail');
@@ -723,15 +726,19 @@ function hero(health) {
     { class: 'prog', 'data-tone': tone },
     h('i', { style: `width:${Math.round((100 * done) / (total || 1))}%` }),
   );
-  const acts =
+  const choice = choose
+    ? h('a', { class: 'button primary big', href: '#health/private' }, 'Choose how to set up')
+    : null;
+  const all =
     many && health.setup
       ? h(
           'span',
           { class: 'acts' },
           agentButton('Set up this repo', 'setup', health.setup, { primary: true, big: true }),
-          button('Copy the command', 'copy-setup', { big: true, click: () => copy(SETUP_COMMAND) }),
+          button('Copy the command', 'copy-setup', { big: true, click: () => copy(command) }),
         )
       : null;
+  const acts = choice ? h('span', { class: 'acts' }, choice) : all;
   return h(
     'section',
     { class: 'hero' },
@@ -756,17 +763,18 @@ function waitWords(viewed) {
 
 const shownHealth = (model, viewed) => (viewed.checkedOut ? model?.health : state.branch.health);
 
-function pageOf(model, viewed) {
+function pageOf(model, viewed, mine) {
   const health = shownHealth(model, viewed);
   const warnings = model?.warnings ?? [];
   const reading = pendingNote(['stale'], model);
   if (!health) {
-    return [banners(warnings), h('p', { class: 'health-wait' }, waitWords(viewed)), reading, tidy(warnings)];
+    return [banners(warnings), ...mine, h('p', { class: 'health-wait' }, waitWords(viewed)), reading, tidy(warnings)];
   }
   const groups = health.checks.filter((c) => c.group !== 'harness' && c.group !== 'views');
   return [
     banners(warnings),
-    hero(health),
+    ...mine,
+    hero(health, model?.webui),
     harnesses(health, model),
     columns(groups),
     viewFiles(health.checks),
@@ -776,10 +784,12 @@ function pageOf(model, viewed) {
   ];
 }
 
-function seenOf(model, viewed) {
+function seenOf(model, viewed, mine) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
   return JSON.stringify([
     viewed,
+    mine,
+    model?.webui?.choose ?? false,
     shownHealth(model, viewed) ?? null,
     state.branch.error,
     model?.warnings ?? [],
@@ -788,6 +798,13 @@ function seenOf(model, viewed) {
     state.tab,
     sourcePending('stale', model),
   ]);
+}
+
+function subtitle(model, repo) {
+  const shared = model?.webui?.private?.sharedRepo;
+  return shared
+    ? `Private mode. Delamain has added nothing to ${shared}.`
+    : `What ${repo || 'this repo'} needs so that agents work well in it. Set up once.`;
 }
 
 function head(model) {
@@ -799,7 +816,7 @@ function head(model) {
     'header',
     { class: 'health-head' },
     h('h1', {}, 'Health'),
-    h('p', {}, `What ${repo || 'this repo'} needs so that agents work well in it. Set up once.`),
+    h('p', {}, subtitle(model, repo)),
     h('span', { class: 'acts' }, again),
   );
 }
@@ -809,6 +826,10 @@ export function render(el, model, nav) {
   const [page, ...rest] = typeof nav?.arg === 'string' ? nav.arg.split('/') : [];
   const viewed = viewedBranch(model?.webui?.head);
   state.viewed = viewed;
+  if (page === 'private') {
+    renderSetup(el, rest, model, nav);
+    return;
+  }
   if (page === 'docs') {
     petSees('health', healthDocsContext(rest));
     renderDocs(el, rest, viewed);
@@ -819,9 +840,13 @@ export function render(el, model, nav) {
     'health',
     healthContext({ health: shownHealth(model, viewed), branch: viewed.name, warnings: model?.warnings ?? [] }),
   );
-  const seen = seenOf(model, viewed);
+  const mine = privateHealth(model, nav);
+  const seen = seenOf(model, viewed, mine.stamp);
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
   }
-  el.replaceChildren(head(model), h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed)));
+  el.replaceChildren(
+    head(model),
+    h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed, mine.nodes)),
+  );
 }
