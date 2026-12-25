@@ -48,6 +48,7 @@ const SKIP = HAS_PLAYWRIGHT
       (error) => `no browser can start: ${error.message.split('\n')[0]}`,
     )
   : 'playwright-core not installed';
+const OPTIONS = { timeout: 240e3, skip: SKIP };
 
 after(async () => {
   await closeBrowser(await chrome?.catch(() => null));
@@ -101,7 +102,7 @@ async function until(find, what) {
 for (const keepHost of [true, false]) {
   test(
     `from the desk to the phone and off again, with the Host ${keepHost ? 'kept' : 'rewritten'}`,
-    { skip: SKIP, timeout: 240e3 },
+    OPTIONS,
     async (t) => {
       const pair = await pairOf(t, { tailscale: { keepHost } });
       assert.deepEqual(pair.standIn.entries(), []);
