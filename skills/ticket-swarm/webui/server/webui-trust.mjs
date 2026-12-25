@@ -1,4 +1,6 @@
 const bound = new WeakMap();
+const LOGIN = 'tailscale-user-login';
+const PROXY_HEADERS = [LOGIN, 'x-forwarded-for', 'x-forwarded-host'];
 
 export function makeTrust({ port, remote = () => null }) {
   const localHost = `127.0.0.1:${port}`;
@@ -20,3 +22,33 @@ export function bindTrust(req, trust) {
 }
 
 export const trustOf = (req) => bound.get(req) ?? makeTrust({ port: req.socket.localPort });
+
+export function isRemote(req) {
+  const { host, origin } = req.headers;
+  const local = makeTrust({ port: req.socket.localPort });
+  return (
+    !local.hasHost(host) ||
+    (origin !== undefined && !local.hasOrigin(origin)) ||
+    PROXY_HEADERS.some((name) => req.headers[name] !== undefined)
+  );
+}
+
+export function remoteRefusal(req) {
+  if (!isRemote(req)) {
+    return null;
+  }
+  const trust = trustOf(req);
+  const away = trust.remote();
+  if (!away) {
+    return 'Remote control is off.';
+  }
+  const login = req.headers[LOGIN];
+  if (!login || login.toLowerCase() !== away.login?.toLowerCase()) {
+    return 'Only the owner can open Delamain through Tailscale.';
+  }
+  const { host, origin } = req.headers;
+  if (!trust.hasHost(host) || (origin !== undefined && !trust.hasOrigin(origin))) {
+    return 'The request does not come from the address of Remote control.';
+  }
+  return null;
+}
