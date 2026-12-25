@@ -45,6 +45,10 @@ test('no-await-in-loop applies', () => {
   assert.equal(severity(effectiveConfig().rules['no-await-in-loop']), 'deny');
 });
 
+test('a name that nothing defines fails the lint, so a lost import cannot land', () => {
+  assert.equal(severity(effectiveConfig().rules['no-undef']), 'deny');
+});
+
 test('the vitest plugin is not enabled', () => {
   const config = readJson('.oxlintrc.json');
   const plugins = [config, ...(config.overrides ?? []), effectiveConfig()].flatMap((block) => block.plugins ?? []);

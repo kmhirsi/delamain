@@ -5,5 +5,19 @@
     "suspicious": "error",
     "perf": "error"
   },
+  "env": {
+    "builtin": true,
+    "browser": true,
+    "node": true
+  },
+  "rules": {
+    "no-undef": "error"
+  },
+  "overrides": [
+    {
+      "files": ["skills/ticket-swarm/fixtures/stacks/typescript/**/*.test.ts"],
+      "env": { "jest": true }
+    }
+  ],
   "ignorePatterns": ["docs/vendor/**"]
 }
