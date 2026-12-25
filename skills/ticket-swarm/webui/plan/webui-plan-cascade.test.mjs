@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { declineCascade, offerCascade, updateAsk } from './webui-plan-cascade.mjs';
-import { createSession, loadSession } from './webui-plan.mjs';
+import { declineCascade, offerCascade, renewOffer, settleOffer, updateAsk } from './webui-plan-cascade.mjs';
+import { answer, createSession, loadSession, patchSession } from './webui-plan.mjs';
+import { staleOf } from './webui-revisions.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
 
 const TOOL_NAME = 'mcp__swarm-plan__ask';
@@ -104,24 +105,87 @@ void test('runTurn finds a tool call that a chunk boundary splits', async (t) =>
   assert.deepEqual(seen, [1]);
 });
 
-void test('a finished plan offers the cascade and runs nothing until the owner answers', async (t) => {
-  const root = dir(t);
-  const home = dir(t);
-  const draft = { title: 'T', body: '## Spec', tickets: [] };
-  const spawn = () =>
+const DRAFT = { title: 'T', body: '## Spec', tickets: [] };
+const QUESTION = {
+  id: 'off-from-phone',
+  question: 'What happens when you turn it off from the phone?',
+  recommended: 'x',
+};
+
+function turns(...inputs) {
+  const queue = [...inputs];
+  return () =>
     child(async (one) => {
       one.stdout.write(init);
-      one.stdout.write(call({ questions: [], draft }));
+      one.stdout.write(call(queue.length > 1 ? queue.shift() : queue[0]));
       one.stdout.write(result);
       finish(one);
     });
+}
+
+const newImpact = (home, id, file) =>
+  patchSession({
+    home,
+    id,
+    patch: () => ({ impact: { files: [{ path: file, change: 'edit', tickets: [], ok: true }], decisions: [] } }),
+    revision: { by: 'planner', what: 'Impact estimated' },
+  });
+
+async function answeredPlan(t) {
+  const [root, home] = [dir(t), dir(t)];
+  const spawn = turns({ questions: [QUESTION] }, { questions: [], draft: DRAFT });
+  const { id } = await createSession({ home, root, idea: 'an idea', spawn });
+  const session = await answer({ home, id, answers: { 'off-from-phone': 'It stops' }, spawn });
+  return { ctx: { home, root, spawn }, home, id, session };
+}
+
+void test('the turn of the last answer writes the spec and the tickets: they match, and nothing is offered', async (t) => {
+  const { ctx, home, id, session } = await answeredPlan(t);
+
+  assert.ok(session.draft, 'the answer turn wrote the draft');
+  assert.equal(session.revisions.at(-1).what, 'Answered: What happens when you turn it off from the phone?');
+  assert.equal(offerCascade(ctx, { id, from: 'interview', what: QUESTION.question }), null);
+  assert.equal(loadSession({ home, id }).cascade ?? null, null);
+  assert.equal(staleOf(loadSession({ home, id })), null);
+});
+
+void test('an impact that changed after the draft is offered, and the offer goes when the change is taken back', async (t) => {
+  const { ctx, home, id } = await answeredPlan(t);
+  newImpact(home, id, 'src/a.mjs');
+  assert.equal(offerCascade(ctx, { id, from: 'lens', what: undefined }), true);
+  const { cascade } = loadSession({ home, id });
+  assert.deepEqual([cascade.kind, cascade.lenses, cascade.down], ['impact', false, true]);
+
+  settleOffer(ctx, { id });
+  assert.equal(loadSession({ home, id }).cascade.state, 'offered', 'the tickets are still older than the impact');
+  patchSession({ home, id, patch: () => ({ impact: null }) });
+  settleOffer(ctx, { id });
+  assert.equal(loadSession({ home, id }).cascade, null);
+});
+
+void test('a choice made while an offer waits is what the offer names; with no offer it starts none', async (t) => {
+  const { ctx, home, id } = await answeredPlan(t);
+  newImpact(home, id, 'src/a.mjs');
+  assert.equal(renewOffer(ctx, { id, from: 'choice', what: 'Tabs' }), null);
+  offerCascade(ctx, { id, from: 'lens', what: 'fewer files' });
+  assert.equal(loadSession({ home, id }).cascade.kind, 'ask');
+  renewOffer(ctx, { id, from: 'choice', what: 'Tabs' });
+  const { cascade } = loadSession({ home, id });
+  assert.deepEqual([cascade.kind, cascade.what], ['choice', 'Tabs']);
+});
+
+void test('a finished plan offers the cascade and runs nothing until the owner answers', async (t) => {
+  const root = dir(t);
+  const home = dir(t);
+  const spawn = turns({ questions: [], draft: DRAFT });
   const session = await createSession({ home, root, idea: 'an idea', spawn });
+  newImpact(home, session.id, 'src/a.mjs');
   let ran = 0;
   const countingSpawn = () => {
     ran += 1;
     return spawn();
   };
-  const offered = offerCascade({ home, root, spawn: countingSpawn }, { id: session.id, from: 'interview', what: 'x' });
+  const offered = offerCascade({ home, root, spawn: countingSpawn }, { id: session.id, from: 'lens', what: 'x' });
   assert.equal(offered, true);
   const after = loadSession({ home, id: session.id });
   assert.equal(after.cascade.state, 'offered');

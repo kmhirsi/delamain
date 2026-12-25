@@ -25,7 +25,7 @@ const SAMPLE = {
   'Bash(git reset --hard:*)': 'git reset --hard HEAD',
   'Bash(git clean:*)': 'git clean -fd',
   'Bash(gh issue delete:*)': 'gh issue delete 7',
-  'Bash(gh repo delete:*)': 'gh repo delete kodawari-gh/scratch',
+  'Bash(gh repo delete:*)': 'gh repo delete acme/scratch',
 };
 
 const ALLOWED = [

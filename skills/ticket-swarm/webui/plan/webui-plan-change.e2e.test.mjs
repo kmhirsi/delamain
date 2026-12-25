@@ -275,7 +275,7 @@ void test('each turn and edit is a revision with its cost; restore and undo copy
     read.revisions.map((r) => [r.n, r.by, r.what, r.parts, r.costUsd]),
     [
       [1, 'you', 'The idea, and the first read of the repo', ['interview'], 0.01],
-      [2, 'you', 'Answered storage, format', ['interview'], 0.01],
+      [2, 'you', 'Answered 2 questions: Where does the layout live? Which format?', ['interview'], 0.01],
       [3, 'planner', 'Change of the draft: merge 1 and 2', ['interview'], 0.26],
     ],
   );

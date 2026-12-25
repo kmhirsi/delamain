@@ -204,5 +204,8 @@ test('lensView: the planner estimating while the impact runs, and a button to as
   assert.equal(running.attrs.get('role'), 'status');
   const idle = lensView({}, {}, 'ui');
   assert.match(idle.textContent, /No impact yet/u);
+  assert.match(idle.textContent, /One planner turn, a long one/u);
+  const priced = lensView({ impactCost: { usd: 0.42, ms: 61e3 } }, {}, 'ui');
+  assert.match(priced.textContent, /about \$0\.42 and 1 min last time/u);
   assert.ok(all(idle).some((el) => el.attrs.get('data-item') === 'estimate-impact'));
 });

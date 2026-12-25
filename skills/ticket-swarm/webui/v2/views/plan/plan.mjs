@@ -29,6 +29,7 @@ const state = {
   loading: false,
   poll: 0,
   sending: false,
+  drawing: new Set(),
   starting: null,
   idea: '',
   reply: '',
@@ -202,10 +203,10 @@ async function question(text, rev) {
 
 async function designer(text, screen, from = null, branch = false) {
   const { key } = state;
-  if (state.sending) {
-    return;
+  if (state.sending || state.drawing.has(screen)) {
+    return false;
   }
-  state.sending = true;
+  state.drawing.add(screen);
   state.designerText = '';
   state.screen = screen;
   state.shown = { ...state.shown, [screen]: undefined };
@@ -215,7 +216,7 @@ async function designer(text, screen, from = null, branch = false) {
   const take = from && !branch ? takeOf(screen, from) : null;
   const where = from ? Object.assign({ from }, take ? { take } : {}) : {};
   const ok = await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where });
-  state.sending = false;
+  state.drawing.delete(screen);
   state.at = 0;
   redraw();
   return ok;
@@ -715,6 +716,16 @@ function scrollTo(sub) {
   }, 50);
 }
 
+function showPage() {
+  setTimeout(() => {
+    const page = document.querySelector('#view .pf-seat .pc-page');
+    const top = page?.getBoundingClientRect().top ?? 0;
+    if (page && (top < 0 || page.closest('.ui')?.getBoundingClientRect().top > top)) {
+      page.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }, 120);
+}
+
 async function loadCompare() {
   const { key, histRev: rev } = state;
   const at = state.data?.rev ?? 0;
@@ -818,7 +829,7 @@ function frameActions(data) {
     },
     histFilter: (histPart) => mine({ histPart }),
     historyClose: () => mine({ history: false }),
-    rowTo: (sub, screen, name = null) =>
+    rowTo: (sub, screen, name = null) => {
       mine({
         sub,
         screen: screen ?? state.screen,
@@ -827,7 +838,9 @@ function frameActions(data) {
         uiMenu: false,
         compare: null,
         opened: null,
-      }),
+      });
+      showPage();
+    },
     focus: (screen) => mine({ screen, uiMenu: false, compare: null, opened: null }),
     showV: (screen, v) => mine({ shown: { ...state.shown, [screen]: v }, compare: null, opened: null }),
     compareTo: (screen, a) => mine({ compare: a ? { screen, a } : null, opened: null }),
