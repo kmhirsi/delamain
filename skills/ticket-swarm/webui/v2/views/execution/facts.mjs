@@ -84,6 +84,11 @@ function needWord({ needs, kinds, feature }) {
   return `${plural(needs.length, 'ticket')} ${needs.length === 1 ? 'needs' : 'need'} you`;
 }
 
+const PUBLISHED = {
+  published: { tone: 'purple', word: 'Pull request open' },
+  merged: { tone: 'green', word: 'Merged' },
+};
+
 const LANDED = {
   ready: { tone: 'purple', word: 'Ready for you' },
   held: { tone: 'red', word: 'The landing stopped' },
@@ -111,6 +116,9 @@ function stateOf(context, now = Date.now()) {
       ? { tone: 'red', word: 'The catch-up failed' }
       : { tone: 'blue', word: 'Catching up', time: step, live: true };
   }
+  if (context.publish) {
+    return PUBLISHED[context.publish.state] ?? { tone: 'purple', word: 'Ready to publish' };
+  }
   if (LANDED[phase]) {
     return LANDED[phase];
   }
@@ -129,7 +137,7 @@ function stateOf(context, now = Date.now()) {
   return { tone: 'grey', word: feature.done > 0 || run ? 'Not running' : 'Not started' };
 }
 
-function dueOf({ feature, info, needs, asks, phase, dropped, kinds }) {
+function dueOf({ feature, info, needs, asks, phase, dropped, kinds, publish }) {
   if (info.kind === 'died') {
     return { act: 'restart', word: 'Restart' };
   }
@@ -140,6 +148,9 @@ function dueOf({ feature, info, needs, asks, phase, dropped, kinds }) {
   }
   if (asks) {
     return { act: 'answer', word: 'Answer', id: asks };
+  }
+  if (publish) {
+    return PUBLISHED[publish.state] ? null : { act: 'landing', word: 'Publish' };
   }
   if (phase === 'ready') {
     return { act: 'review', word: 'Review' };
@@ -183,6 +194,7 @@ export function contextOf(feature, model, now = Date.now()) {
     phase,
     landing: phase ? landingOf(feature, now) : null,
     lands: feature.n !== 0,
+    publish: ended ? (feature.publish ?? null) : null,
     dropped: !phase && Boolean(model.inbox?.some((i) => i.kind === 'land' && i.key === `p${feature.n}`)),
     run: model.runs?.find((r) => r.key === `p${feature.n}`) ?? null,
     asks: model.inbox?.find((i) => i.kind === 'question' && !i.ticket && i.key === `p${feature.n}`)?.id ?? null,

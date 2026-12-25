@@ -201,3 +201,14 @@ test('the rail says how many tickets run, and is quiet when none does', () => {
   assert.equal(rail.querySelectorAll('.ex-badge').length, 1);
   assert.equal(rail.querySelector('.ex-badge').hidden, true);
 });
+
+test('in private mode a finished feature waits for your publish, not for a landing', () => {
+  const mine = { state: null, url: null, sharedRepo: 'acme/payments' };
+  const ready = of(feature([done(1)], { publish: mine }));
+  const open = of(feature([done(1)], { publish: { ...mine, state: 'published', url: 'https://example/pr/7' } }));
+
+  assert.deepEqual(outline(ready), { group: ready.group, tone: 'purple', word: 'Ready to publish', due: 'landing' });
+  assert.equal(ready.due.word, 'Publish');
+  assert.deepEqual([open.state.word, open.due], ['Pull request open', null]);
+  assert.equal(of(feature([ticket(1)], { lane: 'planned', publish: mine })).due.act, 'start');
+});

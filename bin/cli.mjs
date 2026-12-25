@@ -66,7 +66,8 @@ Setup options:
   --root <dir>                 Target repo root (default: current directory)
   --link                       Use symlinks/junctions instead of copying skills/agents
   --project <number>           Link an existing GitHub Project board number
-  --skip-board                 Skip GitHub Project board creation/linking`);
+  --skip-board                 Skip GitHub Project board creation/linking
+  --private                    You alone use Delamain in a shared repo (--repo, --fork, --dry-run, --json)`);
 }
 
 const GROUPS = {

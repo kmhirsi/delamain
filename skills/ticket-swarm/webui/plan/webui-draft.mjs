@@ -1,4 +1,4 @@
-import { loadConfig } from '../../../update-gh-board/board.mjs';
+import { repoFlag } from '../../../update-gh-board/board.mjs';
 import { swarmExec } from '../server/webui-control.mjs';
 import { bodyField, modelField, titleField, unitField } from './webui-plan-fields.mjs';
 import { contractLine, mockupText } from './webui-mockup-create.mjs';
@@ -75,11 +75,7 @@ function checkDraft(draft) {
 }
 
 export function repoArgs(root) {
-  try {
-    return ['--repo', loadConfig(root).repo];
-  } catch {
-    return [];
-  }
+  return repoFlag(root);
 }
 
 function made({ parent, created }) {

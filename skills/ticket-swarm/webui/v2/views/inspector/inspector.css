@@ -532,7 +532,8 @@
 .cb-ties-of,
 .cb-draft-gone,
 .dz-side ul,
-.dz-more ul {
+.dz-more ul,
+.pv-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -980,7 +981,8 @@
   margin-left: auto;
 }
 
-.uic-panes {
+.uic-panes,
+.pv-two {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);

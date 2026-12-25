@@ -188,8 +188,41 @@ const PLAN = [
   'Record the demo of each story, and the screens that changed',
 ];
 
+const PRIVATE_PLAN = [
+  'Catch up with main',
+  'Show you what your colleagues will see',
+  'Open the pull request once you approve',
+];
+
+function publishParts({ feature }) {
+  const { publish, done, total } = feature;
+  const open = publish.state === 'published' || publish.state === 'merged';
+  const finished = total > 0 && done === total;
+  const say = `Nothing reaches ${publish.sharedRepo} until you approve it`;
+  const review = h(
+    'a',
+    { class: 'button primary', href: `#inbox?item=${encodeURIComponent(`p${feature.n}|publish`)}` },
+    'Review what your colleagues will see',
+  );
+  const request = () => [
+    h('p', { class: 'muted' }, publish.state === 'merged' ? 'Published and merged.' : 'The pull request is open.'),
+    publish.url ? h('footer', { class: 'ex-box-foot' }, outLink('pr', 'Pull request', publish.url)) : null,
+  ];
+  const plan = () => [
+    h('ul', { class: 'ex-list' }, ...PRIVATE_PLAN.map((words) => lineEl(stateMark('todo'), words))),
+    finished ? h('div', { class: 'ex-acts' }, review) : null,
+  ];
+  return [
+    { id: 'head', seen: say, draw: () => [boxHead(feature, { title: 'Publish', say })] },
+    { id: 'publish', seen: [publish, finished], draw: () => (open ? request() : plan()).filter(Boolean) },
+  ];
+}
+
 export function landingParts(context, tools) {
   const { feature, phase, info } = context;
+  if (feature.publish) {
+    return publishParts(context);
+  }
   const { landing, pr } = feature;
   const { catchUp } = info;
   const gate = catchUp?.gate;

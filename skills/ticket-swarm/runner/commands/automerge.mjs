@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { configPath, done, getIssue } from '../../../update-gh-board/board.mjs';
+import { codeRepo, configPath, done, getIssue, readMark } from '../../../update-gh-board/board.mjs';
 import { createRequest } from '../pause/decisions.mjs';
 import { applyAnswer, onProof, settle } from '../demo/demo-gaps.mjs';
 import { demoDir, demoRunning } from '../demo/demo.mjs';
@@ -156,11 +156,22 @@ function ghJson(d, args) {
 }
 
 function findPr(d, cfg, head) {
-  const list = ghJson(d, ['pr', 'list', '--repo', cfg.repo, '--head', head, '--state', 'open', '--json', PR_FIELDS]);
+  const list = ghJson(d, [
+    'pr',
+    'list',
+    '--repo',
+    codeRepo(cfg),
+    '--head',
+    head,
+    '--state',
+    'open',
+    '--json',
+    PR_FIELDS,
+  ]);
   return list?.[0] ?? null;
 }
 
-const viewPr = (d, cfg, n) => ghJson(d, ['pr', 'view', String(n), '--repo', cfg.repo, '--json', PR_FIELDS]);
+const viewPr = (d, cfg, n) => ghJson(d, ['pr', 'view', String(n), '--repo', codeRepo(cfg), '--json', PR_FIELDS]);
 
 function blockerLanded(d, root, blocker, main) {
   const ref = `refs/remotes/origin/parent/${blocker.number}`;
@@ -227,7 +238,14 @@ function landsElsewhere(root, parent) {
   );
 }
 
+function refusePrivate(root) {
+  if (readMark(root)) {
+    throw new Error('Private mode never pushes a parent branch or merges: use swarm.mjs publish, and approve it.');
+  }
+}
+
 export async function autoMerge(cfg, parent, deps = {}, options = {}) {
+  refusePrivate(cfg.root);
   const { ciTimeoutMin = 60, ciGraceMin = 5, demoTimeoutMin = 150, on = false, answer = null } = options;
   const d = { ...AUTO_MERGE_DEPS, ...deps };
   const root = cfg.root;
@@ -371,7 +389,16 @@ async function finish(d, { cfg, parent, head, main, pr, hold, land }, sha) {
     writeLanding(root, parent, { step: 'ready', state: 'done', reason: null, head: sha, ciLoops: [] });
     return { result: 'ready', reason: `the review of #${parent} is complete at ${sha.slice(0, 8)}: ${pr.url}` };
   }
-  const merged = d.gh(['pr', 'merge', String(pr.number), '--repo', cfg.repo, '--merge', '--match-head-commit', sha]);
+  const merged = d.gh([
+    'pr',
+    'merge',
+    String(pr.number),
+    '--repo',
+    codeRepo(cfg),
+    '--merge',
+    '--match-head-commit',
+    sha,
+  ]);
   if (merged.code !== 0) {
     return hold(`gh pr merge failed: ${(merged.err || merged.out).slice(0, 300)}`, { pr });
   }
@@ -395,6 +422,7 @@ export async function automergeCommand(cfg, a) {
   if (!parent) {
     throw new Error('automerge needs a parent issue number');
   }
+  refusePrivate(cfg.root);
   if (a.includes('--detach')) {
     const argv = ['automerge', ...a.filter((word) => word !== '--detach')];
     const pid = launch(cfg.root, argv, path.join(cfg.root, '.claude', 'swarm', `p${parent}.landing.out`));

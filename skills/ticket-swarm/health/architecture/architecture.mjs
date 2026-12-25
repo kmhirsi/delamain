@@ -21,6 +21,7 @@ import { goneOf, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
 import { mainBranch } from '../registry/shared.mjs';
 import { readStories } from './stories-reader.mjs';
+import { docsStamp, yourDocs } from '../../private/files.mjs';
 
 export const MAP_DOC = 'docs/MAP.md';
 export const STORIES_DOC = 'docs/STORIES.md';
@@ -121,7 +122,21 @@ const BINARY_PROBE = 8000;
 export async function checkoutFiles(root, exec) {
   const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '.', ':(exclude).claude/swarm'];
   const listed = await git(exec, root, args);
-  return [...new Set(listed.split(NUL).filter(Boolean))].toSorted();
+  return [...new Set([...listed.split(NUL).filter(Boolean), ...yourDocs(root)])].toSorted();
+}
+
+async function withYourDocs(root, tree) {
+  await Promise.all(
+    yourDocs(root).map(async (file) => {
+      const text = await readFile(path.join(root, file), 'utf8');
+      if (!tree.tracked.includes(file)) {
+        tree.tracked.push(file);
+      }
+      tree.texts.set(file, text);
+      tree.lines.set(file, text.split('\n').length - (text.endsWith('\n') ? 1 : 0));
+    }),
+  );
+  return tree;
 }
 
 async function diskTreeOf(root, exec, listed = null) {
@@ -320,7 +335,9 @@ export async function architectureOf(
     };
     return { sha: null, ...empty, note: 'No commit to read: the repo has no main branch.' };
   }
-  const tree = checkout ? await diskTreeOf(root, exec, checkout.files) : await treeOf(root, sha, exec);
+  const tree = checkout
+    ? await diskTreeOf(root, exec, checkout.files)
+    : await withYourDocs(root, await treeOf(root, sha, exec));
   const { tracked, lines } = tree;
   const [mapText, storiesText, glossaryText, acceptedText] = await Promise.all(
     [MAP_DOC, STORIES_DOC, GLOSSARY_DOC, ACCEPTED_DOC].map((file) =>
@@ -474,11 +491,12 @@ export function writeArchitecture(root, snapshot) {
 export async function recordArchitecture({ root, exec, sha: given, checkout = null }) {
   const sha = checkout?.stamp ?? given ?? (await mainSha(root, exec));
   const kept = readArchitecture(root);
-  if (sha && kept?.sha === sha && kept.reader === READER) {
+  const docs = docsStamp(root);
+  if (sha && kept?.sha === sha && kept.reader === READER && kept.docs === docs) {
     return kept;
   }
   const read = checkout ? { exec, checkout } : { exec, sha: sha ?? undefined };
-  const snapshot = { ...(await architectureOf(root, read)), reader: READER };
+  const snapshot = { ...(await architectureOf(root, read)), reader: READER, ...(docs && { docs }) };
   if (snapshot.sha) {
     writeArchitecture(root, snapshot);
   }
