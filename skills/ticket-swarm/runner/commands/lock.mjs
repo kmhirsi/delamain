@@ -134,7 +134,8 @@ export async function acquire(dir, name, options = {}) {
   const { pollMs = 2000, quiet = false, onWait = () => {} } = options;
   const queue = `${dir}.q`;
   mkdirSync(queue, { recursive: true });
-  const me = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${seq++}`;
+  const me = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${String(seq++).padStart(9, '0')}`;
+  const leaveQueue = () => rmSync(path.join(queue, me), { force: true });
   writeFileSync(path.join(queue, me), run ?? '');
   const mine = () => ({ pid: process.pid, t: Date.now(), ...(run && { run }), ...owner });
   const tryTake = () => {
@@ -148,6 +149,7 @@ export async function acquire(dir, name, options = {}) {
     for await (const waited of loopWhile()) {
       const slot = tryTake();
       if (slot !== null) {
+        leaveQueue();
         return slot;
       }
       onWait();
@@ -157,7 +159,7 @@ export async function acquire(dir, name, options = {}) {
       await sleep(pollMs);
     }
   } finally {
-    rmSync(path.join(queue, me), { force: true });
+    leaveQueue();
   }
 }
 

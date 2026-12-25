@@ -520,3 +520,17 @@ test('the seats hold the agents of all the runs together, and a higher number le
   writeTestSlots(main, { agents: 1 });
   (await seat(main, 'p1'))();
 });
+
+test('two agents that start at the same moment both get a seat with no wait', async (t) => {
+  const root = tmp();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync('git', ['init', '--quiet'], { cwd: root, windowsHide: true });
+  const waits = [];
+  const seat = () => agentSeat(root, { run: 'p1', keepMs: 60e3, pollMs: 20, onWait: () => waits.push('waits') });
+  const leaves = await Promise.all(Array.from({ length: 12 }, seat));
+  for (const leave of leaves) {
+    leave();
+  }
+
+  assert.deepEqual(waits, []);
+});
