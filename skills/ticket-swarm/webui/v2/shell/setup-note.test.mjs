@@ -67,3 +67,16 @@ void test('a broken or missing store still shows the note', () => {
   assert.equal(setupNote(model(2), 'map', broken)?.left, 2);
   assert.equal(setupNote(model(2), 'map', null)?.left, 2);
 });
+
+void test('a shared repo with no mode yet leads to the choice, until Later', () => {
+  const kept = storage();
+  const shared = { health: { left: 3, setup: PROMPT }, webui: { root: 'C:/repos/shared', choose: true } };
+  assert.deepEqual(setupNote(shared, 'map', kept), { root: 'C:/repos/shared', choose: true });
+  assert.equal(setupNote(shared, 'health', kept), null);
+  const strip = document.createElement('div');
+  drawSetupNote(strip, shared, 'map', { storage: kept });
+  assert.equal(strip.querySelector('a').getAttribute('href'), '#health/private');
+  assert.equal([...strip.querySelectorAll('button')].length, 1);
+  strip.querySelector('button').fire('click');
+  assert.equal(setupNote(shared, 'map', kept), null);
+});

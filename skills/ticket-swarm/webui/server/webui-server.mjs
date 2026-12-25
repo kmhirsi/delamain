@@ -5,7 +5,7 @@ import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
 import { fileCache, ignoreOwnFiles } from '../../runner/interface-files.mjs';
 import { guardEnv } from '../../private/guards.mjs';
-import { privateBrief } from './webui-private.mjs';
+import { chooseSetup, privateBrief } from './webui-private.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
@@ -133,6 +133,7 @@ function message({ root, cache, orch, files, clock }, key) {
     originError,
     read,
     private: privateBrief(root),
+    choose: chooseSetup(root),
   };
   return { ...model, quality: qualityRecords(root), webui };
 }
@@ -366,7 +367,7 @@ function watchSwarm(root, changed) {
   return () => watcher.close();
 }
 
-async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journeysOwn }) {
+async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journeysOwn, privateRun }) {
   const source = await dataSource(root);
   let hub = null;
   const turnEnded = () => {
@@ -422,6 +423,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
       quit,
       journeysGit,
       journeysOwn,
+      privateRun,
     }),
   };
 }

@@ -4,6 +4,7 @@ import { h } from './dom.mjs';
 export const SETUP_LATER_KEY = 'webui.setup-later';
 export const SETUP_ASKS = 'The agent asks you before it writes a file or installs anything.';
 
+const CHOOSE = 'choose';
 const pageStorage = () => globalThis.localStorage ?? null;
 
 function laterOf(storage) {
@@ -23,6 +24,10 @@ export function setupLater(root, left, storage = pageStorage()) {
 }
 
 export function setupNote(model, view, storage = pageStorage()) {
+  if (model?.webui?.choose) {
+    const root = model.webui.root ?? '';
+    return view === 'health' || laterOf(storage)[root] === CHOOSE ? null : { root, choose: true };
+  }
   const health = model?.health;
   const left = health?.left ?? 0;
   if (view === 'health' || left === 0 || !health?.setup) {
@@ -36,6 +41,30 @@ export function setupNote(model, view, storage = pageStorage()) {
   return { root, left, prompt: health.setup };
 }
 
+function laterButton(root, left, storage, changed) {
+  const later = h('button', { type: 'button', class: 'btn ghost' }, 'Later');
+  later.addEventListener('click', () => {
+    setupLater(root, left, storage);
+    changed();
+  });
+  return later;
+}
+
+const choiceNote = (root, storage, changed) => [
+  h(
+    'div',
+    { class: 'setup-note-text' },
+    h('b', {}, 'Choose how Delamain lives in this repo'),
+    h('p', {}, 'Others push to it. Set it up just for you, or for the team. Nothing is created until you choose.'),
+  ),
+  h(
+    'div',
+    { class: 'setup-note-acts' },
+    h('a', { class: 'button primary', href: '#health/private' }, 'Choose'),
+    laterButton(root, CHOOSE, storage, changed),
+  ),
+];
+
 export function drawSetupNote(strip, model, view, { draft, storage = pageStorage(), changed = () => {} } = {}) {
   const note = setupNote(model, view, storage);
   strip.hidden = !note;
@@ -43,12 +72,12 @@ export function drawSetupNote(strip, model, view, { draft, storage = pageStorage
     strip.replaceChildren();
     return;
   }
+  if (note.choose) {
+    strip.replaceChildren(...choiceNote(note.root, storage, changed));
+    return;
+  }
   const things = note.left === 1 ? 'thing' : 'things';
-  const later = h('button', { type: 'button', class: 'btn ghost' }, 'Later');
-  later.addEventListener('click', () => {
-    setupLater(note.root, note.left, storage);
-    changed();
-  });
+  const later = laterButton(note.root, note.left, storage, changed);
   strip.replaceChildren(
     h(
       'div',

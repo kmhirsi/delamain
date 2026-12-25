@@ -1,4 +1,5 @@
 import { renderDocs } from './docs.mjs';
+import { renderSetup } from './private-setup.mjs';
 import { agentButton as delamainButton } from '../../shell/agent-button.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
@@ -692,7 +693,7 @@ function banners(warnings) {
   return h('ul', { class: 'health-warnings' }, ...items);
 }
 
-function hero(health) {
+function hero(health, choose) {
   const { done, total } = tally(health.checks);
   const left = total - done;
   const blocking = health.checks.some((c) => c.blocking && c.status === 'fail');
@@ -723,7 +724,10 @@ function hero(health) {
     { class: 'prog', 'data-tone': tone },
     h('i', { style: `width:${Math.round((100 * done) / (total || 1))}%` }),
   );
-  const acts =
+  const choice = choose
+    ? h('a', { class: 'button primary big', href: '#health/private' }, 'Choose how to set up')
+    : null;
+  const all =
     many && health.setup
       ? h(
           'span',
@@ -732,6 +736,7 @@ function hero(health) {
           button('Copy the command', 'copy-setup', { big: true, click: () => copy(SETUP_COMMAND) }),
         )
       : null;
+  const acts = choice ? h('span', { class: 'acts' }, choice) : all;
   return h(
     'section',
     { class: 'hero' },
@@ -766,7 +771,7 @@ function pageOf(model, viewed) {
   const groups = health.checks.filter((c) => c.group !== 'harness' && c.group !== 'views');
   return [
     banners(warnings),
-    hero(health),
+    hero(health, model?.webui?.choose),
     harnesses(health, model),
     columns(groups),
     viewFiles(health.checks),
@@ -780,6 +785,7 @@ function seenOf(model, viewed) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
   return JSON.stringify([
     viewed,
+    model?.webui?.choose ?? false,
     shownHealth(model, viewed) ?? null,
     state.branch.error,
     model?.warnings ?? [],
@@ -809,6 +815,10 @@ export function render(el, model, nav) {
   const [page, ...rest] = typeof nav?.arg === 'string' ? nav.arg.split('/') : [];
   const viewed = viewedBranch(model?.webui?.head);
   state.viewed = viewed;
+  if (page === 'private') {
+    renderSetup(el, rest, model, nav);
+    return;
+  }
   if (page === 'docs') {
     petSees('health', healthDocsContext(rest));
     renderDocs(el, rest, viewed);
