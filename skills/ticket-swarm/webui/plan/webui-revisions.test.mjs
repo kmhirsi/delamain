@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { signOff, unsigned } from './webui-impact.mjs';
 import { compareRevisions, loadSession, patchSession, restore } from './webui-plan.mjs';
-import { isSigned, revise, revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
+import { answeredWords, isSigned, revise, revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'revisions-'));
 
@@ -186,4 +186,15 @@ test('staleOf names the parts that changed since the spec and tickets were draft
   assert.deepEqual(stale.parts, ['code']);
   assert.equal(stale.count, stale.lines.length);
   assert.match(stale.lines[0], /^Architecture: /u);
+});
+
+test('an answer is named by its question, on one line', () => {
+  const decisions = [
+    { id: 'off', question: 'What happens when you\nturn it off from the phone?' },
+    { id: 'life', question: `How long does the tunnel live ${'and why '.repeat(30)}?` },
+  ];
+  assert.equal(answeredWords(decisions, ['off']), 'Answered: What happens when you turn it off from the phone?');
+  const both = answeredWords(decisions, ['off', 'life']);
+  assert.match(both, /^Answered 2 questions: What happens when you turn it off from the phone\? How long/u);
+  assert.ok(both.length < 150 && both.endsWith('…'), both);
 });

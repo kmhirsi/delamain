@@ -1,6 +1,6 @@
 import { BUILTIN_PROFILES, unitOf } from '../../runner/interface-files.mjs';
 
-function sectionOf(body, name) {
+export function sectionOf(body, name) {
   const lines = String(body ?? '').split(/\r?\n/u);
   const title = `## ${name}`.toLowerCase();
   const start = lines.findIndex((l) => l.trim().toLowerCase() === title);

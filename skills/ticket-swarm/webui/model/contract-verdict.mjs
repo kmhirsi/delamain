@@ -1,4 +1,4 @@
-import { contractItems } from '../v2/views/contract/contract-items.mjs';
+import { contractItems, itemKey } from '../v2/views/contract/contract-items.mjs';
 import { mapTickets } from '../plan/webui-map-tickets.mjs';
 import { componentOf, isTest, lookupOf } from './contract-lookup.mjs';
 
@@ -459,7 +459,6 @@ const VERDICTS = {
 };
 
 function rowsOf(impact, screens) {
-  const { code, story, ui } = contractItems(impact, { screens });
   const raw = {
     file: impact.files,
     face: impact.interfaces,
@@ -471,11 +470,11 @@ function rowsOf(impact, screens) {
     screen: screens,
     component: impact.components,
   };
-  const at = {};
-  return [...code, ...story, ...ui].map(({ key, kind }) => {
-    at[kind] = (at[kind] ?? -1) + 1;
-    return { key, kind, one: raw[kind][at[kind]] };
-  });
+  return Object.entries(raw).flatMap(([kind, all]) =>
+    list(all)
+      .filter(given)
+      .map((one) => ({ key: itemKey(kind, one), kind, one })),
+  );
 }
 
 const worst = (a, b) => (a && RANK.indexOf(a.state) >= RANK.indexOf(b.state) ? a : b);
@@ -506,9 +505,10 @@ export function verdictOf({
     items[key] = worst(items[key], VERDICTS[kind](one, context));
   }
   const extra = extrasOf(impact, { facts, parent });
-  const count = (state) => rows.filter(({ key }) => items[key].state === state).length;
+  const judged = Object.values(items);
+  const count = (state) => judged.filter((one) => one.state === state).length;
   const counts = {
-    agreed: rows.length,
+    agreed: judged.length,
     ...Object.fromEntries(['respected', 'waiting', 'missing', 'off'].map((state) => [state, count(state)])),
     extra: extra.length,
     unknown: count('unknown'),

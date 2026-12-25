@@ -2461,9 +2461,7 @@ button.pu-pick[aria-expanded='true'] {
   color: var(--muted);
   font-size: var(--text-small);
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .pf-ripple-steps {
@@ -2501,11 +2499,10 @@ button.pu-pick[aria-expanded='true'] {
   font-size: var(--text-small);
 }
 
-.pf-ripple > button {
-  padding-block: 0;
-}
-
-.pf-ripple > button:first-of-type {
+.pf-ripple-acts {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
   margin-left: auto;
 }
 
