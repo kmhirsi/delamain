@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
 import { depsDir, depsHash, linkedDeps, backupOf } from '../../runner/interface-files.mjs';
-import { DEFAULT_PROVIDER, getProvider, listProviders, providerEnv } from '../../providers/index.mjs';
+import { DEFAULT_PROVIDER, getProvider, listProviders, modelsInUse, providerEnv } from '../../providers/index.mjs';
 import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '../../agent-streams/usage/usage.mjs';
 import { configOf, delamain, result } from '../registry/shared.mjs';
 
@@ -187,7 +187,8 @@ export function planUsage(root, { exec, provider: id }) {
   if (!info) {
     return result('skip', 'no usage data');
   }
-  const over = overLimit(info, configOf(root)?.swarm?.autoPause?.atPercent ?? 95);
+  const cfg = configOf(root);
+  const over = overLimit(info, cfg?.swarm?.autoPause?.atPercent ?? 95, Date.now(), modelsInUse(cfg, provider));
   return { ...result(over ? 'warn' : 'pass', usageLine(info)), windows: usageWindows(info) };
 }
 

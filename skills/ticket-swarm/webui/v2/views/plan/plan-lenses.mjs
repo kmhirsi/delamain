@@ -391,6 +391,16 @@ export const decisionCard = (session, actions, d) =>
     ),
   );
 
+export function impactPrice({ impactCost }) {
+  const usd = Number(impactCost?.usd) || 0;
+  const minutes = Math.round((Number(impactCost?.ms) || 0) / 60e3);
+  const parts = [
+    usd > 0 ? `$${usd < 1 ? usd.toFixed(2) : Math.round(usd)}` : null,
+    minutes > 0 ? `${minutes} min` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? `about ${parts.join(' and ')} last time` : 'a long one: it reads each file it names';
+}
+
 export function lensView(session, actions, lens) {
   if (session.impactRunning || actions.impacting) {
     return h(
@@ -416,5 +426,6 @@ export function lensView(session, actions, lens) {
       kind: 'primary',
       off: Boolean(actions.sending),
     }),
+    h('small', { 'data-item': 'impact-price' }, `One planner turn, ${impactPrice(session)}.`),
   );
 }

@@ -422,7 +422,7 @@ export function snapshot(root, now, opts = {}) {
     roster: rosterModel(root, found, now, { read, cfg }),
     planUsage: planUsageModel(readLines(path.join(dir, 'usage.jsonl')), health?.usage ?? [], {
       now,
-      autoPause: cfg.swarm?.autoPause ?? false,
+      cfg,
     }),
     runs: found.map((r) => summary(r, providers.of(r.providerId))),
     run: selected

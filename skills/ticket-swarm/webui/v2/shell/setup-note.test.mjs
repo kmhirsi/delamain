@@ -14,47 +14,82 @@ function storage() {
 }
 
 const PROMPT = 'Finish the Delamain setup of this repo.';
-const model = (left, root = 'C:/repos/rustdesk') => ({
-  health: { done: 21 - left, total: 21, left, blocking: 0, setup: left > 0 ? PROMPT : null },
+const ROOT = 'C:/repos/rustdesk';
+const row = (id, more = {}) => ({ id, status: 'warn', ...more });
+const model = (ids, { root = ROOT, blocking = 0 } = {}) => ({
+  health: {
+    total: 21,
+    left: ids.length,
+    blocking,
+    checks: [...ids.map((id) => row(id)), row('fine', { status: 'ok' }), row('extra', { extra: true })],
+    setup: ids.length > 0 ? PROMPT : null,
+  },
   webui: { root },
 });
+const press = (strip, text) =>
+  [...strip.querySelectorAll('button')].find((one) => one.textContent.includes(text)).fire('click');
 
-void test('the note shows on every view but Health, and only while rows are left', () => {
+void test('with nothing blocked the note is one quiet line, and never on a plan or a feature', () => {
   const kept = storage();
-  assert.deepEqual(setupNote(model(3), 'map', kept), { root: 'C:/repos/rustdesk', left: 3, prompt: PROMPT });
-  assert.equal(setupNote(model(3), 'health', kept), null);
-  assert.equal(setupNote(model(0), 'map', kept), null);
+  assert.deepEqual(setupNote(model(['a', 'b']), 'map', kept), {
+    root: ROOT,
+    left: 2,
+    blocking: 0,
+    checks: ['a', 'b'],
+    prompt: PROMPT,
+  });
+  for (const view of ['health', 'plan', 'feature']) {
+    assert.equal(setupNote(model(['a', 'b']), view, kept), null, view);
+  }
+  assert.equal(setupNote(model([]), 'map', kept), null);
   assert.equal(setupNote({ webui: {} }, 'map', kept), null);
+  const strip = document.createElement('div');
+  drawSetupNote(strip, model(['a', 'b']), 'map', { storage: kept });
+  assert.equal(strip.dataset.kind, 'strip');
+  assert.match(strip.textContent, /2 things left to set up\s*Nothing is blocked/u);
+  assert.equal(strip.querySelector('p'), null);
+});
+
+void test('a blocking check is a loud banner on every view but Health, with no Later', () => {
+  const kept = storage();
+  const blocked = model(['a', 'b'], { blocking: 1 });
+  kept.setItem(SETUP_LATER_KEY, JSON.stringify({ [ROOT]: ['a', 'b'] }));
+  for (const view of ['map', 'plan', 'feature']) {
+    const strip = document.createElement('div');
+    drawSetupNote(strip, blocked, view, { storage: kept });
+    assert.deepEqual([strip.hidden, strip.dataset.kind, strip.dataset.tone], [false, 'loud', 'red'], view);
+    assert.match(strip.textContent, /1 of them blocks Start/u);
+    assert.ok(strip.textContent.includes(SETUP_ASKS));
+    assert.doesNotMatch(strip.textContent, /Later/u);
+  }
+  assert.equal(setupNote(blocked, 'health', kept), null);
 });
 
 void test('the button drafts the setup prompt in a new chat, and says the agent asks first', () => {
   const strip = document.createElement('div');
   const drafts = [];
-  drawSetupNote(strip, model(1), 'execution', { draft: (text) => drafts.push(text), storage: storage() });
+  drawSetupNote(strip, model(['a']), 'execution', { draft: (text) => drafts.push(text), storage: storage() });
   assert.equal(strip.hidden, false);
   assert.match(strip.textContent, /1 thing left to set up/u);
-  assert.ok(strip.textContent.includes(SETUP_ASKS));
-  const button = [...strip.querySelectorAll('button')].find((one) =>
-    one.textContent.includes('Let Delamain set it up'),
-  );
-  assert.ok(button.querySelector('img.dm'), 'the button carries the Delamain mark');
-  button.fire('click');
+  assert.equal(strip.querySelector('span').getAttribute('title'), SETUP_ASKS);
+  assert.ok(strip.querySelector('button').querySelector('img.dm'), 'the button carries the Delamain mark');
+  press(strip, 'Let Delamain set it up');
   assert.deepEqual(drafts, [PROMPT]);
 });
 
-void test('Later hides the note for that repo until the count grows', () => {
+void test('Later hides the note for that repo until a check fails that did not fail then', () => {
   const kept = storage();
   const strip = document.createElement('div');
   let redrawn = 0;
-  drawSetupNote(strip, model(3), 'map', { storage: kept, changed: () => redrawn++ });
-  [...strip.querySelectorAll('button')].find((one) => one.textContent === 'Later').fire('click');
+  drawSetupNote(strip, model(['a', 'b']), 'map', { storage: kept, changed: () => redrawn++ });
+  press(strip, 'Later');
   assert.equal(redrawn, 1);
-  assert.deepEqual(JSON.parse(kept.kept.get(SETUP_LATER_KEY)), { 'C:/repos/rustdesk': 3 });
-  drawSetupNote(strip, model(3), 'map', { storage: kept });
+  assert.deepEqual(JSON.parse(kept.kept.get(SETUP_LATER_KEY)), { [ROOT]: ['a', 'b'] });
+  drawSetupNote(strip, model(['a', 'b']), 'map', { storage: kept });
   assert.equal(strip.hidden, true);
-  assert.equal(setupNote(model(2), 'map', kept), null);
-  assert.equal(setupNote(model(3, 'C:/repos/other'), 'map', kept)?.left, 3);
-  assert.equal(setupNote(model(4), 'map', kept)?.left, 4);
+  assert.equal(setupNote(model(['b']), 'map', kept), null);
+  assert.equal(setupNote(model(['a', 'b'], { root: 'C:/repos/other' }), 'map', kept)?.left, 2);
+  assert.equal(setupNote(model(['a', 'c']), 'map', kept)?.left, 2, 'as many rows, but one is new');
 });
 
 void test('a broken or missing store still shows the note', () => {
@@ -64,8 +99,8 @@ void test('a broken or missing store still shows the note', () => {
       throw new Error('full');
     },
   };
-  assert.equal(setupNote(model(2), 'map', broken)?.left, 2);
-  assert.equal(setupNote(model(2), 'map', null)?.left, 2);
+  assert.equal(setupNote(model(['a', 'b']), 'map', broken)?.left, 2);
+  assert.equal(setupNote(model(['a', 'b']), 'map', null)?.left, 2);
 });
 
 void test('a shared repo with no mode yet leads to the choice, until Later', () => {

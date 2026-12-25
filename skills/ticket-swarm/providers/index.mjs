@@ -1,6 +1,7 @@
 import { antigravityProvider } from './antigravity.mjs';
 import { claudeProvider } from './claude.mjs';
 import { DEFAULT_PROVIDER } from './overrides.mjs';
+import { TIERS } from '../../update-gh-board/tiers.mjs';
 
 export { DEFAULT_PROVIDER };
 export { providerOverride } from './overrides.mjs';
@@ -46,6 +47,11 @@ export function getProvider(cfg, id) {
     throw new Error(`Unknown swarm provider "${name}". Registered providers: ${listProviders().join(', ')}.`);
   }
   return provider;
+}
+
+export function modelsInUse(cfg, provider) {
+  const named = [...TIERS, ...Object.values(cfg?.swarm?.roleModels ?? {}), cfg?.swarm?.orchestrator?.model];
+  return [...new Set(named.filter(Boolean).map((model) => provider.mapModel?.(model, cfg) ?? model))];
 }
 
 export function providerEnv(provider, env) {

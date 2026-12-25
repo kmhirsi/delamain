@@ -6,6 +6,8 @@ export const SETUP_LATER_KEY = 'webui.setup-later';
 export const SETUP_ASKS = 'The agent asks you before it writes a file or installs anything.';
 
 const CHOOSE = 'choose';
+const QUIET_VIEWS = new Set(['plan', 'feature']);
+
 const pageStorage = () => globalThis.localStorage ?? null;
 
 function laterOf(storage) {
@@ -16,9 +18,14 @@ function laterOf(storage) {
   }
 }
 
-export function setupLater(root, left, storage = pageStorage()) {
+const failing = ({ checks }) =>
+  (Array.isArray(checks) ? checks : [])
+    .filter((c) => !c.optional && !c.extra && ['warn', 'fail'].includes(c.status))
+    .map(({ id, provider }) => [id, provider].filter(Boolean).join(':'));
+
+export function setupLater(root, checks, storage = pageStorage()) {
   try {
-    storage?.setItem(SETUP_LATER_KEY, JSON.stringify({ ...laterOf(storage), [root ?? '']: left }));
+    storage?.setItem(SETUP_LATER_KEY, JSON.stringify({ ...laterOf(storage), [root ?? '']: checks }));
   } catch {
     return;
   }
@@ -35,12 +42,21 @@ export function setupNote(model, view, storage = pageStorage()) {
     return null;
   }
   const root = model?.webui?.root ?? '';
-  const put = laterOf(storage)[root];
-  if (typeof put === 'number' && left <= put) {
-    return null;
-  }
   const shared = model?.webui?.private?.sharedRepo;
-  return { root, left, prompt: health.setup, ...(shared && { shared }) };
+  const note = {
+    root,
+    left,
+    blocking: health.blocking ?? 0,
+    checks: failing(health),
+    prompt: health.setup,
+    ...(shared && { shared }),
+  };
+  if (note.blocking > 0) {
+    return note;
+  }
+  const put = laterOf(storage)[root];
+  const known = Array.isArray(put) && note.checks.every((id) => put.includes(id));
+  return known || QUIET_VIEWS.has(view) ? null : note;
 }
 
 const offer = (shared) =>
@@ -48,10 +64,10 @@ const offer = (shared) =>
     ? `Delamain can write your private files. Nothing is added to ${shared}.`
     : `Delamain can write the missing files, install the tools and run the gates. ${SETUP_ASKS}`;
 
-function laterButton(root, left, storage, changed) {
+function laterButton(root, put, storage, changed) {
   const later = h('button', { type: 'button', class: 'btn ghost' }, 'Later');
   later.addEventListener('click', () => {
-    setupLater(root, left, storage);
+    setupLater(root, put, storage);
     changed();
   });
   return later;
@@ -72,18 +88,23 @@ export function drawSetupNote(strip, model, view, { draft, storage = pageStorage
     strip.replaceChildren();
     return;
   }
+  const loud = note.choose || note.blocking > 0;
+  strip.dataset.tone = note.blocking > 0 ? 'red' : 'amber';
+  strip.dataset.kind = loud ? 'loud' : 'strip';
   if (note.choose) {
     strip.replaceChildren(...choiceNote(note.root, storage, changed));
     return;
   }
-  const things = note.left === 1 ? 'thing' : 'things';
-  const later = laterButton(note.root, note.left, storage, changed);
+  const title = `${note.left} ${note.left === 1 ? 'thing' : 'things'} left to set up`;
+  const agent = agentButton('Let Delamain set it up', note.prompt, draft, { primary: loud });
+  if (loud) {
+    const stops = `${note.blocking} of them ${note.blocking === 1 ? 'blocks' : 'block'} Start.`;
+    strip.replaceChildren(...noteParts(title, `${stops} ${offer(note.shared)}`, agent));
+    return;
+  }
+  const quiet = note.shared ? `Nothing is blocked. Nothing is added to ${note.shared}.` : 'Nothing is blocked.';
   strip.replaceChildren(
-    ...noteParts(
-      `${note.left} ${things} left to set up`,
-      offer(note.shared),
-      agentButton('Let Delamain set it up', note.prompt, draft, { primary: true }),
-      later,
-    ),
+    h('div', { class: 'setup-note-text' }, h('b', {}, title), h('span', { title: SETUP_ASKS }, quiet)),
+    h('div', { class: 'setup-note-acts' }, agent, laterButton(note.root, note.checks, storage, changed)),
   );
 }

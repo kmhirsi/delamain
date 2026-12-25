@@ -13,7 +13,7 @@ import { startServer } from '../webui/server/webui-server.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, 'webui');
 const BOARD = path.join(import.meta.dirname, '..', '..', '..', 'docs', 'agents', 'board.json');
-const REPO = 'kodawari-gh/pipeline-city';
+const REPO = 'kmhirsi/delamain';
 export const FIRST_NUMBER = 501;
 const DB = 900_000;
 
