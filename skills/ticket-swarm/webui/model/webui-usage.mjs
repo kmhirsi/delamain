@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { readLines } from '../../runner/interface-files.mjs';
-import { DEFAULT_PROVIDER } from '../../providers/index.mjs';
+import { windowCounts, windowModel } from '../../agent-streams/usage/usage.mjs';
+import { DEFAULT_PROVIDER, getProvider, listProviders, modelsInUse } from '../../providers/index.mjs';
 import { configOf } from '../../health/index.mjs';
 import { roster, roundsOf, ticketsOf } from './webui-roster.mjs';
 
@@ -130,7 +131,10 @@ function windowsOf(id, usage, list) {
     : [{ name: limit.rateLimitType ?? 'five_hour', used: limit.utilization, resetsAt: limit.resetsAt ?? null }];
 }
 
-export function planUsageModel(records, checks, { now, autoPause }) {
+const usedModels = (cfg, id) => (listProviders().includes(id) ? modelsInUse(cfg, getProvider(cfg, id)) : null);
+
+export function planUsageModel(records, checks, { now, cfg = {} }) {
+  const autoPause = cfg.swarm?.autoPause;
   const end = now.getTime();
   const all = dated(records);
   const ids = new Set([...all.map(providerOf), ...checks.filter((c) => c.windows?.length).map((c) => c.provider)]);
@@ -140,6 +144,7 @@ export function planUsageModel(records, checks, { now, autoPause }) {
     .toSorted()
     .map((provider) => {
       const own = all.filter((r) => providerOf(r) === provider);
+      const models = usedModels(cfg, provider);
       const windows = windowsOf(provider, checks, own).map((w) => {
         const reset = w.resetsAt ? Date.parse(w.resetsAt) : Number.NaN;
         const start = Number.isNaN(reset) ? end - windowLength(w.name) : reset - windowLength(w.name);
@@ -149,6 +154,8 @@ export function planUsageModel(records, checks, { now, autoPause }) {
           used: w.used,
           resetsAt: w.resetsAt,
           pauseAt,
+          model: windowModel(w.name),
+          counts: windowCounts(w.name, models),
           spendUsd: totals(since(own, start, end)).costUsd,
         };
       });

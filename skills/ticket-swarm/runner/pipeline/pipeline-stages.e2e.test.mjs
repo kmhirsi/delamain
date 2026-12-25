@@ -71,7 +71,7 @@ void test('a second review stage runs only after the first passes', OPTIONS, asy
 });
 
 void test(
-  'with from-failed, a FAIL in the second review stage skips gates and the first review',
+  'with from-failed, the failed stage runs first, and the gates and the first review check the final code',
   OPTIONS,
   async (t) => {
     const dir = mkdtempSync(path.join(tmpdir(), 'swarm-gate-count-'));
@@ -90,11 +90,12 @@ void test(
     const run = await runSwarm(t, { pipeline: p, verdicts });
     assert.equal(run.tracker.is.state, 'CLOSED', run.log);
     assert.equal(of(run, 'ui').length, 2, `the failed stage runs again: ${run.log}`);
-    assert.equal(of(run, 'reviewer').length, 1, `the first review is skipped in the next round: ${run.log}`);
-    assert.equal(readFileSync(count, 'utf8').length, 1, `the gates are skipped in the next round: ${run.log}`);
+    const [, again] = of(run, 'reviewer');
+    assert.ok(again, `the first review reads the reworked code before it lands: ${run.log}`);
+    assert.ok(again.startedAt > of(run, 'ui')[1].endedAt, 'the stage that failed runs first');
+    assert.equal(readFileSync(count, 'utf8').length, 2, `the gates run on the reworked code: ${run.log}`);
     assert.equal(of(run, 'coder').length, 2, run.log);
     assert.equal(of(run, 'tester').length, 1, 'who: [coder] does not send the tester back');
-    const round = run.state.history?.[1];
-    assert.deepEqual(round?.skipped, ['gates', 'review'], `the round history records the skipped stages: ${run.log}`);
+    assert.equal(run.state.history?.[1]?.skipped, undefined, `no stage is skipped: ${run.log}`);
   },
 );

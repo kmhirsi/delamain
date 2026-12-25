@@ -1,11 +1,21 @@
+import { accessSync, constants, statSync } from 'node:fs';
 import path from 'node:path';
-import { run } from '../../update-gh-board/board.mjs';
 
-export function onPath(name, { platform = process.platform, lookup = run } = {}) {
-  let out = '';
+function runnable(file) {
   try {
-    out = lookup(platform === 'win32' ? 'where' : 'which', [name]);
-  } catch {}
-  const lines = out.split(/\r?\n/u).filter(Boolean);
-  return platform === 'win32' ? lines.filter((line) => path.extname(line).toLowerCase() === '.exe') : lines.slice(0, 1);
+    accessSync(file, constants.X_OK);
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
+}
+
+export function onPath(name, { platform = process.platform, env = process.env } = {}) {
+  const win = platform === 'win32';
+  const dirs = String(env.PATH ?? env.Path ?? '')
+    .split(path.delimiter)
+    .map((dir) => dir.replaceAll('"', ''))
+    .filter(Boolean);
+  const hits = dirs.map((dir) => path.join(dir, win ? `${name}.exe` : name)).filter(runnable);
+  return win ? hits : hits.slice(0, 1);
 }

@@ -55,9 +55,9 @@ void test('checksFrom with recheck all runs every check stage', () => {
   assert.deepEqual(ids(checksFrom(STAGES, 'ui-review', 'all')), ['gates', 'review', 'ui-review']);
 });
 
-void test('checksFrom with from-failed starts at the stage that failed', () => {
-  assert.deepEqual(ids(checksFrom(STAGES, 'ui-review', 'from-failed')), ['ui-review']);
-  assert.deepEqual(ids(checksFrom(STAGES, 'review', 'from-failed')), ['review', 'ui-review']);
+void test('checksFrom with from-failed starts at the stage that failed, and leaves none out', () => {
+  assert.deepEqual(ids(checksFrom(STAGES, 'ui-review', 'from-failed')), ['ui-review', 'gates', 'review']);
+  assert.deepEqual(ids(checksFrom(STAGES, 'review', 'from-failed')), ['review', 'ui-review', 'gates']);
   assert.deepEqual(ids(checksFrom(STAGES, 'gates', 'from-failed')), ['gates', 'review', 'ui-review']);
 });
 

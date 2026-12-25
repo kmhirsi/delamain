@@ -43,6 +43,7 @@ test('the stage of a part is one host that stays, with the estimate over it unti
 
   assert.deepEqual(asked, ['']);
   assert.match(before.textContent, /this is the code as it is/u);
+  assert.match(before.textContent, /marks the changes, a long one/u);
   assert.equal(host(after), host(seatStage(session(), fx, 'code')));
   assert.equal(after.querySelector('.pf-strip'), null);
 });
@@ -55,4 +56,9 @@ test('from the first second the plan opens on Questions and says that the planne
   assert.equal(frame.dataset.part, 'interview');
   assert.match(frame.textContent, /reads the code, then asks its first questions/u);
   assert.match(planDock(begun, {}).el.textContent, /[Tt]hinking|[Ww]orking|[Ww]riting/u);
+});
+
+test('the strip says what the last impact turn of the repo cost', () => {
+  const strip = seatStage(session({ impact: null, impactCost: { usd: 10.11, ms: 536e3 } }), {}, 'code');
+  assert.match(strip.textContent, /about \$10 and 9 min last time/u);
 });

@@ -38,12 +38,14 @@ export const gitText = (cwd, args, opts) => gitRaw(cwd, args, opts).toString('ut
 const listed = (cwd, args) => gitRaw(cwd, args).toString('utf8').split('\0').filter(Boolean);
 
 export function upstreamOf(root) {
-  for (const ref of DEFAULT_REFS) {
-    try {
-      return gitText(root, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]);
-    } catch {}
+  let found;
+  try {
+    found = gitText(root, ['for-each-ref', '--format=%(refname) %(objectname)', ...DEFAULT_REFS]);
+  } catch {
+    return null;
   }
-  return null;
+  const commits = new Map(found.split('\n').map((line) => line.split(' ')));
+  return commits.get(DEFAULT_REFS.find((ref) => commits.has(ref))) ?? null;
 }
 
 export const isDocPath = (file) => DOC_FILES.includes(file) || DOC_DIRS.some((dir) => file.startsWith(dir));

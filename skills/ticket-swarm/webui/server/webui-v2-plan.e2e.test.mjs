@@ -775,7 +775,7 @@ void test('"Write it myself" opens the edit form at the Test seam section', OPTI
   assert.deepEqual(errors, []);
 });
 
-const REPO = 'kodawari-gh/pipeline-city';
+const REPO = 'kmhirsi/delamain';
 const FIRST_NUMBER = 501;
 const DB = 900_000;
 
@@ -1105,6 +1105,12 @@ void test('the unit picked on a draft ticket is saved, and Default takes it away
   const view = await open(t, { units: true });
   const { middle, select, errors } = view;
   const unitOfTicket = async () => (await readPlan(view)).draft.tickets[1].unit || '';
+  const saves = [];
+  view.page.on('response', (response) => {
+    if (response.url().endsWith('/plan/edit')) {
+      saves.push(`${response.request().postData()} -> ${response.status()}`);
+    }
+  });
   await select(2);
   await pickUnit(middle, 'zeta-unit');
   await eventually(async () => (await unitOfTicket()) === 'zeta-unit', 'the draft has the unit');
@@ -1116,7 +1122,50 @@ void test('the unit picked on a draft ticket is saved, and Default takes it away
     return chosen.trim().startsWith('zeta-unit');
   }, 'the select shows the saved unit');
   await pickUnit(middle, 'Default');
-  await eventually(async () => (await unitOfTicket()) === '', 'the draft has no unit');
+  await eventually(async () => (await unitOfTicket()) === '', 'the draft has no unit').catch(async (error) => {
+    const server = await unitOfTicket();
+    const screen = await unitPicker(middle)
+      .first()
+      .evaluate((el) => `${el.options[el.selectedIndex].textContent}${el.disabled ? ', disabled' : ''}`);
+    const said = await textOf(middle);
+    error.message += `\nserver unit: "${server}"\nscreen: ${screen}\nsaves sent: ${saves.join(' | ')}\npage: ${said}`;
+    throw error;
+  });
+  assert.deepEqual(errors, []);
+});
+
+void test('a reply that was read before a save does not undo the save on the screen', OPTIONS, async (t) => {
+  const view = await open(t, { units: true });
+  const { page, middle, select, errors } = view;
+  const shown = () =>
+    unitPicker(middle)
+      .first()
+      .evaluate((el) => (el.disabled ? '' : el.options[el.selectedIndex].textContent.trim()));
+  await select(2);
+  const late = Promise.withResolvers();
+  let held = false;
+  await page.route('**/plan?*', async (route) => {
+    if (held) {
+      await route.continue();
+      return;
+    }
+    held = true;
+    const response = await route.fetch();
+    await late.promise;
+    await route.fulfill({ response });
+  });
+  await eventually(async () => {
+    await page.evaluate(() => dispatchEvent(new HashChangeEvent('hashchange')));
+    await sleep(200);
+    return held;
+  }, 'a read of the plan is in flight');
+  await pickUnit(middle, 'zeta-unit');
+  await eventually(async () => (await shown()).startsWith('zeta-unit'), 'the select shows the saved unit');
+  const answered = page.waitForResponse((response) => /\/plan\?/u.test(response.url()));
+  late.resolve();
+  await (await answered).finished();
+  await sleep(500);
+  assert.match(await shown(), /^zeta-unit/u, 'the old reply did not undo the save');
   assert.deepEqual(errors, []);
 });
 

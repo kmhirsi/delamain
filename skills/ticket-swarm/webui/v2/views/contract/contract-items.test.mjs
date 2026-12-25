@@ -79,3 +79,34 @@ test('a component that is only used does not read as a change', () => {
   assert.equal(signOf('modify')[2], 'Changed');
   assert.equal(signOf('remove')[2], 'Removed');
 });
+
+const place = (change, note, on) => ({ id: 'remote', change, note, on });
+
+test('a thing agreed for two targets is one item: notes joined, both targets, the stronger change', () => {
+  const { story, code, ui } = contractItems({
+    places: [place('modify', 'A switch.', ['pc-web']), place('new', 'A page.', ['mobile-web'])],
+    ways: [
+      { from: 'home', to: 'remote', change: 'new', label: 'opens it', on: ['pc-web'] },
+      { from: 'home', to: 'remote', change: 'extend', label: 'from the menu' },
+    ],
+    files: [
+      { path: 'src/a.mjs', change: 'edit', note: 'One.', tickets: ['t1'] },
+      { path: 'src/a.mjs', change: 'extend', note: 'Two.', tickets: ['t2'] },
+    ],
+    components: [
+      { name: 'Switch', change: 'extend' },
+      { name: 'Switch', change: 'reused' },
+    ],
+  });
+  assert.deepEqual(
+    story.map(({ key, change, on }) => [key, change, on]),
+    [
+      ['place:remote', 'new', ['pc-web', 'mobile-web']],
+      ['way:home>remote', 'new', []],
+    ],
+  );
+  assert.equal(story[0].note, 'A switch. A page.');
+  assert.equal(story[1].say, 'Opens it. From the menu');
+  assert.deepEqual([code.length, code[0].change, code[0].tickets], [1, 'extend', ['t1', 't2']]);
+  assert.deepEqual([ui.length, ui[0].change], [1, 'extend']);
+});

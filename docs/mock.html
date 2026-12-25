@@ -3936,7 +3936,7 @@
         },
         {
           n: 301,
-          title: 'Save format v3',
+          title: 'Run file format v3',
           kind: 'bad',
           need: 1,
           chip: ['red', `${icon('stop')}runner died 14m ago`],
@@ -3944,7 +3944,7 @@
             { n: 302, title: 'Versioned header', st: 'done', planned: 'haiku', rounds: 'p', cost: 0.22, deps: [] },
             {
               n: 303,
-              title: 'Migrate old saves',
+              title: 'Migrate old runs',
               st: 'progress',
               flag: 'fail',
               planned: 'sonnet',
@@ -4019,7 +4019,7 @@
 
       const LOOSE = {
         n: 276,
-        title: 'Tests: heavy sim tests time out under load',
+        title: 'Tests: heavy runner tests time out under load',
         st: 'review',
         planned: 'sonnet',
         rounds: 'fc',
@@ -4031,8 +4031,8 @@
 
       const SHIPPED = [
         [277, 'Swarm Web UI: watch a swarm run in the browser', '7 tickets · 16 rounds · $21.40 · merged 6 d ago'],
-        [72, 'In-game menus: restyle to the new look', '9 tickets · 31 rounds · $38.15 · merged 3 wk ago'],
-        [50, 'Audio: buses, cues and UI sounds', '8 tickets · 19 rounds · $17.90 · merged 5 wk ago'],
+        [72, 'Menus: restyle to the new look', '9 tickets · 31 rounds · $38.15 · merged 3 wk ago'],
+        [50, 'Notices: toasts, tray and sounds', '8 tickets · 19 rounds · $17.90 · merged 5 wk ago'],
       ];
 
       // ---------- graph layout: columns by dependency depth ----------
@@ -5400,7 +5400,7 @@
             ['ok', 'docs/MAP.md', 'covers 14 of 14 feature folders'],
             ['ok', 'GLOSSARY.md', '212 terms · updated 3 d ago'],
             ['ok', 'ADRs', '2 records in docs/adr'],
-            ['warn', 'Doc size budget', 'docs/render/interact.md is 31 KB (budget 20 KB)', 'Split'],
+            ['warn', 'Doc size budget', 'docs/canvas/interact.md is 31 KB (budget 20 KB)', 'Split'],
           ],
         ],
         [
@@ -5424,7 +5424,7 @@
           'Tracker and board',
           [
             ['ok', 'gh login', 'scopes: repo, project'],
-            ['ok', 'Project board', 'kodawari-gh #4 · 5 statuses · Planned model, Rounds, Cost'],
+            ['ok', 'Project board', 'Delamain #5 · 5 statuses · Planned model, Rounds, Cost'],
             ['ok', 'Triage labels', '5 of 5 exist'],
             ['fail', 'Planned model on every open ticket', '#331 and #334 have none · blocks Start', 'Set models'],
           ],
@@ -5493,29 +5493,29 @@
 
       // A file: name, lines, grade, line coverage (null: none), commits in the last 90 days.
       const CB = {
-        'src/render': [
+        'src/canvas': [
           ['interact.mjs', 612, 'F', 0.41, 31],
           ['scene.mjs', 438, 'D', 0.58, 24],
-          ['tiles.mjs', 304, 'C', 0.71, 12],
+          ['nodes.mjs', 304, 'C', 0.71, 12],
           ['camera.mjs', 221, 'B', 0.83, 9],
-          ['shaders.mjs', 188, 'A', 0.64, 3],
+          ['orbs.mjs', 188, 'A', 0.64, 3],
           ['labels.mjs', 142, 'B', 0.88, 5],
           ['picking.mjs', 96, 'A', 0.92, 4],
           ['index.mjs', 18, 'A', null, 2],
         ],
-        'src/sim': [
-          ['traffic.mjs', 540, 'D', 0.66, 19],
-          ['economy.mjs', 388, 'C', 0.74, 14],
+        'src/runner': [
+          ['rounds.mjs', 540, 'D', 0.66, 19],
+          ['budget.mjs', 388, 'C', 0.74, 14],
           ['agents.mjs', 312, 'C', 0.69, 11],
-          ['zoning.mjs', 260, 'B', 0.81, 8],
-          ['power.mjs', 176, 'A', 0.9, 3],
+          ['gates.mjs', 260, 'B', 0.81, 8],
+          ['retry.mjs', 176, 'A', 0.9, 3],
           ['clock.mjs', 74, 'A', 0.97, 2],
         ],
-        'src/ui': [
+        'src/page': [
           ['panel.mjs', 402, 'C', 0.52, 17],
           ['dialogs.mjs', 248, 'C', 0.44, 9],
           ['toolbar.mjs', 166, 'B', 0.61, 7],
-          ['hud.mjs', 131, 'A', 0.7, 6],
+          ['status.mjs', 131, 'A', 0.7, 6],
           ['keys.mjs', 88, 'A', 0.85, 2],
           ['theme.mjs', 52, 'A', null, 1],
         ],
@@ -5527,19 +5527,19 @@
           ['ids.mjs', 34, 'A', 1, 1],
           ['result.mjs', 22, 'A', 1, 0],
         ],
-        'src/data': [
+        'src/runs': [
           ['migrate.mjs', 356, 'D', 0.39, 8],
           ['save.mjs', 274, 'C', 0.63, 10],
           ['schema.mjs', 198, 'A', 0.88, 6],
-          ['assets.mjs', 143, 'B', 0.72, 3],
+          ['shots.mjs', 143, 'B', 0.72, 3],
         ],
-        'src/net': [
+        'src/live': [
           ['sync.mjs', 318, 'C', 0.57, 12],
           ['client.mjs', 164, 'B', 0.68, 5],
           ['codec.mjs', 92, 'A', 0.94, 1],
         ],
         tools: [
-          ['bake-tiles.mjs', 210, 'B', null, 2],
+          ['bake-icons.mjs', 210, 'B', null, 2],
           ['profile.mjs', 96, 'A', null, 1],
           ['seed.mjs', 58, 'A', null, 0],
         ],
@@ -5554,36 +5554,36 @@
       const CB_HOT = Math.max(...CB_FILES.map((f) => f.hot));
       // Imports between folders: from, to, count, kind (cyc: in a cycle, brk: breaks a rule).
       const CB_EDGES = [
-        ['src/ui', 'src/render', 14],
-        ['src/ui', 'src/sim', 6],
-        ['src/ui', 'src/core', 11],
-        ['src/ui', 'src/net', 3],
-        ['src/render', 'src/sim', 9, 'cyc'],
-        ['src/sim', 'src/render', 2, 'cyc'],
-        ['src/render', 'src/core', 17],
-        ['src/sim', 'src/core', 21],
-        ['src/sim', 'src/data', 5],
-        ['src/data', 'src/core', 8],
-        ['src/net', 'src/core', 6],
-        ['src/net', 'src/data', 4],
-        ['tools', 'src/render', 2],
-        ['tools', 'src/data', 3],
-        ['src/core', 'src/ui', 1, 'brk'],
+        ['src/page', 'src/canvas', 14],
+        ['src/page', 'src/runner', 6],
+        ['src/page', 'src/core', 11],
+        ['src/page', 'src/live', 3],
+        ['src/canvas', 'src/runner', 9, 'cyc'],
+        ['src/runner', 'src/canvas', 2, 'cyc'],
+        ['src/canvas', 'src/core', 17],
+        ['src/runner', 'src/core', 21],
+        ['src/runner', 'src/runs', 5],
+        ['src/runs', 'src/core', 8],
+        ['src/live', 'src/core', 6],
+        ['src/live', 'src/runs', 4],
+        ['tools', 'src/canvas', 2],
+        ['tools', 'src/runs', 3],
+        ['src/core', 'src/page', 1, 'brk'],
       ];
       // A module: file, exports, parameters of the exports, fan-in, fan-out, unused exports.
       const CB_DEPTH = [
-        ['src/render/index.mjs', 9, 0, 6, 8, 0],
+        ['src/canvas/index.mjs', 9, 0, 6, 8, 0],
         ['src/core/result.mjs', 6, 8, 19, 0, 1],
-        ['src/ui/theme.mjs', 14, 2, 5, 0, 6],
-        ['src/render/labels.mjs', 11, 21, 3, 4, 2],
-        ['src/ui/dialogs.mjs', 12, 26, 4, 6, 3],
-        ['src/net/client.mjs', 7, 12, 2, 3, 0],
-        ['src/render/interact.mjs', 9, 24, 4, 9, 1],
+        ['src/page/theme.mjs', 14, 2, 5, 0, 6],
+        ['src/canvas/labels.mjs', 11, 21, 3, 4, 2],
+        ['src/page/dialogs.mjs', 12, 26, 4, 6, 3],
+        ['src/live/client.mjs', 7, 12, 2, 3, 0],
+        ['src/canvas/interact.mjs', 9, 24, 4, 9, 1],
         ['src/core/geometry.mjs', 6, 11, 14, 0, 0],
         ['src/core/store.mjs', 5, 6, 23, 1, 0],
-        ['src/sim/economy.mjs', 4, 7, 5, 3, 0],
-        ['src/data/save.mjs', 2, 3, 7, 4, 0],
-        ['src/sim/traffic.mjs', 3, 4, 6, 5, 0],
+        ['src/runner/budget.mjs', 4, 7, 5, 3, 0],
+        ['src/runs/save.mjs', 2, 3, 7, 4, 0],
+        ['src/runner/rounds.mjs', 3, 4, 6, 5, 0],
       ].map(([file, exports, params, fanIn, fanOut, unused]) => {
         const f = CB_FILES.find((x) => x.file === file);
         const iface = exports + params;
@@ -5593,17 +5593,17 @@
       });
       // Files that change together: a, b, shared commits, whether one imports the other.
       const CB_PAIRS = [
-        ['src/render/interact.mjs', 'src/ui/panel.mjs', 14, false],
-        ['src/sim/traffic.mjs', 'src/render/scene.mjs', 11, false],
-        ['src/data/save.mjs', 'src/data/migrate.mjs', 7, true],
-        ['src/net/sync.mjs', 'src/data/save.mjs', 6, true],
-        ['src/sim/economy.mjs', 'src/ui/hud.mjs', 5, false],
+        ['src/canvas/interact.mjs', 'src/page/panel.mjs', 14, false],
+        ['src/runner/rounds.mjs', 'src/canvas/scene.mjs', 11, false],
+        ['src/runs/save.mjs', 'src/runs/migrate.mjs', 7, true],
+        ['src/live/sync.mjs', 'src/runs/save.mjs', 6, true],
+        ['src/runner/budget.mjs', 'src/page/status.mjs', 5, false],
       ].map(([a, b, shared, imports]) => {
         const least = Math.min(...[a, b].map((x) => CB_FILES.find((f) => f.file === x).churn));
         return { a, b, shared, imports, share: shared / least };
       });
       const CB_ISSUES = {
-        'src/render/interact.mjs': [
+        'src/canvas/interact.mjs': [
           'file-lines, line 1: 612 (threshold 250)',
           'method-complexity, line 88: 41 (threshold 15)',
           'method-lines, line 88: 96 (threshold 25)',
@@ -5617,7 +5617,7 @@
           strength: ['green', 'Strong'],
           files: 'index.mjs, scene.mjs, camera.mjs, picking.mjs',
           problem:
-            '<span class="mono">index.mjs</span> is a pass-through: 9 names from 3 files. Its 6 callers in <span class="mono">src/ui</span> must know which of them go together, and the tests go around it.',
+            '<span class="mono">index.mjs</span> is a pass-through: 9 names from 3 files. Its 6 callers in <span class="mono">src/page</span> must know which of them go together, and the tests go around it.',
           solution:
             'One <span class="mono">createScene</span> with the camera and picking behind it. The entry file goes away.',
           benefits:
@@ -5628,7 +5628,7 @@
         {
           title: 'One seam for pointer input',
           strength: ['blue', 'Worth exploring'],
-          files: 'interact.mjs, src/ui/panel.mjs',
+          files: 'interact.mjs, src/page/panel.mjs',
           problem:
             'The two files changed together in 14 of 17 commits and neither imports the other: both read the same pointer state from the store.',
           solution: 'A pointer module that both use. It hides the store keys and the hit test.',
@@ -5637,12 +5637,12 @@
           after: '1 module · 2 names',
         },
         {
-          title: 'Labels as a part of tiles',
+          title: 'Labels as a part of nodes',
           strength: ['grey', 'Speculative'],
-          files: 'labels.mjs, tiles.mjs',
+          files: 'labels.mjs, nodes.mjs',
           problem:
             '<span class="mono">labels.mjs</span> is shallow: 32 interface items for 142 lines, 2 exports unused.',
-          solution: 'Tiles place their own labels; the module keeps one function.',
+          solution: 'Nodes place their own labels; the module keeps one function.',
           benefits: 'A smaller interface. It contradicts nothing in the ADRs, but only 3 callers gain.',
           before: [2, '2 modules · 32 items'],
           after: '1 module · 6 items',
@@ -5670,135 +5670,135 @@
 
       // ----- the architecture map: the repo, a part, an area, a file -----
       // A part of the system: its name in plain words and what it is for (in the real view: from docs/MAP.md).
-      // Where the player meets a part, and the glossary terms of a part or an area (in the real view: MAP.md and GLOSSARY.md).
-      const SURFACE = { 'src/ui': 'The game window', tools: 'The command line' };
+      // Where the owner meets a part, and the glossary terms of a part or an area (in the real view: MAP.md and GLOSSARY.md).
+      const SURFACE = { 'src/page': 'The page in the browser', tools: 'The command line' };
       const TERMS = {
-        'src/render': [
-          ['Scene', 'The city as it is drawn in one frame.'],
-          ['Pick', 'The tile or building under the pointer.'],
+        'src/canvas': [
+          ['Scene', 'The feature as it is drawn in one frame.'],
+          ['Pick', 'The ticket or edge under the pointer.'],
         ],
-        'src/sim': [['Tick', 'One step of the simulation: 1 minute of city time.']],
-        'src/ui': [['Panel', 'The side sheet that shows the selected thing.']],
+        'src/runner': [['Tick', 'One step of the runner: it looks at each ticket once.']],
+        'src/page': [['Panel', 'The side sheet that shows the selected thing.']],
         Interaction: [
-          ['Pick', 'The tile or building under the pointer.'],
+          ['Pick', 'The ticket or edge under the pointer.'],
           ['Drag', 'A pointer move with the button down, from a pick.'],
         ],
-        Scene: [['Scene', 'The city as it is drawn in one frame.']],
+        Scene: [['Scene', 'The feature as it is drawn in one frame.']],
       };
       const terms = (key) =>
         TERMS[key]
           ? `<div class="row" style="flex-wrap:wrap;gap:.25rem 1rem;margin-top:.5rem;font-size:.75rem"><span class="caps">Glossary</span>${TERMS[key].map(([term, text]) => `<span><b>${term}</b> <span class="muted">${text}</span></span>`).join('')}</div>`
           : '';
       const PARTS = {
-        'src/ui': ['Screen', 'Panels, toolbar and dialogs: all that the player sees and clicks.'],
-        'src/render': ['Rendering', 'Draws the city and turns the pointer into picks on the map.'],
-        'src/sim': ['Simulation', 'Traffic, economy and zoning, one tick at a time.'],
-        'src/net': ['Multiplayer', 'Keeps the cities of two players in sync.'],
-        'src/data': ['Saves', 'Reads, writes and migrates save files.'],
+        'src/page': ['Page', 'Panels, toolbar and dialogs: all that the owner sees and clicks.'],
+        'src/canvas': ['Canvas', 'Draws the tickets and turns the pointer into picks on the map.'],
+        'src/runner': ['Runner', 'Rounds, budget and gates, one tick at a time.'],
+        'src/live': ['Live link', 'Keeps the page and the runner in sync.'],
+        'src/runs': ['Run files', 'Reads, writes and migrates run files.'],
         'src/core': ['Core', 'The store, events and geometry that every part shares.'],
         tools: ['Tools', 'Scripts. No part of the app.'],
       };
       const AREAS = {
-        'src/render': [
-          ['Scene', 'Builds each frame from the store.', ['scene.mjs', 'camera.mjs', 'shaders.mjs', 'index.mjs']],
+        'src/canvas': [
+          ['Scene', 'Builds each frame from the store.', ['scene.mjs', 'camera.mjs', 'orbs.mjs', 'index.mjs']],
           ['Interaction', 'Pointer and keys on the map: hover, pick, drag.', ['interact.mjs', 'picking.mjs']],
-          ['Tiles and labels', 'The ground tiles and the names on them.', ['tiles.mjs', 'labels.mjs']],
+          ['Nodes and labels', 'The ticket nodes and the names on them.', ['nodes.mjs', 'labels.mjs']],
         ],
-        'src/sim': [
-          ['Traffic', 'Cars and people on the roads.', ['traffic.mjs', 'agents.mjs']],
-          ['Economy', 'Money, zones and power.', ['economy.mjs', 'zoning.mjs', 'power.mjs']],
-          ['Clock', 'The tick of the simulation.', ['clock.mjs']],
+        'src/runner': [
+          ['Rounds', 'The rounds and their agents.', ['rounds.mjs', 'agents.mjs']],
+          ['Budget', 'Money, gates and retries.', ['budget.mjs', 'gates.mjs', 'retry.mjs']],
+          ['Clock', 'The tick of the runner.', ['clock.mjs']],
         ],
-        'src/ui': [
+        'src/page': [
           ['Panels', 'The side panel and the dialogs.', ['panel.mjs', 'dialogs.mjs']],
-          ['Controls', 'Toolbar, HUD and keys.', ['toolbar.mjs', 'hud.mjs', 'keys.mjs']],
+          ['Controls', 'Toolbar, status bar and keys.', ['toolbar.mjs', 'status.mjs', 'keys.mjs']],
           ['Theme', 'Colours and sizes.', ['theme.mjs']],
         ],
         'src/core': [
-          ['Store', 'The state of the city and its events.', ['store.mjs', 'events.mjs']],
+          ['Store', 'The state of the runs and its events.', ['store.mjs', 'events.mjs']],
           ['Geometry', 'Points, boxes and paths.', ['geometry.mjs']],
           ['Basics', 'Ids, results and the log.', ['ids.mjs', 'result.mjs', 'log.mjs']],
         ],
-        'src/data': [
-          ['Save files', 'Writes a city to disk and reads old versions.', ['save.mjs', 'migrate.mjs']],
-          ['Schema and assets', 'The shape of a save and its files.', ['schema.mjs', 'assets.mjs']],
+        'src/runs': [
+          ['Run files', 'Writes a run to disk and reads old versions.', ['save.mjs', 'migrate.mjs']],
+          ['Schema and shots', 'The shape of a run and its files.', ['schema.mjs', 'shots.mjs']],
         ],
-        'src/net': [['Sync', 'Sends changes and applies those of the peer.', ['sync.mjs', 'client.mjs', 'codec.mjs']]],
-        tools: [['Scripts', 'Run by hand or in CI.', ['bake-tiles.mjs', 'profile.mjs', 'seed.mjs']]],
+        'src/live': [['Sync', 'Sends changes and applies those of the peer.', ['sync.mjs', 'client.mjs', 'codec.mjs']]],
+        tools: [['Scripts', 'Run by hand or in CI.', ['bake-icons.mjs', 'profile.mjs', 'seed.mjs']]],
       };
       const ROLES = {
-        'scene.mjs': ['Entry. Makes the frame: camera, tiles, labels.', ['camera.mjs', 'shaders.mjs', 'tiles.mjs']],
+        'scene.mjs': ['Entry. Makes the frame: camera, nodes, labels.', ['camera.mjs', 'orbs.mjs', 'nodes.mjs']],
         'camera.mjs': ['Pan, zoom and the view matrix.', []],
-        'shaders.mjs': ['The GPU programs.', []],
-        'index.mjs': ['Passes 9 names of the 3 files above on to Screen.', ['scene.mjs', 'camera.mjs', 'picking.mjs']],
+        'orbs.mjs': ['The orbs of the agents.', []],
+        'index.mjs': ['Passes 9 names of the 3 files above on to Page.', ['scene.mjs', 'camera.mjs', 'picking.mjs']],
         'interact.mjs': ['Entry. Reads the pointer and decides what it means.', ['picking.mjs', 'camera.mjs']],
-        'picking.mjs': ['Which tile is under a point.', ['camera.mjs']],
-        'tiles.mjs': ['Entry. Loads and draws the ground tiles.', ['labels.mjs']],
-        'labels.mjs': ['Places the names on the tiles.', []],
+        'picking.mjs': ['Which node is under a point.', ['camera.mjs']],
+        'nodes.mjs': ['Entry. Loads and draws the ticket nodes.', ['labels.mjs']],
+        'labels.mjs': ['Places the names on the nodes.', []],
       };
       const IFACE = {
-        'src/render': {
+        'src/canvas': {
           files: ['index.mjs'],
           names: [
-            ['createScene', ['src/ui', 'tools']],
-            ['resize', ['src/ui']],
-            ['panTo', ['src/ui']],
-            ['zoomTo', ['src/ui']],
-            ['pickAt', ['src/ui']],
-            ['onPick', ['src/ui']],
-            ['setOverlay', ['src/ui']],
-            ['bakeTile', ['tools']],
+            ['createScene', ['src/page', 'tools']],
+            ['resize', ['src/page']],
+            ['panTo', ['src/page']],
+            ['zoomTo', ['src/page']],
+            ['pickAt', ['src/page']],
+            ['onPick', ['src/page']],
+            ['setOverlay', ['src/page']],
+            ['bakeIcon', ['tools']],
             ['frameStats', []],
           ],
         },
-        'src/net': {
+        'src/live': {
           files: ['client.mjs'],
           names: [
-            ['connect', ['src/ui']],
-            ['disconnect', ['src/ui']],
-            ['onPeer', ['src/ui']],
+            ['connect', ['src/page']],
+            ['disconnect', ['src/page']],
+            ['onPeer', ['src/page']],
             ['peerState', []],
           ],
         },
-        'src/data': {
+        'src/runs': {
           files: ['save.mjs', 'schema.mjs'],
           names: [
-            ['saveCity', ['src/sim', 'src/net']],
-            ['loadCity', ['src/sim', 'src/net', 'tools']],
-            ['CitySchema', ['src/net', 'tools']],
+            ['saveRun', ['src/runner', 'src/live']],
+            ['loadRun', ['src/runner', 'src/live', 'tools']],
+            ['RunSchema', ['src/live', 'tools']],
           ],
         },
         'src/core': {
           files: ['store.mjs', 'events.mjs', 'geometry.mjs', 'ids.mjs', 'result.mjs', 'log.mjs'],
           names: [
-            ['getState', ['src/ui', 'src/render', 'src/sim', 'src/data', 'src/net']],
-            ['dispatch', ['src/ui', 'src/sim', 'src/net']],
-            ['on', ['src/ui', 'src/render', 'src/sim']],
-            ['Point', ['src/render', 'src/sim']],
-            ['pathOf', ['src/render', 'src/sim']],
-            ['ok', ['src/sim', 'src/data', 'src/net']],
+            ['getState', ['src/page', 'src/canvas', 'src/runner', 'src/runs', 'src/live']],
+            ['dispatch', ['src/page', 'src/runner', 'src/live']],
+            ['on', ['src/page', 'src/canvas', 'src/runner']],
+            ['Point', ['src/canvas', 'src/runner']],
+            ['pathOf', ['src/canvas', 'src/runner']],
+            ['ok', ['src/runner', 'src/runs', 'src/live']],
           ],
           more: 25,
         },
       };
       const AROUND = [
-        ['src/ui', 'src/render/camera.mjs', ['viewMatrix', 'project'], 6],
-        ['src/sim', 'src/render/scene.mjs', ['sceneBounds'], 2],
+        ['src/page', 'src/canvas/camera.mjs', ['viewMatrix', 'project'], 6],
+        ['src/runner', 'src/canvas/scene.mjs', ['sceneBounds'], 2],
       ];
       const REACHED = {
-        'src/sim': [
-          ['traffic.mjs', ['src/render'], 6],
-          ['agents.mjs', ['src/render'], 4],
-          ['economy.mjs', ['src/ui'], 7],
-          ['zoning.mjs', ['src/ui'], 4],
-          ['clock.mjs', ['src/ui', 'src/render'], 2],
+        'src/runner': [
+          ['rounds.mjs', ['src/canvas'], 6],
+          ['agents.mjs', ['src/canvas'], 4],
+          ['budget.mjs', ['src/page'], 7],
+          ['gates.mjs', ['src/page'], 4],
+          ['clock.mjs', ['src/page', 'src/canvas'], 2],
         ],
-        'src/ui': [['theme.mjs', ['src/core'], 1]],
+        'src/page': [['theme.mjs', ['src/core'], 1]],
       };
       const PKGS = {
-        'src/render': [['three', 4]],
-        'src/net': [['ws', 1]],
-        'src/data': [
+        'src/canvas': [['thinking-orbs', 4]],
+        'src/live': [['ws', 1]],
+        'src/runs': [
           ['zod', 2],
           ['node:fs', 2],
         ],
@@ -5808,8 +5808,8 @@
         ],
       };
       const AT_WORK = [
-        [315, 'src/render', 'Interaction', 'coder', 'interact.mjs'],
-        [317, 'src/data', 'Save files', 'coder', 'save.mjs'],
+        [315, 'src/canvas', 'Interaction', 'coder', 'interact.mjs'],
+        [317, 'src/runs', 'Run files', 'coder', 'save.mjs'],
       ];
       const USER = { x: -178, y: 40, w: 160, h: 500 };
       const FLAW = {
@@ -5819,90 +5819,96 @@
       };
       const STORIES = [
         {
-          id: 'road',
-          name: 'Build a road',
-          on: 'src/ui',
-          story: 'The player picks the road tool and drags over the map.',
+          id: 'split',
+          name: 'Split a ticket',
+          on: 'src/page',
+          story: 'The owner picks the split tool and drags over a ticket.',
           steps: [
-            ['src/ui/toolbar.mjs', null, 'The player picks the road tool.', 'The toolbar, road tool on'],
+            ['src/page/toolbar.mjs', null, 'The owner picks the split tool.', 'The toolbar, split tool on'],
             [
-              'src/render/picking.mjs',
-              'src/render:pickAt',
-              'The drag becomes picks, one tile after another.',
-              'A ghost road under the pointer',
+              'src/canvas/picking.mjs',
+              'src/canvas:pickAt',
+              'The drag becomes picks, one item after another.',
+              'A ghost ticket under the pointer',
             ],
-            ['src/core/store.mjs', 'src/core:dispatch', 'The road is added to the city.', null],
-            ['src/sim/traffic.mjs', null, 'Traffic finds its new routes.', null, 'open'],
-            ['src/render/scene.mjs', null, 'The next frame shows the road.', 'The road on the map, cars on it', 'cyc'],
+            ['src/core/store.mjs', 'src/core:dispatch', 'The new ticket is added to the feature.', null],
+            ['src/runner/rounds.mjs', null, 'The runner plans its new rounds.', null, 'open'],
+            [
+              'src/canvas/scene.mjs',
+              null,
+              'The next frame shows the ticket.',
+              'The ticket on the map, an agent on it',
+              'cyc',
+            ],
           ],
         },
         {
           id: 'inspect',
-          name: 'Inspect a building',
-          on: 'src/ui',
-          story: 'The player clicks a building and reads what it earns.',
+          name: 'Inspect a ticket',
+          on: 'src/page',
+          story: 'The owner clicks a ticket and reads what it costs.',
           steps: [
             [
-              'src/render/interact.mjs',
-              'src/render:onPick',
-              'The click becomes a pick of the building.',
-              'The building, lit under the pointer',
+              'src/canvas/interact.mjs',
+              'src/canvas:onPick',
+              'The click becomes a pick of the ticket.',
+              'The ticket, lit under the pointer',
             ],
-            ['src/sim/economy.mjs', null, 'The panel asks for its income and jobs.', null, 'open'],
-            ['src/ui/panel.mjs', null, 'The panel opens with the numbers.', 'The side panel of the building'],
+            ['src/runner/budget.mjs', null, 'The panel asks for its cost and rounds.', null, 'open'],
+            ['src/page/panel.mjs', null, 'The panel opens with the numbers.', 'The side panel of the ticket'],
           ],
         },
         {
           id: 'move',
           name: 'Move around the map',
-          on: 'src/ui',
+          on: 'src/page',
           story: 'Arrow keys, a drag or the wheel move the view.',
           steps: [
-            ['src/ui/keys.mjs', null, 'A key or a drag asks for a move.', 'The map before the move'],
-            ['src/render/camera.mjs', 'src/render:panTo', 'The camera moves.', 'The map after the move'],
-            ['src/ui/hud.mjs', null, 'The minimap takes viewMatrix from camera.mjs.', 'The minimap follows', 'by'],
+            ['src/page/keys.mjs', null, 'A key or a drag asks for a move.', 'The map before the move'],
+            ['src/canvas/camera.mjs', 'src/canvas:panTo', 'The camera moves.', 'The map after the move'],
+            ['src/page/status.mjs', null, 'The minimap takes viewMatrix from camera.mjs.', 'The minimap follows', 'by'],
           ],
         },
         {
           id: 'save',
-          name: 'Save the city',
-          on: 'src/ui',
-          story: 'The player saves, and can load the city later.',
+          name: 'Pause a run',
+          on: 'src/page',
+          story: 'The owner pauses, and can go on with the run later.',
           steps: [
-            ['src/ui/dialogs.mjs', null, 'The player names the save.', 'The save dialog'],
-            ['src/core/store.mjs', 'src/core:dispatch', 'The save is asked for.', null],
-            ['src/sim/clock.mjs', null, 'The simulation stops its clock.', null, 'open'],
-            ['src/data/save.mjs', 'src/data:saveCity', 'The city is written to disk.', null],
+            ['src/page/dialogs.mjs', null, 'The owner says why.', 'The pause dialog'],
+            ['src/core/store.mjs', 'src/core:dispatch', 'The pause is asked for.', null],
+            ['src/runner/clock.mjs', null, 'The runner stops its clock.', null, 'open'],
+            ['src/runs/save.mjs', 'src/runs:saveRun', 'The run is written to disk.', null],
           ],
         },
         {
-          id: 'friend',
-          name: 'Play with a friend',
-          on: 'src/ui',
-          story: 'Two players build in the same city.',
+          id: 'second',
+          name: 'Open a second page',
+          on: 'src/page',
+          story: 'Two pages show the same run.',
           steps: [
-            ['src/ui/dialogs.mjs', null, 'The player enters the code of a friend.', 'The join dialog'],
-            ['src/net/client.mjs', 'src/net:connect', 'The connection opens.', null],
-            ['src/net/sync.mjs', null, 'Changes go out, and those of the friend come in.', null],
-            ['src/data/schema.mjs', 'src/data:CitySchema', 'Each change is checked against the shape of a city.', null],
+            ['src/page/dialogs.mjs', null, 'The owner opens the page again.', 'The two pages'],
+            ['src/live/client.mjs', 'src/live:connect', 'The connection opens.', null],
+            ['src/live/sync.mjs', null, 'Changes go out, and those of the other page come in.', null],
+            ['src/runs/schema.mjs', 'src/runs:RunSchema', 'Each change is checked against the shape of a run.', null],
             ['src/core/store.mjs', 'src/core:dispatch', 'The change is applied.', null],
           ],
         },
         {
           id: 'undo',
           name: 'Undo a change',
-          on: 'src/ui',
+          on: 'src/page',
           story: 'In the stories of the app. No file is named for it.',
           steps: [],
         },
         {
           id: 'bake',
-          name: 'Bake the tiles',
+          name: 'Bake the icons',
           on: 'tools',
-          story: 'A developer turns the map art into tiles.',
+          story: 'A developer turns the drawings into icons.',
           steps: [
-            ['tools/bake-tiles.mjs', null, 'The command reads the art.', 'The terminal: 412 tiles baked'],
-            ['src/render/tiles.mjs', 'src/render:bakeTile', 'Each tile is cut and packed.', null],
+            ['tools/bake-icons.mjs', null, 'The command reads the drawings.', 'The terminal: 412 icons baked'],
+            ['src/canvas/nodes.mjs', 'src/canvas:bakeIcon', 'Each icon is cut and packed.', null],
           ],
         },
       ];
@@ -5910,7 +5916,7 @@
       const PLAIN = {
         'interact.mjs': 'One function is far too complex (line 88) and 38 lines repeat',
         'scene.mjs': 'Two long functions and deep nesting',
-        'traffic.mjs': 'One very long function',
+        'rounds.mjs': 'One very long function',
         'migrate.mjs': 'Many copies of the same block',
       };
       const ISSUES_OF = { A: 0, B: 1, C: 2, D: 4, F: 5 };
@@ -6052,17 +6058,22 @@
       const WORLD = { x: -190, y: 0, w: 1400, h: 800 };
       const BASE_HEAD = 64;
       const REGION = {
-        'src/ui': { x: 30, y: 40, w: 240, h: 290 },
+        'src/page': { x: 30, y: 40, w: 240, h: 290 },
         tools: { x: 30, y: 400, w: 200, h: 140 },
-        'src/render': { x: 360, y: 40, w: 370, h: 320 },
-        'src/net': { x: 360, y: 430, w: 250, h: 165 },
-        'src/sim': { x: 840, y: 40, w: 340, h: 300 },
-        'src/data': { x: 840, y: 420, w: 340, h: 175 },
+        'src/canvas': { x: 360, y: 40, w: 370, h: 320 },
+        'src/live': { x: 360, y: 430, w: 250, h: 165 },
+        'src/runner': { x: 840, y: 40, w: 340, h: 300 },
+        'src/runs': { x: 840, y: 420, w: 340, h: 175 },
         'src/core': { x: 240, y: 660, w: 700, h: 130 },
       };
       const HEAD = 108;
-      const NEAR = new Set(['src/ui>src/render', 'src/ui>src/net', 'src/render>src/sim', 'src/sim>src/render']);
-      for (const pair of ['src/net>src/data', 'src/sim>src/data', 'tools>src/render', 'src/core>src/ui']) {
+      const NEAR = new Set([
+        'src/page>src/canvas',
+        'src/page>src/live',
+        'src/canvas>src/runner',
+        'src/runner>src/canvas',
+      ]);
+      for (const pair of ['src/live>src/runs', 'src/runner>src/runs', 'tools>src/canvas', 'src/core>src/page']) {
         NEAR.add(pair);
       }
 
@@ -6107,7 +6118,7 @@
       const PLACE = placeAll();
       const STORY_AT = {};
       for (const [on, y] of [
-        ['src/ui', 158],
+        ['src/page', 158],
         ['tools', 438],
       ]) {
         STORIES.filter((f) => f.on === on).forEach((f, i) => {
@@ -6215,7 +6226,7 @@
         [
           'stop',
           'red',
-          'Core uses Screen, and a rule forbids it',
+          'Core uses Page, and a rule forbids it',
           'store.mjs imports theme.mjs. Rule: the core knows no view (ADR-0004). New in this commit.',
           'src/core',
           'Store',
@@ -6223,49 +6234,49 @@
         [
           'alert',
           'amber',
-          'Rendering and Simulation use each other',
-          'traffic.mjs needs scene.mjs, and scene.mjs needs agents.mjs. Neither part can change or be tested alone.',
-          'src/render',
+          'Canvas and Runner use each other',
+          'rounds.mjs needs scene.mjs, and scene.mjs needs agents.mjs. Neither part can change or be tested alone.',
+          'src/canvas',
           'Scene',
         ],
         [
           'alert',
           'amber',
-          'Screen goes around the interface of Rendering',
-          '6 of its 14 uses import camera.mjs for viewMatrix and project. index.mjs does not offer them, so a change of the camera can break Screen.',
-          'src/render',
+          'Page goes around the interface of Canvas',
+          '6 of its 14 uses import camera.mjs for viewMatrix and project. index.mjs does not offer them, so a change of the camera can break Page.',
+          'src/canvas',
           'Scene',
         ],
         [
           'alert',
           'amber',
-          'Simulation has no interface',
-          'Screen and Rendering import 23 names from 5 of its 6 files. The map doc names no file that they may use, so any change inside it can break them.',
-          'src/sim',
-          'Traffic',
+          'Runner has no interface',
+          'Page and Canvas import 23 names from 5 of its 6 files. The map doc names no file that they may use, so any change inside it can break them.',
+          'src/runner',
+          'Rounds',
         ],
         [
           'agents',
           'blue',
-          '#317 is changing the interface of Saves',
-          'Its coder edits save.mjs, which offers saveCity and loadCity. Simulation, Multiplayer and Tools rely on them.',
-          'src/data',
-          'Save files',
+          '#317 is changing the interface of Run files',
+          'Its coder edits save.mjs, which offers saveRun and loadRun. Runner, Live link and Tools rely on them.',
+          'src/runs',
+          'Run files',
         ],
         [
           'alert',
           'amber',
           'interact.mjs is the file to fix first',
           'It changed 31 times in 90 days and has 5 issues. No other file has both.',
-          'src/render',
+          'src/canvas',
           'Interaction',
         ],
         [
           'alert',
           'amber',
           'Two files change together and do not know each other',
-          'interact.mjs and panel.mjs of Screen changed in the same 14 of 17 commits. Neither imports the other.',
-          'src/render',
+          'interact.mjs and panel.mjs of Page changed in the same 14 of 17 commits. Neither imports the other.',
+          'src/canvas',
           'Interaction',
         ],
         [
@@ -6273,23 +6284,23 @@
           'grey',
           '5 thin modules',
           'They add names and hide little: index.mjs, theme.mjs, result.mjs, labels.mjs, dialogs.mjs.',
-          'src/render',
+          'src/canvas',
           'Scene',
         ],
         [
           'skip',
           'grey',
           '2 names are offered and no part uses them',
-          'frameStats of Rendering and peerState of Multiplayer. An interface is smaller without them.',
-          'src/render',
+          'frameStats of Canvas and peerState of Live link. An interface is smaller without them.',
+          'src/canvas',
           'Scene',
         ],
         [
           'alert',
           'amber',
-          'Screen relies on 4 of the 6 other parts',
-          'It takes 34 names from Rendering, Simulation, Multiplayer and Core. A change in any of them can reach the player.',
-          'src/ui',
+          'Page relies on 4 of the 6 other parts',
+          'It takes 34 names from Canvas, Runner, Live link and Core. A change in any of them can reach the owner.',
+          'src/page',
           'Panels',
         ],
         [
@@ -6297,7 +6308,7 @@
           'amber',
           'The story "Undo a change" has no path in the code',
           'The stories of the app name it, and no file is named for it. Either it is not built, or the stories are out of date.',
-          'src/ui',
+          'src/page',
           'Controls',
         ],
         [
@@ -6305,7 +6316,7 @@
           'amber',
           'scene.mjs has two long functions and deep nesting',
           '438 lines and 4 issues. It changed 24 times in 90 days.',
-          'src/render',
+          'src/canvas',
           'Scene',
         ],
         [
@@ -6313,8 +6324,8 @@
           'amber',
           'migrate.mjs is thinly tested and repeats itself',
           '39% of its lines are covered, and the same block is copied many times.',
-          'src/data',
-          'Save files',
+          'src/runs',
+          'Run files',
         ],
       ];
       const FIND_LENS = 'sssssqsqsssqq';
@@ -6323,19 +6334,19 @@
           .filter(({ i }) => FIND_LENS[i] === { structure: 's', quality: 'q' }[cbLens])
           .map((x, n) => ({ ...x, n: n + 1 }));
       const PINS = [
-        'src/ui/theme.mjs',
-        'src/sim/traffic.mjs',
-        'src/render/camera.mjs',
-        'src/sim',
-        'src/data/save.mjs',
-        'src/render/interact.mjs',
-        'src/ui/panel.mjs',
-        'src/render/index.mjs',
-        'src/net/client.mjs',
-        'src/ui',
+        'src/page/theme.mjs',
+        'src/runner/rounds.mjs',
+        'src/canvas/camera.mjs',
+        'src/runner',
+        'src/runs/save.mjs',
+        'src/canvas/interact.mjs',
+        'src/page/panel.mjs',
+        'src/canvas/index.mjs',
+        'src/live/client.mjs',
+        'src/page',
         'story:undo',
-        'src/render/scene.mjs',
-        'src/data/migrate.mjs',
+        'src/canvas/scene.mjs',
+        'src/runs/migrate.mjs',
       ];
 
       function qualityLine() {
@@ -6361,7 +6372,7 @@
         const used = Object.keys(PARTS).filter((dir) => usesOf(dir).length > 0);
         const clean = used.filter((dir) => IFACE[dir] && aroundOf(dir).length === 0);
         return `<span class="grow"><b>${clean.length} of the ${used.length} parts that others rely on are used only through their interface.</b>
-          <span class="muted">Rendering is used around its interface in ${placesOf(aroundOf('src/render'))} places. Simulation has no interface: ${REACHED['src/sim'].length} of its 6 files are used from outside. Core uses Screen, which no part should use.</span></span>`;
+          <span class="muted">Canvas is used around its interface in ${placesOf(aroundOf('src/canvas'))} places. Runner has no interface: ${REACHED['src/runner'].length} of its 6 files are used from outside. Core uses Page, which no part should use.</span></span>`;
       }
 
       function faceLine(dir) {
@@ -6420,7 +6431,7 @@
           };
         });
         const user = `<div class="reg usr" style="${at(USER)}"><div class="rh"><div class="row"><h3>${icon('person')} The user</h3></div><p>What a person can do with the app. Each line is a story.</p></div></div>
-          <div class="ul" style="left:${USER.x + 12}px;top:142px">In the game window</div>
+          <div class="ul" style="left:${USER.x + 12}px;top:142px">In the browser</div>
           <div class="ul" style="left:${USER.x + 12}px;top:422px">On the command line</div>
           <div class="ul" style="left:30px;top:16px">Front: what the user touches</div>
           <div class="ul" style="left:360px;top:16px">Plumbing: hidden from the user</div>
@@ -6504,7 +6515,7 @@
           focus || feat || quality
             ? ''
             : `<div class="note c-amber" style="left:748px;top:166px;width:74px;text-align:center">⟲ both ways</div>
-             <div class="note c-red" style="left:448px;top:626px;width:200px">✕ Core uses Screen: a rule forbids it</div>`;
+             <div class="note c-red" style="left:448px;top:626px;width:200px">✕ Core uses Page: a rule forbids it</div>`;
         return `<div class="world" data-layer="${cbLayer}" data-lod="1">
             ${user}${regs.join('')}${walls.join('')}${labels.join('')}${cells.join('')}
             <svg viewBox="0 0 1210 800" aria-hidden="true">${wires.join('')}${stories.map((s) => s.wire).join('')}${paths.map((p) => p.lines).join('')}</svg>
@@ -6655,7 +6666,7 @@
               <span class="muted" style="font-size:.75rem">A read-only agent reads this module with the <span class="mono">improve-codebase-architecture</span> skill and names what to deepen. It runs only when you ask: about $0.05 on Haiku.</span>
               <div class="row"><button class="sm accent" data-review>${icon('spark')}Review</button></div></section>`;
         }
-        const list = mod === 'src/render' ? CB_CANDIDATES : [];
+        const list = mod === 'src/canvas' ? CB_CANDIDATES : [];
         const cards = list
           .map(
             (c) => `<div class="cand">
@@ -6772,7 +6783,7 @@
       function viewCodebase() {
         const step = (text, attrs) => `<span ${attrs}>${text}</span>`;
         const crumbs = [
-          cbPath ? step('pipeline-city', 'data-path=""') : '<b>pipeline-city</b>',
+          cbPath ? step('delamain', 'data-path=""') : '<b>delamain</b>',
           cbPath && (cbArea ? step(PARTS[cbPath][0], `data-path="${cbPath}"`) : `<b>${PARTS[cbPath][0]}</b>`),
           cbPath && cbArea && `<b>${cbArea}</b>`,
         ]
@@ -6819,7 +6830,7 @@
         const view = current();
         $('#titlebar').innerHTML =
           `<span class="brand"><img src="../skills/ticket-swarm/webui/v2/shell/logos/delamain.svg" width="20" height="20" alt="" aria-hidden="true" />Delamain</span>
-          <button class="repo">kodawari-gh/pipeline-city${icon('down')}</button>
+          <button class="repo">kmhirsi/delamain${icon('down')}</button>
           <span class="cmd">${icon('search')}<span class="grow">Go to a ticket or run a command</span><kbd>Ctrl K</kbd></span>
           <button class="ghost">${icon('pause')}Pause all</button>
           <a href="#plan" style="text-decoration:none"><button class="primary">${icon('plus')}New feature</button></a>`;

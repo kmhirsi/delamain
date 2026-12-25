@@ -14,6 +14,7 @@ import {
   impactOf,
   impactText,
   impactTurn,
+  lastImpactCost,
   lensesOf,
   problemsOf,
   repoFacts,
@@ -21,6 +22,7 @@ import {
   signOff,
   storyFile,
   testing,
+  ticketTexts,
   unsigned,
 } from './webui-impact.mjs';
 import { loadSession, patchSession } from './webui-plan.mjs';
@@ -576,4 +578,88 @@ test('a screen with no journeys map to check against passes with a why', () => {
   const checked = checkImpact(cleanImpact(RAW), { ...FACTS, places: null, screens: ['ghost'] }, readFile);
   assert.equal(checked.screens.find((p) => p.id === 'ghost').ok, true);
   assert.match(checked.screens.find((p) => p.id === 'ghost').why, /journeys map/u);
+});
+
+test('a new file goes to the area that holds most of its folder, then to the names most like its own, else to New files', () => {
+  const map = [
+    {
+      name: 'Web UI',
+      areas: [
+        { name: 'UI view', files: ['webui/ui.mjs'] },
+        { name: 'Server', files: ['webui/server.mjs', 'webui/webui-trust.mjs'] },
+        { name: 'Plan', files: ['plan/plan-seat.mjs', 'plan/index.mjs'] },
+        { name: 'Usage', files: ['plan/usage-panel.mjs', 'plan/other.mjs'] },
+        { name: 'Left', files: ['even/a.mjs'] },
+        { name: 'Right', files: ['even/b.mjs'] },
+      ],
+    },
+  ];
+  const area = (file, change = 'new') => testing.areaOf(map, { path: file, change });
+  assert.deepEqual(area('webui/ui.mjs', 'edit'), { part: 'Web UI', area: 'UI view' });
+  assert.equal(area('webui/ui-new.mjs').area, 'Server', 'most files of the folder win over a like name');
+  assert.equal(area('plan/usage-bar.mjs').area, 'Usage', 'a tie goes to the longest shared start of a name');
+  assert.deepEqual(area('even/zoo.mjs'), { part: null, area: 'New files' });
+  assert.deepEqual(area('nowhere/x.mjs'), { part: null, area: 'New files' });
+  assert.deepEqual(area('nowhere/x.mjs', 'edit'), { part: null, area: null });
+});
+
+const TICKET_BODY = [
+  '## What to build',
+  'Add `src/remote-panel.mjs` with `openTunnel(root)`.',
+  '## Acceptance',
+  '- It opens',
+  '## Test seam',
+  'Call `openTunnel` with a fake process.',
+].join('\n\n');
+
+test('the impact turn gets what each ticket says about its files and its seam, cut to a size', async () => {
+  const home = tmp();
+  const root = tmp();
+  sessionIn(
+    home,
+    withScreen({ draft: { title: 'R', body: '', tickets: [{ id: 't1', title: 'One', body: TICKET_BODY }] } }),
+  );
+  const seen = [];
+  const good = '```json\n{"story":{"text":"As an owner..."}}\n```';
+  await impactTurn(
+    { home, root, spawn: fakeClaude([answer(good, 0.1)], seen), cfg: {}, provider: 'claude' },
+    { id: 's1' },
+  );
+  assert.match(seen.join(''), /src\/remote-panel\.mjs/u);
+  assert.match(seen.join(''), /with a fake process/u);
+  assert.doesNotMatch(seen.join(''), /It opens/u);
+
+  const long = `## What to build\n\n${'A line of the ticket.\n'.repeat(1000)}`;
+  const [one] = ticketTexts([{ id: 't1', title: 'One', body: long }]);
+  assert.ok(one.build.length < 2500 && one.build.endsWith('…'));
+  const many = ticketTexts(Array.from({ length: 60 }, (_, i) => ({ id: `t${i}`, title: 'T', body: long })));
+  assert.ok(JSON.stringify(many).length < 70_000);
+  assert.equal(ticketTexts([{ id: 't2', title: 'Two', body: 'Only prose.' }])[0].build, 'Only prose.');
+});
+
+const secondsIn = (s) => new Date(Date.UTC(2026, 11, 20, 10, 0, s)).toISOString();
+
+test('the last impact turn is priced with its retry, and without the runs before it', () => {
+  const root = tmp();
+  assert.equal(lastImpactCost(root), null);
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(dir, { recursive: true });
+  const runs = [
+    { t: secondsIn(0), role: 'lens', costUsd: 3, durationMs: 60e3 },
+    { t: secondsIn(1000), role: 'lens', costUsd: 4.57, durationMs: 395e3 },
+    { t: secondsIn(1149), role: 'lens', costUsd: 5.54, durationMs: 141e3 },
+    { t: secondsIn(1200), role: 'planner', costUsd: 9, durationMs: 1e3 },
+  ];
+  writeFileSync(path.join(dir, 'usage.jsonl'), runs.map((one) => `${JSON.stringify(one)}\n`).join(''));
+  const { usd, ms } = lastImpactCost(root);
+  assert.equal(usd.toFixed(2), '10.11');
+  assert.equal(ms, 536e3);
+});
+
+test('a choice is a revision that names the option and its question', () => {
+  const home = tmp();
+  const impact = checkImpact(cleanImpact({ decisions: RAW.decisions }), FACTS, readFile);
+  sessionIn(home, { id: 'pick', idea: 'A choice', decisions: [], impact });
+  const chosen = choose({ home, id: 'pick', decision: 'tabs', option: 'panes' });
+  assert.equal(chosen.revisions.at(-1).what, 'Chose "panes" for: Tabs or panes?');
 });

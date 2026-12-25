@@ -6,6 +6,12 @@ import { EFFORTS, TIERS, ladderTier, tierKey } from '../ladder/ladder.mjs';
 import { opt } from './options.mjs';
 import { MERGE_SCHEMA, WORK_SCHEMA } from '../loop/schemas.mjs';
 import { SwarmTicket } from '../loop/ticket.mjs';
+import { readPause } from '../pause/pause.mjs';
+
+const LIFT = {
+  user: 'only the owner resumes it',
+  orchestrator: 'resume the run first',
+};
 
 export const DEBUG_ROLES = ['coder', 'tester', 'merger'];
 
@@ -47,6 +53,11 @@ class SwarmDebug extends SwarmTicket {
     if (this.debugging(n)) {
       throw new Error(`debug: an agent already works on #${n}`);
     }
+    const pause = readPause(this.dir, this.key, new Date());
+    if (pause && pause.by !== 'auto') {
+      const whose = pause.by === 'user' ? 'the owner paused' : 'you paused';
+      throw new Error(`debug: ${whose} ${this.key}, so no agent may start; ${LIFT[pause.by]}`);
+    }
     return T;
   }
 
@@ -54,7 +65,7 @@ class SwarmDebug extends SwarmTicket {
     const T = this.debuggable(n);
     const lock = path.join(this.dir, `${this.key}.debug-${n}.json`);
     writeFileSync(lock, JSON.stringify({ pid: process.pid }));
-    const timer = setInterval(() => this.tick(), 10e3);
+    const timer = setInterval(() => this.checkPause(), 1e3);
     try {
       await this.debugRun(n, T, request);
     } catch (error) {

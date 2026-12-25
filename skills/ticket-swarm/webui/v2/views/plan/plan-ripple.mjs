@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { askedOf } from './plan-history.mjs';
 import { lensesIn } from './plan-lenses.mjs';
 
 const ORDER = ['code', 'story', 'ui', 'spec', 'tickets'];
@@ -37,11 +38,40 @@ function chip(id, status) {
   );
 }
 
-const ASKED = {
-  offered: (c) => `You changed ${c.what}. Update the rest of the plan to match?`,
-  running: (c) => `Following your change: ${c.what}`,
-  done: (c) => `Followed from: ${c.what}`,
+const WORDS = 52;
+const DID = {
+  answer: 'You answered',
+  choice: 'You chose',
+  ask: 'You asked:',
 };
+const THEN = {
+  offered: 'Update the plan to match?',
+  running: 'The rest of the plan follows.',
+  done: 'The rest of the plan followed.',
+};
+
+function firstWords(text) {
+  const line = String(text ?? '')
+    .replaceAll(/\s+/gu, ' ')
+    .trim()
+    .replace(/\.$/u, '');
+  if (line.length <= WORDS) {
+    return line;
+  }
+  const cut = line.slice(0, WORDS);
+  return `${cut.slice(0, cut.lastIndexOf(' ')).replace(/[\s,;:.]+$/u, '')}…`;
+}
+
+function changed({ kind, what }) {
+  const asked = askedOf({ what });
+  const did = DID[asked ? 'ask' : kind];
+  if (did && what) {
+    return `${did} "${firstWords(asked?.text ?? what)}".`;
+  }
+  return kind === 'impact' ? 'The impact is newer than the tickets.' : 'The plan changed.';
+}
+
+export const rippleWords = (cascade) => `${changed(cascade)} ${THEN[cascade.state ?? 'done']}`;
 
 function act(item, text, click, props = {}) {
   const el = h('button', { type: 'button', 'data-item': item, ...props }, text);
@@ -86,7 +116,7 @@ export function rippleStrip(session, fx) {
       'data-item': 'ripple',
       'data-state': c.error ? 'error' : state,
     },
-    h('span', { class: 'pf-ripple-what', title: c.what }, ASKED[state](c)),
+    h('span', { class: 'pf-ripple-what', title: askedOf({ what: c.what })?.text ?? c.what }, rippleWords(c)),
     h(
       'ol',
       { class: 'pf-ripple-steps', 'aria-label': 'What the change updates' },
@@ -94,6 +124,6 @@ export function rippleStrip(session, fx) {
     ),
     h('span', { class: 'pf-ripple-meta' }, [money, meta].filter(Boolean).join(' · ')),
     c.error ? h('span', { class: 'pf-ripple-error' }, c.error) : null,
-    ...buttons,
+    buttons.length > 0 ? h('span', { class: 'pf-ripple-acts' }, ...buttons) : null,
   );
 }

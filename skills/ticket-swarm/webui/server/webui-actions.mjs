@@ -1,5 +1,5 @@
 import { availableParallelism } from 'node:os';
-import { DEBUG_ROLES, MAX_SLOTS, maxTestFiles } from '../../runner/interface-files.mjs';
+import { DEBUG_ROLES, MAX_AGENTS, MAX_SLOTS, maxTestFiles } from '../../runner/interface-files.mjs';
 import { EFFORTS } from '../../runner/interface-ladder.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
 import { needsValue, skillArgs } from './webui-fix.mjs';
@@ -57,6 +57,19 @@ function textArg(value, name) {
   return text;
 }
 
+function slotsArg(k, cfg) {
+  const max = slotsMax(cfg);
+  if (!Number.isInteger(k) || k < 1 || k > max) {
+    throw new ActionError(`The slots must be a number from 1 to ${max}.`);
+  }
+  return k;
+}
+
+const FEATURE_KEY = /^p\d+$/u;
+const REPO_ACTIONS = new Set(['gc', 'testSlots', 'agentSlots', 'flaky']);
+
+export const ofRepo = (body) => body?.key === null && REPO_ACTIONS.has(body.action);
+
 const ACTIONS = {
   retry: ({ key, args, run, cfg }) => ['retry', key, ticketArg(args, run), ...modelArg(args, cfg, run.provider)],
   split: ({ key, args, run }) => ['split', key, ticketArg(args, run)],
@@ -68,14 +81,16 @@ const ACTIONS = {
     return ['undo', key, n, args.id];
   },
   slots: ({ key, args, run, cfg }) => {
-    if (!run.live) {
-      throw new ActionError('Only a live run can change its slots.');
+    if (!run.live && !FEATURE_KEY.test(key)) {
+      throw new ActionError('Only a live run or a feature can change its slots.');
     }
-    const max = slotsMax(cfg);
-    if (!Number.isInteger(args.k) || args.k < 1 || args.k > max) {
-      throw new ActionError(`The slots must be a number from 1 to ${max}.`);
+    return ['slots', key, String(slotsArg(args.k, cfg))];
+  },
+  agentSlots: ({ args: { k } }) => {
+    if (!Number.isInteger(k) || k < 1 || k > MAX_AGENTS) {
+      throw new ActionError(`The agents must be a number from 1 to ${MAX_AGENTS}.`);
     }
-    return ['slots', key, String(args.k)];
+    return ['slots', '--all', String(k)];
   },
   testJobs: ({ key, args, run }) => {
     const n = ticketArg(args, run);
@@ -87,11 +102,14 @@ const ACTIONS = {
     return ['test-jobs', key, n, String(value)];
   },
   testSlots: ({ args }) => {
-    const { gates, files } = args;
+    const { gates, files, run } = args;
     if (gates === undefined && files === undefined) {
       throw new ActionError('Give the gates or the files.');
     }
-    const argv = ['test-slots'];
+    if (run !== undefined && (typeof run !== 'string' || !FEATURE_KEY.test(run) || gates === undefined)) {
+      throw new ActionError('The run must be the key of a feature, with its gates.');
+    }
+    const argv = ['test-slots', ...(run === undefined ? [] : ['--run', run])];
     if (gates !== undefined) {
       if (!Number.isInteger(gates) || gates < 1 || gates > MAX_SLOTS) {
         throw new ActionError(`The gates must be a number from 1 to ${MAX_SLOTS}.`);
@@ -219,8 +237,7 @@ export function toArgv(req, run, cfg) {
   if (action === 'health-fix') {
     return healthFix(req, run, cfg);
   }
-  const noRun = key === null && (action === 'gc' || action === 'testSlots' || action === 'flaky');
-  if (!noRun && (typeof key !== 'string' || !/^\w[\w-]*$/u.test(key))) {
+  if (!ofRepo(req) && (typeof key !== 'string' || !/^\w[\w-]*$/u.test(key))) {
     throw new ActionError('No such run.');
   }
   if (typeof action !== 'string' || !Object.hasOwn(ACTIONS, action)) {
@@ -230,4 +247,19 @@ export function toArgv(req, run, cfg) {
     throw new ActionError('The arguments must be an object.');
   }
   return ACTIONS[action]({ key, args: args ?? {}, run, cfg });
+}
+
+export function startLimits(parent, limits, cfg) {
+  if (limits === undefined) {
+    return { runs: [] };
+  }
+  if (limits === null || typeof limits !== 'object' || Array.isArray(limits)) {
+    throw new ActionError('The limits must be an object.');
+  }
+  const { slots, gates, files } = limits;
+  const tests = [gates !== undefined && { gates, run: `p${parent}` }, files !== undefined && { files }].filter(Boolean);
+  return {
+    ...(slots !== undefined && { slots: slotsArg(slots, cfg) }),
+    runs: tests.map((args) => ACTIONS.testSlots({ args })),
+  };
 }

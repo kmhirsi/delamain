@@ -13,6 +13,8 @@ import { comment, readMark, textRule } from '../../../update-gh-board/board.mjs'
 import { shareDocs } from '../../private/sync.mjs';
 import { providerEnv } from '../../providers/index.mjs';
 import { AgentGate } from './agent-gate.mjs';
+import { agentSeat } from '../commands/lock.mjs';
+import { RUN_ENV } from '../commands/lockrecord.mjs';
 import { retestAt } from '../files.mjs';
 import { agentRootsOf } from '../pipeline/base-defs.mjs';
 import { SELF } from './agents.mjs';
@@ -20,14 +22,16 @@ import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
 import { changedSince, snapshotRepo, withoutOthersMoves } from '../pause/guard.mjs';
 import { agentTier as tierOfAgent, tierName } from '../ladder/ladder.mjs';
+import { quickGates } from '../merge/gate-progress.mjs';
 import { liveBases, pidAlive } from '../pause/peers.mjs';
 import { SwarmTriggers } from '../optimizer/optimizer-gate.mjs';
-import { sh, git } from '../run-files/proc.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
+import { sh, git } from '../run-files/proc.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
 import { appendUsage } from '../../agent-streams/usage/ledger.mjs';
 import { loopWhile } from './loop-while.mjs';
 
+const SEAT_SPARE_MIN = 10;
 const TEST_ROLES = new Set(['coder', 'tester', 'reviewer']);
 const PRIVATE_DOCS_LINE =
   'Private mode: the map, stories, glossary, journeys/stories and docs/agents, adr, design and mockups that git ignores are private. Edit them where they are and never add them to git.\n';
@@ -121,14 +125,16 @@ export class SwarmAgents extends SwarmTriggers {
     }
     this.gate ??= new AgentGate(() => this.sw.slots);
     const release = await this.gate.take();
+    const seat = { leave: () => null };
     try {
-      return await this.runAgent(options);
+      return await this.runAgent(options, seat);
     } finally {
+      seat.leave();
       release();
     }
   }
 
-  async runAgent({ role, n, cwd, tier, prompt, schema, part, as }) {
+  async runAgent({ role, n, cwd, tier, prompt, schema, part, as }, seat = null) {
     const { model, effort } = this.agentTier(role, tier, { n, as });
     const provider = this.providerFor(n);
     const bin = this.binOf(provider);
@@ -154,7 +160,11 @@ export class SwarmAgents extends SwarmTriggers {
       : null;
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
-    const env = { ...(providerEnv(provider, prepared?.env) ?? hostFreeEnv(process.env)), DELAMAIN_REMOTE: 'off' };
+    const env = {
+      ...(providerEnv(provider, prepared?.env) ?? hostFreeEnv(process.env)),
+      DELAMAIN_REMOTE: 'off',
+      [RUN_ENV]: this.key,
+    };
     const toInput = prepared?.input ?? ((text) => text);
     const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0, waited: '' };
@@ -165,7 +175,7 @@ export class SwarmAgents extends SwarmTriggers {
     this.syncPrivate(n, this.root, cwd);
     for await (const _ of loopWhile(() => attempt <= 2)) {
       await this.readStaleUsage(n);
-      limitWaitMs += await this.holdStart(n, role, provider.id, limit);
+      limitWaitMs += await this.takeSeat(n, role, seat, () => this.holdStart(n, role, provider.id, limit));
       const head = git(cwd, 'rev-parse', 'HEAD');
       const file = this.newStreamFile(n, role, part);
       if (resultOutPath) {
@@ -180,7 +190,7 @@ export class SwarmAgents extends SwarmTriggers {
       const before = this.guardSnapshot(n, role);
       const began = Date.now();
       const options = { cwd, input: toInput(ask), timeoutMs, onOut, env, provider, bin };
-      const r = await this.runCli(file, args, options, resultOutPath);
+      const r = await this.runCli(file, args, options, resultOutPath).finally(() => seat?.leave());
       this.syncPrivate(n, cwd, this.root);
       this.reportChanges(n, role, before);
       this.reportEnded(n, role, r);
@@ -218,6 +228,29 @@ export class SwarmAgents extends SwarmTriggers {
       }
     }
     throw critical(`${role} agent failed twice`);
+  }
+
+  async takeSeat(n, role, seat, hold) {
+    let waitedMs = await hold();
+    let told = false;
+    const onWait = (most) => {
+      if (!told) {
+        told = true;
+        this.emit(`#${n} ${role} waits: ${most} agents work, the most for all features`);
+      }
+    };
+    const keepMs = (this.sw.agentTimeoutMin + SEAT_SPARE_MIN) * 60e3;
+    let seated = seat === null;
+    for await (const _ of loopWhile(() => !seated)) {
+      seat.leave = await agentSeat(this.root, { run: this.key, keepMs, onWait });
+      this.checkPause();
+      seated = !this.paused;
+      if (!seated) {
+        seat.leave();
+        waitedMs += await hold();
+      }
+    }
+    return waitedMs;
   }
 
   async holdStart(n, role, providerId, limit) {
@@ -428,6 +461,21 @@ export class SwarmAgents extends SwarmTriggers {
     this.emit(`#${n} ${role}: ${denials.length} permission denial(s): ${what}`);
   }
 
+  checksLine() {
+    const gates = this.gatesList();
+    if (!gates) {
+      return '';
+    }
+    const all = this.sw.ticketChecks ?? this.sw.checks;
+    const quick = this.dir ? quickGates(this.dir, all, [...(this.sw.rerun ?? []), ...this.sw.locked]) : [];
+    const after = `Repo gates the runner runs on the integration branch after the round merge: ${gates}.`;
+    if (quick.length === 0) {
+      return `${after} Do not run them yourself; run only the checks for what you touched.\n`;
+    }
+    const names = quick.map((c) => `"${c}"`).join(', ');
+    return `${after} These take under a minute: ${names}. Run each one bare in your worktree before your last commit and fix what it finds in your files: a gate that fails costs a whole round (leave one that is refused). Do not run the other gates yourself; run only the checks for what you touched.\n`;
+  }
+
   ruleLines(role, dir) {
     const lockLine =
       this.sw.locked.length > 0
@@ -436,15 +484,12 @@ export class SwarmAgents extends SwarmTriggers {
     const depsLine = this.sw.shareDeps
       ? `Dependencies: ${this.sw.shareDeps.dirs.join(', ')} link to an install other worktrees share. Never run "${this.sw.install}" or a package add/remove command there. To change dependencies, first run: node "${SELF}" deps (it makes a private install in your worktree).\n`
       : '';
-    const gates = this.gatesList();
-    const checksLine = gates
-      ? `Repo gates the runner runs on the integration branch after the round merge: ${gates}. Do not run them yourself; run only the checks for what you touched.\n`
-      : '';
+    const checksLine = role === 'reviewer' ? '' : this.checksLine();
     const testLine = TEST_ROLES.has(role)
       ? `Tests: run one test file at a time with the repo's single-file command: ${(dir ? retestAt(dir, this.sw.retest) : this.sw.retest) ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
       : '';
     const privateLine = readMark(this.root) ? `${PRIVATE_DOCS_LINE}${textRule(this.root)}` : '';
-    return `${privateLine}${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
+    return `${privateLine}${lockLine}${depsLine}${checksLine}${testLine}${this.laterGatesLine()}`;
   }
 
   facts({ n, issue, role, tier, extra = '' }) {

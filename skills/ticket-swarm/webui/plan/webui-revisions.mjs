@@ -8,6 +8,25 @@ const LENS_PARTS = ['story', 'code', 'ui'];
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
+export function oneLine(value, max = 120) {
+  const line = String(value ?? '')
+    .replaceAll(/\s+/gu, ' ')
+    .trim();
+  if (line.length <= max) {
+    return line;
+  }
+  const cut = line.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max / 2)).replace(/[\s,;:.]+$/u, '')}…`;
+}
+
+export const questionOf = (decisions, id) => list(decisions).find((d) => d.id === id)?.question || id;
+
+export const questionsOf = (decisions, ids) => oneLine(ids.map((id) => questionOf(decisions, id)).join(' '));
+
+export function answeredWords(decisions, ids) {
+  return `${ids.length > 1 ? `Answered ${ids.length} questions` : 'Answered'}: ${questionsOf(decisions, ids)}`;
+}
+
 const plain = (one) => {
   const { ok: _ok, why: _why, read: _read, fresh: _fresh, ...rest } = one ?? {};
   return rest;
@@ -218,13 +237,15 @@ function changeLine({ kind, key, change, now }) {
 
 const STALE_LINES = 60;
 
+const alters = ({ kind, was, now }) => kind !== 'mockup' || Boolean(was?.approved && now?.approved);
+
 export function staleOf(session) {
   const base = session?.draft ? draftedAt(session) : null;
   if (!base?.snap) {
     return null;
   }
   const last = lastLens(session);
-  const changed = LENS_PARTS.map((lens) => [lens, changesOf(base.snap, session, lens, last)]).filter(
+  const changed = LENS_PARTS.map((lens) => [lens, changesOf(base.snap, session, lens, last).filter(alters)]).filter(
     ([, changes]) => changes.length > 0,
   );
   if (changed.length === 0) {

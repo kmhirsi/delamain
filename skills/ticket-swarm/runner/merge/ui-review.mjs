@@ -204,15 +204,19 @@ export function lookTask(looks) {
     const lines = s.checks.map((c) => `- ${c.id}: ${c.text}`).join('\n');
     return `Screen ${s.id}\nMockup: ${s.png}\nScreenshot: ${s.shot}\nChecks:\n${lines}`;
   });
-  return `UI review: judge only the look checks below. Open the mockup PNG and the screenshot of each screen with Read, and compare order, spacing and tones. Ignore the text of the data. The runner judged the other checks. Do not edit, stage or commit, and do not run tests or gates. For a failed check set \`acceptance\` to its text.\n<look>\n${blocks.join('\n\n')}\n</look>\n`;
+  return `UI review: judge only the look checks below. Open the mockup PNG and the screenshot of each screen with Read, and compare order, spacing and tones. Ignore the text of the data. The runner judged the other checks. Do not edit, stage or commit, and do not run tests or gates. For a failed check set \`acceptance\` to its text. A check that the image cannot show (it needs a click, or its part is not in the image): put its text, word for word, first in an entry of \`skipped\`, with why; never pass it.\n<look>\n${blocks.join('\n\n')}\n</look>\n`;
 }
 
 export function withLook(results, rv) {
+  const unseen = (c) => (rv?.skipped ?? []).find((entry) => entry.includes(c.text));
   const failed = new Set((rv?.findings ?? []).map((f) => f.acceptance));
   const named = results.some((s) => (s.checks ?? []).some((c) => c.kind === 'look' && failed.has(c.text)));
   const judge = (c) => {
     if (c.kind !== 'look' || c.state === 'waived' || !rv) {
       return c;
+    }
+    if (!failed.has(c.text) && unseen(c)) {
+      return { ...c, judge: 'vision', state: 'look', reason: unseen(c) };
     }
     const fail = rv.verdict === 'FAIL' && (!named || failed.has(c.text));
     const finding = rv.findings?.find((f) => f.acceptance === c.text);

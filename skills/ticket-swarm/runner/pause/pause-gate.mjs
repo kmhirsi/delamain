@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { providerEnv } from '../../providers/index.mjs';
+import { modelsInUse, providerEnv } from '../../providers/index.mjs';
 import { SwarmBase } from '../loop/base.mjs';
 import { SwitchError, UNKNOWN_RESET_MS, firstReset, nearReset, out } from '../ladder/backup.mjs';
 import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, resetOf, writePause } from './pause.mjs';
@@ -8,7 +8,7 @@ import { cutAgents, probeUsage, sh } from '../run-files/proc.mjs';
 import { hhmm, overLimit } from '../../agent-streams/usage/usage.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
-const HELD_MS = 5e3;
+const HELD_MS = 1e3;
 const PROBE_MS = 15 * 60e3;
 const MIN_PAUSE_MS = 60e3;
 const READING_MS = 10 * 60e3;
@@ -91,6 +91,20 @@ export class SwarmPause extends SwarmBase {
     }
   }
 
+  async uncut(n, what, job) {
+    for await (const _ of loopWhile()) {
+      this.checkPause();
+      if (this.paused?.mode === 'hard') {
+        await this.pauseGate();
+      }
+      const r = await job();
+      if (!r.cut) {
+        return r;
+      }
+      this.emit(`#${n} ${what} cut by the pause; it starts again on resume`);
+    }
+  }
+
   async pauseGate(onHold) {
     this.checkPause();
     if (!this.paused) {
@@ -111,6 +125,10 @@ export class SwarmPause extends SwarmBase {
     return this.sw.autoPause ? (this.sw.autoPause.atPercent ?? 95) : 0;
   }
 
+  overOf(provider, info, atPercent) {
+    return overLimit(info, atPercent, Date.now(), modelsInUse(this.cfg, provider));
+  }
+
   noteUsage(info) {
     if (info) {
       this.usage = info;
@@ -121,7 +139,7 @@ export class SwarmPause extends SwarmBase {
   noteLimit(info, provider = this.provider) {
     this.noteUsage(info);
     const at = this.pauseAt();
-    const over = at ? overLimit(info, at) : null;
+    const over = at ? this.overOf(provider, info, at) : null;
     if (!over || (this.ignoreUntil && over.resetsAt <= Date.parse(this.ignoreUntil))) {
       return;
     }
@@ -149,7 +167,7 @@ export class SwarmPause extends SwarmBase {
       request.until && new Date(Math.max(Date.parse(request.until), now.getTime() + MIN_PAUSE_MS)).toISOString();
     const old = readPauseFile(this.dir, ALL);
     const held = old && !expired(old, now) ? old : null;
-    if (held?.by === 'user') {
+    if (held && held.by !== 'auto') {
       return;
     }
     const next = { ...request, until };
@@ -183,7 +201,7 @@ export class SwarmPause extends SwarmBase {
     }
     const info = await probeUsage(this.binOf(provider), provider.probeArgs, provider.parseUsage, providerEnv(provider));
     this.noteUsage(info);
-    return overLimit(info, 100);
+    return this.overOf(provider, info, 100);
   }
 
   async limitPause(why, limit, n) {
@@ -309,7 +327,7 @@ export class SwarmPause extends SwarmBase {
       return;
     }
     const info = await probeUsage(this.bin, probeArgs, parseUsage, providerEnv(this.provider));
-    const over = overLimit(info, this.pauseAt() || 100);
+    const over = this.overOf(this.provider, info, this.pauseAt() || 100);
     if (over) {
       this.markOut(id, over.resetsAt);
       this.emit(`${id} out of usage at start until ${hhmm(over.resetsAt)}`);

@@ -18,7 +18,7 @@ import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { VIEWS, parseHash } from './router.mjs';
 import { leave } from './transition.mjs';
-import { petDraft, petUpdate } from './pet.mjs';
+import { petDraft, petModel, petUpdate } from './pet.mjs';
 import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
@@ -216,7 +216,7 @@ function renderBadge(model, text, { share, usageName }) {
   byId('status-provider-name').textContent = text;
   const turbo = model?.provider?.mode === 'turbo';
   badgeEl.dataset.mode = model?.provider?.mode ?? '';
-  const panel = drawUsagePanel(byId('usage-panel'), model);
+  const panel = drawUsagePanel(byId('usage-panel'), model, { chat: petModel() });
   drawProviderMenu(byId('provider-choice'), model, post);
   const used = panel.badge ?? share;
   const percent = `${Math.round((used ?? 0) * 100)}%`;
@@ -320,6 +320,9 @@ function jobToast({ head, stats, tone, href }) {
 const FAILED = {
   human: 'Your answer did not reach the ticket.',
   land: 'The landing did not go on.',
+  slots: 'The number of agents did not change.',
+  agentSlots: 'The number of agents did not change.',
+  testSlots: 'The number of tests did not change.',
 };
 
 function refused(action, failure) {

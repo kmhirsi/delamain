@@ -1386,6 +1386,8 @@ function onRoute() {
   draw();
 }
 
+export const petModel = () => (state.open ? (state.thread?.meta?.model ?? settingsNow().model) : null);
+
 export function petUpdate(model) {
   state.model = model;
   drawOrb();

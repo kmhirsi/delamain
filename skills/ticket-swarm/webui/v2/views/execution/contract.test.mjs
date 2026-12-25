@@ -4,6 +4,7 @@ import { fakeFetch, settle } from '../agents/agent-test-dom.mjs';
 
 const { contractFor } = await import('./contract.mjs');
 const { apart, uiEmpty, uiRows } = await import('./lens-ui.mjs');
+const { awayBanner } = await import('./contract-away.mjs');
 const { verdictEl, worstPart } = await import('./verdict.mjs');
 
 const nothing = () => {};
@@ -77,8 +78,29 @@ test('the UI view of a feature says why it has no screen to show', () => {
       ['ready', { state: 'failed' }],
       ['ready', { state: 'done' }],
     ].map(emptyWords),
-    ['No new screen was agreed', 'The screens are walked now', 'The screens could not be walked', 'No screen changed'],
+    [
+      'No agreed screen in this folder',
+      'The screens are walked now',
+      'The screens could not be walked',
+      'No screen changed',
+    ],
   );
+});
+
+const contextOf = (info) => ({ feature: { n: 7 }, info });
+
+test('a feature that runs in another folder says that its contract is there', () => {
+  const away = { branch: null, impact: null, screens: [] };
+  const elsewhere = contextOf({ kind: 'live' });
+  const told = awayBanner(away, elsewhere);
+
+  assert.equal(told.getAttribute('role'), 'alert');
+  assert.match(told.textContent, /#7 runs in another folder, and its contract is there/u);
+  assert.match(told.textContent, /parent\/7/u);
+  assert.equal(awayBanner({ ...away, branch: 'parent/7' }, elsewhere), null);
+  assert.equal(awayBanner({ ...away, impact: {} }, elsewhere), null);
+  assert.equal(awayBanner(away, contextOf({ kind: 'live', live: true })), null);
+  assert.equal(awayBanner(away, contextOf({ kind: 'planned' })), null);
 });
 
 test('the verdict shows with its tone, and a feature with no contract has none', () => {

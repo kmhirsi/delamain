@@ -196,6 +196,24 @@ void test('POST /action refuses a second action of one kind while one runs', { t
   assert.ok(accepted(await again));
 });
 
+void test('a second change of a limit waits for the first one, and is not refused', { timeout: 30e3 }, async (t) => {
+  const { answer, release } = heldAnswer();
+  const { url, calls } = await actionServer(t, answer);
+  t.after(release);
+  const slots = (k) => post(url, { key: 'p200', action: 'slots', args: { k } });
+  assert.ok(accepted(await slots(2)));
+  const second = slots(3);
+  await sleep(100);
+  assert.equal(calls.length, 1);
+  release();
+
+  assert.ok(accepted(await second));
+  assert.deepEqual(
+    calls.map((argv) => argv.at(-1)),
+    ['2', '3'],
+  );
+});
+
 void test('each action is logged with its time and exit code', { timeout: 30e3 }, async (t) => {
   const { url, root } = await actionServer(t, drainOnlySucceeds);
   const start = Date.now();

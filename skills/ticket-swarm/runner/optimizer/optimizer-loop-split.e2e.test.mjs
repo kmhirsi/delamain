@@ -64,7 +64,7 @@ void test('SKILL.md documents the optimizer role and config, with no repo specif
   for (const key of ['compactions', 'failRounds', 'cost']) {
     assert.match(text, new RegExp(`\\b${key}\\b`, 'u'));
   }
-  assert.doesNotMatch(text, /pipeline[- ]city|kodawari/iu);
+  assert.doesNotMatch(text, /kmhirsi/iu);
 });
 
 void test('the answer event of a split names the new children', OPTIONS, async (t) => {

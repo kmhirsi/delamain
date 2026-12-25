@@ -65,6 +65,8 @@ function tierOf(choice = 'tier3') {
   return tierKey(choice) ?? String(choice);
 }
 
+const endsItsTurn = ({ pauseTold }, { busy }) => Boolean(busy && pauseTold && (!pauseTold.over || pauseTold.deaf));
+
 export function orchestratorsModel({ root, features, decisions, pidAlive, cfg: given }) {
   const dir = path.join(root, '.claude', 'swarm');
   const cfg = given ?? configOf(root);
@@ -89,6 +91,7 @@ export function orchestratorsModel({ root, features, decisions, pidAlive, cfg: g
       lastAction: lastActionOf(read.messages),
       question: decisions.some((d) => d.key === `p${feature.n}` && d.source !== 'runner'),
       ...(actions.length > 0 && { actions }),
+      ...(endsItsTurn(record, read) && { ending: true }),
     };
     found.push({ parent: feature.n, ...feature.orchestrator });
   }

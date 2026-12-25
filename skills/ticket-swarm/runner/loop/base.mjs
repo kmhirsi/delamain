@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, appendFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { loadConfig } from '../../../update-gh-board/board.mjs';
+import { loadConfig, whileWaiting } from '../../../update-gh-board/board.mjs';
 import { pullDocs } from '../../private/sync.mjs';
 import { BACKUP_WAIT_MIN, backupOf, choiceFile, chooseProvider } from '../ladder/backup.mjs';
 import * as history from './history.mjs';
@@ -25,6 +25,16 @@ import { heartbeat } from '../../agent-streams/stream/stream.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const CLAIM_STALE_MS = 10e3;
+const BEAT_MS = 10e3;
+const LOOK_MS = 1e3;
+
+const guarded = (job) => () => {
+  try {
+    job();
+  } catch (error) {
+    console.error(`heartbeat not written: ${error.message}`);
+  }
+};
 
 const stamp = () => new Date().toTimeString().slice(0, 5);
 
@@ -67,6 +77,7 @@ export class SwarmBase {
       throw new Error(`State ${this.statePath} uses base ${this.state.base}, not ${base}. Delete it to change base.`);
     }
     this.state.base ||= base;
+    this.sw.slots = this.state.slots ?? this.sw.slots;
     this.base = this.state.base;
     this.provider = this.runProvider(provider);
     this.state.provider = this.provider.id;
@@ -163,14 +174,25 @@ export class SwarmBase {
     await this.claimRun(file, beat);
     rmSync(path.join(this.dir, `${this.key}.drain.json`), { force: true });
     this.tick();
-    const timer = setInterval(() => {
-      try {
-        beat();
-        this.tick();
-      } catch (error) {
-        console.error(`heartbeat not written: ${error.message}`);
-      }
-    }, 10e3);
+    const beatAndTick = guarded(() => {
+      beat();
+      this.tick();
+    });
+    const timer = setInterval(beatAndTick, BEAT_MS);
+    const look = setInterval(
+      guarded(() => this.checkPause()),
+      LOOK_MS,
+    );
+    let beatAt = Date.now();
+    const wake = whileWaiting(
+      guarded(() => {
+        this.checkPause();
+        if (Date.now() - beatAt >= BEAT_MS) {
+          beatAt = Date.now();
+          beat();
+        }
+      }),
+    );
     try {
       await this.pullPrivate();
       await work();
@@ -178,8 +200,11 @@ export class SwarmBase {
       rmSync(file, { force: true });
     } finally {
       clearInterval(timer);
+      clearInterval(look);
+      wake();
     }
   }
+  checkPause() {}
   async pullPrivate() {
     const state = await pullDocs(this.root);
     if (state && !state.ok) {
@@ -282,6 +307,11 @@ export class SwarmBase {
       console.error(`peers not told: ${error.message}`);
     }
   }
+  setSlots(slots) {
+    this.sw.slots = slots;
+    this.state.slots = slots;
+    this.save();
+  }
   takeSlots() {
     const f = path.join(this.dir, `${this.key}.slots.json`);
     if (!existsSync(f)) {
@@ -290,7 +320,7 @@ export class SwarmBase {
     const { slots } = JSON.parse(readFileSync(f, 'utf8'));
     rmSync(f);
     if (slots > 0 && slots !== this.sw.slots) {
-      this.sw.slots = slots;
+      this.setSlots(slots);
       this.emit(`slots now ${slots}`);
       this.gate?.wake();
     }

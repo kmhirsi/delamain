@@ -1,5 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { blockingFailOf } from '../map/lanes.mjs';
+import { limitsAsked, limitsBlock, limitsField } from './limits.mjs';
 import { pickerState, providerPicker } from './provider-pick.mjs';
 import { presetTier, providerModels } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
@@ -62,6 +63,8 @@ export function delegateModel(parent, viewModel, picked = {}) {
     backup: provider?.backup,
     autoMerge: picked.autoMerge ?? model.webui?.autoMerge === true,
     optimizer: picked.optimizer ?? true,
+    limits: limitsField(model, parent, picked.limits ?? {}),
+    picks: picked.limits,
     note: picked.note ?? '',
     health,
     gate,
@@ -73,6 +76,7 @@ export function delegateModel(parent, viewModel, picked = {}) {
 
 export function delegateRequest(fields) {
   const note = fields.note.trim();
+  const limits = limitsAsked(fields.limits);
   return {
     action: 'start',
     parent: fields.parent,
@@ -80,6 +84,7 @@ export function delegateRequest(fields) {
     ...(fields.provider?.selected && { provider: fields.provider.selected }),
     ...(typeof fields.backup === 'boolean' && { backup: fields.backup }),
     optimizer: fields.optimizer,
+    ...(limits && { limits }),
     ...(note && { note }),
     ...(fields.override && { override: true }),
   };
@@ -201,6 +206,7 @@ function controls(fields, change, keep, again) {
     picker,
     switchRow('Auto merge', fields.autoMerge, (autoMerge) => change({ autoMerge }), 'Merge the finished parent'),
     switchRow('Optimizer', fields.optimizer, (optimizer) => change({ optimizer }), 'Split or replan costly tickets'),
+    fields.limits && limitsBlock(fields.limits, (values) => change({ limits: { ...fields.picks, ...values } })),
     field('Note to the orchestrator (optional)', note),
     gateBlock(fields.gate, again),
     healthBlock(fields.health),

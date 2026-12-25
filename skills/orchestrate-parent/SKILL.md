@@ -19,6 +19,7 @@ Every run is also a pilot of the swarm: keep a **run log** of each problem you s
    - Use the control commands of `ticket-swarm` (`retry`, `slots`, `drain`, `pause`, `resume`, `provider`, `restart`, `debug`), `board.mjs` or `gh` for ticket changes (a new ticket, its planned model, its blockers), and a new `run` when the runner has exited. Feature code still comes only from the swarm agents.
    - A request you cannot do within these rules (a merge by hand, a `swarm.allow` rule): say so in one line, and ask through `ask`.
    - Confirm in one short line what you did, or why you did not. Do not repeat the plan or the status.
+   - A `Swarm watch:` message that the owner paused the run: it is no failure. Stop your watch, start nothing, end your turn with one line on where you are. `resume` is only for a pause you set yourself; it is refused for one of the owner. When the message comes that the owner resumed, read the status and watch again.
    - An idle orchestrator is closed after 30 minutes and your Monitor dies with it. A `RUNNER DIED` notice or a message of the owner resumes you: on every resume, re-arm `watch` before you do anything else.
 
 4. **Act on events** as the table in `ticket-swarm` says. A stopped ticket leaves the others running. On `STOP critical`: read the log and the issue comment, find the cause, fix `swarm.mjs`, commit it, and rerun the same command. It resumes from its state file.

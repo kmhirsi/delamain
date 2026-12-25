@@ -127,7 +127,7 @@ export default {
         { on: 'ticket', text: 'A ticket at work: its team, and what it does right now. A click opens its box.' },
         { on: 'land', text: 'The Landing: catch-up, tests, CI and the demo, when every ticket is done.' },
         { on: 'lenses', text: 'The contract of the feature at any time: its story, screens, architecture and demo.' },
-        { on: 'settings', text: 'How many agents run at once, and on which Provider.' },
+        { on: 'settings', text: 'The Provider of this feature, its orchestrator and the test files per test run.' },
         { on: 'back', text: 'Back to every feature.' },
       ],
     },

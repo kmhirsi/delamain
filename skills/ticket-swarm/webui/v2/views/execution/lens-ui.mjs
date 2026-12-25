@@ -96,5 +96,9 @@ export function uiEmpty({ feature, phase }) {
   }
   return phase
     ? emptyLens('image', 'No screen changed', 'The stories that this feature touches look as they did.')
-    : emptyLens('image', 'No new screen was agreed', 'The changed screens show here once the tickets have landed.');
+    : emptyLens(
+        'image',
+        'No agreed screen in this folder',
+        'The changed screens show here once the tickets have landed.',
+      );
 }
