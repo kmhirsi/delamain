@@ -5,6 +5,8 @@ The owner signed this contract before Create. It holds while #482 is open: each 
 Weight: full, 5 screens, 9 component mockups.
 Signed: UX yes, Architecture yes, UI yes.
 
+Changed by the owner during the build: the tunnel of the artwork is a thin cable, not the thick tube of the first mockup, and the words of the state stand above the artwork, so turning Remote control on moves nothing on the page.
+
 Files: story.md, impact.json, checks.json, remote-on.html, remote-off.html, remote-setup.html, remote-phone.html, phone-sheet.html, component-remote-mark.html, component-tunnel-artwork.html, component-qr-code.html, component-setup-checklist.html, component-remote-switch.html, component-delamain-sheet.html, component-lost-pc-message.html, component-buttons.html, component-orb.html.
 
 ## Story

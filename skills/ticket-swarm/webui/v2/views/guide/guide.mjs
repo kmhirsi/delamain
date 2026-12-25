@@ -163,6 +163,8 @@ export const VIEW_GROUPS = [
   ],
 ];
 
+const REMOTE = 'https://github.com/kmhirsi/delamain/blob/main/docs/REMOTE.md';
+
 function viewsSection() {
   return section(
     'views',
@@ -189,6 +191,13 @@ function viewsSection() {
           ),
         ),
       ),
+    ),
+    h(
+      'p',
+      {},
+      'Remote control opens from the PC and phone in the title bar: ',
+      h('a', { href: REMOTE, target: '_blank', rel: 'noopener noreferrer' }, 'how to set it up, and why it is safe'),
+      '. Never use Tailscale Funnel for Delamain.',
     ),
   );
 }
