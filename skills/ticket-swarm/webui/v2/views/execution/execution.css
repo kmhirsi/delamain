@@ -245,6 +245,7 @@ main:has(> .ex) {
   position: relative;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 .ex-canvas {
@@ -1219,6 +1220,23 @@ main:has(> .ex) {
 .ex-host {
   position: absolute;
   inset: 0;
+}
+
+.ex-lens:has(> .banner + .ex-host) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ex-lens > .banner {
+  flex: none;
+  margin: var(--space-3) var(--space-3) 0;
+}
+
+.ex-lens > .banner + .ex-host {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 .ex-part:empty {
