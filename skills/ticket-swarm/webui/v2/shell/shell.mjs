@@ -36,7 +36,7 @@ import { asksSheet, hereSheet, withSheet } from './here-sheet.mjs';
 import { remoteMark } from './remote-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 import { GONE } from './remote-panel.mjs';
-import { isRemotePage } from './device.mjs';
+import { isRemotePage, keepAboveKeyboard } from './device.mjs';
 import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 
@@ -517,6 +517,9 @@ listenPresses(document);
 listenAudio();
 listen();
 preloadViews();
+if (globalThis.visualViewport) {
+  keepAboveKeyboard(document.documentElement, visualViewport);
+}
 changeRoute();
 renderPanel();
 connect();

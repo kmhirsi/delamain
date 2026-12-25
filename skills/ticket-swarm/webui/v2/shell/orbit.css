@@ -394,14 +394,15 @@
   }
 }
 
-@media (width < 600px) {
+@media (width < 600px), (width < 900px) and (height < 500px) {
   .orbit-win {
     top: auto;
     right: 0;
-    bottom: 0;
+    bottom: var(--under, 0);
     left: 0;
     width: auto;
-    height: min(80dvh, var(--pet-h));
+    height: min(calc(var(--seen, 100dvh) - 2.75rem), max(80dvh, 20rem));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border-bottom: 0;
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }

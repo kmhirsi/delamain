@@ -24,11 +24,13 @@ beforeEach(() => fakeFetch({ 'GET /orch/feed': () => ({ chats: true, live: false
 after(() => goTo('localhost'));
 
 for (const [i, { hostname, words }] of PAGES.entries()) {
-  test(`on ${hostname} the chat reads ${words}, and the request is the same`, async () => {
+  test(`on ${hostname} the chat reads ${words}, and the request is the same`, async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     goTo(hostname);
     const sent = [];
     const inspector = new FakeEl('aside');
     openChat({ inspector, post: (...args) => sent.push(args), redraw: () => {} }, 40 + i);
+    t.mock.timers.reset();
     await settle();
     const button = terminalIn(inspector);
     assert.equal(button.textContent, words);

@@ -485,3 +485,38 @@ void test('off with another error shows its own card with the link, and no red a
   assert.ok(byRole(el, 'alert').some((node) => textOf(node).includes(words) && hrefsOf(node).includes(ADMIN)));
   assert.ok(textOf(el).includes(ALL_WELL));
 });
+
+function keyboardPage(height) {
+  const sizes = new Map();
+  const marks = new Set();
+  const root = {
+    clientHeight: 800,
+    ownerDocument: { activeElement: null },
+    style: { setProperty: (name, value) => sizes.set(name, value), removeProperty: (name) => sizes.delete(name) },
+    toggleAttribute: (name, on) => (on ? marks.add(name) : marks.delete(name)),
+  };
+  const viewport = Object.assign(new EventTarget(), { height, offsetTop: 0, scale: 1 });
+  const change = (now) => {
+    Object.assign(viewport, now);
+    viewport.dispatchEvent(new Event('resize'));
+    return { ...Object.fromEntries(sizes), up: marks.has('data-keyboard') };
+  };
+  return { root, viewport, change };
+}
+
+void test('the page takes the height that the keyboard leaves, and gets its own back', async () => {
+  const { keepAboveKeyboard } = await import('./device.mjs');
+  const { root, viewport, change } = keyboardPage(800);
+  const stop = keepAboveKeyboard(root, viewport);
+
+  assert.deepEqual(change({ height: 420, offsetTop: 90 }), {
+    '--seen': '420px',
+    '--seen-top': '90px',
+    '--under': '290px',
+    up: true,
+  });
+  assert.deepEqual(change({ height: 740, offsetTop: 0 }), { up: false }, 'the bars of the browser are no keyboard');
+  assert.deepEqual(change({ height: 400, scale: 2 }), { up: false }, 'a zoom is no keyboard');
+  stop();
+  assert.deepEqual(change({ height: 420, scale: 1 }), { up: false });
+});

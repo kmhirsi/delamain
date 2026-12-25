@@ -367,7 +367,7 @@ const PLAN_TURN =
   }) +
   result();
 
-async function touchPage(t, { plan = false } = {}) {
+async function touchPage(t, { plan = false, viewport = PHONE } = {}) {
   architecture ??= readArchitecture();
   const body = await architecture;
   const root = tempDir(t, 'webui-pinch-');
@@ -388,8 +388,9 @@ async function touchPage(t, { plan = false } = {}) {
   const context = await (
     await (chrome ??= launchBrowser())
   ).newContext({
-    viewport: PHONE,
+    viewport,
     hasTouch: true,
+    isMobile: true,
     reducedMotion: 'reduce',
   });
   t.after(() => context.close());
@@ -666,11 +667,11 @@ void test('two fingers zoom and move the ticket graph of Plan and pick no card',
   assert.deepEqual(errors, []);
 });
 
-async function signed(t) {
+async function signed(t, more = {}) {
   const touch = await planned(t);
   const file = path.join(touch.home, '.claude', 'swarm-plan', `${touch.id}.json`);
   const saved = JSON.parse(readFileSync(file, 'utf8'));
-  writeFileSync(file, JSON.stringify({ ...saved, impact: leanImpact() }));
+  writeFileSync(file, JSON.stringify({ ...saved, impact: { ...leanImpact(), ...more } }));
   return touch;
 }
 
@@ -700,6 +701,176 @@ void test('two fingers zoom the UX seated in a plan', OPTIONS, async (t) => {
   await apartAt(touch, await middleOfFirst(stage));
   assert.ok((await scaleIn(world)) > start, 'apart zooms in');
   assert.equal(await page.locator('#view .ct-list [aria-pressed="true"]').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+const EVERY_VIEW =
+  'home codebase design ui inbox plan map feature/312 feature/312?sel=316 agents health insights guide remote'.split(
+    ' ',
+  );
+const TOUCH_SIZES = [
+  { width: 360, height: 740 },
+  { width: 390, height: 800 },
+  { width: 844, height: 390 },
+];
+const BARS = '.titlebar, .activity, .ex-head, .cb-head, .dz-head, .ui-head, .ag-head, .banner, .ex-warn';
+
+function touchHelpers() {
+  globalThis.says = (el) => `${el.tagName}.${el.className} "${el.textContent.trim().slice(0, 30)}"`;
+  globalThis.inside = (el) => {
+    const { left, right, width } = el.getBoundingClientRect();
+    return width === 0 || (left >= -1 && right <= innerWidth + 1);
+  };
+  globalThis.reach = (el) => {
+    const { height } = el.getBoundingClientRect();
+    const past = getComputedStyle(el, '::after');
+    const more = past.position === 'absolute' && past.content !== 'none' ? -2 * parseFloat(past.top) : 0;
+    return height + Math.max(0, more || 0);
+  };
+}
+
+const touchFaults = async (page, bars) => {
+  await page.evaluate(touchHelpers);
+  return page.evaluate((within) => {
+    const { says, inside, reach } = globalThis;
+    const buttons = [...document.querySelectorAll('button, a.button, select')]
+      .filter((el) => el.checkVisibility() && el.closest(within))
+      .filter((el) => reach(el) < 43.5);
+    const fields = [...document.querySelectorAll('input, textarea, select')]
+      .filter((el) => !['checkbox', 'radio', 'range', 'file'].includes(el.type))
+      .filter((el) => parseFloat(getComputedStyle(el).fontSize) < 16);
+    const view = document.querySelector('#view');
+    const outside = [...document.querySelectorAll('.titlebar *, dialog[open] button, .orbit-win button')].filter(
+      (el) => el.checkVisibility() && !inside(el),
+    );
+    return {
+      page: Math.max(0, document.scrollingElement.scrollWidth - innerWidth),
+      view: Math.max(0, view.scrollWidth - view.clientWidth),
+      low: buttons.map(says),
+      small: fields.map(says),
+      outside: outside.map(says),
+    };
+  }, bars);
+};
+
+const NO_FAULT = { page: 0, view: 0, low: [], small: [], outside: [] };
+
+for (const viewport of TOUCH_SIZES) {
+  const at = `${viewport.width} by ${viewport.height}`;
+  void test(`at ${at} each view fits, and its buttons and fields are made for a finger`, OPTIONS, async (t) => {
+    const { page, errors, go } = await touchPage(t, { viewport });
+    for await (const view of EVERY_VIEW) {
+      await go(`#${view}`);
+      await settle(page);
+      assert.deepEqual(await touchFaults(page, BARS), NO_FAULT, view);
+    }
+    assert.deepEqual(errors, []);
+  });
+}
+
+const OPENERS = {
+  'the Delamain sheet': ['#map', (page) => page.locator('.brand-open').tap()],
+  'the command box': ['#map', (page) => page.locator('#command').tap()],
+  'the provider menu': ['#map', (page) => page.locator('#status-provider').tap()],
+  'the Run settings': ['#feature/312', (page) => page.locator('.ex-head [title="Run settings"]').tap()],
+  'the Delegate dialog': ['#feature/330', (page) => page.getByRole('button', { name: 'Delegate' }).first().tap()],
+};
+
+for (const viewport of [PHONE, { width: 844, height: 390 }]) {
+  void test(`at ${viewport.width} px each button of a sheet or a dialog can be reached`, OPTIONS, async (t) => {
+    const { page, errors, go } = await touchPage(t, { viewport });
+    for await (const [name, [hash, openIt]] of Object.entries(OPENERS)) {
+      await page.goto('about:blank');
+      await go(hash);
+      await settle(page);
+      await openIt(page);
+      await settle(page);
+      const { found, lost } = await page.evaluate(() => {
+        const box = [...document.querySelectorAll('dialog[open], [popover]:popover-open, details[open]')].at(-1);
+        const buttons = [...(box?.querySelectorAll('button, a.button, input, select') ?? [])];
+        const shown = buttons.filter((el) => el.checkVisibility());
+        const past = shown.filter((el) => {
+          el.scrollIntoView({ block: 'nearest' });
+          const { top, bottom, left, right } = el.getBoundingClientRect();
+          return top < -1 || left < -1 || bottom > innerHeight + 1 || right > innerWidth + 1;
+        });
+        return { found: shown.length, lost: past.map((el) => el.textContent.trim() || el.getAttribute('aria-label')) };
+      });
+      assert.ok(found > 0, `${name} opens`);
+      assert.deepEqual(lost, [], name);
+    }
+    assert.deepEqual(errors, []);
+  });
+}
+
+const KEYBOARD_LEFT = 400;
+
+const openKeyboard = (page, height = KEYBOARD_LEFT) =>
+  page.evaluate((left) => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => left });
+    visualViewport.dispatchEvent(new Event('resize'));
+  }, height);
+
+const closeKeyboard = (page) =>
+  page.evaluate(() => {
+    Reflect.deleteProperty(visualViewport, 'height');
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+
+async function staysAbove(page, parts) {
+  await openKeyboard(page);
+  await settle(page);
+  for await (const [name, part] of Object.entries(parts)) {
+    const box = await part.boundingBox();
+    assert.ok(box, `${name} shows`);
+    assert.ok(box.y >= 0 && box.y + box.height <= KEYBOARD_LEFT, `${name} is from ${box.y} to ${box.y + box.height}`);
+  }
+}
+
+void test('above the keyboard: the composer and Send of the Delamain chat', OPTIONS, async (t) => {
+  const { page, errors, go } = await touchPage(t);
+  await go('#map');
+  await page.locator('.pet-orb').tap();
+  const field = page.getByRole('textbox', { name: 'Message the agent' });
+  await field.tap();
+  await staysAbove(page, { field, send: page.locator('.pet-panel').getByRole('button', { name: 'Send' }) });
+  await closeKeyboard(page);
+  assert.equal(await page.evaluate(() => document.documentElement.getAttribute('style') ?? ''), '');
+  assert.deepEqual(errors, []);
+});
+
+void test('above the keyboard: the idea of a new plan, and the chat of a plan', OPTIONS, async (t) => {
+  const { page, errors, go, id } = await planned(t);
+  await go('#plan');
+  const idea = page.locator('#plan-idea');
+  await idea.tap();
+  await staysAbove(page, { idea, start: page.locator('.plan-new .talk-send') });
+  await go(`#plan/${id}`);
+  const chat = page.locator('.pf-compose, .answer-box').filter({ visible: true }).last();
+  const field = chat.locator('textarea, input').first();
+  await field.scrollIntoViewIfNeeded();
+  await field.tap();
+  await staysAbove(page, { field, send: chat.getByRole('button').last() });
+  assert.deepEqual(errors, []);
+});
+
+void test('a picked item of what was agreed shows its title and its note as text', OPTIONS, async (t) => {
+  const places = [{ id: 'plan', change: 'extend', note: 'A box for the idea.' }];
+  const { page, errors, go, id } = await signed(t, { places });
+  for await (const tab of ['code', 'story']) {
+    await go(`#plan/${id}?tab=${tab}`);
+    const item = page.locator('#view .ct-list button').first();
+    await item.waitFor();
+    await settle(page);
+    assert.equal(await item.locator('.ct-more:visible').count(), 0, tab);
+    await item.evaluate((el) => el.click());
+    const text = await page.locator('#view .ct-list button[aria-pressed="true"]').first().innerText();
+    const title = await page.locator('#view .ct-list button[aria-pressed="true"]').first().getAttribute('title');
+    for (const line of title.split('\n')) {
+      const said = line.replace(/\.$/u, '').toLowerCase();
+      assert.ok(text.toLowerCase().includes(said), `${tab}: "${line}" is not in "${text}"`);
+    }
+  }
   assert.deepEqual(errors, []);
 });
 

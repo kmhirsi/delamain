@@ -1,5 +1,7 @@
 @media (width < 900px) {
   .app {
+    --foot: env(safe-area-inset-bottom);
+
     grid-template:
       'title' var(--title-bar)
       'lost' auto
@@ -8,13 +10,16 @@
       'setup' auto
       'main' minmax(0, 1fr)
       'panel' auto
-      'status' 1.5rem
-      'act' 3.25rem / minmax(0, 1fr);
-    height: 100dvh;
+      'status' auto
+      'act' auto / minmax(0, 1fr);
+    height: var(--seen, 100dvh);
+    margin-top: var(--seen-top, 0);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   .titlebar {
     gap: var(--space-2);
+    margin-inline: calc(-1 * env(safe-area-inset-left)) calc(-1 * env(safe-area-inset-right));
   }
 
   .brand {
@@ -50,8 +55,8 @@
   .here-sheet {
     width: 100%;
     max-width: 100%;
-    max-height: calc(100dvh - 2.75rem);
-    margin: auto 0 0;
+    max-height: calc(var(--seen, 100dvh) - 2.75rem);
+    margin: auto 0 var(--under, 0);
     padding: 0;
     border: 0;
     border-top: 1px solid var(--line);
@@ -226,7 +231,8 @@
   .activity {
     flex-direction: row;
     justify-content: space-around;
-    padding: 0;
+    height: calc(3.25rem + var(--foot));
+    padding: 0 0 var(--foot);
     border-top: 1px solid var(--line-soft);
     border-right: 0;
   }
@@ -265,7 +271,7 @@
   #branch-menu {
     inset: var(--title-bar) 0.5rem auto;
     width: auto;
-    max-height: calc(100dvh - 9rem);
+    max-height: calc(var(--seen, 100dvh) - 9rem);
   }
 
   .repo-row {
@@ -305,6 +311,14 @@
     border-left: 0;
   }
 
+  :root[data-keyboard] :is(.activity, .statusbar) {
+    display: none;
+  }
+
+  .statusbar {
+    min-height: 1.5rem;
+  }
+
   .statusbar > span:not(.last) {
     display: none;
   }
@@ -319,10 +333,6 @@
 
   .seg > button {
     padding: 0 var(--space-2);
-  }
-
-  .legend {
-    display: none;
   }
 }
 

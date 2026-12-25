@@ -91,6 +91,7 @@
 
 .ui-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
   max-width: 66rem;
   padding: var(--space-4) var(--space-6) var(--space-8) var(--space-4);
