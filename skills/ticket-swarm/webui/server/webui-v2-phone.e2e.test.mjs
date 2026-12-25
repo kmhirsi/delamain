@@ -367,7 +367,7 @@ const PLAN_TURN =
   }) +
   result();
 
-async function touchPage(t, { plan = false, viewport = PHONE } = {}) {
+async function touchPage(t, { plan = false, viewport = PHONE, screen = viewport } = {}) {
   architecture ??= readArchitecture();
   const body = await architecture;
   const root = tempDir(t, 'webui-pinch-');
@@ -389,6 +389,7 @@ async function touchPage(t, { plan = false, viewport = PHONE } = {}) {
     await (chrome ??= launchBrowser())
   ).newContext({
     viewport,
+    screen,
     hasTouch: true,
     isMobile: true,
     reducedMotion: 'reduce',
@@ -712,6 +713,13 @@ const TOUCH_SIZES = [
   { width: 360, height: 740 },
   { width: 390, height: 800 },
   { width: 844, height: 390 },
+  { width: 932, height: 430 },
+];
+const TABLETS = [
+  { viewport: { width: 744, height: 1133 } },
+  { viewport: { width: 820, height: 1180 } },
+  { viewport: { width: 1180, height: 820 } },
+  { viewport: { width: 1180, height: 420 }, screen: { width: 1180, height: 820 } },
 ];
 const BARS = '.titlebar, .activity, .ex-head, .cb-head, .dz-head, .ui-head, .ag-head, .banner, .ex-warn';
 
@@ -763,6 +771,34 @@ for (const viewport of TOUCH_SIZES) {
       await go(`#${view}`);
       await settle(page);
       assert.deepEqual(await touchFaults(page, BARS), NO_FAULT, view);
+    }
+    assert.deepEqual(errors, []);
+  });
+}
+
+void test('a large phone on its side keeps the bar at the bottom and the Delamain sheet', OPTIONS, async (t) => {
+  const { page, errors, go } = await touchPage(t, { viewport: { width: 932, height: 430 } });
+  await go('#map');
+  const bar = await activity(page).boundingBox();
+  assert.ok(bar.y > 350 && bar.width > 800, JSON.stringify(bar));
+  await page.locator('.brand-open').tap();
+  await page.locator('.here-sheet[open]').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+for (const { viewport, screen } of TABLETS) {
+  const at = `${viewport.width} by ${viewport.height}${screen ? ', with the keyboard up' : ''}`;
+  void test(`a tablet at ${at} has the layout of a desktop, and each view fits`, OPTIONS, async (t) => {
+    const { page, errors, go } = await touchPage(t, { viewport, screen });
+    await go('#map');
+    const bar = await activity(page).boundingBox();
+    assert.ok(bar.x < 1 && bar.width < 100, JSON.stringify(bar));
+    assert.equal(await page.locator('.brand-open').isVisible(), false);
+    for await (const view of EVERY_VIEW) {
+      await go(`#${view}`);
+      await settle(page);
+      const { page: past, outside } = await touchFaults(page, BARS);
+      assert.deepEqual({ past, outside }, { past: 0, outside: [] }, view);
     }
     assert.deepEqual(errors, []);
   });

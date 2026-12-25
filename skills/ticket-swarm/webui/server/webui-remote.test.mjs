@@ -12,6 +12,8 @@ const ORIGIN = `https://${HOST}`;
 const LOGIN = 'pat@example.test';
 const LATER = 31_000;
 
+const wordsOf = (steps) => steps.map((step) => step.state === 'done');
+
 function world(t, options) {
   const base = mkdtempSync(path.join(tmpdir(), 'remote-'));
   t.after(() => rmSync(base, { recursive: true, force: true }));
@@ -96,6 +98,109 @@ test('a repo that claims again gets the port it had', (t) => {
   const port = claim('two');
   assert.equal(claim('two'), port);
   assert.equal(claims(w.home).length, 2);
+});
+
+test('a look before the switch reads the setup, serves nothing and trusts nothing', async (t) => {
+  const w = world(t, { state: 'NeedsLogin', https: false, phone: false });
+  const control = w.control('oak', 4401);
+  assert.equal(control.state().state, 'off');
+  await control.look();
+  assert.equal(control.state().state, 'setup');
+  assert.equal(control.state().on, false);
+  assert.equal(control.state().ready, false);
+
+  w.tailscale.change({ state: 'Running', https: true });
+  await control.look();
+  assert.equal(control.state().ready, false, 'a second look at once reads nothing');
+  w.clock += 3000;
+  await control.look();
+  assert.equal(control.state().ready, true);
+  assert.deepEqual(wordsOf(control.state().steps), [true, true, true, false]);
+
+  w.tailscale.change({ phone: true });
+  w.clock += 3000;
+  await control.look();
+  assert.equal(control.state().state, 'off', 'with every step done the page is the plain off page');
+  assert.deepEqual(w.calls.filter(isServe), []);
+  assert.equal(control.trust(), null);
+});
+
+test('an open page ticks the steps of a switch that is on and then opens the repo', async (t) => {
+  const w = world(t, { https: false });
+  const control = w.control('oak', 4401);
+  await control.turn(true);
+  assert.equal(control.state().state, 'setup');
+  w.tailscale.change({ https: true });
+  w.clock += 3000;
+  await control.look();
+  assert.equal(control.state().state, 'on');
+});
+
+test('a look during a turn answers at once', async (t) => {
+  const w = world(t);
+  const control = w.control('oak', 4401);
+  let free;
+  const held = new Promise((resolve) => {
+    free = resolve;
+  });
+  w.answer = async () => {
+    await held;
+    return null;
+  };
+  const turning = control.turn(true);
+  await control.look();
+  assert.equal(control.state().state, 'starting');
+  free();
+  await turning;
+  assert.equal(control.state().state, 'on');
+});
+
+test('Tailscale that is installed later is found with no restart', async (t) => {
+  const w = world(t);
+  let installed = false;
+  const control = remoteControl({
+    home: w.home,
+    root: w.folder('oak'),
+    port: () => 4401,
+    find: () => (installed ? w.run : undefined),
+    alive: async () => true,
+    now: () => w.clock,
+  });
+  await control.look();
+  assert.equal(control.state().state, 'setup');
+  assert.equal(control.state().ready, false);
+  assert.equal(control.state().steps[0].state === 'done', false);
+  installed = true;
+  w.clock += 3000;
+  await control.look();
+  assert.equal(control.state().ready, true);
+  await control.turn(true);
+  assert.equal(control.state().state, 'on');
+});
+
+test('the state lists each repo that is served, this one first', async (t) => {
+  const w = world(t);
+  const oak = w.control('oak', 4401);
+  const elm = w.control('elm', 4402);
+  await oak.turn(true);
+  await elm.tick();
+  assert.deepEqual(elm.state().repos, [
+    { name: 'elm', url: `${ORIGIN}:8443/`, here: true },
+    { name: 'oak', url: `${ORIGIN}/`, here: false },
+  ]);
+  w.clock += 3000;
+  await oak.look();
+  assert.deepEqual(
+    oak.state().repos.map((repo) => repo.name),
+    ['oak', 'elm'],
+  );
+  await elm.close();
+  w.clock += 3000;
+  await oak.look();
+  assert.deepEqual(
+    oak.state().repos.map((repo) => repo.name),
+    ['oak'],
+  );
 });
 
 test('before it is turned on the control is off and trusts nothing', async (t) => {

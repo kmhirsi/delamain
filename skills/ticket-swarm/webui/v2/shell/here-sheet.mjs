@@ -1,10 +1,9 @@
 import { branchName, viewedBranch } from './branch-menu.mjs';
-import { isRemotePage } from './device.mjs';
+import { PHONE, isRemotePage } from './device.mjs';
 import { h, icon } from './dom.mjs';
 import { remoteState } from './remote-mark.mjs';
 import { repoName, statusTexts } from './status.mjs';
 
-export const NARROW = '(width < 900px)';
 const TITLE = 'Where you are';
 const STATES = { on: ['On', 'blue'], off: ['Off', null], stopped: ['Stopped', 'red'] };
 
@@ -52,6 +51,7 @@ function tunnelOf(model) {
 }
 
 const address = () => globalThis.location?.hash ?? '';
+const narrow = () => globalThis.matchMedia?.(PHONE)?.matches ?? true;
 const mark = () => globalThis.document.querySelector?.('#brand-open');
 
 const fact = ({ id, label, value }, end = null) =>
@@ -65,7 +65,6 @@ const fact = ({ id, label, value }, end = null) =>
 
 export function hereSheet({ app }) {
   const sheet = { dialog: null, body: null, model: null, drawn: '', shown: false, pushed: false };
-  const narrow = () => globalThis.matchMedia?.(NARROW)?.matches ?? true;
 
   const hide = () => {
     if (!sheet.shown) {
@@ -264,7 +263,7 @@ export function hereSheet({ app }) {
   };
 
   globalThis.addEventListener?.('hashchange', follow);
-  globalThis.matchMedia?.(NARROW)?.addEventListener?.('change', follow);
+  globalThis.matchMedia?.(PHONE)?.addEventListener?.('change', follow);
   if (asksSheet(address()) && narrow()) {
     show();
   }

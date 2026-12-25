@@ -31,8 +31,7 @@ export function tailscaleStandIn({
   const calls = [];
   const entries = new Map();
   for (const serve of serves) {
-    const target =
-      typeof serve.target === 'number' ? `http://127.0.0.1:${serve.target}` : String(serve.target);
+    const target = typeof serve.target === 'number' ? `http://127.0.0.1:${serve.target}` : String(serve.target);
     entries.set(Number(serve.port), { target, funnel: serve.funnel === true });
   }
 
@@ -85,6 +84,9 @@ export function tailscaleStandIn({
   const known = {
     run,
     calls,
+    funnel: (port) => {
+      entries.get(port).funnel = true;
+    },
     entries: () => servesOf(serveStatus()),
     change: (next) => {
       now = { ...now, ...next };

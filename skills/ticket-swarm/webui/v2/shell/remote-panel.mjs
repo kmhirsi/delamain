@@ -16,6 +16,11 @@ const LINKS = { https: 'Allow HTTPS', phone: 'Get the phone app' };
 const STATUS = { done: 'Done', now: 'Your turn', next: 'Not done' };
 const STEP_MARKS = { done: 'done', now: 'progress', next: 'todo' };
 const SAFE_MARKS = { on: 'green', off: null };
+const AFTER = {
+  on: 'Then the QR code of this repo shows here.',
+  ready: 'You can turn it on now. The QR code of this repo then shows here.',
+  waits: 'Then you can turn it on. The QR code of this repo shows here.',
+};
 const ART = {
   off: 'Remote control is off',
   on: 'Remote control is on: a tunnel joins this PC and your phone',
@@ -44,7 +49,12 @@ function stepsOf(state) {
       command: status === 'done' ? null : (step.command ?? null),
     };
   });
-  return { done: list.filter((step) => step.status === 'done').length, total: list.length, list };
+  return {
+    done: list.filter((step) => step.status === 'done').length,
+    total: list.length,
+    list,
+    after: AFTER[state.on ? 'on' : state.ready ? 'ready' : 'waits'],
+  };
 }
 
 const row = (id, title, words, tone = null) => ({ id, title, words, tone });
@@ -124,6 +134,12 @@ function wordsOf(page, state, remote) {
   if (page === 'starting') {
     return ['Starting Remote control', 'This takes a few seconds.'];
   }
+  if (page === 'setup' && !state.on && state.ready) {
+    return [
+      'Only this PC can open Delamain',
+      'Tailscale is ready here. Add your phone below, before or after you turn it on.',
+    ];
+  }
   if (page === 'setup') {
     return ['Set up Tailscale first', 'Each step ticks by itself when it is done.'];
   }
@@ -134,9 +150,21 @@ function wordsOf(page, state, remote) {
 }
 
 function switchOf(page, state) {
-  const disabled = !state.on && page === 'setup';
+  const disabled = !state.on && page === 'setup' && !state.ready;
   const word = disabled ? 'Off until the setup is done' : state.on ? 'On' : 'Off';
   return { on: Boolean(state.on), disabled, label: 'Remote control', word };
+}
+
+function addressOf({ url, repos = [] }, here, remote) {
+  const mine = repos.find((repo) => repo.url === url);
+  const own = { name: mine?.name || here?.repo || 'Delamain', url, note: remote ? 'The repo you are in' : 'This repo' };
+  const others = repos
+    .filter((repo) => repo.url !== url)
+    .map((repo) => ({ name: repo.name, url: repo.url, note: 'Running' }));
+  return {
+    title: remote ? 'Add another phone or tablet' : 'Open it on your phone',
+    repos: [own, ...others],
+  };
 }
 
 export function remoteRows(state, here) {
@@ -149,7 +177,7 @@ export function remoteRows(state, here) {
     funnel && page === 'off'
       ? ['Remote control is off', 'See the warning at the top of this page.']
       : wordsOf(page, state, remote);
-  const error = page === 'error' || (page === 'off' && !funnelOf(state)) ? (state.error ?? null) : null;
+  const error = page === 'error' || (!state.on && !funnelOf(state)) ? (state.error ?? null) : null;
   return {
     page,
     remote,
@@ -162,10 +190,13 @@ export function remoteRows(state, here) {
       [device?.name ?? 'Your phone', device ? 'Connected' : 'Not connected'],
     ],
     switch: switchOf(page, state),
-    ready: page === 'off' && state.login && !funnel ? 'Tailscale is connected on this PC' : null,
+    ready:
+      !state.on && (page === 'off' || state.ready) && state.login && !funnel
+        ? 'Tailscale is connected on this PC'
+        : null,
     steps: page === 'setup' ? stepsOf(state) : null,
     error,
-    address: page === 'on' && state.url ? { url: state.url, qr: !remote } : null,
+    address: page === 'on' && state.url ? addressOf(state, here, remote) : null,
     add: page === 'on' ? addWords({ userAgent: '', ...here, remote }) : [],
     here: page === 'on' && remote ? `You are here, on ${device?.name ?? 'this device'}` : null,
     safe: { ...safeOf(state, page), check: page in SAFE_MARKS ? SAFE_MARKS[page] : 'grey' },
@@ -222,7 +253,7 @@ function stepItem({ title, status, label, link, linkLabel, command }) {
   );
 }
 
-function stepsCard({ done, total, list }) {
+function stepsCard({ done, total, list, after }) {
   return h(
     'section',
     { class: 'card remote-setup' },
@@ -232,7 +263,7 @@ function stepsCard({ done, total, list }) {
       h('span', { role: 'status' }, 'Ticks each step by itself'),
     ),
     h('ol', {}, ...list.map(stepItem)),
-    h('p', {}, 'Then you can turn it on. The QR code of this repo shows here.'),
+    h('p', {}, after),
   );
 }
 
@@ -246,29 +277,55 @@ function errorCard({ words, link, command }) {
   );
 }
 
-function openCard(rows, repo) {
-  const { url, qr } = rows.address;
+function repoRow({ name, url, note }, checked, pick) {
+  const input = h('input', { type: 'radio', name: 'remote-repo', value: url, checked });
+  input.checked = checked;
+  input.addEventListener('change', pick);
+  return h('label', {}, input, h('b', {}, name), h('small', {}, note));
+}
+
+function openCard({ address, add }, choice) {
+  const { title, repos } = address;
+  const code = h('div', { class: 'remote-code' });
+  const line = h('div', { class: 'remote-copy' });
+  const show = ({ name, url }) => {
+    code.replaceChildren(qrSvg(url, `QR code that opens ${name}`));
+    line.replaceChildren(
+      h('output', { class: 'mono', 'aria-label': 'Address' }, url),
+      copyButton(url, 'Copy the address'),
+    );
+  };
+  const picked = repos.find((repo) => repo.url === choice.url) ?? repos[0];
+  show(picked);
+  const rows = repos.map((repo) =>
+    repoRow(repo, repo === picked, () => {
+      choice.url = repo.url;
+      show(repo);
+    }),
+  );
   return h(
     'section',
     { class: 'card remote-open' },
-    cardHead(qr ? 'Open it on your phone' : 'This page'),
-    qr ? qrSvg(url, `QR code that opens ${repo || 'Delamain'}`) : h('p', { class: 'remote-here' }, rows.here),
+    cardHead(title),
+    code,
     h(
-      'div',
-      { class: 'remote-copy' },
-      h('output', { class: 'mono', 'aria-label': 'Address' }, url),
-      copyButton(url, 'Copy the address'),
+      'fieldset',
+      {},
+      h('legend', {}, 'The code opens'),
+      ...rows,
+      h('p', {}, 'Open any other repo from the repo menu, on the phone too.'),
     ),
-    ...rows.add.map((line) => h('p', {}, line)),
+    line,
+    ...add.map((words) => h('p', {}, words)),
   );
 }
 
-const mainCards = (rows, repo) =>
+const mainCards = (rows, choice) =>
   [
     rows.error ? errorCard(rows.error) : null,
     rows.steps ? stepsCard(rows.steps) : null,
-    rows.address ? openCard(rows, repo) : null,
-    rows.here && !rows.address ? h('p', { class: 'card remote-here' }, rows.here) : null,
+    rows.here ? h('p', { class: 'card remote-here' }, rows.here) : null,
+    rows.address ? openCard(rows, choice) : null,
   ].filter(Boolean);
 
 const facts = (title, words) => [h('b', {}, title), h('p', {}, words)];
@@ -367,6 +424,7 @@ export function remotePanel({ ask, post, here }) {
   let drawn = {};
   let warned = null;
   let warning = null;
+  const choice = { url: null };
 
   const scene = tunnelScene();
   const sub = h('p', {});
@@ -447,8 +505,8 @@ export function remotePanel({ ask, post, here }) {
       setToggle(main, rows.switch.on, rows.switch.word, rows.switch.disabled);
       setToggle(awake, rows.awake.on, rows.awake.on ? 'On' : 'Off');
     }
-    redraw('cards', [rows.error, rows.steps, rows.address, rows.add, rows.here, here?.repo], () =>
-      cards.replaceChildren(...mainCards(rows, here?.repo)),
+    redraw('cards', [rows.error, rows.steps, rows.address, rows.add, rows.here], () =>
+      cards.replaceChildren(...mainCards(rows, choice)),
     );
     redraw('safe', rows.safe, () => safe.replaceChildren(...safeList(rows.safe)));
     redraw('devices', rows.devices, () => devices.replaceChildren(...(rows.devices ? deviceItems(rows.devices) : [])));

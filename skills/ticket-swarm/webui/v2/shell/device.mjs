@@ -1,3 +1,8 @@
+const TOUCH_PHONE = [
+  '(pointer: coarse) and (max-device-width: 599px)',
+  '(pointer: coarse) and (max-device-height: 599px)',
+];
+export const PHONE = ['(width < 600px)', '(width < 900px) and (not (pointer: coarse))', ...TOUCH_PHONE].join(', ');
 const AT_THE_PC = new Set(['', 'localhost', '127.0.0.1', '::1', '[::1]']);
 const COVERED_PX = 120;
 const FIELD = 'input, textarea, select, [contenteditable]';

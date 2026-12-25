@@ -69,10 +69,14 @@ function openBrowser(url) {
   child.unref();
 }
 
-function remoteOf({ root, home, url }) {
+const tailscaleHere = () => {
   const bin = findTailscale();
+  return bin ? runWith(bin) : undefined;
+};
+
+function remoteOf({ root, home, url }) {
   const port = () => Number(new URL(url()).port);
-  return remoteControl({ home, root, port, run: bin ? runWith(bin) : undefined, spawn });
+  return remoteControl({ home, root, port, find: tailscaleHere, spawn });
 }
 
 export async function main(argv) {

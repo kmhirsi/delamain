@@ -538,15 +538,64 @@
   font-weight: 600;
 }
 
-.remote-open {
-  justify-items: center;
+.remote .remote-open {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
 }
 
-.remote-open > .qr-code {
+.remote-open > header,
+.remote-open > .remote-copy,
+.remote-open > p {
+  grid-column: 1 / -1;
+}
+
+.remote-code > .qr-code {
+  display: block;
   stroke: none;
   width: min(100%, 13rem);
   height: auto;
+  margin-inline: auto;
   aspect-ratio: 1;
+}
+
+.remote-open > fieldset {
+  display: grid;
+  align-content: start;
+  justify-self: stretch;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.remote-open legend {
+  padding: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+.remote-open label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.remote-open label > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.remote-open label > small {
+  color: var(--muted);
+}
+
+.remote-open fieldset > p {
+  padding-top: var(--space-2);
 }
 
 .remote-copy {
@@ -594,7 +643,10 @@
   color: var(--on-solid);
 }
 
-@media (width < 900px) {
+@media (width < 600px),
+  (width < 900px) and (not (pointer: coarse)),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .remote-ask {
     width: 100%;
     max-width: 100%;
@@ -646,6 +698,12 @@
 
   .remote li > .remote-copy {
     grid-column: 2 / -1;
+  }
+}
+
+@media (width >= 1200px) {
+  .remote[data-page='on'] > .remote-body {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 5fr) minmax(0, 5fr);
   }
 }
 

@@ -394,7 +394,10 @@
   }
 }
 
-@media (width < 600px), (width < 900px) and (height < 500px) {
+@media (width < 600px),
+  (width < 900px) and (height < 500px),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .orbit-win {
     top: auto;
     right: 0;

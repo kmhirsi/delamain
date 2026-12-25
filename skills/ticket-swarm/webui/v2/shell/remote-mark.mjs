@@ -5,10 +5,10 @@ const LINES = ['M7.75 11h-5.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v.
 const PHONE = { x: '10', y: '6.5', width: '4.5', height: '7.5', rx: '1' };
 
 export function remoteState(remote) {
-  if (remote?.on) {
-    return 'on';
+  if (remote?.error) {
+    return 'stopped';
   }
-  return remote?.error ? 'stopped' : 'off';
+  return remote?.on && remote.state !== 'setup' ? 'on' : 'off';
 }
 
 const glyph = () =>

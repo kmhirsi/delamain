@@ -142,6 +142,19 @@ void test('the mark links to Remote control and says on or off by name', async (
   assert.match(nameOf(off), /Remote control\W+off\b/iu);
 });
 
+void test('the mark says stopped with the reason, and a setup that waits is not on', async () => {
+  const words = 'Tailscale Funnel was on';
+  const stopped = await Promise.all([
+    drawn({ on: true, state: 'error', devices: [], error: { words } }),
+    drawn({ on: false, state: 'off', devices: [], error: { words } }),
+  ]);
+  for (const el of stopped) assert.match(nameOf(el), /Remote control\W+stopped\W+Tailscale Funnel was on/iu);
+  const waits = await drawn({ on: true, state: 'setup', devices: [], error: null });
+  assert.match(nameOf(waits), /Remote control\W+off\b/iu);
+  const rows = await rowsOf({ webui: { remote: { on: false, state: 'off', devices: [], error: { words } } } });
+  assert.match(rows.remote.value, /stopped/iu);
+});
+
 void test('on and off differ by more than the name', async () => {
   assert.notDeepEqual(shape(await drawn(ON)), shape(await drawn(OFF)));
 });
