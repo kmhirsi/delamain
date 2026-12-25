@@ -43,9 +43,31 @@ function sideOf(side, when, base) {
   return { status: side?.status ?? null, label: labelOf(side?.status, when), text: side?.text ?? null, files };
 }
 
+const KINDS = { place: 'Place', way: 'Way', story: 'Story', screen: 'Screen' };
+
+export function agreedName(key) {
+  const [kind, ...rest] = String(key).split(':');
+  const name = rest.join(':').replace('>', ' to ');
+  return KINDS[kind] ? `${KINDS[kind]} ${name}` : String(key);
+}
+
+export function contractOf(proof) {
+  const list = Array.isArray(proof?.contract) ? proof.contract.filter((c) => c && typeof c.key === 'string') : [];
+  if (list.length === 0) {
+    return null;
+  }
+  return { total: list.length, shown: list.filter((c) => c.status === 'shown').length, items: list };
+}
+
+const agreedOf = (proof, id) =>
+  (contractOf(proof)?.items ?? [])
+    .filter((c) => c.scenario === id)
+    .map((c) => ({ key: c.key, name: agreedName(c.key), status: c.status, note: c.note ?? null }));
+
 export function proofModel(proof) {
   const base = proof ? folderUrl(proof) : '';
   return (proof?.scenarios ?? []).map((s) => ({
+    agreed: agreedOf(proof, s.id),
     id: s.id,
     story: s.story,
     title: s.title,
