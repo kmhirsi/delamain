@@ -214,7 +214,7 @@ test('a capture whose variants agree has no warning', async (t) => {
   assert.deepEqual(errors, []);
 });
 
-test('a step that fails again on the second try is a link in the menu of stories, and the details ask Delamain with the story and the error', async (t) => {
+test('a step that fails again on the second try is a link in the menu of stories, and the details write the story and the error in the chat, not sent', async (t) => {
   const { server, page, errors } = await serve(t, 'variants-failed', { broken: { story: 'loop', retried: true } });
   const sent = [];
   await page.route('**/pet/send', async (route) => {
@@ -234,11 +234,13 @@ test('a step that fails again on the second try is a link in the menu of stories
   await openStories(page);
   assert.match(await text(page.locator('.dz-lacks a')), /^\d+ steps? not walked$/);
   await banner.getByRole('button', { name: 'Ask Delamain to fix them' }).click();
-  await page.waitForFunction(() => true);
-  await new Promise((done) => setTimeout(done, 500));
-  assert.equal(sent.length, 1);
-  assert.match(sent[0].text, /journeys\/stories\/loop\.mjs/);
-  assert.match(sent[0].text, /Element is not attached to the DOM/);
+  const input = page.locator('.talk-input:visible').last();
+  await input.waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('.talk-input')].some((el) => el.value.length > 0));
+  const written = await input.inputValue();
+  assert.match(written, /journeys\/stories\/loop\.mjs/);
+  assert.match(written, /Element is not attached to the DOM/);
+  assert.equal(sent.length, 0);
   assert.deepEqual(errors, []);
 });
 
