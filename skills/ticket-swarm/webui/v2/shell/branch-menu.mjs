@@ -20,6 +20,7 @@ const VIEW_NAMES = {
   health: 'Health',
   insights: 'Insights',
   guide: 'Guide',
+  remote: 'Remote control',
 };
 
 const CHECKOUT_WHY = { agents: 'it edits the agent files there' };

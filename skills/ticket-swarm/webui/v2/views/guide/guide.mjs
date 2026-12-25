@@ -47,6 +47,7 @@ const GLYPHS = {
   ],
   health: ['M1.5 8h3l1.5-4 3 8 1.5-4h4'],
   insights: ['M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13'],
+  remote: ['M8.5 11H1.75V3h11v2M4.5 13.5h4M10.75 7h3.5v6.5h-3.5z'],
   code: ['M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4'],
   browser: ['M1.5 2.5h13v11h-13zM1.5 5.5h13'],
   person: ['M10.75 5a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0zM2.5 14c.5-3 2.7-4.5 5.5-4.5s5 1.5 5.5 4.5'],
@@ -157,6 +158,7 @@ export const VIEW_GROUPS = [
     [
       ['health', 'Health', 'Is the repo ready for agents, and its own docs'],
       ['insights', 'Insights', 'Cost, results and lessons of the runs'],
+      ['remote', 'Remote control', 'Delamain on your phone, through your own Tailscale network'],
     ],
   ],
 ];

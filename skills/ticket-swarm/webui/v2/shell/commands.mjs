@@ -72,9 +72,11 @@ const retryActions = (tickets) =>
     .filter(({ t }) => t.run && ['stopped', 'need'].includes(ticketState({ ...t, asks: false })))
     .map(({ t }) => action(`retry:${t.n}`, `Retry ${named(t)}`, { key: t.run, action: 'retry', args: { n: t.n } }));
 
+const viewName = (view) => (view === 'remote' ? 'Remote control' : `${view[0].toUpperCase()}${view.slice(1)}`);
+
 function actionsOf(model, tickets) {
   const views = VIEWS.filter((view) => view !== 'feature').map((view) =>
-    go(`view:${view}`, `Go to ${view[0].toUpperCase()}${view.slice(1)}`, `#${view}`),
+    go(`view:${view}`, `Go to ${viewName(view)}`, `#${view}`),
   );
   const panel = { id: 'panel', label: 'Open or close the Panel', run: (app) => app.panel() };
   const repos = { id: 'repos', label: 'Switch repo', run: (app) => app.repos?.() };

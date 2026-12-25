@@ -11,6 +11,7 @@ export const VIEWS = [
   'design',
   'ui',
   'guide',
+  'remote',
 ];
 
 export function issueUrl(repo, n) {
