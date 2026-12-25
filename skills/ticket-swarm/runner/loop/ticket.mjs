@@ -357,10 +357,14 @@ export class SwarmTicket extends SwarmVerdict {
     const T = this.t(n);
     const merge = this.wt(n, this.intRole(n));
     const all = (round.pipeline ?? this.pipelineOf(n)).stages;
-    const stages = T.reviewBlocked
+    const order = T.reviewBlocked
       ? checksFrom(all, T.reviewBlocked, 'from-failed')
       : checksFrom(all, T.failedStage ?? null, this.backOf(n).recheck);
-    const skipped = checksFrom(all, null, 'all').filter((s) => !stages.includes(s));
+    const tree = git(merge, 'rev-parse', 'HEAD^{tree}');
+    const before = T.passed?.tree === tree ? T.passed.ids : [];
+    T.passed = { tree, ids: [...before] };
+    const stages = order.filter((s) => !before.includes(s.id));
+    const skipped = order.filter((s) => before.includes(s.id));
     this.history.resetGates(T);
     this.history.recordSkipped(
       T,
@@ -380,6 +384,8 @@ export class SwarmTicket extends SwarmVerdict {
         this.save();
         return false;
       }
+      T.passed.ids.push(stage.id);
+      this.save();
       if (stage.kind === 'gates') {
         ran.push(...(stage.commands ?? []));
       } else {
@@ -392,6 +398,7 @@ export class SwarmTicket extends SwarmVerdict {
     this.history.recordFindings(T, findings);
     delete T.failedStage;
     delete T.reviewBlocked;
+    delete T.passed;
     this.history.closeRound(T, 'pass');
     this.save();
     return true;
