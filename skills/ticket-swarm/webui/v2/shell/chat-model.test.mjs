@@ -96,10 +96,7 @@ describe('what the agent does, as one colour', () => {
       text: 'Writing the answer',
     });
     assert.deepEqual(activityOf(thread([], { busy: true })), { act: 'think', text: 'Thinking' });
-    assert.deepEqual(activityOf(null, { sending: true, snapping: true }), {
-      act: 'think',
-      text: 'Taking a picture of the page',
-    });
+    assert.deepEqual(activityOf(null, { sending: true }), { act: 'think', text: 'Sending' });
   });
 
   it('says what still runs in the background once the turn is over', () => {
@@ -233,7 +230,7 @@ describe('what the agent sees of the page', () => {
     ],
   };
 
-  it('lists the page, each part and the picture, with what is on', () => {
+  it('lists the page and each part, with what is on, and no picture of the view', () => {
     const rows = seesRows('codebase', seen);
     assert.deepEqual(
       rows.map((row) => [row.id, row.on, row.empty, row.lock]),
@@ -243,7 +240,6 @@ describe('what the agent sees of the page', () => {
         ['files', true, false, false],
         ['lens', false, true, false],
         ['big', false, false, false],
-        ['picture', true, false, false],
       ],
     );
     assert.equal(rows[0].detail, 'Architecture: Web UI server');
@@ -254,11 +250,8 @@ describe('what the agent sees of the page', () => {
     const rows = seesRows('codebase', seen);
     const files = new Set(rows.filter((row) => row.on).flatMap((row) => row.files)).size;
     assert.equal(seesShort(rows), 'Web UI server');
-    assert.equal(
-      seesLine(rows),
-      `I see Web UI server, ${files} ${files === 1 ? 'file' : 'files'} and a picture of it.`,
-    );
-    const alone = seesRows('codebase', seen, { part: false, files: false, picture: false });
+    assert.equal(seesLine(rows), `I see Web UI server and ${files} ${files === 1 ? 'file' : 'files'}.`);
+    const alone = seesRows('codebase', seen, { part: false, files: false });
     assert.equal(seesLine(alone), 'I see Web UI server.');
     assert.equal(seesShort([]), 'this page');
   });
@@ -269,7 +262,7 @@ describe('what the agent sees of the page', () => {
       title: 'Architecture: all',
       items: [{ id: 'files', icon: 'folder', label: 'Files', lines: ['60 files'], files }],
     });
-    assert.match(seesLine(rows), /, 40 files/u);
+    assert.match(seesLine(rows), / and 40 files\./u);
     assert.equal(
       attachOf({
         view: 'codebase',
@@ -282,18 +275,17 @@ describe('what the agent sees of the page', () => {
   it('says what went with a message once, until it changes', () => {
     const view = { kind: 'view', label: 'Architecture: the whole repo' };
     const files = { kind: 'files', label: '40 files' };
-    const picture = { kind: 'picture', label: 'Picture of the page' };
     const own = { kind: 'image', label: 'shot.png' };
-    const first = { text: 'a', attach: [view, files, picture] };
-    assert.equal(sentLine(first.attach), 'the whole repo, 40 files, a picture');
+    const first = { text: 'a', attach: [view, files] };
+    assert.equal(sentLine(first.attach), 'the whole repo, 40 files');
     assert.equal(onlyNews(first, null), first);
-    assert.deepEqual(onlyNews({ text: 'b', attach: [view, files, picture, own] }, first).attach, [own]);
-    const moved = { text: 'c', attach: [{ ...view, label: 'UX: checkout' }, files, picture] };
+    assert.deepEqual(onlyNews({ text: 'b', attach: [view, files, own] }, first).attach, [own]);
+    const moved = { text: 'c', attach: [{ ...view, label: 'UX: checkout' }, files] };
     assert.equal(onlyNews(moved, first), moved);
   });
 
   it('follows the choice of the owner, but never sends an empty part', () => {
-    const rows = seesRows('codebase', seen, { part: false, big: true, lens: true, picture: false });
+    const rows = seesRows('codebase', seen, { part: false, big: true, lens: true });
     assert.deepEqual(
       rows.filter((row) => row.on).map((row) => row.id),
       ['page', 'files', 'big'],
@@ -301,30 +293,19 @@ describe('what the agent sees of the page', () => {
   });
 
   it('builds what goes with a message from the parts that are on', () => {
-    const sent = attachOf({
-      view: 'codebase',
-      seen,
-      choice: { picture: false },
-      hash: '#codebase',
-      width: 800,
-      theme: 'light',
-    });
+    const sent = attachOf({ view: 'codebase', seen });
     assert.deepEqual(sent, {
       view: 'Architecture',
       title: 'Architecture: Web UI server',
       lines: ['Web UI server, 12 files'],
       files: ['a.mjs', 'b.mjs'],
-      picture: false,
-      hash: '#codebase',
-      width: 800,
-      theme: 'light',
     });
   });
 
   it('still names the page when the view has reported nothing yet', () => {
     const sent = attachOf({ view: 'codebase', seen: null });
     assert.equal(sent.title, 'Architecture');
-    assert.equal(sent.picture, true);
+    assert.equal('picture' in sent, false);
     assert.deepEqual(sent.lines, []);
   });
 });

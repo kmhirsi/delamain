@@ -14,13 +14,14 @@ import { stepCtx } from './chat-steps.mjs';
 import { btn } from './code-block.mjs';
 import { h, icon } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
+import { actingOn, draftAct, onDrafts, refreshDrafts } from './drafts.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
 import { orb } from './marks.mjs';
 import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull } from './motion.mjs';
 import { setOrb } from './orb-loop.mjs';
 import { orbitAt } from './orbit.mjs';
-import { askMap } from '../views/codebase/codebase-map.mjs';
+import { onPetPrompt, onPetRect } from './pet-ask.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
   PANEL,
@@ -34,6 +35,7 @@ import {
   sidesFor,
   startersOf,
   threadKey,
+  carriedTo,
   usageShare,
   viewName,
   whenText,
@@ -93,7 +95,6 @@ const state = {
   thread: null,
   error: '',
   sending: false,
-  snapping: false,
   pending: null,
   sentCount: 0,
   host: null,
@@ -109,7 +110,7 @@ const isInline = () => state.view === 'home' && Boolean(state.host?.isConnected)
 const talking = () => Boolean(state.sending || state.pending || state.error || state.thread?.items?.length);
 const meeting = () => isInline() && !state.met && !state.id;
 const showing = () => state.open || state.folding;
-const activity = () => activityOf(state.thread, { sending: state.sending, snapping: state.snapping });
+const activity = () => activityOf(state.thread, { sending: state.sending });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const face = h('span', { class: 'pet-face' });
@@ -868,7 +869,7 @@ function drawOrb(now = activity()) {
   const look = ACTS[now.act] ?? ACTS.idle;
   const { model } = settingsNow();
   const working = busy() || state.sending;
-  const act = orbAct(state.thread, { sending: state.sending, snapping: state.snapping, ended: endedNow(working) });
+  const act = orbAct(state.thread, { sending: state.sending, ended: endedNow(working) });
   if (model !== faces.model || faces.orbs.length === 0) {
     faces.model = model;
     faces.orbs = [
@@ -991,6 +992,7 @@ function ctxNow() {
     taskOf,
     waits: (id) => waiting.has(id),
     replied: (id) => state.replied.get(id) ?? null,
+    drafting: actingOn,
     stopTask: (task) => void stopTask(task),
     showOutput,
     keys: true,
@@ -1004,10 +1006,7 @@ function itemEl(given, at, ctx) {
   return talkItem(item, {
     key: `${state.id}:${at}`,
     onReply: (id, choice) => void reply(id, choice),
-    onPropose: ({ ask }) => {
-      location.hash = '#codebase';
-      askMap(ask);
-    },
+    onDraft: (act, id, message) => void settleDraft(act, id, message),
     ctx,
   });
 }
@@ -1085,7 +1084,12 @@ function drawLog(now = activity()) {
   const want = [];
   for (const [at, item] of items.entries()) {
     const live = item.kind === 'work' || item.kind === 'note' ? `${tasks}|${waiting}` : '';
-    const sent = item.kind === 'ask' ? (state.replied.get(item.id) ?? '') : '';
+    const sent =
+      item.kind === 'ask'
+        ? (state.replied.get(item.id) ?? '')
+        : item.kind === 'proposed'
+          ? (actingOn(item.id) ?? '')
+          : '';
     const sig = `${item.kind}|${item.rev}|${state.unfolded}|${live}|${sent}`;
     if (nodes.get(at)?.sig !== sig) {
       nodes.set(at, { sig, el: itemEl(item, at, ctx) });
@@ -1195,7 +1199,6 @@ async function submit(message, shown) {
     return false;
   }
   state.sending = true;
-  state.snapping = Boolean(message.attach?.picture);
   state.pending = shown ?? null;
   state.sentCount = state.thread?.items?.length ?? 0;
   state.error = '';
@@ -1203,7 +1206,6 @@ async function submit(message, shown) {
   log.scrollTop = log.scrollHeight;
   const answer = await post('/pet/send', { ...(state.id && { id: state.id }), ...message, settings: settingsNow() });
   state.sending = false;
-  state.snapping = false;
   if (answer.error) {
     state.pending = null;
     state.error = answer.error;
@@ -1230,6 +1232,10 @@ async function reply(ask, choice) {
     state.replied.delete(ask);
     draw();
   }
+}
+
+async function settleDraft(act, id, message) {
+  told(await draftAct(act, id, message));
 }
 
 async function stopTask(task) {
@@ -1285,8 +1291,18 @@ function newChat() {
 let pollToken = 0;
 let pollAbort = null;
 
+const draftsOf = (thread) =>
+  (thread?.items ?? [])
+    .filter((item) => item.kind === 'proposed')
+    .map((item) => `${item.id}:${item.state}`)
+    .join(' ');
+
 function onThread(answer) {
+  const before = draftsOf(state.thread);
   state.thread = mergeThread(state.thread, answer);
+  if (draftsOf(state.thread) !== before) {
+    void refreshDrafts();
+  }
   if (state.pending && state.thread.items.slice(state.sentCount).some((item) => item.kind === 'you')) {
     state.pending = null;
   }
@@ -1339,6 +1355,17 @@ function restartPoll() {
   }
 }
 
+let carried = null;
+
+document.addEventListener(
+  'click',
+  (event) => {
+    const link = event.target.closest?.('.talk-draft-see');
+    carried = link ? { view: threadKey(parseHash(link.hash).view), id: state.id } : null;
+  },
+  true,
+);
+
 function onRoute() {
   const view = parseHash(location.hash).view;
   const changed = threadKey(view) !== threadKey(state.view);
@@ -1347,7 +1374,8 @@ function onRoute() {
     state.history = false;
     state.pending = null;
     box.close();
-    const id = read(`thread.${threadKey(view)}`, null);
+    const id = carriedTo(carried, view) ?? read(`thread.${threadKey(view)}`, null);
+    carried = null;
     if (id !== state.id) {
       state.id = id;
       forget();
@@ -1368,27 +1396,31 @@ export function petInline(host) {
   draw();
 }
 
-export function petAsk(text) {
+function showChat() {
   if (meeting()) {
     meet();
   } else if (!isInline() && !state.open) {
     toggle(true);
   }
+}
+
+export function petAsk(text) {
+  showChat();
   box.input.value = text;
   void box.send();
 }
 
 export function petDraft(text) {
-  if (meeting()) {
-    meet();
-  } else if (!isInline() && !state.open) {
-    toggle(true);
-  }
+  showChat();
   state.history = false;
   setId(null);
   draw();
   box.fill(text);
 }
+
+onPetRect(() => (showing() && !isInline() && !state.docked && !panel.hidden ? panel.getBoundingClientRect() : null));
+
+onPetPrompt(petDraft);
 
 let slotFrame = 0;
 const slotWatch = new MutationObserver(() => {
@@ -1453,6 +1485,8 @@ addEventListener('resize', () => {
   motion.target = state.orbAt;
   draw();
 });
+onDrafts(() => drawLog());
+void refreshDrafts();
 onSeen((view) => {
   if (threadKey(view) === threadKey(state.view)) {
     drawLog();
