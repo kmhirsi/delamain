@@ -410,9 +410,8 @@ describe('what an Antigravity chat may do and gets', () => {
       { kind: 'image', type: 'image/jpeg', bytes: Buffer.from('j') },
       { kind: 'pdf', type: 'application/pdf', bytes: Buffer.from('p') },
     ];
-    assert.deepEqual(agyBlocks('Hi', { shot: 'c2hvdA==', uploads }), [
+    assert.deepEqual(agyBlocks('Hi', { uploads }), [
       { type: 'text', text: 'Hi' },
-      { type: 'image', mimeType: 'image/png', data: 'c2hvdA==' },
       { type: 'image', mimeType: 'image/jpeg', data: 'ag==' },
     ]);
     const root = path.join(top, 'skills');

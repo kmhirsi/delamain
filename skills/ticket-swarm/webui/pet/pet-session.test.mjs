@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -96,6 +96,120 @@ describe('the pet session, edits', () => {
     child.feed({ type: 'result', total_cost_usd: 0.01 });
     await tick();
     assert.equal(edits, 1);
+  });
+});
+
+const PROPOSE = 'mcp__swarm-home__propose';
+
+function draftRepo() {
+  const made = mkdtempSync(path.join(tmpdir(), 'pet-draft-'));
+  mkdirSync(path.join(made, 'src'));
+  writeFileSync(path.join(made, 'src', 'app.css'), ':root {\n  --accent: #06c;\n}\n');
+  return made;
+}
+
+async function until(test, left = 200) {
+  if (left > 0 && !(await test())) {
+    await tick();
+    await until(test, left - 1);
+  }
+}
+
+async function startDrafting(made, more = {}) {
+  const { spawn, calls } = fakeSpawn();
+  const pet = petSessions({
+    root: made,
+    spawn,
+    bin: 'claude',
+    passport: () => Promise.reject(new Error('none')),
+    dir: path.join(made, 'pet'),
+    ...more,
+  });
+  const { id } = await pet.send({ id: null, text: 'A warmer accent', attach: checkAttach({}), settings: {} });
+  const cards = async () =>
+    (await pet.view({ id, since: -1 })).changed.map(([, item]) => item).filter((item) => item.kind === 'proposed');
+  return { pet, id, child: calls[0].child, cards };
+}
+
+const propose = (id, to) => ({
+  type: 'assistant',
+  message: {
+    id: `m-${id}`,
+    content: [
+      {
+        type: 'tool_use',
+        id,
+        name: PROPOSE,
+        input: {
+          view: 'ui',
+          title: `Accent ${to}`,
+          files: [{ path: 'src/app.css', edits: [{ old: '#06c', new: to }] }],
+        },
+      },
+    ],
+  },
+});
+
+describe('the pet session, drafts', () => {
+  it('makes the draft the agent proposes, in the chat, and writes it only when the owner accepts', async () => {
+    const made = draftRepo();
+    let edits = 0;
+    const { pet, id, child, cards } = await startDrafting(made, { onEdit: () => (edits += 1) });
+    child.feed(propose('toolu_1', '#c60'));
+    await until(async () => (await cards())[0]?.state === 'open');
+    const [card] = await cards();
+    assert.deepEqual([card.id, card.view, card.title, card.state], ['toolu_1', 'ui', 'Accent #c60', 'open']);
+    assert.ok(card.files[0].edit.hunks[0].lines.includes('+  --accent: #c60;'));
+    assert.deepEqual(card.facts, [{ tone: 'blue', text: '1 token changes' }]);
+    assert.equal(readFileSync(path.join(made, 'src', 'app.css'), 'utf8'), ':root {\n  --accent: #06c;\n}\n');
+    assert.deepEqual(
+      pet.drafts.open().map((draft) => [draft.id, draft.thread, draft.view]),
+      [['toolu_1', id, 'ui']],
+    );
+    assert.deepEqual((await pet.drafts.full({ id: 'toolu_1' })).preview.tokens, [
+      { name: 'accent', where: ':root', before: '#06c', after: '#c60' },
+    ]);
+    assert.equal(edits, 0);
+
+    const accepted = await pet.drafts.accept({ id: 'toolu_1' });
+    assert.equal(accepted.ok, true);
+    assert.equal(accepted.patch.state, 'accepted', 'the page learns the new state with the answer');
+    assert.deepEqual(Object.keys(accepted.patch), ['state', 'commit']);
+    assert.equal(readFileSync(path.join(made, 'src', 'app.css'), 'utf8'), ':root {\n  --accent: #c60;\n}\n');
+    assert.equal((await cards())[0].state, 'accepted');
+    assert.equal(edits, 1);
+    await assert.rejects(pet.drafts.accept({ id: 'toolu_1' }), { status: 409 });
+
+    child.feed({ type: 'result', total_cost_usd: 0.01 });
+    await tick();
+    await pet.send({ id, text: 'And the gap?', attach: checkAttach({}), settings: {} });
+    await tick();
+    const sent = child.written.at(-1).message.content[0].text;
+    assert.match(sent, /YOUR DRAFTS:\nThe owner accepted the draft "Accent #c60": src\/app\.css is written/u);
+    pet.close();
+  });
+
+  it('replaces the open draft of a view with the next one, and drops a discarded one', async () => {
+    const made = draftRepo();
+    const { pet, child, cards } = await startDrafting(made);
+    child.feed(propose('toolu_1', '#c60'));
+    await until(async () => (await cards())[0]?.state === 'open');
+    child.feed(propose('toolu_2', '#a40'));
+    await until(async () => (await cards())[1]?.state === 'open');
+    assert.deepEqual(
+      (await cards()).map((card) => card.state),
+      ['replaced', 'open'],
+    );
+    assert.deepEqual(await pet.drafts.discard({ id: 'toolu_2' }), {
+      ok: true,
+      patch: { state: 'discarded', commit: null },
+    });
+    assert.equal((await cards())[1].state, 'discarded');
+    assert.equal(readFileSync(path.join(made, 'src', 'app.css'), 'utf8'), ':root {\n  --accent: #06c;\n}\n');
+    child.feed(propose('toolu_3', '#06c'));
+    await until(async () => (await cards())[2]?.state === 'failed');
+    assert.match((await cards())[2].error, /the draft changes nothing/u);
+    pet.close();
   });
 });
 
