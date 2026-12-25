@@ -18,6 +18,11 @@ const MACHINE_PATHS = [
 ];
 export const PRIVATE_PATHS = [...DOC_PATHS, ...MACHINE_PATHS];
 const SEARCH_FILES = ['.ignore', '.rgignore'];
+
+const under = (file, one) => file === one || (one.endsWith('/') && file.startsWith(one));
+
+export const isPrivatePath = (file, extra = []) =>
+  [...PRIVATE_PATHS, ...SEARCH_FILES, ...extra].some((one) => under(file, one));
 const DEFAULT_REFS = ['refs/remotes/origin/HEAD', 'refs/remotes/origin/main', 'refs/remotes/origin/master'];
 
 export const gitRaw = (cwd, args, opts = {}) =>
