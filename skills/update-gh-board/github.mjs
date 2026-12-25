@@ -12,7 +12,24 @@ export const statusName = (name) => STATUSES.find((s) => s.toLowerCase() === nam
 const HELD = new Set(['Human', 'Parent']);
 const IN_FLIGHT = new Set(['In progress', 'In review']);
 
-const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const waitJobs = new Set();
+const WAIT_STEP_MS = 1000;
+
+export function whileWaiting(job) {
+  waitJobs.add(job);
+  return () => waitJobs.delete(job);
+}
+
+const block = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+export function holdFor(ms, sleep = block) {
+  for (let left = ms; left > 0; left -= WAIT_STEP_MS) {
+    sleep(Math.min(left, WAIT_STEP_MS));
+    for (const job of waitJobs) {
+      job();
+    }
+  }
+}
 
 export function run(cmd, args, opts = {}) {
   return execFileSync(cmd, args, {
@@ -63,7 +80,7 @@ export function gh(args, options = {}) {
   const {
     root = process.cwd(),
     call = callGh,
-    wait = pause,
+    wait = holdFor,
     record = call === callGh ? recordWait : () => {},
   } = options;
   refuseSharedText(root, args);
@@ -191,7 +208,7 @@ export function getIssue(cfg, n, exec = gh) {
 const ALREADY_ON_BOARD = /Content already exists in this project/iu;
 const REREADS = 5;
 
-export function ensureItem(cfg, n, { exec = gh, wait = pause } = {}) {
+export function ensureItem(cfg, n, { exec = gh, wait = holdFor } = {}) {
   let is = getIssue(cfg, n, exec);
   if (is.item) {
     return is;
