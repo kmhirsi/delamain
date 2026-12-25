@@ -3,10 +3,21 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { git as procGit, gitOk } from '../../runner/interface-processes.mjs';
 import { mockupDir } from '../plan/webui-mockup-create.mjs';
+import { readMark } from '../../../update-gh-board/board.mjs';
+import { syncDocs } from '../../private/sync.mjs';
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
+function saveYours({ root, parent, message, edit }) {
+  syncDocs(root);
+  edit(path.join(root, ...mockupDir(parent).split('/')), mockupDir(parent));
+  return syncDocs(root, root, { message }).head;
+}
+
 function commitOnParent({ root, parent, git, message, edit }) {
+  if (readMark(root)) {
+    return saveYours({ root, parent, message, edit });
+  }
   const ref = `refs/heads/parent/${parent}`;
   let before;
   try {

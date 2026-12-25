@@ -2,6 +2,8 @@ import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defaultBranch, git as procGit, gitOk } from '../../runner/interface-processes.mjs';
+import { readMark } from '../../../update-gh-board/board.mjs';
+import { syncDocs } from '../../private/sync.mjs';
 
 export const mockupDir = (parent) => `docs/mockups/p${parent}`;
 
@@ -65,7 +67,48 @@ function baseRef(root, git) {
   return has(remote) ? remote : `refs/heads/${main}`;
 }
 
+function writeMockups(dir, { parent, screens, extra }) {
+  const out = path.join(dir, ...mockupDir(parent).split('/'));
+  mkdirSync(out, { recursive: true });
+  const files = [];
+  for (const s of screens) {
+    if (s.htmlFile) {
+      copyFileSync(s.htmlFile, path.join(out, `${s.id}.html`));
+    } else {
+      writeFileSync(path.join(out, `${s.id}.html`), s.html ?? '');
+    }
+    files.push(`${mockupDir(parent)}/${s.id}.html`);
+    if (s.pngFile || s.png) {
+      if (s.pngFile) {
+        copyFileSync(s.pngFile, path.join(out, `${s.id}.png`));
+      } else {
+        writeFileSync(path.join(out, `${s.id}.png`), s.png);
+      }
+      files.push(`${mockupDir(parent)}/${s.id}.png`);
+    }
+  }
+  if (screens.length > 0) {
+    writeFileSync(path.join(out, 'checks.json'), `${JSON.stringify(checksFile(parent, screens), null, 2)}\n`);
+    files.push(`${mockupDir(parent)}/checks.json`);
+  }
+  for (const one of extra) {
+    writeFileSync(path.join(out, one.name), one.text);
+    files.push(`${mockupDir(parent)}/${one.name}`);
+  }
+  return files;
+}
+
+function keepMockups({ root, parent, screens, extra }) {
+  syncDocs(root);
+  const files = writeMockups(root, { parent, screens, extra });
+  syncDocs(root, root, { message: `Contract and mockups of #${parent}` });
+  return { branch: null, files };
+}
+
 export function commitMockups({ root, parent, screens, extra = [], git = procGit }) {
+  if (readMark(root)) {
+    return keepMockups({ root, parent, screens, extra });
+  }
   const branch = `parent/${parent}`;
   const ref = `refs/heads/${branch}`;
   let exists = true;
@@ -80,33 +123,7 @@ export function commitMockups({ root, parent, screens, extra = [], git = procGit
   const dir = path.join(tmp, 'wt');
   try {
     git(root, 'worktree', 'add', '--detach', dir, before);
-    const out = path.join(dir, ...mockupDir(parent).split('/'));
-    mkdirSync(out, { recursive: true });
-    const files = [];
-    for (const s of screens) {
-      if (s.htmlFile) {
-        copyFileSync(s.htmlFile, path.join(out, `${s.id}.html`));
-      } else {
-        writeFileSync(path.join(out, `${s.id}.html`), s.html ?? '');
-      }
-      files.push(`${mockupDir(parent)}/${s.id}.html`);
-      if (s.pngFile || s.png) {
-        if (s.pngFile) {
-          copyFileSync(s.pngFile, path.join(out, `${s.id}.png`));
-        } else {
-          writeFileSync(path.join(out, `${s.id}.png`), s.png);
-        }
-        files.push(`${mockupDir(parent)}/${s.id}.png`);
-      }
-    }
-    if (screens.length > 0) {
-      writeFileSync(path.join(out, 'checks.json'), `${JSON.stringify(checksFile(parent, screens), null, 2)}\n`);
-      files.push(`${mockupDir(parent)}/checks.json`);
-    }
-    for (const one of extra) {
-      writeFileSync(path.join(out, one.name), one.text);
-      files.push(`${mockupDir(parent)}/${one.name}`);
-    }
+    const files = writeMockups(dir, { parent, screens, extra });
     git(dir, 'add', '--', mockupDir(parent));
     let changed = false;
     try {
