@@ -27,8 +27,11 @@
     height: auto;
     min-height: 2.75rem;
     margin-left: 0;
-    outline: 0;
     background: none;
+  }
+
+  .home-face:not(.home-face-more, :focus-visible) {
+    outline-color: transparent;
   }
 
   .home-face > :is(img, .home-face-letters) {
@@ -80,7 +83,6 @@
       .talk-ask-row,
       .talk-acts,
       .talk-compose-box,
-      .ck-box,
       .orbit-win,
       .ct-list,
       dialog,
