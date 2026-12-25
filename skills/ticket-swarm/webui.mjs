@@ -71,7 +71,8 @@ function openBrowser(url) {
 
 function remoteOf({ root, home, url }) {
   const bin = findTailscale();
-  return remoteControl({ home, root, port: () => Number(new URL(url()).port), run: bin ? runWith(bin) : undefined });
+  const port = () => Number(new URL(url()).port);
+  return remoteControl({ home, root, port, run: bin ? runWith(bin) : undefined, spawn });
 }
 
 export async function main(argv) {

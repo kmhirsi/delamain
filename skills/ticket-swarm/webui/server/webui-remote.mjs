@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isAlive } from '../home/webui-repos.mjs';
+import { keepAwake } from './webui-awake.mjs';
 import { readStatus, selfOf, serveOff, serveOn, servesOf, stepsOf } from './webui-tailscale.mjs';
 
 const READ_MS = 30_000;
@@ -108,7 +109,17 @@ const blank = () => ({ state: 'off', steps: [], url: null, login: null, machine:
 
 const inTurn = (items, job) => items.reduce((done, item) => done.then(() => job(item)), Promise.resolve());
 
-export function remoteControl({ home, root, port, run, alive = isAlive, now = Date.now }) {
+export function remoteControl({
+  home,
+  root,
+  port,
+  run,
+  spawn,
+  platform = process.platform,
+  alive = isAlive,
+  now = Date.now,
+}) {
+  const keeper = spawn ? keepAwake({ platform, pid: process.pid, spawn }) : null;
   let view = blank();
   let active = false;
   let closed = false;
@@ -121,6 +132,18 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
     const done = queue.then(job);
     queue = done.catch(() => {});
     return done;
+  };
+
+  const wake = () => {
+    const { on, awake } = readSetting(home);
+    if (!closed && on && awake) keeper?.hold();
+    else keeper?.release();
+  };
+
+  const awakeState = () => {
+    const { on, awake } = readSetting(home);
+    const held = on && awake ? keeper?.state() : null;
+    return { wanted: awake, held: held?.held ?? false, error: held?.error ?? null };
   };
 
   const isMine = (claim) => keyOf(claim.root) === keyOf(root);
@@ -167,6 +190,7 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
     active = false;
     fails.clear();
     view = blank();
+    wake();
     view.error = await removeEntries();
   };
 
@@ -261,6 +285,7 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
 
   const follow = async () => {
     if (closed) return;
+    wake();
     if (!readSetting(home).on) {
       if (active) await switchOff();
       return;
@@ -280,17 +305,19 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
         login: view.login,
         machine: view.machine,
         devices: [],
+        awake: awakeState(),
         error: reason ? { words: reason } : view.state === 'off' ? view.error : null,
       };
     }
     const shown = view.state === 'off' ? { ...view, state: 'starting', error: null } : view;
-    return { on, ...shown, devices: [] };
+    return { on, ...shown, devices: [], awake: awakeState() };
   };
 
   return {
     tick: () => later(follow),
     turn(on) {
       writeSetting(home, { on, reason: null });
+      wake();
       if (on) {
         return later(async () => {
           if (closed || !readSetting(home).on) return;
@@ -301,6 +328,10 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
       return later(switchOff);
     },
     state,
+    keep(awake) {
+      writeSetting(home, { awake });
+      wake();
+    },
     async reach() {
       if (!run) return null;
       const read = await serveEntries();
@@ -317,6 +348,7 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
     },
     close() {
       closed = true;
+      keeper?.release();
       return later(async () => {
         const joined = active;
         active = false;
