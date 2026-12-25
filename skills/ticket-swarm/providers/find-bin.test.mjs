@@ -1,37 +1,52 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { onPath } from './find-bin.mjs';
+import { removeLater } from '../fixtures/remove-later.mjs';
 
-const missing = () => {
-  throw new Error('not found');
-};
+const WINDOWS = process.platform === 'win32';
+const EXE = WINDOWS ? 'claude.exe' : 'claude';
 
-const shims = String.raw`C:\nvm4w\nodejs\claude
-C:\nvm4w\nodejs\claude.cmd
-C:\Users\me\AppData\Local\nvm\v22\claude.cmd
-`;
+function dirs(t, ...files) {
+  const root = mkdtempSync(path.join(tmpdir(), 'find-bin-'));
+  t.after(() => removeLater(root));
+  return files.map((names, i) => {
+    const dir = path.join(root, `d${i}`);
+    mkdirSync(dir);
+    for (const name of names) {
+      writeFileSync(path.join(dir, name), '');
+      chmodSync(path.join(dir, name), 0o755);
+    }
+    return dir;
+  });
+}
 
-void test('on Windows the npm shims are left out, an .exe beside them is kept', () => {
-  assert.deepEqual(onPath('claude', { platform: 'win32', lookup: () => shims }), []);
-  const both = `${shims}C:\\tools\\claude.EXE\r\n`;
-  assert.deepEqual(onPath('claude', { platform: 'win32', lookup: () => both }), ['C:\\tools\\claude.EXE']);
+const searched = (list) => ({ env: { PATH: list.join(path.delimiter) } });
+
+void test('the program is found in the directories of PATH, the first one first', (t) => {
+  const [none, first, second] = dirs(t, [], [EXE], [EXE]);
+  const found = onPath('claude', searched([none, first, second]));
+  assert.deepEqual(found, WINDOWS ? [path.join(first, EXE), path.join(second, EXE)] : [path.join(first, EXE)]);
 });
 
-void test('on Windows `where` is asked, elsewhere `which`, and only the first hit counts there', () => {
-  const asked = [];
-  const lookup = (command, args) => {
-    asked.push([command, ...args]);
-    return '/usr/bin/claude\n/opt/claude\n';
-  };
-  assert.deepEqual(onPath('claude', { platform: 'linux', lookup }), ['/usr/bin/claude']);
-  onPath('claude', { platform: 'win32', lookup });
-  assert.deepEqual(asked, [
-    ['which', 'claude'],
-    ['where', 'claude'],
-  ]);
+void test('a program that is on no directory of PATH, or an empty PATH, is no hit', (t) => {
+  const [none] = dirs(t, []);
+  assert.deepEqual(onPath('claude', searched([none, path.join(none, 'gone')])), []);
+  assert.deepEqual(onPath('claude', { env: {} }), []);
 });
 
-void test('a failed lookup is no hit', () => {
-  assert.deepEqual(onPath('claude', { platform: 'win32', lookup: missing }), []);
-  assert.deepEqual(onPath('claude', { platform: 'linux', lookup: missing }), []);
+void test('a directory with the name of the program is no hit', (t) => {
+  const [dir] = dirs(t, []);
+  mkdirSync(path.join(dir, EXE));
+  assert.deepEqual(onPath('claude', searched([dir])), []);
+});
+
+void test('a file that the system cannot start is no hit: an npm shim on Windows, a plain file elsewhere', (t) => {
+  const [broken, real] = dirs(t, WINDOWS ? ['claude', 'claude.cmd'] : ['claude'], [EXE]);
+  if (!WINDOWS) {
+    chmodSync(path.join(broken, EXE), 0o644);
+  }
+  assert.deepEqual(onPath('claude', searched([broken, real])), [path.join(real, EXE)]);
 });

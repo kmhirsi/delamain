@@ -73,6 +73,7 @@ const state = {
   edit: null,
   note: '',
   saving: false,
+  writes: 0,
   open: new Set(),
   publishing: false,
   started: new Set(),
@@ -115,8 +116,13 @@ const waits = () =>
     drawingNow(),
   );
 
+function outdate() {
+  state.writes += 1;
+  state.at = 0;
+}
+
 async function load() {
-  const { key } = state;
+  const { key, writes } = state;
   if (state.loading) {
     return;
   }
@@ -131,6 +137,10 @@ async function load() {
     data = { error: failureOf(error) };
   }
   state.loading = false;
+  if (state.writes !== writes) {
+    redraw();
+    return;
+  }
   state.at = Date.now();
   if (state.key === key) {
     state.data = data;
@@ -164,7 +174,7 @@ async function send(answers) {
   schedule();
   const ok = await state.nav.post('/plan/answer', { id: key, answers });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
   return ok;
 }
@@ -179,7 +189,7 @@ async function ask(comment, ticket) {
   schedule();
   const ok = await state.nav.post('/plan/change', { id: key, comment, ticket });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
   return ok;
 }
@@ -196,7 +206,7 @@ async function question(text, rev) {
   const ok = await state.nav.post('/plan/question', { id: key, question: text, rev: rev ?? null });
   state.sending = false;
   state.asked = null;
-  state.at = 0;
+  outdate();
   redraw();
   return ok;
 }
@@ -217,7 +227,7 @@ async function designer(text, screen, from = null, branch = false) {
   const where = from ? Object.assign({ from }, take ? { take } : {}) : {};
   const ok = await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where });
   state.drawing.delete(screen);
-  state.at = 0;
+  outdate();
   redraw();
   return ok;
 }
@@ -237,7 +247,7 @@ async function drawUndrawn() {
   schedule();
   await state.nav.post('/plan/mockup', { id: key, undrawn: true });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -266,7 +276,7 @@ async function lensPost(path, body, flag = 'saving') {
     return;
   }
   state.note = error ?? '';
-  state.at = 0;
+  outdate();
   redraw();
   return !error;
 }
@@ -287,7 +297,7 @@ async function addScreen(screen) {
   schedule();
   await state.nav.post('/plan/screen', { id: key, screen });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -301,7 +311,7 @@ async function fix(ticket) {
   schedule();
   await state.nav.post('/plan/fix', { id: key, ...(ticket && { ticket }) });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -324,7 +334,7 @@ async function start() {
     }
     state.starting = null;
   }
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -359,7 +369,7 @@ async function write(run) {
     await run();
   } finally {
     state.publishing = false;
-    state.at = 0;
+    outdate();
     redraw();
   }
 }
@@ -482,7 +492,7 @@ async function change(body) {
     state.edit = body.edit ? null : state.edit;
     state.note = body.drop ? dropNote(reply, body.ticket) : '';
   }
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -540,6 +550,7 @@ const ui = {
   edit,
   cancel,
   change,
+  outdate,
   mapTicket: (ticket, drop) => lensPost('/plan/map-ticket', { ticket, drop }),
   redraw,
   other: answerBoxFocus,

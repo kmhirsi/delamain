@@ -54,7 +54,7 @@ const pie = (quarters) =>
   );
 
 function refresh(ui) {
-  ui.state.at = 0;
+  ui.outdate();
   ui.redraw();
 }
 
