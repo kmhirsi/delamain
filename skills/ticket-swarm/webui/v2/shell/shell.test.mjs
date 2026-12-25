@@ -8,6 +8,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { startServer } from '../../server/webui-server.mjs';
+import { refuseStreams } from './stream.mjs';
 import { removeLater } from '../../../fixtures/remove-later.mjs';
 
 const HERE = import.meta.dirname;
@@ -472,6 +473,7 @@ function withFakeDom(t, { eventSources = null } = {}) {
     };
   }
   t.after(() => {
+    refuseStreams('');
     globalThis.document = prevDoc;
     globalThis.EventSource = prevES;
     globalThis.matchMedia = prevMedia;
@@ -516,11 +518,6 @@ void test('chat model picker shows the model labels of a second Provider with ca
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 200);
   await sleep(0);
-  t.after(() => {
-    for (const src of sources) {
-      src.close();
-    }
-  });
   assert.ok(sources.length > 0, 'chat opened an EventSource');
   sources.at(-1).emit('message', makeModel(STAND_IN_PROVIDER));
 
@@ -544,11 +541,6 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
   const nav = { inspector, post: () => Promise.resolve(true), redraw: () => {} };
   openChat(nav, 201);
   await sleep(0);
-  t.after(() => {
-    for (const src of sources) {
-      src.close();
-    }
-  });
   assert.ok(sources.length > 0, 'chat opened an EventSource');
 
   const source = sources.at(-1);
@@ -562,6 +554,26 @@ void test('orchestrator chat panel shows a policy-governed note when interactive
   source.emit('message', makeModel(CLAUDE_PROVIDER));
   assert.equal(note.hidden, true, 'policy-governed note is hidden for Claude');
   assert.doesNotMatch(note.textContent, /policy/iu);
+});
+
+void test('the orchestrator chat opens its stream again on the same chat, and keeps the draft', async (t) => {
+  const sources = [];
+  withFakeDom(t, { eventSources: sources });
+  const { openChat } = await import('../views/inspector/chat.mjs');
+  const inspector = new FakeEl('aside');
+  openChat({ inspector, post: () => Promise.resolve(true), redraw: () => {} }, 202);
+  await sleep(0);
+  const [box] = walk(inspector, (node) => node.tagName === 'TEXTAREA');
+  box.value = 'A half-written answer';
+  const [first] = sources;
+  first.emit('open', {});
+  first.emit('error', {});
+  await sleep(1200);
+  assert.equal(first.closed, true);
+  assert.equal(sources.length, 2);
+  assert.equal(sources[1].url, '/events?chat=p202');
+  sources[1].emit('message', makeModel(CLAUDE_PROVIDER));
+  assert.equal(box.value, 'A half-written answer');
 });
 
 void test('icon shows the logo of a Provider that has one, hidden from screen readers', async (t) => {

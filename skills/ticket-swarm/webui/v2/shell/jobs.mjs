@@ -1,5 +1,6 @@
 import { h } from './dom.mjs';
 import { orb } from './marks.mjs';
+import { notRun } from './toast.mjs';
 
 const FAST_MS = 1500;
 const SLOW_MS = 8000;
@@ -207,13 +208,18 @@ export function kick() {
 }
 
 export async function stopJob(id) {
-  const response = await state.ask('/jobs/stop', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ id }),
-  });
-  kick();
-  return response.ok;
+  try {
+    const response = await state.ask('/jobs/stop', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    kick();
+    return response.ok;
+  } catch (error) {
+    notRun('Stop', error);
+    return false;
+  }
 }
 
 export function watchJobs({ toast, ask } = {}) {

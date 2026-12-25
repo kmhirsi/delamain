@@ -115,7 +115,8 @@ button,
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+:root[data-away] :is(#refresh, .primary, [role='switch']) {
   opacity: 0.5;
   cursor: default;
 }
@@ -318,6 +319,7 @@ pre {
   display: grid;
   grid-template:
     'title title title' 2.75rem
+    'lost lost lost' auto
     'act note insp' auto
     'act alert insp' auto
     'act setup insp' auto
@@ -490,6 +492,72 @@ pre {
 
 .branch-note[hidden] {
   display: none;
+}
+
+.lost-note {
+  grid-area: lost;
+  align-items: center;
+  min-height: 3.5rem;
+  border-width: 1px 0 1px var(--bar);
+  border-radius: 0;
+}
+
+.lost-mark {
+  display: grid;
+  flex: none;
+  align-self: flex-start;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--tone);
+}
+
+.lost-mark .icon {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.25;
+}
+
+.lost-text {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.lost-text :is(b, span) {
+  display: block;
+}
+
+.lost-text p {
+  font-size: var(--text-body);
+}
+
+.lost-note > button {
+  flex: none;
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-body);
+}
+
+@media (width >= 600px) {
+  .lost-mark {
+    align-self: center;
+  }
+
+  .lost-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
+  }
+
+  .lost-text p {
+    margin: 0;
+  }
+
+  .lost-text span {
+    display: inline;
+  }
 }
 
 .branch-note p {
