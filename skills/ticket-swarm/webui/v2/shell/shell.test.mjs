@@ -34,6 +34,7 @@ const TYPES = {
   '.css': /^text\/css/u,
   '.png': /^image\/png/u,
   '.svg': /^image\/svg\+xml/u,
+  '.webmanifest': /^application\/manifest\+json/u,
 };
 const LOGOS = ['claude', 'antigravity'];
 

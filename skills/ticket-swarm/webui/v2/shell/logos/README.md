@@ -1,5 +1,9 @@
 # Logos
 
+## Delamain
+
+`delamain.svg` is the mark. `delamain-180.png` (iPhone), `delamain-192.png`, `delamain-512.png` and `delamain-maskable-512.png` (Android) are the home screen icons: the mark, unchanged, in its dark theme colours on `#0d1117`. `../app.webmanifest` and `../index.html` name them.
+
 ## Tailscale
 
 `tailscale-light.svg` and `tailscale-dark.svg` are the files Tailscale publishes, unchanged. Do not redraw, recolour or optimise them.

@@ -1,4 +1,4 @@
-import { isRemotePage } from '../../shell/device.mjs';
+import { isRemotePage, isStandalone } from '../../shell/device.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { remotePanel } from '../../shell/remote-panel.mjs';
 import { remoteContext } from './remote-context.mjs';
@@ -12,7 +12,12 @@ function panelFor(el, model, nav) {
     return drawn;
   }
   drawn?.panel.close();
-  const here = { remote: false, repo: '' };
+  const here = {
+    remote: false,
+    repo: '',
+    userAgent: globalThis.navigator?.userAgent ?? '',
+    standalone: isStandalone(),
+  };
   const made = { here, panel: null, state: null };
   made.panel = remotePanel({
     ask: async (path) => {

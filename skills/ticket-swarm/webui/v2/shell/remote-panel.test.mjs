@@ -172,7 +172,7 @@ const settle = () => inTurn(Array.from({ length: 20 }), () => new Promise((resol
 
 const answer = (body) => ({ ...body, ok: true, status: 200, json: async () => body });
 
-async function open(t, state, { remote = false } = {}) {
+async function open(t, state, here = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const { remotePanel } = await import('./remote-panel.mjs');
   const server = { state, reads: 0, posts: [] };
@@ -185,7 +185,7 @@ async function open(t, state, { remote = false } = {}) {
     server.posts.push([path, body]);
     return true;
   };
-  const panel = remotePanel({ ask, post, here: { remote } });
+  const panel = remotePanel({ ask, post, here: { remote: false, ...here } });
   document.body.append(panel.el);
   t.after(() => {
     panel.close();
@@ -207,6 +207,42 @@ void test('isRemotePage is true only for a page that is open through the tunnel'
     assert.equal(isRemotePage({ hostname }), false, hostname);
   }
   assert.equal(isRemotePage({ hostname: 'studio-pc.example.ts.net' }), true);
+});
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36';
+
+void test('addWords says how to add the page: for the phone it is on, and for both at the desk', async () => {
+  const { addWords } = await import('./device.mjs');
+  const iphone = addWords({ userAgent: IPHONE, standalone: false, remote: true });
+  const android = addWords({ userAgent: ANDROID, standalone: false, remote: true });
+  assert.equal(iphone.length, 1);
+  assert.match(iphone[0], /Safari.*Share.*Add to Home Screen/u);
+  assert.equal(android.length, 1);
+  assert.match(android[0], /Chrome.*menu.*Add to Home screen/u);
+  const desk = addWords({ userAgent: 'Mozilla/5.0 (Windows NT 10.0) Chrome/140.0', standalone: false, remote: false });
+  assert.deepEqual(desk, [...iphone, ...android]);
+  assert.deepEqual(addWords({ userAgent: IPHONE, standalone: true, remote: true }), []);
+});
+
+const media = (matches) => () => ({ matches });
+
+void test('isStandalone knows a page that runs from the icon, on an iPhone and on Android', async () => {
+  const { isStandalone } = await import('./device.mjs');
+  assert.equal(isStandalone({ navigator: { standalone: true }, matchMedia: media(false) }), true);
+  assert.equal(isStandalone({ navigator: {}, matchMedia: media(true) }), true);
+  assert.equal(isStandalone({ navigator: { standalone: false }, matchMedia: media(false) }), false);
+});
+
+void test('the view says how to add the page to the home screen, until it runs from the icon', async (t) => {
+  const phone = await open(t, CONNECTED, { remote: true, userAgent: IPHONE });
+  assert.match(textOf(phone.el), /Add to Home Screen/u);
+  assert.doesNotMatch(textOf(phone.el), /Android/u);
+});
+
+void test('the line on the home screen does not show from the icon', async (t) => {
+  const app = await open(t, CONNECTED, { remote: true, userAgent: IPHONE, standalone: true });
+  assert.doesNotMatch(textOf(app.el), /home screen/iu);
 });
 
 void test('remoteRows gives a different object for each state and for the phone', async () => {
@@ -252,10 +288,10 @@ void test('on shows the switch on, the QR code, the address and Copy', async (t)
 
 void test('on with a device names the connected device', async (t) => {
   const { el, server, tick } = await open(t, ON);
-  assert.doesNotMatch(textOf(el), /iphone/iu);
+  assert.doesNotMatch(textOf(el), /\biphone\b/u);
   server.state = CONNECTED;
   await tick();
-  assert.match(textOf(el), /iphone/iu);
+  assert.match(textOf(el), /\biphone\b/u);
 });
 
 for (const [kind, extra] of [

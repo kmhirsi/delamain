@@ -1,7 +1,7 @@
 @media (width < 900px) {
   .app {
     grid-template:
-      'title' 2.75rem
+      'title' var(--title-bar)
       'lost' auto
       'note' auto
       'alert' auto
@@ -75,7 +75,7 @@
 
   #repo-menu,
   #branch-menu {
-    inset: 2.75rem 0.5rem auto;
+    inset: var(--title-bar) 0.5rem auto;
     width: auto;
     max-height: calc(100dvh - 9rem);
   }
