@@ -7,7 +7,7 @@ import { debug } from './debug.mjs';
 import { dismissFlaky, fileFlakyIssues, openFlaky, readFlaky } from '../merge/flaky.mjs';
 import { readJson, runnerLive } from '../files.mjs';
 import { TIERS, STOPPED, tierKey } from '../ladder/ladder.mjs';
-import { MAX_SLOTS, maxTestFiles, testSlots } from './lockrecord.mjs';
+import { MAX_AGENTS, MAX_SLOTS, maxTestFiles, runName, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from '../optimizer/optimizer-events.mjs';
 import { opt } from './options.mjs';
 import { ALL, clearPause, readPauseFile, writePause } from '../pause/pause.mjs';
@@ -129,8 +129,22 @@ function drain(cfg, [key]) {
   console.log(`${key}: no new ticket from the next queue scan (within 2 min); the run ends when its tickets end`);
 }
 
+function writeLimits(cfg, change) {
+  const file = path.join(stateDir(cfg.root), 'test-slots.json');
+  mkdirSync(stateDir(cfg.root), { recursive: true });
+  writeFileSync(file, JSON.stringify({ ...readJson(file), ...change }));
+}
+
 function slots(cfg, [key, count]) {
   const k = Number(count);
+  if (key === '--all') {
+    if (!Number.isInteger(k) || k < 1 || k > MAX_AGENTS) {
+      throw new Error(`slots --all must be a whole number from 1 to ${MAX_AGENTS}`);
+    }
+    writeLimits(cfg, { agents: k });
+    console.log(`all runs together: ${k} agents at once; a running agent is not stopped`);
+    return;
+  }
   if (!key || !(k > 0)) {
     throw new Error('slots needs a run key and a number, like: slots p115 3');
   }
@@ -190,18 +204,32 @@ function flakyCommand(cfg, a) {
   }
 }
 
+function gatesAsked(limits, a) {
+  const run = a.includes('--run') ? opt(a, '--run') : null;
+  if (run !== null && (!/^[a-z]\w*(?:-\w+)*$/u.test(run) || !a.includes('--gates'))) {
+    throw new Error('test-slots: --run needs a run key and --gates, like: test-slots --run p115 --gates 2');
+  }
+  if (!a.includes('--gates')) {
+    return null;
+  }
+  const raw = opt(a, '--gates');
+  const { [runName(run)]: _own, ...others } = limits.runs ?? {};
+  if (run !== null && raw === 'default') {
+    return { runs: others };
+  }
+  const k = Number(raw);
+  if (!Number.isInteger(k) || k < 1 || k > MAX_SLOTS) {
+    throw new Error(`test-slots: --gates must be a whole number from 1 to ${MAX_SLOTS}`);
+  }
+  return run === null ? { gates: k } : { runs: { ...others, [runName(run)]: k } };
+}
+
 function testSlotsCommand(cfg, a) {
   const file = path.join(stateDir(cfg.root), 'test-slots.json');
   const next = { ...readJson(file) };
-  let changed = false;
-  if (a.includes('--gates')) {
-    const k = Number(opt(a, '--gates'));
-    if (!Number.isInteger(k) || k < 1 || k > MAX_SLOTS) {
-      throw new Error(`test-slots: --gates must be a whole number from 1 to ${MAX_SLOTS}`);
-    }
-    next.gates = k;
-    changed = true;
-  }
+  const gates = gatesAsked(next, a);
+  let changed = gates !== null;
+  Object.assign(next, gates);
   if (a.includes('--files')) {
     const raw = opt(a, '--files');
     const most = maxTestFiles();

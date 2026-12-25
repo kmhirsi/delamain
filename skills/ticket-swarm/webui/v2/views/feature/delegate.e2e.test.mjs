@@ -1004,8 +1004,11 @@ void test(
     accepted(await s.post(startBody({ limits: { slots: 5, gates: 2, files: 4 } })));
 
     assert.deepEqual(JSON.parse(readFileSync(swarmFile(s, `p${PARENT}.slots.json`), 'utf8')), { slots: 5 });
-    await until('the test limits', () => s.ran.length > 0);
-    assert.deepEqual(s.ran, [['test-slots', '--gates', '2', '--files', '4']]);
+    await until('the test limits', () => s.ran.length > 1);
+    assert.deepEqual(s.ran, [
+      ['test-slots', '--run', `p${PARENT}`, '--gates', '2'],
+      ['test-slots', '--files', '4'],
+    ]);
   },
 );
 

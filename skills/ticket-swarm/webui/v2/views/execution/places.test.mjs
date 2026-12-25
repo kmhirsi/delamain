@@ -108,6 +108,14 @@ test('an open feature takes the canvas and the others fold into their dot on the
   assert.ok(other.root.y < all.get(8).root.y && all.get(9).root.y > all.get(8).root.y);
 });
 
+test('a wide row keeps room for its limits between the count and the button', () => {
+  const { now, steps, act } = rows({ room: 1392 }).rows.get(7);
+
+  assert.ok(now.x + 60 < steps.x - 200 && steps.x + 80 < act.x);
+  assert.equal(rows({ room: 900 }).rows.get(7).steps, null);
+  assert.equal(rows({ room: NARROW - 1 }).rows.get(7).steps, null);
+});
+
 test('a phone puts the name over the bar', () => {
   const { name, now } = rows({ room: NARROW - 1 }).rows.get(7);
 

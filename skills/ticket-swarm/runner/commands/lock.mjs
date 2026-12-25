@@ -5,7 +5,17 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { LOCK_TAKEN } from '../merge/gate-progress.mjs';
-import { MAX_SLOTS, commonDir, lockRecord, lockSlots } from './lockrecord.mjs';
+import {
+  agentsAtOnce,
+  commonDir,
+  lockRecord,
+  lockSlots,
+  MAX_AGENTS,
+  MAX_SLOTS,
+  RUN_ENV,
+  runName,
+  testSlots,
+} from './lockrecord.mjs';
 import { killTree } from '../run-files/proc.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
@@ -28,16 +38,18 @@ export function shellJoin(args, platform = process.platform) {
     .join(' ');
 }
 
+const ownerOf = (dir) => JSON.parse(readFileSync(path.join(dir, 'owner.json'), 'utf8'));
+
 function isDead(dir) {
   try {
-    const o = JSON.parse(readFileSync(path.join(dir, 'owner.json'), 'utf8'));
+    const o = ownerOf(dir);
     let dead = false;
     try {
       process.kill(o.pid, 0);
     } catch {
       dead = true;
     }
-    return dead || Date.now() - o.t > STALE_MS;
+    return dead || Date.now() - o.t > (o.keepMs ?? STALE_MS);
   } catch {
     const stat = statSync(dir, { throwIfNoEntry: false });
     return stat !== undefined && Date.now() - stat.mtimeMs > 60e3;
@@ -79,14 +91,35 @@ function held(dir) {
   return false;
 }
 
-function takeSlot(dir, slots) {
-  const busy = Array.from({ length: MAX_SLOTS }, (_, i) => held(slotDir(dir, i)));
+const holders = (dir, most) => Array.from({ length: most }, (_, i) => held(slotDir(dir, i)));
+
+function runIn(read) {
+  try {
+    return read() || null;
+  } catch {
+    return null;
+  }
+}
+
+function fullRuns(dir, busy, slotsOf) {
+  const names = busy.flatMap((is, i) => (is ? [runIn(() => ownerOf(slotDir(dir, i)).run)] : []));
+  return (run) => run !== null && names.filter((r) => r === run).length >= slotsOf(run);
+}
+
+function isNext(queue, me, isFull) {
+  const waiting = waiters(queue);
+  const runOf = (f) => runIn(() => readFileSync(path.join(queue, f), 'utf8'));
+  return waiting.find((f) => !isFull(runOf(f))) === me;
+}
+
+function takeSlot(dir, { busy, slots, owner }) {
   if (busy.filter(Boolean).length >= slots) {
     return null;
   }
   const free = busy.indexOf(false);
   try {
     mkdirSync(slotDir(dir, free));
+    writeFileSync(path.join(slotDir(dir, free), 'owner.json'), JSON.stringify(owner()));
     return free;
   } catch (error) {
     if (error.code !== 'EEXIST') {
@@ -96,19 +129,29 @@ function takeSlot(dir, slots) {
   }
 }
 
-export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = () => {} } = {}) {
+export async function acquire(dir, name, options = {}) {
+  const { slots = 1, most = MAX_SLOTS, run = null, slotsOf = () => Infinity, owner = {} } = options;
+  const { pollMs = 2000, quiet = false, onWait = () => {} } = options;
   const queue = `${dir}.q`;
   mkdirSync(queue, { recursive: true });
   const me = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${seq++}`;
-  writeFileSync(path.join(queue, me), '');
+  writeFileSync(path.join(queue, me), run ?? '');
+  const mine = () => ({ pid: process.pid, t: Date.now(), ...(run && { run }), ...owner });
+  const tryTake = () => {
+    const busy = holders(dir, most);
+    if (!isNext(queue, me, fullRuns(dir, busy, slotsOf))) {
+      return null;
+    }
+    return takeSlot(dir, { busy, slots: typeof slots === 'function' ? slots() : slots, owner: mine });
+  };
   try {
     for await (const waited of loopWhile()) {
-      const slot = waiters(queue)[0] === me ? takeSlot(dir, typeof slots === 'function' ? slots() : slots) : null;
+      const slot = tryTake();
       if (slot !== null) {
         return slot;
       }
       onWait();
-      if (waited % 30 === 0) {
+      if (!quiet && waited % 30 === 0) {
         console.error(`[lock ${name}] waiting...`);
       }
       await sleep(pollMs);
@@ -118,29 +161,57 @@ export async function acquire(dir, name, { slots = 1, pollMs = 2000, onWait = ()
   }
 }
 
-async function take(name, cmd, { cwd = process.cwd(), ticket, by } = {}) {
-  const t0 = Date.now();
+function placeOf(cwd, name) {
   const common = commonDir(cwd);
-  const dir = path.join(tmpdir(), `swarm-${createHash('sha1').update(common).digest('hex').slice(0, 10)}-${name}.lock`);
+  const id = createHash('sha1').update(common).digest('hex').slice(0, 10);
+  return { root: path.dirname(common), dir: path.join(tmpdir(), `swarm-${id}-${name}.lock`) };
+}
+
+const leaveSlot = (dir, slot) =>
+  rmSync(slotDir(dir, slot), { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+
+async function take(name, cmd, { cwd = process.cwd(), ticket, by, run = process.env[RUN_ENV] } = {}) {
+  const t0 = Date.now();
+  const { root, dir } = placeOf(cwd, name);
+  const own = runName(run);
   const slots = () => lockSlots(cwd, name);
-  const record = lockRecord({ name, cmd, cwd, ticket, by, t0 });
+  const slotsOf = (key) => (name === 'gates' ? testSlots(root).runs?.[key] : null) ?? Infinity;
+  const record = lockRecord({ name, cmd, cwd, ticket, by, run: own, t0 });
   let slot;
   try {
-    slot = await acquire(dir, name, { slots, onWait: record.wait });
+    slot = await acquire(dir, name, { slots, run: own, slotsOf, owner: { cmd }, onWait: record.wait });
   } finally {
     record.endWait();
   }
   record.taken(slot);
-  const mine = slotDir(dir, slot);
-  writeFileSync(path.join(mine, 'owner.json'), JSON.stringify({ pid: process.pid, t: Date.now(), cmd }));
   return () => {
-    rmSync(mine, { recursive: true, force: true });
+    leaveSlot(dir, slot);
     record.released();
   };
 }
 
-export async function withLock(name, job, { cwd, ticket, by } = {}) {
-  const release = await take(name, 'withLock', { cwd, ticket, by });
+export async function agentSeat(cwd, { run, keepMs, pollMs = 1000, onWait }) {
+  const { root, dir } = placeOf(cwd, 'agents');
+  const slot = await acquire(dir, 'agents', {
+    slots: () => agentsAtOnce(root),
+    most: MAX_AGENTS,
+    run: runName(run),
+    owner: { keepMs },
+    pollMs,
+    quiet: true,
+    onWait: () => onWait(agentsAtOnce(root)),
+  });
+  let left = false;
+  return () => {
+    if (!left) {
+      left = true;
+      leaveSlot(dir, slot);
+    }
+  };
+}
+
+export async function withLock(name, job, { cwd, ticket, by, run } = {}) {
+  const release = await take(name, 'withLock', { cwd, ticket, by, run });
   try {
     return await job();
   } finally {
