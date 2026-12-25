@@ -13,7 +13,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ensureItem } from './github.mjs';
+import { ensureItem, getIssue, setStatus } from './github.mjs';
 import { PLANNED, STATUSES } from './github.mjs';
 import { boardJson } from './board-json.mjs';
 import { detectSwarmDefaults, init } from './init.mjs';
@@ -731,4 +731,36 @@ void test('webui.mjs --help prints help and exits 0 when invoked through a direc
   const linkPath = makeSkillLink(t, swarmDir, 'ticket-swarm');
   const out = execFileSync(process.execPath, [path.join(linkPath, 'webui.mjs'), '--help'], { encoding: 'utf8' });
   assert.ok(out.trim().length > 0, 'expected non-empty help output from webui.mjs --help');
+});
+
+function fakeColumn(name) {
+  const cfg = ensureCfg();
+  cfg.fields.status.options = { 'In progress': 'opt_progress' };
+  const node = { name, field: { id: 'FS' } };
+  const writes = [];
+  const exec = (args) => {
+    if (args.some((a) => a.startsWith('query=mutation'))) {
+      writes.push(args);
+      const projectV2Item = { id: 'PI9', fieldValues: { nodes: [node] } };
+      return JSON.stringify({ data: { updateProjectV2ItemFieldValue: { projectV2Item } } });
+    }
+    const response = issueResponse(true);
+    const held = writes.length > 0 ? [node] : [];
+    response.data.repository.issue.projectItems.nodes[0].fieldValues.nodes = held;
+    return JSON.stringify(response);
+  };
+  return { cfg, exec, writes };
+}
+
+void test('a status write holds on a board that capitalises the column its own way', () => {
+  const { cfg, exec, writes } = fakeColumn('In Progress');
+  const written = setStatus(cfg, 9, 'In progress', { exec });
+  assert.equal(written.item.status, 'In progress');
+  assert.equal(writes.length, 1);
+  assert.equal(getIssue(cfg, 9, exec).item.status, 'In progress');
+});
+
+void test('a status write that reads back another column still fails', () => {
+  const { cfg, exec } = fakeColumn('Todo');
+  assert.throws(() => setStatus(cfg, 9, 'In progress', { exec }), /status write did not stick \(read back "Todo"\)/u);
 });
