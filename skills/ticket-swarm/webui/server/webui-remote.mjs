@@ -1,0 +1,321 @@
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { isAlive } from '../home/webui-repos.mjs';
+import { readStatus, selfOf, serveOff, serveOn, servesOf, stepsOf } from './webui-tailscale.mjs';
+
+const READ_MS = 30_000;
+const FIRST_PORT = 443;
+const NEXT_PORT = 8443;
+const PORT_TRIES = 200;
+const DEAD_AFTER = 2;
+const NEEDED = new Set(['installed', 'signed-in', 'https']);
+const FUNNEL =
+  'Remote control was turned off: Tailscale Funnel was on for a Delamain port, which opens it to the internet. Turn Funnel off, then turn Remote control on again.';
+
+const swarmDir = (home) => path.join(home, '.claude', 'swarm');
+const settingFile = (home) => path.join(swarmDir(home), 'remote.json');
+const claimDir = (home) => path.join(swarmDir(home), 'remote');
+const claimFile = (home, port) => path.join(claimDir(home), `${port}.json`);
+
+const keyOf = (root) => {
+  const full = path.resolve(root);
+  return process.platform === 'win32' ? full.toLowerCase() : full;
+};
+
+const readJson = (file) => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+};
+
+const writeJson = (file, value) => {
+  mkdirSync(path.dirname(file), { recursive: true });
+  const draft = `${file}.${process.pid}.tmp`;
+  writeFileSync(draft, `${JSON.stringify(value, null, 2)}\n`);
+  renameSync(draft, file);
+};
+
+export function readSetting(home) {
+  const saved = readJson(settingFile(home));
+  return { on: saved?.on === true, awake: saved?.awake !== false };
+}
+
+const reasonOf = (home) => readJson(settingFile(home))?.reason ?? null;
+
+export function writeSetting(home, change) {
+  const next = { ...readSetting(home), reason: reasonOf(home), ...change };
+  const { reason, ...setting } = next;
+  writeJson(settingFile(home), reason ? next : setting);
+  return setting;
+}
+
+const claimRecords = (home) => {
+  let names;
+  try {
+    names = readdirSync(claimDir(home));
+  } catch {
+    return [];
+  }
+  return names
+    .filter((name) => /^\d+\.json$/u.test(name))
+    .map((name) => {
+      const port = Number(name.slice(0, -'.json'.length));
+      const saved = readJson(claimFile(home, port));
+      return { port, root: saved?.root, target: saved?.target };
+    })
+    .filter((claim) => typeof claim.root === 'string')
+    .toSorted((a, b) => a.port - b.port);
+};
+
+export const claims = (home) => claimRecords(home).map(({ port, root }) => ({ port, root }));
+
+const createClaim = (home, port, root) => {
+  try {
+    writeFileSync(claimFile(home, port), `${JSON.stringify({ root })}\n`, { flag: 'wx' });
+    return true;
+  } catch (error) {
+    if (error.code === 'EEXIST') return false;
+    throw error;
+  }
+};
+
+export function claimPort({ home, root, taken }) {
+  const full = path.resolve(root);
+  const busy = new Set(taken);
+  const mine = claimRecords(home).filter((claim) => keyOf(claim.root) === keyOf(full));
+  const kept = mine.find((claim) => !busy.has(claim.port));
+  if (kept) return kept.port;
+  for (const claim of mine) rmSync(claimFile(home, claim.port), { force: true });
+  mkdirSync(claimDir(home), { recursive: true });
+  for (let at = 0; at < PORT_TRIES; at += 1) {
+    const port = at === 0 ? FIRST_PORT : NEXT_PORT + at - 1;
+    if (!busy.has(port) && createClaim(home, port, full)) return port;
+  }
+  throw new Error('There is no free port for Remote control');
+}
+
+const problemOf = ({ error, link, command }) => ({
+  words: error,
+  ...(link ? { link } : {}),
+  ...(command ? { command } : {}),
+});
+
+const originOf = (machine, port) => `https://${machine}${port === FIRST_PORT ? '' : `:${port}`}`;
+
+const blank = () => ({ state: 'off', steps: [], url: null, login: null, machine: null, error: null });
+
+const inTurn = (items, job) => items.reduce((done, item) => done.then(() => job(item)), Promise.resolve());
+
+export function remoteControl({ home, root, port, run, alive = isAlive, now = Date.now }) {
+  let view = blank();
+  let active = false;
+  let closed = false;
+  let readAt = 0;
+  let queue = Promise.resolve();
+  const fails = new Map();
+
+  const later = (job) => {
+    const done = queue.then(job);
+    queue = done.catch(() => {});
+    return done;
+  };
+
+  const isMine = (claim) => keyOf(claim.root) === keyOf(root);
+  const served = (entry, claim) =>
+    entry.target === String(claim.target) || (isMine(claim) && entry.target === String(port()));
+  const removable = (entry, claim) => entry.funnel || served(entry, claim);
+
+  const answers = async (claim, target) => {
+    if (!target) return false;
+    try {
+      return await alive({ root: claim.root, port: Number(target) });
+    } catch {
+      return false;
+    }
+  };
+
+  const serveEntries = async () => {
+    const r = await run(['serve', 'status', '--json']);
+    if (r.code === 0) {
+      try {
+        return { serves: servesOf(JSON.parse(r.stdout)) };
+      } catch {
+        return { failed: 'Tailscale gave a serve status that Delamain cannot read' };
+      }
+    }
+    return { failed: r.stderr.trim() || r.stdout.trim() || `tailscale stopped with code ${r.code}` };
+  };
+
+  const removeEntries = async () => {
+    if (!run) return null;
+    const { serves, failed } = await serveEntries();
+    if (failed) return { words: failed };
+    let problem = null;
+    await inTurn(claimRecords(home), async (claim) => {
+      const entry = serves.find((one) => one.port === claim.port);
+      if (!entry || !removable(entry, claim)) return;
+      const result = await serveOff({ run, port: claim.port });
+      if (!result.ok) problem = problemOf(result);
+    });
+    return problem;
+  };
+
+  const switchOff = async () => {
+    active = false;
+    fails.clear();
+    view = blank();
+    view.error = await removeEntries();
+  };
+
+  const stopForFunnel = async (serves) => {
+    const ports = new Set(claimRecords(home).map((claim) => claim.port));
+    if (!serves.some((entry) => entry.funnel && ports.has(entry.port))) return false;
+    writeSetting(home, { on: false, reason: FUNNEL });
+    await switchOff();
+    return true;
+  };
+
+  const check = async (serves, claim) => {
+    const entry = serves.find((one) => one.port === claim.port);
+    if (!entry || !removable(entry, claim) || (await answers(claim, entry.target))) {
+      fails.delete(claim.port);
+      return;
+    }
+    const count = (fails.get(claim.port) ?? 0) + 1;
+    fails.set(claim.port, count);
+    if (count < DEAD_AFTER) return;
+    const result = await serveOff({ run, port: claim.port });
+    if (result.ok) fails.delete(claim.port);
+  };
+
+  const sweep = (serves) =>
+    inTurn(
+      claimRecords(home).filter((claim) => !isMine(claim)),
+      (claim) => check(serves, claim),
+    );
+
+  const failed = (error) => {
+    view = { ...view, state: 'error', url: null, error };
+  };
+
+  const serveOwn = async (serves) => {
+    const own = port();
+    const taken = serves
+      .filter((entry) => {
+        if (entry.target === String(own)) return false;
+        return !claimRecords(home).some((claim) => claim.port === entry.port && isMine(claim) && served(entry, claim));
+      })
+      .map((entry) => entry.port);
+    const at = claimPort({ home, root, taken });
+    const claim = claimRecords(home).find((one) => one.port === at);
+    const entry = serves.find((one) => one.port === at);
+    const keep = entry && (entry.target === String(own) || (await answers(claim, entry.target)));
+    const saveTarget = () => writeJson(claimFile(home, at), { root: path.resolve(root), target: own });
+    if (entry?.target === String(own)) saveTarget();
+    if (!keep) {
+      const result = await serveOn({ run, port: at, target: own });
+      if (!result.ok) return failed(problemOf(result));
+      saveTarget();
+      const after = await serveEntries();
+      if (after.failed) return failed({ words: after.failed });
+      if (await stopForFunnel(after.serves)) return undefined;
+    }
+    view = { ...view, state: 'on', url: `${originOf(view.machine, at)}/`, error: null };
+    return undefined;
+  };
+
+  const readAll = async () => {
+    const status = run ? await readStatus(run) : null;
+    const self = status ? selfOf(status) : null;
+    const steps = stepsOf({ found: Boolean(run), self });
+    view = { ...view, steps, login: self?.login ?? null, machine: self?.machine ?? null };
+    const ready = steps.every((step) => !NEEDED.has(step.id) || step.state === 'done');
+    let serves = [];
+    if (status) {
+      const read = await serveEntries();
+      if (read.failed) return failed({ words: read.failed });
+      serves = read.serves;
+      if (await stopForFunnel(serves)) return undefined;
+      await sweep(serves);
+    }
+    if (!ready) {
+      view = { ...view, state: 'setup', url: null, error: null };
+      return undefined;
+    }
+    return serveOwn(serves);
+  };
+
+  const refresh = async () => {
+    active = true;
+    readAt = Number(now());
+    try {
+      await readAll();
+    } catch (error) {
+      failed({ words: error.message });
+    }
+  };
+
+  const follow = async () => {
+    if (closed) return;
+    if (!readSetting(home).on) {
+      if (active) await switchOff();
+      return;
+    }
+    if (!active) view = { ...blank(), state: 'starting' };
+    if (!active || Number(now()) - readAt >= READ_MS) await refresh();
+  };
+
+  const state = () => {
+    const { on } = readSetting(home);
+    if (!on) {
+      const reason = reasonOf(home);
+      return {
+        on,
+        ...blank(),
+        steps: view.steps,
+        login: view.login,
+        machine: view.machine,
+        devices: [],
+        error: reason ? { words: reason } : view.state === 'off' ? view.error : null,
+      };
+    }
+    const shown = view.state === 'off' ? { ...view, state: 'starting', error: null } : view;
+    return { on, ...shown, devices: [] };
+  };
+
+  return {
+    tick: () => later(follow),
+    turn(on) {
+      writeSetting(home, { on, reason: null });
+      if (on) {
+        return later(async () => {
+          if (closed || !readSetting(home).on) return;
+          view = { ...view, state: 'starting', error: null };
+          await refresh();
+        });
+      }
+      return later(switchOff);
+    },
+    state,
+    trust() {
+      if (closed || view.state !== 'on' || !readSetting(home).on) return null;
+      return { origin: new URL(view.url).origin, login: view.login };
+    },
+    close() {
+      closed = true;
+      return later(async () => {
+        active = false;
+        view = blank();
+        if (!run) return;
+        const { serves } = await serveEntries();
+        await inTurn(claimRecords(home).filter(isMine), async (claim) => {
+          if (serves?.some((entry) => entry.port === claim.port && entry.target === String(port()))) {
+            await serveOff({ run, port: claim.port });
+          }
+        });
+      });
+    },
+  };
+}
