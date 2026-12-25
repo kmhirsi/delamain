@@ -2,6 +2,7 @@ import { execFile, spawn as nodeSpawn } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ActionError, guard, readBody, reply } from '../server/webui-http.mjs';
+import { isRemote } from '../server/webui-trust.mjs';
 
 const WEBUI = path.resolve(import.meta.dirname, '..', '..', 'webui.mjs');
 const MAX = 20;
@@ -67,7 +68,17 @@ export async function isAlive({ root, port }) {
 
 const row = (dir, current, running) => ({ root: dir, name: path.basename(dir), current, running });
 
-const urlOf = (entry) => `http://127.0.0.1:${entry.port}/`;
+export function addressOf({ entry, remote, claims, serves, machine }) {
+  if (!remote) {
+    return `http://127.0.0.1:${entry.port}/`;
+  }
+  const held = new Set(claims.filter((claim) => keyOf(claim.root) === keyOf(entry.root)).map((claim) => claim.port));
+  const served = serves.find((one) => !one.funnel && held.has(one.port) && one.target === String(entry.port));
+  if (!machine || !served) {
+    return null;
+  }
+  return `https://${machine}${served.port === 443 ? '' : `:${served.port}`}/`;
+}
 
 export async function listRepos({ home, root, alive = isAlive }) {
   const others = readRepos(home).filter((entry) => keyOf(entry.root) !== keyOf(root));
@@ -177,7 +188,7 @@ export async function openRepo(context, target) {
   }
   const known = readRepos(home).find((entry) => keyOf(entry.root) === keyOf(wanted));
   if (known && (await alive(known))) {
-    return { url: urlOf(known), root: wanted, started: false };
+    return { root: wanted, port: known.port, started: false };
   }
   const args = [WEBUI, '--root', wanted, '--port', '0', '--no-open'];
   const child = spawn(process.execPath, args, { cwd: wanted, detached: true, stdio: 'ignore', windowsHide: true });
@@ -191,7 +202,47 @@ export async function openRepo(context, target) {
     const why = entry instanceof Error ? entry.message : 'its server did not answer in time';
     throw new ActionError(`${path.basename(wanted)} did not open: ${why}.`);
   }
-  return { url: urlOf(entry), root: wanted, started: true };
+  return { root: wanted, port: entry.port, started: true };
+}
+
+async function askRemote({ port }) {
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/remote`, { signal: AbortSignal.timeout(ALIVE_MS) });
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+function refusalOf(state) {
+  if (state?.state === 'error') {
+    return state.error?.words ?? 'Tailscale refused its address';
+  }
+  if (state?.state === 'setup') {
+    return state.steps.find((step) => step.state === 'failed')?.words ?? 'Tailscale is not set up on the PC';
+  }
+  if (state?.on === false) {
+    return state.error?.words ?? 'its Web UI does not take part in Remote control';
+  }
+  return null;
+}
+
+async function awaitAddress({ entry, reach, asked, end, poll }) {
+  const [reached, state] = await Promise.all([reach(), asked(entry)]);
+  const name = path.basename(entry.root);
+  const why = reached?.failed ?? refusalOf(state);
+  if (why) {
+    throw new ActionError(`${name} has no address for this phone: ${why.replace(/\.$/u, '')}.`);
+  }
+  const url = state?.state === 'on' && reached ? addressOf({ entry, remote: true, ...reached }) : null;
+  if (url) {
+    return url;
+  }
+  if (Date.now() >= end) {
+    throw new ActionError(`${name} is running, but its address for this phone was not ready in time.`);
+  }
+  await pause(poll);
+  return awaitAddress({ entry, reach, asked, end, poll });
 }
 
 export function forgetRepo({ home, root }) {
@@ -202,7 +253,9 @@ export function forgetRepo({ home, root }) {
   renameSync(draft, file);
 }
 
-async function askQuit({ port }) {
+const terminalOf = (remote) => (remote ? 'its terminal on the PC' : 'its terminal');
+
+async function askQuit({ port }, { remote } = {}) {
   const origin = `http://127.0.0.1:${port}`;
   const response = await fetch(`${origin}/repos/quit`, {
     method: 'POST',
@@ -211,7 +264,7 @@ async function askQuit({ port }) {
     signal: AbortSignal.timeout(ALIVE_MS * 2),
   });
   if (!response.ok) {
-    throw new ActionError('That Web UI does not end when asked: close its terminal instead.');
+    throw new ActionError(`That Web UI does not end when asked: close ${terminalOf(remote)} instead.`);
   }
 }
 
@@ -227,9 +280,9 @@ async function gone({ entry, alive, end, poll }) {
 }
 
 export async function stopRepo(context, target) {
-  const { home, root, alive = isAlive, quit = askQuit, ms = 8000, poll = 100 } = context;
+  const { home, root, remote = false, alive = isAlive, quit = askQuit, ms = 8000, poll = 100 } = context;
   if (keyOf(String(target ?? '')) === keyOf(root)) {
-    throw new ActionError('This Web UI serves the page you are on. Close its terminal to end it.');
+    throw new ActionError(`This Web UI serves the page you are on. Close ${terminalOf(remote)} to end it.`);
   }
   const entry = readRepos(home).find((other) => keyOf(other.root) === keyOf(String(target ?? '')));
   if (!entry) {
@@ -239,7 +292,7 @@ export async function stopRepo(context, target) {
     forgetRepo({ home, root: entry.root });
     throw new ActionError(`${path.basename(entry.root)} is not running.`);
   }
-  await quit(entry);
+  await quit(entry, { remote });
   if (!(await gone({ entry, alive, end: Date.now() + ms, poll }))) {
     throw new ActionError(`${path.basename(entry.root)} did not end in time.`);
   }
@@ -253,7 +306,7 @@ export const stopRoute =
     try {
       guard(req);
       const body = await readBody(req);
-      reply(res, 200, await stopRepo({ home, root }, body?.root));
+      reply(res, 200, await stopRepo({ home, root, remote: isRemote(req) }, body?.root));
     } catch (error) {
       reply(res, error instanceof ActionError ? 400 : (error.status ?? 500), { error: error.message });
     }
@@ -284,8 +337,17 @@ export const reposRoute =
     reply(res, 200, { repos: await listRepos({ home, root }) });
   };
 
-export function openRoute({ root, home, spawn }) {
+export function openRoute({ root, home, spawn, reach, asked = askRemote, ms = START_MS, poll = POLL_MS }) {
   const opening = new Map();
+  const urlFor = async (entry, remote) => {
+    if (!remote) {
+      return addressOf({ entry, remote });
+    }
+    if (!reach) {
+      throw new ActionError('Remote control is not available in this Web UI.');
+    }
+    return awaitAddress({ entry, reach, asked, end: Date.now() + ms, poll });
+  };
   return async (req, res) => {
     try {
       guard(req);
@@ -299,7 +361,9 @@ export function openRoute({ root, home, spawn }) {
           () => opening.delete(key),
         );
       }
-      reply(res, 200, await opening.get(key));
+      const opened = await opening.get(key);
+      const url = await urlFor(opened, isRemote(req));
+      reply(res, 200, { url, root: opened.root, started: opened.started });
     } catch (error) {
       const status = error instanceof ActionError ? 400 : (error.status ?? 500);
       reply(res, status, { error: error.message });

@@ -363,6 +363,7 @@ export function pageRoutes(options) {
     saved,
     spawn,
     home,
+    reach,
     quit,
     journeysGit,
     journeysOwn,
@@ -409,7 +410,7 @@ export function pageRoutes(options) {
     '/repo/checkout': repoActs.checkout,
     ...mine.posts,
     ...publish.posts,
-    '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
+    '/repos/open': openRoute({ root, home: home ?? homedir(), spawn, reach }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
   };
