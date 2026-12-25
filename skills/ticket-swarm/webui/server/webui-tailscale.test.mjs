@@ -12,6 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -328,7 +329,7 @@ function tempDir(t, prefix, running = []) {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
   t.after(async () => {
     await Promise.all(running.map((stop) => stop()));
-    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+    await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
   });
   return dir;
 }
