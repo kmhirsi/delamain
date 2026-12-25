@@ -47,7 +47,7 @@ The engineering skills and the swarm agent definitions: an asset, text that the 
 
 The GitHub Projects v2 board: read and write the `Status`, `Planned model`, `Rounds` and `Cost` of a ticket. Surface: delamain board. Interface: `skills/update-gh-board/board.mjs`, `skills/update-gh-board/tiers.mjs` (the model tiers, with no imports, for the Runner, the Providers and the page). Tier: back.
 
-- **Board CLI and library**: the board config, the GraphQL calls and the commands. Surface: delamain board. `skills/update-gh-board/board.mjs`, `skills/update-gh-board/github.mjs`, `skills/update-gh-board/init.mjs`, `skills/update-gh-board/tiers.mjs`, `skills/update-gh-board/board-json.mjs`, `skills/update-gh-board/SKILL.md`.
+- **Board CLI and library**: the board config, the GraphQL calls and the commands. Surface: delamain board. `skills/update-gh-board/board.mjs`, `skills/update-gh-board/github.mjs`, `skills/update-gh-board/init.mjs`, `skills/update-gh-board/tiers.mjs`, `skills/update-gh-board/board-json.mjs`, `skills/update-gh-board/private-mark.mjs`, `skills/update-gh-board/SKILL.md`.
 
 ## Coding standards
 
@@ -86,6 +86,13 @@ The swarm runner: it keeps the slots of a run filled, runs each ticket through t
 - **Worktrees and installs**: the worktrees of a ticket, the shared install, and the clean-up of what finished work left. `skills/ticket-swarm/runner/worktrees/worktrees.mjs`, `skills/ticket-swarm/runner/worktrees/deps.mjs`, `skills/ticket-swarm/runner/worktrees/sharedinstall.mjs`, `skills/ticket-swarm/runner/worktrees/stale.mjs`, `skills/ticket-swarm/runner/worktrees/gc.mjs`, `skills/ticket-swarm/runner/worktrees/leftovers.mjs`.
 - **Run files and processes**: the reads of the run files, streams and git output, and the child processes. `skills/ticket-swarm/runner/files.mjs`, `skills/ticket-swarm/runner/run-files/runlog.mjs`, `skills/ticket-swarm/runner/run-files/file-cache.mjs`, `skills/ticket-swarm/runner/run-files/gitparse.mjs`, `skills/ticket-swarm/runner/run-files/proc.mjs`, `skills/ticket-swarm/runner/run-files/hidden.mjs`, `skills/ticket-swarm/runner/run-files/hidden-host.mjs`, `skills/ticket-swarm/runner/run-files/text.mjs`, `skills/ticket-swarm/runner/run-files/own-files.mjs` (keeps `.claude/swarm/` and `.claude/journeys/` out of git through `.git/info/exclude`).
 - **Interface**: the interface modules that other parts import Runner names from. `skills/ticket-swarm/runner/interface-files.mjs`, `skills/ticket-swarm/runner/interface-ladder.mjs`, `skills/ticket-swarm/runner/interface-decisions.mjs`, `skills/ticket-swarm/runner/interface-processes.mjs`, `skills/ticket-swarm/runner/interface-commands.mjs`.
+
+## Private mode
+
+Delamain used by one person in a shared repo: the marker that records the mode in the git folder, which files are theirs and which yours, the store that keeps yours and copies them into each worktree and chat turn, and the clean history that may be pushed with its leak check. Interface: `skills/ticket-swarm/private/*.mjs`. Tier: back.
+
+- **State and files**: the mode, the default branch that decides what is theirs, the private paths and the git excludes and search rules for them. The marker and the refusal of ticket text that names the shared repo sit in the Board. `skills/ticket-swarm/private/state.mjs`, `skills/ticket-swarm/private/files.mjs`, `skills/ticket-swarm/private/code-repo.test.mjs`, `skills/ticket-swarm/private/hooks.test.mjs`.
+- **Store and sync**: a git repo of your files, and the three-way sync of each place with it. `skills/ticket-swarm/private/store.mjs`, `skills/ticket-swarm/private/sync.mjs`.
 
 ## Agent streams
 
