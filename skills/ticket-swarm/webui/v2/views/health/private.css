@@ -231,6 +231,41 @@
   gap: var(--space-2);
 }
 
+.pv-mine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pv-mine .cd .pv-list {
+  list-style: none;
+}
+
+.pv-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.pv-card .pv-row {
+  flex-wrap: nowrap;
+}
+
+.pv-card .pv-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.pv-card .pv-row {
+  flex: 1;
+}
+
+.pv-card .st {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
 @media (width < 900px) {
   .pv-two {
     grid-template-columns: minmax(0, 1fr);

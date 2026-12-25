@@ -1,5 +1,6 @@
 import { renderDocs } from './docs.mjs';
 import { renderSetup } from './private-setup.mjs';
+import { privateHealth } from './private-health.mjs';
 import { agentButton as delamainButton } from '../../shell/agent-button.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
@@ -761,16 +762,17 @@ function waitWords(viewed) {
 
 const shownHealth = (model, viewed) => (viewed.checkedOut ? model?.health : state.branch.health);
 
-function pageOf(model, viewed) {
+function pageOf(model, viewed, mine) {
   const health = shownHealth(model, viewed);
   const warnings = model?.warnings ?? [];
   const reading = pendingNote(['stale'], model);
   if (!health) {
-    return [banners(warnings), h('p', { class: 'health-wait' }, waitWords(viewed)), reading, tidy(warnings)];
+    return [banners(warnings), ...mine, h('p', { class: 'health-wait' }, waitWords(viewed)), reading, tidy(warnings)];
   }
   const groups = health.checks.filter((c) => c.group !== 'harness' && c.group !== 'views');
   return [
     banners(warnings),
+    ...mine,
     hero(health, model?.webui?.choose),
     harnesses(health, model),
     columns(groups),
@@ -781,10 +783,11 @@ function pageOf(model, viewed) {
   ];
 }
 
-function seenOf(model, viewed) {
+function seenOf(model, viewed, mine) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
   return JSON.stringify([
     viewed,
+    mine,
     model?.webui?.choose ?? false,
     shownHealth(model, viewed) ?? null,
     state.branch.error,
@@ -796,6 +799,13 @@ function seenOf(model, viewed) {
   ]);
 }
 
+function subtitle(model, repo) {
+  const shared = model?.webui?.private?.sharedRepo;
+  return shared
+    ? `Private mode. Delamain has added nothing to ${shared}.`
+    : `What ${repo || 'this repo'} needs so that agents work well in it. Set up once.`;
+}
+
 function head(model) {
   const repo = String(model?.webui?.repo ?? '')
     .split('/')
@@ -805,7 +815,7 @@ function head(model) {
     'header',
     { class: 'health-head' },
     h('h1', {}, 'Health'),
-    h('p', {}, `What ${repo || 'this repo'} needs so that agents work well in it. Set up once.`),
+    h('p', {}, subtitle(model, repo)),
     h('span', { class: 'acts' }, again),
   );
 }
@@ -829,9 +839,13 @@ export function render(el, model, nav) {
     'health',
     healthContext({ health: shownHealth(model, viewed), branch: viewed.name, warnings: model?.warnings ?? [] }),
   );
-  const seen = seenOf(model, viewed);
+  const mine = privateHealth(model, nav);
+  const seen = seenOf(model, viewed, mine.stamp);
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
   }
-  el.replaceChildren(head(model), h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed)));
+  el.replaceChildren(
+    head(model),
+    h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed, mine.nodes)),
+  );
 }

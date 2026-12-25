@@ -1,9 +1,11 @@
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { readMark } from '../../../update-gh-board/private-mark.mjs';
 import { gitText, theirFiles, upstreamOf } from '../../private/files.mjs';
-import { guardEnv, ticketRepoOf } from '../../private/guards.mjs';
+import { backupState } from '../../private/backup.mjs';
+import { guardEnv, installGuards, ticketRepoOf } from '../../private/guards.mjs';
+import { coAuthorOf, keptOut, mapLag, setCoAuthor } from '../../private/status.mjs';
 import { syncAlert } from '../../private/sync.mjs';
 import { guard, readBody, RefusalError, reply } from './webui-http.mjs';
 
@@ -61,14 +63,17 @@ export function chooseSetup(root, { fresh = false } = {}) {
   return choose;
 }
 
-function kindOf(root, file) {
-  if (theirFiles(root, root, [file]).size > 0) {
+function kindOf(root, file, theirs) {
+  if ([...theirs].some((one) => one === file || (file.endsWith('/') && one.startsWith(file)))) {
     return 'theirs';
   }
   return existsSync(path.join(root, file)) ? 'private' : 'missing';
 }
 
-export const setupFiles = (root) => SETUP_FILES.map((file) => ({ path: file, kind: kindOf(root, file) }));
+export function setupFiles(root) {
+  const theirs = theirFiles(root, root, SETUP_FILES);
+  return SETUP_FILES.map((file) => ({ path: file, kind: kindOf(root, file, theirs) }));
+}
 
 function cliOf(root) {
   const found = [
@@ -149,7 +154,7 @@ async function setUp(root, run, body) {
   return { ok: true, warnings, prompt: writePrompt(root) };
 }
 
-const failed = (res, error) => reply(res, error.status ?? 500, { error: error.message });
+const failed = (res, error) => reply(res, error instanceof RefusalError ? error.status : 500, { error: error.message });
 
 export const reading =
   (work) =>
@@ -182,15 +187,61 @@ export function posting(work) {
   };
 }
 
+function marked(root) {
+  const brief = privateBrief(root);
+  if (!brief) {
+    throw new RefusalError(409, 'This clone is not in private mode.');
+  }
+  return brief;
+}
+
+function statusOf(root) {
+  const { sharedRepo, ticketRepo } = marked(root);
+  return {
+    sharedRepo,
+    ticketRepo,
+    files: setupFiles(root),
+    backup: backupState(root),
+    rows: keptOut(root),
+    coAuthor: coAuthorOf(root),
+    lag: mapLag(root),
+  };
+}
+
+function yourFile(root, url) {
+  marked(root);
+  const file = url.searchParams.get('path');
+  const known = setupFiles(root).some((one) => one.path === file && one.kind === 'private' && !file.endsWith('/'));
+  if (!known) {
+    throw new RefusalError(404, 'No file of yours by that name.');
+  }
+  return { file, text: readFileSync(path.join(root, file), 'utf8') };
+}
+
 export function privateRoutes({ root, run = runCli(root), changed = () => {} }) {
   const setup = async (body) => {
     const done = await setUp(root, run, body);
     changed();
     return done;
   };
+  const acting = (work) =>
+    posting(async (body) => {
+      marked(root);
+      work(body);
+      changed();
+      return { ok: true };
+    });
   return {
-    reads: { '/private/plan': reading(async (url) => planOf(root, run, url)) },
-    posts: { '/private/setup': posting(setup) },
+    reads: {
+      '/private': reading(async () => statusOf(root)),
+      '/private/file': reading(async (url) => yourFile(root, url)),
+      '/private/plan': reading(async (url) => planOf(root, run, url)),
+    },
+    posts: {
+      '/private/setup': posting(setup),
+      '/private/guards': acting(() => installGuards(root)),
+      '/private/co-author': acting((body) => setCoAuthor(root, body.on === true)),
+    },
     close: () => {},
   };
 }
