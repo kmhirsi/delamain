@@ -45,23 +45,70 @@ export function storyChanges(before, after) {
   return { stories, removed };
 }
 
+const sameInside = (old, now) =>
+  same(old.areas, now.areas) && (now.areas.length > 0 || (Boolean(now.purpose) && old.purpose === now.purpose));
+
+function renamesOf(was, now) {
+  const kept = new Set(now.map((part) => part.name));
+  const known = new Set(was.map((part) => part.name));
+  const gone = was.filter((part) => !kept.has(part.name));
+  const renamed = {};
+  for (const part of now.filter((one) => !known.has(one.name))) {
+    const at = gone.findIndex((old) => sameInside(old, part));
+    if (at !== -1) {
+      renamed[part.name] = gone.splice(at, 1)[0].name;
+    }
+  }
+  return { renamed, gone };
+}
+
+const sameArea = (old, now) => same({ ...old, name: '' }, { ...now, name: '' });
+
+function areaRenames(old, part) {
+  const kept = new Set(part.areas.map((area) => area.name));
+  const known = new Set((old?.areas ?? []).map((area) => area.name));
+  const gone = (old?.areas ?? []).filter((area) => !kept.has(area.name));
+  const renamed = {};
+  for (const area of part.areas.filter((one) => !known.has(one.name))) {
+    const at = gone.findIndex((one) => sameArea(one, area));
+    if (at !== -1) {
+      renamed[area.name] = gone.splice(at, 1)[0].name;
+    }
+  }
+  return renamed;
+}
+
 export function partChanges(before, after, tracked) {
   const was = readMap(before, tracked).parts;
   const now = readMap(after, tracked).parts;
-  const wasAreas = new Map(was.flatMap((part) => part.areas.map((area) => [`${part.name}\n${area.name}`, area])));
-  const areas = Object.fromEntries(
-    now.flatMap((part) =>
-      part.areas.map((area) => {
-        const key = `${part.name}\n${area.name}`;
-        return [key, markOf(wasAreas.get(key), area)];
-      }),
-    ),
-  );
+  const { renamed, gone } = renamesOf(was, now);
   const wasParts = new Map(was.map((part) => [part.name, part]));
-  const parts = Object.fromEntries(now.map((part) => [part.name, markOf(wasParts.get(part.name), part)]));
-  const names = new Set(now.map((part) => part.name));
-  const removed = was.filter((part) => !names.has(part.name)).map(({ name, purpose }) => ({ name, purpose }));
-  return { parts, areas, removed };
+  const renamedAreas = {};
+  const areas = Object.fromEntries(
+    now.flatMap((part) => {
+      const old = wasParts.get(renamed[part.name] ?? part.name);
+      const names = areaRenames(old, part);
+      return part.areas.map((area) => {
+        const key = `${part.name}\n${area.name}`;
+        if (names[area.name]) {
+          renamedAreas[key] = names[area.name];
+          return [key, 'renamed'];
+        }
+        return [
+          key,
+          markOf(
+            old?.areas.find((one) => one.name === area.name),
+            area,
+          ),
+        ];
+      });
+    }),
+  );
+  const parts = Object.fromEntries(
+    now.map((part) => [part.name, renamed[part.name] ? 'renamed' : markOf(wasParts.get(part.name), part)]),
+  );
+  const removed = gone.map(({ name, purpose }) => ({ name, purpose }));
+  return { parts, areas, removed, renamed, renamedAreas };
 }
 
 async function headOf(root, exec) {
@@ -84,10 +131,15 @@ async function trackedAt(root, exec, sha) {
     .filter(Boolean);
 }
 
-export async function draftOf(root, { file, before, after, exec = execFile }) {
+export async function changesOf(root, { file, before, after, exec = execFile }) {
+  if (file !== MAP_DOC) {
+    return { file, ...storyChanges(before, after) };
+  }
+  return { file, ...partChanges(before, after, await trackedAt(root, exec, await headOf(root, exec))) };
+}
+
+export async function draftOf(root, { file, before, after, texts = { [file]: after }, exec = execFile }) {
   const sha = await headOf(root, exec);
-  const snapshot = await architectureOf(root, { exec, sha, texts: { [file]: after } });
-  const changes =
-    file === MAP_DOC ? partChanges(before, after, await trackedAt(root, exec, sha)) : storyChanges(before, after);
-  return { ...servedOf(root, snapshot), changes: { file, ...changes } };
+  const snapshot = await architectureOf(root, { exec, sha, texts });
+  return { ...servedOf(root, snapshot), changes: await changesOf(root, { file, before, after, exec }) };
 }

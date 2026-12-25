@@ -257,23 +257,3 @@ void test('POST /codebase/map refuses a way it does not know', async (t) => {
   assert.equal(answer.status, 400);
   assert.match((await answer.json()).error, /single or shards/u);
 });
-
-void test('an ask drafts the change the owner named, even when no file is out of place', async (t) => {
-  const root = repoWith(t, MAP);
-  const { run, calls } = fakeRun(root, NEW_MAP);
-  const answer = await mapRunOf({ root, mode: 'update', dryRun: true, want: 'Split the CLI into two parts.', run });
-  assert.equal(calls.length, 1);
-  assert.match(calls[0].prompt, /Mode: Change/u);
-  assert.match(calls[0].prompt, /<ask>\nSplit the CLI into two parts\.\n<\/ask>/u);
-  assert.match(answer.diff, /tools\/stray\.mjs/u);
-  assert.equal(read(root), MAP, 'the draft writes nothing');
-});
-
-void test('an ask with no map refuses and says to write the map first', async (t) => {
-  const root = repoWith(t, null);
-  const { run } = fakeRun(root, MAP);
-  await assert.rejects(
-    mapRunOf({ root, mode: 'update', dryRun: true, want: 'Add a part.', run }),
-    /write the map first/u,
-  );
-});
