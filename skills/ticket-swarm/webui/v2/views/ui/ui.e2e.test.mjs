@@ -545,10 +545,13 @@ void test(
     assert.equal(await host.locator('.ui-draft').count(), 0);
 
     await host.locator('textarea[name="say"]').focus();
-    await host.locator('.ui').evaluate((el) => {
-      el.scrollTop = 90;
-    });
-    await page.waitForTimeout(100);
+    await host.locator('.ui').evaluate(
+      (el) =>
+        new Promise((noted) => {
+          el.addEventListener('scroll', noted, { once: true });
+          el.scrollTop = 90;
+        }),
+    );
     const kept = await page.evaluate(() => {
       const el = document.querySelector('#host');
       const next = document.createElement('div');
@@ -610,4 +613,211 @@ void test('on a phone the rail is one line over the page, and nothing is cut', O
   await page.waitForSelector('.ui[data-seat] .ct-box');
   assert.deepEqual(await phoneFit(page), fits);
   assert.deepEqual(errors, []);
+});
+
+const TUNNEL_STATES = ['off', 'on', 'connected'];
+const SCENES = TUNNEL_STATES.map((state) => `.ui svg[role="img"][data-state="${state}"]`);
+const TAILSCALE = ['tailscale-dark.svg', 'tailscale-light.svg'];
+
+const inTurn = (items, act) =>
+  items.reduce(async (chain, item) => {
+    const done = await chain;
+    return [...done, await act(item)];
+  }, Promise.resolve([]));
+
+const mountScene = (page, state) =>
+  page.evaluate(async (first) => {
+    const { tunnelScene } = await import('/v2/shell/tunnel.mjs');
+    const scene = tunnelScene();
+    scene.el.id = 'tunnel-under-test';
+    scene.el.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:220px;z-index:99';
+    scene.set(first, `the scene is ${first}`);
+    document.body.append(scene.el);
+    globalThis.tunnel = scene;
+  }, state);
+
+const setScene = (page, state) => page.evaluate((next) => globalThis.tunnel.set(next, `the scene is ${next}`), state);
+
+const running = (page, selector = '#tunnel-under-test') =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .filter((one) => one.playState === 'running')
+        .map((one) => ({
+          forever: one.effect.getComputedTiming().iterations === Infinity,
+          ms: one.effect.getComputedTiming().duration,
+          moves: one.effect
+            .getKeyframes()
+            .some((frame) =>
+              Object.keys(frame).some((key) =>
+                /transform|translate|offsetDistance|strokeDashoffset|^x$|cx|Position/u.test(key),
+              ),
+            ),
+        })),
+    );
+
+async function lasting(page, state) {
+  await setScene(page, state);
+  await sleep(2500);
+  return running(page);
+}
+
+void test('the UI view shows the tunnel scene in its three states, each named in words', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui');
+  const names = await inTurn(SCENES, async (selector) => {
+    const scene = page.locator(selector).first();
+    await scene.waitFor({ timeout: 10e3 });
+    return scene.evaluate((el) => el.getAttribute('aria-label') ?? el.querySelector(':scope > title')?.textContent);
+  });
+  assert.ok(
+    names.every((name) => /\S+\s+\S+/u.test(name ?? '')),
+    `each name is words: ${names.join(' | ')}`,
+  );
+  assert.equal(new Set(names).size, 3, 'each state has its own name');
+  assert.deepEqual(errors, []);
+});
+
+void test('off is still, on glows slowly, and connected has light that runs', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await mountScene(page, 'off');
+  assert.deepEqual(await lasting(page, 'off'), [], 'nothing moves while off');
+
+  const on = await lasting(page, 'on');
+  assert.ok(on.length > 0, 'on has a glow');
+  assert.ok(
+    on.every((one) => one.forever && one.ms >= 2000),
+    `the glow is slow and lasts: ${JSON.stringify(on)}`,
+  );
+  assert.ok(!on.some((one) => one.moves), 'no light runs while no phone is connected');
+
+  const connected = await lasting(page, 'connected');
+  assert.ok(
+    connected.some((one) => one.forever && one.moves),
+    `light runs through the tunnel: ${JSON.stringify(connected)}`,
+  );
+  assert.deepEqual(errors, []);
+});
+
+void test('a change of state moves once, and a redraw does not restart the motion', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await mountScene(page, 'off');
+  await sleep(500);
+  await setScene(page, 'on');
+  const change = await running(page);
+  assert.ok(
+    change.some((one) => !one.forever),
+    'the change from off to on moves',
+  );
+  await sleep(2500);
+  assert.ok(!(await running(page)).some((one) => !one.forever), 'and it moves once, then ends');
+
+  await setScene(page, 'connected');
+  await sleep(2500);
+  const kept = await page.evaluate(async () => {
+    const { el, set } = globalThis.tunnel;
+    const before = el.getAnimations({ subtree: true });
+    const times = before.map((one) => one.currentTime);
+    set('connected', 'the scene is connected');
+    const now = el.getAnimations({ subtree: true });
+    return (
+      before.length > 0 &&
+      now.length === before.length &&
+      now.every((one, i) => one === before[i] && one.currentTime >= times[i])
+    );
+  });
+  assert.equal(kept, true);
+});
+
+void test('with reduced motion nothing moves in any state, and the three states still differ', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mountScene(page, 'off');
+  const pictures = await inTurn(TUNNEL_STATES, async (state) => {
+    await setScene(page, state);
+    await sleep(300);
+    assert.deepEqual(await running(page), [], `no animation runs while ${state}`);
+    assert.equal(
+      await page.locator('#tunnel-under-test').locator('animate, animateTransform, animateMotion, set').count(),
+      0,
+    );
+    return (await page.locator('#tunnel-under-test').screenshot()).toString('base64');
+  });
+  assert.equal(new Set(pictures).size, 3, 'off, on and connected each look different');
+  await inTurn(SCENES, async (selector) => assert.deepEqual(await running(page, selector), []));
+  assert.deepEqual(errors, []);
+});
+
+void test('the motion stops while the page is hidden, and comes back', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await mountScene(page, 'connected');
+  const hide = (hidden) =>
+    page.evaluate((now) => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => (now ? 'hidden' : 'visible'),
+      });
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => now });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  assert.ok((await running(page)).length > 0);
+  await hide(true);
+  await sleep(300);
+  assert.deepEqual(await running(page), []);
+  await hide(false);
+  await sleep(300);
+  assert.ok((await running(page)).some((one) => one.forever && one.moves));
+});
+
+void test('at 360 px the whole scene fits, and the PC and the phone can be told apart', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await inTurn(SCENES, async (selector) => {
+    const scene = page.locator(selector).first();
+    await scene.scrollIntoViewIfNeeded({ timeout: 10e3 });
+    const box = await scene.evaluate((el) => {
+      const own = el.getBoundingClientRect();
+      const shown = [el, ...el.querySelectorAll('svg')].find(
+        (one) => one.hasAttribute('viewBox') && getComputedStyle(one).display !== 'none',
+      );
+      const view = shown?.viewBox.baseVal;
+      const drawn = (shown ?? el).getBBox();
+      return {
+        left: own.left,
+        right: own.right,
+        width: own.width,
+        height: own.height,
+        view: view && view.width > 0 ? [view.x, view.y, view.x + view.width, view.y + view.height] : null,
+        drawn: [drawn.x, drawn.y, drawn.x + drawn.width, drawn.y + drawn.height],
+      };
+    });
+    assert.ok(box.left >= 0 && box.right <= 360, `the scene is inside the page: ${box.left} to ${box.right}`);
+    assert.ok(box.width >= 260 && box.height >= 80, `large enough to read: ${box.width} by ${box.height}`);
+    assert.ok(box.view, 'the scene scales by its viewBox');
+    assert.ok(box.drawn[0] < box.view[2] && box.drawn[2] > box.view[0], 'the drawing is in view');
+  });
+});
+
+for (const theme of ['light', 'dark']) {
+  void test(`in the ${theme} theme the scene is drawn and every colour of the UI view passes`, OPTIONS, async (t) => {
+    const { page, errors } = await open(t, '#ui', { theme });
+    await inTurn(SCENES, (selector) => page.locator(selector).first().waitFor({ timeout: 10e3 }));
+    assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
+    assert.deepEqual(errors, []);
+  });
+}
+
+void test('Assets shows the Tailscale logo in its light and dark forms', OPTIONS, async (t) => {
+  const { page } = await open(t, '#ui/assets');
+  await page.waitForSelector('.ui .ui-logos img');
+  const shown = await page.locator('.ui-logos a').evaluateAll((links) => links.map((a) => a.getAttribute('download')));
+  assert.deepEqual(shown.filter((name) => name.startsWith('tailscale')).toSorted(), TAILSCALE);
+  const source = readFileSync(new URL('../../shell/logos/README.md', import.meta.url), 'utf8');
+  assert.match(source, /tailscale/iu);
+  assert.match(source, /https:\/\/\S*tailscale/iu);
 });
