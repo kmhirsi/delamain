@@ -1361,7 +1361,8 @@ button.pu-pick[aria-expanded='true'] {
 .mockup-chat-column,
 .mockups-step > .plan-outline,
 .pf-turns,
-.pu-stage {
+.pu-stage,
+.pv-mine {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

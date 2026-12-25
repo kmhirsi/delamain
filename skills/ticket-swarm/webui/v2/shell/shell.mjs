@@ -147,7 +147,7 @@ function renderBars() {
   drawPrivate({ chip: byId('private-chip'), strip: byId('private-alert') }, model, { draft: petDraft });
   renderRefresh();
   const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
-  byId('repo-name').textContent = model?.webui.repo || folder || 'Repos';
+  byId('repo-name').textContent = model?.webui.private?.sharedRepo || model?.webui.repo || folder || 'Repos';
   drawBranchButton(byId('branch-name'), model?.webui.head);
   byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));

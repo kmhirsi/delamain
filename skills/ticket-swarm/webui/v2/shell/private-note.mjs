@@ -1,5 +1,6 @@
 import { agentButton } from './agent-button.mjs';
 import { h } from './dom.mjs';
+import { noteParts } from './note-parts.mjs';
 
 function actOf(alert, draft) {
   return alert.prompt
@@ -21,12 +22,5 @@ export function drawPrivate({ chip, strip }, model, { draft } = {}) {
   }
   strip.dataset.seen = seen;
   strip.dataset.tone = alert?.tone ?? '';
-  strip.replaceChildren(
-    ...(alert
-      ? [
-          h('div', { class: 'setup-note-text' }, h('b', {}, alert.text), h('p', {}, alert.detail)),
-          h('div', { class: 'setup-note-acts' }, actOf(alert, draft)),
-        ]
-      : []),
-  );
+  strip.replaceChildren(...(alert ? noteParts(alert.text, alert.detail, actOf(alert, draft)) : []));
 }

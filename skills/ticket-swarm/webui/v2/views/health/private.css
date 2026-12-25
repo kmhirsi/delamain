@@ -23,12 +23,6 @@
   text-align: right;
 }
 
-.pv-two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
 .pv-opt {
   display: flex;
   flex-direction: column;
@@ -52,15 +46,6 @@
   font-size: var(--text-title);
 }
 
-.pv-opt ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .pv-opt ul:last-of-type {
   flex: 1;
 }
@@ -80,12 +65,10 @@
 .pv .cd {
   margin: 0;
   padding: 0;
-  list-style: none;
-}
-
-.pv-list {
-  margin: 0;
-  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
   list-style: none;
 }
 
@@ -101,12 +84,6 @@
 
 .pv-row:last-child {
   border-bottom: 0;
-}
-
-.pv-grow {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .pv-row p {
@@ -156,12 +133,6 @@
   color: var(--text);
   font-family: var(--mono);
   font-size: var(--text-small);
-}
-
-.pv-allow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .pv-head {
@@ -231,12 +202,6 @@
   gap: var(--space-2);
 }
 
-.pv-mine {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 .pv-mine .cd .pv-list {
   list-style: none;
 }
@@ -258,12 +223,6 @@
 
 .pv-card .pv-row {
   flex: 1;
-}
-
-.pv-card .st {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
 }
 
 @media (width < 900px) {
