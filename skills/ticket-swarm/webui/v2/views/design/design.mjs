@@ -44,6 +44,7 @@ import {
 } from './design-variants.mjs';
 import { runningOf, stripOf } from './design-strip.mjs';
 import { boxHead, closeMenus, foldEl, foldOf, kitRow, segOf } from '../../shell/canvas-kit.mjs';
+import { agentButton } from '../../shell/agent-button.mjs';
 import { petPrompt } from '../../shell/pet-ask.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { divergeLine, divergeSeed, divergeWords, divergencesOf, planHref } from './design-diverge.mjs';
@@ -238,19 +239,8 @@ const draftFloat = () =>
     running: () => Boolean(view.status?.running || view.status?.run?.status === 'running'),
   });
 
-function askButton(gaps, label) {
-  const el = h(
-    'button',
-    {
-      type: 'button',
-      'data-act': 'ask-delamain',
-      title: 'Writes the stories and what failed in a new chat, for you to send',
-    },
-    label,
-  );
-  el.addEventListener('click', () => petPrompt(askPrompt(gaps)));
-  return el;
-}
+const askButton = (gaps, label) =>
+  agentButton(label, askPrompt(gaps), petPrompt, { props: { 'data-act': 'ask-delamain' } });
 
 const partOf = (kind, ...text) => h('section', { class: 'dz-part', 'data-part': kind }, ...text.flat().filter(Boolean));
 

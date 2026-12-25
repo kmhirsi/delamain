@@ -1,3 +1,4 @@
+import { agentButton } from '../../shell/agent-button.mjs';
 import { h } from '../../shell/dom.mjs';
 import { doneItems, leaveAfterCommit } from '../../shell/draft-done.mjs';
 import { acceptedOn, actingOn, draftAct, draftOn, onDrafts } from '../../shell/drafts.mjs';
@@ -194,10 +195,9 @@ export function mapButton(finding, storiesWritten = true) {
     return action(DOCS[name].first, () => start(name, 'first'));
   }
   const said = finding.text ?? finding.title ?? '';
-  const el = action(DOCS[name].update, () => petPrompt(`${DOCS[name].ask}\n${said}`.trim()));
-  el.title = 'Opens a new chat with the ask written. Press Enter to send it.';
-  el.dataset.act = 'ask-delamain';
-  return el;
+  return agentButton(DOCS[name].update, `${DOCS[name].ask}\n${said}`.trim(), petPrompt, {
+    props: { 'data-act': 'ask-delamain' },
+  });
 }
 
 const lineKind = (line) => {
