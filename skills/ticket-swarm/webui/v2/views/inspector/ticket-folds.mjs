@@ -1,4 +1,5 @@
-import { codeLink } from './branches.mjs';
+import { isRemotePage } from '../../shell/device.mjs';
+import { fileAct, openFileViewer } from '../../shell/file-viewer.mjs';
 import { h } from '../../shell/dom.mjs';
 import { stateMark, tierName } from '../../shell/marks.mjs';
 import { actionButton, dropFix, fixButton, proposalOf, sendEdit } from './ticket-fix.mjs';
@@ -264,7 +265,20 @@ const signs = ({ added, removed }) =>
     removed ? h('i', { class: 'ex-del' }, `−${removed}`) : null,
   );
 
-function fileRow(file) {
+export function changeOf(file) {
+  const hunks = [];
+  for (const line of file.lines) {
+    const at = /^@@ -(?<old>\d+)(?:,\d+)? \+(?<new>\d+)(?:,\d+)? @@/u.exec(line);
+    if (at) {
+      hunks.push({ old: Number(at.groups.old), new: Number(at.groups.new), lines: [] });
+    } else if (hunks.length > 0 && !line.startsWith('\\')) {
+      hunks.at(-1).lines.push(line);
+    }
+  }
+  return { added: file.added, removed: file.removed, hunks };
+}
+
+function fileRow(file, { root, tree, remote }) {
   const box = h('details', {}, h('summary', { title: file.path }, h('span', {}, h('bdi', {}, file.path)), signs(file)));
   box.addEventListener(
     'toggle',
@@ -274,23 +288,49 @@ function fileRow(file) {
     },
     { once: true },
   );
+  if (remote) {
+    const open = h(
+      'button',
+      { type: 'button', class: 'ghost', 'data-size': 'small', 'data-act': 'change:open' },
+      'Open',
+    );
+    open.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openFileViewer(file.path, { change: changeOf(file), tab: 'changes', root, tree });
+    });
+    box.querySelector('summary').append(open);
+  }
   return box;
 }
 
-export function changeRows({ diff }) {
+export function changeRows({ diff }, { root = '', tree = null } = {}) {
+  const remote = isRemotePage(globalThis.location);
   const files = filesOf(diff.text);
   return [
-    files.length > 0 ? h('div', { class: 'ex-files' }, ...files.map((file) => fileRow(file))) : null,
+    files.length > 0
+      ? h('div', { class: 'ex-files' }, ...files.map((file) => fileRow(file, { root, tree, remote })))
+      : null,
     diff.cut ? note('Only the first 2000 lines show.') : null,
   ].filter(Boolean);
 }
 
 export function transcriptRows({ transcripts: list }, { root }) {
+  const remote = isRemotePage(globalThis.location);
   const rounds = Map.groupBy(list, (t) => t.round);
   return Array.from(rounds, ([round, streams]) => {
     const rows = streams.map(({ role, path }) => {
       const file = h('code', {}, path.split('/').at(-1));
-      return h('li', {}, h('b', {}, role), h('a', { href: codeLink(root, path), title: path }, file));
+      const act = fileAct({ root, file: path, remote });
+      if (!act.open) {
+        return h('li', {}, h('b', {}, role), h('a', { href: act.href, title: path }, file));
+      }
+      const link = h('a', { href: '#', title: path }, file);
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        openFileViewer(act.open, { root });
+      });
+      return h('li', {}, h('b', {}, role), link);
     });
     return part(`Round ${round}`, h('ul', { class: 'streams' }, ...rows));
   });
