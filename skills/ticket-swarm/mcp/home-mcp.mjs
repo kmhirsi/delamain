@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { DRAFT_VIEWS, EDITS_MAX, FILES_MAX, readDraft, TITLE_MAX } from './draft-edits.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
 export const SERVER = 'swarm-home';
 export const TOOL = 'show';
 export const PROPOSE = 'propose';
-const ASK_MAX = 2000;
 export const SHOWN = ['inbox', 'codebase', 'design', 'ui', 'plan', 'map', 'agents', 'health', 'insights'];
 const WHY_MAX = 300;
-const MAP_FILE = 'docs/MAP.md';
+const ROOT = path.resolve(process.argv[2] ?? '.');
 
 export const SHOW_SCHEMA = {
   type: 'object',
@@ -31,24 +31,50 @@ export function checkShow(args) {
   return { isError: false, text: 'The owner sees a card that opens this view. Go on with your answer.' };
 }
 
-export const PROPOSE_SCHEMA = {
+const FILE_SCHEMA = {
   type: 'object',
-  required: ['ask'],
+  required: ['path'],
   properties: {
-    ask: {
-      type: 'string',
-      description: `What to change on the architecture map of the repo (${MAP_FILE}), in the owner's terms. At most ${ASK_MAX} characters.`,
+    path: { type: 'string', description: 'The file, from the root of the repo, with forward slashes.' },
+    edits: {
+      type: 'array',
+      description: `Up to ${EDITS_MAX} changes to the file as it is on disk, applied in order.`,
+      items: {
+        type: 'object',
+        required: ['old', 'new'],
+        properties: {
+          old: { type: 'string', description: 'Text that is in the file exactly once.' },
+          new: { type: 'string', description: 'The text that replaces it.' },
+        },
+      },
     },
+    text: { type: 'string', description: 'The whole new text, for a file that does not exist yet. Not with "edits".' },
   },
 };
 
-export function checkPropose(args) {
-  if (typeof args?.ask !== 'string' || !args.ask.trim() || args.ask.length > ASK_MAX) {
-    return { isError: true, text: `Give "ask" as the change to make, at most ${ASK_MAX} characters.` };
+export const PROPOSE_SCHEMA = {
+  type: 'object',
+  required: ['view', 'title', 'files'],
+  properties: {
+    view: { enum: Object.keys(DRAFT_VIEWS), description: 'The view the change is for.' },
+    title: { type: 'string', description: `What changes, in one line of at most ${TITLE_MAX} characters.` },
+    files: { type: 'array', description: `1 to ${FILES_MAX} files, each with its changes.`, items: FILE_SCHEMA },
+  },
+};
+
+export function checkPropose(args, root = ROOT) {
+  const draft = readDraft(root, args);
+  if (!draft.ok) {
+    return { isError: true, text: draft.error };
   }
+  const { name } = DRAFT_VIEWS[draft.view];
   return {
     isError: false,
-    text: 'The owner sees a card that drafts this change in the Architecture view. Nothing is written until they accept the draft. Go on with your answer.',
+    text: [
+      `The owner sees this draft in the chat, with its diff, and marked on the ${name} view. Nothing is written until they accept it there.`,
+      'Say in one or two sentences what the draft changes, then stop: do not write the files yourself.',
+      'When they ask for a change to it, call this tool again with the whole change: each call starts from the files on disk and replaces the draft before it.',
+    ].join(' '),
   };
 }
 
@@ -67,7 +93,13 @@ const TOOLS = [
   },
   {
     name: PROPOSE,
-    description: `Offer the owner a draft of a change to the architecture map (${MAP_FILE}). Use it instead of editing the map yourself: the draft is marked on the map and written only when the owner accepts it.`,
+    description: `Offer the owner a draft of a change to what a view shows, without writing it: ${Object.entries(
+      DRAFT_VIEWS,
+    )
+      .map(([view, { name, files }]) => `${view} (${name}): ${files}`)
+      .join(
+        '; ',
+      )}. The draft shows in the chat with its diff and on the view; the owner accepts it, discards it or asks for a change. Each call carries the whole change against the files on disk.`,
     inputSchema: PROPOSE_SCHEMA,
   },
   ...FINDING_SPECS,

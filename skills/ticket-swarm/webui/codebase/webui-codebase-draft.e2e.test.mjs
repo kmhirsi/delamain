@@ -63,6 +63,16 @@ void test('a map draft marks each part and area new, changed or the same, and li
   assert.deepEqual(removed, [{ name: 'Rendering', purpose: 'Draws the level on the canvas.' }]);
 });
 
+void test('a part that keeps its areas under a new name is renamed, not new and removed', () => {
+  const renamed = MAP.replace('## Rendering', '## Canvas');
+  const { parts, areas, removed, renamed: names } = partChanges(MAP, renamed, TRACKED);
+  assert.equal(parts.Canvas, 'renamed');
+  assert.deepEqual(names, { Canvas: 'Rendering' });
+  assert.deepEqual(removed, []);
+  assert.deepEqual([...new Set(Object.values(areas))], ['same']);
+  assert.deepEqual(partChanges(MAP, REVISED_MAP, TRACKED).renamed, {});
+});
+
 void test('the draft is the snapshot of the repo with the drafted doc, and the repo is not changed', async (t) => {
   const repo = makeArchitectureRepo();
   t.after(() => repo.cleanup());
@@ -83,4 +93,19 @@ void test('a map draft shows the drafted parts, even before the map doc is commi
   assert.ok(answer.parts.some((part) => part.name === 'Web UI'));
   assert.equal(answer.changes.parts['Web UI'], 'new');
   assert.deepEqual(answer.changes.removed, []);
+});
+
+void test('an area that keeps its words and files under a new name is renamed, not new', () => {
+  const after = MAP.replace('- **Export command**:', '- **Export**:');
+  const { parts, areas, renamedAreas } = partChanges(MAP, after, TRACKED);
+  assert.equal(parts['Command line'], 'changed');
+  assert.equal(areas['Command line\nExport'], 'renamed');
+  assert.deepEqual(renamedAreas, { 'Command line\nExport': 'Export command' });
+  const rewritten = MAP.replace(
+    '- **Export command**: Writes a save as a file.',
+    '- **Export**: Writes a save as JSON.',
+  );
+  const other = partChanges(MAP, rewritten, TRACKED);
+  assert.equal(other.areas['Command line\nExport'], 'new');
+  assert.deepEqual(other.renamedAreas, {});
 });

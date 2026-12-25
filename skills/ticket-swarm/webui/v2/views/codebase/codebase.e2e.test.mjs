@@ -184,6 +184,7 @@ function recordCanvas() {
 
 async function open(t, options = {}) {
   const { hash = '#codebase', theme = 'dark', motion = 'reduce', body = snapshotText, history, work = null } = options;
+  const { answers = {} } = options;
   const root = tempDir(t, 'webui-codebase-');
   cpSync(FIXTURE, root, { recursive: true });
   if (history) writeHistory(root, history);
@@ -210,6 +211,12 @@ async function open(t, options = {}) {
     (url) => url.pathname === '/codebase',
     (route) => route.fulfill({ status: 200, contentType: 'application/json', body }),
   );
+  for await (const [file, answer] of Object.entries(answers)) {
+    await page.route(
+      (url) => url.pathname === file,
+      (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer) }),
+    );
+  }
   const base = server.url.replace(/\/$/u, '');
   await page.goto(`${base}/${hash}`);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
@@ -1230,17 +1237,24 @@ void test('accepting the proposed map asks the server to write it', OPTIONS, asy
   assert.deepEqual(mapCalls.at(-1), { mode: 'first', dryRun: false });
 });
 
-void test('files not on the map give the finding Update the map, which asks only on a click', OPTIONS, async (t) => {
-  const { page, mapCalls } = await codebase(t, { hash: LOOK });
-  await proposes(page);
-  await action(page, UPDATE).first().waitFor();
-  assert.equal(await action(page, WRITE).count(), 0);
-  await settle(page);
-  assert.deepEqual(mapCalls, []);
-  await action(page, UPDATE).first().click();
-  await page.getByText('Proposed part').first().waitFor();
-  assert.deepEqual(mapCalls, [{ mode: 'update', dryRun: true }]);
-});
+const askBox = (page) => page.locator('.talk-input').filter({ visible: true }).first();
+
+void test(
+  'files not on the map give the finding Update the map, which writes the ask in a new chat',
+  OPTIONS,
+  async (t) => {
+    const { page, mapCalls } = await codebase(t, { hash: LOOK });
+    await proposes(page);
+    await action(page, UPDATE).first().waitFor();
+    assert.equal(await action(page, WRITE).count(), 0);
+    await action(page, UPDATE).first().click();
+    await askBox(page).waitFor();
+    assert.match(await askBox(page).inputValue(), /^Update the architecture map \(docs\/MAP\.md\) for this finding/u);
+    assert.equal(await page.locator('.talk-you').count(), 0, 'the ask waits for Enter');
+    await settle(page);
+    assert.deepEqual(mapCalls, [], 'no run starts beside the chat');
+  },
+);
 
 void test('a map that names a gone file has Update the map', OPTIONS, async (t) => {
   const body = await snapshotWith(t, (file) => {
@@ -1316,8 +1330,33 @@ void test('a story finding gives Update the stories', OPTIONS, async (t) => {
   await drafts(page);
   assert.equal(await action(page, WRITE_STORIES).count(), 0, 'the stories exist');
   await action(page, UPDATE_STORIES).first().click();
-  await page.getByText('Story: Save a game').first().waitFor();
-  assert.deepEqual(storyCalls, [{ mode: 'update', dryRun: true }]);
+  await askBox(page).waitFor();
+  assert.match(await askBox(page).inputValue(), /^Update the stories \(docs\/STORIES\.md\)/u);
+  await settle(page);
+  assert.deepEqual(storyCalls, [], 'no run starts beside the chat');
+});
+
+const chatDraft = (title, name, drawn) => {
+  const draft = { id: 'toolu_draft', thread: 't1', view: 'codebase', title, state: 'open', files: [], facts: [] };
+  return {
+    '/pet/drafts': { drafts: [draft] },
+    '/pet/draft': { ...draft, preview: { name, drawn } },
+  };
+};
+
+void test('a draft from the chat is alone in the box of the map, with its marks on the canvas', OPTIONS, async (t) => {
+  const snapshot = JSON.parse(snapshotText);
+  const part = snapshot.parts[0].name;
+  const changes = { file: 'docs/MAP.md', parts: { [part]: 'new' }, areas: {}, removed: [] };
+  const answers = chatDraft('Add a part', 'map', { ...snapshot, changes });
+  const { page, mapCalls } = await open(t, { answers });
+  await visibleText(page, 'Draft: Add a part').waitFor();
+  await page.waitForFunction(() => globalThis.drawn.texts.some((one) => one.text === 'New part'));
+  const box = page.locator('#view .cb-box');
+  assert.equal(await box.locator('[data-draft="accept"]').count(), 1);
+  assert.equal(await box.locator('[data-draft="discard"]').count(), 1);
+  assert.equal(await box.getByText('To look at').count(), 0, 'the findings of the repo are not part of a draft');
+  assert.deepEqual(mapCalls, []);
 });
 
 const answering = (page, file, answer) =>
@@ -1368,15 +1407,10 @@ void test('a stories draft opens the Stories lens with a chip on each story and 
   };
   const removed = [{ id: 'old-story', name: 'Print a save', surface: 'cli', text: 'Gone now.', steps: [] }];
   snapshot.findings.push({ ...snapshot.findings[0], id: 'surface-no-story:extra', kind: 'surface-no-story' });
-  const { page } = await codebase(t, { hash: LOOK, body: JSON.stringify(snapshot) });
-  await answering(page, '/codebase/stories', {
-    diff: '+## Story: Save a game',
-    cost: 0.3,
-    draft: { ...snapshot, changes: { file: 'docs/STORIES.md', stories, removed } },
-  });
-  await action(page, UPDATE_STORIES).first().click();
+  const drawn = { ...snapshot, changes: { file: 'docs/STORIES.md', stories, removed } };
+  const { page } = await open(t, { answers: chatDraft('New stories', 'stories', drawn) });
   await page.waitForFunction(() => /lens=stories/u.test(location.hash));
-  await visibleText(page, 'Draft of the stories').waitFor();
+  await visibleText(page, 'Draft: New stories').waitFor();
   await page.locator('.cb-side .cb-story-name button').filter({ hasText: first.name }).first().click();
   await visibleText(page, 'Words changed').waitFor();
   await visibleText(page, 'Print a save').waitFor();

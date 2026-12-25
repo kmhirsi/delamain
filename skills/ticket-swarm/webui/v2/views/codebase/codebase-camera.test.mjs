@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitCamera, focusCamera, levelOf, tierCamera, zoomAt } from './codebase-camera.mjs';
+import { fitCamera, focusCamera, levelOf, marksCamera, tierCamera, zoomAt } from './codebase-camera.mjs';
 import { layoutWorld } from './codebase-layout.mjs';
 
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual}`);
@@ -123,4 +123,48 @@ test('a column alone fits its width at the top of the view, and an unknown one i
   const back = tierCamera(world, 'back', phone);
   assert.ok(back.scale < 1 && back.x + 1200 * back.scale > 100, 'a narrow column is in the middle, not blown up');
   assert.deepEqual(tierCamera(world, 'none', phone), fitCamera(world, phone));
+});
+
+const marked = {
+  width: 3000,
+  height: 1200,
+  parts: [
+    { name: 'Pages', rect: { x: 100, y: 100, width: 300, height: 200 } },
+    { name: 'Store', rect: { x: 2000, y: 400, width: 300, height: 200 }, areas: [{ name: 'Spare parts' }] },
+    { name: 'Toolbox', rect: { x: 2000, y: 700, width: 300, height: 100 } },
+  ],
+};
+const room = { width: 600, height: 700, bottom: 0 };
+
+void test('marksCamera puts the new and changed parts in the middle of the room, closer than the whole map', () => {
+  const changes = { parts: { Toolbox: 'new', Store: 'changed', Pages: 'same' } };
+  const camera = marksCamera(marked, changes, room);
+  assert.ok(camera.scale > fitCamera(marked, room).scale, 'closer than the fit');
+  assert.ok(camera.scale <= 1.25 + 1e-9, 'never closer than 125%');
+  const middle = worldAt(camera, { x: room.width / 2, y: room.height / 2 });
+  near(middle.x, 2150, 'the middle of the marks, across');
+  near(middle.y, 600, 'the middle of the marks, down');
+});
+
+void test('marksCamera frames a renamed part', () => {
+  const camera = marksCamera(marked, { parts: { Pages: 'same', Store: 'renamed', Toolbox: 'same' } }, room);
+  const middle = worldAt(camera, { x: room.width / 2, y: room.height / 2 });
+  near(middle.x, 2150, 'the middle of the renamed part, across');
+  near(middle.y, 500, 'the middle of the renamed part, down');
+});
+
+void test('marksCamera takes a part whose area changed, and frames no more than the room holds', () => {
+  const changes = { parts: { Store: 'same' }, areas: { 'Store\nSpare parts': 'new' } };
+  const narrow = { width: 200, height: 700, bottom: 0 };
+  const camera = marksCamera(marked, changes, narrow);
+  const left = camera.x + 2000 * camera.scale;
+  const right = camera.x + 2300 * camera.scale;
+  assert.ok(left >= -1e-6 && right <= narrow.width + 1e-6, `the part is inside the room: ${left} to ${right}`);
+});
+
+void test('marksCamera shows the whole map when the draft marks no part, and never goes further out than it', () => {
+  assert.deepEqual(marksCamera(marked, { parts: { Pages: 'same' } }, room), fitCamera(marked, room));
+  assert.deepEqual(marksCamera(marked, null, room), fitCamera(marked, room));
+  const all = { parts: { Pages: 'new', Store: 'changed', Toolbox: 'new' } };
+  assert.ok(marksCamera(marked, all, room).scale >= fitCamera(marked, room).scale - 1e-9);
 });

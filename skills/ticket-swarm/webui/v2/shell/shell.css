@@ -425,7 +425,8 @@ pre {
 .legend span,
 .pu-track-key span,
 .ck-tray-sum > span,
-.insights .key li {
+.insights .key li,
+.talk-draft-commit .ck-meta {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -442,6 +443,7 @@ pre {
 
 .branch-note {
   display: flex;
+  flex-wrap: wrap;
   grid-area: note;
   align-items: center;
   gap: var(--space-2);
@@ -1773,7 +1775,10 @@ svg,
 .ck-todo li,
 .talk-ask > header,
 .ph h3,
-.insights .tile > h2 {
+.insights .tile > h2,
+.commit-row,
+.commit-done,
+.commit-branch {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -2379,4 +2384,52 @@ a.card[data-lit] {
   background: var(--panel);
   color: var(--text);
   box-shadow: var(--shadow-float);
+}
+
+.insights .sec,
+.commit-offer {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.commit-row {
+  flex-wrap: wrap;
+}
+
+.commit-message {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: inherit;
+}
+
+.commit-branch {
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.commit-done {
+  margin: 0;
+  color: var(--green);
+  font-size: var(--text-small);
+}
+
+.commit-error {
+  max-height: 9rem;
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--red) 10%, var(--panel));
+  color: var(--red);
+  white-space: pre-wrap;
+}
+
+.branch-note .commit-error {
+  flex: 1 1 100%;
 }

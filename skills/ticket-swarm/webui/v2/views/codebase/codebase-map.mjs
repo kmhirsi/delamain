@@ -1,8 +1,13 @@
+import { agentButton } from '../../shell/agent-button.mjs';
 import { h } from '../../shell/dom.mjs';
+import { doneItems, leaveAfterCommit } from '../../shell/draft-done.mjs';
+import { acceptedOn, actingOn, draftAct, draftOn, onDrafts } from '../../shell/drafts.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { petPrompt } from '../../shell/pet-ask.mjs';
+import { commitOffer } from '../../shell/repo-acts.mjs';
 import { countChips } from './codebase-draft.mjs';
 import { hashOf } from './codebase-focus.mjs';
-import { routeNow } from './codebase-seat.mjs';
+import { routeNow, seated } from './codebase-seat.mjs';
 import { discardRun, runEnded, runStarted } from './codebase-runs.mjs';
 
 const DOCS = {
@@ -18,10 +23,12 @@ const DOCS = {
     hint: 'The new and changed parts are marked on the map. Nothing is written until you accept.',
     lens: null,
     update: 'Update the map',
+    ask: 'Update the architecture map (docs/MAP.md) for this finding, and draft the change on the map:',
     reading: 'The agent is reading the code…',
     writing: 'Writing the map…',
     nothing: 'The map has nothing to change.',
-    written: 'docs/MAP.md is written. Commit it on the checked-out branch to see it on the map.',
+    file: 'docs/MAP.md',
+    written: 'docs/MAP.md is written, and the map shows it. It is not committed yet.',
     wants: (snapshot) => (snapshot.findings ?? []).some((one) => one.kind === 'no-map'),
   },
   stories: {
@@ -32,10 +39,12 @@ const DOCS = {
     hint: 'Pick a story to trace it on the map. Nothing is written until you accept.',
     lens: 'stories',
     update: 'Update the stories',
+    ask: 'Update the stories (docs/STORIES.md) for this finding, and draft the change on the map:',
     reading: 'The agent is reading the code and the places of the app…',
     writing: 'Writing the stories…',
     nothing: 'The stories have nothing to change.',
-    written: 'docs/STORIES.md is written. Commit it on the checked-out branch to see the stories.',
+    file: 'docs/STORIES.md',
+    written: 'docs/STORIES.md is written, and the stories show. It is not committed yet.',
     remarks: true,
     wants: (snapshot) => (snapshot.stories ?? []).length === 0,
   },
@@ -56,8 +65,8 @@ const runs = Object.fromEntries(
       note: '',
       failed: false,
       remark: '',
-      ask: '',
       box: null,
+      offer: null,
     },
   ]),
 );
@@ -70,7 +79,12 @@ export function onDraft(act) {
 
 export function draftShown() {
   const name = NAMES.find((one) => runs[one].draft);
-  return name ? { name, snapshot: runs[name].draft, changes: runs[name].draft.changes, box: boxOf(name) } : null;
+  if (name) {
+    return { name, snapshot: runs[name].draft, changes: runs[name].draft.changes, box: boxOf(name) };
+  }
+  const told = seated() ? null : (draftOn('codebase') ?? acceptedOn('codebase'));
+  const drawn = told?.preview?.drawn;
+  return drawn ? { name: told.preview.name, snapshot: drawn, changes: drawn.changes, box: chatBox(told) } : null;
 }
 
 function showLens(name) {
@@ -114,14 +128,13 @@ async function send(name, dryRun, remark = '') {
   const doc = DOCS[name];
   const state = runs[name];
   const reading = remark ? 'The agent is redrafting with your remark…' : doc.reading;
-  Object.assign(state, { busy: true, failed: false, note: dryRun ? reading : doc.writing });
+  Object.assign(state, { busy: true, failed: false, note: dryRun ? reading : doc.writing, offer: null });
   paint();
   runStarted();
   const answer = await ask(doc.route, {
     mode: state.mode,
     dryRun,
     ...(remark ? { remark } : {}),
-    ...(dryRun && state.ask ? { ask: state.ask } : {}),
     ...(state.way === 'shards' ? { way: 'shards' } : {}),
   });
   runEnded();
@@ -143,16 +156,16 @@ async function send(name, dryRun, remark = '') {
     state.note = nothing ? doc.nothing : '';
     setDraft(name, nothing ? null : (answer.draft ?? null));
   } else {
-    Object.assign(state, { diff: null, notes: '', note: doc.written });
+    Object.assign(state, { diff: null, notes: '', note: doc.written, offer: commitOffer([doc.file]) });
     setDraft(name, null);
   }
   paint();
 }
 
-function start(name, mode, way = 'single', wish = '') {
+function start(name, mode, way = 'single') {
   const state = runs[name];
   if (!state.busy) {
-    Object.assign(state, { mode, way, ask: wish, diff: null, cost: 0, notes: '', remark: '' });
+    Object.assign(state, { mode, way, diff: null, cost: 0, notes: '', remark: '' });
     setDraft(name, null);
     void send(name, true);
   }
@@ -161,12 +174,6 @@ function start(name, mode, way = 'single', wish = '') {
 export function joinRun(name, mode, way = 'single') {
   if (DOCS[name] && !runs[name].busy && runs[name].diff === null) {
     start(name, mode, way);
-  }
-}
-
-export function askMap(wish) {
-  if (!runs.map.busy) {
-    start('map', 'update', 'single', wish);
   }
 }
 
@@ -184,8 +191,13 @@ export function mapButton(finding, storiesWritten = true) {
   if (!name) {
     return null;
   }
-  const mode = name === 'stories' && !storiesWritten ? 'first' : 'update';
-  return action(mode === 'first' ? DOCS[name].first : DOCS[name].update, () => start(name, mode));
+  if (name === 'stories' && !storiesWritten) {
+    return action(DOCS[name].first, () => start(name, 'first'));
+  }
+  const said = finding.text ?? finding.title ?? '';
+  return agentButton(DOCS[name].update, `${DOCS[name].ask}\n${said}`.trim(), petPrompt, {
+    props: { 'data-act': 'ask-delamain' },
+  });
 }
 
 const lineKind = (line) => {
@@ -258,19 +270,44 @@ function proposal(name) {
 const noteOf = (state) =>
   state.note
     ? h(
-        'p',
-        { class: 'banner', 'data-size': 'line', 'data-tone': state.failed ? 'red' : 'blue', role: 'status' },
-        state.note,
+        'div',
+        { class: 'cb-map-note' },
+        h(
+          'p',
+          { class: 'banner', 'data-size': 'line', 'data-tone': state.failed ? 'red' : 'blue', role: 'status' },
+          state.note,
+        ),
+        state.offer,
       )
     : null;
 
 function goneParts(changes) {
   const parts = changes.parts ? (changes.removed ?? []) : [];
-  return parts.length === 0
+  const renamed = changes.parts
+    ? [
+        ...Object.entries(changes.renamed ?? {}),
+        ...Object.entries(changes.renamedAreas ?? {}).map(([key, was]) => {
+          const [part, area] = key.split('\n');
+          return [`${part} › ${area}`, `${part} › ${was}`];
+        }),
+      ]
+    : [];
+  return parts.length + renamed.length === 0
     ? null
     : h(
         'ul',
-        { class: 'cb-draft-gone', 'aria-label': 'Parts removed' },
+        { class: 'cb-draft-gone', 'aria-label': 'Parts and areas renamed, parts removed' },
+        ...renamed.map(([now, was]) =>
+          h(
+            'li',
+            {},
+            h('s', {}, was),
+            ' ',
+            h('b', {}, now),
+            ' ',
+            h('span', { class: 'chip', 'data-tone': 'amber' }, 'Renamed'),
+          ),
+        ),
         ...parts.map((part) =>
           h(
             'li',
@@ -297,6 +334,60 @@ function boxItems(name) {
     ...proposal(name),
   ].filter(Boolean);
 }
+
+const CHAT_HINT = {
+  map: 'The new and changed parts are marked on the map. Nothing is written until you accept. Reply in the chat to change it.',
+  stories: 'Pick a story to trace it on the map. Nothing is written until you accept. Reply in the chat to change it.',
+};
+const DONE_WORDS = { map: 'The map shows it.', stories: 'The stories show it.' };
+const chat = { box: null, seen: null };
+
+function chatBox(draft) {
+  const { drawn, name } = draft.preview;
+  chat.box ??= h('section', { class: 'cb-draft', 'aria-label': 'Draft from the chat' });
+  chat.box.dataset.state = draft.state === 'open' ? 'open' : 'accepted';
+  if (draft.state !== 'open') {
+    chat.box.replaceChildren(...doneItems(draft, { after: DONE_WORDS[name] }));
+    return chat.box;
+  }
+  const acting = actingOn(draft.id);
+  const button = (act, label, cls) => {
+    const el = action(acting === act ? `${label}…` : label, () => void draftAct(act, draft.id), acting !== null);
+    el.dataset.draft = act;
+    el.className = cls;
+    return el;
+  };
+  chat.box.replaceChildren(
+    ...[
+      h('p', { class: 'banner', 'data-tone': 'blue', role: 'status' }, `Draft: ${draft.title}`),
+      h('div', { class: 'cb-draft-counts' }, ...countChips(drawn.changes)),
+      h('p', { class: 'cb-where' }, CHAT_HINT[name]),
+      goneParts(drawn.changes),
+      h('div', { class: 'cb-map-actions' }, button('accept', 'Accept', 'primary'), button('discard', 'Discard', '')),
+    ].filter(Boolean),
+  );
+  return chat.box;
+}
+
+export function seeChatDraft() {
+  if (seated()) {
+    return;
+  }
+  const told = draftOn('codebase');
+  if (told && told.id !== chat.seen && told.preview?.drawn && !NAMES.some((one) => runs[one].draft)) {
+    showLens(told.preview.name);
+  }
+  chat.seen = told?.id ?? null;
+}
+
+leaveAfterCommit('codebase');
+
+onDrafts(() => {
+  seeChatDraft();
+  if (routeNow().view === 'codebase') {
+    opened();
+  }
+});
 
 function boxOf(name) {
   const state = runs[name];

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { createInterface } from 'node:readline';
+import { draftFor, scripted, wordsOfTurn } from './script.mjs';
 
 const args = process.argv.slice(2);
 const after = (flag) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : undefined);
@@ -48,15 +49,30 @@ const schema = (() => {
 
 const line = (event) => process.stdout.write(`${JSON.stringify({ ...event, session_id: session })}\n`);
 
-function turn() {
-  line({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: ANSWER }] } });
+const PROPOSE = 'mcp__swarm-home__propose';
+let turns = 0;
+
+function turn(text = '') {
+  turns += 1;
+  const draft = draftFor(wordsOfTurn(text), scripted());
+  const said = draft?.say ?? ANSWER;
+  if (draft) {
+    const use = { type: 'tool_use', id: `toolu_standin_${process.pid}_${turns}`, name: PROPOSE, input: draft.propose };
+    line({ type: 'assistant', message: { id: `msg_draft_${turns}`, role: 'assistant', content: [use] } });
+    const done = { type: 'tool_result', tool_use_id: use.id, content: 'The draft is in the chat.' };
+    line({ type: 'user', message: { role: 'user', content: [done] } });
+  }
+  line({
+    type: 'assistant',
+    message: { id: `msg_say_${turns}`, role: 'assistant', content: [{ type: 'text', text: said }] },
+  });
   line({
     type: 'result',
     subtype: 'success',
     is_error: false,
     duration_ms: 20,
     num_turns: 1,
-    result: ANSWER,
+    result: said,
     total_cost_usd: 0,
     usage: { input_tokens: 10, output_tokens: 10, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
     ...(schema ? { structured_output: sampleOf(schema) } : {}),
@@ -72,7 +88,7 @@ if (live) {
       process.exit(0);
     }
     if (text.includes('"type":"user"')) {
-      turn();
+      turn(text);
     }
   });
 } else {

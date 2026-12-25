@@ -163,10 +163,9 @@ export function extraLabels({ thread, uploads = [], pastes = [], mentions = [], 
 
 const b64 = (type, media, data) => ({ type, source: { type: 'base64', media_type: media, data } });
 
-export function userLine(message, { shot = null, uploads = [] } = {}) {
+export function userLine(message, { uploads = [] } = {}) {
   const content = [
     { type: 'text', text: message },
-    ...(shot ? [b64('image', 'image/png', shot)] : []),
     ...uploads
       .filter((upload) => upload.kind !== 'text')
       .map((upload) =>

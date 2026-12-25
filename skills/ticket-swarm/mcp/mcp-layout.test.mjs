@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FINDING_TOOLS, runFindings } from './finding-tools.mjs';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const SKILL_DIR = path.resolve(import.meta.dirname, '..');
@@ -94,10 +95,19 @@ test('the home server answers show and propose, each by its own check', async ()
   );
   assert.deepEqual(names, ['show', 'propose', ...FINDING_TOOLS]);
   assert.equal(call('show', { view: 'codebase', why: 'The map.' }).result.isError, false);
-  assert.equal(call('propose', { ask: 'Add a part.' }).result.isError, false);
   assert.equal(call('propose', { view: 'codebase', why: 'x' }).result.isError, true);
-  assert.equal(checkPropose({ ask: '  ' }).isError, true);
-  assert.equal(checkPropose({ ask: 'x'.repeat(2001) }).isError, true);
+  const root = mkdtempSync(path.join(tmpdir(), 'home-mcp-'));
+  mkdirSync(path.join(root, 'docs'));
+  writeFileSync(path.join(root, 'docs', 'MAP.md'), '# Map\n\n## Notes\n');
+  const draft = (files) => checkPropose({ view: 'codebase', title: 'Rename the part', files }, root);
+  const made = draft([{ path: 'docs/MAP.md', edits: [{ old: '## Notes', new: '## Notebook' }] }]);
+  assert.equal(made.isError, false);
+  assert.match(made.text, /Nothing is written until they accept it/u);
+  assert.equal(readFileSync(path.join(root, 'docs', 'MAP.md'), 'utf8'), '# Map\n\n## Notes\n');
+  const missed = draft([{ path: 'docs/MAP.md', edits: [{ old: '## Gone', new: '## Here' }] }]);
+  assert.equal(missed.isError, true);
+  assert.match(missed.text, /not in the file/u);
+  assert.equal(draft([{ path: 'src/a.mjs', text: 'x' }]).isError, true);
 });
 
 test('a finding tool runs the command it was started with, and says how to go on with none', () => {

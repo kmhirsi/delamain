@@ -879,7 +879,8 @@
 .pf-quick-acts,
 .orbit-peek-answers,
 .orbit-peek-acts,
-.ck-atts {
+.ck-atts,
+.dz-draft-acts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -962,7 +963,11 @@
 .cb-map-actions,
 .cb-draft-counts,
 .cb-story-name,
-.ui-drawn-rows li {
+.ui-drawn-rows li,
+.ui-draft-facts,
+.ui-draft-acts,
+.talk-draft-facts,
+.talk-draft-commit {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

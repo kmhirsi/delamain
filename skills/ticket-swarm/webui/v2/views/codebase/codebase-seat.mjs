@@ -19,6 +19,8 @@ export function routeNow(hash = hashNow()) {
   return { view: 'codebase', arg: place, feature, query: show === 'structure' ? query : { ...query, lens: show } };
 }
 
+export const seated = (hash = hashNow()) => routeNow(hash).feature !== null;
+
 export function seatedHash(feature, path, { lens = 'structure', ...query }) {
   const search = new URLSearchParams({
     lens: HERE,

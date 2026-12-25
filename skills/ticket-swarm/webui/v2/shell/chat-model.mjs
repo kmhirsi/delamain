@@ -1,4 +1,4 @@
-import { PICTURE_VIEWS, minutesText, openAsk, tokens as kTokens, viewName } from './pet-model.mjs';
+import { minutesText, openAsk, tokens as kTokens, viewName } from './pet-model.mjs';
 
 export const ACTS = {
   idle: { tone: 'grey', orb: 'resting', busy: false },
@@ -135,14 +135,14 @@ const PHASES = {
 
 const WANTS = /^It wants to /u;
 
-export function activityOf(thread, { sending = false, snapping = false } = {}) {
+export function activityOf(thread, { sending = false } = {}) {
   const meta = thread?.meta;
   const ask = openAsk(thread);
   if (ask) {
     return { act: 'need', text: `Needs your OK: ${ask.title.replace(WANTS, '')}` };
   }
   if (sending) {
-    return { act: 'think', text: snapping ? 'Taking a picture of the page' : 'Sending' };
+    return { act: 'think', text: 'Sending' };
   }
   if (meta?.busy) {
     const step = runningStep(thread);
@@ -226,20 +226,6 @@ export function seesRows(view, seen, choice = {}) {
       tokens: tokensOf(charsOf(item)),
     });
   }
-  if (PICTURE_VIEWS.has(view)) {
-    rows.push({
-      id: 'picture',
-      icon: 'camera',
-      label: 'A picture of the page',
-      detail: 'Taken when you send',
-      lock: false,
-      empty: false,
-      on: chosen('picture', true),
-      lines: [],
-      files: [],
-      tokens: 1500,
-    });
-  }
   return rows;
 }
 
@@ -250,20 +236,15 @@ export const seesShort = (rows) => partOf(rows[0]?.detail) || 'this page';
 export function seesLine(rows) {
   const on = rows.filter((row) => row.on);
   const files = Math.min(FILES_SENT, new Set(on.flatMap((row) => row.files)).size);
-  const parts = [
-    seesShort(rows),
-    files ? `${files} ${files === 1 ? 'file' : 'files'}` : '',
-    on.some((row) => row.id === 'picture') ? 'a picture of it' : '',
-  ].filter(Boolean);
+  const parts = [seesShort(rows), files ? `${files} ${files === 1 ? 'file' : 'files'}` : ''].filter(Boolean);
   return `I see ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0]}.`;
 }
 
-export const PAGE_PARTS = new Set(['view', 'files', 'picture']);
+export const PAGE_PARTS = new Set(['view', 'files']);
 
 const pagePartsOf = (item) => (item?.attach ?? []).filter((part) => PAGE_PARTS.has(part.kind));
 
-export const sentLine = (parts) =>
-  parts.map((part) => (part.kind === 'picture' ? 'a picture' : partOf(part.label) || part.label)).join(', ');
+export const sentLine = (parts) => parts.map((part) => partOf(part.label) || part.label).join(', ');
 
 const pageKey = (item) => JSON.stringify(pagePartsOf(item).map((part) => part.label));
 
@@ -273,17 +254,13 @@ export function onlyNews(item, before) {
     : item;
 }
 
-export function attachOf({ view, seen, choice = {}, hash = '', width = 1280, theme = 'dark' }) {
+export function attachOf({ view, seen, choice = {} }) {
   const rows = seesRows(view, seen, choice).filter((row) => row.on);
   return {
     view: viewName(view),
     title: seen?.title || viewName(view),
     lines: rows.flatMap((row) => row.lines).slice(0, 30),
     files: [...new Set(rows.flatMap((row) => row.files))].slice(0, FILES_SENT),
-    picture: rows.some((row) => row.id === 'picture'),
-    hash,
-    width,
-    theme,
   };
 }
 

@@ -13,7 +13,6 @@ const ANSWERED = { yes: 'Allowed', always: 'Allowed for this chat', no: 'Refused
 const ATT_ICONS = {
   view: 'eye',
   files: 'file',
-  picture: 'camera',
   skill: 'spark',
   image: 'image',
   file: 'file',
@@ -248,27 +247,168 @@ export function shownLink(item) {
   );
 }
 
-export function proposedCard(item, onPropose) {
+const DRAFT_ICONS = { codebase: 'structure', design: 'stories', ui: 'layers' };
+const DRAFT_WAITS = { accept: 'Writing…', discard: 'Dropping…', commit: 'Committing…' };
+
+const draftLine = (state, mark, ...words) =>
+  h('p', { class: 'talk-answered talk-draft-line', 'data-state': state }, icon(mark), h('span', {}, ...words));
+
+function draftFile(file, ctx) {
+  const edit = file.edit ?? { hunks: [] };
+  const lang = langOfFile(file.path);
+  const text = edit.hunks.flatMap((hunk) => hunk.lines.map((line) => line.slice(1))).join('\n');
+  const body =
+    edit.mode === 'new'
+      ? codeBlock(text, { lang, numbers: true, max: ctx.unfolded ? 0 : 8, bare: true })
+      : diffBlock(edit.hunks, { lang, max: ctx.unfolded ? 0 : 12, bare: true });
   return h(
     'div',
-    { class: 'talk-ask', 'data-tone': 'blue', role: 'group', 'aria-label': 'The agent offers a draft' },
+    { class: 'ck-ask-edit' },
     h(
-      'header',
-      {},
-      h('span', { class: 'ck-ico', 'data-tone': 'blue' }, icon('structure')),
-      h('strong', {}, 'A draft for the map'),
-      h('span', {}, 'It can draft this change to the architecture map'),
+      'div',
+      { class: 'ck-line' },
+      h('span', { class: 'ck-what' }, ...fileLink(file.path, ctx)),
+      file.fresh ? h('span', { class: 'chip', 'data-tone': 'green' }, 'New file') : null,
+      h('span', { class: 'ck-meta' }, ...counts(edit)),
+      edit.cut ? h('span', { class: 'ck-meta' }, 'Only the start is shown') : null,
     ),
-    h('p', { class: 'ck-ask-why' }, item.ask),
+    edit.hunks.length > 0 ? body : null,
+  );
+}
+
+const typed = new Map();
+
+export function commitRow(item, onDraft, acting) {
+  const { commit } = item;
+  const field = h('input', {
+    type: 'text',
+    class: 'mono talk-draft-message',
+    maxlength: 200,
+    value: typed.get(item.id) ?? commit.message,
+    'aria-label': 'Commit message',
+    disabled: Boolean(acting),
+  });
+  field.addEventListener('input', () => typed.set(item.id, field.value));
+  const send = () => onDraft?.('commit', item.id, field.value.trim());
+  field.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      send();
+    }
+  });
+  const label = acting === 'commit' ? [h('span', { class: 'spinner' }), DRAFT_WAITS.commit] : 'Commit now';
+  return h(
+    'div',
+    { class: 'talk-draft-commit' },
+    field,
+    btn('Commit now', label, send, {
+      cls: 'primary',
+      title: 'Commit these files only, with this message',
+      props: { 'data-draft': 'commit', disabled: Boolean(acting) },
+    }),
+    h('span', { class: 'ck-meta' }, icon('branch'), commit.branch ? `on ${commit.branch}` : 'on a detached HEAD'),
+  );
+}
+
+function draftHead(item, strong, tone = 'blue') {
+  return h(
+    'header',
+    {},
+    h('span', { class: 'ck-ico', 'data-tone': tone }, icon(DRAFT_ICONS[item.view] ?? 'pencil')),
+    h('strong', {}, strong),
+    h('span', {}, item.title),
+  );
+}
+
+const namesOf = (item) => (item.files ?? []).map((file) => file.path).join(' and ');
+
+function settledDraft(item) {
+  switch (item.state) {
+    case 'committed':
+      return draftLine(
+        'yes',
+        'pass',
+        `Committed: ${item.commit?.message ?? item.title} `,
+        h('code', {}, item.commit?.sha ?? ''),
+        item.commit?.branch ? ` on ${item.commit.branch}` : '',
+      );
+    case 'discarded':
+      return draftLine('no', 'died', `Discarded: ${item.title}. Nothing was written.`);
+    case 'replaced':
+      return draftLine('gone', 'skip', `Replaced by a newer draft: ${item.title}`);
+    case 'stale':
+    case 'failed':
+      return h(
+        'p',
+        { class: 'banner', 'data-size': 'line', 'data-tone': 'red', role: 'status' },
+        item.state === 'stale' ? item.error : `This draft could not be made: ${item.error}`,
+      );
+    default:
+      return null;
+  }
+}
+
+export function draftCard(item, onDraft, given) {
+  const ctx = ctxOf(given, `draft:${item.id}`);
+  if (!item.id) {
+    return item.ask ? draftLine('gone', 'skip', `An earlier draft offer: ${item.ask}`) : null;
+  }
+  const name = viewName(item.view);
+  const acting = ctx.drafting?.(item.id) ?? null;
+  const props = { class: 'talk-ask talk-draft', 'data-state': item.state, role: 'group' };
+  if (item.state === 'building') {
+    return h(
+      'div',
+      { ...props, 'aria-label': 'The agent is making a draft' },
+      draftHead(item, `Drafting for ${name}`),
+      h('p', { class: 'ck-meta' }, h('span', { class: 'spinner' }), ` Reading ${namesOf(item) || 'the files'}…`),
+    );
+  }
+  if (item.state === 'accepted') {
+    return h(
+      'div',
+      { ...props, 'aria-label': 'An accepted draft' },
+      draftHead(item, 'Accepted', 'green'),
+      h('p', { class: 'ck-meta' }, `${namesOf(item)} is written, and not committed yet.`),
+      item.commit?.error ? h('pre', { class: 'talk-draft-error', role: 'alert' }, item.commit.error) : null,
+      item.commit ? commitRow(item, onDraft, acting) : null,
+    );
+  }
+  if (item.state !== 'open') {
+    return settledDraft(item);
+  }
+  const act = (what) => () => onDraft?.(what, item.id);
+  const off = (what) => ({ 'data-draft': what, disabled: Boolean(acting), 'data-sent': acting === what ? '' : null });
+  const words = (what, label) => (acting === what ? [h('span', { class: 'spinner' }), DRAFT_WAITS[what]] : label);
+  const here = parseHash(globalThis.location?.hash ?? '').view === item.view;
+  return h(
+    'div',
+    { ...props, 'aria-label': `A draft for ${name}` },
+    draftHead(item, `Draft for ${name}`),
+    item.facts?.length
+      ? h(
+          'div',
+          { class: 'talk-draft-facts' },
+          ...item.facts.map((fact) => h('span', { class: 'chip', 'data-tone': fact.tone }, fact.text)),
+        )
+      : null,
+    ...(item.files ?? []).map((file) => draftFile(file, ctx)),
     h(
       'div',
       { class: 'talk-ask-row' },
-      btn('Draft it on the map', 'Draft it on the map', () => onPropose?.(item), { cls: 'primary' }),
+      btn('Accept', words('accept', 'Accept'), act('accept'), {
+        cls: 'primary',
+        title: `Write ${namesOf(item)}`,
+        props: off('accept'),
+      }),
+      btn('Discard', words('discard', 'Discard'), act('discard'), { cls: 'ghost', props: off('discard') }),
+      here ? null : h('a', { class: 'talk-draft-see', href: `#${item.view}` }, `See it on ${name}`, icon('external')),
+      h('span', { class: 'ck-meta talk-draft-hint' }, 'Nothing is written yet. Reply to change it.'),
     ),
   );
 }
 
-export function talkItem(item, { key, open, onReply, onPropose, ctx = open } = {}) {
+export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {}) {
   switch (item.kind) {
     case 'you':
       return youBubble(item, ctx);
@@ -281,7 +421,7 @@ export function talkItem(item, { key, open, onReply, onPropose, ctx = open } = {
     case 'shown':
       return shownLink(item);
     case 'proposed':
-      return proposedCard(item, onPropose);
+      return draftCard(item, onDraft, ctx);
     case 'note':
       return noteItem(item, ctxOf(ctx, key));
     default:

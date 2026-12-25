@@ -30,6 +30,36 @@ export function focusCamera(world, place, viewport) {
   };
 }
 
+const MARKS = { room: 0.72, most: 1.25 };
+
+export function marksCamera(world, changes, viewport) {
+  const rects = [];
+  for (const part of world.parts) {
+    const mark = changes?.parts?.[part.name];
+    if (['new', 'changed', 'renamed'].includes(mark)) {
+      rects.push(part.rect);
+    }
+    const inside = (part.areas ?? []).some((area) =>
+      ['new', 'changed', 'renamed'].includes(changes?.areas?.[`${part.name}\n${area.name}`]),
+    );
+    if (inside) {
+      rects.push(part.rect);
+    }
+  }
+  if (rects.length === 0) {
+    return fitCamera(world, viewport);
+  }
+  const left = Math.min(...rects.map((r) => r.x));
+  const top = Math.min(...rects.map((r) => r.y));
+  const wide = Math.max(...rects.map((r) => r.x + r.width)) - left;
+  const high = Math.max(...rects.map((r) => r.y + r.height)) - top;
+  const tall = viewport.height - (viewport.bottom ?? 0);
+  const whole = fitCamera(world, viewport).scale;
+  const close = Math.min(MARKS.most, (viewport.width * MARKS.room) / wide, (tall * MARKS.room) / high);
+  const scale = Math.max(whole, close);
+  return { x: viewport.width / 2 - (left + wide / 2) * scale, y: tall / 2 - (top + high / 2) * scale, scale };
+}
+
 const TIER = { side: 26, top: 70, least: 0.42, most: 0.7 };
 
 export function tierCamera(world, name, viewport) {

@@ -1,4 +1,5 @@
 import { h, icon } from './dom.mjs';
+import { checkoutOffer } from './repo-acts.mjs';
 
 export const BRANCH_KEY = 'delamain.branch';
 
@@ -99,7 +100,7 @@ export function branchPill(viewed, title = 'The branch this view shows') {
     : [pill, ' ', h('span', { class: 'chip', 'data-tone': 'amber' }, 'not checked out')];
 }
 
-export function drawBranchNote(strip, head, view, { changed = () => {}, storage = tabStorage() } = {}) {
+export function drawBranchNote(strip, head, view, { changed = () => {}, storage = tabStorage(), checkout } = {}) {
   const viewed = viewedBranch(head, storage);
   strip.hidden = viewed.checkedOut;
   if (viewed.checkedOut) {
@@ -122,7 +123,14 @@ export function drawBranchNote(strip, head, view, { changed = () => {}, storage 
     chooseBranch(null, storage);
     changed();
   });
-  strip.replaceChildren(icon('branch'), h('p', {}, ...words), back);
+  const out = checkoutOffer(viewed.name, {
+    ...(checkout ? { checkout } : {}),
+    onDone: () => {
+      chooseBranch(null, storage);
+      changed();
+    },
+  });
+  strip.replaceChildren(icon('branch'), h('p', {}, ...words), back, ...out);
 }
 
 export function drawBranchMenu(menu, head, { changed = () => {}, storage = tabStorage() } = {}) {
@@ -156,7 +164,11 @@ export function drawBranchMenu(menu, head, { changed = () => {}, storage = tabSt
   menu.replaceChildren(
     h('div', { class: 'repo-label' }, 'Branches'),
     list,
-    h('p', { class: 'repo-status' }, `${FOLLOWS} Choosing one checks nothing out.`),
+    h(
+      'p',
+      { class: 'repo-status' },
+      `${FOLLOWS} Choosing one checks nothing out. The strip under the bar offers the checkout.`,
+    ),
   );
 }
 
