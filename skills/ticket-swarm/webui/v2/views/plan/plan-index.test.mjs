@@ -89,6 +89,9 @@ function uiOf(over = {}) {
       },
       ...over.state,
     },
+    outdate() {
+      ui.state.at = 0;
+    },
     redraw() {
       ui.redraws += 1;
     },
