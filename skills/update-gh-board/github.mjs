@@ -7,6 +7,7 @@ export const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done']
 export const PLANNED = ['Tier 1', 'Tier 2', 'Tier 3', 'Human', 'Parent'];
 
 export const plannedName = (name) => tierTitle(name) ?? name;
+export const statusName = (name) => STATUSES.find((s) => s.toLowerCase() === name?.toLowerCase()) ?? name;
 const HELD = new Set(['Human', 'Parent']);
 const IN_FLIGHT = new Set(['In progress', 'In review']);
 
@@ -121,7 +122,7 @@ function itemOf(cfg, node) {
   const val = (fid) => valueOf(node, fid);
   return {
     id: node.id,
-    status: val(cfg.fields.status.id)?.name ?? null,
+    status: statusName(val(cfg.fields.status.id)?.name ?? null),
     planned: plannedName(val(cfg.fields.planned.id)?.name ?? null),
     rounds: val(cfg.fields.rounds.id)?.number ?? null,
     cost: cfg.fields.cost ? (val(cfg.fields.cost.id)?.number ?? null) : null,
@@ -220,7 +221,7 @@ function writeSelect(cfg, is, { key, want, exec }) {
     vars: [`optionId=${optionId(field, want)}`],
     exec,
   })?.name;
-  const got = key === 'planned' ? plannedName(raw ?? null) : raw;
+  const got = key === 'planned' ? plannedName(raw ?? null) : statusName(raw);
   if (got !== want) {
     throw new Error(`#${is.n}: ${key} write did not stick (read back "${got}")`);
   }
