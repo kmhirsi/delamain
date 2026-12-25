@@ -2,7 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { VIEW_NAMES } from '../../shell/seat.mjs';
 import { heldFor, hostView } from '../contract/contract-host.mjs';
 import { contractItems } from '../contract/contract-items.mjs';
-import { unread } from './plan-lenses.mjs';
+import { impactPrice, unread } from './plan-lenses.mjs';
 import { asks, button } from './plan-pane.mjs';
 
 const hosts = new Map();
@@ -66,11 +66,11 @@ const SEEN = {
   story: 'the app as it is',
 };
 
-function estimate(fx, part) {
+function estimate(session, fx, part) {
   return h(
     'p',
     { class: 'pf-strip' },
-    h('span', {}, `No impact yet: this is ${SEEN[part]}. One planner turn marks what the feature changes on it.`),
+    h('span', {}, `No impact yet: this is ${SEEN[part]}. One planner turn marks the changes, ${impactPrice(session)}.`),
     button('estimate-impact', () => fx.impact?.(''), { disabled: fx.sending ? true : null }, 'Estimate the impact'),
   );
 }
@@ -88,7 +88,7 @@ export function seatStage(session, fx, part, sections = null) {
   return h(
     'div',
     { class: 'pf-seated' },
-    !session.impact && Object.hasOwn(SEEN, part) ? estimate(fx, part) : null,
+    !session.impact && Object.hasOwn(SEEN, part) ? estimate(session, fx, part) : null,
     host,
   );
 }

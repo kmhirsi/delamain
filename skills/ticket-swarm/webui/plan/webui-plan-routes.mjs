@@ -10,7 +10,7 @@ import { checkingOf, saveChecks, startApproval } from './webui-checks.mjs';
 import { draftPosts } from './webui-draft-routes.mjs';
 import { landedOf } from '../insights/webui-insights.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
-import { choose, impactRunning, impactTurn, signOff } from './webui-impact.mjs';
+import { choose, impactRunning, impactTurn, lastImpactCost, signOff } from './webui-impact.mjs';
 import { dropMapTicket, mapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
 import {
@@ -42,9 +42,9 @@ import {
   trashSession,
   untrashSession,
 } from './webui-plan.mjs';
-import { cascading, declineCascade, offerCascade, runCascade } from './webui-plan-cascade.mjs';
+import { cascading, declineCascade, offerCascade, renewOffer, runCascade, settleOffer } from './webui-plan-cascade.mjs';
 import { askQuestion } from './webui-plan-question.mjs';
-import { revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
+import { questionsOf, revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
 
 const shown = (session) =>
   session && Array.isArray(session.decisions) && session.signatures === undefined
@@ -65,6 +65,7 @@ function withScreens(session, home, root) {
       : [],
     uiCheck: { ready: shot.ready, missing: shot.missing },
     impactRunning: impactRunning(session.id),
+    impactCost: session.impact ? null : lastImpactCost(root),
     stale: staleOf(session),
   };
 }
@@ -97,6 +98,9 @@ function hintsOf(session, { root, home }) {
   const hinted = { ...session, draft: { ...session.draft, tickets }, estimate: estimate(tickets, landedOf(root)) };
   return withScreens(hinted, home, root);
 }
+
+const answeredOf = ({ decisions }, answers) =>
+  questionsOf(decisions, Array.isArray(answers) ? answers.map((one) => one.id) : Object.keys(answers ?? {}));
 
 const STILL = 'The plan is still updating: wait for the strip to finish.';
 const idle = (body) => {
@@ -200,14 +204,15 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       }
       const out = await answer({ home, id: body?.id, answers: body?.answers, spawn });
       if (!out.error) {
-        offerCascade(cascade, { id: out.id, from: 'interview' });
+        offerCascade(cascade, { id: out.id, from: 'interview', what: answeredOf(out, body?.answers) });
       }
       return out;
     },
     '/plan/change': async (body) => {
       idle(body);
-      const session = await change({ home, id: body?.id, comment: body?.comment, ticket: body?.ticket ?? null, spawn });
-      return hintsOf(session, { root, home });
+      await change({ home, id: body?.id, comment: body?.comment, ticket: body?.ticket ?? null, spawn });
+      settleOffer(cascade, { id: body.id });
+      return hintsOf(loadSession({ home, id: body.id }), { root, home });
     },
     '/plan/question': async (body) => {
       idle(body);
@@ -222,7 +227,9 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     },
     '/plan/restore': async (body) => {
       idle(body);
-      const session = restore({ home, id: body?.id, rev: body?.rev, part: body?.part, undo: body?.undo });
+      restore({ home, id: body?.id, rev: body?.rev, part: body?.part, undo: body?.undo });
+      settleOffer(cascade, { id: body.id });
+      const session = loadSession({ home, id: body.id });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
     },
     '/plan/delete': async (body) => trashSession({ home, id: body?.id }),
@@ -327,15 +334,18 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
   mockupPosts['/plan/impact'] = async (body) => {
     idle(body);
     const impact = await impactTurn({ home, root, spawn }, { id: body?.id, ask: body?.ask });
-    offerCascade(cascade, { id: body?.id, from: 'lens', what: body?.ask || 'the impact' });
+    offerCascade(cascade, { id: body?.id, from: 'lens', what: body?.ask });
     return { impact };
   };
   mockupPosts['/plan/signoff'] = async (body) =>
     hintsOf(signOff({ home, id: body?.id, lens: body?.lens, on: body?.on !== false }), { root, home });
   mockupPosts['/plan/map-ticket'] = async (body) =>
     hintsOf(dropMapTicket({ home, id: body?.id, ticket: body?.ticket, drop: body?.drop !== false }), { root, home });
-  mockupPosts['/plan/choose'] = async (body) =>
-    hintsOf(choose({ home, id: body?.id, decision: body?.decision, option: body?.option }), { root, home });
+  mockupPosts['/plan/choose'] = async (body) => {
+    choose({ home, id: body?.id, decision: body?.decision, option: body?.option });
+    renewOffer(cascade, { id: body.id, from: 'choice', what: body.option });
+    return hintsOf(loadSession({ home, id: body.id }), { root, home });
+  };
   mockupPosts['/plan/checks'] = async (body) => {
     const out = saveChecks({ home, id: body?.id, screen: body?.screen, checks: body?.checks });
     if (out.errors) {

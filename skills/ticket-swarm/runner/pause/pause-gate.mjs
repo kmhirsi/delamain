@@ -1,6 +1,6 @@
 import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { providerEnv } from '../../providers/index.mjs';
+import { modelsInUse, providerEnv } from '../../providers/index.mjs';
 import { SwarmBase } from '../loop/base.mjs';
 import { SwitchError, UNKNOWN_RESET_MS, firstReset, nearReset, out } from '../ladder/backup.mjs';
 import { ALL, autoPauseFor, clearPause, expired, readPause, readPauseFile, resetOf, writePause } from './pause.mjs';
@@ -111,6 +111,10 @@ export class SwarmPause extends SwarmBase {
     return this.sw.autoPause ? (this.sw.autoPause.atPercent ?? 95) : 0;
   }
 
+  overOf(provider, info, atPercent) {
+    return overLimit(info, atPercent, Date.now(), modelsInUse(this.cfg, provider));
+  }
+
   noteUsage(info) {
     if (info) {
       this.usage = info;
@@ -121,7 +125,7 @@ export class SwarmPause extends SwarmBase {
   noteLimit(info, provider = this.provider) {
     this.noteUsage(info);
     const at = this.pauseAt();
-    const over = at ? overLimit(info, at) : null;
+    const over = at ? this.overOf(provider, info, at) : null;
     if (!over || (this.ignoreUntil && over.resetsAt <= Date.parse(this.ignoreUntil))) {
       return;
     }
@@ -183,7 +187,7 @@ export class SwarmPause extends SwarmBase {
     }
     const info = await probeUsage(this.binOf(provider), provider.probeArgs, provider.parseUsage, providerEnv(provider));
     this.noteUsage(info);
-    return overLimit(info, 100);
+    return this.overOf(provider, info, 100);
   }
 
   async limitPause(why, limit, n) {
@@ -309,7 +313,7 @@ export class SwarmPause extends SwarmBase {
       return;
     }
     const info = await probeUsage(this.bin, probeArgs, parseUsage, providerEnv(this.provider));
-    const over = overLimit(info, this.pauseAt() || 100);
+    const over = this.overOf(this.provider, info, this.pauseAt() || 100);
     if (over) {
       this.markOut(id, over.resetsAt);
       this.emit(`${id} out of usage at start until ${hhmm(over.resetsAt)}`);

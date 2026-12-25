@@ -431,7 +431,7 @@ void test('no check names this repo', (t) => {
   const result = run(repo(t), { labels: [], issues: [{ n: 11, planned: null }] });
   // The fix commands hold the path of the skill, which is in the folder of this repo.
   const text = JSON.stringify(result.checks.map(({ fix: _fix, ...check }) => check));
-  assert.doesNotMatch(text, /pipeline-city|kodawari/iu);
+  assert.doesNotMatch(text, /kmhirsi/iu);
 });
 
 const DEMO_DEFINITION = '.claude/agents/swarm-demonstrator.md';

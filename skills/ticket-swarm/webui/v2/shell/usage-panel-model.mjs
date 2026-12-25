@@ -67,7 +67,11 @@ function stopLine({ percent, pauseAt, perPercent, reset, short }, perHour, now) 
   return reset && at >= reset ? { text, at: 'not before the reset' } : { text, at: `about ${clock(at, now)}` };
 }
 
-function windowRow(w, perHour, now) {
+const inUse = (w, chat) => w.counts !== false || Boolean(chat?.toLowerCase().includes(w.model));
+
+const UNUSED = { text: 'No agent here uses this model, so it does not count', at: '' };
+
+function windowRow(w, { perHour, now, chat }) {
   const percent = Math.round((w.used ?? 0) * 100);
   const short = SHORT.has(w.name);
   const reset = w.resetsAt ? Date.parse(w.resetsAt) : null;
@@ -75,6 +79,7 @@ function windowRow(w, perHour, now) {
   const perPercent = percent > 1 && w.spendUsd > 0 ? w.spendUsd / percent : null;
   const price = perPercent ? `1% ≈ ${money(perPercent)} · window ≈ ${roughMoney(perPercent * 100)}` : '';
   const pauseAt = w.pauseAt ?? 100;
+  const counts = inUse(w, chat);
   return {
     name: w.name,
     label: windowLabel(w.name),
@@ -82,35 +87,40 @@ function windowRow(w, perHour, now) {
     used: Math.min(1, w.used ?? 0),
     percent,
     pauseAt,
-    tone: tone(percent, pauseAt, short),
+    tone: counts ? tone(percent, pauseAt, short) : 'blue',
     price,
-    stop: stopLine({ percent, pauseAt, perPercent, reset, short }, perHour, now),
+    stop: counts ? stopLine({ percent, pauseAt, perPercent, reset, short }, perHour, now) : UNUSED,
   };
 }
 
-const highest = (entry) => Math.max(0, ...(entry?.windows ?? []).map((w) => w.used ?? 0));
+function highest(entry, chat) {
+  const used = (entry?.windows ?? []).filter((w) => inUse(w, chat)).map((w) => w.used ?? 0);
+  return used.length > 0 ? Math.max(...used) : null;
+}
 
-export function usagePanel(model, chosen, now = Date.now()) {
+export function usagePanel(model, chosen, now = Date.now(), chat = null) {
   const plans = new Map((model?.planUsage ?? []).map((p) => [p.provider, p]));
   const providers = model?.providers?.length ? model.providers : [model?.provider].filter(Boolean);
   const fallback = model?.defaultProvider ?? providers[0]?.id ?? 'claude';
   const id = providers.some((p) => p.id === chosen) ? chosen : fallback;
-  const tabs = providers.map((p) => ({
-    id: p.id,
-    name: p.displayName ?? p.id,
-    isDefault: p.id === model?.defaultProvider,
-    percent: plans.get(p.id)?.windows.length ? Math.round(highest(plans.get(p.id)) * 100) : null,
-  }));
+  const tabs = providers.map((p) => {
+    const used = highest(plans.get(p.id), chat);
+    return {
+      id: p.id,
+      name: p.displayName ?? p.id,
+      isDefault: p.id === model?.defaultProvider,
+      percent: used === null ? null : Math.round(used * 100),
+    };
+  });
   const plan = plans.get(id);
   const perHour = model?.status?.providers?.find((p) => p.provider === id)?.spendPerHour ?? 0;
-  const own = plans.get(fallback);
   const backup = model?.backupProvider;
   return {
     provider: id,
     tabs,
-    windows: (plan?.windows ?? []).map((w) => windowRow(w, perHour, now)),
+    windows: (plan?.windows ?? []).map((w) => windowRow(w, { perHour, now, chat })),
     week: money(plan?.weekUsd ?? 0),
     backup: backup ? (providers.find((p) => p.id === backup)?.displayName ?? backup) : null,
-    badge: own?.windows.length ? highest(own) : null,
+    badge: highest(plans.get(fallback), chat),
   };
 }

@@ -20,7 +20,7 @@ const checks = [
 
 void test('a plan window holds what the swarm spent since it started, and where the swarm pauses', () => {
   const records = [record(-4, 5), record(-3, 6.2), record(-1, 6.2), record(-30, 100)];
-  const [claude] = planUsageModel(records, checks, { now: NOW, autoPause: { atPercent: 90 } });
+  const [claude] = planUsageModel(records, checks, { now: NOW, cfg: { swarm: { autoPause: { atPercent: 90 } } } });
   assert.equal(claude.provider, 'claude');
   const [short, week] = claude.windows;
   assert.equal(short.spendUsd.toFixed(2), '12.40');
@@ -32,7 +32,7 @@ void test('a plan window holds what the swarm spent since it started, and where 
 void test('without a check, a Provider takes the newest plan reading of its runs; without autoPause it stops at 100', () => {
   const limit = { utilization: 0.18, resetsAt: at(2) };
   const records = [{ ...record(-1, 1, 'antigravity'), rateLimit: limit }];
-  const [agy] = planUsageModel(records, [], { now: NOW, autoPause: false });
+  const [agy] = planUsageModel(records, [], { now: NOW, cfg: { swarm: { autoPause: false } } });
   assert.deepEqual(
     agy.windows.map((w) => [w.name, w.used, w.pauseAt]),
     [['five_hour', 0.18, 100]],
@@ -99,4 +99,32 @@ void test('a tab of another Provider shows its own windows, with no price when t
   assert.equal(panel.windows[0].price, '');
   assert.equal(panel.windows[0].stop, null);
   assert.equal(panel.badge, 0.62);
+});
+
+const fable = { name: 'week (Fable)', used: 1, resetsAt: at(48) };
+const withFable = [{ ...checks[0], windows: [...checks[0].windows, fable] }];
+const countsWith = (swarm) =>
+  planUsageModel([], withFable, { now: NOW, cfg: { swarm } })[0].windows.map((w) => [w.name, w.counts]);
+
+void test('a week of one model counts only when a role of the repo runs on that model', () => {
+  assert.deepEqual(countsWith({}), [
+    ['five_hour', true],
+    ['seven_day', true],
+    ['week (Fable)', false],
+  ]);
+  assert.equal(countsWith({ roleModels: { reviewer: 'claude-fable-5' } }).at(-1)[1], true);
+});
+
+void test('the bar leaves out the week of a model nobody uses, keeps it in the list, and counts it for an open chat', () => {
+  const planUsage = planUsageModel([], withFable, { now: NOW, cfg: {} });
+  const own = { ...model, planUsage };
+  const idle = usagePanel(own, 'claude', NOW.getTime());
+  assert.equal(idle.badge, 0.62);
+  assert.equal(idle.tabs[0].percent, 62);
+  const row = idle.windows.at(-1);
+  assert.deepEqual([row.percent, row.tone], [100, 'blue']);
+  assert.match(row.stop.text, /does not count/u);
+  const chatting = usagePanel(own, 'claude', NOW.getTime(), 'claude-fable-5');
+  assert.equal(chatting.badge, 1);
+  assert.equal(chatting.windows.at(-1).tone, 'red');
 });

@@ -666,3 +666,14 @@ test('the branch is read again only when it moved', async (t) => {
   assert.equal(again, first);
   assert.deepEqual([first.changes.has('src/b.mjs'), moved.changes.has('src/b.mjs')], [false, true]);
 });
+
+test('a thing agreed twice is one item of the verdict, and the worst of the two counts', async (t) => {
+  const own = feature(t, {
+    impact: { files: files(['edit', 'src/b.mjs'], ['new', 'src/b.mjs'], ['new', 'src/a.mjs'], ['new', 'src/a.mjs']) },
+    before: { 'src/b.mjs': 'old' },
+    after: { 'src/a.mjs': 'new file', 'src/b.mjs': 'now' },
+  });
+  const { counts, items } = await verdictIn(own);
+  assert.deepEqual(states({ items }), { 'file:src/b.mjs': 'off', 'file:src/a.mjs': 'respected' });
+  assert.deepEqual([counts.agreed, counts.respected, counts.off], [2, 1, 1]);
+});
