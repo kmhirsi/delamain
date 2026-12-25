@@ -400,7 +400,7 @@ function route({ hub, act, chat, remote, trust }, req, res) {
     void remote.read({ req, res, url });
     return;
   }
-  if (url.pathname === '/remote' && req.method === 'POST') {
+  if ((url.pathname === '/remote' || url.pathname === '/remote/awake') && req.method === 'POST') {
     void remote.post(req, res);
     return;
   }
@@ -440,7 +440,11 @@ function remoteApi(switcher, side, hub) {
     await turned;
     hub.schedule();
   };
-  return remoteRoutes({ control: switcher ? { state, turn } : { state } });
+  const keep = (awake) => {
+    switcher.keep(awake);
+    hub.schedule();
+  };
+  return remoteRoutes({ control: switcher ? { state, turn, keep } : { state } });
 }
 
 function remoteBeat(switcher, side, hub) {

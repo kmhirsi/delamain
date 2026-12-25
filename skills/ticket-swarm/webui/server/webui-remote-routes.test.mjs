@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import childProcess, { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
+import { EventEmitter } from 'node:events';
 import { createServer, request } from 'node:http';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { PassThrough } from 'node:stream';
 import test from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loopWhile } from '../../runner/loop/loop-while.mjs';
@@ -21,6 +23,56 @@ const LOGIN = 'pat@example.test';
 const PHONE_IP = '100.64.0.2';
 
 const realRuns = [];
+const AWAKE = /(powershell|pwsh|caffeinate|systemd-inhibit)(\.exe)?$/iu;
+const awakes = [];
+let awakeFails = false;
+
+class AwakeChild extends EventEmitter {
+  pid = 9001;
+  exitCode = null;
+  signalCode = null;
+  killed = false;
+  stdin = new PassThrough();
+  stdout = new PassThrough();
+  stderr = new PassThrough();
+
+  constructor(file, args) {
+    super();
+    this.file = file;
+    this.args = args;
+    const missing = awakeFails;
+    setImmediate(() => {
+      if (!missing) return this.emit('spawn');
+      this.exitCode = -2;
+      this.emit('error', Object.assign(new Error(`spawn ${file} ENOENT`), { code: 'ENOENT' }));
+      return this.emit('close', -2, null);
+    });
+  }
+
+  get running() {
+    return !this.killed && this.exitCode === null;
+  }
+
+  kill() {
+    if (!this.running) return false;
+    this.killed = true;
+    setImmediate(() => this.end(null, 'SIGTERM'));
+    return true;
+  }
+
+  end(code, signal = null) {
+    this.exitCode = code;
+    this.signalCode = signal;
+    this.stderr.end();
+    this.stdout.end();
+    this.emit('exit', code, signal);
+    this.emit('close', code, signal);
+  }
+
+  unref() {}
+
+  ref() {}
+}
 for (const name of ['spawn', 'spawnSync', 'execFile', 'execFileSync']) {
   const real = childProcess[name];
   childProcess[name] = new Proxy(real, {
@@ -28,6 +80,11 @@ for (const name of ['spawn', 'spawnSync', 'execFile', 'execFileSync']) {
       if (/tailscale(\.exe)?$/iu.test(String(args[0]))) {
         realRuns.push(String(args[0]));
         throw new Error('a test never runs the real tailscale');
+      }
+      if (name === 'spawn' && AWAKE.test(String(args[0]))) {
+        const child = new AwakeChild(String(args[0]), args[1]);
+        awakes.push(child);
+        return child;
       }
       return Reflect.apply(target, self, args);
     },
@@ -129,6 +186,7 @@ async function routed(t) {
     root: folder(t, 'remote-root'),
     port: () => port,
     run: w.run,
+    spawn: childProcess.spawn,
     alive: async () => true,
   });
   const routes = remoteRoutes({ control });
@@ -221,7 +279,14 @@ async function served(t, root, { setting, control = true } = {}) {
   const port = await freePort();
   const options = { root, home, port };
   if (control) {
-    options.remote = remoteControl({ home, root, port: () => port, run: w.run, alive: async () => true });
+    options.remote = remoteControl({
+      home,
+      root,
+      port: () => port,
+      run: w.run,
+      spawn: childProcess.spawn,
+      alive: async () => true,
+    });
   }
   const server = await startServer(options);
   let open = true;
@@ -351,4 +416,143 @@ test('a recorded repo with no remote field gives off', async (t) => {
   await until(() => page.last(), 'webui.remote');
   assert.equal(page.last().on, false);
   assert.equal(page.last().state, 'off');
+});
+
+const awakeSince = (from) => awakes.slice(from);
+const running = (from) => awakeSince(from).filter((child) => child.running);
+
+const commandText = ({ args }) => {
+  const at = args.findIndex((arg) => /^-e(c|nc|ncodedcommand)?$/iu.test(arg));
+  if (at === -1) return args.join(' ');
+  return Buffer.from(args[at + 1], 'base64').toString('utf16le');
+};
+
+const held = async (control, from) => {
+  await control.tick();
+  await until(() => control.state().awake.held, 'the PC is held awake', 5000);
+  assert.equal(running(from).length, 1);
+};
+
+test('Remote control on and wanted starts one child, and more ticks start no other', async (t) => {
+  const from = awakes.length;
+  const { control, port } = await turnedOn(t);
+  await held(control, from);
+  await Promise.all([control.tick(), control.tick(), control.tick()]);
+  assert.equal(awakeSince(from).length, 1);
+  assert.match(commandText(awakes[from]), new RegExp(`\\b${process.pid}\\b`, 'u'));
+  assert.deepEqual((await call(port)).body.awake, { wanted: true, held: true, error: null });
+});
+
+test('turning Remote control off ends the child', async (t) => {
+  const from = awakes.length;
+  const { control, port } = await turnedOn(t);
+  await held(control, from);
+  await control.turn(false);
+  await control.tick();
+  await until(() => running(from).length === 0, 'the child ends', 5000);
+  assert.equal((await call(port)).body.awake.held, false);
+});
+
+test('close ends the child', async (t) => {
+  const from = awakes.length;
+  const { control } = await turnedOn(t);
+  await held(control, from);
+  await control.close();
+  await until(() => running(from).length === 0, 'the child ends', 5000);
+});
+
+test('no child runs while Remote control is off', async (t) => {
+  const from = awakes.length;
+  const { control, port } = await routed(t);
+  await control.tick();
+  await control.tick();
+  assert.equal(awakeSince(from).length, 0);
+  assert.deepEqual((await call(port)).body.awake, { wanted: true, held: false, error: null });
+});
+
+test('Keep PC awake not wanted starts no child', async (t) => {
+  const from = awakes.length;
+  const { control, port, home } = await routed(t);
+  writeSetting(home, { awake: false });
+  await control.turn(true);
+  await control.tick();
+  assert.equal(awakeSince(from).length, 0);
+  assert.deepEqual((await call(port)).body.awake, { wanted: false, held: false, error: null });
+});
+
+const assertStillOnNotHeld = async (port) => {
+  await until(async () => (await call(port)).body.awake.error, 'the reason', 5000);
+  const { body } = await call(port);
+  assert.equal(body.awake.wanted, true);
+  assert.equal(body.awake.held, false);
+  assert.equal(typeof body.awake.error, 'string');
+  assert.equal(body.on, true);
+  assert.equal(body.state, 'on');
+};
+
+test('a missing program gives a reason and Remote control stays on', async (t) => {
+  awakeFails = true;
+  t.after(() => {
+    awakeFails = false;
+  });
+  const { control, port, home } = await turnedOn(t);
+  await control.tick();
+  await assertStillOnNotHeld(port);
+  assert.equal(readSetting(home).on, true);
+});
+
+test('a program that ends early gives a reason and Remote control stays on', async (t) => {
+  const from = awakes.length;
+  const { control, port, home } = await turnedOn(t);
+  await held(control, from);
+  awakes.at(-1).end(1);
+  await assertStillOnNotHeld(port);
+  assert.equal(readSetting(home).on, true);
+});
+
+const awakePost = (port, body) =>
+  call(port, {
+    method: 'POST',
+    url: '/remote/awake',
+    headers: { 'content-type': 'application/json', origin: `http://127.0.0.1:${port}` },
+    body,
+  });
+
+const joined = async (t) => {
+  const from = awakes.length;
+  const made = await served(t, checkout(t), { setting: true });
+  await until(async () => (await call(made.port)).body.awake?.held === true, 'the PC is held awake');
+  return { ...made, from };
+};
+
+test('POST /remote/awake writes the setting and ends or starts the child, until the server closes', async (t) => {
+  const { port, home, close, from } = await joined(t);
+  assert.equal(running(from).length, 1);
+  assert.equal((await awakePost(port, { awake: 'no' })).status, 400);
+  assert.equal((await awakePost(port, {})).status, 400);
+  const stranger = await call(port, {
+    method: 'POST',
+    url: '/remote/awake',
+    headers: { 'content-type': 'application/json', origin: 'https://elsewhere.example.test' },
+    body: { awake: false },
+  });
+  assert.ok(stranger.status >= 400);
+  assert.equal(readSetting(home).awake, true);
+  assert.equal((await awakePost(port, { awake: false })).status, 200);
+  assert.equal(readSetting(home).awake, false);
+  assert.equal(readSetting(home).on, true);
+  await until(() => running(from).length === 0, 'the child ends');
+  assert.deepEqual((await call(port)).body.awake, { wanted: false, held: false, error: null });
+  const fromPhone = await call(port, {
+    method: 'POST',
+    url: '/remote/awake',
+    headers: { ...awayHeaders, 'content-type': 'application/json', origin: `https://${HOST}` },
+    body: { awake: true },
+  });
+  assert.equal(fromPhone.status, 200);
+  assert.equal(readSetting(home).awake, true);
+  await until(async () => (await call(port)).body.awake.held, 'held again');
+  assert.equal(running(from).length, 1);
+  await close();
+  await until(() => running(from).length === 0, 'the child ends', 5000);
 });
