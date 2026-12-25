@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { renderFile, shoot } from './webui-shot.mjs';
+import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
+import { renderFile, shoot, showWhole } from './webui-shot.mjs';
 
 test('a failure of the screenshot worker reaches the caller and writes no image', async (t) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'webui-shot-'));
@@ -51,4 +52,22 @@ test('renderFile with crop keeps only the sheet, with a margin; without crop, th
   assert.deepEqual(pngSize(path.join(dir, 'loose.png')), [200 + 32, 100 + 32], 'with no mark, what the body holds');
   await renderFile(sheet, path.join(dir, 'page.png'), { width: 960, theme: 'dark' });
   assert.deepEqual(pngSize(path.join(dir, 'page.png')), [960, 1400], 'an old render: the whole page');
+});
+
+const APP =
+  '<!doctype html><html><body style="margin:0;height:100vh;display:grid;grid-template-rows:40px minmax(0,1fr)">' +
+  '<header>Bar</header><main style="overflow:auto"><div style="height:2000px">Top</div><p id="last">End</p></main>' +
+  '<ul style="position:absolute;top:0;right:0;height:80px;overflow:auto"><li style="height:900px"></li></ul>' +
+  '</body></html>';
+
+test('a page that scrolls inside its own frame is shown whole, and a small list stays as it is', async (t) => {
+  const browser = await launchBrowser();
+  t.after(() => closeBrowser(browser));
+  const page = await browser.newPage({ viewport: { width: 800, height: 900 } });
+  await page.setContent(APP);
+  const bottom = () => page.locator('#last').evaluate((el) => el.getBoundingClientRect().bottom - innerHeight);
+  assert.ok((await bottom()) > 1000, 'the end is far below at first');
+  await showWhole(page, 800);
+  assert.ok((await bottom()) <= 0, 'the end is in the image');
+  assert.ok(page.viewportSize().height < 2300, 'the page grew only by what was hidden');
 });

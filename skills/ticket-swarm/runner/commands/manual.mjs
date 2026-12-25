@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { getIssue, gh } from '../../../update-gh-board/board.mjs';
@@ -10,7 +10,7 @@ import { TIERS, STOPPED, tierKey } from '../ladder/ladder.mjs';
 import { MAX_AGENTS, MAX_SLOTS, maxTestFiles, runName, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from '../optimizer/optimizer-events.mjs';
 import { opt } from './options.mjs';
-import { ALL, clearPause, readPauseFile, writePause } from '../pause/pause.mjs';
+import { ALL, clearPause, expired, pausedKeys, readPauseFile, writePause } from '../pause/pause.mjs';
 import { restart } from './restart.mjs';
 import { setUnitLine } from '../run-files/text.mjs';
 import { listProviders } from '../../providers/index.mjs';
@@ -260,28 +260,45 @@ function pauseTarget(cmd, target) {
   return target;
 }
 
+const setter = (env = process.env) => (env.SWARM_ASK_KEY ? 'orchestrator' : 'user');
+
+const ownersPause = (dir, key) =>
+  (key === ALL ? pausedKeys(dir) : [key, ALL]).some((k) => {
+    const held = readPauseFile(dir, k);
+    return held?.by === 'user' && !expired(held, new Date());
+  });
+
 function pause(cfg, [target, ...a]) {
   const key = pauseTarget('pause', target);
   const until = opt(a, '--until');
   if (a.includes('--until') && Number.isNaN(Date.parse(until))) {
     throw new Error('pause: --until needs an ISO time, like 2027-01-31T14:00:00Z');
   }
+  const by = setter();
+  if (by === 'orchestrator' && ownersPause(stateDir(cfg.root), key)) {
+    console.log(`${target}: the owner has paused it already; that pause stays`);
+    return;
+  }
   const request = {
     mode: a.includes('--now') ? 'hard' : 'soft',
     until: until ? new Date(until).toISOString() : null,
-    reason: opt(a, '--reason', 'paused by the owner'),
-    by: 'user',
+    reason: opt(a, '--reason', `paused by the ${by === 'user' ? 'owner' : 'orchestrator'}`),
+    by,
   };
   writePause(stateDir(cfg.root), key, request);
   const what = request.mode === 'hard' ? 'running agents are cut' : 'running agents finish their run';
-  console.log(`${target}: ${request.mode} pause; ${what} (a live run takes it within 10 s)`);
+  console.log(`${target}: ${request.mode} pause; ${what} (a live run takes it within a second)`);
 }
 
 function resume(cfg, [target]) {
   const key = pauseTarget('resume', target);
   const dir = stateDir(cfg.root);
-  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.pause.json')) : [];
-  for (const k of key === ALL ? [ALL, ...files.map((f) => f.slice(0, -'.pause.json'.length))] : [key]) {
+  if (setter() === 'orchestrator' && ownersPause(dir, key)) {
+    throw new Error(
+      `${target}: the owner paused it, and only the owner resumes it. Start nothing and end your turn; a message tells you when it goes on.`,
+    );
+  }
+  for (const k of key === ALL ? [ALL, ...pausedKeys(dir)] : [key]) {
     clearPause(dir, k);
   }
   const held = key !== ALL && readPauseFile(dir, ALL);

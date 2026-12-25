@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
 
-const { answerHash, catchUpState, contextOf, contextsOf, countOf, hashOf, kindOf, openOf, runningOf, since } =
+const { allState, answerHash, catchUpState, contextOf, contextsOf, countOf, hashOf, kindOf, openOf, runningOf, since } =
   await import('./facts.mjs');
 const { cueOf, drawCue } = await import('./cue.mjs');
 
@@ -76,6 +76,22 @@ test('a paused run says so and why', () => {
   const { state } = of(feature([works(1)]), { runs: [{ ...RUN, pause }] });
 
   assert.deepEqual([state.word, state.title], ['Paused', 'paused: waits for a slot']);
+});
+
+const stateIn = (mode, stopping) => {
+  const pause = { by: 'user', mode, reason: 'paused by the owner', stopping };
+  return of(feature([works(1)]), { runs: [{ ...RUN, pause }] }).state;
+};
+
+test('a run says Paused only when nothing works any more, and until then names what still stops', () => {
+  const all = { agents: [{ role: 'coder', ticket: 1 }], tests: [2, null], orchestrator: true };
+  const none = { agents: [], tests: [], orchestrator: false };
+
+  const pausing = stateIn('hard', all);
+  assert.equal(pausing.word, 'Pausing…');
+  assert.equal(pausing.title, 'Still stopping: the coder of #1, the tests of #2, a test run, the orchestrator');
+  assert.match(stateIn('soft', { ...none, tests: [2] }).title, /^Still finishing: the tests of #2$/u);
+  assert.deepEqual([stateIn('hard', none).word, stateIn('hard', none).title], ['Paused', 'paused by the owner']);
 });
 
 const landingAt = (own) => outline(of(feature([done(1)], { landing: landing(own) })));
@@ -173,6 +189,23 @@ test('a time under a minute or without a start says nothing', () => {
   assert.equal(since(undefined, NOW), '');
   assert.equal(since(ago(5), NOW), '5m');
   assert.equal(since(ago(125), NOW), '2h 5m');
+});
+
+test('all features together are paused only when each run that is open is paused', () => {
+  const two = [feature([works(1)]), feature([ticket(3, { state: 'running', run: 'p8' })], { n: 8 })];
+  const word = (...pauses) => {
+    const runs = pauses.map((pause, i) => ({ key: `p${7 + i}`, live: true, pause }));
+    const { tone, word: said, live = false } = allState(contextsOf({ features: two, runs }));
+    return [tone, said, live];
+  };
+  const still = { mode: 'hard', stopping: { agents: [], tests: [], orchestrator: false } };
+  const stops = { mode: 'hard', stopping: { agents: [], tests: [3], orchestrator: false } };
+
+  assert.deepEqual(word(null, null), ['blue', 'Running', true]);
+  assert.deepEqual(word(still, null), ['blue', 'Running', true]);
+  assert.deepEqual(word(still, stops), ['amber', 'Pausing…', false]);
+  assert.deepEqual(word(still, still), ['amber', 'Paused', false]);
+  assert.deepEqual(allState([]), { tone: 'grey', word: 'Nothing runs' });
 });
 
 test('the cue names the feature that is open among those that run', () => {

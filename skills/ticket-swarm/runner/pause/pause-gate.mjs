@@ -8,7 +8,7 @@ import { cutAgents, probeUsage, sh } from '../run-files/proc.mjs';
 import { hhmm, overLimit } from '../../agent-streams/usage/usage.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
-const HELD_MS = 5e3;
+const HELD_MS = 1e3;
 const PROBE_MS = 15 * 60e3;
 const MIN_PAUSE_MS = 60e3;
 const READING_MS = 10 * 60e3;
@@ -91,6 +91,20 @@ export class SwarmPause extends SwarmBase {
     }
   }
 
+  async uncut(n, what, job) {
+    for await (const _ of loopWhile()) {
+      this.checkPause();
+      if (this.paused?.mode === 'hard') {
+        await this.pauseGate();
+      }
+      const r = await job();
+      if (!r.cut) {
+        return r;
+      }
+      this.emit(`#${n} ${what} cut by the pause; it starts again on resume`);
+    }
+  }
+
   async pauseGate(onHold) {
     this.checkPause();
     if (!this.paused) {
@@ -153,7 +167,7 @@ export class SwarmPause extends SwarmBase {
       request.until && new Date(Math.max(Date.parse(request.until), now.getTime() + MIN_PAUSE_MS)).toISOString();
     const old = readPauseFile(this.dir, ALL);
     const held = old && !expired(old, now) ? old : null;
-    if (held?.by === 'user') {
+    if (held && held.by !== 'auto') {
       return;
     }
     const next = { ...request, until };

@@ -2,7 +2,7 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
-import { agentList, liveRuns, pauseModel, slotsMax, slotsModel, worktreeOf } from './webui-agents.mjs';
+import { agentList, liveRuns, pauseModel, slotsMax, slotsModel, stoppingOf, worktreeOf } from './webui-agents.mjs';
 import {
   changedMs,
   processAlive,
@@ -185,6 +185,14 @@ function summary({ key, base, pause, pipeline, live, old, died, restarting, chan
     total: all.length,
     costUsd: all.reduce((sum, T) => sum + (T.cost || 0), 0),
   };
+}
+
+function withStopping(dir, run, holds, cells) {
+  if (!run.pause) {
+    return run;
+  }
+  const orchestrator = cells.find((c) => runName(run.key) === `p${c.parent}`);
+  return { ...run, pause: { ...run.pause, stopping: stoppingOf(dir, run, { holds, orchestrator }) } };
 }
 
 function columns(board) {
@@ -464,7 +472,7 @@ export function snapshot(root, now, opts = {}) {
       cfg,
     }),
     limits: limitsNow(root, limited),
-    runs: found.map((r) => summary(r, providers.of(r.providerId))),
+    runs: found.map((r) => summary(withStopping(dir, r, limited.holds, cells), providers.of(r.providerId))),
     run: selected
       ? {
           ...runModel(root, selected, { now, board, worktrees, stale, read, cfg }),

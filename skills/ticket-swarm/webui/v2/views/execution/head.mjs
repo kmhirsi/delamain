@@ -2,7 +2,7 @@ import { h, icon, menuOf } from '../../shell/dom.mjs';
 import { iconButton } from '../../shell/canvas-kit.mjs';
 import { pendingNote, pendingOf } from '../../shell/pending.mjs';
 import { VIEW_NAMES } from '../../shell/seat.mjs';
-import { answerHash, hashOf, runningOf } from './facts.mjs';
+import { allState, answerHash, hashOf, runningOf } from './facts.mjs';
 import { drawLimits, repoLimits } from './limits-box.mjs';
 import { settingsRows } from './settings.mjs';
 
@@ -155,12 +155,12 @@ function repoBox(head, model, again) {
 
 export function mapHead(head, contexts, { model, again }) {
   const running = runningOf(contexts);
-  const live = contexts.some(({ working }) => working);
+  const state = allState(contexts);
   const limits = repoBox(head, model, again);
-  drawHead(head, ['map', running, live, pendingOf(['stale'], model)], () => [
+  drawHead(head, ['map', running, state, pendingOf(['stale'], model)], () => [
     h('h1', {}, h('span', {}, 'Execution')),
     limits,
-    stateEl(live ? { tone: 'blue', word: 'Running', live } : { tone: 'grey', word: 'Nothing runs' }),
+    stateEl(state),
     h('span', { class: 'grow' }),
     pendingNote(['stale'], model),
   ]);
