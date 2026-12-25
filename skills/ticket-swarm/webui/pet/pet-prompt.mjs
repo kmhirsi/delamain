@@ -22,6 +22,11 @@ export const VIEW_GUIDE = [
   ['agents', 'Agents', 'the agents of the swarm, the pipeline they run in and their cost'],
   ['health', 'Health', 'whether the repo is ready for agents: docs, checks, tracker and tools'],
   ['insights', 'Insights', 'the numbers: cost, time, rounds and lessons'],
+  [
+    'remote',
+    'Remote control',
+    'Delamain on the phone through Tailscale: the switch, the setup steps and why it is safe',
+  ],
 ];
 
 export function passportLines(passport) {

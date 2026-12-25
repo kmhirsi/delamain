@@ -1,0 +1,45 @@
+{
+  "worktrees": [],
+  "features": [],
+  "remote": {
+    "on": true,
+    "state": "on",
+    "steps": [
+      {
+        "id": "installed",
+        "state": "done",
+        "words": "Tailscale is on this PC"
+      },
+      {
+        "id": "signed-in",
+        "state": "done",
+        "words": "You are signed in"
+      },
+      {
+        "id": "https",
+        "state": "done",
+        "words": "HTTPS certificates are on"
+      },
+      {
+        "id": "phone",
+        "state": "done",
+        "words": "A phone is signed in with the same account"
+      }
+    ],
+    "url": "https://workbench.example.ts.net/",
+    "login": "sam@example.com",
+    "machine": "workbench",
+    "error": null,
+    "devices": [
+      {
+        "name": "pocket-phone",
+        "os": "iOS"
+      }
+    ],
+    "awake": {
+      "wanted": true,
+      "held": true,
+      "error": null
+    }
+  }
+}

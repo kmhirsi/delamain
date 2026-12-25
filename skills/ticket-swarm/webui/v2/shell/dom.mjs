@@ -21,6 +21,9 @@ export const menuOf = ({ kind, title, name = null }, label, ...rows) =>
 export const rowOf = (props, mark, words, end, ...more) =>
   h('li', props, mark, h('span', { class: 'cut' }, words), h('small', {}, end), ...more);
 
+export const titledList = (props, items) =>
+  h('ul', props, ...items.map(([attrs, title, words]) => h('li', attrs, h('b', {}, title), h('p', {}, words))));
+
 export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 

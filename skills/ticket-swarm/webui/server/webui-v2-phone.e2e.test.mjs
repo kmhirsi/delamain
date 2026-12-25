@@ -702,3 +702,464 @@ void test('two fingers zoom the UX seated in a plan', OPTIONS, async (t) => {
   assert.equal(await page.locator('#view .ct-list [aria-pressed="true"]').count(), 0);
   assert.deepEqual(errors, []);
 });
+
+const TUNNEL = 'https://studio-pc.example.ts.net';
+const OWNER = 'samantha.long-made-up-name@example-organisation.com';
+const LONG_URL = 'https://studio-workstation-upstairs.tail-made-up-name.ts.net:8443/';
+
+const remoteState = (over = {}) => ({
+  on: true,
+  state: 'on',
+  steps: [],
+  url: LONG_URL,
+  login: OWNER,
+  machine: 'studio-workstation-upstairs.tail-made-up-name.ts.net',
+  error: null,
+  devices: [{ name: 'iphone', os: 'iOS' }],
+  awake: { wanted: true, held: true, error: null },
+  ...over,
+});
+
+const REMOTE_PAGES = {
+  on: { state: remoteState(), shows: LONG_URL },
+  off: { state: remoteState({ on: false, state: 'off', url: null, devices: [] }), shows: OWNER },
+  setup: {
+    state: remoteState({
+      state: 'setup',
+      url: null,
+      devices: [],
+      steps: [
+        { id: 'installed', state: 'done', words: 'Tailscale is installed on this PC' },
+        { id: 'https', state: 'failed', words: 'Turn on HTTPS certificates', link: 'https://tailscale.com/kb' },
+      ],
+    }),
+    shows: 'Turn on HTTPS certificates',
+  },
+  phone: { state: remoteState(), shows: 'You are here, on', tunnel: true },
+};
+
+const json = (body) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+
+const inTurn = (items, job) => items.reduce((done, item) => done.then(() => job(item)), Promise.resolve());
+
+async function firstEvent(url) {
+  const reader = (await fetch(new URL('/events', url))).body.getReader();
+  const decoder = new TextDecoder();
+  const more = async (text) => {
+    if (/(?:^|\n)data:[^\n]*\n\n/u.test(text)) return text;
+    const { value, done } = await reader.read();
+    return done ? text : more(text + decoder.decode(value, { stream: true }));
+  };
+  const text = await more('');
+  await reader.cancel();
+  return text.slice(0, text.lastIndexOf('\n\n') + 2);
+}
+
+async function sizeFits(page, [width, height], colorScheme) {
+  await page.setViewportSize({ width, height });
+  await settle(page);
+  const past = await overflow(page);
+  for (const [part, px] of Object.entries(past)) {
+    assert.ok(px <= 0, `${part} scrolls ${px}px sideways at ${width}, ${colorScheme}`);
+  }
+}
+
+async function openRemote(t, { state, tunnel = false, viewport = PHONE, colorScheme = 'dark', hold = null }) {
+  const root = tempDir(t, 'webui-remote-view-');
+  cpSync(FIXTURE, root, { recursive: true });
+  const file = path.join(root, 'webui-data.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), remote: state }));
+  const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-remote-view-home-') });
+  t.after(() => server.close());
+  await server.loaded();
+  chrome ??= launchBrowser();
+  const browser = await chrome;
+  const context = await browser.newContext({ viewport, colorScheme });
+  t.after(() => context.close());
+  const calls = { reads: 0, posts: [] };
+  let current = state;
+  const remote = async (route) => {
+    if (route.request().method() === 'GET') {
+      calls.reads += 1;
+      await route.fulfill(json(current));
+      return;
+    }
+    const body = route.request().postDataJSON();
+    calls.posts.push(body);
+    await hold;
+    current = { ...current, on: body.on, state: body.on ? 'on' : 'off', url: body.on ? current.url : null };
+    await route.fulfill(json(current));
+  };
+  if (tunnel) {
+    await context.route(`${TUNNEL}/**`, async (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      if (pathname === '/remote') {
+        await remote(route);
+      } else if (pathname === '/events') {
+        await route.fulfill({ status: 200, contentType: 'text/event-stream', body: await firstEvent(server.url) });
+      } else if (/events|stream/u.test(pathname)) {
+        await route.abort();
+      } else {
+        const headers = { ...route.request().headers() };
+        delete headers.origin;
+        delete headers.referer;
+        delete headers.host;
+        const url = new URL(`${pathname}${search}`, server.url).href;
+        await route.fulfill({ response: await route.fetch({ url, headers }) });
+      }
+    });
+  } else {
+    await context.route((url) => url.pathname === '/remote', remote);
+  }
+  const page = await context.newPage();
+  page.setDefaultTimeout(8e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(tunnel ? `${TUNNEL}/#remote` : new URL('#remote', server.url).href);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  return { page, errors, calls };
+}
+
+const remoteControlSwitch = (page) => page.locator('#view').getByRole('switch', { name: /Remote control/iu });
+
+for (const [name, { state, shows, tunnel }] of Object.entries(REMOTE_PAGES)) {
+  void test(`Remote control ${name} has no sideways scroll at four widths in both themes`, OPTIONS, async (t) => {
+    await inTurn(['dark', 'light'], async (colorScheme) => {
+      const { page, errors } = await openRemote(t, { state, tunnel, colorScheme });
+      await page.locator('#view').getByText(shows).first().waitFor();
+      const sizes = [
+        [360, 800],
+        [390, 800],
+        [844, 390],
+        [1440, 900],
+      ];
+      await inTurn(sizes, (size) => sizeFits(page, size, colorScheme));
+      assert.deepEqual(errors, []);
+    });
+  });
+}
+
+const STEP_WORDS = [
+  'Tailscale is installed on this PC',
+  'Sign in to Tailscale',
+  'Turn on HTTPS certificates',
+  'Share Delamain with your devices',
+];
+const FOUR_STEPS = remoteState({
+  state: 'setup',
+  url: null,
+  devices: [],
+  steps: [
+    { id: 'installed', state: 'done', words: STEP_WORDS[0] },
+    { id: 'signed-in', state: 'failed', words: STEP_WORDS[1], link: 'https://tailscale.com/kb' },
+    { id: 'https', state: 'failed', words: STEP_WORDS[2], link: 'https://tailscale.com/kb' },
+    { id: 'serve', state: 'failed', words: STEP_WORDS[3] },
+  ],
+});
+
+void test('the Remote control setup steps share one left edge, the current step too', OPTIONS, async (t) => {
+  const { page, errors } = await openRemote(t, { state: FOUR_STEPS });
+  const titles = STEP_WORDS.map((name) => page.locator('#view').getByRole('heading', { name, exact: true }));
+  await titles[0].waitFor();
+  await inTurn([390, 1440], async (width) => {
+    await page.setViewportSize({ width, height: 900 });
+    await settle(page);
+    const lefts = await Promise.all(titles.map(async (title) => Math.round((await title.boundingBox()).x)));
+    assert.deepEqual(
+      lefts,
+      Array(STEP_WORDS.length).fill(lefts[0]),
+      `the steps start at ${lefts.join(', ')} at ${width}`,
+    );
+  });
+  assert.deepEqual(errors, []);
+});
+
+const ART_CENTRES = { narrow: [0.236, 0.623, 0.887], wide: [0.18, 0.593, 0.914] };
+const NARROW_UP_TO = 59 * 16;
+
+const CAPTIONED = {
+  'on with a device': {
+    state: remoteState(),
+    art: 'Your phone is connected: light runs through the tunnel',
+    captions: [
+      [remoteState().machine, 'This PC'],
+      ['Tailscale', 'Encrypted from this PC to your phone'],
+      ['iphone', 'Connected'],
+    ],
+  },
+  off: {
+    state: REMOTE_PAGES.off.state,
+    art: 'Remote control is off',
+    captions: [
+      [remoteState().machine, 'This PC'],
+      ['Tailscale', 'The private tunnel'],
+      ['Your phone', 'Not connected'],
+    ],
+  },
+};
+
+const inkOf = (locator) =>
+  locator.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const { left, right } = range.getBoundingClientRect();
+    return { left, right };
+  });
+
+async function captionsSitUnder(page, { art, captions }, width, colorScheme) {
+  const at = `at ${width}, ${colorScheme}`;
+  const view = page.locator('#view');
+  const box = await view.getByRole('img', { name: art, exact: true }).boundingBox();
+  const centres = width <= NARROW_UP_TO ? ART_CENTRES.narrow : ART_CENTRES.wide;
+  const inks = await Promise.all(
+    captions.map((words) => Promise.all(words.map((text) => inkOf(view.getByText(text, { exact: true }).first())))),
+  );
+  const astray = captions.flatMap((words, column) =>
+    words.flatMap((text, line) => {
+      const { left, right } = inks[column][line];
+      const miss = Math.round((left + right) / 2 - (box.x + box.width * centres[column]));
+      return Math.abs(miss) > Math.max(6, box.width * 0.02) ? [`"${text}" ${miss}px`] : [];
+    }),
+  );
+  assert.deepEqual(astray, [], `off centre ${at}: ${astray.join(', ')}`);
+  for (const column of [0, 1]) {
+    const end = Math.max(...inks[column].map(({ right }) => right));
+    const start = Math.min(...inks[column + 1].map(({ left }) => left));
+    assert.ok(end <= start, `captions ${column + 1} and ${column + 2} overlap by ${Math.round(end - start)}px ${at}`);
+  }
+}
+
+for (const [name, captioned] of Object.entries(CAPTIONED)) {
+  void test(`Remote control ${name}: each caption is centred under its part of the artwork`, OPTIONS, async (t) => {
+    const { page, errors } = await openRemote(t, { state: captioned.state });
+    await page.locator('#view').getByRole('img', { name: captioned.art, exact: true }).waitFor();
+    const sizes = [
+      [360, 800],
+      [390, 800],
+      [844, 390],
+      [1440, 900],
+    ];
+    await inTurn(['dark', 'light'], async (colorScheme) => {
+      await page.emulateMedia({ colorScheme });
+      await inTurn(sizes, async (size) => {
+        await sizeFits(page, size, colorScheme);
+        await captionsSitUnder(page, captioned, size[0], colorScheme);
+      });
+    });
+    assert.deepEqual(errors, []);
+  });
+}
+
+const DESK = { width: 1440, height: 900 };
+const SAFE_WHEN_ON = ['Only your login', 'Not on the public internet', 'Encrypted all the way', 'Closed to your Wi-Fi'];
+const SAFE_IN_SETUP = ['Once it is on, only you', 'Never the public internet', 'You do each step'];
+
+const itemOf = (page, title) =>
+  page
+    .locator('#view')
+    .getByRole('listitem')
+    .filter({ has: page.getByText(title, { exact: true }) });
+
+async function marksOf(page, title) {
+  const ink = await inkOf(page.locator('#view').getByText(title, { exact: true }));
+  return itemOf(page, title).evaluate(
+    (item, left) =>
+      [...item.querySelectorAll('svg')]
+        .filter((svg) => {
+          const box = svg.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && box.right <= left && getComputedStyle(svg).visibility === 'visible';
+        })
+        .map((svg) => `${svg.innerHTML} ${getComputedStyle(svg).color}`),
+    ink.left,
+  );
+}
+
+const marksOfAll = (page, titles) => Promise.all(titles.map((title) => marksOf(page, title)));
+
+const showsWhole = (locator) =>
+  locator.evaluate((el) => {
+    const { left, top, bottom, width } = el.getBoundingClientRect();
+    return [top + 2, bottom - 2].every((y) => {
+      const hit = document.elementFromPoint(left + width / 2, y);
+      return Boolean(hit) && (el.contains(hit) || hit.contains(el));
+    });
+  });
+
+void test('each setup step and each safety line of Remote control has its mark', OPTIONS, async (t) => {
+  const setup = await openRemote(t, { state: FOUR_STEPS, viewport: DESK });
+  await itemOf(setup.page, STEP_WORDS[0]).waitFor();
+  const steps = await marksOfAll(setup.page, STEP_WORDS);
+  assert.deepEqual(
+    steps.map((marks) => marks.length),
+    [1, 1, 1, 1],
+    'one mark before each step',
+  );
+  assert.equal(new Set(steps.slice(0, 3).flat()).size, 3, 'done, current and open look different');
+  assert.deepEqual(steps[3], steps[2], 'the open steps look the same');
+  const before = await marksOfAll(setup.page, SAFE_IN_SETUP);
+  assert.deepEqual(
+    before.map((marks) => marks.length),
+    [1, 1, 1],
+    'one mark before each line on who can get in',
+  );
+
+  const on = await openRemote(t, { state: remoteState(), viewport: DESK });
+  await itemOf(on.page, SAFE_WHEN_ON[0]).waitFor();
+  const checks = await marksOfAll(on.page, SAFE_WHEN_ON);
+  assert.deepEqual(
+    checks.map((marks) => marks.length),
+    [1, 1, 1, 1],
+    'one check before each safety line',
+  );
+  assert.equal(new Set(checks.flat()).size, 1, 'each safety line has the same check');
+});
+
+void test('at 1440 px the first screen of Remote control shows the address, Copy and the facts', OPTIONS, async (t) => {
+  await inTurn(['dark', 'light'], async (colorScheme) => {
+    const on = await openRemote(t, { state: remoteState(), viewport: DESK, colorScheme });
+    const view = on.page.locator('#view');
+    const address = view.getByText(LONG_URL, { exact: true });
+    await address.waitFor();
+    await settle(on.page);
+    assert.ok(await showsWhole(address), `the address is below the first screen, ${colorScheme}`);
+    const copy = view.getByRole('button', { name: 'Copy the address' });
+    assert.ok(await showsWhole(copy), `Copy is below the first screen, ${colorScheme}`);
+    const title = await view.getByRole('heading', { name: 'Your phone is connected' }).boundingBox();
+    const control = await remoteControlSwitch(on.page).boundingBox();
+    const middle = control.y + control.height / 2;
+    assert.ok(control.x >= title.x + title.width, 'the switch is at the right of the title');
+    assert.ok(middle > title.y - 8 && middle < title.y + title.height + 32, 'the title and the switch share a row');
+
+    const off = await openRemote(t, { state: REMOTE_PAGES.off.state, viewport: DESK, colorScheme });
+    const facts = ['Who can enter', 'What they can use', 'Public internet', 'After a restart'];
+    await itemOf(off.page, facts[0]).waitFor();
+    await settle(off.page);
+    const shown = await Promise.all(facts.map((fact) => showsWhole(itemOf(off.page, fact))));
+    assert.deepEqual(shown, [true, true, true, true], `a fact is cut on the first screen, ${colorScheme}`);
+  });
+});
+
+void test('at 1440 px the setup checklist has the wide column, with each button at the right', OPTIONS, async (t) => {
+  const { page } = await openRemote(t, { state: FOUR_STEPS, viewport: DESK });
+  await itemOf(page, STEP_WORDS[0]).waitFor();
+  await settle(page);
+  const step = await itemOf(page, STEP_WORDS[0]).boundingBox();
+  const safe = await itemOf(page, SAFE_IN_SETUP[0]).boundingBox();
+  assert.ok(step.width >= safe.width * 1.6, `a step is ${step.width}px wide, a safety line ${safe.width}px`);
+  await inTurn([STEP_WORDS[1], STEP_WORDS[2]], async (title) => {
+    const item = await itemOf(page, title).boundingBox();
+    const ink = await inkOf(page.locator('#view').getByText(title, { exact: true }));
+    const button = await itemOf(page, title).getByRole('link').boundingBox();
+    const gap = item.x + item.width - button.x - button.width;
+    assert.ok(button.x >= ink.right, `the button of "${title}" is not beside its words`);
+    assert.ok(gap <= 32, `the button of "${title}" is ${Math.round(gap)}px from the right edge`);
+  });
+});
+
+const switchRow = (locator) =>
+  locator.evaluate((input) => {
+    const label = input.closest('label');
+    const box = input.getBoundingClientRect();
+    const walk = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    const words = [];
+    while (walk.nextNode()) {
+      const range = document.createRange();
+      range.selectNodeContents(walk.currentNode);
+      const { left, right, top, bottom } = range.getBoundingClientRect();
+      if (right > left) {
+        words.push({
+          text: walk.currentNode.data,
+          gap: box.left - right,
+          beside: top < box.bottom && bottom > box.top,
+        });
+      }
+    }
+    return words;
+  });
+
+for (const [name, state] of Object.entries({ on: remoteState(), setup: FOUR_STEPS })) {
+  void test(`Remote control ${name}: each switch stays beside its word at four widths`, OPTIONS, async (t) => {
+    const { page, errors } = await openRemote(t, { state });
+    const switches = [remoteControlSwitch(page), page.locator('#view').getByRole('switch', { name: /awake/iu })];
+    await switches[0].waitFor();
+    const sizes = [
+      [360, 800],
+      [390, 800],
+      [844, 390],
+      [1440, 900],
+    ];
+    await inTurn(sizes, async (size) => {
+      await sizeFits(page, size, 'dark');
+      for (const words of await Promise.all(switches.map(switchRow))) {
+        const text = words.map((word) => word.text).join(' / ');
+        assert.ok(words.length > 0, `a switch has no word at ${size[0]}`);
+        assert.ok(
+          words.every(({ beside }) => beside),
+          `the switch of "${text}" is on another line at ${size[0]}`,
+        );
+        const gap = Math.min(...words.map((word) => word.gap));
+        assert.ok(gap >= 0 && gap <= 20, `"${text}" is ${Math.round(gap)}px from its switch at ${size[0]}`);
+      }
+    });
+    assert.deepEqual(errors, []);
+  });
+}
+
+void test('Off on the phone asks first, Cancel sends nothing, and after the turn-off it stops', OPTIONS, async (t) => {
+  const { page, errors, calls } = await openRemote(t, { state: remoteState(), tunnel: true });
+  const dialog = page.getByRole('alertdialog', { name: 'Turn off Remote control?' });
+  await remoteControlSwitch(page).click();
+  await dialog.waitFor();
+  const words = await dialog.innerText();
+  assert.ok(words.includes('This phone loses Delamain. You can turn it on again only at your PC.'), words);
+  await dialog.getByRole('button', { name: 'Keep it on' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(calls.posts, []);
+
+  await remoteControlSwitch(page).click();
+  await dialog.getByRole('button', { name: 'Turn it off' }).click();
+  await page.locator('#view').getByText('Remote control is off').first().waitFor();
+  assert.deepEqual(calls.posts, [{ on: false, confirm: true }]);
+  const { reads } = calls;
+  await sleep(7000);
+  assert.equal(calls.reads, reads, 'the page stops trying to connect');
+  assert.deepEqual(errors, []);
+});
+
+void test('the switch works by keyboard, shows the press, and Off at the PC asks nothing', OPTIONS, async (t) => {
+  let release;
+  const hold = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { page, errors, calls } = await openRemote(t, {
+    state: remoteState(),
+    viewport: { width: 1440, height: 900 },
+    hold,
+  });
+  const button = remoteControlSwitch(page);
+  await button.focus();
+  await page.keyboard.press('Space');
+  await page.locator('#view [role="switch"][aria-busy="true"]').waitFor();
+  assert.equal(calls.posts.length, 1);
+  assert.equal(calls.posts[0].on, false);
+  assert.equal(await page.getByRole('alertdialog', { name: 'Turn off Remote control?' }).count(), 0);
+  release();
+  await page.locator('#view [role="switch"][aria-checked="false"]').first().waitFor();
+  await page.locator('#view [role="switch"][aria-busy="true"]').waitFor({ state: 'detached' });
+  assert.deepEqual(errors, []);
+});
+
+void test('the Remote control view stops reading GET /remote when it closes', OPTIONS, async (t) => {
+  const { page, calls } = await openRemote(t, { state: remoteState() });
+  await page.locator('#view').getByText(LONG_URL).first().waitFor();
+  const first = calls.reads;
+  await sleep(7000);
+  assert.ok(calls.reads >= first + 2, `${calls.reads - first} reads in 7 s`);
+  await page.evaluate(() => {
+    location.hash = '#home';
+  });
+  await sleep(500);
+  const closed = calls.reads;
+  await sleep(7000);
+  assert.equal(calls.reads, closed);
+});

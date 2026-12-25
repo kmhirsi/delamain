@@ -24,6 +24,7 @@ import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
+import { GONE } from './remote-panel.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -34,7 +35,7 @@ const state = {
   focus: null,
   refreshing: false,
 };
-const stream = { source: null, key: undefined, text: null };
+const stream = { source: null, key: undefined, text: null, gone: false };
 let drawn = null;
 const viewModule = (name) => import(`../views/${name}/${name}.mjs`);
 
@@ -354,6 +355,10 @@ function listenCommands() {
 
 function listen() {
   addEventListener('hashchange', changeRoute);
+  document.addEventListener(GONE, () => {
+    stream.gone = true;
+    stream.source?.close();
+  });
   listenCommands();
   byId('panel-close').addEventListener('click', togglePanel);
   byId('refresh').addEventListener('click', () => void refresh());
@@ -384,6 +389,9 @@ function follow() {
 }
 
 function connect(key) {
+  if (stream.gone) {
+    return;
+  }
   stream.source?.close();
   const source = new EventSource(key ? `/events?${new URLSearchParams({ key })}` : '/events');
   stream.source = source;

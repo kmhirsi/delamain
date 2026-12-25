@@ -26,6 +26,7 @@ const VIEWS = [
   'design',
   'ui',
   'guide',
+  'remote',
 ];
 const TYPES = {
   '.mjs': /^text\/javascript/u,

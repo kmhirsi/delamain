@@ -13,6 +13,7 @@ export const VIEW_NAMES = {
   insights: 'Insights',
   health: 'Health',
   guide: 'Guide',
+  remote: 'Remote control',
 };
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -250,6 +251,7 @@ const STARTERS = {
   insights: ['What stands out here?', 'Where does the money go?', 'What got slower?'],
   health: ['What should I fix first?', 'Why does this check fail?', 'How do I fix this?'],
   guide: ['Where do I start?', 'What does a swarm do?', 'How do I plan a feature?'],
+  remote: ['Is it safe?', 'How do I set up Tailscale?', 'Why keep the PC awake?'],
 };
 
 export const startersOf = (view) =>
