@@ -1,6 +1,8 @@
 import { draw, parentProvider } from './chat-draw.mjs';
 import { stillSending, userCount } from './chat-pending.mjs';
+import { isRemotePage, terminalWords } from '../../shell/device.mjs';
 import { h } from '../../shell/dom.mjs';
+import { toast } from '../../shell/toast.mjs';
 import { noteLine, sendButton, sendOnEnter, talkComposer, talkHead, talkInput, talkLog } from '../../shell/talk.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
 
@@ -197,6 +199,13 @@ function autoMergeBox(post) {
   };
 }
 
+async function openTerminal(post, chat) {
+  await post('/action', { action: 'terminal', chat });
+  if (isRemotePage(globalThis.location)) {
+    toast('Opened in the terminal on your PC');
+  }
+}
+
 function elements(chat, post) {
   const pick = h('select', { 'aria-label': 'Chat to follow' });
   pick.addEventListener('change', () => pickChat(chat, pick.value));
@@ -205,11 +214,7 @@ function elements(chat, post) {
     pick,
     tag: h('span', {}),
     state: h('span', { class: 'chip', hidden: true }),
-    terminal: button(
-      'Open in terminal',
-      () => void post('/action', { action: 'terminal', chat: memory(chat.parent).pick }),
-      { hidden: true },
-    ),
+    terminal: button(terminalWords(), () => void openTerminal(post, memory(chat.parent).pick), { hidden: true }),
     stop: button('Stop', () => confirmStop(chat, post), {
       title: 'End the orchestrator process; its runner keeps running',
       hidden: true,
