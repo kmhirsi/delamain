@@ -57,25 +57,35 @@ export const assetRow = (shown, name, text, ...actions) =>
     ...actions,
   );
 
-export function sectionRail(view, label, groups, current) {
+export function sectionRail(view, label, groups, current, hrefOf = (id) => `#${view}/${id}`) {
   return h(
     'nav',
     { class: 'ui-rail', 'aria-label': label },
     ...groups.flatMap(([group, links]) =>
       [h('h2', { class: 'ui-label' }, group)].concat(
         links.map(([id, name]) =>
-          h('a', { href: `#${view}/${id}`, 'aria-current': id === current ? 'true' : null }, name),
+          h('a', { href: hrefOf(id), 'data-part': id, 'aria-current': id === current ? 'true' : null }, name),
         ),
       ),
     ),
   );
 }
 
+function slideTo(rail, link) {
+  if (rail.dataset.at !== link.dataset.part && rail.scrollWidth > rail.clientWidth) {
+    rail.dataset.at = link.dataset.part;
+    const [box, at] = [rail, link].map((el) => el.getBoundingClientRect());
+    rail.scrollLeft += at.left + at.width / 2 - box.left - box.width / 2;
+  }
+}
+
 export function revealSection(root, view, groups, arg) {
   const ids = groups.flatMap(([, links]) => links.map(([id]) => id));
   const current = ids.includes(arg) ? arg : ids[0];
-  for (const link of root.querySelectorAll('.ui-rail a')) {
-    if (link.hash === `#${view}/${current}`) {
+  const rail = root.querySelector('.ui-rail');
+  for (const link of rail.querySelectorAll('a')) {
+    if (link.dataset.part === current) {
+      slideTo(rail, link);
       link.setAttribute('aria-current', 'true');
     } else {
       link.removeAttribute('aria-current');

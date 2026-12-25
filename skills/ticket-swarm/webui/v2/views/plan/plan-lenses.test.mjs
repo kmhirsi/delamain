@@ -5,12 +5,11 @@ import {
   blockers,
   checkComponents,
   componentMockup,
-  extrasCard,
+  componentTiles,
   lensesIn,
   lensView,
   mockupsLeft,
   openDecisions,
-  screenPlaces,
   unsignedLenses,
 } from './plan-lenses.mjs';
 
@@ -19,6 +18,7 @@ class El {
     this.tag = tag;
     this.attrs = new Map();
     this.children = [];
+    this.style = {};
   }
   setAttribute(name, value) {
     this.attrs.set(name, String(value));
@@ -129,30 +129,6 @@ test('blockers: a dep or an asset that does not check holds the Code lens', () =
   assert.deepEqual(blockers(session, 'story'), []);
 });
 
-test('extrasCard: the deps and the assets with their change, and why one fails; nothing with none', (t) => {
-  fakePage(t);
-  assert.equal(extrasCard({ deps: [], assets: [] }), null);
-  assert.equal(extrasCard(null), null);
-  const card = extrasCard({
-    deps: [
-      { change: 'add', name: 'left-pad', source: 'npm', dev: true, note: 'pads', ok: true },
-      { change: 'add', name: 'playwright', ok: false, why: 'The repo depends on playwright already.' },
-    ],
-    assets: [{ change: 'new', path: 'src/lens.svg', kind: 'icon', usedBy: ['Lens tab'], ok: true }],
-  });
-  const text = card.textContent;
-  assert.match(text, /Dependencies · 2/u);
-  assert.match(text, /left-pad dev · npm · pads/u);
-  assert.match(text, /depends on playwright already/u);
-  assert.match(text, /Assets · 1/u);
-  assert.match(text, /src\/lens\.svg icon · used by Lens tab/u);
-  const rows = all(card).filter((el) => el.tag === 'li');
-  assert.deepEqual(
-    rows.map((li) => li.attrs.get('data-ok')),
-    ['true', 'false', 'true'],
-  );
-});
-
 test('blockers: a screen with no place holds the UI lens', () => {
   const session = {
     screens: [{ id: 'a', title: 'A' }],
@@ -168,40 +144,6 @@ test('blockers: a screen with no place holds the UI lens', () => {
     },
   };
   assert.deepEqual(blockers(session, 'ui'), ['a: Name the place this screen shows.']);
-});
-
-test('screenPlaces: each screen with the place it shows, a new place marked, and why one fails', (t) => {
-  fakePage(t);
-  assert.equal(screenPlaces({ screens: [] }), null);
-  const el = screenPlaces({
-    screens: [
-      { id: 'a', title: 'Composer' },
-      { id: 'b', title: 'Popup' },
-      { id: 'c', title: 'Lost' },
-      { id: 'd', title: 'Unplaced' },
-    ],
-    impact: {
-      screens: [
-        { id: 'a', place: 'plan', name: 'Plan view', ok: true },
-        { id: 'b', place: 'popup', name: 'popup', fresh: true, ok: true },
-        { id: 'c', place: 'nowhere', ok: false, why: 'No place nowhere on the map, nor a new one here.' },
-      ],
-    },
-  });
-  const rows = el.children;
-  assert.deepEqual(
-    rows.map((li) => [li.attrs.get('data-screen'), li.attrs.get('data-ok')]),
-    [
-      ['a', 'true'],
-      ['b', 'true'],
-      ['c', 'false'],
-      ['d', 'false'],
-    ],
-  );
-  assert.match(rows[0].textContent, /Composer at Plan view/u);
-  assert.match(rows[1].textContent, /Popup at popupnew place/u);
-  assert.match(rows[2].textContent, /No place nowhere/u);
-  assert.match(rows[3].textContent, /Unplaced at no place yet/u);
 });
 
 const PART = {
@@ -233,16 +175,34 @@ test('componentMockup: where the mockup of a new or extended component stands; n
   assert.equal(componentMockup(PART, 'Buttons'), null);
 });
 
-test('a plan with a component mockup and no screen: UI lens, held by the mockup, no place asked of it', (t) => {
+test('a plan with a component mockup and no screen: UI lens held by the mockup, the component tile shows where the mockup stands', (t) => {
   fakePage(t);
   assert.deepEqual(lensesIn(PART), ['story', 'code', 'ui']);
   assert.deepEqual(mockupsLeft(PART), ['Lens tab component']);
   assert.deepEqual(blockers(PART, 'ui'), ['Approve the mockup of Lens tab component.']);
-  assert.equal(screenPlaces(PART), null);
-  const lens = lensView(PART, {}, 'ui');
-  const marks = all(lens).filter((el) => el.attrs.get('class') === 'lens-comp-mockup');
+  const tiles = componentTiles(PART.impact.components, PART);
+  const marks = tiles.flatMap(all).filter((el) => el.attrs.get('class') === 'lens-comp-mockup');
   assert.deepEqual(
     marks.map((el) => [el.attrs.get('data-screen'), el.attrs.get('data-state'), el.textContent]),
     [['component-lens-tab', 'to approve', 'mockup to approve, v2']],
   );
+});
+
+test('lensView: the planner estimating while the impact runs, and a button to ask for it when there is none', (t) => {
+  fakePage(t);
+  Object.assign(globalThis.document, {
+    documentElement: new El('html'),
+    visibilityState: 'hidden',
+    addEventListener() {},
+  });
+  globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
+  globalThis.MutationObserver = class {
+    observe() {}
+  };
+  const running = lensView({ impactRunning: true }, {}, 'code');
+  assert.match(running.textContent, /The planner is estimating the impact/u);
+  assert.equal(running.attrs.get('role'), 'status');
+  const idle = lensView({}, {}, 'ui');
+  assert.match(idle.textContent, /No impact yet/u);
+  assert.ok(all(idle).some((el) => el.attrs.get('data-item') === 'estimate-impact'));
 });

@@ -79,8 +79,8 @@ test('a signed lens whose content moves on shows as changed since signed, with w
     signed.revisions.map((r) => [r.n, r.what, r.parts]),
     [
       [1, 'The idea', ['interview']],
-      [2, 'Signed Story', ['story']],
-      [3, 'Signed Code', ['code']],
+      [2, 'Signed UX', ['story']],
+      [3, 'Signed Architecture', ['code']],
     ],
   );
   assert.deepEqual(unsigned(signed), []);
@@ -127,7 +127,7 @@ test('a signed lens whose content moves on shows as changed since signed, with w
   const back = restore({ home, id: 'pins', rev: 3, part: 'code' });
   assert.deepEqual(unsigned(back), []);
   assert.deepEqual(back.revisions.map((r) => [r.n, r.by, r.what, r.parts, r.costUsd, r.restored]).slice(-1), [
-    [5, 'you', 'Only Code back to r3', ['code'], 0, 3],
+    [5, 'you', 'Only Architecture back to r3', ['code'], 0, 3],
   ]);
   assert.equal(back.impact.files[0].delta, '+70');
   assert.equal(back.revisions.length, 5, 'nothing is deleted');
@@ -151,7 +151,7 @@ test('a lens with a failed item cannot be signed; taking a sign-off back is a re
   assert.equal(back.signoff.story, undefined);
   assert.deepEqual(
     back.revisions.map((r) => r.what),
-    ['Signed Story', 'Took back the sign-off of Story'],
+    ['Signed UX', 'Took back the sign-off of UX'],
   );
   assert.equal(signOff({ home, id: 'pins', lens: 'story', on: false }).revisions.length, 2, 'nothing to take back');
 });

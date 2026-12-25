@@ -290,3 +290,36 @@ test('demoPrompt says a spec or children list that could not be read, not that t
   assert.ok(!text.includes('(no spec)'));
   assert.ok(!text.includes('(no children)'));
 });
+
+test('demoPrompt names the contract when there is one and is unchanged without', () => {
+  const given = { parent: PARENT, milestone: 'pr', spec: 's', children: [], base: BASE, head: HEAD, dir: 'd' };
+  const plain = demoPrompt(given);
+  assert.equal(demoPrompt({ ...given, contract: null }), plain);
+  assert.ok(!plain.includes('contract'));
+  const contract = {
+    folder: 'docs/mockups/p267',
+    story: 'A story',
+    items: [{ key: 'place:inbox', note: 'The inbox' }],
+  };
+  const text = demoPrompt({ ...given, contract });
+  assert.ok(text.startsWith(plain.trimEnd()));
+  assert.ok(text.includes('`place:inbox`: The inbox'));
+});
+
+test('runDemo reads the contract from the head clone into the agent prompt', async (t) => {
+  const root = tempRoot(t);
+  const { deps, calls } = fakeDeps(() => agentProof('pr'));
+  const clone = deps.clone;
+  deps.clone = (...args) => {
+    clone(...args);
+    const into = flat(args).find((x) => /[\\/]head$/u.test(x));
+    if (into) {
+      const folder = path.join(into, 'docs', 'mockups', `p${PARENT}`);
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(path.join(folder, 'impact.json'), JSON.stringify({ places: [{ id: 'inbox', note: 'The inbox' }] }));
+    }
+    return true;
+  };
+  await runDemo({ cfg: cfgOf(root), parent: PARENT, milestone: 'pr' }, deps);
+  assert.ok(calls.agent[0][0].prompt.includes('`place:inbox`: The inbox'));
+});

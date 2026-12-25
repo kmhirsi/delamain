@@ -1,6 +1,4 @@
-import { h, icon } from '../../shell/dom.mjs';
-import { dark, emptyLens, listEl, loadingLens, pickRow, swipe } from './lens-parts.mjs';
-import { contractFor } from './contract.mjs';
+import { dark, emptyLens } from './lens-parts.mjs';
 
 const SMALL = { width: 160, height: 100 };
 const APART = 24;
@@ -68,6 +66,7 @@ function agreedRows(screens) {
       after: built,
       words: ['Agreed', 'Built'],
       say: built ? state : 'Not built yet',
+      tone: failed > 0 ? 'red' : null,
     };
   });
 }
@@ -87,7 +86,7 @@ export function uiRows({ screens, shots }, again) {
   return [...agreedRows(screens), ...walked.filter((row) => row.moved), ...walked.filter((row) => !row.moved)];
 }
 
-function nothing({ feature, phase }) {
+export function uiEmpty({ feature, phase }) {
   const { state } = feature.landing?.shots ?? {};
   if (state === 'run') {
     return emptyLens('image', 'The screens are walked now', 'Each changed screen shows here, before and after.');
@@ -98,40 +97,4 @@ function nothing({ feature, phase }) {
   return phase
     ? emptyLens('image', 'No screen changed', 'The stories that this feature touches look as they did.')
     : emptyLens('image', 'No new screen was agreed', 'The changed screens show here once the tickets have landed.');
-}
-
-const fileOf = (url) => (url ? { url } : null);
-
-export function uiLens(context, { query, link, redraw }) {
-  const { contract, error, loading, version } = contractFor(context, redraw);
-  if (loading) {
-    return { seen: 'loading', draw: () => [loadingLens()] };
-  }
-  if (!contract) {
-    return { seen: error, draw: () => [emptyLens('live', 'The screens could not be read', error)] };
-  }
-  const rows = uiRows(contract, redraw);
-  if (rows.length === 0) {
-    return { seen: [version, context.phase, context.feature.landing?.shots], draw: () => [nothing(context)] };
-  }
-  const row = rows.find(({ id }) => id === query.shot) ?? rows[0];
-  const draw = () => {
-    const picks = rows.map(({ id, name, target, say }) =>
-      pickRow({
-        href: link({ shot: id }),
-        on: id === row.id,
-        mark: icon(target === 'web-mobile' ? 'phone' : 'desktop'),
-        name,
-        end: say,
-      }),
-    );
-    const n = rows.filter(({ say }) => say !== 'Same').length;
-    const shown = h(
-      'div',
-      { class: 'ex-shot' },
-      h('div', { class: 'ex-pair' }, swipe(fileOf(row.before), fileOf(row.after), row.words)),
-    );
-    return [shown, listEl({ title: 'Screens', count: `${n} changed` }, picks)];
-  };
-  return { seen: [version, row.id, rows.map(({ say }) => say)], draw };
 }

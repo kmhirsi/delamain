@@ -354,7 +354,7 @@ const SCREEN = {
   exists: true,
 };
 
-function seedSession(home, root, { ticketOn = null } = {}) {
+function seedSession(home, root, { on = null } = {}) {
   let session = {
     id: ID,
     root,
@@ -382,14 +382,8 @@ function seedSession(home, root, { ticketOn = null } = {}) {
       story: { text: 'As an owner, I want a board in Plan.', stories: [] },
       places: [
         { id: 'plan', name: 'Plan', change: 'modify', note: 'A board', ok: true },
-        {
-          id: 'ticket',
-          name: 'Ticket inspector',
-          change: 'modify',
-          note: 'A link',
-          ok: true,
-          ...(ticketOn ? { on: ticketOn } : {}),
-        },
+        ...(on ? [{ id: 'map', name: 'Map', change: 'modify', note: 'A row', ok: true, on }] : []),
+        { id: 'ticket', name: 'Ticket inspector', change: 'modify', note: 'A link', ok: true, ...(on ? { on } : {}) },
       ],
       ways: [],
       files: [],
@@ -410,76 +404,124 @@ function seedSession(home, root, { ticketOn = null } = {}) {
   writeFileSync(path.join(dir, `${ID}.json`), JSON.stringify(session));
 }
 
-test('the Story lens warns that places of the plan changed since the capture, and hatches their old shots', async (t) => {
-  const { root, home, server, page, spawned, errors } = await serve(t, 'fresh-story');
-  seedSession(home, root);
+async function openStory({ root, home, server, page }, seed) {
+  seedSession(home, root, seed);
   await page.goto(`${server.url}#/plan/${ID}`);
   await page.locator('[data-item="tile:story"]').click();
-  const warn = page.locator('.pc-side > .lens-fresh');
+  await page.locator('.design[data-seated] .ct-box').waitFor();
+}
+
+const changed = (page) =>
+  page.locator('.dz-place[data-agreed]').evaluateAll((all) => all.map((one) => one.dataset.id).toSorted());
+
+test('the UX view of a plan warns that places of the plan changed since the capture, and marks their old shots', async (t) => {
+  const world = await serve(t, 'fresh-story');
+  const { page, spawned, errors } = world;
+  await openStory(world);
+  const warn = page.locator('.dz-strip[data-state="aged"]');
   await warn.waitFor();
+  assert.equal(await warn.getAttribute('data-tone'), 'amber');
   assert.equal(
-    await text(warn.locator('.lens-fresh-text > b')),
-    'The Design map is 13 commits old; 1 place this plan changes has changed since.',
+    await text(warn.locator('.dz-said')),
+    'Out of date: the UX map is 13 commits old, and 1 place this plan changes has changed since ' +
+      'Plan was captured at b044e023 on 13 Dec. The planner and the designer read that shot, so they may plan against screens that are gone.',
   );
-  assert.equal(
-    (await warn.locator('.lens-fresh-text > p').textContent()).replace(/\s+/g, ' ').trim(),
-    'Plan was captured at b044e023 on 13 Dec. The planner and the designer read those shots, so they may plan against screens that are gone.',
-  );
-  assert.equal(await page.locator('.pc-side > .lens-fresh:first-child').count(), 1, 'the warning heads the list');
-  await page.locator('.dx-place[data-id="plan"][data-stale]').waitFor();
-  assert.equal(await text(page.locator('.dx-place[data-id="plan"] .dx-old')), '◷ old shot · 13 Dec');
-  assert.equal(await page.locator('.dx-place[data-stale]').count(), 3);
-  assert.equal(await page.locator('.dx-place[data-id="ticket"]').getAttribute('data-stale'), null);
+  assert.equal(await page.locator('.dz-strip').count(), 1);
+  assert.equal(await warn.getByRole('button', { name: 'Hide until something changes' }).count(), 0);
+  await page.locator('.dz-stage[data-marked] .dz-place[data-id="plan"][data-stale]').waitFor();
+  assert.equal(await text(page.locator('.dz-place[data-id="plan"] .dz-badge')), '9 commits since capture');
+  assert.equal(await page.locator('.dz-place[data-stale]').count(), 3);
+  assert.equal(await page.locator('.dz-place[data-id="ticket"]').getAttribute('data-stale'), null);
+  await warn.getByRole('button', { name: 'Unmark them' }).click();
+  assert.equal(await page.locator('.dz-stage[data-marked]').count(), 0);
   await warn.getByRole('button', { name: 'Capture the screens' }).click();
-  await warn.getByRole('button', { name: 'Re-capturing…' }).waitFor();
+  await page.locator('.dz-strip[data-state="running"]').waitFor();
   assert.deepEqual(spawned[0].args.slice(1), ['loop']);
   assert.deepEqual(errors, []);
 });
 
-test('the Story lens draws the plan on every captured variant, and says which ones lose a change', async (t) => {
-  const { root, home, server, page, errors } = await serve(t, 'fresh-variants', { mobile: true });
-  seedSession(home, root);
-  await page.goto(`${server.url}#/plan/${ID}`);
-  await page.locator('[data-item="tile:story"]').click();
-  const bar = page.locator('[data-bar="variants"]');
-  await bar.waitFor();
-  assert.equal(await bar.locator('[aria-label="Target"] [aria-pressed="true"]').textContent(), 'Desktop app');
-  assert.match(await text(bar.locator('.pc-reach')), /Also not on Mobile web, dark \(1\)/u);
-  await page.locator('.dx-place[data-id="ticket"]').waitFor();
-  await bar.getByRole('button', { name: 'Mobile web' }).click();
-  await page
-    .locator('[data-bar="variants"] [aria-label="Target"] [aria-pressed="true"]', { hasText: 'Mobile web' })
-    .waitFor();
-  assert.match(
-    await text(page.locator('[data-bar="variants"] .pc-reach')),
-    /1 change of the plan not on Mobile web, dark/u,
-  );
-  assert.equal(await page.locator('.dx-place[data-id="ticket"]').count(), 0);
-  const gone = page.locator('.pc-list .pc-flag[title*="Desktop app, dark"]');
-  assert.match(
-    await gone.first().getAttribute('title'),
-    /not on the map on Mobile web, dark; the map has it on Desktop app, dark/u,
-  );
-  await page.locator('[data-bar="variants"]').getByRole('button', { name: 'Desktop app' }).click();
-  await page.locator('.dx-place[data-id="ticket"]').waitFor();
+test('hiding the age of the capture in the UX view alone does not hide the warning of a plan', async (t) => {
+  const world = await serve(t, 'fresh-hidden');
+  const { server, page, errors } = world;
+  await page.goto(`${server.url}#design`);
+  await page.getByRole('button', { name: 'Hide until something changes' }).click();
+  await page.locator('.dz-strip').waitFor({ state: 'detached' });
+  await openStory(world);
+  await page.locator('.dz-strip[data-state="aged"]').waitFor();
+  assert.equal(await page.locator('.dz-stage[data-marked]').count(), 1);
+  await page.evaluate(() => {
+    location.hash = '#design';
+  });
+  await page.locator('.design:not([data-seated]) .dz-place').first().waitFor();
+  assert.equal(await page.locator(':is(.dz-strip, .dz-stage[data-marked])').count(), 0);
   assert.deepEqual(errors, []);
 });
 
-test('a change that says which screens it is for is drawn and counted only on those', async (t) => {
-  const { root, home, server, page, errors } = await serve(t, 'fresh-scoped', { mobile: true });
-  seedSession(home, root, { ticketOn: ['desktop'] });
-  await page.goto(`${server.url}#/plan/${ID}`);
-  await page.locator('[data-item="tile:story"]').click();
-  const bar = page.locator('[data-bar="variants"]');
-  await bar.waitFor();
-  assert.match(await text(bar.locator('.pc-reach')), /Every change of the plan is on all 2 screens/u);
-  const row = page.locator('.pc-row[data-key="place:ticket"]');
-  assert.match(await row.innerText(), /Ticket inspector/u);
-  assert.equal(await row.getAttribute('data-off'), null);
-  await bar.getByRole('button', { name: 'Mobile web' }).click();
-  await page.locator('.pc-row[data-key="place:ticket"][data-off]').waitFor();
-  assert.equal(await page.locator('.pc-row[data-key="place:ticket"] .pc-flag').count(), 0);
-  assert.match(await text(page.locator('.pc-row[data-key="place:ticket"]')), /not on this screen/u);
+test('the UX view of a plan draws it on every captured variant, and says which ones lose a change', async (t) => {
+  const world = await serve(t, 'fresh-variants', { mobile: true });
+  const { page, errors } = world;
+  await openStory(world);
+  const reach = page.locator('.ct-box .dz-reach');
+  const target = page.getByRole('group', { name: 'Target' });
+  assert.equal(await target.locator('[aria-pressed="true"]').getAttribute('title'), 'The app on Desktop app');
+  assert.equal(await text(reach), 'Not on Mobile web (1).');
+  assert.equal(await reach.getAttribute('data-size'), 'line');
+  assert.deepEqual(await changed(page), ['plan', 'ticket']);
+  await target.getByRole('button', { name: 'The app on Mobile web' }).click();
+  await reach.filter({ hasText: '1 change not on Mobile web, dark.' }).waitFor();
+  assert.deepEqual(await changed(page), ['plan']);
+  assert.equal(await page.locator('.dz-place[data-id="ticket"]').count(), 0);
+  assert.match(
+    await text(page.locator('.ct-list [data-key="place:ticket"]')),
+    /Not on the map\. It is on Desktop app, dark/u,
+  );
+  await target.getByRole('button', { name: 'The app on Desktop app' }).click();
+  await page.locator('.dz-place[data-id="ticket"][data-agreed]').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+test('a change that says which screens it is for is marked and counted only on those', async (t) => {
+  const world = await serve(t, 'fresh-scoped', { mobile: true });
+  const { page, errors } = world;
+  await openStory(world, { on: ['desktop'] });
+  const reach = page.locator('.ct-box .dz-reach');
+  assert.equal(await text(reach), 'Every change is on all 2 screens.');
+  assert.equal(await reach.getAttribute('data-size'), null);
+  assert.deepEqual(await changed(page), ['map', 'plan', 'ticket']);
+  await page.getByRole('button', { name: 'The app on Mobile web' }).click();
+  await page.locator('.dz-place[data-id="map"]:not([data-agreed])').waitFor();
+  assert.deepEqual(await changed(page), ['plan']);
+  assert.equal(await text(reach), 'Every change is on all 2 screens.');
+  const rows = await page.locator(':is([data-key="place:map"], [data-key="place:ticket"]) small').allInnerTexts();
+  assert.deepEqual(rows, ['Only on Desktop app', 'Only on Desktop app']);
+  assert.deepEqual(errors, []);
+});
+
+test('in a plan the keys work the seated UX view: the arrows walk, 0 fits, Escape goes one step out', async (t) => {
+  const world = await serve(t, 'fresh-keys', { log: STALE_LOG.slice(-2) });
+  const { page, errors } = world;
+  await openStory(world);
+  const camera = () => page.locator('.dz-world').evaluate((el) => el.style.transform);
+  await page.locator('.kit-pick > summary').click();
+  await page.locator('.kit-find').fill(MAP.stories.find((one) => one.id === 'loop').story);
+  await page.locator('.dz-story').first().click();
+  await page.waitForURL(/walk=loop/u);
+  await page.locator('.dz-dock').waitFor();
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('ArrowRight');
+  await page.waitForURL(/step=/u);
+  await page.locator('.dz-dock .dz-note', { hasText: /^2 \//u }).waitFor();
+  await page.keyboard.press('ArrowLeft');
+  await page.locator('.dz-dock .dz-note', { hasText: /^1 \//u }).waitFor();
+  const near = await camera();
+  await page.keyboard.press('0');
+  await page.waitForFunction((was) => document.querySelector('.dz-world').style.transform !== was, near);
+  await page.keyboard.press('Escape');
+  await page.locator('.dz-dock').waitFor({ state: 'hidden' });
+  const out = await page.evaluate(() => location.hash);
+  assert.match(out, /tab=story$/u);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => location.hash), out);
   assert.deepEqual(errors, []);
 });
 

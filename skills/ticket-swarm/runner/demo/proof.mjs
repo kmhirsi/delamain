@@ -6,6 +6,7 @@ import { tierKey } from '../ladder/ladder.mjs';
 
 const VERDICTS = ['PASS', 'GAPS', 'BLOCKED'];
 const STATUSES = ['shown', 'not-present', 'failed'];
+const CONTRACT = ['shown', 'differs', 'not-shown'];
 const SIZES = ['small', 'large'];
 const PLANNED = ['Tier 1', 'Tier 2', 'Tier 3'];
 
@@ -104,6 +105,17 @@ export function validateProof(obj) {
     oneOf(errors, g.size, SIZES, `${at}.size`);
     expect(errors, tierKey(g.planned) !== null, `${at}.planned`, `must be one of ${PLANNED.join(', ')}`);
   });
+  if (obj.contract !== undefined && obj.contract !== null) {
+    each(errors, obj.contract, 'contract', (c, at) => {
+      text(errors, c.key, `${at}.key`);
+      oneOf(errors, c.status, CONTRACT, `${at}.status`);
+      expect(errors, isOptionalText(c.note), `${at}.note`, 'must be a string');
+      expect(errors, isOptionalText(c.scenario), `${at}.scenario`, 'must be a scenario id');
+      if (obj.verdict === 'PASS' && c.status === 'not-shown') {
+        errors.push(`verdict: PASS cannot hold with ${c.key} not shown`);
+      }
+    });
+  }
   expect(errors, isOptionalText(obj.script), 'script', 'must be a file name');
   expect(errors, obj.cost === undefined || obj.cost === null || Number.isFinite(obj.cost), 'cost', 'must be a number');
   return errors;

@@ -1,11 +1,10 @@
 import { hashOf } from './facts.mjs';
 import { LENSES } from './head.mjs';
-import { codeLens, storyLens } from './lens-agreed.mjs';
 import { demoLens } from './lens-demo.mjs';
-import { uiLens } from './lens-ui.mjs';
+import { seatLens } from './lens-seat.mjs';
 import { turn } from './motion.mjs';
 
-const DRAW = { story: storyLens, ui: uiLens, code: codeLens, demo: demoLens };
+const DRAW = { story: seatLens('story'), ui: seatLens('ui'), code: seatLens('code'), demo: demoLens };
 
 export function drawLens(el, lens, context, tools) {
   if (!lens) {
