@@ -36,6 +36,41 @@ void test('gateTail gives the errors of the failing tests section, not repeats o
   assert.doesNotMatch(tail, /at async Test\.run/u);
 });
 
+void test('gateTail names every failed file when each file prints its own failing tests section', () => {
+  const files = ['shell/shell.test.mjs', 'home/home-status.test.mjs', 'gate.test.mjs', 'phone.e2e.test.mjs'];
+  const runs = files.flatMap((file, i) => [
+    `✖ test ${i} (3ms)`,
+    'ℹ fail 1',
+    '✖ failing tests:',
+    '',
+    `test at skills\\${file.replaceAll('/', '\\')}:11:1`,
+    `✖ test ${i} (3ms)`,
+    `  AssertionError [ERR_ASSERTION]: reason ${i}`,
+    ...Array.from({ length: 80 }, () => `  + a long line of the difference in file ${i}`),
+    `# swarm-progress {"done":${i}}`,
+    '[lock gates] waiting...',
+  ]);
+  const [failed] = gateTail([...runs, ...runs].join('\n')).split('End of the output:');
+  for (const [i, file] of files.entries()) {
+    assert.ok(failed.includes(file.replaceAll('/', '\\')), file);
+    assert.equal(failed.split(`reason ${i}`).length, 2, `the reason of ${file} is there once`);
+  }
+  assert.doesNotMatch(failed, /swarm-progress|\[lock/u);
+  assert.ok(failed.length < 4600, `${failed.length} characters`);
+});
+
+void test('gateTail names every failed file when there are too many failures to show', () => {
+  const lines = Array.from({ length: 60 }, (_, i) => [
+    `test at lib\\t${i}.test.mjs:1:1`,
+    `✖ test ${i}`,
+    `  ${'long '.repeat(100)}`,
+  ]).flat();
+  const tail = gateTail(['✖ failing tests:', ...lines].join('\n'));
+  for (let i = 0; i < 60; i += 1) {
+    assert.ok(tail.includes(`lib\\t${i}.test.mjs`), `file ${i}`);
+  }
+});
+
 void test('gateTail with no failed test line keeps the end and drops progress dots', () => {
   const out = `${'a'.repeat(3000)}\n${'.'.repeat(40)}\nerror TS2304: Cannot find name 'foo'.`;
   const tail = gateTail(out);
