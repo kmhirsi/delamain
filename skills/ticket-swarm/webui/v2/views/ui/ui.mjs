@@ -1602,6 +1602,17 @@ function assetsSection(values, scale) {
         download('Download the light lockup', 'delamain-lockup-light.svg', dataUrl('image/svg+xml', lockupOf('light'))),
       ),
       assetRow(
+        h('img', { src: '/v2/shell/logos/delamain-180.png', alt: '', width: 24, height: 24 }),
+        'Home screen icons',
+        'The mark on the canvas colour of the dark theme, for the home screen of a phone: `shell/logos/`. The maskable one keeps clear of the edge that Android cuts.',
+        logoStrip(
+          ['180', '192', '512', 'maskable-512'].map((size) => ({
+            name: `Home screen, ${size}`,
+            src: `/v2/shell/logos/delamain-${size}.png`,
+          })),
+        ),
+      ),
+      assetRow(
         h('img', { src: logoOf('javascript'), alt: '', width: 24, height: 24 }),
         'Language logos',
         'The logo of each language the Codebase view names, beside its share of the lines. Each is the file of devicon v2.16.0 (MIT licence), unchanged: `views/codebase/logos/`. A new language takes the devicon file of the same name.',

@@ -36,6 +36,9 @@ import { asksSheet, hereSheet, withSheet } from './here-sheet.mjs';
 import { remoteMark } from './remote-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 import { GONE } from './remote-panel.mjs';
+import { isRemotePage } from './device.mjs';
+import { lostNote } from './lost-note.mjs';
+import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -46,7 +49,20 @@ const state = {
   focus: null,
   refreshing: false,
 };
-const stream = { source: null, key: undefined, text: null, gone: false };
+const followed = { key: undefined, text: null };
+const away = () => isRemotePage(location, state.model);
+const lost = lostNote(byId('lost-note'), { again: tryStreams, away });
+const stream = pageStream({
+  url: () => (followed.key ? `/events?${new URLSearchParams({ key: followed.key })}` : '/events'),
+  onMessage: (type, text) => {
+    if (type === 'message') {
+      takeModel(text);
+    } else if (type === 'action') {
+      takeAction(JSON.parse(text));
+    }
+  },
+  onState: lost.show,
+});
 let drawn = null;
 let sheet = null;
 const viewModule = (name) => import(`../views/${name}/${name}.mjs`);
@@ -305,7 +321,20 @@ const FAILED = {
   land: 'The landing did not go on.',
 };
 
+function refused(action, failure) {
+  state.actions.set(`refused-${state.actions.size}`, { action, done: true, ...failure });
+  state.tab = 'output';
+  renderPanel();
+}
+
 async function send(path, body) {
+  const action = body.action ?? path.slice(1);
+  const reason = lost.reason();
+  if (reason) {
+    refused(action, { code: 1, out: reason });
+    notice(`${action} did not run. ${reason}`, 'red', false);
+    return false;
+  }
   let failure = null;
   try {
     const headers = { 'content-type': 'application/json' };
@@ -318,10 +347,7 @@ async function send(path, body) {
     failure = { code: 1, out: failureOf(error) };
   }
   if (failure) {
-    const action = body.action ?? path.slice(1);
-    state.actions.set(`refused-${state.actions.size}`, { action, done: true, ...failure });
-    state.tab = 'output';
-    renderPanel();
+    refused(action, failure);
     notice(`${action} did not run.`, 'red', true);
   } else if (body.action) {
     notice(takenWords(body.action), 'green', false);
@@ -382,9 +408,11 @@ function listen() {
       changeRoute();
     }
   });
-  document.addEventListener(GONE, () => {
-    stream.gone = true;
-    stream.source?.close();
+  document.addEventListener(GONE, () => refuseStreams('Remote control is off.'));
+  addEventListener('offline', () => {
+    if (away()) {
+      loseStreams();
+    }
   });
   listenCommands();
   byId('panel-close').addEventListener('click', togglePanel);
@@ -410,51 +438,47 @@ function runOfRoute() {
 
 function follow() {
   const key = runOfRoute();
-  if (stream.source && key !== stream.key && (key === undefined || key !== state.model.webui.selected)) {
+  if (key !== followed.key && (key === undefined || key !== state.model.webui.selected)) {
     connect(key);
   }
 }
 
 function connect(key) {
-  if (stream.gone) {
+  followed.key = key;
+  followed.text = null;
+  stream.connect();
+}
+
+function takeModel(text) {
+  if (text === followed.text) {
     return;
   }
-  stream.source?.close();
-  const source = new EventSource(key ? `/events?${new URLSearchParams({ key })}` : '/events');
-  stream.source = source;
-  stream.key = key;
-  stream.text = null;
-  source.addEventListener('message', (e) => {
-    if (e.data === stream.text) {
-      return;
-    }
-    stream.text = e.data;
-    const prev = state.model;
-    state.model = JSON.parse(e.data);
-    for (const words of passedWords(diffModel(prev, state.model), state.model)) {
-      notice(words, 'green', false);
-    }
-    cue();
-    alarm(state.model);
-    renderBars();
+  followed.text = text;
+  const prev = state.model;
+  state.model = JSON.parse(text);
+  for (const words of passedWords(diffModel(prev, state.model), state.model)) {
+    notice(words, 'green', false);
+  }
+  cue();
+  alarm(state.model);
+  renderBars();
+  renderPanel();
+  petUpdate(state.model);
+  orbitUpdate(state.model, navigation());
+  popQuestions(state.model, post, state.route, orbitTakes);
+  void renderView();
+  follow();
+}
+
+function takeAction(action) {
+  state.actions.set(action.id, action);
+  renderPanel();
+  if (action.done && action.code !== 0) {
+    state.tab = 'output';
     renderPanel();
-    petUpdate(state.model);
-    orbitUpdate(state.model, navigation());
-    popQuestions(state.model, post, state.route, orbitTakes);
+    notice(FAILED[action.action] ?? `${action.action} failed.`, 'red', true);
     void renderView();
-    follow();
-  });
-  source.addEventListener('action', (e) => {
-    const action = JSON.parse(e.data);
-    state.actions.set(action.id, action);
-    renderPanel();
-    if (action.done && action.code !== 0) {
-      state.tab = 'output';
-      renderPanel();
-      notice(FAILED[action.action] ?? `${action.action} failed.`, 'red', true);
-      void renderView();
-    }
-  });
+  }
 }
 
 function warm(name) {

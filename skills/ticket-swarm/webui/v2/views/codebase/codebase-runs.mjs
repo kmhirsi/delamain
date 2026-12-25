@@ -1,5 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { ago, duration, runPanel } from '../../shell/run-panel.mjs';
+import { notRun } from '../../shell/toast.mjs';
 
 export { ago, clock, duration } from '../../shell/run-panel.mjs';
 
@@ -267,5 +268,7 @@ export async function discardRun(kind) {
     if (response.ok) {
       took((await response.json()).runs);
     }
-  } catch {}
+  } catch (error) {
+    notRun('Discard', error);
+  }
 }
