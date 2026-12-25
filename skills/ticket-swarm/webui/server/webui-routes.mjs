@@ -34,6 +34,7 @@ import { journeyRoutes } from './webui-journeys.mjs';
 import { lessonRoutes } from '../insights/webui-lesson-routes.mjs';
 import { pipelineRoutes } from '../agents/webui-pipeline-routes.mjs';
 import { petRoutes } from '../pet/pet-routes.mjs';
+import { privateRoutes } from './webui-private.mjs';
 import { repoActRoutes } from './webui-repo-acts.mjs';
 import { planRoutes } from '../plan/webui-plan-routes.mjs';
 import { proofRoutes } from './webui-proof-routes.mjs';
@@ -365,6 +366,7 @@ export function pageRoutes(options) {
     journeysGit,
     journeysOwn,
     edited,
+    privateRun,
   } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
@@ -374,6 +376,7 @@ export function pageRoutes(options) {
   const design = designSpecRoutes({ root });
   const pet = petRoutes({ root, spawn, onEdit: edited });
   const repoActs = repoActRoutes({ root, onChange: edited });
+  const mine = privateRoutes({ root, run: privateRun, changed });
   const journeys = journeyRoutes({
     root,
     spawn,
@@ -400,6 +403,7 @@ export function pageRoutes(options) {
     '/jobs/stop': jobsStopRoute({ root }),
     '/repo/commit': repoActs.commit,
     '/repo/checkout': repoActs.checkout,
+    ...mine.posts,
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
@@ -430,6 +434,7 @@ export function pageRoutes(options) {
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),
     '/repos/here': own(hereRoute({ root })),
     '/repos/folders': own(foldersRoute({ root, home: home ?? homedir() })),
+    ...Object.fromEntries(Object.entries(mine.reads).map(([name, read]) => [name, own(read)])),
   };
   const shots = contractShots({ root });
   const reading = new Set();
@@ -469,6 +474,7 @@ export function pageRoutes(options) {
   return Object.assign(handle, {
     close: async () => {
       pet.close();
+      mine.close();
       await Promise.all(reading);
     },
   });
