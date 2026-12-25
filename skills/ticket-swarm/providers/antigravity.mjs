@@ -1,3 +1,4 @@
+import { refuseAntigravity } from '../private/guards.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -153,10 +154,12 @@ const ORCH_FLAGS = (cfg) => [
 ];
 
 function orchArgs({ prompt, model, cfg }) {
+  refuseAntigravity(cfg?.root);
   return ['-p', prompt, '--model', mapModel(model, cfg), ...ORCH_FLAGS(cfg)];
 }
 
 function resumeArgs({ sessionId, text, cfg }) {
+  refuseAntigravity(cfg?.root);
   return ['--resume', sessionId, '-p', text, ...ORCH_FLAGS(cfg)];
 }
 
@@ -206,6 +209,7 @@ function parseUsage(text) {
 }
 
 function workerArgs(ctx = {}) {
+  refuseAntigravity(ctx.root ?? ctx.cfg?.root);
   const { role, model, effort, schema, allow, cfg, agent = role } = ctx;
   const resolved = model ? mapModel(model, cfg) : undefined;
   const capped = capEffort(effort, resolved);

@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
 import { fileCache, ignoreOwnFiles } from '../../runner/interface-files.mjs';
+import { guardEnv } from '../../private/guards.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
@@ -425,6 +426,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
 
 export async function startServer({ root, port, ...options }) {
   ignoreOwnFiles(root);
+  guardEnv(root);
   const { hub, act, chat } = await parts({ root, ...options });
   const server = createServer((req, res) => route({ hub, act, chat }, req, res));
   await listenOn(server, port, HOST);

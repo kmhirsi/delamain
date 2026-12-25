@@ -8,6 +8,7 @@ import { costOf as streamCost, readStream, readTranscript, turnState } from '../
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../agent-streams/usage/usage.mjs';
 import { onPath } from './find-bin.mjs';
 import { providerOverride } from './overrides.mjs';
+import { guardSettings, withGuards } from '../private/guards.mjs';
 import { TIERS, tierKey } from '../../update-gh-board/tiers.mjs';
 import { AGENT_ALLOW, AGENT_DENY, AGENT_TOOLS, ORCH_DENY, SELF, agentsJson } from './shared.mjs';
 
@@ -54,6 +55,10 @@ function isRateLimited(text) {
   return Boolean(text) && RATE_LIMIT_RE.test(String(text));
 }
 
+function guarded(root, settings) {
+  return guardSettings(root) ? JSON.stringify(withGuards(root, JSON.parse(settings))) : settings;
+}
+
 function workerArgs(ctx = {}) {
   const {
     root,
@@ -73,7 +78,7 @@ function workerArgs(ctx = {}) {
   } = ctx;
   const resolvedModel = model ? mapModel(model, cfg) : undefined;
   const agentsArg = agents ?? (agentRoots && agentFiles(agentRoots).size > 0 ? agentsJson(agentRoots) : null);
-  const settingsArg = settings ?? agentSettings ?? permissionSettings(allow);
+  const settingsArg = guarded(root, settings ?? agentSettings ?? permissionSettings(allow));
   const mcp = mcpConfig ?? (root ? path.join(root, '.mcp.json') : null);
   return [
     '-p',
@@ -115,7 +120,9 @@ export function permissionModeOf(cfg) {
 
 function permissionFlags(cfg) {
   const allow = cfg?.swarm?.allow ?? [];
-  const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
+  const guard = cfg?.root ? guardSettings(cfg.root) : null;
+  const own = allow.length > 0 || guard ? { permissions: { allow } } : null;
+  const settings = own ? ['--settings', JSON.stringify(guard ? withGuards(cfg.root, own) : own)] : [];
   return ['--permission-mode', permissionModeOf(cfg), ...settings];
 }
 
