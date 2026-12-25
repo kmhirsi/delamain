@@ -1,5 +1,7 @@
 import { switchRow } from '../feature/delegate.mjs';
+import { isRemotePage, terminalWords } from '../../shell/device.mjs';
 import { h, menuOf } from '../../shell/dom.mjs';
+import { toast } from '../../shell/toast.mjs';
 import { noteLine, sayBlock, workingLine } from '../../shell/talk.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
 import { composerOf, countBefore, MODES, shownText, statusOf, stillPending } from './orch-compose.mjs';
@@ -264,12 +266,19 @@ function settingsOf(panel) {
   return details;
 }
 
+async function openTerminal(panel) {
+  await panel.post('/action', { action: 'terminal', chat: `p${panel.parent}` });
+  if (isRemotePage(globalThis.location)) {
+    toast('Opened in the terminal on your PC');
+  }
+}
+
 function moreOf(panel, d) {
   if (!d.started) {
     return null;
   }
   const items = [
-    button('Open in terminal', () => void panel.post('/action', { action: 'terminal', chat: `p${panel.parent}` }), {
+    button(terminalWords(), () => void openTerminal(panel), {
       class: 'ghost',
     }),
   ];
