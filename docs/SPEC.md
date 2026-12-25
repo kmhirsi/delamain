@@ -718,7 +718,7 @@ The numbers of a part are in its panel: the names offered, the names used, the p
 **Where the agents work.** The parts and areas are also the places of the running work. For each ticket in progress, the server reads the files that its branch changed against its base, and those that its worktree changed and did not commit, and maps them to areas (`ticket.places`: a list of `{ part, area, files, interface }`, in the view model).
 
 - On the map, an area with running work has a mark with the ticket number; its tip names the role and the files. The row **Agents at work** under the map lists them.
-- A ticket that changes an interface file is a finding, in blue: `#317 is changing the interface of Saves`, with the names of the file and the parts that rely on them. It is a notice, not an error.
+- A ticket that changes an interface file is a finding, in blue: `#317 is changing the interface of Run files`, with the names of the file and the parts that rely on them. It is a notice, not an error.
 - Two tickets in progress that change files of the same area are a finding that names both.
 - In Execution, the Changes fold of the ticket box (5.3) lists the places of a ticket as `Part › Area`, each a link to the area.
 

@@ -174,7 +174,7 @@ test('GET /passport works the passport out once per commit', async (t) => {
 });
 
 void test('the name is the short head of a README title, or the folder when the title is long or empty', () => {
-  assert.equal(nameOf('Sophia: local web research agent', '/work/sophia'), 'Sophia');
+  assert.equal(nameOf('Lantern: local web research agent', '/work/lantern'), 'Lantern');
   assert.equal(nameOf('Widget - a tool for widgets', '/work/w'), 'Widget');
   assert.equal(nameOf('Widget', '/work/w'), 'Widget');
   assert.equal(nameOf('An unusually long title with no separator at all in it', '/work/my-app'), 'my-app');
