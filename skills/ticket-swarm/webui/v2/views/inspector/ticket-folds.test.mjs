@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { changeOf } from './ticket-folds.mjs';
 
-const lines = ['+const total = sum(items);', '-const total = 0;', ' return total;', '+export default total;'];
+const body = ['+const total = sum(items);', '-const total = 0;', ' return total;', '+export default total;'];
+const lines = ['@@ -1,2 +1,3 @@', ...body];
 
 test('changeOf counts the added and removed lines of a file', () => {
   const change = changeOf({ added: 2, removed: 1, lines });
@@ -14,17 +15,16 @@ test('changeOf counts the added and removed lines of a file', () => {
 test('changeOf keeps every changed line in the hunks, in order', () => {
   const change = changeOf({ added: 2, removed: 1, lines });
   const kept = change.hunks.flatMap((hunk) => hunk.lines);
-  assert.deepEqual(kept, lines);
+  assert.deepEqual(kept, body);
 });
 
 test('changeOf gives each hunk numbered old and new starts', () => {
   const change = changeOf({ added: 2, removed: 1, lines });
-  assert.ok(change.hunks.length >= 1);
-  for (const hunk of change.hunks) {
-    assert.equal(typeof hunk.old, 'number');
-    assert.equal(typeof hunk.new, 'number');
-    assert.ok(Array.isArray(hunk.lines));
-  }
+  assert.equal(change.hunks.length, 1);
+  const [hunk] = change.hunks;
+  assert.equal(hunk.old, 1);
+  assert.equal(hunk.new, 1);
+  assert.deepEqual(hunk.lines, body);
 });
 
 test('changeOf of a file with no changed lines has no added or removed count', () => {
