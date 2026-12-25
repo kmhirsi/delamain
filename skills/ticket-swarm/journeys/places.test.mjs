@@ -296,6 +296,65 @@ test('each place has the folders of its code, and each folder is in webui/v2', (
   assert.deepEqual(sourcesOf({ id: 'command' }), ['shell/']);
 });
 
+test('Remote control has its view, its question, the Delamain sheet and the file viewer as places', () => {
+  const known = Object.fromEntries(
+    mapOf({
+      journeys: [
+        {
+          ...journey,
+          uses: {
+            acts: [
+              act('start', 'map', 'Delamain', 'shell', { opened: ['dialog.here-sheet "Where you are"'] }),
+              act('plan', 'map', 'Remote control', 'here-sheet', {
+                route: { from: '#map', to: '#remote' },
+                closed: ['dialog.here-sheet "Where you are"'],
+              }),
+              act('plan', 'remote', 'Remote control', 'remote', { opened: ['dialog.ask.remote-ask "Turn off"'] }),
+              act('back', 'remote', 'Open', 'remote', {
+                opened: ['dialog.fv "settings.js"'],
+                closed: ['dialog.ask.remote-ask "Turn off"'],
+              }),
+            ],
+            hashes: [{ hash: '#map', step: 'start' }],
+          },
+        },
+      ],
+      coverage: [],
+    }).places.map((place) => [place.id, [place.name, place.kind]]),
+  );
+  assert.deepEqual(known.sheet, ['Delamain sheet', 'panel']);
+  assert.deepEqual(known.remote, ['Remote control', 'view']);
+  assert.deepEqual(known.turnoff, ['Turn off Remote control?', 'dialog']);
+  assert.deepEqual(known.file, ['File viewer', 'dialog']);
+});
+
+test('one press into a named place is one way, and a press out of it starts there', () => {
+  const steps = [
+    { id: 'start', action: 'opens the sheet', caption: '', shot: 'a.png' },
+    {
+      id: 'plan',
+      action: 'presses the repo',
+      caption: '',
+      shot: 'b.png',
+      place: { id: 'repos', name: 'Repo menu', in: 'map' },
+    },
+    { id: 'back', action: 'opens a file', caption: '', shot: 'c.png' },
+  ];
+  const uses = {
+    acts: [
+      act('start', 'map', 'Delamain', 'shell', { opened: ['dialog.here-sheet "Where you are"'] }),
+      act('plan', 'map', 'Repo', 'here-sheet', { closed: ['dialog.here-sheet "Where you are"'] }),
+      act('back', 'map', 'Open', 'repo-menu', { opened: ['dialog.fv "settings.js"'] }),
+    ],
+    hashes: [{ hash: '#map', step: 'start' }],
+  };
+  const map = mapOf({ journeys: [{ ...journey, steps, uses }], coverage: [] });
+  assert.deepEqual(
+    map.edges.map((edge) => edge.key),
+    ['map>sheet', 'sheet>repos', 'repos>file'],
+  );
+});
+
 test('a place that a step names has the folders of the place it is in, and an unknown one has none', () => {
   assert.deepEqual(sourcesOf({ id: 'plan-take', name: 'A take', kind: 'panel', in: 'plan' }), ['views/plan/']);
   assert.deepEqual(sourcesOf({ id: 'nowhere' }), []);
