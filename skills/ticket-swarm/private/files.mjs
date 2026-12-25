@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, lstatSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { ignoreOwnFiles } from '../runner/interface-files.mjs';
+import { readMark } from '../../update-gh-board/private-mark.mjs';
 
 export const DOC_FILES = ['docs/MAP.md', 'docs/STORIES.md', 'GLOSSARY.md', 'CLAUDE.local.md'];
 export const DOC_DIRS = ['docs/agents/', 'docs/design/', 'docs/adr/', 'docs/mockups/'];
@@ -42,6 +43,55 @@ export function upstreamOf(root) {
 
 export const isDocPath = (file) => DOC_FILES.includes(file) || DOC_DIRS.some((dir) => file.startsWith(dir));
 
+const kindOf = (full) => lstatSync(full, { throwIfNoEntry: false });
+
+function realPlace(dir, file) {
+  const parts = file.split('/').filter(Boolean);
+  return parts.every((_, at) => !kindOf(path.join(dir, ...parts.slice(0, at + 1)))?.isSymbolicLink());
+}
+
+function filesUnder(dir, folder) {
+  if (!realPlace(dir, folder) || !kindOf(path.join(dir, folder))?.isDirectory()) {
+    return [];
+  }
+  return readdirSync(path.join(dir, folder), { withFileTypes: true }).flatMap((entry) => {
+    const file = `${folder}${entry.name}`;
+    if (entry.isDirectory()) {
+      return filesUnder(dir, `${file}/`);
+    }
+    return entry.isFile() ? [file] : [];
+  });
+}
+
+export function docsIn(dir) {
+  const loose = DOC_FILES.filter((file) => realPlace(dir, file) && kindOf(path.join(dir, file))?.isFile());
+  return [...loose, ...DOC_DIRS.flatMap((folder) => filesUnder(dir, folder))];
+}
+
+export function yourDocs(root) {
+  if (!readMark(root)) {
+    return [];
+  }
+  const theirs = theirFiles(root);
+  return docsIn(root).filter((file) => !theirs.has(file));
+}
+
+export function docsStamp(root) {
+  if (!readMark(root)) {
+    return undefined;
+  }
+  const hash = createHash('sha1');
+  for (const file of yourDocs(root).toSorted()) {
+    hash
+      .update(`${file}\0`)
+      .update(readFileSync(path.join(root, file)))
+      .update('\0');
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
+export const isLinked = (dir, file) => !realPlace(dir, file);
+
 export function upstreamFiles(root, paths = DOC_PATHS) {
   const tip = upstreamOf(root);
   return new Set(tip ? listed(root, ['ls-tree', '-r', '-z', '--name-only', '--full-tree', tip, '--', ...paths]) : []);
@@ -53,13 +103,13 @@ export function theirFiles(root, dir = root, paths = DOC_PATHS) {
 
 export const isTheirs = (root, file) => theirFiles(root, root, [file]).has(file);
 
-export function searchFileOf(root) {
-  const theirs = theirFiles(root, root, SEARCH_FILES);
+export function searchFileOf(root, dir = root) {
+  const theirs = theirFiles(root, dir, SEARCH_FILES);
   return SEARCH_FILES.find((file) => !theirs.has(file)) ?? null;
 }
 
 export function writeSearchRules(root, dir = root) {
-  const name = searchFileOf(dir);
+  const name = searchFileOf(root, dir);
   if (!name) {
     return;
   }
@@ -71,12 +121,6 @@ export function writeSearchRules(root, dir = root) {
     const start = old && !old.endsWith('\n') ? '\n' : '';
     writeFileSync(file, `${old}${start}${missing.join('\n')}\n`);
   }
-}
-
-export function hidePrivate(root) {
-  const search = searchFileOf(root);
-  ignoreOwnFiles(root, [...PRIVATE_PATHS, ...(search ? [search] : [])]);
-  writeSearchRules(root);
 }
 
 export function exposedFiles(root) {

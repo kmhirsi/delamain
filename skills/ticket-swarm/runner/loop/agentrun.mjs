@@ -9,7 +9,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { comment, textRule } from '../../../update-gh-board/board.mjs';
+import { comment, readMark, textRule } from '../../../update-gh-board/board.mjs';
+import { shareDocs } from '../../private/sync.mjs';
 import { providerEnv } from '../../providers/index.mjs';
 import { AgentGate } from './agent-gate.mjs';
 import { retestAt } from '../files.mjs';
@@ -27,6 +28,8 @@ import { appendUsage } from '../../agent-streams/usage/ledger.mjs';
 import { loopWhile } from './loop-while.mjs';
 
 const TEST_ROLES = new Set(['coder', 'tester', 'reviewer']);
+const PRIVATE_DOCS_LINE =
+  'Private mode: the map, stories, glossary and docs/agents, adr, design and mockups that git ignores are private. Edit them where they are and never add them to git.\n';
 
 function keepOld(file, old, name) {
   const found = statSync(file, { throwIfNoEntry: false });
@@ -158,6 +161,7 @@ export class SwarmAgents extends SwarmTriggers {
     let extra = 3;
     let attempt = 1;
     let limitWaitMs = 0;
+    this.syncPrivate(n, this.root, cwd);
     for await (const _ of loopWhile(() => attempt <= 2)) {
       await this.readStaleUsage(n);
       limitWaitMs += await this.holdStart(n, role, provider.id, limit);
@@ -176,6 +180,7 @@ export class SwarmAgents extends SwarmTriggers {
       const began = Date.now();
       const options = { cwd, input: toInput(ask), timeoutMs, onOut, env, provider, bin };
       const r = await this.runCli(file, args, options, resultOutPath);
+      this.syncPrivate(n, cwd, this.root);
       this.reportChanges(n, role, before);
       this.reportEnded(n, role, r);
       this.logUsage(r.out, { ticket: n, role, tier, as, limitWaitMs });
@@ -402,6 +407,16 @@ export class SwarmAgents extends SwarmTriggers {
     return `\nYour previous attempt timed out after ${this.sw.agentTimeoutMin} min. Its work is still in this worktree: commits (git log) and uncommitted edits (git status). Keep it: check the edits, commit them first, then go on. Commit after each small step, so a timeout loses little.`;
   }
 
+  syncPrivate(n, from, to) {
+    try {
+      for (const { file, kept } of shareDocs(this.root, from, to)) {
+        this.emit(`#${n} ${file} was changed in two places: the stored copy stays, the other one is at ${kept}`);
+      }
+    } catch (error) {
+      this.emit(`#${n} private files not synced: ${error.message}`);
+    }
+  }
+
   reportDenials(n, role, denials) {
     if (denials.length === 0) {
       return;
@@ -427,7 +442,8 @@ export class SwarmAgents extends SwarmTriggers {
     const testLine = TEST_ROLES.has(role)
       ? `Tests: run one test file at a time with the repo's single-file command: ${(dir ? retestAt(dir, this.sw.retest) : this.sw.retest) ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
       : '';
-    return `${textRule(this.root)}${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
+    const privateLine = readMark(this.root) ? `${PRIVATE_DOCS_LINE}${textRule(this.root)}` : '';
+    return `${privateLine}${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
   }
 
   facts({ n, issue, role, tier, extra = '' }) {

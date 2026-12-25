@@ -1,7 +1,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { markFile, readMark } from '../../update-gh-board/private-mark.mjs';
-import { gitText, hidePrivate, upstreamFiles, upstreamOf } from './files.mjs';
+import { ignoreOwnFiles } from '../runner/interface-files.mjs';
+import { gitText, PRIVATE_PATHS, searchFileOf, upstreamFiles, upstreamOf, writeSearchRules } from './files.mjs';
 
 const BOARD = 'docs/agents/board.json';
 const GITHUB = /github\.com[:/](?<owner>[\w.-]+)\/(?<name>[\w.-]+?)(?:\.git)?\/?$/u;
@@ -14,6 +15,12 @@ function originRepo(root) {
     throw new Error('The origin remote is no GitHub repo: name the shared repo.');
   }
   return `${found.owner}/${found.name}`;
+}
+
+function hidePrivate(root) {
+  const search = searchFileOf(root);
+  ignoreOwnFiles(root, [...PRIVATE_PATHS, ...(search ? [search] : [])]);
+  writeSearchRules(root);
 }
 
 export function enterPrivate(root, { sharedRepo = originRepo(root), store = null } = {}) {
