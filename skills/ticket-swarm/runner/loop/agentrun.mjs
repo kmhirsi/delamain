@@ -23,6 +23,7 @@ import { agentTier as tierOfAgent, tierName } from '../ladder/ladder.mjs';
 import { liveBases, pidAlive } from '../pause/peers.mjs';
 import { SwarmTriggers } from '../optimizer/optimizer-gate.mjs';
 import { sh, git } from '../run-files/proc.mjs';
+import { hostFreeEnv } from '../run-files/hidden.mjs';
 import { usageRecord } from '../../agent-streams/stream/stream.mjs';
 import { appendUsage } from '../../agent-streams/usage/ledger.mjs';
 import { loopWhile } from './loop-while.mjs';
@@ -153,7 +154,7 @@ export class SwarmAgents extends SwarmTriggers {
       : null;
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
-    const env = providerEnv(provider, prepared?.env);
+    const env = { ...(providerEnv(provider, prepared?.env) ?? hostFreeEnv(process.env)), DELAMAIN_REMOTE: 'off' };
     const toInput = prepared?.input ?? ((text) => text);
     const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0, waited: '' };

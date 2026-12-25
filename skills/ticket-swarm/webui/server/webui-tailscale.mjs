@@ -9,6 +9,10 @@ const LINK = /https:\/\/login\.tailscale\.com\/[^\s'"<>)]+/;
 const DENIED = /access denied|permission denied|--operator/i;
 const WAIT_MS = 15_000;
 
+export function remoteAllowed(env = process.env) {
+  return env.DELAMAIN_REMOTE !== 'off' && !env.NODE_TEST_CONTEXT;
+}
+
 export function findTailscale({ platform = process.platform, env = process.env, exists = existsSync } = {}) {
   const win = platform === 'win32';
   const p = win ? path.win32 : path.posix;

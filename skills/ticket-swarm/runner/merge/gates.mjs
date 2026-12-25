@@ -26,7 +26,7 @@ function writeJson(file, data) {
 }
 
 export function gateEnv(root, T) {
-  const env = { ...hostFreeEnv(process.env) };
+  const env = { ...hostFreeEnv(process.env), DELAMAIN_REMOTE: 'off' };
   const files = T?.testJobs ?? testSlots(root).files;
   if (files === undefined) {
     delete env.SWARM_TEST_JOBS;
