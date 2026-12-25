@@ -280,7 +280,7 @@ export function fakeClock(t, root, hold = () => null) {
   const pauseFile = path.join(root, '.claude', 'swarm', '_all.pause.json');
   const usual = timers.setTimeout;
   timers.setTimeout = async (ms, value, options) => {
-    if (ms >= 5e3 || existsSync(pauseFile)) {
+    if (ms >= 1e3 || existsSync(pauseFile)) {
       await hold();
       t.mock.timers.tick(ms);
       return REAL.sleep(2, value, options);

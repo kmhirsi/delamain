@@ -123,6 +123,25 @@ void test('the slots command writes the same request file', (t) => {
   assert.deepEqual(request(file, 'p200'), { slots: 3 });
 });
 
+void test('slots --all and test-slots --run keep each limit beside the others', (t) => {
+  const { root, file } = repo(t);
+  const swarm = (...args) => execFileSync(process.execPath, [SWARM, ...args], { cwd: root, env: ENV, stdio: 'pipe' });
+  const saved = () => JSON.parse(readFileSync(file('test-slots.json'), 'utf8'));
+  swarm('slots', '--all', '12');
+  swarm('test-slots', '--gates', '3');
+  swarm('test-slots', '--run', 'p200', '--gates', '2');
+  assert.deepEqual(saved(), { agents: 12, gates: 3, runs: { p200: 2 } });
+  swarm('test-slots', '--run', 'p200', '--gates', 'default');
+  assert.deepEqual(saved(), { agents: 12, gates: 3, runs: {} });
+  for (const args of [
+    ['slots', '--all', '33'],
+    ['test-slots', '--run', 'p200'],
+    ['test-slots', '--gates', 'default'],
+  ]) {
+    assert.throws(() => swarm(...args));
+  }
+});
+
 void test(
   'Apply writes the request file, and the stream shows pending, then the new count',
   { timeout: 180e3 },
@@ -156,7 +175,7 @@ void test('a refused Apply gives a message and writes no request file', { timeou
   for await (const [key, k] of [
     ['p200', 0],
     ['p200', 5],
-    ['p100', 2],
+    ['t9', 2],
   ]) {
     const { status, body } = await apply(url, key, k);
     assert.ok(status >= 400 && status < 500, `${key} ${k}: status ${status}`);
@@ -164,7 +183,7 @@ void test('a refused Apply gives a message and writes no request file', { timeou
   }
   await sleep(500);
   assert.equal(existsSync(file('p200.slots.json')), false);
-  assert.equal(existsSync(file('p100.slots.json')), false);
+  assert.equal(existsSync(file('t9.slots.json')), false);
 });
 
 void test('the Web UI section of SKILL.md tells about the slot control and its request file', () => {

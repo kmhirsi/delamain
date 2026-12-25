@@ -2,8 +2,9 @@ import { h, icon, menuOf } from '../../shell/dom.mjs';
 import { iconButton } from '../../shell/canvas-kit.mjs';
 import { pendingNote, pendingOf } from '../../shell/pending.mjs';
 import { VIEW_NAMES } from '../../shell/seat.mjs';
-import { answerHash, hashOf, runningOf } from './facts.mjs';
-import { askedNow, settingsRows } from './settings.mjs';
+import { allState, answerHash, hashOf, runningOf } from './facts.mjs';
+import { drawLimits, repoLimits } from './limits-box.mjs';
+import { settingsRows } from './settings.mjs';
 
 const ORDER = ['done', 'run', 'need', 'wait'];
 
@@ -108,11 +109,11 @@ function fillSettings(head, context, { post }) {
   const again = () => fillSettings(head, context, { post });
   const { feature, model } = context;
   const own = model.webui?.selected === `p${feature.n}` ? model.run : null;
-  const seen = JSON.stringify([feature.n, own?.slots, own?.tests, own?.live, feature.backup, feature.lockedProvider]);
   const rows = settingsRows(context, { post, again });
-  const asked = `${askedNow()}${JSON.stringify(rows.map((row) => row.textContent))}`;
-  if (box.dataset.seen !== `${seen}${asked}`) {
-    box.dataset.seen = `${seen}${asked}`;
+  const drawn = rows.map((row) => [row.textContent, row.querySelector('[aria-busy]') !== null]);
+  const seen = JSON.stringify([feature.n, own?.live, feature.backup, feature.lockedProvider, drawn]);
+  if (box.dataset.seen !== seen) {
+    box.dataset.seen = seen;
     box.replaceChildren(...rows);
   }
 }
@@ -146,12 +147,20 @@ export function openHead(head, context, { lens, acts, post }) {
   }
 }
 
-export function mapHead(head, contexts, model) {
+function repoBox(head, model, again) {
+  head.limits ??= h('div', { class: 'ex-limits ex-limits-all', role: 'group', 'aria-label': 'All features' });
+  drawLimits(head.limits, repoLimits(model), { caption: 'All features', again });
+  return head.limits;
+}
+
+export function mapHead(head, contexts, { model, again }) {
   const running = runningOf(contexts);
-  const live = contexts.some(({ working }) => working);
-  drawHead(head, ['map', running, live, pendingOf(['stale'], model)], () => [
+  const state = allState(contexts);
+  const limits = repoBox(head, model, again);
+  drawHead(head, ['map', running, state, pendingOf(['stale'], model)], () => [
     h('h1', {}, h('span', {}, 'Execution')),
-    stateEl(live ? { tone: 'blue', word: 'Running', live } : { tone: 'grey', word: 'Nothing runs' }),
+    limits,
+    stateEl(state),
     h('span', { class: 'grow' }),
     pendingNote(['stale'], model),
   ]);

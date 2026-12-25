@@ -249,3 +249,25 @@ void test(
     assert.match(log(), /#100 test files at once: default$/mu);
   },
 );
+
+void test('the slots asked before the first run are taken, and a runner that starts again keeps them', (t) => {
+  const root = makeRepo(t);
+  const cfg = {
+    root,
+    repo: 'o/r',
+    o: 'o',
+    r: 'r',
+    owner: 'o',
+    number: 1,
+    projectId: 'P',
+    fields: {},
+    swarm: { claudeBin: path.join(root, '.claude', 'claude-fake'), autoPause: false, slots: 2, checks: [] },
+  };
+  requestSlots(root, KEY, 5);
+  const first = new Swarm(cfg, KEY, 'base');
+  assert.equal(first.sw.slots, 2);
+  first.takeSlots();
+  assert.equal(first.sw.slots, 5);
+
+  assert.equal(new Swarm(cfg, KEY, 'base').sw.slots, 5);
+});

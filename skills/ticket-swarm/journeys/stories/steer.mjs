@@ -5,7 +5,11 @@ import { HEAD, card, menu } from '../marks.mjs';
 const JOB_MS = 2000;
 const pause = `${HEAD} details.menu:has(> summary[title="Pause"])`;
 const settings = `${HEAD} details.menu:has(> summary[title="Run settings"])`;
+const limits = '.ex[data-open="true"] .ex-limits.kit-float';
+const limit = (name, end) => `${limits} [aria-label="${name} for #${FEATURE}: ${end}"]`;
+const filesRow = `${settings} .kit-row:has-text("Test files per test run")`;
 const PAUSE = { id: 'pause', name: 'Pause menu', in: 'feature' };
+const LIMITS = { id: 'limits', name: 'Limits', in: 'feature' };
 const SETTINGS = { id: 'slots', name: 'Run settings', in: 'feature' };
 const orchestrator = `${settings} [data-act="orchestrator"]`;
 const closeMenus = (page) =>
@@ -16,12 +20,19 @@ const openSettings = async ({ page, tap }) => {
   }
 };
 
+const pressEach = ({ page, tap }, buttons) =>
+  inOrder(buttons, async (button) => {
+    await page.locator(`${button}:enabled`).waitFor({ timeout: 90_000 });
+    await tap(button);
+    await page.waitForTimeout(JOB_MS);
+  });
+
 export default {
   id: 'steer',
   order: 4,
   category: 'run',
   story: 'Steer a run',
-  about: 'What the owner can change while the agents work: pause, the slots, the orchestrator and the Provider.',
+  about: 'What the owner can change while the agents work: pause, the limits, the orchestrator and the Provider.',
   scene: 'running',
   start: `feature/${FEATURE}`,
   steps: [
@@ -83,23 +94,40 @@ export default {
       ],
     },
     {
+      id: 'limits',
+      place: LIMITS,
+      action: 'moves the limits of the feature',
+      trigger: limit('Agents', 'one more'),
+      go: (hands) =>
+        pressEach(hands, [limit('Agents', 'one more'), limit('Agents', 'one less'), limit('Test runs', 'one more')]),
+      clip: true,
+      caption:
+        'How much of this feature works at the same time. Each press starts a job of the machine. On the demo repo the job ends with an error, so the old number comes back with the reason.',
+      anchors: {
+        agents: `${limits} .ex-limit:has-text("Agents")`,
+        tests: `${limits} .ex-limit:has-text("Test runs")`,
+      },
+      notes: [
+        { on: 'agents', text: 'The most agents at work at once in this feature. Fewer stops no agent.' },
+        { on: 'tests', text: 'The most tickets that run their tests at once, so the machine keeps up.' },
+      ],
+    },
+    {
       id: 'slots',
       place: SETTINGS,
       action: 'opens Run settings',
       trigger: menu('Run settings'),
       go: ({ tap }) => tap(menu('Run settings')),
-      settle: `${settings} [aria-label="Agents at once: one more"]`,
+      settle: `${settings} [aria-label="Test files per test run: one less"]`,
       clip: true,
-      caption: 'The limits of the run, and who runs it.',
+      caption: 'The rest of the settings of the run, and who runs it.',
       anchors: {
-        slots: `${settings} .kit-row:has-text("Agents at once")`,
-        gates: `${settings} .kit-row:has-text("Gates at once")`,
+        files: filesRow,
         provider: `${settings} button[data-provider="antigravity"]`,
         backup: `${settings} input[data-backup]`,
       },
       notes: [
-        { on: 'slots', text: 'How many tickets run at the same time.' },
-        { on: 'gates', text: 'How many tickets may run their gates at once, so the machine keeps up.' },
+        { on: 'files', text: 'How many test files one test run has at once.' },
         { on: 'provider', text: 'The Provider of this feature alone.' },
         { on: 'backup', text: 'Use the backup Provider when the first one is at its limit.' },
       ],
@@ -107,29 +135,14 @@ export default {
     {
       id: 'tune',
       place: SETTINGS,
-      action: 'moves each limit',
-      trigger: `${settings} [aria-label="Agents at once: one more"]`,
-      go: async ({ page, tap }) => {
-        const labels = [
-          'Agents at once: one more',
-          'Agents at once: one less',
-          'Gates at once: one more',
-          'Gates at once: one less',
-          'Test files per gate: one less',
-          'Test files per gate: the default',
-          'Test files per gate: one less',
-          'Test files per gate: one more',
-        ];
-        await inOrder(labels, async (label) => {
-          await page.locator(`${settings} [aria-label="${label}"]:enabled`).waitFor({ timeout: 90_000 });
-          await tap(`${settings} [aria-label="${label}"]`);
-          await page.waitForTimeout(JOB_MS);
-        });
-      },
+      action: 'moves the test files per test run',
+      trigger: `${settings} [aria-label="Test files per test run: one less"]`,
+      go: (hands) => pressEach(hands, [`${settings} [aria-label="Test files per test run: one less"]`]),
       clip: true,
-      caption: 'Each limit moves one step at a time, and the run follows at once.',
-      anchors: { slots: `${settings} .kit-row:has-text("Agents at once")` },
-      notes: [{ on: 'slots', text: 'The plus and the minus change the limit of the run, not the repo settings.' }],
+      caption:
+        'The number is for every test run of the repo. On the demo repo the job ends with an error, so the old number comes back.',
+      anchors: { files: filesRow },
+      notes: [{ on: 'files', text: 'Auto fits the number to the processors of this PC.' }],
     },
     {
       id: 'backup',

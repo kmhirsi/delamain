@@ -6,7 +6,7 @@ export const UNDO_MS = 6000;
 const FAILED_MS = 12e3;
 
 const TAKEN = {
-  pause: 'Paused: the running agents stop now.',
+  pause: 'Pausing: agents and test runs stop now, and their work is kept.',
   drain: 'Finishing: the running agents finish, then the run ends.',
   resume: 'Resumed.',
   retry: 'Retry started.',

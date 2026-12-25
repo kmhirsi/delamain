@@ -8,7 +8,7 @@ import { recordFlaky } from './flaky.mjs';
 import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from '../ladder/ladder.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
-import { runnerWaitedMs, testSlots } from '../commands/lockrecord.mjs';
+import { RUN_ENV, runnerWaitedMs, testSlots } from '../commands/lockrecord.mjs';
 import { sh, git } from '../run-files/proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from '../loop/schemas.mjs';
@@ -275,11 +275,15 @@ export class SwarmGates extends SwarmWorktrees {
       cwd: p,
       shell: true,
       timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3,
-      env: gateEnv(this.root, this.state.tickets[n]),
+      env: { ...gateEnv(this.root, this.state.tickets[n]), [RUN_ENV]: this.key },
     };
-    progress?.start(i, { locked: Boolean(lockName) });
     const watch = () => (progress ? { onOut: lineSplitter((text) => progress.line(text)) } : {});
-    let r = await sh(line, [], { ...opts, ...watch() });
+    const attempt = (command) =>
+      this.uncut(n, `check ${cmd}`, () => {
+        progress?.start(i, { locked: Boolean(lockName) });
+        return sh(command, [], { ...opts, ...watch(), cuttable: true });
+      });
+    let r = await attempt(line);
     let flaky = [];
     let how = 'alone';
     if (r.code !== 0 && heavy) {
@@ -288,19 +292,14 @@ export class SwarmGates extends SwarmWorktrees {
       const named = failedTestFiles(first, p);
       const files = retest ? named : [];
       if (files.length) {
-        const again = await sh(locked(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`), [], {
-          ...opts,
-          timeoutMs: opts.timeoutMs,
-          ...watch(),
-        });
+        const again = await attempt(locked(`${retest} ${files.map((f) => `"${f}"`).join(' ')}`));
         if (again.code === 0) {
           flaky = files;
         }
         r = again;
       } else {
         this.emit(`#${n} check failed, rerun: ${cmd}${note}`);
-        progress?.start(i, { locked: Boolean(lockName) });
-        r = await sh(line, [], { ...opts, ...watch() });
+        r = await attempt(line);
         if (r.code === 0) {
           flaky = named.length > 0 ? named : [cmd];
           how = 'on a rerun';
@@ -478,7 +477,8 @@ export class SwarmGates extends SwarmWorktrees {
         const line = shared
           ? `node "${SELF}" lock --name browser --timeout ${limit} --ticket ${n} --by runner -- ${cmd}`
           : cmd;
-        return sh(line, [], { cwd, shell: true, timeoutMs: (shared ? this.sw.agentTimeoutMin : limit) * 60e3 });
+        const timeoutMs = (shared ? this.sw.agentTimeoutMin : limit) * 60e3;
+        return this.uncut(n, 'screenshot', () => sh(line, [], { cwd, shell: true, timeoutMs, cuttable: true }));
       },
       readJson: (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined),
       writeJson,

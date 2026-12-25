@@ -29,6 +29,7 @@ const state = {
   loading: false,
   poll: 0,
   sending: false,
+  drawing: new Set(),
   starting: null,
   idea: '',
   reply: '',
@@ -72,6 +73,7 @@ const state = {
   edit: null,
   note: '',
   saving: false,
+  writes: 0,
   open: new Set(),
   publishing: false,
   started: new Set(),
@@ -114,8 +116,13 @@ const waits = () =>
     drawingNow(),
   );
 
+function outdate() {
+  state.writes += 1;
+  state.at = 0;
+}
+
 async function load() {
-  const { key } = state;
+  const { key, writes } = state;
   if (state.loading) {
     return;
   }
@@ -130,6 +137,10 @@ async function load() {
     data = { error: failureOf(error) };
   }
   state.loading = false;
+  if (state.writes !== writes) {
+    redraw();
+    return;
+  }
   state.at = Date.now();
   if (state.key === key) {
     state.data = data;
@@ -163,7 +174,7 @@ async function send(answers) {
   schedule();
   const ok = await state.nav.post('/plan/answer', { id: key, answers });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
   return ok;
 }
@@ -178,7 +189,7 @@ async function ask(comment, ticket) {
   schedule();
   const ok = await state.nav.post('/plan/change', { id: key, comment, ticket });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
   return ok;
 }
@@ -195,17 +206,17 @@ async function question(text, rev) {
   const ok = await state.nav.post('/plan/question', { id: key, question: text, rev: rev ?? null });
   state.sending = false;
   state.asked = null;
-  state.at = 0;
+  outdate();
   redraw();
   return ok;
 }
 
 async function designer(text, screen, from = null, branch = false) {
   const { key } = state;
-  if (state.sending) {
-    return;
+  if (state.sending || state.drawing.has(screen)) {
+    return false;
   }
-  state.sending = true;
+  state.drawing.add(screen);
   state.designerText = '';
   state.screen = screen;
   state.shown = { ...state.shown, [screen]: undefined };
@@ -215,8 +226,8 @@ async function designer(text, screen, from = null, branch = false) {
   const take = from && !branch ? takeOf(screen, from) : null;
   const where = from ? Object.assign({ from }, take ? { take } : {}) : {};
   const ok = await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where });
-  state.sending = false;
-  state.at = 0;
+  state.drawing.delete(screen);
+  outdate();
   redraw();
   return ok;
 }
@@ -236,7 +247,7 @@ async function drawUndrawn() {
   schedule();
   await state.nav.post('/plan/mockup', { id: key, undrawn: true });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -265,7 +276,7 @@ async function lensPost(path, body, flag = 'saving') {
     return;
   }
   state.note = error ?? '';
-  state.at = 0;
+  outdate();
   redraw();
   return !error;
 }
@@ -286,7 +297,7 @@ async function addScreen(screen) {
   schedule();
   await state.nav.post('/plan/screen', { id: key, screen });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -300,7 +311,7 @@ async function fix(ticket) {
   schedule();
   await state.nav.post('/plan/fix', { id: key, ...(ticket && { ticket }) });
   state.sending = false;
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -323,7 +334,7 @@ async function start() {
     }
     state.starting = null;
   }
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -358,7 +369,7 @@ async function write(run) {
     await run();
   } finally {
     state.publishing = false;
-    state.at = 0;
+    outdate();
     redraw();
   }
 }
@@ -481,7 +492,7 @@ async function change(body) {
     state.edit = body.edit ? null : state.edit;
     state.note = body.drop ? dropNote(reply, body.ticket) : '';
   }
-  state.at = 0;
+  outdate();
   redraw();
 }
 
@@ -539,6 +550,7 @@ const ui = {
   edit,
   cancel,
   change,
+  outdate,
   mapTicket: (ticket, drop) => lensPost('/plan/map-ticket', { ticket, drop }),
   redraw,
   other: answerBoxFocus,
@@ -715,6 +727,16 @@ function scrollTo(sub) {
   }, 50);
 }
 
+function showPage() {
+  setTimeout(() => {
+    const page = document.querySelector('#view .pf-seat .pc-page');
+    const top = page?.getBoundingClientRect().top ?? 0;
+    if (page && (top < 0 || page.closest('.ui')?.getBoundingClientRect().top > top)) {
+      page.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }, 120);
+}
+
 async function loadCompare() {
   const { key, histRev: rev } = state;
   const at = state.data?.rev ?? 0;
@@ -818,7 +840,7 @@ function frameActions(data) {
     },
     histFilter: (histPart) => mine({ histPart }),
     historyClose: () => mine({ history: false }),
-    rowTo: (sub, screen, name = null) =>
+    rowTo: (sub, screen, name = null) => {
       mine({
         sub,
         screen: screen ?? state.screen,
@@ -827,7 +849,9 @@ function frameActions(data) {
         uiMenu: false,
         compare: null,
         opened: null,
-      }),
+      });
+      showPage();
+    },
     focus: (screen) => mine({ screen, uiMenu: false, compare: null, opened: null }),
     showV: (screen, v) => mine({ shown: { ...state.shown, [screen]: v }, compare: null, opened: null }),
     compareTo: (screen, a) => mine({ compare: a ? { screen, a } : null, opened: null }),

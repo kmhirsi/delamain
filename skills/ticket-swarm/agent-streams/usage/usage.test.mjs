@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseStream, overLimit, usageLine, parseUsageText } from './usage.mjs';
+import { parseStream, overLimit, usageLine, parseUsageText, windowCounts, windowModel } from './usage.mjs';
 
 const NOW = Date.UTC(2026, 10, 28, 0, 0);
 const sec = (ms) => Math.floor(ms / 1000);
@@ -107,4 +107,21 @@ void test('parseUsageText puts a December reset read in January in the next year
 void test('usageLine lists each window', () => {
   assert.match(usageLine(info(0.98, 0.23)), /^five_hour 98% \(resets .+\), seven_day 23% \(resets .+\)$/u);
   assert.equal(usageLine(null), 'no usage data');
+});
+
+void test('a window about one model counts only when that model is in use', () => {
+  assert.deepEqual(['five_hour', 'seven_day', 'week (all models)', 'week (Fable)', 'seven_day_opus'].map(windowModel), [
+    null,
+    null,
+    null,
+    'fable',
+    'opus',
+  ]);
+  assert.equal(windowCounts('week (Fable)', ['claude-opus-5', 'sonnet']), false);
+  assert.equal(windowCounts('week (Fable)', ['claude-fable-5']), true);
+  assert.equal(windowCounts('week (Fable)', null), true);
+  const full = info(0.5, 0.2);
+  full.unifiedWindows['week (Fable)'] = { utilization: 1, resetsAt: sec(NOW + 86_400e3) };
+  assert.equal(overLimit(full, 95, NOW, ['opus', 'sonnet']), null);
+  assert.equal(overLimit(full, 95, NOW, ['fable']).window, 'week (Fable)');
 });

@@ -59,8 +59,9 @@ const healthOf = (status) => ({
   blocking: status === 'fail' ? 1 : 0,
 });
 
-const exec = async () => {
+const execInto = (ran) => async (argv) => {
   await sleep(0);
+  ran.push(argv);
   return { code: 0, out: '' };
 };
 
@@ -82,6 +83,8 @@ async function serve(t, { orchestrator, gate = 'pass', startGate = [] } = {}) {
   const data = JSON.parse(readFileSync(file, 'utf8'));
   writeFileSync(file, JSON.stringify({ ...data, health: healthOf(gate), startGate }));
   const spawned = [];
+  const ran = [];
+  const exec = execInto(ran);
   const spawn = (command, argv, options) => {
     spawned.push({ command, argv: Array.isArray(argv) ? argv : [], inbox: options?.env?.SWARM_INBOX });
     return { pid: process.pid, on: () => {}, unref: () => {}, kill: () => true };
@@ -104,7 +107,7 @@ async function serve(t, { orchestrator, gate = 'pass', startGate = [] } = {}) {
     spawned
       .map(({ command, argv, inbox }) => ({ command, argv: [...argv, ...inboxTexts(inbox)] }))
       .filter((s) => s.argv.some((a) => String(a).includes('/orchestrate-parent')));
-  return { root, url, post, orchs };
+  return { root, url, post, orchs, ran };
 }
 
 const inboxTexts = (inbox) =>
@@ -989,4 +992,33 @@ void test('the glossary defines Orchestrator and Delegate, and the spec says Del
   const spec = readFileSync(path.join(REPO, 'docs', 'SPEC.md'), 'utf8');
   assert.match(spec, /\bDelegate\b/u);
   assert.doesNotMatch(spec, /Start swarm/u);
+});
+
+const swarmFile = (s, name) => path.join(s.root, '.claude', 'swarm', name);
+
+void test(
+  'a start with limits leaves the agents for the runner and sets the tests at once',
+  { timeout: 30e3 },
+  async (t) => {
+    const s = await serve(t);
+    accepted(await s.post(startBody({ limits: { slots: 5, gates: 2, files: 4 } })));
+
+    assert.deepEqual(JSON.parse(readFileSync(swarmFile(s, `p${PARENT}.slots.json`), 'utf8')), { slots: 5 });
+    await until('the test limits', () => s.ran.length > 1);
+    assert.deepEqual(s.ran, [
+      ['test-slots', '--run', `p${PARENT}`, '--gates', '2'],
+      ['test-slots', '--files', '4'],
+    ]);
+  },
+);
+
+void test('a start with a limit out of range starts nothing', { timeout: 30e3 }, async (t) => {
+  const s = await serve(t);
+  for await (const limits of [{ slots: 0 }, { slots: 9 }, { gates: 99 }, { files: 0 }, { slots: '3' }, [], 4]) {
+    const { status, text } = await s.post(startBody({ limits }));
+    assert.equal(status, 400, `${JSON.stringify(limits)}: ${text}`);
+  }
+
+  assert.deepEqual(s.orchs(), []);
+  assert.equal(existsSync(swarmFile(s, `p${PARENT}.slots.json`)), false);
 });

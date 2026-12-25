@@ -44,6 +44,16 @@ export function estimateMs(lines, cmd) {
   return times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2;
 }
 
+const QUICK_MS = 60e3;
+
+export function quickGates(dir, gates, slow = []) {
+  const times = parseLines(readText(path.join(dir, 'gate-times.jsonl')));
+  return gates.filter((cmd) => {
+    const ms = slow.includes(cmd) || cmd.includes('{e2e}') ? undefined : estimateMs(times, cmd);
+    return ms !== undefined && ms <= QUICK_MS;
+  });
+}
+
 const parseLines = (text) =>
   text
     .split(/\r?\n/u)

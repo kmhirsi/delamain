@@ -236,6 +236,22 @@ export function commentLines(file, text) {
   return lines(text).map((raw) => ({ raw, spans: [] }));
 }
 
+export function withoutComments(file, text) {
+  return commentLines(file, text)
+    .flatMap(({ raw, spans }) => {
+      if (spans.length === 0) {
+        return [raw];
+      }
+      const kept = [...raw.matchAll(/./gsu)]
+        .filter(({ index }) => !spans.some(([from, to]) => index >= from && index < to))
+        .map(([char]) => char)
+        .join('')
+        .trimEnd();
+      return kept ? [kept] : [];
+    })
+    .join('\n');
+}
+
 function scanComments(file, text, skip = new Set()) {
   return commentLines(file, text)
     .map(({ raw, spans }, index) => ({ raw, spans, line: index + 1 }))

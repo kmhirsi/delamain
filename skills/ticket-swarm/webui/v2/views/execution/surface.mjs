@@ -3,6 +3,7 @@ import { age } from '../map/lanes.mjs';
 import { issueUrl } from '../../shell/router.mjs';
 import { drawCard, drawLand } from './card.mjs';
 import { answerHash, countOf, GROUPS, hashOf } from './facts.mjs';
+import { drawLimits } from './limits-box.mjs';
 import { fit, graphPlaces, HEAD, NARROW, rootPath, rowPlaces } from './places.mjs';
 import { hands } from './hands.mjs';
 
@@ -54,16 +55,18 @@ function partsFor(view, { feature }) {
   const title = h('b', { class: 'ex-title' });
   const count = h('span', { class: 'ex-count' });
   const due = h('span', { class: 'ex-due' });
+  const limits = h('span', { class: 'ex-limits', hidden: true });
   const link = h('a', { class: 'ex-link', href, ...n });
   const parts = {
     root: s('path', { class: 'ex-root' }),
-    row: h('section', { class: 'ex-row', ...n }, link, title, count, due),
+    row: h('section', { class: 'ex-row', ...n }, link, title, count, limits, due),
     stub: h('a', { class: 'ex-stub', href, ...n }, h('i', {}), h('span', {})),
     edges: s('svg', { class: 'ex-edges', 'aria-hidden': 'true' }),
     land: h('a', { class: 'ex-card ex-land', 'data-n': 'land' }),
     link,
     title,
     count,
+    limits,
     due,
     cards: new Map(),
     paths: new Map(),
@@ -108,9 +111,9 @@ function dueEl(context, act) {
   return el;
 }
 
-function drawRow(parts, context, { place, mode, act }) {
+function drawRow(parts, context, { place, mode, act, limitsOf, again }) {
   const { feature, due, state } = context;
-  const { card, name, now, act: end } = place;
+  const { card, name, now, steps, act: end } = place;
   parts.row.dataset.at = mode;
   px(parts.row, card);
   const from = { x: place.start.x, y: place.start.y - card.h / 2 };
@@ -125,6 +128,9 @@ function drawRow(parts, context, { place, mode, act }) {
     });
     parts.count.style.transform = placeAt({ x: now.x - inner.x, y: now.y - inner.y });
     parts.due.style.transform = placeAt({ x: end.x - inner.x, y: end.y - inner.y });
+    if (steps) {
+      parts.limits.style.transform = `${placeAt({ x: steps.x - inner.x, y: steps.y - inner.y })} translate(-100%, -50%)`;
+    }
   }
   parts.count.textContent = countOf(context);
   const seen = JSON.stringify(due);
@@ -133,6 +139,8 @@ function drawRow(parts, context, { place, mode, act }) {
     parts.due.replaceChildren(...(due ? [dueEl(context, act)] : []));
   }
   parts.due.inert = mode !== 'out';
+  parts.limits.inert = mode !== 'out';
+  drawLimits(parts.limits, steps && limitsOf ? limitsOf(context) : [], { again });
 }
 
 function drawStub(parts, { feature, state }, { place, mode }) {
@@ -277,7 +285,7 @@ function drawShelf(view, plan, { shipped, repo, open }) {
 }
 
 export function drawSurface(view, contexts, options) {
-  const { open, shipped, repo, selected = null, box = 0, act } = options;
+  const { open, shipped, repo, selected = null, box = 0, act, limitsOf, again } = options;
   view.last = [contexts, options];
   const { clientWidth: room, clientHeight: tall } = view.el;
   if (view.open !== open) {
@@ -299,7 +307,7 @@ export function drawSurface(view, contexts, options) {
     const parts = partsFor(view, context);
     const place = plan.rows.get(n);
     const mode = open === null ? 'out' : open === n ? 'in' : 'away';
-    drawRow(parts, context, { place, mode, act });
+    drawRow(parts, context, { place, mode, act, limitsOf, again });
     drawStub(parts, context, { place, mode });
     const end = drawStage(view, context, { parts, place, mode, room, tall, selected, box });
     parts.root.setAttribute('d', rootPath(place.root, end ?? (mode === 'away' ? place.root : place.start)));

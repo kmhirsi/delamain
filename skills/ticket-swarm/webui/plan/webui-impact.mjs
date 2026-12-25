@@ -3,10 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { swarmDirOf } from '../../agent-streams/usage/ledger.mjs';
 import { readMap, readStories, storyId } from '../../health/index.mjs';
+import { readLines } from '../../runner/interface-files.mjs';
+import { sectionOf } from './webui-draft-hints.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
-import { addCost, loadSession, patchSession, PlanError } from './webui-plan.mjs';
-import { isSigned, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
+import { addCost, loadSession, mergedDraft, patchSession, PlanError } from './webui-plan.mjs';
+import { isSigned, oneLine, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
 export const LENSES = ['story', 'code', 'ui'];
@@ -180,23 +183,33 @@ export function cleanImpact(raw) {
   };
 }
 
-function areaOf(map, file) {
-  const dir = path.posix.dirname(file);
-  for (const part of map ?? []) {
-    for (const area of part.areas) {
-      if (area.files.includes(file)) {
-        return { part: part.name, area: area.name };
-      }
-    }
+const NEW_AREA = 'New files';
+
+function sharedPrefix(a, b) {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) {
+    n += 1;
   }
-  for (const part of map ?? []) {
-    for (const area of part.areas) {
-      if (area.files.some((one) => path.posix.dirname(one) === dir)) {
-        return { part: part.name, area: area.name };
-      }
-    }
+  return n;
+}
+
+function areaOf(map, { path: file, change }) {
+  const { dir, base } = path.posix.parse(file);
+  const all = list(map).flatMap((part) => part.areas.map((area) => ({ part: part.name, area })));
+  const own = all.find(({ area }) => area.files.includes(file));
+  if (own) {
+    return { part: own.part, area: own.area.name };
   }
-  return { part: null, area: null };
+  const [first, second] = all
+    .map(({ part, area }) => {
+      const beside = area.files.map((one) => path.posix.parse(one)).filter((one) => one.dir === dir);
+      const alike = Math.max(0, ...beside.map((one) => sharedPrefix(one.base, base)));
+      return { part, area: area.name, count: beside.length, alike };
+    })
+    .filter(({ count }) => count > 0)
+    .toSorted((a, b) => b.count - a.count || b.alike - a.alike);
+  const near = first?.count === second?.count && first?.alike === second?.alike ? null : first;
+  return { part: near?.part ?? null, area: near?.area ?? (change === 'new' ? NEW_AREA : null) };
 }
 
 const routeOf = (name) => /^(?:(?:GET|POST|PUT|DELETE|PATCH)\s+)?(\/[\w/-]*)/u.exec(name)?.[1] ?? null;
@@ -233,7 +246,7 @@ export function checkImpact(impact, facts, readFile = (file) => readFileSync(fil
   });
   const ways = list(impact.ways).map((one) => scoped({ ok: true, ...one }, facts));
   const files = impact.files.map((one) => {
-    const where = areaOf(facts.map, one.path);
+    const where = areaOf(facts.map, one);
     if (facts.tracked.length === 0) {
       return { ...one, ...where, ok: true, why: 'The repo has no git files to check against.' };
     }
@@ -436,7 +449,10 @@ export function impactMessage({ idea, outline, decisions, tickets, screens, stor
     parts.push(`SETTLED DECISIONS:\n${json(decisions)}`);
   }
   if (tickets?.length) {
-    parts.push(`DRAFT TICKETS:\n${json(tickets)}`);
+    parts.push(
+      'DRAFT TICKETS. "build" and "seam" are what each ticket already says about its files and interfaces: use the ' +
+        `same paths and names, and say in the note where you must differ:\n${json(tickets)}`,
+    );
   }
   if (screens?.length) {
     parts.push(`SCREENS:\n${json(screens)}`);
@@ -462,6 +478,30 @@ export function impactMessage({ idea, outline, decisions, tickets, screens, stor
   return parts.join('\n\n');
 }
 
+const TICKET_MAX = 2400;
+const TICKETS_MAX = 60_000;
+
+const textOf = (body, name) => (sectionOf(body, name) ?? []).join('\n').trim();
+
+function cutLines(value, max) {
+  if (value.length <= max) {
+    return value;
+  }
+  const cut = value.slice(0, max);
+  const end = cut.lastIndexOf('\n');
+  return `${(end > max / 2 ? cut.slice(0, end) : cut).trimEnd()}\n…`;
+}
+
+export function ticketTexts(tickets) {
+  const all = list(tickets);
+  const room = Math.min(TICKET_MAX, Math.floor(TICKETS_MAX / Math.max(1, all.length)));
+  return all.map((t) => {
+    const seam = cutLines(textOf(t.body, 'Test seam'), Math.floor(room / 2));
+    const build = cutLines(textOf(t.body, 'What to build') || String(t.body ?? '').trim(), room - seam.length);
+    return { id: t.id, title: t.title, screens: t.screens, build, seam: seam || undefined };
+  });
+}
+
 const SETTLED = (session) =>
   list(session.decisions)
     .filter((d) => d.answer !== null && d.answer !== undefined)
@@ -479,6 +519,24 @@ const failures = (checked) =>
     ...list(checked.screens).map((one) => [one, `screen ${one.id}${one.place ? ` at ${one.place}` : ''}`]),
   ].flatMap(([one, name]) => (one.ok === false ? [`${name}: ${one.why}`] : []));
 
+const RETRY_MS = 30e3;
+
+export function lastImpactCost(root) {
+  const runs = readLines(path.join(swarmDirOf(root), 'usage.jsonl')).filter((one) => one.role === 'lens');
+  let cost = null;
+  let began = null;
+  for (const one of runs.toReversed()) {
+    const ended = Date.parse(one.t);
+    if (began !== null && !(began - ended < RETRY_MS)) {
+      break;
+    }
+    const ms = Number(one.durationMs) || 0;
+    cost = { usd: (cost?.usd ?? 0) + (Number(one.costUsd) || 0), ms: (cost?.ms ?? 0) + ms };
+    began = ended - ms;
+  }
+  return cost;
+}
+
 export async function impactTurn(ctx, { id, ask }) {
   const { home = homedir(), root, spawn, cfg } = ctx;
   const session = loadSession({ home, id });
@@ -495,7 +553,7 @@ export async function impactTurn(ctx, { id, ask }) {
       idea: session.idea ?? (session.issue ? `Issue #${session.issue}` : ''),
       outline: session.outline,
       decisions: SETTLED(session),
-      tickets: list(session.draft?.tickets).map((t) => ({ id: t.id, title: t.title, screens: t.screens })),
+      tickets: ticketTexts(mergedDraft(session)?.tickets),
       screens: screensFor(session, { components: false }).map((s) => ({
         id: s.id,
         title: s.title,
@@ -625,8 +683,12 @@ export function choose({ home = homedir(), id, decision, option }) {
       const last = lensesOf(session).at(-1);
       return { choices: { ...session.choices, [decision]: option }, signoff: withoutOld(session.signoff, [last]) };
     },
-    revision: (next, was) =>
-      was.choices?.[decision] === option ? null : { by: 'you', what: `Chose ${option} for ${decision}` },
+    revision: (next, was) => {
+      const { question } = list(next.impact.decisions).find((d) => d.id === decision);
+      return was.choices?.[decision] === option
+        ? null
+        : { by: 'you', what: `Chose "${oneLine(option, 90)}" for: ${oneLine(question, 90)}` };
+    },
   });
 }
 
@@ -725,7 +787,7 @@ export function contractFile({
       'Files',
       list(impact.files).map(
         (f) =>
-          `- ${f.change}: ${f.path}${f.area ? ` (${f.area})` : ''}${f.tickets.length ? `, tickets ${f.tickets.join(', ')}` : ''}${f.note ? `. ${f.note}` : ''}`,
+          `- ${f.change}: ${f.path}${f.part ? ` (${f.area})` : ''}${f.tickets.length ? `, tickets ${f.tickets.join(', ')}` : ''}${f.note ? `. ${f.note}` : ''}`,
       ),
     ),
     ...block(

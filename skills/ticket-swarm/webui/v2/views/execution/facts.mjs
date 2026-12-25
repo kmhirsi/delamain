@@ -96,13 +96,34 @@ const LANDED = {
   merged: { tone: 'green', word: 'Merged' },
 };
 
+const PAUSED = 'Paused';
+const PAUSING = 'Pausing…';
+
+function pauseLeft({ stopping }) {
+  const { agents = [], tests = [], orchestrator = false } = stopping ?? {};
+  return [
+    ...agents.map(({ role, ticket }) => `the ${role} of #${ticket}`),
+    ...tests.map((n) => (n ? `the tests of #${n}` : 'a test run')),
+    ...(orchestrator ? ['the orchestrator'] : []),
+  ];
+}
+
+export function pauseState(pause, why) {
+  const left = pauseLeft(pause);
+  if (left.length === 0) {
+    return { tone: 'amber', word: PAUSED, title: why };
+  }
+  const words = pause.mode === 'hard' ? 'Still stopping' : 'Still finishing';
+  return { tone: 'amber', word: PAUSING, title: `${words}: ${left.join(', ')}` };
+}
+
 function stateOf(context, now = Date.now()) {
   const { feature, info, needs, phase, landing, run } = context;
   if (info.kind === 'died') {
     return { tone: 'red', word: 'The runner stopped' };
   }
   if (run?.pause) {
-    return { tone: 'amber', word: 'Paused', title: info.chip.text };
+    return pauseState(run.pause, info.chip.text);
   }
   if (needs.length > 0) {
     return { tone: 'amber', word: needWord(context), live: info.live };
@@ -218,6 +239,17 @@ export function contextsOf(model, now = Date.now()) {
   return all
     .map((feature) => contextOf(feature, model, now))
     .toSorted((a, b) => RANK.indexOf(a.group) - RANK.indexOf(b.group));
+}
+
+export function allState(contexts) {
+  const atWork = contexts.filter(({ working }) => working);
+  if (atWork.length === 0) {
+    return { tone: 'grey', word: 'Nothing runs' };
+  }
+  if (atWork.some(({ run }) => !run?.pause)) {
+    return { tone: 'blue', word: 'Running', live: true };
+  }
+  return { tone: 'amber', word: atWork.some(({ run }) => pauseLeft(run.pause).length > 0) ? PAUSING : PAUSED };
 }
 
 export const runningOf = (contexts) =>

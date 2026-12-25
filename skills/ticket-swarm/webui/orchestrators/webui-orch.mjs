@@ -15,7 +15,7 @@ import {
   unfinished,
 } from '../../runner/interface-files.mjs';
 import { writePause } from '../../runner/interface-decisions.mjs';
-import { requestProvider } from '../../runner/interface-commands.mjs';
+import { requestProvider, requestSlots } from '../../runner/interface-commands.mjs';
 import { allowedModels, resolveModelChoice } from '../model/webui-providers.mjs';
 import { deliverAnswers } from './webui-orch-answers.mjs';
 import { parentCost } from './webui-orch-cost.mjs';
@@ -30,6 +30,7 @@ import {
   tellLandings,
   terminalParents,
 } from './webui-orch-life.mjs';
+import { STOPPED_TOO, liftStopped, tellPauses } from './webui-orch-pause.mjs';
 import { OrchError, orchPrompt, processes, records } from './webui-procs.mjs';
 import { setDefaultProvider } from './webui-orch-default.mjs';
 import { chatOf, sessionList, terminalOf } from '../model/webui-transcripts.mjs';
@@ -187,7 +188,7 @@ function refuseTerminal(root, store, parent) {
 
 function actions({ root, store, procs, readCfg }) {
   const ACTIONS = {
-    start: (parent, { model: named, provider, backup, optimizer, note }) => {
+    start: (parent, { model: named, provider, backup, optimizer, note, slots }) => {
       const text = noteArg(note);
       refuseTerminal(root, store, parent);
       const cfg = readCfg();
@@ -197,9 +198,13 @@ function actions({ root, store, procs, readCfg }) {
       if (!resolved) {
         throw new OrchError(400, `The model must be one of ${allowedModels(cfg, id).join(', ')}.`);
       }
+      liftStopped(root, parent);
       const record = procs.start({ parent, model: resolved, choice: model, provider: id, note: text });
       if (typeof backup === 'boolean' || typeof optimizer === 'boolean') {
         requestProvider(root, `p${parent}`, { backup, optimizer });
+      }
+      if (slots !== undefined) {
+        requestSlots(root, `p${parent}`, slots);
       }
       return { record };
     },
@@ -224,12 +229,15 @@ function actions({ root, store, procs, readCfg }) {
       if (pause !== true) {
         return result;
       }
-      const request = { mode: 'soft', until: null, reason: 'stopped with its orchestrator', by: 'user' };
+      const request = { mode: 'soft', until: null, reason: STOPPED_TOO, by: 'user' };
       writePause(path.join(root, '.claude', 'swarm'), `p${parent}`, request);
       return { ...result, paused: true };
     },
-    'bring-back': (parent) =>
-      procs.bringBack(parent, bringBackMessage(parent), (record) => successor(root, readCfg, record)),
+    'bring-back': (parent) => {
+      const back = procs.bringBack(parent, bringBackMessage(parent), (record) => successor(root, readCfg, record));
+      liftStopped(root, parent);
+      return back;
+    },
     optimizer: (parent, { optimizer }) => {
       if (typeof optimizer !== 'boolean') {
         throw new OrchError(400, 'The optimizer flag must be true or false.');
@@ -307,6 +315,7 @@ export function orchestrators({
     drain: (boards = []) => {
       settle();
       endLanded({ root, store, procs, boards });
+      tellPauses({ root, store, procs });
       tellLandings({ root, store, procs });
       follow();
       procs.drain();

@@ -1,11 +1,14 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { readJson } from '../files.mjs';
+import { listFiles, readJson } from '../files.mjs';
 import { limitPercent } from '../../agent-streams/usage/usage.mjs';
 
 export const ALL = '_all';
+const PAUSE_FILE = '.pause.json';
 
-const pauseFile = (dir, key) => path.join(dir, `${key}.pause.json`);
+const SETTERS = new Set(['auto', 'orchestrator']);
+
+const pauseFile = (dir, key) => path.join(dir, `${key}${PAUSE_FILE}`);
 
 export function readPauseFile(dir, key) {
   const p = readJson(pauseFile(dir, key));
@@ -16,9 +19,15 @@ export function readPauseFile(dir, key) {
     mode: p.mode === 'hard' ? 'hard' : 'soft',
     until: typeof p.until === 'string' ? p.until : null,
     reason: String(p.reason ?? ''),
-    by: p.by === 'auto' ? 'auto' : 'user',
+    by: SETTERS.has(p.by) ? p.by : 'user',
+    ...(typeof p.t === 'string' && { t: p.t }),
   };
 }
+
+export const pausedKeys = (dir) =>
+  listFiles(dir)
+    .filter((f) => f.endsWith(PAUSE_FILE))
+    .map((f) => f.slice(0, -PAUSE_FILE.length));
 
 export const expired = (pause, now) => Boolean(pause.until) && Date.parse(pause.until) <= now.getTime();
 

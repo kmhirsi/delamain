@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { getIssue, gh } from '../../../update-gh-board/board.mjs';
@@ -7,10 +7,10 @@ import { debug } from './debug.mjs';
 import { dismissFlaky, fileFlakyIssues, openFlaky, readFlaky } from '../merge/flaky.mjs';
 import { readJson, runnerLive } from '../files.mjs';
 import { TIERS, STOPPED, tierKey } from '../ladder/ladder.mjs';
-import { MAX_SLOTS, maxTestFiles, testSlots } from './lockrecord.mjs';
+import { MAX_AGENTS, MAX_SLOTS, maxTestFiles, runName, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from '../optimizer/optimizer-events.mjs';
 import { opt } from './options.mjs';
-import { ALL, clearPause, readPauseFile, writePause } from '../pause/pause.mjs';
+import { ALL, clearPause, expired, pausedKeys, readPauseFile, writePause } from '../pause/pause.mjs';
 import { restart } from './restart.mjs';
 import { setUnitLine } from '../run-files/text.mjs';
 import { listProviders } from '../../providers/index.mjs';
@@ -129,8 +129,22 @@ function drain(cfg, [key]) {
   console.log(`${key}: no new ticket from the next queue scan (within 2 min); the run ends when its tickets end`);
 }
 
+function writeLimits(cfg, change) {
+  const file = path.join(stateDir(cfg.root), 'test-slots.json');
+  mkdirSync(stateDir(cfg.root), { recursive: true });
+  writeFileSync(file, JSON.stringify({ ...readJson(file), ...change }));
+}
+
 function slots(cfg, [key, count]) {
   const k = Number(count);
+  if (key === '--all') {
+    if (!Number.isInteger(k) || k < 1 || k > MAX_AGENTS) {
+      throw new Error(`slots --all must be a whole number from 1 to ${MAX_AGENTS}`);
+    }
+    writeLimits(cfg, { agents: k });
+    console.log(`all runs together: ${k} agents at once; a running agent is not stopped`);
+    return;
+  }
   if (!key || !(k > 0)) {
     throw new Error('slots needs a run key and a number, like: slots p115 3');
   }
@@ -190,18 +204,32 @@ function flakyCommand(cfg, a) {
   }
 }
 
+function gatesAsked(limits, a) {
+  const run = a.includes('--run') ? opt(a, '--run') : null;
+  if (run !== null && (!/^[a-z]\w*(?:-\w+)*$/u.test(run) || !a.includes('--gates'))) {
+    throw new Error('test-slots: --run needs a run key and --gates, like: test-slots --run p115 --gates 2');
+  }
+  if (!a.includes('--gates')) {
+    return null;
+  }
+  const raw = opt(a, '--gates');
+  const { [runName(run)]: _own, ...others } = limits.runs ?? {};
+  if (run !== null && raw === 'default') {
+    return { runs: others };
+  }
+  const k = Number(raw);
+  if (!Number.isInteger(k) || k < 1 || k > MAX_SLOTS) {
+    throw new Error(`test-slots: --gates must be a whole number from 1 to ${MAX_SLOTS}`);
+  }
+  return run === null ? { gates: k } : { runs: { ...others, [runName(run)]: k } };
+}
+
 function testSlotsCommand(cfg, a) {
   const file = path.join(stateDir(cfg.root), 'test-slots.json');
   const next = { ...readJson(file) };
-  let changed = false;
-  if (a.includes('--gates')) {
-    const k = Number(opt(a, '--gates'));
-    if (!Number.isInteger(k) || k < 1 || k > MAX_SLOTS) {
-      throw new Error(`test-slots: --gates must be a whole number from 1 to ${MAX_SLOTS}`);
-    }
-    next.gates = k;
-    changed = true;
-  }
+  const gates = gatesAsked(next, a);
+  let changed = gates !== null;
+  Object.assign(next, gates);
   if (a.includes('--files')) {
     const raw = opt(a, '--files');
     const most = maxTestFiles();
@@ -232,28 +260,45 @@ function pauseTarget(cmd, target) {
   return target;
 }
 
+const setter = (env = process.env) => (env.SWARM_ASK_KEY ? 'orchestrator' : 'user');
+
+const ownersPause = (dir, key) =>
+  (key === ALL ? pausedKeys(dir) : [key, ALL]).some((k) => {
+    const held = readPauseFile(dir, k);
+    return held?.by === 'user' && !expired(held, new Date());
+  });
+
 function pause(cfg, [target, ...a]) {
   const key = pauseTarget('pause', target);
   const until = opt(a, '--until');
   if (a.includes('--until') && Number.isNaN(Date.parse(until))) {
     throw new Error('pause: --until needs an ISO time, like 2027-01-31T14:00:00Z');
   }
+  const by = setter();
+  if (by === 'orchestrator' && ownersPause(stateDir(cfg.root), key)) {
+    console.log(`${target}: the owner has paused it already; that pause stays`);
+    return;
+  }
   const request = {
     mode: a.includes('--now') ? 'hard' : 'soft',
     until: until ? new Date(until).toISOString() : null,
-    reason: opt(a, '--reason', 'paused by the owner'),
-    by: 'user',
+    reason: opt(a, '--reason', `paused by the ${by === 'user' ? 'owner' : 'orchestrator'}`),
+    by,
   };
   writePause(stateDir(cfg.root), key, request);
   const what = request.mode === 'hard' ? 'running agents are cut' : 'running agents finish their run';
-  console.log(`${target}: ${request.mode} pause; ${what} (a live run takes it within 10 s)`);
+  console.log(`${target}: ${request.mode} pause; ${what} (a live run takes it within a second)`);
 }
 
 function resume(cfg, [target]) {
   const key = pauseTarget('resume', target);
   const dir = stateDir(cfg.root);
-  const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.pause.json')) : [];
-  for (const k of key === ALL ? [ALL, ...files.map((f) => f.slice(0, -'.pause.json'.length))] : [key]) {
+  if (setter() === 'orchestrator' && ownersPause(dir, key)) {
+    throw new Error(
+      `${target}: the owner paused it, and only the owner resumes it. Start nothing and end your turn; a message tells you when it goes on.`,
+    );
+  }
+  for (const k of key === ALL ? [ALL, ...pausedKeys(dir)] : [key]) {
     clearPause(dir, k);
   }
   const held = key !== ALL && readPauseFile(dir, ALL);

@@ -227,7 +227,7 @@ function staffErrors(stages, root) {
 export function checksFrom(stages, failedId, recheck) {
   const checks = stages.filter((s) => s?.kind === 'gates' || s?.kind === 'review');
   const at = recheck === 'from-failed' && failedId ? checks.findIndex((s) => s.id === failedId) : -1;
-  return at > 0 ? checks.slice(at) : checks;
+  return at > 0 ? [...checks.slice(at), ...checks.slice(0, at)] : checks;
 }
 
 function backErrors(back, stages) {

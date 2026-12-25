@@ -22,7 +22,16 @@ import {
 import { repoFlag, run, textRule } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
 import { targetsPrompt } from './webui-forms.mjs';
-import { compare, partsArg, restoredFields, revise, revisionOf } from './webui-revisions.mjs';
+import {
+  answeredWords,
+  compare,
+  oneLine,
+  partsArg,
+  questionOf,
+  restoredFields,
+  revise,
+  revisionOf,
+} from './webui-revisions.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
 import { tileRule } from './plan-tiles.mjs';
@@ -379,6 +388,8 @@ export function publishable({ home = homedir(), id, withoutMockups = false }) {
   return { ...session, draft: mergedDraft(session) };
 }
 
+const titleOf = ({ draft }, id) => `"${oneLine(draft.tickets?.find((t) => t.id === id)?.title ?? id)}"`;
+
 export async function editDraft({ home = homedir(), id, ticket, edit, drop, undo, keep, discard }) {
   const session = mustChange(home, id);
   if (!session.draft) {
@@ -397,7 +408,7 @@ export async function editDraft({ home = homedir(), id, ticket, edit, drop, undo
     home,
     revise(
       { ...session, edits, draft: draft ?? session.draft },
-      { by: 'you', what: `${doing[op] ?? 'Changed'} ticket ${ticket}`, parts: ['interview'] },
+      { by: 'you', what: `${doing[op] ?? 'Changed'} the ticket ${titleOf(session, ticket)}`, parts: ['interview'] },
     ),
   );
   return { ...saved, draft: mergedDraft(saved), changed };
@@ -446,7 +457,10 @@ export async function answer({ home = homedir(), id, answers, spawn = nodeSpawn 
   }
   decisions = withStatus(clear(decisions, opened));
   const waiting = decisions.some((d) => d.status === 'asking');
-  const what = `Answered ${pairs.map(([key]) => key).join(', ')}`;
+  const what = answeredWords(
+    decisions,
+    pairs.map(([key]) => key),
+  );
   if (waiting && opened.size === 0 && pairs.length > 0) {
     return save(home, revise({ ...session, decisions, state: 'asking' }, { by: 'you', what, parts: ['interview'] }));
   }
@@ -463,7 +477,8 @@ export function reopen({ home = homedir(), id, decision }) {
   const ids = new Set([decision, ...after(session.decisions, [decision])]);
   const decisions = withStatus(clear(session.decisions, ids));
   const next = { ...session, decisions, state: 'asking', draft: null, edits: undefined };
-  return save(home, revise(next, { by: 'you', what: `Opened ${decision} again`, parts: ['interview'] }));
+  const what = `Opened again: ${oneLine(questionOf(session.decisions, decision))}`;
+  return save(home, revise(next, { by: 'you', what, parts: ['interview'] }));
 }
 
 function changeMessage(comment, ticket, draft) {
@@ -511,7 +526,7 @@ export async function change({ home = homedir(), id, comment, ticket = null, spa
     keep: true,
     whole: target === null,
     ask: text,
-    what: `Change of ${target === null ? 'the draft' : `ticket ${target}`}: ${text}`,
+    what: `Change of ${target === null ? 'the draft' : `the ticket ${titleOf({ draft }, target)}`}: ${text}`,
   });
 }
 
@@ -558,7 +573,7 @@ export async function fix({ home = homedir(), root, id, ticket = null, spawn = n
   const byId = new Map(targets.map((t) => [t.ticket.id, t.ticket]));
   return turn({ home, spawn }, next, first, {
     fixing: byId,
-    what: `Fixed the warnings of ${rewriting.join(', ')}`,
+    what: `Fixed the warnings of ${targets.map((t) => `"${t.ticket.title}"`).join(', ')}`,
   });
 }
 

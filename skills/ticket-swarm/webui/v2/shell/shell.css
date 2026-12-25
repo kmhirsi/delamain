@@ -530,6 +530,23 @@ pre {
   margin: var(--space-2) var(--space-4) 0;
 }
 
+.setup-note[data-kind='strip'] {
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  padding-block: var(--space-half);
+  font-size: var(--text-small);
+}
+
+.setup-note[data-kind='strip'] span {
+  margin-left: var(--space-2);
+  color: var(--muted);
+}
+
+.pf-ripple-acts > button,
+.setup-note[data-kind='strip'] button {
+  padding-block: 0;
+}
+
 .setup-note[hidden] {
   display: none;
 }
@@ -2233,6 +2250,7 @@ details.menu[data-align='start'] > div {
 }
 
 span.stepper,
+.ex-limit,
 .orch-status,
 .pu-compare-bar label,
 .pv-allow {
@@ -2399,6 +2417,7 @@ ol.stepper > li > small {
 
 .card > header :is(img, svg),
 .ex-refused svg,
+.ex-limit > svg,
 .ag-page .i {
   flex: none;
   width: 1rem;
