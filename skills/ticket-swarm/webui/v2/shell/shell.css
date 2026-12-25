@@ -319,6 +319,7 @@ pre {
   grid-template:
     'title title title' 2.75rem
     'act note insp' auto
+    'act alert insp' auto
     'act setup insp' auto
     'act main insp' minmax(0, 1fr)
     'act panel panel' auto
@@ -463,6 +464,14 @@ pre {
 }
 
 .setup-note[hidden] {
+  display: none;
+}
+
+.setup-note.private-alert {
+  grid-area: alert;
+}
+
+#private-chip[hidden] {
   display: none;
 }
 

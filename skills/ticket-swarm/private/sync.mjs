@@ -1,9 +1,18 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { readMark } from '../../update-gh-board/private-mark.mjs';
-import { backupState, backupStore } from './backup.mjs';
+import { backupState, backupStore, pullStore, STORE_BRANCH } from './backup.mjs';
 import { docsIn, gitRaw, isDocPath, isLinked, theirFiles, writeSearchRules } from './files.mjs';
 import {
   bytesAt,
@@ -13,6 +22,7 @@ import {
   openStore,
   privateDir,
   putBytes,
+  storeDirOf,
   storedFiles,
 } from './store.mjs';
 
@@ -149,6 +159,63 @@ function syncLocked(root, dir, message) {
 
 export function syncDocs(root, dir = root, { message = `from ${path.basename(dir)}` } = {}) {
   return readMark(root) && existsSync(dir) ? locked(root, () => syncLocked(root, dir, message)) : null;
+}
+
+export async function pullDocs(root) {
+  const state = await pullStore(root, (work) => locked(root, work));
+  if (state?.ok) {
+    syncDocs(root, root, { message: 'from this checkout' });
+  }
+  return state;
+}
+
+function setAsideCopies(root) {
+  const folder = path.join(privateDir(root), 'conflicts');
+  if (!existsSync(folder)) {
+    return [];
+  }
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const kept = path.join(entry.parentPath, entry.name);
+      const file = path.relative(folder, kept).split(path.sep).slice(1).join('/');
+      return { file, kept: kept.split(path.sep).join('/') };
+    });
+}
+
+function machinesAlert(root, mark, backup) {
+  const store = storeDirOf(root).split(path.sep).join('/');
+  return {
+    tone: 'red',
+    text: backup.error,
+    detail: `Nothing more is saved to ${mark.ticketRepo} until the two versions are merged.`,
+    prompt: `My private files were changed in the same place on two machines. In ${store}, run \`git fetch ${mark.storeRemote} ${STORE_BRANCH}\` and \`git merge FETCH_HEAD\`, resolve each conflict keeping the meaning of both sides, commit, and push with \`git push ${mark.storeRemote} HEAD:${STORE_BRANCH}\`. Show me what you kept. Never add these files to the shared repo.`,
+  };
+}
+
+export function syncAlert(root) {
+  const mark = readMark(root);
+  if (!mark || mark.broken) {
+    return null;
+  }
+  const backup = backupState(root);
+  if (backup?.conflict) {
+    return machinesAlert(root, mark, backup);
+  }
+  if (backup && !backup.ok) {
+    return { tone: 'red', text: `Your files are not synced with ${mark.ticketRepo}.`, detail: backup.error };
+  }
+  const copies = setAsideCopies(root);
+  if (copies.length === 0) {
+    return null;
+  }
+  const list = copies.map(({ file, kept }) => `- ${file}: the other version is at ${kept}`).join('\n');
+  return {
+    tone: 'red',
+    text: `${copies.length} of your files ${copies.length === 1 ? 'was' : 'were'} changed in two places.`,
+    detail: `The stored version is in use. The other one was set aside: ${copies.map((one) => one.file).join(', ')}.`,
+    prompt: `Some of my private files were changed in two places. For each one, merge the set-aside version into the file, then delete the set-aside copy:\n${list}\nShow me what you kept. Never add these files to the shared repo.`,
+  };
 }
 
 export function shareDocs(root, from, to) {
