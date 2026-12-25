@@ -26,6 +26,9 @@ function panelFor(el, model, nav) {
         return null;
       }
       const state = await answer.json();
+      if (path !== '/remote') {
+        return state;
+      }
       made.state = state;
       petSees('remote', remoteContext(state));
       return state;

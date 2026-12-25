@@ -175,9 +175,9 @@ const answer = (body) => ({ ...body, ok: true, status: 200, json: async () => bo
 async function open(t, state, here = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const { remotePanel } = await import('./remote-panel.mjs');
-  const server = { state, reads: 0, posts: [] };
+  const server = { state, reads: 0, posts: [], known: [] };
   const ask = async (path) => {
-    if (String(path) !== '/remote') return answer({ repos: [] });
+    if (String(path) !== '/remote') return answer({ repos: server.known });
     server.reads += 1;
     return answer(server.state);
   };
@@ -242,7 +242,7 @@ void test('the view says how to add the page to the home screen, until it runs f
 
 void test('the line on the home screen does not show from the icon', async (t) => {
   const app = await open(t, CONNECTED, { remote: true, userAgent: IPHONE, standalone: true });
-  assert.doesNotMatch(textOf(app.el), /home screen/iu);
+  assert.doesNotMatch(textOf(app.el), /Add to Home Screen/iu);
 });
 
 void test('remoteRows gives a different object for each state and for the phone', async () => {
@@ -388,6 +388,66 @@ void test('the code opens this repo, and another repo that runs switches the cod
   server.state = stateWith({ repos: REPOS.slice(0, 1) });
   await tick();
   assert.equal(addressIn(el), URL_ON, 'a repo that stopped gives the code back to this repo');
+});
+
+const row = (name, more) => ({ name, root: `/repos/${name}`, current: false, running: false, ...more });
+const startsIn = (el) => nodesOf(el).filter((node) => (node.getAttribute('aria-label') ?? '').startsWith('Start '));
+
+void test('on the phone a repo that does not run has a Start button, and joins the codes when it runs', async (t) => {
+  const { el, server, tick } = await open(t, ON, { remote: true, repo: 'paper-trail' });
+  assert.doesNotMatch(textOf(el), /Not running/u);
+  server.known = [
+    row('paper-trail', { current: true, running: true }),
+    row('tide-table', { running: true }),
+    row('elm'),
+  ];
+  server.state = stateWith({ repos: REPOS });
+  await tick();
+  const start = nodesOf(el).find((node) => node.getAttribute('aria-label') === 'Start elm');
+  assert.ok(start);
+  assert.equal(startsIn(el).length, 1);
+  server.known = server.known.map((repo) => ({ ...repo, running: true }));
+  server.state = stateWith({ repos: [...REPOS, { name: 'elm', url: 'https://studio-pc.example.ts.net:4403/' }] });
+  press(start);
+  await settle();
+  assert.deepEqual(server.posts, [['/repos/open', { root: '/repos/elm' }]]);
+  assert.doesNotMatch(textOf(el), /Not running/u);
+  assert.match(textOf(el), /elm Running/u);
+});
+
+void test('at the PC the list has only repos that run', async (t) => {
+  const { el } = await open(t, stateWith({ repos: REPOS }));
+  assert.equal(startsIn(el).length, 0);
+});
+
+void test('each card is a region with a name, and each step says how far it is', async (t) => {
+  const { el, server, tick } = await open(t, stateWith({ repos: REPOS, devices: [PHONE_DEVICE] }));
+  const regions = () =>
+    nodesOf(el)
+      .filter((node) => node.tagName === 'SECTION')
+      .map((node) => node.getAttribute('aria-label'));
+  assert.deepEqual(regions(), [
+    'Your phone is connected',
+    'Open it on your phone',
+    'Only you can get in',
+    'While it is on',
+  ]);
+  server.state = { ...setupWith(2), on: false };
+  await tick();
+  assert.deepEqual(regions(), ['What is ready', 'Set it up once', 'Who can get in', 'While it is on']);
+  const marks = byRole(
+    nodesOf(el).find((node) => node.tagName === 'OL'),
+    'img',
+  ).map(labelOf);
+  assert.deepEqual(
+    marks.map((name) => name.trim()),
+    ['Done', 'Done', 'Your turn', 'Not done'],
+  );
+  server.state = OFF;
+  await tick();
+  assert.deepEqual(regions(), ['Only this PC can open Delamain', 'When it is on']);
+  const off = nodesOf(el).find((node) => node.getAttribute('aria-label') === 'When it is on');
+  assert.equal(byRole(off, 'switch').length, 1, 'Keep this PC awake stands with what the switch does');
 });
 
 void test('before the switch, an open step that Remote control needs keeps the switch off', async (t) => {
