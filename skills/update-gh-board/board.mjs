@@ -40,6 +40,7 @@ export {
   setCost,
   setPlanned,
   setStatus,
+  statusName,
   sync,
 } from './github.mjs';
 export { init };

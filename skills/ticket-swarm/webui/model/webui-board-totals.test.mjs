@@ -27,3 +27,13 @@ void test('Insights shows the same rounds and cost totals before and after an ar
   const afterArchive = await insightsTotals(root, fake);
   assert.deepEqual(afterArchive, before);
 });
+
+void test('a card names its status as Delamain does, however the board capitalises the column', async () => {
+  const fake = fakeGh();
+  const exec = (args) => fake.exec(args).replaceAll('"name":"Ready"', '"name":"READY"');
+  const output = async (_file, args) => (args[0] === 'pr' ? '[]' : exec(args));
+  const boards = await readFeatures(boardRoot(dir), { output, git: async () => '', base: 'main', now: () => T0 });
+  const open = boards.flatMap((b) => b.children).filter((card) => card.state === 'OPEN');
+  assert.ok(open.length > 0, 'the fake board has open tickets');
+  assert.deepEqual([...new Set(open.map((card) => card.status))], ['Ready']);
+});
