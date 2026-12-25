@@ -26,9 +26,21 @@ export function limitPercent(window, atPercent) {
   return SHORT_WINDOWS.has(window) ? atPercent : 100;
 }
 
-export function overLimit(info, atPercent, now = Date.now()) {
+const MODEL_WINDOW = /^(?:seven_day_(?<own>[a-z]+)|week \((?!all\b)(?<named>[^\s)]+)[^)]*\))$/iu;
+
+export function windowModel(name) {
+  const found = MODEL_WINDOW.exec(name)?.groups;
+  return (found?.own ?? found?.named)?.toLowerCase() ?? null;
+}
+
+export function windowCounts(name, models) {
+  const own = windowModel(name);
+  return !own || !models || models.some((model) => String(model).toLowerCase().includes(own));
+}
+
+export function overLimit(info, atPercent, now = Date.now(), models = null) {
   let worst = null;
-  for (const [window, w] of Object.entries(windowsOf(info))) {
+  for (const [window, w] of Object.entries(windowsOf(info)).filter(([name]) => windowCounts(name, models))) {
     const percent = Math.round((w.utilization ?? 0) * 100);
     const resetsAt = (w.resetsAt ?? 0) * 1000;
     if (percent >= limitPercent(window, atPercent) && resetsAt > now && (!worst || resetsAt > worst.resetsAt)) {

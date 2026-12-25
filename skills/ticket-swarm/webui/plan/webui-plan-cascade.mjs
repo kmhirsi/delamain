@@ -1,6 +1,6 @@
 import { impactTurn } from './webui-impact.mjs';
 import { change, loadSession, patchSession } from './webui-plan.mjs';
-import { staleOf } from './webui-revisions.mjs';
+import { oneLine, staleOf } from './webui-revisions.mjs';
 
 const LENSES = ['code', 'story', 'ui'];
 const DOWN = ['spec', 'tickets'];
@@ -25,10 +25,19 @@ export function updateAsk(stale) {
 
 const stepsOf = (ids, status) => Object.fromEntries(ids.map((one) => [one, status]));
 
+const KIND = { interview: 'answer', choice: 'choice' };
+
+const kindOf = (from, what) => KIND[from] ?? (what ? 'ask' : 'impact');
+
+const pending = (session) => session?.cascade?.state === 'offered';
+
 function plan(session, from) {
-  const live = Boolean(session.draft) && !session.published;
-  const lenses = from === 'interview' && Boolean(session.impact) && !session.published;
-  return { lenses, down: live };
+  if (session.published) {
+    return { lenses: false, down: false };
+  }
+  const held = pending(session) && Boolean(session.cascade.lenses) && from !== 'lens';
+  const lenses = Boolean(session.impact) && (from === 'interview' || held);
+  return { lenses, down: Boolean(session.draft) && (lenses || staleOf(session) !== null) };
 }
 
 function record(home, id, patch) {
@@ -41,13 +50,13 @@ function record(home, id, patch) {
 
 const mark = (ids, status) => (c) => ({ steps: { ...c.steps, ...stepsOf(ids, status) } });
 
-async function walk(ctx, { id, what, todo }) {
+async function walk(ctx, { id, kind, what, todo }) {
   if (todo.lenses) {
     record(ctx.home, id, mark(LENSES, 'running'));
     ctx.changed?.();
     await impactTurn(ctx, {
       id,
-      ask: `The owner changed the plan: ${what}. Update the impact to match the settled decisions.`,
+      ask: `The owner ${kind === 'choice' ? 'chose' : 'answered'} "${what}". Update the impact to match the settled decisions.`,
     });
     record(ctx.home, id, mark(LENSES, 'done'));
     ctx.changed?.();
@@ -70,6 +79,7 @@ export function offerCascade(ctx, { id, from, what }) {
   }
   const todo = plan(session, from);
   if (!todo.lenses && !todo.down) {
+    settleOffer(ctx, { id, from });
     return null;
   }
   const queued = [...(todo.lenses ? LENSES : []), ...(todo.down ? DOWN : [])];
@@ -80,7 +90,8 @@ export function offerCascade(ctx, { id, from, what }) {
       cascade: {
         id: Date.now().toString(36),
         from: session.revisions?.at(-1)?.n ?? 0,
-        what: String(what || session.revisions?.at(-1)?.what || 'the plan').slice(0, 200),
+        kind: kindOf(from, what),
+        what: oneLine(what, 200),
         at: new Date().toISOString(),
         steps: stepsOf(queued, 'queued'),
         state: 'offered',
@@ -98,6 +109,19 @@ export function declineCascade({ home, id }) {
   return patchSession({ home, id, patch: () => ({ cascade: null }) });
 }
 
+export function settleOffer(ctx, { id, from = null }) {
+  const session = loadSession({ home: ctx.home, id });
+  const todo = session && plan(session, from);
+  if (pending(session) && !todo.lenses && !todo.down) {
+    declineCascade({ home: ctx.home, id });
+    ctx.changed?.();
+  }
+}
+
+export function renewOffer(ctx, { id, from, what }) {
+  return pending(loadSession({ home: ctx.home, id })) ? offerCascade(ctx, { id, from, what }) : null;
+}
+
 export function runCascade(ctx, { id }) {
   const session = loadSession({ home: ctx.home, id });
   const offer = session?.cascade;
@@ -108,7 +132,7 @@ export function runCascade(ctx, { id }) {
   record(ctx.home, id, { state: 'running' });
   ctx.changed?.();
   const todo = { lenses: Boolean(offer.lenses), down: Boolean(offer.down) };
-  return walk(ctx, { id, what: offer.what, todo })
+  return walk(ctx, { id, kind: offer.kind, what: offer.what, todo })
     .catch((error) => record(ctx.home, id, { error: String(error?.message ?? error).slice(0, 300) }))
     .finally(() => {
       active.delete(id);
