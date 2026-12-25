@@ -326,19 +326,6 @@ export const ACTS = {
     },
   },
 
-  snapping: {
-    spin: (c) => (frac(c.T / 1.9) < 0.4 ? 0 : 0.5),
-    pre(c) {
-      const ph = frac(c.T / 1.9);
-      c.lid = ph < 0.08 ? 1 - ph / 0.08 : ph < 0.14 ? 0 : ph < 0.24 ? (ph - 0.14) / 0.1 : 1;
-      c.flash = ph >= 0.14 ? Math.exp(-(ph - 0.14) * 9) : 0;
-    },
-    dot(p, c) {
-      lids(p, c.lid);
-      p.L += c.flash;
-    },
-  },
-
   done: {
     spin: 0,
     tilt: 0,

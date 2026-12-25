@@ -1,5 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { DRAFT_VIEWS } from '../../mcp/draft-edits.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { callOf } from './pet-steps.mjs';
@@ -52,13 +53,13 @@ const INTRO = [
   'You are the Delamain agent, in the Web UI of this repo. The owner talks to you from a chat that sits on every view.',
   'Delamain builds software with a swarm of agents: the owner plans a feature, the tickets go on a board,',
   'agents write, test and review each ticket, and the owner reviews and merges.',
-  'Each message says which view is open and what it shows. It can carry files of the repo, files and pictures',
-  'the owner attached, and a picture of the view.',
+  'Each message says which view is open and what it shows. It can carry files of the repo, and files and pictures',
+  'the owner attached.',
   '',
   'HOW TO ANSWER:',
   '- Lead with the answer. A few plain sentences or a short list. No headings unless asked. Use no em dash.',
   '- Say what you did in one line when you changed something, not a log of each step.',
-  '- Say only what you read in the repo, the files or the picture. When you do not know, say so.',
+  '- Say only what you read in the repo or in what the owner attached. When you do not know, say so.',
   '- Put code, commands and file content in fenced blocks that name their language.',
 ];
 
@@ -68,11 +69,15 @@ const VIEWS = [
   ...VIEW_GUIDE.map(([view, name, what]) => `- ${view} (${name}): ${what}`),
 ];
 
+const DRAFTED = Object.values(DRAFT_VIEWS)
+  .map(({ name, files }) => `${name} (${files})`)
+  .join('; ');
+
 export const systemFor = (call) =>
   [
     ...INTRO,
     `- When a view of the Web UI is the place to go, call ${call(TOOL)} for it, at most twice in a turn.`,
-    `- When the owner asks to change the architecture map (docs/MAP.md), do not edit it: call ${call(PROPOSE)} with the change. The owner then sees a draft marked on the Architecture view and accepts it there.`,
+    `- The owner builds three views with you by talking: ${DRAFTED}. When they ask for a change to what one of them shows, do not edit those files: read what you need with your file tools (a shell command would stop the owner for an OK), then call ${call(PROPOSE)} with the change itself. The owner sees the draft in the chat with its diff, and marked on the view, and accepts it, discards it or asks for a change. Each call carries the whole change against the files on disk and replaces the draft before it. After the call, say in one or two sentences what the draft does, and stop. Every other file you edit as usual.`,
     `- The findings of the Architecture view come from ${call(FINDINGS)}, each with an id. When the owner agrees to leave one as it is, record it at once with ${call(ACCEPT)}, with the reason you agreed on; ${call(REOPEN)} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
     ...VIEWS,
   ].join('\n');
@@ -130,6 +135,32 @@ export function readFiles(root, files) {
   return readEach(root, [...new Set(files)].slice(0, 40), { read: [], listed: [] });
 }
 
+const filesOf = (item) => item.files.map((file) => file.path).join(' and ');
+
+const NEWS = {
+  accepted: (item) => `The owner accepted the draft "${item.title}": ${filesOf(item)} is written and not committed.`,
+  committed: (item) =>
+    `The owner accepted the draft "${item.title}" and committed it: ${item.commit?.message} (${item.commit?.sha}).`,
+  discarded: (item) => `The owner discarded the draft "${item.title}": nothing was written.`,
+  stale: (item) => `The draft "${item.title}" was dropped: ${filesOf(item)} changed on disk since.`,
+};
+
+export function draftNews(items) {
+  const since = items.findLast((item) => item.kind === 'you')?.rev ?? 0;
+  const drafts = items.filter((item) => item.kind === 'proposed');
+  const told = drafts
+    .filter((item) => (item.rev ?? 0) > since && Object.hasOwn(NEWS, item.state))
+    .map((item) => NEWS[item.state](item));
+  const open = drafts.findLast((item) => item.state === 'open');
+  const waits = open
+    ? [
+        `The draft "${open.title}" is open: the owner has not accepted it. A change to it is a new call with the whole change.`,
+      ]
+    : [];
+  const lines = [...told, ...waits];
+  return [{ label: 'The drafts of this chat', lines: lines.length > 0 ? ['YOUR DRAFTS:', ...lines] : [] }];
+}
+
 export function checkAttach(attach) {
   const a = typeof attach === 'object' && attach !== null ? attach : {};
   return {
@@ -142,8 +173,6 @@ export function checkAttach(attach) {
           .map(one)
       : [],
     files: Array.isArray(a.files) ? a.files.filter((f) => typeof f === 'string').slice(0, 40) : [],
-    picture: a.picture === true,
-    hash: typeof a.hash === 'string' ? a.hash.slice(0, 500) : '',
   };
 }
 
@@ -151,15 +180,7 @@ export function checkText(text) {
   return typeof text === 'string' && text.trim() && text.length <= TEXT_MAX ? text.trim() : null;
 }
 
-export function petParts({
-  text,
-  attach,
-  files = { read: [], listed: [] },
-  picture = false,
-  passport = [],
-  before = '',
-  extra = [],
-}) {
+export function petParts({ text, attach, files = { read: [], listed: [] }, passport = [], before = '', extra = [] }) {
   const read = files.read.flatMap((f) => [`--- ${f.path}${f.cut ? ' (cut)' : ''} ---`, f.text, '']);
   return [
     {
@@ -171,10 +192,6 @@ export function petParts({
     {
       label: 'What the page shows',
       lines: attach.lines.length > 0 ? ['WHAT THE VIEW SHOWS:', ...attach.lines.map((l) => `- ${l}`)] : [],
-    },
-    {
-      label: 'A picture of the page',
-      lines: picture ? ['A PICTURE OF THE VIEW AS THE OWNER SEES IT IS ATTACHED.'] : [],
     },
     { label: 'Files of the page', lines: read.length > 0 ? ['FILES OF THE PART THE OWNER HAS OPEN:', ...read] : [] },
     {
@@ -201,7 +218,7 @@ export function petMessage({ skill = null, call = `/${skill}`, ...rest }) {
   return context.length > 0 ? [head, 'CONTEXT FROM THE WEB UI:', ...context].join('\n\n') : head;
 }
 
-export function attachLabels(attach, files, picture, more = []) {
+export function attachLabels(attach, files, more = []) {
   const count = files.read.length + files.listed.length;
   return [
     attach.title && { kind: 'view', label: attach.title },
@@ -209,7 +226,6 @@ export function attachLabels(attach, files, picture, more = []) {
       kind: 'files',
       label: count === 1 ? (files.read[0] ?? { path: files.listed[0] }).path : `${count} files`,
     },
-    picture && { kind: 'picture', label: 'Picture of the view' },
     ...more,
   ].filter(Boolean);
 }

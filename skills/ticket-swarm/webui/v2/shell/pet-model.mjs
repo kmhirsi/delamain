@@ -15,8 +15,6 @@ export const VIEW_NAMES = {
   guide: 'Guide',
 };
 
-export const PICTURE_VIEWS = new Set(['codebase', 'design', 'ui']);
-
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WINDOWS = [
   ['five_hour', '5 hours'],
@@ -27,6 +25,8 @@ const WINDOWS = [
 export const viewName = (view) => VIEW_NAMES[view] ?? `${view.charAt(0).toUpperCase()}${view.slice(1)}`;
 
 export const threadKey = (view) => (view === 'inspector' ? 'feature' : view);
+
+export const carriedTo = (carried, view) => (carried?.id && carried.view === threadKey(view) ? carried.id : null);
 
 const share = (x) => Math.max(0, Math.min(1, Number(x) || 0));
 
@@ -166,9 +166,9 @@ export function orbStatus(thread) {
   return thread.meta.draft ? 'Writing the answer' : 'Thinking';
 }
 
-export function orbAct(thread, { sending = false, snapping = false, ended = null } = {}) {
+export function orbAct(thread, { sending = false, ended = null } = {}) {
   if (sending) {
-    return snapping ? 'snapping' : 'reasoning';
+    return 'reasoning';
   }
   if (openAsk(thread)) {
     return 'asking';

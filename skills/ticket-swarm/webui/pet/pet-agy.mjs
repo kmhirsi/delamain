@@ -80,10 +80,9 @@ export function agySkill({ root, home = homedir(), name }) {
 
 const image = (mimeType, data) => ({ type: 'image', mimeType, data });
 
-export function agyBlocks(message, { shot = null, uploads = [] } = {}) {
+export function agyBlocks(message, { uploads = [] } = {}) {
   return [
     { type: 'text', text: message },
-    ...(shot ? [image('image/png', shot)] : []),
     ...uploads
       .filter((upload) => upload.kind === 'image')
       .map((upload) => image(upload.type, upload.bytes.toString('base64'))),

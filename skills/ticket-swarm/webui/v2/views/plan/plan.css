@@ -696,7 +696,9 @@ article > .draft-suggestion {
   width: fit-content;
 }
 
-.quick-warnings {
+.quick-warnings,
+.ui-draft-tokens,
+.ui-draft-files {
   display: grid;
   gap: var(--space-1);
   margin: 0;

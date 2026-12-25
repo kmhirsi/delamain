@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -33,7 +34,8 @@ class Launcher {
 }
 `;
 
-export function launcherIn(dir) {
+export function launcherIn(base) {
+  const dir = path.join(base, createHash('sha1').update(AGENT).digest('hex').slice(0, 8));
   mkdirSync(dir, { recursive: true });
   if (process.platform !== 'win32') {
     const file = path.join(dir, 'claude');

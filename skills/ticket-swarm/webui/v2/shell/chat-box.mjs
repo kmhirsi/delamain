@@ -188,7 +188,7 @@ export function chatBox(host) {
     trayOpen: false,
     queued: false,
   };
-  const draft = { skill: null, atts: [], picture: false };
+  const draft = { skill: null, atts: [] };
   const choices = new Map();
   const tray = h('div', { class: 'ck-tray-slot' });
   const strip = h('button', {
@@ -217,7 +217,7 @@ export function chatBox(host) {
   };
   const rowsNow = () => seesRows(view(), seenOf(view()), choiceOf(view()));
   const look = () => modelOf(host.options(), host.settings());
-  const hasDraft = () => Boolean(input.value.trim() || draft.skill || draft.atts.length || draft.picture);
+  const hasDraft = () => Boolean(input.value.trim() || draft.skill || draft.atts.length);
 
   function close({ focus = false } = {}) {
     if (!state.menu) {
@@ -331,13 +331,6 @@ export function chatBox(host) {
             ),
           )
         : null,
-      draft.picture
-        ? attChip({ kind: 'picture', label: 'A picture of this page', note: 'taken when you send' }, () => {
-            draft.picture = false;
-            drawAtts();
-            draw();
-          })
-        : null,
       ...draft.atts.map((att) => attChip(att, drop)),
     ].filter(Boolean);
     atts.hidden = chips.length === 0;
@@ -363,15 +356,7 @@ export function chatBox(host) {
 
   function messageBase() {
     const rows = rowsNow();
-    const attach = attachOf({
-      view: view(),
-      seen: seenOf(view()),
-      choice: choiceOf(view()),
-      hash: location.hash,
-      width: innerWidth,
-      theme: document.documentElement.dataset.theme || 'dark',
-    });
-    return { rows, attach: { ...attach, picture: attach.picture || draft.picture } };
+    return { rows, attach: attachOf({ view: view(), seen: seenOf(view()), choice: choiceOf(view()) }) };
   }
 
   async function showPreview() {
@@ -415,7 +400,7 @@ export function chatBox(host) {
       return;
     }
     state.queued = false;
-    const kept = { text: input.value, skill: draft.skill, atts: [...draft.atts], picture: draft.picture };
+    const kept = { text: input.value, skill: draft.skill, atts: [...draft.atts] };
     const { attach } = messageBase();
     let uploads = [];
     try {
@@ -443,7 +428,6 @@ export function chatBox(host) {
     input.value = '';
     draft.skill = null;
     draft.atts = [];
-    draft.picture = false;
     close();
     drawAtts();
     draw();
@@ -452,7 +436,6 @@ export function chatBox(host) {
       input.value ||= kept.text;
       draft.skill = kept.skill;
       draft.atts = kept.atts;
-      draft.picture = kept.picture;
       state.queued = false;
       drawAtts();
       draw();
@@ -661,19 +644,6 @@ export function chatBox(host) {
           filePick.click();
           close();
         }),
-        optRow(
-          {
-            lead: tile('camera', 'blue'),
-            title: 'A picture of this page',
-            note: `${viewName(view())}, as it shows now`,
-          },
-          () => {
-            draft.picture = true;
-            drawAtts();
-            close({ focus: true });
-            input.focus();
-          },
-        ),
         optRow(
           {
             lead: tile('paste', 'blue'),

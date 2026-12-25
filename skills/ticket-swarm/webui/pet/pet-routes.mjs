@@ -1,7 +1,4 @@
-import { readFile, rm } from 'node:fs/promises';
-import path from 'node:path';
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
-import { shoot as realShoot } from '../server/webui-shot.mjs';
 import { BODY_MAX, checkMentions, checkPastes, checkSkill, checkUploads, previewUploads } from './pet-input.mjs';
 import { fileFinder, fileView, optionsOf, rawFile, uploadFile } from './pet-look.mjs';
 import { checkAttach, checkText, PetError } from './pet-prompt.mjs';
@@ -9,7 +6,6 @@ import { PROVIDERS } from './pet-providers.mjs';
 import { petSessions } from './pet-session.mjs';
 
 const SMALL_MAX = 128 * 1024;
-const WIDTH = [800, 1600];
 const BIG = new Set(['/pet/send', '/pet/preview']);
 const SAFE_BYTES = {
   'cache-control': 'no-store',
@@ -31,21 +27,6 @@ function settingsOf(body) {
 
 const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
-export function pictureTaker({ root, shoot = realShoot }) {
-  let n = 0;
-  return async (port, attach) => {
-    n += 1;
-    const out = path.join(root, '.claude', 'swarm', 'pet', 'shots', `${Date.now()}-${n}.png`);
-    const hash = attach.hash.startsWith('#') ? attach.hash : `#${attach.hash}`;
-    const width = Math.min(WIDTH[1], Math.max(WIDTH[0], Math.round(Number(attach.width) || 1280)));
-    const theme = attach.theme === 'light' ? 'light' : 'dark';
-    await shoot(`http://127.0.0.1:${port}/?nopet${hash}`, out, { width, theme });
-    const data = await readFile(out);
-    await rm(out, { force: true });
-    return data.toString('base64');
-  };
-}
-
 function messageOf(root, body, uploads) {
   const skill = checkSkill(body?.skill);
   const pastes = checkPastes(body?.pastes);
@@ -56,7 +37,7 @@ function messageOf(root, body, uploads) {
   return {
     id: body?.id || null,
     text: said ?? '',
-    attach: { ...checkAttach(body?.attach), width: body?.attach?.width, theme: body?.attach?.theme },
+    attach: checkAttach(body?.attach),
     settings: defined(settingsOf(body?.settings)),
     skill,
     uploads,
@@ -69,15 +50,12 @@ const param = (url, name) => url.searchParams.get(name) ?? '';
 
 const failed = (res) => (error) => reply(res, error.status ?? 500, { error: error.message });
 
-export function petRoutes({ root, spawn, shoot, sessions: given, onEdit, home }) {
-  const take = pictureTaker({ root, ...(shoot ? { shoot } : {}) });
-  let port = 0;
+export function petRoutes({ root, spawn, sessions: given, onEdit, home }) {
   const sessions =
     given ??
     petSessions({
       root,
       ...(spawn ? { spawn } : {}),
-      picture: (attach) => take(port, attach),
       ...(onEdit ? { onEdit } : {}),
     });
   const find = fileFinder({ root });
@@ -96,6 +74,9 @@ export function petRoutes({ root, spawn, shoot, sessions: given, onEdit, home })
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),
     '/pet/move': (body) => sessions.moveTo({ id: body?.id, settings: defined(settingsOf(body?.settings)) }),
     '/pet/task': (body) => sessions.stopTask({ id: body?.id, task: String(body?.task ?? '') }),
+    '/pet/draft/accept': (body) => sessions.drafts.accept({ id: String(body?.id ?? '') }),
+    '/pet/draft/discard': (body) => sessions.drafts.discard({ id: String(body?.id ?? '') }),
+    '/pet/draft/commit': (body) => sessions.drafts.commit({ id: String(body?.id ?? ''), message: body?.message }),
   };
 
   const gets = {
@@ -108,10 +89,13 @@ export function petRoutes({ root, spawn, shoot, sessions: given, onEdit, home })
     '/pet/file': (url) => fileView(root, param(url, 'path')),
     '/pet/files': (url) => find(param(url, 'q')),
     '/pet/task-output': (url) => sessions.taskOutput({ id: param(url, 'id'), task: param(url, 'task') }),
+    '/pet/drafts': () => ({ drafts: sessions.drafts.open() }),
+    '/pet/draft': (url) => sessions.drafts.full({ id: param(url, 'id') }),
   };
   const bytes = {
     '/pet/raw': (url) => rawFile(root, param(url, 'path')),
     '/pet/upload': (url) => uploadFile(sessions.dir, param(url, 'id'), param(url, 'name')),
+    '/pet/draft/sheet': (url) => sessions.drafts.sheet({ id: param(url, 'id'), file: param(url, 'path') }),
   };
 
   async function post(req, res, url) {
@@ -130,7 +114,6 @@ export function petRoutes({ root, spawn, shoot, sessions: given, onEdit, home })
     if (!url.pathname.startsWith('/pet/')) {
       return false;
     }
-    port = req.socket.localPort;
     if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
       void post(req, res, url).catch(failed(res));
       return true;

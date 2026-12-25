@@ -44,7 +44,8 @@ import {
 } from './design-variants.mjs';
 import { runningOf, stripOf } from './design-strip.mjs';
 import { boxHead, closeMenus, foldEl, foldOf, kitRow, segOf } from '../../shell/canvas-kit.mjs';
-import { petAsk } from '../../shell/pet.mjs';
+import { agentButton } from '../../shell/agent-button.mjs';
+import { petPrompt } from '../../shell/pet-ask.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { divergeLine, divergeSeed, divergeWords, divergencesOf, planHref } from './design-diverge.mjs';
 import { walkFailed, walkNotes } from './design-walk.mjs';
@@ -53,6 +54,7 @@ import { switchRow } from '../feature/delegate.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { designContext } from './design-context.mjs';
+import { draftBox, seeDraft } from './design-draft.mjs';
 
 const REPORT = '/journeys/index.html';
 const POLL = 2000;
@@ -226,15 +228,19 @@ function runFrom(el, stories, redraw) {
   return el;
 }
 
-function askButton(gaps, label) {
-  const el = h(
-    'button',
-    { type: 'button', 'data-act': 'ask-delamain', title: 'Opens the chat with the stories and what failed' },
-    label,
-  );
-  el.addEventListener('click', () => petAsk(askPrompt(gaps)));
-  return el;
-}
+const storyHref = (id) =>
+  view.map?.stories?.some((one) => one.id === id) ? hashOf({ ...view.shown, story: id, step: 0 }, view.map) : null;
+
+const draftFloat = () =>
+  draftBox({
+    capture: run,
+    hrefOf: storyHref,
+    redraw: () => view.redraw?.(),
+    running: () => Boolean(view.status?.running || view.status?.run?.status === 'running'),
+  });
+
+const askButton = (gaps, label) =>
+  agentButton(label, askPrompt(gaps), petPrompt, { props: { 'data-act': 'ask-delamain' } });
 
 const partOf = (kind, ...text) => h('section', { class: 'dz-part', 'data-part': kind }, ...text.flat().filter(Boolean));
 
@@ -593,9 +599,10 @@ function emptyPage(el, state, redraw) {
       h('header', { class: 'dz-head' }, h('h1', {}, 'UX'), h('span', { class: 'dz-fill' }), ...runBar(state, redraw)),
       captureBox(),
       walkBanner(state.walk) ?? text,
+      draftFloat(),
     ),
   );
-  Object.assign(view, { root: null, map: null });
+  Object.assign(view, { root: null, map: null, redraw });
 }
 
 const viewport = () => {
@@ -1120,7 +1127,7 @@ function build(el, map) {
     { class: 'design kit' },
     head,
     strip,
-    h('div', { class: 'dz-body' }, stage, side, runBox, dock, tools),
+    h('div', { class: 'dz-body' }, stage, side, runBox, draftFloat(), dock, tools),
   );
   closeMenus(root);
   el.replaceChildren(root);
@@ -1953,6 +1960,7 @@ export async function render(el, _model, nav) {
     view.head = () => drawHead(view.shown, state, redraw);
     view.redraw = redraw;
     view.status = state;
+    seeDraft();
     view.head();
     freshen(state, redraw, moved);
     if (moved) {

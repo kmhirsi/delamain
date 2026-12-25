@@ -11,10 +11,21 @@ import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { agyChats, agySkill } from './pet-agy.mjs';
+import { petDrafts } from './pet-drafts.mjs';
 import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } from './pet-input.mjs';
-import { attachLabels, passportLines, PetError, petMessage, petParts, readFiles, SYSTEM } from './pet-prompt.mjs';
+import {
+  attachLabels,
+  draftNews,
+  passportLines,
+  PetError,
+  petMessage,
+  petParts,
+  readFiles,
+  SYSTEM,
+} from './pet-prompt.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import {
+  draftId,
   emptyThread,
   FINDING_CALLS,
   PROPOSE_TOOL,
@@ -112,11 +123,11 @@ export function petSessions({
   agyBin = null,
   home = undefined,
   passport = passportOf,
-  picture = null,
   now = Date.now,
   idleMs = IDLE_MS,
   onEdit = null,
   dir = path.join(root, '.claude', 'swarm', 'pet'),
+  drafts = petDrafts({ root, dir, now }),
 }) {
   const threads = new Map();
   let skills = [];
@@ -229,6 +240,11 @@ export function petSessions({
       track(t, event, spent);
     }
     const used = event.type === 'assistant' ? (event.message?.content ?? []) : [];
+    for (const block of event.parent_tool_use_id ? [] : used) {
+      if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
+        void makeDraft(t, block);
+      }
+    }
     if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
       t.edited = true;
     }
@@ -242,6 +258,49 @@ export function petSessions({
       save(t);
       rest(t);
     }
+  };
+
+  function patchDraft(thread, id, patch, note = null) {
+    const t = typeof thread === 'string' && ID.test(thread) ? load(thread) : null;
+    if (t) {
+      apply(t, { type: 'pet/draft', id, patch, ...(note ? { note: note.text, tone: note.tone } : {}) });
+      save(t);
+    }
+  }
+
+  async function makeDraft(t, block) {
+    const id = draftId(block.id);
+    const made = await drafts
+      .build({ thread: t.id, id, input: block.input ?? {} })
+      .catch((error) => ({ patch: { state: 'failed', error: error.message }, replaced: [] }));
+    for (const old of made.replaced) {
+      patchDraft(old.thread, old.id, { state: 'replaced' });
+    }
+    patchDraft(t.id, id, made.patch);
+  }
+
+  async function settleDraft(run, { edits = false } = {}) {
+    const done = await run();
+    patchDraft(done.thread, done.id, done.patch);
+    if (!done.ok) {
+      throw new PetError(409, done.error);
+    }
+    if (edits) {
+      try {
+        onEdit?.();
+      } catch {}
+    }
+    return { ok: true, patch: { state: done.patch.state, commit: done.patch.commit } };
+  }
+
+  const draftActs = {
+    accept: ({ id }) => settleDraft(async () => ({ id, ...(await drafts.accept(id)) }), { edits: true }),
+    discard: ({ id }) => settleDraft(async () => ({ id, ...drafts.discard(id) })),
+    commit: ({ id, message }) =>
+      settleDraft(async () => ({ id, ...(await drafts.commit(id, message)) }), { edits: true }),
+    open: () => drafts.open(),
+    full: ({ id }) => drafts.full(id),
+    sheet: ({ id, file }) => drafts.sheet(id, file),
   };
 
   function watch(t, child, each) {
@@ -322,7 +381,7 @@ export function petSessions({
     return t;
   };
 
-  async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [], shot = false }) {
+  async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [] }) {
     const files = await readFiles(root, attach.files);
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
     const pass = first ? await Promise.resolve(passport(root)).then(passportLines, () => []) : [];
@@ -332,10 +391,12 @@ export function petSessions({
         text,
         attach,
         files,
-        picture: shot,
         passport: pass,
         before: first ? t.before : '',
-        extra: extraParts({ uploads, pastes, mentions, byPath: PROVIDERS[t.settings.provider].byPath }),
+        extra: [
+          ...draftNews(t.state.items),
+          ...extraParts({ uploads, pastes, mentions, byPath: PROVIDERS[t.settings.provider].byPath }),
+        ],
       },
     };
   }
@@ -350,19 +411,15 @@ export function petSessions({
     const stored = await saveUploads(dir, t.id, uploads, now());
     const { files, args } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
     const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill });
-    apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, attach.picture, more), steer });
+    apply(t, { type: 'pet/you', text, attach: attachLabels(attach, files, more), steer });
     save(t);
-    const shot = attach.picture && picture ? await picture(attach).catch(() => null) : null;
-    if (attach.picture && !shot) {
-      apply(t, { type: 'pet/note', text: 'The picture of the view could not be taken, so it goes without one.' });
-    }
     t.again = first && (t.stops ?? 0) !== stops;
     if ((t.stops ?? 0) !== stops) {
       return { id: t.id };
     }
-    const message = petMessage({ ...args, picture: Boolean(shot), ...skillOf(t, skill) });
+    const message = petMessage({ ...args, ...skillOf(t, skill) });
     try {
-      DRIVE[t.settings.provider].write(t, message, { shot, uploads: stored });
+      DRIVE[t.settings.provider].write(t, message, { uploads: stored });
     } catch (error) {
       apply(t, { type: 'pet/exit', text: error.message });
     }
@@ -378,7 +435,7 @@ export function petSessions({
     const t = input.id
       ? need(input.id)
       : { settings: normalSettings(input.settings), state: emptyThread(), before: '' };
-    const { args } = await parts(t, { ...input, shot: input.attach.picture });
+    const { args } = await parts(t, input);
     const sizes = petParts(args).map((part) => ({ label: part.label, own: part.own, chars: part.text.length }));
     const text = petMessage({ ...args, ...skillOf(t, input.skill) });
     return { text, chars: text.length, parts: sizes };
@@ -554,6 +611,7 @@ export function petSessions({
     view,
     list,
     close,
+    drafts: draftActs,
     dir,
     skills: () => skills,
   };

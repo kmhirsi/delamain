@@ -426,7 +426,8 @@ button.ghost.home-pass-open::after {
 
 .ex-top,
 .home-missing li,
-.home-everywhere li {
+.home-everywhere li,
+.draft-done-top {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);

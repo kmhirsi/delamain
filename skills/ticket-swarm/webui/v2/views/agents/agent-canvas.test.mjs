@@ -135,21 +135,27 @@ void test('an edit of the owner goes with the next message as the draft', async 
 });
 
 void test('Keep of a new agent makes the file, writes the text of the draft, then its settings', async () => {
+  const written = ['.claude/agents/swarm-a11y.md', 'docs/agents/pipeline.json'];
   const calls = fakeFetch({
     'POST /agents/assist': agentTurns(),
-    'POST /agents/new': () => ({ file: '.claude/agents/swarm-a11y.md' }),
-    'POST /agent-file': () => ({ errors: [], diff: '+x' }),
+    'POST /agents/new': () => ({ file: written[0] }),
+    'POST /agent-file': () => ({ errors: [], diff: '+x', file: written[0] }),
     'GET /pipeline': () => ({ pipeline: pipeline(), agents: [], errors: [] }),
     'POST /pipeline': () => ({ errors: [], diff: '+y' }),
+    'GET /repo/commit': () => ({ branch: 'main', message: 'Update 2 files', files: written }),
   });
   const { el, seen } = open('agent');
   await say(el, 'First.');
   keepOf(el).fire('click');
   await settle();
+  await settle();
   assert.deepEqual(
     calls.slice(1).map((c) => c.key),
-    ['POST /agents/new', 'POST /agent-file', 'GET /pipeline', 'POST /pipeline'],
+    ['POST /agents/new', 'POST /agent-file', 'GET /pipeline', 'POST /pipeline', 'GET /repo/commit'],
   );
+  assert.match(el.textContent, /swarm-a11y\.md and docs\/agents\/pipeline\.json are written, and not committed yet\./u);
+  assert.match(el.textContent, /Draft 1 · written/u);
+  assert.equal(buttonOf(el, 'Commit now').disabled, false, 'the commit is offered where the files were kept');
   assert.deepEqual(calls[1].body, {
     name: 'swarm-a11y',
     kind: 'reviewer',
@@ -258,6 +264,7 @@ void test('a unit shows its team, its changes in words and its JSON, and Keep sa
     }),
     'GET /pipeline': () => ({ pipeline: pipeline(), agents: [], errors: [] }),
     'POST /pipeline': () => ({ errors: [], diff: '+docs' }),
+    'GET /repo/commit': () => ({ files: [] }),
   });
   const { el, seen } = open('unit');
   await say(el, 'A unit for docs.');
@@ -274,8 +281,9 @@ void test('a unit shows its team, its changes in words and its JSON, and Keep sa
   assert.equal(keepOf(el).textContent, 'Keep: save the pipeline');
   keepOf(el).fire('click');
   await settle();
-  const saved = calls.at(-1).body;
+  const saved = calls.findLast((c) => c.key === 'POST /pipeline').body;
   assert.equal(saved.dryRun, false);
+  assert.match(el.textContent, /docs\/agents\/pipeline\.json is written, and not committed yet\./u);
   assert.deepEqual(saved.pipeline.profiles.docs, { when: 'docs', remove: ['tester'] });
   assert.deepEqual(saved.pipeline.profiles.light, { when: 'light', remove: ['tester'] });
   assert.equal(seen.kept, 1);
@@ -295,6 +303,7 @@ void test('a copy opens the file and the settings of an agent as Draft 0 of a ne
     'GET /agent-file': () => ({ file: 'agents/swarm-coder.md', text: coder }),
     'POST /agents/assist': () => ({ id: 's3', reply: 'Done.', proposal: null, errors: [], cost: 0 }),
     'POST /agents/new': () => ({ file: '.claude/agents/swarm-docs.md' }),
+    'GET /repo/commit': () => ({ files: [] }),
     'POST /agent-file': () => ({ errors: [], diff: '+x' }),
     'GET /pipeline': () => ({ pipeline: pipeline(), agents: [], errors: [] }),
     'POST /pipeline': () => ({ errors: [], diff: '+y' }),
@@ -324,7 +333,7 @@ void test('a copy opens the file and the settings of an agent as Draft 0 of a ne
   const kept = calls.slice(calls.findIndex((c) => c.key === 'POST /agents/new'));
   assert.deepEqual(
     kept.map((c) => c.key),
-    ['POST /agents/new', 'POST /agent-file', 'GET /pipeline', 'POST /pipeline'],
+    ['POST /agents/new', 'POST /agent-file', 'GET /pipeline', 'POST /pipeline', 'GET /repo/commit'],
   );
   assert.equal(kept[0].body.name, 'swarm-docs');
   assert.deepEqual(kept[3].body.pipeline.agents, { 'swarm-docs': { budgetUsd: 3 } });

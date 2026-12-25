@@ -102,7 +102,7 @@ test('a file with Windows line ends keeps them, and the same text has no diff', 
   const root = repo(t, { text: textOf(NAME).replaceAll('\n', '\r\n') });
 
   const same = saveAgentFile({ root, name: NAME, text: textOf(NAME), dryRun: false });
-  assert.deepEqual(same, { errors: [], diff: '' });
+  assert.deepEqual(same, { errors: [], diff: '', file: `.claude/agents/${NAME}.md` });
 
   saveAgentFile({ root, name: NAME, text: textOf(NAME, { model: 'opus' }), dryRun: false });
   assert.equal(read(root), textOf(NAME, { model: 'opus' }).replaceAll('\n', '\r\n'));
@@ -182,7 +182,7 @@ async function post(url, body, origin = url) {
   return { status: response.status, json: await response.json().catch(() => null) };
 }
 
-test('POST /agent-file answers { errors, diff }, and tells the page after a write only', async (t) => {
+test('POST /agent-file answers { errors, diff, file }, and tells the page after a write only', async (t) => {
   const root = repo(t);
   let changes = 0;
   const url = await serve(t, root, () => {
@@ -192,7 +192,7 @@ test('POST /agent-file answers { errors, diff }, and tells the page after a writ
 
   const dry = await post(url, { name: NAME, text, dryRun: true });
   assert.equal(dry.status, 200);
-  assert.deepEqual(Object.keys(dry.json).toSorted(), ['diff', 'errors']);
+  assert.deepEqual(Object.keys(dry.json).toSorted(), ['diff', 'errors', 'file']);
   assert.equal(changes, 0);
 
   const bad = await post(url, { name: NAME, text: 'no frontmatter', dryRun: false });
