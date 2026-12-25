@@ -25,6 +25,7 @@ import { pageRoutes } from './webui-routes.mjs';
 const HOST = '127.0.0.1';
 const PUSH_MS = 500;
 const FOLLOW_MS = 1e3;
+export const BEAT_MS = 15e3;
 const GIT_MS = 5e3;
 const FILES = {
   '/': ['v2/shell/index.html', 'text/html; charset=utf-8'],
@@ -53,6 +54,7 @@ const V2_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
 };
 
 const parentOf = (base) => Number(/^parent\/(?<n>\d+)$/u.exec(base ?? '')?.groups.n) || null;
@@ -261,6 +263,7 @@ function streams(root, makeCache, orch, { clock, side }) {
   cache = makeCache(schedule);
   const add = (res, { key, chat, from }) => {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+    res.flushHeaders();
     const client = { res, key, chat, from, sent: '', chatSent: '' };
     clients.add(client);
     res.on('close', () => {
@@ -286,6 +289,11 @@ function streams(root, makeCache, orch, { clock, side }) {
       } catch {}
     }
   };
+  const beat = () => {
+    for (const { res } of clients) {
+      res.write('event: beat\ndata: {}\n\n');
+    }
+  };
   const publish = publisher(clients, cache);
   const close = () => {
     closed = true;
@@ -293,7 +301,7 @@ function streams(root, makeCache, orch, { clock, side }) {
   };
   const boards = () => cache.features.items() ?? [];
   const followed = turns(orch, { clients, schedule, boards });
-  return { add, warm, schedule, tick, ...followed, publish, cache, close, remoteState };
+  return { add, warm, schedule, tick, beat, ...followed, publish, cache, close, remoteState };
 }
 
 const STATIC = staticFiles(WEBUI);
@@ -559,9 +567,11 @@ export async function startServer({ root, port, remote, remoteTrust = () => null
     setImmediate(() => resolve(beat()));
   });
   const follow = setInterval(hub.follow, FOLLOW_MS);
+  const pulse = setInterval(hub.beat, BEAT_MS);
   const close = async () => {
     clearInterval(timer);
     clearInterval(follow);
+    clearInterval(pulse);
     hub.close();
     stopWatch();
     server.close();

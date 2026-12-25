@@ -1,7 +1,9 @@
 import { isRemotePage } from './device.mjs';
 import { h } from './dom.mjs';
+import { failureOf } from './failure.mjs';
 
 export const UNDO_MS = 6000;
+const FAILED_MS = 12e3;
 
 const TAKEN = {
   pause: 'Paused: the running agents stop now.',
@@ -42,4 +44,10 @@ export function undoToast(text, undo, ms = UNDO_MS) {
   });
   toastBox().append(el);
   return el;
+}
+
+export function notRun(what, error) {
+  const el = h('div', { class: 'toast', 'data-tone': 'red' }, `${what} did not run. ${failureOf(error)}`);
+  toastBox().append(el);
+  setTimeout(() => el.remove(), FAILED_MS);
 }

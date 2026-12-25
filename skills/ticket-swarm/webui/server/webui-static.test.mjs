@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { importGraph, staticFiles } from './webui-static.mjs';
+import { startServer } from './webui-server.mjs';
+import { parseHash } from '../v2/shell/router.mjs';
+import { removeLater } from '../../fixtures/remove-later.mjs';
 
 function tempDir() {
   const dir = mkdtempSync(path.join(tmpdir(), 'static-'));
@@ -81,4 +84,68 @@ test('importGraph: survives an import cycle', () => {
   };
   const graph = norm(importGraph('main.mjs', (file) => sources[file.replace(/^\.\//u, '')]));
   assert.ok(graph.includes('x.mjs') && graph.includes('y.mjs'));
+});
+
+async function served(t) {
+  const root = mkdtempSync(path.join(tmpdir(), 'manifest-'));
+  t.after(() => removeLater(root));
+  const server = await startServer({ root, port: 0, exec: async () => ({ code: 0, out: '' }), home: root });
+  t.after(() => server.close());
+  return (route) => fetch(new URL(route, server.url));
+}
+
+const pngSize = (bytes) => {
+  assert.equal(bytes.toString('latin1', 1, 4), 'PNG');
+  return `${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`;
+};
+
+test('the manifest is served with its type, and each icon with the size it states', async (t) => {
+  const get = await served(t);
+  const answer = await get('/v2/shell/app.webmanifest');
+  assert.equal(answer.status, 200);
+  assert.equal(answer.headers.get('content-type'), 'application/manifest+json');
+  const manifest = await answer.json();
+  assert.equal(manifest.name, 'Delamain');
+  assert.equal(manifest.display, 'standalone');
+  assert.deepEqual(manifest.icons.map(({ sizes, purpose }) => `${sizes} ${purpose}`).toSorted(), [
+    '192x192 any',
+    '512x512 any',
+    '512x512 maskable',
+  ]);
+  for await (const { src, sizes, type } of manifest.icons) {
+    const icon = await get(src);
+    assert.equal(icon.status, 200, src);
+    assert.equal(icon.headers.get('content-type'), type);
+    assert.equal(pngSize(Buffer.from(await icon.arrayBuffer())), sizes, src);
+  }
+});
+
+test('the page links the manifest and an Apple icon of 180 px, with a theme colour for dark and for light', async (t) => {
+  const get = await served(t);
+  const html = await (await get('/')).text();
+  const manifest = await get(/<link rel="manifest" href="(?<href>[^"]+)"/u.exec(html).groups.href);
+  assert.equal(manifest.headers.get('content-type'), 'application/manifest+json');
+  const apple = await get(/<link rel="apple-touch-icon"[^>]* href="(?<href>[^"]+)"/u.exec(html).groups.href);
+  assert.equal(pngSize(Buffer.from(await apple.arrayBuffer())), '180x180');
+  assert.match(html, /name="viewport" content="[^"]*viewport-fit=cover/u);
+  assert.match(html, /name="theme-color" media="\(prefers-color-scheme: dark\)"/u);
+  assert.match(html, /name="theme-color" media="\(prefers-color-scheme: light\)"/u);
+});
+
+test('the start address of the icon opens Home, with no version in it', async (t) => {
+  const get = await served(t);
+  const { id, start_url: start, scope } = await (await get('/v2/shell/app.webmanifest')).json();
+  assert.deepEqual([id, start, scope], ['/', '/', '/']);
+  const page = await get(start);
+  assert.equal(page.status, 200);
+  assert.equal(page.headers.get('cache-control'), 'no-cache', 'an update of Delamain is there at the next start');
+  assert.equal(parseHash('').view, 'home');
+});
+
+test('the page registers no service worker', () => {
+  const dir = path.join(import.meta.dirname, '..', 'v2');
+  const workers = readdirSync(dir, { recursive: true })
+    .filter((name) => /\.(?:mjs|html)$/u.test(name) && !name.endsWith('.test.mjs'))
+    .filter((name) => /serviceWorker/u.test(readFileSync(path.join(dir, name), 'utf8')));
+  assert.deepEqual(workers, []);
 });

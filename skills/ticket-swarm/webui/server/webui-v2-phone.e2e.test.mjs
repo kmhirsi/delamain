@@ -766,7 +766,7 @@ async function sizeFits(page, [width, height], colorScheme) {
 
 async function openRemote(t, options) {
   const { state, tunnel = false, viewport = PHONE, colorScheme = 'dark', hold = null } = options;
-  const { hash = '#remote', prepare = null } = options;
+  const { hash = '#remote', prepare = null, line = {} } = options;
   const root = tempDir(t, 'webui-remote-view-');
   cpSync(FIXTURE, root, { recursive: true });
   const file = path.join(root, 'webui-data.json');
@@ -796,11 +796,15 @@ async function openRemote(t, options) {
   if (tunnel) {
     await context.route(`${TUNNEL}/**`, async (route) => {
       const { pathname, search } = new URL(route.request().url());
-      if (pathname === '/remote') {
+      if (line.down) {
+        await route.abort('connectionrefused');
+      } else if (line.refusal) {
+        await route.fulfill({ ...json({ error: line.refusal }), status: 403 });
+      } else if (pathname === '/remote') {
         await remote(route);
       } else if (pathname === '/events') {
         await route.fulfill({ status: 200, contentType: 'text/event-stream', body: await firstEvent(server.url) });
-      } else if (/events|stream/u.test(pathname)) {
+      } else if (/(?:events|stream)$/u.test(pathname)) {
         await route.abort();
       } else {
         const headers = { ...route.request().headers() };
@@ -1147,6 +1151,7 @@ void test('Off on the phone asks first, Cancel sends nothing, and after the turn
   await dialog.getByRole('button', { name: 'Turn it off' }).click();
   await page.locator('#view').getByText('Remote control is off').first().waitFor();
   assert.deepEqual(calls.posts, [{ on: false, confirm: true }]);
+  await lostNote(page).getByText('Remote control is off').waitFor();
   const { reads } = calls;
   await sleep(7000);
   assert.equal(calls.reads, reads, 'the page stops trying to connect');
@@ -1525,4 +1530,223 @@ void test('the Delamain mark pulses only while a run is live', OPTIONS, async (t
   await page.evaluate(() => window.pushFacts({ status: { live: 0 } }));
   await sleep(500);
   assert.equal(await running(), 0, 'it rests with no run live');
+});
+
+const lostNote = (page) => page.getByRole('region', { name: 'Connection to your PC' });
+const tryNow = (page) => lostNote(page).getByRole('button', { name: 'Try now' });
+
+async function openDesk(t, hash, { setup = async () => {} } = {}) {
+  const root = tempDir(t, 'webui-restart-');
+  cpSync(FIXTURE, root, { recursive: true });
+  const home = tempDir(t, 'webui-restart-home-');
+  const start = (port) => startServer({ root, port, exec, spawn, home });
+  let server = await start(0);
+  t.after(() => server.close());
+  await server.loaded();
+  const { url } = server;
+  const context = await (await (chrome ??= launchBrowser())).newContext({ viewport: DESK });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(20e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    globalThis.streams = [];
+    const Native = globalThis.EventSource;
+    globalThis.EventSource = class extends Native {
+      constructor(...args) {
+        super(...args);
+        globalThis.streams.push(this);
+      }
+    };
+  });
+  await setup(page);
+  await page.goto(`${url}${hash}`);
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  return {
+    page,
+    errors,
+    root,
+    stop: () => server.close(),
+    start: async () => {
+      server = await start(Number(new URL(url).port));
+    },
+    streams: () =>
+      page.evaluate(() => globalThis.streams.map(({ url: at, readyState }) => ({ url: at, open: readyState !== 2 }))),
+  };
+}
+
+void test(
+  'after a restart of Delamain the page shows new data with no reload, and the draft stays',
+  OPTIONS,
+  async (t) => {
+    const { page, errors, root, stop, start, streams } = await openDesk(t, '#map');
+    const old = 'Swarm Web UI v2: Map and Feature views';
+    const draft = page.getByRole('textbox', { name: 'Message the agent' });
+    await page.getByRole('button', { name: 'Open the agent' }).press('Enter');
+    await draft.fill('A half-written question');
+    await page.locator('#view').getByText(old).first().waitFor();
+    await stop();
+    await lostNote(page).getByText('Delamain is not running').waitFor();
+    await page.locator('#view').getByText(old).first().waitFor();
+    await page.locator('#refresh').click();
+    await page.locator('.toast').getByText('refresh did not run. Delamain is not running.').waitFor();
+    const file = path.join(root, 'webui-data.json');
+    writeFileSync(file, readFileSync(file, 'utf8').replaceAll(old, 'A title from after the restart'));
+    await start();
+    await page.locator('#view').getByText('A title from after the restart').first().waitFor();
+    await lostNote(page).waitFor({ state: 'hidden' });
+    assert.equal(await draft.inputValue(), 'A half-written question');
+    const all = await streams();
+    assert.equal(all.filter((one) => one.open).length, 1, 'one stream is open');
+    assert.ok(all.length > 1, 'the page was not loaded again');
+    assert.deepEqual(errors, []);
+  },
+);
+
+void test('the chosen run of a feature is followed again after a restart', OPTIONS, async (t) => {
+  const { page, stop, start, streams } = await openDesk(t, '#feature/100');
+  const keyed = async () => (await streams()).filter((one) => one.open && one.url.endsWith('/events?key=p100'));
+  await page.waitForFunction(() => globalThis.streams.at(-1).url.endsWith('key=p100'));
+  const before = (await streams()).length;
+  await stop();
+  await start();
+  await page.waitForFunction(
+    (count) => globalThis.streams.length > count && globalThis.streams.at(-1).readyState === 1,
+    before,
+  );
+  assert.equal((await keyed()).length, 1);
+  assert.equal(await lostNote(page).isVisible(), false, 'a gap under 3 s shows no strip');
+});
+
+void test('unlocked after a long time, the page opens a new stream at once and holds one', OPTIONS, async (t) => {
+  const { page, streams } = await openDesk(t, '#map', { setup: (one) => one.clock.install() });
+  const locked = await streams();
+  assert.equal(locked.filter((one) => one.open).length, 1);
+  await page.clock.setSystemTime(Date.now() + 10 * 60e3);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const shown = await streams();
+  assert.equal(shown.length, locked.length + 1);
+  assert.equal(shown.filter((one) => one.open).length, 1);
+});
+
+void test('on the phone the strip says that the PC cannot be reached, and goes when it is back', OPTIONS, async (t) => {
+  const line = { down: false };
+  const { page, errors, calls } = await openRemote(t, { state: remoteState(), tunnel: true, line });
+  const strip = lostNote(page);
+  assert.equal(await strip.isVisible(), false);
+  line.down = true;
+  await strip.getByText('Your PC cannot be reached').waitFor();
+  await strip.getByText(/Read only, as of \d\d:\d\d\./u).waitFor();
+  await strip.getByText(/Next try in \d+ s\./u).waitFor();
+  assert.equal(await strip.getByRole('status').textContent(), 'Your PC cannot be reached');
+  const box = await strip.boundingBox();
+  const title = await page.locator('.titlebar').boundingBox();
+  const button = await tryNow(page).boundingBox();
+  assert.ok(box.height >= 56 && box.width === PHONE.width, `the strip is ${box.width} by ${box.height}`);
+  assert.ok(Math.abs(box.y - title.y - title.height) <= 1, 'the strip is under the title bar');
+  assert.ok(button.height >= 40, `Try now is ${button.height}px high`);
+  await inTurn(
+    [
+      [360, 800],
+      [390, 800],
+      [844, 390],
+      [1440, 900],
+    ],
+    (size) => sizeFits(page, size, 'dark'),
+  );
+  await page.setViewportSize(PHONE);
+  await page.locator('#view').getByRole('switch', { name: /awake/iu }).click();
+  await page.locator('.toast').getByText('did not run. Your PC cannot be reached.').waitFor();
+  assert.deepEqual(calls.posts, [], 'nothing is sent while the PC is away');
+  line.down = false;
+  await tryNow(page).click();
+  await strip.getByText('Your PC is back').waitFor();
+  await strip.waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, []);
+});
+
+void test('a chat that is open on the phone starts under the strip', OPTIONS, async (t) => {
+  const line = { down: false };
+  const { page } = await openRemote(t, { state: remoteState(), tunnel: true, line });
+  await page.evaluate(() => {
+    const inspector = document.querySelector('#inspector');
+    inspector.hidden = false;
+    inspector.textContent = 'A chat';
+  });
+  const inspector = page.locator('#inspector');
+  const title = await page.locator('.titlebar').boundingBox();
+  assert.ok(Math.abs((await inspector.boundingBox()).y - title.y - title.height) <= 1);
+  line.down = true;
+  await lostNote(page).getByText('Your PC cannot be reached').waitFor();
+  const strip = await lostNote(page).boundingBox();
+  const box = await inspector.boundingBox();
+  const status = await page.locator('.statusbar').boundingBox();
+  assert.ok(Math.abs(box.y - strip.y - strip.height) <= 1, 'the strip does not cover the head of the chat');
+  assert.ok(Math.abs(box.y + box.height - status.y) <= 1, 'the chat ends at the status bar');
+  assert.equal(box.width, PHONE.width);
+});
+
+void test('a 403 says that Remote control is off and stops the tries until Try again', OPTIONS, async (t) => {
+  const line = { refusal: null };
+  const { page, errors } = await openRemote(t, { state: remoteState(), tunnel: true, line });
+  let asked = 0;
+  page.on('request', (request) => {
+    asked += Number(new URL(request.url()).pathname === '/events');
+  });
+  const strip = lostNote(page);
+  line.refusal = 'Remote control is off.';
+  await strip.getByText('Remote control is off').waitFor();
+  await strip.getByText('Turn it on again at your PC.').waitFor();
+  const stopped = asked;
+  await sleep(4000);
+  assert.equal(asked, stopped, 'no new try');
+  line.refusal = 'Only the owner can open Delamain through Tailscale.';
+  await strip.getByRole('button', { name: 'Try again' }).click();
+  await strip.getByText('This login may not enter').waitFor();
+  line.refusal = null;
+  await strip.getByRole('button', { name: 'Try again' }).click();
+  await strip.getByText('Your PC is back').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+void test('a phone that is offline says so, with no button', OPTIONS, async (t) => {
+  const line = { down: false };
+  const { page } = await openRemote(t, { state: remoteState(), tunnel: true, line });
+  line.down = true;
+  await page.context().setOffline(true);
+  await lostNote(page).getByText('This phone is offline').waitFor();
+  assert.equal(await lostNote(page).getByRole('button').count(), 0);
+  line.down = false;
+  await page.context().setOffline(false);
+  await lostNote(page).getByText('Your PC is back').waitFor();
+});
+
+void test('opened as an app, the title bar is clear of the notch, upright and on its side', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, { hash: '#map' });
+  const cdp = await page.context().newCDPSession(page);
+  const bar = page.locator('.titlebar');
+  const plain = await bar.boundingBox();
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59 } });
+  await settle(page);
+  const tops = await bar.evaluate((el) =>
+    [...el.children].filter((kid) => kid.offsetWidth > 0).map((kid) => kid.getBoundingClientRect().top),
+  );
+  assert.ok(Math.min(...tops) >= 59, `a part of the title bar starts at ${Math.min(...tops)}`);
+  assert.equal((await bar.boundingBox()).height, plain.height + 59, 'the ground goes up behind the notch');
+  const view = await page.locator('#view').boundingBox();
+  assert.ok(view.y >= plain.height + 59);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 59, right: 59 } });
+  await settle(page);
+  const sides = await bar.evaluate((el) =>
+    [...el.children]
+      .filter((kid) => kid.offsetWidth > 0)
+      .map((kid) => kid.getBoundingClientRect())
+      .map(({ left, right }) => [left, right]),
+  );
+  assert.ok(Math.min(...sides.map(([left]) => left)) >= 59);
+  assert.ok(Math.max(...sides.map(([, right]) => right)) <= 844 - 59);
+  assert.deepEqual(errors, []);
 });
