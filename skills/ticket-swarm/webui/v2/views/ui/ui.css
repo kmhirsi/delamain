@@ -1552,3 +1552,61 @@ details.ui-menu > div {
   gap: var(--space-3);
   width: 16rem;
 }
+
+.ui-draft {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 38rem;
+  padding: var(--space-3);
+  border: 1px solid var(--blue);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.ui-draft[data-state='accepted'] {
+  border-color: var(--green);
+}
+
+.ui-draft[hidden] {
+  display: none;
+}
+
+.ui-draft p {
+  margin: 0;
+}
+
+.ui-draft-tokens li,
+.ui-draft-files li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.ui-draft-tokens li > span {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  min-width: 0;
+}
+
+.ui-draft-name {
+  font-weight: 600;
+}
+
+.ui-draft-tokens small,
+.ui-draft-hint,
+.ui-draft-none,
+.ui-draft-to {
+  color: var(--muted);
+}
+
+.ui-draft-tokens .ui-spec-swatch {
+  flex: none;
+  margin-right: 0;
+}
+
+.ui-draft-tokens li[data-mark='removed'] .ui-draft-name {
+  text-decoration: line-through;
+}
