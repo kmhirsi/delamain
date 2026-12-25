@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { codeRepo, configPath, done, getIssue } from '../../../update-gh-board/board.mjs';
+import { codeRepo, configPath, done, getIssue, readMark } from '../../../update-gh-board/board.mjs';
 import { createRequest } from '../pause/decisions.mjs';
 import { applyAnswer, onProof, settle } from '../demo/demo-gaps.mjs';
 import { demoDir, demoRunning } from '../demo/demo.mjs';
@@ -238,7 +238,14 @@ function landsElsewhere(root, parent) {
   );
 }
 
+function refusePrivate(root) {
+  if (readMark(root)) {
+    throw new Error('Private mode never pushes a parent branch or merges: use swarm.mjs publish, and approve it.');
+  }
+}
+
 export async function autoMerge(cfg, parent, deps = {}, options = {}) {
+  refusePrivate(cfg.root);
   const { ciTimeoutMin = 60, ciGraceMin = 5, demoTimeoutMin = 150, on = false, answer = null } = options;
   const d = { ...AUTO_MERGE_DEPS, ...deps };
   const root = cfg.root;
@@ -415,6 +422,7 @@ export async function automergeCommand(cfg, a) {
   if (!parent) {
     throw new Error('automerge needs a parent issue number');
   }
+  refusePrivate(cfg.root);
   if (a.includes('--detach')) {
     const argv = ['automerge', ...a.filter((word) => word !== '--detach')];
     const pid = launch(cfg.root, argv, path.join(cfg.root, '.claude', 'swarm', `p${parent}.landing.out`));

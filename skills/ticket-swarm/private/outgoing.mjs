@@ -88,7 +88,7 @@ function replay(root, { from, onto, to }) {
   }
 }
 
-function cleaner(ticketRepo) {
+export function cleaner(ticketRepo) {
   const repo = ticketRepo?.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
   const references = [
     ...(repo ? [new RegExp(`(?:https?://github\\.com/)?${repo}(?:/(?:issues|pull)/\\d+|#\\d+)?`, 'giu')] : []),
@@ -176,7 +176,7 @@ function isAncestor(root, commit, of) {
 
 const configOf = (root) => (existsSync(configPath(root)) ? loadConfig(root) : {});
 
-export function buildOutgoing(root, { branch, name, title, coAuthor = true }) {
+export function buildOutgoing(root, { branch, name, title, coAuthor = true, texts = {} }) {
   if (!readMark(root)) {
     throw new Error('Only a repo in private mode has a history to clean.');
   }
@@ -194,7 +194,7 @@ export function buildOutgoing(root, { branch, name, title, coAuthor = true }) {
     const filtered = filterOf(root, { theirs, extra, index });
     const clean = cleaner(ticketRepo);
     const { head, chain } = chainOf(root, { base, tip, filtered, clean, title, coAuthor, index });
-    const findings = findLeaks(root, { base, tip: head, name, theirs, extra, ticketRepo });
+    const findings = findLeaks(root, { base, tip: head, name, theirs, extra, ticketRepo, texts });
     const ref = `${OUTGOING_REFS}${name}`;
     gitRaw(root, findings.length === 0 && head !== base ? ['update-ref', ref, head] : ['update-ref', '-d', ref]);
     return { base, tip: head, commits: chain.map(({ sha, subject }) => ({ sha, subject })), findings };

@@ -45,7 +45,7 @@ function textFindings(where, text, needles) {
   return [...numbers, ...named].map((what) => ({ where, what }));
 }
 
-export function findLeaks(root, { base, tip, name, theirs, extra, ticketRepo }) {
+export function findLeaks(root, { base, tip, name, theirs, extra, ticketRepo, texts = {} }) {
   const rules = { theirs, extra, needles: needlesOf({ ticketRepo, theirs }) };
   const ticketed = BRANCH_OF_A_TICKET.test(name) ? [{ where: 'branch name', what: name }] : [];
   const commits = gitText(root, ['rev-list', '--reverse', `${base}..${tip}`])
@@ -56,7 +56,8 @@ export function findLeaks(root, { base, tip, name, theirs, extra, ticketRepo }) 
       changesOf(root, `${commit}^`, commit).flatMap((change) => fileFindings(root, change, rules)),
     ),
   );
-  const all = [...ticketed, ...textFindings('branch name', name, rules.needles), ...found];
+  const written = Object.entries(texts).flatMap(([where, text]) => textFindings(where, text, rules.needles));
+  const all = [...ticketed, ...textFindings('branch name', name, rules.needles), ...written, ...found];
   const once = new Map();
   for (const one of all) {
     once.set(`${one.where}\0${one.what}`, one);

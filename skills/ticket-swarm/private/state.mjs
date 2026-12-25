@@ -23,7 +23,7 @@ function hidePrivate(root) {
   writeSearchRules(root);
 }
 
-export function enterPrivate(root, { sharedRepo = originRepo(root), store = null } = {}) {
+export function enterPrivate(root, { sharedRepo = originRepo(root), ...extra } = {}) {
   if (!upstreamOf(root)) {
     throw new Error('Private mode needs the default branch of origin: fetch it first.');
   }
@@ -32,6 +32,7 @@ export function enterPrivate(root, { sharedRepo = originRepo(root), store = null
   }
   const file = markFile(root);
   mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify({ version: 1, sharedRepo, ...(store && { store }) }, null, 2)}\n`);
+  const kept = Object.fromEntries(Object.entries(extra).filter(([, value]) => value));
+  writeFileSync(file, `${JSON.stringify({ version: 1, sharedRepo, ...kept }, null, 2)}\n`);
   hidePrivate(root);
 }

@@ -94,6 +94,7 @@ Delamain used by one person in a shared repo: the marker that records the mode i
 - **State and files**: the mode, the default branch that decides what is theirs, the private paths and the git excludes and search rules for them. The marker and the refusal of ticket text that names the shared repo sit in the Board. `skills/ticket-swarm/private/state.mjs`, `skills/ticket-swarm/private/files.mjs`, `skills/ticket-swarm/private/code-repo.test.mjs`, `skills/ticket-swarm/private/hooks.test.mjs`.
 - **Store and sync**: a git repo of your files, and the three-way sync of each place with it. `skills/ticket-swarm/private/store.mjs`, `skills/ticket-swarm/private/sync.mjs`.
 - **Outgoing history**: the clean chain of a feature branch, one commit per ticket with your files taken out, and the leak check that says what would still show. It writes `refs/delamain/outgoing/` and pushes nothing. `skills/ticket-swarm/private/outgoing.mjs`, `skills/ticket-swarm/private/leaks.mjs`.
+- **Publish**: the review of that history, the owner's approval that pushes it and opens the pull request, and the closing of the parent once it is merged. `skills/ticket-swarm/private/publish.mjs`.
 
 ## Agent streams
 
