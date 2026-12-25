@@ -1,5 +1,6 @@
 import { spawn as nodeSpawn } from 'node:child_process';
 import { syncDocs } from '../../private/sync.mjs';
+import { refuseAntigravity, withGuards } from '../../private/guards.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
@@ -67,7 +68,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     '--mcp-config',
     JSON.stringify({ mcpServers: { [SERVER]: server } }),
     '--settings',
-    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } }),
+    JSON.stringify(withGuards(root, { permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } })),
     '--append-system-prompt',
     SYSTEM,
   ];
@@ -358,7 +359,10 @@ export function petSessions({
     dir,
     emit: onEvent,
     allow: () => readBoardConfig(root)?.swarm?.allow ?? [],
-    launch: (t, argv, env, each) => watch(t, spawn(agyBin ?? findAgy(readBoardConfig(root)), argv, pipes(env)), each),
+    launch: (t, argv, env, each) => {
+      refuseAntigravity(root);
+      return watch(t, spawn(agyBin ?? findAgy(readBoardConfig(root)), argv, pipes(env)), each);
+    },
   });
 
   const DRIVE = {

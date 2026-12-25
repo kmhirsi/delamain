@@ -17,6 +17,7 @@ import {
 import { git } from './runner/interface-processes.mjs';
 import { ignoreOwnFiles } from './runner/interface-files.mjs';
 import { publishCommand } from './private/publish.mjs';
+import { guardEnv } from './private/guards.mjs';
 
 export { requestDrain, requestProvider, requestSlots, requestTestJobs } from './runner/interface-commands.mjs';
 
@@ -126,6 +127,7 @@ async function main(argv) {
   }
   const root = repoRoot();
   ignoreOwnFiles(root);
+  guardEnv(root);
   const cfg = loadConfig(root);
   const commands = { ...ALL_COMMANDS, peers: showPeers };
   if (Object.hasOwn(commands, cmd)) {
