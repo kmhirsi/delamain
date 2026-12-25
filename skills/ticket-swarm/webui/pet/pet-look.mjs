@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process';
+import { createReadStream } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { findClaude } from '../../providers/claude.mjs';
 import { readBoardConfig } from '../plan/webui-plan-turn.mjs';
@@ -112,21 +114,33 @@ function place(root, file) {
   return found;
 }
 
+async function goneWords(root, rel) {
+  const tree = /^\.claude\/worktrees\/(?<name>[^/]+)\//u.exec(rel)?.groups.name;
+  if (tree && !(await stat(path.join(root, '.claude', 'worktrees', tree)).catch(() => null))) {
+    return `The worktree ${tree} is gone, so its version of this file cannot show.`;
+  }
+  return 'There is no such file. It may have been moved or deleted.';
+}
+
+async function firstPart(full) {
+  const bytes = Buffer.concat(await createReadStream(full, { end: VIEW_MAX - 1 }).toArray());
+  const text = new StringDecoder('utf8').write(bytes);
+  return text.slice(0, text.lastIndexOf('\n') + 1) || text;
+}
+
 export async function fileView(root, file) {
   const at = place(root, file);
   const info = await stat(at.full).catch(() => null);
   if (!info?.isFile()) {
-    throw new PetError(404, 'There is no such file. It may have been moved or deleted.');
+    throw new PetError(404, await goneWords(root, at.rel));
   }
   const base = { path: at.rel, size: info.size };
   const ext = extOf(at.rel);
   if (Object.hasOwn(RAW_TYPES, ext) && ext !== 'svg') {
     return { ...base, kind: ext === 'pdf' ? 'pdf' : 'image', src: `/pet/raw?path=${encodeURIComponent(at.rel)}` };
   }
-  if (info.size > VIEW_MAX) {
-    return { ...base, kind: 'big' };
-  }
-  const text = await readFile(at.full, 'utf8');
+  const cut = info.size > VIEW_MAX;
+  const text = cut ? await firstPart(at.full) : await readFile(at.full, 'utf8');
   if (text.includes('\0')) {
     return { ...base, kind: 'binary' };
   }
@@ -136,6 +150,7 @@ export async function fileView(root, file) {
     kind: 'text',
     text,
     lines,
+    ...(cut ? { cut } : {}),
     ...(ext === 'svg' ? { src: `/pet/raw?path=${encodeURIComponent(at.rel)}` } : {}),
   };
 }

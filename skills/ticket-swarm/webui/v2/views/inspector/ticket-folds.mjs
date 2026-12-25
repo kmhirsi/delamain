@@ -278,7 +278,7 @@ export function changeOf(file) {
   return { added: file.added, removed: file.removed, hunks };
 }
 
-function fileRow(file, { root, remote }) {
+function fileRow(file, { root, tree, remote }) {
   const box = h('details', {}, h('summary', { title: file.path }, h('span', {}, h('bdi', {}, file.path)), signs(file)));
   box.addEventListener(
     'toggle',
@@ -289,22 +289,28 @@ function fileRow(file, { root, remote }) {
     { once: true },
   );
   if (remote) {
-    const open = h('button', { type: 'button', class: 'ghost ck-act', 'data-act': 'change:open' }, 'Open');
+    const open = h(
+      'button',
+      { type: 'button', class: 'ghost', 'data-size': 'small', 'data-act': 'change:open' },
+      'Open',
+    );
     open.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      openFileViewer(file.path, { change: changeOf(file), tab: 'changes', files: false, root });
+      openFileViewer(file.path, { change: changeOf(file), tab: 'changes', root, tree });
     });
     box.querySelector('summary').append(open);
   }
   return box;
 }
 
-export function changeRows({ diff }, { root = '' } = {}) {
+export function changeRows({ diff }, { root = '', tree = null } = {}) {
   const remote = isRemotePage(globalThis.location);
   const files = filesOf(diff.text);
   return [
-    files.length > 0 ? h('div', { class: 'ex-files' }, ...files.map((file) => fileRow(file, { root, remote }))) : null,
+    files.length > 0
+      ? h('div', { class: 'ex-files' }, ...files.map((file) => fileRow(file, { root, tree, remote })))
+      : null,
     diff.cut ? note('Only the first 2000 lines show.') : null,
   ].filter(Boolean);
 }

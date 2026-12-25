@@ -72,11 +72,7 @@ function fileBody(view, { line, change }) {
     );
   }
   if (view.kind !== 'text') {
-    return note(
-      view.kind === 'big'
-        ? `This file is too big to show here (${sizeText(view.size)}). Open it in your editor.`
-        : 'This file is not text, so it is not shown here.',
-    );
+    return note('This file is not text, so it is not shown here.');
   }
   if (view.text === '') {
     return note('This file is empty.');
@@ -96,6 +92,9 @@ function fileBody(view, { line, change }) {
 }
 
 function diffBody(change, file) {
+  if (change.hunks.length === 0) {
+    return note('This change has no lines to show.');
+  }
   const block = diffBlock(change.hunks, { lang: langOfFile(file), bare: true });
   block.classList.add('fv-code');
   return block;
@@ -119,9 +118,10 @@ function tabsOf(names, show) {
 
 export function openFileViewer(
   file,
-  { line = null, tab = 'file', change = null, root = '', read = readFile, files = true } = {},
+  { line = null, tab = 'file', change = null, root = '', read = readFile, tree = '' } = {},
 ) {
   const path = String(file).replaceAll('\\', '/');
+  const files = tree !== null;
   const remote = isRemotePage(globalThis.location);
   const info = h('span', { class: 'ck-meta' }, files ? 'Reading…' : '');
   const stage = h('div', { class: 'fv-stage' }, note('Reading the file…'));
@@ -140,7 +140,7 @@ export function openFileViewer(
             ['file', 'File'],
             [
               'changes',
-              'Changes in this chat',
+              tree ? 'Changes' : 'Changes in this chat',
               h(
                 'span',
                 { class: 'ck-meta' },
@@ -187,12 +187,15 @@ export function openFileViewer(
   dialog.showModal();
   tabs?.pick(tab === 'changes' || !files ? 'changes' : 'file');
   if (files) {
-    void read(path).then(
+    void read(tree ? `${tree}/${path}` : path).then(
       (view) => {
         const words =
-          view.kind === 'text' ? [`${view.lines} lines`, langName(langOfFile(view.path))] : [sizeText(view.size)];
+          view.kind === 'text'
+            ? [`${view.cut ? 'First ' : ''}${view.lines} lines`, langName(langOfFile(view.path))]
+            : [sizeText(view.size)];
         info.textContent = words.join(' · ');
-        stage.replaceChildren(fileBody(view, { line, change }));
+        const cut = `Only the first part of this file shows. The whole file is ${sizeText(view.size)}.`;
+        stage.replaceChildren(...(view.cut ? [note(cut)] : []), fileBody(view, { line, change }));
         stage.querySelector('[data-at]')?.scrollIntoView({ block: 'center' });
       },
       (error) => {
