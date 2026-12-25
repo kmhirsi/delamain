@@ -32,6 +32,7 @@ import {
   youBubble,
 } from '../../shell/talk.mjs';
 import { undoToast } from '../../shell/toast.mjs';
+import { tunnelScene } from '../../shell/tunnel.mjs';
 import { drawUsagePanel } from '../../shell/usage-panel.mjs';
 import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
@@ -837,6 +838,19 @@ function stripSample() {
   ];
 }
 
+const TUNNEL_STATES = [
+  ['off', 'A PC, a tunnel and a phone, all grey: Remote control is off'],
+  ['on', 'The PC and the tunnel are lit, the phone is grey: Remote control is on and no phone is connected'],
+  ['connected', 'Light runs through the tunnel between the PC and the phone: a phone is connected'],
+];
+
+const tunnelPictures = () =>
+  TUNNEL_STATES.map(([state, words]) => {
+    const scene = tunnelScene();
+    scene.set(state, words);
+    return scene.el;
+  });
+
 function componentsSection() {
   const samples = [
     [
@@ -1217,6 +1231,11 @@ function componentsSection() {
     ],
     ['Branch picker', branchSample(), BRANCH_WHY],
     ['Branch strip', stripSample(), STRIP_WHY],
+    [
+      'Tunnel artwork',
+      tunnelPictures(),
+      'Remote control in one scene: the PC, the private tunnel and the phone. Off is still and grey, on glows slowly, and light runs through only while a phone is connected. A change of state moves once from one to the other.',
+    ],
   ];
   return section(
     'components',
@@ -1432,7 +1451,7 @@ function motionSection() {
   return section(
     'motion',
     'Motion and sound',
-    'Motion shows a change of state and nothing else. Nothing loops on an idle thing. With `prefers-reduced-motion`, a change is a highlight of 1 s.',
+    'Motion shows a change of state and nothing else. Nothing loops on an idle thing; the slow glow and the light of the tunnel say that Remote control is on. With `prefers-reduced-motion`, a change is a highlight of 1 s.',
     h(
       'div',
       { class: 'ui-tiles ui-motion' },
@@ -1460,6 +1479,7 @@ function motionSection() {
     ),
     rules(
       'A change of place is an orb in flight from where it was to where it is.',
+      'The tunnel of Remote control has a slow glow while it is on, and light runs through it only while a phone is connected. Both stand still with reduced motion, and while the page is hidden.',
       'A sound plays for one thing: a new item that needs you. Never for a pass, a fail or a toast.',
     ),
   );
@@ -1604,6 +1624,29 @@ function assetsSection(values, scale) {
         'Provider logos',
         'The logo of each Provider, as its maker draws it, on its tag and in the Provider menu: `shell/logos/`. A Provider with no logo gets the neutral icon.',
         logoStrip([...LOGOS].map((id) => ({ name: id, src: `/v2/shell/logos/${id}.png` }))),
+      ),
+      assetRow(
+        h(
+          'span',
+          {},
+          ...['light', 'dark'].map((form) =>
+            h('img', {
+              class: `ui-logo-${form}`,
+              src: `/v2/shell/logos/tailscale-${form}.svg`,
+              alt: '',
+              width: 24,
+              height: 24,
+            }),
+          ),
+        ),
+        'Tailscale logo',
+        'The mark that Tailscale publishes, in its light and dark forms, unchanged: `shell/logos/`, with its source in the README there.',
+        logoStrip(
+          ['light', 'dark'].map((form) => ({
+            name: `Tailscale, ${form} theme`,
+            src: `/v2/shell/logos/tailscale-${form}.svg`,
+          })),
+        ),
       ),
       assetRow(
         swatch,
