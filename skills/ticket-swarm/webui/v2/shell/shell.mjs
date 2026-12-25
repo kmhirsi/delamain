@@ -294,6 +294,9 @@ const TAKEN = {
 const FAILED = {
   human: 'Your answer did not reach the ticket.',
   land: 'The landing did not go on.',
+  slots: 'The number of agents did not change.',
+  agentSlots: 'The number of agents did not change.',
+  testSlots: 'The number of tests did not change.',
 };
 
 async function send(path, body) {

@@ -13,6 +13,8 @@ import { catchUpState, contextsOf, hashOf, openOf } from './facts.mjs';
 import { LENSES, mapHead, openHead } from './head.mjs';
 import { catchUpBox, landingParts } from './landing-box.mjs';
 import { drawLens } from './lens.mjs';
+import { dropFailed } from './limit-asks.mjs';
+import { drawLimits, featureLimits, steers } from './limits-box.mjs';
 import { calm, carry, turn } from './motion.mjs';
 import { NARROW } from './places.mjs';
 import { cardOf, drawSurface, emptyEl, surfaceOf, titleOf } from './surface.mjs';
@@ -37,10 +39,12 @@ function viewOf(el) {
   const canvas = h('div', { class: 'ex-canvas' });
   const lens = h('section', { class: 'ex-lens', hidden: true });
   const box = h('section', { class: 'ex-box kit-float', hidden: true });
-  const root = h('div', { class: 'ex kit' }, head, warn, h('div', { class: 'ex-body' }, canvas, lens, box));
+  const limits = h('div', { class: 'ex-limits kit-float', role: 'group', 'aria-label': 'This feature', hidden: true });
+  const body = h('div', { class: 'ex-body' }, canvas, limits, lens, box);
+  const root = h('div', { class: 'ex kit' }, head, warn, body);
   closeMenus(root);
   el.replaceChildren(root);
-  const view = { root, head, warn, lens, box, surface: surfaceOf(canvas, { go }) };
+  const view = { root, head, warn, limits, lens, box, surface: surfaceOf(canvas, { go }) };
   views.set(el, view);
   return view;
 }
@@ -183,6 +187,7 @@ export function render(el, model, nav) {
   }
   const view = viewOf(el);
   const tools = toolsFor(model, nav);
+  dropFailed(tools.failures, again);
   const { lens, at, sel } = context ? askedOf(nav) : { lens: null, at: null, sel: null };
   const box = context && !lens ? boxOf(context, sel, tools) : null;
   const { was } = view;
@@ -194,9 +199,11 @@ export function render(el, model, nav) {
   if (context) {
     openHead(view.head, context, { lens, ...tools });
   } else {
-    mapHead(view.head, contexts, model);
+    mapHead(view.head, contexts, { model, again });
   }
   drawWarning(view.warn, warningOf(context, model));
+  const steered = context && !lens && steers(context) ? featureLimits(context, model) : [];
+  drawLimits(view.limits, steered, { caption: 'This feature', again });
   const { clientWidth: room } = view.surface.el;
   drawSurface(view.surface, contexts, {
     open,
@@ -205,6 +212,8 @@ export function render(el, model, nav) {
     selected: box?.n ?? null,
     box: box && room >= NARROW ? BOX : 0,
     act: (name, one) => tools.acts[name](one),
+    limitsOf: (one) => (steers(one) ? featureLimits(one, model) : []),
+    again,
   });
   if (turned && !calm()) {
     turn(view.head);

@@ -13,7 +13,10 @@ export {
 } from './files.mjs';
 export {
   commonDir,
+  agentsAtOnce,
+  MAX_AGENTS,
   MAX_SLOTS,
+  runName,
   maxTestFiles,
   lockWaits,
   waitsAhead,

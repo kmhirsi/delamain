@@ -4,7 +4,7 @@ import path from 'node:path';
 import { configPath, loadConfig, refuseSharedText } from '../../../update-gh-board/board.mjs';
 import { claudeProvider, getProvider, providerEnv } from '../../providers/index.mjs';
 import { SELF } from '../../runner/interface-commands.mjs';
-import { toArgv } from './webui-actions.mjs';
+import { ofRepo, startLimits, toArgv } from './webui-actions.mjs';
 import { answerJob } from './webui-answer.mjs';
 import { readJson, runKeys, runnerLive } from '../../runner/interface-files.mjs';
 import { clearBoardItems } from '../model/webui-github.mjs';
@@ -106,7 +106,7 @@ async function startFails({ health, own, override, recheck }) {
   return [...saved.checks, ...blockingFails(own), ...saved.warnings];
 }
 
-async function startJob(body, { health, start, startChecks, recheck }) {
+async function startJob(root, body, { health, start, startChecks, recheck }) {
   if (body.override !== undefined && typeof body.override !== 'boolean') {
     throw new RefusalError(400, 'The override flag must be true or false.');
   }
@@ -117,6 +117,7 @@ async function startJob(body, { health, start, startChecks, recheck }) {
   if (optimizer !== undefined && typeof optimizer !== 'boolean') {
     throw new RefusalError(400, 'The optimizer flag must be true or false.');
   }
+  const { slots, runs } = startLimits(parent, body.limits, boardConfig(root));
   const own = await startChecks(parent, provider);
   const failed = await startFails({ health, own, override: body.override, recheck });
   if (failed.length > 0 && body.override !== true) {
@@ -125,7 +126,7 @@ async function startJob(body, { health, start, startChecks, recheck }) {
       `Start is off: the blocking check "${failed[0].title}" fails. Delegate anyway to override.`,
     );
   }
-  start(parent, model, provider, backup, { optimizer, note });
+  start(parent, model, provider, backup, { optimizer, note, slots });
   const overrode = failed.length > 0 && body.override === true;
   const log = {
     parent,
@@ -133,10 +134,11 @@ async function startJob(body, { health, start, startChecks, recheck }) {
     ...(provider && { provider }),
     ...(backup !== undefined && { backup }),
     ...(optimizer !== undefined && { optimizer }),
+    ...(body.limits && { limits: body.limits }),
     ...(note && { note }),
     ...(overrode ? { override: true, checks: failed.map((c) => c.id) } : {}),
   };
-  return { key: null, action: 'start', kind: `start/${String(parent)}`, n: null, runs: [], log };
+  return { key: null, action: 'start', kind: `start/${String(parent)}`, n: null, runs, log };
 }
 
 function terminalJob(body, terminal) {
@@ -163,7 +165,7 @@ async function ownJob(root, body, { health, start, startChecks, recheck, termina
   if (body?.action === 'health-fix') {
     return fixJob(root, body, health);
   }
-  return body?.action === 'start' ? startJob(body, { health, start, startChecks, recheck }) : null;
+  return body?.action === 'start' ? startJob(root, body, { health, start, startChecks, recheck }) : null;
 }
 
 async function parse(root, req, tools) {
@@ -176,21 +178,15 @@ async function parse(root, req, tools) {
   if (key && body.action === 'answer') {
     return answerJob(root, body);
   }
-  if (body?.key === null && body.action === 'gc') {
+  if (ofRepo(body)) {
+    const { action } = body;
     const argv = toArgv(body, null, boardConfig(root));
-    return { key: null, action: 'gc', kind: 'gc', n: null, runs: [argv], log: { argv } };
-  }
-  if (body?.key === null && body.action === 'flaky') {
-    const argv = toArgv(body, null, boardConfig(root));
-    return { key: null, action: 'flaky', kind: 'flaky', n: null, runs: [argv], log: { argv } };
-  }
-  if (body?.key === null && body.action === 'testSlots') {
-    const argv = toArgv(body, null, boardConfig(root));
-    return { key: null, action: 'testSlots', kind: 'testSlots', n: null, runs: [argv], log: { argv } };
+    return { key: null, action, kind: action, n: null, runs: [argv], log: { argv } };
   }
   const dir = path.join(root, '.claude', 'swarm');
   const state = key && readJson(path.join(dir, `${key}.json`));
-  const known = ['land', 'human'].includes(body?.action) || (body?.action === 'restart' && runKeys(dir).includes(key));
+  const known =
+    ['land', 'human', 'slots'].includes(body?.action) || (body?.action === 'restart' && runKeys(dir).includes(key));
   if (!key || (!state && !known)) {
     throw new RefusalError(400, 'No such run.');
   }
@@ -266,21 +262,32 @@ async function perform({ root, exec, publish, running }, job, id) {
   send(code);
 }
 
+const TAKE_TURNS = new Set(['slots', 'agentSlots', 'testSlots']);
+
+async function turnOf(running, job) {
+  const before = running.get(job.kind);
+  if (!before) {
+    return;
+  }
+  if (!TAKE_TURNS.has(job.action)) {
+    throw new RefusalError(409, `A ${job.action} action${job.key ? ' of this run' : ''} still runs.`);
+  }
+  await before;
+  await turnOf(running, job);
+}
+
 export function control({ root, exec = swarmExec(root), publish, health, start, ...optional }) {
   const { startChecks = async () => [], recheck, terminal = () => null } = optional;
-  const running = new Set();
+  const running = new Map();
   let count = 0;
 
   return async (req, res, origin) => {
     try {
       guard(req, origin);
       const job = await parse(root, req, { health, start, startChecks, recheck, terminal });
-      if (running.has(job.kind)) {
-        throw new RefusalError(409, `A ${job.action} action${job.key ? ' of this run' : ''} still runs.`);
-      }
-      running.add(job.kind);
+      await turnOf(running, job);
       reply(res, 202, { argv: job.runs[0] ?? [] });
-      void perform({ root, exec, publish, running }, job, `${Date.now()}-${++count}`);
+      running.set(job.kind, perform({ root, exec, publish, running }, job, `${Date.now()}-${++count}`));
     } catch (error) {
       const status = error.status ?? (error instanceof ActionError ? 400 : 500);
       reply(res, status, { error: error.message });

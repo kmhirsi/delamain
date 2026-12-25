@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { scanSuppressions } from '../../health/suppressions.mjs';
 import { checksFile, commitMockups, contractLine, mockupText } from './webui-mockup-create.mjs';
 
 const git = (root, ...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
@@ -78,6 +79,41 @@ test('commitMockups creates parent/<n> from the default head and leaves main and
   const checks = JSON.parse(git(root, 'show', 'parent/7:docs/mockups/p7/checks.json'));
   assert.equal(checks.parent, 7);
   assert.equal(git(root, 'show', 'parent/7:docs/mockups/p7/inbox-tray.html'), '<!doctype html><p>tray</p>');
+});
+
+test('a mockup is committed without its comments, and the rest of it stays as it was', async () => {
+  const root = repo();
+  const html = [
+    '<!doctype html>',
+    '<!-- The page -->',
+    '<style>',
+    '/* The sheet',
+    '   of the phone */',
+    '.a { color: red; } /* warm */',
+    '</style>',
+    '<p>tray <!-- not said --></p>',
+    '<script>',
+    '// Says where it is',
+    "const link = 'https://example.com/a';",
+    '</script>',
+  ].join('\n');
+  const { files } = await commitMockups({ root, parent: 7, screens: [{ ...screens()[0], html }] });
+
+  assert.equal(
+    git(root, 'show', 'parent/7:docs/mockups/p7/inbox-tray.html'),
+    [
+      '<!doctype html>',
+      '<style>',
+      '.a { color: red; }',
+      '</style>',
+      '<p>tray </p>',
+      '<script>',
+      "const link = 'https://example.com/a';",
+      '</script>',
+    ].join('\n'),
+  );
+  git(root, 'checkout', '-q', 'parent/7');
+  assert.deepEqual(scanSuppressions(root, files), []);
 });
 
 test('an existing parent/<n> gets the commit on top of its head', async () => {

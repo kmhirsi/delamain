@@ -67,6 +67,7 @@ export class SwarmBase {
       throw new Error(`State ${this.statePath} uses base ${this.state.base}, not ${base}. Delete it to change base.`);
     }
     this.state.base ||= base;
+    this.sw.slots = this.state.slots ?? this.sw.slots;
     this.base = this.state.base;
     this.provider = this.runProvider(provider);
     this.state.provider = this.provider.id;
@@ -282,6 +283,11 @@ export class SwarmBase {
       console.error(`peers not told: ${error.message}`);
     }
   }
+  setSlots(slots) {
+    this.sw.slots = slots;
+    this.state.slots = slots;
+    this.save();
+  }
   takeSlots() {
     const f = path.join(this.dir, `${this.key}.slots.json`);
     if (!existsSync(f)) {
@@ -290,7 +296,7 @@ export class SwarmBase {
     const { slots } = JSON.parse(readFileSync(f, 'utf8'));
     rmSync(f);
     if (slots > 0 && slots !== this.sw.slots) {
-      this.sw.slots = slots;
+      this.setSlots(slots);
       this.emit(`slots now ${slots}`);
       this.gate?.wake();
     }
