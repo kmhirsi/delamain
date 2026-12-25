@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { publishItems } from '../server/webui-publish.mjs';
 import { markDemos } from './webui-human.mjs';
 import { landingPhase } from './webui-landing.mjs';
 import { featuresModel } from '../model/webui-features.mjs';
@@ -374,6 +375,7 @@ export function featuresAndInbox({ root, runs, boards, stale = [], now, closed, 
     orchestrators,
     proofs,
   });
+  inbox.push(...publishItems(root, features.features));
   markAsking(features, inbox);
   markOrchestration(features, { dir, runs, orchestrators, now, pidAlive });
   return { ...features, inbox, answeredAt: lastAnswer(dir) };

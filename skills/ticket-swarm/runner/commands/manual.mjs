@@ -154,10 +154,10 @@ function testJobsCommand(cfg, [key, n, value]) {
 export function flakyIssueCreator(cfg, run = gh) {
   return ({ title, body, labels }) => {
     for (const label of labels) {
-      run(['label', 'create', label, '--repo', cfg.repo, '--force']);
+      run(['label', 'create', label, '--repo', cfg.repo, '--force'], { root: cfg.root });
     }
     const args = ['issue', 'create', '--repo', cfg.repo, '--title', title, '--body', body];
-    const url = run([...args, ...labels.flatMap((label) => ['--label', label])]);
+    const url = run([...args, ...labels.flatMap((label) => ['--label', label])], { root: cfg.root });
     return Number(String(url).trim().split('/').pop());
   };
 }
@@ -269,7 +269,7 @@ function unit(cfg, [n, name]) {
   try {
     const file = path.join(dir, 'body.md');
     writeFileSync(file, setUnitLine(body, name === 'default' ? null : name));
-    gh(['issue', 'edit', String(n), '--repo', cfg.repo, '--body-file', file]);
+    gh(['issue', 'edit', String(n), '--repo', cfg.repo, '--body-file', file], { root: cfg.root });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -17,6 +17,9 @@ import { parseArgs } from 'node:util';
 import { findAgy as defaultFindAgy } from '../skills/ticket-swarm/providers/index.mjs';
 import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/runner/interface-commands.mjs';
 
+import { theirFiles } from '../skills/ticket-swarm/private/files.mjs';
+import { privateState } from '../skills/ticket-swarm/private/state.mjs';
+
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const VALID_TARGETS = new Set(['claude', 'antigravity', 'all']);
 
@@ -165,17 +168,15 @@ function linkOrCopyDir(src, dest, { force, link }) {
   return 'copied';
 }
 
-function syncFolder(srcDir, destDir, { force, link, filter }) {
+function syncFolder(srcDir, destDir, { force, link, filter, keep = () => false }) {
   mkdirSync(destDir, { recursive: true });
   const counts = { copied: 0, linked: 0, kept: 0, written: [] };
   for (const entry of readdirSync(srcDir, { withFileTypes: true })) {
     if (filter && !filter(entry)) {
       continue;
     }
-    const status = linkOrCopyDir(path.join(srcDir, entry.name), path.join(destDir, entry.name), {
-      force,
-      link,
-    });
+    const dest = path.join(destDir, entry.name);
+    const status = keep(dest) ? 'kept' : linkOrCopyDir(path.join(srcDir, entry.name), dest, { force, link });
     counts[status] += 1;
     if (status !== 'kept') {
       counts.written.push(entry.name);
@@ -275,10 +276,11 @@ function logSkills(result, log) {
   log(`Skills: ${result.copied} copied, ${result.linked} linked, ${result.kept} kept (use --force to overwrite)`);
 }
 
-function installSkills(destDir, { force, link }) {
+function installSkills(destDir, { force, link, keep }) {
   return syncFolder(path.join(PKG_ROOT, 'skills'), destDir, {
     force,
     link,
+    keep,
     filter: (e) => e.isDirectory(),
   });
 }
@@ -287,9 +289,13 @@ function installAgentDefinitions(claudeDir, values) {
   return syncFolder(path.join(PKG_ROOT, 'agents'), path.join(claudeDir, 'agents'), {
     force: values.force,
     link: values.link,
+    keep: values.keep,
     filter: (e) => e.isFile() && e.name.endsWith('.md'),
   });
 }
+
+const trackedIn = (root) => (dest) =>
+  theirFiles(root, root, [path.relative(root, dest).replaceAll('\\', '/')]).size > 0;
 
 function installClaude(targetBase, values, log) {
   const claudeDir = path.join(targetBase, '.claude');
@@ -359,7 +365,11 @@ export function runInit(argv = [], deps = {}) {
   const antigravity = target !== 'claude';
 
   if (claude) {
-    installClaude(targetBase, values, log);
+    const shared = !values.global && privateState(targetBase);
+    if (shared && values.link) {
+      throw new Error('Private mode copies the skills: --link would write to the shared .gitignore.');
+    }
+    installClaude(targetBase, { ...values, keep: shared ? trackedIn(targetBase) : undefined }, log);
   }
   if (antigravity) {
     installAntigravity(targetBase, values, log, { agents: !claude });

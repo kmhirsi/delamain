@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { listExec } from '../runner/interface-processes.mjs';
 import { configNotes } from './registry/config-notes.mjs';
 import { customChecks } from './registry/custom.mjs';
+import { inPrivateMode, privateSetupPrompt } from './registry/private-mode.mjs';
 import { hygieneWarnings } from './hygiene/hygiene.mjs';
 import { modelsListed } from './runtime/models-listed.mjs';
 import { pipelineChecks } from './runtime/pipeline.mjs';
@@ -107,9 +108,10 @@ export function runChecks({ root, exec = execFile, now, only, provider, statfs }
   });
   const harnesses = wanted && !wanted.has('harness') ? [] : harnessesOf(root, { provider });
   const absent = harnesses.filter((one) => !one.checked).map(absentRow);
-  const health = summarize(withReviews(root, [...outcomes, ...absent], { provider }));
+  const health = summarize(inPrivateMode(root, withReviews(root, [...outcomes, ...absent], { provider })));
   return {
     ...health,
+    setup: privateSetupPrompt(root, health.setup),
     harnesses,
     warnings: [...hygieneWarnings(root, { exec, statfs, wanted }), ...configNotes(root, { wanted })],
   };

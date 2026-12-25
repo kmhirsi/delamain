@@ -38,6 +38,15 @@ Every run is also a pilot of the swarm: keep a **run log** of each problem you s
 
 Done when every child is Done, or each remaining child is held, stopped, blocked by a stopped ticket, or waiting on the user. Stop early only on a critical failure you cannot fix in the script.
 
+## Private mode
+
+A repo with `.git/delamain/private.json` is shared with people who do not use Delamain. Tickets live in your private repo, and nothing reaches the shared one without the owner's approval. Steps 6 and 7 change:
+
+- Never push a `parent/<n>` or `ticket/<n>` branch, never open a PR with `gh`, never run `automerge` (it refuses).
+- When every child is Done, run `node .claude/skills/ticket-swarm/swarm.mjs publish <parent>`. It catches the branch up, builds a clean history and prints the review and its findings. Fix what a finding names and run it again.
+- Stop there and report the review. The owner approves it, in the Web UI or with `publish <parent> --approve <code>` in their own terminal. Never run `--approve`, `--auto` included.
+- `swarm.mjs publish <parent> --status` closes the parent once the owner's pull request is merged.
+
 ## Auto mode (`--auto`)
 
 The owner is away. `--auto` covers this parent and merging it:

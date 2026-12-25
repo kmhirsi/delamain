@@ -6,6 +6,7 @@ import { text as readAll } from 'node:stream/consumers';
 import { listFiles, readJson, realDir } from '../../runner/interface-files.mjs';
 import { diffTotals, parseWorktrees } from '../../runner/interface-processes.mjs';
 import { readFeatures } from './webui-github.mjs';
+import { repoFlag } from '../../../update-gh-board/board.mjs';
 import { healthSource } from '../health/webui-health.mjs';
 
 export { parseWorktrees } from '../../runner/interface-processes.mjs';
@@ -158,7 +159,7 @@ async function readClosed(root, run) {
   if (!(await hasOrigin(root))) {
     return [];
   }
-  const args = ['issue', 'list', '--state', 'closed', '--limit', '5000', '--json', 'number'];
+  const args = ['issue', 'list', '--state', 'closed', '--limit', '5000', '--json', 'number', ...repoFlag(root)];
   const issues = JSON.parse(await run('gh', args, { cwd: root, timeout: 60e3 }));
   return issues.map((i) => i.number);
 }

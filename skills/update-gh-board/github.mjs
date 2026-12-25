@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { readMark, refuseSharedText } from './private-mark.mjs';
 import { tierTitle } from './tiers.mjs';
 
 export const STATUSES = ['Backlog', 'Ready', 'In progress', 'In review', 'Done'];
@@ -58,7 +59,14 @@ export function recordWait(entry, root) {
 
 const callGh = (args) => run('gh', args);
 
-export function gh(args, { call = callGh, wait = pause, record = call === callGh ? recordWait : () => {} } = {}) {
+export function gh(args, options = {}) {
+  const {
+    root = process.cwd(),
+    call = callGh,
+    wait = pause,
+    record = call === callGh ? recordWait : () => {},
+  } = options;
+  refuseSharedText(root, args);
   for (let i = 0, limited = 0; ; i++) {
     try {
       return call(args);
@@ -90,7 +98,26 @@ export function loadConfig(root = repoRoot()) {
   }
   const cfg = JSON.parse(readFileSync(p, 'utf8'));
   const [o, r] = cfg.repo.split('/');
-  return { ...cfg, root, o, r };
+  const shared = readMark(root)?.sharedRepo;
+  return { ...cfg, ...(shared && !cfg.codeRepo && { codeRepo: shared }), root, o, r };
+}
+
+export const codeRepo = (cfg) => cfg.codeRepo ?? cfg.repo;
+
+const ticketRepo = (cfg) => cfg.repo;
+
+export function repoFlag(root, which = ticketRepo) {
+  if (existsSync(configPath(root))) {
+    return ['--repo', which(loadConfig(root))];
+  }
+  const mark = readMark(root);
+  if (!mark) {
+    return [];
+  }
+  if (which === codeRepo && mark.sharedRepo) {
+    return ['--repo', mark.sharedRepo];
+  }
+  throw new Error(`Private mode, and no board config at ${configPath(root)}: no ticket repo to name.`);
 }
 
 function pick(list, name, what) {
@@ -257,7 +284,7 @@ export const setCost = (cfg, n, usd, { exec } = {}) =>
   setNumber(cfg, n, { key: 'cost', value: Math.round(usd * 100) / 100, exec });
 
 export function comment(cfg, n, body) {
-  gh(['issue', 'comment', String(n), '--repo', cfg.repo, '--body', body]);
+  gh(['issue', 'comment', String(n), '--repo', cfg.repo, '--body', body], { root: cfg.root });
 }
 
 export function done(cfg, n, { rounds = null, body = '', cost = null } = {}) {
@@ -266,7 +293,7 @@ export function done(cfg, n, { rounds = null, body = '', cost = null } = {}) {
     if (body) {
       comment(cfg, n, body);
     }
-    gh(['issue', 'close', String(n), '--repo', cfg.repo]);
+    gh(['issue', 'close', String(n), '--repo', cfg.repo], { root: cfg.root });
   }
   if (rounds !== null) {
     setRounds(cfg, n, rounds);

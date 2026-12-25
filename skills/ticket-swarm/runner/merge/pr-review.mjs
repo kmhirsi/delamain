@@ -1,3 +1,4 @@
+import { codeRepo } from '../../../update-gh-board/board.mjs';
 import { demonstratorOn } from '../demo/demo-setting.mjs';
 import { acceptedHead, loopsLeft, readState } from '../demo/demo-gaps.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
@@ -11,7 +12,7 @@ const short = (sha) => String(sha).slice(0, 8);
 export async function waitForChecks(d, cfg, n, { timeoutMs, graceMs, seen }) {
   const start = d.now();
   for await (const _ of loopWhile()) {
-    const r = d.gh(['pr', 'checks', String(n), '--repo', cfg.repo, '--json', 'name,state,bucket,link']);
+    const r = d.gh(['pr', 'checks', String(n), '--repo', codeRepo(cfg), '--json', 'name,state,bucket,link']);
     let checks = [];
     try {
       checks = JSON.parse(r.out || '[]') ?? [];

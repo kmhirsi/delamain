@@ -6,6 +6,8 @@ import {
   plannedName,
   readHistory,
   statusName,
+  codeRepo,
+  repoFlag,
 } from '../../../update-gh-board/board.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
 import { unitOf } from '../../runner/interface-files.mjs';
@@ -175,7 +177,7 @@ function grouped(items, cfg) {
 
 async function pulls(root, { output }) {
   const fields = 'number,url,state,headRefName,baseRefName,headRefOid';
-  const args = ['pr', 'list', '--state', 'all', '--limit', '500', '--json', fields];
+  const args = ['pr', 'list', '--state', 'all', '--limit', '500', '--json', fields, ...repoFlag(root, codeRepo)];
   const list = JSON.parse(await output('gh', args, { cwd: root, timeout: 60e3 }));
   const newest = list.toSorted((a, b) => a.number - b.number);
   return new Map(newest.map((p) => [p.headRefName, p]));

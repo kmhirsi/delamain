@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { codeRepo, repoFlag } from '../../../update-gh-board/board.mjs';
 import { configOf, execFile, mainBranch, result, tryExec } from '../registry/shared.mjs';
 
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
@@ -21,9 +22,12 @@ export function warnIgnoredLocal() {
   }
 }
 
+const codeFlag = (root) => repoFlag(root, codeRepo);
+
 function failedJobs(root, id, exec) {
   try {
-    const { jobs } = JSON.parse(String(exec('gh', ['run', 'view', String(id), '--json', 'jobs'], { cwd: root })));
+    const args = ['run', 'view', String(id), '--json', 'jobs', ...codeFlag(root)];
+    const { jobs } = JSON.parse(String(exec('gh', args, { cwd: root })));
     return jobs
       .filter((job) => FAILED.has(job.conclusion))
       .map((job) => `"${job.name}"`)
@@ -37,7 +41,8 @@ function failed(root, run, exec) {
   const jobs = failedJobs(root, run.databaseId, exec);
   const what = jobs ? `CI job ${jobs}` : 'CI';
   const detail = `${what} failed at ${run.headSha.slice(0, 8)}: ${run.url}`;
-  return result('fail', detail, { command: `gh run view ${run.databaseId} --log-failed` });
+  const command = ['gh run view', run.databaseId, '--log-failed', ...codeFlag(root)].join(' ');
+  return result('fail', detail, { command });
 }
 
 function outcomeOf(root, run, exec) {
@@ -55,9 +60,10 @@ function outcomeOf(root, run, exec) {
 
 export function ciState(root, sha, { exec = execFile } = {}) {
   const branch = mainBranch(root, exec);
-  const args = ['run', 'list', '--branch', branch, '--workflow', 'ci.yml', '--limit', '1', '--json', FIELDS];
+  const shown = ['--workflow', 'ci.yml', '--limit', '1', '--json', FIELDS];
   let run;
   try {
+    const args = ['run', 'list', '--branch', branch, ...shown, ...codeFlag(root)];
     [run] = JSON.parse(String(exec('gh', args, { cwd: root }) || '[]'));
   } catch (error) {
     const why = String(error.stderr || error.message || error).trim();
