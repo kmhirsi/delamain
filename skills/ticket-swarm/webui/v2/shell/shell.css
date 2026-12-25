@@ -411,6 +411,65 @@ pre {
   }
 }
 
+.brand-caret,
+.brand-open {
+  display: none;
+}
+
+.remote-mark {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+}
+
+.remote-mark svg {
+  width: 1rem;
+  height: 1rem;
+  overflow: visible;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.remote-mark .light {
+  stroke: none;
+}
+
+.remote-mark:hover,
+.remote-mark[aria-current] {
+  background: var(--raised);
+}
+
+.remote-mark[data-state='on'] {
+  color: var(--blue);
+}
+
+.remote-mark[data-state='on'] .light {
+  fill: color-mix(in srgb, currentcolor 45%, transparent);
+  filter: drop-shadow(0 0 0.1875rem currentcolor);
+}
+
+.remote-mark[data-state='stopped'] {
+  color: var(--red);
+}
+
+.remote-mark[aria-current]::after {
+  content: '';
+  position: absolute;
+  right: var(--space-2);
+  bottom: -1px;
+  left: var(--space-2);
+  height: 2px;
+  background: var(--blue);
+}
+
 .titlebar .repo {
   height: auto;
   padding: var(--space-half) var(--space-2);
