@@ -231,6 +231,21 @@
     display: none;
   }
 
+  #command {
+    flex: 0 1 2.75rem;
+    justify-content: center;
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+
+  #command svg {
+    display: block;
+  }
+
+  #command span {
+    display: none;
+  }
+
   .activity {
     flex-direction: row;
     justify-content: space-around;

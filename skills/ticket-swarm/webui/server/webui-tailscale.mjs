@@ -93,6 +93,13 @@ export function selfOf(status) {
 
 const isPhone = (peer) => /^(ios|android)$/i.test(peer.os);
 
+const WAITS = {
+  NeedsLogin: 'Sign in to Tailscale on this PC',
+  NeedsMachineAuth: 'Approve this PC in your Tailscale admin console',
+  Stopped: 'Tailscale is off on this PC. Turn it on.',
+  Starting: 'Tailscale is starting on this PC',
+};
+
 export function stepsOf({ found, self }) {
   const steps = [];
   let blocked = false;
@@ -140,7 +147,7 @@ export function stepsOf({ found, self }) {
       if (self.state !== 'Running') {
         return {
           state: 'failed',
-          words: `Tailscale is ${self.state}. Sign in and turn it on.`,
+          words: WAITS[self.state] ?? 'Tailscale is not connected on this PC. Sign in and turn it on.',
           command: 'tailscale up',
         };
       }

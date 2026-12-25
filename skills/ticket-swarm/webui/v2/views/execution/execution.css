@@ -1850,6 +1850,8 @@ main:has(> .ex) {
     order: 9;
     flex: 1 0 100%;
     justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
   .ex-limits:is(.kit-float, .ex-limits-all) small,
