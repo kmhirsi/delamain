@@ -1,8 +1,10 @@
 import { servesOf } from '../webui/server/webui-tailscale.mjs';
+import { tailscaleGate } from './tailscale-gate.mjs';
 
 const HOST = 'maple-desk.tailnet-example.ts.net';
 const MACHINE = `${HOST}.`;
 const PHONE = 'phone-pat.tailnet-example.ts.net.';
+const PHONE_IP = '100.64.0.2';
 const LAPTOP = 'laptop-pat.tailnet-example.ts.net.';
 const OTHER = 'other-sam.tailnet-example.ts.net.';
 
@@ -22,7 +24,10 @@ export function tailscaleStandIn({
   https = true,
   phone = true,
   serves = [],
+  proxy = false,
+  keepHost = true,
 } = {}) {
+  let now = { state, https, phone };
   const calls = [];
   const entries = new Map();
   for (const serve of serves) {
@@ -36,14 +41,14 @@ export function tailscaleStandIn({
       'nodekey:laptop': peer(LAPTOP, 'linux', 1, '100.64.0.3'),
       'nodekey:other': peer(OTHER, 'android', 2, '100.64.0.9'),
     };
-    if (phone) Peer['nodekey:phone'] = peer(PHONE, 'iOS', 1, '100.64.0.2');
+    if (now.phone) Peer['nodekey:phone'] = peer(PHONE, 'iOS', 1, PHONE_IP);
     return {
-      BackendState: state,
+      BackendState: now.state,
       Self: { DNSName: MACHINE, OS: 'windows', UserID: 1, TailscaleIPs: ['100.64.0.1'], Online: true },
       User: { 1: { LoginName: login, DisplayName: 'Pat Example' } },
-      CertDomains: https ? [HOST] : [],
+      CertDomains: now.https ? [HOST] : [],
       Peer,
-      ...(state === 'NeedsLogin' ? { AuthURL: 'https://login.tailscale.com/a/example' } : {}),
+      ...(now.state === 'NeedsLogin' ? { AuthURL: 'https://login.tailscale.com/a/example' } : {}),
     };
   };
 
@@ -77,9 +82,17 @@ export function tailscaleStandIn({
     return no('unknown command in the stand-in');
   };
 
-  return {
+  const known = {
     run,
     calls,
     entries: () => servesOf(serveStatus()),
+    change: (next) => {
+      now = { ...now, ...next };
+    },
   };
+  if (!proxy) {
+    return known;
+  }
+  const targetOf = (port) => entries.get(port)?.target ?? null;
+  return { ...known, ...tailscaleGate({ host: HOST, targetOf, keepHost, caller: { login, ip: PHONE_IP } }) };
 }
