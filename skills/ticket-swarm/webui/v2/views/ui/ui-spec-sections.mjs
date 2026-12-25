@@ -1,5 +1,6 @@
 import { h, s } from '../../shell/dom.mjs';
 import { rich, section } from './ui-parts.mjs';
+import { sameName } from './ui-seat.mjs';
 
 const ANSI = {
   black: '#000000',
@@ -67,6 +68,11 @@ function verdict(check) {
 }
 
 const verdicts = (spec, id) => checksOf(spec, id).map(verdict);
+
+const firstOf = (list, agreed, kind) => {
+  const named = (one) => agreed.some((item) => item.kind === kind && sameName(item.name, one.name));
+  return [...list.filter(named), ...list.filter((one) => !named(one))];
+};
 
 const site = (text) => h('code', { class: 'ui-site' }, text);
 
@@ -160,8 +166,9 @@ function lockupSection(spec) {
   ];
 }
 
-function tokenRows(spec) {
-  const colours = spec.tokens.filter((t) => t.kind === 'colour').toSorted((a, b) => b.uses - a.uses);
+function tokenRows(spec, agreed) {
+  const used = spec.tokens.filter((t) => t.kind === 'colour').toSorted((a, b) => b.uses - a.uses);
+  const colours = firstOf(used, agreed, 'token');
   if (colours.length === 0) {
     return gapAt(spec, 'colour', 'colourTokens');
   }
@@ -174,7 +181,7 @@ function tokenRows(spec) {
         .map((t) =>
           h(
             'figure',
-            { class: 'ui-surface ui-spec-token' },
+            { class: 'ui-surface ui-spec-token', 'data-token': t.name },
             h(
               'span',
               { class: 'ui-spec-pair' },
@@ -182,7 +189,7 @@ function tokenRows(spec) {
             ),
             h(
               'figcaption',
-              {},
+              { 'data-name': '' },
               h('code', {}, t.name),
               h('span', {}, `${t.values.slice(0, 2).join(' · ')} · ${plural(t.uses, 'use')}`),
             ),
@@ -240,13 +247,13 @@ function hueRows(spec) {
   );
 }
 
-function colourSection(spec) {
+function colourSection(spec, agreed) {
   const parts = [...verdicts(spec, 'colour')];
   if (spec.kind === 'cli') {
     parts.push(h('h3', {}, 'Terminal colours'), hueRows(spec));
     return parts;
   }
-  parts.push(h('h3', {}, 'Tokens'), ...[tokenRows(spec)].flat());
+  parts.push(h('h3', {}, 'Tokens'), ...[tokenRows(spec, agreed)].flat());
   if (spec.palette.length > 0) {
     parts.push(
       h('h3', {}, 'Colours in use, grouped by how close they are'),
@@ -414,7 +421,7 @@ function spaceSection(spec) {
   return parts;
 }
 
-function componentsSection(spec) {
+function componentsSection(spec, agreed) {
   const parts = [...verdicts(spec, 'components')];
   if (spec.kind === 'cli') {
     parts.push(
@@ -429,7 +436,8 @@ function componentsSection(spec) {
     );
     return parts;
   }
-  const { list, counts, total } = spec.parts;
+  const { counts, total } = spec.parts;
+  const list = firstOf(spec.parts.list, agreed, 'component');
   if (total === 0) {
     parts.push(gapAt(spec, 'components', 'components'));
     return parts;
@@ -452,7 +460,15 @@ function componentsSection(spec) {
         {},
         ...list
           .slice(0, SHOWN)
-          .map((p) => h('tr', {}, h('td', {}, p.name), h('td', {}, p.kind), h('td', {}, site(`${p.file}:${p.line}`)))),
+          .map((p) =>
+            h(
+              'tr',
+              { 'data-component': p.name },
+              h('td', { 'data-name': '' }, p.name),
+              h('td', {}, p.kind),
+              h('td', {}, site(`${p.file}:${p.line}`)),
+            ),
+          ),
       ),
     ),
     more(list),
@@ -757,28 +773,30 @@ const DRAW = {
   exceptions: exceptionsSection,
 };
 
-export function specSections(spec) {
+export function specSections(spec, agreed = []) {
   return (spec.sections ?? []).map(({ id, title, lead, state, note }) => {
-    const body = note ? [h('p', { class: 'ui-note' }, note)] : [DRAW[id](spec)].flat();
+    const body = note ? [h('p', { class: 'ui-note' }, note)] : [DRAW[id](spec, agreed)].flat();
     const el = section(id, title, lead, ...body);
     el.dataset.state = state;
     return el;
   });
 }
 
-export function specRail(spec, onPick) {
+export function specRail(spec, onPick, hrefOf = (id) => `#ui/${id}`) {
   const groups = Map.groupBy(spec.sections ?? [], (one) => one.group);
   const linkOf = ({ id, title, state }) => {
     const link = h(
       'a',
-      { href: `#ui/${id}`, 'data-state': state },
+      { href: hrefOf(id), 'data-part': id, 'data-state': state },
       h('i', { class: 'ui-spec-dot', 'aria-hidden': 'true' }),
       title,
     );
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      onPick(id);
-    });
+    if (onPick) {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        onPick(id);
+      });
+    }
     return link;
   };
   const items = [];

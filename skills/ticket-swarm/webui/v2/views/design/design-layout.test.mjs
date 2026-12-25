@@ -193,3 +193,30 @@ test('the words of a way hang on a point of its curve that no card covers', () =
   const moved = [...layout.edges.values()].filter((line) => !under(line.mid));
   assert.ok(moved.length >= layout.edges.size / 2);
 });
+
+const place = (id) => ({ id, name: id, kind: 'view', ghost: true });
+const way = (from, to) => ({ key: `${from}>${to}`, from, to, uses: [], shell: false, ghost: true });
+
+const over = (a, b) => Math.abs(a.x - b.x) < (a.width + b.width) / 2 && Math.abs(a.y - b.y) < (a.height + b.height) / 2;
+
+test('new places are added beside what they open from, and no captured place moves', () => {
+  const with3 = layoutMap({
+    ...MAP,
+    places: [...MAP.places, place('phones/pair'), place('phones'), place('alone')],
+    edges: [...MAP.edges, way('plan', 'phones'), way('plan', 'ticket')],
+  });
+  const before = layoutMap(MAP);
+  for (const [id, rect] of before.places) {
+    assert.deepEqual(with3.places.get(id), rect, id);
+  }
+  const groupOf = (id) => [...with3.groups.values()].find(({ ids }) => ids.includes(id)).id;
+  assert.equal(groupOf('phones'), groupOf('plan'));
+  assert.equal(groupOf('phones/pair'), groupOf('plan'));
+  assert.equal(groupOf('alone'), 'alone');
+  const rects = [...with3.places.values()];
+  assert.equal(
+    rects.some((a, i) => rects.slice(i + 1).some((b) => over(a, b))),
+    false,
+  );
+  assert.ok(with3.edges.get('plan>ticket').d.startsWith('M'));
+});

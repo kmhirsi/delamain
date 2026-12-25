@@ -208,7 +208,7 @@ export default {
       action: 'goes to Insights',
       trigger: view('insights'),
       go: ({ tap }) => tap(view('insights')),
-      settle: '.table-toggle',
+      settle: 'main [data-block="spend"]',
       clip: true,
       caption: 'Insights: what the runs cost, and how often a round passes.',
       anchors: { tiles: 'h2:has-text("First-pass rate")', spend: 'h2:has-text("Spend per day")' },

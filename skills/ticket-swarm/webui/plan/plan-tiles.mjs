@@ -1,6 +1,6 @@
 export const TILES = [
   ['code', 'Architecture', 'almost always: a feature is a change in code'],
-  ['story', 'Journeys', 'when an option changes a journey of the user, a place or a way of the app'],
+  ['story', 'UX', 'when an option changes a journey of the user, a place or a way of the app'],
   ['mocks', 'Mocks', 'when an option changes what a screen shows'],
   ['ui', 'UI contract', 'when an option adds a component, a variant or a colour'],
   ['spec', 'Spec', 'when the answer reshapes the sections of the spec'],

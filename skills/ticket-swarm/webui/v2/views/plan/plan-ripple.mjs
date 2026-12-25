@@ -2,7 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { lensesIn } from './plan-lenses.mjs';
 
 const ORDER = ['code', 'story', 'ui', 'spec', 'tickets'];
-const NAME = { code: 'Architecture', story: 'Journeys', ui: 'UI', spec: 'Spec', tickets: 'Tickets' };
+const NAME = { code: 'Architecture', story: 'UX', ui: 'UI', spec: 'Spec', tickets: 'Tickets' };
 const MARK = { queued: '·', running: '⟳', done: '✓', skipped: '–', stopped: '✕' };
 const WORD = {
   queued: 'waits',

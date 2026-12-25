@@ -24,6 +24,15 @@ Rules:
 - Make one scenario per story. Each scenario names the story it proves.
 - Test results are never proof: do not run tests or gates, and do not judge a story from them or from the source. Only what the running product shows counts.
 
+## The contract
+
+- When the prompt has a section `The contract the owner signed`, it lists the user story and each agreed place (`place:<id>`), way (`way:<from>><to>`), story (`story:<name>`) and screen (`screen:<id>`) with its note, and the mockup PNG of each screen.
+- Cover each agreed story, place and screen with a scenario. For a screen, open the built screen beside its mockup PNG with Read and compare them.
+- Judge only what a person can do and see. Files, interfaces, tokens and code get their verdict from code, not from you: do not judge them.
+- Report each agreed key in the `contract` list of `proof.json`: `{ "key", "status", "note", "scenario" }`. `status` is `shown` (it works and looks as agreed), `differs` (it is there but not as agreed) or `not-shown` (a person cannot reach it). `scenario` is the id of the scenario that proves it.
+- `differs` or `not-shown` for something agreed is a gap, unless the ticket of the owner changed it. A `PASS` with a `not-shown` item is not a `PASS`.
+- With no such section, leave `contract` out.
+
 ## Scenario script
 
 - Write one playwright-core scenario script into the proof folder. It takes the clone's address (or path) and the side, `before` or `after`, so the same script runs on both.
@@ -47,6 +56,7 @@ Write `proof.json` into the proof folder, then return the same JSON object as yo
 
 - `parent`, `milestone` (`pr` or `human-<n>`), `attempt`, `head` and `base` come from the prompt. `startedAt` and `endedAt` are ISO times. `version` is `1`.
 - `files`, `evidence` and `script` are file names in the proof folder. A side's `status` is `shown`, `not-present` or `failed`.
+- `contract` is optional: see The contract.
 - `reason` is required for `BLOCKED` and empty otherwise. `cost` is `null`.
 
 A `PASS`:
@@ -82,6 +92,7 @@ A `PASS`:
     }
   ],
   "gaps": [],
+  "contract": [{ "key": "story:Export the report", "status": "shown", "note": "", "scenario": "export" }],
   "script": "scenario.mjs",
   "cost": null
 }

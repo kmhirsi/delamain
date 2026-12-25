@@ -40,10 +40,10 @@ export default {
         await press('[data-item="estimate-impact"]');
         await scene('marked');
       },
-      settle: '.pf-strip',
+      settle: '.pf-seat .ct-box',
       clip: true,
       caption: 'One planner turn marks the files the feature changes, on the map of the code.',
-      anchors: { strip: '.pf-strip', files: '.pc-list', map: '.pc-map' },
+      anchors: { strip: '.ct-box > header', files: '.ct-list', map: '.pf-seat' },
       notes: [
         { on: 'strip', text: 'What changes: the files, and the lines added and removed. No file is written yet.' },
         { on: 'files', text: 'Each file that changes, by area, one click away.' },

@@ -149,7 +149,7 @@ test('nextThings: the open question first, then the items to fix, then each lens
     nextThings(s).map((t) => [t.part, t.sub, t.text]),
     [
       ['interview', null, 'answer Q3'],
-      ['story', null, 'sign Story'],
+      ['story', null, 'sign UX'],
       ['code', 'files', 'fix 1 in Files'],
     ],
   );
@@ -159,7 +159,7 @@ test('nextThings: the open question first, then the items to fix, then each lens
   });
   assert.deepEqual(
     nextThings(again).map((t) => t.text),
-    ['sign Code again'],
+    ['sign Architecture again'],
   );
   assert.deepEqual(nextThings(session({ impact: null })), [{ part: 'story', sub: null, text: 'estimate the impact' }]);
 });
@@ -253,7 +253,7 @@ test('rail: a row per part with its state, Next on key N, and the gate locked un
   assert.match(item(nav, 'part:story').textContent, /signed at r4/);
   assert.equal(item(nav, 'part:code').attrs.get('aria-current'), 'true');
   assert.ok(item(nav, 'sub:code:files'));
-  assert.match(item(nav, 'next').textContent, /Next: sign Code.*1 need you/);
+  assert.match(item(nav, 'next').textContent, /Next: sign Architecture.*1 need you/);
   assert.match(item(nav, 'gate').textContent, /Create 2 tickets.*1 of 2 signed/);
   assert.equal(item(nav, 'gate-create'), undefined);
   const ready = rail(session({ signoff: { story: true, code: true } }));

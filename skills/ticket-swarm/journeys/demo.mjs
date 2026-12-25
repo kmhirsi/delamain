@@ -449,7 +449,10 @@ const IMPACT = {
     category: 'Plan',
     stories: [],
   },
-  places: [],
+  places: [
+    { id: 'settings', change: 'modify', name: 'Settings', note: 'A switch with Light, Dark and System.', ok: true },
+    { id: 'notes', change: 'modify', name: 'Notes', note: 'The page takes the colours of the theme.', ok: true },
+  ],
   ways: [],
   files: [
     { change: 'edit', path: 'src/theme.js', part: 'Theme', area: 'Tokens', tickets: ['a'], read: true, ok: true },
@@ -1086,14 +1089,6 @@ const REPO = {
   ].join('\n'),
 };
 
-const CONTRACT = {
-  ...IMPACT,
-  places: [
-    { id: 'settings', change: 'edit', name: 'Settings', note: 'A switch with Light, Dark and System.' },
-    { id: 'notes', change: 'edit', name: 'Notes', note: 'The page takes the colours of the theme.' },
-  ],
-};
-
 function put(folder, files) {
   for (const [file, text] of Object.entries(files)) {
     mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
@@ -1107,7 +1102,7 @@ export function writeRepo(home) {
   const root = path.join(home, 'notes');
   const contract = `docs/mockups/p${FEATURE}/impact.json`;
   put(root, REPO);
-  put(home, { [contract]: `${JSON.stringify(CONTRACT, null, 2)}\n` });
+  put(home, { [contract]: `${JSON.stringify(IMPACT, null, 2)}\n` });
   const git = (...args) => execFileSync('git', args, { cwd: home, stdio: 'ignore', windowsHide: true });
   git('init', '--quiet', '--initial-branch', 'main');
   git('add', contract, ...Object.keys(REPO).map((file) => `notes/${file}`));

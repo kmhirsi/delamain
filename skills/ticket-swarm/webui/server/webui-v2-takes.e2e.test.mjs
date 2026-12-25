@@ -254,7 +254,7 @@ const feet = (page, sels) =>
         let last = el;
         while (last.lastElementChild) last = last.lastElementChild;
         const bottom = el.getBoundingClientRect().bottom;
-        return { bottom, last: last.getBoundingClientRect().bottom, fits: el.scrollHeight <= el.clientHeight };
+        return { bottom, last: last.getBoundingClientRect().bottom };
       }),
     sels,
   );
@@ -267,7 +267,7 @@ async function uiPart(t, url, height) {
   await at('tile:ui').click();
   await at('add-screen').waitFor();
   await page.waitForFunction(() => document.querySelector('.pg-card img')?.complete);
-  const [main, stage, list] = await feet(page, ['.pf-work > .pf-main', '.pc-page', '.pc-list']);
+  const [main, stage, list] = await feet(page, ['.pf-seat .ui-main', '.pc-page', '.pc-list']);
   await page.locator('.pf-headbar [data-item="history"]').click();
   await at('parts:ui').click();
   await at(`versions:${SCREEN.id}`).waitFor();
@@ -275,7 +275,7 @@ async function uiPart(t, url, height) {
   return { height, main, stage, list, side };
 }
 
-test('the stage clips nothing: the mockup fits above Add a screen, and the foot of the stage and the side panel can be scrolled into view', async (t) => {
+test('the stage clips nothing: the foot of the UI view, of the mockup and of the side panel can be scrolled into view', async (t) => {
   const { root, home } = places(t, 'clip');
   await seed(home, root);
   const { spawn } = fakeClaude([]);
@@ -284,7 +284,6 @@ test('the stage clips nothing: the mockup fits above Add a screen, and the foot 
   await server.loaded?.();
   const looks = await Promise.all([800, 900].map((height) => uiPart(t, server.url, height)));
   for (const { height, main, ...parts } of looks) {
-    assert.ok(main.fits, `at ${height}: the stage needs no scroll`);
     for (const [name, part] of Object.entries({ main, ...parts })) {
       assert.ok(part.last <= part.bottom + 0.5, `at ${height}: the last thing in ${name} can be scrolled into view`);
     }

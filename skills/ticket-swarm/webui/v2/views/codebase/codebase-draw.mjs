@@ -884,7 +884,7 @@ function foldedWork(part, work) {
       ];
 }
 
-function workItems(world, work) {
+function workItems(world, work, left) {
   return world.parts.flatMap((part) => [
     ...foldedWork(part, work),
     ...part.areas.flatMap((area) => {
@@ -898,6 +898,7 @@ function workItems(world, work) {
         ...here.map(({ one, files }, at) =>
           workTag(area.rect, {
             at,
+            left,
             y: area.rect.y - WORK_H + 1,
             n: one.n,
             label: workLabel(one, files),
@@ -988,14 +989,14 @@ export function drawWorld(
   const facts = factsOf(world, snapshot, { place, layer, quality, lang, logos, dim, pins, changes });
   const pointed = !place && !traced && seen?.part && !seen.kind ? seen.part : null;
   const near = pointed ? nearOf(world, snapshot, pointed) : null;
-  const touched = impact ? touchedParts(world, impact) : null;
+  const touched = impact && !place ? touchedParts(world, impact) : null;
   const far = (name) => (near !== null && !near.has(name)) || (touched !== null && !touched.has(name));
   const base = [...tierItems(world), ...shelfItems(world), ...foldItems(world)];
   const apart = Boolean(place) || Boolean(traced) || Boolean(impact);
   const links = traced ? null : linkItems(world, snapshot, seen);
   const items = [
     ...base.map((item) => faint(item, Boolean(place) || Boolean(traced))),
-    faint(userItems(world, traced, stories), Boolean(place)),
+    faint(userItems(world, traced, stories), Boolean(place) || touched !== null),
     ...world.parts.map((part) =>
       faint(partItems(part, { ...facts, pointed }), far(part.name) && ownerOf(part) !== pointed),
     ),
@@ -1012,7 +1013,7 @@ export function drawWorld(
   return [
     ...(links ? [{ kind: 'group', items, dim: true }, ...links] : items),
     ...(path ? pathItems(path) : []),
-    ...workItems(world, work),
+    ...workItems(world, work, impact !== null),
     ...impactItems(world, impact),
     ...draftItems(world, draft),
   ];

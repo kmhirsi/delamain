@@ -1,6 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { TILES } from '../../../plan/plan-tiles.mjs';
-import { asking, stepBar, thinking, titleOf } from './plan-session.mjs';
+import { asking, firstRound, stepBar, thinking, titleOf } from './plan-session.mjs';
 import { blockers, lensesIn, openDecisions } from './plan-lenses.mjs';
 import { costOf, gateOf, glyph, mark, nextThings, partName, partState, ticketsState } from './plan-rail.mjs';
 import { tierName } from '../../shell/marks.mjs';
@@ -8,7 +8,7 @@ import { rippleOf } from './plan-ripple.mjs';
 
 export const TAB_NAME = Object.fromEntries(TILES.map(([id, name]) => [id, name]));
 
-const SHORT = { interview: 'Questions', code: 'Architecture', story: 'Journeys', ui: 'UI' };
+const SHORT = { interview: 'Questions', code: 'Architecture', story: 'UX', ui: 'UI' };
 
 export const shortName = (part) => SHORT[part] ?? TAB_NAME[part] ?? partName(part);
 
@@ -186,8 +186,9 @@ function tabCount(session, id, state, tickets) {
 
 export function frameTabs(session, fx, part) {
   const tickets = ticketsState(session);
+  const asked = (session.decisions ?? []).length > 0;
   const lenses = ['code', 'story', 'ui'].filter((id) => lensesIn(session).includes(id));
-  const ids = [...((session.decisions ?? []).length > 0 ? ['interview'] : []), ...lenses, 'spec', 'tickets'];
+  const ids = [...(asked || firstRound(session) ? ['interview'] : []), ...lenses, 'spec', 'tickets'];
   return h(
     'div',
     { class: 'focus-tabs' },
@@ -196,7 +197,7 @@ export function frameTabs(session, fx, part) {
       { role: 'tablist', 'aria-label': 'Parts of the plan' },
       ...ids.map((id) => {
         const state = lenses.includes(id) ? partState(session, id, fx.impacting) : null;
-        const done = state?.kind === 'signed' || (id === 'interview' && asking(session).length === 0);
+        const done = state?.kind === 'signed' || (id === 'interview' && asked && asking(session).length === 0);
         return tabButton(id, {
           on: !fx.history && id === part,
           click: () => fx.pick?.(id, null),
