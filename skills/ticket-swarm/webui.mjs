@@ -10,7 +10,7 @@ import { listSessions } from './webui/plan/webui-plan.mjs';
 import { remoteControl } from './webui/server/webui-remote.mjs';
 import { startServer } from './webui/server/webui-server.mjs';
 import { shoot } from './webui/server/webui-shot.mjs';
-import { findTailscale, runWith } from './webui/server/webui-tailscale.mjs';
+import { findTailscale, remoteAllowed, runWith } from './webui/server/webui-tailscale.mjs';
 
 export { parseWorktrees } from './webui/model/webui-git.mjs';
 export { startServer } from './webui/server/webui-server.mjs';
@@ -101,7 +101,8 @@ export async function main(argv) {
     : () => {
         void server.close().then(() => process.exit(0));
       };
-  const remote = values.shot || home === root ? undefined : remoteOf({ root, home, url: () => server.url });
+  const local = values.shot || home === root || !remoteAllowed();
+  const remote = local ? undefined : remoteOf({ root, home, url: () => server.url });
   const server = await startServer({ root, home, port: Number(values.port ?? fallback), quit, remote });
   console.log(`Delamain Web UI: ${server.url}`);
   if (values.shot) {

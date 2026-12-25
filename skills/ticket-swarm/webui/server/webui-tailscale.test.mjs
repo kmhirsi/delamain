@@ -1,7 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findTailscale, selfOf, stepsOf, servesOf, serveOn, serveOff } from './webui-tailscale.mjs';
+import childProcess from 'node:child_process';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { findTailscale, remoteAllowed, selfOf, stepsOf, servesOf, serveOn, serveOff } from './webui-tailscale.mjs';
 import { tailscaleStandIn } from '../../fixtures/tailscale-stand-in.mjs';
+import { Swarm } from '../../runner/interface-commands.mjs';
+import { loopWhile } from '../../runner/interface-processes.mjs';
+import { gateEnv } from '../../runner/merge/gates.mjs';
 
 const USER_ID = 1001;
 const OTHER_USER_ID = 2002;
@@ -292,4 +312,208 @@ test('no call holds the word funnel and none runs serve reset', async () => {
     assert.equal(joined.includes('serve reset'), false, joined);
     assert.equal(args.includes('reset'), false, joined);
   }
+});
+
+const REAL = { spawn: childProcess.spawn, spawnSync: childProcess.spawnSync, execFileSync: childProcess.execFileSync };
+const WEBUI = fileURLToPath(new URL('../../webui.mjs', import.meta.url));
+const WINDOWS = process.platform === 'win32';
+
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith('GIT_') || ['CLAUDE_BIN', 'SWARM_EFFORT', 'DELAMAIN_REMOTE'].includes(name)) {
+    Reflect.deleteProperty(process.env, name);
+  }
+}
+
+function tempDir(t, prefix, running = []) {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), prefix)));
+  t.after(async () => {
+    await Promise.all(running.map((stop) => stop()));
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+  });
+  return dir;
+}
+
+function repoIn(dir) {
+  const git = (...args) => REAL.execFileSync('git', args, { cwd: dir, stdio: 'pipe' });
+  mkdirSync(dir, { recursive: true });
+  git('init', '-q', '-b', 'main');
+  git(
+    '-c',
+    'user.name=test',
+    '-c',
+    'user.email=test@example.com',
+    '-c',
+    'commit.gpgsign=false',
+    '-c',
+    'core.hooksPath=.git/no-hooks',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'start',
+  );
+  return dir;
+}
+
+function programStandIn(top) {
+  const bin = path.join(top, 'bin');
+  const marker = path.join(top, 'tailscale-ran.txt');
+  mkdirSync(bin);
+  const env = {};
+  if (WINDOWS) {
+    const program = path.join(bin, 'tailscale.exe');
+    try {
+      linkSync(process.execPath, program);
+    } catch {
+      copyFileSync(process.execPath, program);
+    }
+    const preload = path.join(top, 'preload.cjs');
+    writeFileSync(
+      preload,
+      [
+        "const path = require('node:path');",
+        "if (path.basename(process.execPath).toLowerCase() === 'tailscale.exe') {",
+        `  require('node:fs').appendFileSync(${JSON.stringify(marker)}, 'ran\\n');`,
+        '  process.exit(1);',
+        '}',
+      ].join('\n'),
+    );
+    env.NODE_OPTIONS = `--require "${preload.replaceAll('\\', '/')}"`;
+    return { bin, marker, program, env };
+  }
+  const program = path.join(bin, 'tailscale');
+  writeFileSync(program, `#!/bin/sh\necho ran >> '${marker}'\nexit 1\n`);
+  chmodSync(program, 0o755);
+  return { bin, marker, program, env };
+}
+
+async function startWebui(t, change) {
+  const running = [];
+  const top = tempDir(t, 'swarm-remote-webui-', running);
+  const home = path.join(top, 'home');
+  const root = repoIn(path.join(top, 'repo'));
+  mkdirSync(path.join(home, '.claude', 'swarm'), { recursive: true });
+  writeFileSync(path.join(home, '.claude', 'swarm', 'remote.json'), JSON.stringify({ on: true, awake: false }));
+  const standIn = programStandIn(top);
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/^(?:path|node_options)$/iu.test(name)),
+  );
+  const searched = `${standIn.bin}${path.delimiter}${process.env.PATH}`;
+  Object.assign(env, standIn.env, { PATH: searched, HOME: home, USERPROFILE: home });
+  change(env);
+
+  assert.equal(findTailscale({ env }), standIn.program, 'the stand-in must be the program that is found');
+  REAL.spawnSync(standIn.program, ['status'], { env, cwd: top, windowsHide: true });
+  assert.equal(existsSync(standIn.marker), true, 'the stand-in records that it ran');
+  rmSync(standIn.marker);
+
+  const child = REAL.spawn(process.execPath, [WEBUI, '--root', root, '--port', '0', '--no-open'], {
+    cwd: root,
+    env,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  running.push(() => {
+    child.kill();
+    return closed;
+  });
+  let said = '';
+  const url = await new Promise((resolve, reject) => {
+    const hear = (chunk) => {
+      said += chunk;
+      const found = /Delamain Web UI: (\S+)/u.exec(said)?.[1];
+      if (found) resolve(found);
+    };
+    child.stdout.on('data', hear);
+    child.stderr.on('data', hear);
+    child.once('close', () => reject(new Error(`webui.mjs ended: ${said}`)));
+  });
+  return { url, marker: standIn.marker };
+}
+
+async function assertNeverRan({ url, marker }) {
+  const page = await fetch(url);
+  assert.equal(page.status, 200);
+  await page.text();
+  await (await fetch(new URL('remote', url))).text();
+  const end = Date.now() + 3000;
+  for await (const _ of loopWhile(() => !existsSync(marker) && Date.now() < end)) {
+    await sleep(100);
+  }
+  assert.equal(existsSync(marker), false, 'webui.mjs ran the tailscale program');
+}
+
+test('remoteAllowed is true with neither variable set', () => {
+  assert.equal(remoteAllowed({}), true);
+});
+
+test('remoteAllowed is false when DELAMAIN_REMOTE is off', () => {
+  assert.equal(remoteAllowed({ DELAMAIN_REMOTE: 'off' }), false);
+});
+
+test('remoteAllowed is false inside a test run', () => {
+  assert.equal(remoteAllowed({ NODE_TEST_CONTEXT: 'child-v8' }), false);
+  assert.equal(remoteAllowed(), false);
+});
+
+test('webui.mjs started from a test never runs the tailscale program', { timeout: 60_000 }, async (t) => {
+  const started = await startWebui(t, (env) => {
+    assert.ok(env.NODE_TEST_CONTEXT, 'the test runner sets NODE_TEST_CONTEXT');
+  });
+  await assertNeverRan(started);
+});
+
+test('webui.mjs with DELAMAIN_REMOTE=off never runs the tailscale program', { timeout: 60_000 }, async (t) => {
+  const started = await startWebui(t, (env) => {
+    delete env.NODE_TEST_CONTEXT;
+    env.DELAMAIN_REMOTE = 'off';
+  });
+  await assertNeverRan(started);
+});
+
+test('the environment of a gate holds DELAMAIN_REMOTE=off', (t) => {
+  const root = tempDir(t, 'swarm-remote-gate-');
+  assert.equal(gateEnv(root, {}).DELAMAIN_REMOTE, 'off');
+  assert.equal(process.env.DELAMAIN_REMOTE, undefined, 'the runner process is left as it was');
+});
+
+const STAND_IN_AGENT = `
+process.stdin.resume();
+process.stdin.on('end', () => {
+  process.stdout.write(JSON.stringify({
+    type: 'result', subtype: 'success', is_error: false, total_cost_usd: 0.01, permission_denials: [],
+    structured_output: {
+      commit: '', summary: String(process.env.DELAMAIN_REMOTE), unmet: [], blocker: '', permission: '',
+    },
+  }) + '\\n');
+});
+`;
+
+const ROLES = ['coder', 'tester', 'reviewer', 'ui-reviewer', 'merger', 'optimizer', 'demonstrator'];
+
+test('the environment of each agent holds DELAMAIN_REMOTE=off', { timeout: 60_000 }, async (t) => {
+  const top = tempDir(t, 'swarm-remote-agent-');
+  const root = repoIn(path.join(top, 'repo'));
+  const script = path.join(top, 'agent.mjs');
+  const bin = path.join(top, 'claude-fake');
+  writeFileSync(script, STAND_IN_AGENT);
+  writeFileSync(bin, '');
+  childProcess.spawn = (cmd, args, options) =>
+    cmd === bin ? REAL.spawn(process.execPath, [script], options) : REAL.spawn(cmd, args, options);
+  syncBuiltinESMExports();
+  t.after(() => {
+    childProcess.spawn = REAL.spawn;
+    syncBuiltinESMExports();
+  });
+  t.mock.method(console, 'log', () => null);
+  const cfg = { root, repo: 'o/r', o: 'o', r: 'r', owner: 'o', number: 1, projectId: 'P', fields: {} };
+  const swarm = new Swarm({ ...cfg, swarm: { claudeBin: bin, autoPause: false } }, 't47', 'main');
+  const tier = { model: 'sonnet', effort: 'medium' };
+  const runAs = async (name) => {
+    const out = await swarm.agent({ role: `swarm-${name}`, n: 47, cwd: root, tier, prompt: 'go', schema: {} });
+    assert.equal(out.summary, 'off', name);
+  };
+  await ROLES.reduce((done, name) => done.then(() => runAs(name)), Promise.resolve());
+  assert.equal(process.env.DELAMAIN_REMOTE, undefined, 'the runner process is left as it was');
 });
