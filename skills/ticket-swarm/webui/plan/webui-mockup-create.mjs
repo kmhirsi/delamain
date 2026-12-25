@@ -1,8 +1,9 @@
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defaultBranch, git as procGit, gitOk } from '../../runner/interface-processes.mjs';
 import { readMark } from '../../../update-gh-board/board.mjs';
+import { withoutComments } from '../../health/suppressions.mjs';
 import { syncDocs } from '../../private/sync.mjs';
 
 export const mockupDir = (parent) => `docs/mockups/p${parent}`;
@@ -72,12 +73,10 @@ function writeMockups(dir, { parent, screens, extra }) {
   mkdirSync(out, { recursive: true });
   const files = [];
   for (const s of screens) {
-    if (s.htmlFile) {
-      copyFileSync(s.htmlFile, path.join(out, `${s.id}.html`));
-    } else {
-      writeFileSync(path.join(out, `${s.id}.html`), s.html ?? '');
-    }
-    files.push(`${mockupDir(parent)}/${s.id}.html`);
+    const page = `${s.id}.html`;
+    const html = s.htmlFile ? readFileSync(s.htmlFile, 'utf8') : (s.html ?? '');
+    writeFileSync(path.join(out, page), withoutComments(page, html));
+    files.push(`${mockupDir(parent)}/${page}`);
     if (s.pngFile || s.png) {
       if (s.pngFile) {
         copyFileSync(s.pngFile, path.join(out, `${s.id}.png`));
