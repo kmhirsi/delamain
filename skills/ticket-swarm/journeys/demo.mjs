@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { SKILLS } from '../health/coverage-record.mjs';
+import { writeDrafting } from './demo-drafting.mjs';
 import { mapOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, folderOf, variantOf } from './targets.mjs';
 
@@ -888,11 +889,15 @@ export const SCENES = [
   'turn',
   'landing',
   'ready',
+  'drafting',
 ];
 
 export function scene(name, root = '/demo') {
   if (!SCENES.includes(name)) {
     throw new Error(`No scene "${name}". The scenes: ${SCENES.join(', ')}.`);
+  }
+  if (name === 'drafting') {
+    return scene('tour', root);
   }
   const earlier = { tour: SEARCH, question: MERGED }[name] ?? null;
   const boards = [BOARDS[name], earlier].filter(Boolean);
@@ -1147,6 +1152,9 @@ function writeBranch(root) {
 export function writeScene(root, name) {
   if (['landing', 'ready'].includes(name)) {
     writeBranch(root);
+  }
+  if (name === 'drafting') {
+    writeDrafting(root);
   }
   writeSceneFiles(root, scene(name, path.resolve(root)));
 }
