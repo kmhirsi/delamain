@@ -421,8 +421,14 @@
   text-align: end;
 }
 
-.remote .remote-main,
-.remote-keep .switch {
+.remote-awake-box {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: start;
+}
+
+.remote .switch {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
@@ -507,6 +513,15 @@
 
 .remote .state-mark[data-tone='grey'] {
   color: var(--muted);
+}
+
+.remote li.remote-device {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.remote li.remote-device > .chip {
+  grid-area: 1 / 2 / span 2;
 }
 
 .remote li + li {
@@ -594,6 +609,28 @@
   color: var(--muted);
 }
 
+.remote-stopped {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.remote-stopped > small {
+  grid-area: 2 / 2;
+  color: var(--muted);
+}
+
+.remote-stopped > button {
+  grid-area: 1 / 3 / span 2;
+}
+
+.remote-open > :is(h3, ol) {
+  grid-column: 1 / -1;
+}
+
 .remote-open fieldset > p {
   padding-top: var(--space-2);
 }
@@ -656,7 +693,7 @@
 
 @media (width >= 900px) and (height >= 500px) {
   .remote-stage {
-    --art: 36rem;
+    --art: 38rem;
   }
 
   .remote-state {
