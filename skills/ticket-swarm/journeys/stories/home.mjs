@@ -1,11 +1,12 @@
 const MENU = { id: 'repos', name: 'Repo menu', in: 'home' };
 const ROW = '#repo-menu:popover-open .repo-row';
 const PHONE = {
-  trigger: '.home-repo',
+  trigger: '#brand-open',
   go: async ({ page, tap }) => {
     await page.goto(`${new URL(page.url()).origin}/#home`);
     await page.locator('.home-repo').waitFor();
-    await tap('.home-repo');
+    await tap('#brand-open');
+    await tap('.here-sheet [data-id="repo"]');
   },
 };
 
@@ -195,7 +196,7 @@ export default {
       },
       settle: '[data-id="repos"]',
       clip: true,
-      caption: 'On a phone the title bar has no name: the command box is the way to the same menu.',
+      caption: 'The command box is a second way to the same menu. On a phone, the first is the Delamain mark.',
       anchors: { command: '[data-id="repos"]' },
       notes: [{ on: 'command', text: 'Switch repo opens the menu of the repos.' }],
     },
