@@ -9,9 +9,10 @@ const FIX = 'docs/agents/board.json';
 function checkOf(adapter, cfg, models) {
   return {
     id: ID,
-    group: 'runtime',
+    group: 'harness',
     title: TITLE,
     blocking: false,
+    optional: true,
     run: () => ({ ...outcomeOf(adapter, cfg, models), provider: adapter.id }),
   };
 }

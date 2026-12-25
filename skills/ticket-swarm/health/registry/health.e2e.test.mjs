@@ -193,7 +193,6 @@ const TRACKER = {
   'gh login': /login|auth/iu,
   board: /board|field/iu,
   'triage labels': /label/iu,
-  'planned model': /planned/iu,
 };
 
 const assertAll = (result, pattern, want) => {
@@ -210,7 +209,7 @@ const assertFlagged = (result, pattern) => {
 };
 const blockingFails = (result) => result.checks.filter((c) => c.blocking && c.status === 'fail').length;
 
-void test('each result has a status, a detail, a score and the blocking count', (t) => {
+void test('each result has a status, a detail, the count and the blocking count', (t) => {
   const result = run(repo(t));
   for (const c of result.checks) {
     assert.ok(STATUSES.has(c.status), `${c.id}: ${c.status}`);
@@ -219,7 +218,7 @@ void test('each result has a status, a detail, a score and the blocking count', 
     assert.equal(typeof c.title, 'string', c.id);
     assert.equal(typeof c.blocking, 'boolean', c.id);
   }
-  assert.ok(Number.isFinite(result.score) && result.score >= 0 && result.score <= 100, `score ${result.score}`);
+  assert.ok(result.done >= 0 && result.done <= result.total, `${result.done} of ${result.total}`);
   assert.equal(result.blocking, blockingFails(result));
 });
 
@@ -234,7 +233,7 @@ for (const [name, pattern] of Object.entries({ ...CONTEXT, ...MCP, ...TRACKER })
 void test('context and tracker checks are in two groups', (t) => {
   const result = run(repo(t));
   const groups = (set) => new Set(Object.values(set).flatMap((p) => find(result, p).map((c) => c.group)));
-  const context = groups(CONTEXT);
+  const context = groups([CONTEXT['CLAUDE.md'], CONTEXT.glossary, CONTEXT.ADRs]);
   const tracker = groups(TRACKER);
   assert.equal(context.size, 1);
   assert.equal(tracker.size, 1);
@@ -262,47 +261,8 @@ void test('warn or fail when .mcp.json is not valid', (t) => {
 
 const rowOf = (result, id) => result.checks.find((c) => c.id === id);
 
-/** The `other-docs` row; undefined when no large doc is left over. */
-const otherDocs = (root) => rowOf(runChecks({ root, exec: fakeExec() }), 'other-docs');
-
-const assertQuiet = (check) => assert.ok(!check || check.status === 'pass' || check.status === 'skip', check?.detail);
-
-const assertNames = (check, name) => {
-  assert.ok(check, 'there is no other-docs row');
-  assert.equal(check.status, 'warn', check.detail);
-  assert.ok(check.detail.includes(name), check.detail);
-};
-
-void test('a large doc that no row covers warns in the other-docs row, by name', (t) => {
-  assertNames(otherDocs(repo(t, { files: { 'docs/huge.md': BIG } })), 'huge.md');
-});
-
-void test('a doc over 20 KB listed in health.docSizeIgnore does not warn in other-docs', (t) => {
-  const config = { ...CONFIG, health: { docSizeIgnore: ['docs/huge.md'] } };
-  assertQuiet(otherDocs(repo(t, { files: { 'docs/huge.md': BIG }, config })));
-});
-
-void test('a doc over 20 KB not listed in health.docSizeIgnore still warns and names it', (t) => {
-  const config = { ...CONFIG, health: { docSizeIgnore: ['docs/ignored.md'] } };
-  const check = otherDocs(repo(t, { files: { 'docs/ignored.md': BIG, 'docs/unlisted.md': BIG }, config }));
-  assertNames(check, 'unlisted.md');
-  assert.doesNotMatch(check.detail, /ignored\.md/u);
-});
-
-void test('other-docs works with no board.json and with no health.docSizeIgnore', (t) => {
-  for (const config of [null, CONFIG, { ...CONFIG, health: {} }]) {
-    assertQuiet(otherDocs(repo(t, { config })));
-    assertNames(otherDocs(repo(t, { files: { 'docs/huge.md': BIG }, config })), 'huge.md');
-  }
-});
-
 const SIZE_OF_BUDGET = /\d+(?:\.\d+)? KB of \d+(?:\.\d+)? KB/u;
-const DOC_ROWS = {
-  'claude-md': 'CLAUDE.md',
-  'map-doc': 'docs/MAP.md',
-  glossary: 'GLOSSARY.md',
-  adr: 'docs/adr/0001-first.md',
-};
+const DOC_ROWS = { 'claude-md': 'CLAUDE.md' };
 
 void test('each per-doc row shows its size against its budget', (t) => {
   const result = run(repo(t));
@@ -314,17 +274,33 @@ void test('each per-doc row shows its size against its budget', (t) => {
 });
 
 for (const [id, file] of Object.entries(DOC_ROWS)) {
-  void test(`the ${id} row warns over budget, and other-docs does not repeat its doc`, (t) => {
-    // The big map doc still names each feature folder, so only its size is wrong.
-    const result = run(repo(t, { files: { [file]: `${BIG}\nalpha beta\n` } }));
+  void test(`the ${id} row warns over budget, and no other doc has a size budget`, (t) => {
+    const result = run(repo(t, { files: { [file]: BIG, 'docs/MAP.md': `${BIG}\nalpha beta\n`, 'GLOSSARY.md': BIG } }));
     const check = rowOf(result, id);
     assert.equal(check.status, 'warn', check.detail);
     assert.match(check.detail, SIZE_OF_BUDGET);
-    assertQuiet(rowOf(result, 'other-docs'));
+    for (const other of ['map-doc', 'glossary']) {
+      assert.equal(rowOf(result, other).status, 'pass', rowOf(result, other).detail);
+    }
   });
 }
 
-const REMOVED = new Set(['main-sync', 'working-tree', 'board-fields', 'doc-size', 'leftovers', 'disk-space']);
+const REMOVED = new Set([
+  'main-sync',
+  'working-tree',
+  'board-fields',
+  'doc-size',
+  'leftovers',
+  'disk-space',
+  'other-docs',
+  'planned-model',
+  'board-size',
+  'github-api',
+  'plan-usage',
+  'ci-main',
+  'repo-gates',
+  'tests-ran',
+]);
 
 void test('no check is in group git or has a removed id', (t) => {
   const result = run(repo(t, { files: { 'docs/huge.md': BIG } }));
@@ -334,13 +310,18 @@ void test('no check is in group git or has a removed id', (t) => {
   }
 });
 
-void test('mcp-config is in the search group', (t) => {
-  assert.equal(rowOf(run(repo(t)), 'mcp-config').group, 'search');
+void test('mcp-config is in the context group, and no check is in a search group', (t) => {
+  const result = run(repo(t));
+  assert.equal(rowOf(result, 'mcp-config').group, 'context');
+  assert.deepEqual(
+    result.checks.filter((c) => c.group === 'search').map((c) => c.id),
+    [],
+  );
 });
 
 void test('board-config is one check with the merged title', (t) => {
   const check = rowOf(run(repo(t)), 'board-config');
-  assert.equal(check.title, 'Board config matches the project');
+  assert.equal(check.title, 'Board matches board.json');
   assert.equal(check.status, 'pass', check.detail);
 });
 
@@ -365,7 +346,7 @@ function onDisk(root, gb) {
 /** True when a warning says that it blocks Start. */
 const blocksStart = (warning) => Object.entries(warning).some(([key, value]) => /block/iu.test(key) && value === true);
 
-void test('under 2 GB free the warnings hold a disk entry that blocks Start, outside the score', (t) => {
+void test('under 2 GB free the warnings hold a disk entry that blocks Start, outside the count', (t) => {
   const root = repo(t);
   const roomy = onDisk(root, 100);
   const full = onDisk(root, 1);
@@ -373,7 +354,7 @@ void test('under 2 GB free the warnings hold a disk entry that blocks Start, out
   assert.equal(full.disk.length, 1, JSON.stringify(full.disk));
   assert.ok(blocksStart(full.disk[0]), JSON.stringify(full.disk[0]));
   assert.match(full.disk[0].text, /GB/u);
-  assert.equal(full.health.score, roomy.health.score);
+  assert.equal(full.health.done, roomy.health.done);
   assert.equal(full.health.blocking, roomy.health.blocking);
   assert.deepEqual(
     full.health.checks.map((c) => c.id),
@@ -402,19 +383,6 @@ void test('a board config without the planned model field is flagged', (t) => {
 
 void test('a missing triage label is flagged', (t) => {
   assertFlagged(run(repo(t), { labels: LABELS.slice(0, 2) }), TRACKER['triage labels']);
-});
-
-void test('an open ticket with no planned model is a blocking fail that names it', (t) => {
-  const root = repo(t);
-  const ready = run(root);
-  const result = run(root, { issues: [...PLANNED_ISSUES, { n: 4711, planned: null }] });
-  const failed = find(result, TRACKER['planned model']).filter((c) => c.status === 'fail');
-  assert.equal(failed.length, 1);
-  assert.equal(failed[0].blocking, true);
-  assert.match(failed[0].detail, /4711/u);
-  assert.equal(result.blocking, ready.blocking + 1);
-  assert.equal(result.blocking, blockingFails(result));
-  assert.ok(result.score < ready.score, `${result.score} < ${ready.score}`);
 });
 
 void test('a check that throws is a fail with the message, and the other checks still run', (t) => {

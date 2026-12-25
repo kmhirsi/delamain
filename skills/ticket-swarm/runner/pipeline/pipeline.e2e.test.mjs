@@ -265,7 +265,7 @@ void test('run settings of known agents are valid, in the file and in a unit', (
       tools: ['Bash', 'Read'],
       allow: ['Bash(npm run test:unit:*)'],
       deny: ['Bash(npm install:*)'],
-      mcp: ['cocoindex-code'],
+      mcp: ['notes'],
       staticPrompt: true,
     },
     'swarm-reviewer': { autocompact: 'auto', budgetUsd: 0.5 },

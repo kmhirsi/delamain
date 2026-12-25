@@ -40,10 +40,6 @@ Single-context (\`GLOSSARY.md\` and \`docs/adr/\`). See \`docs/agents/domain.md\
 
 GitHub Projects board managed with \`board.mjs\` (\`update-gh-board\`); swarms run through \`swarm.mjs\` (\`ticket-swarm\`). Config: \`docs/agents/board.json\`.
 
-### Code search
-
-Use the \`cocoindex-code\` MCP search before Grep or Glob when \`.mcp.json\` is configured.
-
 ## Key docs
 
 - \`docs/MAP.md\` — repository layout and feature map
@@ -378,9 +374,8 @@ export function runInit(argv = [], deps = {}) {
   if (antigravity) {
     log(`  agy:    ${hasBin(resolveAgy) ? 'ok' : 'missing (needed for Antigravity swarms)'}`);
   }
-  log(`  ccc:    ${checkCli('ccc', ['--help']) ? 'ok' : 'optional (cocoindex-code MCP search)'}`);
 
-  if (!values.global) {
+  if (!values.global && deps.nextSteps !== false) {
     log('\nNext steps:');
     log('  1. Run `delamain health` to check repo readiness');
     log('  2. Run `delamain webui` to open the dashboard');

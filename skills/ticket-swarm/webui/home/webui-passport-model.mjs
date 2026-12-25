@@ -89,6 +89,7 @@ async function readOnce({ root, sha, run, record }) {
       schema: JSON.stringify(schema),
       model: MODEL,
       timeoutMs: TIMEOUT_MS,
+      role: 'mapper',
       onOut: record.onOut,
       signal: record.signal,
     });

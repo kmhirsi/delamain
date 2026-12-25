@@ -1269,14 +1269,17 @@ const ORB_ACTS = [
 const ACT_ROLES = ['agent', 'coder', 'tester', 'reviewer'];
 const MODEL_NAMES = ['tier1', 'tier2', 'tier3'];
 const ORB_SIZES = [
-  [20, 'A ticket node; each agent at the corner of a mini node; a lookup of the assistant'],
+  [
+    20,
+    'A ticket node; each agent at the corner of a mini node; a lookup of the assistant; an agent in a table (Insights)',
+  ],
   [22, 'An agent of a stage card (Agents)'],
   [24, 'The brand in the title bar; listening in the ask box of the assistant'],
   [28, 'An agent row (Agents); listening in the answer box (Plan)'],
   [32, 'The running round (Inspector); a fact lookup (Plan); the head of the agent inspector'],
-  [40, 'A cell of the hive bar; the orchestrator of a lane'],
+  [40, 'A cell of the hive bar; the orchestrator of a lane; the head of the page of one agent (Insights)'],
   [64, 'The assistant, floating in the corner of every view'],
-  [96, 'The session while Claude writes the next round (Plan); the Retro card (Insights)'],
+  [96, 'The session while Claude writes the next round (Plan)'],
 ];
 const GATE_MODES = [
   [

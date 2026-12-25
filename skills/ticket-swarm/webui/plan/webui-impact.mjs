@@ -514,7 +514,11 @@ export async function impactTurn(ctx, { id, ask }) {
     let reads = null;
     let reply = '';
     const attempt = async (errors, again) => {
-      const turn = await runTurn({ root, spawn, cfg, provider }, sessionId, impactMessage({ ...base, errors }));
+      const turn = await runTurn(
+        { root, spawn, cfg, provider, role: 'lens' },
+        sessionId,
+        impactMessage({ ...base, errors }),
+      );
       cost += Number(turn.result?.total_cost_usd) || 0;
       sessionId = turn.sessionId ?? sessionId;
       if (Array.isArray(turn.reads)) {

@@ -3,6 +3,7 @@
     grid-template:
       'title' 2.75rem
       'note' auto
+      'setup' auto
       'main' minmax(0, 1fr)
       'panel' auto
       'status' 1.5rem

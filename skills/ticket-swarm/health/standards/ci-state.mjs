@@ -5,8 +5,6 @@ import { configOf, execFile, mainBranch, result, tryExec } from '../registry/sha
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure', 'action_required']);
 const FIELDS = 'conclusion,headSha,status,url,databaseId';
 const TAIL = 200;
-const FINAL_MS = 5 * 60e3;
-const OPEN_MS = 60e3;
 
 const warned = { done: false };
 
@@ -71,24 +69,8 @@ export function ciState(root, sha, { exec = execFile } = {}) {
   return { ...outcomeOf(root, run, exec), ...(run.url && { url: run.url }) };
 }
 
-function headOfMain(root, exec) {
+export function headOfMain(root, exec) {
   const branch = mainBranch(root, exec);
   const read = (ref) => tryExec(exec, 'git', ['-C', root, 'rev-parse', '--verify', ref]);
   return read(`refs/remotes/origin/${branch}`) || read(`refs/heads/${branch}`);
-}
-
-export function ciWatch(root, { exec, now, read = (dir, sha) => ciState(dir, sha, { exec }) }) {
-  let last = null;
-  return (again) => {
-    const sha = headOfMain(root, exec);
-    if (!sha) {
-      return result('unknown', 'main has no HEAD');
-    }
-    const at = now();
-    const final = last?.outcome.status === 'pass' || last?.outcome.status === 'fail';
-    if (again || last?.sha !== sha || at - last.at >= (final ? FINAL_MS : OPEN_MS)) {
-      last = { sha, at, outcome: read(root, sha) };
-    }
-    return last.outcome;
-  };
 }

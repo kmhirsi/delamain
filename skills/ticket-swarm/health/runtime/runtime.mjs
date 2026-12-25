@@ -5,7 +5,7 @@ import { agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
 import { depsDir, depsHash, linkedDeps, backupOf } from '../../runner/interface-files.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders, providerEnv } from '../../providers/index.mjs';
 import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '../../agent-streams/usage/usage.mjs';
-import { configOf, result } from '../registry/shared.mjs';
+import { configOf, delamain, result } from '../registry/shared.mjs';
 
 const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
 export const SKILLS = [
@@ -17,7 +17,7 @@ export const SKILLS = [
   'retro',
   'orchestrate-parent',
 ];
-const SETUP = { skill: '/setup-khalil-skills' };
+const setupOf = (id) => ({ command: delamain(`init --target ${id}`) });
 const TIMEOUT_MS = 60e3;
 const UNLINK = path.join(import.meta.dirname, '..', 'hygiene', 'unlink-deps.mjs');
 
@@ -73,18 +73,23 @@ function onPath(id) {
   return dirs.some((dir) => exts.some((ext) => existsSync(path.join(dir, `${bin}${ext.toLowerCase()}`))));
 }
 
-export function providerSet(root, { provider } = {}) {
-  if (provider) {
-    return [provider];
-  }
+export function requiredProviders(root) {
   const cfg = configOf(root) ?? {};
   const main = defaultProvider(root);
   const known = new Set(listProviders());
   const listed = [cfg.swarm?.provider, backupOf(cfg.swarm?.backup, main), ...roleProviders(cfg)].filter((id) =>
     known.has(id),
   );
-  const found = [...known].filter((id) => !listed.includes(id) && onPath(id));
-  return [...new Set([main, ...listed, ...found])];
+  return [...new Set([main, ...listed, DEFAULT_PROVIDER])];
+}
+
+export function providerSet(root, { provider } = {}) {
+  if (provider) {
+    return [provider];
+  }
+  const required = requiredProviders(root);
+  const found = listProviders().filter((id) => !required.includes(id) && onPath(id));
+  return [...required, ...found];
 }
 
 export const installCommand = (id) => CLIS[id]?.install ?? null;
@@ -131,11 +136,14 @@ function lackingFlags(run, flags = []) {
   return flags.filter((flag) => !new RegExp(`${flag}\\b`, 'u').test(help));
 }
 
-function agentCli(root, { exec, provider: id }) {
+function cliRun(root, id, exec) {
   const provider = providerOf(root, id);
-  const cli = cliOf(provider.id);
   const bin = providerBin(root, provider);
-  const run = (args) => String(exec(bin, args, execOptions(provider))).trim();
+  return { provider, cli: cliOf(provider.id), run: (args) => String(exec(bin, args, execOptions(provider))).trim() };
+}
+
+function agentCli(root, { exec, provider: id }) {
+  const { cli, run } = cliRun(root, id, exec);
   let version;
   try {
     version = run(['--version']);
@@ -147,18 +155,28 @@ function agentCli(root, { exec, provider: id }) {
     const detail = `${version} is too old: it has no ${lacking.join(', ')}. Update Claude Code, then run health again.`;
     return result('fail', detail, { command: cli.update });
   }
+  return result('pass', version ? `${version} · on PATH` : 'on PATH');
+}
+
+function agentSignin(root, { exec, provider: id }) {
+  const { cli, run } = cliRun(root, id, exec);
+  try {
+    run(['--version']);
+  } catch {
+    return result('skip', 'no CLI to ask');
+  }
   const fix = { command: cli.signIn };
   try {
     if (loggedOut(run(cli.status))) {
-      return result('fail', `${version}: not logged in`, fix);
+      return result('fail', 'not signed in', fix);
     }
   } catch (error) {
-    return result('fail', `${version}: ${String(error.stderr || error.message).trim()}`, fix);
+    return result('fail', String(error.stderr || error.message).trim(), fix);
   }
-  return result('pass', `${version}, logged in`);
+  return result('pass', 'signed in');
 }
 
-function planUsage(root, { exec, provider: id }) {
+export function planUsage(root, { exec, provider: id }) {
   const provider = providerOf(root, id);
   if (!provider.capabilities?.proactiveUsage) {
     return result('skip', `proactive usage polling not supported for ${provider.id}`);
@@ -175,29 +193,27 @@ function planUsage(root, { exec, provider: id }) {
 
 export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
   const provider = providerOf(root, id);
-  const passed = result('pass', `${AGENTS.length} agent definitions`);
+  const passed = result('pass', `${AGENTS.length} of ${AGENTS.length} in ${cliOf(provider.id).skills}/agents`);
   if (provider.checkDefinitions) {
     const run = (args) => exec(providerBin(root, provider), args, execOptions(provider));
     const bad = provider.checkDefinitions({ root, roles: AGENTS, run, generate });
-    const fix = { command: `delamain init --target ${provider.id}` };
+    const fix = setupOf(provider.id);
     return bad.length > 0 ? result('fail', bad.join('; '), fix) : passed;
   }
   const missing = AGENTS.filter((name) => !agentFile(root, name));
-  return missing.length > 0 ? result('fail', `missing in .claude/agents: ${missing.join(', ')}`, SETUP) : passed;
+  return missing.length > 0
+    ? result('fail', `missing in .claude/agents: ${missing.join(', ')}`, setupOf(provider.id))
+    : passed;
 }
 
 function webuiSkills(root, { provider: id, named = Boolean(id) }) {
   const provider = providerOf(root, id).id;
   const missing = missingSkills(root, provider);
   if (missing.length === 0) {
-    return result('pass', `${SKILLS.length} skills`);
+    return result('pass', `${SKILLS.length} of ${SKILLS.length} in ${cliOf(provider).skills}/skills`);
   }
   const detail = `missing skills: ${missing.join(', ')}`;
-  const command = `delamain init --target ${provider}`;
-  if (named) {
-    return result('fail', detail, { command });
-  }
-  return result('warn', detail, provider === 'antigravity' ? { command } : SETUP);
+  return result(named ? 'fail' : 'warn', detail, setupOf(provider));
 }
 
 function ownInstall(root, command) {
@@ -232,13 +248,30 @@ function sharedInstall(root) {
     : result('pass', 'no shared install yet');
 }
 
-const check = (id, title, run) => ({ id, group: 'runtime', title, blocking: false, run });
-const perProvider = (id, title, run) => ({ ...check(id, title, run), perProvider: true });
+export function harnessesOf(root, { provider } = {}) {
+  const cfg = configOf(root) ?? {};
+  const set = providerSet(root, { provider });
+  const required = provider ? [provider] : requiredProviders(root);
+  const ids = provider ? [provider] : listProviders();
+  return ids.map((id) => {
+    const adapter = getProvider(cfg, id);
+    return {
+      id,
+      name: adapter.displayName ?? id,
+      required: required.includes(id),
+      checked: set.includes(id),
+      bin: CLIS[id]?.bin ?? id,
+      install: installCommand(id),
+    };
+  });
+}
+
+const perProvider = (id, title, run) => ({ id, group: 'harness', title, blocking: false, run, perProvider: true });
 
 export const runtimeChecks = [
-  perProvider('agent-cli', 'Agent CLI version and sign-in', agentCli),
-  perProvider('plan-usage', 'Plan usage', planUsage),
-  perProvider('agent-definitions', 'Agent definitions', agentDefinitions),
-  perProvider('webui-skills', 'Skills the Web UI starts', webuiSkills),
-  check('shared-install', 'Shared install matches the lockfile', sharedInstall),
+  perProvider('agent-cli', 'CLI found', agentCli),
+  perProvider('agent-signin', 'Signed in', agentSignin),
+  perProvider('agent-definitions', 'Swarm agents', agentDefinitions),
+  perProvider('webui-skills', 'Skills', webuiSkills),
+  { id: 'shared-install', group: 'swarm', title: 'Shared install for worktrees', blocking: false, run: sharedInstall },
 ];

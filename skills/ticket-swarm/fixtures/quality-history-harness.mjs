@@ -84,11 +84,8 @@ export function fakeWorld() {
   return world;
 }
 
-/** The CI outcome of each HEAD: green, with no call to `gh`. */
-const green = (_root, sha) => ({ status: 'pass', detail: `CI green at ${sha.slice(0, 8)}` });
-
 export const schedule = (root, world) =>
-  scheduleChecks({ root, exec: world.exec, lock: world.lock, ciState: green });
+  scheduleChecks({ root, exec: world.exec, lock: world.lock });
 
 export const historyOf = (root) => path.join(root, '.claude', 'swarm', 'quality.jsonl');
 

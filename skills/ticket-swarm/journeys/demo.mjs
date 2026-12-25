@@ -45,9 +45,21 @@ const TICKETS = [
 ];
 
 export const HEALTH = {
-  score: 100,
+  done: 4,
+  total: 4,
+  left: 0,
   blocking: 0,
+  harnesses: [{ id: 'claude', name: 'Claude Code', required: true, checked: true, bin: 'claude' }],
   checks: [
+    {
+      id: 'agent-cli',
+      group: 'harness',
+      provider: 'claude',
+      title: 'Agent CLI',
+      blocking: true,
+      status: 'pass',
+      detail: 'claude 2.1.0',
+    },
     {
       id: 'claude-md',
       group: 'context',
@@ -65,16 +77,8 @@ export const HEALTH = {
       detail: 'Board 1',
     },
     {
-      id: 'planned-model',
-      group: 'tracker',
-      title: 'A planned model on each open ticket',
-      blocking: true,
-      status: 'pass',
-      detail: '3 of 3',
-    },
-    {
-      id: 'gates',
-      group: 'standards',
+      id: 'gates-cover',
+      group: 'gates',
       title: 'The check command of the repo',
       blocking: true,
       status: 'pass',
@@ -84,10 +88,13 @@ export const HEALTH = {
 };
 
 const UNHEALTHY = {
-  score: 70,
+  done: 3,
+  total: 4,
+  left: 1,
   blocking: 1,
+  harnesses: HEALTH.harnesses,
   checks: HEALTH.checks.map((check) =>
-    check.id === 'gates'
+    check.id === 'gates-cover'
       ? Object.assign({}, check, {
           status: 'fail',
           detail: 'package.json has no "check" script',
@@ -543,7 +550,7 @@ function usageOf(board) {
         durationMs: a.ms,
         limitWaitMs: 0,
         compactions: 0,
-        tools: a.role === 'tester' ? { Grep: 2 } : { 'mcp__cocoindex-code__search': 3, Grep: 1 },
+        tools: a.role === 'tester' ? { Grep: 2 } : { Read: 3, Grep: 1 },
         provider: 'claude',
       })),
     ),

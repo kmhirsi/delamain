@@ -171,6 +171,7 @@ export async function reviewDoc({ root, id, provider, exec }) {
     judge: ({ verdict }) => ({ ...verdict, findings: verdict.findings.map((f) => findingOf(f, target.files)) }),
     fresh: true,
     kind: KIND,
+    role: 'doc-review',
     id,
     hash: target.hash,
   });

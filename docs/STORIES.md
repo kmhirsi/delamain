@@ -46,6 +46,7 @@ The owner hands a feature to an orchestrator.
 2. The owner presses Delegate and picks the Provider. `skills/ticket-swarm/webui/v2/views/feature/delegate.mjs` Frame: the Delegate dialog with the Provider picker.
 3. The server takes the action. `skills/ticket-swarm/webui/server/webui-server.mjs`
 4. The server checks the blocking health checks and starts the orchestrator of the feature. `skills/ticket-swarm/webui/server/webui-control.mjs`
+5. Before it starts, the Start gate reads fresh that the gates are green on main and that each ticket has a planned model. `skills/ticket-swarm/health/start/start-gate.mjs`
 
 ### Talk to the orchestrator of a feature
 
@@ -112,12 +113,13 @@ The owner runs a command, such as Pause, from any view.
 
 ### Check whether the repo is ready for agents
 
-The owner reads the readiness checks and fixes one that fails.
+The owner reads what is left to set up and sets one thing up.
 
-1. The owner opens the Health view and presses Fix on a check that fails. `skills/ticket-swarm/webui/v2/views/health/health.mjs` Frame: the score, one sentence and the checks by group.
-2. The server runs the fix, then the checks again. `skills/ticket-swarm/webui/server/webui-server.mjs`
-3. The checks run in a child process. `skills/ticket-swarm/webui/health/webui-health.mjs`
-4. The checks run. `skills/ticket-swarm/health/index.mjs`
+1. The owner opens the Health view and presses the button of a row that is not set up. `skills/ticket-swarm/webui/v2/views/health/health.mjs` Frame: how many things are set up, one tab per harness, the groups in two columns and the files of the three views.
+2. A button that needs an agent opens a new Delamain chat with the prompt written; the owner presses Enter to send it. `skills/ticket-swarm/webui/v2/shell/pet.mjs` Frame: the new chat with the prompt in its box.
+3. A button that needs no agent goes to the server, which runs the fix, then the checks again. `skills/ticket-swarm/webui/server/webui-server.mjs`
+4. The checks run in a child process. `skills/ticket-swarm/webui/health/webui-health.mjs`
+5. The checks run. `skills/ticket-swarm/health/index.mjs`
 
 ### Change the pipeline
 
@@ -133,24 +135,23 @@ The owner edits the stages of the pipeline and saves the file.
 
 The owner reads the spend and the results of the runs.
 
-1. The owner opens the Insights view. `skills/ticket-swarm/webui/v2/views/insights/insights.mjs` Frame: the tiles and the charts.
+1. The owner opens the Insights view, picks a tab, and opens one agent, one feature or one day. `skills/ticket-swarm/webui/v2/views/insights/insights.mjs` Frame: the tiles, the charts and the tables.
 2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 3. The server sums the spend and the rounds. `skills/ticket-swarm/webui/insights/webui-insights.mjs`
 
 ### Learn from the runs with the retro
 
-The owner runs the retro and reads its lessons.
+The owner runs the retro from a Delamain chat and reads its lessons.
 
-1. The owner runs the retro. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the Retro card with its lessons.
-2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
-3. The lesson routes start the retro. `skills/ticket-swarm/webui/insights/webui-lesson-routes.mjs`
-4. A headless agent reads the rounds and returns lessons. `skills/ticket-swarm/webui/insights/webui-retro.mjs`
+1. The owner presses Run the retro on the Lessons tab: a new Delamain chat opens with the prompt drafted, and the owner presses Enter. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the Retro card with its lessons.
+2. The chat runs `delamain retro` with the range of the view. `skills/ticket-swarm/webui/insights/retro-cli.mjs`
+3. A headless agent reads the rounds and returns lessons. `skills/ticket-swarm/webui/insights/webui-retro.mjs`
 
 ### Apply a lesson of the retro
 
 The owner applies a lesson, and its note goes into the file it names.
 
-1. The owner presses Apply on a lesson, reads the change and presses it again. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the change of the lesson.
+1. The owner presses Keep on a lesson, reads the change and presses Write it. `skills/ticket-swarm/webui/v2/views/insights/retro.mjs` Frame: the change of the lesson.
 2. The server takes the request. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 3. The lesson routes apply the lesson. `skills/ticket-swarm/webui/insights/webui-lesson-routes.mjs`
 4. The note is written into its file. `skills/ticket-swarm/webui/insights/webui-lesson-apply.mjs`
@@ -207,17 +208,17 @@ The `delamain` commands of the Command line part.
 
 ### Set up a repo
 
-The owner bootstraps Delamain in a repo: skills, agents, labels, board, docs and search.
+The owner bootstraps Delamain in a repo: skills, agents, labels, board and docs.
 
 1. The owner runs delamain setup. `bin/cli.mjs` Frame: the help text, or the progress of the setup.
 2. Setup copies or links the skills and agents, and makes the labels, the board and the docs. `bin/setup.mjs`
-3. The readiness checks run and print. `skills/ticket-swarm/health/index.mjs` Frame: the checks by group with PASS, WARN and FAIL.
+3. The readiness checks run and print. `skills/ticket-swarm/health/index.mjs` Frame: the checks by group with PASS, WARN and FAIL, and how many are set up.
 
 ### Check repo readiness
 
 The owner runs the health checks and reads the result in the terminal.
 
-1. The owner runs delamain health. `bin/cli.mjs` Frame: the checks by group with PASS, WARN and FAIL.
+1. The owner runs delamain health. `bin/cli.mjs` Frame: the checks by group with PASS, WARN and FAIL, and how many are set up.
 2. The checks run. `skills/ticket-swarm/health/index.mjs`
 
 ### Run a swarm from the terminal
@@ -308,14 +309,14 @@ The commands that install Delamain into a repo.
 The owner installs the skills and agents for Claude Code or Antigravity.
 
 1. The owner runs delamain init. `bin/init.mjs` Frame: the list of the skills and agents that were copied or linked.
-2. Init finds the Claude Code command to register the search server. `skills/ticket-swarm/runner/interface-commands.mjs`
+2. Init finds the Claude Code command and says whether it is there. `skills/ticket-swarm/runner/interface-commands.mjs`
 
 ### Bootstrap a repo
 
 The owner runs the whole setup in one command.
 
 1. The owner runs delamain setup. `bin/setup.mjs` Frame: the progress of each step of the setup.
-2. Setup makes the project board, and the checks read the board settings it wrote to docs/agents/board.json. `skills/update-gh-board/board.mjs` Frame: the checks by group with PASS, WARN and FAIL.
+2. Setup makes the project board, and the checks read the board settings it wrote to docs/agents/board.json. `skills/update-gh-board/board.mjs` Frame: the checks by group with PASS, WARN and FAIL, and how many are set up.
 
 ## The Web UI benchmark (Web UI benchmark)
 

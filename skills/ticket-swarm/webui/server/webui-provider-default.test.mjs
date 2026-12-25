@@ -241,7 +241,7 @@ function noHostClis(t) {
   });
 }
 
-void test('after a change the Health checks look at the new default', async (t) => {
+void test('after a change the Health checks look at the new default, and still at Claude Code, which is required', async (t) => {
   const repo = makeRepo(t);
   noHostClis(t);
   const bins = tempDir(t, 'provider-default-bin-');
@@ -262,7 +262,7 @@ void test('after a change the Health checks look at the new default', async (t) 
   };
   runChecks({ root: repo.root, exec: run, only: 'agent-cli' });
   assert.ok(ran.includes(cfg.swarm.standinBin), `the new default is checked: ${ran.join(', ')}`);
-  assert.ok(!ran.includes(cfg.swarm.claudeBin), `the old default is not checked: ${ran.join(', ')}`);
+  assert.ok(ran.includes(cfg.swarm.claudeBin), `Claude Code is still checked: ${ran.join(', ')}`);
   const skills = runChecks({ root: repo.root, only: 'webui-skills' }).checks[0];
   assert.equal(skills.status, 'pass', skills.detail);
 });

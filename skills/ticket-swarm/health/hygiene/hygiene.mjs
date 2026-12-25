@@ -1,39 +1,12 @@
 import { statfsSync } from 'node:fs';
 import path from 'node:path';
-import { readRuns, leftBehind } from '../../runner/interface-files.mjs';
-import { configOf, mainBranch, tryExec } from '../registry/shared.mjs';
+import { configOf } from '../registry/shared.mjs';
 
 const GC = `node "${path.join(import.meta.dirname, '..', '..', 'swarm.mjs')}" gc`;
 const STALE_LIST = path.join(import.meta.dirname, 'stale-list.mjs');
 const GB = 1024 ** 3;
 const DISK_WARN = 10 * GB;
 const DISK_FAIL = 2 * GB;
-
-function closedIssues(root, exec) {
-  const repo = configOf(root)?.repo;
-  if (!repo) {
-    return new Set();
-  }
-  const args = ['issue', 'list', '--repo', repo, '--state', 'closed', '--limit', '5000', '--json', 'number'];
-  return new Set(JSON.parse(tryExec(exec, 'gh', args) || '[]').map((issue) => issue.number));
-}
-
-function mergedBranches(root, exec) {
-  const main = mainBranch(root, exec);
-  const format = '--format=%(refname:short)%09%(worktreepath)';
-  const args = ['-C', root, 'for-each-ref', format, `--merged=refs/heads/${main}`, 'refs/heads/'];
-  const free = tryExec(exec, 'git', args)
-    .split(/\r?\n/u)
-    .map((row) => row.trim().split('\t'))
-    .filter(([name, tree]) => name && name !== main && !tree)
-    .map(([name]) => name);
-  const runs = readRuns(path.join(root, '.claude', 'swarm'));
-  const inUse = {
-    closed: free.some((name) => name.startsWith('parent/')) ? closedIssues(root, exec) : new Set(),
-    liveBases: new Set(runs.filter((r) => r.live).map((r) => r.base)),
-  };
-  return free.filter((name) => leftBehind({ name }, inUse));
-}
 
 function staleTrees(root, exec) {
   if (!configOf(root)) {
@@ -44,14 +17,16 @@ function staleTrees(root, exec) {
   return Array.isArray(items) ? items.filter((item) => !item.keep) : [];
 }
 
-function leftovers(root, { exec }) {
+function tidy(root, { exec }) {
   const stale = staleTrees(root, exec);
-  const merged = mergedBranches(root, exec);
-  if (stale.length === 0 && merged.length === 0) {
+  if (stale.length === 0) {
     return null;
   }
-  const command = stale.length > 0 ? GC : `git branch -d ${merged.join(' ')}`;
-  return { text: `${stale.length} stale items, ${merged.length} merged branches`, command };
+  const words =
+    stale.length === 1
+      ? '1 swarm worktree or branch is stale'
+      : `${stale.length} swarm worktrees and branches are stale`;
+  return { text: `Tidy up: ${words}.`, command: GC, count: stale.length };
 }
 
 function diskSpace(root, { statfs }) {
@@ -65,7 +40,7 @@ function diskSpace(root, { statfs }) {
 }
 
 const WARNINGS = [
-  { id: 'leftovers', title: 'Stale worktrees and merged branches', run: leftovers },
+  { id: 'tidy', title: 'Stale swarm worktrees', run: tidy },
   { id: 'disk-space', title: 'Disk space', run: diskSpace },
 ];
 

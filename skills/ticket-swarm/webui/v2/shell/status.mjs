@@ -51,17 +51,18 @@ export function lastEvent(event) {
   return `${ticket}${eventWords(event.text)} · ${eventTime(event.t)}`;
 }
 
-export function healthSentence({ blocking }) {
-  return blocking === 0 ? 'Ready' : `Not ready: ${plural(blocking, 'blocking check fails', 'blocking checks fail')}`;
+export function healthSentence({ left = 0, blocking = 0 }) {
+  const setup = left === 0 ? 'Ready for agents' : `${plural(left, 'thing', 'things')} left to set up`;
+  return blocking > 0 ? `${setup} · ${plural(blocking, 'check blocks', 'checks block')} Start` : setup;
 }
 
 export function healthMark({ health }) {
   if (!health) {
     return null;
   }
-  const { score, blocking } = health;
-  const clean = score === 100 ? 'green' : 'amber';
-  return { score, tone: blocking > 0 ? 'red' : clean, text: healthSentence(health) };
+  const { done = 0, total = 0, left = 0, blocking = 0 } = health;
+  const clean = left === 0 ? 'green' : 'amber';
+  return { count: `${done}/${total}`, tone: blocking > 0 ? 'red' : clean, text: healthSentence(health) };
 }
 
 export const pipelineDirty = ({ health }) =>

@@ -226,7 +226,7 @@
       "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/views/insights/insights-charts.mjs#charts",
+      "match": "skills/ticket-swarm/webui/v2/views/insights/insights.mjs#partsOf",
       "kinds": ["duplicate"],
       "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
     },
@@ -249,6 +249,6 @@
   "baseline": {
     "literal": 0,
     "inline": 9,
-    "duplicate": 18
+    "duplicate": 15
   }
 }

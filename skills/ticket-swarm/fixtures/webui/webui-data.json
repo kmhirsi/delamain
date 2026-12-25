@@ -316,17 +316,6 @@
         }
       },
       {
-        "id": "doc-size",
-        "group": "context",
-        "title": "Doc sizes",
-        "blocking": false,
-        "status": "warn",
-        "detail": "1 over 20.0 KB: docs/render/interact.md (31.0 KB)",
-        "fix": {
-          "open": "docs/render/interact.md"
-        }
-      },
-      {
         "id": "mcp-config",
         "group": "context",
         "title": "MCP config",
@@ -343,14 +332,6 @@
         "detail": "logged in"
       },
       {
-        "id": "board-fields",
-        "group": "tracker",
-        "title": "Board fields",
-        "blocking": false,
-        "status": "pass",
-        "detail": "the project has each field"
-      },
-      {
         "id": "triage-labels",
         "group": "tracker",
         "title": "Triage labels",
@@ -362,14 +343,14 @@
         }
       },
       {
-        "id": "planned-model",
-        "group": "tracker",
-        "title": "A planned model on each open ticket",
+        "id": "gates-cover",
+        "group": "gates",
+        "title": "Gates cover format, lint, tests and types",
         "blocking": true,
         "status": "fail",
-        "detail": "no planned model: #331, #334",
+        "detail": "no gate runs the tests",
         "fix": {
-          "command": "node \"board.mjs\" planned 331 <model>"
+          "command": "npm pkg set scripts.check=\"node --test\""
         }
       },
       {
@@ -381,7 +362,9 @@
         "detail": "passed"
       }
     ],
-    "score": 65,
+    "done": 4,
+    "total": 7,
+    "left": 3,
     "blocking": 1
   }
 }

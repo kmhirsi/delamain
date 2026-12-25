@@ -119,8 +119,8 @@ const SHORT_WINDOWS = new Set(['five_hour', 'session']);
 
 const windowLength = (name) => (SHORT_WINDOWS.has(name) ? 5 * HOUR : 7 * 24 * HOUR);
 
-function windowsOf(id, checks, list) {
-  const checked = checks.find((c) => c.id === 'plan-usage' && c.provider === id && c.windows?.length);
+function windowsOf(id, usage, list) {
+  const checked = usage.find((c) => c.provider === id && c.windows?.length);
   if (checked) {
     return checked.windows;
   }

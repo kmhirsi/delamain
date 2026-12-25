@@ -16,9 +16,9 @@ export const KEPT = [
     why: 'Names the version at each end of the swipe and the side it is on: a caption of the swipe, not a state.',
   },
   {
-    selector: '.track .dot',
-    file: 'views/insights/insights.css',
-    view: 'Insights · charts',
+    selector: '.gd-charts .track .dot',
+    file: 'views/guide/guide.css',
+    view: 'Guide · measured charts',
     why: 'A mark of a chart follows the chart rules (thin marks, their own sizes), not the shapes of the shell.',
   },
 ];

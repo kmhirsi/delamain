@@ -193,6 +193,7 @@ export async function reviewPlace({ root, part, area, snapshot, run = joined }) 
   const result = await run({
     root,
     kind: KIND,
+    role: 'doc-review',
     id,
     hash,
     fresh: true,

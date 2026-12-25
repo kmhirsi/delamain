@@ -3,29 +3,37 @@ import { contextChecks } from './context/context.mjs';
 import { demonstratorChecks } from './demonstrator/demonstrator.mjs';
 import { pipelineChecks } from './runtime/pipeline.mjs';
 import { runtimeChecks } from './runtime/runtime.mjs';
-import { searchChecks } from './context/search.mjs';
+import { setupPrompt } from './setup-prompt.mjs';
 import { standardsChecks } from './standards/standards.mjs';
 import { trackerChecks } from './runtime/tracker.mjs';
+import { viewsChecks } from './context/views.mjs';
+
+export const GROUPS = ['harness', 'gates', 'swarm', 'tracker', 'context', 'views', 'custom'];
 
 export const CHECKS = [
-  ...contextChecks,
-  ...searchChecks,
+  ...runtimeChecks,
   ...standardsChecks,
   ...cheatingChecks,
-  ...trackerChecks,
-  ...runtimeChecks,
   ...pipelineChecks(),
   ...demonstratorChecks,
+  ...trackerChecks,
+  ...contextChecks,
+  ...viewsChecks,
 ];
 
-export const WORTH = { pass: 1, warn: 0.5, fail: 0 };
+export const STATUSES = new Set(['pass', 'warn', 'fail']);
+
+export const counts = (check) => !check.optional && !check.extra && STATUSES.has(check.status);
 
 export function summarize(checks) {
-  const counted = checks.filter((c) => Object.hasOwn(WORTH, c.status));
-  const sum = counted.reduce((total, c) => total + WORTH[c.status], 0);
+  const counted = checks.filter(counts);
+  const left = counted.filter((c) => c.status !== 'pass');
   return {
     checks,
-    score: counted.length > 0 ? Math.round((100 * sum) / counted.length) : 100,
+    done: counted.length - left.length,
+    total: counted.length,
+    left: left.length,
+    setup: setupPrompt(left),
     blocking: checks.filter((c) => c.blocking && c.status === 'fail').length,
   };
 }

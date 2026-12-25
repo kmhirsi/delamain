@@ -93,13 +93,6 @@ export function costOf(stream, model) {
   return { usd, estimate: true };
 }
 
-const SEARCH_TOOL = /^mcp__.*cocoindex/iu;
-
-export function searchCalls(tools = {}) {
-  const search = Object.entries(tools).reduce((n, [name, calls]) => n + (SEARCH_TOOL.test(name) ? calls : 0), 0);
-  return { search, grep: tools.Grep ?? 0, glob: tools.Glob ?? 0 };
-}
-
 export function usageRecord(stream, { t, key, ticket, role, model, effort, limitWaitMs }, costFn = costOf) {
   const { usd, estimate } = costFn(stream, model);
   const { usage, durationMs, rateLimit, compactions, tools = {} } = stream;

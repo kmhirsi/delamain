@@ -1,8 +1,8 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getProvider, providerEnv, stdinLine } from '../../providers/index.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
-import { usageRecord } from '../../agent-streams/stream/stream.mjs';
+import { recordRun } from '../../agent-streams/usage/ledger.mjs';
 import { configOf } from '../registry/shared.mjs';
 import { TIERS } from '../../../update-gh-board/tiers.mjs';
 
@@ -40,14 +40,14 @@ export function skillText(root, skill) {
   return '';
 }
 
-export function probeArgs({ provider, root, model, schema, mcp, allow = [], cfg }) {
+function probeArgs({ provider, root, model, schema, cfg }) {
   if (provider.prepareRun) {
     return {
       args: provider.workerArgs({ root, role: READ_ONLY_ROLE, agent: null, model, schema, cfg }),
       input: stdinLine,
     };
   }
-  const settings = JSON.stringify({ permissions: { allow, deny: DENIED } });
+  const settings = JSON.stringify({ permissions: { allow: [], deny: DENIED } });
   return {
     args: provider.workerArgs({
       root,
@@ -57,7 +57,7 @@ export function probeArgs({ provider, root, model, schema, mcp, allow = [], cfg 
       settings,
       tools: READ_TOOLS,
       agents: '',
-      mcpConfig: mcp ?? '',
+      mcpConfig: '',
       cfg,
     }),
     input: (text) => text,
@@ -123,10 +123,10 @@ export async function cheapRun({ kind, id, hash, ...options }) {
 }
 
 async function runOnce(options) {
-  const { root, provider, prompt, skill, mcp, schema, allow, judge, cfg = configOf(root), exec = sh } = options;
+  const { root, provider, prompt, skill, schema, judge, cfg = configOf(root), exec = sh } = options;
   const adapter = adapterOf(provider, cfg);
   const model = options.model ?? cheapestModel(adapter);
-  const { args, input } = probeArgs({ provider: adapter, root, model, schema, mcp, allow, cfg });
+  const { args, input } = probeArgs({ provider: adapter, root, model, schema, cfg });
   const text = [skillText(root, skill), prompt].filter(Boolean).join('\n\n');
   const bin = adapter.findBin(cfg);
   const r = await exec(bin, args, {
@@ -138,17 +138,10 @@ async function runOnce(options) {
     signal: options.signal,
   });
   const stream = adapter.readStream(r.out ?? '');
-  const at = new Date().toISOString();
-  const record = {
-    ...usageRecord(
-      stream,
-      { t: at, key: 'health', ticket: null, role: 'health', model, effort: null, limitWaitMs: 0 },
-      (s, m) => adapter.costOf(s, m, cfg),
-    ),
-    provider: adapter.id,
-  };
-  mkdirSync(swarmDir(root), { recursive: true });
-  appendFileSync(path.join(swarmDir(root), 'usage.jsonl'), `${JSON.stringify(record)}\n`);
+  const now = new Date();
+  const at = now.toISOString();
+  const role = options.role ?? 'health';
+  const record = recordRun(root, { provider: adapter, cfg, stream, role, key: role, model, at: now });
   const read = verdictOf(r, stream, schema);
   const verdict = judge ? judge({ run: r, stream, verdict: read }) : read;
   const { usage, durationMs, tools } = record;

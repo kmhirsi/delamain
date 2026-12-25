@@ -3,8 +3,8 @@ import { cheapRun as probeRun } from '../context/probe.mjs';
 import { providerSet } from './runtime.mjs';
 import { configOf, result } from '../registry/shared.mjs';
 
-const HEAD = { id: 'model-check', group: 'runtime', blocking: false };
-const TITLE = 'Models reachable';
+const HEAD = { id: 'model-check', group: 'harness', blocking: false };
+const TITLE = 'Models answer';
 const TAIL = 400;
 const SCHEMA = {
   type: 'object',
@@ -84,15 +84,12 @@ export function modelCheck(root, { cheapRun = probeRun } = {}) {
   };
 
   const checks = () => {
-    const cfg = configOf(root);
     const known = listProviders();
     const ids = [...new Set([...providerSet(root), ...states.keys()])].filter((id) => known.includes(id));
-    return Array.from(ids, (provider) => ({
-      ...HEAD,
-      title: `${TITLE} (${getProvider(cfg, provider).displayName})`,
-      provider,
-      ...(states.get(provider)?.outcome ?? notRun()),
-    }));
+    return Array.from(ids, (provider) => {
+      const outcome = states.get(provider)?.outcome ?? notRun();
+      return { ...HEAD, title: TITLE, provider, optional: outcome.status === 'skip', ...outcome };
+    });
   };
 
   return { tick, run, checks };

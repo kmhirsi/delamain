@@ -1,13 +1,16 @@
 import { h } from '../../shell/dom.mjs';
-import { charts, planBlock } from './insights-charts.mjs';
-import { tileBlock } from './insights-tiles.mjs';
-import { markSelected, pendingRange } from './insights-range.mjs';
-import { retroCard, retroSeen } from './retro.mjs';
-import { providerNameOf } from '../../shell/status.mjs';
-import { emptyText, listenTips } from './viz.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { causesCard, spendCard } from './insights-charts.mjs';
 import { insightsContext } from './insights-context.mjs';
+import { detailPage } from './insights-detail.mjs';
+import { mark } from './insights-marks.mjs';
+import { markSelected, pendingRange } from './insights-range.mjs';
+import { roundsTab } from './insights-rounds.mjs';
+import { agentsTable, featuresTable, topAgents, topFeatures } from './insights-tables.mjs';
+import { overviewTiles } from './insights-tiles.mjs';
+import { leadCard, lessonsOf, lessonsTab, retroSeen } from './retro.mjs';
+import { emptyText, listenTips, sec } from './viz.mjs';
 
 const RANGES = [
   { id: '24h', name: '24 h', span: '24 hours' },
@@ -19,15 +22,44 @@ const SCOPES = [
   { id: 'repo', name: 'This repo' },
   { id: 'all', name: 'All repos' },
 ];
+const TABS = [
+  { id: 'overview', name: 'Overview' },
+  { id: 'spend', name: 'Spend' },
+  { id: 'rounds', name: 'Rounds' },
+  { id: 'agents', name: 'Agents' },
+  { id: 'features', name: 'Features' },
+  { id: 'lessons', name: 'Lessons' },
+];
+const DETAILS = { agent: 'agents', feature: 'features', day: 'spend' };
 const MAX_AGE = 30_000;
 
 const cache = new Map();
-const page = { tables: false, stack: 'provider', shown: null };
+const page = {
+  split: 'provider',
+  allFeatures: false,
+  allRounds: false,
+  allRuns: false,
+  allTickets: false,
+  shown: null,
+  at: '',
+};
 
-async function read(entry, query, redraw) {
+export function routeOf(arg) {
+  const [head = '', ...rest] = String(arg ?? '')
+    .split('/')
+    .filter(Boolean);
+  const value = decodeURIComponent(rest.join('/'));
+  if (Object.hasOwn(DETAILS, head) && value) {
+    return { tab: DETAILS[head], detail: { [head]: value } };
+  }
+  const tab = TABS.some((t) => t.id === head) ? head : 'overview';
+  return { tab, cause: tab === 'rounds' ? rest[0] : undefined, detail: null };
+}
+
+async function read(entry, params, redraw) {
   entry.pending = true;
   try {
-    const response = await fetch(`/insights?${new URLSearchParams(query)}`);
+    const response = await fetch(`/insights?${new URLSearchParams(params)}`);
     const body = await response.json();
     entry.error = response.ok ? null : body.error;
     entry.data = response.ok ? body : null;
@@ -39,22 +71,23 @@ async function read(entry, query, redraw) {
   redraw();
 }
 
-function entryOf(query, redraw) {
-  const key = `${query.range} ${query.scope}`;
+function entryOf(query, detail, redraw) {
+  const params = { ...query, ...detail };
+  const key = JSON.stringify(params);
   const entry = cache.get(key) ?? { data: null, error: null, at: 0, pending: false };
   cache.set(key, entry);
   if (!entry.pending && Date.now() - entry.at > MAX_AGE) {
-    void read(entry, query, redraw);
+    void read(entry, params, redraw);
   }
   return entry;
 }
 
-const hrefOf = (query) => `#insights?${new URLSearchParams(query)}`;
+const linkOf = (arg, query) => `#insights${arg ? `/${arg}` : ''}?${new URLSearchParams(query)}`;
 
-function filter(label, options, { query, key }) {
+function filter(label, options, { query, key, arg }) {
   const links = options.map(({ id, name }) => {
     const current = id === query[key] ? 'true' : null;
-    const link = h('a', { href: hrefOf({ ...query, [key]: id }), 'aria-current': current }, name);
+    const link = h('a', { href: linkOf(arg, { ...query, [key]: id }), 'aria-current': current }, name);
     link.addEventListener('click', () => {
       markSelected(links, link);
       page.shown = pendingRange(query, { [key]: id });
@@ -64,34 +97,73 @@ function filter(label, options, { query, key }) {
   return h('nav', { class: 'seg', 'aria-label': label }, ...links);
 }
 
-function headOf(query, redraw) {
-  const pressed = String(page.tables);
-  const button = h('button', { type: 'button', class: 'table-toggle toggle', 'aria-pressed': pressed }, 'Table view');
-  button.addEventListener('click', () => {
-    page.tables = !page.tables;
-    redraw();
-  });
+function headOf({ query, arg, tab }) {
+  const tabs = TABS.map((t) =>
+    h(
+      'a',
+      {
+        href: linkOf(t.id === 'overview' ? '' : t.id, query),
+        'aria-current': t.id === tab ? 'page' : null,
+        'data-tab': t.id,
+      },
+      mark(t.id),
+      t.name,
+    ),
+  );
   return h(
     'header',
     { class: 'insights-head' },
     h('h1', {}, 'Insights'),
-    filter('Time range', RANGES, { query, key: 'range' }),
-    filter('Scope', SCOPES, { query, key: 'scope' }),
-    button,
+    filter('Time range', RANGES, { query, key: 'range', arg }),
+    filter('Scope', SCOPES, { query, key: 'scope', arg }),
+    h('nav', { class: 'jump', 'aria-label': 'Insights' }, ...tabs),
   );
 }
 
-function blocksOf(data, { model, span, redraw }) {
-  const { tables, stack } = page;
-  const providerName = (id) => providerNameOf(model, id);
-  const onStack = (next) => {
-    page.stack = next;
+function partsOf(data, route, look) {
+  const { redraw } = look;
+  const onSplit = (split) => {
+    page.split = split;
     redraw();
   };
+  const spend = () => spendCard(data, { split: page.split, onSplit, hrefOf: look.hrefOf });
+  if (route.detail) {
+    return detailPage(data, { ...look, page, lessons: lessonsOf() });
+  }
+  if (route.tab === 'spend') {
+    return [
+      sec('Spend', 'where the money goes', spend()),
+      h('div', { class: 'row even' }, topAgents(data, look), topFeatures(data, look)),
+    ];
+  }
+  if (route.tab === 'rounds') {
+    const onAll = () => {
+      page.allRounds = true;
+      redraw();
+    };
+    return roundsTab(data, { cause: route.cause, ...look, all: page.allRounds, onAll });
+  }
+  if (route.tab === 'agents') {
+    return [sec('Agents', 'every agent run is recorded by itself · a row opens the agent', agentsTable(data, look))];
+  }
+  if (route.tab === 'features') {
+    const onAll = () => {
+      page.allFeatures = true;
+      redraw();
+    };
+    return [
+      sec(
+        'Features',
+        'what each one cost · a row opens the feature',
+        featuresTable(data, { ...look, all: page.allFeatures, onAll }),
+      ),
+    ];
+  }
   return [
-    planBlock(data, { tables, providerName }),
-    tileBlock(data, span, tables),
-    ...charts(data, { tables, stack, onStack, providerName }),
+    overviewTiles(data, look),
+    leadCard(look),
+    h('div', { class: 'row wide' }, spend(), causesCard(data, look)),
+    h('div', { class: 'row even' }, topAgents(data, look), topFeatures(data, look)),
   ];
 }
 
@@ -99,32 +171,39 @@ export function render(el, model, nav) {
   const range = RANGES.find(({ id }) => id === nav.query.range) ?? RANGES[1];
   const scope = SCOPES.some(({ id }) => id === nav.query.scope) ? nav.query.scope : 'repo';
   const query = { range: range.id, scope };
-  const { data, error, pending } = entryOf(query, nav.redraw);
-  petSees('insights', insightsContext({ range: range.span, scope, data, error, tables: page.tables }));
+  const arg = String(nav.arg ?? '');
+  const route = routeOf(arg);
+  if (page.at !== arg) {
+    Object.assign(page, { at: arg, allFeatures: false, allRounds: false, allRuns: false, allTickets: false });
+  }
+  const { data, error, pending } = entryOf(query, route.detail, nav.redraw);
+  petSees('insights', insightsContext({ range: range.span, scope, data, error, tab: route.tab, split: page.split }));
   const loading = Boolean(pending || (page.shown?.loading && !data));
-  const seen = JSON.stringify([query, page.tables, page.stack, loading, error, data, model?.providers, retroSeen()]);
+  const state = [query, arg, page, loading, error, data, model?.features, retroSeen()];
+  const seen = JSON.stringify(state);
   if (el.querySelector(':scope > .insights')?.dataset.seen === seen) {
     return;
   }
   page.shown = loading ? page.shown : null;
+  const hrefOf = (to) => linkOf(to, query);
+  const look = { model, hrefOf, go: nav.go, redraw: nav.redraw, span: range.span };
   const failed = error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error) : null;
-  const parts = data
-    ? blocksOf(data, { model, span: range.span, redraw: nav.redraw })
-    : [failed ?? emptyText('Reading the numbers.')];
-  const main = h('div', { class: 'insights-main' }, ...parts);
-  const retro = retroCard({ range: range.id, redraw: nav.redraw });
+  let parts = data ? partsOf(data, route, look) : [failed ?? emptyText('Reading the numbers.')];
+  if (route.tab === 'lessons' && !route.detail) {
+    parts = lessonsTab({ range: range.id, redraw: nav.redraw, draft: nav.draft, hrefOf });
+  }
   const body = h(
     'div',
     {
       class: 'insights',
       'data-seen': seen,
-      'aria-busy': String(Boolean(loading)),
+      'data-tab': route.tab,
+      'aria-busy': String(loading),
       'data-loading': loading ? 'true' : null,
     },
-    main,
-    retro,
+    ...parts,
   );
   const tip = h('div', { class: 'tooltip', role: 'tooltip', hidden: true });
   listenTips(body, tip);
-  el.replaceChildren(headOf(query, nav.redraw), body, tip);
+  el.replaceChildren(headOf({ query, arg, tab: route.tab }), body, tip);
 }

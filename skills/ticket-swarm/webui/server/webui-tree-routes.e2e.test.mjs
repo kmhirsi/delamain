@@ -72,9 +72,11 @@ test('Health of another branch runs its checks in its tree, once per commit; the
     checks: [
       { id: 'claude-md', group: 'context', status: 'fail', title: 'CLAUDE.md' },
       { id: 'gh-login', group: 'tracker', status: 'pass', title: 'gh' },
-      { id: 'repo-gates', group: 'standards', status: 'pass', title: 'Repo gates green on main' },
+      { id: 'git-hooks', group: 'gates', status: 'pass', title: 'Git hooks' },
     ],
-    score: 50,
+    done: 2,
+    total: 3,
+    left: 1,
     blocking: 0,
     warnings: [],
   };
@@ -94,13 +96,13 @@ test('Health of another branch runs its checks in its tree, once per commit; the
   assert.equal(byId['claude-md'].status, 'pass');
   assert.match(byId['claude-md'].detail, /Beta: on side/u);
   assert.equal(byId['gh-login'].machine, true, 'a row of this machine comes from the live checks');
-  assert.equal(byId['repo-gates'], undefined, 'the gates of main are not a row of another branch');
+  assert.equal(byId['git-hooks'], undefined, 'a gates row of another branch comes from its tree, not the live checks');
   await read(route, 'side');
   assert.equal(runs.length, 1, 'once per commit');
   assert.equal((await read(route, '../main')).status, 400);
 });
 
-const emptyHealth = async () => ({ checks: [], score: 100, blocking: 0, warnings: [] });
+const emptyHealth = async () => ({ checks: [], done: 0, total: 0, left: 0, blocking: 0, warnings: [] });
 
 test('every route that takes ?branch= answers a name that is no local branch with 400, and checks nothing out', async (t) => {
   const root = await repo(t);
