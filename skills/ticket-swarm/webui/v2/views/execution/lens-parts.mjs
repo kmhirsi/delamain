@@ -1,5 +1,4 @@
 import { h, icon } from '../../shell/dom.mjs';
-import { stateMark } from '../../shell/marks.mjs';
 
 export const dark = () => {
   const { theme } = document.documentElement.dataset;
@@ -29,21 +28,6 @@ export const pickRow = ({ href, on, mark, name, end = '' }) =>
     {},
     h('a', { href, 'aria-current': on ? 'true' : null }, mark, h('span', {}, h('b', {}, name)), h('small', {}, end)),
   );
-
-const SIGNS = { new: ['+', 'green'], add: ['+', 'green'], extend: ['+', 'blue'], remove: ['−', 'red'] };
-
-export function agreedRow({ change, name, say = '', note = '', built }, pick) {
-  const [sign, tone] = SIGNS[change] ?? ['~', 'amber'];
-  const row = h(
-    'button',
-    { type: 'button', title: note, 'aria-pressed': 'false' },
-    stateMark(built ? 'done' : 'todo', built ? 'built' : 'not built yet'),
-    h('span', {}, h('b', {}, name), say ? h('small', {}, say) : null),
-    h('i', { 'data-tone': tone }, sign),
-  );
-  row.addEventListener('click', pick);
-  return h('li', {}, row);
-}
 
 const picture = (file) => h('img', { src: file.url, alt: '', draggable: 'false' });
 

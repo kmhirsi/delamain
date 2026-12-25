@@ -62,7 +62,7 @@ const { approvedNow, defaultShown, hasTakes, nextLetters, screenWord, shippingOf
 const { compareOn, estimateOf, optionsPanel, takesStage, takesToDraw, trackMap } =
   await import('./plan-takes-view.mjs');
 const { uiFocus, uiHead, uiStage } = await import('./plan-ui.mjs');
-const { askScope, planDock, planFrame } = await import('./plan-frame.mjs');
+const { askScope, planDock } = await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
 const { subRows } = await import('./plan-rail.mjs');
 const { partHistory } = await import('./plan-history.mjs');
@@ -277,8 +277,7 @@ test('Compare head: the summary, the modes and Close compare; the frame draws th
     ['home', { mode: 'swipe' }],
     ['home', { off: true }],
   ]);
-  const frame = planFrame(session(), Object.assign({ part: 'ui' }, fx));
-  const main = all(frame).find((el) => el.attrs.get('class') === 'pf-main');
+  const main = uiStage(session(), Object.assign({ part: 'ui' }, fx));
   assert.equal(
     all(main)
       .find((el) => el.attrs.has('data-mode'))

@@ -27,6 +27,15 @@ const acceptAnswers = (list) => Object.fromEntries(list.map((d) => [d.id, d.reco
 
 export const thinking = (session) => session.state === 'thinking';
 
+export const firstRound = (session) => thinking(session) && (session.decisions ?? []).length === 0 && !session.draft;
+
+export const roundWords = (session) => {
+  if (firstRound(session)) {
+    return 'The planner reads the code, then asks its first questions.';
+  }
+  return session.rewriting?.length ? 'The planner rewrites the draft.' : 'The planner writes the next round.';
+};
+
 export const writing = (text) =>
   h('div', { class: 'writing' }, orb({ role: 'planner', model: 'tier3', size: 96, act: 'writing' }), h('p', {}, text));
 
@@ -232,9 +241,7 @@ export function changeTalk(ui, session) {
   const list = changes(session);
   const parts = [
     ...list.map((c, i) => changeRound(session, c, i)),
-    waiting
-      ? writing(session.rewriting?.length ? 'Claude rewrites the draft.' : 'Claude writes the next round.')
-      : null,
+    waiting ? writing(roundWords(session)) : null,
     !waiting && session.error ? failure(ui, session) : null,
     waiting ? null : changeBox(ui, session),
   ].filter(Boolean);
@@ -444,9 +451,7 @@ export function focusChat(ui, session) {
       idea,
       ...receipts(ui, session),
       ...live,
-      waiting
-        ? writing(session.rewriting?.length ? 'Claude rewrites the draft.' : 'Claude writes the next round.')
-        : null,
+      waiting ? writing(roundWords(session)) : null,
       !waiting && session.error ? failure(ui, session) : null,
       done,
       empty && receipts(ui, session).length === 0

@@ -1,6 +1,7 @@
 import { h, icon, menuOf } from '../../shell/dom.mjs';
 import { iconButton } from '../../shell/canvas-kit.mjs';
 import { pendingNote, pendingOf } from '../../shell/pending.mjs';
+import { VIEW_NAMES } from '../../shell/seat.mjs';
 import { answerHash, hashOf, runningOf } from './facts.mjs';
 import { askedNow, settingsRows } from './settings.mjs';
 
@@ -8,9 +9,9 @@ const ORDER = ['done', 'run', 'need', 'wait'];
 
 export const LENSES = [
   { id: null, name: 'Tickets', mark: 'branch' },
-  { id: 'story', name: 'Story', mark: 'stories' },
-  { id: 'ui', name: 'UI', mark: 'image' },
-  { id: 'code', name: 'Architecture', mark: 'structure' },
+  { id: 'code', name: VIEW_NAMES.code, mark: 'structure' },
+  { id: 'story', name: VIEW_NAMES.story, mark: 'stories' },
+  { id: 'ui', name: VIEW_NAMES.ui, mark: 'image' },
   { id: 'demo', name: 'Demo', mark: 'play' },
 ];
 

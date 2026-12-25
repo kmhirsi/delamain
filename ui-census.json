@@ -151,19 +151,9 @@
       "reason": "Places the rows, the cards and the camera of the Execution surface, laid out from the tickets at run time"
     },
     {
-      "match": "skills/ticket-swarm/webui/v2/views/codebase/codebase-canvas.mjs#.style.*",
-      "kinds": ["inline"],
-      "reason": "Places the tooltip at the pointer"
-    },
-    {
       "match": "skills/ticket-swarm/webui/v2/views/codebase/codebase-paint.mjs#.style.color =",
       "kinds": ["inline"],
       "reason": "A hidden probe that reads a token's computed colour for the canvas painter; it styles nothing shown"
-    },
-    {
-      "match": "skills/ticket-swarm/webui/v2/views/design/design-canvas.mjs#.style.transform =",
-      "kinds": ["inline"],
-      "reason": "The camera of the design canvas: pan and zoom from the pointer"
     },
     {
       "match": "skills/ticket-swarm/webui/v2/views/design/design.mjs#.style.*",
@@ -219,16 +209,6 @@
       "match": "skills/ticket-swarm/webui/v2/views/design/design.css#.dz-side .dz-slow length",
       "kinds": ["literal"],
       "reason": "The gap is in em, so it scales with the text of the slow note"
-    },
-    {
-      "match": "skills/ticket-swarm/webui/v2/views/design/design-canvas.mjs#journeyCanvas",
-      "kinds": ["duplicate"],
-      "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
-    },
-    {
-      "match": "skills/ticket-swarm/webui/v2/views/insights/insights.mjs#partsOf",
-      "kinds": ["duplicate"],
-      "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
     },
     {
       "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#staleBanner",

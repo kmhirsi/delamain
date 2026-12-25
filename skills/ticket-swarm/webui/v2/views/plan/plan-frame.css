@@ -291,9 +291,23 @@
   min-width: 0;
 }
 
-.pf .pf-main:has(> .pc) {
+.pf .pf-main:has(> :is(.pc, .pf-seated)) {
   overflow: hidden;
   animation: none;
+}
+
+.pf-work:has(> .pf-main > .pf-seated) {
+  padding: 0;
+}
+
+.pf-seated > .pf-strip {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+}
+
+.pf-seat {
+  position: relative;
+  flex: 1;
 }
 
 .pc {
@@ -400,13 +414,8 @@
   flex: 1;
 }
 
-.pc-map > .cb-embed {
-  flex: 1;
-  height: auto;
-  min-height: 0;
-}
-
 .pc-body,
+.pf-seated,
 .pf-dock {
   display: flex;
   flex: 1;
@@ -480,11 +489,6 @@
 
 .pc-foot > span > .pc-swatch {
   margin-right: var(--space-1);
-}
-
-.pc-story {
-  flex-basis: 100%;
-  color: var(--text);
 }
 
 .pc-side > .lens-fresh {
@@ -1358,8 +1362,6 @@ button.pu-pick[aria-expanded='true'] {
 
 .plan-session,
 .plan-index,
-.mockup-chat-column,
-.mockups-step > .plan-outline,
 .pf-turns,
 .pu-stage {
   display: flex;
@@ -1842,7 +1844,6 @@ button.pu-pick[aria-expanded='true'] {
   margin: 0;
 }
 
-.lens-screen-places li,
 .ph-versions .ph-vhead,
 .card-queue {
   display: flex;
@@ -2525,14 +2526,6 @@ button.pu-pick[aria-expanded='true'] {
   }
 }
 
-.pc-variants {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding-bottom: var(--space-1);
-}
-
 .pc-reach {
   color: var(--muted);
   font-size: var(--text-small);
@@ -2544,4 +2537,16 @@ button.pu-pick[aria-expanded='true'] {
 
 .pc-row[data-off] {
   opacity: 0.5;
+}
+
+@media (width <= 64rem) {
+  .pf-work > .pf-main:has(> .pf-seated) {
+    container-type: inline-size;
+    overflow: visible;
+  }
+
+  .pf-seat {
+    flex: none;
+    height: max(26rem, 70dvh);
+  }
 }

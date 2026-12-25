@@ -196,7 +196,7 @@ export function revise(
   return { ...session, revisions: [...revisions, revision] };
 }
 
-const LENS_NAME = { story: 'Journeys', code: 'Architecture', ui: 'UI' };
+const LENS_NAME = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 function draftedAt(session) {
   const all = list(session.revisions);

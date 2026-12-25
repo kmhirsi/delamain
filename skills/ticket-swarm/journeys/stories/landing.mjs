@@ -3,7 +3,6 @@ import { BOX, HEAD, boxOf, card, lens } from '../marks.mjs';
 
 const at = (name) => `.ex-lens[data-lens="${name}"]`;
 const REVIEW = { id: 'review-lens', name: 'Review of a feature', in: 'feature' };
-const sides = '.ex-lens .ex-sides a:has-text("Built")';
 
 export default {
   id: 'landing',
@@ -76,15 +75,15 @@ export default {
     {
       id: 'story',
       place: REVIEW,
-      action: 'opens Story',
-      trigger: lens('Story'),
-      go: ({ tap }) => tap(lens('Story')),
-      settle: `${at('story')} .ex-map`,
+      action: 'opens UX',
+      trigger: lens('UX'),
+      go: ({ tap }) => tap(lens('UX')),
+      settle: `${at('story')} .ct-box`,
       rest: 1500,
       clip: true,
-      caption: 'Story: the UX map of the app, on the story that the feature adds.',
+      caption: 'UX: the map of the app, with the places that were agreed marked on it.',
       anchors: { map: at('story') },
-      notes: [{ on: 'map', text: 'The same map as the UX view, with what is new marked.' }],
+      notes: [{ on: 'map', text: 'The UX view itself, with one switch more: Contract.' }],
     },
     {
       id: 'ui',
@@ -92,15 +91,12 @@ export default {
       action: 'opens UI',
       trigger: lens('UI'),
       go: ({ tap }) => tap(lens('UI')),
-      settle: `${at('ui')} .ex-shot`,
+      settle: `${at('ui')} .ui`,
       rest: 900,
       clip: true,
       caption: 'UI: the screens that changed, against the main branch.',
-      anchors: { shot: `${at('ui')} .ex-shot`, list: `${at('ui')} .ex-side` },
-      notes: [
-        { on: 'shot', text: 'The screen before and after, in the theme of the owner.' },
-        { on: 'list', text: 'Only the screens that changed, the most changed first.' },
-      ],
+      anchors: { screens: `${at('ui')} .ui` },
+      notes: [{ on: 'screens', text: 'The UI view itself, and first the screens of this feature, before and after.' }],
     },
     {
       id: 'code',
@@ -108,14 +104,14 @@ export default {
       action: 'opens Architecture',
       trigger: lens('Architecture'),
       go: ({ tap }) => tap(lens('Architecture')),
-      settle: `${at('code')} :is(.ex-map, .ex-host)`,
+      settle: `${at('code')} .ct-box`,
       rest: 2500,
       clip: true,
-      caption: 'Architecture: the map of the code, on what was agreed and what was built.',
-      anchors: { map: at('code'), sides },
+      caption: 'Architecture: each agreed file on the map, and whether the branch did what was agreed.',
+      anchors: { map: at('code'), box: `${at('code')} .ct-box` },
       notes: [
-        { on: 'map', text: 'The same map as the Architecture view.' },
-        { on: 'sides', text: 'Agreed is the contract the owner signed; Built is what the branch changes.' },
+        { on: 'map', text: 'The Architecture view itself, with one lens more: Contract.' },
+        { on: 'box', text: 'Code compares the branch with what the owner signed.' },
       ],
     },
     {
