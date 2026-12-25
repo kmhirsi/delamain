@@ -122,7 +122,7 @@ function settle(run, file) {
   }
 }
 
-function syncLocked(root, dir) {
+function syncLocked(root, dir, message) {
   const store = openStore(root);
   const baseFile = baseFileOf(root, dir);
   const base = readBase(baseFile);
@@ -134,17 +134,17 @@ function syncLocked(root, dir) {
   for (const file of files) {
     settle({ root, dir, store, base, done }, file);
   }
-  const head = done.saved.length > 0 ? commitStore(store, `from ${path.basename(dir)}`) : headOfStore(store);
+  const head = done.saved.length > 0 ? commitStore(store, message) : headOfStore(store);
   if (head) {
     mkdirSync(path.dirname(baseFile), { recursive: true });
     writeFileSync(baseFile, head);
   }
   writeSearchRules(root, dir);
-  return done;
+  return { ...done, head };
 }
 
-export function syncDocs(root, dir = root) {
-  return readMark(root) && existsSync(dir) ? locked(root, () => syncLocked(root, dir)) : null;
+export function syncDocs(root, dir = root, { message = `from ${path.basename(dir)}` } = {}) {
+  return readMark(root) && existsSync(dir) ? locked(root, () => syncLocked(root, dir, message)) : null;
 }
 
 export function shareDocs(root, from, to) {

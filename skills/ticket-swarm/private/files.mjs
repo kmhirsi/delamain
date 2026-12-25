@@ -5,7 +5,7 @@ import path from 'node:path';
 import { readMark } from '../../update-gh-board/private-mark.mjs';
 
 export const DOC_FILES = ['docs/MAP.md', 'docs/STORIES.md', 'GLOSSARY.md', 'CLAUDE.local.md'];
-export const DOC_DIRS = ['docs/agents/', 'docs/design/', 'docs/adr/', 'docs/mockups/'];
+export const DOC_DIRS = ['docs/agents/', 'docs/design/', 'docs/adr/', 'docs/mockups/', 'journeys/stories/'];
 export const DOC_PATHS = [...DOC_FILES, ...DOC_DIRS];
 const MACHINE_PATHS = [
   '.claude/settings.local.json',
@@ -100,6 +100,10 @@ export const isLinked = (dir, file) => !realPlace(dir, file);
 export function upstreamFiles(root, paths = DOC_PATHS) {
   const tip = upstreamOf(root);
   return new Set(tip ? listed(root, ['ls-tree', '-r', '-z', '--name-only', '--full-tree', tip, '--', ...paths]) : []);
+}
+
+export function isYours(root, file) {
+  return Boolean(readMark(root)) && isDocPath(file) && !isTheirs(root, file);
 }
 
 export function theirFiles(root, dir = root, paths = DOC_PATHS) {

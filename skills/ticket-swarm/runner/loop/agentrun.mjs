@@ -29,7 +29,7 @@ import { loopWhile } from './loop-while.mjs';
 
 const TEST_ROLES = new Set(['coder', 'tester', 'reviewer']);
 const PRIVATE_DOCS_LINE =
-  'Private mode: the map, stories, glossary and docs/agents, adr, design and mockups that git ignores are private. Edit them where they are and never add them to git.\n';
+  'Private mode: the map, stories, glossary, journeys/stories and docs/agents, adr, design and mockups that git ignores are private. Edit them where they are and never add them to git.\n';
 
 function keepOld(file, old, name) {
   const found = statSync(file, { throwIfNoEntry: false });
