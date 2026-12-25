@@ -46,6 +46,7 @@ export {
   sync,
 } from './github.mjs';
 export { init };
+export { commonGitDir, markFile, readMark, scrubShared, refuseSharedText, textRule } from './private-mark.mjs';
 export { TIERS, tierKey, tierTitle } from './tiers.mjs';
 
 const HELP = `board.mjs: GitHub Projects board CLI (config docs/agents/board.json)
