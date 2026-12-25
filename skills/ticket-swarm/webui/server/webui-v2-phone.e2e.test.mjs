@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -764,11 +764,14 @@ async function sizeFits(page, [width, height], colorScheme) {
   }
 }
 
-async function openRemote(t, { state, tunnel = false, viewport = PHONE, colorScheme = 'dark', hold = null }) {
+async function openRemote(t, options) {
+  const { state, tunnel = false, viewport = PHONE, colorScheme = 'dark', hold = null } = options;
+  const { hash = '#remote', prepare = null } = options;
   const root = tempDir(t, 'webui-remote-view-');
   cpSync(FIXTURE, root, { recursive: true });
   const file = path.join(root, 'webui-data.json');
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), remote: state }));
+  prepare?.(root);
   const server = await startServer({ root, port: 0, exec, spawn, home: tempDir(t, 'webui-remote-view-home-') });
   t.after(() => server.close());
   await server.loaded();
@@ -815,7 +818,7 @@ async function openRemote(t, { state, tunnel = false, viewport = PHONE, colorSch
   page.setDefaultTimeout(8e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(tunnel ? `${TUNNEL}/#remote` : new URL('#remote', server.url).href);
+  await page.goto(new URL(hash, tunnel ? TUNNEL : server.url).href);
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   return { page, errors, calls };
 }
@@ -1223,3 +1226,117 @@ for (const [name, over] of Object.entries({ off: {}, setup: FUNNEL_SETUP })) {
     );
   });
 }
+
+const TICKET_DIFF = [
+  'diff --git a/src/orders/total.mjs b/src/orders/total.mjs',
+  '--- a/src/orders/total.mjs',
+  '+++ b/src/orders/total.mjs',
+  '@@ -1 +1 @@',
+  "-export const total = 'the checkout';",
+  "+export const total = 'the ticket';",
+].join('\n');
+
+const withMergeTree = (root) => {
+  const file = path.join(root, 'webui-data.json');
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  const tree = { ...data.worktrees[0], name: 't316-merge', branch: 'ticket/316', wipRef: null };
+  writeFileSync(file, JSON.stringify({ ...data, worktrees: [...data.worktrees, tree] }));
+  for (const [place, words] of [
+    ['', 'the checkout'],
+    ['.claude/worktrees/t316-merge', 'the ticket'],
+  ]) {
+    mkdirSync(path.join(root, place, 'src/orders'), { recursive: true });
+    writeFileSync(path.join(root, place, 'src/orders/total.mjs'), `export const total = '${words}';\n`);
+  }
+};
+
+const TICKET_DETAIL = {
+  brief: { title: 'Totals row', body: '', acceptance: [], blockedBy: [], blocks: [], editable: false },
+  diff: { text: TICKET_DIFF, cut: false },
+  transcripts: [{ round: 1, role: 'coder', path: '.claude/swarm/p200/201-coder.jsonl' }],
+  uiTab: { mockup: false, failed: 0 },
+};
+
+async function openTicket(t, options = {}) {
+  let root = null;
+  const opened = await openRemote(t, {
+    state: remoteState(),
+    prepare: (dir) => {
+      root = dir;
+      withMergeTree(dir);
+    },
+    ...options,
+  });
+  const { page } = opened;
+  await page.route(
+    (url) => url.pathname === '/ticket',
+    (route) => route.fulfill(json(TICKET_DETAIL)),
+  );
+  await page.evaluate(() => {
+    location.hash = '#feature/312?sel=316';
+  });
+  const box = page.locator('.ex-box');
+  await box.locator('summary', { hasText: 'Changes' }).click();
+  await box.locator('.ex-files').waitFor();
+  return { ...opened, root, box };
+}
+
+const vscodeLinks = (page) =>
+  page.evaluate(() => [...document.querySelectorAll('[href^="vscode:"]')].map((el) => el.outerHTML));
+
+void test('through the tunnel no view of the fixture has a vscode address', OPTIONS, async (t) => {
+  const { page, errors, box } = await openTicket(t, { tunnel: true });
+  await box.locator('.branches').waitFor();
+  assert.deepEqual(await vscodeLinks(page), [], 'the changes of the ticket');
+  await box.locator('summary', { hasText: 'Transcripts' }).click();
+  await box.locator('.streams a').waitFor();
+  assert.deepEqual(await vscodeLinks(page), [], 'the transcripts of the ticket');
+  await inTurn([...HASHES, 'home', 'codebase', 'design', 'remote'], async (hash) => {
+    await page.evaluate((to) => {
+      location.hash = `#${to}`;
+    }, hash);
+    await settle(page);
+    assert.deepEqual(await vscodeLinks(page), [], hash);
+  });
+  assert.deepEqual(errors, []);
+});
+
+void test('through the tunnel a changed file and a transcript open in the viewer', OPTIONS, async (t) => {
+  const { page, errors, box, root } = await openTicket(t, { tunnel: true });
+  const fileLine = box.locator('.ex-files summary').first();
+  const openButton = fileLine.getByRole('button', { name: 'Open' });
+  const [at, line] = [await openButton.boundingBox(), await fileLine.boundingBox()];
+  assert.ok(at.x + at.width <= line.x + line.width + 1 && at.x > line.x + line.width / 2, 'Open ends the row');
+  assert.ok(at.y >= line.y - 1 && at.y + at.height <= line.y + line.height + 1, 'Open is on the line of the file');
+  assert.equal(await openButton.evaluate((el) => el.scrollWidth > el.clientWidth), false, 'the word Open shows whole');
+  await openButton.click();
+  const viewer = page.locator('dialog.fv');
+  await viewer.locator('[data-tab="changes"][aria-pressed="true"]').waitFor();
+  assert.equal(await box.locator('.ex-files details[open]').count(), 0, 'Open does not unfold the row');
+  await viewer.getByRole('button', { name: 'File', exact: true }).click();
+  await viewer.locator('.fv-stage').getByText("'the ticket'").waitFor();
+  assert.equal(await viewer.getByText("'the checkout'").filter({ visible: true }).count(), 0);
+  assert.equal(await viewer.getByText('Editor').count(), 0);
+  await sizeFits(page, [PHONE.width, PHONE.height], 'dark');
+  await viewer.getByRole('button', { name: 'Close' }).click();
+
+  rmSync(path.join(root, '.claude/worktrees/t316-merge'), { recursive: true });
+  await openButton.click();
+  await viewer.getByRole('button', { name: 'File', exact: true }).click();
+  await viewer.locator('.fv-stage').getByText('The worktree t316-merge is gone').waitFor();
+  assert.equal(await viewer.locator('.fv-stage').getByText("'the checkout'").count(), 0);
+  await viewer.getByRole('button', { name: 'Close' }).click();
+
+  await box.locator('summary', { hasText: 'Transcripts' }).click();
+  await box.locator('.streams a').click();
+  await viewer.locator('.fv-stage .fv-code').waitFor();
+  assert.equal(await viewer.getAttribute('aria-label'), '.claude/swarm/p200/201-coder.jsonl');
+  assert.deepEqual(errors, []);
+});
+
+void test('at the desk a changed file has no Open, and the links go to VS Code', OPTIONS, async (t) => {
+  const { page, errors, box } = await openTicket(t, { viewport: { width: 1440, height: 900 } });
+  assert.equal(await box.locator('.ex-files').getByRole('button', { name: 'Open' }).count(), 0);
+  assert.ok((await vscodeLinks(page)).some((link) => link.includes('t316-merge') && link.includes('Open in VS Code')));
+  assert.deepEqual(errors, []);
+});
