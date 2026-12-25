@@ -144,6 +144,7 @@
 
 .pg-screen > header {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
   min-height: 2.25rem;
@@ -172,7 +173,7 @@
 
 .pg-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
   gap: var(--space-4);
 }
 
@@ -2546,5 +2547,12 @@ button.pu-pick[aria-expanded='true'] {
   .pf-seat {
     flex: none;
     height: max(26rem, 70dvh);
+  }
+}
+
+@container seat (width <= 72rem) {
+  .pc {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: var(--space-3);
   }
 }

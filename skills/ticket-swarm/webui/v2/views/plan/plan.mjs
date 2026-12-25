@@ -29,6 +29,7 @@ const state = {
   loading: false,
   poll: 0,
   sending: false,
+  drawing: new Set(),
   starting: null,
   idea: '',
   reply: '',
@@ -202,10 +203,10 @@ async function question(text, rev) {
 
 async function designer(text, screen, from = null, branch = false) {
   const { key } = state;
-  if (state.sending) {
-    return;
+  if (state.sending || state.drawing.has(screen)) {
+    return false;
   }
-  state.sending = true;
+  state.drawing.add(screen);
   state.designerText = '';
   state.screen = screen;
   state.shown = { ...state.shown, [screen]: undefined };
@@ -215,7 +216,7 @@ async function designer(text, screen, from = null, branch = false) {
   const take = from && !branch ? takeOf(screen, from) : null;
   const where = from ? Object.assign({ from }, take ? { take } : {}) : {};
   const ok = await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where });
-  state.sending = false;
+  state.drawing.delete(screen);
   state.at = 0;
   redraw();
   return ok;
