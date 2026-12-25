@@ -5,6 +5,7 @@ import { listFiles, processAlive, readJson } from '../files.mjs';
 import { opt } from '../commands/options.mjs';
 import { loadPipeline } from '../pipeline/pipeline.mjs';
 import { git as gitSync } from '../run-files/proc.mjs';
+import { contractLines, readContract } from './demo-contract.mjs';
 import { nextAttempt, proofDir, proofPrText, validateProof, writeProof } from './proof.mjs';
 
 export const DEMO_ROLE = 'swarm-demonstrator';
@@ -74,7 +75,19 @@ function childLines(child) {
   return [head, ...(items.length > 0 ? items.map((i) => `- ${i}`) : ['- (no acceptance items)'])];
 }
 
-export function demoPrompt({ parent, milestone, spec, children, base, head, dir, proof, attempt, unread = {} }) {
+export function demoPrompt({
+  parent,
+  milestone,
+  spec,
+  children,
+  base,
+  head,
+  dir,
+  proof,
+  attempt,
+  unread = {},
+  contract = null,
+}) {
   const lines = [
     `Demo of parent #${parent}, milestone ${milestone}${attempt ? `, attempt ${attempt}` : ''}.`,
     '',
@@ -106,6 +119,7 @@ export function demoPrompt({ parent, milestone, spec, children, base, head, dir,
   for (const c of list) {
     lines.push(...childLines(c), '');
   }
+  lines.push(...contractLines(contract));
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
@@ -240,7 +254,9 @@ async function demoBody({ cfg, parent, milestone, base, head, dir }, deps) {
   try {
     await prepareClones({ cfg, dir, base, head }, deps);
     const { spec, children, unread } = await readIssues(cfg, parent, deps);
+    const contract = readContract(path.join(dir, 'head'), parent);
     const prompt = demoPrompt({
+      contract,
       parent,
       milestone,
       spec,

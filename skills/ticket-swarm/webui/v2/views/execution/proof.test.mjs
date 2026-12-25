@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../agents/agent-test-dom.mjs';
 
-const { demoBadge, demoHref, proofDiff, proofModel, proofOf, shotsOf, videosOf } = await import('./proof.mjs');
+const { agreedName, contractOf, demoBadge, demoHref, proofDiff, proofModel, proofOf, shotsOf, videosOf } =
+  await import('./proof.mjs');
 
 const side = (files, status = 'shown') => ({ status, files, text: '' });
 
@@ -196,4 +197,26 @@ void test('the badge says the verdict, and there is none before a demo', () => {
   assert.equal(demoBadge('GAPS').textContent, 'Gaps');
   assert.equal(demoBadge('running').textContent, 'Demonstrating…');
   assert.equal(demoBadge(null), null);
+});
+
+void test('a proof without contract has no agreed things and rows with an empty list', () => {
+  assert.equal(contractOf(proof()), null);
+  assert.deepEqual(
+    proofModel(proof()).map((row) => row.agreed),
+    [[], []],
+  );
+});
+
+void test('a contract gives the count shown and the agreed items of each scenario', () => {
+  const contract = [
+    { key: 'place:inbox', status: 'shown', scenario: 's1' },
+    { key: 'way:inbox>card', status: 'differs', note: 'Slow', scenario: 's1' },
+    { key: 'screen:board', status: 'not-shown', scenario: 's2' },
+  ];
+  const given = { ...proof(), contract };
+  assert.deepEqual({ ...contractOf(given), items: undefined }, { total: 3, shown: 1, items: undefined });
+  const [first, second] = proofModel(given).map((row) => row.agreed.map((a) => a.name));
+  assert.deepEqual(first, ['Place inbox', 'Way inbox to card']);
+  assert.deepEqual(second, ['Screen board']);
+  assert.equal(agreedName('thing'), 'thing');
 });
