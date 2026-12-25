@@ -336,7 +336,7 @@ void test('POST /plan/publish of a plan with no screen commits a lean contract a
   ]);
   const contract = git(root, 'show', `parent/${parent}:${dir}/contract.md`);
   assert.match(contract, /Weight: lean, no screen\./u);
-  assert.match(contract, /Signed: Story yes, Code yes\./u);
+  assert.match(contract, /Signed: UX yes, Architecture yes\./u);
   assert.match(contract, /src\/layout\.mjs/u);
   const line = `Contract: ${dir}/contract.md`;
   for (const issue of tracker.issues.values()) {

@@ -295,7 +295,7 @@ test('historyStage: each part of a row says whether it was signed at that revisi
     chips.filter((el) => all(stage).find((tr) => tr.attrs.get('data-rev') === rev && all(tr).includes(el)));
   const r3 = of('3')[0];
   assert.equal(r3.attrs.get('data-signed'), 'signed');
-  assert.equal(r3.attrs.get('title'), 'Story was signed at r3');
+  assert.equal(r3.attrs.get('title'), 'UX was signed at r3');
   assert.ok(all(r3).some((el) => el.attrs.get('data-mark') === 'done'));
   const r5 = of('5')[0];
   assert.equal(r5.attrs.get('data-signed'), 'changed');
@@ -304,8 +304,8 @@ test('historyStage: each part of a row says whether it was signed at that revisi
   assert.deepEqual(
     r2.map((el) => [el.textContent, el.attrs.has('data-signed')]),
     [
-      ['Story', false],
-      ['Code', false],
+      ['UX', false],
+      ['Architecture', false],
       ['UI', false],
     ],
   );

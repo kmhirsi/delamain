@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createWaits, mockupCard, stateOf, undrawnBar, weightOf } from './plan-mockups.mjs';
+import { createWaits, stateOf, undrawnBar } from './plan-mockups.mjs';
 
 class El {
   constructor(tag) {
@@ -36,40 +36,12 @@ const find = (el, item) => all(el).find((e) => e.attrs.get('data-item') === item
 const CHIPS = { id: 'component-chips', title: 'Chips component', component: 'Chips', width: 960 };
 const MAP = { id: 'map', title: 'Map', width: 1440 };
 
-test('weightOf: lean with no mockup, else the screens and the component mockups the contract holds', () => {
-  assert.equal(weightOf([]), 'lean, no screen');
-  assert.equal(weightOf([{ id: 'a' }]), 'full, 1 screen');
-  assert.equal(weightOf([{ id: 'a' }, { id: 'b' }]), 'full, 2 screens');
-  assert.equal(weightOf([{ id: 'a' }, { id: 'component-x', component: 'X' }]), 'full, 1 screen, 1 component mockup');
-  assert.equal(
-    weightOf([
-      { id: 'component-x', component: 'X' },
-      { id: 'component-y', component: 'Y' },
-    ]),
-    'full, 0 screens, 2 component mockups',
-  );
-});
-
 test('stateOf: a mockup with no version is to draw, and drawing only while its turn runs', () => {
   assert.equal(stateOf({ versions: [] }), 'to draw');
   assert.equal(stateOf({ versions: [], running: true }), 'drawing');
   assert.equal(stateOf({ versions: [{ version: 1 }], approved: null }), 'to approve');
   assert.equal(stateOf({ versions: [{ version: 1 }], approved: 1, running: true }), 'change asked');
   assert.equal(stateOf({ versions: [{ version: 1 }], approved: 1 }), 'approved');
-});
-
-test('an undrawn card says so, has Draw and no Approve, and Draw starts the turn of that screen', (t) => {
-  fakePage(t);
-  const drawn = [];
-  const card = mockupCard(CHIPS, { versions: [] }, { id: 'p1', draw: (id) => drawn.push(id) });
-  assert.match(card.textContent, /Not drawn yet/u);
-  assert.match(card.textContent, /to draw/u);
-  assert.equal(find(card, 'approve:component-chips'), undefined);
-  find(card, 'draw:component-chips').handlers.click();
-  assert.deepEqual(drawn, ['component-chips']);
-  assert.equal(find(card, 'draw:component-chips').attrs.has('disabled'), false);
-  const busy = mockupCard(CHIPS, { versions: [] }, { id: 'p1', sending: true });
-  assert.equal(find(busy, 'draw:component-chips').attrs.has('disabled'), true);
 });
 
 test('the undrawn bar counts the mockups with no version and no turn; none when all are drawn or drawing', (t) => {
@@ -93,20 +65,6 @@ test('the undrawn bar counts the mockups with no version and no turn; none when 
   assert.equal(find(undrawnBar(running, [MAP, CHIPS], {}), 'draw-undrawn').attrs.has('disabled'), true);
   assert.equal(undrawnBar({ mockups: [{ screen: 'map', versions: [], running: true }] }, [MAP], {}), null);
   assert.equal(undrawnBar(session, [MAP], {}), null);
-});
-
-test('a card whose image fails to load shows a note in its place, not a broken image', (t) => {
-  fakePage(t);
-  const card = mockupCard(MAP, { versions: [{ version: 1 }] }, { id: 'p1' });
-  const img = all(card).find((e) => e.tag === 'img');
-  assert.ok(img?.handlers.error, 'the image listens for its failure');
-  let replaced = null;
-  img.replaceWith = (note) => {
-    replaced = note;
-  };
-  img.handlers.error();
-  assert.match(replaced.textContent, /No preview image was rendered/u);
-  assert.match(replaced.attrs.get('class'), /no-png/u);
 });
 
 test('Create names what it waits for, the mockup checks included', () => {

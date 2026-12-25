@@ -8,6 +8,8 @@ import { pipelineUnits } from './plan-ticket.mjs';
 import { planDock, planFrame } from './plan-frame.mjs';
 import { gateOf, partName } from './plan-rail.mjs';
 import { mockupsLeft } from './plan-lenses.mjs';
+import { syncSeat } from './plan-seat.mjs';
+import { parseHash } from '../../shell/router.mjs';
 import { planHead } from './plan-shell.mjs';
 import { asking, changeTarget, outline, thinking, ticketName } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
@@ -757,12 +759,14 @@ function frameActions(data) {
     Object.assign(state, patch);
     if (Object.hasOwn(patch, 'part')) {
       keepPart();
+      tabTo(state.part);
     }
     redraw();
   };
   return {
     ...base,
     shell: true,
+    model: () => state.model,
     ui: { ...ui, other: () => askFocus() },
     part: state.part ?? (data.published ? 'tickets' : null),
     sub: state.sub,
@@ -907,6 +911,27 @@ const signedAll = (data) => {
   return gate.signed === gate.of && mockupsLeft(data).length === 0;
 };
 
+const TABS = new Set(['interview', 'code', 'story', 'ui', 'spec', 'tickets']);
+
+function tabFrom() {
+  const { query } = parseHash(globalThis.location?.hash ?? '');
+  if (TABS.has(query.tab) && !query.auto && query.tab !== state.part) {
+    Object.assign(state, { part: query.tab, sub: null, history: false, step: PART_STEP[query.tab] ?? 'review' });
+    keepPart();
+  }
+}
+
+function tabTo(part) {
+  if (!state.key || !TABS.has(part)) {
+    return;
+  }
+  const [path, search = ''] = location.hash.split('?', 2);
+  const now = new URLSearchParams(search);
+  if (now.get('tab') !== part || now.has('auto') !== !state.part) {
+    history.replaceState(null, '', `${path}?tab=${part}${state.part ? '' : '&auto=on'}`);
+  }
+}
+
 function parts() {
   const { data, key } = state;
   const fx = key && data?.decisions ? frameActions(data) : null;
@@ -964,6 +989,7 @@ export function render(el, model, nav) {
     state.loading = false;
     state.part = keptPart(key);
   }
+  tabFrom();
   const session = state.data && !state.data.error ? state.data : null;
   petSees('plan', key ? planSessionContext({ session, part: state.part }) : planIndexContext(session?.sessions));
   if (Date.now() - state.at >= FRESH_MS) {
@@ -1002,10 +1028,12 @@ export function render(el, model, nav) {
     pipelineUnits(redraw),
   ]);
   if (el.querySelector(':scope > .plan')?.dataset.seen === seen) {
+    syncSeat();
     return;
   }
   const was = chatAt(el.querySelector('.plan-chat'));
   el.replaceChildren(h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen }, ...parts()));
+  tabTo(el.querySelector('.pf')?.dataset.part);
   chatBack(el.querySelector('.plan-chat'), was);
   const log = el.querySelector('.focus-log');
   if (log) {

@@ -2,10 +2,13 @@ import { h, icon } from '../../shell/dom.mjs';
 import { stateMark, stepMark } from '../../shell/marks.mjs';
 import { strand } from '../../shell/strand.mjs';
 import { stepperOf } from '../feature/catch-up.mjs';
+import { contractItems, withVerdict } from '../contract/contract-items.mjs';
+import { contractFor } from './contract.mjs';
 import { hashOf } from './facts.mjs';
 import { feedEl } from './feed.mjs';
 import { boxHead, lineEl, outLink, press, whyEl } from './parts.mjs';
 import { landingTeam } from './teams.mjs';
+import { verdictMark, worstPart } from './verdict.mjs';
 
 const MINUTE = 60e3;
 const CHECKS = { pass: 'done', fail: 'failed', cancel: 'failed', skipping: 'skipped', pending: 'progress' };
@@ -181,6 +184,29 @@ function readyPart({ feature }) {
   };
 }
 
+function contractPart(context, { redraw }) {
+  const { contract } = contractFor(context, redraw);
+  const verdict = contract?.verdict;
+  const mark = verdictMark(verdict);
+  if (!mark) {
+    return null;
+  }
+  const items = withVerdict(contractItems(contract.impact, { screens: contract.screens }), verdict);
+  const look = h('a', { href: hashOf(context.feature, { lens: worstPart(items) }) }, 'Look');
+  return {
+    id: 'contract',
+    seen: [verdict.state, verdict.words],
+    draw: () => [
+      h(
+        'section',
+        { class: 'ex-live' },
+        h('h3', {}, 'Contract', h('small', {}, look)),
+        h('ul', { class: 'ex-list' }, lineEl(mark, verdict.words)),
+      ),
+    ],
+  };
+}
+
 const PLAN = [
   'Catch up with main',
   'Run every test',
@@ -219,6 +245,7 @@ export function landingParts(context, tools) {
     ...(phase === 'ready' ? [readyPart(context)] : []),
     ...(early ? [] : [{ id: 'ci', seen: [landing.checks, landing.waiting], draw: () => [ciEl(landing)] }]),
     ...(early || phase === 'merged' ? [] : [demoPart(context)]),
+    ...(early ? [] : [contractPart(context, tools)]),
     url
       ? {
           id: 'foot',
