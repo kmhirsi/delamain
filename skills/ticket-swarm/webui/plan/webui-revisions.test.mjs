@@ -188,6 +188,18 @@ test('staleOf names the parts that changed since the spec and tickets were draft
   assert.match(stale.lines[0], /^Architecture: /u);
 });
 
+test('the first approval of a mockup leaves the tickets as they are, another version of it does not', () => {
+  const given = { ...plan(), addedScreens: [{ id: 'home', title: 'Home' }], approved: {} };
+  const drafted = revise(given, { by: 'planner', what: 'Drafted', parts: ['draft'], drafted: true });
+  const first = revise({ ...drafted, approved: { home: 1 } }, { by: 'you', what: 'Approved home v1', parts: ['ui'] });
+  const again = revise({ ...first, approved: {} }, { by: 'planner', what: 'Drafted', parts: ['draft'], drafted: true });
+
+  assert.equal(staleOf(first), null);
+  const settled = revise({ ...again, approved: { home: 1 } }, { by: 'planner', what: 'Drafted', drafted: true });
+  const other = revise({ ...settled, approved: { home: 2 } }, { by: 'you', what: 'Approved home v2', parts: ['ui'] });
+  assert.deepEqual(staleOf(other)?.lines, ['UI: approved mockup home v2']);
+});
+
 test('an answer is named by its question, on one line', () => {
   const decisions = [
     { id: 'off', question: 'What happens when you\nturn it off from the phone?' },
