@@ -2100,7 +2100,8 @@ details.menu[data-align='start'] > div {
 
 span.stepper,
 .orch-status,
-.pu-compare-bar label {
+.pu-compare-bar label,
+.pv-allow {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);

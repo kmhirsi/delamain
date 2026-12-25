@@ -80,3 +80,11 @@ void test('a shared repo with no mode yet leads to the choice, until Later', () 
   strip.querySelector('button').fire('click');
   assert.equal(setupNote(shared, 'map', kept), null);
 });
+
+void test('in private mode the banner offers only your private files', () => {
+  const strip = document.createElement('div');
+  const shared = { webui: { root: 'C:/p', private: { sharedRepo: 'acme/payments' } }, health: { left: 2, setup: 'x' } };
+  drawSetupNote(strip, shared, 'inbox', { storage: null });
+  assert.match(strip.textContent, /Nothing is added to acme\/payments\./u);
+  assert.doesNotMatch(strip.textContent, /install/u);
+});

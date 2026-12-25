@@ -694,7 +694,8 @@ function banners(warnings) {
   return h('ul', { class: 'health-warnings' }, ...items);
 }
 
-function hero(health, choose) {
+function hero(health, { choose, private: mine } = {}) {
+  const command = mine ? `${SETUP_COMMAND} --private` : SETUP_COMMAND;
   const { done, total } = tally(health.checks);
   const left = total - done;
   const blocking = health.checks.some((c) => c.blocking && c.status === 'fail');
@@ -734,7 +735,7 @@ function hero(health, choose) {
           'span',
           { class: 'acts' },
           agentButton('Set up this repo', 'setup', health.setup, { primary: true, big: true }),
-          button('Copy the command', 'copy-setup', { big: true, click: () => copy(SETUP_COMMAND) }),
+          button('Copy the command', 'copy-setup', { big: true, click: () => copy(command) }),
         )
       : null;
   const acts = choice ? h('span', { class: 'acts' }, choice) : all;
@@ -773,7 +774,7 @@ function pageOf(model, viewed, mine) {
   return [
     banners(warnings),
     ...mine,
-    hero(health, model?.webui?.choose),
+    hero(health, model?.webui),
     harnesses(health, model),
     columns(groups),
     viewFiles(health.checks),

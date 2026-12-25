@@ -1,4 +1,5 @@
 import { agentButton } from '../../shell/agent-button.mjs';
+import { banner } from '../../shell/banner.mjs';
 import { h } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
@@ -52,14 +53,6 @@ function button(words, path, body, nav) {
   return el;
 }
 
-const banner = (tone, title, detail, act = null) =>
-  h(
-    'div',
-    { class: 'banner', 'data-tone': tone, role: 'alert' },
-    h('div', {}, h('b', {}, title), h('p', {}, detail)),
-    act,
-  );
-
 const mapPrompt = ({ behind, added }) =>
   `Update my private map, docs/MAP.md: the code has moved ${behind} commits since it was written, and it does not mention ${added.join(', ')}. Read what is new before you describe it. docs/MAP.md is mine and git ignores it: never add it to git, change no tracked file and never push.`;
 
@@ -71,7 +64,7 @@ function banners(data, nav) {
     lag &&
       banner(
         'amber',
-        `Your map is ${lag.behind} commits behind the code.`,
+        `Your map is ${lag.behind} ${lag.behind === 1 ? 'commit' : 'commits'} behind the code.`,
         `It does not mention ${lag.added.join(', ')}.`,
         agentButton('Update my map', mapPrompt(lag), nav.draft),
       ),
@@ -113,27 +106,20 @@ function fileRow({ path, kind }) {
 
 const mark = (ok) => h('span', { class: 'chip', 'data-tone': ok ? 'green' : 'red' }, ok ? 'ok' : 'missing');
 
-const keptRow = ({ ok, title, detail }) =>
+const keptRow = (title, detail, end) =>
   h(
     'li',
     { class: 'pv-row' },
     h('div', { class: 'pv-grow' }, h('b', {}, title), detail ? h('p', {}, detail) : null),
-    mark(ok),
+    end,
   );
 
-function coAuthorRow(on, nav) {
-  return h(
-    'li',
-    { class: 'pv-row' },
-    h(
-      'div',
-      { class: 'pv-grow' },
-      h('b', {}, on ? 'Commits carry an AI co-author line' : 'Commits carry no AI co-author line'),
-      h('p', {}, 'Your colleagues see it on what you publish.'),
-    ),
+const coAuthorRow = (on, nav) =>
+  keptRow(
+    on ? 'Commits carry an AI co-author line' : 'Commits carry no AI co-author line',
+    'Your colleagues see it on what you publish.',
     button(on ? 'Turn off' : 'Turn on', '/private/co-author', { on: !on }, nav),
   );
-}
 
 function saved({ backup, ticketRepo }) {
   if (!backup) {
@@ -168,7 +154,7 @@ function nodesOf(nav) {
       { class: 'pv-two' },
       card('Your files', saved(data), data.files.map(fileRow)),
       card('Kept out of their repo', 'checked before every push', [
-        ...data.rows.map(keptRow),
+        ...data.rows.map(({ ok, title, detail }) => keptRow(title, detail, mark(ok))),
         coAuthorRow(data.coAuthor, nav),
       ]),
     ),

@@ -105,7 +105,8 @@
 
 .left-text,
 .plan .rec p,
-.choice-text {
+.choice-text,
+.pv-grow {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;

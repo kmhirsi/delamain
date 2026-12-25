@@ -1,3 +1,4 @@
+import { banner } from '../../shell/banner.mjs';
 import { h } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
@@ -79,13 +80,6 @@ async function approve(parent, nav) {
   one.busy = false;
   await load(parent, nav);
 }
-
-const banner = (tone, title, ...lines) =>
-  h(
-    'div',
-    { class: 'banner', 'data-tone': tone, role: 'alert' },
-    h('div', {}, h('b', {}, title), ...lines.map((line) => h('p', {}, line))),
-  );
 
 function button(label, { primary = false, disabled = false, click }) {
   const el = h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', disabled }, label);
@@ -220,7 +214,7 @@ function notes(one) {
       ? banner(
           'red',
           'Nothing can be published yet: something of yours would show.',
-          ...record.findings.map(({ where, what }) => `${where}: ${what}`),
+          record.findings.map(({ where, what }) => `${where}: ${what}`),
         )
       : null,
     record?.state === 'closed' ? banner('amber', 'The pull request was closed without a merge.') : null,

@@ -1,4 +1,5 @@
 import { agentButton, delamainMark } from '../../shell/agent-button.mjs';
+import { banner } from '../../shell/banner.mjs';
 import { h } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
@@ -52,9 +53,6 @@ async function create(nav) {
   state.busy = false;
   nav.redraw();
 }
-
-const banner = (tone, title, detail) =>
-  h('div', { class: 'banner', 'data-tone': tone, role: 'alert' }, h('div', {}, h('b', {}, title), h('p', {}, detail)));
 
 function button(words, { primary = false, disabled = false, click }) {
   const el = h('button', { type: 'button', class: primary ? 'btn primary' : 'btn', disabled }, words);

@@ -231,6 +231,11 @@
       "reason": "Same tag shape only (a bare div host that a canvas fills): the journey canvas and the insight charts share no markup or style"
     },
     {
+      "match": "skills/ticket-swarm/webui/v2/shell/banner.mjs#banner",
+      "kinds": ["duplicate"],
+      "reason": "Same tag shape only (a banner with a title and a line): the shared banner of the private mode views, on the shared .banner; the guide shows a static example and announces nothing"
+    },
+    {
       "match": "skills/ticket-swarm/webui/v2/views/plan/plan-frame.mjs#staleBanner",
       "kinds": ["duplicate"],
       "reason": "Same tag shape only (a banner with a title and a line): both already use the shared .banner; the out-of-date banner adds the update action and its own copy"

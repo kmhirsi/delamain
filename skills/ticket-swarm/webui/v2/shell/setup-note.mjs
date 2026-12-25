@@ -1,5 +1,6 @@
 import { agentButton } from './agent-button.mjs';
 import { h } from './dom.mjs';
+import { noteParts } from './note-parts.mjs';
 
 export const SETUP_LATER_KEY = 'webui.setup-later';
 export const SETUP_ASKS = 'The agent asks you before it writes a file or installs anything.';
@@ -38,8 +39,14 @@ export function setupNote(model, view, storage = pageStorage()) {
   if (typeof put === 'number' && left <= put) {
     return null;
   }
-  return { root, left, prompt: health.setup };
+  const shared = model?.webui?.private?.sharedRepo;
+  return { root, left, prompt: health.setup, ...(shared && { shared }) };
 }
+
+const offer = (shared) =>
+  shared
+    ? `Delamain can write your private files. Nothing is added to ${shared}.`
+    : `Delamain can write the missing files, install the tools and run the gates. ${SETUP_ASKS}`;
 
 function laterButton(root, left, storage, changed) {
   const later = h('button', { type: 'button', class: 'btn ghost' }, 'Later');
@@ -50,20 +57,13 @@ function laterButton(root, left, storage, changed) {
   return later;
 }
 
-const choiceNote = (root, storage, changed) => [
-  h(
-    'div',
-    { class: 'setup-note-text' },
-    h('b', {}, 'Choose how Delamain lives in this repo'),
-    h('p', {}, 'Others push to it. Set it up just for you, or for the team. Nothing is created until you choose.'),
-  ),
-  h(
-    'div',
-    { class: 'setup-note-acts' },
+const choiceNote = (root, storage, changed) =>
+  noteParts(
+    'Choose how Delamain lives in this repo',
+    'Others push to it. Set it up just for you, or for the team. Nothing is created until you choose.',
     h('a', { class: 'button primary', href: '#health/private' }, 'Choose'),
     laterButton(root, CHOOSE, storage, changed),
-  ),
-];
+  );
 
 export function drawSetupNote(strip, model, view, { draft, storage = pageStorage(), changed = () => {} } = {}) {
   const note = setupNote(model, view, storage);
@@ -79,15 +79,9 @@ export function drawSetupNote(strip, model, view, { draft, storage = pageStorage
   const things = note.left === 1 ? 'thing' : 'things';
   const later = laterButton(note.root, note.left, storage, changed);
   strip.replaceChildren(
-    h(
-      'div',
-      { class: 'setup-note-text' },
-      h('b', {}, `${note.left} ${things} left to set up`),
-      h('p', {}, `Delamain can write the missing files, install the tools and run the gates. ${SETUP_ASKS}`),
-    ),
-    h(
-      'div',
-      { class: 'setup-note-acts' },
+    ...noteParts(
+      `${note.left} ${things} left to set up`,
+      offer(note.shared),
       agentButton('Let Delamain set it up', note.prompt, draft, { primary: true }),
       later,
     ),
