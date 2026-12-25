@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunnel artwork</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --grey: light-dark(#636c76, #858d98);
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --case-line: light-dark(#afb8c1, #484f58);
+  --spark: light-dark(#0969da, #cfe4ff);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--canvas);
+  color: var(--text);
+  font: 0.8125rem/1.4 var(--ui);
+}
+
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+[data-sheet] {
+  display: grid;
+  gap: 24px;
+  width: max-content;
+  max-width: 100%;
+}
+
+.row { display: grid; gap: 24px 16px; }
+.row.wide { grid-template-columns: repeat(2, 448px); }
+.row.narrow { grid-template-columns: repeat(3, 293px); justify-content: space-between; }
+
+figure { min-width: 0; margin: 0; }
+
+.stage {
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+figure:is([data-state='on'], [data-state='connected']) .stage {
+  border-color: color-mix(in srgb, var(--blue) 40%, var(--line));
+  background:
+    radial-gradient(56% 74% at 50% 50%, color-mix(in srgb, var(--blue) 13%, transparent), transparent),
+    var(--panel);
+}
+
+.art { display: block; width: 100%; height: auto; }
+
+figcaption {
+  padding: 8px 4px 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+figcaption b { display: block; color: var(--text); font-weight: 600; }
+
+/* The drawing of the approved picture, in its own units */
+.a-case, .a-stand, .a-card, .a-live, .a-edge, .a-edge-live, .a-rim, .a-ring, .a-badge { vector-effect: non-scaling-stroke; }
+.a-case { fill: var(--chrome); stroke: var(--case-line); stroke-width: 1.25; }
+.a-stand { fill: var(--raised); stroke: var(--case-line); stroke-width: 1.25; }
+.a-screen { fill: var(--canvas); }
+.a-bar { fill: var(--chrome); }
+.a-card { fill: var(--panel); stroke: var(--line); stroke-width: 0.75; }
+.a-live { fill: color-mix(in srgb, var(--blue) 12%, var(--panel)); stroke: var(--blue); stroke-width: 1; }
+.a-ink { fill: var(--muted); }
+.a-dim { fill: var(--line); }
+.a-blue { fill: var(--blue); }
+.a-green { fill: var(--green); }
+.a-edge { fill: none; stroke: var(--line); stroke-width: 1; }
+.a-edge-live { fill: none; stroke: var(--blue); stroke-width: 1; }
+.cell-1 { fill: var(--brand-tier-1); }
+.cell-2 { fill: var(--brand-tier-2); }
+.cell-3 { fill: var(--brand-tier-3); }
+
+.a-rim { fill: none; stroke: var(--tube); stroke-width: 1.25; opacity: 0.75; }
+.a-ring { fill: none; stroke: var(--tube); stroke-width: 1; opacity: 0.42; }
+.a-collar { fill: var(--collar); }
+.a-badge { fill: var(--panel); stroke: var(--tube); stroke-width: 1.5; }
+.a-ts { fill: var(--badge-ink); }
+.a-ts .low { opacity: 0.25; }
+
+/* The tunnel: lit, or grey when Remote control is off */
+figure {
+  --tube: var(--blue);
+  --collar: var(--blue);
+  --badge-ink: var(--text);
+}
+
+figure[data-state='off'] {
+  --tube: var(--grey);
+  --collar: color-mix(in srgb, var(--grey) 60%, var(--panel));
+  --badge-ink: var(--grey);
+}
+
+/* A device with no light: the same drawing, all of it grey */
+.unlit {
+  --unlit: color-mix(in srgb, var(--grey) 55%, var(--panel));
+  --blue: var(--unlit);
+  --green: var(--unlit);
+  --muted: var(--unlit);
+  --brand-tier-1: var(--unlit);
+  --brand-tier-2: var(--unlit);
+  --brand-tier-3: var(--unlit);
+}
+
+.stop { stop-color: var(--blue); }
+.stop-grey { stop-color: var(--grey); }
+.stop-spark { stop-color: var(--spark); }
+
+.glow { opacity: 0.85; }
+.beam-soft { fill: var(--blue); opacity: 0.24; }
+.beam { fill: color-mix(in srgb, var(--spark) 55%, var(--blue)); }
+
+/* A streak rests at its own place, and runs only where motion is welcome. */
+.comet { transform: translateX(var(--at)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  figure:not([data-motion='still']) .glow {
+    animation: glow 5s ease-in-out -1.4s infinite;
+  }
+
+  figure:not([data-motion='still']) .comet {
+    animation: run var(--time) linear var(--late) infinite;
+  }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+@keyframes run {
+  from { transform: translateX(-180px); }
+  to { transform: translateX(var(--run)); }
+}
+
+@media (max-width: 943px) {
+  [data-sheet] { width: 100%; }
+  .row.wide { grid-template-columns: minmax(0, 448px); }
+  .row.narrow { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 293px)); justify-content: start; }
+}
+</style>
+</head>
+<body>
+
+<svg class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop" offset="0" stop-opacity="0.34"/>
+      <stop class="stop" offset="0.3" stop-opacity="0.08"/>
+      <stop class="stop" offset="0.7" stop-opacity="0.08"/>
+      <stop class="stop" offset="1" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="glass-grey" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop-grey" offset="0" stop-opacity="0.3"/>
+      <stop class="stop-grey" offset="0.3" stop-opacity="0.08"/>
+      <stop class="stop-grey" offset="0.7" stop-opacity="0.08"/>
+      <stop class="stop-grey" offset="1" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop" offset="0" stop-opacity="0"/>
+      <stop class="stop" offset="0.5" stop-opacity="0.34"/>
+      <stop class="stop" offset="1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="halo" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop" offset="0" stop-opacity="0"/>
+      <stop class="stop" offset="0.5" stop-opacity="0.2"/>
+      <stop class="stop" offset="1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tail">
+      <stop class="stop" offset="0" stop-opacity="0"/>
+      <stop class="stop" offset="0.72" stop-opacity="0.9"/>
+      <stop class="stop-spark" offset="1"/>
+    </linearGradient>
+
+    <symbol id="mark" viewBox="8 8 48 48">
+      <path class="cell-1" fill-rule="evenodd" d="M28.54 40.31 Q29.29 41.61 28.54 42.91 L26.24 46.89 Q25.49 48.19 23.99 48.19 L19.39 48.19 Q17.89 48.19 17.14 46.89 L14.84 42.91 Q14.09 41.61 14.84 40.31 L17.14 36.33 Q17.89 35.03 19.39 35.03 L23.99 35.03 Q25.49 35.03 26.24 36.33 Z M19.59 41.61 A2.1 2.1 0 1 0 23.79 41.61 A2.1 2.1 0 1 0 19.59 41.61 Z"/>
+      <path class="cell-2" fill-rule="evenodd" d="M30.28 22.56 Q31.18 24.12 30.28 25.68 L27.28 30.87 Q26.38 32.43 24.58 32.43 L18.58 32.43 Q16.78 32.43 15.88 30.87 L12.88 25.68 Q11.98 24.12 12.88 22.56 L15.88 17.37 Q16.78 15.81 18.58 15.81 L24.58 15.81 Q26.38 15.81 27.28 17.37 Z M25.03 23.51 Q25.38 24.12 25.03 24.73 L23.83 26.80 Q23.48 27.41 22.78 27.41 L20.38 27.41 Q19.68 27.41 19.33 26.80 L18.13 24.73 Q17.78 24.12 18.13 23.51 L19.33 21.44 Q19.68 20.83 20.38 20.83 L22.78 20.83 Q23.48 20.83 23.83 21.44 Z"/>
+      <path class="cell-3" fill-rule="evenodd" d="M50.93 32.86 Q52.03 34.77 50.93 36.68 L47.13 43.26 Q46.03 45.16 43.83 45.16 L36.23 45.16 Q34.03 45.16 32.93 43.26 L29.13 36.68 Q28.03 34.77 29.13 32.86 L32.93 26.28 Q34.03 24.38 36.23 24.38 L43.83 24.38 Q46.03 24.38 47.13 26.28 Z M44.93 33.90 Q45.43 34.77 44.93 35.64 L43.23 38.58 Q42.73 39.45 41.73 39.45 L38.33 39.45 Q37.33 39.45 36.83 38.58 L35.13 35.64 Q34.63 34.77 35.13 33.90 L36.83 30.96 Q37.33 30.09 38.33 30.09 L41.73 30.09 Q42.73 30.09 43.23 30.96 Z"/>
+      <circle class="cell-3" cx="40.03" cy="34.77" r="2.3"/>
+    </symbol>
+
+    <g id="pc">
+      <path class="a-stand" d="M136 226h40l6 30h-52z"/>
+      <rect class="a-stand" x="104" y="254" width="104" height="8" rx="4"/>
+      <rect class="a-case" x="4" y="40" width="304" height="188" rx="12"/>
+      <rect class="a-screen" x="12" y="48" width="288" height="172" rx="5"/>
+      <path class="a-bar" d="M17 48h278a5 5 0 0 1 5 5v13H12V53a5 5 0 0 1 5-5zM12 66h16v154H17a5 5 0 0 1-5-5z"/>
+      <use href="#mark" x="16" y="51" width="12" height="12"/>
+      <rect class="a-ink" x="33" y="55" width="40" height="4" rx="2"/>
+      <rect class="a-dim" x="112" y="53" width="90" height="8" rx="2"/>
+      <rect class="a-dim" x="17" y="74" width="6" height="6" rx="1.5"/>
+      <rect class="a-dim" x="17" y="88" width="6" height="6" rx="1.5"/>
+      <rect class="a-blue" x="17" y="102" width="6" height="6" rx="1.5"/>
+      <rect class="a-dim" x="17" y="116" width="6" height="6" rx="1.5"/>
+      <path class="a-edge" d="M112 104c18 0 10 36 28 36M112 176c18 0 10-36 28-36"/>
+      <path class="a-edge-live" d="M232 140h22"/>
+      <rect class="a-card" x="42" y="88" width="70" height="32" rx="5"/>
+      <rect class="a-green" x="42" y="92" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="52" y="97" width="42" height="4" rx="2"/>
+      <rect class="a-dim" x="52" y="107" width="28" height="4" rx="2"/>
+      <rect class="a-card" x="42" y="160" width="70" height="32" rx="5"/>
+      <rect class="a-green" x="42" y="164" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="52" y="169" width="36" height="4" rx="2"/>
+      <rect class="a-dim" x="52" y="179" width="46" height="4" rx="2"/>
+      <rect class="a-live" x="140" y="112" width="92" height="56" rx="6"/>
+      <rect class="a-blue" x="140" y="117" width="3" height="46" rx="1.5"/>
+      <rect class="a-ink" x="151" y="122" width="58" height="5" rx="2.5"/>
+      <path class="a-edge-live" d="M155 141h54"/>
+      <circle class="a-blue" cx="155" cy="141" r="4"/><circle class="a-blue" cx="182" cy="141" r="5.5"/><circle class="a-dim" cx="209" cy="141" r="4"/>
+      <rect class="a-dim" x="151" y="154" width="44" height="4" rx="2"/>
+      <rect class="a-ink" x="254" y="133" width="34" height="14" rx="7"/>
+    </g>
+
+    <g id="phone">
+      <rect class="a-case" x="12" y="4" width="112" height="228" rx="18"/>
+      <rect class="a-screen" x="18" y="10" width="100" height="216" rx="13"/>
+      <rect class="a-bar" x="54" y="15" width="28" height="7" rx="3.5"/>
+      <use href="#mark" x="25" y="28" width="13" height="13"/>
+      <rect class="a-ink" x="43" y="32" width="34" height="4" rx="2"/>
+      <rect class="a-live" x="25" y="50" width="86" height="58" rx="6"/>
+      <rect class="a-blue" x="25" y="55" width="3" height="48" rx="1.5"/>
+      <rect class="a-ink" x="36" y="60" width="56" height="5" rx="2.5"/>
+      <path class="a-edge-live" d="M40 80h54"/>
+      <circle class="a-blue" cx="40" cy="80" r="4"/><circle class="a-blue" cx="67" cy="80" r="5.5"/><circle class="a-dim" cx="94" cy="80" r="4"/>
+      <rect class="a-dim" x="36" y="94" width="42" height="4" rx="2"/>
+      <rect class="a-card" x="25" y="116" width="86" height="32" rx="5"/>
+      <rect class="a-green" x="25" y="120" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="36" y="125" width="46" height="4" rx="2"/>
+      <rect class="a-dim" x="36" y="135" width="30" height="4" rx="2"/>
+      <rect class="a-card" x="25" y="156" width="86" height="32" rx="5"/>
+      <rect class="a-green" x="25" y="160" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="36" y="165" width="38" height="4" rx="2"/>
+      <rect class="a-dim" x="36" y="175" width="50" height="4" rx="2"/>
+      <path class="a-edge" d="M18 199h100"/>
+      <rect class="a-dim" x="31" y="208" width="8" height="8" rx="2"/>
+      <rect class="a-blue" x="53" y="208" width="8" height="8" rx="2"/>
+      <rect class="a-dim" x="75" y="208" width="8" height="8" rx="2"/>
+      <rect class="a-dim" x="97" y="208" width="8" height="8" rx="2"/>
+    </g>
+
+    <g id="badge">
+      <circle class="a-badge" r="35"/>
+      <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
+      <g class="a-ts" transform="translate(-17 -17) scale(1.5)">
+        <circle class="low" cx="3.3" cy="3.3" r="2.7"/><circle class="low" cx="11.33" cy="3.3" r="2.7"/><circle class="low" cx="19.4" cy="3.3" r="2.7"/>
+        <circle cx="3.3" cy="11.33" r="2.7"/><circle cx="11.33" cy="11.33" r="2.7"/><circle cx="19.4" cy="11.33" r="2.7"/>
+        <circle class="low" cx="3.3" cy="19.4" r="2.7"/><circle cx="11.33" cy="19.4" r="2.7"/><circle class="low" cx="19.4" cy="19.4" r="2.7"/>
+      </g>
+    </g>
+
+    <g id="light">
+      <rect y="-9" width="172" height="18" rx="9" fill="url(#tail)" opacity="0.22"/>
+      <rect y="-2.5" width="168" height="5" rx="2.5" fill="url(#tail)"/>
+    </g>
+
+    <!-- One solid tube: 536 units long when wide, 293 at the size of a phone -->
+    <g id="wide-glow">
+      <rect y="4" width="536" height="192" fill="url(#halo)"/>
+      <rect y="60" width="536" height="80" fill="url(#core)"/>
+    </g>
+    <path id="wide-rings" class="a-ring" d="M22 54A14 46 0 0 1 22 146M82 54A14 46 0 0 1 82 146M142 54A14 46 0 0 1 142 146M202 54A14 46 0 0 1 202 146M262 54A14 46 0 0 1 262 146M322 54A14 46 0 0 1 322 146M382 54A14 46 0 0 1 382 146M442 54A14 46 0 0 1 442 146M502 54A14 46 0 0 1 502 146"/>
+    <g id="wide-front">
+      <path class="a-rim" d="M0 54h536M0 146h536"/>
+      <use href="#badge" x="268" y="100"/>
+      <rect class="a-collar" x="-8" y="50" width="14" height="100" rx="4"/>
+      <rect class="a-collar" x="529" y="50" width="16" height="100" rx="4"/>
+    </g>
+
+    <g id="narrow-glow">
+      <rect y="4" width="293" height="192" fill="url(#halo)"/>
+      <rect y="60" width="293" height="80" fill="url(#core)"/>
+    </g>
+    <path id="narrow-rings" class="a-ring" d="M20 54A14 46 0 0 1 20 146M80 54A14 46 0 0 1 80 146M140 54A14 46 0 0 1 140 146M200 54A14 46 0 0 1 200 146M260 54A14 46 0 0 1 260 146"/>
+    <g id="narrow-front">
+      <path class="a-rim" d="M0 54h293M0 146h293"/>
+      <use href="#badge" x="146.5" y="100"/>
+      <rect class="a-collar" x="-8" y="50" width="14" height="100" rx="4"/>
+      <rect class="a-collar" x="286" y="50" width="16" height="100" rx="4"/>
+    </g>
+  </defs>
+</svg>
+
+<main data-sheet>
+  <div class="row wide">
+
+    <figure data-state="off">
+      <div class="stage">
+        <svg class="art" viewBox="0 0 1024 344" role="img" aria-label="A PC, a tunnel and a phone, all grey: Remote control is off">
+          <g transform="translate(340 66)">
+            <rect y="54" width="536" height="92" fill="url(#glass-grey)"/>
+            <use href="#wide-rings"/>
+            <use href="#wide-front"/>
+          </g>
+          <use class="unlit" href="#pc" x="28" y="32"/>
+          <use class="unlit" href="#phone" x="868" y="48"/>
+        </svg>
+      </div>
+      <figcaption><b>Off, wide</b>Everything is grey, both screens are unlit and nothing moves.</figcaption>
+    </figure>
+
+    <figure data-state="on">
+      <div class="stage">
+        <svg class="art" viewBox="0 0 1024 344" role="img" aria-label="The PC and the tunnel are lit, the phone is grey: Remote control is on and no phone is connected">
+          <g transform="translate(340 66)">
+            <rect y="54" width="536" height="92" fill="url(#glass)"/>
+            <use class="glow" href="#wide-glow"/>
+            <use href="#wide-rings"/>
+            <use href="#wide-front"/>
+          </g>
+          <use href="#pc" x="28" y="32"/>
+          <use class="unlit" href="#phone" x="868" y="48"/>
+        </svg>
+      </div>
+      <figcaption><b>On, no phone, wide</b>The PC and the tunnel are lit with a slow glow. The phone stays grey.</figcaption>
+    </figure>
+
+    <figure data-state="connected">
+      <div class="stage">
+        <svg class="art" viewBox="0 0 1024 344" role="img" aria-label="Streaks of light run through the tunnel between the PC and the phone: a phone is connected">
+          <g transform="translate(340 66)">
+            <rect y="54" width="536" height="92" fill="url(#glass)"/>
+            <use class="glow" href="#wide-glow"/>
+            <use href="#wide-rings"/>
+            <svg width="536" height="200" style="--run: 690px; --time: 4.9s">
+              <g transform="translate(0 83)">
+                <g class="comet" style="--at: 40px; --late: -0.94s"><use href="#light"/></g>
+                <g class="comet" style="--at: 330px; --late: -2.57s"><use href="#light"/></g>
+                <g class="comet" style="--at: 620px; --late: -4.21s"><use href="#light"/></g>
+              </g>
+              <g transform="translate(536 117) scale(-1 1)">
+                <g class="comet" style="--at: -40px; --late: -0.49s"><use href="#light"/></g>
+                <g class="comet" style="--at: 250px; --late: -2.12s"><use href="#light"/></g>
+                <g class="comet" style="--at: 540px; --late: -3.76s"><use href="#light"/></g>
+              </g>
+            </svg>
+            <use href="#wide-front"/>
+          </g>
+          <use href="#pc" x="28" y="32"/>
+          <use href="#phone" x="868" y="48"/>
+        </svg>
+      </div>
+      <figcaption><b>Phone connected, wide</b>The phone lights up and streaks of light run through the tunnel, both ways.</figcaption>
+    </figure>
+
+    <figure data-state="connected" data-motion="still">
+      <div class="stage">
+        <svg class="art" viewBox="0 0 1024 344" role="img" aria-label="Two still beams of light join the PC and the phone: a phone is connected">
+          <g transform="translate(340 66)">
+            <rect y="54" width="536" height="92" fill="url(#glass)"/>
+            <use class="glow" href="#wide-glow"/>
+            <use href="#wide-rings"/>
+            <path class="beam-soft" d="M0 74h536v18H0zM0 108h536v18H0z"/>
+            <path class="beam" d="M0 80.5h536v5H0zM0 114.5h536v5H0z"/>
+            <use href="#wide-front"/>
+          </g>
+          <use href="#pc" x="28" y="32"/>
+          <use href="#phone" x="868" y="48"/>
+        </svg>
+      </div>
+      <figcaption><b>Phone connected, reduced motion</b>The light fills the tunnel from end to end and stands still.</figcaption>
+    </figure>
+
+  </div>
+  <div class="row narrow">
+
+    <figure data-state="off">
+      <div class="stage">
+        <svg class="art" viewBox="0 0 781 330" role="img" aria-label="A PC, a tunnel and a phone, all grey: Remote control is off">
+          <g transform="translate(340 60)">
+            <rect y="54" width="293" height="92" fill="url(#glass-grey)"/>
+            <use href="#narrow-rings"/>
+            <use href="#narrow-front"/>
+          </g>
+          <use class="unlit" href="#pc" x="28" y="26"/>
+          <use class="unlit" href="#phone" x="625" y="42"/>
+        </svg>
+      </div>
+      <figcaption><b>Off, phone size</b>The same grey, with a shorter tunnel.</figcaption>
+    </figure>
+
+    <figure data-state="on">
+      <div class="stage">
+        <svg class="art" viewBox="0 0 781 330" role="img" aria-label="The PC and the tunnel are lit, the phone is grey: Remote control is on and no phone is connected">
+          <g transform="translate(340 60)">
+            <rect y="54" width="293" height="92" fill="url(#glass)"/>
+            <use class="glow" href="#narrow-glow"/>
+            <use href="#narrow-rings"/>
+            <use href="#narrow-front"/>
+          </g>
+          <use href="#pc" x="28" y="26"/>
+          <use class="unlit" href="#phone" x="625" y="42"/>
+        </svg>
+      </div>
+      <figcaption><b>On, no phone, phone size</b>The slow glow, with the phone still grey.</figcaption>
+    </figure>
+
+    <figure data-state="connected">
+      <div class="stage">
+        <svg class="art" viewBox="0 0 781 330" role="img" aria-label="Streaks of light run through the tunnel between the PC and the phone: a phone is connected">
+          <g transform="translate(340 60)">
+            <rect y="54" width="293" height="92" fill="url(#glass)"/>
+            <use class="glow" href="#narrow-glow"/>
+            <use href="#narrow-rings"/>
+            <svg width="293" height="200" style="--run: 400px; --time: 3.3s">
+              <g transform="translate(0 83)">
+                <g class="comet" style="--at: 40px; --late: -0.95s"><use href="#light"/></g>
+                <g class="comet" style="--at: 330px; --late: -2.6s"><use href="#light"/></g>
+              </g>
+              <g transform="translate(293 117) scale(-1 1)">
+                <g class="comet" style="--at: -70px; --late: -0.32s"><use href="#light"/></g>
+                <g class="comet" style="--at: 220px; --late: -1.97s"><use href="#light"/></g>
+              </g>
+            </svg>
+            <use href="#narrow-front"/>
+          </g>
+          <use href="#pc" x="28" y="26"/>
+          <use href="#phone" x="625" y="42"/>
+        </svg>
+      </div>
+      <figcaption><b>Phone connected, phone size</b>What you see on the phone itself while it is connected.</figcaption>
+    </figure>
+
+  </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup checklist component</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --red: light-dark(#cf222e, #f85149);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --primary: light-dark(#1f883d, #238636);
+  --on-primary: #fff;
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+  --radius-control: 0.375rem;
+  --radius-node: 0.5rem;
+  --radius-card: 0.75rem;
+  --space-half: 0.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --text-label: 0.6875rem;
+  --text-small: 0.75rem;
+  --text-body: 0.8125rem;
+  --bar: 0.1875rem;
+  --track-label: 0.06em;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--canvas);
+  color: var(--text);
+  font: var(--text-body)/1.4 var(--ui);
+}
+
+svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.defs { position: absolute; width: 0; height: 0; }
+
+/* The sheet */
+[data-sheet] { display: grid; gap: var(--space-6); width: max-content; }
+
+section {
+  display: grid;
+  grid-template-columns: 27.75rem 27.75rem;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+section > h3 {
+  grid-column: 1 / -1;
+  margin: 0 0 calc(-1 * var(--space-3));
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+
+figure { min-width: 0; margin: 0; }
+figure.slim { width: 18.75rem; }
+figcaption { padding-top: var(--space-2); color: var(--muted); font-size: var(--text-small); }
+figcaption b { display: block; color: var(--text); font-weight: 600; }
+
+/* The component */
+.setup {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.setup > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.setup > header h4 { margin: 0; font-size: inherit; font-weight: 600; }
+
+.setup > header span {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.setup > header .all { color: var(--green); font-weight: 600; }
+
+.setup > footer {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.setup > footer b { color: var(--text); font-weight: 600; }
+
+.steps { margin: 0; padding: var(--space-3) var(--space-4); list-style: none; }
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: center;
+}
+
+.step + .step { margin-top: var(--space-4); }
+
+.step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 1.375rem;
+  bottom: -0.75rem;
+  left: 0.4375rem;
+  width: 2px;
+  background: var(--line);
+}
+
+.step[data-s='done']:not(:last-child)::before { background: var(--green); }
+
+.mark { display: grid; place-items: center; align-self: start; width: 1rem; height: 1.125rem; }
+
+.step p { margin: 0; }
+.step .name { font-weight: 600; }
+
+.step .why {
+  margin-top: var(--space-half);
+  color: var(--muted);
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.step[data-s='done'] .mark { color: var(--green); }
+.step[data-s='wait'] .mark { color: var(--faint); }
+.step:is([data-s='wait'], [data-s='check']) .name { color: var(--muted); font-weight: 400; }
+.step[data-s='went'] .mark { color: var(--blue); }
+.step[data-s='fail'] :is(.mark, .why) { color: var(--red); }
+
+.step code {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-half) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: var(--text);
+  font: var(--text-label)/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button svg { width: 0.75rem; height: 0.75rem; }
+
+.button.primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.button.ghost { border-color: transparent; background: none; color: var(--muted); }
+.button.ghost:hover { color: var(--text); }
+.button.copied { color: var(--green); }
+
+.button:focus-visible,
+.button.focused { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--red) 55%, var(--line));
+  border-left: var(--bar) solid var(--red);
+  border-radius: var(--radius-node);
+}
+
+.banner b { color: var(--red); }
+.banner p { margin: var(--space-half) 0 0; color: var(--muted); font-size: var(--text-small); }
+.banner .button { flex: none; }
+.stale .step { opacity: 0.65; }
+
+.spinner {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: var(--bar) solid var(--line);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: spin 0.9s linear infinite; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@container (width <= 22rem) {
+  .step > .button { grid-column: 2; justify-self: start; margin-top: var(--space-2); }
+}
+
+@media (width < 944px) {
+  [data-sheet] { width: auto; }
+  section { grid-template-columns: minmax(0, 27.75rem); }
+  figure.slim { width: min(18.75rem, 100%); }
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <symbol id="done" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l2 2 3.5-4"/></symbol>
+  <symbol id="open" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><circle cx="8" cy="8" r="1.25" fill="currentColor"/></symbol>
+  <symbol id="todo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/></symbol>
+  <symbol id="went" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" stroke-dasharray="3 2.2"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="fail" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75M8 10.9v.2"/></symbol>
+  <symbol id="out" viewBox="0 0 16 16"><path d="M6 3H3v10h10v-3M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/></symbol>
+  <symbol id="copy" viewBox="0 0 16 16"><path d="M5.5 5.5h8v8h-8zM10.5 5.5v-3h-8v8h3"/></symbol>
+  <symbol id="tick" viewBox="0 0 16 16"><path d="M3 8.5l3.5 3.5L13 4.5"/></symbol>
+</svg>
+
+<div data-sheet>
+  <section>
+    <h3>The list</h3>
+
+    <figure>
+      <div class="setup">
+        <header><h4>Set up Remote control</h4><span>Checking…</span></header>
+        <ol class="steps">
+          <li class="step" data-s="check"><span class="mark" role="img" aria-label="Checking"><i class="spinner"></i></span><p class="name">Tailscale on this PC</p></li>
+          <li class="step" data-s="check"><span class="mark" role="img" aria-label="Checking"><i class="spinner"></i></span><p class="name">Signed in to Tailscale</p></li>
+          <li class="step" data-s="check"><span class="mark" role="img" aria-label="Checking"><i class="spinner"></i></span><p class="name">HTTPS for your devices</p></li>
+          <li class="step" data-s="check"><span class="mark" role="img" aria-label="Checking"><i class="spinner"></i></span><p class="name">Your phone</p></li>
+        </ol>
+        <footer>Delamain never installs Tailscale or signs in for you.</footer>
+      </div>
+      <figcaption><b>List, first check</b> The view just opened and no step has an answer yet.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup">
+        <header><h4>Set up Remote control</h4><span>0 of 4 done</span></header>
+        <ol class="steps">
+          <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Install Tailscale on this PC</p><p class="why">It is the private way in for your phone.</p></div><a class="button primary" href="#">Get Tailscale<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+          <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Sign in to Tailscale</p></li>
+          <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Allow HTTPS for your devices</p></li>
+          <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Add your phone</p></li>
+        </ol>
+        <footer>Delamain never installs Tailscale or signs in for you.</footer>
+      </div>
+      <figcaption><b>List, nothing installed</b> One step is open. The others wait for it and have no button yet.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup">
+        <header><h4>Set up Remote control</h4><span>2 of 4 done</span></header>
+        <ol class="steps">
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><p class="name">Tailscale is installed</p></li>
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><div><p class="name">Signed in</p><p class="why">sam@example.com. Only this login can enter.</p></div></li>
+          <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Allow HTTPS for your devices</p><p class="why">Turn on HTTPS Certificates on the DNS page of Tailscale.</p></div><a class="button primary" href="#">Open DNS page<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+          <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Add your phone</p><p class="why">Install Tailscale on it and use the same login.</p></div><a class="button" href="#">Get the phone app<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+        </ol>
+        <footer>Delamain never installs Tailscale or signs in for you.</footer>
+      </div>
+      <figcaption><b>List, two steps open</b> Both can be done now, in any order. Only the first has the green button.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup">
+        <header><h4>Set up Remote control</h4><span class="all">All done</span></header>
+        <ol class="steps">
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><p class="name">Tailscale is installed</p></li>
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><div><p class="name">Signed in</p><p class="why">sam@example.com. Only this login can enter.</p></div></li>
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><p class="name">HTTPS is allowed</p></li>
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><div><p class="name">Phone added</p><p class="why">sam-phone</p></div></li>
+        </ol>
+        <footer><b>Ready.</b> Turn on Remote control to get the QR code.</footer>
+      </div>
+      <figcaption><b>List, all done</b> The last look at the list before the QR code takes its place.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup stale">
+        <header><h4>Set up Remote control</h4><span>Last check 14:02</span></header>
+        <div class="banner" role="alert"><div><b>Tailscale does not answer</b><p>The steps below show the last check.</p></div><button class="button" type="button">Check again</button></div>
+        <ol class="steps">
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><p class="name">Tailscale is installed</p></li>
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><p class="name">Signed in</p></li>
+          <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Allow HTTPS for your devices</p></li>
+          <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Add your phone</p></li>
+        </ol>
+        <footer>Delamain never installs Tailscale or signs in for you.</footer>
+      </div>
+      <figcaption><b>List, no answer</b> The check failed, so the steps fade and only Check again is offered.</figcaption>
+    </figure>
+
+    <figure class="slim">
+      <div class="setup">
+        <header><h4>Set up Remote control</h4><span>1 of 4 done</span></header>
+        <ol class="steps">
+          <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><p class="name">Tailscale is installed</p></li>
+          <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Sign in to Tailscale</p><p class="why">Use the login you also have on your phone.</p></div><a class="button primary" href="#">How to sign in<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+          <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Allow HTTPS for your devices</p></li>
+          <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Add your phone</p></li>
+        </ol>
+        <footer>Delamain never installs Tailscale or signs in for you.</footer>
+      </div>
+      <figcaption><b>List, narrow</b> In a small window the button goes under the words.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h3>One step</h3>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Sign in to Tailscale</p><p class="why">Use the login you also have on your phone.</p></div><a class="button primary" href="#">How to sign in<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+      </ol></div>
+      <figcaption><b>Step, open and next</b> The first open step has the green button. The arrow means a web page.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Add your phone</p><p class="why">Install Tailscale on it and use the same login.</p></div><a class="button" href="#">Get the phone app<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+      </ol></div>
+      <figcaption><b>Step, also open</b> Any other step you can do now has a plain button.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Sign in to Tailscale</p><p class="why">Use the login you also have on your phone.</p></div><a class="button primary focused" href="#">How to sign in<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+      </ol></div>
+      <figcaption><b>Step, keyboard focus</b> The blue ring of the app, around the button only.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="went"><span class="mark" role="img" aria-label="In progress"><svg><use href="#went"/></svg></span><div><p class="name">Sign in to Tailscale</p><p class="why">Page opened. This step ticks itself when you are signed in.</p></div><a class="button ghost" href="#">Open again<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+      </ol></div>
+      <figcaption><b>Step, page opened</b> You pressed the button, and Delamain waits for the result.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="check"><span class="mark" role="img" aria-label="Checking"><i class="spinner"></i></span><p class="name">Signed in to Tailscale</p></li>
+      </ol></div>
+      <figcaption><b>Step, checking</b> Only before the first answer. Later checks run without a sign.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="wait"><span class="mark" role="img" aria-label="Not started"><svg><use href="#todo"/></svg></span><p class="name">Allow HTTPS for your devices</p></li>
+      </ol></div>
+      <figcaption><b>Step, waiting</b> It needs an earlier step first, so it is quiet and has no button.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="done"><span class="mark" role="img" aria-label="Done"><svg><use href="#done"/></svg></span><div><p class="name">Signed in</p><p class="why">sam@example.com. Only this login can enter.</p></div></li>
+      </ol></div>
+      <figcaption><b>Step, done</b> The name turns into the fact that was found, and the button is gone.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="fail"><span class="mark" role="img" aria-label="Failed"><svg><use href="#fail"/></svg></span><div><p class="name">Start Tailscale</p><p class="why">It is installed on this PC but not running.</p></div><a class="button" href="#">How to start it<svg aria-hidden="true"><use href="#out"/></svg></a></li>
+      </ol></div>
+      <figcaption><b>Step, failed</b> Red says what is wrong, and the one button says how to fix it.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="open"><span class="mark" role="img" aria-label="To do now"><svg><use href="#open"/></svg></span><div><p class="name">Let Delamain use Tailscale</p><p class="why">Run this once in a terminal:</p><code>sudo tailscale set --operator=$USER</code></div><button class="button primary" type="button"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button></li>
+      </ol></div>
+      <figcaption><b>Step, command to copy</b> Linux only, as a fifth step. You run the command yourself.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="setup"><ol class="steps">
+        <li class="step" data-s="went"><span class="mark" role="img" aria-label="In progress"><svg><use href="#went"/></svg></span><div><p class="name">Let Delamain use Tailscale</p><p class="why">Run this once in a terminal:</p><code>sudo tailscale set --operator=$USER</code></div><button class="button copied" type="button"><svg aria-hidden="true"><use href="#tick"/></svg>Copied</button></li>
+      </ol></div>
+      <figcaption><b>Step, command copied</b> The step ticks itself after the command has run.</figcaption>
+    </figure>
+  </section>
+</div>
+</body>
+</html>

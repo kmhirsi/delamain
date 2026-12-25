@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The sheet of the Delamain mark on a phone</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --grey: light-dark(#636c76, #858d98);
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --amber: light-dark(#976500, #d29922);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --primary: light-dark(#1f883d, #238636);
+  --on-primary: #fff;
+  --scrim: rgb(0 0 0 / 30%);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+  --radius-mark: 0.25rem;
+  --radius-control: 0.375rem;
+  --radius-card: 0.75rem;
+  --radius-pill: 999px;
+  --space-half: 0.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --text-label: 0.6875rem;
+  --text-small: 0.75rem;
+  --text-body: 0.8125rem;
+  --text-section: 0.875rem;
+  --text-title: 0.9375rem;
+  --text-display: 1.5rem;
+  --bar: 0.1875rem;
+  --track-label: 0.06em;
+  --shadow-float: 0 4px 12px rgb(0 0 0 / 25%);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: var(--text-body)/1.4 var(--ui);
+}
+
+svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sprite { position: absolute; width: 0; height: 0; }
+
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.5; cursor: default; }
+.ghost { border-color: transparent; background: none; color: var(--muted); }
+.ghost:hover:not(:disabled) { color: var(--text); }
+.primary { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.mono { font-family: var(--mono); font-size: var(--text-small); }
+
+.chip {
+  --tone: var(--grey);
+  --chip-ring: light-dark(color-mix(in srgb, var(--tone) 50%, transparent), transparent);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: light-dark(transparent, color-mix(in srgb, var(--tone) 15%, transparent));
+  box-shadow: inset 0 0 0 1px var(--chip-ring);
+  color: var(--tone);
+  font-size: var(--text-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip[data-tone='blue'] { --tone: var(--blue); }
+.chip[data-tone='amber'] { --tone: var(--amber); }
+
+/* The page of the mockup */
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 3rem;
+  max-width: 82.125rem;
+  margin: 0 auto;
+  padding: 2.5rem var(--space-6);
+}
+figure { width: 390px; margin: 0; }
+figure[data-side] { width: 844px; }
+figcaption { margin-top: var(--space-4); color: var(--muted); line-height: 1.5; }
+figcaption b { display: block; color: var(--text); font-size: var(--text-section); }
+
+/* One phone screen */
+.screen {
+  --side: 0rem;
+  position: relative;
+  display: grid;
+  grid-template-rows: 2.75rem auto minmax(0, 1fr);
+  width: 100%;
+  height: 844px;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--canvas);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.screen[data-side] { --side: 2rem; height: 390px; }
+
+.titlebar {
+  display: flex;
+  grid-row: 1;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 calc(var(--space-3) + var(--side));
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--chrome);
+}
+.brand {
+  flex: none;
+  height: 2.25rem;
+  margin-left: calc(-1 * var(--space-2));
+  border-color: transparent;
+  background: var(--raised);
+}
+.brand-mark { width: 1.25rem; height: 1.25rem; stroke: none; }
+.cell-h { fill: var(--brand-tier-1); }
+.cell-s { fill: var(--brand-tier-2); }
+.cell-o { fill: var(--brand-tier-3); }
+.brand-name {
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.brand .caret {
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: calc(-1 * var(--space-1));
+  color: var(--muted);
+  rotate: 180deg;
+}
+.cmd {
+  flex: 1;
+  justify-content: center;
+  min-width: 2rem;
+  overflow: hidden;
+  background: var(--canvas);
+  color: var(--muted);
+}
+.cmd span { display: none; }
+.screen[data-side] .cmd { justify-content: flex-start; }
+.screen[data-side] .cmd span { display: inline; }
+.tool { flex: none; font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+.titlebar .primary { flex: none; }
+
+/* The bar under the title */
+.lost {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  grid-row: 2;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--amber) 55%, var(--line));
+  background: var(--panel);
+  box-shadow: inset var(--bar) 0 var(--amber);
+}
+.lost > svg { width: 1.125rem; height: 1.125rem; margin-left: var(--space-1); color: var(--amber); }
+.lost p { flex: 1; min-width: 0; margin: 0; color: var(--muted); font-size: var(--text-small); line-height: 1.45; }
+.lost b { display: block; color: var(--amber); font-size: var(--text-section); }
+.lost button { flex: none; height: 2.5rem; padding: 0 var(--space-3); }
+
+/* Home, behind the sheet */
+.home {
+  display: flex;
+  grid-row: 3;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow: hidden;
+  padding: 3rem 1.25rem 0;
+  color: var(--muted);
+  text-align: center;
+}
+.screen[data-lost] .home { padding-top: var(--space-6); }
+.screen[data-side] .home { padding-top: var(--space-3); }
+.home-mark { width: 3rem; height: 3rem; stroke: none; }
+.home-title { margin: 0; font-size: var(--text-display); font-weight: 500; letter-spacing: -0.01em; }
+.home-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  font-weight: 600;
+}
+.home-repo svg { color: var(--muted); }
+.home p { max-width: 20rem; margin: 0; }
+.home-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.home-kind {
+  padding: var(--space-half) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-mark);
+  color: var(--text);
+  font-size: var(--text-label);
+}
+
+/* The sheet */
+.scrim { position: absolute; inset: 0; z-index: 1; background: var(--scrim); }
+.sheet {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  max-height: calc(100% - 2.75rem);
+  overflow: auto;
+  padding: 0 var(--side) max(var(--space-6), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
+}
+.screen[data-side] .sheet { padding-bottom: var(--space-3); }
+.grab {
+  width: 2.25rem;
+  height: 0.25rem;
+  margin: var(--space-2) auto 0;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+}
+.sheet > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  padding: 0 var(--space-1) 0 var(--space-4);
+}
+.sheet > header:has(.back) { padding-left: var(--space-1); }
+.sheet h2 { flex: 1; margin: 0; font-size: var(--text-title); font-weight: 600; }
+.square { justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; }
+
+.sheet-body { display: grid; }
+.place { padding-bottom: var(--space-2); }
+.now { padding: var(--space-3) 0; border-block: 1px solid var(--line-soft); }
+.screen[data-side] .sheet-body {
+  grid-template: 'place now' auto 'remote now' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+}
+.screen[data-side] .place { grid-area: place; }
+.screen[data-side] .now { grid-area: now; padding-top: 0; border-block: 0; border-left: 1px solid var(--line-soft); }
+.screen[data-side] .remote { grid-area: remote; border-top: 1px solid var(--line-soft); }
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  height: auto;
+  min-height: 3.25rem;
+  padding: var(--space-1) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  white-space: normal;
+}
+.row:hover:not([aria-disabled='true']) { background: var(--raised); }
+.row[aria-disabled='true'] { cursor: default; }
+.row > svg { color: var(--muted); }
+.row > .go { color: var(--faint); }
+.words { display: grid; flex: 1; min-width: 0; }
+.words small { color: var(--muted); font-size: var(--text-small); }
+.words strong {
+  overflow: hidden;
+  font-size: var(--text-section);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.words strong.mono { font-family: var(--mono); font-size: var(--text-body); }
+.off { flex: none; color: var(--muted); font-size: var(--text-small); }
+
+.caps {
+  margin: 0 var(--space-4) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+}
+.facts { margin: 0; }
+.fact {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-4);
+}
+.fact dt { color: var(--muted); }
+.fact dd {
+  margin: 0;
+  font-size: var(--text-section);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.fact dd small { display: block; color: var(--muted); font-size: var(--text-small); }
+.fact .button, .fact button { height: 2.5rem; padding: 0 var(--space-3); }
+.fact .end { margin: 0; }
+
+.remote { flex-wrap: wrap; row-gap: var(--space-2); padding-block: var(--space-3); }
+.remote .name { display: flex; flex: 1; align-items: center; gap: var(--space-2); font-size: var(--text-section); font-weight: 600; }
+.remote[data-on] > svg:first-child { color: var(--blue); }
+.tunnel {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: calc(1rem + var(--space-3));
+  color: var(--muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.tube {
+  position: relative;
+  flex: 1;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--blue) 28%, var(--line));
+  box-shadow: 0 0 0.5rem color-mix(in srgb, var(--blue) 45%, transparent);
+}
+.tube::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 1rem);
+  width: 2rem;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--blue), transparent);
+}
+.tube[data-broken] {
+  height: 2px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--muted) 0 0.25rem, transparent 0.25rem 0.5rem);
+  box-shadow: none;
+}
+.tube[data-broken]::after { display: none; }
+
+/* The repos, in the same sheet */
+.repo-item { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); }
+.repo-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-half) var(--space-3);
+  align-items: center;
+  min-width: 0;
+  height: auto;
+  min-height: 3.5rem;
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.repo-row:hover, .repo-row[aria-current='true'] { background: var(--raised); }
+.repo-row[aria-current='true'] { cursor: default; }
+.repo-row strong { font-size: var(--text-section); font-weight: 600; }
+.repo-state { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: var(--text-small); }
+.repo-state svg { width: 0.75rem; height: 0.75rem; }
+.repo-state svg[data-live] { color: var(--blue); }
+.repo-path { grid-column: 1 / -1; color: var(--muted); font-size: var(--text-label); }
+.repo-stop { flex: none; height: 2.5rem; padding: 0 var(--space-3); }
+.another { margin-top: var(--space-2); border-top: 1px solid var(--line-soft); }
+.note { margin: 0; padding: var(--space-3) var(--space-4) 0; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: var(--text-small); line-height: 1.5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tube::after { animation: run 2.4s linear infinite; }
+  .brand[data-live] .brand-mark { animation: beat 2.1s ease-in-out infinite; }
+}
+@keyframes run { from { left: -2rem; } to { left: 100%; } }
+@keyframes beat { 50% { opacity: 0.6; } }
+
+@media (width < 900px) {
+  .states { justify-content: center; }
+  figure[data-side] { width: auto; }
+  .screen[data-side] { width: 844px; zoom: 0.6; }
+}
+@media (width < 600px) {
+  .states { gap: var(--space-8); padding: 0 0 var(--space-8); }
+  figure:not([data-side]) { width: 100%; }
+  figure:not([data-side]) .screen { border-radius: 0; }
+  figure:not([data-side]) figcaption { padding: 0 var(--space-4); }
+  figure[data-side] { width: 100%; padding: 0 var(--space-4); }
+  .screen[data-side] { zoom: 0.38; }
+}
+@media (width < 380px) {
+  figure:not([data-side]) .tool span { display: none; }
+}
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="mark" viewBox="8 8 48 48">
+    <path class="cell-h" fill-rule="evenodd" d="M28.54 40.31 Q29.29 41.61 28.54 42.91 L26.24 46.89 Q25.49 48.19 23.99 48.19 L19.39 48.19 Q17.89 48.19 17.14 46.89 L14.84 42.91 Q14.09 41.61 14.84 40.31 L17.14 36.33 Q17.89 35.03 19.39 35.03 L23.99 35.03 Q25.49 35.03 26.24 36.33 Z M19.59 41.61 A2.1 2.1 0 1 0 23.79 41.61 A2.1 2.1 0 1 0 19.59 41.61 Z"/>
+    <path class="cell-s" fill-rule="evenodd" d="M30.28 22.56 Q31.18 24.12 30.28 25.68 L27.28 30.87 Q26.38 32.43 24.58 32.43 L18.58 32.43 Q16.78 32.43 15.88 30.87 L12.88 25.68 Q11.98 24.12 12.88 22.56 L15.88 17.37 Q16.78 15.81 18.58 15.81 L24.58 15.81 Q26.38 15.81 27.28 17.37 Z M25.03 23.51 Q25.38 24.12 25.03 24.73 L23.83 26.80 Q23.48 27.41 22.78 27.41 L20.38 27.41 Q19.68 27.41 19.33 26.80 L18.13 24.73 Q17.78 24.12 18.13 23.51 L19.33 21.44 Q19.68 20.83 20.38 20.83 L22.78 20.83 Q23.48 20.83 23.83 21.44 Z"/>
+    <path class="cell-o" fill-rule="evenodd" d="M50.93 32.86 Q52.03 34.77 50.93 36.68 L47.13 43.26 Q46.03 45.16 43.83 45.16 L36.23 45.16 Q34.03 45.16 32.93 43.26 L29.13 36.68 Q28.03 34.77 29.13 32.86 L32.93 26.28 Q34.03 24.38 36.23 24.38 L43.83 24.38 Q46.03 24.38 47.13 26.28 Z M44.93 33.90 Q45.43 34.77 44.93 35.64 L43.23 38.58 Q42.73 39.45 41.73 39.45 L38.33 39.45 Q37.33 39.45 36.83 38.58 L35.13 35.64 Q34.63 34.77 35.13 33.90 L36.83 30.96 Q37.33 30.09 38.33 30.09 L41.73 30.09 Q42.73 30.09 43.23 30.96 Z"/>
+    <circle class="cell-o" cx="40.03" cy="34.77" r="2.3"/>
+  </symbol>
+  <symbol id="down" viewBox="0 0 16 16"><path d="M3.5 6 8 10.5 12.5 6"/></symbol>
+  <symbol id="next" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="search" viewBox="0 0 16 16"><path d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.25 10.25 13.5 13.5"/></symbol>
+  <symbol id="refresh" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3"/></symbol>
+  <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="folder" viewBox="0 0 16 16"><path d="M1.75 3.25h4.5l1.5 1.5h6.5v8H1.75z"/></symbol>
+  <symbol id="branch" viewBox="0 0 16 16"><path d="M4.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 5v6M11.5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11.5 5.5c0 3-7 2.25-7 5.5"/></symbol>
+  <symbol id="remote" viewBox="0 0 16 16"><path d="M8.5 10.75H1.75v-8h12.5V5.5M4.5 13.25h4M6.5 10.75v2.5M10.75 7.75h3.5v6.5h-3.5z"/></symbol>
+  <symbol id="desktop" viewBox="0 0 16 16"><path d="M1.75 2.75h12.5v8H1.75zM6 13.75h4M8 10.75v3"/></symbol>
+  <symbol id="phone" viewBox="0 0 16 16"><path d="M4.75 1.75h6.5v12.5h-6.5zM7.25 12h1.5"/></symbol>
+  <symbol id="need" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13zM8 6.5v3M8 11.5v.1"/></symbol>
+  <symbol id="running" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" stroke-dasharray="3 2.2"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="idle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/></symbol>
+</svg>
+
+<div class="states">
+
+  <figure>
+    <div class="screen">
+      <div class="titlebar">
+        <button type="button" class="brand" data-live aria-expanded="true" aria-label="Delamain: where you are"><svg class="brand-mark"><use href="#mark"/></svg><span class="brand-name">Delamain</span><svg class="caret"><use href="#down"/></svg></button>
+        <button type="button" class="cmd" aria-label="Go to a ticket or run a command"><svg><use href="#search"/></svg><span>Go to a ticket or run a command</span></button>
+        <button type="button" class="ghost tool" aria-label="Read GitHub and git again, last read 14:32"><svg><use href="#refresh"/></svg><span>14:32</span></button>
+        <button type="button" class="primary"><svg><use href="#plus"/></svg>New feature</button>
+      </div>
+      <div class="home">
+        <svg class="home-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <div class="home-title">What next for <span class="home-repo">delamain<svg><use href="#down"/></svg></span>?</div>
+        <p>A web UI for agent swarms, repo health and the project board.</p>
+        <div class="home-chips"><span class="home-kind">Command-line tool</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Linux</span></div>
+      </div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-label="Where you are, a run is live">
+        <div class="grab" aria-hidden="true"></div>
+        <header><h2>Where you are</h2><button type="button" class="ghost square" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+        <div class="sheet-body">
+          <div class="place">
+            <button type="button" class="row"><svg><use href="#folder"/></svg><span class="words"><small>Repo</small><strong>delamain</strong></span><svg class="go"><use href="#next"/></svg></button>
+            <button type="button" class="row"><svg><use href="#branch"/></svg><span class="words"><small>Branch, checked out</small><strong class="mono">main</strong></span><svg class="go"><use href="#next"/></svg></button>
+          </div>
+          <div class="now">
+            <h3 class="caps">Now</h3>
+            <dl class="facts">
+              <div class="fact"><dt>Runs</dt><dd>2 runs live</dd><dd class="end"><a class="button" href="#map">Execution</a></dd></div>
+              <div class="fact"><dt>Agents</dt><dd>2 agents · 1 free slot<small>#412 tests 62% · #415 2nd in the queue</small></dd></div>
+              <div class="fact"><dt>Spend</dt><dd>$18.42 today · $3.10/h</dd></div>
+              <div class="fact"><dt>Last event</dt><dd>#409 Landed · 14:31</dd><dd class="end"><button type="button">Log</button></dd></div>
+            </dl>
+          </div>
+          <a class="row remote" href="#remote" data-on>
+            <svg><use href="#remote"/></svg><span class="name">Remote control <span class="chip" data-tone="blue">On</span></span><svg class="go"><use href="#next"/></svg>
+            <span class="tunnel"><svg><use href="#desktop"/></svg>desk-pc<i class="tube"></i>this phone<svg><use href="#phone"/></svg></span>
+          </a>
+        </div>
+      </section>
+    </div>
+    <figcaption><b>Sheet open, a run is live</b> A press on the Delamain mark opens it over any view, with every fact the narrow bars have no room for.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="screen">
+      <div class="titlebar">
+        <button type="button" class="brand" data-live aria-expanded="true" aria-label="Delamain: where you are"><svg class="brand-mark"><use href="#mark"/></svg><span class="brand-name">Delamain</span><svg class="caret"><use href="#down"/></svg></button>
+        <button type="button" class="cmd" aria-label="Go to a ticket or run a command"><svg><use href="#search"/></svg><span>Go to a ticket or run a command</span></button>
+        <button type="button" class="ghost tool" aria-label="Read GitHub and git again, last read 14:32"><svg><use href="#refresh"/></svg><span>14:32</span></button>
+        <button type="button" class="primary"><svg><use href="#plus"/></svg>New feature</button>
+      </div>
+      <div class="home">
+        <svg class="home-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <div class="home-title">What next for <span class="home-repo">delamain<svg><use href="#down"/></svg></span>?</div>
+        <p>A web UI for agent swarms, repo health and the project board.</p>
+        <div class="home-chips"><span class="home-kind">Command-line tool</span><span class="chip">Windows</span><span class="chip">macOS</span><span class="chip">Linux</span></div>
+      </div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-label="Repos">
+        <div class="grab" aria-hidden="true"></div>
+        <header><button type="button" class="ghost square back" aria-label="Back to where you are"><svg><use href="#back"/></svg></button><h2>Repos</h2><button type="button" class="ghost square" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+        <div class="repo-item">
+          <button type="button" class="repo-row" aria-current="true"><strong>delamain</strong><span class="repo-state"><svg data-live><use href="#running"/></svg>Open here</span><span class="repo-path mono">C:\repos\delamain</span></button>
+        </div>
+        <div class="repo-item">
+          <button type="button" class="repo-row"><strong>notes-app</strong><span class="repo-state"><svg data-live><use href="#running"/></svg>Running</span><span class="repo-path mono">C:\repos\notes-app</span></button>
+          <button type="button" class="repo-stop" aria-label="Stop notes-app">Stop</button>
+        </div>
+        <div class="repo-item">
+          <button type="button" class="repo-row"><strong>invoice-api</strong><span class="repo-state"><svg><use href="#idle"/></svg>Not running</span><span class="repo-path mono">C:\repos\invoice-api</span></button>
+        </div>
+        <button type="button" class="row another"><svg><use href="#folder"/></svg><span class="words"><strong>Open another folder</strong><small>Browse the folders of desk-pc</small></span><svg class="go"><use href="#next"/></svg></button>
+        <p class="note">Each repo has its own address on this phone, and choosing one moves you there. A repo that is not running starts on the PC first.</p>
+      </section>
+    </div>
+    <figcaption><b>Sheet, choosing a repo</b> The Repo row opens the list in the same sheet, and the arrow goes back.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="screen" data-lost>
+      <div class="titlebar">
+        <button type="button" class="brand" aria-expanded="true" aria-label="Delamain: where you are"><svg class="brand-mark"><use href="#mark"/></svg><span class="brand-name">Delamain</span><svg class="caret"><use href="#down"/></svg></button>
+        <button type="button" class="cmd" aria-label="Go to a ticket or run a command"><svg><use href="#search"/></svg><span>Go to a ticket or run a command</span></button>
+        <button type="button" class="ghost tool" disabled aria-label="Read GitHub and git again, last read 14:32"><svg><use href="#refresh"/></svg><span>14:32</span></button>
+        <button type="button" class="primary" disabled><svg><use href="#plus"/></svg>New feature</button>
+      </div>
+      <div class="lost" role="status"><svg><use href="#need"/></svg><p><b>The PC cannot be reached</b>You see how it was at 14:32. Acts are off until it is back.</p><button type="button">Try now</button></div>
+      <div class="home">
+        <svg class="home-mark" aria-hidden="true"><use href="#mark"/></svg>
+        <div class="home-title">What next for <span class="home-repo">delamain<svg><use href="#down"/></svg></span>?</div>
+        <p>A web UI for agent swarms, repo health and the project board.</p>
+      </div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-label="Where you are, the PC cannot be reached">
+        <div class="grab" aria-hidden="true"></div>
+        <header><h2>Where you are</h2><button type="button" class="ghost square" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+        <div class="sheet-body">
+          <div class="place">
+            <button type="button" class="row" aria-disabled="true"><svg><use href="#folder"/></svg><span class="words"><small>Repo</small><strong>delamain</strong></span><span class="off">Off</span></button>
+            <button type="button" class="row" aria-disabled="true"><svg><use href="#branch"/></svg><span class="words"><small>Branch, checked out</small><strong class="mono">main</strong></span><span class="off">Off</span></button>
+          </div>
+          <div class="now">
+            <h3 class="caps">At 14:32</h3>
+            <dl class="facts">
+              <div class="fact"><dt>Runs</dt><dd>2 runs live</dd><dd class="end"><a class="button" href="#map">Execution</a></dd></div>
+              <div class="fact"><dt>Agents</dt><dd>2 agents · 1 free slot<small>#412 tests 62% · #415 2nd in the queue</small></dd></div>
+              <div class="fact"><dt>Spend</dt><dd>$18.42 today · $3.10/h</dd></div>
+              <div class="fact"><dt>Last event</dt><dd>#409 Landed · 14:31</dd><dd class="end"><button type="button" disabled>Log</button></dd></div>
+            </dl>
+          </div>
+          <a class="row remote" href="#remote">
+            <svg><use href="#remote"/></svg><span class="name">Remote control <span class="chip" data-tone="amber">No answer</span></span><svg class="go"><use href="#next"/></svg>
+            <span class="tunnel"><svg><use href="#desktop"/></svg>desk-pc<i class="tube" data-broken></i>this phone<svg><use href="#phone"/></svg></span>
+          </a>
+        </div>
+      </section>
+    </div>
+    <figcaption><b>Sheet, the PC cannot be reached</b> The last state stays readable with its time, the tunnel is broken, and what needs the PC is off.</figcaption>
+  </figure>
+
+  <figure data-side>
+    <div class="screen" data-side>
+      <div class="titlebar">
+        <button type="button" class="brand" data-live aria-expanded="true" aria-label="Delamain: where you are"><svg class="brand-mark"><use href="#mark"/></svg><span class="brand-name">Delamain</span><svg class="caret"><use href="#down"/></svg></button>
+        <button type="button" class="cmd" aria-label="Go to a ticket or run a command"><svg><use href="#search"/></svg><span>Go to a ticket or run a command</span></button>
+        <button type="button" class="ghost tool" aria-label="Read GitHub and git again, last read 14:32"><svg><use href="#refresh"/></svg><span>14:32</span></button>
+        <button type="button" class="primary"><svg><use href="#plus"/></svg>New feature</button>
+      </div>
+      <div class="home">
+        <svg class="home-mark" aria-hidden="true"><use href="#mark"/></svg>
+      </div>
+      <div class="scrim"></div>
+      <section class="sheet" role="dialog" aria-label="Where you are, phone on its side">
+        <div class="grab" aria-hidden="true"></div>
+        <header><h2>Where you are</h2><button type="button" class="ghost square" aria-label="Close"><svg><use href="#close"/></svg></button></header>
+        <div class="sheet-body">
+          <div class="place">
+            <button type="button" class="row"><svg><use href="#folder"/></svg><span class="words"><small>Repo</small><strong>delamain</strong></span><svg class="go"><use href="#next"/></svg></button>
+            <button type="button" class="row"><svg><use href="#branch"/></svg><span class="words"><small>Branch, checked out</small><strong class="mono">main</strong></span><svg class="go"><use href="#next"/></svg></button>
+          </div>
+          <div class="now">
+            <h3 class="caps">Now</h3>
+            <dl class="facts">
+              <div class="fact"><dt>Runs</dt><dd>2 runs live</dd><dd class="end"><a class="button" href="#map">Execution</a></dd></div>
+              <div class="fact"><dt>Agents</dt><dd>2 agents · 1 free slot<small>#412 tests 62% · #415 2nd in the queue</small></dd></div>
+              <div class="fact"><dt>Spend</dt><dd>$18.42 today · $3.10/h</dd></div>
+              <div class="fact"><dt>Last event</dt><dd>#409 Landed · 14:31</dd><dd class="end"><button type="button">Log</button></dd></div>
+            </dl>
+          </div>
+          <a class="row remote" href="#remote" data-on>
+            <svg><use href="#remote"/></svg><span class="name">Remote control <span class="chip" data-tone="blue">On</span></span><svg class="go"><use href="#next"/></svg>
+            <span class="tunnel"><svg><use href="#desktop"/></svg>desk-pc<i class="tube"></i>this phone<svg><use href="#phone"/></svg></span>
+          </a>
+        </div>
+      </section>
+    </div>
+    <figcaption><b>Sheet, phone on its side</b> It keeps the phone layout and splits into two columns, so nothing is cut at 390 px of height.</figcaption>
+  </figure>
+
+</div>
+</body>
+</html>

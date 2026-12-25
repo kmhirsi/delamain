@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Remote mark</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --grey: light-dark(#636c76, #858d98);
+        --text: light-dark(#1f2328, #e6edf3);
+        --blue: light-dark(#0969da, #4493f8);
+        --red: light-dark(#cf222e, #f85149);
+        --chrome: light-dark(#eaeef2, #010409);
+        --canvas: light-dark(#f6f8fa, #0d1117);
+        --panel: light-dark(#fff, #161b22);
+        --raised: light-dark(#f3f5f8, #1c2128);
+        --line-soft: light-dark(#e4e8ec, #21262d);
+        --muted: light-dark(#59636e, #9198a1);
+        --on-solid: light-dark(#fff, #0d1117);
+        --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+        --radius-control: 0.375rem;
+        --radius-node: 0.5rem;
+        --radius-card: 0.75rem;
+        --radius-pill: 999px;
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-3: 0.75rem;
+        --space-4: 1rem;
+        --text-label: 0.6875rem;
+        --text-small: 0.75rem;
+        --text-body: 0.8125rem;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: var(--space-4);
+        background: var(--canvas);
+        color: var(--text);
+        font: var(--text-body)/1.4 var(--ui);
+      }
+
+      /* The sheet */
+      .sheet {
+        display: grid;
+        grid-template-columns: repeat(12, 3.875rem);
+        gap: var(--space-3);
+        width: max-content;
+      }
+
+      figure {
+        display: grid;
+        grid-column: span 3;
+        grid-template-rows: auto 1fr;
+        gap: var(--space-2);
+        min-width: 0;
+        margin: 0;
+        padding: var(--space-3);
+        border: 1px solid var(--line-soft);
+        border-radius: var(--radius-card);
+        background: var(--panel);
+      }
+
+      figure.wide {
+        grid-column: span 4;
+      }
+
+      figcaption {
+        color: var(--muted);
+        font-size: var(--text-small);
+      }
+
+      figcaption b {
+        display: block;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .show {
+        display: grid;
+        height: 3.5rem;
+        border-radius: var(--radius-control);
+        background: var(--chrome);
+        place-items: center;
+      }
+
+      .show.large {
+        height: 8rem;
+      }
+
+      .show.row {
+        background: none;
+      }
+
+      /* The glyph: a PC with a phone in front of it */
+      .glyph {
+        display: block;
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        overflow: visible;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .glyph .light {
+        fill: none;
+        stroke: none;
+      }
+
+      .large .glyph {
+        width: 5rem;
+        height: 5rem;
+      }
+
+      [data-state='off'] {
+        --mark: var(--muted);
+      }
+
+      [data-state='on'] {
+        --mark: var(--blue);
+      }
+
+      [data-state='stopped'] {
+        --mark: var(--red);
+      }
+
+      [data-state] .glyph {
+        color: var(--mark);
+      }
+
+      [data-state='on'] .glyph {
+        --halo: light-dark(
+          color-mix(in srgb, var(--blue) 45%, transparent),
+          color-mix(in srgb, var(--blue) 80%, transparent)
+        );
+
+        filter: drop-shadow(0 0 var(--glow, 3px) var(--halo));
+      }
+
+      [data-state='on'] .light {
+        fill: color-mix(in srgb, var(--blue) 55%, transparent);
+      }
+
+      .large[data-state='on'] {
+        --glow: 12px;
+      }
+
+      /* The mark in the title bar: a ghost tool, like Inbox beside it */
+      .remote-mark {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        height: 1.75rem;
+        padding: 0 var(--space-2);
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        color: var(--muted);
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .remote-mark:hover,
+      .remote-mark.is-hover,
+      .remote-mark[aria-current] {
+        background: var(--raised);
+      }
+
+      .remote-mark[data-state='off']:hover,
+      .remote-mark[data-state='off'].is-hover,
+      .remote-mark[data-state='off'][aria-current] {
+        --mark: var(--text);
+      }
+
+      .remote-mark[aria-current]::after {
+        content: '';
+        position: absolute;
+        right: var(--space-2);
+        bottom: -1px;
+        left: var(--space-2);
+        height: 2px;
+        background: var(--blue);
+      }
+
+      :focus-visible,
+      .is-focus {
+        outline: 2px solid var(--blue);
+        outline-offset: 1px;
+      }
+
+      .badge {
+        position: absolute;
+        top: -0.25rem;
+        right: -0.25rem;
+        min-width: 1rem;
+        height: 1rem;
+        padding: 0 var(--space-1);
+        border-radius: var(--radius-node);
+        background: var(--red);
+        color: var(--on-solid);
+        font-size: var(--text-label);
+        font-weight: 700;
+        line-height: 1rem;
+        text-align: center;
+      }
+
+      /* The mark as a row of the phone sheet */
+      .remote-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0 var(--space-3);
+        border: 1px solid var(--line-soft);
+        border-radius: var(--radius-control);
+        background: var(--raised);
+        color: var(--text);
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .remote-row > span:first-of-type {
+        flex: 1;
+      }
+
+      .chip {
+        --tone: var(--grey);
+
+        flex: none;
+        padding: 1px var(--space-2);
+        border-radius: var(--radius-pill);
+        background: light-dark(transparent, color-mix(in srgb, var(--tone) 15%, transparent));
+        box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--tone) 50%, transparent), transparent);
+        color: var(--tone);
+        font-size: var(--text-label);
+        font-weight: 600;
+      }
+
+      .chip[data-tone='blue'] {
+        --tone: var(--blue);
+      }
+
+      .chip[data-tone='red'] {
+        --tone: var(--red);
+      }
+
+      @media (width < 940px) {
+        .sheet {
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+          width: auto;
+        }
+
+        figure,
+        figure.wide {
+          grid-column: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="remote-glyph" viewBox="0 0 16 16" overflow="visible">
+        <path
+          class="light"
+          d="M1.25 3.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1.25h-4a1 1 0 0 0-1 1V11h-6a1 1 0 0 1-1-1z"
+        />
+        <rect class="light" x="10" y="6.5" width="4.5" height="7.5" rx="1" />
+        <path d="M7.75 11h-5.5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v.75" />
+        <path d="M6 11v2.5M4.25 13.5h3.5" />
+        <rect x="10" y="6.5" width="4.5" height="7.5" rx="1" />
+      </symbol>
+    </svg>
+
+    <div class="sheet" data-sheet>
+      <!-- Drawn large -->
+      <figure class="wide">
+        <div class="show large" data-state="off">
+          <svg class="glyph" role="img" aria-label="Remote mark, off"><use href="#remote-glyph" /></svg>
+        </div>
+        <figcaption><b>Off, drawn large</b>A PC with a phone in front, both screens hollow and dark.</figcaption>
+      </figure>
+      <figure class="wide">
+        <div class="show large" data-state="on">
+          <svg class="glyph" role="img" aria-label="Remote mark, on"><use href="#remote-glyph" /></svg>
+        </div>
+        <figcaption><b>On, drawn large</b>Both screens fill with light, with a soft glow that stands still.</figcaption>
+      </figure>
+      <figure class="wide">
+        <div class="show large" data-state="stopped">
+          <svg class="glyph" role="img" aria-label="Remote mark, stopped"><use href="#remote-glyph" /></svg>
+        </div>
+        <figcaption><b>Stopped, drawn large</b>Hollow like off, in red: Remote control turned itself off.</figcaption>
+      </figure>
+
+      <!-- Title bar, off -->
+      <figure>
+        <div class="show">
+          <a class="remote-mark" data-state="off" href="#remote" title="Remote control: off" aria-label="Remote control, off">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+          </a>
+        </div>
+        <figcaption><b>Off, at rest</b>As quiet as the other tools of the title bar.</figcaption>
+      </figure>
+      <figure>
+        <div class="show">
+          <a class="remote-mark is-hover" data-state="off" href="#remote" title="Remote control: off" aria-label="Remote control, off">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+          </a>
+        </div>
+        <figcaption><b>Off, hover</b>A raised ground; a click opens Remote control.</figcaption>
+      </figure>
+      <figure>
+        <div class="show">
+          <a class="remote-mark is-focus" data-state="off" href="#remote" title="Remote control: off" aria-label="Remote control, off">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+          </a>
+        </div>
+        <figcaption><b>Off, keyboard focus</b>The blue ring of the app; Enter opens the view.</figcaption>
+      </figure>
+      <figure>
+        <div class="show">
+          <a class="remote-mark" data-state="off" aria-current="page" href="#remote" title="Remote control: off" aria-label="Remote control, off">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+          </a>
+        </div>
+        <figcaption><b>Off, view open</b>A blue line says you are in Remote control.</figcaption>
+      </figure>
+
+      <!-- Title bar, on and stopped -->
+      <figure>
+        <div class="show">
+          <a class="remote-mark" data-state="on" href="#remote" title="Remote control: on" aria-label="Remote control, on">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+          </a>
+        </div>
+        <figcaption><b>On, at rest</b>Lit in every view while your phone can get in.</figcaption>
+      </figure>
+      <figure>
+        <div class="show">
+          <a class="remote-mark is-hover" data-state="on" href="#remote" title="Remote control: on" aria-label="Remote control, on">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+          </a>
+        </div>
+        <figcaption><b>On, hover</b>A raised ground, and the light stays blue.</figcaption>
+      </figure>
+      <figure>
+        <div class="show">
+          <a class="remote-mark" data-state="on" aria-current="page" href="#remote" title="Remote control: on" aria-label="Remote control, on">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+          </a>
+        </div>
+        <figcaption><b>On, view open</b>Lit, with the blue line of the open view.</figcaption>
+      </figure>
+      <figure>
+        <div class="show">
+          <a class="remote-mark" data-state="stopped" href="#remote" title="Remote control: stopped, a port was open to the internet" aria-label="Remote control, stopped: a port was open to the internet">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+            <span class="badge" aria-hidden="true">!</span>
+          </a>
+        </div>
+        <figcaption><b>Stopped, at rest</b>A port was open to the internet, so it turned off.</figcaption>
+      </figure>
+
+      <!-- Phone sheet -->
+      <figure class="wide">
+        <div class="show row">
+          <a class="remote-row" data-state="off" href="#remote">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+            <span>Remote control</span>
+            <span class="chip">Off</span>
+          </a>
+        </div>
+        <figcaption><b>Phone sheet row, off</b>On a narrow window at the PC, the mark is a row with its word.</figcaption>
+      </figure>
+      <figure class="wide">
+        <div class="show row">
+          <a class="remote-row" data-state="on" href="#remote">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+            <span>Remote control</span>
+            <span class="chip" data-tone="blue">On</span>
+          </a>
+        </div>
+        <figcaption><b>Phone sheet row, on</b>What the phone shows in the sheet of the Delamain mark.</figcaption>
+      </figure>
+      <figure class="wide">
+        <div class="show row">
+          <a class="remote-row" data-state="stopped" href="#remote">
+            <svg class="glyph" aria-hidden="true"><use href="#remote-glyph" /></svg>
+            <span>Remote control</span>
+            <span class="chip" data-tone="red">Stopped</span>
+          </a>
+        </div>
+        <figcaption><b>Phone sheet row, stopped</b>The red mark with its word; the row opens the reason.</figcaption>
+      </figure>
+    </div>
+  </body>
+</html>
