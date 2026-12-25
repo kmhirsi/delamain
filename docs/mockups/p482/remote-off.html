@@ -128,7 +128,6 @@ kbd {
   text-align: center;
 }
 
-/* Shell */
 .app {
   display: grid;
   grid-template:
@@ -233,7 +232,6 @@ kbd {
 .progress i { display: block; width: 34%; height: 100%; background: var(--blue); }
 .statusbar .last { flex: 1; overflow: hidden; min-width: 0; text-align: right; text-overflow: ellipsis; }
 
-/* Remote control */
 main { grid-area: main; overflow: auto; min-width: 0; background: var(--canvas); }
 
 .remote-head {
@@ -255,7 +253,6 @@ main { grid-area: main; overflow: auto; min-width: 0; background: var(--canvas);
   padding: var(--space-6) var(--space-5) var(--space-6);
 }
 
-/* The artwork: the approved drawing in its off state */
 .remote-art {
   --tube: var(--grey);
   --collar: color-mix(in srgb, var(--grey) 60%, var(--panel));
@@ -292,7 +289,6 @@ main { grid-area: main; overflow: auto; min-width: 0; background: var(--canvas);
 .a-ts .low { opacity: 0.25; }
 .stop-grey { stop-color: var(--grey); }
 
-/* A device with no light: the same drawing, all of it grey */
 .unlit {
   --unlit: color-mix(in srgb, var(--grey) 55%, var(--panel));
   --blue: var(--unlit);
@@ -429,7 +425,6 @@ main { grid-area: main; overflow: auto; min-width: 0; background: var(--canvas);
 .remote-facts dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .remote-facts dd .mono { color: var(--text); }
 
-/* A phone by the shorter side of its touch screen, or a narrow window with a mouse. A tablet keeps the desktop layout. */
 @media (pointer: coarse) and (width < 600px), (pointer: coarse) and (height < 600px), (pointer: fine) and (width < 900px) {
   .app {
     grid-template:
@@ -465,7 +460,6 @@ main { grid-area: main; overflow: auto; min-width: 0; background: var(--canvas);
   .remote-facts .switch { min-height: 2.75rem; }
 }
 
-/* The shorter tunnel of the approved drawing, where the wide one would get too small */
 @media (width < 600px) {
   .remote-art { --at-pc: 23.56%; --at-tunnel: 62.29%; --at-phone: 88.73%; }
   .art.wide { display: none; }
@@ -555,7 +549,6 @@ main { grid-area: main; overflow: auto; min-width: 0; background: var(--canvas);
 
     <g id="art-badge">
       <circle class="a-badge" r="35" />
-      <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
       <g class="a-ts" transform="translate(-17 -17) scale(1.5)">
         <circle class="low" cx="3.3" cy="3.3" r="2.7" /><circle class="low" cx="11.33" cy="3.3" r="2.7" /><circle class="low" cx="19.4" cy="3.3" r="2.7" />
         <circle cx="3.3" cy="11.33" r="2.7" /><circle cx="11.33" cy="11.33" r="2.7" /><circle cx="19.4" cy="11.33" r="2.7" />

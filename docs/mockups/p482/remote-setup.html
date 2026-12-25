@@ -43,7 +43,6 @@ button, .button { display: inline-flex; flex: none; align-items: center; gap: 0.
 .mono { font-family: var(--mono); font-size: 0.75rem; }
 .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* The shell of the app */
 .app { display: grid; grid-template: 'title title' 2.75rem 'act main' 1fr 'status status' 1.5rem / 3rem minmax(0, 1fr); min-height: 100vh; }
 .titlebar { display: flex; grid-area: title; align-items: center; gap: 0.75rem; padding: 0 0.75rem; border-bottom: 1px solid var(--line-soft); background: var(--chrome); }
 .brand { display: flex; flex: none; align-items: center; gap: 0.5rem; font-size: 0.77rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -69,7 +68,6 @@ kbd { padding: 0 0.25rem; border: 1px solid var(--line); border-bottom-width: 0.
 .statusbar b { padding: 0 0.5rem; background: var(--grey); color: var(--on-solid); font-weight: 600; }
 .statusbar .last { flex: 1; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; }
 
-/* The view */
 main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--line-soft) 1px, transparent 1px); background-size: 1rem 1rem; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--line-soft); background: var(--canvas); }
 .head h1 { font-size: 0.9375rem; }
@@ -80,7 +78,6 @@ main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--li
 .remote { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: 1rem; padding: 1rem 1.25rem 2rem; }
 .card { min-width: 0; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
 
-/* The artwork of the approved picture, still and grey. Dashed is the part that is missing. */
 .stage {
   --tube: var(--grey);
   --collar: color-mix(in srgb, var(--grey) 60%, var(--panel));
@@ -116,7 +113,6 @@ main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--li
 .a-ts .low { opacity: 0.25; }
 .stop { stop-color: var(--grey); }
 
-/* A device with no light: the same drawing, all of it grey */
 .unlit {
   --unlit: color-mix(in srgb, var(--grey) 55%, var(--panel));
   --blue: var(--unlit);
@@ -130,7 +126,6 @@ main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--li
 .names b { display: block; font-size: 0.875rem; font-weight: 600; }
 .names span { color: var(--muted); font-size: 0.75rem; }
 
-/* The checklist */
 .card > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line-soft); }
 .card h2 { font-size: 0.875rem; font-weight: 600; }
 .count { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -152,7 +147,6 @@ main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--li
 .then { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; color: var(--muted); }
 .then svg { width: 1.25rem; height: 1.25rem; stroke-width: 1.1; }
 
-/* Who can get in */
 .safe { align-self: start; }
 .safe ul { display: grid; gap: 0.875rem; padding: 0.875rem 1rem 1rem; }
 .safe li { display: grid; grid-template-columns: 1rem minmax(0, 1fr); gap: 0 0.75rem; }
@@ -172,7 +166,6 @@ main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--li
   .names > :first-child { text-align: left; }
   .names > :last-child { text-align: right; }
 }
-/* A phone, either way up: the shorter side of a touch screen is under 600 px. A tablet keeps the desktop shell. */
 @media (pointer: coarse) and (width < 600px), (pointer: coarse) and (height < 600px), (pointer: fine) and (width < 900px) {
   .app { grid-template: 'title' 2.75rem 'main' 1fr 'status' 1.5rem 'act' 3.25rem / minmax(0, 1fr); }
   .titlebar { gap: 0.5rem; }
@@ -293,18 +286,15 @@ main { grid-area: main; min-width: 0; background-image: radial-gradient(var(--li
                 </linearGradient>
               </defs>
 
-              <!-- From the PC to the badge: it stands -->
               <rect y="54" width="600" height="92" fill="url(#glass-grey)"/>
               <path class="a-ring" d="M30 54A14 46 0 0 1 30 146M90 54A14 46 0 0 1 90 146M150 54A14 46 0 0 1 150 146M210 54A14 46 0 0 1 210 146M270 54A14 46 0 0 1 270 146M330 54A14 46 0 0 1 330 146M390 54A14 46 0 0 1 390 146M450 54A14 46 0 0 1 450 146M510 54A14 46 0 0 1 510 146M570 54A14 46 0 0 1 570 146"/>
               <path class="a-rim" d="M0 54h600M0 146h600"/>
 
-              <!-- From the badge to the phone: the same tube, not set up yet -->
               <rect x="600" y="54" width="600" height="92" fill="url(#glass-grey)" opacity="0.3"/>
               <path class="a-ring missing" d="M630 54A14 46 0 0 1 630 146M690 54A14 46 0 0 1 690 146M750 54A14 46 0 0 1 750 146M810 54A14 46 0 0 1 810 146M870 54A14 46 0 0 1 870 146M930 54A14 46 0 0 1 930 146M990 54A14 46 0 0 1 990 146M1050 54A14 46 0 0 1 1050 146M1110 54A14 46 0 0 1 1110 146M1170 54A14 46 0 0 1 1170 146"/>
               <path class="a-rim missing" d="M600 54h600M600 146h600"/>
 
               <circle class="a-badge" cx="600" cy="100" r="35"/>
-              <!-- Stand-in: the build uses the mark that Tailscale publishes, from shell/logos -->
               <g class="a-ts" transform="translate(583 83) scale(1.5)">
                 <circle class="low" cx="3.3" cy="3.3" r="2.7"/><circle class="low" cx="11.33" cy="3.3" r="2.7"/><circle class="low" cx="19.4" cy="3.3" r="2.7"/>
                 <circle cx="3.3" cy="11.33" r="2.7"/><circle cx="11.33" cy="11.33" r="2.7"/><circle cx="19.4" cy="11.33" r="2.7"/>

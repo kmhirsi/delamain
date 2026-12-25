@@ -27,7 +27,6 @@
 * { box-sizing: border-box; }
 body { margin: 1rem; background: var(--canvas); color: var(--text); font: 0.8125rem/1.4 var(--ui); }
 
-/* The sheet */
 [data-sheet] { display: grid; gap: 1.5rem; width: max-content; max-width: 100%; }
 h3 { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .tiles { display: grid; gap: 0.75rem; }
@@ -39,7 +38,6 @@ figure { display: grid; grid-template-rows: auto 1fr; gap: 0.5rem; min-width: 0;
 figcaption { color: var(--muted); font-size: 0.75rem; }
 figcaption b { display: block; color: var(--text); font-weight: 600; }
 
-/* The component */
 .rs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .rs:disabled { cursor: default; }
 .rs:focus-visible { outline: 0; }
@@ -50,40 +48,33 @@ figcaption b { display: block; color: var(--text); font-weight: 600; }
 .name { display: block; font-size: 0.9375rem; font-weight: 600; }
 .line { display: block; margin-top: 0.125rem; color: var(--muted); font-size: 0.75rem; }
 
-/* On */
 .rs[aria-checked='true'] .track { border-color: var(--blue); background: var(--blue); color: var(--on-solid); }
 .rs[aria-checked='true'] .knob { left: calc(100% - var(--knob) - var(--in)); background: var(--on-solid); color: var(--blue); }
 .rs[aria-checked='true'] .word { inset: 0 auto 0 0.8125rem; }
 
-/* Hover and keyboard focus */
 .rs:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .track { border-color: var(--text); color: var(--text); }
 .rs:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .knob { background: var(--text); }
 .rs[aria-checked='true']:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .track { --lit: color-mix(in srgb, var(--blue) 72%, var(--text)); border-color: var(--lit); background: var(--lit); color: var(--on-solid); }
 .rs[aria-checked='true']:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .knob { background: var(--on-solid); }
 .rs:is(:focus-visible, [data-focus]) .track { outline: 2px solid var(--blue); outline-offset: 2px; }
 
-/* Busy: the knob stands between the two ends until the PC answers */
 .rs[aria-busy] { cursor: progress; }
 .rs[aria-busy] .track { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, var(--raised)); }
 .rs[aria-busy] .knob { left: calc(50% - var(--knob) / 2); background: var(--panel); }
 .spin { width: 1.25rem; height: 1.25rem; border: 3px solid color-mix(in srgb, var(--blue) 28%, transparent); border-top-color: var(--blue); border-radius: 50%; }
 
-/* Held: dashed grey, as all blocked work in the app */
 .rs[data-held] .track { border: 1px dashed var(--grey); background: transparent; color: var(--muted); }
 .rs[data-held] .knob { background: transparent; box-shadow: inset 0 0 0 1.5px var(--grey); color: var(--grey); }
 .rs[data-held] .name { color: var(--muted); }
 
-/* Failed */
 .rs[data-failed] .track { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
 .line b { color: var(--red); font-weight: 600; }
 .line b svg { width: 0.75rem; height: 0.75rem; margin-right: 0.25rem; vertical-align: -0.09375rem; fill: none; stroke: currentcolor; stroke-width: 2.5; stroke-linecap: round; }
 
-/* PC out of reach: the last state stays readable, with its colour drained */
 .rs[data-lost] .name { color: var(--muted); }
 .rs[data-lost][aria-checked='true'] .track { border-color: transparent; background: color-mix(in srgb, var(--blue) 26%, var(--panel)); color: var(--text); }
 .rs[data-lost][aria-checked='true'] .knob { background: var(--muted); color: var(--panel); }
 
-/* Small */
 .rs[data-size='small'] { align-items: start; gap: 0.5rem; }
 .rs[data-size='small'] .track { --w: 1.75rem; --h: 1rem; --knob: 0.625rem; --in: 2px; margin-top: 0.0625rem; }
 .rs[data-size='small'] .name { font-size: 0.8125rem; }

@@ -57,7 +57,6 @@
     list-style: none;
   }
 
-  /* The sheet */
   .sheet {
     display: grid;
     grid-template-columns: repeat(3, 16rem);
@@ -86,7 +85,6 @@
     font-weight: 600;
   }
 
-  /* Parts of the app */
   button {
     display: inline-flex;
     align-items: center;
@@ -160,7 +158,6 @@
     white-space: nowrap;
   }
 
-  /* The QR code component */
   .qr {
     display: grid;
     gap: var(--space-3);
@@ -345,7 +342,6 @@
     color: var(--text);
   }
 
-  /* Small: on the phone, beside its words */
   .qr[data-size='small'] {
     grid-template-columns: 111px minmax(0, 1fr);
     padding: var(--space-3);
@@ -596,7 +592,6 @@
 </main>
 
 <script>
-  // Draws a real QR code: version 3, level M, byte mode, up to 42 characters.
   (() => {
     const SIZE = 29;
     const WORDS = 44;
