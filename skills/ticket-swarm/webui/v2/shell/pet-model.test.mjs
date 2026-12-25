@@ -17,6 +17,7 @@ import {
   sidesFor,
   startersOf,
   threadKey,
+  carriedTo,
   tokens,
   usageShare,
   viewName,
@@ -133,11 +134,10 @@ const work = (tool, title) => ({
 });
 const busyWith = (...items) => ({ items, meta: { busy: true } });
 
-test('the orb plays what it does: rest, a picture, a tool, an answer, a question, and how a turn ended', () => {
+test('the orb plays what it does: rest, a tool, an answer, a question, and how a turn ended', () => {
   assert.equal(orbAct(null), 'resting');
   assert.equal(orbAct({ items: [], meta: { busy: false } }), 'resting');
   assert.equal(orbAct(null, { sending: true }), 'reasoning');
-  assert.equal(orbAct(null, { sending: true, snapping: true }), 'snapping');
   assert.equal(orbAct(busyWith()), 'reasoning');
   assert.equal(orbAct(busyWith(work('Grep', 'Search orb'))), 'searching');
   assert.equal(orbAct(busyWith(work('Bash', 'npm test'))), 'testing');
@@ -192,4 +192,12 @@ test('past chats say when they last changed', () => {
   assert.equal(whenText(new Date(2026, 11, 19, 9, 5).getTime(), now), '09:05');
   assert.equal(whenText(new Date(2026, 11, 17, 9, 5).getTime(), now), 'Thu 09:05');
   assert.equal(whenText(null, now), '');
+});
+
+void test('a draft followed to its view takes its conversation there, and nothing else does', () => {
+  assert.equal(carriedTo({ view: 'codebase', id: 't1' }, 'codebase'), 't1');
+  assert.equal(carriedTo({ view: 'feature', id: 't1' }, 'inspector'), 't1');
+  assert.equal(carriedTo({ view: 'codebase', id: 't1' }, 'ui'), null);
+  assert.equal(carriedTo({ view: 'codebase', id: null }, 'codebase'), null);
+  assert.equal(carriedTo(null, 'codebase'), null);
 });

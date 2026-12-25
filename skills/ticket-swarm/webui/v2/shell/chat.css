@@ -2100,3 +2100,84 @@ pre.ck-preview {
     min-height: 3.25rem;
   }
 }
+
+.talk-draft {
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+  background: color-mix(in srgb, var(--blue) 6%, var(--panel));
+}
+
+.talk-draft > header strong {
+  color: var(--blue);
+}
+
+.talk-draft[data-state='accepted'] {
+  border-color: color-mix(in srgb, var(--green) 55%, var(--line));
+  background: color-mix(in srgb, var(--green) 6%, var(--panel));
+}
+
+.talk-draft[data-state='accepted'] > header strong {
+  color: var(--green);
+}
+
+.talk-draft > p {
+  margin: 0;
+}
+
+.talk-draft .talk-ask-row {
+  align-items: center;
+}
+
+.talk-draft-hint {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.talk-draft-see {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.talk-draft-message {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small);
+}
+
+.draft-done-title {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+}
+
+.draft-done-words {
+  margin: 0;
+  color: var(--muted);
+}
+
+.talk-draft-error {
+  max-height: 9rem;
+  margin: 0;
+  padding: var(--space-2);
+  overflow: auto;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--red) 10%, var(--panel));
+  color: var(--red);
+  font-size: var(--text-small);
+  white-space: pre-wrap;
+}
+
+.talk-draft-line code {
+  font-size: inherit;
+}
