@@ -62,6 +62,15 @@
             </g>
           </svg>
           <span class="brand-name">Delamain</span>
+          <svg class="brand-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+          <button
+            type="button"
+            class="brand-open"
+            id="brand-open"
+            aria-label="Delamain: where you are"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+          ></button>
         </span>
         <button type="button" class="mono repo" id="repo-name" popovertarget="repo-menu" title="Switch repo"></button>
         <button type="button" class="mono repo branch" id="branch-name" popovertarget="branch-menu" hidden></button>
@@ -71,6 +80,7 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>
           <span id="refresh-time"></span>
         </button>
+        <a class="remote-mark" id="remote-mark" href="#remote" aria-label="Remote control, off"></a>
         <button class="ghost tool" id="inbox-bell" popovertarget="inbox-tray" aria-label="Inbox">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5" />

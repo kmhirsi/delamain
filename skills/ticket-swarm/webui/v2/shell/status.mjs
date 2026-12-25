@@ -9,6 +9,11 @@ export function targetWarning(feature) {
   return warning ? `PR #${warning.pr} targets ${warning.target}, not ${warning.expected}` : null;
 }
 
+export function repoName(model) {
+  const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
+  return model?.webui.private?.sharedRepo || model?.webui.repo || folder || 'Repos';
+}
+
 export const inboxCount = (model) => model.inbox?.length ?? 0;
 
 function redText(model) {
