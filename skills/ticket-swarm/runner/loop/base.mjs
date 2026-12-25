@@ -2,6 +2,7 @@ import { existsSync, readFileSync, appendFileSync, mkdirSync, rmSync, readdirSyn
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { loadConfig } from '../../../update-gh-board/board.mjs';
+import { pullDocs } from '../../private/sync.mjs';
 import { BACKUP_WAIT_MIN, backupOf, choiceFile, chooseProvider } from '../ladder/backup.mjs';
 import * as history from './history.mjs';
 import {
@@ -171,6 +172,7 @@ export class SwarmBase {
       }
     }, 10e3);
     try {
+      await this.pullPrivate();
       await work();
       this.leavePeers();
       rmSync(file, { force: true });
@@ -178,6 +180,13 @@ export class SwarmBase {
       clearInterval(timer);
     }
   }
+  async pullPrivate() {
+    const state = await pullDocs(this.root);
+    if (state && !state.ok) {
+      this.emit(`WARNING private files not synced: ${state.error}`);
+    }
+  }
+
   async claimRun(file, beat) {
     const claim = path.join(this.dir, `${this.key}.claim`);
     for await (const _ of loopWhile()) {

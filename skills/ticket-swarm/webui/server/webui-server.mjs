@@ -5,6 +5,7 @@ import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
 import { fileCache, ignoreOwnFiles } from '../../runner/interface-files.mjs';
 import { guardEnv } from '../../private/guards.mjs';
+import { privateBrief } from './webui-private.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
@@ -131,6 +132,7 @@ function message({ root, cache, orch, files, clock }, key) {
     head: cache.head.items(),
     originError,
     read,
+    private: privateBrief(root),
   };
   return { ...model, quality: qualityRecords(root), webui };
 }

@@ -1,5 +1,5 @@
 import { spawn as nodeSpawn } from 'node:child_process';
-import { syncDocs } from '../../private/sync.mjs';
+import { pullDocs, syncDocs } from '../../private/sync.mjs';
 import { refuseAntigravity, withGuards } from '../../private/guards.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -183,6 +183,14 @@ export function petSessions({
   const keepDocs = () => {
     try {
       syncDocs(root);
+    } catch (error) {
+      console.error(`private files not synced: ${error.message}`);
+    }
+  };
+
+  const pullFiles = async () => {
+    try {
+      await pullDocs(root);
     } catch (error) {
       console.error(`private files not synced: ${error.message}`);
     }
@@ -425,6 +433,7 @@ export function petSessions({
     const stops = t.stops ?? 0;
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
     clearTimeout(t.idle);
+    await pullFiles();
     keepDocs();
     const stored = await saveUploads(dir, t.id, uploads, now());
     const { files, args } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
