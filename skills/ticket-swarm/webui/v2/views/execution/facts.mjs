@@ -96,13 +96,27 @@ const LANDED = {
   merged: { tone: 'green', word: 'Merged' },
 };
 
+export function pauseState({ mode, stopping }, why) {
+  const { agents = [], tests = [], orchestrator = false } = stopping ?? {};
+  const left = [
+    ...agents.map(({ role, ticket }) => `the ${role} of #${ticket}`),
+    ...tests.map((n) => (n ? `the tests of #${n}` : 'a test run')),
+    ...(orchestrator ? ['the orchestrator'] : []),
+  ];
+  if (left.length === 0) {
+    return { tone: 'amber', word: 'Paused', title: why };
+  }
+  const words = mode === 'hard' ? 'Still stopping' : 'Still finishing';
+  return { tone: 'amber', word: 'Pausing…', title: `${words}: ${left.join(', ')}` };
+}
+
 function stateOf(context, now = Date.now()) {
   const { feature, info, needs, phase, landing, run } = context;
   if (info.kind === 'died') {
     return { tone: 'red', word: 'The runner stopped' };
   }
   if (run?.pause) {
-    return { tone: 'amber', word: 'Paused', title: info.chip.text };
+    return pauseState(run.pause, info.chip.text);
   }
   if (needs.length > 0) {
     return { tone: 'amber', word: needWord(context), live: info.live };

@@ -147,7 +147,7 @@ A ticket in Execution (`v2/views/execution/card.mjs`). It says one thing, in wor
 | Running   | The title, the strand of its team (size `s`), and one line: the step in a word, what the agent does (`Editing list.mjs`), the round from the second on, the time |
 | Needs you | The mark of its state, the title, and one line: `Stopped` or `Needs you` with the reason, or `Your turn` with how the demo ended                                 |
 
-- The words of the step are `Building`, `Merging`, `Testing`, `In review` and `Landing`, by the kind of the stage. A paused run says `Paused` and why.
+- The words of the step are `Building`, `Merging`, `Testing`, `In review` and `Landing`, by the kind of the stage. A paused run says `Stopping` while the agent or the tests of the ticket still end, then `Paused` and why.
 - While the runner tests, the line says the share (`42% of the tests`); in the queue of the test lock it says the place (`Waits, 2nd in line`).
 - The model gives a gate as `ticket.gate` (`gateOf` of `webui-gate-progress.mjs`, from the progress file `.claude/swarm/gates/<run>-<n>.json` of the runner): `{ mode, pct, done, total, cmd, i, of, eta, elapsedMs, recent, end }`, with `i` of `of` the command that runs, counted from 1, and `eta` the ms left when known. `pct` is `doneMs / totalMs` in `count` mode, or the elapsed time over the median of past runs, at most 95, in `estimate` mode. A file of another step, or one that ended more than 15 s ago, gives no gate.
 - `ticket.lockWait` is `{ name, since, ahead, queue, holder }`: `ahead` counts the live waits before it, `queue` gives their tickets, and `holder` is `{ ticket, role, testing }` of the oldest live hold. Dead pids count for nothing. An agent that waits for a lock carries `lockWait` too, and its orb waits (4.9).
@@ -512,7 +512,8 @@ The rest of this section is the design of parent #161. Its later tickets build i
 - A Web UI feature always has an orchestrator. Delegate starts it; it ends when the feature lands or its PR opens.
 - It restarts a dead runner up to twice, then asks the owner. Meanwhile the feature says "The runner stopped", and Restart leaves its line and the command box.
 - When the orchestrator dies, the runner goes on, and the Inbox offers "Bring the orchestrator back": it resumes the session or starts a new one. When both are dead, the Inbox shows one item.
-- Stop can also pause the runner.
+- Stop can also pause the runner; bringing the orchestrator back lifts that pause.
+- **Pause now** stops the agents, the test runs and the turn of the orchestrator, and keeps their work. The orchestrator is told, and told again on **Resume** with what was cut; a test run that was cut starts again from its beginning. Only the owner lifts a pause of the owner.
 - A parent whose orchestrator runs in a terminal (the peers lock) shows "orchestrated from a terminal", and Delegate is disabled.
 
 **Every agent run is recorded**: each agent run the Web UI starts appends one record to `usage.jsonl` through `agent-streams/usage/ledger.mjs`, with key `webui` and its role: `planner`, `designer`, `lens`, `ticket-writer`, `agent-editor`, `delamain` (one record per chat turn), `retro`, `mapper`, `doc-review` and `health`. No part of the Web UI writes to the file by another way, and a test fails when a file starts an agent CLI without recording it.
@@ -921,7 +922,7 @@ Design: page 4 of the artifact "Delamain front page declutter". A ticket with a 
 
 - **Screenshots.** For each `Mockup:` line of the ticket, the runner runs `swarm.shot` in the integration worktree, once in each theme, with these placeholders: `{out}` (the image folder of the round, as today), `{view}`, `{width}`, `{theme}`, `{fixture}` (from `checks.json`) and `{probe}` (a JSON file with the selectors of the screen's checks). The command writes the image, and `probe.json` in `{out}`: for each selector, the boxes of the elements it matches and whether they overflow. Delamain's own command is `node skills/ticket-swarm/webui.mjs --root {fixture} --view {view} --width {width} --theme {theme} --probe {probe} --shot {out}`, and its probe is a module that a repo's own shot script can import. The tester of the ticket writes the fixture of the screen. A missing fixture is a finding for the tester.
 - **The runner's checks.** The runner decides `present`, `absent` and `layout` from `probe.json`, in both themes. They cost nothing and give the same answer each time. A failed check says what was found, for example `Found 2 rows: "Open the ticket again" wraps under "Rerun".`
-- **The reviewer's checks.** `swarm-ui-reviewer` (Tier 2 in the `ui` unit) judges the `look` checks. It gets the mockup PNG and the screenshot in the mockup's theme, the `look` checks and the results of the runner's checks. It judges order, spacing and tones, and ignores the text of the data.
+- **The reviewer's checks.** `swarm-ui-reviewer` (Tier 2 in the `ui` unit) judges the `look` checks. It gets the mockup PNG and the screenshot in the mockup's theme, the `look` checks and the results of the runner's checks. It judges order, spacing and tones, and ignores the text of the data. The screenshot holds the whole page, also when the page scrolls inside its own frame. A check that the image cannot show is `not seen`: it is never counted as passed, and the log says `check not run`.
 - **Verdict.** The runner's checks and the reviewer's verdict make one result of the `ui-review` stage. Any failed check fails it. Each failed check is one finding: `role` `coder` (`tester` for a missing fixture), the check as the acceptance item, the image that shows it. The stage sends the findings back to the coder and the next round checks again from the UI review on (PIPELINE.md 3.5). There is no pixel limit.
 - **The fold** (UI check, in the ticket box, 5.3). Head: the stage chip (`UI review · round <k> · PASS|FAIL`), the reviewer, its model and its cost. Two panes: **Mockup** (path and version) and **Built** (width, theme, round; a theme switch when both themes were shot). The view picker: **Side by side**, **Overlay** with a slider, **Changed pixels**. These help the owner look and decide nothing. Then `<passed> of <all> checks pass`, and the list: state (`pass`, `fail`, `waived`), kind, text, what was found when it failed, the reason when it is waived, and who judged it (`DOM`, `DOM boxes`, `vision`). The screenshots of each round stay in `.claude/swarm/shots/<key>/<n>/<round>/`.
 - **Accept the built screen as the new mockup.** The server commits the screenshot of the last round, in the mockup's theme, to `parent/<n>` as the new `<screen>.png`. In `checks.json` the screen gets the next `version` and `outdated: true`, because the HTML no longer matches the PNG. From the next review on, `look` compares against the new PNG.
@@ -1085,20 +1086,20 @@ A unit test holds the page to the code: each command is one of `bin/cli.mjs`, ea
 
 ## 6. Live choreography
 
-| Event                      | What the user sees                                                                                                         |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Tickets are created (Plan) | A line joins Execution, and its bar has a piece per ticket.                                                                |
-| A blocker lands            | Its edges turn green, and the card behind them loses its dim look.                                                         |
-| A ticket is dispatched     | Its card grows, with the strand of its team.                                                                               |
-| An agent works             | Its orb moves on the strand, and the line of the card says what it does.                                                   |
-| The phase changes          | The rope fills up to the next seat, which starts to flow.                                                                  |
-| FAIL                       | A red way back runs to the roles of the findings. The line says the next round.                                            |
-| Soft FAIL                  | An amber way back. The tier does not move.                                                                                 |
-| PASS                       | The card shrinks to a tick and rings green once. A toast shows rounds and cost.                                            |
-| Needs you                  | The card says why, the feature moves to **Waits for you**, new Inbox item, the count on the bell, sound.                   |
-| The runner crashed         | The feature says **The runner stopped** in red, with **Restart**. Inbox item. Not within the grace of a live orchestrator. |
-| Pause                      | Each orb gathers into two bars, and the head says **Paused**, with why as its tooltip.                                     |
-| The feature lands          | The feature folds into one Shipped line on the line of main.                                                               |
+| Event                      | What the user sees                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Tickets are created (Plan) | A line joins Execution, and its bar has a piece per ticket.                                                                    |
+| A blocker lands            | Its edges turn green, and the card behind them loses its dim look.                                                             |
+| A ticket is dispatched     | Its card grows, with the strand of its team.                                                                                   |
+| An agent works             | Its orb moves on the strand, and the line of the card says what it does.                                                       |
+| The phase changes          | The rope fills up to the next seat, which starts to flow.                                                                      |
+| FAIL                       | A red way back runs to the roles of the findings. The line says the next round.                                                |
+| Soft FAIL                  | An amber way back. The tier does not move.                                                                                     |
+| PASS                       | The card shrinks to a tick and rings green once. A toast shows rounds and cost.                                                |
+| Needs you                  | The card says why, the feature moves to **Waits for you**, new Inbox item, the count on the bell, sound.                       |
+| The runner crashed         | The feature says **The runner stopped** in red, with **Restart**. Inbox item. Not within the grace of a live orchestrator.     |
+| Pause                      | Each orb gathers into two bars, and the head says **Pausing…** with what still stops as its tooltip, then **Paused** with why. |
+| The feature lands          | The feature folds into one Shipped line on the line of main.                                                                   |
 
 **The runner crashed** applies to a run with no live heartbeat whose log has no FINISHED line after the last START, unless it started at most `swarm.diedGraceSec` seconds ago (default 120) and its orchestrator is live or it has none. A run whose orchestrator ended crashed at once. Within the grace of a live orchestrator the feature shows no crash: no sound, no Inbox item.
 

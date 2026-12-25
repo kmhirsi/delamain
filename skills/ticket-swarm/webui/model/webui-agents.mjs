@@ -1,7 +1,15 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../../../update-gh-board/board.mjs';
-import { changedMs, listFiles, readJson, readText, slotCount, webuiPipeline } from '../../runner/interface-files.mjs';
+import {
+  changedMs,
+  listFiles,
+  readJson,
+  readText,
+  runName,
+  slotCount,
+  webuiPipeline,
+} from '../../runner/interface-files.mjs';
 import { overlap } from '../../runner/interface-decisions.mjs';
 import { readStream, streamEvents } from '../../agent-streams/stream/stream.mjs';
 import { checkStages, stageIndex, stageKindOf, stagesOf, workersOf } from '../agents/webui-stages.mjs';
@@ -137,6 +145,19 @@ function ticketAgents({ dir, ticket, pause, pipeline }) {
     return [{ ticket: n, role: null, step, round, since: stepAt, state: 'paused', lastTool: null }];
   }
   return pause.mode === 'hard' ? cards.map((c) => ({ ...c, state: 'paused' })) : cards;
+}
+
+const OPEN = /^(?<n>\d+)-(?<role>[a-z][a-z-]*?)(?:-\d+)?\.jsonl\.open$/u;
+
+export function stoppingOf(dir, { key, live }, { holds = [], orchestrator = null } = {}) {
+  const agents = live
+    ? listFiles(path.join(dir, key)).flatMap((file) => {
+        const found = OPEN.exec(file)?.groups;
+        return found ? [{ ticket: Number(found.n), role: found.role }] : [];
+      })
+    : [];
+  const tests = holds.filter((held) => held.run && held.run === runName(key)).map((held) => held.ticket);
+  return { agents, tests, orchestrator: Boolean(orchestrator?.ending) };
 }
 
 export function agentList({ dir, tickets, slots, board, pause = null, pipeline = null }) {

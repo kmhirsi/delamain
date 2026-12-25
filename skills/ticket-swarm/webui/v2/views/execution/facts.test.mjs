@@ -78,6 +78,22 @@ test('a paused run says so and why', () => {
   assert.deepEqual([state.word, state.title], ['Paused', 'paused: waits for a slot']);
 });
 
+const stateIn = (mode, stopping) => {
+  const pause = { by: 'user', mode, reason: 'paused by the owner', stopping };
+  return of(feature([works(1)]), { runs: [{ ...RUN, pause }] }).state;
+};
+
+test('a run says Paused only when nothing works any more, and until then names what still stops', () => {
+  const all = { agents: [{ role: 'coder', ticket: 1 }], tests: [2, null], orchestrator: true };
+  const none = { agents: [], tests: [], orchestrator: false };
+
+  const pausing = stateIn('hard', all);
+  assert.equal(pausing.word, 'Pausing…');
+  assert.equal(pausing.title, 'Still stopping: the coder of #1, the tests of #2, a test run, the orchestrator');
+  assert.match(stateIn('soft', { ...none, tests: [2] }).title, /^Still finishing: the tests of #2$/u);
+  assert.deepEqual([stateIn('hard', none).word, stateIn('hard', none).title], ['Paused', 'paused by the owner']);
+});
+
 const landingAt = (own) => outline(of(feature([done(1)], { landing: landing(own) })));
 
 test('the landing is running until the review is complete, and only then asks for the owner', () => {

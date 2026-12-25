@@ -10,6 +10,7 @@ import {
 } from '../../runner/interface-files.mjs';
 import { liveKeys } from '../../runner/interface-decisions.mjs';
 import { landingPhase } from '../inbox/webui-landing.mjs';
+import { ownersPause } from './webui-orch-pause.mjs';
 import { NOTICE, records, storedState } from './webui-procs.mjs';
 
 const ownRun = (parent) => new RegExp(`^p${parent}(?:-catchup)?$`, 'u');
@@ -58,7 +59,8 @@ export function endLanded({ root, store, procs, boards }) {
 function dueNotice(root, procs, record) {
   const landing = readLanding(root, record.parent);
   const { state, since, told, fixes = [] } = landing ?? {};
-  if (state !== 'fixing' || told === since || fixes.length === 0 || record.stopped || procs.busy(record)) {
+  const waits = record.stopped || procs.busy(record) || ownersPause(root, record.parent);
+  if (state !== 'fixing' || told === since || fixes.length === 0 || waits) {
     return null;
   }
   const run = readJson(path.join(root, '.claude', 'swarm', `p${record.parent}.alive`));

@@ -13,6 +13,6 @@ export {
   requestFile,
   repoOf,
 } from './pause/decisions.mjs';
-export { ALL, clearPause, readPauseFile, pauseModel, writePause } from './pause/pause.mjs';
+export { ALL, clearPause, expired, readPauseFile, pauseModel, writePause } from './pause/pause.mjs';
 export { showPeers, overlap, liveKeys } from './pause/peers.mjs';
 export { changedSince, snapshotRepo, withoutOthersMoves } from './pause/guard.mjs';

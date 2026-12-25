@@ -96,15 +96,24 @@ function doneLine({ round }) {
   return `landed in ${round} round${round === 1 ? '' : 's'}`;
 }
 
+const HALTS = { auto: 'paused: waits for a slot', orchestrator: 'paused: by the orchestrator' };
+
+const stopsNow = (n, { agents, tests }) => agents.some((a) => a.ticket === n) || tests.includes(n);
+
 export function haltOf(ticket, model) {
   const run = model.runs?.find((r) => r.key === ticket.run);
   if (run?.died) {
     return 'waits for you: the runner crashed';
   }
-  if (!run?.pause || agentsOf(ticket, model).length > 0) {
+  if (!run?.pause) {
     return null;
   }
-  return run.pause.by === 'auto' ? 'paused: waits for a slot' : 'paused: waits for you';
+  const { by, mode, stopping } = run.pause;
+  const works = stopping ? stopsNow(ticket.n, stopping) : agentsOf(ticket, model).length > 0;
+  if (works) {
+    return mode === 'hard' ? 'stopping: its work is kept' : null;
+  }
+  return HALTS[by] ?? 'paused: waits for you';
 }
 
 function idle(ticket, { state, segments, halt }) {

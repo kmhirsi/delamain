@@ -83,6 +83,23 @@ test('a card of a paused run says so in place of the step', () => {
   assert.equal(card.querySelector('.ex-say').textContent, 'Pausedwaits for you');
 });
 
+test('a card says that its agent stops, then that it is paused, even with a stale agent in the list', () => {
+  const agents = [{ role: 'coder', model: 'sonnet', tool: null }];
+  const saysIn = (pause) => {
+    const runs = [{ key: 'p7', live: true, pause }];
+    return drawn(works({ step: 'coder', agents, stepAt: NOW }), { model: { runs } }).querySelector('.ex-say')
+      .textContent;
+  };
+  const stopping = { agents: [{ ticket: 1, role: 'coder' }], tests: [], orchestrator: false };
+  const none = { agents: [], tests: [], orchestrator: true };
+
+  assert.equal(saysIn({ by: 'user', mode: 'hard', stopping }), 'Stoppingits work is kept');
+  assert.equal(saysIn({ by: 'user', mode: 'hard', stopping: none }), 'Pausedwaits for you');
+  assert.equal(saysIn({ by: 'orchestrator', mode: 'hard', stopping: none }), 'Pausedby the orchestrator');
+  assert.match(saysIn({ by: 'user', mode: 'soft', stopping }), /^Building/u);
+  assert.equal(saysIn({ by: 'user', mode: 'hard', stopping: { ...none, tests: [1] } }), 'Stoppingits work is kept');
+});
+
 const human = (more) => ticket(1, { planned: 'Human', ...more });
 
 test('a ticket for a person carries the eye, and its turn says so', () => {
