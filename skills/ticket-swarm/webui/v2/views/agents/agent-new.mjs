@@ -3,6 +3,7 @@ import { h } from '../../shell/dom.mjs';
 import { reloadAgents } from './pipeline-editor.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { commitOffer } from '../../shell/repo-acts.mjs';
 
 const options = (values) => values.map((value) => h('option', { value }, value));
 
@@ -31,7 +32,11 @@ async function send(form) {
     return;
   }
   void reloadAgents();
-  ask('Agent saved', [h('p', {}, `Delamain wrote ${answer.file}. Commit it when you are ready.`)], {});
+  ask(
+    'Agent saved',
+    [h('p', {}, `Delamain wrote ${answer.file}. It is not committed yet.`), commitOffer([answer.file])],
+    {},
+  );
 }
 
 function open(form, refused = {}) {

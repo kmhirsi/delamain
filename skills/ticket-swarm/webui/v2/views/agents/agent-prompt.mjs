@@ -4,6 +4,7 @@ import { tierName } from '../../shell/marks.mjs';
 import { action, choice, field, request, segments } from './agent-form.mjs';
 import { PROVIDER_NAMES, setStageKey, stageEntries, thousands, tokenGuess } from './agent-settings.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
+import { commitOffer } from '../../shell/repo-acts.mjs';
 
 const FILE_MAX = 100_000;
 
@@ -57,7 +58,12 @@ async function write(v) {
   if (errors.length > 0) {
     state.check = { errors, diff: answer.diff ?? '' };
   } else {
-    Object.assign(state, { saved: text, check: null, message: 'Saved. The file is not committed.' });
+    Object.assign(state, {
+      saved: text,
+      check: null,
+      message: 'Saved. The file is not committed.',
+      offer: commitOffer([state.file]),
+    });
   }
   v.redraw();
 }
@@ -110,6 +116,8 @@ function fileSection(v) {
     state.text = area.value;
     state.check = null;
     state.message = '';
+    state.offer?.remove();
+    state.offer = null;
     box.replaceChildren();
     count.textContent = countOf(state.text);
     save.disabled = !can || state.text === state.saved;
@@ -138,6 +146,7 @@ function fileSection(v) {
     can ? null : h('small', {}, whyNot),
     state.error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, state.error) : null,
     h('div', { class: 'ae-row' }, h('small', {}, state.message), save),
+    state.offer ?? null,
     box,
   );
 }

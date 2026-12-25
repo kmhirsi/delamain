@@ -11,6 +11,7 @@ import { baseTarget, unitTarget } from './pipeline-target.mjs';
 import { profileOf } from './pipeline-units.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { commitOffer } from '../../shell/repo-acts.mjs';
 
 const FILE = 'docs/agents/pipeline.json';
 const LEAST = { seat: 120, par: 120, open: 40 };
@@ -37,6 +38,7 @@ const state = {
   checking: 0,
   checked: 0,
   message: '',
+  offer: null,
 };
 
 const dirty = () => JSON.stringify(state.draft) !== state.saved;
@@ -212,6 +214,7 @@ function drawBar(text) {
   bar.querySelector('.pipe-all-errors').replaceChildren(...state.errors.map((e) => errorLine(e)));
   bar.querySelector('.pipe-save').disabled = !changed || !valid();
   bar.querySelector('.pipe-discard').disabled = !changed;
+  bar.querySelector('.pipe-offer').replaceChildren(...(state.offer && !changed ? [state.offer] : []));
 }
 
 async function check() {
@@ -331,6 +334,7 @@ async function write() {
       state.saved = JSON.stringify(state.draft);
       state.file = true;
       state.message = `Saved to ${FILE}. The file is not committed.`;
+      state.offer = commitOffer([FILE]);
     }
   } catch (error) {
     state.errors = [{ field: '(server)', message: failureOf(error) }];
@@ -381,6 +385,14 @@ async function load() {
   state.checked = state.checking;
   state.file = Boolean(answer.file);
   state.message = '';
+  state.offer = state.file
+    ? commitOffer([FILE], {
+        onShown: () => {
+          state.message ||= `${FILE} is not committed.`;
+          refresh();
+        },
+      })
+    : null;
   refresh();
 }
 
@@ -429,6 +441,7 @@ function buildBar() {
       act('save', 'Save…', { click: () => void save(), disabled: true, accent: true }),
     ),
     h('ul', { class: 'pipe-all-errors pipe-errors' }),
+    h('div', { class: 'pipe-offer' }),
   );
 }
 
