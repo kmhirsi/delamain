@@ -14,9 +14,13 @@ let holds = 0;
 const mainSwarmDir = (cwd) => swarmDir(path.dirname(commonDir(cwd)));
 
 export const MAX_SLOTS = 16;
+export const MAX_AGENTS = 32;
+const DEFAULT_AGENTS = 16;
 export const maxTestFiles = () => availableParallelism() * 2;
+export const RUN_ENV = 'SWARM_RUN';
+export const runName = (key) => /^p\d+/u.exec(key ?? '')?.[0] ?? (key || null);
 
-const valid = (n) => Number.isInteger(n) && n >= 1 && n <= MAX_SLOTS;
+const valid = (n, most = MAX_SLOTS) => Number.isInteger(n) && n >= 1 && n <= most;
 
 export function lockSlots(cwd, name) {
   const root = path.dirname(commonDir(cwd));
@@ -41,8 +45,17 @@ export function testSlots(root, read = readJson) {
   if (Number.isInteger(files) && files >= 1 && files <= maxTestFiles()) {
     out.files = files;
   }
+  if (valid(file?.agents, MAX_AGENTS)) {
+    out.agents = file.agents;
+  }
+  const runs = Object.entries(file?.runs ?? {}).filter(([, gates]) => valid(gates));
+  if (runs.length > 0) {
+    out.runs = Object.fromEntries(runs);
+  }
   return out;
 }
+
+export const agentsAtOnce = (root, read = readJson) => testSlots(root, read).agents ?? DEFAULT_AGENTS;
 
 function worktreeOwner(cwd) {
   const name = path.basename(run('git', ['rev-parse', '--show-toplevel'], { cwd }).trim());
@@ -65,10 +78,10 @@ function attempt(write, retry = true) {
   }
 }
 
-export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now() }) {
+export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = null, t0 = Date.now() }) {
   const dir = attempt(() => mainSwarmDir(cwd));
   const own = by === 'runner' ? null : attempt(() => worktreeOwner(cwd));
-  const who = { ticket: Number(ticket) || own?.ticket || null, by, role: own?.role ?? null };
+  const who = { ticket: Number(ticket) || own?.ticket || null, by, role: own?.role ?? null, ...(key && { run: key }) };
   const waitFile = dir && path.join(dir, 'lock-wait', `${process.pid}.json`);
   holds += 1;
   const heldFile = dir && path.join(dir, 'lock-held', `${process.pid}-${holds}.json`);
@@ -90,7 +103,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
       attempt(() => {
         mkdirSync(path.dirname(waitFile), { recursive: true });
         const since = new Date(t0).toISOString();
-        writeFileSync(waitFile, JSON.stringify({ name, ticket: who.ticket, by, role: who.role, since }));
+        writeFileSync(waitFile, JSON.stringify({ name, ...who, since }));
       });
     },
     endWait,
@@ -103,7 +116,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', t0 = Date.now
         attempt(() => {
           mkdirSync(path.dirname(heldFile), { recursive: true });
           const since = new Date(takenAt).toISOString();
-          writeFileSync(heldFile, JSON.stringify({ name, ticket: who.ticket, by, role: who.role, slot, since }));
+          writeFileSync(heldFile, JSON.stringify({ name, ...who, slot, since }));
         });
       }
     },

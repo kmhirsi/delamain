@@ -73,6 +73,99 @@ main:has(> .ex) {
   color: var(--muted);
 }
 
+.ex-limits {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+
+.ex-limits[hidden] {
+  display: none;
+}
+
+.ex-limits:is(.kit-float, .ex-limits-all) {
+  height: 2.25rem;
+  padding: 0 var(--space-3);
+}
+
+.ex-limits.kit-float {
+  position: absolute;
+  z-index: 5;
+  top: var(--space-2);
+  right: var(--space-6);
+}
+
+.ex-limits-all {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.ex-limit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ex-limit > svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.ex-limit b {
+  min-width: 1.125rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.ex-limit [data-busy='true'] b {
+  opacity: 0.55;
+}
+
+.ex-limit[data-tone='amber'] :is(b, small) {
+  color: var(--amber);
+}
+
+.ex-limits > .ex-refused {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  max-width: none;
+}
+
+.ex-limits > .ex-refused[hidden] {
+  display: none;
+}
+
+.ex-row > .ex-limits {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition:
+    transform var(--ease),
+    opacity 0.3s 0.28s;
+}
+
+.ex-row > .ex-limits :is(.ex-limit > span:not(.stepper), small) {
+  display: none;
+}
+
+.ex-row > .ex-limits > .ex-refused {
+  top: 100%;
+}
+
+.ex-row:not([data-at='out']) > .ex-limits {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .ex-refused {
   display: flex;
   gap: var(--space-2);
@@ -1753,6 +1846,30 @@ main:has(> .ex) {
 
   .ex[data-open='true'] .ex-head :is(.ex-state, .ex-cost, .ex-count) {
     display: none;
+  }
+
+  .ex[data-open='false']:has(.ex-limits-all:not([hidden])) {
+    --head: 5.75rem;
+  }
+
+  .ex[data-open='false'] .ex-head {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+
+  .ex-head > .ex-limits-all {
+    order: 9;
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+
+  .ex-limits:is(.kit-float, .ex-limits-all) small,
+  .ex-limits-of {
+    display: none;
+  }
+
+  .ex-limits.kit-float {
+    right: var(--space-3);
   }
 
   .ex-head > .ex-lenses {

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -246,4 +246,27 @@ void test('the recorded data gives the server three features', { timeout: 30e3 }
   );
   assert.ok(Array.isArray(model.loose));
   assert.ok(Array.isArray(model.shipped));
+});
+
+void test('each feature has its limits, and the repo the limits of all features with what is at work', (t) => {
+  const { root } = fixture(t);
+  const dir = path.join(root, '.claude', 'swarm');
+  mkdirSync(path.join(dir, 'lock-held'), { recursive: true });
+  const held = { name: 'gates', ticket: 201, by: 'runner', role: null, run: 'p200', since: NOW.toISOString() };
+  writeFileSync(path.join(dir, 'lock-held', `${PID}-1.json`), JSON.stringify(held));
+  writeFileSync(path.join(dir, 'test-slots.json'), JSON.stringify({ agents: 9, gates: 3, runs: { p150: 2 } }));
+  writeFileSync(path.join(dir, 'p150.slots.json'), JSON.stringify({ slots: 4 }));
+  const { limits, features } = view(root);
+  const of = (n) => features.find((f) => f.n === n).limits;
+
+  assert.deepEqual([limits.agents.now, limits.agents.max], [9, 32]);
+  assert.deepEqual([limits.tests.gates.now, limits.tests.gates.busy], [3, 1]);
+  assert.equal(limits.agents.busy, of(200).agents.busy);
+  assert.ok(limits.agents.busy > 0);
+  assert.deepEqual(of(200).tests, { now: null, max: 16, busy: 1 });
+  assert.equal(of(200).agents.now, 3);
+  assert.deepEqual(of(150), {
+    agents: { now: 2, pending: 4, max: 8, busy: 0 },
+    tests: { now: 2, max: 16, busy: 0 },
+  });
 });

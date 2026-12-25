@@ -17,6 +17,8 @@ const ROW = { wide: 56, narrow: 68, gap: 8 };
 const GROUP = { above: 16, tall: 28 };
 const PAST = { tall: 36, pad: 8 };
 const LAND = { w: 28, room: 34 };
+const STEPS = { least: 900, w: 212, act: 92, count: 74 };
+const TOP = 56;
 const LEAST = 0.9;
 export const HEAD = 26;
 
@@ -112,15 +114,21 @@ export function fit({ room, tall }, geo, { selected = null, box = 0, front = [] 
     const mid = own.length > 0 ? middle(own) : 0;
     x = Math.min(pad, Math.max(room - width * k - 24, room / 2 - mid * k));
   }
-  return { x, y: Math.max(20, (tall - height * k) / 2 - 20), k };
+  return { x, y: Math.max(TOP, (tall - height * k) / 2 - 20), k };
 }
 
 function columnsOf(room, narrow) {
   const x0 = narrow ? 32 : 64;
   const w = room - x0 - (narrow ? 12 : 24);
-  return narrow
-    ? { x0, w, name: x0 + 14, nameW: w - 28, bar: x0 + 14, barW: w - 28 - 64, act: 0 }
-    : { x0, w, name: x0 + 20, nameW: w * 0.3, bar: x0 + w * 0.34, barW: w * 0.38, act: x0 + w - 12 };
+  if (narrow) {
+    return { x0, w, name: x0 + 14, nameW: w - 28, bar: x0 + 14, barW: w - 28 - 64, act: 0, steps: null };
+  }
+  const steers = w >= STEPS.least;
+  const act = x0 + w - 12;
+  const free = w * 0.66 - 12 - STEPS.act - STEPS.w - STEPS.count;
+  const barW = steers ? Math.min(w * 0.38, free) : w * 0.38;
+  const steps = steers ? act - STEPS.act : null;
+  return { x0, w, name: x0 + 20, nameW: w * 0.3, bar: x0 + w * 0.34, barW, act, steps };
 }
 
 function barPlaces({ order, landing }, { bar, barW }, y) {
@@ -181,6 +189,7 @@ export function rowPlaces(all, { room, tall, open = null, past = 0, top = 0 }) {
       start: { x: x0, y: y + rowTall / 2 },
       name: { x: cols.name, y: narrow ? y + 23 : mid, w: cols.nameW },
       now: { x: cols.bar + cols.barW + 14, y: mid },
+      steps: cols.steps === null ? null : { x: cols.steps, y: mid },
       act: { x: cols.act, y: mid },
     });
     y += rowTall + ROW.gap;

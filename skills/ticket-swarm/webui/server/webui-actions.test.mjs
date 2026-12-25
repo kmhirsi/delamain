@@ -119,9 +119,10 @@ void test('slots takes 1 to 8 when the board config has no slotsMax', () => {
   assert.throws(() => plainSlots(9), { name: 'ActionError' });
 });
 
-void test('slots refuses a run that is not live', () => {
+void test('slots refuses a run that is not live, but a feature takes them before it starts', () => {
   const dead = { ...RUN, live: false };
-  assert.throws(() => toArgv({ key: 'p200', action: 'slots', args: { k: 2 } }, dead, CFG), { name: 'ActionError' });
+  assert.throws(() => toArgv({ key: 't5', action: 'slots', args: { k: 2 } }, dead, CFG), { name: 'ActionError' });
+  assert.deepEqual(toArgv({ key: 'p200', action: 'slots', args: { k: 2 } }, dead, CFG), ['slots', 'p200', '2']);
 });
 
 void test('debug refuses a bad ticket, prompt, role, model or effort', () => {
@@ -225,6 +226,33 @@ void test('retry and debug accept all canonical tiers and reject invalid models 
 void test('testSlots maps to the test-slots command, from 1 to 16', () => {
   for (const gates of [1, 3, 16]) {
     assert.deepEqual(argv('testSlots', { gates }), ['test-slots', '--gates', String(gates)]);
+  }
+});
+
+void test('testSlots with a run sets the gates of that feature alone', () => {
+  assert.deepEqual(argv('testSlots', { gates: 2, run: 'p7' }), ['test-slots', '--run', 'p7', '--gates', '2']);
+  for (const args of [
+    { files: 2, run: 'p7' },
+    { gates: 2, run: 't7' },
+    { gates: 2, run: '--files' },
+    { gates: 2, run: 7 },
+  ]) {
+    refused('testSlots', args);
+  }
+});
+
+const all = (k) => toArgv({ key: null, action: 'agentSlots', args: { k } }, null, CFG);
+
+void test('agentSlots maps to slots --all, from 1 to 32, for the repo and not for a run', () => {
+  assert.deepEqual(
+    [all(1), all(32)],
+    [
+      ['slots', '--all', '1'],
+      ['slots', '--all', '32'],
+    ],
+  );
+  for (const k of [0, 33, 1.5, '4', null]) {
+    assert.throws(() => all(k), { name: 'ActionError' });
   }
 });
 

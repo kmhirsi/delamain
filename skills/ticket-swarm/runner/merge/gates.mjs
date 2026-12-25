@@ -8,7 +8,7 @@ import { recordFlaky } from './flaky.mjs';
 import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from '../ladder/ladder.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
-import { runnerWaitedMs, testSlots } from '../commands/lockrecord.mjs';
+import { RUN_ENV, runnerWaitedMs, testSlots } from '../commands/lockrecord.mjs';
 import { sh, git } from '../run-files/proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from '../loop/schemas.mjs';
@@ -256,7 +256,7 @@ export class SwarmGates extends SwarmWorktrees {
       cwd: p,
       shell: true,
       timeoutMs: (lockName ? this.sw.agentTimeoutMin : limit) * 60e3,
-      env: gateEnv(this.root, this.state.tickets[n]),
+      env: { ...gateEnv(this.root, this.state.tickets[n]), [RUN_ENV]: this.key },
     };
     progress?.start(i, { locked: Boolean(lockName) });
     const watch = () => (progress ? { onOut: lineSplitter((text) => progress.line(text)) } : {});
