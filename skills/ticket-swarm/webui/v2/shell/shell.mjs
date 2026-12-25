@@ -39,6 +39,7 @@ import { GONE } from './remote-panel.mjs';
 import { isRemotePage, keepAboveKeyboard } from './device.mjs';
 import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
+import { takenWords } from './toast.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
