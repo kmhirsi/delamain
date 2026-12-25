@@ -139,6 +139,15 @@
   margin: 0;
 }
 
+.delegate-limits .kit-row {
+  min-height: 2rem;
+}
+
+.delegate .delegate-hint {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
 .delegate p {
   margin: var(--space-1) 0 0;
 }

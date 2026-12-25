@@ -74,7 +74,7 @@ async function run({ cfg }, a) {
   const base = opt(a, '--base');
   const s = new Swarm(cfg, key, base ?? `parent/${parent}`, { provider: providerFlag(a), backup: backupFlag(a) });
   if (a.includes('--slots')) {
-    s.sw.slots = Number(opt(a, '--slots'));
+    s.setSlots(Number(opt(a, '--slots')));
   }
   await s.holdRun(async () => {
     if (!base) {
