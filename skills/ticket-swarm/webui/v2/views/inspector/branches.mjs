@@ -1,4 +1,7 @@
+import { copyButton } from '../../shell/code-block.mjs';
+import { isRemotePage } from '../../shell/device.mjs';
 import { h } from '../../shell/dom.mjs';
+import { codeHref } from '../../shell/file-viewer.mjs';
 
 function branchState({ stale, wipRef, dirtyFiles }, staleRead) {
   if (stale) {
@@ -18,7 +21,7 @@ export function branchesOf(n, model) {
   return (model.run?.worktrees ?? []).filter((w) => own.test(w.name));
 }
 
-export const codeLink = (root, file) => `vscode://file/${encodeURI(`${root.replaceAll('\\', '/')}/${file}`)}`;
+export const codeLink = codeHref;
 
 function stateMark(w, staleRead) {
   if (w.stale) {
@@ -29,7 +32,10 @@ function stateMark(w, staleRead) {
 
 function row(w, { root, clean, staleRead }) {
   const lines = w.total ?? w;
-  const open = h('a', { class: 'code-link', href: codeLink(root, `.claude/worktrees/${w.name}`) }, 'Open in VS Code');
+  const path = `.claude/worktrees/${w.name}`;
+  const open = isRemotePage(globalThis.location)
+    ? copyButton(path, 'Copy the path')
+    : h('a', { class: 'code-link', href: codeLink(root, path) }, 'Open in VS Code');
   let remove = null;
   if (w.stale) {
     remove = h('button', { type: 'button', 'data-act': `clean:${w.name}`, title: w.reason }, 'Clean up');
