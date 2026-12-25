@@ -2386,6 +2386,7 @@ a.card[data-lit] {
   box-shadow: var(--shadow-float);
 }
 
+.insights .sec,
 .commit-offer {
   display: grid;
   gap: var(--space-2);
