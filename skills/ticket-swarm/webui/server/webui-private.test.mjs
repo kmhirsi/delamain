@@ -14,6 +14,7 @@ async function serve(t, root, run) {
     const handler = (req.method === 'POST' ? routes.posts : routes.reads)[url.pathname];
     void handler(req.method === 'POST' ? req : { req, res, url }, res);
   });
+  server.keepAliveTimeout = 10 * 60e3;
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   t.after(() => {
     server.closeAllConnections();
@@ -106,4 +107,34 @@ test('a setup that fails says why', async (t) => {
   const { status, body } = await post('/private/setup', { repo: NOTES, allowed: true });
   assert.equal(status, 500);
   assert.match(body.error, /GitHub did not create it/u);
+});
+
+test('the private status names your files, the guards and the co-author line, and fixes them', async (t) => {
+  const { mine } = teamRepo(t);
+  enterPrivate(mine, { sharedRepo: SHARED });
+  write(mine, 'docs/agents/board.json', JSON.stringify({ repo: NOTES }));
+  write(mine, 'docs/MAP.md', 'map\n');
+  const { get, post } = await serve(t, mine, cli([]).run);
+  const before = (await get('/private')).body;
+  assert.equal(before.sharedRepo, SHARED);
+  assert.equal(before.ticketRepo, NOTES);
+  assert.equal(before.coAuthor, true);
+  assert.equal(before.lag, null);
+  assert.equal(before.files.find((f) => f.path === 'docs/MAP.md').kind, 'private');
+  assert.equal(before.rows.find((r) => r.id === 'hook').ok, false);
+  assert.equal((await post('/private/guards', {})).status, 200);
+  assert.equal((await post('/private/co-author', { on: false })).status, 200);
+  const after = (await get('/private')).body;
+  assert.equal(after.rows.find((r) => r.id === 'hook').ok, true);
+  assert.equal(after.coAuthor, false);
+  assert.equal((await get('/private/file?path=docs/MAP.md')).body.text, 'map\n');
+  assert.equal((await get('/private/file?path=docs/agents/board.json')).status, 404);
+  assert.equal((await get('/private/file?path=../secret')).status, 404);
+  assert.equal((await post('/private/guards', {}, 'http://evil.example')).status, 403);
+});
+
+test('a repo outside private mode has no private status', async (t) => {
+  const { mine } = teamRepo(t);
+  const { get } = await serve(t, mine, cli([]).run);
+  assert.equal((await get('/private')).status, 409);
 });
