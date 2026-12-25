@@ -716,6 +716,16 @@ function scrollTo(sub) {
   }, 50);
 }
 
+function showPage() {
+  setTimeout(() => {
+    const page = document.querySelector('#view .pf-seat .pc-page');
+    const top = page?.getBoundingClientRect().top ?? 0;
+    if (page && (top < 0 || page.closest('.ui')?.getBoundingClientRect().top > top)) {
+      page.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }, 120);
+}
+
 async function loadCompare() {
   const { key, histRev: rev } = state;
   const at = state.data?.rev ?? 0;
@@ -819,7 +829,7 @@ function frameActions(data) {
     },
     histFilter: (histPart) => mine({ histPart }),
     historyClose: () => mine({ history: false }),
-    rowTo: (sub, screen, name = null) =>
+    rowTo: (sub, screen, name = null) => {
       mine({
         sub,
         screen: screen ?? state.screen,
@@ -828,7 +838,9 @@ function frameActions(data) {
         uiMenu: false,
         compare: null,
         opened: null,
-      }),
+      });
+      showPage();
+    },
     focus: (screen) => mine({ screen, uiMenu: false, compare: null, opened: null }),
     showV: (screen, v) => mine({ shown: { ...state.shown, [screen]: v }, compare: null, opened: null }),
     compareTo: (screen, a) => mine({ compare: a ? { screen, a } : null, opened: null }),
