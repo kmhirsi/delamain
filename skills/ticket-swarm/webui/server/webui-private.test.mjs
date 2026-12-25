@@ -138,3 +138,8 @@ test('a repo outside private mode has no private status', async (t) => {
   const { get } = await serve(t, mine, cli([]).run);
   assert.equal((await get('/private')).status, 409);
 });
+
+test('a shared repo with no CLAUDE.md gets no such row, since private mode never writes one', (t) => {
+  const { mine } = teamRepo(t);
+  assert.ok(!setupFiles(mine).some(({ path }) => path === 'CLAUDE.md'));
+});

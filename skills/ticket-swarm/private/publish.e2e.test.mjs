@@ -191,6 +191,34 @@ test('after a merged pull request the next publish starts a new one', async (t) 
   assert.equal(next.pushed, undefined);
 });
 
+for (const [ended, deleted] of [
+  ['CLOSED', false],
+  ['MERGED', false],
+  ['MERGED', true],
+]) {
+  test(`after a ${ended} pull request${deleted ? ' and a deleted branch' : ''} a changed feature publishes again`, async (t) => {
+    const s = setup(t);
+    await approvePublish(s.cfg, 45, await preparePublish(s.cfg, 45, {}, s.deps), s.deps);
+    s.state.pr = { state: ended };
+    await publishStatus(s.cfg, 45, s.deps);
+    if (deleted) {
+      git(s.bare, 'branch', '-q', '-D', NAME);
+    }
+    git(s.mine, 'checkout', '-q', 'parent/45');
+    commit(s.mine, '#47 Wait between tries', { 'src/wait.js': 'w\n' });
+    git(s.mine, 'checkout', '-q', 'main');
+    await preparePublish(s.cfg, 45, {}, s.deps);
+    const next = await preparePublish(s.cfg, 45, {}, s.deps);
+    s.calls.length = 0;
+    await approvePublish(s.cfg, 45, next, s.deps);
+    assert.equal(git(s.bare, 'rev-parse', NAME), next.tip);
+    assert.deepEqual(
+      s.writes().map((args) => args.slice(0, 2)),
+      [['pr', 'create']],
+    );
+  });
+}
+
 test('a fork gets the branch, and the pull request names it as the head', async (t) => {
   const s = setup(t, { mark: { fork: { repo: 'me/payments', remote: 'fork' } } });
   const fork = `${s.top}/fork.git`;

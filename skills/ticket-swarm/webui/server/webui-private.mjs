@@ -72,7 +72,9 @@ function kindOf(root, file, theirs) {
 
 export function setupFiles(root) {
   const theirs = theirFiles(root, root, SETUP_FILES);
-  return SETUP_FILES.map((file) => ({ path: file, kind: kindOf(root, file, theirs) }));
+  return SETUP_FILES.map((file) => ({ path: file, kind: kindOf(root, file, theirs) })).filter(
+    ({ path: file, kind }) => file !== 'CLAUDE.md' || kind !== 'missing',
+  );
 }
 
 function cliOf(root) {
