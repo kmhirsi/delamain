@@ -65,6 +65,20 @@ test('once the branch is there, the contract is the one of the branch, with the 
   assert.deepEqual(touched.toSorted(), [`${FOLDER}/impact.json`, 'src/export.mjs']);
 });
 
+test('a branch that was only fetched gives the contract too', async (t) => {
+  const { root, git, write, commit } = repo(t);
+  git('switch', '-qc', 'parent/9');
+  write('docs/mockups/p9/impact.json', { files: [], places: [{ id: 'phone', change: 'new' }] });
+  commit('The contract of 9');
+  git('switch', '-q', 'main');
+  git('update-ref', 'refs/remotes/origin/parent/9', 'parent/9');
+  git('branch', '-qD', 'parent/9');
+  const { branch, impact } = await contractOf(root, 9);
+
+  assert.equal(branch, 'parent/9');
+  assert.equal(impact.places[0].id, 'phone');
+});
+
 test('a feature without a contract has none, and no error', async (t) => {
   const { impact, screens } = await contractOf(repo(t).root, 8);
 

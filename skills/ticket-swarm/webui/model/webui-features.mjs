@@ -142,6 +142,7 @@ function providerChoiceOf(root, n) {
   return {
     lockedProvider: unfinished(state) ? priority : null,
     ...(backup !== undefined && { backup: Boolean(backup) }),
+    ...(state?.slots && { slots: state.slots }),
   };
 }
 

@@ -14,8 +14,8 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { acquire, withLock } from './lock.mjs';
-import { commonDir, lockSlots, testSlots } from './lockrecord.mjs';
+import { acquire, agentSeat, withLock } from './lock.mjs';
+import { agentsAtOnce, commonDir, lockSlots, testSlots } from './lockrecord.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'swarm-lock-test-'));
@@ -355,7 +355,7 @@ test('lockSlots reads the main checkout, also from a worktree', (t) => {
   assert.equal(lockSlots(trees[0], 'gates'), 3);
 });
 
-function stayIn(t, name, cwd) {
+function stayIn(t, name, cwd, run) {
   const gate = Promise.withResolvers();
   const state = { entered: false, leave: gate.resolve };
   state.done = withLock(
@@ -364,7 +364,7 @@ function stayIn(t, name, cwd) {
       state.entered = true;
       return gate.promise;
     },
-    { cwd },
+    { cwd, run },
   );
   t.after(async () => {
     gate.resolve();
@@ -480,4 +480,57 @@ test('a raise from 1 to 2 admits the waiter within a few polls; a lower count ne
   slots = 1;
   await sleep(50);
   assert.ok(existsSync(slot(0)) && existsSync(slot(1)), 'a lower count removes no holder');
+});
+
+test('a run at its own limit waits, and lets a later run pass it', async (t) => {
+  const { main } = checkout(t);
+  writeTestSlots(main, { gates: 3, runs: { p1: 1 } });
+  const enter = (run) => stayIn(t, 'gates', main, run);
+  const first = enter('p1');
+  await until(() => first.entered, 'the first of p1 gets in');
+  const second = enter('p1-catchup');
+  await sleep(50);
+  const other = enter('p2');
+  await until(() => other.entered, 'p2 passes the second of p1');
+  assert.equal(second.entered, false);
+  first.leave();
+  await first.done;
+  await until(() => second.entered, 'the second of p1 gets in after the first left');
+});
+
+test('the seats hold the agents of all the runs together, and a higher number lets one in', async (t) => {
+  const { main, trees } = checkout(t, 't9-coder');
+  assert.equal(agentsAtOnce(main), 16);
+  writeTestSlots(main, { agents: 1 });
+  const told = [];
+  const seat = (cwd, run) => agentSeat(cwd, { run, keepMs: 60e3, pollMs: 5, onWait: (most) => told.push(most) });
+  const leave = await seat(main, 'p1');
+  let next = null;
+  const waits = seat(trees[0], 'p2').then((own) => {
+    next = own;
+  });
+  await sleep(100);
+  assert.equal(next, null);
+  assert.equal(told[0], 1);
+  writeTestSlots(main, { agents: 2 });
+  await waits;
+  next();
+  leave();
+  leave();
+  writeTestSlots(main, { agents: 1 });
+  (await seat(main, 'p1'))();
+});
+
+test('two agents that start at the same moment both get a seat with no wait', async (t) => {
+  const root = tmp();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync('git', ['init', '--quiet'], { cwd: root, windowsHide: true });
+  const waits = [];
+  const seat = () => agentSeat(root, { run: 'p1', keepMs: 60e3, pollMs: 20, onWait: () => waits.push('waits') });
+  const leaves = await Promise.all(Array.from({ length: 12 }, seat));
+  for (const leave of leaves) {
+    leave();
+  }
+
+  assert.deepEqual(waits, []);
 });

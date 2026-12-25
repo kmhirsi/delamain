@@ -4,6 +4,7 @@ import { heldFor, hostView } from '../contract/contract-host.mjs';
 import { contractItems, withVerdict } from '../contract/contract-items.mjs';
 import { screensSection } from '../contract/contract-screens.mjs';
 import { contractFor } from './contract.mjs';
+import { awayBanner } from './contract-away.mjs';
 import { emptyLens, loadingLens } from './lens-parts.mjs';
 import { uiEmpty, uiRows } from './lens-ui.mjs';
 import { verdictEl } from './verdict.mjs';
@@ -53,9 +54,10 @@ export const seatLens = (part) => (context, tools) => {
   if (!contract) {
     return { seen: error, draw: () => [emptyLens('live', 'The contract could not be read', error)] };
   }
+  const away = awayBanner(contract, context);
   return {
-    seen: ['seat', part],
-    draw: () => [h('div', { class: 'ex-host' })],
+    seen: ['seat', part, away !== null],
+    draw: () => [away, h('div', { class: 'ex-host' })].filter(Boolean),
     after: (el) =>
       void hostView(el.querySelector(':scope > .ex-host'), part, extrasOf(part, contract, version, context, tools), {
         model: context.model,

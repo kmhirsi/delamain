@@ -34,7 +34,8 @@ export function doingOf(ticket, model) {
   return DOING[phases[at].kind];
 }
 
-export function toolText({ name, target } = {}) {
+export function toolText(tool) {
+  const { name, target } = tool ?? {};
   if (!name) {
     return 'Starting';
   }

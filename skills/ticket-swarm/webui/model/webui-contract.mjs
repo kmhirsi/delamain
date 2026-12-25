@@ -22,9 +22,10 @@ const line = (out) => out.trim().split(/\r?\n/u)[0] ?? '';
 async function refsOf(root, parent) {
   const shaOf = async (ref) => line(await git(root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`));
   const origin = line(await git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')) || 'origin/main';
-  const branch = `refs/heads/parent/${parent}`;
-  const [remote, ownSha] = await Promise.all([shaOf(origin), shaOf(branch)]);
-  const own = ownSha ? branch : null;
+  const branches = [`refs/heads/parent/${parent}`, `refs/remotes/origin/parent/${parent}`];
+  const [remote, ...shas] = await Promise.all([origin, ...branches].map(shaOf));
+  const ownSha = shas.find(Boolean) ?? '';
+  const own = branches[shas.findIndex(Boolean)] ?? null;
   const main = remote ? origin : 'HEAD';
   const mainSha = own && !remote ? await shaOf('HEAD') : remote;
   return { own, main, ownSha, mainSha, refs: [...new Set([own, main, 'HEAD'])].filter(Boolean) };

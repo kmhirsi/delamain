@@ -2,7 +2,7 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
-import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
+import { agentList, liveRuns, pauseModel, slotsMax, slotsModel, worktreeOf } from './webui-agents.mjs';
 import {
   changedMs,
   processAlive,
@@ -14,7 +14,10 @@ import {
   openStarts,
   optimizerRows,
   readEvents,
+  MAX_AGENTS,
   MAX_SLOTS,
+  agentsAtOnce,
+  runName,
   agentLockWaits,
   lockHolds,
   lockLines,
@@ -28,6 +31,7 @@ import {
   failures,
   logLines,
   rerunCommand,
+  slotCount,
   startedAt,
   ticketAlerts,
   unfinishedLog as unfinished,
@@ -272,6 +276,44 @@ function gatesNow(root, read = readJson) {
   return set ?? (Number.isInteger(board) && board >= 1 && board <= MAX_SLOTS ? board : 1);
 }
 
+const testsNow = (root, read) => ({
+  gates: { now: gatesNow(root, read), pending: null, max: MAX_SLOTS },
+  files: { now: testSlots(root, read).files ?? null, pending: null, max: maxTestFiles() },
+  cpus: availableParallelism(),
+});
+
+const atWork = (agents) => agents.filter((a) => !a.queued && !['free', 'paused'].includes(a.state)).length;
+
+function limitsNow(root, { cfg, read, lists, holds }) {
+  const tests = testsNow(root, read);
+  return {
+    agents: {
+      now: agentsAtOnce(root, read),
+      max: MAX_AGENTS,
+      busy: lists.reduce((sum, { agents }) => sum + atWork(agents), 0),
+    },
+    slots: { now: cfg?.swarm?.slots ?? slotCount([]), max: slotsMax(cfg) },
+    tests: { ...tests, gates: { ...tests.gates, busy: holds.length } },
+  };
+}
+
+function withLimits(root, features, { runs, cfg, read, lists, holds }) {
+  const own = testSlots(root, read).runs ?? {};
+  const dir = path.join(root, '.claude', 'swarm');
+  return features.map(({ slots, ...feature }) => {
+    const key = `p${feature.n}`;
+    const run = runs.find((r) => r.key === key);
+    const { now, pending, max } = slotsModel(root, dir, { key, lines: run?.lines ?? [] }, cfg);
+    const start = slots ?? cfg?.swarm?.slots ?? slotCount([]);
+    const mine = lists.filter((l) => runName(l.key) === key).flatMap(({ agents }) => agents);
+    const limits = {
+      agents: { now: run?.live ? now : start, pending, max, busy: atWork(mine) },
+      tests: { now: own[key] ?? null, max: MAX_SLOTS, busy: holds.filter((r) => r.run === key).length },
+    };
+    return { ...feature, limits };
+  });
+}
+
 function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
@@ -284,11 +326,7 @@ function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
     restarting,
     pause,
     slots,
-    tests: {
-      gates: { now: gatesNow(root, read), pending: null, max: MAX_SLOTS },
-      files: { now: testSlots(root, read).files ?? null, pending: null, max: maxTestFiles() },
-      cpus: availableParallelism(),
-    },
+    tests: testsNow(root, read),
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);
@@ -395,6 +433,7 @@ export function snapshot(root, now, opts = {}) {
       const { agents } = crew(root, r, { now, board: own, read, cfg });
       return { key: r.key, agents: [...catchUpAgents(r.key, parents), ...agents] };
     });
+  const limited = { runs: found, cfg, read, lists, holds: lockHolds(root, 'gates', pidAlive, read) };
   const providers = providerModel(root, cfg);
   const cells = orchestratorsModel({ root, features: tracked.features, decisions, pidAlive, cfg });
   return {
@@ -411,7 +450,7 @@ export function snapshot(root, now, opts = {}) {
     }),
     ...tracked,
     decisions,
-    features: withPlaces(root, tracked.features, found),
+    features: withLimits(root, withPlaces(root, tracked.features, found), limited),
     parents,
     ...providers.fields,
     warnings: [
@@ -424,6 +463,7 @@ export function snapshot(root, now, opts = {}) {
       now,
       cfg,
     }),
+    limits: limitsNow(root, limited),
     runs: found.map((r) => summary(r, providers.of(r.providerId))),
     run: selected
       ? {
