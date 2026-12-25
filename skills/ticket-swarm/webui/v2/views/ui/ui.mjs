@@ -16,7 +16,6 @@ import { shift } from '../../shell/drag.mjs';
 import { ORBIT, crewSpots } from '../../shell/orbit-model.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { uiContext } from './ui-context.mjs';
-import { parseHash } from '../../shell/router.mjs';
 import { strand } from '../../shell/strand.mjs';
 import { open, par, seat, seq } from '../../shell/strand-tree.mjs';
 import {
@@ -40,6 +39,7 @@ import { assetRow, check, revealSection, rich, rules, section, sectionRail, tile
 import { KINDS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 import { draftSlot } from './ui-draft.mjs';
 import { readScale, readTokens } from './ui-read.mjs';
+import { isSeatOf, revealSeat, seatFeature, seatRoot, uiSeat } from './ui-seat.mjs';
 import { renderSpec } from './ui-spec.mjs';
 import { GROUPS, SCALE, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
 
@@ -217,7 +217,7 @@ function lockupSection() {
 function colourRow(row) {
   return h(
     'tr',
-    {},
+    { 'data-token': row.token },
     h(
       'td',
       { class: 'ui-chips' },
@@ -225,7 +225,7 @@ function colourRow(row) {
         h('i', { class: 'ui-chip', style: `color-scheme: ${scheme}; --c: var(--${row.token})` }),
       ),
     ),
-    h('th', { scope: 'row' }, h('code', {}, `--${row.token}`)),
+    h('th', { scope: 'row', 'data-name': '' }, h('code', {}, `--${row.token}`)),
     h('td', {}, row.meaning),
     ...SCHEMES.map((scheme) =>
       h('td', { 'data-label': scheme === 'light' ? 'Light' : 'Dark' }, check(scheme, row[scheme], row.need)),
@@ -271,9 +271,9 @@ function colourSection(rows) {
       ...SURFACES.map(([token, use]) =>
         h(
           'figure',
-          { class: 'ui-surface' },
+          { class: 'ui-surface', 'data-token': token },
           h('i', { style: `--c: var(--${token})` }),
-          h('figcaption', {}, h('code', {}, `--${token}`), use),
+          h('figcaption', { 'data-name': '' }, h('code', {}, `--${token}`), use),
         ),
       ),
     ),
@@ -356,9 +356,9 @@ function spaceSection(scale) {
           ...SCALE.space.map(([token]) =>
             h(
               'figure',
-              { title: `${scaled(scale, token)}` },
+              { title: `${scaled(scale, token)}`, 'data-token': token },
               h('i', { style: `width: var(--${token}); height: var(--${token})` }),
-              h('figcaption', {}, String(pixels(scale[token] ?? ''))),
+              h('figcaption', { 'data-name': '' }, String(pixels(scale[token] ?? ''))),
             ),
           ),
         ),
@@ -1228,8 +1228,8 @@ function componentsSection() {
       ...samples.map(([name, shown, why]) =>
         h(
           'div',
-          {},
-          h('dt', {}, name),
+          { 'data-component': name },
+          h('dt', { 'data-name': '' }, name),
           h('dd', { class: 'ui-row', inert: true }, ...shown),
           h('dd', { class: 'ui-why' }, why),
         ),
@@ -1815,44 +1815,54 @@ const SECTION_NAME = new Map(RAIL.flatMap(([group, links]) => links.map(([id, na
 const seeUi = (arg) =>
   petSees('ui', uiContext({ spec: false, name: SECTION_NAME.get(sectionOf(arg)), files: UI_FILES }));
 
-const reveal = (root, arg) => {
-  seeUi(arg);
-  return revealSection(root, 'ui', RAIL, arg);
-};
+function reveal(root, place) {
+  if (place.id) {
+    revealSeat(root, place, RAIL);
+    return;
+  }
+  seeUi(place.arg);
+  revealSection(root, 'ui', RAIL, place.arg);
+}
 
 export function render(el, model, nav) {
-  const arg = nav?.view === 'ui' ? nav.arg : parseHash(globalThis.location?.hash ?? '').arg;
+  const here = uiSeat();
+  const place = nav?.view === 'ui' ? { ...here, arg: nav.arg } : here;
+  const { arg, id, hrefOf } = place;
   if (arg === 'spec' || model?.webui?.self === false) {
-    petSees('ui', uiContext({ spec: true }));
+    if (!id) {
+      petSees('ui', uiContext({ spec: true }));
+    }
     renderSpec(el, model, nav);
     return;
   }
   const drawn = el.querySelector(':scope > .ui:not(.ui-spec)');
-  const slot = draftSlot({
-    self: true,
-    redraw: () => {
-      el.querySelector(':scope > .ui:not(.ui-spec)')?.remove();
-      nav?.redraw?.();
-    },
-  });
-  if (drawn) {
-    reveal(drawn, arg);
+  const slot = id
+    ? null
+    : draftSlot({
+        self: true,
+        redraw: () => {
+          el.querySelector(':scope > .ui:not(.ui-spec)')?.remove();
+          nav?.redraw?.();
+        },
+      });
+  if (drawn && isSeatOf(drawn, id)) {
+    seatFeature(drawn, place);
+    reveal(drawn, place);
     return;
   }
   const values = readTokens(el);
   const scale = readScale();
   const rows = measure(values);
   const audit = auditOf(rows);
-  const root = h(
-    'div',
-    { class: 'ui' },
+  const root = seatRoot({ class: 'ui' }, id);
+  root.append(
     h(
       'header',
       { class: 'ui-head' },
       h('h1', {}, 'UI'),
       h('p', {}, 'The rules of the Delamain interface: one mark, one meaning per colour, one shape per thing.'),
       h('span', { class: 'ui-grow' }),
-      h('a', { href: '#ui/spec', title: 'The design spec read from the code, graded' }, 'Design spec'),
+      h('a', { href: hrefOf('spec'), title: 'The design spec read from the code, graded' }, 'Design spec'),
       h(
         'span',
         {
@@ -1867,7 +1877,7 @@ export function render(el, model, nav) {
     h(
       'div',
       { class: 'ui-body' },
-      sectionRail('ui', 'Sections of the UI rules', RAIL, sectionOf(arg)),
+      sectionRail('ui', 'Sections of the UI rules', RAIL, sectionOf(arg), hrefOf),
       h(
         'div',
         { class: 'ui-main' },
@@ -1888,5 +1898,6 @@ export function render(el, model, nav) {
   );
   el.replaceChildren(root);
   root.dataset.section = '';
-  reveal(root, arg);
+  seatFeature(root, place);
+  reveal(root, place);
 }

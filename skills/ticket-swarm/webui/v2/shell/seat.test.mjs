@@ -40,6 +40,11 @@ test('an address written for a host reads back the same', () => {
   assert.equal(seatHash(host, 'ui'), '#plan/dark%20mode?tab=ui');
 });
 
+test('what a host keeps in its address for itself never reaches the view', () => {
+  assert.deepEqual(seatOf('#plan/x?tab=code&auto=on&place=ui').query, {});
+  assert.deepEqual(seatOf('#feature/7?lens=code&as=agreed&at=pr').query, {});
+});
+
 test('the extras of a host show only while the view is seated', () => {
   const was = globalThis.location;
   setExtras('codebase', { items: [] });

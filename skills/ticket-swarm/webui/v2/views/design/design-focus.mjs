@@ -1,3 +1,5 @@
+import { seatHash } from '../../shell/seat.mjs';
+
 export function focusOf(route, map) {
   const story = map.stories.find((one) => one.id === route.arg) ?? null;
   const step = story
@@ -16,6 +18,7 @@ export function focusOf(route, map) {
     target: route.query.target ?? null,
     scheme: route.query.scheme ?? null,
     load: route.query.load ?? null,
+    ...(route.host ? { host: route.host } : {}),
   };
 }
 
@@ -28,6 +31,13 @@ export function variantOf(query, data) {
   const scheme = data.schemes.includes(query.scheme) ? query.scheme : data.schemes[0];
   const asked = all.find((one) => one.target === target && one.scheme === scheme);
   return [asked, ...all].find((one) => one && data.maps[one.key]) ?? null;
+}
+
+function addressOf(host, story, query) {
+  if (host) {
+    return seatHash(host, 'design', story, Object.fromEntries(query));
+  }
+  return `#design${story ? `/${encodeURIComponent(story)}` : ''}${query.size > 0 ? `?${query}` : ''}`;
 }
 
 export function hashOf(focus, map) {
@@ -50,8 +60,7 @@ export function hashOf(focus, map) {
       query.set(name, focus[name]);
     }
   }
-  const search = query.toString();
-  return `#design${story ? `/${encodeURIComponent(story.id)}` : ''}${search ? `?${search}` : ''}`;
+  return addressOf(focus.host, story?.id ?? null, query);
 }
 
 export function stepOut(route) {
@@ -70,7 +79,7 @@ export function stepOut(route) {
       query.set(name, value);
     }
   }
-  return query.size > 0 ? `#design?${query}` : '#design';
+  return addressOf(route.host, null, query);
 }
 
 export function stepHash(focus, map, by) {

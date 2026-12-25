@@ -113,12 +113,21 @@ const STYLE = {
   'cb-impact-badge.new': { fill: 'green' },
   'cb-impact-badge-n': { fill: 'on-solid', size: 7, weight: 700, align: 'center' },
   'cb-impact-chip': { fill: 'cb-tint-green', stroke: 'green', width: 1.5, dash: [4, 2] },
+  'cb-impact-chip.edit': { fill: 'cb-tint-amber', stroke: 'amber' },
+  'cb-impact-chip.remove': { fill: 'cb-tint-red', stroke: 'red' },
   'cb-impact-chip-n': { fill: 'text', size: 5, weight: 600, px: 8.5, most: 6.5, mono: true },
   'cb-impact-tag': { fill: 'raised', stroke: 'amber', width: 1.25 },
   'cb-impact-tag.new': { stroke: 'green' },
   'cb-impact-tag-n': { fill: 'text', size: 7, weight: 700, align: 'center', mono: true },
   'cb-impact-tag-n.big': { size: 12 },
 };
+const JUDGED = { respected: 'green', missing: 'red', off: 'amber', extra: 'amber' };
+for (const [state, tone] of Object.entries(JUDGED)) {
+  STYLE[`cb-impact.${state}`] = { stroke: tone, dash: [] };
+  STYLE[`cb-impact-badge.${state}`] = { fill: tone };
+  STYLE[`cb-impact-chip.${state}`] = { fill: `cb-tint-${tone}`, stroke: tone };
+  STYLE[`cb-impact-tag.${state}`] = { stroke: tone };
+}
 for (const { id } of LANGUAGES) {
   STYLE[`cb-file.lang-${id}`] = { fill: `cb-lang-${id}` };
 }

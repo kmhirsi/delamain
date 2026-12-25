@@ -81,6 +81,24 @@ const LEGENDS = {
     PINS,
   ],
   security: [OUTSIDE, PINS, WIRES],
+  contract: [
+    {
+      title: 'What was agreed',
+      rows: [
+        row('agreed-new', '+ A new file, in the area where it will be'),
+        row('agreed-edit', '~ A file or an interface that changes'),
+        row('agreed-remove', '− A file that goes'),
+      ],
+    },
+    {
+      title: 'When it is built',
+      rows: [
+        row('agreed-respected', '✓ Built as agreed'),
+        row('agreed-off', '! Not as agreed, or not agreed at all'),
+        row('agreed-missing', '✕ Agreed, but not there'),
+      ],
+    },
+  ],
   changes: [
     {
       title: 'Files, each as large as its lines',

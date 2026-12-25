@@ -483,3 +483,131 @@ void test('Delamain wears the draft of its stylesheet, then the newer one, then 
   assert.equal(await page.locator('main .ui-draft').isHidden(), true);
   assert.deepEqual(errors, []);
 });
+
+const agreed = (name, change, state) => ({
+  key: `component:${name}`,
+  kind: 'component',
+  change,
+  name,
+  group: 'Components',
+  say: '',
+  note: 'A note.',
+  at: [name],
+  bad: null,
+  state,
+  why: null,
+});
+
+void test(
+  'in a host the view is the same page with the feature first, keeps its place, and leaves nothing in the view alone',
+  OPTIONS,
+  async (t) => {
+    const { page, errors } = await open(t, '#ui');
+    const alone = await page.locator('.ui-section').evaluateAll((all) => all.map((el) => el.id));
+    const items = [agreed('Theme picker', 'new', null), agreed('Switch', 'extend', 'missing')];
+    await page.evaluate(async (own) => {
+      const { setExtras } = await import('/v2/shell/seat.mjs');
+      const { render } = await import('/v2/views/ui/ui.mjs');
+      const host = Object.assign(document.createElement('div'), { id: 'host', className: 'ct-host' });
+      host.style.cssText = 'position:fixed;inset:0;z-index:99;background:Canvas';
+      document.body.append(host);
+      globalThis.drawn = 0;
+      globalThis.seated = () => {
+        globalThis.drawn += 1;
+        setExtras('ui', {
+          key: String(globalThis.drawn),
+          impact: null,
+          items: own,
+          branch: null,
+          held: { at: null },
+          title: 'UI',
+          sections: [
+            {
+              id: 'colour',
+              name: 'Say it',
+              el: () => Object.assign(document.createElement('textarea'), { value: 'typed', name: 'say' }),
+            },
+          ],
+        });
+        render(host, { webui: { self: true } }, {});
+      };
+      history.replaceState(null, '', '#plan/none?tab=ui');
+      globalThis.seated();
+    }, items);
+    const host = page.locator('#host');
+    const seen = await host.locator('.ui-section').evaluateAll((all) => all.map((el) => el.id));
+    assert.deepEqual(seen, ['ui-feature-contract', 'ui-feature-colour', ...alone]);
+    const links = await host.locator('.ui-rail a').evaluateAll((all) => all.map((el) => el.getAttribute('href')));
+    assert.equal(links[1], '#plan/none?tab=ui&part=feature-colour');
+    assert.ok(links.every((href) => href.startsWith('#plan/none?tab=ui&part=')));
+    assert.equal(await host.locator('.ui-ghosts li').count(), 1);
+    assert.equal(await host.locator('[data-component="Switch"] .ui-agreed').getAttribute('data-tone'), 'red');
+    assert.equal(await host.locator('.ui-draft').count(), 0);
+
+    await host.locator('textarea[name="say"]').focus();
+    await host.locator('.ui').evaluate((el) => {
+      el.scrollTop = 90;
+    });
+    await page.waitForTimeout(100);
+    const kept = await page.evaluate(() => {
+      const el = document.querySelector('#host');
+      const next = document.createElement('div');
+      el.replaceWith(next);
+      next.replaceWith(el);
+      globalThis.seated();
+      return [el.querySelector('.ui').scrollTop, document.activeElement.name];
+    });
+    assert.deepEqual(kept, [90, 'say']);
+
+    await page.evaluate(() => {
+      document.querySelector('#host').remove();
+      location.hash = '#ui/type';
+    });
+    await page.waitForSelector('.ui-rail a[href="#ui/type"][aria-current]');
+    assert.equal(await page.locator('.ui-feature, .ui-agreed, .ui-ghosts').count(), 0);
+    assert.deepEqual(errors, []);
+  },
+);
+
+const phoneFit = (page) =>
+  page.locator('.ui').evaluate((root) => {
+    const rail = root.querySelector('.ui-rail');
+    const link = rail.querySelector('[aria-current]').getBoundingClientRect();
+    const tops = new Set([...rail.querySelectorAll('a')].map((el) => Math.round(el.getBoundingClientRect().top)));
+    const main = root.querySelector('.ui-main').getBoundingClientRect();
+    return {
+      wide: root.scrollWidth > root.clientWidth || root.clientWidth > innerWidth,
+      lines: tops.size,
+      under: main.top >= rail.getBoundingClientRect().bottom,
+      full: main.width === root.clientWidth,
+      shown: link.left >= 0 && link.right <= innerWidth,
+    };
+  });
+
+void test('on a phone the rail is one line over the page, and nothing is cut', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fits = { wide: false, lines: 1, under: true, full: true, shown: true };
+  assert.deepEqual(await phoneFit(page), fits);
+  await page.evaluate(() => {
+    location.hash = '#ui/words';
+  });
+  await page.waitForSelector('.ui-rail a[href="#ui/words"][aria-current]');
+  await page.waitForFunction(() => document.querySelectorAll('.ui').length === 1);
+  assert.deepEqual(await phoneFit(page), fits);
+
+  await page.evaluate(
+    async (items) => {
+      const { setExtras } = await import('/v2/shell/seat.mjs');
+      const { render } = await import('/v2/views/ui/ui.mjs');
+      const host = document.querySelector('.ui').parentElement;
+      history.replaceState(null, '', '#plan/none?tab=ui');
+      setExtras('ui', { key: 'one', impact: null, items, branch: null, held: { at: null }, title: 'UI', sections: [] });
+      render(host, { webui: { self: true } }, {});
+    },
+    [agreed('Theme picker', 'new', null), agreed('Switch', 'extend', 'missing')],
+  );
+  await page.waitForSelector('.ui[data-seat] .ct-box');
+  assert.deepEqual(await phoneFit(page), fits);
+  assert.deepEqual(errors, []);
+});

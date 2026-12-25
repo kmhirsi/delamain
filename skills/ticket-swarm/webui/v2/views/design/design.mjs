@@ -1,5 +1,5 @@
 import { h, icon, menuOf, s } from '../../shell/dom.mjs';
-import { parseHash } from '../../shell/router.mjs';
+import { extrasFor, seatOf } from '../../shell/seat.mjs';
 import { glideCamera, zoomAt } from '../codebase/codebase-camera.mjs';
 import {
   categoryOf,
@@ -42,7 +42,7 @@ import {
   variantsKey,
   variantsWords,
 } from './design-variants.mjs';
-import { runningOf, stripOf } from './design-strip.mjs';
+import { agedOf, runningOf, stripOf } from './design-strip.mjs';
 import { boxHead, closeMenus, foldEl, foldOf, kitRow, segOf } from '../../shell/canvas-kit.mjs';
 import { agentButton } from '../../shell/agent-button.mjs';
 import { petPrompt } from '../../shell/pet-ask.mjs';
@@ -55,6 +55,9 @@ import { stateMark } from '../../shell/marks.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { designContext } from './design-context.mjs';
 import { draftBox, seeDraft } from './design-draft.mjs';
+import { STATES, contractBox } from '../contract/contract-box.mjs';
+import { contractItems } from '../contract/contract-items.mjs';
+import { contractOn, wayWords } from './design-contract.mjs';
 
 const REPORT = '/journeys/index.html';
 const POLL = 2000;
@@ -63,10 +66,12 @@ const WHEEL = 0.0015;
 const MOST = 2.5;
 const SLIP = 4;
 const FAR = 0.5;
-const ROOM = { whole: 110, path: 90, step: 200, place: 110 };
+const ROOM = { whole: 110, path: 90, step: 200, place: 110, item: 260 };
 const EDGE = 16;
 const LABEL = 20;
 const NARROW = 900;
+const SLIM = 640;
+const ALONE = 'alone';
 const ZOOM_BY = 1.4;
 const CATEGORY_ICONS = {
   build: 'package',
@@ -95,10 +100,17 @@ const view = {
   ways: new Map(),
   status: null,
   redraw: null,
-  marked: false,
+  marked: null,
+  aged: null,
   more: false,
   running: false,
   part: 'for',
+  seat: ALONE,
+  shape: null,
+  given: null,
+  contract: null,
+  on: true,
+  wide: false,
 };
 let timer = null;
 let turns = 0;
@@ -231,13 +243,17 @@ function runFrom(el, stories, redraw) {
 const storyHref = (id) =>
   view.map?.stories?.some((one) => one.id === id) ? hashOf({ ...view.shown, story: id, step: 0 }, view.map) : null;
 
+const seated = () => view.seat !== ALONE;
+
 const draftFloat = () =>
-  draftBox({
-    capture: run,
-    hrefOf: storyHref,
-    redraw: () => view.redraw?.(),
-    running: () => Boolean(view.status?.running || view.status?.run?.status === 'running'),
-  });
+  seated()
+    ? null
+    : draftBox({
+        capture: run,
+        hrefOf: storyHref,
+        redraw: () => view.redraw?.(),
+        running: () => Boolean(view.status?.running || view.status?.run?.status === 'running'),
+      });
 
 const askButton = (gaps, label) =>
   agentButton(label, askPrompt(gaps), petPrompt, { props: { 'data-act': 'ask-delamain' } });
@@ -462,18 +478,44 @@ function stripAct(act, state, found, redraw) {
   );
 }
 
+const marking = () => view.marked ?? view.aged?.ids.length > 0;
+
 function markStale(on) {
   view.marked = on;
-  view.nodes.stage.toggleAttribute('data-marked', on);
   if (on) {
-    glideTo(cameraOn(staleOf(view.status?.freshness).map((one) => one.id)));
+    glideTo(cameraOn(view.aged?.ids ?? staleOf(view.status?.freshness).map((one) => one.id)));
   }
   repaint();
 }
 
+const markToggle = () => toggleOf(marking() ? 'Unmark them' : 'Show them', marking(), () => markStale(!marking()));
+
+function agedStrip({ ids, stories, text, more }, redraw) {
+  const again = h(
+    'button',
+    { type: 'button', class: 'primary', 'data-act': 'recapture' },
+    icon('camera'),
+    'Capture the screens',
+  );
+  return h(
+    'div',
+    { class: 'banner dz-strip', role: 'status', 'data-tone': 'amber', 'data-state': 'aged' },
+    icon('need'),
+    h('div', { class: 'dz-said' }, h('b', {}, 'Out of date: '), text, h('p', {}, more)),
+    h('div', { class: 'dz-acts' }, ids.length > 0 ? markToggle() : null, runFrom(again, stories, redraw)),
+  );
+}
+
+function warnings(state, redraw) {
+  if (state.running) {
+    return [runningStrip(state)];
+  }
+  return [view.aged ? agedStrip(view.aged, redraw) : null, ...warningStrip(state, redraw)].filter(Boolean);
+}
+
 function warningStrip(state, redraw) {
   const found = divergencesOf(view.map);
-  const age = agePart(state);
+  const age = view.aged ? null : agePart(state);
   const variants = variantsPart(state, redraw);
   const diverged = divergePart(found);
   const walked = walkSaid(state.walk);
@@ -484,7 +526,7 @@ function warningStrip(state, redraw) {
     : stripOf({
         mode: age ? freshMode(state) : 'fresh',
         fresh: state.freshness,
-        total: view.map.places.length,
+        total: placesNow().length,
         apart: variants ? words.count : 0,
         asked: variants ? words.asked : 0,
         diverged: diverged ? found.length : 0,
@@ -506,10 +548,7 @@ function warningStrip(state, redraw) {
         view.more = !view.more;
         repaint();
       });
-  const marks =
-    age && freshMode(state) === 'stale' && !failed
-      ? toggleOf(view.marked ? 'Unmark them' : 'Show them', view.marked, () => markStale(!view.marked))
-      : null;
+  const marks = age && freshMode(state) === 'stale' && !failed ? markToggle() : null;
   const line = h(
     'div',
     { class: 'banner dz-strip', role: strip.tone === 'red' ? 'alert' : 'status', 'data-tone': strip.tone },
@@ -555,6 +594,7 @@ function staleMarks(state) {
 
 function freshen(state, redraw, moved) {
   const { nodes } = view;
+  view.aged = agedOf(state, view.given?.impact, seatOf().host, nameOf);
   const key = JSON.stringify([
     state.freshness,
     state.capture,
@@ -567,13 +607,15 @@ function freshen(state, redraw, moved) {
     view.more,
     view.marked,
     view.running,
+    view.aged,
   ]);
   if (nodes.fresh === key) {
     return;
   }
   const first = nodes.fresh === undefined;
   nodes.fresh = key;
-  nodes.strip.replaceChildren(...(state.running ? [runningStrip(state)] : warningStrip(state, redraw)));
+  nodes.strip.replaceChildren(...warnings(state, redraw));
+  nodes.stage.toggleAttribute('data-marked', marking());
   nodes.run.hidden = !view.running;
   staleMarks(state);
   if (!moved && !first) {
@@ -592,17 +634,20 @@ function emptyPage(el, state, redraw) {
         '.',
       )
     : h('p', { class: 'empty dz-empty' }, 'No journeys yet. Run them to capture what a person does with the app.');
+  const box = h('div', { class: 'dz-contract' });
   el.replaceChildren(
     h(
       'section',
-      { class: 'design kit' },
+      { class: 'design kit', 'data-seated': seated() },
       h('header', { class: 'dz-head' }, h('h1', {}, 'UX'), h('span', { class: 'dz-fill' }), ...runBar(state, redraw)),
       captureBox(),
       walkBanner(state.walk) ?? text,
       draftFloat(),
+      box,
     ),
   );
-  Object.assign(view, { root: null, map: null, redraw });
+  Object.assign(view, { root: null, map: null, variant: null, contract: null, redraw, nodes: { box }, boxKey: null });
+  drawBox(view.given ? itemsOf(view.given) : []);
 }
 
 const viewport = () => {
@@ -644,14 +689,20 @@ function glideTo(to, fitted = false) {
   requestAnimationFrame(tick);
 }
 
+function boxWidth() {
+  const wide = view.nodes.box.firstElementChild?.offsetWidth ?? 0;
+  return wide > 0 ? wide + EDGE : 0;
+}
+
 function framed(rect, options) {
   const { width, height } = viewport();
   const { side, dock } = view.nodes;
   const wide = width >= NARROW;
   const left = wide && !side.hidden ? side.offsetWidth + EDGE : 0;
+  const right = width >= SLIM ? boxWidth() : 0;
   const sheets = [dock, ...(wide ? [] : [side])].filter((one) => !one.hidden);
   const under = sheets.reduce((sum, one) => sum + one.offsetHeight + EDGE, LABEL);
-  const camera = frameCamera(rect, { width: width - left, height: height - under }, options);
+  const camera = frameCamera(rect, { width: width - left - right, height: height - under }, options);
   return { ...camera, x: camera.x + left, y: camera.y + LABEL };
 }
 
@@ -663,7 +714,10 @@ function cameraOn(ids, room = ROOM.whole) {
 
 function home() {
   const story = view.map.stories.find((one) => one.id === view.shown?.story);
-  return story ? cameraOn(pathPlaces(story, view.map), ROOM.path) : cameraOn([]);
+  if (story) {
+    return cameraOn(pathPlaces(story, view.map), ROOM.path);
+  }
+  return cameraOn(view.wide ? [] : (view.contract?.ids ?? []));
 }
 
 function zoom(by) {
@@ -675,6 +729,11 @@ function zoom(by) {
 }
 
 const fitAll = () => glideTo(home(), true);
+
+function fitNext() {
+  view.wide = view.fitted && !view.wide;
+  fitAll();
+}
 
 function listen(stage) {
   stage.addEventListener(
@@ -750,7 +809,7 @@ function listen(stage) {
       void move(spotHash(view.shown, view.map, id, one), story?.steps.find((each) => each.id === one.step)?.clip, id);
     }
   });
-  stage.addEventListener('fit', fitAll);
+  stage.addEventListener('fit', fitNext);
   new ResizeObserver(() => {
     if (view.fitted && view.root?.isConnected && view.camera) {
       glides += 1;
@@ -759,10 +818,59 @@ function listen(stage) {
   }).observe(stage);
 }
 
+const placeItem = (id) => view.contract?.items.find((one) => one.kind === 'place' && one.at[0] === id) ?? null;
+
+function chooseItem(item) {
+  const held = view.given?.held;
+  const at = item?.key ?? null;
+  if (!held || held.at === at) {
+    return;
+  }
+  if (view.box) {
+    view.quiet = true;
+    view.box.choose(item);
+    view.quiet = false;
+  } else {
+    held.at = at;
+  }
+}
+
+function outline(item) {
+  const { cards, ways } = view.nodes;
+  for (const [id, card] of cards) {
+    card.toggleAttribute('data-picked', item?.kind === 'place' && item.at[0] === id);
+  }
+  for (const [key, way] of ways) {
+    way.group.toggleAttribute('data-picked', item?.kind === 'way' && item.at.join('>') === key);
+  }
+}
+
+function cameraFor(item) {
+  if (item.kind === 'story') {
+    const story = view.map.stories.find((one) => one.story === item.name);
+    return story ? cameraOn(pathPlaces(story, view.map), ROOM.path) : null;
+  }
+  const ids = item.at.filter((id) => view.layout.places.has(id));
+  return ids.length === item.at.length && ids.length > 0 ? cameraOn(ids, ROOM.item) : null;
+}
+
+function pickItem(item) {
+  view.boxAt = item?.key ?? null;
+  if (view.map) {
+    outline(item);
+    const to = item && !view.quiet ? cameraFor(item) : null;
+    if (to) {
+      glideTo(to);
+    }
+  }
+  view.given.onPick?.(item);
+}
+
 function pick(id) {
   const { map, shown } = view;
   const story = map.stories.find((one) => one.id === shown.story);
   if (story) {
+    chooseItem(placeItem(id));
     const step = story.steps.findIndex((one) => one.place === id);
     if (step !== -1) {
       go(hashOf({ ...shown, step }, map));
@@ -780,6 +888,8 @@ function stopAuto() {
   }
 }
 
+const samePlace = (a, b) => JSON.stringify(seatOf(a)) === JSON.stringify(seatOf(b));
+
 async function autoplay() {
   const { map, shown } = view;
   auto.turn += 1;
@@ -792,7 +902,7 @@ async function autoplay() {
     await wait(GLIDE_MS + auto.pause);
   }
   const next = async () => {
-    if (mine !== auto.turn || (auto.at && location.hash !== auto.at)) {
+    if (mine !== auto.turn || (auto.at && !samePlace(location.hash, auto.at))) {
       return;
     }
     const moved = advance(1);
@@ -815,7 +925,7 @@ export function walk(by) {
 }
 
 function advance(by) {
-  const focus = view.root?.isConnected ? focusOf(parseHash(pending ?? location.hash), view.map) : null;
+  const focus = view.root?.isConnected ? focusOf(seatOf(pending ?? location.hash), view.map) : null;
   const hash = focus ? stepHash(focus, view.map, by) : null;
   if (!hash) {
     return null;
@@ -852,6 +962,8 @@ function gapBox(gap) {
   });
 }
 
+const placesNow = () => view.map.places.filter((one) => !one.ghost);
+
 const targetName = () => view.data.kinds.find((kind) => kind.id === view.variant.target)?.name ?? view.variant.target;
 
 function placeCard(one, rect, map) {
@@ -862,6 +974,7 @@ function placeCard(one, rect, map) {
       'data-id': one.id,
       'data-kind': one.kind,
       'data-absent': Boolean(one.absent),
+      'data-ghost': Boolean(one.ghost),
       tabindex: '0',
       style: `left: ${rect.x - rect.width / 2}px; top: ${rect.y - rect.height / 2}px; width: ${rect.width}px`,
     },
@@ -872,6 +985,7 @@ function placeCard(one, rect, map) {
       one.absent
         ? h('p', { class: 'empty dz-ghost' }, 'No story reaches this place on ', h('b', {}, targetName()))
         : null,
+      one.ghost ? h('p', { class: 'empty dz-ghost' }, 'New place') : null,
       ...(one.gaps ?? []).map(gapBox),
       ...(one.spots ?? []).map((spot, n) => spotButton(spot, n, map)),
     ),
@@ -986,7 +1100,7 @@ function speedWhole(focus) {
   const { at, cpu } = view.perf.loads[load];
   const when = `Timed ${new Date(at).toLocaleString()}${cpu > 1 ? `, the page slowed ${cpu} times` : ''}.`;
   return [
-    h('h3', {}, `Speed on ${titled(load)}`, h('small', {}, `${rows.length} of ${view.map.places.length} places`)),
+    h('h3', {}, `Speed on ${titled(load)}`, h('small', {}, `${rows.length} of ${placesNow().length} places`)),
     h(
       'p',
       { class: 'dz-note' },
@@ -994,6 +1108,57 @@ function speedWhole(focus) {
     ),
     rows.length > 0 ? h('ul', {}, ...rows) : null,
   ];
+}
+
+const JUDGED = new Set(['respected', 'missing', 'off', 'extra']);
+
+const stateOfMark = ({ state }) => (JUDGED.has(state) ? stateMark(...STATES[state]) : null);
+
+const mockupsOf = (names) => `Mockup${names.length === 1 ? '' : 's'}: ${names.join(', ')}`;
+
+function markCards({ places, screens: drawn }) {
+  for (const [id, card] of view.nodes.cards) {
+    for (const old of card.querySelectorAll('.dz-change, .dz-agreed')) {
+      old.remove();
+    }
+    const mark = places.get(id);
+    const mockups = drawn.get(id);
+    card.toggleAttribute('data-agreed', Boolean(mark ?? mockups));
+    if (mark) {
+      card.dataset.tone = mark.tone;
+      card.append(
+        h(
+          'span',
+          { class: 'chip dz-change', 'data-fill': 'solid', 'data-tone': mark.tone, 'data-change': mark.change },
+          stateOfMark(mark),
+          `${mark.sign} ${mark.word}`,
+        ),
+      );
+    } else {
+      delete card.dataset.tone;
+    }
+    card
+      .querySelector('.dz-bubble')
+      .append(
+        ...[mark?.note, mark?.only, mockups ? mockupsOf(mockups) : null]
+          .filter(Boolean)
+          .map((words) => h('small', { class: 'dz-agreed' }, words)),
+      );
+  }
+}
+
+function markWays({ ways }) {
+  for (const [key, way] of view.nodes.ways) {
+    const mark = ways.get(key);
+    way.group.toggleAttribute('data-agreed', Boolean(mark));
+    if (mark) {
+      way.group.dataset.tone = mark.tone;
+      way.group.dataset.change = mark.change;
+    } else {
+      delete way.group.dataset.tone;
+      delete way.group.dataset.change;
+    }
+  }
 }
 
 function wayLine(edge, line, map) {
@@ -1071,12 +1236,14 @@ function build(el, map) {
   const layers = menuOf({ kind: 'kit-icon', name: 'dz-menu', title: 'What the map shows' }, [icon('layers')]);
   const capture = menuOf({ kind: 'kit-icon', name: 'dz-menu', title: 'Capture' }, [icon('camera')]);
   const variants = h('span', { class: 'dz-variant' });
+  const box = h('div', { class: 'dz-contract' });
+  const agreed = switchRow('Contract', view.on, switchContract, 'What was agreed, on the map');
   const tools = h(
     'div',
     { class: 'seg kit-tools', role: 'group', 'aria-label': 'Zoom' },
     button(icon('less'), 'Zoom out', () => zoom(1 / ZOOM_BY)),
     button(icon('more'), 'Zoom in', () => zoom(ZOOM_BY)),
-    button(icon('fit'), 'Fit (0)', fitAll),
+    button(icon('fit'), 'Fit (0)', fitNext),
   );
   const report = h(
     'a',
@@ -1090,7 +1257,7 @@ function build(el, map) {
     },
     icon('report'),
   );
-  head.append(h('h1', {}, 'UX'), pickMenu, h('span', { class: 'dz-fill' }), variants, layers, capture, report);
+  head.append(h('h1', {}, 'UX'), pickMenu, h('span', { class: 'dz-fill' }), agreed, variants, layers, capture, report);
   const wires = s(
     'svg',
     { class: 'dz-wires', width: '1', height: '1', 'aria-hidden': 'true' },
@@ -1124,10 +1291,10 @@ function build(el, map) {
   const stage = h('div', { class: 'dz-stage' }, world);
   const root = h(
     'section',
-    { class: 'design kit' },
+    { class: 'design kit', 'data-seated': seated() },
     head,
     strip,
-    h('div', { class: 'dz-body' }, stage, side, runBox, draftFloat(), dock, tools),
+    h('div', { class: 'dz-body' }, stage, side, runBox, draftFloat(), box, dock, tools),
   );
   closeMenus(root);
   el.replaceChildren(root);
@@ -1155,9 +1322,12 @@ function build(el, map) {
       world,
       ways,
       cards,
+      box,
+      agreed,
     },
-    marked: false,
+    marked: null,
     more: false,
+    boxKey: null,
   });
   listen(stage);
   find.addEventListener('input', () => drawRail(view.shown));
@@ -1205,7 +1375,8 @@ function paint(focus) {
     way.path.setAttribute('d', d);
     way.words.setAttribute('x', mid.x);
     way.words.setAttribute('y', mid.y - 7);
-    way.words.textContent = lit.words.get(edge.key) ?? wordsOf(edge);
+    const agreed = view.contract?.ways.get(edge.key);
+    way.words.textContent = lit.words.get(edge.key) ?? (agreed ? wayWords(agreed) : wordsOf(edge));
     const took = view.ways?.get(edge.key);
     way.time.setAttribute('x', mid.x);
     way.time.setAttribute('y', mid.y + 30);
@@ -1683,6 +1854,18 @@ function freshSide(one) {
   );
 }
 
+function agreedSide(id) {
+  const mark = view.contract?.places.get(id);
+  return mark
+    ? h(
+        'p',
+        { class: 'dz-side-agreed' },
+        h('b', { 'data-tone': mark.tone }, [mark.word, mark.says].filter(Boolean).join(', ')),
+        [mark.note, mark.only].filter(Boolean).join('. '),
+      )
+    : null;
+}
+
 const plainRow = (words) => h('li', {}, words);
 
 function placeSide(one, focus) {
@@ -1695,7 +1878,7 @@ function placeSide(one, focus) {
       h(
         'span',
         {},
-        [...new Set(edge.uses.map((use) => use.label))].join(' / '),
+        [...new Set(edge.uses.map((use) => use.label))].join(' / ') || view.contract?.ways.get(edge.key)?.label,
         h('a', { class: 'dz-tag', href: hashOf({ ...focus, place: other }, map) }, names.get(other)),
       ),
     );
@@ -1713,7 +1896,8 @@ function placeSide(one, focus) {
   };
   const features = listOf(featureRows(one.features, focus));
   return [
-    boxHead(one.name, { tag: one.kind, href: wholeHref(focus), off: 'Whole app (Esc)' }),
+    boxHead(one.name, { tag: one.ghost ? 'new' : one.kind, href: wholeHref(focus), off: 'Whole app (Esc)' }),
+    agreedSide(one.id),
     old
       ? foldOf(
           view,
@@ -1910,71 +2094,193 @@ function follow(focus, before) {
   }
 }
 
+const itemsOf = (given) => given.items ?? contractItems(given.impact).story;
+
+const partsOf = (value) => (typeof value === 'function' ? value() : (value ?? [])).filter(Boolean);
+
+function reachLine() {
+  const reach = view.contract?.reach;
+  if (!reach) {
+    return null;
+  }
+  const { lost, text } = reach;
+  const props = { class: lost ? 'banner dz-reach' : 'dz-reach', 'data-size': lost ? 'line' : null };
+  return h('p', props, lost ? icon('need') : null, h('span', {}, text));
+}
+
+function drawBox(items) {
+  const { given, nodes } = view;
+  const top = [reachLine(), ...partsOf(given?.top)].filter(Boolean);
+  const foot = partsOf(given?.foot);
+  const says = given && (given.impact || given.lead || [...items, ...top, ...foot].length > 0);
+  const shown = says && (view.on || !given.impact);
+  const held = given?.held ?? { at: null };
+  const key = shown ? JSON.stringify([given.key, view.variant?.key]) : null;
+  if (view.box && key !== null && key === view.boxKey && held.at === view.boxAt) {
+    return;
+  }
+  const old = nodes.box.querySelector('.ct-list')?.scrollTop ?? 0;
+  const { title, lead } = given ?? {};
+  const box = shown ? contractBox({ title: title ?? 'UX', lead, items, held, pick: pickItem, top, foot }) : null;
+  Object.assign(view, { box, boxKey: key, boxAt: held.at });
+  nodes.box.replaceChildren(...(box ? [box.el] : []));
+  const list = nodes.box.querySelector('.ct-list');
+  if (list) {
+    list.scrollTop = old;
+  }
+}
+
+function switchContract(on) {
+  Object.assign(view, { on, wide: false });
+  view.draw();
+  view.nodes.agreed.querySelector('input').focus();
+  if (!view.shown.story && !view.shown.place) {
+    fitAll();
+  }
+}
+
+function followPlace(focus, before) {
+  if ((before?.place ?? null) === focus.place) {
+    return;
+  }
+  if (focus.place || view.given?.held?.at === `place:${before.place}`) {
+    chooseItem(placeItem(focus.place));
+  }
+}
+
+const seatKey = ({ host }) => (host ? `${host.view}/${host.id}` : ALONE);
+
+function sit(key) {
+  if (view.seat === key) {
+    return;
+  }
+  stopAuto();
+  plays += 1;
+  glides += 1;
+  pending = null;
+  endClip();
+  view.root?.remove();
+  Object.assign(view, {
+    seat: key,
+    root: null,
+    map: null,
+    shown: null,
+    camera: null,
+    fitted: true,
+    running: false,
+    part: 'for',
+    given: null,
+    contract: null,
+    on: true,
+    wide: false,
+    box: null,
+    marked: null,
+    aged: null,
+  });
+}
+
+function draw(el, state, redraw) {
+  const route = seatOf();
+  const variant = view.data ? variantOf(route.query, view.data) : null;
+  view.given = extrasFor('design');
+  if (!variant) {
+    emptyPage(el, state, redraw);
+    return;
+  }
+  const { given, root, camera, fitted } = view;
+  const items = given ? itemsOf(given) : [];
+  const { impact = null } = given ?? {};
+  const contract = impact && view.on ? contractOn({ data: view.data, variant: variant.key, impact, items }) : null;
+  const map = contract?.map ?? view.data.maps[variant.key];
+  const added = [...map.places, ...map.edges].filter((one) => one.ghost).map((one) => one.key ?? [one.id, one.name]);
+  const shape = JSON.stringify([variant.key, added]);
+  const agreedKey = contract ? JSON.stringify([given.key, variant.key]) : null;
+  const same = root && variant.key === view.variant?.key;
+  const kept = same ? view.shown : null;
+  const built = !same || view.shape !== shape;
+  view.contract = contract;
+  if (built) {
+    if (!same) {
+      stopAuto();
+    }
+    view.variant = variant;
+    build(el, map);
+    view.shape = shape;
+    if (same) {
+      Object.assign(view, { shown: kept, fitted });
+      place(camera);
+    }
+  }
+  const marked = built || agreedKey !== view.agreedKey;
+  view.agreedKey = agreedKey;
+  if (marked) {
+    markCards(contract ?? { places: new Map(), screens: new Map() });
+    markWays(contract ?? { ways: new Map() });
+  }
+  view.nodes.stage.toggleAttribute('data-contract', contract?.ids.length > 0);
+  view.nodes.agreed.hidden = !impact;
+  view.nodes.agreed.querySelector('input').checked = view.on;
+  const focus = focusOf(route, view.map);
+  const before = view.shown;
+  const moved = JSON.stringify(focus) !== JSON.stringify(before);
+  const repainted = moved || marked;
+  view.shown = focus;
+  if (!seated()) {
+    seeDesign(focus, view.map);
+  }
+  if (before && before.story !== focus.story) {
+    stopAuto();
+  }
+  view.head = () => drawHead(view.shown, state, redraw);
+  view.draw = () => draw(el, state, redraw);
+  view.redraw = redraw;
+  view.status = state;
+  seeDraft();
+  view.head();
+  drawBox(contract?.items ?? items);
+  followPlace(focus, before);
+  outline(contract?.items.find((one) => one.key === given.held?.at) ?? null);
+  freshen(state, redraw, repainted);
+  if (repainted) {
+    speed(focus);
+    paint(focus);
+    drawRail(focus);
+    drawSide(focus);
+    screens(focus);
+  }
+  if (moved) {
+    follow(focus, before);
+  }
+}
+
 export async function render(el, _model, nav) {
   clearTimeout(timer);
   turns += 1;
   const mine = turns;
   const redraw = nav?.redraw ?? (() => void render(el, null, nav));
+  const key = seatKey(seatOf());
+  const here = () => seatOf().view === 'design' && seatKey(seatOf()) === key;
+  sit(key);
   if (view.root && view.root.parentNode !== el) {
     el.replaceChildren(view.root);
   }
   const state = await status();
-  if (mine !== turns) {
+  if (mine !== turns || !here()) {
     return;
   }
   paintCapture(state);
-  const route = nav?.arg === undefined ? parseHash(location.hash) : nav;
-  if (!view.root || view.at !== state.at) {
-    view.at = state.at;
+  if (!view.data || !view.variant || view.at !== state.at) {
     const data = state.report ? await readMap(state.at) : null;
-    if (mine !== turns) {
+    const perf = state.perf ? await readPerf() : null;
+    if (mine !== turns || !here()) {
       return;
     }
-    Object.assign(view, {
-      data: data?.maps ? data : null,
-      variant: null,
-      root: null,
-      perf: state.perf ? await readPerf() : null,
-    });
-    if (mine !== turns) {
-      return;
-    }
+    Object.assign(view, { at: state.at, data: data?.maps ? data : null, variant: null, root: null, perf });
   }
-  const variant = view.data ? variantOf(route.query, view.data) : null;
-  if (!variant) {
-    emptyPage(el, state, redraw);
-  } else if (!view.root || variant.key !== view.variant?.key) {
-    stopAuto();
-    view.variant = variant;
-    build(el, view.data.maps[variant.key]);
-  }
-  if (view.map) {
-    const focus = focusOf(route, view.map);
-    const before = view.shown;
-    const moved = JSON.stringify(focus) !== JSON.stringify(before);
-    view.shown = focus;
-    seeDesign(focus, view.map);
-    if (before && before.story !== focus.story) {
-      stopAuto();
-    }
-    view.head = () => drawHead(view.shown, state, redraw);
-    view.redraw = redraw;
-    view.status = state;
-    seeDraft();
-    view.head();
-    freshen(state, redraw, moved);
-    if (moved) {
-      speed(focus);
-      paint(focus);
-      drawRail(focus);
-      drawSide(focus);
-      screens(focus);
-      follow(focus, before);
-    }
-  }
+  draw(el, state, redraw);
   if (state.running || state.run?.status === 'running') {
     timer = setTimeout(() => {
-      if (el.isConnected && location.hash.startsWith('#design')) {
+      if (el.isConnected && here()) {
         redraw();
       }
     }, POLL);

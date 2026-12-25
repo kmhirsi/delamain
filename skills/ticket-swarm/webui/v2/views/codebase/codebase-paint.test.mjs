@@ -73,7 +73,7 @@ void test('shares too small to read are left out, and the logos stay', () => {
   assert.deepEqual([fit.state, fit.logos, fit.shares], ['full', 2, false]);
 });
 
-void test('the colours the canvas paints with are declared on the map embedded in another view too', () => {
+void test('the colours the canvas paints with are declared on the codebase view, wherever it is seated', () => {
   const css = readFileSync(new URL('codebase.css', import.meta.url), 'utf8');
   const names = ['cb-around', 'cb-logo-plate', ...LANGUAGES.map(({ id }) => `cb-lang-${id}`)];
   for (const name of names) {
@@ -85,9 +85,6 @@ void test('the colours the canvas paints with are declared on the map embedded i
       .replaceAll(/\/\*[\s\S]*?\*\//gu, '')
       .split(',')
       .map((one) => one.trim());
-    assert.ok(
-      selectors.includes('.codebase') && selectors.includes('.cb-embed'),
-      `--${name} on ${selectors.join(', ')}`,
-    );
+    assert.ok(selectors.includes('.codebase'), `--${name} on ${selectors.join(', ')}`);
   }
 });

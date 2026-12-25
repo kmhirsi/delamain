@@ -13,6 +13,11 @@ export function fitCamera(world, viewport) {
   };
 }
 
+export function rectCamera(rect, viewport) {
+  const { x, y, scale } = fitCamera(rect, viewport);
+  return { x: x - rect.x * scale, y: y - rect.y * scale, scale };
+}
+
 const ROOM = { part: 0.8, area: 0.94 };
 
 export function focusCamera(world, place, viewport) {

@@ -8,13 +8,6 @@
   padding: var(--space-4);
 }
 
-.ct-box > header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
 .ct-box > header b {
   font-size: var(--text-title);
 }
@@ -44,14 +37,6 @@
   color: var(--muted);
   font-size: var(--text-small);
   font-weight: 500;
-}
-
-.ct-list ul {
-  display: grid;
-  gap: var(--space-half);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .ct-list button {
@@ -107,4 +92,45 @@
 
 .ct-box :is(i, small)[data-tone='red'] {
   color: var(--red);
+}
+
+.ct-host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ct-host > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ct-host :is(.cb-head, .dz-head, .ui-head) h1,
+.ct-host .cb-work {
+  display: none;
+}
+
+.ct-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.ct-verdict[data-tone='green'] {
+  color: var(--green);
+}
+
+.ct-verdict[data-tone='amber'] {
+  color: var(--amber);
+}
+
+.ct-verdict[data-tone='red'] {
+  color: var(--red);
+}
+
+.ct-empty {
+  position: relative;
+  min-height: 12rem;
 }

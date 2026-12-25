@@ -227,7 +227,7 @@ const LOOK = '#codebase?look=on';
 const openFold = (page, id) => page.locator(`#view .cb-box [data-part="${id}"] > summary`).click();
 const openLayers = (page) => page.locator('#view summary[aria-label="What the map shows"]').click();
 
-const canvasOf = (page) => page.locator('#view canvas');
+const canvasOf = (page) => page.locator('#view .cb-canvas');
 const scaleLabel = (page) => page.locator('#view').getByText(/^\s*\d+\s?%\s*$/u);
 const scaleOf = async (page) => Number.parseInt(await scaleLabel(page).first().textContent(), 10);
 const settle = async (page) => {
@@ -2109,4 +2109,136 @@ void test('at 390 px the map opens on one column, and the buttons go to the othe
   assert.ok((await scaleOf(page)) < one, 'all of it is smaller');
   await page.setViewportSize(VIEWPORT);
   assert.equal(await seg.isVisible(), false, 'a wide window has no such buttons');
+});
+
+const FEATURE = '#feature/312?lens=code';
+const AGREED = {
+  branch: null,
+  touched: [],
+  verdict: {
+    state: 'broken',
+    words: '1 agreed thing is missing',
+    items: {
+      'file:saves/store.mjs': { state: 'respected', why: null },
+      'file:saves/undo.mjs': { state: 'missing', why: 'It is not there.' },
+      'file:notes/undo.md': { state: 'waiting', why: null },
+    },
+    extra: [
+      {
+        part: 'code',
+        key: 'file:webui/hud.mjs',
+        name: 'hud.mjs',
+        state: 'extra',
+        change: 'edit',
+        at: ['webui/hud.mjs'],
+      },
+    ],
+  },
+  impact: {
+    files: [
+      { path: 'saves/store.mjs', change: 'edit', part: 'Saves', area: null, note: 'Keeps the last step.' },
+      { path: 'saves/undo.mjs', change: 'new', part: 'Saves', area: null },
+      { path: 'notes/undo.md', change: 'new', part: null, area: null },
+    ],
+    interfaces: [],
+  },
+};
+
+const lensNow = (page) => page.locator('#view [aria-label="Lens"] [aria-pressed="true"]').getAttribute('data-lens');
+const contractRow = (page, file) => page.locator(`#view .ct-box [data-key="file:${file}"]`);
+
+void test(
+  'in a feature the view opens on the contract, and every other lens stays in the feature',
+  OPTIONS,
+  async (t) => {
+    const { page } = await codebase(t, { hash: FEATURE, answers: { '/contract': AGREED } });
+    const box = page.locator('#view .ct-box');
+    await box.waitFor();
+    assert.equal(await lensNow(page), 'contract');
+    assert.equal(await box.locator('[data-key]').count(), 4);
+    assert.match(await contractRow(page, 'notes/undo.md').textContent(), /Not on the map of the code/u);
+    await settle(page);
+    const { texts, text } = await frame(page);
+    assert.match(text, /✕ undo/u, 'the new file that is missing is a ghost');
+    const sign = texts.findLast((one) => one.text === '✓');
+    assert.ok(sign, 'the file that is as agreed has its sign');
+
+    await contractRow(page, 'saves/store.mjs').click();
+    await settle(page);
+    const near = await scaleOf(page);
+    await contractRow(page, 'saves/store.mjs').click();
+    await settle(page);
+    assert.ok((await scaleOf(page)) < near, 'letting go shows all that changes again');
+
+    for await (const other of ['structure', 'stories', 'quality', 'changes']) {
+      await page.locator(`#view [aria-label="Lens"] [data-lens="${other}"]`).click();
+      await box.waitFor({ state: 'detached' });
+      assert.equal(await page.evaluate(() => location.hash), `${FEATURE}&show=${other}`);
+      assert.equal(await lensNow(page), other);
+      await page.locator('#view [aria-label="Lens"] [data-lens="contract"]').click();
+      await box.waitFor();
+      assert.equal(await page.evaluate(() => location.hash), FEATURE);
+    }
+  },
+);
+
+void test('a press on a marked file picks its row, and an open part shows its own box', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: FEATURE, answers: { '/contract': AGREED } });
+  await contractRow(page, 'saves/store.mjs').click();
+  await settle(page);
+  const { texts } = await frame(page);
+  const sign = texts.findLast((one) => one.text === '✓');
+  const canvas = await canvasOf(page).boundingBox();
+  await contractRow(page, 'notes/undo.md').click();
+  await contractRow(page, 'saves/store.mjs').click();
+  await settle(page);
+  await contractRow(page, 'saves/store.mjs').evaluate((row) => row.setAttribute('aria-pressed', 'stale'));
+  await page.mouse.click(canvas.x + sign.x - 30, canvas.y + sign.y);
+  await page.waitForFunction(() => !document.querySelector('.ct-box [aria-pressed="stale"]'));
+  assert.equal(await page.evaluate(() => location.hash), FEATURE, 'the press opened no file');
+
+  await page.evaluate((hash) => {
+    location.hash = `${hash}&place=Saves`;
+  }, FEATURE);
+  const box = page.locator('#view .cb-box');
+  await box.getByRole('heading', { name: /Saves/u }).waitFor();
+  assert.equal(await page.locator('#view .ct-box').count(), 0);
+  await page.keyboard.press('Escape');
+  await page.locator('#view .ct-box').waitFor();
+});
+
+void test('a new reading of the contract changes the box and leaves the camera of the user', OPTIONS, async (t) => {
+  const answers = { '/contract': structuredClone(AGREED) };
+  const { page } = await codebase(t, { hash: FEATURE, answers });
+  await contractRow(page, 'saves/undo.mjs').waitFor();
+  await page.locator('#view').getByRole('button', { name: 'Zoom in' }).click();
+  await settle(page);
+  const mine = await scaleOf(page);
+  await page.evaluate(async () => {
+    const files = performance.getEntriesByType('resource').map(({ name }) => name);
+    const { extrasFor, setExtras } = await import(files.find((name) => name.includes('/shell/seat.mjs')));
+    const { render } = await import(files.find((name) => name.includes('/codebase/codebase.mjs')));
+    const now = extrasFor('codebase');
+    const items = now.items.map((one) => ({ ...one, state: 'respected', why: null }));
+    setExtras('codebase', { ...now, key: 'next', items });
+    render(document.querySelector('.codebase').parentElement, null, { redraw() {} });
+  });
+  assert.equal(await contractRow(page, 'saves/undo.mjs').getAttribute('data-state'), 'respected');
+  await settle(page);
+  assert.equal(await scaleOf(page), mine);
+});
+
+void test('nothing of a host stays in the view alone', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: FEATURE, answers: { '/contract': AGREED } });
+  await contractRow(page, 'saves/store.mjs').click();
+  await settle(page);
+  const near = await scaleOf(page);
+  await page.evaluate(() => {
+    location.hash = '#codebase?lens=contract';
+  });
+  await page.locator('#view .ct-box').waitFor({ state: 'detached' });
+  await settle(page);
+  assert.equal(await lensNow(page), 'structure');
+  assert.equal(await page.locator('#view [data-lens="contract"]').count(), 0);
+  assert.ok((await scaleOf(page)) < near, 'the whole map is fitted');
 });
