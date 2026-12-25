@@ -1,4 +1,5 @@
 import { banner } from './banner.mjs';
+import { addWords } from './device.mjs';
 import { h, icon } from './dom.mjs';
 import { stateMark } from './marks.mjs';
 import { qrSvg } from './qr.mjs';
@@ -165,6 +166,7 @@ export function remoteRows(state, here) {
     steps: page === 'setup' ? stepsOf(state) : null,
     error,
     address: page === 'on' && state.url ? { url: state.url, qr: !remote } : null,
+    add: page === 'on' ? addWords({ userAgent: '', ...here, remote }) : [],
     here: page === 'on' && remote ? `You are here, on ${device?.name ?? 'this device'}` : null,
     safe: { ...safeOf(state, page), check: page in SAFE_MARKS ? SAFE_MARKS[page] : 'grey' },
     devices:
@@ -257,7 +259,7 @@ function openCard(rows, repo) {
       h('output', { class: 'mono', 'aria-label': 'Address' }, url),
       copyButton(url, 'Copy the address'),
     ),
-    h('p', {}, 'Add the page to the home screen from the browser menu. Delamain then opens like an app.'),
+    ...rows.add.map((line) => h('p', {}, line)),
   );
 }
 
@@ -445,7 +447,7 @@ export function remotePanel({ ask, post, here }) {
       setToggle(main, rows.switch.on, rows.switch.word, rows.switch.disabled);
       setToggle(awake, rows.awake.on, rows.awake.on ? 'On' : 'Off');
     }
-    redraw('cards', [rows.error, rows.steps, rows.address, rows.here, here?.repo], () =>
+    redraw('cards', [rows.error, rows.steps, rows.address, rows.add, rows.here, here?.repo], () =>
       cards.replaceChildren(...mainCards(rows, here?.repo)),
     );
     redraw('safe', rows.safe, () => safe.replaceChildren(...safeList(rows.safe)));

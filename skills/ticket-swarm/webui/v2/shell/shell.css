@@ -316,9 +316,14 @@ pre {
 }
 
 .app {
+  --notch: env(safe-area-inset-top);
+  --clear-left: max(var(--space-3), env(safe-area-inset-left));
+  --clear-right: max(var(--space-3), env(safe-area-inset-right));
+  --title-bar: calc(2.75rem + var(--notch));
+
   display: grid;
   grid-template:
-    'title title title' 2.75rem
+    'title title title' var(--title-bar)
     'lost lost lost' auto
     'act note insp' auto
     'act alert insp' auto
@@ -334,7 +339,7 @@ pre {
   grid-area: title;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-3);
+  padding: var(--notch) var(--clear-right) 0 var(--clear-left);
   border-bottom: 1px solid var(--line-soft);
   background: var(--chrome);
 }
@@ -586,7 +591,7 @@ pre {
 
 #repo-menu,
 #branch-menu {
-  inset: 2.75rem auto auto 0.75rem;
+  inset: var(--title-bar) auto auto 0.75rem;
   overflow: auto;
   width: min(24rem, calc(100vw - 1.5rem));
   max-height: 70vh;

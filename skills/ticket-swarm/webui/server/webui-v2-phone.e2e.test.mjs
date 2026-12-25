@@ -1421,3 +1421,32 @@ void test('a phone that is offline says so, with no button', OPTIONS, async (t) 
   await page.context().setOffline(false);
   await lostNote(page).getByText('Your PC is back').waitFor();
 });
+
+void test('opened as an app, the title bar is clear of the notch, upright and on its side', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, { hash: '#map' });
+  const cdp = await page.context().newCDPSession(page);
+  const bar = page.locator('.titlebar');
+  const plain = await bar.boundingBox();
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59 } });
+  await settle(page);
+  const tops = await bar.evaluate((el) =>
+    [...el.children].filter((kid) => kid.offsetWidth > 0).map((kid) => kid.getBoundingClientRect().top),
+  );
+  assert.ok(Math.min(...tops) >= 59, `a part of the title bar starts at ${Math.min(...tops)}`);
+  assert.equal((await bar.boundingBox()).height, plain.height + 59, 'the ground goes up behind the notch');
+  const view = await page.locator('#view').boundingBox();
+  assert.ok(view.y >= plain.height + 59);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 59, right: 59 } });
+  await settle(page);
+  const sides = await bar.evaluate((el) =>
+    [...el.children]
+      .filter((kid) => kid.offsetWidth > 0)
+      .map((kid) => kid.getBoundingClientRect())
+      .map(({ left, right }) => [left, right]),
+  );
+  assert.ok(Math.min(...sides.map(([left]) => left)) >= 59);
+  assert.ok(Math.max(...sides.map(([, right]) => right)) <= 844 - 59);
+  assert.deepEqual(errors, []);
+});
