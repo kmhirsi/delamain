@@ -963,6 +963,10 @@ pre {
   color: var(--muted);
 }
 
+#command svg {
+  display: none;
+}
+
 .dialog {
   padding: var(--space-4);
   border: 1px solid var(--line);

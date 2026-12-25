@@ -139,6 +139,19 @@ test('stepsOf fails sign-in for NeedsLogin and Stopped and leaves other steps al
   }
 });
 
+test('the sign-in step says each state in words, never by the name Tailscale has for it', () => {
+  const names = ['NeedsLogin', 'NeedsMachineAuth', 'Stopped', 'Starting', 'NoState', 'InUseOtherUser'];
+  const said = names.map((state) => {
+    const steps = stepsOf({ found: true, self: selfOf(statusOf({ state })) });
+    return steps.find((step) => step.id === 'signed-in').words;
+  });
+  for (const words of said) {
+    assert.doesNotMatch(words, /[a-z][A-Z]|undefined/u);
+  }
+  assert.equal(said[0], 'Sign in to Tailscale on this PC');
+  assert.equal(new Set(said.slice(0, 4)).size, 4);
+});
+
 test('stepsOf fails only sign-in with a reason for a tagged PC', () => {
   const steps = stepsOf({ found: true, self: selfOf(statusOf({ tagged: true })) });
   assert.deepEqual(failedIds(steps), ['signed-in']);

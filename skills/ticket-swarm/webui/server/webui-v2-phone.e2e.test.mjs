@@ -776,6 +776,19 @@ for (const viewport of TOUCH_SIZES) {
   });
 }
 
+void test('the command box is a magnifier on a phone, and its words show at the desk', OPTIONS, async (t) => {
+  const { page, errors, go } = await touchPage(t, { viewport: PHONE });
+  await go('#map');
+  const command = page.locator('#command');
+  assert.equal(await command.locator('svg').isVisible(), true);
+  assert.equal(await command.locator('span').isVisible(), false);
+  await page.getByRole('button', { name: 'Go to a ticket or run a command' }).waitFor();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await command.locator('span').waitFor();
+  assert.equal(await command.locator('svg').isVisible(), false);
+  assert.deepEqual(errors, []);
+});
+
 void test('a large phone on its side keeps the bar at the bottom and the Delamain sheet', OPTIONS, async (t) => {
   const { page, errors, go } = await touchPage(t, { viewport: { width: 932, height: 430 } });
   await go('#map');
