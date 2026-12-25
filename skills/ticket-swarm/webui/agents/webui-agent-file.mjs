@@ -89,7 +89,7 @@ export function saveAgentFile({ root, name, text, dryRun }) {
 export function agentFileRoute({ root, changed }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const { name, text, dryRun } = (await readBody(req)) ?? {};
       if (typeof name !== 'string' || typeof text !== 'string' || typeof dryRun !== 'boolean') {
         reply(res, 400, { error: 'Send a name, a text and a dryRun flag.' });

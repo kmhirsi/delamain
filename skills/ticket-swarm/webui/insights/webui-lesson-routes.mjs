@@ -8,7 +8,7 @@ import { lastRetro, RetroError, runRetro } from './webui-retro.mjs';
 
 async function post(req, res, run) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const [status, value] = await run(await readBody(req));
     reply(res, status, value);
   } catch (error) {

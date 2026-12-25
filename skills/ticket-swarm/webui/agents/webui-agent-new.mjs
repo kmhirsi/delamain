@@ -86,7 +86,7 @@ export function newAgent({ root, name, kind, description, model, prompt }) {
 export function agentNewRoute({ root, changed }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const body = (await readBody(req)) ?? {};
       const { name, kind, description, model, prompt } = body;
       const done = newAgent({ root, name, kind, description, model, prompt });

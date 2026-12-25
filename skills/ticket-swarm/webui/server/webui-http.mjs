@@ -1,3 +1,5 @@
+import { trustOf } from './webui-trust.mjs';
+
 const BODY_MAX = 64 * 1024;
 
 export class RefusalError extends Error {
@@ -15,7 +17,7 @@ export class ActionError extends Error {
   }
 }
 
-export const ownHost = (req) => req.headers.host === `127.0.0.1:${req.socket.localPort}`;
+export const ownHost = (req) => trustOf(req).hasHost(req.headers.host);
 
 export async function readBody(req, max = BODY_MAX) {
   const chunks = [];
@@ -34,8 +36,8 @@ export async function readBody(req, max = BODY_MAX) {
   }
 }
 
-export function guard(req, origin) {
-  if (req.headers.origin !== origin) {
+export function guard(req) {
+  if (!trustOf(req).hasOrigin(req.headers.origin)) {
     throw new RefusalError(403, 'Only the Web UI page can run an action.');
   }
   if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {

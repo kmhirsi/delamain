@@ -133,7 +133,7 @@ function confirmed({ what, run, after }) {
   const running = new Set();
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const body = (await readBody(req)) ?? {};
       if (body.confirm !== true) {
         reply(res, 400, { error: `Confirm the ${what} first: send "confirm": true.` });
@@ -267,7 +267,7 @@ const probe = probeRunner();
 
 async function healthProbe({ root, run = probe }, { req, res }) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const body = await readBody(req);
     const { kind, id, hash, prompt, schema, provider, skill } = body ?? {};
     if (![kind, id, hash, prompt].every((v) => typeof v === 'string' && v) || !schema || typeof schema !== 'object') {
@@ -282,7 +282,7 @@ async function healthProbe({ root, run = probe }, { req, res }) {
 
 async function healthReview({ root, saved, changed }, { req, res }) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const { id } = (await readBody(req)) ?? {};
     if (typeof id !== 'string' || !id) {
       reply(res, 400, { error: 'Send the id of a check.' });
@@ -299,7 +299,7 @@ async function healthReview({ root, saved, changed }, { req, res }) {
 
 async function healthAgain({ saved, changed }, { req, res }) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     await saved();
     changed();
     reply(res, 200, { ok: true });
@@ -312,7 +312,7 @@ const RUN_CHECKS = new Set(['model-check']);
 
 async function healthRun({ runHealth, changed }, { req, res }) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const { provider, check } = (await readBody(req)) ?? {};
     if (typeof provider !== 'string' || !/^[\w-]+$/u.test(provider)) {
       reply(res, 400, { error: 'Send a provider.' });
