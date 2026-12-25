@@ -22,6 +22,7 @@ import { branchName } from './base.mjs';
 import { StopError, critical } from './errors.mjs';
 import { changedSince, snapshotRepo, withoutOthersMoves } from '../pause/guard.mjs';
 import { agentTier as tierOfAgent, tierName } from '../ladder/ladder.mjs';
+import { quickGates } from '../merge/gate-progress.mjs';
 import { liveBases, pidAlive } from '../pause/peers.mjs';
 import { SwarmTriggers } from '../optimizer/optimizer-gate.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
@@ -456,6 +457,21 @@ export class SwarmAgents extends SwarmTriggers {
     this.emit(`#${n} ${role}: ${denials.length} permission denial(s): ${what}`);
   }
 
+  checksLine() {
+    const gates = this.gatesList();
+    if (!gates) {
+      return '';
+    }
+    const all = this.sw.ticketChecks ?? this.sw.checks;
+    const quick = this.dir ? quickGates(this.dir, all, [...(this.sw.rerun ?? []), ...this.sw.locked]) : [];
+    const after = `Repo gates the runner runs on the integration branch after the round merge: ${gates}.`;
+    if (quick.length === 0) {
+      return `${after} Do not run them yourself; run only the checks for what you touched.\n`;
+    }
+    const names = quick.map((c) => `"${c}"`).join(', ');
+    return `${after} These take under a minute: ${names}. Run each one bare in your worktree before your last commit and fix what it finds in your files: a gate that fails costs a whole round (leave one that is refused). Do not run the other gates yourself; run only the checks for what you touched.\n`;
+  }
+
   ruleLines(role, dir) {
     const lockLine =
       this.sw.locked.length > 0
@@ -464,15 +480,12 @@ export class SwarmAgents extends SwarmTriggers {
     const depsLine = this.sw.shareDeps
       ? `Dependencies: ${this.sw.shareDeps.dirs.join(', ')} link to an install other worktrees share. Never run "${this.sw.install}" or a package add/remove command there. To change dependencies, first run: node "${SELF}" deps (it makes a private install in your worktree).\n`
       : '';
-    const gates = this.gatesList();
-    const checksLine = gates
-      ? `Repo gates the runner runs on the integration branch after the round merge: ${gates}. Do not run them yourself; run only the checks for what you touched.\n`
-      : '';
+    const checksLine = role === 'reviewer' ? '' : this.checksLine();
     const testLine = TEST_ROLES.has(role)
       ? `Tests: run one test file at a time with the repo's single-file command: ${(dir ? retestAt(dir, this.sw.retest) : this.sw.retest) ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
       : '';
     const privateLine = readMark(this.root) ? `${PRIVATE_DOCS_LINE}${textRule(this.root)}` : '';
-    return `${privateLine}${lockLine}${depsLine}${role === 'reviewer' ? '' : checksLine}${testLine}${this.laterGatesLine()}`;
+    return `${privateLine}${lockLine}${depsLine}${checksLine}${testLine}${this.laterGatesLine()}`;
   }
 
   facts({ n, issue, role, tier, extra = '' }) {

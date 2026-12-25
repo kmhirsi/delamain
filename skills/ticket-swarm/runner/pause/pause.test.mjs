@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -210,10 +210,19 @@ function tempRepo(t) {
   const dir = path.join(root, '.claude', 'swarm');
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'p200.alive'), JSON.stringify({ pid: process.pid, t: new Date().toISOString() }));
-  const swarm = (...args) => execFileSync(process.execPath, [SWARM, ...args], { cwd: root, stdio: 'pipe' });
+  const as =
+    (extra) =>
+    (...args) => {
+      const env = { ...process.env, CLAUDE_BIN: process.execPath, ...extra };
+      const r = spawnSync(process.execPath, [SWARM, ...args], { cwd: root, encoding: 'utf8', env });
+      return { status: r.status, words: `${r.stdout}${r.stderr}` };
+    };
+  const owner = as({ SWARM_ASK_KEY: '' });
+  const orchestrator = as({ SWARM_ASK_KEY: 'p200' });
+  const swarm = (...args) => assert.equal(owner(...args).status, 0);
   const file = (name) => path.join(dir, `${name}.pause.json`);
   const json = (name) => JSON.parse(readFileSync(file(name), 'utf8'));
-  return { dir, swarm, file, json };
+  return { dir, swarm, orchestrator, owner, file, json };
 }
 
 void test('swarm.mjs pause <key> writes a soft manual pause, and resume removes it', (t) => {
@@ -247,6 +256,48 @@ void test('swarm.mjs pause --all and resume --all use _all.pause.json', (t) => {
   assert.equal(readPause(repo.dir, 'p300', new Date()).by, 'user');
   repo.swarm('resume', '--all');
   assert.equal(existsSync(repo.file('_all')), false);
+});
+
+void test('a pause names who set it, and the orchestrator can lift its own', (t) => {
+  const repo = tempRepo(t);
+  assert.equal(repo.orchestrator('pause', 'p200').status, 0);
+  assert.equal(repo.json('p200').by, 'orchestrator');
+  assert.match(repo.json('p200').reason, /orchestrator/u);
+  assert.equal(repo.orchestrator('resume', 'p200').status, 0);
+  assert.equal(existsSync(repo.file('p200')), false);
+});
+
+void test('the orchestrator can neither lift nor replace a pause of the owner', (t) => {
+  for (const [held, asked] of [
+    ['p200', 'p200'],
+    ['--all', 'p200'],
+    ['p200', '--all'],
+  ]) {
+    const repo = tempRepo(t);
+    const name = held === '--all' ? '_all' : held;
+    repo.swarm('pause', held, '--now', '--reason', 'reboot');
+    const resumed = repo.orchestrator('resume', asked);
+    assert.notEqual(resumed.status, 0, `${asked} under ${held}`);
+    assert.match(resumed.words, /only the owner resumes it/u);
+    repo.orchestrator('pause', asked);
+    assert.equal(repo.json(name).mode, 'hard');
+    assert.equal(repo.json(name).reason, 'reboot');
+    assert.equal(repo.json(name).by, 'user');
+    repo.swarm('resume', held);
+    assert.equal(existsSync(repo.file(name)), false);
+  }
+});
+
+void test('no agent starts by debug while the run is paused, and the words say who can resume it', (t) => {
+  const repo = tempRepo(t);
+  const state = { tickets: { 201: { phase: 'stopped', rounds: 1 } } };
+  writeFileSync(path.join(repo.dir, 'p200.json'), JSON.stringify(state));
+  const debug = () => repo.orchestrator('debug', 'p200', '201', '--role', 'coder', '--prompt', 'look');
+  repo.swarm('pause', 'p200', '--now');
+  assert.match(debug().words, /the owner paused p200, so no agent may start; only the owner resumes it/u);
+  repo.swarm('resume', 'p200');
+  repo.orchestrator('pause', 'p200');
+  assert.match(debug().words, /you paused p200, so no agent may start; resume the run first/u);
 });
 
 void test('the help lists the pause and resume commands', () => {

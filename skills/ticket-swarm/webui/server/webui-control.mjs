@@ -46,7 +46,8 @@ function program(root, argv) {
     refuseSharedText(root, rest);
     return ['gh', rest];
   }
-  const env = { ...process.env, SWARM_WEBUI: '1' };
+  const { SWARM_ASK_KEY: _agent, ...own } = process.env;
+  const env = { ...own, SWARM_WEBUI: '1' };
   return [process.execPath, first === 'board.mjs' ? [BOARD, ...rest] : [SELF, ...argv], { env }];
 }
 

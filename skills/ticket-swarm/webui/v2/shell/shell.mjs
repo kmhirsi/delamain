@@ -281,7 +281,7 @@ function jobToast({ head, stats, tone, href }) {
 }
 
 const TAKEN = {
-  pause: 'Paused: the running agents stop now.',
+  pause: 'Pausing: agents and test runs stop now, and their work is kept.',
   drain: 'Finishing: the running agents finish, then the run ends.',
   resume: 'Resumed.',
   retry: 'Retry started.',

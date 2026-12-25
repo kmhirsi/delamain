@@ -91,6 +91,11 @@ const VERDICTS = {
 
 export const turnOf = ({ demo }) => VERDICTS[demo?.state] ?? 'It waits for you';
 
+function haltWords(halt) {
+  const { word, why } = /^(?:(?<word>paused|stopping): )?(?<why>.*)$/u.exec(halt).groups;
+  return [word === 'stopping' ? 'Stopping' : 'Paused', why];
+}
+
 function runBody(ticket, context) {
   const { model, agents } = context;
   if (isHuman(ticket)) {
@@ -111,7 +116,7 @@ function runBody(ticket, context) {
     nameEl(ticket.title),
     strand(tree, { id: `t${ticket.n}`, ...STRAND }),
     halt
-      ? say('Paused', halt.replace(/^paused: /u, ''), round)
+      ? say(...haltWords(halt), round)
       : say(doingOf(ticket, model), actOf(ticket, own), round, since(ticket.stepAt)),
   ];
 }
