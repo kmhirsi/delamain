@@ -822,6 +822,30 @@ async function openRemote(t, { state, tunnel = false, viewport = PHONE, colorSch
 
 const remoteControlSwitch = (page) => page.locator('#view').getByRole('switch', { name: /Remote control/iu });
 
+void test('turning Remote control on moves neither the switch nor the artwork', OPTIONS, async (t) => {
+  const state = remoteState({ on: false, state: 'off' });
+  const { page, errors } = await openRemote(t, { state, viewport: { width: 1440, height: 900 } });
+  const input = remoteControlSwitch(page);
+  const art = page.locator('#view .remote-stage .tunnel');
+  const places = async () => {
+    await settle(page);
+    return [await input.boundingBox(), await art.boundingBox()].map(({ x, y }) => [Math.round(x), Math.round(y)]);
+  };
+  await page.locator('#view .remote[data-page="off"]').waitFor();
+  const before = await places();
+  await input.click();
+  await page.locator('#view .remote[data-page="on"]').waitFor();
+  assert.deepEqual(await places(), before);
+  assert.deepEqual(errors, []);
+});
+
+void test('the tunnel is a cable: under a tenth of the height of the PC', OPTIONS, async (t) => {
+  const { page } = await openRemote(t, { state: remoteState(), viewport: { width: 1440, height: 900 } });
+  await page.locator('#view .remote[data-page="on"]').waitFor();
+  const heightOf = async (part) => (await page.locator(`#view .tn-wide ${part}`).first().boundingBox()).height;
+  assert.ok((await heightOf('.tn-glass')) < (await heightOf('.tn-pc')) / 10);
+});
+
 for (const [name, { state, shows, tunnel }] of Object.entries(REMOTE_PAGES)) {
   void test(`Remote control ${name} has no sideways scroll at four widths in both themes`, OPTIONS, async (t) => {
     await inTurn(['dark', 'light'], async (colorScheme) => {

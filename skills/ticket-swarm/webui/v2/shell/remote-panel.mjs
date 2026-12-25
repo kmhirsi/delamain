@@ -269,25 +269,24 @@ const mainCards = (rows, repo) =>
     rows.here && !rows.address ? h('p', { class: 'card remote-here' }, rows.here) : null,
   ].filter(Boolean);
 
+const facts = (title, words) => [h('b', {}, title), h('p', {}, words)];
+
 function safeItem({ id, title, words, tone }, check) {
   const mark = tone === 'red' ? markOf('failed') : check ? markOf('done', check) : null;
-  return h(
-    'li',
-    { class: mark ? 'marked' : null, 'data-tone': tone, 'data-row': id },
-    mark,
-    h('b', {}, title),
-    h('p', {}, words),
-  );
+  const place = { 'data-tone': tone, 'data-row': id };
+  return mark
+    ? h('li', { class: 'marked', ...place }, mark, ...facts(title, words))
+    : h('li', place, ...facts(title, words));
 }
 
 const safeList = ({ title, rows, check }) => [cardHead(title), h('ul', {}, ...rows.map((one) => safeItem(one, check)))];
 
 function deviceItems(devices) {
   if (!devices.length) {
-    return [h('li', {}, h('b', {}, 'No device is connected'), h('p', {}, 'Open the address on your phone.'))];
+    return [h('li', {}, ...facts('No device is connected', 'Open the address on your phone.'))];
   }
   return devices.map(({ name, note }) =>
-    h('li', {}, h('b', {}, name), h('p', {}, note), h('span', { class: 'chip', 'data-tone': 'blue' }, 'Connected')),
+    h('li', {}, ...facts(name, note), h('span', { class: 'chip', 'data-tone': 'blue' }, 'Connected')),
   );
 }
 

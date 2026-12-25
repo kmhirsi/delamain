@@ -4,8 +4,8 @@ const MARK = '/v2/shell/logos/delamain.svg';
 const LOGO = (form) => `/v2/shell/logos/tailscale-${form}.svg`;
 
 const SIZES = [
-  { name: 'wide', box: '0 0 1024 344', tube: 536, time: 4.9, top: 66, device: 32, phone: 868, rings: 9, start: 22 },
-  { name: 'narrow', box: '0 0 781 330', tube: 293, time: 3.3, top: 60, device: 26, phone: 625, rings: 5, start: 20 },
+  { name: 'wide', box: '0 0 1024 344', tube: 536, time: 4.9, top: 66, device: 32, phone: 868 },
+  { name: 'narrow', box: '0 0 781 330', tube: 293, time: 3.3, top: 60, device: 26, phone: 625 },
 ];
 
 const STREAKS = {
@@ -13,17 +13,16 @@ const STREAKS = {
     [40, -0.94],
     [330, -2.57],
     [620, -4.21],
-    [-40, -0.49],
-    [250, -2.12],
-    [540, -3.76],
   ],
   narrow: [
     [40, -0.95],
     [330, -2.6],
-    [-70, -0.32],
-    [220, -1.97],
   ],
 };
+
+const THICK = 10;
+const MIDDLE = 100;
+const GLOW = 72;
 
 const rect = (cls, x, y, width, height, rx = 0) => s('rect', { class: cls, x, y, width, height, rx: rx || null });
 const path = (cls, d) => s('path', { class: cls, d });
@@ -128,21 +127,11 @@ const filled = (id, cls, name, y, width, height) =>
   s('rect', { class: cls, y, width, height, fill: `url(#${id}-${name})` });
 
 const streak = (id) => [
-  s('rect', { y: -9, width: 172, height: 18, rx: 9, fill: `url(#${id}-tail)`, opacity: 0.22 }),
-  s('rect', { y: -2.5, width: 168, height: 5, rx: 2.5, fill: `url(#${id}-tail)` }),
+  s('rect', { y: -5.5, width: 172, height: 11, rx: 5.5, fill: `url(#${id}-tail)`, opacity: 0.22 }),
+  s('rect', { y: -1.5, width: 168, height: 3, rx: 1.5, fill: `url(#${id}-tail)` }),
 ];
 
 function comets(id, { name, tube, time }) {
-  const all = STREAKS[name];
-  const half = all.length / 2;
-  const lane = (transform, part) =>
-    s(
-      'g',
-      { transform },
-      ...part.map(([at, late]) =>
-        s('g', { class: 'tn-comet', style: `--at: ${at}px; --late: ${late}s` }, ...streak(id)),
-      ),
-    );
   return s(
     'svg',
     {
@@ -151,29 +140,35 @@ function comets(id, { name, tube, time }) {
       height: 200,
       style: `width: ${tube}px; height: 200px; --run: ${tube + 154}px; --time: ${time}s`,
     },
-    lane('translate(0 83)', all.slice(0, half)),
-    lane(`translate(${tube} 117) scale(-1 1)`, all.slice(half)),
+    s(
+      'g',
+      { transform: `translate(0 ${MIDDLE})` },
+      ...STREAKS[name].map(([at, late]) =>
+        s('g', { class: 'tn-comet', style: `--at: ${at}px; --late: ${late}s` }, ...streak(id)),
+      ),
+    ),
   );
 }
 
+const middle = (height) => MIDDLE - height / 2;
+
 function passage(id, size) {
-  const { tube: long, rings, start } = size;
-  const arcs = Array.from({ length: rings }, (_, i) => `M${start + i * 60} 54A14 46 0 0 1 ${start + i * 60} 146`);
-  const beams = (cls, ys, height) => path(cls, ys.map((y) => `M0 ${y}h${long}v${height}H0z`).join(''));
+  const { tube: long } = size;
+  const across = (cls, name, height) => filled(id, cls, name, middle(height), long, height);
   return s(
     'g',
     { transform: `translate(340 ${size.top})` },
-    filled(id, 'tn-glass-grey', 'glass-grey', 54, long, 92),
-    filled(id, 'tn-glass', 'glass', 54, long, 92),
+    across('tn-glass-grey', 'glass-grey', THICK),
+    across('tn-glass', 'glass', THICK),
+    s('g', { class: 'tn-lit' }, s('g', { class: 'tn-glow' }, across(null, 'halo', GLOW), across(null, 'core', THICK))),
     s(
       'g',
-      { class: 'tn-lit' },
-      s('g', { class: 'tn-glow' }, filled(id, null, 'halo', 4, long, 192), filled(id, null, 'core', 60, long, 80)),
+      { class: 'tn-beams' },
+      rect('tn-beam-soft', 0, middle(THICK), long, THICK),
+      rect('tn-beam', 0, middle(3), long, 3),
     ),
-    path('tn-ring', arcs.join('')),
-    s('g', { class: 'tn-beams' }, beams('tn-beam-soft', [74, 108], 18), beams('tn-beam', [80.5, 114.5], 5)),
     comets(id, size),
-    path('tn-rim', `M0 54h${long}M0 146h${long}`),
+    path('tn-rim', `M0 ${middle(THICK)}h${long}m0 ${THICK}h${-long}`),
     s(
       'g',
       { transform: `translate(${long / 2} 100)` },
@@ -182,8 +177,8 @@ function passage(id, size) {
         s('image', { class: `tn-logo tn-logo-${form}`, href: LOGO(form), x: -22, y: -22, width: 44, height: 44 }),
       ),
     ),
-    rect('tn-collar', -8, 50, 14, 100, 4),
-    rect('tn-collar', long - 7, 50, 16, 100, 4),
+    rect('tn-collar', -8, middle(18), 14, 18, 4),
+    rect('tn-collar', long - 7, middle(18), 16, 18, 4),
   );
 }
 
