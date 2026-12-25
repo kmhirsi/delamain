@@ -6,7 +6,7 @@ const VIEWS = [
   ['diff', 'Changed pixels'],
 ];
 const JUDGE = { dom: 'DOM', boxes: 'DOM boxes', vision: 'vision' };
-const STATES = { pass: 'pass', fail: 'fail', waived: 'waived' };
+const STATES = { pass: 'pass', fail: 'fail', waived: 'waived', look: 'not seen' };
 
 const image = (src, alt) => h('img', { src, alt, loading: 'lazy' });
 
@@ -35,7 +35,7 @@ const button = (label, on, act, click) => {
 
 function checkRow(check, onWaive) {
   const state = STATES[check.state] ?? check.state;
-  const detail = check.state === 'waived' ? check.reason : check.state === 'fail' ? check.found : null;
+  const detail = { waived: check.reason, look: check.reason, fail: check.found }[check.state];
   return h(
     'li',
     { 'data-state': check.state },

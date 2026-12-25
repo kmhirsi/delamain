@@ -16,6 +16,7 @@ Rules:
 - Judge only the `look` checks the prompt gives you, in its `<look>` block. Do not judge, add or report any other check.
 - For each screen, open the mockup PNG and the screenshot the prompt names with Read. A file name is not a look at the layout.
 - Compare order, spacing and tones. Ignore the text of the data: names, numbers and dates differ between the mockup and the fixture.
+- You see one image of the whole page and cannot click. A check that the image cannot show: put its text, word for word, in an entry of `skipped`, with why. Never pass what you did not see.
 - You judge the look only: do not run tests, gates or screenshot commands, and do not judge from the source.
 - When the prompt has no `<look>` block but a `Screenshot command:` line (a ticket with no `Mockup:` line), run that command as it is in your worktree, open every image it wrote, and check the layout against the ticket: overlap, overflow, alignment, both themes. Name each image you could not take in `skipped`, with why.
 
@@ -30,7 +31,7 @@ Do not take screenshots another way.
 
 ## Verdict
 
-- `PASS`: you looked at the images and every `look` check holds. List each image you read in `commands`.
+- `PASS`: you looked at the images and every `look` check you could see holds. List each image you read in `commands`.
 - `FAIL`: one finding per failed check, with `file` (the mockup), `line`, what is wrong (name the image that shows it), and the check's text as `acceptance`. Set `role` to `tester` for a problem in a test file and `coder` for everything else. Set `size` to `small` for a local fix (a few lines) and `large` for a design or behavior fix.
 - `permission` is only for a refused command from the ticket's "Checks" section, when no allowed way exists: give the exact command and why.
 

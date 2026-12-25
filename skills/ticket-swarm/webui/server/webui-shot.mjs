@@ -33,6 +33,32 @@ export async function hasHardwareGl() {
   }
 }
 
+const HEIGHT = 900;
+const TALLEST = 6000;
+
+function hiddenBelow() {
+  const all = [...document.querySelectorAll('body, body *')];
+  const scrollers = all.filter((el) => {
+    const { overflowY } = getComputedStyle(el);
+    return ['auto', 'scroll'].includes(overflowY) && el.clientHeight >= innerHeight / 2 && el.clientWidth > 0;
+  });
+  return Math.max(0, ...scrollers.map((el) => el.scrollHeight - el.clientHeight));
+}
+
+export async function showWhole(page, width) {
+  let height = HEIGHT;
+  let below = await page.evaluate(hiddenBelow);
+  for await (const _ of [1, 2, 3]) {
+    if (below <= 1 || height >= TALLEST) {
+      return;
+    }
+    height = Math.min(TALLEST, height + Math.ceil(below));
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(200);
+    below = await page.evaluate(hiddenBelow);
+  }
+}
+
 export function shoot(url, out, { width, theme, probe }) {
   return offThread(import.meta.url, 'shootHere', url, out, { width, theme, probe });
 }
@@ -51,7 +77,7 @@ export async function shootHere(url, out, { width, theme, probe }) {
     args: GPU,
   });
   try {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: theme });
+    const context = await browser.newContext({ viewport: { width, height: HEIGHT }, colorScheme: theme });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -65,12 +91,13 @@ export async function shootHere(url, out, { width, theme, probe }) {
     await page.waitForSelector('body[data-ready]', { timeout: 90_000 });
     await page.waitForTimeout(500);
     mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
-    await page.screenshot({ path: out, fullPage: true });
     if (probe) {
       const selectors = JSON.parse(readFileSync(probe, 'utf8'));
       const result = await probePage(page, selectors);
       writeFileSync(path.join(path.dirname(path.resolve(out)), 'probe.json'), `${JSON.stringify(result, null, 2)}\n`);
     }
+    await showWhole(page, width);
+    await page.screenshot({ path: out, fullPage: true });
     for (const error of errors) {
       console.log('page error:', error);
     }
