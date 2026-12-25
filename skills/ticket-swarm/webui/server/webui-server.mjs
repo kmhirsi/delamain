@@ -517,6 +517,7 @@ async function parts(options) {
       runHealth,
       spawn,
       home,
+      reach: remote?.reach,
       quit,
       journeysGit,
       journeysOwn,

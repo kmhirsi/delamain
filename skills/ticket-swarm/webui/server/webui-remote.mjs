@@ -301,6 +301,11 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
       return later(switchOff);
     },
     state,
+    async reach() {
+      if (!run) return null;
+      const read = await serveEntries();
+      return read.failed ? read : { claims: claims(home), serves: read.serves, machine: view.machine };
+    },
     devices: (addresses) =>
       [...new Set(addresses)].map((address) => {
         const peer = peers.find((one) => one.ips.includes(address));
