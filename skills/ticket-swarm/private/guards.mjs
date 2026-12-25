@@ -9,7 +9,12 @@ const HOOK_MARK = 'delamain-private-pre-push';
 const THEIRS = 'pre-push.delamain-theirs';
 
 const slashed = (file) => file.replaceAll('\\', '/');
-const script = (name) => slashed(path.join(import.meta.dirname, name));
+const INSTALLED = '.claude/skills/ticket-swarm/private';
+
+function script(root, name) {
+  const own = path.join(path.dirname(commonGitDir(root)), INSTALLED, name);
+  return slashed(existsSync(own) ? own : path.join(import.meta.dirname, name));
+}
 
 export const DENY_IN_PRIVATE = [
   'Bash(git push:*)',
@@ -52,7 +57,7 @@ export function guardSettings(root) {
   if (!readMark(root)) {
     return null;
   }
-  const hook = { type: 'command', command: `node "${script('tool-guard.mjs')}"` };
+  const hook = { type: 'command', command: `node "${script(root, 'tool-guard.mjs')}"` };
   return {
     permissions: { deny: DENY_IN_PRIVATE },
     hooks: { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [hook] }] },
@@ -89,12 +94,17 @@ const hooksDirOf = (root) =>
 
 const inside = (dir, of) => !path.relative(of, dir).startsWith('..') && !path.isAbsolute(path.relative(of, dir));
 
-const hookText = () => `#!/bin/sh
+const hookText = (root) => `#!/bin/sh
 : ${HOOK_MARK}
 refs=$(cat)
-printf '%s\\n' "$refs" | node "${script('push-guard.mjs')}" "$@" || exit 1
-[ -x "$(dirname "$0")/${THEIRS}" ] || exit 0
-printf '%s\\n' "$refs" | "$(dirname "$0")/${THEIRS}" "$@"
+printf '%s\\n' "$refs" | node "${script(root, 'push-guard.mjs')}" "$@" || exit 1
+theirs="$(dirname "$0")/${THEIRS}"
+[ -x "$theirs" ] || exit 0
+case "$(head -n 1 "$theirs")" in
+*bash*) printf '%s\\n' "$refs" | bash -c '. "$(dirname "$0")/${THEIRS}"' "$0" "$@" ;;
+*"/sh"* | *"env sh"*) printf '%s\\n' "$refs" | sh -c '. "$(dirname "$0")/${THEIRS}"' "$0" "$@" ;;
+*) printf '%s\\n' "$refs" | "$theirs" "$@" ;;
+esac
 `;
 
 const isOurs = (file) => existsSync(file) && readFileSync(file, 'utf8').includes(HOOK_MARK);
@@ -120,7 +130,7 @@ function writeHook(root) {
     renameSync(file, kept);
   }
   mkdirSync(dir, { recursive: true });
-  writeFileSync(file, hookText());
+  writeFileSync(file, hookText(root));
   chmodSync(file, 0o755);
   if (!inside(dir, commonGitDir(root))) {
     ignoreOwnFiles(

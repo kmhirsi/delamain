@@ -57,6 +57,7 @@ const ALLOWED = [
   'git status',
   'git log --grep push',
   'git commit -m "push the button"',
+  'git commit -m "explain why git push is refused"',
   'gh pr view 4',
   'gh pr checks 4',
   `gh issue view 3 --repo ${SHARED}`,
@@ -186,6 +187,17 @@ test('their own pre-push check still runs, with the same refs', (t) => {
   commit(mine, 'work', { 'src/a.js': 'a\n' });
   assert.notEqual(push(mine, 'origin', 'fine').status, 0);
   assert.match(read(mine, '.git/seen'), /refs\/heads\/fine/u);
+});
+
+test('their hook still sees its own name, as husky needs', (t) => {
+  const { mine } = privateRepo(t);
+  write(mine, '.git/hooks/pre-push', '#!/usr/bin/env sh\nbasename "$0" > "$(git rev-parse --git-dir)/named"\n');
+  chmodSync(path.join(mine, '.git', 'hooks', 'pre-push'), 0o755);
+  installGuards(mine);
+  git(mine, 'checkout', '-q', '-b', 'fine');
+  commit(mine, 'work', { 'src/a.js': 'a\n' });
+  assert.equal(push(mine, 'origin', 'fine').status, 0);
+  assert.equal(read(mine, '.git/named'), 'pre-push\n');
 });
 
 test('a hooks folder outside the repo is left alone', (t) => {

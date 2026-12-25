@@ -10,6 +10,7 @@ import { privateDir } from './store.mjs';
 
 const GENERATED = /^.*generated with \[?claude code.*$/gimu;
 const TRAILER = /^co-authored-by:.*$/gimu;
+const ENDED = new Set(['merged', 'closed']);
 
 const DEPS = {
   getIssue,
@@ -138,7 +139,7 @@ export async function preparePublish(cfg, parent, options = {}, deps = {}) {
   const into = defaultBranchOf(root);
   catchUpWith(d, cfg, parent, into);
   const old = readPublish(root, parent);
-  const kept = old?.pushed ? old : null;
+  const kept = old?.pushed && !ENDED.has(old.state) ? old : null;
   const coAuthor = options.coAuthor ?? cfg.publish?.coAuthor !== false;
   const title = (options.title ?? kept?.title ?? cleaner(cfg.repo)(issue.title)).trim() || 'Feature';
   const name = kept?.name ?? options.name ?? slug(title);
