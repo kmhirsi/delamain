@@ -260,3 +260,11 @@ test('in the Plan view Y accepts the recommended answer and N goes to the next t
   assert.equal(keyAction(['n'], 'plan'), 'next-part');
   assert.notEqual(keyAction(['n'], 'insights'), 'next-part');
 });
+
+void test('the box has Go to Remote control, and it goes to the view', () => {
+  const { app, calls } = recorder();
+  const command = matchCommands('remote control', model()).find((c) => c.label === 'Go to Remote control');
+  assert.ok(command, 'the command is listed');
+  command.run(app);
+  assert.deepEqual(calls.go, ['#remote']);
+});
