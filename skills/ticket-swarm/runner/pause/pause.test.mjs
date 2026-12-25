@@ -213,7 +213,7 @@ function tempRepo(t) {
   const as =
     (extra) =>
     (...args) => {
-      const env = { ...process.env, ...extra };
+      const env = { ...process.env, CLAUDE_BIN: process.execPath, ...extra };
       const r = spawnSync(process.execPath, [SWARM, ...args], { cwd: root, encoding: 'utf8', env });
       return { status: r.status, words: `${r.stdout}${r.stderr}` };
     };
