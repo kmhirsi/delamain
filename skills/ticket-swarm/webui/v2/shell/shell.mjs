@@ -22,7 +22,18 @@ import { petDraft, petUpdate } from './pet.mjs';
 import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
-import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
+import {
+  eventTime,
+  healthMark,
+  inboxCount,
+  lead,
+  pipelineDirty,
+  refreshState,
+  repoName,
+  statusTexts,
+} from './status.mjs';
+import { asksSheet, hereSheet, withSheet } from './here-sheet.mjs';
+import { remoteMark } from './remote-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
 import { GONE } from './remote-panel.mjs';
 
@@ -37,6 +48,7 @@ const state = {
 };
 const stream = { source: null, key: undefined, text: null, gone: false };
 let drawn = null;
+let sheet = null;
 const viewModule = (name) => import(`../views/${name}/${name}.mjs`);
 
 const failures = (name, n) =>
@@ -101,6 +113,12 @@ function markActivity() {
       link.removeAttribute('aria-current');
     }
   }
+  const mark = byId('remote-mark');
+  if (view === 'remote') {
+    mark.setAttribute('aria-current', 'page');
+  } else {
+    mark.removeAttribute('aria-current');
+  }
 }
 
 function inboxBadges(count) {
@@ -147,8 +165,9 @@ function renderBars() {
   drawSetup();
   drawPrivate({ chip: byId('private-chip'), strip: byId('private-alert') }, model, { draft: petDraft });
   renderRefresh();
-  const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
-  byId('repo-name').textContent = model?.webui.private?.sharedRepo || model?.webui.repo || folder || 'Repos';
+  byId('repo-name').textContent = repoName(model);
+  remoteMark(byId('remote-mark'), model?.webui.remote);
+  sheet?.update(model);
   drawBranchButton(byId('branch-name'), model?.webui.head);
   byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));
@@ -229,7 +248,7 @@ function changeRoute() {
     history.replaceState(null, '', '#codebase?lens=quality');
   }
   orbitRoute();
-  state.route = parseHash(location.hash);
+  state.route = parseHash(asksSheet(location.hash) ? withSheet(location.hash, false) : location.hash);
   state.focus = state.route.query.sel ?? null;
   byId('inspector').replaceChildren();
   byId('inspector').hidden = true;
@@ -326,6 +345,11 @@ const app = {
     location.hash = hash;
   },
   panel: togglePanel,
+  log: () => {
+    state.tab = 'log';
+    byId('panel').hidden = false;
+    renderPanel();
+  },
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
   post: (path, body) => post(path, body),
@@ -344,6 +368,8 @@ function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
   repoMenu(byId('repo-menu'));
+  sheet = hereSheet({ app });
+  byId('brand-open').addEventListener('click', () => sheet.open());
   watchJobs({ toast: jobToast });
   branchMenu(byId('branch-menu'), { head: () => state.model?.webui.head, changed: branchChanged });
   listenKeys({
@@ -353,8 +379,20 @@ function listenCommands() {
   });
 }
 
+function onlyTheSheet({ oldURL, newURL } = {}) {
+  if (!oldURL || !newURL) {
+    return false;
+  }
+  const [from, to] = [oldURL, newURL].map((url) => new URL(url).hash);
+  return (asksSheet(from) || asksSheet(to)) && withSheet(from, false) === withSheet(to, false);
+}
+
 function listen() {
-  addEventListener('hashchange', changeRoute);
+  addEventListener('hashchange', (event) => {
+    if (!onlyTheSheet(event)) {
+      changeRoute();
+    }
+  });
   document.addEventListener(GONE, () => {
     stream.gone = true;
     stream.source?.close();
