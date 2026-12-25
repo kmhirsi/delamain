@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
+import { codeRepo } from '../../../update-gh-board/board.mjs';
 import { ghTracker } from '../optimizer/optimizer-apply.mjs';
 import { readLanding, writeLanding } from './landing.mjs';
 
@@ -26,7 +27,7 @@ export function logTail(text) {
 
 function failureOf({ name, link }, { cfg, read }) {
   const job = JOB.exec(link ?? '')?.groups.job;
-  const log = job ? logTail(read(['run', 'view', '--repo', cfg.repo, '--job', job, '--log-failed'])) : '';
+  const log = job ? logTail(read(['run', 'view', '--repo', codeRepo(cfg), '--job', job, '--log-failed'])) : '';
   const title = link ? `### [${name}](${link})` : `### ${name}`;
   return log ? `${title}\n\n\`\`\`text\n${log.replaceAll('```', "'''")}\n\`\`\`` : title;
 }

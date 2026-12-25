@@ -93,6 +93,14 @@ export function loadConfig(root = repoRoot()) {
   return { ...cfg, root, o, r };
 }
 
+export const codeRepo = (cfg) => cfg.codeRepo ?? cfg.repo;
+
+const ticketRepo = (cfg) => cfg.repo;
+
+export function repoFlag(root, which = ticketRepo) {
+  return existsSync(configPath(root)) ? ['--repo', which(loadConfig(root))] : [];
+}
+
 function pick(list, name, what) {
   const hit = list.find((s) => s.toLowerCase() === String(name).toLowerCase());
   if (!hit) {

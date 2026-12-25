@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { codeRepo } from '../../../update-gh-board/board.mjs';
 import { appendFileSync, lstatSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { listFiles, processAlive, readJson } from '../files.mjs';
@@ -129,7 +130,7 @@ const parseJson = (text, fallback) => {
 };
 
 async function readIssues(cfg, parent, deps) {
-  const repo = cfg.repo ? ['--repo', cfg.repo] : [];
+  const repo = ['--repo', cfg.repo];
   let spec = '';
   let children = [];
   const unread = {};
@@ -285,7 +286,7 @@ async function demoBody({ cfg, parent, milestone, base, head, dir }, deps) {
     reason: proof.reason ?? '',
   });
   if (milestone === 'pr') {
-    const repo = cfg.repo ? ['--repo', cfg.repo] : [];
+    const repo = ['--repo', codeRepo(cfg)];
     await ghOut(deps, ['pr', 'comment', `parent/${parent}`, ...repo, '--body', proofPrText(proof)]);
   }
   return proof;
