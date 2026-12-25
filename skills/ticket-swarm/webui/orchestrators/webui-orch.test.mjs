@@ -14,13 +14,13 @@ registerStandInProvider();
 const slashes = (file) => file.replaceAll('\\', '/').replace(/\/$/u, '');
 
 void test('projectDir encodes a Windows repo path', () => {
-  const dir = projectDir(String.raw`C:\Users\Ann`, String.raw`C:\Users\Ann\Documents\repos\pipeline-city`);
-  assert.equal(slashes(dir), 'C:/Users/Ann/.claude/projects/C--Users-Ann-Documents-repos-pipeline-city');
+  const dir = projectDir(String.raw`C:\Users\Ann`, String.raw`C:\Users\Ann\Documents\repos\delamain`);
+  assert.equal(slashes(dir), 'C:/Users/Ann/.claude/projects/C--Users-Ann-Documents-repos-delamain');
 });
 
 void test('projectDir encodes a POSIX repo path', () => {
-  const dir = projectDir('/home/ann', '/home/ann/repos/pipeline-city');
-  assert.equal(slashes(dir), '/home/ann/.claude/projects/-home-ann-repos-pipeline-city');
+  const dir = projectDir('/home/ann', '/home/ann/repos/delamain');
+  assert.equal(slashes(dir), '/home/ann/.claude/projects/-home-ann-repos-delamain');
 });
 
 void test('projectDir turns a dot of the path into a dash, as Claude Code does', () => {

@@ -60,8 +60,8 @@ function windowBlock(w) {
   );
 }
 
-export function drawUsagePanel(el, model, { sample = false, chosen = null } = {}) {
-  const panel = usagePanel(model, sample ? chosen : state.chosen);
+export function drawUsagePanel(el, model, { sample = false, chosen = null, chat = null } = {}) {
+  const panel = usagePanel(model, sample ? chosen : state.chosen, Date.now(), chat);
   if (!sample) {
     const seen = JSON.stringify(panel);
     if (state.seen === seen && el.childElementCount > 0) {

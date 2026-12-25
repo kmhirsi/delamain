@@ -775,7 +775,7 @@ void test('"Write it myself" opens the edit form at the Test seam section', OPTI
   assert.deepEqual(errors, []);
 });
 
-const REPO = 'kodawari-gh/pipeline-city';
+const REPO = 'kmhirsi/delamain';
 const FIRST_NUMBER = 501;
 const DB = 900_000;
 
