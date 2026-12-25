@@ -693,6 +693,7 @@ details[open] > summary > .ck-chev {
 
 .ex-list,
 .ex-steps,
+.ct-list ul,
 .ck-hits,
 .ck-todo {
   display: grid;

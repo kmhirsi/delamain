@@ -1,15 +1,5 @@
 import { h } from '../../shell/dom.mjs';
-import {
-  andList,
-  dayOf,
-  folderLabel,
-  freshMode,
-  hideKey,
-  NAMED,
-  plural,
-  short,
-  staleOf,
-} from '../design/design-fresh.mjs';
+import { andList, dayOf, folderLabel, hideKey, NAMED, plural, short, staleOf } from '../design/design-fresh.mjs';
 
 const POLL = 3000;
 const AGE = 30000;
@@ -18,7 +8,7 @@ let last = null;
 let reading = false;
 let timer = null;
 
-export function journeysStatus(refresh) {
+function journeysStatus(refresh) {
   const now = Date.now();
   const due = !last || now - last.read > (last.status?.running ? POLL : AGE);
   if (due && !reading && typeof fetch === 'function') {
@@ -72,11 +62,6 @@ function staleAmong(status, ids) {
 
 const storiesOf = (places) => [...new Set(places.flatMap((one) => one.stories))].toSorted();
 
-const planPlaces = (impact) => [
-  ...(impact?.places ?? []).map((one) => one.id),
-  ...(impact?.screens ?? []).map((one) => one.place).filter(Boolean),
-];
-
 function namer(impact) {
   const names = new Map();
   for (const one of impact?.screens ?? []) {
@@ -86,69 +71,6 @@ function namer(impact) {
     if (one.name) names.set(one.id, one.name);
   }
   return (id) => names.get(id) ?? id[0].toUpperCase() + id.slice(1);
-}
-
-export function oldShots(status) {
-  if (freshMode(status) !== 'stale' && !status?.running) {
-    return new Map();
-  }
-  const day = dayOf(status.freshness?.stamp?.at);
-  return new Map(staleOf(status.freshness).map((one) => [one.id, `◷ old shot · ${day}`]));
-}
-
-export function storyWarning(session, refresh) {
-  const status = journeysStatus(refresh);
-  const mode = freshMode(status);
-  if (mode === 'none' || mode === 'fresh' || (mode === 'running' && !status.report)) {
-    return null;
-  }
-  const fresh = status.freshness;
-  if (mode === 'unknown') {
-    return h(
-      'div',
-      { class: 'banner lens-fresh', role: 'status', 'data-state': 'unknown' },
-      h(
-        'div',
-        { class: 'lens-fresh-text' },
-        h('b', {}, 'The Design map may be out of date: the age of its capture is unknown.'),
-        h(
-          'p',
-          {},
-          'The planner and the designer read its shots, so they may plan against screens that are gone. Capture the screens once to update every story.',
-        ),
-      ),
-      h('div', { class: 'lens-fresh-acts' }, runButton('fresh-run', status, [], refresh)),
-    );
-  }
-  const changed = staleAmong(status, planPlaces(session.impact));
-  if (changed.length === 0) {
-    return null;
-  }
-  const name = namer(session.impact);
-  return h(
-    'div',
-    { class: 'banner lens-fresh', role: 'status', 'data-state': 'stale' },
-    h(
-      'div',
-      { class: 'lens-fresh-text' },
-      h(
-        'b',
-        {},
-        `The Design map is ${plural(fresh.commitsSince, 'commit')} old; ${plural(changed.length, 'place')} this plan changes ${changed.length === 1 ? 'has' : 'have'} changed since.`,
-      ),
-      h(
-        'p',
-        {},
-        `${andList(
-          changed.map((one) => name(one.id)),
-          NAMED,
-        )} ${changed.length === 1 ? 'was' : 'were'} captured at `,
-        h('code', {}, short(fresh.stamp.commit)),
-        ` on ${dayOf(fresh.stamp.at)}. The planner and the designer read those shots, so they may plan against screens that are gone.`,
-      ),
-    ),
-    h('div', { class: 'lens-fresh-acts' }, runButton('fresh-run', status, storiesOf(changed), refresh)),
-  );
 }
 
 const drawKey = (session, screen) => `webui.plan.draw-anyway.${session.id}.${screen.id}`;

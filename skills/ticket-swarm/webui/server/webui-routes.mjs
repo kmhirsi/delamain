@@ -369,6 +369,7 @@ export function pageRoutes(options) {
     edited,
     privateRun,
     publishing,
+    boards,
   } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
@@ -415,7 +416,7 @@ export function pageRoutes(options) {
   const reads = {
     '/ticket': async (request) => ticket({ root, exec, home }, request),
     '/ticket/steps': own(stepsRoute({ root })),
-    '/contract': own(contractRoute({ root })),
+    '/contract': own(contractRoute({ root, boards })),
     '/contract/file': own(contractFileRoute({ root })),
     '/ticket/ui-check': (request) => uiCheckRoute({ root }, request),
     '/ticket/ui-image': async (request) => uiImageRoute({ root }, request),

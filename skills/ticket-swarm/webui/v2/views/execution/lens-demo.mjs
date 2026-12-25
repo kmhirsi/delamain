@@ -6,7 +6,7 @@ import { feedEl } from './feed.mjs';
 import { answerSeen, humanActs, milestoneOf } from './human-box.mjs';
 import { dark, emptyLens, listEl, loadingLens, pickRow, sidesOf, swipe } from './lens-parts.mjs';
 import { lineEl, press } from './parts.mjs';
-import { proofDiff, proofModel, proofOf, shotsOf, videosOf } from './proof.mjs';
+import { contractOf, proofDiff, proofModel, proofOf, shotsOf, videosOf } from './proof.mjs';
 
 function firstShot(shots) {
   const theme = dark() ? /dark/u : /light/u;
@@ -52,6 +52,7 @@ function mainEl(row, { query, link }) {
           shots.map((_, i) => ({ words: String(i + 1), href: link({ still: i }), on: i === at })),
         )
       : null,
+    agreedEl(row.agreed),
     status || row.note ? h('p', {}, [status, row.note].filter(Boolean).join('. ')) : null,
   );
   if (!film && !pair) {
@@ -60,6 +61,19 @@ function mainEl(row, { query, link }) {
     );
   }
   return show;
+}
+
+function agreedEl(agreed = []) {
+  if (agreed.length === 0) {
+    return null;
+  }
+  const words = agreed.map(({ name, status }) => (status === 'shown' ? name : `${name} (${status.replace('-', ' ')})`));
+  return h('p', {}, h('small', {}, `Proves: ${words.join(', ')}`));
+}
+
+function agreedCountEl(proof) {
+  const agreed = contractOf(proof);
+  return agreed ? h('p', {}, h('small', {}, `${agreed.shown} of ${agreed.total} agreed things shown`)) : null;
 }
 
 function gapsEl({ gaps = [] }, chosen, feature) {
@@ -144,7 +158,11 @@ export function demoLens(context, { at, query, link, ...tools }) {
       }),
     );
     const count = running ? 'A new one records' : `${shown} of ${rows.length} work`;
-    const extra = [attemptsEl(list, chosen, link), proof.reason ? h('p', { class: 'ex-refused' }, proof.reason) : null];
+    const extra = [
+      attemptsEl(list, chosen, link),
+      agreedCountEl(proof),
+      proof.reason ? h('p', { class: 'ex-refused' }, proof.reason) : null,
+    ];
     const foot = h('footer', {}, gapsEl(proof, chosen, feature), human ? humanActs(human, context, tools) : null);
     return [mainEl(rows[shot], { query, link }), listEl({ title: human?.title ?? 'Demo', count, extra, foot }, picks)];
   };

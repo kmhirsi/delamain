@@ -4,6 +4,8 @@ import path from 'node:path';
 import { listFiles, readJson, readStamp, shotsDir } from '../../runner/interface-files.mjs';
 import { ownHost, reply } from '../server/webui-http.mjs';
 import { isYours } from '../../private/files.mjs';
+import { branchFacts, hasEnded } from './contract-facts.mjs';
+import { verdictOf } from './contract-verdict.mjs';
 import { git } from './webui-git.mjs';
 import { uiCheckOf } from './webui-ticket.mjs';
 
@@ -18,13 +20,14 @@ const folderOf = (parent) => `docs/mockups/p${parent}`;
 const line = (out) => out.trim().split(/\r?\n/u)[0] ?? '';
 
 async function refsOf(root, parent) {
-  const known = async (ref) => line(await git(root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`)) !== '';
+  const shaOf = async (ref) => line(await git(root, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`));
   const origin = line(await git(root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD')) || 'origin/main';
   const branch = `refs/heads/parent/${parent}`;
-  const [remote, has] = await Promise.all([known(origin), known(branch)]);
-  const own = has ? branch : null;
+  const [remote, ownSha] = await Promise.all([shaOf(origin), shaOf(branch)]);
+  const own = ownSha ? branch : null;
   const main = remote ? origin : 'HEAD';
-  return { own, main, refs: [...new Set([own, main, 'HEAD'])].filter(Boolean) };
+  const mainSha = own && !remote ? await shaOf('HEAD') : remote;
+  return { own, main, ownSha, mainSha, refs: [...new Set([own, main, 'HEAD'])].filter(Boolean) };
 }
 
 function parsed(text) {
@@ -44,15 +47,8 @@ async function jsonAt(root, refs, file) {
   return texts.map(parsed).find(Boolean) ?? null;
 }
 
-async function touchedOn(root, { own, main }) {
-  if (!own) {
-    return null;
-  }
-  const base = line(await git(root, 'merge-base', main, own));
-  if (!base) {
-    return null;
-  }
-  return (await git(root, 'diff', '--name-only', '-z', base, own, '--')).split('\0').filter(Boolean);
+function touchedIn(facts) {
+  return facts && [...facts.changes].filter(([, { kind }]) => kind !== 'movedOut').map(([file]) => file);
 }
 
 function builtScreens(root, parent) {
@@ -145,22 +141,30 @@ async function shotsOf(root, parent) {
   return { at, rows: await compared.get(key).rows };
 }
 
-export async function contractOf(root, parent) {
+export async function contractOf(root, parent, { boards = [] } = {}) {
   const refs = await refsOf(root, parent);
-  const [impact, checks, touched, shots] = await Promise.all([
+  const [impact, checks, shots] = await Promise.all([
     jsonAt(root, refs.refs, `${folderOf(parent)}/impact.json`),
     jsonAt(root, refs.refs, `${folderOf(parent)}/checks.json`),
-    touchedOn(root, refs),
     shotsOf(root, parent),
   ]);
+  const facts = await branchFacts(root, parent, { ...refs, impact });
+  const screens = agreedScreens(root, parent, checks);
+  const folders = readStamp(root)?.places ?? {};
+  const walks = {
+    own: shots && readJson(path.join(shotsDir(root, parent), 'map.json')),
+    main: readJson(path.join(root, ...JOURNEYS, 'map.json')),
+  };
+  const ended = hasEnded(root, parent, { impact, boards });
   return {
     parent,
     branch: refs.own ? `parent/${parent}` : null,
     impact,
-    screens: agreedScreens(root, parent, checks),
-    touched,
-    folders: readStamp(root)?.places ?? {},
+    screens,
+    touched: touchedIn(facts),
+    folders,
     shots,
+    verdict: verdictOf({ parent, impact, screens, branch: Boolean(refs.own), facts, ended, folders, shots, walks }),
   };
 }
 
@@ -169,7 +173,7 @@ const parentOf = (url) => {
   return Number.isInteger(parent) && parent > 0 ? parent : null;
 };
 
-export function contractRoute({ root }) {
+export function contractRoute({ root, boards = () => [] }) {
   return async ({ res, url }) => {
     const parent = parentOf(url);
     if (!parent) {
@@ -177,7 +181,7 @@ export function contractRoute({ root }) {
       return;
     }
     try {
-      reply(res, 200, await contractOf(root, parent));
+      reply(res, 200, await contractOf(root, parent, { boards: boards() }));
     } catch (error) {
       reply(res, 500, { error: error.message });
     }

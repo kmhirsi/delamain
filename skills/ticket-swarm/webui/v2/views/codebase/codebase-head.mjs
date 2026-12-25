@@ -5,7 +5,7 @@ import { hashOf, placeOf } from './codebase-focus.mjs';
 import { filesOf, languageShares, logoOf, shareText } from './codebase-language.mjs';
 import { legendOf } from './codebase-legend.mjs';
 import { MARKS } from './codebase-marks.mjs';
-import { routeNow } from './codebase-seat.mjs';
+import { agreedNow, routeNow } from './codebase-seat.mjs';
 import { switchRow } from '../feature/delegate.mjs';
 import { foldEl, kitRow, segOf } from '../../shell/canvas-kit.mjs';
 import { h, icon, menuOf, s } from '../../shell/dom.mjs';
@@ -18,6 +18,8 @@ const LENSES = [
   ['security', 'Security'],
   ['changes', 'Changes'],
 ];
+const CONTRACT = ['contract', 'Contract'];
+const LENS_MARKS = { contract: 'pass' };
 
 export const NO_PANEL = { file: null, panel: null, out: null, data: null };
 
@@ -59,7 +61,7 @@ export function tierSeg(world, picked, pick) {
 }
 
 export function lookOf(snapshot, lens, place) {
-  if (lens === 'changes') {
+  if (['changes', 'contract'].includes(lens)) {
     return { n: 0, tone: null, words: 'files changed', none: 'Nothing changed' };
   }
   if (lens === 'stories') {
@@ -110,11 +112,11 @@ const legendItems = (lens) =>
 function lensSeg(snapshot, lens) {
   return segOf(
     'Lens',
-    LENSES.map(([id, name]) => {
+    (agreedNow() ? [CONTRACT, ...LENSES] : LENSES).map(([id, name]) => {
       const { n, words, hints = 0 } = lookOf(snapshot, id, null);
       const said = [n > 0 ? `${n} ${words}` : null, hints > 0 ? plural(hints, 'hint') : null].filter(Boolean);
       return {
-        mark: id,
+        mark: LENS_MARKS[id] ?? id,
         words: id === lens ? h('span', {}, name) : null,
         name,
         title: said.length > 0 ? `${name}: ${said.join(', ')}` : name,
@@ -344,7 +346,7 @@ export function makeHead() {
       ),
     );
     showLayers(layers, now, seen);
-    const key = JSON.stringify([snapshot.sha, lens, place, story, query]);
+    const key = JSON.stringify([snapshot.sha, lens, place, story, query, agreedNow() !== null]);
     if (seen.key === key && seen.snapshot === snapshot) {
       return;
     }

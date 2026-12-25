@@ -477,7 +477,7 @@ export function lensWorld(world, lens) {
   if (lens === 'security') {
     return { ...world, pins: world.securityPins };
   }
-  if (lens === 'changes') {
+  if (['changes', 'contract'].includes(lens)) {
     return { ...world, pins: [] };
   }
   return world;

@@ -425,6 +425,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
       journeysOwn,
       privateRun,
       publishing,
+      boards: () => hub.cache.features.items() ?? [],
     }),
   };
 }

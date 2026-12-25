@@ -1,7 +1,7 @@
 import { h } from '../../shell/dom.mjs';
 import { blockers, lensesIn, mockupsLeft, unread } from './plan-lenses.mjs';
 import { askedOf, changeLine, diffLines, historyStage, questionTurns } from './plan-history.mjs';
-import { asking, changeTarget, label, thinking, ticketName } from './plan-session.mjs';
+import { asking, changeTarget, firstRound, label, thinking, ticketName } from './plan-session.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
 import { glyph, mark, nextThings, partsOf, subRows } from './plan-rail.mjs';
 import { frameHead, frameTabs, mainAction, shortName, TAB_NAME } from './plan-shell.mjs';
@@ -36,6 +36,9 @@ export function partOf(session, picked, impacting = false) {
   const parts = partsOf(session);
   if (parts.includes(picked)) {
     return picked;
+  }
+  if (firstRound(session)) {
+    return 'interview';
   }
   return nextThings(session, impacting)[0]?.part ?? parts.at(-1);
 }
@@ -207,7 +210,8 @@ const yourTurn = ({ about, text }) =>
   );
 
 const busyIn = (session, fx, part) =>
-  LENS.has(part) ? session.impactRunning || fx.impacting : WHOLE.has(part) && (thinking(session) || fx.sending);
+  thinking(session) ||
+  (LENS.has(part) ? session.impactRunning || fx.impacting : WHOLE.has(part) && Boolean(fx.sending));
 
 function workingTurns(session, fx, part) {
   const sent = fx.sent?.part === part ? fx.sent : null;
@@ -597,7 +601,7 @@ const viewSwitch = (fx) =>
     (key) => fx.iviewTo?.(key),
   );
 
-const STALE_NAME = { story: 'Journeys', code: 'Architecture', ui: 'UI' };
+const STALE_NAME = { story: 'UX', code: 'Architecture', ui: 'UI' };
 const ASK_MAX = 7000;
 
 const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);

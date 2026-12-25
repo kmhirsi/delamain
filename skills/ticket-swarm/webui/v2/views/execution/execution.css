@@ -1221,18 +1221,6 @@ main:has(> .ex) {
   inset: 0;
 }
 
-.ex-host :is(.cb-head h1, .cb-work) {
-  display: none;
-}
-
-.ex-corner {
-  position: absolute;
-  z-index: 4;
-  top: var(--space-2);
-  left: 50%;
-  transform: translateX(-50%);
-}
-
 .ex-part:empty {
   display: none;
 }
@@ -1276,7 +1264,8 @@ main:has(> .ex) {
   padding: var(--space-4);
 }
 
-.ex-side > header {
+.ex-side > header,
+.ct-box > header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1784,13 +1773,6 @@ main:has(> .ex) {
 
   .ex-shot {
     inset: var(--space-3) var(--space-3) calc(38% + var(--space-3));
-  }
-
-  .ex-corner {
-    top: calc(var(--space-2) + 2.125rem);
-    right: var(--space-2);
-    left: auto;
-    transform: none;
   }
 
   .ex-side > ul,

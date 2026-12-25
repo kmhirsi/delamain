@@ -562,7 +562,7 @@ export async function fix({ home = homedir(), root, id, ticket = null, spawn = n
   });
 }
 
-const PART_NAME = { interview: 'Interview', story: 'Story', code: 'Code', ui: 'UI' };
+const PART_NAME = { interview: 'Interview', story: 'UX', code: 'Architecture', ui: 'UI' };
 
 export function restore({ home = homedir(), id, rev, part, undo }) {
   const session = mustChange(home, id);

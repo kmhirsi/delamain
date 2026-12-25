@@ -6,6 +6,7 @@ import { checkoutOffer, commitOffer } from '../../shell/repo-acts.mjs';
 import { draftSlot } from './ui-draft.mjs';
 import { drawnSection, withDrawn } from './ui-drawn.mjs';
 import { paintSpecRun, specRunBox } from './ui-run.mjs';
+import { isSeatOf, revealSeat, seatFeature, seatRoot, uiSeat } from './ui-seat.mjs';
 import { readOf, specRail, specSections } from './ui-spec-sections.mjs';
 
 export const TONES = {
@@ -38,6 +39,7 @@ const state = {
   polling: null,
   walk: null,
   pick: {},
+  turn: 0,
 };
 
 const POLL_MS = 600;
@@ -177,6 +179,16 @@ async function ask(method, viewed, route = '/design-spec') {
 
 export const keyOf = (viewed) => `${viewed.query ?? ''}@${viewed.sha ?? ''}`;
 
+const viewedFor = (model, { extras }) =>
+  extras?.branch
+    ? {
+        name: extras.branch,
+        sha: model?.webui?.head?.branches?.find(({ name }) => name === extras.branch)?.sha ?? null,
+        checkedOut: false,
+        query: extras.branch,
+      }
+    : viewedBranch(model?.webui?.head);
+
 const offerOf = (answer) => (answer?.saved && answer.checkedOut ? commitOffer(SAVED_FILES) : null);
 
 function checkoutOf(model, nav) {
@@ -192,8 +204,16 @@ function checkoutOf(model, nav) {
   });
 }
 
+function redrawFor(id, el, model, nav) {
+  state.turn += 1;
+  if (uiSeat().id === id) {
+    draw(el, model, nav);
+  }
+}
+
 function write(el, model, nav) {
-  const viewed = viewedBranch(model?.webui?.head);
+  const seat = uiSeat();
+  const viewed = viewedFor(model, seat);
   const key = keyOf(viewed);
   state.writing = true;
   state.error = null;
@@ -205,20 +225,21 @@ function write(el, model, nav) {
         state.answer = answer;
         state.offer = offerOf(answer);
       }
-      draw(el, model, nav);
+      redrawFor(seat.id, el, model, nav);
     },
     (error) => {
       state.writing = false;
       if (state.key === key) {
         state.error = failureOf(error);
       }
-      draw(el, model, nav);
+      redrawFor(seat.id, el, model, nav);
     },
   );
 }
 
 function load(el, model, nav, method) {
-  const viewed = viewedBranch(model?.webui?.head);
+  const seat = uiSeat();
+  const viewed = viewedFor(model, seat);
   const key = keyOf(viewed);
   state.key = key;
   state.busy = true;
@@ -231,7 +252,7 @@ function load(el, model, nav, method) {
         state.offer = offerOf(answer);
         state.walk = walk;
         state.busy = false;
-        draw(el, model, nav);
+        redrawFor(seat.id, el, model, nav);
         watchRun();
       }
     },
@@ -239,7 +260,7 @@ function load(el, model, nav, method) {
       if (state.key === key) {
         state.error = failureOf(error);
         state.busy = false;
-        draw(el, model, nav);
+        redrawFor(seat.id, el, model, nav);
         watchRun();
       }
     },
@@ -255,6 +276,55 @@ onDrafts(() => {
   }
 });
 
+const railGroups = (sections) =>
+  [...Map.groupBy(sections, ({ group }) => group)].map(([group, own]) => [
+    group,
+    own.map(({ id, title }) => [id, title]),
+  ]);
+
+const sectionsOf = () => (state.answer ? withDrawn(state.answer.spec.sections ?? [], state.walk) : []);
+
+const bodyEl = (rail, kids) =>
+  h('div', { class: 'ui-body ui-ran' }, rail, h('div', { class: 'ui-main' }, ...kids), specRunBox());
+
+const seenAt = (root, id) => root.querySelector(`[id="ui-${id}"]`)?.scrollIntoView?.({ block: 'start' });
+
+function rootOf(el, seat) {
+  const kept = el.querySelector(':scope > .ui-spec');
+  if (seat.id && isSeatOf(kept, seat.id)) {
+    return kept;
+  }
+  const root = seatRoot({ class: 'ui ui-spec', 'data-section': seat.id ? '' : null }, seat.id);
+  el.replaceChildren(root);
+  return root;
+}
+
+function place(el, model, seat, { head, lead, sections }) {
+  const root = rootOf(el, seat);
+  const was = root.querySelector('.ui-feature');
+  const moves = !isDelamain(model);
+  const groups = sectionsOf();
+  const rail = () =>
+    specRail(
+      { name: state.answer?.spec.name ?? 'this repo', sections: groups },
+      seat.id && moves ? null : (id) => seenAt(root, id),
+      seat.hrefOf,
+    );
+  if (seat.id) {
+    root.replaceChildren(head, bodyEl(rail(), [lead, ...sections]));
+    seatFeature(root, seat, { was, moves });
+    revealSeat(root, seat, railGroups(groups));
+    return root;
+  }
+  root.replaceChildren(head, lead);
+  if (state.answer) {
+    root.append(bodyEl(rail(), sections));
+  } else {
+    lead.append(specRunBox());
+  }
+  return root;
+}
+
 function draw(el, model, nav) {
   accepted.read = () => {
     if (el.querySelector(':scope > .ui-spec') && !state.busy && !state.writing) {
@@ -262,7 +332,6 @@ function draw(el, model, nav) {
       draw(el, model, nav);
     }
   };
-  const name = state.answer?.spec?.name ?? (model?.webui?.repo ?? 'this repo').split('/').at(-1);
   const again = h(
     'button',
     { type: 'button', class: 'ghost', disabled: state.busy || state.writing },
@@ -272,63 +341,60 @@ function draw(el, model, nav) {
     load(el, model, nav, 'POST');
     draw(el, model, nav);
   });
+  const seat = uiSeat();
+  const repo = (model?.webui?.repo ?? 'this repo').split('/').at(-1);
+  const name = seat.extras?.branch ? repo : (state.answer?.spec?.name ?? repo);
   const head = h(
     'header',
     { class: 'ui-head' },
     h('h1', {}, 'UI'),
     h('p', {}, `The design spec of ${name}, read from its code.`),
     h('span', { class: 'ui-grow' }),
-    isDelamain(model) ? h('a', { href: '#ui' }, 'Delamain rules') : null,
+    isDelamain(model) ? h('a', { href: seat.hrefOf(null) }, 'Delamain rules') : null,
     again,
   );
-  const parts = [draftSlot({ self: false, redraw: () => {} })];
+  const parts = seat.id ? [] : [draftSlot({ self: false, redraw: () => {} })];
   if (state.error) {
     parts.push(
       h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, `Could not read the design spec: ${state.error}`),
     );
   }
-  let body = null;
+  let sections = [];
   if (state.answer) {
     const { spec } = state.answer;
-    const sections = specSections(spec);
+    sections = specSections(spec, seat.extras?.items);
     const colour = sections.findIndex((one) => one.id === 'ui-colour');
     if (colour !== -1) {
       sections.splice(colour + 1, 0, drawnSection(state.walk, state.pick));
     }
-    const main = h('div', { class: 'ui-main' }, ...sections);
-    const pick = (id) => main.querySelector(`#ui-${id}`)?.scrollIntoView?.({ block: 'start' });
-    parts.push(
-      bannerOf(spec),
+    const saved = () =>
       savedBannerOf(state.answer, () => write(el, model, nav), state.writing, state.busy, {
         offer: state.offer,
         checkout: checkoutOf(model, nav),
-      }),
-      readOf(spec),
-    );
-    body = h(
-      'div',
-      { class: 'ui-body ui-ran' },
-      specRail({ ...spec, sections: withDrawn(spec.sections ?? [], state.walk) }, pick),
-      main,
-      specRunBox(),
-    );
-  } else {
-    if (!state.error) {
-      parts.push(h('p', { class: 'ui-spec-wait', role: 'status' }, 'Reading every file of the repo…'));
-    }
-    parts.push(specRunBox());
+      });
+    parts.push(...[bannerOf(spec), seat.extras?.branch ? null : saved(), readOf(spec)].filter(Boolean));
+  } else if (!state.error) {
+    parts.push(h('p', { class: 'ui-spec-wait', role: 'status' }, 'Reading every file of the repo…'));
   }
-  el.replaceChildren(h('div', { class: 'ui ui-spec' }, head, h('div', { class: 'ui-spec-body' }, ...parts), body));
+  const lead = h('div', { class: 'ui-spec-body' }, ...parts);
+  place(el, model, seat, { head, lead, sections }).dataset.turn = String(state.turn);
 }
 
 export function renderSpec(el, model, nav) {
-  const key = keyOf(viewedBranch(model?.webui?.head));
+  const seat = uiSeat();
+  const key = keyOf(viewedFor(model, seat));
   const fresh = state.key !== key || (!state.answer && !state.busy && !state.error);
   if (fresh) {
     state.answer = null;
     load(el, model, nav, 'GET');
   }
-  if (fresh || !el.querySelector(':scope > .ui-spec')) {
+  const drawn = el.querySelector(':scope > .ui-spec');
+  if (fresh || !drawn || !isSeatOf(drawn, seat.id) || drawn.dataset.turn !== String(state.turn)) {
     draw(el, model, nav);
+    return;
+  }
+  if (seat.id) {
+    seatFeature(drawn, seat, { moves: !isDelamain(model) });
+    revealSeat(drawn, seat, railGroups(sectionsOf()));
   }
 }

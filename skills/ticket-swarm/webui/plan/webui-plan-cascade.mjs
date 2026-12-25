@@ -5,7 +5,7 @@ import { staleOf } from './webui-revisions.mjs';
 const LENSES = ['code', 'story', 'ui'];
 const DOWN = ['spec', 'tickets'];
 const ASK_MAX = 7000;
-const NAME = { story: 'Journeys', code: 'Architecture', ui: 'UI' };
+const NAME = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 const active = new Set();
 

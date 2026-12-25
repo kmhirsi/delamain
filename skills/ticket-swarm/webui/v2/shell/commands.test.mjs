@@ -244,6 +244,17 @@ test('in the Design view the arrows walk the steps of a story, and 0 fits the ma
   assert.notEqual(keyAction(['ArrowRight'], 'insights'), 'step:next');
 });
 
+test('a view seated in a feature or a plan brings its keys, and the host keeps its others', () => {
+  assert.equal(keyAction(['ArrowRight'], 'feature', 'design'), 'step:next');
+  assert.equal(keyAction(['ArrowUp'], 'feature', 'design'), 'move:up');
+  assert.equal(keyAction(['ArrowRight'], 'feature', null), 'move:right');
+  assert.equal(keyAction(['ArrowLeft'], 'plan', 'design'), 'step:back');
+  assert.equal(keyAction(['0'], 'plan', 'design'), 'fit');
+  assert.equal(keyAction(['0'], 'plan', 'codebase'), 'fit');
+  assert.equal(keyAction(['y'], 'plan', 'design'), 'accept');
+  assert.equal(keyAction(['0'], 'plan', null), null);
+});
+
 test('in the Plan view Y accepts the recommended answer and N goes to the next thing that needs the owner', () => {
   assert.equal(keyAction(['y'], 'plan'), 'accept');
   assert.equal(keyAction(['n'], 'plan'), 'next-part');

@@ -24,6 +24,7 @@ export function overlaidMap(map, impact) {
           features: [],
           actions: [],
           spots: [],
+          gaps: [],
           ghost: true,
         });
       }

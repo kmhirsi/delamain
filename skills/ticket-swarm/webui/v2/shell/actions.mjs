@@ -1,10 +1,12 @@
 import { stepOut as stepOutOfAgents } from '../views/agents/agents.mjs';
 import { outOf } from '../views/execution/route.mjs';
 import { stepOut } from '../views/codebase/codebase-focus.mjs';
+import { routeNow } from '../views/codebase/codebase-seat.mjs';
 import { walk } from '../views/design/design.mjs';
 import { stepOut as stepOutOfDesign } from '../views/design/design-focus.mjs';
 import { matchCommands } from './commands.mjs';
 import { moveFocus } from './keys.mjs';
+import { seatOf } from './seat.mjs';
 import { move, press } from '../views/inbox/inbox.mjs';
 import { accept, nextPart } from '../views/plan/plan.mjs';
 
@@ -27,18 +29,21 @@ function runCommand(id, query, { model, app }) {
   return Boolean(command);
 }
 
+const CANVASES = '.canvas, .cb-canvas, .dz-stage, .ex-canvas';
+const CANVAS_OF = { codebase: '.cb-canvas', design: '.dz-stage' };
+const OUT_OF = { codebase: () => stepOut(routeNow()), design: () => stepOutOfDesign(seatOf()) };
+
+const outOfSeat = () => OUT_OF[seatOf().view]?.() ?? null;
+
 function close({ route, app }) {
   const inspector = byId('inspector');
+  const out = outOfSeat() ?? outOf(route);
   if (!inspector.hidden) {
     inspector.hidden = true;
   } else if (!byId('panel').hidden) {
     app.panel();
-  } else if (outOf(route)) {
-    app.go(outOf(route));
-  } else if (route.view === 'codebase' && stepOut(route)) {
-    app.go(stepOut(route));
-  } else if (route.view === 'design' && stepOutOfDesign(route)) {
-    app.go(stepOutOfDesign(route));
+  } else if (out) {
+    app.go(out);
   } else if (route.view !== 'agents' || !stepOutOfAgents()) {
     document.activeElement?.blur();
   }
@@ -64,7 +69,9 @@ const HANDLERS = {
     return Boolean(node);
   },
   fit: () => {
-    byId('view').querySelector('.canvas, .cb-canvas, .dz-stage, .ex-canvas')?.dispatchEvent(new CustomEvent('fit'));
+    byId('view')
+      .querySelector(CANVAS_OF[seatOf().view] ?? CANVASES)
+      ?.dispatchEvent(new CustomEvent('fit'));
     byId('view').scrollTo(0, 0);
     return true;
   },

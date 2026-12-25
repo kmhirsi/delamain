@@ -944,7 +944,7 @@ void test('a publish starts nothing and stays on the Plan view', OPTIONS, async 
   await publish();
   await sleep(1000);
   assert.deepEqual(starts(), []);
-  assert.equal(new URL(page.url()).hash, `#plan/${id}`);
+  assert.equal(new URL(page.url()).hash, `#plan/${id}?tab=tickets`);
   assert.deepEqual(errors, []);
 });
 

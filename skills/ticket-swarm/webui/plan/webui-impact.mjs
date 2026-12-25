@@ -602,7 +602,7 @@ export function signOff({ home = homedir(), id, lens, on = true }) {
       return { signoff };
     },
     revision: (next, was) => {
-      const name = { story: 'Story', code: 'Code', ui: 'UI' }[lens];
+      const name = { story: 'UX', code: 'Architecture', ui: 'UI' }[lens];
       if (on) {
         return { by: 'you', what: `Signed ${name}`, parts: [lens] };
       }
@@ -672,7 +672,7 @@ const placeOf = (impact, id) => {
 
 export const CONTRACT = 'contract.md';
 
-const lensName = { story: 'Story', code: 'Code', ui: 'UI' };
+const lensName = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
