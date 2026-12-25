@@ -300,7 +300,7 @@ function foldParts(ticket, context, { post, redraw }) {
           count: files.length > 0 ? `+${sum('added')} −${sum('removed')}` : '',
         },
         placesEl(ticket, looks.get(ticket.n)),
-        ...(read ? changeRows(detail) : []),
+        ...(read ? changeRows(detail, at) : []),
         branchRows(ticket, context, post),
       ),
     ),
