@@ -2,6 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 
 const SIGNS = { new: ['+', 'green', 'New'], add: ['+', 'green', 'New'], extend: ['+', 'blue', 'Extended'] };
+const USED = ['=', 'blue', 'Used as it is'];
 const GONE = ['−', 'red', 'Removed'];
 const EDITED = ['~', 'amber', 'Changed'];
 
@@ -14,7 +15,12 @@ export const STATES = {
   unknown: ['skipped', 'Not checked by code'],
 };
 
-export const signOf = (change) => (change === 'remove' ? GONE : (SIGNS[change] ?? EDITED));
+export function signOf(change) {
+  if (change === 'remove') {
+    return GONE;
+  }
+  return ['use', 'reused'].includes(change) ? USED : (SIGNS[change] ?? EDITED);
+}
 
 const markOf = ({ state, bad }) => {
   if (bad) {
@@ -40,9 +46,11 @@ export function countOf(items) {
     const tone = n('missing', 'off') > 0 ? 'red' : 'amber';
     return { tone, words: wrong.map(([many, word]) => `${many} ${word}`).join(' · ') };
   }
-  const waits = n('waiting');
-  return waits > 0
-    ? { tone: null, words: `${n('respected')} of ${agreed.length} built` }
+  if (n('waiting') > 0) {
+    return { tone: null, words: `${n('respected')} of ${agreed.length} built` };
+  }
+  return n('unknown') > 0
+    ? { tone: null, words: `${n('unknown')} not checked` }
     : { tone: 'green', words: 'As agreed' };
 }
 

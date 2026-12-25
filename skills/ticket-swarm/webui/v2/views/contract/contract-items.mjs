@@ -1,4 +1,4 @@
-const list = (value) => (Array.isArray(value) ? value : []);
+const list = (value) => (Array.isArray(value) ? value.filter((one) => one !== null && one !== undefined) : []);
 
 const capital = (text) => text.replace(/^./u, (first) => first.toUpperCase());
 
@@ -39,7 +39,7 @@ function codeItems(impact) {
   );
   const faces = list(impact.interfaces).map((one) =>
     item('face', one.name, one, {
-      name: one.name.replace(/ \(.*/u, ''),
+      name: String(one.name ?? '').replace(/ \(.*/u, ''),
       group: 'Interfaces',
       title: one.name,
       at: [
