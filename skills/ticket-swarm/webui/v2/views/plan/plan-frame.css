@@ -2556,3 +2556,7 @@ button.pu-pick[aria-expanded='true'] {
     gap: var(--space-3);
   }
 }
+
+.pf-seat .pc-page {
+  scroll-margin-top: 6rem;
+}
