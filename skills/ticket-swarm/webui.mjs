@@ -7,8 +7,10 @@ import { parseArgs } from 'node:util';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
 import { noteRepo } from './webui/home/webui-repos.mjs';
 import { listSessions } from './webui/plan/webui-plan.mjs';
+import { remoteControl } from './webui/server/webui-remote.mjs';
 import { startServer } from './webui/server/webui-server.mjs';
 import { shoot } from './webui/server/webui-shot.mjs';
+import { findTailscale, runWith } from './webui/server/webui-tailscale.mjs';
 
 export { parseWorktrees } from './webui/model/webui-git.mjs';
 export { startServer } from './webui/server/webui-server.mjs';
@@ -67,6 +69,11 @@ function openBrowser(url) {
   child.unref();
 }
 
+function remoteOf({ root, home, url }) {
+  const bin = findTailscale();
+  return remoteControl({ home, root, port: () => Number(new URL(url()).port), run: bin ? runWith(bin) : undefined });
+}
+
 export async function main(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -94,7 +101,8 @@ export async function main(argv) {
     : () => {
         void server.close().then(() => process.exit(0));
       };
-  const server = await startServer({ root, home, port: Number(values.port ?? fallback), quit });
+  const remote = values.shot || home === root ? undefined : remoteOf({ root, home, url: () => server.url });
+  const server = await startServer({ root, home, port: Number(values.port ?? fallback), quit, remote });
   console.log(`Delamain Web UI: ${server.url}`);
   if (values.shot) {
     try {

@@ -113,6 +113,7 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
   let active = false;
   let closed = false;
   let readAt = 0;
+  let peers = [];
   let queue = Promise.resolve();
   const fails = new Map();
 
@@ -230,6 +231,7 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
     const status = run ? await readStatus(run) : null;
     const self = status ? selfOf(status) : null;
     const steps = stepsOf({ found: Boolean(run), self });
+    peers = self?.peers ?? [];
     view = { ...view, steps, login: self?.login ?? null, machine: self?.machine ?? null };
     const ready = steps.every((step) => !NEEDED.has(step.id) || step.state === 'done');
     let serves = [];
@@ -299,6 +301,11 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
       return later(switchOff);
     },
     state,
+    devices: (addresses) =>
+      [...new Set(addresses)].map((address) => {
+        const peer = peers.find((one) => one.ips.includes(address));
+        return peer ? { name: peer.name.split('.')[0], os: peer.os } : { name: address, os: '' };
+      }),
     trust() {
       if (closed || view.state !== 'on' || !readSetting(home).on) return null;
       return { origin: new URL(view.url).origin, login: view.login };
@@ -306,9 +313,10 @@ export function remoteControl({ home, root, port, run, alive = isAlive, now = Da
     close() {
       closed = true;
       return later(async () => {
+        const joined = active;
         active = false;
         view = blank();
-        if (!run) return;
+        if (!run || !joined) return;
         const { serves } = await serveEntries();
         await inTurn(claimRecords(home).filter(isMine), async (claim) => {
           if (serves?.some((entry) => entry.port === claim.port && entry.target === String(port()))) {
