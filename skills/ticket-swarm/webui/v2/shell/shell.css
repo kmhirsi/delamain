@@ -2116,6 +2116,7 @@ details.menu[data-align='start'] > div {
 }
 
 span.stepper,
+.ex-limit,
 .orch-status,
 .pu-compare-bar label,
 .pv-allow {
@@ -2282,6 +2283,7 @@ ol.stepper > li > small {
 
 .card > header :is(img, svg),
 .ex-refused svg,
+.ex-limit > svg,
 .ag-page .i {
   flex: none;
   width: 1rem;
