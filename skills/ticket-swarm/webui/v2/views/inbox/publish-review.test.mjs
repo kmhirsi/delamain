@@ -1,7 +1,7 @@
 import '../agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publishReview } from './publish-review.mjs';
+import { justSent, publishReview } from './publish-review.mjs';
 
 const tick = () => new Promise((done) => setTimeout(done, 5));
 
@@ -106,4 +106,24 @@ void test('a check that failed says why and offers it again', async () => {
   assert.equal(s.sent.length, 1);
   await s.press('Check again');
   assert.ok(s.sent.some(([url]) => url === '/private/publish/prepare'));
+});
+
+void test('an approved review stays up and leads back to the map', async () => {
+  const data = { ...DATA, record: { ...RECORD } };
+  const s = page(data);
+  await s.show();
+  assert.equal(justSent(s.at), false);
+  await s.press('Open the pull request');
+  Object.assign(data.record, {
+    state: 'published',
+    tip: 't1',
+    pushed: 't1',
+    pr: { url: 'https://github.com/acme/payments/pull/3' },
+  });
+  await s.press('Check again');
+  assert.equal(justSent(s.at), true);
+  assert.match(s.el.textContent, /The pull request is open\./u);
+  assert.match(s.el.textContent, /Open on GitHub/u);
+  assert.equal(s.find('Not yet'), undefined);
+  assert.ok(s.find('Back to the map'));
 });

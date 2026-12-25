@@ -140,6 +140,7 @@ export async function preparePublish(cfg, parent, options = {}, deps = {}) {
   catchUpWith(d, cfg, parent, into);
   const old = readPublish(root, parent);
   const kept = old?.pushed && !ENDED.has(old.state) ? old : null;
+  const had = old?.pushed ?? old?.had;
   const coAuthor = options.coAuthor ?? cfg.publish?.coAuthor !== false;
   const title = (options.title ?? kept?.title ?? cleaner(cfg.repo)(issue.title)).trim() || 'Feature';
   const name = kept?.name ?? options.name ?? slug(title);
@@ -157,6 +158,7 @@ export async function preparePublish(cfg, parent, options = {}, deps = {}) {
   return writePublish(root, {
     ...made,
     state: 'review',
+    ...(had && { had }),
     ...(kept && { pushed: kept.pushed, pr: kept.pr }),
   });
 }
@@ -164,7 +166,9 @@ export async function preparePublish(cfg, parent, options = {}, deps = {}) {
 function push(root, { to, name, pushed }) {
   const ref = `refs/heads/${name}`;
   try {
-    gitRaw(root, ['push', `--force-with-lease=${ref}:${pushed ?? ''}`, to.remote, `${OUTGOING_REFS}${name}:${ref}`]);
+    const there = gitText(root, ['ls-remote', to.remote, ref]).split('\t')[0];
+    const lease = there ? (pushed ?? '') : '';
+    gitRaw(root, ['push', `--force-with-lease=${ref}:${lease}`, to.remote, `${OUTGOING_REFS}${name}:${ref}`]);
   } catch (error) {
     const why = String(error.stderr ?? error.message)
       .trim()
@@ -208,7 +212,7 @@ export async function approvePublish(cfg, parent, { code } = {}, deps = {}) {
   if (now.findings.length > 0) {
     throw new Error(`#${parent} has ${now.findings.length} finding(s): nothing is published.`);
   }
-  push(root, { ...now, pushed: seen.pushed });
+  push(root, { ...now, pushed: seen.pushed ?? seen.had });
   const record = writePublish(root, { ...seen, ...now, pushed: now.tip });
   if (seen.pr) {
     d.gh(['pr', 'edit', String(seen.pr.number), '--repo', now.to.repo, '--title', now.title, '--body', now.body]);

@@ -6,7 +6,16 @@ const AGAIN_MS = 1500;
 const CLEAN = 'No ticket number, board link or private path found.';
 const reviews = new Map();
 
-const fresh = () => ({ data: null, loading: false, error: null, edit: null, busy: false, asked: false, stamp: 0 });
+const fresh = () => ({
+  data: null,
+  loading: false,
+  error: null,
+  edit: null,
+  busy: false,
+  asked: false,
+  sending: false,
+  stamp: 0,
+});
 
 function reviewOf(parent) {
   if (!reviews.has(parent)) {
@@ -16,6 +25,11 @@ function reviewOf(parent) {
 }
 
 export const reviewStamp = (parent) => reviewOf(parent).stamp;
+
+export function justSent(parent) {
+  const { sending, data } = reviewOf(parent);
+  return sending || data?.record?.state === 'published';
+}
 
 async function answerOf(response) {
   const body = await response.json();
@@ -70,7 +84,7 @@ async function prepare(parent, nav, edits) {
 
 async function approve(parent, nav) {
   const one = reviewOf(parent);
-  Object.assign(one, { busy: true, error: null });
+  Object.assign(one, { busy: true, sending: true, error: null });
   changed(one, nav);
   try {
     await send('/private/publish/approve', { parent, code: one.data.record.code });
@@ -79,6 +93,7 @@ async function approve(parent, nav) {
   }
   one.busy = false;
   await load(parent, nav);
+  one.sending = false;
 }
 
 function button(label, { primary = false, disabled = false, click }) {
@@ -183,7 +198,7 @@ function actions(parent, one, nav) {
     disabled: running,
     click: () => void prepare(parent, nav, {}),
   });
-  const leave = button('Not yet', { click: () => nav.go('#map') });
+  const leave = button(record?.state === 'published' ? 'Back to the map' : 'Not yet', { click: () => nav.go('#map') });
   if (!record) {
     return h('div', { class: 'pv-foot' }, leave, again);
   }

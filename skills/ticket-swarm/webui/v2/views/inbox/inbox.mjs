@@ -6,7 +6,7 @@ import { demoBadge, demoHref } from '../execution/proof.mjs';
 import { eventTime } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
-import { publishReview, reviewStamp } from './publish-review.mjs';
+import { justSent, publishReview, reviewStamp } from './publish-review.mjs';
 import { inboxContext } from './inbox-context.mjs';
 import { markRead, onRead, storedReadAt, trayNotices } from './notices.mjs';
 
@@ -26,7 +26,17 @@ export const KINDS = {
 const MINUTE = 60e3;
 const PENDING_MS = 10e3;
 
-const state = { id: null, index: 0, pending: new Set(), items: [], el: null, nav: null, timer: 0, askedNotices: false };
+const state = {
+  id: null,
+  index: 0,
+  pending: new Set(),
+  items: [],
+  shown: null,
+  el: null,
+  nav: null,
+  timer: 0,
+  askedNotices: false,
+};
 
 export const ageOf = (item) => (Date.parse(item.at) > 0 ? elapsed(item.at) : '');
 
@@ -258,6 +268,12 @@ function current(items, query) {
   return item;
 }
 
+function sentReview(items) {
+  const { shown, id } = state;
+  const gone = shown?.kind === 'publish' && shown.id === id && !items.some((i) => i.id === id);
+  return gone && justSent(shown.parent) ? shown : null;
+}
+
 function tick(el, nav) {
   clearTimeout(state.timer);
   state.timer = setTimeout(() => {
@@ -270,6 +286,7 @@ function tick(el, nav) {
 export function render(el, model, nav) {
   if (!el.querySelector(':scope > .inbox, :scope > .empty')) {
     state.id = asked(model?.inbox ?? [], nav.query)?.id ?? state.id;
+    state.shown = null;
   }
   const items = model?.inbox ?? [];
   Object.assign(state, { items, el, nav });
@@ -277,7 +294,8 @@ export function render(el, model, nav) {
     return;
   }
   tick(el, nav);
-  const item = current(items, nav.query);
+  const item = sentReview(items) ?? current(items, nav.query);
+  state.shown = item;
   petSees('inbox', inboxContext({ items, item }));
   const found = item?.ticket ? ticketOf(item, model) : null;
   const list = trayNotices(model, { readAt: storedReadAt() });
