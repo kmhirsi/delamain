@@ -3,6 +3,8 @@ import { isRemotePage } from '../../shell/device.mjs';
 import { h } from '../../shell/dom.mjs';
 import { codeHref } from '../../shell/file-viewer.mjs';
 
+const TREES = '.claude/worktrees';
+
 function branchState({ stale, wipRef, dirtyFiles }, staleRead) {
   if (stale) {
     return 'stale';
@@ -21,7 +23,10 @@ export function branchesOf(n, model) {
   return (model.run?.worktrees ?? []).filter((w) => own.test(w.name));
 }
 
-export const codeLink = codeHref;
+export function mergeTreeOf(n, model) {
+  const name = `t${n}-merge`;
+  return branchesOf(n, model).some((w) => w.name === name) ? `${TREES}/${name}` : null;
+}
 
 function stateMark(w, staleRead) {
   if (w.stale) {
@@ -32,10 +37,10 @@ function stateMark(w, staleRead) {
 
 function row(w, { root, clean, staleRead }) {
   const lines = w.total ?? w;
-  const path = `.claude/worktrees/${w.name}`;
+  const path = `${TREES}/${w.name}`;
   const open = isRemotePage(globalThis.location)
-    ? copyButton(path, 'Copy the path')
-    : h('a', { class: 'code-link', href: codeLink(root, path) }, 'Open in VS Code');
+    ? [h('code', { class: 'muted' }, path), copyButton(path, 'Copy the path')]
+    : [h('a', { class: 'code-link', href: codeHref(root, path) }, 'Open in VS Code')];
   let remove = null;
   if (w.stale) {
     remove = h('button', { type: 'button', 'data-act': `clean:${w.name}`, title: w.reason }, 'Clean up');
@@ -48,7 +53,7 @@ function row(w, { root, clean, staleRead }) {
     h('span', { class: 'added' }, `+${lines.added}`),
     h('span', { class: 'deleted' }, `−${lines.deleted}`),
     h('span', { class: 'branch-state', 'data-state': stateMark(w, staleRead) }, branchState(w, staleRead)),
-    h('span', { class: 'branch-actions' }, open, remove),
+    h('span', { class: 'branch-actions' }, ...open, remove),
   );
 }
 
