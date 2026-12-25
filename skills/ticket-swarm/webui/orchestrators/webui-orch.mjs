@@ -15,7 +15,7 @@ import {
   unfinished,
 } from '../../runner/interface-files.mjs';
 import { writePause } from '../../runner/interface-decisions.mjs';
-import { requestProvider } from '../../runner/interface-commands.mjs';
+import { requestProvider, requestSlots } from '../../runner/interface-commands.mjs';
 import { allowedModels, resolveModelChoice } from '../model/webui-providers.mjs';
 import { deliverAnswers } from './webui-orch-answers.mjs';
 import { parentCost } from './webui-orch-cost.mjs';
@@ -187,7 +187,7 @@ function refuseTerminal(root, store, parent) {
 
 function actions({ root, store, procs, readCfg }) {
   const ACTIONS = {
-    start: (parent, { model: named, provider, backup, optimizer, note }) => {
+    start: (parent, { model: named, provider, backup, optimizer, note, slots }) => {
       const text = noteArg(note);
       refuseTerminal(root, store, parent);
       const cfg = readCfg();
@@ -200,6 +200,9 @@ function actions({ root, store, procs, readCfg }) {
       const record = procs.start({ parent, model: resolved, choice: model, provider: id, note: text });
       if (typeof backup === 'boolean' || typeof optimizer === 'boolean') {
         requestProvider(root, `p${parent}`, { backup, optimizer });
+      }
+      if (slots !== undefined) {
+        requestSlots(root, `p${parent}`, slots);
       }
       return { record };
     },

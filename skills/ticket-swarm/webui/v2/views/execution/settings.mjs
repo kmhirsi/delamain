@@ -1,11 +1,11 @@
 import { h, icon } from '../../shell/dom.mjs';
 import { kitRow } from '../../shell/canvas-kit.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { autoFiles, crowdOf, limitRow } from '../feature/limits.mjs';
 import { pickerState, providerPicker } from '../feature/provider-pick.mjs';
 
 const REFUSED_MS = 8000;
 const REASON_MAX = 110;
-const FILES_PER_CPU = 2;
 
 const asks = {
   slots: { k: null, busy: false, error: null },
@@ -23,31 +23,22 @@ export function refusalOf(message) {
   return `Not changed: ${text.length > REASON_MAX ? `${text.slice(0, REASON_MAX - 1)}…` : text}`;
 }
 
-const autoOf = (run) => Math.max(1, run.tests.cpus * FILES_PER_CPU);
+const autoOf = (run) => autoFiles(run.tests.cpus);
 
 const SETTINGS = {
   slots: {
-    mark: 'helpers',
-    name: 'Agents at once',
     of: (run) => run.slots,
     off: (run) => !run.live,
     body: (key, k) => ({ key, action: 'slots', args: { k } }),
-    title: 'Fewer does not stop running agents: they finish their round first.',
   },
   gates: {
-    mark: 'gauge',
-    name: 'Gates at once',
     of: (run) => run.tests?.gates,
     body: (key, gates) => ({ key: null, action: 'testSlots', args: { gates } }),
-    title: 'Fewer does not stop a running gate; more lets a waiting gate in at once.',
   },
   files: {
-    mark: 'file',
-    name: 'Test files per gate',
     of: (run) => run.tests?.files,
     auto: autoOf,
     body: (key, files) => ({ key: null, action: 'testSlots', args: { files } }),
-    title: 'How many test files one gate runs at once. A change applies to the next gate.',
   },
 };
 
@@ -94,43 +85,22 @@ export function valueOf(id, run) {
   return k === 'default' ? null : k;
 }
 
-function button(mark, label, { disabled, click }) {
-  const el = h('button', { type: 'button', 'aria-label': label, title: label, disabled }, mark);
-  el.addEventListener('click', click);
-  return el;
-}
-
 function stepRow(id, run, at) {
-  const { mark, name, of, off, auto, title } = SETTINGS[id];
+  const { of, off, auto } = SETTINGS[id];
   const { max, now } = of(run);
   const { busy, error } = asks[id];
-  const own = valueOf(id, run);
-  const k = own ?? auto(run);
+  const value = valueOf(id, run);
   const still = busy || Boolean(off?.(run));
-  const move = (by) => () => void change(id, k + by, at);
-  const less = button('−', `${name}: one less`, { disabled: still || k <= 1, click: move(-1) });
-  const more = button('+', `${name}: one more`, { disabled: still || k >= max, click: move(1) });
-  const count = h('b', { 'aria-live': 'polite' }, own === null ? `auto (${k})` : String(own));
-  const reset = button('auto', `${name}: the default`, {
-    disabled: still || own === null,
-    click: () => void change(id, 'default', at),
-  });
-  const waits = !still && own !== now ? h('small', {}, `${now ?? 'auto'} → ${own ?? 'auto'}`) : null;
-  const end = h('span', { class: 'stepper', title, 'aria-busy': busy || null }, less, count, more);
+  const waits = !still && value !== now ? h('small', {}, `${now ?? 'auto'} → ${value ?? 'auto'}`) : null;
+  const state = { value, max, auto: auto?.(run) ?? null, still, busy, note: waits };
   return [
-    kitRow(mark, name, h('span', { class: 'ex-end' }, waits, auto ? reset : null, end)),
+    limitRow(id, state, (k) => void change(id, k, at)),
     error ? h('p', { class: 'ex-refused', role: 'alert' }, error) : null,
   ];
 }
 
-export function crowdText(run) {
-  const gates = valueOf('gates', run);
-  const files = valueOf('files', run) ?? autoOf(run);
-  const room = autoOf(run);
-  return gates * files > room
-    ? `${gates} gates of ${files} files are more than the ${room} this machine runs well`
-    : null;
-}
+export const crowdText = (run) =>
+  crowdOf({ gates: valueOf('gates', run), files: valueOf('files', run), cpus: run.tests.cpus });
 
 function providerRow({ feature, run, model }, { key, post }) {
   const { providers, defaultProvider, defaultBackup } = model;

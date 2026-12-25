@@ -57,6 +57,14 @@ function textArg(value, name) {
   return text;
 }
 
+function slotsArg(k, cfg) {
+  const max = slotsMax(cfg);
+  if (!Number.isInteger(k) || k < 1 || k > max) {
+    throw new ActionError(`The slots must be a number from 1 to ${max}.`);
+  }
+  return k;
+}
+
 const ACTIONS = {
   retry: ({ key, args, run, cfg }) => ['retry', key, ticketArg(args, run), ...modelArg(args, cfg, run.provider)],
   split: ({ key, args, run }) => ['split', key, ticketArg(args, run)],
@@ -71,11 +79,7 @@ const ACTIONS = {
     if (!run.live) {
       throw new ActionError('Only a live run can change its slots.');
     }
-    const max = slotsMax(cfg);
-    if (!Number.isInteger(args.k) || args.k < 1 || args.k > max) {
-      throw new ActionError(`The slots must be a number from 1 to ${max}.`);
-    }
-    return ['slots', key, String(args.k)];
+    return ['slots', key, String(slotsArg(args.k, cfg))];
   },
   testJobs: ({ key, args, run }) => {
     const n = ticketArg(args, run);
@@ -230,4 +234,19 @@ export function toArgv(req, run, cfg) {
     throw new ActionError('The arguments must be an object.');
   }
   return ACTIONS[action]({ key, args: args ?? {}, run, cfg });
+}
+
+export function startLimits(limits, cfg) {
+  if (limits === undefined) {
+    return { runs: [] };
+  }
+  if (limits === null || typeof limits !== 'object' || Array.isArray(limits)) {
+    throw new ActionError('The limits must be an object.');
+  }
+  const { slots, gates, files } = limits;
+  const tests = gates !== undefined || files !== undefined;
+  return {
+    ...(slots !== undefined && { slots: slotsArg(slots, cfg) }),
+    runs: tests ? [ACTIONS.testSlots({ args: { gates, files } })] : [],
+  };
 }

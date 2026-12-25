@@ -2,7 +2,7 @@ import { availableParallelism } from 'node:os';
 import path from 'node:path';
 import { configPath, loadConfig, STATUSES } from '../../../update-gh-board/board.mjs';
 import { getProvider, listProviders } from '../../providers/index.mjs';
-import { agentList, liveRuns, pauseModel, slotsModel, worktreeOf } from './webui-agents.mjs';
+import { agentList, liveRuns, pauseModel, slotsMax, slotsModel, worktreeOf } from './webui-agents.mjs';
 import {
   changedMs,
   processAlive,
@@ -28,6 +28,7 @@ import {
   failures,
   logLines,
   rerunCommand,
+  slotCount,
   startedAt,
   ticketAlerts,
   unfinishedLog as unfinished,
@@ -272,6 +273,17 @@ function gatesNow(root, read = readJson) {
   return set ?? (Number.isInteger(board) && board >= 1 && board <= MAX_SLOTS ? board : 1);
 }
 
+const testsNow = (root, read) => ({
+  gates: { now: gatesNow(root, read), pending: null, max: MAX_SLOTS },
+  files: { now: testSlots(root, read).files ?? null, pending: null, max: maxTestFiles() },
+  cpus: availableParallelism(),
+});
+
+const limitsNow = (root, cfg, read) => ({
+  slots: { now: cfg?.swarm?.slots ?? slotCount([]), max: slotsMax(cfg) },
+  tests: testsNow(root, read),
+});
+
 function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
   const dir = path.join(root, '.claude', 'swarm');
   const { key, lines, tickets: states, live, died, restarting } = run;
@@ -284,11 +296,7 @@ function runModel(root, run, { now, board, worktrees, stale, read, cfg }) {
     restarting,
     pause,
     slots,
-    tests: {
-      gates: { now: gatesNow(root, read), pending: null, max: MAX_SLOTS },
-      files: { now: testSlots(root, read).files ?? null, pending: null, max: maxTestFiles() },
-      cpus: availableParallelism(),
-    },
+    tests: testsNow(root, read),
     startedAt: startedAt(lines),
     tickets: tickets.map((T) => {
       const rows = optimizer.filter((r) => r.ticket === T.n);
@@ -424,6 +432,7 @@ export function snapshot(root, now, opts = {}) {
       now,
       cfg,
     }),
+    limits: limitsNow(root, cfg, read),
     runs: found.map((r) => summary(r, providers.of(r.providerId))),
     run: selected
       ? {
