@@ -1,5 +1,6 @@
 import { draw, parentProvider } from './chat-draw.mjs';
 import { stillSending, userCount } from './chat-pending.mjs';
+import { terminalWords } from '../../shell/device.mjs';
 import { h } from '../../shell/dom.mjs';
 import { noteLine, sendButton, sendOnEnter, talkComposer, talkHead, talkInput, talkLog } from '../../shell/talk.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
@@ -206,7 +207,7 @@ function elements(chat, post) {
     tag: h('span', {}),
     state: h('span', { class: 'chip', hidden: true }),
     terminal: button(
-      'Open in terminal',
+      terminalWords(),
       () => void post('/action', { action: 'terminal', chat: memory(chat.parent).pick }),
       { hidden: true },
     ),

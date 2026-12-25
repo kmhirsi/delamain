@@ -1,6 +1,25 @@
+import { isRemotePage } from './device.mjs';
 import { h } from './dom.mjs';
 
 export const UNDO_MS = 6000;
+
+const TAKEN = {
+  pause: 'Paused: the running agents stop now.',
+  drain: 'Finishing: the running agents finish, then the run ends.',
+  resume: 'Resumed.',
+  retry: 'Retry started.',
+  catchup: 'Catching up with the base branch.',
+  human: 'Your answer is on its way.',
+  land: 'The landing goes on.',
+  split: 'Split asked for: the new tickets show on the board when it is done.',
+};
+
+export function takenWords(action) {
+  if (action === 'terminal' && isRemotePage(globalThis.location)) {
+    return 'Opened in a terminal on your PC.';
+  }
+  return TAKEN[action] ?? `${action} sent.`;
+}
 
 function toastBox() {
   const box = document.querySelector('.toasts');

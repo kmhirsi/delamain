@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buttonOf, fakeFetch, fieldOf, find, settle, typeIn } from './agent-test-dom.mjs';
+import { buttonOf, fakeFetch, FakeEl, fieldOf, find, settle, typeIn } from './agent-test-dom.mjs';
 
 const { agentEditor, markAgentFields } = await import('./agent-editor.mjs');
 
@@ -351,6 +351,24 @@ void test('the head opens the file of the agent and starts a copy of it, when th
   assert.equal(buttonOf(plain, 'Duplicate'), undefined);
   const skill = open('orchestrator', 'limits', { duplicate: () => {}, entry: { definition: 'orchestrator' } }).el;
   assert.equal(buttonOf(skill, 'Duplicate'), undefined);
+});
+
+void test('on a remote page Open file shows the file of the agent in the viewer', async (t) => {
+  t.after(() => {
+    globalThis.location = { hash: '' };
+  });
+  FakeEl.prototype.showModal = () => {};
+  globalThis.location = { hash: '', hostname: 'studio-pc.example.ts.net' };
+  const calls = fakeFetch({
+    'GET /pet/file': ({ path }) => ({ path, size: 9, kind: 'text', text: '# Coder\n', lines: 1 }),
+  });
+  const { el } = open('coder', 'limits', { root: 'C:\\repos\\app', entry: { file: 'agents/swarm-coder.md' } });
+  const link = find(el, (c) => c.tagName === 'A' && c.textContent === 'Open file');
+  assert.equal(link.getAttribute('href'), '#');
+  link.fire('click');
+  await settle();
+  assert.equal(document.body.children.at(-1).getAttribute('aria-label'), 'agents/swarm-coder.md');
+  assert.deepEqual(calls, [{ key: 'GET /pet/file', body: { path: 'agents/swarm-coder.md' } }]);
 });
 
 void test('Save and Discard are on only while a change of the draft waits', () => {

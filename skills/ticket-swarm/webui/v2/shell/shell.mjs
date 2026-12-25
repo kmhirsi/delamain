@@ -281,17 +281,6 @@ function jobToast({ head, stats, tone, href }) {
   setTimeout(close, 12_000);
 }
 
-const TAKEN = {
-  pause: 'Paused: the running agents stop now.',
-  drain: 'Finishing: the running agents finish, then the run ends.',
-  resume: 'Resumed.',
-  retry: 'Retry started.',
-  catchup: 'Catching up with the base branch.',
-  human: 'Your answer is on its way.',
-  land: 'The landing goes on.',
-  split: 'Split asked for: the new tickets show on the board when it is done.',
-};
-
 const FAILED = {
   human: 'Your answer did not reach the ticket.',
   land: 'The landing did not go on.',
@@ -316,7 +305,7 @@ async function send(path, body) {
     renderPanel();
     notice(`${action} did not run.`, 'red', true);
   } else if (body.action) {
-    notice(TAKEN[body.action] ?? `${body.action} sent.`, 'green', false);
+    notice(takenWords(body.action), 'green', false);
   }
   return !failure;
 }

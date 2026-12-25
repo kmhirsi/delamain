@@ -85,6 +85,46 @@ describe('the files a chat can show', () => {
     await assert.rejects(fileView(root, 'src/gone.mjs'), { status: 404 });
   });
 
+  it('reads the file of a worktree and not the same file of the checkout', async () => {
+    write('src/total.mjs', 'export const total = 1;\n');
+    write('.claude/worktrees/t5-merge/src/total.mjs', 'export const total = 2;\nexport const more = 3;\n');
+    const view = await fileView(root, '.claude/worktrees/t5-merge/src/total.mjs');
+    assert.equal(view.text, 'export const total = 2;\nexport const more = 3;\n');
+    assert.equal(view.path, '.claude/worktrees/t5-merge/src/total.mjs');
+    assert.equal((await fileView(root, 'src/total.mjs')).text, 'export const total = 1;\n');
+  });
+
+  it('says that a worktree went away, and never gives the file of the checkout in its place', async () => {
+    await assert.rejects(fileView(root, '.claude/worktrees/t6-merge/src/app.mjs'), {
+      status: 404,
+      message: 'The worktree t6-merge is gone, so its version of this file cannot show.',
+    });
+    write('.claude/worktrees/t7-merge/README.md', '# App\n');
+    await assert.rejects(fileView(root, '.claude/worktrees/t7-merge/src/app.mjs'), {
+      status: 404,
+      message: 'There is no such file. It may have been moved or deleted.',
+    });
+  });
+
+  it('gives the first part of a text file over the limit, marked as cut, and ends it at a whole line', async () => {
+    const line = `${'é'.repeat(49)}\n`;
+    write('long.txt', line.repeat(12_000));
+    const view = await fileView(root, 'long.txt');
+    assert.deepEqual([view.kind, view.cut, view.size], ['text', true, 12_000 * 99]);
+    assert.equal(view.text, line.repeat(Math.floor((1024 * 1024) / 99)));
+    assert.equal(view.lines, Math.floor((1024 * 1024) / 99));
+    assert.equal(Object.hasOwn(await fileView(root, 'src/app.mjs'), 'cut'), false);
+  });
+
+  it('cuts a file that is one long line between two letters, and still says so for a binary', async () => {
+    write('one-line.txt', `a${'é'.repeat(600_000)}`);
+    const view = await fileView(root, 'one-line.txt');
+    assert.deepEqual([view.kind, view.cut, view.lines], ['text', true, 1]);
+    assert.equal(view.text, `a${'é'.repeat(524_287)}`);
+    write('large.bin', 'a\0'.repeat(600_000));
+    assert.equal((await fileView(root, 'large.bin')).kind, 'binary');
+  });
+
   it('gives the bytes of a picture only, and of an upload only from its own folder', async () => {
     assert.equal((await rawFile(root, 'logo.png')).type, 'image/png');
     await assert.rejects(rawFile(root, 'src/app.mjs'), { status: 404 });
