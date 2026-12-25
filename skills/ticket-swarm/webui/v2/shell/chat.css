@@ -2183,3 +2183,9 @@ pre.ck-preview {
 .talk-draft-line code {
   font-size: inherit;
 }
+
+@media (pointer: coarse) {
+  .ck-box :is(button, .button, .primary, select, summary, [role='menuitem']) {
+    min-height: 2.75rem;
+  }
+}

@@ -127,7 +127,7 @@ test('the page links the manifest and an Apple icon of 180 px, with a theme colo
   assert.equal(manifest.headers.get('content-type'), 'application/manifest+json');
   const apple = await get(/<link rel="apple-touch-icon"[^>]* href="(?<href>[^"]+)"/u.exec(html).groups.href);
   assert.equal(pngSize(Buffer.from(await apple.arrayBuffer())), '180x180');
-  assert.match(html, /name="viewport" content="[^"]*viewport-fit=cover/u);
+  assert.match(html, /name="viewport"\s+content="[^"]*viewport-fit=cover/u);
   assert.match(html, /name="theme-color" media="\(prefers-color-scheme: dark\)"/u);
   assert.match(html, /name="theme-color" media="\(prefers-color-scheme: light\)"/u);
 });
