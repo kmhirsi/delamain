@@ -235,12 +235,6 @@
   text-decoration: none;
 }
 
-.insights .sec {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
 .insights .sec > h2,
 .insights .sec-head {
   font-size: var(--text-section);

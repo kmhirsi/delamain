@@ -69,11 +69,7 @@ describe('the drafts of the chat', () => {
     assert.deepEqual(file.edit.hunks, [
       { old: 1, new: 1, lines: [' # Map', ' ', '-## Notes', '+## Notebook', ' ', ' Keeps the notes.', ' '] },
     ]);
-    assert.deepEqual(made.patch.facts, [
-      { tone: 'green', text: '1 new part' },
-      { tone: 'green', text: '1 new area' },
-      { tone: 'red', text: '1 part removed' },
-    ]);
+    assert.deepEqual(made.patch.facts, [{ tone: 'blue', text: '1 part renamed' }]);
     assert.equal(text(root, 'docs/MAP.md'), MAP);
     assert.deepEqual(drafts.open(), [
       { id: 'd1', thread: 't1', view: 'codebase', title: 'Rename the part to Notebook', at: 5 },
