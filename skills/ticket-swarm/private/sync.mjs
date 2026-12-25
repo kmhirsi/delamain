@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, wr
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { readMark } from '../../update-gh-board/private-mark.mjs';
+import { backupState, backupStore } from './backup.mjs';
 import { docsIn, gitRaw, isDocPath, isLinked, theirFiles, writeSearchRules } from './files.mjs';
 import {
   bytesAt,
@@ -140,6 +141,9 @@ function syncLocked(root, dir, message) {
     writeFileSync(baseFile, head);
   }
   writeSearchRules(root, dir);
+  if (done.saved.length > 0 || backupState(root)?.ok === false) {
+    backupStore(root);
+  }
   return { ...done, head };
 }
 
