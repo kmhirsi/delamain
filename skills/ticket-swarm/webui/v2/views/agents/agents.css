@@ -499,8 +499,9 @@
     flex: none;
   }
 
-  .ag-low .pipe-file {
-    display: none;
+  .pipe-bar .pipe-file {
+    flex: 1 0 100%;
+    order: 1;
   }
 
   .ag-low {

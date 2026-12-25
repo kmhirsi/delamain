@@ -54,9 +54,15 @@ export function countOf(items) {
     : { tone: 'green', words: 'As agreed' };
 }
 
+const plain = (text) => (text ?? '').trim().replace(/\.$/u, '').toLowerCase();
+const sameWords = (a, b) => plain(a) === plain(b);
+
 function rowOf(one, held, pick) {
   const [sign, tone, word] = signOf(one.change);
   const says = one.bad ?? one.why ?? one.say;
+  const more = [one.title, one.note].filter(
+    (text) => text && ![one.name, says].some((shown) => sameWords(text, shown)),
+  );
   const row = h(
     'button',
     {
@@ -67,7 +73,13 @@ function rowOf(one, held, pick) {
       'aria-pressed': String(held.at === one.key),
     },
     markOf(one),
-    h('span', {}, h('b', {}, one.name), says ? h('small', {}, says) : null),
+    h(
+      'span',
+      {},
+      h('b', {}, one.name),
+      says ? h('small', {}, says) : null,
+      ...more.map((text) => h('small', { class: 'ct-more' }, text)),
+    ),
     h('i', { 'data-tone': tone, title: word }, sign),
   );
   row.addEventListener('click', () => pick(held.at === one.key ? null : one));
