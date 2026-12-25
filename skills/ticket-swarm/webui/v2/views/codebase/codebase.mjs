@@ -65,6 +65,7 @@ import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs'
 import { storyItems } from './codebase-stories.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
 import { contractBox, countOf } from '../contract/contract-box.mjs';
+import { pinch } from '../../shell/pinch.mjs';
 import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
@@ -264,8 +265,21 @@ function listen(canvas, { move, zoom, click }) {
   );
   let from = null;
   let press = null;
+  const fingers = pinch(canvas, {
+    zoom,
+    move: (dx, dy) => {
+      if (view.camera) {
+        const { x, y, scale } = view.camera;
+        move({ x: x + dx, y: y + dy, scale });
+      }
+    },
+    start: () => {
+      from = null;
+      press = null;
+    },
+  });
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button === 0) {
+    if (e.button === 0 && !fingers.active()) {
       from = { x: e.clientX, y: e.clientY };
       press = from;
       canvas.setPointerCapture(e.pointerId);

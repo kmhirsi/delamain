@@ -251,6 +251,7 @@ main:has(> .ex) {
   position: absolute;
   inset: 0;
   overflow: hidden auto;
+  touch-action: pan-x pan-y;
 }
 
 .ex-canvas[data-open='true'] {

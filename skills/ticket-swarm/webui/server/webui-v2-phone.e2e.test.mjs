@@ -1,11 +1,17 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer } from './webui-server.mjs';
+import { pageRoutes } from './webui-routes.mjs';
+import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
+import { leanImpact } from '../../fixtures/draft-harness.mjs';
+import { asks, fakeClaude, IDEA, init, result } from '../../fixtures/plan-session.mjs';
+import { MAP } from '../v2/views/design/design-map.fixture.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { eventWords } from '../v2/shell/status.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
@@ -291,5 +297,408 @@ void test('at 1280 px the Inbox view does not show the notices', OPTIONS, async 
   const { page, errors } = await openNotices(t, { viewport: { width: 1280, height: 900 } });
   await page.locator('#view .inbox-row').first().waitFor();
   assert.equal(await forInfo(page).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+for (const name of Object.keys(process.env)) {
+  if (name.startsWith('GIT_')) {
+    Reflect.deleteProperty(process.env, name);
+  }
+}
+
+let architecture = null;
+
+async function readArchitecture() {
+  const repo = makeArchitectureRepo();
+  const routes = pageRoutes({ root: repo.root, orch: {}, changed() {}, saved: async () => {} });
+  const api = createServer((req, res) => {
+    if (!routes(req, res, new URL(req.url, 'http://127.0.0.1'))) {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((done) => api.listen(0, '127.0.0.1', done));
+  try {
+    const answer = await fetch(`http://127.0.0.1:${api.address().port}/codebase`);
+    assert.equal(answer.status, 200);
+    return await answer.text();
+  } finally {
+    api.closeAllConnections();
+    api.close();
+    repo.cleanup();
+  }
+}
+
+function capture(root) {
+  const dir = path.join(root, '.claude', 'journeys');
+  const map = {
+    ...MAP,
+    places: MAP.places.map((one) => Object.assign(structuredClone(one), { controls: 0, gaps: [], spots: [] })),
+  };
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>Journeys</title>');
+  writeFileSync(
+    path.join(dir, 'map.json'),
+    JSON.stringify({
+      kinds: [{ id: 'web-pc', name: 'PC web', target: true }],
+      schemes: ['dark', 'light'],
+      maps: { 'web-pc-dark': map, 'web-pc-light': map },
+    }),
+  );
+}
+
+const planTicket = (n, blockedBy = []) => ({
+  id: `t${n}`,
+  title: `Made-up ticket ${n}`,
+  body: '## What to build\n\nA thing.\n\n## Acceptance criteria\n\n- [ ] It works\n\n## Test seam\n\nNone.',
+  model: 'Tier 2',
+  why: 'A small change.',
+  blockedBy,
+});
+
+const PLAN_TURN =
+  init +
+  asks({
+    questions: [],
+    draft: {
+      title: 'Save the board layout',
+      body: '## Storage rules\n\nOne file.',
+      tickets: [planTicket(1), planTicket(2, ['t1']), planTicket(3, ['t2']), planTicket(4)],
+    },
+  }) +
+  result();
+
+async function touchPage(t, { plan = false } = {}) {
+  architecture ??= readArchitecture();
+  const body = await architecture;
+  const root = tempDir(t, 'webui-pinch-');
+  cpSync(FIXTURE, root, { recursive: true });
+  capture(root);
+  const home = tempDir(t, 'webui-pinch-home-');
+  const server = await startServer({
+    root,
+    port: 0,
+    home,
+    exec,
+    spawn: plan ? fakeClaude([PLAN_TURN]).spawn : spawn,
+    journeysOwn: true,
+  });
+  t.after(() => server.close());
+  await server.loaded();
+  const url = server.url.replace(/\/$/u, '');
+  const context = await (
+    await (chrome ??= launchBrowser())
+  ).newContext({
+    viewport: PHONE,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  });
+  t.after(() => context.close());
+  const page = await context.newPage();
+  page.setDefaultTimeout(8e3);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route(
+    (at) => at.pathname === '/codebase',
+    (route) => route.fulfill({ status: 200, contentType: 'application/json', body }),
+  );
+  const cdp = await context.newCDPSession(page);
+  const go = async (hash) => {
+    await page.goto(`${url}/${hash}`);
+    await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  };
+  const post = async (route, data) => {
+    const response = await fetch(`${url}${route}`, {
+      method: 'POST',
+      headers: { origin: url, 'content-type': 'application/json' },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(20e3),
+    });
+    assert.equal(response.status, 200, route);
+    return response.json();
+  };
+  return { page, errors, cdp, go, post, home };
+}
+
+const settle = async (page) => {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await sleep(350);
+};
+
+async function twoFingers({ page, cdp }, from, to) {
+  const points = (share) =>
+    from.map((start, i) => ({
+      id: i + 1,
+      x: start.x + (to[i].x - start.x) * share,
+      y: start.y + (to[i].y - start.y) * share,
+    }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0).slice(0, 1) });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(0) });
+  for await (const step of [1, 2, 3, 4, 5, 6]) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(step / 6) });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await settle(page);
+}
+
+const row = (at, gap) => [
+  { x: at.x - gap / 2, y: at.y },
+  { x: at.x + gap / 2, y: at.y },
+];
+const apartAt = (touch, at) => twoFingers(touch, row(at, 60), row(at, 200));
+const togetherAt = (touch, at) => twoFingers(touch, row(at, 200), row(at, 60));
+const slideAt = (touch, at) => twoFingers(touch, row(at, 80), row({ x: at.x + 70, y: at.y + 50 }, 80));
+const stillOn = (touch, at) => {
+  const side = at.x > PHONE.width / 2 ? -1 : 1;
+  const beside = (gap) => ({ x: at.x + side * gap, y: at.y });
+  return twoFingers(touch, [beside(40), at], [beside(130), at]);
+};
+
+const middleOfFirst = async (locator) => {
+  await locator.first().waitFor({ state: 'attached' });
+  const found = await locator.evaluateAll((all) => {
+    for (const el of all) {
+      const box = el.getBoundingClientRect();
+      const at = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      if (el.contains(document.elementFromPoint(at.x, at.y))) {
+        return at;
+      }
+    }
+    return null;
+  });
+  assert.ok(found, `nothing of ${locator} can be touched`);
+  return found;
+};
+
+const wheelToLimit = async (page, locator, deltaY) => {
+  await locator.evaluate((el, delta) => {
+    const box = el.getBoundingClientRect();
+    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 };
+    for (let i = 0; i < 400; i += 1) {
+      el.dispatchEvent(new WheelEvent('wheel', { ...at, deltaY: delta, bubbles: true, cancelable: true }));
+    }
+  }, deltaY);
+  await settle(page);
+};
+
+const scaleIn = async (locator) =>
+  Number(/scale\(([\d.e-]+)\)/u.exec(await locator.evaluate((el) => el.style.transform))?.[1]);
+const percentIn = async (page) =>
+  Number.parseInt(await page.locator('output[aria-label="Scale"]').first().textContent(), 10);
+const moved = (locator) => locator.evaluate((el) => el.style.transform);
+
+async function zoomsAndKeepsLimits({ touch, surface, scale, near = 1.2 }) {
+  const { page } = touch;
+  await settle(page);
+  const at = await middleOfFirst(surface);
+  const start = await scale();
+  await apartAt(touch, at);
+  const wider = await scale();
+  assert.ok(wider > start, `apart zooms in: ${start} to ${wider}`);
+  await togetherAt(touch, at);
+  const narrower = await scale();
+  assert.ok(narrower < wider, `together zooms out: ${wider} to ${narrower}`);
+  await wheelToLimit(page, surface, -10);
+  const most = await scale();
+  await apartAt(touch, at);
+  assert.ok((await scale()) <= most * near, `past the wheel limit ${most}: ${await scale()}`);
+  await wheelToLimit(page, surface, 10);
+  const least = await scale();
+  await togetherAt(touch, at);
+  assert.ok((await scale()) >= least / near, `under the wheel limit ${least}: ${await scale()}`);
+}
+
+void test('two fingers zoom and move Architecture, within the limits of the wheel', OPTIONS, async (t) => {
+  const touch = await touchPage(t);
+  const { page, errors, go } = touch;
+  await go('#codebase');
+  const canvas = page.locator('#view .cb-canvas');
+  await canvas.waitFor();
+  await zoomsAndKeepsLimits({ touch, surface: canvas, scale: () => percentIn(page) });
+  await go('#codebase');
+  await canvas.waitFor();
+  await settle(page);
+  const before = await canvas.screenshot();
+  await slideAt(touch, await middleOfFirst(canvas));
+  assert.equal(before.equals(await canvas.screenshot()), false, 'two fingers move the map');
+  assert.deepEqual(errors, []);
+});
+
+void test('a pinch on Architecture picks no place when the fingers lift', OPTIONS, async (t) => {
+  const touch = await touchPage(t);
+  const { page, errors, go } = touch;
+  await go('#codebase');
+  const canvas = page.locator('#view .cb-canvas');
+  const at = await middleOfFirst(canvas);
+  await settle(page);
+  const hash = await page.evaluate(() => location.hash);
+  await apartAt(touch, at);
+  await togetherAt(touch, at);
+  await stillOn(touch, at);
+  assert.equal(await page.evaluate(() => location.hash), hash);
+  assert.deepEqual(errors, []);
+});
+
+void test('two fingers zoom and move UX, within the limits of the wheel', OPTIONS, async (t) => {
+  const touch = await touchPage(t);
+  const { page, errors, go } = touch;
+  await go('#design');
+  const stage = page.locator('#view .dz-stage');
+  const world = page.locator('#view .dz-world');
+  await page.locator('#view .dz-place').first().waitFor({ state: 'attached' });
+  await zoomsAndKeepsLimits({ touch, surface: stage, scale: () => scaleIn(world) });
+  const before = await moved(world);
+  await slideAt(touch, await middleOfFirst(stage));
+  assert.notEqual(await moved(world), before, 'two fingers move the map');
+  assert.deepEqual(errors, []);
+});
+
+void test('a pinch on UX picks no place when the fingers lift', OPTIONS, async (t) => {
+  const touch = await touchPage(t);
+  const { page, errors, go } = touch;
+  await go('#design');
+  const places = page.locator('#view .dz-place');
+  await places.first().waitFor({ state: 'attached' });
+  await settle(page);
+  const hash = await page.evaluate(() => location.hash);
+  await stillOn(touch, await middleOfFirst(places));
+  await togetherAt(touch, await middleOfFirst(places));
+  assert.equal(await page.evaluate(() => location.hash), hash);
+  assert.equal(await page.locator('#view .dz-place[data-picked]').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('a pinch on the UX seated in a feature picks no row of what was agreed', OPTIONS, async (t) => {
+  const touch = await touchPage(t);
+  const { page, errors, go } = touch;
+  await go('#feature/12?lens=story');
+  await page.evaluate(async () => {
+    const { setExtras } = await import('/v2/shell/seat.mjs');
+    const { contractItems } = await import('/v2/views/contract/contract-items.mjs');
+    const { render } = await import('/v2/views/design/design.mjs');
+    const impact = {
+      story: { text: '', stories: [] },
+      places: [{ id: 'plan', change: 'extend', note: 'A box for the idea.' }],
+      ways: [],
+      screens: [],
+    };
+    const el = document.createElement('div');
+    el.id = 'host';
+    el.className = 'ct-host';
+    Object.assign(el.style, { position: 'fixed', inset: '0', zIndex: '99', background: 'black' });
+    document.body.append(el);
+    const picked = [];
+    globalThis.picked = picked;
+    const held = { at: null };
+    const show = () => {
+      setExtras('design', {
+        key: 'pinch',
+        impact,
+        items: contractItems(impact).story,
+        held,
+        title: 'UX',
+        lead: 'As a reader',
+        top: () => [],
+        foot: () => [],
+        onPick: (one) => picked.push(one?.key ?? null),
+      });
+      return render(el, null, { redraw: show });
+    };
+    await show();
+  });
+  const agreed = page.locator('#host .dz-place[data-agreed]');
+  const world = page.locator('#host .dz-world');
+  await agreed.first().waitFor({ state: 'attached' });
+  await settle(page);
+  const start = await scaleIn(world);
+  await stillOn(touch, await middleOfFirst(agreed));
+  assert.ok((await scaleIn(world)) > start, 'the seated map zooms');
+  assert.deepEqual(await page.evaluate(() => globalThis.picked), []);
+  assert.equal(await page.locator('#host .ct-list [aria-pressed="true"]').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('on Execution two fingers apart open a feature and together go back to the list', OPTIONS, async (t) => {
+  const touch = await touchPage(t);
+  const { page, errors, go } = touch;
+  await go('#map');
+  const feature = page.locator('.ex-row[data-n="312"]');
+  await feature.locator('.ex-link').waitFor();
+  await apartAt(touch, await middleOfFirst(feature));
+  await page.waitForFunction(() => location.hash.startsWith('#feature/312'));
+  await node(page, 316).first().waitFor();
+  await settle(page);
+  assert.doesNotMatch(await page.evaluate(() => location.hash), /sel=/u, 'no card is picked');
+  await togetherAt(touch, await middleOfFirst(node(page, 316)));
+  await page.waitForFunction(() => location.hash === '#map' || location.hash === '');
+  await feature.locator('.ex-link').waitFor();
+  assert.deepEqual(errors, []);
+});
+
+async function planned(t) {
+  const touch = await touchPage(t, { plan: true });
+  const { id } = await touch.post('/plan', { idea: IDEA });
+  return { ...touch, id };
+}
+
+void test('two fingers zoom and move the ticket graph of Plan and pick no card', OPTIONS, async (t) => {
+  const touch = await planned(t);
+  const { page, errors, go, id } = touch;
+  await go(`#plan/${id}?tab=tickets`);
+  const canvas = page.locator('#view .canvas').filter({ visible: true });
+  const stage = canvas.locator('.stage');
+  const cards = stage.locator('.node, .mini');
+  await cards.first().waitFor({ state: 'attached' });
+  await settle(page);
+  const state = async () => ({
+    hash: await page.evaluate(() => location.hash),
+    current: await stage.locator('[aria-current="true"]').evaluateAll((all) => all.map((one) => one.dataset.n)),
+  });
+  const before = await state();
+  const scale = await scaleIn(stage);
+  await stillOn(touch, await middleOfFirst(cards));
+  assert.ok((await scaleIn(stage)) > scale, 'apart zooms in');
+  await togetherAt(touch, await middleOfFirst(canvas));
+  assert.deepEqual(await state(), before);
+  await zoomsAndKeepsLimits({ touch, surface: canvas, scale: () => scaleIn(stage), near: 1.01 });
+  const at = await moved(stage);
+  await slideAt(touch, await middleOfFirst(canvas));
+  assert.notEqual(await moved(stage), at, 'two fingers move the graph');
+  assert.deepEqual(errors, []);
+});
+
+async function signed(t) {
+  const touch = await planned(t);
+  const file = path.join(touch.home, '.claude', 'swarm-plan', `${touch.id}.json`);
+  const saved = JSON.parse(readFileSync(file, 'utf8'));
+  writeFileSync(file, JSON.stringify({ ...saved, impact: leanImpact() }));
+  return touch;
+}
+
+void test('two fingers zoom the Architecture seated in a plan', OPTIONS, async (t) => {
+  const touch = await signed(t);
+  const { page, errors, go, id } = touch;
+  await go(`#plan/${id}?tab=code`);
+  const canvas = page.locator('#view .cb-canvas').filter({ visible: true });
+  await canvas.waitFor();
+  await settle(page);
+  const start = await percentIn(page);
+  await apartAt(touch, await middleOfFirst(canvas));
+  assert.ok((await percentIn(page)) > start, 'apart zooms in');
+  assert.equal(await page.locator('#view .ct-list [aria-pressed="true"]').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+void test('two fingers zoom the UX seated in a plan', OPTIONS, async (t) => {
+  const touch = await signed(t);
+  const { page, errors, go, id } = touch;
+  await go(`#plan/${id}?tab=story`);
+  const stage = page.locator('#view .dz-stage').filter({ visible: true });
+  const world = page.locator('#view .dz-world');
+  await page.locator('#view .dz-place').first().waitFor({ state: 'attached' });
+  await settle(page);
+  const start = await scaleIn(world);
+  await apartAt(touch, await middleOfFirst(stage));
+  assert.ok((await scaleIn(world)) > start, 'apart zooms in');
+  assert.equal(await page.locator('#view .ct-list [aria-pressed="true"]').count(), 0);
   assert.deepEqual(errors, []);
 });
