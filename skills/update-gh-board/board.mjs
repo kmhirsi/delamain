@@ -44,6 +44,7 @@ export {
   setStatus,
   statusName,
   sync,
+  whileWaiting,
 } from './github.mjs';
 export { init };
 export { commonGitDir, markFile, readMark, scrubShared, refuseSharedText, textRule } from './private-mark.mjs';
