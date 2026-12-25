@@ -237,13 +237,15 @@ function changeLine({ kind, key, change, now }) {
 
 const STALE_LINES = 60;
 
+const alters = ({ kind, was, now }) => kind !== 'mockup' || Boolean(was?.approved && now?.approved);
+
 export function staleOf(session) {
   const base = session?.draft ? draftedAt(session) : null;
   if (!base?.snap) {
     return null;
   }
   const last = lastLens(session);
-  const changed = LENS_PARTS.map((lens) => [lens, changesOf(base.snap, session, lens, last)]).filter(
+  const changed = LENS_PARTS.map((lens) => [lens, changesOf(base.snap, session, lens, last).filter(alters)]).filter(
     ([, changes]) => changes.length > 0,
   );
   if (changed.length === 0) {
