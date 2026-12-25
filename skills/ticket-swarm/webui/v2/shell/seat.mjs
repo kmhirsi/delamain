@@ -3,7 +3,7 @@ import { parseHash } from './router.mjs';
 const OWN = { codebase: 'place', design: 'walk', ui: 'part' };
 const PARTS = { code: 'codebase', story: 'design', ui: 'ui' };
 const HOSTS = { feature: { key: 'lens', id: (arg) => Number(arg) || null }, plan: { key: 'tab', id: (arg) => arg } };
-const HOST_WORDS = new Set(['lens', 'tab', 'at', 'as', 'proof', 'sel', 'catchup']);
+const HOST_WORDS = new Set(['lens', 'tab', 'at', 'as', 'proof', 'sel', 'catchup', 'auto']);
 const NOWHERE = { view: null, arg: null, query: {}, host: null };
 const extras = new Map();
 

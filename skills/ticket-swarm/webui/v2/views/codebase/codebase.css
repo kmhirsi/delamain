@@ -51,7 +51,8 @@
   padding: 0 var(--space-2);
 }
 
-.cb-box {
+.cb-box,
+.cb-column > .ct-box {
   top: var(--space-4);
   left: var(--space-4);
   width: 21rem;
@@ -366,8 +367,7 @@
   gap: var(--space-2);
 }
 
-.codebase,
-.cb-embed {
+.codebase {
   --cb-around: light-dark(#bc4c00, #f0883e);
   --cb-logo-plate: light-dark(#fff, #e6edf3);
   --cb-lang-javascript: color-mix(in srgb, #e3c81f 22%, var(--raised));
@@ -482,19 +482,6 @@
   margin: 0 0 var(--space-1);
   color: var(--muted);
   font-size: var(--text-body);
-}
-
-.cb-embed {
-  position: relative;
-  overflow: hidden;
-  height: clamp(20rem, 55vh, 34rem);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--canvas);
-}
-
-.cb-embed > .tooltip {
-  position: absolute;
 }
 
 .cb-legend {
@@ -681,6 +668,29 @@ svg.cb-key {
   background: color-mix(in srgb, var(--muted) 11%, var(--panel));
 }
 
+.cb-key[data-key^='agreed-'] {
+  width: 1.5rem;
+  height: 0.875rem;
+  border: var(--bar) solid var(--key);
+  border-radius: var(--radius-mark);
+}
+
+.cb-key:is([data-key='agreed-new'], [data-key='agreed-respected']) {
+  --key: var(--green);
+}
+
+.cb-key:is([data-key='agreed-edit'], [data-key='agreed-off']) {
+  --key: var(--amber);
+}
+
+.cb-key:is([data-key='agreed-remove'], [data-key='agreed-missing']) {
+  --key: var(--red);
+}
+
+.cb-key:is([data-key='agreed-new'], [data-key='agreed-remove']) {
+  border-style: dashed;
+}
+
 .cb-key[data-key='change-added'] {
   background: color-mix(in srgb, var(--green) 72%, var(--panel));
 }
@@ -828,7 +838,8 @@ svg.cb-key {
     overflow: auto;
   }
 
-  .codebase .cb-box {
+  .codebase .cb-box,
+  .codebase .ct-box {
     position: static;
     width: auto;
     max-height: none;

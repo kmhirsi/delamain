@@ -1,4 +1,5 @@
 import { keyAction } from './commands.mjs';
+import { seatOf } from './seat.mjs';
 
 const CHORD_MS = 1500;
 const NOT_TEXT = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file']);
@@ -23,7 +24,7 @@ function isNative(action, target) {
   if (action === 'open') {
     return target.matches('a[href], button, summary');
   }
-  return action === 'pause' && target.matches('button, summary');
+  return action === 'pause' && target.matches('button, summary, input, [role="button"]');
 }
 
 export function listenKeys({ view, busy, perform }) {
@@ -40,7 +41,7 @@ export function listenKeys({ view, busy, perform }) {
       return;
     }
     const letter = view() === 'inbox' && !e.repeat && /^[a-z]$/iu.test(key) ? `answer:${key.toUpperCase()}` : null;
-    const action = second ?? keyAction([key], view()) ?? letter;
+    const action = second ?? keyAction([key], view(), seatOf().view) ?? letter;
     if (action === 'accept' && e.repeat) {
       return;
     }

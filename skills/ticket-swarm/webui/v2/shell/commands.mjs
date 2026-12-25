@@ -133,7 +133,7 @@ function keysOf(sequence) {
   });
 }
 
-export function keyAction(sequence, view) {
+export function keyAction(sequence, view, seated = null) {
   const [first, second, ...rest] = keysOf(sequence);
   if (rest.length > 0) {
     return null;
@@ -141,6 +141,6 @@ export function keyAction(sequence, view) {
   if (second !== undefined) {
     return first === 'g' && Object.hasOwn(CHORDS, second) ? `view:${CHORDS[second]}` : null;
   }
-  const keys = { ...EVERYWHERE, ...BY_VIEW[view] };
+  const keys = { ...EVERYWHERE, ...BY_VIEW[view], ...BY_VIEW[seated] };
   return Object.hasOwn(keys, first) ? keys[first] : null;
 }

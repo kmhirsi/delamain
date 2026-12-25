@@ -1,4 +1,13 @@
-import { fitCamera, focusCamera, glideCamera, levelOf, marksCamera, tierCamera, zoomAt } from './codebase-camera.mjs';
+import {
+  fitCamera,
+  focusCamera,
+  glideCamera,
+  levelOf,
+  marksCamera,
+  rectCamera,
+  tierCamera,
+  zoomAt,
+} from './codebase-camera.mjs';
 import { badgeSpots } from './codebase-badges.mjs';
 import { drawWorld, hasLinks } from './codebase-draw.mjs';
 import { hashOf, hitAt, knownPlace, placeOf } from './codebase-focus.mjs';
@@ -27,6 +36,16 @@ import { isTests, productWorld } from './codebase-calm.mjs';
 import { placeItems, wholeItems } from './codebase-box.mjs';
 import { NO_PANEL, goWith, lookOf, makeHead, plural, tierSeg } from './codebase-head.mjs';
 import { draftShown, hasDraft, joinRun, mapButton, mapPanel, onDraft, seeChatDraft } from './codebase-map.mjs';
+import {
+  agreedMarks,
+  impactBounds,
+  impactSpots,
+  pickBounds,
+  rectsOf,
+  spotAt,
+  touchedParts,
+  withPlaces,
+} from './codebase-impact.mjs';
 import { liveRun, readingWork, runBox, runShown, watchRuns } from './codebase-runs.mjs';
 import {
   filesIn,
@@ -42,9 +61,10 @@ import {
 import { outlineOf } from './codebase-outline.mjs';
 import { drawPanel, panelOf } from './codebase-panel.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
-import { branchSeen, routeNow } from './codebase-seat.mjs';
+import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs';
 import { storyItems } from './codebase-stories.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
+import { contractBox, countOf } from '../contract/contract-box.mjs';
 import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
@@ -66,10 +86,10 @@ const NARROW = '(max-width: 899px)';
 
 const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
 const coverage = { pending: false, error: null };
-const view = { camera: null, fitted: true, size: '', place: '', tier: 'front' };
+const view = { camera: null, fitted: true, size: '', place: '', frame: '', tier: 'front' };
 const syncs = new WeakMap();
 const drawn = new WeakMap();
-const page = { root: null };
+const page = { root: null, seat: '', first: null };
 const draftWorlds = new WeakMap();
 const folds = { part: 'look' };
 const runsSeen = { open: false, shut: null };
@@ -144,6 +164,9 @@ const trace = (id) => goWith({ ...NO_PANEL, lens: 'stories', story: id }, null);
 function lensOf(query) {
   if (inStories(query)) {
     return 'stories';
+  }
+  if (query.lens === 'contract' && agreedNow()) {
+    return 'contract';
   }
   return ['quality', 'security', 'changes'].includes(query.lens) ? query.lens : 'structure';
 }
@@ -502,6 +525,12 @@ function listItems(snapshot, place, lens) {
   );
 }
 
+function agreedOn() {
+  const extras = agreedNow();
+  const marks = agreedMarks(extras.impact, extras.items);
+  return { extras, marks, says: JSON.stringify(marks) };
+}
+
 function stage(base, laid, changed, draft = null) {
   let snapshot = base;
   let world = laid;
@@ -520,6 +549,10 @@ function stage(base, laid, changed, draft = null) {
   let held = null;
   let layer = false;
   let lang = null;
+  let agreed = null;
+  let spots = new Map();
+  let contract = null;
+  const own = { at: null };
   const canvas = h('canvas', { class: 'cb-canvas' });
   const narrow = matchMedia(NARROW);
   const hideFromAssistive = () => {
@@ -559,12 +592,24 @@ function stage(base, laid, changed, draft = null) {
   };
   let changes = null;
   let marked = null;
+  const inContract = () => agreed !== null && place === null;
+  const heldNow = () => agreed.extras.held ?? own;
+  const heldRects = () =>
+    rectsOf(
+      spots,
+      agreed.extras.items?.find(({ key }) => key === heldNow().at),
+    );
+  const holdsTests = (whole) => {
+    const names = agreed ? touchedParts(whole, agreed.marks) : new Set();
+    return whole.parts.some((part) => names.has(part.name) && isTests(part));
+  };
   const worldOf = () => {
     const laidOut = lensWorld(world, lens);
     marked = changes?.data ? changesOn(world, { ...changes.data, fresh: changes.fresh ?? [] }) : null;
     const whole = marked ? changedWorld(laidOut, marked) : problemsOnly(laidOut, place);
     const focus = world.parts.find((part) => part.name === place?.part);
-    return query.dev === 'on' || draft || isTests(focus) ? { ...whole, fold: null } : productWorld(whole);
+    const all = query.dev === 'on' || draft || isTests(focus) || holdsTests(whole);
+    return all ? { ...whole, fold: null } : productWorld(whole);
   };
   const redraw = () => {
     seen = worldOf();
@@ -578,11 +623,16 @@ function stage(base, laid, changed, draft = null) {
       trace: pointed ?? (place ? null : held),
       lang,
       draft: draft?.changes,
+      impact: agreed?.marks ?? null,
     };
     const calm = query.wires !== 'all' && !layer;
     const numbered = place !== null || query.look === 'on';
     const looks = { quality: lens === 'quality', calm, numbered, logos: lang !== null, changes: marked };
     items = drawWorld(seen, snapshot, { ...focus, ...looks });
+    if (inContract()) {
+      spots = impactSpots(seen, agreed.marks);
+      items.push(...heldRects().map((rect) => ({ kind: 'rect', cls: 'cb-pick', rect, radius: 1 })));
+    }
   };
   const pointTo = (id) => {
     if (id !== hover) {
@@ -657,7 +707,8 @@ function stage(base, laid, changed, draft = null) {
   };
   const framed = (make) => {
     const { width, height, bottom } = size();
-    const left = box.hidden || narrow.matches ? 0 : box.offsetWidth + EDGE;
+    const shownBox = contract?.el ?? box;
+    const left = shownBox.hidden || narrow.matches ? 0 : shownBox.offsetWidth + EDGE;
     const camera = make({ width: Math.max(1, width - left - chatCover(width - left)), height, bottom });
     return { ...camera, x: camera.x + left };
   };
@@ -669,6 +720,11 @@ function stage(base, laid, changed, draft = null) {
   };
   const target = () => {
     view.size = `${canvas.clientWidth}x${canvas.clientHeight}`;
+    if (inContract()) {
+      const rects = heldRects();
+      const bounds = rects.length > 0 ? pickBounds(rects) : impactBounds(seen, agreed.marks);
+      return framed((room) => rectCamera(bounds, room));
+    }
     if (narrow.matches && !place && !story && view.tier) {
       return tierCamera(seen, view.tier, size());
     }
@@ -706,7 +762,7 @@ function stage(base, laid, changed, draft = null) {
       drawColumns();
       glide(target());
     };
-    columns.hidden = place !== null || story !== null;
+    columns.hidden = place !== null || story !== null || inContract();
     columns.replaceChildren(...[tierSeg(world, view.tier, pick)].filter(Boolean));
   };
   const fitAll = () => {
@@ -714,7 +770,7 @@ function stage(base, laid, changed, draft = null) {
     drawColumns();
     move(
       framed((room) => fitCamera(seen, room)),
-      place === null && story === null,
+      place === null && story === null && !inContract(),
     );
   };
   const zoom = (factor, point) => {
@@ -723,6 +779,11 @@ function stage(base, laid, changed, draft = null) {
   };
   const click = (point) => {
     if (!view.camera) {
+      return;
+    }
+    const agreedAt = contract ? spotAt(spots, worldPoint(point)) : null;
+    if (agreedAt) {
+      contract.hit(agreedAt);
       return;
     }
     const tagged = storyAt(point);
@@ -779,9 +840,9 @@ function stage(base, laid, changed, draft = null) {
       return drafted;
     }
     if (place) {
-      const own = ['stories', 'changes'].includes(lens) ? 'structure' : lens;
-      const { n, tone } = lookOf(snapshot, own, place);
-      const found = own !== lens ? listItems(snapshot, place, 'structure') : listFor();
+      const plain = ['stories', 'changes', 'contract'].includes(lens) ? 'structure' : lens;
+      const { n, tone } = lookOf(snapshot, plain, place);
+      const found = plain !== lens ? listItems(snapshot, place, 'structure') : listFor();
       return [...drafted, ...placeItems(folds, { snapshot, place, lens, count: { count: n, tone }, list: found })];
     }
     if (stories) {
@@ -797,8 +858,30 @@ function stage(base, laid, changed, draft = null) {
       ...wholeItems({ snapshot, world, lens, quality, measured: records?.length > 0, list: listFor() }),
     ];
   };
+  const pickItem = (one) => {
+    redraw();
+    if (view.camera && sized()) {
+      glide(target());
+    }
+    agreed.extras.onPick?.(one);
+  };
+  const showContract = (on) => {
+    const scrolled = contract?.el.querySelector('.ct-list')?.scrollTop ?? 0;
+    contract?.el.remove();
+    contract = null;
+    if (on) {
+      const { title = 'Architecture', lead, items: given = [], top, foot } = agreed.extras;
+      const listed = withPlaces(spots, given);
+      const slots = { top: top?.() ?? [], foot: foot?.() ?? [] };
+      contract = contractBox({ title, lead, items: listed, held: heldNow(), pick: pickItem, ...slots });
+      box.before(contract.el);
+      Object.assign(contract.el.querySelector('.ct-list') ?? {}, { scrollTop: scrolled });
+    }
+  };
   const toggle = () => {
-    if (place) {
+    if (inContract()) {
+      goWith({ look: query.look === 'off' ? null : 'off' });
+    } else if (place) {
       folds.part = folds.part === 'look' ? null : 'look';
       drawnFor = null;
       sync();
@@ -829,6 +912,13 @@ function stage(base, laid, changed, draft = null) {
       ...(draft && narrow.matches ? [draft.box] : []),
     );
   };
+  const agreedLook = () => {
+    if (!inContract()) {
+      return null;
+    }
+    const { tone, words } = countOf(agreed.extras.items ?? []);
+    return { n: 0, tone, none: words };
+  };
   let records = null;
   const sync = (latest) => {
     records = latest ?? records;
@@ -844,13 +934,22 @@ function stage(base, laid, changed, draft = null) {
     changes = lens === 'changes' && !draft ? changesFor(snapshot, query.since ?? null, () => sync()) : null;
     story = world.storyPaths[query.story] ? query.story : null;
     lang = langOf(query);
+    if (lens !== 'contract' || draft) {
+      agreed = null;
+    } else if (agreed?.extras.key === agreedNow().key) {
+      agreed.extras = agreedNow();
+    } else {
+      agreed = agreedOn();
+    }
     let key = place ? `${place.part}\n${place.area ?? ''}` : '';
     if (!place && story) {
       key = `story\n${story}`;
     }
-    const open = place !== null || story !== null || query.look === 'on' || draft !== null || narrow.matches;
+    const looks = inContract() ? query.look !== 'off' : query.look === 'on';
+    const open = place !== null || story !== null || looks || draft !== null || narrow.matches;
     const moved = key !== view.place || (view.open !== open && view.fitted);
-    Object.assign(view, { place: key, open });
+    const went = view.hash !== location.hash;
+    Object.assign(view, { place: key, open, hash: location.hash });
     if (query.panel === 'numbers' && place) {
       folds.part = 'numbers';
     }
@@ -868,8 +967,9 @@ function stage(base, laid, changed, draft = null) {
       query.dev,
       query.look,
       changes?.key,
+      agreed?.says,
     ]);
-    const says = JSON.stringify([shows, records?.at(-1)?.sha, records?.length, coverage]);
+    const says = JSON.stringify([shows, records?.at(-1)?.sha, records?.length, coverage, agreed?.extras.key]);
     if (drawnFor !== shows) {
       drawnFor = shows;
       hover = null;
@@ -879,14 +979,18 @@ function stage(base, laid, changed, draft = null) {
     }
     if (view.says !== says) {
       view.says = says;
-      box.hidden = !open;
+      showContract(open && inContract());
+      box.hidden = !open || inContract();
       box.classList.toggle('cb-side', stories && !place);
       box.toggleAttribute('data-whole', !place && !story);
-      box.replaceChildren(...(open ? boxItems(records) : []));
+      box.replaceChildren(...(box.hidden ? [] : boxItems(records)));
     }
-    const on = place ? folds.part === 'look' : query.look === 'on';
+    const bounds = inContract() ? JSON.stringify(impactBounds(seen, agreed.marks)) : '';
+    const turned = bounds !== view.frame && (view.fitted || (went && bounds !== ''));
+    view.frame = bounds;
+    const on = place ? folds.part === 'look' : looks;
     const whole = changes ? changeLook(changes) : null;
-    const look = changes && place ? lookOf(snapshot, 'structure', place) : whole;
+    const look = (changes || agreed) && place ? lookOf(snapshot, 'structure', place) : (whole ?? agreedLook());
     const now = { snapshot, world, place, lens, story, lang, query, look, open: on };
     head.show({ ...now, hover: pointTo, toggle, runs: runsRow() });
     showRuns();
@@ -896,7 +1000,7 @@ function stage(base, laid, changed, draft = null) {
     if (!sized()) {
       return;
     }
-    if (view.camera !== null && moved) {
+    if (view.camera !== null && (moved || turned)) {
       glide(target());
     } else {
       shown();
@@ -965,7 +1069,7 @@ function stage(base, laid, changed, draft = null) {
 
 function routeOf(href) {
   const own = href.startsWith('?') ? `#codebase${href}` : href;
-  if (!routeNow().feature) {
+  if (!routeNow().host) {
     return own;
   }
   const { arg, query } = parseHash(own);
@@ -996,7 +1100,21 @@ function outline(snapshot) {
   );
 }
 
+function takeSeat() {
+  const { host } = routeNow();
+  const seat = host ? `${host.view}/${host.id}` : '';
+  if (page.seat !== seat) {
+    Object.assign(view, { camera: null, fitted: true, place: '', frame: '', tier: 'front' });
+    Object.assign(list, { query: '', row: null });
+    folds.part = 'look';
+  }
+  if (page.seat !== seat || page.first !== firstLens()) {
+    Object.assign(page, { root: null, seat, first: firstLens() });
+  }
+}
+
 export function render(el, model, nav) {
+  takeSeat();
   if (model) {
     readFor(model, () => nav.redraw());
   }

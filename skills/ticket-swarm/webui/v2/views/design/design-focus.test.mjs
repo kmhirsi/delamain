@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseHash } from '../../shell/router.mjs';
+import { seatOf } from '../../shell/seat.mjs';
 import { MAP } from './design-map.fixture.mjs';
 import {
   categoryOf,
@@ -190,4 +191,21 @@ test('a click on a spot does what its control does: the step of the story that t
 
 test('a spot that stays in its place singles the place out', () => {
   assert.equal(spotHash(at('#design'), MAP, 'plan', { to: null, way: null }), '#design?place=plan');
+});
+
+const seat = (hash) => focusOf(seatOf(hash), MAP);
+
+test('in a host every address the view writes stays in the host, and the story travels as walk', () => {
+  const focus = seat('#feature/12?lens=story&walk=loop&step=grill&scheme=light');
+  assert.equal(focus.story, 'loop');
+  assert.equal(focus.step, 2);
+  assert.equal(stepHash(focus, MAP, 1), '#feature/12?lens=story&walk=loop&step=done&scheme=light');
+  assert.equal(hashOf({ ...focus, story: null, place: 'plan' }, MAP), '#feature/12?lens=story&place=plan&scheme=light');
+  assert.equal(
+    spotHash(seat('#plan/dark-mode?tab=story'), MAP, 'map', { to: 'plan' }),
+    '#plan/dark-mode?tab=story&place=plan',
+  );
+  assert.equal(stepOut(seatOf('#feature/12?lens=story&walk=loop&shell=on')), '#feature/12?lens=story&shell=on');
+  assert.equal(stepOut(seatOf('#feature/12?lens=story')), null);
+  assert.deepEqual(seat(hashOf(focus, MAP)), focus);
 });

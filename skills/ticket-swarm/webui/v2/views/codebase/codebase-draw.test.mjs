@@ -354,3 +354,17 @@ void test('a ring draws the import of each step, also one inside a part, and lig
   assert.ok(ring.every(([file_]) => hot.includes(rectOf(file_))));
   assert.ok(items.some((item) => item.kind === 'tip' && item.value === 'store/index.mjs imports store/disk.mjs'));
 });
+
+test('the marks of a contract dim the parts that do not change, and an open part is seen as ever', () => {
+  const impact = { files: [{ path: 'pages/notes.md', change: 'edit' }], interfaces: [] };
+  const dimmed = (options) =>
+    drawWorld(WORLD, SNAPSHOT, { calm: true, numbered: false, impact, ...options })
+      .filter((item) => item.dim && item.kind === 'group')
+      .flatMap((item) => flat([item]))
+      .filter((item) => item.kind === 'title' && item.langs)
+      .map((item) => item.part.name);
+
+  assert.ok(dimmed({}).includes('Store'));
+  assert.ok(!dimmed({}).includes('Pages'));
+  assert.ok(!dimmed({ place: { part: 'Store', area: null } }).includes('Store'));
+});
