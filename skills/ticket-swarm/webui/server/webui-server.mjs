@@ -343,11 +343,10 @@ function route({ hub, act, chat }, req, res) {
   if (chat(req, res, url)) {
     return;
   }
-  const origin = `http://${HOST}:${req.socket.localPort}`;
   if (req.method === 'POST' && url.pathname === '/action') {
-    void act(req, res, origin);
+    void act(req, res);
   } else if (req.method === 'POST' && url.pathname === '/refresh') {
-    void refreshRoute({ req, res, origin }, hub.cache);
+    void refreshRoute({ req, res }, hub.cache);
   } else if (req.method !== 'GET') {
     res.writeHead(405).end();
   } else if (url.pathname === '/events' && !ownHost(req)) {

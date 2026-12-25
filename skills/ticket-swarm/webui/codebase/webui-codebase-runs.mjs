@@ -480,7 +480,7 @@ export function jobsRead({ root }) {
 export function jobsStopRoute({ root }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const { id } = (await readBody(req)) ?? {};
       if (typeof id !== 'string' || !stopRun(id)) {
         reply(res, 404, { error: 'No running job here has that id.' });
@@ -496,7 +496,7 @@ export function jobsStopRoute({ root }) {
 export function codebaseRunsRoute({ root }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const { discard } = (await readBody(req)) ?? {};
       if (!KINDS.has(discard)) {
         reply(res, 400, { error: 'Send the kind of draft to discard: map or stories.' });

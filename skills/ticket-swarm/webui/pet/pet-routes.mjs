@@ -99,7 +99,7 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, home }) {
   };
 
   async function post(req, res, url) {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const body = await readBody(req, BIG.has(url.pathname) ? BODY_MAX : SMALL_MAX);
     reply(res, 200, await posts[url.pathname](body));
   }

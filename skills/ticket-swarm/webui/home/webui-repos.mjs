@@ -251,7 +251,7 @@ export const stopRoute =
   ({ root, home }) =>
   async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const body = await readBody(req);
       reply(res, 200, await stopRepo({ home, root }, body?.root));
     } catch (error) {
@@ -263,7 +263,7 @@ export const quitRoute =
   ({ root, home, quit }) =>
   async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       forgetRepo({ home, root });
       reply(res, 200, { quitting: true });
       setImmediate(quit);
@@ -288,7 +288,7 @@ export function openRoute({ root, home, spawn }) {
   const opening = new Map();
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const body = await readBody(req);
       const key = keyOf(String(body?.root ?? ''));
       if (!opening.has(key)) {

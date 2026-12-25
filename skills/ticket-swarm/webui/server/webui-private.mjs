@@ -172,7 +172,7 @@ export function posting(work) {
   let running = false;
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const body = (await readBody(req)) ?? {};
       if (running) {
         throw new RefusalError(409, 'This request still runs.');

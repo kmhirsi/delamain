@@ -107,7 +107,7 @@ const idle = (body) => {
 
 async function post(req, res, run) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     reply(res, 200, await run(await readBody(req)));
   } catch (error) {
     const { parent, created, errors } = error;
