@@ -123,6 +123,18 @@ _Avoid_: Entry point, user interface
 The local page of Delamain in the browser and the server behind it, which `delamain webui` starts.
 _Avoid_: Dashboard, frontend
 
+**Remote control**:
+The use of the Delamain of your PC from your phone, through your own tailnet; one switch for the whole PC, and the view that holds it (`docs/REMOTE.md`).
+_Avoid_: Remote access, mobile mode, sharing
+
+**Tailnet**:
+The private network that Tailscale makes of the devices of one account or team.
+_Avoid_: VPN, cloud
+
+**Tunnel**:
+The drawing of the private way between the PC and the phone in the Remote control view: a cable that is grey when off, glows when on, and carries light while a phone is connected.
+_Avoid_: Bridge, link
+
 **Entry**:
 The file of an area that the surface calls first.
 _Avoid_: Main file, index
