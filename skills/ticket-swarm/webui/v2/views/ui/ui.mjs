@@ -38,6 +38,7 @@ import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
 import { assetRow, check, revealSection, rich, rules, section, sectionRail, tile } from './ui-parts.mjs';
 import { KINDS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
+import { draftSlot } from './ui-draft.mjs';
 import { readScale, readTokens } from './ui-read.mjs';
 import { renderSpec } from './ui-spec.mjs';
 import { GROUPS, SCALE, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
@@ -1260,7 +1261,6 @@ const ORB_ACTS = [
   ['paused', 'Its run is paused'],
   ['asking', 'Waits for the owner to answer'],
   ['listening', 'Waits for the owner to write'],
-  ['snapping', 'Takes a picture of the view'],
   ['idle', 'Alive, between turns'],
   ['resting', 'Delamain with nothing to do'],
   ['done', 'Its turn ended well: for two seconds'],
@@ -1828,6 +1828,13 @@ export function render(el, model, nav) {
     return;
   }
   const drawn = el.querySelector(':scope > .ui:not(.ui-spec)');
+  const slot = draftSlot({
+    self: true,
+    redraw: () => {
+      el.querySelector(':scope > .ui:not(.ui-spec)')?.remove();
+      nav?.redraw?.();
+    },
+  });
   if (drawn) {
     reveal(drawn, arg);
     return;
@@ -1864,6 +1871,7 @@ export function render(el, model, nav) {
       h(
         'div',
         { class: 'ui-main' },
+        slot,
         markSection(),
         lockupSection(),
         colourSection(rows),

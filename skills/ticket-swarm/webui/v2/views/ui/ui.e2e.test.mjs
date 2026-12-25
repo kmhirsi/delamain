@@ -114,8 +114,8 @@ void test('the view has its eleven sections, each named in the rail, and every c
   assert.equal(await page.locator('.ui-check[data-ok="false"]').count(), 0);
   assert.equal(await page.locator('.ui-check').count(), 32);
   assert.equal(await page.locator('nav.activity a[href="#ui"]').getAttribute('aria-current'), 'page');
-  assert.equal(await page.locator('.ui-samples button').count(), 95);
-  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 95);
+  assert.equal(await page.locator('.ui-samples button').count(), 97);
+  assert.equal(await page.locator('.ui-samples dd[inert] button').count(), 97);
   assert.deepEqual(errors, []);
 });
 
@@ -420,5 +420,66 @@ void test('Delamain links its rules and its own design spec both ways', OPTIONS,
   await page.waitForSelector('.ui-spec-banner');
   await page.locator('.ui-head a[href="#ui"]').click();
   await page.waitForSelector('.ui .ui-assets');
+  assert.deepEqual(errors, []);
+});
+
+const idOf = (route) => new URL(route.request().url()).searchParams.get('id');
+
+void test('Delamain wears the draft of its stylesheet, then the newer one, then the file again', OPTIONS, async (t) => {
+  const { page, errors } = await open(t, '#ui');
+  const file = 'skills/ticket-swarm/webui/v2/shell/shell.css';
+  const radii = { d1: '2rem', d2: '3rem' };
+  const shown = { now: [] };
+  const draftOf = (id) => ({
+    id,
+    thread: 't1',
+    view: 'ui',
+    title: `Cards at ${radii[id]}`,
+    state: 'open',
+    files: [{ path: file, fresh: false, edit: { added: 1, removed: 1 } }],
+    facts: [{ text: '1 token changes', tone: 'blue' }],
+    preview: { tokens: [{ name: 'radius-card', where: ':root', before: '0.75rem', after: radii[id] }] },
+  });
+  await page.route('**/pet/drafts', (route) =>
+    route.fulfill({ json: { drafts: shown.now.map((id) => ({ id, thread: 't1', view: 'ui', title: id, at: 1 })) } }),
+  );
+  await page.route('**/pet/draft?id=*', (route) => route.fulfill({ json: draftOf(idOf(route)) }));
+  await page.route('**/pet/draft/sheet?*', (route) =>
+    route.fulfill({ contentType: 'text/css', body: `:root { --radius-card: ${radii[idOf(route)]}; }` }),
+  );
+  const show = async (ids) => {
+    shown.now = ids;
+    await page.evaluate(async () => {
+      const own = document.querySelector('link[rel="stylesheet"][href*="/v2/shell/shell.css"]');
+      const { refreshDrafts } = await import(new URL('drafts.mjs', own.href).href);
+      await refreshDrafts();
+    });
+  };
+  const radius = () =>
+    page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--radius-card').trim());
+  const until = (value) =>
+    page.waitForFunction(
+      (want) => getComputedStyle(document.documentElement).getPropertyValue('--radius-card').trim() === want,
+      value,
+    );
+  const before = await radius();
+  assert.notEqual(before, '');
+
+  await show(['d1']);
+  await until('2rem');
+  assert.match(await page.locator('main .ui-draft').textContent(), /This page is drawn with the draft/u);
+
+  await show(['d2']);
+  await until('3rem');
+  assert.match(
+    await page.locator('main .ui-draft').textContent(),
+    /Cards at 3rem.*This page is drawn with the draft/su,
+  );
+  assert.equal(await page.locator('link[data-draft-sheet]').count(), 1);
+
+  await show([]);
+  await until(before);
+  assert.equal(await page.locator('link[data-draft-sheet]').count(), 0);
+  assert.equal(await page.locator('main .ui-draft').isHidden(), true);
   assert.deepEqual(errors, []);
 });

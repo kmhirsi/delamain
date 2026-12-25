@@ -1,6 +1,9 @@
-import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
+import { branchQuery, chooseBranch, viewedBranch } from '../../shell/branch-menu.mjs';
 import { h } from '../../shell/dom.mjs';
+import { acceptedOn, onDrafts } from '../../shell/drafts.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
+import { checkoutOffer, commitOffer } from '../../shell/repo-acts.mjs';
+import { draftSlot } from './ui-draft.mjs';
 import { drawnSection, withDrawn } from './ui-drawn.mjs';
 import { paintSpecRun, specRunBox } from './ui-run.mjs';
 import { readOf, specRail, specSections } from './ui-spec-sections.mjs';
@@ -23,12 +26,15 @@ export const TITLES = {
   'no-ui': 'No user interface found',
 };
 
+export const SAVED_FILES = ['docs/design/DESIGN-REPORT.md', 'docs/design/design-spec.json'];
+
 const state = {
   key: null,
   answer: null,
   error: null,
   busy: false,
   writing: false,
+  offer: null,
   polling: null,
   walk: null,
   pick: {},
@@ -102,16 +108,17 @@ export function bannerOf(spec) {
   );
 }
 
-export function savedBannerOf(answer, onWrite, writing = false, busy = false) {
+export function savedBannerOf(answer, onWrite, writing = false, busy = false, { offer = null, checkout = [] } = {}) {
   const { saved, checkedOut } = answer;
   if (saved?.current) {
-    return h(
+    const line = h(
       'p',
       { class: 'ui-spec-saved', role: 'status' },
       'Saved in ',
       h('code', {}, saved.path),
       ', up to date with the code.',
     );
+    return offer ? h('div', { class: 'ui-spec-kept' }, line, offer) : line;
   }
   const label = saved ? 'Update the spec' : 'Write the spec';
   const button = h(
@@ -126,7 +133,7 @@ export function savedBannerOf(answer, onWrite, writing = false, busy = false) {
         ' ',
         h('code', {}, saved.path),
         ` no longer matches the code${saved.commit ? ` it was read from at ${saved.commit.slice(0, 7)}` : ''}.`,
-        h('p', {}, 'Update the spec to write what the code says now. Review the change and commit it.'),
+        h('p', {}, 'Update the spec to write what the code says now. The commit is offered here after.'),
       ]
     : [
         h('b', {}, 'This repo keeps no design spec yet.'),
@@ -134,7 +141,14 @@ export function savedBannerOf(answer, onWrite, writing = false, busy = false) {
         h('code', {}, 'docs/design/'),
         ': the report as DESIGN-REPORT.md and the full spec as design-spec.json.',
       ];
-  const off = checkedOut ? null : h('p', {}, 'Only the checkout is written: check out this branch to write its spec.');
+  const off = checkedOut
+    ? null
+    : h(
+        'p',
+        { class: 'ui-spec-off' },
+        'Only the checkout is written: check out this branch to write its spec.',
+        ...checkout,
+      );
   return h(
     'div',
     { class: 'banner ui-spec-save', 'data-tone': saved ? 'amber' : 'blue', role: 'status' },
@@ -163,6 +177,21 @@ async function ask(method, viewed, route = '/design-spec') {
 
 export const keyOf = (viewed) => `${viewed.query ?? ''}@${viewed.sha ?? ''}`;
 
+const offerOf = (answer) => (answer?.saved && answer.checkedOut ? commitOffer(SAVED_FILES) : null);
+
+function checkoutOf(model, nav) {
+  const viewed = viewedBranch(model?.webui?.head);
+  if (viewed.checkedOut || !viewed.name) {
+    return [];
+  }
+  return checkoutOffer(viewed.name, {
+    onDone: () => {
+      chooseBranch(null);
+      nav.redraw();
+    },
+  });
+}
+
 function write(el, model, nav) {
   const viewed = viewedBranch(model?.webui?.head);
   const key = keyOf(viewed);
@@ -174,6 +203,7 @@ function write(el, model, nav) {
       state.writing = false;
       if (state.key === key) {
         state.answer = answer;
+        state.offer = offerOf(answer);
       }
       draw(el, model, nav);
     },
@@ -198,6 +228,7 @@ function load(el, model, nav, method) {
     ([answer, walk]) => {
       if (state.key === key) {
         state.answer = answer;
+        state.offer = offerOf(answer);
         state.walk = walk;
         state.busy = false;
         draw(el, model, nav);
@@ -215,7 +246,22 @@ function load(el, model, nav, method) {
   );
 }
 
+const accepted = { id: null, read: () => {} };
+onDrafts(() => {
+  const done = acceptedOn('ui');
+  if (done && done.id !== accepted.id) {
+    accepted.id = done.id;
+    accepted.read();
+  }
+});
+
 function draw(el, model, nav) {
+  accepted.read = () => {
+    if (el.querySelector(':scope > .ui-spec') && !state.busy && !state.writing) {
+      load(el, model, nav, 'POST');
+      draw(el, model, nav);
+    }
+  };
   const name = state.answer?.spec?.name ?? (model?.webui?.repo ?? 'this repo').split('/').at(-1);
   const again = h(
     'button',
@@ -235,7 +281,7 @@ function draw(el, model, nav) {
     isDelamain(model) ? h('a', { href: '#ui' }, 'Delamain rules') : null,
     again,
   );
-  const parts = [];
+  const parts = [draftSlot({ self: false, redraw: () => {} })];
   if (state.error) {
     parts.push(
       h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, `Could not read the design spec: ${state.error}`),
@@ -253,7 +299,10 @@ function draw(el, model, nav) {
     const pick = (id) => main.querySelector(`#ui-${id}`)?.scrollIntoView?.({ block: 'start' });
     parts.push(
       bannerOf(spec),
-      savedBannerOf(state.answer, () => write(el, model, nav), state.writing, state.busy),
+      savedBannerOf(state.answer, () => write(el, model, nav), state.writing, state.busy, {
+        offer: state.offer,
+        checkout: checkoutOf(model, nav),
+      }),
       readOf(spec),
     );
     body = h(
