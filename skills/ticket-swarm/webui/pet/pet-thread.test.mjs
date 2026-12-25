@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL, since, toolTitle, workSummary } from './pet-thread.mjs';
+import { draftId, emptyThread, PROPOSE_TOOL, reduce, SHOW_TOOL, since, toolTitle, workSummary } from './pet-thread.mjs';
 
 const ROOT = 'C:\\repo';
 const run = (events, now = 1000) => events.reduce((s, e) => reduce(s, e, { root: ROOT, now }), emptyThread());
@@ -81,9 +81,47 @@ describe('the thread', () => {
     assert.deepEqual(s.items, [{ kind: 'shown', view: 'codebase', why: 'The map.', rev: 1 }]);
   });
 
-  it('turns the propose tool into a card, and ignores an empty ask', () => {
-    const s = run([tool('t1', PROPOSE_TOOL, { ask: '  Split the CLI.  ' }), tool('t2', PROPOSE_TOOL, { ask: '   ' })]);
-    assert.deepEqual(s.items, [{ kind: 'proposed', view: 'codebase', ask: 'Split the CLI.', rev: 1 }]);
+  it('turns the propose tool into a draft card that waits for its diff', () => {
+    const input = { view: 'codebase', title: 'Add a Sync part', files: [{ path: 'docs/MAP.md', edits: [] }, {}] };
+    const s = run([tool('toolu_01-a', PROPOSE_TOOL, input), result('toolu_01-a', 'The owner sees this draft.')]);
+    assert.deepEqual(s.items, [
+      {
+        kind: 'proposed',
+        id: 'toolu_01-a',
+        view: 'codebase',
+        title: 'Add a Sync part',
+        files: [{ path: 'docs/MAP.md' }],
+        facts: [],
+        state: 'building',
+        rev: 1,
+      },
+    ]);
+    assert.equal(draftId('call:1/2'), 'call_1_2');
+  });
+
+  it('fills a draft card when the draft is made, and marks it for the page', () => {
+    const made = { state: 'open', facts: [{ tone: 'green', text: '1 new part' }], files: [{ path: 'docs/MAP.md' }] };
+    const s = run([
+      tool('d1', PROPOSE_TOOL, { view: 'codebase', title: 'One', files: [] }),
+      { type: 'pet/draft', id: 'd1', patch: made },
+      { type: 'pet/draft', id: 'gone', patch: { state: 'open' } },
+      { type: 'pet/draft', id: 'd1', patch: { state: 'accepted' }, note: 'docs/MAP.md is written.', tone: 'good' },
+    ]);
+    assert.deepEqual(
+      s.items.map((item) => [item.kind, item.state ?? item.text]),
+      [
+        ['proposed', 'accepted'],
+        ['note', 'docs/MAP.md is written.'],
+      ],
+    );
+    assert.deepEqual(s.items[0].facts, made.facts);
+    assert.deepEqual([s.items[0].rev, s.items[1].rev], [4, 4]);
+  });
+
+  it('fails a draft that the agent left unmade when it stopped', () => {
+    const s = run([tool('d1', PROPOSE_TOOL, { view: 'ui', title: 'One', files: [] }), { type: 'pet/exit' }]);
+    assert.equal(s.items[0].state, 'failed');
+    assert.match(s.items[0].error, /stopped before the draft/u);
   });
 
   it('keeps the meters: context, cache lifetime, cost and limits', () => {

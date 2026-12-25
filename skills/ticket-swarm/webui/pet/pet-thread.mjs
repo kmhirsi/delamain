@@ -53,6 +53,11 @@ export function emptyThread() {
   };
 }
 
+export const draftId = (raw) =>
+  String(raw ?? '')
+    .replaceAll(/[^\w-]/gu, '_')
+    .slice(0, 120);
+
 const mark = (next, item) => {
   item.rev = next.seq;
   return item;
@@ -131,10 +136,19 @@ function addTool(next, block, { root, now }) {
     return;
   }
   if (block.name === PROPOSE_TOOL) {
-    const { ask } = block.input ?? {};
-    if (typeof ask === 'string' && ask.trim()) {
-      push(next, { kind: 'proposed', view: 'codebase', ask: ask.trim() });
-    }
+    const { view, title, files } = block.input ?? {};
+    push(next, {
+      kind: 'proposed',
+      id: draftId(block.id),
+      view: typeof view === 'string' ? view : '',
+      title: clip(typeof title === 'string' ? title : '', 120),
+      files: (Array.isArray(files) ? files : [])
+        .filter((file) => typeof file?.path === 'string')
+        .slice(0, 4)
+        .map((file) => ({ path: file.path })),
+      facts: [],
+      state: 'building',
+    });
     return;
   }
   const step = stepOf(block, { root, now });
@@ -529,6 +543,17 @@ const OWN = {
       mark(next, at.item);
     }
   },
+  'pet/draft': (next, event) => {
+    const item = next.items.find((one) => one.kind === 'proposed' && one.id === event.id);
+    if (!item) {
+      return;
+    }
+    Object.assign(item, event.patch);
+    mark(next, item);
+    if (event.note) {
+      push(next, { kind: 'note', tone: event.tone ?? 'plain', text: event.note });
+    }
+  },
   'pet/note': (next, event) => {
     push(next, { kind: 'note', tone: event.tone ?? 'plain', text: event.text });
   },
@@ -571,6 +596,11 @@ const OWN = {
     for (const item of next.items) {
       if (item.kind === 'ask' && item.state === 'open') {
         item.state = 'gone';
+        mark(next, item);
+      }
+      if (item.kind === 'proposed' && item.state === 'building') {
+        item.state = 'failed';
+        item.error = 'The agent stopped before the draft was made.';
         mark(next, item);
       }
     }
