@@ -1,4 +1,6 @@
 import { spawn as nodeSpawn } from 'node:child_process';
+import { pullDocs, syncDocs } from '../../private/sync.mjs';
+import { refuseAntigravity, withGuards } from '../../private/guards.mjs';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
@@ -66,7 +68,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     '--mcp-config',
     JSON.stringify({ mcpServers: { [SERVER]: server } }),
     '--settings',
-    JSON.stringify({ permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } }),
+    JSON.stringify(withGuards(root, { permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } })),
     '--append-system-prompt',
     SYSTEM,
   ];
@@ -178,12 +180,32 @@ export function petSessions({
     return t;
   };
 
+  const keepDocs = () => {
+    try {
+      syncDocs(root);
+    } catch (error) {
+      console.error(`private files not synced: ${error.message}`);
+    }
+  };
+
+  const pullFiles = async () => {
+    try {
+      await pullDocs(root);
+    } catch (error) {
+      console.error(`private files not synced: ${error.message}`);
+    }
+  };
+
   const apply = (t, event) => {
     const next = reduce(t.state, event, { root, now: now() });
     if (next === t.state) {
       return;
     }
+    const ended = t.state.meta.busy && !next.meta.busy;
     t.state = next;
+    if (ended) {
+      keepDocs();
+    }
     for (const wake of t.waiters) {
       wake();
     }
@@ -345,7 +367,10 @@ export function petSessions({
     dir,
     emit: onEvent,
     allow: () => readBoardConfig(root)?.swarm?.allow ?? [],
-    launch: (t, argv, env, each) => watch(t, spawn(agyBin ?? findAgy(readBoardConfig(root)), argv, pipes(env)), each),
+    launch: (t, argv, env, each) => {
+      refuseAntigravity(root);
+      return watch(t, spawn(agyBin ?? findAgy(readBoardConfig(root)), argv, pipes(env)), each);
+    },
   });
 
   const DRIVE = {
@@ -408,6 +433,8 @@ export function petSessions({
     const stops = t.stops ?? 0;
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
     clearTimeout(t.idle);
+    await pullFiles();
+    keepDocs();
     const stored = await saveUploads(dir, t.id, uploads, now());
     const { files, args } = await parts(t, { text, attach, uploads: stored, pastes, mentions });
     const more = extraLabels({ thread: t.id, uploads: stored, pastes, mentions, skill });

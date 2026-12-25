@@ -1,3 +1,4 @@
+import { refuseAntigravity } from '../private/guards.mjs';
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -19,6 +20,7 @@ function otherServers(root, own) {
 }
 
 export function planArgs({ sessionId, model, server, root }) {
+  refuseAntigravity(root);
   const permissions = {
     allow: ['read_file(*)', `mcp(${server}/*)`],
     deny: [

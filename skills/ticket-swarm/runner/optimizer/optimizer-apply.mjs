@@ -172,13 +172,14 @@ export function undoAnswer({ source, action, children = [], planned, tracker, lo
  * @returns {Tracker}
  */
 export function ghTracker(cfg) {
+  const send = (args) => gh(args, { root: cfg.root });
   const api = `repos/${cfg.repo}/issues`;
-  const databaseId = (n) => gh(['api', `${api}/${n}`, '--jq', '.id']);
+  const databaseId = (n) => send(['api', `${api}/${n}`, '--jq', '.id']);
   /** Add issue `n` to a link list of an issue, unless it is there. */
   const link = (list, { field, n }) => {
-    const linked = gh(['api', '--paginate', `${api}/${list}`, '--jq', '.[].number']).split(/\s+/u);
+    const linked = send(['api', '--paginate', `${api}/${list}`, '--jq', '.[].number']).split(/\s+/u);
     if (!linked.includes(String(n))) {
-      gh(['api', '--method', 'POST', `${api}/${list}`, '-F', `${field}=${databaseId(n)}`]);
+      send(['api', '--method', 'POST', `${api}/${list}`, '-F', `${field}=${databaseId(n)}`]);
     }
   };
   return {
@@ -186,15 +187,15 @@ export function ghTracker(cfg) {
     findIssue(text) {
       const fields = 'number,body,stateReason';
       const args = ['issue', 'list', '--repo', cfg.repo, '--state', 'all', '--limit', '300', '--json', fields];
-      const live = JSON.parse(gh(args)).filter((issue) => issue.stateReason !== 'NOT_PLANNED');
+      const live = JSON.parse(send(args)).filter((issue) => issue.stateReason !== 'NOT_PLANNED');
       return live.find((issue) => issue.body.includes(text))?.number ?? null;
     },
     createIssue({ title, body, labels = [] }) {
       for (const label of labels) {
-        gh(['label', 'create', label, '--repo', cfg.repo, '--force']);
+        send(['label', 'create', label, '--repo', cfg.repo, '--force']);
       }
       const args = ['issue', 'create', '--repo', cfg.repo, '--title', title, '--body', body];
-      const url = gh([...args, ...['ready-for-agent', ...labels].flatMap((label) => ['--label', label])]);
+      const url = send([...args, ...['ready-for-agent', ...labels].flatMap((label) => ['--label', label])]);
       return Number(url.split('/').pop());
     },
     addSubIssue: (parent, child) => link(`${parent}/sub_issues`, { field: 'sub_issue_id', n: child }),
@@ -202,18 +203,18 @@ export function ghTracker(cfg) {
     setPlanned: (n, model) => void setPlanned(cfg, n, model),
     setStatus: (n, status) => void setStatus(cfg, n, status),
     comments(n) {
-      const out = gh(['issue', 'view', String(n), '--repo', cfg.repo, '--json', 'comments']);
+      const out = send(['issue', 'view', String(n), '--repo', cfg.repo, '--json', 'comments']);
       return JSON.parse(out).comments.map((c) => c.body);
     },
     comment: (n, body) => comment(cfg, n, body),
     closeIssue(n) {
       if (getIssue(cfg, n).state === 'OPEN') {
-        gh(['issue', 'close', String(n), '--repo', cfg.repo, '--reason', 'not planned']);
+        send(['issue', 'close', String(n), '--repo', cfg.repo, '--reason', 'not planned']);
       }
     },
     reopenIssue(n) {
       if (getIssue(cfg, n).state !== 'OPEN') {
-        gh(['issue', 'reopen', String(n), '--repo', cfg.repo]);
+        send(['issue', 'reopen', String(n), '--repo', cfg.repo]);
       }
     },
   };

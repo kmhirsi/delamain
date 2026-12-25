@@ -62,6 +62,7 @@ const SAMPLES = {
   'Bash(npm run test:unit:*)': 'npm run test:unit -- x.test.mjs',
   [`Bash(node "${SELF}" automerge:*)`]: `node "${SELF}" automerge 7`,
   'Bash(node *swarm.mjs* automerge*)': 'node ./skills/ticket-swarm/swarm.mjs automerge 7',
+  'Bash(node *swarm.mjs* publish*)': 'node ./skills/ticket-swarm/swarm.mjs publish 7',
 };
 
 const ALLOWED = [

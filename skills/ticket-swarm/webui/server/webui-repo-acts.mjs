@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, RefusalError, reply } from './webui-http.mjs';
+import { isYours } from '../../private/files.mjs';
+import { syncDocs } from '../../private/sync.mjs';
 
 const MESSAGE_MAX = 200;
 const FILES_MAX = 40;
@@ -68,10 +70,15 @@ export async function commitFiles(root, files, message) {
   if (!mine || !words) {
     return { ok: false, error: 'Give the files to commit, inside the repo, and a message.' };
   }
-  const added = await sh('git', ['add', '--', ...mine], { cwd: root });
+  const theirs = mine.filter((file) => !isYours(root, file));
+  const kept = theirs.length < mine.length ? syncDocs(root, root, { message: words }) : null;
+  if (theirs.length === 0) {
+    return { ok: true, message: words, sha: kept.head?.slice(0, 7) ?? '', branch: 'your private files' };
+  }
+  const added = await sh('git', ['add', '--', ...theirs], { cwd: root });
   const done =
     added.code === 0
-      ? await sh('git', ['commit', '-m', words, '--', ...mine], { cwd: root, timeoutMs: COMMIT_MS })
+      ? await sh('git', ['commit', '-m', words, '--', ...theirs], { cwd: root, timeoutMs: COMMIT_MS })
       : added;
   if (done.code !== 0) {
     return { ok: false, message: words, error: said(done) || 'git did not commit.' };

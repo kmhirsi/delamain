@@ -12,6 +12,7 @@ import { drawProviderMenu } from './provider-menu.mjs';
 import { branchMenu, drawBranchButton, drawBranchNote } from './branch-menu.mjs';
 import { repoMenu } from './repo-menu.mjs';
 import { drawSetupNote } from './setup-note.mjs';
+import { drawPrivate } from './private-note.mjs';
 import { jobs, kick, onJobs, stopJob, watchJobs } from './jobs.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
 import { popQuestions } from '../views/inbox/question-popup.mjs';
@@ -143,9 +144,10 @@ function drawSetup() {
 function renderBars() {
   const { model } = state;
   drawSetup();
+  drawPrivate({ chip: byId('private-chip'), strip: byId('private-alert') }, model, { draft: petDraft });
   renderRefresh();
   const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
-  byId('repo-name').textContent = model?.webui.repo || folder || 'Repos';
+  byId('repo-name').textContent = model?.webui.private?.sharedRepo || model?.webui.repo || folder || 'Repos';
   drawBranchButton(byId('branch-name'), model?.webui.head);
   byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));

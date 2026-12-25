@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
+import { configPath, loadConfig, refuseSharedText } from '../../../update-gh-board/board.mjs';
 import { claudeProvider, getProvider, providerEnv } from '../../providers/index.mjs';
 import { SELF } from '../../runner/interface-commands.mjs';
 import { toArgv } from './webui-actions.mjs';
@@ -43,6 +43,7 @@ function program(root, argv) {
     return [claudeBin(root), rest, env && { env }];
   }
   if (first === 'gh') {
+    refuseSharedText(root, rest);
     return ['gh', rest];
   }
   const env = { ...process.env, SWARM_WEBUI: '1' };

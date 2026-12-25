@@ -8,6 +8,7 @@ const KIND_WORD = {
   flaky: 'flaky tests',
   orch: 'a crashed orchestrator',
   human: 'a ticket for you to check',
+  publish: 'a feature to publish',
 };
 
 const LISTED = 12;

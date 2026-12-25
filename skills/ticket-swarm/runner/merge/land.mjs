@@ -2,7 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { setStatus, setCost, done, comment } from '../../../update-gh-board/board.mjs';
+import { setStatus, setCost, done, comment, readMark } from '../../../update-gh-board/board.mjs';
+import { isDocPath, isTheirs } from '../../private/files.mjs';
+import { syncDocs } from '../../private/sync.mjs';
 import { branchName } from '../loop/base.mjs';
 import { SwarmCatchUp } from './catchup.mjs';
 import { StopError, critical } from '../loop/errors.mjs';
@@ -56,14 +58,24 @@ export class SwarmLand extends SwarmCatchUp {
     this.emit(`#${n} DONE rounds=${T.rounds} cost=$${cost.toFixed(2)}`);
   }
 
+  logRows(n, file) {
+    if (!existsSync(file)) {
+      mkdirSync(path.dirname(file), { recursive: true });
+      writeFileSync(file, `# Swarm log\n\n${LOG_HEADER}`);
+    }
+    appendFileSync(file, `${this.t(n).rows.join('\n')}\n`);
+  }
+
   commitLog(n, merge) {
+    if (readMark(this.root) && isDocPath(this.sw.log) && !isTheirs(this.root, this.sw.log)) {
+      syncDocs(this.root);
+      this.logRows(n, path.join(this.root, this.sw.log));
+      syncDocs(this.root);
+      return;
+    }
     const lp = path.join(merge, this.sw.log);
     spawnSync('git', ['checkout', 'HEAD', '--', this.sw.log], { ...gitOptions(merge), windowsHide: true });
-    if (!existsSync(lp)) {
-      mkdirSync(path.dirname(lp), { recursive: true });
-      writeFileSync(lp, `# Swarm log\n\n${LOG_HEADER}`);
-    }
-    appendFileSync(lp, `${this.t(n).rows.join('\n')}\n`);
+    this.logRows(n, lp);
     git(merge, 'add', '--', this.sw.log);
     git(merge, 'commit', '-m', `Swarm log for #${n}`);
   }

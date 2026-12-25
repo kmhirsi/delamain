@@ -236,3 +236,11 @@ _Avoid_: Waiver, ignored finding, dismissed finding
 **Lens**:
 What the codebase canvas lights and lists: Structure, Stories or Code quality.
 _Avoid_: Mode, filter, tab
+
+**Private mode**:
+Delamain used by one person in a repo that others share. Tickets, the board and your files live in a private repo of yours; their repo gets only the branch and pull request you approve.
+_Avoid_: solo mode, stealth mode
+
+**Publish**:
+In private mode, sending a finished feature to their repo: you review what they will see, and only your approval pushes it and opens the pull request.
+_Avoid_: ship, release
