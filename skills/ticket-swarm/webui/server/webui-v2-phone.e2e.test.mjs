@@ -1163,3 +1163,39 @@ void test('the Remote control view stops reading GET /remote when it closes', OP
   await sleep(7000);
   assert.equal(calls.reads, closed);
 });
+
+const funnelRemote = () => {
+  const file = path.join(FIXTURE, 'remote-funnel', 'webui-data.json');
+  return JSON.parse(readFileSync(file, 'utf8')).remote;
+};
+const FUNNEL_SIZES = [
+  { width: 390, height: 800 },
+  { width: 1440, height: 900 },
+];
+const FUNNEL_SETUP = { state: 'setup', steps: FOUR_STEPS.steps };
+
+for (const [name, over] of Object.entries({ off: {}, setup: FUNNEL_SETUP })) {
+  void test(`the Funnel warning of the ${name} page shows whole on the first screen`, OPTIONS, async (t) => {
+    const state = { ...funnelRemote(), ...over };
+    assert.match(state.error.words, /Funnel/u);
+    await inTurn(['dark', 'light'], (colorScheme) =>
+      inTurn(FUNNEL_SIZES, async (viewport) => {
+        const at = `at ${viewport.width}, ${colorScheme}`;
+        const { page, errors } = await openRemote(t, { state, viewport, colorScheme });
+        const alert = page.locator('#view').getByRole('alert').filter({ hasText: state.error.words });
+        await alert.waitFor();
+        await settle(page);
+        const box = await alert.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= viewport.width, `the warning is cut at a side ${at}`);
+        assert.ok(box.y >= 0 && box.y + box.height <= viewport.height, `the warning is not on the first screen ${at}`);
+        assert.ok(await showsWhole(alert), `the warning is covered ${at}`);
+        const clipped = await alert.evaluate((el) =>
+          [el, ...el.querySelectorAll('*')].some((part) => part.clientWidth && part.scrollWidth > part.clientWidth + 1),
+        );
+        assert.equal(clipped, false, `the words of the warning are clipped ${at}`);
+        await sizeFits(page, [viewport.width, viewport.height], colorScheme);
+        assert.deepEqual(errors, []);
+      }),
+    );
+  });
+}

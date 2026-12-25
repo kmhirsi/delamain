@@ -348,3 +348,104 @@ void test('the open view reads GET /remote every 3 s, and stops when it closes',
   await inTurn([1, 2, 3], () => tick());
   assert.equal(server.reads, closed);
 });
+
+const REASON =
+  'Remote control was turned off: Tailscale Funnel was on for a Delamain port, which opens it to the internet. Turn Funnel off, then turn Remote control on again.';
+const ALL_WELL = 'Only this PC can open Delamain';
+const READY = 'Tailscale is connected on this PC';
+const FUNNEL_PAGES = {
+  off: { ...OFF, error: { words: REASON } },
+  setup: { ...setupWith(2), on: false, error: { words: REASON } },
+};
+
+const bannersOf = (el) => byRole(el, 'alert').filter((node) => node.getAttribute('data-tone') === 'red');
+const timesIn = (text, part) => text.split(part).length - 1;
+
+for (const [name, state] of Object.entries(FUNNEL_PAGES)) {
+  void test(`Funnel on the ${name} page: a red alert comes right after the page title, before the artwork`, async (t) => {
+    const { el } = await open(t, state);
+    const found = bannersOf(el);
+    assert.equal(found.length, 1, 'one red alert');
+    const parts = el.children.filter((kid) => textOf(kid).trim() || byRole(kid, 'img').length);
+    assert.match(textOf(parts[0]), /Remote control/u);
+    assert.ok(nodesOf(parts[0]).some((node) => node.tagName === 'H1'));
+    assert.ok(nodesOf(parts[1]).includes(found[0]), 'the alert is next after the title block');
+    assert.equal(byRole(parts[1], 'img').length, 0, 'the artwork comes after the alert');
+  });
+
+  void test(`Funnel on the ${name} page: the alert has a short title, the reason once and what to do`, async (t) => {
+    const { el } = await open(t, state);
+    const [shown] = bannersOf(el);
+    assert.ok(shown, 'a red alert');
+    const text = textOf(shown);
+    assert.equal(timesIn(text, REASON), 1, text);
+    const title = text.replace(REASON, '').trim();
+    assert.match(title, /turned off/iu);
+    assert.match(title, /Funnel/u);
+    assert.ok(title.length <= 80, `the title is short: ${title}`);
+  });
+
+  void test(`Funnel on the ${name} page: nothing reads as if all is well`, async (t) => {
+    const { el } = await open(t, state);
+    assert.ok(!textOf(el).includes(ALL_WELL));
+    assert.ok(!textOf(el).includes(READY));
+    const { remoteRows } = await import('./remote-panel.mjs');
+    const rows = remoteRows(state, { remote: false });
+    assert.notEqual(rows.stage.title, ALL_WELL);
+    assert.ok(!rows.ready);
+  });
+}
+
+void test('the Funnel alert holds the words that the state gives', async (t) => {
+  const words = 'Funnel stand-in reason. Do the stand-in step.';
+  const { el } = await open(t, { ...OFF, error: { words } });
+  const [shown] = bannersOf(el);
+  assert.ok(shown, 'a red alert');
+  assert.equal(timesIn(textOf(shown), words), 1);
+  assert.ok(!textOf(shown).includes(REASON));
+});
+
+void test('the Funnel alert is kept across reads and goes away with the reason', async (t) => {
+  const { el, server, tick } = await open(t, OFF);
+  assert.equal(bannersOf(el).length, 0);
+  server.state = FUNNEL_PAGES.off;
+  await tick();
+  const [first] = bannersOf(el);
+  assert.ok(first, 'a red alert');
+  const inside = nodesOf(first);
+  const reads = server.reads;
+  server.state = structuredClone(FUNNEL_PAGES.off);
+  await tick();
+  await tick();
+  assert.ok(server.reads >= reads + 2, 'the page read the state again');
+  const now = bannersOf(el);
+  assert.equal(now.length, 1);
+  assert.equal(now[0], first, 'the alert is not drawn again');
+  assert.ok(
+    nodesOf(now[0]).every((node, i) => node === inside[i]),
+    'its parts are not drawn again',
+  );
+  server.state = OFF;
+  await tick();
+  assert.equal(bannersOf(el).length, 0);
+  assert.ok(!textOf(el).includes(REASON));
+  assert.ok(textOf(el).includes(ALL_WELL));
+  assert.ok(textOf(el).includes(READY));
+});
+
+for (const [name, state] of Object.entries({ off: OFF, setup: setupWith(2), starting: STARTING, on: ON })) {
+  void test(`with no Funnel reason the ${name} page has no red alert`, async (t) => {
+    const { el } = await open(t, state);
+    assert.equal(bannersOf(el).length, 0);
+    assert.equal(textOf(el).includes(ALL_WELL), name === 'off');
+    assert.equal(textOf(el).includes(READY), name === 'off');
+  });
+}
+
+void test('off with another error shows its own card with the link, and no red alert', async (t) => {
+  const words = 'Delamain could not close the port';
+  const { el } = await open(t, { ...OFF, error: { words, link: ADMIN } });
+  assert.equal(bannersOf(el).length, 0);
+  assert.ok(byRole(el, 'alert').some((node) => textOf(node).includes(words) && hrefsOf(node).includes(ADMIN)));
+  assert.ok(textOf(el).includes(ALL_WELL));
+});
