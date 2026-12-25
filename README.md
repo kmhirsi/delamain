@@ -185,6 +185,17 @@ Set up Delamain (https://github.com/kmhirsi/delamain) in this repository:
 
 </details>
 
+## In a repo you share
+
+When only you use Delamain, set it up in private mode. Tickets and the board go to a private repo of yours, your files stay ignored on your machine, and the shared repo gets only the branch and pull request you approve.
+
+```sh
+npx @kmhirsi/delamain setup --private --dry-run   # what it would create
+npx @kmhirsi/delamain setup --private
+```
+
+The web UI has the same setup, under Health. It is no sandbox: check what your company allows you to store in a personal account.
+
 ## Commands
 
 Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamain`.
