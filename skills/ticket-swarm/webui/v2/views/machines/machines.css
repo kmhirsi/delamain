@@ -49,7 +49,7 @@
 }
 
 .mc-cols > :last-child {
-  padding-left: 2.75rem;
+  padding-left: calc(var(--space-8) + var(--space-2));
 }
 
 .mc-box {
@@ -87,7 +87,7 @@
 }
 
 .mc-who > small {
-  padding-left: 1.5rem;
+  padding-left: var(--space-6);
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -101,7 +101,6 @@
 .mc-who > details.menu > summary {
   border-color: transparent;
   background: none;
-  color: var(--muted);
 }
 
 .mc-who > details.menu > summary::after {
@@ -168,7 +167,7 @@
 
 .mc-now {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  grid-template-columns: var(--space-8) minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   min-height: 2.5rem;
@@ -182,13 +181,8 @@
   display: none;
 }
 
-.mc-now > span:nth-child(2) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .mc-now small {
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
@@ -202,7 +196,7 @@
   justify-self: center;
   width: 0.5rem;
   height: 0.5rem;
-  border: 1.5px solid var(--faint);
+  border: 1px solid var(--faint);
   border-radius: var(--radius-pill);
   content: '';
 }
@@ -294,7 +288,8 @@
 }
 
 .mc-cmd {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
@@ -304,8 +299,6 @@
 }
 
 .mc-cmd code {
-  flex: 1;
-  min-width: 0;
   overflow-wrap: anywhere;
 }
 

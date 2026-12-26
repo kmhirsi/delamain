@@ -1,3 +1,4 @@
+import { banner } from '../../shell/banner.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { answerOf, failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
@@ -99,19 +100,10 @@ function homeRow(ready) {
 function alarmOf({ home, now }) {
   const runs = home.length === 1 ? '1 test run' : `${home.length} test runs`;
   const last = lengthText(now - home.at(-1).at);
-  return h(
-    'div',
-    { class: 'banner', 'data-tone': 'red', role: 'alert' },
-    h(
-      'div',
-      {},
-      h('b', {}, 'No test machine answered'),
-      h(
-        'p',
-        {},
-        `${runs} used this PC in the last hour, the last one ${last} ago. Check that the machines are on and connected to Tailscale.`,
-      ),
-    ),
+  return banner(
+    'red',
+    'No test machine answered',
+    `${runs} used this PC in the last hour, the last one ${last} ago. Check that the machines are on and connected to Tailscale.`,
   );
 }
 

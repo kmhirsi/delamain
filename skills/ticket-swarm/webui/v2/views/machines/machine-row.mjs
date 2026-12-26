@@ -49,9 +49,9 @@ function strip(kind, past, now) {
 }
 
 const nowBox = (mark, what, end = '') =>
-  h('div', { class: 'mc-now' }, mark, h('span', { title: what }, what), h('small', {}, end));
+  h('div', { class: 'mc-now' }, mark, h('span', { class: 'cut', title: what }, what), h('small', {}, end));
 
-const freeBox = (words) => h('div', { class: 'mc-now', 'data-free': true }, h('span', {}, words));
+const freeBox = (words) => h('div', { class: 'mc-now', 'data-free': true }, h('span', { class: 'cut' }, words));
 
 const lives = (...boxes) => h('div', { class: 'mc-lives' }, ...boxes);
 
@@ -104,7 +104,7 @@ function failLane({ trial }) {
   const what = n > 0 ? `${n} test ${n === 1 ? 'file fails' : 'files fail'}` : 'Stopped here';
   return slot(
     stepsBar(trial),
-    h('div', { class: 'mc-now', 'data-bad': true }, stateMark('failed'), h('span', {}, what)),
+    h('div', { class: 'mc-now', 'data-bad': true }, stateMark('failed'), h('span', { class: 'cut' }, what)),
   );
 }
 
@@ -203,12 +203,14 @@ function menu({ id, name, state }, { act }) {
   );
 }
 
+const nameOf = ({ host, port, name }) => h('span', { class: 'cut', title: `${host}:${port}` }, name);
+
 function whoOf(machine, tools) {
-  const { state, host, port, name } = machine;
+  const { state } = machine;
   const mark = state === 'trial' ? h('span', { class: 'spinner' }) : stateMark(MARKS[state]);
   const plain = state === 'fail' || waitsForSetup(machine);
   return [
-    h('b', {}, mark, h('span', { class: 'cut', title: `${host}:${port}` }, name)),
+    h('b', {}, mark, nameOf(machine)),
     h('small', {}, underText(machine, tools.now)),
     plain ? null : menu(machine, tools),
   ].filter(Boolean);
