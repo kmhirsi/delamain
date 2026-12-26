@@ -207,7 +207,7 @@
 
 .mc-steps {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
   gap: var(--space-1);
   margin: 0;
   padding: 0;
@@ -283,8 +283,46 @@
   color: var(--muted);
 }
 
-.mc-more p b {
+:is(.mc-more, .mc-lanes) > p b {
   color: var(--text);
+}
+
+.mc-lanes:has(> .mc-login) {
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.mc-login label {
+  display: flex;
+  align-items: center;
+  height: 1.875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--canvas);
+}
+
+.mc-login input {
+  width: 11rem;
+  height: 100%;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.mc-login label > span {
+  padding: 0 var(--space-3) 0 var(--space-1);
+  color: var(--muted);
+}
+
+.mc-or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--faint);
+  font-size: var(--text-small);
 }
 
 .mc-cmd {
@@ -314,7 +352,8 @@
   overflow: auto;
 }
 
-.mc-acts {
+.mc-acts,
+.mc-login {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

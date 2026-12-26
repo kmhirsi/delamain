@@ -10,8 +10,26 @@ HOST=linux
 case "$(uname -s)" in Darwin) HOST=mac ;; esac
 if [ "$HOST" = linux ] && grep -qi microsoft /proc/version; then HOST=wsl; fi
 
+DIR=$(mktemp -d)
+trap 'rm -rf "$DIR"' EXIT
+PASSWORD="${DELAMAIN_PASSWORD-}"
+unset DELAMAIN_PASSWORD
+
+if [ "$HOST" = mac ] && [ -n "${DELAMAIN_SSH:-}" ]; then
+  APP=/Applications/Docker.app/Contents/Resources
+  export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$APP/bin"
+  export DOCKER_CONFIG="$DIR/docker" DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"
+  mkdir "$DOCKER_CONFIG"
+  printf '{"cliPluginsExtraDirs":["%s/cli-plugins"]}' "$APP" > "$DOCKER_CONFIG/config.json"
+fi
+
+as_root() { (trap '' PIPE; printf '%s\n' "$PASSWORD" 2>/dev/null || true) | sudo -S -p '' "$@"; }
 SUDO=sudo
-if [ "$(id -u)" = 0 ] || docker info >/dev/null 2>&1; then SUDO=; fi
+if [ "$HOST" = mac ] || [ "$(id -u)" = 0 ] || docker info >/dev/null 2>&1; then SUDO=; fi
+if [ -n "$SUDO" ] && [ -n "${DELAMAIN_SSH:-}" ] && ! sudo -n true 2>/dev/null; then
+  as_root true 2>/dev/null || { echo '==> NEEDS SUDO'; exit 77; }
+  SUDO=as_root
+fi
 
 case "$HOST" in
   wsl) TS='/mnt/c/Program Files/Tailscale/tailscale.exe' ;;
@@ -38,13 +56,16 @@ if ! command -v docker >/dev/null; then
   command -v apt-get >/dev/null || stop 'install Docker first.'
   say 'Installing Docker'
   $SUDO apt-get update -q
-  $SUDO apt-get install -yq docker.io
+  $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -yq docker.io
 fi
 if ! $SUDO docker info >/dev/null 2>&1; then
   [ "$HOST" = mac ] || $SUDO service docker start || true
   for _ in $(seq 20); do $SUDO docker info >/dev/null 2>&1 && break; sleep 1; done
 fi
-$SUDO docker info >/dev/null 2>&1 || stop 'Docker does not start.'
+if ! $SUDO docker info >/dev/null 2>&1; then
+  [ "$HOST" != mac ] || stop 'Docker Desktop is not running.'
+  stop 'Docker does not start.'
+fi
 
 CORES=$($SUDO docker info --format '{{.NCPU}}')
 MEMORY=$($SUDO docker info --format '{{.MemTotal}}' | awk '{print int($1/1048576)}')
@@ -55,8 +76,6 @@ SPARE=$((MEMORY / 4))
 LIMIT=$((MEMORY - SPARE))
 say "The worker gets $CPUS of $CORES CPU cores and $LIMIT of $MEMORY MB of memory"
 
-DIR=$(mktemp -d)
-trap 'rm -rf "$DIR"' EXIT
 cat > "$DIR/Dockerfile" <<'DELAMAIN_EOF'
 @@Dockerfile@@
 DELAMAIN_EOF
@@ -98,7 +117,16 @@ fi
 if [ "$MODE" = always ]; then
   printf 'CreateObject("WScript.Shell").Run "wsl.exe -d %s --exec sleep infinity", 0\r\n' "$WSL_DISTRO_NAME" > "$(startup)"
   "$TS" serve --bg --tcp $PORT "tcp://127.0.0.1:$PORT"
-  (cd /mnt/c && cmd.exe /c start '' wscript.exe "$(wslpath -w "$(startup)")")
+  if [ -n "${DELAMAIN_SSH:-}" ]; then
+    TASK="$(wslpath -w "$(startup)")"
+    cd /mnt/c
+    schtasks.exe /create /f /tn $NAME /sc once /st 00:00 /it /tr "wscript.exe \"$TASK\"" >/dev/null 2>&1 &&
+      schtasks.exe /run /tn $NAME >/dev/null 2>&1 ||
+      stop 'Windows did not let the worker keep running. Sign in to Windows there and try again.'
+    schtasks.exe /delete /f /tn $NAME >/dev/null 2>&1 || true
+  else
+    (cd /mnt/c && cmd.exe /c start '' wscript.exe "$(wslpath -w "$(startup)")")
+  fi
   say 'READY. It starts again by itself when you sign in to Windows. You can close this window.'
   exit 0
 fi
