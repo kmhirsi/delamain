@@ -99,7 +99,7 @@ export default {
         await press('[data-accept]');
         await page.route(`**/plan?id=${SESSION}`, async (route) => {
           const response = await route.fetch();
-          route.fulfill({ response, json: { ...(await response.json()), state: 'thinking' } });
+          await route.fulfill({ response, json: { ...(await response.json()), state: 'thinking' } });
         });
         await scene('writing');
       },
@@ -114,7 +114,7 @@ export default {
       place: { id: 'round', name: 'Next round', in: 'session' },
       action: 'waits for the next round',
       go: async ({ scene, page }) => {
-        await page.unroute(`**/plan?id=${SESSION}`);
+        await page.unrouteAll({ behavior: 'wait' });
         await scene('round2');
       },
       settle: '.pf-q[data-status="asking"]',
