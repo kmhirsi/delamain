@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { BIG, assertClean, bodyOf, decodeTape, pack, reportOf } from './pack.mjs';
 import { SAMPLE } from './sample.mjs';
-import { rulesFor } from './scrub.mjs';
+import { rulesFor, scrubBytes } from './scrub.mjs';
 import { openStore } from './store.mjs';
 
 const OWN = { home: String.raw`C:\Users\Marta`, users: ['Marta'], machines: ['WORKSHOP-7'] };
@@ -169,4 +169,23 @@ test('a picture that is named to be blanked is not on the tape, and its address 
   assert.equal(picture(1).subarray(1, 4).toString(), 'PNG');
   assert.deepEqual(picture(2), plain);
   assert.ok(!Object.values(tape.bodies).some((body) => bodyOf(body).equals(secret)));
+});
+
+test('a tape in the repo is small, and packing it again would find nothing to remove', () => {
+  const samples = path.join(import.meta.dirname, 'samples');
+  const names = readdirSync(samples);
+  assert.ok(names.includes('remote-run.tape'));
+  const rules = rulesFor();
+  for (const name of names) {
+    const bytes = readFileSync(path.join(samples, name));
+    assert.ok(bytes.length < BIG, `${name} is over the size limit`);
+    const tape = decodeTape(bytes);
+    assertClean(tape, rules);
+    for (const [hash, body] of Object.entries(tape.bodies)) {
+      if (body.text !== undefined) {
+        const again = scrubBytes(bodyOf(body), JSON_TYPE, rules).toString('utf8');
+        assert.ok(again === body.text, `${name} holds something that packing removes, in the body ${hash}`);
+      }
+    }
+  }
 });
