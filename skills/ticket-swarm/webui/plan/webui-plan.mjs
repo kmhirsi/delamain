@@ -54,7 +54,8 @@ After the call, end your turn: the answers
 come in the next message. When no question is left, call the tool once more with no question and with "draft":
 the spec as a parent issue and its tickets (the "to-tickets" skill), each with its blockers and its planned
 model; then end your turn. Before you return a draft, give every ticket a "## Test seam" section (names,
-signatures, test paths), or the line "Tests: none" for docs-only work. The owner creates the tickets: you cannot change the repo or the tracker.
+signatures, test paths), or the line "Tests: none" for docs-only work, and the line
+"Removes tests: <which and why>" when old tests must go. The owner creates the tickets: you cannot change the repo or the tracker.
 Give each ticket "from": "sections", the headings of the spec that it comes from, and "decisions", the ids of
 the decisions that it comes from.
 The owner may ask for a change in a message headed CHANGE, on one ticket or on the whole draft. Make it with

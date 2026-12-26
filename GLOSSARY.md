@@ -67,6 +67,10 @@ _Avoid_: Phase, step
 A gate of a ticket round (`swarm.ticketChecks`): only the tests the ticket needs, while its feature is being built.
 _Avoid_: Fast gate, partial gate
 
+**Weakened test**:
+A test that a ticket deleted, skipped or left with fewer assertions than on the base branch. It fails the ticket gate, unless the ticket has the line `Removes tests:`.
+_Avoid_: Cheated test, loosened test
+
 **Full gate**:
 A gate of the end of a feature (`swarm.checks`), end-to-end tests included.
 _Avoid_: Big gate, final check

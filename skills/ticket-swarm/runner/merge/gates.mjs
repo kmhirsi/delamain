@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { affectedTests } from './affected.mjs';
-import { retestAt } from '../files.mjs';
+import { retestAt, TEST_FILE } from '../files.mjs';
 import { SELF } from '../loop/agents.mjs';
 import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
 import { recordFlaky } from './flaky.mjs';
@@ -13,6 +13,7 @@ import { sh, git } from '../run-files/proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from '../loop/schemas.mjs';
 import { lookChecks, lookTask, mockupLines, uiCheck, withLook } from './ui-review.mjs';
+import { mayWeaken, WEAKENED, weakenedIn, weakenedTail } from './weakened.mjs';
 import { SwarmWorktrees } from '../worktrees/worktrees.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
@@ -321,11 +322,37 @@ export class SwarmGates extends SwarmWorktrees {
     }
   }
 
-  async gateStage({ n, tier }, stage, merge) {
+  weakenedCheck(n, issue, merge) {
+    if (this.sw.keepTests === false || mayWeaken(issue?.body)) {
+      return null;
+    }
+    const isTest = new RegExp(this.sw.testFile ?? TEST_FILE, 'u');
+    let lines;
+    try {
+      lines = weakenedIn(merge, this.baseOf(n), (f) => isTest.test(f));
+    } catch (error) {
+      this.emit(`#${n} weakened tests not checked: ${String(error.message).split(/\r?\n/u)[0]}`);
+      return null;
+    }
+    if (lines.length === 0) {
+      return null;
+    }
+    this.emit(`#${n} check failed: ${WEAKENED}: ${lines.join('; ').slice(0, 300)}`);
+    this.history.recordGate(this.state.tickets[n], { cmd: WEAKENED, ok: false, ms: 0 });
+    return { cmd: WEAKENED, tail: weakenedTail(lines), side: 'tester' };
+  }
+
+  async gateStage({ n, tier, issue }, stage, merge) {
     const T = this.t(n);
     T.gateHead = git(merge, 'rev-parse', 'HEAD');
     this.setStep(n, 'gates');
     await this.pauseGate();
+    const weakened = this.weakenedCheck(n, issue, merge);
+    if (weakened) {
+      delete T.gateHead;
+      this.gateFail(n, tier, { ...weakened, stage });
+      return false;
+    }
     const { stage: ran, level, e2e } = this.ticketGates(n, merge, stage);
     const failed = await this.runChecks(n, merge, ran, { affected: true, level, e2e });
     delete T.gateHead;
@@ -347,7 +374,7 @@ export class SwarmGates extends SwarmWorktrees {
     T.findings = roles.map((role) => ({
       role,
       file: '(repo gate)',
-      problem: `"${failed.cmd}" failed after the round merge. ${GATE_SIDE[role] ?? ''} Output tail:\n${failed.tail}`,
+      problem: `"${failed.cmd}" failed after the round merge. ${failed.side ? '' : (GATE_SIDE[role] ?? '')} Output tail:\n${failed.tail}`,
     }));
     this.history.recordFindings(T, T.findings);
     const soft = stage.fail !== 'hard';
@@ -363,6 +390,9 @@ export class SwarmGates extends SwarmWorktrees {
     const last = this.t(n).lastGate;
     if (last?.cmd === failed.cmd && last.roles.length === 1) {
       return workers;
+    }
+    if (workers.includes(failed.side)) {
+      return [failed.side];
     }
     const paths = namedFiles(failed.tail, this.wt(n, this.intRole(n)));
     const owners = new Set(paths.map((f) => this.ownerOf(n, f)));

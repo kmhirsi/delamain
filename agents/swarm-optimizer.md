@@ -21,7 +21,7 @@ Answer with one `action`:
 
 - `split`: two or more sub-tickets in `children`. Each one fits in one agent run and one context window.
   - Every source acceptance item is in the `acceptance` of a child word for word, or in its `covers` word for word when `acceptance` states it in other words.
-  - Each child has acceptance items, a test seam (exact module paths, exported signatures and test files, or the line `Tests: none`), owned files and a planned model.
+  - Each child has acceptance items, a test seam (exact module paths, exported signatures and test files, or the line `Tests: none`), owned files and a planned model. A line `Removes tests:` of the ticket goes to each child it is about.
   - Two children own the same file only when `blockedBy` orders them. Include shared files, such as a count baseline, in `files`.
   - `blockedBy` names sibling ids only. Make no cycle. Add a link only when it gates the work.
 - `replan`: the ticket cannot be split and a different planned model is better. Put it in `model`.
