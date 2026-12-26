@@ -27,7 +27,9 @@ const readText = (file) => {
     return '';
   }
 };
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const HIDDEN = { windowsHide: true };
+const git = (...args) =>
+  execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...HIDDEN }).trim();
 const listed = (folder) => (fs.existsSync(folder) ? fs.readdirSync(folder) : []);
 const remove = (target) => fs.rmSync(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 
@@ -86,7 +88,10 @@ function ready(sha) {
     git('init', '-q', '--bare', store);
     git('--git-dir', store, 'config', 'gc.auto', '0');
   }
-  const found = spawnSync('git', ['--git-dir', store, 'cat-file', '-e', `${sha}^{commit}`], { stdio: 'ignore' });
+  const found = spawnSync('git', ['--git-dir', store, 'cat-file', '-e', `${sha}^{commit}`], {
+    stdio: 'ignore',
+    ...HIDDEN,
+  });
   return found.status === 0 ? 'yes' : 'no';
 }
 
@@ -112,7 +117,7 @@ function install(tree, { install: cmd, share }, log) {
   if (!cmd) {
     return;
   }
-  const shell = { shell: true, stdio: ['ignore', log, log] };
+  const shell = { ...HIDDEN, shell: true, stdio: ['ignore', log, log] };
   const keys = (share?.keys ?? []).filter((key) => fs.existsSync(path.join(tree, key)));
   if (keys.length === 0) {
     execFileSync(cmd, { cwd: tree, ...shell });

@@ -3,8 +3,10 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { sh } from '../runner/run-files/proc.mjs';
+import { pathToFileURL } from 'node:url';
 import { addMachine, patchMachine, repoKey } from '../runner/machines/store.mjs';
 
+const HIDDEN_ONLY = pathToFileURL(path.join(import.meta.dirname, 'hidden-only.mjs')).href;
 const WORKER = path.join(import.meta.dirname, '..', 'runner', 'machines', 'worker', 'worker.mjs');
 
 export function machinesFixture(t, swarm = {}) {
@@ -18,6 +20,7 @@ export function machinesFixture(t, swarm = {}) {
     execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'core.hooksPath=none', ...args], {
       cwd: root,
       encoding: 'utf8',
+      windowsHide: true,
     }).trim();
   writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ swarm }));
   writeFileSync(path.join(root, '.gitignore'), '.claude/\n');
@@ -31,7 +34,7 @@ export function machinesFixture(t, swarm = {}) {
   const dead = new Set();
   const calls = [];
   const dial = (machine) => {
-    const env = { ...process.env, DELAMAIN_WORK: at(machine.id), DELAMAIN_LEASE_MS: '4000' };
+    const env = { ...process.env, DELAMAIN_WORK: at(machine.id), DELAMAIN_LEASE_MS: '4000', NODE_OPTIONS: `--import=${HIDDEN_ONLY}` };
     return {
       async call(args, input) {
         calls.push([machine.id, args[0]]);
