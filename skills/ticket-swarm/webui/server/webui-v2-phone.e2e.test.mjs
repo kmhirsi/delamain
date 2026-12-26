@@ -1012,6 +1012,7 @@ async function openRemote(t, options) {
   const context = await browser.newContext({ viewport, colorScheme });
   t.after(() => context.close());
   const calls = { reads: 0, posts: [] };
+  const posted = Promise.withResolvers();
   let current = state;
   const remote = async (route) => {
     if (route.request().method() === 'GET') {
@@ -1021,6 +1022,7 @@ async function openRemote(t, options) {
     }
     const body = route.request().postDataJSON();
     calls.posts.push(body);
+    posted.resolve();
     await hold;
     current = { ...current, on: body.on, state: body.on ? 'on' : 'off', url: body.on ? current.url : null };
     await route.fulfill(json(current));
@@ -1056,7 +1058,7 @@ async function openRemote(t, options) {
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(new URL(hash, tunnel ? TUNNEL : server.url).href, { timeout: LOAD_MS });
   await page.waitForSelector('body[data-ready]', { state: 'attached', timeout: LOAD_MS });
-  return { page, errors, calls };
+  return { page, errors, calls, posted: posted.promise };
 }
 
 const remoteControlSwitch = (page) => page.locator('#view').getByRole('switch', { name: /Remote control/iu });
@@ -1395,7 +1397,7 @@ void test('the switch works by keyboard, shows the press, and Off at the PC asks
   const hold = new Promise((resolve) => {
     release = resolve;
   });
-  const { page, errors, calls } = await openRemote(t, {
+  const { page, errors, calls, posted } = await openRemote(t, {
     state: remoteState(),
     viewport: { width: 1440, height: 900 },
     hold,
@@ -1404,6 +1406,7 @@ void test('the switch works by keyboard, shows the press, and Off at the PC asks
   await button.focus();
   await page.keyboard.press('Space');
   await page.locator('#view [role="switch"][aria-busy="true"]').waitFor();
+  await posted;
   assert.equal(calls.posts.length, 1);
   assert.equal(calls.posts[0].on, false);
   assert.equal(await page.getByRole('alertdialog', { name: 'Turn off Remote control?' }).count(), 0);
