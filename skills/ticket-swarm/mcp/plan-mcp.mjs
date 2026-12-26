@@ -59,13 +59,15 @@ export const ASK_SCHEMA = {
     },
     draft: {
       type: 'object',
-      description: 'The tickets that the decisions give: the parent and its tickets. Send it with no question left.',
-      required: ['title', 'body', 'tickets'],
+      description:
+        'The scope that the decisions give, as the parent issue. Send it with no question left. Its tickets come later, after a message headed TICKETS.',
+      required: ['title', 'body'],
       properties: {
         title: { type: 'string', description: 'The title of the parent issue.' },
         body: { type: 'string', description: 'The spec: the text of the parent issue.' },
         tickets: {
           type: 'array',
+          description: 'The tickets of the parent. Only after a message headed TICKETS, CHANGE or FIX.',
           items: {
             type: 'object',
             required: ['id', 'title', 'body', 'model', 'blockedBy'],
@@ -77,6 +79,8 @@ export const ASK_SCHEMA = {
               unit: { type: 'string', description: 'The unit of the pipeline that runs the ticket, if one fits.' },
               why: { type: 'string', description: 'One line: why this planned model.' },
               blockedBy: { ...ids, description: 'The ids of the tickets that must be done first.' },
+              files: { ...ids, description: 'The files of the contract that the ticket changes.' },
+              screens: { ...ids, description: 'The ids of the approved mockups that the ticket builds.' },
               from: {
                 type: 'object',
                 description: 'What the ticket comes from.',

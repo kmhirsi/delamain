@@ -162,6 +162,21 @@ export const withoutOld = (signoff, lenses = LENS_PARTS) =>
 
 export const nextRev = (session) => (list(session?.revisions).at(-1)?.n ?? 0) + 1;
 
+export const scopeHash = ({ draft }) =>
+  createHash('sha256')
+    .update(stable([draft?.title ?? '', draft?.body ?? '']))
+    .digest('hex')
+    .slice(0, 16);
+
+export function scopeState(session) {
+  const { scope, draft, impact, published } = session ?? {};
+  if (scope) {
+    return scope.hash === scopeHash(session) ? 'approved' : 'changed';
+  }
+  const older = scope === undefined && (list(draft?.tickets).length > 0 || Boolean(impact) || Boolean(published));
+  return older ? 'approved' : 'open';
+}
+
 const SNAP = [
   'decisions',
   'outline',
@@ -173,6 +188,7 @@ const SNAP = [
   'checks',
   'checked',
   'checkDropped',
+  'scope',
 ];
 
 function snapOf(session, versions) {
@@ -219,7 +235,8 @@ const LENS_NAME = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 function draftedAt(session) {
   const all = list(session.revisions);
-  return all.findLast((r) => r.drafted) ?? all.findLast((r, i) => r.snap?.draft && !all[i - 1]?.snap?.draft) ?? null;
+  const cut = (r) => list(r?.snap?.draft?.tickets).length > 0;
+  return all.findLast((r) => r.drafted && cut(r)) ?? all.findLast((r, i) => cut(r) && !cut(all[i - 1])) ?? null;
 }
 
 function changeLine({ kind, key, change, now }) {
@@ -240,7 +257,7 @@ const STALE_LINES = 60;
 const alters = ({ kind, was, now }) => kind !== 'mockup' || Boolean(was?.approved && now?.approved);
 
 export function staleOf(session) {
-  const base = session?.draft ? draftedAt(session) : null;
+  const base = list(session?.draft?.tickets).length > 0 ? draftedAt(session) : null;
   if (!base?.snap) {
     return null;
   }
@@ -284,7 +301,8 @@ const EMPTY_IMPACT = {
 export function restoredFields(session, snap, parts) {
   if (PARTS.every((part) => parts.includes(part))) {
     const fields = Object.fromEntries(SNAP.map((k) => [k, snap[k] ?? undefined]));
-    return { ...fields, impact: snap.impact ?? null, signoff: snap.signoff ?? {} };
+    const scope = session.scope === undefined ? undefined : (snap.scope ?? null);
+    return { ...fields, scope, impact: snap.impact ?? null, signoff: snap.signoff ?? {} };
   }
   const out = {};
   if (parts.includes('interview')) {
@@ -367,6 +385,7 @@ export function revisionsFor(session) {
   return {
     revisions: revisions.map(({ snap, ...r }) => ({ ...r, signed: signedAt(snap, last) })),
     rev: revisions.at(-1)?.n ?? 0,
+    scopeState: scopeState(session),
     signoff: signedMap(session),
     signatures,
   };
