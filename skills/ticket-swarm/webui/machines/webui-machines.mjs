@@ -16,11 +16,15 @@ import {
 import { gateOf } from '../model/webui-gate-progress.mjs';
 
 const HOUR = 3600e3;
+const COUNTS_FROM = 10;
 
 export function factsOf({ cmd = '', t, startedAt = t, expectMs = 0, done = 0, total = 0 }, now) {
   const mode = total > 0 ? 'count' : expectMs > 0 ? 'estimate' : 'unknown';
   const progress = { cmds: [{ cmd, state: 'run' }], startedAt, cmdStartedAt: startedAt, mode, done, total, expectMs };
-  const { pct, eta, elapsedMs } = gateOf(progress, { step: 'gates', now });
+  const { pct, eta: counted, elapsedMs } = gateOf(progress, { step: 'gates', now });
+  const early = mode === 'count' && pct < COUNTS_FROM;
+  const expected = expectMs > elapsedMs ? expectMs - elapsedMs : undefined;
+  const eta = early ? expected : counted;
   return { mode, pct, done, total, elapsedMs, ...(eta !== undefined && { eta }) };
 }
 

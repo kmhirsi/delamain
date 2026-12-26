@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { machinesFixture } from '../../fixtures/machines-harness.mjs';
 import { sampleMachines } from '../../journeys/demo-machines.mjs';
 import { findMachine, trialOf } from '../../runner/interface-commands.mjs';
-import { machinesBrief, machinesModel } from './webui-machines.mjs';
+import { factsOf, machinesBrief, machinesModel } from './webui-machines.mjs';
 import { machinesRoutes } from './webui-machines-routes.mjs';
 
 const fixtureOf = (t) => {
@@ -132,4 +132,12 @@ test('the setup file holds the public key and never the private one', async (t) 
   assert.match(script, /^#!/u);
   assert.match(script, /ssh-ed25519 /u);
   assert.doesNotMatch(script, /PRIVATE KEY/u);
+});
+
+const eta = (facts) => factsOf({ startedAt: 1e6, total: 100, ...facts }, 1e6 + 60e3).eta;
+
+test('the first tests of a gate say nothing about the time left', () => {
+  assert.equal(eta({ done: 1 }), undefined);
+  assert.equal(eta({ done: 1, expectMs: 200e3 }), 140e3);
+  assert.equal(eta({ done: 50, expectMs: 200e3 }), 60e3);
 });
