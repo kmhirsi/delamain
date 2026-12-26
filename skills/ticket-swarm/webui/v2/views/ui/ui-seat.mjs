@@ -53,7 +53,8 @@ export function featureGroups(extras) {
     return [];
   }
   const links = (extras.sections ?? []).map(({ id, name }) => [featurePart(id), name]);
-  const all = isFull(boxOf(extras)) ? [[BOX, 'What was agreed'], ...links] : links;
+  const agreed = isFull(boxOf(extras)) ? [[BOX, 'What was agreed']] : [];
+  const all = extras.sectionsFirst ? [...links, ...agreed] : [...agreed, ...links];
   return all.length > 0 ? [['This feature', all]] : [];
 }
 
@@ -70,14 +71,11 @@ function sectionEl({ id, name, el }) {
 function featureEl(extras, pick) {
   const box = boxOf(extras);
   const { title, lead, held } = extras;
-  return h(
-    'div',
-    { class: 'ui-feature' },
-    isFull(box)
-      ? h('div', { class: 'ui-section', id: `ui-${BOX}` }, contractBox({ title, lead, held, pick, ...box }).el)
-      : null,
-    ...(extras.sections ?? []).map(sectionEl),
-  );
+  const agreed = isFull(box)
+    ? h('div', { class: 'ui-section', id: `ui-${BOX}` }, contractBox({ title, lead, held, pick, ...box }).el)
+    : null;
+  const sections = (extras.sections ?? []).map(sectionEl);
+  return h('div', { class: 'ui-feature' }, ...(extras.sectionsFirst ? [...sections, agreed] : [agreed, ...sections]));
 }
 
 const plain = (name) =>

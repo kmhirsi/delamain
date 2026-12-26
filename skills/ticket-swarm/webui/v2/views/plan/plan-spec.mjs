@@ -1,7 +1,7 @@
 import { h } from '../../shell/dom.mjs';
 import { fenced, markdown } from '../inspector/ticket-markdown.mjs';
 import { asks, heldOf, pane } from './plan-pane.mjs';
-import { mark } from './plan-rail.mjs';
+import { glyph, mark } from './plan-rail.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const HEADING = /^##\s+(?<name>.+?)\s*#*\s*$/u;
@@ -21,28 +21,17 @@ export function sectionsOf(body) {
   return sections.map(({ name, lines }) => ({ name, text: lines.join('\n') }));
 }
 
-const STATE = { done: 'done', waiting: 'waiting', locked: 'locked' };
-const WORDS = { done: 'Settled.', waiting: 'Waits for an answer.', locked: 'Waits for the questions before it.' };
-
 function rowsOf(session, sections) {
-  if (sections.length === 0) {
-    return list(session.outline).map(({ title, status }) => ({
-      key: title,
-      item: 'section',
-      lead: mark(STATE[status] ?? 'locked'),
-      name: title,
-      says: WORDS[status] ?? WORDS.locked,
-    }));
-  }
-  const tickets = list(session.draft.tickets);
+  const tickets = list(session.draft?.tickets);
   return sections.map(({ name }) => {
     const into = tickets.flatMap((t, i) => (list(t.from?.sections).includes(name) ? [`T${i + 1}`] : []));
+    const none = tickets.length > 0 ? 'No ticket names this section.' : 'Ask in the chat to change it.';
     return {
       key: name,
       item: 'section',
       lead: mark('done'),
       name,
-      says: into.length > 0 ? `Goes into ${into.join(', ')}.` : 'No ticket names this section.',
+      says: into.length > 0 ? `Goes into ${into.join(', ')}.` : none,
     };
   });
 }
@@ -70,9 +59,11 @@ function follow(page, held, view) {
   };
 }
 
+const stamp = () => h('span', { class: 'pf-stamp' }, glyph('check'), 'Approved');
+
 const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function specWork(session, ui = null) {
+export function specWork(session, ui = null, stamped = session.scopeState === 'approved') {
   const sections = sectionsOf(session.draft?.body ?? '');
   const held = heldOf(session, 'spec');
   const rows = rowsOf(session, sections);
@@ -82,25 +73,21 @@ export function specWork(session, ui = null) {
   const page = h(
     'div',
     { class: 'pc-page pc-read', tabindex: '-1' },
-    ...(sections.length > 0
-      ? sections.map(({ name, text }) =>
-          h('section', { 'data-section': name, 'aria-label': name }, h('h2', {}, name), markdown(text)),
-        )
-      : [
-          h(
-            'p',
-            { class: 'plan-note' },
-            rows.length > 0
-              ? 'The text comes when the questions are settled.'
-              : 'The outline comes with the first round.',
-          ),
-        ]),
+    ...sections.map(({ name, text }) =>
+      h('section', { 'data-section': name, 'aria-label': name }, h('h2', {}, name), markdown(text)),
+    ),
+  );
+  const sheet = h(
+    'article',
+    { class: 'pf-sheet', 'data-sheet': '', 'data-full': '', 'data-ok': stamped ? 'true' : null, 'aria-label': 'Scope' },
+    h('header', {}, h('h2', {}, session.draft?.title ?? 'Scope'), stamped ? stamp() : null),
+    page,
   );
   let hold = null;
   const view = pane({
     groups: [{ name: 'Sections', rows }],
     held,
-    main: page,
+    main: sheet,
     keep: true,
     label: 'Sections',
     ask: asks({ ui }, 'spec'),

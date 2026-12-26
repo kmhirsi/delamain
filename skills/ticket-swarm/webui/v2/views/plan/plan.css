@@ -23,8 +23,7 @@
   font-size: var(--text-small);
 }
 
-.plan .plan-session > .idea,
-.focus-chat .idea {
+.plan .plan-session > .idea {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-node);
   background: var(--raised);
@@ -55,8 +54,7 @@
 }
 
 .plan .round svg,
-.plan .answered svg,
-.plan-outline [data-status='done'] svg {
+.plan .answered svg {
   color: var(--green);
 }
 
@@ -93,18 +91,6 @@
   padding: 0 var(--space-3) var(--space-2);
 }
 
-.plan .rec {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--line-soft);
-  background: color-mix(in srgb, var(--blue) 8%, transparent);
-  font-size: var(--text-small);
-}
-
-.left-text,
-.plan .rec p,
 .choice-text,
 .pv-grow {
   flex: 1;
@@ -159,27 +145,9 @@
   color: var(--muted);
 }
 
-.plan-error {
-  align-items: center;
-  justify-content: space-between;
-}
-
-.plan-error p {
-  margin: 0;
-  color: inherit;
-}
-
 .plan-note {
   color: var(--muted);
   font-size: var(--text-small);
-}
-
-.plan-outline {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  border-left: 1px solid var(--line);
-  background: var(--panel);
 }
 
 .plan-tree {
@@ -209,7 +177,6 @@
   margin-inline: auto;
 }
 
-.round-flow .flow-canvas > svg,
 .tree-graph > svg {
   position: absolute;
   inset: 0;
@@ -412,21 +379,6 @@ article > .draft-suggestion {
   height: auto;
   min-height: 1.75rem;
   white-space: normal;
-}
-
-.plan-outline li {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: space-between;
-  padding: var(--space-1) 0;
-}
-
-.plan-outline [data-status='waiting'] > :last-child {
-  color: var(--blue);
-}
-
-.plan-outline [data-status='locked'] > :last-child {
-  color: var(--faint);
 }
 
 .plan-index {
@@ -860,41 +812,6 @@ article > .draft-suggestion {
   color: var(--amber);
 }
 
-.change-box .change-pill {
-  display: contents;
-}
-
-.change-box .target {
-  white-space: nowrap;
-}
-
-.plan-steps {
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.plan .plan-steps button,
-.ck-usage-row {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  font-size: var(--text-small);
-}
-
-.plan .plan-steps button[aria-current='step'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-}
-
-.plan .plan-steps .step-n {
-  opacity: 0.7;
-}
-
 .plan.session > section {
   min-width: 0;
   overflow: auto;
@@ -1156,8 +1073,7 @@ article > .draft-suggestion {
   }
 
   .plan-tree,
-  .plan-ticket,
-  .plan-outline {
+  .plan-ticket {
     border-top: 1px solid var(--line);
     border-left: 0;
   }
@@ -1187,17 +1103,6 @@ article > .draft-suggestion {
   color: var(--green);
 }
 
-.draft-maps li[data-map] {
-  border-left: var(--bar) solid var(--purple);
-}
-.draft-maps li[data-dropped='true'] {
-  color: var(--muted);
-  border-left-color: var(--line);
-}
-.plan-tickets .draft-maps li {
-  cursor: default;
-}
-
 .mockup-undrawn {
   display: flex;
   flex-wrap: wrap;
@@ -1224,24 +1129,6 @@ article > .draft-suggestion {
   min-height: 0;
 }
 
-.focus-head {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  gap: var(--space-2) var(--space-4);
-  align-items: center;
-  padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid var(--line);
-}
-
-.focus-chat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-height: 0;
-  padding: var(--space-3) var(--space-4) var(--space-4);
-}
-
 .focus-log {
   display: flex;
   flex: 1 1 0;
@@ -1259,7 +1146,6 @@ article > .draft-suggestion {
   flex-shrink: 0;
 }
 
-.focus-chat .idea > summary,
 .receipt > summary,
 .receipt {
   border: 1px solid var(--line-soft);
@@ -1279,15 +1165,6 @@ article > .draft-suggestion {
   color: var(--text);
 }
 
-.receipt-count {
-  flex: none;
-  color: var(--green);
-}
-
-.receipt[open] .receipt-line {
-  display: none;
-}
-
 .receipt ul {
   display: grid;
   gap: var(--space-2);
@@ -1296,49 +1173,15 @@ article > .draft-suggestion {
   list-style: none;
 }
 
-.receipt-row,
-.receipt-fact {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: baseline;
-  font-size: var(--text-small);
-  overflow-wrap: anywhere;
-}
-
-.receipt-fact {
-  grid-template-columns: auto minmax(0, 1fr);
-  color: var(--muted);
-}
-
-.receipt-facts {
-  padding: 0 var(--space-3) var(--space-3);
-}
-
-.receipt-facts > summary,
 .check-edit > summary {
   color: var(--muted);
   font-size: var(--text-small);
   cursor: pointer;
 }
 
-.receipt-facts > ul {
-  padding: var(--space-2) 0 0;
-}
-
 .receipt svg {
   align-self: center;
   color: var(--green);
-}
-
-.receipt-q {
-  color: var(--muted);
-  font-family: var(--mono);
-}
-
-.receipt-row small {
-  display: block;
-  color: var(--muted);
 }
 
 .plan .focus-card {
@@ -1432,52 +1275,6 @@ article > .draft-suggestion {
   background: color-mix(in srgb, var(--blue) 6%, transparent);
 }
 
-.focus-composer {
-  flex: none;
-}
-
-.focus-tabs {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-end;
-  padding: var(--space-2) var(--space-4) 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.focus-tabs > [role='tablist'] {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.plan .focus-tab {
-  display: inline-flex;
-  gap: var(--space-1);
-  align-items: center;
-  margin-bottom: -1px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.plan .focus-tab:hover {
-  color: var(--text);
-}
-
-.plan .focus-tab[aria-selected='true'] {
-  border-color: var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font-weight: 600;
-}
-
 @container (width <= 40rem) {
   .lens-colours thead {
     display: none;
@@ -1540,11 +1337,6 @@ article > .draft-suggestion {
 
 .plan-graph > .plan-note > small {
   margin-left: auto;
-}
-
-.plan-graph-size {
-  display: flex;
-  gap: var(--space-1);
 }
 
 .plan-graph > .canvas {

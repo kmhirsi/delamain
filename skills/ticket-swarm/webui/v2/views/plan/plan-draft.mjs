@@ -2,7 +2,7 @@ import { h } from '../../shell/dom.mjs';
 import { tierBadge, unitMark } from '../../shell/marks.mjs';
 import { unitInBody } from './plan-ticket.mjs';
 import { openDecisions, unsignedLenses } from './plan-lenses.mjs';
-import { createWaits, unapproved } from './plan-mockups.mjs';
+import { unapproved } from './plan-mockups.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 
@@ -105,19 +105,6 @@ function rows(session) {
   return tickets.map((t) => row(tickets, t, numberOf(published, t.id)));
 }
 
-function choice(ui, { draft, published }, ticket, { selected, status }) {
-  const number = numberOf(published, ticket.id);
-  const open = { type: 'button', class: 'draft-open', 'data-item': `ticket:${ticket.id}` };
-  const el = row(draft.tickets, ticket, number, {
-    props: { 'aria-current': selected === ticket.id ? 'true' : null },
-    title: h('button', open, titleOf(ticket, number)),
-    pending: published ? null : suggestion(ui, ticket, { full: false, mark: `:${ticket.id}` }),
-    status,
-  });
-  el.addEventListener('click', () => ui.show('ticket', ticket.id));
-  return el;
-}
-
 export function confirmCreate(ui, session, withoutMockups = false) {
   const { draft, published } = session;
   const parent = published?.parent ? `#${published.parent} ` : '';
@@ -137,22 +124,6 @@ export function confirmCreate(ui, session, withoutMockups = false) {
       also: { label: 'Publish and delegate', submit: () => void ui.publish(session.id, true, withoutMockups) },
     },
   );
-}
-
-function createButton(ui, session) {
-  const { draft, published } = session;
-  const open = session.state !== 'done' || session.decisions.some((d) => d.status !== 'settled');
-  const total = draft?.tickets.length ? draft.tickets.length + keptMapTickets(session).length : 0;
-  const text = published ? 'Create the missing tickets' : `Create ${total ? count(total) : 'tickets'} on the board`;
-  const waiting = createWaits(session).length > 0;
-  const disabled = open || total === 0 || ui.state.publishing || waiting;
-  const create = h(
-    'button',
-    { type: 'button', class: 'primary', 'data-item': 'create', disabled },
-    ui.state.publishing ? 'Creating…' : text,
-  );
-  create.addEventListener('click', () => confirmCreate(ui, session));
-  return create;
 }
 
 export function withoutButton(ui, session) {
@@ -177,15 +148,7 @@ export function withoutButton(ui, session) {
   return el;
 }
 
-export function delegateButton(ui, { published }) {
-  const ready = published?.complete && !ui.state.publishing && !ui.state.started.has(published.parent);
-  const props = { type: 'button', class: published?.complete ? 'primary' : null, 'data-item': 'delegate' };
-  const el = h('button', { ...props, disabled: !ready }, 'Delegate');
-  el.addEventListener('click', () => ui.delegate(published.parent));
-  return el;
-}
-
-function openWarnings(ui, session) {
+export function openWarnings(ui, session) {
   const { draft, published } = session;
   const total = (draft?.tickets ?? []).reduce((n, t) => n + (t.warnings?.length ?? 0), 0);
   if (total === 0) {
@@ -202,122 +165,10 @@ function openWarnings(ui, session) {
   return [shown, all];
 }
 
-export function createActions(ui, session) {
-  const done = session.published?.complete;
-  return h(
-    'div',
-    { class: 'plan-actions' },
-    done ? null : createButton(ui, session),
-    done ? null : withoutButton(ui, session),
-    delegateButton(ui, session),
-    done ? h('a', { href: '#map' }, 'Open Execution') : null,
-    ...openWarnings(ui, session),
-  );
-}
-
-export function waitLine(session) {
-  const waits = session.published || !session.draft?.tickets.length ? [] : createWaits(session);
-  return waits.length > 0
-    ? h(
-        'p',
-        { class: 'plan-note draft-waits', 'data-item': 'create-waits' },
-        h('b', {}, 'Create waits for '),
-        `${waits.join(', ')}.`,
-      )
-    : null;
-}
-
 export function partial({ published }) {
   if (!published || published.complete) {
     return null;
   }
   const numbers = [published.parent, ...published.created.map((c) => c.number)].map((n) => `#${n}`);
   return h('p', { class: 'plan-note', role: 'status' }, `Created so far: ${numbers.join(', ')}.`);
-}
-
-function droppedList(ui, { draft, published }) {
-  const gone = draft?.dropped ?? [];
-  if (gone.length === 0 || published) {
-    return null;
-  }
-  const items = gone.map((t) => {
-    const undo = h('button', { type: 'button', 'data-item': `undo:${t.id}`, disabled: ui.state.saving }, 'Undo');
-    undo.addEventListener('click', () => void ui.change({ ticket: t.id, undo: true }));
-    return h('li', { 'data-dropped': t.id }, h('s', {}, t.title), undo);
-  });
-  return h('div', {}, h('h3', { class: 'plan-note' }, 'Dropped'), h('ul', { class: 'draft-list' }, ...items));
-}
-
-export function mapList(ui, { draft, published, mapTickets }) {
-  if (!draft?.tickets.length || !mapTickets?.length) {
-    return null;
-  }
-  const items = mapTickets.map((t) => {
-    const number = numberOf(published, t.id);
-    if (published && !number) {
-      return null;
-    }
-    const props = { type: 'button', 'data-item': `map:${t.id}`, disabled: ui.state.saving };
-    const toggle = published ? null : h('button', props, t.dropped ? 'Keep' : 'Drop');
-    toggle?.addEventListener('click', () => void ui.mapTicket(t.id, !t.dropped));
-    return h(
-      'li',
-      { 'data-map': t.id, 'data-dropped': t.dropped ? 'true' : null },
-      h('b', {}, t.dropped ? h('s', {}, t.title) : titleOf(t, number)),
-      tierBadge(null, t.model, { mini: true }),
-      h('small', {}, t.dropped ? 'dropped: Create leaves it out' : 'Blocked by: every feature ticket'),
-      toggle,
-    );
-  });
-  if (!items.some(Boolean)) {
-    return null;
-  }
-  return h(
-    'div',
-    { class: 'draft-maps', 'data-item': 'map-tickets' },
-    h('h3', { class: 'plan-note' }, 'Map updates'),
-    h('ul', { class: 'draft-list' }, ...items),
-  );
-}
-
-const parentRow = ({ draft, published }, status) =>
-  h(
-    'li',
-    { 'data-item': 'parent' },
-    h('b', {}, `#${published.parent} ${draft.title}`),
-    h('small', {}, 'Parent'),
-    status ? h('small', { class: 'draft-status' }, status) : null,
-  );
-
-function listOf(ui, session, { selected, status, first, graphed }) {
-  if (graphed) {
-    return null;
-  }
-  const items = session.draft.tickets.map((t) => choice(ui, session, t, { selected, status }));
-  return h('ul', { class: 'draft-list' }, first, ...items);
-}
-
-export function preview(ui, session, selected = null, graphed = false) {
-  const { draft, estimate, published } = session;
-  const done = Boolean(published?.complete);
-  const started = done && ui.state.started.has(published.parent);
-  const status = done && !started ? 'Todo' : null;
-  const none = draft?.dropped?.length ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
-  const empty = h('p', { class: 'empty plan-note', 'data-size': 'line' }, none);
-  const first = done ? parentRow(session, status) : null;
-  const note = started ? 'The swarm start is sent.' : 'On the board. The swarm has not started.';
-  return h(
-    'div',
-    { class: 'plan-tickets' },
-    h('h2', {}, done ? 'On the board' : 'Ticket preview'),
-    done ? h('p', { class: 'plan-note', role: 'status' }, note) : null,
-    draft?.tickets.length ? listOf(ui, session, { selected, status, first, graphed }) : empty,
-    draft?.tickets.length ? estimateLine(estimate ?? null) : null,
-    ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
-    mapList(ui, session),
-    droppedList(ui, session),
-    ui.state.publishing ? null : partial(session),
-    waitLine(session),
-    createActions(ui, session),
-  );
 }

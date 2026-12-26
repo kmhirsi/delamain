@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { EASE, MOVE } from '../../shell/motion.mjs';
 import { tierBadge, unitMark } from '../../shell/marks.mjs';
 import { graphCanvas } from '../feature/canvas.mjs';
 import { ticketNode } from '../feature/node.mjs';
@@ -19,6 +20,7 @@ export function draftFeature({ id, draft, published }, status = null) {
     n: i + 1,
     id: t.id,
     name: label(published, t, i),
+    made: Boolean(numberOf(published, t.id)),
     title: t.title,
     blockedBy: (t.blockedBy ?? []).map((b) => index.get(b)).filter(Boolean),
     planned: t.model,
@@ -52,7 +54,7 @@ function notesOf(ticket, published, status) {
 
 function opener(el, t, { selected, pick, open }) {
   el.removeAttribute('href');
-  Object.assign(el.dataset, { item: `node:${t.id}` });
+  Object.assign(el.dataset, { item: `node:${t.id}`, made: String(t.made) });
   el.classList.add('draft-open');
   el.setAttribute('role', 'button');
   el.setAttribute('tabindex', '0');
@@ -103,36 +105,98 @@ function small(acts) {
 }
 
 const DOUBLE_MS = 500;
+const RISE_GAP_MS = 60;
+const RISE_MAX_MS = 600;
 
-export function ticketGraph(ui, session, { selected, pick, open }) {
+const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+const nodesIn = (el) => [...el.querySelectorAll('[data-n]')];
+
+function pop(el, made) {
+  for (const node of nodesIn(el).filter((one) => made.has(one.dataset.item))) {
+    node.animate([{ scale: '1' }, { scale: '1.06' }, { scale: '1' }], { duration: MOVE.travel, easing: EASE.spring });
+  }
+}
+
+function rise(el) {
+  if (still()) {
+    return;
+  }
+  el.dataset.rise = 'true';
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      delete el.dataset.rise;
+      for (const [i, node] of nodesIn(el).entries()) {
+        node.animate(
+          [
+            { opacity: 0, translate: '0 10px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          {
+            duration: MOVE.glide,
+            delay: Math.min(RISE_MAX_MS, i * RISE_GAP_MS),
+            easing: EASE.out,
+            fill: 'backwards',
+          },
+        );
+      }
+    }),
+  );
+}
+
+function canvasOf(held) {
+  if (held.graph) {
+    return held.graph;
+  }
+  const canvas = graphCanvas({ floor: READABLE, wheel: true, fill: true });
+  const graph = { canvas, last: { id: null, at: 0 }, made: null, acts: null };
+  canvas.el.addEventListener('dblclick', () => {
+    const { id, at } = graph.last;
+    if (id && performance.now() - at < DOUBLE_MS) {
+      graph.acts.open(id);
+    }
+  });
+  held.graph = graph;
+  return graph;
+}
+
+function markIn(el, id) {
+  for (const node of nodesIn(el)) {
+    node.setAttribute('aria-current', String(node.dataset.item === `node:${id}`));
+  }
+}
+
+export function ticketGraph(ui, session, { held = {}, selected, pick, open }) {
   const { published } = session;
   const todo = published?.complete && !ui.state.started.has(published.parent);
   const feature = draftFeature(session, todo ? 'Todo' : null);
-  const canvas = graphCanvas({ floor: READABLE, wheel: true, fill: true });
-  let last = { id: null, at: 0 };
+  const graph = canvasOf(held);
+  const { canvas } = graph;
+  graph.acts = { selected, pick, open };
   const acts = {
-    selected,
-    open,
+    selected: () => graph.acts.selected(),
+    open: (id) => graph.acts.open(id),
     pick: (id) => {
-      last = { id, at: performance.now() };
-      pick(id);
+      graph.last = { id, at: performance.now() };
+      graph.acts.pick(id);
     },
   };
   canvas.update(feature, full(feature, acts), JSON.stringify(feature), null, small(acts));
-  canvas.el.addEventListener('dblclick', () => {
-    if (last.id && performance.now() - last.at < DOUBLE_MS) {
-      open(last.id);
-    }
-  });
+  markIn(canvas.el, selected());
+  const made = new Set(feature.tickets.filter((t) => t.made).map((t) => `node:${t.id}`));
+  if (graph.made === null) {
+    rise(canvas.el);
+  } else if (!still()) {
+    pop(canvas.el, new Set([...made].filter((item) => !graph.made.has(item))));
+  }
+  graph.made = made;
   return {
     el: canvas.el,
     show: (id) => {
       if (canvas.el.dataset.cut === 'true') {
         canvas.show(feature.tickets.find((t) => t.id === id)?.n ?? null);
       }
-      for (const node of canvas.el.querySelectorAll('[data-n]')) {
-        node.setAttribute('aria-current', String(node.dataset.item === `node:${id}`));
-      }
+      markIn(canvas.el, id);
     },
   };
 }

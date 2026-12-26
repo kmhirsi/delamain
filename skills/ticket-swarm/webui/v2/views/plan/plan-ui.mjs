@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { EASE } from '../../shell/motion.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { NEED } from '../ui/ui-tokens.mjs';
 import { checksList, coverage } from './plan-checks.mjs';
@@ -73,7 +74,15 @@ const poolOf = (session, kind) =>
         ? list(session.screens)
         : [];
 
+const drawingsOf = (session) => [...viewsOf(session), ...componentsOf(session)];
+
+const showsAll = (session, { sub, focusScreen }) =>
+  drawingsOf(session).length > 1 && (sub === 'all' || (!sub && !focusScreen));
+
 export function uiFocus(session, fx = {}) {
+  if (showsAll(session, fx)) {
+    return { kind: 'all', pool: [], screen: null, mockup: null, shown: 0, newest: 0 };
+  }
   const kind = uiKind(session, fx.sub);
   const pool = poolOf(session, kind);
   const screen = pool.find((s) => s.id === fx.focusScreen) ?? pool.find((s) => needs(session, s)) ?? pool[0] ?? null;
@@ -589,7 +598,74 @@ function assetsStage(session) {
   );
 }
 
-const MORE = new Set(['decisions', 'colour', 'checked', 'assets']);
+const UNVEIL_MS = 900;
+
+function unveil(img, seen, key) {
+  const at = seen.get(key) ?? performance.now();
+  seen.set(key, at);
+  const gone = performance.now() - at;
+  if (gone < UNVEIL_MS && globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === false) {
+    img.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], {
+      duration: UNVEIL_MS,
+      easing: EASE.both,
+    }).currentTime = gone;
+  }
+}
+
+function drawingCard(session, fx, held, screen) {
+  const mockup = mockupOf(session, screen.id);
+  const v = defaultShown(mockup);
+  const state = versionState(mockup, v);
+  const works = mockup.running || (v === 0 && fx.drawingAll);
+  const img = v > 0 ? png(fx, screen, v, { alt: '' }) : null;
+  if (img) {
+    held.seen ??= new Map();
+    img.addEventListener('load', () => unveil(img, held.seen, `${screen.id}:${v}`), { once: true });
+  }
+  return button(
+    `drawing:${screen.id}`,
+    () => fx.rowTo?.(screen.component ? 'components' : 'screens', screen.id),
+    {
+      class: 'pu-card',
+      'data-state': state.kind,
+      'data-works': works ? '' : null,
+      'aria-label': `${screen.title}: ${state.word}`,
+    },
+    h('span', { class: 'pu-card-shot' }, img),
+    h('span', { class: 'pu-card-name' }, mark(state.kind), h('b', {}, screen.title), h('small', {}, state.word)),
+  );
+}
+
+function allDrawings(session, fx, held) {
+  const cards = (pool, size) =>
+    pool.length > 0
+      ? h('div', { class: 'pu-cards', 'data-size': size }, ...pool.map((one) => drawingCard(session, fx, held, one)))
+      : null;
+  return h(
+    'section',
+    { class: 'pu-all', 'aria-label': 'All drawings' },
+    cards(viewsOf(session), 'screen'),
+    cards(componentsOf(session), 'part'),
+  );
+}
+
+function allRow(session, fx, held) {
+  const pool = drawingsOf(session);
+  if (pool.length < 2) {
+    return null;
+  }
+  const left = pool.filter((one) => needs(session, one)).length;
+  return {
+    key: 'all',
+    name: 'All drawings',
+    lead: mark(left > 0 ? 'ready' : 'done'),
+    end: String(pool.length),
+    whole: true,
+    draw: () => allDrawings(session, fx, held),
+  };
+}
+
+const MORE = new Set(['all', 'decisions', 'colour', 'checked', 'assets']);
 
 function moreRows(session, fx) {
   if (!session.impact) {
@@ -674,17 +750,17 @@ function screenRow(session, fx, sub, screen) {
   };
 }
 
-const namedPage = (one) => [h('h3', {}, one.name), one.draw()];
+const pageFor = (one) => (one.screen || one.whole ? [one.draw()] : [h('h3', {}, one.name), one.draw()]);
 
 function atRow(session, fx, held, rows) {
-  const want = fx.compare?.screen ?? (MORE.has(fx.sub) ? fx.sub : fx.focusScreen) ?? null;
+  const want =
+    fx.compare?.screen ?? (MORE.has(fx.sub) ? fx.sub : fx.focusScreen) ?? (showsAll(session, fx) ? 'all' : null);
   if (want && want !== held.want) {
     held.at = want;
   }
   held.want = want;
   if (!rows.some((one) => one.key === held.at)) {
-    const next = rows.find((one) => one.screen && needs(session, one.screen)) ?? rows[0];
-    held.at = next?.key ?? null;
+    held.at = rows[0]?.key ?? null;
   }
   return rows.find((one) => one.key === held.at) ?? null;
 }
@@ -721,6 +797,7 @@ function comparePage(session, fx, at) {
 export function uiStage(session, fx = {}) {
   const held = heldOf(session, 'ui');
   const groups = [
+    { name: null, rows: [allRow(session, fx, held)].filter(Boolean) },
     { name: 'Screens', rows: viewsOf(session).map((one) => screenRow(session, fx, 'screens', one)) },
     { name: 'Components', rows: componentsOf(session).map((one) => screenRow(session, fx, 'components', one)) },
     { name: 'The rest of the look', rows: moreRows(session, fx) },
@@ -743,7 +820,7 @@ export function uiStage(session, fx = {}) {
     if (!one) {
       return [h('p', { class: 'plan-note' }, 'No screen to draw yet.')];
     }
-    return one.screen ? [one.draw()] : namedPage(one);
+    return pageFor(one);
   };
   const page = h('div', { class: 'pc-page pg', tabindex: '-1' }, ...pageOf(now));
   page.addEventListener('scroll', () => {
@@ -764,9 +841,9 @@ export function uiStage(session, fx = {}) {
       held.read = 0;
       held.want = one.key;
       held.focus = true;
-      page.replaceChildren(...(one.screen ? [one.draw()] : namedPage(one)));
+      page.replaceChildren(...pageFor(one));
       page.scrollTop = 0;
-      fx.rowTo?.(one.sub ?? one.key, one.screen?.id ?? null, one.screen ? null : one.name);
+      fx.rowTo?.(one.sub ?? one.key, one.screen?.id ?? null, one.screen || one.whole ? null : one.name);
     },
   });
   globalThis.requestAnimationFrame?.(() => {

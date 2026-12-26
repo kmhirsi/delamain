@@ -435,13 +435,15 @@ const QUESTIONS = [
     'Which theme does a new user get?',
     'The theme of their device',
     ['Always light', 'Always dark'],
-    {
-      tiles: [{ tile: 'ui', why: 'A theme for a new user adds a light and a dark value to every colour.' }],
-    },
+    {},
   ),
-  question('where', 'Where does the owner switch the theme?', 'A switch in Settings', ['A button in the title bar'], {
-    tiles: [{ tile: 'mocks', why: 'The Settings page mock shows where the switch sits.' }],
-  }),
+  question(
+    'where',
+    'Where does the owner switch the theme?',
+    'A switch in Settings',
+    ['A button in the title bar'],
+    {},
+  ),
 ];
 
 const CONTRAST = question(
@@ -449,7 +451,7 @@ const CONTRAST = question(
   'Which contrast does the dark theme keep?',
   'AA on every text colour',
   ['AAA on body text', 'No check'],
-  { round: 2, tiles: [{ tile: 'ui', why: 'The contrast of each colour token shows in the UI contract.' }] },
+  { round: 2 },
 );
 
 const LOOKUP = {
@@ -763,7 +765,7 @@ function walkOf(key) {
   };
 }
 
-function walkFiles(withSwitch) {
+export function walkFiles(withSwitch) {
   const [target] = TARGETS;
   const files = { 'capture.json': JSON.stringify({ version: 1, commit: HEAD, at: ago(5), places: {}, stories: {} }) };
   const maps = {};
