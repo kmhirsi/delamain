@@ -1,6 +1,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { changedMs, triesFile } from '../../runner/interface-files.mjs';
 import { runChecks } from '../index.mjs';
 import { summarize } from '../registry.mjs';
 import { modelCheck } from '../runtime/model-check.mjs';
@@ -56,10 +57,13 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now }) {
   let harnesses = [];
   let usage = [];
   let fastAt = null;
+  let triedAt = null;
   const tick = (again = false) => {
     const at = now();
-    if (again || fastAt === null || at - fastAt >= FAST_MS) {
+    const tried = changedMs(triesFile(root));
+    if (again || fastAt === null || tried !== triedAt || at - fastAt >= FAST_MS) {
       fastAt = at;
+      triedAt = tried;
       ({ checks: fast, warnings, harnesses } = runChecks({ root, exec, now }));
       usage = usageOf(root, exec);
     }

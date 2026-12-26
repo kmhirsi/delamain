@@ -301,3 +301,14 @@ void test('gateEnv gives a ticket its own testJobs, and other tickets the run-wi
   assert.equal(gateEnv(root, { testJobs: 1 }).SWARM_TEST_JOBS, '1', 'its own value over the run-wide one');
   assert.equal(gateEnv(root, {}).SWARM_TEST_JOBS, String(wide), 'another ticket sees the run-wide value');
 });
+
+function rolesFor(workers, lastGate) {
+  const self = { roles: () => workers, t: () => ({ lastGate }), wt: () => '.', intRole: () => 'merge', ownerOf() {} };
+  return SwarmGates.prototype.gateRoles.call(self, 1, { cmd: 'weakened tests', tail: '', side: 'tester' });
+}
+
+void test('weakened tests go to the tester, to the coder when there is none, and to all when they fail again', () => {
+  assert.deepEqual(rolesFor(['coder', 'tester', 'merge']), ['tester']);
+  assert.deepEqual(rolesFor(['coder']), ['coder']);
+  assert.deepEqual(rolesFor(['coder', 'tester'], { cmd: 'weakened tests', roles: ['tester'] }), ['coder', 'tester']);
+});

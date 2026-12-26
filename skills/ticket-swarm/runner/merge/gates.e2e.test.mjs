@@ -644,3 +644,39 @@ void test('a gate command sees SWARM_TEST_JOBS from test-slots.json, read on eac
   set(undefined);
   assert.equal(await seen(), 'unset');
 });
+
+const CHECKED = "import { test } from 'node:test';\ntest('adds', () => {\n  assert.equal(add(1), 2);\n});\n";
+
+async function weakenedGate(t, { body = '', keepTests, after }) {
+  const { root, tools, script } = ticketRepo(t, { 'lib/a.test.mjs': CHECKED, 'lib/a.mjs': 'export const a = 1;\n' });
+  if (after === null) {
+    rmSync(path.join(root, 'lib/a.test.mjs'));
+  } else {
+    writeFiles(root, { 'lib/a.test.mjs': after });
+  }
+  commitAll(root, 'change');
+  const checks = [`node "${script}" all`];
+  const sw = { checks, locked: [], rerun: [], keepTests, checkTimeoutMin: 1, agentTimeoutMin: 2 };
+  const { self, lines, failures } = gatesOf(root, sw);
+  const stage = defaultPipeline(sw).stages.find((s) => s.kind === 'gates');
+  const ok = await self.gateStage({ n: 1, tier: TIER, issue: { body } }, stage, root);
+  return { ok, lines, failures, runs: scriptRuns(tools) };
+}
+
+void test('a deleted or weaker test fails the ticket gate before any command, and names the test', async (t) => {
+  const gone = await weakenedGate(t, { after: null });
+  assert.equal(gone.ok, false);
+  assert.deepEqual(gone.runs, [], 'no command runs');
+  assert.equal(gone.failures[0].side, 'tester');
+  assert.match(gone.failures[0].tail, /lib\/a\.test\.mjs: 1 test is gone: "adds"/u);
+  assert.ok(gone.lines.some((l) => /check failed: weakened tests/u.test(l)));
+  const weaker = await weakenedGate(t, { after: CHECKED.replace('  assert.equal(add(1), 2);\n', '  add(1);\n') });
+  assert.equal(weaker.ok, false);
+});
+
+void test('the ticket or the repo can let a test go', async (t) => {
+  const allowed = await weakenedGate(t, { after: null, body: 'Removes tests: add goes\n' });
+  assert.equal(allowed.ok, true, allowed.lines.join('\n'));
+  assert.equal(allowed.runs.length, 1);
+  assert.equal((await weakenedGate(t, { after: null, keepTests: false })).ok, true);
+});
