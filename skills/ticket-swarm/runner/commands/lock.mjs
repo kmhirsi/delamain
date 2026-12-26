@@ -1,10 +1,9 @@
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { LOCK_TAKEN } from '../merge/gate-progress.mjs';
+import { LOCK_TAKEN, ON_MACHINE } from '../merge/gate-progress.mjs';
 import {
   agentsAtOnce,
   commonDir,
@@ -16,11 +15,10 @@ import {
   runName,
   testSlots,
 } from './lockrecord.mjs';
+import { machinesServe } from '../machines/store.mjs';
+import { runOnMachines } from '../machines/pool.mjs';
 import { killTree } from '../run-files/proc.mjs';
-import { loopWhile } from '../loop/loop-while.mjs';
-
-const STALE_MS = 30 * 60e3;
-let seq = 0;
+import { fullRuns, holders, inQueue, leaveSlot, runsIn, takeSlot } from './slot-queue.mjs';
 
 export function shellJoin(args, platform = process.platform) {
   if (args.length === 1) {
@@ -38,129 +36,23 @@ export function shellJoin(args, platform = process.platform) {
     .join(' ');
 }
 
-const ownerOf = (dir) => JSON.parse(readFileSync(path.join(dir, 'owner.json'), 'utf8'));
-
-function isDead(dir) {
-  try {
-    const o = ownerOf(dir);
-    let dead = false;
-    try {
-      process.kill(o.pid, 0);
-    } catch {
-      dead = true;
-    }
-    return dead || Date.now() - o.t > (o.keepMs ?? STALE_MS);
-  } catch {
-    const stat = statSync(dir, { throwIfNoEntry: false });
-    return stat !== undefined && Date.now() - stat.mtimeMs > 60e3;
-  }
-}
-
-function alive(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return error.code === 'EPERM';
-  }
-}
-
-function waiters(queue) {
-  const live = [];
-  for (const f of readdirSync(queue).toSorted()) {
-    const pid = Number(f.split('-')[1]);
-    if (alive(pid)) {
-      live.push(f);
-    } else {
-      rmSync(path.join(queue, f), { force: true });
-    }
-  }
-  return live;
-}
-
-const slotDir = (dir, i) => (i === 0 ? dir : `${dir}.${i}`);
-
-function held(dir) {
-  if (!existsSync(dir)) {
-    return false;
-  }
-  if (!isDead(dir)) {
-    return true;
-  }
-  rmSync(dir, { recursive: true, force: true });
-  return false;
-}
-
-const holders = (dir, most) => Array.from({ length: most }, (_, i) => held(slotDir(dir, i)));
-
-function runIn(read) {
-  try {
-    return read() || null;
-  } catch {
-    return null;
-  }
-}
-
-function fullRuns(dir, busy, slotsOf) {
-  const names = busy.flatMap((is, i) => (is ? [runIn(() => ownerOf(slotDir(dir, i)).run)] : []));
-  return (run) => run !== null && names.filter((r) => r === run).length >= slotsOf(run);
-}
-
-function isNext(queue, me, isFull) {
-  const waiting = waiters(queue);
-  const runOf = (f) => runIn(() => readFileSync(path.join(queue, f), 'utf8'));
-  return waiting.find((f) => !isFull(runOf(f))) === me;
-}
-
-function takeSlot(dir, { busy, slots, owner }) {
-  if (busy.filter(Boolean).length >= slots) {
-    return null;
-  }
-  const free = busy.indexOf(false);
-  try {
-    mkdirSync(slotDir(dir, free));
-    writeFileSync(path.join(slotDir(dir, free), 'owner.json'), JSON.stringify(owner()));
-    return free;
-  } catch (error) {
-    if (error.code !== 'EEXIST') {
-      throw error;
-    }
-    return null;
-  }
-}
-
 export async function acquire(dir, name, options = {}) {
   const { slots = 1, most = MAX_SLOTS, run = null, slotsOf = () => Infinity, owner = {} } = options;
   const { pollMs = 2000, quiet = false, onWait = () => {} } = options;
-  const queue = `${dir}.q`;
-  mkdirSync(queue, { recursive: true });
-  const me = `${String(Date.now()).padStart(15, '0')}-${process.pid}-${String(seq++).padStart(9, '0')}`;
-  const leaveQueue = () => rmSync(path.join(queue, me), { force: true });
-  writeFileSync(path.join(queue, me), run ?? '');
-  const mine = () => ({ pid: process.pid, t: Date.now(), ...(run && { run }), ...owner });
-  const tryTake = () => {
+  const wait = (waited) => {
+    onWait();
+    if (!quiet && waited % 30 === 0) {
+      console.error(`[lock ${name}] waiting...`);
+    }
+  };
+  return await inQueue(`${dir}.q`, { run, pollMs, onWait: wait }, (isNext) => {
     const busy = holders(dir, most);
-    if (!isNext(queue, me, fullRuns(dir, busy, slotsOf))) {
+    if (!isNext(fullRuns(runsIn(dir, busy), slotsOf))) {
       return null;
     }
+    const mine = { pid: process.pid, t: Date.now(), ...(run && { run }), ...owner };
     return takeSlot(dir, { busy, slots: typeof slots === 'function' ? slots() : slots, owner: mine });
-  };
-  try {
-    for await (const waited of loopWhile()) {
-      const slot = tryTake();
-      if (slot !== null) {
-        leaveQueue();
-        return slot;
-      }
-      onWait();
-      if (!quiet && waited % 30 === 0) {
-        console.error(`[lock ${name}] waiting...`);
-      }
-      await sleep(pollMs);
-    }
-  } finally {
-    leaveQueue();
-  }
+  });
 }
 
 function placeOf(cwd, name) {
@@ -168,9 +60,6 @@ function placeOf(cwd, name) {
   const id = createHash('sha1').update(common).digest('hex').slice(0, 10);
   return { root: path.dirname(common), dir: path.join(tmpdir(), `swarm-${id}-${name}.lock`) };
 }
-
-const leaveSlot = (dir, slot) =>
-  rmSync(slotDir(dir, slot), { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
 
 async function take(name, cmd, { cwd = process.cwd(), ticket, by, run = process.env[RUN_ENV] } = {}) {
   const t0 = Date.now();
@@ -222,8 +111,71 @@ export async function withLock(name, job, { cwd, ticket, by, run } = {}) {
 }
 
 export const TIMED_OUT = 124;
+const KINDS = { gates: 'gate', tests: 'quick' };
 
-export async function lock(name, cmd, { timeoutMin = 0, ticket, by, announce = false } = {}) {
+const slashed = (text) => text.replaceAll('\\', '/');
+const say = (text) => console.error(`[machines] ${text}`);
+
+export function portable(args, cwd) {
+  const base = `${slashed(path.resolve(cwd))}/`;
+  return args.map((arg) => {
+    const plain = slashed(arg);
+    if (plain.toLowerCase().startsWith(base.toLowerCase())) {
+      return plain.slice(base.length);
+    }
+    return existsSync(path.resolve(cwd, arg)) ? plain : arg;
+  });
+}
+
+async function lockAway(name, args, { cwd, timeoutMin, ticket, by, announce }) {
+  if (!KINDS[name] || !machinesServe(cwd)) {
+    return null;
+  }
+  const cmd = shellJoin(portable(args, cwd), 'linux');
+  const run = runName(process.env[RUN_ENV]);
+  const runs = testSlots(path.dirname(commonDir(cwd))).runs;
+  const job = { cwd, cmd, kind: KINDS[name], timeoutMs: timeoutMin * 60e3, ticket, by, run };
+  const slotsOf = (key) => (name === 'gates' ? runs?.[key] : null) ?? Infinity;
+  const result = await runOnMachines(
+    { ...job, slotsOf },
+    {
+      newRecord: () => lockRecord({ name, cmd, cwd, ticket, by, run }),
+      onOut: (chunk) => process.stdout.write(chunk),
+      onLost: (machine, why) => say(`${machine.name} lost this run (${why}). It starts again somewhere else.`),
+      onTaken: (machine) => {
+        if (announce) {
+          console.log(`${ON_MACHINE}${machine.name}`);
+          console.log(LOCK_TAKEN);
+        }
+        say(`running on ${machine.name}`);
+      },
+    },
+  );
+  if (!result) {
+    say('!!! NO TEST MACHINE ANSWERS: this run uses this PC !!!');
+    if (announce) {
+      console.log(ON_MACHINE);
+    }
+    return null;
+  }
+  if (result.kind === 'timeout') {
+    console.error(`swarm lock: "${cmd}" ran over ${timeoutMin} min and was killed.`);
+  }
+  return result.kind === 'timeout' ? TIMED_OUT : result.code;
+}
+
+const flushed = async () =>
+  await new Promise((resolve) => {
+    process.stdout.write('', resolve);
+  });
+
+export async function lock(name, args, { timeoutMin = 0, ticket, by, announce = false } = {}) {
+  const away = await lockAway(name, args, { cwd: process.cwd(), timeoutMin, ticket, by, announce });
+  if (away !== null) {
+    await flushed();
+    process.exit(away);
+  }
+  const cmd = shellJoin(args);
   const release = await take(name, cmd, { ticket, by });
   if (announce) {
     console.log(LOCK_TAKEN);
