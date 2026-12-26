@@ -25,6 +25,38 @@ const uxChanges = ({ impact }) =>
 const codeChanges = ({ impact }) =>
   ['files', 'interfaces', 'deps', 'assets'].reduce((n, key) => n + list(impact?.[key]).length, 0);
 
+const DRAWS =
+  /\.(?:css|scss|sass|less|styl|html?|jsx|tsx|vue|svelte|astro)$|(?:^|\/)(?:views|components|screens|pages|layouts|widgets)\/.*\.[cm]?[jt]s$/iu;
+const BESIDE = /\.(?:test|spec|stories)\.|(?:^|\/)(?:tests?|__tests__|fixtures|docs)\//iu;
+
+export const SHOWS = ['same', 'changes'];
+
+export const showsOf = ({ shows, draft }) => shows ?? draft?.shows ?? null;
+
+export const staysSame = (session) => showsOf(session) === 'same';
+
+export function screenSigns({ impact, draft }) {
+  const named = [
+    ...list(impact?.files).map(({ path }) => path),
+    ...list(draft?.tickets).flatMap((ticket) => list(ticket.files)),
+  ];
+  const files = [...new Set(named)].filter((file) => DRAWS.test(file) && !BESIDE.test(file));
+  return [
+    ...list(impact?.seen).map(({ what, why }) => ({ key: `seen:${what}`, name: what, why })),
+    ...files.map((file) => ({ key: `file:${file}`, name: file, why: '' })),
+  ];
+}
+
+export function touchedOf(session) {
+  if (!staysSame(session) || session.published) {
+    return [];
+  }
+  const sure = new Set(list(session.sure));
+  return screenSigns(session).filter(({ key }) => !sure.has(key));
+}
+
+export const skipsUx = (session) => staysSame(session) && touchedOf(session).length === 0;
+
 const signed = (session, lens) => !waitsFor(session, lens) && session.signoff?.[lens] === true;
 
 const created = (session) => list(session.published?.created).length;
@@ -48,12 +80,13 @@ const RULES = {
     result: () => 'approved',
   },
   story: {
+    skip: skipsUx,
     done: (s) => signed(s, 'story'),
     has: (s) => !waitsFor(s, 'story'),
     result: (s) => plural(uxChanges(s), 'change'),
   },
   ui: {
-    skip: (s) => Boolean(s.impact) && list(s.screens).length === 0,
+    skip: (s) => staysSame(s) || (Boolean(s.impact) && list(s.screens).length === 0),
     done: (s) => signed(s, 'ui'),
     has: (s) => !waitsFor(s, 'ui') && list(s.screens).length > 0,
     result: (s) => plural(list(s.screens).length, 'drawing'),
@@ -84,9 +117,11 @@ const stateOf = (rule, session, at, now) => {
   return rule.has(session) ? 'held' : 'later';
 };
 
-function whyOf(state, before) {
+function whyOf(session, state, before) {
   if (state === 'skipped') {
-    return 'This feature has no screen to draw.';
+    return staysSame(session)
+      ? 'Nothing changes on screen. Open Scope to say otherwise.'
+      : 'This feature has no screen to draw.';
   }
   return `Opens when ${before.id === 'interview' ? 'the questions' : before.name} ${before.done}.`;
 }
@@ -102,7 +137,7 @@ export function stationsOf(session) {
       open: state !== 'skipped' && state !== 'later',
       changed: !done && (rule.changed?.(session) === true || session.signatures?.[station.id]?.changed === true),
       result: done && state !== 'skipped' ? rule.result(session) : '',
-      why: state === 'skipped' || at > now ? whyOf(state, STATIONS[now]) : '',
+      why: state === 'skipped' || at > now ? whyOf(session, state, STATIONS[now]) : '',
     });
   });
 }
@@ -127,7 +162,7 @@ const drawn = (session, { id }) => {
 };
 
 const TURNS = {
-  story: (s) => (s.impact ? null : 'impact'),
+  story: (s) => (waitsFor(s, 'story') && !staysSame(s) ? 'impact' : null),
   ui: (s) => (list(s.screens).every((one) => drawn(s, one)) ? null : 'draw'),
   code: (s) => (waitsFor(s, 'code') ? 'impact' : null),
   tickets: (s) => (list(s.draft?.tickets).length > 0 || s.published ? null : 'cut'),

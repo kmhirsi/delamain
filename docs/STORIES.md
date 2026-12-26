@@ -38,6 +38,15 @@ The owner approves one station after the other, and each approval starts the tur
 5. The designer draws each screen. `skills/ticket-swarm/webui/plan/webui-design-turn.mjs`
 6. The planner cuts the tickets from the approved contract. `skills/ticket-swarm/webui/plan/webui-plan-tickets.mjs`
 
+### Plan a change that nobody sees on screen
+
+The owner approves that every screen stays as it is, and the plan goes from the scope to the architecture.
+
+1. The owner reads the word of the planner on the scope, and can turn it. `skills/ticket-swarm/webui/v2/views/plan/plan-spec.mjs`
+2. The server takes the word of the owner. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
+3. The word is saved, and an approved scope stays approved. `skills/ticket-swarm/webui/plan/webui-plan-shows.mjs`
+4. UX and UI are skipped, and UX opens again when the plan touches a screen. `skills/ticket-swarm/webui/plan/plan-stations.mjs`
+
 ### Publish the draft as a feature
 
 The owner reads the tickets and puts them on the board as a feature.

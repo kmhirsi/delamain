@@ -6,6 +6,7 @@ import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { SHOWS } from './plan-stations.mjs';
 import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
 
 const PLAN_MODEL = 'tier3';
@@ -124,7 +125,8 @@ function draftOf(raw) {
       }
     }
   }
-  return { title: asText(raw.title), body: asText(raw.body), tickets };
+  const shows = SHOWS.includes(raw.shows) ? { shows: raw.shows } : {};
+  return { title: asText(raw.title), body: asText(raw.body), ...shows, tickets };
 }
 
 const ticketText = ({ title, body, model, unit, why, blockedBy, from, files = [], screens = [] }) =>
@@ -210,7 +212,8 @@ export function merge(session, rounds, { edited } = {}) {
       ({ outline } = round);
     }
     if (round?.draft && typeof round.draft === 'object') {
-      draft = withSuggestions(draft, draftOf(round.draft), mine);
+      const said = draft?.shows ? { shows: draft.shows } : {};
+      draft = withSuggestions(draft, { ...said, ...draftOf(round.draft) }, mine);
     }
   }
   return { ...session, decisions: withStatus(decisions), outline, draft };

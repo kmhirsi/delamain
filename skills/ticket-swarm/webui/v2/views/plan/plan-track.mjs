@@ -1,5 +1,5 @@
 import { h } from '../../shell/dom.mjs';
-import { STATIONS, stationsOf } from '../../../plan/plan-stations.mjs';
+import { STATIONS, stationsOf, staysSame } from '../../../plan/plan-stations.mjs';
 import { glyph, ticketsState } from './plan-rail.mjs';
 import { rippleOf } from './plan-ripple.mjs';
 import { asking } from './plan-session.mjs';
@@ -24,7 +24,10 @@ function wordOf(session, station) {
   if (station.id === 'tickets' && station.state !== 'done' && warnings > 0) {
     return [`${warnings} to check`, true];
   }
-  return station.state === 'skipped' ? ['no screen', false] : [station.result, false];
+  if (station.state === 'skipped') {
+    return [staysSame(session) ? 'no change' : 'no screen', false];
+  }
+  return [station.result, false];
 }
 
 function refuse(box, el, tip, why) {

@@ -55,6 +55,11 @@ export const ASK_SCHEMA = {
       properties: {
         title: { type: 'string', description: 'The title of the parent issue.' },
         body: { type: 'string', description: 'The spec: the text of the parent issue.' },
+        shows: {
+          enum: ['same', 'changes'],
+          description:
+            'same: a person who uses the app sees no change (a refactor, a faster query, a tool of the repo). changes: something on a screen changes. Always say it with the scope.',
+        },
         tickets: {
           type: 'array',
           description: 'The tickets of the parent. Only after a message headed TICKETS, CHANGE or FIX.',

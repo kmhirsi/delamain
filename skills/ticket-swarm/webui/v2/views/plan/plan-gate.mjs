@@ -1,5 +1,5 @@
 import { h } from '../../shell/dom.mjs';
-import { nowOf, stationsOf, afterOf } from '../../../plan/plan-stations.mjs';
+import { afterOf, nowOf, stationsOf, staysSame } from '../../../plan/plan-stations.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
 import { blockers, decidingLens, impactPrice, mockupsLeft, openDecisions } from './plan-lenses.mjs';
 import { createWaits, latestOf } from './plan-mockups.mjs';
@@ -44,7 +44,9 @@ function scope(session, fx) {
       })
     : go('approve-scope', 'Approve the scope', () => fx.approveScope?.(), {
         lead: 'Is this the right feature?',
-        text: 'UX, UI and Architecture are drawn from what you approve here.',
+        text: staysSame(session)
+          ? 'Nothing changes on screen, so Architecture is next.'
+          : 'UX, UI and Architecture are drawn from what you approve here.',
       });
 }
 
@@ -84,6 +86,17 @@ function approve(session, lens, words, act) {
     tone: changed ? 'amber' : null,
     lead: changed ? `${LENS[lens].name} changed since you approved it.` : LENS[lens].ask,
   });
+}
+
+function touchedGate(session, fx) {
+  const waits = session.impactRunning || fx.impacting || thinking(session) || rippling(session);
+  return waits
+    ? work('Updating the plan', 'The planner works on your change.')
+    : go('open-ux', 'Open UX', () => fx.sayShows?.('changes'), {
+        tone: 'red',
+        lead: 'You approved that nothing changes on screen.',
+        text: 'Open UX to approve the change, or say above that nothing changes.',
+      });
 }
 
 function lensGate(session, fx, lens) {
@@ -259,7 +272,7 @@ function buildGate(session, fx) {
 const GATES = {
   interview: questions,
   spec: scope,
-  story: (session, fx) => lensGate(session, fx, 'story'),
+  story: (session, fx) => (staysSame(session) ? touchedGate(session, fx) : lensGate(session, fx, 'story')),
   ui: screensGate,
   code: (session, fx) => lensGate(session, fx, 'code'),
   tickets: ticketsGate,

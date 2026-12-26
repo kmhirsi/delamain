@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { skipReason } from '../../fixtures/phone-walk.mjs';
-import { IDEA, TICKETS, planWalk } from '../../fixtures/plan-walk.mjs';
+import { IDEA, REFACTOR, TICKETS, planWalk } from '../../fixtures/plan-walk.mjs';
 
 const skip = await skipReason();
 const OPTIONS = { timeout: 240e3, skip };
@@ -28,8 +29,8 @@ async function firstPlan(url) {
   return firstPlan(url);
 }
 
-async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [] } = {}) {
-  const walk = await planWalk();
+async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [], refactor = null } = {}) {
+  const walk = await planWalk({ refactor });
   held.forEach(walk.hold);
   const context = await browser.newContext({ viewport, colorScheme: 'dark' });
   t.after(async () => {
@@ -48,7 +49,7 @@ async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [] } 
   const made = fetch(`${walk.url}/plan`, {
     method: 'POST',
     headers: { origin: walk.url, 'content-type': 'application/json' },
-    body: JSON.stringify({ idea: IDEA }),
+    body: JSON.stringify({ idea: refactor ? REFACTOR : IDEA }),
   });
   const id = await firstPlan(walk.url);
   t.after(() => made);
@@ -67,10 +68,20 @@ async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [] } 
     await accept('Which screens do we draw before we build?');
     await at('spec');
   };
+  const toScope = async () => {
+    await accept('Which theme does a new user get?');
+    await at('spec');
+  };
   const press = async (item) => {
     await page.locator(`${go}[data-item="${item}"]`).click();
   };
-  return { ...walk, page, id, errors, at, station, words, answerAll, press };
+  return { ...walk, page, id, errors, at, station, words, answerAll, toScope, press };
+}
+
+function contractIn(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
+  const branch = git('for-each-ref', '--format=%(refname:short)', 'refs/heads/parent').trim();
+  return git('show', `${branch}:docs/mockups/p${branch.split('/')[1]}/contract.md`);
 }
 
 const turnsOf = (walk) => walk.turns.map((turn) => turn.name);
@@ -157,6 +168,73 @@ test('a turn that fails says so and one press tries it again', OPTIONS, async (t
   await again.click();
   await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
   assert.equal(turnsOf(walk).filter((name) => name === 'design').length, 3);
+  assert.deepEqual(errors, []);
+});
+
+test('a refactor goes from the scope to the architecture, and pays for no UX', OPTIONS, async (t) => {
+  const walk = await onPlan(t, { refactor: {} });
+  const { page, errors, at, words, toScope, press, tracker, root } = walk;
+  await toScope();
+  const said = page.locator('.pf-shows');
+  assert.match(await said.innerText(), /^Nothing changes on screen\./u);
+  assert.match(await words(), /Architecture is next\. Approve the scope$/u);
+  const tile = (id) => page.locator(`[data-item="tile:${id}"]`);
+  const skipped = [await tile('story').innerText(), await tile('ui').innerText()];
+  assert.deepEqual(
+    skipped.map((text) => text.split('\n').at(-1)),
+    ['no change', 'no change'],
+  );
+  await press('approve-scope');
+  await at('code');
+  await press('signoff:code');
+  await at('tickets');
+  await press('gate-create');
+  await at('build');
+  assert.deepEqual(turnsOf(walk), ['round-1', 'scope', 'still', 'tickets']);
+  const bodies = [...tracker.issues.values()].map((issue) => issue.body).filter((body) => body.includes('Test seam'));
+  assert.equal(bodies.length, 2);
+  assert.ok(bodies.every((body) => body.includes('- [ ] Every screen stays as it is')));
+  const contract = contractIn(root);
+  assert.match(contract, /Weight: lean, nothing changes on screen\./u);
+  assert.match(contract, /Signed: Architecture yes\./u);
+  assert.deepEqual(errors, []);
+});
+
+test('the owner opens UX on a plan that the planner calls a refactor, and closes it again', OPTIONS, async (t) => {
+  const walk = await onPlan(t, { refactor: {} });
+  const { page, errors, at, words, toScope, press } = walk;
+  await toScope();
+  await page.locator('[data-item="say-shows"]').click();
+  await page.locator('.pf-shows[data-shows="changes"]').waitFor();
+  assert.match(await words(), /UX, UI and Architecture are drawn from what you approve here/u);
+  await press('approve-scope');
+  await at('story');
+  await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
+  assert.equal(turnsOf(walk).at(-1), 'design');
+  await page.locator('[data-item="tile:spec"]').click();
+  await at('spec');
+  await page.locator('[data-item="say-shows"]').click();
+  await at('code');
+  await page.locator(`${go}[data-item="signoff:code"]`).waitFor();
+  assert.equal(turnsOf(walk).at(-1), 'still', 'the scope stays approved: the owner said it');
+  assert.deepEqual(errors, []);
+});
+
+test('a refactor that touches a screen opens UX again, and the owner decides', OPTIONS, async (t) => {
+  const seen = [{ what: 'The list no longer blinks when a note is saved', why: 'src/app.js drew it twice.' }];
+  const { page, errors, at, words, toScope, press } = await onPlan(t, { refactor: { seen } });
+  await toScope();
+  await press('approve-scope');
+  await at('story');
+  const alarm = page.locator('[data-item="touched"]');
+  await alarm.waitFor();
+  assert.match(await alarm.innerText(), /The plan touches the screen[\s\S]*no longer blinks/u);
+  assert.match(await words(), /^You approved that nothing changes on screen\..*Open UX$/u);
+  assert.equal(await page.locator('[data-item="tile:tickets"]').getAttribute('aria-disabled'), 'true');
+  await page.locator('[data-item="still-same"]').click();
+  await at('code');
+  await page.locator(`${go}[data-item="signoff:code"]`).waitFor();
+  await alarm.waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
 });
 

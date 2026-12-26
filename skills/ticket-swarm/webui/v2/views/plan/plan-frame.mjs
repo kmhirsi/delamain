@@ -3,7 +3,7 @@ import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { askedOf, changeLine, diffLines, historyStage, questionTurns } from './plan-history.mjs';
 import { asking, changeTarget, focused, label, thinking, ticketName } from './plan-session.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
-import { nowOf, stationFor } from '../../../plan/plan-stations.mjs';
+import { nowOf, stationFor, touchedOf } from '../../../plan/plan-stations.mjs';
 import { gateBar, gateFor, stepWorks } from './plan-gate.mjs';
 import { glyph, mark, subRows } from './plan-rail.mjs';
 import { frameHead, shortName } from './plan-shell.mjs';
@@ -620,9 +620,44 @@ export function staleBanner(session, fx) {
   );
 }
 
+const TOUCHED_MAX = 4;
+
+export function touchedBanner(session, fx) {
+  const signs = touchedOf(session);
+  if (signs.length === 0) {
+    return null;
+  }
+  const more = signs.length - TOUCHED_MAX;
+  const busy = thinking(session) || session.impactRunning || Boolean(fx.pressing || fx.sending || fx.impacting);
+  return h(
+    'div',
+    { class: 'banner pf-touched', 'data-tone': 'red', 'data-item': 'touched', role: 'alert' },
+    h(
+      'div',
+      {},
+      h('b', {}, 'The plan touches the screen'),
+      h('p', {}, 'You approved that nothing changes on screen. These say it could:'),
+      h(
+        'ul',
+        {},
+        ...signs
+          .slice(0, TOUCHED_MAX)
+          .map(({ name, why }) => h('li', {}, h('b', {}, name), why ? h('span', {}, ` ${why}`) : null)),
+        more > 0 ? h('li', {}, `and ${more} more`) : null,
+      ),
+    ),
+    button(
+      'still-same',
+      () => fx.sayShows?.('same'),
+      { disabled: busy ? true : null, title: 'Every screen stays as it is, also with these' },
+      'Nothing changes on screen',
+    ),
+  );
+}
+
 function mainOf(session, fx, part, note) {
   if (part === 'spec') {
-    return [note, staleBanner(session, fx), specWork(session, fx.ui, fx.stamped)];
+    return [note, staleBanner(session, fx), specWork(session, fx.ui, fx.stamped, fx)];
   }
   if (part === 'tickets') {
     return [note, staleBanner(session, fx), ticketsWork(fx.ui, session, fx)];
@@ -630,6 +665,7 @@ function mainOf(session, fx, part, note) {
   return [
     note,
     part === 'interview' && list(session.decisions).length > 0 ? viewSwitch(fx) : null,
+    part === 'story' ? touchedBanner(session, fx) : null,
     LENS.has(part) ? notice(session, fx, part) : null,
     stageOf(session, fx, part),
   ];

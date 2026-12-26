@@ -2,6 +2,8 @@ import { h } from '../../shell/dom.mjs';
 import { fenced, markdown } from '../inspector/ticket-markdown.mjs';
 import { asks, heldOf, pane } from './plan-pane.mjs';
 import { glyph, mark } from './plan-rail.mjs';
+import { staysSame } from '../../../plan/plan-stations.mjs';
+import { thinking } from './plan-session.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const HEADING = /^##\s+(?<name>.+?)\s*#*\s*$/u;
@@ -63,7 +65,35 @@ const stamp = () => h('span', { class: 'pf-stamp' }, glyph('check'), 'Approved')
 
 const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function specWork(session, ui = null, stamped = session.scopeState === 'approved') {
+const SHOWN = {
+  same: ['Nothing changes on screen.', 'UX and UI are skipped, and every screen must stay as it is.', 'Open UX and UI'],
+  changes: ['Changes what people see.', 'You approve UX and UI before the architecture.', 'Skip UX and UI'],
+};
+
+const other = (shows) => (shows === 'same' ? 'changes' : 'same');
+
+function showsLine(session, fx) {
+  const shows = staysSame(session) ? 'same' : 'changes';
+  const [name, says, turn] = SHOWN[shows];
+  const change = h(
+    'button',
+    {
+      type: 'button',
+      'data-item': 'say-shows',
+      disabled: fx.pressing || fx.sending || fx.impacting || thinking(session) || session.impactRunning ? true : null,
+    },
+    turn,
+  );
+  change.addEventListener('click', () => fx.sayShows?.(other(shows)));
+  return h(
+    'div',
+    { class: 'pf-shows', 'data-shows': shows },
+    h('p', {}, h('b', {}, name), h('span', {}, ` ${says}`)),
+    session.published ? null : change,
+  );
+}
+
+export function specWork(session, ui = null, stamped = session.scopeState === 'approved', fx = {}) {
   const sections = sectionsOf(session.draft?.body ?? '');
   const held = heldOf(session, 'spec');
   const rows = rowsOf(session, sections);
@@ -81,6 +111,7 @@ export function specWork(session, ui = null, stamped = session.scopeState === 'a
     'article',
     { class: 'pf-sheet', 'data-sheet': '', 'data-full': '', 'data-ok': stamped ? 'true' : null, 'aria-label': 'Scope' },
     h('header', {}, h('h2', {}, session.draft?.title ?? 'Scope'), stamped ? stamp() : null),
+    session.draft ? showsLine(session, fx) : null,
     page,
   );
   let hold = null;

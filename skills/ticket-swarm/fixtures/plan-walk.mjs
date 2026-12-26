@@ -139,6 +139,50 @@ const TURNS = [
   ['round-2', /./u, () => asked({ questions: ROUNDS[1], outline: outline(2) })],
 ];
 
+export const REFACTOR = 'Keep the notes behind one store';
+
+const STORE_SCOPE = {
+  title: 'One store for the notes',
+  shows: 'same',
+  body: [
+    '## The change',
+    '',
+    'Every read and write of a note goes through one module. The app works as it does today.',
+    '',
+    '## Rules',
+    '',
+    '- A note saved before the change opens after it.',
+    '',
+    '## Not in this change',
+    '',
+    'A new format of the saved notes.',
+  ].join('\n'),
+};
+
+const STORE_CODE = {
+  files: [
+    { path: 'src/store.js', change: 'edit', delta: 40, read: true, note: 'The one place that reads and writes notes.' },
+    { path: 'src/app.js', change: 'edit', delta: -22, read: true, note: 'Asks the store, not the browser.' },
+  ],
+  interfaces: [{ name: 'readNotes()', change: 'add', note: 'Every note, newest first.' }],
+  deps: [],
+  assets: [],
+};
+
+const STORE_TICKETS = [
+  ticket('store', 'Read and write notes in one module', 'Tier 2', { files: ['src/store.js'], from: {} }),
+  ticket('callers', 'Send every caller to the store', 'Tier 1', { blockedBy: ['store'], files: ['src/app.js'], from: {} }),
+];
+
+const refactorTurns = (seen) => [
+  ['still', /^The owner approved the scope below/u, () => answered(fence('json', JSON.stringify({ ...STORE_CODE, seen })))],
+  ['tickets', /TICKETS:/u, () => asked({ questions: [], draft: { ...STORE_SCOPE, tickets: STORE_TICKETS } })],
+  ['design', /^Say what this feature changes/u, () => answered(fence('json', JSON.stringify({ ...DESIGN, screens: [] })))],
+  ['code', /^The owner approved the scope and what it changes/u, () => answered(fence('json', JSON.stringify(STORE_CODE)))],
+  ['round-1', /IDEA:/u, () => asked({ questions: ROUNDS[0].slice(0, 1), outline: outline(0) })],
+  ['scope', /./u, () => asked({ questions: [], outline: outline(3), draft: STORE_SCOPE })],
+];
+
 const eventOf = ({ type, ...rest }) =>
   type === 'ask'
     ? {
@@ -187,12 +231,13 @@ function end(child) {
   });
 }
 
-export function planner({ paceOf = () => 0 } = {}) {
+export function planner({ paceOf = () => 0, refactor = null } = {}) {
+  const script = refactor ? refactorTurns(refactor.seen ?? []) : TURNS;
   const turns = [];
   const gates = new Map();
   const failing = new Map();
   const play = async (child, message, root) => {
-    const [name, , answer] = TURNS.find(([, when]) => when.test(message));
+    const [name, , answer] = script.find(([, when]) => when.test(message));
     turns.push({ name, message });
     const say = (event) => child.stdout.write(`${JSON.stringify(event)}\n`);
     say({ type: 'system', subtype: 'init', session_id: CLAUDE });
@@ -239,11 +284,11 @@ export function planner({ paceOf = () => 0 } = {}) {
   };
 }
 
-export async function planWalk({ paceOf, issueMs = 0 } = {}) {
+export async function planWalk({ paceOf, issueMs = 0, refactor = null } = {}) {
   const home = mkdtempSync(path.join(tmpdir(), 'plan-walk-'));
   const root = writeRepo(home);
   writeSceneFiles(root, Object.assign(scene('empty', root), { walks: { ...walkFiles(false), 'index.html': '' } }));
-  const agent = planner({ paceOf });
+  const agent = planner({ paceOf, refactor });
   const tracker = fakeTracker();
   const exec = async (argv) => {
     if (argv.includes('create')) {

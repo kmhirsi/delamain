@@ -3,6 +3,7 @@ import { VIEW_NAMES } from '../../shell/seat.mjs';
 import { check, tile } from '../ui/ui-parts.mjs';
 import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
 import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
+import { skipsUx } from '../../../plan/plan-stations.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
@@ -62,7 +63,9 @@ export const openDecisions = (session) => list(session.impact?.decisions).filter
 const failing = (rows) => list(rows).filter((one) => one.ok === false);
 
 export const lensesIn = (session) =>
-  LENSES.filter(([lens]) => lens !== 'ui' || list(session.screens).length > 0).map(([lens]) => lens);
+  LENSES.map(([lens]) => lens).filter((lens) =>
+    lens === 'ui' ? list(session.screens).length > 0 : lens === 'code' || !skipsUx(session),
+  );
 
 export function decidingLens(session) {
   if (lensesIn(session).includes('ui')) {

@@ -63,7 +63,10 @@ Its recommended answer and each option are a JSON list, one object for each scre
 of the page, or ""), "width" (px), "theme" ("dark" or "light"), "fixture" (a folder of sample data, or ""),
 "exists" (true when the app has the screen today) }. A screen at two widths is two screens. With no screen, do not ask it.
 When no question is left, call the tool once more with no question and with "draft": the title and the body of the
-parent issue, which is the scope the owner approves. Leave "tickets" out; then end your turn.
+parent issue, which is the scope the owner approves, and "shows". Give "shows" the value "same" when a person who uses
+the app sees no change at all (a refactor, a faster query, a tool of the repo): UX and UI are skipped then, and every
+screen must stay as it is. In doubt, or when one word on a screen changes, give "changes". Leave "tickets" out; then end
+your turn.
 A message headed TICKETS comes once the owner signed the contract: cut the tickets then (the "to-tickets" skill), each
 with its blockers and its planned model. Give every ticket a "## Test seam" section (names, signatures, test paths), or
 the line "Tests: none" for docs-only work, and the line "Removes tests: <which and why>" when old tests must go. The
@@ -263,7 +266,9 @@ async function turn(
 
 function ticketsOnly({ draft }, round) {
   const { outline: _outline, ...rest } = round ?? {};
-  return rest.draft ? { ...rest, draft: { ...rest.draft, title: draft.title, body: draft.body } } : rest;
+  return rest.draft
+    ? { ...rest, draft: { ...rest.draft, title: draft.title, body: draft.body, shows: draft.shows } }
+    : rest;
 }
 
 const editedIds = (session) =>

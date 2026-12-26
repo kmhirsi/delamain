@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { pastScope } from './plan-stations.mjs';
+import { pastScope, showsOf } from './plan-stations.mjs';
 import { mergedDraft } from './webui-plan-edit.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
@@ -163,11 +163,14 @@ export const withoutOld = (signoff, lenses = LENS_PARTS) =>
 
 export const nextRev = (session) => (list(session?.revisions).at(-1)?.n ?? 0) + 1;
 
-export const scopeHash = ({ draft }) =>
-  createHash('sha256')
-    .update(stable([draft?.title ?? '', draft?.body ?? '']))
+export function scopeHash(session) {
+  const { draft } = session;
+  const shows = showsOf(session);
+  return createHash('sha256')
+    .update(stable([draft?.title ?? '', draft?.body ?? '', ...(shows ? [shows] : [])]))
     .digest('hex')
     .slice(0, 16);
+}
 
 export function scopeState(session) {
   const { scope } = session ?? {};
@@ -189,6 +192,8 @@ const SNAP = [
   'checked',
   'checkDropped',
   'scope',
+  'shows',
+  'sure',
 ];
 
 function snapOf(session, versions) {
@@ -311,6 +316,8 @@ export function restoredFields(session, snap, parts) {
       outline: snap.outline ?? [],
       draft: snap.draft ?? null,
       edits: snap.edits ?? undefined,
+      shows: snap.shows ?? undefined,
+      sure: snap.sure ?? undefined,
     });
   }
   const lenses = LENS_PARTS.filter((lens) => parts.includes(lens));

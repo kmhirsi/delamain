@@ -343,12 +343,12 @@ const pause = (ms) =>
 
 const HERE = { part: null, sub: null, history: false, openDiff: null, uiMenu: false };
 
-async function press(words, run) {
+async function press(words, run, doing = 'Approving…') {
   const { key } = state;
   if (state.pressing) {
     return;
   }
-  Object.assign(state, { pressing: { words: 'Approving…' }, note: '' });
+  Object.assign(state, { pressing: { words: doing }, note: '' });
   redraw();
   const { reply, error } = await run();
   if (state.key !== key) {
@@ -389,6 +389,8 @@ function follow() {
 const cut = () => lensPost('/plan/tickets', {}, 'cutting');
 
 const approveScope = () => press('Approved', () => postPlan('/plan/scope', { on: true }));
+
+const sayShows = (shows) => press('Saved', () => postPlan('/plan/shows', { shows }), 'Saving…');
 
 const approvePart = (lens) => press('Approved', () => postPlan('/plan/signoff', { lens, on: true }));
 
@@ -908,10 +910,11 @@ function frameActions(data) {
     unaim,
     publishing: state.publishing,
     pressing: state.pressing && { words: state.pressing.words, done: Boolean(state.pressing.done) },
-    stamped: state.pressing?.done ? true : undefined,
+    stamped: state.pressing?.done && state.pressing.words === 'Approved' ? true : undefined,
     cutting: state.cutting,
     drawingAll: state.drawingAll,
     approveScope,
+    sayShows,
     approvePart,
     approveDrawings,
     takeBack,

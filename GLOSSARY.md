@@ -29,7 +29,7 @@ The work in the Web UI that takes an idea through the stations to tickets on the
 _Avoid_: Planning chat, wizard
 
 **Station**:
-One step of a plan session: Idea, Questions, Scope, UX, UI, Architecture, Tickets or Build. A station opens when the one before it is done.
+One step of a plan session: Idea, Questions, Scope, UX, UI, Architecture, Tickets or Build. A station opens when the one before it is done. UX and UI are skipped when nothing changes on screen.
 _Avoid_: Tab, tile, phase
 
 **Scope**:

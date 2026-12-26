@@ -45,6 +45,7 @@ import {
   untrashSession,
 } from './webui-plan.mjs';
 import { cascading, declineCascade, offerCascade, renewOffer, runCascade, settleOffer } from './webui-plan-cascade.mjs';
+import { sayShows } from './webui-plan-shows.mjs';
 import { ticketsTurn } from './webui-plan-tickets.mjs';
 import { askQuestion } from './webui-plan-question.mjs';
 import { questionsOf, revisionsFor, scopeState, signedMap, staleOf } from './webui-revisions.mjs';
@@ -346,6 +347,11 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
   mockupPosts['/plan/scope'] = async (body) => {
     idle(body);
     const session = approveScope({ home, id: body?.id, on: body?.on !== false });
+    return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
+  };
+  mockupPosts['/plan/shows'] = async (body) => {
+    idle(body);
+    const session = sayShows({ home, id: body?.id, shows: body?.shows });
     return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
   };
   mockupPosts['/plan/tickets'] = async (body) => {
