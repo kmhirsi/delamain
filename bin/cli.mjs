@@ -71,6 +71,7 @@ Setup options:
 }
 
 const GROUPS = {
+  tests: 'Tests',
   gates: 'Gates',
   swarm: 'Swarm',
   tracker: 'Tracker and board',

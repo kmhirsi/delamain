@@ -202,6 +202,55 @@ void test('the groups sit in two columns, Gates and Agent context left, Swarm an
   assert.match(seen(by(el, 'data-group', 'context')), /✓ 1 of 1/u);
 });
 
+const LEVELS = [
+  {
+    id: 'coding',
+    cmd: 'npm test',
+    about: 'No command for one file, so agents run all',
+    bad: true,
+    time: '14 min',
+    runs: 6,
+  },
+  { id: 'ticket', cmd: 'npm test', about: 'The same tests as a feature', bad: true, time: '14 min', runs: 6 },
+  { id: 'feature', cmd: 'npm test', about: 'All tests', time: null, runs: 0 },
+];
+
+const TESTS = [
+  check('tests-split', 'tests', 'fail', { fix: { prompt: 'Split the tests.' }, levels: LEVELS }),
+  check('tests-parallel', 'tests', 'warn', { optional: true, fix: { command: 'delamain swarm try-tests two' } }),
+  check('tests-flaky', 'tests', 'warn', { link: { text: 'Open #7', href: 'https://example.com/7' } }),
+  check('tests-weakened', 'tests', 'pass'),
+];
+
+void test('Tests is a section of its own, with the three levels and their times', (t) => {
+  const { el } = show(t, { checks: [...SETUP, ...TESTS] });
+  const section = by(el, 'data-group', 'tests');
+  assert.equal(all(classOf(el, 'hcols')[0]).includes(section), false, 'it is in no column');
+  assert.equal(classOf(section, 'check').length, 4);
+  const levels = classOf(section, 'ts-l');
+  assert.deepEqual(
+    levels.map((e) => e.attrs.has('data-bad')),
+    [true, true, false],
+  );
+  assert.match(seen(levels[0]), /While coding 14 min npm test .* last 6 runs/u);
+  assert.match(seen(levels[2]), /To finish a feature no runs yet npm test All tests$/u);
+  assert.match(seen(el), /1 of 3/u, 'a try that never ran is not counted');
+});
+
+void test('a row of Tests asks an agent, tries it, or opens the issue', async (t) => {
+  const { el, calls } = show(t, { checks: [...SETUP, ...TESTS] });
+  assert.ok(buttonOf(by(el, 'data-check', 'tests-split'), 'Split them'));
+  const link = all(by(el, 'data-check', 'tests-flaky')).find((e) => e.tag === 'a');
+  assert.equal(link.attrs.get('href'), 'https://example.com/7');
+  buttonOf(by(el, 'data-check', 'tests-parallel'), 'Try it').listeners.get('click')();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.deepEqual(
+    calls.posts.map(([where]) => where),
+    ['/action', '/health-again'],
+    'the row says that it runs as soon as it does',
+  );
+});
+
 void test('a blocking fail says it blocks Start, and an optional row is tagged', (t) => {
   const { el } = show(t);
   assert.match(seen(by(el, 'data-check', 'suppressions')), /blocks Start/u);
