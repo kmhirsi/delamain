@@ -509,6 +509,7 @@ export function remotePanel({ ask, post, here }) {
   const ready = h('p', { class: 'remote-ready' });
   const main = toggle('Remote control', 'remote-main');
   const awake = toggle('Keep this PC awake', 'remote-awake');
+  main.input.disabled = true;
   const awakeNote = h('p', { class: 'remote-muted' });
   const awakeReason = h('p', { class: 'remote-reason', role: 'status' });
   const cards = h('div', { class: 'remote-first' });

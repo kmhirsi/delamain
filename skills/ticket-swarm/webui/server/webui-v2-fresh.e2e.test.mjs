@@ -492,7 +492,9 @@ test('a change that says which screens it is for is marked and counted only on t
   await page.locator('.dz-place[data-id="map"]:not([data-agreed])').waitFor();
   assert.deepEqual(await changed(page), ['plan']);
   assert.equal(await text(reach), 'Every change is on all 2 screens.');
-  const rows = await page.locator(':is([data-key="place:map"], [data-key="place:ticket"]) small').allInnerTexts();
+  const rows = await page
+    .locator(':is([data-key="place:map"], [data-key="place:ticket"]) small:not(.ct-more)')
+    .allInnerTexts();
   assert.deepEqual(rows, ['Only on Desktop app', 'Only on Desktop app']);
   assert.deepEqual(errors, []);
 });

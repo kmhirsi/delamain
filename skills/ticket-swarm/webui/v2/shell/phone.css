@@ -232,8 +232,9 @@
   }
 
   #command {
-    flex: 0 1 2.75rem;
+    flex: 0 100 2.75rem;
     justify-content: center;
+    min-width: 2rem;
     margin: 0 0 0 auto;
     padding: 0;
   }
@@ -244,6 +245,24 @@
 
   #command span {
     display: none;
+  }
+
+  #refresh {
+    flex: 0 1 auto;
+    min-width: 2rem;
+  }
+
+  #refresh-time {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    height: 1lh;
+    overflow: hidden;
+  }
+
+  #refresh-time::before {
+    height: 1lh;
+    content: '';
   }
 
   .activity {
@@ -379,5 +398,11 @@
   .brand-name {
     font-size: var(--text-label);
     --track-wordmark: 0.1em;
+  }
+}
+
+@media (width < 380px) {
+  .titlebar .brand-name {
+    display: none;
   }
 }

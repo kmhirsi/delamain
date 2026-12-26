@@ -1,6 +1,16 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  utimesSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -1131,7 +1141,7 @@ const NARROW_UP_TO = 59 * 16;
 const CAPTIONED = {
   'on with a device': {
     state: remoteState(),
-    art: 'Your phone is connected: light runs through the tunnel',
+    art: 'This PC and your phone, joined by a lit tunnel with light running both ways',
     captions: [
       [remoteState().machine, 'This PC'],
       ['Tailscale', 'Encrypted from this PC to your phone'],
@@ -1140,7 +1150,7 @@ const CAPTIONED = {
   },
   off: {
     state: REMOTE_PAGES.off.state,
-    art: 'Remote control is off',
+    art: 'This PC and your phone, with a grey, still tunnel between them',
     captions: [
       [remoteState().machine, 'This PC'],
       ['Tailscale', 'The private tunnel'],
@@ -1203,7 +1213,7 @@ for (const [name, captioned] of Object.entries(CAPTIONED)) {
 
 const DESK = { width: 1440, height: 900 };
 const SAFE_WHEN_ON = ['Only your login', 'Not on the public internet', 'Encrypted all the way', 'Closed to your Wi-Fi'];
-const SAFE_IN_SETUP = ['Once it is on, only you', 'Never the public internet', 'You do each step'];
+const SAFE_IN_SETUP = ['Once it is on, only you', 'Never the public internet', 'You do each step yourself'];
 
 const itemOf = (page, title) =>
   page
@@ -1273,7 +1283,7 @@ void test('at 1440 px the first screen of Remote control shows the address, Copy
     await address.waitFor();
     await settle(on.page);
     assert.ok(await showsWhole(address), `the address is below the first screen, ${colorScheme}`);
-    const copy = view.getByRole('button', { name: 'Copy the address' });
+    const copy = view.getByRole('button', { name: 'Copy', exact: true });
     assert.ok(await showsWhole(copy), `Copy is below the first screen, ${colorScheme}`);
     const title = await view.getByRole('heading', { name: 'Your phone is connected' }).boundingBox();
     const control = await remoteControlSwitch(on.page).boundingBox();
@@ -1758,6 +1768,10 @@ const tryNow = (page) => lostNote(page).getByRole('button', { name: 'Try now' })
 async function openDesk(t, hash, { setup = async () => {} } = {}) {
   const root = tempDir(t, 'webui-restart-');
   cpSync(FIXTURE, root, { recursive: true });
+  const earlier = new Date('2000-01-01T00:00:00Z');
+  for (const file of ['p100.json', 'p100.log']) {
+    utimesSync(path.join(root, '.claude', 'swarm', file), earlier, earlier);
+  }
   const home = tempDir(t, 'webui-restart-home-');
   const start = (port) => startServer({ root, port, exec, spawn, home });
   let server = await start(0);
