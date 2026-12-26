@@ -97,6 +97,13 @@ function homeRow(ready) {
   );
 }
 
+const readingRow = () =>
+  h(
+    'section',
+    { class: 'mc-row' },
+    h('div', { class: 'mc-note', role: 'status' }, h('span', { class: 'spinner' }), 'Reading your machines'),
+  );
+
 function alarmOf({ home, now }) {
   const runs = home.length === 1 ? '1 test run' : `${home.length} test runs`;
   const last = lengthText(now - home.at(-1).at);
@@ -161,6 +168,8 @@ function draw() {
   part('add', adding, () => [adding && addRow({ ...adding, pick, cancel: closeAdd })]);
   parts.button.disabled = adding !== null;
   if (!data) {
+    parts.cols.hidden = true;
+    part('home', page.error ? 'none' : 'reading', () => [page.error ? null : readingRow()]);
     return;
   }
   const { count, waits } = headText(data);
