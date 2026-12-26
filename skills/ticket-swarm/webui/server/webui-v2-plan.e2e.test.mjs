@@ -226,7 +226,10 @@ async function webui(t, extra = [], { tracker, units } = {}) {
 async function signAll({ id, home, post }) {
   const file = path.join(home, '.claude', 'swarm-plan', `${id}.json`);
   const saved = JSON.parse(readFileSync(file, 'utf8'));
-  writeFileSync(file, JSON.stringify({ ...saved, impact: leanImpact() }));
+  const impact = leanImpact();
+  const revisions = saved.revisions.map((r) => Object.assign({}, r, { snap: { ...r.snap, impact } }));
+  writeFileSync(file, JSON.stringify({ ...saved, impact, revisions }));
+  await post('/plan/scope', { id });
   await post('/plan/signoff', { id, lens: 'story', on: true });
   await post('/plan/signoff', { id, lens: 'code', on: true });
 }
@@ -257,6 +260,7 @@ after(async () => {
 
 const cardOf = (page, n) => page.locator(`.pf-main .canvas [data-item="node:t${n}"]`);
 const ticketsOf = (page) => page.locator('.pf[data-part="tickets"]');
+const CREATE = /^Create (?:\d+ tickets?|the missing tickets)$/u;
 
 async function open(t, { extra = [], before, tracker, units, unsigned = false } = {}) {
   const served = await webui(t, extra, { tracker, units });
@@ -276,9 +280,9 @@ async function open(t, { extra = [], before, tracker, units, unsigned = false } 
   await page.waitForSelector('body[data-ready]', { state: 'attached' });
   const tickets = ticketsOf(page);
   await page.locator('.pf').waitFor();
-  assert.equal(await tickets.count(), 0, 'no ticket shows before the gate');
-  if (!unsigned) {
-    await page.locator('[data-item="gate-create"]').click();
+  if (unsigned) {
+    assert.equal(await tickets.count(), 0, 'no ticket shows before the scope is approved');
+  } else {
     await cardOf(page, 1).waitFor();
   }
   const middle = tickets.locator('.pf-main');
@@ -333,37 +337,29 @@ void test('with a draft, the middle column shows a ticket and not the design tre
   assert.deepEqual(errors, []);
 });
 
-void test(
-  'the tickets stay behind the gate until every part is signed, then the gate opens them',
-  OPTIONS,
-  async (t) => {
-    const { page, served, errors } = await open(t, { unsigned: true });
-    const tickets = ticketsOf(page);
-    const look = async (part) => {
-      const button = page.locator(`[data-item="tile:${part}"]`);
-      if ((await button.count()) > 0) {
-        await button.click();
-        await page.locator(`.pf[data-part="${part}"]`).waitFor();
-        assert.equal(await tickets.count(), 0, `no ticket on the ${part} part`);
-        assert.equal(await page.getByRole('button', { name: /^drop/iu }).count(), 0, `no Drop on the ${part} part`);
-      }
-    };
-    await ['interview', 'story', 'code'].reduce((done, part) => done.then(() => look(part)), Promise.resolve());
-    assert.equal(await page.locator('[data-item="gate-create"]').count(), 0, 'the gate is shut');
-    await page.locator('[data-item="tile:tickets"]').click();
-    const create = page.getByRole('button', { name: /^create .*on the board/iu }).first();
-    assert.equal(await create.isDisabled(), true, 'Create is off while a part is not signed');
-    await signAll(served);
-    await page.reload();
-    await page.waitForSelector('body[data-ready]', { state: 'attached' });
-    await page.locator('[data-item="tile:story"]').click();
-    await page.locator('.pf[data-part="story"]').waitFor();
-    await page.locator('[data-item="gate-create"]').click();
-    await tickets.getByText(TITLES[0]).first().waitFor();
-    assert.equal(await create.isEnabled(), true, 'Create is on in the Tickets step');
-    assert.deepEqual(errors, []);
-  },
-);
+void test('the later steps stay shut until the one before is approved, then Create is on', OPTIONS, async (t) => {
+  const { page, served, errors } = await open(t, { unsigned: true });
+  const track = page.getByRole('navigation', { name: 'Steps of the plan' });
+  const station = (id) => track.locator(`[data-item="tile:${id}"]`);
+  const create = page.getByRole('button', { name: CREATE });
+  await page.locator('.pf[data-station="spec"]').waitFor();
+  assert.equal(await page.locator('.pf-go').innerText(), 'Approve the scope');
+  assert.equal(await station('story').getAttribute('aria-disabled'), 'true');
+  await station('story').click({ force: true });
+  await track.getByText('Opens when Scope is approved.').waitFor();
+  assert.equal(await page.locator('.pf[data-station="spec"]').count(), 1, 'the press does not leave the scope');
+  await station('tickets').click();
+  await ticketsOf(page).getByText(TITLES[0]).first().waitFor();
+  assert.equal(await create.count(), 0, 'no Create before the contract is signed');
+  await page.getByRole('button', { name: 'Back to Scope' }).click();
+  await page.locator('.pf[data-station="spec"]').waitFor();
+  await signAll(served);
+  await page.reload();
+  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  await ticketsOf(page).getByText(TITLES[0]).first().waitFor();
+  assert.equal(await create.isEnabled(), true, 'Create is on in the Tickets step');
+  assert.deepEqual(errors, []);
+});
 
 void test('the Planner chat sits beside the draft and Ask the planner focuses its box', OPTIONS, async (t) => {
   const { page, errors } = await open(t, { unsigned: true });
@@ -460,7 +456,7 @@ void test('the toggle switches between the design tree and the selected ticket',
   assert.equal(await page.getByText(TREE_HELP).isVisible(), true, 'the tree stays');
   await page.locator('[data-item="tile:tickets"]').click();
   await middle.getByText('build-marker-2').waitFor();
-  assert.equal(await page.getByText(TREE_HELP).isVisible(), false, 'the tree is gone');
+  await page.getByText(TREE_HELP).waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
 });
 
@@ -731,14 +727,15 @@ void test('Fix all asks to fix each ticket', OPTIONS, async (t) => {
   assert.deepEqual(errors, []);
 });
 
-void test('the create button shows the warning count and stays on', OPTIONS, async (t) => {
+void test('the Tickets station shows the warning count and Create stays on', OPTIONS, async (t) => {
   const { page, session, errors } = await open(t);
   const total = session.draft.tickets.reduce((n, x) => n + x.warnings.length, 0);
   assert.ok(total > 0, 'the draft has a warning');
-  const create = page.getByRole('button', { name: /^create .*on the board/iu });
+  const create = page.getByRole('button', { name: CREATE });
   await create.waitFor();
-  const near = await textOf(create.locator('xpath=..'));
-  assert.match(near, new RegExp(String.raw`\b${total}\s+(?:open\s+)?warnings?\b`, 'iu'));
+  const said = await textOf(page.locator('.pf-main [data-item="warning-count"]'));
+  assert.match(said, new RegExp(String.raw`\b${total}\s+(?:open\s+)?warnings?\b`, 'iu'));
+  assert.match(await textOf(page.locator('[data-item="tile:tickets"]')), new RegExp(`${total} to check`, 'u'));
   assert.equal(await create.isEnabled(), true, 'warnings never block');
   assert.deepEqual(errors, []);
 });
@@ -776,6 +773,7 @@ void test('"Write it myself" opens the edit form at the Test seam section', OPTI
 });
 
 const REPO = 'kmhirsi/delamain';
+const SYNC_GIT_MS = 40e3;
 const FIRST_NUMBER = 501;
 const DB = 900_000;
 
@@ -879,84 +877,65 @@ function fakeTracker({ failOnce = null } = {}) {
 }
 
 async function board(t, options) {
-  const view = await open(t, { tracker: fakeTracker(options) });
+  const tracker = fakeTracker(options);
+  const view = await open(t, { tracker });
   const actions = [];
   await view.page.route('**/action', (route) => {
     actions.push(route.request().postDataJSON());
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   const { page } = view;
-  const create = page.getByRole('button', { name: /^create .*(?:on the board|missing)/iu }).first();
-  const delegateButton = page.locator('#view').getByRole('button', { name: 'Delegate', exact: true });
+  const create = page.getByRole('button', { name: CREATE });
+  const delegateButton = page.locator('.pf-step').getByRole('button', { name: 'Start the build', exact: true });
   const dialog = page.getByRole('dialog');
-  const confirm = async () => {
-    await create.click();
-    await dialog.getByRole('button', { name: 'Create on the board', exact: true }).click();
-  };
+  const press = () => create.click({ timeout: SYNC_GIT_MS });
   const publish = async () => {
-    await confirm();
+    await press();
     await eventually(async () => (await readPlan(view)).published?.complete === true, 'the draft is published');
-    await eventually(async () => (await delegateButton.count()) > 0 && delegateButton.isEnabled(), 'Delegate is on');
+    await eventually(
+      async () => (await delegateButton.count()) > 0 && delegateButton.isEnabled(),
+      'Start the build is on',
+    );
   };
   const starts = () => actions.filter((a) => a.action === 'start');
-  return { ...view, actions, starts, create, delegateButton, dialog, confirm, publish };
+  return { ...view, tracker, actions, starts, create, delegateButton, dialog, press, publish };
 }
 
 const warningsOf = (session) => session.draft.tickets.flatMap((x) => x.warnings ?? []);
 const countText = (total) => new RegExp(String.raw`\b${total}\s+(?:open\s+)?warnings?\b`, 'iu');
 
-void test('the confirm dialog says it does not start the swarm and lists each ticket', OPTIONS, async (t) => {
-  const { create, dialog, session, errors } = await board(t);
-  await create.click();
-  await dialog.getByText('Create on the board?').waitFor();
-  const text = await textOf(dialog);
-  assert.match(text, /(?:\bnot\b|n[’']t\b|\bnothing\b)[^.]{0,30}\bstart|\bwithout starting\b/iu, text);
-  assert.doesNotMatch(text, /then starts the swarm/iu);
-  for (const title of TITLES) {
-    assert.ok(text.includes(title), `${title}: ${text}`);
-  }
-  assert.ok(text.includes(`Blocked by: ${TITLES[0]}`), `the blockers: ${text}`);
-  for (const warning of warningsOf(session)) {
-    assert.ok(text.includes(warning.text), `the warning "${warning.text}": ${text}`);
-  }
-  const models = await dialog.getByRole('img', { name: tierWords('tier3') }).count();
-  assert.ok(models > 0 || tierWords('tier3').test(text), 'the model of each ticket');
-  assert.equal(await dialog.getByRole('button', { name: 'Create on the board', exact: true }).count(), 1);
-  assert.equal(await dialog.getByRole('button', { name: /create and start/iu }).count(), 0);
-  assert.deepEqual(errors, []);
-});
-
-void test('Delegate is beside Create and off before the draft is published', OPTIONS, async (t) => {
-  const { create, delegateButton, starts, errors } = await board(t);
-  await create.waitFor();
-  await delegateButton.waitFor();
-  assert.equal(await delegateButton.isDisabled(), true);
+void test('Create asks no second question and says that no agent starts', OPTIONS, async (t) => {
+  const { page, create, dialog, delegateButton, tracker, publish, starts, errors } = await board(t);
+  const foot = page.locator('.pf-step');
+  assert.match(await textOf(foot), /4 tickets, one pull request to main\..*No agent starts yet\./u);
+  assert.equal(await delegateButton.count(), 0, 'no build before the tickets are there');
+  assert.equal(await page.locator('[data-item="tile:build"]').getAttribute('aria-disabled'), 'true');
   assert.equal(await create.isEnabled(), true);
-  const a = await create.boundingBox();
-  const b = await delegateButton.boundingBox();
-  assert.ok(Math.abs(a.y - b.y) < 80, `beside Create: ${JSON.stringify([a, b])}`);
+  await publish();
+  assert.equal(await dialog.count(), 0);
+  assert.equal(tracker.issues.size, TITLES.length + 1);
   assert.deepEqual(starts(), []);
   assert.deepEqual(errors, []);
 });
 
-void test('a publish starts nothing and stays on the Plan view', OPTIONS, async (t) => {
+void test('a publish starts nothing and moves the plan on to Build', OPTIONS, async (t) => {
   const { page, id, publish, starts, errors } = await board(t);
   await publish();
   await sleep(1000);
   assert.deepEqual(starts(), []);
-  assert.equal(new URL(page.url()).hash, `#plan/${id}?tab=tickets`);
+  assert.equal(new URL(page.url()).hash, `#plan/${id}?tab=build&auto=on`);
   assert.deepEqual(errors, []);
 });
 
 void test('the published graph shows the parent and each ticket with number, model and status', OPTIONS, async (t) => {
   const view = await board(t);
-  const { page, middle, article, row, back, publish, session, delegateButton, errors } = view;
+  const { page, middle, article, row, back, publish, session, errors } = view;
   await publish();
   const { published } = await readPlan(view);
   const numberOf = (id) => published.created.find((c) => c.draftId === id).number;
   const parent = new RegExp(String.raw`#${published.parent}\b`, 'u');
-  const head = await textOf(page.locator('.pf-headbar [data-item="gate-done"]'));
-  assert.match(head, parent, `the parent in the head: ${head}`);
+  const foot = await textOf(page.locator('.pf-step'));
+  assert.match(foot, parent, `the parent at the foot: ${foot}`);
   const graph = await textOf(middle.locator('.pc-foot'));
   assert.match(graph, parent, `the parent: ${graph}`);
   assert.match(graph, new RegExp(String.raw`\b${TITLES.length} tickets\b`, 'u'), `the ticket count: ${graph}`);
@@ -981,47 +960,47 @@ void test('the published graph shows the parent and each ticket with number, mod
     await back();
   };
   await session.draft.tickets.reduce((done, x, i) => done.then(() => check(x, i + 1)), Promise.resolve());
-  const near = await textOf(delegateButton.locator('xpath=../..'));
-  assert.match(near, countText(warningsOf(session).length), `the warning count: ${near}`);
+  const said = await textOf(page.locator('.pf-main [data-item="warning-count"]'));
+  assert.match(said, countText(warningsOf(session).length), `the warning count: ${said}`);
   assert.deepEqual(errors, []);
 });
 
-void test('Delegate after the publish posts one start of the published parent', OPTIONS, async (t) => {
-  const view = await board(t);
-  const { publish, delegateButton, dialog, starts, errors } = view;
-  await publish();
-  assert.deepEqual(starts(), []);
-  const { published } = await readPlan(view);
-  await delegateButton.click();
-  await dialog.getByText(`Delegate #${published.parent} to an orchestrator`).waitFor();
-  assert.deepEqual(starts(), [], 'the start ran before the confirm');
-  await dialog.getByRole('button', { name: /^Delegate(?: anyway)?$/u }).click();
-  await eventually(() => starts().length > 0, 'a start is posted');
-  await sleep(500);
-  assert.equal(starts().length, 1);
-  assert.equal(starts()[0].parent, published.parent);
-  assert.deepEqual(errors, []);
-});
+void test(
+  'Start the build after the publish posts one start of the published parent and opens Execution',
+  OPTIONS,
+  async (t) => {
+    const view = await board(t);
+    const { page, publish, delegateButton, dialog, starts, errors } = view;
+    await publish();
+    assert.deepEqual(starts(), []);
+    const { published } = await readPlan(view);
+    await delegateButton.click();
+    await dialog.getByText(`Delegate #${published.parent} to an orchestrator`).waitFor();
+    assert.deepEqual(starts(), [], 'the start ran before the confirm');
+    await dialog.getByRole('button', { name: /^Delegate(?: anyway)?$/u }).click();
+    await eventually(() => starts().length > 0, 'a start is posted');
+    await sleep(500);
+    assert.equal(starts().length, 1);
+    assert.equal(starts()[0].parent, published.parent);
+    await eventually(
+      () => new URL(page.url()).hash.startsWith(`#feature/${published.parent}`),
+      'the run of the feature',
+    );
+    assert.deepEqual(errors, []);
+  },
+);
 
-void test('"Open Execution" goes to the Map', OPTIONS, async (t) => {
-  const { page, publish, starts, errors } = await board(t);
-  await publish();
-  await page.locator('#view').getByRole('link', { name: 'Open Execution' }).click();
-  await eventually(() => new URL(page.url()).hash === '#map', 'the Map');
-  assert.deepEqual(starts(), []);
-  assert.deepEqual(errors, []);
-});
-
-void test('a create that stops part way keeps Delegate off until the retry', OPTIONS, async (t) => {
+void test('a create that stops part way says what it made, and the retry makes only the rest', OPTIONS, async (t) => {
   const view = await board(t, { failOnce: TITLES[2] });
-  const { page, confirm, publish, delegateButton, starts, errors } = view;
-  await confirm();
+  const { page, press, publish, delegateButton, tracker, starts, errors } = view;
+  await press();
   await page.getByText(/Created so far: #\d+/u).waitFor();
-  await delegateButton.waitFor();
-  assert.equal(await delegateButton.isDisabled(), true);
+  await page.getByRole('button', { name: 'Create the missing tickets' }).waitFor();
+  assert.equal(await delegateButton.count(), 0, 'no build before every ticket is there');
   await publish();
   const { published } = await readPlan(view);
   assert.equal(published.created.length, TITLES.length);
+  assert.equal(tracker.issues.size, TITLES.length + 1, 'nothing is made twice');
   assert.deepEqual(starts(), []);
   assert.deepEqual(errors, []);
 });

@@ -1,6 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { tierBadge } from '../../shell/marks.mjs';
-import { estimateLine, numberOf, openWarnings, partial, withoutButton } from './plan-draft.mjs';
+import { estimateLine, keptMapTickets, numberOf, openWarnings, partial, withoutButton } from './plan-draft.mjs';
 import { editForm } from './plan-edit.mjs';
 import { ticketGraph } from './plan-graph.mjs';
 import { asks, button, heldOf, pane } from './plan-pane.mjs';
@@ -153,8 +153,11 @@ function cutting(session, works) {
   );
 }
 
-function restOf({ draft, estimate, published }) {
-  const total = list(draft?.tickets).length;
+function restOf(session) {
+  const { draft, estimate, published } = session;
+  const total = published
+    ? list(published.created).length
+    : list(draft?.tickets).length + keptMapTickets(session).length;
   if (total === 0) {
     return [];
   }

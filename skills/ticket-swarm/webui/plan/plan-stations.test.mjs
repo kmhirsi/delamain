@@ -115,3 +115,9 @@ test('no turn starts while an agent works on the plan', () => {
   assert.equal(turnAfter({ ...approved, impactRunning: true }), null);
   assert.equal(turnAfter({ ...approved, cascade: { state: 'running' } }), null);
 });
+
+test('a plan of before the scope was approved by hand stands past it once it has tickets or a contract', () => {
+  const old = Object.assign({}, whole, { scopeState: undefined });
+  assert.equal(nowOf(old), 'code');
+  assert.equal(nowOf({ ...scoped, scopeState: undefined }), 'spec');
+});

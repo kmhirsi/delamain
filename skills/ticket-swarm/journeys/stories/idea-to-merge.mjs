@@ -3,6 +3,7 @@ import { BOX, DELEGATE_ON_PHONE, HEAD, ROW, boxOf, card, lens } from '../marks.m
 
 const merge = `${HEAD} button:has-text("Merge")`;
 const shipped = `.ex-past[data-n="${FEATURE}"]`;
+const CREATE = '[data-item="gate-create"]';
 const start = `${ROW} .ex-due button`;
 
 export default {
@@ -59,15 +60,15 @@ export default {
       anchors: {
         card: '.pf-questions .question >> nth=0',
         accept: '[data-accept] >> nth=0',
-        tabs: '.focus-tabs [role="tablist"]',
+        track: '.pf-track',
         dock: 'aside.pf-dock',
       },
       notes: [
         { on: 'card', text: 'A question with its options. The agent says which it would pick.' },
         { on: 'accept', text: 'Y accepts the recommended answer.' },
         {
-          on: 'tabs',
-          text: 'One tab per part of the plan: the questions, the code, the journeys, the UI, the spec and the tickets.',
+          on: 'track',
+          text: 'The steps of a plan: the questions, the scope, UX, UI, Architecture, the tickets and the build.',
         },
         { on: 'dock', text: 'The Planner chat: the open question, and a box to answer or to ask for a change.' },
       ],
@@ -94,20 +95,19 @@ export default {
     {
       id: 'draft',
       place: { id: 'draft', name: 'Draft', in: 'session' },
-      action: 'thinks again, accepts the recommended answers, and opens the Tickets step',
+      action: 'thinks again, accepts the recommended answers, and approves each step up to the tickets',
       trigger: '[data-accept]',
-      go: async ({ page, press, scene, open, tap }) => {
+      go: async ({ page, press, scene, open }) => {
         await page.fill('#plan-ask', '');
         await press('[data-accept]');
         await scene('draft');
         await open('plan');
         await open(`plan/${SESSION}`);
-        await tap('[data-item="gate-create"]');
       },
-      settle: 'button:has-text("on the board")',
+      settle: CREATE,
       clip: true,
       caption: 'The draft: the feature as three tickets, each with its model and what blocks it.',
-      anchors: { create: 'button:has-text("on the board")', list: '.pc-list', graph: '.pc-map' },
+      anchors: { create: CREATE, list: '.pc-list', graph: '.pc-map' },
       notes: [
         { on: 'list', text: 'The tickets of the draft, in order.' },
         { on: 'graph', text: 'The same tickets drawn as the run will build them: a dashed line is a blocker.' },
@@ -117,11 +117,11 @@ export default {
     {
       id: 'planned',
       place: { id: 'planned', name: 'Tickets on the board', in: 'session' },
-      action: 'presses Create 3 tickets on the board',
-      trigger: 'button:has-text("on the board")',
+      action: 'presses Create 3 tickets',
+      trigger: CREATE,
       lands: '.ex-row',
       go: async ({ press, scene, open }) => {
-        await press('button:has-text("on the board")');
+        await press(CREATE);
         await scene('planned');
         await open('map');
       },

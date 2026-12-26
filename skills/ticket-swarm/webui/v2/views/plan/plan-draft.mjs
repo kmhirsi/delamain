@@ -105,7 +105,7 @@ function rows(session) {
   return tickets.map((t) => row(tickets, t, numberOf(published, t.id)));
 }
 
-export function confirmCreate(ui, session, withoutMockups = false) {
+function confirmCreate(ui, session) {
   const { draft, published } = session;
   const parent = published?.parent ? `#${published.parent} ` : '';
   const note = published
@@ -120,8 +120,7 @@ export function confirmCreate(ui, session, withoutMockups = false) {
     ],
     {
       label: 'Create on the board',
-      submit: () => void ui.publish(session.id, false, withoutMockups),
-      also: { label: 'Publish and delegate', submit: () => void ui.publish(session.id, true, withoutMockups) },
+      submit: () => void ui.publish(session.id, true),
     },
   );
 }
@@ -144,7 +143,7 @@ export function withoutButton(ui, session) {
     },
     'Create without mockups',
   );
-  el.addEventListener('click', () => confirmCreate(ui, session, true));
+  el.addEventListener('click', () => confirmCreate(ui, session));
   return el;
 }
 

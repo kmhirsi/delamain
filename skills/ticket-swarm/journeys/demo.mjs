@@ -505,20 +505,43 @@ const IMPACT = {
 const settle = (q) => ({ ...q, status: 'settled', answer: q.recommended });
 
 const ROUNDS = {
-  marked: (decisions) => decisions,
   writing: (decisions) => decisions.map(settle),
   round2: (decisions) => [...decisions.map(settle), CONTRAST, LOOKUP],
 };
 
-const GRILL = { marked: 'asking', writing: 'thinking', round2: 'asking' };
+const ANSWERED = [...QUESTIONS, CONTRAST].map(settle);
+const SEEN = { ...IMPACT, files: [], waits: ['code'] };
+
+const STATIONS = {
+  scoped: {},
+  journeys: { impact: SEEN },
+  drawn: { impact: SEEN, signoff: { story: true } },
+  marked: { impact: IMPACT, signoff: { story: true, ui: true }, approved: { settings: 1, notes: 1 } },
+};
+
+const GRILL = {
+  writing: 'thinking',
+  round2: 'asking',
+  scoped: 'done',
+  journeys: 'done',
+  drawn: 'done',
+  marked: 'done',
+};
 
 function grill(root, name) {
   const base = session(root, GRILL[name]);
+  if (ROUNDS[name]) {
+    return { ...base, addedScreens: SCREENS, decisions: ROUNDS[name](base.decisions) };
+  }
+  const { impact, signoff = {}, approved = {} } = STATIONS[name];
   return {
     ...base,
     addedScreens: SCREENS,
-    decisions: ROUNDS[name](base.decisions),
-    impact: IMPACT,
+    decisions: ANSWERED,
+    draft: { ...DRAFT, tickets: [] },
+    impact,
+    signoff,
+    approved,
   };
 }
 
@@ -900,9 +923,12 @@ export const SCENES = [
   'empty',
   'orbit',
   'asking',
-  'marked',
   'writing',
   'round2',
+  'scoped',
+  'journeys',
+  'drawn',
+  'marked',
   'draft',
   'loose',
   'warned',

@@ -511,7 +511,7 @@ async function write(run) {
   }
 }
 
-function delegate(parent, then = () => {}) {
+function delegate(parent, then) {
   openDelegate(parent, {
     model: () => state.model,
     done: () => {
@@ -522,16 +522,8 @@ function delegate(parent, then = () => {}) {
   });
 }
 
-const publish = async (id, andDelegate = false, withoutMockups = false) =>
-  write(async () => {
-    if (
-      (await state.nav.post('/plan/publish', { id, confirm: true, ...(withoutMockups ? { withoutMockups } : {}) })) &&
-      andDelegate
-    ) {
-      const { published } = await read(id);
-      delegate(published.parent, () => state.nav.go('#map'));
-    }
-  });
+const publish = async (id, withoutMockups = false) =>
+  write(() => state.nav.post('/plan/publish', { id, confirm: true, ...(withoutMockups ? { withoutMockups } : {}) }));
 
 const quick = async () =>
   write(async () => {
@@ -1074,9 +1066,15 @@ function tabTo() {
   }
   const [path, search = ''] = hash.split('?', 2);
   const now = new URLSearchParams(search);
-  if (now.get('tab') !== part || now.has('auto') !== !state.part) {
-    history.replaceState(null, '', `${path}?tab=${part}${state.part ? '' : '&auto=on'}`);
+  if (now.get('tab') === part && now.has('auto') === !state.part) {
+    return;
   }
+  const next = now.get('tab') === part ? now : new URLSearchParams({ tab: part });
+  next.delete('auto');
+  if (!state.part) {
+    next.set('auto', 'on');
+  }
+  history.replaceState(null, '', `${path}?${next}`);
 }
 
 function parts() {

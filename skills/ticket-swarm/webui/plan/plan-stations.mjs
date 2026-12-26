@@ -29,6 +29,11 @@ const signed = (session, lens) => !waitsFor(session, lens) && session.signoff?.[
 
 const created = (session) => list(session.published?.created).length;
 
+export const pastScope = ({ draft, impact, published }) =>
+  list(draft?.tickets).length > 0 || Boolean(impact) || Boolean(published);
+
+const scopeOf = (session) => session.scopeState ?? (pastScope(session) ? 'approved' : 'open');
+
 const RULES = {
   idea: { done: () => true, has: () => true, result: () => '' },
   interview: {
@@ -37,7 +42,7 @@ const RULES = {
     result: (s) => plural(settledOf(s).length, 'answer'),
   },
   spec: {
-    done: (s) => Boolean(s.draft) && s.scopeState === 'approved',
+    done: (s) => Boolean(s.draft) && scopeOf(s) === 'approved',
     has: (s) => Boolean(s.draft),
     changed: (s) => Boolean(s.draft) && s.scopeState === 'changed',
     result: () => 'approved',
