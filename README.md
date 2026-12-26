@@ -251,6 +251,7 @@ Any git repo works. Delamain also keeps checked coding standards for TypeScript,
 
 - [The demo folder](demo/README.md): six public repos, read by Delamain
 - [Web UI spec](docs/SPEC.md): every view, component and keyboard shortcut
+- [Test machines](docs/MACHINES.md): run the tests on your other computers, and how to set one up
 - [Remote control](docs/REMOTE.md): Delamain on your phone, how to set it up and why it is safe
 - [Pipeline](docs/PIPELINE.md): change the steps a ticket goes through
 - [Ticket swarm](skills/ticket-swarm/SKILL.md): how rounds, models, pause and review work
