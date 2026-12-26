@@ -106,7 +106,8 @@ export const askAbout = ({ name, cpus, memoryGb, trial }, command) =>
     `Why: ${trial.why}`,
     trial.files.length > 0 ? `Test files that fail there: ${trial.files.join(', ')}` : '',
     trial.detail ? `Output:\n${trial.detail}` : '',
-    `The gate command is: ${command}. The tests run in a container with Linux, Node and Chrome.`,
+    command ? `The gate command is: ${command}` : '',
+    'The tests run in a container with Linux, Node and Chrome.',
     'Find the cause, and tell me what to change on the machine or in the repo.',
   ]
     .filter(Boolean)
