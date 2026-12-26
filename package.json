@@ -14,7 +14,8 @@
     "LICENSE",
     "!**/*.test.mjs",
     "!bin/test-unit.mjs",
-    "!skills/ticket-swarm/fixtures/"
+    "!skills/ticket-swarm/fixtures/",
+    "!skills/ticket-swarm/journeys/tape/samples/"
   ],
   "scripts": {
     "test": "node bin/test-unit.mjs --all",
