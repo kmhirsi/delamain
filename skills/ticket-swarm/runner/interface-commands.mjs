@@ -9,19 +9,23 @@ export { Swarm } from './loop/loop.mjs';
 export { SwarmAgents } from './loop/agentrun.mjs';
 export { SwarmBase } from './loop/base.mjs';
 export { findClaude, SELF } from './loop/agents.mjs';
-export { dryRun, STEPS } from './machines/dry-run.mjs';
+export { dryRun, gateCommand, STEPS } from './machines/dry-run.mjs';
+export { knock, seatsNow, stopTrial, waitingCount } from './machines/look.mjs';
 export {
   addMachine,
   downOf,
   findMachine,
   isReady,
   listMachines,
+  markDown,
   markUp,
   readRunLog,
   removeMachine,
   repoKey,
   seatDir,
+  recordRun,
   trialOf,
+  patchMachine,
   writeTrial,
 } from './machines/store.mjs';
 export { expectedMs, gateMsOf } from './machines/pick.mjs';

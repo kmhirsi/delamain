@@ -15,7 +15,17 @@ const REPO = path.join(HERE, '..', '..', '..', '..');
 const FIXTURE = path.join(HERE, '../..', 'fixtures', 'webui');
 const V1 = ['webui', 'html'].join('.');
 const BAR = ['Execution', 'Inbox', 'Planning', 'Agents', 'Insights', 'Health', 'Architecture'];
-const HASHES = ['map', 'feature/312', 'feature/312?sel=316', 'inbox', 'plan', 'agents', 'insights', 'health'];
+const HASHES = [
+  'map',
+  'feature/312',
+  'feature/312?sel=316',
+  'inbox',
+  'plan',
+  'agents',
+  'machines',
+  'insights',
+  'health',
+];
 const PHONE = { width: 390, height: 800 };
 
 function tempDir(t, prefix) {

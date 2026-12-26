@@ -10,7 +10,12 @@ const busyNote = (busy, words) => (busy > 0 ? { words: `${busy} ${words}` } : nu
 
 const testsBody = (args) => ({ key: null, action: 'testSlots', args });
 
-export function repoLimits({ limits }) {
+const awayNote = (places) =>
+  places > 0
+    ? { words: `+${places} on machines`, title: 'This number is for this PC. The test machines have their own.' }
+    : null;
+
+export function repoLimits({ limits, webui }) {
   if (!limits?.agents) {
     return [];
   }
@@ -35,7 +40,7 @@ export function repoLimits({ limits }) {
       of: 'for all features',
       title: 'The most tickets that run their tests at once, all features together.',
       have: tests.gates,
-      note: (gates) => crowdNote(gates) ?? busyNote(tests.gates.busy, 'running'),
+      note: (gates) => awayNote(webui?.machines?.places) ?? crowdNote(gates) ?? busyNote(tests.gates.busy, 'running'),
       body: (gates) => testsBody({ gates }),
     },
   ];
