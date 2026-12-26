@@ -707,12 +707,13 @@ void test('a change of state moves once, and a redraw does not restart the motio
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await mountScene(page, 'off');
   await sleep(500);
-  await setScene(page, 'on');
-  const change = await running(page);
-  assert.ok(
-    change.some((one) => !one.forever),
-    'the change from off to on moves',
-  );
+  const moving = await page.evaluate(() => {
+    const { el, set } = globalThis.tunnel;
+    set('on', 'the scene is on');
+    return el.getAnimations({ subtree: true }).filter((one) => one.effect.getComputedTiming().iterations !== Infinity)
+      .length;
+  });
+  assert.ok(moving > 0, 'the change from off to on moves');
   await sleep(2500);
   assert.ok(!(await running(page)).some((one) => !one.forever), 'and it moves once, then ends');
 

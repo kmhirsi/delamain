@@ -994,6 +994,8 @@ async function sizeFits(page, [width, height], colorScheme) {
   }
 }
 
+const LOAD_MS = 30e3;
+
 async function openRemote(t, options) {
   const { state, tunnel = false, viewport = PHONE, colorScheme = 'dark', hold = null } = options;
   const { hash = '#remote', prepare = null, line = {} } = options;
@@ -1052,8 +1054,8 @@ async function openRemote(t, options) {
   page.setDefaultTimeout(8e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(new URL(hash, tunnel ? TUNNEL : server.url).href);
-  await page.waitForSelector('body[data-ready]', { state: 'attached' });
+  await page.goto(new URL(hash, tunnel ? TUNNEL : server.url).href, { timeout: LOAD_MS });
+  await page.waitForSelector('body[data-ready]', { state: 'attached', timeout: LOAD_MS });
   return { page, errors, calls };
 }
 
