@@ -5,6 +5,7 @@ export const VIEWS = [
   'inbox',
   'plan',
   'agents',
+  'machines',
   'insights',
   'codebase',
   'health',

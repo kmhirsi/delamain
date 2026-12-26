@@ -10,6 +10,7 @@ const RAIL = [
   'map',
   'agents',
   'health',
+  'machines',
   'insights',
   'guide',
   'remote',

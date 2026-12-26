@@ -8,7 +8,7 @@ export const COVERAGE = [
   {
     area: 'Shell: the bars of every view',
     features: [
-      shown('Activity bar: Execution, Agents, Insights, Codebase, Health, Design, UI rules', 'tour/map'),
+      shown('Activity bar: Execution, Agents, Machines, Insights, Codebase, Health, Design, UI rules', 'tour/map'),
       shown('Command box (Ctrl K): views and commands', 'tour/palette'),
       shown('Command box: find a ticket by number or title', 'keys/command'),
       shown('Command box: pause or resume a run', 'steer/command'),
@@ -278,6 +278,20 @@ export const COVERAGE = [
       shown('Retro card', 'insights/lessons'),
       shown('Run the retro opens a new Delamain chat with the prompt drafted', 'insights/retro-draft'),
       gap('The lessons of a retro, and Apply', AGENT),
+    ],
+  },
+  {
+    area: 'Machines view',
+    place: 'machines',
+    features: [
+      shown('One row per test machine: the last hour and what runs now', 'machines/rows'),
+      shown('A machine that does not answer, and Try now', 'machines/try'),
+      shown('Add a machine: the Tailscale devices, or an address', 'machines/devices'),
+      shown('The setup file, its command and the steps of the dry run', 'machines/setup'),
+      shown('A dry run that failed: why, the test files, and what to do', 'machines/cancel'),
+      shown('Ask Delamain about it opens a new chat with the prompt drafted', 'machines/ask'),
+      gap('The dry run from step to step', 'Needs a real test machine; the demo repo has none.'),
+      gap('The red banner when no machine answers', 'The demo has machines that answer.'),
     ],
   },
   {

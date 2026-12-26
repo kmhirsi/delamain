@@ -46,6 +46,7 @@ const GLYPHS = {
     'M8 1.6l2.6 1.5v3L8 7.6 5.4 6.1v-3zM4.9 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3zM11.1 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z',
   ],
   health: ['M1.5 8h3l1.5-4 3 8 1.5-4h4'],
+  machines: ['M2.25 2.25h11.5v4.5H2.25zM2.25 9.25h11.5v4.5H2.25zM4.5 4.5h.01M4.5 11.5h.01'],
   insights: ['M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13'],
   remote: ['M8.5 11H1.75V3h11v2M4.5 13.5h4M10.75 7h3.5v6.5h-3.5z'],
   code: ['M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4'],
@@ -157,6 +158,7 @@ export const VIEW_GROUPS = [
     'Check',
     [
       ['health', 'Health', 'Is the repo ready for agents, and its own docs'],
+      ['machines', 'Machines', 'The computers that run the tests of this repo'],
       ['insights', 'Insights', 'Cost, results and lessons of the runs'],
       ['remote', 'Remote control', 'Delamain on your phone, through your own Tailscale network'],
     ],

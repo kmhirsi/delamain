@@ -10,6 +10,7 @@ import { TIERS, STOPPED, tierKey } from '../ladder/ladder.mjs';
 import { MAX_AGENTS, MAX_SLOTS, maxTestFiles, runName, testSlots } from './lockrecord.mjs';
 import { optimizerRows, readEvents } from '../optimizer/optimizer-events.mjs';
 import { opt } from './options.mjs';
+import { machinesCommand } from '../machines/machines-command.mjs';
 import { ALL, clearPause, expired, pausedKeys, readPauseFile, writePause } from '../pause/pause.mjs';
 import { restart } from './restart.mjs';
 import { setUnitLine } from '../run-files/text.mjs';
@@ -330,6 +331,7 @@ export const MANUAL_COMMANDS = {
   slots,
   'test-slots': testSlotsCommand,
   flaky: flakyCommand,
+  machines: machinesCommand,
   'test-jobs': testJobsCommand,
   provider,
   pause,

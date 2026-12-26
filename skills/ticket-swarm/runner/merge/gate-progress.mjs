@@ -4,6 +4,7 @@ import { readText, writeAtomic } from '../files.mjs';
 
 const PREFIX = '# swarm-progress ';
 export const LOCK_TAKEN = '# swarm-lock taken';
+export const ON_MACHINE = '# swarm-machine ';
 const KEEP_RECENT = 6;
 const KEEP_TIMES = 20;
 
@@ -136,6 +137,7 @@ export function gateProgress({ dir, key, label, cmds, now = Date.now, writeEvery
       const cmd = cmds[i];
       const expect = estimateMs(parseLines(readText(timesFile)), cmd);
       state.i = i;
+      delete state.machine;
       state.cmds[i].state = locked ? 'wait' : 'run';
       state.mode = expect === undefined ? 'unknown' : 'estimate';
       state.expectMs = expect ?? 0;
@@ -147,7 +149,12 @@ export function gateProgress({ dir, key, label, cmds, now = Date.now, writeEvery
       state.cmdStartedAt = locked ? 0 : now();
       write(true);
     },
+    where: () => state.machine,
     line(text) {
+      if (String(text).startsWith(ON_MACHINE.trimEnd())) {
+        state.machine = String(text).slice(ON_MACHINE.length).trim();
+        return;
+      }
       if (String(text).trim() === LOCK_TAKEN) {
         const current = state.cmds[state.i];
         if (current.state === 'wait') {

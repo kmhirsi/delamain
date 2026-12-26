@@ -28,6 +28,7 @@ import {
 } from '../home/webui-repos.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
+import { machinesRoutes } from '../machines/webui-machines-routes.mjs';
 import { insightsOf, RANGES } from '../insights/webui-insights.mjs';
 import { branchHealthRoute } from '../health/webui-branch-health.mjs';
 import { journeyRoutes } from './webui-journeys.mjs';
@@ -382,6 +383,7 @@ export function pageRoutes(options) {
   const repoActs = repoActRoutes({ root, onChange: edited });
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
+  const machines = machinesRoutes({ root, home: home ?? homedir(), spawn });
   const journeys = journeyRoutes({
     root,
     spawn,
@@ -410,6 +412,7 @@ export function pageRoutes(options) {
     '/repo/checkout': repoActs.checkout,
     ...mine.posts,
     ...publish.posts,
+    ...machines.posts,
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn, reach }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
@@ -440,7 +443,9 @@ export function pageRoutes(options) {
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),
     '/repos/here': own(hereRoute({ root })),
     '/repos/folders': own(foldersRoute({ root, home: home ?? homedir() })),
-    ...Object.fromEntries(Object.entries({ ...mine.reads, ...publish.reads }).map(([name, read]) => [name, own(read)])),
+    ...Object.fromEntries(
+      Object.entries({ ...mine.reads, ...publish.reads, ...machines.reads }).map(([name, read]) => [name, own(read)]),
+    ),
   };
   const shots = contractShots({ root });
   const reading = new Set();

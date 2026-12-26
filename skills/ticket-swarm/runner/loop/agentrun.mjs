@@ -15,6 +15,7 @@ import { providerEnv } from '../../providers/index.mjs';
 import { AgentGate } from './agent-gate.mjs';
 import { agentSeat } from '../commands/lock.mjs';
 import { RUN_ENV } from '../commands/lockrecord.mjs';
+import { machinesServe } from '../machines/store.mjs';
 import { retestAt } from '../files.mjs';
 import { agentRootsOf } from '../pipeline/base-defs.mjs';
 import { SELF } from './agents.mjs';
@@ -476,6 +477,11 @@ export class SwarmAgents extends SwarmTriggers {
     return `${after} These take under a minute: ${names}. Run each one bare in your worktree before your last commit and fix what it finds in your files: a gate that fails costs a whole round (leave one that is refused). Do not run the other gates yourself; run only the checks for what you touched.\n`;
   }
 
+  testCommand(dir) {
+    const own = (dir ? retestAt(dir, this.sw.retest) : this.sw.retest) ?? 'node --test';
+    return machinesServe(this.root) ? `node "${SELF}" lock --name tests -- ${own}` : own;
+  }
+
   ruleLines(role, dir) {
     const lockLine =
       this.sw.locked.length > 0
@@ -486,7 +492,7 @@ export class SwarmAgents extends SwarmTriggers {
       : '';
     const checksLine = role === 'reviewer' ? '' : this.checksLine();
     const testLine = TEST_ROLES.has(role)
-      ? `Tests: run one test file at a time with the repo's single-file command: ${(dir ? retestAt(dir, this.sw.retest) : this.sw.retest) ?? 'node --test'} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
+      ? `Tests: run one test file at a time with the repo's single-file command: ${this.testCommand(dir)} "<file>". Never run a whole suite (no bare "npm test" or "npm run test:unit"); the runner runs the suites.\n`
       : '';
     const privateLine = readMark(this.root) ? `${PRIVATE_DOCS_LINE}${textRule(this.root)}` : '';
     return `${privateLine}${lockLine}${depsLine}${checksLine}${testLine}${this.laterGatesLine()}`;

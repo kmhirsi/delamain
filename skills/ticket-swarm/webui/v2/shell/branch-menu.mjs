@@ -18,6 +18,7 @@ const VIEW_NAMES = {
   feature: 'Execution',
   agents: 'Agents',
   health: 'Health',
+  machines: 'Machines',
   insights: 'Insights',
   guide: 'Guide',
   remote: 'Remote control',

@@ -8,7 +8,19 @@ import { serveLines, toolServer } from './stdio-server.mjs';
 export const SERVER = 'swarm-home';
 export const TOOL = 'show';
 export const PROPOSE = 'propose';
-export const SHOWN = ['inbox', 'codebase', 'design', 'ui', 'plan', 'map', 'agents', 'health', 'insights', 'remote'];
+export const SHOWN = [
+  'inbox',
+  'codebase',
+  'design',
+  'ui',
+  'plan',
+  'map',
+  'agents',
+  'health',
+  'machines',
+  'insights',
+  'remote',
+];
 const WHY_MAX = 300;
 const ROOT = path.resolve(process.argv[2] ?? '.');
 
