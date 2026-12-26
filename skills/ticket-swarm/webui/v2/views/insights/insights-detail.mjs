@@ -1,4 +1,4 @@
-import { h } from '../../shell/dom.mjs';
+import { h, titledList } from '../../shell/dom.mjs';
 import { issueUrl } from '../../shell/router.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import { columns, daysOf, hbars } from './insights-charts.mjs';
@@ -165,7 +165,12 @@ function taughtCard(d, lessons) {
   const taught = lessons.filter((l) => (l.tickets ?? []).some((n) => tickets.has(n))).slice(0, 3);
   const body =
     taught.length > 0
-      ? [h('ul', { class: 'taught' }, ...taught.map((l) => h('li', {}, h('b', {}, l.title), h('p', {}, l.evidence))))]
+      ? [
+          titledList(
+            { class: 'taught' },
+            taught.map((l) => [{}, l.title, l.evidence]),
+          ),
+        ]
       : [emptyText('No lesson names this feature yet.')];
   return card({ id: 'taught', title: 'What it taught' }, body);
 }

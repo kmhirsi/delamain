@@ -2,9 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#010409" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eaeef2" />
     <title>Delamain</title>
     <link rel="icon" type="image/svg+xml" href="/v2/shell/logos/delamain.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/v2/shell/logos/delamain-180.png" />
+    <link rel="manifest" href="/v2/shell/app.webmanifest" />
     <link rel="stylesheet" href="/v2/shell/shell.css" />
     <link rel="stylesheet" href="/v2/shell/canvas-kit.css" />
     <link rel="stylesheet" href="/v2/shell/strand.css" />
@@ -32,7 +39,9 @@
     <link rel="stylesheet" href="/v2/shell/chat.css" />
     <link rel="stylesheet" href="/v2/shell/pet.css" />
     <link rel="stylesheet" href="/v2/shell/orbit.css" />
+    <link rel="stylesheet" href="/v2/shell/remote.css" />
     <link rel="stylesheet" href="/v2/shell/phone.css" />
+    <link rel="stylesheet" href="/v2/shell/touch.css" />
     <script type="module" src="/v2/shell/shell.mjs"></script>
   </head>
   <body>
@@ -61,15 +70,30 @@
             </g>
           </svg>
           <span class="brand-name">Delamain</span>
+          <svg class="brand-caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6 8 10.5 12.5 6" /></svg>
+          <button
+            type="button"
+            class="brand-open"
+            id="brand-open"
+            aria-label="Delamain: where you are"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+          ></button>
         </span>
         <button type="button" class="mono repo" id="repo-name" popovertarget="repo-menu" title="Switch repo"></button>
         <button type="button" class="mono repo branch" id="branch-name" popovertarget="branch-menu" hidden></button>
         <span class="chip" id="private-chip" data-tone="amber" hidden>Private mode</span>
-        <button class="cmd" id="command"><span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd></button>
+        <button class="cmd" id="command" aria-label="Go to a ticket or run a command" aria-keyshortcuts="Control+K">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.25 10.25 13.5 13.5" />
+          </svg>
+          <span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd>
+        </button>
         <button class="ghost tool" id="refresh" aria-label="Read GitHub and git again">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>
           <span id="refresh-time"></span>
         </button>
+        <a class="remote-mark" id="remote-mark" href="#remote" aria-label="Remote control, off"></a>
         <button class="ghost tool" id="inbox-bell" popovertarget="inbox-tray" aria-label="Inbox">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5" />
@@ -149,6 +173,7 @@
           </svg>
         </a>
       </nav>
+      <section id="lost-note" class="banner lost-note" aria-label="Connection to your PC" hidden></section>
       <div id="branch-note" class="branch-note" role="note" hidden></div>
       <section id="private-alert" class="banner setup-note private-alert" role="alert" hidden></section>
       <section id="setup-note" class="banner setup-note" aria-label="Setup left" hidden></section>

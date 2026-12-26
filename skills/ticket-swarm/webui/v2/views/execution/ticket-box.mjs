@@ -9,7 +9,7 @@ import { strand } from '../../shell/strand.mjs';
 import { pipelineOf } from '../../../agents/webui-stages.mjs';
 import { haltOf, isHuman, placeLinks } from '../feature/node.mjs';
 import { roleName, ticketTeam } from '../feature/ticket-team.mjs';
-import { branchBox, branchesOf } from '../inspector/branches.mjs';
+import { branchBox, branchesOf, mergeTreeOf } from '../inspector/branches.mjs';
 import { gatePanel, updateGatePanel } from '../inspector/gate-panel.mjs';
 import { ask, debugDialog, jobsDialog, providerModels } from '../inspector/ticket-actions.mjs';
 import {
@@ -300,7 +300,7 @@ function foldParts(ticket, context, { post, redraw }) {
           count: files.length > 0 ? `+${sum('added')} −${sum('removed')}` : '',
         },
         placesEl(ticket, looks.get(ticket.n)),
-        ...(read ? changeRows(detail) : []),
+        ...(read ? changeRows(detail, { root: at.root, tree: mergeTreeOf(ticket.n, model) }) : []),
         branchRows(ticket, context, post),
       ),
     ),

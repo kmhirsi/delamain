@@ -1,0 +1,42 @@
+{
+  "worktrees": [],
+  "features": [],
+  "remote": {
+    "on": false,
+    "state": "off",
+    "steps": [
+      {
+        "id": "installed",
+        "state": "done",
+        "words": "Tailscale is on this PC"
+      },
+      {
+        "id": "signed-in",
+        "state": "done",
+        "words": "You are signed in"
+      },
+      {
+        "id": "https",
+        "state": "done",
+        "words": "HTTPS certificates are on"
+      },
+      {
+        "id": "phone",
+        "state": "done",
+        "words": "A phone is signed in with the same account"
+      }
+    ],
+    "url": null,
+    "login": "sam@example.com",
+    "machine": "workbench",
+    "error": {
+      "words": "Remote control was turned off: Tailscale Funnel was on for a Delamain port, which opens it to the internet. Turn Funnel off, then turn Remote control on again."
+    },
+    "devices": [],
+    "awake": {
+      "wanted": true,
+      "held": false,
+      "error": null
+    }
+  }
+}

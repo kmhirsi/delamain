@@ -1,0 +1,5098 @@
+{
+  "parent": 482,
+  "screens": [
+    {
+      "id": "remote-on",
+      "title": "Remote control, on with a phone connected",
+      "view": "remote",
+      "width": 1440,
+      "theme": "dark",
+      "fixture": "skills/ticket-swarm/fixtures/webui/remote-on",
+      "html": "remote-on.html",
+      "png": "remote-on.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "title",
+          "kind": "present",
+          "text": "The view has the heading Remote control",
+          "a": {
+            "role": "heading",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "title-bar-mark",
+          "kind": "present",
+          "text": "The title bar has a link that says Remote control is on",
+          "a": {
+            "role": "link",
+            "name": "Remote control, on",
+            "within": {
+              "role": "banner"
+            }
+          }
+        },
+        {
+          "id": "stage",
+          "kind": "present",
+          "text": "A card says that your phone is connected",
+          "a": {
+            "role": "region",
+            "name": "Your phone is connected",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "main-switch",
+          "kind": "present",
+          "text": "The connected card has the switch of Remote control",
+          "a": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "region",
+              "name": "Your phone is connected"
+            }
+          }
+        },
+        {
+          "id": "art",
+          "kind": "present",
+          "text": "The connected card has the artwork of this PC and the phone, joined by a lit tunnel",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone, joined by*",
+            "within": {
+              "role": "region",
+              "name": "Your phone is connected"
+            }
+          }
+        },
+        {
+          "id": "open-card",
+          "kind": "present",
+          "text": "A card says how to open Delamain on the phone",
+          "a": {
+            "role": "region",
+            "name": "Open it on your phone",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "qr",
+          "kind": "present",
+          "text": "The open card has a QR code that names the repo it opens",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*",
+            "within": {
+              "role": "region",
+              "name": "Open it on your phone"
+            }
+          }
+        },
+        {
+          "id": "repo-choice",
+          "kind": "present",
+          "text": "The repo that the code opens is a radio choice",
+          "a": {
+            "role": "radio",
+            "within": {
+              "role": "region",
+              "name": "Open it on your phone"
+            }
+          }
+        },
+        {
+          "id": "copy",
+          "kind": "present",
+          "text": "A Copy button copies the address",
+          "a": {
+            "role": "button",
+            "name": "Copy",
+            "within": {
+              "role": "region",
+              "name": "Open it on your phone"
+            }
+          }
+        },
+        {
+          "id": "safe-card",
+          "kind": "present",
+          "text": "A card says that only you can get in",
+          "a": {
+            "role": "region",
+            "name": "Only you can get in",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "safe-login",
+          "kind": "present",
+          "text": "The safety card has the row Only your login",
+          "a": {
+            "role": "listitem",
+            "name": "Only your login*",
+            "within": {
+              "role": "region",
+              "name": "Only you can get in"
+            }
+          }
+        },
+        {
+          "id": "safe-internet",
+          "kind": "present",
+          "text": "The safety card has the row Not on the public internet",
+          "a": {
+            "role": "listitem",
+            "name": "Not on the public internet*",
+            "within": {
+              "role": "region",
+              "name": "Only you can get in"
+            }
+          }
+        },
+        {
+          "id": "safe-encrypted",
+          "kind": "present",
+          "text": "The safety card has the row Encrypted all the way",
+          "a": {
+            "role": "listitem",
+            "name": "Encrypted all the way*",
+            "within": {
+              "role": "region",
+              "name": "Only you can get in"
+            }
+          }
+        },
+        {
+          "id": "safe-wifi",
+          "kind": "present",
+          "text": "The safety card has the row Closed to your Wi-Fi",
+          "a": {
+            "role": "listitem",
+            "name": "Closed to your Wi-Fi*",
+            "within": {
+              "role": "region",
+              "name": "Only you can get in"
+            }
+          }
+        },
+        {
+          "id": "while-card",
+          "kind": "present",
+          "text": "A card says what holds while Remote control is on",
+          "a": {
+            "role": "region",
+            "name": "While it is on",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "awake-switch",
+          "kind": "present",
+          "text": "A switch keeps this PC awake",
+          "a": {
+            "role": "switch",
+            "name": "Keep this PC awake",
+            "within": {
+              "role": "region",
+              "name": "While it is on"
+            }
+          }
+        },
+        {
+          "id": "restart-row",
+          "kind": "present",
+          "text": "A row says what happens after a restart",
+          "a": {
+            "role": "listitem",
+            "name": "After a restart*",
+            "within": {
+              "role": "region",
+              "name": "While it is on"
+            }
+          }
+        },
+        {
+          "id": "login-link",
+          "kind": "present",
+          "text": "The restart row links to how to start Delamain at login",
+          "a": {
+            "role": "link",
+            "name": "Start Delamain at login",
+            "within": {
+              "role": "listitem",
+              "name": "After a restart*"
+            }
+          }
+        },
+        {
+          "id": "notifications-row",
+          "kind": "present",
+          "text": "A row says that there are no notifications",
+          "a": {
+            "role": "listitem",
+            "name": "No notifications*",
+            "within": {
+              "role": "region",
+              "name": "While it is on"
+            }
+          }
+        },
+        {
+          "id": "not-in-views",
+          "kind": "absent",
+          "text": "Remote control is not one of the links of the Views bar",
+          "a": {
+            "role": "link",
+            "name": "Remote*",
+            "within": {
+              "role": "navigation",
+              "name": "Views"
+            }
+          }
+        },
+        {
+          "id": "no-turn-on",
+          "kind": "absent",
+          "text": "No Turn on button shows while Remote control is on",
+          "a": {
+            "role": "button",
+            "name": "Turn on*",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "title-over-stage",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The heading of the view is over the connected card",
+          "a": {
+            "role": "heading",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "region",
+            "name": "Your phone is connected"
+          }
+        },
+        {
+          "id": "state-over-art",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The state is over the artwork",
+          "a": {
+            "role": "heading",
+            "name": "Your phone is connected"
+          },
+          "b": {
+            "role": "img",
+            "name": "This PC and your phone, joined by*"
+          }
+        },
+        {
+          "id": "switch-over-art",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The switch of Remote control is over the artwork",
+          "a": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "img",
+            "name": "This PC and your phone, joined by*"
+          }
+        },
+        {
+          "id": "art-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The artwork stays in the connected card",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone, joined by*"
+          },
+          "b": {
+            "role": "region",
+            "name": "Your phone is connected"
+          }
+        },
+        {
+          "id": "art-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The artwork is large: at least 600 by 200 px",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone, joined by*"
+          },
+          "min": {
+            "width": 600,
+            "height": 200
+          }
+        },
+        {
+          "id": "stage-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "Nothing in the connected card is cut off",
+          "a": {
+            "role": "region",
+            "name": "Your phone is connected"
+          }
+        },
+        {
+          "id": "stage-over-open",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The connected card is over the card with the QR code",
+          "a": {
+            "role": "region",
+            "name": "Your phone is connected"
+          },
+          "b": {
+            "role": "region",
+            "name": "Open it on your phone"
+          }
+        },
+        {
+          "id": "stage-over-safe",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The connected card is over the safety card",
+          "a": {
+            "role": "region",
+            "name": "Your phone is connected"
+          },
+          "b": {
+            "role": "region",
+            "name": "Only you can get in"
+          }
+        },
+        {
+          "id": "stage-over-while",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The connected card is over the card While it is on",
+          "a": {
+            "role": "region",
+            "name": "Your phone is connected"
+          },
+          "b": {
+            "role": "region",
+            "name": "While it is on"
+          }
+        },
+        {
+          "id": "open-safe-apart",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The card with the QR code and the safety card do not overlap",
+          "a": {
+            "role": "region",
+            "name": "Open it on your phone"
+          },
+          "b": {
+            "role": "region",
+            "name": "Only you can get in"
+          }
+        },
+        {
+          "id": "safe-while-apart",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The safety card and the card While it is on do not overlap",
+          "a": {
+            "role": "region",
+            "name": "Only you can get in"
+          },
+          "b": {
+            "role": "region",
+            "name": "While it is on"
+          }
+        },
+        {
+          "id": "qr-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The QR code is large enough to scan: at least 180 by 180 px",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          },
+          "min": {
+            "width": 180,
+            "height": 180
+          }
+        },
+        {
+          "id": "qr-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The QR code stays in its card",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          },
+          "b": {
+            "role": "region",
+            "name": "Open it on your phone"
+          }
+        },
+        {
+          "id": "qr-over-copy",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The QR code is over the row with the address and Copy",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          },
+          "b": {
+            "role": "button",
+            "name": "Copy",
+            "within": {
+              "role": "region",
+              "name": "Open it on your phone"
+            }
+          }
+        },
+        {
+          "id": "copy-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The Copy button stays in its card",
+          "a": {
+            "role": "button",
+            "name": "Copy",
+            "within": {
+              "role": "region",
+              "name": "Open it on your phone"
+            }
+          },
+          "b": {
+            "role": "region",
+            "name": "Open it on your phone"
+          }
+        },
+        {
+          "id": "switch-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The switch of Remote control is the large one: at least 44 by 24 px",
+          "a": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          },
+          "min": {
+            "width": 44,
+            "height": 24
+          }
+        },
+        {
+          "id": "awake-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The switch that keeps this PC awake stays in its card",
+          "a": {
+            "role": "switch",
+            "name": "Keep this PC awake"
+          },
+          "b": {
+            "role": "region",
+            "name": "While it is on"
+          }
+        },
+        {
+          "id": "mark-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The Remote control link stays in the title bar",
+          "a": {
+            "role": "link",
+            "name": "Remote control, on"
+          },
+          "b": {
+            "role": "banner"
+          }
+        },
+        {
+          "id": "mark-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The label of the Remote control link is not cut off",
+          "a": {
+            "role": "link",
+            "name": "Remote control, on",
+            "within": {
+              "role": "banner"
+            }
+          }
+        },
+        {
+          "id": "mark-inbox-apart",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The Remote control link does not cover the Inbox button",
+          "a": {
+            "role": "link",
+            "name": "Remote control, on",
+            "within": {
+              "role": "banner"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Inbox*",
+            "within": {
+              "role": "banner"
+            }
+          }
+        },
+        {
+          "id": "look-mark",
+          "kind": "look",
+          "text": "In the title bar, the Remote control link sits right of the command box and left of the refresh time and the Inbox. It has an icon of a screen with a phone and the word On, in blue on a light blue fill with a blue edge"
+        },
+        {
+          "id": "look-stage",
+          "kind": "look",
+          "text": "The connected card spans the full width and is the strongest part of the view: a blue-tinted edge, a soft blue glow behind the artwork, the state as the largest text at the left with one muted line under it, and the blue switch with the word On at the right of the same row"
+        },
+        {
+          "id": "look-art",
+          "kind": "look",
+          "text": "The artwork shows a PC monitor at the left and a phone at the right, both with a small Delamain screen. A blue glass tunnel with rings joins them with no gap, streaks of light run both ways in it, and a round badge with the Tailscale mark is at its middle"
+        },
+        {
+          "id": "look-names",
+          "kind": "look",
+          "text": "Under the artwork, three centred captions line up with the PC, the tunnel and the phone. Each has a bold name over a muted line: the name of the PC and This PC, Private tunnel by Tailscale and that it is encrypted, the name of the phone and Connected"
+        },
+        {
+          "id": "look-cards",
+          "kind": "look",
+          "text": "Three cards of the same height stand in one row under the connected card, in this order: Open it on your phone (the widest), Only you can get in, While it is on. The gaps are even, and each card has a header with a line under it"
+        },
+        {
+          "id": "look-open",
+          "kind": "look",
+          "text": "In the open card, the QR code is dark on white in both themes, at the left of the repo list. The list has the label The code opens, and the chosen repo has a raised fill and a blue tick. Under them come a framed row with the full address in monospace and Copy at its right end, then a muted tip with a phone icon on how to keep Delamain as an app"
+        },
+        {
+          "id": "look-safe",
+          "kind": "look",
+          "text": "The header of the safety card says in green, with a tick, at its right that all 4 checks pass. Its four rows each have a green tick in a circle, a bold title and a muted line under it, with a thin line between the rows"
+        },
+        {
+          "id": "look-while",
+          "kind": "look",
+          "text": "The card While it is on has four rows in this order: the connected phone with a blue phone icon and a blue Connected chip at the right, Keep this PC awake with a blue switch at the right, After a restart with a blue link, and No notifications. The icons of the last three rows are muted"
+        },
+        {
+          "id": "look-whole",
+          "kind": "look",
+          "text": "Same order, spacing and tones as the mockup. Blue marks what is on or live, green marks only what passed, and all text is easy to read in the light and the dark theme"
+        }
+      ]
+    },
+    {
+      "id": "remote-off",
+      "title": "Remote control, off",
+      "view": "remote",
+      "width": 1440,
+      "theme": "dark",
+      "fixture": "skills/ticket-swarm/fixtures/webui/remote-off",
+      "html": "remote-off.html",
+      "png": "remote-off.png",
+      "version": 2,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "title",
+          "kind": "present",
+          "text": "The page has the title Remote control",
+          "a": {
+            "role": "heading",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "titlebar-state",
+          "kind": "present",
+          "text": "The title bar has a link that says Remote control is off",
+          "a": {
+            "role": "link",
+            "name": "Remote control, off",
+            "within": {
+              "role": "banner"
+            }
+          }
+        },
+        {
+          "id": "art",
+          "kind": "present",
+          "text": "A drawing shows this PC and the phone with a grey, still tunnel between them",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone, with a grey, still tunnel between them",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "state-heading",
+          "kind": "present",
+          "text": "A heading says that only this PC can open Delamain",
+          "a": {
+            "role": "heading",
+            "name": "Only this PC can open Delamain",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "remote-switch",
+          "kind": "present",
+          "text": "A switch named Remote control turns it on",
+          "a": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "region",
+              "name": "Only this PC can open Delamain"
+            }
+          }
+        },
+        {
+          "id": "facts",
+          "kind": "present",
+          "text": "A section named When it is on lists what turning it on does",
+          "a": {
+            "role": "region",
+            "name": "When it is on",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "awake-switch",
+          "kind": "present",
+          "text": "The section When it is on has a switch named Keep this PC awake",
+          "a": {
+            "role": "switch",
+            "name": "Keep this PC awake",
+            "within": {
+              "role": "region",
+              "name": "When it is on"
+            }
+          }
+        },
+        {
+          "id": "no-qr",
+          "kind": "absent",
+          "text": "No QR code shows while Remote control is off",
+          "a": {
+            "role": "img",
+            "name": "QR*"
+          }
+        },
+        {
+          "id": "title-above-art",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The page title is above the drawing",
+          "a": {
+            "role": "heading",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "img",
+            "name": "This PC and your phone*",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "art-above-state",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The drawing is above the heading that says the state",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone*",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "heading",
+            "name": "Only this PC can open Delamain",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "state-above-switch",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The heading that says the state is above the Remote control switch",
+          "a": {
+            "role": "heading",
+            "name": "Only this PC can open Delamain",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "switch-above-facts",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Remote control switch is above the section When it is on",
+          "a": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "region",
+            "name": "When it is on",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "art-inside-main",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The whole drawing is in the page, with no part cut off",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone*",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "main"
+          }
+        },
+        {
+          "id": "art-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The drawing is large enough to read",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone*",
+            "within": {
+              "role": "main"
+            }
+          },
+          "min": {
+            "width": 320,
+            "height": 100
+          }
+        },
+        {
+          "id": "remote-switch-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Remote control switch is the large one, at least 44 by 24 px",
+          "a": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          },
+          "min": {
+            "width": 44,
+            "height": 24
+          }
+        },
+        {
+          "id": "state-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The heading that says the state fits its box",
+          "a": {
+            "role": "heading",
+            "name": "Only this PC can open Delamain",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "titlebar-apart",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The Remote control link in the title bar does not cover New feature",
+          "a": {
+            "role": "link",
+            "name": "Remote control, off",
+            "within": {
+              "role": "banner"
+            }
+          },
+          "b": {
+            "role": "link",
+            "name": "New feature",
+            "within": {
+              "role": "banner"
+            }
+          }
+        },
+        {
+          "id": "look-art-off",
+          "kind": "look",
+          "text": "The PC, the tunnel, the Tailscale badge and the phone are all grey, with no lit colour, glow or movement"
+        },
+        {
+          "id": "look-art-names",
+          "kind": "look",
+          "text": "The names This PC, Tailscale and Your phone are each centred under their part of the drawing"
+        },
+        {
+          "id": "look-head",
+          "kind": "look",
+          "text": "The page head says Delamain on your phone, through your own Tailscale network, in a muted tone next to the title, with a thin line below"
+        },
+        {
+          "id": "look-titlebar",
+          "kind": "look",
+          "text": "The Remote control link in the title bar shows a PC and phone icon with the word Off, and is marked as the current page with a raised background and a border"
+        },
+        {
+          "id": "look-switch",
+          "kind": "look",
+          "text": "The Remote control switch is in a bordered, rounded control with its bold name and the word Off, and its knob is on the left on a grey track"
+        },
+        {
+          "id": "look-state",
+          "kind": "look",
+          "text": "The state is centred under the drawing: the heading, the line about turning it on and scanning the QR code, the switch, then a small line with a green check that says Tailscale is connected on this PC"
+        },
+        {
+          "id": "look-facts",
+          "kind": "look",
+          "text": "When it is on is one rounded panel with five rows split by thin lines, in this order: Who can enter, What they can use, Public internet, After a restart, Keep this PC awake"
+        },
+        {
+          "id": "look-facts-text",
+          "kind": "look",
+          "text": "The rows name the Tailscale account that can enter and each open repo in the mono font, say Never for the public internet, and say that it is on again after a restart"
+        },
+        {
+          "id": "look-awake",
+          "kind": "look",
+          "text": "Keep this PC awake is on, with a small blue switch at the right end of its row and the reason beside or under its name"
+        },
+        {
+          "id": "look",
+          "kind": "look",
+          "text": "Same order, spacing and tones as the mockup"
+        }
+      ]
+    },
+    {
+      "id": "remote-setup",
+      "title": "Remote control, first-time setup",
+      "view": "remote",
+      "width": 1440,
+      "theme": "dark",
+      "fixture": "skills/ticket-swarm/fixtures/webui/remote-setup",
+      "html": "remote-setup.html",
+      "png": "remote-setup.png",
+      "version": 2,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "title",
+          "kind": "present",
+          "text": "The view has the title Remote control",
+          "a": {
+            "role": "heading",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "switch",
+          "kind": "present",
+          "text": "The head of the view has the Remote control switch",
+          "a": {
+            "role": "switch",
+            "name": "Remote control",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "titlebar-entry",
+          "kind": "present",
+          "text": "The title bar has a Remote control link that says it is off",
+          "a": {
+            "role": "link",
+            "name": "Remote control, off",
+            "within": {
+              "role": "banner"
+            }
+          }
+        },
+        {
+          "id": "not-in-activity-bar",
+          "kind": "absent",
+          "text": "Remote control is not in the activity bar with the views",
+          "a": {
+            "role": "link",
+            "name": "Remote control*",
+            "within": {
+              "role": "navigation",
+              "name": "Views"
+            }
+          }
+        },
+        {
+          "id": "artwork",
+          "kind": "present",
+          "text": "The picture of this PC, the tunnel and the phone has a text for screen readers",
+          "a": {
+            "role": "img",
+            "name": "This PC and your phone*",
+            "within": {
+              "role": "region",
+              "name": "What is ready"
+            }
+          }
+        },
+        {
+          "id": "setup-title",
+          "kind": "present",
+          "text": "The checklist has the title Set it up once",
+          "a": {
+            "role": "heading",
+            "name": "Set it up once",
+            "within": {
+              "role": "region",
+              "name": "Set it up once"
+            }
+          }
+        },
+        {
+          "id": "live-status",
+          "kind": "present",
+          "text": "A status in the checklist says that each step ticks by itself",
+          "a": {
+            "role": "status",
+            "name": "Ticks each step by itself",
+            "within": {
+              "role": "region",
+              "name": "Set it up once"
+            }
+          }
+        },
+        {
+          "id": "step-installed-done",
+          "kind": "present",
+          "text": "Step 1, Tailscale is on this PC, is marked Done",
+          "a": {
+            "role": "img",
+            "name": "Done",
+            "within": {
+              "role": "listitem",
+              "name": "Tailscale is on this PC*"
+            }
+          }
+        },
+        {
+          "id": "step-signed-in-done",
+          "kind": "present",
+          "text": "Step 2, You are signed in, is marked Done",
+          "a": {
+            "role": "img",
+            "name": "Done",
+            "within": {
+              "role": "listitem",
+              "name": "You are signed in*"
+            }
+          }
+        },
+        {
+          "id": "step-https-now",
+          "kind": "present",
+          "text": "Step 3, Allow HTTPS in Tailscale, is marked Your turn",
+          "a": {
+            "role": "img",
+            "name": "Your turn",
+            "within": {
+              "role": "listitem",
+              "name": "Allow HTTPS in Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "step-phone-open",
+          "kind": "present",
+          "text": "Step 4, Get Tailscale on your phone, is marked Not done",
+          "a": {
+            "role": "img",
+            "name": "Not done",
+            "within": {
+              "role": "listitem",
+              "name": "Get Tailscale on your phone*"
+            }
+          }
+        },
+        {
+          "id": "https-link",
+          "kind": "present",
+          "text": "The current step has the link Allow HTTPS",
+          "a": {
+            "role": "link",
+            "name": "Allow HTTPS",
+            "within": {
+              "role": "listitem",
+              "name": "Allow HTTPS in Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "phone-link",
+          "kind": "present",
+          "text": "The phone step has the link Get the phone app",
+          "a": {
+            "role": "link",
+            "name": "Get the phone app",
+            "within": {
+              "role": "listitem",
+              "name": "Get Tailscale on your phone*"
+            }
+          }
+        },
+        {
+          "id": "safe-title",
+          "kind": "present",
+          "text": "A card has the title Who can get in",
+          "a": {
+            "role": "heading",
+            "name": "Who can get in",
+            "within": {
+              "role": "region",
+              "name": "Who can get in"
+            }
+          }
+        },
+        {
+          "id": "safe-nobody",
+          "kind": "present",
+          "text": "The card says that nobody can get in yet",
+          "a": {
+            "role": "listitem",
+            "name": "Nobody yet*",
+            "within": {
+              "role": "region",
+              "name": "Who can get in"
+            }
+          }
+        },
+        {
+          "id": "safe-only-you",
+          "kind": "present",
+          "text": "The card says that only the owner can get in once it is on",
+          "a": {
+            "role": "listitem",
+            "name": "Once it is on, only you*",
+            "within": {
+              "role": "region",
+              "name": "Who can get in"
+            }
+          }
+        },
+        {
+          "id": "safe-not-public",
+          "kind": "present",
+          "text": "The card says that it is never open to the public internet",
+          "a": {
+            "role": "listitem",
+            "name": "Never the public internet*",
+            "within": {
+              "role": "region",
+              "name": "Who can get in"
+            }
+          }
+        },
+        {
+          "id": "safe-by-hand",
+          "kind": "present",
+          "text": "The card says that the owner does each step",
+          "a": {
+            "role": "listitem",
+            "name": "You do each step yourself*",
+            "within": {
+              "role": "region",
+              "name": "Who can get in"
+            }
+          }
+        },
+        {
+          "id": "no-qr-yet",
+          "kind": "absent",
+          "text": "No QR code shows before the setup is done",
+          "a": {
+            "role": "img",
+            "name": "QR*",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "no-turn-on-button",
+          "kind": "absent",
+          "text": "No Turn on button shows before the setup is done",
+          "a": {
+            "role": "button",
+            "name": "Turn on*",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "no-install-button",
+          "kind": "absent",
+          "text": "No button offers to install Tailscale for the owner",
+          "a": {
+            "role": "button",
+            "name": "Install*",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "picture-above-checklist",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The picture is above the checklist",
+          "a": {
+            "role": "region",
+            "name": "What is ready"
+          },
+          "b": {
+            "role": "region",
+            "name": "Set it up once"
+          }
+        },
+        {
+          "id": "picture-above-safe",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The picture is above the card Who can get in",
+          "a": {
+            "role": "region",
+            "name": "What is ready"
+          },
+          "b": {
+            "role": "region",
+            "name": "Who can get in"
+          }
+        },
+        {
+          "id": "cards-apart",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The checklist and the card Who can get in do not overlap",
+          "a": {
+            "role": "region",
+            "name": "Set it up once"
+          },
+          "b": {
+            "role": "region",
+            "name": "Who can get in"
+          }
+        },
+        {
+          "id": "order-installed-signed-in",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The step Tailscale is on this PC comes before You are signed in",
+          "a": {
+            "role": "heading",
+            "name": "Tailscale is on this PC"
+          },
+          "b": {
+            "role": "heading",
+            "name": "You are signed in"
+          }
+        },
+        {
+          "id": "order-signed-in-https",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The step You are signed in comes before Allow HTTPS in Tailscale",
+          "a": {
+            "role": "heading",
+            "name": "You are signed in"
+          },
+          "b": {
+            "role": "heading",
+            "name": "Allow HTTPS in Tailscale"
+          }
+        },
+        {
+          "id": "order-https-phone",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The step Allow HTTPS in Tailscale comes before Get Tailscale on your phone",
+          "a": {
+            "role": "heading",
+            "name": "Allow HTTPS in Tailscale"
+          },
+          "b": {
+            "role": "heading",
+            "name": "Get Tailscale on your phone"
+          }
+        },
+        {
+          "id": "https-link-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The link Allow HTTPS stays inside the row of its step",
+          "a": {
+            "role": "link",
+            "name": "Allow HTTPS"
+          },
+          "b": {
+            "role": "listitem",
+            "name": "Allow HTTPS in Tailscale*"
+          }
+        },
+        {
+          "id": "phone-link-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The link Get the phone app stays inside the row of its step",
+          "a": {
+            "role": "link",
+            "name": "Get the phone app"
+          },
+          "b": {
+            "role": "listitem",
+            "name": "Get Tailscale on your phone*"
+          }
+        },
+        {
+          "id": "links-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The links of the steps are large enough to press",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "region",
+              "name": "Set it up once"
+            }
+          },
+          "min": {
+            "width": 80,
+            "height": 24
+          }
+        },
+        {
+          "id": "links-fit",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The words of the step links fit in their buttons",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "region",
+              "name": "Set it up once"
+            }
+          }
+        },
+        {
+          "id": "view-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The view never scrolls sideways",
+          "a": {
+            "role": "main"
+          }
+        },
+        {
+          "id": "look-switch-off",
+          "kind": "look",
+          "text": "The switch is off, dimmed and disabled, with the words \"Off until the setup is done\" before it"
+        },
+        {
+          "id": "look-picture",
+          "kind": "look",
+          "text": "The PC is on the left, the phone on the right and the tunnel with the Tailscale badge between them. All of it is grey and still, with no blue, green or brand colour"
+        },
+        {
+          "id": "look-tunnel-missing",
+          "kind": "look",
+          "text": "The tunnel has solid lines from the PC to the badge, and dashed, fainter lines from the badge to the phone"
+        },
+        {
+          "id": "look-names",
+          "kind": "look",
+          "text": "Under the picture, three captions give the state of each part: This PC is ready, Tunnel waits until you allow HTTPS, Your phone is not seen yet"
+        },
+        {
+          "id": "look-count",
+          "kind": "look",
+          "text": "The head of the checklist says \"2 of 4 done\" beside the title, and has a small spinner before \"Ticks each step by itself\""
+        },
+        {
+          "id": "look-steps",
+          "kind": "look",
+          "text": "The done steps have a green tick and a title in normal weight. The current step has a blue mark and a light blue row, and the step after it has an empty faint circle"
+        },
+        {
+          "id": "look-one-primary",
+          "kind": "look",
+          "text": "Allow HTTPS is the only green button in the view. Get the phone app is a plain button, and both have the icon of a link that opens outside"
+        },
+        {
+          "id": "look-then",
+          "kind": "look",
+          "text": "The last row of the checklist, with a muted QR icon, says that you can then turn it on and that the QR code of this repo shows here, with the other repos below it"
+        },
+        {
+          "id": "look-titlebar-off",
+          "kind": "look",
+          "text": "The Remote control icon in the title bar is marked as the current page and has a small hollow grey ring at its lower right corner"
+        },
+        {
+          "id": "look",
+          "kind": "look",
+          "text": "Same order, spacing and tones as the mockup. On a wide window, the checklist is on the left and the narrower card Who can get in is on its right"
+        }
+      ]
+    },
+    {
+      "id": "remote-phone",
+      "title": "Remote control on the phone",
+      "view": "remote",
+      "width": 390,
+      "theme": "dark",
+      "fixture": "skills/ticket-swarm/fixtures/webui/remote-phone",
+      "html": "remote-phone.html",
+      "png": "remote-phone.png",
+      "version": 2,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "title",
+          "kind": "present",
+          "text": "The view has the heading \"Remote control\"",
+          "a": {
+            "role": "heading",
+            "name": "Remote control"
+          }
+        },
+        {
+          "id": "brand-button",
+          "kind": "present",
+          "text": "The Delamain mark in the title bar is a button that names the repo, branch, runs and Remote control",
+          "a": {
+            "role": "button",
+            "name": "Delamain*",
+            "within": {
+              "role": "banner"
+            }
+          }
+        },
+        {
+          "id": "tunnel-picture",
+          "kind": "present",
+          "text": "The drawing of the PC, the tunnel and the phone is an image with a name that says light runs through the tunnel",
+          "a": {
+            "role": "img",
+            "name": "Light runs through the Tailscale tunnel*"
+          }
+        },
+        {
+          "id": "tunnel-picture-fits",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The whole drawing, from the PC to the phone, fits in the view with no sideways scroll",
+          "a": {
+            "role": "img",
+            "name": "Light runs through the Tailscale tunnel*"
+          },
+          "b": {
+            "role": "main"
+          }
+        },
+        {
+          "id": "connected-heading",
+          "kind": "present",
+          "text": "The heading under the drawing says \"This phone is connected\"",
+          "a": {
+            "role": "heading",
+            "name": "This phone is connected"
+          }
+        },
+        {
+          "id": "title-above-picture",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The title of the view is above the drawing",
+          "a": {
+            "role": "heading",
+            "name": "Remote control"
+          },
+          "b": {
+            "role": "img",
+            "name": "Light runs through the Tailscale tunnel*"
+          }
+        },
+        {
+          "id": "picture-above-connected",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The drawing is above the words \"This phone is connected\"",
+          "a": {
+            "role": "img",
+            "name": "Light runs through the Tailscale tunnel*"
+          },
+          "b": {
+            "role": "heading",
+            "name": "This phone is connected"
+          }
+        },
+        {
+          "id": "switch-remote",
+          "kind": "present",
+          "text": "A switch turns Remote control on and off",
+          "a": {
+            "role": "switch",
+            "name": "Remote control*"
+          }
+        },
+        {
+          "id": "switch-awake",
+          "kind": "present",
+          "text": "A switch keeps the PC awake",
+          "a": {
+            "role": "switch",
+            "name": "Keep the PC awake*"
+          }
+        },
+        {
+          "id": "switches-touch-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "Each switch is at least 44 by 24 px",
+          "a": {
+            "role": "switch",
+            "within": {
+              "role": "main"
+            }
+          },
+          "min": {
+            "width": 44,
+            "height": 24
+          }
+        },
+        {
+          "id": "connected-above-switches",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The state of the connection is above the switches",
+          "a": {
+            "role": "heading",
+            "name": "This phone is connected"
+          },
+          "b": {
+            "role": "switch",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "remote-above-awake",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Remote control switch is above the Keep the PC awake switch",
+          "a": {
+            "role": "switch",
+            "name": "Remote control*"
+          },
+          "b": {
+            "role": "switch",
+            "name": "Keep the PC awake*"
+          }
+        },
+        {
+          "id": "access-heading",
+          "kind": "present",
+          "text": "The section \"Who can get in\" has a heading, with the time of the last check",
+          "a": {
+            "role": "heading",
+            "name": "Who can get in*"
+          }
+        },
+        {
+          "id": "switches-above-access",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The switches are above \"Who can get in\"",
+          "a": {
+            "role": "switch",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "heading",
+            "name": "Who can get in*"
+          }
+        },
+        {
+          "id": "add-device-heading",
+          "kind": "present",
+          "text": "The section \"Add another phone or tablet\" has a heading",
+          "a": {
+            "role": "heading",
+            "name": "Add another phone or tablet"
+          }
+        },
+        {
+          "id": "access-above-add-device",
+          "kind": "layout",
+          "relation": "above",
+          "text": "\"Who can get in\" is above \"Add another phone or tablet\"",
+          "a": {
+            "role": "heading",
+            "name": "Who can get in*"
+          },
+          "b": {
+            "role": "heading",
+            "name": "Add another phone or tablet"
+          }
+        },
+        {
+          "id": "qr-code",
+          "kind": "present",
+          "text": "A QR code names the repo it opens",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          }
+        },
+        {
+          "id": "qr-code-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The QR code is at least 180 by 180 px, so a camera can read it",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          },
+          "min": {
+            "width": 180,
+            "height": 180
+          }
+        },
+        {
+          "id": "copy-address",
+          "kind": "present",
+          "text": "A button copies the address",
+          "a": {
+            "role": "button",
+            "name": "Copy the address"
+          }
+        },
+        {
+          "id": "copy-address-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Copy button is at least 60 by 36 px",
+          "a": {
+            "role": "button",
+            "name": "Copy the address"
+          },
+          "min": {
+            "width": 60,
+            "height": 36
+          }
+        },
+        {
+          "id": "qr-above-copy",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The QR code is above the address and its Copy button",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          },
+          "b": {
+            "role": "button",
+            "name": "Copy the address"
+          }
+        },
+        {
+          "id": "repo-choice",
+          "kind": "present",
+          "text": "The repos are a choice of radio buttons that switches the code",
+          "a": {
+            "role": "radio",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "copy-above-repos",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The address and its Copy button are above the list of repos",
+          "a": {
+            "role": "button",
+            "name": "Copy the address"
+          },
+          "b": {
+            "role": "radio",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "start-repo",
+          "kind": "present",
+          "text": "A repo that is not running has a Start button",
+          "a": {
+            "role": "button",
+            "name": "Start*",
+            "within": {
+              "role": "main"
+            }
+          }
+        },
+        {
+          "id": "steps-heading",
+          "kind": "present",
+          "text": "The steps have the heading \"On the other device\"",
+          "a": {
+            "role": "heading",
+            "name": "On the other device"
+          }
+        },
+        {
+          "id": "repos-above-steps",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The list of repos is above \"On the other device\"",
+          "a": {
+            "role": "radio",
+            "within": {
+              "role": "main"
+            }
+          },
+          "b": {
+            "role": "heading",
+            "name": "On the other device"
+          }
+        },
+        {
+          "id": "step-sign-in-first",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The step to sign in to Tailscale comes before the step to scan the code",
+          "a": {
+            "role": "listitem",
+            "name": "Sign in to Tailscale*"
+          },
+          "b": {
+            "role": "listitem",
+            "name": "Scan the code*"
+          }
+        },
+        {
+          "id": "step-home-screen-last",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The step to scan the code comes before the step to add the page to the home screen",
+          "a": {
+            "role": "listitem",
+            "name": "Scan the code*"
+          },
+          "b": {
+            "role": "listitem",
+            "name": "Add the page to the home screen*"
+          }
+        },
+        {
+          "id": "views-one-row",
+          "kind": "layout",
+          "relation": "same-row",
+          "text": "The links to the views stay on one row at the bottom",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "navigation",
+              "name": "Views"
+            }
+          }
+        },
+        {
+          "id": "views-touch-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "Each link to a view is at least 32 by 44 px",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "navigation",
+              "name": "Views"
+            }
+          },
+          "min": {
+            "width": 32,
+            "height": 44
+          }
+        },
+        {
+          "id": "no-question-at-rest",
+          "kind": "absent",
+          "text": "The question to turn Remote control off is not there until the switch is pressed",
+          "a": {
+            "role": "alertdialog"
+          }
+        },
+        {
+          "id": "no-lost-bar-when-connected",
+          "kind": "absent",
+          "text": "The bar \"Your PC cannot be reached\" is not there while the phone is connected",
+          "a": {
+            "role": "status",
+            "name": "Your PC cannot be reached*"
+          }
+        },
+        {
+          "id": "no-try-now-when-connected",
+          "kind": "absent",
+          "text": "There is no Try now button while the phone is connected",
+          "a": {
+            "role": "button",
+            "name": "Try now"
+          }
+        },
+        {
+          "id": "look-hero",
+          "kind": "look",
+          "text": "The first card shows the PC at the left and the phone at the right, joined by one solid glass tube with a round Tailscale badge in its middle and a collar at each end. The PC and the phone have their names under them. The card has a soft blue glow, and its words are centred under the drawing. The badge uses the mark that Tailscale publishes, not the stand-in dots of the mockup"
+        },
+        {
+          "id": "look-light",
+          "kind": "look",
+          "text": "While the phone is connected, blue light is in the tube on two lanes, one for each direction. It moves, and with reduced motion it fills the tube and stands still. The light stays inside the tube and behind the badge"
+        },
+        {
+          "id": "look-on-chip",
+          "kind": "look",
+          "text": "A small blue chip with an icon and the word On is at the right of the title, on the same line"
+        },
+        {
+          "id": "look-access",
+          "kind": "look",
+          "text": "\"Who can get in\" is one card of three rows with thin lines between them: Only you, Not on the public internet, Encrypted all the way. Each row has a green check mark at the left, a semibold name and a muted line under it. The time of the check is at the right of the section heading"
+        },
+        {
+          "id": "look-code-card",
+          "kind": "look",
+          "text": "The QR code is dark on a white square in both themes, in the middle of its card. The address is under it in monospace, with Copy at its right, and wraps with no cut. The repos follow as rows of the same card. The picked row has a raised background and a blue line at its left edge, and the row of a repo that is not running has a disabled radio button and Start at its right"
+        },
+        {
+          "id": "look-question",
+          "kind": "look",
+          "text": "When the image shows the question to turn Remote control off: a sheet at the bottom of the screen over a dimmed view, with the title \"Turn off Remote control?\", a line that says it can be turned on again only at the PC, a muted line that says runs go on, then two buttons of full width, a red \"Turn it off\" above a plain \"Keep it on\""
+        },
+        {
+          "id": "look-lost",
+          "kind": "look",
+          "text": "When the image shows a PC that cannot be reached: a red-tinted bar under the title bar says so, with the time of the state shown and Try now at its right. The tube, the PC and the phone are grey with no light, the chip is grey with the time, the check marks are grey, and the switches, the refresh button and New feature are dimmed. The last state stays readable"
+        },
+        {
+          "id": "look-side",
+          "kind": "look",
+          "text": "When the image shows the phone on its side: the view keeps the phone layout with the row of views at the bottom, and has two columns of the same width, the title and the drawing at the left, the switches and \"Who can get in\" at the right"
+        },
+        {
+          "id": "look",
+          "kind": "look",
+          "text": "Same order, spacing and tones as the mockup: cards with rounded corners and a thin border on the dotted canvas, small muted section headings in capitals, and the same distance between the cards"
+        }
+      ]
+    },
+    {
+      "id": "phone-sheet",
+      "title": "The sheet of the Delamain mark on a phone",
+      "view": "home?sheet=here",
+      "width": 390,
+      "theme": "dark",
+      "fixture": "skills/ticket-swarm/fixtures/webui/remote-phone",
+      "html": "phone-sheet.html",
+      "png": "phone-sheet.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "mark-button",
+          "kind": "present",
+          "text": "The Delamain mark in the title bar is a button that opens the sheet",
+          "a": {
+            "role": "button",
+            "name": "Delamain: where you are"
+          }
+        },
+        {
+          "id": "command-button",
+          "kind": "present",
+          "text": "The title bar keeps the button to go to a ticket or run a command",
+          "a": {
+            "role": "button",
+            "name": "Go to a ticket or run a command"
+          }
+        },
+        {
+          "id": "refresh-button",
+          "kind": "present",
+          "text": "The title bar keeps the button that reads GitHub and git again, with the time of the last read",
+          "a": {
+            "role": "button",
+            "name": "Read GitHub and git again*"
+          }
+        },
+        {
+          "id": "new-feature-button",
+          "kind": "present",
+          "text": "The title bar keeps the New feature button",
+          "a": {
+            "role": "button",
+            "name": "New feature"
+          }
+        },
+        {
+          "id": "sheet",
+          "kind": "present",
+          "text": "The sheet is a dialog named Where you are",
+          "a": {
+            "role": "dialog",
+            "name": "Where you are*"
+          }
+        },
+        {
+          "id": "sheet-title",
+          "kind": "present",
+          "text": "The sheet has the title Where you are",
+          "a": {
+            "role": "heading",
+            "name": "Where you are",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "sheet-close",
+          "kind": "present",
+          "text": "The sheet has a Close button",
+          "a": {
+            "role": "button",
+            "name": "Close",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "repo-row",
+          "kind": "present",
+          "text": "A Repo row names the open repo and leads to the list of repos",
+          "a": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "branch-row",
+          "kind": "present",
+          "text": "A Branch row names the branch that is checked out",
+          "a": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "now-heading",
+          "kind": "present",
+          "text": "The facts of the run stand under the heading Now",
+          "a": {
+            "role": "heading",
+            "name": "Now",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "execution-link",
+          "kind": "present",
+          "text": "The Runs fact has a link to Execution",
+          "a": {
+            "role": "link",
+            "name": "Execution",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "log-button",
+          "kind": "present",
+          "text": "The Last event fact has a Log button",
+          "a": {
+            "role": "button",
+            "name": "Log",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "remote-row",
+          "kind": "present",
+          "text": "A Remote control row shows its state and leads to its page",
+          "a": {
+            "role": "link",
+            "name": "Remote control*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "no-back-on-first-level",
+          "kind": "absent",
+          "text": "The first level of the sheet has no back arrow; only the list of repos has one",
+          "a": {
+            "role": "button",
+            "name": "Back*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "no-stop-on-first-level",
+          "kind": "absent",
+          "text": "The first level of the sheet has no Stop button; a repo is stopped from the list of repos",
+          "a": {
+            "role": "button",
+            "name": "Stop*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "sheet-below-mark",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The sheet never covers the Delamain mark in the title bar",
+          "a": {
+            "role": "dialog",
+            "name": "Where you are*"
+          },
+          "b": {
+            "role": "button",
+            "name": "Delamain: where you are"
+          }
+        },
+        {
+          "id": "sheet-not-cut",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "Everything in the sheet fits, with nothing cut and no scroll",
+          "a": {
+            "role": "dialog",
+            "name": "Where you are*"
+          }
+        },
+        {
+          "id": "title-clear-of-close",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The title of the sheet and its Close button do not overlap",
+          "a": {
+            "role": "heading",
+            "name": "Where you are",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Close",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "title-above-repo",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The title of the sheet is above the Repo row",
+          "a": {
+            "role": "heading",
+            "name": "Where you are",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "repo-above-branch",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Repo row is above the Branch row",
+          "a": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "branch-above-remote",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Branch row is above the Remote control row",
+          "a": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "b": {
+            "role": "link",
+            "name": "Remote control*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "execution-above-log",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Runs fact with Execution is above the Last event fact with Log",
+          "a": {
+            "role": "link",
+            "name": "Execution",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Log",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          }
+        },
+        {
+          "id": "close-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Close button is at least 44 by 44 px, for a thumb",
+          "a": {
+            "role": "button",
+            "name": "Close",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "min": {
+            "width": 44,
+            "height": 44
+          }
+        },
+        {
+          "id": "repo-row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The whole Repo row can be pressed: at least 300 by 44 px",
+          "a": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "min": {
+            "width": 300,
+            "height": 44
+          }
+        },
+        {
+          "id": "branch-row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The whole Branch row can be pressed: at least 300 by 44 px",
+          "a": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "min": {
+            "width": 300,
+            "height": 44
+          }
+        },
+        {
+          "id": "remote-row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The whole Remote control row can be pressed: at least 300 by 44 px",
+          "a": {
+            "role": "link",
+            "name": "Remote control*",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "min": {
+            "width": 300,
+            "height": 44
+          }
+        },
+        {
+          "id": "execution-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Execution link is at least 40 px high",
+          "a": {
+            "role": "link",
+            "name": "Execution",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "min": {
+            "width": 40,
+            "height": 40
+          }
+        },
+        {
+          "id": "log-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Log button is at least 40 px high",
+          "a": {
+            "role": "button",
+            "name": "Log",
+            "within": {
+              "role": "dialog",
+              "name": "Where you are*"
+            }
+          },
+          "min": {
+            "width": 40,
+            "height": 40
+          }
+        },
+        {
+          "id": "look-sheet",
+          "kind": "look",
+          "text": "The sheet rises from the bottom edge over the full width, with rounded top corners and a small grab bar, and a scrim dims the view behind it while the title bar stays readable"
+        },
+        {
+          "id": "look-title-bar",
+          "kind": "look",
+          "text": "The title bar holds, from left to right, the mark with its name and an upward caret, the search as an icon only, the refresh with the time, and the green New feature button, all on one line"
+        },
+        {
+          "id": "look-order",
+          "kind": "look",
+          "text": "On an upright phone the sheet reads from top to bottom: Repo, Branch, the Now facts between two thin lines, then Remote control"
+        },
+        {
+          "id": "look-facts",
+          "kind": "look",
+          "text": "The Now facts are four lines, Runs, Agents, Spend and Last event, with muted labels in one column, the values in the next, and Execution and Log at the right edge; Agents has a smaller muted line with the progress of its tickets"
+        },
+        {
+          "id": "look-tunnel",
+          "kind": "look",
+          "text": "The Remote control row has a blue On chip and, under it, a glowing blue tube between the name of the PC and this phone, each with its icon"
+        },
+        {
+          "id": "look-repos",
+          "kind": "look",
+          "text": "The Repo row opens the list in the same sheet: a back arrow, the title Repos and Close; each repo with its name, state and path, the open one highlighted as Open here, and Stop only beside another running repo; then Open another folder and a note on the address of each repo"
+        },
+        {
+          "id": "look-unreachable",
+          "kind": "look",
+          "text": "When the PC cannot be reached, an amber bar under the title says so with the time of the last state and Try now; the facts stay readable under At and that time instead of Now, Repo and Branch say Off, Log, refresh and New feature are dimmed, and Remote control has an amber No answer chip and a broken dashed tunnel"
+        },
+        {
+          "id": "look-side",
+          "kind": "look",
+          "text": "With the phone on its side the sheet has two columns, Repo, Branch and Remote control on the left and the Now facts on the right, with a thin line between them and nothing cut at 390 px of height"
+        },
+        {
+          "id": "look",
+          "kind": "look",
+          "text": "Same order, spacing, text sizes and tones as the mockup, in the light and the dark theme"
+        }
+      ]
+    },
+    {
+      "id": "component-remote-mark",
+      "title": "Remote mark component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-remote-mark.html",
+      "png": "component-remote-mark.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "mark-off",
+          "kind": "present",
+          "text": "While Remote control is off, the mark is a link named \"Remote control, off\"",
+          "a": {
+            "role": "link",
+            "name": "Remote control, off"
+          }
+        },
+        {
+          "id": "mark-on",
+          "kind": "present",
+          "text": "While Remote control is on, the mark is a link named \"Remote control, on\"",
+          "a": {
+            "role": "link",
+            "name": "Remote control, on"
+          }
+        },
+        {
+          "id": "mark-stopped",
+          "kind": "present",
+          "text": "When Remote control turned itself off, the name of the mark gives the reason, and the \"!\" of the badge is not part of the name",
+          "a": {
+            "role": "link",
+            "name": "Remote control, stopped: a port was open to the internet"
+          }
+        },
+        {
+          "id": "row-off",
+          "kind": "present",
+          "text": "In the phone sheet, the mark is a row with its word: Remote control, Off",
+          "a": {
+            "role": "link",
+            "name": "Remote control Off"
+          }
+        },
+        {
+          "id": "row-on",
+          "kind": "present",
+          "text": "In the phone sheet, the mark is a row with its word: Remote control, On",
+          "a": {
+            "role": "link",
+            "name": "Remote control On"
+          }
+        },
+        {
+          "id": "row-stopped",
+          "kind": "present",
+          "text": "In the phone sheet, the mark is a row with its word: Remote control, Stopped",
+          "a": {
+            "role": "link",
+            "name": "Remote control Stopped"
+          }
+        },
+        {
+          "id": "not-a-button",
+          "kind": "absent",
+          "text": "The mark is a link to the Remote control view, not a button",
+          "a": {
+            "role": "button",
+            "name": "Remote control*"
+          }
+        },
+        {
+          "id": "not-a-switch",
+          "kind": "absent",
+          "text": "The mark does not turn Remote control on or off, so it is not a switch",
+          "a": {
+            "role": "switch",
+            "name": "Remote control*"
+          }
+        },
+        {
+          "id": "mark-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The mark in the title bar is at least 32 by 28 px in every state",
+          "a": {
+            "role": "link",
+            "name": "Remote control, *"
+          },
+          "min": {
+            "width": 32,
+            "height": 28
+          }
+        },
+        {
+          "id": "row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The row in the phone sheet is at least 44 px high, enough for a finger",
+          "a": {
+            "role": "link",
+            "name": "Remote control *"
+          },
+          "min": {
+            "width": 200,
+            "height": 44
+          }
+        },
+        {
+          "id": "row-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The glyph, the label and the chip fit in the row in every state",
+          "a": {
+            "role": "link",
+            "name": "Remote control *"
+          }
+        },
+        {
+          "id": "look-glyph",
+          "kind": "look",
+          "text": "The glyph is a PC on a stand with a phone in front of its lower right corner, in thin round line strokes. The outline of the PC breaks off where the phone stands, and the two do not cross"
+        },
+        {
+          "id": "look-off",
+          "kind": "look",
+          "text": "Off: both screens are hollow and the strokes are muted grey, with no ground, border or glow at rest"
+        },
+        {
+          "id": "look-on",
+          "kind": "look",
+          "text": "On: the strokes are blue, the screens of both the PC and the phone fill with a lighter blue, and a soft blue glow surrounds the glyph"
+        },
+        {
+          "id": "look-stopped",
+          "kind": "look",
+          "text": "Stopped: the glyph is hollow like off but red, with no glow, and a small solid red badge with \"!\" sits over the top right corner of the mark without hiding the glyph"
+        },
+        {
+          "id": "look-hover",
+          "kind": "look",
+          "text": "Hover: the mark gets a raised ground with rounded corners. The off glyph goes from muted grey to the text colour, and the on glyph stays blue and lit"
+        },
+        {
+          "id": "look-focus",
+          "kind": "look",
+          "text": "Keyboard focus: a 2 px blue ring stands just outside the mark, and the glyph keeps the colour of its state"
+        },
+        {
+          "id": "look-view-open",
+          "kind": "look",
+          "text": "View open: the mark has the raised ground and a 2 px blue line along its bottom edge, inset from both sides. The line is blue both off and on"
+        },
+        {
+          "id": "look-row",
+          "kind": "look",
+          "text": "Phone sheet row: the glyph is at the left, then the label \"Remote control\" in the text colour, and the chip is at the right end, all centred on one line in a raised, bordered, rounded row"
+        },
+        {
+          "id": "look-chip",
+          "kind": "look",
+          "text": "The chip is a small pill in the tone of the state: grey for Off, blue for On, red for Stopped. The glyph of the row has the matching state colour, and is lit only for On"
+        },
+        {
+          "id": "look-themes",
+          "kind": "look",
+          "text": "Off, on and stopped are easy to tell apart at 16 px in the theme shown, by fill, glow or badge and not by colour alone"
+        }
+      ]
+    },
+    {
+      "id": "component-tunnel-artwork",
+      "title": "Tunnel artwork component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-tunnel-artwork.html",
+      "png": "component-tunnel-artwork.png",
+      "version": 2,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "off-present",
+          "kind": "present",
+          "text": "With Remote control off, the artwork is one image whose name says that the PC, the tunnel and the phone are all grey.",
+          "a": {
+            "role": "img",
+            "name": "A PC, a tunnel and a phone, all grey: Remote control is off"
+          }
+        },
+        {
+          "id": "on-present",
+          "kind": "present",
+          "text": "With Remote control on and no phone connected, the artwork is one image whose name says that the PC and the tunnel are lit and the phone is grey.",
+          "a": {
+            "role": "img",
+            "name": "The PC and the tunnel are lit, the phone is grey: Remote control is on and no phone is connected"
+          }
+        },
+        {
+          "id": "connected-present",
+          "kind": "present",
+          "text": "With a phone connected, the artwork is one image whose name says that streaks of light run through the tunnel between the PC and the phone.",
+          "a": {
+            "role": "img",
+            "name": "Streaks of light run through the tunnel between the PC and the phone: a phone is connected"
+          }
+        },
+        {
+          "id": "still-present",
+          "kind": "present",
+          "text": "With a phone connected and reduced motion, the artwork is one image whose name says that two still beams of light join the PC and the phone.",
+          "a": {
+            "role": "img",
+            "name": "Two still beams of light join the PC and the phone: a phone is connected"
+          }
+        },
+        {
+          "id": "off-no-overflow",
+          "kind": "layout",
+          "text": "The artwork of the off state fits its frame and does not overflow.",
+          "a": {
+            "role": "img",
+            "name": "A PC, a tunnel and a phone, all grey*"
+          },
+          "relation": "no-overflow"
+        },
+        {
+          "id": "on-no-overflow",
+          "kind": "layout",
+          "text": "The artwork of the on state fits its frame and does not overflow.",
+          "a": {
+            "role": "img",
+            "name": "The PC and the tunnel are lit, the phone is grey*"
+          },
+          "relation": "no-overflow"
+        },
+        {
+          "id": "connected-no-overflow",
+          "kind": "layout",
+          "text": "The artwork of the connected state fits its frame, and the moving streaks do not make it overflow.",
+          "a": {
+            "role": "img",
+            "name": "Streaks of light run through the tunnel*"
+          },
+          "relation": "no-overflow"
+        },
+        {
+          "id": "still-no-overflow",
+          "kind": "layout",
+          "text": "The artwork of the connected state with reduced motion fits its frame and does not overflow.",
+          "a": {
+            "role": "img",
+            "name": "Two still beams of light join the PC and the phone*"
+          },
+          "relation": "no-overflow"
+        },
+        {
+          "id": "off-min-size",
+          "kind": "layout",
+          "text": "The artwork of the off state is at least 280 by 90 pixels, also at the size of a phone.",
+          "a": {
+            "role": "img",
+            "name": "A PC, a tunnel and a phone, all grey*"
+          },
+          "relation": "min-size",
+          "min": {
+            "width": 280,
+            "height": 90
+          }
+        },
+        {
+          "id": "on-min-size",
+          "kind": "layout",
+          "text": "The artwork of the on state is at least 280 by 90 pixels, also at the size of a phone.",
+          "a": {
+            "role": "img",
+            "name": "The PC and the tunnel are lit, the phone is grey*"
+          },
+          "relation": "min-size",
+          "min": {
+            "width": 280,
+            "height": 90
+          }
+        },
+        {
+          "id": "connected-min-size",
+          "kind": "layout",
+          "text": "The artwork of the connected state is at least 280 by 90 pixels, also at the size of a phone.",
+          "a": {
+            "role": "img",
+            "name": "Streaks of light run through the tunnel*"
+          },
+          "relation": "min-size",
+          "min": {
+            "width": 280,
+            "height": 90
+          }
+        },
+        {
+          "id": "still-min-size",
+          "kind": "layout",
+          "text": "The artwork of the connected state with reduced motion is at least 280 by 90 pixels.",
+          "a": {
+            "role": "img",
+            "name": "Two still beams of light join the PC and the phone*"
+          },
+          "relation": "min-size",
+          "min": {
+            "width": 280,
+            "height": 90
+          }
+        },
+        {
+          "id": "look-composition",
+          "kind": "look",
+          "text": "In every state the PC stands on the left, the phone stands upright on the right, and one straight horizontal tunnel joins them, with its two ends tucked behind the devices."
+        },
+        {
+          "id": "look-tunnel",
+          "kind": "look",
+          "text": "The tunnel is one solid glass tube with a thin rim above and below, evenly spaced curved rings along its length and a collar at each end. It has no gap and no break."
+        },
+        {
+          "id": "look-badge",
+          "kind": "look",
+          "text": "A round badge with the Tailscale mark sits at the centre of the tunnel, in front of the glass and the light. The nine dots in the mockup are a stand-in for the published mark."
+        },
+        {
+          "id": "look-screens",
+          "kind": "look",
+          "text": "Both screens show a small, simplified Delamain without readable text: the three-hexagon mark, cards with a green edge, and one highlighted card with a line of three dots. The PC shows the cards joined by lines, and the phone shows them in one column above a bottom bar."
+        },
+        {
+          "id": "look-off",
+          "kind": "look",
+          "text": "When Remote control is off, the PC, the tunnel, the badge mark and the phone are all grey, both screens are unlit, there is no glow or streak, and the frame has a plain background."
+        },
+        {
+          "id": "look-on",
+          "kind": "look",
+          "text": "When Remote control is on with no phone, the PC is in colour and the tunnel is blue with a soft glow, while the whole phone stays grey. No streaks or beams run through the tunnel."
+        },
+        {
+          "id": "look-connected",
+          "kind": "look",
+          "text": "When a phone is connected, the PC and the phone are both in colour, and streaks of light with a bright head and a fading tail are in the tunnel on two lanes: the upper lane heads to the phone and the lower lane heads to the PC."
+        },
+        {
+          "id": "look-streaks-contained",
+          "kind": "look",
+          "text": "The streaks stay inside the tunnel: they pass behind the badge and the collars, and never show over the PC, the phone or outside the glass."
+        },
+        {
+          "id": "look-reduced-motion",
+          "kind": "look",
+          "text": "With reduced motion, a connected phone shows as two parallel beams of light that fill the tunnel from end to end and stand still. Nothing moves or pulses, and both devices are in colour."
+        },
+        {
+          "id": "look-stage",
+          "kind": "look",
+          "text": "When Remote control is on or a phone is connected, the rounded frame has a blue-tinted border and a faint blue light behind the drawing. When it is off, the frame has neither."
+        },
+        {
+          "id": "look-phone-size",
+          "kind": "look",
+          "text": "At the size of a phone the tunnel is shorter, while the PC, the phone and the badge keep their proportions. Nothing is cut off or squashed, and the three states are still easy to tell apart."
+        },
+        {
+          "id": "look-themes",
+          "kind": "look",
+          "text": "In the light and the dark theme, the outlines of the devices, the tunnel and the badge stand out from the background, and grey parts are clearly different from lit parts."
+        }
+      ]
+    },
+    {
+      "id": "component-qr-code",
+      "title": "QR code component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-qr-code.html",
+      "png": "component-qr-code.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "code-present",
+          "kind": "present",
+          "text": "The QR code is an image named after the repo it opens: \"QR code that opens <repo>\"",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          }
+        },
+        {
+          "id": "code-name-says-target",
+          "kind": "absent",
+          "text": "No QR code is named only \"QR code\", without the repo it opens",
+          "a": {
+            "role": "img",
+            "name": "QR code"
+          }
+        },
+        {
+          "id": "code-not-a-button",
+          "kind": "absent",
+          "text": "The QR code is only there to be scanned: it is not a button",
+          "a": {
+            "role": "button",
+            "name": "QR code*"
+          }
+        },
+        {
+          "id": "code-min-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The QR code is never smaller than 111 x 111 px, the plate of the small size",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          },
+          "min": {
+            "width": 111,
+            "height": 111
+          }
+        },
+        {
+          "id": "code-whole",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The QR code is shown whole: its plate cuts off no edge",
+          "a": {
+            "role": "img",
+            "name": "QR code that opens*"
+          }
+        },
+        {
+          "id": "copy-present",
+          "kind": "present",
+          "text": "A button named \"Copy the address\" copies the address of the repo shown",
+          "a": {
+            "role": "button",
+            "name": "Copy the address"
+          }
+        },
+        {
+          "id": "copy-min-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The copy button is at least 28 x 28 px",
+          "a": {
+            "role": "button",
+            "name": "Copy the address"
+          },
+          "min": {
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "id": "copy-clear-of-code",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The copy button does not cover the QR code",
+          "a": {
+            "role": "button",
+            "name": "Copy the address"
+          },
+          "b": {
+            "role": "img",
+            "name": "QR code that opens*"
+          }
+        },
+        {
+          "id": "other-repo-excalidraw",
+          "kind": "present",
+          "text": "The other repo excalidraw is a button in a list item, and its name starts with the repo",
+          "a": {
+            "role": "button",
+            "name": "excalidraw*",
+            "within": {
+              "role": "listitem"
+            }
+          }
+        },
+        {
+          "id": "other-repo-nekodrop",
+          "kind": "present",
+          "text": "The other repo nekodrop is a button in a list item, and its name starts with the repo",
+          "a": {
+            "role": "button",
+            "name": "nekodrop*",
+            "within": {
+              "role": "listitem"
+            }
+          }
+        },
+        {
+          "id": "other-repo-min-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The row of another repo is one wide target, at least 200 x 28 px",
+          "a": {
+            "role": "button",
+            "name": "nekodrop*",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "min": {
+            "width": 200,
+            "height": 28
+          }
+        },
+        {
+          "id": "other-repo-no-overflow",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The name and the port of another repo fit in its row",
+          "a": {
+            "role": "button",
+            "name": "nekodrop*",
+            "within": {
+              "role": "listitem"
+            }
+          }
+        },
+        {
+          "id": "other-repos-clear-of-code",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The rows of the other repos do not cover the QR code",
+          "a": {
+            "role": "button",
+            "name": "nekodrop*",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "b": {
+            "role": "img",
+            "name": "QR code that opens*"
+          }
+        },
+        {
+          "id": "other-repos-clear-of-copy",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The rows of the other repos do not touch the copy button",
+          "a": {
+            "role": "button",
+            "name": "nekodrop*",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Copy the address"
+          }
+        },
+        {
+          "id": "look-full-order",
+          "kind": "look",
+          "text": "The full size is one narrow card with a thin border and round corners. From top to bottom: the QR code, the repo name in semibold, the address line, a thin divider, the small uppercase label \"Other repos\" and its rows. The gaps between the parts are even, and the code is as wide as the address line."
+        },
+        {
+          "id": "look-code-colours",
+          "kind": "look",
+          "text": "The QR code is dark on a white plate with round corners in both themes, with a clear white margin on all four sides. It is never inverted or tinted in the dark theme, and nothing is drawn over it."
+        },
+        {
+          "id": "look-this-repo",
+          "kind": "look",
+          "text": "The grey pill \"This repo\" stands right after the name only when the code opens the repo you are in. When another repo is chosen the pill is gone, and the repo you are in is in the list with a muted \"· this repo\"."
+        },
+        {
+          "id": "look-address",
+          "kind": "look",
+          "text": "The address is in the monospace font on one line, without https://, in a bordered field a shade off the card. The copy icon is muted, has no border and sits at the right end of the field. A long address ends in an ellipsis before the icon."
+        },
+        {
+          "id": "look-other-repos",
+          "kind": "look",
+          "text": "Each other repo is one quiet row with no border at rest: a small faint QR icon, the name at the left and the port in muted monospace at the right end. The row under the pointer is raised with a border, and the row with the keyboard focus has the blue ring of the app. With no other repo, the divider, the label and the list are all left out."
+        },
+        {
+          "id": "look-copied",
+          "kind": "look",
+          "text": "Where the screen shows a copied address, the field keeps its size and reads \"Address copied\" in green semibold, with a green check in place of the copy icon."
+        },
+        {
+          "id": "look-no-code",
+          "kind": "look",
+          "text": "Where the screen has no code to scan, the plate keeps its size and becomes a raised area with a dashed border and centred content, with no old code in it. Getting the address: a spinner, \"Getting the address…\" and a grey bar in the address field. No address: a red alert icon, the reason, \"Try again\", no address field, and the other repos still listed. Off: a QR icon and \"Remote control is off\", with nothing below the plate."
+        },
+        {
+          "id": "look-small",
+          "kind": "look",
+          "text": "Where the screen shows the small size, the plate is half as wide as in the full size and stands at the left. The name in semibold and one short muted text are at its right, with a thumb-high button (\"Copy\" with its icon, or \"Try again\") at the bottom, level with the foot of the plate. It has no address line and no list of other repos."
+        }
+      ]
+    },
+    {
+      "id": "component-setup-checklist",
+      "title": "Setup checklist component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-setup-checklist.html",
+      "png": "component-setup-checklist.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "title",
+          "kind": "present",
+          "text": "The list has the heading \"Set up Remote control\"",
+          "a": {
+            "role": "heading",
+            "name": "Set up Remote control"
+          }
+        },
+        {
+          "id": "install-open",
+          "kind": "present",
+          "text": "With nothing installed, the install step is marked \"To do now\"",
+          "a": {
+            "role": "img",
+            "name": "To do now",
+            "within": {
+              "role": "listitem",
+              "name": "Install Tailscale on this PC*"
+            }
+          }
+        },
+        {
+          "id": "install-link",
+          "kind": "present",
+          "text": "The install step has the link \"Get Tailscale\"",
+          "a": {
+            "role": "link",
+            "name": "Get Tailscale",
+            "within": {
+              "role": "listitem",
+              "name": "Install Tailscale on this PC*"
+            }
+          }
+        },
+        {
+          "id": "sign-in-link",
+          "kind": "present",
+          "text": "The open sign-in step has the link \"How to sign in\"",
+          "a": {
+            "role": "link",
+            "name": "How to sign in",
+            "within": {
+              "role": "listitem",
+              "name": "Sign in to Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "https-link",
+          "kind": "present",
+          "text": "The open HTTPS step has the link \"Open DNS page\"",
+          "a": {
+            "role": "link",
+            "name": "Open DNS page",
+            "within": {
+              "role": "listitem",
+              "name": "Allow HTTPS for your devices*"
+            }
+          }
+        },
+        {
+          "id": "phone-link",
+          "kind": "present",
+          "text": "The open phone step has the link \"Get the phone app\"",
+          "a": {
+            "role": "link",
+            "name": "Get the phone app",
+            "within": {
+              "role": "listitem",
+              "name": "Add your phone*"
+            }
+          }
+        },
+        {
+          "id": "waiting-mark",
+          "kind": "present",
+          "text": "A step that waits for an earlier one is marked \"Not started\"",
+          "a": {
+            "role": "img",
+            "name": "Not started",
+            "within": {
+              "role": "listitem",
+              "name": "Allow HTTPS for your devices*"
+            }
+          }
+        },
+        {
+          "id": "checking-mark",
+          "kind": "present",
+          "text": "Before the first answer, a step is marked \"Checking\"",
+          "a": {
+            "role": "img",
+            "name": "Checking",
+            "within": {
+              "role": "listitem",
+              "name": "Signed in to Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "opened-mark",
+          "kind": "present",
+          "text": "After its page was opened, the sign-in step is marked \"In progress\"",
+          "a": {
+            "role": "img",
+            "name": "In progress",
+            "within": {
+              "role": "listitem",
+              "name": "Sign in to Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "opened-link",
+          "kind": "present",
+          "text": "After its page was opened, the sign-in step offers \"Open again\"",
+          "a": {
+            "role": "link",
+            "name": "Open again",
+            "within": {
+              "role": "listitem",
+              "name": "Sign in to Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "installed-done",
+          "kind": "present",
+          "text": "The finished install step reads \"Tailscale is installed\" and is marked \"Done\"",
+          "a": {
+            "role": "img",
+            "name": "Done",
+            "within": {
+              "role": "listitem",
+              "name": "Tailscale is installed*"
+            }
+          }
+        },
+        {
+          "id": "https-done",
+          "kind": "present",
+          "text": "The finished HTTPS step reads \"HTTPS is allowed\" and is marked \"Done\"",
+          "a": {
+            "role": "img",
+            "name": "Done",
+            "within": {
+              "role": "listitem",
+              "name": "HTTPS is allowed*"
+            }
+          }
+        },
+        {
+          "id": "phone-done",
+          "kind": "present",
+          "text": "The finished phone step reads \"Phone added\" and is marked \"Done\"",
+          "a": {
+            "role": "img",
+            "name": "Done",
+            "within": {
+              "role": "listitem",
+              "name": "Phone added*"
+            }
+          }
+        },
+        {
+          "id": "failed-mark",
+          "kind": "present",
+          "text": "When Tailscale is installed but not running, the step \"Start Tailscale\" is marked \"Failed\"",
+          "a": {
+            "role": "img",
+            "name": "Failed",
+            "within": {
+              "role": "listitem",
+              "name": "Start Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "failed-link",
+          "kind": "present",
+          "text": "The failed step has the link \"How to start it\"",
+          "a": {
+            "role": "link",
+            "name": "How to start it",
+            "within": {
+              "role": "listitem",
+              "name": "Start Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "copy-button",
+          "kind": "present",
+          "text": "The step with a terminal command has the button \"Copy\"",
+          "a": {
+            "role": "button",
+            "name": "Copy",
+            "within": {
+              "role": "listitem",
+              "name": "Let Delamain use Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "copied-button",
+          "kind": "present",
+          "text": "After a copy, the button reads \"Copied\"",
+          "a": {
+            "role": "button",
+            "name": "Copied",
+            "within": {
+              "role": "listitem",
+              "name": "Let Delamain use Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "no-answer-alert",
+          "kind": "present",
+          "text": "A failed check shows the alert \"Tailscale does not answer\"",
+          "a": {
+            "role": "alert",
+            "name": "Tailscale does not answer*"
+          }
+        },
+        {
+          "id": "check-again",
+          "kind": "present",
+          "text": "The alert has the button \"Check again\"",
+          "a": {
+            "role": "button",
+            "name": "Check again",
+            "within": {
+              "role": "alert"
+            }
+          }
+        },
+        {
+          "id": "installed-no-link",
+          "kind": "absent",
+          "text": "The finished install step has no link",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem",
+              "name": "Tailscale is installed*"
+            }
+          }
+        },
+        {
+          "id": "https-done-no-link",
+          "kind": "absent",
+          "text": "The finished HTTPS step has no link",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem",
+              "name": "HTTPS is allowed*"
+            }
+          }
+        },
+        {
+          "id": "phone-done-no-link",
+          "kind": "absent",
+          "text": "The finished phone step has no link",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem",
+              "name": "Phone added*"
+            }
+          }
+        },
+        {
+          "id": "checking-no-link",
+          "kind": "absent",
+          "text": "A step that is being checked has no link",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem",
+              "name": "Signed in to Tailscale*"
+            }
+          }
+        },
+        {
+          "id": "no-install-button",
+          "kind": "absent",
+          "text": "No button installs Tailscale for you",
+          "a": {
+            "role": "button",
+            "name": "Install*"
+          }
+        },
+        {
+          "id": "no-sign-in-button",
+          "kind": "absent",
+          "text": "No button signs in for you",
+          "a": {
+            "role": "button",
+            "name": "Sign in*"
+          }
+        },
+        {
+          "id": "install-before-sign-in",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The install step is above the sign-in step",
+          "a": {
+            "role": "listitem",
+            "name": "Install Tailscale on this PC*"
+          },
+          "b": {
+            "role": "listitem",
+            "name": "Sign in to Tailscale*"
+          }
+        },
+        {
+          "id": "https-before-phone",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The HTTPS step is above the phone step",
+          "a": {
+            "role": "listitem",
+            "name": "HTTPS is allowed*"
+          },
+          "b": {
+            "role": "listitem",
+            "name": "Phone added*"
+          }
+        },
+        {
+          "id": "links-inside-steps",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The link of a step stays inside its step, also in a narrow window",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "b": {
+            "role": "listitem"
+          }
+        },
+        {
+          "id": "links-not-cut",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The words of a step link are never cut",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem"
+            }
+          }
+        },
+        {
+          "id": "links-off-marks",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The link of a step does not cover a status mark",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "b": {
+            "role": "img",
+            "within": {
+              "role": "listitem"
+            }
+          }
+        },
+        {
+          "id": "link-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The link of a step is at least 28 px high",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "min": {
+            "width": 48,
+            "height": 28
+          }
+        },
+        {
+          "id": "copy-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The copy button is at least 28 px high",
+          "a": {
+            "role": "button",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "min": {
+            "width": 48,
+            "height": 28
+          }
+        },
+        {
+          "id": "mark-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "Each status mark is at least 16 px wide and high",
+          "a": {
+            "role": "img",
+            "within": {
+              "role": "listitem"
+            }
+          },
+          "min": {
+            "width": 16,
+            "height": 16
+          }
+        },
+        {
+          "id": "check-again-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "\"Check again\" is inside the alert",
+          "a": {
+            "role": "button",
+            "name": "Check again"
+          },
+          "b": {
+            "role": "alert"
+          }
+        },
+        {
+          "id": "alert-off-steps",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The alert does not cover a step",
+          "a": {
+            "role": "alert"
+          },
+          "b": {
+            "role": "listitem"
+          }
+        },
+        {
+          "id": "look-frame",
+          "kind": "look",
+          "text": "The list is one rounded card: a head with the title on the left and the progress on the right, the steps, then a quiet footer line, with thin lines between them"
+        },
+        {
+          "id": "look-progress",
+          "kind": "look",
+          "text": "The head says \"Checking…\", \"<n> of 4 done\" or \"Last check <time>\" in a muted tone, and \"All done\" in green when every step is done"
+        },
+        {
+          "id": "look-footer",
+          "kind": "look",
+          "text": "The footer says that Delamain never installs Tailscale or signs in for you; when all is done it says \"Ready.\" in bold and to turn on Remote control to get the QR code"
+        },
+        {
+          "id": "look-step",
+          "kind": "look",
+          "text": "In a wide list, each step is one row: the mark on the left, the name with its muted explanation under it, and the button on the right"
+        },
+        {
+          "id": "look-line",
+          "kind": "look",
+          "text": "A thin vertical line joins the marks of the steps; it is green after a done step and grey after any other"
+        },
+        {
+          "id": "look-one-primary",
+          "kind": "look",
+          "text": "Only the first open step has the green button; any other open step has a plain button"
+        },
+        {
+          "id": "look-waiting",
+          "kind": "look",
+          "text": "A waiting step has a faint empty circle, a muted name in normal weight, no explanation and no button"
+        },
+        {
+          "id": "look-marks",
+          "kind": "look",
+          "text": "The marks differ in shape and tone: a green circle with a tick for done, a circle with a dot for to do now, a dashed blue circle for in progress, a spinner for checking, a red circle with an exclamation mark for failed"
+        },
+        {
+          "id": "look-web-arrow",
+          "kind": "look",
+          "text": "Each button that opens a web page has a small outward arrow after its words"
+        },
+        {
+          "id": "look-opened",
+          "kind": "look",
+          "text": "After the page was opened, \"Open again\" is a quiet button with no frame, and the text says that the step ticks itself"
+        },
+        {
+          "id": "look-failed",
+          "kind": "look",
+          "text": "In a failed step the mark and the explanation are red, while the name and the button keep their normal tones"
+        },
+        {
+          "id": "look-command",
+          "kind": "look",
+          "text": "The terminal command is in a small framed box in a monospace font under the explanation; \"Copy\" is green with a copy icon, and \"Copied\" is a plain button with green words and a tick"
+        },
+        {
+          "id": "look-no-answer",
+          "kind": "look",
+          "text": "With no answer, the alert is between the head and the steps with a red bar on its left and a red title, the steps are faded, and \"Check again\" is the only button"
+        },
+        {
+          "id": "look-focus",
+          "kind": "look",
+          "text": "Keyboard focus is a blue ring around the button only, not around the step"
+        },
+        {
+          "id": "look-narrow",
+          "kind": "look",
+          "text": "In a narrow list the button is under the words of its step, aligned with their left edge"
+        }
+      ]
+    },
+    {
+      "id": "component-remote-switch",
+      "title": "Remote switch component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-remote-switch.html",
+      "png": "component-remote-switch.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "large-off",
+          "kind": "present",
+          "text": "The large switch is off and says that Delamain opens only on this PC.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Delamain opens only on this PC."
+          }
+        },
+        {
+          "id": "large-on",
+          "kind": "present",
+          "text": "The large switch is on and says that your phone can open Delamain through Tailscale.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Your phone can open Delamain through Tailscale."
+          }
+        },
+        {
+          "id": "large-turning-on",
+          "kind": "present",
+          "text": "While it turns on, the line of the large switch says Turning on…",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Turning on…"
+          }
+        },
+        {
+          "id": "large-turning-off",
+          "kind": "present",
+          "text": "While it turns off, the line of the large switch says Turning off…",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Turning off…"
+          }
+        },
+        {
+          "id": "large-needs-setup",
+          "kind": "present",
+          "text": "With setup steps open, the large switch says to finish them first.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Finish the*"
+          }
+        },
+        {
+          "id": "large-did-not-turn-on",
+          "kind": "present",
+          "text": "After a failed start, the large switch says that it did not turn on, with the reason and how to try again.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Did not turn on.*"
+          }
+        },
+        {
+          "id": "large-turned-itself-off",
+          "kind": "present",
+          "text": "After the safety stop, the large switch says that it turned itself off, with what it found.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Turned itself off.*"
+          }
+        },
+        {
+          "id": "large-out-of-reach",
+          "kind": "present",
+          "text": "With the PC out of reach, the large switch says that it shows the last state seen.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control Last state seen.*"
+          }
+        },
+        {
+          "id": "small-off",
+          "kind": "present",
+          "text": "The small switch is off and says that your phone cannot reach the PC if it sleeps.",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake If the PC sleeps, your phone cannot reach it."
+          }
+        },
+        {
+          "id": "small-on",
+          "kind": "present",
+          "text": "The small switch is on and says that the screen may still turn off.",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake The screen may still turn off."
+          }
+        },
+        {
+          "id": "small-turning-on",
+          "kind": "present",
+          "text": "While it turns on, the line of the small switch says Turning on…",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake Turning on…"
+          }
+        },
+        {
+          "id": "small-turning-off",
+          "kind": "present",
+          "text": "While it turns off, the line of the small switch says Turning off…",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake Turning off…"
+          }
+        },
+        {
+          "id": "small-remote-off",
+          "kind": "present",
+          "text": "With Remote control off, the small switch says that it starts when Remote control is on.",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake Starts when Remote control is on."
+          }
+        },
+        {
+          "id": "small-did-not-turn-on",
+          "kind": "present",
+          "text": "After a failed start, the small switch says that it did not turn on and how to try again.",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake Did not turn on.*"
+          }
+        },
+        {
+          "id": "small-out-of-reach",
+          "kind": "present",
+          "text": "With the PC out of reach, the small switch says that it shows the last state seen.",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake Last state seen.*"
+          }
+        },
+        {
+          "id": "large-not-plain-button",
+          "kind": "absent",
+          "text": "Remote control is a switch with an on or off state, not a plain button.",
+          "a": {
+            "role": "button",
+            "name": "Remote control*"
+          }
+        },
+        {
+          "id": "small-not-checkbox",
+          "kind": "absent",
+          "text": "Keep PC awake is a switch, not a checkbox.",
+          "a": {
+            "role": "checkbox",
+            "name": "Keep PC awake*"
+          }
+        },
+        {
+          "id": "large-press-size",
+          "kind": "layout",
+          "text": "The large switch, with its words, is at least 44 px high to press.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control*"
+          },
+          "relation": "min-size",
+          "min": {
+            "width": 120,
+            "height": 44
+          }
+        },
+        {
+          "id": "large-no-overflow",
+          "kind": "layout",
+          "text": "The words of the large switch wrap and stay within it.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control*"
+          },
+          "relation": "no-overflow"
+        },
+        {
+          "id": "small-no-overflow",
+          "kind": "layout",
+          "text": "The words of the small switch wrap and stay within it.",
+          "a": {
+            "role": "switch",
+            "name": "Keep PC awake*"
+          },
+          "relation": "no-overflow"
+        },
+        {
+          "id": "sizes-no-overlap",
+          "kind": "layout",
+          "text": "The large and the small switch do not overlap.",
+          "a": {
+            "role": "switch",
+            "name": "Remote control*"
+          },
+          "relation": "no-overlap",
+          "b": {
+            "role": "switch",
+            "name": "Keep PC awake*"
+          }
+        },
+        {
+          "id": "look-large-anatomy",
+          "kind": "look",
+          "text": "The large switch is a pill track of about 80 by 44 px with a round knob that holds a power icon. The bold name and a smaller muted line stand to its right, centred on the track."
+        },
+        {
+          "id": "look-large-off",
+          "kind": "look",
+          "text": "Large and off: a grey track with a grey knob at the left and the word Off at the right of the track."
+        },
+        {
+          "id": "look-large-on",
+          "kind": "look",
+          "text": "Large and on: a solid blue track with the knob at the right and the word On at the left of the track."
+        },
+        {
+          "id": "look-small-anatomy",
+          "kind": "look",
+          "text": "The small switch has a track of about 28 by 16 px with a plain knob, and no word or icon on it. The track lines up with the name, and the line stands under the name."
+        },
+        {
+          "id": "look-small-on-off",
+          "kind": "look",
+          "text": "Small and off is grey with the knob at the left; small and on is solid blue with the knob at the right."
+        },
+        {
+          "id": "look-hover",
+          "kind": "look",
+          "text": "On hover, an off switch gets a stronger edge and knob, and an on switch moves its blue one step toward the text colour. Both sizes do the same."
+        },
+        {
+          "id": "look-focus",
+          "kind": "look",
+          "text": "On keyboard focus, a blue ring stands around the track with a small gap, so it also shows on the blue track. Both sizes have the same ring."
+        },
+        {
+          "id": "look-busy",
+          "kind": "look",
+          "text": "While it turns on or off, a spinner stands in the middle of a pale blue track with a blue edge. The large track shows no On or Off word during the wait."
+        },
+        {
+          "id": "look-held",
+          "kind": "look",
+          "text": "A switch that must wait for setup or for Remote control has a dashed grey track with no fill, an outlined knob and a muted name. The small one keeps its knob at the side of your choice."
+        },
+        {
+          "id": "look-failed",
+          "kind": "look",
+          "text": "After a failure or the safety stop, the switch is back at off with a red edge on the track. The line starts with a cross and bold red words, and the rest of the line is muted."
+        },
+        {
+          "id": "look-out-of-reach",
+          "kind": "look",
+          "text": "With the PC out of reach, an on switch keeps its knob at the right, but its blue is pale, its knob is grey and its name is muted. The state is still readable."
+        },
+        {
+          "id": "look-phone-row",
+          "kind": "look",
+          "text": "As a phone row, the small switch fills the full width, at least 44 px high, with the words at the left and the track at the right edge."
+        }
+      ]
+    },
+    {
+      "id": "component-delamain-sheet",
+      "title": "Delamain sheet component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-delamain-sheet.html",
+      "png": "component-delamain-sheet.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "sheet",
+          "kind": "present",
+          "text": "The Delamain sheet is open as a dialog named Delamain",
+          "a": {
+            "role": "dialog",
+            "name": "Delamain"
+          }
+        },
+        {
+          "id": "close",
+          "kind": "present",
+          "text": "The sheet has a Close button",
+          "a": {
+            "role": "button",
+            "name": "Close",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "repo-row",
+          "kind": "present",
+          "text": "The sheet has a Repo row that can be pressed, with the name of the repo",
+          "a": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "branch-row",
+          "kind": "present",
+          "text": "The sheet has a Branch row that can be pressed, with the name of the branch",
+          "a": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "log-row",
+          "kind": "present",
+          "text": "The sheet has a Log row that can be pressed",
+          "a": {
+            "role": "button",
+            "name": "Log",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "remote-row",
+          "kind": "present",
+          "text": "The sheet has a Remote control row that can be pressed, with its state",
+          "a": {
+            "role": "button",
+            "name": "Remote control*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "last-event-not-button",
+          "kind": "absent",
+          "text": "Last event is only to read, so it is not a button",
+          "a": {
+            "role": "button",
+            "name": "Last event*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "no-back-on-first-page",
+          "kind": "absent",
+          "text": "The first page of the sheet has no Back button",
+          "a": {
+            "role": "button",
+            "name": "Back*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "no-offline-bar-when-reached",
+          "kind": "absent",
+          "text": "While the PC answers, no bar says that it cannot be reached",
+          "a": {
+            "role": "status",
+            "name": "Your PC cannot be reached*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "close-above-repo",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Close button is in the head, above the Repo row",
+          "a": {
+            "role": "button",
+            "name": "Close",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "repo-above-branch",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Repo row is above the Branch row",
+          "a": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "branch-above-log",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Branch row is above the Log row",
+          "a": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Log",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "log-above-remote",
+          "kind": "layout",
+          "relation": "above",
+          "text": "The Log row is above the Remote control row",
+          "a": {
+            "role": "button",
+            "name": "Log",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Remote control*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "buttons-inside-sheet",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "Every button of the sheet is inside the sheet",
+          "a": {
+            "role": "button",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "b": {
+            "role": "dialog",
+            "name": "Delamain"
+          }
+        },
+        {
+          "id": "sheet-no-overflow",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The first page of the sheet fits without a scroll, and nothing runs over its edge",
+          "a": {
+            "role": "dialog",
+            "name": "Delamain"
+          }
+        },
+        {
+          "id": "buttons-no-overflow",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "No row cuts its text: a long name takes a second line",
+          "a": {
+            "role": "button",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          }
+        },
+        {
+          "id": "close-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Close button is at least 44 by 44 px",
+          "a": {
+            "role": "button",
+            "name": "Close",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "min": {
+            "width": 44,
+            "height": 44
+          }
+        },
+        {
+          "id": "repo-row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Repo row takes the width of its column and is at least 48 px high",
+          "a": {
+            "role": "button",
+            "name": "Repo*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "min": {
+            "width": 320,
+            "height": 48
+          }
+        },
+        {
+          "id": "branch-row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Branch row takes the width of its column and is at least 48 px high",
+          "a": {
+            "role": "button",
+            "name": "Branch*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "min": {
+            "width": 320,
+            "height": 48
+          }
+        },
+        {
+          "id": "log-row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Log row takes the width of its column and is at least 48 px high",
+          "a": {
+            "role": "button",
+            "name": "Log",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "min": {
+            "width": 320,
+            "height": 48
+          }
+        },
+        {
+          "id": "remote-row-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The Remote control row takes the width of its column and is at least 48 px high",
+          "a": {
+            "role": "button",
+            "name": "Remote control*",
+            "within": {
+              "role": "dialog",
+              "name": "Delamain"
+            }
+          },
+          "min": {
+            "width": 320,
+            "height": 48
+          }
+        },
+        {
+          "id": "look-ground",
+          "kind": "look",
+          "text": "The sheet stands on the bottom edge at full width, with rounded top corners, a small grey handle at the top centre and the page dimmed behind it"
+        },
+        {
+          "id": "look-head",
+          "kind": "look",
+          "text": "The head has the three-colour Delamain mark and the spaced capitals DELAMAIN on the left, and a grey Close cross at the right edge, on one line"
+        },
+        {
+          "id": "look-groups",
+          "kind": "look",
+          "text": "On an upright phone, thin lines part three groups in this order: Repo and Branch; the figures and Last event; Log and Remote control"
+        },
+        {
+          "id": "look-rows",
+          "kind": "look",
+          "text": "A row has a grey icon on the left and its text beside it; Repo, Branch and Last event have a small grey label over the value, and the names of the repo and the branch are in monospace"
+        },
+        {
+          "id": "look-arrows",
+          "kind": "look",
+          "text": "Each row that opens something ends in a faint arrow at the right edge; Last event has no arrow"
+        },
+        {
+          "id": "look-figures",
+          "kind": "look",
+          "text": "Live runs, Agents and Spend today stand side by side in three columns: a grey label, a large bold figure, and small grey text under Agents (free slots) and Spend today (cost per hour)"
+        },
+        {
+          "id": "look-doing",
+          "kind": "look",
+          "text": "While agents run, one small grey line under the figures says what they do; when nothing runs, the figures show zero, that line is gone and Last event can say No event"
+        },
+        {
+          "id": "look-remote-chip",
+          "kind": "look",
+          "text": "Remote control shows its state as a small round chip before the arrow: green On, or grey No answer when the PC cannot be reached"
+        },
+        {
+          "id": "look-branch-chip",
+          "kind": "look",
+          "text": "When the viewed branch is not the checkout, the Branch row has an amber chip, not checked out, before the arrow"
+        },
+        {
+          "id": "look-offline",
+          "kind": "look",
+          "text": "When the PC cannot be reached, an amber bar under the head says so with the time of the last state; the last values keep their full contrast, and the rows lose their arrows and cannot be pressed"
+        },
+        {
+          "id": "look-row-states",
+          "kind": "look",
+          "text": "A pressed row lights over its whole width, and a row with keyboard focus has the blue ring of the app inside its edge"
+        },
+        {
+          "id": "look-motion",
+          "kind": "look",
+          "text": "While the sheet rises, it comes from the bottom edge and the page dims with it; while it is pulled down, the handle is wider and brighter and the page clears"
+        },
+        {
+          "id": "look-landscape",
+          "kind": "look",
+          "text": "On a phone on its side, the rows stand in two columns with a thin line between: Repo, Branch, Log and Remote control on the left, the figures and Last event on the right"
+        },
+        {
+          "id": "look-sub-head",
+          "kind": "look",
+          "text": "When a row is opened, its page takes the place of the rows in the same sheet, with a Back arrow and a bold title on the left of the head and Close on the right"
+        },
+        {
+          "id": "look-repos",
+          "kind": "look",
+          "text": "When Repos is open, each repo has a bold name over its path in monospace and its state on the right; the open repo is raised and says Open here, another running repo has a Stop button beside it, and Open another folder is a group of its own at the end"
+        },
+        {
+          "id": "look-open-folder",
+          "kind": "look",
+          "text": "When Open another folder is open, the path stands as crumbs under the head, then the folders with an Open button beside a git repo and an arrow on a plain folder, then a path field with a green Open button"
+        },
+        {
+          "id": "look-repo-starting",
+          "kind": "look",
+          "text": "While a repo starts, its own row shows a spinner and Starting…, and the other rows and the Back arrow are faded"
+        },
+        {
+          "id": "look-repo-failed",
+          "kind": "look",
+          "text": "When a repo did not open, a red bar under the head names the repo and gives the reason, and the list stays usable under it"
+        },
+        {
+          "id": "look-branches",
+          "kind": "look",
+          "text": "When Branches is open, each row has the branch in monospace and its short commit in grey on the right; the viewed branch is raised with a small line, Viewing · checked out · default, and a grey note ends the list"
+        },
+        {
+          "id": "look-log",
+          "kind": "look",
+          "text": "When Log is open, the tabs Log and Output stand under the head with a blue line under the chosen one, and the log is in monospace with grey times and wrapped long lines"
+        },
+        {
+          "id": "look-tones",
+          "kind": "look",
+          "text": "Same order, spacing and tones as the mockup, in the dark and the light theme"
+        }
+      ]
+    },
+    {
+      "id": "component-lost-pc-message",
+      "title": "Lost PC message component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-lost-pc-message.html",
+      "png": "component-lost-pc-message.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "bar",
+          "kind": "present",
+          "text": "The message is a region named \"Connection to your PC\"",
+          "a": {
+            "role": "region",
+            "name": "Connection to your PC"
+          }
+        },
+        {
+          "id": "title",
+          "kind": "present",
+          "text": "The title \"Your PC cannot be reached\" is a status that holds the title alone, without the countdown",
+          "a": {
+            "role": "status",
+            "name": "Your PC cannot be reached",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          }
+        },
+        {
+          "id": "try-now",
+          "kind": "present",
+          "text": "A Try now button in the bar while the PC cannot be reached",
+          "a": {
+            "role": "button",
+            "name": "Try now",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          }
+        },
+        {
+          "id": "no-close",
+          "kind": "absent",
+          "text": "The bar has no Close button",
+          "a": {
+            "role": "button",
+            "name": "Close*",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          }
+        },
+        {
+          "id": "no-dismiss",
+          "kind": "absent",
+          "text": "The bar has no Dismiss button",
+          "a": {
+            "role": "button",
+            "name": "Dismiss*",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          }
+        },
+        {
+          "id": "no-link",
+          "kind": "absent",
+          "text": "The bar has no link: Try now is its only action",
+          "a": {
+            "role": "link",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          }
+        },
+        {
+          "id": "bar-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The bar is at least 56 px high and spans the width of a phone",
+          "a": {
+            "role": "region",
+            "name": "Connection to your PC"
+          },
+          "min": {
+            "width": 320,
+            "height": 56
+          }
+        },
+        {
+          "id": "try-now-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "Try now is at least 40 px high, for a finger",
+          "a": {
+            "role": "button",
+            "name": "Try now",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          },
+          "min": {
+            "width": 60,
+            "height": 40
+          }
+        },
+        {
+          "id": "bar-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "Nothing runs over the edge of the bar",
+          "a": {
+            "role": "region",
+            "name": "Connection to your PC"
+          }
+        },
+        {
+          "id": "try-now-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The label of Try now fits in its button",
+          "a": {
+            "role": "button",
+            "name": "Try now",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          }
+        },
+        {
+          "id": "title-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "The title sits inside the bar",
+          "a": {
+            "role": "status",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          },
+          "b": {
+            "role": "region",
+            "name": "Connection to your PC"
+          }
+        },
+        {
+          "id": "try-now-inside",
+          "kind": "layout",
+          "relation": "inside",
+          "text": "Try now sits inside the bar",
+          "a": {
+            "role": "button",
+            "name": "Try now",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          },
+          "b": {
+            "role": "region",
+            "name": "Connection to your PC"
+          }
+        },
+        {
+          "id": "title-clear-of-button",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The title and Try now do not overlap",
+          "a": {
+            "role": "status",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          },
+          "b": {
+            "role": "button",
+            "name": "Try now",
+            "within": {
+              "role": "region",
+              "name": "Connection to your PC"
+            }
+          }
+        },
+        {
+          "id": "look-order",
+          "kind": "look",
+          "text": "From left to right: the icon, the words, then Try now at the right edge, centred in the height of the bar"
+        },
+        {
+          "id": "look-bar",
+          "kind": "look",
+          "text": "A flat bar on the panel colour with square corners, a thin line above and below in a muted shade of the tone, and a thicker stripe of the full tone on the left edge"
+        },
+        {
+          "id": "look-tone",
+          "kind": "look",
+          "text": "While the PC cannot be reached, the stripe, the icon and the bold title are amber, the words under it are muted grey, and Try now is a neutral button"
+        },
+        {
+          "id": "look-words",
+          "kind": "look",
+          "text": "The words give the next try in seconds, then \"Read only, as of\" with a time"
+        },
+        {
+          "id": "look-narrow",
+          "kind": "look",
+          "text": "When the bar is narrower than 600 px, the title has its own line, the next try and the read-only time go on lines below it, and the icon lines up with the title"
+        },
+        {
+          "id": "look-wide",
+          "kind": "look",
+          "text": "When the bar is 600 px wide or more, the title and the words share one line and the icon is centred in the height; only the long red message may take a second line"
+        },
+        {
+          "id": "look-trying",
+          "kind": "look",
+          "text": "During a try, a spinner with a blue arc takes the place of the icon, the words say \"Trying again now.\", Try now is dimmed, and nothing shifts"
+        },
+        {
+          "id": "look-long",
+          "kind": "look",
+          "text": "When the PC is lost for long, the stripe, icon and title are red, the title says for how many minutes there was no answer, and the words say what to check at the PC before the next try"
+        },
+        {
+          "id": "look-phone-offline",
+          "kind": "look",
+          "text": "When the phone itself is offline, the bar stays amber with a phone icon and the title \"This phone is offline\", and has no button"
+        },
+        {
+          "id": "look-back",
+          "kind": "look",
+          "text": "When the PC is back, the stripe, icon and title are blue, the icon is a screen with a check mark, the title says \"Your PC is back\", and there is no button"
+        },
+        {
+          "id": "look-focus",
+          "kind": "look",
+          "text": "Try now in keyboard focus has the 2 px blue focus ring of the app, just outside its border and not cut off"
+        }
+      ]
+    },
+    {
+      "id": "component-buttons",
+      "title": "Buttons component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-buttons.html",
+      "png": "component-buttons.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "default",
+          "kind": "present",
+          "text": "A default button is there, named by the verb of its act",
+          "a": {
+            "role": "button",
+            "name": "Pause"
+          }
+        },
+        {
+          "id": "default-off",
+          "kind": "present",
+          "text": "A default button that is off is still there with its word",
+          "a": {
+            "role": "button",
+            "name": "Retry"
+          }
+        },
+        {
+          "id": "primary",
+          "kind": "present",
+          "text": "A primary button is there for the main act",
+          "a": {
+            "role": "button",
+            "name": "New feature"
+          }
+        },
+        {
+          "id": "small",
+          "kind": "present",
+          "text": "A small button is there for a dense row",
+          "a": {
+            "role": "button",
+            "name": "Add rule"
+          }
+        },
+        {
+          "id": "ghost",
+          "kind": "present",
+          "text": "A ghost button is there for a quiet act",
+          "a": {
+            "role": "button",
+            "name": "Discard"
+          }
+        },
+        {
+          "id": "toggle",
+          "kind": "present",
+          "text": "A toggle has the same name when it is pressed and when it is not",
+          "a": {
+            "role": "button",
+            "name": "Table view"
+          }
+        },
+        {
+          "id": "icon-only",
+          "kind": "present",
+          "text": "The button with only an icon has the name Close",
+          "a": {
+            "role": "button",
+            "name": "Close"
+          }
+        },
+        {
+          "id": "pc-act",
+          "kind": "present",
+          "text": "The act that opens on the PC is one button, and its name starts with the act",
+          "a": {
+            "role": "button",
+            "name": "Open in terminal*"
+          }
+        },
+        {
+          "id": "menu-other",
+          "kind": "present",
+          "text": "Other sessions… is in the menu, with no PC line in its name",
+          "a": {
+            "role": "button",
+            "name": "Other sessions…"
+          }
+        },
+        {
+          "id": "pc-act-no-link",
+          "kind": "absent",
+          "text": "The act that opens on the PC is not a link",
+          "a": {
+            "role": "link",
+            "name": "Open in terminal*"
+          }
+        },
+        {
+          "id": "default-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "A default button is at least 28 px high in every state",
+          "a": {
+            "role": "button",
+            "name": "Pause"
+          },
+          "min": {
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "id": "primary-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "A primary button is at least 28 px high in every state",
+          "a": {
+            "role": "button",
+            "name": "New feature"
+          },
+          "min": {
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "id": "ghost-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "A ghost button is at least 28 px high",
+          "a": {
+            "role": "button",
+            "name": "Discard"
+          },
+          "min": {
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "id": "toggle-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "A toggle is at least 28 px high",
+          "a": {
+            "role": "button",
+            "name": "Table view"
+          },
+          "min": {
+            "width": 28,
+            "height": 28
+          }
+        },
+        {
+          "id": "small-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "A small button is at least 24 px high",
+          "a": {
+            "role": "button",
+            "name": "Add rule"
+          },
+          "min": {
+            "width": 24,
+            "height": 24
+          }
+        },
+        {
+          "id": "icon-only-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The touch button with only an icon is at least 44 by 44 px",
+          "a": {
+            "role": "button",
+            "name": "Close"
+          },
+          "min": {
+            "width": 44,
+            "height": 44
+          }
+        },
+        {
+          "id": "pc-act-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The button of a PC act is at least 52 px high, in the menu too",
+          "a": {
+            "role": "button",
+            "name": "Open in terminal*"
+          },
+          "min": {
+            "width": 44,
+            "height": 52
+          }
+        },
+        {
+          "id": "menu-other-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "Other sessions… is at least 44 px high",
+          "a": {
+            "role": "button",
+            "name": "Other sessions…"
+          },
+          "min": {
+            "width": 44,
+            "height": 44
+          }
+        },
+        {
+          "id": "default-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The word and the ring stay inside a default button",
+          "a": {
+            "role": "button",
+            "name": "Pause"
+          }
+        },
+        {
+          "id": "primary-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The words and the ring stay inside a primary button",
+          "a": {
+            "role": "button",
+            "name": "New feature"
+          }
+        },
+        {
+          "id": "toggle-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The words stay inside a toggle",
+          "a": {
+            "role": "button",
+            "name": "Table view"
+          }
+        },
+        {
+          "id": "pc-act-fits",
+          "kind": "layout",
+          "relation": "no-overflow",
+          "text": "The act and its PC line stay inside the button",
+          "a": {
+            "role": "button",
+            "name": "Open in terminal*"
+          }
+        },
+        {
+          "id": "menu-no-overlap",
+          "kind": "layout",
+          "relation": "no-overlap",
+          "text": "The PC act and Other sessions… do not overlap",
+          "a": {
+            "role": "button",
+            "name": "Open in terminal*"
+          },
+          "b": {
+            "role": "button",
+            "name": "Other sessions…"
+          }
+        },
+        {
+          "id": "look-desk",
+          "kind": "look",
+          "text": "The buttons at the desk keep the look of today: 28 px high, 24 px when small, with a thin border and a slightly raised fill"
+        },
+        {
+          "id": "look-variants",
+          "kind": "look",
+          "text": "Primary is green with white bold words, ghost has no box and muted words, and a pressed toggle has a blue tint and a blue border"
+        },
+        {
+          "id": "look-focus",
+          "kind": "look",
+          "text": "Keyboard focus shows a 2 px blue ring just outside the button"
+        },
+        {
+          "id": "look-off",
+          "kind": "look",
+          "text": "A default or primary button that is off is dimmed to about half, at the desk and at touch size"
+        },
+        {
+          "id": "look-sent",
+          "kind": "look",
+          "text": "A sent button is slightly dimmed and has an open ring before its words, which stay the same on a default or primary button"
+        },
+        {
+          "id": "look-touch",
+          "kind": "look",
+          "text": "At touch size, default, primary, ghost and toggle are 44 px high with 15 px words, clearly larger than at the desk, and keep their colours"
+        },
+        {
+          "id": "look-touch-down",
+          "kind": "look",
+          "text": "Under a finger the fill changes clearly: a stronger grey on a default button and a PC act, a darker green on a primary button"
+        },
+        {
+          "id": "look-touch-small",
+          "kind": "look",
+          "text": "The small touch button is 32 px high, and the dashed line of its 44 px touch area is not drawn in the app"
+        },
+        {
+          "id": "look-touch-icon",
+          "kind": "look",
+          "text": "The touch button with only an icon shows a 20 px cross in its middle, with no box"
+        },
+        {
+          "id": "look-pc-line",
+          "kind": "look",
+          "text": "A PC act at touch size has two lines at the left: the act, then a smaller muted line with a PC icon that says Opens on your PC"
+        },
+        {
+          "id": "look-pc-desk",
+          "kind": "look",
+          "text": "At the desk an act that opens on the PC has no second line"
+        },
+        {
+          "id": "look-pc-sent",
+          "kind": "look",
+          "text": "A sent PC act shows the ring at the left of both lines, and its second line says Opening on your PC…"
+        },
+        {
+          "id": "look-pc-off",
+          "kind": "look",
+          "text": "When a PC act is off, only the act is dimmed, and the line PC cannot be reached stays readable"
+        },
+        {
+          "id": "look-pc-full",
+          "kind": "look",
+          "text": "A full-width PC act fills the width a phone gives it, with its words at the left"
+        },
+        {
+          "id": "look-pc-menu",
+          "kind": "look",
+          "text": "In the menu, Open in terminal comes first and Other sessions… is under it, both with no box and aligned at the left, and only the first has the PC line"
+        },
+        {
+          "id": "look-themes",
+          "kind": "look",
+          "text": "The spacing, the round corners and the tones match the mockup in the dark and the light theme"
+        }
+      ]
+    },
+    {
+      "id": "component-orb",
+      "title": "Orb component",
+      "view": "ui",
+      "width": 960,
+      "theme": "dark",
+      "fixture": "",
+      "html": "component-orb.html",
+      "png": "component-orb.png",
+      "version": 1,
+      "outdated": false,
+      "checks": [
+        {
+          "id": "orb-coder",
+          "kind": "present",
+          "text": "The orb of a coder is an image named by its tier and role: Tier 2 coder",
+          "a": {
+            "role": "img",
+            "name": "Tier 2 coder"
+          }
+        },
+        {
+          "id": "orb-tester",
+          "kind": "present",
+          "text": "The orb of a tester is an image named Tier 2 tester",
+          "a": {
+            "role": "img",
+            "name": "Tier 2 tester"
+          }
+        },
+        {
+          "id": "orb-reviewer",
+          "kind": "present",
+          "text": "The orb of a reviewer is an image named Tier 2 reviewer",
+          "a": {
+            "role": "img",
+            "name": "Tier 2 reviewer"
+          }
+        },
+        {
+          "id": "orb-merger",
+          "kind": "present",
+          "text": "The orb of a merger is an image named Tier 2 merger",
+          "a": {
+            "role": "img",
+            "name": "Tier 2 merger"
+          }
+        },
+        {
+          "id": "orb-optimizer",
+          "kind": "present",
+          "text": "The orb of an optimizer is an image named Tier 2 optimizer",
+          "a": {
+            "role": "img",
+            "name": "Tier 2 optimizer"
+          }
+        },
+        {
+          "id": "orb-orchestrator",
+          "kind": "present",
+          "text": "The orb of an orchestrator is an image named Tier 2 orchestrator",
+          "a": {
+            "role": "img",
+            "name": "Tier 2 orchestrator"
+          }
+        },
+        {
+          "id": "orb-agent",
+          "kind": "present",
+          "text": "The orb of any other agent is an image named Tier 2 agent",
+          "a": {
+            "role": "img",
+            "name": "Tier 2 agent"
+          }
+        },
+        {
+          "id": "orb-tier-1",
+          "kind": "present",
+          "text": "An orb on Tier 1 says so in its name",
+          "a": {
+            "role": "img",
+            "name": "Tier 1*"
+          }
+        },
+        {
+          "id": "orb-tier-3",
+          "kind": "present",
+          "text": "An orb on Tier 3 says so in its name",
+          "a": {
+            "role": "img",
+            "name": "Tier 3*"
+          }
+        },
+        {
+          "id": "orb-no-tier",
+          "kind": "present",
+          "text": "With no tier known, the name of the orb is the role alone",
+          "a": {
+            "role": "img",
+            "name": "orchestrator"
+          }
+        },
+        {
+          "id": "orb-role-mark",
+          "kind": "present",
+          "text": "A role mark is named by its role alone",
+          "a": {
+            "role": "img",
+            "name": "coder"
+          }
+        },
+        {
+          "id": "no-tier-not-said",
+          "kind": "absent",
+          "text": "No orb is named \"No tier\": a tier not known is left out of the name",
+          "a": {
+            "role": "img",
+            "name": "No tier*"
+          }
+        },
+        {
+          "id": "no-undefined-tier",
+          "kind": "absent",
+          "text": "No orb shows a missing tier as \"Tier undefined\"",
+          "a": {
+            "role": "img",
+            "name": "Tier undefined*"
+          }
+        },
+        {
+          "id": "orb-min-size",
+          "kind": "layout",
+          "relation": "min-size",
+          "text": "The orb of an agent with a tier is never smaller than 20 px",
+          "a": {
+            "role": "img",
+            "name": "Tier*"
+          },
+          "min": {
+            "width": 20,
+            "height": 20
+          }
+        },
+        {
+          "id": "look-forms",
+          "kind": "look",
+          "text": "Each role has its own form in dots: coder bold runners on tilted orbits, tester a sash round the ball, reviewer a globe of latitude rings, merger three strands that meet in one point, optimizer a cube of layers, orchestrator nodes and their links, any other agent a plain ball"
+        },
+        {
+          "id": "look-resting",
+          "kind": "look",
+          "text": "Delamain at rest is the brand mark in dots: three flat cells in the green, cyan and pink of the brand"
+        },
+        {
+          "id": "look-acts",
+          "kind": "look",
+          "text": "The acts look different from one another on the same ball: for example, writing shows rows of text, paused shows two upright bars, searching shows a lens, and delegating shows small helpers round the ball"
+        },
+        {
+          "id": "look-waiting",
+          "kind": "look",
+          "text": "A waiting orb is dimmed and smaller, with amber beads round it: a bright one for itself and a fainter one for each wait ahead. In a tight row it has no beads"
+        },
+        {
+          "id": "look-asking",
+          "kind": "look",
+          "text": "An asking orb keeps the colour of its tier, with an amber ring of dots that spreads from it"
+        },
+        {
+          "id": "look-ends",
+          "kind": "look",
+          "text": "A turn that ended well is a green tick in dots, and a turn that failed is a red cross in dots"
+        },
+        {
+          "id": "look-colour",
+          "kind": "look",
+          "text": "The colour of the orb is its tier: green for Tier 1, cyan for Tier 2, pink for Tier 3, and blue with no tier. A role mark has the plain text colour"
+        },
+        {
+          "id": "look-rings",
+          "kind": "look",
+          "text": "The ring is one circle of small dots round the orb: blue for an open chat or a greeting, amber for needs you or stuck, grey for stopped, red for ended. Needs you and greeting also have a brighter arc on the ring; the others are even"
+        },
+        {
+          "id": "look-usage",
+          "kind": "look",
+          "text": "The usage ring fills clockwise from the top in dots: blue under 70%, amber from 70%, red from 90%"
+        },
+        {
+          "id": "look-floating",
+          "kind": "look",
+          "text": "A floating orb has a soft round veil of the page colour that hides the lines under it, with no hard edge"
+        },
+        {
+          "id": "look-sizes",
+          "kind": "look",
+          "text": "From 20 px to 96 px the orb keeps the same form, stays a clear round shape and gains more and larger dots as it grows"
+        },
+        {
+          "id": "look-tooltip",
+          "kind": "look",
+          "text": "With a mouse, the name shows only as a tooltip on hover, and no name stands by the orb"
+        },
+        {
+          "id": "look-touch-under",
+          "kind": "look",
+          "text": "On a touch screen, the name always stands centred under the orb in small text, with the tier muted and the role in the text colour"
+        },
+        {
+          "id": "look-touch-beside",
+          "kind": "look",
+          "text": "On a touch screen, an orb of 28 px or less in a row has its name to its right, on the middle line of the orb"
+        },
+        {
+          "id": "look-touch-long",
+          "kind": "look",
+          "text": "On a touch screen, a long name wraps to a second centred line and is never cut or ended with dots"
+        },
+        {
+          "id": "look-touch-no-tier",
+          "kind": "look",
+          "text": "On a touch screen, an orb with no tier known shows its role alone as its name, with no word about the tier"
+        },
+        {
+          "id": "look-touch-floating",
+          "kind": "look",
+          "text": "On a touch screen, the name of a floating orb sits on a soft pill of the page colour, so the lines under it do not cross the words"
+        },
+        {
+          "id": "look-touch-needs-you",
+          "kind": "look",
+          "text": "On a touch screen, an orb that needs the owner says \"needs you\" in bold amber on a line under its name, with the amber ring round the orb"
+        },
+        {
+          "id": "look-touch-crew",
+          "kind": "look",
+          "text": "On a touch screen, a blocked 20 px crew orb has an amber ring and shows its role and ticket under it, then \"blocked\" in bold amber"
+        },
+        {
+          "id": "look-touch-named-row",
+          "kind": "look",
+          "text": "On a touch screen, a row that already says the role and the tier shows them once: the orb adds no second name"
+        },
+        {
+          "id": "look-themes",
+          "kind": "look",
+          "text": "In the light and the dark theme, the dots, the rings and the names stand out clearly from the background"
+        },
+        {
+          "id": "look-spacing",
+          "kind": "look",
+          "text": "Same order, spacing and tones as the mockup: no orb, ring or name touches its neighbour, and nothing makes the page scroll sideways"
+        }
+      ]
+    }
+  ]
+}

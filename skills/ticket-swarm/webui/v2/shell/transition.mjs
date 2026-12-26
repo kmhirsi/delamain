@@ -1,6 +1,19 @@
 import { EASE, TURN, clock } from './motion.mjs';
 
-const RAIL = ['home', 'codebase', 'design', 'ui', 'inbox', 'plan', 'map', 'agents', 'health', 'insights', 'guide'];
+const RAIL = [
+  'home',
+  'codebase',
+  'design',
+  'ui',
+  'inbox',
+  'plan',
+  'map',
+  'agents',
+  'health',
+  'insights',
+  'guide',
+  'remote',
+];
 const SHIFT = 28;
 
 export const turn = { at: -Infinity, until: -Infinity };

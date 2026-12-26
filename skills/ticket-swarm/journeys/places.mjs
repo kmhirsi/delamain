@@ -21,6 +21,7 @@ const VIEWS = {
   docs: 'Docs reader',
   design: 'Design',
   ui: 'UI',
+  remote: 'Remote control',
 };
 
 const SURFACES = [
@@ -32,10 +33,13 @@ const SURFACES = [
   ['dialog.ask.question-popup', 'question', 'Question popup', 'dialog'],
   ['dialog.ask "Fix', 'fix', 'Fix a check', 'dialog'],
   ['dialog.ask "Debug', 'debug', 'Debug a ticket', 'dialog'],
+  ['dialog.ask.remote-ask', 'turnoff', 'Turn off Remote control?', 'dialog'],
   ['dialog.ask', 'ask', 'Ask an agent', 'dialog'],
   ['div#inbox-tray', 'tray', 'Inbox tray', 'panel'],
   ['section#panel', 'panel', 'Panel', 'panel'],
   ['div#provider-menu', 'provider', 'Provider menu', 'panel'],
+  ['dialog.here-sheet', 'sheet', 'Delamain sheet', 'panel'],
+  ['dialog.fv', 'file', 'File viewer', 'dialog'],
 ];
 
 const SOURCES = {
@@ -55,6 +59,10 @@ const SOURCES = {
   tray: ['shell/'],
   panel: ['shell/'],
   provider: ['shell/'],
+  remote: ['views/remote/', 'shell/'],
+  turnoff: ['shell/', 'views/remote/'],
+  sheet: ['shell/'],
+  file: ['shell/'],
 };
 
 export const PLACE_IDS = [...Object.keys(VIEWS), ...SURFACES.map((surface) => surface[1])];
@@ -118,9 +126,11 @@ function pathOf(journey, hop, did, declare) {
             ? 'failed'
             : 'walked';
     const done = ['none', 'unreached', 'diverged'].includes(went) ? [] : acts.filter((one) => one.step === step.id);
+    const left = step.place ? null : state.named;
     if (!step.place && done.length > 0) {
       state.named = null;
     }
+    const direct = Boolean(step.place) && went === 'walked' && done.length === 1;
     for (const [index, act] of done.entries()) {
       if (index > 0 && step.place && went === 'walked' && state.named !== step.place.id) {
         const from = at();
@@ -145,13 +155,18 @@ function pathOf(journey, hop, did, declare) {
         state.open = [];
       }
       state.open.push(...effect.opened.map(surfaceOf).filter(Boolean));
+      if (direct) {
+        declare(step.place);
+        state.named = step.place.id;
+      }
       const words = wordsOf(act.label ?? act.control?.label ?? act.kind);
+      const from = index === 0 && left ? left : before;
       const way =
         at() === before
           ? null
-          : hop(before, at(), { story: journey.id, step: step.id, label: words, shell: ofShell(act) });
+          : hop(from, at(), { story: journey.id, step: step.id, label: words, shell: !direct && ofShell(act) });
       if (act.control) {
-        did(before, {
+        did(from, {
           control: idOf(act.control),
           label: words,
           to: way && at(),

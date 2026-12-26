@@ -123,7 +123,7 @@ export function designSpecRoutes({ root, exec }) {
     return { ...answer, saved: savedOf(tree.root, answer.report), checkedOut: tree.checkedOut };
   };
   const posted = async (req) => {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const { branch = null } = (await readBody(req)) ?? {};
     return treeOf(root, typeof branch === 'string' && branch ? branch : null);
   };

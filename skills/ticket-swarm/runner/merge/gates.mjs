@@ -26,7 +26,7 @@ function writeJson(file, data) {
 }
 
 export function gateEnv(root, T) {
-  const env = { ...hostFreeEnv(process.env) };
+  const env = { ...hostFreeEnv(process.env), DELAMAIN_REMOTE: 'off' };
   const files = T?.testJobs ?? testSlots(root).files;
   if (files === undefined) {
     delete env.SWARM_TEST_JOBS;
@@ -55,6 +55,32 @@ export function failedTestFiles(out, dir) {
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
 const FAILING_SECTION = /^\s*✖ failing tests:\s*$/u;
 const STACK_FRAME = /^\s+at /u;
+const FAILURE_AT = /^\s*test at (.+?):\d+:\d+\s*$/u;
+const FAILURE_END = /^(?:# |✔|ℹ|\[lock )/u;
+const FAILURE_ROOM = 4000;
+const FAILURE_LEAST = 300;
+
+function failuresOf(lines) {
+  const failures = new Map();
+  let open = null;
+  for (const line of lines) {
+    if (FAILURE_AT.test(line)) {
+      open = [];
+      failures.set(line.trim(), open);
+    } else if (FAILURE_END.test(line) || FAILING_SECTION.test(line)) {
+      open = null;
+    }
+    open?.push(line);
+  }
+  return [...failures.values()].map((block) => block.join('\n').trim());
+}
+
+function failureText(failures) {
+  const files = new Set(failures.map((block) => FAILURE_AT.exec(block.split('\n', 1)[0])[1]));
+  const share = Math.max(FAILURE_LEAST, Math.floor(FAILURE_ROOM / failures.length));
+  const blocks = failures.map((block) => (block.length > share ? `${block.slice(0, share)}…` : block));
+  return `${[...files].join('\n')}\n\n${blocks.join('\n\n').slice(0, FAILURE_ROOM)}`;
+}
 
 function failedBlocks(lines) {
   const blocks = [];
@@ -74,15 +100,8 @@ export function gateTail(out) {
   if (hasSection) {
     lines = lines.filter((line) => !STACK_FRAME.test(line));
   }
-  const section = lines.findLastIndex((line) => FAILING_SECTION.test(line));
-  const failed = (
-    hasSection
-      ? lines
-          .slice(section + 1)
-          .join('\n')
-          .trim()
-      : failedBlocks(lines).join('\n…\n')
-  ).slice(0, 2000);
+  const failures = hasSection ? failuresOf(lines) : [];
+  const failed = failures.length > 0 ? failureText(failures) : failedBlocks(lines).join('\n…\n').slice(0, 2000);
   const end = lines
     .join('\n')
     .trim()

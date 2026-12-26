@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Remote control on the phone</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --amber: light-dark(#976500, #d29922);
+  --red: light-dark(#cf222e, #f85149);
+  --brand-1: light-dark(#4c8c00, #82c91e);
+  --brand-2: light-dark(#0891b2, #22b8cf);
+  --brand-3: light-dark(#c2255c, #e64980);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --on-solid: light-dark(#fff, #0d1117);
+  --primary: light-dark(#1f883d, #238636);
+  --grey: light-dark(#636c76, #858d98);
+  --case-line: light-dark(#afb8c1, #484f58);
+  --spark: light-dark(#0969da, #cfe4ff);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 13px/1.4 var(--ui); }
+h1, h2, h3, p, ol { margin: 0; padding: 0; }
+svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentcolor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.defs { position: absolute; width: 0; height: 0; }
+button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.states { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px 32px; max-width: 1440px; margin: 0 auto; padding: 32px 38px 40px; }
+figure { width: 390px; margin: 0; }
+figure.side { width: 932px; }
+figcaption { max-width: 60ch; padding: 12px 4px 0; color: var(--muted); }
+figcaption b { display: block; color: var(--text); font-size: 14px; font-weight: 600; }
+
+.phone { position: relative; display: flex; flex-direction: column; width: 100%; height: 844px; overflow: hidden; border: 1px solid var(--line); border-radius: 40px; background: var(--chrome); }
+.clock { display: flex; flex: none; align-items: center; justify-content: space-between; height: 40px; padding: 6px 28px 0; font-size: 14px; font-weight: 600; }
+.clock svg { width: 46px; height: 14px; }
+.titlebar { display: flex; flex: none; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line-soft); }
+.titlebar button { height: 32px; padding: 0 8px; }
+.titlebar .brand { gap: 6px; padding: 0 4px; border-color: transparent; background: none; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.brand .mk { width: 20px; height: 20px; }
+.brand .down { width: 10px; height: 10px; color: var(--muted); }
+.mk { stroke: none; }
+.titlebar .cmd { flex: 1; justify-content: flex-start; min-width: 0; overflow: hidden; background: var(--canvas); color: var(--muted); }
+.cmd span { overflow: hidden; text-overflow: ellipsis; }
+.titlebar .tool { gap: 4px; border-color: transparent; background: none; color: var(--muted); font-size: 12px; }
+.titlebar .new { width: 32px; border-color: transparent; background: var(--primary); color: #fff; }
+.view { flex: 1; min-height: 0; overflow: hidden auto; padding: 14px 16px 16px; background: var(--canvas) radial-gradient(var(--line-soft) 1px, transparent 1px) 0 0 / 16px 16px; scrollbar-width: none; }
+.statusbar { display: flex; flex: none; align-items: center; gap: 8px; height: 24px; padding: 0 12px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.statusbar i { width: 36px; height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--blue) 38%, var(--line) 38%); }
+.statusbar .last { flex: 1; overflow: hidden; text-align: right; text-overflow: ellipsis; }
+.activity { display: flex; flex: none; height: 52px; border-top: 1px solid var(--line-soft); }
+.activity a { position: relative; display: grid; flex: 1; place-items: center; color: var(--faint); }
+.activity svg { width: 22px; height: 22px; stroke-width: 1.25; }
+.activity b { position: absolute; right: 2px; bottom: 6px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--amber); color: var(--on-solid); font-size: 11px; line-height: 16px; text-align: center; }
+.home-bar { flex: none; width: 128px; height: 4px; margin: 4px auto 8px; border-radius: 9px; background: var(--faint); }
+
+.head { display: flex; align-items: center; justify-content: space-between; height: 26px; margin-bottom: 12px; }
+.head h1 { font-size: 15px; font-weight: 600; }
+.chip { --tone: var(--blue); display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 99px; background: light-dark(transparent, color-mix(in srgb, var(--tone) 15%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent); color: var(--tone); font-size: 11px; font-weight: 600; }
+.chip[data-tone='grey'] { --tone: var(--muted); }
+.chip svg { width: 11px; height: 11px; }
+.card { overflow: hidden; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.hero { --tube: var(--blue); --collar: var(--blue); --badge-ink: var(--text); background: radial-gradient(56% 74% at 50% 34%, color-mix(in srgb, var(--blue) 13%, transparent), transparent), var(--panel); text-align: center; }
+.hero[data-lost] { --tube: var(--grey); --collar: color-mix(in srgb, var(--grey) 60%, var(--panel)); --badge-ink: var(--grey); background: var(--panel); }
+.art { display: block; width: 100%; height: auto; stroke: none; font: 24px var(--mono); }
+.hero-words { padding: 0 16px 14px; }
+.hero h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.hero p { margin-top: 2px; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 14px; }
+.row + .row { border-top: 1px solid var(--line-soft); }
+.row > span { display: grid; flex: 1; min-width: 0; }
+.row b { font-weight: 600; }
+.row small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+label.row { cursor: pointer; }
+.ok { color: var(--green); }
+.old { color: var(--faint); }
+.caps { display: flex; justify-content: space-between; margin: 4px 2px 8px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.caps span { font-weight: 400; letter-spacing: 0; text-transform: none; }
+input[role='switch'] { position: relative; flex: none; width: 44px; height: 26px; margin: 0; border-radius: 99px; background: var(--line); appearance: none; cursor: pointer; }
+input[role='switch']::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text); }
+input[role='switch']:checked { background: var(--blue); }
+input[role='switch']:checked::after { left: 21px; background: var(--on-solid); }
+input[role='switch']:disabled { opacity: .45; cursor: default; }
+
+.a-case, .a-stand, .a-card, .a-live, .a-edge, .a-edge-live, .a-rim, .a-ring, .a-badge { vector-effect: non-scaling-stroke; }
+.a-case { fill: var(--chrome); stroke: var(--case-line); stroke-width: 1.25; }
+.a-stand { fill: var(--raised); stroke: var(--case-line); stroke-width: 1.25; }
+.a-screen { fill: var(--canvas); }
+.a-bar { fill: var(--chrome); }
+.a-card { fill: var(--panel); stroke: var(--line); stroke-width: .75; }
+.a-live { fill: color-mix(in srgb, var(--blue) 12%, var(--panel)); stroke: var(--blue); stroke-width: 1; }
+.a-ink { fill: var(--muted); }
+.a-dim { fill: var(--line); }
+.a-blue { fill: var(--blue); }
+.a-green { fill: var(--green); }
+.a-edge { fill: none; stroke: var(--line); stroke-width: 1; }
+.a-edge-live { fill: none; stroke: var(--blue); stroke-width: 1; }
+.a-rim { fill: none; stroke: var(--tube); stroke-width: 1.25; opacity: .75; }
+.a-ring { fill: none; stroke: var(--tube); stroke-width: 1; opacity: .42; }
+.a-collar { fill: var(--collar); }
+.a-badge { fill: var(--panel); stroke: var(--tube); stroke-width: 1.5; }
+.a-ts { fill: var(--badge-ink); }
+.a-ts .low { opacity: .25; }
+.a-name { fill: var(--muted); text-anchor: middle; }
+.unlit { --unlit: color-mix(in srgb, var(--grey) 55%, var(--panel)); --blue: var(--unlit); --green: var(--unlit); --muted: var(--unlit); --brand-1: var(--unlit); --brand-2: var(--unlit); --brand-3: var(--unlit); }
+.stop { stop-color: var(--blue); }
+.stop-grey { stop-color: var(--grey); }
+.stop-spark { stop-color: var(--spark); }
+
+.glow { opacity: .85; }
+.comet { transform: translateX(var(--at)); }
+.beams { display: none; }
+.beam-soft { fill: var(--blue); opacity: .24; }
+.beam { fill: color-mix(in srgb, var(--spark) 55%, var(--blue)); }
+@media (prefers-reduced-motion: no-preference) {
+  .glow { animation: glow 5s ease-in-out -1.4s infinite; }
+  .comet { animation: run 3.3s linear var(--late) infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comets { display: none; }
+  .beams { display: inline; }
+}
+@keyframes glow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+@keyframes run { from { transform: translateX(-180px); } to { transform: translateX(400px); } }
+
+.code { display: grid; justify-items: center; padding: 16px 14px 12px; }
+.qr { width: 188px; height: 188px; border-radius: 8px; background: #fff; stroke: #0d1117; stroke-width: 1.02; stroke-linecap: butt; stroke-linejoin: miter; }
+.qr-b, .at-b { display: none; }
+.pick:has(#repo-b:checked) :is(.qr-a, .at-a) { display: none; }
+.pick:has(#repo-b:checked) .qr-b { display: block; }
+.pick:has(#repo-b:checked) .at-b { display: inline; }
+.address { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; }
+.address code { flex: 1; min-width: 0; font: 12px/1.35 var(--mono); overflow-wrap: anywhere; }
+.pick .row { border-top: 1px solid var(--line-soft); }
+.pick label.row:has(:checked) { background: var(--raised); box-shadow: inset 2px 0 var(--blue); }
+input[type='radio'] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--blue); }
+.steps { list-style: none; counter-reset: step; }
+.steps li { display: flex; gap: 10px; padding: 5px 2px; counter-increment: step; }
+.steps li::before { content: counter(step); flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); font-size: 11px; font-weight: 600; line-height: 20px; text-align: center; }
+
+.scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 55%); }
+.ask { position: absolute; right: 0; bottom: 0; left: 0; padding: 22px 20px 30px; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; background: var(--panel); box-shadow: 0 -4px 20px rgb(0 0 0 / 25%); }
+.ask h2 { font-size: 20px; font-weight: 600; }
+.ask p { margin-top: 8px; font-size: 14px; line-height: 1.5; }
+.ask p + p { color: var(--muted); }
+.ask button { width: 100%; height: 46px; margin-top: 10px; font-size: 15px; font-weight: 600; }
+.ask .off { margin-top: 20px; border-color: transparent; background: var(--red); color: var(--on-solid); }
+.lost { display: flex; flex: none; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid color-mix(in srgb, var(--red) 55%, var(--line)); background: color-mix(in srgb, var(--red) 10%, var(--panel)); }
+.lost svg { color: var(--red); }
+.lost span { display: grid; flex: 1; font-size: 12px; }
+.lost b { color: var(--red); font-size: 13px; }
+
+.side .phone { height: 430px; }
+.side :is(.titlebar, .statusbar, .activity) { padding-inline: 56px; }
+.side .activity { height: 44px; }
+.side .home-bar { margin: 2px auto 5px; }
+.side .view { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 12px 56px; }
+.side .head { margin-bottom: 8px; }
+.side .art { height: 158px; }
+.side .hero-words { padding-bottom: 10px; }
+
+@media (width < 1010px) {
+  .states { justify-content: center; }
+  figure.side { width: auto; }
+  .side .phone { width: 932px; zoom: .75; }
+}
+@media (width < 780px) {
+  .states { padding: 12px 12px 32px; }
+  figure { width: 100%; max-width: 390px; }
+  .side .phone { zoom: .36; }
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop" offset="0" stop-opacity="0.34"/>
+      <stop class="stop" offset="0.3" stop-opacity="0.08"/>
+      <stop class="stop" offset="0.7" stop-opacity="0.08"/>
+      <stop class="stop" offset="1" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="glass-grey" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop-grey" offset="0" stop-opacity="0.3"/>
+      <stop class="stop-grey" offset="0.3" stop-opacity="0.08"/>
+      <stop class="stop-grey" offset="0.7" stop-opacity="0.08"/>
+      <stop class="stop-grey" offset="1" stop-opacity="0.3"/>
+    </linearGradient>
+    <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop" offset="0" stop-opacity="0"/>
+      <stop class="stop" offset="0.5" stop-opacity="0.34"/>
+      <stop class="stop" offset="1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="halo" x1="0" y1="0" x2="0" y2="1">
+      <stop class="stop" offset="0" stop-opacity="0"/>
+      <stop class="stop" offset="0.5" stop-opacity="0.2"/>
+      <stop class="stop" offset="1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="tail">
+      <stop class="stop" offset="0" stop-opacity="0"/>
+      <stop class="stop" offset="0.72" stop-opacity="0.9"/>
+      <stop class="stop-spark" offset="1"/>
+    </linearGradient>
+    <clipPath id="bore"><rect y="54" width="293" height="92"/></clipPath>
+
+    <g id="pc">
+      <path class="a-stand" d="M136 226h40l6 30h-52z"/>
+      <rect class="a-stand" x="104" y="254" width="104" height="8" rx="4"/>
+      <rect class="a-case" x="4" y="40" width="304" height="188" rx="12"/>
+      <rect class="a-screen" x="12" y="48" width="288" height="172" rx="5"/>
+      <path class="a-bar" d="M17 48h278a5 5 0 0 1 5 5v13H12V53a5 5 0 0 1 5-5zM12 66h16v154H17a5 5 0 0 1-5-5z"/>
+      <use href="#mark" x="16" y="51" width="12" height="12"/>
+      <rect class="a-ink" x="33" y="55" width="40" height="4" rx="2"/>
+      <rect class="a-dim" x="112" y="53" width="90" height="8" rx="2"/>
+      <rect class="a-dim" x="17" y="74" width="6" height="6" rx="1.5"/>
+      <rect class="a-dim" x="17" y="88" width="6" height="6" rx="1.5"/>
+      <rect class="a-blue" x="17" y="102" width="6" height="6" rx="1.5"/>
+      <rect class="a-dim" x="17" y="116" width="6" height="6" rx="1.5"/>
+      <path class="a-edge" d="M112 104c18 0 10 36 28 36M112 176c18 0 10-36 28-36"/>
+      <path class="a-edge-live" d="M232 140h22"/>
+      <rect class="a-card" x="42" y="88" width="70" height="32" rx="5"/>
+      <rect class="a-green" x="42" y="92" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="52" y="97" width="42" height="4" rx="2"/>
+      <rect class="a-dim" x="52" y="107" width="28" height="4" rx="2"/>
+      <rect class="a-card" x="42" y="160" width="70" height="32" rx="5"/>
+      <rect class="a-green" x="42" y="164" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="52" y="169" width="36" height="4" rx="2"/>
+      <rect class="a-dim" x="52" y="179" width="46" height="4" rx="2"/>
+      <rect class="a-live" x="140" y="112" width="92" height="56" rx="6"/>
+      <rect class="a-blue" x="140" y="117" width="3" height="46" rx="1.5"/>
+      <rect class="a-ink" x="151" y="122" width="58" height="5" rx="2.5"/>
+      <path class="a-edge-live" d="M155 141h54"/>
+      <circle class="a-blue" cx="155" cy="141" r="4"/><circle class="a-blue" cx="182" cy="141" r="5.5"/><circle class="a-dim" cx="209" cy="141" r="4"/>
+      <rect class="a-dim" x="151" y="154" width="44" height="4" rx="2"/>
+      <rect class="a-ink" x="254" y="133" width="34" height="14" rx="7"/>
+    </g>
+
+    <g id="phone">
+      <rect class="a-case" x="12" y="4" width="112" height="228" rx="18"/>
+      <rect class="a-screen" x="18" y="10" width="100" height="216" rx="13"/>
+      <rect class="a-bar" x="54" y="15" width="28" height="7" rx="3.5"/>
+      <use href="#mark" x="25" y="28" width="13" height="13"/>
+      <rect class="a-ink" x="43" y="32" width="34" height="4" rx="2"/>
+      <rect class="a-live" x="25" y="50" width="86" height="58" rx="6"/>
+      <rect class="a-blue" x="25" y="55" width="3" height="48" rx="1.5"/>
+      <rect class="a-ink" x="36" y="60" width="56" height="5" rx="2.5"/>
+      <path class="a-edge-live" d="M40 80h54"/>
+      <circle class="a-blue" cx="40" cy="80" r="4"/><circle class="a-blue" cx="67" cy="80" r="5.5"/><circle class="a-dim" cx="94" cy="80" r="4"/>
+      <rect class="a-dim" x="36" y="94" width="42" height="4" rx="2"/>
+      <rect class="a-card" x="25" y="116" width="86" height="32" rx="5"/>
+      <rect class="a-green" x="25" y="120" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="36" y="125" width="46" height="4" rx="2"/>
+      <rect class="a-dim" x="36" y="135" width="30" height="4" rx="2"/>
+      <rect class="a-card" x="25" y="156" width="86" height="32" rx="5"/>
+      <rect class="a-green" x="25" y="160" width="3" height="24" rx="1.5"/>
+      <rect class="a-ink" x="36" y="165" width="38" height="4" rx="2"/>
+      <rect class="a-dim" x="36" y="175" width="50" height="4" rx="2"/>
+      <path class="a-edge" d="M18 199h100"/>
+      <rect class="a-dim" x="31" y="208" width="8" height="8" rx="2"/>
+      <rect class="a-blue" x="53" y="208" width="8" height="8" rx="2"/>
+      <rect class="a-dim" x="75" y="208" width="8" height="8" rx="2"/>
+      <rect class="a-dim" x="97" y="208" width="8" height="8" rx="2"/>
+    </g>
+
+    <g id="badge">
+      <circle class="a-badge" r="35"/>
+      <g class="a-ts" transform="translate(-17 -17) scale(1.5)">
+        <circle class="low" cx="3.3" cy="3.3" r="2.7"/><circle class="low" cx="11.33" cy="3.3" r="2.7"/><circle class="low" cx="19.4" cy="3.3" r="2.7"/>
+        <circle cx="3.3" cy="11.33" r="2.7"/><circle cx="11.33" cy="11.33" r="2.7"/><circle cx="19.4" cy="11.33" r="2.7"/>
+        <circle class="low" cx="3.3" cy="19.4" r="2.7"/><circle cx="11.33" cy="19.4" r="2.7"/><circle class="low" cx="19.4" cy="19.4" r="2.7"/>
+      </g>
+    </g>
+
+    <g id="light">
+      <rect y="-9" width="172" height="18" rx="9" fill="url(#tail)" opacity="0.22"/>
+      <rect y="-2.5" width="168" height="5" rx="2.5" fill="url(#tail)"/>
+    </g>
+
+    <g id="tube-glow">
+      <rect y="4" width="293" height="192" fill="url(#halo)"/>
+      <rect y="60" width="293" height="80" fill="url(#core)"/>
+    </g>
+    <path id="tube-rings" class="a-ring" d="M20 54A14 46 0 0 1 20 146M80 54A14 46 0 0 1 80 146M140 54A14 46 0 0 1 140 146M200 54A14 46 0 0 1 200 146M260 54A14 46 0 0 1 260 146"/>
+    <g id="tube-front">
+      <path class="a-rim" d="M0 54h293M0 146h293"/>
+      <use href="#badge" x="146.5" y="100"/>
+      <rect class="a-collar" x="-8" y="50" width="14" height="100" rx="4"/>
+      <rect class="a-collar" x="286" y="50" width="16" height="100" rx="4"/>
+    </g>
+  </defs>
+  <symbol id="mark" viewBox="8 8 48 48">
+    <path style="fill:var(--brand-1)" fill-rule="evenodd" d="M28.54 40.31 Q29.29 41.61 28.54 42.91 L26.24 46.89 Q25.49 48.19 23.99 48.19 L19.39 48.19 Q17.89 48.19 17.14 46.89 L14.84 42.91 Q14.09 41.61 14.84 40.31 L17.14 36.33 Q17.89 35.03 19.39 35.03 L23.99 35.03 Q25.49 35.03 26.24 36.33 Z M19.59 41.61 A2.1 2.1 0 1 0 23.79 41.61 A2.1 2.1 0 1 0 19.59 41.61 Z"/>
+    <path style="fill:var(--brand-2)" fill-rule="evenodd" d="M30.28 22.56 Q31.18 24.12 30.28 25.68 L27.28 30.87 Q26.38 32.43 24.58 32.43 L18.58 32.43 Q16.78 32.43 15.88 30.87 L12.88 25.68 Q11.98 24.12 12.88 22.56 L15.88 17.37 Q16.78 15.81 18.58 15.81 L24.58 15.81 Q26.38 15.81 27.28 17.37 Z M25.03 23.51 Q25.38 24.12 25.03 24.73 L23.83 26.80 Q23.48 27.41 22.78 27.41 L20.38 27.41 Q19.68 27.41 19.33 26.80 L18.13 24.73 Q17.78 24.12 18.13 23.51 L19.33 21.44 Q19.68 20.83 20.38 20.83 L22.78 20.83 Q23.48 20.83 23.83 21.44 Z"/>
+    <path style="fill:var(--brand-3)" fill-rule="evenodd" d="M50.93 32.86 Q52.03 34.77 50.93 36.68 L47.13 43.26 Q46.03 45.16 43.83 45.16 L36.23 45.16 Q34.03 45.16 32.93 43.26 L29.13 36.68 Q28.03 34.77 29.13 32.86 L32.93 26.28 Q34.03 24.38 36.23 24.38 L43.83 24.38 Q46.03 24.38 47.13 26.28 Z M44.93 33.90 Q45.43 34.77 44.93 35.64 L43.23 38.58 Q42.73 39.45 41.73 39.45 L38.33 39.45 Q37.33 39.45 36.83 38.58 L35.13 35.64 Q34.63 34.77 35.13 33.90 L36.83 30.96 Q37.33 30.09 38.33 30.09 L41.73 30.09 Q42.73 30.09 43.23 30.96 Z"/>
+    <circle style="fill:var(--brand-3)" cx="40.03" cy="34.77" r="2.3"/>
+  </symbol>
+  <symbol id="art" viewBox="0 0 781 344">
+    <g transform="translate(340 60)">
+      <rect y="54" width="293" height="92" fill="url(#glass)"/>
+      <use class="glow" href="#tube-glow"/>
+      <use href="#tube-rings"/>
+      <g class="comets" clip-path="url(#bore)">
+        <g transform="translate(0 83)"><g class="comet" style="--at:40px;--late:-.95s"><use href="#light"/></g><g class="comet" style="--at:330px;--late:-2.6s"><use href="#light"/></g></g>
+        <g transform="translate(293 117) scale(-1 1)"><g class="comet" style="--at:-70px;--late:-.32s"><use href="#light"/></g><g class="comet" style="--at:220px;--late:-1.97s"><use href="#light"/></g></g>
+      </g>
+      <g class="beams"><path class="beam-soft" d="M0 74h293v18H0zM0 108h293v18H0z"/><path class="beam" d="M0 80.5h293v5H0zM0 114.5h293v5H0z"/></g>
+      <use href="#tube-front"/>
+    </g>
+    <use href="#pc" x="28" y="26"/>
+    <use href="#phone" x="625" y="42"/>
+    <text class="a-name" x="184" y="326">workbench</text><text class="a-name" x="693" y="326">this phone</text>
+  </symbol>
+  <symbol id="art-lost" viewBox="0 0 781 344">
+    <g transform="translate(340 60)">
+      <rect y="54" width="293" height="92" fill="url(#glass-grey)"/>
+      <use href="#tube-rings"/>
+      <use href="#tube-front"/>
+    </g>
+    <use class="unlit" href="#pc" x="28" y="26"/>
+    <use class="unlit" href="#phone" x="625" y="42"/>
+    <text class="a-name" x="184" y="326">workbench</text><text class="a-name" x="693" y="326">this phone</text>
+  </symbol>
+  <symbol id="signal" viewBox="0 0 46 14"><path d="M2 11V9M6 11V7M10 11V5M14 11V3" stroke-width="2.4"/><rect x="21" y="2.5" width="20" height="9" rx="2.5" stroke-width="1"/><path d="M24 7h11" stroke-width="5" stroke-linecap="butt"/><path d="M44 6v2"/></symbol>
+  <symbol id="down" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></symbol>
+  <symbol id="again" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3"/></symbol>
+  <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="done" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l2 2 3.5-4"/></symbol>
+  <symbol id="live" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" stroke-dasharray="3 2.2"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.5V8l2.25 1.5"/></symbol>
+  <symbol id="fail" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.75v3.75M8 10.9v.2"/></symbol>
+  <symbol id="copy" viewBox="0 0 16 16"><path d="M5.5 5.5h7.75v7.75H5.5zM10.5 5.5V2.75H2.75v7.75H5.5"/></symbol>
+  <symbol id="n-inbox" viewBox="0 0 16 16"><path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5"/></symbol>
+  <symbol id="n-home" viewBox="0 0 16 16"><path d="M2.25 7.5 8 2.5l5.75 5v6h-4v-4h-3.5v4h-4z"/></symbol>
+  <symbol id="n-code" viewBox="0 0 16 16"><path d="M2 2.5h12v11H2zM7 2.5v11M7 7.5h7"/></symbol>
+  <symbol id="n-ux" viewBox="0 0 16 16"><path d="M2 3.5h12v9H2zM2 6h12M5 8.5h6M5 10.5h4"/></symbol>
+  <symbol id="n-ui" viewBox="0 0 16 16"><path d="M2.5 2.5H7V7H2.5zM9 2.5h4.5V7H9zM2.5 9H7v4.5H2.5z"/><circle cx="11.25" cy="11.25" r="2.25"/></symbol>
+  <symbol id="n-plan" viewBox="0 0 16 16"><path d="M2 3h12v8H8l-3 2.5V11H2zM8 5.25v3.5M6.25 7h3.5"/></symbol>
+  <symbol id="n-map" viewBox="0 0 16 16"><circle cx="3.5" cy="4" r="1.75"/><circle cx="12.5" cy="4" r="1.75"/><circle cx="8" cy="12" r="1.75"/><path d="M5.25 4h5.5M4.4 5.5l2.7 5M11.6 5.5l-2.7 5"/></symbol>
+  <symbol id="n-agents" viewBox="0 0 16 16"><path d="M8 1.6l2.6 1.5v3L8 7.6 5.4 6.1v-3zM4.9 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3zM11.1 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/><circle cx="8" cy="4.6" r=".9" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="n-health" viewBox="0 0 16 16"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/></symbol>
+  <symbol id="n-insights" viewBox="0 0 16 16"><path d="M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13"/></symbol>
+  <symbol id="n-guide" viewBox="0 0 16 16"><path d="M2 3c2-1 4-1 6 .5C10 2 12 2 14 3v10c-2-1-4-1-6 .5C6 12 4 12 2 13zM8 3.5v10"/></symbol>
+  <symbol id="qr-eyes" viewBox="0 0 29 29"><path d="M2.5 2.5h6v6h-6zM20.5 2.5h6v6h-6zM2.5 20.5h6v6h-6z"/><path d="M4 5.5h3M22 5.5h3M4 23.5h3" stroke-width="3"/></symbol>
+  <symbol id="qr-dots" viewBox="0 0 25 25"><path d="M9 .5h2m1 0h1m2 0h1M8 1.5h1m2 0h3m1 0h1M10 2.5h1m1 0h1m1 0h2M8 3.5h2m3 0h1m1 0h1M9 4.5h1m1 0h2m2 0h2M8 5.5h1m1 0h1m2 0h2M8 6.5h1m1 0h1m1 0h1m1 0h1m1 0h1M10 7.5h3m2 0h1M0 8.5h2m2 0h1m1 0h3m1 0h2m2 0h1m1 0h4m1 0h1m1 0h2M1 9.5h1m1 0h2m3 0h1m1 0h1m1 0h3m2 0h1m1 0h1m1 0h3M0 10.5h1m2 0h1m1 0h2m2 0h3m2 0h1m1 0h3m2 0h1M2 11.5h3m2 0h1m1 0h1m2 0h2m1 0h1m2 0h2m1 0h2M0 12.5h2m1 0h1m2 0h2m2 0h1m1 0h4m1 0h1m1 0h1m2 0h2M1 13.5h1m2 0h2m1 0h1m1 0h3m2 0h1m1 0h2m2 0h1m1 0h1M0 14.5h3m1 0h1m1 0h1m1 0h1m2 0h2m1 0h1m2 0h3m1 0h2M2 15.5h1m1 0h1m3 0h2m1 0h1m1 0h2m1 0h1m1 0h1m2 0h2M0 16.5h1m1 0h2m2 0h1m1 0h1m2 0h1m4 0h5m1 0h1m1 0h1M9 17.5h2m2 0h1m2 0h1m3 0h1m2 0h1M8 18.5h1m2 0h2m3 0h1m1 0h1m1 0h1m1 0h2M10 19.5h1m1 0h2m2 0h1m3 0h1m3 0h1M8 20.5h2m1 0h1m2 0h1m1 0h5m1 0h1M9 21.5h1m2 0h3m2 0h1m2 0h2m1 0h1M8 22.5h1m1 0h2m1 0h1m1 0h2m1 0h1m2 0h1m1 0h1M10 23.5h1m1 0h1m2 0h1m1 0h3m1 0h3M8 24.5h2m2 0h2m2 0h1m2 0h1m1 0h1m2 0h1"/></symbol>
+</svg>
+
+<main class="states">
+
+<figure>
+  <div class="phone">
+    <div class="clock" aria-hidden="true">14:32<svg><use href="#signal"/></svg></div>
+    <header class="titlebar">
+      <button class="brand" aria-label="Delamain: repo, branch, runs and Remote control"><svg class="mk"><use href="#mark"/></svg>Delamain<svg class="down"><use href="#down"/></svg></button>
+      <button class="cmd"><span>Go to a ticket or run a command</span></button>
+      <button class="tool" aria-label="Read GitHub and git again"><svg><use href="#again"/></svg>14:31</button>
+      <button class="new" aria-label="New feature"><svg><use href="#plus"/></svg></button>
+    </header>
+    <section class="view">
+      <div class="head"><h1>Remote control</h1><span class="chip"><svg><use href="#live"/></svg>On</span></div>
+      <div class="card hero">
+        <svg class="art" viewBox="0 0 781 344" role="img" aria-label="Light runs through the Tailscale tunnel between workbench and this phone"><use href="#art"/></svg>
+        <div class="hero-words"><h2>This phone is connected</h2><p>Since 14:02, through your own Tailscale network</p></div>
+      </div>
+      <div class="card">
+        <label class="row"><span><b>Remote control</b><small>Every repo opened in Delamain on this PC</small></span><input type="checkbox" role="switch" checked></label>
+        <label class="row"><span><b>Keep the PC awake</b><small>Its screen may still turn off</small></span><input type="checkbox" role="switch" checked></label>
+      </div>
+      <h3 class="caps">Who can get in <span>Checked 14:31</span></h3>
+      <div class="card">
+        <div class="row"><svg class="ok"><use href="#done"/></svg><span><b>Only you</b><small>The Tailscale login sam@example.com, and no other</small></span></div>
+        <div class="row"><svg class="ok"><use href="#done"/></svg><span><b>Not on the public internet</b><small>Funnel is off for every Delamain address</small></span></div>
+        <div class="row"><svg class="ok"><use href="#done"/></svg><span><b>Encrypted all the way</b><small>From this phone to the PC</small></span></div>
+      </div>
+    </section>
+    <footer class="statusbar">Claude Code · auto <i></i>38%<span class="last">#318 Landed · 14:29</span></footer>
+    <nav class="activity" aria-label="Views"><a href="#inbox" aria-label="Inbox"><svg><use href="#n-inbox"/></svg><b>2</b></a><a href="#home" aria-label="Home"><svg><use href="#n-home"/></svg></a><a href="#codebase" aria-label="Architecture"><svg><use href="#n-code"/></svg></a><a href="#design" aria-label="UX"><svg><use href="#n-ux"/></svg></a><a href="#ui" aria-label="UI"><svg><use href="#n-ui"/></svg></a><a href="#plan" aria-label="Planning"><svg><use href="#n-plan"/></svg></a><a href="#map" aria-label="Execution"><svg><use href="#n-map"/></svg></a><a href="#agents" aria-label="Agents"><svg><use href="#n-agents"/></svg></a><a href="#health" aria-label="Health"><svg><use href="#n-health"/></svg></a><a href="#insights" aria-label="Insights"><svg><use href="#n-insights"/></svg></a><a href="#guide" aria-label="Guide"><svg><use href="#n-guide"/></svg></a></nav>
+    <div class="home-bar"></div>
+  </div>
+  <figcaption><b>Connected, top of the view</b>Light runs through the tunnel because this phone is connected; the switches and the safety checks follow.</figcaption>
+</figure>
+
+<figure>
+  <div class="phone">
+    <div class="clock" aria-hidden="true">14:32<svg><use href="#signal"/></svg></div>
+    <header class="titlebar">
+      <button class="brand" aria-label="Delamain: repo, branch, runs and Remote control"><svg class="mk"><use href="#mark"/></svg>Delamain<svg class="down"><use href="#down"/></svg></button>
+      <button class="cmd"><span>Go to a ticket or run a command</span></button>
+      <button class="tool" aria-label="Read GitHub and git again"><svg><use href="#again"/></svg>14:31</button>
+      <button class="new" aria-label="New feature"><svg><use href="#plus"/></svg></button>
+    </header>
+    <section class="view">
+      <h3 class="caps">Add another phone or tablet</h3>
+      <div class="card pick">
+        <div class="code">
+          <svg class="qr qr-a" viewBox="0 0 29 29" role="img" aria-label="QR code that opens delamain"><use href="#qr-eyes" width="29" height="29"/><use href="#qr-dots" x="2" y="2" width="25" height="25"/></svg>
+          <svg class="qr qr-b" viewBox="0 0 29 29" role="img" aria-label="QR code that opens ledger"><use href="#qr-eyes" width="29" height="29"/><g transform="matrix(0 1 1 0 0 0)"><use href="#qr-dots" x="2" y="2" width="25" height="25"/></g></svg>
+          <div class="address"><code><span class="at-a">https://workbench.example.ts.net:8443</span><span class="at-b">https://workbench.example.ts.net:8444</span></code><button aria-label="Copy the address"><svg><use href="#copy"/></svg>Copy</button></div>
+        </div>
+        <label class="row"><input type="radio" name="repo" id="repo-a" checked><span><b>delamain</b><small>The repo you are in</small></span></label>
+        <label class="row"><input type="radio" name="repo" id="repo-b"><span><b>ledger</b><small>Running</small></span></label>
+        <div class="row"><input type="radio" name="repo" disabled aria-label="field-notes"><span><b>field-notes</b><small>Not running, so it has no code yet</small></span><button>Start</button></div>
+      </div>
+      <h3 class="caps">On the other device</h3>
+      <ol class="steps">
+        <li><span>Sign in to Tailscale as sam@example.com.</span></li>
+        <li><span>Scan the code with the camera.</span></li>
+        <li><span>Add the page to the home screen from the browser menu. Delamain then opens like an app.</span></li>
+      </ol>
+    </section>
+    <footer class="statusbar">Claude Code · auto <i></i>38%<span class="last">#318 Landed · 14:29</span></footer>
+    <nav class="activity" aria-label="Views"><a href="#inbox" aria-label="Inbox"><svg><use href="#n-inbox"/></svg><b>2</b></a><a href="#home" aria-label="Home"><svg><use href="#n-home"/></svg></a><a href="#codebase" aria-label="Architecture"><svg><use href="#n-code"/></svg></a><a href="#design" aria-label="UX"><svg><use href="#n-ux"/></svg></a><a href="#ui" aria-label="UI"><svg><use href="#n-ui"/></svg></a><a href="#plan" aria-label="Planning"><svg><use href="#n-plan"/></svg></a><a href="#map" aria-label="Execution"><svg><use href="#n-map"/></svg></a><a href="#agents" aria-label="Agents"><svg><use href="#n-agents"/></svg></a><a href="#health" aria-label="Health"><svg><use href="#n-health"/></svg></a><a href="#insights" aria-label="Insights"><svg><use href="#n-insights"/></svg></a><a href="#guide" aria-label="Guide"><svg><use href="#n-guide"/></svg></a></nav>
+    <div class="home-bar"></div>
+  </div>
+  <figcaption><b>Connected, scrolled to the code</b>The code opens the repo you are in; pick another running repo below it to switch the code.</figcaption>
+</figure>
+
+<figure>
+  <div class="phone">
+    <div class="clock" aria-hidden="true">14:32<svg><use href="#signal"/></svg></div>
+    <header class="titlebar" inert>
+      <button class="brand"><svg class="mk"><use href="#mark"/></svg>Delamain<svg class="down"><use href="#down"/></svg></button>
+      <button class="cmd"><span>Go to a ticket or run a command</span></button>
+      <button class="tool" aria-label="Read GitHub and git again"><svg><use href="#again"/></svg>14:31</button>
+      <button class="new" aria-label="New feature"><svg><use href="#plus"/></svg></button>
+    </header>
+    <section class="view" inert>
+      <div class="head"><h1>Remote control</h1><span class="chip"><svg><use href="#live"/></svg>On</span></div>
+      <div class="card hero">
+        <svg class="art" viewBox="0 0 781 344" aria-hidden="true"><use href="#art"/></svg>
+        <div class="hero-words"><h2>This phone is connected</h2><p>Since 14:02, through your own Tailscale network</p></div>
+      </div>
+      <div class="card">
+        <label class="row"><span><b>Remote control</b><small>Every repo opened in Delamain on this PC</small></span><input type="checkbox" role="switch" checked></label>
+        <label class="row"><span><b>Keep the PC awake</b><small>Its screen may still turn off</small></span><input type="checkbox" role="switch" checked></label>
+      </div>
+      <h3 class="caps">Who can get in <span>Checked 14:31</span></h3>
+      <div class="card"><div class="row"><svg class="ok"><use href="#done"/></svg><span><b>Only you</b><small>The Tailscale login sam@example.com, and no other</small></span></div></div>
+    </section>
+    <div class="scrim"></div>
+    <div class="ask" role="alertdialog" aria-labelledby="ask-title" aria-describedby="ask-text">
+      <h2 id="ask-title">Turn off Remote control?</h2>
+      <p id="ask-text">This phone loses Delamain at once. You can turn it on again only at your PC, workbench.</p>
+      <p>Runs on the PC go on without you.</p>
+      <button class="off">Turn it off</button>
+      <button>Keep it on</button>
+    </div>
+  </div>
+  <figcaption><b>Turning it off, the question</b>The switch asks first, since this phone cannot turn Remote control on again.</figcaption>
+</figure>
+
+<figure>
+  <div class="phone">
+    <div class="clock" aria-hidden="true">14:36<svg><use href="#signal"/></svg></div>
+    <header class="titlebar">
+      <button class="brand" aria-label="Delamain: repo, branch, runs and Remote control"><svg class="mk"><use href="#mark"/></svg>Delamain<svg class="down"><use href="#down"/></svg></button>
+      <button class="cmd"><span>Go to a ticket or run a command</span></button>
+      <button class="tool" aria-label="Read GitHub and git again" disabled><svg><use href="#again"/></svg>14:31</button>
+      <button class="new" aria-label="New feature" disabled><svg><use href="#plus"/></svg></button>
+    </header>
+    <div class="lost" role="status"><svg><use href="#fail"/></svg><span><b>Your PC cannot be reached</b>You see its state of 14:33. Trying again…</span><button>Try now</button></div>
+    <section class="view">
+      <div class="head"><h1>Remote control</h1><span class="chip" data-tone="grey"><svg><use href="#clock"/></svg>On at 14:33</span></div>
+      <div class="card hero" data-lost>
+        <svg class="art" viewBox="0 0 781 344" role="img" aria-label="The tunnel between workbench and this phone is dark"><use href="#art-lost"/></svg>
+        <div class="hero-words"><h2>Connection lost at 14:33</h2><p>The PC may be asleep, off or without internet</p></div>
+      </div>
+      <div class="card">
+        <label class="row"><span><b>Remote control</b><small>Back when the PC answers</small></span><input type="checkbox" role="switch" checked disabled></label>
+        <label class="row"><span><b>Keep the PC awake</b><small>Back when the PC answers</small></span><input type="checkbox" role="switch" checked disabled></label>
+      </div>
+      <h3 class="caps">Who can get in <span>Last checked 14:31</span></h3>
+      <div class="card">
+        <div class="row"><svg class="old"><use href="#done"/></svg><span><b>Only you</b><small>The Tailscale login sam@example.com, and no other</small></span></div>
+        <div class="row"><svg class="old"><use href="#done"/></svg><span><b>Not on the public internet</b><small>Funnel is off for every Delamain address</small></span></div>
+        <div class="row"><svg class="old"><use href="#done"/></svg><span><b>Encrypted all the way</b><small>From this phone to the PC</small></span></div>
+      </div>
+    </section>
+    <footer class="statusbar">Claude Code · auto <i></i>38%<span class="last">#318 Landed · 14:29</span></footer>
+    <nav class="activity" aria-label="Views"><a href="#inbox" aria-label="Inbox"><svg><use href="#n-inbox"/></svg><b>2</b></a><a href="#home" aria-label="Home"><svg><use href="#n-home"/></svg></a><a href="#codebase" aria-label="Architecture"><svg><use href="#n-code"/></svg></a><a href="#design" aria-label="UX"><svg><use href="#n-ux"/></svg></a><a href="#ui" aria-label="UI"><svg><use href="#n-ui"/></svg></a><a href="#plan" aria-label="Planning"><svg><use href="#n-plan"/></svg></a><a href="#map" aria-label="Execution"><svg><use href="#n-map"/></svg></a><a href="#agents" aria-label="Agents"><svg><use href="#n-agents"/></svg></a><a href="#health" aria-label="Health"><svg><use href="#n-health"/></svg></a><a href="#insights" aria-label="Insights"><svg><use href="#n-insights"/></svg></a><a href="#guide" aria-label="Guide"><svg><use href="#n-guide"/></svg></a></nav>
+    <div class="home-bar"></div>
+  </div>
+  <figcaption><b>The PC cannot be reached</b>A bar under the title says so; the last state stays readable and every act is off until the PC is back.</figcaption>
+</figure>
+
+<figure class="side">
+  <div class="phone">
+    <header class="titlebar">
+      <button class="brand" aria-label="Delamain: repo, branch, runs and Remote control"><svg class="mk"><use href="#mark"/></svg>Delamain<svg class="down"><use href="#down"/></svg></button>
+      <button class="cmd"><span>Go to a ticket or run a command</span></button>
+      <button class="tool" aria-label="Read GitHub and git again"><svg><use href="#again"/></svg>14:31</button>
+      <button class="new" aria-label="New feature"><svg><use href="#plus"/></svg></button>
+    </header>
+    <section class="view">
+      <div>
+        <div class="head"><h1>Remote control</h1><span class="chip"><svg><use href="#live"/></svg>On</span></div>
+        <div class="card hero">
+          <svg class="art" viewBox="0 0 781 344" role="img" aria-label="Light runs through the Tailscale tunnel between workbench and this phone"><use href="#art"/></svg>
+          <div class="hero-words"><h2>This phone is connected</h2><p>Since 14:02, through your own Tailscale network</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <label class="row"><span><b>Remote control</b><small>Every repo opened in Delamain on this PC</small></span><input type="checkbox" role="switch" checked></label>
+          <label class="row"><span><b>Keep the PC awake</b><small>Its screen may still turn off</small></span><input type="checkbox" role="switch" checked></label>
+        </div>
+        <h3 class="caps">Who can get in <span>Checked 14:31</span></h3>
+        <div class="card">
+          <div class="row"><svg class="ok"><use href="#done"/></svg><span><b>Only you</b><small>The Tailscale login sam@example.com, and no other</small></span></div>
+          <div class="row"><svg class="ok"><use href="#done"/></svg><span><b>Not on the public internet</b><small>Funnel is off for every Delamain address</small></span></div>
+          <div class="row"><svg class="ok"><use href="#done"/></svg><span><b>Encrypted all the way</b><small>From this phone to the PC</small></span></div>
+        </div>
+      </div>
+    </section>
+    <footer class="statusbar">Claude Code · auto <i></i>38%<span class="last">#318 Landed · 14:29</span></footer>
+    <nav class="activity" aria-label="Views"><a href="#inbox" aria-label="Inbox"><svg><use href="#n-inbox"/></svg><b>2</b></a><a href="#home" aria-label="Home"><svg><use href="#n-home"/></svg></a><a href="#codebase" aria-label="Architecture"><svg><use href="#n-code"/></svg></a><a href="#design" aria-label="UX"><svg><use href="#n-ux"/></svg></a><a href="#ui" aria-label="UI"><svg><use href="#n-ui"/></svg></a><a href="#plan" aria-label="Planning"><svg><use href="#n-plan"/></svg></a><a href="#map" aria-label="Execution"><svg><use href="#n-map"/></svg></a><a href="#agents" aria-label="Agents"><svg><use href="#n-agents"/></svg></a><a href="#health" aria-label="Health"><svg><use href="#n-health"/></svg></a><a href="#insights" aria-label="Insights"><svg><use href="#n-insights"/></svg></a><a href="#guide" aria-label="Guide"><svg><use href="#n-guide"/></svg></a></nav>
+    <div class="home-bar"></div>
+  </div>
+  <figcaption><b>Connected, phone on its side</b>At 932 px wide it keeps the phone layout, because its shorter side is under 600 px; the view uses two columns.</figcaption>
+</figure>
+
+</main>
+</body>
+</html>

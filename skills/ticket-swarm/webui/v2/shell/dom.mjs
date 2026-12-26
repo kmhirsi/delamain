@@ -21,6 +21,9 @@ export const menuOf = ({ kind, title, name = null }, label, ...rows) =>
 export const rowOf = (props, mark, words, end, ...more) =>
   h('li', props, mark, h('span', { class: 'cut' }, words), h('small', {}, end), ...more);
 
+export const titledList = (props, items) =>
+  h('ul', props, ...items.map(([attrs, title, words]) => h('li', attrs, h('b', {}, title), h('p', {}, words))));
+
 export const s = (tag, props = {}, ...kids) =>
   fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids);
 
@@ -59,7 +62,11 @@ export const ICONS = {
     'M12 10.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zM4 5.5v5M12 10.5V6.25c0-1.5-1-2.5-2.5-2.5H8',
     'M9.75 1.75 7.75 3.75l2 2',
   ],
+  'pc-lost': ['M1.75 2.25h12.5V11H1.75z', 'M8 11v2.75M5.25 13.75h5.5', 'M6.4 5l3.2 3.2M9.6 5 6.4 8.2'],
+  'pc-back': ['M1.75 2.25h12.5V11H1.75z', 'M8 11v2.75M5.25 13.75h5.5', 'M5.8 6.7l1.6 1.6 2.9-3.2'],
+  'phone-lost': ['M4 1.5h8v13H4z', 'M6.6 5.4l2.8 2.8M9.4 5.4 6.6 8.2', 'M7.25 12.25h1.5'],
   phone: ['M4.75 1.75h6.5v12.5h-6.5z', 'M7.25 12h1.5'],
+  remote: ['M8.5 10.75H1.75v-8h12.5V5.5M4.5 13.25h4M6.5 10.75v2.5M10.75 7.75h3.5v6.5h-3.5z'],
   desktop: ['M1.75 2.75h12.5v8H1.75z', 'M6 13.75h4M8 10.75v3'],
   browser: ['M1.75 2.75h12.5v10.5H1.75z', 'M1.75 5.75h12.5', 'M3.75 4.25h.01M5.5 4.25h.01'],
   terminal: ['M1.75 2.75h12.5v10.5H1.75z', 'M4.25 6.25 6.5 8.25l-2.25 2', 'M8 10.25h3.5'],

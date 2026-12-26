@@ -2,13 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ActionError } from '../server/webui-http.mjs';
+import { bindTrust, makeTrust } from '../server/webui-trust.mjs';
 import { removeLater } from '../../fixtures/remove-later.mjs';
 import {
+  addressOf,
   forgetRepo,
   hereRoute,
   isAlive,
@@ -16,9 +18,11 @@ import {
   listRepos,
   noteRepo,
   openRepo,
+  openRoute,
   readRepos,
   repoRootOf,
   stopRepo,
+  stopRoute,
 } from './webui-repos.mjs';
 
 function world(t, names = ['one', 'two']) {
@@ -119,7 +123,20 @@ void test('a repo whose server runs opens at its address, and nothing starts', a
   noteRepo({ home, root: two, port: 5002 });
   const { spawn, calls } = fakeSpawn();
   const opened = await openRepo({ home, root: one, spawn, alive: async () => true, top: same }, two);
-  assert.deepEqual(opened, { url: 'http://127.0.0.1:5002/', root: two, started: false });
+  assert.deepEqual(opened, { root: two, port: 5002, started: false });
+  assert.equal(calls.length, 0);
+});
+
+void test('a repo noted by another path of its folder is the same repo, and nothing starts', async (t) => {
+  const { base, home, one, two } = world(t);
+  const [other, here] = ['other', 'here'].map((name) => path.join(base, name));
+  symlinkSync(two, other, 'junction');
+  symlinkSync(one, here, 'junction');
+  noteRepo({ home, root: other, port: 5002 });
+  const { spawn, calls } = fakeSpawn();
+  const context = { home, root: one, spawn, alive: async () => true, top: same, poll: 5, ms: 30 };
+  assert.deepEqual(await openRepo(context, two), { root: two, port: 5002, started: false });
+  await assert.rejects(openRepo(context, here), /This repo is open here\./u);
   assert.equal(calls.length, 0);
 });
 
@@ -135,7 +152,7 @@ void test('a repo with no server gets one on a free port, apart from this server
   });
   const alive = async (entry) => up && entry.port === 6002;
   const opened = await openRepo({ home, root: one, spawn, alive, top: same, poll: 5, ms: 5000 }, two);
-  assert.deepEqual(opened, { url: 'http://127.0.0.1:6002/', root: two, started: true });
+  assert.deepEqual(opened, { root: two, port: 6002, started: true });
   assert.equal(calls.length, 1);
   const [{ command, args, options }] = calls;
   assert.equal(command, process.execPath);
@@ -267,4 +284,138 @@ void test('at the top of a disk the picker has no parent and names the other dis
   const listed = listFolders({ root: process.cwd(), home: top }, top);
   assert.equal(listed.parent, null);
   assert.ok(listed.roots.length > 0);
+});
+
+const MACHINE = 'studio.tail-example.ts.net';
+const AWAY = { origin: `https://${MACHINE}`, login: 'owner@example.com' };
+
+const tailnet = (root, at, target) => ({
+  claims: [{ port: at, root }],
+  serves: [{ port: at, target: String(target), funnel: false }],
+  machine: MACHINE,
+});
+
+void test('a phone gets the tailnet address of the wanted repo, with no port for 443', (t) => {
+  const { one, two } = world(t);
+  const first = tailnet(one, 443, 5001);
+  const second = tailnet(two, 8443, 5002);
+  const both = {
+    claims: [...first.claims, ...second.claims],
+    serves: [...first.serves, ...second.serves],
+    machine: MACHINE,
+  };
+  assert.equal(addressOf({ entry: { root: one, port: 5001 }, remote: true, ...both }), `https://${MACHINE}/`);
+  assert.equal(addressOf({ entry: { root: two, port: 5002 }, remote: true, ...both }), `https://${MACHINE}:8443/`);
+});
+
+void test('a phone gets no address until the entry of that repo serves its own server', (t) => {
+  const { one, two } = world(t);
+  const entry = { root: two, port: 5002 };
+  const ready = tailnet(two, 8443, 5002);
+  assert.equal(addressOf({ entry, remote: true, ...ready, serves: [] }), null, 'no entry yet');
+  assert.equal(addressOf({ entry, remote: true, ...ready, claims: [] }), null, 'no port for the repo yet');
+  assert.equal(addressOf({ entry, remote: true, ...tailnet(two, 8443, 4999) }), null, 'the entry of an old server');
+  assert.equal(addressOf({ entry, remote: true, ...tailnet(one, 8443, 5002) }), null, 'the port of another repo');
+});
+
+void test('the PC gets the 127.0.0.1 address, also when the repo has a tailnet entry', (t) => {
+  const { two } = world(t);
+  const entry = { root: two, port: 5002 };
+  assert.equal(addressOf({ entry, remote: false, ...tailnet(two, 443, 5002) }), 'http://127.0.0.1:5002/');
+  assert.equal(addressOf({ entry, remote: false, claims: [], serves: [], machine: MACHINE }), 'http://127.0.0.1:5002/');
+});
+
+async function serve(t, handle) {
+  const server = createServer(handle);
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const end = () => {
+    server.close();
+    server.closeAllConnections();
+  };
+  t.after(end);
+  return { port: server.address().port, end };
+}
+
+async function page(t, route) {
+  const { port } = await serve(t, (req, res) => {
+    bindTrust(req, makeTrust({ port: req.socket.localPort, remote: () => AWAY }));
+    void route(req, res);
+  });
+  return (root, { remote }) =>
+    new Promise((resolve, reject) => {
+      const headers = remote
+        ? { host: MACHINE, origin: AWAY.origin, 'tailscale-user-login': AWAY.login }
+        : { origin: `http://127.0.0.1:${port}` };
+      const req = request(
+        { host: '127.0.0.1', port, method: 'POST', headers: { ...headers, 'content-type': 'application/json' } },
+        (res) => {
+          let text = '';
+          res.on('data', (chunk) => {
+            text += chunk;
+          });
+          res.on('end', () => resolve({ status: res.statusCode, body: JSON.parse(text) }));
+        },
+      );
+      req.on('error', reject);
+      req.end(JSON.stringify({ root }));
+    });
+}
+
+async function repoServer(t, root, { quits = true } = {}) {
+  const here = hereRoute({ root });
+  const server = await serve(t, (req, res) => {
+    if (req.url !== '/repos/quit') {
+      here({ req, res });
+      return;
+    }
+    res.writeHead(quits ? 200 : 404, { connection: 'close' });
+    res.end('{}');
+    if (quits) {
+      server.end();
+    }
+  });
+  return server;
+}
+
+void test('a request from the PC that opens a repo never gets a tailnet address', async (t) => {
+  const { home, one, two } = world(t);
+  execFileSync('git', ['init', '-q', two]);
+  const wanted = await repoRootOf(two);
+  const { port } = await repoServer(t, wanted);
+  noteRepo({ home, root: wanted, port });
+  const ask = await page(t, openRoute({ root: one, home }));
+  const answer = await ask(two, { remote: false });
+  assert.equal(answer.status, 200);
+  assert.equal(answer.body.url, `http://127.0.0.1:${port}/`);
+});
+
+void test('a phone stops another repo, and it leaves the list', async (t) => {
+  const { home, one, two } = world(t);
+  const { port } = await repoServer(t, two);
+  noteRepo({ home, root: two, port });
+  const ask = await page(t, stopRoute({ root: one, home }));
+  const answer = await ask(two, { remote: true });
+  assert.deepEqual(answer, { status: 200, body: { root: two, stopped: true } });
+  assert.deepEqual(readRepos(home), []);
+  assert.equal(await isAlive({ root: two, port }), false);
+});
+
+void test('the words that say to close a terminal tell a phone that the terminal is on the PC', async (t) => {
+  const { home, one, two } = world(t);
+  const { port } = await repoServer(t, two, { quits: false });
+  noteRepo({ home, root: two, port });
+  const ask = await page(t, stopRoute({ root: one, home }));
+  const asked = [one, two].flatMap((root) => [ask(root, { remote: true }), ask(root, { remote: false })]);
+  const [ownAway, ownLocal, otherAway, otherLocal] = await Promise.all(asked);
+  for (const away of [ownAway, otherAway]) {
+    assert.equal(away.status, 400);
+    assert.match(away.body.error, /terminal/iu);
+    assert.match(away.body.error, /\bPC\b/u);
+  }
+  for (const local of [ownLocal, otherLocal]) {
+    assert.match(local.body.error, /terminal/iu);
+    assert.doesNotMatch(local.body.error, /\bPC\b/u);
+  }
 });

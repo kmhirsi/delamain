@@ -12,6 +12,7 @@ import {
 } from './chat-model.mjs';
 import { stepCtx } from './chat-steps.mjs';
 import { btn } from './code-block.mjs';
+import { PHONE } from './device.mjs';
 import { h, icon } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
 import { actingOn, draftAct, onDrafts, refreshDrafts } from './drafts.mjs';
@@ -105,7 +106,7 @@ const state = {
 
 const settingsNow = () => ({ ...state.settings, ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
-const canDock = () => innerWidth >= 900;
+const canDock = () => innerWidth >= 900 && !matchMedia(PHONE).matches;
 const isInline = () => state.view === 'home' && Boolean(state.host?.isConnected);
 const talking = () => Boolean(state.sending || state.pending || state.error || state.thread?.items?.length);
 const meeting = () => isInline() && !state.met && !state.id;

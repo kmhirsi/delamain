@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { notRun } from '../../shell/toast.mjs';
 import { andList, dayOf, folderLabel, hideKey, NAMED, plural, short, staleOf } from '../design/design-fresh.mjs';
 
 const POLL = 3000;
@@ -37,7 +38,7 @@ async function runJourneys(stories, refresh) {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(stories.length > 0 ? { stories } : {}),
-  }).catch(() => null);
+  }).catch((error) => notRun('Capture the screens', error));
   last = null;
   refresh?.();
 }

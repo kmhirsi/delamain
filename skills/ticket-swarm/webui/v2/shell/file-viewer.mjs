@@ -1,4 +1,5 @@
 import { btn, codeBlock, copyButton, diffBlock, termBlock } from './code-block.mjs';
+import { isRemotePage } from './device.mjs';
 import { h, icon } from './dom.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { langName, langOfFile } from './hl.mjs';
@@ -38,6 +39,8 @@ export function changedLines(change) {
   return marked;
 }
 
+export const codeHref = (root, file) => `vscode://file/${encodeURI(`${root.replaceAll('\\', '/')}/${file}`)}`;
+
 export function editorLink(root, file, line = null) {
   if (!root) {
     return null;
@@ -48,6 +51,10 @@ export function editorLink(root, file, line = null) {
     .map(encodeURIComponent)
     .join('/')
     .replace(/^(?<drive>[A-Za-z])%3A/u, '$<drive>:')}${line ? `:${line}` : ''}`;
+}
+
+export function fileAct({ root, file, remote }) {
+  return remote ? { open: file } : { href: codeHref(root, file) };
 }
 
 const note = (text, tone = null) => h('p', { class: 'fv-note', 'data-tone': tone }, text);
@@ -65,11 +72,7 @@ function fileBody(view, { line, change }) {
     );
   }
   if (view.kind !== 'text') {
-    return note(
-      view.kind === 'big'
-        ? `This file is too big to show here (${sizeText(view.size)}). Open it in your editor.`
-        : 'This file is not text, so it is not shown here.',
-    );
+    return note('This file is not text, so it is not shown here.');
   }
   if (view.text === '') {
     return note('This file is empty.');
@@ -89,6 +92,9 @@ function fileBody(view, { line, change }) {
 }
 
 function diffBody(change, file) {
+  if (change.hunks.length === 0) {
+    return note('This change has no lines to show.');
+  }
   const block = diffBlock(change.hunks, { lang: langOfFile(file), bare: true });
   block.classList.add('fv-code');
   return block;
@@ -110,11 +116,16 @@ function tabsOf(names, show) {
   return Object.assign(tabs, { pick });
 }
 
-export function openFileViewer(file, { line = null, tab = 'file', change = null, root = '', read = readFile } = {}) {
+export function openFileViewer(
+  file,
+  { line = null, tab = 'file', change = null, root = '', read = readFile, tree = '' } = {},
+) {
   const path = String(file).replaceAll('\\', '/');
-  const info = h('span', { class: 'ck-meta' }, 'Reading…');
+  const files = tree !== null;
+  const remote = isRemotePage(globalThis.location);
+  const info = h('span', { class: 'ck-meta' }, files ? 'Reading…' : '');
   const stage = h('div', { class: 'fv-stage' }, note('Reading the file…'));
-  const bodies = { file: stage, changes: change ? diffBody(change, path) : null };
+  const bodies = { file: files ? stage : null, changes: change ? diffBody(change, path) : null };
   const show = (id) => {
     for (const [name, body] of Object.entries(bodies)) {
       if (body) {
@@ -122,25 +133,26 @@ export function openFileViewer(file, { line = null, tab = 'file', change = null,
       }
     }
   };
-  const tabs = change
-    ? tabsOf(
-        [
-          ['file', 'File'],
+  const tabs =
+    change && files
+      ? tabsOf(
           [
-            'changes',
-            'Changes in this chat',
-            h(
-              'span',
-              { class: 'ck-meta' },
-              change.added ? h('span', { class: 'ck-add' }, `+${change.added}`) : null,
-              change.removed ? h('span', { class: 'ck-del' }, `−${change.removed}`) : null,
-            ),
+            ['file', 'File'],
+            [
+              'changes',
+              tree ? 'Changes' : 'Changes in this chat',
+              h(
+                'span',
+                { class: 'ck-meta' },
+                change.added ? h('span', { class: 'ck-add' }, `+${change.added}`) : null,
+                change.removed ? h('span', { class: 'ck-del' }, `−${change.removed}`) : null,
+              ),
+            ],
           ],
-        ],
-        show,
-      )
-    : null;
-  const editor = editorLink(root, path, line);
+          show,
+        )
+      : null;
+  const editor = remote ? null : editorLink(root, path, line);
   const dialog = h(
     'dialog',
     { class: 'fv', 'aria-label': path },
@@ -162,7 +174,7 @@ export function openFileViewer(file, { line = null, tab = 'file', change = null,
         : null,
       btn('Close', icon('close'), () => dialog.close(), { title: 'Close (Esc)' }),
     ),
-    stage,
+    bodies.file,
     bodies.changes,
   );
   dialog.addEventListener('click', (e) => {
@@ -173,20 +185,25 @@ export function openFileViewer(file, { line = null, tab = 'file', change = null,
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
-  tabs?.pick(tab === 'changes' ? 'changes' : 'file');
-  void read(path).then(
-    (view) => {
-      const words =
-        view.kind === 'text' ? [`${view.lines} lines`, langName(langOfFile(view.path))] : [sizeText(view.size)];
-      info.textContent = words.join(' · ');
-      stage.replaceChildren(fileBody(view, { line, change }));
-      stage.querySelector('[data-at]')?.scrollIntoView({ block: 'center' });
-    },
-    (error) => {
-      info.textContent = '';
-      stage.replaceChildren(note(failureOf(error), 'bad'));
-    },
-  );
+  tabs?.pick(tab === 'changes' || !files ? 'changes' : 'file');
+  if (files) {
+    void read(tree ? `${tree}/${path}` : path).then(
+      (view) => {
+        const words =
+          view.kind === 'text'
+            ? [`${view.cut ? 'First ' : ''}${view.lines} lines`, langName(langOfFile(view.path))]
+            : [sizeText(view.size)];
+        info.textContent = words.join(' · ');
+        const cut = `Only the first part of this file shows. The whole file is ${sizeText(view.size)}.`;
+        stage.replaceChildren(...(view.cut ? [note(cut)] : []), fileBody(view, { line, change }));
+        stage.querySelector('[data-at]')?.scrollIntoView({ block: 'center' });
+      },
+      (error) => {
+        info.textContent = '';
+        stage.replaceChildren(note(failureOf(error), 'bad'));
+      },
+    );
+  }
   return dialog;
 }
 

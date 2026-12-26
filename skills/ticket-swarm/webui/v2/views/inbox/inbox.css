@@ -155,7 +155,10 @@
   display: none;
 }
 
-@media (width < 900px) {
+@media (width < 600px),
+  (width < 900px) and (not (pointer: coarse)),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .inbox-info {
     display: block;
     min-width: 0;

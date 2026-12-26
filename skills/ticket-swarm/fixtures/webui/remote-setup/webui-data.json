@@ -1,0 +1,42 @@
+{
+  "worktrees": [],
+  "features": [],
+  "remote": {
+    "on": false,
+    "state": "setup",
+    "steps": [
+      {
+        "id": "installed",
+        "state": "done",
+        "words": "Tailscale is on this PC"
+      },
+      {
+        "id": "signed-in",
+        "state": "done",
+        "words": "You are signed in"
+      },
+      {
+        "id": "https",
+        "state": "failed",
+        "words": "Allow HTTPS in Tailscale",
+        "link": "https://login.tailscale.com/admin/dns"
+      },
+      {
+        "id": "phone",
+        "state": "open",
+        "words": "Get Tailscale on your phone",
+        "link": "https://tailscale.com/download"
+      }
+    ],
+    "url": null,
+    "login": "sam@example.com",
+    "machine": "workbench",
+    "error": null,
+    "devices": [],
+    "awake": {
+      "wanted": true,
+      "held": false,
+      "error": null
+    }
+  }
+}
