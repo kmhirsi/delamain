@@ -98,14 +98,7 @@
     "zoom in",
     "zoom out"
   ],
-  "docs": [
-    "adrs",
-    "back to health",
-    "coding standards",
-    "glossary",
-    "map",
-    "rules"
-  ],
+  "docs": ["adrs", "back to health", "coding standards", "glossary", "map", "rules"],
   "feature": [
     "0 behind main · catch up",
     "0 ticket stopped",
@@ -146,9 +139,7 @@
     "timeline",
     "transcripts"
   ],
-  "health": [
-    "view"
-  ],
+  "health": ["view"],
   "inbox": [
     "a ticket card of the board",
     "allow",
@@ -234,13 +225,7 @@
     "use backup for #0",
     "ux"
   ],
-  "plan": [
-    "create ticket",
-    "dark mode for the appdone answ…",
-    "planned model",
-    "start the grill session",
-    "unit"
-  ],
+  "plan": ["create ticket", "dark mode for the appdone answ…", "planned model", "start the grill session", "unit"],
   "ui": [
     "assets",
     "colour",

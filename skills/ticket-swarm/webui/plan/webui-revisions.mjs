@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { pastScope } from './plan-stations.mjs';
 import { mergedDraft } from './webui-plan-edit.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
@@ -169,12 +170,11 @@ export const scopeHash = ({ draft }) =>
     .slice(0, 16);
 
 export function scopeState(session) {
-  const { scope, draft, impact, published } = session ?? {};
+  const { scope } = session ?? {};
   if (scope) {
     return scope.hash === scopeHash(session) ? 'approved' : 'changed';
   }
-  const older = scope === undefined && (list(draft?.tickets).length > 0 || Boolean(impact) || Boolean(published));
-  return older ? 'approved' : 'open';
+  return scope === undefined && pastScope(session ?? {}) ? 'approved' : 'open';
 }
 
 const SNAP = [

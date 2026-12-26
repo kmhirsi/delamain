@@ -521,7 +521,7 @@ test('in a plan the keys work the seated UX view: the arrows walk, 0 fits, Escap
   await page.keyboard.press('Escape');
   await page.locator('.dz-dock').waitFor({ state: 'hidden' });
   const out = await page.evaluate(() => location.hash);
-  assert.match(out, /tab=story$/u);
+  assert.match(out, /tab=story(?:&auto=on)?$/u);
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => location.hash), out);
   assert.deepEqual(errors, []);

@@ -47,17 +47,18 @@ test(
     ]);
 
     await at('plan-questions', PLAN);
-    await sees('body', 'Where does Remote control live in the app?');
+    await sees('body', '7 questions left.');
 
     await at('plan-drafted', PLAN);
-    await sees('body', /Tickets\s*17/u);
+    await sees('.pf-step', 'UX is next.');
     await sees('body', 'Tier 3 · $8.38');
 
     await at('plan-impact', `${PLAN}?tab=code`);
     await sees('body', '120 changes');
-    await sees('button', 'Approve Architecture');
+    await sees('button', 'Back to UX');
     await at('plan-impact', `${PLAN}?tab=story`);
     await sees('body', '33 changes');
+    await sees('button', 'Approve UX');
 
     await at('plan-ready', `${PLAN}?tab=ui`);
     await sees('body', 'Remote control, on with a phone connected');

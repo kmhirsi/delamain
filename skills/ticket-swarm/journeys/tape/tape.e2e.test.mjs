@@ -45,7 +45,7 @@ test(
 
     await played.open(`plan/${SESSION}`);
     await sees('.question', 'Which theme does a new user get?');
-    await sees('.question', 'Where does the owner switch the theme?');
+    await sees('.pf-step', '2 questions left.');
     const answered = page.waitForResponse((response) => response.request().method() === 'POST');
     await page.locator('[data-accept]').first().click();
     assert.equal((await answered).status(), 200);
