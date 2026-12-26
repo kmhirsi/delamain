@@ -20,7 +20,7 @@ import { shellTokens } from '../webui/v2/shell/tokens.mjs';
 const HERE = import.meta.dirname;
 const DESKTOP = TARGETS[0].viewport;
 export const THEMES = SCHEMES;
-const STEP_MS = 15_000;
+const STEP_MS = 60_000;
 
 export function contextOf(story, { target = TARGETS[0].id, scheme = SCHEMES[0] } = {}) {
   if (!THEMES.includes(scheme)) {
@@ -72,6 +72,8 @@ function stopTree(child) {
 
 const agentBin = () => launcherIn(path.join(tmpdir(), 'delamain-journeys-agent'));
 
+const standInAgents = () => ({ CLAUDE_BIN: agentBin(), AGY_BIN: agentBin() });
+
 function startWebui(root) {
   const child = spawn(
     process.execPath,
@@ -79,7 +81,7 @@ function startWebui(root) {
     {
       stdio: ['ignore', 'pipe', 'inherit'],
       windowsHide: true,
-      env: { ...process.env, CLAUDE_BIN: agentBin(), DELAMAIN_REMOTE: 'off' },
+      env: { ...process.env, ...standInAgents(), DELAMAIN_REMOTE: 'off' },
     },
   );
   return new Promise((resolve, reject) => {
@@ -96,7 +98,7 @@ function startWebui(root) {
 }
 
 async function startPair({ browser, root, home, target, how, options }) {
-  process.env.CLAUDE_BIN = agentBin();
+  Object.assign(process.env, standInAgents());
   const pair = await startRemotePair({ root, dir: home, ...how });
   const through = { proxy: { server: pair.gate }, ignoreHTTPSErrors: true };
   const far = target !== TARGETS[0].id;
