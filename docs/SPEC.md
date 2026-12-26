@@ -1097,11 +1097,13 @@ A unit test holds the page to the code: each command is one of `bin/cli.mjs`, ea
 
 **The dry run** has five steps on the row, and a machine joins only when all pass:
 
-1. **Connect**: the machine answers, its key is kept, and it has enough cores, memory, shared memory and disk.
+1. **Connect**: the machine answers, its key is kept, and it says how many cores and how much memory it has. No size is refused: a small machine is tried like any other.
 2. **Set up**: the files of the repo arrive and its packages install.
 3. **Failures show**: a command made to fail comes back as failed. A machine that turns red into green never joins.
-4. **All tests**: the gate command of the repo passes. A file that fails is tried once more alone, as in a gate.
+4. **All tests**: the gate command of the repo passes. A file that fails is tried once more alone, as in a gate. After 2 hours they are stopped, and the row says how far they got.
 5. **Several at once**: two gates and more, for as long as that gets more done. This sets the places of the machine.
+
+It runs as a process of its own, so the page can be left or closed, and the Web UI can restart: the row shows where it is when you come back.
 
 A failed step says why, with the test files and the end of the output, **Start the dry run again** and **Ask Delamain about it** (a new chat with the prompt drafted, not sent). A machine joins per repo, and one that joined before keeps its place when a later dry run fails.
 

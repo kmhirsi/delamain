@@ -82,7 +82,7 @@ export function underText(machine, now) {
     down: down ? `no answer for ${roughText(now - down.since)}` : 'no answer',
     new: 'not used in this repo yet',
   }[state];
-  return upper([cpus ? `${cpus} cores` : '', said].filter(Boolean).join(' · ') || host);
+  return upper([cpus ? plural(cpus, 'core') : '', said].filter(Boolean).join(' · ') || host);
 }
 
 export function trialText({ step, gates, tries }) {
@@ -102,7 +102,7 @@ export function trialText({ step, gates, tries }) {
 export const askAbout = ({ name, cpus, memoryGb, trial }, command) =>
   [
     `The dry run of the test machine "${name}" failed.`,
-    cpus ? `It has ${cpus} CPU cores and ${memoryGb} GB of memory.` : '',
+    cpus ? `It has ${plural(cpus, 'CPU core')} and ${memoryGb} GB of memory.` : '',
     `Why: ${trial.why}`,
     trial.files.length > 0 ? `Test files that fail there: ${trial.files.join(', ')}` : '',
     trial.detail ? `Output:\n${trial.detail}` : '',
