@@ -36,7 +36,7 @@ export const WALKS = {
   },
   views: {
     themes: ['dark'],
-    stories: ['remote', 'tour', 'inspect', 'insights', 'pipeline', 'agents-settings', 'health', 'ui', 'keys'],
+    stories: ['remote', 'tour', 'inspect', 'insights', 'pipeline', 'agents-settings', 'health', 'machines', 'ui', 'keys'],
   },
 };
 

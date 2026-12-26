@@ -5,6 +5,7 @@ import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
 import { fileCache, ignoreOwnFiles } from '../../runner/interface-files.mjs';
 import { guardEnv } from '../../private/guards.mjs';
+import { machinesBrief } from '../machines/webui-machines.mjs';
 import { chooseSetup, privateBrief } from './webui-private.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
@@ -85,7 +86,7 @@ async function rereadAfter(cache, event) {
 
 const seenParents = new Map();
 
-function message({ root, cache, orch, files, clock, remote }, key) {
+function message({ root, cache, orch, files, clock, home, remote }, key) {
   const now = clock === null ? new Date() : new Date(clock);
   const closed = new Set(cache.closed.items());
   const lists = {
@@ -137,6 +138,7 @@ function message({ root, cache, orch, files, clock, remote }, key) {
     originError,
     read,
     private: privateBrief(root),
+    machines: machinesBrief({ root, home }),
     choose: chooseSetup(root),
     remote,
   };
@@ -213,7 +215,7 @@ async function remoteSide(switcher, source) {
   return { reload, state };
 }
 
-function streams(root, makeCache, orch, { clock, side }) {
+function streams(root, makeCache, orch, { clock, side, home }) {
   const clients = new Set();
   let timer = null;
   let last = 0;
@@ -225,7 +227,7 @@ function streams(root, makeCache, orch, { clock, side }) {
   const build = (key) => {
     const { on, state, devices = [], machine = null, error = null } = remoteState();
     const remote = { on, state, devices, machine, error };
-    const model = message({ root, cache, orch, files, clock, remote }, key);
+    const model = message({ root, cache, orch, files, clock, home, remote }, key);
     parents.set(key, model.webui.parent);
     return model;
   };
@@ -483,7 +485,7 @@ async function parts(options) {
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded, exec: exec ?? swarmExec(root) });
   const clock = (await source.clock?.()) ?? null;
   const side = await remoteSide(remote, source);
-  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch, { clock, side });
+  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch, { clock, side, home });
   const health = () => hub.cache.health.first();
   const start = (parent, model, provider, backup, extra) =>
     orch.act({ action: 'start', parent, model, provider, backup, ...extra });

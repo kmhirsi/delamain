@@ -260,3 +260,11 @@ _Avoid_: solo mode, stealth mode
 **Publish**:
 In private mode, sending a finished feature to their repo: you review what they will see, and only your approval pushes it and opens the pull request.
 _Avoid_: ship, release
+
+**Machine**:
+A container on other hardware that runs tests for this PC, and nothing else.
+_Avoid_: Test node, build box
+
+**Dry run**:
+The five steps a machine passes before it takes tests of a repo.
+_Avoid_: Trial, health check

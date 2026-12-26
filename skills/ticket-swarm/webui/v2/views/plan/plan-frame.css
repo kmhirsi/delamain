@@ -2037,7 +2037,8 @@ button.pu-pick[aria-expanded='true'] {
 .plan .lookup span,
 .pu-take-card header b,
 .toast-undo span,
-.insights .cut {
+.insights .cut,
+.mc .cut {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

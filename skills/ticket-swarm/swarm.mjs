@@ -9,7 +9,6 @@ import {
   COMMANDS,
   humanCommand,
   lock,
-  shellJoin,
   MANUAL_COMMANDS,
   opt,
   STARTS,
@@ -92,6 +91,9 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
                                                  or name each wrong field of it
   coverage                                       measure the line coverage of main under the gates lock
   deps                                           in a swarm worktree: replace shared dependency links with a private install
+  machines [list | setup [<file>] | add <name> <address> [--port <p>] | dry-run <id> | remove <id>]
+                                                 the test machines: containers on your Tailscale network that run the gates
+                                                 (lock gates) and the test files of agents (lock tests) in place of this PC
   lock [--name <name>] -- <command...>           run a command under a machine-wide mutex (default name: browser)
                                                  and record the wait (the runner adds --ticket <n> --by runner;
                                                  --announce prints "# swarm-lock taken" once it holds the lock)
@@ -111,7 +113,7 @@ async function lockCommand(a) {
     throw new Error('lock needs -- <command>');
   }
   const before = a.slice(0, i);
-  await lock(opt(before, '--name', 'browser'), shellJoin(a.slice(i + 1)), {
+  await lock(opt(before, '--name', 'browser'), a.slice(i + 1), {
     timeoutMin: Number(opt(before, '--timeout', '0')),
     ticket: opt(before, '--ticket', ''),
     by: opt(before, '--by', 'agent'),

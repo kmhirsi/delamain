@@ -4,6 +4,7 @@ import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { SKILLS } from '../health/coverage-record.mjs';
 import { writeDrafting } from './demo-drafting.mjs';
+import { sampleMachines } from './demo-machines.mjs';
 import { mapOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, folderOf, variantOf } from './targets.mjs';
 
@@ -920,13 +921,14 @@ export const SCENES = [
   'landing',
   'ready',
   'drafting',
+  'machines',
 ];
 
 export function scene(name, root = '/demo') {
   if (!SCENES.includes(name)) {
     throw new Error(`No scene "${name}". The scenes: ${SCENES.join(', ')}.`);
   }
-  if (name === 'drafting') {
+  if (['drafting', 'machines'].includes(name)) {
     return scene('tour', root);
   }
   const earlier = { tour: SEARCH, question: MERGED }[name] ?? null;
@@ -1187,6 +1189,9 @@ export function writeScene(root, name) {
     writeDrafting(root);
   }
   writeSceneFiles(root, scene(name, path.resolve(root)));
+  if (name === 'machines') {
+    sampleMachines({ root, home: root });
+  }
 }
 
 const demoFile = (n) => TICKETS.find((t) => t.n === n).file;

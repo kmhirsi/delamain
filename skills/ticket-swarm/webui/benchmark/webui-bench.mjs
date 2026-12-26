@@ -26,7 +26,18 @@ import { fileCache } from '../../runner/interface-files.mjs';
 import { loopWhile } from '../../runner/interface-processes.mjs';
 
 const LAUNCHER = path.join(import.meta.dirname, '../..', 'webui.mjs');
-const VIEWS = ['map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'codebase', 'health', 'health/docs'];
+const VIEWS = [
+  'map',
+  'feature',
+  'inbox',
+  'plan',
+  'agents',
+  'machines',
+  'insights',
+  'codebase',
+  'health',
+  'health/docs',
+];
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
 const SETTLE_MAX_MS = 90e3;
 const QUIET_MS = 1000;

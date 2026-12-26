@@ -84,6 +84,13 @@ That is [AstroPaper](https://github.com/satnaing/astro-paper), a repo we had no 
 </details>
 
 <details>
+<summary><b>Machines</b>: run the tests on your other computers, in a container, over Tailscale</summary>
+
+![Add a computer that runs the tests](docs/reels/machines.webp)
+
+</details>
+
+<details>
 <summary><b>Insights</b>: what the runs cost, and what they got done</summary>
 
 ![Read what the runs cost](docs/reels/insights.webp)
@@ -244,6 +251,7 @@ Any git repo works. Delamain also keeps checked coding standards for TypeScript,
 
 - [The demo folder](demo/README.md): six public repos, read by Delamain
 - [Web UI spec](docs/SPEC.md): every view, component and keyboard shortcut
+- [Test machines](docs/MACHINES.md): run the tests on your other computers, and how to set one up
 - [Remote control](docs/REMOTE.md): Delamain on your phone, how to set it up and why it is safe
 - [Pipeline](docs/PIPELINE.md): change the steps a ticket goes through
 - [Ticket swarm](skills/ticket-swarm/SKILL.md): how rounds, models, pause and review work
