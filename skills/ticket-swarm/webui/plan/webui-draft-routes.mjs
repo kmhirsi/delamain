@@ -100,7 +100,7 @@ async function publishSession({ root, home, exec, saved, changed }, { id, withou
   const session = { ...found, draft: withMapTickets(found.draft, found, mockupColours({ home, session: found })) };
   const open = unsigned(session, { withoutMockups });
   if (open[0] === 'impact') {
-    throw new PlanError(409, 'The session has no contract: run the Review step first.');
+    throw new PlanError(409, 'The session has no contract: approve UX and Architecture first.');
   }
   if (open.length > 0) {
     throw new PlanError(409, `A lens is not signed off: ${open.join(', ')}.`);

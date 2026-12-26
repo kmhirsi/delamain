@@ -139,7 +139,7 @@ export function withoutButton(ui, session) {
       type: 'button',
       'data-item': 'create-without-mockups',
       disabled: open || total === 0 || ui.state.publishing || lean,
-      title: lean ? 'Sign off Story and Code first: every plan keeps its contract.' : null,
+      title: lean ? 'Approve UX and Architecture first: every plan keeps its contract.' : null,
     },
     'Create without mockups',
   );
