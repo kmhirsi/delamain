@@ -93,6 +93,7 @@ export default {
       anchors: {
         hero: 'main .hero',
         harness: 'section[data-group="harness"]',
+        tests: 'section[data-group="tests"]',
         check: '[data-check="gates-cover"]',
         docs: '[data-item="view:claude-md"]',
         groups: 'section[data-group="tracker"]',
@@ -100,6 +101,7 @@ export default {
       notes: [
         { on: 'hero', text: 'How many things are set up, and how many are left.' },
         { on: 'harness', text: 'One tab per agent CLI. Claude Code is required.' },
+        { on: 'tests', text: 'How long agents wait for their tests, and whether a pass can be trusted.' },
         { on: 'check', text: 'What is not set up, with what it found and the button that fixes it.' },
         { on: 'docs', text: 'Opens the file a check reads.' },
         { on: 'groups', text: 'The setup by group: gates, swarm, tracker and board, agent context.' },
