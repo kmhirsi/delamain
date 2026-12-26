@@ -254,6 +254,7 @@ function start() {
 
 async function follow() {
   let offset = Number(arg ?? 0);
+  const caller = process.ppid;
   const buffer = Buffer.alloc(65536);
   const flush = () => {
     if (!fs.existsSync(at('log'))) {
@@ -268,6 +269,9 @@ async function follow() {
     fs.closeSync(fd);
   };
   for await (const _ of every(250)) {
+    if (process.ppid !== caller) {
+      return;
+    }
     fs.utimesSync(at('lease'), new Date(), new Date());
     const over = fs.existsSync(at('result.json')) || !alive(Number(readText(at('pid'))));
     flush();
