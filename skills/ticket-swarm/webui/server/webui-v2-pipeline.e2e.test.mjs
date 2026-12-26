@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { skipReason } from '../../fixtures/phone-walk.mjs';
 import { IDEA, TICKETS, planWalk } from '../../fixtures/plan-walk.mjs';
@@ -18,9 +19,19 @@ before(async () => {
 
 after(() => closeBrowser(browser));
 
-async function onPlan(t) {
+async function firstPlan(url) {
+  const { sessions } = await (await fetch(`${url}/plan`)).json();
+  if (sessions.length > 0) {
+    return sessions[0].id;
+  }
+  await sleep(50);
+  return firstPlan(url);
+}
+
+async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [] } = {}) {
   const walk = await planWalk();
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  held.forEach(walk.hold);
+  const context = await browser.newContext({ viewport, colorScheme: 'dark' });
   t.after(async () => {
     await context.close();
     await walk.close();
@@ -34,12 +45,13 @@ async function onPlan(t) {
       errors.push(response.url());
     }
   });
-  const made = await fetch(`${walk.url}/plan`, {
+  const made = fetch(`${walk.url}/plan`, {
     method: 'POST',
     headers: { origin: walk.url, 'content-type': 'application/json' },
     body: JSON.stringify({ idea: IDEA }),
   });
-  const { id } = await made.json();
+  const id = await firstPlan(walk.url);
+  t.after(() => made);
   await page.goto(`${walk.url}/#plan/${id}`);
   const station = (name) => page.locator(`.pf[data-station="${name}"]`);
   const at = (name) => station(name).waitFor();
@@ -145,5 +157,19 @@ test('a turn that fails says so and one press tries it again', OPTIONS, async (t
   await again.click();
   await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
   assert.equal(turnsOf(walk).filter((name) => name === 'design').length, 3);
+  assert.deepEqual(errors, []);
+});
+
+test('on a phone the next step keeps its place, on a short step and on a long one', OPTIONS, async (t) => {
+  const { page, errors, release } = await onPlan(t, { viewport: { width: 390, height: 844 }, held: ['round-1'] });
+  const foot = async () => {
+    const box = await page.locator('.pf-step').boundingBox();
+    return Math.round(box.y + box.height);
+  };
+  await page.locator(works).waitFor();
+  const reading = await foot();
+  release('round-1');
+  await page.locator('[data-accept]').first().waitFor();
+  assert.equal(await foot(), reading);
   assert.deepEqual(errors, []);
 });
