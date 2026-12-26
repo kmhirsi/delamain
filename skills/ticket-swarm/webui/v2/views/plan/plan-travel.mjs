@@ -39,10 +39,10 @@ export function morph(old, next) {
   }
 }
 
-const fadeIn = (el, y = 4) =>
+const fadeIn = (el, { y = 4, from = 0 } = {}) =>
   el?.animate(
     [
-      { opacity: 0, translate: `0 ${y}px` },
+      { opacity: from, translate: `0 ${y}px` },
       { opacity: 1, translate: '0 0' },
     ],
     {
@@ -67,14 +67,14 @@ function renewGateIn(old, next) {
   for (const [name, was] of parts) {
     const part = old.querySelector(name);
     if (part.textContent.replaceAll(/\d+/gu, '#') !== was.replaceAll(/\d+/gu, '#')) {
-      fadeIn(part);
+      fadeIn(part, { from: 0.6 });
     }
   }
 }
 
 export function deal(card) {
   if (!still()) {
-    fadeIn(card, 16);
+    fadeIn(card, { y: 16 });
   }
 }
 
