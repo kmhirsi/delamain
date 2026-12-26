@@ -30,5 +30,6 @@ export {
   writeTrial,
 } from './machines/store.mjs';
 export { expectedMs, gateMsOf } from './machines/pick.mjs';
+export { goodUser, hostSetups, myName } from './machines/host-setup.mjs';
 export { SETUP_FILE, setupCommand, setupScript } from './machines/setup-script.mjs';
 export { listDevices, sendSetup } from './machines/tailnet.mjs';

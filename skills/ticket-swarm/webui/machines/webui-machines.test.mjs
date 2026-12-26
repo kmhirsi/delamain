@@ -141,3 +141,29 @@ test('the first tests of a gate say nothing about the time left', () => {
   assert.equal(eta({ done: 1, expectMs: 200e3 }), 140e3);
   assert.equal(eta({ done: 50, expectMs: 200e3 }), 60e3);
 });
+
+test('a sign-in sets the machine up, and Cancel stops it', async (t) => {
+  const given = fixtureOf(t);
+  const ended = [];
+  const gate = Promise.withResolvers();
+  const connect = ({ user, password }) => ({
+    run: async (command) => {
+      ended.push([user, password, command]);
+      await gate.promise;
+      return { code: 255, out: '', err: 'Connection refused' };
+    },
+    stop: () => ended.push('stopped'),
+  });
+  const { get, post } = await serve(t, given, { login: { connect } });
+  await post('add', { name: 'anvil', host: '100.64.0.15', os: 'windows' });
+  assert.equal((await get('')).machines[0].setting, null);
+  assert.equal((await post('login', { id: 'anvil', user: '-oProxyCommand=x' })).status, 400);
+  assert.equal((await post('login', { id: 'anvil', user: 'jane', password: 'secret' })).status, 200);
+  assert.equal((await post('login', { id: 'anvil', user: 'jane' })).status, 400);
+  const [machine] = (await get('')).machines;
+  assert.deepEqual([machine.setting.state, machine.setting.what], ['run', 'Signing in']);
+  assert.doesNotMatch(JSON.stringify(machine), /secret/u);
+  await post('remove', { id: 'anvil' });
+  gate.resolve();
+  assert.deepEqual(ended, [['jane', 'secret', 'uname -s || ver'], 'stopped']);
+});

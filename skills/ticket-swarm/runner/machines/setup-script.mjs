@@ -21,7 +21,7 @@ export function setupScript(home) {
 
 const RUN = `bash ${SETUP_FILE}`;
 const COMMANDS = {
-  windows: `cd ~/Downloads; wsl ${RUN}`,
+  windows: `cd ~/Downloads; wsl ${RUN} always`,
   macOS: `cd ~/Downloads && ${RUN}`,
   linux: `sudo tailscale file get . ; ${RUN}`,
 };

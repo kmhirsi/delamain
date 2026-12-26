@@ -1,7 +1,8 @@
 const row = (name) => `main .mc-row[data-machine="${name}"]`;
 const ADD = 'main .mc-head button.primary';
 const DEVICE = `${row('add')} .mc-device:has-text("anvil")`;
-const CANCEL = `${row('anvil')} .mc-more button.ghost`;
+const CANCEL = `${row('anvil')} .mc-login button.ghost`;
+const SIGN = `${row('anvil')} .mc-login button.primary`;
 const TRY = `${row('nimbus')} button:has-text("Try now")`;
 const ASK = `${row('kiln')} .mc-more button.ag`;
 const REMOVE = `${row('kiln')} .mc-more button.ghost`;
@@ -71,13 +72,25 @@ export default {
       go: ({ tap }) => tap(DEVICE),
       settle: `${row('anvil')} .mc-cmd`,
       clip: true,
-      caption: 'Tailscale sent the setup file. The owner runs one command on anvil, and the dry run starts by itself.',
-      anchors: { steps: `${row('anvil')} .mc-steps`, command: `${row('anvil')} .mc-cmd`, cancel: CANCEL },
+      caption: 'Two ways to set anvil up: Delamain signs in over SSH, or the owner runs one command there.',
+      anchors: { sign: SIGN, command: `${row('anvil')} .mc-cmd`, cancel: CANCEL },
       notes: [
-        { on: 'steps', text: 'The dry run: connect, set up, see a failure, run all tests, find how many run at once.' },
-        { on: 'command', text: 'The one command. It starts a container that sees nothing of the computer around it.' },
+        { on: 'sign', text: 'Signs in with the SSH login of the owner, for the setup only.' },
+        {
+          on: 'command',
+          text: 'Tailscale sent the setup file. It starts a container that sees nothing of the computer around it.',
+        },
         { on: 'cancel', text: 'Forgets the computer again.' },
       ],
+    },
+    {
+      id: 'sign-in',
+      action: 'presses Set it up',
+      trigger: SIGN,
+      go: ({ tap }) => tap(SIGN),
+      settle: `${row('anvil')} .mc-login button:has-text("Try again")`,
+      clip: true,
+      caption: 'Anvil takes no SSH login. The row says how to turn it on, and keeps the other way open.',
     },
     {
       id: 'cancel',

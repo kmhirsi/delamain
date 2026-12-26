@@ -3,7 +3,8 @@ import { h, icon } from '../../shell/dom.mjs';
 import { answerOf, failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { addRow } from './machine-add.mjs';
-import { machineRow, press } from './machine-row.mjs';
+import { press } from './machine-parts.mjs';
+import { machineRow } from './machine-row.mjs';
 import { headText, lengthText, underText } from './machine-words.mjs';
 
 const FAST_MS = 1500;
