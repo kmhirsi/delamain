@@ -125,6 +125,8 @@ export function changedMs(file) {
   }
 }
 
+export const TEST_FILE = String.raw`(^|/)(test_[^/]+|[^/]+_test)\.\w+$|\.(test|spec)\.\w+$`;
+
 export function retestAt(dir, fallback) {
   const own = readJson(path.join(dir, 'docs', 'agents', 'board.json'));
   return own ? (own.swarm?.retest ?? null) : fallback;
