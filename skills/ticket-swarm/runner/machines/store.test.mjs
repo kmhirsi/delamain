@@ -56,8 +56,12 @@ test('the setup file is whole and carries only the public key', (t) => {
   assert.doesNotMatch(text, /@@|PRIVATE KEY|\r/u);
   assert.match(text, /^#!\/bin\/bash\n/u);
   assert.match(text, /--cap-add NET_ADMIN/u);
-  assert.doesNotMatch(text, /--privileged|docker\.sock/u);
-  assert.match(setupCommand('windows'), /wsl bash delamain-worker\.sh$/u);
+  assert.doesNotMatch(text, /--privileged|--mount/u);
+  const starts = text.match(/docker run (?:.*\\\n)*.*/gu);
+  assert.equal(starts.length, 1);
+  assert.doesNotMatch(starts[0], /docker\.sock/u);
+  assert.deepEqual(starts[0].match(/(?<= -v )\S+/gu), ['$NAME:/work', '$NAME-key:/etc/ssh/worker']);
+  assert.match(setupCommand('windows'), /wsl bash delamain-worker\.sh always$/u);
 });
 
 const peer = (name, OS, more = {}) => ({

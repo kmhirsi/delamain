@@ -1,7 +1,6 @@
 import { h, icon } from '../../shell/dom.mjs';
-import { press } from './machine-row.mjs';
-
-const SYSTEMS = { windows: 'Windows', macOS: 'Mac', linux: 'Linux' };
+import { press } from './machine-parts.mjs';
+import { SYSTEMS } from './machine-words.mjs';
 
 function deviceButton(device, pick) {
   const el = press(h('b', { class: 'cut' }, device.name), () => pick(device), {

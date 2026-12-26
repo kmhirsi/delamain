@@ -1,43 +1,15 @@
 import { agentButton } from '../../shell/agent-button.mjs';
-import { copyButton } from '../../shell/code-block.mjs';
 import { h, icon, menuOf } from '../../shell/dom.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 import { dropGateMark, keptGateMark } from '../feature/gate-mark.mjs';
+import { acts, commandBox, confirmPress, download, nowBox, press, slot, stepsOf } from './machine-parts.mjs';
+import { setupLanes, setupMark, setupMore, waitsForSetup } from './machine-setup.mjs';
 import { askAbout, leftText, pastText, placeOf, runText, trialText, underText } from './machine-words.mjs';
 
 const STEP_NAMES = ['Connect', 'Set up', 'Failures show', 'All tests', 'How many at once'];
 const MARKS = { ready: 'done', fail: 'failed', down: 'waiting', new: 'todo' };
 const MOST = 16;
 const GROW = { duration: 380, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
-const SANDBOX =
-  'The tests run in a container. It gets the code of this repo and can use the internet. It cannot reach the files of its host, your other Tailscale devices or your accounts.';
-
-export function press(text, run, { cls = null, mark = null } = {}) {
-  const el = h('button', { type: 'button', class: cls }, mark && icon(mark), text);
-  el.addEventListener('click', async () => {
-    el.disabled = true;
-    await run();
-    el.disabled = false;
-  });
-  return el;
-}
-
-function confirmPress(text, sure, run) {
-  const words = h('span', {}, text);
-  const el = press(
-    words,
-    async () => {
-      if (el.dataset.sure === undefined) {
-        el.dataset.sure = '';
-        words.textContent = sure;
-        return;
-      }
-      await run();
-    },
-    { cls: 'ghost' },
-  );
-  return el;
-}
 
 function strip(kind, past, now) {
   const bars = past.map((run) => {
@@ -47,9 +19,6 @@ function strip(kind, past, now) {
   });
   return h('div', { class: 'mc-strip', role: 'img', 'aria-label': `${past.length} runs in the last hour` }, ...bars);
 }
-
-const nowBox = (mark, what, end = '') =>
-  h('div', { class: 'mc-now' }, mark, h('span', { class: 'cut', title: what }, what), h('small', {}, end));
 
 const freeBox = (words) => h('div', { class: 'mc-now', 'data-free': true }, h('span', { class: 'cut' }, words));
 
@@ -77,16 +46,8 @@ function stepState(i, { step, state }) {
 
 function stepsBar(trial) {
   const pct = trial.gates[0]?.pct ?? 0;
-  const items = STEP_NAMES.map((name, i) => {
-    const s = stepState(i, trial);
-    const at = s === 'run';
-    const props = { 'data-s': s, style: at ? `--p:${pct}%` : null, 'aria-current': at ? 'step' : null };
-    return h('li', props, h('i'), h('span', {}, name));
-  });
-  return h('ol', { class: 'mc-steps' }, ...items);
+  return stepsOf(STEP_NAMES, (i) => stepState(i, trial), pct);
 }
-
-const slot = (...kids) => h('div', { class: 'mc-slot' }, ...kids);
 
 function trialLanes({ id, trial }) {
   const { what, end } = trialText(trial);
@@ -112,6 +73,9 @@ const note = (words, button) => h('div', { class: 'mc-note' }, h('span', {}, wor
 
 function lanesOf(machine, { now, act }) {
   const { id, state, joined, down } = machine;
+  if (waitsForSetup(machine)) {
+    return setupLanes(machine, act);
+  }
   const lanes = () => machine.lanes.map((one) => lane(machine, one, now));
   const make = {
     ready: lanes,
@@ -139,35 +103,6 @@ function lanesOf(machine, { now, act }) {
   return make[state]();
 }
 
-const download = () =>
-  h('a', { class: 'button', href: '/machines/setup', download: '' }, icon('download'), 'Download the setup file');
-
-const commandBox = (text) => h('div', { class: 'mc-cmd' }, h('code', {}, text), copyButton(text, 'Copy the command'));
-
-function sentWords({ name, sent }) {
-  const words = {
-    sending: [`Sending the setup file to ${name} over Tailscale. Then run this on it:`],
-    sent: [h('b', {}, `The setup file is on ${name}.`), ' Tailscale delivered it. Run this there:'],
-    failed: [
-      h('b', {}, 'Tailscale could not send the setup file.'),
-      ` ${sent?.why ?? ''} Copy it there yourself, then run:`,
-    ],
-  };
-  return words[sent?.state] ?? [h('b', {}, `Put the setup file on ${name}, then run this there:`)];
-}
-
-const acts = (...kids) => h('div', { class: 'mc-acts' }, ...kids);
-
-const setupMore = (machine, { act }) => [
-  h('p', {}, ...sentWords(machine)),
-  commandBox(machine.setup),
-  h('p', {}, `The dry run starts by itself when the machine shows up. ${SANDBOX}`),
-  acts(
-    machine.sent?.state === 'sending' ? null : download(),
-    press('Cancel', () => act('remove', { id: machine.id }), { cls: 'ghost' }),
-  ),
-];
-
 function failMore(machine, { act, draft, command }) {
   const { trial, joined, id, name, known } = machine;
   const lines = trial.files.length > 0 ? trial.files.join('\n') : trial.detail;
@@ -183,8 +118,6 @@ function failMore(machine, { act, draft, command }) {
     ),
   ].filter(Boolean);
 }
-
-const waitsForSetup = ({ state, known }) => state === 'trial' && !known;
 
 function moreOf(machine, tools) {
   if (machine.state === 'fail') {
@@ -207,8 +140,10 @@ const nameOf = ({ host, port, name }) => h('span', { class: 'cut', title: `${hos
 
 function whoOf(machine, tools) {
   const { state } = machine;
-  const mark = state === 'trial' ? h('span', { class: 'spinner' }) : stateMark(MARKS[state]);
-  const plain = state === 'fail' || waitsForSetup(machine);
+  const isNew = waitsForSetup(machine);
+  const own = isNew ? setupMark(machine) : MARKS[state];
+  const mark = own ? stateMark(own) : h('span', { class: 'spinner' });
+  const plain = state === 'fail' || isNew;
   return [
     h('b', {}, mark, nameOf(machine)),
     h('small', {}, underText(machine, tools.now)),
@@ -219,12 +154,12 @@ function whoOf(machine, tools) {
 const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
 
 function signsOf(machine, now) {
-  const { state, name, host, known, joined, sent, setup, trial, down } = machine;
+  const { state, name, host, known, joined, sent, setup, setting, trial, down } = machine;
   const lanes = machine.lanes.map((one) => [one.now, one.past.map((run) => placeOf(run, now))]);
   return {
-    who: [state, name, host, known, underText(machine, now)],
-    lanes: [state, joined, down?.why, trial, lanes],
-    more: [state, known, setup, state === 'fail' ? [trial, joined] : sent],
+    who: [state, name, host, known, setting?.state, underText(machine, now)],
+    lanes: [state, known, joined, down?.why, trial, lanes, setting],
+    more: [state, known, setup, setting, state === 'fail' ? [trial, joined] : sent],
   };
 }
 
