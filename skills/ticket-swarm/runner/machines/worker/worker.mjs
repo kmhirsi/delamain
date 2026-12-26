@@ -135,6 +135,7 @@ const tooled = (name) => path.join(WORK, 'tools', name);
 function envOf(job) {
   const base = process.platform === 'win32' ? process.env : { PATH: process.env.PATH, LANG: 'C.UTF-8', USER: 'worker' };
   return {
+    ...job.env,
     ...base,
     HOME: at('home'),
     TMPDIR: at('tmp'),

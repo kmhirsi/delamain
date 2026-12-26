@@ -1,5 +1,12 @@
 import path from 'node:path';
-import { lockLines, plainCommand, readFlaky, readTries, testCommands } from '../../runner/interface-files.mjs';
+import {
+  lockLines,
+  plainCommand,
+  readFlaky,
+  readTries,
+  suiteFit,
+  testCommands,
+} from '../../runner/interface-files.mjs';
 import { configOf, delamain, result } from '../registry/shared.mjs';
 
 const LAST = 20;
@@ -176,6 +183,24 @@ function sideBySide(root) {
   });
 }
 
+function fitMachines(root, sw, { home } = {}) {
+  const machines = suiteFit(root, home);
+  if (machines.length === 0) {
+    return result('skip', 'no test machine takes this repo');
+  }
+  const bad = machines.find((m) => m.late) ?? machines.find((m) => m.grown);
+  if (!bad) {
+    const slowest = machines.reduce((a, b) => (b.ms > a.ms ? b : a));
+    return result('pass', `all tests take ${timeText(slowest.ms)} on ${slowest.name}`);
+  }
+  const detail = bad.late
+    ? `all tests are too much for ${bad.name}: they were stopped before the end`
+    : `all tests take ${timeText(bad.ms)} on ${bad.name}, and took ${timeText(bad.joinedMs)} when it joined`;
+  return result('warn', detail, {
+    prompt: `The tests of this repo have become too large for the test machine ${bad.name}: ${detail}. Trim them. Run \`${tests(sw, sw.checks)}\` once and list the slowest test files with their times. Then propose what to do with each of them: make its setup cheaper, share an expensive start between its tests, split it, replace an end-to-end test by a unit test where that proves the same, or merge tests that prove the same thing twice. Show me the list with the time each step saves, and change nothing before I agree. Never skip or loosen a test, and never raise a time limit, to win time.`,
+  });
+}
+
 function weakenedStop(_root, sw) {
   return sw.keepTests === false
     ? result('warn', 'swarm.keepTests is off: an agent can delete a test to pass', {
@@ -192,5 +217,6 @@ export const testsChecks = [
   check('tests-output', 'Short output', shortOutput),
   check('tests-flaky', 'No test fails now and then', noFlaky),
   check('tests-parallel', 'Two runs side by side', sideBySide),
+  check('tests-machines', 'The tests fit the machines', fitMachines),
   check('tests-weakened', 'Weakened tests stop a ticket', weakenedStop),
 ];

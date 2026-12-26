@@ -3,6 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { machinesFixture } from '../../fixtures/machines-harness.mjs';
+import { recordRun } from '../../runner/machines/store.mjs';
 import { testsChecks } from './tests.mjs';
 
 const NOW = Date.parse('2026-01-20T10:00:00Z');
@@ -130,4 +132,17 @@ void test('two runs at once: not tried, running, passed, and what a failure mean
 void test('the weakened-test check is on unless the repo turns it off', (t) => {
   assert.equal(run(repo(t, GOOD), 'tests-weakened').status, 'pass');
   assert.equal(run(repo(t, { ...GOOD, keepTests: false }), 'tests-weakened').status, 'warn');
+});
+
+void test('tests that became too large for a machine ask an agent for a plan to trim them', (t) => {
+  const f = machinesFixture(t, GOOD);
+  const fit = () => testsChecks.find((c) => c.id === 'tests-machines').run(f.root, { home: f.home });
+  assert.equal(fit().status, 'skip');
+  f.join('atlas', { gateMs: 300e3 });
+  assert.deepEqual([fit().status, fit().detail], ['pass', 'all tests take 5 min on atlas']);
+  recordRun({ at: 1, machine: 'atlas', repo: f.repo, kind: 'gate', cmd: 'npm test', ms: 600e3, result: 'ok' }, f.home);
+  const grown = fit();
+  assert.equal(grown.status, 'warn');
+  assert.equal(grown.detail, 'all tests take 10 min on atlas, and took 5 min when it joined');
+  assert.match(grown.fix.prompt, /list the slowest test files .* change nothing before I agree/u);
 });

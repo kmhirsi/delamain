@@ -85,6 +85,7 @@ const LINES = {
   file: [['path', { d: 'M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M8 11.5l1.5 1.5 3-3' }]],
   text: [['path', { d: 'M4 5.5h12M4 10h7M4 14.5h4' }]],
   dice: [['path', { d: 'M3.5 3.5h13v13h-13zM7 7h.01M13 13h.01M10 10h.01M13 7h.01M7 13h.01' }]],
+  machines: [['path', { d: 'M3 3.5h14v5.5H3zM3 11h14v5.5H3zM6 6.2h.01M6 13.8h.01' }]],
   two: [['path', { d: 'M3 4h6v12H3zM11 4h6v12h-6z' }]],
 };
 
@@ -128,6 +129,7 @@ const ROW_ICONS = {
   'tests-output': () => line('text'),
   'tests-flaky': () => line('dice'),
   'tests-parallel': () => line('two'),
+  'tests-machines': () => line('machines'),
   'tests-weakened': () => line('gate'),
   'git-hooks': () => line('hook'),
   'gates-cover': () => line('gate'),
@@ -209,6 +211,7 @@ const FIX_WORDS = {
   'tests-output': 'Make it short',
   'tests-flaky': 'Fix it',
   'tests-parallel': 'Fix it',
+  'tests-machines': 'Trim them',
   'tests-weakened': 'Turn it on',
 };
 

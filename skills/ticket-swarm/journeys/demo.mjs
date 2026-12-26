@@ -65,6 +65,7 @@ const TEST_ROWS = [
     detail: 'none failed and then passed in the last 14 days',
   },
   { id: 'tests-parallel', title: 'Two runs side by side', detail: 'two at once passed in 55 s' },
+  { id: 'tests-machines', title: 'The tests fit the machines', detail: 'all tests take 6 min 10 s on lenovo' },
   {
     id: 'tests-weakened',
     title: 'Weakened tests stop a ticket',

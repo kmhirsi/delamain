@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { SwarmGates, failedTestFiles, gateEnv, gateTail, namedFiles } from './gates.mjs';
+import { failedTestFiles } from './failed-files.mjs';
+import { SwarmGates, gateEnv, gateTail, namedFiles } from './gates.mjs';
 import { SwarmTicket } from '../loop/ticket.mjs';
 
 void test('gateTail names a failed test that is far above the end of the output', () => {

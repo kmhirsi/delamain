@@ -4,6 +4,7 @@ import { affectedTests } from './affected.mjs';
 import { retestAt, TEST_FILE } from '../files.mjs';
 import { SELF } from '../loop/agents.mjs';
 import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
+import { failedTestFiles } from './failed-files.mjs';
 import { recordFlaky } from './flaky.mjs';
 import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from '../ladder/ladder.mjs';
@@ -40,17 +41,6 @@ export function gateEnv(root, T) {
 export function namedFiles(text, dir) {
   const named = (text.match(/[\w.-]+(?:[/\\]+[\w.-]+)+\.\w+/gu) ?? []).map((f) => f.replaceAll(/[/\\]+/gu, '/'));
   return [...new Set(named)].filter((f) => existsSync(path.join(dir, f)));
-}
-
-const FAILED_AT = /^\s*test at (.+?):\d+:\d+\s*$/gmu;
-const TAP_FAILED_AT = /^not ok\b[^\n]*\n(?:[ \t][^\n]*\n)*?[ \t]+location: '(.+?):\d+:\d+'/gmu;
-
-export function failedTestFiles(out, dir) {
-  const named = [...out.matchAll(FAILED_AT), ...out.matchAll(TAP_FAILED_AT)].map((m) => m[1].replaceAll(/\\+/gu, '/'));
-  const files = named.map((f) => (path.isAbsolute(f) ? path.relative(dir, f).replaceAll('\\', '/') : f));
-  return [...new Set(files)].filter(
-    (f) => f && !f.startsWith('../') && !path.isAbsolute(f) && existsSync(path.join(dir, f)),
-  );
 }
 
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
@@ -292,6 +282,7 @@ export class SwarmGates extends SwarmWorktrees {
         return sh(command, [], { ...opts, ...watch(), cuttable: true });
       });
     let r = await attempt(line);
+    this.machineNews(n, r.err);
     let flaky = [];
     let how = 'alone';
     if (r.code !== 0 && heavy) {
@@ -338,6 +329,12 @@ export class SwarmGates extends SwarmWorktrees {
     }
     this.emit(`#${n} check ok (${times}): ${cmd}${note}`);
     return null;
+  }
+
+  machineNews(n, text) {
+    for (const [, news] of String(text ?? '').matchAll(/^\[machines\] !!! (.+) !!!\s*$/gmu)) {
+      this.emit(`#${n} ${news}`);
+    }
   }
 
   recordFlaky({ files, n, cmd, output }) {
