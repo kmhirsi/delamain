@@ -81,6 +81,11 @@ const LINES = {
   ],
   plug: [['path', { d: 'M7 2.5v4M13 2.5v4M4.5 6.5h11v3a5.5 5.5 0 01-11 0zM10 15v2.5' }]],
   custom: [['path', { d: 'M3 10h3l2-6 4 12 2-6h3' }]],
+  split: [['path', { d: 'M10 17V11M10 11L4.5 5.5M10 11l5.5-5.5M4.5 9V5.5H8M12 5.5h3.5V9' }]],
+  file: [['path', { d: 'M5 2.5h7l3.5 3.5v11.5H5zM12 2.5V6h3.5M8 11.5l1.5 1.5 3-3' }]],
+  text: [['path', { d: 'M4 5.5h12M4 10h7M4 14.5h4' }]],
+  dice: [['path', { d: 'M3.5 3.5h13v13h-13zM7 7h.01M13 13h.01M10 10h.01M13 7h.01M7 13h.01' }]],
+  two: [['path', { d: 'M3 4h6v12H3zM11 4h6v12h-6z' }]],
 };
 
 const GITHUB =
@@ -104,6 +109,8 @@ const GROUPS = {
   custom: { title: 'Custom checks', about: 'Checks this repo adds in board.json.', icon: () => line('custom') },
 };
 
+const OWN_SECTIONS = new Set(['harness', 'tests', 'views']);
+
 const COLUMNS = [
   ['gates', 'context', 'custom'],
   ['swarm', 'tracker'],
@@ -116,6 +123,12 @@ const ROW_ICONS = {
   'webui-skills': () => line('skills'),
   'model-check': () => line('models'),
   'models-listed': () => line('models'),
+  'tests-split': () => line('split'),
+  'tests-one-file': () => line('file'),
+  'tests-output': () => line('text'),
+  'tests-flaky': () => line('dice'),
+  'tests-parallel': () => line('two'),
+  'tests-weakened': () => line('gate'),
   'git-hooks': () => line('hook'),
   'gates-cover': () => line('gate'),
   'lint-strict': () => line('lint'),
@@ -191,7 +204,17 @@ const FIX_WORDS = {
   'triage-labels': 'Create labels',
   'board-config': 'Create the board',
   'pipeline-file': 'Write default',
+  'tests-split': 'Split them',
+  'tests-one-file': 'Set it',
+  'tests-output': 'Make it short',
+  'tests-flaky': 'Fix it',
+  'tests-parallel': 'Fix it',
+  'tests-weakened': 'Turn it on',
 };
+
+const TRIED = new Set(['tests-output', 'tests-parallel']);
+
+const LEVEL_NAMES = { coding: 'While coding', ticket: 'To finish a ticket', feature: 'To finish a feature' };
 
 const DOC_PAGES = {
   'claude-md': 'rules',
@@ -335,7 +358,7 @@ function promptOf(fix) {
 
 function fixButton(check) {
   const { fix } = check;
-  const word = FIX_WORDS[check.id] ?? 'Fix';
+  const word = TRIED.has(check.id) && fix?.command ? 'Try it' : (FIX_WORDS[check.id] ?? 'Fix');
   const mark = keyOf(check);
   const prompt = promptOf(fix);
   const primary = markOf(check) === 'no';
@@ -351,7 +374,13 @@ function fixButton(check) {
     return button('Copy', mark, { click: () => showCommand(`Fix: ${check.title}`, command, note) });
   }
   const body = { action: 'health-fix', id: check.id, provider: check.provider };
-  return button(word, mark, { primary, click: () => void runBusy(mark, '/action', body) });
+  const click = async () => {
+    await runBusy(mark, '/action', body);
+    if (TRIED.has(check.id)) {
+      await runBusy(mark, '/health-again', {});
+    }
+  };
+  return button(word, mark, { primary, click: () => void click() });
 }
 
 function actionsOf(check) {
@@ -366,6 +395,10 @@ function actionsOf(check) {
   const out = [];
   if (check.status !== 'pass' && check.status !== 'skip') {
     out.push(fixButton(check));
+  }
+  if (check.link) {
+    const props = { class: 'button btn', href: check.link.href, target: '_blank', rel: 'noreferrer' };
+    out.push(h('a', props, check.link.text));
   }
   if (check.review) {
     const mark = `review:${check.id}`;
@@ -581,6 +614,51 @@ function harnesses(health, model) {
   );
 }
 
+function level({ id, cmd, about, bad, time, runs }) {
+  const last = runs > 0 ? `last ${runs} ${runs === 1 ? 'run' : 'runs'}` : null;
+  return h(
+    'div',
+    { class: 'ts-l', 'data-level': id, 'data-bad': bad ? '' : null },
+    h('small', {}, LEVEL_NAMES[id]),
+    h('strong', {}, time ?? 'no runs yet'),
+    h('code', { title: cmd }, cmd),
+    h('p', {}, [about, last].filter(Boolean).join(' · ')),
+  );
+}
+
+function testsSection(checks) {
+  const own = checks.filter((c) => c.group === 'tests');
+  if (own.length === 0) {
+    return null;
+  }
+  const levels = own.find((c) => c.levels)?.levels ?? [];
+  return h(
+    'div',
+    { class: 'sec' },
+    h(
+      'div',
+      { class: 'sech' },
+      h(
+        'div',
+        {},
+        h('h3', {}, 'Tests'),
+        h(
+          'p',
+          {},
+          'How agents check their own work: how long it takes, and whether the answer can be trusted. Nothing here blocks Start.',
+        ),
+      ),
+      badge(tally(own)),
+    ),
+    h(
+      'section',
+      { class: 'cd grp', 'data-group': 'tests' },
+      levels.length > 0 ? h('div', { class: 'ts-levels' }, ...levels.map(level)) : null,
+      h('ul', { class: 'ts-rows' }, ...own.map((check) => row(check))),
+    ),
+  );
+}
+
 function missingOf(checks) {
   return checks.find((c) => counts(c) && c.status !== 'pass' && promptOf(c.fix));
 }
@@ -770,12 +848,13 @@ function pageOf(model, viewed, mine) {
   if (!health) {
     return [banners(warnings), ...mine, h('p', { class: 'health-wait' }, waitWords(viewed)), reading, tidy(warnings)];
   }
-  const groups = health.checks.filter((c) => c.group !== 'harness' && c.group !== 'views');
+  const groups = health.checks.filter((c) => !OWN_SECTIONS.has(c.group));
   return [
     banners(warnings),
     ...mine,
     hero(health, model?.webui),
     harnesses(health, model),
+    testsSection(health.checks),
     columns(groups),
     viewFiles(health.checks),
     strip(),

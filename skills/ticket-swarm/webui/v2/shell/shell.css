@@ -2529,6 +2529,7 @@ a.card[data-lit] {
 .ck-ask-why,
 .sech p,
 .ph p,
+.ts-l :is(small, p),
 .abs p {
   margin: 0;
   color: var(--muted);
