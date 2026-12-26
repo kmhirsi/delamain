@@ -13,6 +13,7 @@ export const STORIES = [
   'orbit',
   'insights',
   'health',
+  'machines',
   'codebase',
   'ui',
   'draft-map',

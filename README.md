@@ -84,6 +84,13 @@ That is [AstroPaper](https://github.com/satnaing/astro-paper), a repo we had no 
 </details>
 
 <details>
+<summary><b>Machines</b>: run the tests on your other computers, in a container, over Tailscale</summary>
+
+![Add a computer that runs the tests](docs/reels/machines.webp)
+
+</details>
+
+<details>
 <summary><b>Insights</b>: what the runs cost, and what they got done</summary>
 
 ![Read what the runs cost](docs/reels/insights.webp)
