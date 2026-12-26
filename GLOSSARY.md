@@ -247,7 +247,7 @@ _Avoid_: ship, release
 
 **Machine**:
 A container on other hardware that runs tests for this PC, and nothing else.
-_Avoid_: Worker, runner, node, server
+_Avoid_: Test node, build box
 
 **Dry run**:
 The five steps a machine passes before it takes tests of a repo.
