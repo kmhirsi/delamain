@@ -142,6 +142,12 @@ async function lockAway(name, args, { cwd, timeoutMin, ticket, by, announce }) {
       newRecord: () => lockRecord({ name, cmd, cwd, ticket, by, run }),
       onOut: (chunk) => process.stdout.write(chunk),
       onLost: (machine, why) => say(`${machine.name} lost this run (${why}). It starts again somewhere else.`),
+      onAside: (machine, why) =>
+        say(
+          `!!! ${machine.name} IS SET ASIDE: ${why} This run starts again somewhere else. See the Machines page. !!!`,
+        ),
+      onJudge: (machine) => say(`it failed. Checking whether ${machine.name} or this change is the cause`),
+      onVerdict: say,
       onTaken: (machine) => {
         if (announce) {
           console.log(`${ON_MACHINE}${machine.name}`);

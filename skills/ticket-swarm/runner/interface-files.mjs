@@ -28,6 +28,7 @@ export {
 } from './commands/lockrecord.mjs';
 export { plainCommand, readTries, testCommands, triesFile } from './commands/try-tests.mjs';
 export { readFlaky, openFlaky } from './merge/flaky.mjs';
+export { suiteFit } from './machines/fit.mjs';
 export { fileCache } from './run-files/file-cache.mjs';
 export { ignoreOwnFiles, OWN_FILES } from './run-files/own-files.mjs';
 export { readRuns, staleList } from './worktrees/gc.mjs';

@@ -1,15 +1,13 @@
 import { hostname } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
-import path from 'node:path';
-import { commonDir } from '../commands/lockrecord.mjs';
 import { holders } from '../commands/slot-queue.mjs';
-import { readJson } from '../files.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 import { lineSplitter, parseProgress } from '../merge/gate-progress.mjs';
-import { failedTestFiles, gateTail } from '../merge/gates.mjs';
-import { setupOf } from './pool.mjs';
+import { failedTestFiles } from '../merge/failed-files.mjs';
+import { gateTail } from '../merge/gates.mjs';
 import { runRemote } from './remote-run.mjs';
-import { gitAt } from './snapshot.mjs';
+import { setupOf, swarmAt } from './request.mjs';
+import { snapshot } from './snapshot.mjs';
 import { scanKey, sshDial } from './ssh.mjs';
 import { findMachine, markUp, MAX_GATES, patchMachine, repoKey, seatDir, writeTrial } from './store.mjs';
 
@@ -19,10 +17,7 @@ const LIMIT_MS = 2 * 60 * 60e3;
 const PROOF_CODE = 7;
 const GAIN = 0.95;
 
-const swarmOf = (cwd) => readJson(path.join(path.dirname(commonDir(cwd)), 'docs', 'agents', 'board.json'))?.swarm ?? {};
-
-export function gateCommand(cwd) {
-  const swarm = swarmOf(cwd);
+export function gateCommand(swarm) {
   const whole = (swarm.rerun ?? []).find((c) => !c.includes('{'));
   return whole ?? (swarm.checks ?? []).at(-1) ?? null;
 }
@@ -36,8 +31,8 @@ export const seatsFor = (tries) => {
 
 class TrialError extends Error {}
 
-function tracker(id, home, now) {
-  const trial = { pid: process.pid, state: 'run', step: 0, startedAt: now(), gates: [] };
+function tracker({ id, repo, home, now }) {
+  const trial = { repo, pid: process.pid, state: 'run', step: 0, startedAt: now(), gates: [] };
   const save = () => writeTrial(id, trial, home);
   save();
   return {
@@ -97,6 +92,18 @@ const lostOne = (error) => {
 const lateText = (ms, { done = 0, total = 0 } = {}) =>
   `The tests were not done after ${Math.round(ms / 60e3)} minutes${total > 0 ? `: ${done} of ${total}` : ''}.`;
 
+const LACKS = /(?<name>[\w.+-]+): (?:command )?not found\s*$/mu;
+
+function whyOf(result, testMs, gate) {
+  if (result.kind === 'timeout') {
+    return lateText(testMs, gate);
+  }
+  const lacks = result.code === 127 ? LACKS.exec(result.out)?.groups.name : null;
+  return lacks
+    ? `The tests need ${lacks}, which the container does not have. Name it in swarm.machine: a language in "tools", a Debian package in "packages".`
+    : 'The tests do not pass on it.';
+}
+
 const tailOf = (text) => text.trim().split(/\r?\n/u).slice(-12).join('\n');
 
 export async function dryRun({
@@ -114,10 +121,11 @@ export async function dryRun({
     throw new Error(`There is no machine ${id}.`);
   }
   const repo = repoKey(cwd);
-  const cmd = gateCommand(cwd);
-  const track = tracker(id, home, now);
-  const setup = setupOf(cwd);
-  const sha = await gitAt(cwd, ['rev-parse', 'HEAD']);
+  const track = tracker({ id, repo, home, now });
+  const sha = await snapshot(cwd);
+  const swarm = await swarmAt(cwd, sha);
+  const cmd = gateCommand(swarm);
+  const setup = await setupOf(cwd, sha, swarm);
   const step = (name, change = {}) => track.set({ step: STEPS.indexOf(name), gates: [], ...change });
   try {
     if (!cmd) {
@@ -150,7 +158,7 @@ export async function dryRun({
     const suite = async (options) => {
       const first = await go(cmd, options);
       const files = first.kind === 'timeout' ? [] : failedTestFiles(first.out, cwd);
-      const { retest } = swarmOf(cwd);
+      const { retest } = swarm;
       if (first.code === 0 || files.length === 0 || !retest) {
         return { ...first, files };
       }
@@ -158,7 +166,7 @@ export async function dryRun({
       return again.code === 0 ? { ...first, code: 0, files } : { ...first, files: failedTestFiles(again.out, cwd) };
     };
     step('setup');
-    await go('node --version');
+    await go('exit 0');
     step('failures');
     const failing = await go(`exit ${PROOF_CODE}`);
     if (failing.code !== PROOF_CODE) {
@@ -167,8 +175,8 @@ export async function dryRun({
     step('tests');
     const first = await suite();
     if (first.code !== 0) {
-      const why = first.kind === 'timeout' ? lateText(testMs, track.trial.gates[0]) : 'The tests do not pass on it.';
-      track.set({ files: first.files.slice(0, 50) });
+      const why = whyOf(first, testMs, track.trial.gates[0]);
+      track.set({ files: first.files.slice(0, 50), late: first.kind === 'timeout' });
       throw new TrialError(`${why}\n${gateTail(first.out)}`.trim());
     }
     const tries = [{ n: 1, ms: first.testMs, ok: true }];

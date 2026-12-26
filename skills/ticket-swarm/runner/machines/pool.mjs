@@ -2,12 +2,13 @@ import { mkdirSync } from 'node:fs';
 import { hostname } from 'node:os';
 import path from 'node:path';
 import { fullRuns, holders, inQueue, leaveSlot, runsIn, slotDir, takeSlot } from '../commands/slot-queue.mjs';
-import { commonDir } from '../commands/lockrecord.mjs';
-import { readJson, writeAtomic } from '../files.mjs';
+import { writeAtomic } from '../files.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 import { lineSplitter, parseProgress } from '../merge/gate-progress.mjs';
+import { judge, setAside, verdictText } from './judge.mjs';
 import { expectedMs, pickMachine } from './pick.mjs';
 import { runRemote } from './remote-run.mjs';
+import { setupOf, swarmAt } from './request.mjs';
 import { gitAt, snapshot } from './snapshot.mjs';
 import { sshDial } from './ssh.mjs';
 import {
@@ -25,6 +26,7 @@ import {
 } from './store.mjs';
 
 const MOST = 16;
+const KEEP_OUT = 2e6;
 const SPARE_MS = 10 * 60e3;
 
 export const seatsOf = (machine, repo, kind) => machine.repos?.[repo]?.[kind === 'gate' ? 'gates' : 'quick'] ?? 1;
@@ -32,12 +34,6 @@ export const seatsOf = (machine, repo, kind) => machine.repos?.[repo]?.[kind ===
 export function jobsOf(machine, kind) {
   const cpus = machine.cpus ?? 4;
   return kind === 'gate' ? cpus : Math.max(1, Math.floor(cpus / 4));
-}
-
-export function setupOf(cwd) {
-  const root = path.dirname(commonDir(cwd));
-  const swarm = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm ?? {};
-  return { install: swarm.install ?? '', share: swarm.shareDeps ?? null };
 }
 
 function choose({ repo, kind, failed, home, run, slotsOf, owner }, isNext) {
@@ -101,40 +97,47 @@ const TIMED_OUT = 124;
 const codeOf = ({ kind, code }) => (kind === 'timeout' ? TIMED_OUT : (code ?? undefined));
 export const resultName = ({ kind, code }) => RESULTS[kind] ?? (code === 0 ? 'ok' : 'fail');
 
-async function attempt(seat, job, { home, dial, onOut, record, sha, folder }) {
+async function attempt(seat, job, { home, dial, onOut, onJudge, record, sha, folder, setup }) {
   const { machine, dir, slot } = seat;
   const { cwd, repo, cmd, kind, limitMs, ticket, by, run } = job;
   record.taken(slot, machine.id);
   let ended;
+  let out = '';
   const at = Date.now();
+  const line = dial(machine, home);
+  const order = {
+    sha,
+    folder,
+    limitMs,
+    jobs: jobsOf(machine, kind),
+    seat: `${hostname()}-${kind}-${slot}`,
+    ...setup,
+  };
   const progress = progressTo(path.join(slotDir(dir, slot), 'progress.json'));
   try {
     const result = await runRemote(
-      dial(machine, home),
-      {
-        cwd,
-        folder,
-        repo,
-        sha,
-        cmd,
-        limitMs,
-        jobs: jobsOf(machine, kind),
-        seat: `${hostname()}-${kind}-${slot}`,
-        ...setupOf(cwd),
-      },
+      line,
+      { cwd, repo, cmd, ...order },
       {
         onOut: (chunk) => {
           progress(chunk);
+          out = `${out}${chunk}`.slice(-KEEP_OUT);
           onOut(chunk);
         },
       },
     );
-    ended = codeOf(result);
+    const isRed = kind === 'gate' && result.kind === 'test' && result.code !== 0;
+    if (isRed) {
+      onJudge(machine);
+    }
+    const verdict = isRed ? await judge({ machine, job, order, out, home, dial: line }) : null;
+    const isMachine = verdict?.by === 'machine';
+    ended = isMachine ? undefined : codeOf(result);
     const who = { ticket: ticket ? Number(ticket) : null, by, role: record.role, run };
     const { sendMs, readyMs = 0, testMs = 0 } = result;
-    const line = { at, machine: machine.id, repo, kind, slot, ...who, cmd, sendMs, readyMs, ms: testMs };
-    recordRun({ ...line, spanMs: Date.now() - at, result: resultName(result) }, home);
-    return result;
+    const entry = { at, machine: machine.id, repo, kind, slot, ...who, cmd, sha, sendMs, readyMs, ms: testMs };
+    recordRun({ ...entry, spanMs: Date.now() - at, result: isMachine ? 'lost' : resultName(result) }, home);
+    return { ...result, verdict };
   } finally {
     leaveSlot(dir, slot);
     record.released(ended);
@@ -145,6 +148,7 @@ export async function runOnMachines(job, options) {
   const { cwd, cmd, kind, timeoutMs = 0, ticket, by, run = null, slotsOf = () => Infinity } = job;
   const { newRecord, home, dial = sshDial, pollMs = 1000 } = options;
   const { onTaken = () => {}, onOut = () => {}, onLost = () => {} } = options;
+  const { onJudge = () => {}, onVerdict = () => {}, onAside = () => {} } = options;
   const repo = repoKey(cwd);
   if (readyMachines(repo, home).length === 0) {
     return null;
@@ -155,6 +159,7 @@ export async function runOnMachines(job, options) {
   const owner = { cmd, repo, kind, ticket: ticket ? Number(ticket) : null, by, keepMs: 2 * limitMs + SPARE_MS };
   const queue = path.join(machinesHome(home), 'queue', `${repo}-${kind}`);
   const [sha, folder] = [await snapshot(cwd), await gitAt(cwd, ['rev-parse', '--show-prefix'])];
+  const setup = await setupOf(cwd, sha, await swarmAt(cwd, sha));
   for await (const _ of loopWhile()) {
     const record = newRecord();
     let seat;
@@ -171,7 +176,21 @@ export async function runOnMachines(job, options) {
       return null;
     }
     onTaken(machine);
-    const result = await attempt(seat, { ...job, repo, limitMs }, { home, dial, onOut, record, sha, folder });
+    const result = await attempt(
+      seat,
+      { ...job, repo, limitMs },
+      { home, dial, onOut, onJudge, record, sha, folder, setup },
+    );
+    const { verdict } = result;
+    if (verdict?.by === 'machine') {
+      setAside(machine, { repo, home }, verdict);
+      failed.add(machine.id);
+      onAside(machine, verdict.why);
+      continue;
+    }
+    if (verdict) {
+      onVerdict(verdictText(verdict, machine.name));
+    }
     if (result.kind === 'test' || result.kind === 'timeout') {
       markUp(machine.id, home);
       return { ...result, machine: machine.id };
