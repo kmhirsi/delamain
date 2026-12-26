@@ -1,5 +1,5 @@
 import { execFile, spawn as nodeSpawn } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ActionError, guard, readBody, reply } from '../server/webui-http.mjs';
 import { isRemote } from '../server/webui-trust.mjs';
@@ -15,8 +15,16 @@ const DRIVES = 'CDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const fileOf = (home) => path.join(home, '.claude', 'swarm', 'repos.json');
 
-const keyOf = (root) => {
-  const full = path.resolve(root);
+const realOf = (full) => {
+  try {
+    return realpathSync.native(full);
+  } catch {
+    return full;
+  }
+};
+
+export const keyOf = (root) => {
+  const full = realOf(path.resolve(root));
   return process.platform === 'win32' ? full.toLowerCase() : full;
 };
 

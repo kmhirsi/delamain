@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -98,6 +98,17 @@ test('a repo that claims again gets the port it had', (t) => {
   const port = claim('two');
   assert.equal(claim('two'), port);
   assert.equal(claims(w.home).length, 2);
+});
+
+test('a repo claims one port, by whatever path of its folder it is opened', (t) => {
+  const w = world(t);
+  const root = w.folder('one');
+  const link = `${root}-link`;
+  symlinkSync(root, link, 'junction');
+  const claim = (at) => claimPort({ home: w.home, root: at, taken: [] });
+  assert.equal(claim(link), 443);
+  assert.equal(claim(root), 443);
+  assert.equal(claims(w.home).length, 1);
 });
 
 test('a look before the switch reads the setup, serves nothing and trusts nothing', async (t) => {

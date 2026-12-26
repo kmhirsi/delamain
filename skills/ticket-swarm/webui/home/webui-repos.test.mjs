@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -124,6 +124,19 @@ void test('a repo whose server runs opens at its address, and nothing starts', a
   const { spawn, calls } = fakeSpawn();
   const opened = await openRepo({ home, root: one, spawn, alive: async () => true, top: same }, two);
   assert.deepEqual(opened, { root: two, port: 5002, started: false });
+  assert.equal(calls.length, 0);
+});
+
+void test('a repo noted by another path of its folder is the same repo, and nothing starts', async (t) => {
+  const { base, home, one, two } = world(t);
+  const [other, here] = ['other', 'here'].map((name) => path.join(base, name));
+  symlinkSync(two, other, 'junction');
+  symlinkSync(one, here, 'junction');
+  noteRepo({ home, root: other, port: 5002 });
+  const { spawn, calls } = fakeSpawn();
+  const context = { home, root: one, spawn, alive: async () => true, top: same, poll: 5, ms: 30 };
+  assert.deepEqual(await openRepo(context, two), { root: two, port: 5002, started: false });
+  await assert.rejects(openRepo(context, here), /This repo is open here\./u);
   assert.equal(calls.length, 0);
 });
 
