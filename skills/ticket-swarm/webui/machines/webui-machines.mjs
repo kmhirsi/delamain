@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   downOf,
   gateCommand,
+  swarmHere,
   gateMsOf,
   listMachines,
   readRunLog,
@@ -131,7 +132,7 @@ function keyOf(root) {
 
 function commandOf(root) {
   try {
-    return gateCommand(root);
+    return gateCommand(swarmHere(root));
   } catch {
     return null;
   }

@@ -2,7 +2,7 @@
 
 Delamain can send its test runs to a container on another computer of yours. Gates and the test files of agents then run there, and your PC stays free. Agents, git and your tokens stay on your PC.
 
-**What is proven, and what is not.** It ran the whole test suite of this repo in a container on the same PC. It has not been checked yet with a second computer over Tailscale, with several machines at once, with the word `always`, or on a Linux server or a Mac.
+**What is proven, and what is not.** It ran the whole test suite of this repo on a second computer over Tailscale (Windows on ARM, set up with the word `always`), and three gates at once on two machines. It has not been checked yet on a Linux server or a Mac.
 
 ## What you need
 
@@ -56,13 +56,25 @@ In `docs/agents/board.json` of the repo:
     "install": "go mod download",
     "machine": {
       "tools": { "go": "1.24" },
-      "packages": ["postgresql"]
+      "packages": ["postgresql"],
+      "env": ["API_URL"]
     }
   }
 }
 ```
 
+These settings come from the worktree that asks for the run, so a branch can change them and test the change. Your environment variables do not leave your PC, because they can hold tokens. `env` names the ones that the tests need, and only those are sent.
+
 If something is missing, the dry run names it and the machine stays out for that repo. Its tests then run on your PC, as before.
+
+## When a gate fails there
+
+Delamain finds out whether the machine or the change is the cause. It runs the tests that failed again on the same machine, on the last commit that passed there.
+
+- **They fail there too:** the machine changed. It is set aside, the Machines page says why, and the run starts again on another machine or on your PC. Start a dry run when it is fixed.
+- **They pass:** the change broke them. The output says so, and names what the change does to the tools, the packages, the install command or the lock files.
+
+When the tests grow too large for a machine, Health says so under **Tests**, with a button that asks an agent for a plan to trim them.
 
 ## From the terminal
 
