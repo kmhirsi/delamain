@@ -256,7 +256,7 @@ function finish(result) {
 async function run() {
   const job = JSON.parse(readText(at('job.json')));
   const log = fs.openSync(at('log'), 'a');
-  const began = Date.now();
+  const began = performance.now();
   const tree = at('tree');
   const kept = path.join(WORK, 'times', `${repo}.json`);
   const times = path.join(tree, '.claude', 'swarm', 'test-times.json');
@@ -280,7 +280,7 @@ async function run() {
     });
     return;
   }
-  const readyMs = Date.now() - began;
+  const readyMs = Math.round(performance.now() - began);
   const child = spawn(job.cmd, {
     shell: true,
     cwd: path.join(tree, job.folder ?? ''),
@@ -293,7 +293,7 @@ async function run() {
   let cut = null;
   const watch = setInterval(() => {
     const left = Date.now() - fs.statSync(at('lease')).mtimeMs > LEASE_MS;
-    if (left || Date.now() - began - readyMs > job.limitMs) {
+    if (left || performance.now() - began - readyMs > job.limitMs) {
       cut = left ? 'left' : 'timeout';
       end(child.pid);
       sweep(id);
@@ -303,7 +303,7 @@ async function run() {
     child.on('close', (...result) => resolve(result));
   });
   clearInterval(watch);
-  const testMs = Date.now() - began - readyMs;
+  const testMs = Math.round(performance.now() - began - readyMs);
   end(child.pid);
   sweep(id);
   if (fs.existsSync(times)) {

@@ -9,7 +9,7 @@ import { recordFlaky } from './flaky.mjs';
 import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from '../ladder/ladder.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
-import { RUN_ENV, runnerWaitedMs, testSlots } from '../commands/lockrecord.mjs';
+import { RUN_ENV, runnerWaits, testSlots } from '../commands/lockrecord.mjs';
 import { sh, git } from '../run-files/proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from '../loop/schemas.mjs';
@@ -268,7 +268,8 @@ export class SwarmGates extends SwarmWorktrees {
         key = null;
       }
     }
-    const t0 = Date.now();
+    const t0 = performance.now();
+    const waitedBefore = lockName ? runnerWaits(p, ticket) : 0;
     const opts = {
       cwd: p,
       shell: true,
@@ -308,8 +309,8 @@ export class SwarmGates extends SwarmWorktrees {
         this.recordFlaky({ files: flaky, n, cmd, output: gateTail(first) });
       }
     }
-    const ms = Date.now() - t0;
-    const waitedMs = lockName ? runnerWaitedMs(p, { ticket, since: t0 }) : 0;
+    const ms = Math.round(performance.now() - t0);
+    const waitedMs = lockName ? runnerWaits(p, ticket) - waitedBefore : 0;
     progress?.finish(i, { ok: r.code === 0, ms: Math.max(0, ms - waitedMs) });
     const times = `${gateTimes(ms, waitedMs)}${placeNote(progress?.where())}`;
     this.history.recordGate(this.state.tickets[n], { cmd, ok: r.code === 0, ms });

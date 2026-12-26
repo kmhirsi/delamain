@@ -74,11 +74,12 @@ export function headText({ places, busy, waits }) {
 }
 
 export function underText(machine, now) {
-  const { state, known, joined, down, gateMs, cpus, host } = machine;
+  const { state, known, joined, down, gateMs, cpus, host, trial } = machine;
+  const out = trial?.aside ? 'set aside' : 'cannot join yet';
   const said = {
     ready: gateMs ? `a gate in ${lengthText(gateMs)}` : '',
     trial: known ? 'dry run' : 'waiting for it to show up',
-    fail: joined ? 'the last dry run failed' : 'cannot join yet',
+    fail: joined ? 'the last dry run failed' : out,
     down: down ? `no answer for ${roughText(now - down.since)}` : 'no answer',
     new: 'not used in this repo yet',
   }[state];

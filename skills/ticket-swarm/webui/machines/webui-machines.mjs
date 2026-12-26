@@ -69,8 +69,19 @@ function lanesOf(machine, { repo, recent, home, now }) {
 }
 
 function trialView(trial, now) {
-  const { step = 0, startedAt, gates = [], tries = [], why = null, detail = '', files = [], state } = trial;
+  const {
+    step = 0,
+    startedAt,
+    gates = [],
+    tries = [],
+    why = null,
+    detail = '',
+    files = [],
+    state,
+    aside = false,
+  } = trial;
   return {
+    aside,
     state,
     step,
     startedAt,

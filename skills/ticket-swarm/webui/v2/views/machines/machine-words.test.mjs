@@ -46,6 +46,7 @@ test('the line under a machine says its state', () => {
   assert.equal(of({ state: 'down', down: { since: 3.5 * MIN } }), '8 cores · no answer for 6 min');
   assert.equal(of({ state: 'trial', known: false, cpus: null }), 'Waiting for it to show up');
   assert.equal(of({ state: 'fail', joined: false }), '8 cores · cannot join yet');
+  assert.equal(of({ state: 'fail', joined: false, trial: { aside: true } }), '8 cores · set aside');
 });
 
 const what = (step, gates = [], tries = []) => trialText({ step, gates, tries }).what;
