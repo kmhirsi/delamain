@@ -5,13 +5,15 @@ import { pipelineChecks } from './runtime/pipeline.mjs';
 import { runtimeChecks } from './runtime/runtime.mjs';
 import { setupPrompt } from './setup-prompt.mjs';
 import { standardsChecks } from './standards/standards.mjs';
+import { testsChecks } from './standards/tests.mjs';
 import { trackerChecks } from './runtime/tracker.mjs';
 import { viewsChecks } from './context/views.mjs';
 
-export const GROUPS = ['harness', 'gates', 'swarm', 'tracker', 'context', 'views', 'custom'];
+export const GROUPS = ['harness', 'tests', 'gates', 'swarm', 'tracker', 'context', 'views', 'custom'];
 
 export const CHECKS = [
   ...runtimeChecks,
+  ...testsChecks,
   ...standardsChecks,
   ...cheatingChecks,
   ...pipelineChecks(),

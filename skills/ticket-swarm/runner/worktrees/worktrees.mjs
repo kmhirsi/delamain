@@ -4,7 +4,7 @@ import { run } from '../../../update-gh-board/board.mjs';
 import { branchName } from '../loop/base.mjs';
 import { removeWorktree } from './deps.mjs';
 import { critical } from '../loop/errors.mjs';
-import { sh, git, gitOk, gitOptions, cleanWorktree } from '../run-files/proc.mjs';
+import { addTree, sh, git, gitOk, gitOptions, cleanWorktree } from '../run-files/proc.mjs';
 import { SwarmInstall } from './sharedinstall.mjs';
 
 const LOOP_ROLES = ['coder', 'tester', 'merge'];
@@ -43,10 +43,10 @@ export class SwarmWorktrees extends SwarmInstall {
     }
     gitOk(this.root, 'worktree', 'prune');
     if (gitOk(this.root, 'rev-parse', '--verify', `refs/heads/${b}`)) {
-      git(this.root, 'worktree', 'add', p, b);
+      addTree(this.root, p, b);
       this.restoreWip(n, role, p);
     } else {
-      git(this.root, 'worktree', 'add', p, '-b', b, this.baseOf(n));
+      addTree(this.root, p, '-b', b, this.baseOf(n));
     }
     return true;
   }

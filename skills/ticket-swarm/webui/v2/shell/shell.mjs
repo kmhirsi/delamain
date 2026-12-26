@@ -22,8 +22,24 @@ import { petDraft, petModel, petUpdate } from './pet.mjs';
 import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
-import { eventTime, healthMark, inboxCount, lead, pipelineDirty, refreshState, statusTexts } from './status.mjs';
+import {
+  eventTime,
+  healthMark,
+  inboxCount,
+  lead,
+  pipelineDirty,
+  refreshState,
+  repoName,
+  statusTexts,
+} from './status.mjs';
+import { asksSheet, hereSheet, withSheet } from './here-sheet.mjs';
+import { remoteMark } from './remote-mark.mjs';
 import { failureOf, refusalWords } from './failure.mjs';
+import { GONE } from './remote-panel.mjs';
+import { isRemotePage, keepAboveKeyboard } from './device.mjs';
+import { lostNote } from './lost-note.mjs';
+import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
+import { takenWords } from './toast.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -34,8 +50,22 @@ const state = {
   focus: null,
   refreshing: false,
 };
-const stream = { source: null, key: undefined, text: null };
+const followed = { key: undefined, text: null };
+const away = () => isRemotePage(location, state.model);
+const lost = lostNote(byId('lost-note'), { again: tryStreams, away });
+const stream = pageStream({
+  url: () => (followed.key ? `/events?${new URLSearchParams({ key: followed.key })}` : '/events'),
+  onMessage: (type, text) => {
+    if (type === 'message') {
+      takeModel(text);
+    } else if (type === 'action') {
+      takeAction(JSON.parse(text));
+    }
+  },
+  onState: lost.show,
+});
 let drawn = null;
+let sheet = null;
 const viewModule = (name) => import(`../views/${name}/${name}.mjs`);
 
 const failures = (name, n) =>
@@ -100,6 +130,12 @@ function markActivity() {
       link.removeAttribute('aria-current');
     }
   }
+  const mark = byId('remote-mark');
+  if (view === 'remote') {
+    mark.setAttribute('aria-current', 'page');
+  } else {
+    mark.removeAttribute('aria-current');
+  }
 }
 
 function inboxBadges(count) {
@@ -146,8 +182,9 @@ function renderBars() {
   drawSetup();
   drawPrivate({ chip: byId('private-chip'), strip: byId('private-alert') }, model, { draft: petDraft });
   renderRefresh();
-  const folder = model?.webui.root?.split(/[\\/]/u).findLast(Boolean);
-  byId('repo-name').textContent = model?.webui.private?.sharedRepo || model?.webui.repo || folder || 'Repos';
+  byId('repo-name').textContent = repoName(model);
+  remoteMark(byId('remote-mark'), model?.webui.remote);
+  sheet?.update(model);
   drawBranchButton(byId('branch-name'), model?.webui.head);
   byId('brand').dataset.live = String((model?.status?.live ?? 0) > 0);
   inboxBadges(inboxCount(model));
@@ -228,7 +265,7 @@ function changeRoute() {
     history.replaceState(null, '', '#codebase?lens=quality');
   }
   orbitRoute();
-  state.route = parseHash(location.hash);
+  state.route = parseHash(asksSheet(location.hash) ? withSheet(location.hash, false) : location.hash);
   state.focus = state.route.query.sel ?? null;
   byId('inspector').replaceChildren();
   byId('inspector').hidden = true;
@@ -280,17 +317,6 @@ function jobToast({ head, stats, tone, href }) {
   setTimeout(close, 12_000);
 }
 
-const TAKEN = {
-  pause: 'Pausing: agents and test runs stop now, and their work is kept.',
-  drain: 'Finishing: the running agents finish, then the run ends.',
-  resume: 'Resumed.',
-  retry: 'Retry started.',
-  catchup: 'Catching up with the base branch.',
-  human: 'Your answer is on its way.',
-  land: 'The landing goes on.',
-  split: 'Split asked for: the new tickets show on the board when it is done.',
-};
-
 const FAILED = {
   human: 'Your answer did not reach the ticket.',
   land: 'The landing did not go on.',
@@ -299,7 +325,20 @@ const FAILED = {
   testSlots: 'The number of tests did not change.',
 };
 
+function refused(action, failure) {
+  state.actions.set(`refused-${state.actions.size}`, { action, done: true, ...failure });
+  state.tab = 'output';
+  renderPanel();
+}
+
 async function send(path, body) {
+  const action = body.action ?? path.slice(1);
+  const reason = lost.reason();
+  if (reason) {
+    refused(action, { code: 1, out: reason });
+    notice(`${action} did not run. ${reason}`, 'red', false);
+    return false;
+  }
   let failure = null;
   try {
     const headers = { 'content-type': 'application/json' };
@@ -312,13 +351,10 @@ async function send(path, body) {
     failure = { code: 1, out: failureOf(error) };
   }
   if (failure) {
-    const action = body.action ?? path.slice(1);
-    state.actions.set(`refused-${state.actions.size}`, { action, done: true, ...failure });
-    state.tab = 'output';
-    renderPanel();
+    refused(action, failure);
     notice(`${action} did not run.`, 'red', true);
   } else if (body.action) {
-    notice(TAKEN[body.action] ?? `${body.action} sent.`, 'green', false);
+    notice(takenWords(body.action), 'green', false);
   }
   return !failure;
 }
@@ -328,6 +364,11 @@ const app = {
     location.hash = hash;
   },
   panel: togglePanel,
+  log: () => {
+    state.tab = 'log';
+    byId('panel').hidden = false;
+    renderPanel();
+  },
   repos: () => byId('repo-menu').showPopover(),
   branches: () => byId('branch-menu').showPopover(),
   post: (path, body) => post(path, body),
@@ -346,6 +387,8 @@ function listenCommands() {
   const box = commandBox(() => state.model, app);
   byId('command').addEventListener('click', () => box.open());
   repoMenu(byId('repo-menu'));
+  sheet = hereSheet({ app });
+  byId('brand-open').addEventListener('click', () => sheet.open());
   watchJobs({ toast: jobToast });
   branchMenu(byId('branch-menu'), { head: () => state.model?.webui.head, changed: branchChanged });
   listenKeys({
@@ -355,8 +398,26 @@ function listenCommands() {
   });
 }
 
+function onlyTheSheet({ oldURL, newURL } = {}) {
+  if (!oldURL || !newURL) {
+    return false;
+  }
+  const [from, to] = [oldURL, newURL].map((url) => new URL(url).hash);
+  return (asksSheet(from) || asksSheet(to)) && withSheet(from, false) === withSheet(to, false);
+}
+
 function listen() {
-  addEventListener('hashchange', changeRoute);
+  addEventListener('hashchange', (event) => {
+    if (!onlyTheSheet(event)) {
+      changeRoute();
+    }
+  });
+  document.addEventListener(GONE, () => refuseStreams('Remote control is off.'));
+  addEventListener('offline', () => {
+    if (away()) {
+      loseStreams();
+    }
+  });
   listenCommands();
   byId('panel-close').addEventListener('click', togglePanel);
   byId('refresh').addEventListener('click', () => void refresh());
@@ -381,48 +442,47 @@ function runOfRoute() {
 
 function follow() {
   const key = runOfRoute();
-  if (stream.source && key !== stream.key && (key === undefined || key !== state.model.webui.selected)) {
+  if (key !== followed.key && (key === undefined || key !== state.model.webui.selected)) {
     connect(key);
   }
 }
 
 function connect(key) {
-  stream.source?.close();
-  const source = new EventSource(key ? `/events?${new URLSearchParams({ key })}` : '/events');
-  stream.source = source;
-  stream.key = key;
-  stream.text = null;
-  source.addEventListener('message', (e) => {
-    if (e.data === stream.text) {
-      return;
-    }
-    stream.text = e.data;
-    const prev = state.model;
-    state.model = JSON.parse(e.data);
-    for (const words of passedWords(diffModel(prev, state.model), state.model)) {
-      notice(words, 'green', false);
-    }
-    cue();
-    alarm(state.model);
-    renderBars();
+  followed.key = key;
+  followed.text = null;
+  stream.connect();
+}
+
+function takeModel(text) {
+  if (text === followed.text) {
+    return;
+  }
+  followed.text = text;
+  const prev = state.model;
+  state.model = JSON.parse(text);
+  for (const words of passedWords(diffModel(prev, state.model), state.model)) {
+    notice(words, 'green', false);
+  }
+  cue();
+  alarm(state.model);
+  renderBars();
+  renderPanel();
+  petUpdate(state.model);
+  orbitUpdate(state.model, navigation());
+  popQuestions(state.model, post, state.route, orbitTakes);
+  void renderView();
+  follow();
+}
+
+function takeAction(action) {
+  state.actions.set(action.id, action);
+  renderPanel();
+  if (action.done && action.code !== 0) {
+    state.tab = 'output';
     renderPanel();
-    petUpdate(state.model);
-    orbitUpdate(state.model, navigation());
-    popQuestions(state.model, post, state.route, orbitTakes);
+    notice(FAILED[action.action] ?? `${action.action} failed.`, 'red', true);
     void renderView();
-    follow();
-  });
-  source.addEventListener('action', (e) => {
-    const action = JSON.parse(e.data);
-    state.actions.set(action.id, action);
-    renderPanel();
-    if (action.done && action.code !== 0) {
-      state.tab = 'output';
-      renderPanel();
-      notice(FAILED[action.action] ?? `${action.action} failed.`, 'red', true);
-      void renderView();
-    }
-  });
+  }
 }
 
 function warm(name) {
@@ -461,6 +521,9 @@ listenPresses(document);
 listenAudio();
 listen();
 preloadViews();
+if (globalThis.visualViewport) {
+  keepAboveKeyboard(document.documentElement, visualViewport);
+}
 changeRoute();
 renderPanel();
 connect();

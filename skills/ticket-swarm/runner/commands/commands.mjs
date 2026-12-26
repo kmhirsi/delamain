@@ -10,6 +10,7 @@ import { pipelineCommand } from '../pipeline/pipeline.mjs';
 import { probeUsage } from '../run-files/proc.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { usageLine } from '../../agent-streams/usage/usage.mjs';
+import { tryTests } from './try-tests.mjs';
 import { watch, WATCH_MATCH, watchLanding } from './watch.mjs';
 
 const stateDir = (cfg) => path.join(cfg.root, '.claude', 'swarm');
@@ -98,4 +99,5 @@ export const COMMANDS = {
   deps: privateDeps,
   demo: demoCommand,
   pipeline: pipelineCommand,
+  'try-tests': tryTests,
 };

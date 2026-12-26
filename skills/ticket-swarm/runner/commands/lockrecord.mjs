@@ -124,7 +124,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
         });
       }
     },
-    released() {
+    released(code) {
       if (!dir) {
         return;
       }
@@ -132,7 +132,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
       attempt(() => {
         mkdirSync(dir, { recursive: true });
         const heldMs = Date.now() - takenAt;
-        const line = { t: new Date().toISOString(), name, ...who, ...on, slot, waitedMs, heldMs, cmd };
+        const line = { t: new Date().toISOString(), name, ...who, ...on, slot, waitedMs, heldMs, cmd, code };
         appendFileSync(path.join(dir, 'locks.jsonl'), `${JSON.stringify(line)}\n`);
       });
     },

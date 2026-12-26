@@ -81,7 +81,7 @@ function added({ name, host, os = '', port = DEFAULT_PORT }, home) {
 
 const post = (act) => async (req, res) => {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     reply(res, 200, await act((await readBody(req)) ?? {}));
   } catch (error) {
     reply(res, error.name === 'ActionError' ? 400 : (error.status ?? 500), { error: error.message });

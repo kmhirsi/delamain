@@ -1,5 +1,6 @@
-import { codeLink } from '../inspector/branches.mjs';
+import { isRemotePage } from '../../shell/device.mjs';
 import { h, icon } from '../../shell/dom.mjs';
+import { fileAct, openFileViewer } from '../../shell/file-viewer.mjs';
 import { action } from './agent-form.mjs';
 import { loadPrompt, promptTab } from './agent-prompt.mjs';
 import { glyph } from './agents-marks.mjs';
@@ -43,15 +44,7 @@ function head(v) {
   const { agent, ctx } = v;
   const close = action('✕', () => ctx.close?.(), { kind: 'ghost', label: 'Close' });
   const ask = ctx.assist ? action([glyph('spark'), 'Ask an agent…'], () => ctx.assist(v.name)) : null;
-  const file =
-    ctx.root && agent.file
-      ? h(
-          'a',
-          { class: 'button ae-link', 'data-size': 'small', href: codeLink(ctx.root, agent.file), title: agent.file },
-          icon('file'),
-          'Open file',
-        )
-      : null;
+  const file = ctx.root && agent.file ? fileLink(ctx.root, agent.file) : null;
   const copy =
     ctx.duplicate && v.name.startsWith('swarm-')
       ? action('Duplicate', () => ctx.duplicate(v.name), { title: `A new agent that starts as a copy of ${v.name}` })
@@ -136,6 +129,19 @@ export function markAgentFields(el, errors = []) {
   }
   const lines = [...new Set(mine)].map((e) => h('li', {}, h('code', {}, e.field), ` ${e.message}`));
   el.querySelector('.ae-field-errors')?.replaceChildren(...lines);
+}
+
+function fileLink(root, file) {
+  const act = fileAct({ root, file, remote: isRemotePage(globalThis.location) });
+  const props = { class: 'button ae-link', 'data-size': 'small', title: file };
+  const link = h('a', act.open ? { ...props, href: '#' } : { ...props, href: act.href }, icon('file'), 'Open file');
+  if (act.open) {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      openFileViewer(act.open, { root });
+    });
+  }
+  return link;
 }
 
 export function agentEditor(agent, ctx) {

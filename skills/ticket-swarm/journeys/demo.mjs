@@ -46,9 +46,35 @@ const TICKETS = [
   },
 ];
 
+const TEST_ROWS = [
+  {
+    id: 'tests-split',
+    title: 'Quick tests apart from the full ones',
+    detail: 'a ticket runs its own tests, a feature runs all',
+    levels: [
+      { id: 'coding', cmd: 'node --test', about: 'One test file', time: '3 s', runs: 20 },
+      { id: 'ticket', cmd: 'npm run test:unit', about: 'Only the quick tests', time: '40 s', runs: 20 },
+      { id: 'feature', cmd: 'npm test', about: 'All tests', time: '6 min 10 s', runs: 8 },
+    ],
+  },
+  { id: 'tests-one-file', title: 'One test file alone', detail: 'node --test' },
+  { id: 'tests-output', title: 'Short output', detail: 'one file that passes prints 9 lines' },
+  {
+    id: 'tests-flaky',
+    title: 'No test fails now and then',
+    detail: 'none failed and then passed in the last 14 days',
+  },
+  { id: 'tests-parallel', title: 'Two runs side by side', detail: 'two at once passed in 55 s' },
+  {
+    id: 'tests-weakened',
+    title: 'Weakened tests stop a ticket',
+    detail: 'a deleted test or a lost assertion fails the gate',
+  },
+].map((one) => Object.assign({ group: 'tests', blocking: false, status: 'pass' }, one));
+
 export const HEALTH = {
-  done: 4,
-  total: 4,
+  done: 10,
+  total: 10,
   left: 0,
   blocking: 0,
   harnesses: [{ id: 'claude', name: 'Claude Code', required: true, checked: true, bin: 'claude' }],
@@ -62,6 +88,7 @@ export const HEALTH = {
       status: 'pass',
       detail: 'claude 2.1.0',
     },
+    ...TEST_ROWS,
     {
       id: 'claude-md',
       group: 'context',
@@ -90,8 +117,8 @@ export const HEALTH = {
 };
 
 const UNHEALTHY = {
-  done: 3,
-  total: 4,
+  done: 9,
+  total: 10,
   left: 1,
   blocking: 1,
   harnesses: HEALTH.harnesses,
@@ -1107,6 +1134,8 @@ export function writeRepo(home) {
   put(home, { [contract]: `${JSON.stringify(IMPACT, null, 2)}\n` });
   const git = (...args) => execFileSync('git', args, { cwd: home, stdio: 'ignore', windowsHide: true });
   git('init', '--quiet', '--initial-branch', 'main');
+  git('config', 'user.name', 'Demo');
+  git('config', 'user.email', 'demo@example.com');
   git('add', contract, ...Object.keys(REPO).map((file) => `notes/${file}`));
   git(...AS_DEMO, 'commit', '--quiet', '--no-gpg-sign', '-m', 'Notes');
   return root;
@@ -1132,7 +1161,7 @@ const BUILT = {
   ].join('\n'),
 };
 
-function writeBranch(root) {
+function writeBranch(root, ticket = null) {
   const env = { ...process.env, GIT_INDEX_FILE: path.join(root, '.claude', 'demo-index') };
   const git = (args, input) =>
     execFileSync('git', args, { cwd: root, env, input, encoding: 'utf8', windowsHide: true }).trim();
@@ -1143,12 +1172,18 @@ function writeBranch(root) {
     git(['update-index', '--cacheinfo', `100644,${blob},notes/${file}`]);
   }
   const commit = git([...AS_DEMO, 'commit-tree', git(['write-tree']), '-p', 'main', '-m', 'Dark mode']);
-  git(['branch', '--force', `parent/${FEATURE}`, commit]);
+  git(['branch', '--force', `parent/${FEATURE}`, ticket ? 'main' : commit]);
+  if (ticket) {
+    git(['branch', '--force', `ticket/${ticket}`, commit]);
+  }
 }
 
 export function writeScene(root, name) {
   if (['landing', 'ready'].includes(name)) {
     writeBranch(root);
+  }
+  if (['review', 'tour'].includes(name)) {
+    writeBranch(root, toggle.n);
   }
   if (name === 'drafting') {
     writeDrafting(root);

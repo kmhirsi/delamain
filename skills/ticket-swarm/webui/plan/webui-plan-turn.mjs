@@ -382,7 +382,7 @@ export function sessionRoute(run) {
   const running = new Set();
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const body = await readBody(req);
       const session = typeof body?.id === 'string' ? body.id : null;
       if (session && running.has(session)) {

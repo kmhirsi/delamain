@@ -446,3 +446,18 @@ void test('on a desktop the chat is a window beside its orb, and the orb opens a
   assert.match(s.page.url(), /#map$/u, 'Execution stays the page under the window');
   assert.deepEqual(s.errors, []);
 });
+
+void test('on a phone the composer and Send stay above the keyboard', OPTIONS, async (t) => {
+  const { page, win, box, errors } = await open(t, { viewport: { width: 390, height: 800 } });
+  await box.click();
+  await page.evaluate(() => {
+    Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => 400 });
+    visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await sleep(400);
+  for await (const part of [box, win.getByRole('button', { name: 'Send' })]) {
+    const { y, height } = await part.boundingBox();
+    assert.ok(y >= 0 && y + height <= 400, `from ${y} to ${y + height}`);
+  }
+  assert.deepEqual(errors, []);
+});

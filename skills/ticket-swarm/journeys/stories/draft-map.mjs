@@ -2,7 +2,6 @@ import { ASKS } from '../demo-drafting.mjs';
 import { ACCEPTED, LINE, OPEN, asks, chat, commits } from '../draft-steps.mjs';
 
 const BOX = 'main .cb-draft';
-const PHONE = { none: 'On a phone the map has no box beside it: the draft is read and accepted in the chat.' };
 
 export default {
   id: 'draft-map',
@@ -13,7 +12,6 @@ export default {
     'The owner asks for a change to the architecture map, sees it drawn on the map, replies to change it, accepts and commits, all from the chat.',
   scene: 'drafting',
   start: 'codebase',
-  on: { 'web-mobile': PHONE },
   steps: [
     {
       id: 'map',

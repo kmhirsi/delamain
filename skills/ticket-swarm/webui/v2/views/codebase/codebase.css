@@ -795,7 +795,10 @@ svg.cb-key {
   display: none;
 }
 
-@media (max-width: 899px) {
+@media (width < 600px),
+  (width < 900px) and (not (pointer: coarse)),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .cb-columns:not([hidden]) {
     position: absolute;
     inset: var(--space-2) 0 auto;
@@ -977,7 +980,10 @@ svg.cb-key {
   color: var(--amber);
 }
 
-@media (max-width: 899px) {
+@media (width < 600px),
+  (width < 900px) and (not (pointer: coarse)),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .cb-panel {
     position: fixed;
     top: 3rem;

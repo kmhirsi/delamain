@@ -161,7 +161,11 @@ export class SwarmAgents extends SwarmTriggers {
       : null;
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
-    const env = { ...(providerEnv(provider, prepared?.env) ?? hostFreeEnv(process.env)), [RUN_ENV]: this.key };
+    const env = {
+      ...(providerEnv(provider, prepared?.env) ?? hostFreeEnv(process.env)),
+      DELAMAIN_REMOTE: 'off',
+      [RUN_ENV]: this.key,
+    };
     const toInput = prepared?.input ?? ((text) => text);
     const resultOutPath = prepared?.resultOutPath ?? null;
     const limit = { who: `#${n} ${role}`, why: '', waits: 0, waited: '' };

@@ -333,6 +333,7 @@ main:has(> .ex) {
   position: absolute;
   inset: 0;
   overflow: hidden auto;
+  touch-action: pan-x pan-y;
 }
 
 .ex-canvas[data-open='true'] {
@@ -1224,6 +1225,7 @@ main:has(> .ex) {
 .ex-files details > summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-flow: column;
   gap: var(--space-2);
   min-height: 1.75rem;
   padding: 0 var(--space-1);
@@ -1848,6 +1850,8 @@ main:has(> .ex) {
     order: 9;
     flex: 1 0 100%;
     justify-content: space-between;
+    gap: var(--space-2);
+    min-width: 0;
   }
 
   .ex-limits:is(.kit-float, .ex-limits-all) small,

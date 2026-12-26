@@ -1,0 +1,40 @@
+{
+  "worktrees": [],
+  "features": [],
+  "remote": {
+    "on": false,
+    "state": "off",
+    "steps": [
+      {
+        "id": "installed",
+        "state": "done",
+        "words": "Tailscale is on this PC"
+      },
+      {
+        "id": "signed-in",
+        "state": "done",
+        "words": "You are signed in"
+      },
+      {
+        "id": "https",
+        "state": "done",
+        "words": "HTTPS certificates are on"
+      },
+      {
+        "id": "phone",
+        "state": "done",
+        "words": "A phone is signed in with the same account"
+      }
+    ],
+    "url": null,
+    "login": "sam@example.com",
+    "machine": "workbench",
+    "error": null,
+    "devices": [],
+    "awake": {
+      "wanted": true,
+      "held": false,
+      "error": null
+    }
+  }
+}

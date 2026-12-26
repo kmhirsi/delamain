@@ -1,23 +1,220 @@
-@media (width < 900px) {
+@media (width < 600px),
+  (width < 900px) and (not (pointer: coarse)),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .app {
+    --foot: env(safe-area-inset-bottom);
+
     grid-template:
-      'title' 2.75rem
+      'title' var(--title-bar)
+      'lost' auto
       'note' auto
       'alert' auto
       'setup' auto
       'main' minmax(0, 1fr)
       'panel' auto
-      'status' 1.5rem
-      'act' 3.25rem / minmax(0, 1fr);
-    height: 100dvh;
+      'status' auto
+      'act' auto / minmax(0, 1fr);
+    height: var(--seen, 100dvh);
+    margin-top: var(--seen-top, 0);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   .titlebar {
     gap: var(--space-2);
+    margin-inline: calc(-1 * env(safe-area-inset-left)) calc(-1 * env(safe-area-inset-right));
   }
 
   .brand {
+    position: relative;
     gap: var(--space-2);
+  }
+
+  .brand-caret {
+    display: block;
+    width: 0.75rem;
+    height: 0.75rem;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+  }
+
+  .brand-open {
+    position: absolute;
+    display: block;
+    inset: 50% 0 auto;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    transform: translateY(-50%);
+  }
+
+  .remote-mark {
+    display: none;
+  }
+
+  .here-sheet {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(var(--seen, 100dvh) - 2.75rem);
+    margin: auto 0 var(--under, 0);
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    background: var(--panel);
+    color: var(--text);
+    box-shadow: var(--shadow-float);
+  }
+
+  .here-sheet::backdrop {
+    background: var(--scrim);
+  }
+
+  .here-card {
+    padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  }
+
+  .here-grab {
+    width: 2.25rem;
+    height: 0.25rem;
+    margin: var(--space-2) auto 0;
+    border-radius: var(--radius-control);
+    background: var(--line);
+  }
+
+  .here-card header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 2.75rem;
+    padding: 0 var(--space-1) 0 var(--space-4);
+  }
+
+  .here-card h2 {
+    margin: 0 auto 0 0;
+    font-size: var(--text-title);
+  }
+
+  .here-close {
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+  }
+
+  .here-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-3);
+    width: 100%;
+    height: auto;
+    min-height: 3.25rem;
+    padding: var(--space-1) var(--space-4);
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    text-align: left;
+    text-decoration: none;
+    white-space: normal;
+  }
+
+  .here-words {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .here-words small {
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .here-words strong {
+    overflow-wrap: anywhere;
+    font-size: var(--text-section);
+  }
+
+  .here-now {
+    padding: var(--space-2) 0;
+    border-block: 1px solid var(--line-soft);
+  }
+
+  .here-now h3 {
+    margin: 0 var(--space-4);
+    color: var(--muted);
+    font-size: var(--text-small);
+  }
+
+  .here-now dl {
+    margin: 0;
+  }
+
+  .here-fact {
+    display: grid;
+    grid-template-columns: 4.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-1) var(--space-4);
+  }
+
+  .here-fact dt {
+    color: var(--muted);
+  }
+
+  .here-fact dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .here-act {
+    display: inline-flex;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .here-remote {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+
+  .here-remote[data-state='on'] > svg:first-child {
+    color: var(--blue);
+  }
+
+  .here-name {
+    flex: 1;
+    font-size: var(--text-section);
+    font-weight: 600;
+  }
+
+  .here-tunnel {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted);
+    font-size: var(--text-small);
+    white-space: nowrap;
+  }
+
+  .here-tube {
+    flex: 1;
+    height: 0.375rem;
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--blue) 45%, var(--line));
   }
 
   .cmd {
@@ -34,10 +231,45 @@
     display: none;
   }
 
+  #command {
+    flex: 0 100 2.75rem;
+    justify-content: center;
+    min-width: 2rem;
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+
+  #command svg {
+    display: block;
+  }
+
+  #command span {
+    display: none;
+  }
+
+  #refresh {
+    flex: 0 1 auto;
+    min-width: 2rem;
+  }
+
+  #refresh-time {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    height: 1lh;
+    overflow: hidden;
+  }
+
+  #refresh-time::before {
+    height: 1lh;
+    content: '';
+  }
+
   .activity {
     flex-direction: row;
     justify-content: space-around;
-    padding: 0;
+    height: calc(3.25rem + var(--foot));
+    padding: 0 0 var(--foot);
     border-top: 1px solid var(--line-soft);
     border-right: 0;
   }
@@ -74,9 +306,9 @@
 
   #repo-menu,
   #branch-menu {
-    inset: 2.75rem 0.5rem auto;
+    inset: var(--title-bar) 0.5rem auto;
     width: auto;
-    max-height: calc(100dvh - 9rem);
+    max-height: calc(var(--seen, 100dvh) - 9rem);
   }
 
   .repo-row {
@@ -109,12 +341,19 @@
   }
 
   #inspector {
-    position: fixed;
+    position: relative;
     z-index: 20;
-    grid-area: auto;
-    inset: 2.75rem 0 4.75rem;
+    grid-area: note / 1 / panel / 1;
     width: auto;
     border-left: 0;
+  }
+
+  :root[data-keyboard] :is(.activity, .statusbar) {
+    display: none;
+  }
+
+  .statusbar {
+    min-height: 1.5rem;
   }
 
   .statusbar > span:not(.last) {
@@ -133,8 +372,25 @@
     padding: 0 var(--space-2);
   }
 
-  .legend {
-    display: none;
+  @media (orientation: landscape) {
+    .here-body {
+      display: grid;
+      grid-template: 'place now' auto 'remote now' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .here-place {
+      grid-area: place;
+    }
+
+    .here-now {
+      grid-area: now;
+      border-block: 0;
+      border-left: 1px solid var(--line-soft);
+    }
+
+    .here-remote {
+      grid-area: remote;
+    }
   }
 }
 
@@ -142,5 +398,11 @@
   .brand-name {
     font-size: var(--text-label);
     --track-wordmark: 0.1em;
+  }
+}
+
+@media (width < 380px) {
+  .titlebar .brand-name {
+    display: none;
   }
 }
