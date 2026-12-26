@@ -36,6 +36,34 @@ No size of computer is refused. The dry run shows whether it can do the work.
 
 A machine joins for one repo. For another repo, open that repo and start a dry run from the menu of the machine.
 
+## Which repos work
+
+Any repo whose tests run on Linux without a screen. One container serves all your repos, and Delamain installs what each one needs, once.
+
+| Needs                                                                | What you do                                                                                                                         |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Node, C or C++                                                       | Nothing, they are there. A `.nvmrc` chooses another Node.                                                                           |
+| Python, Go, Rust, Java, Kotlin, .NET, Ruby, Bun or Deno              | Nothing. The language and its version come from the files of the repo, such as `go.mod`, `rust-toolchain.toml` or `pyproject.toml`. |
+| Another language, or another version                                 | Name it in `mise.toml` or `.tool-versions` in the repo, or in `tools` below. [mise](https://mise.jdx.dev) installs it.              |
+| A Debian package: a database, a library                              | Name it in `packages` below. A database does not start by itself: your test command starts it.                                      |
+| Docker inside the tests, a macOS or Windows program, a screen, a GPU | These do not work there. The tests of that repo stay on your PC.                                                                    |
+
+In `docs/agents/board.json` of the repo:
+
+```json
+{
+  "swarm": {
+    "install": "go mod download",
+    "machine": {
+      "tools": { "go": "1.24" },
+      "packages": ["postgresql"]
+    }
+  }
+}
+```
+
+If something is missing, the dry run names it and the machine stays out for that repo. Its tests then run on your PC, as before.
+
 ## From the terminal
 
 ```bash
@@ -53,7 +81,7 @@ npx @kmhirsi/delamain swarm machines remove <name>
 ## Why it is safe
 
 - Delamain reaches the container only, never the computer that holds it.
-- The container has no folder of that computer, no Docker socket and no privileged mode. It may change its own network only, for its firewall.
+- The container has no folder of that computer, no Docker socket and no privileged mode. It may change its own network only, for its firewall. The tests run without root. For the packages above they can call one script, which installs Debian packages by name and does nothing else.
 - It is reached over your Tailscale network only, and it cannot reach your private network or your other Tailscale devices.
 
 ## Take one off

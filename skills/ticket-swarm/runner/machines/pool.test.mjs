@@ -2,9 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { machinesFixture, silentRecord } from '../../fixtures/machines-harness.mjs';
 import { runOnMachines } from './pool.mjs';
-import { downOf, readRunLog, writeTrial } from './store.mjs';
+import { downOf, patchMachine, readRunLog, repoKey, writeTrial } from './store.mjs';
 
 const runner = (f) => {
   const seen = { out: '', taken: [], lost: [] };
@@ -158,4 +159,17 @@ test('a command that needs an install gets it once for each lock file', async (t
   writeFileSync(path.join(f.root, 'say.mjs'), 'changed\n');
   await go(read);
   assert.notEqual(seen.out.trim().split(/\r?\n/u).at(-1), first);
+});
+
+test('a shallow clone runs on a machine too', async (t) => {
+  const f = machinesFixture(t);
+  f.git('commit', '-q', '--allow-empty', '-m', 'second');
+  const shallow = path.join(f.base, 'shallow');
+  f.git('clone', '-q', '--depth', '1', pathToFileURL(f.root).href, shallow);
+  const own = { ...f, root: shallow };
+  own.join('atlas');
+  patchMachine('atlas', () => ({ repos: { [repoKey(shallow)]: { ok: true, gateMs: 1, gates: 1 } } }), f.home);
+  const { seen, go } = runner(own);
+  assert.equal((await go('node say.mjs')).code, 0);
+  assert.deepEqual(seen.lost, []);
 });

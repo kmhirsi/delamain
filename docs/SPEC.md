@@ -1119,7 +1119,7 @@ The view (`#remote`) opens from the mark in the title bar, from the sheet of the
 **The dry run** has five steps on the row, and a machine joins only when all pass:
 
 1. **Connect**: the machine answers, its key is kept, and it says how many cores and how much memory it has. No size is refused: a small machine is tried like any other.
-2. **Set up**: the files of the repo arrive and its packages install.
+2. **Set up**: the files of the repo arrive, its languages and system packages are installed, and then its own packages. A tool that does not install is named.
 3. **Failures show**: a command made to fail comes back as failed. A machine that turns red into green never joins.
 4. **All tests**: the gate command of the repo passes. A file that fails is tried once more alone, as in a gate. After 2 hours they are stopped, and the row says how far they got.
 5. **Several at once**: two gates and more, for as long as that gets more done. This sets the places of the machine.
@@ -1131,6 +1131,8 @@ A failed step says why, with the test files and the end of the output, **Start t
 **Who gets a run.** Gates wait in one line, first in, first out, and test files of agents in another. The free machine with the shortest gate time (the middle of its last five that passed) takes the first; machines within 10% of each other take turns. The caller sees the same output and exit code as with a local run. A machine that goes away in the middle loses the run to the next one and is left out for a minute. When none answers, the run uses this PC, the log says `NO TEST MACHINE ANSWERS`, and the page shows a red banner.
 
 **The container.** The setup file (`runner/machines/worker/setup.sh`) builds it with Node, git, Chrome and an SSH server that takes only the key of this PC. It has no Docker socket, no folder of its host and no privileged mode, and its firewall drops what it sends to private and Tailscale addresses. It is reached over Tailscale only. The setup works on Linux, in WSL on Windows, and on macOS with Docker Desktop. On Windows its window stays open, unless it is run with `always`. With `remove` it takes itself off.
+
+**Any repo.** One container serves every repo. It has Node, Python, C and C++ build tools, git and Chrome. For the rest, `runner/machines/toolchain.mjs` reads the files of the commit (`go.mod`, `Cargo.toml`, `pyproject.toml`, `pom.xml` and the like, at most two folders deep, and none in test data) and gives each run the tools and versions it needs. The worker installs them with mise, once per version, and sets them for the install command and the tests. A tool that the repo names in `mise.toml` or `.tool-versions` keeps that version. A Python repo gets an environment of its own per run, so its install runs each time; downloads are kept. `swarm.machine` in the board config adds what the files do not say: `tools` (`{ "go": "1.24" }`, or `false` to leave one out) and `packages` (Debian packages, such as `postgresql`). The tests run without root: packages go through one script that installs Debian packages by name and does nothing else. Services do not start by themselves, and no test can use Docker there. A test command that is not found fails the dry run with its name.
 
 **Files.** All of it is per user, for every repo, in `~/.claude/swarm-machines/`: `machines.json`, the key, `runs.jsonl`, the seats and the queue. The same acts are in the terminal: `swarm.mjs machines list | setup | add <name> <address> | dry-run <name> | remove <name>`.
 
