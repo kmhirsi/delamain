@@ -1218,7 +1218,9 @@ details[open] > summary > .ck-chev {
   color: var(--green);
 }
 
-.ck-done::after {
+.ck-done::after,
+.mc-or::before,
+.mc-or::after {
   content: '';
   flex: 1;
   height: 1px;
