@@ -118,3 +118,11 @@ test('what a change runs its tests with is named', () => {
     /on abcdef12, so this change broke them\. It also changes what the tests run with: tools go@1\.24 → go@1\.25; /u,
   );
 });
+
+test('with nothing to compare, it says that it does not know', async (t) => {
+  const f = fixture(t);
+  f.join('atlas');
+  f.write('a.test.mjs', 'bad');
+  assert.equal((await f.go()).code, 1);
+  assert.deepEqual(f.seen.verdicts, ['It is not known which one: there was nothing to compare with on atlas.']);
+});

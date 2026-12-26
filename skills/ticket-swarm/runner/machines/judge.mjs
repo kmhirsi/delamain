@@ -6,6 +6,7 @@ import { patchMachine, readRunLog, writeTrial } from './store.mjs';
 
 const FRESH_MS = 60 * 60e3;
 const TESTS_STEP = 3;
+const UNKNOWN = { by: 'unknown' };
 const SETTINGS = [
   ['install', 'the install command'],
   ['env', 'the variables'],
@@ -56,12 +57,12 @@ export async function judge({ machine, job, order, out, home, dial, now = Date.n
   const { cwd, repo } = job;
   const good = lastGood({ machine, repo, home });
   if (!good) {
-    return null;
+    return UNKNOWN;
   }
   try {
     const probe = await probeOf({ job, good, out, now });
     if (!probe) {
-      return null;
+      return UNKNOWN;
     }
     const before = await setupOf(cwd, good.sha, await swarmAt(cwd, good.sha));
     const again = { ...order, ...before, cwd, repo, sha: good.sha, cmd: probe.cmd };
@@ -69,7 +70,7 @@ export async function judge({ machine, job, order, out, home, dial, now = Date.n
     const first = probe.isNew ? { kind: 'test', code: 0 } : await run();
     const last = first.kind === 'test' && first.code === 0 ? first : await run();
     if (last.kind === 'timeout' || last.kind === 'left') {
-      return null;
+      return UNKNOWN;
     }
     if (last.code !== 0) {
       const what = probe.files.length > 0 ? 'The tests that failed' : 'The tests';
@@ -82,11 +83,14 @@ export async function judge({ machine, job, order, out, home, dial, now = Date.n
     ];
     return { by: 'change', changed, isNew: probe.isNew === true, sha: good.sha };
   } catch {
-    return null;
+    return UNKNOWN;
   }
 }
 
-export function verdictText({ changed, isNew, sha }, name) {
+export function verdictText({ by, changed, isNew, sha }, name) {
+  if (by === 'unknown') {
+    return `It is not known which one: there was nothing to compare with on ${name}.`;
+  }
   const start = isNew
     ? `The tests that failed are new since ${sha.slice(0, 8)}, the last commit that passed on ${name}`
     : `The machine is fine: these tests pass on ${name} on ${sha.slice(0, 8)}, so this change broke them`;
