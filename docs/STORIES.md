@@ -135,12 +135,11 @@ The owner edits the stages of the pipeline and saves the file.
 
 The owner gives Delamain another computer that runs the tests.
 
-1. The owner presses Add a machine and picks a device of the Tailscale network. `skills/ticket-swarm/webui/v2/views/machines/machine-add.mjs` Frame: the devices, and a field for another address.
-2. The server takes the machine. `skills/ticket-swarm/webui/server/webui-routes.mjs`
-3. The server saves it, sends it the setup file and starts the dry run. `skills/ticket-swarm/webui/machines/webui-machines-routes.mjs`
-4. The owner runs the command on that machine. `skills/ticket-swarm/webui/v2/views/machines/machine-row.mjs` Frame: the new row with the command and the five steps.
-5. The dry run connects, proves that failures show, and runs the tests. `skills/ticket-swarm/runner/machines/dry-run.mjs`
-6. The machine joins, and the next gate can go to it. `skills/ticket-swarm/runner/machines/pool.mjs`
+1. The owner opens the Machines view and presses Add a machine. `skills/ticket-swarm/webui/v2/views/machines/machines.mjs` Frame: a row per machine, and the box with the devices of the Tailscale network.
+2. The owner picks a device, and runs the one command of its new row on it. `skills/ticket-swarm/webui/v2/views/machines/machine-row.mjs` Frame: the row with the command and the five steps of the dry run.
+3. The server takes the machine. `skills/ticket-swarm/webui/server/webui-routes.mjs`
+4. The server saves it, sends it the setup file and starts the dry run. `skills/ticket-swarm/webui/machines/webui-machines-routes.mjs`
+5. The dry run connects, proves that failures show, runs the tests, and lets the machine join. `skills/ticket-swarm/runner/machines/dry-run.mjs`
 
 ### Read what the runs cost
 
