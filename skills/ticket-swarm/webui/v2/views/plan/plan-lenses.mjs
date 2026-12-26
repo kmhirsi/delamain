@@ -1,9 +1,9 @@
 import { h } from '../../shell/dom.mjs';
-import { orb } from '../../shell/marks.mjs';
 import { VIEW_NAMES } from '../../shell/seat.mjs';
 import { check, tile } from '../ui/ui-parts.mjs';
 import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
 import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
+import { skipsUx } from '../../../plan/plan-stations.mjs';
 import { approvedNow, shippingOf, vLabel } from './plan-takes.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
@@ -63,9 +63,16 @@ export const openDecisions = (session) => list(session.impact?.decisions).filter
 const failing = (rows) => list(rows).filter((one) => one.ok === false);
 
 export const lensesIn = (session) =>
-  LENSES.filter(([lens]) => lens !== 'ui' || list(session.screens).length > 0).map(([lens]) => lens);
+  LENSES.map(([lens]) => lens).filter((lens) =>
+    lens === 'ui' ? list(session.screens).length > 0 : lens === 'code' || !skipsUx(session),
+  );
 
-const decidingLens = (session) => lensesIn(session).at(-1);
+export function decidingLens(session) {
+  if (lensesIn(session).includes('ui')) {
+    return 'ui';
+  }
+  return list(session.impact?.waits).includes('code') ? 'story' : 'code';
+}
 
 export function blockers(session, lens) {
   const impact = session.impact;
@@ -399,33 +406,4 @@ export function impactPrice({ impactCost }) {
     minutes > 0 ? `${minutes} min` : null,
   ].filter(Boolean);
   return parts.length > 0 ? `about ${parts.join(' and ')} last time` : 'a long one: it reads each file it names';
-}
-
-export function lensView(session, actions, lens) {
-  if (session.impactRunning || actions.impacting) {
-    return h(
-      'section',
-      { class: 'lens lens-empty empty', 'data-lens': lens, role: 'status' },
-      orb({ role: 'planner', model: 'tier3', size: 40, act: 'searching' }),
-      h(
-        'p',
-        {},
-        'The planner is estimating the impact: the story, the places, the files and the components. Code checks each item against the repo.',
-      ),
-    );
-  }
-  return h(
-    'section',
-    { class: 'lens lens-empty empty', 'data-lens': lens },
-    h(
-      'p',
-      {},
-      'No impact yet. One planner turn writes the story the feature serves, the places of the app it changes, the files it edits and the components it adds; code checks each one against the repo.',
-    ),
-    button('Estimate the impact', 'estimate-impact', () => actions.impact?.(''), {
-      kind: 'primary',
-      off: Boolean(actions.sending),
-    }),
-    h('small', { 'data-item': 'impact-price' }, `One planner turn, ${impactPrice(session)}.`),
-  );
 }

@@ -2,7 +2,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { TICKET_MODELS } from '../runner/ladder/rubric.mjs';
-import { TILE_IDS, tileRule } from '../webui/plan/plan-tiles.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
@@ -27,15 +26,6 @@ export const ASK_SCHEMA = {
           recommended: { type: 'string', description: 'The answer you recommend.' },
           options: { type: 'array', items: { type: 'string' } },
           after: { ...ids, description: 'The ids of the decisions this one depends on.' },
-          tiles: {
-            type: 'array',
-            description: `The views the owner should open to answer it, even unasked, each with a one-line why: ${tileRule()}.`,
-            items: {
-              type: 'object',
-              required: ['tile', 'why'],
-              properties: { tile: { enum: TILE_IDS }, why: { type: 'string' } },
-            },
-          },
         },
       },
     },
@@ -59,13 +49,20 @@ export const ASK_SCHEMA = {
     },
     draft: {
       type: 'object',
-      description: 'The tickets that the decisions give: the parent and its tickets. Send it with no question left.',
-      required: ['title', 'body', 'tickets'],
+      description:
+        'The scope that the decisions give, as the parent issue. Send it with no question left. Its tickets come later, after a message headed TICKETS.',
+      required: ['title', 'body'],
       properties: {
         title: { type: 'string', description: 'The title of the parent issue.' },
         body: { type: 'string', description: 'The spec: the text of the parent issue.' },
+        shows: {
+          enum: ['same', 'changes'],
+          description:
+            'same: a person who uses the app sees no change (a refactor, a faster query, a tool of the repo). changes: something on a screen changes. Always say it with the scope.',
+        },
         tickets: {
           type: 'array',
+          description: 'The tickets of the parent. Only after a message headed TICKETS, CHANGE or FIX.',
           items: {
             type: 'object',
             required: ['id', 'title', 'body', 'model', 'blockedBy'],
@@ -77,6 +74,8 @@ export const ASK_SCHEMA = {
               unit: { type: 'string', description: 'The unit of the pipeline that runs the ticket, if one fits.' },
               why: { type: 'string', description: 'One line: why this planned model.' },
               blockedBy: { ...ids, description: 'The ids of the tickets that must be done first.' },
+              files: { ...ids, description: 'The files of the contract that the ticket changes.' },
+              screens: { ...ids, description: 'The ids of the approved mockups that the ticket builds.' },
               from: {
                 type: 'object',
                 description: 'What the ticket comes from.',

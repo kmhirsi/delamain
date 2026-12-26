@@ -34,7 +34,8 @@ export function readContract(clone, parent) {
     return null;
   }
   const story = oneLine(impact?.story?.text);
-  return items.length === 0 && !story ? null : { folder, story, items };
+  const same = impact?.shows === 'same';
+  return items.length === 0 && !story && !same ? null : { folder, story, items, ...(same ? { same } : {}) };
 }
 
 export function contractLines(contract) {
@@ -44,6 +45,16 @@ export function contractLines(contract) {
   const lines = ['', '## The contract the owner signed', ''];
   if (contract.story) {
     lines.push(`User story: ${contract.story}`, '');
+  }
+  if (contract.same) {
+    lines.push(
+      'Nothing changes on screen: every screen stays as it is. Walk the parts that the change touches before and after it,',
+      'and report any difference a person can see as a gap.',
+      '',
+    );
+  }
+  if (contract.items.length === 0) {
+    return lines;
   }
   lines.push('Cover each key below with a scenario and report it in the `contract` list of proof.json.', '');
   for (const { key, note, png } of contract.items) {

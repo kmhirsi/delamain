@@ -1,9 +1,10 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { designTurn, proseOf } from './webui-design-turn.mjs';
 import { lookChoices, lookKept, unlikeOf } from './webui-look.mjs';
 import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
+import { staysSame } from './plan-stations.mjs';
 import { ID } from './webui-plan-turn.mjs';
 import { renderFile } from '../server/webui-shot.mjs';
 import { FORM, formsOf } from './webui-forms.mjs';
@@ -84,6 +85,9 @@ export function componentScreens(impact) {
 }
 
 export function screensFor(session, { components = true } = {}) {
+  if (session && staysSame(session)) {
+    return [];
+  }
   const added = (session?.addedScreens ?? []).flatMap((e) => screenOf(e) ?? []);
   const own = screensOf(session?.decisions);
   const screens = [...own, ...added.filter((a) => !own.some((o) => o.id === a.id))];
@@ -258,8 +262,13 @@ export async function saveMockup({
   mkdirSync(dir, { recursive: true });
   const version = Math.max(0, ...versionsOf(dir).map((v) => v.version)) + 1;
   const file = { version, html: path.join(dir, `v${version}.html`), png: path.join(dir, `v${version}.png`) };
-  writeFileSync(file.html, html);
-  await render(file.html, file.png, { width, theme, crop });
+  const draft = path.join(dir, `v${version}.drawing.html`);
+  writeFileSync(draft, html);
+  try {
+    await render(draft, file.png, { width, theme, crop });
+  } finally {
+    renameSync(draft, file.html);
+  }
   const extra = forms.filter((f) => !f.main && FORM.test(f.id));
   const drawnForms = await Promise.all(
     extra.map(async (f) => {

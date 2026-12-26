@@ -2,12 +2,6 @@ import { h } from '../../shell/dom.mjs';
 
 const kept = new Map();
 const SWATCH = { new: 'k-new', add: 'k-new', remove: 'k-remove' };
-const KINDS = [
-  ['new', 'New'],
-  ['edit', 'Changed'],
-  ['remove', 'Removed'],
-];
-
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const typing = (el) => ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName);
@@ -42,8 +36,6 @@ export function asks(fx, part) {
 }
 
 export const swatch = (change) => h('i', { class: `pc-swatch ${SWATCH[change] ?? 'k-edit'}` });
-
-export const legend = () => KINDS.map(([kind, word]) => h('span', {}, swatch(kind), word));
 
 function rowOf(one, hit) {
   const row = button(

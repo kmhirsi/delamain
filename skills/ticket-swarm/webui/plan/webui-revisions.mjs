@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { pastScope, showsOf } from './plan-stations.mjs';
 import { mergedDraft } from './webui-plan-edit.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
@@ -162,6 +163,23 @@ export const withoutOld = (signoff, lenses = LENS_PARTS) =>
 
 export const nextRev = (session) => (list(session?.revisions).at(-1)?.n ?? 0) + 1;
 
+export function scopeHash(session) {
+  const { draft } = session;
+  const shows = showsOf(session);
+  return createHash('sha256')
+    .update(stable([draft?.title ?? '', draft?.body ?? '', ...(shows ? [shows] : [])]))
+    .digest('hex')
+    .slice(0, 16);
+}
+
+export function scopeState(session) {
+  const { scope } = session ?? {};
+  if (scope) {
+    return scope.hash === scopeHash(session) ? 'approved' : 'changed';
+  }
+  return scope === undefined && pastScope(session ?? {}) ? 'approved' : 'open';
+}
+
 const SNAP = [
   'decisions',
   'outline',
@@ -173,6 +191,9 @@ const SNAP = [
   'checks',
   'checked',
   'checkDropped',
+  'scope',
+  'shows',
+  'sure',
 ];
 
 function snapOf(session, versions) {
@@ -219,7 +240,8 @@ const LENS_NAME = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 function draftedAt(session) {
   const all = list(session.revisions);
-  return all.findLast((r) => r.drafted) ?? all.findLast((r, i) => r.snap?.draft && !all[i - 1]?.snap?.draft) ?? null;
+  const cut = (r) => list(r?.snap?.draft?.tickets).length > 0;
+  return all.findLast((r) => r.drafted && cut(r)) ?? all.findLast((r, i) => cut(r) && !cut(all[i - 1])) ?? null;
 }
 
 function changeLine({ kind, key, change, now }) {
@@ -240,7 +262,7 @@ const STALE_LINES = 60;
 const alters = ({ kind, was, now }) => kind !== 'mockup' || Boolean(was?.approved && now?.approved);
 
 export function staleOf(session) {
-  const base = session?.draft ? draftedAt(session) : null;
+  const base = list(session?.draft?.tickets).length > 0 ? draftedAt(session) : null;
   if (!base?.snap) {
     return null;
   }
@@ -284,7 +306,8 @@ const EMPTY_IMPACT = {
 export function restoredFields(session, snap, parts) {
   if (PARTS.every((part) => parts.includes(part))) {
     const fields = Object.fromEntries(SNAP.map((k) => [k, snap[k] ?? undefined]));
-    return { ...fields, impact: snap.impact ?? null, signoff: snap.signoff ?? {} };
+    const scope = session.scope === undefined ? undefined : (snap.scope ?? null);
+    return { ...fields, scope, impact: snap.impact ?? null, signoff: snap.signoff ?? {} };
   }
   const out = {};
   if (parts.includes('interview')) {
@@ -293,6 +316,8 @@ export function restoredFields(session, snap, parts) {
       outline: snap.outline ?? [],
       draft: snap.draft ?? null,
       edits: snap.edits ?? undefined,
+      shows: snap.shows ?? undefined,
+      sure: snap.sure ?? undefined,
     });
   }
   const lenses = LENS_PARTS.filter((lens) => parts.includes(lens));
@@ -367,6 +392,7 @@ export function revisionsFor(session) {
   return {
     revisions: revisions.map(({ snap, ...r }) => ({ ...r, signed: signedAt(snap, last) })),
     rev: revisions.at(-1)?.n ?? 0,
+    scopeState: scopeState(session),
     signoff: signedMap(session),
     signatures,
   };

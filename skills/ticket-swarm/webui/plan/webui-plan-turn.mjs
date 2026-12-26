@@ -3,10 +3,10 @@ import { configPath, loadConfig } from '../../../update-gh-board/board.mjs';
 import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
 import { FINDINGS_COMMAND } from '../../health/index.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
-import { tilesOf } from './plan-tiles.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { SHOWS } from './plan-stations.mjs';
 import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
 
 const PLAN_MODEL = 'tier3';
@@ -95,7 +95,6 @@ function decisionOf(raw, lookup, round) {
     options: strings(raw.options),
     answer: found,
     after: strings(raw.after ?? raw.parents),
-    ...(!lookup && { tiles: tilesOf(raw.tiles) }),
     status: 'asking',
     round,
     ...(lookup && { lookup: true }),
@@ -119,12 +118,19 @@ function draftOf(raw) {
     if (asText(list[i]?.unit)) {
       ticket.unit = list[i].unit;
     }
+    for (const key of ['files', 'screens']) {
+      const named = strings(list[i]?.[key]);
+      if (named.length > 0) {
+        ticket[key] = named;
+      }
+    }
   }
-  return { title: asText(raw.title), body: asText(raw.body), tickets };
+  const shows = SHOWS.includes(raw.shows) ? { shows: raw.shows } : {};
+  return { title: asText(raw.title), body: asText(raw.body), ...shows, tickets };
 }
 
-const ticketText = ({ title, body, model, unit, why, blockedBy, from }) =>
-  JSON.stringify([title, body, model, unit ?? '', why, blockedBy, from]);
+const ticketText = ({ title, body, model, unit, why, blockedBy, from, files = [], screens = [] }) =>
+  JSON.stringify([title, body, model, unit ?? '', why, blockedBy, from, files, screens]);
 const sameTicket = (a, b) => ticketText(a) === ticketText(b);
 
 function withSuggestions(old, next, edited) {
@@ -206,7 +212,8 @@ export function merge(session, rounds, { edited } = {}) {
       ({ outline } = round);
     }
     if (round?.draft && typeof round.draft === 'object') {
-      draft = withSuggestions(draft, draftOf(round.draft), mine);
+      const said = draft?.shows ? { shows: draft.shows } : {};
+      draft = withSuggestions(draft, { ...said, ...draftOf(round.draft) }, mine);
     }
   }
   return { ...session, decisions: withStatus(decisions), outline, draft };
@@ -272,7 +279,7 @@ function planEnv() {
 }
 
 export async function runTurn(
-  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds, role = 'planner' },
+  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds, onReads, role = 'planner' },
   sessionId,
   message,
 ) {
@@ -330,9 +337,21 @@ export async function runTurn(
     timer.unref?.();
     let shown = 0;
     let armed = false;
+    let looked = 0;
+    const look = () => {
+      const upTo = out.lastIndexOf('\n') + 1;
+      const { reads } = readStream(out.slice(looked, upTo), tool.tool);
+      looked = upTo;
+      if (reads.length > 0) {
+        onReads(reads);
+      }
+    };
     child.stdout?.on?.('data', (chunk) => {
       const text = String(chunk);
       out += text;
+      if (onReads && text.includes('\n')) {
+        look();
+      }
       armed ||= out.includes(tool.server, Math.max(0, out.length - text.length - tool.server.length));
       if (onRounds && armed) {
         try {

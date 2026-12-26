@@ -31,6 +31,7 @@ Rules:
 - Judge only what a person can do and see. Files, interfaces, tokens and code get their verdict from code, not from you: do not judge them.
 - Report each agreed key in the `contract` list of `proof.json`: `{ "key", "status", "note", "scenario" }`. `status` is `shown` (it works and looks as agreed), `differs` (it is there but not as agreed) or `not-shown` (a person cannot reach it). `scenario` is the id of the scenario that proves it.
 - `differs` or `not-shown` for something agreed is a gap, unless the ticket of the owner changed it. A `PASS` with a `not-shown` item is not a `PASS`.
+- When that section says that nothing changes on screen, walk the parts the change touches on the base and on the head, and report any difference a person can see as a gap.
 - With no such section, leave `contract` out.
 
 ## Scenario script

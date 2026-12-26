@@ -72,7 +72,11 @@ test('a restore copies a version forward as the next one, with no turn and no co
   assert.deepEqual([out.version, out.parent], [3, 1]);
   const dir = path.join(home, '.claude', 'swarm-plan', 's1', 'mockups', 'board');
   assert.equal(readFileSync(path.join(dir, 'v3.html'), 'utf8'), doc('first'));
-  assert.equal(readFileSync(path.join(dir, 'v3.png'), 'utf8'), 'PNG of v1.html', 'the PNG is copied, not drawn');
+  assert.equal(
+    readFileSync(path.join(dir, 'v3.png'), 'utf8'),
+    'PNG of v1.drawing.html',
+    'the PNG is copied, not drawn',
+  );
   assert.equal(calls.length, 2, 'no turn');
   assert.deepEqual(versions(home), [
     [1, null, 0.1, false],

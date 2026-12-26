@@ -15,17 +15,12 @@ export const providerModels = (model) =>
 
 export const presetTier = (models) => models.find((m) => m.preset)?.tier ?? 'tier3';
 
-export function ask(title, body, { label = null, submit, disabled = false, also = null }) {
+export function ask(title, body, { label = null, submit, disabled = false }) {
   const cancel = h('button', { type: 'button' }, label ? 'Cancel' : 'Close');
   const main = label ? h('button', { type: 'submit', class: 'primary', disabled }, label) : null;
-  const other = also ? h('button', { type: 'button' }, also.label) : null;
-  const form = h('form', {}, h('h2', {}, title), ...body, h('div', { class: 'buttons' }, cancel, other, main));
+  const form = h('form', {}, h('h2', {}, title), ...body, h('div', { class: 'buttons' }, cancel, main));
   const dialog = h('dialog', { class: 'dialog ask' }, form);
   cancel.addEventListener('click', () => dialog.close());
-  other?.addEventListener('click', () => {
-    dialog.close();
-    also.submit();
-  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     dialog.close();

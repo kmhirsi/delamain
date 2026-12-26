@@ -25,8 +25,16 @@ The owner's act of handing a feature to an Orchestrator, with the choices of its
 _Avoid_: Assign, Start swarm
 
 **Plan session**:
-The grill conversation in the Web UI that turns an idea into a spec and a draft for a new feature.
+The work in the Web UI that takes an idea through the stations to tickets on the board.
 _Avoid_: Planning chat, wizard
+
+**Station**:
+One step of a plan session: Idea, Questions, Scope, UX, UI, Architecture, Tickets or Build. A station opens when the one before it is done. UX and UI are skipped when nothing changes on screen.
+_Avoid_: Tab, tile, phase
+
+**Scope**:
+What the feature is and is not, written from the owner's answers and approved before any UX, UI or architecture. On GitHub it is the text of the parent issue.
+_Avoid_: PRD, spec outline
 
 **Draft**:
 The tickets a plan session proposes, which the user reads and changes before they go on the board.

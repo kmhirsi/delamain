@@ -62,25 +62,6 @@ async function open(t) {
   return { page, run };
 }
 
-const withScreens = (n) => ({
-  ...SESSION,
-  screens: n === 0 ? [] : SCREENS,
-});
-
-void test('step 3 Review shows in every plan, with or without screens', OPTIONS, async (t) => {
-  const { page } = await open(t);
-  const bar = async (session) =>
-    page.evaluate(async (s) => {
-      const { stepBar } = await import(
-        `${new URL(document.querySelector('script[type="module"]').src).pathname.replace(/v2\/shell\/shell\.mjs$/u, '')}v2/views/plan/plan-session.mjs`
-      );
-      return stepBar({ state: {}, redraw() {} }, s).textContent;
-    }, session);
-  for (const text of await Promise.all([0, 2].map((n) => bar(withScreens(n))))) {
-    assert.match(text, /Grill[\s\S]*Spec[\s\S]*Review[\s\S]*Tickets[\s\S]*Start/u);
-  }
-});
-
 void test('Add a screen posts the form fields', OPTIONS, async (t) => {
   const { run } = await open(t);
   const sent = await run(

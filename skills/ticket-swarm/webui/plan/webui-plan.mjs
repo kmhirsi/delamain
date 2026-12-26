@@ -27,18 +27,21 @@ import {
   compare,
   oneLine,
   partsArg,
+  nextRev,
   questionOf,
   restoredFields,
   revise,
   revisionOf,
+  scopeHash,
+  scopeState,
 } from './webui-revisions.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { SERVER, TOOL } from '../../mcp/plan-mcp.mjs';
-import { tileRule } from './plan-tiles.mjs';
 import { getProvider } from '../../providers/index.mjs';
 import { RUBRIC } from '../../runner/ladder/rubric.mjs';
 
 const TEXT_MAX = 8000;
+const READS_KEPT = 4;
 
 const prompt = (toolName) => {
   const [planTool, findingsTool, acceptTool, reopenTool] = [TOOL, FINDINGS, ACCEPT, REOPEN].map((name) =>
@@ -48,18 +51,30 @@ const prompt = (toolName) => {
 in a page, not in this chat: ask only through the tool ${planTool}, never in text. One call is one round. Give
 each question a short stable id, the question, your recommended answer, the options, and "after": the ids of the
 decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) and give them as "lookups". Give
-"outline": the sections of the spec, each done, waiting or locked. Give each question "tiles", even when the
-owner did not ask: the views beside the question that help answer it, each with a one-line "why". ${tileRule()}.
-After the call, end your turn: the answers
-come in the next message. When no question is left, call the tool once more with no question and with "draft":
-the spec as a parent issue and its tickets (the "to-tickets" skill), each with its blockers and its planned
-model; then end your turn. Before you return a draft, give every ticket a "## Test seam" section (names,
-signatures, test paths), or the line "Tests: none" for docs-only work, and the line
-"Removes tests: <which and why>" when old tests must go. The owner creates the tickets: you cannot change the repo or the tracker.
+"outline": the sections of the spec, each done, waiting or locked.
+After the call, end your turn: the answers come in the next message.
+
+The plan goes through steps, in this order, and each one opens when the owner approves the one before it: the
+questions, the scope, UX, UI, the architecture, the tickets. You are in the questions. Ask about the scope: who the
+feature is for, what it does, its limits, and what stays out. Do not ask which files change, how a screen looks or
+how the work is cut: those steps come later.
+When the feature changes what the app shows, settle the list of its screens as one question with the id "screens".
+Its recommended answer and each option are a JSON list, one object for each screen: { "id", "title", "view" (the hash
+of the page, or ""), "width" (px), "theme" ("dark" or "light"), "fixture" (a folder of sample data, or ""),
+"exists" (true when the app has the screen today) }. A screen at two widths is two screens. With no screen, do not ask it.
+When no question is left, call the tool once more with no question and with "draft": the title and the body of the
+parent issue, which is the scope the owner approves, and "shows". Give "shows" the value "same" when a person who uses
+the app sees no change at all (a refactor, a faster query, a tool of the repo): UX and UI are skipped then, and every
+screen must stay as it is. In doubt, or when one word on a screen changes, give "changes". Leave "tickets" out; then end
+your turn.
+A message headed TICKETS comes once the owner signed the contract: cut the tickets then (the "to-tickets" skill), each
+with its blockers and its planned model. Give every ticket a "## Test seam" section (names, signatures, test paths), or
+the line "Tests: none" for docs-only work, and the line "Removes tests: <which and why>" when old tests must go. The
+owner creates the tickets: you cannot change the repo or the tracker.
 Give each ticket "from": "sections", the headings of the spec that it comes from, and "decisions", the ids of
 the decisions that it comes from.
 The owner may ask for a change in a message headed CHANGE, on one ticket or on the whole draft. Make it with
-the tool: give the new "draft" and "outline". When the comment goes against a settled decision, never change it
+the tool: give the new "draft" and "outline", with its tickets only when they are cut already. When the comment goes against a settled decision, never change it
 in silence: ask a question about it (a question card), with the id of that decision.
 
 ARCHITECTURE FINDINGS:
@@ -69,7 +84,7 @@ accept it as an exception. Recommend one, with the reason you found in the code:
 than it harms. When the owner agrees to accept, record it at once with the tool ${acceptTool}: the ids, and the reason
 you agreed on. Do this before your next question. Then name it in "lookups", with the answer "Accepted: <reason>".
 Never accept a finding the owner did not agree to. An accepted finding gets no ticket. The tool ${reopenTool} takes one
-back. This list is the only thing you can write in the repo. When no finding is left to fix, the draft has no ticket.
+back. This list is the only thing you can write in the repo.
 
 PLANNED MODEL:
 ${RUBRIC.map(([model, when]) => `- ${model}: ${when}`).join('\n')}
@@ -80,6 +95,23 @@ ${RUBRIC.map(([model, when]) => `- ${model}: ${when}`).join('\n')}
 export { mergedDraft, PlanError };
 
 const running = new Set();
+const reading = new Map();
+
+export const readingOf = (id) => reading.get(id) ?? null;
+
+export function noteReads(root, id) {
+  reading.set(id, { count: 0, last: [] });
+  return {
+    onReads: (files) => {
+      const { count, last } = reading.get(id) ?? { count: 0, last: [] };
+      const names = files.map((file) =>
+        (path.isAbsolute(file) ? path.relative(root, file) : file).replaceAll('\\', '/'),
+      );
+      reading.set(id, { count: count + names.length, last: [...last, ...names].slice(-READS_KEPT) });
+    },
+    stop: () => reading.delete(id),
+  };
+}
 
 const plansDir = (home) => path.join(home, '.claude', 'swarm-plan');
 
@@ -163,21 +195,28 @@ async function turn(
   { home, spawn },
   session,
   message,
-  { keep = false, fixing, ask, by = 'planner', what = 'A turn', whole = false } = {},
+  { keep = false, fixing, cutting = false, ask, by = 'planner', what = 'A turn', whole = false } = {},
 ) {
   const file = fileOf(home, session.id);
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
+  const { onReads, stop } = noteReads(session.root, session.id);
   running.add(file);
   try {
-    const live = (rounds) => {
+    const own = (rounds) => (cutting ? rounds.map((round) => ticketsOnly(session, round)) : rounds);
+    const live = (found) => {
       const base = keep ? session : { ...session, draft: null, edits: undefined };
-      save(home, merge({ ...base, provider: pinned }, rounds, keep ? { edited: editedIds(session) } : undefined));
+      save(home, merge({ ...base, provider: pinned }, own(found), keep ? { edited: editedIds(session) } : undefined));
     };
-    const { rounds, sessionId, result } = await runTurn(
-      { root: session.root, spawn, provider: pinned, ...(fixing ? {} : { onRounds: live }) },
+    const {
+      rounds: said,
+      sessionId,
+      result,
+    } = await runTurn(
+      { root: session.root, spawn, provider: pinned, onReads, ...(fixing ? {} : { onRounds: live }) },
       session.claudeSession,
       message,
     );
+    const rounds = own(said);
     let merged;
     if (fixing) {
       merged = mergeFix({ ...session, provider: pinned }, rounds, fixing);
@@ -204,7 +243,11 @@ async function turn(
       error,
       costUsd: (session.costUsd ?? 0) + cost,
       rewriting: undefined,
+      cutting: undefined,
     };
+    if (cutting && !next.error && !open && next.draft.tickets.length === 0) {
+      next.error = `${who} cut no ticket.`;
+    }
     const reply = ask && !failed ? detail : '';
     const drafted = Boolean(next.draft) && !failed && !fixing && (!keep || whole);
     const revised = revise(next, { by, what, ask, reply, costUsd: cost, parts: ['interview'], drafted });
@@ -217,7 +260,15 @@ async function turn(
     return save(home, revised);
   } finally {
     running.delete(file);
+    stop();
   }
+}
+
+function ticketsOnly({ draft }, round) {
+  const { outline: _outline, ...rest } = round ?? {};
+  return rest.draft
+    ? { ...rest, draft: { ...rest.draft, title: draft.title, body: draft.body, shows: draft.shows } }
+    : rest;
 }
 
 const editedIds = (session) =>
@@ -297,7 +348,7 @@ export async function createSession({ home = homedir(), root, idea, issue, spawn
   const createdAt = new Date().toISOString();
   const base = { id, root: path.resolve(root), ...fields, createdAt, claudeSession: null, costUsd: 0, error: null };
   const provider = getProvider(readBoardConfig(base.root)).id;
-  const session = save(home, { ...base, provider, state: 'thinking', decisions: [], outline: [] });
+  const session = save(home, { ...base, provider, state: 'thinking', decisions: [], outline: [], scope: null });
   return turn({ home, spawn }, session, startMessage(session), {
     by: 'you',
     what: 'The idea, and the first read of the repo',
@@ -310,7 +361,10 @@ export function loadSession({ home = homedir(), id }) {
   if (!session) {
     return null;
   }
-  return session.state === 'thinking' && !running.has(file) ? { ...session, state: 'asking' } : session;
+  if (session.state !== 'thinking' || running.has(file)) {
+    return session;
+  }
+  return session.cutting ? { ...session, state: 'done', cutting: undefined } : { ...session, state: 'asking' };
 }
 
 export function listSessions({ home = homedir(), root } = {}) {
@@ -381,6 +435,12 @@ export function publishable({ home = homedir(), id, withoutMockups = false }) {
   }
   if (!session.draft) {
     throw new PlanError(409, 'The session has no ticket draft.');
+  }
+  if (scopeState(session) !== 'approved') {
+    throw new PlanError(409, 'The scope is not approved.');
+  }
+  if (session.draft.tickets.length === 0) {
+    throw new PlanError(409, 'The tickets are not cut yet.');
   }
   const unapproved = withoutMockups ? [] : screensFor(session).filter((s) => !session.approved?.[s.id]);
   if (unapproved.length > 0) {
@@ -482,6 +542,29 @@ export function reopen({ home = homedir(), id, decision }) {
   return save(home, revise(next, { by: 'you', what, parts: ['interview'] }));
 }
 
+export function approveScope({ home = homedir(), id, on = true }) {
+  const session = mustChange(home, id);
+  if (!session.draft || session.decisions.some((d) => d.status !== 'settled')) {
+    throw new PlanError(409, 'The scope is not written yet: answer each question first.');
+  }
+  const scope = on ? { at: nextRev(session), hash: scopeHash(session) } : null;
+  const what = on ? 'Approved the scope' : 'Took back the approval of the scope';
+  return save(home, revise({ ...session, scope }, { by: 'you', what, parts: ['interview'] }));
+}
+
+export async function cutTickets({ home = homedir(), id, message, spawn = nodeSpawn }) {
+  const session = mustChange(home, id);
+  const next = save(home, { ...session, cutting: true, edits: undefined, state: 'thinking', error: null });
+  const first = next.claudeSession ? message : `${startMessage(next)}\n${message}`;
+  const base = { ...next, draft: { ...next.draft, tickets: [] } };
+  return turn({ home, spawn }, base, first, {
+    keep: true,
+    whole: true,
+    cutting: true,
+    what: 'Cut the tickets from the contract',
+  });
+}
+
 function changeMessage(comment, ticket, draft) {
   const { dropped: _dropped, ...rest } = draft;
   const tickets = rest.tickets.map(({ marks: _marks, againstSpec: _against, suggestion: _s, ...t }) => t);
@@ -492,6 +575,7 @@ function changeMessage(comment, ticket, draft) {
     comment,
     '',
     `TARGET: ${target}`,
+    ...(tickets.length === 0 ? ['The tickets are not cut yet: leave "tickets" out.'] : []),
     '',
     'Make the change with the tool: give the new "draft" and "outline". A comment that goes against a settled',
     'decision gets a question about that decision, never a silent change. After the call, end with one to three plain',
