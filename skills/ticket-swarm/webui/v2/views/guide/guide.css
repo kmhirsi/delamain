@@ -121,7 +121,7 @@
   display: grid;
   grid-template-columns:
     minmax(0, 1.1fr) var(--space-6) minmax(0, 1.4fr) var(--space-6) minmax(0, 1fr) var(--space-6)
-    minmax(0, 0.8fr);
+    minmax(min-content, 0.8fr);
   gap: var(--space-3) 0;
   align-items: center;
 }

@@ -325,6 +325,17 @@ void test('Funnel found shows the reason why Remote control turned off', async (
   assert.ok(textOf(el).includes(FUNNEL));
 });
 
+void test('no switch takes a press before the PC has said how things stand', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  const { remotePanel } = await import('./remote-panel.mjs');
+  const panel = remotePanel({ ask: () => new Promise(() => {}), post: async () => true, here: { remote: true } });
+  t.after(() => panel.close());
+  assert.deepEqual(
+    byRole(panel.el, 'switch').map((input) => input.disabled),
+    [true],
+  );
+});
+
 void test('the switch is a control that the keyboard reaches, and turns Remote control on', async (t) => {
   const { el, server } = await open(t, OFF);
   const button = remoteSwitch(el);
