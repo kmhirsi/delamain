@@ -4,12 +4,21 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { processAlive, readJson } from '../files.mjs';
 import { hiddenSpawn } from '../run-files/hidden.mjs';
-import { git, gitOk, killTree } from '../run-files/proc.mjs';
+import { addTree, git, gitOk, killTree } from '../run-files/proc.mjs';
 import { removeWorktree } from '../worktrees/deps.mjs';
 import { JOURNEYS_DIR, freshnessOf, readStamp } from './journeys-fresh.mjs';
 
 const SELF = import.meta.filename;
 const CAPTURE_MS = 45 * 60e3;
+
+function hasTree(root, ...args) {
+  try {
+    addTree(root, ...args);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const recaptureOn = (cfg) => cfg?.swarm?.recapture !== false;
 
@@ -119,7 +128,7 @@ async function main(argv) {
   let code = null;
   let reason = null;
   try {
-    if (!existsSync(wt) && !gitOk(root, 'worktree', 'add', '--detach', wt, at)) {
+    if (!existsSync(wt) && !hasTree(root, '--detach', wt, at)) {
       reason = `no worktree at ${at.slice(0, 8)}`;
     } else {
       const script = captureScript(wt, readStamp(root));

@@ -421,7 +421,7 @@ export function passportRoute({ root, head = () => headOf(root) }) {
 export function passportModelRoute({ root, head = () => headOf(root), run }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const at = await head();
       const { id, done } = modelPassportRun({ root, sha: at, run });
       done.catch(() => null);

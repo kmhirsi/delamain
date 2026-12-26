@@ -23,6 +23,11 @@ export const VIEW_GUIDE = [
   ['health', 'Health', 'whether the repo is ready for agents: docs, checks, tracker and tools'],
   ['machines', 'Machines', 'the computers that run the tests: what each runs now, and the dry run of a new one'],
   ['insights', 'Insights', 'the numbers: cost, time, rounds and lessons'],
+  [
+    'remote',
+    'Remote control',
+    'Delamain on the phone through Tailscale: the switch, the setup steps and why it is safe',
+  ],
 ];
 
 export function passportLines(passport) {

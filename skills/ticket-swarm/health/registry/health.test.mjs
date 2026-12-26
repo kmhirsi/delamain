@@ -103,7 +103,7 @@ void test('summarize leaves the rows of a harness that is not required out of th
 
 void test('the groups of the checks are the groups of the Health view', () => {
   const groups = new Set(CHECKS.map((c) => c.group));
-  assert.deepEqual([...groups].toSorted(), ['context', 'gates', 'harness', 'swarm', 'tracker', 'views']);
+  assert.deepEqual([...groups].toSorted(), ['context', 'gates', 'harness', 'swarm', 'tests', 'tracker', 'views']);
   const gone = [
     'ci-main',
     'ci-branch',

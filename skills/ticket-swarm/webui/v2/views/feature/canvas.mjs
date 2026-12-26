@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { pinch } from '../../shell/pinch.mjs';
 import { graphWidth, wholeGraph } from '../map/mini-graph.mjs';
 
 const MINI_BELOW = 0.7;
@@ -106,14 +107,17 @@ function apply(canvas) {
   stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
 }
 
-function zoomAt(canvas, event) {
+function zoomAt(canvas, factor, { x: px, y: py }) {
   const { zoom, x, y } = canvas.now;
-  const next = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * Math.exp(-event.deltaY * 0.0015)));
-  const box = canvas.el.getBoundingClientRect();
-  const px = event.clientX - box.left;
-  const py = event.clientY - box.top;
+  const next = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * factor));
   const k = next / zoom;
   Object.assign(kept.get(canvas.feature.n), { zoom: next, at: { x: px - (px - x) * k, y: py - (py - y) * k } });
+  apply(canvas);
+}
+
+function moveBy(canvas, dx, dy) {
+  const { zoom, x, y } = canvas.now;
+  Object.assign(kept.get(canvas.feature.n), { zoom, at: { x: x + dx, y: y + dy } });
   apply(canvas);
 }
 
@@ -136,6 +140,7 @@ function drag(canvas, down) {
   el.dataset.drag = '';
   el.addEventListener('pointermove', move);
   el.addEventListener('lostpointercapture', end, { once: true });
+  canvas.drop = end;
 }
 
 function followFocus(canvas, card) {
@@ -195,18 +200,30 @@ export function graphCanvas({ floor = 0, wheel = false, fill = false } = {}) {
     small: null,
     floor,
     fill,
+    drop: null,
   };
   el.addEventListener(
     'wheel',
     (event) => {
       if (wheel || event.ctrlKey) {
         event.preventDefault();
-        zoomAt(canvas, event);
+        const { left, top } = el.getBoundingClientRect();
+        const at = { x: event.clientX - left, y: event.clientY - top };
+        zoomAt(canvas, Math.exp(-event.deltaY * 0.0015), at);
       }
     },
     { passive: false },
   );
-  el.addEventListener('pointerdown', (event) => drag(canvas, event));
+  const fingers = pinch(el, {
+    zoom: (factor, at) => zoomAt(canvas, factor, at),
+    move: (dx, dy) => moveBy(canvas, dx, dy),
+    start: () => canvas.drop?.(),
+  });
+  el.addEventListener('pointerdown', (event) => {
+    if (!fingers.active()) {
+      drag(canvas, event);
+    }
+  });
   el.addEventListener('focusin', (event) => followFocus(canvas, event.target.closest('.node, .mini')));
   el.addEventListener('fit', () => {
     kept.set(canvas.feature.n, { zoom: null, at: null });

@@ -109,3 +109,29 @@ void test('a scene with a recorded clock renders at that time through the push p
   assert.equal(run.live, true, 'the recorded pid counts as running, at the recorded time');
   assert.equal(run.old, false, 'a run changed 5 s before the recorded time is not old');
 });
+
+void test('every open stream gets a beat each 15 s', async (t) => {
+  const { cpSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const path = await import('node:path');
+  const { startServer } = await import('./webui-server.mjs');
+  const root = mkdtempSync(path.join(tmpdir(), 'webui-beat-'));
+  t.after(() => removeLater(root));
+  cpSync(path.join(import.meta.dirname, '../..', 'fixtures', 'webui'), root, { recursive: true });
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const server = await startServer({ root, port: 0, exec: async () => ({ code: 0, out: '' }), home: root });
+  t.after(() => server.close());
+  const response = await fetch(`${server.url}events`, { signal: AbortSignal.timeout(20e3) });
+  const beats = async (text = '') => {
+    if (text.includes('event: beat\ndata: {}\n\n')) {
+      return true;
+    }
+    const { value, done } = await reader.read();
+    return done ? false : beats(text + new TextDecoder().decode(value));
+  };
+  const reader = response.body.getReader();
+  await reader.read();
+  t.mock.timers.tick(15e3);
+  assert.equal(await beats(), true);
+  await reader.cancel();
+});

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote switch</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --red: light-dark(#cf222e, #f85149);
+  --grey: light-dark(#636c76, #858d98);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --on-solid: light-dark(#fff, #0d1117);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --move-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 1rem; background: var(--canvas); color: var(--text); font: 0.8125rem/1.4 var(--ui); }
+
+[data-sheet] { display: grid; gap: 1.5rem; width: max-content; max-width: 100%; }
+h3 { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.tiles { display: grid; gap: 0.75rem; }
+.tiles.large { grid-template-columns: repeat(3, 18.25rem); }
+.tiles.small { grid-template-columns: repeat(4, 13.5rem); }
+figure { display: grid; grid-template-rows: auto 1fr; gap: 0.5rem; min-width: 0; margin: 0; padding: 0.75rem 1rem; border: 1px solid var(--line-soft); border-radius: 0.75rem; background: var(--panel); }
+.show { display: grid; align-items: center; justify-items: start; min-height: 5.75rem; }
+.small .show { min-height: 5rem; }
+figcaption { color: var(--muted); font-size: 0.75rem; }
+figcaption b { display: block; color: var(--text); font-weight: 600; }
+
+.rs { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.rs:disabled { cursor: default; }
+.rs:focus-visible { outline: 0; }
+.track { --w: 5rem; --h: 2.75rem; --knob: 2.25rem; --in: 3px; position: relative; width: var(--w); height: var(--h); border: 1px solid var(--faint); border-radius: 999px; background: var(--raised); color: var(--muted); }
+.knob { position: absolute; top: var(--in); left: var(--in); display: grid; place-items: center; width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--muted); color: var(--panel); }
+.knob svg { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; }
+.word { position: absolute; inset: 0 0.6875rem 0 auto; display: grid; align-items: center; font-size: 0.75rem; font-weight: 600; }
+.name { display: block; font-size: 0.9375rem; font-weight: 600; }
+.line { display: block; margin-top: 0.125rem; color: var(--muted); font-size: 0.75rem; }
+
+.rs[aria-checked='true'] .track { border-color: var(--blue); background: var(--blue); color: var(--on-solid); }
+.rs[aria-checked='true'] .knob { left: calc(100% - var(--knob) - var(--in)); background: var(--on-solid); color: var(--blue); }
+.rs[aria-checked='true'] .word { inset: 0 auto 0 0.8125rem; }
+
+.rs:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .track { border-color: var(--text); color: var(--text); }
+.rs:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .knob { background: var(--text); }
+.rs[aria-checked='true']:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .track { --lit: color-mix(in srgb, var(--blue) 72%, var(--text)); border-color: var(--lit); background: var(--lit); color: var(--on-solid); }
+.rs[aria-checked='true']:is(:hover, [data-hover]):not(:disabled, [aria-busy]) .knob { background: var(--on-solid); }
+.rs:is(:focus-visible, [data-focus]) .track { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.rs[aria-busy] { cursor: progress; }
+.rs[aria-busy] .track { border-color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, var(--raised)); }
+.rs[aria-busy] .knob { left: calc(50% - var(--knob) / 2); background: var(--panel); }
+.spin { width: 1.25rem; height: 1.25rem; border: 3px solid color-mix(in srgb, var(--blue) 28%, transparent); border-top-color: var(--blue); border-radius: 50%; }
+
+.rs[data-held] .track { border: 1px dashed var(--grey); background: transparent; color: var(--muted); }
+.rs[data-held] .knob { background: transparent; box-shadow: inset 0 0 0 1.5px var(--grey); color: var(--grey); }
+.rs[data-held] .name { color: var(--muted); }
+
+.rs[data-failed] .track { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.line b { color: var(--red); font-weight: 600; }
+.line b svg { width: 0.75rem; height: 0.75rem; margin-right: 0.25rem; vertical-align: -0.09375rem; fill: none; stroke: currentcolor; stroke-width: 2.5; stroke-linecap: round; }
+
+.rs[data-lost] .name { color: var(--muted); }
+.rs[data-lost][aria-checked='true'] .track { border-color: transparent; background: color-mix(in srgb, var(--blue) 26%, var(--panel)); color: var(--text); }
+.rs[data-lost][aria-checked='true'] .knob { background: var(--muted); color: var(--panel); }
+
+.rs[data-size='small'] { align-items: start; gap: 0.5rem; }
+.rs[data-size='small'] .track { --w: 1.75rem; --h: 1rem; --knob: 0.625rem; --in: 2px; margin-top: 0.0625rem; }
+.rs[data-size='small'] .name { font-size: 0.8125rem; }
+.rs[data-size='small'] .line { margin-top: 0; }
+.rs[data-size='small'][aria-busy] .knob { background: none; }
+.rs[data-size='small'] .spin { width: 0.625rem; height: 0.625rem; border-width: 2px; }
+.rs[data-size='small'][data-row] { grid-template-columns: minmax(0, 1fr) auto; align-items: center; width: 100%; min-height: 2.75rem; }
+.rs[data-row] .track { order: 1; }
+
+@media (pointer: coarse) { .rs[data-size='small'] { min-height: 2.75rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .knob { transition: left var(--move-base) var(--ease-out); }
+  .track { transition: background-color var(--move-base) var(--ease-out); }
+  .spin { animation: spin 0.9s linear infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 930px) {
+  .tiles.large, .tiles.small { grid-template-columns: repeat(2, minmax(0, 18.25rem)); }
+}
+@media (max-width: 620px) {
+  [data-sheet] { width: auto; }
+  .tiles.large, .tiles.small { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="power" viewBox="0 0 24 24"><path d="M12 3.5v8M7 6.8a7.5 7.5 0 1 0 10 0"/></symbol>
+  <symbol id="cross" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></symbol>
+</svg>
+
+<div data-sheet>
+<section>
+<h3>Large: Remote control</h3>
+<div class="tiles large">
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="false"><span class="track" aria-hidden="true"><span class="word">Off</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Delamain opens only on this PC.</span></span></button>
+</div><figcaption><b>Large, off</b> Grey and still, with the word Off on the track.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="false" data-hover><span class="track" aria-hidden="true"><span class="word">Off</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Delamain opens only on this PC.</span></span></button>
+</div><figcaption><b>Large, off, hover</b> The edge, the knob and the word stand out more.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="false" data-focus><span class="track" aria-hidden="true"><span class="word">Off</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Delamain opens only on this PC.</span></span></button>
+</div><figcaption><b>Large, off, keyboard focus</b> A blue ring; Space or Enter turns it on.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="true"><span class="track" aria-hidden="true"><span class="word">On</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Your phone can open Delamain through Tailscale.</span></span></button>
+</div><figcaption><b>Large, on</b> Blue, the knob at the right, with the word On.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="true" data-hover><span class="track" aria-hidden="true"><span class="word">On</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Your phone can open Delamain through Tailscale.</span></span></button>
+</div><figcaption><b>Large, on, hover</b> The blue moves one step toward the text colour.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="true" data-focus><span class="track" aria-hidden="true"><span class="word">On</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Your phone can open Delamain through Tailscale.</span></span></button>
+</div><figcaption><b>Large, on, keyboard focus</b> The same ring, with a gap so it shows on blue.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="false" aria-busy="true"><span class="track" aria-hidden="true"><span class="knob"><span class="spin"></span></span></span><span><span class="name">Remote control</span><span class="line">Turning on…</span></span></button>
+</div><figcaption><b>Large, turning on</b> The knob waits in the middle until Tailscale answers.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="true" aria-busy="true"><span class="track" aria-hidden="true"><span class="knob"><span class="spin"></span></span></span><span><span class="name">Remote control</span><span class="line">Turning off…</span></span></button>
+</div><figcaption><b>Large, turning off</b> The same wait; the line says which way it goes.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="false" data-held disabled><span class="track" aria-hidden="true"><span class="word">Off</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Finish the 2 open setup steps first.</span></span></button>
+</div><figcaption><b>Large, needs setup</b> Dashed, and not pressable until the checklist is done.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="false" data-failed><span class="track" aria-hidden="true"><span class="word">Off</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line"><b><svg aria-hidden="true"><use href="#cross"/></svg>Did not turn on.</b> Tailscale gave no answer. Press to try again.</span></span></button>
+</div><figcaption><b>Large, could not turn on</b> Back at off, with a red edge and the reason.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="false" data-failed><span class="track" aria-hidden="true"><span class="word">Off</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line"><b><svg aria-hidden="true"><use href="#cross"/></svg>Turned itself off.</b> Funnel had opened a port to the internet.</span></span></button>
+</div><figcaption><b>Large, turned itself off</b> The safety stop: off, in red, with what it found.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" role="switch" aria-checked="true" data-lost disabled><span class="track" aria-hidden="true"><span class="word">On</span><span class="knob"><svg><use href="#power"/></svg></span></span><span><span class="name">Remote control</span><span class="line">Last state seen. The PC cannot be reached.</span></span></button>
+</div><figcaption><b>Large, PC out of reach</b> On the phone: still readable, not pressable.</figcaption></figure>
+
+</div>
+</section>
+
+<section>
+<h3>Small: Keep PC awake</h3>
+<div class="tiles small">
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="false"><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">If the PC sleeps, your phone cannot reach it.</span></span></button>
+</div><figcaption><b>Small, off</b> No word on the track; the line says what off means.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="false" data-hover><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">If the PC sleeps, your phone cannot reach it.</span></span></button>
+</div><figcaption><b>Small, off, hover</b> The edge and the knob stand out more.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="false" data-focus><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">If the PC sleeps, your phone cannot reach it.</span></span></button>
+</div><figcaption><b>Small, off, keyboard focus</b> The same blue ring as large.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="false" aria-busy="true"><span class="track" aria-hidden="true"><span class="knob"><span class="spin"></span></span></span><span><span class="name">Keep PC awake</span><span class="line">Turning on…</span></span></button>
+</div><figcaption><b>Small, turning on</b> The knob is a spinner in the middle.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="true"><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">The screen may still turn off.</span></span></button>
+</div><figcaption><b>Small, on</b> Blue, with the knob at the right.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="true" data-hover><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">The screen may still turn off.</span></span></button>
+</div><figcaption><b>Small, on, hover</b> The same step of blue as large.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="true" data-focus><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">The screen may still turn off.</span></span></button>
+</div><figcaption><b>Small, on, keyboard focus</b> The ring stands clear of the blue.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="true" aria-busy="true"><span class="track" aria-hidden="true"><span class="knob"><span class="spin"></span></span></span><span><span class="name">Keep PC awake</span><span class="line">Turning off…</span></span></button>
+</div><figcaption><b>Small, turning off</b> The same wait, named by its line.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="true" data-held disabled><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">Starts when Remote control is on.</span></span></button>
+</div><figcaption><b>Small, Remote control off</b> Dashed: it keeps your choice and does nothing yet.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="false" data-failed><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line"><b><svg aria-hidden="true"><use href="#cross"/></svg>Did not turn on.</b> Press to try again.</span></span></button>
+</div><figcaption><b>Small, could not turn on</b> Back at off, with a red edge and words.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" role="switch" aria-checked="true" data-lost disabled><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">Last state seen. The PC cannot be reached.</span></span></button>
+</div><figcaption><b>Small, PC out of reach</b> On the phone: readable, not pressable.</figcaption></figure>
+
+<figure><div class="show">
+<button type="button" class="rs" data-size="small" data-row role="switch" aria-checked="true"><span class="track" aria-hidden="true"><span class="knob"></span></span><span><span class="name">Keep PC awake</span><span class="line">The screen may still turn off.</span></span></button>
+</div><figcaption><b>Small, on, phone row</b> Words left, switch right; the whole row takes the tap.</figcaption></figure>
+
+</div>
+</section>
+</div>
+</body>
+</html>

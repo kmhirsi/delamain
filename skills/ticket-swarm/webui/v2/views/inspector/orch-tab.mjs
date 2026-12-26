@@ -1,4 +1,5 @@
 import { switchRow } from '../feature/delegate.mjs';
+import { terminalWords } from '../../shell/device.mjs';
 import { h, menuOf } from '../../shell/dom.mjs';
 import { noteLine, sayBlock, workingLine } from '../../shell/talk.mjs';
 import { optimizerRow } from './optimizer-row.mjs';
@@ -269,7 +270,7 @@ function moreOf(panel, d) {
     return null;
   }
   const items = [
-    button('Open in terminal', () => void panel.post('/action', { action: 'terminal', chat: `p${panel.parent}` }), {
+    button(terminalWords(), () => void panel.post('/action', { action: 'terminal', chat: `p${panel.parent}` }), {
       class: 'ghost',
     }),
   ];

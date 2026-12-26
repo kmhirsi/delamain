@@ -13,6 +13,7 @@ const RAIL = [
   'machines',
   'insights',
   'guide',
+  'remote',
 ];
 const SHIFT = 28;
 

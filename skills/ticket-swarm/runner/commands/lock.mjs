@@ -75,9 +75,9 @@ async function take(name, cmd, { cwd = process.cwd(), ticket, by, run = process.
     record.endWait();
   }
   record.taken(slot);
-  return () => {
+  return (code) => {
     leaveSlot(dir, slot);
-    record.released();
+    record.released(code);
   };
 }
 
@@ -197,6 +197,7 @@ export async function lock(name, args, { timeoutMin = 0, ticket, by, announce = 
       : null;
   const code = await closed.promise;
   clearTimeout(timer);
-  release();
-  process.exit(timedOut ? TIMED_OUT : (code ?? 1));
+  const ended = timedOut ? TIMED_OUT : (code ?? 1);
+  release(ended);
+  process.exit(ended);
 }

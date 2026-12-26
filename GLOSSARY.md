@@ -67,6 +67,10 @@ _Avoid_: Phase, step
 A gate of a ticket round (`swarm.ticketChecks`): only the tests the ticket needs, while its feature is being built.
 _Avoid_: Fast gate, partial gate
 
+**Weakened test**:
+A test that a ticket deleted, skipped or left with fewer assertions than on the base branch. It fails the ticket gate, unless the ticket has the line `Removes tests:`.
+_Avoid_: Cheated test, loosened test
+
 **Full gate**:
 A gate of the end of a feature (`swarm.checks`), end-to-end tests included.
 _Avoid_: Big gate, final check
@@ -122,6 +126,18 @@ _Avoid_: Entry point, user interface
 **Web UI**:
 The local page of Delamain in the browser and the server behind it, which `delamain webui` starts.
 _Avoid_: Dashboard, frontend
+
+**Remote control**:
+The use of the Delamain of your PC from your phone, through your own tailnet; one switch for the whole PC, and the view that holds it (`docs/REMOTE.md`).
+_Avoid_: Remote access, mobile mode, sharing
+
+**Tailnet**:
+The private network that Tailscale makes of the devices of one account or team.
+_Avoid_: VPN, cloud
+
+**Tunnel**:
+The drawing of the private way between the PC and the phone in the Remote control view: a cable that is grey when off, glows when on, and carries light while a phone is connected.
+_Avoid_: Bridge, link
 
 **Entry**:
 The file of an area that the surface calls first.

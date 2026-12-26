@@ -5,7 +5,7 @@ import { removeWorktree } from '../worktrees/deps.mjs';
 import { critical } from '../loop/errors.mjs';
 import { keepBeat, writeLanding } from './landing.mjs';
 import { SwarmMerge } from './merge.mjs';
-import { checkoutOf, sh, git, gitOk, syncMovedCheckout } from '../run-files/proc.mjs';
+import { addTree, checkoutOf, sh, git, gitOk, syncMovedCheckout } from '../run-files/proc.mjs';
 import { MERGE_SCHEMA } from '../loop/schemas.mjs';
 import { loopWhile } from '../loop/loop-while.mjs';
 
@@ -74,7 +74,7 @@ export class SwarmCatchUp extends SwarmMerge {
     const p = path.join(this.root, '.claude', 'worktrees', `p${parent}-catchup`);
     if (!existsSync(path.join(p, '.git'))) {
       gitOk(this.root, 'worktree', 'prune');
-      git(this.root, 'worktree', 'add', '--detach', p, this.base);
+      addTree(this.root, '--detach', p, this.base);
     }
     if (this.sw.shareDeps || this.sw.install) {
       this.mark({ step: 'deps' });
@@ -125,7 +125,7 @@ export class SwarmCatchUp extends SwarmMerge {
     const p = path.join(this.root, '.claude', 'worktrees', `${this.key}-end`);
     removeWorktree(this.root, this.sw.shareDeps, p);
     gitOk(this.root, 'worktree', 'prune');
-    git(this.root, 'worktree', 'add', '--detach', p, this.base);
+    addTree(this.root, '--detach', p, this.base);
     let failed;
     const since = Date.now();
     const sha = git(this.root, 'rev-parse', '--short', this.base);

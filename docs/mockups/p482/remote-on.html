@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Delamain: Remote control</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --on-solid: light-dark(#fff, #0d1117);
+  --primary: light-dark(#1f883d, #238636);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: 0.8125rem/1.4 var(--ui);
+}
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button, .button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ghost { border-color: transparent; background: none; color: var(--muted); }
+.ghost:hover { background: var(--raised); color: var(--text); }
+.primary { border-color: transparent; background: var(--primary); color: #fff; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.mono { font-family: var(--mono); font-size: 0.75rem; }
+kbd {
+  padding: 0 0.25rem;
+  border: 1px solid var(--line);
+  border-bottom-width: 0.1875rem;
+  border-radius: 0.25rem;
+  font: 0.6875rem var(--mono);
+}
+.caps {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.app {
+  display: grid;
+  grid-template:
+    'title title' 2.75rem
+    'act main' minmax(0, 1fr)
+    'status status' 1.5rem / 3rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+.titlebar {
+  display: flex;
+  grid-area: title;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0 0.75rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--chrome);
+}
+.brand { display: flex; flex: none; align-items: center; gap: 0.5rem; }
+.brand svg { width: 1.25rem; height: 1.25rem; stroke: none; }
+.brand-name { font-size: 0.77rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.cell-h { fill: var(--brand-tier-1); }
+.cell-s { fill: var(--brand-tier-2); }
+.cell-o { fill: var(--brand-tier-3); }
+.repo { height: auto; padding: 0.125rem 0.5rem; border: 0; background: none; color: var(--muted); }
+.repo svg { width: 0.875rem; height: 0.875rem; }
+.repo.branch { gap: 0.25rem; }
+.cmd {
+  flex: 0 1 30rem;
+  justify-content: space-between;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0 auto;
+  background: var(--canvas);
+  color: var(--muted);
+}
+.cmd span { overflow: hidden; text-overflow: ellipsis; }
+.tool { position: relative; font-size: 0.75rem; }
+.remote-mark[aria-current] {
+  border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+  background: color-mix(in srgb, var(--blue) 12%, var(--raised));
+  color: var(--blue);
+  font-weight: 600;
+}
+.remote-mark svg { width: 1.25rem; }
+.badge {
+  position: absolute;
+  top: -0.125rem;
+  right: -0.25rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 0.5rem;
+  background: light-dark(#976500, #d29922);
+  color: var(--on-solid);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+}
+.activity {
+  display: flex;
+  grid-area: act;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0;
+  border-right: 1px solid var(--line-soft);
+  background: var(--chrome);
+}
+.activity a { display: grid; place-items: center; width: 3rem; height: 2.75rem; color: var(--faint); }
+.activity a:hover { color: var(--text); }
+.activity svg { width: 1.375rem; height: 1.375rem; stroke-width: 1.25; }
+.activity i { width: 1.25rem; height: 1px; margin: 0.25rem 0; background: var(--line-soft); }
+main {
+  grid-area: main;
+  min-width: 0;
+  background-image: radial-gradient(var(--line-soft) 1px, transparent 1px);
+  background-size: 1rem 1rem;
+}
+.statusbar {
+  display: flex;
+  grid-area: status;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  padding: 0 0.75rem;
+  border-top: 1px solid var(--line-soft);
+  background: var(--chrome);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.statusbar span { display: flex; align-items: center; gap: 0.5rem; }
+.statusbar .last { display: block; flex: 1; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; }
+.usage { width: 2.25rem; height: 0.375rem; border-radius: 999px; background: var(--line); }
+.usage::before {
+  content: '';
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+}
+
+.view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--canvas);
+}
+.view-head h1 { font-size: 0.9375rem; }
+.view-head p { color: var(--muted); }
+.remote { display: grid; gap: 0.75rem; max-width: 1480px; padding: 0.75rem 1.25rem 1.25rem; }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
+
+.stage {
+  overflow: hidden;
+  padding: 1.25rem 2rem 1.125rem;
+  border-color: color-mix(in srgb, var(--blue) 40%, var(--line));
+  background:
+    radial-gradient(56% 74% at 50% 56%, color-mix(in srgb, var(--blue) 13%, transparent), transparent),
+    var(--panel);
+}
+.stage-head { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
+.stage-head h2 { font-size: 1.5rem; line-height: 1.2; }
+.stage-head p { margin-top: 0.125rem; color: var(--muted); font-size: 0.875rem; }
+.art-row {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 112px;
+  align-items: center;
+}
+.art { display: block; width: 100%; height: auto; stroke: none; }
+.device { position: relative; z-index: 1; }
+.tunnel { min-width: 0; margin: 0 -7px; }
+.tunnel .art { height: 175px; }
+.names { margin-top: 0.5rem; text-align: center; }
+.names b { display: block; font-size: 0.875rem; font-weight: 600; }
+.names span { color: var(--muted); font-size: 0.75rem; }
+.a-case { fill: var(--chrome); stroke: light-dark(#afb8c1, #484f58); stroke-width: 1.5; }
+.a-stand { fill: var(--raised); stroke: light-dark(#afb8c1, #484f58); stroke-width: 1.5; }
+.a-screen { fill: var(--canvas); }
+.a-bar { fill: var(--chrome); }
+.a-card { fill: var(--panel); stroke: var(--line); }
+.a-live { fill: color-mix(in srgb, var(--blue) 12%, var(--panel)); stroke: var(--blue); }
+.a-ink { fill: var(--muted); }
+.a-dim { fill: var(--line); }
+.a-blue { fill: var(--blue); }
+.a-green { fill: var(--green); }
+.a-edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.a-edge-live { fill: none; stroke: var(--blue); stroke-width: 1.5; }
+.a-rim { fill: none; stroke: var(--blue); stroke-width: 1.5; opacity: 0.75; }
+.a-ring { fill: none; stroke: var(--blue); stroke-width: 1.25; opacity: 0.38; }
+.a-badge { fill: var(--panel); stroke: var(--blue); stroke-width: 1.5; }
+.a-ts { fill: var(--text); }
+.stop-blue { stop-color: var(--blue); }
+.stop-tip { stop-color: light-dark(#0969da, #cfe4ff); }
+.comet { transform: translateX(var(--at)); }
+.core { opacity: 0.85; }
+@media (prefers-reduced-motion: no-preference) {
+  .comet { animation: run 8s linear var(--late) infinite; }
+  .core { animation: glow 5s ease-in-out infinite; }
+}
+@keyframes run {
+  from { transform: translateX(-180px); }
+  to { transform: translateX(1240px); }
+}
+@keyframes glow {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+.switch { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; }
+.switch input {
+  position: relative;
+  flex: none;
+  width: 1.75rem;
+  height: 1rem;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+}
+.switch input::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: var(--text);
+}
+.switch input:checked { background: var(--blue); }
+.switch input:checked::after { left: calc(100% - 0.75rem - 2px); background: var(--on-solid); }
+.switch input:focus-visible { outline-offset: 2px; }
+.switch.main { flex: none; font-size: 0.875rem; font-weight: 600; }
+.switch.main input { width: 2.75rem; height: 1.5rem; }
+.switch.main input::after { top: 3px; left: 3px; width: 1.125rem; height: 1.125rem; }
+.switch.main input:checked::after { left: calc(100% - 1.125rem - 3px); }
+
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.625rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+.card > header h2 { font-size: 0.875rem; font-weight: 600; }
+.passed { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--green); font-size: 0.75rem; font-weight: 600; }
+.open { display: grid; gap: 0.75rem; padding: 1rem; }
+.scan { display: grid; grid-template-columns: 185px minmax(0, 1fr); gap: 1.25rem; }
+.qr {
+  display: block;
+  width: 185px;
+  height: 185px;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--line);
+  stroke: none;
+}
+.qr path { fill: #0d1117; }
+.pick { display: grid; align-content: start; gap: 0.125rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pick legend { padding: 0 0 0.375rem; }
+.pick label {
+  display: grid;
+  position: relative;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+.pick label:hover, .pick label:has(:checked) { background: var(--raised); }
+.pick label:has(:focus-visible) { outline: 2px solid var(--blue); }
+.pick label svg { visibility: hidden; color: var(--blue); }
+.pick label:has(:checked) svg { visibility: visible; }
+.pick b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pick small { color: var(--muted); font-size: 0.75rem; }
+.pick p { padding: 0.375rem 0.5rem 0; color: var(--muted); font-size: 0.75rem; }
+.address {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.375rem;
+  background: var(--canvas);
+}
+.address output { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.address button { height: 1.5rem; font-size: 0.75rem; }
+.tip { display: flex; gap: 0.5rem; color: var(--muted); font-size: 0.75rem; }
+.tip svg { margin-top: 1px; }
+.tip b { color: var(--text); font-weight: 600; }
+.rows > li { display: flex; gap: 0.625rem; padding: 0.6875rem 1rem; }
+.rows > li + li { border-top: 1px solid var(--line-soft); }
+.rows svg { width: 1.0625rem; height: 1.0625rem; margin-top: 1px; }
+.rows .ok { color: var(--green); }
+.rows .plain { color: var(--muted); }
+.rows .live { color: var(--blue); }
+.rows div { flex: 1; min-width: 0; }
+.rows b { font-weight: 600; }
+.rows p { margin-top: 0.125rem; color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
+.rows .switch { flex: 1; align-items: flex-start; gap: 0.625rem; }
+.rows a { color: var(--blue); }
+.chip {
+  flex: none;
+  align-self: flex-start;
+  padding: 1px 0.5rem;
+  border-radius: 999px;
+  background: light-dark(transparent, color-mix(in srgb, var(--blue) 15%, transparent));
+  box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--blue) 50%, transparent), transparent);
+  color: var(--blue);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+@media (width < 1200px) {
+  .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols > :first-child { grid-column: 1 / -1; }
+}
+@media (width < 900px) {
+  .repo, .cmd kbd, .primary span, .statusbar .extra { display: none; }
+  .cmd { flex: 1; }
+  .cols { grid-template-columns: minmax(0, 1fr); }
+  .stage { padding: 1rem; }
+  .art-row { grid-template-columns: 160px minmax(0, 1fr) 64px; }
+  .tunnel { margin: 0 -4px; }
+  .tunnel .art { height: 100px; }
+}
+@media (width < 600px) {
+  .titlebar { gap: 0.5rem; }
+  .brand-name, #refresh { display: none; }
+  .view-head, .remote { padding-right: 0.75rem; padding-left: 0.75rem; }
+  .stage-head { align-items: flex-start; gap: 0.75rem; }
+  .stage-head h2 { font-size: 1.25rem; }
+  .art-row { grid-template-columns: 120px minmax(0, 1fr) 48px; margin-top: 0.75rem; }
+  .tunnel .art { height: 75px; }
+  .names { display: flex; justify-content: space-between; text-align: left; }
+  .names > :last-child { text-align: right; }
+  .names > :nth-child(2), .names span { display: none; }
+  .scan { grid-template-columns: minmax(0, 1fr); }
+  .qr { margin: 0 auto; }
+}
+@media (pointer: coarse) and (width < 600px), (pointer: coarse) and (height < 600px) {
+  .app {
+    grid-template:
+      'title' 2.75rem
+      'main' minmax(0, 1fr)
+      'act' 3.25rem / minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+  .statusbar, .activity i { display: none; }
+  .activity {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 0;
+    border-top: 1px solid var(--line-soft);
+    border-right: 0;
+  }
+  .activity a { flex: 1; width: auto; height: 100%; }
+  .pick label, .address button { min-height: 2.75rem; }
+}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="mark" viewBox="8 8 48 48">
+    <path class="cell-h" fill-rule="evenodd" d="M28.54 40.31 Q29.29 41.61 28.54 42.91 L26.24 46.89 Q25.49 48.19 23.99 48.19 L19.39 48.19 Q17.89 48.19 17.14 46.89 L14.84 42.91 Q14.09 41.61 14.84 40.31 L17.14 36.33 Q17.89 35.03 19.39 35.03 L23.99 35.03 Q25.49 35.03 26.24 36.33 Z M19.59 41.61 A2.1 2.1 0 1 0 23.79 41.61 A2.1 2.1 0 1 0 19.59 41.61 Z" />
+    <path class="cell-s" fill-rule="evenodd" d="M30.28 22.56 Q31.18 24.12 30.28 25.68 L27.28 30.87 Q26.38 32.43 24.58 32.43 L18.58 32.43 Q16.78 32.43 15.88 30.87 L12.88 25.68 Q11.98 24.12 12.88 22.56 L15.88 17.37 Q16.78 15.81 18.58 15.81 L24.58 15.81 Q26.38 15.81 27.28 17.37 Z M25.03 23.51 Q25.38 24.12 25.03 24.73 L23.83 26.80 Q23.48 27.41 22.78 27.41 L20.38 27.41 Q19.68 27.41 19.33 26.80 L18.13 24.73 Q17.78 24.12 18.13 23.51 L19.33 21.44 Q19.68 20.83 20.38 20.83 L22.78 20.83 Q23.48 20.83 23.83 21.44 Z" />
+    <path class="cell-o" fill-rule="evenodd" d="M50.93 32.86 Q52.03 34.77 50.93 36.68 L47.13 43.26 Q46.03 45.16 43.83 45.16 L36.23 45.16 Q34.03 45.16 32.93 43.26 L29.13 36.68 Q28.03 34.77 29.13 32.86 L32.93 26.28 Q34.03 24.38 36.23 24.38 L43.83 24.38 Q46.03 24.38 47.13 26.28 Z M44.93 33.90 Q45.43 34.77 44.93 35.64 L43.23 38.58 Q42.73 39.45 41.73 39.45 L38.33 39.45 Q37.33 39.45 36.83 38.58 L35.13 35.64 Q34.63 34.77 35.13 33.90 L36.83 30.96 Q37.33 30.09 38.33 30.09 L41.73 30.09 Q42.73 30.09 43.23 30.96 Z" />
+    <circle class="cell-o" cx="40.03" cy="34.77" r="2.3" />
+  </symbol>
+  <symbol id="ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" /><path d="M5.25 8.2l1.9 1.9 3.6-4" /></symbol>
+  <symbol id="tick" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></symbol>
+  <symbol id="phone" viewBox="0 0 16 16"><rect x="4.25" y="1.75" width="7.5" height="12.5" rx="1.75" /><path d="M7.25 11.9h1.5" /></symbol>
+</svg>
+
+<div class="app">
+  <header class="titlebar">
+    <span class="brand"><svg aria-hidden="true"><use href="#mark" /></svg><span class="brand-name">Delamain</span></span>
+    <button type="button" class="mono repo" title="Switch repo">paper-trail</button>
+    <button type="button" class="mono repo branch" title="Switch branch">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.5" r="1.5" /><circle cx="4.5" cy="12.5" r="1.5" /><circle cx="11.5" cy="5" r="1.5" /><path d="M4.5 5v6M11.5 6.5c0 2.5-3 2.5-7 3" /></svg>main
+    </button>
+    <button type="button" class="cmd"><span>Go to a ticket or run a command</span><kbd>Ctrl K</kbd></button>
+    <a class="button ghost tool remote-mark" href="#remote" aria-current="page" aria-label="Remote control, on" title="Remote control is on">
+      <svg viewBox="0 0 20 16" aria-hidden="true"><path d="M10.5 11.5H2.25V2.5h13v2M5.5 14h5M8 11.5V14" /><rect x="13" y="6.5" width="5" height="8" rx="1.1" /></svg>On
+    </a>
+    <button type="button" class="ghost tool" id="refresh" aria-label="Read GitHub and git again">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2v3h-3" /></svg>10:46
+    </button>
+    <button type="button" class="ghost tool" aria-label="Inbox, 1 item">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5" /></svg>
+      <span class="badge">1</span>
+    </button>
+    <a class="button primary" href="#plan" aria-label="New feature">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg><span>New feature</span>
+    </a>
+  </header>
+
+  <nav class="activity" aria-label="Views">
+    <a href="#home" title="Home" aria-label="Home"><svg viewBox="0 0 16 16"><path d="M2.25 7.5 8 2.5l5.75 5v6h-4v-4h-3.5v4h-4z" /></svg></a>
+    <i></i>
+    <a href="#codebase" title="Architecture" aria-label="Architecture"><svg viewBox="0 0 16 16"><path d="M2 2.5h12v11H2zM7 2.5v11M7 7.5h7" /></svg></a>
+    <a href="#design" title="UX" aria-label="UX"><svg viewBox="0 0 16 16"><path d="M2 3.5h12v9H2zM2 6h12M5 8.5h6M5 10.5h4" /></svg></a>
+    <a href="#ui" title="UI" aria-label="UI"><svg viewBox="0 0 16 16"><path d="M2.5 2.5H7V7H2.5zM9 2.5h4.5V7H9zM2.5 9H7v4.5H2.5z" /><circle cx="11.25" cy="11.25" r="2.25" /></svg></a>
+    <i></i>
+    <a href="#map" title="Execution" aria-label="Execution"><svg viewBox="0 0 16 16"><circle cx="3.5" cy="4" r="1.75" /><circle cx="12.5" cy="4" r="1.75" /><circle cx="8" cy="12" r="1.75" /><path d="M5.25 4h5.5M4.4 5.5l2.7 5M11.6 5.5l-2.7 5" /></svg></a>
+    <a href="#agents" title="Agents" aria-label="Agents"><svg viewBox="0 0 16 16"><path d="M8 1.6l2.6 1.5v3L8 7.6 5.4 6.1v-3zM4.9 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3zM11.1 7.1l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z" /></svg></a>
+    <i></i>
+    <a href="#health" title="Health" aria-label="Health"><svg viewBox="0 0 16 16"><path d="M1.5 8h3l1.5-4 3 8 1.5-4h4" /></svg></a>
+    <a href="#insights" title="Insights" aria-label="Insights"><svg viewBox="0 0 16 16"><path d="M3.5 12.5V9M7 12.5V4M10.5 12.5V7M14 12.5V5.5M1.5 14.5h13" /></svg></a>
+    <a href="#guide" title="Guide" aria-label="Guide"><svg viewBox="0 0 16 16"><path d="M2 3c2-1 4-1 6 .5C10 2 12 2 14 3v10c-2-1-4-1-6 .5C6 12 4 12 2 13zM8 3.5v10" /></svg></a>
+  </nav>
+
+  <main>
+    <div class="view-head">
+      <h1>Remote control</h1>
+      <p>Use Delamain on your phone, wherever you are.</p>
+    </div>
+
+    <div class="remote">
+      <section class="card stage" aria-labelledby="state">
+        <div class="stage-head">
+          <div>
+            <h2 id="state">Your phone is connected</h2>
+            <p>Everything you do here works there too, in every repo that runs.</p>
+          </div>
+          <label class="switch main"><span>On</span><input type="checkbox" role="switch" checked aria-label="Remote control" id="main-switch" /></label>
+        </div>
+
+        <div class="art-row" role="img" aria-label="This PC and your phone, joined by a lit tunnel with light running both ways">
+          <div class="device">
+            <svg class="art" viewBox="0 0 320 268">
+              <path class="a-stand" d="M136 226h40l6 30h-52z" />
+              <rect class="a-stand" x="104" y="254" width="104" height="8" rx="4" />
+              <rect class="a-blue" x="304" y="84" width="14" height="100" rx="4" />
+              <rect class="a-case" x="4" y="40" width="304" height="188" rx="12" />
+              <rect class="a-screen" x="12" y="48" width="288" height="172" rx="5" />
+              <path class="a-bar" d="M17 48h278a5 5 0 0 1 5 5v13H12V53a5 5 0 0 1 5-5zM12 66h16v154H17a5 5 0 0 1-5-5z" />
+              <use href="#mark" x="16" y="51" width="12" height="12" />
+              <rect class="a-ink" x="33" y="55" width="40" height="4" rx="2" />
+              <rect class="a-dim" x="112" y="53" width="90" height="8" rx="2" />
+              <rect class="a-dim" x="17" y="74" width="6" height="6" rx="1.5" />
+              <rect class="a-dim" x="17" y="88" width="6" height="6" rx="1.5" />
+              <rect class="a-blue" x="17" y="102" width="6" height="6" rx="1.5" />
+              <rect class="a-dim" x="17" y="116" width="6" height="6" rx="1.5" />
+              <path class="a-edge" d="M112 104c18 0 10 36 28 36M112 176c18 0 10-36 28-36" />
+              <path class="a-edge-live" d="M232 140h22" />
+              <rect class="a-card" x="42" y="88" width="70" height="32" rx="5" />
+              <rect class="a-green" x="42" y="92" width="3" height="24" rx="1.5" />
+              <rect class="a-ink" x="52" y="97" width="42" height="4" rx="2" />
+              <rect class="a-dim" x="52" y="107" width="28" height="4" rx="2" />
+              <rect class="a-card" x="42" y="160" width="70" height="32" rx="5" />
+              <rect class="a-green" x="42" y="164" width="3" height="24" rx="1.5" />
+              <rect class="a-ink" x="52" y="169" width="36" height="4" rx="2" />
+              <rect class="a-dim" x="52" y="179" width="46" height="4" rx="2" />
+              <rect class="a-live" x="140" y="112" width="92" height="56" rx="6" />
+              <rect class="a-blue" x="140" y="117" width="3" height="46" rx="1.5" />
+              <rect class="a-ink" x="151" y="122" width="58" height="5" rx="2.5" />
+              <path class="a-edge-live" d="M155 141h54" />
+              <circle class="a-blue" cx="155" cy="141" r="4" /><circle class="a-blue" cx="182" cy="141" r="5.5" /><circle class="a-dim" cx="209" cy="141" r="4" />
+              <rect class="a-dim" x="151" y="154" width="44" height="4" rx="2" />
+              <rect class="a-ink" x="254" y="133" width="34" height="14" rx="7" />
+            </svg>
+          </div>
+
+          <div class="tunnel">
+            <svg class="art" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+                  <stop class="stop-blue" offset="0" stop-opacity="0.34" />
+                  <stop class="stop-blue" offset="0.3" stop-opacity="0.08" />
+                  <stop class="stop-blue" offset="0.7" stop-opacity="0.08" />
+                  <stop class="stop-blue" offset="1" stop-opacity="0.34" />
+                </linearGradient>
+                <linearGradient id="core" x1="0" y1="0" x2="0" y2="1">
+                  <stop class="stop-blue" offset="0" stop-opacity="0" />
+                  <stop class="stop-blue" offset="0.5" stop-opacity="0.34" />
+                  <stop class="stop-blue" offset="1" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="halo" x1="0" y1="0" x2="0" y2="1">
+                  <stop class="stop-blue" offset="0" stop-opacity="0" />
+                  <stop class="stop-blue" offset="0.5" stop-opacity="0.2" />
+                  <stop class="stop-blue" offset="1" stop-opacity="0" />
+                </linearGradient>
+                <linearGradient id="tail">
+                  <stop class="stop-blue" offset="0" stop-opacity="0" />
+                  <stop class="stop-blue" offset="0.72" stop-opacity="0.9" />
+                  <stop class="stop-tip" offset="1" />
+                </linearGradient>
+                <pattern id="rings" width="60" height="200" patternUnits="userSpaceOnUse">
+                  <path class="a-ring" d="M30 54A14 46 0 0 1 30 146" />
+                </pattern>
+                <g id="light">
+                  <rect y="-9" width="172" height="18" rx="9" fill="url(#tail)" opacity="0.22" />
+                  <rect y="-2.5" width="168" height="5" rx="2.5" fill="url(#tail)" />
+                </g>
+              </defs>
+              <rect class="core" y="4" width="1200" height="192" fill="url(#halo)" />
+              <rect y="54" width="1200" height="92" fill="url(#glass)" />
+              <rect class="core" y="60" width="1200" height="80" fill="url(#core)" />
+              <rect y="54" width="1200" height="92" fill="url(#rings)" />
+              <g transform="translate(-20 83)">
+                <g class="comet" style="--at:130px;--late:0s"><use href="#light" /></g>
+                <g class="comet" style="--at:390px;--late:-2s"><use href="#light" /></g>
+                <g class="comet" style="--at:720px;--late:-4s"><use href="#light" /></g>
+                <g class="comet" style="--at:960px;--late:-6s"><use href="#light" /></g>
+              </g>
+              <g transform="translate(1220 117) scale(-1 1)">
+                <g class="comet" style="--at:190px;--late:-1s"><use href="#light" /></g>
+                <g class="comet" style="--at:410px;--late:-3s"><use href="#light" /></g>
+                <g class="comet" style="--at:700px;--late:-5s"><use href="#light" /></g>
+                <g class="comet" style="--at:930px;--late:-7s"><use href="#light" /></g>
+              </g>
+              <path class="a-rim" d="M0 54h1200M0 146h1200" />
+              <circle class="a-badge" cx="600" cy="100" r="35" />
+              <g class="a-ts" transform="translate(583 83) scale(1.5)">
+                <circle cx="3.3" cy="3.3" r="2.7" opacity="0.25" /><circle cx="11.33" cy="3.3" r="2.7" opacity="0.25" /><circle cx="19.4" cy="3.3" r="2.7" opacity="0.25" />
+                <circle cx="3.3" cy="11.33" r="2.7" /><circle cx="11.33" cy="11.33" r="2.7" /><circle cx="19.4" cy="11.33" r="2.7" />
+                <circle cx="3.3" cy="19.4" r="2.7" opacity="0.25" /><circle cx="11.33" cy="19.4" r="2.7" /><circle cx="19.4" cy="19.4" r="2.7" opacity="0.25" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="device">
+            <svg class="art" viewBox="0 0 128 236">
+              <rect class="a-blue" x="1" y="68" width="16" height="100" rx="4" />
+              <rect class="a-case" x="12" y="4" width="112" height="228" rx="18" />
+              <rect class="a-screen" x="18" y="10" width="100" height="216" rx="13" />
+              <rect class="a-bar" x="54" y="15" width="28" height="7" rx="3.5" />
+              <use href="#mark" x="25" y="28" width="13" height="13" />
+              <rect class="a-ink" x="43" y="32" width="34" height="4" rx="2" />
+              <rect class="a-live" x="25" y="50" width="86" height="58" rx="6" />
+              <rect class="a-blue" x="25" y="55" width="3" height="48" rx="1.5" />
+              <rect class="a-ink" x="36" y="60" width="56" height="5" rx="2.5" />
+              <path class="a-edge-live" d="M40 80h54" />
+              <circle class="a-blue" cx="40" cy="80" r="4" /><circle class="a-blue" cx="67" cy="80" r="5.5" /><circle class="a-dim" cx="94" cy="80" r="4" />
+              <rect class="a-dim" x="36" y="94" width="42" height="4" rx="2" />
+              <rect class="a-card" x="25" y="116" width="86" height="32" rx="5" />
+              <rect class="a-green" x="25" y="120" width="3" height="24" rx="1.5" />
+              <rect class="a-ink" x="36" y="125" width="46" height="4" rx="2" />
+              <rect class="a-dim" x="36" y="135" width="30" height="4" rx="2" />
+              <rect class="a-card" x="25" y="156" width="86" height="32" rx="5" />
+              <rect class="a-green" x="25" y="160" width="3" height="24" rx="1.5" />
+              <rect class="a-ink" x="36" y="165" width="38" height="4" rx="2" />
+              <rect class="a-dim" x="36" y="175" width="50" height="4" rx="2" />
+              <path class="a-edge" d="M18 199h100" />
+              <rect class="a-dim" x="31" y="208" width="8" height="8" rx="2" />
+              <rect class="a-blue" x="53" y="208" width="8" height="8" rx="2" />
+              <rect class="a-dim" x="75" y="208" width="8" height="8" rx="2" />
+              <rect class="a-dim" x="97" y="208" width="8" height="8" rx="2" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="art-row names">
+          <div><b>studio-pc</b><span>This PC</span></div>
+          <div><b>Private tunnel by Tailscale</b><span>Encrypted from this PC to your phone</span></div>
+          <div><b>iPhone</b><span>Connected</span></div>
+        </div>
+      </section>
+
+      <div class="cols">
+        <section class="card" aria-labelledby="open-title">
+          <header><h2 id="open-title">Open it on your phone</h2></header>
+          <div class="open">
+            <div class="scan">
+              <svg class="qr" id="qr" viewBox="-4 -4 37 37" shape-rendering="crispEdges" role="img" aria-label="QR code that opens paper-trail"><path /></svg>
+              <fieldset class="pick">
+                <legend class="caps">The code opens</legend>
+                <label>
+                  <input class="sr-only" type="radio" name="repo" value="https://studio-pc.example.ts.net:4401/" data-name="paper-trail" checked />
+                  <svg aria-hidden="true"><use href="#tick" /></svg><b>paper-trail</b><small>This repo</small>
+                </label>
+                <label>
+                  <input class="sr-only" type="radio" name="repo" value="https://studio-pc.example.ts.net:4402/" data-name="tide-table" />
+                  <svg aria-hidden="true"><use href="#tick" /></svg><b>tide-table</b><small>Running</small>
+                </label>
+                <label>
+                  <input class="sr-only" type="radio" name="repo" value="https://studio-pc.example.ts.net:4403/" data-name="orchard" />
+                  <svg aria-hidden="true"><use href="#tick" /></svg><b>orchard</b><small>Running</small>
+                </label>
+                <p>Open any other repo from the repo menu, on the phone too.</p>
+              </fieldset>
+            </div>
+            <div class="address">
+              <output class="mono" id="address" aria-label="Address">https://studio-pc.example.ts.net:4401/</output>
+              <button type="button" id="copy">Copy</button>
+            </div>
+            <p class="tip">
+              <svg aria-hidden="true"><use href="#phone" /></svg>
+              <span><b>Keep it as an app.</b> On the phone, open the Share menu in Safari or the ⋮ menu in Chrome, then choose Add to Home Screen.</span>
+            </p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="safe-title">
+          <header>
+            <h2 id="safe-title">Only you can get in</h2>
+            <span class="passed"><svg aria-hidden="true"><use href="#tick" /></svg>All 4 checks pass</span>
+          </header>
+          <ul class="rows">
+            <li><svg class="ok" aria-hidden="true"><use href="#ok" /></svg><div><b>Only your login</b><p>sam@example.com, the Tailscale login that owns this PC. Every other login is refused.</p></div></li>
+            <li><svg class="ok" aria-hidden="true"><use href="#ok" /></svg><div><b>Not on the public internet</b><p>Tailscale Funnel is off. If it is ever opened for Delamain, Remote control turns itself off.</p></div></li>
+            <li><svg class="ok" aria-hidden="true"><use href="#ok" /></svg><div><b>Encrypted all the way</b><p>Nobody between this PC and your phone can read it.</p></div></li>
+            <li><svg class="ok" aria-hidden="true"><use href="#ok" /></svg><div><b>Closed to your Wi-Fi</b><p>Delamain answers on this PC alone. The tunnel is the only way in.</p></div></li>
+          </ul>
+        </section>
+
+        <section class="card" aria-labelledby="while-title">
+          <header><h2 id="while-title">While it is on</h2></header>
+          <ul class="rows">
+            <li>
+              <svg class="live" aria-hidden="true"><use href="#phone" /></svg>
+              <div><b>iPhone, Safari</b><p>In paper-trail since 10:32</p></div>
+              <span class="chip">Connected</span>
+            </li>
+            <li>
+              <label class="switch">
+                <svg class="plain" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.75" /><path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9" /></svg>
+                <div><b>Keep this PC awake</b><p>A sleeping PC cannot be reached. The screen can still turn off.</p></div>
+                <input type="checkbox" role="switch" checked aria-label="Keep this PC awake" />
+              </label>
+            </li>
+            <li>
+              <svg class="plain" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.75v6M4.6 4a5.5 5.5 0 1 0 6.8 0" /></svg>
+              <div><b>After a restart</b><p>It stays on, and works again as soon as Delamain runs. <a href="#docs">Start Delamain at login</a></p></div>
+            </li>
+            <li>
+              <svg class="plain" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 9.5 4 3h8l2.25 6.5V13H1.75zM1.75 9.5h3.5l1 1.75h3.5l1-1.75h3.5" /></svg>
+              <div><b>No notifications</b><p>What needs you waits in the Inbox until you open Delamain.</p></div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <span>Claude Code <i class="usage" role="img" aria-label="38% of the plan used"></i> 38%</span>
+    <span>1 run live</span>
+    <span class="extra">2 agents · 1 free slot</span>
+    <span class="extra">$3.40 today · $0.85/h</span>
+    <span class="last">#214 Review started · 10:45</span>
+  </footer>
+</div>
+
+<script>
+  function multiply(a, b) {
+    let z = 0;
+    for (let i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >>> 7) * 0x11d);
+      z ^= ((b >>> i) & 1) * a;
+    }
+    return z;
+  }
+  function correction(words, degree) {
+    const divisor = Array(degree).fill(0);
+    divisor[degree - 1] = 1;
+    let root = 1;
+    for (let i = 0; i < degree; i++) {
+      for (let j = 0; j < degree; j++) {
+        divisor[j] = multiply(divisor[j], root);
+        if (j + 1 < degree) divisor[j] ^= divisor[j + 1];
+      }
+      root = multiply(root, 2);
+    }
+    const rest = Array(degree).fill(0);
+    for (const word of words) {
+      const factor = word ^ rest.shift();
+      rest.push(0);
+      divisor.forEach((d, i) => { rest[i] ^= multiply(d, factor); });
+    }
+    return rest;
+  }
+  function qrPath(text) {
+    const n = 29;
+    const dark = Array.from({ length: n }, () => Array(n).fill(false));
+    const fixed = Array.from({ length: n }, () => Array(n).fill(false));
+    const set = (x, y, v) => { dark[y][x] = v; fixed[y][x] = true; };
+    for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [25, 3], [3, 25]]) {
+      for (let dy = -4; dy <= 4; dy++) {
+        for (let dx = -4; dx <= 4; dx++) {
+          const x = cx + dx, y = cy + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+          if (x >= 0 && x < n && y >= 0 && y < n) set(x, y, d !== 2 && d !== 4);
+        }
+      }
+    }
+    for (let dy = -2; dy <= 2; dy++) {
+      for (let dx = -2; dx <= 2; dx++) set(22 + dx, 22 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+    }
+    const bit = (i) => ((0x5412 >>> i) & 1) === 1;
+    for (let i = 0; i < 6; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(i));
+    set(8, n - 8, true);
+
+    const bytes = [...new TextEncoder().encode(text)];
+    const bits = '0100' + [bytes.length, ...bytes].map((b) => b.toString(2).padStart(8, '0')).join('') + '0000';
+    const words = bits.match(/.{8}/g).map((b) => parseInt(b, 2));
+    for (let pad = 0xec; words.length < 44; pad ^= 0xec ^ 0x11) words.push(pad);
+    words.push(...correction(words, 26));
+
+    let i = 0;
+    for (let right = n - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let step = 0; step < n; step++) {
+        for (let j = 0; j < 2; j++) {
+          const x = right - j;
+          const y = ((right + 1) & 2) === 0 ? n - 1 - step : step;
+          if (fixed[y][x]) continue;
+          const on = i < words.length * 8 && ((words[i >>> 3] >>> (7 - (i & 7))) & 1) === 1;
+          i++;
+          dark[y][x] = on !== ((x + y) % 2 === 0);
+        }
+      }
+    }
+    return dark.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ''))).join('');
+  }
+
+  const code = document.getElementById('qr');
+  const address = document.getElementById('address');
+  const copy = document.getElementById('copy');
+  function show(input) {
+    address.textContent = input.value;
+    code.setAttribute('aria-label', `QR code that opens ${input.dataset.name}`);
+    code.querySelector('path').setAttribute('d', qrPath(input.value));
+  }
+  for (const input of document.querySelectorAll('input[name="repo"]')) {
+    input.addEventListener('change', () => show(input));
+  }
+  show(document.querySelector('input[name="repo"]:checked'));
+
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(address.textContent);
+      copy.textContent = 'Copied';
+    } catch {
+      copy.textContent = 'Not copied';
+    }
+    setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+  });
+  document.getElementById('main-switch').addEventListener('click', (e) => e.preventDefault());
+</script>
+</body>
+</html>

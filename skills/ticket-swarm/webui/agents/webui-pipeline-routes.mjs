@@ -53,7 +53,7 @@ function save({ root, saved }, { pipeline, dryRun }) {
 
 async function post(context, req, res) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const body = await readBody(req);
     if (!isObject(body?.pipeline) || typeof body.dryRun !== 'boolean') {
       reply(res, 400, { error: 'Send a pipeline object and a dryRun flag.' });

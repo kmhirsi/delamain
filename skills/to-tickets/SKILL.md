@@ -88,6 +88,8 @@ Name modules, not line numbers. A new name goes here only once: the coder makes 
 
 When no new test applies (a config change, a reformat, an auto-fix that existing suites prove), write this exact line instead: `Tests: none`. The swarm then runs no tester.
 
+When the ticket takes a feature or a behaviour away, so that old tests must go, add the line `Removes tests: <which tests and why>`. Without it the ticket gate fails when a test is deleted, skipped or checks less than on the base branch.
+
 ## Checks
 
 The commands the reviewer runs: only this ticket's own test files and commands. Never list the full suite or `npm test`, nor a repo gate (`swarm.checks`, `swarm.ticketChecks`): the runner runs those. For visual work, the screenshot to capture.

@@ -59,6 +59,8 @@ const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
   test-slots --run <key> --gates <k|default>     set the gates at once of one run, inside the number for all runs
   flaky [--issues|--dismiss|--json]             tests that failed in a gate and then passed: list them, open a needs-triage
                                                  issue for each, or dismiss them until they are flaky again
+  try-tests one|two                              for Health: one runs one test file and counts the lines it prints; two runs the
+                                                 ticket tests twice at once, in two throwaway worktrees, under the gates lock
   peers [--json]                                live runs: key, base, pid, running tickets and the files they change
   drain <key>                                    the live run starts no new ticket, finishes the running ones and exits
   provider <key> [--priority <id>] [--backup|--no-backup]

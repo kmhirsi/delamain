@@ -225,7 +225,10 @@
   flex: 1;
 }
 
-@media (width < 900px) {
+@media (width < 600px),
+  (width < 900px) and (not (pointer: coarse)),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   .pv-two {
     grid-template-columns: minmax(0, 1fr);
   }

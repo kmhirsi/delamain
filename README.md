@@ -203,6 +203,10 @@ npx @kmhirsi/delamain setup --private
 
 The web UI has the same setup, under Health. It is no sandbox: check what your company allows you to store in a personal account.
 
+## From your phone
+
+Turn on **Remote control** in the title bar, scan the QR code, and use all of Delamain on your phone. It goes through your own [Tailscale](https://tailscale.com) network, never the public internet, and only your Tailscale account gets in. [How to set it up, and why it is safe](docs/REMOTE.md).
+
 ## Commands
 
 Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamain`.
@@ -247,6 +251,7 @@ Any git repo works. Delamain also keeps checked coding standards for TypeScript,
 
 - [The demo folder](demo/README.md): six public repos, read by Delamain
 - [Web UI spec](docs/SPEC.md): every view, component and keyboard shortcut
+- [Remote control](docs/REMOTE.md): Delamain on your phone, how to set it up and why it is safe
 - [Pipeline](docs/PIPELINE.md): change the steps a ticket goes through
 - [Ticket swarm](skills/ticket-swarm/SKILL.md): how rounds, models, pause and review work
 - [How to read a repo we did not write](docs/studies/discovery-benchmark.md): the study behind the maps

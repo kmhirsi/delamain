@@ -2,7 +2,6 @@ const shown = (feature, at) => ({ feature, at });
 const gap = (feature, why) => ({ feature, at: null, gap: why });
 
 const GITHUB = 'Reads the ticket on GitHub; the demo repo has none.';
-const BRANCH = 'Reads the branch of the ticket; the demo repo has none.';
 const AGENT = 'Needs the answer of a live agent; the journeys start none.';
 
 export const COVERAGE = [
@@ -48,6 +47,52 @@ export const COVERAGE = [
       shown('Repo menu: open another folder, with the reason when it is not a repo', 'home/repos-open'),
       shown('Command box: Switch repo', 'home/repos-command'),
       gap('Repo menu: stop another running repo', 'Needs a second repo running; the demo server knows only one.'),
+    ],
+  },
+  {
+    area: 'Remote control',
+    place: 'remote',
+    features: [
+      shown('The mark in the title bar: on, off or stopped', 'remote/welcome'),
+      shown('Command box: Go to Remote control', 'remote/command'),
+      shown('Setup: four steps that tick by themselves, each with its link', 'remote/setup'),
+      shown('The switch, off until the steps it needs are done', 'remote/https'),
+      shown('What it does and what it never does, before it is turned on', 'remote/phone-app'),
+      shown('Artwork: off, on and connected', 'remote/connected'),
+      shown('QR code, address and Copy', 'remote/on'),
+      shown('The code of another repo that runs', 'remote/code'),
+      shown('Who can get in', 'remote/on'),
+      shown('Devices that are connected', 'remote/connected'),
+      shown('Keep this PC awake', 'remote/phone-app'),
+      shown('Phone: both switches, and a code for another device', 'remote/sheet-remote'),
+      gap('Phone: Start a repo that does not run', 'Both repos of the stand-in run; the test of the panel presses it.'),
+      gap(
+        'The red banner after Tailscale Funnel',
+        'The stand-in of the walk opens no Funnel; the tests of the panel show it.',
+      ),
+    ],
+  },
+  {
+    area: 'Turn off Remote control?',
+    place: 'turnoff',
+    features: [shown('Phone: asks first, since only the PC can turn it on again', 'remote/off')],
+  },
+  {
+    area: 'Delamain sheet',
+    place: 'sheet',
+    features: [
+      shown('Phone: the repo, the branch, and what runs now', 'remote/sheet'),
+      shown('Phone: Remote control, with the PC this phone is joined to', 'remote/sheet-remote'),
+      shown('Phone: the repos of the PC, each at its own address', 'remote/repos'),
+    ],
+  },
+  {
+    area: 'File viewer',
+    place: 'file',
+    features: [
+      shown('Phone: a transcript opens inside Delamain', 'remote/transcript'),
+      shown('Phone: the file of an agent opens inside Delamain', 'remote/agent-file'),
+      shown('Phone: a changed file of a ticket, with its diff', 'remote/changed-file'),
     ],
   },
   {
@@ -119,7 +164,7 @@ export const COVERAGE = [
       shown('Transcripts', 'inspect/transcripts'),
       shown('A ticket that landed in one round', 'inspect/done'),
       gap('Brief: the text, acceptance, test seam, blockers; edit before the start', GITHUB),
-      gap('Changes: the files and their diff', BRANCH),
+      shown('Changes: the files and their diff', 'inspect/diff'),
       shown('A stopped ticket: why, and its answers', 'stopped/inspector'),
       shown('Try again on another tier', 'stopped/retry'),
       shown('The Debug dialog', 'stopped/debug'),

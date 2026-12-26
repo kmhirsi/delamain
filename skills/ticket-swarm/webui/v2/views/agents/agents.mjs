@@ -226,6 +226,9 @@ function drawInspector(aside, roster, { nav, deps, providers, assist, root, work
     tab: ui.tab,
     onTab: (tab) => {
       ui.tab = tab;
+      if (ui.shown) {
+        ui.shown.tab = tab;
+      }
       nav.redraw?.();
     },
     onChange: draftChanged,

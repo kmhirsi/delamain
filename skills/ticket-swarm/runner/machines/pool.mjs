@@ -97,12 +97,15 @@ export function progressTo(file, now = Date.now) {
 }
 
 const RESULTS = { machine: 'lost', left: 'lost', timeout: 'timeout' };
+const TIMED_OUT = 124;
+const codeOf = ({ kind, code }) => (kind === 'timeout' ? TIMED_OUT : (code ?? undefined));
 export const resultName = ({ kind, code }) => RESULTS[kind] ?? (code === 0 ? 'ok' : 'fail');
 
 async function attempt(seat, job, { home, dial, onOut, record, sha, folder }) {
   const { machine, dir, slot } = seat;
   const { cwd, repo, cmd, kind, limitMs, ticket, by, run } = job;
   record.taken(slot, machine.id);
+  let ended;
   const at = Date.now();
   const progress = progressTo(path.join(slotDir(dir, slot), 'progress.json'));
   try {
@@ -126,6 +129,7 @@ async function attempt(seat, job, { home, dial, onOut, record, sha, folder }) {
         },
       },
     );
+    ended = codeOf(result);
     const who = { ticket: ticket ? Number(ticket) : null, by, role: record.role, run };
     const { sendMs, readyMs = 0, testMs = 0 } = result;
     const line = { at, machine: machine.id, repo, kind, slot, ...who, cmd, sendMs, readyMs, ms: testMs };
@@ -133,7 +137,7 @@ async function attempt(seat, job, { home, dial, onOut, record, sha, folder }) {
     return result;
   } finally {
     leaveSlot(dir, slot);
-    record.released();
+    record.released(ended);
   }
 }
 

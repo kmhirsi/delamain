@@ -202,9 +202,9 @@ async function parse(root, req, tools) {
   return { key, action, kind: `${key}/${action}`, n, runs: [argv], log: { argv } };
 }
 
-export async function refreshRoute({ req, res, origin }, { refreshAll, readState }) {
+export async function refreshRoute({ req, res }, { refreshAll, readState }) {
   try {
-    guard(req, origin);
+    guard(req);
     await refreshAll();
     reply(res, 200, readState());
   } catch (error) {
@@ -282,9 +282,9 @@ export function control({ root, exec = swarmExec(root), publish, health, start, 
   const running = new Map();
   let count = 0;
 
-  return async (req, res, origin) => {
+  return async (req, res) => {
     try {
-      guard(req, origin);
+      guard(req);
       const job = await parse(root, req, { health, start, startChecks, recheck, terminal });
       await turnOf(running, job);
       reply(res, 202, { argv: job.runs[0] ?? [] });

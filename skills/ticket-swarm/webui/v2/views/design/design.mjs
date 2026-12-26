@@ -1,3 +1,4 @@
+import { pinch } from '../../shell/pinch.mjs';
 import { h, icon, menuOf, s } from '../../shell/dom.mjs';
 import { extrasFor, seatOf } from '../../shell/seat.mjs';
 import { glideCamera, zoomAt } from '../codebase/codebase-camera.mjs';
@@ -735,6 +736,19 @@ function fitNext() {
   fitAll();
 }
 
+function jumpTo(camera) {
+  glides += 1;
+  view.fitted = false;
+  place(camera);
+}
+
+function zoomUnder(point, factor) {
+  const next = zoomAt(view.camera, point, factor);
+  if (next.scale <= MOST) {
+    jumpTo(next);
+  }
+}
+
 function listen(stage) {
   stage.addEventListener(
     'wheel',
@@ -742,12 +756,7 @@ function listen(stage) {
       e.preventDefault();
       const { left, top } = stage.getBoundingClientRect();
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-      const next = zoomAt(view.camera, { x: e.clientX - left, y: e.clientY - top }, Math.exp(-delta * WHEEL));
-      if (next.scale <= MOST) {
-        glides += 1;
-        view.fitted = false;
-        place(next);
-      }
+      zoomUnder({ x: e.clientX - left, y: e.clientY - top }, Math.exp(-delta * WHEEL));
     },
     { passive: false },
   );
@@ -764,8 +773,25 @@ function listen(stage) {
   });
   let from = null;
   let press = null;
+  const fingers = pinch(stage, {
+    zoom: (factor, at) => {
+      if (view.camera) {
+        zoomUnder(at, factor);
+      }
+    },
+    move: (dx, dy) => {
+      if (view.camera) {
+        const { x, y, scale } = view.camera;
+        jumpTo({ x: x + dx, y: y + dy, scale });
+      }
+    },
+    start: () => {
+      from = null;
+      press = null;
+    },
+  });
   stage.addEventListener('pointerdown', (e) => {
-    if (e.button === 0 && !e.target.closest('a, button')) {
+    if (e.button === 0 && !fingers.active() && !e.target.closest('a, button')) {
       from = { x: e.clientX, y: e.clientY };
       press = { ...from, id: e.target.closest('.dz-place')?.dataset.id ?? null };
     }
@@ -778,9 +804,7 @@ function listen(stage) {
     }
     if (from && !press) {
       const { x, y, scale } = view.camera;
-      glides += 1;
-      view.fitted = false;
-      place({ x: x + e.clientX - from.x, y: y + e.clientY - from.y, scale });
+      jumpTo({ x: x + e.clientX - from.x, y: y + e.clientY - from.y, scale });
       from = { x: e.clientX, y: e.clientY };
     }
   });

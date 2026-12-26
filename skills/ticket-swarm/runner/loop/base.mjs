@@ -12,6 +12,7 @@ import {
   readAlive,
   readJson,
   runnerLive,
+  TEST_FILE,
   unfinished,
   writeAtomic,
 } from '../files.mjs';
@@ -44,7 +45,7 @@ const DEFAULTS = {
   agentTimeoutMin: 60,
   resultGraceSec: 30,
   checkTimeoutMin: 20,
-  testFile: String.raw`(^|/)(test_[^/]+|[^/]+_test)\.\w+$|\.(test|spec)\.\w+$`,
+  testFile: TEST_FILE,
   gateFailsPerTier: 2,
   reviewMaxLines: 4000,
   backupWaitMin: BACKUP_WAIT_MIN,

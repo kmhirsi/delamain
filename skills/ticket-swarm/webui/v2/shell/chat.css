@@ -1896,12 +1896,17 @@ dialog.fv::backdrop {
   overflow: visible;
 }
 
-@media (width < 600px) {
+@media (width < 600px),
+  (width < 900px) and (height < 500px),
+  (pointer: coarse) and (max-device-width: 599px),
+  (pointer: coarse) and (max-device-height: 599px) {
   dialog.fv {
     width: 100vw;
     max-width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--seen, 100dvh);
+    max-height: var(--seen, 100dvh);
+    margin: var(--seen-top, 0) 0 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     border: 0;
     border-radius: 0;
   }
@@ -2033,8 +2038,7 @@ pre.ck-preview {
 
 @container chat (max-width: 26rem) {
   .ck-path,
-  .ck-pick-text,
-  .talk-acts [data-wide] {
+  .ck-pick-text {
     display: none;
   }
 
@@ -2181,4 +2185,10 @@ pre.ck-preview {
 
 .talk-draft-line code {
   font-size: inherit;
+}
+
+@media (pointer: coarse) {
+  .ck-box :is(button, .button, .primary, select, summary, [role='menuitem']) {
+    min-height: 2.75rem;
+  }
 }

@@ -21,6 +21,7 @@ const VIEW_NAMES = {
   machines: 'Machines',
   insights: 'Insights',
   guide: 'Guide',
+  remote: 'Remote control',
 };
 
 const CHECKOUT_WHY = { agents: 'it edits the agent files there' };

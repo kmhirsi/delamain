@@ -219,7 +219,7 @@ export async function reviewPlace({ root, part, area, snapshot, run = joined }) 
 export function codebaseReviewRoute({ root }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const { part, area, branch = null } = (await readBody(req)) ?? {};
       const named = branch === null || typeof branch === 'string';
       if (typeof part !== 'string' || !part || (area !== undefined && typeof area !== 'string') || !named) {
