@@ -1,6 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
-import { decidingLens, decisionCard, lensView, openDecisions } from './plan-lenses.mjs';
+import { decidingLens, decisionCard, openDecisions } from './plan-lenses.mjs';
 import { seg } from './plan-pane.mjs';
 import { seatStage } from './plan-seat.mjs';
 
@@ -147,8 +147,5 @@ export function stageOf(session, fx, part) {
   if (part === 'ui') {
     return seatStage(session, fx, part, [{ id: 'mockups', name: 'Screens', el: () => uiStage(session, headless) }]);
   }
-  if (['code', 'story'].includes(part)) {
-    return seatStage(session, fx, part, null, choicesFor(session, fx, part));
-  }
-  return lensView(session, headless, part);
+  return seatStage(session, fx, part, null, choicesFor(session, fx, part));
 }

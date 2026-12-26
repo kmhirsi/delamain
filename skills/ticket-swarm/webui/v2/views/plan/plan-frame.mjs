@@ -173,7 +173,7 @@ function signoffTab(session, fx, lens) {
     );
   }
   if (!session.impact) {
-    out.push(h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'No impact yet: estimate it to sign this part.'));
+    out.push(h('p', { class: 'empty pf-note', 'data-size': 'line' }, 'Nothing to approve yet.'));
   }
   if (lens === 'ui') {
     out.push(...screenBlock(session, fx.uiAt));

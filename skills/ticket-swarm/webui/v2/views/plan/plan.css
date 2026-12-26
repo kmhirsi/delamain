@@ -880,14 +880,6 @@ article > .draft-suggestion {
   min-width: 0;
 }
 
-.lens-empty {
-  align-items: center;
-  height: auto;
-  padding: var(--space-4);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-node);
-}
-
 .pf-headbar-acts,
 .health-head .acts,
 .health .acts,

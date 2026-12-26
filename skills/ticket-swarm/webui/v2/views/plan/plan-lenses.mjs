@@ -1,5 +1,4 @@
 import { h } from '../../shell/dom.mjs';
-import { orb } from '../../shell/marks.mjs';
 import { VIEW_NAMES } from '../../shell/seat.mjs';
 import { check, tile } from '../ui/ui-parts.mjs';
 import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
@@ -404,33 +403,4 @@ export function impactPrice({ impactCost }) {
     minutes > 0 ? `${minutes} min` : null,
   ].filter(Boolean);
   return parts.length > 0 ? `about ${parts.join(' and ')} last time` : 'a long one: it reads each file it names';
-}
-
-export function lensView(session, actions, lens) {
-  if (session.impactRunning || actions.impacting) {
-    return h(
-      'section',
-      { class: 'lens lens-empty empty', 'data-lens': lens, role: 'status' },
-      orb({ role: 'planner', model: 'tier3', size: 40, act: 'searching' }),
-      h(
-        'p',
-        {},
-        'The planner is estimating the impact: the story, the places, the files and the components. Code checks each item against the repo.',
-      ),
-    );
-  }
-  return h(
-    'section',
-    { class: 'lens lens-empty empty', 'data-lens': lens },
-    h(
-      'p',
-      {},
-      'No impact yet. One planner turn writes the story the feature serves, the places of the app it changes, the files it edits and the components it adds; code checks each one against the repo.',
-    ),
-    button('Estimate the impact', 'estimate-impact', () => actions.impact?.(''), {
-      kind: 'primary',
-      off: Boolean(actions.sending),
-    }),
-    h('small', { 'data-item': 'impact-price' }, `One planner turn, ${impactPrice(session)}.`),
-  );
 }

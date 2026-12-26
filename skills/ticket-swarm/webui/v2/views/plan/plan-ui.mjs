@@ -10,7 +10,6 @@ import {
   colourTables,
   componentTiles,
   decisionCard,
-  lensView,
   openDecisions,
 } from './plan-lenses.mjs';
 import { frame, latestOf, screenForm, undrawnBar } from './plan-mockups.mjs';
@@ -809,7 +808,6 @@ export function uiStage(session, fx = {}) {
     groups.flatMap((g) => g.rows),
   );
   const at = comparedAt(session, fx);
-  const estimating = !session.impact;
   const pageOf = (one) => {
     if (fx.adding) {
       return [screenForm(fx)];
@@ -833,7 +831,6 @@ export function uiStage(session, fx = {}) {
     keep: true,
     label: 'Screens',
     anchors: ['screens', 'pictures'],
-    top: [estimating ? lensView(session, fx, 'ui') : null],
     after: [
       fx.adding ? null : button('add-screen', () => fx.openScreen?.(), { class: 'ghost pu-add' }, 'Add a screen'),
     ],
