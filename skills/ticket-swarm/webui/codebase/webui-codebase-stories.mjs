@@ -254,7 +254,7 @@ export async function storiesRun({
 export function codebaseStoriesRoute({ root, run, snapshotOf, draw }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const { mode, dryRun, remark = '' } = (await readBody(req)) ?? {};
       const words = typeof remark === 'string' ? remark.trim() : null;
       if (!MODES.has(mode) || typeof dryRun !== 'boolean' || words === null || words.length > REMARK_MOST) {

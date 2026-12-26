@@ -46,6 +46,7 @@
   --wordmark: 0.77rem;
   --text-body: 0.8125rem;
   --text-section: 0.875rem;
+  --text-field: 1rem;
   --text-title: 0.9375rem;
   --text-heading: 1.25rem;
   --text-display: 1.5rem;
@@ -115,7 +116,8 @@ button,
   cursor: pointer;
 }
 
-button:disabled {
+button:disabled,
+:root[data-away] :is(#refresh, .primary, [role='switch']) {
   opacity: 0.5;
   cursor: default;
 }
@@ -315,9 +317,15 @@ pre {
 }
 
 .app {
+  --notch: env(safe-area-inset-top);
+  --clear-left: max(var(--space-3), env(safe-area-inset-left));
+  --clear-right: max(var(--space-3), env(safe-area-inset-right));
+  --title-bar: calc(2.75rem + var(--notch));
+
   display: grid;
   grid-template:
-    'title title title' 2.75rem
+    'title title title' var(--title-bar)
+    'lost lost lost' auto
     'act note insp' auto
     'act alert insp' auto
     'act setup insp' auto
@@ -332,7 +340,7 @@ pre {
   grid-area: title;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-3);
+  padding: var(--notch) var(--clear-right) 0 var(--clear-left);
   border-bottom: 1px solid var(--line-soft);
   background: var(--chrome);
 }
@@ -409,6 +417,65 @@ pre {
     opacity: 0.55;
     transform: scale(0.97);
   }
+}
+
+.brand-caret,
+.brand-open {
+  display: none;
+}
+
+.remote-mark {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--muted);
+}
+
+.remote-mark svg {
+  width: 1rem;
+  height: 1rem;
+  overflow: visible;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.remote-mark .light {
+  stroke: none;
+}
+
+.remote-mark:hover,
+.remote-mark[aria-current] {
+  background: var(--raised);
+}
+
+.remote-mark[data-state='on'] {
+  color: var(--blue);
+}
+
+.remote-mark[data-state='on'] .light {
+  fill: color-mix(in srgb, currentcolor 45%, transparent);
+  filter: drop-shadow(0 0 0.1875rem currentcolor);
+}
+
+.remote-mark[data-state='stopped'] {
+  color: var(--red);
+}
+
+.remote-mark[aria-current]::after {
+  content: '';
+  position: absolute;
+  right: var(--space-2);
+  bottom: -1px;
+  left: var(--space-2);
+  height: 2px;
+  background: var(--blue);
 }
 
 .titlebar .repo {
@@ -509,6 +576,72 @@ pre {
   display: none;
 }
 
+.lost-note {
+  grid-area: lost;
+  align-items: center;
+  min-height: 3.5rem;
+  border-width: 1px 0 1px var(--bar);
+  border-radius: 0;
+}
+
+.lost-mark {
+  display: grid;
+  flex: none;
+  align-self: flex-start;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--tone);
+}
+
+.lost-mark .icon {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.25;
+}
+
+.lost-text {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.lost-text :is(b, span) {
+  display: block;
+}
+
+.lost-text p {
+  font-size: var(--text-body);
+}
+
+.lost-note > button {
+  flex: none;
+  height: 2.5rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-body);
+}
+
+@media (width >= 600px) {
+  .lost-mark {
+    align-self: center;
+  }
+
+  .lost-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--space-3);
+  }
+
+  .lost-text p {
+    margin: 0;
+  }
+
+  .lost-text span {
+    display: inline;
+  }
+}
+
 .branch-note p {
   flex: 1;
   min-width: 0;
@@ -535,7 +668,7 @@ pre {
 
 #repo-menu,
 #branch-menu {
-  inset: 2.75rem auto auto 0.75rem;
+  inset: var(--title-bar) auto auto 0.75rem;
   overflow: auto;
   width: min(24rem, calc(100vw - 1.5rem));
   max-height: 70vh;
@@ -828,6 +961,10 @@ pre {
   margin: 0 auto;
   background: var(--canvas);
   color: var(--muted);
+}
+
+#command svg {
+  display: none;
 }
 
 .dialog {
@@ -1804,7 +1941,8 @@ svg,
 .insights .tile > h2,
 .commit-row,
 .commit-done,
-.commit-branch {
+.commit-branch,
+.remote-ready {
   display: flex;
   align-items: center;
   gap: var(--space-2);

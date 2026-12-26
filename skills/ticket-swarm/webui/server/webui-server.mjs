@@ -16,13 +16,16 @@ import { providerChecks, startGate } from '../health/webui-health.mjs';
 import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
-import { listenOn, ownHost } from './webui-http.mjs';
+import { listenOn, reply } from './webui-http.mjs';
+import { bindTrust, isRemote, makeTrust, remoteRefusal } from './webui-trust.mjs';
+import { REMOTE_OFF, remoteRoutes } from './webui-remote-routes.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 
 const HOST = '127.0.0.1';
 const PUSH_MS = 500;
 const FOLLOW_MS = 1e3;
+export const BEAT_MS = 15e3;
 const GIT_MS = 5e3;
 const FILES = {
   '/': ['v2/shell/index.html', 'text/html; charset=utf-8'],
@@ -51,6 +54,7 @@ const V2_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
 };
 
 const parentOf = (base) => Number(/^parent\/(?<n>\d+)$/u.exec(base ?? '')?.groups.n) || null;
@@ -81,7 +85,7 @@ async function rereadAfter(cache, event) {
 
 const seenParents = new Map();
 
-function message({ root, cache, orch, files, clock }, key) {
+function message({ root, cache, orch, files, clock, remote }, key) {
   const now = clock === null ? new Date() : new Date(clock);
   const closed = new Set(cache.closed.items());
   const lists = {
@@ -134,6 +138,7 @@ function message({ root, cache, orch, files, clock }, key) {
     read,
     private: privateBrief(root),
     choose: chooseSetup(root),
+    remote,
   };
   return { ...model, quality: qualityRecords(root), webui };
 }
@@ -182,15 +187,45 @@ const publisher = (clients, cache) => (event) => {
   }
 };
 
-function streams(root, makeCache, orch, clock = null) {
+const addressOf = (req) =>
+  isRemote(req)
+    ? String(req.headers['x-forwarded-for'] ?? '')
+        .split(',')
+        .at(-1)
+        .trim()
+    : null;
+
+async function remoteSide(switcher, source) {
+  let recorded = null;
+  const reload = async () => {
+    if (!switcher) {
+      recorded = (await source.remote?.()) ?? null;
+    }
+  };
+  const state = (addresses) => {
+    if (!switcher) {
+      return recorded ?? REMOTE_OFF;
+    }
+    const found = switcher.state();
+    return { ...found, devices: found.on ? switcher.devices(addresses) : [] };
+  };
+  await reload();
+  return { reload, state };
+}
+
+function streams(root, makeCache, orch, { clock, side }) {
   const clients = new Set();
   let timer = null;
   let last = 0;
   let cache = null;
+  let closed = false;
   const parents = new Map();
   const files = fileCache();
+  const remoteState = () => side.state([...clients].map((c) => c.from).filter((from) => from !== null));
   const build = (key) => {
-    const model = message({ root, cache, orch, files, clock }, key);
+    const { on, state, devices = [], machine = null, error = null } = remoteState();
+    const remote = { on, state, devices, machine, error };
+    const model = message({ root, cache, orch, files, clock, remote }, key);
     parents.set(key, model.webui.parent);
     return model;
   };
@@ -217,6 +252,9 @@ function streams(root, makeCache, orch, clock = null) {
     }
   };
   const tick = () => {
+    if (closed) {
+      return;
+    }
     timer ??= setTimeout(flush, Math.max(50, last + PUSH_MS - Date.now()));
   };
   const schedule = () => {
@@ -224,11 +262,20 @@ function streams(root, makeCache, orch, clock = null) {
     tick();
   };
   cache = makeCache(schedule);
-  const add = (res, key, chat) => {
+  const add = (res, { key, chat, from }) => {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
-    const client = { res, key, chat, sent: '', chatSent: '' };
+    res.flushHeaders();
+    const client = { res, key, chat, from, sent: '', chatSent: '' };
     clients.add(client);
-    res.on('close', () => clients.delete(client));
+    res.on('close', () => {
+      clients.delete(client);
+      if (from !== null) {
+        schedule();
+      }
+    });
+    if (from !== null) {
+      schedule();
+    }
     if (built.has(key)) {
       send(client, built);
       tick();
@@ -243,10 +290,19 @@ function streams(root, makeCache, orch, clock = null) {
       } catch {}
     }
   };
+  const beat = () => {
+    for (const { res } of clients) {
+      res.write('event: beat\ndata: {}\n\n');
+    }
+  };
   const publish = publisher(clients, cache);
-  const close = () => clearTimeout(timer);
+  const close = () => {
+    closed = true;
+    clearTimeout(timer);
+  };
   const boards = () => cache.features.items() ?? [];
-  return { add, warm, schedule, tick, ...turns(orch, { clients, schedule, boards }), publish, cache, close };
+  const followed = turns(orch, { clients, schedule, boards });
+  return { add, warm, schedule, tick, beat, ...followed, publish, cache, close, remoteState };
 }
 
 const STATIC = staticFiles(WEBUI);
@@ -338,22 +394,37 @@ function serveAsset(req, res, url) {
   }
 }
 
-function route({ hub, act, chat }, req, res) {
+function route({ hub, act, chat, remote, trust }, req, res) {
+  bindTrust(req, makeTrust({ port: req.socket.localPort, remote: trust }));
+  const refusal = remoteRefusal(req);
+  if (refusal) {
+    reply(res, 403, { error: refusal });
+    return;
+  }
   const url = new URL(req.url, `http://${HOST}`);
   if (chat(req, res, url)) {
     return;
   }
-  const origin = `http://${HOST}:${req.socket.localPort}`;
+  if (url.pathname === '/remote' && req.method === 'GET') {
+    void remote.read({ req, res, url });
+    return;
+  }
+  if ((url.pathname === '/remote' || url.pathname === '/remote/awake') && req.method === 'POST') {
+    void remote.post(req, res);
+    return;
+  }
   if (req.method === 'POST' && url.pathname === '/action') {
-    void act(req, res, origin);
+    void act(req, res);
   } else if (req.method === 'POST' && url.pathname === '/refresh') {
-    void refreshRoute({ req, res, origin }, hub.cache);
+    void refreshRoute({ req, res }, hub.cache);
   } else if (req.method !== 'GET') {
     res.writeHead(405).end();
-  } else if (url.pathname === '/events' && !ownHost(req)) {
-    res.writeHead(403).end();
   } else if (url.pathname === '/events') {
-    hub.add(res, url.searchParams.get('key') || undefined, url.searchParams.get('chat') || undefined);
+    hub.add(res, {
+      key: url.searchParams.get('key') || undefined,
+      chat: url.searchParams.get('chat') || undefined,
+      from: addressOf(req),
+    });
   } else {
     serveAsset(req, res, url.pathname);
   }
@@ -367,7 +438,43 @@ function watchSwarm(root, changed) {
   return () => watcher.close();
 }
 
-async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journeysOwn, privateRun, publishing }) {
+function remoteApi(switcher, side, hub) {
+  const state = async () => {
+    await Promise.all([side.reload(), switcher?.look?.()]);
+    return hub.remoteState();
+  };
+  const turn = async (on) => {
+    const turned = switcher.turn(on);
+    hub.schedule();
+    await turned;
+    hub.schedule();
+  };
+  const keep = (awake) => {
+    switcher.keep(awake);
+    hub.schedule();
+  };
+  return remoteRoutes({ control: switcher ? { state, turn, keep } : { state } });
+}
+
+function remoteBeat(switcher, side, hub) {
+  let shown = JSON.stringify(hub.remoteState());
+  return async () => {
+    try {
+      await switcher?.tick();
+      await side.reload();
+      const next = JSON.stringify(hub.remoteState());
+      if (next !== shown) {
+        shown = next;
+        hub.schedule();
+      }
+    } catch (error) {
+      console.error(error.message);
+    }
+  };
+}
+
+async function parts(options) {
+  const { root, exec, spawn, kill, home, quit, journeysGit, journeysOwn, privateRun, publishing, remote } = options;
   const source = await dataSource(root);
   let hub = null;
   const turnEnded = () => {
@@ -375,7 +482,8 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
   };
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded, exec: exec ?? swarmExec(root) });
   const clock = (await source.clock?.()) ?? null;
-  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch, clock);
+  const side = await remoteSide(remote, source);
+  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch, { clock, side });
   const health = () => hub.cache.health.first();
   const start = (parent, model, provider, backup, extra) =>
     orch.act({ action: 'start', parent, model, provider, backup, ...extra });
@@ -408,6 +516,8 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
   return {
     hub,
     act,
+    remote: remoteApi(remote, side, hub),
+    beat: remoteBeat(remote, side, hub),
     chat: pageRoutes({
       root,
       exec,
@@ -420,6 +530,7 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
       runHealth,
       spawn,
       home,
+      reach: remote?.reach,
       quit,
       journeysGit,
       journeysOwn,
@@ -430,11 +541,13 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
   };
 }
 
-export async function startServer({ root, port, ...options }) {
+export async function startServer({ root, port, remote, remoteTrust = () => null, ...options }) {
   ignoreOwnFiles(root);
   guardEnv(root);
-  const { hub, act, chat } = await parts({ root, ...options });
-  const server = createServer((req, res) => route({ hub, act, chat }, req, res));
+  const { beat, ...routed } = await parts({ root, remote, ...options });
+  const { hub, chat } = routed;
+  const trust = remote ? () => remote.trust() : remoteTrust;
+  const server = createServer((req, res) => route({ ...routed, trust }, req, res));
   await listenOn(server, port, HOST);
   const stopWatch = watchSwarm(root, hub.schedule);
   const { cache } = hub;
@@ -449,21 +562,27 @@ export async function startServer({ root, port, ...options }) {
       void c.refresh(false);
     }
     hub.tick();
+    void beat();
   }, GIT_MS);
+  const joined = new Promise((resolve) => {
+    setImmediate(() => resolve(beat()));
+  });
   const follow = setInterval(hub.follow, FOLLOW_MS);
+  const pulse = setInterval(hub.beat, BEAT_MS);
   const close = async () => {
     clearInterval(timer);
     clearInterval(follow);
+    clearInterval(pulse);
     hub.close();
     stopWatch();
     server.close();
     server.closeAllConnections();
-    await Promise.all([cache.close(), chat.close(), swept]);
+    await Promise.all([cache.close(), chat.close(), swept, remote?.close()]);
     await dropTrees(root);
   };
   void loaded.then(() => setImmediate(hub.warm));
   const done = async () => {
-    await loaded;
+    await Promise.all([loaded, joined]);
   };
   return { url: `http://${HOST}:${server.address().port}/`, loaded: done, close };
 }

@@ -61,6 +61,10 @@
   overflow-wrap: anywhere;
 }
 
+.ct-list button[aria-pressed='false'] .ct-more {
+  display: none;
+}
+
 .ct-list button b {
   font-weight: 500;
 }

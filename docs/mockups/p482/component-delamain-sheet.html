@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delamain sheet</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --grey: light-dark(#636c76, #858d98);
+  --text: light-dark(#1f2328, #e6edf3);
+  --blue: light-dark(#0969da, #4493f8);
+  --green: light-dark(#1a7f37, #3fb950);
+  --amber: light-dark(#976500, #d29922);
+  --red: light-dark(#cf222e, #f85149);
+  --brand-tier-1: light-dark(#4c8c00, #82c91e);
+  --brand-tier-2: light-dark(#0891b2, #22b8cf);
+  --brand-tier-3: light-dark(#c2255c, #e64980);
+  --chrome: light-dark(#eaeef2, #010409);
+  --canvas: light-dark(#f6f8fa, #0d1117);
+  --panel: light-dark(#fff, #161b22);
+  --raised: light-dark(#f3f5f8, #1c2128);
+  --line: light-dark(#d0d7de, #30363d);
+  --line-soft: light-dark(#e4e8ec, #21262d);
+  --muted: light-dark(#59636e, #9198a1);
+  --faint: light-dark(#676f7a, #838a93);
+  --primary: light-dark(#1f883d, #238636);
+  --on-primary: #fff;
+  --scrim: rgb(0 0 0 / 30%);
+  --shadow-float: 0 4px 12px rgb(0 0 0 / 25%);
+  --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Cascadia Mono', ui-monospace, 'SF Mono', consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--text); font: 0.8125rem/1.4 var(--ui); }
+p, h2, figure, dl, dd, pre { margin: 0; }
+svg { flex: none; width: 1.125rem; height: 1.125rem; fill: none; stroke: currentcolor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+[data-sheet] { display: grid; gap: 2.5rem; width: max-content; margin: 0 auto; padding: 1.5rem; background: var(--canvas); }
+.set { display: grid; grid-template-columns: repeat(2, 390px); gap: 1.75rem 2rem; align-items: end; }
+.set > h2 { grid-column: 1 / -1; margin-bottom: -0.75rem; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.wide { grid-column: 1 / -1; }
+figcaption { min-height: 4rem; padding: 0.625rem 0.125rem 0; color: var(--muted); font-size: 0.75rem; }
+figcaption b { display: block; color: var(--text); font-size: 0.8125rem; font-weight: 600; }
+
+.behind { position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; padding-top: 3.5rem; border: 1px solid var(--line); border-radius: 0.75rem; background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 1rem 1rem var(--canvas); container-type: inline-size; }
+.behind::before { content: ''; position: absolute; inset: 0; background: var(--scrim); opacity: var(--dim, 1); }
+.at-360 { width: 360px; max-width: 100%; }
+.moving { height: 25rem; justify-content: flex-start; padding-top: var(--from); }
+
+.sheet { position: relative; flex: none; width: 100%; padding-bottom: 1.25rem; border-top: 1px solid var(--line); border-radius: 0.75rem 0.75rem 0 0; background: var(--panel); box-shadow: var(--shadow-float); }
+.grab { display: block; width: 2.25rem; height: 0.25rem; margin: 0 auto; border-radius: 999px; background: var(--faint); opacity: 0.6; translate: 0 0.5rem; }
+.held .grab { width: 3rem; background: var(--text); opacity: 1; }
+.head { display: flex; align-items: center; gap: 0.5rem; min-height: 3.25rem; padding: 0.375rem 0.375rem 0 1rem; }
+.head.sub { padding-left: 0.375rem; }
+.head > :last-child { margin-left: auto; }
+.brand-mark { width: 1.375rem; height: 1.375rem; stroke: none; }
+.cell-h { fill: var(--brand-tier-1); }
+.cell-s { fill: var(--brand-tier-2); }
+.cell-o { fill: var(--brand-tier-3); }
+.word { font-size: 0.77rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.head strong { font-size: 0.9375rem; font-weight: 600; }
+
+button { color: inherit; font: inherit; cursor: pointer; }
+.tap { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 0.375rem; background: none; color: var(--muted); }
+.tap:hover { color: var(--text); }
+:focus-visible, .focus { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+.group { padding: 0.25rem 0.375rem; border-top: 1px solid var(--line-soft); }
+.row { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem; padding: 0.375rem 0.625rem; border: 0; border-radius: 0.375rem; background: none; text-align: left; }
+.row > svg:first-child { color: var(--muted); }
+.row > .go { width: 0.875rem; height: 0.875rem; color: var(--faint); }
+button.row:hover:not(:disabled), .row.here { background: var(--raised); }
+.row.pressed { background: color-mix(in srgb, var(--text) 10%, var(--panel)); }
+.row > span:not(.chip, .state) { display: grid; flex: 1; min-width: 0; font-size: 0.875rem; line-height: 1.35; overflow-wrap: anywhere; }
+.row small { color: var(--muted); font-size: 0.75rem; }
+.mono { font-family: var(--mono); font-size: 0.8125rem; }
+button:disabled { cursor: default; }
+
+.chip { --tone: var(--grey); flex: none; padding: 1px 0.5rem; border-radius: 999px; background: light-dark(transparent, color-mix(in srgb, var(--tone) 15%, transparent)); box-shadow: inset 0 0 0 1px light-dark(color-mix(in srgb, var(--tone) 50%, transparent), transparent); color: var(--tone); font-size: 0.6875rem; font-weight: 600; white-space: nowrap; }
+.chip.green { --tone: var(--green); }
+.chip.amber { --tone: var(--amber); }
+
+.facts { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 0.75rem; padding: 0.625rem 0.625rem 0.375rem; }
+.facts dt { color: var(--muted); font-size: 0.75rem; }
+.facts dd { font-size: 1.25rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.facts dd small { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+.doing { padding: 0 0.625rem 0.375rem; color: var(--muted); font-size: 0.75rem; overflow-wrap: anywhere; }
+
+.bar { --tone: var(--amber); display: flex; align-items: flex-start; gap: 0.625rem; padding: 0.625rem 1rem; border-top: 1px solid color-mix(in srgb, var(--tone) 55%, var(--line)); background: color-mix(in srgb, var(--tone) 10%, var(--panel)); }
+.bar svg { color: var(--tone); }
+.bar b { display: block; color: var(--tone); font-weight: 600; }
+.bar.red { --tone: var(--red); }
+.spin { flex: none; width: 0.875rem; height: 0.875rem; border: 0.1875rem solid var(--line); border-top-color: var(--blue); border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) { .spin { animation: spin 0.9s linear infinite; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.pair { display: flex; align-items: center; gap: 0.25rem; }
+.pair .row { flex: 1; min-width: 0; }
+.small { flex: none; height: 2.75rem; margin-right: 0.25rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--raised); font-size: 0.75rem; }
+.state { display: inline-flex; flex: none; align-items: center; gap: 0.375rem; color: var(--muted); font-size: 0.75rem; }
+.state svg { width: 0.75rem; height: 0.75rem; }
+.state .on { color: var(--blue); }
+.waits { opacity: 0.55; }
+.note { padding: 0.5rem 0.625rem 0.25rem; color: var(--muted); font-size: 0.75rem; }
+.crumbs { display: flex; flex-wrap: wrap; padding: 0 0.625rem; border-top: 1px solid var(--line-soft); background: var(--chrome); }
+.crumbs button { min-height: 2.75rem; padding: 0 0.375rem; border: 0; background: none; color: var(--muted); }
+.crumbs button + button::before { content: '›'; margin-right: 0.75rem; color: var(--faint); }
+.crumbs [aria-current] { color: var(--text); font-weight: 600; }
+.open { display: flex; gap: 0.5rem; padding: 0.75rem 1rem 0; border-top: 1px solid var(--line-soft); }
+.open input { flex: 1; min-width: 0; height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 0.375rem; background: var(--canvas); color: var(--text); font: 1rem var(--ui); }
+.primary { height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 0.375rem; background: var(--primary); color: var(--on-primary); font-weight: 600; }
+.tabs { display: flex; gap: 0.5rem; padding: 0 0.625rem; border-bottom: 1px solid var(--line-soft); }
+.tabs button { height: 2.75rem; padding: 0 0.625rem; border: 0; border-bottom: 0.1875rem solid transparent; background: none; color: var(--muted); }
+.tabs [aria-selected='true'] { border-bottom-color: var(--blue); color: var(--text); }
+pre { padding: 0.75rem 1rem 0; font: 0.75rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+pre i { color: var(--muted); font-style: normal; }
+
+.alone { padding: 0.5rem 0.375rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--panel); }
+
+@container (min-width: 600px) {
+  .body { display: grid; grid-template: 'here now' auto 'go now' 1fr / 1fr 1fr; border-top: 1px solid var(--line-soft); }
+  .body > .group:nth-child(1) { grid-area: here; border-top: 0; }
+  .body > .group:nth-child(2) { grid-area: now; border-top: 0; border-left: 1px solid var(--line-soft); }
+  .body > .group:nth-child(3) { grid-area: go; }
+}
+@media (width < 892px) {
+  [data-sheet] { width: auto; max-width: calc(390px + 2rem); padding: 1rem; }
+  .set { grid-template-columns: minmax(0, 1fr); }
+  .wide .behind { width: 812px; zoom: 0.4; }
+  figcaption { min-height: 0; }
+}
+</style>
+</head>
+<body>
+<svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+  <symbol id="mark" viewBox="8 8 48 48">
+    <path class="cell-h" fill-rule="evenodd" d="M28.54 40.31 Q29.29 41.61 28.54 42.91 L26.24 46.89 Q25.49 48.19 23.99 48.19 L19.39 48.19 Q17.89 48.19 17.14 46.89 L14.84 42.91 Q14.09 41.61 14.84 40.31 L17.14 36.33 Q17.89 35.03 19.39 35.03 L23.99 35.03 Q25.49 35.03 26.24 36.33 Z M19.59 41.61 A2.1 2.1 0 1 0 23.79 41.61 A2.1 2.1 0 1 0 19.59 41.61 Z"/>
+    <path class="cell-s" fill-rule="evenodd" d="M30.28 22.56 Q31.18 24.12 30.28 25.68 L27.28 30.87 Q26.38 32.43 24.58 32.43 L18.58 32.43 Q16.78 32.43 15.88 30.87 L12.88 25.68 Q11.98 24.12 12.88 22.56 L15.88 17.37 Q16.78 15.81 18.58 15.81 L24.58 15.81 Q26.38 15.81 27.28 17.37 Z M25.03 23.51 Q25.38 24.12 25.03 24.73 L23.83 26.80 Q23.48 27.41 22.78 27.41 L20.38 27.41 Q19.68 27.41 19.33 26.80 L18.13 24.73 Q17.78 24.12 18.13 23.51 L19.33 21.44 Q19.68 20.83 20.38 20.83 L22.78 20.83 Q23.48 20.83 23.83 21.44 Z"/>
+    <path class="cell-o" fill-rule="evenodd" d="M50.93 32.86 Q52.03 34.77 50.93 36.68 L47.13 43.26 Q46.03 45.16 43.83 45.16 L36.23 45.16 Q34.03 45.16 32.93 43.26 L29.13 36.68 Q28.03 34.77 29.13 32.86 L32.93 26.28 Q34.03 24.38 36.23 24.38 L43.83 24.38 Q46.03 24.38 47.13 26.28 Z M44.93 33.90 Q45.43 34.77 44.93 35.64 L43.23 38.58 Q42.73 39.45 41.73 39.45 L38.33 39.45 Q37.33 39.45 36.83 38.58 L35.13 35.64 Q34.63 34.77 35.13 33.90 L36.83 30.96 Q37.33 30.09 38.33 30.09 L41.73 30.09 Q42.73 30.09 43.23 30.96 Z"/>
+    <circle class="cell-o" cx="40.03" cy="34.77" r="2.3"/>
+  </symbol>
+  <symbol id="folder" viewBox="0 0 16 16"><path d="M1.75 3.25h4.5l1.5 1.5h6.5v8H1.75z"/></symbol>
+  <symbol id="branch" viewBox="0 0 16 16"><path d="M4.5 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 11a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 5v6M11.5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11.5 5.5c0 3-7 2.25-7 5.5"/></symbol>
+  <symbol id="clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.5V8l2.25 1.5"/></symbol>
+  <symbol id="log" viewBox="0 0 16 16"><path d="M1.75 2.75h12.5v10.5H1.75zM4.25 6.25 6.5 8.25l-2.25 2M8 10.25h3.5"/></symbol>
+  <symbol id="remote" viewBox="0 0 16 16"><path d="M8 10.75H1.75v-8h11.5v2M4.5 13.75H8M10.25 6.75h4v7.5h-4z"/></symbol>
+  <symbol id="next" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5"/></symbol>
+  <symbol id="back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="need" viewBox="0 0 16 16"><path d="M8 2 14.5 13.5h-13zM8 6.5v3M8 11.5v.1"/></symbol>
+  <symbol id="runs" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" stroke-dasharray="3 2.2"/><circle cx="8" cy="8" r="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="rests" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/></symbol>
+</svg>
+
+<div data-sheet>
+<section class="set">
+<h2>The sheet</h2>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Delamain">
+    <i class="grab"></i>
+    <div class="head"><svg class="brand-mark"><use href="#mark"/></svg><span class="word">Delamain</span><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="body">
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">main</span></span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+      <div class="group">
+        <dl class="facts"><div><dt>Live runs</dt><dd>2</dd></div><div><dt>Agents</dt><dd>3<small>1 free slot</small></dd></div><div><dt>Spend today</dt><dd>$4.20<small>$1.86/h</small></dd></div></dl>
+        <p class="doing">#201 tests 62% · #204 2nd in the queue</p>
+        <div class="row"><svg><use href="#clock"/></svg><span><small>Last event</small><span>#203 Merged into parent/200 · 14:32</span></span></div>
+      </div>
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#log"/></svg><span>Log</span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#remote"/></svg><span>Remote control</span><span class="chip green">On</span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+    </div>
+  </div></div>
+  <figcaption><b>Sheet, run live</b>All that the title and status bars hide on a phone. A row with an arrow opens something.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Delamain">
+    <i class="grab"></i>
+    <div class="head"><svg class="brand-mark"><use href="#mark"/></svg><span class="word">Delamain</span><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="body">
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">main</span></span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+      <div class="group">
+        <dl class="facts"><div><dt>Live runs</dt><dd>0</dd></div><div><dt>Agents</dt><dd>0<small>4 free slots</small></dd></div><div><dt>Spend today</dt><dd>$0.00<small>$0.00/h</small></dd></div></dl>
+        <div class="row"><svg><use href="#clock"/></svg><span><small>Last event</small><span>No event</span></span></div>
+      </div>
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#log"/></svg><span>Log</span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#remote"/></svg><span>Remote control</span><span class="chip green">On</span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+    </div>
+  </div></div>
+  <figcaption><b>Sheet, nothing running</b>The figures stay at zero, and the line on what the agents do is gone.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Delamain">
+    <i class="grab"></i>
+    <div class="head"><svg class="brand-mark"><use href="#mark"/></svg><span class="word">Delamain</span><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="bar" role="status"><svg><use href="#need"/></svg><p><b>Your PC cannot be reached</b>This is the last state, from 14:32. Trying again…</p></div>
+    <div class="body">
+      <div class="group">
+        <button class="row" type="button" disabled><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span></button>
+        <button class="row" type="button" disabled><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">main</span></span></button>
+      </div>
+      <div class="group">
+        <dl class="facts"><div><dt>Live runs</dt><dd>2</dd></div><div><dt>Agents</dt><dd>3<small>1 free slot</small></dd></div><div><dt>Spend today</dt><dd>$4.20<small>$1.86/h</small></dd></div></dl>
+        <p class="doing">#201 tests 62% · #204 2nd in the queue</p>
+        <div class="row"><svg><use href="#clock"/></svg><span><small>Last event</small><span>#203 Merged into parent/200 · 14:32</span></span></div>
+      </div>
+      <div class="group">
+        <button class="row" type="button" disabled><svg><use href="#log"/></svg><span>Log</span></button>
+        <button class="row" type="button" disabled><svg><use href="#remote"/></svg><span>Remote control</span><span class="chip">No answer</span></button>
+      </div>
+    </div>
+  </div></div>
+  <figcaption><b>Sheet, PC cannot be reached</b>A bar under the title says so. The last state stays readable, and no row can be pressed.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind at-360"><div class="sheet" role="dialog" aria-label="Delamain">
+    <i class="grab"></i>
+    <div class="head"><svg class="brand-mark"><use href="#mark"/></svg><span class="word">Delamain</span><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="body">
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">customer-portal-frontend-monorepo</span></span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">ticket/1204-rebuild-the-checkout-after-the-address-change</span></span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+      <div class="group">
+        <dl class="facts"><div><dt>Live runs</dt><dd>12</dd></div><div><dt>Agents</dt><dd>24<small>0 free slots</small></dd></div><div><dt>Spend today</dt><dd>$1284.60<small>$112.40/h</small></dd></div></dl>
+        <p class="doing">#1204 tests 62% · #1207 catch-up ~40% · #1211 2nd in the queue · #1212 3rd in the queue</p>
+        <div class="row"><svg><use href="#clock"/></svg><span><small>Last event</small><span>#1198 Merged into parent/1190 after 3 rounds · 14:32</span></span></div>
+      </div>
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#log"/></svg><span>Log</span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#remote"/></svg><span>Remote control</span><span class="chip green">On</span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+    </div>
+  </div></div>
+  <figcaption><b>Sheet, long names at 360 px</b>On the narrowest phone a long name takes a second line. Nothing is cut.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind moving" style="--from: 13rem; --dim: 0.5"><div class="sheet" role="dialog" aria-label="Delamain">
+    <i class="grab"></i>
+    <div class="head"><svg class="brand-mark"><use href="#mark"/></svg><span class="word">Delamain</span><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="group">
+      <button class="row" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button>
+      <button class="row" type="button"><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">main</span></span><svg class="go"><use href="#next"/></svg></button>
+    </div>
+    <div class="group">
+      <dl class="facts"><div><dt>Live runs</dt><dd>2</dd></div><div><dt>Agents</dt><dd>3<small>1 free slot</small></dd></div><div><dt>Spend today</dt><dd>$4.20<small>$1.86/h</small></dd></div></dl>
+    </div>
+  </div></div>
+  <figcaption><b>Sheet, rising</b>A press on the Delamain mark brings it up from the bottom edge while the page behind dims.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind moving" style="--from: 8rem; --dim: 0.7"><div class="sheet held" role="dialog" aria-label="Delamain">
+    <i class="grab"></i>
+    <div class="head"><svg class="brand-mark"><use href="#mark"/></svg><span class="word">Delamain</span><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="group">
+      <button class="row" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button>
+      <button class="row" type="button"><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">main</span></span><svg class="go"><use href="#next"/></svg></button>
+    </div>
+    <div class="group">
+      <dl class="facts"><div><dt>Live runs</dt><dd>2</dd></div><div><dt>Agents</dt><dd>3<small>1 free slot</small></dd></div><div><dt>Spend today</dt><dd>$4.20<small>$1.86/h</small></dd></div></dl>
+      <p class="doing">#201 tests 62% · #204 2nd in the queue</p>
+      <div class="row"><svg><use href="#clock"/></svg><span><small>Last event</small><span>#203 Merged into parent/200 · 14:32</span></span></div>
+    </div>
+  </div></div>
+  <figcaption><b>Sheet, pulled down</b>The handle lights under the finger and the page clears. Let go here and the sheet closes.</figcaption>
+</figure>
+
+<figure class="wide">
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Delamain">
+    <i class="grab"></i>
+    <div class="head"><svg class="brand-mark"><use href="#mark"/></svg><span class="word">Delamain</span><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="body">
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">main</span></span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+      <div class="group">
+        <dl class="facts"><div><dt>Live runs</dt><dd>2</dd></div><div><dt>Agents</dt><dd>3<small>1 free slot</small></dd></div><div><dt>Spend today</dt><dd>$4.20<small>$1.86/h</small></dd></div></dl>
+        <p class="doing">#201 tests 62% · #204 2nd in the queue</p>
+        <div class="row"><svg><use href="#clock"/></svg><span><small>Last event</small><span>#203 Merged into parent/200 · 14:32</span></span></div>
+      </div>
+      <div class="group">
+        <button class="row" type="button"><svg><use href="#log"/></svg><span>Log</span><svg class="go"><use href="#next"/></svg></button>
+        <button class="row" type="button"><svg><use href="#remote"/></svg><span>Remote control</span><span class="chip green">On</span><svg class="go"><use href="#next"/></svg></button>
+      </div>
+    </div>
+  </div></div>
+  <figcaption><b>Sheet, phone on its side</b>The same rows in two columns, so all of it fits the low screen without a scroll.</figcaption>
+</figure>
+</section>
+
+<section class="set">
+<h2>What its rows open</h2>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Repos">
+    <i class="grab"></i>
+    <div class="head sub"><button class="tap" type="button" aria-label="Back"><svg><use href="#back"/></svg></button><strong>Repos</strong><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="group">
+      <button class="row here" type="button" disabled aria-current="true"><span><b>delamain</b><small class="mono">/home/sam/repos/delamain</small></span><span class="state"><svg class="on"><use href="#runs"/></svg>Open here</span></button>
+      <div class="pair"><button class="row" type="button"><span><b>docs-site</b><small class="mono">/home/sam/repos/docs-site</small></span><span class="state"><svg class="on"><use href="#runs"/></svg>Running</span></button><button class="small" type="button" aria-label="Stop docs-site">Stop</button></div>
+      <button class="row" type="button"><span><b>shop-api</b><small class="mono">/home/sam/repos/shop-api</small></span><span class="state"><svg><use href="#rests"/></svg>Not running</span></button>
+    </div>
+    <div class="group"><button class="row" type="button"><svg><use href="#folder"/></svg><span>Open another folder</span><svg class="go"><use href="#next"/></svg></button></div>
+  </div></div>
+  <figcaption><b>Repos, to choose from</b>The list takes the place of the rows in the same sheet. The arrow goes back to them.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Open another folder">
+    <i class="grab"></i>
+    <div class="head sub"><button class="tap" type="button" aria-label="Back to Repos"><svg><use href="#back"/></svg></button><strong>Open another folder</strong><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <nav class="crumbs" aria-label="Folder"><button type="button">/</button><button type="button">home</button><button type="button">sam</button><button type="button" aria-current="location">repos</button></nav>
+    <div class="group">
+      <div class="pair"><button class="row" type="button"><svg><use href="#folder"/></svg><span>billing<small>git repo</small></span></button><button class="small" type="button" aria-label="Open billing">Open</button></div>
+      <button class="row" type="button"><svg><use href="#folder"/></svg><span>notes</span><svg class="go"><use href="#next"/></svg></button>
+    </div>
+    <div class="open"><input type="text" value="/home/sam/repos" aria-label="Full path of a folder"><button class="primary" type="button">Open</button></div>
+  </div></div>
+  <figcaption><b>Repos, open another folder</b>The folders of the PC, as at the desk, with a path to type under them.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Repos">
+    <i class="grab"></i>
+    <div class="head sub"><button class="tap" type="button" aria-label="Back" disabled><svg class="waits"><use href="#back"/></svg></button><strong>Repos</strong><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="group">
+      <button class="row here waits" type="button" disabled aria-current="true"><span><b>delamain</b><small class="mono">/home/sam/repos/delamain</small></span><span class="state"><svg class="on"><use href="#runs"/></svg>Open here</span></button>
+      <button class="row waits" type="button" disabled><span><b>docs-site</b><small class="mono">/home/sam/repos/docs-site</small></span><span class="state"><svg class="on"><use href="#runs"/></svg>Running</span></button>
+      <button class="row" type="button" disabled><span><b>shop-api</b><small class="mono">/home/sam/repos/shop-api</small></span><span class="state" role="status"><i class="spin"></i>Starting…</span></button>
+    </div>
+  </div></div>
+  <figcaption><b>Repos, one is starting</b>The pressed repo says so in its own row and the rest wait. Then the phone moves to its address.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Repos">
+    <i class="grab"></i>
+    <div class="head sub"><button class="tap" type="button" aria-label="Back"><svg><use href="#back"/></svg></button><strong>Repos</strong><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="bar red" role="alert"><svg><use href="#need"/></svg><p><b>shop-api did not open</b>Its folder is no longer on your PC.</p></div>
+    <div class="group">
+      <button class="row here" type="button" disabled aria-current="true"><span><b>delamain</b><small class="mono">/home/sam/repos/delamain</small></span><span class="state"><svg class="on"><use href="#runs"/></svg>Open here</span></button>
+      <div class="pair"><button class="row" type="button"><span><b>docs-site</b><small class="mono">/home/sam/repos/docs-site</small></span><span class="state"><svg class="on"><use href="#runs"/></svg>Running</span></button><button class="small" type="button" aria-label="Stop docs-site">Stop</button></div>
+      <button class="row" type="button"><span><b>shop-api</b><small class="mono">/home/sam/repos/shop-api</small></span><span class="state"><svg><use href="#rests"/></svg>Not running</span></button>
+    </div>
+  </div></div>
+  <figcaption><b>Repos, one did not open</b>The reason stands under the title. You stay in the repo you were in.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Branches">
+    <i class="grab"></i>
+    <div class="head sub"><button class="tap" type="button" aria-label="Back"><svg><use href="#back"/></svg></button><strong>Branches</strong><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="group">
+      <button class="row here" type="button" aria-current="true"><span><span class="mono">main</span><small>Viewing · checked out · default</small></span><small class="mono">86b3039</small></button>
+      <button class="row" type="button"><span><span class="mono">parent/200</span></span><small class="mono">74b6dd8</small></button>
+      <button class="row" type="button"><span><span class="mono">ticket/201-coder</span></span><small class="mono">de7948d</small></button>
+      <button class="row" type="button"><span><span class="mono">ticket/202-coder</span></span><small class="mono">3753b5b</small></button>
+      <p class="note">Home, Health and Architecture follow the branch; the other views show the checkout. Choosing one checks nothing out.</p>
+    </div>
+  </div></div>
+  <figcaption><b>Branches, to choose from</b>One press views the branch and closes the sheet. The one you view is marked.</figcaption>
+</figure>
+
+<figure>
+  <div class="behind"><div class="sheet" role="dialog" aria-label="Log">
+    <i class="grab"></i>
+    <div class="head sub"><button class="tap" type="button" aria-label="Back"><svg><use href="#back"/></svg></button><strong>Log</strong><button class="tap" type="button" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Log</button><button type="button" role="tab" aria-selected="false">Output</button></div>
+<pre><i>14:02</i> START parent #200 base parent/200 slots 4
+<i>14:03</i> #201 coder started
+<i>14:03</i> #203 coder started
+<i>14:21</i> #203 DONE rounds=1 cost=$0.84
+<i>14:29</i> #201 tests started
+<i>14:32</i> #203 merged into parent/200</pre>
+  </div></div>
+  <figcaption><b>Log, run live</b>The log and output of the Panel, with long lines wrapped. A longer log makes the sheet taller, then scrolls.</figcaption>
+</figure>
+</section>
+
+<section class="set">
+<h2>Its rows</h2>
+
+<figure>
+  <div class="alone"><button class="row" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button></div>
+  <figcaption><b>Repo row, at rest</b>What it is, its value, and an arrow. At least 48 px high, for a thumb.</figcaption>
+</figure>
+
+<figure>
+  <div class="alone"><button class="row pressed" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button></div>
+  <figcaption><b>Repo row, pressed</b>The whole row lights while the finger is on it.</figcaption>
+</figure>
+
+<figure>
+  <div class="alone"><button class="row focus" type="button"><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span><svg class="go"><use href="#next"/></svg></button></div>
+  <figcaption><b>Repo row, keyboard focus</b>The blue ring of the app, for a phone with a keyboard.</figcaption>
+</figure>
+
+<figure>
+  <div class="alone"><button class="row" type="button" disabled><svg><use href="#folder"/></svg><span><small>Repo</small><span class="mono">delamain</span></span></button></div>
+  <figcaption><b>Repo row, off</b>The arrow is gone and a press does nothing. The value keeps its full contrast.</figcaption>
+</figure>
+
+<figure>
+  <div class="alone"><button class="row" type="button"><svg><use href="#branch"/></svg><span><small>Branch</small><span class="mono">parent/200</span></span><span class="chip amber">not checked out</span><svg class="go"><use href="#next"/></svg></button></div>
+  <figcaption><b>Branch row, not checked out</b>The amber chip of the title bar, when you view another branch than the checkout.</figcaption>
+</figure>
+
+<figure>
+  <div class="alone"><div class="row"><svg><use href="#clock"/></svg><span><small>Last event</small><span>#203 Merged into parent/200 · 14:32</span></span></div></div>
+  <figcaption><b>Last event row, only to read</b>A fact has no arrow, so it does not look like a button.</figcaption>
+</figure>
+</section>
+</div>
+</body>
+</html>

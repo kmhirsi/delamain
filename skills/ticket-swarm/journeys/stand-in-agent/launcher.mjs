@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const AGENT = path.join(import.meta.dirname, 'agent.mjs');
@@ -34,20 +34,35 @@ class Launcher {
 }
 `;
 
+function moveIntoPlace(draft, file) {
+  try {
+    renameSync(draft, file);
+  } catch (error) {
+    rmSync(draft, { force: true });
+    if (!existsSync(file)) {
+      throw error;
+    }
+  }
+  return file;
+}
+
 export function launcherIn(base) {
   const dir = path.join(base, createHash('sha1').update(AGENT).digest('hex').slice(0, 8));
   mkdirSync(dir, { recursive: true });
   if (process.platform !== 'win32') {
-    const file = path.join(dir, 'claude');
-    writeFileSync(file, `#!/bin/sh\nexec "${process.execPath}" "${AGENT}" "$@"\n`);
-    chmodSync(file, 0o755);
-    return file;
+    const draft = path.join(dir, `claude-${process.pid}`);
+    writeFileSync(draft, `#!/bin/sh\nexec "${process.execPath}" "${AGENT}" "$@"\n`);
+    chmodSync(draft, 0o755);
+    return moveIntoPlace(draft, path.join(dir, 'claude'));
   }
   const file = path.join(dir, 'claude.exe');
-  if (!existsSync(file)) {
-    const source = path.join(dir, 'launcher.cs');
-    writeFileSync(source, SOURCE(process.execPath, AGENT));
-    execFileSync(CSC, ['/nologo', `/out:${file}`, source], { stdio: 'pipe' });
+  if (existsSync(file)) {
+    return file;
   }
-  return file;
+  const source = path.join(dir, `launcher-${process.pid}.cs`);
+  const draft = path.join(dir, `claude-${process.pid}.exe`);
+  writeFileSync(source, SOURCE(process.execPath, AGENT));
+  execFileSync(CSC, ['/nologo', `/out:${draft}`, source], { stdio: 'pipe' });
+  rmSync(source, { force: true });
+  return moveIntoPlace(draft, file);
 }

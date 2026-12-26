@@ -109,7 +109,7 @@ export function repoActRoutes({ root, onChange = () => {} }) {
   };
   const post = (run) => async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const done = await run((await readBody(req)) ?? {});
       if (!done.ok) {
         throw new RefusalError(409, done.error);

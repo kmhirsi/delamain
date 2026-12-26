@@ -36,7 +36,7 @@ function send(root, { res, url }) {
 
 async function demo({ root, spawn, changed }, req, res) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const { parent, at } = (await readBody(req)) ?? {};
     const done = startDemo(root, parent, at, spawn);
     changed?.();

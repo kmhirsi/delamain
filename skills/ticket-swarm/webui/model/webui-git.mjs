@@ -294,6 +294,10 @@ function recordedSource(root) {
       const { health = null } = await read();
       return health;
     },
+    remote: async () => {
+      const { remote = null } = await read();
+      return remote;
+    },
     clock: async () => {
       const ms = Date.parse(String((await read()).now));
       return Number.isFinite(ms) ? ms : null;

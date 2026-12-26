@@ -29,6 +29,11 @@ const SKIP = await (async () => {
 
 after(() => closeBrowser(chrome));
 
+async function enter(walker, page, walk, tries = 4) {
+  const got = await walker.reach(page, walk);
+  return got.lost?.kind === 'blocked' && tries > 1 ? enter(walker, page, walk, tries - 1) : got;
+}
+
 void test(
   'a page that asks to stay, with its database open, does not stop the walk',
   {
@@ -49,7 +54,8 @@ void test(
     const start = { route: '/', presses: [] };
     const room = { route: '/', presses: [{ tag: 'button', label: 'Share', nth: 0 }] };
 
-    assert.equal((await walker.reach(page, room)).ok, true);
+    const entered = await enter(walker, page, room);
+    assert.equal(entered.ok, true, `it enters the room: ${JSON.stringify(entered)}`);
     assert.equal(await page.textContent('h1'), 'Room');
     assert.equal((await walker.reach(page, start)).ok, true, 'it leaves the page that asks to stay');
     assert.equal(await page.textContent('h1'), 'Start');

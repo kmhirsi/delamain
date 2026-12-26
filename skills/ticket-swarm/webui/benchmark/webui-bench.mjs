@@ -115,6 +115,7 @@ function startServer(root) {
   const child = spawn(process.execPath, [LAUNCHER, '--no-open', '--port', '0', '--root', root], {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
+    env: { ...process.env, DELAMAIN_REMOTE: 'off' },
   });
   const log = [];
   return new Promise((resolve, reject) => {

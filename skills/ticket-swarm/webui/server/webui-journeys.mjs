@@ -177,7 +177,7 @@ export function journeyRoutes({
   return (req, res, url) => {
     if (req.method === 'POST' && url.pathname === '/journeys/run') {
       (async () => {
-        guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+        guard(req);
         const stories = storiesOf(await readBody(req));
         const started = startCapture(root, spawn, changed, own ? stories : [], own);
         reply(

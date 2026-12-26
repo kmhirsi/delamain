@@ -1364,3 +1364,21 @@ ul.dz-draft-steps {
     max-height: 70%;
   }
 }
+
+@container ux (max-width: 37.5rem) {
+  .design > .dz-contract > .ct-box,
+  .dz-side[hidden] ~ .dz-contract > .ct-box {
+    top: auto;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    left: var(--space-2);
+    width: auto;
+    max-height: 45%;
+    overflow: auto;
+  }
+
+  .dz-contract .ct-list {
+    flex: none;
+    overflow: visible;
+  }
+}

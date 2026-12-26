@@ -1,6 +1,8 @@
 import { draw, parentProvider } from './chat-draw.mjs';
 import { stillSending, userCount } from './chat-pending.mjs';
+import { terminalWords } from '../../shell/device.mjs';
 import { h } from '../../shell/dom.mjs';
+import { pageStream } from '../../shell/stream.mjs';
 import { noteLine, sendButton, sendOnEnter, talkComposer, talkHead, talkInput, talkLog } from '../../shell/talk.mjs';
 import { presetTier, providerModels } from './ticket-actions.mjs';
 
@@ -51,17 +53,23 @@ function takeModel(chat, { webui, provider, providers, runs }) {
   }
 }
 
-function connect(chat) {
-  chat.source?.close();
-  const query = new URLSearchParams({ chat: memory(chat.parent).pick });
-  const source = new EventSource(`/events?${query}`);
-  chat.source = source;
-  source.addEventListener('message', (event) => takeModel(chat, JSON.parse(event.data)));
-  source.addEventListener('chat', (event) => {
-    chat.data = JSON.parse(event.data);
+function takeEvent(chat, type, text) {
+  const data = JSON.parse(text);
+  if (type === 'message') {
+    takeModel(chat, data);
+  } else if (type === 'chat') {
+    chat.data = data;
     chat.pending = stillSending(chat.data?.messages ?? [], chat.pending);
     redraw(chat);
+  }
+}
+
+function connect(chat) {
+  chat.stream ??= pageStream({
+    url: () => `/events?${new URLSearchParams({ chat: memory(chat.parent).pick })}`,
+    onMessage: (type, text) => takeEvent(chat, type, text),
   });
+  chat.stream.connect();
 }
 
 function showDraft(chat) {
@@ -206,7 +214,7 @@ function elements(chat, post) {
     tag: h('span', {}),
     state: h('span', { class: 'chip', hidden: true }),
     terminal: button(
-      'Open in terminal',
+      terminalWords(),
       () => void post('/action', { action: 'terminal', chat: memory(chat.parent).pick }),
       { hidden: true },
     ),
@@ -238,7 +246,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
     opened: new Set(),
     seen: null,
     pending: [],
-    source: null,
+    stream: null,
   };
   const parts = elements(chat, post);
   chat.parts = parts;
@@ -266,7 +274,7 @@ function build({ inspector, post, redraw: redrawView }, parent) {
 export function openChat(nav, parent) {
   const { inspector } = nav;
   if (current?.parent !== parent) {
-    current?.source.close();
+    current?.stream.close();
     current = build(nav, parent);
     showDraft(current);
     redraw(current);

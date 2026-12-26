@@ -255,7 +255,7 @@ export async function mapRun({
 export function codebaseMapRoute({ root, run, draw }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const { mode, dryRun, way = 'single' } = (await readBody(req)) ?? {};
       if (!MODES.has(mode) || typeof dryRun !== 'boolean' || !WAYS.has(way)) {
         reply(res, 400, { error: 'Send a mode (first or update), dryRun, and a way (single or shards) if any.' });

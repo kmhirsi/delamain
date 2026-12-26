@@ -65,12 +65,14 @@ import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs'
 import { storyItems } from './codebase-stories.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
 import { contractBox, countOf } from '../contract/contract-box.mjs';
+import { pinch } from '../../shell/pinch.mjs';
 import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petRect } from '../../shell/pet-ask.mjs';
+import { PHONE } from '../../shell/device.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { architectureContext } from './codebase-context.mjs';
 import { branchQuery } from '../../shell/branch-menu.mjs';
@@ -82,7 +84,6 @@ const CONTROLS_ROOM = 60;
 const EDGE = 16;
 const LEAST_ROOM = 240;
 const SLIP = 4;
-const NARROW = '(max-width: 899px)';
 
 const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
 const coverage = { pending: false, error: null };
@@ -264,8 +265,21 @@ function listen(canvas, { move, zoom, click }) {
   );
   let from = null;
   let press = null;
+  const fingers = pinch(canvas, {
+    zoom,
+    move: (dx, dy) => {
+      if (view.camera) {
+        const { x, y, scale } = view.camera;
+        move({ x: x + dx, y: y + dy, scale });
+      }
+    },
+    start: () => {
+      from = null;
+      press = null;
+    },
+  });
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button === 0) {
+    if (e.button === 0 && !fingers.active()) {
       from = { x: e.clientX, y: e.clientY };
       press = from;
       canvas.setPointerCapture(e.pointerId);
@@ -554,7 +568,7 @@ function stage(base, laid, changed, draft = null) {
   let contract = null;
   const own = { at: null };
   const canvas = h('canvas', { class: 'cb-canvas' });
-  const narrow = matchMedia(NARROW);
+  const narrow = matchMedia(PHONE);
   const hideFromAssistive = () => {
     if (narrow.matches) {
       canvas.setAttribute('aria-hidden', 'true');

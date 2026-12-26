@@ -253,6 +253,17 @@ export const gitOk = (cwd, ...args) => {
   }
 };
 
+export function allowLongPaths(root, platform = process.platform) {
+  if (platform === 'win32' && !gitOk(root, 'config', '--get', 'core.longpaths')) {
+    git(root, 'config', 'core.longpaths', 'true');
+  }
+}
+
+export function addTree(root, ...args) {
+  allowLongPaths(root);
+  return git(root, 'worktree', 'add', ...args);
+}
+
 const ORIGIN_HEAD = 'refs/remotes/origin/HEAD';
 const DEFAULT_NAMES = ['main', 'master'];
 export const DEFAULT_REFS = [ORIGIN_HEAD, ...DEFAULT_NAMES.map((b) => `refs/heads/${b}`)];

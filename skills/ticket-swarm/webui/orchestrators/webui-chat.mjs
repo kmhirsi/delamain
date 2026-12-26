@@ -5,7 +5,7 @@ const BODY_MAX_IMAGES = 36 * 1024 * 1024;
 
 async function post(req, res, run) {
   try {
-    guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+    guard(req);
     const [status, value] = run(await readBody(req, BODY_MAX_IMAGES));
     reply(res, status, value);
   } catch (error) {

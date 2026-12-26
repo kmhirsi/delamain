@@ -3,7 +3,7 @@ import path from 'node:path';
 import { SwarmAgents } from '../loop/agentrun.mjs';
 import { depsHash, depsDir, depsMarker, isLink, removeDir, removeWorktree, takeLock } from './deps.mjs';
 import { critical } from '../loop/errors.mjs';
-import { sh, git, gitOk } from '../run-files/proc.mjs';
+import { addTree, git, gitOk, sh } from '../run-files/proc.mjs';
 
 export class SwarmInstall extends SwarmAgents {
   async ensureDeps(n, p) {
@@ -61,7 +61,7 @@ export class SwarmInstall extends SwarmAgents {
         throw critical(`${cache} is incomplete and in use`);
       }
       gitOk(this.root, 'worktree', 'prune');
-      git(this.root, 'worktree', 'add', '--detach', cache, rev);
+      addTree(this.root, '--detach', cache, rev);
       this.emit(`#${n} install shared deps ${h}`);
       const r = await sh(this.sw.install, [], { cwd: cache, shell: true, timeoutMs: 20 * 60e3 });
       if (r.code !== 0) {

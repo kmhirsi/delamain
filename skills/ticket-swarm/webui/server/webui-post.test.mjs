@@ -159,6 +159,19 @@ void test('POST /action refuses a cross-origin or non-JSON request', { timeout: 
   assert.deepEqual(calls, []);
 });
 
+void test('POST /refresh refuses a cross-origin request', { timeout: 30e3 }, async (t) => {
+  const { url } = await actionServer(t);
+  for await (const origin of ['http://evil.example', 'http://127.0.0.1:1', 'https://pc.tail1.ts.net:8443']) {
+    const response = await fetch(`${url}/refresh`, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(10e3),
+    });
+    assert.equal(response.status, 403, origin);
+  }
+});
+
 void test('POST /action refuses a second action of one kind while one runs', { timeout: 30e3 }, async (t) => {
   const { answer, release } = heldAnswer();
   const { url, calls } = await actionServer(t, answer);

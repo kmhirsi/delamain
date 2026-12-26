@@ -332,10 +332,21 @@ void test('a click on a row opens the inspector of that agent on the pipeline dr
   assert.equal(boxOf(page.el).hidden, false);
   assert.ok(byAttr(page.el, 'data-agent', 'coder').classList.contains('on'));
   ctx.onTab('context');
-  assert.equal(lastOf(page, 'editor').ctx.tab, 'context');
   lastOf(page, 'editor').ctx.close();
   assert.equal(boxOf(page.el).hidden, true);
   assert.equal(boxOf(page.el).children.length, 0);
+});
+
+void test('a change of tab keeps the inspector, so what is typed in it stays', async () => {
+  const page = await draw(pageModel());
+  byAttr(page.el, 'data-agent', 'coder').click();
+  const [shown] = boxOf(page.el).children;
+  lastOf(page, 'editor').ctx.onTab('permissions');
+  await settle();
+  assert.equal(page.calls.filter((c) => c.editor).length, 1);
+  assert.equal(boxOf(page.el).children[0], shown);
+  byAttr(page.el, 'data-agent', 'merger').click();
+  assert.equal(lastOf(page, 'editor').ctx.tab, 'permissions', 'the next agent opens on the chosen tab');
 });
 
 void test('a change in the inspector shows in the row and in the save bar', async () => {

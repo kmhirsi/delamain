@@ -124,7 +124,7 @@ export function codebaseRoute({ root, exec = execFile }) {
 export function coverageRoute({ root, changed }) {
   return async (req, res) => {
     try {
-      guard(req, `http://127.0.0.1:${req.socket.localPort}`);
+      guard(req);
       const { coverageNote } = await runCoverage(root);
       changed?.();
       reply(res, 200, { note: coverageNote });

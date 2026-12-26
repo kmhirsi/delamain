@@ -1,0 +1,113 @@
+@media (hover: none) {
+  .ck-step > .ck-body > .kb > .kb-head,
+  .orbit-title {
+    opacity: 1;
+  }
+
+  .ex-world:has(.ex-stub:active) .ex-stub:not([data-at='out']) span {
+    opacity: 1;
+    transform: none;
+  }
+
+  .orbit-title {
+    grid-template-columns: 1fr;
+  }
+
+  .home-faces {
+    display: grid;
+    gap: var(--space-3);
+    padding-left: 0;
+  }
+
+  .home-face:not(.home-face-more) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: auto;
+    height: auto;
+    min-height: 2.75rem;
+    margin-left: 0;
+    background: none;
+  }
+
+  .home-face:not(.home-face-more, :focus-visible) {
+    outline-color: transparent;
+  }
+
+  .home-face > :is(img, .home-face-letters) {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .home-face > .home-face-card {
+    position: static;
+    display: grid;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  textarea,
+  select {
+    font-size: var(--text-field) !important;
+  }
+
+  :is(
+      .activity,
+      .banner,
+      .ex-head,
+      .ex-box-head,
+      .ex-warn,
+      .notices,
+      .pipe-tools,
+      .ag-card,
+      .acts,
+      .home-chips,
+      .home-starters,
+      .gd-in,
+      .ex-row,
+      .ex-due,
+      .cb-head,
+      .dz-head,
+      .ui-head,
+      .kit-tools,
+      .kit-row,
+      .inbox-answers,
+      .question-options,
+      .talk-ask-row,
+      .talk-acts,
+      .talk-compose-box,
+      .orbit-win,
+      .ct-list,
+      dialog,
+      [popover]
+    )
+    :is(button, .button, .primary, select, summary, [role='menuitem']) {
+    min-height: 2.75rem;
+  }
+
+  .kit > button {
+    min-height: 2.75rem;
+  }
+
+  .talk-send {
+    min-width: 2.75rem;
+  }
+
+  .titlebar :is(button, .button, .primary):not(.brand-open) {
+    position: relative;
+    height: 2rem;
+  }
+
+  .titlebar :is(button, .button, .primary):not(.brand-open)::after {
+    position: absolute;
+    inset: -0.4375rem 0;
+    content: '';
+  }
+}

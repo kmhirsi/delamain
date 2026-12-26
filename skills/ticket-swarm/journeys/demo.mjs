@@ -1105,6 +1105,8 @@ export function writeRepo(home) {
   put(home, { [contract]: `${JSON.stringify(IMPACT, null, 2)}\n` });
   const git = (...args) => execFileSync('git', args, { cwd: home, stdio: 'ignore', windowsHide: true });
   git('init', '--quiet', '--initial-branch', 'main');
+  git('config', 'user.name', 'Demo');
+  git('config', 'user.email', 'demo@example.com');
   git('add', contract, ...Object.keys(REPO).map((file) => `notes/${file}`));
   git(...AS_DEMO, 'commit', '--quiet', '--no-gpg-sign', '-m', 'Notes');
   return root;
@@ -1130,7 +1132,7 @@ const BUILT = {
   ].join('\n'),
 };
 
-function writeBranch(root) {
+function writeBranch(root, ticket = null) {
   const env = { ...process.env, GIT_INDEX_FILE: path.join(root, '.claude', 'demo-index') };
   const git = (args, input) =>
     execFileSync('git', args, { cwd: root, env, input, encoding: 'utf8', windowsHide: true }).trim();
@@ -1141,12 +1143,18 @@ function writeBranch(root) {
     git(['update-index', '--cacheinfo', `100644,${blob},notes/${file}`]);
   }
   const commit = git([...AS_DEMO, 'commit-tree', git(['write-tree']), '-p', 'main', '-m', 'Dark mode']);
-  git(['branch', '--force', `parent/${FEATURE}`, commit]);
+  git(['branch', '--force', `parent/${FEATURE}`, ticket ? 'main' : commit]);
+  if (ticket) {
+    git(['branch', '--force', `ticket/${ticket}`, commit]);
+  }
 }
 
 export function writeScene(root, name) {
   if (['landing', 'ready'].includes(name)) {
     writeBranch(root);
+  }
+  if (['review', 'tour'].includes(name)) {
+    writeBranch(root, toggle.n);
   }
   if (name === 'drafting') {
     writeDrafting(root);
