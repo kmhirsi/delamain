@@ -41,26 +41,34 @@ async function keysChanged(cwd, [from, to], keys = []) {
   return names.split('\n').filter(Boolean);
 }
 
-async function probeOf({ job, good, out, now }) {
+const only = (retest, files) => `${retest} ${files.map((f) => `"${f}"`).join(' ')}`;
+
+async function probeOf({ job, good, failed, retest, now }) {
   const { cwd, cmd } = job;
-  const { retest } = await swarmAt(cwd, good.sha);
-  const failed = retest ? failedTestFiles(out, cwd) : [];
   if (failed.length === 0) {
     const known = good.cmd !== cmd || now - good.at < FRESH_MS;
     return known ? null : { cmd, files: [] };
   }
   const there = (await gitAt(cwd, ['ls-tree', '--name-only', good.sha, '--', ...failed])).split('\n').filter(Boolean);
-  return { cmd: `${retest} ${there.map((f) => `"${f}"`).join(' ')}`, files: there, isNew: there.length === 0 };
+  return { cmd: only(retest, there), files: there, isNew: there.length === 0 };
 }
 
 export async function judge({ machine, job, order, out, home, dial, now = Date.now() }) {
   const { cwd, repo } = job;
-  const good = lastGood({ machine, repo, home });
-  if (!good) {
-    return UNKNOWN;
-  }
   try {
-    const probe = await probeOf({ job, good, out, now });
+    const { retest } = await swarmAt(cwd, order.sha);
+    const failed = retest ? failedTestFiles(out, cwd) : [];
+    if (failed.length > 0) {
+      const alone = await runRemote(dial, { ...order, cwd, repo, cmd: only(retest, failed) });
+      if (alone.kind === 'test' && alone.code === 0) {
+        return { by: 'luck', files: failed };
+      }
+    }
+    const good = lastGood({ machine, repo, home });
+    if (!good) {
+      return UNKNOWN;
+    }
+    const probe = await probeOf({ job, good, failed, retest, now });
     if (!probe) {
       return UNKNOWN;
     }
@@ -87,7 +95,10 @@ export async function judge({ machine, job, order, out, home, dial, now = Date.n
   }
 }
 
-export function verdictText({ by, changed, isNew, sha }, name) {
+export function verdictText({ by, changed, isNew, sha, files }, name) {
+  if (by === 'luck') {
+    return `Neither: the tests that failed passed when they ran again alone on the same code. They are flaky: ${files.join(' ')}`;
+  }
   if (by === 'unknown') {
     return `It is not known which one: there was nothing to compare with on ${name}.`;
   }
@@ -102,6 +113,7 @@ export function setAside(machine, { repo, home }, { why, files, detail }) {
   patchMachine(machine.id, (m) => ({ repos: { ...m.repos, [repo]: { ...m.repos?.[repo], ok: false } } }), home);
   const at = Date.now();
   const trial = {
+    aside: true,
     repo,
     pid: process.pid,
     state: 'fail',

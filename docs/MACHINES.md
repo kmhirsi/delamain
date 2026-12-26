@@ -69,7 +69,7 @@ If something is missing, the dry run names it and the machine stays out for that
 
 ## When a gate fails there
 
-Delamain finds out whether the machine or the change is the cause. It runs the tests that failed again on the same machine, on the last commit that passed there.
+Delamain finds out whether the machine or the change is the cause. It first runs the tests that failed again on the same machine: if they pass now, they are flaky, and the output says so. Then it runs them on the last commit that passed there.
 
 - **They fail there too:** the machine changed. It is set aside, the Machines page says why, and the run starts again on another machine or on your PC. Start a dry run when it is fixed.
 - **They pass:** the change broke them. The output says so, and names what the change does to the tools, the packages, the install command or the lock files.

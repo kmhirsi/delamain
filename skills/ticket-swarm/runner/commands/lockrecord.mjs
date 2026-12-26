@@ -86,6 +86,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
   const waitFile = dir && path.join(dir, 'lock-wait', `${process.pid}.json`);
   holds += 1;
   const heldFile = dir && path.join(dir, 'lock-held', `${process.pid}-${holds}.json`);
+  const madeAt = performance.now();
   let waiting = false;
   let waitedMs = 0;
   let takenAt = 0;
@@ -113,13 +114,13 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
     taken(takenSlot, machine = null) {
       slot = takenSlot;
       on = machine ? { machine } : {};
-      takenAt = Date.now();
-      waitedMs = waiting ? takenAt - t0 : 0;
+      takenAt = performance.now();
+      waitedMs = waiting ? Math.round(takenAt - madeAt) : 0;
       endWait();
       if (heldFile) {
         attempt(() => {
           mkdirSync(path.dirname(heldFile), { recursive: true });
-          const since = new Date(takenAt).toISOString();
+          const since = new Date().toISOString();
           writeFileSync(heldFile, JSON.stringify({ name, ...who, ...on, slot, since }));
         });
       }
@@ -131,7 +132,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
       attempt(() => rmSync(heldFile, { force: true }));
       attempt(() => {
         mkdirSync(dir, { recursive: true });
-        const heldMs = Date.now() - takenAt;
+        const heldMs = Math.round(performance.now() - takenAt);
         const line = { t: new Date().toISOString(), name, ...who, ...on, slot, waitedMs, heldMs, cmd, code };
         appendFileSync(path.join(dir, 'locks.jsonl'), `${JSON.stringify(line)}\n`);
       });
@@ -141,10 +142,10 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
 
 export const lockLines = (root) => readLines(path.join(swarmDir(root), 'locks.jsonl'));
 
-export function runnerWaitedMs(cwd, { ticket, since }) {
+export function runnerWaits(cwd, ticket) {
   try {
     return readLines(path.join(mainSwarmDir(cwd), 'locks.jsonl'))
-      .filter((r) => r.by === 'runner' && r.ticket === ticket && Date.parse(r.t) >= since)
+      .filter((r) => r.by === 'runner' && r.ticket === ticket)
       .reduce((sum, r) => sum + (Number(r.waitedMs) || 0), 0);
   } catch {
     return 0;

@@ -10,6 +10,7 @@ import { findMachine, readRunLog, trialOf } from './store.mjs';
 const SWARM = { retest: 'node run.mjs' };
 const RUN = [
   "import { existsSync, readFileSync } from 'node:fs';",
+  "if (process.argv.length === 2 && existsSync('flaky')) { console.log('✖ failing tests:\\n\\ntest at a.test.mjs:1:1\\n✖ it works'); process.exit(1); }",
   "const files = process.argv.length > 2 ? process.argv.slice(2) : ['a.test.mjs', 'b.test.mjs'].filter((f) => existsSync(f));",
   "const bad = files.filter((f) => readFileSync(f, 'utf8').includes('bad') || existsSync(process.env.BROKEN_FILE));",
   'for (const f of bad) console.log(`✖ failing tests:\\n\\ntest at ${f}:1:1\\n✖ it works`);',
@@ -117,6 +118,16 @@ test('what a change runs its tests with is named', () => {
     verdictText({ changed, isNew: false, sha: 'abcdef1234' }, 'atlas'),
     /on abcdef12, so this change broke them\. It also changes what the tests run with: tools go@1\.24 → go@1\.25; /u,
   );
+});
+
+test('a test that passes when it runs again is flaky, and no one is to blame', async (t) => {
+  const f = fixture(t);
+  f.join('atlas');
+  await f.go();
+  f.write('flaky', '');
+  assert.equal((await f.go()).code, 1);
+  assert.match(f.seen.verdicts[0], /^Neither: .* They are flaky: a\.test\.mjs$/u);
+  assert.equal(findMachine('atlas', f.home).repos[f.repo].ok, true);
 });
 
 test('with nothing to compare, it says that it does not know', async (t) => {
