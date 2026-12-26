@@ -348,7 +348,7 @@ void test('POST /plan/publish refuses a session with no contract, unsigned lense
   const { post, session, tracker } = await webui(t);
   const none = await post('/plan/publish', publishBody(session({ impact: undefined, signoff: {} })));
   refused(none);
-  assert.match(none.text, /no contract: run the Review step first/u);
+  assert.match(none.text, /no contract: approve UX and Architecture first/u);
   const unsigned = await post('/plan/publish', publishBody(session({ signoff: { story: true } })));
   refused(unsigned);
   assert.match(unsigned.text, /lens is not signed off: code/u);

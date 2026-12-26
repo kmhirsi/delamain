@@ -65,6 +65,25 @@ test('saveMockup writes versions in turn and listMockups lists them', async () =
   );
 });
 
+const broken = async () => {
+  throw new Error('no browser');
+};
+
+test('saveMockup lists a version once its picture is made, also when the picture fails', async () => {
+  const home = tmp();
+  const seen = [];
+  const versions = () => listMockups({ home, id: 's1' }).flatMap((one) => one.versions.map((v) => v.version));
+  const watched = async (htmlPath, pngPath) => {
+    seen.push([versions(), readFileSync(htmlPath, 'utf8') === GOOD]);
+    writeFileSync(pngPath, 'PNG');
+  };
+  await saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: watched });
+  assert.deepEqual(seen, [[[], true]]);
+  assert.deepEqual(versions(), [1]);
+  await assert.rejects(saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: broken }), /no browser/u);
+  assert.deepEqual(versions(), [1, 2]);
+});
+
 test('saveMockup refuses HTML that loads an outside resource', async () => {
   const home = tmp();
   await assert.rejects(

@@ -15,7 +15,7 @@ const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${a
 
 export function updateAsk(stale) {
   const head = [
-    `${names(stale.parts.map((p) => NAME[p]))} changed after you wrote the spec and the tickets.`,
+    `${names(stale.parts.map((p) => NAME[p]))} changed after you wrote the scope and the tickets.`,
     'Update the spec outline and the tickets so they match what the plan now says, and keep what still holds.',
     'What changed:',
   ].join(' ');
@@ -37,7 +37,7 @@ function plan(session, from) {
   }
   const held = pending(session) && Boolean(session.cascade.lenses) && from !== 'lens';
   const lenses = Boolean(session.impact) && (from === 'interview' || held);
-  return { lenses, down: Boolean(session.draft) && (lenses || staleOf(session) !== null) };
+  return { lenses, down: Boolean(session.draft?.tickets?.length) && (lenses || staleOf(session) !== null) };
 }
 
 function record(home, id, patch) {

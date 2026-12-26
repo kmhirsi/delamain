@@ -20,6 +20,9 @@ function fitZoom({ el, feature }) {
   return room > 0 ? Math.max(ZOOM.min, Math.min(1, room / width)) : 1;
 }
 
+export const zoomToFit = ({ zoom, floor, room, height }) =>
+  room > 2 * PAD && height > 0 ? Math.max(floor, Math.min(zoom, (room - 2 * PAD) / height)) : zoom;
+
 const along = (room, size, middle) => {
   if (size + 2 * PAD <= room) {
     return Math.max(PAD, (room - size) / 2);
@@ -71,8 +74,8 @@ function apply(canvas) {
   const { el, stage, feature, node, seen, modelsFor, small } = canvas;
   const place = kept.get(feature.n);
   const fit = fitZoom(canvas);
-  const zoom = place.zoom ?? Math.max(fit, canvas.floor);
-  const mini = zoom < MINI_BELOW;
+  const wide = place.zoom ?? Math.max(fit, canvas.floor);
+  const mini = wide < MINI_BELOW;
   const mark = `${mini}|${seen}`;
   if (stage.dataset.seen !== mark) {
     stage.dataset.seen = mark;
@@ -83,9 +86,12 @@ function apply(canvas) {
     }
   }
   const graph = stage.firstElementChild;
+  const rise = numberOf(graph.style.height, 'rem') * rootPx();
+  const fits = canvas.fill && !place.zoom && !mini;
+  const zoom = fits ? zoomToFit({ zoom: wide, floor: canvas.floor, room: el.clientHeight, height: rise }) : wide;
   const scale = mini ? (zoom * graphWidth(feature.tickets, true)) / graphWidth(feature.tickets) : zoom;
   const width = numberOf(graph.style.width, 'rem') * rootPx() * scale;
-  const height = numberOf(graph.style.height, 'rem') * rootPx() * scale;
+  const height = rise * scale;
   const tall = height + 2 * PAD;
   const limit = canvas.fill ? el.clientHeight : canvas.floor > fit ? Math.min(tall, TALLEST * rootPx()) : tall;
   if (!canvas.fill) {
@@ -103,7 +109,7 @@ function apply(canvas) {
       : { x: Math.max(PAD, (el.clientWidth - width) / 2), y: PAD });
   canvas.now = { zoom, x, y };
   canvas.scale = scale;
-  el.dataset.cut = String(canvas.floor > fit);
+  el.dataset.cut = String(canvas.floor > fit || (canvas.fill && tall > limit));
   stage.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
 }
 

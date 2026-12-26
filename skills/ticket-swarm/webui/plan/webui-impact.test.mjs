@@ -195,6 +195,15 @@ test('a dep passes with a why when the repo has no package.json', () => {
   assert.ok(checked.deps.every((d) => d.ok && /no package\.json/u.test(d.why)));
 });
 
+test('repoFacts: a repo with no journeys map has no places to check against, so the UX of its plan can pass', () => {
+  assert.equal(repoFacts(tmp()).places, null);
+  const root = tmp();
+  mkdirSync(path.join(root, '.claude', 'journeys'), { recursive: true });
+  const maps = { 'app-dark': { places: [{ id: 'home', name: 'Home' }] } };
+  writeFileSync(path.join(root, '.claude', 'journeys', 'map.json'), JSON.stringify({ maps }));
+  assert.deepEqual([...repoFacts(root).places], [['home', 'Home']]);
+});
+
 test('repoFacts reads the packages of package.json', () => {
   const root = tmp();
   writeFileSync(
@@ -532,7 +541,7 @@ test('an impact turn with no JSON twice is refused and saves nothing', async () 
   const spawn = fakeClaude([answer('no json', 0.1), answer('still none', 0.1)]);
   await assert.rejects(
     impactTurn({ home, root: tmp(), spawn, cfg: {}, provider: 'claude' }, { id: 's1' }),
-    /no impact/u,
+    /could not be read/u,
   );
   assert.equal(loadSession({ home, id: 's1' }).impact, undefined);
   await assert.rejects(impactTurn({ home, root: tmp(), spawn, cfg: {} }, { id: 'nope' }), /No such session/u);
