@@ -7,10 +7,10 @@ import { knownUnits } from '../../runner/interface-files.mjs';
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
 import { checkingOf, saveChecks, startApproval } from './webui-checks.mjs';
-import { draftPosts } from './webui-draft-routes.mjs';
+import { draftPosts, publishingNow } from './webui-draft-routes.mjs';
 import { landedOf } from '../insights/webui-insights.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
-import { choose, impactRunning, impactTurn, lastImpactCost, signOff } from './webui-impact.mjs';
+import { choose, impactRunning, impactTurn, lastImpactCost, signOff, withTicketFiles } from './webui-impact.mjs';
 import { dropMapTicket, mapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
 import {
@@ -29,6 +29,7 @@ import {
 import {
   addScreen,
   answer,
+  approveScope,
   change,
   compareRevisions,
   createSession,
@@ -37,14 +38,16 @@ import {
   listSessions,
   loadSession,
   mergedDraft,
+  readingOf,
   reopen,
   restore,
   trashSession,
   untrashSession,
 } from './webui-plan.mjs';
 import { cascading, declineCascade, offerCascade, renewOffer, runCascade, settleOffer } from './webui-plan-cascade.mjs';
+import { ticketsTurn } from './webui-plan-tickets.mjs';
 import { askQuestion } from './webui-plan-question.mjs';
-import { questionsOf, revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
+import { questionsOf, revisionsFor, scopeState, signedMap, staleOf } from './webui-revisions.mjs';
 
 const shown = (session) =>
   session && Array.isArray(session.decisions) && session.signatures === undefined
@@ -58,6 +61,7 @@ function withScreens(session, home, root) {
   const shot = shotPlaceholders(configOf(root)?.swarm?.shot);
   return {
     ...shown(session),
+    impact: withTicketFiles(session.impact, session.draft?.tickets),
     screens: screensFor(session),
     mockups: mockupsOf({ home, session }).map((m) => Object.assign({}, m, checkingOf(session, m.screen))),
     mapTickets: session.draft
@@ -66,6 +70,8 @@ function withScreens(session, home, root) {
     uiCheck: { ready: shot.ready, missing: shot.missing },
     impactRunning: impactRunning(session.id),
     impactCost: session.impact ? null : lastImpactCost(root),
+    reading: readingOf(session.id),
+    publishing: publishingNow(session.id),
     stale: staleOf(session),
   };
 }
@@ -130,7 +136,7 @@ function read({ root, home }, { req, res, url }) {
       const sessions = listSessions({ home, root }).map((s) => {
         const signoff = signedMap(s);
         const { revisions: _revisions, ...rest } = s;
-        return Object.assign(rest, { signoff }, gateFields(s, home));
+        return Object.assign(rest, { signoff, scopeState: scopeState(s) }, gateFields(s, home));
       });
       reply(res, 200, { sessions });
       return;
@@ -195,7 +201,7 @@ function serveMockup({ home }, { req, res, url }) {
 export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed, saved }) {
   const cascade = { home, root, spawn, changed };
   const posts = {
-    ...draftPosts({ root, home, exec, saved }),
+    ...draftPosts({ root, home, exec, saved, changed }),
     '/plan': async (body) => createSession({ home, root, idea: body?.idea, issue: body?.issue, spawn }),
     '/plan/answer': async (body) => {
       idle(body);
@@ -336,6 +342,16 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     const impact = await impactTurn({ home, root, spawn }, { id: body?.id, ask: body?.ask });
     offerCascade(cascade, { id: body?.id, from: 'lens', what: body?.ask });
     return { impact };
+  };
+  mockupPosts['/plan/scope'] = async (body) => {
+    idle(body);
+    const session = approveScope({ home, id: body?.id, on: body?.on !== false });
+    return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
+  };
+  mockupPosts['/plan/tickets'] = async (body) => {
+    idle(body);
+    const session = await ticketsTurn({ home, id: body?.id, spawn });
+    return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
   };
   mockupPosts['/plan/signoff'] = async (body) =>
     hintsOf(signOff({ home, id: body?.id, lens: body?.lens, on: body?.on !== false }), { root, home });

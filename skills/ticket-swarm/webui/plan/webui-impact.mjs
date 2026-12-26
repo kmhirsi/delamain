@@ -8,7 +8,7 @@ import { readMap, readStories, storyId } from '../../health/index.mjs';
 import { readLines } from '../../runner/interface-files.mjs';
 import { sectionOf } from './webui-draft-hints.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
-import { addCost, loadSession, mergedDraft, patchSession, PlanError } from './webui-plan.mjs';
+import { addCost, loadSession, mergedDraft, noteReads, patchSession, PlanError } from './webui-plan.mjs';
 import { isSigned, oneLine, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
 
@@ -24,6 +24,8 @@ const CHANGES = {
   deps: ['add', 'remove'],
   assets: ['new', 'replace', 'remove'],
 };
+
+const lensName = { story: 'UX', code: 'Architecture', ui: 'UI' };
 
 const JSON_FENCE = /```json\s*\n([\s\S]*?)```/iu;
 const json = (value) => JSON.stringify(value, null, 2);
@@ -411,37 +413,96 @@ export function problemsOf(impact) {
   };
 }
 
-export function impactMessage({ idea, outline, decisions, tickets, screens, stories, places, ask, last, errors }) {
-  const parts = [
+const HEAD = {
+  all:
     'Estimate the impact of this feature before it is built, as one JSON object in a ```json fence. Read the repo: ' +
-      'docs/STORIES.md for the stories and docs/MAP.md for the parts and areas. Then open, with the Read tool, every ' +
-      'file you mean to edit or remove, and name only those: a file you did not read this turn does not check. Name ' +
-      'the files the feature needs, not every file near it. Leave out docs/mockups/: Create writes those. Write:',
-    [
-      '- story: { text (the user story: As a ..., I want ..., so that ...), category, stories: [{ name (a ### of',
-      '  docs/STORIES.md, or a new one), change: modify | extend | new, note }] }',
-      '- places: [{ id (a place of the app map below), change: modify | extend | new | remove, note, on }]',
-      '- ways: [{ from, to, change: new | remove, label, on }] between places',
-      '  on (places and ways): the screens the change is for, when it is not for all of them: a list of target ids',
-      '  (web-pc, web-mobile), schemes (dark, light) or one variant (web-mobile-dark). The map is drawn once for each',
-      '  variant, and a change with `on` is drawn only on those. Leave it out for a change that is for every screen;',
-      '  never write "mobile only" in a note instead. When one place changes differently on two screens, write two',
-      '  entries, each with its own `on` and note.',
-      '- files: [{ path, change: new | edit | remove, delta (lines added minus removed, a guess), tickets (draft',
-      '  ticket ids), read (true if you opened the file this turn), note }]',
-      '- interfaces: [{ name (a route like POST /plan/x, a file format, an export), change: add | change, note }]',
-      '- components: [{ name (a component of the UI rules: Buttons, Chips, State marks, Tier badge, Round pips, Orb,',
-      '  Pills, Left colour bar, Toasts, Section label; or a new one), change: new | extend | reused, note }]',
-      '- deps: [{ name (an npm package), source (npm, a URL, vendored), dev (true for a dev dependency), change: add |',
-      '  remove, note (why the feature needs it) }]: only what package.json does not have yet, or what goes',
-      '- assets: [{ path (an image, icon, font, sound or data file), kind, usedBy (components or files that use it),',
-      '  change: new | replace | remove, note }]: a new asset goes at a path that does not exist yet',
-      '- screens: [{ id (a screen of SCREENS), place (the place of the app map it shows, or the id of a new place',
-      '  above) }]: one for each screen',
-      '- decisions: [{ id, question, options: [two or more] }]: what the owner must choose before the UI is settled',
-    ].join('\n'),
+    'docs/STORIES.md for the stories and docs/MAP.md for the parts and areas.',
+  design:
+    'Say what this feature changes for the person who uses the app, before it is built, as one JSON object in a ```json ' +
+    'fence. Read the repo: docs/STORIES.md for the stories, and the code of the screens it touches. Say nothing of the ' +
+    'files or the interfaces: the architecture is its own step, after the owner approves this one. Write:',
+  code:
+    'The owner approved the scope and what it changes on the screen. Now give the architecture, as one JSON object in a ' +
+    '```json fence: the files, the interfaces, the dependencies and the assets that build exactly that. Read the repo: ' +
+    'docs/MAP.md for the parts and areas. Leave out the story, the places and the screens: they are settled.',
+};
+
+const FILES_RULE =
+  'Then open, with the Read tool, every file you mean to edit or remove, and name only those: a file you did not read ' +
+  'this turn does not check. Name the files the feature needs, not every file near it. Leave out docs/mockups/: Create ' +
+  'writes those. Write:';
+
+const STORY_FIELDS = [
+  '- story: { text (the user story: As a ..., I want ..., so that ...), category, stories: [{ name (a ### of',
+  '  docs/STORIES.md, or a new one), change: modify | extend | new, note }] }',
+  '- places: [{ id (a place of the app map below), change: modify | extend | new | remove, note, on }]',
+  '- ways: [{ from, to, change: new | remove, label, on }] between places',
+  '  on (places and ways): the screens the change is for, when it is not for all of them: a list of target ids',
+  '  (web-pc, web-mobile), schemes (dark, light) or one variant (web-mobile-dark). The map is drawn once for each',
+  '  variant, and a change with `on` is drawn only on those. Leave it out for a change that is for every screen;',
+  '  never write "mobile only" in a note instead. When one place changes differently on two screens, write two',
+  '  entries, each with its own `on` and note.',
+];
+
+const CODE_FIELDS = [
+  '- files: [{ path, change: new | edit | remove, delta (lines added minus removed, a guess), tickets (draft',
+  '  ticket ids), read (true if you opened the file this turn), note }]',
+  '- interfaces: [{ name (a route like POST /plan/x, a file format, an export), change: add | change, note }]',
+];
+
+const COMPONENT_FIELDS = [
+  '- components: [{ name (a component of the UI rules: Buttons, Chips, State marks, Tier badge, Round pips, Orb,',
+  '  Pills, Left colour bar, Toasts, Section label; or a new one), change: new | extend | reused, note }]',
+];
+
+const ASSET_FIELDS = [
+  '- deps: [{ name (an npm package), source (npm, a URL, vendored), dev (true for a dev dependency), change: add |',
+  '  remove, note (why the feature needs it) }]: only what package.json does not have yet, or what goes',
+  '- assets: [{ path (an image, icon, font, sound or data file), kind, usedBy (components or files that use it),',
+  '  change: new | replace | remove, note }]: a new asset goes at a path that does not exist yet',
+];
+
+const SCREEN_FIELDS = [
+  '- screens: [{ id (a screen of SCREENS), place (the place of the app map it shows, or the id of a new place',
+  '  above) }]: one for each screen',
+];
+
+const DECISION_FIELDS = [
+  '- decisions: [{ id, question, options: [two or more] }]: what the owner must choose before the UI is settled',
+];
+
+const FIELDS = {
+  all: [...STORY_FIELDS, ...CODE_FIELDS, ...COMPONENT_FIELDS, ...ASSET_FIELDS, ...SCREEN_FIELDS, ...DECISION_FIELDS],
+  design: [...STORY_FIELDS, ...COMPONENT_FIELDS, ...SCREEN_FIELDS, ...DECISION_FIELDS],
+  code: [...CODE_FIELDS, ...ASSET_FIELDS],
+};
+
+export function impactMessage({
+  idea,
+  outline,
+  decisions,
+  tickets,
+  screens,
+  stories,
+  places,
+  ask,
+  last,
+  errors,
+  part = 'all',
+  scope,
+  settled,
+}) {
+  const parts = [
+    part === 'design' ? HEAD.design : `${HEAD[part]} ${FILES_RULE}`,
+    FIELDS[part].join('\n'),
     `THE IDEA:\n${idea ?? ''}`,
   ];
+  if (scope) {
+    parts.push(`THE SCOPE THE OWNER APPROVED:\n${scope}`);
+  }
+  if (settled) {
+    parts.push(`THE UX AND UI THE OWNER SIGNED:\n${json(settled)}`);
+  }
   if (outline) {
     parts.push(`SPEC OUTLINE:\n${typeof outline === 'string' ? outline : json(outline)}`);
   }
@@ -457,10 +518,10 @@ export function impactMessage({ idea, outline, decisions, tickets, screens, stor
   if (screens?.length) {
     parts.push(`SCREENS:\n${json(screens)}`);
   }
-  if (stories?.length) {
+  if (stories?.length && part !== 'code') {
     parts.push(`STORIES TODAY:\n${stories.join('\n')}`);
   }
-  if (places?.length) {
+  if (places?.length && part !== 'code') {
     parts.push(`PLACES OF THE APP MAP:\n${places.join('\n')}`);
   }
   if (last) {
@@ -519,6 +580,62 @@ const failures = (checked) =>
     ...list(checked.screens).map((one) => [one, `screen ${one.id}${one.place ? ` at ${one.place}` : ''}`]),
   ].flatMap(([one, name]) => (one.ok === false ? [`${name}: ${one.why}`] : []));
 
+const CODE_KEYS = ['files', 'interfaces', 'deps', 'assets'];
+
+const only = (impact, keys) => Object.fromEntries(keys.map((key) => [key, impact[key]]));
+
+const without = (impact, keys) => Object.fromEntries(Object.entries(impact).filter(([key]) => !keys.includes(key)));
+
+export function partOf(session, ask = null) {
+  if (!session.impact) {
+    return session.scope === undefined ? 'all' : 'design';
+  }
+  if (!list(session.impact.waits).includes('code')) {
+    return 'all';
+  }
+  return ask ? 'design' : 'code';
+}
+
+function readyFor(session, part) {
+  if (session.scope === null) {
+    throw new PlanError(409, 'Approve the scope first: UX, UI and the architecture follow from it.');
+  }
+  const open = part === 'code' ? unsigned(session).filter((lens) => lens !== 'code') : [];
+  if (open.length > 0) {
+    throw new PlanError(
+      409,
+      `Approve ${open.map((lens) => lensName[lens]).join(' and ')} first: the architecture follows.`,
+    );
+  }
+}
+
+function settledDesign(session) {
+  const { story, places, ways, components, screens, decisions } = cleanImpact(session.impact);
+  const chosen = decisions.map((d) => ({ question: d.question, chosen: session.choices?.[d.id] ?? null }));
+  return { story, places, ways, components, screens, decisions: chosen };
+}
+
+const NOTHING = cleanImpact({});
+
+function ownPart(impact, part) {
+  if (part === 'all') {
+    return impact;
+  }
+  return part === 'code' ? { ...NOTHING, ...only(impact, CODE_KEYS) } : { ...impact, ...only(NOTHING, CODE_KEYS) };
+}
+
+const joined = {
+  all: (_session, checked) => checked,
+  design: (_session, checked) => ({ ...checked, waits: ['code'] }),
+  code: ({ impact }, checked) => ({ ...without(impact, ['waits']), ...only(checked, CODE_KEYS) }),
+};
+
+const DID = {
+  all: 'The impact: story, code and UI',
+  design: 'What it changes on the screen: UX and UI',
+  code: 'The architecture: files, interfaces and assets',
+};
+
 const RETRY_MS = 30e3;
 
 export function lastImpactCost(root) {
@@ -546,7 +663,10 @@ export async function impactTurn(ctx, { id, ask }) {
   if (running.has(id)) {
     throw new PlanError(409, 'The impact is being written.');
   }
+  const part = partOf(session, text(ask, 8000));
+  readyFor(session, part);
   running.add(id);
+  const { onReads, stop } = noteReads(root, id);
   try {
     const facts = { ...repoFacts(root), root, screens: screensFor(session, { components: false }).map((s) => s.id) };
     const base = {
@@ -563,8 +683,12 @@ export async function impactTurn(ctx, { id, ask }) {
       stories: (facts.stories ?? []).flatMap((s) => s.stories.map((story) => `${s.name}: ${story.name}`)),
       places: [...(facts.places ?? new Map())].map(([pid, name]) => `${pid}: ${name}`),
       ask: text(ask, 8000) || null,
-      last: session.impact ? cleanImpact(session.impact) : null,
+      last: session.impact && part !== 'code' ? cleanImpact(session.impact) : null,
+      part,
+      scope: session.scope === undefined ? null : session.draft?.body,
+      settled: part === 'code' ? settledDesign(session) : null,
     };
+    const facing = part === 'code' ? { ...facts, screens: null } : facts;
     const provider = ctx.provider ?? session.provider;
     let cost = 0;
     let sessionId = null;
@@ -573,7 +697,7 @@ export async function impactTurn(ctx, { id, ask }) {
     let reply = '';
     const attempt = async (errors, again) => {
       const turn = await runTurn(
-        { root, spawn, cfg, provider, role: 'lens' },
+        { root, spawn, cfg, provider, role: 'lens', onReads },
         sessionId,
         impactMessage({ ...base, errors }),
       );
@@ -585,7 +709,7 @@ export async function impactTurn(ctx, { id, ask }) {
       const raw = impactOf(typeof turn.result?.result === 'string' ? turn.result.result : '');
       if (raw) {
         reply = text(raw.reply, REPLY_MAX) || reply;
-        checked = checkImpact(withReads(cleanImpact(raw), reads), facts);
+        checked = checkImpact(withReads(ownPart(cleanImpact(raw), part), reads), facing);
       }
       const left = raw ? failures(checked) : ['The answer had no ```json fence with one object.'];
       if (left.length > 0 && again) {
@@ -597,7 +721,7 @@ export async function impactTurn(ctx, { id, ask }) {
     if (!checked) {
       throw new PlanError(422, 'The planner gave no impact: its answer had no JSON object.');
     }
-    const impact = { ...checked, at: new Date().toISOString(), ask: base.ask };
+    const impact = { ...joined[part](session, checked), at: new Date().toISOString(), ask: base.ask };
     const kept = (choices) =>
       Object.fromEntries(
         Object.entries(choices ?? {}).filter(([key, option]) =>
@@ -610,16 +734,17 @@ export async function impactTurn(ctx, { id, ask }) {
       patch: (s) => ({ impact, signoff: withoutOld(s.signoff), choices: kept(s.choices) }),
       revision: (next) => ({
         by: 'planner',
-        what: base.ask ? `Impact again: ${base.ask}` : 'The impact: story, code and UI',
+        what: base.ask ? `Impact again: ${base.ask}` : DID[part],
         ask: base.ask,
         reply,
         costUsd: cost,
-        parts: lensesOf(next),
+        parts: lensesOf(next).filter((lens) => part === 'all' || (lens === 'code') === (part === 'code')),
       }),
     });
     return impact;
   } finally {
     running.delete(id);
+    stop();
   }
 }
 
@@ -639,6 +764,9 @@ export function signOff({ home = homedir(), id, lens, on = true }) {
     patch: (session) => {
       if (!session.impact) {
         throw new PlanError(409, 'The session has no impact yet.');
+      }
+      if (on && list(session.impact.waits).includes(lens)) {
+        throw new PlanError(409, 'The architecture is not written yet.');
       }
       if (on && problemsOf(session.impact)[lens]?.length) {
         throw new PlanError(409, `The ${lens} lens has items that do not check.`);
@@ -660,7 +788,7 @@ export function signOff({ home = homedir(), id, lens, on = true }) {
       return { signoff };
     },
     revision: (next, was) => {
-      const name = { story: 'UX', code: 'Architecture', ui: 'UI' }[lens];
+      const name = lensName[lens];
       if (on) {
         return { by: 'you', what: `Signed ${name}`, parts: [lens] };
       }
@@ -732,9 +860,19 @@ const placeOf = (impact, id) => {
   return found ? `, at ${found.name ?? found.place}${found.fresh ? ' (new place)' : ''}` : '';
 };
 
-export const CONTRACT = 'contract.md';
+export function withTicketFiles(impact, tickets) {
+  const named = list(tickets).filter((t) => list(t.files).length > 0);
+  if (!impact || named.length === 0) {
+    return impact;
+  }
+  const files = list(impact.files).map((file) => {
+    const own = named.filter((t) => t.files.some((one) => slashed(one) === file.path)).map((t) => t.id);
+    return Object.assign({}, file, { tickets: [...new Set([...list(file.tickets), ...own])] });
+  });
+  return { ...impact, files };
+}
 
-const lensName = { story: 'UX', code: 'Architecture', ui: 'UI' };
+export const CONTRACT = 'contract.md';
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 

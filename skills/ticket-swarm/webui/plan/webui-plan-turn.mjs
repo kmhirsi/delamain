@@ -119,12 +119,18 @@ function draftOf(raw) {
     if (asText(list[i]?.unit)) {
       ticket.unit = list[i].unit;
     }
+    for (const key of ['files', 'screens']) {
+      const named = strings(list[i]?.[key]);
+      if (named.length > 0) {
+        ticket[key] = named;
+      }
+    }
   }
   return { title: asText(raw.title), body: asText(raw.body), tickets };
 }
 
-const ticketText = ({ title, body, model, unit, why, blockedBy, from }) =>
-  JSON.stringify([title, body, model, unit ?? '', why, blockedBy, from]);
+const ticketText = ({ title, body, model, unit, why, blockedBy, from, files = [], screens = [] }) =>
+  JSON.stringify([title, body, model, unit ?? '', why, blockedBy, from, files, screens]);
 const sameTicket = (a, b) => ticketText(a) === ticketText(b);
 
 function withSuggestions(old, next, edited) {
@@ -272,7 +278,7 @@ function planEnv() {
 }
 
 export async function runTurn(
-  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds, role = 'planner' },
+  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds, onReads, role = 'planner' },
   sessionId,
   message,
 ) {
@@ -330,9 +336,21 @@ export async function runTurn(
     timer.unref?.();
     let shown = 0;
     let armed = false;
+    let looked = 0;
+    const look = () => {
+      const upTo = out.lastIndexOf('\n') + 1;
+      const { reads } = readStream(out.slice(looked, upTo), tool.tool);
+      looked = upTo;
+      if (reads.length > 0) {
+        onReads(reads);
+      }
+    };
     child.stdout?.on?.('data', (chunk) => {
       const text = String(chunk);
       out += text;
+      if (onReads && text.includes('\n')) {
+        look();
+      }
       armed ||= out.includes(tool.server, Math.max(0, out.length - text.length - tool.server.length));
       if (onRounds && armed) {
         try {

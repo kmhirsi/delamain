@@ -105,7 +105,11 @@ void test('runTurn finds a tool call that a chunk boundary splits', async (t) =>
   assert.deepEqual(seen, [1]);
 });
 
-const DRAFT = { title: 'T', body: '## Spec', tickets: [] };
+const DRAFT = {
+  title: 'T',
+  body: '## Spec',
+  tickets: [{ id: 'one', title: 'One', body: 'b', model: 'Tier 1', blockedBy: [] }],
+};
 const QUESTION = {
   id: 'off-from-phone',
   question: 'What happens when you turn it off from the phone?',
@@ -161,6 +165,14 @@ void test('an impact that changed after the draft is offered, and the offer goes
   patchSession({ home, id, patch: () => ({ impact: null }) });
   settleOffer(ctx, { id });
   assert.equal(loadSession({ home, id }).cascade, null);
+});
+
+void test('a scope with no tickets is never out of date, and nothing is offered to rewrite it', async (t) => {
+  const { ctx, home, id } = await answeredPlan(t);
+  patchSession({ home, id, patch: (s) => ({ draft: { ...s.draft, tickets: [] } }) });
+  newImpact(home, id, 'src/a.mjs');
+  assert.equal(offerCascade(ctx, { id, from: 'lens', what: 'x' }), null);
+  assert.equal(staleOf(loadSession({ home, id })), null);
 });
 
 void test('a choice made while an offer waits is what the offer names; with no offer it starts none', async (t) => {

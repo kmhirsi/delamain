@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { signOff, unsigned } from './webui-impact.mjs';
-import { compareRevisions, loadSession, patchSession, restore } from './webui-plan.mjs';
-import { answeredWords, isSigned, revise, revisionsFor, signedMap, staleOf } from './webui-revisions.mjs';
+import { approveScope, compareRevisions, loadSession, patchSession, restore } from './webui-plan.mjs';
+import { answeredWords, isSigned, revise, revisionsFor, scopeState, signedMap, staleOf } from './webui-revisions.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'revisions-'));
 
@@ -47,6 +47,7 @@ test('a session saved before revisions loads, and its old sign-offs still count'
   assert.deepEqual(revisionsFor(session), {
     revisions: [],
     rev: 0,
+    scopeState: 'approved',
     signoff: { story: true, code: true, ui: false },
     signatures: {
       story: { signedAt: null, changed: false, changes: [] },
@@ -209,4 +210,33 @@ test('an answer is named by its question, on one line', () => {
   const both = answeredWords(decisions, ['off', 'life']);
   assert.match(both, /^Answered 2 questions: What happens when you turn it off from the phone\? How long/u);
   assert.ok(both.length < 150 && both.endsWith('…'), both);
+});
+
+test('the scope is open until it is approved, changed once its text moves on, and approved in a plan from before it', () => {
+  const home = tmp();
+  const { impact: _impact, draft, ...rest } = plan();
+  sessionIn(home, { ...rest, scope: null, draft: { ...draft, tickets: [] } });
+  assert.equal(scopeState(loadSession({ home, id: 'pins' })), 'open');
+  const done = approveScope({ home, id: 'pins' });
+  assert.equal(scopeState(done), 'approved');
+  assert.equal(done.revisions.at(-1).what, 'Approved the scope');
+  assert.equal(
+    scopeState({ ...done, draft: { ...done.draft, tickets: draft.tickets } }),
+    'approved',
+    'tickets are not scope',
+  );
+  assert.equal(scopeState({ ...done, draft: { ...done.draft, body: 'Also on the phone.' } }), 'changed');
+  assert.equal(scopeState(approveScope({ home, id: 'pins', on: false })), 'open');
+  assert.equal(scopeState(plan()), 'approved', 'a plan with tickets from before the step');
+  assert.equal(
+    scopeState({ ...rest, draft: { ...draft, tickets: [] } }),
+    'open',
+    'a plan from before it, with no ticket',
+  );
+});
+
+test('a scope is not approved while a question is open', () => {
+  const home = tmp();
+  sessionIn(home, plan({ scope: null, decisions: [{ id: 'q1', question: 'Where?', answer: null, status: 'asking' }] }));
+  assert.throws(() => approveScope({ home, id: 'pins' }), /answer each question first/u);
 });

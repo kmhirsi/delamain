@@ -1,0 +1,94 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { afterOf, nowOf, stationFor, STATION_IDS, stationsOf } from './plan-stations.mjs';
+
+const settled = (id) => ({ id, question: `${id}?`, answer: 'yes', status: 'settled' });
+const ticket = (id) => ({ id, title: id, body: '', blockedBy: [] });
+
+const asking = { id: 's', decisions: [settled('a'), { id: 'b', question: 'b?', answer: null, status: 'asking' }] };
+const scoped = { id: 's', decisions: [settled('a'), settled('b')], draft: { tickets: [] }, scopeState: 'open' };
+const approved = { ...scoped, scopeState: 'approved' };
+const design = {
+  ...approved,
+  screens: [{ id: 'home' }, { id: 'phone' }],
+  impact: { story: { stories: [1] }, places: [1, 2], ways: [], files: [], waits: ['code'] },
+};
+const whole = {
+  ...design,
+  impact: { ...design.impact, waits: undefined, files: [1, 2], interfaces: [1] },
+  signoff: { story: true, ui: true },
+};
+const signed = { ...whole, signoff: { story: true, ui: true, code: true } };
+const cut = { ...signed, draft: { tickets: [ticket('one'), ticket('two')] } };
+const onBoard = { ...cut, published: { parent: 9, created: [{ number: 1 }, { number: 2 }], complete: true } };
+
+const states = (session) => Object.fromEntries(stationsOf(session).map((one) => [one.id, one.state]));
+const of = (session, id) => stationsOf(session).find((one) => one.id === id);
+
+test('the plan stands at the first station that is not done, in one order', () => {
+  assert.deepEqual(STATION_IDS, ['idea', 'interview', 'spec', 'story', 'ui', 'code', 'tickets', 'build']);
+  const steps = [
+    [asking, 'interview'],
+    [scoped, 'spec'],
+    [approved, 'story'],
+    [design, 'story'],
+    [{ ...design, signoff: { story: true } }, 'ui'],
+    [{ ...design, signoff: { story: true, ui: true } }, 'code'],
+    [whole, 'code'],
+    [signed, 'tickets'],
+    [cut, 'tickets'],
+    [onBoard, 'build'],
+  ];
+  for (const [session, now] of steps) {
+    assert.equal(nowOf(session), now);
+  }
+});
+
+test('a station after this one is locked, and says what opens it', () => {
+  assert.deepEqual(
+    stationsOf(asking)
+      .filter((one) => one.open)
+      .map((one) => one.id),
+    ['idea', 'interview'],
+  );
+  assert.equal(of(asking, 'code').why, 'Opens when the questions are answered.');
+  assert.equal(of(scoped, 'story').why, 'Opens when Scope is approved.');
+  assert.equal(of(signed, 'build').why, 'Opens when Tickets are on the board.');
+  assert.equal(stationFor(asking, 'code'), 'interview', 'a link to a locked station opens the current one');
+  assert.equal(stationFor(whole, 'spec'), 'spec', 'a done station opens');
+});
+
+test('a done station says what came out of it', () => {
+  assert.equal(of(scoped, 'interview').result, '2 answers');
+  assert.equal(of(approved, 'spec').result, 'approved');
+  assert.equal(of(signed, 'story').result, '3 changes');
+  assert.equal(of(signed, 'ui').result, '2 drawings');
+  assert.equal(of(signed, 'code').result, '3 changes');
+  assert.equal(of(onBoard, 'tickets').result, '2 on the board');
+});
+
+test('a plan with no screen skips UI', () => {
+  const lean = { ...whole, screens: [], signoff: { story: true } };
+  assert.equal(states(lean).ui, 'skipped');
+  assert.equal(nowOf(lean), 'code');
+  assert.match(of(lean, 'ui').why, /no screen/u);
+  assert.equal(of(lean, 'ui').open, false);
+});
+
+test('a change to an earlier station goes back to it, and holds the later ones open to read', () => {
+  const reopened = { ...cut, scopeState: 'changed' };
+  assert.equal(nowOf(reopened), 'spec');
+  assert.equal(of(reopened, 'spec').changed, true);
+  assert.equal(states(reopened).code, 'held');
+  assert.equal(of(reopened, 'code').open, true);
+  assert.deepEqual(
+    afterOf(reopened, 'story').map((one) => one.id),
+    ['ui', 'code', 'tickets'],
+  );
+});
+
+test('a create that stopped half way stays at the tickets', () => {
+  const part = { parent: 9, created: [{ number: 1 }], steps: [] };
+  assert.equal(nowOf({ ...cut, published: part }), 'tickets');
+  assert.equal(nowOf({ ...onBoard, publishing: true }), 'tickets');
+});

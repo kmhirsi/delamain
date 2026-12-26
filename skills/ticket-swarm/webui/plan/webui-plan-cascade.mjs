@@ -37,7 +37,7 @@ function plan(session, from) {
   }
   const held = pending(session) && Boolean(session.cascade.lenses) && from !== 'lens';
   const lenses = Boolean(session.impact) && (from === 'interview' || held);
-  return { lenses, down: Boolean(session.draft) && (lenses || staleOf(session) !== null) };
+  return { lenses, down: Boolean(session.draft?.tickets?.length) && (lenses || staleOf(session) !== null) };
 }
 
 function record(home, id, patch) {
