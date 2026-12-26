@@ -1,0 +1,63 @@
+# Test machines: run the tests on your other computers
+
+Delamain can send its test runs to a container on another computer of yours. Gates and the test files of agents then run there, and your PC stays free. Agents, git and your tokens stay on your PC.
+
+**What is proven, and what is not.** It ran the whole test suite of this repo in a container on the same PC. It has not been checked yet with a second computer over Tailscale, with several machines at once, with the word `always`, or on a Linux server or a Mac.
+
+## What you need
+
+- [Tailscale](https://tailscale.com/download) on both computers, signed in with the same account.
+- On the other computer:
+
+| System  | What must be there                                                                        |
+| ------- | ----------------------------------------------------------------------------------------- |
+| Windows | WSL with Ubuntu (`wsl --install -d Ubuntu`). The setup installs Docker inside it.         |
+| Linux   | Nothing on Debian and Ubuntu: the setup installs Docker. Elsewhere, install Docker first. |
+| macOS   | Docker Desktop, started.                                                                  |
+
+No size of computer is refused. The dry run shows whether it can do the work.
+
+## Set one up
+
+1. On your PC, open Delamain in your repo and go to **Machines**. Press **Add a machine** and pick the computer.
+2. Delamain sends it the file `delamain-worker.sh` through Tailscale. If the file does not arrive, press **Download the setup file** and copy it there yourself.
+3. On the other computer, run the command that the page shows:
+
+| System               | Command                                               |
+| -------------------- | ----------------------------------------------------- |
+| Windows (PowerShell) | `cd ~/Downloads; wsl bash delamain-worker.sh`         |
+| Linux                | `sudo tailscale file get . ; bash delamain-worker.sh` |
+| macOS                | `cd ~/Downloads && bash delamain-worker.sh`           |
+
+4. Wait for `READY`. The first time takes several minutes.
+5. The dry run starts by itself. It runs the tests of your repo there, and the machine joins when they pass. You can leave the page.
+
+**Keep it on.** On Linux and macOS the container starts again by itself. On Windows the window must stay open, unless you add the word `always`: `wsl bash delamain-worker.sh always`. Then it starts when you sign in to Windows, with no window.
+
+A machine joins for one repo. For another repo, open that repo and start a dry run from the menu of the machine.
+
+## From the terminal
+
+```bash
+npx @kmhirsi/delamain swarm machines setup            # writes delamain-worker.sh here
+npx @kmhirsi/delamain swarm machines add <name> <address>
+npx @kmhirsi/delamain swarm machines dry-run <name>
+npx @kmhirsi/delamain swarm machines list
+npx @kmhirsi/delamain swarm machines remove <name>
+```
+
+## The setup file
+
+`delamain-worker.sh` is not in the repo, because Delamain makes it for your PC: it carries the public key of your PC, and the container lets in only that key. There is no secret in it. Its parts are in [`skills/ticket-swarm/runner/machines/worker/`](../skills/ticket-swarm/runner/machines/worker/). After an update of Delamain that changes them, get the file again and run it again.
+
+## Why it is safe
+
+- Delamain reaches the container only, never the computer that holds it.
+- The container has no folder of that computer, no Docker socket and no privileged mode. It may change its own network only, for its firewall.
+- It is reached over your Tailscale network only, and it cannot reach your private network or your other Tailscale devices.
+
+## Take one off
+
+Choose **Remove** in the menu of the machine. Then, on that computer, run `bash delamain-worker.sh remove` (on Windows, `wsl bash delamain-worker.sh remove`). It deletes the container and its data, and leaves Docker installed.
+
+How it works in detail: [SPEC 5.20](SPEC.md). Why it is built so: [ADR 0016](adr/0016-tests-run-on-machines-behind-the-lock.md).

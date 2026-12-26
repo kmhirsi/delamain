@@ -1108,7 +1108,7 @@ The view (`#remote`) opens from the mark in the title bar, from the sheet of the
 
 ### 5.20 Machines: tests on other hardware
 
-`#machines` lists the machines that run tests for this PC. A machine is a server: it takes the test runs that gates and agents ask for, and nothing else. Agents, git and the tokens of the owner stay on this PC. What Delamain reaches on a machine is a container, never the machine itself.
+`#machines` lists the machines that run tests for this PC. A machine is a server: it takes the test runs that gates and agents ask for, and nothing else. Agents, git and the tokens of the owner stay on this PC. What Delamain reaches on a machine is a container, never the machine itself. How to set one up: [`MACHINES.md`](MACHINES.md). Why it is built so: [ADR 0016](adr/0016-tests-run-on-machines-behind-the-lock.md).
 
 ![Machines: one row per machine, with its last hour and what runs now](mocks/13-machines.png)
 

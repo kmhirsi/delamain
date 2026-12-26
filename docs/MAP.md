@@ -165,7 +165,7 @@ The fakes, repos and harnesses the tests share. Tier: support.
 
 The specifications, decisions and per-repo configuration that agents and the Web UI read. Contract: files on disk, `docs/agents/board.json`, for Runner. Tier: support.
 
-- **Specifications**: the Delamain Web UI spec, the pipeline format, the map, brand assets and the stories of the product. `docs/SPEC.md`, `docs/PIPELINE.md`, `docs/REMOTE.md` (Remote control: setup, safety, troubleshooting), `docs/MAP.md`, `docs/STORIES.md`, `docs/brand/`, `docs/mocks/`, `docs/mockups/`, `docs/mock.html`.
+- **Specifications**: the Delamain Web UI spec, the pipeline format, the map, brand assets and the stories of the product. `docs/SPEC.md`, `docs/PIPELINE.md`, `docs/MACHINES.md` (how to set up a test machine), `docs/REMOTE.md` (Remote control: setup, safety, troubleshooting), `docs/MAP.md`, `docs/STORIES.md`, `docs/brand/`, `docs/mocks/`, `docs/mockups/`, `docs/mock.html`.
 - **Decisions and words**: the ADRs and the glossary. `docs/adr/`, `GLOSSARY.md`.
 - **Agent config**: the board, tracker, labels, domain, standards and swarm decisions of this repo. `docs/agents/`, `CLAUDE.md`.
 
