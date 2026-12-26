@@ -8,6 +8,7 @@ import { scene, walkFiles, writeRepo, writeSceneFiles } from '../journeys/demo.m
 import { PLAN_TOOL } from '../mcp/plan-mcp.mjs';
 import { startServer } from '../webui/server/webui-server.mjs';
 import { fakeTracker } from './draft-harness.mjs';
+import { removeLater } from './remove-later.mjs';
 
 const CLAUDE = '5e5a1b2c-3333-4444-8555-666677778888';
 export const IDEA = 'Dark mode for the app';
@@ -189,7 +190,7 @@ function end(child) {
 export function planner({ paceOf = () => 0 } = {}) {
   const turns = [];
   const gates = new Map();
-  const failing = new Set();
+  const failing = new Map();
   const play = async (child, message, root) => {
     const [name, , answer] = TURNS.find(([, when]) => when.test(message));
     turns.push({ name, message });
@@ -203,7 +204,9 @@ export function planner({ paceOf = () => 0 } = {}) {
       }
     }
     await gates.get(name)?.promise;
-    if (failing.delete(name)) {
+    const fails = failing.get(name) ?? 0;
+    if (fails > 0) {
+      failing.set(name, fails - 1);
       say({ ...eventOf({ type: 'result', result: 'The turn failed.' }), is_error: true, subtype: 'error' });
     } else {
       for (const event of answer(message)) {
@@ -232,7 +235,7 @@ export function planner({ paceOf = () => 0 } = {}) {
       gates.get(name)?.resolve();
       gates.delete(name);
     },
-    failNext: (name) => failing.add(name),
+    failNext: (name, times = 1) => failing.set(name, times),
   };
 }
 
@@ -250,5 +253,9 @@ export async function planWalk({ paceOf, issueMs = 0 } = {}) {
   };
   const server = await startServer({ root, home, port: 0, spawn: agent.spawn, exec });
   await server.loaded?.();
-  return { ...agent, server, tracker, root, home, url: server.url.replace(/\/$/u, '') };
+  const close = async () => {
+    await server.close();
+    removeLater(home);
+  };
+  return { ...agent, server, tracker, root, home, close, url: server.url.replace(/\/$/u, '') };
 }

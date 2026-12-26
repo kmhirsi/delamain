@@ -719,7 +719,7 @@ export async function impactTurn(ctx, { id, ask }) {
     await attempt(null, true);
     addCost({ home, id, usd: cost });
     if (!checked) {
-      throw new PlanError(422, 'The planner gave no impact: its answer had no JSON object.');
+      throw new PlanError(422, 'The answer of the planner could not be read.');
     }
     const impact = { ...joined[part](session, checked), at: new Date().toISOString(), ask: base.ask };
     const kept = (choices) =>
