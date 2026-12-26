@@ -20,19 +20,36 @@ No size of computer is refused. The dry run shows whether it can do the work.
 ## Set one up
 
 1. On your PC, open Delamain in your repo and go to **Machines**. Press **Add a machine** and pick the computer.
-2. Delamain sends it the file `delamain-worker.sh` through Tailscale. If the file does not arrive, press **Download the setup file** and copy it there yourself.
-3. On the other computer, run the command that the page shows:
+2. Set it up in one of two ways: **sign in** from the page, or **run the setup file** there yourself.
+3. Wait for the dry run. It starts by itself, runs the tests of your repo there, and the machine joins when they pass. You can leave the page.
+
+### Sign in from the page
+
+Give your user name on that computer and press **Set it up**. Delamain signs in over SSH with your own SSH keys, and asks for a password when none of them opens it. It then runs the setup file there and shows each step.
+
+| System  | Turn SSH on                                                                                                                                       |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linux   | Most servers have it. Else: `sudo apt install openssh-server`                                                                                     |
+| macOS   | System Settings, General, Sharing, **Remote Login**. Docker Desktop must run.                                                                     |
+| Windows | In PowerShell as administrator: `Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0; Start-Service sshd`. You must be signed in there. |
+
+The login is for the setup only. The password stays in the memory of Delamain until the setup ends, and is never saved. After the setup Delamain reaches the container, never the computer, so you can turn SSH off again.
+
+Proven on Linux. Not checked yet on a Mac, or on Windows.
+
+### Run the setup file yourself
+
+Delamain sends the file `delamain-worker.sh` through Tailscale. If it does not arrive, press **Download the setup file** and copy it there. Then run the command that the page shows:
 
 | System               | Command                                               |
 | -------------------- | ----------------------------------------------------- |
-| Windows (PowerShell) | `cd ~/Downloads; wsl bash delamain-worker.sh`         |
+| Windows (PowerShell) | `cd ~/Downloads; wsl bash delamain-worker.sh always`  |
 | Linux                | `sudo tailscale file get . ; bash delamain-worker.sh` |
 | macOS                | `cd ~/Downloads && bash delamain-worker.sh`           |
 
-4. Wait for `READY`. The first time takes several minutes.
-5. The dry run starts by itself. It runs the tests of your repo there, and the machine joins when they pass. You can leave the page.
+Wait for `READY`. The first time takes several minutes.
 
-**Keep it on.** On Linux and macOS the container starts again by itself. On Windows the window must stay open, unless you add the word `always`: `wsl bash delamain-worker.sh always`. Then it starts when you sign in to Windows, with no window.
+**Keep it on.** On Linux and macOS the container starts again by itself. On Windows the word `always` starts it when you sign in to Windows, with no window. Without the word, the window must stay open.
 
 A machine joins for one repo. For another repo, open that repo and start a dry run from the menu of the machine.
 
@@ -92,7 +109,7 @@ npx @kmhirsi/delamain swarm machines remove <name>
 
 ## Why it is safe
 
-- Delamain reaches the container only, never the computer that holds it.
+- Delamain reaches the container only, never the computer that holds it. The one exception is a sign-in from the page, which you ask for, and which ends with the setup.
 - The container has no folder of that computer, no Docker socket and no privileged mode. It may change its own network only, for its firewall. The tests run without root. For the packages above they can call one script, which installs Debian packages by name and does nothing else.
 - It is reached over your Tailscale network only, and it cannot reach your private network or your other Tailscale devices.
 

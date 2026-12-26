@@ -5,6 +5,8 @@ import path from 'node:path';
 import {
   addMachine,
   findMachine,
+  goodUser,
+  hostSetups,
   knock,
   listDevices,
   listMachines,
@@ -41,6 +43,8 @@ function startDryRun({ root, spawn }, id) {
   return child.pid;
 }
 
+const noLogin = () => ({ run: async () => ({ code: 255, out: '', err: 'Connection refused' }), stop() {} });
+
 export function machineTools({ root, home, spawn = nodeSpawn }) {
   if (path.resolve(home) !== path.resolve(homedir())) {
     return {
@@ -49,6 +53,7 @@ export function machineTools({ root, home, spawn = nodeSpawn }) {
       start: () => process.pid,
       stop: () => false,
       knock: () => false,
+      login: { connect: noLogin },
     };
   }
   return {
@@ -57,6 +62,7 @@ export function machineTools({ root, home, spawn = nodeSpawn }) {
     stop: (id) => stopTrial(id, home),
     start: (id) => startDryRun({ root, spawn }, id),
     knock: async (id) => knock(id, home),
+    login: {},
   };
 }
 
@@ -102,6 +108,7 @@ export function machinesRoutes({ root, home, spawn, tools = machineTools({ root,
     const pid = tools.start(id);
     writeTrial(id, { pid, state: 'run', step: 0, startedAt: Date.now(), gates: [] }, home);
   };
+  const setups = hostSetups({ home, ...tools.login });
   const send = async (machine) => {
     sent.set(machine.id, { state: 'sending' });
     try {
@@ -126,12 +133,24 @@ export function machinesRoutes({ root, home, spawn, tools = machineTools({ root,
       }
       throw new ActionError('Its dry run was still going, and is stopped now. Start it again.');
     },
+    login({ id, user, password = '' }) {
+      known(id, home);
+      if (!goodUser(user) || typeof password !== 'string' || /[\r\n\0]/u.test(password)) {
+        throw new ActionError('Send a user name, and a password of one line.');
+      }
+      if (setups.of(id)?.state === 'run') {
+        throw new ActionError('It is being set up already.');
+      }
+      void setups.start(id, { user, password });
+      return { ok: true };
+    },
     async knock({ id }) {
       known(id, home);
       return { up: await tools.knock(id) };
     },
     remove({ id }) {
       known(id, home);
+      setups.stop(id);
       tools.stop(id);
       removeMachine(id, home);
       sent.delete(id);
@@ -140,7 +159,7 @@ export function machinesRoutes({ root, home, spawn, tools = machineTools({ root,
   };
   return {
     reads: {
-      '/machines': read(() => machinesModel({ root, home, sent })),
+      '/machines': read(() => machinesModel({ root, home, sent, settings: setups.of })),
       '/machines/devices': read(async () => {
         const taken = new Set(listMachines(home).map((m) => m.host));
         return { devices: (await tools.devices()).filter((d) => !taken.has(d.host)) };

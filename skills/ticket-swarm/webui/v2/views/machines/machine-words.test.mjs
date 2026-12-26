@@ -44,7 +44,9 @@ test('the line under a machine says its state', () => {
   const of = (over) => underText({ cpus: 8, host: 'h', known: true, ...over }, 10 * MIN);
   assert.equal(of({ state: 'ready', gateMs: 220e3 }), '8 cores · a gate in 3 min 40 s');
   assert.equal(of({ state: 'down', down: { since: 3.5 * MIN } }), '8 cores · no answer for 6 min');
-  assert.equal(of({ state: 'trial', known: false, cpus: null }), 'Waiting for it to show up');
+  const fresh = { state: 'trial', known: false, cpus: null, os: 'linux' };
+  assert.equal(of(fresh), 'Linux · new machine');
+  assert.equal(of({ ...fresh, os: '', setting: { state: 'run' } }), 'setting up');
   assert.equal(of({ state: 'fail', joined: false }), '8 cores · cannot join yet');
   assert.equal(of({ state: 'fail', joined: false, trial: { aside: true } }), '8 cores · set aside');
 });
