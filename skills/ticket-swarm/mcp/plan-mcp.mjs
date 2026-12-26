@@ -2,7 +2,6 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { TICKET_MODELS } from '../runner/ladder/rubric.mjs';
-import { TILE_IDS, tileRule } from '../webui/plan/plan-tiles.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
@@ -27,15 +26,6 @@ export const ASK_SCHEMA = {
           recommended: { type: 'string', description: 'The answer you recommend.' },
           options: { type: 'array', items: { type: 'string' } },
           after: { ...ids, description: 'The ids of the decisions this one depends on.' },
-          tiles: {
-            type: 'array',
-            description: `The views the owner should open to answer it, even unasked, each with a one-line why: ${tileRule()}.`,
-            items: {
-              type: 'object',
-              required: ['tile', 'why'],
-              properties: { tile: { enum: TILE_IDS }, why: { type: 'string' } },
-            },
-          },
         },
       },
     },

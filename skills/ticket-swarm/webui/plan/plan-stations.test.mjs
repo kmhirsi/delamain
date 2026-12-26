@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { afterOf, nowOf, stationFor, STATION_IDS, stationsOf } from './plan-stations.mjs';
+import { afterOf, nowOf, stationFor, STATION_IDS, stationsOf, turnAfter } from './plan-stations.mjs';
 
 const settled = (id) => ({ id, question: `${id}?`, answer: 'yes', status: 'settled' });
 const ticket = (id) => ({ id, title: id, body: '', blockedBy: [] });
@@ -91,4 +91,27 @@ test('a create that stopped half way stays at the tickets', () => {
   const part = { parent: 9, created: [{ number: 1 }], steps: [] };
   assert.equal(nowOf({ ...cut, published: part }), 'tickets');
   assert.equal(nowOf({ ...onBoard, publishing: true }), 'tickets');
+});
+
+test('an approval starts the turn of the next station, once', () => {
+  const drawing = { ...design, signoff: { story: true } };
+  assert.equal(turnAfter(scoped), null, 'the scope waits for its approval');
+  assert.equal(turnAfter(approved), 'impact');
+  assert.equal(turnAfter(design), null, 'UX waits for its approval');
+  assert.equal(turnAfter(drawing), 'draw');
+  const drawn = [
+    { screen: 'home', versions: [{ version: 1 }] },
+    { screen: 'phone', versions: [], running: true },
+  ];
+  assert.equal(turnAfter({ ...drawing, mockups: drawn }), null);
+  assert.equal(turnAfter({ ...drawing, mockups: drawn, signoff: { story: true, ui: true } }), 'impact');
+  assert.equal(turnAfter(signed), 'cut');
+  assert.equal(turnAfter(cut), null, 'the tickets wait for Create');
+  assert.equal(turnAfter(onBoard), null, 'the build waits for the owner');
+});
+
+test('no turn starts while an agent works on the plan', () => {
+  assert.equal(turnAfter({ ...approved, state: 'thinking' }), null);
+  assert.equal(turnAfter({ ...approved, impactRunning: true }), null);
+  assert.equal(turnAfter({ ...approved, cascade: { state: 'running' } }), null);
 });

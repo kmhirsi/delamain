@@ -353,8 +353,10 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     const session = await ticketsTurn({ home, id: body?.id, spawn });
     return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
   };
-  mockupPosts['/plan/signoff'] = async (body) =>
-    hintsOf(signOff({ home, id: body?.id, lens: body?.lens, on: body?.on !== false }), { root, home });
+  mockupPosts['/plan/signoff'] = async (body) => {
+    const session = signOff({ home, id: body?.id, lens: body?.lens, on: body?.on !== false });
+    return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
+  };
   mockupPosts['/plan/map-ticket'] = async (body) =>
     hintsOf(dropMapTicket({ home, id: body?.id, ticket: body?.ticket, drop: body?.drop !== false }), { root, home });
   mockupPosts['/plan/choose'] = async (body) => {

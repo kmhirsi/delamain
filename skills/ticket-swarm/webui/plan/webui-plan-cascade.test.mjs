@@ -207,9 +207,9 @@ void test('a finished plan offers the cascade and runs nothing until the owner a
   assert.equal(loadSession({ home, id: session.id }).cascade, null);
 });
 
-void test('updateAsk names the tiles that changed and lists what changed', () => {
+void test('updateAsk names the parts that changed and lists what changed', () => {
   const ask = updateAsk({ parts: ['code', 'ui'], lines: ['Architecture: new part Auth'], count: 3 });
-  assert.match(ask, /^Architecture and UI changed after you wrote the spec/u);
+  assert.match(ask, /^Architecture and UI changed after you wrote the scope/u);
   assert.match(ask, /- Architecture: new part Auth/u);
   assert.match(ask, /and 2 more changes/u);
 });

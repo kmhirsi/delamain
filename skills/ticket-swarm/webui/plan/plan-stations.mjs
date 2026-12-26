@@ -115,3 +115,20 @@ export function afterOf(session, id) {
   const at = all.findIndex((one) => one.id === id);
   return all.slice(at + 1).filter((one) => one.open);
 }
+
+const drawn = (session, { id }) => {
+  const mockup = list(session.mockups).find((one) => one.screen === id);
+  return Boolean(mockup?.running) || list(mockup?.versions).length > 0;
+};
+
+const TURNS = {
+  story: (s) => (s.impact ? null : 'impact'),
+  ui: (s) => (list(s.screens).every((one) => drawn(s, one)) ? null : 'draw'),
+  code: (s) => (waitsFor(s, 'code') ? 'impact' : null),
+  tickets: (s) => (list(s.draft?.tickets).length > 0 || s.published ? null : 'cut'),
+};
+
+export function turnAfter(session) {
+  const writes = session.state === 'thinking' || session.impactRunning || session.cascade?.state === 'running';
+  return writes ? null : (TURNS[nowOf(session)]?.(session) ?? null);
+}

@@ -65,9 +65,9 @@ export function repoFacts(root) {
   const mapText = read('docs/MAP.md');
   let places = null;
   try {
-    const maps = JSON.parse(read('.claude/journeys/map.json') ?? 'null')?.maps ?? {};
-    places = new Map();
-    for (const one of Object.values(maps)) {
+    const maps = JSON.parse(read('.claude/journeys/map.json') ?? 'null')?.maps;
+    places = maps ? new Map() : null;
+    for (const one of Object.values(maps ?? {})) {
       for (const place of list(one?.places)) {
         places.set(place.id, place.name ?? place.id);
       }
@@ -752,6 +752,13 @@ export function lensesOf(session, { withoutMockups = false } = {}) {
   return screensFor(session).length > 0 && !withoutMockups ? LENSES : LENSES.filter((lens) => lens !== 'ui');
 }
 
+function decidingLens(session) {
+  if (lensesOf(session).includes('ui')) {
+    return 'ui';
+  }
+  return list(session.impact?.waits).includes('code') ? 'story' : 'code';
+}
+
 export const openChoices = (session) => list(session.impact?.decisions).filter((d) => !session.choices?.[d.id]);
 
 export function signOff({ home = homedir(), id, lens, on = true }) {
@@ -772,7 +779,7 @@ export function signOff({ home = homedir(), id, lens, on = true }) {
         throw new PlanError(409, `The ${lens} lens has items that do not check.`);
       }
       const open = openChoices(session);
-      if (on && lens === lensesOf(session).at(-1) && open.length > 0) {
+      if (on && lens === decidingLens(session) && open.length > 0) {
         throw new PlanError(409, `Choose first: ${open.map((d) => d.question).join('; ')}`);
       }
       const waiting = screensFor(session).filter((s) => !session.approved?.[s.id]);

@@ -2,8 +2,8 @@ import { h } from '../../shell/dom.mjs';
 import { askedOf } from './plan-history.mjs';
 import { lensesIn } from './plan-lenses.mjs';
 
-const ORDER = ['code', 'story', 'ui', 'spec', 'tickets'];
-const NAME = { code: 'Architecture', story: 'UX', ui: 'UI', spec: 'Spec', tickets: 'Tickets' };
+const ORDER = ['spec', 'story', 'ui', 'code', 'tickets'];
+const NAME = { code: 'Architecture', story: 'UX', ui: 'UI', spec: 'Scope', tickets: 'Tickets' };
 const MARK = { queued: '·', running: '⟳', done: '✓', skipped: '–', stopped: '✕' };
 const WORD = {
   queued: 'waits',

@@ -65,7 +65,12 @@ const failing = (rows) => list(rows).filter((one) => one.ok === false);
 export const lensesIn = (session) =>
   LENSES.filter(([lens]) => lens !== 'ui' || list(session.screens).length > 0).map(([lens]) => lens);
 
-const decidingLens = (session) => lensesIn(session).at(-1);
+export function decidingLens(session) {
+  if (lensesIn(session).includes('ui')) {
+    return 'ui';
+  }
+  return list(session.impact?.waits).includes('code') ? 'story' : 'code';
+}
 
 export function blockers(session, lens) {
   const impact = session.impact;

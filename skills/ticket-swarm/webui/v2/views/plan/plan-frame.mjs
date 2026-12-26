@@ -1,14 +1,18 @@
 import { h } from '../../shell/dom.mjs';
-import { blockers, lensesIn, mockupsLeft, unread } from './plan-lenses.mjs';
+import { blockers, lensesIn, unread } from './plan-lenses.mjs';
 import { askedOf, changeLine, diffLines, historyStage, questionTurns } from './plan-history.mjs';
-import { asking, changeTarget, firstRound, label, thinking, ticketName } from './plan-session.mjs';
+import { asking, changeTarget, focused, label, thinking, ticketName } from './plan-session.mjs';
 import { markdown } from '../inspector/ticket-markdown.mjs';
-import { glyph, mark, nextThings, partsOf, subRows } from './plan-rail.mjs';
-import { frameHead, frameTabs, mainAction, shortName, TAB_NAME } from './plan-shell.mjs';
+import { nowOf, stationFor } from '../../../plan/plan-stations.mjs';
+import { gateBar, gateFor, stepWorks } from './plan-gate.mjs';
+import { glyph, mark, subRows } from './plan-rail.mjs';
+import { frameHead, shortName } from './plan-shell.mjs';
+import { trackOf } from './plan-track.mjs';
 import { rippleStrip } from './plan-ripple.mjs';
+import { lensEmpty } from './plan-seat.mjs';
 import { specWork } from './plan-spec.mjs';
 import { ticketsWork } from './plan-tickets.mjs';
-import { codeCounts, interviewSummary, seg, stageOf } from './plan-stages.mjs';
+import { seg, stageOf } from './plan-stages.mjs';
 import { answerWords, drawingTake, hasTakes, takeOfV, vLabel } from './plan-takes.mjs';
 import { optionsPanel } from './plan-takes-view.mjs';
 import { mockupOf, screenBlock, uiFocus } from './plan-ui.mjs';
@@ -32,16 +36,12 @@ function button(item, click, props, ...kids) {
   return el;
 }
 
-export function partOf(session, picked, impacting = false) {
-  const parts = partsOf(session);
-  if (parts.includes(picked)) {
-    return picked;
-  }
-  if (firstRound(session)) {
-    return 'interview';
-  }
-  return nextThings(session, impacting)[0]?.part ?? parts.at(-1);
-}
+const PANE = { build: 'tickets' };
+
+export const partOf = (session, picked) => {
+  const station = stationFor(session, picked);
+  return PANE[station] ?? station;
+};
 
 const WHOLE = new Set(['spec', 'tickets']);
 
@@ -56,27 +56,7 @@ export const turnsOf = (session, part) =>
 
 const costOfTurns = (turns) => `$${turns.reduce((n, r) => n + (Number(r.costUsd) || 0), 0).toFixed(2)}`;
 
-export function summaryOf(session, part) {
-  const impact = session.impact;
-  if (part === 'interview') {
-    return interviewSummary(session);
-  }
-  if (!impact) {
-    return 'no impact yet';
-  }
-  if (part === 'story') {
-    const stories = list(impact.story?.stories).length;
-    const places = plural(list(impact.places).length, 'place');
-    return `${stories} ${stories === 1 ? 'story' : 'stories'} · ${places} · ${plural(list(impact.ways).length, 'way')}`;
-  }
-  if (part === 'code') {
-    const n = codeCounts(impact);
-    return `${plural(n.files, 'file')} · ${plural(n.interfaces, 'interface')} · ${plural(n.assets, 'asset')}`;
-  }
-  return `${plural(list(session.screens).length, 'screen')} · ${plural(list(impact.components).length, 'component')}`;
-}
-
-export { diffLines, mainAction };
+export { diffLines };
 
 const sideCard = (kind, title, line, more = [], act = null) =>
   h(
@@ -265,14 +245,14 @@ function wholeScope(session, part, fx) {
   const title = id ? ticketName(session, id) : null;
   const about = part === 'spec' ? fx.aims?.spec?.name : null;
   return {
-    scope: title ?? about ?? (part === 'tickets' ? 'All tickets' : TAB_NAME[part]),
+    scope: title ?? about ?? (part === 'tickets' ? 'All tickets' : shortName(part)),
     aimed: Boolean(title ?? about),
     send: 'Send to the planner',
     placeholder: title
       ? 'Say what to change on this ticket'
       : about
         ? 'Say what to change in this section'
-        : `Say what to change on ${part === 'tickets' ? 'the tickets' : 'the spec'}`,
+        : `Say what to change on the ${part === 'tickets' ? 'tickets' : 'scope'}`,
   };
 }
 
@@ -280,7 +260,7 @@ export function askScope(session, part, fx = {}) {
   if (WHOLE.has(part)) {
     return wholeScope(session, part, fx);
   }
-  const open = part === 'interview' ? asking(session)[0] : null;
+  const open = part === 'interview' ? focused(fx.ui, session) : null;
   if (open) {
     const q = label(session, open);
     return { scope: q, send: `Answer ${q}`, placeholder: `Answer ${q} in your own words…` };
@@ -314,7 +294,7 @@ export function askScope(session, part, fx = {}) {
     busy: Boolean(drawing && hasTakes(mockup)),
     placeholder:
       part === 'interview'
-        ? 'Ask the planner for a change of the draft'
+        ? 'Ask the planner for a change of the scope'
         : part === 'code'
           ? 'Ask for a change to the architecture, or ask why a file is on it'
           : drawing && hasTakes(mockup)
@@ -516,10 +496,7 @@ function framing(session, given) {
   if (given.history) {
     return { part: 'history', fx: given };
   }
-  if (WHOLE.has(given.part) && given.ui) {
-    return { part: given.part, fx: given };
-  }
-  const part = partOf(session, given.part, given.impacting);
+  const part = partOf(session, given.part);
   if (part !== 'ui') {
     return { part, fx: given };
   }
@@ -561,22 +538,20 @@ function quickCard(session, fx) {
 
 export function planDock(session, given = {}) {
   const { part, fx } = framing(session, given);
-  const card = quickCard(session, fx);
+  const card = part === 'interview' ? null : quickCard(session, fx);
   return { el: dock(session, fx, part, card), card };
 }
 
 function notice(session, fx, lens) {
   const sig = session.signatures?.[lens];
   const changes = list(sig?.changes).length;
-  const left = session.impact && session.signoff?.[lens] !== true ? blockers(session, lens) : [];
-  const fails = left.length > 0 && (lens !== 'ui' || left.length > mockupsLeft(session).length);
+  const gate = nowOf(session) === lens && !fx.history ? gateFor(session, fx) : null;
+  const fails = gate?.item === 'fix-items';
   if (changes === 0 && !fails) {
     return null;
   }
   const text = fails
-    ? left.length === 1
-      ? left[0]
-      : `${left.length} things to fix before you approve ${shortName(lens)}`
+    ? `What to fix in ${shortName(lens)}`
     : `${plural(changes, 'change')} since you approved ${shortName(lens)}`;
   return h(
     'details',
@@ -608,8 +583,8 @@ const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${a
 
 export function updateAsk(stale) {
   const head = [
-    `${names(stale.parts.map((p) => STALE_NAME[p]))} changed after you wrote the spec and the tickets.`,
-    'Update the spec outline and the tickets so they match what the plan now says, and keep what still holds.',
+    `${names(stale.parts.map((p) => STALE_NAME[p]))} changed after you wrote the scope and the tickets.`,
+    'Update the scope and the tickets so they match what the plan now says, and keep what still holds.',
     'What changed:',
   ].join(' ');
   const more = stale.count > stale.lines.length ? [`and ${stale.count - stale.lines.length} more changes`] : [];
@@ -629,7 +604,7 @@ export function staleBanner(session, fx) {
     h(
       'div',
       {},
-      h('b', {}, 'The spec and the tickets are out of date'),
+      h('b', {}, 'The scope and the tickets are out of date'),
       h(
         'p',
         {},
@@ -640,64 +615,58 @@ export function staleBanner(session, fx) {
       'update-draft',
       () => fx.ui?.ask?.(updateAsk(stale), null),
       { class: 'primary', disabled: busy ? true : null },
-      busy ? 'Updating…' : 'Update the spec and tickets',
+      busy ? 'Updating…' : 'Update the scope and tickets',
     ),
   );
 }
 
+function mainOf(session, fx, part, note) {
+  if (part === 'spec') {
+    return [note, staleBanner(session, fx), specWork(session, fx.ui, fx.stamped)];
+  }
+  if (part === 'tickets') {
+    return [note, staleBanner(session, fx), ticketsWork(fx.ui, session, fx)];
+  }
+  return [
+    note,
+    part === 'interview' && list(session.decisions).length > 0 ? viewSwitch(fx) : null,
+    LENS.has(part) ? notice(session, fx, part) : null,
+    stageOf(session, fx, part),
+  ];
+}
+
 function frameBody(session, fx, part, note) {
   if (fx.history) {
-    return historyStage(session, { ...fx, histNote: note });
+    const stage = historyStage(session, { ...fx, histNote: note });
+    stage.setAttribute('data-pane', 'history');
+    return stage;
   }
-  if (WHOLE.has(part)) {
-    return h(
-      'section',
-      { class: 'pf-stage', 'aria-label': TAB_NAME[part] },
-      h(
-        'div',
-        { class: 'pf-work' },
-        h(
-          'div',
-          { class: 'pf-main' },
-          note,
-          staleBanner(session, fx),
-          part === 'tickets' ? ticketsWork(fx.ui, session) : specWork(session, fx.ui),
-        ),
-      ),
-    );
-  }
+  const waits = LENS.has(part) && lensEmpty(session, part) ? part : null;
   return h(
     'section',
-    { class: 'pf-stage', 'aria-label': shortName(part) },
-    h(
-      'div',
-      { class: 'pf-work' },
-      h(
-        'div',
-        { class: 'pf-main' },
-        note,
-        part === 'interview' ? viewSwitch(fx) : notice(session, fx, part),
-        stageOf(session, fx, part),
-      ),
-    ),
+    { class: 'pf-stage', 'aria-label': shortName(part), 'data-pane': part, 'data-wait': waits },
+    h('div', { class: 'pf-work' }, h('div', { class: 'pf-main' }, ...mainOf(session, fx, part, note))),
   );
 }
 
 export function planFrame(session, given = {}) {
   const { part, fx } = framing(session, given);
-  const note = fx.note ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
-  const ripple = rippleStrip(session, fx);
+  const station = stationFor(session, given.part);
+  const note = fx.note && fx.history ? h('p', { class: 'plan-note lens-note', role: 'status' }, fx.note) : null;
+  const shown = fx.history ? null : station;
+  const gate = gateFor(session, fx, station);
   return h(
     'div',
     {
       class: 'pf',
       'data-part': fx.history ? 'history' : part,
+      'data-station': station,
       'data-lenses': lensesIn(session).join(' '),
-      'data-ripple': ripple ? '' : null,
     },
     frameHead(session, fx, part),
-    ripple,
-    frameTabs(session, fx, part),
-    frameBody(session, fx, part, note),
+    rippleStrip(session, fx),
+    trackOf(session, fx, { shown, works: stepWorks(session, fx), share: gate.kind === 'work' ? (gate.share ?? 0) : 0 }),
+    h('section', { class: 'pf-view' }, frameBody(session, fx, part, note)),
+    gateBar(gate),
   );
 }

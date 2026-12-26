@@ -14,10 +14,9 @@ const {
   unlikeBar,
   versionState,
 } = await import('./plan-ui.mjs');
-const { planDock, planFrame } = await import('./plan-frame.mjs');
+const { planDock } = await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
-const { nextThings, subRows } = await import('./plan-rail.mjs');
-const { frameHead } = await import('./plan-shell.mjs');
+const { subRows } = await import('./plan-rail.mjs');
 
 const blank = { querySelector: () => null, querySelectorAll: () => [], body: { children: [] } };
 const shot = { width: 1440, height: 900, doc: blank, cuts: [] };
@@ -180,14 +179,17 @@ test('uiKind: the kind the rail picked, else the first that needs the owner', ()
   assert.equal(uiKind({ ...views, choices: { d1: 'left' } }, null), 'screens');
 });
 
-test('uiFocus: the screen that needs the owner first, the screen picked, and the version picked on its stepper', () => {
-  const at = uiFocus(session(), {});
+test('uiFocus: every drawing at first, then the screen picked, else the one that needs the owner', () => {
+  const whole = uiFocus(session(), {});
+  assert.deepEqual([whole.kind, whole.screen, whole.shown], ['all', null, 0]);
+  assert.equal(uiFocus(session(), { sub: 'all', focusScreen: 'edit' }).kind, 'all');
+  const at = uiFocus(session(), { sub: 'screens' });
   assert.deepEqual([at.kind, at.screen.id, at.shown, at.newest], ['screens', 'home', 3, 3]);
   assert.equal(uiFocus(session(), { focusScreen: 'edit' }).screen.id, 'edit');
   assert.equal(uiFocus(session(), { focusScreen: 'card' }).screen.id, 'home');
   assert.equal(uiFocus(session(), { sub: 'components', focusScreen: 'card' }).screen.id, 'card');
-  assert.equal(uiFocus(session(), { shown: { home: 1 } }).shown, 1);
-  assert.equal(uiFocus(session(), { shown: { home: 9 } }).shown, 3);
+  assert.equal(uiFocus(session(), { sub: 'screens', shown: { home: 1 } }).shown, 1);
+  assert.equal(uiFocus(session(), { sub: 'screens', shown: { home: 9 } }).shown, 3);
   assert.equal(uiFocus(session(), { sub: 'colour', shown: { home: 3 } }).shown, 2);
   const unapproved = session();
   delete unapproved.mockups[0].approved;
@@ -207,6 +209,7 @@ test('versionState: approved, to approve, change asked, an older one, or to draw
 test('uiHead: the stepper, Approve v3 instead once v2 is approved, and the caret lists the other screens', () => {
   const calls = [];
   const fx = {
+    focusScreen: 'home',
     approve: (...a) => calls.push(['approve', ...a]),
     showV: (...a) => calls.push(['show', ...a]),
     menuTo: (on) => calls.push(['menu', on]),
@@ -229,29 +232,24 @@ test('uiHead: the stepper, Approve v3 instead once v2 is approved, and the caret
   assert.match(head.crumbs.textContent, /UI›Screens›Home with the shelf▾/);
   click(item(head.crumbs, 'ui-menu'));
   assert.deepEqual(calls.at(-1), ['menu', true]);
-  const open = uiHead(session(), { uiMenu: true });
+  const open = uiHead(session(), { focusScreen: 'home', uiMenu: true });
   assert.deepEqual(
     items(open.crumbs).filter((n) => n.startsWith('focus:')),
     ['focus:home', 'focus:edit'],
   );
 });
 
-test("uiHead: the approved version shown hands the head to the sign-off; a first version reads Approve v1; Draw is the head bar's", () => {
-  assert.equal(uiHead(session(), { shown: { home: 2 } }).sign, true);
+test('uiHead: the approved version shown hands the head to the sign-off; a first version reads Approve v1', () => {
+  assert.equal(uiHead(session(), { focusScreen: 'home', shown: { home: 2 } }).sign, true);
   const first = session();
   first.mockups[0] = { screen: 'home', versions: versions(0) };
-  const right = flat(uiHead(first, {}).right);
+  const right = flat(uiHead(first, { focusScreen: 'home' }).right);
   assert.match(right.find((el) => el.attrs.get('data-item') === 'approve:home:1').textContent, /^.*Approve v1$/);
   const none = session({ choices: { d1: 'left' } });
   none.mockups[0] = { screen: 'home', versions: [] };
-  const undrawn = flat(uiHead(none, {}).right);
+  const undrawn = flat(uiHead(none, { focusScreen: 'home' }).right);
   assert.deepEqual(undrawn.map((el) => el.attrs.get('data-item')).filter(Boolean), []);
   assert.match(undrawn.map((el) => el.textContent).join(' '), /to draw/);
-  const drawn = [];
-  const draw = item(frameHead(none, { drawUndrawn: () => drawn.push('all') }, 'ui'), 'draw-undrawn');
-  assert.equal(draw.textContent, 'Draw 2 mockups');
-  click(draw);
-  assert.deepEqual(drawn, ['all']);
 });
 
 test('uiStage Screens: the page of the screen shows its picture and state, Compare with another version, and Approve until approved', async () => {
@@ -290,7 +288,41 @@ test('uiStage Screens: the page of the screen shows its picture and state, Compa
   assert.equal(item(approved, 'compare').textContent, 'Compare with v3');
 });
 
-test('uiStage Screens: Compare draws a swipe of the two versions with a slider and a pick of the other version', () => {
+test('uiStage: every drawing on one page, its state and its picture, and a press opens it', () => {
+  const opened = [];
+  const fx = { id: 'gallery', rowTo: (...a) => opened.push(a) };
+  const stage = uiStage(session(), fx);
+  assert.equal(item(stage, 'row:all').attrs.get('aria-pressed'), 'true');
+  const cards = all(stage).filter((el) => el.attrs.get('data-item')?.startsWith('drawing:'));
+  assert.deepEqual(
+    cards.map((el) => [el.attrs.get('data-item'), el.attrs.get('data-state')]),
+    [
+      ['drawing:home', 'ready'],
+      ['drawing:edit', 'done'],
+      ['drawing:card', 'blocked'],
+    ],
+  );
+  const pictures = cards.map(
+    (el) =>
+      all(el)
+        .find((one) => one.tag === 'img')
+        ?.attrs.get('src') ?? null,
+  );
+  assert.deepEqual(pictures, [
+    '/plan/mockup.png?id=gallery&screen=home&v=3',
+    '/plan/mockup.png?id=gallery&screen=edit&v=1',
+    null,
+  ]);
+  click(cards[2]);
+  assert.deepEqual(opened, [['components', 'card']]);
+  const drawing = uiStage(session(), { id: 'gallery', drawingAll: true });
+  assert.equal(item(drawing, 'drawing:card').attrs.get('data-works'), '');
+  assert.equal(item(drawing, 'drawing:home').attrs.has('data-works'), false);
+  const one = uiStage(session({ screens: session().screens.slice(0, 1) }), { id: 'single' });
+  assert.equal(item(one, 'row:all'), undefined);
+});
+
+test('uiStage Screens: Compare draw a swipe of the two versions with a slider and a pick of the other version', () => {
   const stage = uiStage(session(), { id: 'shelf', compare: { screen: 'home', a: 1 }, swipe: 30 });
   const wrap = item(stage, 'swipe');
   assert.equal(wrap.attrs.get('style'), '--at: 30%');
@@ -427,7 +459,7 @@ test('uiStage Colour: one table per mockup; the fixes of a row fill the ask bar 
 });
 
 test('screenFacts: place, size and theme, the tickets that name it, and its checks', () => {
-  const facts = screenFacts(session(), uiFocus(session(), {}));
+  const facts = screenFacts(session(), uiFocus(session(), { focusScreen: 'home' }));
   assert.deepEqual(facts, [
     ['Place', 'Home (extend)'],
     ['Size', '1440 px · dark'],
@@ -445,29 +477,13 @@ test('screenFacts: place, size and theme, the tickets that name it, and its chec
 
 test('planFrame UI: the ask bar talks to the designer about the version shown, and sends it as from', () => {
   const sent = [];
-  const frame = dockOf(session(), { part: 'ui', askSend: (...a) => sent.push(a) });
+  const frame = dockOf(session(), { part: 'ui', focusScreen: 'home', askSend: (...a) => sent.push(a) });
   const ask = item(frame, 'ask');
   assert.match(ask.attrs.get('aria-label'), /Send to the designer: Home with the shelf · v3/);
   all(frame)
     .find((el) => el.tag === 'form')
     .on.submit({ preventDefault() {} });
   assert.deepEqual(sent, [['ui', 'home', 3]]);
-  assert.ok(items(planFrame(session(), { part: 'ui' })).includes('screen-facts'));
-});
-
-test('the rail: Screens counts the views, Components asks for its own mockups, Next draws the undrawn at once, then goes to the screen', () => {
-  const [screens, components] = subRows(session(), 'ui');
-  assert.deepEqual([screens.count, screens.word], [2, 'v3 to approve']);
-  assert.deepEqual([components.kind, components.word], ['need', 'to draw']);
-  const ui = nextThings(session()).filter((t) => t.part === 'ui');
-  assert.deepEqual(
-    ui.map((t) => [t.sub, t.screen ?? null, Boolean(t.draw), t.text]),
-    [
-      ['decisions', null, false, 'choose: Pins left or right?'],
-      [null, null, true, 'draw 1 mockup'],
-      ['screens', 'home', false, 'approve Home with the shelf'],
-    ],
-  );
 });
 
 const tagged = (el) => all(el).filter((one) => one.attrs.get('class') === 'pu-tag');
@@ -506,14 +522,21 @@ test('uiStage Assets: each asset is a card with its thumbnail, its name, what us
   );
 });
 
+test('subRows UI: Screens counts the views, and Components asks for its own mockups', () => {
+  const [screens, components] = subRows(session(), 'ui');
+  assert.deepEqual([screens.count, screens.word], [2, 'v3 to approve']);
+  assert.deepEqual([components.kind, components.word], ['need', 'to draw']);
+});
+
 test('planFrame UI: the dock shows the designer turns of the screen in focus, never the planner', () => {
-  const frame = dockOf(session(), { part: 'ui' });
+  const frame = dockOf(session(), { part: 'ui', focusScreen: 'home' });
   const head = item(frame, 'designer-turns');
   assert.match(head.textContent, /Home with the shelf with the designer · 1 turn · \$0\.12/u);
   assert.match(frame.textContent, /Make the shelf denser/u);
   assert.equal(item(frame, 'read-thread'), undefined);
   const none = dockOf(session({ mockupChat: [{ screen: 'edit', version: 2, ask: 'Other screen' }] }), {
     part: 'ui',
+    focusScreen: 'home',
   });
   assert.match(item(none, 'designer-turns').textContent, /with the designer · No designer turn yet/u);
   assert.doesNotMatch(none.textContent, /Other screen|planner/u);
