@@ -21,6 +21,7 @@ import { mockupColours } from './webui-mockup-colours.mjs';
 import { mockupFile, screensFor } from './webui-mockups.mjs';
 import { PlanError, publishable, savePublished } from './webui-plan.mjs';
 import { privateIn, privateWords } from './webui-private-names.mjs';
+import { staysSame } from './plan-stations.mjs';
 import { signedMap } from './webui-revisions.mjs';
 
 const publishing = new Set();
@@ -51,7 +52,8 @@ function contractOf(root, home, session, withoutMockups) {
       : [];
   });
   const { draft } = session;
-  const impact = withTicketFiles(session.impact, draft.tickets);
+  const filed = withTicketFiles(session.impact, draft.tickets);
+  const impact = staysSame(session) ? { ...filed, shows: 'same' } : filed;
   const choices = session.choices ?? {};
   const contract = (parent) =>
     contractFile({
@@ -100,7 +102,10 @@ async function publishSession({ root, home, exec, saved, changed }, { id, withou
   const session = { ...found, draft: withMapTickets(found.draft, found, mockupColours({ home, session: found })) };
   const open = unsigned(session, { withoutMockups });
   if (open[0] === 'impact') {
-    throw new PlanError(409, 'The session has no contract: approve UX and Architecture first.');
+    throw new PlanError(
+      409,
+      `The session has no contract: approve ${staysSame(session) ? 'Architecture' : 'UX and Architecture'} first.`,
+    );
   }
   if (open.length > 0) {
     throw new PlanError(409, `A lens is not signed off: ${open.join(', ')}.`);

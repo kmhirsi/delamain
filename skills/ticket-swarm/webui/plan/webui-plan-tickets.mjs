@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { cleanImpact, openChoices, unsigned } from './webui-impact.mjs';
 import { screensFor } from './webui-mockups.mjs';
 import { cutTickets, loadSession, PlanError } from './webui-plan.mjs';
+import { staysSame } from './plan-stations.mjs';
 import { scopeState } from './webui-revisions.mjs';
 
 const NAME = { impact: 'the contract', story: 'UX', ui: 'UI', code: 'Architecture' };
@@ -27,6 +28,11 @@ export function ticketsMessage(session) {
     'that works on its own, with its blockers, its planned model and its test seam.',
     'Give each ticket "files", the paths of the contract it changes, and "screens", the ids of the mockups it builds.',
     'Each file is in at least one ticket, and each screen in exactly one. Do not reopen what is signed.',
+    ...(staysSame(session)
+      ? [
+          'Nothing changes on the screen: no ticket changes what a person sees, and each one keeps every screen as it is.',
+        ]
+      : []),
     '',
     'SCOPE:',
     session.draft.title,

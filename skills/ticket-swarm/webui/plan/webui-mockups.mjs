@@ -4,6 +4,7 @@ import path from 'node:path';
 import { designTurn, proseOf } from './webui-design-turn.mjs';
 import { lookChoices, lookKept, unlikeOf } from './webui-look.mjs';
 import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
+import { staysSame } from './plan-stations.mjs';
 import { ID } from './webui-plan-turn.mjs';
 import { renderFile } from '../server/webui-shot.mjs';
 import { FORM, formsOf } from './webui-forms.mjs';
@@ -84,6 +85,9 @@ export function componentScreens(impact) {
 }
 
 export function screensFor(session, { components = true } = {}) {
+  if (session && staysSame(session)) {
+    return [];
+  }
   const added = (session?.addedScreens ?? []).flatMap((e) => screenOf(e) ?? []);
   const own = screensOf(session?.decisions);
   const screens = [...own, ...added.filter((a) => !own.some((o) => o.id === a.id))];

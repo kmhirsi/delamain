@@ -2147,6 +2147,30 @@ button.pu-pick[aria-expanded='true'] {
   margin-left: auto;
 }
 
+.pf-touched {
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.pf-touched > div {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.pf-touched ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+.pf-touched li {
+  overflow-wrap: anywhere;
+}
+
+.pf-touched li > b {
+  color: var(--text);
+}
+
 .pf-ripple {
   display: flex;
   flex-wrap: wrap;

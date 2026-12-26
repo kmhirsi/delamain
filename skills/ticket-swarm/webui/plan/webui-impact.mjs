@@ -11,6 +11,7 @@ import { runTurn } from './webui-plan-turn.mjs';
 import { addCost, loadSession, mergedDraft, noteReads, patchSession, PlanError } from './webui-plan.mjs';
 import { isSigned, oneLine, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
+import { skipsUx, staysSame } from './plan-stations.mjs';
 
 export const LENSES = ['story', 'code', 'ui'];
 
@@ -425,7 +426,14 @@ const HEAD = {
     'The owner approved the scope and what it changes on the screen. Now give the architecture, as one JSON object in a ' +
     '```json fence: the files, the interfaces, the dependencies and the assets that build exactly that. Read the repo: ' +
     'docs/MAP.md for the parts and areas. Leave out the story, the places and the screens: they are settled.',
+  still:
+    'The owner approved the scope below, and that nothing changes on the screen: every screen stays as it is. Now give ' +
+    'the architecture, as one JSON object in a ```json fence: the files, the interfaces, the dependencies and the assets ' +
+    'that build exactly that. Read the repo: docs/MAP.md for the parts and areas. When the code shows that a person would ' +
+    'see a change after all, do not plan it in silence: name it in "seen", and the owner decides.',
 };
+
+const SAME = 'Every screen stays as it is: a person who uses the app sees no change.';
 
 const FILES_RULE =
   'Then open, with the Read tool, every file you mean to edit or remove, and name only those: a file you did not read ' +
@@ -471,11 +479,19 @@ const DECISION_FIELDS = [
   '- decisions: [{ id, question, options: [two or more] }]: what the owner must choose before the UI is settled',
 ];
 
+const SEEN_FIELDS = [
+  '- seen: [{ what (what a person would see change, in a few plain words), why (what in the code shows it) }]: an',
+  '  empty list when every screen stays as it is',
+];
+
 const FIELDS = {
   all: [...STORY_FIELDS, ...CODE_FIELDS, ...COMPONENT_FIELDS, ...ASSET_FIELDS, ...SCREEN_FIELDS, ...DECISION_FIELDS],
   design: [...STORY_FIELDS, ...COMPONENT_FIELDS, ...SCREEN_FIELDS, ...DECISION_FIELDS],
   code: [...CODE_FIELDS, ...ASSET_FIELDS],
+  still: [...CODE_FIELDS, ...ASSET_FIELDS, ...SEEN_FIELDS],
 };
+
+const behind = (part) => part === 'code' || part === 'still';
 
 export function impactMessage({
   idea,
@@ -518,10 +534,10 @@ export function impactMessage({
   if (screens?.length) {
     parts.push(`SCREENS:\n${json(screens)}`);
   }
-  if (stories?.length && part !== 'code') {
+  if (stories?.length && !behind(part)) {
     parts.push(`STORIES TODAY:\n${stories.join('\n')}`);
   }
-  if (places?.length && part !== 'code') {
+  if (places?.length && !behind(part)) {
     parts.push(`PLACES OF THE APP MAP:\n${places.join('\n')}`);
   }
   if (last) {
@@ -586,9 +602,30 @@ const only = (impact, keys) => Object.fromEntries(keys.map((key) => [key, impact
 
 const without = (impact, keys) => Object.fromEntries(Object.entries(impact).filter(([key]) => !keys.includes(key)));
 
+const SEEN_MAX = 12;
+
+function seenIn(raw) {
+  const { story, places, ways, components, screens } = cleanImpact(raw);
+  const said = list(raw?.seen).map((one) => ({ what: text(one?.what, 200), why: text(one?.why) }));
+  const drawn = [
+    ...story.stories.map(({ name, note }) => ({ what: name, why: note })),
+    ...places.map(({ id, note }) => ({ what: id, why: note })),
+    ...ways.map(({ from, to, label }) => ({ what: `${from} to ${to}`, why: label })),
+    ...components.filter(({ change }) => change !== 'reused').map(({ name, note }) => ({ what: name, why: note })),
+    ...screens.map(({ id, place }) => ({ what: id, why: place })),
+  ];
+  return [...said, ...drawn].filter(({ what }) => what).slice(0, SEEN_MAX);
+}
+
 export function partOf(session, ask = null) {
+  if (staysSame(session)) {
+    return 'still';
+  }
   if (!session.impact) {
     return session.scope === undefined ? 'all' : 'design';
+  }
+  if (list(session.impact.waits).includes('story')) {
+    return 'design';
   }
   if (!list(session.impact.waits).includes('code')) {
     return 'all';
@@ -621,20 +658,25 @@ function ownPart(impact, part) {
   if (part === 'all') {
     return impact;
   }
-  return part === 'code' ? { ...NOTHING, ...only(impact, CODE_KEYS) } : { ...impact, ...only(NOTHING, CODE_KEYS) };
+  return behind(part) ? { ...NOTHING, ...only(impact, CODE_KEYS) } : { ...impact, ...only(NOTHING, CODE_KEYS) };
 }
 
 const joined = {
   all: (_session, checked) => checked,
   design: (_session, checked) => ({ ...checked, waits: ['code'] }),
   code: ({ impact }, checked) => ({ ...without(impact, ['waits']), ...only(checked, CODE_KEYS) }),
+  still: (_session, checked) => ({ ...checked, waits: ['story', 'ui'] }),
 };
 
 const DID = {
   all: 'The impact: story, code and UI',
   design: 'What it changes on the screen: UX and UI',
   code: 'The architecture: files, interfaces and assets',
+  still: 'The architecture: files, interfaces and assets. Every screen stays as it is',
 };
+
+const didOf = (part, { seen }) =>
+  part === 'still' && seen.length > 0 ? 'The architecture, and what a person could see change' : DID[part];
 
 const RETRY_MS = 30e3;
 
@@ -688,13 +730,14 @@ export async function impactTurn(ctx, { id, ask }) {
       scope: session.scope === undefined ? null : session.draft?.body,
       settled: part === 'code' ? settledDesign(session) : null,
     };
-    const facing = part === 'code' ? { ...facts, screens: null } : facts;
+    const facing = behind(part) ? { ...facts, screens: null } : facts;
     const provider = ctx.provider ?? session.provider;
     let cost = 0;
     let sessionId = null;
     let checked = null;
     let reads = null;
     let reply = '';
+    let seen = [];
     const attempt = async (errors, again) => {
       const turn = await runTurn(
         { root, spawn, cfg, provider, role: 'lens', onReads },
@@ -709,6 +752,7 @@ export async function impactTurn(ctx, { id, ask }) {
       const raw = impactOf(typeof turn.result?.result === 'string' ? turn.result.result : '');
       if (raw) {
         reply = text(raw.reply, REPLY_MAX) || reply;
+        seen = seenIn(raw);
         checked = checkImpact(withReads(ownPart(cleanImpact(raw), part), reads), facing);
       }
       const left = raw ? failures(checked) : ['The answer had no ```json fence with one object.'];
@@ -721,7 +765,12 @@ export async function impactTurn(ctx, { id, ask }) {
     if (!checked) {
       throw new PlanError(422, 'The answer of the planner could not be read.');
     }
-    const impact = { ...joined[part](session, checked), at: new Date().toISOString(), ask: base.ask };
+    const impact = {
+      ...joined[part](session, checked),
+      ...(part === 'still' ? { seen } : {}),
+      at: new Date().toISOString(),
+      ask: base.ask,
+    };
     const kept = (choices) =>
       Object.fromEntries(
         Object.entries(choices ?? {}).filter(([key, option]) =>
@@ -734,11 +783,11 @@ export async function impactTurn(ctx, { id, ask }) {
       patch: (s) => ({ impact, signoff: withoutOld(s.signoff), choices: kept(s.choices) }),
       revision: (next) => ({
         by: 'planner',
-        what: base.ask ? `Impact again: ${base.ask}` : DID[part],
+        what: base.ask ? `Impact again: ${base.ask}` : didOf(part, impact),
         ask: base.ask,
         reply,
         costUsd: cost,
-        parts: lensesOf(next).filter((lens) => part === 'all' || (lens === 'code') === (part === 'code')),
+        parts: lensesOf(next).filter((lens) => part === 'all' || (lens === 'code') === behind(part)),
       }),
     });
     return impact;
@@ -749,7 +798,8 @@ export async function impactTurn(ctx, { id, ask }) {
 }
 
 export function lensesOf(session, { withoutMockups = false } = {}) {
-  return screensFor(session).length > 0 && !withoutMockups ? LENSES : LENSES.filter((lens) => lens !== 'ui');
+  const drawn = screensFor(session).length > 0 && !withoutMockups;
+  return LENSES.filter((lens) => (lens === 'ui' ? drawn : lens === 'code' || !skipsUx(session)));
 }
 
 function decidingLens(session) {
@@ -773,7 +823,7 @@ export function signOff({ home = homedir(), id, lens, on = true }) {
         throw new PlanError(409, 'The session has no impact yet.');
       }
       if (on && list(session.impact.waits).includes(lens)) {
-        throw new PlanError(409, 'The architecture is not written yet.');
+        throw new PlanError(409, `${lensName[lens]} is not written yet.`);
       }
       if (on && problemsOf(session.impact)[lens]?.length) {
         throw new PlanError(409, `The ${lens} lens has items that do not check.`);
@@ -837,7 +887,7 @@ export function unsigned(session, { withoutMockups = false } = {}) {
 const block = (title, rows) => (rows.length > 0 ? [`## ${title}`, '', ...rows, ''] : []);
 
 export function storyFile(impact, choices = {}) {
-  const lines = [`# ${impact.story.text || 'The story'}`, ''];
+  const lines = [`# ${impact.story.text || 'The story'}`, '', ...(impact.shows === 'same' ? [SAME, ''] : [])];
   if (impact.story.category) {
     lines.push(`Category: ${impact.story.category}`, '');
   }
@@ -897,6 +947,7 @@ export function contractFile({
   lenses,
 }) {
   const heavy = screens.length > 0;
+  const lean = impact.shows === 'same' ? 'lean, nothing changes on screen' : 'lean, no screen';
   const views = screens.filter((s) => !s.component);
   const drawnOf = (name) => screens.find((s) => s.component === name);
   const lines = [
@@ -905,7 +956,7 @@ export function contractFile({
     `The owner signed this contract before Create. It holds while #${parent} is open: each ticket of #${parent} ` +
       'fulfils its part, and a change of it goes through the owner.',
     '',
-    `Weight: ${heavy ? `full, ${[count(views.length, 'screen'), ...(views.length < screens.length ? [count(screens.length - views.length, 'component mockup')] : [])].join(', ')}` : 'lean, no screen'}` +
+    `Weight: ${heavy ? `full, ${[count(views.length, 'screen'), ...(views.length < screens.length ? [count(screens.length - views.length, 'component mockup')] : [])].join(', ')}` : lean}` +
       `${withoutMockups ? ' (the owner chose Create without mockups)' : ''}.`,
     `Signed: ${lenses.map((lens) => `${lensName[lens]} ${signoff[lens] ? 'yes' : 'no'}`).join(', ')}.`,
     '',
@@ -916,6 +967,7 @@ export function contractFile({
     impact.story.text || draft.title,
     '',
     ...(impact.story.category ? [`Category: ${impact.story.category}`, ''] : []),
+    ...block('What stays', impact.shows === 'same' ? [SAME, 'A ticket that changes a screen does not hold.'] : []),
     ...block(
       'Stories',
       list(impact.story.stories).map((s) => `- ${s.change}: ${s.name}${s.note ? `. ${s.note}` : ''}`),
@@ -997,6 +1049,9 @@ export function impactText(ticket, impact) {
   const parts = [ticket.body];
   if (files.length > 0) {
     parts.push('', `Touches: ${files.map((f) => `${f.path} (${f.change})`).join(', ')}`);
+  }
+  if (impact.shows === 'same') {
+    parts.push('', '## What stays', '', `- [ ] ${SAME}`);
   }
   const shown = new Set(ticket.screens ?? []);
   const components = shown.size > 0 ? list(impact.components).filter((c) => c.change !== 'reused') : [];
