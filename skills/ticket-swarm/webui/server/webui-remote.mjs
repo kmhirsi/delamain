@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { isAlive } from '../home/webui-repos.mjs';
+import { isAlive, keyOf } from '../home/webui-repos.mjs';
 import { keepAwake } from './webui-awake.mjs';
 import { readStatus, selfOf, serveOff, serveOn, servesOf, stepsOf } from './webui-tailscale.mjs';
 
@@ -18,11 +18,6 @@ const swarmDir = (home) => path.join(home, '.claude', 'swarm');
 const settingFile = (home) => path.join(swarmDir(home), 'remote.json');
 const claimDir = (home) => path.join(swarmDir(home), 'remote');
 const claimFile = (home, port) => path.join(claimDir(home), `${port}.json`);
-
-const keyOf = (root) => {
-  const full = path.resolve(root);
-  return process.platform === 'win32' ? full.toLowerCase() : full;
-};
 
 const readJson = (file) => {
   try {
