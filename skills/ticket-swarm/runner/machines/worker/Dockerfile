@@ -1,4 +1,4 @@
-FROM node:22-bookworm
+FROM node:22-trixie
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openssh-server procps python3 ca-certificates wget iptables \
  && wget -qO /tmp/chrome.deb "https://dl.google.com/linux/direct/google-chrome-stable_current_$(dpkg --print-architecture).deb" \
