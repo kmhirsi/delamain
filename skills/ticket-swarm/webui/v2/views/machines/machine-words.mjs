@@ -6,6 +6,9 @@ const RESULT = {
   lost: 'was lost: the machine stopped answering',
 };
 
+export const SYSTEMS = { windows: 'Windows', macOS: 'Mac', linux: 'Linux' };
+const SETTING = { run: 'setting up', ask: 'signing in', off: 'new machine', fail: 'not set up', done: 'setting up' };
+
 const HOUR = 3600e3;
 
 const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -74,11 +77,14 @@ export function headText({ places, busy, waits }) {
 }
 
 export function underText(machine, now) {
-  const { state, known, joined, down, gateMs, cpus, host, trial } = machine;
+  const { state, known, joined, down, gateMs, cpus, host, trial, os, setting } = machine;
+  if (state === 'trial' && !known) {
+    return [SYSTEMS[os], SETTING[setting?.state] ?? 'new machine'].filter(Boolean).join(' · ');
+  }
   const out = trial?.aside ? 'set aside' : 'cannot join yet';
   const said = {
     ready: gateMs ? `a gate in ${lengthText(gateMs)}` : '',
-    trial: known ? 'dry run' : 'waiting for it to show up',
+    trial: 'dry run',
     fail: joined ? 'the last dry run failed' : out,
     down: down ? `no answer for ${roughText(now - down.since)}` : 'no answer',
     new: 'not used in this repo yet',
@@ -110,6 +116,17 @@ export const askAbout = ({ name, cpus, memoryGb, trial }, command) =>
     command ? `The gate command is: ${command}` : '',
     'The tests run in a container with Linux, Node and Chrome.',
     'Find the cause, and tell me what to change on the machine or in the repo.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+export const askAboutSetup = ({ name, os, setting }) =>
+  [
+    `Delamain signed in to my computer "${name}" (${SYSTEMS[os] ?? 'unknown system'}) over SSH to set it up as a test machine, and the setup stopped.`,
+    `Step: ${setting.what}. Why: ${setting.why}`,
+    setting.lines.length > 0 ? `Last lines:\n${setting.lines.slice(-40).join('\n')}` : '',
+    'The setup file is skills/ticket-swarm/runner/machines/worker/setup.sh of Delamain. It installs Docker if it is missing, builds a container and starts it.',
+    'Find the cause, and tell me what to change on that computer.',
   ]
     .filter(Boolean)
     .join('\n');

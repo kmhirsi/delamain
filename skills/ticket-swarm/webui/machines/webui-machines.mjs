@@ -6,6 +6,7 @@ import {
   swarmHere,
   gateMsOf,
   listMachines,
+  myName,
   readRunLog,
   repoKey,
   seatsNow,
@@ -18,6 +19,7 @@ import { gateOf } from '../model/webui-gate-progress.mjs';
 
 const HOUR = 3600e3;
 const COUNTS_FROM = 10;
+const SHOWN_LINES = 40;
 
 export function factsOf({ cmd = '', t, startedAt = t, expectMs = 0, done = 0, total = 0 }, now) {
   const mode = total > 0 ? 'count' : expectMs > 0 ? 'estimate' : 'unknown';
@@ -106,8 +108,10 @@ function stateOf({ ready, down, trial }) {
   return ready ? 'ready' : 'new';
 }
 
+const settingView = (setting) => setting && { ...setting, lines: setting.lines.slice(-SHOWN_LINES) };
+
 function machineView(machine, facts) {
-  const { repo, runs, home, now, sent } = facts;
+  const { repo, runs, home, now, sent, settings } = facts;
   const here = machine.repos?.[repo];
   const down = downOf(machine.id, home);
   const trial = trialOf(machine.id, home);
@@ -129,6 +133,8 @@ function machineView(machine, facts) {
     trial: trial && trialView(trial, now),
     sent: sent.get(id) ?? null,
     setup: setupCommand(os),
+    user: machine.user ?? myName(),
+    setting: settingView(settings(id)),
     lanes: lanesOf(machine, facts),
   };
 }
@@ -164,11 +170,11 @@ export function machinesBrief({ root, home = homedir() }) {
   return { places, ready: count('ready'), down: count('down'), failed: count('fail'), trials: count('trial') };
 }
 
-export function machinesModel({ root, home, sent = new Map(), now = Date.now() }) {
+export function machinesModel({ root, home, sent = new Map(), settings = () => null, now = Date.now() }) {
   const repo = keyOf(root);
   const log = readRunLog(home);
   const recent = log.filter((r) => r.at + (r.spanMs ?? 0) > now - HOUR);
-  const facts = { repo, home, now, sent, runs: log, recent };
+  const facts = { repo, home, now, sent, settings, runs: log, recent };
   const machines = listMachines(home)
     .toReversed()
     .map((machine) => machineView(machine, facts));
