@@ -1,9 +1,7 @@
 import { h, s } from '../../shell/dom.mjs';
-import { tierName } from '../../shell/marks.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
-import { LENSES, blockers, checkComponents, lensesIn, mockupsLeft, openDecisions } from './plan-lenses.mjs';
-import { createWaits, stateOf } from './plan-mockups.mjs';
-import { asking, label, thinking, titleOf } from './plan-session.mjs';
+import { LENSES, checkComponents, decidingLens, lensesIn, mockupsLeft, openDecisions } from './plan-lenses.mjs';
+import { thinking } from './plan-session.mjs';
 import { hasTakes, screenWord, vLabel } from './plan-takes.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -16,43 +14,6 @@ export const partName = (part) => PARTS.find(([key]) => key === part)?.[1] ?? pa
 export const partsOf = (session) => ['interview', ...lensesIn(session)];
 
 const failing = (items) => list(items).filter((one) => one?.ok === false);
-
-export function lensState(session, lens, impacting = false) {
-  const sig = session.signatures?.[lens];
-  const at = sig?.signedAt ? `r${sig.signedAt}` : null;
-  if (session.impactRunning || impacting) {
-    return { kind: 'waiting', word: 'estimating', loud: false };
-  }
-  if (!session.impact) {
-    return { kind: 'blocked', word: 'no impact yet', loud: false };
-  }
-  if (session.signoff?.[lens] === true) {
-    return { kind: 'signed', word: at ? `signed at ${at}` : 'signed', loud: false };
-  }
-  if (sig?.changed) {
-    return { kind: 'changed', word: at ? `changed since ${at}` : 'changed since signed', loud: true };
-  }
-  const left = blockers(session, lens).length;
-  if (left > 0) {
-    return { kind: 'blocked', word: `blocked by ${left}`, loud: false };
-  }
-  return { kind: 'ready', word: 'to sign', loud: true };
-}
-
-export function interviewState(session) {
-  if (thinking(session)) {
-    return { kind: 'waiting', word: 'writing', loud: false };
-  }
-  const open = asking(session);
-  if (open.length > 0) {
-    return { kind: 'asking', word: `${label(session, open[0])} asks you`, loud: true };
-  }
-  const settled = list(session.decisions).filter((d) => !d.lookup && d.status === 'settled').length;
-  return { kind: 'done', word: `${settled} settled`, loud: false };
-}
-
-export const partState = (session, part, impacting = false) =>
-  part === 'interview' ? interviewState(session) : lensState(session, part, impacting);
 
 const changedWord = (changes) =>
   changes.every((c) => c.change === 'added') ? `${changes.length} new` : `${changes.length} changed`;
@@ -75,7 +36,7 @@ function screensOk(session, screens) {
 export function subRows(session, lens) {
   const impact = session.impact ?? {};
   const since = list(session.signatures?.[lens]?.changes);
-  const deciding = lensesIn(session).at(-1) === lens;
+  const deciding = decidingLens(session) === lens;
   const decisions = list(impact.decisions);
   const open = openDecisions(session).length;
   const row = (key, name, { items = [], count = items.length, kinds = [], need = null, quiet = false, ok = '' }) => {
@@ -140,53 +101,6 @@ export function subRows(session, lens) {
   ].filter(Boolean);
 }
 
-const undrawnOf = (session) =>
-  list(session.screens).filter(
-    (one) => stateOf(list(session.mockups).find((m) => m.screen === one.id) ?? { versions: [] }) === 'to draw',
-  );
-
-export function nextThings(session, impacting = false) {
-  const things = asking(session).map((d) => ({ part: 'interview', sub: null, text: `answer ${label(session, d)}` }));
-  if (!session.draft || session.published || session.impactRunning || impacting) {
-    return things;
-  }
-  if (!session.impact) {
-    return [...things, { part: lensesIn(session)[0], sub: null, text: 'estimate the impact' }];
-  }
-  for (const lens of lensesIn(session)) {
-    if (session.signoff?.[lens] === true) {
-      continue;
-    }
-    const name = partName(lens);
-    const rows = subRows(session, lens);
-    const mine = [
-      ...rows.filter((r) => r.fails > 0).map((r) => ({ part: lens, sub: r.key, text: `fix ${r.fails} in ${r.name}` })),
-      ...(rows.some((r) => r.key === 'decisions')
-        ? openDecisions(session).map((d) => ({ part: lens, sub: 'decisions', text: `choose: ${d.question}` }))
-        : []),
-      ...(lens === 'ui' && undrawnOf(session).length > 0
-        ? [{ part: lens, sub: null, draw: true, text: `draw ${plural(undrawnOf(session).length, 'mockup')}` }]
-        : []),
-      ...(lens === 'ui'
-        ? list(session.screens)
-            .filter((one) => !undrawnOf(session).includes(one))
-            .filter((one) => mockupsLeft({ ...session, screens: [one] }).length > 0)
-            .map((one) => ({
-              part: lens,
-              sub: one.component ? 'components' : 'screens',
-              screen: one.id,
-              text: `approve ${one.title}`,
-            }))
-        : []),
-    ];
-    const again = session.signatures?.[lens]?.changed;
-    things.push(
-      ...(mine.length > 0 ? mine : [{ part: lens, sub: null, text: `sign ${name}${again ? ' again' : ''}` }]),
-    );
-  }
-  return things;
-}
-
 export function gateOf(session) {
   const lenses = lensesIn(session);
   const segs = lenses.map((lens) => ({
@@ -234,38 +148,6 @@ const PATHS = {
 };
 const RING = 'M8 1.75a6.25 6.25 0 1 0 0 12.5 6.25 6.25 0 0 0 0-12.5z';
 
-export function askForm(name, submit, ...parts) {
-  const form = h('form', { class: name }, ...parts);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    submit();
-  });
-  return form;
-}
-
-export function askBox({ name, chip, field, value = '', typed, send, busy, submit }) {
-  const input = h('input', { autocomplete: 'off', maxlength: 8000, ...field });
-  input.value = value;
-  input.addEventListener('input', () => typed?.(input.value));
-  const go = h(
-    'button',
-    { type: 'submit', class: 'primary', 'data-item': send.item, disabled: busy ? true : null },
-    ...send.label,
-  );
-  return askForm(
-    name,
-    () => {
-      const text = input.value.trim();
-      if (text && !busy) {
-        submit(text);
-      }
-    },
-    chip,
-    input,
-    go,
-  );
-}
-
 export const glyph = (name) =>
   s(
     'svg',
@@ -301,12 +183,6 @@ export function mark(kind) {
   }
 }
 
-function button(item, click, props, ...kids) {
-  const el = h('button', { type: 'button', 'data-item': item, ...props }, ...kids);
-  el.addEventListener('click', click);
-  return el;
-}
-
 const KIND_TONES = {
   signed: 'green',
   done: 'green',
@@ -325,79 +201,6 @@ export const kindChip = (kind, ...kids) =>
 
 export const costOf = (session) => `$${(Number(session.costUsd) || 0).toFixed(2)}`;
 
-function top(session, actions) {
-  const named = actions.shell
-    ? []
-    : [h('a', { class: 'back', href: '#plan' }, 'All sessions'), h('h1', { class: 'pf-title' }, titleOf(session))];
-  return h(
-    'div',
-    { class: 'pf-top' },
-    ...named,
-    h(
-      'div',
-      { class: 'pf-meta' },
-      h('span', {}, `${tierName('tier3')} · ${costOf(session)}`),
-      button(
-        'history',
-        () => (actions.history ? actions.historyClose?.() : actions.historyOpen?.()),
-        {
-          class: 'pf-history toggle',
-          title: 'Every revision of the plan',
-          'aria-pressed': String(Boolean(actions.history)),
-        },
-        glyph('history'),
-        'History · ',
-        h('b', {}, `r${session.rev ?? 0}`),
-      ),
-    ),
-  );
-}
-
-function partRow(session, actions, part, current) {
-  const state = partState(session, part, actions.impacting);
-  const row = button(
-    `part:${part}`,
-    () => actions.pick?.(part, null),
-    {
-      class: 'pf-row',
-      'data-kind': state.kind,
-      'data-loud': String(state.loud),
-      'aria-current': current === part ? 'true' : null,
-    },
-    mark(state.kind),
-    h('span', { class: 'pf-name' }, partName(part)),
-    h('span', { class: 'pf-word', title: state.word || null }, state.word),
-  );
-  const subs =
-    part === 'interview' || !session.impact
-      ? []
-      : subRows(session, part).map((one) =>
-          h(
-            'li',
-            {},
-            button(
-              `sub:${part}:${one.key}`,
-              () => actions.pick?.(part, one.key),
-              {
-                class: 'pf-sub',
-                'data-kind': one.kind,
-                'aria-current': current === part && actions.sub === one.key ? 'true' : null,
-              },
-              h('span', { class: 'pf-name' }, one.name),
-              one.count ? h('small', { class: 'pf-count' }, String(one.count)) : null,
-              h('span', { class: 'pf-word', title: one.word || null }, one.word),
-              mark(one.kind),
-            ),
-          ),
-        );
-  return h(
-    'li',
-    { class: 'pf-part', 'data-part': part, 'data-kind': state.kind },
-    row,
-    subs.length > 0 ? h('ol', { class: 'pf-subs' }, ...subs) : null,
-  );
-}
-
 export const warningsIn = (session) => list(session.draft?.tickets).reduce((n, t) => n + list(t.warnings).length, 0);
 
 export function ticketsState(session) {
@@ -409,117 +212,4 @@ export function ticketsState(session) {
   return warnings > 0
     ? { kind: 'need', total, warnings, word: plural(warnings, 'warning') }
     : { kind: total > 0 ? 'ok' : 'blocked', total, warnings, word: total > 0 ? 'no warnings' : '' };
-}
-
-function ticketsRow(session, actions, current) {
-  const state = ticketsState(session);
-  if (state.total === 0) {
-    return null;
-  }
-  return h(
-    'li',
-    { class: 'pf-part', 'data-part': 'tickets', 'data-kind': state.kind },
-    button(
-      'part:tickets',
-      () => actions.pick?.('tickets', null),
-      {
-        class: 'pf-row',
-        'data-kind': state.kind,
-        'data-loud': String(state.warnings > 0),
-        'aria-current': current === 'tickets' ? 'true' : null,
-      },
-      mark(state.kind),
-      h('span', { class: 'pf-name' }, `Tickets · ${state.total}`),
-      h('span', { class: 'pf-word', title: state.word || null }, state.word),
-    ),
-  );
-}
-
-function publishedFoot(session, actions, current) {
-  const { published } = session;
-  if (published.complete || current === 'tickets') {
-    const line = published.complete
-      ? `On the board under #${published.parent}`
-      : 'Some tickets are not on the board yet';
-    return h('div', { class: 'pf-foot' }, h('p', { class: 'pf-gate', 'data-item': 'gate-done' }, line));
-  }
-  return h(
-    'div',
-    { class: 'pf-foot' },
-    button(
-      'gate-create',
-      () => actions.create?.(),
-      { class: 'pf-gate pf-create', disabled: actions.publishing ? true : null },
-      h('span', { class: 'pf-name' }, actions.publishing ? 'Creating…' : 'Next: create the missing tickets'),
-    ),
-  );
-}
-
-function foot(session, actions, current) {
-  if (session.published) {
-    return publishedFoot(session, actions, current);
-  }
-  const things = nextThings(session, actions.impacting);
-  const next =
-    things.length > 0
-      ? button(
-          'next',
-          () => actions.pick?.(things[0].part, things[0].sub, things[0].screen),
-          { class: 'pf-next', title: things.map((t) => t.text).join('\n') },
-          glyph('chevron'),
-          h('span', { class: 'pf-name' }, `Next: ${things[0].text}`),
-          h('span', { class: 'pf-word' }, `${things.length} need you`),
-          h('kbd', {}, 'N'),
-        )
-      : h('p', { class: 'pf-next pf-none', 'data-item': 'next-none' }, 'Nothing needs you');
-  const gate = gateOf(session);
-  const bar = h(
-    'div',
-    { class: 'pf-gatebar', role: 'img', 'aria-label': `${gate.signed} of ${gate.of} signed` },
-    ...gate.segs.map((one) => h('i', { 'data-kind': one.kind, title: `${partName(one.lens)}: ${one.kind}` })),
-  );
-  const here = current === 'tickets';
-  const waits = createWaits(session);
-  const tickets = plural(gate.tickets, 'ticket');
-  const counted = h('span', { class: 'pf-word' }, `${gate.signed} of ${gate.of} signed`);
-  const line =
-    gate.ready && !here
-      ? button(
-          'gate-create',
-          () => actions.create?.(),
-          {
-            class: 'pf-gate pf-create',
-            disabled: actions.publishing ? true : null,
-            title: 'Open the Tickets step: read, edit and create the tickets.',
-          },
-          h('span', { class: 'pf-name' }, actions.publishing ? 'Creating…' : `Next: create ${tickets}`),
-          counted,
-        )
-      : h(
-          'p',
-          {
-            class: 'pf-gate',
-            'data-item': 'gate',
-            title: waits.length > 0 ? `Waits for: ${waits.join(', ')}` : 'Every part is signed.',
-          },
-          gate.ready ? null : glyph('lock'),
-          h('span', { class: 'pf-name' }, gate.ready ? `Ready: create ${tickets}` : `Create ${tickets}`),
-          counted,
-        );
-  return h('div', { class: 'pf-foot' }, next, bar, line);
-}
-
-export function rail(session, actions = {}, current = null) {
-  return h(
-    'nav',
-    { class: 'pf-rail', 'aria-label': 'Parts of the plan' },
-    top(session, actions),
-    h(
-      'ol',
-      { class: 'pf-parts' },
-      ...partsOf(session).map((part) => partRow(session, actions, part, current)),
-      ticketsRow(session, actions, current),
-    ),
-    foot(session, actions, current),
-  );
 }

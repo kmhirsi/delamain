@@ -45,7 +45,7 @@ const all = (el) => [el, ...el.children.filter((c) => c instanceof El).flatMap(a
 const byClass = (el, name) => all(el).filter((one) => (one.attrs.get('class') ?? '').split(' ').includes(name));
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const { indexSeen, plans, removePlan } = await import('./plan-index.mjs');
+const { indexSeen, plans, removePlan, standing } = await import('./plan-index.mjs');
 
 const settled = { id: 'one', question: 'One?', status: 'settled', answer: 'yes' };
 
@@ -202,4 +202,14 @@ test('deleting the open plan goes back to the plans list', async () => {
 
 test('the index redraws when the shipped features change', () => {
   assert.deepEqual(indexSeen({ shipped: [{ n: 20 }, { n: 7 }] }), [[], [20, 7]]);
+});
+
+test('a plan not on the board says which step comes next', () => {
+  const impact = { story: { stories: [] }, places: [], ways: [], files: [], waits: [] };
+  const open = [{ id: 'one', question: 'One?', status: 'asking' }];
+  assert.equal(standing(session('s', { draft: null, decisions: open })), 'Q1 asks you');
+  assert.equal(standing(session('s', { draft: { title: 's', tickets: [] }, signoff: {} })), 'Next: Scope');
+  assert.equal(standing(session('s', { impact, signoff: {} })), 'Next: UX');
+  assert.equal(standing(session('s', { impact, signoff: { story: true } })), 'Next: Architecture');
+  assert.equal(standing(session('s', { impact })), 'Ready for the board');
 });

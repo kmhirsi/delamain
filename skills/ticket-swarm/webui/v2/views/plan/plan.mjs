@@ -1,17 +1,17 @@
 import { openDelegate } from '../feature/delegate.mjs';
 import { h } from '../../shell/dom.mjs';
 import { seedIdea } from '../codebase/health-quality.mjs';
-import { confirmCreate, preview } from './plan-draft.mjs';
 import { index, indexSeen } from './plan-index.mjs';
 import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits } from './plan-ticket.mjs';
 import { planDock, planFrame } from './plan-frame.mjs';
-import { gateOf, partName } from './plan-rail.mjs';
-import { mockupsLeft } from './plan-lenses.mjs';
+import { partName } from './plan-rail.mjs';
+import { approvedNow, defaultShown } from './plan-takes.mjs';
+import { deal, fly, renewFrame } from './plan-travel.mjs';
+import { nowOf, STATION_IDS, stationFor, turnAfter } from '../../../plan/plan-stations.mjs';
 import { syncSeat } from './plan-seat.mjs';
 import { parseHash } from '../../shell/router.mjs';
-import { planHead } from './plan-shell.mjs';
-import { asking, changeTarget, outline, thinking, ticketName } from './plan-session.mjs';
+import { asking, changeTarget, focused, thinking, ticketName } from './plan-session.mjs';
 import { designTree } from './plan-tree.mjs';
 import { planIndexContext, planSessionContext } from './plan-context.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
@@ -19,6 +19,7 @@ import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 const FRESH_MS = 1000;
 const POLL_MS = 1500;
+const APPROVED_MS = 520;
 
 const state = {
   nav: null,
@@ -39,7 +40,6 @@ const state = {
   aims: {},
   sent: null,
   ticket: null,
-  step: null,
   mtab: null,
   screen: null,
   opened: null,
@@ -76,6 +76,12 @@ const state = {
   writes: 0,
   open: new Set(),
   publishing: false,
+  pressing: null,
+  cutting: false,
+  drawingAll: false,
+  given: new Map(),
+  posting: Promise.resolve(),
+  flight: null,
   started: new Set(),
   quick: { title: '', body: '', model: 'Tier 2', unit: '' },
   modelState: modelState('Tier 2'),
@@ -110,11 +116,28 @@ const waits = () =>
     state.starting ||
     state.sending ||
     state.impacting ||
+    state.cutting ||
+    state.publishing ||
+    state.given.size > 0 ||
+    state.data?.publishing ||
     state.data?.impactRunning ||
     state.data?.cascade?.state === 'running' ||
     (state.data?.decisions && thinking(state.data)) ||
     drawingNow(),
   );
+
+export function withAnswers(session, given) {
+  if (given.size === 0 || !Array.isArray(session?.decisions)) {
+    return session;
+  }
+  const decisions = session.decisions.map((d) =>
+    given.has(d.id) && d.status !== 'settled'
+      ? Object.assign({}, d, { status: 'settled', answer: given.get(d.id) })
+      : d,
+  );
+  const left = decisions.some((d) => d.status !== 'settled');
+  return Object.assign({}, session, { decisions, error: null, state: left ? session.state : 'thinking' });
+}
 
 function outdate() {
   state.writes += 1;
@@ -137,13 +160,13 @@ async function load() {
     data = { error: failureOf(error) };
   }
   state.loading = false;
-  if (state.writes !== writes) {
+  if (state.writes !== writes || state.pressing) {
     redraw();
     return;
   }
   state.at = Date.now();
   if (state.key === key) {
-    state.data = data;
+    state.data = withAnswers(data, state.given);
   }
   redraw();
 }
@@ -164,16 +187,44 @@ function schedule() {
   }
 }
 
+const pressedAt = () => {
+  const here = document.activeElement?.closest?.('.pf button, .pf-compose');
+  return (here ?? document.querySelector('#view [data-accept]'))?.getBoundingClientRect() ?? null;
+};
+
+const firstAnswer = (id) => (state.data?.decisions ?? []).some((d) => d.id === id && d.status === 'asking');
+
 async function send(answers) {
   const { key } = state;
   if (state.sending) {
     return;
   }
-  state.sending = true;
+  const ids = Object.keys(answers);
+  const fast = ids.length > 0 && ids.every((id) => firstAnswer(id));
+  if (fast) {
+    state.flight = { from: pressedAt(), words: ids.map((id) => answers[id]).join(' · ') };
+    for (const id of ids) {
+      state.given.set(id, answers[id]);
+    }
+    state.data = withAnswers(state.data, state.given);
+  }
+  const quick = fast && asking(state.data).length > 0;
+  state.sending = !quick;
+  state.target = null;
+  outdate();
   redraw();
   schedule();
-  const ok = await state.nav.post('/plan/answer', { id: key, answers });
-  state.sending = false;
+  const { given, nav } = state;
+  const posted = state.posting.then(() => nav.post('/plan/answer', { id: key, answers }));
+  state.posting = posted;
+  const ok = await posted;
+  for (const id of ids) {
+    given.delete(id);
+  }
+  if (state.key !== key) {
+    return ok;
+  }
+  state.sending = quick ? state.sending : false;
   outdate();
   redraw();
   return ok;
@@ -242,13 +293,27 @@ async function drawUndrawn() {
   if (state.sending) {
     return;
   }
-  state.sending = true;
+  Object.assign(state, { sending: true, drawingAll: true });
   redraw();
   schedule();
   await state.nav.post('/plan/mockup', { id: key, undrawn: true });
-  state.sending = false;
+  Object.assign(state, { sending: false, drawingAll: false });
   outdate();
   redraw();
+}
+
+async function postPlan(path, body) {
+  try {
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: state.key, ...body }),
+    });
+    const reply = await response.json().catch(() => ({}));
+    return response.ok ? { reply } : { error: refusalWords(reply.error) };
+  } catch (error) {
+    return { error: failureOf(error) };
+  }
 }
 
 async function lensPost(path, body, flag = 'saving') {
@@ -260,25 +325,99 @@ async function lensPost(path, body, flag = 'saving') {
   state.note = '';
   redraw();
   schedule();
-  let error = null;
-  try {
-    const response = await fetch(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id: key, ...body }),
-    });
-    error = response.ok ? null : refusalWords((await response.json().catch(() => ({}))).error);
-  } catch (e) {
-    error = failureOf(e);
-  }
-  state[flag] = false;
+  const { error } = await postPlan(path, body);
   if (state.key !== key) {
     return;
   }
+  state[flag] = false;
   state.note = error ?? '';
   outdate();
   redraw();
   return !error;
+}
+
+const pause = (ms) =>
+  new Promise((done) => {
+    setTimeout(done, ms);
+  });
+
+const HERE = { part: null, sub: null, history: false, openDiff: null, uiMenu: false };
+
+async function press(words, run, doing = 'Approving…') {
+  const { key } = state;
+  if (state.pressing) {
+    return;
+  }
+  Object.assign(state, { pressing: { words: doing }, note: '' });
+  redraw();
+  const { reply, error } = await run();
+  if (state.key !== key) {
+    return;
+  }
+  if (error) {
+    Object.assign(state, { pressing: null, note: error });
+    outdate();
+    redraw();
+    return;
+  }
+  state.pressing = { words, done: true };
+  redraw();
+  await pause(APPROVED_MS);
+  if (state.key !== key) {
+    return;
+  }
+  Object.assign(state, HERE, { pressing: null, data: reply });
+  tabTo();
+  outdate();
+  follow();
+  redraw();
+}
+
+const NEXT_TURN = {
+  impact: () => impact(''),
+  draw: () => drawUndrawn(),
+  cut: () => cut(),
+};
+
+function follow() {
+  const turn = turnAfter(state.data);
+  if (turn) {
+    void NEXT_TURN[turn]();
+  }
+}
+
+const cut = () => lensPost('/plan/tickets', {}, 'cutting');
+
+const approveScope = () => press('Approved', () => postPlan('/plan/scope', { on: true }));
+
+const sayShows = (shows) => press('Saved', () => postPlan('/plan/shows', { shows }), 'Saving…');
+
+const approvePart = (lens) => press('Approved', () => postPlan('/plan/signoff', { lens, on: true }));
+
+async function approveEach(screens) {
+  const [screen, ...rest] = screens;
+  if (!screen) {
+    return postPlan('/plan/signoff', { lens: 'ui', on: true });
+  }
+  const mockup = state.data.mockups.find((m) => m.screen === screen.id);
+  const version = state.shown[screen.id] ?? defaultShown(mockup);
+  const out = await postPlan('/plan/approve', { screen: screen.id, version });
+  return out.error ? out : approveEach(rest);
+}
+
+function approveDrawings() {
+  const { screens = [], mockups = [] } = state.data;
+  const left = screens.filter(({ id }) => !approvedNow(mockups.find((m) => m.screen === id)));
+  return press('Approved', () => approveEach(left));
+}
+
+async function takeBack(part) {
+  const [path, body] = part === 'spec' ? ['/plan/scope', {}] : ['/plan/signoff', { lens: part }];
+  if (await lensPost(path, { ...body, on: false })) {
+    Object.assign(state, HERE);
+    tabTo();
+    redraw();
+  }
 }
 
 async function impact(wanted) {
@@ -340,8 +479,8 @@ async function start() {
 
 export function accept() {
   const cards = [...document.querySelectorAll('#view [data-accept]')];
-  const focused = document.activeElement?.closest('[data-question]');
-  const choice = focused ? focused.querySelector('[data-accept]') : cards[0];
+  const card = document.activeElement?.closest('[data-question]');
+  const choice = card ? card.querySelector('[data-accept]') : cards[0];
   if (!choice || choice.disabled) {
     return false;
   }
@@ -374,7 +513,7 @@ async function write(run) {
   }
 }
 
-function delegate(parent, then = () => {}) {
+function delegate(parent, then) {
   openDelegate(parent, {
     model: () => state.model,
     done: () => {
@@ -385,16 +524,8 @@ function delegate(parent, then = () => {}) {
   });
 }
 
-const publish = async (id, andDelegate = false, withoutMockups = false) =>
-  write(async () => {
-    if (
-      (await state.nav.post('/plan/publish', { id, confirm: true, ...(withoutMockups ? { withoutMockups } : {}) })) &&
-      andDelegate
-    ) {
-      const { published } = await read(id);
-      delegate(published.parent, () => state.nav.go('#map'));
-    }
-  });
+const publish = async (id, withoutMockups = false) =>
+  write(() => state.nav.post('/plan/publish', { id, confirm: true, ...(withoutMockups ? { withoutMockups } : {}) }));
 
 const quick = async () =>
   write(async () => {
@@ -506,38 +637,8 @@ function cancel() {
   redraw();
 }
 
-const STEP_PART = { grill: 'interview', spec: 'spec', review: null, tickets: 'tickets', start: 'tickets' };
-const PART_STEP = { interview: 'grill', spec: 'spec', tickets: 'tickets' };
-
-const PART_KEY = 'delamain.plan.part';
-
-function keptPart(key) {
-  try {
-    return JSON.parse(globalThis.sessionStorage?.getItem(PART_KEY) ?? '{}')[key] ?? null;
-  } catch {
-    return null;
-  }
-}
-
-function keepPart() {
-  try {
-    const all = JSON.parse(globalThis.sessionStorage?.getItem(PART_KEY) ?? '{}');
-    globalThis.sessionStorage?.setItem(PART_KEY, JSON.stringify({ ...all, [state.key]: state.part }));
-  } catch {
-    globalThis.sessionStorage?.removeItem(PART_KEY);
-  }
-}
-
-function stepTo(step) {
-  const framed = state.data?.draft ? { part: STEP_PART[step], sub: null, history: false } : {};
-  Object.assign(state, { step, ...framed });
-  keepPart();
-  redraw();
-}
-
 const ui = {
   state,
-  stepTo,
   send,
   ask,
   fix,
@@ -559,7 +660,6 @@ const ui = {
 };
 
 function mockupActions(data) {
-  const head = () => planHead(ui, data);
   const mine = (patch) => {
     Object.assign(state, patch);
     redraw();
@@ -576,10 +676,7 @@ function mockupActions(data) {
     saving: state.saving,
     note: state.note,
     text: state.designerText,
-    head,
     tree: () => designTree(ui, data),
-    outline: (...more) => outline(data, ...more),
-    preview: () => (data.draft ? preview(ui, data) : null),
     select: (screen) => {
       const now = state.screen === '' ? null : (state.screen ?? data.screens?.[0]?.id ?? null);
       mine({ screen: now === screen ? '' : screen });
@@ -671,11 +768,11 @@ const aimed = (part, text) => {
 };
 
 function askTurn(part, selected, from, text, data) {
-  const open = part === 'interview' ? asking(data)[0] : null;
+  const open = part === 'interview' ? focused(ui, data) : null;
   if (open) {
     return send({ [open.id]: text });
   }
-  if (part === 'interview') {
+  if (part === 'interview' || part === 'idea') {
     return ask(text, null);
   }
   if (part === 'history') {
@@ -727,11 +824,14 @@ function scrollTo(sub) {
   }, 50);
 }
 
+const LOW = 0.55;
+
 function showPage() {
   setTimeout(() => {
     const page = document.querySelector('#view .pf-seat .pc-page');
     const top = page?.getBoundingClientRect().top ?? 0;
-    if (page && (top < 0 || page.closest('.ui')?.getBoundingClientRect().top > top)) {
+    const low = top > globalThis.innerHeight * LOW;
+    if (page && (top < 0 || low || page.closest('.ui')?.getBoundingClientRect().top > top)) {
       page.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
   }, 120);
@@ -772,6 +872,15 @@ function askFocus(text = null) {
   }, 50);
 }
 
+function openBuild(parent) {
+  state.nav.go(`#feature/${parent}`);
+}
+
+function started(parent) {
+  const feature = state.model?.features?.find((one) => one.n === parent);
+  return state.started.has(parent) || (feature?.tickets ?? []).some((t) => t.run || t.status === 'Done');
+}
+
 function frameActions(data) {
   const base = mockupActions(data);
   if (state.history && state.histRev && state.histData && state.histData.at !== data.rev) {
@@ -780,8 +889,7 @@ function frameActions(data) {
   const mine = (patch) => {
     Object.assign(state, patch);
     if (Object.hasOwn(patch, 'part')) {
-      keepPart();
-      tabTo(state.part);
+      tabTo();
     }
     redraw();
   };
@@ -790,7 +898,7 @@ function frameActions(data) {
     shell: true,
     model: () => state.model,
     ui: { ...ui, other: () => askFocus() },
-    part: state.part ?? (data.published ? 'tickets' : null),
+    part: state.part,
     sub: state.sub,
     side: state.side,
     area: state.area,
@@ -801,6 +909,19 @@ function frameActions(data) {
     sent: state.sent,
     unaim,
     publishing: state.publishing,
+    pressing: state.pressing && { words: state.pressing.words, done: Boolean(state.pressing.done) },
+    stamped: state.pressing?.done && state.pressing.words === 'Approved' ? true : undefined,
+    cutting: state.cutting,
+    drawingAll: state.drawingAll,
+    approveScope,
+    sayShows,
+    approvePart,
+    approveDrawings,
+    takeBack,
+    cut,
+    started,
+    startBuild: (parent) => delegate(parent, () => openBuild(parent)),
+    openBuild,
     focusScreen: state.screen,
     shown: state.shown,
     compare: state.compare,
@@ -814,7 +935,7 @@ function frameActions(data) {
     asked: state.asked,
     pick: (part, sub, screen) => {
       const at = screen ? { screen, compare: null, opened: null } : {};
-      const picked = { part, sub, openDiff: null, uiMenu: false, history: false, step: PART_STEP[part] ?? 'review' };
+      const picked = { part, sub: sub ?? null, openDiff: null, uiMenu: false, history: false };
       mine({ ...picked, ...at, ...(part === state.part ? {} : { area: null }) });
       if (screen ?? sub) {
         scrollTo(screen ?? sub);
@@ -919,42 +1040,44 @@ function frameActions(data) {
       mine({ askText: text, screen, aims: { ...state.aims, ui: null } });
       askFocus(text);
     },
-    create: () => {
-      const here = !state.history && (state.part ?? (data.published ? 'tickets' : null)) === 'tickets';
-      if (here) {
-        confirmCreate(ui, data);
-      } else if (signedAll(data)) {
-        mine({ step: 'tickets', part: 'tickets', sub: null, history: false });
-      }
-    },
+    create: () => void publish(state.key),
   };
 }
 
-const signedAll = (data) => {
-  const gate = gateOf(data);
-  return gate.signed === gate.of && mockupsLeft(data).length === 0;
-};
-
-const TABS = new Set(['interview', 'code', 'story', 'ui', 'spec', 'tickets']);
+const TABS = new Set(STATION_IDS);
 
 function tabFrom() {
   const { query } = parseHash(globalThis.location?.hash ?? '');
   if (TABS.has(query.tab) && !query.auto && query.tab !== state.part) {
-    Object.assign(state, { part: query.tab, sub: null, history: false, step: PART_STEP[query.tab] ?? 'review' });
-    keepPart();
+    Object.assign(state, { part: query.tab, sub: null, history: false });
   }
 }
 
-function tabTo(part) {
+function settlePart() {
+  const { part, data } = state;
+  if (part && data?.decisions && (part === nowOf(data) || stationFor(data, part) !== part)) {
+    state.part = null;
+    tabTo();
+  }
+}
+
+function tabTo() {
   const { hash } = globalThis.location ?? {};
+  const part = state.data?.decisions ? stationFor(state.data, state.part) : null;
   if (!state.key || !TABS.has(part) || !hash) {
     return;
   }
   const [path, search = ''] = hash.split('?', 2);
   const now = new URLSearchParams(search);
-  if (now.get('tab') !== part || now.has('auto') !== !state.part) {
-    history.replaceState(null, '', `${path}?tab=${part}${state.part ? '' : '&auto=on'}`);
+  if (now.get('tab') === part && now.has('auto') === !state.part) {
+    return;
   }
+  const next = now.get('tab') === part ? now : new URLSearchParams({ tab: part });
+  next.delete('auto');
+  if (!state.part) {
+    next.set('auto', 'on');
+  }
+  history.replaceState(null, '', `${path}?${next}`);
 }
 
 function parts() {
@@ -997,6 +1120,20 @@ function seed(query) {
   state.seeded = idea;
 }
 
+function land(el) {
+  const { flight } = state;
+  state.flight = null;
+  if (flight) {
+    fly(flight.from, flight.words, el.querySelector('[data-land]'));
+  }
+  const card = el.querySelector('.pf-q[data-status="asking"]');
+  const asked = card ? `${state.key}:${card.dataset.question}` : null;
+  if (asked && state.dealt?.startsWith(`${state.key}:`) && asked !== state.dealt) {
+    deal(card);
+  }
+  state.dealt = asked ?? state.dealt;
+}
+
 export function render(el, model, nav) {
   state.nav = nav;
   state.model = model;
@@ -1004,7 +1141,7 @@ export function render(el, model, nav) {
   const key = nav.arg ?? '';
   if (key !== state.key) {
     Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null, whole: false });
-    Object.assign(state, { step: null, screen: null, opened: null, listed: null, adding: false, designerText: '' });
+    Object.assign(state, { screen: null, opened: null, listed: null, adding: false, designerText: '' });
     Object.assign(state, { edit: null, note: '', saving: false });
     Object.assign(state, { part: null, sub: null, side: null, area: null, iview: null, openDiff: null, askText: '' });
     Object.assign(state, { shown: {}, compare: null, swipe: 50, uiMenu: false });
@@ -1012,12 +1149,14 @@ export function render(el, model, nav) {
     Object.assign(state, { history: false, histRev: null, histPart: null, histData: null, histError: '' });
     state.sending = false;
     state.loading = false;
-    state.part = keptPart(key);
+    Object.assign(state, { impacting: false, cutting: false, drawingAll: false, pressing: null, flight: null });
+    Object.assign(state, { given: new Map(), posting: Promise.resolve() });
   }
   tabFrom();
+  settlePart();
   const session = state.data && !state.data.error ? state.data : null;
   petSees('plan', key ? planSessionContext({ session, part: state.part }) : planIndexContext(session?.sessions));
-  if (Date.now() - state.at >= FRESH_MS) {
+  if (!state.pressing && Date.now() - state.at >= FRESH_MS) {
     void load();
   }
   schedule();
@@ -1025,6 +1164,8 @@ export function render(el, model, nav) {
     state.sending,
     Boolean(state.starting),
     state.publishing,
+    [state.pressing, state.cutting, state.drawingAll],
+    key && state.data?.published ? started(state.data.published.parent) : null,
     state.quickMade,
     state.quickOpen,
     state.doneOpen,
@@ -1041,7 +1182,7 @@ export function render(el, model, nav) {
     state.ticket,
     state.whole,
     state.middle,
-    [state.step, state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
+    [state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
     [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
     [state.shown, state.compare, state.uiMenu],
     [state.takesView, state.foldMenu, state.options && { ...state.options, hints: null }],
@@ -1057,8 +1198,17 @@ export function render(el, model, nav) {
     return;
   }
   const was = chatAt(el.querySelector('.plan-chat'));
-  el.replaceChildren(h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen }, ...parts()));
-  tabTo(el.querySelector('.pf')?.dataset.part);
+  const next = h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen, 'data-key': key }, ...parts());
+  const old = el.querySelector(':scope > .plan');
+  if (old?.dataset.key === key && old.querySelector('.pf') && next.querySelector('.pf')) {
+    renewFrame(old.querySelector('.pf'), next.querySelector('.pf'));
+    old.querySelector('.plan-chat').replaceWith(next.querySelector('.plan-chat'));
+    old.dataset.seen = seen;
+  } else {
+    el.replaceChildren(next);
+  }
+  tabTo();
+  land(el);
   chatBack(el.querySelector('.plan-chat'), was);
   const log = el.querySelector('.focus-log');
   if (log) {

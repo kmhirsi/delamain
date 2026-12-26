@@ -78,6 +78,7 @@
 .node-foot .cut,
 .cb-finding-title,
 .pc-name,
+.pu-card-name > b,
 .pet-past-title,
 .insights .lead .grow {
   flex: 1;

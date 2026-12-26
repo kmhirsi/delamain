@@ -1,9 +1,10 @@
 import { h, icon, s as svg } from '../../shell/dom.mjs';
 import { ago } from '../../shell/run-panel.mjs';
+import { stationsOf } from '../../../plan/plan-stations.mjs';
 import { undoToast } from '../../shell/toast.mjs';
 import { planGroups, shippedParents } from './plan-groups.mjs';
 import { quickForm } from './plan-quick.mjs';
-import { lensesIn } from './plan-lenses.mjs';
+import { gateOf } from './plan-rail.mjs';
 import { asking, label, titleOf, writing } from './plan-session.mjs';
 import { sendButton, sendOnEnter, talkComposer, talkHead, talkInput } from '../../shell/talk.mjs';
 
@@ -28,14 +29,11 @@ export function standing(s) {
   if (waiting) {
     return `${label(s, waiting)} asks you`;
   }
-  if (s.draft) {
-    const parts = lensesIn(s);
-    const signed = parts.filter((lens) => s.signoff?.[lens] === true).length;
-    return parts.length > 0 && signed === parts.length
-      ? 'Ready for the board'
-      : `Review · ${signed} of ${parts.length} signed`;
+  if (gateOf(s).ready) {
+    return 'Ready for the board';
   }
-  return 'Draft to write';
+  const now = stationsOf(s).find((one) => one.state === 'now');
+  return `Next: ${now.name}`;
 }
 
 const PIE = {
@@ -228,7 +226,7 @@ export function index(ui, sessions) {
     h(
       'p',
       { class: 'plan-lede' },
-      'The planner asks a few questions, then drafts the spec and the tickets. Nothing goes on the board before you sign.',
+      'The planner asks a few questions. Then you approve the scope, the UX, the UI and the architecture, one after the other. Nothing goes on the board before that.',
     ),
     state.starting ? writing('Claude writes the first round.') : ideaBox(ui),
     state.starting ? null : other(ui),

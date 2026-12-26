@@ -1,10 +1,11 @@
 import { h } from '../../shell/dom.mjs';
 import { tierBadge } from '../../shell/marks.mjs';
-import { createActions, estimateLine, numberOf, partial, waitLine } from './plan-draft.mjs';
+import { estimateLine, keptMapTickets, numberOf, openWarnings, partial, withoutButton } from './plan-draft.mjs';
 import { editForm } from './plan-edit.mjs';
 import { ticketGraph } from './plan-graph.mjs';
 import { asks, button, heldOf, pane } from './plan-pane.mjs';
-import { failure, thinking, writing } from './plan-session.mjs';
+import { thinking } from './plan-session.mjs';
+import { waitBox } from './plan-wait.mjs';
 import { ticketView } from './plan-ticket.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -118,20 +119,45 @@ function warnStrip(ui, session) {
 }
 
 function topOf(ui, session) {
-  const waiting = thinking(session);
+  const acts = [withoutButton(ui, session), ...openWarnings(ui, session)].filter(Boolean);
   return [
-    waiting ? writing(list(session.rewriting).length > 0 ? 'Claude rewrites the draft.' : 'Claude plans.') : null,
-    !waiting && session.error ? failure(ui, session) : null,
-    ui.state.note ? h('p', { class: 'plan-note', role: 'status' }, ui.state.note) : null,
-    ui.state.publishing ? null : partial(session),
+    ui.state.publishing || session.publishing ? null : partial(session),
     warnStrip(ui, session),
-    waitLine(session),
-    createActions(ui, session),
+    acts.length > 0 ? h('div', { class: 'plan-actions' }, ...acts) : null,
   ].filter(Boolean);
 }
 
-function restOf({ draft, estimate, published }) {
-  const total = list(draft?.tickets).length;
+const ADDS = (session) => {
+  const { impact } = session;
+  const ux = list(impact?.story?.stories).length + list(impact?.places).length + list(impact?.ways).length;
+  const code = ['files', 'interfaces', 'deps', 'assets'].reduce((n, key) => n + list(impact?.[key]).length, 0);
+  const screens = list(session.screens).length;
+  return [
+    'The scope',
+    ux > 0 ? plural(ux, 'UX change') : null,
+    screens > 0 ? plural(screens, 'drawing') : null,
+    code > 0 ? plural(code, 'code change') : null,
+  ].filter(Boolean);
+};
+
+function cutting(session, works) {
+  return h(
+    'div',
+    { class: 'pf-cutting' },
+    h('p', {}, 'Cut from ', ...ADDS(session).map((one) => h('span', { class: 'chip', 'data-tone': 'blue' }, one))),
+    waitBox(session, {
+      title: works ? 'The planner cuts the tickets' : 'No ticket yet',
+      line: 'One ticket is one slice that works on its own.',
+      act: works ? 'writing' : 'idle',
+    }),
+  );
+}
+
+function restOf(session) {
+  const { draft, estimate, published } = session;
+  const total = published
+    ? list(published.created).length
+    : list(draft?.tickets).length + keptMapTickets(session).length;
   if (total === 0) {
     return [];
   }
@@ -143,8 +169,11 @@ function restOf({ draft, estimate, published }) {
   ];
 }
 
-export function ticketsWork(ui, session) {
+export function ticketsWork(ui, session, fx = {}) {
   const { state } = ui;
+  if (list(session.draft?.tickets).length + list(session.draft?.dropped).length === 0) {
+    return cutting(session, thinking(session) || Boolean(fx.cutting));
+  }
   const held = heldOf(session, 'tickets');
   const tickets = list(session.draft?.tickets);
   const ids = new Set(tickets.map((t) => t.id));
@@ -165,7 +194,9 @@ export function ticketsWork(ui, session) {
     go(id);
   };
   const graph =
-    tickets.length > 0 ? ticketGraph(ui, session, { selected: () => held.at, pick: (id) => go(id), open: read }) : null;
+    tickets.length > 0
+      ? ticketGraph(ui, session, { held, selected: () => held.at, pick: (id) => go(id), open: read })
+      : null;
   const back = () => {
     held.reading = false;
     if (state.edit) {
@@ -181,10 +212,10 @@ export function ticketsWork(ui, session) {
       button('graph', back, { class: 'ghost pc-back' }, '← All tickets'),
       state.edit?.id === held.at && editing ? editForm(ui, session, held.at) : ticketView(ui, session, held.at),
     );
-  const none =
-    list(session.draft?.dropped).length > 0 ? 'Each ticket is dropped.' : 'The tickets come when no question is left.';
   const fill = () => {
-    body.replaceChildren(held.reading ? page() : (graph?.el ?? h('p', { class: 'plan-note' }, none)));
+    body.replaceChildren(
+      held.reading ? page() : (graph?.el ?? h('p', { class: 'plan-note' }, 'Each ticket is dropped.')),
+    );
   };
   const view = pane({
     groups: [

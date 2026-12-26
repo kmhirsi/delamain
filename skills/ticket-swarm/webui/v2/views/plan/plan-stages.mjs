@@ -1,11 +1,13 @@
 import { h } from '../../shell/dom.mjs';
-import { lensView, unread } from './plan-lenses.mjs';
+import { markdown } from '../inspector/ticket-markdown.mjs';
+import { decidingLens, decisionCard, openDecisions } from './plan-lenses.mjs';
 import { seg } from './plan-pane.mjs';
 import { seatStage } from './plan-seat.mjs';
 
 export { seg };
 import { uiStage } from './plan-ui.mjs';
-import { answerText, asking, card, label, roundWords, thinking, writing } from './plan-session.mjs';
+import { answerText, focusCard, focused, label, roundWords, thinking, titleOf } from './plan-session.mjs';
+import { waitBox } from './plan-wait.mjs';
 
 export { answerText } from './plan-session.mjs';
 import { mark } from './plan-rail.mjs';
@@ -14,15 +16,6 @@ const list = (value) => (Array.isArray(value) ? value : []);
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const questionsOf = (session) => list(session.decisions).filter((d) => !d.lookup);
-
-export function interviewSummary(session) {
-  const questions = questionsOf(session);
-  const settled = questions.filter((d) => d.status === 'settled').length;
-  const open = asking(session).length;
-  const waits = questions.length - settled - open;
-  const rest = [open > 0 ? `${open} open` : null, waits > 0 ? `${waits} wait${waits === 1 ? 's' : ''}` : null];
-  return [`${plural(questions.length, 'question')}: ${settled} settled`, ...rest.filter(Boolean)].join(', ');
-}
 
 const settledLine = (session, d) =>
   h(
@@ -44,63 +37,115 @@ const waitingLine = (session, d) =>
     h('span', { class: 'pf-word' }, 'waits'),
   );
 
-export function interviewStage(session, fx) {
-  if (fx.iview === 'graph') {
-    return h('div', { class: 'pf-graph' }, fx.tree?.() ?? null);
-  }
-  const lines = questionsOf(session).map((d) => {
-    if (d.status === 'settled') {
-      return settledLine(session, d);
-    }
-    if (d.status === 'asking') {
-      return h(
-        'li',
-        { class: 'pf-q', 'data-status': 'asking', 'data-question': d.id },
-        ...(fx.ui
-          ? [card(fx.ui, session, d)]
-          : [
-              mark('asking'),
-              h('span', { class: 'pf-qn' }, label(session, d)),
-              h('span', { class: 'pf-qtext' }, d.question),
-            ]),
-      );
-    }
-    return waitingLine(session, d);
-  });
+const SHOWN = 3;
+
+function settledLines(session, all) {
+  const settled = questionsOf(session).filter((d) => d.status === 'settled');
+  const early = all ? [] : settled.slice(0, -SHOWN);
+  const fold =
+    early.length > 0
+      ? h(
+          'li',
+          { class: 'pf-early' },
+          h(
+            'details',
+            {},
+            h('summary', {}, `${plural(early.length, 'earlier answer')}`),
+            h('ol', { class: 'pf-questions' }, ...early.map((d) => settledLine(session, d))),
+          ),
+        )
+      : null;
+  return [fold, ...settled.slice(early.length).map((d) => settledLine(session, d))];
+}
+
+const LEFT = { waiting: 'Waits for an answer.', locked: 'Waits for the questions before it.' };
+
+export function scopeSoFar(session) {
+  const settled = questionsOf(session).filter((d) => d.status === 'settled');
+  const left = list(session.outline).filter(({ status }) => status !== 'done');
   return h(
-    'div',
-    { class: 'pf-thread-stage' },
-    h('ol', { class: 'pf-questions', 'aria-label': 'Questions' }, ...lines),
-    thinking(session) ? writing(roundWords(session)) : null,
-    session.state === 'done' && asking(session).length === 0
-      ? h('p', { class: 'plan-note' }, 'No question is left. Ask the planner to change the draft.')
+    'aside',
+    { class: 'pf-sheet', 'data-sheet': '', 'aria-label': 'Scope so far' },
+    h('h2', {}, 'Scope'),
+    h('p', {}, 'Written as you answer.'),
+    settled.length > 0
+      ? h(
+          'ul',
+          { class: 'pf-lines' },
+          ...settled.map((d, i) =>
+            h('li', { title: d.question, 'data-land': i === settled.length - 1 ? '' : null }, answerText(d.answer)),
+          ),
+        )
+      : null,
+    left.length > 0 ? h('h3', {}, 'Still to write') : null,
+    left.length > 0
+      ? h(
+          'ul',
+          { class: 'pf-lines', 'data-left': '' },
+          ...left.map(({ title, status }) => h('li', { title: LEFT[status] ?? LEFT.locked }, String(title))),
+        )
       : null,
   );
 }
 
-export function codeCounts(impact) {
-  const files = list(impact?.files);
-  return {
-    files: files.length,
-    added: files.reduce((n, f) => n + (f.change !== 'remove' && f.delta > 0 ? f.delta : 0), 0),
-    removed: files.reduce((n, f) => n + (f.delta < 0 ? -f.delta : 0), 0),
-    parts: new Set(files.map((f) => f.part ?? 'Outside the map')).size,
-    interfaces: list(impact?.interfaces).length,
-    assets: list(impact?.assets).length,
-    unread: files.filter(unread).length,
-  };
+export function interviewStage(session, fx) {
+  if (fx.iview === 'graph') {
+    return h('div', { class: 'pf-graph' }, fx.tree?.() ?? null);
+  }
+  const now = thinking(session) ? null : focused(fx.ui, session);
+  const over = Boolean(session.draft) && !now && !thinking(session);
+  const waiting = questionsOf(session).filter((d) => d.status !== 'settled' && d.status !== 'asking');
+  return h(
+    'div',
+    { class: 'pf-ask-stage' },
+    h(
+      'div',
+      { class: 'pf-thread-stage' },
+      h(
+        'ol',
+        { class: 'pf-questions', 'aria-label': 'Questions' },
+        ...settledLines(session, over),
+        now
+          ? h(
+              'li',
+              { class: 'pf-q', 'data-status': 'asking', 'data-question': now.id },
+              fx.ui ? focusCard(fx.ui, session, now) : h('span', { class: 'pf-qtext' }, now.question),
+            )
+          : null,
+        ...(over ? waiting.map((d) => waitingLine(session, d)) : []),
+      ),
+      thinking(session) ? waitBox(session, { title: 'The planner', line: roundWords(session), act: 'writing' }) : null,
+    ),
+    over ? null : scopeSoFar(session),
+  );
+}
+
+export function ideaStage(session) {
+  return h(
+    'article',
+    { class: 'pf-sheet', 'data-full': '', 'aria-label': 'The idea' },
+    h('h2', {}, 'What you asked for'),
+    markdown(session.idea || titleOf(session)),
+  );
+}
+
+function choicesFor(session, fx, part) {
+  const open = part === decidingLens(session) && !session.published ? openDecisions(session) : [];
+  return open.length > 0
+    ? h('div', { class: 'lens-decisions' }, ...open.map((d) => decisionCard(session, fx, d)))
+    : null;
 }
 
 export function stageOf(session, fx, part) {
   const headless = { ...fx, headless: true };
+  if (part === 'idea') {
+    return ideaStage(session);
+  }
   if (part === 'interview') {
     return interviewStage(session, fx);
   }
   if (part === 'ui') {
     return seatStage(session, fx, part, [{ id: 'mockups', name: 'Screens', el: () => uiStage(session, headless) }]);
   }
-  if (['code', 'story'].includes(part) && !(session.impactRunning || fx.impacting)) {
-    return seatStage(session, fx, part);
-  }
-  return lensView(session, headless, part);
+  return seatStage(session, fx, part, null, choicesFor(session, fx, part));
 }

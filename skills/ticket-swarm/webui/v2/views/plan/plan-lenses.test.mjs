@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COMPONENTS } from '../ui/ui-tokens.mjs';
 import {
+  decidingLens,
   blockers,
   checkComponents,
   componentMockup,
   componentTiles,
   lensesIn,
-  lensView,
   mockupsLeft,
   openDecisions,
   unsignedLenses,
@@ -188,24 +188,8 @@ test('a plan with a component mockup and no screen: UI lens held by the mockup, 
   );
 });
 
-test('lensView: the planner estimating while the impact runs, and a button to ask for it when there is none', (t) => {
-  fakePage(t);
-  Object.assign(globalThis.document, {
-    documentElement: new El('html'),
-    visibilityState: 'hidden',
-    addEventListener() {},
-  });
-  globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
-  globalThis.MutationObserver = class {
-    observe() {}
-  };
-  const running = lensView({ impactRunning: true }, {}, 'code');
-  assert.match(running.textContent, /The planner is estimating the impact/u);
-  assert.equal(running.attrs.get('role'), 'status');
-  const idle = lensView({}, {}, 'ui');
-  assert.match(idle.textContent, /No impact yet/u);
-  assert.match(idle.textContent, /One planner turn, a long one/u);
-  const priced = lensView({ impactCost: { usd: 0.42, ms: 61e3 } }, {}, 'ui');
-  assert.match(priced.textContent, /about \$0\.42 and 1 min last time/u);
-  assert.ok(all(idle).some((el) => el.attrs.get('data-item') === 'estimate-impact'));
+test('decidingLens: the choices are made on UI; with no screen on UX while the code waits, else on Architecture', () => {
+  assert.equal(decidingLens({ screens: [{ id: 'home' }], impact: { waits: ['code'] } }), 'ui');
+  assert.equal(decidingLens({ screens: [], impact: { waits: ['code'] } }), 'story');
+  assert.equal(decidingLens({ screens: [], impact: {} }), 'code');
 });

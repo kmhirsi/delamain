@@ -2,8 +2,9 @@ import { h } from '../../shell/dom.mjs';
 import { VIEW_NAMES } from '../../shell/seat.mjs';
 import { heldFor, hostView } from '../contract/contract-host.mjs';
 import { contractItems } from '../contract/contract-items.mjs';
-import { impactPrice, unread } from './plan-lenses.mjs';
-import { asks, button } from './plan-pane.mjs';
+import { unread } from './plan-lenses.mjs';
+import { asks } from './plan-pane.mjs';
+import { waitBox } from './plan-wait.mjs';
 
 const hosts = new Map();
 const NOT_READ = 'The planner did not read this file';
@@ -58,22 +59,17 @@ function extrasOf(session, fx, part, sections) {
     foot: () => [],
     onPick: (one) => aim(one ? { name: one.name, title: one.title ?? one.name } : null),
     sections: sections ?? [],
+    sectionsFirst: true,
   };
 }
 
-const SEEN = {
-  code: 'the code as it is',
-  story: 'the app as it is',
+const NEXT = {
+  story: ['What changes for the person using it', 'New places, and new ways to reach them.'],
+  code: ['What changes in the code to do that', 'Files, interfaces and assets.'],
 };
 
-function estimate(session, fx, part) {
-  return h(
-    'p',
-    { class: 'pf-strip' },
-    h('span', {}, `No impact yet: this is ${SEEN[part]}. One planner turn marks the changes, ${impactPrice(session)}.`),
-    button('estimate-impact', () => fx.impact?.(''), { disabled: fx.sending ? true : null }, 'Estimate the impact'),
-  );
-}
+export const lensEmpty = (session, part) =>
+  Object.hasOwn(NEXT, part) && (!session.impact || list(session.impact.waits).includes(part));
 
 export function syncSeat() {
   if (last?.host.isConnected) {
@@ -81,14 +77,19 @@ export function syncSeat() {
   }
 }
 
-export function seatStage(session, fx, part, sections = null) {
+export function seatStage(session, fx, part, sections = null, above = null) {
   const host = hostOf(session, part);
   last = { host, part, extras: extrasOf(session, fx, part, sections), model: () => fx.model?.() ?? null };
   queueMicrotask(syncSeat);
+  if (!lensEmpty(session, part)) {
+    return h('div', { class: 'pf-seated' }, above, host);
+  }
+  const [title, line] = NEXT[part];
+  const works = Boolean(session.impactRunning || fx.impacting);
   return h(
     'div',
-    { class: 'pf-seated' },
-    !session.impact && Object.hasOwn(SEEN, part) ? estimate(session, fx, part) : null,
+    { class: 'pf-seated', 'data-wait': part },
     host,
+    waitBox(session, { title, line, act: works ? 'searching' : 'idle' }),
   );
 }

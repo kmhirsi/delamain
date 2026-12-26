@@ -6,13 +6,27 @@ import { configOf, shotPlaceholders } from '../../health/index.mjs';
 import { commitMockups } from './webui-mockup-create.mjs';
 import { checkingOf } from './webui-checks.mjs';
 import { unlikeOf } from './webui-look.mjs';
-import { CONTRACT, contractFile, impactText, lensesOf, openChoices, storyFile, unsigned } from './webui-impact.mjs';
+import {
+  CONTRACT,
+  contractFile,
+  impactText,
+  lensesOf,
+  openChoices,
+  storyFile,
+  unsigned,
+  withTicketFiles,
+} from './webui-impact.mjs';
 import { withMapTickets } from './webui-map-tickets.mjs';
 import { mockupColours } from './webui-mockup-colours.mjs';
 import { mockupFile, screensFor } from './webui-mockups.mjs';
 import { PlanError, publishable, savePublished } from './webui-plan.mjs';
 import { privateIn, privateWords } from './webui-private-names.mjs';
+import { staysSame } from './plan-stations.mjs';
 import { signedMap } from './webui-revisions.mjs';
+
+const publishing = new Set();
+
+export const publishingNow = (id) => publishing.has(id);
 
 function confirmed(body) {
   if (body?.confirm !== true) {
@@ -37,7 +51,9 @@ function contractOf(root, home, session, withoutMockups) {
         ]
       : [];
   });
-  const { impact, draft } = session;
+  const { draft } = session;
+  const filed = withTicketFiles(session.impact, draft.tickets);
+  const impact = staysSame(session) ? { ...filed, shows: 'same' } : filed;
   const choices = session.choices ?? {};
   const contract = (parent) =>
     contractFile({
@@ -81,12 +97,15 @@ function published({ home, session, withoutMockups }) {
   ];
 }
 
-async function publishSession({ root, home, exec, saved }, { id, withoutMockups }) {
+async function publishSession({ root, home, exec, saved, changed }, { id, withoutMockups }) {
   const found = publishable({ home, id, withoutMockups });
   const session = { ...found, draft: withMapTickets(found.draft, found, mockupColours({ home, session: found })) };
   const open = unsigned(session, { withoutMockups });
   if (open[0] === 'impact') {
-    throw new PlanError(409, 'The session has no contract: run the Review step first.');
+    throw new PlanError(
+      409,
+      `The session has no contract: approve ${staysSame(session) ? 'Architecture' : 'UX and Architecture'} first.`,
+    );
   }
   if (open.length > 0) {
     throw new PlanError(409, `A lens is not signed off: ${open.join(', ')}.`);
@@ -120,11 +139,19 @@ async function publishSession({ root, home, exec, saved }, { id, withoutMockups 
       savePublished({ home, id, published: done });
     }
   };
+  let shown = -1;
   const saving = async (argv, onOut) => {
     keep();
+    const made = done.parent ? done.created.length : -1;
+    if (made !== shown) {
+      shown = made;
+      changed();
+    }
     const result = await exec(argv, onOut);
     return result;
   };
+  publishing.add(id);
+  changed();
   try {
     const result = await publishDraft({
       root,
@@ -137,12 +164,13 @@ async function publishSession({ root, home, exec, saved }, { id, withoutMockups 
     done.complete = true;
     return result;
   } finally {
+    publishing.delete(id);
     void saved();
     keep();
   }
 }
 
-export function draftPosts({ root, home = homedir(), exec, saved = () => {} }) {
+export function draftPosts({ root, home = homedir(), exec, saved = () => {}, changed = () => {} }) {
   const running = new Set();
   const stopped = new Map();
 
@@ -162,7 +190,7 @@ export function draftPosts({ root, home = homedir(), exec, saved = () => {} }) {
     confirmed(body);
     const { id } = body;
     return alone(`publish ${String(id)}`, async () =>
-      publishSession({ root, home, exec, saved }, { id, withoutMockups: body.withoutMockups === true }),
+      publishSession({ root, home, exec, saved, changed }, { id, withoutMockups: body.withoutMockups === true }),
     );
   }
 

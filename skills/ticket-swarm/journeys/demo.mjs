@@ -435,13 +435,15 @@ const QUESTIONS = [
     'Which theme does a new user get?',
     'The theme of their device',
     ['Always light', 'Always dark'],
-    {
-      tiles: [{ tile: 'ui', why: 'A theme for a new user adds a light and a dark value to every colour.' }],
-    },
+    {},
   ),
-  question('where', 'Where does the owner switch the theme?', 'A switch in Settings', ['A button in the title bar'], {
-    tiles: [{ tile: 'mocks', why: 'The Settings page mock shows where the switch sits.' }],
-  }),
+  question(
+    'where',
+    'Where does the owner switch the theme?',
+    'A switch in Settings',
+    ['A button in the title bar'],
+    {},
+  ),
 ];
 
 const CONTRAST = question(
@@ -449,7 +451,7 @@ const CONTRAST = question(
   'Which contrast does the dark theme keep?',
   'AA on every text colour',
   ['AAA on body text', 'No check'],
-  { round: 2, tiles: [{ tile: 'ui', why: 'The contrast of each colour token shows in the UI contract.' }] },
+  { round: 2 },
 );
 
 const LOOKUP = {
@@ -503,20 +505,43 @@ const IMPACT = {
 const settle = (q) => ({ ...q, status: 'settled', answer: q.recommended });
 
 const ROUNDS = {
-  marked: (decisions) => decisions,
   writing: (decisions) => decisions.map(settle),
   round2: (decisions) => [...decisions.map(settle), CONTRAST, LOOKUP],
 };
 
-const GRILL = { marked: 'asking', writing: 'thinking', round2: 'asking' };
+const ANSWERED = [...QUESTIONS, CONTRAST].map(settle);
+const SEEN = { ...IMPACT, files: [], waits: ['code'] };
+
+const STATIONS = {
+  scoped: {},
+  journeys: { impact: SEEN },
+  drawn: { impact: SEEN, signoff: { story: true } },
+  marked: { impact: IMPACT, signoff: { story: true, ui: true }, approved: { settings: 1, notes: 1 } },
+};
+
+const GRILL = {
+  writing: 'thinking',
+  round2: 'asking',
+  scoped: 'done',
+  journeys: 'done',
+  drawn: 'done',
+  marked: 'done',
+};
 
 function grill(root, name) {
   const base = session(root, GRILL[name]);
+  if (ROUNDS[name]) {
+    return { ...base, addedScreens: SCREENS, decisions: ROUNDS[name](base.decisions) };
+  }
+  const { impact, signoff = {}, approved = {} } = STATIONS[name];
   return {
     ...base,
     addedScreens: SCREENS,
-    decisions: ROUNDS[name](base.decisions),
-    impact: IMPACT,
+    decisions: ANSWERED,
+    draft: { ...DRAFT, tickets: [] },
+    impact,
+    signoff,
+    approved,
   };
 }
 
@@ -763,7 +788,7 @@ function walkOf(key) {
   };
 }
 
-function walkFiles(withSwitch) {
+export function walkFiles(withSwitch) {
   const [target] = TARGETS;
   const files = { 'capture.json': JSON.stringify({ version: 1, commit: HEAD, at: ago(5), places: {}, stories: {} }) };
   const maps = {};
@@ -898,9 +923,12 @@ export const SCENES = [
   'empty',
   'orbit',
   'asking',
-  'marked',
   'writing',
   'round2',
+  'scoped',
+  'journeys',
+  'drawn',
+  'marked',
   'draft',
   'loose',
   'warned',

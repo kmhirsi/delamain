@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { askScope, blockCards, diffLines, mainAction, partOf, planDock, planFrame, summaryOf } =
-  await import('./plan-frame.mjs');
+const { askScope, blockCards, diffLines, partOf, planDock, planFrame } = await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
-const { gateOf, interviewState, lensState, nextThings, rail, subRows } = await import('./plan-rail.mjs');
-const { answerText, codeCounts, interviewStage, interviewSummary } = await import('./plan-stages.mjs');
+const { gateOf, subRows } = await import('./plan-rail.mjs');
+const { interviewStage } = await import('./plan-stages.mjs');
+const { answerText } = await import('./plan-session.mjs');
 
 class El {
   constructor(tag) {
@@ -65,6 +65,7 @@ function session(over = {}) {
     id: 'shelf',
     idea: 'Pin my repos on Home',
     state: 'done',
+    scopeState: 'approved',
     costUsd: 1.5,
     rev: 6,
     decisions: [
@@ -103,27 +104,6 @@ function session(over = {}) {
 
 const unreadFile = { change: 'edit', path: 'src/deep/home.css', delta: 30, ok: false, why: 'Not read: open it.' };
 
-test('lensState: no impact, estimating, signed, changed since the signature, blocked, then ready to sign', () => {
-  assert.equal(lensState(session({ impact: null }), 'code').kind, 'blocked');
-  assert.equal(lensState(session(), 'code', true).kind, 'waiting');
-  const signed = lensState(session({ signoff: { code: true }, signatures: { code: { signedAt: 4 } } }), 'code');
-  assert.deepEqual(signed, { kind: 'signed', word: 'signed at r4', loud: false });
-  const changed = lensState(session({ signatures: { code: { signedAt: 5, changed: true, changes: [] } } }), 'code');
-  assert.deepEqual(changed, { kind: 'changed', word: 'changed since r5', loud: true });
-  const s = session();
-  s.impact.files.push(unreadFile);
-  assert.equal(lensState(s, 'code').word, 'blocked by 1');
-  assert.deepEqual(lensState(session(), 'story'), { kind: 'ready', word: 'to sign', loud: true });
-});
-
-test('interviewState: the open question asks the owner by its number, else the settled count', () => {
-  assert.deepEqual(interviewState(session()), { kind: 'done', word: '2 settled', loud: false });
-  const s = session();
-  s.decisions.push({ id: 'last', question: 'Show the last run?', status: 'asking' });
-  assert.deepEqual(interviewState(s), { kind: 'asking', word: 'Q3 asks you', loud: true });
-  assert.equal(interviewState(session({ state: 'thinking' })).kind, 'waiting');
-});
-
 test('subRows: a row changed since the signature says so before it says it fails', () => {
   const s = session({
     signatures: {
@@ -141,29 +121,6 @@ test('subRows: a row changed since the signature says so before it says it fails
   assert.deepEqual(story, ['story', 'places', 'ways']);
 });
 
-test('nextThings: the open question first, then the items to fix, then each lens to sign', () => {
-  const s = session();
-  s.decisions.push({ id: 'last', question: 'Show the last run?', status: 'asking' });
-  s.impact.files.push(unreadFile);
-  assert.deepEqual(
-    nextThings(s).map((t) => [t.part, t.sub, t.text]),
-    [
-      ['interview', null, 'answer Q3'],
-      ['story', null, 'sign UX'],
-      ['code', 'files', 'fix 1 in Files'],
-    ],
-  );
-  const again = session({
-    signoff: { story: true },
-    signatures: { code: { signedAt: 5, changed: true, changes: [] } },
-  });
-  assert.deepEqual(
-    nextThings(again).map((t) => t.text),
-    ['sign Architecture again'],
-  );
-  assert.deepEqual(nextThings(session({ impact: null })), [{ part: 'story', sub: null, text: 'estimate the impact' }]);
-});
-
 test('gateOf: ready only once every lens is signed and no question is open', () => {
   const open = gateOf(session({ signoff: { story: true }, signatures: { code: { changed: true } } }));
   assert.deepEqual(
@@ -178,21 +135,12 @@ test('gateOf: ready only once every lens is signed and no question is open', () 
   assert.equal(gateOf(session({ signoff: { story: true, code: true }, published: true })).ready, false);
 });
 
-test('partOf: the part picked, else the part of the next thing', () => {
-  assert.equal(partOf(session(), 'code'), 'code');
-  assert.equal(partOf(session(), 'ui'), 'story');
+test('partOf: a station that is open, else the one the plan stands at; Build shows the tickets', () => {
+  assert.equal(partOf(session(), 'spec'), 'spec');
+  assert.equal(partOf(session({ impact: null }), 'code'), 'story');
   assert.equal(partOf(session({ signoff: { story: true } }), null), 'code');
-});
-
-test('summaryOf, interviewSummary and codeCounts count what the part holds', () => {
-  const s = session();
-  s.decisions.push({ id: 'q', question: 'Q?', status: 'asking' }, { id: 'w', question: 'W?', status: 'locked' });
-  assert.equal(interviewSummary(s), '4 questions: 2 settled, 1 open, 1 waits');
-  assert.equal(summaryOf(s, 'story'), '1 story · 1 place · 1 way');
-  assert.equal(summaryOf(s, 'code'), '2 files · 1 interface · 0 assets');
-  s.impact.files.push({ change: 'remove', path: 'src/old.mjs', delta: -12 }, unreadFile);
-  const n = codeCounts(s.impact);
-  assert.deepEqual([n.files, n.added, n.removed, n.unread], [4, 160, 12, 2]);
+  const published = { parent: 9, complete: true, created: [] };
+  assert.equal(partOf(session({ signoff: { story: true, code: true }, published }), null), 'tickets');
 });
 
 test('diffLines: the fields that differ, then a new or a removed item on one line', () => {
@@ -230,35 +178,6 @@ test('askScope: the open question is answered in the box; a part asks its planne
     [askScope(ui, 'ui', { selected: 'home' }).scope, askScope(ui, 'ui', { selected: 'home' }).send],
     ['Home with the shelf', 'Send to the designer'],
   );
-});
-
-test('mainAction: Approve again once changed, off with what blocks it as its title, Take back once signed', () => {
-  const changed = mainAction(session({ signatures: { code: { signedAt: 5, changed: true } } }), {}, 'code');
-  assert.equal(changed.attrs.get('data-item'), 'signoff:code');
-  assert.equal(changed.textContent, 'Approve Architecture again');
-  assert.equal(changed.attrs.has('disabled'), false);
-  const s = session();
-  s.impact.files.push(unreadFile);
-  const off = mainAction(s, {}, 'code');
-  assert.equal(off.attrs.has('disabled'), true);
-  assert.equal(off.attrs.get('title'), 'Not read: open it.');
-  assert.equal(mainAction(session(), {}, 'code').textContent, 'Approve Architecture');
-  assert.equal(mainAction(session({ signoff: { code: true } }), {}, 'code').textContent, 'Take back');
-});
-
-test('rail: a row per part with its state, Next on key N, and the gate locked until every lens is signed', () => {
-  const s = session({ signoff: { story: true }, signatures: { story: { signedAt: 4 } } });
-  const nav = rail(s, {}, 'code');
-  assert.match(item(nav, 'history').textContent, /r6/);
-  assert.match(item(nav, 'part:story').textContent, /signed at r4/);
-  assert.equal(item(nav, 'part:code').attrs.get('aria-current'), 'true');
-  assert.ok(item(nav, 'sub:code:files'));
-  assert.match(item(nav, 'next').textContent, /Next: sign Architecture.*1 need you/);
-  assert.match(item(nav, 'gate').textContent, /Create 2 tickets.*1 of 2 signed/);
-  assert.equal(item(nav, 'gate-create'), undefined);
-  const ready = rail(session({ signoff: { story: true, code: true } }));
-  assert.equal(item(ready, 'next-none').textContent, 'Nothing needs you');
-  assert.match(item(ready, 'gate-create').textContent, /Next: create 2 tickets.*2 of 2 signed/);
 });
 
 test('interviewStage: a settled question takes one line, a question that waits is dashed', () => {
@@ -321,39 +240,35 @@ test('answerText: the screens a question settles read as their titles; other ans
   assert.doesNotMatch(text, /"title"/);
 });
 
-test('planFrame: the Interview lists each question, its card takes the recommended answer, the Spec tab the outline, and no ticket before the gate', () => {
-  const s = session();
+test('planFrame: Questions lists each question over the scope that grows, and its card takes the recommended answer', () => {
+  const s = session({ draft: null, scopeState: null });
   s.decisions.push({ id: 'last', question: 'Show the last run?', status: 'asking', recommended: 'Yes', after: [] });
-  const frame = planFrame(s, { part: 'interview', iview: 'thread' });
-  const text = frame.textContent;
-  assert.match(text, /Q1Where do the pins live\?Per user/);
-  assert.match(text, /Q3Show the last run\?/);
-  assert.doesNotMatch(text, /Ticket preview|Spec draft/);
-  assert.equal(
-    all(frame).some((el) => el.tag === 'button' && el.textContent.startsWith('Drop')),
-    false,
-  );
-  const tab = item(frame, 'tile:interview');
-  assert.equal(tab.attrs.get('aria-selected'), 'true');
-  assert.match(tab.textContent, /Questions1 open/);
+  const frame = planFrame(s, { iview: 'thread' });
+  assert.equal(frame.attrs.get('data-station'), 'interview');
+  assert.match(frame.textContent, /Q1Where do the pins live\?Per user/);
+  assert.match(frame.textContent, /Show the last run\?/);
+  assert.match(frame.textContent, /Written as you answer\.Per userLast runStill to writePins/);
+  const station = item(frame, 'tile:interview');
+  assert.equal(station.attrs.get('aria-current'), 'step');
+  assert.match(station.textContent, /Questions1 open/);
   const sent = [];
-  const { card } = planDock(s, { part: 'interview', ui: { state: {}, send: (one) => sent.push(one), other() {} } });
+  const { card } = planDock(s, { part: 'idea', ui: { state: {}, send: (one) => sent.push(one), other() {} } });
   assert.match(card.textContent, /Q3Show the last run\?Recommended: Yes/);
   click(all(card).find((el) => el.tag === 'button' && el.textContent.startsWith('Accept')));
   assert.deepEqual(sent, [{ last: 'Yes' }]);
-  const spec = planFrame(s, { part: 'spec', ui: {} });
-  assert.match(item(spec, 'section').textContent, /Pins/);
-  assert.match(spec.textContent, /The text comes when the questions are settled\./);
 });
 
-test('rail: the state word of a row and of a sub row keeps one line and carries its whole text as its title', () => {
-  const nav = rail(session(), {}, 'code');
-  const word = (name) => all(item(nav, name)).find((el) => el.attrs.get('class') === 'pf-word');
-  const rows = all(nav).filter((el) => /^(part|sub):/u.test(el.attrs.get('data-item') ?? ''));
-  const words = rows.flatMap(all).filter((el) => el.attrs.get('class') === 'pf-word' && el.textContent);
-  assert.ok(words.length > 2);
-  for (const one of words) {
-    assert.equal(one.attrs.get('title'), one.textContent);
-  }
-  assert.ok(word('sub:code:files'));
+test('planFrame: Scope is one sheet with an Approve, and Take back once it is approved', () => {
+  const calls = [];
+  const fx = { ui: {}, approveScope: () => calls.push('approve'), takeBack: (part) => calls.push(part) };
+  const s = session({ scopeState: 'open', impact: null });
+  s.draft.body = '## Pins\n\nThe owner pins a repo.';
+  const open = planFrame(s, fx);
+  assert.match(open.textContent, /The owner pins a repo\./);
+  assert.equal(item(open, 'signoff:spec'), undefined);
+  click(item(open, 'approve-scope'));
+  const approved = planFrame(Object.assign({}, s, { scopeState: 'approved' }), { ...fx, part: 'spec' });
+  assert.match(approved.textContent, /Approved/);
+  click(item(approved, 'signoff:spec'));
+  assert.deepEqual(calls, ['approve', 'spec']);
 });

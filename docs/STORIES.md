@@ -19,19 +19,39 @@ The owner writes an idea, and an agent asks the first questions of a plan sessio
 
 ### Answer the questions of a plan session
 
-The owner answers a round, and the agent asks the next one or writes the draft.
+The owner answers a round, and the agent asks the next one or writes the scope.
 
-1. The owner answers the question cards. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the rounds as question cards, with the design tree beside them.
+1. The owner answers the question cards. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the rounds as question cards, with the scope written beside them.
 2. The server takes the answers. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 3. The server finds the session. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
 4. The answers are saved and the next turn starts. `skills/ticket-swarm/webui/plan/webui-plan.mjs`
 5. One turn of the agent runs. `skills/ticket-swarm/webui/plan/webui-plan-turn.mjs`
 
+### Approve the scope, the UX, the UI and the architecture of a plan
+
+The owner approves one station after the other, and each approval starts the turn of the next one.
+
+1. The owner reads the scope and presses Approve the scope. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the scope as one sheet, with the track of stations over it and the approval at the foot.
+2. The page finds the station that opens and the turn it needs. `skills/ticket-swarm/webui/plan/plan-stations.mjs`
+3. The server saves the approval and starts the turn. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
+4. The planner marks the journeys, then, after the drawings, the architecture. `skills/ticket-swarm/webui/plan/webui-impact.mjs`
+5. The designer draws each screen. `skills/ticket-swarm/webui/plan/webui-design-turn.mjs`
+6. The planner cuts the tickets from the approved contract. `skills/ticket-swarm/webui/plan/webui-plan-tickets.mjs`
+
+### Plan a change that nobody sees on screen
+
+The owner approves that every screen stays as it is, and the plan goes from the scope to the architecture.
+
+1. The owner reads the word of the planner on the scope, and can turn it. `skills/ticket-swarm/webui/v2/views/plan/plan-spec.mjs`
+2. The server takes the word of the owner. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
+3. The word is saved, and an approved scope stays approved. `skills/ticket-swarm/webui/plan/webui-plan-shows.mjs`
+4. UX and UI are skipped, and UX opens again when the plan touches a screen. `skills/ticket-swarm/webui/plan/plan-stations.mjs`
+
 ### Publish the draft as a feature
 
-The owner reads the draft and puts it on the board as a feature with its tickets.
+The owner reads the tickets and puts them on the board as a feature.
 
-1. The owner reads and edits the draft tickets and presses Create. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the draft with its warnings, estimate and the Create button.
+1. The owner reads and edits the tickets and presses Create. `skills/ticket-swarm/webui/v2/views/plan/plan.mjs` Frame: the tickets as they will run, with their warnings, the estimate and Create at the foot.
 2. The server takes the draft. `skills/ticket-swarm/webui/server/webui-routes.mjs`
 3. The server finds the session. `skills/ticket-swarm/webui/plan/webui-plan-routes.mjs`
 4. The publish route checks the draft. `skills/ticket-swarm/webui/plan/webui-draft-routes.mjs`

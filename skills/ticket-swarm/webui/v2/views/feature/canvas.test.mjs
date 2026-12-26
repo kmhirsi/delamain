@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bringIn, openAt } from './canvas.mjs';
+import { bringIn, openAt, zoomToFit } from './canvas.mjs';
 
 const VIEW = { width: 800, height: 400 };
 
@@ -19,4 +19,11 @@ test('a card in view leaves the graph where it is, and one out of view is brough
   assert.deepEqual(bringIn(at, VIEW, { ...card, x: 900 }), { x: 800 - 12 - 1000, y: 24 });
   assert.deepEqual(bringIn({ x: -600, y: 24 }, VIEW, card), { x: 12 - 200, y: 24 });
   assert.equal(bringIn(at, VIEW, null), at);
+});
+
+test('a graph taller than its frame gets smaller, never under the floor, and never bigger', () => {
+  assert.equal(zoomToFit({ zoom: 1, floor: 0.72, room: 448, height: 500 }), 0.8);
+  assert.equal(zoomToFit({ zoom: 1, floor: 0.72, room: 448, height: 2000 }), 0.72);
+  assert.equal(zoomToFit({ zoom: 0.9, floor: 0.72, room: 800, height: 200 }), 0.9);
+  assert.equal(zoomToFit({ zoom: 0.9, floor: 0.72, room: 0, height: 200 }), 0.9, 'a frame that is not drawn yet');
 });

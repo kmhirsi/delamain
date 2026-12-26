@@ -930,59 +930,6 @@ for (const gate of ['pass', 'fail']) {
   });
 }
 
-void test('Publish and delegate publishes, then opens the dialog of the new parent', { timeout: 30e3 }, async (t) => {
-  const s = await serve(t);
-  const model = await modelFor(s.url, 410);
-  const NEW = 900;
-  const session = {
-    id: 's1',
-    state: 'done',
-    idea: 'A new thing',
-    decisions: [],
-    draft: {
-      title: 'New thing',
-      tickets: [{ id: 'A', title: 'First part', model: 'Tier 2', blockedBy: [], warnings: [] }],
-    },
-    outline: [],
-    published: null,
-    estimate: null,
-    impact: { story: { stories: [] }, places: [], files: [], interfaces: [], components: [], decisions: [] },
-    signoff: { story: true, code: true },
-  };
-  let published = null;
-  const page = browser(t, (url, real) =>
-    url.startsWith('/plan') ? Response.json({ ...session, published }) : real(`${s.url}${url}`),
-  );
-  const { render } = await import('../plan/plan.mjs');
-  page.main.setAttribute('data-view', 'plan');
-  page.nav.arg = session.id;
-  const draw = () => render(page.main, model, page.nav);
-  page.nav.redraw = draw;
-  const post = page.nav.post;
-  page.nav.post = async (url, body) => {
-    if (url === '/plan/publish') {
-      published = { parent: NEW, complete: true, created: [{ draftId: 'A', number: NEW + 1 }] };
-    }
-    return post(url, body);
-  };
-  draw();
-  const gate = await until('the open gate', () => buttonNamed(page.body, /^(?:Next: )?create \d+ tickets?/iu));
-  gate.click();
-  const create = await until('Create on the board', () => buttonNamed(page.body, /^Create .*on the board/iu));
-  const both = /^Publish and delegate$/u;
-  if (!buttonNamed(page.body, both)) {
-    create.click();
-  }
-  const button = await until('"Publish and delegate"', () => buttonNamed(page.body, both));
-  button.click();
-  await until('the Delegate dialog of the new parent', () => dialogOf(page.body, NEW));
-  const sent = page.requests.find((r) => r.path === '/plan/publish');
-  assert.deepEqual(sent?.body, { id: session.id, confirm: true });
-  assert.deepEqual(starts(page.requests), [], 'the start ran before the confirm');
-  const body = await confirm(page, NEW);
-  assert.equal(body.parent, NEW);
-});
-
 void test('the glossary defines Orchestrator and Delegate, and the spec says Delegate', () => {
   const glossary = readFileSync(path.join(REPO, 'GLOSSARY.md'), 'utf8');
   for (const term of ['Orchestrator', 'Delegate']) {

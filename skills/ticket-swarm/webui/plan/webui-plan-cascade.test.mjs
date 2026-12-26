@@ -105,7 +105,11 @@ void test('runTurn finds a tool call that a chunk boundary splits', async (t) =>
   assert.deepEqual(seen, [1]);
 });
 
-const DRAFT = { title: 'T', body: '## Spec', tickets: [] };
+const DRAFT = {
+  title: 'T',
+  body: '## Spec',
+  tickets: [{ id: 'one', title: 'One', body: 'b', model: 'Tier 1', blockedBy: [] }],
+};
 const QUESTION = {
   id: 'off-from-phone',
   question: 'What happens when you turn it off from the phone?',
@@ -163,6 +167,14 @@ void test('an impact that changed after the draft is offered, and the offer goes
   assert.equal(loadSession({ home, id }).cascade, null);
 });
 
+void test('a scope with no tickets is never out of date, and nothing is offered to rewrite it', async (t) => {
+  const { ctx, home, id } = await answeredPlan(t);
+  patchSession({ home, id, patch: (s) => ({ draft: { ...s.draft, tickets: [] } }) });
+  newImpact(home, id, 'src/a.mjs');
+  assert.equal(offerCascade(ctx, { id, from: 'lens', what: 'x' }), null);
+  assert.equal(staleOf(loadSession({ home, id })), null);
+});
+
 void test('a choice made while an offer waits is what the offer names; with no offer it starts none', async (t) => {
   const { ctx, home, id } = await answeredPlan(t);
   newImpact(home, id, 'src/a.mjs');
@@ -195,9 +207,9 @@ void test('a finished plan offers the cascade and runs nothing until the owner a
   assert.equal(loadSession({ home, id: session.id }).cascade, null);
 });
 
-void test('updateAsk names the tiles that changed and lists what changed', () => {
+void test('updateAsk names the parts that changed and lists what changed', () => {
   const ask = updateAsk({ parts: ['code', 'ui'], lines: ['Architecture: new part Auth'], count: 3 });
-  assert.match(ask, /^Architecture and UI changed after you wrote the spec/u);
+  assert.match(ask, /^Architecture and UI changed after you wrote the scope/u);
   assert.match(ask, /- Architecture: new part Auth/u);
   assert.match(ask, /and 2 more changes/u);
 });
