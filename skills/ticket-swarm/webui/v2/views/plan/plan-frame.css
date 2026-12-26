@@ -2097,6 +2097,15 @@ button.pu-pick[aria-expanded='true'] {
 }
 
 @media (width <= 64rem) {
+  .plan.session:has(> .plan-whole),
+  .plan-whole {
+    height: 100%;
+  }
+
+  .plan-whole > .pf {
+    min-height: 100%;
+  }
+
   .plan-chat {
     border-top: 1px solid var(--line);
     border-left: 0;
