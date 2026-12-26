@@ -996,6 +996,25 @@ async function sizeFits(page, [width, height], colorScheme) {
 
 const LOAD_MS = 30e3;
 
+function loadOf(page) {
+  const began = Date.now();
+  const pending = new Map();
+  let done = 0;
+  let last = 0;
+  page.on('request', (request) => pending.set(request, Date.now() - began));
+  for (const end of ['requestfinished', 'requestfailed']) {
+    page.on(end, (request) => {
+      pending.delete(request);
+      done += 1;
+      last = Date.now() - began;
+    });
+  }
+  return () => {
+    const waiting = [...pending].map(([request, at]) => `${new URL(request.url()).pathname} since ${at} ms`);
+    return `${done} requests ended, the last at ${last} ms; still open: ${waiting.join(', ') || 'none'}`;
+  };
+}
+
 async function openRemote(t, options) {
   const { state, tunnel = false, viewport = PHONE, colorScheme = 'dark', hold = null } = options;
   const { hash = '#remote', prepare = null, line = {} } = options;
@@ -1056,8 +1075,13 @@ async function openRemote(t, options) {
   page.setDefaultTimeout(8e3);
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto(new URL(hash, tunnel ? TUNNEL : server.url).href, { timeout: LOAD_MS });
-  await page.waitForSelector('body[data-ready]', { state: 'attached', timeout: LOAD_MS });
+  const load = loadOf(page);
+  try {
+    await page.goto(new URL(hash, tunnel ? TUNNEL : server.url).href, { timeout: LOAD_MS });
+    await page.waitForSelector('body[data-ready]', { state: 'attached', timeout: LOAD_MS });
+  } catch (error) {
+    throw new Error(`${error.message}\n${load()}`, { cause: error });
+  }
   return { page, errors, calls, posted: posted.promise };
 }
 
