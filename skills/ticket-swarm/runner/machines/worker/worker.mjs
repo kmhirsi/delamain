@@ -1,7 +1,7 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import { availableParallelism, tmpdir, totalmem } from 'node:os';
+import { availableParallelism, totalmem } from 'node:os';
 import path from 'node:path';
 import { setInterval as every } from 'node:timers/promises';
 
@@ -64,19 +64,12 @@ function sweep(name) {
   }
 }
 
-function space(folder) {
-  const stat = fs.statfsSync(fs.existsSync(folder) ? folder : tmpdir());
-  return { free: stat.bavail * stat.bsize, all: stat.blocks * stat.bsize };
-}
-
 function limits() {
   const [quota, period] = readText('/sys/fs/cgroup/cpu.max').split(' ').map(Number);
   const memory = Number(readText('/sys/fs/cgroup/memory.max')) || totalmem();
   return {
     cpus: quota > 0 && period > 0 ? Math.max(1, Math.floor(quota / period)) : availableParallelism(),
     memoryGb: Math.round(memory / 2 ** 30),
-    sharedMb: Math.round(space('/dev/shm').all / 2 ** 20),
-    diskGb: Math.round(space(WORK).free / 2 ** 30),
     arch: process.arch,
     node: process.version,
   };

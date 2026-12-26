@@ -31,21 +31,11 @@ if [ "$MODE" = remove ]; then
 fi
 [ "$MODE" = start ] || [ "$MODE" = always ] || stop 'use it with no word, with "always", or with "remove".'
 
-if [ "$HOST" = mac ]; then
-  CORES=$(sysctl -n hw.ncpu)
-else
-  CORES=$(nproc)
-  FREE=$(df -Pk / | awk 'NR==2 {print int($4/1048576)}')
-  [ "$FREE" -ge 12 ] || stop "this machine has only $FREE GB of free disk. A worker needs 12."
-fi
-[ "$CORES" -ge 4 ] || stop "this machine has only $CORES CPU cores. A worker needs 4 or more."
 [ -n "$TS" ] && [ -x "$TS" ] || [ -n "${NO_TAILSCALE:-}" ] || stop 'Tailscale was not found on this machine.'
 
 if ! command -v docker >/dev/null; then
   [ "$HOST" != mac ] || stop 'install Docker Desktop first.'
   command -v apt-get >/dev/null || stop 'install Docker first.'
-  MEMORY=$(awk '/MemTotal/ {print int($2/1048576+0.5)}' /proc/meminfo)
-  [ "$MEMORY" -ge 8 ] || stop "this machine has only $MEMORY GB of memory. A worker needs 8."
   say 'Installing Docker'
   $SUDO apt-get update -q
   $SUDO apt-get install -yq docker.io
@@ -57,12 +47,13 @@ fi
 $SUDO docker info >/dev/null 2>&1 || stop 'Docker does not start.'
 
 CORES=$($SUDO docker info --format '{{.NCPU}}')
-MEMORY=$($SUDO docker info --format '{{.MemTotal}}' | awk '{print int($1/1073741824+0.5)}')
-[ "$CORES" -ge 4 ] || stop "Docker has only $CORES CPU cores. A worker needs 4 or more."
-[ "$MEMORY" -ge 8 ] || stop "Docker has only $MEMORY GB of memory. A worker needs 8."
+MEMORY=$($SUDO docker info --format '{{.MemTotal}}' | awk '{print int($1/1048576)}')
 CPUS=$CORES
 [ "$CORES" -le 4 ] || CPUS=$((CORES - 2))
-say "The worker gets $CPUS of $CORES CPU cores and $((MEMORY - 2)) of $MEMORY GB of memory"
+SPARE=$((MEMORY / 4))
+[ "$SPARE" -le 2048 ] || SPARE=2048
+LIMIT=$((MEMORY - SPARE))
+say "The worker gets $CPUS of $CORES CPU cores and $LIMIT of $MEMORY MB of memory"
 
 DIR=$(mktemp -d)
 trap 'rm -rf "$DIR"' EXIT
@@ -82,7 +73,7 @@ if [ "$HOST" != wsl ] || [ "$MODE" = always ]; then RESTART=unless-stopped; fi
 say 'Starting it'
 $SUDO docker rm -f $NAME >/dev/null 2>&1 || true
 $SUDO docker run -d --name $NAME --init --restart $RESTART --cap-add NET_ADMIN \
-  --dns 1.1.1.1 --dns 9.9.9.9 --cpus $CPUS --memory $((MEMORY - 2))g --shm-size 2g --pids-limit 4096 \
+  --dns 1.1.1.1 --dns 9.9.9.9 --cpus $CPUS --memory ${LIMIT}m --shm-size 2g --pids-limit 4096 \
   -p "$AT:$PORT:22" -v $NAME:/work -v $NAME-key:/etc/ssh/worker -e WORKER_KEY='@@key@@' $NAME >/dev/null
 UP=
 for _ in $(seq 20); do

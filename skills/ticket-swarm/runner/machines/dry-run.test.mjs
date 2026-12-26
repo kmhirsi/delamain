@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { machinesFixture } from '../../fixtures/machines-harness.mjs';
-import { dryRun, gateCommand, lacks, seatsFor } from './dry-run.mjs';
+import { dryRun, gateCommand, seatsFor } from './dry-run.mjs';
 import { addMachine, findMachine, isReady, trialOf } from './store.mjs';
 
-const big = { cpus: 16, memoryGb: 16, sharedMb: 2048, diskGb: 100, arch: 'x64' };
+const big = { cpus: 16, memoryGb: 16, arch: 'x64' };
 const PASS = `node -e "setTimeout(()=>{},300)"`;
 
-const trial = (t, checks, { limits = big, key = 'one', retest } = {}) => {
+const trial = (t, checks, { limits = big, key = 'one', retest, testMs } = {}) => {
   const f = machinesFixture(t, { checks, retest });
   addMachine({ name: 'atlas', host: 'atlas.test' }, f.home);
   const dial = (machine, home) => {
@@ -18,7 +18,7 @@ const trial = (t, checks, { limits = big, key = 'one', retest } = {}) => {
     };
   };
   const go = async () =>
-    await dryRun({ id: 'atlas', cwd: f.root, home: f.home, dial, scan: async () => key, waitMs: 50 });
+    await dryRun({ id: 'atlas', cwd: f.root, home: f.home, dial, scan: async () => key, waitMs: 50, testMs });
   return { ...f, go, trial: () => trialOf('atlas', f.home), machine: () => findMachine('atlas', f.home) };
 };
 
@@ -32,11 +32,17 @@ test('a machine that passes every step joins this repo', async (t) => {
   assert.deepEqual([f.machine().hostKey, f.machine().cpus], ['one', 16]);
 });
 
-test('a small machine is refused before any code is sent to it', async (t) => {
+test('a small machine is tried like any other', async (t) => {
   const f = trial(t, [PASS], { limits: { ...big, cpus: 1, memoryGb: 2 } });
+  assert.ok(await f.go());
+  assert.equal(isReady(f.machine(), f.repo), true);
+  assert.equal(f.machine().cpus, 1);
+});
+
+test('tests that never end are stopped, and the machine stays out', async (t) => {
+  const f = trial(t, [`node -e "setInterval(()=>{},1000)"`], { testMs: 2000 });
   assert.equal(await f.go(), null);
-  assert.equal(f.trial().why, 'It has 1 CPU cores. A test machine needs 4.');
-  assert.deepEqual(f.calls, []);
+  assert.match(f.trial().why, /^The tests were not done after/u);
   assert.equal(isReady(f.machine(), f.repo), false);
 });
 
@@ -97,9 +103,4 @@ test('the gate of a dry run is the whole suite', (t) => {
   assert.equal(gateCommand(machinesFixture(t, { checks, rerun: ['npm test', 'unit {e2e}'] }).root), 'npm test');
   assert.equal(gateCommand(machinesFixture(t, { checks }).root), 'npm test');
   assert.equal(gateCommand(machinesFixture(t).root), null);
-});
-
-test('what a machine lacks is named with what it needs', () => {
-  assert.equal(lacks(big), null);
-  assert.match(lacks({ ...big, sharedMb: 64 }), /64 MB of shared memory\. A test machine needs 1024/u);
 });

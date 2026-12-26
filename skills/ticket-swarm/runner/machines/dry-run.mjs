@@ -15,10 +15,8 @@ import { findMachine, markUp, MAX_GATES, patchMachine, repoKey, seatDir, writeTr
 
 export const STEPS = ['connect', 'setup', 'failures', 'tests', 'many'];
 const WAIT_MS = 60 * 60e3;
-const LIMIT_MS = 90 * 60e3;
+const LIMIT_MS = 2 * 60 * 60e3;
 const PROOF_CODE = 7;
-const NEEDS = { cpus: [4, 'CPU cores'], memoryGb: [6, 'GB of memory'], sharedMb: [1024, 'MB of shared memory'] };
-const NEEDS_DISK = 5;
 const GAIN = 0.95;
 
 const swarmOf = (cwd) => readJson(path.join(path.dirname(commonDir(cwd)), 'docs', 'agents', 'board.json'))?.swarm ?? {};
@@ -27,12 +25,6 @@ export function gateCommand(cwd) {
   const swarm = swarmOf(cwd);
   const whole = (swarm.rerun ?? []).find((c) => !c.includes('{'));
   return whole ?? (swarm.checks ?? []).at(-1) ?? null;
-}
-
-export function lacks(limits) {
-  const needs = Object.entries({ ...NEEDS, diskGb: [NEEDS_DISK, 'GB of free disk'] });
-  const short = needs.find(([key, [least]]) => limits[key] < least);
-  return short ? `It has ${limits[short[0]]} ${short[1][1]}. A test machine needs ${short[1][0]}.` : null;
 }
 
 export const seatsFor = (tries) => {
@@ -91,19 +83,32 @@ async function connect(machine, { home, dial, scan, waitMs }) {
     );
   }
   const known = patchMachine(machine.id, () => ({ hostKey }), home);
-  const limits = JSON.parse(await dial(known, home).call(['limits']));
-  const { cpus, memoryGb, arch } = limits;
-  const next = patchMachine(machine.id, () => ({ cpus, memoryGb, arch }), home);
-  const why = lacks(limits);
-  if (why) {
-    throw new TrialError(why);
-  }
-  return next;
+  const { cpus, memoryGb, arch } = JSON.parse(await dial(known, home).call(['limits']));
+  return patchMachine(machine.id, () => ({ cpus, memoryGb, arch }), home);
 }
+
+const lostOne = (error) => {
+  if (error instanceof TrialError || error.name === 'MachineError') {
+    return { code: 1, testMs: 0 };
+  }
+  throw error;
+};
+
+const lateText = (ms, { done = 0, total = 0 } = {}) =>
+  `The tests were not done after ${Math.round(ms / 60e3)} minutes${total > 0 ? `: ${done} of ${total}` : ''}.`;
 
 const tailOf = (text) => text.trim().split(/\r?\n/u).slice(-12).join('\n');
 
-export async function dryRun({ id, cwd, home, dial = sshDial, scan = scanKey, waitMs = WAIT_MS, now = Date.now }) {
+export async function dryRun({
+  id,
+  cwd,
+  home,
+  dial = sshDial,
+  scan = scanKey,
+  waitMs = WAIT_MS,
+  testMs = LIMIT_MS,
+  now = Date.now,
+}) {
   const found = findMachine(id, home);
   if (!found) {
     throw new Error(`There is no machine ${id}.`);
@@ -123,7 +128,7 @@ export async function dryRun({ id, cwd, home, dial = sshDial, scan = scanKey, wa
     }
     const machine = await connect(found, { home, dial, scan, waitMs });
     const line = dial(machine, home);
-    const go = async (command, { n = 0, limitMs = LIMIT_MS } = {}) => {
+    const go = async (command, { n = 0, limitMs = testMs } = {}) => {
       let out = '';
       const count = countTo(track, n, now);
       const job = { cwd, repo, sha, cmd: command, jobs: machine.cpus, seat: `${hostname()}-trial-${n}`, limitMs };
@@ -162,7 +167,7 @@ export async function dryRun({ id, cwd, home, dial = sshDial, scan = scanKey, wa
     step('tests');
     const first = await suite();
     if (first.code !== 0) {
-      const why = first.kind === 'timeout' ? 'All tests took over 90 minutes.' : 'The tests do not pass on it.';
+      const why = first.kind === 'timeout' ? lateText(testMs, track.trial.gates[0]) : 'The tests do not pass on it.';
       track.set({ files: first.files.slice(0, 50) });
       throw new TrialError(`${why}\n${gateTail(first.out)}`.trim());
     }
@@ -173,7 +178,7 @@ export async function dryRun({ id, cwd, home, dial = sshDial, scan = scanKey, wa
       const each = tries.at(-1).ms / (count - 1);
       const limitMs = Math.round(each * count);
       track.set({ gates: [] });
-      const all = await Promise.all(Array.from({ length: count }, (_, k) => suite({ n: k, limitMs })));
+      const all = await Promise.all(Array.from({ length: count }, (_, k) => suite({ n: k, limitMs }).catch(lostOne)));
       const ms = Math.max(...all.map((r) => r.testMs));
       tries.push({ n: count, ms, ok: all.every((r) => r.code === 0) });
       track.set({ tries });
