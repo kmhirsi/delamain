@@ -53,6 +53,12 @@ test('tests that fail there keep the machine out', async (t) => {
   assert.match(f.trial().detail, /no Chrome/u);
 });
 
+test('a tool that is not there is named', async (t) => {
+  const f = trial(t, [`node -e "console.log('/bin/sh: 1: elixir: not found');process.exit(127)"`]);
+  assert.equal(await f.go(), null);
+  assert.match(f.trial().why, /^The tests need elixir, which the container does not have\./u);
+});
+
 const FLAKY = `node -e "console.log('test at say.mjs:1:1');process.exit(1)"`;
 
 test('a test file that fails once and passes alone does not keep the machine out', async (t) => {

@@ -2,7 +2,7 @@
 
 Delamain can send its test runs to a container on another computer of yours. Gates and the test files of agents then run there, and your PC stays free. Agents, git and your tokens stay on your PC.
 
-**What is proven, and what is not.** It ran the whole test suite of this repo in a container on the same PC. It has not been checked yet with a second computer over Tailscale, with several machines at once, with the word `always`, or on a Linux server or a Mac.
+**What is proven, and what is not.** It ran the whole test suite of this repo on a second computer over Tailscale (Windows on ARM, set up with the word `always`), and three gates at once on two machines. It has not been checked yet on a Linux server or a Mac.
 
 ## What you need
 
@@ -36,6 +36,46 @@ No size of computer is refused. The dry run shows whether it can do the work.
 
 A machine joins for one repo. For another repo, open that repo and start a dry run from the menu of the machine.
 
+## Which repos work
+
+Any repo whose tests run on Linux without a screen. One container serves all your repos, and Delamain installs what each one needs, once.
+
+| Needs                                                                | What you do                                                                                                                         |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Node, C or C++                                                       | Nothing, they are there. A `.nvmrc` chooses another Node.                                                                           |
+| Python, Go, Rust, Java, Kotlin, .NET, Ruby, Bun or Deno              | Nothing. The language and its version come from the files of the repo, such as `go.mod`, `rust-toolchain.toml` or `pyproject.toml`. |
+| Another language, or another version                                 | Name it in `mise.toml` or `.tool-versions` in the repo, or in `tools` below. [mise](https://mise.jdx.dev) installs it.              |
+| A Debian package: a database, a library                              | Name it in `packages` below. A database does not start by itself: your test command starts it.                                      |
+| Docker inside the tests, a macOS or Windows program, a screen, a GPU | These do not work there. The tests of that repo stay on your PC.                                                                    |
+
+In `docs/agents/board.json` of the repo:
+
+```json
+{
+  "swarm": {
+    "install": "go mod download",
+    "machine": {
+      "tools": { "go": "1.24" },
+      "packages": ["postgresql"],
+      "env": ["API_URL"]
+    }
+  }
+}
+```
+
+These settings come from the worktree that asks for the run, so a branch can change them and test the change. Your environment variables do not leave your PC, because they can hold tokens. `env` names the ones that the tests need, and only those are sent.
+
+If something is missing, the dry run names it and the machine stays out for that repo. Its tests then run on your PC, as before.
+
+## When a gate fails there
+
+Delamain finds out whether the machine or the change is the cause. It first runs the tests that failed again on the same machine: if they pass now, they are flaky, and the output says so. Then it runs them on the last commit that passed there.
+
+- **They fail there too:** the machine changed. It is set aside, the Machines page says why, and the run starts again on another machine or on your PC. Start a dry run when it is fixed.
+- **They pass:** the change broke them. The output says so, and names what the change does to the tools, the packages, the install command or the lock files.
+
+When the tests grow too large for a machine, Health says so under **Tests**, with a button that asks an agent for a plan to trim them.
+
 ## From the terminal
 
 ```bash
@@ -53,7 +93,7 @@ npx @kmhirsi/delamain swarm machines remove <name>
 ## Why it is safe
 
 - Delamain reaches the container only, never the computer that holds it.
-- The container has no folder of that computer, no Docker socket and no privileged mode. It may change its own network only, for its firewall.
+- The container has no folder of that computer, no Docker socket and no privileged mode. It may change its own network only, for its firewall. The tests run without root. For the packages above they can call one script, which installs Debian packages by name and does nothing else.
 - It is reached over your Tailscale network only, and it cannot reach your private network or your other Tailscale devices.
 
 ## Take one off

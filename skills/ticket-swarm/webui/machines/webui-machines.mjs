@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   downOf,
   gateCommand,
+  swarmHere,
   gateMsOf,
   listMachines,
   readRunLog,
@@ -68,8 +69,19 @@ function lanesOf(machine, { repo, recent, home, now }) {
 }
 
 function trialView(trial, now) {
-  const { step = 0, startedAt, gates = [], tries = [], why = null, detail = '', files = [], state } = trial;
+  const {
+    step = 0,
+    startedAt,
+    gates = [],
+    tries = [],
+    why = null,
+    detail = '',
+    files = [],
+    state,
+    aside = false,
+  } = trial;
   return {
+    aside,
     state,
     step,
     startedAt,
@@ -131,7 +143,7 @@ function keyOf(root) {
 
 function commandOf(root) {
   try {
-    return gateCommand(root);
+    return gateCommand(swarmHere(root));
   } catch {
     return null;
   }

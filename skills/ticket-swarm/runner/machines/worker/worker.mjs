@@ -7,6 +7,11 @@ import { setInterval as every } from 'node:timers/promises';
 
 const WORK = process.env.DELAMAIN_WORK ?? '/work';
 const LEASE_MS = Number(process.env.DELAMAIN_LEASE_MS ?? 45e3);
+const MISE = JSON.parse(process.env.DELAMAIN_MISE ?? '["mise"]');
+const PACKAGES = '/opt/worker/packages.sh';
+const CONFIGS = ['mise.toml', '.mise.toml', '.config/mise.toml', '.tool-versions'];
+const OLD = 'This container is older than this Delamain. Get the setup file again and run it on that computer.';
+const SETUP_MS = 30 * 60e3;
 const KEEP_REFS = 40;
 const DAY_MS = 864e5;
 const [, , verb, repo, id, arg] = process.argv;
@@ -81,6 +86,7 @@ function ready(sha) {
     git('init', '-q', '--bare', store);
     git('--git-dir', store, 'config', 'gc.auto', '0');
   }
+  git('--git-dir', store, 'config', 'receive.shallowUpdate', 'true');
   const found = spawnSync('git', ['--git-dir', store, 'cat-file', '-e', `${sha}^{commit}`], {
     stdio: 'ignore',
     ...HIDDEN,
@@ -106,17 +112,116 @@ function tidy() {
   }
 }
 
-function install(tree, { install: cmd, share }, log) {
+function checkout(tree, sha) {
+  git('init', '-q', tree);
+  git('-C', tree, 'remote', 'add', 'origin', store);
+  const own = path.join(tree, '.git');
+  fs.mkdirSync(path.join(own, 'objects', 'info'), { recursive: true });
+  fs.writeFileSync(
+    path.join(own, 'objects', 'info', 'alternates'),
+    `${path.join(store, 'objects').replaceAll('\\', '/')}\n`,
+  );
+  if (fs.existsSync(path.join(store, 'shallow'))) {
+    fs.copyFileSync(path.join(store, 'shallow'), path.join(own, 'shallow'));
+  }
+  git('-C', tree, 'checkout', '-q', '--detach', sha);
+}
+
+class SetupError extends Error {}
+
+const cached = (name) => path.join(WORK, 'cache', name);
+const tooled = (name) => path.join(WORK, 'tools', name);
+
+function envOf(job) {
+  const base = process.platform === 'win32' ? process.env : { PATH: process.env.PATH, LANG: 'C.UTF-8', USER: 'worker' };
+  return {
+    ...job.env,
+    ...base,
+    HOME: at('home'),
+    TMPDIR: at('tmp'),
+    SWARM_TEST_JOBS: String(job.jobs),
+    DELAMAIN_RUN: id,
+    MISE_DATA_DIR: tooled('mise'),
+    MISE_CACHE_DIR: cached('mise'),
+    MISE_TRUSTED_CONFIG_PATHS: runs,
+    MISE_YES: '1',
+    CARGO_HOME: tooled('cargo'),
+    RUSTUP_HOME: tooled('rustup'),
+    GOMODCACHE: cached('go-mod'),
+    GOCACHE: cached('go-build'),
+    PIP_CACHE_DIR: cached('pip'),
+    UV_CACHE_DIR: cached('uv'),
+    POETRY_CACHE_DIR: cached('poetry'),
+    MAVEN_ARGS: `-Dmaven.repo.local=${cached('maven')}`,
+    GRADLE_USER_HOME: cached('gradle'),
+    NUGET_PACKAGES: cached('nuget'),
+    npm_config_cache: cached('npm'),
+    COREPACK_HOME: cached('corepack'),
+    COREPACK_ENABLE_DOWNLOAD_PROMPT: '0',
+    PLAYWRIGHT_BROWSERS_PATH: cached('playwright'),
+  };
+}
+
+function act([command, ...args], { why, ...options }) {
+  try {
+    return execFileSync(command, args, { ...HIDDEN, timeout: SETUP_MS, ...options });
+  } catch (error) {
+    throw new SetupError(error.code === 'ENOENT' ? OLD : why, { cause: error });
+  }
+}
+
+function equip(tree, { tools = [], packages = [] }, { env, log }) {
+  const shown = { cwd: tree, env, stdio: ['ignore', log, log] };
+  if (packages.length > 0) {
+    if (!fs.existsSync(PACKAGES)) {
+      throw new SetupError(OLD);
+    }
+    act(['sudo', '-n', PACKAGES, ...packages], {
+      ...shown,
+      why: `It could not install the packages ${packages.join(', ')}.`,
+    });
+  }
+  const config = CONFIGS.find((name) => fs.existsSync(path.join(tree, name)));
+  if (tools.length === 0 && !config) {
+    return env;
+  }
+  for (const tool of tools) {
+    act([...MISE, 'install', '--quiet', tool], {
+      ...shown,
+      why: `It could not install ${tool}, which this repo needs.`,
+    });
+  }
+  if (config) {
+    act([...MISE, 'install', '--quiet'], { ...shown, why: `It could not install the tools that ${config} names.` });
+  }
+  const read = {
+    ...shown,
+    stdio: ['ignore', 'pipe', log],
+    encoding: 'utf8',
+    why: 'It could not read the tools of this repo.',
+  };
+  const full = { ...env, ...JSON.parse(act([...MISE, 'env', '--json', ...tools], read)) };
+  if (!full.PATH.split(path.delimiter).some((folder) => /[\\/]python[\\/]/u.test(folder))) {
+    return full;
+  }
+  const venv = at('venv');
+  const python = { ...shown, env: full, shell: true, why: 'It could not make a Python environment.' };
+  act([`python -m venv "${venv}"`], python);
+  const bin = path.join(venv, process.platform === 'win32' ? 'Scripts' : 'bin');
+  return { ...full, VIRTUAL_ENV: venv, PATH: `${bin}${path.delimiter}${full.PATH}` };
+}
+
+function install(tree, { install: cmd, share, tools = [] }, { env, log }) {
   if (!cmd) {
     return;
   }
-  const shell = { ...HIDDEN, shell: true, stdio: ['ignore', log, log] };
-  const keys = (share?.keys ?? []).filter((key) => fs.existsSync(path.join(tree, key)));
+  const shell = { ...HIDDEN, timeout: SETUP_MS, env, shell: true, stdio: ['ignore', log, log] };
+  const keys = env.VIRTUAL_ENV ? [] : (share?.keys ?? []).filter((key) => fs.existsSync(path.join(tree, key)));
   if (keys.length === 0) {
     execFileSync(cmd, { cwd: tree, ...shell });
     return;
   }
-  const hash = createHash('sha1').update(cmd);
+  const hash = createHash('sha1').update([cmd, ...tools].join('\n'));
   for (const key of keys) {
     hash.update(key).update(fs.readFileSync(path.join(tree, key)));
   }
@@ -151,32 +256,35 @@ function finish(result) {
 async function run() {
   const job = JSON.parse(readText(at('job.json')));
   const log = fs.openSync(at('log'), 'a');
-  const began = Date.now();
+  const began = performance.now();
   const tree = at('tree');
   const kept = path.join(WORK, 'times', `${repo}.json`);
   const times = path.join(tree, '.claude', 'swarm', 'test-times.json');
+  let env;
   try {
-    git('clone', '-q', '--shared', '--no-checkout', store, tree);
-    git('-C', tree, 'checkout', '-q', '--detach', job.sha);
-    install(tree, job, log);
+    checkout(tree, job.sha);
     fs.mkdirSync(at('home'));
     fs.mkdirSync(at('tmp'));
+    env = equip(tree, job, { env: envOf(job), log });
+    install(tree, job, { env, log });
     if (fs.existsSync(kept)) {
       fs.mkdirSync(path.dirname(times), { recursive: true });
       fs.copyFileSync(kept, times);
     }
   } catch (error) {
     fs.writeSync(log, `${error.message}\n${error.stderr ?? ''}\n`);
-    finish({ kind: 'machine', code: null, why: 'The code could not be set up on it.' });
+    finish({
+      kind: 'machine',
+      code: null,
+      why: error instanceof SetupError ? error.message : 'The code could not be set up on it.',
+    });
     return;
   }
-  const readyMs = Date.now() - began;
-  const own = { HOME: at('home'), TMPDIR: at('tmp'), SWARM_TEST_JOBS: String(job.jobs), DELAMAIN_RUN: id };
-  const base = process.platform === 'win32' ? process.env : { PATH: process.env.PATH, LANG: 'C.UTF-8', USER: 'worker' };
+  const readyMs = Math.round(performance.now() - began);
   const child = spawn(job.cmd, {
     shell: true,
     cwd: path.join(tree, job.folder ?? ''),
-    env: { ...base, ...own },
+    env,
     detached: process.platform !== 'win32',
     windowsHide: true,
     stdio: ['ignore', log, log],
@@ -185,7 +293,7 @@ async function run() {
   let cut = null;
   const watch = setInterval(() => {
     const left = Date.now() - fs.statSync(at('lease')).mtimeMs > LEASE_MS;
-    if (left || Date.now() - began - readyMs > job.limitMs) {
+    if (left || performance.now() - began - readyMs > job.limitMs) {
       cut = left ? 'left' : 'timeout';
       end(child.pid);
       sweep(id);
@@ -195,7 +303,7 @@ async function run() {
     child.on('close', (...result) => resolve(result));
   });
   clearInterval(watch);
-  const testMs = Date.now() - began - readyMs;
+  const testMs = Math.round(performance.now() - began - readyMs);
   end(child.pid);
   sweep(id);
   if (fs.existsSync(times)) {
@@ -204,7 +312,7 @@ async function run() {
     fs.renameSync(`${kept}.${id}`, kept);
   }
   finish({ kind: cut ?? 'test', code: cut ? 124 : (code ?? 1), signal, readyMs, testMs });
-  for (const name of ['tree', 'tmp', 'home']) {
+  for (const name of ['tree', 'tmp', 'home', 'venv']) {
     remove(at(name));
   }
   tidy();

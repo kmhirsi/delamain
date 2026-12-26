@@ -4,11 +4,12 @@ import { affectedTests } from './affected.mjs';
 import { retestAt, TEST_FILE } from '../files.mjs';
 import { SELF } from '../loop/agents.mjs';
 import { cacheKey, cached, rememberPass, treeOf } from './gate-cache.mjs';
+import { failedTestFiles } from './failed-files.mjs';
 import { recordFlaky } from './flaky.mjs';
 import { gateProgress, lineSplitter } from './gate-progress.mjs';
 import { softOrHardFail, tierName } from '../ladder/ladder.mjs';
 import { hostFreeEnv } from '../run-files/hidden.mjs';
-import { RUN_ENV, runnerWaitedMs, testSlots } from '../commands/lockrecord.mjs';
+import { RUN_ENV, runnerWaits, testSlots } from '../commands/lockrecord.mjs';
 import { sh, git } from '../run-files/proc.mjs';
 import { reviewParts, partTask, mergeReviews, shotCommand } from './review.mjs';
 import { REVIEW_SCHEMA } from '../loop/schemas.mjs';
@@ -40,17 +41,6 @@ export function gateEnv(root, T) {
 export function namedFiles(text, dir) {
   const named = (text.match(/[\w.-]+(?:[/\\]+[\w.-]+)+\.\w+/gu) ?? []).map((f) => f.replaceAll(/[/\\]+/gu, '/'));
   return [...new Set(named)].filter((f) => existsSync(path.join(dir, f)));
-}
-
-const FAILED_AT = /^\s*test at (.+?):\d+:\d+\s*$/gmu;
-const TAP_FAILED_AT = /^not ok\b[^\n]*\n(?:[ \t][^\n]*\n)*?[ \t]+location: '(.+?):\d+:\d+'/gmu;
-
-export function failedTestFiles(out, dir) {
-  const named = [...out.matchAll(FAILED_AT), ...out.matchAll(TAP_FAILED_AT)].map((m) => m[1].replaceAll(/\\+/gu, '/'));
-  const files = named.map((f) => (path.isAbsolute(f) ? path.relative(dir, f).replaceAll('\\', '/') : f));
-  return [...new Set(files)].filter(
-    (f) => f && !f.startsWith('../') && !path.isAbsolute(f) && existsSync(path.join(dir, f)),
-  );
 }
 
 const FAILED_TEST = /^\s*(?:✖|×|not ok\b|FAIL\b)/u;
@@ -278,7 +268,8 @@ export class SwarmGates extends SwarmWorktrees {
         key = null;
       }
     }
-    const t0 = Date.now();
+    const t0 = performance.now();
+    const waitedBefore = lockName ? runnerWaits(p, ticket) : 0;
     const opts = {
       cwd: p,
       shell: true,
@@ -292,6 +283,7 @@ export class SwarmGates extends SwarmWorktrees {
         return sh(command, [], { ...opts, ...watch(), cuttable: true });
       });
     let r = await attempt(line);
+    this.machineNews(n, r.err);
     let flaky = [];
     let how = 'alone';
     if (r.code !== 0 && heavy) {
@@ -317,8 +309,8 @@ export class SwarmGates extends SwarmWorktrees {
         this.recordFlaky({ files: flaky, n, cmd, output: gateTail(first) });
       }
     }
-    const ms = Date.now() - t0;
-    const waitedMs = lockName ? runnerWaitedMs(p, { ticket, since: t0 }) : 0;
+    const ms = Math.round(performance.now() - t0);
+    const waitedMs = lockName ? runnerWaits(p, ticket) - waitedBefore : 0;
     progress?.finish(i, { ok: r.code === 0, ms: Math.max(0, ms - waitedMs) });
     const times = `${gateTimes(ms, waitedMs)}${placeNote(progress?.where())}`;
     this.history.recordGate(this.state.tickets[n], { cmd, ok: r.code === 0, ms });
@@ -338,6 +330,12 @@ export class SwarmGates extends SwarmWorktrees {
     }
     this.emit(`#${n} check ok (${times}): ${cmd}${note}`);
     return null;
+  }
+
+  machineNews(n, text) {
+    for (const [, news] of String(text ?? '').matchAll(/^\[machines\] !!! (.+) !!!\s*$/gmu)) {
+      this.emit(`#${n} ${news}`);
+    }
   }
 
   recordFlaky({ files, n, cmd, output }) {

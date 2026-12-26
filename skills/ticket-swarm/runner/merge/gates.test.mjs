@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { SwarmGates, failedTestFiles, gateEnv, gateTail, namedFiles } from './gates.mjs';
+import { failedTestFiles } from './failed-files.mjs';
+import { SwarmGates, gateEnv, gateTail, namedFiles } from './gates.mjs';
 import { SwarmTicket } from '../loop/ticket.mjs';
 
 void test('gateTail names a failed test that is far above the end of the output', () => {
@@ -311,4 +312,13 @@ void test('weakened tests go to the tester, to the coder when there is none, and
   assert.deepEqual(rolesFor(['coder', 'tester', 'merge']), ['tester']);
   assert.deepEqual(rolesFor(['coder']), ['coder']);
   assert.deepEqual(rolesFor(['coder', 'tester'], { cmd: 'weakened tests', roles: ['tester'] }), ['coder', 'tester']);
+});
+
+void test('a failed file that a test machine names by its own path is found here', (t) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'failed-files-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(path.join(dir, 'lib'));
+  writeFileSync(path.join(dir, 'lib', 'a.test.mjs'), '');
+  const out = "not ok 1 - it works\n  ---\n  location: '/work/runs/r-0f3a-12/tree/lib/a.test.mjs:3:1'\n";
+  assert.deepEqual(failedTestFiles(out, dir), ['lib/a.test.mjs']);
 });

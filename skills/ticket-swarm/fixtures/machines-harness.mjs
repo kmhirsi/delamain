@@ -9,7 +9,7 @@ import { addMachine, patchMachine, repoKey } from '../runner/machines/store.mjs'
 const HIDDEN_ONLY = pathToFileURL(path.join(import.meta.dirname, 'hidden-only.mjs')).href;
 const WORKER = path.join(import.meta.dirname, '..', 'runner', 'machines', 'worker', 'worker.mjs');
 
-export function machinesFixture(t, swarm = {}) {
+export function machinesFixture(t, swarm = {}, { files = {}, mise } = {}) {
   const base = mkdtempSync(path.join(tmpdir(), 'machines-test-'));
   t.after(() => rmSync(base, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }));
   const root = path.join(base, 'repo');
@@ -25,6 +25,10 @@ export function machinesFixture(t, swarm = {}) {
   writeFileSync(path.join(root, 'docs', 'agents', 'board.json'), JSON.stringify({ swarm }));
   writeFileSync(path.join(root, '.gitignore'), '.claude/\n');
   writeFileSync(path.join(root, 'say.mjs'), "console.log('first');\n");
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
+    writeFileSync(path.join(root, name), text);
+  }
   git('init', '-q', '-b', 'main');
   git('add', '-A');
   git('commit', '-q', '-m', 'start');
@@ -34,7 +38,9 @@ export function machinesFixture(t, swarm = {}) {
   const dead = new Set();
   const calls = [];
   const dial = (machine) => {
-    const env = { ...process.env, DELAMAIN_WORK: at(machine.id), DELAMAIN_LEASE_MS: '4000', NODE_OPTIONS: `--import=${HIDDEN_ONLY}` };
+    const env = { ...process.env, DELAMAIN_WORK: at(machine.id), DELAMAIN_LEASE_MS: '4000', NODE_OPTIONS: `--import=${HIDDEN_ONLY}`,
+      ...(mise && { DELAMAIN_MISE: JSON.stringify(mise(base)) }),
+    };
     return {
       async call(args, input) {
         calls.push([machine.id, args[0]]);

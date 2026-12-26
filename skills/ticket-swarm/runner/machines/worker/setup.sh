@@ -63,6 +63,9 @@ DELAMAIN_EOF
 cat > "$DIR/entry.sh" <<'DELAMAIN_EOF'
 @@entry.sh@@
 DELAMAIN_EOF
+cat > "$DIR/packages.sh" <<'DELAMAIN_EOF'
+@@packages.sh@@
+DELAMAIN_EOF
 say 'Building the worker (several minutes the first time)'
 $SUDO docker build -t $NAME "$DIR"
 
