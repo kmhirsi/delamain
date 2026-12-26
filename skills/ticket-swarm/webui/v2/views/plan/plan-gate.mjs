@@ -301,10 +301,17 @@ function lookBack(session, fx, shown) {
   });
 }
 
+const TURNS = new Set(['estimate-impact', 'draw-undrawn', 'cut-tickets']);
+
+const noted = (gate, note) =>
+  TURNS.has(gate.item)
+    ? { tone: 'red', lead: 'That did not work.', text: note, words: 'Try again' }
+    : { tone: 'amber', lead: null, text: note };
+
 export function gateFor(session, fx = {}, shown = nowOf(session)) {
   const now = nowOf(session);
   const gate = fx.history || shown !== now ? lookBack(session, fx, shown) : nowGate(session, fx, now);
-  const said = fx.note ? { tone: 'amber', lead: null, text: fx.note } : {};
+  const said = fx.note ? noted(gate, fx.note) : {};
   const pressed = fx.pressing ? { kind: 'work', item: 'step-busy', act: null, share: null, ...fx.pressing } : {};
   return { ...gate, ...said, ...pressed };
 }

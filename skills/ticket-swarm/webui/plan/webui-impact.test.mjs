@@ -541,7 +541,7 @@ test('an impact turn with no JSON twice is refused and saves nothing', async () 
   const spawn = fakeClaude([answer('no json', 0.1), answer('still none', 0.1)]);
   await assert.rejects(
     impactTurn({ home, root: tmp(), spawn, cfg: {}, provider: 'claude' }, { id: 's1' }),
-    /no impact/u,
+    /could not be read/u,
   );
   assert.equal(loadSession({ home, id: 's1' }).impact, undefined);
   await assert.rejects(impactTurn({ home, root: tmp(), spawn, cfg: {} }, { id: 'nope' }), /No such session/u);

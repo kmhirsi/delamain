@@ -123,3 +123,11 @@ test('the same button element takes the act of the next step', () => {
   item(old, 'approve-scope').fire('click');
   assert.deepEqual(calls, ['story']);
 });
+
+test('a planner turn that failed is red and offers to try again; another note only says itself', () => {
+  const failed = gateFor(approved, { note: 'The answer could not be read.' });
+  assert.deepEqual([failed.item, failed.tone, failed.words], ['estimate-impact', 'red', 'Try again']);
+  assert.equal(failed.text, 'The answer could not be read.');
+  const noted = gateFor(scoped, { note: 'Another turn runs.' });
+  assert.deepEqual([noted.tone, noted.words, noted.text], ['amber', 'Approve the scope', 'Another turn runs.']);
+});
