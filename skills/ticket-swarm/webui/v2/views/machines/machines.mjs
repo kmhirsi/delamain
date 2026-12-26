@@ -101,7 +101,7 @@ const readingRow = () =>
   h(
     'section',
     { class: 'mc-row' },
-    h('div', { class: 'mc-note', role: 'status' }, h('span', { class: 'spinner' }), 'Reading your machines'),
+    h('div', { class: 'mc-who', role: 'status' }, h('b', {}, h('span', { class: 'spinner' }), 'Reading your machines')),
   );
 
 function alarmOf({ home, now }) {
