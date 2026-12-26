@@ -110,6 +110,13 @@ const MAX_LINE = 6000;
 
 const withE2e = (cmd, paths) => (cmd.includes('{e2e}') ? cmd.replaceAll('{e2e}', () => paths).trimEnd() : cmd);
 
+function placeNote(machine) {
+  if (machine === undefined) {
+    return '';
+  }
+  return machine ? ` on ${machine}` : ' on this PC (NO TEST MACHINE ANSWERED)';
+}
+
 const inSeconds = (ms) => `${Math.round(ms / 1000)}s`;
 
 function gateTimes(ms, waitedMs) {
@@ -293,7 +300,7 @@ export class SwarmGates extends SwarmWorktrees {
     const ms = Date.now() - t0;
     const waitedMs = lockName ? runnerWaitedMs(p, { ticket, since: t0 }) : 0;
     progress?.finish(i, { ok: r.code === 0, ms: Math.max(0, ms - waitedMs) });
-    const times = gateTimes(ms, waitedMs);
+    const times = `${gateTimes(ms, waitedMs)}${placeNote(progress?.where())}`;
     this.history.recordGate(this.state.tickets[n], { cmd, ok: r.code === 0, ms });
     this.save();
     if (r.code !== 0) {

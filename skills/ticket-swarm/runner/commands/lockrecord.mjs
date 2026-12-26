@@ -16,6 +16,7 @@ const mainSwarmDir = (cwd) => swarmDir(path.dirname(commonDir(cwd)));
 export const MAX_SLOTS = 16;
 export const MAX_AGENTS = 32;
 const DEFAULT_AGENTS = 16;
+const DEFAULT_TESTS = 4;
 export const maxTestFiles = () => availableParallelism() * 2;
 export const RUN_ENV = 'SWARM_RUN';
 export const runName = (key) => /^p\d+/u.exec(key ?? '')?.[0] ?? (key || null);
@@ -32,7 +33,7 @@ export function lockSlots(cwd, name) {
   }
   const config = readJson(path.join(root, 'docs', 'agents', 'board.json'));
   const slots = config?.swarm?.lockSlots?.[name];
-  return valid(slots) ? slots : 1;
+  return valid(slots) ? slots : name === 'tests' ? DEFAULT_TESTS : 1;
 }
 
 export function testSlots(root, read = readJson) {
@@ -89,12 +90,14 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
   let waitedMs = 0;
   let takenAt = 0;
   let slot = 0;
+  let on = {};
   const endWait = () => {
     if (waiting) {
       attempt(() => rmSync(waitFile, { force: true }));
     }
   };
   return {
+    role: who.role,
     wait() {
       if (waiting || !waitFile) {
         return;
@@ -107,8 +110,9 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
       });
     },
     endWait,
-    taken(takenSlot) {
+    taken(takenSlot, machine = null) {
       slot = takenSlot;
+      on = machine ? { machine } : {};
       takenAt = Date.now();
       waitedMs = waiting ? takenAt - t0 : 0;
       endWait();
@@ -116,7 +120,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
         attempt(() => {
           mkdirSync(path.dirname(heldFile), { recursive: true });
           const since = new Date(takenAt).toISOString();
-          writeFileSync(heldFile, JSON.stringify({ name, ...who, slot, since }));
+          writeFileSync(heldFile, JSON.stringify({ name, ...who, ...on, slot, since }));
         });
       }
     },
@@ -128,7 +132,7 @@ export function lockRecord({ name, cmd, cwd, ticket, by = 'agent', run: key = nu
       attempt(() => {
         mkdirSync(dir, { recursive: true });
         const heldMs = Date.now() - takenAt;
-        const line = { t: new Date().toISOString(), name, ...who, slot, waitedMs, heldMs, cmd };
+        const line = { t: new Date().toISOString(), name, ...who, ...on, slot, waitedMs, heldMs, cmd };
         appendFileSync(path.join(dir, 'locks.jsonl'), `${JSON.stringify(line)}\n`);
       });
     },
