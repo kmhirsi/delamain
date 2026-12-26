@@ -5,6 +5,7 @@ import path from 'node:path';
 import { repoOf } from '../../runner/interface-decisions.mjs';
 import { fileCache, ignoreOwnFiles } from '../../runner/interface-files.mjs';
 import { guardEnv } from '../../private/guards.mjs';
+import { machinesBrief } from '../machines/webui-machines.mjs';
 import { chooseSetup, privateBrief } from './webui-private.mjs';
 import { dataCache } from '../model/webui-cache.mjs';
 import { control, refreshRoute, swarmExec } from './webui-control.mjs';
@@ -81,7 +82,7 @@ async function rereadAfter(cache, event) {
 
 const seenParents = new Map();
 
-function message({ root, cache, orch, files, clock }, key) {
+function message({ root, cache, orch, files, clock, home }, key) {
   const now = clock === null ? new Date() : new Date(clock);
   const closed = new Set(cache.closed.items());
   const lists = {
@@ -133,6 +134,7 @@ function message({ root, cache, orch, files, clock }, key) {
     originError,
     read,
     private: privateBrief(root),
+    machines: machinesBrief({ root, home }),
     choose: chooseSetup(root),
   };
   return { ...model, quality: qualityRecords(root), webui };
@@ -182,7 +184,7 @@ const publisher = (clients, cache) => (event) => {
   }
 };
 
-function streams(root, makeCache, orch, clock = null) {
+function streams({ root, makeCache, orch, clock = null, home }) {
   const clients = new Set();
   let timer = null;
   let last = 0;
@@ -190,7 +192,7 @@ function streams(root, makeCache, orch, clock = null) {
   const parents = new Map();
   const files = fileCache();
   const build = (key) => {
-    const model = message({ root, cache, orch, files, clock }, key);
+    const model = message({ root, cache, orch, files, clock, home }, key);
     parents.set(key, model.webui.parent);
     return model;
   };
@@ -375,7 +377,8 @@ async function parts({ root, exec, spawn, kill, home, quit, journeysGit, journey
   };
   const orch = orchestrators({ root, spawn, kill, home, changed: turnEnded, exec: exec ?? swarmExec(root) });
   const clock = (await source.clock?.()) ?? null;
-  hub = streams(root, (changed) => dataCache(source, changed, () => headOf(root)), orch, clock);
+  const makeCache = (changed) => dataCache(source, changed, () => headOf(root));
+  hub = streams({ root, makeCache, orch, clock, home });
   const health = () => hub.cache.health.first();
   const start = (parent, model, provider, backup, extra) =>
     orch.act({ action: 'start', parent, model, provider, backup, ...extra });

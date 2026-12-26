@@ -7,8 +7,8 @@ import { addMachine, findMachine, isReady, trialOf } from './store.mjs';
 const big = { cpus: 16, memoryGb: 16, sharedMb: 2048, diskGb: 100, arch: 'x64' };
 const PASS = `node -e "setTimeout(()=>{},300)"`;
 
-const trial = (t, checks, { limits = big, key = 'one' } = {}) => {
-  const f = machinesFixture(t, { checks });
+const trial = (t, checks, { limits = big, key = 'one', retest } = {}) => {
+  const f = machinesFixture(t, { checks, retest });
   addMachine({ name: 'atlas', host: 'atlas.test' }, f.home);
   const dial = (machine, home) => {
     const line = f.dial(machine, home);
@@ -45,6 +45,21 @@ test('tests that fail there keep the machine out', async (t) => {
   assert.equal(await f.go(), null);
   assert.deepEqual([f.trial().state, f.trial().step], ['fail', 3]);
   assert.match(f.trial().detail, /no Chrome/u);
+});
+
+const FLAKY = `node -e "console.log('test at say.mjs:1:1');process.exit(1)"`;
+
+test('a test file that fails once and passes alone does not keep the machine out', async (t) => {
+  const f = trial(t, [FLAKY], { retest: 'node -e 0 --' });
+  assert.ok(await f.go());
+  assert.equal(f.trial().state, 'done');
+});
+
+test('a test file that fails alone too is named, with its output', async (t) => {
+  const f = trial(t, [FLAKY], { retest: `${FLAKY} --` });
+  assert.equal(await f.go(), null);
+  assert.deepEqual(f.trial().files, ['say.mjs']);
+  assert.match(f.trial().detail, /say\.mjs/u);
 });
 
 test('a machine that never shows up says so', async (t) => {

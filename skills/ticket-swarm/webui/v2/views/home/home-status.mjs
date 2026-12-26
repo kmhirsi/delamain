@@ -13,6 +13,7 @@ export const AXES = [
   { view: 'map', name: 'Execution', group: 'build' },
   { view: 'agents', name: 'Agents', group: 'build' },
   { view: 'health', name: 'Health', group: 'watch' },
+  { view: 'machines', name: 'Machines', group: 'watch' },
   { view: 'insights', name: 'Insights', group: 'watch' },
 ];
 
@@ -66,6 +67,19 @@ const LINES = {
       return { line: sourcePending('health', model) ? 'Checking…' : 'Not checked', tone: 'grey' };
     }
     return { line: `${mark.count} set up · ${mark.text}`, tone: mark.tone };
+  },
+  machines: (model) => {
+    const { ready = 0, down = 0, failed = 0, trials = 0 } = model.webui?.machines ?? {};
+    const parts = [
+      ready > 0 && `${ready} ready`,
+      trials > 0 && plural(trials, 'dry run'),
+      down > 0 && plural(down, 'does not answer', 'do not answer'),
+      failed > 0 && `${failed} failed`,
+    ].filter(Boolean);
+    if (parts.length === 0) {
+      return { line: 'Tests run on this PC', tone: 'grey' };
+    }
+    return { line: parts.join(' · '), tone: down + failed > 0 ? 'amber' : trials > 0 ? 'blue' : 'green' };
   },
   insights: (model) => ({ line: `${money(model.status?.spendToday)} today`, tone: 'grey' }),
 };

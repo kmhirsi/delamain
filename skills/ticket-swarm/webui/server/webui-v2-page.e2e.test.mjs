@@ -11,10 +11,24 @@ import { removeLater } from '../../fixtures/remove-later.mjs';
 
 const FIXTURE = path.join(import.meta.dirname, '../..', 'fixtures', 'webui');
 const TITLES = { design: 'UX' };
-const VIEWS = ['home', 'map', 'feature', 'inbox', 'plan', 'agents', 'insights', 'health', 'codebase', 'design', 'ui'];
+const VIEWS = [
+  'home',
+  'map',
+  'feature',
+  'inbox',
+  'plan',
+  'agents',
+  'machines',
+  'insights',
+  'health',
+  'codebase',
+  'design',
+  'ui',
+];
 const BAR = [
   ['map', 'Execution'],
   ['agents', 'Agents'],
+  ['machines', 'Machines'],
   ['insights', 'Insights'],
   ['health', 'Health'],
 ];

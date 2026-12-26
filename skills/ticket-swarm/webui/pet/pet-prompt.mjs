@@ -21,6 +21,7 @@ export const VIEW_GUIDE = [
   ['map', 'Execution', 'every feature in progress: its tickets, the agents on them, the pull requests'],
   ['agents', 'Agents', 'the agents of the swarm, the pipeline they run in and their cost'],
   ['health', 'Health', 'whether the repo is ready for agents: docs, checks, tracker and tools'],
+  ['machines', 'Machines', 'the computers that run the tests: what each runs now, and the dry run of a new one'],
   ['insights', 'Insights', 'the numbers: cost, time, rounds and lessons'],
 ];
 
