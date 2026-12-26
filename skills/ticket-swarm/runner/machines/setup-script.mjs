@@ -10,7 +10,12 @@ const read = (name) =>
     .trimEnd();
 
 export function setupScript(home) {
-  const parts = { Dockerfile: read('Dockerfile'), 'entry.sh': read('entry.sh'), key: ensureKey(home) };
+  const parts = {
+    Dockerfile: read('Dockerfile'),
+    'entry.sh': read('entry.sh'),
+    'packages.sh': read('packages.sh'),
+    key: ensureKey(home),
+  };
   return `${read('setup.sh').replaceAll(/@@(?<name>[\w.]+)@@/gu, (_, name) => parts[name])}\n`;
 }
 

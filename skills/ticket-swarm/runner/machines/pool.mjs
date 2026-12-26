@@ -10,6 +10,7 @@ import { expectedMs, pickMachine } from './pick.mjs';
 import { runRemote } from './remote-run.mjs';
 import { gitAt, snapshot } from './snapshot.mjs';
 import { sshDial } from './ssh.mjs';
+import { toolchain } from './toolchain.mjs';
 import {
   cooling,
   downOf,
@@ -34,10 +35,14 @@ export function jobsOf(machine, kind) {
   return kind === 'gate' ? cpus : Math.max(1, Math.floor(cpus / 4));
 }
 
-export function setupOf(cwd) {
+export async function setupOf(cwd, sha) {
   const root = path.dirname(commonDir(cwd));
   const swarm = readJson(path.join(root, 'docs', 'agents', 'board.json'))?.swarm ?? {};
-  return { install: swarm.install ?? '', share: swarm.shareDeps ?? null };
+  return {
+    install: swarm.install ?? '',
+    share: swarm.shareDeps ?? null,
+    ...(await toolchain(cwd, sha, swarm.machine)),
+  };
 }
 
 function choose({ repo, kind, failed, home, run, slotsOf, owner }, isNext) {
@@ -101,7 +106,7 @@ const TIMED_OUT = 124;
 const codeOf = ({ kind, code }) => (kind === 'timeout' ? TIMED_OUT : (code ?? undefined));
 export const resultName = ({ kind, code }) => RESULTS[kind] ?? (code === 0 ? 'ok' : 'fail');
 
-async function attempt(seat, job, { home, dial, onOut, record, sha, folder }) {
+async function attempt(seat, job, { home, dial, onOut, record, sha, folder, setup }) {
   const { machine, dir, slot } = seat;
   const { cwd, repo, cmd, kind, limitMs, ticket, by, run } = job;
   record.taken(slot, machine.id);
@@ -120,7 +125,7 @@ async function attempt(seat, job, { home, dial, onOut, record, sha, folder }) {
         limitMs,
         jobs: jobsOf(machine, kind),
         seat: `${hostname()}-${kind}-${slot}`,
-        ...setupOf(cwd),
+        ...setup,
       },
       {
         onOut: (chunk) => {
@@ -155,6 +160,7 @@ export async function runOnMachines(job, options) {
   const owner = { cmd, repo, kind, ticket: ticket ? Number(ticket) : null, by, keepMs: 2 * limitMs + SPARE_MS };
   const queue = path.join(machinesHome(home), 'queue', `${repo}-${kind}`);
   const [sha, folder] = [await snapshot(cwd), await gitAt(cwd, ['rev-parse', '--show-prefix'])];
+  const setup = await setupOf(cwd, sha);
   for await (const _ of loopWhile()) {
     const record = newRecord();
     let seat;
@@ -171,7 +177,7 @@ export async function runOnMachines(job, options) {
       return null;
     }
     onTaken(machine);
-    const result = await attempt(seat, { ...job, repo, limitMs }, { home, dial, onOut, record, sha, folder });
+    const result = await attempt(seat, { ...job, repo, limitMs }, { home, dial, onOut, record, sha, folder, setup });
     if (result.kind === 'test' || result.kind === 'timeout') {
       markUp(machine.id, home);
       return { ...result, machine: machine.id };

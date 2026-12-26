@@ -97,6 +97,18 @@ const lostOne = (error) => {
 const lateText = (ms, { done = 0, total = 0 } = {}) =>
   `The tests were not done after ${Math.round(ms / 60e3)} minutes${total > 0 ? `: ${done} of ${total}` : ''}.`;
 
+const LACKS = /(?<name>[\w.+-]+): (?:command )?not found\s*$/mu;
+
+function whyOf(result, testMs, gate) {
+  if (result.kind === 'timeout') {
+    return lateText(testMs, gate);
+  }
+  const lacks = result.code === 127 ? LACKS.exec(result.out)?.groups.name : null;
+  return lacks
+    ? `The tests need ${lacks}, which the container does not have. Name it in swarm.machine: a language in "tools", a Debian package in "packages".`
+    : 'The tests do not pass on it.';
+}
+
 const tailOf = (text) => text.trim().split(/\r?\n/u).slice(-12).join('\n');
 
 export async function dryRun({
@@ -116,8 +128,8 @@ export async function dryRun({
   const repo = repoKey(cwd);
   const cmd = gateCommand(cwd);
   const track = tracker(id, home, now);
-  const setup = setupOf(cwd);
   const sha = await gitAt(cwd, ['rev-parse', 'HEAD']);
+  const setup = await setupOf(cwd, sha);
   const step = (name, change = {}) => track.set({ step: STEPS.indexOf(name), gates: [], ...change });
   try {
     if (!cmd) {
@@ -158,7 +170,7 @@ export async function dryRun({
       return again.code === 0 ? { ...first, code: 0, files } : { ...first, files: failedTestFiles(again.out, cwd) };
     };
     step('setup');
-    await go('node --version');
+    await go('exit 0');
     step('failures');
     const failing = await go(`exit ${PROOF_CODE}`);
     if (failing.code !== PROOF_CODE) {
@@ -167,7 +179,7 @@ export async function dryRun({
     step('tests');
     const first = await suite();
     if (first.code !== 0) {
-      const why = first.kind === 'timeout' ? lateText(testMs, track.trial.gates[0]) : 'The tests do not pass on it.';
+      const why = whyOf(first, testMs, track.trial.gates[0]);
       track.set({ files: first.files.slice(0, 50) });
       throw new TrialError(`${why}\n${gateTail(first.out)}`.trim());
     }
