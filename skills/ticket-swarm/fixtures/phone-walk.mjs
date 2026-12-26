@@ -91,13 +91,16 @@ function capture(args) {
       timeout: (MINUTES - 1) * 60e3,
     });
     let said = '';
+    let broke = [];
     const keep = (chunk) => {
-      said = (said + chunk).slice(-5000);
+      const text = String(chunk);
+      broke = [...broke, ...text.split('\n').filter((line) => / step [\w-]+: (?:diverged|FAILED)/u.test(line))];
+      said = (said + text).slice(-5000);
     };
     child.stdout.on('data', keep);
     child.stderr.on('data', keep);
     child.on('error', reject);
-    child.on('close', (code) => resolve({ code, said }));
+    child.on('close', (code) => resolve({ code, said, broke }));
   });
 }
 
@@ -123,10 +126,10 @@ export async function walkOnPhone(t, { themes, stories }) {
   const real = path.join(HERE, '..', '..', '..', '.claude', 'journeys');
   const before = existsSync(real);
   const theme = themes.length === 1 ? ['--theme', themes[0]] : [];
-  const { code, said } = await capture([...stories, '--target', TARGET, ...theme, '--out', out]);
+  const { code, said, broke } = await capture([...stories, '--target', TARGET, ...theme, '--out', out]);
   assert.equal(code, 0, `capture ended with ${code}; its output ended:\n${said}`);
   const each = themes.flatMap((one) => stories.map((name) => problemsOf(out, one, name)));
   const problems = (await Promise.all(each)).flat();
-  assert.deepEqual(problems, [], `gaps on Mobile web:\n${problems.join('\n')}`);
+  assert.deepEqual(problems, [], `gaps on Mobile web:\n${[...problems, ...broke].join('\n')}`);
   assert.equal(existsSync(real), before, 'the walk wrote nothing in .claude/journeys');
 }

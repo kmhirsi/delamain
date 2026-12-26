@@ -91,6 +91,17 @@ test('the repo of the unhealthy scene fails one blocking check, and names the co
   assert.equal(typeof check.fix.command, 'string');
 });
 
+test('the demo repo carries its own git identity, so a commit from the page works on any machine', () => {
+  const home = mkdtempSync(path.join(tmpdir(), 'journeys-test-'));
+  try {
+    const root = writeRepo(home);
+    const own = (key) => execFileSync('git', ['config', '--local', key], { cwd: root, encoding: 'utf8' }).trim();
+    assert.deepEqual([own('user.name'), own('user.email')], ['Demo', 'demo@example.com']);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test('writeRepo makes a checkout with the app in a subfolder, so the Web UI reads the recorded data', () => {
   const home = mkdtempSync(path.join(tmpdir(), 'journeys-test-'));
   try {

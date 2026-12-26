@@ -1105,6 +1105,8 @@ export function writeRepo(home) {
   put(home, { [contract]: `${JSON.stringify(IMPACT, null, 2)}\n` });
   const git = (...args) => execFileSync('git', args, { cwd: home, stdio: 'ignore', windowsHide: true });
   git('init', '--quiet', '--initial-branch', 'main');
+  git('config', 'user.name', 'Demo');
+  git('config', 'user.email', 'demo@example.com');
   git('add', contract, ...Object.keys(REPO).map((file) => `notes/${file}`));
   git(...AS_DEMO, 'commit', '--quiet', '--no-gpg-sign', '-m', 'Notes');
   return root;
