@@ -995,6 +995,7 @@ async function sizeFits(page, [width, height], colorScheme) {
 }
 
 const LOAD_MS = 30e3;
+const AT_ONCE = 6;
 
 function loadOf(page) {
   const began = Date.now();
@@ -1012,6 +1013,28 @@ function loadOf(page) {
   return () => {
     const waiting = [...pending].map(([request, at]) => `${new URL(request.url()).pathname} since ${at} ms`);
     return `${done} requests ended, the last at ${last} ms; still open: ${waiting.join(', ') || 'none'}`;
+  };
+}
+
+function fewAtOnce(limit) {
+  let free = limit;
+  const queue = [];
+  return async (task) => {
+    if (free === 0) {
+      await new Promise((resolve) => queue.push(resolve));
+    } else {
+      free -= 1;
+    }
+    try {
+      return await task();
+    } finally {
+      const next = queue.shift();
+      if (next) {
+        next();
+      } else {
+        free += 1;
+      }
+    }
   };
 }
 
@@ -1046,6 +1069,7 @@ async function openRemote(t, options) {
     current = { ...current, on: body.on, state: body.on ? 'on' : 'off', url: body.on ? current.url : null };
     await route.fulfill(json(current));
   };
+  const lane = fewAtOnce(AT_ONCE);
   if (tunnel) {
     await context.route(`${TUNNEL}/**`, async (route) => {
       const { pathname, search } = new URL(route.request().url());
@@ -1065,7 +1089,7 @@ async function openRemote(t, options) {
         delete headers.referer;
         delete headers.host;
         const url = new URL(`${pathname}${search}`, server.url).href;
-        await route.fulfill({ response: await route.fetch({ url, headers }) });
+        await route.fulfill({ response: await lane(() => route.fetch({ url, headers })) });
       }
     });
   } else {
