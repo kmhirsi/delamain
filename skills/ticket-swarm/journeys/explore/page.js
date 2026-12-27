@@ -51,6 +51,7 @@
       return true;
     }
   };
+  kit.goes = (el) => (el.getAttribute('href') ?? '').replace(/[_/]+/gu, ' ');
   const controlsOf = (danger) => {
     const seen = new Map();
     return [...document.querySelectorAll(SELECTOR)]
@@ -68,7 +69,7 @@
           tag,
           nth,
           external: kit.leaves(el),
-          danger: danger.test(label),
+          danger: danger.test(label) || danger.test(kit.goes(el)),
           box: { x: r.x / innerWidth, y: r.y / innerHeight, w: r.width / innerWidth, h: r.height / innerHeight },
         };
       });
@@ -109,8 +110,14 @@
     });
     return { state, fp, controls: controls.slice(0, limit).map(({ el: _el, ...rest }) => rest) };
   };
-  kit.face = () =>
-    `${document.title}\n${document.body?.innerText ?? ''}`.replace(/\d+/gu, '#').replace(/\s+/gu, ' ').slice(0, 4000);
+  kit.face = () => {
+    const text = `${document.title}\n${document.body?.innerText ?? ''}`.replace(/\d+/gu, '#').replace(/\s+/gu, ' ');
+    let hash = 0;
+    for (let at = 0; at < text.length; at += 1) {
+      hash = Math.imul(hash, 31) + text.charCodeAt(at);
+    }
+    return `${text.length} ${hash}`;
+  };
   kit.seedOf = (input, seeds) => {
     const type = (input.getAttribute('type') || 'text').toLowerCase();
     if (type === 'email' || /mail/iu.test(input.name)) {

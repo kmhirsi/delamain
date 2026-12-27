@@ -19,11 +19,14 @@ const HELP = `delamain journeys --repo <dir>: walk the app in another repo and k
   --repo <dir>   the repo to walk (default: the current folder)
   --app <dir>    the app folder, when the repo has more than one
   --url <url>    walk the app that already runs at this address of this computer, and start nothing
-  --reads <path> a request to this path only reads, whatever its method: let it through (more than once)
+                 it presses no control and opens no page whose words could change data; a page that saves
+                 when it is only opened would still save
+  --reads <path> a POST or a web socket to this path only reads: let it through (more than once); end it
+                 with /* for every path below it
   --slow <n>     allow n times the usual time (default 1)`;
 
 export const DANGER =
-  /\b(?:delete|remove|reset|clear|wipe|erase|destroy|drop|log ?out|sign ?out|pay|buy|purchase|checkout|send|publish|deploy|archive|ban|revoke|unsubscribe)\b/iu;
+  /\b(?:delete|remove|reset|clear|wipe|erase|destroy|drop|discard|uninstall|log ?(?:out|off)|sign ?(?:out|off)|pay|buy|purchase|checkout|refund|transfer|send|publish|deploy|archive|ban|revoke|unsubscribe|stop|cancel|disable|deactivate|suspend|terminate|kill|restart|reboot|shut ?down|approve|reject|decline|merge|revert|roll ?back|restore)\b/iu;
 export const SEEDS = { email: 'ada@example.com', password: 'Delamain-test-1', text: 'Ada', number: '1' };
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
@@ -31,12 +34,19 @@ const QUALITY = 72;
 const RUNNING_MS = 30_000;
 const WARM_MS = 90_000;
 const LINGER_MS = 3000;
+const LINGER_STEP_MS = 100;
 const STEADY_MS = 900;
 const STEADY_STEP_MS = 150;
 const STEADY_LIMIT_MS = 6000;
 const PROBE_SHARE = 0.25;
 const WAITED = new Set(['document', 'script', 'stylesheet', 'fetch', 'xhr']);
 const REQUEST_MS = 3000;
+const NO_OTHER_HOST = [
+  '--no-proxy-server',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]',
+];
+const UNSAFE_HERE = 'could change data, and this app was already running';
+const NOWHERE = Symbol('nowhere');
 const pending = new WeakMap();
 const loading = (page) => [...(pending.get(page)?.values() ?? [])].some((at) => Date.now() - at < REQUEST_MS);
 const PAGE = path.join(import.meta.dirname, 'page.js');
@@ -56,6 +66,23 @@ export function runningApp(text, dir = '.') {
     base: `${url.origin}${url.pathname.replace(/\/+$/u, '')}`,
   };
 }
+
+export function readsOf(paths) {
+  const bad = paths.find((one) => !/^\/[^*]*[^*/][^*]*(?:\/\*)?$/u.test(one));
+  return bad === undefined
+    ? { reads: paths }
+    : { error: `--reads takes one path, such as /api/query or /api/query/*, not "${bad}".` };
+}
+
+export const reading = (reads, pathname) =>
+  reads.some((one) => (one.endsWith('/*') ? pathname.startsWith(one.slice(0, -1)) : pathname === one));
+
+export const browserOf = (chromium, chrome = process.env.CHROME_PATH) =>
+  chromium.launch({
+    headless: true,
+    args: NO_OTHER_HOST,
+    ...(chrome ? { executablePath: chrome } : { channel: 'chrome' }),
+  });
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -148,32 +175,45 @@ export function startApp(root, app, port, more = []) {
   });
   const signal = (name) => {
     try {
-      process.kill(-child.pid, name);
+      return process.kill(-child.pid, name);
     } catch {
-      child.kill(name);
+      return false;
     }
   };
-  const stop = () => {
-    if (exited !== null || !child.pid) {
+  const letGo = () => {
+    child.stdout.destroy();
+    child.stderr.destroy();
+  };
+  const linger = (end) => {
+    if (signal(0) && Date.now() < end) {
+      setTimeout(linger, LINGER_STEP_MS, end);
       return;
     }
-    if (process.platform === 'win32') {
-      spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
-    } else {
-      signal('SIGTERM');
-      setTimeout(() => {
-        if (exited === null) {
-          signal('SIGKILL');
-        }
-      }, LINGER_MS).unref();
+    signal('SIGKILL');
+    letGo();
+  };
+  let stopping = false;
+  const stop = () => {
+    if (stopping || !child.pid) {
+      return;
     }
+    stopping = true;
+    if (process.platform !== 'win32') {
+      signal('SIGTERM');
+      linger(Date.now() + LINGER_MS);
+      return;
+    }
+    if (exited === null) {
+      spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
+    }
+    letGo();
   };
   return { stop, log: () => log, exited: () => exited };
 }
 
 async function answers(base, ms = 3000) {
   try {
-    const response = await fetch(`${base}/`, { signal: AbortSignal.timeout(ms) });
+    const response = await fetch(`${base}/`, { redirect: 'manual', signal: AbortSignal.timeout(ms) });
     return response.status < 500 ? base : null;
   } catch {
     return null;
@@ -217,8 +257,32 @@ async function forget() {
 }
 
 export class Walker {
-  constructor({ browser, base, report, budget, reads = [] }) {
-    Object.assign(this, { browser, base, report, budget, reads });
+  constructor({ browser, base, report, budget, reads = [], running = false }) {
+    Object.assign(this, { browser, base, report, budget, reads, running });
+    this.muted = new Set();
+  }
+
+  only(url) {
+    return url.host === new URL(this.base).host && reading(this.reads, url.pathname);
+  }
+
+  socket(ws) {
+    const url = new URL(ws.url());
+    if (!LOCAL.has(url.hostname)) {
+      this.report.blocked.add(url.hostname);
+      return ws.close();
+    }
+    ws.connectToServer();
+    if (this.running && !this.only(url)) {
+      ws.onMessage(() => {
+        if (!this.muted.has(url.pathname)) {
+          this.muted.add(url.pathname);
+          this.report.held += 1;
+          this.report.sockets.add(url.pathname);
+        }
+      });
+    }
+    return null;
   }
 
   async open(variant) {
@@ -242,17 +306,24 @@ export class Walker {
         this.report.blocked.add(url.hostname);
         return route.abort();
       }
-      if (!SAFE.has(request.method()) && !this.reads.some((one) => url.pathname.startsWith(one))) {
+      if (!SAFE.has(request.method()) && !(request.method() === 'POST' && this.only(url))) {
         this.report.held += 1;
         return route.abort();
       }
       return route.continue();
     });
+    await context.routeWebSocket(/^/u, (ws) => this.socket(ws));
     await context.addInitScript({ path: PAGE });
     const page = await context.newPage();
     const open = new Map();
     pending.set(page, open);
-    page.on('request', (request) => WAITED.has(request.resourceType()) && open.set(request, Date.now()));
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (request.redirectedFrom() && !LOCAL.has(url.hostname)) {
+        this.report.blocked.add(url.hostname);
+      }
+      return WAITED.has(request.resourceType()) && open.set(request, Date.now());
+    });
     page.on('requestfinished', (request) => open.delete(request));
     page.on('requestfailed', (request) => open.delete(request));
     page.on('pageerror', (error) => this.report.errors.add(String(error.message).slice(0, 200)));
@@ -349,18 +420,14 @@ export class Walker {
 
   async reach(page, walk) {
     await this.fresh(page);
-    let status = null;
-    try {
-      const response = await page.goto(
-        walk.route.startsWith('#') ? `${this.base}/${walk.route}` : `${this.base}${walk.route}`,
-        {
-          timeout: 20_000,
-        },
-      );
-      status = response?.status() ?? null;
-    } catch {
+    const at = walk.route.startsWith('#') ? `${this.base}/${walk.route}` : `${this.base}${walk.route}`;
+    const response = await page.goto(at, { timeout: 20_000 }).catch(() => NOWHERE);
+    if (response === NOWHERE) {
+      await page.waitForURL(/^chrome-error:/u, { timeout: 1000 }).catch(() => {});
+      await page.goto('about:blank').catch(() => {});
       return { ok: false };
     }
+    const status = response?.status() ?? null;
     await this.settle(page);
     await this.steady(page);
     let box = null;
@@ -393,15 +460,22 @@ async function shoot(page, file) {
   await page.screenshot({ path: file, type: 'jpeg', quality: QUALITY });
 }
 
+const gone = ({ ok, status }, route) => !ok || (status >= 400 && route !== '/');
+const keyOf = (control) => `${control.tag}|${control.label}|${control.nth}`;
+
+const madeOf = ({ fp, controls }) => JSON.stringify([{ ...JSON.parse(fp), heads: null }, controls.map(keyOf)]);
+
+export const samePlace = (look, place) => look.fp === place.fp || madeOf(look) === madeOf(place);
+
 export async function rootsOf({ walker, page, routes, until }) {
   const faces = new Set();
   const roots = [];
   for await (const route of ['/', ...routes]) {
     if (roots.length > 0 && Date.now() > until) {
-      break;
+      roots.push(route);
+      continue;
     }
-    const { ok, status } = await walker.reach(page, { route, presses: [] });
-    if (!ok || (status >= 400 && route !== '/')) {
+    if (gone(await walker.reach(page, { route, presses: [] }), route)) {
       continue;
     }
     const face = await walker.face(page);
@@ -422,9 +496,14 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
   const skipped = new Map();
   let presses = 0;
   say(`  [${variant.key}] up to ${budget.states} places`);
-  const back = async (walk, fp) => {
-    const first = (await walker.reach(page, walk)).ok ? await walker.look(page) : null;
-    return first?.fp === fp || (await walker.reach(page, walk)).ok;
+  const arrive = async (walk, place) => {
+    for await (const _ of ['first', 'again']) {
+      const look = (await walker.reach(page, walk)).ok ? await walker.look(page) : null;
+      if (look && samePlace(look, place)) {
+        return look;
+      }
+    }
+    return null;
   };
   const add = async (look, walk, parent, root, via) => {
     const index = states.length;
@@ -440,15 +519,22 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
   };
   try {
     const until = Date.now() + (deadline - Date.now()) * PROBE_SHARE;
-    const roots = await rootsOf({ walker, page, routes, until });
+    const safe = routes.filter((route) => !walker.running || !DANGER.test(route.replace(/[_/]+/gu, ' ')));
+    for (const route of routes) {
+      if (!safe.includes(route)) {
+        skipped.set(route, UNSAFE_HERE);
+      }
+    }
+    const roots = await rootsOf({ walker, page, routes: safe, until });
     const depth = depthOf(roots.length);
     const perRoot = Math.max(budget.perRoot, Math.floor(budget.states / Math.max(1, roots.length)));
     for await (const root of roots) {
       if (states.length >= budget.states || Date.now() > deadline) {
-        break;
+        skipped.set(root, 'a page the walk had no room for');
+        continue;
       }
       const start = { route: root, presses: [] };
-      if (!(await walker.reach(page, start)).ok) {
+      if (gone(await walker.reach(page, start), root)) {
         continue;
       }
       const first = await walker.look(page);
@@ -461,19 +547,22 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
       const pressed = new Set();
       const more = () => queue.length > 0 && made < perRoot && states.length < budget.states && Date.now() < deadline;
       for await (const _ of loopWhile(more)) {
-        const { walk, from: index } = queue.shift();
-        if (!(await walker.reach(page, walk)).ok) {
+        const { walk, from } = queue.shift();
+        const here = await arrive(walk, states[from]);
+        if (!here) {
           continue;
         }
-        const here = await walker.look(page);
-        const from = byFp.get(here.fp) ?? index;
         for await (const control of here.controls) {
           if (made >= perRoot || states.length >= budget.states || Date.now() > deadline) {
             break;
           }
-          const key = `${control.tag}|${control.label}|${control.nth}`;
+          const key = keyOf(control);
           if (control.external) {
             skipped.set(control.label, 'leaves the app');
+            continue;
+          }
+          if (control.danger && walker.running) {
+            skipped.set(control.label, UNSAFE_HERE);
             continue;
           }
           if (control.danger) {
@@ -499,7 +588,12 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
               queue.push({ walk: next, from: states.length - 1 });
             }
           }
-          if (after.fp !== here.fp && !(await back(walk, here.fp))) {
+          if (after.fp !== here.fp && !(await arrive(walk, states[from]))) {
+            for (const one of here.controls.filter((each) => each.label && !each.danger && !each.external)) {
+              if (!pressed.has(keyOf(one))) {
+                skipped.set(one.label, 'the way back to its page led elsewhere');
+              }
+            }
             break;
           }
         }
@@ -521,7 +615,9 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
     }
     const fresh = await walker.open(variant);
     try {
-      if (!(await walker.reach(fresh.page, walk)).ok) {
+      const there = (await walker.reach(fresh.page, walk)).ok ? await walker.look(fresh.page) : null;
+      if (!there || !samePlace(there, states[from])) {
+        skipped.set(control.label, 'the way back to its page led elsewhere');
         continue;
       }
       const step = { tag: control.tag, label: control.label, nth: control.nth };
@@ -631,6 +727,7 @@ export async function main(argv, say = console.log) {
     url: null,
     reason: null,
     held: 0,
+    sockets: new Set(),
     blocked: new Set(),
     errors: new Set(),
   };
@@ -638,6 +735,7 @@ export async function main(argv, say = console.log) {
     const done = {
       ...report,
       ...extra,
+      sockets: [...report.sockets],
       blocked: [...report.blocked],
       errors: [...report.errors].slice(0, 20),
       seconds: Math.round((Date.now() - t0) / 1000),
@@ -646,6 +744,11 @@ export async function main(argv, say = console.log) {
     return done;
   };
   ignoreOwnFiles(root);
+  const { reads, error: unreadable } = readsOf(values.reads);
+  if (unreadable) {
+    say(`explore: ${unreadable}`);
+    return finish({ reason: unreadable });
+  }
   const running = values.url ? runningApp(values.url, values.app) : null;
   if (running?.error) {
     say(`explore: ${running.error}`);
@@ -710,17 +813,13 @@ export async function main(argv, say = console.log) {
       });
     }
     report.url = base;
-    const chrome = process.env.CHROME_PATH;
-    const browser = await chromium.launch({
-      headless: true,
-      ...(chrome ? { executablePath: chrome } : { channel: 'chrome' }),
-    });
+    const browser = await browserOf(chromium);
     try {
       rmSync(path.join(out, 'explore'), { recursive: true, force: true });
       for (const variant of VARIANTS.slice(1)) {
         rmSync(path.join(out, folderOf(variant.key), 'explore'), { recursive: true, force: true });
       }
-      const walker = new Walker({ browser, base, report, budget, reads: values.reads });
+      const walker = new Walker({ browser, base, report, budget, reads, running: Boolean(running) });
       await walker.warm();
       const deadline = Date.now() + budget.seconds * 1000;
       const explored = await explore({ walker, out, routes, budget, deadline, say });
