@@ -41,3 +41,20 @@ void test('a repo with no origin has no closed issues, no merged branches and no
   await source.fetch();
   await source.close?.();
 });
+
+void test('the merged branches are those of the origin whose head is on the default branch', async (t) => {
+  const { root, git } = localRepo(t);
+  const origin = realpathSync(mkdtempSync(path.join(tmpdir(), 'webui-origin-')));
+  t.after(() => rmSync(origin, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  execFileSync('git', ['init', '-q', '--bare', origin], { stdio: 'ignore' });
+  git('branch', '-M', 'main');
+  git('remote', 'add', 'origin', origin);
+  git('push', '-q', 'origin', 'main', 'main:refs/heads/landed');
+  git('checkout', '-qb', 'open');
+  git('commit', '-q', '--allow-empty', '-m', 'more');
+  git('push', '-q', 'origin', 'open');
+  git('checkout', '-q', 'main');
+  const source = await dataSource(root);
+  assert.deepEqual(await source.branches(), [{ name: 'landed', remote: true }]);
+  await source.close?.();
+});
