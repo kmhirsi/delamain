@@ -253,16 +253,20 @@ export function readThreats(text, tree) {
   };
 }
 
-export function threatFindings({ state, problems }) {
+export function threatFindings({ state, problems, threats }) {
   if (problems.length === 0) {
     return [];
   }
   const count = `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`;
-  const said = problems.map((one) => (one.threat ? `${one.threat}: ${one.text}` : one.text)).join(' ');
+  const titles = new Map(threats.map((one) => [one.id, one.title]));
+  const said = problems
+    .map((one) => (titles.has(one.threat) ? `${titles.get(one.threat)}: ${one.text}` : one.text))
+    .join(' ');
   return [
     {
       id: 'threat-model',
       kind: 'threat-model',
+      lens: 'security',
       title: state === 'broken' ? 'The threat model cannot be read' : 'The threat model no longer fits the code',
       measure: count,
       weight: problems.length,

@@ -1,7 +1,7 @@
 import { reliesOf } from './codebase-calm.mjs';
 import { hashOf, interfaceSentence } from './codebase-focus.mjs';
 import { NO_PANEL, hashWith, plural, sizeLine } from './codebase-head.mjs';
-import { filesIn, healthShares, modularSentence, qualityBar, securitySentence } from './codebase-lens.mjs';
+import { filesIn, healthShares, modularSentence, qualityBar } from './codebase-lens.mjs';
 import { numbersList, offerRow, panelOf, sectionRow } from './codebase-panel.mjs';
 import { reviewSection } from './codebase-review.mjs';
 import { routeNow } from './codebase-seat.mjs';
@@ -33,12 +33,11 @@ function healthBar(snapshot, place) {
 
 export function wholeItems({ snapshot, world, lens, quality, measured, list }) {
   const debt = lens === 'quality' ? qualityBar(snapshot, null) : null;
-  const sentence = lens === 'security' ? securitySentence(snapshot) : modularSentence(snapshot);
   return [
     boxHead('To look at', { mark: 'need', href: hashWith({ look: null }), off: 'Close' }),
     ...(debt
       ? [quality, healthBar(snapshot, null), say(measured ? debt.work : `${debt.issues} ${debt.work}`)]
-      : [say(sentence)]),
+      : [say(modularSentence(snapshot))]),
     list,
     h('p', { class: 'cb-size' }, sizeLine(world)),
   ].filter(Boolean);

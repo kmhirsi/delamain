@@ -1,0 +1,195 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  boundsOf,
+  codeLine,
+  countWords,
+  dockFiles,
+  keptThreats,
+  lineAt,
+  pathOf,
+  pickOf,
+  shieldsOf,
+  threatLook,
+  threatWorld,
+  threatsOf,
+  tintsOf,
+  wayTints,
+  waysFor,
+} from './codebase-threats.mjs';
+
+const at = (file, line = null, problem = null) => ({ file, line, ...(problem ? { problem } : {}) });
+const threat = (id, state, props = {}) => ({
+  id,
+  title: id,
+  from: 'net',
+  to: 'code',
+  state,
+  in: [],
+  guard: null,
+  problems: [],
+  proof: [],
+  ...props,
+});
+
+const OPEN = threat('open', 'open', { in: [at('src/run.mjs', 9)], from: 'net', to: 'code' });
+const SAFE = threat('safe', 'guarded', {
+  in: [at('src/run.mjs', 3), at('src/gone.mjs', null, 'src/gone.mjs is no longer here')],
+  guard: at('src/check.mjs', 7),
+  from: 'net',
+  to: 'keys',
+});
+const KNOWN = threat('known', 'accepted', {
+  in: [at('.github/workflows/ci.yml', 2)],
+  guard: at('src/check.mjs', 1),
+  from: 'dev',
+  to: 'keys',
+});
+
+const MODEL = {
+  state: 'draft',
+  actors: [
+    { id: 'net', name: 'The net' },
+    { id: 'dev', name: 'A developer' },
+  ],
+  assets: [
+    { id: 'code', name: 'Code' },
+    { id: 'keys', name: 'Keys' },
+  ],
+  threats: [OPEN, SAFE, KNOWN],
+  problems: [],
+  digest: 'd',
+  confirmedAt: null,
+};
+const way = (file, id, side, lines, dev = false) => ({ file, way: id, side, name: id, lines, ...(dev ? { dev } : {}) });
+const WAYS = {
+  found: [
+    way('src/run.mjs', 'command', 'danger', [4]),
+    way('src/run.mjs', 'port', 'in', [9, 12]),
+    way('src/other.mjs', 'command', 'danger', [2]),
+    way('tools/make.mjs', 'command', 'danger', [1], true),
+  ],
+  unread: [{ ext: '.java', files: 3 }],
+};
+const SNAPSHOT = { threatModel: MODEL, ways: WAYS, build: ['package.json', 'src/run.mjs'] };
+
+const only = (query) => threatsOf(MODEL.threats, pickOf(MODEL, query)).map((one) => one.id);
+
+const files = (groups) => groups.map((group) => [group.id, group.rows.map((one) => one.file)]);
+
+const onMap = (file) => file.startsWith('src/');
+
+test('a threat runs through its ways in and then its guard, without a file that is gone', () => {
+  assert.deepEqual(pathOf(SAFE), ['src/run.mjs', 'src/check.mjs']);
+});
+
+test('a file takes the worst state of its threats, and a shield stands on a guard that holds', () => {
+  assert.deepEqual(
+    [...tintsOf(MODEL.threats)],
+    [
+      ['src/run.mjs', 'open'],
+      ['src/check.mjs', 'accepted'],
+      ['.github/workflows/ci.yml', 'accepted'],
+    ],
+  );
+  assert.deepEqual([...shieldsOf(MODEL.threats)], [['src/check.mjs', 'accepted']]);
+  assert.deepEqual([...shieldsOf([{ ...SAFE, state: 'open' }])], []);
+});
+
+test('an actor, an asset or a threat keeps its own threats alone', () => {
+  assert.deepEqual(only({}), ['open', 'safe', 'known']);
+  assert.deepEqual(only({ who: 'net' }), ['open', 'safe']);
+  assert.deepEqual(only({ who: 'keys' }), ['safe', 'known']);
+  assert.deepEqual(only({ threat: 'known', who: 'net' }), ['known']);
+  assert.deepEqual(only({ who: 'nobody' }), ['open', 'safe', 'known']);
+});
+
+test('what is unticked takes its threats with it', () => {
+  assert.deepEqual(
+    keptThreats(MODEL, new Set(['code', 'dev'])).map((one) => one.id),
+    ['safe'],
+  );
+});
+
+test('a file opens at the line of the picked threat, else at the line of its worst threat', () => {
+  assert.equal(lineAt(MODEL.threats, 'src/run.mjs'), 9);
+  assert.equal(lineAt(MODEL.threats, 'src/run.mjs', 'safe'), 3);
+  assert.equal(lineAt(MODEL.threats, 'src/none.mjs'), null);
+});
+
+test('with no threat model the Security lens opens a file at its first way in, another lens at its top', () => {
+  const bare = { ways: WAYS };
+  assert.equal(codeLine(bare, 'src/other.mjs', { lens: 'security' }), 2);
+  assert.equal(codeLine(bare, 'src/other.mjs', {}), null);
+  assert.equal(codeLine(SNAPSHOT, 'src/run.mjs', {}), 9);
+});
+
+test('what was found is told apart: in the product, in no threat, in the tools', () => {
+  const ways = waysFor(SNAPSHOT);
+  assert.deepEqual(files(ways.product), [
+    ['command', ['src/run.mjs', 'src/other.mjs']],
+    ['port', ['src/run.mjs']],
+  ]);
+  assert.deepEqual(files(ways.unnamed), [['command', ['src/other.mjs']]]);
+  assert.deepEqual(files(ways.dev), [['command', ['tools/make.mjs']]]);
+  assert.deepEqual(ways.unread, WAYS.unread);
+  assert.deepEqual(
+    [...wayTints(SNAPSHOT)],
+    [
+      ['src/run.mjs', 'in'],
+      ['src/other.mjs', 'danger'],
+    ],
+  );
+});
+
+test('the head never calls a repo safe when nobody wrote or confirmed its model', () => {
+  assert.equal(threatLook({}).none, 'No threat model yet');
+  assert.equal(threatLook({ threatModel: { ...MODEL, state: 'broken' } }).none, 'Threat model broken');
+  assert.deepEqual(threatLook(SNAPSHOT), {
+    n: 1,
+    tone: 'red',
+    words: 'open threat · draft',
+    none: 'No open threat · draft',
+  });
+  const calm = { ...MODEL, threats: [SAFE] };
+  assert.equal(threatLook({ threatModel: calm }).tone, 'amber');
+  assert.equal(threatLook({ threatModel: { ...calm, state: 'confirmed' } }).tone, null);
+  assert.equal(countWords(MODEL.threats), '3 threats: 1 open, 1 accepted, 1 guarded');
+});
+
+test('the shelf holds the files of a threat that are not on the map, then the build files, each once', () => {
+  assert.deepEqual(dockFiles(SNAPSHOT, MODEL.threats, onMap), ['.github/workflows/ci.yml', 'package.json']);
+});
+
+const FILE = { path: 'a.mjs', rect: { x: 30, y: 40, width: 10, height: 10 }, interface: true, around: true };
+const WORLD = {
+  parts: [
+    {
+      name: 'A',
+      rect: { x: 20, y: 30, width: 100, height: 60 },
+      areas: [{ name: 'a', files: [FILE] }],
+      badges: ['ban'],
+      tags: ['tag'],
+    },
+  ],
+  fold: { rect: { x: 20, y: 200, width: 60, height: 20 } },
+  tiers: [{ name: 'front' }, { name: 'outside' }],
+  user: { x: 0, y: 0, width: 9, height: 9 },
+  outside: [{ name: 'GitHub' }],
+  wires: ['w'],
+  pins: ['p'],
+};
+
+test('the map of threats keeps every file block and leaves out what the other lenses draw', () => {
+  const world = threatWorld(WORLD);
+  assert.equal(threatWorld(WORLD), world);
+  assert.deepEqual(world.parts[0].areas[0].files[0].rect, FILE.rect);
+  assert.equal(world.parts[0].areas[0].files[0].interface, false);
+  assert.deepEqual([world.wires, world.pins, world.outside, world.user], [[], [], [], null]);
+  assert.deepEqual(
+    world.tiers.map((tier) => tier.name),
+    ['front'],
+  );
+  assert.equal(FILE.interface, true);
+  assert.deepEqual(boundsOf(world), { x: 20, y: 22, width: 100, height: 198 });
+});

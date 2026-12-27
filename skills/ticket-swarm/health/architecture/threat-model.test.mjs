@@ -91,8 +91,8 @@ test('a threat whose guard is gone is open again', () => {
   const [one] = read(model(), left).threats;
   assert.deepEqual([one.state, one.was], ['open', 'guarded']);
   const [finding] = threatFindings(read(model(), left));
-  assert.equal(finding.kind, 'threat-model');
-  assert.match(finding.text, /walk-in: Guard: src\/lock\.go is gone\./u);
+  assert.deepEqual([finding.kind, finding.lens], ['threat-model', 'security']);
+  assert.match(finding.text, /Someone walks in: Guard: src\/lock\.go is gone\./u);
 });
 
 test('a broken file draws no threat and names every error', () => {
