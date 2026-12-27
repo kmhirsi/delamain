@@ -371,7 +371,11 @@ function closePanel() {
   location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
-function panelSlot(snapshot) {
+const notHere = (branch) => `Check out ${branch} to read this file: the code on the disk is another branch.`;
+
+const showFacts = (file) => goWith({ ...NO_PANEL, file });
+
+function panelSlot(snapshot, code) {
   const el = h('div', {});
   let shownFor = '';
   const show = (target) => {
@@ -379,7 +383,7 @@ function panelSlot(snapshot) {
     if (key !== shownFor) {
       shownFor = key;
       const panel = target && panelOf(snapshot, target);
-      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel)] : []));
+      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel, code)] : []));
     }
   };
   return { el, show };
@@ -655,7 +659,8 @@ function stage(base, laid, changed, draft = null) {
   );
   runs.firstChild.classList.add('kit-bare');
   const head = makeHead();
-  const side = panelSlot(snapshot);
+  const elsewhere = () => snapshot.branch ?? null;
+  const side = panelSlot(snapshot, elsewhere() === null ? (file) => openCode(file) : null);
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight, bottom: CONTROLS_ROOM });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
   const apply = () => {
@@ -913,7 +918,7 @@ function stage(base, laid, changed, draft = null) {
     const grown = Math.max(1, PIN_SCALE / view.camera.scale);
     const hit = hitAt({ ...seen, pins: numbers }, worldPoint(point), grown);
     if (hit?.file) {
-      location.hash = hashOf(place, { ...route.query, ...NO_PANEL, file: hit.file });
+      openCode(hit.file);
     } else if (hit) {
       location.hash = hashOf(hit.place, { ...route.query, ...NO_PANEL });
     }
@@ -1129,7 +1134,18 @@ function stage(base, laid, changed, draft = null) {
       sync();
     }
   });
-  const openCode = (file, line = codeLine(snapshot, file, query)) => openFileViewer(file, { line });
+  const openCode = (file, line = codeLine(snapshot, file, query)) => {
+    const known = snapshot.files.some((one) => one.path === file);
+    if (elsewhere() !== null && known) {
+      showFacts(file);
+      return;
+    }
+    openFileViewer(file, {
+      line,
+      more: known ? { name: 'About the file', mark: 'eye', act: () => showFacts(file) } : null,
+      ...(elsewhere() === null ? {} : { read: () => Promise.reject(new Error(notHere(elsewhere()))) }),
+    });
+  };
   const threats = threatStage({
     base: canvas,
     camera: () => view.camera,

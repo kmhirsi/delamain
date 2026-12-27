@@ -568,12 +568,17 @@ void test('Esc goes from an area to its part and then to the repo', OPTIONS, asy
   assert.equal(await scaleOf(page), fitted, 'the repo fits again');
 });
 
+const viewerOf = (page) => page.locator('dialog.fv');
+
 void test('a click on a file in focus does not move the camera', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });
   await zoomToNames(page);
   const scale = await scaleOf(page);
   const start = await savesAt(page);
   await clickText(page, 'format.mjs');
+  await viewerOf(page).waitFor();
+  await page.keyboard.press('Escape');
+  await viewerOf(page).waitFor({ state: 'detached' });
   assert.equal(await placeOf(page), '#codebase/Saves');
   assert.equal(await scaleOf(page), scale);
   const end = await savesAt(page);
@@ -728,15 +733,28 @@ void test('?file= opens the panel of that file with its numbers, issues and Plan
   assert.doesNotMatch(text, /\d\s?(min|h|hours?|minutes?)\b|to fix\b|time to/iu, 'no time to fix');
 });
 
-void test('a click on a file opens its panel, and closing keeps the camera and drops the query', OPTIONS, async (t) => {
-  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store' });
+const codeAnswer = { kind: 'text', path: 'x.mjs', text: 'const a = 1;\n'.repeat(20), lines: 20, size: 260 };
+
+void test('a click on a file opens its code, and the panel of the file is one press away', OPTIONS, async (t) => {
+  const answers = { '/pet/file': codeAnswer };
+  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store', answers });
   await settle(page);
   const scale = await scaleOf(page);
   await clickText(page, 'format.mjs');
+  await viewerOf(page).getByText('const a = 1;').first().waitFor();
+  assert.equal(await viewerOf(page).getAttribute('aria-label'), PANEL_FILE);
+  await page.keyboard.press('Escape');
+  await viewerOf(page).waitFor({ state: 'detached' });
+  assert.equal(await placeOf(page), '#codebase/Saves/Save store', 'Esc closes the code alone');
+  await clickText(page, 'format.mjs');
+  await viewerOf(page).getByRole('button', { name: 'About the file' }).click();
+  await viewerOf(page).waitFor({ state: 'detached' });
   await page.waitForFunction((file) => decodeURIComponent(location.hash).includes(`file=${file}`), PANEL_FILE);
   await issue(page).waitFor();
   assert.equal(await scaleOf(page), scale, 'the click does not move the camera');
   const opened = await savesAt(page);
+  await page.locator('#view .cb-panel').getByRole('button', { name: 'Open the code' }).click();
+  await viewerOf(page).getByRole('button', { name: 'Close' }).click();
 
   await page.locator('#view').getByRole('button', { name: /close/iu }).click();
   await page.waitForFunction(() => !location.hash.includes('file='));
@@ -746,6 +764,25 @@ void test('a click on a file opens its panel, and closing keeps the camera and d
   assert.equal(await scaleOf(page), scale);
   const closed = await savesAt(page);
   assert.ok(Math.hypot(closed.x - opened.x, closed.y - opened.y) < 3, 'the camera does not move');
+});
+
+for (const lens of ['', '?lens=stories', '?lens=quality', '?lens=changes', '?lens=security']) {
+  void test(`a click on a file opens its code in the lens ${lens || 'Structure'}`, OPTIONS, async (t) => {
+    const { page } = await codebase(t, { hash: `#codebase/Saves${lens}`, answers: { '/pet/file': codeAnswer } });
+    await zoomToNames(page);
+    await clickText(page, 'format.mjs');
+    await viewerOf(page).getByText('const a = 1;').first().waitFor();
+    assert.equal(await viewerOf(page).getAttribute('aria-label'), PANEL_FILE);
+  });
+}
+
+void test('on a branch that is not checked out a click on a file opens its panel, with no code', OPTIONS, async (t) => {
+  const body = JSON.stringify({ ...JSON.parse(snapshotText), branch: 'other' });
+  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store', body });
+  await clickText(page, 'format.mjs');
+  await issue(page).waitFor();
+  assert.equal(await viewerOf(page).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Open the code' }).count(), 0);
 });
 
 void test('the box of a part has its names with who takes them, and its numbers', OPTIONS, async (t) => {
@@ -2289,7 +2326,6 @@ const THREAT_MODEL = {
 const threatBody = (threatModel, more = {}) =>
   JSON.stringify({ ...JSON.parse(snapshotText), build: ['package.json', 'Makefile'], ...more, threatModel });
 const SECURITY = '#codebase?lens=security';
-const codeAnswer = { kind: 'text', path: 'x.mjs', text: 'const a = 1;\n'.repeat(20), lines: 20, size: 260 };
 const linesDrawn = (page) => page.locator('#view .th-map').getAttribute('data-lines');
 
 void test('a repo with no threat model says so, and lists the ways in with their lines', OPTIONS, async (t) => {
@@ -2346,6 +2382,19 @@ void test('a press on a person, an asset or a threat keeps its lines alone', OPT
   assert.equal(await linesDrawn(page), '1');
   const tags = await page.locator('#view .th-tag[data-kind="tile"]').allInnerTexts();
   assert.deepEqual(tags, ['play.mjs', 'format.mjs'], 'the files of the threat are named on the map');
+});
+
+void test('a click on a file of a threat opens its code at the line of the threat', OPTIONS, async (t) => {
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' });
+  const answers = { '/pet/file': codeAnswer };
+  const { page } = await codebase(t, { hash: `${SECURITY}&threat=steal`, body, answers });
+  await page.locator('#view .th-tag', { hasText: 'format.mjs' }).click();
+  const line = page.locator('dialog.fv .kb-rows > .cl');
+  await line.first().waitFor();
+  assert.deepEqual(
+    await line.evaluateAll((all) => all.flatMap((one, at) => ('at' in one.dataset ? [at + 1] : []))),
+    [7],
+  );
 });
 
 void test('the build files stand under the map, and a press opens the file', OPTIONS, async (t) => {

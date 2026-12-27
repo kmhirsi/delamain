@@ -118,7 +118,7 @@ function tabsOf(names, show) {
 
 export function openFileViewer(
   file,
-  { line = null, tab = 'file', change = null, root = '', read = readFile, tree = '' } = {},
+  { line = null, tab = 'file', change = null, root = '', read = readFile, tree = '', more = null } = {},
 ) {
   const path = String(file).replaceAll('\\', '/');
   const files = tree !== null;
@@ -163,6 +163,17 @@ export function openFileViewer(
       h('div', { class: 'fv-name' }, h('strong', {}, baseName(path)), h('span', {}, dirName(path))),
       tabs,
       info,
+      more
+        ? btn(
+            more.name,
+            [icon(more.mark), h('span', {}, more.name)],
+            () => {
+              dialog.close();
+              more.act();
+            },
+            { cls: 'ghost fv-btn' },
+          )
+        : null,
       copyButton(path, 'Copy the path'),
       editor
         ? h(
