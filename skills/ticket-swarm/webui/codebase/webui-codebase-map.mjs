@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isSource, MAP_DOC } from '../../health/architecture-record.mjs';
 import { cheapRun, configOf, goneOf, ownSkills, readMap, skillText } from '../../health/index.mjs';
-import { MAP_PLACEHOLDER } from '../../health/context/views.mjs';
+import { MAP_PLACEHOLDER } from '../../health/architecture/map-reader.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
