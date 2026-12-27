@@ -98,6 +98,11 @@ const rect = (x, y, width, height) => ({ x, y, width, height });
 const centre = (r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
+const EMPTY_ROW = { sum: 0, least: Infinity, most: 0 };
+
+const worst = ({ sum, least, most }, side) =>
+  Math.max((side * side * most) / (sum * sum), (sum * sum) / (side * side * least));
+
 function treemap(items, box) {
   const out = new Map();
   const sorted = items.toSorted((a, b) => b.value - a.value || byName(a.key, b.key));
@@ -108,14 +113,9 @@ function treemap(items, box) {
   const scale = (box.width * box.height) / total;
   let free = { ...box };
   let row = [];
-  const worst = (list, side) => {
-    const sum = list.reduce((acc, item) => acc + item.value * scale, 0);
-    return Math.max(
-      ...list.map((item) => {
-        const area = item.value * scale;
-        return Math.max((side * side * area) / (sum * sum), (sum * sum) / (side * side * area));
-      }),
-    );
+  const joined = ({ sum, least, most }, item) => {
+    const area = item.value * scale;
+    return { sum: sum + area, least: Math.min(least, area), most: Math.max(most, area) };
   };
   const place = (list, last) => {
     const sum = list.reduce((acc, item) => acc + item.value * scale, 0);
@@ -139,15 +139,19 @@ function treemap(items, box) {
       free = rect(free.x, free.y + height, free.width, free.height - height);
     }
   };
-  const rest = [...sorted];
-  while (rest.length > 0) {
+  let taken = EMPTY_ROW;
+  let at = 0;
+  while (at < sorted.length) {
     const side = Math.min(free.width, free.height);
-    const next = rest[0];
-    if (row.length === 0 || worst([...row, next], side) <= worst(row, side)) {
-      row.push(rest.shift());
+    const more = joined(taken, sorted[at]);
+    if (row.length === 0 || worst(more, side) <= worst(taken, side)) {
+      row.push(sorted[at]);
+      taken = more;
+      at += 1;
     } else {
       place(row, false);
       row = [];
+      taken = EMPTY_ROW;
     }
   }
   place(row, true);
@@ -453,19 +457,27 @@ function tagRectOf(part, size, body, side) {
   return (at) => rect(x, body.y + at * size.pitch, TAG_W, height);
 }
 
+function placeFiles(files, box) {
+  const rects = treemap(
+    files.map((file) => ({ key: file.path, value: fileArea(file.lines) })),
+    box,
+  );
+  return files.map((file) => ({ ...file, rect: rects.get(file.path) }));
+}
+
 function placeArea(area, own, { body, label, strip }) {
   const r = rect(body.x + own.x, body.y + own.y, own.width, own.height);
-  const fileRects = treemap(
-    area.files.map((file) => ({ key: file.path, value: fileArea(file.lines) })),
-    rect(r.x, r.y + strip, r.width, r.height - strip),
-  );
+  let files = null;
   return {
     name: area.name,
     rect: r,
     strip: strip >= label * 0.75 ? strip : 0,
     row: Math.min(strip, label),
     lines: area.files.reduce((acc, file) => acc + file.lines, 0),
-    files: area.files.map((file) => ({ ...file, rect: fileRects.get(file.path) })),
+    get files() {
+      files ??= placeFiles(area.files, rect(r.x, r.y + strip, r.width, r.height - strip));
+      return files;
+    },
   };
 }
 
@@ -688,6 +700,8 @@ function columnsOf(ctx, limit) {
   return { tiered, outName, outSizes };
 }
 
+const shapeOf = (tiered) => JSON.stringify(tiered.map(({ tier, list }) => [tier, ...list.map((part) => part.name)]));
+
 function inRows(list, wide, nameSize) {
   const rows = [[]];
   let used = 0;
@@ -744,7 +758,9 @@ function arrange(ctx, limit, widen) {
     colOf,
   );
   ctx.outside.forEach((part) => sides.set(part.name, 'left'));
-  const plan = routesOf(ctx.ends, colOf, sides);
+  const shape = shapeOf(tiered);
+  const plan = ctx.plans.get(shape) ?? routesOf(ctx.ends, colOf, sides);
+  ctx.plans.set(shape, plan);
   const reach = (list, side) => Math.max(0, ...list.map((part) => reachOf(part, side, sides.get(part.name))));
   const laneTop = MARGIN;
   const top = laneTop + plan.lanes.top.length * plan.slot + CAPTION_ROOM;
@@ -1177,22 +1193,32 @@ function storyWiresOf(stories, targets, placed, user) {
   });
 }
 
-function crosses([a, b], [c, d]) {
-  if (flat(a, b) === flat(c, d)) {
-    return false;
+const spanOf = ([a, b]) => ({
+  flat: flat(a, b),
+  x: a.x,
+  y: a.y,
+  left: Math.min(a.x, b.x),
+  right: Math.max(a.x, b.x),
+  top: Math.min(a.y, b.y),
+  bottom: Math.max(a.y, b.y),
+});
+
+const crosses = (level, upright) =>
+  upright.x > level.left + 0.5 &&
+  upright.x < level.right - 0.5 &&
+  level.y > upright.top + 0.5 &&
+  level.y < upright.bottom - 0.5;
+
+function crossings(one, other) {
+  let count = 0;
+  for (const a of one) {
+    for (const b of other) {
+      if (a.flat !== b.flat && (a.flat ? crosses(a, b) : crosses(b, a))) {
+        count += 1;
+      }
+    }
   }
-  const [h, v] = flat(a, b)
-    ? [
-        [a, b],
-        [c, d],
-      ]
-    : [
-        [c, d],
-        [a, b],
-      ];
-  const [x0, x1] = [Math.min(h[0].x, h[1].x), Math.max(h[0].x, h[1].x)];
-  const [y0, y1] = [Math.min(v[0].y, v[1].y), Math.max(v[0].y, v[1].y)];
-  return v[0].x > x0 + 0.5 && v[0].x < x1 - 0.5 && h[0].y > y0 + 0.5 && h[0].y < y1 - 0.5;
+  return count;
 }
 
 function costOf(world, targets) {
@@ -1205,7 +1231,7 @@ function costOf(world, targets) {
       paths.push(wire.path);
     }
   }
-  const segments = paths.map((path) => path.slice(1).map((p, at) => [path[at], p]));
+  const segments = paths.map((path) => path.slice(1).map((p, at) => spanOf([path[at], p])));
   let cost = paths.reduce(
     (sum, path) =>
       sum + path.slice(1).reduce((acc, p, at) => acc + Math.abs(p.x - path[at].x) + Math.abs(p.y - path[at].y), 0),
@@ -1213,8 +1239,7 @@ function costOf(world, targets) {
   );
   for (let a = 0; a < segments.length; a += 1) {
     for (let b = a + 1; b < segments.length; b += 1) {
-      cost +=
-        CROSSING * segments[a].reduce((sum, one) => sum + segments[b].filter((two) => crosses(one, two)).length, 0);
+      cost += CROSSING * crossings(segments[a], segments[b]);
     }
   }
   return cost;
@@ -1223,7 +1248,7 @@ function costOf(world, targets) {
 function contextOf(base, nameSize) {
   const inColumns = [...base.front, ...base.groups.flatMap((group) => group.parts)];
   const natural = new Map(inColumns.map((part) => [part.name, sizeOf(part, nameSize)]));
-  return { ...base, nameSize, natural };
+  return { ...base, nameSize, natural, plans: new Map() };
 }
 
 function swapped(base, at, a, b) {
@@ -1281,8 +1306,14 @@ function bestWorld(base, nameSize) {
   let best = null;
   for (const slim of SLIMS) {
     for (const widen of base.front.length > 0 ? FRONT_WIDTHS : [1]) {
+      const tried = new Set();
       for (let step = 0; step <= FLOW_STEPS; step += 1) {
         const limit = (low + ((high - low) * step) / FLOW_STEPS) / slim;
+        const shape = shapeOf(columnsOf(ctx, limit).tiered);
+        if (tried.has(shape)) {
+          continue;
+        }
+        tried.add(shape);
         const one = Object.assign(arrange({ ...ctx, slim }, limit, widen), { limit, widen, slim });
         const score = rankOf(one, nameSize);
         if (!best || score[0] > best[0] || (score[0] === best[0] && score[1] > best[1] + 1e-9)) {
