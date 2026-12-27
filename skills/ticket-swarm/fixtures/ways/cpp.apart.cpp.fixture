@@ -1,0 +1,7 @@
+#include <fstream>
+void read() {
+  std::ifstream own("settings.txt");
+  std::fstream later;
+  store.Get("/hi", hello);
+  door.listen("quietly", 1);
+}

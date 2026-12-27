@@ -1,0 +1,4 @@
+const rows = await database.query(async);
+const later = observer.subscription((event) => event);
+const note = "'use server' goes first";
+export { later, note, rows };

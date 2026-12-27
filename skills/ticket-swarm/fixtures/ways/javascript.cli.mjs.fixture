@@ -1,0 +1,4 @@
+import { parseArgs } from 'node:util';
+const { values } = parseArgs({ options }); // way: args
+const rest = process.argv.slice(2);
+export { rest, values };

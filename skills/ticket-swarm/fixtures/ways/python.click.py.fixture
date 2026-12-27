@@ -1,0 +1,6 @@
+import click
+
+@click.command()  # way: args
+@click.option("--name")
+def hello(name):
+    return name

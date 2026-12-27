@@ -56,28 +56,35 @@ function lineAt(code, index) {
 const ARGS_MAX = 4000;
 const BEFORE = 80;
 
-function argsAt(code, bare, from) {
+const BODY = /^\s*(?::[^;{}=()]*)?\{/u;
+
+function callAt(code, from) {
   if (code[from - 1] !== '(') {
-    return '';
+    return from;
   }
   let depth = 1;
-  for (let at = from; at < Math.min(code.length, from + ARGS_MAX); at++) {
+  const last = Math.min(code.length, from + ARGS_MAX);
+  for (let at = from; at < last; at++) {
     depth += { '(': 1, ')': -1 }[code[at]] ?? 0;
     if (depth === 0) {
-      return bare.slice(from, at);
+      return at;
     }
   }
-  return bare.slice(from, from + ARGS_MAX);
+  return last;
 }
 
-function holds({ next, given, skip, after }, { code, bare }, hit) {
+function holds({ next, given, skip, after, unless, call }, { code, bare }, hit) {
   const end = hit.index + hit[0].length;
-  const args = given || skip ? argsAt(code, bare, end) : '';
+  const start = Math.max(0, hit.index - BEFORE);
+  const close = given || skip || call ? callAt(code, end) : end;
+  const args = bare.slice(end, close);
   return (
     (!next || next.test(bare.slice(end))) &&
     (!given || given.test(args)) &&
     (!skip || !skip.test(args)) &&
-    (!after || !after.test(code.slice(Math.max(0, hit.index - BEFORE), hit.index)))
+    (!after || !after.test(code.slice(start, hit.index))) &&
+    (!unless || !unless.test(bare.slice(start, hit.index))) &&
+    (!call || !BODY.test(code.slice(close + 1, close + 1 + BEFORE)))
   );
 }
 
@@ -93,10 +100,12 @@ export function waysIn(file, text) {
   const code = pack.drop ? without(whole, pack.drop) : whole;
   const lines = new Map();
   for (const rule of near) {
-    const hits = (!rule.needs || rule.needs.test(bare)) && !rule.not?.test(bare) ? [...code.matchAll(rule.test)] : [];
-    for (const hit of hits.filter((one) => holds(rule, { code, bare }, one))) {
+    const runs = (!rule.needs || rule.needs.test(bare)) && !rule.not?.test(bare);
+    for (const hit of runs ? (rule.text ? bare : code).matchAll(rule.test) : []) {
       const held = lines.get(rule.way) ?? new Set();
-      lines.set(rule.way, held.add(lineAt(code, firstOf(hit))));
+      if (holds(rule, { code, bare }, hit) && !(WAYS[rule.way].once && held.size > 0)) {
+        lines.set(rule.way, held.add(lineAt(code, firstOf(hit))));
+      }
     }
   }
   return [...lines].map(([way, held]) => ({ way, lines: [...held].toSorted((a, b) => a - b) }));
@@ -114,7 +123,9 @@ export function waysOf({ tracked, texts, files, support = [] }) {
     const part = partOf.get(file) ?? null;
     if (text !== undefined && packWaysOf(file)) {
       for (const { way, lines } of read.get(`${file}\n${digestOf(text)}`, () => waysIn(file, text))) {
-        found.push({ way, ...WAYS[way], file, lines, part, ...(support.includes(part) ? { dev: true } : {}) });
+        const { side, name, quiet } = WAYS[way];
+        const marks = { ...(quiet ? { quiet } : {}), ...(support.includes(part) ? { dev: true } : {}) };
+        found.push({ way, side, name, file, lines, part, ...marks });
       }
     } else if (part && !support.includes(part) && SOURCE.test(file) && !NOT_CODE.test(file)) {
       const ext = path.posix.extname(file).toLowerCase();

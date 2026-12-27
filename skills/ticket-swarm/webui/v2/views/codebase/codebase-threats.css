@@ -218,12 +218,17 @@
   background: var(--green);
 }
 
-.th-dot[data-state='in'] {
-  background: var(--blue);
+.th-mark {
+  display: inline-flex;
+  color: var(--blue);
 }
 
-.th-dot[data-state='danger'] {
-  background: var(--amber);
+.th-mark[data-side='danger'] {
+  color: var(--amber);
+}
+
+.th-mark[data-side='out'] {
+  color: var(--purple);
 }
 
 .th-more-of {

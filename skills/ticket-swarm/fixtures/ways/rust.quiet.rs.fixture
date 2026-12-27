@@ -1,4 +1,3 @@
-use clap::Command;
 use std::process;
 
 // unsafe { } and TcpListener::bind("x")
@@ -8,7 +7,6 @@ const LONG: &str = "first
     unsafe { }";
 
 fn main() {
-    let _ = Command::new("clap is no process");
     println!("{HELP}{LONG}");
     process::exit(0);
 }

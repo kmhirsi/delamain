@@ -68,6 +68,9 @@ const WAYS = {
     way('src/run.mjs', 'port', 'in', [9, 12]),
     way('src/other.mjs', 'command', 'danger', [2]),
     way('tools/make.mjs', 'command', 'danger', [1], true),
+    { ...way('src/other.mjs', 'env', 'in', [1]), quiet: true },
+    { ...way('src/set.mjs', 'env', 'in', [7]), quiet: true },
+    way('src/ask.mjs', 'out', 'out', [5]),
   ],
   unread: [{ ext: '.java', files: 3 }],
 };
@@ -120,6 +123,7 @@ test('a file opens at the line of the picked threat, else at the line of its wor
 test('a file with no line of a threat opens at its first way in in the Security lens, at its top in another', () => {
   const bare = { ways: WAYS };
   assert.equal(codeLine(bare, 'src/other.mjs', { lens: 'security' }), 2);
+  assert.equal(codeLine(bare, 'src/set.mjs', { lens: 'security' }), 7);
   assert.equal(codeLine(bare, 'src/other.mjs', {}), null);
   assert.equal(codeLine(SNAPSHOT, 'src/run.mjs', {}), 9);
   assert.equal(codeLine(SNAPSHOT, 'src/other.mjs', { lens: 'security' }), 2);
@@ -130,8 +134,13 @@ test('what was found is told apart: in the product, in no threat, in the tools',
   assert.deepEqual(files(ways.product), [
     ['command', ['src/run.mjs', 'src/other.mjs']],
     ['port', ['src/run.mjs']],
+    ['out', ['src/ask.mjs']],
   ]);
-  assert.deepEqual(files(ways.unnamed), [['command', ['src/other.mjs']]]);
+  assert.deepEqual(files(ways.quiet), [['env', ['src/other.mjs', 'src/set.mjs']]]);
+  assert.deepEqual(files(ways.unnamed), [
+    ['command', ['src/other.mjs']],
+    ['out', ['src/ask.mjs']],
+  ]);
   assert.deepEqual(files(ways.dev), [['command', ['tools/make.mjs']]]);
   assert.deepEqual(ways.unread, WAYS.unread);
   assert.deepEqual(
@@ -139,6 +148,7 @@ test('what was found is told apart: in the product, in no threat, in the tools',
     [
       ['src/run.mjs', 'in'],
       ['src/other.mjs', 'danger'],
+      ['src/ask.mjs', 'out'],
     ],
   );
 });

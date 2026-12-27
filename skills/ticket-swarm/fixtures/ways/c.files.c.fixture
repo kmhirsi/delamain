@@ -1,0 +1,15 @@
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#define _wfopen(a, b) wide_open(a, b)
+FILE *fopen(const char *path, const char *mode);
+int open(const char *path, int flags);
+void run(const char *path) {
+  FILE *in = fopen(path, "rb"); // way: file
+  FILE *own = fopen("/dev/null", "wb");
+  FILE *wide = _wfopen(path, "rb"); // way: file
+  int raw = open(path, O_RDONLY | O_CLOEXEC); // way: file
+  int fixed = open("/dev/urandom", O_RDONLY);
+  int door = open(gate, 1);
+  const char *home = getenv("HOME"); // way: env
+}

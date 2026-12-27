@@ -1,0 +1,11 @@
+use clap::Parser;
+use std::env;
+
+#[derive(Debug, Parser)] // way: args
+struct Asked {
+    name: String,
+}
+
+fn rest() {
+    let all = env::args_os();
+}

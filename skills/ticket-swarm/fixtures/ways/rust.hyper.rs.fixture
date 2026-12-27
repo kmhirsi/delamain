@@ -1,0 +1,15 @@
+use hyper::service::service_fn;
+use tokio_tungstenite::accept_async;
+
+impl hyper::service::Service<Request<Incoming>> for Files { // way: route
+    type Error = Infallible;
+}
+
+async fn run(stream: TcpStream, socket: TcpStream) {
+    let answer = service_fn(move |asked| handle(asked)); // way: route
+    let talk = accept_async(socket).await; // way: message
+}
+
+async fn live(upgrade: WebSocketUpgrade) -> Response {
+    upgrade.on_upgrade(talk) // way: message
+}

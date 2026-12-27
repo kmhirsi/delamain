@@ -489,7 +489,7 @@ function finding(id, severity, text, parts, places) {
 }
 
 const RUNS = new Set(['shell', 'command']);
-const OPEN = new Set(['port', 'route', 'call']);
+const OPEN = new Set(['port', 'route', 'message', 'call']);
 
 function wayFindings(ways, pick, tell) {
   const own = ways.filter((one) => one.part && !one.dev && pick(one));

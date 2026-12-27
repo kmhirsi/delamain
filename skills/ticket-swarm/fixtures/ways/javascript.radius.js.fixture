@@ -1,0 +1,16 @@
+const dgram = require("dgram");
+const socket = dgram.createSocket("udp4");
+socket.on("message", (text) => finish(text));
+socket.on("error", (error) => finish(error));
+const self = process.argv[1];
+const chosen = parseArgs(text);
+const made = new Command("move", 3);
+class Store {
+  readFile(name) {
+    return this.files.get(name);
+  }
+}
+function readFile(name) {
+  return name;
+}
+module.exports = { Store, chosen, made, readFile, self };

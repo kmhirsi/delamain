@@ -1,0 +1,27 @@
+package main
+
+import (
+	"flag"
+	"github.com/gorilla/websocket"
+	"net/http"
+	"os"
+)
+
+var upgrader = websocket.Upgrader{}
+
+func main() {
+	name := flag.String("file", "", "")
+	flag.Parse() // way: args
+	rest := os.Args[1:]
+	key := os.Getenv("KEY") // way: env
+	kept, _ := os.ReadFile(*name) // way: file
+	open, _ := os.OpenFile(*name, os.O_RDWR, 0o600) // way: file
+	version, _ := os.ReadFile("VERSION")
+	http.Handle("/", http.FileServer(http.Dir(key))) // way: route way: file
+	_, _, _, _ = rest, kept, open, version
+}
+
+func live(w http.ResponseWriter, r *http.Request) {
+	conn, _ := upgrader.Upgrade(w, r, nil) // way: message
+	defer conn.Close()
+}

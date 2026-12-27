@@ -1,0 +1,10 @@
+#[derive(Clone, Parser)]
+struct Grammar;
+fn service_fn(name: &str) -> &str {
+    name
+}
+fn build() {
+    let shown = menu::Command::new("open");
+    let page = service_fn("not hyper");
+    let read = shelf.fs_read(page);
+}
