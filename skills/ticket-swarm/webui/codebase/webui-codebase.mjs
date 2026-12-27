@@ -88,7 +88,7 @@ async function readCodebase(root, { exec = execFile, branch = null } = {}) {
     }
     return snapshot;
   });
-  return { ready: null, made };
+  return { ready: null, made, stamp: sha };
 }
 
 export async function codebaseOf(root, options) {
@@ -97,9 +97,9 @@ export async function codebaseOf(root, options) {
 }
 
 export async function codebaseNow(root, options = {}) {
-  const { ready, made } = await readCodebase(root, options);
+  const { ready, made, stamp } = await readCodebase(root, options);
   const old = ready ? null : lastKnown(root, options.branch ?? null);
-  if (!old) {
+  if (!old || old.sha === stamp) {
     return { snapshot: ready ?? (await made), updating: false };
   }
   made.catch(() => {});

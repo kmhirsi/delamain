@@ -5,7 +5,9 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
-import { readArchitecture } from '../../health/architecture-record.mjs';
+import { checkoutOf } from '../../health/architecture/checkout.mjs';
+import { readArchitecture, recordArchitecture } from '../../health/architecture-record.mjs';
+import { execFile } from '../../health/index.mjs';
 import { pageRoutes } from '../server/webui-routes.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -112,6 +114,14 @@ test('now=1 answers the last map at once and says it is not the current one', as
   assert.ok(current.body.files.some((one) => pathOf(one) === 'helpers/fresh.mjs'));
   const settled = await get('/codebase?now=1');
   assert.deepEqual([settled.body.updating, settled.body.sha], [false, current.body.sha]);
+});
+
+test('a map that Health read of the same files is the current one', async (t) => {
+  const { root, get } = await serve(t);
+  await recordArchitecture({ root, exec: execFile, checkout: await checkoutOf(root) });
+  const { body } = await get('/codebase?now=1');
+  assert.equal(body.updating, false);
+  assert.ok(body.plan);
 });
 
 test('now=1 on another branch never gives the map of the checked-out one', async (t) => {
