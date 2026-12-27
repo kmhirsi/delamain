@@ -337,18 +337,50 @@ function namesFile(file) {
   return new RegExp(`[/'"\`]${escape(base)}${Q}`, 'u');
 }
 
+const NAMED_TOKEN = /(?<=[/'"`])[^/'"`\n]+(?=['"`])/gu;
+const COMMON_TOKEN = /(?:SKILL|README|index|package|config)(?:\.[\w-]+)+/giu;
+
+function* heads(token) {
+  for (let end = token.length; end > 0; end = token.lastIndexOf('.', end - 1)) {
+    yield token.slice(0, end);
+  }
+}
+
+function mentionsOf(names, sources, texts) {
+  const found = new Map([...names].map((name) => [name, new Set()]));
+  for (const source of sources) {
+    const text = texts.get(source) ?? '';
+    for (const [token] of text.matchAll(NAMED_TOKEN)) {
+      found.get(token)?.add(source);
+    }
+    for (const [token] of text.matchAll(COMMON_TOKEN)) {
+      for (const head of heads(token)) {
+        found.get(head)?.add(source);
+      }
+    }
+  }
+  return found;
+}
+
 export function dataOf({ tracked, lines, texts }, files) {
   const partOf = new Map(files.map((file) => [file.path, file.part]));
   const sources = files.map((file) => file.path).filter(isReadable);
+  const tests = new Set(sources.filter(isTestFile));
   const kinds = new Map(DATA_KINDS.map(([kind]) => [kind, { kind, files: [], lines: 0, readers: new Map() }]));
-  for (const file of tracked) {
+  const data = tracked.filter((file) => kinds.has(dataKind(file)) && !isReadable(file));
+  const names = new Set(data.filter((file) => !handleOf(file)).map((file) => path.posix.basename(file)));
+  const mentions = mentionsOf(names, sources, texts);
+  const candidates = (file) => {
+    const handle = handleOf(file);
+    return handle
+      ? sources.filter((source) => (texts.get(source) ?? '').includes(handle))
+      : [...mentions.get(path.posix.basename(file))];
+  };
+  for (const file of data) {
     const kind = kinds.get(dataKind(file));
-    if (!kind || isReadable(file)) {
-      continue;
-    }
     const find = namesFile(file);
-    const readers = sources.filter(
-      (source) => (kind.kind === 'Test data' || !isTestFile(source)) && find.test(texts.get(source) ?? ''),
+    const readers = candidates(file).filter(
+      (source) => (kind.kind === 'Test data' || !tests.has(source)) && find.test(texts.get(source) ?? ''),
     );
     kind.files.push({ path: file, lines: lines.get(file) ?? 0, part: partOf.get(file) ?? null, readers });
     kind.lines += lines.get(file) ?? 0;
