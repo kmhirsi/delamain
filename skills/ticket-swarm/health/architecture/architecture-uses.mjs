@@ -229,17 +229,19 @@ function partsOf(files, parts) {
     }
   }
   const result = new Map(own);
+  const byStem = new Map();
+  for (const file of own.keys()) {
+    const { dir, name, base } = path.posix.parse(file);
+    const key = `${dir}/${name}`;
+    if (!byStem.has(key) && !TEST_NAME.test(base)) {
+      byStem.set(key, file);
+    }
+  }
   for (const [file, part] of own) {
-    const match = TEST_NAME.exec(path.posix.basename(file));
+    const { dir, base } = path.posix.parse(file);
+    const match = TEST_NAME.exec(base);
     if (match) {
-      const dir = path.posix.dirname(file);
-      const tested = [...own.keys()].find(
-        (other) =>
-          other !== file &&
-          path.posix.dirname(other) === dir &&
-          path.posix.basename(other, path.posix.extname(other)) === match.groups.stem &&
-          !TEST_NAME.test(path.posix.basename(other)),
-      );
+      const tested = byStem.get(`${dir}/${match.groups.stem}`);
       result.set(file, tested ? own.get(tested) : part);
     }
   }
@@ -287,18 +289,32 @@ function routeAndScriptLinks(parsed, tracked, partOf) {
       names: [ALL_NAMES],
       route: true,
     });
+  const serving = new Map([...parsed.values()].flatMap((info) => [...info.fetched].map((route) => [route, []])));
   for (const [file, info] of parsed) {
-    for (const route of info.fetched) {
-      for (const [other, there] of parsed) {
-        if (other !== file && !isTestFile(other) && there.fetched.size === 0 && there.named.has(route)) {
-          add(file, other);
-        }
+    if (info.fetched.size === 0 && !isTestFile(file)) {
+      for (const name of info.named) {
+        serving.get(name)?.push(file);
       }
+    }
+  }
+  const byName = new Map();
+  for (const file of tracked) {
+    const base = path.posix.basename(file);
+    if (byName.has(base)) {
+      byName.get(base).push(file);
+    } else {
+      byName.set(base, [file]);
+    }
+  }
+  for (const [file, info] of parsed) {
+    for (const other of [...info.fetched].flatMap((route) => serving.get(route))) {
+      add(file, other);
     }
     const spawns = info.imports.some((one) => one.source === 'node:child_process' || one.source === 'child_process');
     for (const raw of spawns ? info.scripts : []) {
       const script = path.posix.normalize(raw).replace(/^(\.\.?\/)+/u, '');
-      const hits = [...tracked].filter((one) => (one === script || one.endsWith(`/${script}`)) && one !== file);
+      const named = byName.get(path.posix.basename(script)) ?? [];
+      const hits = named.filter((one) => (one === script || one.endsWith(`/${script}`)) && one !== file);
       for (const target of hits.length === 1 ? hits : []) {
         add(file, target);
       }
