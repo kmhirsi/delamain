@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import fs, { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { ActionError } from '../server/webui-http.mjs';
@@ -271,6 +272,31 @@ void test('the folder picker starts next to the repo, marks git repos and hides 
   );
   assert.equal(listed.more, 0);
   assert.equal(listFolders({ root: one, home }, one).dir, one);
+});
+
+void test('in a crowded folder the picker looks for a git repo only in the folders it shows', (t) => {
+  const { base, home } = world(t, []);
+  const crowd = path.join(base, 'crowd');
+  const names = Array.from({ length: 450 }, (_, at) => `folder-${at}`);
+  for (const name of names) {
+    mkdirSync(path.join(crowd, name), { recursive: true });
+  }
+  mkdirSync(path.join(crowd, 'folder-9', '.git'));
+  const looks = t.mock.method(fs, 'statSync').mock;
+  syncBuiltinESMExports();
+  const listed = listFolders({ root: path.join(crowd, 'folder-0'), home });
+  t.mock.restoreAll();
+  syncBuiltinESMExports();
+  assert.deepEqual(
+    listed.folders.map((folder) => folder.name),
+    names.slice(0, 400),
+  );
+  assert.equal(listed.more, 50);
+  assert.deepEqual(
+    listed.folders.filter((folder) => folder.repo).map((folder) => folder.name),
+    ['folder-9'],
+  );
+  assert.equal(looks.calls.filter(({ arguments: [file] }) => /folder-\d+.\.git$/u.test(file)).length, 400);
 });
 
 void test('the folder picker refuses a relative path and a folder that is not there', (t) => {

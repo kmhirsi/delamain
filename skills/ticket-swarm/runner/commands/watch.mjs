@@ -53,7 +53,7 @@ export async function watch(cfg, key, { match, min }) {
       }
     }
     if (runnerGone(path.dirname(file), key)) {
-      console.log(`RUNNER DIED ${key}: restart it with \`swarm.mjs restart ${key}\`, then watch again`);
+      console.log(`RUNNER DIED ${key}: restart it with \`delamain swarm restart ${key}\`, then watch again`);
       return;
     }
     await sleep(1000);
@@ -71,7 +71,9 @@ export function landingLine(landing, key, now) {
   }
   if (state === 'run') {
     const died = now - Date.parse(beat) > LANDING_STALE_MS;
-    return died ? `LANDING DIED ${key}: start it again with \`swarm.mjs automerge ${key.slice(1)} --detach\`` : null;
+    return died
+      ? `LANDING DIED ${key}: start it again with \`delamain swarm automerge ${key.slice(1)} --detach\``
+      : null;
   }
   if (state === 'done') {
     return ['ready', 'merged'].includes(step) ? `LANDING ${step.toUpperCase()} ${key}` : null;

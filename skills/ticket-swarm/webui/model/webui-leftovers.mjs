@@ -1,6 +1,6 @@
 import { leftBehind } from '../../runner/interface-files.mjs';
 
-const SWARM = 'node .claude/skills/ticket-swarm/swarm.mjs';
+const SWARM = 'delamain swarm';
 const PLAIN = /^[\w./-]+$/u;
 const SHOWN = 6;
 

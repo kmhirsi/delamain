@@ -19,8 +19,10 @@ import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/runner/i
 
 import { theirFiles } from '../skills/ticket-swarm/private/files.mjs';
 import { privateState } from '../skills/ticket-swarm/private/state.mjs';
+import { hasSkills, recordUserInstall } from './user-install.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
+const { version: VERSION } = JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
 const VALID_TARGETS = new Set(['claude', 'antigravity', 'all']);
 
 export const PROJECT_GUIDE = `# Project Guide
@@ -41,7 +43,7 @@ Single-context (\`GLOSSARY.md\` and \`docs/adr/\`). See \`docs/agents/domain.md\
 
 ### Project board
 
-GitHub Projects board managed with \`board.mjs\` (\`update-gh-board\`); swarms run through \`swarm.mjs\` (\`ticket-swarm\`). Config: \`docs/agents/board.json\`.
+GitHub Projects board managed with \`delamain board\` (\`update-gh-board\`); swarms run through \`delamain swarm\` (\`ticket-swarm\`). Config: \`docs/agents/board.json\`.
 
 ## Key docs
 
@@ -297,7 +299,20 @@ function installAgentDefinitions(claudeDir, values) {
 const trackedIn = (root) => (dest) =>
   theirFiles(root, root, [path.relative(root, dest).replaceAll('\\', '/')]).size > 0;
 
+const itemsOf = (folder, result) => result.written.map((name) => `${folder}/${name}`);
+
+function usesUserSkills(targetBase, folder, values, log) {
+  if (!values.userHome || hasSkills(targetBase, folder) || !hasSkills(values.userHome, folder)) {
+    return false;
+  }
+  log(`Skills: this repo uses the ones in ${path.join(values.userHome, folder, 'skills')}`);
+  return true;
+}
+
 function installClaude(targetBase, values, log) {
+  if (usesUserSkills(targetBase, '.claude', values, log)) {
+    return;
+  }
   const claudeDir = path.join(targetBase, '.claude');
   const skillsResult = installSkills(path.join(claudeDir, 'skills'), values);
   const agentsResult = installAgentDefinitions(claudeDir, values);
@@ -306,12 +321,20 @@ function installClaude(targetBase, values, log) {
   logSkills(skillsResult, log);
   log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
 
-  if (!values.global && values.link) {
+  if (values.global) {
+    const written = [...itemsOf('.claude/skills', skillsResult), ...itemsOf('.claude/agents', agentsResult)];
+    recordUserInstall({ version: VERSION, written, home: targetBase });
+  } else if (values.link) {
     ensureGitignore(targetBase);
   }
 }
 
 function installAntigravity(targetBase, values, log, { agents }) {
+  if (usesUserSkills(targetBase, '.agents', values, log)) {
+    writeRules(targetBase, log);
+    syncMcpConfig(targetBase, log);
+    return;
+  }
   const agentsDir = path.join(targetBase, '.agents');
   const skillsResult = installSkills(path.join(agentsDir, 'skills'), values);
   log(`Target: ${agentsDir}`);
@@ -328,6 +351,7 @@ function installAntigravity(targetBase, values, log, { agents }) {
     }
   }
   if (values.global) {
+    recordUserInstall({ version: VERSION, written: itemsOf('.agents/skills', skillsResult), home: targetBase });
     return;
   }
   ignoreGenerated(
@@ -344,6 +368,8 @@ export function runInit(argv = [], deps = {}) {
     findClaude: resolveClaude = defaultFindClaude,
     findAgy: resolveAgy = defaultFindAgy,
     checkGhAuth: resolveGhAuth = checkGhAuth,
+    home = homedir(),
+    userSkills = false,
     log = console.log,
   } = deps;
 
@@ -360,19 +386,20 @@ export function runInit(argv = [], deps = {}) {
   });
 
   const target = parseTarget(values.target);
-  const targetBase = values.global ? homedir() : path.resolve(values.root ?? process.cwd());
+  const targetBase = values.global ? home : path.resolve(values.root ?? process.cwd());
   const claude = target !== 'antigravity';
   const antigravity = target !== 'claude';
+  const install = { ...values, userHome: userSkills && !values.global && !values.link ? home : null };
 
   if (claude) {
     const shared = !values.global && privateState(targetBase);
     if (shared && values.link) {
       throw new Error('Private mode copies the skills: --link would write to the shared .gitignore.');
     }
-    installClaude(targetBase, { ...values, keep: shared ? trackedIn(targetBase) : undefined }, log);
+    installClaude(targetBase, { ...install, keep: shared ? trackedIn(targetBase) : undefined }, log);
   }
   if (antigravity) {
-    installAntigravity(targetBase, values, log, { agents: !claude });
+    installAntigravity(targetBase, install, log, { agents: !claude });
   }
 
   log('\nPrerequisites:');

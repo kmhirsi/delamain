@@ -134,24 +134,40 @@ Nothing is written until you accept. The same works on the [UX view](docs/reels/
 
 You need Node.js 22 or later, Git, the [GitHub CLI](https://cli.github.com) with the `project` scope (`gh auth refresh -s project`), and the `claude` CLI, signed in. Your repo can be in any language and needs no `package.json`.
 
+Install it once for your computer:
+
 ```bash
-npx @kmhirsi/delamain setup     # skills, agents, labels, board, docs, then a health check
-npx @kmhirsi/delamain webui     # open the app
+npm install -g @kmhirsi/delamain
+delamain init --global          # the skills and agents, once, in your home folder
 ```
 
-When setup ends with things left to set up, it offers a Claude Code session that sets them up: it writes the docs, installs the gates and hooks for your language, and asks you before each file and command. Pass `--agent` to start it without the question, or `--no-agent` to skip it. You can start it later with `npx @kmhirsi/delamain setup --agent`, or with **Let Delamain set it up** in the web UI.
+Then, in each repo:
 
-In a Node.js repo you can keep it as a dev dependency, and then plain `npx delamain` works:
+```bash
+delamain setup                  # labels, board, docs, then a health check
+delamain webui                  # open the app
+```
+
+When setup ends with things left to set up, it offers a Claude Code session that sets them up: it writes the docs, installs the gates and hooks for your language, and asks you before each file and command. Pass `--agent` to start it without the question, or `--no-agent` to skip it. You can start it later with `delamain setup --agent`, or with **Let Delamain set it up** in the web UI.
+
+To update, run `npm install -g @kmhirsi/delamain@latest`. The next `delamain webui` or `delamain setup` brings the skills in your home folder up to date too, and keeps the ones you changed.
+
+> [!NOTE]
+> Keep the `@kmhirsi/` in front. The plain `delamain` package on npm is an unrelated project.
+
+<details>
+<summary>Without a global install, or with the skills inside the repo</summary>
+
+`npx @kmhirsi/delamain <command>` runs any command with nothing installed. With no skills in your home folder, `setup` copies them into the repo, so your team gets them with the code. `delamain init` does only that copy, and `delamain init --force` updates it.
+
+In a Node.js repo you can keep Delamain as a dev dependency, which fixes its version for everyone:
 
 ```bash
 npm i -D @kmhirsi/delamain
 npx delamain setup
 ```
 
-> [!NOTE]
-> Keep the `@kmhirsi/` in front. The plain `delamain` package on npm is an unrelated project.
-
-To update, run `npx @kmhirsi/delamain@latest init --force`. As a dev dependency, run `npm i -D @kmhirsi/delamain@latest`, then `npx delamain init --force`.
+</details>
 
 Optional: Chrome with `playwright-core` lets the UX view walk your app.
 
@@ -179,7 +195,7 @@ Both give you the `delamain` command, and `brew upgrade` and `scoop update delam
 <details>
 <summary>What <code>setup</code> changes in your repo</summary>
 
-- Installs `.claude/skills` and `.claude/agents`.
+- Installs `.claude/skills` and `.claude/agents`, unless they are in your home folder already.
 - Creates the triage labels, and creates or links a GitHub Projects board with its fields and `docs/agents/board.json`.
 - Writes starting versions of `docs/agents/*`, `CLAUDE.md`, `docs/MAP.md` and `GLOSSARY.md`.
 - Runs the health check.
@@ -204,14 +220,14 @@ Set up Delamain (https://github.com/kmhirsi/delamain) in this repository:
    If any required prerequisite or auth scope is missing, stop and give me the exact command to install or sign in before continuing.
 
 2. Run the one-command bootstrap:
-   - Any repo: `npx @kmhirsi/delamain setup`
-   - Or in a Node.js repo (installs in `devDependencies`): `npm i -D @kmhirsi/delamain && npx delamain setup`
+   - `npm install -g @kmhirsi/delamain`, then `delamain init --global` (once per machine), then `delamain setup` in this repo
+   - Or with nothing installed: `npx @kmhirsi/delamain setup`, and `npx @kmhirsi/delamain` in place of `delamain` below
    Never install plain `delamain`: that npm name belongs to an unrelated package.
    Pass `--project <number>` to link an existing GitHub Project board, or `--skip-board` for non-GitHub trackers.
 
-3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow `.claude/skills/setup-khalil-skills/SKILL.md`.
+3. Review any remaining FAIL or WARN items from the health check output. Only if this repo uses a non-GitHub tracker or needs custom overrides, follow the skill `setup-khalil-skills`.
 4. If `package.json` exists, offer to add `"health": "delamain health"` and `"webui": "delamain webui"` to `scripts`.
-5. Re-run `npx delamain health` (or `npx @kmhirsi/delamain health`) until blocking checks pass, then launch `npx delamain webui` (or `npx @kmhirsi/delamain webui`) to verify.
+5. Re-run `delamain health` until blocking checks pass, then launch `delamain webui` to verify.
 ```
 
 </details>
@@ -229,21 +245,21 @@ The web UI has the same setup, under Health. It is no sandbox: check what your c
 
 ## Commands
 
-Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamain`.
+Without a global install, write `npx @kmhirsi/delamain` in place of `delamain`.
 
 ```bash
-npx delamain webui [--port 4471] [--no-open]
-npx delamain demo                      # play the recorded run, with no agent and no login
-npx delamain health [--json] [--only <id|group>] [--strict]
-npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--link] [--agent|--no-agent]
-npx delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
-npx delamain journeys --repo <dir>     # walk a web app for the UX view
-npx delamain findings                  # the architecture findings, each with its id
-npx delamain findings accept <id> --reason "<why>"   # keep one as an accepted exception
-npx delamain design [repo]             # read the design spec for the UI view
-npx delamain swarm <args...>
-npx delamain board <args...>
-npx delamain check [args...]
+delamain webui [--port 4471] [--no-open]
+delamain demo                      # play the recorded run, with no agent and no login
+delamain health [--json] [--only <id|group>] [--strict]
+delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--link] [--agent|--no-agent]
+delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
+delamain journeys --repo <dir>     # walk a web app for the UX view
+delamain findings                  # the architecture findings, each with its id
+delamain findings accept <id> --reason "<why>"   # keep one as an accepted exception
+delamain design [repo]             # read the design spec for the UI view
+delamain swarm <args...>
+delamain board <args...>
+delamain check [args...]
 ```
 
 ## Stacks
