@@ -1,3 +1,4 @@
+export { architectureCounts } from './architecture/architecture-findings.mjs';
 export {
   architectureFile,
   architectureOf,
