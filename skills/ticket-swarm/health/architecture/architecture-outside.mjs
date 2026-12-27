@@ -113,6 +113,11 @@ function ranOf(system, declared, { scope, texts, commands }) {
   return [...rows, ...[...extra].map(([name, files]) => ({ name, kind: null, files: [...files] }))];
 }
 
+function mentionOf(commands) {
+  const names = commands.map(escape).join('|');
+  return new RegExp(`${Q}(?:${names})${Q}|\\b(?:${names})(?:[A-Z]\\w*)?\\(`, 'u');
+}
+
 export function outsideOf(declared, { files, imports, texts, support = [], listed = new Map() }) {
   const partOf = new Map(files.map((file) => [file.path, file.part]));
   const claimed = new Set(declared.flatMap((one) => one.packages));
@@ -126,6 +131,8 @@ export function outsideOf(declared, { files, imports, texts, support = [], liste
   const sources = files.map((file) => file.path).filter((file) => !isTestFile(file) && isReadable(file));
   const product = (file) => !support.includes(partOf.get(file));
   const allCommands = new Set(declared.flatMap((one) => one.commands));
+  const anyCommand = allCommands.size > 0 ? mentionOf([...allCommands]) : null;
+  const calling = anyCommand ? sources.filter((file) => anyCommand.test(texts.get(file) ?? '')) : [];
   const byPackage = Map.groupBy(
     imports.map((one, at) => ({ ...one, at })).filter((one) => one.package && !isTestFile(one.file)),
     (one) => one.package,
@@ -141,8 +148,8 @@ export function outsideOf(declared, { files, imports, texts, support = [], liste
       if (system.commands.length > 0) {
         const names = system.commands.map(escape).join('|');
         const call = new RegExp(`\\(\\s*${Q}(?:${names})${Q}\\s*,`, 'u');
-        const mentions = new RegExp(`${Q}(?:${names})${Q}|\\b(?:${names})(?:[A-Z]\\w*)?\\(`, 'u');
-        scope = sources.filter((file) => {
+        const mentions = mentionOf(system.commands);
+        scope = calling.filter((file) => {
           const text = texts.get(file) ?? '';
           return system.commands.some((command) => text.includes(command)) && mentions.test(text);
         });

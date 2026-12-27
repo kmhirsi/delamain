@@ -1,8 +1,8 @@
-import { createHash } from 'node:crypto';
+import { hash } from 'node:crypto';
 
 const KEPT_BUILDS = 4;
 
-export const digestOf = (text) => createHash('sha1').update(text).digest('base64');
+export const digestOf = (text) => hash('sha1', text, 'base64');
 
 export function readCache() {
   const kept = new Map();
