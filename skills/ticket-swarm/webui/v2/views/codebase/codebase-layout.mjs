@@ -33,6 +33,7 @@ const BODY_ASPECT = 1.5;
 const FULL_WIDTH = 0.4;
 const PART_ROOM = 0.9;
 const NAME_ROOM = 14;
+const DESCENT = 0.26;
 const BADGE_ROOM = 3.4;
 const LABEL_ROW = 0.86;
 const LABEL_ROUNDS = 14;
@@ -45,6 +46,8 @@ const TAG_STEP = TAG_H + TAG_GAP;
 const MIN_TAG_W = 8;
 export const BAR_ROOM = 14;
 const REACH = TAG_W + BAR_ROOM;
+const FRONT_COLUMN = 8;
+const MANY_ENDS = 3000;
 const FRONT_WIDTHS = [1, 1.15, 1.3, 1.45];
 const SLIMS = [1, 0.8, 0.65];
 const LANE = 4;
@@ -53,6 +56,7 @@ const TIERS = new Set(['front', 'middle', 'back', 'assets', 'support']);
 const ownOf = (end) => `\n${end.from}>${end.to}`;
 const flat = (p, q) => p.y === q.y;
 const CAPTION_ROOM = 44;
+const captionRoom = (nameSize) => Math.max(CAPTION_ROOM, nameSize * 1.6);
 const DEV_NAME = 0.85;
 const SUPPORT_ROOM = 0.8;
 const HEAVY = 0.5;
@@ -335,8 +339,19 @@ function depthsOf(parts, uses) {
   return depth;
 }
 
-const areaOf = (part) => part.areas.reduce((sum, area) => sum + areaArea(area), 0);
-const areaArea = (area) => area.files.reduce((acc, file) => acc + fileArea(file.lines), 0);
+const once = (make) => {
+  const kept = new WeakMap();
+  return (one) => {
+    if (!kept.has(one)) {
+      kept.set(one, make(one));
+    }
+    return kept.get(one);
+  };
+};
+
+const areaArea = once((area) => area.files.reduce((acc, file) => acc + fileArea(file.lines), 0));
+const areaOf = once((part) => part.areas.reduce((sum, area) => sum + areaArea(area), 0));
+const linesOf = once((area) => area.files.reduce((acc, file) => acc + file.lines, 0));
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
@@ -473,7 +488,7 @@ function placeArea(area, own, { body, label, strip }) {
     rect: r,
     strip: strip >= label * 0.75 ? strip : 0,
     row: Math.min(strip, label),
-    lines: area.files.reduce((acc, file) => acc + file.lines, 0),
+    lines: linesOf(area),
     get files() {
       files ??= placeFiles(area.files, rect(r.x, r.y + strip, r.width, r.height - strip));
       return files;
@@ -484,16 +499,18 @@ function placeArea(area, own, { body, label, strip }) {
 function placePart(part, size, { x, y, column, side, nameSize, row = null }) {
   const body = rect(x, y + size.head, size.body.width, size.body.height);
   const { label } = size;
-  const areas = part.areas.map((area) =>
-    placeArea(area, size.laid.rects.get(area.name), {
-      body,
-      label,
-      strip: Math.max(0, size.laid.strips.get(area.name) ?? 0),
-    }),
-  );
+  let areas = null;
+  const areasOf = () =>
+    part.areas.map((area) =>
+      placeArea(area, size.laid.rects.get(area.name), {
+        body,
+        label,
+        strip: Math.max(0, size.laid.strips.get(area.name) ?? 0),
+      }),
+    );
   const tagRect = tagRectOf(part, size, body, side);
   const tags = (size.names ?? part.names).map((one, at) => Object.assign({}, one, { side, rect: tagRect(at) }));
-  return {
+  const placed = {
     name: part.name,
     of: part.of ?? null,
     beside: part.beside ?? null,
@@ -523,13 +540,18 @@ function placePart(part, size, { x, y, column, side, nameSize, row = null }) {
       text: part.asset ? part.of : part.name,
       icon: part.asset ? 'asset' : null,
       size: nameSize,
-      base: y + size.head - NAME_ROOM / 2 - nameSize * 0.12,
+      base: y + size.head - Math.max(NAME_ROOM / 2 + nameSize * 0.12, nameSize * DESCENT),
       rect: rect(x, y, size.width, size.head),
     },
     badges: badgesOf(part, part.broken ?? 0),
     tags,
-    areas,
+    get areas() {
+      areas ??= areasOf();
+      return areas;
+    },
   };
+  sourceOf.set(placed, part);
+  return placed;
 }
 
 function userOf(stories, middle) {
@@ -568,6 +590,13 @@ function sidesOf(parts, uses, colOf) {
   return sides;
 }
 
+function seat(seats, key) {
+  if (!seats.has(key)) {
+    seats.set(key, seats.size);
+  }
+  return seats;
+}
+
 function routesOf(ends, colOf, sides) {
   const routes = ends.map((end) => {
     const [a, b] = [colOf.get(end.from), colOf.get(end.to)];
@@ -588,14 +617,8 @@ function routesOf(ends, colOf, sides) {
     return { ...end, dep, arr, via, side };
   });
   const slots = new Map();
-  const slot = (channel, key) => {
-    const list = slots.get(channel) ?? [];
-    if (!list.includes(key)) {
-      list.push(key);
-    }
-    slots.set(channel, list);
-  };
-  const lanes = { top: [], band: [] };
+  const slot = (channel, key) => slots.set(channel, seat(slots.get(channel) ?? new Map(), key));
+  const lanes = { top: new Map(), band: new Map() };
   const starts = new Map();
   for (const route of routes) {
     const out = route.kind === 'outside';
@@ -613,22 +636,16 @@ function routesOf(ends, colOf, sides) {
     if (route.via !== 'near') {
       const key = shared ?? `${route.dep ?? `B:${route.from}`}>${route.arr ?? `B:${route.to}`}${own}`;
       route.lane = key;
-      if (!lanes[route.via].includes(key)) {
-        lanes[route.via].push(key);
-      }
+      seat(lanes[route.via], key);
     }
     const start = `${route.from}\n${route.side}`;
-    const list = starts.get(start) ?? [];
-    if (!list.includes(route.startAt)) {
-      list.push(route.startAt);
-    }
-    starts.set(start, list);
+    starts.set(start, seat(starts.get(start) ?? new Map(), route.startAt));
   }
   return { routes, slots, lanes, starts, slot: LANE };
 }
 
 const gutterOf = (plan, channel) =>
-  Math.max(GUTTER_MIN, 2 * PAD + ((plan.slots.get(channel) ?? []).length + 1) * plan.slot);
+  Math.max(GUTTER_MIN, 2 * PAD + ((plan.slots.get(channel)?.size ?? 0) + 1) * plan.slot);
 
 const gapOf = (nameSize) => Math.max(PAD, nameSize * PART_ROOM);
 
@@ -686,12 +703,19 @@ function rankOf(world, nameSize) {
   return good ? [1, -width * height] : [0, scale];
 }
 
+function frontColumns(ctx, limit) {
+  if (ctx.front.length <= FRONT_COLUMN) {
+    return ctx.front.length > 0 ? [ctx.front] : [];
+  }
+  return flow(ctx.front, ctx.natural, limit, gapOf(ctx.nameSize));
+}
+
 function columnsOf(ctx, limit) {
   const outName = outsideName(ctx.nameSize);
   const outWidth = Math.max(OUTSIDE_W, ...ctx.outside.map((part) => titleWidth(part, outName)));
   const outSizes = new Map(ctx.outside.map((part) => [part.name, outsideSize(outWidth, part.names.length, outName)]));
   const tiered = [
-    ...(ctx.front.length > 0 ? [{ tier: 'front', list: ctx.front }] : []),
+    ...frontColumns(ctx, limit).map((list) => ({ tier: 'front', list })),
     ...ctx.groups.flatMap(({ tier, parts }) =>
       flow(parts, ctx.natural, limit, gapOf(ctx.nameSize)).map((list) => ({ tier, list })),
     ),
@@ -763,8 +787,17 @@ function arrange(ctx, limit, widen) {
   ctx.plans.set(shape, plan);
   const reach = (list, side) => Math.max(0, ...list.map((part) => reachOf(part, side, sides.get(part.name))));
   const laneTop = MARGIN;
-  const top = laneTop + plan.lanes.top.length * plan.slot + CAPTION_ROOM;
-  const frontHigh = ctx.front.reduce((sum, part) => sum + highOf(part) + gap, -gap);
+  const frontNames = new Set(ctx.front.map((part) => part.name));
+  const far = [...ctx.targets.values()].filter((name) => frontNames.has(name) && colOf.get(name) > 0).length;
+  const storyTop = laneTop + plan.lanes.top.size * plan.slot;
+  const storyRoom = far > 0 ? far * STORY_LANE + PAD : 0;
+  const top = storyTop + storyRoom + captionRoom(ctx.nameSize);
+  const frontHigh = Math.max(
+    ...tiered
+      .filter((one) => one.tier === 'front')
+      .map(({ list }) => list.reduce((sum, part) => sum + highOf(part) + gap, -gap)),
+    -gap,
+  );
   const { user, stories, captions } = userOf(ctx.stories, top + Math.max(0, frontHigh) / 2);
   const placed = [];
   const bounds = new Map();
@@ -805,7 +838,7 @@ function arrange(ctx, limit, widen) {
   });
   const last = columns.length - 1;
   bounds.get(last).right = bounds.get(last).left + gutterOf(plan, last);
-  if ((plan.slots.get(last) ?? []).length > 0) {
+  if (plan.slots.get(last)?.size > 0) {
     cursor = bounds.get(last).right;
   }
   const bandY = bottom + PAD;
@@ -829,7 +862,7 @@ function arrange(ctx, limit, widen) {
   };
   if (ctx.bottom.length > 0) {
     const reachTop = ctx.bottom.some((part) => part.names.length > 0) ? TAG_H / 2 : 0;
-    rowTop = bottom + Math.max(BAND_MIN, 2 * PAD + plan.lanes.band.length * plan.slot) + reachTop;
+    rowTop = bottom + Math.max(BAND_MIN, 2 * PAD + plan.lanes.band.size * plan.slot) + reachTop;
     place(ctx.bottom, wide, ctx.nameSize);
   }
   let divide = null;
@@ -860,17 +893,19 @@ function arrange(ctx, limit, widen) {
     }
   }
   const channelX = (channel, key) => {
-    const list = plan.slots.get(channel) ?? [];
+    const seats = plan.slots.get(channel);
     const { left, right: end } = bounds.get(channel);
-    return left + PAD + ((list.indexOf(key) + 1) * (end - left - 2 * PAD)) / (list.length + 1);
+    return left + PAD + ((seats.get(key) + 1) * (end - left - 2 * PAD)) / (seats.size + 1);
   };
   const laneY = (via, key) =>
     via === 'top'
-      ? laneTop + (plan.lanes.top.indexOf(key) + 0.5) * plan.slot
-      : bandY + (plan.lanes.band.indexOf(key) + 0.5) * plan.slot;
+      ? laneTop + (plan.lanes.top.get(key) + 0.5) * plan.slot
+      : bandY + (plan.lanes.band.get(key) + 0.5) * plan.slot;
   return {
     width: right + MARGIN,
     height: bottom + MARGIN,
+    storyTop,
+    gateOf: (column) => bounds.get(column - 1).right,
     user,
     stories,
     captions,
@@ -881,7 +916,7 @@ function arrange(ctx, limit, widen) {
     tiers,
     divide,
     fold,
-    caption: { y: top - CAPTION_ROOM / 2 },
+    caption: { y: top - captionRoom(ctx.nameSize) / 2 },
   };
 }
 
@@ -933,9 +968,9 @@ export function laneTurns(lanes, start, end, shift = 0) {
   ];
 }
 
-function startOf(from, route, list) {
+function startOf(from, route, seats) {
   const { body } = from;
-  const share = (list.indexOf(route.startAt) + 1) / (list.length + 1);
+  const share = (seats.get(route.startAt) + 1) / (seats.size + 1);
   if (route.side === 'top') {
     return { x: body.x + share * body.width, y: from.rect.y };
   }
@@ -944,7 +979,7 @@ function startOf(from, route, list) {
   return { x, y: body.y + share * body.height };
 }
 
-function endOf(to, route, routes, fileRect) {
+function endOf(to, route, usersOf) {
   if (route.tag >= 0) {
     const tag = tagOf(to, route.name, route.use.file) ?? to.tags.at(-1);
     const t = tag.rect;
@@ -954,23 +989,35 @@ function endOf(to, route, routes, fileRect) {
     return { x: tag.side === 'right' || to.outside ? t.x + 2 : t.x + t.width - 2, y: t.y + t.height / 2 };
   }
   if (to.outside) {
-    const users = [...new Set(routes.filter((one) => one.to === route.to).map((one) => one.from))];
+    const users = usersOf(route.to);
     return { x: to.rect.x, y: to.rect.y + ((users.indexOf(route.from) + 1) * to.rect.height) / (users.length + 1) };
   }
-  return centre(fileRect.get(route.use.file));
+  return centre(fileRectIn(to, route.use.file));
 }
+
+const sourceOf = new WeakMap();
+const areaAt = once((part) => new Map(part.areas.flatMap((area, at) => area.files.map((file) => [file.path, at]))));
+
+const fileRectIn = (placed, path) =>
+  placed.areas[areaAt(sourceOf.get(placed)).get(path)].files.find((file) => file.path === path).rect;
+
+const usersIn = once((routes) => {
+  const users = new Map();
+  for (const { from, to } of routes) {
+    users.set(to, (users.get(to) ?? new Set()).add(from));
+  }
+  return new Map([...users].map(([to, names]) => [to, [...names]]));
+});
 
 function wiresOf(world, placed) {
   const byPart = new Map(placed.map((part) => [part.name, part]));
-  const fileRect = new Map(
-    placed.flatMap((part) => part.areas.flatMap((area) => area.files.map((file) => [file.path, file.rect]))),
-  );
   const { routes, starts } = world.plan;
+  const usersOf = (to) => usersIn(routes).get(to);
   const through = gapsOf(placed, world.plan.slot);
   return routes.map((route) => {
     const [from, to] = [byPart.get(route.from), byPart.get(route.to)];
     const start = startOf(from, route, starts.get(`${route.from}\n${route.side}`));
-    const end = endOf(to, route, routes, fileRect);
+    const end = endOf(to, route, usersOf);
     const near = route.via === 'near';
     const lane = near ? null : world.laneY(route.via, route.lane);
     const lanes = {
@@ -1007,33 +1054,55 @@ function gapsOf(placed, slot) {
   const room = slot / 2 + GAP_EDGE;
   const clear = (column, y) =>
     (columns.get(column) ?? []).every((part) => y + room <= part.rect.y || y - room >= part.rect.y + part.rect.height);
-  const taken = [];
+  const taken = new Map();
+  const bucket = (y) => Math.floor(y / slot);
+  const own = new Map();
+  const clears = new Map();
+  const clearsAt = (first, last) => {
+    const key = `${first} ${last}`;
+    if (!clears.has(key)) {
+      const crossed = Array.from({ length: last - first + 1 }, (_, at) => first + at);
+      const ys = crossed.flatMap((column) =>
+        (columns.get(column) ?? [])
+          .filter((part) => !part.outside)
+          .flatMap((part) => {
+            const top = part.rect.y + part.rect.height + room;
+            return Array.from({ length: 8 }, (_, at) => top + at * slot);
+          }),
+      );
+      clears.set(
+        key,
+        ys.filter((y) => crossed.every((column) => clear(column, y))),
+      );
+    }
+    return clears.get(key);
+  };
   return (route, from, to, lane) => {
     if (route.dep === null || route.arr === null || route.dep === route.arr) {
       return null;
     }
     const [first, last] = [Math.min(route.dep, route.arr) + 1, Math.max(route.dep, route.arr)];
-    const crossed = Array.from({ length: last - first + 1 }, (_, at) => first + at);
     const way = (y) => Math.abs(from - y) + Math.abs(to - y);
-    const free = (y) =>
-      crossed.every((column) => clear(column, y)) &&
-      taken.every(
-        (one) => one.lane === route.lane || one.last < first || one.first > last || Math.abs(one.y - y) >= slot,
-      );
-    const tries = crossed.flatMap((column) =>
-      (columns.get(column) ?? [])
-        .filter((part) => !part.outside)
-        .flatMap((part) => {
-          const top = part.rect.y + part.rect.height + room;
-          return Array.from({ length: 8 }, (_, at) => top + at * slot);
-        }),
-    );
-    const shared = taken.find((one) => one.lane === route.lane && one.first === first && one.last === last);
-    const best = [...(shared ? [shared.y] : []), ...tries]
-      .filter(free)
-      .reduce((least, y) => (way(y) < way(least ?? lane) ? y : least), null);
-    if (best !== null && best !== shared?.y) {
-      taken.push({ y: best, lane: route.lane, first, last });
+    const apart = (one, y) =>
+      one.lane === route.lane || one.last < first || one.first > last || Math.abs(one.y - y) >= slot;
+    const free = (y) => [-1, 0, 1].every((by) => (taken.get(bucket(y) + by) ?? []).every((one) => apart(one, y)));
+    const mine = `${route.lane}\n${first} ${last}`;
+    const shared = own.get(mine);
+    let best = null;
+    for (const y of shared === undefined ? clearsAt(first, last) : [shared, ...clearsAt(first, last)]) {
+      if (way(y) < way(best ?? lane) && free(y)) {
+        best = y;
+      }
+    }
+    if (best !== null && best !== shared) {
+      const at = bucket(best);
+      if (!taken.has(at)) {
+        taken.set(at, []);
+      }
+      taken.get(at).push({ y: best, lane: route.lane, first, last });
+      if (shared === undefined) {
+        own.set(mine, best);
+      }
     }
     return best;
   };
@@ -1041,8 +1110,19 @@ function gapsOf(placed, slot) {
 
 const dedupe = (path) => path.filter((p, at) => at === 0 || p.x !== path[at - 1].x || p.y !== path[at - 1].y);
 
-const tagOf = (part, name, file) =>
-  part.tags.find((tag) => tag.name === name && tag.file === file) ?? part.tags.find((tag) => tag.name === name);
+const tagsAt = once((tags) => {
+  const at = new Map();
+  for (const tag of tags) {
+    for (const key of [tag.name, `${tag.name}\n${tag.file}`]) {
+      if (!at.has(key)) {
+        at.set(key, tag);
+      }
+    }
+  }
+  return at;
+});
+
+const tagOf = (part, name, file) => tagsAt(part.tags).get(`${name}\n${file}`) ?? tagsAt(part.tags).get(name);
 
 function storyPathsOf(snapshot, placed, stories, user) {
   const fileRect = new Map(
@@ -1151,12 +1231,24 @@ function pinsOf(snapshot, placed) {
   return pins;
 }
 
-function storyWiresOf(stories, targets, placed, user) {
-  const byPart = new Map(placed.map((part) => [part.name, part]));
+function overWays(wires, storyTop, gateOf) {
+  const far = wires.filter((wire) => wire.column > 0).toSorted((a, b) => b.column - a.column || a.end.y - b.end.y);
+  const columns = Map.groupBy(far, (wire) => wire.column);
+  return new Map(
+    far.map((wire, at) => {
+      const beside = columns.get(wire.column);
+      const x = gateOf(wire.column) - PAD + ((beside.indexOf(wire) + 1) * PAD) / (beside.length + 1);
+      return [wire.id, { x, y: storyTop + (at + 0.5) * STORY_LANE }];
+    }),
+  );
+}
+
+function storyWiresOf({ stories, placed, user, storyTop, gateOf }, targets) {
+  const byPart = new Map(placed.filter((part) => !part.outside).map((part) => [part.name, part]));
   const groups = new Map();
   for (const story of stories) {
     const part = byPart.get(targets.get(story.id));
-    if (story.hasPath && part?.column === 0 && !part.asset) {
+    if (story.hasPath && part && !part.asset && (part.column === 0 || (part.front && part.column > 0))) {
       groups.set(part, [...(groups.get(part) ?? []), story]);
     }
   }
@@ -1177,17 +1269,30 @@ function storyWiresOf(stories, targets, placed, user) {
       wires.push({
         id: story.id,
         to: part.name,
+        column: part.column,
         from,
         end: { x: part.side === 'left' ? part.body.x - BAR_ROOM : part.body.x, y: ports[at] },
       });
     });
   }
-  const bent = wires.filter((wire) => Math.abs(wire.from.y - wire.end.y) > 0.5);
-  const up = bent.filter((wire) => wire.end.y < wire.from.y).toSorted((a, b) => a.from.y - b.from.y);
-  const down = bent.filter((wire) => wire.end.y > wire.from.y).toSorted((a, b) => b.from.y - a.from.y);
+  const over = overWays(wires, storyTop, gateOf);
+  const turnOf = (wire) => over.get(wire.id)?.y ?? wire.end.y;
+  const bent = wires.filter((wire) => over.has(wire.id) || Math.abs(wire.from.y - wire.end.y) > 0.5);
+  const up = bent.filter((wire) => turnOf(wire) < wire.from.y).toSorted((a, b) => a.from.y - b.from.y);
+  const down = bent.filter((wire) => turnOf(wire) > wire.from.y).toSorted((a, b) => b.from.y - a.from.y);
   const laneOf = new Map([...up, ...down].map((wire, at) => [wire.id, at]));
   return wires.map(({ id, to, from, end }) => {
     const x = user.x + user.width + PAD / 2 + ((laneOf.get(id) ?? 0) + 0.5) * STORY_LANE;
+    const way = over.get(id);
+    if (way) {
+      const turns = [
+        { x, y: from.y },
+        { x, y: way.y },
+        { x: way.x, y: way.y },
+        { x: way.x, y: end.y },
+      ];
+      return { id, to, path: [from, ...turns, end] };
+    }
     const path = laneOf.has(id) ? [from, { x, y: from.y }, { x, y: end.y }, end] : [from, end];
     return { id, to, path };
   });
@@ -1203,17 +1308,29 @@ const spanOf = ([a, b]) => ({
   bottom: Math.max(a.y, b.y),
 });
 
-const crosses = (level, upright) =>
-  upright.x > level.left + 0.5 &&
-  upright.x < level.right - 0.5 &&
-  level.y > upright.top + 0.5 &&
-  level.y < upright.bottom - 0.5;
+function firstPast(uprights, x) {
+  let [low, high] = [0, uprights.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (uprights[middle].x > x) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+  return low;
+}
 
-function crossings(one, other) {
+function crossings(spans) {
+  const uprights = spans.filter((one) => !one.flat).toSorted((a, b) => a.x - b.x);
   let count = 0;
-  for (const a of one) {
-    for (const b of other) {
-      if (a.flat !== b.flat && (a.flat ? crosses(a, b) : crosses(b, a))) {
+  for (const level of spans.filter((one) => one.flat)) {
+    for (let at = firstPast(uprights, level.left + 0.5); at < uprights.length; at += 1) {
+      const upright = uprights[at];
+      if (upright.x >= level.right - 0.5) {
+        break;
+      }
+      if (upright.of !== level.of && level.y > upright.top + 0.5 && level.y < upright.bottom - 0.5) {
         count += 1;
       }
     }
@@ -1221,9 +1338,9 @@ function crossings(one, other) {
   return count;
 }
 
-function costOf(world, targets) {
+function costOf(world, targets, least = Infinity) {
   const seen = new Set();
-  const paths = storyWiresOf(world.stories, targets, world.placed, world.user).map((wire) => wire.path);
+  const paths = storyWiresOf(world, targets).map((wire) => wire.path);
   for (const wire of wiresOf(world, world.placed)) {
     const key = `${wire.from}>${wire.to}`;
     if (!seen.has(key)) {
@@ -1231,18 +1348,16 @@ function costOf(world, targets) {
       paths.push(wire.path);
     }
   }
-  const segments = paths.map((path) => path.slice(1).map((p, at) => spanOf([path[at], p])));
-  let cost = paths.reduce(
+  const length = paths.reduce(
     (sum, path) =>
       sum + path.slice(1).reduce((acc, p, at) => acc + Math.abs(p.x - path[at].x) + Math.abs(p.y - path[at].y), 0),
     0,
   );
-  for (let a = 0; a < segments.length; a += 1) {
-    for (let b = a + 1; b < segments.length; b += 1) {
-      cost += CROSSING * crossings(segments[a], segments[b]);
-    }
+  if (length >= least) {
+    return length;
   }
-  return cost;
+  const spans = paths.flatMap((path, of) => path.slice(1).map((p, at) => Object.assign(spanOf([path[at], p]), { of })));
+  return length + CROSSING * crossings(spans);
 }
 
 function contextOf(base, nameSize) {
@@ -1272,7 +1387,8 @@ function reorder(base, world, nameSize) {
       for (let a = 0; a < count; a += 1) {
         for (let b = a + 1; b < count && !list[b].stray; b += 1) {
           const next = swapped(best, at, a, b);
-          const cost = costOf(arrange({ ...ctx, ...next, slim: world.slim }, world.limit, world.widen), base.targets);
+          const tried = arrange({ ...ctx, ...next, slim: world.slim }, world.limit, world.widen);
+          const cost = costOf(tried, base.targets, least);
           if (cost < least - 1e-6) {
             [found, least] = [next, cost];
           }
@@ -1299,7 +1415,8 @@ export function productHeight(world) {
 function bestWorld(base, nameSize) {
   const ctx = contextOf(base, nameSize);
   const { natural } = ctx;
-  const heights = base.groups.map((group) => group.parts.map((part) => natural.get(part.name).height));
+  const flowing = [...(base.front.length > FRONT_COLUMN ? [base.front] : []), ...base.groups.map((one) => one.parts)];
+  const heights = flowing.map((parts) => parts.map((part) => natural.get(part.name).height));
   const low = Math.max(0, ...heights.flat());
   const high = Math.max(low, ...heights.map((list) => list.reduce((sum, h) => sum + h + gapOf(nameSize), 0)));
   let world = null;
@@ -1423,7 +1540,16 @@ function boxesOf(snapshot) {
 
 const namesIn = (list) => list.map((part) => part.name);
 
-function searched(given) {
+function distinctEnds(ends) {
+  const seen = new Set();
+  return ends.filter((end) => {
+    const key = [end.from, end.to, end.kind, end.tag >= 0, ownOf(end)].join('\n');
+    return end.kind === 'outside' || (!seen.has(key) && seen.add(key));
+  });
+}
+
+function searched(whole) {
+  const given = whole.ends.length > MANY_ENDS ? { ...whole, ends: distinctEnds(whole.ends) } : whole;
   let nameSize = NAME_SIZE;
   let world = bestWorld(given, nameSize);
   const base = reorder(given, world, nameSize);
@@ -1492,7 +1618,7 @@ export function layoutWorld(snapshot) {
     fold: world.fold,
     caption: world.caption,
     wires: wiresOf(world, world.placed),
-    storyWires: storyWiresOf(world.stories, targets, ordered, world.user),
+    storyWires: storyWiresOf(world, targets),
     storyPaths: storyPathsOf(snapshot ?? {}, ordered, world.stories, world.user),
     pins: pinsOf(snapshot ?? {}, ordered),
   };

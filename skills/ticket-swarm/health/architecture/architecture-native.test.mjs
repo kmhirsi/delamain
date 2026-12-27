@@ -77,6 +77,53 @@ test('a C or C++ include names the header beside it, or the one its path ends wi
   assert.ok(!imports.some((one) => one.file === 'src/main.cpp' && one.target === null && one.package === null));
 });
 
+test('a header with a copy in many folders is linked only from a folder that has one', () => {
+  const copies = ['arch/arm', 'arch/arm64', 'arch/x86', 'arch/riscv', 'tools'].map((dir) => `${dir}/include/asm/io.h`);
+  const imports = read({
+    ...Object.fromEntries(copies.map((file) => [file, '#pragma once\n'])),
+    'drivers/disk.c': '#include <asm/io.h>\n#include <linux/list.h>\n',
+    'arch/x86/boot.c': '#include <asm/io.h>\n',
+    'include/linux/list.h': '#pragma once\n',
+    ...Object.fromEntries(['a', 'b', 'c', 'd'].map((dir) => [`${dir}/linux/list.h`, '#pragma once\n'])),
+  });
+  const asm = imports.filter((one) => one.file === 'drivers/disk.c' && one.target !== 'include/linux/list.h');
+  assert.deepEqual(asm, [], 'no copy is nearer to a driver than another');
+  assert.ok(linked(imports, 'arch/x86/boot.c', 'arch/x86/include/asm/io.h'), 'the copy of its own folder');
+  assert.ok(linked(imports, 'drivers/disk.c', 'include/linux/list.h'), 'the shared headers win over the copies');
+});
+
+test('a plain header that the repo has many copies of is no package, but a header of the C library is', () => {
+  const copies = ['one', 'two/x', 'three/x', 'four/x'].flatMap((dir) =>
+    ['config.h', 'setup.hpp', 'string.h'].map((name) => [`${dir}/${name}`, '#pragma once\n']),
+  );
+  const imports = read({
+    ...Object.fromEntries(copies),
+    'app/main.c': '#include <config.h>\n#include <setup.hpp>\n#include <string.h>\n',
+  });
+  assert.deepEqual(
+    imports.filter((one) => one.file === 'app/main.c').map((one) => one.target ?? one.package),
+    ['string'],
+  );
+});
+
+test('of many copies equally near, none is linked but the one in the shared include folder', () => {
+  const header = '#pragma once\n';
+  const imports = read({
+    ...Object.fromEntries(['gpu', 'usb/host', 'video/fb', 'iio/adc'].map((dir) => [`drivers/${dir}/regs.h`, header])),
+    'drivers/net/a/main.c': '#include "regs.h"\n',
+    'drivers/usb/core/hub.c': '#include "regs.h"\n',
+    ...Object.fromEntries(
+      ['include', 'include/uapi', 'tools/include', 'tools/include/uapi'].map((dir) => [`${dir}/linux/types.h`, header]),
+    ),
+    'tools/perf/top.c': '#include <linux/types.h>\n',
+    'kernel/fork.c': '#include <linux/types.h>\n',
+  });
+  assert.ok(!imports.some((one) => one.file === 'drivers/net/a/main.c'), 'the shortest path is not the nearest');
+  assert.ok(linked(imports, 'drivers/usb/core/hub.c', 'drivers/usb/host/regs.h'), 'one copy is nearer');
+  assert.ok(linked(imports, 'tools/perf/top.c', 'tools/include/linux/types.h'), 'the shared folder of the tools');
+  assert.ok(linked(imports, 'kernel/fork.c', 'include/linux/types.h'), 'the shared folder of the repo');
+});
+
 test('a Kotlin or Java import names the file of its package that declares the name', () => {
   const imports = read({
     'core/data/src/main/kotlin/com/app/data/Repo.kt': 'package com.app.data\n\nclass Repo\nfun load() = 1\n',

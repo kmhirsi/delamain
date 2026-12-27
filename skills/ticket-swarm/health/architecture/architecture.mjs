@@ -15,8 +15,10 @@ import {
 } from './architecture-outside.mjs';
 import { docLinksOf, isLinkDoc, pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
-import { isRead, usesOf } from './architecture-uses.mjs';
+import { fillReadings, isRead, usesOf } from './architecture-uses.mjs';
 import { isConfigFile } from './architecture-resolve.mjs';
+import { filesAtCommit, filesOnDisk } from './file-reader.mjs';
+import { loadParser } from './parser.mjs';
 import { goneOf, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
 import { mainBranch } from '../registry/shared.mjs';
@@ -29,15 +31,8 @@ export const GLOSSARY_DOC = 'GLOSSARY.md';
 export const NOT_ON_THE_MAP = 'Not on the map';
 export const TOP_LEVEL = 'Top level';
 const BUFFER = { maxBuffer: 256 << 20 };
+const NAMED = 6;
 export const OTHER_LANGUAGE = 'Uses not read: a language Delamain does not read';
-
-async function loadParser() {
-  try {
-    return await import('oxc-parser');
-  } catch {
-    return null;
-  }
-}
 
 export const READER = createHash('sha1')
   .update(
@@ -70,20 +65,23 @@ export async function mainSha(root, exec) {
 
 const NUL = String.fromCharCode(0);
 
-async function lineCounts(root, sha, exec) {
-  let counted = '';
-  try {
-    counted = await git(exec, root, ['grep', '-c', '-I', '-e', '', sha]);
-  } catch {}
-  const counts = new Map();
-  for (const line of counted.split(/\r?\n/u)) {
-    const rest = line.startsWith(`${sha}:`) ? line.slice(sha.length + 1) : line;
-    const at = rest.lastIndexOf(':');
-    if (at > 0) {
-      counts.set(rest.slice(0, at), Number(rest.slice(at + 1)));
+const listingAt = (root, sha, exec) => git(exec, root, ['ls-tree', '-r', '-z', sha]);
+
+async function wholeTree(root, sha, tracked, exec) {
+  const lines = new Map();
+  const texts = new Map();
+  const unread = new Set();
+  const read = await filesAtCommit(root, tracked, await listingAt(root, sha, exec));
+  tracked.forEach((file, at) => {
+    const one = read[at];
+    if (one.failed) {
+      unread.add(file);
+    } else if (!one.gone && !one.binary && !one.link) {
+      lines.set(file, one.lines);
+      texts.set(file, one.text);
     }
-  }
-  return counts;
+  });
+  return { tracked, lines, texts, unread };
 }
 
 async function treeOf(root, sha, exec) {
@@ -97,9 +95,7 @@ async function treeOf(root, sha, exec) {
   try {
     all = await git(exec, root, ['grep', '-I', '-n', '--null', '-e', '', sha]);
   } catch {
-    for (const [file, count] of await lineCounts(root, sha, exec)) {
-      lines.set(file, count);
-    }
+    return wholeTree(root, sha, tracked, exec);
   }
   for (const line of all.split('\n')) {
     const first = line.indexOf(NUL);
@@ -114,10 +110,8 @@ async function treeOf(root, sha, exec) {
     }
   }
   const texts = new Map([...bodies].map(([file, body]) => [file, `${body.join('\n')}\n`]));
-  return { tracked, lines, texts };
+  return { tracked, lines, texts, unread: new Set() };
 }
-
-const BINARY_PROBE = 8000;
 
 export async function checkoutFiles(root, exec) {
   const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '.', ':(exclude).claude/swarm'];
@@ -143,27 +137,43 @@ async function diskTreeOf(root, exec, listed = null) {
   const names = listed ?? (await checkoutFiles(root, exec));
   const lines = new Map();
   const texts = new Map();
-  const read = await Promise.all(names.map((file) => readFile(path.join(root, file)).catch(() => null)));
-  const tracked = names.filter((_, at) => read[at] !== null);
+  const unread = new Set();
+  const read = await filesOnDisk(root, names);
   names.forEach((file, at) => {
-    const bytes = read[at];
-    if (bytes === null || bytes.subarray(0, BINARY_PROBE).includes(0)) {
-      return;
+    const one = read[at];
+    if (one.failed) {
+      unread.add(file);
+    } else if (!one.gone && !one.binary) {
+      lines.set(file, one.lines);
+      texts.set(file, one.text);
     }
-    const text = bytes.toString('utf8');
-    const count = text === '' ? 0 : text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
-    lines.set(file, count);
-    texts.set(file, text);
   });
-  return { tracked, lines, texts, disk: true };
+  return { tracked: names.filter((_, at) => !read[at].gone), lines, texts, unread, disk: true };
+}
+
+async function textsAt(root, sha, files, tree, exec) {
+  const missing = tree.disk ? [] : files.filter((file) => !tree.texts.has(file));
+  const read =
+    missing.length > 0
+      ? await filesAtCommit(root, missing, await listingAt(root, sha, exec), { binaryText: true })
+      : [];
+  const late = new Map();
+  missing.forEach((file, at) => {
+    if (read[at].failed) {
+      tree.unread.add(file);
+    } else if (!read[at].gone) {
+      late.set(file, read[at].text);
+    }
+  });
+  return new Map(files.map((file) => [file, tree.texts.get(file) ?? late.get(file) ?? null]));
 }
 
 async function textAt(root, sha, file, { tracked, texts, disk }, exec) {
-  if (!tracked.includes(file)) {
-    return null;
+  if (texts.has(file)) {
+    return texts.get(file);
   }
-  if (texts.has(file) || disk) {
-    return texts.get(file) ?? null;
+  if (disk || !tracked.includes(file)) {
+    return null;
   }
   try {
     return await git(exec, root, ['show', `${sha}:${file}`]);
@@ -212,7 +222,11 @@ function groupBy(files, key) {
   const groups = new Map();
   for (const file of files) {
     const name = key(file);
-    groups.set(name, [...(groups.get(name) ?? []), file]);
+    if (groups.has(name)) {
+      groups.get(name).push(file);
+    } else {
+      groups.set(name, [file]);
+    }
   }
   return groups;
 }
@@ -268,6 +282,22 @@ function mapOf(mapText, tracked) {
     );
   }
   return { parts, outside: map.outside ?? [], findings };
+}
+
+function notReadOf(files) {
+  const count = `${files.length} ${files.length === 1 ? 'file' : 'files'}`;
+  const named = files.slice(0, NAMED).join(', ');
+  const rest = files.length > NAMED ? ` and ${files.length - NAMED} more` : '';
+  return {
+    id: 'not-read',
+    kind: 'not-read',
+    title: 'Files that could not be read',
+    measure: count,
+    weight: files.length,
+    severity: 'warning',
+    text: `${count} could not be read, so the map lacks their lines and uses: ${named}${rest}.`,
+    places: files,
+  };
 }
 
 function storiesOf(text) {
@@ -360,6 +390,9 @@ export async function architectureOf(
   }
   const places = placesOf(map.parts, lines, terms);
   const read = await usesAt({ root, sha, tree, exec, places, parser, notes });
+  if (tree.unread.size > 0) {
+    map.findings.push(notReadOf([...tree.unread].toSorted()));
+  }
   const stories = storiesOf(storiesText);
   const stepFiles = new Set(stories.flatMap((story) => story.steps.map((step) => step.file)));
   const docTexts = new Map([...tree.texts].filter(([file]) => isLinkDoc(file)));
@@ -435,15 +468,23 @@ async function hiddenPairs(opts) {
 
 async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   const readable = places.files.filter((file) => isRead(file.path));
-  const texts = await Promise.all(readable.map((file) => textAt(root, sha, file.path, tree, exec)));
-  const withText = new Map(readable.map((file, at) => [file.path, texts[at]]));
   const configFiles = tree.tracked.filter(isConfigFile);
-  const configTexts = await Promise.all(configFiles.map((file) => textAt(root, sha, file, tree, exec)));
+  const wanted = [...new Set([...readable.map((file) => file.path), ...configFiles])];
+  const withText = await textsAt(root, sha, wanted, tree, exec);
+  if (parser === (await loadParser())) {
+    await fillReadings(
+      parser,
+      readable.map((file) => ({ path: file.path, text: withText.get(file.path) })),
+    );
+  }
   const result = usesOf({
-    files: places.files.map((file) => ({ ...file, text: withText.get(file.path) })),
+    files: places.files.map((file) => ({
+      ...file,
+      text: isRead(file.path) ? withText.get(file.path) : undefined,
+    })),
     parts: places.parts,
     parser,
-    configs: new Map(configFiles.map((file, at) => [file, configTexts[at]]).filter(([, text]) => text !== null)),
+    configs: new Map(configFiles.map((file) => [file, withText.get(file)]).filter(([, text]) => text !== null)),
   });
   const other = places.files.filter((file) => !isRead(file.path));
   if (!parser) {
