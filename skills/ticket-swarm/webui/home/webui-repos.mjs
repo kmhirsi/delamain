@@ -11,6 +11,7 @@ const START_MS = 45e3;
 const POLL_MS = 100;
 const GIT_MS = 10e3;
 const FOLDER_MAX = 400;
+const BY_NAME = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 const DRIVES = 'CDEFGHIJKLMNOPQRSTUVWXYZ';
 
 const fileOf = (home) => path.join(home, '.claude', 'swarm', 'repos.json');
@@ -147,8 +148,8 @@ export function listFolders({ root, home, platform = process.platform }, asked) 
     .filter((entry) => !entry.name.startsWith('.'))
     .map((entry) => ({ entry, full: path.join(dir, entry.name) }))
     .filter(({ entry, full }) => entry.isDirectory() || (entry.isSymbolicLink() && isFolder(full)))
-    .map(({ entry, full }) => ({ name: entry.name, path: full, repo: exists(path.join(full, '.git')) }))
-    .toSorted((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }));
+    .map(({ entry, full }) => ({ name: entry.name, path: full }))
+    .toSorted((a, b) => BY_NAME.compare(a.name, b.name));
   const parent = path.dirname(dir);
   return {
     dir,
@@ -156,7 +157,9 @@ export function listFolders({ root, home, platform = process.platform }, asked) 
     repo: exists(path.join(dir, '.git')),
     home,
     roots: rootsOf(platform),
-    folders: folders.slice(0, FOLDER_MAX),
+    folders: folders
+      .slice(0, FOLDER_MAX)
+      .map((folder) => Object.assign(folder, { repo: exists(path.join(folder.path, '.git')) })),
     more: Math.max(0, folders.length - FOLDER_MAX),
   };
 }
