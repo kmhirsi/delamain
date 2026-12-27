@@ -16,7 +16,7 @@ import {
 import { docLinksOf, isLinkDoc, pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { fillReadings, isRead, usesOf } from './architecture-uses.mjs';
-import { waysOf } from './architecture-ways.mjs';
+import { buildFilesOf, waysOf } from './architecture-ways.mjs';
 import { isConfigFile } from './architecture-resolve.mjs';
 import { filesAtCommit, filesOnDisk } from './file-reader.mjs';
 import { loadParser } from './parser.mjs';
@@ -24,6 +24,7 @@ import { goneOf, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
 import { mainBranch } from '../registry/shared.mjs';
 import { readStories } from './stories-reader.mjs';
+import { THREAT_DOC, readThreats, threatFindings } from './threat-model.mjs';
 import { docsStamp, yourDocs } from '../../private/files.mjs';
 
 export const MAP_DOC = 'docs/MAP.md';
@@ -371,8 +372,8 @@ export async function architectureOf(
     ? await diskTreeOf(root, exec, checkout.files)
     : await withYourDocs(root, await treeOf(root, sha, exec));
   const { tracked, lines } = tree;
-  const [mapText, storiesText, glossaryText, acceptedText] = await Promise.all(
-    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC, ACCEPTED_DOC].map((file) =>
+  const [mapText, storiesText, glossaryText, acceptedText, threatText] = await Promise.all(
+    [MAP_DOC, STORIES_DOC, GLOSSARY_DOC, ACCEPTED_DOC, THREAT_DOC].map((file) =>
       Object.hasOwn(texts, file) ? texts[file] : textAt(root, sha, file, tree, exec),
     ),
   );
@@ -410,6 +411,7 @@ export async function architectureOf(
   }));
   const support = map.parts.filter((part) => part.tier === 'support').map((part) => part.name);
   const packageText = await textAt(root, sha, PACKAGE_FILE, tree, exec);
+  const held = new Set(tracked);
   const files = read.files.map((file) => (isDevFile(file.path) ? { ...file, dev: true } : file));
   const snapshot = {
     sha,
@@ -428,6 +430,8 @@ export async function architectureOf(
     }),
     data: dataOf(tree, places.files),
     ways: waysOf({ tracked, texts: tree.texts, files: places.files, support }),
+    threatModel: readThreats(threatText, { has: (file) => held.has(file), textOf: (file) => tree.texts.get(file) }),
+    build: buildFilesOf(tracked),
     imports,
     links: read.links,
     pairs: await hiddenPairs({
@@ -452,7 +456,10 @@ export async function architectureOf(
     ...devFindings({ files, links: read.links, support, packageText }),
     ...pairFindings(snapshot),
   ]);
-  const risks = split(securityFindings(snapshot.outside, { files: places.files, ways: snapshot.ways.found, support }));
+  const risks = split([
+    ...threatFindings(snapshot.threatModel),
+    ...securityFindings(snapshot.outside, { files: places.files, ways: snapshot.ways.found, support }),
+  ]);
   snapshot.findings = [...found.open, ...rest.open];
   snapshot.security = risks.open;
   snapshot.accepted = [...found.accepted, ...rest.accepted, ...risks.accepted];

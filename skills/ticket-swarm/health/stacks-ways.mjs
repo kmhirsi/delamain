@@ -133,3 +133,13 @@ export const PACK_WAYS = {
   cpp: { ...C, files: /\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx)$/iu },
   protobuf: { ...PROTO, files: /\.proto$/iu },
 };
+
+export const BUILD_FILES = [
+  /^\.github\/(?:workflows|actions)\/.+\.ya?ml$/u,
+  /^(?:\.gitlab-ci\.yml|\.circleci\/config\.yml|azure-pipelines\.yml|Jenkinsfile|\.travis\.yml|bitbucket-pipelines\.yml)$/u,
+  /(?:^|\/)(?:package(?:-lock)?\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|deno\.(?:jsonc?|lock))$/u,
+  /(?:^|\/)(?:pyproject\.toml|setup\.(?:py|cfg)|requirements[\w.-]*\.txt|Pipfile(?:\.lock)?|poetry\.lock|uv\.lock)$/u,
+  /(?:^|\/)(?:go\.(?:mod|sum)|Cargo\.(?:toml|lock))$/u,
+  /(?:^|\/)(?:CMakeLists\.txt|Makefile|vcpkg\.json|conanfile\.(?:py|txt)|meson\.build|buf\.(?:gen\.|work\.)?yaml|buf\.lock)$/u,
+  /(?:^|\/)(?:Dockerfile[\w.-]*|(?:docker-)?compose[\w.-]*\.ya?ml)$/u,
+];

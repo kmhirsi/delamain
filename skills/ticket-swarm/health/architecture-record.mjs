@@ -11,3 +11,4 @@ export {
   recordArchitecture,
   TOP_LEVEL,
 } from './architecture/architecture.mjs';
+export { THREAT_DOC, ThreatError, confirmedText, readThreats } from './architecture/threat-model.mjs';

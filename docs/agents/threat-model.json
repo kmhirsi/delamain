@@ -1,0 +1,165 @@
+{
+  "confirmed": null,
+  "actors": [
+    { "id": "stranger", "name": "A stranger on GitHub", "does": "writes an issue" },
+    { "id": "site", "name": "A website you visit", "does": "calls your PC" },
+    { "id": "tail", "name": "Someone on your Tailscale", "does": "opens Delamain" },
+    { "id": "pkg", "name": "A package author", "does": "ships bad code" },
+    { "id": "repo", "name": "A repo you open", "does": "brings its commands" },
+    { "id": "net", "name": "Someone on the network", "does": "poses as a machine" },
+    { "id": "slip", "name": "An agent that slips", "does": "does more than asked" }
+  ],
+  "assets": [
+    { "id": "pc", "name": "Your PC" },
+    { "id": "gh", "name": "Your GitHub" },
+    { "id": "priv", "name": "Your private code" },
+    { "id": "npm", "name": "The npm package" }
+  ],
+  "threats": [
+    {
+      "id": "publish",
+      "title": "A bad npm release publishes as you",
+      "from": "pkg",
+      "to": "npm",
+      "state": "open",
+      "in": [{ "file": ".github/workflows/publish.yml", "line": 29, "text": "- run: npm install -g npm@latest" }],
+      "why": "The job that may publish installs npm@latest, with no fixed version. Its actions follow tags that can move."
+    },
+    {
+      "id": "packages",
+      "title": "A package turns bad",
+      "from": "pkg",
+      "to": "pc",
+      "state": "open",
+      "in": [
+        { "file": "package-lock.json" },
+        { "file": ".github/workflows/ci.yml", "line": 22, "text": "- run: npm ci" }
+      ],
+      "why": "Every package is locked by hash. CI never looks for known vulnerabilities in the packages of Delamain."
+    },
+    {
+      "id": "issue",
+      "title": "An issue gives an agent orders",
+      "from": "stranger",
+      "to": "pc",
+      "state": "accepted",
+      "in": [
+        { "file": "skills/ticket-swarm/runner/loop/agentrun.mjs", "line": 505, "text": "${(issue.body ?? '').trim()}" }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/providers/shared.mjs",
+        "line": 40,
+        "text": "export const AGENT_DENY = ["
+      },
+      "why": "The text of the issue goes into the prompt. The deny rules stop mistakes, not a tricked agent.",
+      "accepted": "ADR 0004",
+      "proof": [{ "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs" }]
+    },
+    {
+      "id": "gates",
+      "title": "A repo runs its own commands",
+      "from": "repo",
+      "to": "pc",
+      "state": "accepted",
+      "in": [{ "file": "skills/ticket-swarm/runner/merge/gates.mjs", "line": 275, "text": "shell: true," }],
+      "why": "Its install and test commands run in your shell.",
+      "accepted": "You open trusted repos only"
+    },
+    {
+      "id": "push",
+      "title": "An agent pushes to main",
+      "from": "slip",
+      "to": "gh",
+      "state": "guarded",
+      "in": [{ "file": "skills/ticket-swarm/runner/loop/agentrun.mjs" }],
+      "guard": {
+        "file": "skills/ticket-swarm/providers/shared.mjs",
+        "line": 41,
+        "text": "'Bash(git push:*)',"
+      },
+      "why": "git push is denied to every agent, reworded forms too. This stops a slip, not a tricked agent.",
+      "proof": [
+        { "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity.test.mjs" },
+        { "kind": "attacked", "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs" }
+      ]
+    },
+    {
+      "id": "site",
+      "title": "A website presses your buttons",
+      "from": "site",
+      "to": "pc",
+      "state": "guarded",
+      "in": [{ "file": "skills/ticket-swarm/webui/server/webui-server.mjs" }],
+      "guard": {
+        "file": "skills/ticket-swarm/webui/server/webui-http.mjs",
+        "line": 40,
+        "text": "if (!trustOf(req).hasOrigin(req.headers.origin)) {"
+      },
+      "why": "An action from any other page is refused.",
+      "proof": [
+        { "kind": "tested", "file": "skills/ticket-swarm/webui/server/webui-http.test.mjs" },
+        { "kind": "attacked", "file": "skills/ticket-swarm/webui/server/webui-remote-routes.test.mjs" }
+      ]
+    },
+    {
+      "id": "tail",
+      "title": "Another login opens Delamain",
+      "from": "tail",
+      "to": "pc",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/webui/server/webui-server.mjs",
+          "line": 401,
+          "text": "const refusal = remoteRefusal(req);"
+        }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/webui/server/webui-trust.mjs",
+        "line": 36,
+        "text": "export function remoteRefusal(req) {"
+      },
+      "why": "Only your Tailscale login gets in.",
+      "proof": [
+        { "kind": "tested", "file": "skills/ticket-swarm/webui/server/webui-trust.test.mjs" },
+        { "kind": "attacked", "file": "skills/ticket-swarm/webui/server/webui-trust.test.mjs" }
+      ]
+    },
+    {
+      "id": "ssh",
+      "title": "A false test machine takes your code",
+      "from": "net",
+      "to": "priv",
+      "state": "guarded",
+      "in": [{ "file": "skills/ticket-swarm/runner/machines/ssh.mjs" }],
+      "guard": {
+        "file": "skills/ticket-swarm/runner/machines/ssh.mjs",
+        "line": 35,
+        "text": "StrictHostKeyChecking: 'yes',"
+      },
+      "why": "A machine whose key changed is refused.",
+      "proof": [
+        { "kind": "tested", "file": "skills/ticket-swarm/runner/machines/dry-run.e2e.test.mjs" },
+        { "kind": "attacked", "file": "skills/ticket-swarm/runner/machines/dry-run.e2e.test.mjs" }
+      ]
+    },
+    {
+      "id": "private",
+      "title": "Private text lands in a public repo",
+      "from": "slip",
+      "to": "priv",
+      "state": "guarded",
+      "in": [{ "file": "skills/update-gh-board/github.mjs" }],
+      "guard": {
+        "file": "skills/update-gh-board/private-mark.mjs",
+        "line": 103,
+        "text": "export function refuseSharedText(root, args) {"
+      },
+      "why": "In private mode, ticket text is checked before it is sent.",
+      "proof": [
+        { "kind": "tested", "file": "skills/ticket-swarm/private/state.test.mjs" },
+        { "kind": "attacked", "file": "skills/ticket-swarm/private/state.test.mjs" }
+      ]
+    }
+  ]
+}
