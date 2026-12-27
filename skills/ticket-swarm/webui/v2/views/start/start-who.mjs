@@ -49,6 +49,7 @@ function pushedWords({ others, stranger }) {
 }
 
 function choices({ data, send, redraw, busy }) {
+  void readPlan(redraw);
   const { remote, others, stranger } = data.who;
   const [owner] = remote.split('/');
   const alone = others === 0 && !stranger;

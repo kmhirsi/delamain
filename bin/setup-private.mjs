@@ -81,11 +81,7 @@ export function planPrivate(root, values, { exec }) {
   const canPush = PUSHERS.has(permission?.viewerPermission);
   const fork = values.fork ?? mark?.fork?.repo ?? null;
   const warnings =
-    canPush || fork
-      ? []
-      : [
-          `You cannot push to ${sharedRepo}: fork it (gh repo fork ${sharedRepo}) and give the name of your fork (--fork <owner/name>).`,
-        ];
+    canPush || fork ? [] : [`You cannot push to ${sharedRepo}. Fork it on GitHub, then give the name of your fork.`];
   const steps = [
     visibility ? `Use your private repo ${ticketRepo}` : `Create the private repo ${ticketRepo}`,
     `Mark this clone private: nothing reaches ${sharedRepo} without your approval`,
@@ -173,7 +169,9 @@ export async function runPrivateSetup(root, values, { exec, runInit, initBoard, 
   const plan = planPrivate(root, values, { exec });
   const { origin, ...shown } = plan;
   if (values['dry-run']) {
-    log(values.json ? JSON.stringify(shown, null, 2) : [...plan.steps, ...plan.problems, ...plan.warnings].join('\n'));
+    const hints = plan.warnings.length > 0 ? [`gh repo fork ${plan.sharedRepo}, then --fork <owner/name>`] : [];
+    const lines = [...plan.steps, ...plan.problems, ...plan.warnings, ...hints];
+    log(values.json ? JSON.stringify(shown, null, 2) : lines.join('\n'));
     return shown;
   }
   if (plan.problems.length > 0) {
