@@ -230,9 +230,9 @@ void test('a run with no final cost has an estimated cost from its turns', () =>
   const text = [turnWith('m1', 1000, 100), turnWith('m1', 1000, 100), turnWith('m2', 0, 0)].join('\n');
   const cost = costOf(readStream(text), 'sonnet');
   assert.equal(cost.estimate, true);
-  assert.ok(Math.abs(cost.usd - 0.0045) < 1e-12, `cost is ${cost.usd}`);
+  assert.ok(Math.abs(cost.usd - 0.003) < 1e-12, `cost is ${cost.usd}`);
   const opus = costOf(readStream(text), 'claude-opus-4');
-  assert.ok(Math.abs(opus.usd - 0.0225) < 1e-12);
+  assert.ok(Math.abs(opus.usd - 0.006) < 1e-12);
 });
 
 void test('a final cost is kept as it is and is not an estimate', () => {
@@ -245,7 +245,7 @@ void test('a timed-out run keeps its estimated cost and its compactions in the u
   const record = usageRecord(readStream(text), ctx);
   assert.equal(record.costEstimate, true);
   assert.equal(record.compactions, 1);
-  assert.ok(Math.abs(record.costUsd - 0.0045) < 1e-12);
+  assert.ok(Math.abs(record.costUsd - 0.003) < 1e-12);
 });
 
 void test('heartbeat gives the process, the time and the command', () => {
@@ -289,6 +289,13 @@ void test('the estimate grows with the usage of the stream', () => {
   const one = costOf(readStream(usageLine('m1')), 'claude-sonnet-5-5').usd;
   const more = costOf(readStream(usageLine('m1', doubled)), 'claude-sonnet-5-5').usd;
   assert.ok(more > one, `${more} is not above ${one}`);
+});
+
+void test('text kept in the cache for an hour costs more than text kept for five minutes', () => {
+  const million = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 1e6 };
+  const hour = { ...million, cache_creation: { ephemeral_5m_input_tokens: 0, ephemeral_1h_input_tokens: 1e6 } };
+  assert.equal(costOf(readStream(usageLine('m1', million)), 'opus').usd, 5);
+  assert.equal(costOf(readStream(usageLine('m1', hour)), 'opus').usd, 8);
 });
 
 void test('the estimate counts a message once when its lines repeat', () => {
