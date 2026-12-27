@@ -26,6 +26,7 @@ const SCRIPTS = {
 };
 
 const EXPLORE = path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'explore', 'explore.mjs');
+const WALKS = /^--(?:repo|url)(?:=|$)/u;
 
 const ICONS = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP' };
 
@@ -41,6 +42,7 @@ Usage:
   delamain check [args...]     Run repo coding-standards gates
   delamain journeys [story...] Build the journeys of the Web UI: shots and clips on a demo repo
   delamain journeys --repo <dir>  Walk another repo's web app and map its screens into <dir>/.claude/journeys
+  delamain journeys --url <url>  Walk an app that already runs on this computer
   delamain findings [accept|reopen] List the architecture findings, or record one as an accepted exception
   delamain design [repo]       Read a repo's design spec from its code, grade it, write docs/design
   delamain retro [range]       Run the Insights retro of 24h, 7d, 30d or all, and list its new lessons
@@ -201,10 +203,7 @@ if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
 } else if (cmd === 'setup') {
   await runSetup(rest);
 } else if (Object.hasOwn(SCRIPTS, cmd)) {
-  forward(
-    cmd === 'journeys' && rest.some((arg) => arg === '--repo' || arg.startsWith('--repo=')) ? EXPLORE : SCRIPTS[cmd],
-    rest,
-  );
+  forward(cmd === 'journeys' && rest.some((arg) => WALKS.test(arg)) ? EXPLORE : SCRIPTS[cmd], rest);
 } else {
   console.error(`Unknown command: ${cmd}\n`);
   printHelp();
