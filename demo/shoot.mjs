@@ -66,7 +66,9 @@ try {
   for (const [name, view] of Object.entries(VIEWS)) {
     const page = await context.newPage();
     await page.goto(`${url}#${view}`);
-    await page.addStyleTag({ content: '#usage, #usage-text, #setup-note, .pet { display: none !important }' });
+    await page.addStyleTag({
+      content: '#usage, #usage-text, #refresh, #refresh-time, #setup-note, .pet { display: none !important }',
+    });
     await settle(page);
     const findings = page.locator('.dz-walk .dz-x');
     const places = await page.getByText(/\d+ places? ·/u).count();
