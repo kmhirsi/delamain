@@ -203,6 +203,8 @@ Options:
   --target <name>    claude, antigravity or all (default: claude)
   --project <n>      link the existing GitHub Project board <n>, create none
   --skip-board       create and link no board
+  --local            touch nothing outside this computer: no labels, no board, no Health count
+  --no-health        leave out the Health count at the end
   --private          you alone use Delamain in a shared repo: tickets and your files go to a
                      private repo of yours, and nothing reaches the shared one without approval
   --repo <o/name>    the private repo of --private (default: <you>/<repo>-notes, created if missing)
@@ -233,6 +235,8 @@ export async function runSetup(argv = [], deps = {}) {
       target: { type: 'string', default: 'claude' },
       agent: { type: 'boolean' },
       'no-agent': { type: 'boolean' },
+      local: { type: 'boolean', default: false },
+      'no-health': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
       private: { type: 'boolean', default: false },
       repo: { type: 'string' },
@@ -275,7 +279,7 @@ export async function runSetup(argv = [], deps = {}) {
   }
   runInit(initArgs, { log, nextSteps: false, userSkills: true, home: deps.home });
 
-  if (remote) {
+  if (remote && !values.local) {
     ensureTriageLabels(remote, exec, log);
   }
 
@@ -283,7 +287,7 @@ export async function runSetup(argv = [], deps = {}) {
     root,
     remote,
     project: values.project,
-    skipBoard: values['skip-board'],
+    skipBoard: values['skip-board'] || values.local,
     initBoard,
     created,
     skipped,
@@ -314,6 +318,10 @@ export async function runSetup(argv = [], deps = {}) {
   }
   if (skipped.length > 0) {
     log(`Kept existing: ${skipped.join(', ')}`);
+  }
+
+  if (values['no-health'] || values.local) {
+    return { done: 0, total: 0, blocking: 0, created, skipped };
   }
 
   const provider = target === 'antigravity' ? target : undefined;

@@ -38,7 +38,7 @@ function gitOr(root, args, fallback = '') {
   }
 }
 
-function otherAuthors(root) {
+export function otherAuthors(root) {
   const tip = upstreamOf(root);
   if (!tip) {
     return 0;
@@ -88,7 +88,7 @@ function cliOf(root) {
   return found;
 }
 
-const runCli = (root) => async (args) => {
+export const runCli = (root) => async (args) => {
   const cli = cliOf(root);
   return new Promise((resolve) => {
     execFile(
@@ -112,7 +112,7 @@ function namesOf({ repo, fork }) {
   });
 }
 
-const lastWords = ({ err, out }) => (err || out).trim().slice(-600);
+export const lastWords = ({ err, out }) => (err || out).trim().slice(-600);
 
 async function planOf(root, run, url) {
   const names = namesOf({ repo: url.searchParams.get('repo'), fork: url.searchParams.get('fork') });
@@ -140,7 +140,7 @@ export function writePrompt(root) {
   ].join('\n');
 }
 
-async function setUp(root, run, body) {
+export async function setUpPrivate(root, run, body) {
   if (body?.allowed !== true) {
     throw new RefusalError(400, 'Say first that you may store this in your personal account.');
   }
@@ -222,7 +222,7 @@ function yourFile(root, url) {
 
 export function privateRoutes({ root, run = runCli(root), changed = () => {} }) {
   const setup = async (body) => {
-    const done = await setUp(root, run, body);
+    const done = await setUpPrivate(root, run, body);
     changed();
     return done;
   };

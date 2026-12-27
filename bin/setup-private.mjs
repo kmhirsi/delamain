@@ -83,7 +83,9 @@ export function planPrivate(root, values, { exec }) {
   const warnings =
     canPush || fork
       ? []
-      : [`You cannot push to ${sharedRepo}: fork it (gh repo fork ${sharedRepo}) and pass --fork <owner/name>.`];
+      : [
+          `You cannot push to ${sharedRepo}: fork it (gh repo fork ${sharedRepo}) and give the name of your fork (--fork <owner/name>).`,
+        ];
   const steps = [
     visibility ? `Use your private repo ${ticketRepo}` : `Create the private repo ${ticketRepo}`,
     `Mark this clone private: nothing reaches ${sharedRepo} without your approval`,
