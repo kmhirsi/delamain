@@ -742,6 +742,7 @@ test('a front of more than eight parts takes more than one column, and each name
   for (const { name, title, body } of world.parts.filter((part) => part.column >= 0)) {
     assert.ok(title.base + title.size * 0.25 <= body.y, `${name} is clear of its files`);
     assert.ok(title.base - title.size * 0.75 >= title.rect.y, `${name} is inside its row`);
+    assert.ok(title.rect.y - world.caption.y >= title.size * 0.75, `the caption of the column is clear of ${name}`);
   }
 });
 
