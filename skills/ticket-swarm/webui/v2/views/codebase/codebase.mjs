@@ -74,6 +74,8 @@ import { drawPanel, panelOf } from './codebase-panel.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
 import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs';
 import { storyItems } from './codebase-stories.mjs';
+import { threatStage } from './codebase-threat-stage.mjs';
+import { codeLine, isDrawn, threatModelOf } from './codebase-threats.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
 import { contractBox, countOf } from '../contract/contract-box.mjs';
 import { pinch } from '../../shell/pinch.mjs';
@@ -82,6 +84,7 @@ import { h, icon } from '../../shell/dom.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { openFileViewer } from '../../shell/file-viewer.mjs';
 import { petRect } from '../../shell/pet-ask.mjs';
 import { PHONE } from '../../shell/device.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
@@ -591,6 +594,16 @@ function listItems(snapshot, place, lens) {
   );
 }
 
+function refill(box, items) {
+  const { scrollTop } = box;
+  const { keep } = box.contains(document.activeElement) ? document.activeElement.dataset : {};
+  box.replaceChildren(...items);
+  box.scrollTop = scrollTop;
+  if (keep) {
+    box.querySelector(`[data-keep="${keep}"]`)?.focus({ preventScroll: true });
+  }
+}
+
 function agreedOn() {
   const extras = agreedNow();
   const marks = agreedMarks(extras.impact, extras.items);
@@ -650,6 +663,7 @@ function stage(base, laid, changed, draft = null) {
     canvas.dataset.level = levelOf(scale);
     label.textContent = `${Math.round(scale * 100)}%`;
     paintWorld(canvas, items, view.camera);
+    threats.place();
   };
   const move = (camera, fitted = false) => {
     cancelAnimationFrame(frame);
@@ -669,13 +683,15 @@ function stage(base, laid, changed, draft = null) {
     const names = agreed ? touchedParts(whole, agreed.marks) : new Set();
     return whole.parts.some((part) => names.has(part.name) && isTests(part));
   };
+  const inThreats = () => lens === 'security' && place === null && draft === null;
   const worldOf = () => {
     const laidOut = lensWorld(world, lens);
     marked = changes?.data ? changesOn(world, { ...changes.data, fresh: changes.fresh ?? [] }) : null;
     const whole = marked ? changedWorld(laidOut, marked) : problemsOnly(laidOut, place);
     const focus = world.parts.find((part) => part.name === place?.part);
     const all = query.dev === 'on' || draft || isTests(focus) || holdsTests(whole);
-    return all ? { ...whole, fold: null } : productWorld(whole);
+    const shownWorld = all ? { ...whole, fold: null } : productWorld(whole);
+    return inThreats() ? threats.worldOf(shownWorld) : shownWorld;
   };
   const redraw = () => {
     seen = worldOf();
@@ -765,18 +781,29 @@ function stage(base, laid, changed, draft = null) {
   list.hold = (finding) => holdTo(traceOf(finding));
   const below = h('div', { class: 'cb-draft-below' });
   const storyAt = (at) => {
-    if (!stories && levelOf(view.camera.scale) === 1) {
+    if (inThreats() || (!stories && levelOf(view.camera.scale) === 1)) {
       return null;
     }
     const p = worldPoint(at);
     return world.stories.find((one) => insideOf(one.rect, p))?.id ?? null;
   };
-  const framed = (make) => {
+  const roomNow = () => {
     const { width, height, bottom } = size();
     const shownBox = contract?.el ?? box;
     const left = shownBox.hidden || narrow.matches ? 0 : shownBox.offsetWidth + EDGE;
-    const camera = make({ width: Math.max(1, width - left - chatCover(width - left)), height, bottom });
-    return { ...camera, x: camera.x + left };
+    return { left, right: width - chatCover(width - left), bottom: height - bottom };
+  };
+  const framed = (make) => {
+    const inset = threats.insets();
+    const { left, right, bottom } = roomNow();
+    const from = left + inset.left;
+    const { height } = size();
+    const camera = make({
+      width: Math.max(1, right - inset.right - from),
+      height,
+      bottom: height - bottom + inset.bottom,
+    });
+    return { ...camera, x: camera.x + from };
   };
   const chatCover = (room) => {
     const chat = narrow.matches ? null : petRect();
@@ -791,8 +818,11 @@ function stage(base, laid, changed, draft = null) {
       const bounds = rects.length > 0 ? pickBounds(rects) : impactBounds(seen, agreed.marks);
       return framed((room) => rectCamera(bounds, room));
     }
-    if (narrow.matches && !place && !story && view.tier) {
+    if (narrow.matches && !place && !story && !(inThreats() && query.threat) && view.tier) {
       return tierCamera(seen, view.tier, size());
+    }
+    if (inThreats()) {
+      return framed((room) => threats.camera(room));
     }
     if (draft?.changes?.parts && !place && !story) {
       return framed((room) => marksCamera(seen, draft.changes, room));
@@ -835,7 +865,7 @@ function stage(base, laid, changed, draft = null) {
     view.tier = null;
     drawColumns();
     move(
-      framed((room) => fitCamera(seen, room)),
+      framed((room) => (inThreats() ? threats.whole(room) : fitCamera(seen, room))),
       place === null && story === null && !inContract(),
     );
   };
@@ -858,7 +888,7 @@ function stage(base, laid, changed, draft = null) {
       return;
     }
     const route = routeNow();
-    if (!stories && insideOf(world.user, worldPoint(point))) {
+    if (!stories && !inThreats() && insideOf(world.user, worldPoint(point))) {
       goWith({ ...NO_PANEL, lens: 'stories' }, null);
       return;
     }
@@ -918,6 +948,9 @@ function stage(base, laid, changed, draft = null) {
     if (changes) {
       return [...drafted, ...changeItems({ snapshot, world, changes, rowOf: findingRow })];
     }
+    if (inThreats()) {
+      return threats.items({ list: listFor(), others: findingsOf(snapshot, 'security').length });
+    }
     const quality = lens === 'quality' ? qualityLine(records, () => sync()) : null;
     return [
       ...drafted,
@@ -945,7 +978,7 @@ function stage(base, laid, changed, draft = null) {
     }
   };
   const toggle = () => {
-    if (inContract()) {
+    if (inContract() || inThreats()) {
       goWith({ look: query.look === 'off' ? null : 'off' });
     } else if (place) {
       folds.part = folds.part === 'look' ? null : 'look';
@@ -1011,7 +1044,10 @@ function stage(base, laid, changed, draft = null) {
     if (!place && story) {
       key = `story\n${story}`;
     }
-    const looks = inContract() ? query.look !== 'off' : query.look === 'on';
+    if (inThreats()) {
+      key = `threats\n${query.threat ?? ''}\n${isDrawn(threatModelOf(snapshot))}`;
+    }
+    const looks = inContract() || inThreats() ? query.look !== 'off' : query.look === 'on';
     const open = place !== null || story !== null || looks || draft !== null || narrow.matches;
     const moved = key !== view.place || (view.open !== open && view.fitted);
     const went = view.hash !== location.hash;
@@ -1034,6 +1070,7 @@ function stage(base, laid, changed, draft = null) {
       query.look,
       changes?.key,
       agreed?.says,
+      inThreats() && [threats.key(), query.who],
     ]);
     const says = JSON.stringify([shows, records?.at(-1)?.sha, records?.length, coverage, agreed?.extras.key]);
     if (drawnFor !== shows) {
@@ -1042,6 +1079,7 @@ function stage(base, laid, changed, draft = null) {
       held = keepHeld ? held : null;
       redraw();
       view.says = null;
+      threats.sync({ snapshot, seen, query, on: inThreats(), narrow: narrow.matches });
     }
     if (view.says !== says) {
       view.says = says;
@@ -1049,7 +1087,7 @@ function stage(base, laid, changed, draft = null) {
       box.hidden = !open || inContract();
       box.classList.toggle('cb-side', stories && !place);
       box.toggleAttribute('data-whole', !place && !story);
-      box.replaceChildren(...(box.hidden ? [] : boxItems(records)));
+      refill(box, box.hidden ? [] : boxItems(records));
     }
     const bounds = inContract() ? JSON.stringify(impactBounds(seen, agreed.marks)) : '';
     const turned = bounds !== view.frame && (view.fitted || (went && bounds !== ''));
@@ -1091,6 +1129,23 @@ function stage(base, laid, changed, draft = null) {
       sync();
     }
   });
+  const openCode = (file, line = codeLine(snapshot, file, query)) => openFileViewer(file, { line });
+  const threats = threatStage({
+    base: canvas,
+    camera: () => view.camera,
+    room: roomNow,
+    open: openCode,
+    again: () => {
+      drawnFor = null;
+      sync();
+    },
+    changed: (threatModel) => {
+      Object.assign(base, { threatModel });
+      snapshot = { ...snapshot, threatModel };
+      drawnFor = null;
+      sync();
+    },
+  });
   canvas.addEventListener('fit', fitAll);
   canvas.addEventListener('pointermove', (e) => {
     const { left, top } = canvas.getBoundingClientRect();
@@ -1120,7 +1175,7 @@ function stage(base, laid, changed, draft = null) {
     iconButton('more', 'Zoom in', () => zoom(STEP)),
     iconButton('fit', 'Fit', fitAll),
   );
-  const map = h('div', { class: 'cb-stage' }, canvas, columns, tools, side.el);
+  const map = h('div', { class: 'cb-stage' }, canvas, threats.el, columns, tools, side.el);
   const column = h('div', { class: 'cb-column' }, box);
   return {
     head: head.el,

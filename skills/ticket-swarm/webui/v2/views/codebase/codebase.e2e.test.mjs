@@ -2242,3 +2242,126 @@ void test('nothing of a host stays in the view alone', OPTIONS, async (t) => {
   assert.equal(await page.locator('#view [data-lens="contract"]').count(), 0);
   assert.ok((await scaleOf(page)) < near, 'the whole map is fitted');
 });
+
+const threatAt = (file, line) => ({ file, line, problem: null });
+const THREAT_MODEL = {
+  state: 'draft',
+  actors: [
+    { id: 'site', name: 'A website', does: 'calls your PC' },
+    { id: 'pkg', name: 'A package author', does: null },
+  ],
+  assets: [
+    { id: 'saves', name: 'Your saves' },
+    { id: 'pc', name: 'Your PC' },
+  ],
+  threats: [
+    {
+      id: 'steal',
+      title: 'A page reads a save',
+      from: 'site',
+      to: 'saves',
+      state: 'open',
+      in: [threatAt('webui/play.mjs', 2), threatAt('saves/format.mjs', 7)],
+      guard: null,
+      why: 'Nothing checks who asks.',
+      accepted: null,
+      proof: [],
+      problems: [],
+    },
+    {
+      id: 'build',
+      title: 'A package turns bad',
+      from: 'pkg',
+      to: 'pc',
+      state: 'guarded',
+      in: [threatAt('package.json', null)],
+      guard: threatAt('saves/store.mjs', 3),
+      why: 'Every package is locked.',
+      accepted: null,
+      proof: [],
+      problems: [],
+    },
+  ],
+  problems: [],
+  digest: 'one',
+  confirmedAt: null,
+};
+const threatBody = (threatModel, more = {}) =>
+  JSON.stringify({ ...JSON.parse(snapshotText), build: ['package.json', 'Makefile'], ...more, threatModel });
+const SECURITY = '#codebase?lens=security';
+const codeAnswer = { kind: 'text', path: 'x.mjs', text: 'const a = 1;\n'.repeat(20), lines: 20, size: 260 };
+const linesDrawn = (page) => page.locator('#view .th-map').getAttribute('data-lines');
+
+void test('a repo with no threat model says so, and lists the ways in with their lines', OPTIONS, async (t) => {
+  const ways = {
+    found: [{ file: 'webui/play.mjs', way: 'port', side: 'in', name: 'Opens a port', lines: [4], part: 'Web UI' }],
+    unread: [{ ext: '.java', files: 2 }],
+  };
+  const body = threatBody(undefined, { ways });
+  const { page } = await codebase(t, { hash: SECURITY, body, answers: { '/pet/file': codeAnswer } });
+  const box = page.locator('#view .cb-box');
+  await box.getByText('No threat model yet').waitFor();
+  assert.match(await page.locator('#view .cb-look').innerText(), /No threat model yet/u);
+  await box.getByText('Not read for ways in: .java (2 files).').waitFor();
+  assert.equal(await page.locator('#view .th-chip').count(), 0);
+  await box.getByRole('button', { name: 'play.mjs' }).click();
+  await page.locator('dialog.fv [data-at]').waitFor();
+  assert.equal(await page.locator('dialog.fv').getAttribute('aria-label'), 'webui/play.mjs');
+});
+
+void test('a draft asks what to protect and from whom, and Confirm sends what is unticked', OPTIONS, async (t) => {
+  const confirmed = { ...THREAT_MODEL, state: 'confirmed', digest: 'two', confirmedAt: '2026-05-15' };
+  const body = threatBody(THREAT_MODEL);
+  const answers = { '/codebase/threats/confirm': { threatModel: confirmed } };
+  const { page } = await codebase(t, { hash: SECURITY, body, answers });
+  const sent = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/codebase/threats/confirm')) sent.push(request.postDataJSON());
+  });
+  assert.match(await page.locator('#view .cb-look').innerText(), /1\s+open threat · draft/u);
+  assert.equal(await linesDrawn(page), '0', 'the model comes before the threats');
+  await page.locator('[data-tick="pc"]').uncheck();
+  await page.getByText('Confirm also takes out 1 threat of what is unticked.').waitFor();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await page.getByText(/Confirmed 2026-05-15/u).waitFor();
+  assert.deepEqual(sent, [{ digest: 'one', drop: ['pc'] }]);
+  assert.equal(await page.locator('[data-act="confirm-threats"]').count(), 0);
+  assert.equal(await linesDrawn(page), '2');
+});
+
+void test('a press on a person, an asset or a threat keeps its lines alone', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: SECURITY, body: threatBody({ ...THREAT_MODEL, state: 'confirmed' }) });
+  const chip = (id) => page.locator(`#view .th-chip[data-who="${id}"]`);
+  assert.equal(await linesDrawn(page), '2');
+  await chip('pkg').click();
+  await page.waitForFunction(() => location.hash.includes('who=pkg'));
+  await settle(page);
+  assert.equal(await linesDrawn(page), '1');
+  assert.deepEqual(await page.locator('#view .th-row').allInnerTexts(), ['A package turns bad']);
+  await chip('pkg').click();
+  await settle(page);
+  assert.equal(await linesDrawn(page), '2');
+  await page.locator('[data-threat="steal"]').click();
+  await page.getByText('Nothing checks who asks.').waitFor();
+  assert.equal(await linesDrawn(page), '1');
+  const tags = await page.locator('#view .th-tag[data-kind="tile"]').allInnerTexts();
+  assert.deepEqual(tags, ['play.mjs', 'format.mjs'], 'the files of the threat are named on the map');
+});
+
+void test('the build files stand under the map, and a press opens the file', OPTIONS, async (t) => {
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' });
+  const { page } = await codebase(t, { hash: SECURITY, body, answers: { '/pet/file': codeAnswer } });
+  const dock = page.locator('#view .th-tag[data-kind="dock"]');
+  assert.deepEqual(await dock.allInnerTexts(), ['package.json', 'Makefile']);
+  await dock.first().click();
+  assert.equal(await page.locator('dialog.fv').getAttribute('aria-label'), 'package.json');
+});
+
+void test('a broken threat model is a red warning with its reasons', OPTIONS, async (t) => {
+  const problems = [{ threat: null, text: 'It is no JSON.' }];
+  const body = threatBody({ ...THREAT_MODEL, state: 'broken', actors: [], assets: [], threats: [], problems });
+  const { page } = await codebase(t, { hash: SECURITY, body });
+  await page.getByText('The threat model cannot be read').waitFor();
+  await page.getByText('It is no JSON.').waitFor();
+  assert.match(await page.locator('#view .cb-look').innerText(), /Threat model broken/u);
+});

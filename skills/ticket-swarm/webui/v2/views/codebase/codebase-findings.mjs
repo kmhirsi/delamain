@@ -69,6 +69,7 @@ export const KINDS = {
   'thinly-tested': ['Thinly tested', 'Files that change or need work with few of their lines covered.'],
   'thin-module': ['Thin modules', 'Files that hide little behind what they offer. Join them with what uses them.'],
   'unused-exports': ['Unused exports', 'Names a file offers that no file takes. Remove them.'],
+  'threat-model': ['Threat model', 'The model names what the code no longer holds, or it cannot be read.'],
   'security-library': ['Libraries', 'Code of others that runs inside the repo. Keep each pinned and needed.'],
   'security-brings': [
     'Text from outside',
