@@ -55,6 +55,7 @@ const TIERS = new Set(['front', 'middle', 'back', 'assets', 'support']);
 const ownOf = (end) => `\n${end.from}>${end.to}`;
 const flat = (p, q) => p.y === q.y;
 const CAPTION_ROOM = 44;
+const captionRoom = (nameSize) => Math.max(CAPTION_ROOM, nameSize * 1.6);
 const DEV_NAME = 0.85;
 const SUPPORT_ROOM = 0.8;
 const HEAVY = 0.5;
@@ -785,7 +786,7 @@ function arrange(ctx, limit, widen) {
   ctx.plans.set(shape, plan);
   const reach = (list, side) => Math.max(0, ...list.map((part) => reachOf(part, side, sides.get(part.name))));
   const laneTop = MARGIN;
-  const top = laneTop + plan.lanes.top.size * plan.slot + CAPTION_ROOM;
+  const top = laneTop + plan.lanes.top.size * plan.slot + captionRoom(ctx.nameSize);
   const frontHigh = Math.max(
     ...tiered
       .filter((one) => one.tier === 'front')
@@ -908,7 +909,7 @@ function arrange(ctx, limit, widen) {
     tiers,
     divide,
     fold,
-    caption: { y: top - CAPTION_ROOM / 2 },
+    caption: { y: top - captionRoom(ctx.nameSize) / 2 },
   };
 }
 
