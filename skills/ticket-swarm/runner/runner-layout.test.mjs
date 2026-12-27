@@ -86,7 +86,7 @@ test('every relative import in the skill and bin/ resolves', () => {
 
 test('swarm.mjs stays a runnable entrypoint that prints its help', () => {
   const out = execFileSync(process.execPath, [SWARM, '--help'], { encoding: 'utf8', cwd: REPO });
-  assert.match(out, /swarm\.mjs: ticket swarm runner/u);
+  assert.match(out, /delamain swarm: ticket swarm runner/u);
 });
 
 test('importing swarm.mjs does not run the CLI', () => {

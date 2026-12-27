@@ -54,7 +54,7 @@ export function cutLines(root, parent) {
 
 export const resumedMessage = (parent, cuts) =>
   [
-    `${NOTICE} the owner resumed #${parent}. A live runner goes on by itself: read \`swarm.mjs status p${parent}\`, ` +
+    `${NOTICE} the owner resumed #${parent}. A live runner goes on by itself: read \`delamain swarm status p${parent}\`, ` +
       'restart it if its process is gone, and watch it again.',
     ...(cuts.length > 0 ? ['The pause cut:', ...cuts] : []),
   ].join('\n');

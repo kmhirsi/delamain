@@ -16,13 +16,13 @@ import { NOTICE, records, storedState } from './webui-procs.mjs';
 const ownRun = (parent) => new RegExp(`^p${parent}(?:-catchup)?$`, 'u');
 
 export const bringBackMessage = (parent) =>
-  `${NOTICE} you stopped before #${parent} was finished. Read \`swarm.mjs status p${parent}\`, restart a dead ` +
+  `${NOTICE} you stopped before #${parent} was finished. Read \`delamain swarm status p${parent}\`, restart a dead ` +
   'runner, and watch it again.';
 
 const NOTICE_AFTER_MS = 60e3;
 
 const again = (parent) =>
-  `Run \`swarm.mjs run ${parent}\` and watch it until its tickets are done, then land the PR again as in step 7.`;
+  `Run \`delamain swarm run ${parent}\` and watch it until its tickets are done, then land the PR again as in step 7.`;
 
 const landingMessage = (parent, fixes) =>
   `${NOTICE} the landing of #${parent} found more work: ${fixes.map((n) => `#${n}`).join(', ')}. ${again(parent)}`;
