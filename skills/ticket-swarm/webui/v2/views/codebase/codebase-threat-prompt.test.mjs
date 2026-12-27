@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { draftThreats } from '../../../../health/architecture/threat-draft.mjs';
-import { draftAsk, updateAsk } from './codebase-threat-prompt.mjs';
+import { auditAsk, draftAsk, fixSeed, updateAsk } from './codebase-threat-prompt.mjs';
+import { seedIdea } from './health-quality.mjs';
 
 const way = (file, lines = [4], over = {}) => ({
   file,
@@ -62,4 +63,32 @@ test('the example in the rules is a model that the server takes', () => {
   const tree = { has: (file) => file in lines, textOf: (file) => lines[file] };
   const { ok, error } = draftThreats({ before: null, after: sample }, tree);
   assert.equal(ok, true, error);
+});
+
+const HELD = {
+  id: 'steal',
+  title: 'Reads the notes of others',
+  from: 'site',
+  to: 'data',
+  state: 'guarded',
+  in: [{ file: 'app/routes.py', line: 41 }],
+  guard: { file: 'app/login.py', line: 12 },
+  why: 'Each route checks the owner.',
+};
+const SIDES = { actors: [{ id: 'site', name: 'A website' }], assets: [{ id: 'data', name: 'Your notes' }] };
+
+test('an audit names the threat and its places, and is told to change nothing and to doubt itself', () => {
+  const { text, brief } = auditAsk(HELD, SIDES);
+  assert.match(text, /"Reads the notes of others".*Read only, change no file\./u);
+  assert.match(brief, /Who: A website\nAfter what: Your notes\nWay in: app\/routes\.py:41\nGuard: app\/login\.py:12/u);
+  for (const said of ['second look', 'a test in the style of this repo that fails today', 'only the owner can']) {
+    assert.ok(brief.includes(said), said);
+  }
+});
+
+test('the plan of a fix starts from the threat, and says when it is done', () => {
+  const idea = seedIdea(fixSeed({ ...HELD, state: 'open', guard: null }, SIDES));
+  assert.match(idea, /^Plan a fix for the open threat "Reads the notes of others"/u);
+  assert.match(idea, /- Guard: none found/u);
+  assert.match(idea, /- Done when: a test fails without the fix/u);
 });

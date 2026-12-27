@@ -315,6 +315,10 @@
   color: var(--red);
 }
 
+.th-dropped {
+  color: var(--amber);
+}
+
 .th-unread {
   margin: var(--space-2) 0;
   color: var(--amber);
@@ -345,8 +349,13 @@
   color: var(--muted);
 }
 
+.th-more-of .th-acts {
+  margin: var(--space-2) 0;
+}
+
 .th-acts {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-3) 0;
 }

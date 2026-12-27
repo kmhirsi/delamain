@@ -25,13 +25,22 @@ import { failureOf } from '../../shell/failure.mjs';
 const TOP = 16;
 const NO_INSETS = { left: 0, right: 0, bottom: 0 };
 
-const kept = { digest: null, tab: 'model', dropped: new Set(), folds: {}, pending: false, error: null };
+const kept = {
+  digest: null,
+  tab: 'model',
+  dropped: new Set(),
+  folds: {},
+  pending: false,
+  error: null,
+  asking: null,
+  refused: null,
+};
 
 function keep(model, draft) {
   if (kept.digest !== model.digest) {
     const sides = Object.values(draft?.changes.sides ?? { any: 'new' });
     const tab = sides.every((one) => one === 'same') ? 'threats' : 'model';
-    Object.assign(kept, { digest: model.digest, tab, dropped: new Set(), error: null });
+    Object.assign(kept, { digest: model.digest, tab, dropped: new Set(), error: null, asking: null, refused: null });
   }
 }
 
@@ -55,11 +64,11 @@ const doneKey = () => {
   return [id, state, commit?.error, id && actingOn(id)];
 };
 
-async function sendConfirm(model) {
-  const response = await fetch('/codebase/threats/confirm', {
+async function post(what, sent) {
+  const response = await fetch(`/codebase/threats/${what}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ digest: model.digest, drop: [...kept.dropped] }),
+    body: JSON.stringify(sent),
   });
   const body = await response.json();
   if (!response.ok) {
@@ -138,11 +147,26 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
     Object.assign(kept, { pending: true, error: null });
     again();
     try {
-      const next = await (draft ? sendDraft(draft) : sendConfirm(model()));
+      const next = await (draft
+        ? sendDraft(draft)
+        : post('confirm', { digest: model().digest, drop: [...kept.dropped] }));
       kept.pending = false;
       changed(next);
     } catch (error) {
       Object.assign(kept, { pending: false, error: failureOf(error) });
+      again();
+    }
+  };
+
+  const onThreat = async (act, id, reason) => {
+    Object.assign(kept, { pending: true, refused: null });
+    again();
+    try {
+      const next = await post('act', { act, id, reason, digest: model().digest });
+      Object.assign(kept, { pending: false, asking: null, digest: next.digest });
+      changed(next);
+    } catch (error) {
+      Object.assign(kept, { pending: false, refused: { id, words: failureOf(error) } });
       again();
     }
   };
@@ -161,6 +185,11 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       discard: () => void draftAct('discard', draft.id),
       drop: (id, out) => {
         kept.dropped[out ? 'add' : 'delete'](id);
+        again();
+      },
+      onThreat: (act, id, reason) => void onThreat(act, id, reason),
+      ask: (id) => {
+        Object.assign(kept, { asking: id ? { id, reason: '' } : null, refused: null });
         again();
       },
       setTab: (tab) => {
@@ -190,6 +219,16 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       return rectCamera(threat ? pickedRect(own, whole, viewport) : whole, viewport);
     },
     key: () =>
-      JSON.stringify([query.threat, query.who, kept.tab, [...kept.dropped], kept.pending, kept.error, doneKey()]),
+      JSON.stringify([
+        query.threat,
+        query.who,
+        kept.tab,
+        [...kept.dropped],
+        kept.pending,
+        kept.error,
+        kept.asking?.id,
+        kept.refused,
+        doneKey(),
+      ]),
   };
 }
