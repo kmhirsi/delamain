@@ -19,7 +19,7 @@ void test('stale items give one warning with the gc command, without the kept on
   ];
   const [found] = warn({ stale });
   assert.equal(found.text, 'Stale worktrees and ticket branches (2): t1-coder, ticket/2');
-  assert.match(found.command, /swarm\.mjs gc$/u);
+  assert.equal(found.command, 'delamain swarm gc');
 });
 
 void test('merged branches give one warning with a delete command for each side', () => {

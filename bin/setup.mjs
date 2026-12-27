@@ -194,7 +194,8 @@ const USAGE = `Usage: delamain setup [options]
 
 Sets Delamain up in a repo: installs the skills and agents, creates the triage labels
 and a GitHub Project board on the repo of the origin remote, writes the starting docs,
-then prints the Health count. When rows are left, it offers to open a Claude Code
+then prints the Health count. Skills you installed once for all your repos
+(delamain init --global) are used as they are, and not copied into the repo. When rows are left, it offers to open a Claude Code
 session that writes, installs and sets up the rest (Claude Code asks before each step).
 
 Options:
@@ -253,7 +254,7 @@ export async function runSetup(argv = [], deps = {}) {
   const target = parseTarget(values.target);
   const root = path.resolve(values.root ?? process.cwd());
   if (values.private) {
-    return runPrivateSetup(root, values, { exec, runInit, initBoard, log, urlOf: deps.urlOf });
+    return runPrivateSetup(root, values, { exec, runInit, initBoard, log, urlOf: deps.urlOf, home: deps.home });
   }
   if (privateState(root)) {
     throw new Error('This clone is in private mode: run delamain setup --private.');
@@ -272,7 +273,7 @@ export async function runSetup(argv = [], deps = {}) {
   if (values.link) {
     initArgs.push('--link');
   }
-  runInit(initArgs, { log, nextSteps: false });
+  runInit(initArgs, { log, nextSteps: false, userSkills: true, home: deps.home });
 
   if (remote) {
     ensureTriageLabels(remote, exec, log);

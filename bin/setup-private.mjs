@@ -166,7 +166,7 @@ function checkValues(values) {
   }
 }
 
-export async function runPrivateSetup(root, values, { exec, runInit, initBoard, log, urlOf }) {
+export async function runPrivateSetup(root, values, { exec, runInit, initBoard, log, urlOf, home }) {
   checkValues(values);
   const plan = planPrivate(root, values, { exec });
   const { origin, ...shown } = plan;
@@ -194,7 +194,7 @@ export async function runPrivateSetup(root, values, { exec, runInit, initBoard, 
   guardEnv(root);
   restoreStore(root);
   syncDocs(root);
-  runInit(['--force', '--root', root, '--target', 'claude'], { log, nextSteps: false });
+  runInit(['--force', '--root', root, '--target', 'claude'], { log, nextSteps: false, userSkills: true, home });
   const warnings = [...plan.warnings];
   const [owner, repo] = plan.ticketRepo.split('/');
   ensureTriageLabels({ owner, repo, fullName: plan.ticketRepo }, exec, log);

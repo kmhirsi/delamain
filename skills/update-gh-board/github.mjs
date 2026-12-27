@@ -111,7 +111,7 @@ export function configPath(root = repoRoot()) {
 export function loadConfig(root = repoRoot()) {
   const p = configPath(root);
   if (!existsSync(p)) {
-    throw new Error(`No board config at ${p}. Run: node board.mjs init <owner> <project-number> <owner/repo>`);
+    throw new Error(`No board config at ${p}. Run: delamain board init <owner> <project-number> <owner/repo>`);
   }
   const cfg = JSON.parse(readFileSync(p, 'utf8'));
   const [o, r] = cfg.repo.split('/');

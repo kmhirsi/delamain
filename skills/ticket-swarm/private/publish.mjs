@@ -245,7 +245,7 @@ function shownReview(record) {
     ...record.findings.map((one) => `FINDING ${one.where}: ${one.what}`),
     record.findings.length > 0
       ? 'Nothing can be approved while there are findings.'
-      : `Nothing is published yet. To approve, type in your own terminal: swarm.mjs publish ${record.parent} --approve ${record.code}`,
+      : `Nothing is published yet. To approve, type in your own terminal: delamain swarm publish ${record.parent} --approve ${record.code}`,
   ].join('\n');
 }
 

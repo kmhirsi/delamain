@@ -252,13 +252,14 @@ async function agentFile({ root }, { req, res, url }) {
     return;
   }
   try {
-    const file = definitions(root).find((d) => d.role === url.searchParams.get('role'))?.file;
-    if (!file) {
+    const found = definitions(root).find((d) => d.role === url.searchParams.get('role'));
+    if (!found) {
       reply(res, 404, { error: 'This role has no file.' });
       return;
     }
-    const text = await readFile(path.join(root, file), 'utf8');
-    reply(res, 200, { file, text: text.slice(0, FILE_MAX) });
+    const { file, full, bundled } = found;
+    const text = await readFile(full, 'utf8');
+    reply(res, 200, { file, bundled, text: text.slice(0, FILE_MAX) });
   } catch (error) {
     reply(res, 500, { error: error.message });
   }

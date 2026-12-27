@@ -8,9 +8,9 @@ description: Infer a repo's design spec (tokens, palette, scales, type, themes, 
 One command reads a whole repo and writes two files. Run it from the repo root of delamain:
 
 ```sh
-node skills/design-spec/spec.mjs <repo> --out <dir>    # writes <dir>/design-spec.json and <dir>/DESIGN-REPORT.md
-node skills/design-spec/spec.mjs <repo> --json         # prints the spec
-node skills/design-spec/spec.mjs <repo> --strict       # exits 1 when the verdict is failing
+delamain design <repo> --out <dir>    # writes <dir>/design-spec.json and <dir>/DESIGN-REPORT.md
+delamain design <repo> --json         # prints the spec
+delamain design <repo> --strict       # exits 1 when the verdict is failing
 ```
 
 The Web UI runs the same thing from the UI view of any repo that is not delamain (`POST /design-spec`), and `delamain design <repo>` runs it from the CLI. The UI view also writes the two files to `docs/design/` of the checkout (**Write the spec**, or **Update the spec** when the saved report no longer matches the code), the way the Codebase view writes its map. The reader leaves those two files out, so writing them does not change the next reading.
