@@ -1,3 +1,5 @@
+import { digestOf, readCache } from './read-cache.mjs';
+
 const MIN_SHARED = 5;
 const MIN_SHARE = 0.5;
 const BIG_COMMIT = 30;
@@ -8,25 +10,31 @@ const DOC_FILE = /(?:^|\/)SKILL\.md$|^docs\/(?:SPEC|MAP)\.md$/u;
 
 export const isLinkDoc = (file) => DOC_FILE.test(file);
 
+const docTargets = readCache();
+const histories = readCache();
+
 export function docLinksOf(texts, tracked) {
   const files = [...tracked];
-  const links = [];
-  for (const [doc, text] of texts) {
-    if (!isLinkDoc(doc) || typeof text !== 'string') {
-      continue;
+  const listed = digestOf(files.join('\n'));
+  docTargets.begin();
+  return [...texts]
+    .filter(([doc, text]) => isLinkDoc(doc) && typeof text === 'string')
+    .flatMap(([doc, text]) =>
+      docTargets
+        .get(`${doc}\n${digestOf(text)}\n${listed}`, () => targetsOf(doc, text, files))
+        .map((target) => ({ file: doc, target })),
+    );
+}
+
+function targetsOf(doc, text, files) {
+  const dir = doc.includes('/') ? doc.slice(0, doc.lastIndexOf('/') + 1) : '';
+  return files.filter((target) => {
+    if (target === doc) {
+      return false;
     }
-    const dir = doc.includes('/') ? doc.slice(0, doc.lastIndexOf('/') + 1) : '';
-    for (const target of files) {
-      if (target === doc) {
-        continue;
-      }
-      const names = [target, ...(dir && target.startsWith(dir) ? [target.slice(dir.length)] : [])];
-      if (names.some((name) => namedIn(text, name))) {
-        links.push({ file: doc, target });
-      }
-    }
-  }
-  return links;
+    const names = [target, ...(dir && target.startsWith(dir) ? [target.slice(dir.length)] : [])];
+    return names.some((name) => namedIn(text, name));
+  });
 }
 
 function namedIn(text, name) {
@@ -45,6 +53,17 @@ function namedIn(text, name) {
 }
 
 async function commitsOf(root, sha, exec) {
+  const key = `${root}\n${sha}`;
+  histories.begin();
+  try {
+    return await histories.get(key, () => readCommits(root, sha, exec));
+  } catch (error) {
+    histories.drop(key);
+    throw error;
+  }
+}
+
+async function readCommits(root, sha, exec) {
   const args = ['-C', root, '-c', 'core.quotepath=off', 'log', '--no-renames', '--name-only', '--format=%x00', sha];
   const out = String((await exec('git', args, { maxBuffer: 256 << 20 })) ?? '');
   return out
