@@ -1,5 +1,7 @@
 import path from 'node:path';
 
+export const MAP_PLACEHOLDER = 'Add key modules and feature folders here as the codebase grows.';
+
 const BACKTICK = /`(?<span>[^`]+)`(?:\s*[([](?<purpose>[^)\]]+)[)\]])?/gu;
 const KEYWORD = /^(?<key>Surface|Interface|Contract|Tier):\s*(?<value>.*)$/u;
 const AREA = /^[-*+]\s+\*\*(?<name>[^*]+?)\*\*[\s:.—–-]*(?<rest>.*)$/u;
