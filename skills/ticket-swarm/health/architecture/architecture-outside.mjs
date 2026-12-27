@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { isReadable, isTestFile } from './architecture-uses.mjs';
+import { digestOf, readCache } from './read-cache.mjs';
 
 const MAP_DOC = 'docs/MAP.md';
 const Q = '[\'"`]';
@@ -364,20 +365,55 @@ function* heads(token) {
   }
 }
 
-function mentionsOf(names, sources, texts) {
-  const found = new Map([...names].map((name) => [name, new Set()]));
-  for (const source of sources) {
-    const text = texts.get(source) ?? '';
+function finderOf(names) {
+  const handled = names.map((name) => [handleOf(name), name]).filter(([handle]) => handle);
+  const byBase = Map.groupBy(
+    names.filter((name) => !handleOf(name)),
+    (name) => path.posix.basename(name),
+  );
+  return (text) => {
+    const near = new Set(handled.filter(([handle]) => text.includes(handle)).map(([, name]) => name));
+    const add = (base) => byBase.get(base)?.forEach((name) => near.add(name));
     for (const [token] of text.matchAll(NAMED_TOKEN)) {
-      found.get(token)?.add(source);
+      add(token);
     }
     for (const [token] of text.matchAll(COMMON_TOKEN)) {
       for (const head of heads(token)) {
-        found.get(head)?.add(source);
+        add(head);
       }
     }
+    return [...near];
+  };
+}
+
+const mentions = readCache();
+
+function mentionsIn(sources, texts, names, wanted) {
+  const finds = new Map();
+  const near = finderOf(names);
+  const all = names.join('\n');
+  const readers = new Map(names.map((name) => [name, []]));
+  mentions.begin();
+  for (const source of sources) {
+    const text = texts.get(source) ?? '';
+    const kept = mentions.get(`${source}\n${digestOf(text)}`, () => ({ all: null, hits: [] }));
+    if (kept.all !== all) {
+      const hits = near(text).filter((name) => {
+        if (!wanted(source, name)) {
+          return false;
+        }
+        if (!finds.has(name)) {
+          finds.set(name, namesFile(name));
+        }
+        return finds.get(name).test(text);
+      });
+      Object.assign(kept, { all, hits });
+    }
+    for (const name of kept.hits) {
+      readers.get(name).push(source);
+    }
   }
-  return found;
+  return readers;
 }
 
 export function dataOf({ tracked, lines, texts }, files) {
@@ -385,21 +421,17 @@ export function dataOf({ tracked, lines, texts }, files) {
   const sources = files.map((file) => file.path).filter(isReadable);
   const tests = new Set(sources.filter(isTestFile));
   const kinds = new Map(DATA_KINDS.map(([kind]) => [kind, { kind, files: [], lines: 0, readers: new Map() }]));
-  const data = tracked.filter((file) => kinds.has(dataKind(file)) && !isReadable(file));
-  const names = new Set(data.filter((file) => !handleOf(file)).map((file) => path.posix.basename(file)));
-  const mentions = mentionsOf(names, sources, texts);
-  const candidates = (file) => {
-    const handle = handleOf(file);
-    return handle
-      ? sources.filter((source) => (texts.get(source) ?? '').includes(handle))
-      : [...mentions.get(path.posix.basename(file))];
-  };
-  for (const file of data) {
-    const kind = kinds.get(dataKind(file));
-    const find = namesFile(file);
-    const readers = candidates(file).filter(
-      (source) => (kind.kind === 'Test data' || !tests.has(source)) && find.test(texts.get(source) ?? ''),
-    );
+  const held = tracked.filter((file) => !isReadable(file)).map((file) => [file, dataKind(file)]);
+  const kindOf = new Map(held.filter(([, kind]) => kind));
+  const readersOf = mentionsIn(
+    sources,
+    texts,
+    [...kindOf.keys()],
+    (source, file) => kindOf.get(file) === 'Test data' || !tests.has(source),
+  );
+  for (const [file, name] of kindOf) {
+    const kind = kinds.get(name);
+    const readers = readersOf.get(file);
     kind.files.push({ path: file, lines: lines.get(file) ?? 0, part: partOf.get(file) ?? null, readers });
     kind.lines += lines.get(file) ?? 0;
     for (const reader of readers) {
