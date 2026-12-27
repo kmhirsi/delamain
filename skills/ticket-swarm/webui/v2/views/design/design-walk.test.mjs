@@ -58,7 +58,7 @@ test('each finding of the walk gets its own note, the loudest first', () => {
     [
       ['amber', 'The walk stopped at a login.'],
       ['red', 'The app threw 2 errors during the walk.'],
-      ['amber', '1 control was not pressed.'],
+      ['amber', '1 control or page was left out.'],
       ['amber', 'On a phone, the first screen is wider than the screen.'],
       ['blue', 'The walk kept the app to itself.'],
     ],
@@ -71,6 +71,6 @@ test('each finding of the walk gets its own note, the loudest first', () => {
 test('long lists are cut after four', () => {
   const skipped = ['A', 'B', 'C', 'D', 'E', 'F'].map((label) => ({ label, why: 'leaves the app' }));
   const [note] = walkNotes({ ...ok, skipped });
-  assert.equal(note.title, '6 controls were not pressed.');
+  assert.equal(note.title, '6 controls and pages were left out.');
   assert.match(note.text, /D \(leaves the app\) and 2 more$/u);
 });

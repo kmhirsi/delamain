@@ -7,7 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { VARIANTS } from '../targets.mjs';
 import { kindOf, mapOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
 import { appsOf, foldersOf } from './detect.mjs';
-import { DANGER, lockFlags, main, openedBy, runningApp, startApp } from './explore.mjs';
+import { DANGER, lockFlags, main, openedBy, reading, readsOf, runningApp, samePlace, startApp } from './explore.mjs';
 import { budgetOf, cleanRoute, depthOf, routesIn, routesOf } from './routes.mjs';
 
 const repo = (t, files) => {
@@ -131,10 +131,10 @@ void test('budgetOf grows with the app and stays inside its bounds', () => {
 });
 
 void test('DANGER marks controls that could change data, and leaves the rest', () => {
-  for (const label of ['Delete deck', 'Log out', 'Sign out', 'Send', 'Buy now']) {
+  for (const label of ['Delete deck', 'Log out', 'Sign out', 'Send', 'Buy now', 'Stop', 'Restart server', 'Approve']) {
     assert.match(label, DANGER);
   }
-  for (const label of ['Decks', 'Open settings', 'Sender address', 'Next']) {
+  for (const label of ['Decks', 'Open settings', 'Sender address', 'Next', 'Shutter', 'Emergency']) {
     assert.doesNotMatch(label, DANGER);
   }
 });
@@ -318,3 +318,66 @@ void test('an app that ignores the polite stop is stopped all the same', { timeo
   }
   assert.notEqual(server.exited(), null);
 });
+
+void test('--reads takes one path, or all below it, and never everything', async (t) => {
+  assert.equal(reading(['/api/query'], '/api/query'), true);
+  assert.equal(reading(['/api/query'], '/api/query/save'), false);
+  assert.equal(reading(['/api/query'], '/api/query-delete'), false);
+  assert.equal(reading(['/api/read/*'], '/api/read/users'), true);
+  assert.equal(reading(['/api/read/*'], '/api/reader'), false);
+  assert.deepEqual(readsOf(['/api/query', '/api/read/*']).reads, ['/api/query', '/api/read/*']);
+  for (const one of ['', '/', '/*', '//*', 'api/query', '/api/*/save', '*']) {
+    assert.match(readsOf([one]).error, /--reads takes one path/u, JSON.stringify(one));
+  }
+  const done = await main(['--repo', repo(t, {}), '--reads', '/'], () => {});
+  assert.equal(done.ok, false);
+  assert.match(done.reason, /--reads takes one path/u);
+});
+
+const pageLook = (heads, labels, rest = {}) => ({
+  fp: JSON.stringify({ route: '/', heads, dialog: '', popups: [], current: [], ...rest }),
+  controls: labels.map((label) => ({ tag: 'button', label, nth: 0 })),
+});
+
+void test('a page is the same place when only its headings moved, and another one when its controls differ', () => {
+  assert.equal(samePlace(pageLook(['Hello'], ['New']), pageLook(['Good evening'], ['New'])), true);
+  assert.equal(samePlace(pageLook(['Hello'], ['New']), pageLook(['Sign in'], ['Continue'])), false);
+  assert.equal(samePlace(pageLook(['Hello'], ['New'], { current: ['One'] }), pageLook(['Hello'], ['New'])), false);
+});
+
+const until = async (done) => {
+  for await (const _ of Array.from({ length: 100 })) {
+    if (done()) {
+      break;
+    }
+    await sleep(80);
+  }
+};
+
+const alive = (pid) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+
+void test(
+  'a helper that outlives the app it was started by is stopped too, and holds nothing open',
+  { timeout: 20e3 },
+  async (t) => {
+    if (process.platform === 'win32') {
+      t.diagnostic('Windows stops the whole tree of the app at once.');
+    }
+    const deaf = "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log('helper ' + process.pid)";
+    const lead = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(deaf)}], { stdio: 'inherit' }); setInterval(() => {}, 1000)`;
+    const app = { dir: '.', command: () => ({ file: process.execPath, args: ['-e', lead] }) };
+    const server = startApp(repo(t, {}), app, 0);
+    const helper = () => Number(/helper (\d+)/u.exec(server.log())?.[1] ?? 0);
+    await until(() => helper() > 0);
+    assert.ok(helper() > 0, server.log());
+    server.stop();
+    await until(() => !alive(helper()));
+    assert.equal(alive(helper()), false);
+  },
+);
