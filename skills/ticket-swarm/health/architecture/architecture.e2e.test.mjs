@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { readMap } from './map-reader.mjs';
+import { MAP_PLACEHOLDER, readMap } from './map-reader.mjs';
 import { readStories } from './stories-reader.mjs';
 import { READER, architectureOf, recordArchitecture, writeArchitecture } from './architecture.mjs';
 import { recordQuality } from '../quality/quality-history.mjs';
@@ -534,4 +534,18 @@ test('a snapshot kept by an older reader is read again, and one of this reader i
   assert.equal(again.files.length, first.files.length);
   writeArchitecture(repo.root, { ...again, files: [] });
   assert.deepEqual((await recordArchitecture({ root: repo.root, exec })).files, []);
+});
+
+test('the empty map that setup wrote is no map, so the page still offers to write one', async (t) => {
+  const root = repoOf(t, {
+    'docs/MAP.md': `# Repository Map\n\n## Features\n\n${MAP_PLACEHOLDER}\n\n## Agent Docs\n\n- \`docs/agents/domain.md\`\n`,
+    'docs/agents/domain.md': '# Domain\n',
+    'engine/add.mjs': code(5),
+  });
+  const { findings, parts } = await architectureOf(root, { exec });
+  assert.ok(findings.some((one) => one.kind === 'no-map'));
+  assert.deepEqual(
+    parts.map((part) => part.name),
+    ['engine'],
+  );
 });
