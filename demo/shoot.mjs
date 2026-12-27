@@ -37,7 +37,7 @@ async function settle(page) {
   let quiet = 0;
   while (quiet * LOOK_MS < SETTLED_MS) {
     const waits = await page.evaluate(reading);
-    if (Date.now() > end) {
+    if (waits && Date.now() > end) {
       throw new Error(`After fifteen minutes the view still waits for: ${waits}`);
     }
     quiet = waits ? 0 : quiet + 1;
