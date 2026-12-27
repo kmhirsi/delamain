@@ -213,6 +213,26 @@
   font-weight: 500;
 }
 
+.orbit-label[data-chat] {
+  flex-direction: column;
+  align-items: center;
+  max-width: 7.5rem;
+  border-radius: var(--radius-control);
+  line-height: 1.35;
+}
+
+.orbit-label[data-chat] b {
+  color: var(--act);
+  font-family: inherit;
+}
+
+.orbit-label[data-chat] span {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text);
+  text-overflow: ellipsis;
+}
+
 .orbit-win {
   position: fixed;
   z-index: var(--orbit-z, auto);
