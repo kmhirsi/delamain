@@ -82,6 +82,10 @@
     )
       .map(kit.text)
       .slice(0, 8);
+    const popups = visible('[role=menu],[role=listbox]').map(
+      (el) =>
+        el.getAttribute('aria-label') || el.querySelector('[role^=menuitem],[role=option]')?.textContent.trim() || '',
+    );
     const route = location.hash.startsWith('#/') ? location.hash : location.pathname;
     const named = dialog
       ? kit.text(dialog.querySelector('h1,h2,h3,[role=heading]')) || kit.text(dialog).slice(0, 30)
@@ -90,6 +94,7 @@
       route,
       heading: (dialog && kit.text(dialog.querySelector('h1,h2,h3,[role=heading]'))) || headings[0] || '',
       dialog: dialog ? named || 'Dialog' : '',
+      popups,
       title: document.title,
       expanded: visible('[aria-expanded=true],details[open]').length > 0,
       password: visible('input[type=password]').length > 0,
@@ -99,6 +104,7 @@
       route,
       heads: headings.slice(0, 10).map((one) => one.replace(/\d+/gu, '#')),
       dialog: state.dialog.replace(/\d+/gu, '#'),
+      popups: popups.map((one) => one.slice(0, 40).replace(/\d+/gu, '#')),
       current: current.map((one) => one.replace(/\d+/gu, '#')),
     });
     return { state, fp, controls: controls.slice(0, limit).map(({ el: _el, ...rest }) => rest) };

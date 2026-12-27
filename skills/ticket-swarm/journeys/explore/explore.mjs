@@ -27,7 +27,9 @@ export const SEEDS = { email: 'ada@example.com', password: 'Delamain-test-1', te
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const QUALITY = 72;
-const STEADY_MS = 300;
+const STEADY_MS = 900;
+const STEADY_STEP_MS = 150;
+const STEADY_LIMIT_MS = 6000;
 const PROBE_SHARE = 0.25;
 const PAGE = path.join(import.meta.dirname, 'page.js');
 
@@ -246,15 +248,17 @@ export class Walker {
     await wait(350);
   }
 
-  async steady(page, tries = 12) {
+  async steady(page) {
+    const end = Date.now() + STEADY_LIMIT_MS;
     let last = null;
-    for await (const _ of loopWhile(() => tries-- > 0)) {
-      const { fp } = await this.look(page).catch(() => ({ fp: null }));
-      if (fp !== null && fp === last) {
-        return;
+    let since = Date.now();
+    for await (const _ of loopWhile(() => Date.now() < end && Date.now() - since < STEADY_MS)) {
+      const face = await this.face(page).catch(() => null);
+      if (face === null || face !== last) {
+        last = face;
+        since = Date.now();
       }
-      last = fp;
-      await wait(STEADY_MS);
+      await wait(STEADY_STEP_MS);
     }
   }
 
@@ -338,6 +342,17 @@ export class Walker {
   }
 }
 
+export function openedBy(after, here, label) {
+  const before = [...here.state.popups];
+  const opened = after.state.popups.find((one) => {
+    const at = before.indexOf(one);
+    return at < 0 || !before.splice(at, 1);
+  });
+  return after.state.dialog || opened === undefined
+    ? after
+    : { ...after, state: { ...after.state, dialog: opened.length > label.length ? label : opened || label } };
+}
+
 const boxesOf = (controls) => controls.map(({ box, label }) => ({ box, label }));
 
 async function shoot(page, file) {
@@ -374,7 +389,10 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
   const skipped = new Map();
   let presses = 0;
   say(`  [${variant.key}] up to ${budget.states} places`);
-  const back = async (walk, fp) => (await walker.reach(page, walk)).ok && (await walker.look(page)).fp === fp;
+  const back = async (walk, fp) => {
+    const first = (await walker.reach(page, walk)).ok ? await walker.look(page) : null;
+    return first?.fp === fp || (await walker.reach(page, walk)).ok;
+  };
   const add = async (look, walk, parent, root, via) => {
     const index = states.length;
     const state = { index, ...look.state, fp: look.fp, parent, root, via, walk, controls: look.controls };
@@ -405,20 +423,17 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
         continue;
       }
       await add(first, start, null, root, null);
-      const queue = [start];
+      const queue = [{ walk: start, from: states.length - 1 }];
       let made = 1;
       const pressed = new Set();
       const more = () => queue.length > 0 && made < perRoot && states.length < budget.states && Date.now() < deadline;
       for await (const _ of loopWhile(more)) {
-        const walk = queue.shift();
+        const { walk, from: index } = queue.shift();
         if (!(await walker.reach(page, walk)).ok) {
           continue;
         }
         const here = await walker.look(page);
-        const from = byFp.get(here.fp);
-        if (from === undefined) {
-          continue;
-        }
+        const from = byFp.get(here.fp) ?? index;
         for await (const control of here.controls) {
           if (made >= perRoot || states.length >= budget.states || Date.now() > deadline) {
             break;
@@ -442,13 +457,13 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
           if (!box) {
             continue;
           }
-          const after = await walker.look(page);
+          const after = openedBy(await walker.look(page), here, control.label);
           if (after.fp !== here.fp && !byFp.has(after.fp)) {
             const next = { route: walk.route, presses: [...walk.presses, step] };
             await add(after, next, from, root, { ...step, box });
             made += 1;
             if (next.presses.length < depth) {
-              queue.push(next);
+              queue.push({ walk: next, from: states.length - 1 });
             }
           }
           if (after.fp !== here.fp && !(await back(walk, here.fp))) {

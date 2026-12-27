@@ -6,7 +6,7 @@ import test from 'node:test';
 import { VARIANTS } from '../targets.mjs';
 import { kindOf, mapOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
 import { appsOf, foldersOf } from './detect.mjs';
-import { DANGER, lockFlags, main, runningApp } from './explore.mjs';
+import { DANGER, lockFlags, main, openedBy, runningApp } from './explore.mjs';
 import { budgetOf, cleanRoute, depthOf, routesIn, routesOf } from './routes.mjs';
 
 const repo = (t, files) => {
@@ -283,4 +283,16 @@ void test('a walk of a running app says so when nothing answers there', async (t
   assert.equal(done.ok, false);
   assert.equal(done.reason, 'Nothing answers at http://127.0.0.1:9. Start the app, then walk again.');
   assert.deepEqual(said, ['explore: walking the app that runs at http://127.0.0.1:9']);
+});
+
+const popupLook = (popups, dialog = '') => ({ fp: '', state: { popups, dialog }, controls: [] });
+
+void test('a menu or picker that a control opens is a place named after it', () => {
+  assert.equal(
+    openedBy(popupLook(['Themes', 'Layout']), popupLook(['Themes']), 'Customize Layout').state.dialog,
+    'Layout',
+  );
+  assert.equal(openedBy(popupLook(['']), popupLook([]), 'Manage').state.dialog, 'Manage');
+  assert.equal(openedBy(popupLook(['Themes']), popupLook(['Themes']), 'Manage').state.dialog, '');
+  assert.equal(openedBy(popupLook(['Themes'], 'Share'), popupLook([]), 'Manage').state.dialog, 'Share');
 });
