@@ -69,6 +69,9 @@ const state = {
   model: null,
   nav: null,
   families: [],
+  orchs: [],
+  chats: [],
+  toChat: () => {},
   spots: new Map(),
   windows: new Map(),
   top: 1,
@@ -177,8 +180,17 @@ function crewTurn(parent) {
   return parent % 2 === 0 ? lap : -lap;
 }
 
+function tapped(key) {
+  const { chat } = familyOf(key) ?? {};
+  if (chat) {
+    state.toChat(chat.id);
+  } else {
+    toggleWindow(key);
+  }
+}
+
 function memberOf(parent) {
-  const button = orbButton(parent, () => toggleWindow(parent));
+  const button = orbButton(parent, () => tapped(parent));
   const label = h('span', { class: 'orbit-label' });
   const rail = s('circle', { class: 'orbit-track', cx: 0, cy: 0, r: ORBIT.crew });
   const el = h(
@@ -319,7 +331,30 @@ function updateCrew(part, f) {
   }
 }
 
+function updateChat(part, { chat, parent }) {
+  const words = `${chat.name}. ${chat.word}. Open the chat`;
+  part.button.el.setAttribute('aria-label', words);
+  part.button.el.title = words;
+  if (part.face !== chat.model) {
+    part.face = chat.model;
+    part.orb = orb({ model: chat.model, role: 'agent', size: ORBIT.orb, floats: true, id: parent });
+    part.button.face.replaceChildren(part.orb);
+  }
+  setOrb(part.orb, { act: chat.act, halo: chat.halo });
+  part.el.dataset.act = chat.tone;
+  const title = JSON.stringify([chat.name, chat.word]);
+  if (part.title !== title) {
+    part.title = title;
+    part.label.dataset.chat = '';
+    part.label.replaceChildren(h('b', {}, chat.word), h('span', {}, chat.name));
+  }
+}
+
 function updateFamily(part, f) {
+  if (f.chat) {
+    updateChat(part, f);
+    return;
+  }
   const models = modelsOf(state.model, `p${f.parent}`);
   const name = `Orchestrator #${f.parent}${f.title ? `: ${f.title}` : ''}`;
   const words = `${name}. Open the chat`;
@@ -364,7 +399,8 @@ function drawFold(on) {
     return;
   }
   const n = orbs.size;
-  const many = `${n} ${n === 1 ? 'agent' : 'agents'}`;
+  const some = state.chats.length > 0 ? 'chat' : 'agent';
+  const many = `${n} ${n === 1 ? some : `${some}s`}`;
   const calls = state.families.some((f) => f.amber || pending(f).length > 0);
   const label = state.folded ? `Show ${many}${calls ? ': one needs you' : ''}` : `Fold ${many}`;
   foldEl.textContent = state.folded ? String(n) : '−';
@@ -970,6 +1006,11 @@ function draw() {
   placeAll();
 }
 
+function gather() {
+  state.families = [...state.orchs, ...state.chats];
+  draw();
+}
+
 export function orbitAt(pet, shown) {
   const was = ringOn();
   state.pet = pet;
@@ -990,8 +1031,20 @@ export function orbitUpdate(model, nav) {
       state.answered.delete(id);
     }
   }
-  state.families = familiesOf(model, lookOf);
-  draw();
+  state.orchs = familiesOf(model, lookOf);
+  gather();
+}
+
+export function orbitChats(chats, toChat) {
+  state.chats = chats.map((chat) => ({
+    parent: `chat:${chat.id}`,
+    chat,
+    crew: [],
+    asks: [],
+    amber: chat.halo === 'call',
+  }));
+  state.toChat = toChat;
+  gather();
 }
 
 export function orbitTakes(item) {

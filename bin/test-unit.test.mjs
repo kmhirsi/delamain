@@ -350,6 +350,7 @@ END_TO_END.push(
   'skills/ticket-swarm/webui/server/webui-tree-routes.e2e.test.mjs',
   'skills/ticket-swarm/webui/server/webui-tree.e2e.test.mjs',
   'skills/ticket-swarm/webui/server/webui-ui-accept.e2e.test.mjs',
+  'skills/ticket-swarm/webui/server/webui-v2-chats.e2e.test.mjs',
   'skills/ticket-swarm/webui/server/webui-v2-docs.e2e.test.mjs',
   'skills/ticket-swarm/webui/server/webui-v2-mockups.e2e.test.mjs',
   'skills/ticket-swarm/webui/server/webui-v2-orch-feed.e2e.test.mjs',

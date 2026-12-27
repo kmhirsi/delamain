@@ -167,6 +167,31 @@ export function draftNews(items) {
   return [{ label: 'The drafts of this chat', lines: lines.length > 0 ? ['YOUR DRAFTS:', ...lines] : [] }];
 }
 
+const STANDS = { need: 'waits for an OK of the owner', work: 'at work now', fail: 'stopped', done: 'finished' };
+const OTHERS_MAX = 6;
+const SAID_MAX = 300;
+
+export function otherChats(chats) {
+  const lines = chats
+    .slice(0, OTHERS_MAX)
+    .map(
+      ({ title, at, said }) =>
+        `- "${one(title).slice(0, 120)}": ${STANDS[at]}${said ? `. It said last: ${one(said).slice(0, SAID_MAX)}` : ''}`,
+    );
+  return [
+    {
+      label: 'Your other chats',
+      lines:
+        lines.length > 0
+          ? [
+              'THE OTHER CHATS OF THE OWNER ON THIS REPO (each a separate agent; use this when they ask about that work):',
+              ...lines,
+            ]
+          : [],
+    },
+  ];
+}
+
 export function checkAttach(attach) {
   const a = typeof attach === 'object' && attach !== null ? attach : {};
   return {

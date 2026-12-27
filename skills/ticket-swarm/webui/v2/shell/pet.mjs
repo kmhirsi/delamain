@@ -21,8 +21,9 @@ import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
 import { orb } from './marks.mjs';
 import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull } from './motion.mjs';
 import { setOrb } from './orb-loop.mjs';
-import { orbitAt } from './orbit.mjs';
+import { orbitAt, orbitChats } from './orbit.mjs';
 import { onPetPrompt, onPetRect } from './pet-ask.mjs';
+import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
   PANEL,
@@ -92,10 +93,15 @@ const state = {
   unfolded: read('unfolded', false),
   history: false,
   threads: [],
+  seen: read('seen', {}),
+  closed: read('closed', {}),
+  since: read('since', null),
   id: read(`thread.${threadKey(firstView)}`, null),
   thread: null,
   error: '',
   sending: false,
+  turn: null,
+  typed: new Map(),
   pending: null,
   sentCount: 0,
   host: null,
@@ -183,6 +189,7 @@ const headFace = head.querySelector('.talk-face');
 headFace.classList.add('pet-head-face');
 const roleEl = head.querySelector('.talk-role');
 const historyEl = h('nav', { class: 'pet-history', 'aria-label': 'Earlier chats', hidden: true });
+const chatsEl = h('ul', { class: 'pet-chats', 'aria-label': 'Chats', hidden: true });
 const log = talkLog({ tabindex: 0, 'aria-label': 'The chat with the agent' });
 const box = chatBox({
   view: () => state.view,
@@ -208,6 +215,7 @@ const panel = h(
   'section',
   { class: 'pet-panel ck-chat', role: 'dialog', 'aria-label': 'Agent', hidden: true },
   head,
+  chatsEl,
   historyEl,
   log,
   box.el,
@@ -887,8 +895,9 @@ function drawOrb(now = activity()) {
   const context = contextLine(meta);
   const plan = planLine(limitRows(meta?.limits, state.model?.planUsage, { provider: meta?.provider }));
   const needs = now.act === 'need';
+  const calls = needs || shownChats().some(({ mark }) => mark === 'need');
   const [floating, inHead, greeting] = faces.orbs;
-  setOrb(floating, { act, gauge: usageShare(context, plan), halo: needs ? 'call' : null });
+  setOrb(floating, { act, gauge: usageShare(context, plan), halo: calls ? 'call' : null });
   setOrb(inHead, { act });
   setOrb(greeting, { act, halo: 'invite' });
   const loud = look.busy || needs;
@@ -932,11 +941,7 @@ function pastRow(past) {
         whenText(past.updated),
       ),
     ],
-    () => {
-      state.history = false;
-      setId(past.id);
-      draw();
-    },
+    () => openChat(past.id),
     { cls: 'ghost pet-past' },
   );
   row.setAttribute('aria-current', String(past.id === state.id));
@@ -950,6 +955,74 @@ function drawHistory() {
   }
   const rows = state.threads.map(pastRow);
   historyEl.replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted' }, 'No earlier chats yet.')]));
+}
+
+const shownChats = () =>
+  chatsShown(state.threads, { current: state.id, seen: state.seen, closed: state.closed, since: state.since ?? 0 });
+
+function leave() {
+  state.typed.set(state.id, box.input.value);
+  state.turn = null;
+  state.sending = false;
+  state.pending = null;
+}
+
+function arrive() {
+  box.input.value = state.typed.get(state.id) ?? '';
+  state.typed.delete(state.id);
+  box.draw();
+}
+
+function openChat(id) {
+  state.history = false;
+  if (id !== state.id) {
+    leave();
+    setId(id);
+    arrive();
+  }
+  draw();
+}
+
+function putAway(chat) {
+  state.closed = { ...state.closed, [chat.id]: Date.now() };
+  state.seen = { ...state.seen, [chat.id]: Date.now() };
+  keep('closed', state.closed);
+  keep('seen', state.seen);
+  if (chat.id === state.id) {
+    openChat(shownChats().findLast(({ id }) => id !== chat.id)?.id ?? null);
+  }
+  draw();
+}
+
+let chatsFor = '';
+let orbiting = '';
+
+function drawBubbles(chats) {
+  const bubbles = bubblesOf(chats, state.id);
+  const sig = JSON.stringify(bubbles);
+  if (sig !== orbiting) {
+    orbiting = sig;
+    orbitChats(bubbles, (id) => {
+      openChat(id);
+      toggle(true);
+    });
+  }
+}
+
+function drawChats() {
+  const chats = shownChats();
+  drawBubbles(chats);
+  const others = chats.some(({ id }) => id !== state.id);
+  chatsEl.hidden = !others;
+  const sig = JSON.stringify([state.id, chats.map(({ id, title, mark }) => [id, title, mark])]);
+  if (sig === chatsFor) {
+    return;
+  }
+  chatsFor = sig;
+  chatsEl.replaceChildren(
+    ...chatRow(chats, { current: state.id, onOpen: openChat, onClose: putAway, onFresh: () => box.input.focus() }),
+  );
+  chatsEl.querySelector('[data-here]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 const taskOf = (id) => state.thread?.meta?.tasks?.find((task) => task.id === id) ?? null;
@@ -1123,6 +1196,7 @@ function draw() {
   layout();
   drawOrb(now);
   drawHead(now);
+  drawChats();
   drawHistory();
   drawLog(now);
   box.draw();
@@ -1158,6 +1232,34 @@ async function loadThreads() {
     state.error = failureOf(error);
   }
   draw();
+}
+
+const CHATS_MS = 2500;
+
+function readChat() {
+  const at = state.threads.find(({ id }) => id === state.id)?.updated ?? 0;
+  const looking = showing() || isInline();
+  if (looking && !document.hidden && at > (state.seen[state.id] ?? 0)) {
+    state.seen = { ...state.seen, [state.id]: at };
+    keep('seen', state.seen);
+  }
+}
+
+async function watchChats() {
+  if (!document.hidden) {
+    try {
+      const { threads } = await answerOf(await fetch('/pet/threads'));
+      state.threads = threads ?? state.threads;
+      if (state.since === null) {
+        state.since = Date.now();
+        keep('since', state.since);
+      }
+      readChat();
+      drawChats();
+      drawOrb();
+    } catch {}
+  }
+  setTimeout(() => void watchChats(), CHATS_MS);
 }
 
 let optionsAsked = false;
@@ -1199,6 +1301,8 @@ async function submit(message, shown) {
   if (state.sending) {
     return false;
   }
+  const turnNow = {};
+  state.turn = turnNow;
   state.sending = true;
   state.pending = shown ?? null;
   state.sentCount = state.thread?.items?.length ?? 0;
@@ -1206,6 +1310,9 @@ async function submit(message, shown) {
   draw();
   log.scrollTop = log.scrollHeight;
   const answer = await post('/pet/send', { ...(state.id && { id: state.id }), ...message, settings: settingsNow() });
+  if (state.turn !== turnNow) {
+    return !answer.error;
+  }
   state.sending = false;
   if (answer.error) {
     state.pending = null;
@@ -1280,12 +1387,7 @@ async function pick({ provider, ...change }) {
 }
 
 function newChat() {
-  if (busy()) {
-    void stop();
-  }
-  state.history = false;
-  setId(null);
-  draw();
+  openChat(null);
   box.input.focus();
 }
 
@@ -1373,13 +1475,14 @@ function onRoute() {
   state.view = view;
   if (changed) {
     state.history = false;
-    state.pending = null;
     box.close();
     const id = carriedTo(carried, view) ?? read(`thread.${threadKey(view)}`, null);
     carried = null;
     if (id !== state.id) {
+      leave();
       state.id = id;
       forget();
+      arrive();
       restartPoll();
     }
   }
@@ -1415,9 +1518,7 @@ export function petAsk(text) {
 
 export function petDraft(text) {
   showChat();
-  state.history = false;
-  setId(null);
-  draw();
+  openChat(null);
   box.fill(text);
 }
 
@@ -1504,3 +1605,4 @@ setInterval(goHome, 5e3);
 draw();
 restartPoll();
 void loadOptions();
+void watchChats();

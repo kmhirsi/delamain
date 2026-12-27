@@ -1,4 +1,13 @@
 @media (hover: none) {
+  .pet-chat > .pet-chat-close {
+    background: none;
+    opacity: 1;
+  }
+
+  .pet-chat:has(> .pet-chat-close) > .pet-chat-open {
+    padding-right: var(--space-6);
+  }
+
   .ck-step > .ck-body > .kb > .kb-head,
   .orbit-title {
     opacity: 1;
