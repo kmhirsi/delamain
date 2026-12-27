@@ -17,6 +17,7 @@ export const STEPS = [
 
 const STORIES_DOC = 'docs/STORIES.md';
 export const BOARD_DOC = 'docs/agents/board.json';
+const RECORDED = 'webui-data.json';
 export const SPEC_DOC = 'docs/design/design-spec.json';
 
 const fileOf = (root) => path.join(root, '.claude', 'swarm', 'setup.json');
@@ -128,9 +129,12 @@ export function stepsOf(root, running = null) {
   return { steps, at: at === -1 ? steps.length - 1 : at };
 }
 
+const usedBefore = (root) =>
+  hasMap(root) || existsSync(path.join(root, BOARD_DOC)) || existsSync(path.join(root, RECORDED));
+
 export function setupBrief(root, running = null) {
   const state = readState(root);
-  if (state?.closed || state?.finishedAt || (!state && hasMap(root))) {
+  if (state?.closed || state?.finishedAt || (!state && usedBefore(root))) {
     return null;
   }
   const { steps, at } = stepsOf(root, running);

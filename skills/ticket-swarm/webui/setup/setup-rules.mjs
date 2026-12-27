@@ -1,11 +1,14 @@
 import { exec } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { detectSwarmDefaults } from '../../../update-gh-board/init.mjs';
+import { killTree } from '../../runner/interface-processes.mjs';
 import { textAt } from './setup-state.mjs';
 
 const TRY_MS = 10 * 60e3;
 const TAIL = 600;
+const LINE = 160;
 const SCRIPTS = [
   { name: 'Lint', keys: ['lint', 'lint:check', 'check:lint', 'test:code', 'eslint'] },
   { name: 'Format', keys: ['format:check', 'check:format', 'prettier:check', 'fmt:check', 'test:other'] },
@@ -117,13 +120,24 @@ export function rulesGiven(given) {
     : null;
 }
 
-export function tryRule(root, { command }, { signal, timeout = TRY_MS } = {}) {
+export function tryRule(root, { command }, { signal, says = () => {}, timeout = TRY_MS } = {}) {
   const from = Date.now();
   return new Promise((resolve) => {
-    exec(
+    const ended = { late: false };
+    const child = exec(
       command,
-      { cwd: root, timeout, signal, windowsHide: true, maxBuffer: 64 << 20, env: { ...process.env, CI: '1' } },
+      { cwd: root, windowsHide: true, maxBuffer: 64 << 20, env: { ...process.env, CI: '1' } },
       (error, stdout, stderr) => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+        if (signal?.aborted) {
+          resolve(null);
+          return;
+        }
+        if (ended.late) {
+          resolve({ ok: false, ms: timeout, missing: false, tail: 'It did not end in time, so it was stopped.' });
+          return;
+        }
         const said = `${stdout ?? ''}\n${stderr ?? ''}`.trim();
         resolve({
           ok: !error,
@@ -133,5 +147,22 @@ export function tryRule(root, { command }, { signal, timeout = TRY_MS } = {}) {
         });
       },
     );
+    for (const out of [child.stdout, child.stderr]) {
+      out.on('data', (chunk) => {
+        const line = stripVTControlCharacters(String(chunk))
+          .trim()
+          .split(/[\r\n]+/u)
+          .at(-1);
+        if (line) {
+          says(line.trim().slice(0, LINE));
+        }
+      });
+    }
+    const stop = () => killTree(child);
+    const timer = setTimeout(() => {
+      ended.late = true;
+      stop();
+    }, timeout);
+    signal?.addEventListener('abort', stop, { once: true });
   });
 }

@@ -43,7 +43,9 @@ void test('Hide closes the setup, and the setup page itself has no bar', () => {
   const { strip, posts } = bar();
   [...strip.querySelectorAll('button')].find((one) => one.textContent.includes('Hide')).fire('click');
   assert.deepEqual(posts, [['/setup', { act: 'close' }]]);
-  assert.equal(bar({}, 'start').drawn, false);
+  for (const view of ['start', 'plan', 'feature', 'remote']) {
+    assert.equal(bar({}, view).drawn, false, view);
+  }
   const strip2 = document.createElement('section');
   assert.equal(drawSetupBar(strip2, { webui: { setup: null } }, 'home', {}), false);
 });

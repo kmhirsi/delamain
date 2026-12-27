@@ -62,3 +62,16 @@ void test('a rule that is tried says if it passes, what it said when not, and wh
   assert.deepEqual([bad.ok, bad.missing, bad.tail], [false, false, '2 lint errors']);
   assert.deepEqual([gone.ok, gone.missing], [false, true]);
 });
+
+void test('a rule that runs can be stopped, and one that never ends is stopped by itself', async (t) => {
+  const root = repo(t, { 'ever.js': 'setInterval(() => {}, 1000)' });
+  const stop = new AbortController();
+  const stopped = tryRule(root, { command: 'node ever.js' }, { signal: stop.signal });
+  const late = tryRule(root, { command: 'node ever.js' }, { timeout: 300 });
+  const lines = [];
+  await tryRule(root, { command: 'node -p 40+2' }, { says: (line) => lines.push(line) });
+  stop.abort();
+  assert.deepEqual(lines, ['42']);
+  assert.equal(await stopped, null);
+  assert.match((await late).tail, /did not end in time/u);
+});

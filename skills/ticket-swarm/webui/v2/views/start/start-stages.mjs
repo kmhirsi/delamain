@@ -248,7 +248,11 @@ function stories(context) {
       lead('Read a few. If they sound like your app, go on.'),
       titledList(
         { class: 'su-cards' },
-        shown.map((story) => [{ class: 'card' }, story.name, story.steps.join(' · ')]),
+        shown.map((story) => [
+          { class: 'card' },
+          story.name,
+          story.steps.map((words) => words.replace(/\.$/u, '')).join(' · '),
+        ]),
       ),
       form.remarks ? remarkBox(context) : null,
       acts(
@@ -327,7 +331,11 @@ function ui(context) {
             'li',
             { class: 'card' },
             h('b', {}, 'Type'),
-            h('span', { class: 'su-sample', style: `font-family: ${JSON.stringify(look.fonts[0])}` }, 'Aa Bb Cc'),
+            h(
+              'span',
+              { class: 'su-sample', style: `font-family: ${JSON.stringify(look.fonts[0])}, var(--ui)` },
+              'Aa Bb Cc',
+            ),
             h('p', {}, look.fonts.join(', ')),
           )
         : null,
@@ -356,7 +364,7 @@ function rulesNow(step) {
 
 function ruleState(rule) {
   if (rule.trying) {
-    return rule.trying === 'runs' ? ['busy', 'runs now'] : ['wait', 'waits'];
+    return rule.trying === 'runs' ? ['busy', `runs, ${minutes(rule.ranMs)}`] : ['wait', 'waits'];
   }
   if (!rule.tried) {
     return ['ok', rule.from ? `found in ${rule.from}` : 'yours'];
@@ -395,6 +403,7 @@ function ruleRow(rule, context) {
     h('b', {}, rule.name),
     h('label', { class: 'field', 'data-size': 'small' }, command),
     h('span', { class: 'su-verdict' }, mark(state), words),
+    rule.trying && rule.says ? h('small', { class: 'su-tail mono cut' }, rule.says) : null,
     rule.tried?.tail
       ? h('details', { class: 'su-tail' }, h('summary', {}, 'What it said'), h('pre', {}, rule.tried.tail))
       : null,
@@ -422,13 +431,17 @@ function rules(context) {
     },
     { quiet: true, disabled: running, act: 'add-rule' },
   );
+  let words =
+    'This repo has no check that Delamain knows. Add a command, such as the one that runs your tests, or go on without: the first feature can bring them.';
+  if (running) {
+    words = 'They run one after the other. The first can take minutes when your packages must be installed.';
+  } else if (now.length > 0) {
+    words =
+      'These are already in your repo. Delamain runs them on each change. It adds none, and it does not touch the code you have today.';
+  }
   return [
     heading('What must pass before a change lands?'),
-    lead(
-      now.length > 0
-        ? 'These are already in your repo. Delamain runs them on each change. It adds none, and it does not touch the code you have today.'
-        : 'This repo has no check that Delamain knows. Add a command, such as the one that runs your tests, or go on without: the first feature can bring them.',
-    ),
+    lead(words),
     now.length > 0 ? h('ul', { class: 'card su-rules' }, ...now.map((rule) => ruleRow(rule, context))) : null,
     failing.length > 0 && !running
       ? h(
@@ -455,6 +468,7 @@ function rules(context) {
             { busy: running, act: 'try' },
           )
         : null,
+      running ? button('Stop', () => send({ act: 'stop-try' }), { act: 'stop-try' }) : null,
       add,
     ),
   ];
