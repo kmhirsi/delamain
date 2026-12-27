@@ -227,6 +227,16 @@ function namedDirs(texts, base, pattern) {
   return out;
 }
 
+const MANY_COPIES = 4;
+const topOf = (file) => file.split('/')[0];
+
+function copyOf(file, source, hits) {
+  if (hits.length < MANY_COPIES || hits.some((hit) => topOf(hit) === topOf(file))) {
+    return hits.length === 1 ? hits[0] : closest(file, hits);
+  }
+  return hits.find((hit) => hit === `include/${source}`) ?? null;
+}
+
 function closest(file, hits) {
   const shared = (other) => {
     const a = file.split('/');
@@ -292,11 +302,11 @@ export function nativeResolver({ tracked, texts, parsed }) {
       return [{ target: near }];
     }
     const hits = index().suffixes.get(path.posix.normalize(one.source)) ?? [];
-    const hit = hits.length === 1 ? hits[0] : closest(file, hits);
+    const hit = copyOf(file, one.source, hits);
     if (hit) {
       return hit === file ? [] : [{ target: hit }];
     }
-    if (!one.system) {
+    if (!one.system || (hits.length >= MANY_COPIES && one.source.includes('/'))) {
       return [];
     }
     if (QT_HEADER.test(one.source)) {
