@@ -3,10 +3,11 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { VARIANTS } from '../targets.mjs';
 import { kindOf, mapOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
 import { appsOf, foldersOf } from './detect.mjs';
-import { DANGER, lockFlags, main, openedBy, runningApp } from './explore.mjs';
+import { DANGER, lockFlags, main, openedBy, runningApp, startApp } from './explore.mjs';
 import { budgetOf, cleanRoute, depthOf, routesIn, routesOf } from './routes.mjs';
 
 const repo = (t, files) => {
@@ -295,4 +296,25 @@ void test('a menu or picker that a control opens is a place named after it', () 
   assert.equal(openedBy(popupLook(['']), popupLook([]), 'Manage').state.dialog, 'Manage');
   assert.equal(openedBy(popupLook(['Themes']), popupLook(['Themes']), 'Manage').state.dialog, '');
   assert.equal(openedBy(popupLook(['Themes'], 'Share'), popupLook([]), 'Manage').state.dialog, 'Share');
+});
+
+void test('an app that ignores the polite stop is stopped all the same', { timeout: 20e3 }, async (t) => {
+  const deaf = "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log('up')";
+  const app = { dir: '.', command: () => ({ file: process.execPath, args: ['-e', deaf] }) };
+  const server = startApp(repo(t, {}), app, 0);
+  for await (const _ of Array.from({ length: 100 })) {
+    if (server.log().includes('up')) {
+      break;
+    }
+    await sleep(50);
+  }
+  assert.equal(server.exited(), null);
+  server.stop();
+  for await (const _ of Array.from({ length: 100 })) {
+    if (server.exited() !== null) {
+      break;
+    }
+    await sleep(100);
+  }
+  assert.notEqual(server.exited(), null);
 });
