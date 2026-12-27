@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MAP_DOC } from '../../health/architecture-record.mjs';
-import { MAP_PLACEHOLDER } from '../../health/context/views.mjs';
+import { MAP_PLACEHOLDER } from '../../health/architecture/map-reader.mjs';
 import { readMark } from '../../../update-gh-board/private-mark.mjs';
 
 export const STEPS = [
