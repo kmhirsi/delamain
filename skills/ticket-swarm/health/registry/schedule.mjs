@@ -12,7 +12,29 @@ import { execAll, result } from './shared.mjs';
 
 const FAST_MS = 5 * 60e3;
 const TICK_MS = 10e3;
-function qualityDraw(root, { exec, now }) {
+
+export const ASK_SERVER = '--ask-server';
+export const ASKED = 'architecture';
+
+function serverReader() {
+  let asked = null;
+  const read = () => {
+    asked = Promise.withResolvers();
+    process.stdout.write(`${ASKED}\n`);
+    return asked.promise;
+  };
+  const answer = (text) => {
+    const { error, ...built } = JSON.parse(text);
+    if (error) {
+      asked?.reject(new Error(error));
+    } else {
+      asked?.resolve(built);
+    }
+  };
+  return { read, answer };
+}
+
+function qualityDraw(root, { exec, now, built }) {
   let drawn = null;
   let drawing = false;
   const draw = async () => {
@@ -21,7 +43,11 @@ function qualityDraw(root, { exec, now }) {
       return;
     }
     drawn = checkout.stamp;
-    await recordQuality({ root, exec, now, checkout });
+    const given = await built?.().catch((error) => {
+      process.stderr.write(`Health reads the architecture itself, for the server could not: ${error.message}\n`);
+    });
+    drawn = given?.checkout.stamp ?? drawn;
+    await recordQuality({ root, exec, now, checkout, ...given });
   };
   const redraw = () => {
     if (drawing) {
@@ -49,8 +75,8 @@ function usageOf(root, exec) {
   });
 }
 
-export function scheduleChecks({ root, exec = execAll, now = Date.now }) {
-  const redraw = qualityDraw(root, { exec, now });
+export function scheduleChecks({ root, exec = execAll, now = Date.now, built = null }) {
+  const redraw = qualityDraw(root, { exec, now, built });
   const models = modelCheck(root);
   let fast = [];
   let warnings = [];
@@ -80,19 +106,10 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now }) {
   return { tick, run, result: outcome };
 }
 
-function isMain() {
-  if (!process.argv[1]) {
-    return false;
-  }
-  try {
-    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
-  } catch {
-    return false;
-  }
-}
-
-if (isMain()) {
-  const checks = scheduleChecks({ root: path.resolve(process.argv[2] ?? '.') });
+export function serveChecks({ root, exec = execAll, asks = false }) {
+  const server = serverReader();
+  const built = asks ? server.read : null;
+  const checks = scheduleChecks({ root, exec, built });
   let sent = '';
   const step = (again) => {
     checks.tick(again);
@@ -106,6 +123,10 @@ if (isMain()) {
   setInterval(() => step(false), TICK_MS);
   createInterface({ input: process.stdin })
     .on('line', (line) => {
+      if (line.startsWith(`${ASKED} `)) {
+        server.answer(line.slice(ASKED.length + 1));
+        return;
+      }
       if (line.startsWith('run ')) {
         const [provider, check] = line.slice(4).split(' ');
         checks.run(provider, check);
@@ -113,4 +134,20 @@ if (isMain()) {
       step(true);
     })
     .on('close', () => process.exit(0));
+}
+
+function isMain() {
+  if (!process.argv[1]) {
+    return false;
+  }
+  try {
+    return realpathSync(import.meta.filename) === realpathSync(path.resolve(process.argv[1]));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
+  const [, , root = '.', ...flags] = process.argv;
+  serveChecks({ root: path.resolve(root), asks: flags.includes(ASK_SERVER) });
 }

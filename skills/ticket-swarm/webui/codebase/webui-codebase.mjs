@@ -5,15 +5,14 @@ import { runCoverage } from '../../health/coverage-record.mjs';
 import { execFile, lensesOf, recordsAt } from '../../health/index.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
-import { keptThread } from '../server/kept-thread.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
 import { planAt } from './webui-codebase-build.mjs';
+import { builder } from './webui-codebase-thread.mjs';
 
 const KEPT_MOST = 6;
 const kept = new Map();
 const making = new Map();
 const latest = new Map();
-const builder = keptThread(new URL('webui-codebase-build.mjs', import.meta.url));
 
 function keep(key, snapshot) {
   kept.delete(key);

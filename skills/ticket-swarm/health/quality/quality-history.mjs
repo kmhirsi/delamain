@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { architectureCounts } from '../architecture/architecture-findings.mjs';
+import { architectureCounts, issuesIn } from '../architecture/architecture-findings.mjs';
 import { recordArchitecture } from '../architecture/architecture.mjs';
 import {
   NO_COVERAGE,
@@ -89,16 +89,21 @@ function joined(graded, churn) {
   });
 }
 
-export async function recordQuality({ root, sha: commit, exec, now, dir: asked, checkout = null }) {
+async function countsAt(read) {
+  try {
+    return architectureCounts(await recordArchitecture(read));
+  } catch (error) {
+    process.stderr.write(
+      `architecture record at ${(read.checkout?.stamp ?? read.sha).slice(0, 8)}: ${error.message}\n`,
+    );
+    return architectureCounts({});
+  }
+}
+
+export async function recordQuality({ root, sha: commit, exec, now, dir: asked, checkout = null, counts = null }) {
   const sha = checkout?.stamp ?? commit;
   const given = checkout ? root : asked;
-  let snapshot = null;
-  try {
-    snapshot = await recordArchitecture({ root, sha: commit, exec, checkout });
-  } catch (error) {
-    process.stderr.write(`architecture record at ${sha.slice(0, 8)}: ${error.message}
-`);
-  }
+  const architecture = counts ?? (await countsAt({ root, sha: commit, exec, checkout }));
   if (recorded(root, sha)) {
     return;
   }
@@ -129,7 +134,7 @@ export async function recordQuality({ root, sha: commit, exec, now, dir: asked, 
     grade: quality.grade,
     ratio: quality.ratio,
     files,
-    architecture: architectureCounts(snapshot ?? {}, { files }),
+    architecture: { ...architecture, issues: issuesIn(files) },
   };
   const note = [quality.note, ...notes].filter(Boolean).join('; ');
   append(root, withCoverage(record, readCoverage(root), note));

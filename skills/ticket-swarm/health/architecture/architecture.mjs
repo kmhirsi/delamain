@@ -529,7 +529,7 @@ export function writeArchitecture(root, snapshot) {
   writeFileSync(file, `${JSON.stringify(snapshot)}\n`);
 }
 
-export async function recordArchitecture({ root, exec, sha: given, checkout = null }) {
+async function readOrKept({ root, exec, sha: given, checkout = null }) {
   const sha = checkout?.stamp ?? given ?? (await mainSha(root, exec));
   const kept = readArchitecture(root);
   const docs = docsStamp(root);
@@ -542,4 +542,23 @@ export async function recordArchitecture({ root, exec, sha: given, checkout = nu
     writeArchitecture(root, snapshot);
   }
   return snapshot;
+}
+
+const lastRead = new Map();
+
+export async function recordArchitecture(options) {
+  const { root } = options;
+  const read = (lastRead.get(root) ?? Promise.resolve()).then(() => readOrKept(options));
+  const ended = read.then(
+    () => {},
+    () => {},
+  );
+  lastRead.set(root, ended);
+  try {
+    return await read;
+  } finally {
+    if (lastRead.get(root) === ended) {
+      lastRead.delete(root);
+    }
+  }
 }
