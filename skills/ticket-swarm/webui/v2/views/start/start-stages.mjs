@@ -617,11 +617,12 @@ const fixWords = (failing) =>
     ...failing.map((rule) => `- ${rule.name}: ${rule.command}`),
   ].join('\n');
 
-function learned({ steps, whoWords }) {
-  return steps
-    .filter((step) => ['map', 'stories', 'rules'].includes(step.id) && step.state === 'done' && step.result)
+function learned({ steps }, name) {
+  const known = steps
+    .filter((step) => ['map', 'stories', 'rules'].includes(step.id) && step.state === 'done')
     .map((step) => step.result)
-    .concat(whoWords ? [`seen by: ${whoWords.toLowerCase()}`] : []);
+    .filter((result) => /^\d/u.test(result ?? ''));
+  return known.length > 0 ? `Delamain knows ${name} now: ${known.join(', ')}. ` : `Delamain is set up in ${name}. `;
 }
 
 function build(context) {
@@ -672,7 +673,7 @@ function build(context) {
   return [
     heading('Ready. What do you want to build?'),
     lead(
-      `Delamain knows ${context.name} now${learned(data).length > 0 ? `: ${learned(data).join(', ')}` : ''}. `,
+      learned(data, context.name),
       spentUsd > 0 ? `It took ${minutes(spentMs)} of work and ${money(spentUsd)}.` : null,
     ),
     save,
@@ -719,7 +720,9 @@ const STAGES = { who: whoStage, health, map, stories, ui, rules, board, build };
 
 const busyWho = () => [
   heading('Putting Delamain in place'),
-  wait('Installing the skills and agents, and writing the starting files. This takes under a minute.'),
+  wait(
+    'Writing the starting files here. The skills and agents go in your home folder, once for all your projects. This takes under a minute.',
+  ),
 ];
 
 export function stageOf(context) {

@@ -179,7 +179,7 @@ void test('from a folder outside git to a new project that is set up, in one bro
   await press(page, 'finish');
   await page.waitForFunction(() => location.hash === '#home');
   await page.locator('#setup-note .setup-bar-meter').waitFor({ state: 'hidden' });
-  assert.deepEqual(started.calls[0], 'setup --local --no-agent');
+  assert.deepEqual(started.calls[0], 'setup --local --no-agent --skills-home');
   assert.equal(
     started.calls.some((call) => call.startsWith('setup') && !call.includes('--local')),
     false,
@@ -263,6 +263,6 @@ void test('stealth mode is chosen first, needs the tick, and is the suggestion i
   await page.locator('[data-act=allow]').check();
   await make.click();
   await heading(page, 'Map the code');
-  assert.equal(calls[1], 'setup --private --repo me/shop-notes');
+  assert.equal(calls[1], 'setup --private --skills-home --repo me/shop-notes');
   assert.deepEqual(errors, []);
 });

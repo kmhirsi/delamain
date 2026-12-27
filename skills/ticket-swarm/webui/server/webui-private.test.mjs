@@ -96,7 +96,7 @@ test('setup runs only from the page and only once you say you are allowed', asyn
   assert.deepEqual(body.warnings, ['The board was not set up']);
   assert.match(body.prompt, /CLAUDE\.local\.md/u);
   assert.match(body.prompt, /never/iu);
-  assert.deepEqual(calls, [['setup', '--private', '--root', mine, '--repo', NOTES]]);
+  assert.deepEqual(calls, [['setup', '--private', '--root', mine, '--skills-home', '--repo', NOTES]]);
 });
 
 test('a setup that fails says why', async (t) => {

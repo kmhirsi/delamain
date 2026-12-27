@@ -11,6 +11,14 @@ const slashed = (file) => file.replaceAll('\\', '/');
 
 export const hasSkills = (base, folder) => existsSync(path.join(base, folder, MAIN_SKILL));
 
+export function installAtHome({ root, runInit, log, home = homedir() }) {
+  if (hasSkills(home, '.claude') || hasSkills(root, '.claude')) {
+    return false;
+  }
+  runInit(['--global', '--target', 'claude'], { log, nextSteps: false, home });
+  return true;
+}
+
 function filesOf(full) {
   if (!lstatSync(full).isDirectory()) {
     return [full];

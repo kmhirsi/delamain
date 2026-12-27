@@ -74,7 +74,7 @@ void test('sharing with the team writes files here and asks nothing of GitHub', 
     state: 'done',
     result: 'Only on this computer',
   });
-  assert.deepEqual(calls, [['setup', '--root', root, '--local', '--no-agent']]);
+  assert.deepEqual(calls, [['setup', '--root', root, '--local', '--no-agent', '--skills-home']]);
   assert.equal(readState(root).who, 'here');
   const bad = cli({ code: 1, out: '', err: 'disk full' });
   await assert.rejects(WORK.who({ root, run: bad.run, input: { who: 'team' } }), /disk full/u);
