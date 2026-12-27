@@ -69,7 +69,9 @@ export function subjectsOf(sources) {
   const byStem = new Map();
   for (const file of sources) {
     const key = `${langOf(file)} ${stemOf(file)}`;
-    if (!isTestPath(file)) byStem.set(key, [...(byStem.get(key) ?? []), file]);
+    if (isTestPath(file)) continue;
+    if (byStem.has(key)) byStem.get(key).push(file);
+    else byStem.set(key, [file]);
   }
   const out = new Map();
   for (const file of sources) {
@@ -352,6 +354,24 @@ function spansOf(area, tracked, owner) {
   return spans;
 }
 
+const topFolder = (area) => area.files[0]?.path.split('/')[0];
+
+function nearestOf(order, byId) {
+  const counts = new Map();
+  const count = (k, part) => {
+    const row = counts.get(k) ?? new Map();
+    counts.set(k, row.set(part, (row.get(part) ?? 0) + 1));
+  };
+  for (const part of order) {
+    for (const area of part.areas.map((id) => byId.get(id))) {
+      count(`part ${key(area.part)}`, part);
+      count(`folder ${topFolder(area)}`, part);
+    }
+  }
+  const most = (k) => [...(counts.get(k) ?? [])].toSorted((a, b) => b[1] - a[1])[0]?.[0];
+  return (area) => most(`part ${key(area.part)}`) ?? most(`folder ${topFolder(area)}`);
+}
+
 export function renderMap({ title, intro, parts, outside }, merged, tracked) {
   const byId = new Map(merged.areas.map((a) => [a.id, a]));
   const used = new Set();
@@ -362,14 +382,16 @@ export function renderMap({ title, intro, parts, outside }, merged, tracked) {
     if (ids.length > 0) order.push({ ...part, areas: ids });
   }
   const left = merged.areas.filter((a) => !used.has(a.id));
+  const nearest = nearestOf(order, byId);
   for (const area of left) {
-    let part = order.find((p) => key(p.name) === key(area.part));
+    let part = order.find((p) => key(p.name) === key(area.part)) ?? nearest(area);
     if (!part) {
       part = { name: area.part, purpose: '', areas: [] };
       order.push(part);
     }
     part.areas.push(area.id);
   }
+  const known = new Set(tracked);
   const owner = new Map();
   for (const a of merged.areas) for (const f of a.files) owner.set(f.path, a.id);
   const lines = [
@@ -382,7 +404,7 @@ export function renderMap({ title, intro, parts, outside }, merged, tracked) {
     lines.push(`## ${plain(part.name)}`, '');
     const head = [sentence(part.purpose) || `The ${plain(part.name)} part.`];
     if (part.surface) head.push(`Surface: ${plain(part.surface)}`);
-    const iface = (part.interface ?? []).filter((p) => tracked.includes(p));
+    const iface = (part.interface ?? []).filter((p) => known.has(p));
     if (iface.length > 0) head.push(`Interface: ${iface.map(tick).join(', ')}`);
     for (const c of part.contracts ?? []) if (c) head.push(`Contract: ${plain(c).replaceAll('`', '')}`);
     if (part.tier) head.push(`Tier: ${String(part.tier).toLowerCase()}`);
@@ -605,9 +627,13 @@ export const TOP_SCHEMA = {
   required: ['title', 'intro', 'parts', 'outside'],
 };
 
+export const PARTS_MAX = 24;
+const MANY_AREAS = 400;
+
 export function topPrompt(merged) {
+  const samples = merged.areas.length > MANY_AREAS ? 1 : 4;
   const areas = merged.areas.map((a) => {
-    const sample = a.files.slice(0, 4).map((f) => f.path);
+    const sample = a.files.slice(0, samples).map((f) => f.path);
     const surface = a.surface ? ` | surface: ${a.surface}${a.entry ? ` (${a.entry})` : ''}` : '';
     return `${a.id} | part: ${a.part} | ${a.name}: ${a.purpose}${surface} | ${a.files.length} files, e.g. ${sample.join(', ')}`;
   });
@@ -619,6 +645,7 @@ export function topPrompt(merged) {
     "You write the top of this repo's map doc (docs/MAP.md) from the areas other runs found in its code. Write no file. You need not open the code; read the README or a manifest only if a name is unclear.",
     '`same`: groups of area ids that are one feature the area runs split in two: a test-only area and the area of the code it tests, or two names for one thing. Each group becomes one area, named by its first id; list only that first id in `parts`. Leave it empty when no areas are the same.',
     'Group the areas into parts. A part is a large piece of the product a person would name. Cut by what the code does; merge parts the area runs named twice. Every area id goes in exactly one part.',
+    `A person reads the parts in one look: write at most ${PARTS_MAX}, however large the repo. Put near ones together (every network driver in one part, every port to a processor in one part) and leave the detail to the areas.`,
     'Order the parts from the user inward: the parts with a surface first, then the plumbing; inside a part, the areas with a surface first.',
     'For each part: `name`, `purpose` (one or two sentences), `surface` (what the user touches, if any), `tier` (front: has a surface; middle: serves the front and builds on the back; back: the others build on it and it reaches what is outside; assets: skills, prompts and templates that ship and that other parts read; support: fixtures, vendored code, docs, config, developer tools), `interface` (only when other parts import a few files made for that use: their paths; else empty), `contracts` (`<HTTP routes|commands|files on disk>, <where>, for <part>`, only where parts talk by another way than an import), `areas` (the area ids in order).',
     '`title`: "Map of <product>". `intro`: one short paragraph on what the product is.',
