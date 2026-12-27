@@ -1,4 +1,4 @@
-import { h, icon, labelled } from '../../shell/dom.mjs';
+import { h, icon, labelled, redrawn } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { crumbsOf } from '../../shell/repo-menu.mjs';
 
@@ -183,14 +183,8 @@ function folders(label) {
 function field(label, key, placeholder, submit) {
   const input = h('input', { type: 'text', value: state[key], placeholder, spellcheck: 'false', autocomplete: 'off' });
   input.addEventListener('input', () => {
-    const was = state[key].trim() === '';
     state[key] = input.value;
-    if (was !== (input.value.trim() === '')) {
-      draw();
-      const again = state.el.querySelector(`[data-field="${key}"]`);
-      again.focus();
-      again.setSelectionRange(again.value.length, again.value.length);
-    }
+    draw();
   });
   input.dataset.field = key;
   input.addEventListener('keydown', (event) => {
@@ -271,7 +265,8 @@ function draw() {
   const top = list?.scrollTop ?? 0;
   const from = list?.dataset.dir;
   const others = repos ?? [];
-  el.replaceChildren(
+  redrawn(
+    el,
     h(
       'div',
       { class: 'pj' },
