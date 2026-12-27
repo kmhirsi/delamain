@@ -149,7 +149,7 @@ export async function setUpPrivate(root, run, body) {
   if (body?.allowed !== true) {
     throw new RefusalError(400, 'Say first that you may store this in your personal account.');
   }
-  const result = await run(['setup', '--private', '--root', root, ...namesOf(body)]);
+  const result = await run(['setup', '--private', '--root', root, '--skills-home', ...namesOf(body)]);
   if (result.code !== 0) {
     throw new Error(lastWords(result));
   }

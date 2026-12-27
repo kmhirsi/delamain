@@ -87,7 +87,7 @@ async function setWho({ root, run, input }) {
     const { warnings } = await setUpPrivate(root, run, input);
     return { state: 'done', result: WHO.mine, data: { warnings } };
   }
-  const result = await run(['setup', '--root', root, '--local', '--no-agent']);
+  const result = await run(['setup', '--root', root, '--local', '--no-agent', '--skills-home']);
   if (result.code !== 0) {
     throw new Error(lastWords(result));
   }
@@ -295,7 +295,7 @@ async function saveRules({ root, input }) {
   writeState(root, { rules });
   applyRules(root, rules);
   const on = rules.filter((one) => one.on).length;
-  return { state: 'done', result: on === 0 ? 'None yet' : plural(on, 'rule') };
+  return { state: 'done', result: on === 0 ? 'No rules yet' : plural(on, 'rule') };
 }
 
 const SCOPE =

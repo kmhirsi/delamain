@@ -1161,6 +1161,7 @@ The setup (`#start`) takes a person from a repo that Delamain has never seen to 
 | Board         | A new GitHub board, one you have, or not now.                                                                                                                   | none   |
 | First feature | Commits the setup, then plans the first idea.                                                                                                                   | none   |
 
+- **The skills and agents go in the home folder**, once for all projects, when neither it nor the repo has them (`delamain setup --skills-home`). The repo gets only docs.
 - **The side list** has every step with its state, what it gave, and its time. A step that costs money says about how long it takes and what it costs, from the number of files, and waits for a press.
 - **Stop at each step** is the default. **Run them all** says yes for the person, and stops only where a choice is needed: the board, a failure, or something Health needs.
 - **Look first, then keep.** A map or a list of stories is a draft until **Looks right** or **Sounds right**. **Change something** sends a remark, and the agents work on the draft again. A draft is kept on disk (`.claude/swarm/`), so a restart does not lose what was paid for.

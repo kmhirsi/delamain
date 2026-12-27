@@ -139,7 +139,6 @@ Install it once for your computer:
 
 ```bash
 npm install -g @kmhirsi/delamain
-delamain init --global          # the skills and agents, once, in your home folder
 ```
 
 Then open the app, in a repo or anywhere else:
@@ -148,7 +147,7 @@ Then open the app, in a repo or anywhere else:
 delamain
 ```
 
-In a repo that is new to Delamain, the app starts the guided setup. In a folder that is no git repo, it lets you open, create or clone a project.
+In a repo that is new to Delamain, the app starts the guided setup. It puts the skills and agents in your home folder, once for all your projects, and only docs in the repo. In a folder that is no git repo, it lets you open, create or clone a project.
 
 The same setup from the command line, with no map and no stories, is `delamain setup`. When it ends with things left to set up, it offers a Claude Code session that sets them up: it writes the docs, installs the gates and hooks for your language, and asks you before each file and command. Pass `--agent` to start it without the question, or `--no-agent` to skip it. You can start it later with `delamain setup --agent`, or with **Let Delamain set it up** in the web UI.
 
@@ -160,7 +159,7 @@ To update, run `npm install -g @kmhirsi/delamain@latest`. The next `delamain web
 <details>
 <summary>Without a global install, or with the skills inside the repo</summary>
 
-`npx @kmhirsi/delamain <command>` runs any command with nothing installed. With no skills in your home folder, `setup` copies them into the repo, so your team gets them with the code. `delamain init` does only that copy, and `delamain init --force` updates it.
+`npx @kmhirsi/delamain <command>` runs any command with nothing installed. With no skills in your home folder, `setup` copies them into the repo, so your team gets them with the code. `delamain init --global` puts them in your home folder instead. `delamain init` does only that copy, and `delamain init --force` updates it.
 
 In a Node.js repo you can keep Delamain as a dev dependency, which fixes its version for everyone:
 

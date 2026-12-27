@@ -7,6 +7,7 @@ import { enterPrivate, privateState } from '../skills/ticket-swarm/private/state
 import { syncDocs } from '../skills/ticket-swarm/private/sync.mjs';
 import { PROJECT_GUIDE } from './init.mjs';
 import { buildMapMd, ensureTriageLabels, GLOSSARY_MD, parseGitHubRemote, readSeed, scaffoldFile } from './setup.mjs';
+import { installAtHome } from './user-install.mjs';
 
 const BOARD = 'docs/agents/board.json';
 const PUSHERS = new Set(['ADMIN', 'MAINTAIN', 'WRITE']);
@@ -194,6 +195,9 @@ export async function runPrivateSetup(root, values, { exec, runInit, initBoard, 
   guardEnv(root);
   restoreStore(root);
   syncDocs(root);
+  if (values['skills-home']) {
+    installAtHome({ root, runInit, log, home });
+  }
   runInit(['--force', '--root', root, '--target', 'claude'], { log, nextSteps: false, userSkills: true, home });
   const warnings = [...plan.warnings];
   const [owner, repo] = plan.ticketRepo.split('/');
