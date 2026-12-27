@@ -36,13 +36,14 @@ async function processOf(browser) {
 
 /**
  * A headless browser: the one at CHROME_PATH, or the installed Chrome. Its `process()` gives the `{ pid, kill }` of
- * the browser process.
+ * the browser process. `args` are more flags of the browser.
  */
-export async function launchBrowser() {
+export async function launchBrowser({ args = [] } = {}) {
   const { chromium } = await import('playwright-core');
   const executablePath = process.env.CHROME_PATH;
   const browser = await chromium.launch({
     headless: true,
+    args,
     ...(executablePath ? { executablePath } : { channel: 'chrome' }),
   });
   // A launch that waits or fails here would leave a browser that no hook closes.

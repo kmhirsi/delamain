@@ -1,0 +1,4 @@
+GET https://maple-desk.tailnet-example.ts.net/
+  as pat@example.test, through Tailscale    200  Delamain opens
+  as sam@example.test, through Tailscale    403  Only the owner of this PC can open Delamain
+  from the Wi-Fi, without Tailscale         no server answers

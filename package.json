@@ -15,11 +15,12 @@
     "!**/*.test.mjs",
     "!bin/test-unit.mjs",
     "!skills/ticket-swarm/fixtures/",
-    "!skills/ticket-swarm/journeys/tape/samples/"
+    "!skills/ticket-swarm/journeys/tape/samples/demo.tape"
   ],
   "scripts": {
     "test": "node bin/test-unit.mjs --all",
     "test:unit": "node bin/test-unit.mjs",
+    "demo": "node bin/cli.mjs demo",
     "webui": "node bin/cli.mjs webui",
     "bench:webui": "node skills/ticket-swarm/webui/benchmark/webui-bench.mjs",
     "health": "node bin/cli.mjs health",

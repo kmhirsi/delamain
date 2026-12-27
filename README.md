@@ -6,80 +6,111 @@
   </picture>
 </h1>
 
-You have an idea for a feature. Delamain asks you the questions you would have hit halfway through, cuts the answer into tickets, and lets a small team of coding agents build them. You get one pull request to read.
+**Unlock the night shift.** Say what you want in one sentence. Answer a few questions. Approve what it will look like. Then a team of coding agents builds it while you do something else, and you get one pull request to read.
 
-It is a local web app that runs beside your repo, on your own Claude Code login. Your issues and your board stay on GitHub.
+Delamain is a local web app that runs beside your repo, on your own Claude Code login. The agents work in git worktrees of their own. Your tickets and your board stay on GitHub.
 
-![From an idea to a merged feature](docs/reels/idea-to-merge.webp)
+![One sentence becomes questions, a scope, screens, an architecture, 24 tickets, agents that build them, a demo to review, and a merge](docs/reels/run.webp)
+
+That is a real run, sped up, with the waiting cut. The feature is in Delamain today: it is how you use Delamain [from your phone](#from-your-phone). Only the last step is staged: we stopped the recording before the end, so the review and the merge are replayed with pictures of the finished feature.
+
+## Play with that run
+
+```bash
+git clone https://github.com/kmhirsi/delamain
+cd delamain && npm install
+npm run demo
+```
+
+The demo opens the real app on the recorded run: its questions, its drawings, the steps of every agent, the diffs, the costs, and the review of its pull request. Press **Play** and watch, or press the app's own green buttons and walk it yourself. No agent starts, nothing leaves your computer, and you need no login.
+
+Ready to try it on your own repo?
 
 ```bash
 npx @kmhirsi/delamain setup
 npx @kmhirsi/delamain webui
 ```
 
-It is on npm as [`@kmhirsi/delamain`](https://www.npmjs.com/package/@kmhirsi/delamain).
+## From one sentence to a pull request
 
-## One feature, start to finish
+### 1. It reads your code, then asks
 
-Say you have a small notes app, and you want dark mode.
+Press **New feature** and write one sentence. An agent reads the repo and comes back with only what it cannot decide alone, one question at a time. Each has a recommended answer. Accept it with a key, or overrule it in your own words. The scope writes itself beside you.
 
-### 1. You write one sentence
+![Answering questions while the scope fills in](docs/reels/questions.webp)
 
-Press **New feature** and type "Dark mode for the app". That is the whole brief. An agent reads the code and comes back with what it cannot decide alone.
+### 2. You approve the feature before any code exists
 
-### 2. It asks, and shows you why it asks
+The plan is a line of stations: scope, UX, UI, architecture, tickets. You see where people will find the feature on a map of your real app, what each screen will look like, and every file it will touch. Ask for a change in the chat and it appears on the view. What you approve is what the build is checked against.
 
-Which theme does a new user get? Where does the switch go? One question at a time, each with a recommended answer you can accept with a key, or overrule in your own words.
+Nothing changes on screen, as in a refactor? Skip UX and UI, and go straight to the architecture.
 
-The other half of the screen shows what the question is about: the parts of the code that would change, a mock of the Settings page, or the colours in that mock that would be unreadable in dark mode. You find out about the bad grey now, not in review.
+![The places, the screens and the files of a feature, before it is built](docs/reels/contract.webp)
 
-![Answering the questions beside the code, the mocks and the colours](docs/reels/grill.webp)
+### 3. Agents build it, side by side
 
-### 3. You see the work before it starts
+The plan becomes tickets, drawn in the order they can run. For each one, a coder and a tester work at the same time, each in a git worktree of its own, so your checkout stays as you left it. Then your repo's own checks run, and a reviewer who wrote none of the code reads the result. A round that fails goes back with the reasons, and the next one gets more effort or a stronger model.
 
-Two answers later there is a spec and three tickets. They are drawn as the graph that will run: the colours and the switch first, side by side, then remembering the choice, then the pull request. Each ticket says what to build, how it will be checked and which model gets it. Edit one, drop one, or ask for a change.
+![The team of a ticket: coder and tester, merger, gates, reviewer](docs/reels/agents.webp)
 
-![Three tickets, drawn in the order they will run](docs/reels/stills/tickets.webp)
+Hours of that, in a few seconds:
 
-### 4. Agents build it, and other agents check it
+![Tickets passing one after the other](docs/reels/build.webp)
 
-Press **Delegate**. For each ticket, a coder and a tester work in parallel, each in a git worktree of its own, so your checkout stays as you left it. Then your repo's own checks run, and a reviewer who wrote none of the code reads the result.
+### 4. You can look inside at any moment
 
-Here the reviewer sent the switch back once. The second round went one step up, to more effort, and a ticket that keeps failing moves to a stronger model. Cheap models get the first try, and every round shows what it cost.
+Open a ticket to see what its agents do right now, which points of the brief are met, the diff and the transcripts. Pause the run, change how many agents work at once, or tell them something. When an agent needs you, its question comes to you, whatever page you are on.
 
-![The second round of a ticket, with its agents, checks and cost](docs/reels/stills/inspector.webp)
+![Inside a ticket: the live steps, the brief and the transcripts](docs/reels/ticket.webp)
 
-### 5. You get on with something else
+### 5. You know what it costs
 
-Running agents circle in the corner of the window, whatever page you are on. When one needs you, its question appears there with the answers to press. Click it to read along or to step in.
+Every agent run is recorded with its tokens, its time and its price. Each ticket gets the cheapest model that should manage it. This is the real bill of the run above, up to where the recording ends.
 
-![Agents in orbit, with a question to answer](docs/reels/orbit.webp)
+![What each kind of agent cost](docs/reels/cost.webp)
+
+And you see what stops the work, so you can fix the cause:
+
+![Rounds that passed, and why the others failed](docs/reels/rounds.webp)
 
 ### 6. You merge
 
-Three tickets, one pull request. Merging is yours unless you turn on **Auto merge**. The feature moves to **Shipped** with its rounds and its cost, and the next idea starts from the same box.
+You are called once, when everything is ready: the pull request with green checks, a demo of each story with before and after, and a verdict on every point you approved. Press **Merge**, or send it back.
+
+![The checks go green, the demo shows each story before and after, and Merge ships it](docs/reels/ship.webp)
+
+<sub>This ending is staged. We stopped the recorded run before its end, then finished and merged the feature by hand. The pictures of the feature are real.</sub>
+
+## From your phone
+
+<img align="right" width="300" alt="Planning and running a feature on a phone" src="docs/reels/phone.webp" />
+
+Everything above works on your phone, with nothing cut: plan, approve, answer, steer, merge.
+
+Turn on **Remote control** in the title bar and scan the QR code. The work still runs on your computer. The connection goes through your own [Tailscale](https://tailscale.com) network, never the public internet, and only your Tailscale account gets in.
+
+[How to set it up, and why it is safe](docs/REMOTE.md)
+
+<br clear="both" />
 
 ## It knows the repo first
 
-The questions are only as good as the agent's picture of your code, so Delamain draws that picture and lets you look at it too: the **architecture**, the **UX** as a map of every screen, and the **UI** as the tokens and components in use.
+The questions are only as good as the agent's picture of your code. So Delamain draws that picture, and lets you look at it too: the **architecture**, the **UX** as a map of every screen, and the **UI** as the tokens and components in use.
+
+![The architecture, the UX and the UI of Delamain itself](docs/reels/views.webp)
+
+It works on repos we had no part in. This is [AstroPaper](https://github.com/satnaing/astro-paper):
 
 [![The architecture of AstroPaper, as Delamain draws it](demo/astro-paper/architecture.webp)](demo/README.md)
 
-That is [AstroPaper](https://github.com/satnaing/astro-paper), a repo we had no part in. **[See all six in the demo folder](demo/README.md)**: Excalidraw, AstroPaper, Hextris, lazygit, bat and Requests, with what each view found, what it missed and what it cost.
+**[See all six in the demo folder](demo/README.md)**: Excalidraw, AstroPaper, Hextris, lazygit, bat and Requests, with what each view found, what it missed and what it cost.
 
 ## Also in the box
 
 <details>
-<summary><b>Steer</b>: pause a run, change how many agents work at once, or switch provider while it goes</summary>
+<summary><b>Health</b>: is this repo ready for agents, with a button for each thing that is not</summary>
 
-![Steer a run](docs/reels/steer.webp)
-
-</details>
-
-<details>
-<summary><b>Health</b>: is this repo ready for agents, and what to fix if not</summary>
-
-![Check whether the repo is ready](docs/reels/health.webp)
+![What the repo has, and what is left to set up](docs/reels/health.webp)
 
 </details>
 
@@ -87,34 +118,6 @@ That is [AstroPaper](https://github.com/satnaing/astro-paper), a repo we had no 
 <summary><b>Machines</b>: run the tests on your other computers, in a container, over Tailscale</summary>
 
 ![Add a computer that runs the tests](docs/reels/machines.webp)
-
-</details>
-
-<details>
-<summary><b>Insights</b>: what the runs cost, and what they got done</summary>
-
-![Read what the runs cost](docs/reels/insights.webp)
-
-</details>
-
-<details>
-<summary><b>Home</b>: what the repo is, where it runs, and a place to ask about it</summary>
-
-![Start from Home](docs/reels/home.webp)
-
-</details>
-
-<details>
-<summary><b>Architecture</b>: structure, user stories, code quality and security on one map</summary>
-
-![Read the codebase as a map](docs/reels/codebase.webp)
-
-</details>
-
-<details>
-<summary><b>UI</b>: the brand, colours, type, components and words of your app</summary>
-
-![Read the rules of the interface](docs/reels/ui.webp)
 
 </details>
 
@@ -203,16 +206,13 @@ npx @kmhirsi/delamain setup --private
 
 The web UI has the same setup, under Health. It is no sandbox: check what your company allows you to store in a personal account.
 
-## From your phone
-
-Turn on **Remote control** in the title bar, scan the QR code, and use all of Delamain on your phone. It goes through your own [Tailscale](https://tailscale.com) network, never the public internet, and only your Tailscale account gets in. [How to set it up, and why it is safe](docs/REMOTE.md).
-
 ## Commands
 
 Without a dev dependency, write `npx @kmhirsi/delamain` in place of `npx delamain`.
 
 ```bash
 npx delamain webui [--port 4471] [--no-open]
+npx delamain demo                      # play the recorded run, with no agent and no login
 npx delamain health [--json] [--only <id|group>] [--strict]
 npx delamain setup [--target claude|antigravity|all] [--project <number>] [--skip-board] [--link] [--agent|--no-agent]
 npx delamain init [--target claude|antigravity|all] [--link] [--force] [--global]
@@ -257,7 +257,7 @@ Any git repo works. Delamain also keeps checked coding standards for TypeScript,
 - [Ticket swarm](skills/ticket-swarm/SKILL.md): how rounds, models, pause and review work
 - [How to read a repo we did not write](docs/studies/discovery-benchmark.md): the study behind the maps
 
-The reels are recordings of the app on a sample repo, made by `skills/ticket-swarm/journeys`.
+The reels at the top come from one recorded run of Delamain on its own repo, replayed by the app as it is today (`skills/ticket-swarm/journeys/tape`). The build reel ends where we stopped that run, with 15 tickets passed; we finished the rest by hand. The review and the merge are staged on top of it (`samples/remote-run.ending`), with pictures of the app before and after the feature. The pictures of Machines and of Drafts show a small sample repo.
 
 ## License
 

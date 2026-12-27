@@ -5,29 +5,13 @@ import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-export const STORIES = [
-  'home',
-  'grill',
-  'idea-to-merge',
-  'steer',
-  'orbit',
-  'insights',
-  'health',
-  'machines',
-  'codebase',
-  'ui',
-  'draft-map',
-  'draft-ux',
-  'draft-ui',
-];
+export const STORIES = ['machines', 'draft-map', 'draft-ux', 'draft-ui'];
 
 const HOLD = 1.6;
 
 const WIDTH = 960;
 
 const MOST_STEPS = 9;
-
-const WHOLE = new Set(['grill', 'idea-to-merge']);
 
 const MOST_CLIP_MS = 4000;
 
@@ -57,7 +41,7 @@ export function concatList(journey, dir, most = MOST_STEPS) {
   return `ffconcat version 1.0\n${lines.join('\n')}\n`;
 }
 
-function reel(dir, out, most) {
+function reel(dir, out) {
   const journey = JSON.parse(readFileSync(join(dir, 'journey.json'), 'utf8'));
   for (const step of journey.steps.filter((one) => one.shot)) {
     execFileSync('ffmpeg', [
@@ -74,9 +58,9 @@ function reel(dir, out, most) {
     ]);
   }
   const list = join(dir, 'reel.ffconcat');
-  writeFileSync(list, concatList(journey, dir, most));
+  writeFileSync(list, concatList(journey, dir));
   const filter = `fps=12,scale=${WIDTH}:-1:flags=lanczos`;
-  const webp = ['-c:v', 'libwebp_anim', '-lossless', '0', '-quality', '55', '-compression_level', '6', '-loop', '0'];
+  const webp = ['-c:v', 'libwebp_anim', '-lossless', '0', '-quality', '55', '-compression_level', '4', '-loop', '0'];
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-vf', filter, ...webp, out], {
     stdio: 'inherit',
   });
@@ -91,7 +75,7 @@ function main() {
   mkdirSync(to, { recursive: true });
   for (const story of only.length > 0 ? only : STORIES) {
     const out = resolve(to, `${story}.webp`);
-    reel(resolve(from, story), out, WHOLE.has(story) ? Infinity : MOST_STEPS);
+    reel(resolve(from, story), out);
     console.log(`${story}: ${(statSync(out).size / 1024).toFixed(0)} KiB`);
   }
 }
