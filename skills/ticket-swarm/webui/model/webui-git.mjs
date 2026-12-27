@@ -190,10 +190,7 @@ async function readBranches(root) {
     .map((row) => row.split('\t'))
     .filter(([sha]) => reached.has(sha))
     .map(([, ref]) => ref.replace(/^refs\/heads\//u, ''));
-  const found = [
-    ...local.map((name) => ({ name, remote: false })),
-    ...remote.map((name) => ({ name, remote: true })),
-  ];
+  const found = [...local.map((name) => ({ name, remote: false })), ...remote.map((name) => ({ name, remote: true }))];
   return found.filter((b) => !busy.has(b.name) && b.name !== base.replace(/^origin\//u, ''));
 }
 
