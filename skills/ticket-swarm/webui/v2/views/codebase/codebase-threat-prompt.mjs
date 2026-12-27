@@ -65,11 +65,12 @@ function wayLines(groups) {
 }
 
 function foundLines(snapshot, groups) {
-  const { dev, unread } = waysFor(snapshot);
+  const { dev, quiet, unread } = waysFor(snapshot);
   return [
     'FOUND IN THE CODE by patterns. They miss things, so read on from here:',
     ...(groups.length > 0 ? wayLines(groups) : ['Nothing. That is no proof that there is none.']),
     ...(dev.length > 0 ? ['', 'In developer tools, which users do not get:', ...wayLines(dev)] : []),
+    ...(quiet.length > 0 ? ['', 'Settings, seldom a way in by themselves:', ...wayLines(quiet)] : []),
     ...(unread.length > 0 ? ['', `Not read by the patterns: ${unread.map(({ ext }) => ext).join(', ')} files.`] : []),
     ...(snapshot.build?.length > 0 ? ['', `Build and release: ${snapshot.build.slice(0, FILES_MAX).join(', ')}`] : []),
   ];

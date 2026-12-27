@@ -38,7 +38,8 @@ export const OTHER_LANGUAGE = 'Uses not read: a language Delamain does not read'
 
 export const READER = createHash('sha1')
   .update(
-    readdirSync(import.meta.dirname)
+    ['.', path.join('..', 'ways')]
+      .flatMap((folder) => readdirSync(path.join(import.meta.dirname, folder)).map((name) => path.join(folder, name)))
       .filter((name) => name.endsWith('.mjs') && !name.includes('.test.'))
       .toSorted()
       .concat(path.join('..', 'stacks-ways.mjs'))

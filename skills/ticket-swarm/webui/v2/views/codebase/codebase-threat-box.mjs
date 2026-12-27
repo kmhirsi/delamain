@@ -20,6 +20,22 @@ import { boxHead, foldOf, segOf } from '../../shell/canvas-kit.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 
 const ROWS = 12;
+const LINES = 4;
+const WAY_MARKS = {
+  port: 'plug',
+  route: 'globe',
+  message: 'feed',
+  call: 'enter',
+  args: 'terminal',
+  file: 'file',
+  env: 'control',
+  shell: 'slash',
+  command: 'play',
+  eval: 'spark',
+  load: 'package',
+  memory: 'chip',
+  format: 'pencil',
+};
 const MARKS = { new: ['New', 'green'], changed: ['Changed', 'amber'] };
 
 const say = (...text) => h('p', { class: 'cb-say' }, ...text);
@@ -67,6 +83,13 @@ function threatGroups(threats, opts) {
     );
 }
 
+function linesSaid(lines) {
+  if (lines.length > LINES) {
+    return `${plural(lines.length, 'place')}, first line ${lines[0]}`;
+  }
+  return lines.length > 1 ? `lines ${lines.join(', ')}` : `line ${lines[0]}`;
+}
+
 const wayRows = (group, open) =>
   group.rows
     .slice(0, ROWS)
@@ -75,13 +98,16 @@ const wayRows = (group, open) =>
         'li',
         {},
         act(baseName(one.file), () => open(one.file, one.lines[0]), { class: 'th-place', title: one.file }),
-        h('small', {}, one.lines.length > 1 ? `lines ${one.lines.join(', ')}` : `line ${one.lines[0]}`),
+        h('small', {}, linesSaid(one.lines)),
       ),
     )
     .concat(group.rows.length > ROWS ? [h('li', {}, h('small', {}, `and ${group.rows.length - ROWS} more`))] : []);
 
+const wayMark = ({ id, side }) =>
+  h('span', { class: 'th-mark', 'data-side': side, 'data-way': id }, icon(WAY_MARKS[id] ?? 'need'));
+
 const wayGroups = (groups, open) =>
-  groups.map((group) => groupOf([dot(group.side), group.name], group.rows.length, wayRows(group, open), 'th-ways'));
+  groups.map((group) => groupOf([wayMark(group), group.name], group.rows.length, wayRows(group, open), 'th-ways'));
 
 function unreadLine(unread) {
   if (unread.length === 0) {
@@ -90,6 +116,13 @@ function unreadLine(unread) {
   const files = unread.map(({ ext, files: count }) => `${ext} (${plural(count, 'file')})`).join(', ');
   return h('p', { class: 'th-unread' }, `Not read for ways in: ${files}.`);
 }
+
+const quietFold = ({ quiet }, { folds, open }) =>
+  foldOf(
+    folds,
+    { id: 'quiet-ways', mark: 'control', title: 'Settings it reads', count: countIn(quiet) },
+    ...wayGroups(quiet, open),
+  );
 
 function foundItems(snapshot, { folds, open }) {
   const ways = waysFor(snapshot);
@@ -104,11 +137,12 @@ function foundItems(snapshot, { folds, open }) {
       { id: 'dev-ways', mark: 'terminal', title: 'In developer tools', count: countIn(ways.dev) },
       ...wayGroups(ways.dev, open),
     ),
+    quietFold(ways, { folds, open }),
   ];
 }
 
 function unnamedFold(snapshot, { folds, open, draft, branch }) {
-  const { unnamed, dev, unread } = waysFor(snapshot);
+  const { unnamed, dev, quiet, unread } = waysFor(snapshot);
   return [
     unreadLine(unread),
     foldOf(
@@ -126,6 +160,7 @@ function unnamedFold(snapshot, { folds, open, draft, branch }) {
       { id: 'dev-ways', mark: 'terminal', title: 'In developer tools', count: countIn(dev) },
       ...wayGroups(dev, open),
     ),
+    quietFold({ quiet }, { folds, open }),
   ];
 }
 

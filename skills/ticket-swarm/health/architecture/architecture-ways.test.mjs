@@ -79,7 +79,7 @@ test('tests, fixtures, copied code and generated code are no way into the produc
 
 test('the ways of a repo name their part, mark the tools of the developers and say what was not read', () => {
   const texts = new Map([
-    ['src/serve.mjs', 'createServer(run);\n\ncreateServer(run);\n'],
+    ['src/serve.mjs', 'createServer(run);\n\ncreateServer(run);\nprocess.argv;process.env.A;\nprocess.argv;\n'],
     ['src/serve.test.mjs', 'createServer(run);\n'],
     ['tools/make.py', 'import os\nos.system("make")\n'],
     ['loose.go', 'package main\nfunc f() { net.Listen("tcp", ":1") }\n'],
@@ -97,11 +97,21 @@ test('the ways of a repo name their part, mark the tools of the developers and s
   ];
   const { found, unread } = waysOf({ tracked: [...texts.keys()], texts, files, support: ['Tools'] });
   assert.deepEqual(
-    found.map(({ way, side, file, lines, part, dev }) => [way, side, file, lines, part, dev ?? false]),
+    found.map(({ way, side, file, lines, part, dev, quiet }) => [
+      way,
+      side,
+      file,
+      lines,
+      part,
+      dev ?? false,
+      quiet ?? false,
+    ]),
     [
-      ['port', 'in', 'loose.go', [2], null, false],
-      ['port', 'in', 'src/serve.mjs', [1, 3], 'Server', false],
-      ['shell', 'danger', 'tools/make.py', [2], 'Tools', true],
+      ['port', 'in', 'loose.go', [2], null, false, false],
+      ['port', 'in', 'src/serve.mjs', [1, 3], 'Server', false, false],
+      ['args', 'in', 'src/serve.mjs', [4], 'Server', false, false],
+      ['env', 'in', 'src/serve.mjs', [4], 'Server', false, true],
+      ['shell', 'danger', 'tools/make.py', [2], 'Tools', true, false],
     ],
   );
   assert.deepEqual(unread, [{ ext: '.java', files: 1 }]);

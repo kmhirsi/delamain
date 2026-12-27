@@ -76,7 +76,10 @@ export function lineAt(threats, file, picked = null) {
   return lines.find((place) => place.line)?.line ?? null;
 }
 
-const lineOfWay = (snapshot, file) => snapshot.ways?.found?.find((one) => one.file === file)?.lines[0] ?? null;
+function lineOfWay(snapshot, file) {
+  const own = snapshot.ways?.found?.filter((one) => one.file === file) ?? [];
+  return (own.find((one) => !one.quiet) ?? own[0])?.lines[0] ?? null;
+}
 
 export const codeLine = (snapshot, file, query) =>
   lineAt(threatModelOf(snapshot).threats, file, query.threat) ??
@@ -93,10 +96,12 @@ const groupsOf = (ways) =>
 export function waysFor(snapshot) {
   const named = new Set(threatModelOf(snapshot).threats.flatMap(pathOf));
   const found = snapshot.ways?.found ?? [];
-  const product = found.filter((one) => !one.dev);
+  const loud = found.filter((one) => !one.quiet);
+  const product = loud.filter((one) => !one.dev);
   return {
     product: groupsOf(product),
-    dev: groupsOf(found.filter((one) => one.dev)),
+    dev: groupsOf(loud.filter((one) => one.dev)),
+    quiet: groupsOf(found.filter((one) => one.quiet && !one.dev)),
     unnamed: groupsOf(product.filter((one) => !named.has(one.file))),
     unread: snapshot.ways?.unread ?? [],
   };
@@ -104,10 +109,12 @@ export function waysFor(snapshot) {
 
 export const countIn = (groups) => groups.reduce((sum, group) => sum + group.rows.length, 0);
 
+const SIDES = ['out', 'danger', 'in'];
+
 export const wayTints = (snapshot) => {
   const tints = new Map();
-  for (const { file, side, dev } of snapshot.ways?.found ?? []) {
-    if (!dev && tints.get(file) !== 'in') {
+  for (const { file, side, dev, quiet: hushed } of snapshot.ways?.found ?? []) {
+    if (!dev && !hushed && SIDES.indexOf(side) > SIDES.indexOf(tints.get(file))) {
       tints.set(file, side);
     }
   }

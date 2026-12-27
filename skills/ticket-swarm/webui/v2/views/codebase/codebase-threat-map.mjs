@@ -3,7 +3,7 @@ import { chipSpots, curvesOf, dockSpots, screenRect } from './codebase-threat-la
 import { theme } from './codebase-paint.mjs';
 import { h } from '../../shell/dom.mjs';
 
-const INKS = { open: 'red', accepted: 'amber', guarded: 'green', in: 'blue', danger: 'amber' };
+const INKS = { open: 'red', accepted: 'amber', guarded: 'green', in: 'blue', danger: 'amber', out: 'purple' };
 const ORDER = ['guarded', 'accepted', 'open'];
 const LEAST = 9;
 const NAMED = { width: 26, height: 14 };

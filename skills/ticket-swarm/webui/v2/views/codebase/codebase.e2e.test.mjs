@@ -2341,7 +2341,11 @@ const linesDrawn = (page) => page.locator('#view .th-map').getAttribute('data-li
 
 void test('a repo with no threat model says so, and lists the ways in with their lines', OPTIONS, async (t) => {
   const ways = {
-    found: [{ file: 'webui/play.mjs', way: 'port', side: 'in', name: 'Opens a port', lines: [4], part: 'Web UI' }],
+    found: [
+      { file: 'webui/play.mjs', way: 'port', side: 'in', name: 'Opens a port', lines: [4], part: 'Web UI' },
+      { file: 'webui/talk.mjs', way: 'message', side: 'in', name: 'Answers messages', lines: [3, 5, 8, 9, 12] },
+      { file: 'webui/set.mjs', way: 'env', side: 'in', name: 'Reads settings', lines: [6], quiet: true },
+    ],
     unread: [{ ext: '.java', files: 2 }],
   };
   const body = threatBody(undefined, { ways });
@@ -2350,6 +2354,10 @@ void test('a repo with no threat model says so, and lists the ways in with their
   await box.getByText('No threat model yet').waitFor();
   assert.match(await page.locator('#view .cb-look').innerText(), /No threat model yet/u);
   await box.getByText('Not read for ways in: .java (2 files).').waitFor();
+  await box.getByText('5 places, first line 3').waitFor();
+  assert.equal(await box.getByRole('button', { name: 'set.mjs' }).isVisible(), false);
+  await box.getByText('Settings it reads').click();
+  await box.getByRole('button', { name: 'set.mjs' }).waitFor();
   assert.equal(await page.locator('#view .th-chip').count(), 0);
   await box.getByRole('button', { name: 'play.mjs' }).click();
   await page.locator('dialog.fv [data-at]').waitFor();

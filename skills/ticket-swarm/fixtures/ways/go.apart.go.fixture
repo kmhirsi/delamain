@@ -1,0 +1,11 @@
+package main
+
+import "os"
+
+func main() {
+	self := os.Args[0]
+	limits, _ := os.Open("/proc/self/limits")
+	template.Parse(self)
+	plan.Upgrade(self)
+	os.Exit(len(limits))
+}
