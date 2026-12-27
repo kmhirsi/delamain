@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { startServer } from '../skills/ticket-swarm/webui/server/webui-server.mjs';
 
 const VIEWS = { architecture: 'codebase', ux: 'design', ui: 'ui' };
-const READING_MS = 240_000;
+const READING_MS = 900_000;
 const SETTLED_MS = 3_000;
 
 const [root, out] = process.argv.slice(2);
@@ -23,7 +23,7 @@ async function settle(page) {
   let quietSince = Date.now();
   while (Date.now() - quietSince < SETTLED_MS) {
     if (Date.now() > end) {
-      throw new Error('The view was still reading after four minutes.');
+      throw new Error('The view was still reading after fifteen minutes.');
     }
     if (await page.evaluate(reading)) {
       quietSince = Date.now();
