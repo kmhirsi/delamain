@@ -14,12 +14,17 @@
       r.top < innerHeight
     );
   };
+  kit.within = (el) => {
+    const child = el.querySelector('[aria-label],[title],img[alt]');
+    return child?.getAttribute('aria-label') || child?.getAttribute('title') || child?.getAttribute('alt');
+  };
   kit.words = (el) =>
     (
       el.getAttribute('aria-label') ||
-      el.textContent ||
+      el.textContent.trim() ||
       el.getAttribute('title') ||
       el.value ||
+      kit.within(el) ||
       el.getAttribute('href') ||
       ''
     )

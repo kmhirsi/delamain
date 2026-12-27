@@ -7,7 +7,7 @@ import { VARIANTS } from '../targets.mjs';
 import { kindOf, mapOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
 import { appsOf, foldersOf } from './detect.mjs';
 import { DANGER, lockFlags, main, runningApp } from './explore.mjs';
-import { budgetOf, cleanRoute, routesIn, routesOf } from './routes.mjs';
+import { budgetOf, cleanRoute, depthOf, routesIn, routesOf } from './routes.mjs';
 
 const repo = (t, files) => {
   const root = mkdtempSync(path.join(tmpdir(), 'explore-'));
@@ -119,12 +119,12 @@ void test('budgetOf grows with the app and stays inside its bounds', () => {
   const small = budgetOf({ routes: 0, files: 10 });
   assert.equal(small.states, 24);
   assert.equal(small.seconds, 150);
-  assert.equal(small.depth, 3);
+  assert.equal(depthOf(1), 3);
   assert.equal(small.perRoot, 24);
   const large = budgetOf({ routes: 40, files: 5000 });
   assert.equal(large.states, 200);
   assert.equal(large.seconds, 1200);
-  assert.equal(large.depth, 2);
+  assert.equal(depthOf(9), 2);
   assert.equal(large.danger, 30);
   assert.equal(budgetOf({ routes: 2, files: 100, slow: 3 }).seconds, budgetOf({ routes: 2, files: 100 }).seconds * 3);
 });

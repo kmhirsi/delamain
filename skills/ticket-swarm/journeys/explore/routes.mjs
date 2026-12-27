@@ -129,13 +129,14 @@ export function routesOf(dir) {
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, Math.round(value)));
 
+export const depthOf = (roots) => (roots > 8 ? 2 : 3);
+
 export function budgetOf({ routes, files, slow = 1 }) {
   const states = clamp(16 + 8 * routes + files / 25, 24, 200);
   return {
     states,
     seconds: clamp((90 + 30 * routes + files / 4) * slow, 150, 1200),
     perRoot: Math.max(4, Math.floor(states / Math.max(1, routes + 1))),
-    depth: routes > 8 ? 2 : 3,
     controls: 60,
     danger: Math.max(1, Math.round(states * 0.15)),
   };
