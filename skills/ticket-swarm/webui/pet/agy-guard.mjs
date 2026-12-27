@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { THREAT_DOC } from '../../health/architecture/threat-model.mjs';
 
 export const GUARD_ENV = 'DELAMAIN_CHAT_GUARD';
 export const POLICY_FILE = 'policy.json';
@@ -20,6 +21,8 @@ const KEPT =
 
 const PLAN = 'The owner chose Plan only: change nothing and run nothing. Say what you would do instead.';
 const RULES = 'The rules of this repo keep this for the owner. Do not try it another way; say what you wanted to do.';
+export const CONFIRMED =
+  'The owner confirms the threat model, so nobody edits its file by hand: offer the change with the tool "propose".';
 const OWN = 'These files belong to the chat itself, so the agent may not change them.';
 
 export const pathOf = (args) => PATHS.map((key) => args?.[key]).find((v) => typeof v === 'string' && v) ?? '';
@@ -67,6 +70,9 @@ function judgeEdit(input, policy) {
   const file = realOf(path.resolve(policy.root, pathOf(input.toolCall.args)));
   if (isInside(realOf(policy.own), file)) {
     return deny(OWN);
+  }
+  if (path.relative(realOf(policy.root), file).replaceAll('\\', '/').toLowerCase() === THREAT_DOC) {
+    return deny(CONFIRMED);
   }
   if (input.artifactDirectoryPath && isInside(realOf(input.artifactDirectoryPath), file)) {
     return PASS;

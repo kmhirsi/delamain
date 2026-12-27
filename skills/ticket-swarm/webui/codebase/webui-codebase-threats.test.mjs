@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { THREAT_DOC, readThreats } from '../../health/architecture-record.mjs';
-import { confirmThreatsRoute } from './webui-codebase-threats.mjs';
+import { actOnThreatRoute, confirmThreatsRoute } from './webui-codebase-threats.mjs';
 
 const MODEL = {
   confirmed: null,
@@ -39,7 +39,7 @@ function repoOf(t, text = JSON.stringify(MODEL)) {
   return root;
 }
 
-async function post(root, body, origin = 'http://127.0.0.1:4321') {
+async function post(root, body, { origin = 'http://127.0.0.1:4321', route = confirmThreatsRoute } = {}) {
   const req = Object.assign(Readable.from([Buffer.from(JSON.stringify(body))]), {
     headers: { origin, host: '127.0.0.1:4321', 'content-type': 'application/json' },
     socket: { localPort: 4321 },
@@ -50,7 +50,7 @@ async function post(root, body, origin = 'http://127.0.0.1:4321') {
     writeHead: (status) => Object.assign(answer, { status }),
     end: (text) => Object.assign(answer, { body: JSON.parse(text) }),
   };
-  await confirmThreatsRoute({ root, changed: () => (changes += 1) })(req, res);
+  await route({ root, changed: () => (changes += 1) })(req, res);
   return { ...answer, changes };
 }
 
@@ -78,8 +78,45 @@ test('a stale page, a broken file, a missing file and another site write nothing
   const before = textIn(root);
   assert.equal((await post(root, { digest: 'old' })).status, 409);
   assert.equal((await post(root, {})).status, 400);
-  assert.equal((await post(root, { digest }, 'http://evil.example')).status, 403);
+  assert.equal((await post(root, { digest }, { origin: 'http://evil.example' })).status, 403);
   assert.equal(textIn(root), before);
   assert.equal((await post(repoOf(t, '{'), { digest })).status, 409);
   assert.equal((await post(repoOf(t, null), { digest })).status, 404);
+});
+
+test('a risk is accepted with a reason, for one threat, and the page gets the model back', async (t) => {
+  const root = repoOf(t);
+  const act = { act: 'accept', id: 'a', digest, reason: 'Only a toy.' };
+  const { status, body, changes } = await post(root, act, { route: actOnThreatRoute });
+  assert.deepEqual([status, changes, body.threatModel.threats[0].state], [200, 1, 'accepted']);
+  assert.equal(JSON.parse(textIn(root)).threats[0].accepted, 'Only a toy.');
+  const back = { act: 'reopen', id: 'a', digest: body.threatModel.digest };
+  assert.equal((await post(root, back, { route: actOnThreatRoute })).body.threatModel.threats[0].state, 'open');
+});
+
+test('an act of another site, on no threat, without a reason or of no known kind writes nothing', async (t) => {
+  const root = repoOf(t);
+  const before = textIn(root);
+  const act = { act: 'accept', id: 'a', digest, reason: 'Only a toy.' };
+  const statusOf = async (over, opts) =>
+    (await post(root, { ...act, ...over }, { route: actOnThreatRoute, ...opts })).status;
+  assert.equal(await statusOf({}, { origin: 'http://evil.example' }), 403);
+  assert.equal(await statusOf({ reason: '' }), 400);
+  assert.equal(await statusOf({ reason: { toString: 'x' } }), 400);
+  assert.equal(await statusOf({ act: 'confirm' }), 400);
+  assert.equal(await statusOf({ act: 'constructor' }), 400);
+  assert.equal(await statusOf({ id: '../a' }), 404);
+  assert.equal(await statusOf({ digest: 'old' }), 409);
+  assert.equal(await statusOf({ act: 'check' }), 409);
+  assert.equal(textIn(root), before);
+});
+
+test('a guard outside the repo is never read, so nobody can have checked it', async (t) => {
+  const guard = { file: '../../../../../../../../etc/hosts' };
+  const [one, other] = MODEL.threats;
+  const root = repoOf(t, JSON.stringify({ ...MODEL, threats: [{ ...one, state: 'guarded', guard }, other] }));
+  const { digest: now } = readThreats(textIn(root), { has: () => true, textOf: () => '' });
+  const { status, body } = await post(root, { act: 'check', id: 'a', digest: now }, { route: actOnThreatRoute });
+  assert.equal(status, 409);
+  assert.match(body.error, /no guard in the code/u);
 });

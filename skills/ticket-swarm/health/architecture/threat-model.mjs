@@ -14,9 +14,9 @@ const FIELDS = {
   model: ['confirmed', 'actors', 'assets', 'threats'],
   confirmed: ['at', 'model'],
   side: ['id', 'name', 'does'],
-  threat: ['id', 'title', 'from', 'to', 'state', 'in', 'guard', 'why', 'accepted', 'proof'],
+  threat: ['id', 'title', 'from', 'to', 'state', 'in', 'guard', 'why', 'accepted', 'acceptedAt', 'proof'],
   place: ['file', 'line', 'text'],
-  proof: ['kind', 'file'],
+  proof: ['kind', 'file', 'line', 'text', 'at', 'hash'],
 };
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -60,6 +60,8 @@ function sideErrors(list, name) {
   });
 }
 
+const placeIn = ({ file, line, text }) => ({ file, line, text });
+
 function placeErrors(place, where) {
   if (!isObject(place) || !isText(place.file)) {
     return [`${where} needs a "file".`];
@@ -77,8 +79,13 @@ function proofErrors(proof, where) {
   if (!isObject(proof) || !Object.hasOwn(PROOFS, proof.kind)) {
     return [`${name} needs a "kind": ${listed(Object.keys(PROOFS))}.`];
   }
-  const bare = proof.kind !== 'verified' && !isText(proof.file);
-  return [...(bare ? [`${name} needs the "file" that shows it.`] : []), ...strangers(proof, 'proof', name)];
+  if (proof.kind === 'verified' && !['file', 'at', 'hash'].every((key) => isText(proof[key]))) {
+    return [`${name} is of the kind "verified", which only the button "I checked it" writes.`];
+  }
+  return [
+    ...(isText(proof.file) ? placeErrors(placeIn(proof), name) : [`${name} needs the "file" that shows it.`]),
+    ...strangers(proof, 'proof', name),
+  ];
 }
 
 function threatErrors(threat, actors, assets) {
@@ -145,6 +152,7 @@ export function digestOf({ actors, assets, threats }) {
     ...Object.fromEntries(FIELDS.threat.map((key) => [key, threat[key]])),
     in: threat.in.map(withoutLine),
     guard: threat.guard ? withoutLine(threat.guard) : null,
+    proof: threat.proof?.map((one) => ({ ...one, line: undefined })),
   }));
   const sides = [actors, assets].map((list) => list.map(({ id, name, does }) => ({ id, name, does })));
   return createHash('sha256')
@@ -153,7 +161,7 @@ export function digestOf({ actors, assets, threats }) {
     .slice(0, 16);
 }
 
-function parsed(text) {
+export function parseThreats(text) {
   let model;
   try {
     model = JSON.parse(text);
@@ -170,7 +178,7 @@ function nearest(lines, quote, from) {
   return hits.toSorted((a, b) => Math.abs(a - from) - Math.abs(b - from) || a - b)[0] ?? null;
 }
 
-function placed({ file, line = null, text = null }, { has, textOf }) {
+export function placed({ file, line = null, text = null }, { has, textOf }) {
   if (!has(file)) {
     return { file, line: null, problem: `${file} is gone.` };
   }
@@ -193,15 +201,25 @@ function placed({ file, line = null, text = null }, { has, textOf }) {
     : { file, line };
 }
 
+export const hashOf = (text) =>
+  createHash('sha256').update(text.replaceAll('\r\n', '\n').trimEnd()).digest('hex').slice(0, 16);
+
+const isSame = (body, hash) => typeof body === 'string' && hashOf(body) === hash;
+
+function proofAt(proof, guard, tree) {
+  const { kind, file } = proof;
+  const said = { kind, name: PROOFS[kind], file, line: null, problem: null };
+  if (kind !== 'verified') {
+    return { ...said, ...placed(placeIn(proof), tree) };
+  }
+  const held = guard?.file === file && tree.has(file) && isSame(tree.textOf(file), proof.hash);
+  return { ...said, line: guard?.line ?? null, at: proof.at, dropped: !held };
+}
+
 function threatAt(threat, tree) {
   const ways = threat.in.map((place) => placed(place, tree));
   const guard = threat.guard ? placed(threat.guard, tree) : null;
-  const proof = listOf(threat.proof).map(({ kind, file = null }) => ({
-    kind,
-    name: PROOFS[kind],
-    file,
-    problem: file && !tree.has(file) ? `${file} is gone.` : null,
-  }));
+  const proof = listOf(threat.proof).map((one) => proofAt(one, guard, tree));
   const lost = threat.state === 'guarded' && Boolean(guard.problem);
   return {
     id: threat.id,
@@ -214,6 +232,7 @@ function threatAt(threat, tree) {
     guard,
     why: threat.why,
     accepted: threat.accepted ?? null,
+    acceptedAt: threat.acceptedAt ?? null,
     proof,
     problems: [
       ...ways.filter((one) => one.problem).map((one) => `Way in: ${one.problem}`),
@@ -236,7 +255,7 @@ export function readThreats(text, tree) {
   if (text === null || text === undefined) {
     return { state: 'none', ...EMPTY };
   }
-  const { model, errors } = parsed(text);
+  const { model, errors } = parseThreats(text);
   if (errors.length > 0) {
     return { state: 'broken', ...EMPTY, problems: errors.map((said) => ({ threat: null, text: said })) };
   }
@@ -277,6 +296,9 @@ export function threatFindings({ state, problems, threats }) {
   ];
 }
 
+export const written = ({ confirmed, actors, assets, threats }) =>
+  `${JSON.stringify({ confirmed: confirmed ?? null, actors, assets, threats }, null, 2)}\n`;
+
 export class ThreatError extends Error {
   constructor(status, message) {
     super(message);
@@ -285,7 +307,7 @@ export class ThreatError extends Error {
 }
 
 export function confirmedText(text, { digest, drop = [], at }) {
-  const { model, errors } = parsed(text);
+  const { model, errors } = parseThreats(text);
   if (errors.length > 0) {
     throw new ThreatError(409, `${THREAT_DOC} is broken. Mend it first: ${errors[0]}`);
   }
@@ -296,7 +318,7 @@ export function confirmedText(text, { digest, drop = [], at }) {
   const next = {
     actors: kept(model.actors),
     assets: kept(model.assets),
-    threats: model.threats.filter((one) => !drop.includes(one.from) && !drop.includes(one.to)),
+    threats: model.threats.filter((one) => ![one.from, one.to, `#${one.id}`].some((id) => drop.includes(id))),
   };
-  return `${JSON.stringify({ confirmed: { at, model: digestOf(next) }, ...next }, null, 2)}\n`;
+  return written({ confirmed: { at, model: digestOf(next) }, ...next });
 }

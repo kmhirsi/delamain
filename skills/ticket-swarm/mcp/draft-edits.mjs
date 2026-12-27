@@ -1,5 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { draftThreats } from '../health/architecture/threat-draft.mjs';
+import { THREAT_DOC } from '../health/architecture/threat-model.mjs';
+import { diskTree } from '../health/architecture/threat-tree.mjs';
 
 export const TITLE_MAX = 120;
 export const FILES_MAX = 4;
@@ -14,8 +17,8 @@ const KEPT_OUT = /(?:^|\/)(?:\.git|\.claude|node_modules)(?:\/|$)/u;
 export const DRAFT_VIEWS = {
   codebase: {
     name: 'Architecture',
-    files: `${DOCS.join(' and ')}`,
-    takes: (file) => DOCS.includes(file),
+    files: `${DOCS.join(' and ')}, or ${THREAT_DOC} in a draft of its own`,
+    takes: (file) => DOCS.includes(file) || file === THREAT_DOC,
   },
   design: {
     name: 'UX',
@@ -112,7 +115,8 @@ function fileOf(root, view, file) {
     return fail(`${place.rel} is not a file of the ${rules.name} view. A draft of that view changes ${rules.files}.`);
   }
   const before = textOf(place.full);
-  if (before === null && !existsSync(path.dirname(place.full))) {
+  const threats = place.rel === THREAT_DOC;
+  if (before === null && !threats && !existsSync(path.dirname(place.full))) {
     return fail(`${place.rel}: its folder does not exist, so this repo keeps no such file.`);
   }
   const after = afterOf(file, before, place.rel);
@@ -122,7 +126,8 @@ function fileOf(root, view, file) {
   if (before !== null && toLf(after.text) === toLf(before)) {
     return fail(`${place.rel}: the draft changes nothing.`);
   }
-  return { ok: true, file: { path: place.rel, before, after: after.text } };
+  const checked = threats ? draftThreats({ before, after: after.text }, diskTree(root)) : after;
+  return checked.ok ? { ok: true, file: { path: place.rel, before, after: checked.text } } : checked;
 }
 
 export function readDraft(root, input) {
@@ -148,6 +153,9 @@ export function readDraft(root, input) {
       return fail(`${read.file.path} is given twice: put all its edits in one entry.`);
     }
     files.push(read.file);
+  }
+  if (files.length > 1 && files.some((file) => file.path === THREAT_DOC)) {
+    return fail(`Give ${THREAT_DOC} a draft of its own: the owner confirms it as a whole.`);
   }
   return { ok: true, view, title, files };
 }

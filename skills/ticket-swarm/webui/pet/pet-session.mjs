@@ -7,6 +7,7 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { recordTurn, usageSince } from '../../agent-streams/usage/ledger.mjs';
 import { FINDINGS_COMMAND } from '../../health/index.mjs';
+import { THREAT_DOC } from '../../health/architecture/threat-model.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
@@ -69,7 +70,11 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     '--mcp-config',
     JSON.stringify({ mcpServers: { [SERVER]: server } }),
     '--settings',
-    JSON.stringify(withGuards(root, { permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } })),
+    JSON.stringify(
+      withGuards(root, {
+        permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS], deny: [`Edit(${THREAT_DOC})`] },
+      }),
+    ),
     '--append-system-prompt',
     SYSTEM,
   ];
@@ -322,11 +327,16 @@ export function petSessions({
         onEdit?.();
       } catch {}
     }
-    return { ok: true, patch: { state: done.patch.state, commit: done.patch.commit } };
+    const { threatModel } = done;
+    return {
+      ok: true,
+      patch: { state: done.patch.state, commit: done.patch.commit, ...(threatModel ? { threatModel } : {}) },
+    };
   }
 
   const draftActs = {
-    accept: ({ id }) => settleDraft(async () => ({ id, ...(await drafts.accept(id)) }), { edits: true }),
+    accept: ({ id, drop }) =>
+      settleDraft(async () => ({ id, ...(await drafts.accept(id, { drop })) }), { edits: true }),
     discard: ({ id }) => settleDraft(async () => ({ id, ...drafts.discard(id) })),
     commit: ({ id, message }) =>
       settleDraft(async () => ({ id, ...(await drafts.commit(id, message)) }), { edits: true }),

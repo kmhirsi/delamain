@@ -73,6 +73,38 @@ describe('a draft read from a call', () => {
     assert.equal(draft('ui', [{ path: 'src/app.css', edits: [{ old: '#06c', new: '#c60' }] }]).ok, true);
   });
 
+  it('takes a threat model whose places are in the code, on its own, also where the repo has no docs/agents', () => {
+    const model = {
+      actors: [{ id: 'guest', name: 'A guest' }],
+      assets: [{ id: 'safe', name: 'The safe' }],
+      threats: [
+        {
+          id: 'walk-in',
+          title: 'Someone walks in',
+          from: 'guest',
+          to: 'safe',
+          state: 'open',
+          in: [{ file: 'src/a.mjs', line: 9, text: 'export const a = 1;' }],
+          why: 'No lock.',
+        },
+      ],
+    };
+    const file = (over = {}) => ({
+      path: 'docs/agents/threat-model.json',
+      text: JSON.stringify({ ...model, ...over }),
+    });
+    const made = draft('codebase', [file()]);
+    assert.equal(made.ok, true, made.error);
+    const [{ before, after }] = made.files;
+    assert.deepEqual([before, JSON.parse(after).confirmed, JSON.parse(after).threats[0].in[0].line], [null, null, 1]);
+    const own = file({ confirmed: { at: '2026-12-27', model: 'abc' } });
+    assert.match(draft('codebase', [own]).error, /written when the owner presses Confirm/u);
+    const outside = [{ ...model.threats[0], in: [{ file: '../../etc/passwd', line: 1, text: 'root' }] }];
+    assert.match(draft('codebase', [file({ threats: outside })]).error, /the repo has no such file/u);
+    const both = [file(), { path: 'docs/MAP.md', edits: [{ old: '## Notes', new: '## Notebook' }] }];
+    assert.match(draft('codebase', both).error, /a draft of its own/u);
+  });
+
   it('refuses a path outside the repo or in a folder kept out', () => {
     for (const file of ['../x.css', '/etc/x.css', '.git/x.css', 'node_modules/a/x.css', '.claude/x.css', '']) {
       assert.match(draft('ui', [{ path: file, text: 'x' }]).error, /"path" inside the repo/u, file);
