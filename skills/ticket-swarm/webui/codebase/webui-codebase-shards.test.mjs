@@ -411,3 +411,30 @@ test('a repo past the line limit is mapped by folder, and the map still holds ev
   assert.equal(direct.files.length, 60);
   assert.ok(made.map.includes('`drivers/*`'));
 });
+
+const areaOf = (id, part, name, file) => ({ id, part, name, purpose: 'Work', files: [{ path: file, purpose: '' }] });
+
+test('an area the top run forgot joins the part that holds its neighbours, not a part of its own', () => {
+  const tracked = ['drivers/net/a.c', 'drivers/net/b.c', 'fs/c.c', 'drivers/gpu/d.c'];
+  const merged = {
+    areas: [
+      areaOf('a1', 'Network cards', 'Ring', tracked[0]),
+      areaOf('a2', 'Network cards', 'Queue', tracked[1]),
+      areaOf('a3', 'Files', 'Inodes', tracked[2]),
+      areaOf('a4', 'Graphics', 'Panel', tracked[3]),
+    ],
+    outside: [],
+  };
+  const parts = [
+    { name: 'Networking', purpose: 'Sends', areas: ['a1'] },
+    { name: 'Storage', purpose: 'Keeps', areas: ['a3'] },
+  ];
+  const back = readMap(renderMap({ title: 'Map', intro: 'A kernel', parts }, merged, tracked), tracked);
+  assert.deepEqual(
+    back.parts.map((part) => [part.name, part.areas.map((one) => one.name)]),
+    [
+      ['Networking', ['Ring', 'Queue', 'Panel']],
+      ['Storage', ['Inodes']],
+    ],
+  );
+});

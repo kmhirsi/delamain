@@ -51,6 +51,12 @@ const placeOf = (folder) => {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const list = (items) => items.join(', ');
 
+const into = (groups, key, one) => {
+  const held = groups.get(key);
+  if (held) held.push(one);
+  else groups.set(key, [one]);
+};
+
 function linksOf(snapshot) {
   if (Array.isArray(snapshot.links)) {
     return snapshot.links;
@@ -155,7 +161,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   const pairs = new Map();
   for (const use of uses.filter((one) => one.around)) {
     const key = `${use.user}\n${use.part}`;
-    pairs.set(key, [...(pairs.get(key) ?? []), use]);
+    into(pairs, key, use);
   }
   for (const group of pairs.values()) {
     const { user, part } = group[0];
@@ -218,7 +224,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
         continue;
       }
       const row = edges.get(from) ?? new Map();
-      row.set(to, [...(row.get(to) ?? []), one]);
+      into(row, to, one);
       edges.set(from, row);
     }
     return edges;
@@ -290,7 +296,7 @@ export function structureFindings(snapshot, rules = [], glossary = []) {
   for (const file of files.filter((one) => one.part !== NOT_ON_THE_MAP)) {
     const folder = folderOf(file.path);
     const row = byFolder.get(folder) ?? new Map();
-    row.set(file.area, [...(row.get(file.area) ?? []), file]);
+    into(row, file.area, file);
     byFolder.set(folder, row);
   }
   for (const [folder, rows] of byFolder) {
