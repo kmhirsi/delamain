@@ -15,17 +15,32 @@ if (!root || !out) {
   process.exit(1);
 }
 
-const reading = () =>
-  !document.body.hasAttribute('data-ready') || /Reading (?:the|every|your)|Reading…/u.test(document.body.innerText);
+function reading() {
+  if (!document.body.hasAttribute('data-ready')) {
+    return 'the page to open';
+  }
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ALL, (node) =>
+    node.classList?.contains('cb-outline') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  );
+  while (walker.nextNode()) {
+    const { nodeType, data, parentElement } = walker.currentNode;
+    const said = nodeType === Node.TEXT_NODE ? data.trim() : '';
+    if (/^(?:Reading\b.*|This map is out of date.*)…$/u.test(said) && parentElement.checkVisibility()) {
+      return said;
+    }
+  }
+  return null;
+}
 
 async function settle(page) {
   const end = Date.now() + READING_MS;
   let quiet = 0;
   while (quiet * LOOK_MS < SETTLED_MS) {
+    const waits = await page.evaluate(reading);
     if (Date.now() > end) {
-      throw new Error('The view was still reading after fifteen minutes.');
+      throw new Error(`After fifteen minutes the view still waits for: ${waits}`);
     }
-    quiet = (await page.evaluate(reading)) ? 0 : quiet + 1;
+    quiet = waits ? 0 : quiet + 1;
     await page.waitForTimeout(LOOK_MS);
   }
 }
