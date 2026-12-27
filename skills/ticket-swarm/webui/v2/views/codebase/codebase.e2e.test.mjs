@@ -776,14 +776,25 @@ for (const lens of ['', '?lens=stories', '?lens=quality', '?lens=changes', '?len
   });
 }
 
-void test('on a branch that is not checked out a click on a file opens its panel, with no code', OPTIONS, async (t) => {
-  const body = JSON.stringify({ ...JSON.parse(snapshotText), branch: 'other' });
-  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store', body });
-  await clickText(page, 'format.mjs');
-  await issue(page).waitFor();
-  assert.equal(await viewerOf(page).count(), 0);
-  assert.equal(await page.getByRole('button', { name: 'Open the code' }).count(), 0);
-});
+void test(
+  'on a branch that is not checked out a click on a file opens its code from that branch',
+  OPTIONS,
+  async (t) => {
+    const body = JSON.stringify({ ...JSON.parse(snapshotText), branch: 'other' });
+    const { page } = await codebase(t, {
+      hash: '#codebase/Saves/Save%20store',
+      body,
+      answers: { '/pet/file': codeAnswer },
+    });
+    const asked = page.waitForRequest((request) => new URL(request.url()).pathname === '/pet/file');
+    await clickText(page, 'format.mjs');
+    assert.deepEqual(Object.fromEntries(new URL((await asked).url()).searchParams), {
+      path: 'saves/format.mjs',
+      branch: 'other',
+    });
+    await viewerOf(page).waitFor();
+  },
+);
 
 void test('the box of a part has its names with who takes them, and its numbers', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });

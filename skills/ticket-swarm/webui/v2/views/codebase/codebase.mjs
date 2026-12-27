@@ -372,8 +372,6 @@ function closePanel() {
   location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
-const notHere = (branch) => `Check out ${branch} to read this file: the code on the disk is another branch.`;
-
 const showFacts = (file) => goWith({ ...NO_PANEL, file });
 
 function panelSlot(snapshot, code) {
@@ -666,7 +664,7 @@ function stage(base, laid, changed, draft = null) {
   runs.firstChild.classList.add('kit-bare');
   const head = makeHead();
   const elsewhere = () => snapshot.branch ?? null;
-  const side = panelSlot(snapshot, elsewhere() === null ? (file) => openCode(file) : null);
+  const side = panelSlot(snapshot, (file) => openCode(file));
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight, bottom: CONTROLS_ROOM });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
   const apply = () => {
@@ -1144,14 +1142,10 @@ function stage(base, laid, changed, draft = null) {
   });
   const openCode = (file, line = codeLine(snapshot, file, query)) => {
     const known = snapshot.files.some((one) => one.path === file);
-    if (elsewhere() !== null && known) {
-      showFacts(file);
-      return;
-    }
     openFileViewer(file, {
       line,
       more: known ? { name: 'About the file', mark: 'eye', act: () => showFacts(file) } : null,
-      ...(elsewhere() === null ? {} : { read: () => Promise.reject(new Error(notHere(elsewhere()))) }),
+      branch: elsewhere(),
     });
   };
   const threats = threatStage({
