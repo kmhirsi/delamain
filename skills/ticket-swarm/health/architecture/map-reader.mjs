@@ -31,6 +31,39 @@ export function globRegex(glob) {
   return new RegExp(`^${source}$`, 'u');
 }
 
+const inOrder = new WeakMap();
+
+function ordered(tracked) {
+  if (!inOrder.has(tracked)) {
+    const already = tracked.every((file, at) => at === 0 || tracked[at - 1] <= file);
+    inOrder.set(tracked, already ? tracked : tracked.toSorted((a, b) => (a < b ? -1 : Number(a > b))));
+  }
+  return inOrder.get(tracked);
+}
+
+function firstAt(tracked, text) {
+  let [low, high] = [0, tracked.length];
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (tracked[mid] < text) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  return low;
+}
+
+export function startingWith(prefix, tracked) {
+  const names = ordered(tracked);
+  const from = firstAt(names, prefix);
+  let to = from;
+  while (to < names.length && names[to].startsWith(prefix)) {
+    to += 1;
+  }
+  return names.slice(from, to);
+}
+
 export function filesOf(span, tracked, set = new Set(tracked)) {
   const name = span.trim().replace(/^\.\//u, '');
   if (!name || /\s/u.test(name)) {
@@ -38,13 +71,12 @@ export function filesOf(span, tracked, set = new Set(tracked)) {
   }
   if (/[*?]/u.test(name)) {
     const regex = globRegex(name);
-    return tracked.filter((file) => regex.test(file));
+    return startingWith(name.slice(0, name.search(/[*?]/u)), tracked).filter((file) => regex.test(file));
   }
   if (set.has(name)) {
     return [name];
   }
-  const folder = name.endsWith('/') ? name : `${name}/`;
-  return tracked.filter((file) => file.startsWith(folder));
+  return startingWith(name.endsWith('/') ? name : `${name}/`, tracked);
 }
 
 export function firstSentence(text) {
@@ -117,7 +149,7 @@ function areaOf(name, lines, tracked, set) {
     .map((line) => line.trim())
     .join(' ');
   const body = inlineSurface(text, into);
-  const files = [];
+  const files = new Set();
   const purposes = {};
   let entry = null;
   for (const { groups } of body.matchAll(BACKTICK)) {
@@ -129,15 +161,17 @@ function areaOf(name, lines, tracked, set) {
     if (exact && groups.purpose) {
       purposes[named[0]] = groups.purpose.trim();
     }
-    files.push(...named.filter((file) => !files.includes(file)));
+    for (const file of named) {
+      files.add(file);
+    }
   }
   const prose = body.replace(BACKTICK, (_, span) => span).replace(/\s+/gu, ' ');
   return {
     name,
     purpose: firstSentence(prose),
     surface: into.surface,
-    entry: entry ?? files[0] ?? null,
-    files,
+    entry: entry ?? [...files][0] ?? null,
+    files: [...files],
     purposes,
   };
 }
@@ -342,7 +376,11 @@ function placeTests(parts, tracked, taken) {
   const beside = new Map();
   for (const file of tracked.filter((one) => !isTest(one))) {
     const dir = path.posix.dirname(file);
-    beside.set(dir, [...(beside.get(dir) ?? []), file]);
+    if (beside.has(dir)) {
+      beside.get(dir).push(file);
+    } else {
+      beside.set(dir, [file]);
+    }
   }
   for (const file of tracked.filter((one) => isTest(one) && !taken.has(one))) {
     const area = areaOfFile.get(testedBy(file, beside.get(path.posix.dirname(file)) ?? [], areaOfFile));
@@ -360,9 +398,11 @@ const isPath = (span) => !/\s|:\/\/|^[#/<-]/u.test(span) && (span.includes('/') 
 
 export function goneOf(text, tracked) {
   const set = new Set(tracked);
-  const spans = sections(String(text ?? '')).flatMap(({ lines }) =>
-    [...lines.join('\n').matchAll(/`([^`\n]+)`/gu)].map((m) => m[1].trim().replace(/^\.\//u, '')),
-  );
+  const spans = sections(String(text ?? ''))
+    .filter(({ name }) => !OUTSIDE.test(name))
+    .flatMap(({ lines }) =>
+      [...lines.join('\n').matchAll(/`([^`\n]+)`/gu)].map((m) => m[1].trim().replace(/^\.\//u, '')),
+    );
   const there = (span) =>
     filesOf(span, tracked, set).length > 0 || tracked.some((file) => `/${file}`.includes(`/${span}`));
   return [...new Set(spans)].filter((span) => isPath(span) && !there(span));

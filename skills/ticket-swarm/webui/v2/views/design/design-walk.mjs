@@ -41,7 +41,7 @@ export function walkNotes(walk) {
   if (skipped.length > 0) {
     notes.push({
       tone: 'amber',
-      title: `${plural(skipped.length, 'control was', 'controls were')} not pressed.`,
+      title: `${plural(skipped.length, 'control or page was', 'controls and pages were')} left out.`,
       text: listOf(skipped.map((one) => `${one.label} (${one.why})`)),
     });
   }

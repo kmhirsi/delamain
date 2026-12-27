@@ -256,6 +256,13 @@ test('a block duplicated across two files is found in both', async (t) => {
   }
 });
 
+test('a repo of too many files is not compared for duplicates, and a note says so', async (t) => {
+  const root = repo(t, { 'a.js': lines(pad('a', 14)), 'b.js': lines(pad('a', 14)) });
+  const many = await qualityOf(root, { exec: execFile, comparable: 1 });
+  assert.match(many.note, /Duplication did not run: the repo has more than 1 source files/u);
+  assert.deepEqual(issuesOf(many, 'a.js', 'identical-code'), []);
+});
+
 test('a duplicated block below 12 lines is no issue', async (t) => {
   const result = await quality(
     repo(t, {

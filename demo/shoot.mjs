@@ -5,31 +5,66 @@ import { chromium } from 'playwright-core';
 import { startServer } from '../skills/ticket-swarm/webui/server/webui-server.mjs';
 
 const VIEWS = { architecture: 'codebase', ux: 'design', ui: 'ui' };
-const READING_MS = 240_000;
+const READING_MS = 900_000;
 const SETTLED_MS = 3_000;
+const LOOK_MS = 250;
 
-const [root, out] = process.argv.slice(2);
+const [root, out, pointed] = process.argv.slice(2);
 if (!root || !out) {
-  console.error('usage: node demo/shoot.mjs <clone> <out dir>');
+  console.error('usage: node demo/shoot.mjs <clone> <out dir> [part to point at]');
   process.exit(1);
 }
 
-const reading = () =>
-  !document.body.hasAttribute('data-ready') ||
-  /Reading (?:the|every|your)|Reading…/u.test(document.querySelector('main')?.innerText ?? document.body.innerText);
+function reading() {
+  if (!document.body.hasAttribute('data-ready')) {
+    return 'the page to open';
+  }
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ALL, (node) =>
+    node.classList?.contains('cb-outline') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  );
+  while (walker.nextNode()) {
+    const { nodeType, data, parentElement } = walker.currentNode;
+    const said = nodeType === Node.TEXT_NODE ? data.trim() : '';
+    if (/^(?:Reading\b.*|This map is out of date.*)…$/u.test(said) && parentElement.checkVisibility()) {
+      return said;
+    }
+  }
+  return null;
+}
 
 async function settle(page) {
   const end = Date.now() + READING_MS;
-  let quietSince = Date.now();
-  while (Date.now() - quietSince < SETTLED_MS) {
-    if (Date.now() > end) {
-      throw new Error('The view was still reading after four minutes.');
+  let quiet = 0;
+  while (quiet * LOOK_MS < SETTLED_MS) {
+    const waits = await page.evaluate(reading);
+    if (waits && Date.now() > end) {
+      throw new Error(`After fifteen minutes the view still waits for: ${waits}`);
     }
-    if (await page.evaluate(reading)) {
-      quietSince = Date.now();
-    }
-    await page.waitForTimeout(250);
+    quiet = waits ? 0 : quiet + 1;
+    await page.waitForTimeout(LOOK_MS);
   }
+}
+
+function keepNames() {
+  const proto = CanvasRenderingContext2D.prototype;
+  const { fillText } = proto;
+  globalThis.names = new Map();
+  proto.fillText = function (text, x, y, ...rest) {
+    const at = this.getTransform().transformPoint({ x, y });
+    const ratio = this.canvas.width / this.canvas.getBoundingClientRect().width;
+    globalThis.names.set(String(text), { x: at.x / ratio, y: at.y / ratio });
+    return fillText.call(this, text, x, y, ...rest);
+  };
+}
+
+async function pointAt(page, name) {
+  const at = await page.evaluate((one) => globalThis.names.get(one), name);
+  const box = await page.locator('.cb-canvas').boundingBox();
+  if (!at) {
+    throw new Error(`The map draws no part named ${name}.`);
+  }
+  await page.mouse.move(box.x + at.x + 20, box.y + at.y - 4);
+  await page.waitForTimeout(1000);
 }
 
 const { url, close } = await startServer({
@@ -42,10 +77,13 @@ const browser = await chromium.launch(chromePath ? { executablePath: chromePath 
 mkdirSync(out, { recursive: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: 'dark' });
+  await context.addInitScript(keepNames);
   for (const [name, view] of Object.entries(VIEWS)) {
     const page = await context.newPage();
     await page.goto(`${url}#${view}`);
-    await page.addStyleTag({ content: '#usage, #usage-text, .pet { display: none !important }' });
+    await page.addStyleTag({
+      content: '#usage, #usage-text, #refresh, #refresh-time, #setup-note, .pet { display: none !important }',
+    });
     await settle(page);
     const findings = page.locator('.dz-walk .dz-x');
     const places = await page.getByText(/\d+ places? ·/u).count();
@@ -54,6 +92,10 @@ try {
       await page.waitForTimeout(500);
     }
     await page.screenshot({ path: path.join(out, `${name}.png`) });
+    if (name === 'architecture' && pointed) {
+      await pointAt(page, pointed);
+      await page.screenshot({ path: path.join(out, 'architecture-part.png') });
+    }
     if (name === 'ui') {
       await page.evaluate(() => {
         const heads = [...document.querySelectorAll('main h2, main h3, main h4, main h5')];

@@ -1,7 +1,7 @@
 {
   const kit = {};
   const SELECTOR =
-    'a[href],button,[role=button],[role=tab],[role=menuitem],[role=link],[role=switch],summary,select,input[type=checkbox],input[type=radio],input[type=submit],[onclick]';
+    'a[href],button,[role=button],[role=tab],[role=menuitem],[role=treeitem],[role=link],[role=switch],summary,select,input[type=checkbox],input[type=radio],input[type=submit],[onclick]';
   kit.shown = (el) => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
@@ -14,12 +14,17 @@
       r.top < innerHeight
     );
   };
+  kit.within = (el) => {
+    const child = el.querySelector('[aria-label],[title],img[alt]');
+    return child?.getAttribute('aria-label') || child?.getAttribute('title') || child?.getAttribute('alt');
+  };
   kit.words = (el) =>
     (
       el.getAttribute('aria-label') ||
-      el.textContent ||
+      el.textContent.trim() ||
       el.getAttribute('title') ||
       el.value ||
+      kit.within(el) ||
       el.getAttribute('href') ||
       ''
     )
@@ -46,6 +51,7 @@
       return true;
     }
   };
+  kit.goes = (el) => (el.getAttribute('href') ?? '').replace(/[_/]+/gu, ' ');
   const controlsOf = (danger) => {
     const seen = new Map();
     return [...document.querySelectorAll(SELECTOR)]
@@ -63,7 +69,7 @@
           tag,
           nth,
           external: kit.leaves(el),
-          danger: danger.test(label),
+          danger: danger.test(label) || danger.test(kit.goes(el)),
           box: { x: r.x / innerWidth, y: r.y / innerHeight, w: r.width / innerWidth, h: r.height / innerHeight },
         };
       });
@@ -77,6 +83,10 @@
     )
       .map(kit.text)
       .slice(0, 8);
+    const popups = visible('[role=menu],[role=listbox]').map(
+      (el) =>
+        el.getAttribute('aria-label') || el.querySelector('[role^=menuitem],[role=option]')?.textContent.trim() || '',
+    );
     const route = location.hash.startsWith('#/') ? location.hash : location.pathname;
     const named = dialog
       ? kit.text(dialog.querySelector('h1,h2,h3,[role=heading]')) || kit.text(dialog).slice(0, 30)
@@ -85,6 +95,7 @@
       route,
       heading: (dialog && kit.text(dialog.querySelector('h1,h2,h3,[role=heading]'))) || headings[0] || '',
       dialog: dialog ? named || 'Dialog' : '',
+      popups,
       title: document.title,
       expanded: visible('[aria-expanded=true],details[open]').length > 0,
       password: visible('input[type=password]').length > 0,
@@ -94,9 +105,18 @@
       route,
       heads: headings.slice(0, 10).map((one) => one.replace(/\d+/gu, '#')),
       dialog: state.dialog.replace(/\d+/gu, '#'),
+      popups: popups.map((one) => one.slice(0, 40).replace(/\d+/gu, '#')),
       current: current.map((one) => one.replace(/\d+/gu, '#')),
     });
     return { state, fp, controls: controls.slice(0, limit).map(({ el: _el, ...rest }) => rest) };
+  };
+  kit.face = () => {
+    const text = `${document.title}\n${document.body?.innerText ?? ''}`.replace(/\d+/gu, '#').replace(/\s+/gu, ' ');
+    let hash = 0;
+    for (let at = 0; at < text.length; at += 1) {
+      hash = Math.imul(hash, 31) + text.charCodeAt(at);
+    }
+    return `${text.length} ${hash}`;
   };
   kit.seedOf = (input, seeds) => {
     const type = (input.getAttribute('type') || 'text').toLowerCase();
@@ -234,5 +254,5 @@
     }
     await kit.frames();
   };
-  window.delamainExplore = { look, pick, texts, still, hide };
+  window.delamainExplore = { look, face: kit.face, pick, texts, still, hide };
 }

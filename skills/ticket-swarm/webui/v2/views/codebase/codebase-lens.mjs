@@ -4,6 +4,7 @@ import { pinsOf, usedBy } from './codebase-outside.mjs';
 
 const ORDER = [
   ['no-map'],
+  ['not-read'],
   ['rule'],
   ['around'],
   ['story-no-path'],

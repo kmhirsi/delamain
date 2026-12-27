@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { goneOf, readMap } from '../../health/index.mjs';
+import { LINES_MAX } from './webui-codebase-lines.mjs';
 import {
   excerptsOf,
   FILE_CHARS,
@@ -12,12 +13,15 @@ import {
   mergeAreas,
   mergeShards,
   outlineOf,
+  PARTS_MAX,
+  candidatesOf,
   renderMap,
   restKeysOf,
   restListing,
   restPrompt,
   SHARD_MAX,
   SHARD_MIN,
+  shardMap,
   shardPrompt,
   skeletonOf,
   subjectsOf,
@@ -370,4 +374,194 @@ test('a shard is told never to write about the excerpt it saw', () => {
     shardPrompt(skeletonOf(['a.js']), ['a.js'], [{ file: 'a.js', text: 'x' }]),
     /Never write about the excerpt/u,
   );
+});
+
+test('a repo past the line limit is mapped by folder, and the map still holds every file', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'shards-'));
+  mkdirSync(path.join(root, 'net'), { recursive: true });
+  writeFileSync(path.join(root, 'net/net.c'), '/* the network core */\n');
+  const tracked = [
+    'main.c',
+    'net/net.c',
+    ...many('drivers', 60, 'c'),
+    ...Array.from({ length: 90 }, (_, i) => many(`drivers/d${i}`, 45, 'c')).flat(),
+    ...many('net', 70, 'c'),
+  ].toSorted();
+  assert.ok(tracked.length > LINES_MAX);
+  const prompts = [];
+  const run = ({ model, prompt }) => {
+    if (model === 'tier2') return { title: 'Map', intro: 'All.', parts: [], outside: [] };
+    prompts.push(prompt);
+    const files = prompt
+      .slice(prompt.indexOf('Your files:'))
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .map((line) => ({ path: line.slice(2) }));
+    const areas = files.map((file) => ({ part: 'All', name: file.path, purpose: 'Does it.', files: [file] }));
+    return { areas, outside: [] };
+  };
+  const made = await shardMap({ root, tracked, run });
+  assert.ok(made.shards < 5, `${made.shards} shards for ${tracked.length} files`);
+  assert.ok(prompts.some((prompt) => prompt.includes('- drivers/*\n')));
+  assert.ok(
+    prompts.some((prompt) => /71 files: [^\n]+\nThe opening of net\/net\.c:\n\/\* the network core/u.test(prompt)),
+  );
+  const read = readMap(made.map, tracked);
+  assert.deepEqual(read.unmapped, []);
+  assert.deepEqual(goneOf(made.map, tracked), []);
+  const direct = read.parts.flatMap((part) => part.areas).find((area) => area.name === 'drivers/');
+  assert.equal(direct.files.length, 60);
+  assert.ok(made.map.includes('`drivers/*`'));
+});
+
+const areaOf = (id, part, name, file) => ({ id, part, name, purpose: 'Work', files: [{ path: file, purpose: '' }] });
+
+test('an area the top run forgot joins the part that holds its neighbours, not a part of its own', () => {
+  const tracked = ['drivers/net/a.c', 'drivers/net/b.c', 'fs/c.c', 'drivers/gpu/d.c'];
+  const merged = {
+    areas: [
+      areaOf('a1', 'Network cards', 'Ring', tracked[0]),
+      areaOf('a2', 'Network cards', 'Queue', tracked[1]),
+      areaOf('a3', 'Files', 'Inodes', tracked[2]),
+      areaOf('a4', 'Graphics', 'Panel', tracked[3]),
+    ],
+    outside: [],
+  };
+  const parts = [
+    { name: 'Networking', purpose: 'Sends', areas: ['a1'] },
+    { name: 'Storage', purpose: 'Keeps', areas: ['a3'] },
+  ];
+  const map = renderMap({ title: 'Map', intro: 'A kernel', parts }, merged, tracked, { folded: true });
+  const back = readMap(map, tracked);
+  assert.deepEqual(
+    back.parts.map((part) => [part.name, part.areas.map((one) => one.name)]),
+    [
+      ['Networking', ['Ring', 'Queue', 'Panel']],
+      ['Storage', ['Inodes']],
+    ],
+  );
+});
+
+const placedOn = (map, tracked) =>
+  readMap(map, tracked).parts.map((part) => [part.name, part.areas.map((one) => one.name)]);
+
+const answerOf = (line) => ({ areas: [{ part: 'App', name: 'Core', purpose: 'Core.', files: [{ path: line }] }] });
+
+test('a folder with a space in its path places its files, and the map that names it reads back whole', () => {
+  const tracked = [...many('my app/deep dir', 6), 'my app/main.mjs', 'my-app/other.mjs'];
+  for (const name of ['my app/', 'my app']) {
+    const merged = mergeShards([answerOf(name)], tracked);
+    assert.deepEqual(merged.dropped, []);
+    assert.deepEqual(merged.unplaced, ['my-app/other.mjs'], name);
+    const map = renderMap({ title: 'Map', intro: 'An app', parts: [] }, merged, tracked);
+    assert.deepEqual(goneOf(map, tracked), []);
+    assert.deepEqual(readMap(map, tracked).unmapped, ['my-app/other.mjs'], name);
+    assert.match(map, /`my\?app\/deep\?dir\/\*\*`/u);
+  }
+  assert.deepEqual(mergeShards([answerOf('my app/*')], tracked).areas[0].files, [
+    { path: 'my app/main.mjs', purpose: '' },
+  ]);
+});
+
+test('a map by folder holds the files of folders with a space, when only the retry places them', async () => {
+  const tracked = Array.from({ length: 90 }, (_, i) => many(`my app/part ${i}`, 50, 'c')).flat();
+  assert.ok(tracked.length > LINES_MAX);
+  const asked = new Set();
+  const run = ({ model, prompt }) => {
+    if (model === 'tier2') return { title: 'Map', intro: 'All.', parts: [], outside: [] };
+    const lines = prompt
+      .slice(prompt.indexOf('Your files:'))
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .map((line) => line.slice(2));
+    const files = lines.filter((line) => asked.has(line)).map((line) => ({ path: line }));
+    lines.forEach((line) => asked.add(line));
+    return { areas: [{ part: 'All', name: 'All', purpose: 'Does it.', files }], outside: [] };
+  };
+  const made = await shardMap({ root: tmpdir(), tracked, run, parallel: 1 });
+  assert.equal(made.retried, tracked.length);
+  assert.equal(made.unplaced, 0);
+  assert.deepEqual(readMap(made.map, tracked).unmapped, []);
+  assert.deepEqual(goneOf(made.map, tracked), []);
+});
+
+const nestedOf = (i) => (i < 40 ? `lib/g${i % 4}/d${i}` : `d${i}`);
+
+test('a map has at most PARTS_MAX parts, whatever the top run says, and keeps every area', () => {
+  const tracked = Array.from({ length: 60 }, (_, i) => many(nestedOf(i), i < 4 ? 9 : 1)).flat();
+  const areas = Array.from({ length: 60 }, (_, i) => ({
+    ...areaOf(`a${i + 1}`, `Part ${i}`, `Area ${i}`, ''),
+    files: many(nestedOf(i), i < 4 ? 9 : 1).map((file) => ({ path: file, purpose: '' })),
+  }));
+  const parts = areas.map(({ id, part }) => ({ name: part, purpose: 'Works', areas: [id] }));
+  for (const given of [[], parts]) {
+    for (const folded of [false, true]) {
+      const map = renderMap({ title: 'Map', intro: 'All', parts: given }, { areas, outside: [] }, tracked, { folded });
+      const placed = placedOn(map, tracked);
+      assert.equal(placed.length, PARTS_MAX);
+      assert.deepEqual(placed.flatMap(([, names]) => names).toSorted(), areas.map((one) => one.name).toSorted());
+      assert.deepEqual(readMap(map, tracked).unmapped, []);
+      const [, first] = placed.find(([name]) => name === 'Part 0');
+      assert.ok(first.includes('Area 4') && !first.includes('Area 5'), 'a part joins the one in its own folder');
+    }
+  }
+});
+
+test('a map by file keeps every purpose, and an area the top run forgot keeps its own part', () => {
+  const tracked = [...many('src', 45), 'src/sub/z.mjs', 'src/auth/login.mjs'];
+  const wide = {
+    ...areaOf('a1', 'UI', 'Main', ''),
+    files: many('src', 45).map((p) => ({ path: p, purpose: 'draws' })),
+  };
+  const areas = [wide, areaOf('a2', 'Core', 'Sums', tracked[45]), areaOf('a3', 'Auth', 'Login', tracked[46])];
+  const parts = [
+    { name: 'User interface', purpose: 'Shows', areas: ['a1'] },
+    { name: 'Logic', purpose: 'Sums', areas: ['a2'] },
+  ];
+  const map = renderMap({ title: 'Map', intro: 'An app', parts }, { areas, outside: [] }, tracked);
+  assert.equal(map.match(/\(draws\)/gu)?.length, 45);
+  assert.deepEqual(placedOn(map, tracked), [
+    ['User interface', ['Main']],
+    ['Logic', ['Sums']],
+    ['Auth', ['Login']],
+  ]);
+});
+
+test('in a map by folder a forgotten area joins the part with the longest shared folder, not the largest', () => {
+  const tracked = ['src/ui/a.mjs', 'src/ui/b.mjs', 'src/ui/c.mjs', 'src/server/auth/key.mjs', 'src/server/auth/in.mjs'];
+  const areas = [
+    ...tracked.slice(0, 3).map((file, i) => areaOf(`a${i + 1}`, 'UI', `View ${i}`, file)),
+    areaOf('a4', 'Server', 'Keys', tracked[3]),
+    areaOf('a5', 'Auth', 'Login', tracked[4]),
+  ];
+  const parts = [
+    { name: 'User interface', purpose: 'Shows', areas: ['a1', 'a2', 'a3'] },
+    { name: 'Backend', purpose: 'Serves', areas: ['a4'] },
+  ];
+  const map = renderMap({ title: 'Map', intro: 'An app', parts }, { areas, outside: [] }, tracked, { folded: true });
+  assert.deepEqual(placedOn(map, tracked)[1], ['Backend', ['Keys', 'Login']]);
+});
+
+test('a package named under Outside is not a file that is gone', () => {
+  const map = [
+    '# Map',
+    '',
+    '## App',
+    '',
+    'The app.',
+    '',
+    '- **Start**: It starts. `src/a.js`, `src/lost.js`',
+    '',
+    '## Outside',
+    '',
+    '- **Azure**: The cloud. Packages: `@azure/identity`, `fs/promises`.',
+  ].join('\n');
+  assert.deepEqual(goneOf(map, ['src/a.js']), ['src/lost.js']);
+});
+
+test('the candidate parts are named by a shallower folder when there are too many', () => {
+  const parts = ['a/x/one', 'a/x/two', 'a/y', 'b'].map((folder) => ({ folder, files: 3 }));
+  assert.deepEqual(candidatesOf(parts, 4), ['a/x/one (3)', 'a/x/two (3)', 'a/y (3)', 'b (3)']);
+  assert.deepEqual(candidatesOf(parts, 3), ['a/x (6)', 'a/y (3)', 'b (3)']);
+  assert.deepEqual(candidatesOf(parts, 1), ['a (9)', 'b (3)']);
 });

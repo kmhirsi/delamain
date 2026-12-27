@@ -3,11 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { VARIANTS } from '../targets.mjs';
 import { kindOf, mapOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
 import { appsOf, foldersOf } from './detect.mjs';
-import { DANGER, lockFlags } from './explore.mjs';
-import { budgetOf, cleanRoute, routesIn, routesOf } from './routes.mjs';
+import { DANGER, lockFlags, main, openedBy, reading, readsOf, runningApp, samePlace, startApp } from './explore.mjs';
+import { budgetOf, cleanRoute, depthOf, routesIn, routesOf } from './routes.mjs';
 
 const repo = (t, files) => {
   const root = mkdtempSync(path.join(tmpdir(), 'explore-'));
@@ -119,21 +120,21 @@ void test('budgetOf grows with the app and stays inside its bounds', () => {
   const small = budgetOf({ routes: 0, files: 10 });
   assert.equal(small.states, 24);
   assert.equal(small.seconds, 150);
-  assert.equal(small.depth, 3);
+  assert.equal(depthOf(1), 3);
   assert.equal(small.perRoot, 24);
   const large = budgetOf({ routes: 40, files: 5000 });
   assert.equal(large.states, 200);
   assert.equal(large.seconds, 1200);
-  assert.equal(large.depth, 2);
+  assert.equal(depthOf(9), 2);
   assert.equal(large.danger, 30);
   assert.equal(budgetOf({ routes: 2, files: 100, slow: 3 }).seconds, budgetOf({ routes: 2, files: 100 }).seconds * 3);
 });
 
 void test('DANGER marks controls that could change data, and leaves the rest', () => {
-  for (const label of ['Delete deck', 'Log out', 'Sign out', 'Send', 'Buy now']) {
+  for (const label of ['Delete deck', 'Log out', 'Sign out', 'Send', 'Buy now', 'Stop', 'Restart server', 'Approve']) {
     assert.match(label, DANGER);
   }
-  for (const label of ['Decks', 'Open settings', 'Sender address', 'Next']) {
+  for (const label of ['Decks', 'Open settings', 'Sender address', 'Next', 'Shutter', 'Emergency']) {
     assert.doesNotMatch(label, DANGER);
   }
 });
@@ -265,3 +266,118 @@ void test('a place a screen cannot reach, because a control of the way there is 
   const none = mapOf(walk, seen, { target: 'web-mobile', scheme: 'dark', size: { width: 390, height: 844 } });
   assert.equal(none.stories[0].steps[0].state, 'unreached', 'with no reason found it stays not reached');
 });
+
+void test('runningApp takes an address of this computer and no other', () => {
+  assert.equal(runningApp('http://localhost:3000/').base, 'http://localhost:3000');
+  assert.equal(runningApp('http://127.0.0.1:8080/app/').base, 'http://127.0.0.1:8080/app');
+  assert.equal(runningApp('http://localhost:3000', 'apps/web').app.dir, 'apps/web');
+  assert.match(runningApp('https://example.com').error, /only walks an app on this computer, not example\.com/u);
+  assert.equal(runningApp('localhost:3000').base, 'http://localhost:3000');
+  assert.match(runningApp('file:///etc').error, /only walks an app on this computer/u);
+  assert.match(runningApp('http://').error, /is not an address/u);
+});
+
+void test('a walk of a running app says so when nothing answers there', async (t) => {
+  const root = repo(t, { 'package.json': { name: 'app' } });
+  const said = [];
+  const done = await main(['--repo', root, '--url', 'http://127.0.0.1:9'], (line) => said.push(line));
+  assert.equal(done.ok, false);
+  assert.equal(done.reason, 'Nothing answers at http://127.0.0.1:9. Start the app, then walk again.');
+  assert.deepEqual(said, ['explore: walking the app that runs at http://127.0.0.1:9']);
+});
+
+const popupLook = (popups, dialog = '') => ({ fp: '', state: { popups, dialog }, controls: [] });
+
+void test('a menu or picker that a control opens is a place named after it', () => {
+  assert.equal(
+    openedBy(popupLook(['Themes', 'Layout']), popupLook(['Themes']), 'Customize Layout').state.dialog,
+    'Layout',
+  );
+  assert.equal(openedBy(popupLook(['']), popupLook([]), 'Manage').state.dialog, 'Manage');
+  assert.equal(openedBy(popupLook(['Themes']), popupLook(['Themes']), 'Manage').state.dialog, '');
+  assert.equal(openedBy(popupLook(['Themes'], 'Share'), popupLook([]), 'Manage').state.dialog, 'Share');
+});
+
+void test('an app that ignores the polite stop is stopped all the same', { timeout: 20e3 }, async (t) => {
+  const deaf = "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log('up')";
+  const app = { dir: '.', command: () => ({ file: process.execPath, args: ['-e', deaf] }) };
+  const server = startApp(repo(t, {}), app, 0);
+  for await (const _ of Array.from({ length: 100 })) {
+    if (server.log().includes('up')) {
+      break;
+    }
+    await sleep(50);
+  }
+  assert.equal(server.exited(), null);
+  server.stop();
+  for await (const _ of Array.from({ length: 100 })) {
+    if (server.exited() !== null) {
+      break;
+    }
+    await sleep(100);
+  }
+  assert.notEqual(server.exited(), null);
+});
+
+void test('--reads takes one path, or all below it, and never everything', async (t) => {
+  assert.equal(reading(['/api/query'], '/api/query'), true);
+  assert.equal(reading(['/api/query'], '/api/query/save'), false);
+  assert.equal(reading(['/api/query'], '/api/query-delete'), false);
+  assert.equal(reading(['/api/read/*'], '/api/read/users'), true);
+  assert.equal(reading(['/api/read/*'], '/api/reader'), false);
+  assert.deepEqual(readsOf(['/api/query', '/api/read/*']).reads, ['/api/query', '/api/read/*']);
+  for (const one of ['', '/', '/*', '//*', 'api/query', '/api/*/save', '*']) {
+    assert.match(readsOf([one]).error, /--reads takes one path/u, JSON.stringify(one));
+  }
+  const done = await main(['--repo', repo(t, {}), '--reads', '/'], () => {});
+  assert.equal(done.ok, false);
+  assert.match(done.reason, /--reads takes one path/u);
+});
+
+const pageLook = (heads, labels, rest = {}) => ({
+  fp: JSON.stringify({ route: '/', heads, dialog: '', popups: [], current: [], ...rest }),
+  controls: labels.map((label) => ({ tag: 'button', label, nth: 0 })),
+});
+
+void test('a page is the same place when only its headings moved, and another one when its controls differ', () => {
+  assert.equal(samePlace(pageLook(['Hello'], ['New']), pageLook(['Good evening'], ['New'])), true);
+  assert.equal(samePlace(pageLook(['Hello'], ['New']), pageLook(['Sign in'], ['Continue'])), false);
+  assert.equal(samePlace(pageLook(['Hello'], ['New'], { current: ['One'] }), pageLook(['Hello'], ['New'])), false);
+});
+
+const until = async (done) => {
+  for await (const _ of Array.from({ length: 100 })) {
+    if (done()) {
+      break;
+    }
+    await sleep(80);
+  }
+};
+
+const alive = (pid) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+
+void test(
+  'a helper that outlives the app it was started by is stopped too, and holds nothing open',
+  { timeout: 20e3 },
+  async (t) => {
+    if (process.platform === 'win32') {
+      t.diagnostic('Windows stops the whole tree of the app at once.');
+    }
+    const deaf = "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000); console.log('helper ' + process.pid)";
+    const lead = `require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(deaf)}], { stdio: 'inherit' }); setInterval(() => {}, 1000)`;
+    const app = { dir: '.', command: () => ({ file: process.execPath, args: ['-e', lead] }) };
+    const server = startApp(repo(t, {}), app, 0);
+    const helper = () => Number(/helper (\d+)/u.exec(server.log())?.[1] ?? 0);
+    await until(() => helper() > 0);
+    assert.ok(helper() > 0, server.log());
+    server.stop();
+    await until(() => !alive(helper()));
+    assert.equal(alive(helper()), false);
+  },
+);

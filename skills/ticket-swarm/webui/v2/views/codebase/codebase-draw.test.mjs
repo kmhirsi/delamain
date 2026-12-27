@@ -283,6 +283,16 @@ void test('only a file of code over 800 lines is big, not prose or data', () => 
   assert.equal(isBig({ path: 'LICENSE', lines: 5000 }), false);
 });
 
+void test('with no stories the user keeps the icon at every level', () => {
+  const icons = drawn({}, { ...WORLD, stories: [], storyWires: [] }).filter(
+    (item) => item.kind === 'icon' && item.mark === 'user',
+  );
+  assert.deepEqual(
+    icons.map((item) => item.cls),
+    ['cb-user-icon'],
+  );
+});
+
 void test('the stories are on the user from the second level, or at every level in the Stories lens', () => {
   const levels = (options) =>
     drawn(options)

@@ -99,11 +99,11 @@ The questions are only as good as the agent's picture of your code. So Delamain 
 
 ![The architecture, the UX and the UI of Delamain itself](docs/reels/views.webp)
 
-It works on repos we had no part in. This is [AstroPaper](https://github.com/satnaing/astro-paper):
+It works on repos we had no part in, up to the largest. This is [VS Code](https://github.com/microsoft/vscode), 21,770 files, with the pointer on its code editor:
 
-[![The architecture of AstroPaper, as Delamain draws it](demo/astro-paper/architecture.webp)](demo/README.md)
+[![The architecture of VS Code, as Delamain draws it](demo/vscode/architecture-part.webp)](demo/README.md)
 
-**[See all six in the demo folder](demo/README.md)**: Excalidraw, AstroPaper, Hextris, lazygit, bat and Requests, with what each view found, what it missed and what it cost.
+**[See all nine in the demo folder](demo/README.md)**: VS Code, Grafana, Linux, Excalidraw, AstroPaper, Hextris, lazygit, bat and Requests, with what each view found, what it missed and what it cost.
 
 ## Also in the box
 
@@ -286,7 +286,7 @@ Any git repo works. Delamain also keeps checked coding standards for TypeScript,
 
 ## Docs
 
-- [The demo folder](demo/README.md): six public repos, read by Delamain
+- [The demo folder](demo/README.md): nine public repos, read by Delamain, from 74 files to 98,370
 - [Web UI spec](docs/SPEC.md): every view, component and keyboard shortcut
 - [Test machines](docs/MACHINES.md): run the tests on your other computers, and how to set one up
 - [Remote control](docs/REMOTE.md): Delamain on your phone, how to set it up and why it is safe

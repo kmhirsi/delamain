@@ -3,6 +3,7 @@ import { TEST_NAME } from './map-reader.mjs';
 import { ALL_NAMES, PYTHON, isPythonTest, parsePython, pythonResolver } from './architecture-python.mjs';
 import { isConfigFile, jsResolver } from './architecture-resolve.mjs';
 import { NATIVE, PAGE, isNativeTest, nativeResolver, parseNative } from './architecture-native.mjs';
+import { readAhead } from './read-ahead.mjs';
 import { digestOf, readCache } from './read-cache.mjs';
 
 export { ALL_NAMES };
@@ -230,17 +231,19 @@ function partsOf(files, parts) {
     }
   }
   const result = new Map(own);
+  const byStem = new Map();
+  for (const file of own.keys()) {
+    const { dir, name, base } = path.posix.parse(file);
+    const key = `${dir}/${name}`;
+    if (!byStem.has(key) && !TEST_NAME.test(base)) {
+      byStem.set(key, file);
+    }
+  }
   for (const [file, part] of own) {
-    const match = TEST_NAME.exec(path.posix.basename(file));
+    const { dir, base } = path.posix.parse(file);
+    const match = TEST_NAME.exec(base);
     if (match) {
-      const dir = path.posix.dirname(file);
-      const tested = [...own.keys()].find(
-        (other) =>
-          other !== file &&
-          path.posix.dirname(other) === dir &&
-          path.posix.basename(other, path.posix.extname(other)) === match.groups.stem &&
-          !TEST_NAME.test(path.posix.basename(other)),
-      );
+      const tested = byStem.get(`${dir}/${match.groups.stem}`);
       result.set(file, tested ? own.get(tested) : part);
     }
   }
@@ -288,18 +291,32 @@ function routeAndScriptLinks(parsed, tracked, partOf) {
       names: [ALL_NAMES],
       route: true,
     });
+  const serving = new Map([...parsed.values()].flatMap((info) => [...info.fetched].map((route) => [route, []])));
   for (const [file, info] of parsed) {
-    for (const route of info.fetched) {
-      for (const [other, there] of parsed) {
-        if (other !== file && !isTestFile(other) && there.fetched.size === 0 && there.named.has(route)) {
-          add(file, other);
-        }
+    if (info.fetched.size === 0 && !isTestFile(file)) {
+      for (const name of info.named) {
+        serving.get(name)?.push(file);
       }
+    }
+  }
+  const byName = new Map();
+  for (const file of tracked) {
+    const base = path.posix.basename(file);
+    if (byName.has(base)) {
+      byName.get(base).push(file);
+    } else {
+      byName.set(base, [file]);
+    }
+  }
+  for (const [file, info] of parsed) {
+    for (const other of [...info.fetched].flatMap((route) => serving.get(route))) {
+      add(file, other);
     }
     const spawns = info.imports.some((one) => one.source === 'node:child_process' || one.source === 'child_process');
     for (const raw of spawns ? info.scripts : []) {
       const script = path.posix.normalize(raw).replace(/^(\.\.?\/)+/u, '');
-      const hits = [...tracked].filter((one) => (one === script || one.endsWith(`/${script}`)) && one !== file);
+      const named = byName.get(path.posix.basename(script)) ?? [];
+      const hits = named.filter((one) => (one === script || one.endsWith(`/${script}`)) && one !== file);
       for (const target of hits.length === 1 ? hits : []) {
         add(file, target);
       }
@@ -421,7 +438,7 @@ function readComponent(parser, file, text) {
   return into;
 }
 
-function readOne(parser, file) {
+export function readOne(parser, file) {
   if (file.text == null || !isRead(file.path)) {
     return null;
   }
@@ -450,6 +467,15 @@ function readingsOf(parser) {
   return readings.get(key);
 }
 
+const readingKey = (file) => `${file.path}\n${digestOf(file.text)}`;
+
+export async function fillReadings(parser, files) {
+  const kept = readingsOf(parser);
+  const open = files.filter((file) => file.text != null && !kept.has(readingKey(file)));
+  const infos = await readAhead(open);
+  infos?.forEach((info, at) => kept.get(readingKey(open[at]), () => info));
+}
+
 export function usesOf({ files, parts, parser, configs = new Map() }) {
   const tracked = new Set([...files.map((file) => file.path), ...configs.keys()]);
   const texts = new Map(
@@ -462,8 +488,7 @@ export function usesOf({ files, parts, parser, configs = new Map() }) {
   const kept = readingsOf(parser);
   kept.begin();
   for (const file of files) {
-    const info =
-      file.text == null ? null : kept.get(`${file.path}\n${digestOf(file.text)}`, () => readOne(parser, file));
+    const info = file.text == null ? null : kept.get(readingKey(file), () => readOne(parser, file));
     if (info) {
       parsed.set(file.path, info);
     }
@@ -472,13 +497,17 @@ export function usesOf({ files, parts, parser, configs = new Map() }) {
   const interfaceOf = new Map(parts.map((part) => [part.name, part.interfaceFiles ?? []]));
   const fine = fineUses(imports);
   const uses = rollUp(fine, interfaceOf);
+  const importers = new Map();
+  for (const { target } of imports) {
+    importers.set(target, (importers.get(target) ?? 0) + 1);
+  }
   const exports = [...parsed.keys()].map((file) => ({
     file,
     part: partOf.get(file) ?? null,
     names: [...offered(file, parsed, resolver)].toSorted(),
     own: parsed.get(file).own.length,
     params: parsed.get(file).params,
-    importers: imports.filter((one) => one.target === file).length,
+    importers: importers.get(file) ?? 0,
   }));
   const interfaces = parts.map((part) => {
     const interfaceFiles = part.interfaceFiles ?? [];

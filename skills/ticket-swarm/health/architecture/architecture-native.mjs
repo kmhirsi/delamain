@@ -36,6 +36,13 @@ const RUST_STD = new Set(['std', 'core', 'alloc', 'proc_macro', 'test']);
 const RUST_ROOTS = ['lib.rs', 'main.rs'];
 const JVM_STD = new Set(['java', 'javax', 'kotlin']);
 const C_STD = /^(?:[a-z_][a-z0-9_]*|\w+\.[hH])$/u;
+const C_LIBRARY = new Set(
+  (
+    'assert complex ctype errno fenv float inttypes iso646 limits locale math setjmp signal stdalign stdarg stdatomic ' +
+    'stdbool stddef stdint stdio stdlib stdnoreturn string tgmath threads time uchar wchar wctype dirent dlfcn endian ' +
+    'fcntl getopt grp malloc memory netdb poll pthread pwd regex sched semaphore strings syslog termios unistd utime windows'
+  ).split(' '),
+);
 const QT_HEADER = /^(?:Q[A-Z]\w*|Qt[A-Z]\w*\/.*|q\w*\.h)$/u;
 const C_SYSTEM = new Set([
   'sys',
@@ -227,16 +234,35 @@ function namedDirs(texts, base, pattern) {
   return out;
 }
 
+const MANY_COPIES = 4;
+
+function sharedFolders(file, other) {
+  const a = file.split('/');
+  const b = other.split('/');
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) {
+    at++;
+  }
+  return at;
+}
+
+function copyOf(file, source, hits) {
+  if (hits.length < MANY_COPIES) {
+    return hits.length === 1 ? hits[0] : closest(file, hits);
+  }
+  const depths = hits.map((hit) => sharedFolders(file, hit));
+  const most = Math.max(...depths);
+  const nearest = hits.filter((_, at) => depths[at] === most);
+  if (nearest.length === 1) {
+    return nearest[0];
+  }
+  const common = file.split('/').slice(0, most).join('/');
+  const shared = [join(common, 'include', source), join('include', source)];
+  return shared.find((one) => hits.includes(one)) ?? null;
+}
+
 function closest(file, hits) {
-  const shared = (other) => {
-    const a = file.split('/');
-    const b = other.split('/');
-    let at = 0;
-    while (at < a.length && a[at] === b[at]) {
-      at++;
-    }
-    return at;
-  };
+  const shared = (other) => sharedFolders(file, other);
   const ranked = hits.toSorted((a, b) => shared(b) - shared(a) || a.length - b.length);
   return ranked.length > 1 && shared(ranked[0]) === shared(ranked[1]) && ranked[0].length === ranked[1].length
     ? null
@@ -246,9 +272,18 @@ function closest(file, hits) {
 const isRustRoot = (file) => RUST_ROOTS.includes(path.posix.basename(file)) || path.posix.basename(file) === 'mod.rs';
 const selfDir = (file) => (isRustRoot(file) ? dirOf(file) : join(dirOf(file), stemOf(file)));
 
+function keep(groups, key, one) {
+  if (groups.has(key)) {
+    groups.get(key).push(one);
+  } else {
+    groups.set(key, [one]);
+  }
+}
+
 export function nativeResolver({ tracked, texts, parsed }) {
   const files = [...tracked];
   let cache = null;
+  let goDirs = null;
   const index = () => {
     if (cache) {
       return cache;
@@ -258,13 +293,13 @@ export function nativeResolver({ tracked, texts, parsed }) {
       const segments = file.split('/');
       for (let at = 0; at < segments.length; at++) {
         const key = segments.slice(at).join('/');
-        suffixes.set(key, [...(suffixes.get(key) ?? []), file]);
+        keep(suffixes, key, file);
       }
     }
     const packages = new Map();
     for (const [file, info] of parsed) {
       if (JVM.test(file) && info.package !== undefined) {
-        packages.set(info.package, [...(packages.get(info.package) ?? []), { file, own: info.own }]);
+        keep(packages, info.package, { file, own: info.own });
       }
     }
     cache = {
@@ -282,12 +317,14 @@ export function nativeResolver({ tracked, texts, parsed }) {
     if (near && tracked.has(near)) {
       return [{ target: near }];
     }
-    const hits = index().suffixes.get(path.posix.normalize(one.source)) ?? [];
-    const hit = hits.length === 1 ? hits[0] : closest(file, hits);
+    const source = path.posix.normalize(one.source);
+    const hits = index().suffixes.get(source) ?? [];
+    const hit = copyOf(file, source, hits);
     if (hit) {
       return hit === file ? [] : [{ target: hit }];
     }
-    if (!one.system) {
+    const copied = hits.length >= MANY_COPIES && !C_LIBRARY.has(one.source.replace(/\.h$/u, ''));
+    if (!one.system || copied) {
       return [];
     }
     if (QT_HEADER.test(one.source)) {
@@ -411,13 +448,19 @@ export function nativeResolver({ tracked, texts, parsed }) {
     return target && tracked.has(target) ? [{ target }] : [];
   }
 
+  function goFiles() {
+    goDirs ??= Map.groupBy(
+      files.filter((file) => GO.test(file) && !isNativeTest(file)),
+      dirOf,
+    );
+    return goDirs;
+  }
+
   function goImport(file, one) {
     for (const [name, dir] of index().mods) {
       if (one.source === name || one.source.startsWith(`${name}/`)) {
         const folder = join(dir, one.source.slice(name.length + 1));
-        return files
-          .filter((other) => GO.test(other) && dirOf(other) === folder && !isNativeTest(other) && other !== file)
-          .map((target) => ({ target }));
+        return (goFiles().get(folder) ?? []).filter((other) => other !== file).map((target) => ({ target }));
       }
     }
     const segments = one.source.split('/');
