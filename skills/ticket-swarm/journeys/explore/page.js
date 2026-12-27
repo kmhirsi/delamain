@@ -1,7 +1,7 @@
 {
   const kit = {};
   const SELECTOR =
-    'a[href],button,[role=button],[role=tab],[role=menuitem],[role=link],[role=switch],summary,select,input[type=checkbox],input[type=radio],input[type=submit],[onclick]';
+    'a[href],button,[role=button],[role=tab],[role=menuitem],[role=treeitem],[role=link],[role=switch],summary,select,input[type=checkbox],input[type=radio],input[type=submit],[onclick]';
   kit.shown = (el) => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
@@ -98,6 +98,8 @@
     });
     return { state, fp, controls: controls.slice(0, limit).map(({ el: _el, ...rest }) => rest) };
   };
+  kit.face = () =>
+    `${document.title}\n${document.body?.innerText ?? ''}`.replace(/\d+/gu, '#').replace(/\s+/gu, ' ').slice(0, 4000);
   kit.seedOf = (input, seeds) => {
     const type = (input.getAttribute('type') || 'text').toLowerCase();
     if (type === 'email' || /mail/iu.test(input.name)) {
@@ -234,5 +236,5 @@
     }
     await kit.frames();
   };
-  window.delamainExplore = { look, pick, texts, still, hide };
+  window.delamainExplore = { look, face: kit.face, pick, texts, still, hide };
 }

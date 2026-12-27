@@ -27,6 +27,8 @@ export const SEEDS = { email: 'ada@example.com', password: 'Delamain-test-1', te
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const QUALITY = 72;
+const STEADY_MS = 300;
+const PROBE_SHARE = 0.25;
 const PAGE = path.join(import.meta.dirname, 'page.js');
 
 export function runningApp(text, dir = '.') {
@@ -244,6 +246,22 @@ export class Walker {
     await wait(350);
   }
 
+  async steady(page, tries = 12) {
+    let last = null;
+    for await (const _ of loopWhile(() => tries-- > 0)) {
+      const { fp } = await this.look(page).catch(() => ({ fp: null }));
+      if (fp !== null && fp === last) {
+        return;
+      }
+      last = fp;
+      await wait(STEADY_MS);
+    }
+  }
+
+  face(page) {
+    return page.evaluate(() => window.delamainExplore.face());
+  }
+
   look(page) {
     return page.evaluate(({ source, limit }) => window.delamainExplore.look(source, limit), {
       source: DANGER.source,
@@ -302,6 +320,7 @@ export class Walker {
       return { ok: false };
     }
     await this.settle(page);
+    await this.steady(page);
     let box = null;
     for await (const step of walk.presses) {
       const got = await this.pressed(page, step);
@@ -319,6 +338,25 @@ const boxesOf = (controls) => controls.map(({ box, label }) => ({ box, label }))
 async function shoot(page, file) {
   mkdirSync(path.dirname(file), { recursive: true });
   await page.screenshot({ path: file, type: 'jpeg', quality: QUALITY });
+}
+
+export async function rootsOf({ walker, page, routes, until }) {
+  const faces = new Set();
+  const roots = [];
+  for await (const route of ['/', ...routes]) {
+    if (roots.length > 0 && Date.now() > until) {
+      break;
+    }
+    if (!(await walker.reach(page, { route, presses: [] })).ok) {
+      continue;
+    }
+    const face = await walker.face(page);
+    if (!faces.has(face)) {
+      faces.add(face);
+      roots.push(route);
+    }
+  }
+  return roots;
 }
 
 export async function explore({ walker, out, routes, budget, deadline, say }) {
@@ -344,7 +382,10 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
     return state;
   };
   try {
-    for await (const root of ['/', ...routes]) {
+    const until = Date.now() + (deadline - Date.now()) * PROBE_SHARE;
+    const roots = await rootsOf({ walker, page, routes, until });
+    const perRoot = Math.max(budget.perRoot, Math.floor(budget.states / Math.max(1, roots.length)));
+    for await (const root of roots) {
       if (states.length >= budget.states || Date.now() > deadline) {
         break;
       }
@@ -360,8 +401,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
       const queue = [start];
       let made = 1;
       const pressed = new Set();
-      const more = () =>
-        queue.length > 0 && made < budget.perRoot && states.length < budget.states && Date.now() < deadline;
+      const more = () => queue.length > 0 && made < perRoot && states.length < budget.states && Date.now() < deadline;
       for await (const _ of loopWhile(more)) {
         const walk = queue.shift();
         if (!(await walker.reach(page, walk)).ok) {
@@ -373,7 +413,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
           continue;
         }
         for await (const control of here.controls) {
-          if (made >= budget.perRoot || states.length >= budget.states || Date.now() > deadline) {
+          if (made >= perRoot || states.length >= budget.states || Date.now() > deadline) {
             break;
           }
           const key = `${control.tag}|${control.label}|${control.nth}`;

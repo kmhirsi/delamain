@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { after, test } from 'node:test';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { VARIANTS } from '../targets.mjs';
-import { Walker } from './explore.mjs';
+import { rootsOf, Walker } from './explore.mjs';
 
 const PAGE = `<!doctype html><title>Room</title><h1>Start</h1><button>Share</button><script>
 const open = indexedDB.open('drawings', 1);
@@ -70,5 +70,30 @@ void test(
       }),
     ]);
     assert.equal(again, 'done', 'a delete that waits behind another one is not waited for');
+  },
+);
+
+const SAME = `<!doctype html><title>One</title><h1>Loading</h1><script>
+setTimeout(() => {
+  document.querySelector('h1').textContent = location.pathname === '/about' ? 'About' : 'Home';
+}, 900);
+</script>`;
+
+void test(
+  'a route that shows the page of another route is no start of its own, once the page is steady',
+  { timeout: 60e3, skip: SKIP },
+  async (t) => {
+    const server = createServer((_, response) => response.setHeader('content-type', 'text/html').end(SAME));
+    await new Promise((done) => {
+      server.listen(0, '127.0.0.1', done);
+    });
+    t.after(() => server.close());
+    const report = { blocked: new Set(), held: 0, errors: new Set() };
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const walker = new Walker({ browser: chrome, base, report, budget: { controls: 20 } });
+    const { context, page } = await walker.open(VARIANTS[0]);
+    t.after(() => context.close());
+    const roots = await rootsOf({ walker, page, routes: ['/about', '/ghost', '#/ghost'], until: Date.now() + 40e3 });
+    assert.deepEqual(roots, ['/', '/about']);
   },
 );

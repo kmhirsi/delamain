@@ -159,11 +159,11 @@ async function diskTreeOf(root, exec, listed = null) {
 }
 
 async function textAt(root, sha, file, { tracked, texts, disk }, exec) {
-  if (!tracked.includes(file)) {
-    return null;
+  if (texts.has(file)) {
+    return texts.get(file);
   }
-  if (texts.has(file) || disk) {
-    return texts.get(file) ?? null;
+  if (disk || !tracked.includes(file)) {
+    return null;
   }
   try {
     return await git(exec, root, ['show', `${sha}:${file}`]);
@@ -212,7 +212,11 @@ function groupBy(files, key) {
   const groups = new Map();
   for (const file of files) {
     const name = key(file);
-    groups.set(name, [...(groups.get(name) ?? []), file]);
+    if (groups.has(name)) {
+      groups.get(name).push(file);
+    } else {
+      groups.set(name, [file]);
+    }
   }
   return groups;
 }
