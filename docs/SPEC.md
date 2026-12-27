@@ -590,7 +590,7 @@ Six rules:
 | Bundle                   | The uses of one part by another of one kind, drawn as one wire with their number                                        |
 | Lens                     | What the canvas lights and lists: Structure, Stories or Code quality                                                    |
 
-**Route.** `#codebase[/<part>[/<area>]]` is the place in focus; `?lens=stories`, `quality`, `security` or `changes` picks a lens (Structure with none), `?story=<id>` the story that is traced, `?file=<path>` opens the panel of a file, `?layer=interfaces` the interface layer and `?lang=<id>` picks one language. `?look=on` opens the box of the findings, `?wires=all` and `?dev=on` the layers. The menu of the head names the focus; the box of an area leads up to its part. The size of the repo (`7 parts · 36 files · 7,638 lines · 7 stories`) is at the foot of the box of the findings, which in the Code quality lens has the grade and the number of issues with its change over a week. The camera (place and scale) is no part of the route; it is kept while the view stays open.
+**Route.** `#codebase[/<part>[/<area>]]` is the place in focus; `?lens=stories`, `quality`, `security` or `changes` picks a lens (Structure with none), `?story=<id>` the story that is traced, `?file=<path>` opens the panel of a file, `?threat=<id>` and `?who=<id>` pick a threat, or an actor or asset, of the Security lens, `?layer=interfaces` the interface layer and `?lang=<id>` picks one language. `?look=on` opens the box of the findings, `?wires=all` and `?dev=on` the layers. The menu of the head names the focus; the box of an area leads up to its part. The size of the repo (`7 parts · 36 files · 7,638 lines · 7 stories`) is at the foot of the box of the findings, which in the Code quality lens has the grade and the number of issues with its change over a week. The camera (place and scale) is no part of the route; it is kept while the view stays open.
 
 **The world.** One layout for a HEAD of main, made by code:
 
@@ -631,7 +631,7 @@ Six rules:
 | Structure    | The wires between parts, the interface tags, the pins of the contract findings         | The contract findings                                 | How modular the repo is, in one sentence                                      |
 | Stories      | The path of the story that is traced                                                   | The stories; the traced one with its steps and frames | How many stories have a path, and how many cross a contract that is not clear |
 | Code quality | The tint of each file by its state, the pins of the quality findings                   | The quality findings                                  | The issues, the files that need work and the health bar                       |
-| Security     | The wires between parts, the pins of the security findings                             | The security findings                                 | What was found where the outside gets in, in one sentence                     |
+| Security     | From whom, what we protect, and one line per threat through its files                  | The threat model, then what was found in no threat    | Whether the owner confirmed the threat model                                  |
 | Changes      | The lines added to and taken out of each file, and the new imports that a rule forbids | The new problems, then the changed files by part      | How many files and commits, and the lines in and out                          |
 
 **Changes.** Where the code moved, and what it broke. Each file that changed fills from its foot with green for the lines added and red for the lines taken out, to scale and never under 2 px; the others are quiet. A part has its lines beside its name, and its ban sign counts the **new** forbidden imports alone, which pointing at it shows. The closed tests say theirs.
@@ -640,7 +640,37 @@ Six rules:
 - **New problems** are those of Structure, no hints, that the base did not have: an import of a rule finding by its two files, any other finding by its id. A renamed file keeps its old ones. The base is read with the map doc of today, so moving a file between parts of the map is no change of the code. The head counts them in red; with none it counts the files.
 - `GET /codebase/changes?since=&branch=` answers `{ sha, since, base, main, commits, files }`, each file with `path`, `added`, `removed`, and `from`, `deleted` or `fresh`; with `problems=on` also `{ fresh: [{ id, pairs? }], fixed }`, which reads the architecture of the base and takes some seconds, so the page asks for the lines first.
 
-**Security.** The findings of this lens are read from the code and the map doc; they are places to check, and no proof of a fault. One finding for each system that brings in what the repo does not write (`Brings in:`), with the parts that read it; one for each part that opens a port (a call of `createServer`); one for each part and system where the part runs an operation that is hard to undo; and one, of the severity `info`, for each part that runs command lines through a shell (`shell: true`). Test files and the parts of the tier `support` are not read.
+**Security.** Built on the threat model of the repo: what we protect, from whom, and how each of them could get at it. `docs/agents/threat-model.json` holds it, one per repo, read from the same files as the map, so a branch carries its own; it is written by hand and committed like any file.
+
+```json
+{
+  "confirmed": null,
+  "actors": [{ "id": "site", "name": "A website you visit", "does": "calls your PC" }],
+  "assets": [{ "id": "pc", "name": "Your PC" }],
+  "threats": [
+    {
+      "id": "csrf",
+      "title": "A page sends an order to the server",
+      "from": "site",
+      "to": "pc",
+      "state": "guarded",
+      "in": [{ "file": "src/server.mjs", "line": 40, "text": "createServer(" }],
+      "guard": { "file": "src/origin.mjs", "line": 12, "text": "export function sameOrigin" },
+      "why": "A request from another origin is refused.",
+      "proof": [{ "kind": "tested", "file": "src/origin.test.mjs" }]
+    }
+  ]
+}
+```
+
+- **States.** `open` (nothing stops it), `accepted` (the owner lives with it; `accepted` says why) and `guarded` (its `guard` stops it). `proof` says how the guard was checked: `tested` (a test covers it), `attacked` (a test plays the attacker), `verified` (a person read it) or `proven`.
+- **Places.** `in` is the ways in, and `guard` the file that stops it. A place has a `file`, and a `line` with the `text` that stands on it, so a line that moved is found again. A file or a text that is gone is a red warning with the threat it belongs to, and a guard that is gone opens its threat again.
+- **Confirmed.** An agent can write a draft; only the owner confirms it. The box shows the draft as two lists, what we protect and from whom, to untick what does not matter; **Confirm** writes the date and a digest of the model into the file (`POST /codebase/threats/confirm`), and takes out what is unticked with its threats. A later edit of the model asks for it again; a moved line does not. The head says `draft` until then.
+- **No model.** The view says **No threat model yet** and lists what was found in the code. It never says that a repo is safe because nothing was found. A file that cannot be read is a red warning with each reason.
+- **The map.** The actors are at the left and the assets at the right, and a threat is one line from the one to the other through its files: red is open, amber dashed is accepted, green is guarded, with a shield on its guard. A press on an actor or an asset keeps its threats alone; a press on a threat in the list goes to its files and names them. The build and release files (workflows, manifests, lockfiles) that are no part of the map stand on a shelf under it.
+- **Found in the code.** The ways in (a port, a route, a service call, and in C and C++ the arguments and the files read) and the dangerous calls (a shell or a command, code from text, unsafe loading, raw memory) of every language of a standards pack; the rules of each language are beside its pack (`health/stacks-ways.mjs`). They are text patterns over the code with its comments and strings blanked: places to check, and no proof of a fault. What is in no threat of the model is listed apart, and so are the tools of the developers. Tests, fixtures, vendored and generated code are not read, and a code file of another language is named as not read.
+
+**Other findings** of the lens are read from the code and the map doc. One finding for each system that brings in what the repo does not write (`Brings in:`), with the parts that read it; one for each part that opens a port; one for each part and system where the part runs an operation that is hard to undo; and one, of the severity `info`, for each part that runs command lines through a shell. Test files and the parts of the tier `support` are not read.
 
 **Stories.** A story is traced over the map and nothing moves:
 
@@ -668,7 +698,7 @@ Six rules:
 - With no focus the camera fits the product (the repo with the tests closed) and nothing is over the map. **n to look at** opens the box of the findings, with the sentence on how modular the repo is.
 - A part in focus fills the canvas with room around it. Everything else dims, except the interface names and the files that a wire of this part ends on, and the tags of the parts those wires come from. All wires of the part show, also those that cross other parts. Its box has its name, its purpose and one sentence on its interface (`Offers 9 names to 3 parts. 8 of their 18 uses go around the interface`), then a section, with an icon and a count, for each thing it says, one open at a time: to look at, numbers, offers to other parts, who relies on it, what it relies on, areas, files, issues, glossary and agent review. At its foot is **Plan a fix**.
 - An area in focus fills the canvas, so its files show their text.
-- A click on a file opens its panel and does not move the camera. `Esc` goes one step out, and × of the box to the whole repo.
+- A click on a file opens its code over the page, at the line of its threat when it has one, and does not move the camera. **About the file** there opens its panel, and **Open the code** in the panel goes back. On a branch that is not checked out a click opens the panel, since the code on the disk is another. `Esc` goes one step out, and × of the box to the whole repo.
 
 **Interfaces only.** A switch of the layers dims the files that are no part of a contract and the area labels, so the canvas shows the interface names, the files used around them, and the wires: the contracts of the repo and nothing else.
 
@@ -815,7 +845,7 @@ Code quality, in this order:
 
 ![The panel of a file](mocks/10d-codebase-file.png)
 
-**Panel.** A click on a file, or **Numbers and review** on a part, opens the panel. It has the grade, the flags, the numbers (lines, issues, coverage, commits, fan-in, fan-out, interface, depth, unused exports), **Offers to other parts** (each name with the parts that rely on it, and `around` on a name that is taken around the interface), the issues as the engine reports them, and **Plan a fix**. Plan a fix opens Plan with an idea that names the place by its part and area, its findings and the `improve-codebase-architecture` skill; it creates no ticket.
+**Panel.** **About the file** over the code of a file, a file in the list of its part or in the menu, or **Numbers and review** on a part, opens the panel. It has the grade, the flags, the numbers (lines, issues, coverage, commits, fan-in, fan-out, interface, depth, unused exports), **Offers to other parts** (each name with the parts that rely on it, and `around` on a name that is taken around the interface), the issues as the engine reports them, and **Plan a fix**. Plan a fix opens Plan with an idea that names the place by its part and area, its findings and the `improve-codebase-architecture` skill; it creates no ticket.
 
 ![Agent review](mocks/10e-codebase-review.png)
 
