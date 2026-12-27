@@ -341,3 +341,25 @@ test('no text sends a reader to the npm package named delamain, which belongs to
   }
   assert.equal(JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8')).name, '@kmhirsi/delamain');
 });
+
+void test('--local writes the files and touches neither GitHub nor Health', async (t) => {
+  const root = makeTempDir(t);
+  const { deps, execCalls, boardCalls, checkCalls, initCalls } = makeDeps(root);
+  await runSetup(['--root', root, '--local', '--no-agent'], deps);
+  assert.ok(existsSync(path.join(root, 'docs', 'MAP.md')));
+  assert.equal(initCalls.length, 1);
+  assert.deepEqual(boardCalls, []);
+  assert.deepEqual(checkCalls, []);
+  assert.deepEqual(
+    execCalls.filter(({ cmd }) => cmd === 'gh'),
+    [],
+  );
+});
+
+void test('--no-health makes the board and leaves the count out', async (t) => {
+  const root = makeTempDir(t);
+  const { deps, boardCalls, checkCalls } = makeDeps(root);
+  await runSetup(['--root', root, '--no-health', '--no-agent'], deps);
+  assert.equal(boardCalls.length, 1);
+  assert.deepEqual(checkCalls, []);
+});

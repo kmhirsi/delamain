@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { isSource, MAP_DOC } from '../../health/architecture-record.mjs';
 import { cheapRun, configOf, goneOf, ownSkills, readMap, skillText } from '../../health/index.mjs';
+import { MAP_PLACEHOLDER } from '../../health/context/views.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
+import { keptDrafts } from './webui-codebase-kept.mjs';
 import { joined, settleRuns, withRun } from './webui-codebase-runs.mjs';
 import { LINES_MAX } from './webui-codebase-lines.mjs';
 import { isMapSource, shardMap } from './webui-codebase-shards.mjs';
@@ -17,7 +19,7 @@ const REPAIRS = 2;
 const TIMEOUT_MS = 20 * 60e3;
 const SCHEMA = { type: 'object', properties: { map: { type: 'string' } }, required: ['map'] };
 
-const proposals = new Map();
+const proposals = keptDrafts('map');
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -99,11 +101,11 @@ export async function diffOf(before, after, file = MAP_DOC) {
   }
 }
 
-const quiet = { step() {}, note() {}, model() {}, onOut: undefined, signal: undefined };
+const quiet = { step() {}, note() {}, model() {}, progress() {}, onOut: undefined, signal: undefined };
 
 function readWords(text, tracked) {
   const sources = plural(tracked.filter(isSource).length, 'source file');
-  return text === null
+  return text === null || text.includes(MAP_PLACEHOLDER)
     ? `${sources} · no map yet`
     : `${sources} · ${plural(readMap(text, tracked).parts.length, 'part')} on the current map`;
 }
@@ -144,15 +146,14 @@ const gapsOf = (text, tracked) => ({
 async function shardsAnswer({ root, cfg, run, tracked, record }) {
   record.model('tier1');
   record.step('agent');
-  let done = 0;
   const shards = await shardMap({
     root,
     tracked,
     run: (options) => run({ ...options, cfg }),
     signal: record.signal,
-    onStep: (step) => {
-      done += 1;
-      record.note('agent', `${done} runs done · last: ${step.name}, ${step.status}`);
+    onStep: (step, { done, of, costUsd }) => {
+      record.note('agent', `${done} of ${of} runs done · last: ${step.name}, ${step.status}`);
+      record.progress(done / of, costUsd);
     },
   });
   if (record.signal?.aborted) {
@@ -216,6 +217,8 @@ async function propose({ root, mode, way = 'single', run, record = quiet }) {
 
 const wayFor = async (root, mode, asked) =>
   mode === 'first' && (await trackedOf(root)).filter(isMapSource).length > LINES_MAX ? 'shards' : asked;
+
+export const mapDraft = (root, mode = 'first') => proposals.get(`${path.resolve(root)}\n${mode}`) ?? null;
 
 export async function mapRun({
   root,
