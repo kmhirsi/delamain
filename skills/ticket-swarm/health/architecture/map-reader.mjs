@@ -33,12 +33,10 @@ export function globRegex(glob) {
 
 const inOrder = new WeakMap();
 
-function isOrdered(tracked) {
+function ordered(tracked) {
   if (!inOrder.has(tracked)) {
-    inOrder.set(
-      tracked,
-      tracked.every((file, at) => at === 0 || tracked[at - 1] <= file),
-    );
+    const already = tracked.every((file, at) => at === 0 || tracked[at - 1] <= file);
+    inOrder.set(tracked, already ? tracked : tracked.toSorted((a, b) => (a < b ? -1 : Number(a > b))));
   }
   return inOrder.get(tracked);
 }
@@ -57,15 +55,13 @@ function firstAt(tracked, text) {
 }
 
 export function startingWith(prefix, tracked) {
-  if (!isOrdered(tracked)) {
-    return tracked.filter((file) => file.startsWith(prefix));
-  }
-  const from = firstAt(tracked, prefix);
+  const names = ordered(tracked);
+  const from = firstAt(names, prefix);
   let to = from;
-  while (to < tracked.length && tracked[to].startsWith(prefix)) {
+  while (to < names.length && names[to].startsWith(prefix)) {
     to += 1;
   }
-  return tracked.slice(from, to);
+  return names.slice(from, to);
 }
 
 export function filesOf(span, tracked, set = new Set(tracked)) {

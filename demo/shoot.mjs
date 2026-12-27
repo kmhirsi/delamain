@@ -7,6 +7,7 @@ import { startServer } from '../skills/ticket-swarm/webui/server/webui-server.mj
 const VIEWS = { architecture: 'codebase', ux: 'design', ui: 'ui' };
 const READING_MS = 900_000;
 const SETTLED_MS = 3_000;
+const LOOK_MS = 250;
 
 const [root, out] = process.argv.slice(2);
 if (!root || !out) {
@@ -15,20 +16,17 @@ if (!root || !out) {
 }
 
 const reading = () =>
-  !document.body.hasAttribute('data-ready') ||
-  /Reading (?:the|every|your)|Reading…/u.test(document.querySelector('main')?.innerText ?? document.body.innerText);
+  !document.body.hasAttribute('data-ready') || /Reading (?:the|every|your)|Reading…/u.test(document.body.innerText);
 
 async function settle(page) {
   const end = Date.now() + READING_MS;
-  let quietSince = Date.now();
-  while (Date.now() - quietSince < SETTLED_MS) {
+  let quiet = 0;
+  while (quiet * LOOK_MS < SETTLED_MS) {
     if (Date.now() > end) {
       throw new Error('The view was still reading after fifteen minutes.');
     }
-    if (await page.evaluate(reading)) {
-      quietSince = Date.now();
-    }
-    await page.waitForTimeout(250);
+    quiet = (await page.evaluate(reading)) ? 0 : quiet + 1;
+    await page.waitForTimeout(LOOK_MS);
   }
 }
 
@@ -45,7 +43,7 @@ try {
   for (const [name, view] of Object.entries(VIEWS)) {
     const page = await context.newPage();
     await page.goto(`${url}#${view}`);
-    await page.addStyleTag({ content: '#usage, #usage-text, .pet { display: none !important }' });
+    await page.addStyleTag({ content: '#usage, #usage-text, #setup-note, .pet { display: none !important }' });
     await settle(page);
     const findings = page.locator('.dz-walk .dz-x');
     const places = await page.getByText(/\d+ places? ·/u).count();
