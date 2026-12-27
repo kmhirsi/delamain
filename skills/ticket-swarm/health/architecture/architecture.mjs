@@ -19,7 +19,7 @@ import { fillReadings, isRead, usesOf } from './architecture-uses.mjs';
 import { isConfigFile } from './architecture-resolve.mjs';
 import { filesAtCommit, filesOnDisk } from './file-reader.mjs';
 import { loadParser } from './parser.mjs';
-import { goneOf, readMap } from './map-reader.mjs';
+import { goneOf, MAP_PLACEHOLDER, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
 import { mainBranch } from '../registry/shared.mjs';
 import { readStories } from './stories-reader.mjs';
@@ -245,7 +245,8 @@ function folderPart(name, purpose, groups) {
 
 function mapOf(mapText, tracked) {
   const sources = tracked.filter(isSource);
-  const map = mapText === null ? { parts: [], unmapped: tracked } : readMap(mapText, tracked);
+  const unwritten = mapText === null || mapText.includes(MAP_PLACEHOLDER);
+  const map = unwritten ? { parts: [], unmapped: tracked } : readMap(mapText, tracked);
   if (map.parts.length === 0) {
     const tops = groupBy(sources, topOf);
     const parts = [...tops].map(([top, files]) => folderPart(top, '', new Map([[top, files]])));

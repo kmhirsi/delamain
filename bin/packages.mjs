@@ -8,7 +8,7 @@ const NAME = '@kmhirsi/delamain';
 const HOME = 'https://github.com/kmhirsi/delamain';
 const REGISTRY = 'https://registry.npmjs.org';
 const DESC = 'Web UI that plans, builds and reviews features with agents';
-const TRIES = 30;
+const TRIES = 120;
 const WAIT_MS = 10_000;
 
 export const FORMULA = 'Formula/delamain.rb';
