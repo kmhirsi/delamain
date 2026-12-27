@@ -84,14 +84,14 @@ function settled(was, act, answer) {
   return answer.error ? { ...was, commit: { ...was.commit, error: answer.error } } : { ...was, ...answer.patch };
 }
 
-export async function draftAct(act, id, message = '') {
+export async function draftAct(act, id, extra = {}) {
   if (state.acting.has(id)) {
     return { error: '' };
   }
   state.acting.set(id, act);
   tell();
   const was = state.full.get(id) ?? [...state.accepted.values()].find((draft) => draft.id === id) ?? null;
-  const answer = await ask(`/pet/draft/${act}`, { id, ...(message ? { message } : {}) });
+  const answer = await ask(`/pet/draft/${act}`, { id, ...extra });
   state.acting.delete(id);
   const next = was ? settled(was, act, answer) : null;
   if (next) {

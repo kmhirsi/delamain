@@ -122,6 +122,7 @@ const draftWorlds = new WeakMap();
 const folds = { part: 'look' };
 const runsSeen = { open: false, shut: null };
 let repaint = () => {};
+let redrawAll = () => {};
 
 if (globalThis.document) {
   const themed = () => repaint();
@@ -608,6 +609,11 @@ function refill(box, items) {
   }
 }
 
+function confirmed(threatModel) {
+  read.snapshot = { ...read.snapshot, threatModel };
+  redrawAll();
+}
+
 function agreedOn() {
   const extras = agreedNow();
   const marks = agreedMarks(extras.impact, extras.items);
@@ -688,13 +694,14 @@ function stage(base, laid, changed, draft = null) {
     const names = agreed ? touchedParts(whole, agreed.marks) : new Set();
     return whole.parts.some((part) => names.has(part.name) && isTests(part));
   };
-  const inThreats = () => lens === 'security' && place === null && draft === null;
+  const threatDraft = draft?.name === 'threats' ? draft : null;
+  const inThreats = () => lens === 'security' && place === null && (draft === null || threatDraft !== null);
   const worldOf = () => {
     const laidOut = lensWorld(world, lens);
     marked = changes?.data ? changesOn(world, { ...changes.data, fresh: changes.fresh ?? [] }) : null;
     const whole = marked ? changedWorld(laidOut, marked) : problemsOnly(laidOut, place);
     const focus = world.parts.find((part) => part.name === place?.part);
-    const all = query.dev === 'on' || draft || isTests(focus) || holdsTests(whole);
+    const all = query.dev === 'on' || (draft && !threatDraft) || isTests(focus) || holdsTests(whole);
     const shownWorld = all ? { ...whole, fold: null } : productWorld(whole);
     return inThreats() ? threats.worldOf(shownWorld) : shownWorld;
   };
@@ -936,7 +943,7 @@ function stage(base, laid, changed, draft = null) {
   };
   const listFor = () => listItems(snapshot, place, lens);
   const boxItems = (records) => {
-    const drafted = draft && !narrow.matches ? [draft.box] : [];
+    const drafted = draft && !narrow.matches && !inThreats() ? [draft.box] : [];
     if (drafted.length > 0 && !place && !(stories && draft.name === 'stories')) {
       return drafted;
     }
@@ -1013,7 +1020,7 @@ function stage(base, laid, changed, draft = null) {
     runs.hidden = !on;
     below.replaceChildren(
       ...(runShown() && narrow.matches ? [runBox()] : []),
-      ...(draft && narrow.matches ? [draft.box] : []),
+      ...(draft && narrow.matches && !inThreats() ? [draft.box] : []),
     );
   };
   const agreedLook = () => {
@@ -1155,7 +1162,12 @@ function stage(base, laid, changed, draft = null) {
       drawnFor = null;
       sync();
     },
+    draft: threatDraft,
     changed: (threatModel) => {
+      if (threatDraft) {
+        confirmed(threatModel);
+        return;
+      }
       Object.assign(base, { threatModel });
       snapshot = { ...snapshot, threatModel };
       drawnFor = null;
@@ -1255,7 +1267,8 @@ export function render(el, model, nav) {
   if (model) {
     readFor(model, () => nav.redraw());
   }
-  onDraft(() => nav.redraw());
+  redrawAll = () => nav.redraw();
+  onDraft(redrawAll);
   seeChatDraft();
   watchRuns({ redraw: () => nav.redraw(), join: joinRun, hasDraft });
   const draft = read.snapshot ? draftShown() : null;

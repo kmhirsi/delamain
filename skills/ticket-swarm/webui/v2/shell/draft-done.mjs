@@ -6,7 +6,7 @@ const chip = (tone, text) => h('span', { class: 'chip', 'data-tone': tone }, tex
 
 const namesOf = (draft) => (draft.files ?? []).map((file) => file.path).join(' and ');
 
-const commit = (act, id, message) => void draftAct(act, id, message);
+const commit = (act, id, message) => void draftAct(act, id, { message });
 
 const LEAVE_MS = 6000;
 

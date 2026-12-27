@@ -7,16 +7,20 @@ import {
   isDraft,
   isDrawn,
   keptThreats,
+  outOf,
   threatModelOf,
   threatsOf,
   waysFor,
 } from './codebase-threats.mjs';
 import { goWith, hashWith, plural } from './codebase-head.mjs';
+import { askDelamain, draftAsk, updateAsk } from './codebase-threat-prompt.mjs';
+import { agentButton } from '../../shell/agent-button.mjs';
 import { boxHead, foldOf, segOf } from '../../shell/canvas-kit.mjs';
 import { h } from '../../shell/dom.mjs';
 
 const PROOFS = ['Tested', 'Attacked', 'Verified by a person', 'Proven'];
 const ROWS = 12;
+const MARKS = { new: ['New', 'green'], changed: ['Changed', 'amber'] };
 
 const say = (...text) => h('p', { class: 'cb-say' }, ...text);
 const dot = (state) => h('i', { class: 'th-dot', 'data-state': state, 'aria-hidden': 'true' });
@@ -61,7 +65,19 @@ const nameOf = (list, id) => {
   return found?.name ?? found?.title;
 };
 
-function threatMore(threat, { model, open }) {
+const chip = ([words, tone]) => h('span', { class: 'chip', 'data-tone': tone }, words);
+
+function leaveOut(threat, { model, dropped, drop }) {
+  if (!isDraft(model)) {
+    return null;
+  }
+  const id = outOf(threat);
+  const out = dropped.has(id);
+  return act(out ? 'Put it back' : 'Leave it out', () => drop(id, !out), { 'data-act': 'leave-out' });
+}
+
+function threatMore(threat, opts) {
+  const { model, open } = opts;
   const ways = threat.in.filter((one) => !one.problem);
   return h(
     'div',
@@ -73,19 +89,25 @@ function threatMore(threat, { model, open }) {
     ways.length > 0 ? labelled('Way in', ...ways.map((one) => placeButton(one, open))) : null,
     labelled('Guard', threat.guard && !threat.guard.problem ? placeButton(threat.guard, open) : 'None found'),
     proofRow(threat, open),
+    leaveOut(threat, opts),
   );
 }
 
 function threatRow(threat, opts) {
-  const { picked, point } = opts;
+  const { picked, point, marks, dropped, model } = opts;
   const on = picked === threat.id;
+  const kept = keptThreats(model, dropped).includes(threat);
   const row = act(h('span', {}, threat.title), () => goWith({ threat: on ? null : threat.id, who: null }), {
     class: 'th-row',
     'aria-expanded': String(on),
     'data-threat': threat.id,
+    'data-out': kept ? null : '',
     'data-keep': `threat-${threat.id}`,
   });
   row.prepend(dot(threat.state));
+  if (MARKS[marks[threat.id]]) {
+    row.append(chip(MARKS[marks[threat.id]]));
+  }
   row.addEventListener('pointerenter', () => point(threat.id));
   row.addEventListener('pointerleave', () => point(null));
   return h('li', {}, row, on ? threatMore(threat, opts) : null);
@@ -151,7 +173,7 @@ function foundItems(snapshot, { folds, open }) {
   ];
 }
 
-function unnamedFold(snapshot, { folds, open }) {
+function unnamedFold(snapshot, { folds, open, draft, branch }) {
   const { unnamed, dev, unread } = waysFor(snapshot);
   return [
     unreadLine(unread),
@@ -159,6 +181,11 @@ function unnamedFold(snapshot, { folds, open }) {
       folds,
       { id: 'unnamed', mark: 'eye', title: 'Found, in no threat', count: countIn(unnamed), tone: 'amber' },
       ...wayGroups(unnamed, open),
+      draft || branch !== null || unnamed.length === 0
+        ? null
+        : agentButton('Add them to the model', updateAsk(snapshot), askDelamain, {
+            props: { 'data-act': 'update-threats' },
+          }),
     ),
     foldOf(
       folds,
@@ -184,25 +211,25 @@ function tickList(title, list, { dropped, drop }) {
   ];
 }
 
+function draftActs({ draft, branch, pending, confirm, discard, open }) {
+  const sure = act(pending ? 'Confirming…' : 'Confirm', confirm, {
+    class: 'primary',
+    disabled: pending,
+    'data-act': 'confirm-threats',
+  });
+  return draft
+    ? [sure, act('Discard', discard, { disabled: pending, 'data-act': 'discard-threats' })]
+    : [branch === null ? sure : null, act('Open the file', () => open(THREAT_DOC, null))];
+}
+
 function draftItems(model, opts) {
-  const { dropped, confirm, pending, error, branch, open } = opts;
+  const { dropped, error, branch } = opts;
   const gone = model.threats.length - keptThreats(model, dropped).length;
   return [
     ...tickList('What do we protect?', model.assets, opts),
     ...tickList('From whom?', model.actors, opts),
     gone > 0 ? say(`Confirm also takes out ${plural(gone, 'threat')} of what is unticked.`) : null,
-    h(
-      'div',
-      { class: 'th-acts' },
-      branch === null
-        ? act(pending ? 'Confirming…' : 'Confirm', confirm, {
-            class: 'primary',
-            disabled: pending,
-            'data-act': 'confirm-threats',
-          })
-        : null,
-      act('Open the file', () => open(THREAT_DOC, null)),
-    ),
+    h('div', { class: 'th-acts' }, ...draftActs(opts)),
     branch === null ? null : say(`Check out ${branch} to confirm it.`),
     error ? h('p', { class: 'th-problem', role: 'alert' }, error) : null,
   ];
@@ -217,7 +244,7 @@ const problemRows = ({ problems, threats }) =>
     return h('p', {}, name ? `${name}: ${one.text}` : one.text);
   });
 
-function whyBroken(model, open) {
+function whyBroken(snapshot, model, { open, draft, branch }) {
   if (model.problems.length === 0) {
     return null;
   }
@@ -227,17 +254,60 @@ function whyBroken(model, open) {
     'red',
     title,
     ...problemRows(model),
-    act('Open the file', () => open(THREAT_DOC, null)),
+    draft
+      ? null
+      : h(
+          'div',
+          { class: 'th-acts' },
+          branch === null
+            ? agentButton('Mend it', updateAsk(snapshot), askDelamain, { props: { 'data-act': 'mend-threats' } })
+            : null,
+          act('Open the file', () => open(THREAT_DOC, null)),
+        ),
   );
 }
 
-function headWords(model, threats) {
+function headWords(model, threats, draft) {
+  if (draft) {
+    return `${draft.title}. Nothing is written until you confirm. Reply in the chat to change it.`;
+  }
   if (model.state === 'confirmed') {
     return `${countWords(threats)}. Confirmed ${model.confirmedAt}.`;
   }
   return model.state === 'changed'
     ? `Changed since you confirmed it on ${model.confirmedAt}. Check it, then confirm.`
     : 'A draft from the code. Only you know what matters: correct it, then confirm.';
+}
+
+function goneThreats(draft) {
+  const gone = draft?.changes.removed ?? [];
+  return gone.length === 0
+    ? null
+    : groupOf(
+        ['Taken out'],
+        gone.length,
+        gone.map((one) => h('li', { class: 'th-gone' }, one.title)),
+      );
+}
+
+function marksOf(draft) {
+  const marks = draft?.changes.threats ?? {};
+  return Object.values(marks).every((one) => one === 'new') ? {} : marks;
+}
+
+function firstItems(snapshot, { branch }) {
+  return banner(
+    'amber',
+    'No threat model yet',
+    h('p', {}, 'Nobody has said what to protect here, or from whom. So this page cannot call the repo safe.'),
+    branch === null
+      ? agentButton('Draft the threat model', draftAsk(snapshot), askDelamain, {
+          primary: true,
+          big: true,
+          props: { 'data-act': 'draft-threats' },
+        })
+      : h('p', {}, `Check out ${branch} to draft one.`),
+  );
 }
 
 function drawnItems(snapshot, model, opts) {
@@ -251,9 +321,9 @@ function drawnItems(snapshot, model, opts) {
     act: () => setTab(id),
     data: { tab: id, keep: `tab-${id}` },
   });
-  const shown = { ...opts, model, picked: pick.threat?.id ?? null };
+  const shown = { ...opts, model, marks: marksOf(opts.draft), picked: pick.threat?.id ?? null };
   return [
-    say(headWords(model, model.threats)),
+    say(headWords(model, model.threats, opts.draft)),
     draft
       ? segOf('Threat model', [item('model', 'Model'), item('threats', `Threats ${model.threats.length}`)], {
           class: 'seg th-tabs',
@@ -267,6 +337,7 @@ function drawnItems(snapshot, model, opts) {
             : null,
           threats.length === 0 ? say('No threat names it.') : null,
           ...threatGroups(threats, shown),
+          goneThreats(opts.draft),
           ...unnamedFold(snapshot, opts),
         ]),
   ];
@@ -281,23 +352,11 @@ export function threatItems(snapshot, opts) {
   );
   return [
     boxHead('Threat model', { mark: 'security', href: hashWith({ look: 'off' }), off: 'Close' }),
-    whyBroken(model, opts.open),
+    opts.done,
+    whyBroken(snapshot, model, opts),
     ...(isDrawn(model)
       ? drawnItems(snapshot, model, opts)
-      : [
-          model.state === 'none'
-            ? banner(
-                'amber',
-                'No threat model yet',
-                h(
-                  'p',
-                  {},
-                  'Nobody has said what to protect here, or from whom. So this page cannot call the repo safe.',
-                ),
-              )
-            : null,
-          ...foundItems(snapshot, opts),
-        ]),
+      : [model.state === 'none' ? firstItems(snapshot, opts) : null, ...foundItems(snapshot, opts)]),
     other,
   ].filter(Boolean);
 }

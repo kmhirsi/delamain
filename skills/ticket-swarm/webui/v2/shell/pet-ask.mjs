@@ -5,7 +5,7 @@ export function onPetPrompt(act) {
   write = act;
 }
 
-export const petPrompt = (text) => write(String(text ?? ''));
+export const petPrompt = (text, brief = null) => write(String(text ?? ''), brief);
 
 export function onPetRect(read) {
   rect = read;

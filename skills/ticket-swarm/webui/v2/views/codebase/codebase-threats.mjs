@@ -22,8 +22,12 @@ export function pickOf(model, query) {
   return { threat, who };
 }
 
+export const outOf = (threat) => `#${threat.id}`;
+
 export const keptThreats = (model, dropped) =>
-  dropped.size === 0 ? model.threats : model.threats.filter((one) => !dropped.has(one.from) && !dropped.has(one.to));
+  dropped.size === 0
+    ? model.threats
+    : model.threats.filter((one) => ![one.from, one.to, outOf(one)].some((id) => dropped.has(id)));
 
 export function threatsOf(threats, { threat, who }) {
   if (threat) {

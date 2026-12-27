@@ -310,6 +310,8 @@ export function commitRow(item, onDraft, acting) {
   );
 }
 
+const LOOK_FIRST = '#codebase?lens=security';
+
 function draftHead(item, strong, tone = 'blue') {
   return h(
     'header',
@@ -396,13 +398,17 @@ export function draftCard(item, onDraft, given) {
     h(
       'div',
       { class: 'talk-ask-row' },
-      btn('Accept', words('accept', 'Accept'), act('accept'), {
-        cls: 'primary',
-        title: `Write ${namesOf(item)}`,
-        props: off('accept'),
-      }),
+      item.confirm
+        ? h('a', { class: 'btn primary', href: LOOK_FIRST }, 'Check it on the map')
+        : btn('Accept', words('accept', 'Accept'), act('accept'), {
+            cls: 'primary',
+            title: `Write ${namesOf(item)}`,
+            props: off('accept'),
+          }),
       btn('Discard', words('discard', 'Discard'), act('discard'), { cls: 'ghost', props: off('discard') }),
-      here ? null : h('a', { class: 'talk-draft-see', href: `#${item.view}` }, `See it on ${name}`, icon('external')),
+      here || item.confirm
+        ? null
+        : h('a', { class: 'talk-draft-see', href: `#${item.view}` }, `See it on ${name}`, icon('external')),
       h('span', { class: 'ck-meta talk-draft-hint' }, 'Nothing is written yet. Reply to change it.'),
     ),
   );
