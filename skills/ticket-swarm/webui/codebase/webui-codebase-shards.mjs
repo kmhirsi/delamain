@@ -191,8 +191,17 @@ export function restKeysOf(rest) {
     .slice(0, REST_KEYS);
 }
 
+const OTHER = 'Other';
 const NONE = new Set();
-const inLine = (name, tracked, set) => filesOf(name.replaceAll(' ', '?'), tracked, set);
+const spanOf = (name) => (name.includes(' ') && name.endsWith('/') ? `${name}**` : name).replaceAll(' ', '?');
+const inSpan = (name, tracked) => filesOf(spanOf(name), tracked, NONE);
+
+function insideOf(name, tracked) {
+  const glob = name.search(/[*?]/u);
+  const line = glob >= 0 || name.endsWith('/') ? name : `${name}/`;
+  const start = glob >= 0 ? line.slice(0, glob) : line;
+  return inSpan(line, tracked).filter((file) => file.startsWith(start));
+}
 
 const key = (text) =>
   String(text ?? '')
@@ -222,7 +231,7 @@ export function mergeShards(answers, tracked) {
           .replace(/^\.\//u, '')
           .replaceAll('`', '');
         const purpose = String(one?.purpose ?? '').trim();
-        const inside = file.length > 1 && !set.has(file) ? inLine(file, tracked, set) : [];
+        const inside = file.length > 1 && !set.has(file) ? insideOf(file, tracked) : [];
         if (inside.length > 0) {
           for (const t of inside) add(t, '');
           continue;
@@ -242,7 +251,7 @@ export function mergeShards(answers, tracked) {
       if (!into) {
         into = {
           id: `a${areas.length + 1}`,
-          part: String(area.part ?? '').trim() || 'Other',
+          part: String(area.part ?? '').trim() || OTHER,
           name: name || 'Files',
           purpose: String(area.purpose ?? '').trim(),
           surface: String(area.surface ?? '').trim(),
@@ -291,7 +300,7 @@ export function mergeOutside(list) {
   return out;
 }
 
-const tick = (file) => `\`${file.replaceAll(' ', '?')}\``;
+const tick = (file) => `\`${spanOf(file)}\``;
 const sentence = (text) => {
   const s = String(text ?? '')
     .replaceAll('`', '')
@@ -301,25 +310,27 @@ const sentence = (text) => {
 };
 const plain = (text) => sentence(text).replace(/[.!?]$/u, '');
 
+export const PARTS_MAX = 24;
 export const FOLD_MIN = 5;
 export const DIRECT_MIN = 40;
 
-function spansOf(area, tracked, owner) {
+function spansOf(area, tracked, owner, folded) {
   const mine = new Set(area.files.map((f) => f.path));
   const free = (file) => mine.has(file) || !owner.has(file);
+  const allFree = (inside, folder) => inside.every((file) => file.startsWith(`${folder}/`) && free(file));
   const directOk = new Map();
   const allDirect = (folder) => {
     if (!directOk.has(folder)) {
-      const inside = inLine(`${folder}/*`, tracked, NONE);
-      directOk.set(folder, inside.length > DIRECT_MIN && inside.every(free));
+      const inside = inSpan(`${folder}/*`, tracked);
+      directOk.set(folder, inside.length > DIRECT_MIN && allFree(inside, folder));
     }
     return directOk.get(folder);
   };
   const folderOk = new Map();
   const ok = (folder) => {
     if (!folderOk.has(folder)) {
-      const inside = inLine(`${folder}/`, tracked, NONE);
-      folderOk.set(folder, inside.length >= FOLD_MIN && inside.every(free));
+      const inside = inSpan(`${folder}/`, tracked);
+      folderOk.set(folder, inside.length >= FOLD_MIN && allFree(inside, folder));
     }
     return folderOk.get(folder);
   };
@@ -341,7 +352,7 @@ function spansOf(area, tracked, owner) {
       }
     }
     const right = parts.slice(0, -1).join('/');
-    if (span === null && right && allDirect(right)) {
+    if (folded && span === null && right && allDirect(right)) {
       span = `${right}/*`;
     }
     if (span === null) {
@@ -354,43 +365,104 @@ function spansOf(area, tracked, owner) {
   return spans;
 }
 
-const topFolder = (area) => area.files[0]?.path.split('/')[0];
+const count = (counts, name, by = 1) => counts.set(name, (counts.get(name) ?? 0) + by);
 
-function nearestOf(order, byId) {
+function foldersOf(areas) {
   const counts = new Map();
-  const count = (k, part) => {
-    const row = counts.get(k) ?? new Map();
-    counts.set(k, row.set(part, (row.get(part) ?? 0) + 1));
-  };
-  for (const part of order) {
-    for (const area of part.areas.map((id) => byId.get(id))) {
-      count(`part ${key(area.part)}`, part);
-      count(`folder ${topFolder(area)}`, part);
+  for (const { files } of areas) {
+    for (const { path: file } of files) {
+      for (let slash = file.indexOf('/'); slash >= 0; slash = file.indexOf('/', slash + 1)) {
+        count(counts, file.slice(0, slash + 1));
+      }
     }
   }
-  const most = (k) => [...(counts.get(k) ?? [])].toSorted((a, b) => b[1] - a[1])[0]?.[0];
-  return (area) => most(`part ${key(area.part)}`) ?? most(`folder ${topFolder(area)}`);
+  return counts;
 }
 
-export function renderMap({ title, intro, parts, outside }, merged, tracked) {
+function nearestOf(folders, places) {
+  let best = null;
+  for (const place of places) {
+    let [depth, files] = [0, 0];
+    for (const [folder, own] of folders) {
+      const there = place.folders.get(folder) ?? 0;
+      depth += there > 0 ? own : 0;
+      files += there;
+    }
+    if (depth > 0 && (best === null || depth > best.depth || (depth === best.depth && files > best.files))) {
+      best = { place, depth, files };
+    }
+  }
+  return best?.place ?? null;
+}
+
+const placesOf = (order, byId) =>
+  order.map((part) => {
+    const areas = part.areas.map((id) => byId.get(id));
+    return { part, folders: foldersOf(areas), files: areas.reduce((sum, area) => sum + area.files.length, 0) };
+  });
+
+const mostCounted = (counts) => [...(counts ?? [])].toSorted((a, b) => b[1] - a[1])[0]?.[0];
+
+function neighbourOf(order, byId) {
+  const places = placesOf(order, byId);
+  const named = new Map();
+  for (const { part } of places) {
+    for (const id of part.areas) {
+      const name = key(byId.get(id).part);
+      named.set(name, count(named.get(name) ?? new Map(), part));
+    }
+  }
+  return (area) => mostCounted(named.get(key(area.part))) ?? nearestOf(foldersOf([area]), places)?.part;
+}
+
+function fewerParts(order, byId, most = PARTS_MAX) {
+  if (order.length <= most) return order;
+  const places = placesOf(order, byId);
+  let other = places.find(({ part }) => key(part.name) === key(OTHER));
+  while (places.length > most) {
+    const least = places
+      .filter((place) => place !== other)
+      .reduce((small, place) => (place.files < small.files ? place : small));
+    places.splice(places.indexOf(least), 1);
+    let into = nearestOf(least.folders, places) ?? other;
+    if (!into) {
+      other = { part: { name: OTHER, purpose: '', areas: [] }, folders: new Map(), files: 0 };
+      places.push(other);
+      into = other;
+    }
+    const { part } = into;
+    into.part = {
+      ...part,
+      areas: [...part.areas, ...least.part.areas],
+      interface: [...(part.interface ?? []), ...(least.part.interface ?? [])],
+      contracts: [...(part.contracts ?? []), ...(least.part.contracts ?? [])],
+    };
+    into.files += least.files;
+    for (const [folder, files] of least.folders) count(into.folders, folder, files);
+  }
+  return places.map(({ part }) => part);
+}
+
+export function renderMap({ title, intro, parts, outside }, merged, tracked, { folded = false } = {}) {
   const byId = new Map(merged.areas.map((a) => [a.id, a]));
   const used = new Set();
-  const order = [];
+  const named = [];
   for (const part of parts ?? []) {
     const ids = (part.areas ?? []).filter((id) => byId.has(id) && !used.has(id));
     ids.forEach((id) => used.add(id));
-    if (ids.length > 0) order.push({ ...part, areas: ids });
+    if (ids.length > 0) named.push({ ...part, areas: ids });
   }
   const left = merged.areas.filter((a) => !used.has(a.id));
-  const nearest = nearestOf(order, byId);
+  const neighbour = folded && left.length > 0 ? neighbourOf(named, byId) : () => null;
   for (const area of left) {
-    let part = order.find((p) => key(p.name) === key(area.part)) ?? nearest(area);
+    let part = named.find((p) => key(p.name) === key(area.part)) ?? neighbour(area);
     if (!part) {
       part = { name: area.part, purpose: '', areas: [] };
-      order.push(part);
+      named.push(part);
     }
     part.areas.push(area.id);
   }
+  const order = fewerParts(named, byId);
   const known = new Set(tracked);
   const owner = new Map();
   for (const a of merged.areas) for (const f of a.files) owner.set(f.path, a.id);
@@ -413,7 +485,7 @@ export function renderMap({ title, intro, parts, outside }, merged, tracked) {
       const a = byId.get(id);
       const surface = a.surface ? ` Surface: ${plain(a.surface)}.` : '';
       lines.push(
-        `- **${plain(a.name).replaceAll('*', '')}**: ${sentence(a.purpose) || 'Files of this area.'}${surface} ${spansOf(a, tracked, owner).join(', ')}`,
+        `- **${plain(a.name).replaceAll('*', '')}**: ${sentence(a.purpose) || 'Files of this area.'}${surface} ${spansOf(a, tracked, owner, folded).join(', ')}`,
       );
     }
     lines.push('');
@@ -637,7 +709,6 @@ export const TOP_SCHEMA = {
   required: ['title', 'intro', 'parts', 'outside'],
 };
 
-export const PARTS_MAX = 24;
 const MANY_AREAS = 400;
 
 export function topPrompt(merged) {
@@ -778,6 +849,7 @@ export async function shardMap({
     },
     merged,
     tracked,
+    { folded },
   );
   return {
     map,
