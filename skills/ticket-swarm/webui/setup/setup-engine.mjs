@@ -21,6 +21,7 @@ const FREE = new Set(['health', 'ui', 'rules']);
 const PAID = new Set(['map', 'stories']);
 const MODES = new Set(['stop', 'all']);
 const PER_MINUTE = 120;
+const WHO_KEPT_MS = 30e3;
 const USD = { map: 0.0009, stories: 0.003 };
 const known = new Set(STEPS.map((step) => step.id));
 
@@ -45,7 +46,7 @@ export function setupEngine({
   work = WORK,
   accept = ACCEPT,
 }) {
-  const live = { step: null, from: 0, trying: null };
+  const live = { step: null, from: 0, trying: null, who: null };
   const counted = { files: null };
 
   const running = () => live.step;
@@ -263,6 +264,13 @@ export function setupEngine({
     return { id, steps: steps.filter((step) => step.id !== 'review'), costUsd, tokens, files, startedAt, share, now };
   };
 
+  function whoNow() {
+    if (!live.who || Date.now() - live.who.at > WHO_KEPT_MS) {
+      live.who = { at: Date.now(), facts: whoFacts(root) };
+    }
+    return live.who.facts;
+  }
+
   async function read() {
     const state = readState(root);
     const { steps, at } = stepsOf(root, live.step);
@@ -274,7 +282,7 @@ export function setupEngine({
     }
     counted.files ??= await count();
     const [who, facts, unsaved] = await Promise.all([
-      step.id === 'who' ? whoFacts(root) : null,
+      step.id === 'who' ? whoNow() : null,
       step.state === 'review' ? factsFor(root, step.id) : null,
       step.id === 'build' ? setupChanges(root) : null,
     ]);
@@ -306,6 +314,7 @@ export function setupEngine({
       throw new ActionError('There is no such action.');
     }
     await count();
+    live.who = null;
     await acts[body.act](body);
     return read();
   }

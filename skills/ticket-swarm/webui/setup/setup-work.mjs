@@ -5,13 +5,14 @@ import { freemem, totalmem } from 'node:os';
 import { MAP_DOC } from '../../health/architecture-record.mjs';
 import { readMap, readStories } from '../../health/index.mjs';
 import { writeSpec } from '../../../design-spec/spec.mjs';
-import { lastWords, otherAuthors, setUpPrivate } from '../server/webui-private.mjs';
+import { lastWords, othersIn, recentArgs, setUpPrivate } from '../server/webui-private.mjs';
 import { designSpecOf, SAVED_DIR } from '../server/webui-design-spec.mjs';
 import { ActionError } from '../server/webui-http.mjs';
 import { codebaseOf } from '../codebase/webui-codebase.mjs';
 import { mapDraft, mapRun } from '../codebase/webui-codebase-map.mjs';
 import { storiesDraft, storiesRun } from '../codebase/webui-codebase-stories.mjs';
 import { isMapSource } from '../codebase/webui-codebase-shards.mjs';
+import { UPSTREAM_ARGS, upstreamIn } from '../../private/files.mjs';
 import { readMark } from '../../../update-gh-board/private-mark.mjs';
 import { keepPicture } from './setup-picture.mjs';
 import { rulesFound } from './setup-rules.mjs';
@@ -55,13 +56,16 @@ export async function remoteOf(root) {
 }
 
 async function writersOf(root) {
-  const [me, log] = await Promise.all([
+  const [me, log, refs] = await Promise.all([
     runFile('git', ['-C', root, 'config', 'user.email']),
     runFile('git', ['-C', root, 'log', `-${HISTORY}`, '--format=%ae']),
+    runFile('git', ['-C', root, ...UPSTREAM_ARGS]),
   ]);
   const all = new Set(log.out.toLowerCase().split(/\r?\n/u).filter(Boolean));
   const mine = all.delete(me.out.toLowerCase());
-  return { mine, others: all.size };
+  const tip = upstreamIn(refs.out);
+  const recent = tip ? await runFile('git', ['-C', root, ...recentArgs(tip)]) : null;
+  return { mine, others: all.size, lately: recent?.ok ? othersIn(recent.out, me.out) : 0 };
 }
 
 export async function whoFacts(root) {
@@ -69,7 +73,7 @@ export async function whoFacts(root) {
   return {
     remote: remote?.repo ?? null,
     elsewhere: Boolean(remote) && !remote.repo,
-    others: otherAuthors(root),
+    others: writers.lately,
     stranger: !writers.mine && writers.others > 0,
   };
 }

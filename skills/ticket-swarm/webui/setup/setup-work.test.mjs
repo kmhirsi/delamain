@@ -63,6 +63,8 @@ void test('the first page knows where the repo lives and if its code is by other
   assert.deepEqual([(await remoteOf(mine)).repo, (await whoFacts(mine)).elsewhere], [null, true]);
   const theirs = repo(t, { a: 'a' }, 'other@example.com');
   assert.equal((await whoFacts(theirs)).stranger, true);
+  git(theirs, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  assert.equal((await whoFacts(theirs)).others, 1);
 });
 
 void test('sharing with the team writes files here and asks nothing of GitHub', async (t) => {

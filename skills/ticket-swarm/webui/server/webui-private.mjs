@@ -38,14 +38,19 @@ function gitOr(root, args, fallback = '') {
   }
 }
 
+export const recentArgs = (tip) => ['log', '--since=30.days.ago', '--format=%ae', tip];
+
+export function othersIn(log, mine) {
+  const authors = log.toLowerCase().split(/\r?\n/u);
+  return new Set(authors.filter((one) => one && one !== mine.toLowerCase())).size;
+}
+
 export function otherAuthors(root) {
   const tip = upstreamOf(root);
   if (!tip) {
     return 0;
   }
-  const mine = gitOr(root, ['config', 'user.email']).toLowerCase();
-  const authors = gitOr(root, ['log', '--since=30.days.ago', '--format=%ae', tip]).toLowerCase().split('\n');
-  return new Set(authors.filter((one) => one && one !== mine)).size;
+  return othersIn(gitOr(root, recentArgs(tip)), gitOr(root, ['config', 'user.email']));
 }
 
 const shared = new Map();
