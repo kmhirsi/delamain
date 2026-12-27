@@ -13,6 +13,7 @@ import {
   mergeAreas,
   mergeShards,
   outlineOf,
+  candidatesOf,
   renderMap,
   restKeysOf,
   restListing,
@@ -454,4 +455,11 @@ test('a package named under Outside is not a file that is gone', () => {
     '- **Azure**: The cloud. Packages: `@azure/identity`, `fs/promises`.',
   ].join('\n');
   assert.deepEqual(goneOf(map, ['src/a.js']), ['src/lost.js']);
+});
+
+test('the candidate parts are named by a shallower folder when there are too many', () => {
+  const parts = ['a/x/one', 'a/x/two', 'a/y', 'b'].map((folder) => ({ folder, files: 3 }));
+  assert.deepEqual(candidatesOf(parts, 4), ['a/x/one (3)', 'a/x/two (3)', 'a/y (3)', 'b (3)']);
+  assert.deepEqual(candidatesOf(parts, 3), ['a/x (6)', 'a/y (3)', 'b (3)']);
+  assert.deepEqual(candidatesOf(parts, 1), ['a (9)', 'b (3)']);
 });

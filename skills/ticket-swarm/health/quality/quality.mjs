@@ -28,6 +28,7 @@ const BANDS = [
 ];
 const MAX_BYTES = 1 << 20;
 const JSCPD_TIMEOUT_MS = 120e3;
+const COMPARABLE_FILES = 5000;
 
 const JS_TS = /\.(?:[cm]?[jt]s|[jt]sx)$/iu;
 export const SOURCE =
@@ -392,7 +393,7 @@ const minutesOf = (issues) =>
 
 const reason = (error) => String(error?.message ?? error).split('\n')[0];
 
-export async function qualityOf(root, { exec }) {
+export async function qualityOf(root, { exec, comparable = COMPARABLE_FILES }) {
   const limits = thresholdsOf(root);
   const files = sourceFiles(root, exec);
   const notes = [];
@@ -403,10 +404,14 @@ export async function qualityOf(root, { exec }) {
     notes.push(`JS and TS checks did not run: oxc-parser could not load (${reason(error)})`);
   }
   let dupes = new Map();
-  try {
-    dupes = duplicates(root, exec, limits, new Map(files.map((f) => [f.file, f.text])));
-  } catch (error) {
-    notes.push(`Duplication did not run: jscpd failed (${reason(error)})`);
+  if (files.length > comparable) {
+    notes.push(`Duplication did not run: the repo has more than ${comparable} source files`);
+  } else {
+    try {
+      dupes = duplicates(root, exec, limits, new Map(files.map((f) => [f.file, f.text])));
+    } catch (error) {
+      notes.push(`Duplication did not run: jscpd failed (${reason(error)})`);
+    }
   }
   let remediation = 0;
   let development = 0;

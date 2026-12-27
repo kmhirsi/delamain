@@ -155,7 +155,7 @@ const depthOf = (file) => file.split('/').length - 1;
 
 export function restListing(rest, limit = REST_LIMIT) {
   if (rest.length <= limit) return [...rest];
-  const deepest = Math.max(0, ...rest.map(depthOf));
+  const deepest = rest.reduce((most, file) => Math.max(most, depthOf(file)), 0);
   let best = null;
   for (let d = 0; d <= deepest; d++) {
     const lines = new Map();
@@ -535,6 +535,22 @@ export function excerptsOf(root, files, chars = SHARD_CHARS, lines = null) {
   });
 }
 
+export const CANDIDATES_MAX = 1200;
+
+export function candidatesOf(parts, most = CANDIDATES_MAX) {
+  let depth = parts.reduce((deepest, one) => Math.max(deepest, one.folder.split('/').length), 1);
+  let folders = new Map(parts.map((one) => [one.folder, one.files]));
+  while (folders.size > most && depth > 1) {
+    depth -= 1;
+    folders = new Map();
+    for (const { folder, files } of parts) {
+      const near = folder.split('/').slice(0, depth).join('/');
+      folders.set(near, (folders.get(near) ?? 0) + files);
+    }
+  }
+  return [...folders].map(([folder, files]) => `${folder} (${files})`);
+}
+
 export function shardPrompt(skeleton, files, excerpts = null) {
   const how = excerpts
     ? 'The opening of each of your files is below. Answer from it: do not open files with tools.'
@@ -562,10 +578,7 @@ export function shardPrompt(skeleton, files, excerpts = null) {
     'Every claim must hold for the whole file. When a file is cut, its outline lists what the rest defines: count those in, say what it does in general terms and leave out what you did not see: no "only", "all" or "never" about it, and no guess at what a call does past its name.',
     '`outside`: every system outside this repo that your files reach: a web service or API (by URL, SDK or client package), a database or cache, a message broker, a mail server, a tool run as a command, a browser, OS or platform API, a cloud or deploy host named in config. One entry each: `name` (the usual name of the system), `what`, `packages` (the packages imported for it), `commands` (a command it runs), and the operations your files call on it, sorted into `reads`, `changes` and `hardToUndo`.',
     '',
-    ...listed(
-      'The candidate parts of the whole repo, by folder (source files in each):',
-      skeleton.parts.map((p) => `${p.folder} (${p.files})`),
-    ),
+    ...listed('The candidate parts of the whole repo, by folder (source files in each):', candidatesOf(skeleton.parts)),
     '',
     ...listed('Your files:', files),
     ...bodies,
@@ -590,10 +603,7 @@ export function restPrompt(skeleton, listing, excerpts = []) {
     '- `files`: each line with its path exactly as listed and a short purpose: what the file does. Never write about what you could see.',
     '`outside`: every system outside this repo that these files reach: a registry the repo publishes to, a CI host, a cloud or deploy host, a container registry, a service named in config, a tool run as a command. One entry each: `name`, `what`, `packages`, `commands`, and the operations on it, sorted into `reads`, `changes` and `hardToUndo` (a publish or a deploy is hard to undo).',
     '',
-    ...listed(
-      'The candidate parts of the whole repo, by folder (source files in each):',
-      skeleton.parts.map((p) => `${p.folder} (${p.files})`),
-    ),
+    ...listed('The candidate parts of the whole repo, by folder (source files in each):', candidatesOf(skeleton.parts)),
     '',
     ...listed('The files:', listing),
     ...bodies,
