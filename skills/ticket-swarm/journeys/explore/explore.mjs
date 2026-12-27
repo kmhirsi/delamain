@@ -18,6 +18,7 @@ import { budgetOf, routesOf } from './routes.mjs';
 const HELP = `delamain journeys --repo <dir>: walk the app in another repo and keep its places as frames
   --repo <dir>   the repo to walk (default: the current folder)
   --app <dir>    the app folder, when the repo has more than one
+  --url <url>    walk the app that already runs at this address of this computer, and start nothing
   --slow <n>     allow n times the usual time (default 1)`;
 
 export const DANGER =
@@ -27,6 +28,22 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const QUALITY = 72;
 const PAGE = path.join(import.meta.dirname, 'page.js');
+
+export function runningApp(text, dir = '.') {
+  let url;
+  try {
+    url = new URL(/^\w+:\/\//u.test(text) ? text : `http://${text}`);
+  } catch {
+    return { error: `${text} is not an address. Give one such as http://localhost:3000.` };
+  }
+  if (!LOCAL.has(url.hostname) || !/^https?:$/u.test(url.protocol)) {
+    return { error: `The walk presses buttons, so it only walks an app on this computer, not ${url.host}.` };
+  }
+  return {
+    app: { dir, kind: 'running', framework: 'running', name: url.host, missing: null },
+    base: `${url.origin}${url.pathname.replace(/\/+$/u, '')}`,
+  };
+}
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -134,6 +151,15 @@ function startApp(root, app, port, more = []) {
   return { stop, log: () => log, exited: () => exited };
 }
 
+async function answers(base) {
+  try {
+    const response = await fetch(`${base}/`, { signal: AbortSignal.timeout(3000) });
+    return response.status < 500 ? base : null;
+  } catch {
+    return null;
+  }
+}
+
 async function upAt(port, server, seconds) {
   const hosts = ['127.0.0.1', 'localhost'];
   const end = Date.now() + seconds * 1000;
@@ -142,12 +168,10 @@ async function upAt(port, server, seconds) {
       return null;
     }
     for await (const host of hosts) {
-      try {
-        const response = await fetch(`http://${host}:${port}/`, { signal: AbortSignal.timeout(3000) });
-        if (response.status < 500) {
-          return `http://${host}:${port}`;
-        }
-      } catch {}
+      const base = await answers(`http://${host}:${port}`);
+      if (base) {
+        return base;
+      }
     }
     await wait(500);
   }
@@ -494,6 +518,7 @@ export async function main(argv, say = console.log) {
       repo: { type: 'string' },
       app: { type: 'string' },
       slow: { type: 'string' },
+      url: { type: 'string' },
     },
   });
   if (values.help) {
@@ -525,8 +550,14 @@ export async function main(argv, say = console.log) {
     return done;
   };
   ignoreOwnFiles(root);
-  const apps = appsOf(root);
-  const app = values.app ? apps.find((one) => path.normalize(one.dir) === path.normalize(values.app)) : apps[0];
+  const running = values.url ? runningApp(values.url, values.app) : null;
+  if (running?.error) {
+    say(`explore: ${running.error}`);
+    return finish({ reason: running.error });
+  }
+  const apps = running ? [running.app] : appsOf(root);
+  const app =
+    values.app && !running ? apps.find((one) => path.normalize(one.dir) === path.normalize(values.app)) : apps[0];
   if (!app) {
     say('explore: no app found');
     const step = values.app ? { kind: null, reason: `No app in ${values.app}.`, next: null } : await noAppStep(root);
@@ -541,14 +572,18 @@ export async function main(argv, say = console.log) {
   const budget = budgetOf({ routes: routes.length, files, slow: Number(values.slow ?? 1) || 1 });
   report.routes = routes;
   report.budget = budget;
-  const port = app.fixedPort ?? (await freePort());
+  const port = running ? null : (app.fixedPort ?? (await freePort()));
   if (app.fixedPort && (await taken(port))) {
     return finish({
       reason: `The app always uses port ${port}, and another program has it. Stop that program and walk again.`,
     });
   }
-  say(`explore: starting the ${app.framework} app in ${app.dir} on port ${port}`);
-  let server = await startApp(root, app, port);
+  say(
+    running
+      ? `explore: walking the app that runs at ${running.base}`
+      : `explore: starting the ${app.framework} app in ${app.dir} on port ${port}`,
+  );
+  let server = running ? { stop() {}, log: () => '' } : await startApp(root, app, port);
   let chromium;
   try {
     ({ chromium } = await import('playwright-core'));
@@ -558,7 +593,10 @@ export async function main(argv, say = console.log) {
   }
   try {
     const seconds = 120 * (Number(values.slow ?? 1) || 1);
-    let base = await upAt(port, server, seconds);
+    let base = running ? await answers(running.base) : await upAt(port, server, seconds);
+    if (running && !base) {
+      return finish({ reason: `Nothing answers at ${running.base}. Start the app, then walk again.` });
+    }
     const more = base ? null : lockFlags(server.log());
     if (more) {
       say('explore: another dev server of this app holds its lock; starting a second one beside it');
