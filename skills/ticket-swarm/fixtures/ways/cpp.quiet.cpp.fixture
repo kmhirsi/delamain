@@ -1,0 +1,4 @@
+#include <string>
+const int big = 1'000'000; // system("x")
+const std::string raw = R"x(memcpy(a, b, 1); ")" std::system("ls"))x";
+void run(Bus &bus) { bus.listen(1); bus.accept(); listen(big, 1); std::snprintf(nullptr, 0, "x"); }

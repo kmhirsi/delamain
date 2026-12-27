@@ -1,0 +1,19 @@
+package main
+
+import (
+	"fmt"
+	"github.com/go-chi/chi/v5"
+)
+
+// http.ListenAndServe(":80", nil)
+/* exec.Command("sh")
+   unsafe.Pointer(x) */
+func main() {
+	fmt.Println("http.ListenAndServe( net.Listen(")
+	fmt.Println(`exec.Command("sh")
+unsafe.Pointer(x)`)
+	r := chi.NewRouter()
+	_ = req.Header.Get("Origin")
+	q := '"'; exec.Command("not os/exec")
+	_, _ = r, q
+}

@@ -16,6 +16,7 @@ import {
 import { docLinksOf, isLinkDoc, pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
 import { fillReadings, isRead, usesOf } from './architecture-uses.mjs';
+import { waysOf } from './architecture-ways.mjs';
 import { isConfigFile } from './architecture-resolve.mjs';
 import { filesAtCommit, filesOnDisk } from './file-reader.mjs';
 import { loadParser } from './parser.mjs';
@@ -39,6 +40,7 @@ export const READER = createHash('sha1')
     readdirSync(import.meta.dirname)
       .filter((name) => name.endsWith('.mjs') && !name.includes('.test.'))
       .toSorted()
+      .concat(path.join('..', 'stacks-ways.mjs'))
       .map((name) => readFileSync(path.join(import.meta.dirname, name), 'utf8'))
       .join('\n'),
   )
@@ -425,6 +427,7 @@ export async function architectureOf(
       listed: listedOf(packageText),
     }),
     data: dataOf(tree, places.files),
+    ways: waysOf({ tracked, texts: tree.texts, files: places.files, support }),
     imports,
     links: read.links,
     pairs: await hiddenPairs({
@@ -449,7 +452,7 @@ export async function architectureOf(
     ...devFindings({ files, links: read.links, support, packageText }),
     ...pairFindings(snapshot),
   ]);
-  const risks = split(securityFindings(snapshot.outside, { files: places.files, texts: tree.texts, support }));
+  const risks = split(securityFindings(snapshot.outside, { files: places.files, ways: snapshot.ways.found, support }));
   snapshot.findings = [...found.open, ...rest.open];
   snapshot.security = risks.open;
   snapshot.accepted = [...found.accepted, ...rest.accepted, ...risks.accepted];
