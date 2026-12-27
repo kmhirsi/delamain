@@ -1,13 +1,13 @@
 import { baseName, isDraft, outOf } from './codebase-threats.mjs';
 import { askDelamain, auditAsk, fixSeed } from './codebase-threat-prompt.mjs';
 import { agentButton } from '../../shell/agent-button.mjs';
-import { h } from '../../shell/dom.mjs';
+import { h, icon } from '../../shell/dom.mjs';
 
 const PROOFS = ['Tested', 'Attacked', 'Verified by a person', 'Proven'];
 const REASON_MAX = 300;
 
 export function act(words, press, props = {}) {
-  const el = h('button', { type: 'button', ...props }, words);
+  const el = h('button', { type: 'button', ...props }, ...[words].flat());
   el.addEventListener('click', press);
   return el;
 }
@@ -58,7 +58,22 @@ function droppedLine(threat) {
     : null;
 }
 
-const labelled = (name, ...content) => h('div', { class: 'th-line' }, h('small', {}, name), h('span', {}, ...content));
+const step = (kind, mark, name, ...content) =>
+  h('li', { 'data-step': kind }, icon(mark), h('span', { class: 'sr-only' }, `${name}: `), ...content);
+
+export function pathOfThreat(threat, { model, open }) {
+  const guard = threat.guard && !threat.guard.problem ? threat.guard : null;
+  return h(
+    'ol',
+    { class: 'th-path', 'data-state': threat.state },
+    step('who', 'user', 'From', h('b', {}, nameOf(model.actors, threat.from))),
+    ...threat.in.filter((one) => !one.problem).map((one) => step('in', 'file', 'Way in', placeButton(one, open))),
+    guard
+      ? step('guard', 'security', 'Guard', placeButton(guard, open))
+      : step('bare', 'need', 'Guard', h('span', {}, 'No guard found')),
+    step('what', 'lock', 'To', h('b', {}, nameOf(model.assets, threat.to))),
+  );
+}
 
 function leaveOut(threat, { dropped, drop }) {
   const id = outOf(threat);
@@ -122,7 +137,11 @@ function threatActs(threat, opts) {
   }
   const plan = h(
     'a',
-    { class: 'btn primary', href: `#plan?${new URLSearchParams(fixSeed(threat, model))}`, 'data-act': 'plan-fix' },
+    {
+      class: asking?.id === threat.id ? 'button' : 'button primary',
+      href: `#plan?${new URLSearchParams(fixSeed(threat, model))}`,
+      'data-act': 'plan-fix',
+    },
     'Plan a fix',
   );
   return asking?.id === threat.id
@@ -144,8 +163,6 @@ function actRows(threat, opts) {
 }
 
 export function threatDetail(threat, opts) {
-  const { model, open } = opts;
-  const ways = threat.in.filter((one) => !one.problem);
   return h(
     'div',
     { class: 'th-more-of' },
@@ -154,10 +171,8 @@ export function threatDetail(threat, opts) {
       ? h('p', { class: 'cb-say' }, `Accepted${threat.acceptedAt ? ` ${threat.acceptedAt}` : ''}: ${threat.accepted}`)
       : null,
     ...threat.problems.map((text) => h('p', { class: 'th-problem' }, text)),
-    labelled('Who', `${nameOf(model.actors, threat.from)} → ${nameOf(model.assets, threat.to)}`),
-    ways.length > 0 ? labelled('Way in', ...ways.map((one) => placeButton(one, open))) : null,
-    labelled('Guard', threat.guard && !threat.guard.problem ? placeButton(threat.guard, open) : 'None found'),
-    proofRow(threat, open),
+    pathOfThreat(threat, opts),
+    proofRow(threat, opts.open),
     droppedLine(threat),
     ...actRows(threat, opts),
   );

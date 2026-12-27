@@ -1100,6 +1100,7 @@ function stage(base, laid, changed, draft = null) {
       box.classList.toggle('cb-side', stories && !place);
       box.toggleAttribute('data-whole', !place && !story);
       refill(box, box.hidden ? [] : boxItems(records));
+      threats.reach(box);
     }
     const bounds = inContract() ? JSON.stringify(impactBounds(seen, agreed.marks)) : '';
     const turned = bounds !== view.frame && (view.fitted || (went && bounds !== ''));
