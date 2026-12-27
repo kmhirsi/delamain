@@ -525,7 +525,7 @@ test('the empty map that setup wrote is no map, so the page still offers to writ
     'docs/agents/domain.md': '# Domain\n',
     'engine/add.mjs': code(5),
   });
-  const { findings, parts } = await architectureOf(root);
+  const { findings, parts } = await architectureOf(root, { exec });
   assert.ok(findings.some((one) => one.kind === 'no-map'));
   assert.deepEqual(
     parts.map((part) => part.name),
