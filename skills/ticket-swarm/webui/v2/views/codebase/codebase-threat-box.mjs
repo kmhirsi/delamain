@@ -7,91 +7,24 @@ import {
   isDraft,
   isDrawn,
   keptThreats,
-  outOf,
   threatModelOf,
   threatsOf,
   waysFor,
 } from './codebase-threats.mjs';
 import { goWith, hashWith, plural } from './codebase-head.mjs';
+import { act, nameOf, threatDetail } from './codebase-threat-detail.mjs';
 import { askDelamain, draftAsk, updateAsk } from './codebase-threat-prompt.mjs';
 import { agentButton } from '../../shell/agent-button.mjs';
 import { boxHead, foldOf, segOf } from '../../shell/canvas-kit.mjs';
 import { h } from '../../shell/dom.mjs';
 
-const PROOFS = ['Tested', 'Attacked', 'Verified by a person', 'Proven'];
 const ROWS = 12;
 const MARKS = { new: ['New', 'green'], changed: ['Changed', 'amber'] };
 
 const say = (...text) => h('p', { class: 'cb-say' }, ...text);
 const dot = (state) => h('i', { class: 'th-dot', 'data-state': state, 'aria-hidden': 'true' });
 
-function act(words, press, props = {}) {
-  const el = h('button', { type: 'button', ...props }, words);
-  el.addEventListener('click', press);
-  return el;
-}
-
-const placeButton = ({ file, line }, open) =>
-  act(line ? `${baseName(file)}:${line}` : baseName(file), () => open(file, line), { class: 'th-place', title: file });
-
-function proofMark(name, own, open) {
-  if (own?.file) {
-    return act(`✓ ${name}`, () => open(own.file, null), { class: 'th-proof', 'data-on': true, title: own.file });
-  }
-  return h('span', { class: 'th-proof', 'data-on': own ? true : null }, own ? `✓ ${name}` : name);
-}
-
-function proofRow(threat, open) {
-  if (!threat.guard && threat.proof.length === 0) {
-    return null;
-  }
-  return h(
-    'p',
-    { class: 'th-proofs' },
-    ...PROOFS.map((name) =>
-      proofMark(
-        name,
-        threat.proof.find((one) => one.name === name && !one.problem),
-        open,
-      ),
-    ),
-  );
-}
-
-const labelled = (name, ...content) => h('div', { class: 'th-line' }, h('small', {}, name), h('span', {}, ...content));
-
-const nameOf = (list, id) => {
-  const found = list.find((one) => one.id === id);
-  return found?.name ?? found?.title;
-};
-
 const chip = ([words, tone]) => h('span', { class: 'chip', 'data-tone': tone }, words);
-
-function leaveOut(threat, { model, dropped, drop }) {
-  if (!isDraft(model)) {
-    return null;
-  }
-  const id = outOf(threat);
-  const out = dropped.has(id);
-  return act(out ? 'Put it back' : 'Leave it out', () => drop(id, !out), { 'data-act': 'leave-out' });
-}
-
-function threatMore(threat, opts) {
-  const { model, open } = opts;
-  const ways = threat.in.filter((one) => !one.problem);
-  return h(
-    'div',
-    { class: 'th-more-of' },
-    h('p', {}, threat.why),
-    threat.accepted ? h('p', { class: 'cb-say' }, `Accepted: ${threat.accepted}`) : null,
-    ...threat.problems.map((text) => h('p', { class: 'th-problem' }, text)),
-    labelled('Who', `${nameOf(model.actors, threat.from)} → ${nameOf(model.assets, threat.to)}`),
-    ways.length > 0 ? labelled('Way in', ...ways.map((one) => placeButton(one, open))) : null,
-    labelled('Guard', threat.guard && !threat.guard.problem ? placeButton(threat.guard, open) : 'None found'),
-    proofRow(threat, open),
-    leaveOut(threat, opts),
-  );
-}
 
 function threatRow(threat, opts) {
   const { picked, point, marks, dropped, model } = opts;
@@ -110,7 +43,7 @@ function threatRow(threat, opts) {
   }
   row.addEventListener('pointerenter', () => point(threat.id));
   row.addEventListener('pointerleave', () => point(null));
-  return h('li', {}, row, on ? threatMore(threat, opts) : null);
+  return h('li', {}, row, on ? threatDetail(threat, opts) : null);
 }
 
 const groupOf = (title, count, rows, cls = null) =>

@@ -2504,3 +2504,82 @@ void test('what no threat names can be handed to an agent', OPTIONS, async (t) =
   await askBox(page).waitFor();
   assert.match(await askBox(page).inputValue(), /^Update the threat model/u);
 });
+
+async function actingModel(t, threat, over = {}) {
+  const threats = [{ ...THREAT_MODEL.threats[0], ...threat }];
+  const model = { ...THREAT_MODEL, state: 'confirmed', confirmedAt: '2026-12-27', threats, ...over };
+  const opened = await codebase(t, { hash: `${SECURITY}&threat=steal`, body: threatBody(model) });
+  const sent = [];
+  const answers = [];
+  await opened.page.route(
+    (url) => url.pathname === '/codebase/threats/act',
+    (route) => {
+      const { status = 200, body } = answers.shift();
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    },
+  );
+  const next = (change, digest = 'two') => ({
+    threatModel: { ...model, digest, threats: [{ ...threats[0], ...change }] },
+  });
+  return { ...opened, box: sideBox(opened.page), sent, answers, next, digest: model.digest };
+}
+
+void test('an open threat can be audited, planned, or accepted with a reason, and reopened', OPTIONS, async (t) => {
+  const { page, box, sent, answers, next, digest } = await actingModel(t, { state: 'open', guard: null, proof: [] });
+  assert.match(await box.locator('[data-act="plan-fix"]').getAttribute('href'), /^#plan\?file=.+&ask=Plan\+a\+fix/u);
+  await box.locator('[data-act="ask-reason"]').click();
+  await box.locator('[data-act="accept-risk"]').click();
+  assert.deepEqual(sent, [], 'no reason, no request');
+  await box.getByLabel('Why can you live with it?').fill('Only my own pages run here.');
+  answers.push({ status: 409, body: { error: 'The threat model changed since you read it.' } });
+  await box.locator('[data-act="accept-risk"]').click();
+  await box.getByText('The threat model changed since you read it.').waitFor();
+  assert.equal(await box.getByLabel('Why can you live with it?').inputValue(), 'Only my own pages run here.');
+  const accepted = { state: 'accepted', accepted: 'Only my own pages run here.', acceptedAt: '2026-12-28' };
+  answers.push({ body: next(accepted) });
+  await box.locator('[data-act="accept-risk"]').click();
+  await box.getByText('Accepted 2026-12-28: Only my own pages run here.').waitFor();
+  assert.deepEqual(sent.at(-1), { act: 'accept', id: 'steal', digest, reason: 'Only my own pages run here.' });
+  assert.equal(await box.locator('[data-act="audit"]').count(), 0);
+  answers.push({ body: next({}, 'three') });
+  await box.locator('[data-act="reopen"]').click();
+  await box.locator('[data-act="audit"]').click();
+  assert.deepEqual(sent.at(-1), { act: 'reopen', id: 'steal', digest: 'two' });
+  await askBox(page).waitFor();
+  assert.match(await askBox(page).inputValue(), /^Audit one threat/u);
+});
+
+void test(
+  'the check of the owner shows as a proof, can be taken back, and says when it dropped',
+  OPTIONS,
+  async (t) => {
+    const guard = { file: 'saves/index.mjs', line: 1, text: 'x', problem: null };
+    const check = { kind: 'verified', name: 'Verified by a person', file: guard.file, line: 1, at: '2026-12-01' };
+    const { box, sent, answers, next } = await actingModel(t, {
+      state: 'guarded',
+      guard,
+      proof: [{ ...check, dropped: true, problem: null }],
+    });
+    await box.getByText('Your check of 2026-12-01 no longer counts: index.mjs changed.').waitFor();
+    assert.equal(await box.locator('.th-proof[data-on]').count(), 0);
+    answers.push({ body: next({ proof: [{ ...check, at: '2026-12-28', dropped: false, problem: null }] }) });
+    await box.locator('[data-act="check"]').click();
+    await box.locator('.th-proof[data-on]', { hasText: 'Verified by a person' }).waitFor();
+    answers.push({ body: next({ proof: [] }) });
+    await box.locator('[data-act="uncheck"]').click();
+    await box.locator('[data-act="check"]').waitFor();
+    assert.deepEqual(
+      sent.map((one) => one.act),
+      ['check', 'uncheck'],
+    );
+  },
+);
+
+void test('a draft offers no action on a threat but to leave it out', OPTIONS, async (t) => {
+  const { page } = await draftedModel(t);
+  await sideBox(page).locator('[data-tab="threats"]').click();
+  await sideBox(page).locator('[data-threat="steal"]').click();
+  await sideBox(page).locator('[data-act="leave-out"]').waitFor();
+  assert.equal(await sideBox(page).locator('[data-act="audit"], [data-act="plan-fix"], [data-act="check"]').count(), 0);
+});
