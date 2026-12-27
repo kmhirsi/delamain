@@ -537,14 +537,14 @@ const okAnswer = (body) => ({ ok: true, json: () => Promise.resolve(body) });
 
 function repoPictures() {
   const repos = [
-    { name: 'delamain', root: 'C:\\Users\\Khalil\\Documents\\repos\\delamain', current: true, running: true },
-    { name: 'tracker', root: 'C:\\Users\\Khalil\\Documents\\repos\\tracker', current: false, running: true },
-    { name: 'notes', root: 'C:\\Users\\Khalil\\Documents\\repos\\notes', current: false, running: false },
+    { name: 'delamain', root: 'C:\\Users\\demo\\Documents\\repos\\delamain', current: true, running: true },
+    { name: 'tracker', root: 'C:\\Users\\demo\\Documents\\repos\\tracker', current: false, running: true },
+    { name: 'notes', root: 'C:\\Users\\demo\\Documents\\repos\\notes', current: false, running: false },
   ];
-  const dir = 'C:\\Users\\Khalil\\Documents\\repos';
+  const dir = 'C:\\Users\\demo\\Documents\\repos';
   const folders = {
     dir,
-    parent: 'C:\\Users\\Khalil\\Documents',
+    parent: 'C:\\Users\\demo\\Documents',
     repo: false,
     roots: ['C:\\', 'D:\\'],
     more: 0,
