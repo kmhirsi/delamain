@@ -8,6 +8,7 @@ import { architectureOf } from '../../../../health/architecture-record.mjs';
 import { execFile } from '../../../../health/index.mjs';
 import { badgeSpots } from './codebase-badges.mjs';
 import { isTests, productWorld } from './codebase-calm.mjs';
+import { drawWorld } from './codebase-draw.mjs';
 import {
   AREA_TOLERANCE,
   BAR_ROOM,
@@ -744,6 +745,95 @@ test('a front of more than eight parts takes more than one column, and each name
     assert.ok(title.base - title.size * 0.75 >= title.rect.y, `${name} is inside its row`);
     assert.ok(title.rect.y - world.caption.y >= title.size * 0.75, `the caption of the column is clear of ${name}`);
   }
+});
+
+function wideFront() {
+  const small = tiered();
+  const pages = Array.from({ length: 12 }, (_, at) => `Page ${at}`);
+  return {
+    pages,
+    snapshot: {
+      ...small,
+      parts: [...pages.map((name) => ({ name, tier: 'front', surface: name })), ...small.parts],
+      files: [
+        ...pages.flatMap((name) => [0, 1, 2].map((n) => file(`${name}/${n}.mjs`, 4000, name, 'All'))),
+        ...small.files,
+      ],
+      stories: [
+        ...pages.flatMap((name) =>
+          ['See', 'Change'].map((act) => ({
+            id: `${act} ${name}`,
+            name: `${act} ${name}`,
+            surface: 'The app',
+            steps: [{ n: 1, file: `${name}/0.mjs` }],
+          })),
+        ),
+        ...small.stories,
+      ],
+    },
+  };
+}
+
+const flatItems = (items) =>
+  items.flatMap((item) => (item.kind === 'group' ? [item, ...flatItems(item.items)] : [item]));
+
+test('the user reaches each part of a front of many columns, and the lines cross no part', () => {
+  const { pages, snapshot } = wideFront();
+  const world = layoutWorld(snapshot);
+  assert.ok(columnsOf(world, pages) > 1, 'the front has more than one column');
+  assert.deepEqual(
+    world.storyWires.map((wire) => wire.id).toSorted(),
+    snapshot.stories.map((one) => one.id).toSorted(),
+  );
+  const lines = flatItems(drawWorld(world, snapshot, { calm: true, numbered: false })).filter(
+    (item) => item.cls === 'cb-user-wire l1',
+  );
+  assert.equal(lines.length, pages.length + 2, 'at rest one line of the user for each front part');
+  const boxes = [...world.parts, ...world.outside].map((part) => part.rect);
+  for (const points of [...world.storyWires.map((wire) => wire.path), ...lines.map((item) => item.points)]) {
+    for (let at = 1; at < points.length; at += 1) {
+      const [a, b] = [points[at - 1], points[at]];
+      assert.ok(a.x === b.x || a.y === b.y, 'no slanted segment');
+      assert.ok(!boxes.some((one) => segmentCrosses(a, b, one)), `${JSON.stringify([a, b])} crosses a part`);
+    }
+  }
+  for (const wire of world.storyWires) {
+    const { body } = partOf(world, wire.to);
+    const end = lastOf(wire.path);
+    assert.ok(Math.abs(end.x - body.x) <= BAR_ROOM && end.y > body.y && end.y < body.y + body.height, wire.id);
+  }
+});
+
+const upTo = (count) => Array.from({ length: count }, (_, at) => `n${at}`);
+
+test('in a small repo every name that a part uses counts in the order of the parts', () => {
+  const tiers = ['front', 'middle', 'middle', 'middle', 'back', 'back', 'back'];
+  const lines = [3500, 8000, 500, 8000, 2000, 500, 500];
+  const offers = [5, 2, 1, 3, 4, 4, 1];
+  const uses = ['0-2-1', '0-4-3', '0-5-4', '1-2-1', '1-6-1', '2-3-2', '4-5-3', '4-6-1', '5-6-1', '6-2-1', '6-3-2'];
+  const plan = planFor({
+    parts: tiers.map((tier, at) => ({ name: `P${at}`, tier })),
+    files: lines.map((count, at) => file(`P${at}.mjs`, count, `P${at}`, 'All')),
+    interfaces: offers.map((count, at) => ({
+      part: `P${at}`,
+      hasInterface: true,
+      files: [`P${at}.mjs`],
+      names: upTo(count).map((name) => ({ name, file: `P${at}.mjs`, used: true })),
+    })),
+    uses: uses
+      .map((use) => use.split('-').map(Number))
+      .map(([user, part, count]) => ({
+        user: `P${user}`,
+        part: `P${part}`,
+        file: `P${part}.mjs`,
+        names: upTo(count),
+        uses: count,
+      })),
+  });
+  assert.deepEqual(plan.groups, [
+    ['P1', 'P2', 'P3'],
+    ['P5', 'P4', 'P6'],
+  ]);
 });
 
 test('the data of a repo is a shelf of boxes under the map, side by side, and a repo with none has no shelf', () => {

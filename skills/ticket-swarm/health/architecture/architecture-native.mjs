@@ -36,6 +36,13 @@ const RUST_STD = new Set(['std', 'core', 'alloc', 'proc_macro', 'test']);
 const RUST_ROOTS = ['lib.rs', 'main.rs'];
 const JVM_STD = new Set(['java', 'javax', 'kotlin']);
 const C_STD = /^(?:[a-z_][a-z0-9_]*|\w+\.[hH])$/u;
+const C_LIBRARY = new Set(
+  (
+    'assert complex ctype errno fenv float inttypes iso646 limits locale math setjmp signal stdalign stdarg stdatomic ' +
+    'stdbool stddef stdint stdio stdlib stdnoreturn string tgmath threads time uchar wchar wctype dirent dlfcn endian ' +
+    'fcntl getopt grp malloc memory netdb poll pthread pwd regex sched semaphore strings syslog termios unistd utime windows'
+  ).split(' '),
+);
 const QT_HEADER = /^(?:Q[A-Z]\w*|Qt[A-Z]\w*\/.*|q\w*\.h)$/u;
 const C_SYSTEM = new Set([
   'sys',
@@ -228,25 +235,34 @@ function namedDirs(texts, base, pattern) {
 }
 
 const MANY_COPIES = 4;
-const topOf = (file) => file.split('/')[0];
+
+function sharedFolders(file, other) {
+  const a = file.split('/');
+  const b = other.split('/');
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) {
+    at++;
+  }
+  return at;
+}
 
 function copyOf(file, source, hits) {
-  if (hits.length < MANY_COPIES || hits.some((hit) => topOf(hit) === topOf(file))) {
+  if (hits.length < MANY_COPIES) {
     return hits.length === 1 ? hits[0] : closest(file, hits);
   }
-  return hits.find((hit) => hit === `include/${source}`) ?? null;
+  const depths = hits.map((hit) => sharedFolders(file, hit));
+  const most = Math.max(...depths);
+  const nearest = hits.filter((_, at) => depths[at] === most);
+  if (nearest.length === 1) {
+    return nearest[0];
+  }
+  const common = file.split('/').slice(0, most).join('/');
+  const shared = [join(common, 'include', source), join('include', source)];
+  return shared.find((one) => hits.includes(one)) ?? null;
 }
 
 function closest(file, hits) {
-  const shared = (other) => {
-    const a = file.split('/');
-    const b = other.split('/');
-    let at = 0;
-    while (at < a.length && a[at] === b[at]) {
-      at++;
-    }
-    return at;
-  };
+  const shared = (other) => sharedFolders(file, other);
   const ranked = hits.toSorted((a, b) => shared(b) - shared(a) || a.length - b.length);
   return ranked.length > 1 && shared(ranked[0]) === shared(ranked[1]) && ranked[0].length === ranked[1].length
     ? null
@@ -301,12 +317,14 @@ export function nativeResolver({ tracked, texts, parsed }) {
     if (near && tracked.has(near)) {
       return [{ target: near }];
     }
-    const hits = index().suffixes.get(path.posix.normalize(one.source)) ?? [];
-    const hit = copyOf(file, one.source, hits);
+    const source = path.posix.normalize(one.source);
+    const hits = index().suffixes.get(source) ?? [];
+    const hit = copyOf(file, source, hits);
     if (hit) {
       return hit === file ? [] : [{ target: hit }];
     }
-    if (!one.system || (hits.length >= MANY_COPIES && one.source.includes('/'))) {
+    const copied = hits.length >= MANY_COPIES && !C_LIBRARY.has(one.source.replace(/\.h$/u, ''));
+    if (!one.system || copied) {
       return [];
     }
     if (QT_HEADER.test(one.source)) {

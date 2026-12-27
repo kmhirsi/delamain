@@ -5,6 +5,10 @@ export const GROUP_ROWS = 8;
 
 export const KINDS = {
   'no-map': ['No map', 'The repo has no map doc. Write docs/MAP.md, so the parts have the names of the product.'],
+  'not-read': [
+    'Files not read',
+    'Delamain could not read these files, so the map lacks their lines and uses. Check their access rights, then read the repo again.',
+  ],
   rule: ['Rule breaks', 'An import that a rule of the repo forbids. Remove it, or go through an allowed part.'],
   around: [
     'Uses around an interface',

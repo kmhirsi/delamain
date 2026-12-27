@@ -368,7 +368,13 @@ function userWires(world) {
   const targets = Map.groupBy(world.storyWires ?? [], (wire) => wire.to);
   return [...targets].map(([name, wires]) => {
     const part = world.parts.find((one) => one.name === name);
-    const end = { x: wires[0].path.at(-1).x, y: part.body.y + part.body.height / 2 };
+    const { path } = wires[0];
+    const end = { x: path.at(-1).x, y: part.body.y + part.body.height / 2 };
+    if (path.length > 4) {
+      const [, first, over, beside] = path;
+      const turns = [{ x: first.x, y: from.y }, over, beside, { x: beside.x, y: end.y }];
+      return line([from, ...turns, end], 'cb-user-wire l1', { end: 'arrow' });
+    }
     const lane = (from.x + end.x) / 2;
     return line([from, { x: lane, y: from.y }, { x: lane, y: end.y }, end], 'cb-user-wire l1', { end: 'arrow' });
   });
