@@ -7,7 +7,7 @@ import { SOURCE, VENDORED } from '../quality/quality.mjs';
 import { BUILD_FILES, PACK_WAYS, WAYS } from '../stacks-ways.mjs';
 
 const TEST_NAME =
-  /(?:^|\/)(?:conftest\.py|test_[^/]+|[^/]+_(?:test|unittest)\.\w+|[^/]+_pb2(?:_grpc)?\.py|[^/]+\.pb\.go|[^/]+\.fixture\.\w+|[^/]+\.d\.[cm]?ts)$/iu;
+  /(?:^|\/)(?:conftest\.py|tests?\.rs|test_[^/]+|[^/]+_(?:test|unittest)\.\w+|[^/]+_pb2(?:_grpc)?\.py|[^/]+\.pb\.go|[^/]+\.fixture\.\w+|[^/]+\.d\.[cm]?ts)$/iu;
 const TEST_DIR = /(?:^|\/)(?:testing|spec|benches|mocks?)\//iu;
 const NOT_CODE = /\.(?:css|scss|sass|less|html?|sql|sh|bash|zsh|ps1|psm1)$/iu;
 
@@ -53,6 +53,34 @@ function lineAt(code, index) {
   return line;
 }
 
+const ARGS_MAX = 4000;
+const BEFORE = 80;
+
+function argsAt(code, bare, from) {
+  if (code[from - 1] !== '(') {
+    return '';
+  }
+  let depth = 1;
+  for (let at = from; at < Math.min(code.length, from + ARGS_MAX); at++) {
+    depth += { '(': 1, ')': -1 }[code[at]] ?? 0;
+    if (depth === 0) {
+      return bare.slice(from, at);
+    }
+  }
+  return bare.slice(from, from + ARGS_MAX);
+}
+
+function holds({ next, given, skip, after }, { code, bare }, hit) {
+  const end = hit.index + hit[0].length;
+  const args = given || skip ? argsAt(code, bare, end) : '';
+  return (
+    (!next || next.test(bare.slice(end))) &&
+    (!given || given.test(args)) &&
+    (!skip || !skip.test(args)) &&
+    (!after || !after.test(code.slice(Math.max(0, hit.index - BEFORE), hit.index)))
+  );
+}
+
 const firstOf = (found) => found.index + (found[0].length - found[0].trimStart().length);
 
 export function waysIn(file, text) {
@@ -65,8 +93,8 @@ export function waysIn(file, text) {
   const code = pack.drop ? without(whole, pack.drop) : whole;
   const lines = new Map();
   for (const rule of near) {
-    const hits = !rule.needs || rule.needs.test(bare) ? [...code.matchAll(rule.test)] : [];
-    for (const hit of hits.filter((one) => !rule.next || rule.next.test(bare.slice(one.index + one[0].length)))) {
+    const hits = (!rule.needs || rule.needs.test(bare)) && !rule.not?.test(bare) ? [...code.matchAll(rule.test)] : [];
+    for (const hit of hits.filter((one) => holds(rule, { code, bare }, one))) {
       const held = lines.get(rule.way) ?? new Set();
       lines.set(rule.way, held.add(lineAt(code, firstOf(hit))));
     }

@@ -16,5 +16,9 @@ func main() {
 }
 
 func run(w http.ResponseWriter, r *http.Request) {
-	exec.Command("sh", "-c", r.URL.Query().Get("c")).Run() // way: command
+	exec.Command("sh", "-c", r.URL.Query().Get("c")).Run() // way: shell
+	exec.Command(tool, "--version").Run() // way: command
+	http.HandleFunc(path.Join(prefix, "/probe"), run) // way: route
+	mux.Handle(users.NewHandler(store)) // way: route
+	icmp.ListenPacket("ip4:icmp", source) // way: port
 }

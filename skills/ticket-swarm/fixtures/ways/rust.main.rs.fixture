@@ -9,6 +9,7 @@ async fn main() {
         .route("/", get(|| async { "ok" })); // way: route
     let at = tokio::net::TcpListener::bind("0.0.0.0:80").await.unwrap(); // way: port
     Command::new("ls").spawn().unwrap(); // way: command
+    Command::new("sh").arg("-c").arg(name("x")).spawn().unwrap(); // way: shell
     let quote = '"'; unsafe { libc::getpid() }; // way: memory
     axum::serve(at, app).await.unwrap();
     process::exit(name("0").len() as i32 + quote as i32);

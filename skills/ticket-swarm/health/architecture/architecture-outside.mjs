@@ -488,6 +488,7 @@ function finding(id, severity, text, parts, places) {
   };
 }
 
+const RUNS = new Set(['shell', 'command']);
 const OPEN = new Set(['port', 'route', 'call']);
 
 function wayFindings(ways, pick, tell) {
@@ -544,7 +545,7 @@ export function securityFindings(outside, { files, ways = [], support = [] }) {
   }
   const shell = wayFindings(
     ways,
-    (one) => one.way === 'command',
+    (one) => RUNS.has(one.way),
     (part, list) => {
       const text = `${part} runs commands in ${plural(list.length, 'file')} (${named(list)}): what a line holds must come from the repo or its owner.`;
       return finding(`shell:${part}`, 'info', text, [part], list);
@@ -552,7 +553,7 @@ export function securityFindings(outside, { files, ways = [], support = [] }) {
   );
   const risky = wayFindings(
     ways,
-    (one) => one.side === 'danger' && one.way !== 'command',
+    (one) => one.side === 'danger' && !RUNS.has(one.way),
     (part, list, names) => {
       const text = `${part} has calls that are dangerous with text from outside, in ${named(list)}: ${listOf(names.map(lower))}.`;
       return finding(`call:${part}`, 'info', text, [part], list);

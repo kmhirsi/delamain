@@ -16,4 +16,5 @@ unsafe.Pointer(x)`)
 	_ = req.Header.Get("Origin")
 	q := '"'; exec.Command("not os/exec")
 	_, _ = r, q
+	logger.Handle(ctx, record)
 }
