@@ -5,7 +5,7 @@ description: Build tracker tickets with a swarm of headless subagents (coder and
 
 # Ticket swarm
 
-`delamain swarm` (`swarm.mjs` in this folder) runs the whole loop. With no `delamain` on the PATH, write `npx @kmhirsi/delamain` in its place. You start it, watch its events, and act only on the events listed below. Config: `docs/agents/board.json` (see `update-gh-board`); `swarm.orchestrator.model` is the default model of a Web UI orchestrator (Tier 3). The skill `skills/orchestrate-parent/SKILL.md` drives a whole parent through this one.
+`delamain swarm` (`swarm.mjs` in this folder) runs the whole loop. With no `delamain` on the PATH, run `swarm.mjs` of this folder with node in its place. You start it, watch its events, and act only on the events listed below. Config: `docs/agents/board.json` (see `update-gh-board`); `swarm.orchestrator.model` is the default model of a Web UI orchestrator (Tier 3). The skill `skills/orchestrate-parent/SKILL.md` drives a whole parent through this one.
 
 ```text
 delamain swarm ticket <n>[,<n>...] [--base <branch>] [--provider <claude>] [--[no-]backup]
