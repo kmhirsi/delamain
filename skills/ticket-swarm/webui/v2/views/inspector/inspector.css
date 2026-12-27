@@ -548,7 +548,11 @@
 .cb-draft-gone,
 .dz-side ul,
 .dz-more ul,
-.pv-list {
+.pv-list,
+.su-side ol,
+.su-run ol,
+.su-stage ul,
+.su-welcome ul {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -983,7 +987,12 @@
 .ui-draft-facts,
 .ui-draft-acts,
 .talk-draft-facts,
-.talk-draft-commit {
+.talk-draft-commit,
+.su-facts,
+.su-acts,
+.su-parts,
+.su-wait,
+.su-swatches {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
