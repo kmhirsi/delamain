@@ -56,9 +56,9 @@ Publish in dependency order (blockers first) so edges reference real numbers. Fo
 
 1. `gh issue create` with the template below and the `ready-for-agent` label (`ready-for-human` for a Human ticket). If there is a parent issue, create it as that issue's sub-issue.
 2. Add the native blocked-by edges.
-3. Set the planned model: `node .claude/skills/update-gh-board/board.mjs planned <n> <Model>` (this also adds it to the board).
+3. Set the planned model: `delamain board planned <n> <Model>` (this also adds it to the board).
 
-Then run `board.mjs sync <parent>` and `board.mjs show <parent>`. Done when the parent lists every new ticket as a child and sync reports no ticket without a planned model. Leave the parent issue's body and state unchanged.
+Then run `delamain board sync <parent>` and `delamain board show <parent>`. Done when the parent lists every new ticket as a child and sync reports no ticket without a planned model. Leave the parent issue's body and state unchanged.
 
 <issue-template>
 

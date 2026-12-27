@@ -240,7 +240,7 @@ function landsElsewhere(root, parent) {
 
 function refusePrivate(root) {
   if (readMark(root)) {
-    throw new Error('Private mode never pushes a parent branch or merges: use swarm.mjs publish, and approve it.');
+    throw new Error('Private mode never pushes a parent branch or merges: use delamain swarm publish, and approve it.');
   }
 }
 

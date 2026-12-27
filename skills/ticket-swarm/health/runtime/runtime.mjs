@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
+import { BUNDLED, agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
 import { depsDir, depsHash, linkedDeps, backupOf } from '../../runner/interface-files.mjs';
 import { DEFAULT_PROVIDER, getProvider, listProviders, modelsInUse, providerEnv } from '../../providers/index.mjs';
 import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '../../agent-streams/usage/usage.mjs';
@@ -194,7 +194,9 @@ export function planUsage(root, { exec, provider: id }) {
 
 export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
   const provider = providerOf(root, id);
-  const passed = result('pass', `${AGENTS.length} of ${AGENTS.length} in ${cliOf(provider.id).skills}/agents`);
+  const bundled = AGENTS.filter((name) => agentFile(root, name)?.startsWith(BUNDLED)).length;
+  const from = bundled > 0 ? `, ${bundled} from Delamain itself` : ` in ${cliOf(provider.id).skills}/agents`;
+  const passed = result('pass', `${AGENTS.length} of ${AGENTS.length}${from}`);
   if (provider.checkDefinitions) {
     const run = (args) => exec(providerBin(root, provider), args, execOptions(provider));
     const bad = provider.checkDefinitions({ root, roles: AGENTS, run, generate });

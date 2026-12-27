@@ -413,7 +413,7 @@ void test('a NEED permission line gives a need alert with the rerun command', (t
   assert.equal(more.length, 0);
   assert.equal(need.ticket, 202);
   assert.match(need.text, /npm run seed/u);
-  assert.match(need.command, /swarm\.mjs.*\b(?:run 200|ticket 202)\b/u);
+  assert.match(need.command, /delamain swarm.*\b(?:run 200|ticket 202)\b/u);
 });
 
 void test('stopped tickets give blocked, exhausted and critical alerts', (t) => {
@@ -430,7 +430,7 @@ void test('stopped tickets give blocked, exhausted and critical alerts', (t) => 
   assert.match(one('exhausted').command, /retry p200 204/u);
   assert.equal(one('critical').ticket, 207);
   assert.match(one('critical').text, /git merge failed/u);
-  assert.match(one('critical').command, /swarm\.mjs/u);
+  assert.match(one('critical').command, /delamain swarm/u);
   assert.deepEqual(alertsOf(v, 'died'), []);
 });
 
@@ -651,7 +651,7 @@ void test('SKILL.md has a Web UI section with the command, the options and the r
   const text = readFileSync(new URL('../../SKILL.md', import.meta.url), 'utf8').replaceAll('\r', '');
   const section = text.split(/^(?=#{2,3} )/mu).find((s) => /^#{2,3} .*\bWeb UI\b/u.test(s));
   assert.ok(section, 'no Web UI heading');
-  for (const word of ['webui.mjs', '--root', '--shot', '--width', '--theme', '.claude/swarm']) {
+  for (const word of ['delamain webui', '--root', '--shot', '--width', '--theme', '.claude/swarm']) {
     assert.ok(section.includes(word), `the Web UI section has no ${word}`);
   }
   assert.match(section, /read[- ]only/iu);

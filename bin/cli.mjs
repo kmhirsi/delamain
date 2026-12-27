@@ -5,7 +5,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runChecks } from '../skills/ticket-swarm/health/index.mjs';
 import { runInit } from './init.mjs';
+import { withCommand } from './on-path.mjs';
 import { runSetup } from './setup.mjs';
+import { refreshUserInstall } from './user-install.mjs';
 
 const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const PKG = JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
@@ -58,7 +60,7 @@ Design options:
 
 Init options:
   --target <name>              claude, antigravity or all (default: claude)
-  --global                     Install into ~/.claude or ~/.agents instead of repo
+  --global                     Install once for all your repos, into ~/.claude or ~/.agents
   --link                       Use symlinks/junctions instead of copying
   --force                      Overwrite existing skills/agents
   --root <dir>                 Target repo root (default: current directory)
@@ -166,12 +168,27 @@ function forward(script, argv) {
   const res = spawnSync(process.execPath, [script, ...argv], {
     stdio: 'inherit',
     cwd: process.cwd(),
+    env: withCommand(process.env, { cli: import.meta.filename }),
     windowsHide: true,
   });
   process.exit(res.status ?? 1);
 }
 
+const UPDATES_SKILLS = new Set(['webui', 'ui', 'setup']);
+
+function updateUserSkills() {
+  try {
+    refreshUserInstall({ version: PKG.version });
+  } catch (error) {
+    console.error(`Could not update the skills in your home folder: ${error.message}`);
+  }
+}
+
 const [cmd, ...rest] = process.argv.slice(2);
+
+if (UPDATES_SKILLS.has(cmd)) {
+  updateUserSkills();
+}
 
 if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
   printHelp();

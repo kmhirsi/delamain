@@ -66,6 +66,6 @@ export function refusedPush(root, input) {
 
 const reason = refusedPush(process.cwd(), readFileSync(0, 'utf8'));
 if (reason) {
-  process.stderr.write(`Refused in private mode: ${reason} Publish with swarm.mjs publish.\n`);
+  process.stderr.write(`Refused in private mode: ${reason} Publish with delamain swarm publish.\n`);
   process.exitCode = 1;
 }

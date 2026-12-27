@@ -190,5 +190,5 @@ void test('the Web UI section of SKILL.md tells about the slot control and its r
   const text = readFileSync(new URL('../../SKILL.md', import.meta.url), 'utf8').replaceAll('\r', '');
   const section = text.split(/^(?=#{2,3} )/mu).find((s) => /^#{2,3} .*\bWeb UI\b/u.test(s));
   assert.ok(section, 'no Web UI heading');
-  assert.match(section, /swarm\.mjs slots/u);
+  assert.match(section, /delamain swarm slots/u);
 });

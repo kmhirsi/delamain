@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { agentFile } from '../../agent-streams/agent-files/agent-files.mjs';
 import { demonstratorOn } from '../../runner/interface-files.mjs';
 import { configOf, result } from '../registry/shared.mjs';
 
@@ -42,8 +43,7 @@ function definitionRow(root) {
   if (!demonstratorOn(configOf(root))) {
     return result('skip', 'swarm.demonstrator is off');
   }
-  const file = path.join(root, '.claude', 'agents', `${AGENT}.md`);
-  return existsSync(file)
+  return agentFile(root, AGENT)
     ? result('pass', `swarm.demonstrator is on, and ${AGENT} is defined`)
     : result('fail', `swarm.demonstrator is on, and no agent definition .claude/agents/${AGENT}.md`, OPEN);
 }

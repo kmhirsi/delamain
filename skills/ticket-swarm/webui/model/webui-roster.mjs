@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { bundledAgents } from '../../agent-streams/agent-files/agent-files.mjs';
 import { roundHistory } from './webui-history.mjs';
 import { listFiles, readJson, readText } from '../../runner/interface-files.mjs';
 import { EFFORTS, TIERS, tierKey, tierTitle } from '../../runner/interface-ladder.mjs';
@@ -8,13 +9,17 @@ const DAY = 24 * 3600e3;
 const WINDOW = 30 * DAY;
 const ROLE_ORDER = ['coder', 'tester', 'reviewer', 'merger', 'optimizer', 'orchestrator'];
 const MODEL_ORDER = TIERS;
-const ORCHESTRATOR = {
-  file: '.claude/skills/orchestrate-parent/SKILL.md',
-  fallback: 'skills/orchestrate-parent/SKILL.md',
-  access: 'repo root, no worktree',
-};
-const RUBRIC = '.claude/skills/update-gh-board/SKILL.md';
-const RUBRIC_FALLBACK = 'skills/update-gh-board/SKILL.md';
+const ORCHESTRATOR = 'orchestrate-parent';
+const RUBRIC = 'update-gh-board';
+const SKILL_DIRS = ['.claude/skills', 'skills'];
+const BUNDLED_SKILLS = path.resolve(import.meta.dirname, '..', '..', '..');
+
+function skillFile(root, skill) {
+  const file = SKILL_DIRS.map((dir) => `${dir}/${skill}/SKILL.md`).find((one) => readText(path.join(root, one)));
+  return file
+    ? { file, full: path.join(root, file) }
+    : { file: `${SKILL_DIRS[0]}/${skill}/SKILL.md`, full: path.join(BUNDLED_SKILLS, skill, 'SKILL.md'), bundled: true };
+}
 
 export const roundsOf = (runs) =>
   runs.flatMap((r) =>
@@ -96,27 +101,33 @@ function planWhenOf(text) {
 
 function accessOf(role, description = '') {
   if (role === 'orchestrator') {
-    return ORCHESTRATOR.access;
+    return 'repo root, no worktree';
   }
   return /read-only/iu.test(description) ? 'read-only' : 'own worktree';
 }
 
 export function definitions(root) {
-  const files = new Map(
-    ['agents', '.claude/agents'].flatMap((dir) =>
-      listFiles(path.join(root, dir)).map((name) => [name, `${dir}/${name}`]),
+  const files = new Map([
+    ...bundledAgents().map(({ name, full }) => [
+      `${name}.md`,
+      { file: `.claude/agents/${name}.md`, full, bundled: true },
+    ]),
+    ...['agents', '.claude/agents'].flatMap((dir) =>
+      listFiles(path.join(root, dir)).map((name) => [
+        name,
+        { file: `${dir}/${name}`, full: path.join(root, dir, name) },
+      ]),
     ),
-  );
+  ]);
   const agents = [...files]
-    .map(([name, file]) => ({ definition: /^(?<name>swarm-.+)\.md$/u.exec(name)?.groups.name, file }))
+    .map(([name, at]) => ({ definition: /^(?<name>swarm-.+)\.md$/u.exec(name)?.groups.name, at }))
     .filter((d) => d.definition)
-    .map(({ definition, file }) => ({ role: definition.slice('swarm-'.length), file, definition }));
-  const orchText = readText(path.join(root, ORCHESTRATOR.file));
-  const orchFile = orchText ? ORCHESTRATOR.file : ORCHESTRATOR.fallback;
-  const all = [...agents, { role: 'orchestrator', file: orchFile, definition: 'orchestrator' }];
-  return all.map(({ role, file, definition }) => {
-    const meta = frontmatter(readText(path.join(root, file)));
-    return { role, definition, file, description: meta.description ?? '', access: accessOf(role, meta.description) };
+    .map(({ definition, at }) => ({ role: definition.slice('swarm-'.length), definition, at }));
+  const all = [...agents, { role: 'orchestrator', definition: 'orchestrator', at: skillFile(root, ORCHESTRATOR) }];
+  return all.map(({ role, definition, at }) => {
+    const { description = '' } = frontmatter(readText(at.full));
+    const { file, full, bundled = false } = at;
+    return { role, definition, file, full, bundled, description, access: accessOf(role, description) };
   });
 }
 
@@ -177,10 +188,10 @@ export function roster({ root, usage, history, now, provider, tickets, read = re
   const pins = read(path.join(root, 'docs', 'agents', 'board.json'))?.swarm?.roleModels ?? {};
   const runs = recent(usage, (r) => r.t, now).filter((r) => providerOf(r) === active);
   const rounds = recent(history, (R) => R.startedAt, now).filter((R) => providerOf(R) === active);
-  const rubric = planWhenOf(readText(path.join(root, RUBRIC)) || readText(path.join(root, RUBRIC_FALLBACK)));
+  const rubric = planWhenOf(readText(skillFile(root, RUBRIC).full));
   const roles = definitions(root)
     .toSorted((a, b) => rank(a.role) - rank(b.role) || a.role.localeCompare(b.role))
-    .map(({ role, definition, file, description, access }) => {
+    .map(({ role, definition, file, bundled, description, access }) => {
       const mine = runs.filter((r) => r.role === role);
       return {
         role,
@@ -189,6 +200,7 @@ export function roster({ root, usage, history, now, provider, tickets, read = re
         access,
         pinned: pins[role] ?? null,
         file,
+        bundled,
         runs: mine.length,
         meanMs: mean(mine.map((r) => num(r.durationMs))),
         meanCost: mean(mine.map((r) => num(r.costUsd))),

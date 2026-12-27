@@ -312,7 +312,7 @@ export class Swarm extends SwarmTicket {
     }
     if (!warned.has(n)) {
       warned.add(n);
-      this.emit(`#${n} NEED planned model (board.mjs planned ${n} <tier1|tier2|tier3>)`);
+      this.emit(`#${n} NEED planned model (delamain board planned ${n} <tier1|tier2|tier3>)`);
     }
     return false;
   }

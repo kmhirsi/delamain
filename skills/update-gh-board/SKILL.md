@@ -5,25 +5,24 @@ description: Read and update the repo's GitHub Projects board with board.mjs: st
 
 # Update the project board
 
-Use `board.mjs` (this folder) for every board read and write. It reads `docs/agents/board.json`, verifies each write by re-reading it, and takes order only from GitHub's blocked-by links.
+Use `delamain board` for every board read and write (`board.mjs` in this folder; with no `delamain` on the PATH, write `npx @kmhirsi/delamain board`). It reads `docs/agents/board.json`, verifies each write by re-reading it, and takes order only from GitHub's blocked-by links.
 
 ```text
-B=.claude/skills/update-gh-board/board.mjs
-node $B show <n>                  # status, planned, rounds, cost, open blockers, children
-node $B json <parent>             # parent and children as one JSON document (read only)
-node $B status <n> <Status>       # Backlog | Ready | In progress | In review | Done
-node $B planned <n> <Model>       # Tier 1 | Tier 2 | Tier 3 | Human | Parent
-node $B rounds <n> <k> / cost <n> <usd>
-node $B done <n> [rounds] [msg]   # close with msg, set Rounds and Done
-node $B sync <parent> [--dry]     # children: closed->Done, held->Backlog, unblocked->Ready, blocked->Backlog
-node $B archive [--dry] [--before <days>]  # finished items to docs/agents/board-history.jsonl, off the board
+delamain board show <n>                  # status, planned, rounds, cost, open blockers, children
+delamain board json <parent>             # parent and children as one JSON document (read only)
+delamain board status <n> <Status>       # Backlog | Ready | In progress | In review | Done
+delamain board planned <n> <Model>       # Tier 1 | Tier 2 | Tier 3 | Human | Parent
+delamain board rounds <n> <k> / cost <n> <usd>
+delamain board done <n> [rounds] [msg]   # close with msg, set Rounds and Done
+delamain board sync <parent> [--dry]     # children: closed->Done, held->Backlog, unblocked->Ready, blocked->Backlog
+delamain board archive [--dry] [--before <days>]  # finished items to docs/agents/board-history.jsonl, off the board
 ```
 
 The `ticket-swarm` runner makes all writes during a swarm. Use the CLI for tickets you create, plan, or fix by hand.
 
 ## Setup (once per repo)
 
-If `docs/agents/board.json` is missing: either create and link a new project in one command with `node $B init --create <owner> <owner/repo> [--title <name>]`, or pick an existing project (`gh project list --owner <owner>`) and run `node $B init <owner> <number> <owner/repo>`. Init creates the `Planned model`, `Rounds`, and `Cost` fields if missing, automatically adds any missing canonical `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) while preserving existing custom options, merges auto-detected default `swarm` settings (without overwriting existing `swarm` keys), and writes `docs/agents/board.json`. Adjust the `swarm` block as needed (keys: log, install, shareDeps, testFile, locked, checks, rerun (timing-sensitive checks rerun once alone on failure), allow, slots, permissionMode (workers and the Web UI orchestrator), autoMode (orchestrator in `auto`; never `bypassPermissions`), agentTimeoutMin, checkTimeoutMin (a gate that runs longer is killed and fails; default 20), coAuthor, modelMap, provider, providers (per-Provider `providers.<id>.modelMap` and `providers.<id>.coAuthor` by tier; flat `modelMap` and `coAuthor` apply only to the default Provider, and a per-Provider key wins over the flat one)). Commit the file.
+If `docs/agents/board.json` is missing: either create and link a new project in one command with `delamain board init --create <owner> <owner/repo> [--title <name>]`, or pick an existing project (`gh project list --owner <owner>`) and run `delamain board init <owner> <number> <owner/repo>`. Init creates the `Planned model`, `Rounds`, and `Cost` fields if missing, automatically adds any missing canonical `Status` options (`Backlog`, `Ready`, `In progress`, `In review`, `Done`) while preserving existing custom options, merges auto-detected default `swarm` settings (without overwriting existing `swarm` keys), and writes `docs/agents/board.json`. Adjust the `swarm` block as needed (keys: log, install, shareDeps, testFile, locked, checks, rerun (timing-sensitive checks rerun once alone on failure), allow, slots, permissionMode (workers and the Web UI orchestrator), autoMode (orchestrator in `auto`; never `bypassPermissions`), agentTimeoutMin, checkTimeoutMin (a gate that runs longer is killed and fails; default 20), coAuthor, modelMap, provider, providers (per-Provider `providers.<id>.modelMap` and `providers.<id>.coAuthor` by tier; flat `modelMap` and `coAuthor` apply only to the default Provider, and a per-Provider key wins over the flat one)). Commit the file.
 
 ## Planned model
 
