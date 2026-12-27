@@ -4,6 +4,18 @@ import { FakeEl, frames } from '../../../fixtures/view-dom.mjs';
 
 const media = { matches: false, addEventListener() {} };
 globalThis.matchMedia = () => media;
+const sight = { report: null, watched: new Set() };
+globalThis.IntersectionObserver = class {
+  constructor(report) {
+    sight.report = report;
+  }
+  observe(canvas) {
+    sight.watched.add(canvas);
+  }
+  unobserve(canvas) {
+    sight.watched.delete(canvas);
+  }
+};
 const { orbCanvas, rgbOf, setOrb } = await import('./orb-loop.mjs');
 
 const clock = { ms: 1000 };
@@ -60,7 +72,7 @@ void test('setOrb changes an orb in place, and leaves out what it is not given',
 });
 
 void test('a live orb is painted each frame; a still one once, until it changes', () => {
-  const live = show({ role: 'coder', act: 'reasoning' });
+  const live = show({ role: 'coder', act: 'reasoning', size: 64 });
   play(10);
   assert.equal(live.paints, 10);
   end();
@@ -74,6 +86,30 @@ void test('a live orb is painted each frame; a still one once, until it changes'
   play(10);
   assert.equal(still.paints, after, 'then it rests again');
   end();
+});
+
+void test('a small orb is painted every second frame', () => {
+  const canvas = show({ role: 'coder', act: 'reasoning', size: 40 });
+  play(10);
+  assert.equal(canvas.paints, 5);
+  end();
+});
+
+void test('an orb scrolled out of sight is not painted, and one with no orb in sight stops the loop', () => {
+  const canvas = show({ role: 'coder', act: 'reasoning' });
+  play(3);
+  assert.ok(sight.watched.has(canvas));
+  sight.report([...sight.watched].map((target) => ({ target, isIntersecting: false })));
+  play(2);
+  const { paints } = canvas;
+  play(10);
+  assert.equal(canvas.paints, paints);
+  assert.equal(frames.length, 0, 'nothing runs');
+  sight.report([{ target: canvas, isIntersecting: true }]);
+  play(4);
+  assert.ok(canvas.paints > paints);
+  end();
+  assert.equal(sight.watched.has(canvas), false);
 });
 
 void test('an orb off the page is not painted, and is again once it is back', () => {
