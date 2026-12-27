@@ -283,6 +283,41 @@ describe('the pet session', () => {
     pet.close();
   });
 
+  it('runs chats side by side, says where each stands, and tells each one about the others', async () => {
+    const { spawn, calls } = fakeSpawn();
+    const pet = petSessions({
+      root,
+      spawn,
+      bin: 'claude',
+      passport: () => Promise.reject(new Error('none')),
+      dir: path.join(root, 'pet-side'),
+    });
+    const ask = (text) => pet.send({ id: null, text, attach: checkAttach({}), settings: {} });
+    const standing = () => Object.fromEntries(pet.list().map(({ title, at }) => [title, at]));
+    await ask('Map the codebase');
+    calls[0].child.feed({
+      type: 'assistant',
+      message: { id: 'm', content: [{ type: 'text', text: 'Half of the parts are named.' }] },
+    });
+    await tick();
+    await ask('Is the mapping done?');
+    assert.equal(calls.length, 2, 'the first chat goes on in its own process');
+    assert.deepEqual(standing(), { 'Map the codebase': 'work', 'Is the mapping done?': 'work' });
+    const sent = calls[1].child.written[0].message.content[0].text;
+    assert.match(sent, /- "Map the codebase": at work now\. It said last: Half of the parts are named\./u);
+    assert.doesNotMatch(calls[0].child.written[0].message.content[0].text, /THE OTHER CHATS/u);
+
+    calls[0].child.feed({
+      type: 'control_request',
+      request_id: 'r1',
+      request: { subtype: 'can_use_tool', tool_name: 'Write', input: { file_path: 'b' } },
+    });
+    calls[1].child.feed({ type: 'result', total_cost_usd: 0.01 });
+    await tick();
+    assert.deepEqual(standing(), { 'Map the codebase': 'need', 'Is the mapping done?': 'done' });
+    pet.close();
+  });
+
   it('answers an approval on stdin, and sends a second message to the working agent as steering', async () => {
     const { spawn, calls } = fakeSpawn();
     const pet = sessions(spawn);

@@ -105,6 +105,15 @@ function listen(t, url) {
   return until;
 }
 
+test('a tape made before the row of chats has no other chats, and that is no missing answer', async (t) => {
+  const { player, get } = await played(t);
+  assert.deepEqual((await get('/pet/threads')).value, { threads: [] });
+  assert.deepEqual(
+    player.asked().map(({ how }) => how),
+    ['empty'],
+  );
+});
+
 test('a route answers as at the scene: the same address, else the same path, else a 404 with the path', async (t) => {
   const { player, get } = await played(t);
   assert.deepEqual(await get('/ticket?n=13'), { status: 200, how: 'exact', value: 'thirteen' });

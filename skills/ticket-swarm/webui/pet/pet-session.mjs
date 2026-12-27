@@ -2,7 +2,7 @@ import { spawn as nodeSpawn } from 'node:child_process';
 import { pullDocs, syncDocs } from '../../private/sync.mjs';
 import { refuseAntigravity, withGuards } from '../../private/guards.mjs';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { recordTurn, usageSince } from '../../agent-streams/usage/ledger.mjs';
@@ -18,6 +18,7 @@ import { extraLabels, extraParts, handover, saveUploads, titleOf, userLine } fro
 import {
   attachLabels,
   draftNews,
+  otherChats,
   passportLines,
   PetError,
   petMessage,
@@ -118,6 +119,14 @@ async function tailOf(file) {
   }
 }
 
+function standing(live, { failed }) {
+  const meta = live?.state.meta;
+  const busy = meta?.busy === true;
+  const background = (meta?.tasks ?? []).some((task) => task.state === 'run');
+  const at = live?.asks.size > 0 ? 'need' : busy || background ? 'work' : failed ? 'fail' : 'done';
+  return { busy, at };
+}
+
 export function petSessions({
   root,
   spawn = nodeSpawn,
@@ -132,6 +141,7 @@ export function petSessions({
   drafts = petDrafts({ root, dir, now }),
 }) {
   const threads = new Map();
+  const rows = new Map();
   let skills = [];
 
   const save = (t) => {
@@ -406,6 +416,15 @@ export function petSessions({
     return t;
   };
 
+  const othersOf = (t) =>
+    [...threads.values()]
+      .filter((other) => other !== t && other.state.items.length > 0)
+      .map((other) => ({
+        title: other.title,
+        at: standing(other, { failed: Boolean(other.state.meta.error) }).at,
+        said: other.state.items.findLast((item) => item.kind === 'say')?.text ?? '',
+      }));
+
   async function parts(t, { text, attach, uploads = [], pastes = [], mentions = [] }) {
     const files = await readFiles(root, attach.files);
     const first = t.again === true || !t.state.items.some((item) => item.kind === 'you');
@@ -420,6 +439,7 @@ export function petSessions({
         before: first ? t.before : '',
         extra: [
           ...draftNews(t.state.items),
+          ...otherChats(othersOf(t)),
           ...extraParts({ uploads, pastes, mentions, byPath: PROVIDERS[t.settings.provider].byPath }),
         ],
       },
@@ -586,6 +606,30 @@ export function petSessions({
     });
   }
 
+  function savedRow(name) {
+    try {
+      const file = path.join(dir, name);
+      const { mtimeMs, size } = statSync(file);
+      const stamp = `${mtimeMs}:${size}`;
+      if (rows.get(name)?.stamp !== stamp) {
+        const { id, title, updated, settings, state } = JSON.parse(readFileSync(file, 'utf8'));
+        const row = {
+          id,
+          title,
+          updated,
+          provider: settings?.provider ?? 'claude',
+          model: settings?.model ?? null,
+          failed: Boolean(state?.meta?.error),
+          born: state?.items?.find((item) => item.kind === 'you')?.at ?? updated,
+        };
+        rows.set(name, { stamp, row });
+      }
+      return rows.get(name).row;
+    } catch {
+      return null;
+    }
+  }
+
   function list() {
     let names = [];
     try {
@@ -594,23 +638,9 @@ export function petSessions({
       return [];
     }
     return names
-      .map((n) => {
-        try {
-          const { id, title, updated, settings } = JSON.parse(readFileSync(path.join(dir, n), 'utf8'));
-          const live = threads.get(id);
-          return {
-            id,
-            title,
-            updated,
-            provider: settings?.provider ?? 'claude',
-            model: settings?.model ?? null,
-            busy: live?.state.meta.busy === true,
-          };
-        } catch {
-          return null;
-        }
-      })
+      .map(savedRow)
       .filter(Boolean)
+      .map((row) => Object.assign({}, row, standing(threads.get(row.id), row)))
       .toSorted((a, b) => b.updated - a.updated)
       .slice(0, LIST_MAX);
   }
