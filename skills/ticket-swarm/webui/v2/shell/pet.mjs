@@ -1343,7 +1343,7 @@ async function reply(ask, choice) {
 }
 
 async function settleDraft(act, id, message) {
-  told(await draftAct(act, id, message));
+  told(await draftAct(act, id, { message }));
 }
 
 async function stopTask(task) {
@@ -1516,10 +1516,10 @@ export function petAsk(text) {
   void box.send();
 }
 
-export function petDraft(text) {
+export function petDraft(text, brief = null) {
   showChat();
   openChat(null);
-  box.fill(text);
+  box.fill(text, brief);
 }
 
 onPetRect(() => (showing() && !isInline() && !state.docked && !panel.hidden ? panel.getBoundingClientRect() : null));

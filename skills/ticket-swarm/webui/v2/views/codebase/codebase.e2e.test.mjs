@@ -2414,3 +2414,93 @@ void test('a broken threat model is a red warning with its reasons', OPTIONS, as
   await page.getByText('It is no JSON.').waitFor();
   assert.match(await page.locator('#view .cb-look').innerText(), /Threat model broken/u);
 });
+
+const sideBox = (page) => page.locator('#view .cb-box');
+
+async function draftedModel(t, { over = {}, changes = {}, accept } = {}) {
+  const drawn = JSON.parse(threatBody({ ...THREAT_MODEL, ...over }));
+  drawn.changes = { threats: { steal: 'new', build: 'new' }, sides: { site: 'new' }, removed: [], ...changes };
+  const opened = await codebase(t, { hash: SECURITY, answers: chatDraft('First model', 'threats', drawn) });
+  const sent = [];
+  await opened.page.route(
+    (url) => /^\/pet\/draft\/(?:accept|discard)$/u.test(url.pathname),
+    (route) => {
+      sent.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
+      return route.fulfill({
+        status: accept ? 200 : 409,
+        contentType: 'application/json',
+        body: JSON.stringify(accept ?? { error: 'The file changed since this draft was made.' }),
+      });
+    },
+  );
+  return { ...opened, sent };
+}
+
+void test('one button opens a chat with the prompt ready, and nothing is sent', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: SECURITY, body: threatBody(undefined) });
+  await sideBox(page).locator('[data-act="draft-threats"]').click();
+  await askBox(page).waitFor();
+  assert.match(await askBox(page).inputValue(), /^Draft the threat model of this repo/u);
+  await page.locator('.ck-composer .ck-att', { hasText: 'What to do' }).waitFor();
+  assert.equal(await page.locator('.talk-you').count(), 0);
+});
+
+void test('a draft of the chat is drawn on the map, and Confirm leaves out what was unticked', OPTIONS, async (t) => {
+  const done = { ...THREAT_MODEL, state: 'confirmed', confirmedAt: '2026-12-27', digest: 'two' };
+  const { page, sent } = await draftedModel(t, {
+    accept: { ok: true, patch: { state: 'accepted', commit: null, threatModel: done } },
+  });
+  const box = sideBox(page);
+  await box.getByText('Nothing is written until you confirm.').waitFor();
+  assert.equal(await linesDrawn(page), '2');
+  await box.locator('[data-tick="pkg"]').uncheck();
+  await settle(page);
+  assert.equal(await linesDrawn(page), '1');
+  await box.locator('[data-tab="threats"]').click();
+  await box.locator('[data-threat="steal"]').click();
+  await box.locator('[data-act="leave-out"]').click();
+  await settle(page);
+  assert.equal(await linesDrawn(page), '0');
+  await box.locator('[data-act="leave-out"]').click();
+  await box.locator('[data-tab="model"]').click();
+  await answering(page, '/pet/drafts', { drafts: [] });
+  await box.locator('[data-act="confirm-threats"]').click();
+  await box.getByText('Confirmed 2026-12-27').waitFor();
+  assert.deepEqual(sent, [['/pet/draft/accept', { id: 'toolu_draft', drop: ['pkg'] }]]);
+});
+
+void test(
+  'a draft that changes a model shows its threats first, marked, and a refusal in words',
+  OPTIONS,
+  async (t) => {
+    const { page, sent } = await draftedModel(t, {
+      changes: {
+        threats: { steal: 'changed', build: 'same' },
+        sides: { site: 'same' },
+        removed: [{ id: 'old', title: 'An old threat' }],
+      },
+    });
+    const box = sideBox(page);
+    await box.locator('[data-threat="steal"] .chip', { hasText: 'Changed' }).waitFor();
+    assert.equal(await box.locator('[data-threat="build"] .chip').count(), 0);
+    await box.getByText('An old threat').waitFor();
+    await box.locator('[data-tab="model"]').click();
+    await box.locator('[data-act="confirm-threats"]').click();
+    await box.getByText('The file changed since this draft was made.').waitFor();
+    await box.locator('[data-act="discard-threats"]').click();
+    assert.deepEqual(sent.at(-1), ['/pet/draft/discard', { id: 'toolu_draft' }]);
+  },
+);
+
+void test('what no threat names can be handed to an agent', OPTIONS, async (t) => {
+  const ways = {
+    found: [{ file: 'saves/index.mjs', way: 'port', side: 'in', name: 'Opens a port', lines: [4], part: 'Saves' }],
+    unread: [],
+  };
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' }, { ways });
+  const { page } = await codebase(t, { hash: SECURITY, body });
+  await sideBox(page).getByText('Found, in no threat').click();
+  await sideBox(page).locator('[data-act="update-threats"]').click();
+  await askBox(page).waitFor();
+  assert.match(await askBox(page).inputValue(), /^Update the threat model/u);
+});

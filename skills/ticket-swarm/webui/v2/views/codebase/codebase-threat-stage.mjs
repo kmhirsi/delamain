@@ -17,6 +17,9 @@ import { threatItems } from './codebase-threat-box.mjs';
 import { threatMap } from './codebase-threat-map.mjs';
 import { rectCamera } from './codebase-camera.mjs';
 import { goWith } from './codebase-head.mjs';
+import { h } from '../../shell/dom.mjs';
+import { doneItems } from '../../shell/draft-done.mjs';
+import { acceptedOn, actingOn, draftAct } from '../../shell/drafts.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
 const TOP = 16;
@@ -24,11 +27,33 @@ const NO_INSETS = { left: 0, right: 0, bottom: 0 };
 
 const kept = { digest: null, tab: 'model', dropped: new Set(), folds: {}, pending: false, error: null };
 
-function keep(model) {
+function keep(model, draft) {
   if (kept.digest !== model.digest) {
-    Object.assign(kept, { digest: model.digest, tab: 'model', dropped: new Set(), error: null });
+    const sides = Object.values(draft?.changes.sides ?? { any: 'new' });
+    const tab = sides.every((one) => one === 'same') ? 'threats' : 'model';
+    Object.assign(kept, { digest: model.digest, tab, dropped: new Set(), error: null });
   }
 }
+
+async function sendDraft(draft) {
+  const answer = await draftAct('accept', draft.id, { drop: [...kept.dropped] });
+  if (answer.error) {
+    throw new Error(answer.error);
+  }
+  return answer.patch.threatModel;
+}
+
+function doneBox() {
+  const done = acceptedOn('codebase');
+  return done?.preview?.name === 'threats'
+    ? h('section', { class: 'cb-draft', 'aria-label': 'The confirmed threat model' }, ...doneItems(done))
+    : null;
+}
+
+const doneKey = () => {
+  const { id, state, commit } = acceptedOn('codebase') ?? {};
+  return [id, state, commit?.error, id && actingOn(id)];
+};
 
 async function sendConfirm(model) {
   const response = await fetch('/codebase/threats/confirm', {
@@ -43,7 +68,7 @@ async function sendConfirm(model) {
   return body.threatModel;
 }
 
-export function threatStage({ base, camera, room, open, again, changed }) {
+export function threatStage({ base, camera, room, open, again, changed, draft }) {
   let seen = null;
   let on = false;
   let narrow = false;
@@ -55,6 +80,7 @@ export function threatStage({ base, camera, room, open, again, changed }) {
   const model = () => threatModelOf(snapshot);
   const sides = () => on && !narrow && isDrawn(model());
   const modelTab = () => isDraft(model()) && kept.tab === 'model' && !query.threat && !query.who;
+  const bare = () => modelTab() && !draft;
   const insets = () =>
     on && !narrow
       ? { ...(sides() ? insetsOf({}) : NO_INSETS), bottom: insetsOf({ dock: dock.length > 0 }).bottom }
@@ -71,7 +97,7 @@ export function threatStage({ base, camera, room, open, again, changed }) {
 
   const live = () => {
     const threats = keptThreats(model(), kept.dropped);
-    return modelTab() ? [] : threatsOf(threats, pickOf(model(), query));
+    return bare() ? [] : threatsOf(threats, pickOf(model(), query));
   };
 
   const show = () => {
@@ -90,7 +116,7 @@ export function threatStage({ base, camera, room, open, again, changed }) {
       dock: narrow ? [] : dock,
       picked: threat?.id ?? null,
       who: who?.id ?? null,
-      lines: sides() && !modelTab(),
+      lines: sides() && !bare(),
       sides: sides(),
       dropped: kept.dropped,
     });
@@ -98,7 +124,7 @@ export function threatStage({ base, camera, room, open, again, changed }) {
 
   const sync = (next) => {
     ({ snapshot, seen, on, narrow, query } = next);
-    keep(model());
+    keep(model(), draft);
     rects = new Map(
       on
         ? seen.parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((one) => [one.path, one.rect])))
@@ -112,7 +138,7 @@ export function threatStage({ base, camera, room, open, again, changed }) {
     Object.assign(kept, { pending: true, error: null });
     again();
     try {
-      const next = await sendConfirm(model());
+      const next = await (draft ? sendDraft(draft) : sendConfirm(model()));
       kept.pending = false;
       changed(next);
     } catch (error) {
@@ -129,7 +155,10 @@ export function threatStage({ base, camera, room, open, again, changed }) {
       point: map.point,
       pick: pickOf(model(), query),
       branch: snapshot.branch ?? null,
+      draft,
+      done: doneBox(),
       confirm: () => void confirm(),
+      discard: () => void draftAct('discard', draft.id),
       drop: (id, out) => {
         kept.dropped[out ? 'add' : 'delete'](id);
         again();
@@ -160,6 +189,7 @@ export function threatStage({ base, camera, room, open, again, changed }) {
       const own = threat ? pathOf(threat).flatMap((file) => rects.get(file) ?? []) : [];
       return rectCamera(threat ? pickedRect(own, whole, viewport) : whole, viewport);
     },
-    key: () => JSON.stringify([query.threat, query.who, kept.tab, [...kept.dropped], kept.pending, kept.error]),
+    key: () =>
+      JSON.stringify([query.threat, query.who, kept.tab, [...kept.dropped], kept.pending, kept.error, doneKey()]),
   };
 }

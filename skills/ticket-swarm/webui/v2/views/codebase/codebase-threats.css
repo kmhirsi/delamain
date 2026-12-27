@@ -350,3 +350,17 @@
   gap: var(--space-2);
   margin: var(--space-3) 0;
 }
+
+.th-group .th-row[data-out] span,
+.th-gone {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.th-row .chip {
+  margin-left: auto;
+}
+
+.th-gone {
+  padding: var(--space-half) var(--space-2) var(--space-half) var(--space-6);
+}
