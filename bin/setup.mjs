@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { execFile as defaultExec, runChecks as defaultRunChecks } from '../skills/ticket-swarm/health/index.mjs';
-import { MAP_PLACEHOLDER } from '../skills/ticket-swarm/health/context/views.mjs';
+import { MAP_PLACEHOLDER } from '../skills/ticket-swarm/health/architecture/map-reader.mjs';
 import { init as defaultInitBoard } from '../skills/update-gh-board/board.mjs';
 import { PROJECT_GUIDE, parseTarget, runInit as defaultRunInit, syncMcpConfig } from './init.mjs';
 import { offerAgent as defaultOfferAgent } from './setup-agent.mjs';
