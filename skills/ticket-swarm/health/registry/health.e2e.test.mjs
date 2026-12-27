@@ -437,10 +437,10 @@ void test('no check names this repo', (t) => {
 const DEMO_DEFINITION = '.claude/agents/swarm-demonstrator.md';
 const withDemo = (demonstrator) => ({ ...CONFIG, swarm: { ...CONFIG.swarm, demonstrator } });
 
-void test('demonstrator on with no swarm-demonstrator definition fails its definition row', (t) => {
+void test('demonstrator on with no swarm-demonstrator definition uses the one of Delamain', (t) => {
   const result = run(repo(t, { config: withDemo(true) }), { issues: [{ n: 11, planned: null }] });
   const [row] = find(result, /demonstrator-definition/iu);
-  assert.equal(row.status, 'fail', `${row.id}: ${row.detail}`);
+  assert.equal(row.status, 'pass', `${row.id}: ${row.detail}`);
 });
 
 void test('demonstrator on with the swarm-demonstrator definition does not fail its health row', (t) => {
@@ -459,10 +459,10 @@ void test('demonstrator off, with no definition, does not fail the demonstrator 
   }
 });
 
-void test('a missing demonstrator key reads as on, so the definition row fails with no definition', (t) => {
+void test('a missing demonstrator key reads as on, so the definition row is checked', (t) => {
   const result = run(repo(t, { config: CONFIG }), { issues: [{ n: 11, planned: null }] });
   const [row] = find(result, /demonstrator-definition/iu);
-  assert.equal(row.status, 'fail', `${row.id}: ${row.detail}`);
+  assert.equal(row.status, 'pass', `${row.id}: ${row.detail}`);
 });
 
 /** Point every Chrome location that comes from the environment at a missing path, until the test ends. */
