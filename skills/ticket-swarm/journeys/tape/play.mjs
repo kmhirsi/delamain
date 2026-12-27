@@ -6,7 +6,18 @@ import { parseArgs } from 'node:util';
 import { shellTokens } from '../../webui/v2/shell/tokens.mjs';
 import { listenOn, reply } from '../../webui/server/webui-http.mjs';
 import { planFor } from '../../webui/v2/views/codebase/codebase-layout.mjs';
-import { EVENTS, THREAD, answerFor, askOf, drawingFor, framesOf, postFor, postsOf, streamFor } from './frames.mjs';
+import {
+  EVENTS,
+  THREAD,
+  THREADS,
+  answerFor,
+  askOf,
+  drawingFor,
+  framesOf,
+  postFor,
+  postsOf,
+  streamFor,
+} from './frames.mjs';
 import { endingOf, withEnding } from './ending.mjs';
 import { bodyOf, decodeTape } from './pack.mjs';
 import { isPagePath, pageFile } from './page-files.mjs';
@@ -194,6 +205,11 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
     }
     const drawing = drawingFor(scenes, url);
     const { how, answer } = drawing ? { how: 'exact', answer: drawing } : answerFor(now, askOf(url));
+    if (!answer && pathOf(url) === THREADS) {
+      asked.push({ method: 'GET', url, how: 'empty', scene: now.name });
+      reply(res, 200, { threads: [] });
+      return;
+    }
     asked.push({ method: 'GET', url, how, scene: now.name });
     if (!answer) {
       missing(res, 'GET', url);
