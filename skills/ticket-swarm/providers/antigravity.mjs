@@ -230,7 +230,7 @@ function workerArgs(ctx = {}) {
 }
 
 function writeAgent(root, cwd, role, roots = root) {
-  if (!root || !cwd || !role || !existsSync(path.join(root, '.claude', 'agents'))) {
+  if (!root || !cwd || !role) {
     return false;
   }
   const def = JSON.parse(agentsJson(roots))[role];

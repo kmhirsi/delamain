@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { leavesRepo, NAME } from './webui-agent-new.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { bundledAgents } from '../../agent-streams/agent-files/agent-files.mjs';
 import { frontmatter } from '../model/webui-roster.mjs';
 import { writeAtomic, textDiff } from '../../runner/interface-files.mjs';
 import { TIERS } from '../../runner/interface-ladder.mjs';
@@ -55,14 +56,19 @@ function inRepo(root, full) {
 
 export function definitionFile(root, name) {
   const file = DIRS.map((dir) => `${dir}/${name}.md`).find((f) => existsSync(path.join(root, f)));
-  if (!file) {
+  const bundled = file ? null : bundledAgents().find((one) => one.name === name);
+  if (!file && !bundled) {
     return refusal(404, `No agent definition has the name ${name}.`);
   }
   if (leavesRepo(root)) {
     return refusal(403, '.claude/agents is a link outside the repo.');
   }
+  if (bundled) {
+    const own = `${DIRS[0]}/${name}.md`;
+    return { file: own, full: bundled.full, writeTo: path.join(root, own) };
+  }
   const full = realpathSync(path.join(root, file));
-  return inRepo(root, full) ? { file, full } : refusal(403, `${file} is a link outside the repo.`);
+  return inRepo(root, full) ? { file, full, writeTo: full } : refusal(403, `${file} is a link outside the repo.`);
 }
 
 export function saveAgentFile({ root, name, text, dryRun }) {
@@ -81,7 +87,8 @@ export function saveAgentFile({ root, name, text, dryRun }) {
   }
   const diff = textDiff(found.file, before.replaceAll('\r\n', '\n'), after);
   if (errors.length === 0 && !dryRun && diff) {
-    writeAtomic(found.full, before.includes('\r\n') ? after.replaceAll('\n', '\r\n') : after);
+    mkdirSync(path.dirname(found.writeTo), { recursive: true });
+    writeAtomic(found.writeTo, before.includes('\r\n') ? after.replaceAll('\n', '\r\n') : after);
   }
   return { errors, diff, file: found.file };
 }

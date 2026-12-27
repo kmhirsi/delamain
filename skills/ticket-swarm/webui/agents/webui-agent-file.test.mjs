@@ -217,3 +217,17 @@ test('POST /agent-file refuses another origin, a missing field and an unknown ag
   assert.equal((await post(url, { name: 'swarm-none', text, dryRun: true })).status, 404);
   assert.equal(read(root), textOf(NAME));
 });
+
+test('a change of an agent of the package is written into the repo, and the package keeps its own', (t) => {
+  const root = tempDir(t);
+  const text = textOf('swarm-tester', { body: '# Tester\n\nOurs.\n' });
+  const shown = saveAgentFile({ root, name: 'swarm-tester', text, dryRun: true });
+  assert.deepEqual(shown.errors, []);
+  assert.equal(shown.file, '.claude/agents/swarm-tester.md');
+  assert.ok(shown.diff);
+  assert.deepEqual(readdirSync(root), []);
+  const packaged = readFileSync(path.join(REPO, 'agents', 'swarm-tester.md'), 'utf8');
+  saveAgentFile({ root, name: 'swarm-tester', text, dryRun: false });
+  assert.equal(readFileSync(path.join(root, '.claude', 'agents', 'swarm-tester.md'), 'utf8'), text);
+  assert.equal(readFileSync(path.join(REPO, 'agents', 'swarm-tester.md'), 'utf8'), packaged);
+});
