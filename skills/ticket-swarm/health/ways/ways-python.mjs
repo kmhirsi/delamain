@@ -1,4 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
+import { SAVED_LOGIN } from './ways-common.mjs';
 
 const ROUTERS = /^\s*(?:from|import)\s+(?:[\w.]+\s*,\s*)*(?:flask|fastapi|starlette|sanic|quart|bottle|litestar)\b/mu;
 const SOCKET = /^\s*(?:from|import)\s+(?:[\w.]+\s*,\s*)*socket\b/mu;
@@ -59,6 +60,48 @@ const WAYS_IN = [
   { way: 'env', test: /\bos\.environb?\b|\bos\.getenv\s*\(|(?<![.\w])(?:getenv\s*\(|environ\b(?=\s*[[.]))/gu },
 ];
 
+const COMPARED = /(?:[!=]=|\bin|\bis|\bnot)\s*[({[]?\s*(?:\w+\.)*$|\bimport\b[^\n]*$/u;
+const VERBS = '(?:get|post|put|patch|delete|head|options|request|stream|ws_connect)';
+const CLIENTS =
+  /^\s*(?:from\s+(?:\.\s+import\s+(?:[\w, ]*\b)?sessions\b|(?:requests|httpx|aiohttp|urllib3)\b)|import\s+(?:[\w.]+\s*,\s*)*(?:requests|httpx|aiohttp|urllib3)\b)/mu;
+const NO_KEY = /^\s*(?:f?['"][^'"]*\/|[^'"\s)])/u;
+const WRITES = /,\s*(?:mode\s*=\s*)?['"][wxa]/u;
+
+const WAYS_OUT = [
+  { way: 'out', test: new RegExp(String.raw`(?<![.\w])(?:requests|httpx)\.${VERBS}\s*\(`, 'gu'), needs: CLIENTS },
+  {
+    way: 'out',
+    test: new RegExp(String.raw`(?<![.\w])(?:self\.)?_?session\.${VERBS}\s*\(`, 'gu'),
+    needs: CLIENTS,
+    next: NO_KEY,
+  },
+  { way: 'out', test: /\b(?:httpx\.(?:Async)?Client|aiohttp\.ClientSession|requests\.[sS]ession)\s*\(/gu },
+  { way: 'out', test: /(?<!def )\b(?:urlopen|urlretrieve)\s*\(/gu },
+  {
+    way: 'out',
+    test: /(?<!class )(?<!def )\b(?:PoolManager|ProxyManager|SOCKSProxyManager|proxy_from_url|HTTPAdapter|HTTPS?Connection(?:Pool)?)\s*\(/gu,
+  },
+  { way: 'out', test: /\bpycurl\.Curl\s*\(|\bsocket\.create_connection\s*\(|\basyncio\.open_connection\s*\(/gu },
+  { way: 'out', test: /\.connect\s*\(\s*\(/gu, needs: SOCKET },
+  {
+    way: 'out',
+    test: /\b(?:smtplib\.(?:SMTP|LMTP)(?:_SSL)?|ftplib\.FTP(?:_TLS)?|paramiko\.SSHClient|websockets\.connect|boto3\.(?:client|resource))\s*\(/gu,
+  },
+  { way: 'login', test: /(?<!def )\b(?:netrc|get_netrc_auth)\s*\(|\bkeyring\.\w+\s*\(/gu },
+  { way: 'login', test: /(?<!def )\bgetproxies\w*\s*\(|\btrust_env\b(?!\s*:)/gu },
+  SAVED_LOGIN,
+];
+
+const ANSWERS = [
+  { way: 'unpack', test: /(?<!class )\bZipFile\s*\(|\btarfile\.open\s*\(/gu, skip: WRITES },
+  { way: 'unpack', test: /\.extractall\s*\(|\bunpack_archive\s*\(/gu },
+  { way: 'tls', test: /\bverify\s*=\s*False\b/gu, needs: /\b(?:requests|httpx|aiohttp|urllib3|session)\b/u },
+  { way: 'tls', test: /\bssl\s*=\s*False\b/gu, needs: /\baiohttp\b/u },
+  { way: 'tls', test: /\bCERT_NONE\b/gu, after: COMPARED },
+  { way: 'tls', test: /['"]CERT_NONE['"]/gu, text: true, after: COMPARED },
+  { way: 'tls', test: /\b_create_unverified_context\s*\(|\bcheck_hostname\s*=\s*False\b/gu },
+];
+
 const DANGERS = [
   { way: 'shell', test: /\bshell\s*=(?!\s*(?:False\b|None\b|=))/gu, needs: /\bsubprocess\b/u },
   { way: 'shell', test: /\bos\.(?:system|popen)\s*\(/gu },
@@ -75,4 +118,4 @@ const DANGERS = [
   { way: 'load', test: /\byaml\.(?:unsafe_load(?:_all)?\s*\(|load(?:_all)?\s*\((?![^)]*\bC?Safe))/gu },
 ];
 
-export const PYTHON = { lex: LEXES.python, rules: [...WAYS_IN, ...DANGERS] };
+export const PYTHON = { lex: LEXES.python, rules: [...WAYS_IN, ...WAYS_OUT, ...DANGERS, ...ANSWERS] };

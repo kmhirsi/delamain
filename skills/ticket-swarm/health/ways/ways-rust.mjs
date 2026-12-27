@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { FIXED, SHELL_NAMED } from './ways-common.mjs';
+import { FIXED, SAVED_LOGIN, SHELL_NAMED } from './ways-common.mjs';
 
 const RUNS = /\b(?:process|argmax|async_process)::(?:Command\b|\{[^}]*\bCommand\b)/u;
 const CLAP_COMMAND = /\bclap::(?:Command\b|\{[^}]*\bCommand\b)/u;
@@ -34,6 +34,26 @@ const WAYS_IN = [
   { way: 'env', test: /\benv::vars?(?:_os)?\s*\(/gu },
 ];
 
+const WAYS_OUT = [
+  { way: 'out', test: /\breqwest::(?:blocking::)?(?:get|Client(?:Builder)?::(?:new|builder|default))\s*\(/gu },
+  {
+    way: 'out',
+    test: /(?<!::\s*)\bClient(?:Builder)?::(?:new|builder|default)\s*\(/gu,
+    needs: /\b(?:reqwest|hyper|hyper_util|awc|isahc)::/u,
+  },
+  { way: 'out', test: /\bureq::(?:get|post|put|patch|delete|head|request|agent|Agent::\w+)\s*\(/gu },
+  { way: 'out', test: /\bTcpStream::connect\w*\s*\(|(?<!fn )\bconnect_async\s*\(/gu },
+  { way: 'login', test: /\bkeyring::Entry\b|\bnetrc::\w+/gu },
+  SAVED_LOGIN,
+];
+
+const ANSWERS = [
+  { way: 'unpack', test: /\bZipArchive::new\s*\(/gu },
+  { way: 'unpack', test: /\bArchive::new\s*\(/gu, needs: /\btar::/u },
+  { way: 'tls', test: /\.danger_accept_invalid_(?:certs|hostnames)\s*\(\s*(?!false\b)/gu },
+  { way: 'tls', test: /\bSslVerifyMode::NONE\b/gu },
+];
+
 const DANGERS = [
   { way: 'shell', test: /\bCommand::new\s*\(/gu, needs: RUNS, given: SHELL_NAMED },
   { way: 'command', test: /\bprocess::Command::new\s*\(/gu, skip: SHELL_NAMED },
@@ -45,5 +65,5 @@ const DANGERS = [
 export const RUST = {
   lex: LEXES.rust,
   drop: /#\s*\[\s*(?:cfg\s*\(\s*(?:all\s*\(\s*)?test\b|(?:\w+::)*test\b)[^\]]*\]\s*[^;{}]*\{/gu,
-  rules: [...WAYS_IN, ...DANGERS],
+  rules: [...WAYS_IN, ...WAYS_OUT, ...DANGERS, ...ANSWERS],
 };

@@ -1,0 +1,29 @@
+import netrc
+import smtplib
+import socket
+import ssl
+import tarfile
+import urllib.request
+import zipfile
+
+import httpx
+import requests
+
+def run(url, name, host):
+    requests.get(url, verify=False)  # way: out way: tls
+    session = requests.Session()  # way: out
+    session.post(url)  # way: out
+    session.get("theme")
+    client = httpx.AsyncClient()  # way: out
+    urllib.request.urlopen(url)  # way: out
+    smtplib.SMTP(host)  # way: out
+    line = socket.socket()
+    line.connect((host, 80))  # way: out
+    context = ssl.create_default_context()
+    context.check_hostname = False  # way: tls
+    context.verify_mode = ssl.CERT_NONE  # way: tls
+    pool.cert_reqs = "CERT_NONE"  # way: tls
+    saved = netrc.netrc()  # way: login
+    zipfile.ZipFile(name).extractall()  # way: unpack
+    tarfile.open(name)  # way: unpack
+    return client, saved

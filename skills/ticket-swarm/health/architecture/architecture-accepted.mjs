@@ -8,6 +8,7 @@ const PLACED = new Set([
   'outside-door',
   'outside-undeclared',
   'security-port',
+  'security-out',
   'security-hard',
   'security-shell',
   'security-call',
