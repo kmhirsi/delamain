@@ -33,6 +33,7 @@ const BODY_ASPECT = 1.5;
 const FULL_WIDTH = 0.4;
 const PART_ROOM = 0.9;
 const NAME_ROOM = 14;
+const DESCENT = 0.26;
 const BADGE_ROOM = 3.4;
 const LABEL_ROW = 0.86;
 const LABEL_ROUNDS = 14;
@@ -537,7 +538,7 @@ function placePart(part, size, { x, y, column, side, nameSize, row = null }) {
       text: part.asset ? part.of : part.name,
       icon: part.asset ? 'asset' : null,
       size: nameSize,
-      base: y + size.head - NAME_ROOM / 2 - nameSize * 0.12,
+      base: y + size.head - Math.max(NAME_ROOM / 2 + nameSize * 0.12, nameSize * DESCENT),
       rect: rect(x, y, size.width, size.head),
     },
     badges: badgesOf(part, part.broken ?? 0),
