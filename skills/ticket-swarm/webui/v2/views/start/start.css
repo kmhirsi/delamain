@@ -305,6 +305,13 @@
   min-width: 0;
 }
 
+.su-tail.cut {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .su-tail pre,
 .su-oops p {
   max-height: 12rem;
@@ -439,6 +446,14 @@
 
 .su-option > label {
   cursor: pointer;
+}
+
+.su-option > label :is(input, .chip) {
+  margin-inline-end: var(--space-1);
+}
+
+.su-option > label .chip {
+  margin-inline-start: var(--space-2);
 }
 
 .su-idea {

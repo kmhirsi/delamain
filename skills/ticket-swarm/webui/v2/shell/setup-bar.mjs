@@ -2,6 +2,8 @@ import { h } from './dom.mjs';
 
 const VIEWS_OF = { codebase: 'map', design: 'stories', ui: 'ui', map: 'board', agents: 'board' };
 
+const QUIET = new Set(['start', 'plan', 'feature', 'remote']);
+
 const WORDS = {
   running: (name) => `${name} is being worked on. It says here when it needs you.`,
   review: (name) => `${name} is ready for you to look at.`,
@@ -15,7 +17,7 @@ export function setupOpen(model) {
 
 export function drawSetupBar(strip, model, view, { post }) {
   const setup = setupOpen(model);
-  if (!setup || view === 'start') {
+  if (!setup || QUIET.has(view)) {
     return false;
   }
   strip.hidden = false;

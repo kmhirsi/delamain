@@ -196,9 +196,10 @@ void test('later, close, open and finish decide if the bar is there', async (t) 
   assert.equal(engine.brief(), null);
 });
 
-void test('a repo with a real map never sees the setup, one with the starting text does', (t) => {
+void test('a repo with a real map or a board never sees the setup, one with the starting text does', (t) => {
   const mapped = repo(t, { 'docs/MAP.md': '# Map\n\n## Features\n\n- **Shop**: sells. `src/`\n' });
   assert.equal(setupBrief(mapped), null);
+  assert.equal(setupBrief(repo(t, { 'docs/agents/board.json': '{"number":4}' })), null);
   const bare = repo(t, {
     'docs/MAP.md': '# Map\n\n## Features\n\nAdd key modules and feature folders here as the codebase grows.\n',
   });
@@ -260,4 +261,26 @@ void test('a try that was cut off by a restart does not say waits for ever', asy
   const read = await engineOf(root).engine.read();
   assert.equal(read.trying, false);
   assert.equal(read.steps.find((step) => step.id === 'rules').data.rules[0].trying, undefined);
+});
+
+void test('Stop ends the try, and the rules not tried yet stay as they were', async (t) => {
+  const root = repo(t, { 'src/a.js': 'a\n', 'ever.cjs': 'setInterval(() => {}, 1000);\n' });
+  writeState(root, { who: 'team', steps: { ...steps, ui: { state: 'done' }, rules: { state: 'review' } } });
+  const { engine } = engineOf(root);
+  const rules = ['node ever.cjs', 'git --version'].map((command) => ({ name: 'Check', command, on: true }));
+  await engine.act({ act: 'try', input: { rules } });
+  await engine.act({ act: 'stop-try' });
+  const over = await (async function wait() {
+    await turn();
+    const now = await engine.read();
+    return now.trying ? wait() : now;
+  })();
+  const left = over.steps.find((step) => step.id === 'rules').data.rules;
+  assert.deepEqual(
+    left.map((rule) => [rule.on, rule.tried, rule.trying]),
+    [
+      [true, undefined, undefined],
+      [true, undefined, undefined],
+    ],
+  );
 });

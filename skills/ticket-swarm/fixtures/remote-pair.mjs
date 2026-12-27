@@ -5,6 +5,7 @@ import path from 'node:path';
 import { noteRepo } from '../webui/home/webui-repos.mjs';
 import { remoteControl, writeSetting } from '../webui/server/webui-remote.mjs';
 import { startServer } from '../webui/server/webui-server.mjs';
+import { writeState } from '../webui/setup/setup-state.mjs';
 import { tailscaleStandIn } from './tailscale-stand-in.mjs';
 
 const FASTER = 15;
@@ -24,6 +25,7 @@ function writeRecipes(dir) {
     writeFileSync(path.join(root, file), text);
   }
   const git = (...args) => execFileSync('git', args, { cwd: root, stdio: 'ignore', windowsHide: true });
+  writeState(root, { closed: true });
   git('init', '--quiet', '--initial-branch', 'main');
   git('add', '.');
   git(...AS_DEMO, 'commit', '--quiet', '--no-gpg-sign', '-m', 'Recipes');

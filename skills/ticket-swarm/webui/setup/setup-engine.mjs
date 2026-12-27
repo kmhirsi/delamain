@@ -45,7 +45,7 @@ export function setupEngine({
   work = WORK,
   accept = ACCEPT,
 }) {
-  const live = { step: null, from: 0, trying: false };
+  const live = { step: null, from: 0, trying: null };
   const counted = { files: null };
 
   const running = () => live.step;
@@ -166,7 +166,8 @@ export function setupEngine({
 
   async function tryRules(input) {
     const rules = rulesGiven(input.rules) ?? rulesFound(root);
-    live.trying = true;
+    const stopped = new AbortController();
+    live.trying = stopped;
     const told = rules.map(({ name, command, from }) => ({ name, command, from, on: true, trying: 'waits' }));
     const show = () => {
       writeStep(root, 'rules', { data: { rules: told } });
@@ -176,14 +177,23 @@ export function setupEngine({
       show();
       for await (const rule of told) {
         rule.trying = 'runs';
+        Object.assign(live, { ruleFrom: Date.now(), ruleSays: null });
         show();
-        const tried = await tryRule(root, rule);
+        const tried = await tryRule(root, rule, {
+          signal: stopped.signal,
+          says: (line) => {
+            live.ruleSays = line;
+          },
+        });
+        if (stopped.signal.aborted) {
+          break;
+        }
         delete rule.trying;
         Object.assign(rule, { tried, on: tried.ok });
         show();
       }
     } finally {
-      live.trying = false;
+      live.trying = null;
       changed();
     }
   }
@@ -214,6 +224,7 @@ export function setupEngine({
       restWhileTrying();
       void tryRules(input);
     },
+    'stop-try': () => live.trying?.abort(),
     mode: ({ mode }) => setMode(mode),
     save: async () => {
       await saveSetup(root);
@@ -225,12 +236,19 @@ export function setupEngine({
     finish: () => mark({ finishedAt: new Date().toISOString() }),
   };
 
+  function tryingNow(rule) {
+    if (!live.trying) {
+      return { trying: undefined };
+    }
+    return rule.trying === 'runs' ? { ranMs: Date.now() - live.ruleFrom, says: live.ruleSays } : {};
+  }
+
   const dataOf = (state, id) => {
     const data = state?.steps[id]?.data ?? null;
-    if (id !== 'rules' || !data?.rules || live.trying) {
+    if (id !== 'rules' || !data?.rules) {
       return data;
     }
-    return { ...data, rules: data.rules.map((rule) => Object.assign(rule, { trying: undefined })) };
+    return { ...data, rules: data.rules.map((rule) => Object.assign(rule, tryingNow(rule))) };
   };
 
   const runNow = () => {
@@ -271,7 +289,7 @@ export function setupEngine({
       estimates: estimates(counted.files),
       steps: steps.map((one) => Object.assign(one, { data: dataOf(state, one.id) })),
       at,
-      trying: live.trying,
+      trying: live.trying !== null,
       who,
       facts,
       unsaved,

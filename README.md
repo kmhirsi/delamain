@@ -27,9 +27,10 @@ The demo opens the real app on the recorded run: its questions, its drawings, th
 Ready to try it on your own repo?
 
 ```bash
-npx @kmhirsi/delamain setup
-npx @kmhirsi/delamain webui
+npx @kmhirsi/delamain
 ```
+
+That is all. It opens the app and walks you through the setup, one step at a time: who sees it, a health check, a map of your code, what people do in it, how it looks, your checks, a board, and your first feature. You see each result before the next step, and none of your code changes. No repo yet? Start it in any folder, then open, create or clone a project.
 
 ## From one sentence to a pull request
 
@@ -141,14 +142,15 @@ npm install -g @kmhirsi/delamain
 delamain init --global          # the skills and agents, once, in your home folder
 ```
 
-Then, in each repo:
+Then open the app, in a repo or anywhere else:
 
 ```bash
-delamain setup                  # labels, board, docs, then a health check
-delamain webui                  # open the app
+delamain
 ```
 
-When setup ends with things left to set up, it offers a Claude Code session that sets them up: it writes the docs, installs the gates and hooks for your language, and asks you before each file and command. Pass `--agent` to start it without the question, or `--no-agent` to skip it. You can start it later with `delamain setup --agent`, or with **Let Delamain set it up** in the web UI.
+In a repo that is new to Delamain, the app starts the guided setup. In a folder that is no git repo, it lets you open, create or clone a project.
+
+The same setup from the command line, with no map and no stories, is `delamain setup`. When it ends with things left to set up, it offers a Claude Code session that sets them up: it writes the docs, installs the gates and hooks for your language, and asks you before each file and command. Pass `--agent` to start it without the question, or `--no-agent` to skip it. You can start it later with `delamain setup --agent`, or with **Let Delamain set it up** in the web UI.
 
 To update, run `npm install -g @kmhirsi/delamain@latest`. The next `delamain webui` or `delamain setup` brings the skills in your home folder up to date too, and keeps the ones you changed.
 

@@ -168,6 +168,8 @@ function sideStep(step, n) {
   let end = '';
   if (step.state === 'done' && step.ms) {
     end = minutes(step.ms);
+  } else if (step.state === 'review' && step.costUsd > 0) {
+    end = `${minutes(step.ms)} · ${money(step.costUsd)}`;
   } else if (!passed && guess && data.files > 0) {
     end = `~ ${guess.minutes} min · ${money(guess.usd)}`;
   }
