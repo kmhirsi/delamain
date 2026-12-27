@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { architectureOf } from '../../health/architecture-record.mjs';
 import { execFile } from '../../health/index.mjs';
 import { git } from '../model/webui-git.mjs';
 import { reply } from '../server/webui-http.mjs';
-import { branchesOf, codebaseOf } from './webui-codebase.mjs';
+import { branchesOf, codebaseOf, commitArchitecture } from './webui-codebase.mjs';
 
 export const SINCE = ['branch', 'day', 'week'];
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
@@ -137,7 +136,7 @@ async function architectureAt(root, base, tip, exec) {
   const text = await mapText(root, tip);
   const key = `${root}\n${base}\n${text}`;
   if (!bases.has(key)) {
-    bases.set(key, architectureOf(root, { exec, sha: base, texts: { [MAP_DOC]: text } }));
+    bases.set(key, commitArchitecture(root, { exec, sha: base, texts: { [MAP_DOC]: text } }));
     for (const old of [...bases.keys()].slice(0, -KEPT_MOST)) {
       bases.delete(old);
     }

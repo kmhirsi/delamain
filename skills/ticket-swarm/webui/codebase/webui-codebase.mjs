@@ -5,11 +5,13 @@ import { runCoverage } from '../../health/coverage-record.mjs';
 import { execFile, lensesOf, recordsAt } from '../../health/index.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
+import { keptThread } from '../server/kept-thread.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
 
 const KEPT_MOST = 6;
 const kept = new Map();
 const making = new Map();
+const builder = keptThread(new URL('webui-codebase-build.mjs', import.meta.url));
 
 function keep(key, snapshot) {
   kept.delete(key);
@@ -28,11 +30,18 @@ async function shaOf(root, exec, ref) {
   }
 }
 
+export const commitArchitecture = (root, { exec = execFile, sha, texts = {} }) =>
+  exec === execFile && sha
+    ? builder.call('buildCommit', root, sha, texts)
+    : architectureOf(root, { exec, sha: sha ?? undefined, texts });
+
 async function makeSnapshot(root, exec, sha, checkout) {
-  if (checkout) {
-    return recordArchitecture({ root, exec, checkout });
+  if (sha && !checkout) {
+    return commitArchitecture(root, { exec, sha });
   }
-  return sha ? architectureOf(root, { exec, sha }) : recordArchitecture({ root, exec });
+  return exec === execFile
+    ? builder.call('buildCheckout', root, checkout)
+    : recordArchitecture({ root, exec, checkout });
 }
 
 function unknownBranch(branch) {

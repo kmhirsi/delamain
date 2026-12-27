@@ -1,6 +1,6 @@
-import { architectureOf, MAP_DOC } from '../../health/architecture-record.mjs';
+import { MAP_DOC } from '../../health/architecture-record.mjs';
 import { execFile, readMap, readStories } from '../../health/index.mjs';
-import { servedOf } from './webui-codebase.mjs';
+import { commitArchitecture, servedOf } from './webui-codebase.mjs';
 
 const BUFFER = { maxBuffer: 256 * 1024 * 1024 };
 
@@ -140,6 +140,6 @@ export async function changesOf(root, { file, before, after, exec = execFile }) 
 
 export async function draftOf(root, { file, before, after, texts = { [file]: after }, exec = execFile }) {
   const sha = await headOf(root, exec);
-  const snapshot = await architectureOf(root, { exec, sha, texts });
+  const snapshot = await commitArchitecture(root, { exec, sha, texts });
   return { ...servedOf(root, snapshot), changes: await changesOf(root, { file, before, after, exec }) };
 }
