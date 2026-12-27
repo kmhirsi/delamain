@@ -1,4 +1,4 @@
-import { h } from '../../shell/dom.mjs';
+import { h, labelled } from '../../shell/dom.mjs';
 import { blockingFailOf } from '../map/lanes.mjs';
 import { limitsAsked, limitsBlock, limitsField } from './limits.mjs';
 import { pickerState, providerPicker } from './provider-pick.mjs';
@@ -180,8 +180,6 @@ async function readGate(parent, provider) {
   }
 }
 
-const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
-
 function controls(fields, change, keep, again) {
   const model = h(
     'select',
@@ -202,12 +200,12 @@ function controls(fields, change, keep, again) {
   note.value = fields.note;
   note.addEventListener('input', () => keep({ note: note.value }));
   return [
-    field('Orchestrator model', model),
+    labelled('Orchestrator model', model),
     picker,
     switchRow('Auto merge', fields.autoMerge, (autoMerge) => change({ autoMerge }), 'Merge the finished parent'),
     switchRow('Optimizer', fields.optimizer, (optimizer) => change({ optimizer }), 'Split or replan costly tickets'),
     fields.limits && limitsBlock(fields.limits, (values) => change({ limits: { ...fields.picks, ...values } })),
-    field('Note to the orchestrator (optional)', note),
+    labelled('Note to the orchestrator (optional)', note),
     gateBlock(fields.gate, again),
     healthBlock(fields.health),
   ];

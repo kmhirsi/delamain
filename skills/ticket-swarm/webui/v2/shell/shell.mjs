@@ -12,6 +12,7 @@ import { drawProviderMenu } from './provider-menu.mjs';
 import { branchMenu, drawBranchButton, drawBranchNote } from './branch-menu.mjs';
 import { repoMenu } from './repo-menu.mjs';
 import { drawSetupNote } from './setup-note.mjs';
+import { drawSetupBar, setupOpen, shutViews, startsHere } from './setup-bar.mjs';
 import { drawPrivate } from './private-note.mjs';
 import { jobs, kick, onJobs, stopJob, watchJobs } from './jobs.mjs';
 import { TURBO_WARNING } from '../views/feature/provider-pick.mjs';
@@ -40,6 +41,7 @@ import { isRemotePage, keepAboveKeyboard } from './device.mjs';
 import { lostNote } from './lost-note.mjs';
 import { loseStreams, pageStream, refuseStreams, tryStreams } from './stream.mjs';
 import { takenWords } from './toast.mjs';
+import { applyTheme } from './theme.mjs';
 
 const byId = (id) => document.querySelector(`#${id}`);
 const state = {
@@ -148,7 +150,7 @@ function inboxBadges(count) {
 
 function renderHealth(mark, pending) {
   const count = byId('health-count');
-  count.hidden = !mark && !pending;
+  count.hidden = (!mark && !pending) || Boolean(setupOpen(state.model));
   count.textContent = mark?.count ?? (pending ? '…' : '');
   count.dataset.tone = mark?.tone ?? '';
   const title = pending ? 'Health: not checked yet' : 'Health';
@@ -174,6 +176,11 @@ async function refresh() {
 }
 
 function drawSetup() {
+  shutViews(document.querySelectorAll('.activity a'), state.model);
+  if (setupOpen(state.model)) {
+    byId('setup-note').hidden = !drawSetupBar(byId('setup-note'), state.model, state.route.view, { post });
+    return;
+  }
   drawSetupNote(byId('setup-note'), state.model, state.route.view, { draft: petDraft, changed: drawSetup });
 }
 
@@ -460,6 +467,9 @@ function takeModel(text) {
   followed.text = text;
   const prev = state.model;
   state.model = JSON.parse(text);
+  if (!prev && startsHere(state.model, location.hash)) {
+    location.hash = '#start';
+  }
   for (const words of passedWords(diffModel(prev, state.model), state.model)) {
     notice(words, 'green', false);
   }
@@ -507,13 +517,6 @@ function preloadViews() {
     }
   };
   idle(all, { timeout: 4000 });
-}
-
-function applyTheme() {
-  const theme = localStorage.getItem('webui.theme');
-  if (theme === 'light' || theme === 'dark') {
-    document.documentElement.dataset.theme = theme;
-  }
 }
 
 applyTheme();
