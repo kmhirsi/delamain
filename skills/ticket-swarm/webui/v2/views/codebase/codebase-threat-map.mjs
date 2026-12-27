@@ -84,12 +84,10 @@ function drawLine(ctx, { state, curves, flowing, strong, picked }, colour, now) 
   ctx.lineDashOffset = 0;
 }
 
-const seat = (node, { x, y, width, height }) => {
-  Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: width ? `${width}px` : '' });
-  if (height) {
-    node.style.height = `${height}px`;
-  }
-};
+const px = (value) => (value ? `${value}px` : '');
+const seat = (node, { x, y, width, height }) =>
+  Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: px(width), height: px(height) });
+const cut = (node, clipPath) => Object.assign(node.style, { clipPath });
 
 export function threatMap({ base, camera, rectOf, room, go, open }) {
   const canvas = h('canvas', { class: 'th-lines', 'aria-hidden': 'true' });
@@ -295,9 +293,8 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     placeDock(space);
     placeChips(space);
     placeTags();
-    base.style.clipPath = now.sides
-      ? `inset(0 ${Math.max(0, base.clientWidth - space.right + space.inset.right)}px 0 ${space.left + space.inset.left - 6}px)`
-      : '';
+    const right = Math.max(0, base.clientWidth - space.right + space.inset.right);
+    cut(base, now.sides ? `inset(0 ${right}px 0 ${space.left + space.inset.left - 6}px)` : '');
     wake();
   };
 
@@ -306,7 +303,7 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     el.hidden = next === null;
     base.toggleAttribute('data-back', Boolean(next?.lines));
     if (next === null) {
-      base.style.clipPath = '';
+      cut(base, '');
       cancelAnimationFrame(frame);
       return;
     }
