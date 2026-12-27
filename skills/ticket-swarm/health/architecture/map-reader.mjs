@@ -402,9 +402,11 @@ const isPath = (span) => !/\s|:\/\/|^[#/<-]/u.test(span) && (span.includes('/') 
 
 export function goneOf(text, tracked) {
   const set = new Set(tracked);
-  const spans = sections(String(text ?? '')).flatMap(({ lines }) =>
-    [...lines.join('\n').matchAll(/`([^`\n]+)`/gu)].map((m) => m[1].trim().replace(/^\.\//u, '')),
-  );
+  const spans = sections(String(text ?? ''))
+    .filter(({ name }) => !OUTSIDE.test(name))
+    .flatMap(({ lines }) =>
+      [...lines.join('\n').matchAll(/`([^`\n]+)`/gu)].map((m) => m[1].trim().replace(/^\.\//u, '')),
+    );
   const there = (span) =>
     filesOf(span, tracked, set).length > 0 || tracked.some((file) => `/${file}`.includes(`/${span}`));
   return [...new Set(spans)].filter((span) => isPath(span) && !there(span));

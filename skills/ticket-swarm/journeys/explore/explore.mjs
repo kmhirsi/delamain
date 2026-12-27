@@ -27,6 +27,7 @@ export const SEEDS = { email: 'ada@example.com', password: 'Delamain-test-1', te
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const QUALITY = 72;
+const RUNNING_MS = 30_000;
 const STEADY_MS = 900;
 const STEADY_STEP_MS = 150;
 const STEADY_LIMIT_MS = 6000;
@@ -155,9 +156,9 @@ function startApp(root, app, port, more = []) {
   return { stop, log: () => log, exited: () => exited };
 }
 
-async function answers(base) {
+async function answers(base, ms = 3000) {
   try {
-    const response = await fetch(`${base}/`, { signal: AbortSignal.timeout(3000) });
+    const response = await fetch(`${base}/`, { signal: AbortSignal.timeout(ms) });
     return response.status < 500 ? base : null;
   } catch {
     return null;
@@ -655,7 +656,7 @@ export async function main(argv, say = console.log) {
   }
   try {
     const seconds = 120 * (Number(values.slow ?? 1) || 1);
-    let base = running ? await answers(running.base) : await upAt(port, server, seconds);
+    let base = running ? await answers(running.base, RUNNING_MS) : await upAt(port, server, seconds);
     if (running && !base) {
       return finish({ reason: `Nothing answers at ${running.base}. Start the app, then walk again.` });
     }
