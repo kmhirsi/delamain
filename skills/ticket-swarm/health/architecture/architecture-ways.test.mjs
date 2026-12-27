@@ -101,7 +101,7 @@ test('the ways of a repo name their part, mark the tools of the developers and s
     [
       ['port', 'in', 'loose.go', [2], null, false],
       ['port', 'in', 'src/serve.mjs', [1, 3], 'Server', false],
-      ['command', 'danger', 'tools/make.py', [2], 'Tools', true],
+      ['shell', 'danger', 'tools/make.py', [2], 'Tools', true],
     ],
   );
   assert.deepEqual(unread, [{ ext: '.java', files: 1 }]);

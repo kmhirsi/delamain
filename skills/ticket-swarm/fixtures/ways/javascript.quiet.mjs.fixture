@@ -1,5 +1,4 @@
 import express from 'express';
-import { execFile } from 'node:child_process';
 // createServer(handle); eval('x'); spawn(line, { shell: true })
 /* app.get('/hidden', run);
    exec('rm -rf') */
@@ -10,6 +9,9 @@ const run = (exec) => exec('git', ['status']);
 const found = pattern.exec(help);
 const host = (req) => req.get('host');
 const kept = new Map([['a', 1]]).get('a');
-execFile('git', ['log'], { shell: false });
+function createServer() {
+  return spawn('not from child_process');
+}
+axios.get('/users', { params: { page: 1 } });
 model.eval();
 export { express, found, host, kept, more, run };

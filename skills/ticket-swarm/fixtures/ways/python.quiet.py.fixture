@@ -9,7 +9,10 @@ HELP = 'shell=True and eval( and "yaml.load("'
 class Quiet(HTTPServer):
     pass
 class LoudHTTPServer(HTTPServer):
-    def exec(self): return subprocess.run(["ls"], shell=False)
+    def exec(self): return runner.run(["ls"], shell=False)
 def eval_all(model):
     model.eval()
     return yaml.load(HELP, Loader=yaml.SafeLoader), yaml.safe_load(HELP)
+
+def serve_forever(queue):
+    return queue.call(shell=None)

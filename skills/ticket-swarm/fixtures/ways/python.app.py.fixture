@@ -1,13 +1,16 @@
 import os, pickle, socket, subprocess, yaml
 from flask import Flask
+from subprocess import PIPE, Popen
 from http.server import HTTPServer
 
 app = Flask(__name__)
 
 @app.route("/run")  # way: route
 def run():
-    os.system("ls")  # way: command
-    subprocess.run("ls", shell=True)  # way: command
+    os.system("ls")  # way: shell
+    subprocess.run("ls", shell=True)  # way: shell
+    subprocess.run(["ls", "-l"])  # way: command
+    Popen(["ls"], close_fds=True)  # way: command
     return str(eval("1 + 1"))  # way: eval
 
 def load(text):
@@ -18,3 +21,7 @@ def load(text):
 server = HTTPServer(("", 80), None)  # way: port
 sock = socket.socket()
 sock.bind(("", 81))  # way: port
+
+class Mail(SMTPServer):
+    def run(self):
+        self.server.serve_forever()  # way: port

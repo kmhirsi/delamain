@@ -246,13 +246,14 @@ test('the Security findings name what comes in, the open port, what is hard to u
     'security:brings:GitHub',
     'security:hard:GitHub:Board',
     'security:port:Pages',
+    'security:shell:Board',
     'security:shell:Pages',
   ]);
   assert.match(byId.get('security:brings:GitHub').text, /brings in the text of issues/u);
   assert.deepEqual(byId.get('security:brings:GitHub').parts, ['Board', 'Pages']);
   assert.deepEqual(byId.get('security:port:Pages').places, ['ui/server.mjs']);
   assert.match(byId.get('security:hard:GitHub:Board').text, /`pr merge`/u);
-  assert.equal(byId.get('security:shell:Pages').severity, 'info');
+  assert.equal(byId.get('security:shell:Board', 'security:shell:Pages').severity, 'info');
 });
 
 test('the names the code takes from a package are the interface of its system, test files apart', () => {

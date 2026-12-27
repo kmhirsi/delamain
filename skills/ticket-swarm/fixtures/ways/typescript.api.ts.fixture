@@ -8,7 +8,7 @@ export class Cats {
   }
   @Post(':name') // way: route
   add(name: string): string {
-    return cp.execSync(`echo ${name}`).toString(); // way: command
+    return cp.execSync(`echo ${name}`).toString(); // way: shell
   }
 }
 const server = Bun.serve({ fetch: () => new Response('ok') }); // way: port

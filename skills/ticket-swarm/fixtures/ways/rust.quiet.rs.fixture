@@ -13,7 +13,16 @@ fn main() {
     process::exit(0);
 }
 
+#[tokio::test]
+async fn binds_too() { TcpListener::bind("127.0.0.1:0").await.unwrap(); }
+
 #[cfg(test)]
+pub(crate) mod helpers {
+    fn port() { UdpSocket::bind("127.0.0.1:0").unwrap(); }
+}
+
+#[cfg(all(test, unix))]
+#[allow(dead_code)]
 mod tests {
     use std::net::TcpListener;
     #[test]
