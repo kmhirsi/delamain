@@ -379,12 +379,11 @@ function userItems(world, traced, stories) {
   const wires = new Map((world.storyWires ?? []).map((wire) => [wire.id, wire.path]));
   const level = stories ? '' : ' l2';
   const middle = { x: user.x + user.width / 2, y: user.y + user.height / 2 };
+  const cls = `cb-user-icon${world.stories.length > 0 ? ' l1' : ''}`;
   const out = [
     tip(`The user: ${count(world.stories.length, 'thing')} to do here. The Stories lens traces each through the code.`),
     box(user, 'cb-user', { rx: 14 }),
-    ...(stories
-      ? []
-      : [...userWires(world), { kind: 'icon', cls: 'cb-user-icon l1', mark: 'user', ...middle, px: 26 }]),
+    ...(stories ? [] : [...userWires(world), { kind: 'icon', cls, mark: 'user', ...middle, px: 26 }]),
     ...(world.captions ?? []).map((one) => text(one.point.x, one.point.y + 2, one.text, `cb-group${level}`)),
   ];
   for (const story of world.stories) {
