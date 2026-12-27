@@ -172,6 +172,27 @@ npx delamain setup
 Optional: Chrome with `playwright-core` lets the UX view walk your app.
 
 <details>
+<summary>With Homebrew or Scoop, in place of npm</summary>
+
+On a Mac or on Linux:
+
+```bash
+brew tap kmhirsi/delamain https://github.com/kmhirsi/delamain
+brew install kmhirsi/delamain/delamain
+```
+
+On Windows, with Node.js 22 or later (`scoop install nodejs-lts` if you have none):
+
+```powershell
+scoop bucket add delamain https://github.com/kmhirsi/delamain
+scoop install delamain/delamain
+```
+
+Both give you the `delamain` command, and `brew upgrade` and `scoop update delamain` bring new versions. The first command copies this repo, about 80 MB, once.
+
+</details>
+
+<details>
 <summary>What <code>setup</code> changes in your repo</summary>
 
 - Installs `.claude/skills` and `.claude/agents`, unless they are in your home folder already.
