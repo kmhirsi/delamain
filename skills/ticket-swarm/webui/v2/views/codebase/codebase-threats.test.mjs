@@ -117,11 +117,12 @@ test('a file opens at the line of the picked threat, else at the line of its wor
   assert.equal(lineAt(MODEL.threats, 'src/none.mjs'), null);
 });
 
-test('with no threat model the Security lens opens a file at its first way in, another lens at its top', () => {
+test('a file with no line of a threat opens at its first way in in the Security lens, at its top in another', () => {
   const bare = { ways: WAYS };
   assert.equal(codeLine(bare, 'src/other.mjs', { lens: 'security' }), 2);
   assert.equal(codeLine(bare, 'src/other.mjs', {}), null);
   assert.equal(codeLine(SNAPSHOT, 'src/run.mjs', {}), 9);
+  assert.equal(codeLine(SNAPSHOT, 'src/other.mjs', { lens: 'security' }), 2);
 });
 
 test('what was found is told apart: in the product, in no threat, in the tools', () => {

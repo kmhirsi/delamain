@@ -74,11 +74,9 @@ export function lineAt(threats, file, picked = null) {
 
 const lineOfWay = (snapshot, file) => snapshot.ways?.found?.find((one) => one.file === file)?.lines[0] ?? null;
 
-export function codeLine(snapshot, file, query) {
-  const model = threatModelOf(snapshot);
-  const line = lineAt(model.threats, file, query.threat);
-  return line ?? (query.lens === 'security' && !isDrawn(model) ? lineOfWay(snapshot, file) : null);
-}
+export const codeLine = (snapshot, file, query) =>
+  lineAt(threatModelOf(snapshot).threats, file, query.threat) ??
+  (query.lens === 'security' ? lineOfWay(snapshot, file) : null);
 
 const groupsOf = (ways) =>
   [...Map.groupBy(ways, (one) => one.way)].map(([id, rows]) => ({
