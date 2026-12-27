@@ -9,9 +9,9 @@ const READING_MS = 900_000;
 const SETTLED_MS = 3_000;
 const LOOK_MS = 250;
 
-const [root, out] = process.argv.slice(2);
+const [root, out, pointed] = process.argv.slice(2);
 if (!root || !out) {
-  console.error('usage: node demo/shoot.mjs <clone> <out dir>');
+  console.error('usage: node demo/shoot.mjs <clone> <out dir> [part to point at]');
   process.exit(1);
 }
 
@@ -30,6 +30,28 @@ async function settle(page) {
   }
 }
 
+function keepNames() {
+  const proto = CanvasRenderingContext2D.prototype;
+  const { fillText } = proto;
+  globalThis.names = new Map();
+  proto.fillText = function (text, x, y, ...rest) {
+    const at = this.getTransform().transformPoint({ x, y });
+    const ratio = this.canvas.width / this.canvas.getBoundingClientRect().width;
+    globalThis.names.set(String(text), { x: at.x / ratio, y: at.y / ratio });
+    return fillText.call(this, text, x, y, ...rest);
+  };
+}
+
+async function pointAt(page, name) {
+  const at = await page.evaluate((one) => globalThis.names.get(one), name);
+  const box = await page.locator('.cb-canvas').boundingBox();
+  if (!at) {
+    throw new Error(`The map draws no part named ${name}.`);
+  }
+  await page.mouse.move(box.x + at.x + 20, box.y + at.y - 4);
+  await page.waitForTimeout(1000);
+}
+
 const { url, close } = await startServer({
   root: path.resolve(root),
   home: mkdtempSync(path.join(tmpdir(), 'delamain-demo-')),
@@ -40,6 +62,7 @@ const browser = await chromium.launch(chromePath ? { executablePath: chromePath 
 mkdirSync(out, { recursive: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, colorScheme: 'dark' });
+  await context.addInitScript(keepNames);
   for (const [name, view] of Object.entries(VIEWS)) {
     const page = await context.newPage();
     await page.goto(`${url}#${view}`);
@@ -52,6 +75,10 @@ try {
       await page.waitForTimeout(500);
     }
     await page.screenshot({ path: path.join(out, `${name}.png`) });
+    if (name === 'architecture' && pointed) {
+      await pointAt(page, pointed);
+      await page.screenshot({ path: path.join(out, 'architecture-part.png') });
+    }
     if (name === 'ui') {
       await page.evaluate(() => {
         const heads = [...document.querySelectorAll('main h2, main h3, main h4, main h5')];

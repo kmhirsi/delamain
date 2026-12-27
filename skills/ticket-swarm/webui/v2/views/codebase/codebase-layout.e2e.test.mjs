@@ -723,6 +723,28 @@ test('the parts of a column are one under another, and each column begins at the
   }
 });
 
+const columnsOf = (one, names) => new Set(names.map((name) => partOf(one, name).column)).size;
+
+test('a front of more than eight parts takes more than one column, and each name keeps its lower edge', () => {
+  const small = tiered();
+  const pages = Array.from({ length: 15 }, (_, at) => `Page ${at}`);
+  const world = layoutWorld({
+    ...small,
+    parts: [...pages.map((name) => ({ name, tier: 'front', surface: name })), ...small.parts],
+    files: [
+      ...pages.flatMap((name) => [0, 1, 2].map((n) => file(`${name}/${n}.mjs`, 40000, name, 'All'))),
+      ...small.files,
+    ],
+  });
+  assert.ok(columnsOf(world, pages) > 1, 'the front has more than one column');
+  assert.equal(columnsOf(layoutWorld(small), ['Pages', 'Tool']), 1);
+  assert.ok(world.parts[0].title.size > 54, `names of ${world.parts[0].title.size} are large`);
+  for (const { name, title, body } of world.parts.filter((part) => part.column >= 0)) {
+    assert.ok(title.base + title.size * 0.25 <= body.y, `${name} is clear of its files`);
+    assert.ok(title.base - title.size * 0.75 >= title.rect.y, `${name} is inside its row`);
+  }
+});
+
 test('the data of a repo is a shelf of boxes under the map, side by side, and a repo with none has no shelf', () => {
   const bare = layoutWorld(tiered());
   assert.deepEqual(bare.data, []);
