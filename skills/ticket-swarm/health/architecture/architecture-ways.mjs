@@ -4,7 +4,7 @@ import { isTestFile } from './architecture-uses.mjs';
 import { maskOf } from './code-mask.mjs';
 import { digestOf, readCache } from './read-cache.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
-import { PACK_WAYS, WAYS } from '../stacks-ways.mjs';
+import { BUILD_FILES, PACK_WAYS, WAYS } from '../stacks-ways.mjs';
 
 const TEST_NAME =
   /(?:^|\/)(?:conftest\.py|test_[^/]+|[^/]+_(?:test|unittest)\.\w+|[^/]+_pb2(?:_grpc)?\.py|[^/]+\.pb\.go|[^/]+\.fixture\.\w+|[^/]+\.d\.[cm]?ts)$/iu;
@@ -15,6 +15,11 @@ export const packWaysOf = (file) => Object.values(PACK_WAYS).find((one) => one.f
 
 export const isProduct = (file) =>
   !isTestFile(file) && !isDevFile(file) && !TEST_NAME.test(file) && !TEST_DIR.test(file) && !VENDORED.test(file);
+
+export const buildFilesOf = (tracked) =>
+  tracked.filter(
+    (file) => BUILD_FILES.some((pattern) => pattern.test(file)) && !isDevFile(file) && !VENDORED.test(file),
+  );
 
 function closing(code, from) {
   let depth = 1;
