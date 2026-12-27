@@ -561,11 +561,13 @@ export function lensesOf(snapshot, { records = [] } = {}) {
   };
 }
 
+export const issuesIn = (files) => files.reduce((sum, row) => sum + (row.issues?.length ?? 0), 0);
+
 export function architectureCounts(snapshot, quality) {
   const count = (prefix) => (snapshot.findings ?? []).filter((one) => one.id?.startsWith(prefix)).length;
   const interfaces = snapshot.interfaces ?? [];
   return {
-    issues: (quality?.files ?? []).reduce((sum, row) => sum + (row.issues?.length ?? 0), 0),
+    issues: issuesIn(quality?.files ?? []),
     ruleBreaks: count('rule:'),
     cycles: count('cycle:'),
     around: (snapshot.uses ?? []).filter((use) => use.around).length,
