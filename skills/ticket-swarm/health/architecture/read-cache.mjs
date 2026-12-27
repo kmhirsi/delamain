@@ -25,6 +25,7 @@ export function readCache() {
       entry.build = build;
       return entry.value;
     },
+    has: (key) => kept.has(key),
     drop: (key) => kept.delete(key),
     size: () => kept.size,
   };

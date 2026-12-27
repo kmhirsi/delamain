@@ -3,6 +3,7 @@ import { TEST_NAME } from './map-reader.mjs';
 import { ALL_NAMES, PYTHON, isPythonTest, parsePython, pythonResolver } from './architecture-python.mjs';
 import { isConfigFile, jsResolver } from './architecture-resolve.mjs';
 import { NATIVE, PAGE, isNativeTest, nativeResolver, parseNative } from './architecture-native.mjs';
+import { readAhead } from './read-ahead.mjs';
 import { digestOf, readCache } from './read-cache.mjs';
 
 export { ALL_NAMES };
@@ -437,7 +438,7 @@ function readComponent(parser, file, text) {
   return into;
 }
 
-function readOne(parser, file) {
+export function readOne(parser, file) {
   if (file.text == null || !isRead(file.path)) {
     return null;
   }
@@ -466,6 +467,15 @@ function readingsOf(parser) {
   return readings.get(key);
 }
 
+const readingKey = (file) => `${file.path}\n${digestOf(file.text)}`;
+
+export async function fillReadings(parser, files) {
+  const kept = readingsOf(parser);
+  const open = files.filter((file) => file.text != null && !kept.has(readingKey(file)));
+  const infos = await readAhead(open);
+  infos?.forEach((info, at) => kept.get(readingKey(open[at]), () => info));
+}
+
 export function usesOf({ files, parts, parser, configs = new Map() }) {
   const tracked = new Set([...files.map((file) => file.path), ...configs.keys()]);
   const texts = new Map(
@@ -478,8 +488,7 @@ export function usesOf({ files, parts, parser, configs = new Map() }) {
   const kept = readingsOf(parser);
   kept.begin();
   for (const file of files) {
-    const info =
-      file.text == null ? null : kept.get(`${file.path}\n${digestOf(file.text)}`, () => readOne(parser, file));
+    const info = file.text == null ? null : kept.get(readingKey(file), () => readOne(parser, file));
     if (info) {
       parsed.set(file.path, info);
     }

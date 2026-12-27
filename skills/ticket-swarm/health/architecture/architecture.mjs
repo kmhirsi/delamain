@@ -15,8 +15,9 @@ import {
 } from './architecture-outside.mjs';
 import { docLinksOf, isLinkDoc, pairsOf } from './architecture-pairs.mjs';
 import { checkStories } from './architecture-stories.mjs';
-import { isRead, usesOf } from './architecture-uses.mjs';
+import { fillReadings, isRead, usesOf } from './architecture-uses.mjs';
 import { isConfigFile } from './architecture-resolve.mjs';
+import { loadParser } from './parser.mjs';
 import { goneOf, readMap } from './map-reader.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
 import { mainBranch } from '../registry/shared.mjs';
@@ -30,14 +31,6 @@ export const NOT_ON_THE_MAP = 'Not on the map';
 export const TOP_LEVEL = 'Top level';
 const BUFFER = { maxBuffer: 256 << 20 };
 export const OTHER_LANGUAGE = 'Uses not read: a language Delamain does not read';
-
-async function loadParser() {
-  try {
-    return await import('oxc-parser');
-  } catch {
-    return null;
-  }
-}
 
 export const READER = createHash('sha1')
   .update(
@@ -452,6 +445,12 @@ async function usesAt({ root, sha, tree, exec, places, parser, notes }) {
   const withText = new Map(readable.map((file, at) => [file.path, texts[at]]));
   const configFiles = tree.tracked.filter(isConfigFile);
   const configTexts = await Promise.all(configFiles.map((file) => textAt(root, sha, file, tree, exec)));
+  if (parser === (await loadParser())) {
+    await fillReadings(
+      parser,
+      readable.map((file) => ({ path: file.path, text: withText.get(file.path) })),
+    );
+  }
   const result = usesOf({
     files: places.files.map((file) => ({ ...file, text: withText.get(file.path) })),
     parts: places.parts,
