@@ -59,6 +59,17 @@ import {
   worldFor,
 } from './codebase-lens.mjs';
 import { outlineOf } from './codebase-outline.mjs';
+import {
+  AGAIN_MS,
+  TRUST_MS,
+  askedOf,
+  behindNote,
+  drawNote,
+  isApart,
+  isBehind,
+  isDue,
+  nextWait,
+} from './codebase-fresh.mjs';
 import { drawPanel, panelOf } from './codebase-panel.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
 import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs';
@@ -85,7 +96,20 @@ const EDGE = 16;
 const LEAST_ROOM = 240;
 const SLIP = 4;
 
-const read = { snapshot: null, world: null, asked: null, measured: null, pending: false, error: null };
+const read = {
+  snapshot: null,
+  world: null,
+  asked: null,
+  measured: null,
+  pending: false,
+  error: null,
+  behind: false,
+  wait: AGAIN_MS,
+  again: 0,
+  timer: null,
+  trusted: null,
+  until: 0,
+};
 const coverage = { pending: false, error: null };
 const view = { camera: null, fitted: true, size: '', place: '', frame: '', tier: 'front' };
 const syncs = new WeakMap();
@@ -111,22 +135,44 @@ globalThis.addEventListener?.('hashchange', () => {
 
 const LAYING = { layout: layoutWorld, pins: layoutPins };
 
-const askedOf = (branch, sha) => `${branch ?? ''}@${sha}`;
+async function fetchCodebase(viewed, atOnce) {
+  const query = branchQuery(viewed);
+  const response = await fetch(`/codebase${query}${atOnce ? `${query ? '&' : '?'}now=1` : ''}`);
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.error);
+  }
+  Object.assign(read, { snapshot: body, world: worldFor(body, LAYING), error: null });
+  return body;
+}
 
 async function load(viewed, asked, redraw) {
-  Object.assign(read, { asked, pending: true, error: null });
+  const wait = asked === read.asked ? nextWait(read.wait) : AGAIN_MS;
+  Object.assign(read, { asked, pending: true });
   try {
-    const response = await fetch(`/codebase${branchQuery(viewed)}`);
-    const body = await response.json();
-    if (!response.ok) {
-      throw new Error(body.error);
+    const { updating } = await fetchCodebase(viewed, read.snapshot === null);
+    if (updating) {
+      redraw();
+      await fetchCodebase(viewed, false);
     }
-    Object.assign(read, { snapshot: body, world: worldFor(body, LAYING) });
+    Object.assign(read, { trusted: asked, until: Date.now() + TRUST_MS });
   } catch (error) {
     read.error = failureOf(error);
   }
-  read.pending = false;
+  Object.assign(read, { pending: false, wait, again: Date.now() + wait });
   redraw();
+}
+
+function lookAgain(redraw, at) {
+  clearTimeout(read.timer);
+  read.timer = setTimeout(
+    () => {
+      if (page.root?.isConnected) {
+        redraw();
+      }
+    },
+    Math.max(0, at - Date.now()),
+  );
 }
 
 function readFor(model, redraw) {
@@ -134,12 +180,18 @@ function readFor(model, redraw) {
   const viewed = branchSeen(head);
   const sha = viewed.checkedOut ? (head?.work ?? viewed.sha) : viewed.sha;
   const asked = askedOf(viewed.query, sha);
-  const snapshot = read.snapshot && askedOf(read.snapshot.branch ?? null, read.snapshot.sha);
-  const moved = sha !== null && asked !== read.asked && asked !== snapshot;
+  const now = Date.now();
+  const { snapshot } = read;
+  read.behind = isBehind({ snapshot, asked, sha, read, now });
+  const behind = read.behind || (read.snapshot === null && read.error !== null && sha !== null);
+  const due = isDue({ behind, asked, read, now });
   const none = read.snapshot === null && read.error === null;
   const at = model.quality?.at(-1)?.coverageAt ?? null;
   const measured = at !== null && at !== read.measured;
-  if (!read.pending && (none || moved || measured)) {
+  if (!read.pending && !due && (behind || isApart(snapshot, asked, sha))) {
+    lookAgain(redraw, behind ? read.again : read.until);
+  }
+  if (!read.pending && (none || due || measured)) {
     read.measured = at;
     if (read.snapshot && (read.snapshot.branch ?? null) !== viewed.query) {
       Object.assign(read, { snapshot: null, world: null });
@@ -1137,12 +1189,14 @@ export function render(el, model, nav) {
   watchRuns({ redraw: () => nav.redraw(), join: joinRun, hasDraft });
   const draft = read.snapshot ? draftShown() : null;
   const shown = draft?.snapshot ?? read.snapshot;
-  const shows = read.error ?? shown;
+  const shows = shown ?? read.error;
+  const noteOf = () => (read.world ? behindNote(read) : null);
   if (page.root && shown && drawn.get(page.root) === shows) {
     if (page.root.parentNode !== el) {
       el.replaceChildren(page.root);
     }
     syncs.get(page.root)?.(model);
+    drawNote(page.root, noteOf());
     return;
   }
   const next = h('div', { class: 'codebase kit' });
@@ -1174,7 +1228,7 @@ export function render(el, model, nav) {
   } else {
     next.append(h('header', { class: 'cb-head' }, h('h1', {}, 'Architecture')));
   }
-  if (read.error || !read.world) {
+  if (!read.world) {
     next.append(
       read.error
         ? h(
@@ -1190,4 +1244,5 @@ export function render(el, model, nav) {
   page.root = next;
   el.replaceChildren(next);
   canvas?.sync(model);
+  drawNote(next, noteOf());
 }
