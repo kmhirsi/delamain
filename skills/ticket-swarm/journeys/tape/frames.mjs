@@ -2,6 +2,7 @@ import { keyOf, pathOf } from './store.mjs';
 
 export const THREAD = '/pet/thread';
 export const EVENTS = '/events';
+const DRAWN = '/contract/file';
 const FRESH = ['at'];
 
 export const looseKey = (url) => keyOf(url, FRESH);
@@ -20,7 +21,12 @@ export function scenesOf(lines) {
   const last = new Map(marks.map((mark) => [mark.name, mark]));
   return marks
     .filter((mark) => last.get(mark.name) === mark)
-    .map((mark) => ({ name: mark.name, t: mark.t, until: marks.find((next) => next.t > mark.t)?.t ?? Infinity }));
+    .map((mark) => ({
+      name: mark.name,
+      t: mark.t,
+      until: marks.find((next) => next.t > mark.t)?.t ?? Infinity,
+      lapse: mark.lapse === true,
+    }));
 }
 
 function newestOf(answers, keyFor) {
@@ -65,6 +71,13 @@ function streamsAt(events, { t, until }) {
   return streams;
 }
 
+function newestStream(streams) {
+  const [newest] = Object.values(streams)
+    .filter((stream) => stream.message)
+    .toSorted((a, b) => b.message.t - a.message.t);
+  return newest ? { [EVENTS]: { message: newest.message } } : {};
+}
+
 const answerIn = ({ t, status, type, body }) => ({ t, status, type, body });
 
 export function framesOf({ began, lines }) {
@@ -78,7 +91,7 @@ export function framesOf({ began, lines }) {
     t: scene.t,
     at: new Date(began + scene.t).toISOString(),
     answers: Object.fromEntries([...answersAt(gets, scene)].map(([key, line]) => [key, answerIn(line)])),
-    streams: streamsAt(events, scene),
+    streams: scene.lapse ? newestStream(streamsAt(events, scene)) : streamsAt(events, scene),
   }));
 }
 
@@ -121,6 +134,25 @@ export function answerFor(frame, url) {
   const path = pathOf(url);
   const same = newest(entries.filter(([other]) => pathOf(other) === path));
   return same ? { how: 'path', answer: same[1] } : { how: 'none', answer: null };
+}
+
+const versionOf = (url) => Number(new URL(url, 'http://tape').searchParams.get('v'));
+
+export function drawingFor(scenes, url) {
+  const { pathname, searchParams } = new URL(url, 'http://tape');
+  const [screen, type] = pathname === DRAWN ? (searchParams.get('name') ?? '').split('.') : [];
+  if (!screen) {
+    return null;
+  }
+  const path = type === 'png' ? '/plan/mockup.png' : '/plan/mockup';
+  const [found] = scenes
+    .flatMap(({ answers }) => Object.entries(answers))
+    .filter(([other]) => {
+      const at = new URL(other, 'http://tape');
+      return at.pathname === path && at.searchParams.get('screen') === screen && !at.searchParams.has('form');
+    })
+    .toSorted(([a], [b]) => versionOf(b) - versionOf(a));
+  return found?.[1] ?? null;
 }
 
 export function streamFor(frame, url) {

@@ -1,0 +1,145 @@
+{
+  "after": "build-160",
+  "feature": 482,
+  "head": "081e2798edba12d4c4089d11e003eaf444252f2f",
+  "pr": {
+    "n": 515,
+    "url": "https://github.com/example/delamain/pull/515",
+    "base": "5d8559e4631617ca3523fc7b44377d9132203686"
+  },
+  "checks": [
+    "check (ubuntu-latest)",
+    "check (windows-latest)",
+    "check (macos-latest)",
+    "stacks (ubuntu-latest)",
+    "stacks (windows-latest)",
+    "stacks (macos-latest)"
+  ],
+  "scenes": [
+    { "name": "land-1", "hours": 9, "landing": { "step": "ci", "state": "run", "minutes": 2, "passed": 1 } },
+    { "name": "land-2", "hours": 9.2, "landing": { "step": "ci", "state": "run", "minutes": 14, "passed": 3 } },
+    { "name": "land-3", "hours": 9.4, "landing": { "step": "ci", "state": "run", "minutes": 26, "passed": 5 } },
+    {
+      "name": "land-4",
+      "hours": 9.8,
+      "landing": {
+        "step": "ready",
+        "state": "done",
+        "minutes": 1,
+        "passed": 6,
+        "demo": { "state": "done", "verdict": "PASS", "attempt": 1 },
+        "shots": { "state": "done" }
+      }
+    },
+    { "name": "merged", "hours": 10, "merged": true }
+  ],
+  "chapters": [
+    {
+      "name": "Pull request",
+      "lapse": "land",
+      "hash": "feature/482?sel=land",
+      "says": "Staged from here: we stopped the run at 15 tickets. The checks go green, then it is your turn.",
+      "pace": 1800,
+      "press": "/action land",
+      "to": "Merged",
+      "fresh": true
+    },
+    {
+      "name": "Review",
+      "scene": "land-4",
+      "hash": "feature/482?lens=demo",
+      "says": "Each story, before and after. If it is right, press Merge.",
+      "press": "/action land"
+    },
+    {
+      "name": "Merged",
+      "scene": "merged",
+      "hash": "map",
+      "says": "Shipped. The pull request is merged, and the feature moves to Shipped."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "turn-on",
+      "story": "Turn on Remote control and open Delamain on the phone",
+      "title": "Turn on Remote control",
+      "before": { "status": "not-present", "files": [] },
+      "after": { "status": "shown", "files": ["turn-on.webm"] },
+      "note": "One switch. The phone scans the code, and both light up.",
+      "proves": ["place:Remote control", "way:home>Remote control"]
+    },
+    {
+      "id": "phone",
+      "story": "Use Delamain from the phone",
+      "title": "Use Delamain from the phone",
+      "before": { "status": "shown", "files": ["phone-before.png"] },
+      "after": { "status": "shown", "files": ["phone-after.png"] },
+      "note": "The Delamain mark opens a sheet: the repo, the branch and what runs now.",
+      "proves": ["place:Delamain sheet", "way:home>Delamain sheet", "way:Delamain sheet>repos"]
+    },
+    {
+      "id": "setup",
+      "story": "Set up Tailscale for Remote control",
+      "title": "Set up Tailscale once",
+      "before": { "status": "not-present", "files": [] },
+      "after": { "status": "shown", "files": ["setup-after.png"] },
+      "note": "Four steps, and each one ticks by itself.",
+      "proves": ["way:command>Remote control"]
+    },
+    {
+      "id": "file",
+      "story": "Read the rounds of a ticket",
+      "title": "Read a changed file on the phone",
+      "before": { "status": "not-present", "files": [] },
+      "after": { "status": "shown", "files": ["file-after.png"] },
+      "note": "The diff opens inside Delamain, line by line.",
+      "proves": [
+        "place:File viewer",
+        "way:t-streams>File viewer",
+        "way:t-diff>File viewer",
+        "way:agent-settings>File viewer"
+      ]
+    },
+    {
+      "id": "off",
+      "story": "Use Delamain from the phone",
+      "title": "Turn it off again",
+      "before": { "status": "not-present", "files": [] },
+      "after": { "status": "shown", "files": ["off-after.png"] },
+      "note": "The address closes at once, and only this PC can open Delamain.",
+      "proves": [
+        "place:Turn off Remote control?",
+        "way:Remote control>Turn off Remote control?",
+        "way:Delamain sheet>Remote control"
+      ]
+    },
+    {
+      "id": "only-you",
+      "story": "Use Delamain from the phone",
+      "title": "Nobody else gets in",
+      "before": { "status": "not-present", "files": ["only-you-before.txt"] },
+      "after": { "status": "shown", "files": ["only-you-after.txt"] },
+      "note": "Another login of the same network is refused."
+    }
+  ],
+  "files": {
+    "turn-on.webm": "turn-on.webm",
+    "phone-before.png": "phone-before.webp",
+    "phone-after.png": "phone-after.webp",
+    "setup-after.png": "setup-after.webp",
+    "file-after.png": "file-after.webp",
+    "off-after.png": "off-after.webp",
+    "remote-on.png": "remote-on.webp",
+    "remote-off.png": "remote-off.webp",
+    "remote-phone.png": "remote-phone.webp",
+    "only-you-before.txt": "only-you-before.txt",
+    "only-you-after.txt": "only-you-after.txt"
+  },
+  "screens": {
+    "remote-on": "/proof/p482/pr-1/remote-on.png",
+    "remote-off": "/proof/p482/pr-1/remote-off.png",
+    "remote-setup": "/proof/p482/pr-1/setup-after.png",
+    "remote-phone": "/proof/p482/pr-1/remote-phone.png",
+    "phone-sheet": "/proof/p482/pr-1/phone-after.png"
+  }
+}

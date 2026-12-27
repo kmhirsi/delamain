@@ -173,7 +173,7 @@ test('a picture that is named to be blanked is not on the tape, and its address 
 
 test('a tape in the repo is small, and packing it again would find nothing to remove', () => {
   const samples = path.join(import.meta.dirname, 'samples');
-  const names = readdirSync(samples);
+  const names = readdirSync(samples).filter((name) => name.endsWith('.tape'));
   assert.ok(names.includes('remote-run.tape'));
   const rules = rulesFor();
   for (const name of names) {
@@ -181,6 +181,11 @@ test('a tape in the repo is small, and packing it again would find nothing to re
     assert.ok(bytes.length < BIG, `${name} is over the size limit`);
     const tape = decodeTape(bytes);
     assertClean(tape, rules);
+    if (tape.run) {
+      const run = JSON.stringify(tape.run);
+      const again = scrubBytes(Buffer.from(run), JSON_TYPE, rules).toString('utf8');
+      assert.ok(again === run, `${name} holds something that packing removes, in the kept run`);
+    }
     for (const [hash, body] of Object.entries(tape.bodies)) {
       if (body.text !== undefined) {
         const again = scrubBytes(bodyOf(body), JSON_TYPE, rules).toString('utf8');

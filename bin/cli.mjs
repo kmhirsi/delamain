@@ -11,6 +11,7 @@ const PKG_ROOT = path.resolve(import.meta.dirname, '..');
 const PKG = JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
 
 const SCRIPTS = {
+  demo: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'tape', 'demo.mjs'),
   webui: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'webui.mjs'),
   ui: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'webui.mjs'),
   swarm: path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'swarm.mjs'),
@@ -30,6 +31,7 @@ function printHelp() {
   console.log(`delamain v${PKG.version} — Delamain Web UI, autonomous agent swarms, health monitor & workflow toolkit
 
 Usage:
+  delamain demo [options]      Play a recorded run in the browser: no login, no agents, no cost
   delamain webui [options]     Launch the Delamain Web UI (alias: ui)
   delamain health [options]    Check repo readiness for autonomous agents
   delamain swarm <args...>     Run or manage a ticket swarm
