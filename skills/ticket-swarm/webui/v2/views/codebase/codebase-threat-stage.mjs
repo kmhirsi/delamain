@@ -85,6 +85,7 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
   let query = {};
   let dock = [];
   let rects = new Map();
+  let reached = null;
 
   const model = () => threatModelOf(snapshot);
   const sides = () => on && !narrow && isDrawn(model());
@@ -180,6 +181,7 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       pick: pickOf(model(), query),
       branch: snapshot.branch ?? null,
       draft,
+      narrow,
       done: doneBox(),
       confirm: () => void confirm(),
       discard: () => void draftAct('discard', draft.id),
@@ -204,8 +206,17 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       tab: query.threat || query.who ? 'threats' : kept.tab,
     });
 
+  const reach = (box) => {
+    const picked = query.threat ?? null;
+    if (narrow && on && picked !== reached) {
+      box.parentElement.scrollTop = 0;
+    }
+    reached = picked;
+  };
+
   return {
     el: map.el,
+    reach,
     place: map.place,
     sync,
     items,
@@ -220,6 +231,7 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
     },
     key: () =>
       JSON.stringify([
+        narrow,
         query.threat,
         query.who,
         kept.tab,

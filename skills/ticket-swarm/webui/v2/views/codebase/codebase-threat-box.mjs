@@ -7,6 +7,7 @@ import {
   isDraft,
   isDrawn,
   keptThreats,
+  openAt,
   threatModelOf,
   threatsOf,
   waysFor,
@@ -16,7 +17,7 @@ import { act, nameOf, threatDetail } from './codebase-threat-detail.mjs';
 import { askDelamain, draftAsk, updateAsk } from './codebase-threat-prompt.mjs';
 import { agentButton } from '../../shell/agent-button.mjs';
 import { boxHead, foldOf, segOf } from '../../shell/canvas-kit.mjs';
-import { h } from '../../shell/dom.mjs';
+import { h, icon } from '../../shell/dom.mjs';
 
 const ROWS = 12;
 const MARKS = { new: ['New', 'green'], changed: ['Changed', 'amber'] };
@@ -243,6 +244,33 @@ function firstItems(snapshot, { branch }) {
   );
 }
 
+function sideRow(title, list, threats) {
+  return h(
+    'div',
+    { class: 'th-side' },
+    h('h3', { class: 'th-title' }, title),
+    ...list.map((one) => {
+      const open = openAt(threats, one.id);
+      return act(
+        h('span', {}, one.name, open > 0 ? h('b', { title: plural(open, 'open threat') }, String(open)) : null),
+        () => goWith({ who: one.id, threat: null }),
+        { 'data-side': one.id },
+      );
+    }),
+  );
+}
+
+const sideRows = (model, threats) => [
+  sideRow('What we protect', model.assets, threats),
+  sideRow('From whom', model.actors, threats),
+];
+
+const alone = (threat, shown) => [
+  act([icon('back'), 'All threats'], () => goWith({ threat: null }), { class: 'th-back', 'data-act': 'all-threats' }),
+  h('h3', { class: 'th-alone' }, dot(threat.state), threat.title),
+  threatDetail(threat, shown),
+];
+
 function drawnItems(snapshot, model, opts) {
   const { pick, tab, setTab } = opts;
   const draft = isDraft(model);
@@ -255,6 +283,9 @@ function drawnItems(snapshot, model, opts) {
     data: { tab: id, keep: `tab-${id}` },
   });
   const shown = { ...opts, model, marks: marksOf(opts.draft), picked: pick.threat?.id ?? null };
+  if (opts.narrow && pick.threat) {
+    return alone(pick.threat, shown);
+  }
   return [
     say(headWords(model, model.threats, opts.draft)),
     draft
@@ -265,6 +296,7 @@ function drawnItems(snapshot, model, opts) {
     ...(draft && tab === 'model'
       ? draftItems(model, opts)
       : [
+          ...(opts.narrow && !pick.who ? sideRows(model, keptThreats(model, opts.dropped)) : []),
           pick.who
             ? act(`${pick.who.name} ×`, () => goWith({ who: null }), { class: 'th-only', title: 'Show every threat' })
             : null,

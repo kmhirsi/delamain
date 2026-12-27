@@ -852,6 +852,10 @@ svg.cb-key {
     flex: 0 0 45%;
   }
 
+  .cb-stage:has(~ .cb-column .th-alone) {
+    display: none;
+  }
+
   .cb-column {
     display: block;
     flex: 1;

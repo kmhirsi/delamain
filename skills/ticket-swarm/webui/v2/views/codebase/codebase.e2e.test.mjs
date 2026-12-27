@@ -2583,3 +2583,27 @@ void test('a draft offers no action on a threat but to leave it out', OPTIONS, a
   await sideBox(page).locator('[data-act="leave-out"]').waitFor();
   assert.equal(await sideBox(page).locator('[data-act="audit"], [data-act="plan-fix"], [data-act="check"]').count(), 0);
 });
+
+void test('on a phone the path of a picked threat stands alone, and nothing scrolls sideways', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: SECURITY, body: threatBody(THREAT_MODEL) });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = sideBox(page);
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  await box.locator('[data-tab="threats"]').click();
+  assert.equal(await box.locator('[data-side]').count(), 4, 'who and what are there without the map');
+  assert.equal(await sideways(), 0);
+  await box.locator('[data-side="pc"]').click();
+  await box.locator('[data-threat="steal"]').waitFor({ state: 'detached' });
+  await box.locator('[data-threat="build"]').click();
+  await box.locator('[data-act="all-threats"]').waitFor();
+  assert.deepEqual(await box.locator('.th-path li').allInnerTexts(), [
+    'From:\nA package author',
+    'Way in:\npackage.json',
+    'Guard:\nstore.mjs:3',
+    'To:\nYour PC',
+  ]);
+  assert.equal(await page.locator('#view .cb-stage').isVisible(), false);
+  assert.equal(await sideways(), 0);
+  await box.locator('[data-act="all-threats"]').click();
+  await page.locator('#view .cb-stage').waitFor();
+});
