@@ -28,9 +28,9 @@ async function output(file, args, options = {}) {
   return stdout;
 }
 
-export async function fetchOrigin(root, { spawn: start = spawn, timeoutMs = 60_000 } = {}) {
+async function askingNobody(root) {
   const own = process.env.GIT_SSH_COMMAND || (await git(root, 'config', 'core.sshCommand')).trim();
-  const env = {
+  return {
     ...process.env,
     GIT_TERMINAL_PROMPT: '0',
     GCM_INTERACTIVE: 'never',
@@ -38,6 +38,10 @@ export async function fetchOrigin(root, { spawn: start = spawn, timeoutMs = 60_0
     GIT_SSH_COMMAND: `${own || 'ssh'} -o BatchMode=yes`,
     SSH_ASKPASS_REQUIRE: 'never',
   };
+}
+
+export async function fetchOrigin(root, { spawn: start = spawn, timeoutMs = 60_000 } = {}) {
+  const env = await askingNobody(root);
   const child = start('git', ['-C', root, 'fetch', '--prune', '--quiet', 'origin'], {
     windowsHide: true,
     stdio: ['ignore', 'ignore', 'pipe'],
@@ -183,7 +187,10 @@ async function readBranches(root) {
   const busy = new Set(rows.filter(([, tree]) => tree).map(([name]) => name));
   const merged = await git(root, 'for-each-ref', '--format=%(refname:short)', `--merged=${base}`, 'refs/heads/');
   const local = merged.split(/\r?\n/u).filter(Boolean);
-  const heads = await output('git', ['-C', root, 'ls-remote', '--heads', 'origin'], { timeout: 60e3 });
+  const heads = await output('git', ['-C', root, 'ls-remote', '--heads', 'origin'], {
+    timeout: 60e3,
+    env: await askingNobody(root),
+  });
   const rowsAt = heads.split(/\r?\n/u).filter(Boolean);
   const reached = new Set(rowsAt.length > 0 ? (await git(root, 'rev-list', base)).split(/\r?\n/u) : []);
   const remote = rowsAt
