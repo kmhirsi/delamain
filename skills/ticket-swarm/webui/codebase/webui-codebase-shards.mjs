@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isSource } from '../../health/architecture-record.mjs';
+import { filesOf } from '../../health/index.mjs';
+import { isFolderLine, leadOf, linesOf } from './webui-codebase-lines.mjs';
 
 export const SHARD_MIN = 40;
 export const SHARD_MAX = 80;
 
-const under = (folder) => (file) => folder === '' || file.startsWith(`${folder}/`);
 const child = (folder, file) => {
   const rest = folder === '' ? file : file.slice(folder.length + 1);
   return rest.includes('/') ? (folder === '' ? '' : `${folder}/`) + rest.slice(0, rest.indexOf('/')) : null;
@@ -21,8 +22,10 @@ function groupsOf(files, folder = '') {
     const kid = child(folder, file);
     if (kid === null) {
       direct.push(file);
+    } else if (kids.has(kid)) {
+      kids.get(kid).push(file);
     } else {
-      kids.set(kid, [...(kids.get(kid) ?? []), file]);
+      kids.set(kid, [file]);
     }
   }
   if (kids.size === 1 && direct.length === 0) {
@@ -87,8 +90,10 @@ export const isMapSource = (file) => isSource(file.replace(BUILD_DIR, '$<at>buil
 
 export function skeletonOf(tracked) {
   const sources = [...tracked].filter(isMapSource).toSorted((a, b) => a.localeCompare(b));
-  const subject = subjectsOf(sources);
-  const lead = sources.filter((file) => !subject.has(file));
+  const lines = linesOf(sources);
+  const names = [...lines.keys()].toSorted((a, b) => a.localeCompare(b));
+  const subject = subjectsOf(names.filter((name) => !isFolderLine(name)));
+  const lead = names.filter((name) => !subject.has(name));
   const groups = groupsOf(lead).flatMap((group) =>
     group.files.length > SHARD_MAX
       ? chunks(group.files, SHARD_MAX).map((files) => ({ folder: group.folder, files }))
@@ -133,10 +138,13 @@ export function skeletonOf(tracked) {
   if (left.length > 0) {
     shards.push(...chunks(left, SHARD_MAX));
   }
-  const parts = groups.map((group) => ({ folder: group.folder || '.', files: group.files.length }));
+  const parts = groups.map((group) => ({
+    folder: group.folder || '.',
+    files: group.files.reduce((sum, name) => sum + lines.get(name).length, 0),
+  }));
   const isSrc = new Set(sources);
   const rest = [...tracked].filter((file) => !isSrc.has(file)).toSorted((a, b) => a.localeCompare(b));
-  return { sources, parts, shards, rest };
+  return { sources, lines, parts, shards, rest };
 }
 
 export const REST_LIMIT = 300;
@@ -152,7 +160,8 @@ export function restListing(rest, limit = REST_LIMIT) {
     for (const file of rest) {
       const parts = file.split('/');
       const k = parts.length - 1 > d ? `${parts.slice(0, d + 1).join('/')}/` : file;
-      lines.set(k, [...(lines.get(k) ?? []), file]);
+      if (lines.has(k)) lines.get(k).push(file);
+      else lines.set(k, [file]);
     }
     if (lines.size > limit && best) break;
     best = lines;
@@ -179,6 +188,9 @@ export function restKeysOf(rest) {
     .toSorted((a, b) => depthOf(a) - depthOf(b) || a.localeCompare(b))
     .slice(0, REST_KEYS);
 }
+
+const NONE = new Set();
+const inLine = (name, tracked, set) => filesOf(name.replaceAll(' ', '?'), tracked, set);
 
 const key = (text) =>
   String(text ?? '')
@@ -208,10 +220,8 @@ export function mergeShards(answers, tracked) {
           .replace(/^\.\//u, '')
           .replaceAll('`', '');
         const purpose = String(one?.purpose ?? '').trim();
-        const folder = file.endsWith('/') ? file : `${file}/`;
-        if (file.length > 1 && (file.endsWith('/') || !set.has(file)) && tracked.some((t) => t.startsWith(folder))) {
-          const inside = tracked.filter((t) => t.startsWith(folder));
-          if (inside.length === 0) dropped.push(file);
+        const inside = file.length > 1 && !set.has(file) ? inLine(file, tracked, set) : [];
+        if (inside.length > 0) {
           for (const t of inside) add(t, '');
           continue;
         }
@@ -290,14 +300,23 @@ const sentence = (text) => {
 const plain = (text) => sentence(text).replace(/[.!?]$/u, '');
 
 export const FOLD_MIN = 5;
+export const DIRECT_MIN = 40;
 
 function spansOf(area, tracked, owner) {
   const mine = new Set(area.files.map((f) => f.path));
   const free = (file) => mine.has(file) || !owner.has(file);
+  const directOk = new Map();
+  const allDirect = (folder) => {
+    if (!directOk.has(folder)) {
+      const inside = inLine(`${folder}/*`, tracked, NONE);
+      directOk.set(folder, inside.length > DIRECT_MIN && inside.every(free));
+    }
+    return directOk.get(folder);
+  };
   const folderOk = new Map();
   const ok = (folder) => {
     if (!folderOk.has(folder)) {
-      const inside = tracked.filter(under(folder));
+      const inside = inLine(`${folder}/`, tracked, NONE);
       folderOk.set(folder, inside.length >= FOLD_MIN && inside.every(free));
     }
     return folderOk.get(folder);
@@ -318,6 +337,10 @@ function spansOf(area, tracked, owner) {
         span = `${folder}/`;
         break;
       }
+    }
+    const right = parts.slice(0, -1).join('/');
+    if (span === null && right && allDirect(right)) {
+      span = `${right}/*`;
     }
     if (span === null) {
       spans.push(`${tick(f.path)}${f.purpose ? ` (${plain(f.purpose)})` : ''}`);
@@ -438,6 +461,7 @@ export const SHARD_SCHEMA = {
 };
 
 export const SHARD_CHARS = 160_000;
+export const FOLDER_SHARD_CHARS = 90_000;
 export const FILE_CHARS = { min: 800, max: 12_000 };
 
 const DEFINES =
@@ -456,9 +480,26 @@ export function outlineOf(text, chars) {
   return lines;
 }
 
-export function excerptsOf(root, files, chars = SHARD_CHARS) {
+const FOLDER_NAMES = 40;
+
+function folderNames(name, files) {
+  const at = name.replace(/\*$/u, '').length;
+  const more = files.length > FOLDER_NAMES ? [`and ${files.length - FOLDER_NAMES} more`] : [];
+  const step = Math.max(1, files.length / FOLDER_NAMES);
+  const some = Array.from({ length: Math.min(files.length, FOLDER_NAMES) }, (_, i) => files[Math.floor(i * step)]);
+  return `${files.length} files: ${[...some.map((file) => file.slice(at)), ...more].join(', ')}`;
+}
+
+export function excerptsOf(root, files, chars = SHARD_CHARS, lines = null) {
   const each = Math.max(FILE_CHARS.min, Math.min(FILE_CHARS.max, Math.floor(chars / Math.max(1, files.length))));
   return files.map((file) => {
+    if (isFolderLine(file)) {
+      const inside = lines.get(file);
+      const names = folderNames(file, inside);
+      const lead = leadOf(file, inside);
+      const [opening] = excerptsOf(root, [lead], Math.max(FILE_CHARS.min, each - names.length));
+      return { file, text: `${names}\nThe opening of ${lead}:\n${opening.text}` };
+    }
     let text = '';
     try {
       text = readFileSync(path.join(root, file), 'utf8');
@@ -479,9 +520,15 @@ export function shardPrompt(skeleton, files, excerpts = null) {
   const bodies = excerpts
     ? ['', 'The files:', ...excerpts.flatMap(({ file, text }) => ['', `=== ${file} ===`, text])]
     : [];
+  const folders = files.some(isFolderLine)
+    ? [
+        'The repo is too large to place file by file, so most of your lines are folders. A line ending in `/` is a folder with everything under it; one ending in `/*` is only the files right in it. Place each as one entry, its path exactly as written, and leave its `purpose` empty: the purpose of the area says it.',
+      ]
+    : [];
   return [
     'You map one shard of this repo for its map doc (docs/MAP.md). Write no file. Other runs map the other shards.',
     how,
+    ...folders,
     '',
     'Answer with two lists.',
     '`areas`: put each of your files in exactly one area. An area is one thing the product does, named as a person would name it (by what the code does, not by the folder), with 1 to 15 files. A test goes with the file it tests.',
@@ -623,12 +670,15 @@ export async function shardMap({
   parallel = 6,
   timeoutMs = 15 * 60e3,
   inline = true,
-  shardChars = SHARD_CHARS,
+  shardChars,
   rest = true,
   signal,
   onStep = () => {},
 }) {
-  const ask = (files) => shardPrompt(skeleton, files, inline ? excerptsOf(root, files, shardChars) : null);
+  const skeleton = skeletonOf(tracked);
+  const folded = skeleton.lines.size < skeleton.sources.length;
+  const chars = shardChars ?? (folded ? FOLDER_SHARD_CHARS : SHARD_CHARS);
+  const ask = (files) => shardPrompt(skeleton, files, inline ? excerptsOf(root, files, chars, skeleton.lines) : null);
   const steps = [];
   const timed = async (name, model, prompt, schema) => {
     const t = Date.now();
@@ -656,7 +706,6 @@ export async function shardMap({
       return null;
     }
   };
-  const skeleton = skeletonOf(tracked);
   const restRun = () =>
     rest && skeleton.rest.length > 0
       ? timed(
@@ -673,7 +722,10 @@ export async function shardMap({
   let merged = mergeShards([...answers, restAnswer], tracked);
   const retried = merged.unplaced.length;
   if (retried > 0) {
-    const extra = await pool(chunks(merged.unplaced, SHARD_MAX), parallel, (files, at) =>
+    const unplaced = new Set(merged.unplaced);
+    const open = [...skeleton.lines].filter(([, files]) => files.some((file) => unplaced.has(file)));
+    const again = open.map(([name]) => name);
+    const extra = await pool(chunks(again, SHARD_MAX), parallel, (files, at) =>
       timed(`retry ${at + 1}`, shardModel, ask(files), SHARD_SCHEMA),
     );
     merged = mergeShards([...answers, ...extra, restAnswer], tracked);

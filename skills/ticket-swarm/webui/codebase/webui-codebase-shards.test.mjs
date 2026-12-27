@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { goneOf, readMap } from '../../health/index.mjs';
+import { LINES_MAX } from './webui-codebase-lines.mjs';
 import {
   excerptsOf,
   FILE_CHARS,
@@ -18,6 +19,7 @@ import {
   restPrompt,
   SHARD_MAX,
   SHARD_MIN,
+  shardMap,
   shardPrompt,
   skeletonOf,
   subjectsOf,
@@ -370,4 +372,42 @@ test('a shard is told never to write about the excerpt it saw', () => {
     shardPrompt(skeletonOf(['a.js']), ['a.js'], [{ file: 'a.js', text: 'x' }]),
     /Never write about the excerpt/u,
   );
+});
+
+test('a repo past the line limit is mapped by folder, and the map still holds every file', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'shards-'));
+  mkdirSync(path.join(root, 'net'), { recursive: true });
+  writeFileSync(path.join(root, 'net/net.c'), '/* the network core */\n');
+  const tracked = [
+    'main.c',
+    'net/net.c',
+    ...many('drivers', 60, 'c'),
+    ...Array.from({ length: 90 }, (_, i) => many(`drivers/d${i}`, 45, 'c')).flat(),
+    ...many('net', 70, 'c'),
+  ].toSorted();
+  assert.ok(tracked.length > LINES_MAX);
+  const prompts = [];
+  const run = ({ model, prompt }) => {
+    if (model === 'tier2') return { title: 'Map', intro: 'All.', parts: [], outside: [] };
+    prompts.push(prompt);
+    const files = prompt
+      .slice(prompt.indexOf('Your files:'))
+      .split('\n')
+      .filter((line) => line.startsWith('- '))
+      .map((line) => ({ path: line.slice(2) }));
+    const areas = files.map((file) => ({ part: 'All', name: file.path, purpose: 'Does it.', files: [file] }));
+    return { areas, outside: [] };
+  };
+  const made = await shardMap({ root, tracked, run });
+  assert.ok(made.shards < 5, `${made.shards} shards for ${tracked.length} files`);
+  assert.ok(prompts.some((prompt) => prompt.includes('- drivers/*\n')));
+  assert.ok(
+    prompts.some((prompt) => /71 files: [^\n]+\nThe opening of net\/net\.c:\n\/\* the network core/u.test(prompt)),
+  );
+  const read = readMap(made.map, tracked);
+  assert.deepEqual(read.unmapped, []);
+  assert.deepEqual(goneOf(made.map, tracked), []);
+  const direct = read.parts.flatMap((part) => part.areas).find((area) => area.name === 'drivers/');
+  assert.equal(direct.files.length, 60);
+  assert.ok(made.map.includes('`drivers/*`'));
 });
