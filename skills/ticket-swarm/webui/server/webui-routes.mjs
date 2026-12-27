@@ -26,6 +26,8 @@ import {
   reposRoute,
   stopRoute,
 } from '../home/webui-repos.mjs';
+import { projectRoutes } from '../home/webui-projects.mjs';
+import { setupRoutes } from '../setup/setup-routes.mjs';
 import { swarmExec } from './webui-control.mjs';
 import { guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { machinesRoutes } from '../machines/webui-machines-routes.mjs';
@@ -384,6 +386,7 @@ export function pageRoutes(options) {
   const repoActs = repoActRoutes({ root, onChange: edited });
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
+  const setup = setupRoutes({ root, changed, saved, run: privateRun });
   const machines = machinesRoutes({ root, home: home ?? homedir(), spawn });
   const journeys = journeyRoutes({
     root,
@@ -414,6 +417,8 @@ export function pageRoutes(options) {
     ...mine.posts,
     ...publish.posts,
     ...machines.posts,
+    '/setup': setup.post,
+    ...projectRoutes({ home: home ?? homedir() }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn, reach }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
     ...(quit ? { '/repos/quit': quitRoute({ root, home: home ?? homedir(), quit }) } : {}),
@@ -441,6 +446,9 @@ export function pageRoutes(options) {
     '/passport': own(passportRoute({ root })),
     '/passport/more': own(passportMoreRoute({ root })),
     '/jobs': own(jobsRead({ root })),
+    '/setup': own(setup.read),
+    '/setup/draft': own(setup.draft),
+    '/setup/boards': own(setup.boards),
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),
     '/repos/here': own(hereRoute({ root })),
     '/repos/folders': own(foldersRoute({ root, home: home ?? homedir() })),

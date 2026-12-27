@@ -543,7 +543,8 @@
   align-items: stretch;
 }
 
-.ui-shape .ui-card {
+.ui-shape .ui-card,
+.su-option {
   display: grid;
   align-content: start;
   gap: var(--space-3);

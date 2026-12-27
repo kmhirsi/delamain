@@ -766,7 +766,8 @@ details[open] > summary > .ck-chev {
   color: var(--muted);
 }
 
-.ck-todo [data-state='ok'] .ck-box-mark {
+.ck-todo [data-state='ok'] .ck-box-mark,
+.su-side li[data-state='done'] .su-dot {
   border-color: var(--green);
   background: var(--green);
   color: var(--on-solid);

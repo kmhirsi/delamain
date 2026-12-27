@@ -106,10 +106,13 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
   });
   const submit = h('button', { type: 'submit', class: 'primary' }, 'Open');
   const form = h('form', { class: 'repo-open' }, input, submit);
+  const projects = h('a', { class: 'button repo-new', href: '#projects' }, icon('plus'), 'New project or clone');
+  projects.addEventListener('click', () => menu.hidePopover());
   const picker = { here: null };
   menu.replaceChildren(
     h('div', { class: 'repo-label' }, 'Repos'),
     list,
+    projects,
     h('div', { class: 'repo-label' }, 'Open another'),
     h('div', { class: 'repo-picker' }, crumbs, folders, form),
     status,
@@ -136,7 +139,7 @@ export function repoMenu(menu, { ask = (...args) => fetch(...args), go = (url) =
     clearTimeout(slow);
     if (answer.url) {
       say(`Opening ${name}…`, false, true);
-      go(`${answer.url}#home`);
+      go(answer.url);
       return;
     }
     busy(false);
