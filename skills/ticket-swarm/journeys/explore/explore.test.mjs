@@ -6,7 +6,7 @@ import test from 'node:test';
 import { VARIANTS } from '../targets.mjs';
 import { kindOf, mapOf, mapsOf, nameOf, slugOf, stampOf, walkOf } from './build.mjs';
 import { appsOf, foldersOf } from './detect.mjs';
-import { DANGER, lockFlags } from './explore.mjs';
+import { DANGER, lockFlags, main, runningApp } from './explore.mjs';
 import { budgetOf, cleanRoute, routesIn, routesOf } from './routes.mjs';
 
 const repo = (t, files) => {
@@ -264,4 +264,23 @@ void test('a place a screen cannot reach, because a control of the way there is 
   assert.ok(first);
   const none = mapOf(walk, seen, { target: 'web-mobile', scheme: 'dark', size: { width: 390, height: 844 } });
   assert.equal(none.stories[0].steps[0].state, 'unreached', 'with no reason found it stays not reached');
+});
+
+void test('runningApp takes an address of this computer and no other', () => {
+  assert.equal(runningApp('http://localhost:3000/').base, 'http://localhost:3000');
+  assert.equal(runningApp('http://127.0.0.1:8080/app/').base, 'http://127.0.0.1:8080/app');
+  assert.equal(runningApp('http://localhost:3000', 'apps/web').app.dir, 'apps/web');
+  assert.match(runningApp('https://example.com').error, /only walks an app on this computer, not example\.com/u);
+  assert.equal(runningApp('localhost:3000').base, 'http://localhost:3000');
+  assert.match(runningApp('file:///etc').error, /only walks an app on this computer/u);
+  assert.match(runningApp('http://').error, /is not an address/u);
+});
+
+void test('a walk of a running app says so when nothing answers there', async (t) => {
+  const root = repo(t, { 'package.json': { name: 'app' } });
+  const said = [];
+  const done = await main(['--repo', root, '--url', 'http://127.0.0.1:9'], (line) => said.push(line));
+  assert.equal(done.ok, false);
+  assert.equal(done.reason, 'Nothing answers at http://127.0.0.1:9. Start the app, then walk again.');
+  assert.deepEqual(said, ['explore: walking the app that runs at http://127.0.0.1:9']);
 });
