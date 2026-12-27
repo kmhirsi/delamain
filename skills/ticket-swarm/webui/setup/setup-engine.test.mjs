@@ -64,6 +64,16 @@ async function settle(engine) {
 const states = (root) => Object.fromEntries(stepsOf(root).steps.map((step) => [step.id, step.state]));
 const names = (ran) => ran.map(([id]) => id);
 
+void test('git is asked once who works here, and again after a press', async (t) => {
+  const root = repo(t);
+  const { engine } = engineOf(root);
+  assert.equal((await engine.read()).who.remote, null);
+  execFileSync('git', ['-C', root, 'remote', 'add', 'origin', 'https://github.com/acme/shop.git']);
+  assert.equal((await engine.read()).who.remote, null);
+  await engine.act({ act: 'mode', mode: 'stop' });
+  assert.equal((await engine.read()).who.remote, 'acme/shop');
+});
+
 void test('nothing is written before the first choice, and no other step can go first', async (t) => {
   const root = repo(t);
   const { engine } = engineOf(root);

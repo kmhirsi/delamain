@@ -228,9 +228,10 @@ function side() {
 function contents() {
   const { data, error } = state;
   if (!data) {
-    return error
-      ? [h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error.words)]
-      : [h('p', { class: 'su-wait', role: 'status' }, h('span', { class: 'spinner' }), 'Reading the repo…')];
+    const words = error
+      ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error.words)
+      : h('p', { class: 'su-wait', role: 'status' }, h('span', { class: 'spinner' }), 'Reading the repo…');
+    return [h('section', { class: 'su-welcome' }, words)];
   }
   if (!data.started && !state.welcomed) {
     return [welcome()];
