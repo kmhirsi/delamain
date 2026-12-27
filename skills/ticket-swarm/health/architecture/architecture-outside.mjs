@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { isReadable, isTestFile } from './architecture-uses.mjs';
+import { digestOf, readCache } from './read-cache.mjs';
 
 const MAP_DOC = 'docs/MAP.md';
 const Q = '[\'"`]';
@@ -337,19 +338,58 @@ function namesFile(file) {
   return new RegExp(`[/'"\`]${escape(base)}${Q}`, 'u');
 }
 
+const mentions = readCache();
+
+function mentionsIn(sources, texts, names, wanted) {
+  const finds = new Map();
+  const asked = new Set(names);
+  const all = names.join('\n');
+  mentions.begin();
+  return new Map(
+    sources.map((source) => {
+      const text = texts.get(source) ?? '';
+      const kept = mentions.get(`${source}\n${digestOf(text)}`, () => ({
+        all: null,
+        known: new Set(),
+        hits: new Set(),
+      }));
+      if (kept.all !== all) {
+        const { known, hits } = kept;
+        const found = names.filter((name) => {
+          if (known.has(name)) {
+            return hits.has(name);
+          }
+          if (!wanted(source, name)) {
+            return false;
+          }
+          if (!finds.has(name)) {
+            finds.set(name, namesFile(name));
+          }
+          return finds.get(name).test(text);
+        });
+        Object.assign(kept, { all, known: asked, hits: new Set(found) });
+      }
+      return [source, kept.hits];
+    }),
+  );
+}
+
 export function dataOf({ tracked, lines, texts }, files) {
   const partOf = new Map(files.map((file) => [file.path, file.part]));
   const sources = files.map((file) => file.path).filter(isReadable);
   const kinds = new Map(DATA_KINDS.map(([kind]) => [kind, { kind, files: [], lines: 0, readers: new Map() }]));
-  for (const file of tracked) {
-    const kind = kinds.get(dataKind(file));
-    if (!kind || isReadable(file)) {
-      continue;
-    }
-    const find = namesFile(file);
-    const readers = sources.filter(
-      (source) => (kind.kind === 'Test data' || !isTestFile(source)) && find.test(texts.get(source) ?? ''),
-    );
+  const held = tracked.filter((file) => !isReadable(file)).map((file) => [file, dataKind(file)]);
+  const kindOf = new Map(held.filter(([, kind]) => kind));
+  const tests = new Set(sources.filter(isTestFile));
+  const mentioned = mentionsIn(
+    sources,
+    texts,
+    [...kindOf.keys()],
+    (source, file) => kindOf.get(file) === 'Test data' || !tests.has(source),
+  );
+  for (const [file, name] of kindOf) {
+    const kind = kinds.get(name);
+    const readers = sources.filter((source) => mentioned.get(source).has(file));
     kind.files.push({ path: file, lines: lines.get(file) ?? 0, part: partOf.get(file) ?? null, readers });
     kind.lines += lines.get(file) ?? 0;
     for (const reader of readers) {

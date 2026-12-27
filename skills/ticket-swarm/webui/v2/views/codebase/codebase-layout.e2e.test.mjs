@@ -18,6 +18,7 @@ import {
   devName,
   devOwner,
   layoutWorld,
+  planFor,
 } from './codebase-layout.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -1318,4 +1319,17 @@ test('the assets that no code names are a tray of their own that says so', () =>
     [idle.idle, idle.badges.map((badge) => badge.id), idle.areas.map((area) => area.name)],
     [true, ['by-hand'], ['Idle']],
   );
+});
+
+test('the places found before give the same world as a search, and places that do not fit are searched again', async () => {
+  const snapshot = await fixtureSnapshot();
+  const searched = layoutWorld(snapshot);
+  const plan = planFor(snapshot);
+  assert.deepEqual(layoutWorld({ ...snapshot, plan }), searched);
+  assert.equal(planFor(snapshot, plan), plan, 'places that fit are kept');
+  const wrong = [null, {}, { ...plan, front: plan.front.slice(1) }, { ...plan, front: plan.front.map(() => 'Gone') }];
+  for (const one of wrong) {
+    assert.deepEqual(planFor(snapshot, one), plan);
+    assert.deepEqual(layoutWorld({ ...snapshot, plan: one }), searched);
+  }
 });

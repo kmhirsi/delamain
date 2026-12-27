@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { shellTokens } from '../../webui/v2/shell/tokens.mjs';
 import { listenOn, reply } from '../../webui/server/webui-http.mjs';
+import { planFor } from '../../webui/v2/views/codebase/codebase-layout.mjs';
 import { EVENTS, THREAD, answerFor, askOf, drawingFor, framesOf, postFor, postsOf, streamFor } from './frames.mjs';
 import { endingOf, withEnding } from './ending.mjs';
 import { bodyOf, decodeTape } from './pack.mjs';
@@ -13,6 +14,7 @@ import { openRun } from './run-play.mjs';
 import { VERSION, keyOf, pathOf, readStore } from './store.mjs';
 
 const HOST = '127.0.0.1';
+const MAP = '/codebase';
 const HOLD_MS = 25_000;
 const DEMO = path.join(import.meta.dirname, 'demo');
 const DEMO_FILES = {
@@ -39,6 +41,11 @@ async function load(file, demo) {
   const played = { ...tape, body: (hash) => bodyOf(tape.bodies[hash]) };
   const ending = demo ? endingOf(file) : null;
   return ending ? withEnding(played, ending) : played;
+}
+
+function withPlan(bytes) {
+  const snapshot = JSON.parse(bytes.toString('utf8'));
+  return JSON.stringify({ ...snapshot, plan: planFor(snapshot, snapshot.plan ?? null) });
 }
 
 const said = (event, bytes) => `${event === 'message' ? '' : `event: ${event}\n`}data: ${bytes.toString('utf8')}\n\n`;
@@ -135,9 +142,17 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
     push(client);
   }
 
-  const send = (res, { status, type, body: hash }, how) => {
+  const maps = new Map();
+  const mapAt = (hash) => {
+    if (!maps.has(hash)) {
+      maps.set(hash, withPlan(body(hash)));
+    }
+    return maps.get(hash);
+  };
+
+  const send = (res, { status, type, body: hash }, { how, map = false }) => {
     res.writeHead(status, { ...(type ? { 'content-type': type } : {}), 'cache-control': 'no-store', 'x-tape': how });
-    res.end(body(hash));
+    res.end(map ? mapAt(hash) : body(hash));
   };
 
   const missing = (res, method, url) =>
@@ -187,7 +202,7 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
     if (pathOf(url) === THREAD && holdThread(res, answer, url)) {
       return;
     }
-    send(res, answer, how);
+    send(res, answer, { how, map: pathOf(url) === MAP && answer.status === 200 });
   }
 
   async function post(req, res) {
@@ -200,7 +215,7 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
       missing(res, method, url);
       return;
     }
-    send(res, answer, 'exact');
+    send(res, answer, { how: 'exact' });
     for (const hash of answer.events) {
       for (const client of clients) {
         client.res.write(said('action', body(hash)));
