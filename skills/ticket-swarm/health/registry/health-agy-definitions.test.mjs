@@ -156,23 +156,17 @@ void test('antigravity agent-definitions runs the generator outside the repo for
   assertNothingLeft(world);
 });
 
-for (const missing of ['swarm-tester', 'swarm-optimizer']) {
-  void test(`antigravity agent-definitions fails and names ${missing} when its source file is missing`, (t) => {
-    const world = setup(
-      t,
-      ROLES.filter((role) => role !== missing),
-    );
-    const outcome = health(world);
+void test('antigravity agent-definitions takes the role the repo lacks from Delamain itself', (t) => {
+  const world = setup(
+    t,
+    ROLES.filter((role) => role !== 'swarm-tester'),
+  );
+  const outcome = health(world);
 
-    assert.equal(outcome.status, 'fail', outcome.detail);
-    assert.ok(outcome.detail.includes(missing), outcome.detail);
-    for (const role of ROLES.filter((r) => r !== missing)) {
-      assert.ok(!outcome.detail.includes(role), `names a working role: ${outcome.detail}`);
-    }
-    assert.equal(outcome.fix?.command, FIX);
-    assertNothingLeft(world);
-  });
-}
+  assert.equal(outcome.status, 'pass', outcome.detail);
+  assert.equal(outcome.detail, '5 of 5, 1 from Delamain itself');
+  assertNothingLeft(world);
+});
 
 void test('antigravity agent-definitions fails with the role and reason of an invalid definition', (t) => {
   const world = setup(t);
