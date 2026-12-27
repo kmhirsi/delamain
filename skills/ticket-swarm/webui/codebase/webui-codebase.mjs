@@ -1,16 +1,18 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { architectureOf, recordArchitecture } from '../../health/architecture-record.mjs';
+import { architectureOf, readArchitecture, READER, recordArchitecture } from '../../health/architecture-record.mjs';
 import { runCoverage } from '../../health/coverage-record.mjs';
 import { execFile, lensesOf, recordsAt } from '../../health/index.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
 import { keptThread } from '../server/kept-thread.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
+import { planAt } from './webui-codebase-build.mjs';
 
 const KEPT_MOST = 6;
 const kept = new Map();
 const making = new Map();
+const latest = new Map();
 const builder = keptThread(new URL('webui-codebase-build.mjs', import.meta.url));
 
 function keep(key, snapshot) {
@@ -44,13 +46,24 @@ async function makeSnapshot(root, exec, sha, checkout) {
     : recordArchitecture({ root, exec, checkout });
 }
 
+const viewOf = (root, branch) => `${root}\n${branch ?? ''}`;
+
+function lastKnown(root, branch) {
+  const held = latest.get(viewOf(root, branch));
+  if (held || branch !== null) {
+    return held ?? null;
+  }
+  const recorded = readArchitecture(root);
+  return recorded?.reader === READER ? { ...recorded, plan: planAt(root, recorded) } : null;
+}
+
 function unknownBranch(branch) {
   const error = new Error(`There is no local branch ${JSON.stringify(String(branch))}.`);
   error.status = 400;
   return error;
 }
 
-export async function codebaseOf(root, { exec = execFile, branch = null } = {}) {
+async function readCodebase(root, { exec = execFile, branch = null } = {}) {
   if (branch !== null && !(await branchesOf(root))?.branches.some((one) => one.name === branch)) {
     throw unknownBranch(branch);
   }
@@ -61,17 +74,36 @@ export async function codebaseOf(root, { exec = execFile, branch = null } = {}) 
   if (sha && kept.has(key)) {
     const snapshot = kept.get(key);
     keep(key, snapshot);
-    return snapshot;
+    latest.set(viewOf(root, branch), snapshot);
+    return { ready: snapshot };
   }
   if (!making.has(key)) {
     const made = makeSnapshot(root, exec, sha, checkout).finally(() => making.delete(key));
     making.set(key, made);
   }
-  const snapshot = await making.get(key);
-  if (snapshot.sha) {
-    keep(key, snapshot);
+  const made = making.get(key).then((snapshot) => {
+    if (snapshot.sha) {
+      keep(key, snapshot);
+      latest.set(viewOf(root, branch), snapshot);
+    }
+    return snapshot;
+  });
+  return { ready: null, made };
+}
+
+export async function codebaseOf(root, options) {
+  const { ready, made } = await readCodebase(root, options);
+  return ready ?? made;
+}
+
+export async function codebaseNow(root, options = {}) {
+  const { ready, made } = await readCodebase(root, options);
+  const old = ready ? null : lastKnown(root, options.branch ?? null);
+  if (!old) {
+    return { snapshot: ready ?? (await made), updating: false };
   }
-  return snapshot;
+  made.catch(() => {});
+  return { snapshot: old, updating: true };
 }
 
 export async function branchesOf(root) {
@@ -122,8 +154,10 @@ export function codebaseRoute({ root, exec = execFile }) {
   return async ({ res, url }) => {
     try {
       const branch = url?.searchParams.get('branch') || null;
-      const snapshot = await codebaseOf(root, { exec, branch });
-      reply(res, 200, servedOf(root, snapshot, branch));
+      const atOnce = url?.searchParams.get('now') === '1';
+      const read = atOnce ? codebaseNow(root, { exec, branch }) : codebaseOf(root, { exec, branch });
+      const { snapshot, updating } = atOnce ? await read : { snapshot: await read, updating: false };
+      reply(res, 200, { ...servedOf(root, snapshot, branch), updating });
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }

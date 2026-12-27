@@ -97,6 +97,31 @@ test('the same files give the same snapshot, and an edit not committed redraws i
   );
 });
 
+test('now=1 answers the last map at once and says it is not the current one', async (t) => {
+  const { root, get } = await serve(t);
+  const first = await get('/codebase?now=1');
+  assert.equal(first.body.updating, false, 'with no map yet it waits for the current one');
+  assert.equal((await get('/codebase?now=1')).body.updating, false, 'nothing changed');
+  writeFileSync(path.join(root, 'helpers', 'fresh.mjs'), 'export const fresh = true;\n');
+  const old = await get('/codebase?now=1');
+  assert.equal(old.body.updating, true);
+  assert.equal(old.body.sha, first.body.sha, 'the last map');
+  const current = await get();
+  assert.equal(current.body.updating, false);
+  assert.notEqual(current.body.sha, old.body.sha);
+  assert.ok(current.body.files.some((one) => pathOf(one) === 'helpers/fresh.mjs'));
+  const settled = await get('/codebase?now=1');
+  assert.deepEqual([settled.body.updating, settled.body.sha], [false, current.body.sha]);
+});
+
+test('now=1 on another branch never gives the map of the checked-out one', async (t) => {
+  const { root, get } = await serve(t);
+  const side = sideBranch(root);
+  await get();
+  const viewed = await get('/codebase?now=1&branch=side');
+  assert.deepEqual([viewed.body.sha, viewed.body.branch, viewed.body.updating], [side, 'side', false]);
+});
+
 test('GET /branches lists the local branches, the checked-out one and the default', async (t) => {
   const { root, sha, get } = await serve(t);
   const side = sideBranch(root);
