@@ -96,6 +96,11 @@ const RUST = {
     { way: 'route', test: /\.route\s*\(\s*"/gu, needs: /\b(?:axum|actix_web|warp|poem)\b/u },
     {
       way: 'route',
+      test: /\bweb::resource\s*\(|\.route\s*\(\s*&?[\w.]+\s*,\s*(?:web::)?(?:get|post|put|patch|delete|any)\s*\(/gu,
+      needs: /\b(?:axum|actix_web)\b/u,
+    },
+    {
+      way: 'route',
       test: /#\s*\[\s*(?:get|post|put|patch|delete)\s*\(\s*"/gu,
       needs: /\b(?:actix_web|rocket|poem)\b/u,
     },
