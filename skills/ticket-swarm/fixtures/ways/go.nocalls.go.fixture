@@ -1,0 +1,14 @@
+package main
+
+type Config struct {
+	InsecureSkipVerify bool
+}
+
+func run(c *Config) {
+	safe := &tls.Config{InsecureSkipVerify: false}
+	if c.InsecureSkipVerify == true {
+		stop(safe)
+	}
+	w.Header().Get("Accept")
+	zip.NewReader(c)
+}

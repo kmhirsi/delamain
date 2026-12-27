@@ -1,7 +1,7 @@
 #include "httplib.h"
 void serve() {
   httplib::Server svr;
-  httplib::Client cli("localhost", 80);
+  httplib::Client cli("localhost", 80); // way: out
   svr.Get("/hi", hello); // way: route
   svr.Post(R"(/users/(\d+))", add); // way: route
   auto answer = cli.Get("/hi");

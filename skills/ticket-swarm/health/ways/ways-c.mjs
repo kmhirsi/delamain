@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { FIXED } from './ways-common.mjs';
+import { FIXED, SAVED_LOGIN } from './ways-common.mjs';
 
 const SOCKETS = /#\s*include\s*<(?:sys\/socket|netinet\/\w+|winsock2?|arpa\/inet)\.h>/iu;
 const HTTPLIB = /#\s*include\s*[<"](?:[\w./]*\/)?httplib\.h[>"]/u;
@@ -49,6 +49,31 @@ const WAYS_IN = [
   { way: 'env', test: /(?<![.>\w])(?:secure_)?getenv\s*\(/gu, after: DECLARED },
 ];
 
+const WAYS_OUT = [
+  { way: 'out', test: /(?<![.>:\w])(?:::)?connect\s*\(/gu, needs: SOCKETS, after: DECLARED },
+  { way: 'out', test: /(?<![.>\w])(?:curl_easy_perform|curl_multi_perform|SSL_connect)\s*\(/gu, after: DECLARED },
+  { way: 'out', test: /(?<![.>\w])(?:WinHttpConnect|InternetOpenUrl[AW]?)\s*\(/gu, after: DECLARED },
+  {
+    way: 'out',
+    test: /(?<![.>\w])mg_(?:connect_client\w*|connect_websocket_client\w*|download)\s*\(/gu,
+    after: DECLARED,
+  },
+  { way: 'out', test: /\bhttplib::(?:SSL)?Client\s+\w+\s*[({]/gu },
+  { way: 'login', test: /\bCURLOPT_NETRC\w*/gu, after: DECLARED },
+  SAVED_LOGIN,
+];
+
+const ANSWERS = [
+  {
+    way: 'unpack',
+    test: /(?<![.>\w])(?:unzOpen\w*|archive_read_open\w*|mz_zip_reader_init\w*|zip_open)\s*\(/gu,
+    after: DECLARED,
+  },
+  { way: 'tls', test: /\bSSL_(?:CTX_)?set_verify\s*\(/gu, given: /\bSSL_VERIFY_NONE\b/u, after: DECLARED },
+  { way: 'tls', test: /\bCURLOPT_SSL_VERIFY(?:PEER|HOST)\s*,\s*(?:0L?|false)\b/gu },
+  { way: 'tls', test: /\benable_server_certificate_verification\s*\(\s*false\b/gu },
+];
+
 const DANGERS = [
   { way: 'shell', test: /(?<![.>\w])(?:system|popen|_w?popen|_wsystem)\s*\(/gu, after: DECLARED },
   {
@@ -64,4 +89,4 @@ const DANGERS = [
   { way: 'format', test: /(?<![.>\w])(?:fprintf|syslog)\s*\(\s*\w+\s*,\s*(?!\w*")[a-z_][\w.>[\]-]*\s*[,)]/gu },
 ];
 
-export const C = { lex: LEXES.c, rules: [...WAYS_IN, ...DANGERS] };
+export const C = { lex: LEXES.c, rules: [...WAYS_IN, ...WAYS_OUT, ...DANGERS, ...ANSWERS] };

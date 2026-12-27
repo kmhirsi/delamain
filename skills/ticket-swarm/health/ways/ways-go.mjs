@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { FIXED, PATH, SHELL_NAMED } from './ways-common.mjs';
+import { FIXED, PATH, SAVED_LOGIN, SHELL_NAMED } from './ways-common.mjs';
 
 const GO_PATH = /^(?:[A-Z]+ )?[/*\w.]*\//u;
 const EXEC = /"os\/exec"/u;
@@ -28,6 +28,22 @@ const WAYS_IN = [
   { way: 'env', test: /\bos\.(?:Getenv|LookupEnv|Environ)\s*\(/gu },
 ];
 
+const WAYS_OUT = [
+  { way: 'out', test: /\bhttp\.(?:Get|Post|PostForm|Head|NewRequest|NewRequestWithContext)\s*\(/gu },
+  { way: 'out', test: /\b(?:net|tls)\.(?:Dial\w*\s*\(|Dialer\s*\{)|\bsmtp\.(?:SendMail|Dial)\s*\(/gu },
+  { way: 'out', test: /\bgrpc\.(?:Dial|DialContext|NewClient)\s*\(|\b\w+connect\.New\w+Client\s*\(/gu },
+  { way: 'out', test: /\bwebsocket\.(?:Dial\s*\(|DefaultDialer\b|Dialer\s*\{)/gu },
+  { way: 'out', test: /\bhttputil\.(?:NewSingleHostReverseProxy\s*\(|ReverseProxy\s*\{)/gu },
+  { way: 'login', test: /\bhttp\.ProxyFromEnvironment\b|\bkeyring\.(?:Get|Set)\s*\(|\bnetrc\.Parse\w*\s*\(/gu },
+  SAVED_LOGIN,
+];
+
+const ANSWERS = [
+  { way: 'unpack', test: /\bzip\.(?:OpenReader|NewReader)\s*\(/gu, needs: /"archive\/zip"/u },
+  { way: 'unpack', test: /\btar\.NewReader\s*\(/gu, needs: /"archive\/tar"/u },
+  { way: 'tls', test: /\bInsecureSkipVerify\s*[:=](?!=|\s*false\b)/gu },
+];
+
 const DANGERS = [
   { way: 'shell', test: /\bexec\.Command(?:Context)?\s*\(/gu, needs: EXEC, given: SHELL_NAMED },
   { way: 'command', test: /\bexec\.Command(?:Context)?\s*\(/gu, needs: EXEC, skip: SHELL_NAMED },
@@ -36,4 +52,4 @@ const DANGERS = [
   { way: 'load', test: /\bgob\.NewDecoder\s*\(/gu },
 ];
 
-export const GO = { lex: LEXES.go, rules: [...WAYS_IN, ...DANGERS] };
+export const GO = { lex: LEXES.go, rules: [...WAYS_IN, ...WAYS_OUT, ...DANGERS, ...ANSWERS] };

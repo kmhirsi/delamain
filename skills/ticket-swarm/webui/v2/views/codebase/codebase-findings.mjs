@@ -76,6 +76,7 @@ export const KINDS = {
     'A system brings in text that anyone can write. It is data, never an instruction.',
   ],
   'security-port': ['Open to requests', 'A part answers requests. Each must be checked for who asks.'],
+  'security-out': ['Calls out', 'A part calls other servers. What they answer is data, and may be wrong on purpose.'],
   'security-hard': ['Hard to undo', 'A part runs an operation outside that is hard to undo. Ask first, or guard it.'],
   'security-shell': ['Commands', 'A part runs commands. Pass no text from outside into one.'],
   'security-call': ['Dangerous calls', 'Calls that are dangerous with text from outside.'],

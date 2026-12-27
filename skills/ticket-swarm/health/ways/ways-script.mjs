@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { PATH } from './ways-common.mjs';
+import { PATH, SAVED_LOGIN } from './ways-common.mjs';
 
 const ROUTERS =
   /['"](?:express|fastify|hono|koa-router|@koa\/router|polka|restify|@tinyhttp\/app|connect|router|h3|itty-router|elysia|find-my-way)['"]/u;
@@ -105,6 +105,56 @@ const WAYS_IN = [
   { way: 'env', test: /\bprocess\.env\b(?!\.NODE_ENV\b)|\bimport\.meta\.env\b|\b(?:Deno|Bun)\.env\b/gu },
 ];
 
+const VERBS = '(?:get|post|put|patch|delete|head|options|request|stream)';
+const CALLERS = '(?:axios|got|ky|superagent|needle)';
+const OWN_PATH = /^\s*['"`]\/(?!\/)/u;
+
+const WAYS_OUT = [
+  {
+    way: 'out',
+    test: /(?<![.\w$])fetch\s*\(|\b(?:window|globalThis)\.fetch\s*\(/gu,
+    skip: OWN_PATH,
+    after: DEFINED,
+    call: true,
+  },
+  {
+    way: 'out',
+    test: new RegExp(String.raw`(?<![.\w$])${CALLERS}(?:\.${VERBS})?\s*\(`, 'gu'),
+    needs: new RegExp(`['"]${CALLERS}['"]`, 'u'),
+    skip: OWN_PATH,
+  },
+  { way: 'out', test: /(?<![.\w$])(?:request|stream)\s*\(/gu, needs: /['"]undici['"]/u },
+  { way: 'out', test: /(?<![.\w$])https?\.(?:get|request)\s*\(|\bhttp2\.connect\s*\(/gu },
+  {
+    way: 'out',
+    test: /(?<![.\w$])(?:net|tls)\.(?:connect|createConnection)\s*\(/gu,
+    needs: /['"](?:node:)?(?:net|tls)['"]/u,
+  },
+  { way: 'out', test: /\bnew\s+(?:WebSocket|EventSource)\s*\(|\bnodemailer\.createTransport\s*\(/gu },
+  { way: 'out', test: /(?<![.\w$])io\s*\(/gu, needs: LIVE_CLIENT },
+  {
+    way: 'login',
+    test: /\bkeytar\.\w+\s*\(|(?<![.\w$])(?:getProxyForUrl|netrc)\s*\(|\bnew\s+EnvHttpProxyAgent\s*\(/gu,
+    after: DEFINED,
+  },
+  { way: 'login', test: /\bprocess\.env\.(?:HTTPS?|https?|ALL|all)_(?:PROXY|proxy)\b/gu },
+  SAVED_LOGIN,
+];
+
+const ANSWERS = [
+  { way: 'unpack', test: /\bnew\s+AdmZip\s*\(/gu, given: /\S/u },
+  { way: 'unpack', test: /\bunzipper\.\w+(?:\.\w+)?\s*\(|\byauzl\.\w+\s*\(|\b(?:JSZip|zip)\.loadAsync\s*\(/gu },
+  { way: 'unpack', test: /(?<![.\w$])tar\.(?:x|extract|t|list)\s*\(/gu, needs: /['"]tar(?:-fs|-stream)?['"]/u },
+  {
+    way: 'unpack',
+    test: /(?<![.\w$])extract\s*\(/gu,
+    needs: /['"](?:extract-zip|tar(?:-fs|-stream)?)['"]/u,
+    after: DEFINED,
+  },
+  { way: 'tls', test: /\brejectUnauthorized\s*[:=](?!\s*(?:true|boolean|[\w.]+\.rejectUnauthorized)\b|=)/gu },
+  { way: 'tls', test: /\bNODE_TLS_REJECT_UNAUTHORIZED\s*=(?!=)|\bcheckServerIdentity:\s*\(\s*\)\s*=>/gu },
+];
+
 const DANGERS = [
   { way: 'shell', test: /\bshell:(?!\s*(?:false|undefined|null)\b)/gu, needs: RUNS },
   { way: 'shell', test: /(?<![.\w$])exec(?:Sync)?\s*\(/gu, needs: importsOf('exec(?:Sync)?'), after: DEFINED },
@@ -124,4 +174,4 @@ const DANGERS = [
   { way: 'eval', test: /\bvm\.(?:runIn\w+|compileFunction)\s*\(/gu, needs: /['"](?:node:)?vm['"]/u },
 ];
 
-export const SCRIPT = { lex: LEXES.script, rules: [...WAYS_IN, ...DANGERS] };
+export const SCRIPT = { lex: LEXES.script, rules: [...WAYS_IN, ...WAYS_OUT, ...DANGERS, ...ANSWERS] };

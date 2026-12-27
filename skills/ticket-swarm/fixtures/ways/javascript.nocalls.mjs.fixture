@@ -1,0 +1,14 @@
+import { got } from './found.mjs';
+await fetch('/api/list');
+const strict = { rejectUnauthorized: true };
+const same = { rejectUnauthorized: options.rejectUnauthorized };
+const extract = (text) => text.trim();
+const named = extract(got('it'));
+class Store {
+  fetch(id) {
+    return this.all.get(id);
+  }
+}
+const help = 'It reads your .netrc and calls fetch(url).';
+if (host.rejectUnauthorized === false) stop();
+export { Store, help, named, same, strict };

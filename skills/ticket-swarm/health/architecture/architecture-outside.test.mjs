@@ -256,6 +256,29 @@ test('the Security findings name what comes in, the open port, what is hard to u
   assert.equal(byId.get('security:shell:Pages').severity, 'info');
 });
 
+const callOut = (file, way, name, more = {}) => ({
+  file,
+  way,
+  side: 'out',
+  name,
+  lines: [1],
+  part: 'Board',
+  ...more,
+});
+
+test('a part that calls out or uses saved logins is one finding, and its developer tools are none', () => {
+  const list = [
+    callOut('core/a.mjs', 'out', 'Calls other servers'),
+    callOut('core/a.mjs', 'login', 'Uses saved logins'),
+    callOut('core/b.mjs', 'out', 'Calls other servers', { dev: true }),
+  ];
+  const [found, ...rest] = securityFindings([], { ...READ, ways: list });
+  assert.deepEqual(rest, []);
+  assert.equal(found.id, 'security:out:Board');
+  assert.deepEqual(found.places, ['core/a.mjs']);
+  assert.match(found.text, /^Board calls other servers and uses saved logins \(a\.mjs\)/u);
+});
+
 test('the names the code takes from a package are the interface of its system, test files apart', () => {
   const imports = [
     { file: 'core/board.mjs', package: 'pg', builtin: false, names: ['Pool', 'types'] },

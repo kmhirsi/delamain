@@ -533,7 +533,15 @@ export function securityFindings(outside, { files, ways = [], support = [] }) {
       return finding(`port:${part}`, 'warning', text, [part], list);
     },
   );
-  found.push(...open);
+  const out = wayFindings(
+    ways,
+    (one) => one.side === 'out',
+    (part, list, names) => {
+      const text = `${part} ${listOf(names.map(lower))} (${named(list)}): the other end can lie, so check who answers and what comes back.`;
+      return finding(`out:${part}`, 'info', text, [part], list);
+    },
+  );
+  found.push(...open, ...out);
   for (const system of outside) {
     const hard = system.operations.filter((one) => one.kind === 'hard' && one.files.length > 0);
     for (const [part, list] of byPart([...new Set(hard.flatMap((one) => one.files))], partOf)) {
