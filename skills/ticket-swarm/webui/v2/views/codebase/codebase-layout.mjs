@@ -45,6 +45,7 @@ const TAG_STEP = TAG_H + TAG_GAP;
 const MIN_TAG_W = 8;
 export const BAR_ROOM = 14;
 const REACH = TAG_W + BAR_ROOM;
+const FRONT_COLUMN = 8;
 const FRONT_WIDTHS = [1, 1.15, 1.3, 1.45];
 const SLIMS = [1, 0.8, 0.65];
 const LANE = 4;
@@ -699,12 +700,19 @@ function rankOf(world, nameSize) {
   return good ? [1, -width * height] : [0, scale];
 }
 
+function frontColumns(ctx, limit) {
+  if (ctx.front.length <= FRONT_COLUMN) {
+    return ctx.front.length > 0 ? [ctx.front] : [];
+  }
+  return flow(ctx.front, ctx.natural, limit, gapOf(ctx.nameSize));
+}
+
 function columnsOf(ctx, limit) {
   const outName = outsideName(ctx.nameSize);
   const outWidth = Math.max(OUTSIDE_W, ...ctx.outside.map((part) => titleWidth(part, outName)));
   const outSizes = new Map(ctx.outside.map((part) => [part.name, outsideSize(outWidth, part.names.length, outName)]));
   const tiered = [
-    ...(ctx.front.length > 0 ? [{ tier: 'front', list: ctx.front }] : []),
+    ...frontColumns(ctx, limit).map((list) => ({ tier: 'front', list })),
     ...ctx.groups.flatMap(({ tier, parts }) =>
       flow(parts, ctx.natural, limit, gapOf(ctx.nameSize)).map((list) => ({ tier, list })),
     ),
@@ -777,7 +785,12 @@ function arrange(ctx, limit, widen) {
   const reach = (list, side) => Math.max(0, ...list.map((part) => reachOf(part, side, sides.get(part.name))));
   const laneTop = MARGIN;
   const top = laneTop + plan.lanes.top.size * plan.slot + CAPTION_ROOM;
-  const frontHigh = ctx.front.reduce((sum, part) => sum + highOf(part) + gap, -gap);
+  const frontHigh = Math.max(
+    ...tiered
+      .filter((one) => one.tier === 'front')
+      .map(({ list }) => list.reduce((sum, part) => sum + highOf(part) + gap, -gap)),
+    -gap,
+  );
   const { user, stories, captions } = userOf(ctx.stories, top + Math.max(0, frontHigh) / 2);
   const placed = [];
   const bounds = new Map();
@@ -1368,7 +1381,8 @@ export function productHeight(world) {
 function bestWorld(base, nameSize) {
   const ctx = contextOf(base, nameSize);
   const { natural } = ctx;
-  const heights = base.groups.map((group) => group.parts.map((part) => natural.get(part.name).height));
+  const flowing = [...(base.front.length > FRONT_COLUMN ? [base.front] : []), ...base.groups.map((one) => one.parts)];
+  const heights = flowing.map((parts) => parts.map((part) => natural.get(part.name).height));
   const low = Math.max(0, ...heights.flat());
   const high = Math.max(low, ...heights.map((list) => list.reduce((sum, h) => sum + h + gapOf(nameSize), 0)));
   let world = null;
