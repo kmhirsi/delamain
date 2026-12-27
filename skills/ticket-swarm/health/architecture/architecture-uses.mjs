@@ -457,13 +457,17 @@ export function usesOf({ files, parts, parser, configs = new Map() }) {
   const interfaceOf = new Map(parts.map((part) => [part.name, part.interfaceFiles ?? []]));
   const fine = fineUses(imports);
   const uses = rollUp(fine, interfaceOf);
+  const importers = new Map();
+  for (const { target } of imports) {
+    importers.set(target, (importers.get(target) ?? 0) + 1);
+  }
   const exports = [...parsed.keys()].map((file) => ({
     file,
     part: partOf.get(file) ?? null,
     names: [...offered(file, parsed, resolver)].toSorted(),
     own: parsed.get(file).own.length,
     params: parsed.get(file).params,
-    importers: imports.filter((one) => one.target === file).length,
+    importers: importers.get(file) ?? 0,
   }));
   const interfaces = parts.map((part) => {
     const interfaceFiles = part.interfaceFiles ?? [];
