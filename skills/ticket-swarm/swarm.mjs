@@ -31,7 +31,7 @@ const ALL_COMMANDS = {
   publish: publishCommand,
 };
 
-const HELP = `swarm.mjs: ticket swarm runner (config docs/agents/board.json)
+const HELP = `delamain swarm: ticket swarm runner (config docs/agents/board.json)
   run <parent> [--base <branch>] [--from <ref>] [--slots <k>] [--provider <id>] [--[no-]backup]   swarm every ready child until none is left
   ticket <n>[,<n>...] [--base <branch>] [--provider <id>] [--[no-]backup]   swarm the named tickets only
   catchup <parent> [--from <ref>] [--model <tier>] [--effort <e>] [--note <text>] [--land-failed]   merge <ref> (default: current branch) into parent/<parent>; a merger agent settles conflicts (--note: design guidance for it); then the gates (--land-failed: land even when a gate fails, for a ticket that fixes it)

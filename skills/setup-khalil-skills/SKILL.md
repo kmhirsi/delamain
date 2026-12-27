@@ -24,9 +24,9 @@ This skill supports two paths:
 For a standard GitHub repository, run:
 
 ```bash
+delamain setup
+# with no global install (npm install -g @kmhirsi/delamain; the npm package named delamain is someone else's):
 npx @kmhirsi/delamain setup
-# or, after npm i -D @kmhirsi/delamain (the npm package named delamain is someone else's):
-npx delamain setup
 ```
 
 `delamain setup` automatically:
@@ -145,7 +145,7 @@ The block:
 
 ### Project board
 
-GitHub Projects board <number>. Read and write it with `board.mjs` (`update-gh-board`); swarms run through `swarm.mjs` (`ticket-swarm`). Config: `docs/agents/board.json`.
+GitHub Projects board <number>. Read and write it with `delamain board` (`update-gh-board`); swarms run through `delamain swarm` (`ticket-swarm`). Config: `docs/agents/board.json`.
 ```
 
 Include `### Project board` only when Section D ran.

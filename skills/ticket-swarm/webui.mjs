@@ -18,7 +18,7 @@ export { startServer } from './webui/server/webui-server.mjs';
 
 const DEFAULT_PORT = 4471;
 
-const HELP = `webui.mjs: local server and live page for ticket swarm runs
+const HELP = `delamain webui: local server and live page for ticket swarm runs
   --port <n>            port to listen on (default: swarm.webuiPort or ${DEFAULT_PORT})
   --root <dir>          repository root (default: current git repo)
   --no-open             do not open the Web UI URL in a browser

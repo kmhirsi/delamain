@@ -930,7 +930,7 @@ void test('the skills describe --auto, its limits and --on', () => {
   const orchestrate = skill('orchestrate-parent');
   assert.match(orchestrate, /--auto\b/u);
   assert.match(orchestrate, /automerge <parent>[^\n]*--on\b/u);
-  for (const limit of [/swarm\.allow/u, /by hand/u, /HELD/u, /exhausted/iu, /Human/u, /swarm\.mjs ask/u]) {
+  for (const limit of [/swarm\.allow/u, /by hand/u, /HELD/u, /exhausted/iu, /Human/u, /delamain swarm ask/u]) {
     assert.match(orchestrate, limit);
   }
   assert.match(skill('ticket-swarm'), /automerge[^\n]*--on\b/u);
