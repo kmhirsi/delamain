@@ -1325,7 +1325,7 @@ function bestWorld(base, nameSize) {
   return world;
 }
 
-export function layoutWorld(snapshot) {
+function boxesOf(snapshot) {
   const parts = partsOf(snapshot ?? {});
   for (const part of parts) {
     part.stray = part.name === NOT_ON_THE_MAP && !part.front && !part.tier;
@@ -1405,7 +1405,7 @@ export function layoutWorld(snapshot) {
     }
   }
   const frontNames = new Set(front.map((part) => part.name));
-  let base = {
+  const base = {
     front,
     groups,
     bottom,
@@ -1418,15 +1418,61 @@ export function layoutWorld(snapshot) {
     stories: snapshot?.stories ?? [],
     storyLanes: [...targets.values()].filter((name) => frontNames.has(name)).length,
   };
+  return { base, boxes, targets };
+}
+
+const namesIn = (list) => list.map((part) => part.name);
+
+function searched(given) {
   let nameSize = NAME_SIZE;
-  let world = bestWorld(base, nameSize);
-  base = reorder(base, world, nameSize);
+  let world = bestWorld(given, nameSize);
+  const base = reorder(given, world, nameSize);
   world = bestWorld(base, nameSize);
   const fit = () => fitOf({ width: world.width, height: productHeight(world) });
   while (fit() * nameSize < NAME_PX && nameSize < NAME_MOST) {
     nameSize = Math.min(NAME_MOST, Math.max(nameSize + 1, Math.ceil(NAME_PX / fit())));
     world = bestWorld(base, nameSize);
   }
+  const { limit, widen, slim } = world;
+  return {
+    nameSize,
+    limit,
+    widen,
+    slim,
+    front: namesIn(base.front),
+    groups: base.groups.map((one) => namesIn(one.parts)),
+  };
+}
+
+function inOrder(list, names) {
+  const named = new Map(list.map((part) => [part.name, part]));
+  const found = (names ?? []).map((name) => named.get(name));
+  return found.length === list.length && new Set(found).size === list.length && !found.includes(undefined)
+    ? found
+    : null;
+}
+
+function plannedBase(base, plan) {
+  const sizes = [plan?.nameSize, plan?.limit, plan?.widen, plan?.slim];
+  if (!sizes.every(Number.isFinite) || plan.groups?.length !== base.groups.length) {
+    return null;
+  }
+  const front = inOrder(base.front, plan.front);
+  const groups = base.groups.map((group, at) => ({ ...group, parts: inOrder(group.parts, plan.groups[at]) }));
+  return front && groups.every((group) => group.parts) ? { ...base, front, groups } : null;
+}
+
+export function planFor(snapshot, kept = null) {
+  const { base } = boxesOf(snapshot);
+  return plannedBase(base, kept) ? kept : searched(base);
+}
+
+export function layoutWorld(snapshot) {
+  const { base: given, boxes, targets } = boxesOf(snapshot);
+  const plan = plannedBase(given, snapshot?.plan) ? snapshot.plan : searched(given);
+  const { nameSize, limit, widen, slim } = plan;
+  const base = plannedBase(given, plan);
+  const world = Object.assign(arrange({ ...contextOf(base, nameSize), slim }, limit, widen), { limit, widen, slim });
   const shelf = shelfOf(snapshot, world, nameSize);
   const ordered = boxes.map((part) => world.placed.find((one) => one.name === part.name));
   return {

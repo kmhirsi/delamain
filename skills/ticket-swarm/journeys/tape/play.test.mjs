@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { planFor } from '../../webui/v2/views/codebase/codebase-layout.mjs';
 import { encodeTape } from './pack.mjs';
 import { startTape } from './play.mjs';
 import { eventParser } from './record.mjs';
@@ -125,6 +126,17 @@ test('a route answers as at the scene: the same address, else the same path, els
     ],
   );
   assert.throws(() => player.seek('three'), /No scene "three".*one, two/u);
+});
+
+test('the map of the code comes with its places, which the tape does not hold', async (t) => {
+  const tape = tapeOf();
+  const parts = [{ name: 'Game', areas: [{ name: 'All', files: ['a.mjs'] }] }];
+  tape.bodies.map = { text: JSON.stringify({ sha: 'abc', parts, files: [] }) };
+  tape.scenes[0].answers['/codebase?now=1'] = { t: 1, status: 200, type, body: 'map' };
+  const { get } = await played(t, tape);
+  const { value } = await get('/codebase?now=1');
+  assert.equal(value.sha, 'abc');
+  assert.deepEqual(value.plan, planFor(value));
 });
 
 test('the events give the model at once and again on seek, and a chat stream gets the shared model', async (t) => {

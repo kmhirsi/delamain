@@ -3,6 +3,7 @@ import { TEST_NAME } from './map-reader.mjs';
 import { ALL_NAMES, PYTHON, isPythonTest, parsePython, pythonResolver } from './architecture-python.mjs';
 import { isConfigFile, jsResolver } from './architecture-resolve.mjs';
 import { NATIVE, PAGE, isNativeTest, nativeResolver, parseNative } from './architecture-native.mjs';
+import { digestOf, readCache } from './read-cache.mjs';
 
 export { ALL_NAMES };
 export const NO_PART_USES = 'No part uses it';
@@ -438,6 +439,17 @@ function readOne(parser, file) {
     : parseFile(parser, file.path, file.text);
 }
 
+const NO_PARSER = {};
+const readings = new WeakMap();
+
+function readingsOf(parser) {
+  const key = parser ?? NO_PARSER;
+  if (!readings.has(key)) {
+    readings.set(key, readCache());
+  }
+  return readings.get(key);
+}
+
 export function usesOf({ files, parts, parser, configs = new Map() }) {
   const tracked = new Set([...files.map((file) => file.path), ...configs.keys()]);
   const texts = new Map(
@@ -447,8 +459,11 @@ export function usesOf({ files, parts, parser, configs = new Map() }) {
   const parsed = new Map();
   const resolver = resolverOf(tracked, texts, parsed);
   const partOf = partsOf(files, parts);
+  const kept = readingsOf(parser);
+  kept.begin();
   for (const file of files) {
-    const info = readOne(parser, file);
+    const info =
+      file.text == null ? null : kept.get(`${file.path}\n${digestOf(file.text)}`, () => readOne(parser, file));
     if (info) {
       parsed.set(file.path, info);
     }
