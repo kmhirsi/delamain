@@ -107,7 +107,9 @@ test('a plan goes from its first question to the build, one step at a time', OPT
   release('design');
 
   await page.locator(`${go}[data-item="signoff:story"]`).waitFor();
-  assert.deepEqual(await page.locator('.ct-list [data-key^="place:"]').count(), 2);
+  const places = page.locator('.ct-list [data-key^="place:"]');
+  await places.nth(1).waitFor();
+  assert.equal(await places.count(), 2);
   await press('signoff:story');
   await at('ui');
 

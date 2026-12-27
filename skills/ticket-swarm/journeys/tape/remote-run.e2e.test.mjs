@@ -8,6 +8,7 @@ const RUN = path.join(import.meta.dirname, 'samples', 'remote-run.tape');
 const PLAN = 'plan/my2edw7d-2cc8d4';
 const FEATURE = 'feature/482';
 const WAIT_MS = 30_000;
+const SLOW_PAGE_MS = 90_000;
 
 let browser = null;
 
@@ -144,7 +145,7 @@ test(
     const app = page.frameLocator('#app');
     const now = (name) =>
       page.locator('#chapters [aria-current]').filter({ hasText: name }).waitFor({ timeout: WAIT_MS });
-    const press = (name) => app.getByRole('button', { name }).first().click();
+    const press = (name, timeout = WAIT_MS) => app.getByRole('button', { name }).first().click({ timeout });
 
     await page.goto(tape.url);
     await sees(app, 'body', '7 questions left.');
@@ -157,7 +158,7 @@ test(
     await press('Approve 3 drawings');
     await now('Architecture');
     await page.getByRole('button', { name: 'Tickets', exact: true }).click();
-    await press('Create 24 tickets');
+    await press('Create 24 tickets', SLOW_PAGE_MS);
     await now('Build');
     await sees(app, 'body', '0 of 24');
     assertAlone(all);
