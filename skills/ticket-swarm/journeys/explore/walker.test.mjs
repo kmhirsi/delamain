@@ -27,6 +27,8 @@ const SKIP = await (async () => {
   }
 })();
 
+const SLOW = { timeout: 60e3, skip: SKIP };
+
 after(() => closeBrowser(chrome));
 
 async function enter(walker, page, walk, tries = 4) {
@@ -124,6 +126,28 @@ void test('a control with no words of its own takes the label inside it', { time
     controls.map((one) => one.label),
     ['Search'],
   );
+});
+
+void test('the first load of an app may take long, and one that never comes does not end the walk', SLOW, async (t) => {
+  const seen = [];
+  const server = createServer((request, response) => {
+    seen.push(request.url);
+    if (seen.length === 1) {
+      setTimeout(() => response.setHeader('content-type', 'text/html').end('<h1>Start</h1>'), 700);
+    }
+  });
+  await new Promise((done) => {
+    server.listen(0, '127.0.0.1', done);
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const report = { blocked: new Set(), held: 0, errors: new Set() };
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const walker = new Walker({ browser: chrome, base, report, budget: { controls: 20 } });
+  assert.equal(await walker.warm(), true);
+  assert.equal(await walker.warm(300), false);
 });
 
 const QUERIES = `<!doctype html><h1>Loading</h1><p></p><script>

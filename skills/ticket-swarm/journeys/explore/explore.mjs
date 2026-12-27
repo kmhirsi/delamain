@@ -29,6 +29,8 @@ const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 const QUALITY = 72;
 const RUNNING_MS = 30_000;
+const WARM_MS = 90_000;
+const LINGER_MS = 3000;
 const STEADY_MS = 900;
 const STEADY_STEP_MS = 150;
 const STEADY_LIMIT_MS = 6000;
@@ -116,7 +118,7 @@ const quote = (arg) => (/[\s"]/u.test(arg) ? `"${arg.replaceAll('"', '\\"')}"` :
 
 export const lockFlags = (log) => (/Pass --bypass-lock\b/u.test(log) ? ['--bypass-lock'] : null);
 
-function startApp(root, app, port, more = []) {
+export function startApp(root, app, port, more = []) {
   if (app.kind === 'static') {
     return serveStatic(path.resolve(root, app.dir), port);
   }
@@ -144,6 +146,13 @@ function startApp(root, app, port, more = []) {
   child.on('error', (error) => {
     exited = String(error.message);
   });
+  const signal = (name) => {
+    try {
+      process.kill(-child.pid, name);
+    } catch {
+      child.kill(name);
+    }
+  };
   const stop = () => {
     if (exited !== null || !child.pid) {
       return;
@@ -151,11 +160,12 @@ function startApp(root, app, port, more = []) {
     if (process.platform === 'win32') {
       spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true });
     } else {
-      try {
-        process.kill(-child.pid, 'SIGTERM');
-      } catch {
-        child.kill('SIGTERM');
-      }
+      signal('SIGTERM');
+      setTimeout(() => {
+        if (exited === null) {
+          signal('SIGKILL');
+        }
+      }, LINGER_MS).unref();
     }
   };
   return { stop, log: () => log, exited: () => exited };
@@ -323,6 +333,18 @@ export class Walker {
       return;
     }
     await page.evaluate(forget).catch(() => {});
+  }
+
+  async warm(ms = WARM_MS) {
+    const { context, page } = await this.open(VARIANTS[0]);
+    try {
+      await page.goto(this.base, { timeout: ms });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      await context.close();
+    }
   }
 
   async reach(page, walk) {
@@ -699,7 +721,8 @@ export async function main(argv, say = console.log) {
         rmSync(path.join(out, folderOf(variant.key), 'explore'), { recursive: true, force: true });
       }
       const walker = new Walker({ browser, base, report, budget, reads: values.reads });
-      const deadline = t0 + budget.seconds * 1000;
+      await walker.warm();
+      const deadline = Date.now() + budget.seconds * 1000;
       const explored = await explore({ walker, out, routes, budget, deadline, say });
       if (explored.states.length === 0) {
         return finish({ reason: 'The app came up, but its first screen could not be read.' });
