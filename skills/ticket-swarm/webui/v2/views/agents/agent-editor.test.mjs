@@ -431,6 +431,6 @@ void test('a locked rule shows an absolute path as its file name, and the orches
   const row = find(el, (c) => c.getAttribute('title') === rule);
   assert.equal(row.textContent, 'Bash(node swarm.mjs:*)');
   const skill = open('orchestrator', 'permissions', { baseDeny: [rule], entry: { definition: 'orchestrator' } }).el;
-  assert.doesNotMatch(skill.textContent, /swarm\.mjs/u);
+  assert.doesNotMatch(skill.textContent, /delamain swarm|swarm\.mjs/u);
   assert.match(skill.textContent, /The base deny list of the runner always stays/u);
 });

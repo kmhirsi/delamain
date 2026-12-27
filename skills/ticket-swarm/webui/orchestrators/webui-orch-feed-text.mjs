@@ -13,7 +13,7 @@ const NAMED = [
   /\bticket\/(\d+)\b/u,
 ];
 const INPUT_KEYS = ['ticket', 'issue', 'issue_number', 'n', 'number'];
-const SAFE_PROGRAMS = new Set(['swarm.mjs', 'board.mjs', 'gh', 'git']);
+const SAFE_PROGRAMS = new Set(['delamain', 'swarm.mjs', 'board.mjs', 'gh', 'git']);
 
 const commandOf = (tool) => (typeof tool?.input?.command === 'string' ? tool.input.command : '');
 

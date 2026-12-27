@@ -63,6 +63,14 @@ const SAMPLES = {
   [`Bash(node "${SELF}" automerge:*)`]: `node "${SELF}" automerge 7`,
   'Bash(node *swarm.mjs* automerge*)': 'node ./skills/ticket-swarm/swarm.mjs automerge 7',
   'Bash(node *swarm.mjs* publish*)': 'node ./skills/ticket-swarm/swarm.mjs publish 7',
+  'Bash(node *cli.mjs* swarm* automerge*)': 'node ./bin/cli.mjs swarm automerge 7',
+  'Bash(delamain* swarm* automerge*)': 'delamain swarm automerge 7',
+  'Bash(*/delamain* swarm* automerge*)': '/usr/local/bin/delamain swarm automerge 7',
+  'Bash(npx *delamain* swarm* automerge*)': 'npx @kmhirsi/delamain swarm automerge 7',
+  'Bash(node *cli.mjs* swarm* publish*)': 'node ./bin/cli.mjs swarm publish 7',
+  'Bash(delamain* swarm* publish*)': 'delamain swarm publish 7',
+  'Bash(*/delamain* swarm* publish*)': '/usr/local/bin/delamain swarm publish 7',
+  'Bash(npx *delamain* swarm* publish*)': 'npx @kmhirsi/delamain swarm publish 7',
 };
 
 const ALLOWED = [

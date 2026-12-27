@@ -37,4 +37,4 @@ Single-context layout (`GLOSSARY.md` and `docs/adr/` at repo root, created lazil
 
 ### Project board
 
-GitHub Projects board 5 (`Delamain`). Read and write it with `board.mjs` (`update-gh-board`); swarms run through `swarm.mjs` (`ticket-swarm`). Config: `docs/agents/board.json`.
+GitHub Projects board 5 (`Delamain`). Read and write it with `delamain board` (`update-gh-board`); swarms run through `delamain swarm` (`ticket-swarm`). Config: `docs/agents/board.json`. In this repo `delamain` is `node bin/cli.mjs`: run `npm link` once to have the command.

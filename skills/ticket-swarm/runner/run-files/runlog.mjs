@@ -1,7 +1,7 @@
 import { STOPPED, tierKey } from '../ladder/ladder.mjs';
 
-const SWARM = 'node .claude/skills/ticket-swarm/swarm.mjs';
-const BOARD = 'node .claude/skills/update-gh-board/board.mjs';
+const SWARM = 'delamain swarm';
+const BOARD = 'delamain board';
 
 export function logLines(text) {
   return text.split(/\r?\n/u).flatMap((line) => {

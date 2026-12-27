@@ -374,7 +374,7 @@ void test('GET /sessions lists both Providers, each with a provider field', { ti
 void test('the orchestrate-parent skill takes --provider and passes it to swarm.mjs run', () => {
   const text = readFileSync(SKILL, 'utf8');
   assert.match(text, /--provider <id>/u);
-  assert.match(text, /swarm\.mjs run <parent>[^`\n]*--provider/u);
+  assert.match(text, /delamain swarm run <parent>[^`\n]*--provider/u);
 });
 
 const AGY_SESSION = 'c0ffee00-1111-4222-8333-444455556666';

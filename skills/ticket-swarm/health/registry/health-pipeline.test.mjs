@@ -79,11 +79,16 @@ void test('a file that is not JSON: blocking fail', (t) => {
 });
 
 void test('an agent definition the file names is missing: blocking fail', (t) => {
-  const agents = AGENTS.filter((name) => name !== 'swarm-reviewer');
-  const outcome = run(repo(t, { files: { [PIPELINE]: json(VALID) }, agents }));
+  const text = json(VALID).replaceAll('"swarm-reviewer"', '"swarm-auditor"');
+  const outcome = run(repo(t, { files: { [PIPELINE]: text } }));
   assert.equal(outcome.status, 'fail');
   assert.equal(check.blocking, true);
-  assert.match(outcome.detail, /swarm-reviewer/u);
+  assert.match(outcome.detail, /swarm-auditor/u);
+});
+
+void test('an agent the repo has no file for comes from Delamain itself: pass', (t) => {
+  const agents = AGENTS.filter((name) => name !== 'swarm-reviewer');
+  assert.equal(run(repo(t, { files: { [PIPELINE]: json(VALID) }, agents })).status, 'pass');
 });
 
 void test('a valid, committed pipeline with every agent present: pass', (t) => {

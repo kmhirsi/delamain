@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { commonGitDir, loadConfig, readMark } from '../../update-gh-board/board.mjs';
+import { denySwarm } from '../providers/shared.mjs';
 import { ignoreOwnFiles } from '../runner/run-files/own-files.mjs';
 import { gitText, isTheirs } from './files.mjs';
 
@@ -23,8 +24,8 @@ export const DENY_IN_PRIVATE = [
   'Bash(gh pr comment:*)',
   'Bash(gh pr edit:*)',
   'Bash(gh repo delete:*)',
-  'Bash(node *swarm.mjs* publish*--approve*)',
-  'Bash(node *swarm.mjs* automerge*)',
+  ...denySwarm('publish*--approve*'),
+  ...denySwarm('automerge*'),
 ];
 
 export function ticketRepoOf(root) {
