@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { dataSource, hasOrigin } from './webui-git.mjs';
@@ -57,4 +58,21 @@ void test('the merged branches are those of the origin whose head is on the defa
   const source = await dataSource(root);
   assert.deepEqual(await source.branches(), [{ name: 'landed', remote: true }]);
   await source.close?.();
+});
+
+void test('reading the branches of an origin that wants a sign-in opens no sign-in window', async (t) => {
+  const server = createServer((_, res) => res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="git"' }).end());
+  await new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  t.after(() => server.close());
+  const { root, git } = localRepo(t);
+  const asked = path.join(root, '.git', 'asked');
+  git('remote', 'add', 'origin', `http://127.0.0.1:${server.address().port}/acme/shop.git`);
+  git('config', '--add', 'credential.helper', '');
+  git('config', '--add', 'credential.helper', '!f() { echo "$GCM_INTERACTIVE" >> .git/asked; }; f');
+  const source = await dataSource(root);
+  await assert.rejects(source.branches(), /git failed/u);
+  await source.close?.();
+  assert.deepEqual([...new Set(readFileSync(asked, 'utf8').trim().split(/\r?\n/u))], ['never']);
 });

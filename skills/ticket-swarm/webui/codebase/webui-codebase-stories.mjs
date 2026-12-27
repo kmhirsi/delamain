@@ -7,6 +7,7 @@ import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { codebaseOf } from './webui-codebase.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
 import { diffOf } from './webui-codebase-map.mjs';
+import { keptDrafts } from './webui-codebase-kept.mjs';
 import { joined, settleRuns, withRun } from './webui-codebase-runs.mjs';
 
 export const STORIES_DOC = 'docs/STORIES.md';
@@ -23,7 +24,7 @@ const SCHEMA = {
   required: ['stories', 'notes'],
 };
 
-const proposals = new Map();
+const proposals = keptDrafts('stories');
 
 const quiet = { step() {}, note() {}, model() {}, onOut: undefined, signal: undefined };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -206,6 +207,8 @@ async function shown(proposal, draw = null) {
     ...(draw ? { draft: await draw({ file: STORIES_DOC, before: proposal.before, after: proposal.after }) } : {}),
   };
 }
+
+export const storiesDraft = (root, mode = 'first') => proposals.get(`${path.resolve(root)}\n${mode}`) ?? null;
 
 export async function storiesRun({
   root,

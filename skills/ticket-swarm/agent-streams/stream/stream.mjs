@@ -72,10 +72,12 @@ function resultFields(result) {
   };
 }
 
+const HOUR_WRITE = 2;
+const SHORT_WRITE = 1.25;
 const PRICE = {
-  opus: { input: 15, output: 75, cacheRead: 1.5, cacheWrite: 18.75 },
-  sonnet: { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
-  haiku: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
+  opus: { input: 4, output: 20, cacheRead: 0.2 },
+  sonnet: { input: 2, output: 10, cacheRead: 0.1 },
+  haiku: { input: 0.1, output: 0.5, cacheRead: 0.01 },
 };
 
 export function costOf(stream, model) {
@@ -88,7 +90,7 @@ export function costOf(stream, model) {
     (t.input * price.input +
       t.output * price.output +
       t.cacheRead * price.cacheRead +
-      t.cacheWrite * price.cacheWrite) /
+      (t.cacheWrite * SHORT_WRITE + t.cacheHour * (HOUR_WRITE - SHORT_WRITE)) * price.input) /
     1e6;
   return { usd, estimate: true };
 }
@@ -140,13 +142,14 @@ export function readStream(text) {
       compactions++;
     }
   }
-  const turn = tokens(null);
+  const turn = { ...tokens(null), cacheHour: 0 };
   for (const u of turns.values()) {
     const t = tokens(u);
     turn.input += t.input;
     turn.output += t.output;
     turn.cacheRead += t.cacheRead;
     turn.cacheWrite += t.cacheWrite;
+    turn.cacheHour += u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
   }
   return { ...resultFields(result), lastTool, tools: Object.fromEntries(tools), rateLimit, compactions, turn };
 }

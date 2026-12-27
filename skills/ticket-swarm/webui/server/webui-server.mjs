@@ -22,6 +22,7 @@ import { bindTrust, isRemote, makeTrust, remoteRefusal } from './webui-trust.mjs
 import { REMOTE_OFF, remoteRoutes } from './webui-remote-routes.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
+import { briefOf } from '../setup/setup-routes.mjs';
 
 const HOST = '127.0.0.1';
 const PUSH_MS = 500;
@@ -140,6 +141,7 @@ function message({ root, cache, orch, files, clock, home, remote }, key) {
     private: privateBrief(root),
     machines: machinesBrief({ root, home }),
     choose: chooseSetup(root),
+    setup: home === root ? null : briefOf(root),
     remote,
   };
   return { ...model, quality: qualityRecords(root), webui };
@@ -386,7 +388,7 @@ function v2File(pathname) {
   return found ? [file, type] : null;
 }
 
-function serveAsset(req, res, url) {
+export function serveAsset(req, res, url) {
   const { version, pathname } = /^(?:\/@(?<version>[0-9a-f]{12}))?(?<pathname>\/.*)$/u.exec(url).groups;
   const found = Object.hasOwn(FILES, pathname) ? FILES[pathname] : v2File(pathname);
   if (found) {

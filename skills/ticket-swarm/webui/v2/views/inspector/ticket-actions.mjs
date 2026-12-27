@@ -1,5 +1,5 @@
 import { EFFORTS, TIERS } from '../../../../runner/interface-ladder.mjs';
-import { h } from '../../shell/dom.mjs';
+import { h, labelled } from '../../shell/dom.mjs';
 import { tierName } from '../../shell/marks.mjs';
 
 const ROLES = ['coder', 'tester', 'merger'];
@@ -32,8 +32,6 @@ export function ask(title, body, { label = null, submit, disabled = false }) {
   dialog.showModal();
 }
 
-const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
-
 function choose(label, values, first = null) {
   const options = values.map((v) =>
     typeof v === 'string' ? h('option', { value: v }, v) : h('option', { value: v.value }, v.label),
@@ -50,7 +48,13 @@ export function debugDialog(n, act, models) {
   );
   const effort = choose('Effort', EFFORTS, "ladder: the ticket's own");
   const prompt = h('textarea', { required: true, maxlength: 8000, rows: 5, placeholder: 'What must the agent do?' });
-  const fields = h('div', { class: 'fields' }, field('Role', role), field('Model', model), field('Effort', effort));
+  const fields = h(
+    'div',
+    { class: 'fields' },
+    labelled('Role', role),
+    labelled('Model', model),
+    labelled('Effort', effort),
+  );
   const note = 'It works in the ticket worktree and costs money. It does not squash or close the ticket.';
   const submit = () => {
     const args = { n, role: role.value, model: model.value, effort: effort.value, prompt: prompt.value };
@@ -61,14 +65,14 @@ export function debugDialog(n, act, models) {
       });
     setTimeout(confirm, 0);
   };
-  ask(`Debug #${n}`, [fields, field('Prompt', prompt)], { label: 'Next', submit });
+  ask(`Debug #${n}`, [fields, labelled('Prompt', prompt)], { label: 'Next', submit });
 }
 
 export function jobsDialog(ticket, cpus, act) {
   const counts = Array.from({ length: Math.max(1, cpus) }, (_, i) => String(i + 1));
   const pick = choose('Test files at once', counts, 'The same as the run');
   pick.value = String(ticket.testJobs ?? '');
-  ask('Test files at once', [field(`For #${ticket.n}`, pick)], {
+  ask('Test files at once', [labelled(`For #${ticket.n}`, pick)], {
     label: 'Set',
     submit: () => act('testJobs', { n: ticket.n, jobs: Number(pick.value) || 'default' }),
   });

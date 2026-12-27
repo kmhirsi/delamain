@@ -445,3 +445,24 @@ void test('the words that say to close a terminal tell a phone that the terminal
     assert.doesNotMatch(local.body.error, /\bPC\b/u);
   }
 });
+
+void test('with no repo open, the list has every known repo and the folders start at home', async (t) => {
+  const { home, one, two } = world(t);
+  noteRepo({ home, root: one, port: 5001 });
+  noteRepo({ home, root: two, port: 5002 });
+  mkdirSync(path.join(home, 'code'));
+  const list = await listRepos({ home, root: null, alive: never });
+  assert.deepEqual(
+    list.map((entry) => [entry.name, entry.current]),
+    [
+      ['two', false],
+      ['one', false],
+    ],
+  );
+  const { dir, folders } = listFolders({ root: null, home });
+  assert.equal(dir, home);
+  assert.deepEqual(
+    folders.map((folder) => folder.name),
+    ['code'],
+  );
+});

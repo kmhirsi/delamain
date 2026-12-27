@@ -15,6 +15,8 @@ export const VIEW_NAMES = {
   health: 'Health',
   guide: 'Guide',
   remote: 'Remote control',
+  start: 'Setup',
+  projects: 'Projects',
 };
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
