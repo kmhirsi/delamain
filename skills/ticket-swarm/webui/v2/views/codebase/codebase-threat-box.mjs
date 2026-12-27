@@ -30,6 +30,13 @@ function act(words, press, props = {}) {
 const placeButton = ({ file, line }, open) =>
   act(line ? `${baseName(file)}:${line}` : baseName(file), () => open(file, line), { class: 'th-place', title: file });
 
+function proofMark(name, own, open) {
+  if (own?.file) {
+    return act(`✓ ${name}`, () => open(own.file, null), { class: 'th-proof', 'data-on': true, title: own.file });
+  }
+  return h('span', { class: 'th-proof', 'data-on': own ? true : null }, own ? `✓ ${name}` : name);
+}
+
 function proofRow(threat, open) {
   if (!threat.guard && threat.proof.length === 0) {
     return null;
@@ -37,19 +44,17 @@ function proofRow(threat, open) {
   return h(
     'p',
     { class: 'th-proofs' },
-    ...PROOFS.map((name) => {
-      const own = threat.proof.find((one) => one.name === name && !one.problem);
-      if (!own) {
-        return h('span', { class: 'th-proof' }, name);
-      }
-      return own.file
-        ? act(`✓ ${name}`, () => open(own.file, null), { class: 'th-proof', 'data-on': true, title: own.file })
-        : h('span', { class: 'th-proof', 'data-on': true }, `✓ ${name}`);
-    }),
+    ...PROOFS.map((name) =>
+      proofMark(
+        name,
+        threat.proof.find((one) => one.name === name && !one.problem),
+        open,
+      ),
+    ),
   );
 }
 
-const labelled = (name, ...content) => h('div', { class: 'th-line' }, h('span', {}, name), h('span', {}, ...content));
+const labelled = (name, ...content) => h('div', { class: 'th-line' }, h('small', {}, name), h('span', {}, ...content));
 
 const nameOf = (list, id) => {
   const found = list.find((one) => one.id === id);
@@ -86,15 +91,22 @@ function threatRow(threat, opts) {
   return h('li', {}, row, on ? threatMore(threat, opts) : null);
 }
 
+const groupOf = (title, count, rows, cls = null) =>
+  h(
+    'section',
+    { class: 'th-group' },
+    h('h3', {}, ...title, h('span', {}, String(count))),
+    h('ul', { class: cls }, ...rows),
+  );
+
 function threatGroups(threats, opts) {
   return STATES.map(([state, name]) => [name, threats.filter((one) => one.state === state)])
     .filter(([, rows]) => rows.length > 0)
     .map(([name, rows]) =>
-      h(
-        'section',
-        { class: 'th-group' },
-        h('h3', {}, name, h('span', {}, String(rows.length))),
-        h('ul', {}, ...rows.map((one) => threatRow(one, opts))),
+      groupOf(
+        [name],
+        rows.length,
+        rows.map((one) => threatRow(one, opts)),
       ),
     );
 }
@@ -113,14 +125,7 @@ const wayRows = (group, open) =>
     .concat(group.rows.length > ROWS ? [h('li', {}, h('small', {}, `and ${group.rows.length - ROWS} more`))] : []);
 
 const wayGroups = (groups, open) =>
-  groups.map((group) =>
-    h(
-      'section',
-      { class: 'th-group' },
-      h('h3', {}, dot(group.side), group.name, h('span', {}, String(group.rows.length))),
-      h('ul', { class: 'th-ways' }, ...wayRows(group, open)),
-    ),
-  );
+  groups.map((group) => groupOf([dot(group.side), group.name], group.rows.length, wayRows(group, open), 'th-ways'));
 
 function unreadLine(unread) {
   if (unread.length === 0) {
