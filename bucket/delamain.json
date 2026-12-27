@@ -1,0 +1,28 @@
+{
+  "version": "0.2.1",
+  "description": "Web UI that plans, builds and reviews features with agents",
+  "homepage": "https://github.com/kmhirsi/delamain",
+  "license": "MIT",
+  "suggest": {
+    "Node.js": "nodejs-lts"
+  },
+  "url": "https://registry.npmjs.org/@kmhirsi/delamain/-/delamain-0.2.1.tgz",
+  "hash": "59bd44c718bd8ffd1002888b8e7f77bce9f61249d0d1f11fbb15cdddf069607b",
+  "extract_dir": "package",
+  "installer": {
+    "script": [
+      "if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw 'Delamain needs Node.js 22 or later: scoop install nodejs-lts' }",
+      "npm install --prefix \"$dir\" --omit=dev --omit=peer --ignore-scripts --no-audit --no-fund | Out-Host",
+      "if ($LASTEXITCODE -ne 0) { throw 'npm could not install what Delamain needs' }",
+      "Set-Content -Path \"$dir\\delamain.cmd\" -Encoding ascii -Value '@node \"%~dp0bin\\cli.mjs\" %*'"
+    ]
+  },
+  "bin": "delamain.cmd",
+  "checkver": {
+    "url": "https://registry.npmjs.org/@kmhirsi/delamain/latest",
+    "jsonpath": "$.version"
+  },
+  "autoupdate": {
+    "url": "https://registry.npmjs.org/@kmhirsi/delamain/-/delamain-$version.tgz"
+  }
+}

@@ -1,0 +1,49 @@
+name: Packages
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+  pull_request:
+    paths: ['Formula/**', 'bucket/**', '.github/workflows/packages.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install from the formula
+        run: |
+          brew tap-new --no-git local/delamain
+          cp Formula/delamain.rb "$(brew --repository local/delamain)/Formula/"
+          brew install --formula local/delamain/delamain
+          brew test local/delamain/delamain
+          brew audit --strict --formula local/delamain/delamain
+          delamain --version
+
+  scoop:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Install from the manifest
+        shell: powershell
+        run: |
+          Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process -Force
+          Invoke-RestMethod https://get.scoop.sh -OutFile install-scoop.ps1
+          .\install-scoop.ps1 -RunAsAdmin
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop install .\bucket\delamain.json
+          $version = (Get-Content .\bucket\delamain.json -Raw | ConvertFrom-Json).version
+          $found = delamain --version
+          if ("$found" -ne $version) { throw "delamain --version says '$found', not $version" }
