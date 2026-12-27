@@ -1,5 +1,6 @@
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { BODY_MAX, checkMentions, checkPastes, checkSkill, checkUploads, previewUploads } from './pet-input.mjs';
+import { branchFileView } from './pet-branch-file.mjs';
 import { fileFinder, fileView, optionsOf, rawFile, uploadFile } from './pet-look.mjs';
 import { checkAttach, checkText, PetError } from './pet-prompt.mjs';
 import { PROVIDERS } from './pet-providers.mjs';
@@ -87,7 +88,10 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, home }) {
       return sessions.view({ id: param(url, 'id'), since: Number.isFinite(since) ? since : -1 });
     },
     '/pet/options': () => optionsOf({ root, known: sessions.skills?.() ?? [], ...(home ? { home } : {}) }),
-    '/pet/file': (url) => fileView(root, param(url, 'path')),
+    '/pet/file': (url) =>
+      param(url, 'branch')
+        ? branchFileView(root, param(url, 'branch'), param(url, 'path'))
+        : fileView(root, param(url, 'path')),
     '/pet/files': (url) => find(param(url, 'q')),
     '/pet/task-output': (url) => sessions.taskOutput({ id: param(url, 'id'), task: param(url, 'task') }),
     '/pet/drafts': () => ({ drafts: sessions.drafts.open() }),

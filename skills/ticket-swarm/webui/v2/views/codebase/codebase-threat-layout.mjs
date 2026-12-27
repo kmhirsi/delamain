@@ -66,13 +66,19 @@ export const screenRect = (rect, { x, y, scale }) => ({
 export function curvesOf(threat, { from, to, rects }) {
   const points = [
     { x: from.x + from.width, y: from.y },
-    ...rects.map((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })),
+    ...rects.map((r) => ({ x: r.x + r.width / 2, y: r.shelf ? r.y : r.y + r.height / 2, shelf: r.shelf })),
     { x: to.x, y: to.y },
   ];
   const curves = points.slice(1).map((end, at) => {
     const start = points[at];
     const pull = Math.max(26, Math.abs(end.x - start.x) * 0.42);
-    return { start, end, a: { x: start.x + pull, y: start.y }, b: { x: end.x - pull, y: end.y } };
+    const lift = Math.max(40, Math.abs(end.y - start.y) * 0.5);
+    return {
+      start,
+      end,
+      a: start.shelf ? { x: start.x, y: start.y - lift } : { x: start.x + pull, y: start.y },
+      b: end.shelf ? { x: end.x, y: end.y - lift } : { x: end.x - pull, y: end.y },
+    };
   });
   return { curves, flowing: threat.state === 'guarded' ? curves.slice(0, -1) : curves };
 }

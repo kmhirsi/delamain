@@ -6,7 +6,7 @@ import { h } from '../../shell/dom.mjs';
 const INKS = { open: 'red', accepted: 'amber', guarded: 'green', in: 'blue', danger: 'amber' };
 const ORDER = ['guarded', 'accepted', 'open'];
 const LEAST = 9;
-const BIG = 2600;
+const NAMED = { width: 26, height: 14 };
 const FRAME_MS = 40;
 const DASH = { flow: 26, picked: 17 };
 
@@ -20,7 +20,7 @@ function inksOf(canvas) {
 
 function drawTile(ctx, r, colour) {
   const grow = Math.max(0, (LEAST - Math.min(r.width, r.height)) / 2);
-  const big = r.width * r.height > BIG;
+  const big = r.width >= NAMED.width && r.height >= NAMED.height;
   ctx.setLineDash([]);
   ctx.fillStyle = colour;
   ctx.globalAlpha = big ? 0.18 : 0.88;
@@ -37,7 +37,7 @@ function drawTile(ctx, r, colour) {
 
 function drawShield(ctx, r, { colour, ring, size }) {
   const x = r.x + r.width / 2;
-  const y = r.y + r.height / 2;
+  const y = r.shelf ? r.y - size : r.y + r.height / 2;
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
   ctx.fillStyle = colour;
@@ -109,7 +109,8 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     if (world) {
       return screenRect(world, camera());
     }
-    return dock?.spots.get(file) ?? (dock?.more.includes(file) ? dock.moreAt : null);
+    const shelved = dock?.spots.get(file) ?? (dock?.more.includes(file) ? dock.moreAt : null);
+    return shelved && { ...shelved, shelf: true };
   };
 
   const linesNow = () => {
@@ -135,7 +136,7 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     for (const [file, state] of files) {
       const r = rectAt(file);
       if (r) {
-        one(r, inks[INKS[state]], file);
+        one(r, inks[INKS[state]]);
       }
     }
   };
@@ -149,7 +150,7 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, base.clientWidth, base.clientHeight);
-    eachTile(now.tints, (r, colour, file) => (dock?.spots.has(file) ? null : drawTile(ctx, r, colour)));
+    eachTile(now.tints, (r, colour) => (r.shelf ? null : drawTile(ctx, r, colour)));
     const lines = linesNow();
     for (const line of lines) {
       drawLine(ctx, line, inks[INKS[line.state]], at);

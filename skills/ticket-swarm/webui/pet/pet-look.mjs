@@ -10,7 +10,7 @@ import { readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { inRoot, PetError } from './pet-prompt.mjs';
 import { PROVIDERS } from './pet-providers.mjs';
 
-const VIEW_MAX = 1024 * 1024;
+export const VIEW_MAX = 1024 * 1024;
 const RAW_MAX = 8 * 1024 * 1024;
 const LIST_TTL = 30e3;
 const LIST_MAX = 40;
@@ -128,6 +128,14 @@ async function firstPart(full) {
   return text.slice(0, text.lastIndexOf('\n') + 1) || text;
 }
 
+export function textView(base, text, cut) {
+  if (text.includes('\0')) {
+    return { ...base, kind: 'binary' };
+  }
+  const lines = text === '' ? 0 : text.replace(/\n$/u, '').split('\n').length;
+  return { ...base, kind: 'text', text, lines, ...(cut ? { cut } : {}) };
+}
+
 export async function fileView(root, file) {
   const at = place(root, file);
   const info = await stat(at.full).catch(() => null);
@@ -141,18 +149,8 @@ export async function fileView(root, file) {
   }
   const cut = info.size > VIEW_MAX;
   const text = cut ? await firstPart(at.full) : await readFile(at.full, 'utf8');
-  if (text.includes('\0')) {
-    return { ...base, kind: 'binary' };
-  }
-  const lines = text === '' ? 0 : text.replace(/\n$/u, '').split('\n').length;
-  return {
-    ...base,
-    kind: 'text',
-    text,
-    lines,
-    ...(cut ? { cut } : {}),
-    ...(ext === 'svg' ? { src: `/pet/raw?path=${encodeURIComponent(at.rel)}` } : {}),
-  };
+  const view = textView(base, text, cut);
+  return ext === 'svg' && view.kind === 'text' ? { ...view, src: `/pet/raw?path=${encodeURIComponent(at.rel)}` } : view;
 }
 
 async function bytesOf(full, name) {

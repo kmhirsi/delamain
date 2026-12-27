@@ -73,3 +73,13 @@ test('a picked threat is looked at up close with its files in the middle, never 
     height: 8,
   });
 });
+
+test('a line reaches a file of the shelf from above, so no neighbour hides it', () => {
+  const from = { x: 0, y: 100, width: 50 };
+  const to = { x: 900, y: 100 };
+  const shelf = { x: 400, y: 500, width: 100, height: 30, shelf: true };
+  const { curves } = curvesOf({ state: 'open' }, { from, to, rects: [shelf] });
+  assert.deepEqual(curves[0].end, { x: 450, y: 500, shelf: true });
+  assert.deepEqual([curves[0].b.x, curves[1].a.x], [450, 450]);
+  assert.ok(curves[0].b.y < 500 && curves[1].a.y < 500);
+});
