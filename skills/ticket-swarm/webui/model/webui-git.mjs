@@ -184,24 +184,15 @@ async function readBranches(root) {
   const merged = await git(root, 'for-each-ref', '--format=%(refname:short)', `--merged=${base}`, 'refs/heads/');
   const local = merged.split(/\r?\n/u).filter(Boolean);
   const heads = await output('git', ['-C', root, 'ls-remote', '--heads', 'origin'], { timeout: 60e3 });
-  const remote = await Promise.all(
-    heads
-      .split(/\r?\n/u)
-      .filter(Boolean)
-      .map(async (row) => {
-        const [sha, ref] = row.split('\t');
-        const name = ref.replace(/^refs\/heads\//u, '');
-        try {
-          await output('git', ['-C', root, 'merge-base', '--is-ancestor', sha, base]);
-          return name;
-        } catch {
-          return null;
-        }
-      }),
-  );
+  const rowsAt = heads.split(/\r?\n/u).filter(Boolean);
+  const reached = new Set(rowsAt.length > 0 ? (await git(root, 'rev-list', base)).split(/\r?\n/u) : []);
+  const remote = rowsAt
+    .map((row) => row.split('\t'))
+    .filter(([sha]) => reached.has(sha))
+    .map(([, ref]) => ref.replace(/^refs\/heads\//u, ''));
   const found = [
     ...local.map((name) => ({ name, remote: false })),
-    ...remote.filter(Boolean).map((name) => ({ name, remote: true })),
+    ...remote.map((name) => ({ name, remote: true })),
   ];
   return found.filter((b) => !busy.has(b.name) && b.name !== base.replace(/^origin\//u, ''));
 }
