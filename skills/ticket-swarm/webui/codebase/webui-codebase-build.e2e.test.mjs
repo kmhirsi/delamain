@@ -7,6 +7,7 @@ import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 import { architectureFile } from '../../health/architecture-record.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
 import { keptThread } from '../server/kept-thread.mjs';
+import { layoutWorld } from '../v2/views/codebase/codebase-layout.mjs';
 import { buildCheckout, buildCommit } from './webui-codebase-build.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -55,21 +56,33 @@ test('after each edit the kept readings give what a first reading gives', { time
     edit(repo);
     const checkout = await checkoutOf(repo.root);
     repo.forget();
-    const warm = await buildCheckout(repo.root, checkout);
+    const { plan, ...warm } = await buildCheckout(repo.root, checkout);
     repo.forget();
     const first = keptThread(BUILD);
-    const cold = await first.call('buildCheckout', repo.root, checkout);
+    const { plan: other, ...cold } = await first.call('buildCheckout', repo.root, checkout);
     await first.close();
     assert.deepEqual({ ...warm, at: null }, { ...cold, at: null }, name);
+    assert.deepEqual(plan, other, `${name}: the same places`);
     seen.add(warm.sha);
   }
   assert.equal(seen.size, EDITS.length + 1, 'each edit gives another map');
 });
 
-test('a map of a commit has the text given in place of a file', async (t) => {
+test('an edit keeps the places of the map, and a new commit may search them again', async (t) => {
+  const repo = made(t);
+  const first = await buildCheckout(repo.root, await checkoutOf(repo.root));
+  appendFileSync(repo.at('saves/store.mjs'), 'export const more = 1;\n'.repeat(40));
+  const edited = await buildCheckout(repo.root, await checkoutOf(repo.root));
+  assert.notEqual(edited.sha, first.sha);
+  assert.deepEqual(edited.plan, first.plan);
+  assert.ok(layoutWorld(edited).parts.length > 0);
+});
+
+test('a map of a commit has its places, and the text given in place of a file', async (t) => {
   const repo = made(t);
   const plain = await buildCommit(repo.root, repo.sha);
   assert.equal(plain.sha, repo.sha);
+  assert.ok(plain.plan.nameSize > 0);
   const map = readFileSync(repo.at('docs/MAP.md'), 'utf8').replace('## Physics', '## Motion');
   const given = await buildCommit(repo.root, repo.sha, { 'docs/MAP.md': map });
   assert.ok(given.parts.some((part) => part.name === 'Motion'));
