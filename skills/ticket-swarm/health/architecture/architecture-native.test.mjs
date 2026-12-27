@@ -77,6 +77,21 @@ test('a C or C++ include names the header beside it, or the one its path ends wi
   assert.ok(!imports.some((one) => one.file === 'src/main.cpp' && one.target === null && one.package === null));
 });
 
+test('a header with a copy in many folders is linked only from a folder that has one', () => {
+  const copies = ['arch/arm', 'arch/arm64', 'arch/x86', 'arch/riscv', 'tools'].map((dir) => `${dir}/include/asm/io.h`);
+  const imports = read({
+    ...Object.fromEntries(copies.map((file) => [file, '#pragma once\n'])),
+    'drivers/disk.c': '#include <asm/io.h>\n#include <linux/list.h>\n',
+    'arch/x86/boot.c': '#include <asm/io.h>\n',
+    'include/linux/list.h': '#pragma once\n',
+    ...Object.fromEntries(['a', 'b', 'c', 'd'].map((dir) => [`${dir}/linux/list.h`, '#pragma once\n'])),
+  });
+  const asm = imports.filter((one) => one.file === 'drivers/disk.c' && one.target !== 'include/linux/list.h');
+  assert.deepEqual(asm, [], 'no copy is nearer to a driver than another');
+  assert.ok(linked(imports, 'arch/x86/boot.c', 'arch/x86/include/asm/io.h'), 'the copy of its own folder');
+  assert.ok(linked(imports, 'drivers/disk.c', 'include/linux/list.h'), 'the shared headers win over the copies');
+});
+
 test('a Kotlin or Java import names the file of its package that declares the name', () => {
   const imports = read({
     'core/data/src/main/kotlin/com/app/data/Repo.kt': 'package com.app.data\n\nclass Repo\nfun load() = 1\n',
