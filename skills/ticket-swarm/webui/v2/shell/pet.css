@@ -404,13 +404,7 @@
 .pet-chat[data-mark='done'] i,
 .pet-chat[data-mark='draft'] i {
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--grey);
-}
-
-.pet-chat-open span {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  box-shadow: inset 0 0 0 var(--space-half) var(--grey);
 }
 
 .pet-chat > .pet-chat-close {

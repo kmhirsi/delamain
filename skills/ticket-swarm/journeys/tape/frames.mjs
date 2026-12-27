@@ -1,6 +1,7 @@
 import { keyOf, pathOf } from './store.mjs';
 
 export const THREAD = '/pet/thread';
+export const THREADS = '/pet/threads';
 export const EVENTS = '/events';
 const DRAWN = '/contract/file';
 const FRESH = ['at'];
