@@ -1,7 +1,7 @@
 <h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/delamain-lockup-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/brand/delamain-lockup-light.svg" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kmhirsi/delamain/HEAD/docs/brand/delamain-lockup-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/kmhirsi/delamain/HEAD/docs/brand/delamain-lockup-light.svg" />
     <img alt="Delamain" src="docs/brand/delamain-lockup-light.svg" height="44" />
   </picture>
 </h1>
