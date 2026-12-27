@@ -120,7 +120,7 @@ export function rulesGiven(given) {
     : null;
 }
 
-export function tryRule(root, { command }, { signal, says = () => {}, timeout = TRY_MS } = {}) {
+export function tryRule(root, { command }, { signal, says = () => {}, timeout = TRY_MS, kill = killTree } = {}) {
   const from = Date.now();
   return new Promise((resolve) => {
     const ended = { late: false };
@@ -129,11 +129,7 @@ export function tryRule(root, { command }, { signal, says = () => {}, timeout = 
       { cwd: root, windowsHide: true, maxBuffer: 64 << 20, env: { ...process.env, CI: '1' } },
       (error, stdout, stderr) => {
         clearTimeout(timer);
-        signal?.removeEventListener('abort', stop);
-        if (signal?.aborted) {
-          resolve(null);
-          return;
-        }
+        signal?.removeEventListener('abort', leave);
         if (ended.late) {
           resolve({ ok: false, ms: timeout, missing: false, tail: 'It did not end in time, so it was stopped.' });
           return;
@@ -158,11 +154,15 @@ export function tryRule(root, { command }, { signal, says = () => {}, timeout = 
         }
       });
     }
-    const stop = () => killTree(child);
     const timer = setTimeout(() => {
       ended.late = true;
-      stop();
+      kill(child);
     }, timeout);
-    signal?.addEventListener('abort', stop, { once: true });
+    const leave = () => {
+      clearTimeout(timer);
+      resolve(null);
+      kill(child);
+    };
+    signal?.addEventListener('abort', leave, { once: true });
   });
 }

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { removeLater } from '../../fixtures/remove-later.mjs';
+import { killTree } from '../../runner/interface-processes.mjs';
 import { rulesFound, rulesGiven, tryRule } from './setup-rules.mjs';
 
 function repo(t, files) {
@@ -61,6 +62,21 @@ void test('a rule that is tried says if it passes, what it said when not, and wh
   assert.deepEqual([good.ok, good.tail], [true, '']);
   assert.deepEqual([bad.ok, bad.missing, bad.tail], [false, false, '2 lint errors']);
   assert.deepEqual([gone.ok, gone.missing], [false, true]);
+});
+
+void test('Stop does not wait for the command to end', async (t) => {
+  const root = repo(t, { 'ever.js': 'setInterval(() => {}, 1000)' });
+  const stop = new AbortController();
+  const killed = [];
+  const tried = tryRule(
+    root,
+    { command: 'node ever.js' },
+    { signal: stop.signal, kill: (child) => killed.push(child) },
+  );
+  stop.abort();
+  assert.equal(await tried, null);
+  assert.deepEqual([killed.length, killed[0].exitCode], [1, null]);
+  await killTree(killed[0]);
 });
 
 void test('a rule that runs can be stopped, and one that never ends is stopped by itself', async (t) => {
