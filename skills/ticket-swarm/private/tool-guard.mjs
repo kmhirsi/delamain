@@ -95,7 +95,7 @@ function refusedGh(args, context) {
     return refusedApi(args, context);
   }
   if (group === 'pr' && PR_WRITES.has(verb)) {
-    return 'agents open, change and merge no pull request: swarm.mjs publish, and the owner approves it.';
+    return 'agents open, change and merge no pull request: delamain swarm publish, and the owner approves it.';
   }
   if ((group === 'issue' || group === 'label') && TICKET_WRITES.has(verb)) {
     return refusedTicketWrite(args, context);
@@ -113,7 +113,7 @@ function refusedSegment(tokens, context) {
     const args = tokens.slice(at + 1);
     const program = programOf(token);
     if (program === 'git' && ['push', 'send-pack'].includes(subcommandOf(args))) {
-      return 'agents do not push: swarm.mjs publish, and the owner approves it.';
+      return 'agents do not push: delamain swarm publish, and the owner approves it.';
     }
     const reason = program === 'gh' ? refusedGh(args, context) : null;
     if (reason) {

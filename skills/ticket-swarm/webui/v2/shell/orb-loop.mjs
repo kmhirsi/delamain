@@ -5,6 +5,8 @@ import { Halo } from './orb-halo.mjs';
 const STILL_AT = 0.6;
 const HANDOVER_MS = 1500;
 const FRAME_MS = 12;
+const SMALL_MOST = 40;
+const SMALL_FRAME_MS = 28;
 const COLOUR_MS = 400;
 const HOTTEST = 0.82;
 const INKS = {
@@ -22,7 +24,9 @@ const orbs = new Map();
 const entries = new WeakMap();
 const departed = new Map();
 const ramps = new Map();
-const loop = { frame: 0, reduced: null, probe: null, inks: null };
+const loop = { frame: 0, reduced: null, probe: null, inks: null, sight: null };
+
+const frameMs = (size) => (size > SMALL_MOST ? FRAME_MS : SMALL_FRAME_MS);
 
 export function rgbOf(colour) {
   const parts = (String(colour).match(/-?[\d.]+(?:e-?\d+)?/gu) ?? []).slice(0, 3).map(Number);
@@ -83,6 +87,7 @@ const seedOf = (key) => [...key].reduce((sum, letter) => (sum * 31 + letter.code
 
 function depart(entry, ms) {
   orbs.delete(entry.canvas);
+  loop.sight?.unobserve(entry.canvas);
   for (const [key, list] of departed) {
     const fresh = list.filter(({ at }) => ms - at < HANDOVER_MS);
     if (fresh.length > 0) {
@@ -92,7 +97,7 @@ function depart(entry, ms) {
     }
   }
   departed.set(entry.key, [...(departed.get(entry.key) ?? []), { orb: entry.orb, at: ms }]);
-  Object.assign(entry, { orb: null, seen: false, painted: false, shown: false, last: undefined });
+  Object.assign(entry, { orb: null, inView: true, seen: false, painted: false, shown: false, last: undefined });
 }
 
 function bodyOf({ key, kin, size, still, bare, look }, ms) {
@@ -118,7 +123,7 @@ function step(entry, ms) {
       depart(entry, ms);
       return false;
     }
-    return true;
+    return entry.inView;
   }
   entry.orb ??= bodyOf(entry, ms);
   entry.seen = true;
@@ -131,7 +136,10 @@ function step(entry, ms) {
     }
     return false;
   }
-  if (entry.painted && ms - entry.last < FRAME_MS) {
+  if (entry.painted && !entry.inView) {
+    return false;
+  }
+  if (entry.painted && ms - entry.last < frameMs(entry.size)) {
     return entry.live;
   }
   const dt = entry.last === undefined ? 0 : Math.min(0.1, (ms - entry.last) / 1000);
@@ -163,6 +171,16 @@ function schedule() {
   }
 }
 
+function sighted(changes) {
+  for (const { target, isIntersecting } of changes) {
+    const entry = entries.get(target);
+    if (entry) {
+      entry.inView = isIntersecting;
+    }
+  }
+  schedule();
+}
+
 function repaint() {
   for (const entry of orbs.values()) {
     Object.assign(entry, { painted: false, color: null });
@@ -181,6 +199,7 @@ function start() {
   }
   loop.reduced = matchMedia('(prefers-reduced-motion: reduce)');
   loop.reduced.addEventListener('change', repaint);
+  loop.sight = globalThis.IntersectionObserver ? new IntersectionObserver(sighted) : null;
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', reink);
   new MutationObserver(reink).observe(document.documentElement, { attributeFilter: ['data-theme'] });
   document.addEventListener('visibilitychange', () => {
@@ -208,7 +227,10 @@ export function setOrb(canvas, look) {
   entry.orb?.set(next);
   canvas.setAttribute('data-form', next.form);
   canvas.setAttribute('data-act', next.act);
-  orbs.set(canvas, entry);
+  if (!orbs.has(canvas)) {
+    orbs.set(canvas, entry);
+    loop.sight?.observe(canvas);
+  }
   schedule();
   return canvas;
 }
@@ -232,6 +254,7 @@ export function orbCanvas({ role, tone, size, act, still = false, bare = false, 
     look: {},
     orb: null,
     halo: new Halo(),
+    inView: true,
     seen: false,
     painted: false,
     shown: false,

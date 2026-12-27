@@ -39,5 +39,5 @@ export function restart(cfg, [key]) {
   const command = argv.join(' ');
   const beat = heartbeat(pid, new Date(), command);
   writeAtomic(alive, JSON.stringify(beat));
-  console.log(`${key}: runner started (pid ${pid}): swarm.mjs ${command}`);
+  console.log(`${key}: runner started (pid ${pid}): delamain swarm ${command}`);
 }

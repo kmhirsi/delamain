@@ -337,7 +337,7 @@ test('no text sends a reader to the npm package named delamain, which belongs to
   });
   assert.deepEqual(wrong, []);
   for (const file of devDependencyDocs) {
-    assert.match(readFileSync(path.join(PKG_ROOT, file), 'utf8'), /npm i -D @kmhirsi\/delamain/u, file);
+    assert.match(readFileSync(path.join(PKG_ROOT, file), 'utf8'), /npm (?:i|install) -g @kmhirsi\/delamain/u, file);
   }
   assert.equal(JSON.parse(readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8')).name, '@kmhirsi/delamain');
 });

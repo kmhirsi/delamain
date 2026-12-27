@@ -95,8 +95,18 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
 
 void test('roles come from the agent files and the orchestrator', (t) => {
   const { roles } = view(fixture(t));
-  const names = roles.map((r) => roleOf(r)).toSorted();
-  assert.deepEqual(names, ['coder', 'merger', 'optimizer', 'orchestrator', 'reviewer', 'tester']);
+  const own = roles.filter((r) => !r.bundled && r.role !== 'orchestrator').map((r) => roleOf(r));
+  assert.deepEqual(own.toSorted(), ['coder', 'merger', 'optimizer', 'reviewer', 'tester']);
+  assert.ok(find(roles, 'role', 'orchestrator'));
+});
+
+void test('a repo with no agent files lists the agents of the package, with their descriptions', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'roster-bare-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { roles, models } = view(root);
+  assert.ok(roles.every((r) => r.bundled && r.description));
+  assert.equal(find(roles, 'role', 'coder').file, '.claude/agents/swarm-coder.md');
+  assert.ok(models.every((m) => m.planWhen));
 });
 
 void test('a role has its description, agent file and pinned tier', (t) => {

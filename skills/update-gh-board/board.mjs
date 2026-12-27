@@ -50,7 +50,7 @@ export { init };
 export { commonGitDir, markFile, readMark, scrubShared, refuseSharedText, textRule } from './private-mark.mjs';
 export { TIERS, tierKey, tierTitle } from './tiers.mjs';
 
-const HELP = `board.mjs: GitHub Projects board CLI (config docs/agents/board.json)
+const HELP = `delamain board: GitHub Projects board CLI (config docs/agents/board.json)
   show <n>                 status, planned model, rounds, open blockers, children
   json <parent>            parent and children as one JSON document (read only)
   issue <n>                text, board fields and blockers as one JSON document (read only)
@@ -101,7 +101,7 @@ function showArchive(cfg, argv) {
   });
   const before = values.before === undefined ? ARCHIVE_DAYS : Number(values.before);
   if (!Number.isFinite(before) || before < 0) {
-    throw new Error('Usage: board.mjs archive [--dry] [--before <days>]');
+    throw new Error('Usage: delamain board archive [--dry] [--before <days>]');
   }
   const r = archive(cfg, { dry: values.dry, before });
   for (const line of r.finished) {
@@ -164,13 +164,13 @@ function parseInitArgs(argv) {
   if (values.create) {
     const [owner, repo] = positionals;
     if (!owner || !repo) {
-      throw new Error('Usage: board.mjs init --create <owner> <owner/repo> [--title <name>]');
+      throw new Error('Usage: delamain board init --create <owner> <owner/repo> [--title <name>]');
     }
     return { owner, repo, create: true, title: values.title };
   }
   const [owner, number, repo] = positionals;
   if (!owner || !number || !repo) {
-    throw new Error('Usage: board.mjs init <owner> <number> <owner/repo>');
+    throw new Error('Usage: delamain board init <owner> <number> <owner/repo>');
   }
   return { owner, number, repo };
 }

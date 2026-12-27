@@ -13,7 +13,7 @@ It uses [Tailscale](https://tailscale.com), a free app that joins your own devic
 
 You need a Tailscale account. Delamain never installs Tailscale, never signs in for you and never changes your account. It only looks at how far you are and shows the next step.
 
-1. On your PC, start Delamain in your repo: `npx @kmhirsi/delamain webui`.
+1. On your PC, start Delamain in your repo: `delamain webui` (or `npx @kmhirsi/delamain webui`).
 2. Press the small PC and phone in the title bar. Or press `Ctrl K` and choose **Go to Remote control**.
 3. If something is missing, the page says **Set up Tailscale first** and lists four steps. Each step ticks by itself, a few seconds after you did it:
 

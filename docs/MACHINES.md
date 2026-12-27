@@ -96,11 +96,11 @@ When the tests grow too large for a machine, Health says so under **Tests**, wit
 ## From the terminal
 
 ```bash
-npx @kmhirsi/delamain swarm machines setup            # writes delamain-worker.sh here
-npx @kmhirsi/delamain swarm machines add <name> <address>
-npx @kmhirsi/delamain swarm machines dry-run <name>
-npx @kmhirsi/delamain swarm machines list
-npx @kmhirsi/delamain swarm machines remove <name>
+delamain swarm machines setup                     # writes delamain-worker.sh here
+delamain swarm machines add <name> <address>
+delamain swarm machines dry-run <name>
+delamain swarm machines list
+delamain swarm machines remove <name>
 ```
 
 ## The setup file

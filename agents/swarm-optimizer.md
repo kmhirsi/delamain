@@ -14,7 +14,7 @@ Rules:
 
 - Keep the context small. Read at most 300 lines per call (offset and limit), and never the same range twice: Grep for the symbol first. Keep each Grep or command output under about 200 lines.
 - See what is done: diff the integration branch against its base (`git diff <base>...<branch> --stat`). It is the base of the sub-tickets. Plan only the work that is left, but cover every source acceptance item.
-- Choose each planned model with the rubric in `.claude/skills/update-gh-board/SKILL.md`, the repo notes in `docs/agents/board.md` (if present) and the history of similar tickets in the swarm log. Take the cheapest model that is adequate.
+- Choose each planned model with the rubric of the skill `update-gh-board` (`.claude/skills/update-gh-board/SKILL.md` in the repo, else in your home folder), the repo notes in `docs/agents/board.md` (if present) and the history of similar tickets in the swarm log. Take the cheapest model that is adequate.
 - A ticket that is too big (timeout, many compactions, high cost, work left undone) is split. Do not raise its model for that. A higher model is only for work that was done wrong, forgotten or poor.
 
 Answer with one `action`:
