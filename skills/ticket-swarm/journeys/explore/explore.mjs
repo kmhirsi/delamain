@@ -19,6 +19,7 @@ const HELP = `delamain journeys --repo <dir>: walk the app in another repo and k
   --repo <dir>   the repo to walk (default: the current folder)
   --app <dir>    the app folder, when the repo has more than one
   --url <url>    walk the app that already runs at this address of this computer, and start nothing
+  --reads <path> a request to this path only reads, whatever its method: let it through (more than once)
   --slow <n>     allow n times the usual time (default 1)`;
 
 export const DANGER =
@@ -32,6 +33,10 @@ const STEADY_MS = 900;
 const STEADY_STEP_MS = 150;
 const STEADY_LIMIT_MS = 6000;
 const PROBE_SHARE = 0.25;
+const WAITED = new Set(['document', 'script', 'stylesheet', 'fetch', 'xhr']);
+const REQUEST_MS = 3000;
+const pending = new WeakMap();
+const loading = (page) => [...(pending.get(page)?.values() ?? [])].some((at) => Date.now() - at < REQUEST_MS);
 const PAGE = path.join(import.meta.dirname, 'page.js');
 
 export function runningApp(text, dir = '.') {
@@ -202,8 +207,8 @@ async function forget() {
 }
 
 export class Walker {
-  constructor({ browser, base, report, budget }) {
-    Object.assign(this, { browser, base, report, budget });
+  constructor({ browser, base, report, budget, reads = [] }) {
+    Object.assign(this, { browser, base, report, budget, reads });
   }
 
   async open(variant) {
@@ -227,7 +232,7 @@ export class Walker {
         this.report.blocked.add(url.hostname);
         return route.abort();
       }
-      if (!SAFE.has(request.method())) {
+      if (!SAFE.has(request.method()) && !this.reads.some((one) => url.pathname.startsWith(one))) {
         this.report.held += 1;
         return route.abort();
       }
@@ -235,6 +240,11 @@ export class Walker {
     });
     await context.addInitScript({ path: PAGE });
     const page = await context.newPage();
+    const open = new Map();
+    pending.set(page, open);
+    page.on('request', (request) => WAITED.has(request.resourceType()) && open.set(request, Date.now()));
+    page.on('requestfinished', (request) => open.delete(request));
+    page.on('requestfailed', (request) => open.delete(request));
     page.on('pageerror', (error) => this.report.errors.add(String(error.message).slice(0, 200)));
     page.on('dialog', (dialog) =>
       (dialog.type() === 'beforeunload' ? dialog.accept() : dialog.dismiss()).catch(() => {}),
@@ -255,7 +265,7 @@ export class Walker {
     let since = Date.now();
     for await (const _ of loopWhile(() => Date.now() < end && Date.now() - since < STEADY_MS)) {
       const face = await this.face(page).catch(() => null);
-      if (face === null || face !== last) {
+      if (face === null || face !== last || loading(page)) {
         last = face;
         since = Date.now();
       }
@@ -582,6 +592,7 @@ export async function main(argv, say = console.log) {
       app: { type: 'string' },
       slow: { type: 'string' },
       url: { type: 'string' },
+      reads: { type: 'string', multiple: true, default: [] },
     },
   });
   if (values.help) {
@@ -687,7 +698,7 @@ export async function main(argv, say = console.log) {
       for (const variant of VARIANTS.slice(1)) {
         rmSync(path.join(out, folderOf(variant.key), 'explore'), { recursive: true, force: true });
       }
-      const walker = new Walker({ browser, base, report, budget });
+      const walker = new Walker({ browser, base, report, budget, reads: values.reads });
       const deadline = t0 + budget.seconds * 1000;
       const explored = await explore({ walker, out, routes, budget, deadline, say });
       if (explored.states.length === 0) {

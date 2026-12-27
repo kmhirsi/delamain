@@ -125,3 +125,48 @@ void test('a control with no words of its own takes the label inside it', { time
     ['Search'],
   );
 });
+
+const QUERIES = `<!doctype html><h1>Loading</h1><p></p><script>
+fetch('/api/query', { method: 'POST' })
+  .then((answer) => answer.text())
+  .then((text) => { document.querySelector('h1').textContent = text; })
+  .catch(() => { document.querySelector('h1').textContent = 'No data'; });
+fetch('/api/save', { method: 'POST' }).catch(() => { document.querySelector('p').textContent = 'not saved'; });
+</script>`;
+
+void test(
+  'a path named as one that only reads gets its POST through, a save stays held, and the walk waits for the answer',
+  { timeout: 60e3, skip: SKIP },
+  async (t) => {
+    const asked = [];
+    const server = createServer((request, response) => {
+      if (request.method !== 'POST') {
+        response.setHeader('content-type', 'text/html').end(QUERIES);
+        return;
+      }
+      asked.push(request.url);
+      setTimeout(() => response.end('42 users'), 1800);
+    });
+    await new Promise((done) => {
+      server.listen(0, '127.0.0.1', done);
+    });
+    t.after(() => server.close());
+    const report = { blocked: new Set(), held: 0, errors: new Set() };
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const walker = new Walker({
+      browser: chrome,
+      base,
+      report,
+      budget: { controls: 20 },
+      reads: ['/api/query'],
+    });
+    const { context, page } = await walker.open(VARIANTS[0]);
+    t.after(() => context.close());
+    await page.goto(base);
+    await walker.steady(page);
+    assert.equal(await page.textContent('h1'), '42 users');
+    assert.equal(await page.textContent('p'), 'not saved');
+    assert.deepEqual(asked, ['/api/query']);
+    assert.equal(report.held, 1);
+  },
+);
