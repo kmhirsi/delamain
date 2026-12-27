@@ -1,4 +1,4 @@
-import { h } from '../../shell/dom.mjs';
+import { h, redrawn } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { acts, button, facts, heading, lead, minutes, money, plural } from './start-parts.mjs';
 import { stageOf } from './start-stages.mjs';
@@ -289,7 +289,7 @@ function draw(forced = false) {
     { class: 'su', 'data-alone': state.data?.started || state.welcomed ? null : 'true' },
     ...contents(),
   );
-  state.el.replaceChildren(next);
+  redrawn(state.el, next);
   const stage = next.querySelector('.su-stage');
   if (stage && stage.dataset.step === at) {
     stage.scrollTop = top;

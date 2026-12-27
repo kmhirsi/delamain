@@ -143,8 +143,17 @@ void test('from a folder outside git to a new project that is set up, in one bro
   t.after(() => launcher.close());
   const { page, errors } = await pageAt(t, launcher.url);
   await page.locator('[data-way=new]').click();
+  const folders = Promise.withResolvers();
+  await page.route(/repos\/folders\?dir=.*code/u, async (route) => {
+    await folders.promise;
+    await route.continue();
+  });
   await page.locator('.pj-folders button', { hasText: 'code' }).click();
-  await page.locator('[data-field=name]').fill('my-app');
+  await page.locator('[data-field=name]').pressSequentially('my-');
+  folders.resolve();
+  await page.locator('.pj-none', { hasText: 'No folders in here' }).waitFor();
+  await page.keyboard.type('app');
+  assert.equal(await page.locator('[data-field=name]').inputValue(), 'my-app', 'a late answer keeps what is typed');
   await press(page, 'new');
   await heading(page, 'my-app is a blank page');
   assert.equal(new URL(page.url()).hash, '#start');

@@ -21,6 +21,23 @@ export const menuOf = ({ kind, title, name = null }, label, ...rows) =>
 export const rowOf = (props, mark, words, end, ...more) =>
   h('li', props, mark, h('span', { class: 'cut' }, words), h('small', {}, end), ...more);
 
+const FIELDS = 'input, textarea, select';
+
+export function redrawn(root, ...kids) {
+  const old = root.contains(document.activeElement) ? document.activeElement : null;
+  const at = old?.matches(FIELDS) ? [...root.querySelectorAll(FIELDS)].indexOf(old) : -1;
+  const { selectionStart = null, selectionEnd = null } = old ?? {};
+  root.replaceChildren(...kids);
+  const again = at === -1 ? null : root.querySelectorAll(FIELDS)[at];
+  if (again?.tagName !== old?.tagName || again?.type !== old?.type) {
+    return;
+  }
+  again?.focus({ preventScroll: true });
+  if (selectionStart !== null) {
+    again?.setSelectionRange(selectionStart, selectionEnd);
+  }
+}
+
 export const labelled = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
 
 export const titledList = (props, items) =>
