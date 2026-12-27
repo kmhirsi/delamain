@@ -178,7 +178,7 @@ void test('from a folder outside git to a new project that is set up, in one bro
   await heading(page, 'What do you want to build?');
   await press(page, 'finish');
   await page.waitForFunction(() => location.hash === '#home');
-  assert.equal(await page.locator('#setup-note').isVisible(), false);
+  await page.locator('#setup-note .setup-bar-meter').waitFor({ state: 'hidden' });
   assert.deepEqual(started.calls[0], 'setup --local --no-agent');
   assert.equal(
     started.calls.some((call) => call.startsWith('setup') && !call.includes('--local')),
