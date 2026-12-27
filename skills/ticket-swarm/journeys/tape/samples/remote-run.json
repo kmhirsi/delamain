@@ -1,0 +1,93 @@
+{
+  "at": {
+    "ask-01": 200000,
+    "ask-02": 386500,
+    "ask-03": 388500,
+    "ask-04": 390500,
+    "ask-05": 392300,
+    "ask-06": 394200,
+    "ask-07": 470000,
+    "ask-08": 492300,
+    "ask-09": 494200,
+    "ask-10": 496200,
+    "ask-11": 498200,
+    "scope": 3530961,
+    "drawings": 8637194,
+    "agreed": 25992000
+  },
+  "lapse": {
+    "name": "build",
+    "from": 28055016,
+    "to": 50513893,
+    "count": 160
+  },
+  "blank": ["screen=remote-off&v=1", "/journeys/home/repos", "/journeys/inspect/brief.png"],
+  "shrink": {
+    "/journeys/": 640,
+    "/plan/mockup.png": 1200
+  },
+  "chapters": [
+    {
+      "name": "Questions",
+      "hash": "plan/my2edw7d-2cc8d4",
+      "says": "It read the code first. Now it asks what it cannot decide alone.",
+      "lapse": "ask",
+      "pace": 2200,
+      "press": "/plan/answer",
+      "button": "[data-accept]"
+    },
+    {
+      "name": "Scope",
+      "scene": "scope",
+      "hash": "plan/my2edw7d-2cc8d4?tab=spec",
+      "says": "13 answers became the scope you sign.",
+      "fresh": true
+    },
+    {
+      "name": "UX",
+      "scene": "scope",
+      "hash": "plan/my2edw7d-2cc8d4?tab=story",
+      "says": "New and changed places, on the map of the real app.",
+      "press": "/plan/signoff"
+    },
+    {
+      "name": "UI",
+      "scene": "drawings",
+      "hash": "plan/my2edw7d-2cc8d4?tab=ui",
+      "says": "The screens, drawn before any code. They become checks.",
+      "press": "/plan/approve"
+    },
+    {
+      "name": "Architecture",
+      "scene": "agreed",
+      "hash": "plan/my2edw7d-2cc8d4?tab=code",
+      "says": "Every file that will change, on the map of the code.",
+      "fresh": true
+    },
+    {
+      "name": "Tickets",
+      "scene": "agreed",
+      "hash": "plan/my2edw7d-2cc8d4?tab=tickets",
+      "says": "24 tickets, in the order they can run.",
+      "press": "/plan/publish"
+    },
+    {
+      "name": "Build",
+      "lapse": "build",
+      "hash": "feature/482",
+      "says": "6 hours of real work by real agents. Press a ticket to see what they did.",
+      "pace": 450
+    },
+    {
+      "name": "Cost",
+      "scene": "build-160",
+      "hash": "insights/agents?range=7d&scope=repo",
+      "says": "What every agent cost. A ticket starts on a cheap model and moves up only when a round fails."
+    }
+  ],
+  "away": {
+    "webui.design.fresh-hidden": "74b6dd8d9c51e46183936733f039351d21dbb914|86b3039f869fd2f978bdc099ccf913db86135137|2026-12-25T03:31:50.847Z",
+    "webui.design.walk-hidden": "2026-12-25T03:13:41.509Z",
+    "webui.setup-later": "{\"C:\\\\Users\\\\demo\\\\Documents\\\\repos\\\\delamain\\\\.claude\\\\worktrees\\\\seamless-view-chat\\\\.tmp-proof-drafts\\\\remote\\\\delamain\":[\"design-spec\",\"design-report\"]}"
+  }
+}

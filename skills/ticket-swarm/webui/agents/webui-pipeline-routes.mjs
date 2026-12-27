@@ -25,7 +25,7 @@ function agentNames(root) {
   return names.filter((name) => name.endsWith('.md')).map((name) => name.slice(0, -'.md'.length));
 }
 
-function read(root) {
+export function pipelineOf(root) {
   const used = loadPipeline(root);
   const file = existsSync(pipelinePath(root));
   const pipeline = file ? JSON.parse(readFileSync(pipelinePath(root), 'utf8')) : used;
@@ -87,7 +87,7 @@ export function pipelineRoutes(context) {
       return false;
     }
     if (req.method === 'GET') {
-      get(context, req, res, read);
+      get(context, req, res, pipelineOf);
     } else {
       void post(context, req, res);
     }

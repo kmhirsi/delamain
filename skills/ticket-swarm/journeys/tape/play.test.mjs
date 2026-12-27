@@ -59,12 +59,12 @@ function tapeOf() {
   };
 }
 
-async function played(t, tape = tapeOf()) {
+async function played(t, tape = tapeOf(), options = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'tape-play-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'a.tape');
   writeFileSync(file, encodeTape(tape));
-  const player = await startTape(file);
+  const player = await startTape(file, options);
   t.after(player.close);
   const get = async (url) => {
     const response = await fetch(new URL(url, player.url));
@@ -190,4 +190,47 @@ test('the page comes from this repo, and no file outside it', async (t) => {
 
 test('a tape of another version is refused', async (t) => {
   await assert.rejects(played(t, { ...tapeOf(), version: 9 }), /version 9/u);
+});
+
+const guided = () => ({
+  ...tapeOf(),
+  away: { 'webui.setup-later': 'yes' },
+  chapters: [
+    { name: 'Ask', scene: 'one', hash: 'plan/a', says: 'It asks.' },
+    { name: 'Build', lapse: 'two', hash: 'map', says: 'It builds.' },
+  ],
+});
+
+test('the demo opens on its own page, which knows the chapters and the moments of each', async (t) => {
+  const tape = guided();
+  tape.scenes[1].name = 'two-001';
+  const { player } = await played(t, tape, { demo: true });
+  const page = await fetch(player.url);
+  assert.match(page.headers.get('content-type'), /text\/html/u);
+  assert.match(await page.text(), /<iframe id="app"/u);
+  const state = await (await fetch(new URL('/demo/state', player.url))).json();
+  assert.deepEqual(state.away, { 'webui.setup-later': 'yes' });
+  assert.deepEqual(state.chapters[0].scene, { name: 'one', t: tape.scenes[0].t });
+  assert.deepEqual(state.chapters[1].moments, [{ name: 'two-001', t: 20 }]);
+  const goTo = (name) => fetch(new URL('/demo/scene', player.url), { method: 'POST', body: JSON.stringify({ name }) });
+  assert.deepEqual(await (await goTo('two-001')).json(), { at: '2026-01-02T05:04:05.000Z' });
+  assert.equal(player.scene(), 'two-001');
+  assert.equal((await goTo('nowhere')).status, 404);
+  assert.equal(player.scene(), 'two-001');
+  const app = await (await fetch(new URL('/v2', player.url))).text();
+  assert.match(app, /src="\/demo\/inside\.js" data-at="2026-01-02T05:04:05\.000Z"/u);
+});
+
+const press = (player) =>
+  fetch(new URL('/action', player.url), { method: 'POST', body: JSON.stringify({ action: 'stop' }) });
+
+test('a button pressed in the demo starts nothing, also when the tape knows its answer', async (t) => {
+  const { player } = await played(t, guided(), { demo: true });
+  const refused = await press(player);
+  assert.equal(refused.status, 404);
+  assert.match((await refused.json()).error, /recorded run, so nothing starts/u);
+});
+
+test('a tape with no chapters is no demo', async (t) => {
+  await assert.rejects(played(t, tapeOf(), { demo: true }), /has no chapters/u);
 });

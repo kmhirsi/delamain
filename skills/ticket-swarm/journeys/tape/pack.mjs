@@ -5,6 +5,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { brotliCompressSync, brotliDecompressSync, constants, gzipSync } from 'node:zlib';
 import { framesOf, postsOf } from './frames.mjs';
+import { followed, smaller } from './recipe.mjs';
+import { keepRun } from './run-keep.mjs';
 import { findPrivate, isText, rulesFor, scrubBytes, scrubUrl } from './scrub.mjs';
 import { VERSION, hashOf, pathOf, readStore } from './store.mjs';
 
@@ -21,6 +23,10 @@ const HELP = `pack.mjs: a small tape without private things, from a raw one
   --machine <name>   a machine name to remove (the name of this machine is always removed)
   --user <name>      a user name to remove (the user of this machine is always removed)
   --word <text>      any other private word to remove
+  --recipe <file>    a JSON file that says the scenes: at (name: ms), lapse (name, from, to, count), blank, drop,
+                     shrink (a path: the width of its pictures) and the chapters of the demo
+  --run <folder>     the repo the run was made in: keep the words and the commands of its agents too
+  --key <name>       the run to keep, as p482
   --check <file>     only look for private things in a packed tape`;
 
 export const privateHere = () => ({ home: homedir(), users: [userInfo().username], machines: [hostname()] });
@@ -91,6 +97,9 @@ export function privateIn(tape, rules) {
     look('an address', decodeURIComponent(post.url));
     [post.sent, post.body, ...post.events].forEach((hash) => place(hash, `POST ${post.url}`));
   }
+  if (tape.run) {
+    look('the run', JSON.stringify(tape.run));
+  }
   const literal = rules.filter((rule) => rule.kind.endsWith('name'));
   for (const [hash, body] of Object.entries(tape.bodies)) {
     const where = places.get(hash) ?? hash;
@@ -120,7 +129,10 @@ export function assertClean(tape, rules) {
   }
 }
 
-export function packTape(raw, { scenes, drop = [], blank = [], rules }) {
+export function packTape(
+  raw,
+  { scenes, drop = [], blank = [], shrink = {}, chapters = null, away = null, run = null, rules },
+) {
   const bodies = {};
   const taken = new Map();
   const take = (hash, type) => {
@@ -141,6 +153,27 @@ export function packTape(raw, { scenes, drop = [], blank = [], rules }) {
     bodies[hash] = { base64: EMPTY_PICTURE };
     return hash;
   };
+  const small = new Map();
+  const shrunk = (hash, width) => {
+    if (!small.has(hash)) {
+      const bytes = smaller(raw.body(hash), width);
+      const clean = hashOf(bytes);
+      bodies[clean] = { base64: bytes.toString('base64') };
+      small.set(hash, clean);
+    }
+    return small.get(hash);
+  };
+  const widthFor = (url, type) =>
+    isText(type) ? undefined : Object.entries(shrink).find(([start]) => pathOf(url).startsWith(start))?.[1];
+  const answerOf = (url, answer) => {
+    if (blanked(url, answer.type)) {
+      return { ...answer, body: empty() };
+    }
+    const width = widthFor(url, answer.type);
+    return width
+      ? { ...answer, type: 'image/webp', body: shrunk(answer.body, width) }
+      : { ...answer, body: take(answer.body, answer.type) };
+  };
   const blanked = (url, type) => !isText(type) && blank.some((part) => url.includes(part));
   const JSON_TYPE = 'application/json';
   const kept = (url) => !drop.some((start) => pathOf(url).startsWith(start));
@@ -151,10 +184,7 @@ export function packTape(raw, { scenes, drop = [], blank = [], rules }) {
     answers: Object.fromEntries(
       Object.entries(frame.answers)
         .filter(([url]) => kept(url))
-        .map(([url, answer]) => {
-          const body = blanked(url, answer.type) ? empty() : take(answer.body, answer.type);
-          return [scrubUrl(url, rules), { ...answer, body }];
-        }),
+        .map(([url, answer]) => [scrubUrl(url, rules), answerOf(url, answer)]),
     ),
     streams: Object.fromEntries(
       Object.entries(frame.streams).map(([url, stream]) => [
@@ -176,7 +206,15 @@ export function packTape(raw, { scenes, drop = [], blank = [], rules }) {
       body: take(body, type),
       events: events.map((hash) => take(hash, JSON_TYPE)),
     }));
-  const tape = { version: VERSION, scenes: frames, posts, bodies };
+  const tape = {
+    version: VERSION,
+    scenes: frames,
+    posts,
+    bodies,
+    ...(chapters && { chapters }),
+    ...(away && { away }),
+    ...(run && { run }),
+  };
   assertClean(tape, rules);
   return tape;
 }
@@ -230,10 +268,19 @@ function machinesOf(raw) {
   return [...names];
 }
 
-export async function pack({ from, out, scenes, drop, blank, hide = {}, own = privateHere() }) {
-  const raw = await readStore(from);
+export async function pack({ from, out, scenes, drop, blank, recipe = {}, run, hide = {}, own = privateHere() }) {
+  const raw = followed(await readStore(from), recipe);
   const rules = rulesFor(merged(own, hide));
-  const tape = packTape(raw, { scenes, drop, blank, rules });
+  const tape = packTape(raw, {
+    scenes,
+    drop: [...(drop ?? []), ...(recipe.drop ?? [])],
+    blank: [...(blank ?? []), ...(recipe.blank ?? [])],
+    shrink: recipe.shrink,
+    chapters: recipe.chapters,
+    away: recipe.away,
+    run: run ? await keepRun({ ...run, rules }) : null,
+    rules,
+  });
   const bytes = encodeTape(tape);
   mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
   writeFileSync(out, bytes);
@@ -287,6 +334,9 @@ async function main(argv) {
       from: { type: 'string' },
       out: { type: 'string' },
       scenes: { type: 'string' },
+      recipe: { type: 'string' },
+      run: { type: 'string' },
+      key: { type: 'string' },
       check: { type: 'string' },
       drop: listed,
       blank: listed,
@@ -311,7 +361,9 @@ async function main(argv) {
   }
   const scenes = values.scenes?.split(',').map((name) => name.trim());
   const { from, out, drop, blank } = values;
-  console.log(reportOf(await pack({ from, out, scenes, drop, blank, hide })));
+  const recipe = values.recipe ? JSON.parse(readFileSync(values.recipe, 'utf8')) : {};
+  const run = values.run ? { root: path.resolve(values.run), key: values.key } : undefined;
+  console.log(reportOf(await pack({ from, out, scenes, drop, blank, recipe, run, hide })));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {

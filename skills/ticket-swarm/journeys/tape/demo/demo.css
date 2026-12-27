@@ -1,0 +1,162 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
+  margin: 0;
+  background: var(--chrome);
+  color: var(--text);
+  font: var(--text-body) / 1.4 var(--ui);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0.375rem var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+#play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+#play::before {
+  width: 10px;
+  height: 12px;
+  background: var(--chrome);
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+  content: '';
+}
+
+#play[data-on]::before {
+  clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+#chapters {
+  display: flex;
+  gap: 2px;
+}
+
+#chapters button {
+  position: relative;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#chapters button:hover,
+#chapters [aria-current] {
+  color: var(--text);
+}
+
+#chapters [aria-current] {
+  font-weight: 600;
+}
+
+#chapters button::after {
+  position: absolute;
+  inset: auto 10px 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--blue);
+  content: '';
+  transform: scaleX(var(--done, 0));
+  transform-origin: left;
+}
+
+#says {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#says[data-note] {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+#time:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+#at {
+  width: 180px;
+  accent-color: var(--blue);
+}
+
+#clock {
+  min-width: 64px;
+  font-variant-numeric: tabular-nums;
+}
+
+main {
+  position: relative;
+}
+
+iframe {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  transition: opacity var(--move-base) var(--ease-both);
+}
+
+iframe[data-loading] {
+  opacity: 0.01;
+}
+
+@media (max-width: 900px) {
+  header {
+    flex-wrap: wrap;
+  }
+
+  #chapters {
+    flex: 1;
+    overflow-x: auto;
+  }
+
+  #says {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  iframe {
+    transition: none;
+  }
+}
