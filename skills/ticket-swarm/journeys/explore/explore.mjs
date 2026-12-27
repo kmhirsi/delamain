@@ -13,7 +13,7 @@ import { mapsOf, reportOf, stampOf, walkOf } from './build.mjs';
 import { appsOf } from './detect.mjs';
 import { noAppStep, setupStep, startStep } from './next-step.mjs';
 import { measure } from './drawn.mjs';
-import { budgetOf, routesOf } from './routes.mjs';
+import { budgetOf, depthOf, routesOf } from './routes.mjs';
 
 const HELP = `delamain journeys --repo <dir>: walk the app in another repo and keep its places as frames
   --repo <dir>   the repo to walk (default: the current folder)
@@ -312,10 +312,15 @@ export class Walker {
 
   async reach(page, walk) {
     await this.fresh(page);
+    let status = null;
     try {
-      await page.goto(walk.route.startsWith('#') ? `${this.base}/${walk.route}` : `${this.base}${walk.route}`, {
-        timeout: 20_000,
-      });
+      const response = await page.goto(
+        walk.route.startsWith('#') ? `${this.base}/${walk.route}` : `${this.base}${walk.route}`,
+        {
+          timeout: 20_000,
+        },
+      );
+      status = response?.status() ?? null;
     } catch {
       return { ok: false };
     }
@@ -329,7 +334,7 @@ export class Walker {
       }
       box = got.box;
     }
-    return { ok: true, box };
+    return { ok: true, box, status };
   }
 }
 
@@ -347,7 +352,8 @@ export async function rootsOf({ walker, page, routes, until }) {
     if (roots.length > 0 && Date.now() > until) {
       break;
     }
-    if (!(await walker.reach(page, { route, presses: [] })).ok) {
+    const { ok, status } = await walker.reach(page, { route, presses: [] });
+    if (!ok || (status >= 400 && route !== '/')) {
       continue;
     }
     const face = await walker.face(page);
@@ -384,6 +390,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
   try {
     const until = Date.now() + (deadline - Date.now()) * PROBE_SHARE;
     const roots = await rootsOf({ walker, page, routes, until });
+    const depth = depthOf(roots.length);
     const perRoot = Math.max(budget.perRoot, Math.floor(budget.states / Math.max(1, roots.length)));
     for await (const root of roots) {
       if (states.length >= budget.states || Date.now() > deadline) {
@@ -440,7 +447,7 @@ export async function explore({ walker, out, routes, budget, deadline, say }) {
             const next = { route: walk.route, presses: [...walk.presses, step] };
             await add(after, next, from, root, { ...step, box });
             made += 1;
-            if (next.presses.length < budget.depth) {
+            if (next.presses.length < depth) {
               queue.push(next);
             }
           }

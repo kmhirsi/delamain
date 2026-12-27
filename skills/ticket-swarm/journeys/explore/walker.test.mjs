@@ -80,10 +80,13 @@ setTimeout(() => {
 </script>`;
 
 void test(
-  'a route that shows the page of another route is no start of its own, once the page is steady',
+  'a route that is missing or shows the page of another route is no start of its own, once the page is steady',
   { timeout: 60e3, skip: SKIP },
   async (t) => {
-    const server = createServer((_, response) => response.setHeader('content-type', 'text/html').end(SAME));
+    const server = createServer((request, response) => {
+      response.statusCode = request.url === '/gone' ? 404 : 200;
+      response.setHeader('content-type', 'text/html').end(request.url === '/gone' ? 'Not found' : SAME);
+    });
     await new Promise((done) => {
       server.listen(0, '127.0.0.1', done);
     });
@@ -93,7 +96,32 @@ void test(
     const walker = new Walker({ browser: chrome, base, report, budget: { controls: 20 } });
     const { context, page } = await walker.open(VARIANTS[0]);
     t.after(() => context.close());
-    const roots = await rootsOf({ walker, page, routes: ['/about', '/ghost', '#/ghost'], until: Date.now() + 40e3 });
+    const roots = await rootsOf({
+      walker,
+      page,
+      routes: ['/about', '/gone', '/ghost', '#/ghost'],
+      until: Date.now() + 40e3,
+    });
     assert.deepEqual(roots, ['/', '/about']);
   },
 );
+
+void test('a control with no words of its own takes the label inside it', { timeout: 60e3, skip: SKIP }, async (t) => {
+  const html = '<!doctype html><ul><li role="tab"><a aria-label="Search"><i>&nbsp;</i></a></li></ul>';
+  const server = createServer((_, response) => response.setHeader('content-type', 'text/html').end(html));
+  await new Promise((done) => {
+    server.listen(0, '127.0.0.1', done);
+  });
+  t.after(() => server.close());
+  const report = { blocked: new Set(), held: 0, errors: new Set() };
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const walker = new Walker({ browser: chrome, base, report, budget: { controls: 20 } });
+  const { context, page } = await walker.open(VARIANTS[0]);
+  t.after(() => context.close());
+  await walker.reach(page, { route: '/', presses: [] });
+  const { controls } = await walker.look(page);
+  assert.deepEqual(
+    controls.map((one) => one.label),
+    ['Search'],
+  );
+});
