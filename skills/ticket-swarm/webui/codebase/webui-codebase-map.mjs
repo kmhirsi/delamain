@@ -7,7 +7,8 @@ import { sh } from '../../runner/interface-processes.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
 import { joined, settleRuns, withRun } from './webui-codebase-runs.mjs';
-import { shardMap } from './webui-codebase-shards.mjs';
+import { LINES_MAX } from './webui-codebase-lines.mjs';
+import { isMapSource, shardMap } from './webui-codebase-shards.mjs';
 
 const SKILL = 'map-codebase';
 const MODES = new Set(['first', 'update']);
@@ -213,16 +214,20 @@ async function propose({ root, mode, way = 'single', run, record = quiet }) {
   return { before: text, after, diff: await diffOf(text, after), cost: answer.cost };
 }
 
+const wayFor = async (root, mode, asked) =>
+  mode === 'first' && (await trackedOf(root)).filter(isMapSource).length > LINES_MAX ? 'shards' : asked;
+
 export async function mapRun({
   root,
   mode,
   dryRun,
-  way = 'single',
+  way: asked = 'single',
   run = cheapRun,
   draw = (drafted) => draftOf(root, drafted),
 }) {
   const key = `${path.resolve(root)}\n${mode}`;
   if (dryRun) {
+    const way = await wayFor(root, mode, asked);
     return joined(key, () =>
       withRun(root, { kind: 'map', mode, way }, async (record) => {
         const proposal = await propose({ root, mode, way, run, record });

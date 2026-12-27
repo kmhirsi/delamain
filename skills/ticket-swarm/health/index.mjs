@@ -38,7 +38,7 @@ export {
   skillText,
   writeCache,
 } from './review-record.mjs';
-export { goneOf, readMap } from './architecture/map-reader.mjs';
+export { filesOf, goneOf, readMap } from './architecture/map-reader.mjs';
 export { readStories, storyId } from './architecture/stories-reader.mjs';
 export { pipelineSteps } from './runtime/pipeline.mjs';
 export { lastQualityRecord, recordsAt } from './quality/quality-history.mjs';
