@@ -117,6 +117,18 @@ void test('an edit marks the map as out of date until the map of the edit is dra
   await note.waitFor({ state: 'detached' });
 });
 
+void test('a map newer than the last look at the disk is not called out of date', OPTIONS, async (t) => {
+  const { gate, show, note } = await open(t);
+  gate.answer = async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), sha: 'checkout-newer' } });
+  };
+  await show();
+  await sleep(1500);
+  assert.equal(await note.count(), 0);
+  assert.equal(gate.asked, 1);
+});
+
 void test('a page opened after an edit shows the last map, marked, then the current one', OPTIONS, async (t) => {
   const { page, answers, show, edit, drawsLate, note } = await open(t);
   await show();
