@@ -14,6 +14,7 @@
     "LICENSE",
     "!**/*.test.mjs",
     "!bin/test-unit.mjs",
+    "!bin/packages.mjs",
     "!skills/ticket-swarm/fixtures/",
     "!skills/ticket-swarm/journeys/tape/samples/demo.tape"
   ],
