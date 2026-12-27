@@ -1099,7 +1099,8 @@ async function openRemote(t, options) {
         delete headers.referer;
         delete headers.host;
         const url = new URL(`${pathname}${search}`, server.url).href;
-        await route.fulfill({ response: await lane(() => route.fetch({ url, headers })) });
+        const response = await lane(() => route.fetch({ url, headers })).catch(() => null);
+        await (response ? route.fulfill({ response }) : route.abort()).catch(() => {});
       }
     });
   } else {
