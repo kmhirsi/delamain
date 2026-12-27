@@ -2,14 +2,17 @@ import { h } from '../../shell/dom.mjs';
 
 export const AGAIN_MS = 2000;
 export const AGAIN_MOST = 30_000;
+export const TRUST_MS = 8000;
 
 export const askedOf = (branch, sha) => `${branch ?? ''}@${sha}`;
 
-export function isBehind(snapshot, asked, sha) {
-  if (!snapshot) {
-    return false;
-  }
-  return Boolean(snapshot.updating) || (sha !== null && askedOf(snapshot.branch ?? null, snapshot.sha) !== asked);
+export const isApart = (snapshot, asked, sha) =>
+  Boolean(snapshot) && sha !== null && askedOf(snapshot.branch ?? null, snapshot.sha) !== asked;
+
+export const isTrusted = ({ trusted, until }, asked, now) => trusted === asked && now < until;
+
+export function isBehind({ snapshot, asked, sha, read, now }) {
+  return Boolean(snapshot?.updating) || (isApart(snapshot, asked, sha) && !isTrusted(read, asked, now));
 }
 
 export const nextWait = (wait) => Math.min(AGAIN_MOST, wait * 2);

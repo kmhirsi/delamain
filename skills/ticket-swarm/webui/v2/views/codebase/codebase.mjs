@@ -59,7 +59,17 @@ import {
   worldFor,
 } from './codebase-lens.mjs';
 import { outlineOf } from './codebase-outline.mjs';
-import { AGAIN_MS, askedOf, behindNote, drawNote, isBehind, isDue, nextWait } from './codebase-fresh.mjs';
+import {
+  AGAIN_MS,
+  TRUST_MS,
+  askedOf,
+  behindNote,
+  drawNote,
+  isApart,
+  isBehind,
+  isDue,
+  nextWait,
+} from './codebase-fresh.mjs';
 import { drawPanel, panelOf } from './codebase-panel.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
 import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs';
@@ -97,6 +107,8 @@ const read = {
   wait: AGAIN_MS,
   again: 0,
   timer: null,
+  trusted: null,
+  until: 0,
 };
 const coverage = { pending: false, error: null };
 const view = { camera: null, fitted: true, size: '', place: '', frame: '', tier: 'front' };
@@ -143,6 +155,7 @@ async function load(viewed, asked, redraw) {
       redraw();
       await fetchCodebase(viewed, false);
     }
+    Object.assign(read, { trusted: asked, until: Date.now() + TRUST_MS });
   } catch (error) {
     read.error = failureOf(error);
   }
@@ -150,7 +163,7 @@ async function load(viewed, asked, redraw) {
   redraw();
 }
 
-function lookAgain(redraw) {
+function lookAgain(redraw, at) {
   clearTimeout(read.timer);
   read.timer = setTimeout(
     () => {
@@ -158,7 +171,7 @@ function lookAgain(redraw) {
         redraw();
       }
     },
-    Math.max(0, read.again - Date.now()),
+    Math.max(0, at - Date.now()),
   );
 }
 
@@ -167,14 +180,16 @@ function readFor(model, redraw) {
   const viewed = branchSeen(head);
   const sha = viewed.checkedOut ? (head?.work ?? viewed.sha) : viewed.sha;
   const asked = askedOf(viewed.query, sha);
-  read.behind = isBehind(read.snapshot, asked, sha);
+  const now = Date.now();
+  const { snapshot } = read;
+  read.behind = isBehind({ snapshot, asked, sha, read, now });
   const behind = read.behind || (read.snapshot === null && read.error !== null && sha !== null);
-  const due = isDue({ behind, asked, read, now: Date.now() });
+  const due = isDue({ behind, asked, read, now });
   const none = read.snapshot === null && read.error === null;
   const at = model.quality?.at(-1)?.coverageAt ?? null;
   const measured = at !== null && at !== read.measured;
-  if (!read.pending && behind && !due) {
-    lookAgain(redraw);
+  if (!read.pending && !due && (behind || isApart(snapshot, asked, sha))) {
+    lookAgain(redraw, behind ? read.again : read.until);
   }
   if (!read.pending && (none || due || measured)) {
     read.measured = at;
