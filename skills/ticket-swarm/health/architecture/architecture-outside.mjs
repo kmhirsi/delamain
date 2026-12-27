@@ -471,9 +471,6 @@ function named(files) {
 
 const byPart = (files, partOf) => [...Map.groupBy(files, (file) => partOf.get(file))].filter(([part]) => part);
 
-const SHELL = /\bshell:\s*true\b/u;
-const LISTENS = /\bcreateServer\s*\(/u;
-
 function finding(id, severity, text, parts, places) {
   return {
     id: `security:${id}`,
@@ -491,11 +488,19 @@ function finding(id, severity, text, parts, places) {
   };
 }
 
-export function securityFindings(outside, { files, texts, support = [] }) {
+const OPEN = new Set(['port', 'route', 'call']);
+
+function wayFindings(ways, pick, tell) {
+  const own = ways.filter((one) => one.part && !one.dev && pick(one));
+  return [...Map.groupBy(own, (one) => one.part)].map(([part, list]) =>
+    tell(part, [...new Set(list.map((one) => one.file))], [...new Set(list.map((one) => one.name))]),
+  );
+}
+
+const lower = (text) => `${text[0].toLowerCase()}${text.slice(1)}`;
+
+export function securityFindings(outside, { files, ways = [], support = [] }) {
   const partOf = new Map(files.map((file) => [file.path, file.part]));
-  const sources = files
-    .map((file) => file.path)
-    .filter((file) => !isTestFile(file) && isReadable(file) && !support.includes(partOf.get(file)));
   const found = [];
   for (const system of outside.filter((one) => one.kind === 'library')) {
     const parts = system.users.map((user) => user.part);
@@ -519,13 +524,15 @@ export function securityFindings(outside, { files, texts, support = [] }) {
       ),
     );
   }
-  for (const [part, list] of byPart(
-    sources.filter((file) => LISTENS.test(texts.get(file) ?? '')),
-    partOf,
-  )) {
-    const text = `${part} opens a port (${named(list)}): each route must check who asks, by the address and the origin of the request.`;
-    found.push(finding(`port:${part}`, 'warning', text, [part], list));
-  }
+  const open = wayFindings(
+    ways,
+    (one) => OPEN.has(one.way),
+    (part, list, names) => {
+      const text = `${part} ${listOf(names.map(lower))} (${named(list)}): each request must be checked for who asks.`;
+      return finding(`port:${part}`, 'warning', text, [part], list);
+    },
+  );
+  found.push(...open);
   for (const system of outside) {
     const hard = system.operations.filter((one) => one.kind === 'hard' && one.files.length > 0);
     for (const [part, list] of byPart([...new Set(hard.flatMap((one) => one.files))], partOf)) {
@@ -535,12 +542,21 @@ export function securityFindings(outside, { files, texts, support = [] }) {
       found.push(finding(`hard:${system.name}:${part}`, 'warning', text, [part], list));
     }
   }
-  for (const [part, list] of byPart(
-    sources.filter((file) => SHELL.test(texts.get(file) ?? '')),
-    partOf,
-  )) {
-    const text = `${part} runs command lines through a shell in ${plural(list.length, 'file')} (${named(list)}): what a line holds must come from the repo or its owner.`;
-    found.push(finding(`shell:${part}`, 'info', text, [part], list));
-  }
-  return found;
+  const shell = wayFindings(
+    ways,
+    (one) => one.way === 'command',
+    (part, list) => {
+      const text = `${part} runs commands in ${plural(list.length, 'file')} (${named(list)}): what a line holds must come from the repo or its owner.`;
+      return finding(`shell:${part}`, 'info', text, [part], list);
+    },
+  );
+  const risky = wayFindings(
+    ways,
+    (one) => one.side === 'danger' && one.way !== 'command',
+    (part, list, names) => {
+      const text = `${part} has calls that are dangerous with text from outside, in ${named(list)}: ${listOf(names.map(lower))}.`;
+      return finding(`call:${part}`, 'info', text, [part], list);
+    },
+  );
+  return [...found, ...shell, ...risky];
 }

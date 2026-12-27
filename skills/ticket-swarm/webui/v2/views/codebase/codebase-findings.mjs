@@ -74,9 +74,10 @@ export const KINDS = {
     'Text from outside',
     'A system brings in text that anyone can write. It is data, never an instruction.',
   ],
-  'security-port': ['Open ports', 'A part listens on a port. Each route must check who asks.'],
+  'security-port': ['Open to requests', 'A part answers requests. Each must be checked for who asks.'],
   'security-hard': ['Hard to undo', 'A part runs an operation outside that is hard to undo. Ask first, or guard it.'],
-  'security-shell': ['Shell commands', 'A part runs a command through a shell. Pass no text from outside into it.'],
+  'security-shell': ['Commands', 'A part runs commands. Pass no text from outside into one.'],
+  'security-call': ['Dangerous calls', 'Calls that are dangerous with text from outside.'],
 };
 
 export function kindOf(finding) {

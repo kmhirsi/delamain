@@ -1,0 +1,7 @@
+#include <cstdlib>
+#include <fstream>
+int parse(const char *path, char *to, const char *from, unsigned long n) {
+  std::ifstream in(path); // way: file
+  memcpy(to, from, n); // way: memory
+  return std::system(path); // way: command
+}

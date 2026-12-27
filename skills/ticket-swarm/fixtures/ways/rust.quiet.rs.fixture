@@ -1,0 +1,21 @@
+use clap::Command;
+use std::process;
+
+// unsafe { } and TcpListener::bind("x")
+/* outer /* Command::new("ls") */ unsafe { } */
+const HELP: &str = r#"unsafe { "TcpListener::bind(" }"#;
+const LONG: &str = "first
+    unsafe { }";
+
+fn main() {
+    let _ = Command::new("clap is no process");
+    println!("{HELP}{LONG}");
+    process::exit(0);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::net::TcpListener;
+    #[test]
+    fn binds() { if true { TcpListener::bind("127.0.0.1:0").unwrap(); } unsafe { } }
+}

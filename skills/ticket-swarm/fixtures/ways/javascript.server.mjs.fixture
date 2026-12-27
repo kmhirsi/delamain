@@ -1,0 +1,12 @@
+import { createServer } from 'node:http';
+import { exec, spawn } from 'node:child_process';
+import express from 'express';
+const app = express();
+app.get('/users/:id', (req, res) => { // way: route
+  exec(`id ${req.params.id}`, () => res.end()); // way: command
+});
+app.post(`/run`, (req) => spawn(req.body, { shell: true })); // way: route way: command
+app.listen(80); // way: port
+createServer(app).listen(8080); // way: port
+const text = `${eval('1 + 1')} eval(2) ${{ a: `${new Function('return 1')()}` }.a}`; // way: eval
+export { text };

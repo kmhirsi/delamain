@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { waysOf } from './architecture-ways.mjs';
 import {
   dataKind,
   dataOf,
@@ -56,6 +57,8 @@ const GITHUB = {
   why: 'the tickets of a run live there',
 };
 const READ = { files: FILES, imports: [], texts: TEXTS, support: ['Harness'] };
+
+const ways = waysOf({ tracked: [...TEXTS.keys()], texts: TEXTS, files: FILES, support: ['Harness'] }).found;
 
 const github = () => outsideOf([GITHUB], READ)[0];
 
@@ -235,8 +238,8 @@ test('a skill or an agent file is read by the code that names its hyphenated nam
   );
 });
 
-test('the Security findings name what comes in, the open port, what is hard to undo and each shell', () => {
-  const found = securityFindings([github()], READ);
+test('the Security findings name what comes in, the open port, what is hard to undo and each command', () => {
+  const found = securityFindings([github()], { ...READ, ways });
   assert.ok(found.every((one) => one.lens === 'security' && one.id.startsWith('security:')));
   const byId = new Map(found.map((one) => [one.id, one]));
   assert.deepEqual([...byId.keys()].toSorted(), [

@@ -10,6 +10,7 @@ const PLACED = new Set([
   'security-port',
   'security-hard',
   'security-shell',
+  'security-call',
 ]);
 const SIZED = new Set(['relies', 'scattered', 'mixed', 'no-interface', 'fix-first', 'needs-work']);
 const ALONE = new Set(['no-map', 'gone-from-map']);

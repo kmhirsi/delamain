@@ -1,0 +1,12 @@
+#include <stdio.h>
+// strcpy(a, b); system("ls");
+/* listen(3, 1);
+   gets(line); */
+static const char *help = "system( strcpy( \" fopen(";
+int main(void) {
+  char quote = '"'; printf("%s memcpy(%c\n", help, quote);
+  fprintf(stderr, "system(");
+  queue->listen(3);
+  file_system(help);
+  return 0;
+}
