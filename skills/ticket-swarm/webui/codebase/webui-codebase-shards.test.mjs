@@ -438,3 +438,20 @@ test('an area the top run forgot joins the part that holds its neighbours, not a
     ],
   );
 });
+
+test('a package named under Outside is not a file that is gone', () => {
+  const map = [
+    '# Map',
+    '',
+    '## App',
+    '',
+    'The app.',
+    '',
+    '- **Start**: It starts. `src/a.js`, `src/lost.js`',
+    '',
+    '## Outside',
+    '',
+    '- **Azure**: The cloud. Packages: `@azure/identity`, `fs/promises`.',
+  ].join('\n');
+  assert.deepEqual(goneOf(map, ['src/a.js']), ['src/lost.js']);
+});
