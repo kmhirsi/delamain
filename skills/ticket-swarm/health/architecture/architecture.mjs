@@ -139,6 +139,16 @@ async function withYourDocs(root, tree) {
   return tree;
 }
 
+const NEWLINE = 10;
+
+function linesIn(bytes) {
+  let count = 0;
+  for (let at = bytes.indexOf(NEWLINE); at >= 0; at = bytes.indexOf(NEWLINE, at + 1)) {
+    count += 1;
+  }
+  return count + (bytes.length > 0 && bytes.at(-1) !== NEWLINE ? 1 : 0);
+}
+
 async function diskTreeOf(root, exec, listed = null) {
   const names = listed ?? (await checkoutFiles(root, exec));
   const lines = new Map();
@@ -151,8 +161,7 @@ async function diskTreeOf(root, exec, listed = null) {
       return;
     }
     const text = bytes.toString('utf8');
-    const count = text === '' ? 0 : text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
-    lines.set(file, count);
+    lines.set(file, linesIn(bytes));
     texts.set(file, text);
   });
   return { tracked, lines, texts, disk: true };

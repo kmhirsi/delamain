@@ -246,9 +246,18 @@ function closest(file, hits) {
 const isRustRoot = (file) => RUST_ROOTS.includes(path.posix.basename(file)) || path.posix.basename(file) === 'mod.rs';
 const selfDir = (file) => (isRustRoot(file) ? dirOf(file) : join(dirOf(file), stemOf(file)));
 
+function keep(groups, key, one) {
+  if (groups.has(key)) {
+    groups.get(key).push(one);
+  } else {
+    groups.set(key, [one]);
+  }
+}
+
 export function nativeResolver({ tracked, texts, parsed }) {
   const files = [...tracked];
   let cache = null;
+  let goDirs = null;
   const index = () => {
     if (cache) {
       return cache;
@@ -258,13 +267,13 @@ export function nativeResolver({ tracked, texts, parsed }) {
       const segments = file.split('/');
       for (let at = 0; at < segments.length; at++) {
         const key = segments.slice(at).join('/');
-        suffixes.set(key, [...(suffixes.get(key) ?? []), file]);
+        keep(suffixes, key, file);
       }
     }
     const packages = new Map();
     for (const [file, info] of parsed) {
       if (JVM.test(file) && info.package !== undefined) {
-        packages.set(info.package, [...(packages.get(info.package) ?? []), { file, own: info.own }]);
+        keep(packages, info.package, { file, own: info.own });
       }
     }
     cache = {
@@ -411,13 +420,19 @@ export function nativeResolver({ tracked, texts, parsed }) {
     return target && tracked.has(target) ? [{ target }] : [];
   }
 
+  function goFiles() {
+    goDirs ??= Map.groupBy(
+      files.filter((file) => GO.test(file) && !isNativeTest(file)),
+      dirOf,
+    );
+    return goDirs;
+  }
+
   function goImport(file, one) {
     for (const [name, dir] of index().mods) {
       if (one.source === name || one.source.startsWith(`${name}/`)) {
         const folder = join(dir, one.source.slice(name.length + 1));
-        return files
-          .filter((other) => GO.test(other) && dirOf(other) === folder && !isNativeTest(other) && other !== file)
-          .map((target) => ({ target }));
+        return (goFiles().get(folder) ?? []).filter((other) => other !== file).map((target) => ({ target }));
       }
     }
     const segments = one.source.split('/');

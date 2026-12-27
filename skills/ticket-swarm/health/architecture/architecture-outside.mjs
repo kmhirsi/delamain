@@ -72,16 +72,22 @@ function operationsOf(system, { scope, texts, commands }) {
   return ranOf(system, declared, { scope, texts, commands });
 }
 
-function takenOf(system, imports) {
+function gather(groups, name, file) {
+  if (groups.has(name)) {
+    groups.get(name).add(file);
+  } else {
+    groups.set(name, new Set([file]));
+  }
+}
+
+function takenOf(imports) {
   const taken = new Map();
   for (const one of imports) {
-    if (system.packages.includes(one.package) && !isTestFile(one.file)) {
-      for (const name of one.names ?? []) {
-        taken.set(name, [...new Set([...(taken.get(name) ?? []), one.file])]);
-      }
+    for (const name of one.names ?? []) {
+      gather(taken, name, one.file);
     }
   }
-  return [...taken].map(([name, files]) => ({ name, kind: 'import', files: files.toSorted() }));
+  return [...taken].map(([name, files]) => ({ name, kind: 'import', files: [...files].toSorted() }));
 }
 
 function ranOf(system, declared, { scope, texts, commands }) {
@@ -99,11 +105,11 @@ function ranOf(system, declared, { scope, texts, commands }) {
     for (const [first, second] of callsOf(texts.get(file) ?? '', system.commands, groups)) {
       const name = groups.has(first) ? second && `${first} ${second}` : first;
       if (name && !known.has(name) && !commands.has(first)) {
-        extra.set(name, [...new Set([...(extra.get(name) ?? []), file])]);
+        gather(extra, name, file);
       }
     }
   }
-  return [...rows, ...[...extra].map(([name, files]) => ({ name, kind: null, files }))];
+  return [...rows, ...[...extra].map(([name, files]) => ({ name, kind: null, files: [...files] }))];
 }
 
 export function outsideOf(declared, { files, imports, texts, support = [], listed = new Map() }) {
@@ -119,34 +125,46 @@ export function outsideOf(declared, { files, imports, texts, support = [], liste
   const sources = files.map((file) => file.path).filter((file) => !isTestFile(file) && isReadable(file));
   const product = (file) => !support.includes(partOf.get(file));
   const allCommands = new Set(declared.flatMap((one) => one.commands));
+  const byPackage = Map.groupBy(
+    imports.map((one, at) => ({ ...one, at })).filter((one) => one.package && !isTestFile(one.file)),
+    (one) => one.package,
+  );
+  const parts = new Set(files.map((file) => file.part));
   return systems
     .map((system) => {
-      const reached = new Set(
-        imports.filter((one) => system.packages.includes(one.package) && !isTestFile(one.file)).map((one) => one.file),
-      );
+      const taken = [...new Set(system.packages)]
+        .flatMap((name) => byPackage.get(name) ?? [])
+        .toSorted((a, b) => a.at - b.at);
+      const reached = new Set(taken.map((one) => one.file));
       let scope = [];
       if (system.commands.length > 0) {
         const names = system.commands.map(escape).join('|');
         const call = new RegExp(`\\(\\s*${Q}(?:${names})${Q}\\s*,`, 'u');
         const mentions = new RegExp(`${Q}(?:${names})${Q}|\\b(?:${names})(?:[A-Z]\\w*)?\\(`, 'u');
-        scope = sources.filter((file) => mentions.test(texts.get(file) ?? ''));
+        scope = sources.filter((file) => {
+          const text = texts.get(file) ?? '';
+          return system.commands.some((command) => text.includes(command)) && mentions.test(text);
+        });
         scope.filter((file) => call.test(texts.get(file))).forEach((file) => reached.add(file));
       }
-      const parts = new Set(files.map((file) => file.part));
       const declaredUsers = (system.usedBy ?? []).filter((part) => parts.has(part));
       if (system.commands.length === 0) {
         scope = sources.filter((file) => declaredUsers.includes(partOf.get(file)));
       }
       const operations = [
         ...operationsOf(system, { scope: scope.filter(product), texts, commands: allCommands }),
-        ...takenOf(system, imports),
+        ...takenOf(taken),
       ];
       operations.flatMap((one) => (system.commands.length > 0 ? one.files : [])).forEach((file) => reached.add(file));
       const users = new Map(declaredUsers.map((part) => [part, []]));
       for (const file of reached) {
         const part = partOf.get(file);
         if (part) {
-          users.set(part, [...(users.get(part) ?? []), file]);
+          if (users.has(part)) {
+            users.get(part).push(file);
+          } else {
+            users.set(part, [file]);
+          }
         }
       }
       const { name, purpose, commands, packages: imported } = system;
