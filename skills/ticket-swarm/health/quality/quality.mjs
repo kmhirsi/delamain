@@ -99,8 +99,7 @@ function listFiles(root, exec) {
   return files.length > 0 ? [...new Set(files)] : walkFiles(root);
 }
 
-function sourceFiles(root, exec) {
-  const files = [];
+function* sourceFiles(root, exec) {
   for (const file of listFiles(root, exec)) {
     if (!SOURCE.test(file) || VENDORED.test(file) || GENERATED_NAME.test(file)) {
       continue;
@@ -113,9 +112,8 @@ function sourceFiles(root, exec) {
     if (text.includes('\0') || GENERATED_HEAD.test(text.split('\n', 5).join('\n'))) {
       continue;
     }
-    files.push({ file: slash(file), text });
+    yield { file: slash(file), text };
   }
-  return files;
 }
 
 const nonBlank = (lines) => lines.filter((line) => line.trim() !== '').length;
@@ -395,7 +393,6 @@ const reason = (error) => String(error?.message ?? error).split('\n')[0];
 
 export async function qualityOf(root, { exec, comparable = COMPARABLE_FILES }) {
   const limits = thresholdsOf(root);
-  const files = sourceFiles(root, exec);
   const notes = [];
   let parser = null;
   try {
@@ -403,19 +400,9 @@ export async function qualityOf(root, { exec, comparable = COMPARABLE_FILES }) {
   } catch (error) {
     notes.push(`JS and TS checks did not run: oxc-parser could not load (${reason(error)})`);
   }
-  let dupes = new Map();
-  if (files.length > comparable) {
-    notes.push(`Duplication did not run: the repo has more than ${comparable} source files`);
-  } else {
-    try {
-      dupes = duplicates(root, exec, limits, new Map(files.map((f) => [f.file, f.text])));
-    } catch (error) {
-      notes.push(`Duplication did not run: jscpd failed (${reason(error)})`);
-    }
-  }
-  let remediation = 0;
-  let development = 0;
-  const graded = files.map(({ file, text }) => {
+  const read = [];
+  const texts = new Map();
+  for (const { file, text } of sourceFiles(root, exec)) {
     const lines = nonBlank(text.split(/\r?\n/u));
     const issues = [];
     if (lines > limits['file-lines']) {
@@ -424,6 +411,26 @@ export async function qualityOf(root, { exec, comparable = COMPARABLE_FILES }) {
     if (parser && JS_TS.test(file)) {
       issues.push(...treeIssues(parser, file, text, limits));
     }
+    read.push({ file, lines, issues });
+    if (read.length <= comparable) {
+      texts.set(file, text);
+    } else {
+      texts.clear();
+    }
+  }
+  let dupes = new Map();
+  if (read.length > comparable) {
+    notes.push(`Duplication did not run: the repo has more than ${comparable} source files`);
+  } else {
+    try {
+      dupes = duplicates(root, exec, limits, texts);
+    } catch (error) {
+      notes.push(`Duplication did not run: jscpd failed (${reason(error)})`);
+    }
+  }
+  let remediation = 0;
+  let development = 0;
+  const graded = read.map(({ file, lines, issues }) => {
     issues.push(...(dupes.get(file) ?? []));
     issues.sort((a, b) => a.line - b.line || a.check.localeCompare(b.check));
     const minutes = minutesOf(issues);

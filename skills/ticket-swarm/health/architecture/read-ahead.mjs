@@ -6,6 +6,7 @@ const ENTRY = new URL('read-worker.mjs', import.meta.url);
 const BATCH = 100;
 export const AHEAD_FROM = 1500;
 const READERS = 4;
+const LIMITS = { maxYoungGenerationSizeMb: 16 };
 
 export async function readAhead(files, { from = AHEAD_FROM, readers = READERS } = {}) {
   if (files.length < from) {
@@ -28,7 +29,7 @@ export async function readAhead(files, { from = AHEAD_FROM, readers = READERS } 
     await lane(worker);
   };
   const count = Math.max(1, Math.min(readers, availableParallelism() - 1));
-  const workers = Array.from({ length: count }, () => new Worker(ENTRY));
+  const workers = Array.from({ length: count }, () => new Worker(ENTRY, { resourceLimits: LIMITS }));
   try {
     await Promise.all(workers.map(lane));
   } catch {

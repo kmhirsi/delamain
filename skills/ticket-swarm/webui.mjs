@@ -9,6 +9,7 @@ import { noteRepo } from './webui/home/webui-repos.mjs';
 import { listSessions } from './webui/plan/webui-plan.mjs';
 import { openBrowser } from './webui/server/webui-open.mjs';
 import { remoteControl } from './webui/server/webui-remote.mjs';
+import { builder } from './webui/codebase/webui-codebase-thread.mjs';
 import { startServer } from './webui/server/webui-server.mjs';
 import { shoot } from './webui/server/webui-shot.mjs';
 import { findTailscale, remoteAllowed, runWith } from './webui/server/webui-tailscale.mjs';
@@ -111,7 +112,8 @@ export async function main(argv) {
         probe: values.probe,
       });
     } finally {
-      server.close();
+      await server.close();
+      await builder.close();
     }
     return;
   }

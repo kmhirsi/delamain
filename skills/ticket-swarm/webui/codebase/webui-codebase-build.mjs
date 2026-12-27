@@ -1,7 +1,13 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { architectureFile, architectureOf, recordArchitecture } from '../../health/architecture-record.mjs';
+import {
+  architectureCounts,
+  architectureFile,
+  architectureOf,
+  recordArchitecture,
+} from '../../health/architecture-record.mjs';
+import { checkoutOf } from '../../health/architecture/checkout.mjs';
 import { execFile } from '../../health/index.mjs';
 import { planFor } from '../v2/views/codebase/codebase-layout.mjs';
 
@@ -47,6 +53,15 @@ export async function buildCheckout(root, checkout) {
     keepPlan(root, { sha, head, plan });
   }
   return { ...snapshot, plan };
+}
+
+export async function countCheckout(root) {
+  const checkout = await checkoutOf(root);
+  if (!checkout) {
+    throw new Error('git could not list the files of the checkout');
+  }
+  const counts = architectureCounts(await recordArchitecture({ root, exec: execFile, checkout }));
+  return { checkout: { stamp: checkout.stamp, head: checkout.head }, counts };
 }
 
 export async function buildCommit(root, sha, texts = {}) {

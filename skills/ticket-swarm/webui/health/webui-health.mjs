@@ -1,9 +1,12 @@
 import { execFile, spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { setTimeout as wait } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { ASKED, ASK_SERVER } from '../../health/coverage-record.mjs';
 import { PROVIDER_CHECKS } from '../../health/index.mjs';
+import { builder } from '../codebase/webui-codebase-thread.mjs';
 
 const HEALTH = path.join(import.meta.dirname, '../..', 'health', 'registry', 'schedule.mjs');
 const INDEX = path.join(import.meta.dirname, '../..', 'health', 'index.mjs');
@@ -23,22 +26,42 @@ export async function startGate(root, parent) {
   return JSON.parse(stdout).checks;
 }
 
-export function healthSource(root) {
+const readHere = async (root) => builder.call('countCheckout', root);
+
+async function answerWith(child, read) {
+  const answer = await read().catch((error) => ({ error: String(error) }));
+  if (child.stdin.writable) {
+    child.stdin.write(`${ASKED} ${JSON.stringify(answer)}\n`);
+  }
+}
+
+export function healthSource(root, { read = readHere, script = HEALTH } = {}) {
   let child = null;
   let lines = null;
   let latest = null;
   let first = null;
   let closed = false;
+  const results = new EventEmitter();
   let exited = Promise.resolve();
+  let answered = Promise.resolve();
   const start = () => {
     first = Promise.withResolvers();
-    child = spawn(process.execPath, [HEALTH, root], { windowsHide: true, stdio: ['pipe', 'pipe', 'inherit'] });
+    child = spawn(process.execPath, [script, root, ASK_SERVER], {
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'inherit'],
+    });
     exited = once(child, 'close').then(() => {});
     child.stdin.on('error', () => {});
     lines = createInterface({ input: child.stdout });
+    const asker = child;
     lines.on('line', (line) => {
+      if (line === ASKED) {
+        answered = answerWith(asker, () => read(root));
+        return;
+      }
       latest = JSON.parse(line);
       first.resolve();
+      results.emit('result');
     });
     const { resolve, reject } = first;
     child.on('close', (code) => {
@@ -52,7 +75,7 @@ export function healthSource(root) {
   };
   const ask = async (line) => {
     if (child && !closed) {
-      const answer = Promise.race([once(lines, 'line'), once(child, 'close')]);
+      const answer = Promise.race([once(results, 'result'), once(child, 'close')]);
       child.stdin.write(`${line}\n`);
       await answer;
     }
@@ -74,7 +97,7 @@ export function healthSource(root) {
       const current = child;
       current?.stdin.end();
       const timer = setTimeout(() => current?.kill(), CLOSE_MS);
-      await exited;
+      await Promise.all([exited, Promise.race([answered, wait(CLOSE_MS, undefined, { ref: false })])]);
       clearTimeout(timer);
     },
   };
