@@ -1,33 +1,38 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { THREAT_DOC, ThreatError, confirmedText, readThreats } from '../../health/architecture-record.mjs';
+import {
+  THREAT_DOC,
+  ThreatError,
+  actedText,
+  confirmedText,
+  diskTree,
+  isAct,
+  readThreats,
+} from '../../health/architecture-record.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 
-const onDisk = (root) => ({
-  has: (file) => existsSync(path.join(root, file)),
-  textOf: (file) => readFileSync(path.join(root, file), 'utf8'),
-});
-
-export function confirmThreats(root, { digest, drop = [] }, { now = Date.now() } = {}) {
+function rewrite(root, now, change) {
   const file = path.join(root, THREAT_DOC);
   if (!existsSync(file)) {
     throw new ThreatError(404, `There is no ${THREAT_DOC}.`);
   }
   const at = new Date(now).toISOString().slice(0, 10);
-  const text = confirmedText(readFileSync(file, 'utf8'), { digest, drop, at });
+  const text = change(readFileSync(file, 'utf8'), at);
   writeFileSync(file, text);
-  return readThreats(text, onDisk(root));
+  return readThreats(text, diskTree(root));
 }
 
-export function confirmThreatsRoute({ root, changed }) {
+export const confirmThreats = (root, { digest, drop = [] }, { now = Date.now() } = {}) =>
+  rewrite(root, now, (text, at) => confirmedText(text, { digest, drop, at }));
+
+export const actOnThreat = (root, { act, id, digest, reason }, { now = Date.now() } = {}) =>
+  rewrite(root, now, (text, at) => actedText(text, { act, id, digest, reason, at, tree: diskTree(root) }));
+
+function threatRoute({ root, changed }, act) {
   return async (req, res) => {
     try {
       guard(req);
-      const { digest, drop = [] } = await readBody(req);
-      if (typeof digest !== 'string' || !Array.isArray(drop)) {
-        throw new ThreatError(400, 'Name the model that was read.');
-      }
-      const threatModel = confirmThreats(root, { digest, drop });
+      const threatModel = act(root, (await readBody(req)) ?? {});
       changed?.();
       reply(res, 200, { threatModel });
     } catch (error) {
@@ -35,3 +40,19 @@ export function confirmThreatsRoute({ root, changed }) {
     }
   };
 }
+
+export const confirmThreatsRoute = (given) =>
+  threatRoute(given, (root, { digest, drop = [] }) => {
+    if (typeof digest !== 'string' || !Array.isArray(drop)) {
+      throw new ThreatError(400, 'Name the model that was read.');
+    }
+    return confirmThreats(root, { digest, drop });
+  });
+
+export const actOnThreatRoute = (given) =>
+  threatRoute(given, (root, { act, id, digest, reason }) => {
+    if (typeof digest !== 'string' || typeof id !== 'string' || !isAct(act)) {
+      throw new ThreatError(400, 'Name the threat, what to do with it, and the model that was read.');
+    }
+    return actOnThreat(root, { act, id, digest, reason });
+  });

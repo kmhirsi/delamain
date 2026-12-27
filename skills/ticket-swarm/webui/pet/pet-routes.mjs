@@ -25,6 +25,7 @@ function settingsOf(body) {
   };
 }
 
+const listOf = (value) => (Array.isArray(value) ? value.filter((one) => typeof one === 'string') : []);
 const defined = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
 function messageOf(root, body, uploads) {
@@ -74,7 +75,7 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, home }) {
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),
     '/pet/move': (body) => sessions.moveTo({ id: body?.id, settings: defined(settingsOf(body?.settings)) }),
     '/pet/task': (body) => sessions.stopTask({ id: body?.id, task: String(body?.task ?? '') }),
-    '/pet/draft/accept': (body) => sessions.drafts.accept({ id: String(body?.id ?? '') }),
+    '/pet/draft/accept': (body) => sessions.drafts.accept({ id: String(body?.id ?? ''), drop: listOf(body?.drop) }),
     '/pet/draft/discard': (body) => sessions.drafts.discard({ id: String(body?.id ?? '') }),
     '/pet/draft/commit': (body) => sessions.drafts.commit({ id: String(body?.id ?? ''), message: body?.message }),
   };

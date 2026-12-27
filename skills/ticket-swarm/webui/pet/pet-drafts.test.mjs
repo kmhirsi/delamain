@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import { THREAT_DOC } from '../../health/architecture-record.mjs';
 import { commitMessage } from '../server/webui-repo-acts.mjs';
 import { petDrafts } from './pet-drafts.mjs';
 
@@ -193,6 +194,48 @@ describe('the drafts of the chat', () => {
     writeFileSync(path.join(root, '.git', 'hooks', 'pre-commit'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     assert.equal((await drafts.commit('d1')).patch.state, 'committed');
     assert.equal(run('log', '-1', '--format=%s').trim(), 'Create sync.mjs');
+  });
+
+  it('writes a threat model only as the owner confirms it, without what was unticked', async () => {
+    const { root, dir, run } = repo();
+    const drafts = petDrafts({ root, dir, now: () => 5, draw: async (_root, { after }) => JSON.parse(after) });
+    const one = {
+      id: 'reads',
+      title: 'Reads the notes',
+      from: 'guest',
+      to: 'notes',
+      state: 'open',
+      in: [{ file: 'src/store.mjs', line: 1, text: 'export const a = 1;' }],
+      why: 'No lock.',
+    };
+    const model = {
+      actors: [{ id: 'guest', name: 'A guest' }],
+      assets: [
+        { id: 'notes', name: 'The notes' },
+        { id: 'name', name: 'Your good name' },
+      ],
+      threats: [one, { ...one, id: 'talks', to: 'name' }, { ...one, id: 'left-out' }],
+    };
+    const input = {
+      view: 'codebase',
+      title: 'First model',
+      files: [{ path: THREAT_DOC, text: JSON.stringify(model) }],
+    };
+    const { patch } = await drafts.build({ thread: 't1', id: 'd1', input });
+    assert.deepEqual([patch.state, patch.facts], ['open', [{ tone: 'green', text: '3 new threats' }]], patch.error);
+    assert.equal(existsSync(path.join(root, THREAT_DOC)), false);
+    const { preview } = await drafts.full('d1');
+    assert.equal(preview.name, 'threats');
+    assert.equal(preview.drawn.confirmed, null);
+    const done = await drafts.accept('d1', { drop: ['name', '#left-out'] });
+    assert.deepEqual([done.threatModel.state, done.threatModel.confirmedAt], ['confirmed', '1970-01-01']);
+    const written = JSON.parse(text(root, THREAT_DOC));
+    assert.deepEqual(
+      [written.assets, written.threats].map((list) => list.map(({ id }) => id)),
+      [['notes'], ['reads']],
+    );
+    assert.equal((await drafts.commit('d1')).patch.state, 'committed');
+    assert.equal(run('show', '--name-only', '--format=', 'HEAD').trim(), THREAT_DOC);
   });
 
   it('refuses to write over a file that changed since the draft', async () => {

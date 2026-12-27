@@ -1,6 +1,6 @@
-import { MAP_DOC } from '../../health/architecture-record.mjs';
+import { diskTree, MAP_DOC, readThreats, THREAT_DOC, threatChanges } from '../../health/architecture-record.mjs';
 import { execFile, readMap, readStories } from '../../health/index.mjs';
-import { commitArchitecture, servedOf } from './webui-codebase.mjs';
+import { codebaseOf, commitArchitecture, servedOf } from './webui-codebase.mjs';
 
 const BUFFER = { maxBuffer: 256 * 1024 * 1024 };
 
@@ -132,6 +132,9 @@ async function trackedAt(root, exec, sha) {
 }
 
 export async function changesOf(root, { file, before, after, exec = execFile }) {
+  if (file === THREAT_DOC) {
+    return { file, ...threatChanges(before, after) };
+  }
   if (file !== MAP_DOC) {
     return { file, ...storyChanges(before, after) };
   }
@@ -139,6 +142,11 @@ export async function changesOf(root, { file, before, after, exec = execFile }) 
 }
 
 export async function draftOf(root, { file, before, after, texts = { [file]: after }, exec = execFile }) {
+  if (file === THREAT_DOC) {
+    const threatModel = readThreats(after, diskTree(root));
+    const changes = await changesOf(root, { file, before, after });
+    return { ...servedOf(root, { ...(await codebaseOf(root, { exec })), threatModel }), changes };
+  }
   const sha = await headOf(root, exec);
   const snapshot = await commitArchitecture(root, { exec, sha, texts });
   return { ...servedOf(root, snapshot), changes: await changesOf(root, { file, before, after, exec }) };

@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { MAP, STORIES, makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
+import { THREAT_DOC } from '../../health/architecture-record.mjs';
 import { draftOf, partChanges, storyChanges } from './webui-codebase-draft.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -93,6 +96,32 @@ void test('a map draft shows the drafted parts, even before the map doc is commi
   assert.ok(answer.parts.some((part) => part.name === 'Web UI'));
   assert.equal(answer.changes.parts['Web UI'], 'new');
   assert.deepEqual(answer.changes.removed, []);
+});
+
+void test('a draft of the threat model is read against the files on disk, and marks what is new', async (t) => {
+  const repo = makeArchitectureRepo();
+  t.after(() => repo.cleanup());
+  const one = {
+    id: 'steal',
+    title: 'A page reads a save',
+    from: 'site',
+    to: 'saves',
+    state: 'open',
+    in: [{ file: 'webui/play.mjs', line: 1 }],
+    why: 'Nothing checks who asks.',
+  };
+  const model = {
+    confirmed: null,
+    actors: [{ id: 'site', name: 'A website' }],
+    assets: [{ id: 'saves', name: 'Your saves' }],
+    threats: [one],
+  };
+  const answer = await draftOf(repo.root, { file: THREAT_DOC, before: null, after: JSON.stringify(model) });
+  assert.equal(answer.threatModel.state, 'draft');
+  assert.deepEqual(answer.threatModel.problems, []);
+  assert.deepEqual(answer.changes.threats, { steal: 'new' });
+  assert.ok(answer.parts.some((part) => part.name === 'Web UI'));
+  assert.equal(existsSync(join(repo.root, THREAT_DOC)), false);
 });
 
 void test('an area that keeps its words and files under a new name is renamed, not new', () => {

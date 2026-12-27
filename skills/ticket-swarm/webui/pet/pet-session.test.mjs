@@ -582,6 +582,9 @@ describe('the pet prompt', () => {
       session: 's',
       allow: ['Bash(ls)'],
     });
+    assert.deepEqual(JSON.parse(argv[argv.indexOf('--settings') + 1]).permissions.deny, [
+      'Edit(docs/agents/threat-model.json)',
+    ]);
     assert.deepEqual(JSON.parse(argv[argv.indexOf('--settings') + 1]).permissions.allow, [
       'Bash(ls)',
       'mcp__swarm-home__show',

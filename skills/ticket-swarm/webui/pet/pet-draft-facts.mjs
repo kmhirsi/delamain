@@ -163,6 +163,14 @@ export function mapFacts(changes) {
   ];
 }
 
+export function threatFacts(changes) {
+  return [
+    ...fact(marked(changes.threats, 'new'), 'green', (n) => plural(n, 'new threat')),
+    ...fact(marked(changes.threats, 'changed'), 'blue', (n) => plural(n, 'threat changes', 'threats change')),
+    ...fact(changes.removed?.length ?? 0, 'red', (n) => plural(n, 'threat removed', 'threats removed')),
+  ];
+}
+
 export function storyFacts(changes) {
   return [
     ...fact(marked(changes.stories, 'new'), 'green', (n) => plural(n, 'new story', 'new stories')),

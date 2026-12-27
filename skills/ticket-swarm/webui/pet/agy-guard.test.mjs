@@ -64,6 +64,15 @@ describe('the guard of an Antigravity chat', () => {
     }
   });
 
+  it('keeps the threat model out of its hands in every mode: a change is a draft the owner confirms', () => {
+    for (const mode of ['default', 'acceptEdits', 'auto']) {
+      const file = path.join(root, 'docs', 'agents', 'Threat-Model.json');
+      const { decision, reason } = judge(uses('write_file', { TargetFile: file }), policy(mode));
+      assert.equal(decision, 'deny');
+      assert.match(reason, /tool "propose"/u);
+    }
+  });
+
   it('writes down what a helper does with its arguments, and the root without them', () => {
     const base = { ...uses('read_file', { Path: 'a.md' }), stepIdx: 4, conversationId: 'h', rootConversationId: 'r' };
     assert.deepEqual(eventOf(base, 7), {

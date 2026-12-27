@@ -39,7 +39,10 @@ test('the passport lines name the repo, its targets with their proof, and what i
 });
 
 test('the system prompt sends a change to a view through a draft, and the picture of the page is gone', () => {
-  assert.match(SYSTEM, /builds three views with you by talking: Architecture \(docs\/MAP\.md and docs\/STORIES\.md\)/u);
+  assert.match(
+    SYSTEM,
+    /builds three views with you by talking: Architecture \(docs\/MAP\.md and docs\/STORIES\.md, or docs\/agents\/threat-model\.json in a draft of its own\)/u,
+  );
   assert.match(
     SYSTEM,
     /do not edit those files: read what you need with your file tools \(a shell command would stop the owner for an OK\), then call mcp__swarm-home__propose with the change itself/u,

@@ -12,7 +12,7 @@ import { contractFileRoute, contractRoute, contractShots } from '../model/webui-
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
-import { confirmThreatsRoute } from '../codebase/webui-codebase-threats.mjs';
+import { actOnThreatRoute, confirmThreatsRoute } from '../codebase/webui-codebase-threats.mjs';
 import { codebaseRunsRead, codebaseRunsRoute, jobsRead, jobsStopRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
 import { designSpecRoutes } from './webui-design-spec.mjs';
@@ -407,6 +407,7 @@ export function pageRoutes(options) {
     '/codebase/runs': codebaseRunsRoute({ root }),
     '/codebase/coverage': coverageRoute({ root, changed }),
     '/codebase/threats/confirm': confirmThreatsRoute({ root, changed }),
+    '/codebase/threats/act': actOnThreatRoute({ root, changed }),
     '/design-spec': design.post,
     '/design-spec/write': design.write,
     '/passport/model': passportModelRoute({ root }),
