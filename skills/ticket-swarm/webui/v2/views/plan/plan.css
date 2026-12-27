@@ -1178,6 +1178,7 @@ article > .draft-suggestion {
 
 .plan .focus-card {
   flex: none;
+  overflow: clip;
 }
 
 .plan .focus-card header {
@@ -1258,13 +1259,15 @@ article > .draft-suggestion {
 }
 
 .plan .focus-card footer {
+  position: sticky;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-2) var(--space-3);
   border-top: 1px solid var(--line-soft);
-  background: color-mix(in srgb, var(--blue) 6%, transparent);
+  background: color-mix(in srgb, var(--blue) 6%, var(--panel));
 }
 
 @container (width <= 40rem) {

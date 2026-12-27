@@ -33,6 +33,10 @@
       "reason": "The explorer: its report page is written into the repo it walks, not the Web UI"
     },
     {
+      "match": "skills/ticket-swarm/journeys/tape/demo/**",
+      "reason": "The strip of the recorded demo: it stands around the Web UI, in its colours, and is not part of it"
+    },
+    {
       "match": "**/agent-test-dom.mjs",
       "reason": "Test DOM"
     },
@@ -77,12 +81,12 @@
     {
       "match": "docs/reels/*",
       "kinds": ["asset"],
-      "reason": "The README reels: recordings of the journeys, written by journeys/readme-reels.mjs, not parts of the app"
+      "reason": "The README reels: recordings written by journeys/tape/film.mjs and journeys/readme-reels.mjs, not parts of the app"
     },
     {
-      "match": "docs/reels/stills/*",
+      "match": "skills/ticket-swarm/journeys/tape/samples/*.ending/*",
       "kinds": ["asset"],
-      "reason": "The README stills: frames of the journeys, not parts of the app"
+      "reason": "The pictures of the staged ending of a recorded run: shots of the app that its review page shows, not parts of the app"
     },
     {
       "match": "demo/**",

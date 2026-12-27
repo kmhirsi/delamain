@@ -3,19 +3,31 @@ import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { shellTokens } from '../../webui/v2/shell/tokens.mjs';
 import { listenOn, reply } from '../../webui/server/webui-http.mjs';
-import { EVENTS, THREAD, answerFor, askOf, framesOf, postFor, postsOf, streamFor } from './frames.mjs';
+import { EVENTS, THREAD, answerFor, askOf, drawingFor, framesOf, postFor, postsOf, streamFor } from './frames.mjs';
+import { endingOf, withEnding } from './ending.mjs';
 import { bodyOf, decodeTape } from './pack.mjs';
 import { isPagePath, pageFile } from './page-files.mjs';
-import { VERSION, pathOf, readStore } from './store.mjs';
+import { openRun } from './run-play.mjs';
+import { VERSION, keyOf, pathOf, readStore } from './store.mjs';
 
 const HOST = '127.0.0.1';
 const HOLD_MS = 25_000;
+const DEMO = path.join(import.meta.dirname, 'demo');
+const DEMO_FILES = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/demo/demo.css': ['demo.css', 'text/css; charset=utf-8'],
+  '/demo/demo.mjs': ['demo.mjs', 'text/javascript; charset=utf-8'],
+  '/demo/film.css': ['film.css', 'text/css; charset=utf-8'],
+  '/demo/film.mjs': ['film.mjs', 'text/javascript; charset=utf-8'],
+  '/demo/inside.js': ['inside.js', 'text/javascript; charset=utf-8'],
+};
 
 const HELP = `play.mjs: serve a tape as the Web UI, with no agent, no GitHub and no network
   play.mjs <file.tape | folder of a raw tape> [--port <n>] [--scene <name>]`;
 
-async function load(file) {
+async function load(file, demo) {
   if (statSync(file).isDirectory()) {
     const raw = await readStore(file);
     return { scenes: framesOf(raw), posts: postsOf(raw), body: raw.body };
@@ -24,7 +36,9 @@ async function load(file) {
   if (tape.version !== VERSION) {
     throw new Error(`${file} has version ${tape.version}, and this player reads ${VERSION}.`);
   }
-  return { ...tape, body: (hash) => bodyOf(tape.bodies[hash]) };
+  const played = { ...tape, body: (hash) => bodyOf(tape.bodies[hash]) };
+  const ending = demo ? endingOf(file) : null;
+  return ending ? withEnding(played, ending) : played;
 }
 
 const said = (event, bytes) => `${event === 'message' ? '' : `event: ${event}\n`}data: ${bytes.toString('utf8')}\n\n`;
@@ -45,6 +59,24 @@ function valueOf(bytes) {
   }
 }
 
+function sendAt(res, at) {
+  const { body, type } = pageFile('/v2');
+  const inside = `<style>.toast[data-tone='red'],.toast:nth-last-child(n+2){display:none}</style><script src="/demo/inside.js" data-at="${at}"></script>`;
+  res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+  res.end(body.toString('utf8').replace('<script', `${inside}<script`));
+}
+
+function chaptersOf({ chapters, scenes }) {
+  const momentOf = (scene) => scenes.map(({ name, t }) => ({ name, t })).find(({ name }) => name === scene);
+  return chapters.map(({ lapse, scene, ...chapter }) => ({
+    ...chapter,
+    ...(scene && { scene: momentOf(scene) }),
+    ...(lapse && {
+      moments: scenes.filter(({ name }) => name.startsWith(`${lapse}-`)).map(({ name, t }) => ({ name, t })),
+    }),
+  }));
+}
+
 function sendPage(req, res, pathname) {
   const entry = pageFile(pathname);
   if (!entry) {
@@ -56,8 +88,8 @@ function sendPage(req, res, pathname) {
   res.writeHead(same ? 304 : 200, headers).end(same ? undefined : entry.body);
 }
 
-export async function startTape(file, { port = 0, scene } = {}) {
-  const { scenes, posts, body } = await load(file);
+export async function startTape(file, { port = 0, scene, demo = false } = {}) {
+  const { scenes, posts, body, chapters, away, run: kept } = await load(file, demo);
   if (scenes.length === 0) {
     throw new Error(`${file} has no scene.`);
   }
@@ -70,9 +102,13 @@ export async function startTape(file, { port = 0, scene } = {}) {
     return found;
   };
   let now = frameOf(scene ?? names[0]);
+  if (demo && !chapters) {
+    throw new Error(`${file} has no chapters.`);
+  }
+  const run = kept ? openRun(kept) : null;
   const clients = new Set();
   const held = new Set();
-  const kept = [];
+  const sent = [];
   const asked = [];
 
   const push = ({ res, url }) => {
@@ -105,7 +141,11 @@ export async function startTape(file, { port = 0, scene } = {}) {
   };
 
   const missing = (res, method, url) =>
-    reply(res, 404, { error: `The tape has no answer for ${method} ${pathOf(url)} at the scene "${now.name}".` });
+    reply(res, 404, {
+      error: demo
+        ? 'This is a recorded run, so nothing starts or changes here.'
+        : `The tape has no answer for ${method} ${pathOf(url)} at the scene "${now.name}".`,
+    });
 
   function holdThread(res, answer, url) {
     const { id, seq } = valueOf(body(answer.body));
@@ -120,7 +160,7 @@ export async function startTape(file, { port = 0, scene } = {}) {
     wait.wake = () => {
       clearTimeout(timer);
       held.delete(wait);
-      read(res, askOf(url));
+      void read(res, askOf(url));
     };
     held.add(wait);
     res.on('close', () => {
@@ -130,8 +170,15 @@ export async function startTape(file, { port = 0, scene } = {}) {
     return true;
   }
 
-  function read(res, url) {
-    const { how, answer } = answerFor(now, askOf(url));
+  async function read(res, url) {
+    const live = now.staged?.has(keyOf(url)) ? null : await run?.answer(url, Date.parse(now.at));
+    if (live) {
+      asked.push({ method: 'GET', url, how: 'run', scene: now.name });
+      reply(res, 200, live);
+      return;
+    }
+    const drawing = drawingFor(scenes, url);
+    const { how, answer } = drawing ? { how: 'exact', answer: drawing } : answerFor(now, askOf(url));
     asked.push({ method: 'GET', url, how, scene: now.name });
     if (!answer) {
       missing(res, 'GET', url);
@@ -146,8 +193,8 @@ export async function startTape(file, { port = 0, scene } = {}) {
   async function post(req, res) {
     const { method, url } = req;
     const bytes = await bytesOf(req);
-    kept.push({ method, path: pathOf(url), url, body: valueOf(bytes), scene: now.name });
-    const answer = method === 'POST' ? postFor(posts, { url, bytes, body, t: now.t }) : null;
+    sent.push({ method, path: pathOf(url), url, body: valueOf(bytes), scene: now.name });
+    const answer = method === 'POST' && !demo ? postFor(posts, { url, bytes, body, t: now.t }) : null;
     asked.push({ method, url, how: answer ? 'exact' : 'none', scene: now.name });
     if (!answer) {
       missing(res, method, url);
@@ -161,16 +208,46 @@ export async function startTape(file, { port = 0, scene } = {}) {
     }
   }
 
+  const goTo = (name, quiet = false) => {
+    now = frameOf(name);
+    if (!quiet) {
+      clients.forEach(push);
+      held.forEach(({ wake }) => wake());
+    }
+    return now.at;
+  };
+
+  async function guide(req, res, pathname) {
+    if (pathname === '/demo/state') {
+      reply(res, 200, { chapters: chaptersOf({ chapters, scenes }), away });
+    } else if (pathname === '/demo/scene') {
+      const { name, quiet } = valueOf(await bytesOf(req));
+      const known = names.includes(name);
+      reply(res, known ? 200 : 404, known ? { at: goTo(name, quiet) } : {});
+    } else if (pathname === '/v2') {
+      sendAt(res, now.at);
+    } else {
+      const [name, type] = DEMO_FILES[pathname];
+      res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+      res.end(`${name.endsWith('.css') ? shellTokens() : ''}${readFileSync(path.join(DEMO, name), 'utf8')}`);
+    }
+  }
+
+  const guided = (pathname) =>
+    demo && (['/v2', '/demo/state', '/demo/scene'].includes(pathname) || Object.hasOwn(DEMO_FILES, pathname));
+
   const server = createServer((req, res) => {
     const pathname = pathOf(req.url);
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
+    if (guided(pathname)) {
+      void guide(req, res, pathname);
+    } else if (req.method !== 'GET' && req.method !== 'HEAD') {
       void post(req, res);
     } else if (isPagePath(pathname)) {
       sendPage(req, res, pathname);
     } else if (pathname === EVENTS) {
       stream(res, req.url);
     } else {
-      read(res, req.url);
+      void read(res, req.url);
     }
   });
   await listenOn(server, port, HOST);
@@ -180,13 +257,8 @@ export async function startTape(file, { port = 0, scene } = {}) {
     scenes: names,
     scene: () => now.name,
     at: (name = now.name) => frameOf(name).at,
-    seek: (name) => {
-      now = frameOf(name);
-      clients.forEach(push);
-      held.forEach(({ wake }) => wake());
-      return now.at;
-    },
-    posted: () => [...kept],
+    seek: goTo,
+    posted: () => [...sent],
     asked: () => [...asked],
     close: async () => {
       const closed = new Promise((resolve) => {
@@ -194,6 +266,7 @@ export async function startTape(file, { port = 0, scene } = {}) {
       });
       server.closeAllConnections();
       await closed;
+      run?.close();
     },
   };
 }

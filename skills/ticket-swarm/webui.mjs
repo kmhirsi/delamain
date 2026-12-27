@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
 import { noteRepo } from './webui/home/webui-repos.mjs';
 import { listSessions } from './webui/plan/webui-plan.mjs';
+import { openBrowser } from './webui/server/webui-open.mjs';
 import { remoteControl } from './webui/server/webui-remote.mjs';
 import { startServer } from './webui/server/webui-server.mjs';
 import { shoot } from './webui/server/webui-shot.mjs';
@@ -57,16 +58,6 @@ function shotFile(out, { view, width, theme }) {
     return out;
   }
   return path.join(out, `${(view ?? 'home').replaceAll(/[^\w-]+/gu, '-')}-${width}-${theme}.png`);
-}
-
-function openBrowser(url) {
-  const [command, ...args] = { win32: ['cmd', '/c', 'start', '', url], darwin: ['open', url] }[process.platform] ?? [
-    'xdg-open',
-    url,
-  ];
-  const child = spawn(command, args, { stdio: 'ignore', detached: true, windowsHide: true });
-  child.on('error', () => console.log(`Open ${url} in a browser.`));
-  child.unref();
 }
 
 const tailscaleHere = () => {

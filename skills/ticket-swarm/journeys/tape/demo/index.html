@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Delamain: a recorded run</title>
+    <link rel="icon" type="image/svg+xml" href="/v2/shell/logos/delamain.svg" />
+    <link rel="stylesheet" href="/demo/demo.css" />
+    <script type="module" src="/demo/demo.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <button id="play" type="button" aria-label="Play"></button>
+      <nav id="chapters" aria-label="Chapters"></nav>
+      <p id="says"></p>
+      <label id="time" hidden>
+        <input id="at" type="range" min="0" value="0" aria-label="Moment of the build" />
+        <output id="clock"></output>
+      </label>
+    </header>
+    <main><iframe id="app" data-loading title="Delamain, playing a recorded run"></iframe></main>
+  </body>
+</html>
