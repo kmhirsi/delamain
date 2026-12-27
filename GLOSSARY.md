@@ -258,8 +258,32 @@ A finding of the architecture record that the owner agreed to leave as it is, ke
 _Avoid_: Waiver, ignored finding, dismissed finding
 
 **Lens**:
-What the codebase canvas lights and lists: Structure, Stories or Code quality.
+What the codebase canvas lights and lists: Structure, Stories, Code quality, Security or Changes.
 _Avoid_: Mode, filter, tab
+
+**Threat model**:
+What a repo protects, from whom, and how each of them could get at it, kept in `docs/agents/threat-model.json`. A draft until the owner confirms it.
+_Avoid_: Security report, risk register
+
+**Actor**:
+Someone or something the threat model protects against: a website, a package author, an agent that slips.
+_Avoid_: Attacker, adversary, user
+
+**Asset**:
+What the threat model protects: your PC, your credentials, the package you publish.
+_Avoid_: Resource, target
+
+**Threat**:
+One way an actor could get at an asset: open, accepted or guarded.
+_Avoid_: Vulnerability, risk, finding
+
+**Guard**:
+The place in the code that stops a threat. Tested when a test covers it, attacked when a test plays the attacker.
+_Avoid_: Mitigation, control
+
+**Way in**:
+A place where the product takes input from outside, such as a port or a route.
+_Avoid_: Entry point, attack surface
 
 **Private mode**:
 Delamain used by one person in a repo that others share. Tickets, the board and your files live in a private repo of yours; their repo gets only the branch and pull request you approve.

@@ -32,6 +32,8 @@ A standards pack names the tools that gate one language, one per gate: format, l
 
 Every pack in the table is verified.
 
+**Ways in.** Each pack also says how its languages take input from outside and which calls are dangerous (`health/stacks-ways.mjs`), for the Security lens of the architecture (`docs/SPEC.md`). `fixtures/ways/` has, for each language, a file whose marked lines must be found and one that must stay quiet.
+
 ## Checks of every repo
 
 These run on any git repo, whatever it is made of:
