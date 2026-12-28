@@ -8,6 +8,7 @@ import { ACCEPT, FINDINGS, REOPEN } from '../mcp/finding-tools.mjs';
 import { changesOf } from '../webui/codebase/webui-codebase-changes.mjs';
 import { codebaseOf, servedOf } from '../webui/codebase/webui-codebase.mjs';
 import { ACCEPTED_DOC } from './architecture/architecture-accepted.mjs';
+import { listText } from './findings.mjs';
 import { FINDINGS_COMMAND } from './index.mjs';
 
 for (const name of Object.keys(process.env)) {
@@ -106,4 +107,12 @@ test('the findings can be asked for one lens, and a lens that does not exist is 
   const wrong = run(root, '--lens', 'walrus');
   assert.ok(!wrong.ok);
   assert.match(wrong.text, /There is no lens walrus\. Name one of: structure, quality, security\./u);
+});
+
+const one = (lens, ref) => ({ ref, lens, severity: 'warning', title: ref, text: 'x' });
+
+test('the count of the list says how many each lens holds, as the views count them', () => {
+  const open = [one('structure', 'a'), one('structure', 'b'), one('quality', 'c')];
+  assert.match(listText({ open, accepted: [] }), /^TO LOOK AT: 3 \(Structure 2, Quality 1\)$/mu);
+  assert.match(listText({ open: open.slice(0, 2), accepted: [] }), /^TO LOOK AT: 2$/mu);
 });
