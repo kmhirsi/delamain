@@ -26,6 +26,7 @@ export { configOf };
 export { lensesOf } from './architecture/architecture-findings.mjs';
 export { notesOf, takeNotes } from './architecture/design-notes.mjs';
 export { STANDARDS } from './standards/cheating.mjs';
+export { acceptRules, reopenRule, turnOnRule } from './standards/lint-rules.mjs';
 export { adrFiles } from './context/context.mjs';
 export {
   cacheKey,

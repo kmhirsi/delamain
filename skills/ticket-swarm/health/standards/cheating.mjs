@@ -1,23 +1,14 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { configOf, result } from '../registry/shared.mjs';
 import { scanSuppressions } from '../suppressions.mjs';
+import { lintConfigs, lintReasons, packageOf, textIn, valueOf, weakRules } from './lint-rules.mjs';
 import { STANDARDS_PROMPT } from './standards.mjs';
 
 const STANDARDS_FIX = { prompt: STANDARDS_PROMPT };
 
 export const STANDARDS = ['docs/agents/coding-standards.md', 'docs/coding-standards.md', 'CODING_STANDARDS.md'];
 const LISTED = 5;
-
-const require = createRequire(import.meta.url);
-
-const read = (root, name) => {
-  const file = path.join(root, name);
-  return existsSync(file) ? readFileSync(file, 'utf8') : null;
-};
-
-const packageOf = (root) => JSON.parse(read(root, 'package.json') ?? '{}');
 
 const SCRIPT_CALL =
   /^(?:(?:npm|pnpm|yarn|bun)(?:\s+(?:run|run-script))?|node\s+--run)(?:\s+(?:-s|--silent))*\s+([\w:.-]+)/u;
@@ -82,7 +73,7 @@ export const GATE_RULES = {
 
 const typed = (root) =>
   existsSync(path.join(root, 'tsconfig.json')) ||
-  /^[^/\n]*"checkJs"\s*:\s*true/mu.test(read(root, 'jsconfig.json') ?? '');
+  /^[^/\n]*"checkJs"\s*:\s*true/mu.test(textIn(root, 'jsconfig.json') ?? '');
 
 export const GATE_EXAMPLES = [
   [
@@ -124,105 +115,6 @@ function gatesCover(root) {
     : result('pass', `swarm.checks covers ${wanted.join(', ')}`);
 }
 
-const LINT_CONFIGS = [
-  '.oxlintrc.json',
-  '.oxlintrc.jsonc',
-  'oxlintrc.json',
-  'oxlint.config.ts',
-  ...['js', 'mjs', 'cjs', 'ts', 'mts', 'cts'].map((ext) => `eslint.config.${ext}`),
-  ...['', '.json', '.js', '.cjs', '.yml', '.yaml'].map((ext) => `.eslintrc${ext}`),
-  'biome.json',
-  'biome.jsonc',
-];
-const WEAK = new Set(['off', 'allow', 'warn', 'info', 0, 1]);
-
-const keyOf = (property) => String(property.key?.name ?? property.key?.value ?? '');
-const propertiesOf = (node) => (node?.type === 'ObjectExpression' ? node.properties.filter((p) => p.key) : []);
-const valueOf = (node, key) => propertiesOf(node).find((p) => keyOf(p) === key)?.value;
-
-function severity(node) {
-  if (node?.type === 'ArrayExpression') {
-    return severity(node.elements[0]);
-  }
-  if (node?.type === 'ObjectExpression') {
-    return severity(valueOf(node, 'level'));
-  }
-  return node?.type === 'TemplateLiteral' ? node.quasis[0].value.cooked : node?.value;
-}
-
-function weakEntries(node, prefix) {
-  return propertiesOf(node).flatMap((property) => {
-    const name = `${prefix}${keyOf(property)}`;
-    const { value } = property;
-    if (keyOf(property) === 'recommended' && value.value === false) {
-      return [`${name} false`];
-    }
-    if (value.type === 'ObjectExpression' && !valueOf(value, 'level')) {
-      return weakEntries(value, `${name}/`);
-    }
-    const level = severity(value);
-    return WEAK.has(level) ? [`${name} ${level}`] : [];
-  });
-}
-
-function scopeOf(node) {
-  const files = valueOf(node, 'files') ?? valueOf(node, 'includes') ?? valueOf(node, 'include');
-  const nodes = files?.type === 'ArrayExpression' ? files.elements : [files];
-  return nodes
-    .map((n) => n?.value)
-    .filter(Boolean)
-    .join(' ');
-}
-
-function weakened(node, oxlint, scope = '') {
-  if (Array.isArray(node)) {
-    return node.flatMap((child) => weakened(child, oxlint, scope));
-  }
-  if (!node || typeof node !== 'object') {
-    return [];
-  }
-  const own = scopeOf(node) || scope;
-  const where = own ? ` (override ${own})` : '';
-  const found = propertiesOf(node).flatMap((property) => {
-    const key = keyOf(property);
-    if (key === 'rules') {
-      return weakEntries(property.value, '').map((entry) => `${entry}${where}`);
-    }
-    if (key === 'categories' && oxlint) {
-      return weakEntries(property.value, 'category ').map((entry) => `${entry}${where}`);
-    }
-    if (key === 'linter' && valueOf(property.value, 'enabled')?.value === false) {
-      return [`linter disabled${where}`];
-    }
-    return [];
-  });
-  const children = Object.entries(node).flatMap(([key, child]) => (key === 'type' ? [] : weakened(child, oxlint, own)));
-  return node.type === 'ObjectExpression' ? [...found, ...children] : children;
-}
-
-function treeOf(name, text) {
-  const script = /\.[cm]?[jt]s$/u.test(name);
-  const { parseSync } = require('oxc-parser');
-  const { program, errors } = parseSync(script ? name : 'config.js', script ? text : `(${text}\n)`);
-  if (errors.length > 0) {
-    throw new Error(`cannot read ${name}: ${errors[0].message}`);
-  }
-  return program;
-}
-
-function lintConfigs(root) {
-  const found = LINT_CONFIGS.flatMap((name) => {
-    const text = read(root, name);
-    if (text === null) {
-      return [];
-    }
-    const yaml = /\.ya?ml$/u.test(name) || (name === '.eslintrc' && !text.trimStart().startsWith('{'));
-    return [{ name, tree: yaml ? null : treeOf(name, text) }];
-  });
-  const inline = packageOf(root).eslintConfig;
-  return inline ? [...found, { name: 'package.json', tree: treeOf('package.json', JSON.stringify(inline)) }] : found;
-}
-
 const LINTERS = [
   { re: /(?:^|[\s/])oxlint(?=\s|$)/u, deny: /--deny-warnings\b|--max-warnings[\s=]+0\b/u, flag: '--deny-warnings' },
   { re: /(?:^|[\s/])eslint(?=\s|$)/u, deny: /--max-warnings[\s=]+0\b/u, flag: '--max-warnings 0' },
@@ -248,32 +140,54 @@ const deniesByConfig = (configs) =>
     return valueOf(options, 'denyWarnings')?.value === true || valueOf(options, 'maxWarnings')?.value === 0;
   });
 
+function rulesText(rules, open) {
+  if (rules.length === 0) {
+    return null;
+  }
+  const off = rules.every((one) => one.level === 'off') ? 'off' : 'off or weaker';
+  const accepted = rules.filter((one) => one.state === 'accepted').length;
+  const left = rules.length - accepted - open.length;
+  const names = open.slice(0, LISTED).map((one) => one.id);
+  const more = open.length > LISTED ? ` and ${open.length - LISTED} more` : '';
+  return [
+    `${rules.length} ${rules.length === 1 ? 'rule is' : 'rules are'} ${off}`,
+    ...(accepted > 0 ? [`${accepted} with a reason you accepted`] : []),
+    ...(left > 0 ? [`${left} left out: the opposite rule is on`] : []),
+    ...(open.length > 0 ? [`${open.length} waiting for a reason (${names.join(', ')}${more})`] : []),
+  ].join(', ');
+}
+
 function lintStrict(root) {
   const configs = lintConfigs(root);
   const programs = lintPrograms(root);
   if (configs.length === 0 && programs.length === 0) {
     return result('skip', 'no linter');
   }
-  const weak = configs.flatMap(({ name, tree }) => weakened(tree, name.includes('oxlint')));
+  const { reasons, note } = lintReasons(root);
+  const rules = weakRules(configs, reasons);
+  const open = rules.filter((one) => one.state === 'open');
   const byConfig = deniesByConfig(configs.filter(({ name }) => name.includes('oxlint')));
   const lax = programs.flatMap((program) =>
     LINTERS.filter(
       ({ re, deny, flag }) => re.test(program) && !deny.test(program) && !(byConfig && flag === '--deny-warnings'),
     ).map(({ flag }) => `warnings not denied, add ${flag}: ${program}`),
   );
-  const problems = [...(weak.length > 0 ? [`weakened: ${weak.join(', ')}`] : []), ...new Set(lax)];
-  if (problems.length > 0) {
+  const problems = [rulesText(rules, open), note, ...new Set(lax)].filter(Boolean);
+  const more = rules.length > 0 ? { rules } : {};
+  if (open.length > 0 || lax.length > 0) {
     const listed = existsSync(path.join(root, 'package.json')) ? 'package.json' : 'docs/agents/board.json';
-    const open = weak.length > 0 ? configs[0].name : listed;
-    return result('fail', problems.join('; '), { open });
+    const fix = { open: open.length > 0 ? configs[0].name : listed };
+    return { ...result(lax.length > 0 ? 'fail' : 'warn', problems.join('; '), fix), ...more };
   }
   const unread = configs.filter(({ tree }) => !tree).map(({ name }) => name);
   if (unread.length > 0) {
     return result('warn', `cannot read ${unread.join(', ')}`, { open: unread[0] });
   }
-  return programs.length > 0
-    ? result('pass', 'no weakened rule, warnings denied')
-    : result('warn', 'no lint command denies warnings', STANDARDS_FIX);
+  const last =
+    programs.length > 0
+      ? result('pass', `${rules.length > 0 ? problems.join('; ') : 'no weakened rule'}, warnings denied`)
+      : result('warn', 'no lint command denies warnings', STANDARDS_FIX);
+  return { ...last, ...more };
 }
 
 function suppressions(root) {

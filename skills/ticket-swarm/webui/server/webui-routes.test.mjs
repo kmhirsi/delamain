@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -30,7 +30,7 @@ async function serve(t, { health, saved = async () => {}, changed = () => {} } =
     await response.arrayBuffer();
     return response.status;
   };
-  return { post, started, routes, origin };
+  return { post, started, routes, origin, root };
 }
 
 test('POST /health-run starts the named check of the Provider', async (t) => {
@@ -101,4 +101,31 @@ test('close waits for a read in progress, which may run a program in the repo', 
 test('close with no read in progress ends at once', async (t) => {
   const { routes } = await serve(t);
   await routes.close();
+});
+
+test('POST /health-lint accepts a rule with a reason, from the page only, and says what is wrong', async (t) => {
+  const calls = [];
+  const { origin, root } = await serve(t, {
+    saved: async () => calls.push('saved'),
+    changed: () => calls.push('changed'),
+  });
+  writeFileSync(path.join(root, '.oxlintrc.json'), '{ "rules": { "no-var": "off" } }');
+  const send = async (body, from = origin) => {
+    const response = await fetch(`${origin}/health-lint`, {
+      method: 'POST',
+      headers: { origin: from, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return [response.status, (await response.json()).error];
+  };
+  const accept = { act: 'accept', ids: ['no-var off'], reason: 'Old code' };
+  assert.equal((await send(accept, 'https://evil.example'))[0], 403);
+  assert.equal((await send({ act: 'drop', ids: ['no-var off'] }))[0], 400);
+  assert.equal((await send({ act: 'accept', ids: 'no-var off' }))[0], 400);
+  assert.deepEqual(await send({ ...accept, reason: '' }), [400, 'Say why the rule is off.']);
+  assert.deepEqual(calls, []);
+  assert.equal((await send(accept))[0], 200);
+  assert.deepEqual(calls, ['saved', 'changed']);
+  const saved = JSON.parse(readFileSync(path.join(root, 'docs', 'agents', 'accepted-lint-rules.json'), 'utf8'));
+  assert.deepEqual([saved[0].id, saved[0].reason], ['no-var off', 'Old code']);
 });

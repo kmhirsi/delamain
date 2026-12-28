@@ -10,6 +10,7 @@ import { providerNameOf } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { lintList } from './lint-rules.mjs';
 import { healthContext, healthDocsContext } from './health-context.mjs';
 import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
@@ -271,7 +272,7 @@ async function runBusy(mark, path, body) {
   state.busy = pendingAction(state.busy, mark);
   state.nav.redraw?.();
   try {
-    await state.nav.post(path, body);
+    return await state.nav.post(path, body);
   } finally {
     state.busy = settleAction(state.busy, mark);
     state.nav.redraw?.();
@@ -469,6 +470,11 @@ export function row(check, { name = check.title, note = null } = {}) {
       machine,
       h('p', { title: detail }, detail),
       findingsOf(check),
+      lintList(check.rules, {
+        button,
+        locked: ofBranch(check),
+        send: (own, body) => runBusy(own, '/health-lint', body),
+      }),
     ),
     acts.length > 0 ? h('span', { class: 'acts' }, ...acts) : null,
   );

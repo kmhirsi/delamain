@@ -407,3 +407,37 @@ void test('the real harness checks give one tab per harness and rows in each pan
   assert.ok(classOf(pane, 'check').length >= 3, seen(pane));
   assert.ok(by(pane, 'data-check', 'agent-cli'));
 });
+
+const rule = (name, state, more = {}) => ({ id: `${name} off`, rule: name, level: 'off', scope: '', state, ...more });
+
+test('a lint rule that is off is accepted with a reason, or turned on, from its row', async (t) => {
+  const rules = [
+    rule('no-magic-numbers', 'accepted', { reason: 'Game numbers are the design' }),
+    rule('no-named-export', 'left', { opposite: 'no-default-export' }),
+    rule('max-statements', 'open'),
+    rule('id-length', 'open'),
+  ];
+  const { el, calls } = show(t, { checks: [check('lint-strict', 'gates', 'warn', { rules })] });
+  const list = classOf(el, 'lint-rules')[0];
+  assert.match(seen(list), /Give a reason or turn it on: 2 left/u);
+  assert.match(seen(by(list, 'data-rule', 'no-magic-numbers off')), /Game numbers are the design Accepted Take back/u);
+  assert.match(seen(by(list, 'data-rule', 'no-named-export off')), /Cannot be on with no-default-export Left out/u);
+  const own = by(list, 'data-rule', 'max-statements off');
+  await buttonOf(own, 'Accept').listeners.get('click')();
+  assert.deepEqual(calls.posts, [], 'nothing is accepted with no reason');
+  const type = (key, words) => {
+    const box = by(list, 'data-reason', key);
+    box.value = words;
+    box.listeners.get('input')();
+  };
+  type('max-statements off', 'The game loop reads better whole');
+  await buttonOf(own, 'Accept').listeners.get('click')();
+  await buttonOf(own, 'Turn it on').listeners.get('click')();
+  type('all:', 'Style only');
+  await buttonOf(list, 'Accept all 2').listeners.get('click')();
+  assert.deepEqual(calls.posts, [
+    ['/health-lint', { act: 'accept', ids: ['max-statements off'], reason: 'The game loop reads better whole' }],
+    ['/health-lint', { act: 'on', ids: ['max-statements off'] }],
+    ['/health-lint', { act: 'accept', ids: ['max-statements off', 'id-length off'], reason: 'Style only' }],
+  ]);
+});
