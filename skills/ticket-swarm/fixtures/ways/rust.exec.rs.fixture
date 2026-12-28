@@ -1,0 +1,7 @@
+use argmax::Command;
+
+pub fn run(args: &[String]) -> Command {
+    let mut cmd = Command::new(&args[0]); // way: command
+    std::process::Command::new("git").spawn().unwrap(); // way: command
+    cmd
+}

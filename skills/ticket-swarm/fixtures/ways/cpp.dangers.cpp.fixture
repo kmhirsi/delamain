@@ -1,0 +1,6 @@
+#include <fstream>
+void run(const httplib::Request &req) {
+  sqlite3_exec(db, sql.c_str(), 0, 0, 0); // way: sql
+  sqlite3_exec(db, "SELECT 1", 0, 0, 0);
+  std::ifstream in(folder + req.path); // way: path way: file
+}

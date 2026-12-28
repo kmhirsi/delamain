@@ -1,0 +1,12 @@
+use reqwest::Client;
+use zip::ZipArchive;
+
+async fn run(url: &str) {
+    let text = reqwest::get(url).await; // way: out
+    let client = Client::builder() // way: out
+        .danger_accept_invalid_certs(true) // way: tls
+        .build();
+    let line = TcpStream::connect(url).await; // way: out
+    let files = ZipArchive::new(file); // way: unpack
+    let login = keyring::Entry::new("tool", "me"); // way: login
+}

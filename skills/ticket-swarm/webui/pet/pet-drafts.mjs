@@ -1,10 +1,25 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { MAP_DOC } from '../../health/architecture-record.mjs';
+import {
+  confirmedText,
+  diskTree,
+  draftDigest,
+  MAP_DOC,
+  readThreats,
+  THREAT_DOC,
+} from '../../health/architecture-record.mjs';
 import { readDraft } from '../../mcp/draft-edits.mjs';
 import { changesOf, draftOf } from '../codebase/webui-codebase-draft.mjs';
 import { lineDiff, newFile } from './pet-diff.mjs';
-import { mapFacts, stepChanges, stepFacts, storyFacts, tokenChanges, tokenFacts } from './pet-draft-facts.mjs';
+import {
+  mapFacts,
+  stepChanges,
+  stepFacts,
+  storyFacts,
+  threatFacts,
+  tokenChanges,
+  tokenFacts,
+} from './pet-draft-facts.mjs';
 import { branchOf, commitFiles, commitMessage } from '../server/webui-repo-acts.mjs';
 import { PetError } from './pet-prompt.mjs';
 
@@ -19,6 +34,10 @@ function textOf(root, file) {
     return null;
   }
 }
+
+const FACTS = { [MAP_DOC]: mapFacts, [THREAT_DOC]: threatFacts };
+const NAMES = { [MAP_DOC]: 'map', [THREAT_DOC]: 'threats' };
+const day = (at) => new Date(at).toISOString().slice(0, 10);
 
 const editOf = ({ before, after }) =>
   before === null
@@ -36,7 +55,7 @@ async function viewFacts(root, record) {
   const facts = await Promise.all(
     record.files.map(async (file) => {
       const changes = await changesOf(root, { file: file.path, before: file.before, after: file.after });
-      return file.path === MAP_DOC ? mapFacts(changes) : storyFacts(changes);
+      return (FACTS[file.path] ?? storyFacts)(changes);
     }),
   );
   return facts.flat();
@@ -50,6 +69,7 @@ const cardOf = (record) => ({
   facts: record.facts ?? [],
   error: record.error ?? null,
   commit: record.commit ?? null,
+  ...(record.files.some((file) => file.path === THREAT_DOC) ? { confirm: true } : {}),
 });
 
 export function petDrafts({ root: given, dir, now = Date.now, draw = draftOf }) {
@@ -144,7 +164,7 @@ export function petDrafts({ root: given, dir, now = Date.now, draw = draftOf }) 
       const texts = Object.fromEntries(record.files.map((file) => [file.path, file.after]));
       drawn.set(record.id, draw(root, { file: main.path, before: main.before, after: main.after, texts }));
     }
-    return { name: main.path === MAP_DOC ? 'map' : 'stories', drawn: await drawn.get(record.id) };
+    return { name: NAMES[main.path] ?? 'stories', drawn: await drawn.get(record.id) };
   }
 
   async function full(id) {
@@ -161,7 +181,12 @@ export function petDrafts({ root: given, dir, now = Date.now, draw = draftOf }) 
     return { type: 'text/css; charset=utf-8', data: found.after };
   }
 
-  async function accept(id) {
+  const textFor = (file, unticked) =>
+    file.path === THREAT_DOC
+      ? confirmedText(file.after, { digest: draftDigest(file.after), drop: unticked, at: day(now()) })
+      : file.after;
+
+  async function accept(id, { drop: unticked = [] } = {}) {
     const record = need(id, 'open');
     const moved = record.files.find((file) => textOf(root, file.path) !== file.before);
     if (moved) {
@@ -171,15 +196,22 @@ export function petDrafts({ root: given, dir, now = Date.now, draw = draftOf }) 
       return { ok: false, thread: record.thread, patch: cardOf(record), error: record.error };
     }
     for (const file of record.files) {
+      file.after = textFor(file, unticked);
       mkdirSync(path.dirname(path.join(root, file.path)), { recursive: true });
       writeFileSync(path.join(root, file.path), file.after);
     }
+    const threats = record.files.find((file) => file.path === THREAT_DOC);
     const branch = await branchOf(root);
     record.state = 'accepted';
     record.commit = branch === null ? null : { branch, message: commitMessage(record.files), sha: null, error: null };
     keep(record);
     drawn.delete(record.id);
-    return { ok: true, thread: record.thread, patch: cardOf(record) };
+    return {
+      ok: true,
+      thread: record.thread,
+      patch: cardOf(record),
+      ...(threats ? { threatModel: readThreats(threats.after, diskTree(root)) } : {}),
+    };
   }
 
   function discard(id) {

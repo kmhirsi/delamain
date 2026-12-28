@@ -20,7 +20,16 @@ test('the show tool takes a view of the app with a reason, and nothing else; the
   const listed = answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }));
   assert.deepEqual(
     listed.result.tools.map((tool) => tool.name),
-    [TOOL, 'propose', 'findings', 'accept_findings', 'reopen_findings'],
+    [
+      TOOL,
+      'propose',
+      'report_audit',
+      'report_attack',
+      'report_design_notes',
+      'findings',
+      'accept_findings',
+      'reopen_findings',
+    ],
   );
 });
 
@@ -39,7 +48,10 @@ test('the passport lines name the repo, its targets with their proof, and what i
 });
 
 test('the system prompt sends a change to a view through a draft, and the picture of the page is gone', () => {
-  assert.match(SYSTEM, /builds three views with you by talking: Architecture \(docs\/MAP\.md and docs\/STORIES\.md\)/u);
+  assert.match(
+    SYSTEM,
+    /builds three views with you by talking: Architecture \(docs\/MAP\.md and docs\/STORIES\.md, or docs\/agents\/threat-model\.json in a draft of its own\)/u,
+  );
   assert.match(
     SYSTEM,
     /do not edit those files: read what you need with your file tools \(a shell command would stop the owner for an OK\), then call mcp__swarm-home__propose with the change itself/u,

@@ -1,3 +1,4 @@
+import '../../../update-gh-board/path-only.mjs';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { runChecks } from '../index.mjs';

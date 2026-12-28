@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../update-gh-board/path-only.mjs';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { loadConfig, repoRoot } from '../update-gh-board/board.mjs';
@@ -84,6 +85,8 @@ const HELP = `delamain swarm: ticket swarm runner (config docs/agents/board.json
   human <parent> <n> --approve|--back [--note <text>]
                                                  the owner's answer to a Human ticket: approve it (it closes), or send it back
                                                  (a new ticket with the note builds it, and blocks this one until it is done)
+  design <parent>                                write the design notes of the parent for the Architecture view; a run starts it at
+                                                 its end (swarm.designNotes: false stops that)
   gc [--dry] [--only <name>] [--json]            remove stale worktrees and ticket branches, ended demo clones and unused
                                                  shared installs (--dry: list only; --only: one worktree or branch;
                                                  --json: print the stale items)

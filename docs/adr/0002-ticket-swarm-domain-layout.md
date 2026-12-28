@@ -1,6 +1,6 @@
 # Group ticket-swarm files by domain under `skills/ticket-swarm/`
 
-`skills/ticket-swarm/` today holds the runner, the Web UI server and model, the v2 UI, and the health checks in one flat folder with a mix of prefixes (`webui-*.mjs`, `optimizer*.mjs`, `health/`). We chose a domain-grouped layout so each refactor ticket moves files into the same boundaries and the import graph points one way. Seven domain folders sit under `skills/ticket-swarm/`, and only three entrypoints stay at the root.
+`skills/ticket-swarm/` today holds the runner, the Web UI server and model, the v2 UI, and the health checks in one flat folder with a mix of prefixes (`webui-*.mjs`, `optimizer*.mjs`, `health/`). We chose a domain-grouped layout so each refactor ticket moves files into the same boundaries and the import graph points one way. Domain folders sit under `skills/ticket-swarm/`, and only three entrypoints stay at the root.
 
 ## Target layout
 
@@ -9,6 +9,7 @@
 - `mcp/` — MCP server and tool code used by the swarm and the Web UI.
 - `health/` — repo readiness checks (`index.mjs`, `context.mjs`, `search.mjs`, `standards.mjs`, `tracker.mjs`, `runtime.mjs`, `git.mjs`, `pipeline.mjs`).
 - `providers/` — adapters to external services (tracker, model, and board providers).
+- `attacks/`: runs an attack on a guard of the threat model, on a copy of the project, and checks that it counts. It may import from `runner/`, `providers/` and `health/`; `webui/` and `mcp/` import from it.
 - `fixtures/` — test and demo fixture data. Not shipped code.
 - `vendor/` — third-party code copied in verbatim. Not edited in place. (Now empty: its one tenant, the orb engine, moved to `docs/vendor/` when the app got its own.)
 

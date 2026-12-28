@@ -54,15 +54,21 @@ export function refuseAntigravity(root) {
   }
 }
 
+const hookEntry = (command) => ({ matcher: 'Bash|PowerShell|Monitor', hooks: [{ type: 'command', command }] });
+
 export function guardSettings(root) {
   if (!readMark(root)) {
     return null;
   }
-  const hook = { type: 'command', command: `node "${script(root, 'tool-guard.mjs')}"` };
   return {
     permissions: { deny: DENY_IN_PRIVATE },
-    hooks: { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [hook] }] },
+    hooks: { PreToolUse: [hookEntry(`node "${script(root, 'tool-guard.mjs')}"`)] },
   };
+}
+
+function withHook(settings, entry) {
+  const others = (settings.hooks?.PreToolUse ?? []).filter((one) => !JSON.stringify(one).includes('tool-guard.mjs'));
+  return { ...settings, hooks: { ...settings.hooks, PreToolUse: [...others, entry] } };
 }
 
 export function withGuards(root, settings) {
@@ -71,12 +77,12 @@ export function withGuards(root, settings) {
     return settings;
   }
   const deny = [...new Set([...(settings.permissions?.deny ?? []), ...guard.permissions.deny])];
-  const others = (settings.hooks?.PreToolUse ?? []).filter((one) => !JSON.stringify(one).includes('tool-guard.mjs'));
-  return {
-    ...settings,
-    permissions: { ...settings.permissions, deny },
-    hooks: { ...settings.hooks, PreToolUse: [...others, ...guard.hooks.PreToolUse] },
-  };
+  return withHook({ ...settings, permissions: { ...settings.permissions, deny } }, guard.hooks.PreToolUse[0]);
+}
+
+export function withAgentGuard(root, settings, kind) {
+  const command = `"${slashed(process.execPath)}" "${slashed(path.join(import.meta.dirname, 'tool-guard.mjs'))}" ${kind}`;
+  return withHook(withGuards(root, settings), hookEntry(command));
 }
 
 function writeSettings(root) {

@@ -502,7 +502,7 @@ void test('worldFor: a new snapshot is laid out again', () => {
   assert.equal(calls.layout, 2, 'each snapshot calls the layout');
 });
 
-void test('the Security lens has its own findings and one sentence of their counts', () => {
+void test('the Security lens has its own findings', () => {
   const security = [
     { id: 'security:brings:GitHub', kind: 'security-brings', lens: 'security', severity: 'warning', parts: ['A', 'B'] },
     { id: 'security:port:A', kind: 'security-port', lens: 'security', severity: 'warning', parts: ['A'], place: 'A' },
@@ -519,10 +519,4 @@ void test('the Security lens has its own findings and one sentence of their coun
     ['security:brings:GitHub', 'security:shell:B'],
   );
   assert.deepEqual(findingsOf(snapshot, 'structure'), []);
-  const sentence = lensModule.securitySentence(snapshot);
-  assert.match(sentence, /1 outside system brings in/u);
-  assert.match(sentence, /1 part opens a port/u);
-  assert.match(sentence, /no part can do what is hard to undo/u);
-  assert.match(sentence, /2 parts run command lines through a shell/u);
-  assert.match(lensModule.securitySentence(counted()), /Nothing found/u);
 });

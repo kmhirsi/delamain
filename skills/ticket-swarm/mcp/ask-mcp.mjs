@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../../update-gh-board/path-only.mjs';
 import { realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { createInterface } from 'node:readline';

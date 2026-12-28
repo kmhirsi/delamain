@@ -5,9 +5,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { after, describe, it } from 'node:test';
+import { attacksOf } from '../codebase/webui-codebase-attacks.mjs';
 import { checkMentions, checkPastes, checkUploads } from './pet-input.mjs';
 import { checkAttach, inRoot, petMessage, readFiles } from './pet-prompt.mjs';
 import { answerLine, petArgs, petSessions } from './pet-session.mjs';
+import { notesOf } from '../../health/index.mjs';
 
 const root = mkdtempSync(path.join(tmpdir(), 'pet-'));
 writeFileSync(path.join(root, 'a.md'), '# A');
@@ -104,6 +106,7 @@ const PROPOSE = 'mcp__swarm-home__propose';
 function draftRepo() {
   const made = mkdtempSync(path.join(tmpdir(), 'pet-draft-'));
   mkdirSync(path.join(made, 'src'));
+  mkdirSync(path.join(made, '.git'));
   writeFileSync(path.join(made, 'src', 'app.css'), ':root {\n  --accent: #06c;\n}\n');
   return made;
 }
@@ -148,6 +151,125 @@ const propose = (id, to) => ({
       },
     ],
   },
+});
+
+describe('the pet session, audits', () => {
+  it('keeps the audit an agent hands in, shows it in the chat, and says why it refuses one', async () => {
+    const made = draftRepo();
+    mkdirSync(path.join(made, 'docs', 'agents'), { recursive: true });
+    const way = { file: 'src/app.css', line: 2, text: '--accent: #06c;' };
+    const side = { id: 'x', title: 'Paints it', from: 'a', to: 'b', state: 'open', in: [way], why: 'So.' };
+    writeFileSync(
+      path.join(made, 'docs', 'agents', 'threat-model.json'),
+      JSON.stringify({ actors: [{ id: 'a', name: 'A' }], assets: [{ id: 'b', name: 'B' }], threats: [side] }),
+    );
+    let edits = 0;
+    const { pet, id, child } = await startDrafting(made, { onEdit: () => (edits += 1) });
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__report_audit', input }],
+        },
+      });
+    hand('t1', { threat: 'x', findings: [], held: [], read: ['src/app.css'] });
+    hand('t2', { threat: 'gone', findings: [], held: [], read: [] });
+    const cards = (await pet.view({ id, since: -1 })).changed
+      .map(([, item]) => item)
+      .filter((item) => item.kind === 'audited');
+    assert.deepEqual(
+      cards.map((one) => [one.state, one.title, one.found]),
+      [
+        ['taken', 'Paints it', 0],
+        ['failed', undefined, undefined],
+      ],
+    );
+    assert.match(cards[1].error, /id of a threat/u);
+    assert.equal(edits, 1);
+    pet.close();
+  });
+});
+
+describe('the pet session, design notes', () => {
+  it('keeps the notes an agent hands in, says how many the code does not hold, and refuses a call with no list', async () => {
+    const made = draftRepo();
+    const { pet, id, child } = await startDrafting(made);
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__report_design_notes', input }],
+        },
+      });
+    const note = { title: 'The colour is written twice.', cost: 'One stays old.', fix: 'Share it.', smell: 'Shallow' };
+    const real = { path: 'src/app.css', line: 2, quote: '--accent: #06c;' };
+    hand('t1', {
+      notes: [
+        { ...note, places: [real] },
+        { ...note, places: [{ ...real, quote: 'gone' }] },
+      ],
+    });
+    hand('t2', {});
+    const cards = (await pet.view({ id, since: -1 })).changed
+      .map(([, item]) => item)
+      .filter((item) => item.kind === 'noted');
+    assert.deepEqual(
+      cards.map((one) => [one.state, one.found, one.dropped]),
+      [
+        ['taken', 1, 1],
+        ['failed', undefined, undefined],
+      ],
+    );
+    assert.deepEqual(
+      notesOf(made).map((one) => one.title),
+      ['The colour is written twice.'],
+    );
+    pet.close();
+  });
+});
+
+describe('the pet session, attacks', () => {
+  it('keeps the attack an agent hands in for the owner, runs nothing, and says why it refuses one', async () => {
+    const made = draftRepo();
+    mkdirSync(path.join(made, 'docs', 'agents'), { recursive: true });
+    writeFileSync(path.join(made, 'lock.py'), 'def lock():\n');
+    const place = { file: 'lock.py', line: 1, text: 'def lock():' };
+    const held = { id: 'x', title: 'Walks in', from: 'a', to: 'b', state: 'guarded', in: [place], guard: place };
+    writeFileSync(
+      path.join(made, 'docs', 'agents', 'threat-model.json'),
+      JSON.stringify({
+        actors: [{ id: 'a', name: 'A' }],
+        assets: [{ id: 'b', name: 'B' }],
+        threats: [{ ...held, why: 'So.' }],
+      }),
+    );
+    const { pet, id, child } = await startDrafting(made);
+    const attack = 'import lock\nprint("HOLDS", 5)\nprint("BROKEN")\n';
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__report_attack', input }],
+        },
+      });
+    hand('t1', { threat: 'x', attack, rule: 'It locks.', varies: 'Keys.', misses: 'Windows.' });
+    hand('t2', { threat: 'x', attack, rule: '', varies: '', misses: '' });
+    const cards = (await pet.view({ id, since: -1 })).changed
+      .map(([, item]) => item)
+      .filter((item) => item.kind === 'attacked');
+    assert.deepEqual(
+      cards.map((one) => [one.threat, one.state, one.title]),
+      [
+        ['x', 'taken', 'Walks in'],
+        ['x', 'failed', undefined],
+      ],
+    );
+    assert.deepEqual([attacksOf(made).x.state, attacksOf(made).x.attack], ['asks', attack]);
+    pet.close();
+  });
 });
 
 describe('the pet session, drafts', () => {
@@ -582,10 +704,16 @@ describe('the pet prompt', () => {
       session: 's',
       allow: ['Bash(ls)'],
     });
+    assert.deepEqual(JSON.parse(argv[argv.indexOf('--settings') + 1]).permissions.deny, [
+      'Edit(docs/agents/threat-model.json)',
+    ]);
     assert.deepEqual(JSON.parse(argv[argv.indexOf('--settings') + 1]).permissions.allow, [
       'Bash(ls)',
       'mcp__swarm-home__show',
       'mcp__swarm-home__propose',
+      'mcp__swarm-home__report_audit',
+      'mcp__swarm-home__report_attack',
+      'mcp__swarm-home__report_design_notes',
       'mcp__swarm-home__findings',
       'mcp__swarm-home__accept_findings',
       'mcp__swarm-home__reopen_findings',

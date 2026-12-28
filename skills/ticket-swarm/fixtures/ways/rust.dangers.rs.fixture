@@ -1,0 +1,9 @@
+use axum::response::Html;
+
+fn run(req: HttpRequest) {
+    sqlx::query(&format!("SELECT * FROM {}", table)); // way: sql
+    sqlx::query("SELECT * FROM user WHERE id = $1");
+    let page = Html(format!("<b>{name}</b>")); // way: html
+    let fixed = Html("<b>ok</b>");
+    let kept = File::open(req.path()); // way: path way: file
+}

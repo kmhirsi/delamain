@@ -203,7 +203,11 @@ void test('agyPermissions gives allow and deny lists, deny shell rules matching 
       assert.equal(typeof rule, 'string', role);
     }
     for (const rule of deny.filter((r) => r.startsWith('command('))) {
-      assert.match(rule, /^command\(regex:(?:\(\?!.*\))?\.\*[\s\S]*\.\*\)$/u, `${role}: ${rule}`);
+      assert.match(
+        rule,
+        /^command\(regex:\^?(?:\(\?!.*\))?(?:\.|\[\\s\\S\])\*[\s\S]*(?:\.|\[\\s\\S\])\*\)$/u,
+        `${role}: ${rule}`,
+      );
     }
   }
 });
@@ -272,8 +276,8 @@ void test('Claude Code is unchanged: default Provider, no prepareRun, its own fl
 
 const writeRules = (role) => agyPermissions(role).deny.filter((r) => r.startsWith('write_file('));
 
-void test('the reviewer and the optimizer are denied the file-writing tool', () => {
-  for (const role of ['swarm-reviewer', 'swarm-optimizer']) {
+void test('the reviewers and the optimizer are denied the file-writing tool', () => {
+  for (const role of ['swarm-reviewer', 'swarm-design-reviewer', 'swarm-optimizer']) {
     assert.ok(writeRules(role).includes('write_file(*)'), `${role}: ${agyPermissions(role).deny.join(', ')}`);
   }
 });

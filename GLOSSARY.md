@@ -258,8 +258,44 @@ A finding of the architecture record that the owner agreed to leave as it is, ke
 _Avoid_: Waiver, ignored finding, dismissed finding
 
 **Lens**:
-What the codebase canvas lights and lists: Structure, Stories or Code quality.
+What the codebase canvas lights and lists: Structure, Stories, Code quality, Security or Changes.
 _Avoid_: Mode, filter, tab
+
+**Threat model**:
+What a repo protects, from whom, and how each of them could get at it, kept in `docs/agents/threat-model.json`. A draft until the owner confirms it.
+_Avoid_: Security report, risk register
+
+**Actor**:
+Someone or something the threat model protects against: a website, a package author, an agent that slips.
+_Avoid_: Attacker, adversary, user
+
+**Asset**:
+What the threat model protects: your PC, your credentials, the package you publish.
+_Avoid_: Resource, target
+
+**Audit**:
+An agent's try to get past what stops one threat. Its findings are for the owner to decide on, and an audit that finds nothing proves nothing.
+_Avoid_: security review, scan
+
+**Attack**:
+A program that searches for an input that gets past a guard. Delamain runs it, and it counts only when it also gets through on copies with no guard and with a weaker one.
+_Avoid_: Fuzzing, property test, exploit
+
+**Threat**:
+One way an actor could get at an asset: open, accepted or guarded.
+_Avoid_: Vulnerability, risk, finding
+
+**Guard**:
+The place in the code that stops a threat. Tested when a test covers it, attacked when an attack held on it and broke without it.
+_Avoid_: Mitigation, control
+
+**Way in**:
+A place where the product takes input from outside, such as a port, a route or a file it opens.
+_Avoid_: Entry point, attack surface
+
+**Way out**:
+A place where the product calls another server or uses a saved login. The other end can lie.
+_Avoid_: Egress, outbound surface
 
 **Private mode**:
 Delamain used by one person in a repo that others share. Tickets, the board and your files live in a private repo of yours; their repo gets only the branch and pull request you approve.

@@ -1,0 +1,7 @@
+import { App } from '@tinyhttp/app';
+import { app as other } from './app.js';
+
+const app = new App();
+app.get('/:name', (req, res) => res.json(store[req.params.name])); // way: route
+other.close();
+app.listen(3000); // way: port

@@ -545,6 +545,7 @@
 .cb-stories,
 .cb-panel ul,
 .cb-ties-of,
+.th-group ul,
 .cb-draft-gone,
 .dz-side ul,
 .dz-more ul,
@@ -900,7 +901,8 @@
 .orbit-peek-answers,
 .orbit-peek-acts,
 .ck-atts,
-.dz-draft-acts {
+.dz-draft-acts,
+.th-side {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

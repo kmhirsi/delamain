@@ -21,7 +21,6 @@ const DOCS = {
     },
     title: 'Draft of the map',
     hint: 'The new and changed parts are marked on the map. Nothing is written until you accept.',
-    lens: null,
     update: 'Update the map',
     ask: 'Update the architecture map (docs/MAP.md) for this finding, and draft the change on the map:',
     reading: 'The agent is reading the code…',
@@ -37,7 +36,6 @@ const DOCS = {
     first: 'Write the stories',
     title: 'Draft of the stories',
     hint: 'Pick a story to trace it on the map. Nothing is written until you accept.',
-    lens: 'stories',
     update: 'Update the stories',
     ask: 'Update the stories (docs/STORIES.md) for this finding, and draft the change on the map:',
     reading: 'The agent is reading the code and the places of the app…',
@@ -51,6 +49,7 @@ const DOCS = {
 };
 
 const NAMES = Object.keys(DOCS);
+const LENSES = { map: null, stories: 'stories', threats: 'security' };
 const runs = Object.fromEntries(
   NAMES.map((name) => [
     name,
@@ -84,12 +83,16 @@ export function draftShown() {
   }
   const told = seated() ? null : (draftOn('codebase') ?? acceptedOn('codebase'));
   const drawn = told?.preview?.drawn;
-  return drawn ? { name: told.preview.name, snapshot: drawn, changes: drawn.changes, box: chatBox(told) } : null;
+  if (!drawn || (told.preview.name === 'threats' && told.state !== 'open')) {
+    return null;
+  }
+  const { id, title, preview } = told;
+  return { id, title, name: preview.name, snapshot: drawn, changes: drawn.changes, box: chatBox(told) };
 }
 
 function showLens(name) {
   const { view, arg, query } = routeNow();
-  const lens = DOCS[name].lens;
+  const lens = LENSES[name];
   if (view === 'codebase' && ((query.lens ?? null) !== lens || arg)) {
     location.hash = hashOf(null, { lens, layer: query.layer });
   }
@@ -338,6 +341,7 @@ function boxItems(name) {
 const CHAT_HINT = {
   map: 'The new and changed parts are marked on the map. Nothing is written until you accept. Reply in the chat to change it.',
   stories: 'Pick a story to trace it on the map. Nothing is written until you accept. Reply in the chat to change it.',
+  threats: 'Nothing is written until you confirm it.',
 };
 const DONE_WORDS = { map: 'The map shows it.', stories: 'The stories show it.' };
 const chat = { box: null, seen: null };
@@ -363,7 +367,14 @@ function chatBox(draft) {
       h('div', { class: 'cb-draft-counts' }, ...countChips(drawn.changes)),
       h('p', { class: 'cb-where' }, CHAT_HINT[name]),
       goneParts(drawn.changes),
-      h('div', { class: 'cb-map-actions' }, button('accept', 'Accept', 'primary'), button('discard', 'Discard', '')),
+      h(
+        'div',
+        { class: 'cb-map-actions' },
+        name === 'threats'
+          ? h('a', { class: 'button primary', href: hashOf(null, { lens: LENSES.threats }) }, 'Check it')
+          : button('accept', 'Accept', 'primary'),
+        button('discard', 'Discard', ''),
+      ),
     ].filter(Boolean),
   );
   return chat.box;

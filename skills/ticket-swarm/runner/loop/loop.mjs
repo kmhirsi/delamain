@@ -7,6 +7,7 @@ import { realDeps, runDemo } from '../demo/demo.mjs';
 import { onProof, settle } from '../demo/demo-gaps.mjs';
 import { demonstratorOn } from '../demo/demo-setting.mjs';
 import { RESUMABLE, tierKey } from '../ladder/ladder.mjs';
+import { designOn, startDesign } from '../design/design.mjs';
 import { git } from '../run-files/proc.mjs';
 import { blockerElsewhere } from './blocker-code.mjs';
 import { followBase } from '../pipeline/base-defs.mjs';
@@ -76,6 +77,9 @@ export class Swarm extends SwarmTicket {
     }
     await Promise.allSettled(demos);
     this.finish(warned);
+    if (parent && !this.draining) {
+      this.designJob(parent);
+    }
   }
 
   demoTick(parent, demos) {
@@ -126,6 +130,17 @@ export class Swarm extends SwarmTicket {
     } catch (error) {
       this.emit(`DEMO error p${parent} human-${n}: ${error.message}`);
     }
+  }
+
+  designJob(parent, start = startDesign) {
+    const head = designOn(this.cfg) ? branchHead(this.cfg.root, parent) : null;
+    const landed = Object.values(this.state.tickets).some((T) => T.phase === 'done');
+    if (!head || !landed || this.state.designed === head) {
+      return;
+    }
+    this.state.designed = head;
+    this.save();
+    start(this.cfg, parent);
   }
 
   async nextScan(ms, signal) {

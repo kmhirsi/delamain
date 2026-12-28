@@ -82,8 +82,9 @@ export function gh(args, options = {}) {
     call = callGh,
     wait = holdFor,
     record = call === callGh ? recordWait : () => {},
+    approved = false,
   } = options;
-  refuseSharedText(root, args);
+  refuseSharedText(root, args, { approved });
   for (let i = 0, limited = 0; ; i++) {
     try {
       return call(args);

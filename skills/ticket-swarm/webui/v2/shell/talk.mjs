@@ -310,6 +310,8 @@ export function commitRow(item, onDraft, acting) {
   );
 }
 
+const LOOK_FIRST = '#codebase?lens=security';
+
 function draftHead(item, strong, tone = 'blue') {
   return h(
     'header',
@@ -396,15 +398,72 @@ export function draftCard(item, onDraft, given) {
     h(
       'div',
       { class: 'talk-ask-row' },
-      btn('Accept', words('accept', 'Accept'), act('accept'), {
-        cls: 'primary',
-        title: `Write ${namesOf(item)}`,
-        props: off('accept'),
-      }),
+      item.confirm
+        ? h('a', { class: 'btn primary', href: LOOK_FIRST }, 'Check it on the map')
+        : btn('Accept', words('accept', 'Accept'), act('accept'), {
+            cls: 'primary',
+            title: `Write ${namesOf(item)}`,
+            props: off('accept'),
+          }),
       btn('Discard', words('discard', 'Discard'), act('discard'), { cls: 'ghost', props: off('discard') }),
-      here ? null : h('a', { class: 'talk-draft-see', href: `#${item.view}` }, `See it on ${name}`, icon('external')),
+      here || item.confirm
+        ? null
+        : h('a', { class: 'talk-draft-see', href: `#${item.view}` }, `See it on ${name}`, icon('external')),
       h('span', { class: 'ck-meta talk-draft-hint' }, 'Nothing is written yet. Reply to change it.'),
     ),
+  );
+}
+
+const reportWords = ({ found, dropped }) =>
+  [
+    found === 0 ? 'Nothing found. That is no proof that it is safe.' : `${found} found, for you to decide on.`,
+    dropped > 0 ? `${dropped} left out: not in the code.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+const attackWords = () => 'It waits for you. Look at it on the map and run it from there.';
+
+const noteWords = ({ found, dropped }) =>
+  [
+    found === 0 ? 'Nothing to note.' : `${found} in the findings. They are advice, and block nothing.`,
+    dropped > 0 ? `${dropped} left out: not in the code.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+const threatPlace = (item) => ({ lens: 'security', threat: item.threat });
+
+const HANDED_IN = {
+  audited: { label: 'An audit', name: 'Audit', busy: 'Looking for each line in the code…', words: reportWords },
+  attacked: { label: 'An attack', name: 'Attack', busy: 'Checking the attack…', words: attackWords },
+  noted: {
+    label: 'Design notes',
+    name: 'Design notes',
+    busy: 'Looking for each line in the code…',
+    words: noteWords,
+    mark: 'structure',
+    place: () => ({ look: 'on' }),
+  },
+};
+
+export function auditCard(item) {
+  const { label, name, busy, words, mark = 'security', place = threatPlace } = HANDED_IN[item.kind];
+  const props = { class: 'talk-ask talk-draft', 'data-state': item.state, role: 'group', 'aria-label': label };
+  const head = h('b', {}, icon(mark), item.title ? ` ${name}: ${item.title}` : ` ${name}`);
+  if (item.state === 'building') {
+    return h('div', props, head, h('p', { class: 'ck-meta' }, busy));
+  }
+  if (item.state === 'failed') {
+    return h('div', props, head, h('p', { class: 'ck-meta' }, item.error));
+  }
+  const target = `#codebase?${new URLSearchParams(place(item))}`;
+  return h(
+    'div',
+    props,
+    head,
+    h('p', { class: 'ck-meta' }, words(item)),
+    h('div', { class: 'talk-ask-row' }, h('a', { class: 'btn primary', href: target }, 'See it on the map')),
   );
 }
 
@@ -422,6 +481,10 @@ export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {})
       return shownLink(item);
     case 'proposed':
       return draftCard(item, onDraft, ctx);
+    case 'audited':
+    case 'attacked':
+    case 'noted':
+      return auditCard(item);
     case 'note':
       return noteItem(item, ctxOf(ctx, key));
     default:

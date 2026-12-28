@@ -17,7 +17,6 @@ import {
   ACCEPTED,
   acceptedGroup,
   acceptedLine,
-  batchSeedOf,
   filesOf as findingFiles,
   groupsOf,
   isHint,
@@ -74,14 +73,20 @@ import { drawPanel, panelOf } from './codebase-panel.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
 import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs';
 import { storyItems } from './codebase-stories.mjs';
+import { onAudits } from '../../shell/audits.mjs';
+import { threatStage } from './codebase-threat-stage.mjs';
+import { codeLine, isDrawn, threatModelOf } from './codebase-threats.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
 import { contractBox, countOf } from '../contract/contract-box.mjs';
 import { pinch } from '../../shell/pinch.mjs';
 import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
 import { h, icon } from '../../shell/dom.mjs';
+import { designButton } from './codebase-design-ask.mjs';
+import { planAll } from './codebase-plan-all.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
+import { openFileViewer } from '../../shell/file-viewer.mjs';
 import { petRect } from '../../shell/pet-ask.mjs';
 import { PHONE } from '../../shell/device.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
@@ -119,6 +124,7 @@ const draftWorlds = new WeakMap();
 const folds = { part: 'look' };
 const runsSeen = { open: false, shut: null };
 let repaint = () => {};
+let redrawAll = () => {};
 
 if (globalThis.document) {
   const themed = () => repaint();
@@ -368,7 +374,9 @@ function closePanel() {
   location.hash = hashOf(placeOf(route.arg), { ...route.query, ...NO_PANEL });
 }
 
-function panelSlot(snapshot) {
+const showFacts = (file) => goWith({ ...NO_PANEL, file });
+
+function panelSlot(snapshot, code) {
   const el = h('div', {});
   let shownFor = '';
   const show = (target) => {
@@ -376,7 +384,7 @@ function panelSlot(snapshot) {
     if (key !== shownFor) {
       shownFor = key;
       const panel = target && panelOf(snapshot, target);
-      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel)] : []));
+      el.replaceChildren(...(panel ? [drawPanel(panel, closePanel, code)] : []));
     }
   };
   return { el, show };
@@ -447,8 +455,10 @@ function findingDetail(finding) {
     { class: 'cb-finding-detail' },
     said ? h('p', { class: 'cb-accepted' }, said) : null,
     h('p', { class: 'cb-finding-text', title: finding.text }, finding.text),
-    detailList('Names', finding.names ?? []),
-    detailList('Files', findingFiles(finding), fileLine),
+    detailList(finding.kind === 'design' ? 'Kind' : 'Names', finding.names ?? []),
+    finding.spots
+      ? detailList('Places', finding.spots, fileLine)
+      : detailList('Files', findingFiles(finding), fileLine),
     finding.accepted
       ? null
       : h(
@@ -557,15 +567,11 @@ function listItems(snapshot, place, lens) {
   filter.value = list.query;
   const body = h('div', { class: 'cb-groups' });
   const scope = place ? (place.area ?? place.part) : 'the whole repo';
-  const planAll = h('a', { class: 'button cb-plan-all', 'data-act': 'plan-findings' });
+  const plan = planAll(snapshot, { place, lens, found, scope });
   list.draw = () => {
     const all = keptOf(found, list.query);
     const problems = all.filter((one) => !isHint(one));
-    const kept = problems.length > 0 ? problems : all;
-    planAll.hidden = kept.length === 0;
-    planAll.textContent = list.query ? `Plan the fix of these ${kept.length}` : `Plan the fix of all ${kept.length}`;
-    planAll.href = `#plan?${new URLSearchParams(batchSeedOf(kept, scope))}`;
-    planAll.title = 'Open a new feature with these findings written as the idea. Nothing is created until you send it.';
+    plan.draw(list.query);
     const groups = groupsOf(problems);
     const hints = groupsOf(all.filter(isHint));
     const accepted = [acceptedGroup(left, list.query)].filter((group) => group.rows.length > 0);
@@ -587,9 +593,34 @@ function listItems(snapshot, place, lens) {
     { class: 'cb-findings', role: 'group', 'aria-label': 'Findings' },
     found.length > 0 ? h('label', { class: 'field cb-find', 'data-size': 'small' }, filter) : null,
     body,
-    found.length > 0 ? h('p', { class: 'cb-plan' }, planAll) : null,
+    found.length > 0 ? plan.el : null,
+    lens === 'structure' && (snapshot.branch ?? null) === null
+      ? h('p', { class: 'cb-plan' }, designButton(place))
+      : null,
   );
 }
+
+function refill(box, items) {
+  const { scrollTop } = box;
+  const { keep } = box.contains(document.activeElement) ? document.activeElement.dataset : {};
+  box.replaceChildren(...items);
+  box.scrollTop = scrollTop;
+  if (keep) {
+    box.querySelector(`[data-keep="${keep}"]`)?.focus({ preventScroll: true });
+  }
+}
+
+function confirmed(threatModel) {
+  read.snapshot = { ...read.snapshot, threatModel };
+  redrawAll();
+}
+
+onAudits((news) => {
+  if (read.snapshot && read.snapshot.branch === null) {
+    read.snapshot = { ...read.snapshot, ...news };
+    redrawAll();
+  }
+});
 
 function agreedOn() {
   const extras = agreedNow();
@@ -642,7 +673,8 @@ function stage(base, laid, changed, draft = null) {
   );
   runs.firstChild.classList.add('kit-bare');
   const head = makeHead();
-  const side = panelSlot(snapshot);
+  const elsewhere = () => snapshot.branch ?? null;
+  const side = panelSlot(snapshot, (file) => openCode(file));
   const size = () => ({ width: canvas.clientWidth, height: canvas.clientHeight, bottom: CONTROLS_ROOM });
   const sized = () => canvas.clientWidth > 0 && canvas.clientHeight > 0;
   const apply = () => {
@@ -650,6 +682,7 @@ function stage(base, laid, changed, draft = null) {
     canvas.dataset.level = levelOf(scale);
     label.textContent = `${Math.round(scale * 100)}%`;
     paintWorld(canvas, items, view.camera);
+    threats.place();
   };
   const move = (camera, fitted = false) => {
     cancelAnimationFrame(frame);
@@ -669,13 +702,16 @@ function stage(base, laid, changed, draft = null) {
     const names = agreed ? touchedParts(whole, agreed.marks) : new Set();
     return whole.parts.some((part) => names.has(part.name) && isTests(part));
   };
+  const threatDraft = draft?.name === 'threats' ? draft : null;
+  const inThreats = () => lens === 'security' && place === null && (draft === null || threatDraft !== null);
   const worldOf = () => {
     const laidOut = lensWorld(world, lens);
     marked = changes?.data ? changesOn(world, { ...changes.data, fresh: changes.fresh ?? [] }) : null;
     const whole = marked ? changedWorld(laidOut, marked) : problemsOnly(laidOut, place);
     const focus = world.parts.find((part) => part.name === place?.part);
-    const all = query.dev === 'on' || draft || isTests(focus) || holdsTests(whole);
-    return all ? { ...whole, fold: null } : productWorld(whole);
+    const all = query.dev === 'on' || (draft && !threatDraft) || isTests(focus) || holdsTests(whole);
+    const shownWorld = all ? { ...whole, fold: null } : productWorld(whole);
+    return inThreats() ? threats.worldOf(shownWorld) : shownWorld;
   };
   const redraw = () => {
     seen = worldOf();
@@ -765,18 +801,29 @@ function stage(base, laid, changed, draft = null) {
   list.hold = (finding) => holdTo(traceOf(finding));
   const below = h('div', { class: 'cb-draft-below' });
   const storyAt = (at) => {
-    if (!stories && levelOf(view.camera.scale) === 1) {
+    if (inThreats() || (!stories && levelOf(view.camera.scale) === 1)) {
       return null;
     }
     const p = worldPoint(at);
     return world.stories.find((one) => insideOf(one.rect, p))?.id ?? null;
   };
-  const framed = (make) => {
+  const roomNow = () => {
     const { width, height, bottom } = size();
     const shownBox = contract?.el ?? box;
     const left = shownBox.hidden || narrow.matches ? 0 : shownBox.offsetWidth + EDGE;
-    const camera = make({ width: Math.max(1, width - left - chatCover(width - left)), height, bottom });
-    return { ...camera, x: camera.x + left };
+    return { left, right: width - chatCover(width - left), bottom: height - bottom };
+  };
+  const framed = (make) => {
+    const inset = threats.insets();
+    const { left, right, bottom } = roomNow();
+    const from = left + inset.left;
+    const { height } = size();
+    const camera = make({
+      width: Math.max(1, right - inset.right - from),
+      height,
+      bottom: height - bottom + inset.bottom,
+    });
+    return { ...camera, x: camera.x + from };
   };
   const chatCover = (room) => {
     const chat = narrow.matches ? null : petRect();
@@ -791,8 +838,11 @@ function stage(base, laid, changed, draft = null) {
       const bounds = rects.length > 0 ? pickBounds(rects) : impactBounds(seen, agreed.marks);
       return framed((room) => rectCamera(bounds, room));
     }
-    if (narrow.matches && !place && !story && view.tier) {
+    if (narrow.matches && !place && !story && !(inThreats() && query.threat) && view.tier) {
       return tierCamera(seen, view.tier, size());
+    }
+    if (inThreats()) {
+      return framed((room) => threats.camera(room));
     }
     if (draft?.changes?.parts && !place && !story) {
       return framed((room) => marksCamera(seen, draft.changes, room));
@@ -835,7 +885,7 @@ function stage(base, laid, changed, draft = null) {
     view.tier = null;
     drawColumns();
     move(
-      framed((room) => fitCamera(seen, room)),
+      framed((room) => (inThreats() ? threats.whole(room) : fitCamera(seen, room))),
       place === null && story === null && !inContract(),
     );
   };
@@ -858,7 +908,7 @@ function stage(base, laid, changed, draft = null) {
       return;
     }
     const route = routeNow();
-    if (!stories && insideOf(world.user, worldPoint(point))) {
+    if (!stories && !inThreats() && insideOf(world.user, worldPoint(point))) {
       goWith({ ...NO_PANEL, lens: 'stories' }, null);
       return;
     }
@@ -883,7 +933,7 @@ function stage(base, laid, changed, draft = null) {
     const grown = Math.max(1, PIN_SCALE / view.camera.scale);
     const hit = hitAt({ ...seen, pins: numbers }, worldPoint(point), grown);
     if (hit?.file) {
-      location.hash = hashOf(place, { ...route.query, ...NO_PANEL, file: hit.file });
+      openCode(hit.file);
     } else if (hit) {
       location.hash = hashOf(hit.place, { ...route.query, ...NO_PANEL });
     }
@@ -901,7 +951,7 @@ function stage(base, laid, changed, draft = null) {
   };
   const listFor = () => listItems(snapshot, place, lens);
   const boxItems = (records) => {
-    const drafted = draft && !narrow.matches ? [draft.box] : [];
+    const drafted = draft && !narrow.matches && !inThreats() ? [draft.box] : [];
     if (drafted.length > 0 && !place && !(stories && draft.name === 'stories')) {
       return drafted;
     }
@@ -917,6 +967,9 @@ function stage(base, laid, changed, draft = null) {
     }
     if (changes) {
       return [...drafted, ...changeItems({ snapshot, world, changes, rowOf: findingRow })];
+    }
+    if (inThreats()) {
+      return threats.items({ list: listFor(), others: findingsOf(snapshot, 'security').length });
     }
     const quality = lens === 'quality' ? qualityLine(records, () => sync()) : null;
     return [
@@ -945,7 +998,7 @@ function stage(base, laid, changed, draft = null) {
     }
   };
   const toggle = () => {
-    if (inContract()) {
+    if (inContract() || inThreats()) {
       goWith({ look: query.look === 'off' ? null : 'off' });
     } else if (place) {
       folds.part = folds.part === 'look' ? null : 'look';
@@ -975,7 +1028,7 @@ function stage(base, laid, changed, draft = null) {
     runs.hidden = !on;
     below.replaceChildren(
       ...(runShown() && narrow.matches ? [runBox()] : []),
-      ...(draft && narrow.matches ? [draft.box] : []),
+      ...(draft && narrow.matches && !inThreats() ? [draft.box] : []),
     );
   };
   const agreedLook = () => {
@@ -1011,7 +1064,10 @@ function stage(base, laid, changed, draft = null) {
     if (!place && story) {
       key = `story\n${story}`;
     }
-    const looks = inContract() ? query.look !== 'off' : query.look === 'on';
+    if (inThreats()) {
+      key = `threats\n${query.threat ?? ''}\n${isDrawn(threatModelOf(snapshot))}`;
+    }
+    const looks = inContract() || inThreats() ? query.look !== 'off' : query.look === 'on';
     const open = place !== null || story !== null || looks || draft !== null || narrow.matches;
     const moved = key !== view.place || (view.open !== open && view.fitted);
     const went = view.hash !== location.hash;
@@ -1034,6 +1090,7 @@ function stage(base, laid, changed, draft = null) {
       query.look,
       changes?.key,
       agreed?.says,
+      inThreats() && [threats.key(), query.who],
     ]);
     const says = JSON.stringify([shows, records?.at(-1)?.sha, records?.length, coverage, agreed?.extras.key]);
     if (drawnFor !== shows) {
@@ -1042,6 +1099,7 @@ function stage(base, laid, changed, draft = null) {
       held = keepHeld ? held : null;
       redraw();
       view.says = null;
+      threats.sync({ snapshot, seen, query, on: inThreats(), narrow: narrow.matches });
     }
     if (view.says !== says) {
       view.says = says;
@@ -1049,7 +1107,8 @@ function stage(base, laid, changed, draft = null) {
       box.hidden = !open || inContract();
       box.classList.toggle('cb-side', stories && !place);
       box.toggleAttribute('data-whole', !place && !story);
-      box.replaceChildren(...(box.hidden ? [] : boxItems(records)));
+      refill(box, box.hidden ? [] : boxItems(records));
+      threats.reach(box);
     }
     const bounds = inContract() ? JSON.stringify(impactBounds(seen, agreed.marks)) : '';
     const turned = bounds !== view.frame && (view.fitted || (went && bounds !== ''));
@@ -1091,6 +1150,35 @@ function stage(base, laid, changed, draft = null) {
       sync();
     }
   });
+  const openCode = (file, line = codeLine(snapshot, file, query)) => {
+    const known = snapshot.files.some((one) => one.path === file);
+    openFileViewer(file, {
+      line,
+      more: known ? { name: 'About the file', mark: 'eye', act: () => showFacts(file) } : null,
+      branch: elsewhere(),
+    });
+  };
+  const threats = threatStage({
+    base: canvas,
+    camera: () => view.camera,
+    room: roomNow,
+    open: openCode,
+    again: () => {
+      drawnFor = null;
+      sync();
+    },
+    draft: threatDraft,
+    changed: (threatModel) => {
+      if (threatDraft) {
+        confirmed(threatModel);
+        return;
+      }
+      Object.assign(base, { threatModel });
+      snapshot = { ...snapshot, threatModel };
+      drawnFor = null;
+      sync();
+    },
+  });
   canvas.addEventListener('fit', fitAll);
   canvas.addEventListener('pointermove', (e) => {
     const { left, top } = canvas.getBoundingClientRect();
@@ -1120,7 +1208,7 @@ function stage(base, laid, changed, draft = null) {
     iconButton('more', 'Zoom in', () => zoom(STEP)),
     iconButton('fit', 'Fit', fitAll),
   );
-  const map = h('div', { class: 'cb-stage' }, canvas, columns, tools, side.el);
+  const map = h('div', { class: 'cb-stage' }, canvas, threats.el, columns, tools, side.el);
   const column = h('div', { class: 'cb-column' }, box);
   return {
     head: head.el,
@@ -1184,7 +1272,8 @@ export function render(el, model, nav) {
   if (model) {
     readFor(model, () => nav.redraw());
   }
-  onDraft(() => nav.redraw());
+  redrawAll = () => nav.redraw();
+  onDraft(redrawAll);
   seeChatDraft();
   watchRuns({ redraw: () => nav.redraw(), join: joinRun, hasDraft });
   const draft = read.snapshot ? draftShown() : null;

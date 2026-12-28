@@ -24,7 +24,7 @@ export const storyChip = (mark) => (STORY_WORDS[mark] ? chip(STORY_WORDS[mark]) 
 export const stepChip = (mark) => (STEP_WORDS[mark] ? chip(STEP_WORDS[mark]) : null);
 
 export function draftCounts(changes) {
-  const marks = Object.values(changes.parts ?? changes.stories ?? {}).map((one) => one.mark ?? one);
+  const marks = Object.values(changes.parts ?? changes.stories ?? changes.threats ?? {}).map((one) => one.mark ?? one);
   const count = (mark) => marks.filter((one) => one === mark).length;
   return {
     new: count('new'),

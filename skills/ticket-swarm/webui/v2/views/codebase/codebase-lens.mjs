@@ -13,6 +13,7 @@ const ORDER = [
   ['unused'],
   ['surface-no-story'],
   ['cycle'],
+  ['design'],
   ['dev-import', 'dev-published'],
   ['relies'],
   ['scattered', 'mixed'],
@@ -153,21 +154,6 @@ export function modularSentence(snapshot) {
     `with ${orNo(around, 'use')} around an interface,`,
     `${orNo(faceless, 'part')} with no interface,`,
     `${orNo(found('cycle:'), 'cycle')} and ${orNo(found('rule:'), 'rule break')}.`,
-  ].join(' ');
-}
-
-export function securitySentence(snapshot) {
-  const found = lensFindings(snapshot, 'security');
-  if (found.length === 0) {
-    return 'Nothing found where the outside gets in: no port, no shell, no operation that is hard to undo.';
-  }
-  const parts = (kind) => new Set(found.filter((one) => one.kind === kind).flatMap((one) => one.parts ?? [])).size;
-  const brings = found.filter((one) => one.kind === 'security-brings').length;
-  return [
-    `${orNo(brings, 'outside system')} ${brings === 1 ? 'brings' : 'bring'} in what the repo does not write,`,
-    `${orNo(parts('security-port'), 'part')} ${parts('security-port') === 1 ? 'opens' : 'open'} a port,`,
-    `${orNo(parts('security-hard'), 'part')} can do what is hard to undo`,
-    `and ${orNo(parts('security-shell'), 'part')} ${parts('security-shell') === 1 ? 'runs' : 'run'} command lines through a shell.`,
   ].join(' ');
 }
 

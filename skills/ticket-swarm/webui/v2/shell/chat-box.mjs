@@ -1191,7 +1191,12 @@ export function chatBox(host) {
     send,
     close,
     choice: () => choiceOf(view()),
-    fill(text) {
+    fill(text, brief = null) {
+      if (brief) {
+        const note = plural(brief.text.split('\n').length, 'line');
+        draft.atts = [{ kind: 'paste', label: brief.name, note, text: brief.text }];
+        drawAtts();
+      }
       input.value = text;
       onType();
       input.focus({ preventScroll: true });

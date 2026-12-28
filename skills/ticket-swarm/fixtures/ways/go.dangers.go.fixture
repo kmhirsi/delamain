@@ -1,0 +1,20 @@
+package main
+
+import (
+	"fmt"
+	"html/template"
+	"net/http"
+	"os"
+)
+
+func run(w http.ResponseWriter, r *http.Request) {
+	db.Query(fmt.Sprintf("SELECT * FROM %s", table)) // way: sql
+	db.Exec("DELETE FROM user WHERE id = " + id) // way: sql
+	db.Query("SELECT * FROM user WHERE id = ?", id)
+	cache.Get("user" + id)
+	page := template.HTML(text) // way: html
+	mark := template.HTML("<hr>")
+	http.ServeFile(w, r, r.URL.Path) // way: path way: file
+	kept, _ := os.Open(r.FormValue("file")) // way: path way: file
+	_, _, _ = page, mark, kept
+}

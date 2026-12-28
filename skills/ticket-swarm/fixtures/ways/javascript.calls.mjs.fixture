@@ -1,0 +1,21 @@
+import axios from 'axios';
+import AdmZip from 'adm-zip';
+import https from 'node:https';
+import net from 'node:net';
+import tar from 'tar';
+
+await fetch(url); // way: out
+await fetch('https://example.com/list'); // way: out
+await axios.post(url, body); // way: out
+await axios(config); // way: out
+https.get(url, take); // way: out
+net.connect(port, host); // way: out
+const live = new WebSocket(address); // way: out
+const loose = new https.Agent({ rejectUnauthorized: !strict }); // way: tls
+options.rejectUnauthorized = false; // way: tls
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'; // way: tls way: env
+new AdmZip(file).extractAllTo(folder); // way: unpack
+await tar.x({ file }); // way: unpack
+const key = `${home}/.ssh/id_ed25519`; // way: login
+const saved = join(home, '.netrc');
+export { key, live, loose, saved };

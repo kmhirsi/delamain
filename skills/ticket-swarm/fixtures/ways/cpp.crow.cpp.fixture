@@ -1,0 +1,6 @@
+#include "crow.h"
+#define CROW_ROUTE(app, url) app.route(url)
+void serve() {
+  CROW_ROUTE(app, "/")(hello); // way: route
+  CROW_WEBSOCKET_ROUTE(app, "/live").onmessage(talk); // way: message
+}

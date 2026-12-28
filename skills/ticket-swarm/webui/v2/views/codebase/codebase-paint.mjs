@@ -143,7 +143,7 @@ function look(cls) {
   return { style: Object.assign({}, STYLE[base], ...rest.map((one) => STYLE[`${base}.${one}`])), level, most };
 }
 
-function theme(canvas) {
+export function theme(canvas) {
   const computed = getComputedStyle(canvas);
   const sans = computed.fontFamily;
   const mono = computed.getPropertyValue('--mono').trim() || 'monospace';

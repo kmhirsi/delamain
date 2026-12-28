@@ -66,8 +66,8 @@ export function stepOut(route) {
     if (file || panel || out || data) {
       return hashOf(null, query);
     }
-    const { story, ...rest } = query;
-    return story ? hashOf(null, rest) : null;
+    const { story, threat, who, ...rest } = query;
+    return story || threat || who ? hashOf(null, rest) : null;
   }
   return hashOf(place.area ? { part: place.part } : null, query);
 }

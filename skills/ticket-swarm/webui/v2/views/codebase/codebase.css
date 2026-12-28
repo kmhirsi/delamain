@@ -474,7 +474,9 @@
   font-size: var(--text-section);
 }
 
-.cb-fresh {
+.cb-fresh,
+.th-holes,
+.th-path {
   margin: 0 0 var(--space-2);
   padding: 0;
   list-style: none;
@@ -850,6 +852,10 @@ svg.cb-key {
 
   .cb-stage {
     flex: 0 0 45%;
+  }
+
+  .cb-stage:has(~ .cb-column .th-alone) {
+    display: none;
   }
 
   .cb-column {
@@ -1300,5 +1306,21 @@ svg.cb-key {
 }
 
 .cb-plan a[hidden] {
+  display: none;
+}
+
+.cb-plan-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.cb-plan-sides a {
+  color: var(--blue);
+}
+
+.cb-plan-sides[hidden] {
   display: none;
 }

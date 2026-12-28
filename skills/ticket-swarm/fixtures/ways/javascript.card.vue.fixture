@@ -1,0 +1,8 @@
+<template>
+  <!-- eslint-disable-next-line vue/no-v-html -->
+  <p v-if="text" v-html="text"></p> <!-- way: html -->
+  <p>It doesn't use v-html here</p>
+</template>
+<script>
+export default { props: ['text'] };
+</script>

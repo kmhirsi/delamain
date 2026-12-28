@@ -1,0 +1,5 @@
+import tornado.web
+
+class Main(tornado.web.RequestHandler):  # way: route
+    def get(self):
+        self.write("hi")

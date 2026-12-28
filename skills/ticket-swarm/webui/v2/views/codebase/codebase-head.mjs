@@ -6,6 +6,7 @@ import { filesOf, languageShares, logoOf, shareText } from './codebase-language.
 import { legendOf } from './codebase-legend.mjs';
 import { MARKS } from './codebase-marks.mjs';
 import { agreedNow, routeNow } from './codebase-seat.mjs';
+import { threatLook } from './codebase-threats.mjs';
 import { switchRow } from '../feature/delegate.mjs';
 import { foldEl, kitRow, segOf } from '../../shell/canvas-kit.mjs';
 import { h, icon, menuOf, s } from '../../shell/dom.mjs';
@@ -68,6 +69,9 @@ export function lookOf(snapshot, lens, place) {
     const { length } = storyListOf(snapshot).filter((story) => !story.clear || !story.hasPath);
     return { n: length, tone: length > 0 ? 'amber' : null, words: 'with a problem', none: 'No story with a problem' };
   }
+  if (lens === 'security' && !place) {
+    return threatLook(snapshot);
+  }
   const found = findingsOf(snapshot, lens, place);
   const worst = ['error', 'warning'].find((severity) => found.some((one) => one.severity === severity));
   const tone = { error: 'red', warning: 'amber' }[worst] ?? null;
@@ -113,15 +117,18 @@ function lensSeg(snapshot, lens) {
   return segOf(
     'Lens',
     (agreedNow() ? [CONTRACT, ...LENSES] : LENSES).map(([id, name]) => {
-      const { n, words, hints = 0 } = lookOf(snapshot, id, null);
-      const said = [n > 0 ? `${n} ${words}` : null, hints > 0 ? plural(hints, 'hint') : null].filter(Boolean);
+      const { n, words, none, hints = 0 } = lookOf(snapshot, id, null);
+      const said = [
+        n > 0 ? `${n} ${words}` : id === 'security' ? none : null,
+        hints > 0 ? plural(hints, 'hint') : null,
+      ].filter(Boolean);
       return {
         mark: LENS_MARKS[id] ?? id,
         words: id === lens ? h('span', {}, name) : null,
         name,
         title: said.length > 0 ? `${name}: ${said.join(', ')}` : name,
         on: id === lens,
-        act: () => goWith({ lens: id === 'structure' ? null : id, story: null }),
+        act: () => goWith({ lens: id === 'structure' ? null : id, story: null, threat: null, who: null }),
         data: { lens: id },
       };
     }),

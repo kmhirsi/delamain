@@ -1,0 +1,17 @@
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+
+int main(int argc, char **argv) { /* way: args */
+  char name[8];
+  strcpy(name, argv[1]); // way: memory
+  printf(name); // way: format
+  fprintf(stderr, name); // way: format
+  FILE *in = fopen(argv[1], "r"); // way: file
+  system(name); // way: shell
+  execvp(name, argv); // way: command
+  FILE *wide = _wfopen(path, L"r"); // way: file
+  if (accept(3, NULL, NULL) < 0) return listen(4, 1); // way: port
+  listen(3, 1); // way: port
+  return in == NULL;
+}

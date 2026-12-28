@@ -398,12 +398,14 @@ function drawSections(panel, shut) {
   );
 }
 
-export function drawPanel(panel, close, review = null) {
+export function drawPanel(panel, close, code = null) {
   const shut = h('button', { type: 'button', class: 'ghost cb-shut', 'aria-label': 'Close the panel' }, '×');
   shut.addEventListener('click', close);
   if (panel.sections) {
     return drawSections(panel, shut);
   }
+  const read = code && panel.kind === 'file' ? h('button', { type: 'button' }, 'Open the code') : null;
+  read?.addEventListener('click', () => code(panel.title));
   return h(
     'aside',
     { class: 'cb-panel', 'aria-label': `Panel of ${panel.title}` },
@@ -426,8 +428,7 @@ export function drawPanel(panel, close, review = null) {
       shut,
     ),
     h('p', { class: 'cb-flags' }, ...panel.flags.map((flag) => h('span', {}, flag))),
-    h('p', {}, h('a', { class: 'button cb-fix', href: panel.plan }, 'Plan a fix')),
-    review,
+    h('p', { class: 'th-acts' }, h('a', { class: 'button cb-fix', href: panel.plan }, 'Plan a fix'), read),
     numbersList(panel),
     section(
       'Offers to other parts',

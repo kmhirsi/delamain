@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../skills/update-gh-board/path-only.mjs';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

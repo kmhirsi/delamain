@@ -124,17 +124,37 @@ void test('the findings kept by a filter are the ones the groups show, in their 
   assert.deepEqual(keptOf(rows, 'nothing like it'), []);
 });
 
-void test('a set of findings is one seed: a line each with its id, cut at sixty with the count of the rest', () => {
+void test('a set of findings is one seed, a line each with its id', () => {
   const seed = batchSeedOf([{ ...cycle('A', 3), ref: 'cycle:A' }, cycle('B', 9)], 'Saves');
   assert.equal(seed.file, 'Saves');
   assert.deepEqual(seed.issues.split('\n'), ['[cycle:A] A, 3 files', 'B, 9 files']);
-  const many = batchSeedOf(
-    Array.from({ length: 65 }, (_, n) => cycle(`N${n}`, n)),
-    'the whole repo',
+});
+
+const crowd = (n, more = {}) =>
+  Array.from({ length: n }, (_, at) => ({ ...cycle(`Name of a cycle ${at}`, at), ref: `cycle:${at}`, ...more }));
+
+void test('findings that do not fit are never dropped in silence: the idea says how many, and where all of them are', () => {
+  const idea = seedIdea(batchSeedOf(crowd(900), 'the whole repo'));
+  const lines = idea.split('\n').filter((line) => line.startsWith('- ['));
+  const rest = 900 - lines.length;
+  assert.ok(lines.length > 60, `${lines.length} lines`);
+  assert.ok(
+    idea.endsWith(`- and ${rest} more, 900 in all. The findings tool lists every one. Plan them too.`),
+    idea.slice(-200),
   );
-  const lines = many.issues.split('\n');
-  assert.equal(lines.length, 61);
-  assert.equal(lines.at(-1), 'and 5 more in the Architecture view');
+});
+
+const lastOf = (narrow, more) => batchSeedOf(crowd(900, more), 'Saves', narrow).issues.split('\n').at(-1);
+
+void test('the last line of a cut idea asks the tool for the same findings that the button counted', () => {
+  assert.match(
+    lastOf({ lens: 'quality' }, { severity: 'info' }),
+    /lists every one \(lens "quality", hints on\)\. Plan/u,
+  );
+  assert.match(
+    lastOf({ place: { part: 'Game', area: 'Saves' }, query: 'ring' }),
+    /; keep those about Saves and with "ring"\./u,
+  );
 });
 
 void test('an accepted finding is a row of its own beside the open rest, with its reason and its date', () => {

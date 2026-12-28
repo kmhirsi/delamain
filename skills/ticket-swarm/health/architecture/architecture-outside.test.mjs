@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { waysOf } from './architecture-ways.mjs';
 import {
   dataKind,
   dataOf,
@@ -56,6 +57,8 @@ const GITHUB = {
   why: 'the tickets of a run live there',
 };
 const READ = { files: FILES, imports: [], texts: TEXTS, support: ['Harness'] };
+
+const ways = waysOf({ tracked: [...TEXTS.keys()], texts: TEXTS, files: FILES, support: ['Harness'] }).found;
 
 const github = () => outsideOf([GITHUB], READ)[0];
 
@@ -235,14 +238,15 @@ test('a skill or an agent file is read by the code that names its hyphenated nam
   );
 });
 
-test('the Security findings name what comes in, the open port, what is hard to undo and each shell', () => {
-  const found = securityFindings([github()], READ);
+test('the Security findings name what comes in, the open port, what is hard to undo and each command', () => {
+  const found = securityFindings([github()], { ...READ, ways });
   assert.ok(found.every((one) => one.lens === 'security' && one.id.startsWith('security:')));
   const byId = new Map(found.map((one) => [one.id, one]));
   assert.deepEqual([...byId.keys()].toSorted(), [
     'security:brings:GitHub',
     'security:hard:GitHub:Board',
     'security:port:Pages',
+    'security:shell:Board',
     'security:shell:Pages',
   ]);
   assert.match(byId.get('security:brings:GitHub').text, /brings in the text of issues/u);
@@ -250,6 +254,29 @@ test('the Security findings name what comes in, the open port, what is hard to u
   assert.deepEqual(byId.get('security:port:Pages').places, ['ui/server.mjs']);
   assert.match(byId.get('security:hard:GitHub:Board').text, /`pr merge`/u);
   assert.equal(byId.get('security:shell:Pages').severity, 'info');
+});
+
+const callOut = (file, way, name, more = {}) => ({
+  file,
+  way,
+  side: 'out',
+  name,
+  lines: [1],
+  part: 'Board',
+  ...more,
+});
+
+test('a part that calls out or uses saved logins is one finding, and its developer tools are none', () => {
+  const list = [
+    callOut('core/a.mjs', 'out', 'Calls other servers'),
+    callOut('core/a.mjs', 'login', 'Uses saved logins'),
+    callOut('core/b.mjs', 'out', 'Calls other servers', { dev: true }),
+  ];
+  const [found, ...rest] = securityFindings([], { ...READ, ways: list });
+  assert.deepEqual(rest, []);
+  assert.equal(found.id, 'security:out:Board');
+  assert.deepEqual(found.places, ['core/a.mjs']);
+  assert.match(found.text, /^Board calls other servers and uses saved logins \(a\.mjs\)/u);
 });
 
 test('the names the code takes from a package are the interface of its system, test files apart', () => {

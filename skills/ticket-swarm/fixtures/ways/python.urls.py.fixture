@@ -1,0 +1,6 @@
+from django.urls import path, re_path
+from . import views
+urlpatterns = [
+    path("", views.home),  # way: route
+    re_path(r"^old/", views.old),  # way: route
+]

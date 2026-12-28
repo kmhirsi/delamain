@@ -1,0 +1,18 @@
+"""How to run: os.system("ls"), eval("1"), pickle.loads(text).
+
+@app.route("/hidden")
+"""
+import subprocess, yaml
+from http.server import HTTPServer
+# subprocess.run("ls", shell=True)
+HELP = 'shell=True and eval( and "yaml.load("'
+class Quiet(HTTPServer):
+    pass
+class LoudHTTPServer(HTTPServer):
+    def exec(self): return runner.run(["ls"], shell=False)
+def eval_all(model):
+    model.eval()
+    return yaml.load(HELP, Loader=yaml.SafeLoader), yaml.safe_load(HELP)
+
+def serve_forever(queue):
+    return queue.call(shell=None)

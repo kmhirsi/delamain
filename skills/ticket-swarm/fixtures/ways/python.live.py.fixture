@@ -1,0 +1,38 @@
+import argparse
+import os
+import sys
+from pathlib import Path
+
+import socketio
+import strawberry
+from aiohttp import web
+from flask import send_file
+
+sio = socketio.AsyncServer()
+
+@sio.on("add")  # way: message
+async def add(sid, data):
+    return data
+
+@sio.event  # way: message
+async def remove(sid):
+    return sid
+
+@strawberry.field  # way: call
+def users():
+    return []
+
+app = web.Application()
+app.router.add_get("/users", users)  # way: route
+
+def download(name):
+    return send_file(name)  # way: file
+
+def main():
+    parser = argparse.ArgumentParser()  # way: args
+    rest = sys.argv[1:]
+    text = Path(rest[0]).read_text()  # way: file
+    with open(rest[0]) as kept:  # way: file
+        return kept.read(), text, parser, os.environ["HOME"]  # way: env
+    with Path(rest[1]).open() as last:  # way: file
+        last.read()
