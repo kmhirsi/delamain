@@ -73,7 +73,7 @@ function triageLabels(root, { exec }) {
     return result('pass', `${wanted.length} triage labels`);
   }
   const command = missing.map((label) => `gh label create "${label}" --repo ${repo}`).join(' && ');
-  return result('warn', `missing: ${missing.join(', ')}`, { command });
+  return { ...result('warn', `missing: ${missing.join(', ')}`, { command }), missing };
 }
 
 const check = (id, title, run) => ({ id, group: 'tracker', title, blocking: false, run });

@@ -23,6 +23,7 @@ import { REMOTE_OFF, remoteRoutes } from './webui-remote-routes.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { briefOf } from '../setup/setup-routes.mjs';
+import { repairOffer } from '../setup/setup-state.mjs';
 import { chatsWaiting } from '../pet/pet-routes.mjs';
 
 const HOST = '127.0.0.1';
@@ -142,7 +143,8 @@ function message({ root, cache, orch, files, clock, home, remote }, key) {
     private: privateBrief(root),
     machines: machinesBrief({ root, home }),
     choose: chooseSetup(root),
-    setup: home === root ? null : briefOf(root),
+    setup: home === root ? null : briefOf(root, health),
+    repair: home === root ? null : repairOffer(root, health),
     remote,
   };
   return { ...model, inbox: [...chatsWaiting(root), ...(model.inbox ?? [])], quality: qualityRecords(root), webui };
@@ -533,6 +535,7 @@ async function parts(options) {
       exec,
       orch,
       health,
+      healthNow: () => hub.cache.health.items(),
       startChecks,
       changed: hub.schedule,
       edited: () => void hub.cache.head.refresh(true),

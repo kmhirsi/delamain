@@ -177,7 +177,8 @@ function lintStrict(root) {
   if (open.length > 0 || lax.length > 0) {
     const listed = existsSync(path.join(root, 'package.json')) ? 'package.json' : 'docs/agents/board.json';
     const fix = { open: open.length > 0 ? configs[0].name : listed };
-    return { ...result(lax.length > 0 ? 'fail' : 'warn', problems.join('; '), fix), ...more };
+    const status = lax.length > 0 ? 'fail' : 'warn';
+    return { ...result(status, problems.join('; '), fix), ...more, ...(lax.length > 0 ? { lax } : {}) };
   }
   const unread = configs.filter(({ tree }) => !tree).map(({ name }) => name);
   if (unread.length > 0) {

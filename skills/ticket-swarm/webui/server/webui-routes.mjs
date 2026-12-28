@@ -404,6 +404,7 @@ export function pageRoutes(options) {
     privateRun,
     publishing,
     boards,
+    healthNow,
   } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
@@ -415,7 +416,7 @@ export function pageRoutes(options) {
   const repoActs = repoActRoutes({ root, onChange: edited });
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
-  const setup = setupRoutes({ root, changed, saved, run: privateRun });
+  const setup = setupRoutes({ root, changed, saved, run: privateRun, health: healthNow });
   const machines = machinesRoutes({ root, home: home ?? homedir(), spawn });
   const journeys = journeyRoutes({
     root,

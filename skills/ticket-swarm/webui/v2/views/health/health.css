@@ -139,7 +139,7 @@
   color: var(--muted);
 }
 
-.health .tag.best {
+:is(.health, .pick) .tag.best {
   border-color: transparent;
   background: color-mix(in srgb, var(--blue) 14%, var(--panel));
   color: var(--blue);
@@ -328,7 +328,7 @@
   text-overflow: ellipsis;
 }
 
-:is(.health, .ui-branch-row) .tag {
+:is(.health, .pick, .ui-branch-row) .tag {
   padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
@@ -390,6 +390,7 @@
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
+  background: var(--panel);
 }
 
 .lint-rules header {
@@ -418,7 +419,7 @@
   overflow-wrap: anywhere;
 }
 
-.lint-rules input {
+.lint-rules .field {
   flex: 1 1 12rem;
   min-width: 0;
 }

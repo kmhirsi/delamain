@@ -3,7 +3,21 @@ import { ActionError } from '../server/webui-http.mjs';
 import { runsOf } from '../codebase/webui-codebase-runs.mjs';
 import { isMapSource } from '../codebase/webui-codebase-shards.mjs';
 import { rulesFound, rulesGiven, tryRule } from './setup-rules.mjs';
-import { readState, setupBrief, STEPS, stepsOf, whoOf, writeState, writeStep } from './setup-state.mjs';
+import { wrongIn } from './setup-repair.mjs';
+import {
+  boardAt,
+  isRepair,
+  readState,
+  repairOffer,
+  setupBrief,
+  startRepair,
+  STEPS,
+  stepsOf,
+  whoOf,
+  whoWords,
+  writeState,
+  writeStep,
+} from './setup-state.mjs';
 import {
   ACCEPT,
   factsFor,
@@ -13,7 +27,6 @@ import {
   setupChanges,
   trackedIn,
   whoFacts,
-  whoWords,
   WORK,
 } from './setup-work.mjs';
 
@@ -45,11 +58,14 @@ export function setupEngine({
   run = runCli(root),
   work = WORK,
   accept = ACCEPT,
+  health = () => null,
 }) {
   const live = { step: null, from: 0, trying: null, who: null };
   const counted = { files: null };
 
   const running = () => live.step;
+
+  const engineBrief = () => setupBrief(root, live.step, health());
 
   const count = async () => {
     counted.files = (await trackedIn(root)).filter(isMapSource).length;
@@ -72,7 +88,7 @@ export function setupEngine({
   }
 
   const current = () => {
-    const { steps, at } = stepsOf(root, live.step);
+    const { steps, at } = stepsOf(root, live.step, health());
     return steps[at];
   };
 
@@ -100,9 +116,9 @@ export function setupEngine({
     writeState(root, { later: false });
     changed();
     try {
-      const done = await work[id]({ root, run, input, state: readState(root) });
+      const done = await work[id]({ root, run, input, state: readState(root), health: health() });
       keep(id, done);
-      if (done.state === 'review' && readState(root).mode === 'all' && accept[id]) {
+      if (done.state === 'review' && !done.asks && readState(root).mode === 'all' && accept[id]) {
         await take(id, id === 'rules' ? { rules: done.data.rules } : {});
       }
     } catch (error) {
@@ -138,11 +154,15 @@ export function setupEngine({
     if (id === 'rules') {
       restWhileTrying();
     }
-    const given = id === 'rules' ? { rules: rulesGiven(input.rules) } : input;
-    if (id === 'rules' && !given.rules) {
+    const kept = id === 'rules' && isRepair(readState(root)) && readState(root).steps.rules?.data?.kept > 0;
+    const given = id === 'rules' ? { kept, rules: rulesGiven(input.rules) } : input;
+    if (id === 'rules' && !kept && !given.rules) {
       throw new ActionError('Give each rule one command, on one line.');
     }
     await take(id, given);
+    if (isRepair(readState(root))) {
+      void saved();
+    }
     changed();
     goOn();
   }
@@ -213,7 +233,21 @@ export function setupEngine({
     changed();
   };
 
+  function repair() {
+    if (live.step) {
+      throw new ActionError('Delamain still works. Wait for it to end.');
+    }
+    const found = health();
+    if (!found?.checks) {
+      throw new ActionError('Health is still being read. Try again in a moment.');
+    }
+    startRepair(root, found);
+    changed();
+    goOn();
+  }
+
   const acts = {
+    repair,
     run: ({ step, input }) => begin(step, input),
     accept: async ({ step, input }) => confirm(step, input),
     skip: ({ step }) => skip(step),
@@ -234,7 +268,7 @@ export function setupEngine({
     later: () => mark({ later: true }),
     close: () => mark({ closed: true }),
     open: () => mark({ closed: false, later: false, finishedAt: null }),
-    finish: () => mark({ finishedAt: new Date().toISOString() }),
+    finish: () => mark({ finishedAt: new Date().toISOString(), repair: null }),
   };
 
   function tryingNow(rule) {
@@ -271,9 +305,17 @@ export function setupEngine({
     return live.who.facts;
   }
 
+  function repairNow(state, step) {
+    if (!isRepair(state)) {
+      return repairOffer(root, health());
+    }
+    const wrong = health()?.checks ? wrongIn(step.id, health()) : [];
+    return { active: true, ...engineBrief().repair, wrong };
+  }
+
   async function read() {
     const state = readState(root);
-    const { steps, at } = stepsOf(root, live.step);
+    const { steps, at } = stepsOf(root, live.step, health());
     const step = steps[at];
     const review = step.state === 'review' && lostDraft(root, step.id);
     if (review) {
@@ -287,12 +329,14 @@ export function setupEngine({
       step.id === 'build' ? setupChanges(root) : null,
     ]);
     return {
+      repair: repairNow(state, step),
       started: state !== null,
       finished: Boolean(state?.finishedAt),
       closed: Boolean(state?.closed),
       mode: state?.mode ?? 'stop',
       private: isPrivate(root),
       whoWords: whoWords(root, state),
+      boardNumber: boardAt(root)?.number ?? null,
       files: counted.files,
       estimates: estimates(counted.files),
       steps: steps.map((one) => Object.assign(one, { data: dataOf(state, one.id) })),
@@ -319,5 +363,5 @@ export function setupEngine({
     return read();
   }
 
-  return { read, act, running, brief: () => setupBrief(root, live.step) };
+  return { read, act, running, brief: engineBrief };
 }

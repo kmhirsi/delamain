@@ -3,6 +3,7 @@ import path from 'node:path';
 import { MAP_DOC } from '../../health/architecture-record.mjs';
 import { MAP_PLACEHOLDER } from '../../health/architecture/map-reader.mjs';
 import { readMark } from '../../../update-gh-board/private-mark.mjs';
+import { partsOf } from './setup-repair.mjs';
 
 export const STEPS = [
   { id: 'who', name: 'Who sees it', what: 'Just you, or the whole team' },
@@ -116,35 +117,100 @@ function stateOf(id, { truth, kept, running }) {
 
 const settled = (step) => step.state === 'done' || step.state === 'skipped';
 
-export function stepsOf(root, running = null) {
+const isOpen = (state) => Boolean(state) && !state.closed && !state.finishedAt;
+
+export const isRepair = (state) => isOpen(state) && Boolean(state.repair);
+
+export const WHO_WORDS = { mine: 'Just you', team: 'The whole team', here: 'Only on this computer' };
+
+export const whoWords = (root, state) => WHO_WORDS[whoOf(root, state)] ?? null;
+
+function whoPart(root, state) {
+  const words = whoWords(root, state);
+  return { id: 'who', ok: words !== null, words: words ?? 'Nobody said it yet' };
+}
+
+const partsNow = (root, state, health) => [
+  whoPart(root, state),
+  ...(health?.checks ? partsOf(health) : (state?.repair?.parts ?? [])),
+];
+
+function truthNow(root, state, parts) {
+  return parts ? Object.fromEntries(parts.map(({ id, ok }) => [id, ok])) : truthOf(root, state);
+}
+
+export function stepsOf(root, running = null, health = null) {
   const state = readState(root);
-  const truth = truthOf(root, state);
+  const parts = isRepair(state) ? partsNow(root, state, health) : null;
+  const truth = truthNow(root, state, parts);
   const steps = STEPS.map((step) => {
     const kept = state?.steps[step.id];
+    const part = parts?.find((one) => one.id === step.id);
     const { result = null, error = null, ms = null, costUsd = null } = kept ?? {};
     const now = stateOf(step.id, { truth, kept, running: running === step.id });
-    return Object.assign({ result, error, ms, costUsd, state: now }, step);
+    const fix = part && !part.ok ? { why: part.words, anew: part.anew } : {};
+    return Object.assign({ result: result ?? part?.words ?? null, error, ms, costUsd, state: now, ...fix }, step);
   });
   const at = steps.findIndex((step) => !settled(step));
   return { steps, at: at === -1 ? steps.length - 1 : at };
 }
 
-const usedBefore = (root) =>
-  hasMap(root) || existsSync(path.join(root, BOARD_DOC)) || existsSync(path.join(root, RECORDED));
+const isRecorded = (root) => existsSync(path.join(root, RECORDED));
 
-export function setupBrief(root, running = null) {
+const usedBefore = (root) => hasMap(root) || existsSync(path.join(root, BOARD_DOC)) || isRecorded(root);
+
+const nameOf = (id) => STEPS.find((step) => step.id === id).name;
+
+export function repairOffer(root, health) {
+  const state = readState(root);
+  if (isRecorded(root) || isOpen(state) || (!state && !usedBefore(root))) {
+    return null;
+  }
+  if (!health?.checks) {
+    return { reading: true, left: 0, parts: [] };
+  }
+  const parts = partsNow(root, state, health).map((part) => Object.assign({ name: nameOf(part.id) }, part));
+  return { left: parts.filter((part) => !part.ok).length, parts };
+}
+
+export function startRepair(root, health) {
+  const state = readState(root);
+  const parts = partsOf(health);
+  const drafts = state?.repair ? Object.entries(state.steps).filter(([, step]) => step.state === 'review') : [];
+  const wanted = partsNow(root, state, health)
+    .filter((part) => !part.ok)
+    .map((part) => part.id);
+  return writeState(root, {
+    repair: { parts, wanted },
+    steps: Object.fromEntries(drafts),
+    closed: false,
+    finishedAt: null,
+    later: false,
+  });
+}
+
+function repairLeft(state, steps) {
+  const { wanted } = state.repair;
+  const open = steps.filter((step) => step.id !== 'build' && !settled(step)).map((step) => step.id);
+  const skipped = steps.filter((step) => wanted.includes(step.id) && step.state === 'skipped').length;
+  return { left: open.length, skipped, total: new Set([...open, ...wanted]).size };
+}
+
+export function setupBrief(root, running = null, health = null) {
   const state = readState(root);
   if (state?.closed || state?.finishedAt || (!state && usedBefore(root))) {
     return null;
   }
-  const { steps, at } = stepsOf(root, running);
+  const { steps, at } = stepsOf(root, running, health);
+  const repair = isRepair(state);
   return {
+    ...(repair ? { repair: repairLeft(state, steps) } : {}),
     fresh: state === null,
     later: state?.later === true,
     n: at + 1,
     of: steps.length,
     name: steps[at].name,
     state: steps[at].state,
-    open: steps.filter(settled).map((step) => step.id),
+    open: steps.filter((step) => repair || settled(step)).map((step) => step.id),
   };
 }

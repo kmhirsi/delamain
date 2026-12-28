@@ -152,7 +152,7 @@ function inboxBadges(count) {
 
 function renderHealth(mark, pending) {
   const count = byId('health-count');
-  count.hidden = (!mark && !pending) || Boolean(setupOpen(state.model));
+  count.hidden = (!mark && !pending) || Boolean(setupOpen(state.model) && !setupOpen(state.model).repair);
   count.textContent = mark?.count ?? (pending ? '…' : '');
   count.dataset.tone = mark?.tone ?? '';
   const title = pending ? 'Health: not checked yet' : 'Health';
