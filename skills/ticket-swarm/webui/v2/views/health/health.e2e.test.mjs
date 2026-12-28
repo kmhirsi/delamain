@@ -132,6 +132,27 @@ void test('the hero counts as the badge does: the rows of a tool nobody asked fo
   assert.equal(classOf(el, 'meter')[0].attrs.get('aria-label'), '1 of 1 set up');
 });
 
+void test('copies of Delamain in git are a loud choice above the count: take them out, or keep them', (t) => {
+  const choice = { files: 1023, changes: 900, mb: 11, old: true, version: '0.5.0', keep: 'Keep the copies' };
+  const rows = [check('own-copies', 'swarm', 'warn', { choice, fix: { command: 'delamain copies out' } })];
+  const { el, calls } = show(t, { checks: rows, harnesses: [] });
+  assert.match(seen(el), /commits its copies of Delamain, and they are from another version/u);
+  assert.match(seen(el), /Updating them to 0\.5\.0 changes 900 of 1,023 files/u);
+  const box = classOf(el, 'loud-choice')[0];
+  buttonOf(box, 'Take them out').listeners.get('click')();
+  assert.deepEqual(calls.posts, [['/action', { action: 'health-fix', id: 'own-copies' }]]);
+  buttonOf(box, 'Leave them out of the gates').listeners.get('click')();
+  assert.deepEqual(calls.drafts, ['Keep the copies']);
+  const kept = show(t, { checks: [check('own-copies', 'swarm', 'pass')], harnesses: [] });
+  assert.equal(classOf(kept.el, 'loud-choice').length, 0);
+});
+
+void test('a part from another version of Delamain has Update', (t) => {
+  const fix = { command: 'delamain init --target claude --force' };
+  const { el } = show(t, { checks: [check('own-skills', 'gates', 'warn', { fix })], harnesses: [] });
+  assert.ok(buttonOf(el, 'Update'));
+});
+
 void test('Set up this repo drafts a prompt in a new Delamain chat, and sends nothing', (t) => {
   const { el, calls } = show(t);
   const setup = buttonOf(el, 'Set up this repo');

@@ -202,6 +202,7 @@ const VIEW_FILES = {
 const FIX_WORDS = {
   'agent-definitions': 'Install agents',
   'webui-skills': 'Install skills',
+  'own-copies': 'Take them out',
   'git-hooks': 'Install hooks',
   'triage-labels': 'Create labels',
   'board-config': 'Create the board',
@@ -359,9 +360,18 @@ function promptOf(fix) {
   return fix?.skill ? `/${fix.skill}` : null;
 }
 
+const UPDATE = /--force$/u;
+
+function wordOf(check) {
+  if (UPDATE.test(check.fix?.command ?? '')) {
+    return 'Update';
+  }
+  return TRIED.has(check.id) && check.fix?.command ? 'Try it' : (FIX_WORDS[check.id] ?? 'Fix');
+}
+
 function fixButton(check) {
   const { fix } = check;
-  const word = TRIED.has(check.id) && fix?.command ? 'Try it' : (FIX_WORDS[check.id] ?? 'Fix');
+  const word = wordOf(check);
   const mark = keyOf(check);
   const prompt = promptOf(fix);
   const primary = markOf(check) === 'no';
@@ -775,6 +785,59 @@ function banners(warnings) {
   return h('ul', { class: 'health-warnings' }, ...items);
 }
 
+const number = (n) => n.toLocaleString('en-US');
+
+function choiceCard({ title, best, words, act }) {
+  const tag = best ? h('span', { class: 'tag best' }, 'Recommended') : null;
+  return h(
+    'div',
+    { class: 'pick', 'data-best': best ? '' : null },
+    h('h3', {}, title, tag),
+    h('p', {}, words),
+    h('span', { class: 'acts' }, act),
+  );
+}
+
+export function copiesChoice(checks) {
+  const check = checks.find((one) => one.id === 'own-copies' && one.choice);
+  if (!check || ofBranch(check)) {
+    return null;
+  }
+  const { files, changes, mb, old, version, keep } = check.choice;
+  const title = old
+    ? 'This repo commits its copies of Delamain, and they are from another version'
+    : 'This repo commits its copies of Delamain';
+  const update = old
+    ? `Updating them to ${version} changes ${number(changes)} of ${number(files)} files. `
+    : `They are ${number(files)} files, and each update changes many of them. `;
+  const out = {
+    title: 'Take them out of git',
+    best: true,
+    words: `Delamain uses the one copy in your home folder, updated with the app. The repo gets ${mb > 0 ? `${mb} MB` : `${number(files)} files`} smaller and the next updates change no file. People who clone the repo install Delamain themselves. The change is staged: you commit it.`,
+    act: button('Take them out', 'own-copies', {
+      primary: true,
+      click: () => void runBusy('own-copies', '/action', { action: 'health-fix', id: 'own-copies' }),
+    }),
+  };
+  const stay = {
+    title: 'Keep them in git',
+    words:
+      'Everyone who clones the repo gets them. A chat leaves the folders out of your gates first, then updates. Each update stays a big commit.',
+    act: agentButton('Leave them out of the gates', 'keep-copies', keep),
+  };
+  return h(
+    'section',
+    { class: 'loud-choice', role: 'alert', 'data-check': 'own-copies-choice' },
+    h('h2', {}, title),
+    h(
+      'p',
+      {},
+      `${update}Your gates, such as format and lint, read those files too unless they leave them out. Choose before you update, or a commit may not pass.`,
+    ),
+    h('div', { class: 'picks' }, choiceCard(out), choiceCard(stay)),
+  );
+}
+
 function hero(health, { choose, private: mine } = {}) {
   const command = mine ? `${SETUP_COMMAND} --private` : SETUP_COMMAND;
   const { done, total } = tally(health.checks, counts);
@@ -855,6 +918,7 @@ function pageOf(model, viewed, mine) {
   return [
     banners(warnings),
     ...mine,
+    copiesChoice(health.checks),
     hero(health, model?.webui),
     harnesses(health, model),
     testsSection(health.checks),

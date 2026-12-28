@@ -13,10 +13,11 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runChecks } from '../index.mjs';
+import { shippedAgents } from '../runtime/copies.mjs';
 import { runtimeChecks } from '../runtime/runtime.mjs';
 import { delamain } from './shared.mjs';
 
-const ROLES = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
+const ROLES = shippedAgents();
 const FIX = delamain('init --target antigravity');
 
 function put(name, value) {
@@ -136,18 +137,18 @@ void test('antigravity agent-definitions passes with a working generator and lea
   const outcome = health(world, fake);
 
   assert.equal(outcome.status, 'pass', outcome.detail);
-  assert.match(outcome.detail, /5 of 5 in \.agents\/agents/u);
+  assert.match(outcome.detail, /9 of 9 in \.agents\/agents/u);
   assert.ok(!fake.calls.some((line) => /(?:^| )(?:-p|--print|--prompt)(?: |$)/u.test(line)), fake.calls.join('; '));
   assertNothingLeft(world);
 });
 
-void test('antigravity agent-definitions runs the generator outside the repo for the 5 roles', (t) => {
+void test('antigravity agent-definitions runs the generator outside the repo for each role', (t) => {
   const world = setup(t);
   const fake = fakeGenerator();
   const outcome = checkWith(world, fake.generate);
 
   assert.equal(outcome.status, 'pass', outcome.detail);
-  assert.match(outcome.detail, /5 of 5 in \.agents\/agents/u);
+  assert.match(outcome.detail, /9 of 9 in \.agents\/agents/u);
   assert.deepEqual(fake.made.map((m) => m.role).toSorted(), ROLES.toSorted());
   for (const { cwd } of fake.made) {
     assert.ok(path.relative(world.root, cwd).startsWith('..'), `generated inside the repo: ${cwd}`);
@@ -164,7 +165,7 @@ void test('antigravity agent-definitions takes the role the repo lacks from Dela
   const outcome = health(world);
 
   assert.equal(outcome.status, 'pass', outcome.detail);
-  assert.equal(outcome.detail, '5 of 5, 1 from Delamain itself');
+  assert.equal(outcome.detail, '9 of 9, 1 from Delamain itself');
   assertNothingLeft(world);
 });
 
