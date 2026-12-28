@@ -1,6 +1,7 @@
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { BODY_MAX, checkMentions, checkPastes, checkSkill, checkUploads, previewUploads } from './pet-input.mjs';
 import { branchFileView } from './pet-branch-file.mjs';
+import { chatItem } from './pet-inbox.mjs';
 import { fileFinder, fileView, optionsOf, rawFile, uploadFile } from './pet-look.mjs';
 import { checkAttach, checkText, PetError } from './pet-prompt.mjs';
 import { PROVIDERS } from './pet-providers.mjs';
@@ -52,14 +53,20 @@ const param = (url, name) => url.searchParams.get(name) ?? '';
 
 const failed = (res) => (error) => reply(res, error.status ?? 500, { error: error.message });
 
-export function petRoutes({ root, spawn, sessions: given, onEdit, home }) {
+const open = new Map();
+
+export const chatsWaiting = (root) => (open.get(root)?.waiting?.() ?? []).map(chatItem);
+
+export function petRoutes({ root, spawn, sessions: given, onEdit, onAsks, home }) {
   const sessions =
     given ??
     petSessions({
       root,
       ...(spawn ? { spawn } : {}),
       ...(onEdit ? { onEdit } : {}),
+      ...(onAsks ? { onAsks } : {}),
     });
+  open.set(root, sessions);
   const find = fileFinder({ root });
 
   const posts = {

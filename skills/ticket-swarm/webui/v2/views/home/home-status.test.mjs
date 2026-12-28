@@ -153,3 +153,17 @@ test('the chat gets one line per tile', () => {
   assert.equal(lines[0], 'Inbox: 1 needs you');
   assert.equal(lines.at(-1), 'Insights: $0.00 today');
 });
+
+const chat = (id, title) => ({ kind: 'chat', chat: id, title, reason: 'Keep the copies?' });
+
+test('a chat that asks comes first on the home page, by name, unless it is on screen already', () => {
+  const m = model({ inbox: [chat('t1', 'Set up the repo'), chat('t2', 'Fix the map'), {}] });
+  assert.deepEqual(briefOf(m), {
+    text: '2 chats wait for your answer',
+    detail: 'Set up the repo: Keep the copies?',
+    chat: 't1',
+    view: 'inbox',
+  });
+  assert.equal(briefOf(m, { shown: (id) => id === 't1' }).chat, 't2');
+  assert.equal(briefOf(m, { shown: () => true }).chat, undefined);
+});

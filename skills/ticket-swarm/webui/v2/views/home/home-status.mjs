@@ -97,6 +97,12 @@ export function briefOf(model, extra = {}) {
   if (tiles.get('map').tone === 'red') {
     return { text: `${tiles.get('map').line}. Open Execution to see which run, and restart it.`, view: 'map' };
   }
+  const chats = (model.inbox ?? []).filter((item) => item.kind === 'chat' && !extra.shown?.(item.chat));
+  if (chats.length > 0) {
+    const [first] = chats;
+    const text = chats.length === 1 ? 'A chat waits for your answer' : `${chats.length} chats wait for your answer`;
+    return { text, detail: `${first.title}: ${first.reason}`, chat: first.chat, view: 'inbox' };
+  }
   if (waits > 0) {
     const what = waits === 1 ? 'One thing waits for you' : `${waits} things wait for you`;
     return { text: `${what}. The agents go on once you answer in the Inbox.`, view: 'inbox' };
