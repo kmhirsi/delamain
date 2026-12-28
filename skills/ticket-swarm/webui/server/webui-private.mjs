@@ -38,14 +38,19 @@ function gitOr(root, args, fallback = '') {
   }
 }
 
-function otherAuthors(root) {
+export const recentArgs = (tip) => ['log', '--since=30.days.ago', '--format=%ae', tip];
+
+export function othersIn(log, mine) {
+  const authors = log.toLowerCase().split(/\r?\n/u);
+  return new Set(authors.filter((one) => one && one !== mine.toLowerCase())).size;
+}
+
+export function otherAuthors(root) {
   const tip = upstreamOf(root);
   if (!tip) {
     return 0;
   }
-  const mine = gitOr(root, ['config', 'user.email']).toLowerCase();
-  const authors = gitOr(root, ['log', '--since=30.days.ago', '--format=%ae', tip]).toLowerCase().split('\n');
-  return new Set(authors.filter((one) => one && one !== mine)).size;
+  return othersIn(gitOr(root, recentArgs(tip)), gitOr(root, ['config', 'user.email']));
 }
 
 const shared = new Map();
@@ -88,7 +93,7 @@ function cliOf(root) {
   return found;
 }
 
-const runCli = (root) => async (args) => {
+export const runCli = (root) => async (args) => {
   const cli = cliOf(root);
   return new Promise((resolve) => {
     execFile(
@@ -112,7 +117,7 @@ function namesOf({ repo, fork }) {
   });
 }
 
-const lastWords = ({ err, out }) => (err || out).trim().slice(-600);
+export const lastWords = ({ err, out }) => (err || out).trim().slice(-600);
 
 async function planOf(root, run, url) {
   const names = namesOf({ repo: url.searchParams.get('repo'), fork: url.searchParams.get('fork') });
@@ -140,11 +145,11 @@ export function writePrompt(root) {
   ].join('\n');
 }
 
-async function setUp(root, run, body) {
+export async function setUpPrivate(root, run, body) {
   if (body?.allowed !== true) {
     throw new RefusalError(400, 'Say first that you may store this in your personal account.');
   }
-  const result = await run(['setup', '--private', '--root', root, ...namesOf(body)]);
+  const result = await run(['setup', '--private', '--root', root, '--skills-home', ...namesOf(body)]);
   if (result.code !== 0) {
     throw new Error(lastWords(result));
   }
@@ -222,7 +227,7 @@ function yourFile(root, url) {
 
 export function privateRoutes({ root, run = runCli(root), changed = () => {} }) {
   const setup = async (body) => {
-    const done = await setUp(root, run, body);
+    const done = await setUpPrivate(root, run, body);
     changed();
     return done;
   };

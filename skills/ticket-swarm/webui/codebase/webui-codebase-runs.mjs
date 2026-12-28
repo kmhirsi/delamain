@@ -240,6 +240,9 @@ export function startRun(root, { kind, mode, revise = false, model, way = 'singl
     model(name) {
       update({ ...record, model: name });
     },
+    progress(share, costUsd = record.costUsd) {
+      update({ ...record, share, costUsd });
+    },
     onOut: writer.onOut,
     end(status, { costUsd = record.costUsd, error = null } = {}) {
       writer.flush();

@@ -788,6 +788,13 @@ export async function shardMap({
   const chars = shardChars ?? (folded ? FOLDER_SHARD_CHARS : SHARD_CHARS);
   const ask = (files) => shardPrompt(skeleton, files, inline ? excerptsOf(root, files, chars, skeleton.lines) : null);
   const steps = [];
+  let planned = skeleton.shards.length + (rest && skeleton.rest.length > 0 ? 1 : 0) + 1;
+  const tell = () =>
+    onStep(steps.at(-1), {
+      done: steps.length,
+      of: planned,
+      costUsd: steps.reduce((sum, step) => sum + step.costUsd, 0),
+    });
   const timed = async (name, model, prompt, schema) => {
     const t = Date.now();
     try {
@@ -799,7 +806,7 @@ export async function shardMap({
         seconds: Math.round((Date.now() - t) / 1000),
         status: answer.status ?? 'ok',
       });
-      onStep(steps.at(-1));
+      tell();
       return answer;
     } catch (error) {
       steps.push({
@@ -810,7 +817,7 @@ export async function shardMap({
         status: 'fail',
         detail: String(error?.message ?? error).slice(0, 300),
       });
-      onStep(steps.at(-1));
+      tell();
       return null;
     }
   };
@@ -833,7 +840,9 @@ export async function shardMap({
     const unplaced = new Set(merged.unplaced);
     const open = [...skeleton.lines].filter(([, files]) => files.some((file) => unplaced.has(file)));
     const again = open.map(([name]) => name);
-    const extra = await pool(chunks(again, SHARD_MAX), parallel, (files, at) =>
+    const batches = chunks(again, SHARD_MAX);
+    planned += batches.length;
+    const extra = await pool(batches, parallel, (files, at) =>
       timed(`retry ${at + 1}`, shardModel, ask(files), SHARD_SCHEMA),
     );
     merged = mergeShards([...answers, ...extra, restAnswer], tracked);

@@ -1092,7 +1092,8 @@ svg.cb-key {
   margin: 0;
 }
 
-.cb-run-sub {
+.cb-run-sub,
+.su-cards p {
   margin: var(--space-1) 0 0;
   color: var(--muted);
   font-size: var(--text-small);

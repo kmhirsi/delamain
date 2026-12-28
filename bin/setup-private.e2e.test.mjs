@@ -187,7 +187,7 @@ test('a backup that fails is recorded, the work goes on and the next sync tries 
 test('with no push access a fork is asked for, and becomes a remote', async (t) => {
   const m = machine(t, { permission: 'READ' });
   const plan = await m.setup('--dry-run');
-  assert.match(plan.warnings.join(' '), /--fork/u);
+  assert.match(plan.warnings.join(' '), /give the name of your fork\.$/u);
   await m.setup('--fork', 'me/payments');
   assert.deepEqual(privateState(m.mine).fork, { repo: 'me/payments', remote: 'fork' });
   assert.ok(git(m.mine, 'remote').split('\n').includes('fork'));

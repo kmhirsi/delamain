@@ -10,7 +10,7 @@ import {
 } from '../../health/architecture-record.mjs';
 import { readAudit } from '../../mcp/audit-tool.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
-import { readKept, writeKept } from './webui-codebase-kept.mjs';
+import { readKept, writeKept } from './webui-codebase-records.mjs';
 import { headSha, scansOf } from './webui-codebase-scans.mjs';
 
 const FILE = 'audits.json';

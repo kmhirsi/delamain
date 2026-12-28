@@ -90,9 +90,10 @@ export function addressOf({ entry, remote, claims, serves, machine }) {
 }
 
 export async function listRepos({ home, root, alive = isAlive }) {
-  const others = readRepos(home).filter((entry) => keyOf(entry.root) !== keyOf(root));
+  const others = readRepos(home).filter((entry) => root === null || keyOf(entry.root) !== keyOf(root));
   const states = await Promise.all(others.map((entry) => alive(entry)));
-  return [row(path.resolve(root), true, true), ...others.map((entry, at) => row(entry.root, false, states[at]))];
+  const here = root === null ? [] : [row(path.resolve(root), true, true)];
+  return [...here, ...others.map((entry, at) => row(entry.root, false, states[at]))];
 }
 
 export async function repoRootOf(dir) {
@@ -112,7 +113,7 @@ export async function repoRootOf(dir) {
     );
   });
   if (!top) {
-    throw new ActionError(`${asked} is not in a git repo. Run "git init" in it first.`);
+    throw new ActionError(`${asked} is not in a git repo. Make it one first: Projects, Open a folder.`);
   }
   return path.resolve(top);
 }
@@ -134,7 +135,7 @@ export function listFolders({ root, home, platform = process.platform }, asked) 
   if (text !== '' && !path.isAbsolute(text)) {
     throw new ActionError('Give the full path of a folder, such as C:\\code or /home/me/code.');
   }
-  const dir = path.resolve(text || path.dirname(path.resolve(root)));
+  const dir = path.resolve(text || (root === null ? home : path.dirname(path.resolve(root))));
   if (!isFolder(dir)) {
     throw new ActionError(`There is no folder at ${dir}.`);
   }
@@ -194,7 +195,7 @@ async function awaitServer({ home, root, alive, end, poll }) {
 export async function openRepo(context, target) {
   const { home, root, spawn = nodeSpawn, alive = isAlive, ms = START_MS, poll = POLL_MS, top = repoRootOf } = context;
   const wanted = await top(target);
-  if (keyOf(wanted) === keyOf(root)) {
+  if (root !== null && keyOf(wanted) === keyOf(root)) {
     throw new ActionError('This repo is open here.');
   }
   const known = readRepos(home).find((entry) => keyOf(entry.root) === keyOf(wanted));
@@ -292,7 +293,7 @@ async function gone({ entry, alive, end, poll }) {
 
 export async function stopRepo(context, target) {
   const { home, root, remote = false, alive = isAlive, quit = askQuit, ms = 8000, poll = 100 } = context;
-  if (keyOf(String(target ?? '')) === keyOf(root)) {
+  if (root !== null && keyOf(String(target ?? '')) === keyOf(root)) {
     throw new ActionError(`This Web UI serves the page you are on. Close ${terminalOf(remote)} to end it.`);
   }
   const entry = readRepos(home).find((other) => keyOf(other.root) === keyOf(String(target ?? '')));
