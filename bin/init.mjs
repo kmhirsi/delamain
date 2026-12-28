@@ -362,6 +362,19 @@ function installAntigravity(targetBase, values, log, { agents }) {
   syncMcpConfig(targetBase, log);
 }
 
+const USAGE = `Usage: delamain init [options]
+
+Installs the skills and the agents of Delamain for the coding agent you use. It creates no board
+and writes no docs: delamain setup does that too.
+
+Options:
+  --global           install once in your home folder, for all your repos
+  --root <dir>       the repo to install into (default: current directory)
+  --target <name>    claude, antigravity or all (default: claude)
+  --force            replace the copies that are there already
+  --link             link to this package instead of copying (kept out of git)
+  -h, --help         print this`;
+
 export function runInit(argv = [], deps = {}) {
   const {
     hasCli: checkCli = hasCli,
@@ -381,9 +394,14 @@ export function runInit(argv = [], deps = {}) {
       link: { type: 'boolean', default: false },
       root: { type: 'string' },
       target: { type: 'string', default: 'claude' },
+      help: { type: 'boolean', short: 'h', default: false },
     },
     allowPositionals: true,
   });
+  if (values.help) {
+    log(USAGE);
+    return;
+  }
 
   const target = parseTarget(values.target);
   const targetBase = values.global ? home : path.resolve(values.root ?? process.cwd());
