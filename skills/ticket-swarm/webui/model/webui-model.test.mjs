@@ -468,6 +468,13 @@ void test('a stale heartbeat after FINISHED is not a death', (t) => {
   assert.deepEqual(alertsOf(v, 'died'), []);
 });
 
+void test('a log that no runner started, as of a design review or a demo by hand, is not a death', (t) => {
+  const fx = fixture(t);
+  fx.write('p300.log', '09:00 DESIGN p300 head abc1234: 2 notes, 0 left out as false\n');
+  const v = view(fx.root, { key: 'p300' });
+  assert.equal(v.run.died, false);
+});
+
 void test('a new start after FINISHED that stops with no FINISHED died', (t) => {
   const fx = fixture(t);
   appendFileSync(
