@@ -194,7 +194,7 @@ function shop(t, more = {}) {
     'package.json': JSON.stringify({ name: 'shop', scripts: { test: 'node ok.js', lint: 'node no.js' } }),
     'ok.js': '',
     'no.js': 'console.error("1 lint error"); process.exit(1)',
-    'src/shop/cart.js': 'export const cart = [];\n',
+    'src/shop/cart.js': "import { card } from '../pay/card.js';\nexport const cart = [card];\n",
     'src/pay/card.js': 'export const card = 1;\n',
     ...more,
   });
