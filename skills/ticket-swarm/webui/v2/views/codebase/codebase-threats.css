@@ -9,7 +9,8 @@
   display: none;
 }
 
-.th-lines {
+.th-lines,
+.su-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -334,7 +335,8 @@
   padding: var(--space-half) var(--space-2) var(--space-half) var(--space-4);
 }
 
-.th-ways small {
+.th-ways small,
+.su-tail.cut {
   overflow: hidden;
   color: var(--muted);
   text-overflow: ellipsis;
