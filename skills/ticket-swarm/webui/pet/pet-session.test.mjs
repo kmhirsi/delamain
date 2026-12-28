@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { after, describe, it } from 'node:test';
+import { attacksOf } from '../codebase/webui-codebase-attacks.mjs';
 import { checkMentions, checkPastes, checkUploads } from './pet-input.mjs';
 import { checkAttach, inRoot, petMessage, readFiles } from './pet-prompt.mjs';
 import { answerLine, petArgs, petSessions } from './pet-session.mjs';
@@ -184,6 +185,59 @@ describe('the pet session, audits', () => {
     );
     assert.match(cards[1].error, /id of a threat/u);
     assert.equal(edits, 1);
+    pet.close();
+  });
+});
+
+describe('the pet session, attacks', () => {
+  it('runs the attack an agent hands in, shows it in the chat, and says why it refuses one', async () => {
+    const made = draftRepo();
+    mkdirSync(path.join(made, 'docs', 'agents'), { recursive: true });
+    writeFileSync(path.join(made, 'lock.py'), 'def lock():\n');
+    const place = { file: 'lock.py', line: 1, text: 'def lock():' };
+    const held = { id: 'x', title: 'Walks in', from: 'a', to: 'b', state: 'guarded', in: [place], guard: place };
+    writeFileSync(
+      path.join(made, 'docs', 'agents', 'threat-model.json'),
+      JSON.stringify({
+        actors: [{ id: 'a', name: 'A' }],
+        assets: [{ id: 'b', name: 'B' }],
+        threats: [{ ...held, why: 'So.' }],
+      }),
+    );
+    const providers = [];
+    const attacking = {
+      run: async ({ changes }) =>
+        Object.keys(changes).length > 0 ? { state: 'broken', input: 'x', told: '' } : { state: 'held', tries: 5 },
+      agents: ({ provider }) => {
+        providers.push(provider);
+        const edit = { old: 'lock', new: 'open', what: 'It opens.' };
+        return { sabotage: async () => ({ removed: edit, weakened: edit }) };
+      },
+    };
+    const { pet, id, child } = await startDrafting(made, { attacking });
+    const attack = 'import lock\nprint("HOLDS", 5)\nprint("BROKEN")\n';
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__report_attack', input }],
+        },
+      });
+    hand('t1', { threat: 'x', attack, rule: 'It locks.', varies: 'Keys.', misses: 'Windows.' });
+    hand('t2', { threat: 'x', attack, rule: '', varies: '', misses: '' });
+    const cards = (await pet.view({ id, since: -1 })).changed
+      .map(([, item]) => item)
+      .filter((item) => item.kind === 'attacked');
+    assert.deepEqual(
+      cards.map((one) => [one.threat, one.state, one.title, one.asks]),
+      [
+        ['x', 'taken', 'Walks in', false],
+        ['x', 'failed', undefined, undefined],
+      ],
+    );
+    await until(async () => attacksOf(made).x.state === 'held');
+    assert.deepEqual(providers, ['claude']);
     pet.close();
   });
 });
@@ -628,6 +682,7 @@ describe('the pet prompt', () => {
       'mcp__swarm-home__show',
       'mcp__swarm-home__propose',
       'mcp__swarm-home__report_audit',
+      'mcp__swarm-home__report_attack',
       'mcp__swarm-home__findings',
       'mcp__swarm-home__accept_findings',
       'mcp__swarm-home__reopen_findings',

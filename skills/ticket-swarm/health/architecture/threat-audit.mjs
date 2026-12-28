@@ -112,6 +112,34 @@ export function auditedBy(record, { findings, dropped, held, read }, { tree, at 
   };
 }
 
+const spokenHole = ({ input, hole }) => [
+  hole?.input ? `The attacker sends: ${hole.input}` : null,
+  hole?.leads ?? null,
+  `The input that broke it: ${input}`,
+];
+
+export function brokenBy(record, { input, hole = null, guard, file, at, tree }) {
+  const spot = { path: guard.file, line: guard.line, quote: guard.text ?? '' };
+  const given = {
+    title: hole?.title || 'The attack got past the guard',
+    attack: spokenHole({ input, hole }).filter(Boolean).join('\n'),
+    guard: hole?.why || 'An attack that Delamain ran got past it. No agent has read why yet.',
+    severity: 'high',
+  };
+  const own = { ...given, path: hole?.path, quote: hole?.quote };
+  const named = faultOf(own, tree) === null ? own : { ...given, ...spot };
+  const line = named === own ? null : placed(guard, tree).line;
+  const text = named.quote || (tree.textOf(guard.file) ?? '').split(/\r?\n/u)[(line ?? 1) - 1]?.trim() || guard.file;
+  const found = { ...findingOf({ ...named, quote: text }, tree), from: 'attack', file: named.path, proof: file, at };
+  const rest = listOf(record?.findings).filter((one) => !(one.from === 'attack' && one.state === 'open'));
+  return { last: record?.last ?? null, findings: [found, ...rest.filter((one) => one.id !== found.id)] };
+}
+
+export const mendedBy = (record) => ({
+  ...record,
+  findings: listOf(record.findings).filter((one) => !(one.from === 'attack' && one.state === 'open')),
+});
+
 export class AuditError extends Error {
   constructor(status, message) {
     super(message);
@@ -144,13 +172,14 @@ export function settledBy(record, { act, id, reason, at }) {
 }
 
 export function auditAt({ last, findings }, tree) {
+  const { at = null, found = null, dropped = [], held = [], read = [] } = last ?? {};
   return {
-    at: last.at,
-    found: last.found,
-    dropped: last.dropped,
-    held: last.held,
-    read: last.read.map((one) => one.file),
-    changed: last.read
+    at,
+    found,
+    dropped,
+    held,
+    read: read.map((one) => one.file),
+    changed: read
       .filter(({ file, hash }) => !tree.has(file) || hashOf(tree.textOf(file) ?? '') !== hash)
       .map((one) => one.file),
     findings: findings.map((one) => {

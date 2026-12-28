@@ -1,11 +1,20 @@
-import { AuditError, auditAt, auditedBy, diskTree, isSettling, settledBy } from '../../health/architecture-record.mjs';
+import {
+  AuditError,
+  auditAt,
+  auditedBy,
+  brokenBy,
+  diskTree,
+  isSettling,
+  mendedBy,
+  settledBy,
+} from '../../health/architecture-record.mjs';
 import { readAudit } from '../../mcp/audit-tool.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { readKept, writeKept } from './webui-codebase-kept.mjs';
 import { headSha, scansOf } from './webui-codebase-scans.mjs';
 
 const FILE = 'audits.json';
-const isRecord = (one) => Array.isArray(one?.findings) && Array.isArray(one.last?.read);
+const isRecord = (one) => Array.isArray(one?.findings) && (one.last === null || Array.isArray(one.last?.read));
 
 const recordsOf = (root) => Object.fromEntries(Object.entries(readKept(root, FILE)).filter(([, one]) => isRecord(one)));
 
@@ -14,6 +23,18 @@ const keep = (root, records) => writeKept(root, FILE, records);
 export function auditsOf(root) {
   const tree = diskTree(root);
   return Object.fromEntries(Object.entries(recordsOf(root)).map(([id, one]) => [id, auditAt(one, tree)]));
+}
+
+export function keepBreak(root, threat, found) {
+  const records = recordsOf(root);
+  keep(root, { ...records, [threat]: brokenBy(records[threat], found) });
+}
+
+export function mendBreaks(root, threat) {
+  const records = recordsOf(root);
+  if (Object.hasOwn(records, threat)) {
+    keep(root, { ...records, [threat]: mendedBy(records[threat]) });
+  }
 }
 
 const dayOf = (now) => new Date(now).toISOString().slice(0, 10);
@@ -55,7 +76,11 @@ export const settleFindingRoute =
   };
 
 export const auditsRoute =
-  ({ root }) =>
+  ({ root, attacks }) =>
   async ({ res }) => {
-    reply(res, 200, { audits: auditsOf(root), scans: scansOf(root, { sha: await headSha(root) }) });
+    reply(res, 200, {
+      audits: auditsOf(root),
+      attacks: attacks(root),
+      scans: scansOf(root, { sha: await headSha(root) }),
+    });
   };

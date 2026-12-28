@@ -41,7 +41,7 @@ test('what the owner does to a confirmed model leaves it confirmed, and a draft 
   assert.equal(read(run('check', 'held', {}, DRAFT)).state, 'draft');
 });
 
-test('the check of the owner holds until the guard file changes', () => {
+test('the check of the owner holds until the guard file changes, and an attack written by hand counts as a test', () => {
   const checked = run('check', 'held');
   const proofOf = (files) => named(checked, 'held', files).proof.find((one) => one.kind === 'verified');
   assert.deepEqual([proofOf().at, proofOf().dropped, proofOf().line], ['2026-12-27', false, 1]);
@@ -55,7 +55,7 @@ test('the check of the owner holds until the guard file changes', () => {
   assert.deepEqual(
     marks.map((one) => [one.kind, one.dropped ?? false]),
     [
-      ['attacked', false],
+      ['tested', false],
       ['verified', false],
     ],
   );
