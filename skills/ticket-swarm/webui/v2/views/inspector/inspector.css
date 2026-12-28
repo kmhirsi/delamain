@@ -897,7 +897,8 @@
 .orbit-peek-answers,
 .orbit-peek-acts,
 .ck-atts,
-.dz-draft-acts {
+.dz-draft-acts,
+.th-side {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
