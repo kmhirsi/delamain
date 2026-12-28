@@ -11,6 +11,14 @@ const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
 const POWERSHELLS = new Set(['powershell', 'pwsh']);
 const EVALS = new Set(['eval', 'iex', 'invoke-expression']);
 const DEEPEST = 12;
+const HIDDEN = '$()';
+const ASSIGNED = /^\$?(?:env:)?(?<name>[A-Za-z_]\w*)=(?<value>[\s\S]*)$/u;
+const VARIABLE = /\$(?:env:)?(?:\{(?:env:)?(?<braced>\w+)\}|(?<bare>[A-Za-z_]\w*))/giu;
+const DECLARES = new Set(['export', 'declare', 'local', 'readonly', 'typeset', 'env', 'set']);
+const WRAPPERS = new Set(
+  '& command builtin exec env sudo nohup time timeout nice setsid xargs then do else if while until ! {'.split(' '),
+);
+const PASSED = /^(?:-.*|\{\}|\d+(?:\.\d+)?[smhd]?)$/u;
 
 export const POWERSHELL = 'PowerShell';
 
@@ -108,11 +116,13 @@ class Reader {
     if (this.text.startsWith('$(', this.at)) {
       this.at += 2;
       this.inner(')');
+      this.add(HIDDEN);
       return true;
     }
     if (this.bash && this.text[this.at] === '`') {
       this.at++;
       this.inner('`');
+      this.add(HIDDEN);
       return true;
     }
     return false;
@@ -281,17 +291,53 @@ function scriptsOf(command, before) {
   });
 }
 
-export function commandsOf(text, shell = 'Bash', depth = 0) {
+export const isHidden = (word) => word.includes('$');
+
+export function programAt(words) {
+  const at = words.findIndex(
+    (word) => !ASSIGNED.test(word) && !PASSED.test(word) && !namesOf(word).some((name) => WRAPPERS.has(name)),
+  );
+  return at < 0 ? words.length : at;
+}
+
+function assignedIn(words) {
+  if (words[1] === '=' && /^\$\w/u.test(words[0])) {
+    return [{ name: words[0].replace(/^\$(?:env:)?/iu, ''), value: words[2] ?? '' }];
+  }
+  const own = DECLARES.has(words[0]) ? words : words.slice(0, programAt(words));
+  return own.flatMap((word) => ASSIGNED.exec(word)?.groups ?? []);
+}
+
+function expanded(commands, given) {
+  const known = new Map(given);
+  const read = (word) =>
+    word.replaceAll(VARIABLE, (all, braced, bare) => known.get((braced ?? bare).toLowerCase()) ?? all);
+  const full = commands.map((command) => {
+    const first = programAt(command.words);
+    const words = command.words.flatMap((word, at) => {
+      const text = read(word);
+      return at === first && text !== word ? text.split(/\s+/u).filter(Boolean) : [text];
+    });
+    for (const { name, value } of assignedIn(words)) {
+      const key = name.toLowerCase();
+      known.set(key, known.has(key) && known.get(key) !== value ? null : value);
+    }
+    return { ...command, words };
+  });
+  return { full, known };
+}
+
+export function commandsOf(text, shell = 'Bash', depth = 0, given = []) {
   if (depth > DEEPEST) {
     throw new Error('The command is nested too deeply to be read.');
   }
   const reader = new Reader(String(text), shell);
   reader.read(null);
   reader.endCommand();
-  const { commands } = reader;
+  const { full: commands, known } = expanded(reader.commands, given);
   const nested = commands
     .flatMap((command, at) => scriptsOf(command, commands[at - 1]))
     .filter(({ script }) => script !== text)
-    .flatMap(({ script, shell: own }) => commandsOf(script, own ?? 'Bash', depth + 1));
+    .flatMap(({ script, shell: own }) => commandsOf(script, own ?? 'Bash', depth + 1, known));
   return [...commands.map(({ words }) => words), ...nested];
 }

@@ -51,6 +51,10 @@ const REFUSED = [
   'gh repo delete acme/payments --yes',
   'node .claude/skills/ticket-swarm/swarm.mjs publish 45 --approve abc',
   'echo $(git push)',
+  'X=push; git $X origin main',
+  '$(which git) push origin main',
+  `G=gh; $G issue comment 3 -R ${SHARED} --body y`,
+  `$(which gh) issue comment 3 -R ${SHARED} --body y`,
 ];
 
 const ALLOWED = [

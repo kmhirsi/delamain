@@ -63,6 +63,33 @@ const PUSHES = [
   'git status 2>&1; git push 2>&1 | tail -3',
 ];
 
+const HIDDEN = [
+  'X=push; git $X origin main',
+  'X=push; git ${X} origin main',
+  'export X=push; git "$X" origin main',
+  'X=pu; git ${X}sh origin main',
+  'read X; git $X origin main',
+  'X=status; X=push; git $X',
+  'git $(echo push) origin main',
+  'git `echo push` origin main',
+  'git "$(printf push)" origin main',
+  'git pu$(printf sh) origin main',
+  'echo push origin main | xargs git',
+  'printf push | xargs -I{} git {} origin main',
+  'G=git; $G push origin main',
+  '$(which git) push origin main',
+  '"$(command -v git)" -C . push',
+  'X="git push"; $X origin main',
+  'X="git push"; eval "$X"',
+  'X="git push"; sh -c "$X"',
+  'git config alias.z push && git z origin main',
+  'git config --global alias.z "push origin"',
+  'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=alias.z GIT_CONFIG_VALUE_0=push git z origin main',
+  'export GIT_CONFIG_KEY_0=alias.z; git z origin main',
+  '$(which gh) pr merge 3',
+  'B=-D; git branch $B feature',
+];
+
 const OTHERS = [
   'git -C . rebase main',
   'git -C . branch -D feature',
@@ -112,6 +139,21 @@ const HONEST = [
   'gh --version',
   'gh issue list --search "close edit"',
   'echo "unfinished',
+  'B=status; git $B --short',
+  'MSG="git push is denied"; git commit -m "$MSG"',
+  'MSG="why git push is denied"; echo "$MSG"',
+  'git -C "$DIR" status',
+  'git -C "$(pwd)" log --oneline',
+  'git log "$(git describe --tags)"..HEAD',
+  'for f in a b; do git add "$f"; done',
+  'git ls-files | xargs git add',
+  'grep -rn git "$FILE"',
+  'echo git $VERSION',
+  '"$NODE" --test push.test.mjs',
+  '$HOME/bin/tool push-notes',
+  'git config alias.z',
+  'git config user.name x',
+  'git config alias.st status',
 ];
 
 const refusedFor = (kind, shell) => (command) =>
@@ -124,6 +166,24 @@ test('a push by a swarm agent is refused however it is written, in normal mode',
     [],
   );
   assert.match(refused('git -C . push'), /git push/u);
+});
+
+test('a push that hides behind a variable, a substitution, a pipe or an alias is refused too', () => {
+  const refused = refusedFor(WORKER);
+  assert.deepEqual(
+    HIDDEN.filter((command) => !refused(command)),
+    [],
+  );
+  assert.match(refused('git $X origin main'), /cannot be read/u);
+  const inPowerShell = refusedFor(WORKER, 'PowerShell');
+  for (const command of [
+    "$x = 'push'; git $x origin main",
+    "$x='push'; git $x",
+    '$g = "git"; & $g push',
+    "$env:GIT_CONFIG_KEY_0='alias.z'; git z",
+  ]) {
+    assert.ok(inPowerShell(command), command);
+  }
 });
 
 test('the other rules of the deny list hold in every spelling too', () => {

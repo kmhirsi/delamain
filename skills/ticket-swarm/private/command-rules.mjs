@@ -1,4 +1,4 @@
-import { namesOf } from './shell-words.mjs';
+import { isHidden, namesOf, programAt } from './shell-words.mjs';
 
 const GIT_VALUES = new Set([
   '-C',
@@ -15,6 +15,9 @@ const NPM_VALUES = new Set(['-C', '--prefix', '-w', '--workspace', '--loglevel']
 const NPM_WORDS = { t: 'test', tst: 'test', 'run-script': 'run', rum: 'run', urn: 'run' };
 const SWARMS = new Set(['swarm.mjs', 'cli.mjs', 'delamain']);
 const PARENT_BRANCH = /^(?:refs\/heads\/)?parent\/\d+$/u;
+const PLAIN = /^[a-z][a-z\d-]*$/iu;
+const SET_ALIAS = /^(?:\$?env:)?GIT_CONFIG_(?:KEY_\d+|PARAMETERS)=.*alias\./isu;
+export const UNREADABLE = 'git with a command that cannot be read';
 const PR_READS = new Set(['view', 'list', 'checks', 'diff', 'status', 'create']);
 
 function positionals(args, values) {
@@ -32,7 +35,9 @@ function positionals(args, values) {
 function aliasOf(args, sub) {
   const set = args.flatMap((arg, at) => (args[at - 1] === '-c' ? [arg] : []));
   const own = set.find((text) => text.toLowerCase().startsWith(`alias.${sub?.toLowerCase()}=`));
-  return own?.slice(own.indexOf('=') + 1).replace(/^!\s*(?:git\s+)?/u, '') ?? null;
+  const made = sub === 'config' ? args.findIndex((arg) => /^alias\./iu.test(arg)) : -1;
+  const value = made < 0 ? own?.slice(own.indexOf('=') + 1) : args[made + 1];
+  return value?.replace(/^!\s*(?:git\s+)?/u, '') ?? null;
 }
 
 export function gitCall(args) {
@@ -52,6 +57,25 @@ function gitFlag(flag, args) {
     return hasShort(args, 'D') || (deletes && (hasShort(args, 'f') || hasLong(args, '--force')));
   }
   return flag.startsWith('--') ? hasLong(args, flag) : args.includes(flag);
+}
+
+function hiddenCalls(args) {
+  const words = positionals(args, GH_VALUES).map(({ word }) => word);
+  return [
+    { program: 'git', ...gitCall(args) },
+    { program: 'gh', words },
+  ];
+}
+
+const piped = (tokens, at) => tokens.slice(0, at).some((token) => namesOf(token).includes('xargs'));
+
+function isUnreadable(tokens) {
+  const at = programAt(tokens);
+  if (!namesOf(tokens[at] ?? '').includes('git')) {
+    return false;
+  }
+  const { raw } = gitCall(tokens.slice(at + 1));
+  return raw === '' ? piped(tokens, at) : !PLAIN.test(raw);
 }
 
 function callAt(tokens, at) {
@@ -117,13 +141,19 @@ export const commandOf = (entry) => ruleOf(entry).command;
 
 export function brokenRule(commands, entries, { orchestrator = false } = {}) {
   const rules = entries.filter((entry) => entry.startsWith('Bash(')).map(ruleOf);
-  const calls = commands.flatMap((tokens) => tokens.map((_, at) => callAt(tokens, at)).filter(Boolean));
+  const calls = commands.flatMap((tokens) => [
+    ...tokens.map((_, at) => callAt(tokens, at)).filter(Boolean),
+    ...(isHidden(tokens[programAt(tokens)] ?? '') ? hiddenCalls(tokens.slice(programAt(tokens) + 1)) : []),
+  ]);
   const simple = rules.find(
     ({ command, simple: named, holds }) =>
       named && calls.some((call) => holds(call) && !(orchestrator && FOR_ORCHESTRATOR[command]?.(call))),
   );
   if (simple) {
     return simple.command;
+  }
+  if (commands.some((tokens) => isUnreadable(tokens) || tokens.some((token) => SET_ALIAS.test(token)))) {
+    return UNREADABLE;
   }
   const lines = commands
     .filter((tokens) => tokens.some((token) => namesOf(token).some((name) => SWARMS.has(name))))
