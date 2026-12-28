@@ -3,6 +3,7 @@ import { REPORT } from '../../mcp/audit-tool.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { NOTES } from '../../mcp/notes-tool.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
+import { questionsOf } from './pet-questions.mjs';
 import {
   callOf,
   clip,
@@ -340,12 +341,14 @@ function onAsk(next, event, { root, now }) {
   }
   const input = request.input ?? {};
   const name = String(request.tool_name ?? '');
+  const questions = questionsOf(name, input);
   push(next, {
     kind: 'ask',
     id,
     tool: name,
     title: askTitle(name, input, root),
-    detail: askDetail(name, input, root),
+    detail: questions ? '' : askDetail(name, input, root),
+    ...(questions ? { questions } : {}),
     step: { ...stepOf({ id: request.tool_use_id ?? id, name, input }, { root, now, ask: true }), state: 'ask' },
     always: Array.isArray(request.permission_suggestions) && request.permission_suggestions.length > 0,
     state: 'open',
@@ -557,6 +560,9 @@ const OWN = {
     const ask = next.items.find((i) => i.kind === 'ask' && i.id === event.id);
     if (ask) {
       ask.state = event.choice;
+      if (event.answers) {
+        ask.answers = event.answers;
+      }
       mark(next, ask);
     }
     const at = event.choice === 'no' ? locate(next, ask?.step?.id) : null;

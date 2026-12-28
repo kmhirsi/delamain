@@ -1,6 +1,7 @@
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { fromPatch, lineDiff, newFile } from './pet-diff.mjs';
+import { QUESTION_TOOL } from './pet-questions.mjs';
 
 const RESULT_MAX = 600;
 const LINE_MAX = 72;
@@ -96,6 +97,8 @@ function idsText(ids) {
   return named.length === 1 ? clip(named[0], 80) : `${named.length} findings`;
 }
 
+const questionName = ({ questions }) => clip(questions?.[0]?.header || questions?.[0]?.question, 50) || 'a question';
+
 export function toolTitle(name, input = {}, root = '', ask = false) {
   const file = shortPath(input.file_path ?? input.notebook_path ?? input.path ?? '', root);
   const v = (done, todo) => (ask ? todo : done);
@@ -127,6 +130,8 @@ export function toolTitle(name, input = {}, root = '', ask = false) {
     case 'Task':
     case 'Agent':
       return `${v('Asked', 'ask')} a helper: ${clip(input.description, 50)}`;
+    case QUESTION_TOOL:
+      return `${v('Asked', 'ask')} you: ${questionName(input)}`;
     case LIST_CALL:
       return `${v('Read', 'read')} the findings of the architecture`;
     case ACCEPT_CALL:

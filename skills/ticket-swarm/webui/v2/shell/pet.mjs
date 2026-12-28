@@ -44,6 +44,7 @@ import {
   whenText,
 } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
+import { keyedAnswer } from './talk-question.mjs';
 import { noteLine, sayBlock, setHead, talkHead, talkItem, talkLog, workingLine, youBubble } from './talk.mjs';
 import { turn } from './transition.mjs';
 
@@ -412,9 +413,15 @@ panel.addEventListener('keydown', (e) => {
     }
     return;
   }
-  const choice = ANSWER_KEYS[e.key.toLowerCase()];
   const ask = openAsk(state.thread);
-  if (!choice || !ask || e.ctrlKey || e.metaKey || e.altKey || !takesKeys(e.target)) {
+  const picked = ask?.questions ? keyedAnswer(ask, e.key) : null;
+  if (picked && !e.ctrlKey && !e.metaKey && !e.altKey && takesKeys(e.target)) {
+    e.preventDefault();
+    void reply(ask.id, 'answered', [picked]);
+    return;
+  }
+  const choice = ANSWER_KEYS[e.key.toLowerCase()];
+  if (!choice || !ask || ask.questions || e.ctrlKey || e.metaKey || e.altKey || !takesKeys(e.target)) {
     return;
   }
   if (choice !== 'always' || ask.always) {
@@ -924,7 +931,7 @@ function nameRow(row, label) {
 
 function drawHead(now = activity()) {
   roleEl.textContent = ` · ${viewName(state.view)}`;
-  setHead(head, { act: now.act, status: now.act === 'need' ? 'Needs your OK' : now.text });
+  setHead(head, { act: now.act, status: now.act === 'need' ? now.text.split(':')[0] : now.text });
   const full = state.unfolded;
   nameRow(foldBtn, full ? 'Fold the steps again' : 'Show every step in full');
   if (foldBtn.dataset.shows !== String(full)) {
@@ -1337,13 +1344,13 @@ async function stop() {
   }
 }
 
-async function reply(ask, choice) {
+async function reply(ask, choice, answers) {
   if (state.replied.has(ask)) {
     return;
   }
   state.replied.set(ask, choice);
   drawLog();
-  if (!told(await post('/pet/answer', { id: state.id, ask, choice }))) {
+  if (!told(await post('/pet/answer', { id: state.id, ask, choice, ...(answers ? { answers } : {}) }))) {
     state.replied.delete(ask);
     draw();
   }
