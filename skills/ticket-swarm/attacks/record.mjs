@@ -80,7 +80,8 @@ const isSame = (file, hash, tree) => tree.has(file) && hashOf(tree.textOf(file) 
 
 export function attackAt(record, threat, { tree, phase = null }) {
   const { at, guard, language, rule, varies, misses, mends, sabotages, attack, file = null, result } = record;
-  const faulty = result?.hole?.at ?? null;
+  const place = result?.hole?.at;
+  const faulty = typeof place?.file === 'string' ? place : null;
   const spoken = languageById(language);
   const changed = [
     ...(threat?.guard?.file === guard.file && isSame(guard.file, guard.hash, tree) ? [] : [guard.file]),

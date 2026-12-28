@@ -55,9 +55,13 @@ function onDisk(root, record) {
 }
 
 function placedHole(result, tree) {
-  const { path: file } = result.hole ?? {};
+  if (!result.hole) {
+    return result;
+  }
+  const { path: file } = result.hole;
   const isHere = typeof file === 'string' && tree.has(file);
-  return isHere ? { ...result, hole: { ...result.hole, at: { file, hash: hashOf(tree.textOf(file) ?? '') } } } : result;
+  const at = isHere ? { file, hash: hashOf(tree.textOf(file) ?? '') } : null;
+  return { ...result, hole: { ...result.hole, at } };
 }
 
 async function settle(root, id, { record, attack, again, changed, agents, run, now }) {
