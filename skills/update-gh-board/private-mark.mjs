@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { lastOf, readGh, repoName, rootFields } from './gh-command.mjs';
 
 const MARK = ['delamain', 'private.json'];
 
@@ -69,55 +70,139 @@ export function textRule(root) {
     : '';
 }
 
-const WRITES = {
-  issue: new Set(['create', 'edit', 'comment', 'close', 'reopen']),
-  label: new Set(['create', 'edit', 'delete']),
-  project: new Set(['item-add', 'item-create', 'item-edit']),
-};
-const TEXT_FLAGS = ['--title', '-t', '--body', '-b', '--comment', '-c', '--url'];
-const FILE_FLAGS = ['--body-file', '-F'];
-const REPO_FLAGS = ['--repo', '-R'];
-
-function valuesOf(args, flags) {
-  return args.flatMap((arg, at) => {
-    if (flags.includes(arg)) {
-      return [String(args[at + 1] ?? '')];
-    }
-    const flag = flags.find((one) => one.startsWith('--') && arg.startsWith(`${one}=`));
-    return flag ? [arg.slice(flag.length + 1)] : [];
-  });
-}
+const OWN_PROJECT = new Set(['project item-delete', 'project create', 'project link', 'project field-create']);
+const OWN_MUTATIONS = new Set(['updateProjectV2ItemFieldValue', 'updateProjectV2Field']);
+const TICKET_PATHS = /^\/(?:issues|labels|milestones)(?:\/|$)/u;
 
 const refused = (why) => new Error(`Refused in private mode: ${why}`);
 
-function textsOf(root, args) {
-  const files = valuesOf(args, FILE_FLAGS).map((file) => {
-    if (file === '-') {
-      throw refused('ticket text from standard input cannot be checked.');
-    }
-    return readFileSync(path.resolve(root, file), 'utf8');
-  });
-  return [...valuesOf(args, TEXT_FLAGS), ...files];
+function boardOf(root) {
+  try {
+    const { repo, owner } = JSON.parse(readFileSync(path.join(root, 'docs', 'agents', 'board.json'), 'utf8'));
+    return { repo, owner };
+  } catch {
+    return {};
+  }
 }
 
-export function refuseSharedText(root, args) {
-  const [group, verb] = args;
-  if (!WRITES[group]?.has(verb)) {
+function fileText(root, file) {
+  if (file === '-') {
+    throw refused('ticket text from standard input cannot be checked.');
+  }
+  try {
+    return readFileSync(path.resolve(root, file), 'utf8');
+  } catch {
+    throw refused(`${file} cannot be read, so its text cannot be checked.`);
+  }
+}
+
+function textsOf(root, { words, values }) {
+  return values
+    .filter(({ kind }) => kind !== 'repo')
+    .flatMap(({ kind, value }) => {
+      const typed = kind === 'typed' ? /^[^=]*=@(?<file>.*)$/su.exec(value) : null;
+      const file = kind === 'file' ? value : typed?.groups.file;
+      return file === undefined ? [value] : [fileText(root, file)];
+    })
+    .concat(words);
+}
+
+function graphWrites(call, { agent }) {
+  const query = call.values.findLast(({ kind, value }) => kind === 'raw' && value.startsWith('query='))?.value ?? null;
+  const asFile = call.values.some(
+    ({ kind, value }) => kind === 'file' || (kind === 'typed' && /^query=|=@/u.test(value)),
+  );
+  if (query === null || asFile) {
+    throw refused('a GraphQL query is passed as text with -f query=, so that it can be read.');
+  }
+  const { writes, fields } = rootFields(query.slice('query='.length));
+  if (writes && (agent || fields.length === 0 || !fields.every((field) => OWN_MUTATIONS.has(field)))) {
+    throw refused(
+      agent ? 'agents send no GraphQL mutation.' : `the GraphQL mutation ${fields.join(', ')} is not known.`,
+    );
+  }
+  return writes;
+}
+
+function apiWrites(call, { ticket, agent }) {
+  const where = (call.words[0] ?? '').replace(/^https:\/\/api\.github\.com/iu, '').replace(/^\/+/u, '');
+  if (where === 'graphql') {
+    return graphWrites(call, { agent });
+  }
+  const given = lastOf(call, 'method')?.toUpperCase();
+  const sends = call.values.some(({ kind }) => ['raw', 'typed', 'file'].includes(kind));
+  if (given ? given === 'GET' || given === 'HEAD' : !sends) {
+    return false;
+  }
+  const own = ticket && where.toLowerCase().startsWith(`repos/${ticket}/`);
+  const rest = where.slice(`repos/${ticket}`.length).split('?')[0];
+  const known = TICKET_PATHS.test(rest) && !/\.\.|%|\/transfer\/?$/iu.test(rest) && call.words.length === 1;
+  if (!own || !known || lastOf(call, 'hostname')) {
+    throw refused(`gh api writes only the issues and labels of your private repo${ticket ? ` ${ticket}` : ''}.`);
+  }
+  return true;
+}
+
+function refuseTarget(call, { shared, ticket, owner, repo }) {
+  const [group] = call.name.split(' ');
+  const named = lastOf(call, 'repo') ?? repo ?? null;
+  const to = named && repoName(named);
+  if ((group !== 'project' || call.name === 'project link') && (!to || to === shared || (ticket && to !== ticket))) {
+    const aim = ticket ? `: add --repo ${ticket}` : '';
+    throw refused(
+      `a ticket or label is written to your private repo only${aim}, never to ${shared} or the origin remote.`,
+    );
+  }
+  const whose = lastOf(call, 'owner')?.toLowerCase();
+  if (whose && whose !== '@me' && (owner ? whose !== owner : whose === shared.split('/')[0])) {
+    throw refused(`a project of ${whose} is not yours to write${owner ? `: use --owner ${owner}` : ''}.`);
+  }
+}
+
+function kindOf(call, { agent, approved }) {
+  if (call.name.startsWith('pr ')) {
+    if (approved && call.known) {
+      return 'approved';
+    }
+    throw refused('agents open, change and merge no pull request: delamain swarm publish, and the owner approves it.');
+  }
+  if (!call.known || (agent && OWN_PROJECT.has(call.name))) {
+    throw refused(`gh ${call.name} is not a command known to be safe here.`);
+  }
+  if (call.unknown) {
+    throw refused(`the option ${call.unknown} of gh ${call.name} is not known, so the command cannot be checked.`);
+  }
+  if (approved) {
+    throw refused('the approval of the owner covers the pull request only.');
+  }
+  return call.name === 'api' ? 'api' : 'ticket';
+}
+
+export function refuseSharedText(root, args, { agent = false, approved = false, repo } = {}) {
+  const mark = readMark(root);
+  const call = mark && readGh(args);
+  if (!mark || call.read) {
     return;
   }
-  const mark = readMark(root);
-  if (!mark) {
+  const kind = kindOf(call, { agent, approved });
+  if (kind === 'approved') {
+    return;
+  }
+  const board = boardOf(root);
+  const named = board.repo ?? mark.ticketRepo;
+  const ticket = named ? repoName(named) : null;
+  if (kind === 'api' && !apiWrites(call, { ticket, agent })) {
     return;
   }
   if (mark.broken) {
     throw refused(`${markFile(root)} cannot be read, so the shared repo is unknown. Set private mode up again.`);
   }
-  const shared = mark.sharedRepo;
-  const [repo] = valuesOf(args, REPO_FLAGS);
-  if (group !== 'project' && (!repo || repo.toLowerCase() === shared.toLowerCase())) {
-    throw refused(`a ticket or label is written to your private repo only, never to ${shared} or the origin remote.`);
+  if (kind === 'ticket') {
+    refuseTarget(call, { repo, ticket, shared: repoName(mark.sharedRepo), owner: board.owner?.toLowerCase() });
   }
-  if (textsOf(root, args).some((text) => namingOf(shared).test(text))) {
-    throw refused(`ticket text must not name ${shared} or its issues and pull requests, or GitHub records it there.`);
+  if (textsOf(root, call).some((text) => namingOf(mark.sharedRepo).test(text))) {
+    throw refused(
+      `ticket text must not name ${mark.sharedRepo} or its issues and pull requests, or GitHub records it there.`,
+    );
   }
 }
