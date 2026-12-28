@@ -1,8 +1,8 @@
 class Delamain < Formula
   desc "Web UI that plans, builds and reviews features with agents"
   homepage "https://github.com/kmhirsi/delamain"
-  url "https://registry.npmjs.org/@kmhirsi/delamain/-/delamain-0.4.0.tgz"
-  sha256 "7e109135d376af1d653d3bd0899885649b0ebf4370f9f5e1a254ef7b976d9b37"
+  url "https://registry.npmjs.org/@kmhirsi/delamain/-/delamain-0.5.0.tgz"
+  sha256 "cc0a70b92a2d84cf504fa1eb95e831ae48cb25702c292aa554222a811d77803c"
   license "MIT"
 
   depends_on "node"

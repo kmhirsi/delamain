@@ -1,13 +1,13 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Web UI that plans, builds and reviews features with agents",
   "homepage": "https://github.com/kmhirsi/delamain",
   "license": "MIT",
   "suggest": {
     "Node.js": "nodejs-lts"
   },
-  "url": "https://registry.npmjs.org/@kmhirsi/delamain/-/delamain-0.4.0.tgz",
-  "hash": "7e109135d376af1d653d3bd0899885649b0ebf4370f9f5e1a254ef7b976d9b37",
+  "url": "https://registry.npmjs.org/@kmhirsi/delamain/-/delamain-0.5.0.tgz",
+  "hash": "cc0a70b92a2d84cf504fa1eb95e831ae48cb25702c292aa554222a811d77803c",
   "extract_dir": "package",
   "installer": {
     "script": [
