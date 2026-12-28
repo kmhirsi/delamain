@@ -2750,12 +2750,20 @@ void test('an attack that held says how often it tried, what it varied and what 
 
 void test('an attack that got through is a finding on the threat that can be planned', OPTIONS, async (t) => {
   const broken = { ...ATTACK, state: 'broken', input: '"a"', plain: 'A page that sends no address.' };
-  const { box, block } = await attackedModel(t, broken, { audit: BY_ATTACK });
+  const { page, box, block } = await attackedModel(t, broken, { audit: BY_ATTACK });
   await block.getByText('The smallest input: A page that sends no address.').waitFor();
   await box.locator('[data-threat="build"] .chip', { hasText: '1 found' }).waitFor();
   assert.equal(await box.getByText('An attack found 1 hole').count(), 0, 'one block tells it');
   assert.equal((await box.locator('[data-act="audit"]').innerText()).trim(), 'Audit this');
-  await block.locator('[data-finding="attack-1"]').click();
+  const row = block.locator('[data-finding="attack-1"]');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await box.locator('[data-act="all-threats"]').waitFor();
+  const [edge, inside] = [await box.boundingBox(), await row.boundingBox()];
+  assert.ok(inside.x + inside.width <= edge.x + edge.width, 'the whole row fits a phone');
+  assert.equal(await row.evaluate((el) => getComputedStyle(el).whiteSpace), 'normal');
+  await page.setViewportSize(VIEWPORT);
+  await box.locator('[data-act="all-threats"]').waitFor({ state: 'detached' });
+  await row.click();
   assert.match(await block.locator('[data-act="plan-finding"]').getAttribute('href'), /which\+an\+attack\+found/u);
 });
 
