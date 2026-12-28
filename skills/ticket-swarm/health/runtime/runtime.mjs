@@ -6,8 +6,9 @@ import { depsDir, depsHash, linkedDeps, backupOf } from '../../runner/interface-
 import { DEFAULT_PROVIDER, getProvider, listProviders, modelsInUse, providerEnv } from '../../providers/index.mjs';
 import { overLimit, parseUsageText, usageLine, usageText, usageWindows } from '../../agent-streams/usage/usage.mjs';
 import { configOf, delamain, result } from '../registry/shared.mjs';
+import { copyChecks, editedAgents, sameFile, shippedAgents, shippedSkills, skillCopies } from './copies.mjs';
 
-const AGENTS = ['coder', 'tester', 'reviewer', 'merger', 'optimizer'].map((role) => `swarm-${role}`);
+const AGENTS = shippedAgents();
 export const SKILLS = [
   'grilling',
   'to-spec',
@@ -192,11 +193,34 @@ export function planUsage(root, { exec, provider: id }) {
   return { ...result(over ? 'warn' : 'pass', usageLine(info)), windows: usageWindows(info) };
 }
 
+const updateOf = (id) => ({ command: delamain(`init --target ${id} --force`) });
+
+function oldAgents(root) {
+  const copies = skillCopies(root, '.claude');
+  if (!copies || copies.old.length + copies.missing.length === 0) {
+    return [];
+  }
+  const yours = new Set(editedAgents(root));
+  return AGENTS.filter((name) => {
+    const file = path.join(root, '.claude', 'agents', `${name}.md`);
+    const differs = existsSync(file) && !sameFile(file, path.join(BUNDLED, `${name}.md`));
+    return differs && !yours.has(`.claude/agents/${name}.md`);
+  });
+}
+
 export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
   const provider = providerOf(root, id);
   const bundled = AGENTS.filter((name) => agentFile(root, name)?.startsWith(BUNDLED)).length;
   const from = bundled > 0 ? `, ${bundled} from Delamain itself` : ` in ${cliOf(provider.id).skills}/agents`;
-  const passed = result('pass', `${AGENTS.length} of ${AGENTS.length}${from}`);
+  const old = oldAgents(root);
+  const passed =
+    old.length > 0
+      ? result(
+          'warn',
+          `${old.length} of ${AGENTS.length} from another version of Delamain: ${old.join(', ')}`,
+          updateOf('claude'),
+        )
+      : result('pass', `${AGENTS.length} of ${AGENTS.length}${from}`);
   if (provider.checkDefinitions) {
     const run = (args) => exec(providerBin(root, provider), args, execOptions(provider));
     const bad = provider.checkDefinitions({ root, roles: AGENTS, run, generate });
@@ -209,11 +233,32 @@ export function agentDefinitions(root, { exec, provider: id, generate } = {}) {
     : passed;
 }
 
+function skillsState(root, id) {
+  const folder = cliOf(id).skills;
+  const copies = skillCopies(root, folder);
+  if (!copies) {
+    const all = shippedSkills();
+    const homes = [root, homedir()].map((dir) => path.join(dir, folder, 'skills'));
+    const there = all.filter((name) => homes.some((dir) => existsSync(path.join(dir, name, 'SKILL.md'))));
+    return result('pass', `${there.length} of ${all.length} in ${folder}/skills`);
+  }
+  const { version, same, old, missing } = copies;
+  const total = same.length + old.length + missing.length;
+  if (old.length + missing.length === 0) {
+    return result('pass', `${total} of ${total} in ${folder}/skills, version ${version}`);
+  }
+  const behind = [
+    old.length > 0 && `${old.length} of ${total} are from another version`,
+    missing.length > 0 && `${missing.length} of ${total} are missing`,
+  ].filter(Boolean);
+  return result('warn', `${behind.join(', ')}. Delamain here is ${version}`, updateOf(id));
+}
+
 function webuiSkills(root, { provider: id, named = Boolean(id) }) {
   const provider = providerOf(root, id).id;
   const missing = missingSkills(root, provider);
   if (missing.length === 0) {
-    return result('pass', `${SKILLS.length} of ${SKILLS.length} in ${cliOf(provider).skills}/skills`);
+    return skillsState(root, provider);
   }
   const detail = `missing skills: ${missing.join(', ')}`;
   return result(named ? 'fail' : 'warn', detail, setupOf(provider));
@@ -277,4 +322,5 @@ export const runtimeChecks = [
   perProvider('agent-definitions', 'Swarm agents', agentDefinitions),
   perProvider('webui-skills', 'Skills', webuiSkills),
   { id: 'shared-install', group: 'swarm', title: 'Shared install for worktrees', blocking: false, run: sharedInstall },
+  ...copyChecks,
 ];

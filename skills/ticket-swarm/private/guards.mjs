@@ -1,4 +1,13 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { commonGitDir, loadConfig, readMark } from '../../update-gh-board/board.mjs';
 import { denySwarm } from '../providers/shared.mjs';
@@ -163,6 +172,41 @@ export function installGuards(root) {
     throw new Error('Guards belong to private mode: enter it first.');
   }
   return { settings: writeSettings(root), hook: writeHook(root) };
+}
+
+function clearSettings(root) {
+  const file = path.join(root, SETTINGS);
+  if (!existsSync(file) || isTheirs(root, SETTINGS)) {
+    return;
+  }
+  const { permissions = {}, hooks = {}, ...rest } = JSON.parse(readFileSync(file, 'utf8'));
+  const deny = (permissions.deny ?? []).filter((rule) => !DENY_IN_PRIVATE.includes(rule));
+  const before = (hooks.PreToolUse ?? []).filter((one) => !JSON.stringify(one).includes('tool-guard.mjs'));
+  const left = {
+    ...rest,
+    permissions: { ...permissions, deny: deny.length > 0 ? deny : undefined },
+    hooks: { ...hooks, PreToolUse: before.length > 0 ? before : undefined },
+  };
+  const filled = Object.entries(left).filter(([, value]) => JSON.stringify(value) !== '{}');
+  if (filled.length > 0) {
+    writeFileSync(file, `${JSON.stringify(Object.fromEntries(filled), null, 2)}\n`);
+  } else {
+    rmSync(file);
+  }
+}
+
+export function removeGuards(root) {
+  clearSettings(root);
+  const { file, dir } = hookPlace(root);
+  if (!file || !isOurs(file)) {
+    return;
+  }
+  const kept = path.join(dir, THEIRS);
+  if (existsSync(kept)) {
+    renameSync(kept, file);
+  } else {
+    rmSync(file);
+  }
 }
 
 export function guardState(root) {

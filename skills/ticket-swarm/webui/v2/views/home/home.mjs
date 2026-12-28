@@ -1,5 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { petAsk, petInline } from '../../shell/pet.mjs';
+import { petOpen, petShows } from '../../shell/pet-ask.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { homeContext } from './home-context.mjs';
 import { AXES, briefOf, isFresh } from './home-status.mjs';
@@ -242,17 +243,35 @@ function passLine() {
 
 const AXIS_NAME = new Map(AXES.map((a) => [a.view, a.name]));
 
+function chatWaits({ text, detail, chat }) {
+  const answer = h('button', { type: 'button', class: 'primary' }, 'Answer');
+  answer.addEventListener('click', () => {
+    petOpen(chat);
+    redraw();
+  });
+  return h(
+    'div',
+    { class: 'home-waits', role: 'status' },
+    h('div', {}, h('b', {}, text), h('span', {}, detail)),
+    answer,
+  );
+}
+
 function brief(model) {
-  const said = briefOf(model, { drafts: state.drafts });
+  const said = briefOf(model, { drafts: state.drafts, shown: petShows });
+  if (said.chat) {
+    return chatWaits(said);
+  }
   if (said.view === 'inbox') {
     return null;
   }
   return h(
     'p',
     { class: 'home-brief' },
+    said.pull ? h('a', { href: said.hash }, said.pull) : null,
     said.text,
-    said.view ? ' ' : null,
-    said.view ? h('a', { href: `#${said.view}` }, `Open ${AXIS_NAME.get(said.view)}`) : null,
+    said.view && !said.pull ? ' ' : null,
+    said.view && !said.pull ? h('a', { href: `#${said.view}` }, `Open ${AXIS_NAME.get(said.view)}`) : null,
   );
 }
 
@@ -272,7 +291,7 @@ function frame() {
 }
 
 function starters(model, fresh) {
-  const waiting = inboxCount(model);
+  const waiting = inboxCount(model) - (model.inbox ?? []).filter((item) => item.kind === 'chat').length;
   const inbox =
     waiting > 0
       ? h(

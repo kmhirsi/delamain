@@ -64,7 +64,7 @@ void test('each other chat that lives or has news is a bubble that says so', () 
     bubblesOf(shown, 'd').map(({ id, word, halo }) => [id, word, halo]),
     [
       ['a', 'Working', null],
-      ['b', 'Needs your OK', 'call'],
+      ['b', 'Asks you', 'call'],
     ],
   );
 });

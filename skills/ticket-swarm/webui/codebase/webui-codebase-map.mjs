@@ -143,12 +143,13 @@ const gapsOf = (text, tracked) => ({
   gone: goneOf(text, tracked),
 });
 
-async function shardsAnswer({ root, cfg, run, tracked, record }) {
+async function shardsAnswer({ root, cfg, run, tracked, known, record }) {
   record.model('tier1');
   record.step('agent');
   const shards = await shardMap({
     root,
     tracked,
+    known,
     run: (options) => run({ ...options, cfg }),
     signal: record.signal,
     onStep: (step, { done, of, costUsd }) => {
@@ -188,7 +189,8 @@ async function propose({ root, mode, way = 'single', run, record = quiet }) {
   let answer;
   if (mode === 'first' && way === 'shards') {
     record.step('gaps');
-    answer = await shardsAnswer({ root, cfg, run, tracked, record });
+    const known = text?.includes(MAP_PLACEHOLDER) ? null : text;
+    answer = await shardsAnswer({ root, cfg, run, tracked, known, record });
   } else {
     let prompt;
     if (mode === 'first') {

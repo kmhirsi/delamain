@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { ASKED, ASK_SERVER } from '../../health/coverage-record.mjs';
-import { PROVIDER_CHECKS } from '../../health/index.mjs';
+import { PROVIDER_CHECKS, renewed, summarize } from '../../health/index.mjs';
 import { builder } from '../codebase/webui-codebase-thread.mjs';
 
 const HEALTH = path.join(import.meta.dirname, '../..', 'health', 'registry', 'schedule.mjs');
@@ -14,11 +14,13 @@ const GATE = path.join(import.meta.dirname, '../..', 'health', 'start', 'start-g
 const CHECK_MS = 3 * 60e3;
 const CLOSE_MS = 5e3;
 
-export async function providerChecks(root, id) {
-  const args = [INDEX, root, '--provider', id, '--only', PROVIDER_CHECKS.join(',')];
+async function checksOf(root, only, ...flags) {
+  const args = [INDEX, root, '--only', only.join(','), ...flags];
   const { stdout } = await promisify(execFile)(process.execPath, args, { windowsHide: true, timeout: CHECK_MS });
   return JSON.parse(stdout).checks;
 }
+
+export const providerChecks = async (root, id) => checksOf(root, PROVIDER_CHECKS, '--provider', id);
 
 export async function startGate(root, parent) {
   const args = [GATE, root, String(parent ?? '')];
@@ -39,6 +41,7 @@ export function healthSource(root, { read = readHere, script = HEALTH } = {}) {
   let child = null;
   let lines = null;
   let latest = null;
+  let asked = 0;
   let first = null;
   let closed = false;
   const results = new EventEmitter();
@@ -46,6 +49,7 @@ export function healthSource(root, { read = readHere, script = HEALTH } = {}) {
   let answered = Promise.resolve();
   const start = () => {
     first = Promise.withResolvers();
+    asked = 0;
     child = spawn(process.execPath, [script, root, ASK_SERVER], {
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'inherit'],
@@ -59,9 +63,10 @@ export function healthSource(root, { read = readHere, script = HEALTH } = {}) {
         answered = answerWith(asker, () => read(root));
         return;
       }
-      latest = JSON.parse(line);
+      const { answers, ...result } = JSON.parse(line);
+      latest = result;
       first.resolve();
-      results.emit('result');
+      results.emit('result', answers ?? asked);
     });
     const { resolve, reject } = first;
     child.on('close', (code) => {
@@ -75,10 +80,27 @@ export function healthSource(root, { read = readHere, script = HEALTH } = {}) {
   };
   const ask = async (line) => {
     if (child && !closed) {
-      const answer = Promise.race([once(results, 'result'), once(child, 'close')]);
-      child.stdin.write(`${line}\n`);
-      await answer;
+      asked += 1;
+      const mine = asked;
+      const answer = Promise.withResolvers();
+      const hear = (answers) => answers >= mine && answer.resolve();
+      results.on('result', hear);
+      const asker = child;
+      asker.once('close', answer.resolve);
+      asker.stdin.write(`${line}\n`);
+      await answer.promise;
+      results.off('result', hear);
+      asker.off('close', answer.resolve);
     }
+  };
+  const askOnly = async (only) => {
+    if (!latest) {
+      await ask('');
+      return;
+    }
+    const fresh = await checksOf(root, only);
+    latest = { ...latest, ...summarize(renewed(latest.checks, fresh)) };
+    void ask(`only ${only.join(',')}`);
   };
   return {
     providerChecks: async (id) => providerChecks(root, id),
@@ -90,7 +112,7 @@ export function healthSource(root, { read = readHere, script = HEALTH } = {}) {
       await first?.promise;
       return latest;
     },
-    recheck: async () => ask(''),
+    recheck: async (only) => (only ? askOnly(only) : ask('')),
     run: async (provider, check) => ask(['run', provider, check].filter(Boolean).join(' ')),
     close: async () => {
       closed = true;

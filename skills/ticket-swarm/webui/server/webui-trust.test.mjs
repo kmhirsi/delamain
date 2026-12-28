@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { bindTrust, isRemote, makeTrust, remoteRefusal, trustOf } from './webui-trust.mjs';
+import { bindTrust, isRemote, localPage, makeTrust, remoteRefusal, trustOf } from './webui-trust.mjs';
 import { guard, ownHost } from './webui-http.mjs';
 import { startServer } from './webui-server.mjs';
 
@@ -233,4 +233,21 @@ void test('a running server follows remoteTrust from the next request', { timeou
   now = null;
   assert.equal(await ask('/', owner), 403);
   assert.equal(await ask('/'), 200);
+});
+
+void test('a page opened on localhost goes to 127.0.0.1, and nothing else does', async (t) => {
+  const page = { method: 'GET', url: '/?key=p1' };
+  const headers = { host: `localhost:${PORT}`, accept: 'text/html,*/*' };
+  const from = (more = {}, over = {}) => localPage({ ...request({ ...headers, ...more }), ...page, ...over });
+  assert.equal(from(), `http://${LOCAL}/?key=p1`);
+  assert.equal(from({ accept: '*/*' }), null);
+  assert.equal(from({ host: LOCAL }), null);
+  assert.equal(from({ host: `localhost.evil.com:${PORT}` }), null);
+  assert.equal(from({ 'x-forwarded-host': 'pc.ts.net' }), null);
+  assert.equal(from({}, { method: 'POST' }), null);
+  assert.equal(from({}, { url: 'http://evil.com/' }), null);
+  const { ask, local } = await webui(t);
+  const host = `localhost:${new URL(local).port}`;
+  assert.equal(await ask('/', { host, accept: 'text/html' }), 302);
+  assert.equal(await ask('/events', { host }), 403);
 });

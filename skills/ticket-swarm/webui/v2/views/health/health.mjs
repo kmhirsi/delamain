@@ -1,7 +1,8 @@
 import { renderDocs } from './docs.mjs';
+import { cleanOffer, renderClean } from './clean-up.mjs';
 import { renderSetup } from './private-setup.mjs';
 import { privateHealth } from './private-health.mjs';
-import { agentButton as delamainButton } from '../../shell/agent-button.mjs';
+import { agentButton as delamainButton, setupButton } from '../../shell/agent-button.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
 import { isBusy, labelOf, pendingAction, settleAction } from './health-actions.mjs';
@@ -10,6 +11,9 @@ import { providerNameOf } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { copiesChoice } from './copies-choice.mjs';
+import { stepsLink } from '../../shell/setup-note.mjs';
+import { lintList } from './lint-rules.mjs';
 import { healthContext, healthDocsContext } from './health-context.mjs';
 import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
 
@@ -202,6 +206,7 @@ const VIEW_FILES = {
 const FIX_WORDS = {
   'agent-definitions': 'Install agents',
   'webui-skills': 'Install skills',
+  'own-copies': 'Take them out',
   'git-hooks': 'Install hooks',
   'triage-labels': 'Create labels',
   'board-config': 'Create the board',
@@ -270,7 +275,7 @@ async function runBusy(mark, path, body) {
   state.busy = pendingAction(state.busy, mark);
   state.nav.redraw?.();
   try {
-    await state.nav.post(path, body);
+    return await state.nav.post(path, body);
   } finally {
     state.busy = settleAction(state.busy, mark);
     state.nav.redraw?.();
@@ -281,8 +286,8 @@ const tallied = (check) => !check.optional && COUNTED.has(check.status);
 
 const counts = (check) => tallied(check) && !check.extra;
 
-function tally(checks) {
-  const counted = checks.filter(tallied);
+function tally(checks, which = tallied) {
+  const counted = checks.filter(which);
   return { done: counted.filter((c) => c.status === 'pass').length, total: counted.length };
 }
 
@@ -324,8 +329,10 @@ function button(text, mark, { primary = false, big = false, click }) {
   return el;
 }
 
+const draftChat = (ready, more) => state.nav.draft?.(ready, more);
+
 const agentButton = (text, mark, prompt, { primary, big } = {}) =>
-  delamainButton(text, prompt, (ready) => state.nav.draft?.(ready), { primary, big, props: { 'data-item': mark } });
+  delamainButton(text, prompt, draftChat, { primary, big, props: { 'data-item': mark } });
 
 function copy(text) {
   void globalThis.navigator?.clipboard?.writeText(text);
@@ -359,9 +366,18 @@ function promptOf(fix) {
   return fix?.skill ? `/${fix.skill}` : null;
 }
 
+const UPDATE = /--force$/u;
+
+function wordOf(check) {
+  if (UPDATE.test(check.fix?.command ?? '')) {
+    return 'Update';
+  }
+  return TRIED.has(check.id) && check.fix?.command ? 'Try it' : (FIX_WORDS[check.id] ?? 'Fix');
+}
+
 function fixButton(check) {
   const { fix } = check;
-  const word = TRIED.has(check.id) && fix?.command ? 'Try it' : (FIX_WORDS[check.id] ?? 'Fix');
+  const word = wordOf(check);
   const mark = keyOf(check);
   const prompt = promptOf(fix);
   const primary = markOf(check) === 'no';
@@ -459,6 +475,11 @@ export function row(check, { name = check.title, note = null } = {}) {
       machine,
       h('p', { title: detail }, detail),
       findingsOf(check),
+      lintList(check.rules, {
+        button,
+        locked: ofBranch(check),
+        send: (own, body) => runBusy(own, '/health-lint', body),
+      }),
     ),
     acts.length > 0 ? h('span', { class: 'acts' }, ...acts) : null,
   );
@@ -775,9 +796,22 @@ function banners(warnings) {
   return h('ul', { class: 'health-warnings' }, ...items);
 }
 
-function hero(health, { choose, private: mine } = {}) {
+function askCopies(checks) {
+  const check = checks.find((one) => one.id === 'own-copies' && one.choice);
+  if (!check || ofBranch(check)) {
+    return null;
+  }
+  const out = button('Take them out', 'own-copies', {
+    primary: true,
+    click: () => void runBusy('own-copies', '/action', { action: 'health-fix', id: 'own-copies' }),
+  });
+  const keep = agentButton('Leave them out of the gates', 'keep-copies', check.choice.keep);
+  return copiesChoice(check.choice, { out, keep });
+}
+
+function hero(health, { choose, private: mine, repair, setup } = {}) {
   const command = mine ? `${SETUP_COMMAND} --private` : SETUP_COMMAND;
-  const { done, total } = tally(health.checks);
+  const { done, total } = tally(health.checks, counts);
   const left = total - done;
   const blocking = health.checks.some((c) => c.blocking && c.status === 'fail');
   let tone = blocking ? 'red' : 'amber';
@@ -799,9 +833,13 @@ function hero(health, { choose, private: mine } = {}) {
     );
   }
   const many = left > 3;
-  const about = many
+  const steps = repair?.left > 0 || setup?.repair;
+  let about = many
     ? 'Each one has a button that does it. Or run them all, in order, and answer the questions it asks.'
     : 'Each one has a button that fixes it.';
+  if (steps) {
+    about = 'Go through the setup again: only what is wrong is a step. Each one also has its own button.';
+  }
   const bar = h(
     'div',
     { class: 'prog', 'data-tone': tone },
@@ -811,12 +849,17 @@ function hero(health, { choose, private: mine } = {}) {
     ? h('a', { class: 'button primary big', href: '#health/private' }, 'Choose how to set up')
     : null;
   const all =
-    many && health.setup
+    (many || steps) && health.setup
       ? h(
           'span',
           { class: 'acts' },
-          agentButton('Set up this repo', 'setup', health.setup, { primary: true, big: true }),
-          button('Copy the command', 'copy-setup', { big: true, click: () => copy(command) }),
+          steps ? stepsLink(true) : null,
+          setupButton(steps ? 'Let a chat do all of it' : 'Set up this repo', health.setup, draftChat, {
+            primary: !steps,
+            big: true,
+            props: { 'data-item': 'setup' },
+          }),
+          steps ? null : button('Copy the command', 'copy-setup', { big: true, click: () => copy(command) }),
         )
       : null;
   const acts = choice ? h('span', { class: 'acts' }, choice) : all;
@@ -844,7 +887,7 @@ function waitWords(viewed) {
 
 const shownHealth = (model, viewed) => (viewed.checkedOut ? model?.health : state.branch.health);
 
-function pageOf(model, viewed, mine) {
+function pageOf(model, viewed, mine, clean) {
   const health = shownHealth(model, viewed);
   const warnings = model?.warnings ?? [];
   const reading = pendingNote(['stale'], model);
@@ -855,22 +898,25 @@ function pageOf(model, viewed, mine) {
   return [
     banners(warnings),
     ...mine,
+    askCopies(health.checks),
     hero(health, model?.webui),
     harnesses(health, model),
     testsSection(health.checks),
     columns(groups),
     viewFiles(health.checks),
     strip(),
+    clean,
     reading,
     tidy(warnings),
   ];
 }
 
-function seenOf(model, viewed, mine) {
+function seenOf(model, viewed, mine, clean) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
   return JSON.stringify([
     viewed,
     mine,
+    clean,
     model?.webui?.choose ?? false,
     shownHealth(model, viewed) ?? null,
     state.branch.error,
@@ -912,6 +958,10 @@ export function render(el, model, nav) {
     renderSetup(el, rest, model, nav);
     return;
   }
+  if (page === 'clean') {
+    renderClean(el, model, nav);
+    return;
+  }
   if (page === 'docs') {
     petSees('health', healthDocsContext(rest));
     renderDocs(el, rest, viewed);
@@ -923,12 +973,13 @@ export function render(el, model, nav) {
     healthContext({ health: shownHealth(model, viewed), branch: viewed.name, warnings: model?.warnings ?? [] }),
   );
   const mine = privateHealth(model, nav);
-  const seen = seenOf(model, viewed, mine.stamp);
+  const clean = viewed.checkedOut ? cleanOffer(model, nav) : { node: null, stamp: null };
+  const seen = seenOf(model, viewed, mine.stamp, clean.stamp);
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
   }
   el.replaceChildren(
     head(model),
-    h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed, mine.nodes)),
+    h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed, mine.nodes, clean.node)),
   );
 }

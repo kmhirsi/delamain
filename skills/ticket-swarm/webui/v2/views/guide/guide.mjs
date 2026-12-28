@@ -785,6 +785,8 @@ export const OWN = [
   ],
   ['.claude/journeys/', 'UX', 'Each walk: frames, the map of places, the report', 'Reported after each walk'],
   ['.claude/journeys.out', 'UX', 'The log of the last walk', 'A few KB'],
+  ['.claude/journeys-runs.json', 'UX', 'The last walks and captures', 'A few KB'],
+  ['.claude/design-spec-runs.json', 'UI', 'The last reads of the interface rules', 'A few KB'],
 ];
 
 export const READS = [

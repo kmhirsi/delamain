@@ -264,7 +264,8 @@ void test('after a change the Health checks look at the new default, and still a
   assert.ok(ran.includes(cfg.swarm.standinBin), `the new default is checked: ${ran.join(', ')}`);
   assert.ok(ran.includes(cfg.swarm.claudeBin), `Claude Code is still checked: ${ran.join(', ')}`);
   const skills = runChecks({ root: repo.root, only: 'webui-skills' }).checks[0];
-  assert.equal(skills.status, 'pass', skills.detail);
+  assert.equal(skills.status, 'warn');
+  assert.match(skills.detail, /^(\d+) of \1 are from another version/u, 'all are found, and they are only stand-ins');
 });
 
 void test('saved runs and Orchestrator records keep their Provider', { timeout: 30e3 }, async (t) => {

@@ -68,3 +68,13 @@ void test('only a repo that never met Delamain opens on the setup, and only from
   assert.equal(startsHere(model({ fresh: false }), ''), false);
   assert.equal(startsHere({ webui: { setup: null } }, ''), false);
 });
+
+void test('a repair counts what is left, and dims no view', () => {
+  const { strip } = bar({ repair: { left: 2, total: 5 } });
+  assert.match(strip.textContent, /Setup, 2 of 5 repairs left/u);
+  assert.equal(strip.querySelector('.setup-bar-meter').getAttribute('style'), '--used: 60%');
+  assert.match(
+    bar({ repair: { left: 0, total: 5 }, name: 'First feature' }).strip.textContent,
+    /repair of the setup ends here/u,
+  );
+});

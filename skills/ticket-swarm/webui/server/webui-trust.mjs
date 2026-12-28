@@ -33,6 +33,16 @@ export function isRemote(req) {
   );
 }
 
+export function localPage(req) {
+  const { host, accept = '' } = req.headers;
+  const port = req.socket.localPort;
+  const page = req.method === 'GET' && accept.includes('text/html');
+  const proxied = PROXY_HEADERS.some((name) => req.headers[name] !== undefined);
+  return page && !proxied && host === `localhost:${port}` && req.url.startsWith('/')
+    ? `http://127.0.0.1:${port}${req.url}`
+    : null;
+}
+
 export function remoteRefusal(req) {
   if (!isRemote(req)) {
     return null;

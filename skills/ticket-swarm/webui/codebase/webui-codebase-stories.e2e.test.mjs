@@ -195,3 +195,21 @@ void test('POST /codebase/stories is routed, and refuses a remark sent to accept
   );
   assert.equal(read(root), STORIES);
 });
+
+void test('the real links of a draft are in its diff, and an accept writes them on the map', async (t) => {
+  const root = repoWith(t, STORIES);
+  const mapFile = path.join(root, 'docs', 'MAP.md');
+  const before = readFileSync(mapFile, 'utf8');
+  const link = { part: 'Rendering', kind: 'messages', where: 'rendering/settings-view.mjs', for: 'Physics' };
+  const contracts = [link, { ...link, where: 'rendering/none.mjs' }];
+  const run = async () => ({ status: 'pass', stories: NEW_STORIES, notes: '', contracts, costUsd: 0 });
+  const line = 'Contract: messages, rendering/settings-view.mjs, for Physics';
+  const draft = await storiesRun({ root, mode: 'first', dryRun: true, run });
+  assert.ok(draft.diff.includes(`+${line}`));
+  assert.ok(!draft.diff.includes('none.mjs'), 'a file that does not exist is no contract');
+  assert.equal(readFileSync(mapFile, 'utf8'), before);
+  await storiesRun({ root, mode: 'first', dryRun: true, run, remark: 'Shorter.' });
+  await storiesRun({ root, mode: 'first', dryRun: false, run });
+  assert.equal(readFileSync(mapFile, 'utf8').split(line).length, 2, 'one line, once');
+  assert.equal(readFileSync(mapFile, 'utf8').replace(`${line}\n`, ''), before);
+});

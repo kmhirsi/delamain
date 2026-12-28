@@ -57,12 +57,20 @@ function openLine(one) {
   return `[${one.ref}] ${nameOf(one)}\n    ${one.text}${was}`;
 }
 
-function listText({ open, accepted, note }, hints) {
+const LENS_NAMES = { structure: 'Structure', quality: 'Quality', security: 'Security' };
+
+function perLens(problems) {
+  const by = Map.groupBy(problems, (one) => one.lens ?? 'structure');
+  const parts = LENSES.filter((lens) => by.has(lens)).map((lens) => `${LENS_NAMES[lens]} ${by.get(lens).length}`);
+  return parts.length > 1 ? ` (${parts.join(', ')})` : '';
+}
+
+export function listText({ open, accepted, note }, hints) {
   const problems = open.filter((one) => one.severity !== 'info');
   const rest = open.filter((one) => one.severity === 'info');
   return [
     note ? `Note: ${note}\n` : null,
-    `TO LOOK AT: ${problems.length}`,
+    `TO LOOK AT: ${problems.length}${perLens(problems)}`,
     ...problems.map(openLine),
     `\nHINTS: ${rest.length}${hints || rest.length === 0 ? '' : ' (not listed: ask for the hints to see them)'}`,
     ...(hints ? rest.map(openLine) : []),
