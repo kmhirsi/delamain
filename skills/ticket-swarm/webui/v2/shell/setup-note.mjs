@@ -1,9 +1,10 @@
-import { agentButton } from './agent-button.mjs';
+import { setupButton } from './agent-button.mjs';
 import { h } from './dom.mjs';
 import { noteParts } from './note-parts.mjs';
 
 export const SETUP_LATER_KEY = 'webui.setup-later';
-export const SETUP_ASKS = 'The agent asks you before it writes a file or installs anything.';
+export const SETUP_ACTS =
+  'Its chat opens on Acts alone, so it works without a question for each file. Nothing starts until you press Enter.';
 
 const CHOOSE = 'choose';
 const QUIET_VIEWS = new Set(['plan', 'feature']);
@@ -62,7 +63,7 @@ export function setupNote(model, view, storage = pageStorage()) {
 const offer = (shared) =>
   shared
     ? `Delamain can write your private files. Nothing is added to ${shared}.`
-    : `Delamain can write the missing files, install the tools and run the gates. ${SETUP_ASKS}`;
+    : `Delamain can write the missing files, install the tools and run the gates. ${SETUP_ACTS}`;
 
 function laterButton(root, put, storage, changed) {
   const later = h('button', { type: 'button', class: 'btn ghost' }, 'Later');
@@ -96,7 +97,7 @@ export function drawSetupNote(strip, model, view, { draft, storage = pageStorage
     return;
   }
   const title = `${note.left} ${note.left === 1 ? 'thing' : 'things'} left to set up`;
-  const agent = agentButton('Let Delamain set it up', note.prompt, draft, { primary: loud });
+  const agent = setupButton('Let Delamain set it up', note.prompt, draft, { primary: loud });
   if (loud) {
     const stops = `${note.blocking} of them ${note.blocking === 1 ? 'blocks' : 'block'} Start.`;
     strip.replaceChildren(...noteParts(title, `${stops} ${offer(note.shared)}`, agent));
@@ -104,7 +105,7 @@ export function drawSetupNote(strip, model, view, { draft, storage = pageStorage
   }
   const quiet = note.shared ? `Nothing is blocked. Nothing is added to ${note.shared}.` : 'Nothing is blocked.';
   strip.replaceChildren(
-    h('div', { class: 'setup-note-text' }, h('b', {}, title), h('span', { title: SETUP_ASKS }, quiet)),
+    h('div', { class: 'setup-note-text' }, h('b', {}, title), h('span', { title: SETUP_ACTS }, quiet)),
     h('div', { class: 'setup-note-acts' }, agent, laterButton(note.root, note.checks, storage, changed)),
   );
 }

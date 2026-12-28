@@ -93,6 +93,7 @@ const state = {
   settings: { ...DEFAULTS, ...read('settings', {}) },
   options: null,
   cheap: false,
+  mode: null,
   unfolded: read('unfolded', false),
   history: false,
   threads: [],
@@ -117,7 +118,8 @@ const cheapest = () => {
   const model = state.cheap && !state.id ? providerOf(state.options, state.settings.provider)?.models[0]?.id : null;
   return model ? { model } : {};
 };
-const settingsNow = () => ({ ...state.settings, ...cheapest(), ...state.thread?.settings });
+const opening = () => (state.mode && !state.id ? { mode: state.mode } : {});
+const settingsNow = () => ({ ...state.settings, ...cheapest(), ...opening(), ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
 const canDock = () => innerWidth >= 900 && !matchMedia(PHONE).matches;
 const isInline = () => state.view === 'home' && Boolean(state.host?.isConnected);
@@ -987,8 +989,7 @@ function arrive() {
 }
 
 function openChat(id) {
-  state.cheap = false;
-  state.history = false;
+  Object.assign(state, { cheap: false, mode: null, history: false });
   if (id !== state.id) {
     leave();
     setId(id);
@@ -1391,6 +1392,7 @@ async function pick({ provider, ...change }) {
     return;
   }
   state.cheap = state.cheap && !change.model;
+  state.mode = change.mode ? null : state.mode;
   remember(change);
   if (state.thread) {
     state.thread = { ...state.thread, settings: { ...state.thread.settings, ...change } };
@@ -1539,10 +1541,10 @@ export function petAsk(text) {
   void box.send();
 }
 
-export function petDraft(text, brief = null, { cheap = false } = {}) {
+export function petDraft(text, brief = null, { cheap = false, mode = null } = {}) {
   showChat();
   openChat(null);
-  state.cheap = cheap;
+  Object.assign(state, { cheap, mode });
   draw();
   box.fill(text, brief);
 }
