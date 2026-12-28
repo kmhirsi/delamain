@@ -383,6 +383,18 @@ void test('a repair counts down with what is done, skipped or right by itself, a
   assert.equal((await engine.read()).repair.left, 2, 'what was skipped is offered again');
 });
 
+void test('a repair counts a part that Health finds wrong only after it began', async (t) => {
+  const root = repo(t, OLD);
+  let found = live(REPAIR.checks, 'stories-doc');
+  const { engine } = engineOf(root, { health: () => found });
+  await engine.act({ act: 'repair' });
+  assert.deepEqual(engine.brief().repair, { left: 2, skipped: 0, total: 2 });
+  found = REPAIR;
+  assert.deepEqual(engine.brief().repair, { left: 3, skipped: 0, total: 3 });
+  await engine.act({ act: 'skip', step: 'stories' });
+  assert.deepEqual(engine.brief().repair, { left: 2, skipped: 1, total: 3 });
+});
+
 void test('a repair keeps a draft that was paid for when it is hidden and opened again', async (t) => {
   const root = repo(t, OLD);
   const { engine } = engineOf(root, { health: () => REPAIR });

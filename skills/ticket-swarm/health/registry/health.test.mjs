@@ -199,7 +199,7 @@ void test('the stories row counts the gaps of the last record of the same storie
   const text = '# Stories\n\n## The game\n\n### Play\n\nPlay it.\n\n1. Start. `src/a.mjs`\n2. Move. `src/b.mjs`\n';
   const root = mapRepo(t, { ...CODE, 'docs/STORIES.md': text });
   const run = () => viewCheck('stories-doc').run(root, {});
-  assert.deepEqual([run().status, run().detail], ['pass', '1 story']);
+  assert.deepEqual([run().status, run().detail], ['pass', '1 story, links to the code not read yet']);
   const record = (steps) => {
     mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
     writeFileSync(
@@ -218,7 +218,7 @@ void test('the stories row counts the gaps of the last record of the same storie
   );
   assert.match(run().fix.prompt, /Contract:/u);
   record([{ file: 'src/a.mjs' }]);
-  assert.equal(run().status, 'pass', 'a record of other stories says nothing');
+  assert.deepEqual([run().status, run().detail], ['pass', '1 story, links to the code not read yet']);
   writeFileSync(path.join(root, 'docs', 'STORIES.md'), '# Stories\n\nA player plays.\n');
   assert.equal(run().status, 'fail');
 });

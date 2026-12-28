@@ -93,9 +93,9 @@ const pathsOf = (stories) => JSON.stringify(stories.map(({ name, steps }) => [na
 function recorded(root, stories) {
   try {
     const kept = JSON.parse(readFileSync(architectureFile(root), 'utf8'));
-    return kept.reader === READER && pathsOf(kept.stories ?? []) === pathsOf(stories) ? (kept.findings ?? []) : [];
+    return kept.reader === READER && pathsOf(kept.stories ?? []) === pathsOf(stories) ? (kept.findings ?? []) : null;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -109,7 +109,11 @@ function storiesDoc(root) {
   if (stories.length === 0) {
     return result('fail', `${STORIES} has no story that Delamain can read`, WRITE_STORIES);
   }
-  const found = Map.groupBy(recorded(root, stories), (one) => one.kind);
+  const findings = recorded(root, stories);
+  if (!findings) {
+    return result('pass', `${count(stories.length, 'story', 'stories')}, links to the code not read yet`);
+  }
+  const found = Map.groupBy(findings, (one) => one.kind);
   const gaps = Object.keys(GAPS).filter((kind) => found.has(kind));
   const words = [count(stories.length, 'story', 'stories'), ...gaps.map((kind) => GAPS[kind](found.get(kind).length))];
   return gaps.length > 0 ? result('warn', words.join(', '), LINK_STORIES) : result('pass', words[0]);
