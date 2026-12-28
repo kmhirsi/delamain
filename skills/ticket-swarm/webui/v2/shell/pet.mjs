@@ -22,6 +22,7 @@ import { orb } from './marks.mjs';
 import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull } from './motion.mjs';
 import { setOrb } from './orb-loop.mjs';
 import { orbitAt, orbitChats } from './orbit.mjs';
+import { refreshAudits } from './audits.mjs';
 import { onPetPrompt, onPetRect } from './pet-ask.mjs';
 import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
@@ -90,6 +91,7 @@ const state = {
   docked: read('dock', false),
   settings: { ...DEFAULTS, ...read('settings', {}) },
   options: null,
+  cheap: false,
   unfolded: read('unfolded', false),
   history: false,
   threads: [],
@@ -110,7 +112,11 @@ const state = {
   replied: new Map(),
 };
 
-const settingsNow = () => ({ ...state.settings, ...state.thread?.settings });
+const cheapest = () => {
+  const model = state.cheap && !state.id ? providerOf(state.options, state.settings.provider)?.models[0]?.id : null;
+  return model ? { model } : {};
+};
+const settingsNow = () => ({ ...state.settings, ...cheapest(), ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
 const canDock = () => innerWidth >= 900 && !matchMedia(PHONE).matches;
 const isInline = () => state.view === 'home' && Boolean(state.host?.isConnected);
@@ -974,6 +980,7 @@ function arrive() {
 }
 
 function openChat(id) {
+  state.cheap = false;
   state.history = false;
   if (id !== state.id) {
     leave();
@@ -1343,7 +1350,7 @@ async function reply(ask, choice) {
 }
 
 async function settleDraft(act, id, message) {
-  told(await draftAct(act, id, message));
+  told(await draftAct(act, id, { message }));
 }
 
 async function stopTask(task) {
@@ -1376,6 +1383,7 @@ async function pick({ provider, ...change }) {
     await move({ provider, model: change.model });
     return;
   }
+  state.cheap = state.cheap && !change.model;
   remember(change);
   if (state.thread) {
     state.thread = { ...state.thread, settings: { ...state.thread.settings, ...change } };
@@ -1400,11 +1408,19 @@ const draftsOf = (thread) =>
     .map((item) => `${item.id}:${item.state}`)
     .join(' ');
 
+const HANDED_IN = new Set(['audited', 'attacked', 'noted']);
+const auditsIn = (thread) =>
+  (thread?.items ?? []).filter((item) => HANDED_IN.has(item.kind) && item.state === 'taken').length;
+
 function onThread(answer) {
   const before = draftsOf(state.thread);
+  const audits = auditsIn(state.thread);
   state.thread = mergeThread(state.thread, answer);
   if (draftsOf(state.thread) !== before) {
     void refreshDrafts();
+  }
+  if (auditsIn(state.thread) !== audits) {
+    void refreshAudits();
   }
   if (state.pending && state.thread.items.slice(state.sentCount).some((item) => item.kind === 'you')) {
     state.pending = null;
@@ -1516,10 +1532,12 @@ export function petAsk(text) {
   void box.send();
 }
 
-export function petDraft(text) {
+export function petDraft(text, brief = null, { cheap = false } = {}) {
   showChat();
   openChat(null);
-  box.fill(text);
+  state.cheap = cheap;
+  draw();
+  box.fill(text, brief);
 }
 
 onPetRect(() => (showing() && !isInline() && !state.docked && !panel.hidden ? panel.getBoundingClientRect() : null));

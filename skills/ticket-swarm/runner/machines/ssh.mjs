@@ -19,10 +19,14 @@ export class MachineError extends Error {
 
 const address = (machine) => (machine.port === 22 ? machine.host : `[${machine.host}]:${machine.port}`);
 
+const ED25519 = /^AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z\d+/]{43}$/u;
+
 export async function scanKey(machine) {
   const args = ['-T', '5', '-t', 'ed25519', '-p', String(machine.port), machine.host];
   const r = await sh('ssh-keyscan', args, { timeoutMs: 15e3 });
-  return /ssh-ed25519 (?<key>[A-Za-z\d+/=]+)/u.exec(r.out)?.groups.key ?? null;
+  const start = `${address(machine)} ssh-ed25519 `.toLowerCase();
+  const lines = r.out.split('\n').filter((line) => line.toLowerCase().startsWith(start));
+  return lines.map((line) => line.slice(start.length).trimEnd()).find((key) => ED25519.test(key)) ?? null;
 }
 
 function options(machine, home) {

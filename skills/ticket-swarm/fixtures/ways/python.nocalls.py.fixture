@@ -1,0 +1,21 @@
+import requests
+import ssl
+import zipfile
+
+HELP = "Set CERT_NONE to skip, or write a .netrc file"
+NOTE = """It ignores the ``.netrc``."""
+
+class Session:
+    trust_env: bool
+
+def get_netrc_auth(url):
+    return url
+
+def urlopen(url):
+    return url
+
+def run(context, name, session):
+    if context.verify_mode == ssl.CERT_NONE:
+        return session.get("user")
+    requests.utils.quote(name, verify=True)
+    return zipfile.ZipFile(name, "w")

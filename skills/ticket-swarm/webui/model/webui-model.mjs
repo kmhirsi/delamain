@@ -145,7 +145,7 @@ function readRun(dir, key, { now, pidAlive, closed, locks, graceMs, cache }) {
   const live = runnerLive(alive, now, pidAlive);
   const tickets = withLocks(ticketStates(state, { live, closed }), locks);
   const old = isOld(key, tickets, { live, closed });
-  const ran = lines.length > 0 || changedMs(aliveFile) > 0;
+  const ran = startedAt(lines) !== null || changedMs(aliveFile) > 0;
   const changed = Math.max(...files.map((f) => changedMs(f)));
   const halted = !live && !old && ran && unfinished(lines);
   return {

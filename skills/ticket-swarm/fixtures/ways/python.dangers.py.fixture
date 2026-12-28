@@ -1,0 +1,12 @@
+from django.utils.safestring import mark_safe
+
+def run(cursor, table, name, request):
+    cursor.execute(f"SELECT * FROM {table}")  # way: sql
+    cursor.execute("SELECT * FROM %s" % table)  # way: sql
+    cursor.execute("DELETE FROM user WHERE name = '" + name + "'")  # way: sql
+    cursor.execute("SELECT * FROM user WHERE name = %s", (name,))
+    cursor.execute(query, (name,))
+    runner.execute(f"copy {table}")
+    kept = open(request.args["file"])  # way: path way: file
+    mark_safe("<b>fixed</b>")
+    return kept, mark_safe(name)  # way: html

@@ -1,0 +1,26 @@
+const express = require("express");
+const { Server } = require("socket.io");
+const fs = require("fs");
+const path = require("path");
+
+const app = express();
+const io = new Server(httpServer); // way: port
+app.use("/upload", express.static(folder)); // way: route
+app.use(express.static("public")); // way: route
+app.use(json());
+
+io.on("connection", (socket) => { // way: message
+  socket.on("addMonitor", async (monitor, done) => { // way: message
+    done(await fs.promises.readFile(monitor.file)); // way: file
+  });
+  socket.on("disconnect", () => {});
+  socket.on("error", () => {});
+});
+
+const key = fs.readFileSync(process.env.KEY_FILE); // way: file way: env
+const own = fs.readFileSync(path.join(__dirname, "own.txt"));
+const near = fs.readFileSync(new URL("../package.json", import.meta.url));
+const also = readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8");
+const notes = fs.readFileSync("notes.txt", "utf8");
+const mode = process.env.NODE_ENV;
+fs.createWriteStream(target).end(); // way: file

@@ -1,0 +1,16 @@
+import { Controller, Get, Post } from '@nestjs/common';
+import * as cp from 'child_process';
+@Controller('cats')
+export class Cats {
+  @Get() // way: route
+  all(): string[] {
+    return [];
+  }
+  @Post(':name') // way: route
+  add(name: string): string {
+    return cp.execSync(`echo ${name}`).toString(); // way: shell
+  }
+}
+const server = Bun.serve({ fetch: () => new Response('ok') }); // way: port
+const socket = new WebSocketServer({ port: 1 }); // way: port
+export { server, socket };

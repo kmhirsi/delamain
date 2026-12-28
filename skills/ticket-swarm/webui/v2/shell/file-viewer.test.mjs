@@ -132,3 +132,16 @@ test('in the chat the tab of the changes keeps its words', () => {
   fakeFetch({ 'GET /pet/file': () => textView() });
   assert.deepEqual(tabNames(openFileViewer('src/total.mjs', { change })), ['File', 'Changes in this chat+1']);
 });
+
+test('a view can add one act of its own, which closes the file first', () => {
+  fakeFetch({ 'GET /pet/file': () => textView() });
+  const seen = [];
+  const dialog = openFileViewer(file, { more: { name: 'About the file', mark: 'eye', act: () => seen.push('act') } });
+  dialog.close = () => seen.push('close');
+  find(dialog, (el) => el.tagName === 'BUTTON' && el.textContent === 'About the file').fire('click');
+  assert.deepEqual(seen, ['close', 'act']);
+  assert.equal(
+    find(openFileViewer(file), (el) => el.tagName === 'BUTTON' && el.textContent === 'About the file') ?? null,
+    null,
+  );
+});

@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { comment, readMark, textRule } from '../../../update-gh-board/board.mjs';
+import { pushNowhere } from '../../private/push-nowhere.mjs';
 import { shareDocs } from '../../private/sync.mjs';
 import { providerEnv } from '../../providers/index.mjs';
 import { AgentGate } from './agent-gate.mjs';
@@ -162,7 +163,7 @@ export class SwarmAgents extends SwarmTriggers {
     const args = prepared?.args ?? this.agentArgs(role, tier, { schema, n, as });
     const basePrompt = prepared?.prompt ?? prompt;
     const env = {
-      ...(providerEnv(provider, prepared?.env) ?? hostFreeEnv(process.env)),
+      ...pushNowhere(cwd, providerEnv(provider, prepared?.env) ?? hostFreeEnv(process.env)),
       DELAMAIN_REMOTE: 'off',
       [RUN_ENV]: this.key,
     };

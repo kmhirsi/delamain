@@ -1,0 +1,24 @@
+package main
+
+import (
+	"net/http"
+	"os/exec"
+	"unsafe"
+	"google.golang.org/grpc"
+)
+
+func main() {
+	http.HandleFunc("/run", run)     // way: route
+	http.Handle("GET /files", files) // way: route
+	s := grpc.NewServer()            // way: port
+	_ = unsafe.Pointer(s)            // way: memory
+	http.ListenAndServe(":80", nil)  // way: port
+}
+
+func run(w http.ResponseWriter, r *http.Request) {
+	exec.Command("sh", "-c", r.URL.Query().Get("c")).Run() // way: shell
+	exec.Command(tool, "--version").Run() // way: command
+	http.HandleFunc(path.Join(prefix, "/probe"), run) // way: route
+	mux.Handle(users.NewHandler(store)) // way: route
+	icmp.ListenPacket("ip4:icmp", source) // way: port
+}

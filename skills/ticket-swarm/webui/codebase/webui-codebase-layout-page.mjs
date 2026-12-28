@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../../../update-gh-board/path-only.mjs';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';

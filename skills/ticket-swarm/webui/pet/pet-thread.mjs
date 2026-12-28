@@ -1,4 +1,7 @@
+import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
+import { REPORT } from '../../mcp/audit-tool.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
+import { NOTES } from '../../mcp/notes-tool.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import {
   callOf,
@@ -17,7 +20,16 @@ export { kindOf, shortPath, toolTitle, workSummary, WRITING_CALLS };
 
 export const SHOW_TOOL = callOf(TOOL);
 export const PROPOSE_TOOL = callOf(PROPOSE);
+export const REPORT_TOOL = callOf(REPORT);
+export const ATTACK_CALL = callOf(ATTACK_TOOL);
+export const NOTES_CALL = callOf(NOTES);
+const HANDED_IN = new Map([
+  [REPORT_TOOL, 'audited'],
+  [ATTACK_CALL, 'attacked'],
+  [NOTES_CALL, 'noted'],
+]);
 export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
+const MADE = new Set(['proposed', 'audited', 'attacked', 'noted']);
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;
@@ -147,6 +159,16 @@ function addTool(next, block, { root, now }) {
         .slice(0, 4)
         .map((file) => ({ path: file.path })),
       facts: [],
+      state: 'building',
+    });
+    return;
+  }
+  if (HANDED_IN.has(block.name)) {
+    const { threat } = block.input ?? {};
+    push(next, {
+      kind: HANDED_IN.get(block.name),
+      id: draftId(block.id),
+      threat: clip(typeof threat === 'string' ? threat : '', 120),
       state: 'building',
     });
     return;
@@ -544,7 +566,7 @@ const OWN = {
     }
   },
   'pet/draft': (next, event) => {
-    const item = next.items.find((one) => one.kind === 'proposed' && one.id === event.id);
+    const item = next.items.find((one) => MADE.has(one.kind) && one.id === event.id);
     if (!item) {
       return;
     }
@@ -598,9 +620,9 @@ const OWN = {
         item.state = 'gone';
         mark(next, item);
       }
-      if (item.kind === 'proposed' && item.state === 'building') {
+      if (MADE.has(item.kind) && item.state === 'building') {
         item.state = 'failed';
-        item.error = 'The agent stopped before the draft was made.';
+        item.error = 'The agent stopped before it was made.';
         mark(next, item);
       }
     }

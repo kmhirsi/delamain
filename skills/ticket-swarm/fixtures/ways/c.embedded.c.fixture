@@ -1,0 +1,8 @@
+#include "civetweb.h"
+struct mg_context *mg_start(const struct mg_callbacks *callbacks, void *data, const char **options);
+int serve(void) {
+  struct mg_context *ctx = mg_start(&callbacks, 0, options); // way: port
+  mg_set_request_handler(ctx, "/hi", hello, 0); // way: route
+  mg_set_websocket_handler(ctx, "/live", a, b, c, d, 0); // way: message
+  return ctx != 0;
+}

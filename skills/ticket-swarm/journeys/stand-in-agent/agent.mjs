@@ -50,6 +50,7 @@ const schema = (() => {
 const line = (event) => process.stdout.write(`${JSON.stringify({ ...event, session_id: session })}\n`);
 
 const PROPOSE = 'mcp__swarm-home__propose';
+const REPORT = 'mcp__swarm-home__report_audit';
 let turns = 0;
 
 function turn(text = '') {
@@ -57,9 +58,14 @@ function turn(text = '') {
   const draft = draftFor(wordsOfTurn(text), scripted());
   const said = draft?.say ?? ANSWER;
   if (draft) {
-    const use = { type: 'tool_use', id: `toolu_standin_${process.pid}_${turns}`, name: PROPOSE, input: draft.propose };
+    const use = {
+      type: 'tool_use',
+      id: `toolu_standin_${process.pid}_${turns}`,
+      name: draft.report ? REPORT : PROPOSE,
+      input: draft.report ?? draft.propose,
+    };
     line({ type: 'assistant', message: { id: `msg_draft_${turns}`, role: 'assistant', content: [use] } });
-    const done = { type: 'tool_result', tool_use_id: use.id, content: 'The draft is in the chat.' };
+    const done = { type: 'tool_result', tool_use_id: use.id, content: 'It is in the chat.' };
     line({ type: 'user', message: { role: 'user', content: [done] } });
   }
   line({

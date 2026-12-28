@@ -1,0 +1,4 @@
+syntax = "proto3";
+// rpc Hidden(A) returns (B);
+/* rpc Old(A) returns (B); */
+message User { string note = 1 [json_name = "rpc Named(A)"]; }

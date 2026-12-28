@@ -1,0 +1,12 @@
+// @Get() and Bun.serve({})
+type Run = { shell: boolean; eval: (text: string) => void };
+const said: string = '@Post() new WebSocketServer(';
+class Store<T> {
+  get(key: string): T | undefined {
+    return this.all.get(key);
+  }
+  constructor(private readonly all: Map<string, T>) {}
+}
+const divided = 4 / 2 / 1; const after = 'eval(';
+export { type Run, Store, after, divided, said };
+export const face = { shell: true, model: () => state.model };

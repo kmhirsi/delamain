@@ -1,0 +1,7 @@
+use crate::shop::Client;
+
+fn run() {
+    let client = Client::new("Ada");
+    let strict = builder.danger_accept_invalid_certs(false);
+    let kept = Archive::new(client);
+}

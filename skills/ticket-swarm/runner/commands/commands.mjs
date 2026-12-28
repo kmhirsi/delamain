@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { attemptsOf, backupOf, choiceFile, choiceOf } from '../ladder/backup.mjs';
 import { demoCommand } from '../demo/demo.mjs';
+import { designCommand } from '../design/design.mjs';
 import { privateDeps } from '../worktrees/deps.mjs';
 import { readJson } from '../files.mjs';
 import { gc, staleList } from '../worktrees/gc.mjs';
@@ -98,6 +99,7 @@ export const COMMANDS = {
   gc: collect,
   deps: privateDeps,
   demo: demoCommand,
+  design: designCommand,
   pipeline: pipelineCommand,
   'try-tests': tryTests,
 };

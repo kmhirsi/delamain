@@ -1,0 +1,22 @@
+import os
+import sys
+from pathlib import Path
+
+NAME = sys.argv[0]
+VERSION = open("VERSION").read()
+NOTES = (Path(__file__).parent / "notes.md").read_text()
+QUIET = open(os.devnull, "w")
+
+@bot.command()
+def hello(ctx):
+    return ctx
+
+def add_arguments(parser):
+    return parser
+
+def resolve_name(name):
+    door.open()
+    return name
+
+def open(self):
+    return self

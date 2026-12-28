@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './path-only.mjs';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';

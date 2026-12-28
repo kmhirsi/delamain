@@ -6,10 +6,13 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { recordTurn, usageSince } from '../../agent-streams/usage/ledger.mjs';
-import { FINDINGS_COMMAND } from '../../health/index.mjs';
+import { FINDINGS_COMMAND, takeNotes } from '../../health/index.mjs';
+import { THREAT_DOC } from '../../health/architecture/threat-model.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
+import { takeAttack } from '../codebase/webui-codebase-attacks.mjs';
+import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { agyChats, agySkill } from './pet-agy.mjs';
@@ -28,11 +31,14 @@ import {
 } from './pet-prompt.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import {
+  ATTACK_CALL,
+  NOTES_CALL,
   draftId,
   emptyThread,
   FINDING_CALLS,
   PROPOSE_TOOL,
   reduce,
+  REPORT_TOOL,
   SHOW_TOOL,
   since as changedSince,
   WRITING_CALLS,
@@ -69,7 +75,14 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     '--mcp-config',
     JSON.stringify({ mcpServers: { [SERVER]: server } }),
     '--settings',
-    JSON.stringify(withGuards(root, { permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS] } })),
+    JSON.stringify(
+      withGuards(root, {
+        permissions: {
+          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, ...FINDING_CALLS],
+          deny: [`Edit(${THREAT_DOC})`],
+        },
+      }),
+    ),
     '--append-system-prompt',
     SYSTEM,
   ];
@@ -276,6 +289,9 @@ export function petSessions({
       if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
         void makeDraft(t, block);
       }
+      if (block?.type === 'tool_use' && Object.hasOwn(TAKES, block.name)) {
+        takeReport(t, block);
+      }
     }
     if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
       t.edited = true;
@@ -311,6 +327,40 @@ export function petSessions({
     patchDraft(t.id, id, made.patch);
   }
 
+  const TAKES = {
+    [REPORT_TOOL]: (_t, input) => {
+      const read = takeAudit(root, input, { now: now() });
+      return read.ok ? { ...read, card: { found: read.findings.length, dropped: read.dropped.length } } : read;
+    },
+    [NOTES_CALL]: (_t, input) => {
+      const read = takeNotes(root, input, { now: now() });
+      return read.ok ? { ...read, card: { found: read.notes.length, dropped: read.dropped.length } } : read;
+    },
+    [ATTACK_CALL]: (t, input) => {
+      return takeAttack(root, input, { provider: t.settings.provider, now });
+    },
+  };
+
+  function takeReport(t, block) {
+    const id = draftId(block.id);
+    let read;
+    try {
+      read = TAKES[block.name](t, block.input ?? {});
+    } catch (error) {
+      read = { ok: false, error: error.message };
+    }
+    patchDraft(
+      t.id,
+      id,
+      read.ok ? { state: 'taken', title: read.title, ...read.card } : { state: 'failed', error: read.error },
+    );
+    if (read.ok) {
+      try {
+        onEdit?.();
+      } catch {}
+    }
+  }
+
   async function settleDraft(run, { edits = false } = {}) {
     const done = await run();
     patchDraft(done.thread, done.id, done.patch);
@@ -322,11 +372,16 @@ export function petSessions({
         onEdit?.();
       } catch {}
     }
-    return { ok: true, patch: { state: done.patch.state, commit: done.patch.commit } };
+    const { threatModel } = done;
+    return {
+      ok: true,
+      patch: { state: done.patch.state, commit: done.patch.commit, ...(threatModel ? { threatModel } : {}) },
+    };
   }
 
   const draftActs = {
-    accept: ({ id }) => settleDraft(async () => ({ id, ...(await drafts.accept(id)) }), { edits: true }),
+    accept: ({ id, drop }) =>
+      settleDraft(async () => ({ id, ...(await drafts.accept(id, { drop })) }), { edits: true }),
     discard: ({ id }) => settleDraft(async () => ({ id, ...drafts.discard(id) })),
     commit: ({ id, message }) =>
       settleDraft(async () => ({ id, ...(await drafts.commit(id, message)) }), { edits: true }),

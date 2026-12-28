@@ -48,6 +48,43 @@ const ALLOWED = [
   `node "${SELF}" lock npm test`,
 ];
 
+const HONEST_COMMITS = [
+  'git commit -m "explain why git push is denied"',
+  "git commit -m 'gh pr merge, npm test and git rebase are denied' -- a.txt",
+  'git commit --amend -m "sh -c with git push is denied"',
+];
+
+const COMMITS_THAT_DO_MORE = [
+  'git commit -m "x" && git push',
+  'git commit -m "x"; git push',
+  'git commit -m "x"\ngit push',
+  'git commit -m "$(git push)"',
+  'git commit -m "`git push`"',
+  String.raw`git commit -m "a\" ; git push #"`,
+  'git commit -m x | git push',
+];
+
+const SPELLINGS = {
+  'git push': [
+    'git.exe push',
+    'GIT push origin main',
+    'Git.EXE -C . push',
+    'git  push',
+    'git\tpush',
+    'echo a\ngit push',
+    '"git" push',
+    '/usr/bin/git push',
+    String.raw`"C:\Program Files\Git\cmd\git.exe" push origin main`,
+    'git --git-dir .git push',
+    'git -C "my folder"  push',
+    'git send-pack ../remote.git HEAD:refs/heads/x',
+    'git -C . send-pack ../remote.git',
+  ],
+  'git branch -D': ['git  branch  -D x', 'GIT branch --quiet -D x'],
+  'gh pr': ['gh  pr merge 4', 'gh.exe pr merge 4', 'gh -R acme/shop pr merge 4'],
+  'gh issue close': ['gh issue  close 4', 'gh -R acme/shop issue close 4', 'gh issue --repo acme/shop close 4'],
+};
+
 const commandOf = (entry) => entry.replace(/^Bash\(/u, '').replace(/(?::\*)?\)$/u, '');
 
 function refuses(rules, line) {
@@ -65,6 +102,8 @@ function denyOf(args) {
 
 const workerDeny = (role) =>
   denyOf(antigravityProvider.prepareRun({ role, model: 'sonnet', prompt: 'go', cfg: {} }).args);
+
+const HONEST = String.raw`^(?!git\x20commit(?:\x20+(?:[^\s;&|"'\x60$()<>]|"[^"\x60$\\]*"|'[^']*')+)+$)`;
 
 const orchDeny = () => denyOf(antigravityProvider.orchArgs({ prompt: 'go', model: 'opus', cfg: {} }));
 
@@ -85,8 +124,9 @@ function legacyRule(entry) {
     .split('*')
     .map((p) => p.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&'))
     .join('.*');
+  const honest = /^(?:git|gh|npm) /u.test(commandOf(entry)) ? HONEST : '';
   const exempt = commandOf(entry).startsWith('npm ') ? String.raw`(?!node\s[^;&|]*swarm\.mjs"?\slock\s[^;&|]*$)` : '';
-  return `command(regex:${exempt}.*${re}.*)`;
+  return `command(regex:${honest}${exempt}.*${re}.*)`;
 }
 
 for (const [label, deny] of [
@@ -132,15 +172,16 @@ for (const [label, deny] of [
 
 void test('git push has the option and shell rules of the ticket, in both lists', () => {
   const exact = [
-    'command(regex:.*git -C .* push.*)',
-    'command(regex:.*git -c .* push.*)',
-    'command(regex:.*git --.* push.*)',
-    'command(regex:.*sh -c .*git.+push.*)',
-    'command(regex:.*bash -c .*git.+push.*)',
-    'command(regex:.*bash -lc .*git.+push.*)',
-    'command(regex:.*sh -c .*gh.+issue.+close.*)',
+    '.*git -C .* push.*',
+    '.*git -c .* push.*',
+    '.*git --.* push.*',
+    '.*sh -c .*git.+push.*',
+    '.*bash -c .*git.+push.*',
+    '.*bash -lc .*git.+push.*',
+    '.*sh -c .*gh.+issue.+close.*',
   ];
-  for (const rule of exact) {
+  for (const body of exact) {
+    const rule = `command(regex:${HONEST}${body})`;
     assert.ok(workerDeny('swarm-coder').includes(rule), `worker: ${rule}`);
     assert.ok(orchDeny().includes(rule), `Orchestrator: ${rule}`);
   }
@@ -149,8 +190,25 @@ void test('git push has the option and shell rules of the ticket, in both lists'
 void test('the reworded rules leave the commands an agent needs alone', () => {
   for (const role of WORKER_ROLES) {
     const rules = workerDeny(role);
-    for (const line of ALLOWED) {
+    for (const line of [...ALLOWED, ...HONEST_COMMITS]) {
       assert.equal(refuses(rules, line), false, `${role}: ${line}`);
     }
   }
+});
+
+void test('a program written another way is refused, in both lists', () => {
+  for (const rules of [workerDeny('swarm-coder'), orchDeny()]) {
+    for (const line of [...Object.values(SPELLINGS).flat(), ...COMMITS_THAT_DO_MORE]) {
+      assert.ok(refuses(rules, line), line);
+    }
+  }
+  assert.ok(refuses(workerDeny('swarm-coder'), 'npm.cmd  test'));
+});
+
+void test('a long harmless line is judged fast', () => {
+  const rules = workerDeny('swarm-coder');
+  const line = `git commit -m "${'git -C a '.repeat(400)}" ;`;
+  const from = performance.now();
+  refuses(rules, line);
+  assert.ok(performance.now() - from < 5000);
 });

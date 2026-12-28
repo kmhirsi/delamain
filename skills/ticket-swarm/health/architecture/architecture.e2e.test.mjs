@@ -337,6 +337,23 @@ test('the snapshot of a repo with a map doc has the HEAD, the parts, the areas a
   assert.equal(area('Math').lines, 6);
 });
 
+test('the snapshot holds the threat model, the ways in and the build files', async (t) => {
+  const files = {
+    'app/server.py': 'import socket\n\ns = socket.socket()\ns.bind(("", 80))\n',
+    'pyproject.toml': '[project]\nname = "x"\n',
+  };
+  const none = await architectureOf(repoOf(t, files), { exec });
+  assert.equal(none.threatModel.state, 'none');
+  assert.deepEqual(
+    none.ways.found.map((one) => [one.way, one.file, one.lines]),
+    [['port', 'app/server.py', [4]]],
+  );
+  assert.deepEqual(none.build, ['pyproject.toml']);
+  const broken = await architectureOf(repoOf(t, { ...files, 'docs/agents/threat-model.json': '{' }), { exec });
+  assert.equal(broken.threatModel.state, 'broken');
+  assert.equal(broken.security[0].kind, 'threat-model');
+});
+
 test('a file in no area is in the part Not on the map and is a finding', async (t) => {
   const root = repoOf(t, SMALL);
   const snapshot = await architectureOf(root, { exec });

@@ -1,0 +1,365 @@
+{
+  "confirmed": null,
+  "actors": [
+    {
+      "id": "stranger",
+      "name": "A stranger on GitHub",
+      "does": "writes an issue",
+      "holds": "a GitHub account and no rights on this repo"
+    },
+    {
+      "id": "site",
+      "name": "A website you visit",
+      "does": "calls your PC",
+      "holds": "only a page open in your browser"
+    },
+    {
+      "id": "tail",
+      "name": "Someone on your Tailscale",
+      "does": "opens Delamain",
+      "holds": "a device in your Tailscale network"
+    },
+    {
+      "id": "pkg",
+      "name": "A package author",
+      "does": "ships bad code",
+      "holds": "the rights to publish a package Delamain installs"
+    },
+    {
+      "id": "repo",
+      "name": "A repo you open",
+      "does": "brings its commands",
+      "holds": "files in a repo you chose to open"
+    },
+    {
+      "id": "net",
+      "name": "Someone on the network",
+      "does": "poses as a machine",
+      "holds": "the same network as you, and no login"
+    },
+    {
+      "id": "slip",
+      "name": "An agent that slips",
+      "does": "does more than asked",
+      "holds": "the tools and rights you gave the agent"
+    }
+  ],
+  "assets": [
+    {
+      "id": "pc",
+      "name": "Your PC"
+    },
+    {
+      "id": "gh",
+      "name": "Your GitHub"
+    },
+    {
+      "id": "priv",
+      "name": "Your private code"
+    },
+    {
+      "id": "npm",
+      "name": "The npm package"
+    }
+  ],
+  "threats": [
+    {
+      "id": "publish",
+      "title": "A bad npm release publishes as you",
+      "from": "pkg",
+      "to": "npm",
+      "state": "guarded",
+      "in": [
+        {
+          "file": ".github/workflows/publish.yml",
+          "line": 45,
+          "text": "- run: npm install -g npm@12.2.3 --ignore-scripts"
+        }
+      ],
+      "why": "The job that may publish runs no test and no code of a package, and takes one fixed npm and actions fixed by hash. The tests run before it, in a job with no rights. A bad package that is in the code of the release itself is not seen.",
+      "guard": {
+        "file": ".github/workflows/publish.yml",
+        "line": 46,
+        "text": "- run: npm publish --provenance --access public --ignore-scripts"
+      },
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "bin/workflows.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "packages",
+      "title": "A package turns bad",
+      "from": "pkg",
+      "to": "pc",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "package-lock.json"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 22,
+          "text": "- run: npm ci"
+        }
+      ],
+      "why": "Every package is locked by hash, so a bad new version does not come in by itself. Known holes are looked for each week and with each change of the packages. A bad package that nobody has reported is not seen.",
+      "guard": {
+        "file": ".github/workflows/audit.yml",
+        "line": 24,
+        "text": "- run: npm audit --package-lock-only --audit-level=high"
+      },
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "bin/workflows.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "issue",
+      "title": "An issue gives an agent orders",
+      "from": "stranger",
+      "to": "pc",
+      "state": "accepted",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/runner/loop/agentrun.mjs",
+          "line": 506,
+          "text": "${(issue.body ?? '').trim()}"
+        }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/providers/shared.mjs",
+        "line": 40,
+        "text": "export const AGENT_DENY = ["
+      },
+      "why": "The text of the issue goes into the prompt. The deny rules stop mistakes, not a tricked agent.",
+      "accepted": "ADR 0004",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "gates",
+      "title": "A repo runs its own commands",
+      "from": "repo",
+      "to": "pc",
+      "state": "accepted",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/runner/merge/gates.mjs",
+          "line": 275,
+          "text": "shell: true,"
+        }
+      ],
+      "why": "Its install and test commands run in your shell.",
+      "accepted": "You open trusted repos only"
+    },
+    {
+      "id": "attack",
+      "title": "An attack program runs unseen",
+      "from": "stranger",
+      "to": "pc",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/webui/pet/pet-session.mjs",
+          "line": 335,
+          "text": "return takeAttack(root, input, { provider: t.settings.provider, now });"
+        }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/webui/codebase/webui-codebase-attacks.mjs",
+        "line": 197,
+        "text": "if (act === 'allow' && hash !== digestOf(attack)) {"
+      },
+      "why": "An agent that was tricked by what it reads can hand in a program. It is only kept: it runs when you press Run it, and only the text you were shown. After that press a JavaScript attack is locked in, but not from the network. The other languages are not locked in.",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/webui/codebase/webui-codebase-attacks.test.mjs"
+        },
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/webui/pet/pet-session.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "planted",
+      "title": "A repo brings its own git.exe",
+      "from": "repo",
+      "to": "pc",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/webui/model/webui-git.mjs",
+          "line": 45,
+          "text": "const child = start('git', ['-C', root, 'fetch', '--prune', '--quiet', 'origin'], {"
+        }
+      ],
+      "guard": {
+        "file": "skills/update-gh-board/path-only.mjs",
+        "line": 3,
+        "text": "process.env[NAME] ??= '1';"
+      },
+      "why": "Windows looks for a program in the current folder first. Delamain turns that off for itself, so a program that lies in an opened repo does not run in place of the real one. The commands that the repo sets for its own tests still find theirs.",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/update-gh-board/path-only.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "push",
+      "title": "An agent changes your GitHub",
+      "from": "slip",
+      "to": "gh",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/runner/loop/agentrun.mjs"
+        }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/providers/shared.mjs",
+        "line": 41,
+        "text": "'Bash(git push:*)',"
+      },
+      "why": "A push is refused in the spellings we know, and so are a merge or another write with gh api, a gh command we do not know, and reading the token. For a swarm agent, git itself also refuses to push to a network address, so a push from a script fails as well. Not covered: a script that clears those settings or calls GitHub itself, a script of an Orchestrator, and your own chat on Claude. Antigravity stops the plain spellings only. An Orchestrator on Claude may push the branch of its parent. This stops a slip, not a tricked agent.",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/private/agent-hook.test.mjs"
+        },
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/private/remote-rules.test.mjs"
+        },
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/private/push-nowhere.test.mjs"
+        },
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "site",
+      "title": "A website presses your buttons",
+      "from": "site",
+      "to": "pc",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/webui/server/webui-server.mjs"
+        }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/webui/server/webui-http.mjs",
+        "line": 40,
+        "text": "if (!trustOf(req).hasOrigin(req.headers.origin)) {"
+      },
+      "why": "An action from any other page is refused.",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/webui/server/webui-http.test.mjs"
+        },
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/webui/server/webui-remote-routes.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "tail",
+      "title": "Another login opens Delamain",
+      "from": "tail",
+      "to": "pc",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/webui/server/webui-server.mjs",
+          "line": 403,
+          "text": "const refusal = remoteRefusal(req);"
+        }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/webui/server/webui-trust.mjs",
+        "line": 36,
+        "text": "export function remoteRefusal(req) {"
+      },
+      "why": "Only your Tailscale login gets in.",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/webui/server/webui-trust.test.mjs"
+        }
+      ]
+    },
+    {
+      "id": "ssh",
+      "title": "A false test machine takes your code",
+      "from": "net",
+      "to": "priv",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/ticket-swarm/runner/machines/ssh.mjs"
+        }
+      ],
+      "guard": {
+        "file": "skills/ticket-swarm/runner/machines/ssh.mjs",
+        "line": 39,
+        "text": "StrictHostKeyChecking: 'yes',"
+      },
+      "why": "A machine whose key changed is refused. The first key it shows is trusted without a check.",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/runner/machines/ssh.test.mjs",
+          "line": 78,
+          "text": "test('the push of the code makes ssh refuse a machine whose key is not the pinned one', (t) => {"
+        }
+      ]
+    },
+    {
+      "id": "private",
+      "title": "Private text lands in a public repo",
+      "from": "slip",
+      "to": "priv",
+      "state": "guarded",
+      "in": [
+        {
+          "file": "skills/update-gh-board/github.mjs"
+        }
+      ],
+      "guard": {
+        "file": "skills/update-gh-board/private-mark.mjs",
+        "line": 198,
+        "text": "export function refuseSharedText(root, args, { agent = false, approved = false, repo } = {}) {"
+      },
+      "why": "In private mode every gh write is read before it is sent. Only known ticket writes to your private repo go out, and none may name the shared repo. A program that calls GitHub itself is not seen.",
+      "proof": [
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/private/state.test.mjs"
+        },
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/private/gh-writes.test.mjs"
+        }
+      ]
+    }
+  ]
+}

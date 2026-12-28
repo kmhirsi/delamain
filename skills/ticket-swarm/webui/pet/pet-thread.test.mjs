@@ -121,7 +121,7 @@ describe('the thread', () => {
   it('fails a draft that the agent left unmade when it stopped', () => {
     const s = run([tool('d1', PROPOSE_TOOL, { view: 'ui', title: 'One', files: [] }), { type: 'pet/exit' }]);
     assert.equal(s.items[0].state, 'failed');
-    assert.match(s.items[0].error, /stopped before the draft/u);
+    assert.match(s.items[0].error, /stopped before it was made/u);
   });
 
   it('keeps the meters: context, cache lifetime, cost and limits', () => {

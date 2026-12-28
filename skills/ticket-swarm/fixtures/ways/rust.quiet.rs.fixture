@@ -1,0 +1,28 @@
+use std::process;
+
+// unsafe { } and TcpListener::bind("x")
+/* outer /* Command::new("ls") */ unsafe { } */
+const HELP: &str = r#"unsafe { "TcpListener::bind(" }"#;
+const LONG: &str = "first
+    unsafe { }";
+
+fn main() {
+    println!("{HELP}{LONG}");
+    process::exit(0);
+}
+
+#[tokio::test]
+async fn binds_too() { TcpListener::bind("127.0.0.1:0").await.unwrap(); }
+
+#[cfg(test)]
+pub(crate) mod helpers {
+    fn port() { UdpSocket::bind("127.0.0.1:0").unwrap(); }
+}
+
+#[cfg(all(test, unix))]
+#[allow(dead_code)]
+mod tests {
+    use std::net::TcpListener;
+    #[test]
+    fn binds() { if true { TcpListener::bind("127.0.0.1:0").unwrap(); } unsafe { } }
+}

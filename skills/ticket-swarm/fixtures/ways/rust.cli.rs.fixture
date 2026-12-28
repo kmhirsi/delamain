@@ -1,0 +1,13 @@
+use clap::{Arg, Command};
+use std::{env, fs, fs::File};
+
+fn main() {
+    let found = Command::new("tool") // way: args
+        .arg(Arg::new("file"))
+        .get_matches();
+    let path = env::var("TOOL_FILE").unwrap(); // way: env
+    let kept = fs::read_to_string(&path).unwrap(); // way: file
+    let open = File::open(path); // way: file
+    let own = File::open("/proc/self/limits");
+    let version = fs::read_to_string("VERSION").unwrap();
+}

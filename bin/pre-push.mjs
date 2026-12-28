@@ -1,3 +1,4 @@
+import '../skills/update-gh-board/path-only.mjs';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';

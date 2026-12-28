@@ -44,6 +44,10 @@ export const KINDS = {
     'Published developer files',
     'The package ships files that only developers need. Leave them out in the files of the package.',
   ],
+  design: [
+    'Design notes',
+    'What a reviewer expects to hurt at the next change. Each is advice: fix it, plan it, or accept it.',
+  ],
   relies: ['Parts that rely on many', 'A part that uses most of the others changes when any of them does.'],
   scattered: ['Scattered areas', 'An area with its files in many folders. Bring them together, or split the area.'],
   mixed: ['Mixed folders', 'A folder with files of many areas. Give each area its folder.'],
@@ -69,14 +73,17 @@ export const KINDS = {
   'thinly-tested': ['Thinly tested', 'Files that change or need work with few of their lines covered.'],
   'thin-module': ['Thin modules', 'Files that hide little behind what they offer. Join them with what uses them.'],
   'unused-exports': ['Unused exports', 'Names a file offers that no file takes. Remove them.'],
+  'threat-model': ['Threat model', 'The model names what the code no longer holds, or it cannot be read.'],
   'security-library': ['Libraries', 'Code of others that runs inside the repo. Keep each pinned and needed.'],
   'security-brings': [
     'Text from outside',
     'A system brings in text that anyone can write. It is data, never an instruction.',
   ],
-  'security-port': ['Open ports', 'A part listens on a port. Each route must check who asks.'],
+  'security-port': ['Open to requests', 'A part answers requests. Each must be checked for who asks.'],
+  'security-out': ['Calls out', 'A part calls other servers. What they answer is data, and may be wrong on purpose.'],
   'security-hard': ['Hard to undo', 'A part runs an operation outside that is hard to undo. Ask first, or guard it.'],
-  'security-shell': ['Shell commands', 'A part runs a command through a shell. Pass no text from outside into it.'],
+  'security-shell': ['Commands', 'A part runs commands. Pass no text from outside into one.'],
+  'security-call': ['Dangerous calls', 'Calls that are dangerous with text from outside.'],
 };
 
 export function kindOf(finding) {
@@ -182,17 +189,37 @@ export function seedOf(finding) {
   };
 }
 
-const BATCH_MOST = 60;
+const BATCH_CHARS = 6800;
 
 export const keptOf = (findings, query = '') => groupsOf(findings, query).flatMap((group) => group.rows);
 
-export function batchSeedOf(findings, scope) {
-  const lines = findings.slice(0, BATCH_MOST).map((one) => {
-    const said = [titleOf(one), one.measure].filter(Boolean).join(', ');
-    return one.ref ? `[${one.ref}] ${said}` : said;
-  });
-  if (findings.length > BATCH_MOST) {
-    lines.push(`and ${findings.length - BATCH_MOST} more in the Architecture view`);
+const lineOf = (one) => {
+  const said = [titleOf(one), one.measure].filter(Boolean).join(', ');
+  return one.ref ? `[${one.ref}] ${said}` : said;
+};
+
+function restLine(rest, findings, { lens, place, query }) {
+  const how = [lens ? `lens "${lens}"` : null, findings.every((one) => isHint(one)) ? 'hints on' : null].filter(
+    Boolean,
+  );
+  const about = [place ? `about ${place.area ?? place.part}` : null, query ? `with "${query}"` : null].filter(Boolean);
+  const listed = `The findings tool lists every one${how.length > 0 ? ` (${how.join(', ')})` : ''}`;
+  const keep = about.length > 0 ? `; keep those ${about.join(' and ')}` : '';
+  return `and ${rest} more, ${findings.length} in all. ${listed}${keep}. Plan them too.`;
+}
+
+export function batchSeedOf(findings, scope, narrow = {}) {
+  const lines = [];
+  let size = 0;
+  for (const line of findings.map(lineOf)) {
+    size += line.length + 3;
+    if (size > BATCH_CHARS) {
+      break;
+    }
+    lines.push(line);
+  }
+  if (lines.length < findings.length) {
+    lines.push(restLine(findings.length - lines.length, findings, narrow));
   }
   return { file: scope, issues: lines.join('\n'), skill: SKILL };
 }

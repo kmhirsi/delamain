@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../../update-gh-board/path-only.mjs';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -6,11 +7,12 @@ import { ACCEPTED_DOC, acceptIn, acceptedText, readAccepted, reopenIn } from './
 import { lensesOf } from './architecture/architecture-findings.mjs';
 import { recordArchitecture } from './architecture/architecture.mjs';
 import { checkoutOf } from './architecture/checkout.mjs';
+import { notesOf } from './architecture/design-notes.mjs';
 import { recordsAt } from './quality/quality-history.mjs';
 import { execFile } from './registry/shared.mjs';
 
 const HELP = `Usage:
-  delamain findings [--hints] [--json]                     List what the architecture record finds, each with its id
+  delamain findings [--lens <lens>] [--hints] [--json]     List what the architecture record finds, each with its id
   delamain findings accept <id> --reason <text> [--only <file>]...
                                                            Record a finding as an accepted exception
   delamain findings accept --stdin                         Record several: a JSON list of { id, reason, only? }
@@ -19,6 +21,7 @@ const HELP = `Usage:
 Accept a finding only when the owner agreed to it. They are kept in ${ACCEPTED_DOC}: commit it.
 
 Options:
+  --lens <lens>  Only one lens: structure, quality or security
   --root <dir>   The repo (default: the current folder)`;
 
 const LENSES = ['structure', 'quality', 'security'];
@@ -43,7 +46,7 @@ function write(root, entries) {
 export async function findingsAt(root, { exec = execFile } = {}) {
   const checkout = await checkoutOf(root, undefined, exec);
   const snapshot = await recordArchitecture({ root, exec, checkout });
-  const { accepted, ...lenses } = lensesOf(snapshot, { records: recordsAt(root, snapshot) });
+  const { accepted, ...lenses } = lensesOf(snapshot, { records: recordsAt(root, snapshot), notes: notesOf(root) });
   return { open: LENSES.flatMap((lens) => lenses[lens]), accepted, note: snapshot.note };
 }
 
@@ -70,6 +73,17 @@ function listText({ open, accepted, note }, hints) {
   ]
     .filter((line) => line !== null)
     .join('\n');
+}
+
+export function onLens({ open, accepted, note }, lens) {
+  if (lens === undefined) {
+    return { open, accepted, note };
+  }
+  if (!LENSES.includes(lens)) {
+    throw new Error(`There is no lens ${lens}. Name one of: ${LENSES.join(', ')}.`);
+  }
+  const ofLens = (one) => (one.lens ?? 'structure') === lens;
+  return { open: open.filter(ofLens), accepted: accepted.filter(ofLens), note };
 }
 
 const dated = (at) => (at ? ` ${at}` : '');
@@ -110,6 +124,7 @@ const OPTIONS = {
   root: { type: 'string' },
   reason: { type: 'string' },
   only: { type: 'string', multiple: true, default: [] },
+  lens: { type: 'string' },
   hints: { type: 'boolean', default: false },
   json: { type: 'boolean', default: false },
   stdin: { type: 'boolean', default: false },
@@ -124,7 +139,7 @@ export async function main(argv, { cwd = process.cwd(), input = () => readFileSy
     return HELP;
   }
   if (what === 'list') {
-    const found = await findingsAt(root);
+    const found = onLens(await findingsAt(root), values.lens);
     return values.json ? JSON.stringify(found, null, 2) : listText(found, values.hints);
   }
   if (what === 'accept') {

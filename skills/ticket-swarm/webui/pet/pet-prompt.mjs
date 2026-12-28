@@ -1,6 +1,9 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { DRAFT_VIEWS } from '../../mcp/draft-edits.mjs';
+import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
+import { REPORT } from '../../mcp/audit-tool.mjs';
+import { NOTES } from '../../mcp/notes-tool.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { callOf } from './pet-steps.mjs';
@@ -85,6 +88,9 @@ export const systemFor = (call) =>
     `- When a view of the Web UI is the place to go, call ${call(TOOL)} for it, at most twice in a turn.`,
     `- The owner builds three views with you by talking: ${DRAFTED}. When they ask for a change to what one of them shows, do not edit those files: read what you need with your file tools (a shell command would stop the owner for an OK), then call ${call(PROPOSE)} with the change itself. The owner sees the draft in the chat with its diff, and marked on the view, and accepts it, discards it or asks for a change. Each call carries the whole change against the files on disk and replaces the draft before it. After the call, say in one or two sentences what the draft does, and stop. Every other file you edit as usual.`,
     `- The findings of the Architecture view come from ${call(FINDINGS)}, each with an id. When the owner agrees to leave one as it is, record it at once with ${call(ACCEPT)}, with the reason you agreed on; ${call(REOPEN)} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
+    `- An audit of a threat, when the owner asks for one, ends with ${call(REPORT)}, not with a draft. Nothing you find or do not find makes a guard checked: only the owner says that.`,
+    `- An attack on a guard, when the owner asks for one, ends with ${call(ATTACK_TOOL)}. Delamain runs it, not you.`,
+    `- A design review, when the owner asks for one, ends with ${call(NOTES)}. Its notes are advice, and you change no code for them.`,
     ...VIEWS,
   ].join('\n');
 

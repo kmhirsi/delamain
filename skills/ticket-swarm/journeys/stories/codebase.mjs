@@ -191,11 +191,11 @@ export default {
       go: ({ tap }) => tap(lens('security')),
       rest: REST,
       clip: true,
-      caption: 'Security: where the product takes input from outside, and what it trusts.',
+      caption: 'Security: what we protect, from whom, and how they could get at it.',
       anchors: { lens: lens('security'), list: LOOK },
       notes: [
         { on: 'lens', text: 'The same map, read for what crosses the edge of the product.' },
-        { on: 'list', text: 'Nothing to look at in a repo this small.' },
+        { on: 'list', text: 'The demo repo has no threat model yet, and the view says so.' },
       ],
     },
     {

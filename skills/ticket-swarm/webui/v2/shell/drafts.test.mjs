@@ -90,7 +90,7 @@ void test('a refused accept remembers nothing, and a commit sends its message', 
   const refused = await draftAct('accept', 'd2');
   assert.match(refused.error, /changed on disk/u);
   assert.equal(acceptedOn('ui'), null);
-  await draftAct('commit', 'd2', 'Update theme.css');
+  await draftAct('commit', 'd2', { message: 'Update theme.css' });
   assert.deepEqual(asked.find((one) => one.url === '/pet/draft/commit').body, {
     id: 'd2',
     message: 'Update theme.css',
@@ -113,7 +113,7 @@ void test('an accepted draft keeps what the server says of its commit, and then 
   await refreshDrafts();
   await draftAct('accept', 'd1');
   assert.deepEqual(acceptedOn('codebase'), { ...MAP, state: 'accepted', commit: offer, preview: { name: 'map' } });
-  await draftAct('commit', 'd1', 'Update MAP.md');
+  await draftAct('commit', 'd1', { message: 'Update MAP.md' });
   assert.equal(acceptedOn('codebase').state, 'committed');
   assert.equal(acceptedOn('codebase').commit.sha, 'db18439');
   assert.deepEqual(acceptedOn('codebase').preview, { name: 'map' }, 'the view keeps what it drew');

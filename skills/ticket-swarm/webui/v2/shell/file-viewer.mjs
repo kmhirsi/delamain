@@ -17,8 +17,9 @@ function sizeText(bytes) {
   return `${unit === 1 ? bytes : (bytes / unit).toFixed(1)} ${name}`;
 }
 
-async function readFile(file) {
-  const view = await answerOf(await fetch(`/pet/file?path=${encodeURIComponent(file)}`));
+async function readFile(file, branch) {
+  const asked = new URLSearchParams({ path: file, ...(branch ? { branch } : {}) });
+  const view = await answerOf(await fetch(`/pet/file?${asked}`));
   if (view.error) {
     throw new Error(view.error);
   }
@@ -118,7 +119,7 @@ function tabsOf(names, show) {
 
 export function openFileViewer(
   file,
-  { line = null, tab = 'file', change = null, root = '', read = readFile, tree = '' } = {},
+  { line = null, tab = 'file', change = null, root = '', read = readFile, tree = '', more = null, branch = null } = {},
 ) {
   const path = String(file).replaceAll('\\', '/');
   const files = tree !== null;
@@ -152,7 +153,7 @@ export function openFileViewer(
           show,
         )
       : null;
-  const editor = remote ? null : editorLink(root, path, line);
+  const editor = remote || branch ? null : editorLink(root, path, line);
   const dialog = h(
     'dialog',
     { class: 'fv', 'aria-label': path },
@@ -163,6 +164,17 @@ export function openFileViewer(
       h('div', { class: 'fv-name' }, h('strong', {}, baseName(path)), h('span', {}, dirName(path))),
       tabs,
       info,
+      more
+        ? btn(
+            more.name,
+            [icon(more.mark), h('span', {}, more.name)],
+            () => {
+              dialog.close();
+              more.act();
+            },
+            { cls: 'ghost fv-btn' },
+          )
+        : null,
       copyButton(path, 'Copy the path'),
       editor
         ? h(
@@ -187,13 +199,13 @@ export function openFileViewer(
   dialog.showModal();
   tabs?.pick(tab === 'changes' || !files ? 'changes' : 'file');
   if (files) {
-    void read(tree ? `${tree}/${path}` : path).then(
+    void read(tree ? `${tree}/${path}` : path, branch).then(
       (view) => {
         const words =
           view.kind === 'text'
             ? [`${view.cut ? 'First ' : ''}${view.lines} lines`, langName(langOfFile(view.path))]
             : [sizeText(view.size)];
-        info.textContent = words.join(' · ');
+        info.textContent = [...words, ...(branch ? [`on ${branch}`] : [])].join(' · ');
         const cut = `Only the first part of this file shows. The whole file is ${sizeText(view.size)}.`;
         stage.replaceChildren(...(view.cut ? [note(cut)] : []), fileBody(view, { line, change }));
         stage.querySelector('[data-at]')?.scrollIntoView({ block: 'center' });

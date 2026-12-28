@@ -1,0 +1,7 @@
+import { publicProcedure, router } from './trpc';
+export const users = router({
+  list: publicProcedure.query(() => all()), // way: call
+  add: publicProcedure.input(shape).mutation(async ({ input }) => save(input)), // way: call
+});
+const found = database.query('select 1');
+const server = new ApolloServer({ typeDefs, resolvers }); // way: call

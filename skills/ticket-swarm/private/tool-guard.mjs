@@ -1,121 +1,42 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { namingOf, readMark, refuseSharedText } from '../../update-gh-board/private-mark.mjs';
-import { ticketRepoOf } from './guards.mjs';
+import { namesGroup } from '../../update-gh-board/gh-command.mjs';
+import { readMark, refuseSharedText } from '../../update-gh-board/private-mark.mjs';
+import { AGENT_DENY, ORCH_DENY } from '../providers/shared.mjs';
+import { brokenRule } from './command-rules.mjs';
+import { ORCHESTRATOR, WORKER } from './guard-kinds.mjs';
+import { brokenRemoteRule } from './remote-rules.mjs';
+import { commandsOf, isHidden, namesOf, programAt } from './shell-words.mjs';
 
-const PIECE = /"(?:\\.|[^"\\])*"|'[^']*'|&&|\|\||\$\(|[;|()`\n&]|[^\s;|()`&"']+|["']/gu;
-const BREAKS = new Set(['&&', '||', '$(', ';', '|', '(', ')', '`', '\n', '&']);
-const PR_WRITES = new Set(['create', 'edit', 'comment', 'merge', 'close', 'reopen', 'review', 'ready', 'lock']);
-const TICKET_WRITES = new Set(['create', 'edit', 'comment', 'close', 'reopen', 'delete', 'transfer', 'pin']);
-const OTHER_WRITES = {
-  repo: new Set(['create', 'delete', 'edit', 'fork', 'rename', 'archive', 'sync']),
-  release: new Set(['create', 'edit', 'delete', 'upload']),
-  run: new Set(['rerun', 'cancel', 'delete']),
-  workflow: new Set(['run', 'disable', 'enable']),
-};
-const VALUE_FLAGS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace']);
-const SHELL_FLAG = /^-(?:l?c|command)$/iu;
-const FIELD_FLAGS = ['-f', '-F', '--field', '--raw-field', '--input'];
+const RULES = { [WORKER]: AGENT_DENY, [ORCHESTRATOR]: ORCH_DENY };
 
-const bare = (piece) => (/^(["'])[\s\S]*\1$/u.test(piece) ? piece.slice(1, -1) : piece);
+const PUSH = ['Bash(git push:*)'];
+const NO_PUSH = 'agents do not push: delamain swarm publish, and the owner approves it.';
+const REPO_ENV = /^(?:\$env:)?GH_(?:REPO|HOST)(?:=|$)/iu;
 
-function segmentsOf(command) {
-  const segments = [[]];
-  for (const [piece] of String(command).matchAll(PIECE)) {
-    if (BREAKS.has(piece)) {
-      segments.push([]);
-    } else {
-      segments.at(-1).push(bare(piece));
-    }
-  }
-  const nested = segments.flatMap((tokens) => tokens.filter((_, at) => SHELL_FLAG.test(tokens[at - 1] ?? '')));
-  return [...segments, ...nested.filter((token) => token !== command).flatMap(segmentsOf)];
-}
-
-const programOf = (token) =>
-  path
-    .basename(token.replaceAll('\\', '/'))
-    .toLowerCase()
-    .replace(/\.exe$/u, '');
-
-function subcommandOf(args) {
-  for (let at = 0; at < args.length; at++) {
-    if (VALUE_FLAGS.has(args[at])) {
-      at++;
-    } else if (!args[at].startsWith('-')) {
-      return args[at];
-    }
-  }
-  return null;
-}
-
-const valueOf = (args, flags) => {
-  const at = args.findIndex((arg) => flags.includes(arg));
-  if (at >= 0) {
-    return args[at + 1] ?? '';
-  }
-  const joined = args.find((arg) => flags.some((flag) => arg.startsWith(`${flag}=`)));
-  return joined?.slice(joined.indexOf('=') + 1) ?? null;
-};
-
-function refusedTicketWrite(args, { root, env }) {
-  const ticket = ticketRepoOf(root);
-  const named = valueOf(args, ['--repo', '-R']);
-  const repo = named ?? env.GH_REPO;
-  if (!ticket || repo?.toLowerCase() !== ticket.toLowerCase()) {
-    return `write tickets to your private repo only: add --repo ${ticket ?? '<your private repo>'}.`;
-  }
+function refusedGh(args, { root, env }) {
   try {
-    refuseSharedText(root, named ? args : [...args, '--repo', repo]);
+    refuseSharedText(root, args, { agent: true, repo: env.GH_REPO });
     return null;
   } catch (error) {
     return error.message;
   }
 }
 
-function refusedApi(args, { root }) {
-  const method = (valueOf(args, ['-X', '--method']) ?? '').toUpperCase();
-  const fields = args.filter((arg) => FIELD_FLAGS.some((flag) => arg === flag || arg.startsWith(`${flag}=`)));
-  const writes = method ? method !== 'GET' : fields.length > 0;
-  if (args.includes('graphql')) {
-    return args.some((arg) => /\bmutation\b|@/u.test(arg)) ? 'agents send no GraphQL mutation.' : null;
-  }
-  const ticket = ticketRepoOf(root);
-  const toTicket = ticket && args.some((arg) => arg.replace(/^\//u, '').startsWith(`repos/${ticket}/`));
-  const shared = namingOf(readMark(root).sharedRepo ?? '');
-  const namesShared = args
-    .filter((arg) => !arg.replace(/^\//u, '').startsWith('repos/'))
-    .some((arg) => shared.test(arg));
-  return writes && (!toTicket || namesShared) ? 'agents write to no repo but your private one.' : null;
-}
-
-function refusedGh(args, context) {
-  const [group, verb] = args;
-  if (group === 'api') {
-    return refusedApi(args, context);
-  }
-  if (group === 'pr' && PR_WRITES.has(verb)) {
-    return 'agents open, change and merge no pull request: delamain swarm publish, and the owner approves it.';
-  }
-  if ((group === 'issue' || group === 'label') && TICKET_WRITES.has(verb)) {
-    return refusedTicketWrite(args, context);
-  }
-  return OTHER_WRITES[group]?.has(verb) || (group === 'gist' && verb === 'create')
-    ? `agents do not run gh ${group} ${verb}.`
-    : null;
-}
-
 function refusedSegment(tokens, context) {
   if (tokens.includes('publish') && tokens.some((token) => token.startsWith('--approve'))) {
     return 'only the owner approves a publish.';
   }
+  if (tokens.some((token) => REPO_ENV.test(token))) {
+    return 'Delamain sets which repo gh writes to, so agents leave GH_REPO and GH_HOST alone.';
+  }
+  const first = programAt(tokens);
+  const hidden = isHidden(tokens[first] ?? '') ? first : null;
   for (const [at, token] of tokens.entries()) {
     const args = tokens.slice(at + 1);
-    const program = programOf(token);
-    if (program === 'git' && ['push', 'send-pack'].includes(subcommandOf(args))) {
-      return 'agents do not push: delamain swarm publish, and the owner approves it.';
-    }
-    const reason = program === 'gh' ? refusedGh(args, context) : null;
+    const names = namesOf(token);
+    const isGh = names.includes('gh') ? at === 0 || namesGroup(args) : at === hidden && namesGroup(args);
+    const reason = isGh ? refusedGh(args, context) : null;
     if (reason) {
       return reason;
     }
@@ -123,12 +44,13 @@ function refusedSegment(tokens, context) {
   return null;
 }
 
-export function refusedCommand(command, { root, env = process.env }) {
-  if (!readMark(root)) {
+function refusedInPrivate(commands, context) {
+  if (!readMark(context.root)) {
     return null;
   }
-  for (const tokens of segmentsOf(command)) {
-    const reason = refusedSegment(tokens, { root, env });
+  const pushes = brokenRule(commands, PUSH) ? NO_PUSH : null;
+  for (const tokens of commands) {
+    const reason = pushes ?? refusedSegment(tokens, context);
     if (reason) {
       return `Refused in private mode: ${reason.replace(/^Refused in private mode: /u, '')}`;
     }
@@ -136,9 +58,28 @@ export function refusedCommand(command, { root, env = process.env }) {
   return null;
 }
 
+export function refusedCommand(command, { root, env = process.env, kind, shell }) {
+  const commands = commandsOf(command, shell);
+  const reason = refusedInPrivate(commands, { root, env });
+  if (reason || !RULES[kind]) {
+    return reason;
+  }
+  const role = { orchestrator: kind === ORCHESTRATOR };
+  const rule = brokenRule(commands, RULES[kind], role) ?? brokenRemoteRule(commands, role);
+  return rule && `Refused: "${rule}" is kept from agents, however it is written. Do not try it another way.`;
+}
+
+function answer(text, kind) {
+  try {
+    const { cwd, tool_name: shell, tool_input: input } = JSON.parse(text);
+    return refusedCommand(input?.command ?? '', { root: cwd ?? process.cwd(), kind, shell });
+  } catch (error) {
+    return `This command could not be read, so it does not run: ${error.message}`;
+  }
+}
+
 function main() {
-  const call = JSON.parse(readFileSync(0, 'utf8'));
-  const reason = refusedCommand(call.tool_input?.command ?? '', { root: call.cwd ?? process.cwd() });
+  const reason = answer(readFileSync(0, 'utf8'), process.argv[2]);
   if (reason) {
     process.stderr.write(`${reason}\n`);
     process.exitCode = 2;

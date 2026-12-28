@@ -1,0 +1,4 @@
+'use server'; // way: call
+export async function rename(name: string) {
+  return name;
+}

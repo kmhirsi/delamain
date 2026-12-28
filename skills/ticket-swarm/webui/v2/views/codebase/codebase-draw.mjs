@@ -1001,7 +1001,7 @@ export function drawWorld(
   const links = traced ? null : linkItems(world, snapshot, seen);
   const items = [
     ...base.map((item) => faint(item, Boolean(place) || Boolean(traced))),
-    faint(userItems(world, traced, stories), Boolean(place) || touched !== null),
+    ...(world.user ? [faint(userItems(world, traced, stories), Boolean(place) || touched !== null)] : []),
     ...world.parts.map((part) =>
       faint(partItems(part, { ...facts, pointed }), far(part.name) && ownerOf(part) !== pointed),
     ),

@@ -568,12 +568,17 @@ void test('Esc goes from an area to its part and then to the repo', OPTIONS, asy
   assert.equal(await scaleOf(page), fitted, 'the repo fits again');
 });
 
+const viewerOf = (page) => page.locator('dialog.fv');
+
 void test('a click on a file in focus does not move the camera', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });
   await zoomToNames(page);
   const scale = await scaleOf(page);
   const start = await savesAt(page);
   await clickText(page, 'format.mjs');
+  await viewerOf(page).waitFor();
+  await page.keyboard.press('Escape');
+  await viewerOf(page).waitFor({ state: 'detached' });
   assert.equal(await placeOf(page), '#codebase/Saves');
   assert.equal(await scaleOf(page), scale);
   const end = await savesAt(page);
@@ -728,15 +733,28 @@ void test('?file= opens the panel of that file with its numbers, issues and Plan
   assert.doesNotMatch(text, /\d\s?(min|h|hours?|minutes?)\b|to fix\b|time to/iu, 'no time to fix');
 });
 
-void test('a click on a file opens its panel, and closing keeps the camera and drops the query', OPTIONS, async (t) => {
-  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store' });
+const codeAnswer = { kind: 'text', path: 'x.mjs', text: 'const a = 1;\n'.repeat(20), lines: 20, size: 260 };
+
+void test('a click on a file opens its code, and the panel of the file is one press away', OPTIONS, async (t) => {
+  const answers = { '/pet/file': codeAnswer };
+  const { page } = await codebase(t, { hash: '#codebase/Saves/Save%20store', answers });
   await settle(page);
   const scale = await scaleOf(page);
   await clickText(page, 'format.mjs');
+  await viewerOf(page).getByText('const a = 1;').first().waitFor();
+  assert.equal(await viewerOf(page).getAttribute('aria-label'), PANEL_FILE);
+  await page.keyboard.press('Escape');
+  await viewerOf(page).waitFor({ state: 'detached' });
+  assert.equal(await placeOf(page), '#codebase/Saves/Save store', 'Esc closes the code alone');
+  await clickText(page, 'format.mjs');
+  await viewerOf(page).getByRole('button', { name: 'About the file' }).click();
+  await viewerOf(page).waitFor({ state: 'detached' });
   await page.waitForFunction((file) => decodeURIComponent(location.hash).includes(`file=${file}`), PANEL_FILE);
   await issue(page).waitFor();
   assert.equal(await scaleOf(page), scale, 'the click does not move the camera');
   const opened = await savesAt(page);
+  await page.locator('#view .cb-panel').getByRole('button', { name: 'Open the code' }).click();
+  await viewerOf(page).getByRole('button', { name: 'Close' }).click();
 
   await page.locator('#view').getByRole('button', { name: /close/iu }).click();
   await page.waitForFunction(() => !location.hash.includes('file='));
@@ -747,6 +765,36 @@ void test('a click on a file opens its panel, and closing keeps the camera and d
   const closed = await savesAt(page);
   assert.ok(Math.hypot(closed.x - opened.x, closed.y - opened.y) < 3, 'the camera does not move');
 });
+
+for (const lens of ['', '?lens=stories', '?lens=quality', '?lens=changes', '?lens=security']) {
+  void test(`a click on a file opens its code in the lens ${lens || 'Structure'}`, OPTIONS, async (t) => {
+    const { page } = await codebase(t, { hash: `#codebase/Saves${lens}`, answers: { '/pet/file': codeAnswer } });
+    await zoomToNames(page);
+    await clickText(page, 'format.mjs');
+    await viewerOf(page).getByText('const a = 1;').first().waitFor();
+    assert.equal(await viewerOf(page).getAttribute('aria-label'), PANEL_FILE);
+  });
+}
+
+void test(
+  'on a branch that is not checked out a click on a file opens its code from that branch',
+  OPTIONS,
+  async (t) => {
+    const body = JSON.stringify({ ...JSON.parse(snapshotText), branch: 'other' });
+    const { page } = await codebase(t, {
+      hash: '#codebase/Saves/Save%20store',
+      body,
+      answers: { '/pet/file': codeAnswer },
+    });
+    const asked = page.waitForRequest((request) => new URL(request.url()).pathname === '/pet/file');
+    await clickText(page, 'format.mjs');
+    assert.deepEqual(Object.fromEntries(new URL((await asked).url()).searchParams), {
+      path: 'saves/format.mjs',
+      branch: 'other',
+    });
+    await viewerOf(page).waitFor();
+  },
+);
 
 void test('the box of a part has its names with who takes them, and its numbers', OPTIONS, async (t) => {
   const { page } = await codebase(t, { hash: '#codebase/Saves' });
@@ -1994,7 +2042,15 @@ void test('the hints are not counted as things to look at, and are under a head 
   assert.equal(await rowOf(page, 'The pair 0.').count(), 0, 'closed at first');
   await page.locator('#view .cb-group', { hasText: 'Files that change together' }).click();
   await rowOf(page, 'The pair 0.').first().waitFor();
-  assert.match(await page.locator('#view .cb-plan-all').innerText(), new RegExp(`all ${problems}$`, 'u'));
+  const plan = page.locator('#view .cb-plan');
+  const [, all] = /^Plan the fix of all (\d+)$/u.exec(await plan.locator('.cb-plan-all').innerText());
+  const sides = await plan.locator('.cb-plan-sides a').allInnerTexts();
+  assert.equal(sides[0], `Structure ${problems}`, 'the hints of the open lens are left out');
+  assert.equal(
+    sides.reduce((sum, side) => sum + Number(side.match(/\d+$/u)[0]), 0),
+    Number(all),
+    `every lens is in the count: ${sides.join(', ')}`,
+  );
 });
 
 void test(
@@ -2241,4 +2297,656 @@ void test('nothing of a host stays in the view alone', OPTIONS, async (t) => {
   assert.equal(await lensNow(page), 'structure');
   assert.equal(await page.locator('#view [data-lens="contract"]').count(), 0);
   assert.ok((await scaleOf(page)) < near, 'the whole map is fitted');
+});
+
+const threatAt = (file, line) => ({ file, line, problem: null });
+const THREAT_MODEL = {
+  state: 'draft',
+  actors: [
+    { id: 'site', name: 'A website', does: 'calls your PC' },
+    { id: 'pkg', name: 'A package author', does: null },
+  ],
+  assets: [
+    { id: 'saves', name: 'Your saves' },
+    { id: 'pc', name: 'Your PC' },
+  ],
+  threats: [
+    {
+      id: 'steal',
+      title: 'A page reads a save',
+      from: 'site',
+      to: 'saves',
+      state: 'open',
+      in: [threatAt('webui/play.mjs', 2), threatAt('saves/format.mjs', 7)],
+      guard: null,
+      why: 'Nothing checks who asks.',
+      accepted: null,
+      proof: [],
+      problems: [],
+    },
+    {
+      id: 'build',
+      title: 'A package turns bad',
+      from: 'pkg',
+      to: 'pc',
+      state: 'guarded',
+      in: [threatAt('package.json', null)],
+      guard: threatAt('saves/store.mjs', 3),
+      why: 'Every package is locked.',
+      accepted: null,
+      proof: [],
+      problems: [],
+    },
+  ],
+  problems: [],
+  digest: 'one',
+  confirmedAt: null,
+};
+const threatBody = (threatModel, more = {}) =>
+  JSON.stringify({ ...JSON.parse(snapshotText), build: ['package.json', 'Makefile'], ...more, threatModel });
+const SECURITY = '#codebase?lens=security';
+const linesDrawn = (page) => page.locator('#view .th-map').getAttribute('data-lines');
+
+void test('a repo with no threat model says so, and lists the ways in with their lines', OPTIONS, async (t) => {
+  const ways = {
+    found: [
+      { file: 'webui/play.mjs', way: 'port', side: 'in', name: 'Opens a port', lines: [4], part: 'Web UI' },
+      { file: 'webui/talk.mjs', way: 'message', side: 'in', name: 'Answers messages', lines: [3, 5, 8, 9, 12] },
+      { file: 'webui/set.mjs', way: 'env', side: 'in', name: 'Reads settings', lines: [6], quiet: true },
+    ],
+    unread: [{ ext: '.java', files: 2 }],
+  };
+  const body = threatBody(undefined, { ways });
+  const { page } = await codebase(t, { hash: SECURITY, body, answers: { '/pet/file': codeAnswer } });
+  const box = page.locator('#view .cb-box');
+  await box.getByText('No threat model yet').waitFor();
+  assert.match(await page.locator('#view .cb-look').innerText(), /No threat model yet/u);
+  await box.getByText('Not read for ways in: .java (2 files).').waitFor();
+  await box.getByText('5 places, first line 3').waitFor();
+  assert.equal(await box.getByRole('button', { name: 'set.mjs' }).isVisible(), false);
+  await box.getByText('Settings it reads').click();
+  await box.getByRole('button', { name: 'set.mjs' }).waitFor();
+  assert.equal(await page.locator('#view .th-chip').count(), 0);
+  await box.getByRole('button', { name: 'play.mjs' }).click();
+  await page.locator('dialog.fv [data-at]').waitFor();
+  assert.equal(await page.locator('dialog.fv').getAttribute('aria-label'), 'webui/play.mjs');
+});
+
+void test('a draft asks what to protect and from whom, and Confirm sends what is unticked', OPTIONS, async (t) => {
+  const confirmed = { ...THREAT_MODEL, state: 'confirmed', digest: 'two', confirmedAt: '2026-05-15' };
+  const body = threatBody(THREAT_MODEL);
+  const answers = { '/codebase/threats/confirm': { threatModel: confirmed } };
+  const { page } = await codebase(t, { hash: SECURITY, body, answers });
+  const sent = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/codebase/threats/confirm')) sent.push(request.postDataJSON());
+  });
+  assert.match(await page.locator('#view .cb-look').innerText(), /1\s+open threat · draft/u);
+  assert.equal(await linesDrawn(page), '0', 'the model comes before the threats');
+  await page.locator('[data-tick="pc"]').uncheck();
+  await page.getByText('Confirm also takes out 1 threat of what is unticked.').waitFor();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await page.getByText(/Confirmed 2026-05-15/u).waitFor();
+  assert.deepEqual(sent, [{ digest: 'one', drop: ['pc'] }]);
+  assert.equal(await page.locator('[data-act="confirm-threats"]').count(), 0);
+  assert.equal(await linesDrawn(page), '2');
+});
+
+void test('a press on a person, an asset or a threat keeps its lines alone', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: SECURITY, body: threatBody({ ...THREAT_MODEL, state: 'confirmed' }) });
+  const chip = (id) => page.locator(`#view .th-chip[data-who="${id}"]`);
+  assert.equal(await linesDrawn(page), '2');
+  await chip('pkg').click();
+  await page.waitForFunction(() => location.hash.includes('who=pkg'));
+  await settle(page);
+  assert.equal(await linesDrawn(page), '1');
+  assert.deepEqual(await page.locator('#view .th-row').allInnerTexts(), ['A package turns bad']);
+  await chip('pkg').click();
+  await settle(page);
+  assert.equal(await linesDrawn(page), '2');
+  await page.locator('[data-threat="steal"]').click();
+  await page.getByText('Nothing checks who asks.').waitFor();
+  assert.equal(await linesDrawn(page), '1');
+  const tags = await page.locator('#view .th-tag[data-kind="tile"]').allInnerTexts();
+  assert.deepEqual(tags, ['play.mjs', 'format.mjs'], 'the files of the threat are named on the map');
+});
+
+void test('a click on a file of a threat opens its code at the line of the threat', OPTIONS, async (t) => {
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' });
+  const answers = { '/pet/file': codeAnswer };
+  const { page } = await codebase(t, { hash: `${SECURITY}&threat=steal`, body, answers });
+  await page.locator('#view .th-tag', { hasText: 'format.mjs' }).click();
+  const line = page.locator('dialog.fv .kb-rows > .cl');
+  await line.first().waitFor();
+  assert.deepEqual(
+    await line.evaluateAll((all) => all.flatMap((one, at) => ('at' in one.dataset ? [at + 1] : []))),
+    [7],
+  );
+});
+
+void test('the build files stand under the map, and a press opens the file', OPTIONS, async (t) => {
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' });
+  const { page } = await codebase(t, { hash: SECURITY, body, answers: { '/pet/file': codeAnswer } });
+  const dock = page.locator('#view .th-tag[data-kind="dock"]');
+  assert.deepEqual(await dock.allInnerTexts(), ['package.json', 'Makefile']);
+  await dock.first().click();
+  assert.equal(await page.locator('dialog.fv').getAttribute('aria-label'), 'package.json');
+});
+
+void test('a broken threat model is a red warning with its reasons', OPTIONS, async (t) => {
+  const problems = [{ threat: null, text: 'It is no JSON.' }];
+  const body = threatBody({ ...THREAT_MODEL, state: 'broken', actors: [], assets: [], threats: [], problems });
+  const { page } = await codebase(t, { hash: SECURITY, body });
+  await page.getByText('The threat model cannot be read').waitFor();
+  await page.getByText('It is no JSON.').waitFor();
+  assert.match(await page.locator('#view .cb-look').innerText(), /Threat model broken/u);
+});
+
+const sideBox = (page) => page.locator('#view .cb-box');
+
+async function draftedModel(t, { over = {}, changes = {}, accept } = {}) {
+  const drawn = JSON.parse(threatBody({ ...THREAT_MODEL, ...over }));
+  drawn.changes = { threats: { steal: 'new', build: 'new' }, sides: { site: 'new' }, removed: [], ...changes };
+  const opened = await codebase(t, { hash: SECURITY, answers: chatDraft('First model', 'threats', drawn) });
+  const sent = [];
+  await opened.page.route(
+    (url) => /^\/pet\/draft\/(?:accept|discard)$/u.test(url.pathname),
+    (route) => {
+      sent.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
+      return route.fulfill({
+        status: accept ? 200 : 409,
+        contentType: 'application/json',
+        body: JSON.stringify(accept ?? { error: 'The file changed since this draft was made.' }),
+      });
+    },
+  );
+  return { ...opened, sent };
+}
+
+void test('one button opens a chat with the prompt ready, and nothing is sent', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: SECURITY, body: threatBody(undefined) });
+  await sideBox(page).locator('[data-act="draft-threats"]').click();
+  await askBox(page).waitFor();
+  assert.match(await askBox(page).inputValue(), /^Draft the threat model of this repo/u);
+  await page.locator('.ck-composer .ck-att', { hasText: 'What to do' }).waitFor();
+  assert.equal(await page.locator('.talk-you').count(), 0);
+});
+
+void test('a draft of the chat is drawn on the map, and Confirm leaves out what was unticked', OPTIONS, async (t) => {
+  const done = { ...THREAT_MODEL, state: 'confirmed', confirmedAt: '2026-12-27', digest: 'two' };
+  const { page, sent } = await draftedModel(t, {
+    accept: { ok: true, patch: { state: 'accepted', commit: null, threatModel: done } },
+  });
+  const box = sideBox(page);
+  await box.getByText('Nothing is written until you confirm.').waitFor();
+  assert.equal(await linesDrawn(page), '2');
+  await box.locator('[data-tick="pkg"]').uncheck();
+  await settle(page);
+  assert.equal(await linesDrawn(page), '1');
+  await box.locator('[data-tab="threats"]').click();
+  await box.locator('[data-threat="steal"]').click();
+  await box.locator('[data-act="leave-out"]').click();
+  await settle(page);
+  assert.equal(await linesDrawn(page), '0');
+  await box.locator('[data-act="leave-out"]').click();
+  await box.locator('[data-tab="model"]').click();
+  await answering(page, '/pet/drafts', { drafts: [] });
+  await box.locator('[data-act="confirm-threats"]').click();
+  await box.getByText('Confirmed 2026-12-27').waitFor();
+  assert.deepEqual(sent, [['/pet/draft/accept', { id: 'toolu_draft', drop: ['pkg'] }]]);
+});
+
+void test(
+  'a draft that changes a model shows its threats first, marked, and a refusal in words',
+  OPTIONS,
+  async (t) => {
+    const { page, sent } = await draftedModel(t, {
+      changes: {
+        threats: { steal: 'changed', build: 'same' },
+        sides: { site: 'same' },
+        removed: [{ id: 'old', title: 'An old threat' }],
+      },
+    });
+    const box = sideBox(page);
+    await box.locator('[data-threat="steal"] .chip', { hasText: 'Changed' }).waitFor();
+    assert.equal(await box.locator('[data-threat="build"] .chip').count(), 0);
+    await box.getByText('An old threat').waitFor();
+    await box.locator('[data-tab="model"]').click();
+    await box.locator('[data-act="confirm-threats"]').click();
+    await box.getByText('The file changed since this draft was made.').waitFor();
+    await box.locator('[data-act="discard-threats"]').click();
+    assert.deepEqual(sent.at(-1), ['/pet/draft/discard', { id: 'toolu_draft' }]);
+  },
+);
+
+void test('what no threat names can be handed to an agent', OPTIONS, async (t) => {
+  const ways = {
+    found: [{ file: 'saves/index.mjs', way: 'port', side: 'in', name: 'Opens a port', lines: [4], part: 'Saves' }],
+    unread: [],
+  };
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' }, { ways });
+  const { page } = await codebase(t, { hash: SECURITY, body });
+  await sideBox(page).getByText('Found, in no threat').click();
+  await sideBox(page).locator('[data-act="update-threats"]').click();
+  await askBox(page).waitFor();
+  assert.match(await askBox(page).inputValue(), /^Update the threat model/u);
+});
+
+async function actingModel(t, threat, over = {}) {
+  const threats = [{ ...THREAT_MODEL.threats[0], ...threat }];
+  const model = { ...THREAT_MODEL, state: 'confirmed', confirmedAt: '2026-12-27', threats, ...over };
+  const opened = await codebase(t, { hash: `${SECURITY}&threat=steal`, body: threatBody(model) });
+  const sent = [];
+  const answers = [];
+  await opened.page.route(
+    (url) => url.pathname === '/codebase/threats/act',
+    (route) => {
+      const { status = 200, body } = answers.shift();
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+    },
+  );
+  const next = (change, digest = 'two') => ({
+    threatModel: { ...model, digest, threats: [{ ...threats[0], ...change }] },
+  });
+  return { ...opened, box: sideBox(opened.page), sent, answers, next, digest: model.digest };
+}
+
+void test('an open threat can be audited, planned, or accepted with a reason, and reopened', OPTIONS, async (t) => {
+  const { page, box, sent, answers, next, digest } = await actingModel(t, { state: 'open', guard: null, proof: [] });
+  assert.match(await box.locator('[data-act="plan-fix"]').getAttribute('href'), /^#plan\?file=.+&ask=Plan\+a\+fix/u);
+  await box.locator('[data-act="ask-reason"]').click();
+  await box.locator('[data-act="accept-risk"]').click();
+  assert.deepEqual(sent, [], 'no reason, no request');
+  await box.getByLabel('Why can you live with it?').fill('Only my own pages run here.');
+  answers.push({ status: 409, body: { error: 'The threat model changed since you read it.' } });
+  await box.locator('[data-act="accept-risk"]').click();
+  await box.getByText('The threat model changed since you read it.').waitFor();
+  assert.equal(await box.getByLabel('Why can you live with it?').inputValue(), 'Only my own pages run here.');
+  const accepted = { state: 'accepted', accepted: 'Only my own pages run here.', acceptedAt: '2026-12-28' };
+  answers.push({ body: next(accepted) });
+  await box.locator('[data-act="accept-risk"]').click();
+  await box.getByText('Accepted 2026-12-28: Only my own pages run here.').waitFor();
+  assert.deepEqual(sent.at(-1), { act: 'accept', id: 'steal', digest, reason: 'Only my own pages run here.' });
+  assert.equal(await box.locator('[data-act="audit"]').count(), 0);
+  answers.push({ body: next({}, 'three') });
+  await box.locator('[data-act="reopen"]').click();
+  await box.locator('[data-act="audit"]').click();
+  assert.deepEqual(sent.at(-1), { act: 'reopen', id: 'steal', digest: 'two' });
+  await box.getByLabel(/^A website: what do they already have\?/u).fill('only a page you open');
+  const told = next({}, 'four');
+  told.threatModel.actors = [{ ...THREAT_MODEL.actors[0], holds: 'only a page you open' }, THREAT_MODEL.actors[1]];
+  answers.push({ body: told });
+  await box.locator('[data-act="say-holds"]').click();
+  await askBox(page).waitFor();
+  assert.deepEqual(sent.at(-1), { act: 'holds', id: 'steal', digest: 'three', reason: 'only a page you open' });
+  assert.match(await askBox(page).inputValue(), /^Audit one threat/u);
+});
+
+const AUDIT = {
+  at: '2026-12-28',
+  found: 1,
+  dropped: [{ title: 'A guess', why: 'the repo has no file x.mjs' }],
+  held: ['The host check'],
+  read: ['webui/play.mjs', 'saves/store.mjs'],
+  changed: [],
+  findings: [
+    {
+      id: 'h1',
+      title: 'Any page can ask',
+      attack: 'Sends a form.',
+      guard: 'None looks at the origin.',
+      file: 'webui/play.mjs',
+      line: 2,
+      quote: 'x',
+      severity: 'high',
+      sure: 80,
+      state: 'open',
+      problem: null,
+    },
+  ],
+};
+
+async function auditedModel(t, audit) {
+  const actors = THREAT_MODEL.actors.map((one) => ({ ...one, holds: 'only a page you open' }));
+  const body = threatBody({ ...THREAT_MODEL, actors, state: 'confirmed' }, { branch: null, audits: { build: audit } });
+  const opened = await codebase(t, { hash: `${SECURITY}&threat=build`, body });
+  const sent = [];
+  const answers = [];
+  await opened.page.route(
+    (url) => url.pathname === '/codebase/audits/act',
+    (route) => {
+      const { status = 200, body: said } = answers.shift();
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(said) });
+    },
+  );
+  return { ...opened, box: sideBox(opened.page), sent, answers };
+}
+
+void test('what an audit found is for the owner to decide, one by one', OPTIONS, async (t) => {
+  const { box, sent, answers } = await auditedModel(t, AUDIT);
+  await box.getByText('An audit found 1 hole').waitFor();
+  await box.locator('[data-threat="build"] .chip', { hasText: '1 found' }).waitFor();
+  assert.equal(await box.locator('[data-act="check"]').count(), 0, 'nobody checks a guard with an open hole');
+  await box.locator('[data-finding="h1"]').click();
+  await box.getByText('None looks at the origin.').waitFor();
+  assert.match(await box.locator('[data-act="plan-finding"]').getAttribute('href'), /^#plan\?file=webui%2Fplay\.mjs/u);
+  answers.push({ status: 409, body: { error: 'It changed.' } });
+  await box.locator('[data-act="dismiss-finding"]').click();
+  await box.getByText('It changed.').waitFor();
+  const settled = { ...AUDIT, findings: [{ ...AUDIT.findings[0], state: 'dismissed' }] };
+  answers.push({ body: { audits: { build: settled } } });
+  await box.locator('[data-act="dismiss-finding"]').click();
+  await box.getByText('Nothing left to decide').waitFor();
+  assert.deepEqual(sent.at(-1), { act: 'dismiss', threat: 'build', id: 'h1' });
+  await box.locator('[data-act="check"]').waitFor();
+  await box.getByText('You decided').click();
+  answers.push({ body: { audits: { build: AUDIT } } });
+  await box.locator('[data-act="reopen-finding"]').click();
+  await box.getByText('An audit found 1 hole').waitFor();
+});
+
+void test('an audit that found nothing never reads as safe, and says when it is out of date', OPTIONS, async (t) => {
+  const none = { ...AUDIT, found: 0, findings: [], dropped: [], changed: ['saves/store.mjs'] };
+  const { box } = await auditedModel(t, none);
+  await box.getByText('Nothing found').waitFor();
+  await box.getByText('2026-12-28, 2 files read').waitFor();
+  await box.getByText('That is no proof that it is safe.').waitFor();
+  await box.getByText('Out of date: store.mjs changed since. Audit again.').waitFor();
+  assert.equal(await box.locator('.th-audit .chip').count(), 0);
+});
+
+const ATTACK = {
+  at: '2026-12-28',
+  state: 'held',
+  phase: null,
+  language: 'JavaScript',
+  lock: 'It reads only this project.',
+  unlocked: 'The programs it starts are not locked in.',
+  rule: 'A page that is not Delamain is refused.',
+  varies: 'The address.',
+  misses: 'A real browser.',
+  tries: 453438,
+  seconds: 15,
+  missed: null,
+  without: null,
+  input: null,
+  plain: null,
+  note: null,
+  told: null,
+  mends: [],
+  file: 'docs/agents/attacks/build.mjs.txt',
+  changed: [],
+};
+const HOLE = { ...AUDIT.findings[0], id: 'attack-1', title: 'A page with no address gets in', from: 'attack' };
+const BY_ATTACK = { ...AUDIT, at: null, read: [], dropped: [], held: [], findings: [HOLE] };
+
+async function attackedModel(t, attack, { audit = null, guard = threatAt('saves/store.mjs', 3) } = {}) {
+  const model = { ...THREAT_MODEL, threats: [THREAT_MODEL.threats[0], { ...THREAT_MODEL.threats[1], guard }] };
+  const more = { branch: null, audits: audit ? { build: audit } : {}, attacks: attack ? { build: attack } : {} };
+  const body = threatBody({ ...model, state: 'confirmed' }, more);
+  const opened = await codebase(t, { hash: `${SECURITY}&threat=build`, body });
+  const sent = [];
+  const answers = [];
+  await opened.page.route(
+    (url) => ['/codebase/attacks/act', '/codebase/attacks/ask', '/codebase/audits', '/pet/send'].includes(url.pathname),
+    (route) => {
+      const { status = 200, body: said } = answers.length > 1 ? answers.shift() : answers[0];
+      sent.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
+      return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(said) });
+    },
+  );
+  const box = sideBox(opened.page);
+  await box.locator('[data-act="audit"]').waitFor();
+  return { ...opened, box, sent, answers, block: box.locator('[data-attack]') };
+}
+
+void test(
+  'the button on a guard writes the attack ask in a new chat, and a cheap model answers',
+  OPTIONS,
+  async (t) => {
+    const { page, box, sent, answers } = await attackedModel(t, null);
+    const button = box.locator('[data-act="attack"]');
+    assert.equal((await button.innerText()).trim(), 'Attack this guard');
+    answers.push({ status: 409, body: { error: 'The guard moved.' } });
+    await button.click();
+    await box.getByText('The guard moved.').waitFor();
+    assert.equal(await askBox(page).count(), 0, 'no chat without an ask');
+    answers.splice(0, 1, { body: { text: 'Attack one guard: "A package turns bad".', brief: 'The whole ask.' } });
+    await button.click();
+    await askBox(page).waitFor();
+    assert.match(await askBox(page).inputValue(), /^Attack one guard/u);
+    assert.deepEqual(sent.at(-1), ['/codebase/attacks/ask', { threat: 'build' }]);
+    const [request] = await Promise.all([
+      page.waitForRequest((one) => one.url().endsWith('/pet/send')),
+      askBox(page).press('Enter'),
+    ]);
+    assert.match(request.postDataJSON().settings.model, /haiku/iu);
+  },
+);
+
+void test('a guard in a language with no way to attack it has no button', OPTIONS, async (t) => {
+  const { box } = await attackedModel(t, null, { guard: threatAt('saves/store.rb', 3) });
+  assert.equal(await box.locator('[data-act="attack"]').count(), 0);
+});
+
+void test('an attack that held says how often it tried, what it varied and what it cannot show', OPTIONS, async (t) => {
+  const { box, block, sent, answers } = await attackedModel(t, ATTACK);
+  await block.getByText('Attacked: 453,438 tries in 15 seconds, nothing broke').waitFor();
+  assert.equal(await block.getAttribute('data-attack'), 'held');
+  await box.locator('.th-proofs a, .th-proofs button', { hasText: 'Attacked' }).waitFor();
+  assert.doesNotMatch(await box.innerText(), /\bsafe\b/iu);
+  await block.getByText('Its tries and its limits').click();
+  await block.getByText('A real browser.').waitFor();
+  await block.getByText('It reads only this project.').waitFor();
+  const running = { ...ATTACK, state: 'running', phase: 'real' };
+  answers.push(
+    { body: { audits: {}, attacks: { build: running } } },
+    { body: { audits: {}, attacks: { build: ATTACK } } },
+  );
+  await block.locator('[data-act="run-attack"]').click();
+  await block.getByText('Trying it on a copy of your code.').waitFor();
+  assert.ok(await box.locator('[data-act="attack"]').isDisabled(), 'one attack at a time');
+  await block.getByText('Attacked: 453,438 tries in 15 seconds, nothing broke').waitFor();
+  assert.deepEqual(
+    sent.map(([asked]) => asked),
+    ['/codebase/attacks/act', '/codebase/audits'],
+  );
+  assert.deepEqual(sent[0][1], { act: 'run', threat: 'build' });
+});
+
+void test('an attack that got through is a finding on the threat that can be planned', OPTIONS, async (t) => {
+  const broken = { ...ATTACK, state: 'broken', input: '"a"', plain: 'A page that sends no address.' };
+  const { page, box, block } = await attackedModel(t, broken, { audit: BY_ATTACK });
+  await block.getByText('The smallest input: A page that sends no address.').waitFor();
+  await box.locator('[data-threat="build"] .chip', { hasText: '1 found' }).waitFor();
+  assert.equal(await box.getByText('An attack found 1 hole').count(), 0, 'one block tells it');
+  assert.equal((await box.locator('[data-act="audit"]').innerText()).trim(), 'Audit this');
+  const row = block.locator('[data-finding="attack-1"]');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await box.locator('[data-act="all-threats"]').waitFor();
+  const [edge, inside] = [await box.boundingBox(), await row.boundingBox()];
+  assert.ok(inside.x + inside.width <= edge.x + edge.width, 'the whole row fits a phone');
+  assert.equal(await row.evaluate((el) => getComputedStyle(el).whiteSpace), 'normal');
+  await page.setViewportSize(VIEWPORT);
+  await box.locator('[data-act="all-threats"]').waitFor({ state: 'detached' });
+  await row.click();
+  assert.match(await block.locator('[data-act="plan-finding"]').getAttribute('href'), /which\+an\+attack\+found/u);
+});
+
+void test('an attack that misses a missing guard is too weak, and never counts', OPTIONS, async (t) => {
+  const weak = { ...ATTACK, state: 'weak', without: 'removed', missed: 'The check returns at once.' };
+  const { box, block } = await attackedModel(t, weak);
+  await block.getByText('The attack is too weak').waitFor();
+  await block.getByText('The check returns at once.').waitFor();
+  assert.equal(await box.getByText(/^Attacked:/u).count(), 0);
+  assert.equal(await box.locator('.th-proofs a, .th-proofs button', { hasText: 'Attacked' }).count(), 0);
+  assert.equal(await block.locator('[data-act="run-attack"]').count(), 0);
+});
+
+void test('an attack goes out of date when the code of the guard changes', OPTIONS, async (t) => {
+  const { box, block } = await attackedModel(t, {
+    ...ATTACK,
+    changed: ['saves/store.mjs', 'saves/a.mjs', 'saves/b.mjs', 'saves/c.mjs', 'saves/d.mjs'],
+  });
+  await block.getByText('store.mjs, a.mjs, b.mjs and 2 more changed since 2026-12-28.').waitFor();
+  assert.equal(await block.getAttribute('data-attack'), 'stale');
+  assert.equal(await box.locator('.th-proofs a, .th-proofs button', { hasText: 'Attacked' }).count(), 0);
+  await block.locator('[data-act="run-attack"]').waitFor();
+});
+
+void test('an attack waits for the owner, who can read it before it runs', OPTIONS, async (t) => {
+  const waits = { ...ATTACK, state: 'asks', tries: null, file: null, programs: false, attack: 'tryAll();', hash: 'h1' };
+  const { block, sent, answers } = await attackedModel(t, waits);
+  await block.getByText('The attack is ready').waitFor();
+  await block.getByText('Nothing has run yet.').waitFor();
+  await block.getByText('Read the program').click();
+  await block.getByText('tryAll();').waitFor();
+  assert.deepEqual(sent, [], 'nothing runs before the press');
+  answers.push({ status: 409, body: { error: 'The attack changed.' } });
+  assert.equal((await block.locator('[data-act="allow-attack"]').innerText()).trim(), 'Run it');
+  await block.locator('[data-act="allow-attack"]').click();
+  await block.getByText('The attack changed.').waitFor();
+  assert.deepEqual(sent.at(-1), ['/codebase/attacks/act', { act: 'allow', threat: 'build', hash: 'h1' }]);
+});
+
+void test('an attack that starts other programs says so before it runs', OPTIONS, async (t) => {
+  const asks = { ...ATTACK, lock: ATTACK.unlocked, state: 'asks', tries: null, file: null, programs: true, hash: 'h1' };
+  const { block } = await attackedModel(t, asks);
+  await block.getByText('The attack wants to start other programs').waitFor();
+  await block.locator('.cb-say', { hasText: 'The programs it starts are not locked in.' }).waitFor();
+  assert.equal((await block.locator('[data-act="allow-attack"]').innerText()).trim(), 'Allow it and run');
+});
+
+const NO_SCAN = {
+  name: 'OSV-Scanner',
+  at: null,
+  problem: null,
+  install: null,
+  packages: [],
+  files: [],
+  changed: [],
+  isPrivate: false,
+  running: false,
+};
+const NO_LEAKS = { ...NO_SCAN, name: 'gitleaks', leaks: [] };
+
+async function scannedModel(t, scans, answer) {
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' }, { branch: null, scans });
+  const { page } = await codebase(t, { hash: SECURITY, body });
+  const sent = [];
+  await page.route(
+    (url) => url.pathname === '/codebase/scans',
+    (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill(answer());
+    },
+  );
+  const box = sideBox(page);
+  await box.locator('[data-scan="packages"]').waitFor();
+  return { page, box, sent };
+}
+
+void test('a check that never ran, failed or is not installed never looks clean', OPTIONS, async (t) => {
+  const missing = {
+    ...NO_SCAN,
+    at: '2026-12-28',
+    problem: 'OSV-Scanner is not installed.',
+    install: 'get osv-scanner',
+  };
+  const { box, sent } = await scannedModel(t, { packages: NO_SCAN, secrets: NO_LEAKS }, () => ({
+    json: { scans: { packages: missing, secrets: NO_LEAKS } },
+  }));
+  const packages = box.locator('[data-scan="packages"]');
+  await packages.getByText('Sends the names and versions of the packages to osv.dev.').waitFor();
+  assert.deepEqual(sent, [], 'nothing runs before the press');
+  await packages.locator('[data-act="scan-packages"]').click();
+  await packages.getByText('Not checked. OSV-Scanner is not installed.').waitFor();
+  await packages.getByText('get osv-scanner').waitFor();
+  assert.equal(await box.getByText('Nothing found').count(), 0);
+  assert.deepEqual(sent, [{ kind: 'packages', join: false }]);
+});
+
+void test('packages with known holes are on the map and in the list, with a plan to fix them', OPTIONS, async (t) => {
+  const hole = { id: 'GHSA-1', cve: 'CVE-2030-0001', severity: 'high', summary: 'Trouble', fixed: '1.2.3' };
+  const holed = { name: 'tiny-args', version: '1.2.0', file: 'yarn.lock', dev: false, fixed: '1.2.3', holes: [hole] };
+  const packages = { ...NO_SCAN, at: '2026-12-28', packages: [holed], more: 0, files: ['yarn.lock'], skipped: 0 };
+  const leak = { rule: 'some-token', file: 'src/mail.py', line: 3, commit: 'a'.repeat(40), now: true };
+  const secrets = { ...NO_LEAKS, at: '2026-12-28', leaks: [leak], more: 0 };
+  const { page, box } = await scannedModel(t, { packages, secrets }, () => ({ status: 500, json: { error: 'No.' } }));
+  await page.locator('.th-tag', { hasText: 'tiny-args' }).click();
+  await box.getByText('In yarn.lock. 1.2.3 fixes all.').waitFor();
+  assert.match(await box.locator('[data-act="plan-scan"]').getAttribute('href'), /^#plan\?file=yarn\.lock/u);
+  await box.locator('[data-found^="leak:"]').click();
+  await box.getByText('src/mail.py:3, commit aaaaaaaa').waitFor();
+  assert.equal(await box.locator('.th-hole .th-place').count(), 0, 'a leaked line is not opened on the page');
+  await box.locator('[data-act="scan-secrets"]').click();
+  await box.locator('[data-scan="secrets"]').getByText('No.').waitFor();
+});
+
+void test('a check with nothing found says that it proves nothing', OPTIONS, async (t) => {
+  const packages = { ...NO_SCAN, at: '2026-12-28', files: ['yarn.lock'], more: 0, skipped: 0, isPrivate: true };
+  const { box } = await scannedModel(t, { packages, secrets: { ...NO_LEAKS, at: '2026-12-28', more: 0 } }, () => ({}));
+  await box.getByText('Nothing found in 1 file. That is no proof that it is safe.').waitFor();
+  await box.getByText('Nothing found in the commits. That is no proof that it is safe.').waitFor();
+  await box.getByText('Private mode: looks only in the offline database on this PC.').waitFor();
+});
+
+void test(
+  'the check of the owner shows as a proof, can be taken back, and says when it dropped',
+  OPTIONS,
+  async (t) => {
+    const guard = { file: 'saves/index.mjs', line: 1, text: 'x', problem: null };
+    const check = { kind: 'verified', name: 'Verified by a person', file: guard.file, line: 1, at: '2026-12-01' };
+    const { box, sent, answers, next } = await actingModel(t, {
+      state: 'guarded',
+      guard,
+      proof: [{ ...check, dropped: true, problem: null }],
+    });
+    await box.getByText('Your check of 2026-12-01 no longer counts: index.mjs changed.').waitFor();
+    assert.equal(await box.locator('.th-proof[data-on]').count(), 0);
+    answers.push({ body: next({ proof: [{ ...check, at: '2026-12-28', dropped: false, problem: null }] }) });
+    await box.locator('[data-act="check"]').click();
+    await box.locator('.th-proof[data-on]', { hasText: 'Verified by a person' }).waitFor();
+    answers.push({ body: next({ proof: [] }) });
+    await box.locator('[data-act="uncheck"]').click();
+    await box.locator('[data-act="check"]').waitFor();
+    assert.deepEqual(
+      sent.map((one) => one.act),
+      ['check', 'uncheck'],
+    );
+  },
+);
+
+void test('a draft offers no action on a threat but to leave it out', OPTIONS, async (t) => {
+  const { page } = await draftedModel(t);
+  await sideBox(page).locator('[data-tab="threats"]').click();
+  await sideBox(page).locator('[data-threat="steal"]').click();
+  await sideBox(page).locator('[data-act="leave-out"]').waitFor();
+  assert.equal(await sideBox(page).locator('[data-act="audit"], [data-act="plan-fix"], [data-act="check"]').count(), 0);
+});
+
+void test('on a phone the path of a picked threat stands alone, and nothing scrolls sideways', OPTIONS, async (t) => {
+  const { page } = await codebase(t, { hash: SECURITY, body: threatBody(THREAT_MODEL) });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = sideBox(page);
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  await box.locator('[data-tab="threats"]').click();
+  assert.equal(await box.locator('[data-side]').count(), 4, 'who and what are there without the map');
+  assert.equal(await sideways(), 0);
+  await box.locator('[data-side="pc"]').click();
+  await box.locator('[data-threat="steal"]').waitFor({ state: 'detached' });
+  await box.locator('[data-threat="build"]').click();
+  await box.locator('[data-act="all-threats"]').waitFor();
+  assert.deepEqual(await box.locator('.th-path li').allInnerTexts(), [
+    'From:\nA package author',
+    'Way in:\npackage.json',
+    'Guard:\nstore.mjs:3',
+    'To:\nYour PC',
+  ]);
+  assert.equal(await page.locator('#view .cb-stage').isVisible(), false);
+  assert.equal(await sideways(), 0);
+  await box.locator('[data-act="all-threats"]').click();
+  await page.locator('#view .cb-stage').waitFor();
 });
