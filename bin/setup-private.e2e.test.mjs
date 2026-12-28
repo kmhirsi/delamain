@@ -13,7 +13,7 @@ import { git, NOTES, read, SHARED, teamRepo, write } from '../skills/ticket-swar
 const TRACKED_SKILL = '.claude/skills/tdd/SKILL.md';
 const WRITES = /\b(?:repo create|repo fork|label create|issue create|pr create|project create|project link)\b/u;
 
-function machine(t, { files, repos, visibility = {}, permission = 'WRITE', refuse = false } = {}) {
+function machine(t, { files, repos, visibility = {}, permission = 'WRITE', refuse = false, offline = false } = {}) {
   const team = repos ?? teamRepo(t, files);
   const notes = path.join(team.top, 'notes.git');
   if (!existsSync(notes)) {
@@ -50,7 +50,7 @@ function machine(t, { files, repos, visibility = {}, permission = 'WRITE', refus
   const deps = {
     exec,
     log: () => {},
-    urlOf: () => notes,
+    urlOf: () => (offline ? path.join(team.top, 'gone.git') : notes),
     initBoard: (options) => {
       boards.push(options);
       write(options.root, 'docs/agents/board.json', `${JSON.stringify({ repo: options.repo })}\n`);
@@ -131,6 +131,7 @@ for (const [name, options, argv, expected] of [
   ['the shared repo as yours', {}, ['--repo', SHARED], /shared repo/u],
   ['a board config that names the shared repo', { board: SHARED }, [], /move it aside/u],
   ['a tracked team config', { files: { 'docs/agents/board.json': '{}\n' } }, [], /board\.json/u],
+  ['a git that cannot reach GitHub', { offline: true }, [], /git cannot reach GitHub, so nothing was created/u],
   ['an account that cannot create repos', { refuse: true }, [], /--repo/u],
 ]) {
   test(`setup stops at ${name}, with nothing changed here`, async (t) => {
@@ -146,6 +147,22 @@ for (const [name, options, argv, expected] of [
     assert.equal(existsSync(path.join(m.mine, '.claude')), false);
   });
 }
+
+test('a setup that stops half way leaves no private mark, and the next try finishes it', async (t) => {
+  const m = machine(t);
+  const { runInit: install } = m.deps;
+  m.deps.runInit = () => {
+    throw new Error('The disk is full.');
+  };
+  await assert.rejects(m.setup(), /The disk is full\.\nThis clone is not in private mode yet/u);
+  assert.equal(privateState(m.mine), null);
+  assert.equal(status(m.mine), '');
+  m.deps.runInit = install;
+  const report = await m.setup();
+  assert.equal(report.exists, true, 'the repo of the first try is used');
+  assert.deepEqual(report.guards, { settings: 'written', hook: 'installed' });
+  assert.equal(writesOf(m.calls).filter((line) => line.startsWith('repo create')).length, 1);
+});
 
 test('a new machine gets your files back and makes no new repo or board', async (t) => {
   const first = machine(t);
