@@ -2649,6 +2649,143 @@ void test('an audit that found nothing never reads as safe, and says when it is 
   assert.equal(await box.locator('.th-audit .chip').count(), 0);
 });
 
+const ATTACK = {
+  at: '2026-12-28',
+  state: 'held',
+  phase: null,
+  language: 'JavaScript',
+  lock: 'It reads only this project.',
+  unlocked: 'The programs it starts are not locked in.',
+  rule: 'A page that is not Delamain is refused.',
+  varies: 'The address.',
+  misses: 'A real browser.',
+  tries: 453438,
+  seconds: 15,
+  missed: null,
+  without: null,
+  input: null,
+  plain: null,
+  note: null,
+  told: null,
+  mends: [],
+  file: 'docs/agents/attacks/build.mjs.txt',
+  changed: [],
+};
+const HOLE = { ...AUDIT.findings[0], id: 'attack-1', title: 'A page with no address gets in', from: 'attack' };
+const BY_ATTACK = { ...AUDIT, at: null, read: [], dropped: [], held: [], findings: [HOLE] };
+
+async function attackedModel(t, attack, { audit = null, guard = threatAt('saves/store.mjs', 3) } = {}) {
+  const model = { ...THREAT_MODEL, threats: [THREAT_MODEL.threats[0], { ...THREAT_MODEL.threats[1], guard }] };
+  const more = { branch: null, audits: audit ? { build: audit } : {}, attacks: attack ? { build: attack } : {} };
+  const body = threatBody({ ...model, state: 'confirmed' }, more);
+  const opened = await codebase(t, { hash: `${SECURITY}&threat=build`, body });
+  const sent = [];
+  const answers = [];
+  await opened.page.route(
+    (url) => ['/codebase/attacks/act', '/codebase/attacks/ask', '/codebase/audits', '/pet/send'].includes(url.pathname),
+    (route) => {
+      const { status = 200, body: said } = answers.length > 1 ? answers.shift() : answers[0];
+      sent.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
+      return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(said) });
+    },
+  );
+  const box = sideBox(opened.page);
+  await box.locator('[data-act="audit"]').waitFor();
+  return { ...opened, box, sent, answers, block: box.locator('[data-attack]') };
+}
+
+void test(
+  'the button on a guard writes the attack ask in a new chat, and a cheap model answers',
+  OPTIONS,
+  async (t) => {
+    const { page, box, sent, answers } = await attackedModel(t, null);
+    const button = box.locator('[data-act="attack"]');
+    assert.equal((await button.innerText()).trim(), 'Attack this guard');
+    answers.push({ status: 409, body: { error: 'The guard moved.' } });
+    await button.click();
+    await box.getByText('The guard moved.').waitFor();
+    assert.equal(await askBox(page).count(), 0, 'no chat without an ask');
+    answers.splice(0, 1, { body: { text: 'Attack one guard: "A package turns bad".', brief: 'The whole ask.' } });
+    await button.click();
+    await askBox(page).waitFor();
+    assert.match(await askBox(page).inputValue(), /^Attack one guard/u);
+    assert.deepEqual(sent.at(-1), ['/codebase/attacks/ask', { threat: 'build' }]);
+    const [request] = await Promise.all([
+      page.waitForRequest((one) => one.url().endsWith('/pet/send')),
+      askBox(page).press('Enter'),
+    ]);
+    assert.match(request.postDataJSON().settings.model, /haiku/iu);
+  },
+);
+
+void test('a guard in a language with no way to attack it has no button', OPTIONS, async (t) => {
+  const { box } = await attackedModel(t, null, { guard: threatAt('saves/store.rb', 3) });
+  assert.equal(await box.locator('[data-act="attack"]').count(), 0);
+});
+
+void test('an attack that held says how often it tried, what it varied and what it cannot show', OPTIONS, async (t) => {
+  const { box, block, sent, answers } = await attackedModel(t, ATTACK);
+  await block.getByText('Attacked: 453,438 tries in 15 seconds, nothing broke').waitFor();
+  assert.equal(await block.getAttribute('data-attack'), 'held');
+  await box.locator('.th-proofs a, .th-proofs button', { hasText: 'Attacked' }).waitFor();
+  assert.doesNotMatch(await box.innerText(), /\bsafe\b/iu);
+  await block.getByText('Its tries and its limits').click();
+  await block.getByText('A real browser.').waitFor();
+  await block.getByText('It reads only this project.').waitFor();
+  const running = { ...ATTACK, state: 'running', phase: 'real' };
+  answers.push(
+    { body: { audits: {}, attacks: { build: running } } },
+    { body: { audits: {}, attacks: { build: ATTACK } } },
+  );
+  await block.locator('[data-act="run-attack"]').click();
+  await block.getByText('Trying it on a copy of your code.').waitFor();
+  assert.ok(await box.locator('[data-act="attack"]').isDisabled(), 'one attack at a time');
+  await block.getByText('Attacked: 453,438 tries in 15 seconds, nothing broke').waitFor();
+  assert.deepEqual(
+    sent.map(([asked]) => asked),
+    ['/codebase/attacks/act', '/codebase/audits'],
+  );
+  assert.deepEqual(sent[0][1], { act: 'run', threat: 'build' });
+});
+
+void test('an attack that got through is a finding on the threat that can be planned', OPTIONS, async (t) => {
+  const broken = { ...ATTACK, state: 'broken', input: '"a"', plain: 'A page that sends no address.' };
+  const { box, block } = await attackedModel(t, broken, { audit: BY_ATTACK });
+  await block.getByText('The smallest input: A page that sends no address.').waitFor();
+  await box.locator('[data-threat="build"] .chip', { hasText: '1 found' }).waitFor();
+  assert.equal(await box.getByText('An attack found 1 hole').count(), 0, 'one block tells it');
+  assert.equal((await box.locator('[data-act="audit"]').innerText()).trim(), 'Audit this');
+  await block.locator('[data-finding="attack-1"]').click();
+  assert.match(await block.locator('[data-act="plan-finding"]').getAttribute('href'), /which\+an\+attack\+found/u);
+});
+
+void test('an attack that misses a missing guard is too weak, and never counts', OPTIONS, async (t) => {
+  const weak = { ...ATTACK, state: 'weak', without: 'removed', missed: 'The check returns at once.' };
+  const { box, block } = await attackedModel(t, weak);
+  await block.getByText('The attack is too weak').waitFor();
+  await block.getByText('The check returns at once.').waitFor();
+  assert.equal(await box.getByText(/^Attacked:/u).count(), 0);
+  assert.equal(await box.locator('.th-proofs a, .th-proofs button', { hasText: 'Attacked' }).count(), 0);
+  assert.equal(await block.locator('[data-act="run-attack"]').count(), 0);
+});
+
+void test('an attack goes out of date when the code of the guard changes', OPTIONS, async (t) => {
+  const { box, block } = await attackedModel(t, { ...ATTACK, changed: ['saves/store.mjs'] });
+  await block.getByText('store.mjs changed since 2026-12-28.').waitFor();
+  assert.equal(await block.getAttribute('data-attack'), 'stale');
+  assert.equal(await box.locator('.th-proofs a, .th-proofs button', { hasText: 'Attacked' }).count(), 0);
+  await block.locator('[data-act="run-attack"]').waitFor();
+});
+
+void test('an attack that starts other programs waits for the owner', OPTIONS, async (t) => {
+  const { block, sent, answers } = await attackedModel(t, { ...ATTACK, state: 'asks', tries: null, file: null });
+  await block.getByText('The programs it starts are not locked in.').waitFor();
+  answers.push({ status: 409, body: { error: 'The attack changed.' } });
+  await block.locator('[data-act="allow-attack"]').click();
+  await block.getByText('The attack changed.').waitFor();
+  assert.deepEqual(sent.at(-1), ['/codebase/attacks/act', { act: 'allow', threat: 'build' }]);
+});
+
 const NO_SCAN = {
   name: 'OSV-Scanner',
   at: null,

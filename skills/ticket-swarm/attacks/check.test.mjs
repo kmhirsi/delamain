@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { applyEdits } from '../mcp/draft-edits.mjs';
 import { checkAttack } from './check.mjs';
 
 const BEFORE = 'if (bad(name)) {\n  refuse();\n}\n';
@@ -20,6 +21,7 @@ function stage({ real = [held], removed = broken, weakened = broken, repairs = [
   return {
     seen,
     before: BEFORE,
+    applyEdits,
     phase: (name) => seen.phases.push(name),
     run: async (attack, text = null) => {
       seen.runs.push([attack, text]);
@@ -97,11 +99,12 @@ test('a sabotage that cannot be used is asked for once more, and without one the
 
 test('it runs again with the old sabotages and no agent', async () => {
   const { run, before, seen } = stage();
-  assert.equal((await checkAttack({ attack: 'A', sabotages: SABOTAGES, run, before })).result.state, 'held');
+  const given = { attack: 'A', sabotages: SABOTAGES, run, before, applyEdits };
+  assert.equal((await checkAttack(given)).result.state, 'held');
   assert.equal(seen.runs.length, 3);
-  const changed = await checkAttack({ attack: 'A', sabotages: SABOTAGES, run, before: 'other code' });
+  const changed = await checkAttack({ ...given, before: 'other code' });
   assert.equal(changed.result.state, 'unchecked');
-  const again = await checkAttack({ attack: 'A', sabotages: SABOTAGES, run: async () => broken, before });
+  const again = await checkAttack({ ...given, run: async () => broken });
   assert.deepEqual(again.result, { state: 'broken', input: '"../x"' });
 });
 

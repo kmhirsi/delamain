@@ -277,12 +277,16 @@ _Avoid_: Resource, target
 An agent's try to get past what stops one threat. Its findings are for the owner to decide on, and an audit that finds nothing proves nothing.
 _Avoid_: security review, scan
 
+**Attack**:
+A program that searches for an input that gets past a guard. Delamain runs it, and it counts only when it also gets through on copies with no guard and with a weaker one.
+_Avoid_: Fuzzing, property test, exploit
+
 **Threat**:
 One way an actor could get at an asset: open, accepted or guarded.
 _Avoid_: Vulnerability, risk, finding
 
 **Guard**:
-The place in the code that stops a threat. Tested when a test covers it, attacked when a test plays the attacker.
+The place in the code that stops a threat. Tested when a test covers it, attacked when an attack held on it and broke without it.
 _Avoid_: Mitigation, control
 
 **Way in**:
