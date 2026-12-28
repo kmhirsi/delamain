@@ -5,6 +5,7 @@ export const ACCEPT = 'accept_findings';
 export const REOPEN = 'reopen_findings';
 export const FINDING_TOOLS = [FINDINGS, ACCEPT, REOPEN];
 
+const LENSES = ['structure', 'quality', 'security'];
 const NO_COMMAND = 'This server was started without the findings command. Run: npx @kmhirsi/delamain findings';
 const WAIT_MS = 5 * 60e3;
 const strings = { type: 'array', items: { type: 'string' } };
@@ -20,7 +21,10 @@ export const FINDING_SPECS = [
       'List the findings of the architecture record (the Architecture view), each with its id: what is left to look at, and what the owner accepted, with the reason.',
     inputSchema: {
       type: 'object',
-      properties: { hints: { type: 'boolean', description: 'List the hints too. They are no faults.' } },
+      properties: {
+        lens: { type: 'string', enum: LENSES, description: 'Only one lens. Leave it out for every lens.' },
+        hints: { type: 'boolean', description: 'List the hints too. They are no faults.' },
+      },
     },
   },
   {
@@ -57,7 +61,8 @@ const texts = (value) => (Array.isArray(value) ? value.filter((one) => typeof on
 
 function argvOf(tool, args) {
   if (tool === FINDINGS) {
-    return ['list', ...(args.hints === true ? ['--hints'] : [])];
+    const lens = LENSES.includes(args.lens) ? [`--lens=${args.lens}`] : [];
+    return ['list', ...lens, ...(args.hints === true ? ['--hints'] : [])];
   }
   if (tool === ACCEPT) {
     return ['accept', '--stdin'];

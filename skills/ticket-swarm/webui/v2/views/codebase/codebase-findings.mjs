@@ -185,17 +185,37 @@ export function seedOf(finding) {
   };
 }
 
-const BATCH_MOST = 60;
+const BATCH_CHARS = 6800;
 
 export const keptOf = (findings, query = '') => groupsOf(findings, query).flatMap((group) => group.rows);
 
-export function batchSeedOf(findings, scope) {
-  const lines = findings.slice(0, BATCH_MOST).map((one) => {
-    const said = [titleOf(one), one.measure].filter(Boolean).join(', ');
-    return one.ref ? `[${one.ref}] ${said}` : said;
-  });
-  if (findings.length > BATCH_MOST) {
-    lines.push(`and ${findings.length - BATCH_MOST} more in the Architecture view`);
+const lineOf = (one) => {
+  const said = [titleOf(one), one.measure].filter(Boolean).join(', ');
+  return one.ref ? `[${one.ref}] ${said}` : said;
+};
+
+function restLine(rest, findings, { lens, place, query }) {
+  const how = [lens ? `lens "${lens}"` : null, findings.every((one) => isHint(one)) ? 'hints on' : null].filter(
+    Boolean,
+  );
+  const about = [place ? `about ${place.area ?? place.part}` : null, query ? `with "${query}"` : null].filter(Boolean);
+  const listed = `The findings tool lists every one${how.length > 0 ? ` (${how.join(', ')})` : ''}`;
+  const keep = about.length > 0 ? `; keep those ${about.join(' and ')}` : '';
+  return `and ${rest} more, ${findings.length} in all. ${listed}${keep}. Plan them too.`;
+}
+
+export function batchSeedOf(findings, scope, narrow = {}) {
+  const lines = [];
+  let size = 0;
+  for (const line of findings.map(lineOf)) {
+    size += line.length + 3;
+    if (size > BATCH_CHARS) {
+      break;
+    }
+    lines.push(line);
+  }
+  if (lines.length < findings.length) {
+    lines.push(restLine(findings.length - lines.length, findings, narrow));
   }
   return { file: scope, issues: lines.join('\n'), skill: SKILL };
 }
