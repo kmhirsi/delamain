@@ -20,7 +20,7 @@ const DEPS = {
   log: (line) => console.log(line),
 };
 
-const depsOf = (cfg, deps) => ({ ...DEPS, gh: (args) => gh(args, { root: cfg.root }), ...deps });
+const depsOf = (cfg, deps) => ({ ...DEPS, gh: (args, more) => gh(args, { root: cfg.root, ...more }), ...deps });
 
 const recordFile = (root, parent) => path.join(privateDir(root), 'publish', `${Number(parent)}.json`);
 
@@ -190,7 +190,7 @@ function openPr(d, record) {
   }
   const create = ['pr', 'create', '--repo', to.repo, '--base', into, '--head', to.head];
   const url = d
-    .gh([...create, '--title', title, '--body', body])
+    .gh([...create, '--title', title, '--body', body], { approved: true })
     .trim()
     .split('\n')
     .at(-1);
@@ -215,7 +215,8 @@ export async function approvePublish(cfg, parent, { code } = {}, deps = {}) {
   push(root, { ...now, pushed: seen.pushed ?? seen.had });
   const record = writePublish(root, { ...seen, ...now, pushed: now.tip });
   if (seen.pr) {
-    d.gh(['pr', 'edit', String(seen.pr.number), '--repo', now.to.repo, '--title', now.title, '--body', now.body]);
+    const edit = ['pr', 'edit', String(seen.pr.number), '--repo', now.to.repo];
+    d.gh([...edit, '--title', now.title, '--body', now.body], { approved: true });
   }
   return writePublish(root, { ...record, state: 'published', pr: seen.pr ?? openPr(d, now) });
 }

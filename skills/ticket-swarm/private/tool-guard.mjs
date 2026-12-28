@@ -1,83 +1,31 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { namingOf, readMark, refuseSharedText } from '../../update-gh-board/private-mark.mjs';
+import { namesGroup } from '../../update-gh-board/gh-command.mjs';
+import { readMark, refuseSharedText } from '../../update-gh-board/private-mark.mjs';
 import { AGENT_DENY, ORCH_DENY } from '../providers/shared.mjs';
 import { brokenRule, gitCall } from './command-rules.mjs';
-import { ticketRepoOf } from './guards.mjs';
 import { ORCHESTRATOR, WORKER } from './guard-kinds.mjs';
 import { commandsOf, namesOf } from './shell-words.mjs';
 
 const RULES = { [WORKER]: AGENT_DENY, [ORCHESTRATOR]: ORCH_DENY };
 
-const PR_WRITES = new Set(['create', 'edit', 'comment', 'merge', 'close', 'reopen', 'review', 'ready', 'lock']);
-const TICKET_WRITES = new Set(['create', 'edit', 'comment', 'close', 'reopen', 'delete', 'transfer', 'pin']);
-const OTHER_WRITES = {
-  repo: new Set(['create', 'delete', 'edit', 'fork', 'rename', 'archive', 'sync']),
-  release: new Set(['create', 'edit', 'delete', 'upload']),
-  run: new Set(['rerun', 'cancel', 'delete']),
-  workflow: new Set(['run', 'disable', 'enable']),
-};
-const FIELD_FLAGS = ['-f', '-F', '--field', '--raw-field', '--input'];
+const REPO_ENV = /^(?:\$env:)?GH_(?:REPO|HOST)(?:=|$)/iu;
 
-const valueOf = (args, flags) => {
-  const at = args.findIndex((arg) => flags.includes(arg));
-  if (at >= 0) {
-    return args[at + 1] ?? '';
-  }
-  const joined = args.find((arg) => flags.some((flag) => arg.startsWith(`${flag}=`)));
-  return joined?.slice(joined.indexOf('=') + 1) ?? null;
-};
-
-function refusedTicketWrite(args, { root, env }) {
-  const ticket = ticketRepoOf(root);
-  const named = valueOf(args, ['--repo', '-R']);
-  const repo = named ?? env.GH_REPO;
-  if (!ticket || repo?.toLowerCase() !== ticket.toLowerCase()) {
-    return `write tickets to your private repo only: add --repo ${ticket ?? '<your private repo>'}.`;
-  }
+function refusedGh(args, { root, env }) {
   try {
-    refuseSharedText(root, named ? args : [...args, '--repo', repo]);
+    refuseSharedText(root, args, { agent: true, repo: env.GH_REPO });
     return null;
   } catch (error) {
     return error.message;
   }
 }
 
-function refusedApi(args, { root }) {
-  const method = (valueOf(args, ['-X', '--method']) ?? '').toUpperCase();
-  const fields = args.filter((arg) => FIELD_FLAGS.some((flag) => arg === flag || arg.startsWith(`${flag}=`)));
-  const writes = method ? method !== 'GET' : fields.length > 0;
-  if (args.includes('graphql')) {
-    return args.some((arg) => /\bmutation\b|@/u.test(arg)) ? 'agents send no GraphQL mutation.' : null;
-  }
-  const ticket = ticketRepoOf(root);
-  const toTicket = ticket && args.some((arg) => arg.replace(/^\//u, '').startsWith(`repos/${ticket}/`));
-  const shared = namingOf(readMark(root).sharedRepo ?? '');
-  const namesShared = args
-    .filter((arg) => !arg.replace(/^\//u, '').startsWith('repos/'))
-    .some((arg) => shared.test(arg));
-  return writes && (!toTicket || namesShared) ? 'agents write to no repo but your private one.' : null;
-}
-
-function refusedGh(args, context) {
-  const [group, verb] = args;
-  if (group === 'api') {
-    return refusedApi(args, context);
-  }
-  if (group === 'pr' && PR_WRITES.has(verb)) {
-    return 'agents open, change and merge no pull request: delamain swarm publish, and the owner approves it.';
-  }
-  if ((group === 'issue' || group === 'label') && TICKET_WRITES.has(verb)) {
-    return refusedTicketWrite(args, context);
-  }
-  return OTHER_WRITES[group]?.has(verb) || (group === 'gist' && verb === 'create')
-    ? `agents do not run gh ${group} ${verb}.`
-    : null;
-}
-
 function refusedSegment(tokens, context) {
   if (tokens.includes('publish') && tokens.some((token) => token.startsWith('--approve'))) {
     return 'only the owner approves a publish.';
+  }
+  if (tokens.some((token) => REPO_ENV.test(token))) {
+    return 'Delamain sets which repo gh writes to, so agents leave GH_REPO and GH_HOST alone.';
   }
   for (const [at, token] of tokens.entries()) {
     const args = tokens.slice(at + 1);
@@ -85,7 +33,7 @@ function refusedSegment(tokens, context) {
     if (names.includes('git-push') || (names.includes('git') && gitCall(args).sub === 'push')) {
       return 'agents do not push: delamain swarm publish, and the owner approves it.';
     }
-    const reason = names.includes('gh') ? refusedGh(args, context) : null;
+    const reason = names.includes('gh') && (at === 0 || namesGroup(args)) ? refusedGh(args, context) : null;
     if (reason) {
       return reason;
     }
