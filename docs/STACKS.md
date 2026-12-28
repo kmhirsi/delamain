@@ -32,7 +32,39 @@ A standards pack names the tools that gate one language, one per gate: format, l
 
 Every pack in the table is verified.
 
-**Ways in.** Each pack also says how its languages take input from outside and which calls are dangerous (`health/stacks-ways.mjs`), for the Security lens of the architecture (`docs/SPEC.md`). `fixtures/ways/` has, for each language, a file whose marked lines must be found and one that must stay quiet.
+**Ways in and out.** Each pack also says how its languages take input from outside, how they call out, and which calls are dangerous, for the Security lens of the architecture (`docs/SPEC.md`). The names are in `health/stacks-ways.mjs` and the rules of each language in `health/ways/`. `fixtures/ways/` has, for each language, files whose marked lines must be found and files that must stay quiet.
+
+| What is found                    | JavaScript, TypeScript | Python | Go           | Rust         | C, C++         | Protocol Buffers |
+| -------------------------------- | ---------------------- | ------ | ------------ | ------------ | -------------- | ---------------- |
+| Opens a port                     | yes                    | yes    | yes          | yes          | yes            |                  |
+| Answers requests                 | yes                    | yes    | yes          | yes          | yes            |                  |
+| Answers messages                 | yes                    | yes    | yes          | yes          | yes            |                  |
+| Offers a service call            | yes                    | yes    | its `.proto` | its `.proto` | its `.proto`   | yes              |
+| Takes arguments                  | yes                    | yes    | yes          | yes          | yes            |                  |
+| Opens files                      | yes                    | yes    | yes          | yes          | yes            |                  |
+| Reads settings                   | yes                    | yes    | yes          | yes          | yes            |                  |
+| Calls other servers              | yes                    | yes    | yes          | yes          | yes            |                  |
+| Uses saved logins                | yes                    | yes    | yes          | yes          | yes            |                  |
+| Runs shell commands              | yes                    | yes    | yes          | yes          | yes            |                  |
+| Runs other programs              | yes                    | yes    | yes          | yes          | yes            |                  |
+| Runs text as code                | yes                    | yes    | none         | none         | none           |                  |
+| Unpacks data into objects        | none                   | yes    | yes          | none         | none           |                  |
+| Builds a query from text         | yes                    | yes    | yes          | yes          | yes            |                  |
+| Puts text in the page as HTML    | yes                    | yes    | yes          | yes          | not looked for |                  |
+| Takes a file path from a request | yes                    | yes    | yes          | yes          | yes            |                  |
+| Opens archives                   | yes                    | yes    | yes          | yes          | yes            |                  |
+| Skips the certificate check      | yes                    | yes    | yes          | yes          | yes            |                  |
+| Unchecked memory                 | none                   | none   | yes          | yes          | yes            |                  |
+| Format taken from a variable     | none                   | none   | none         | none         | yes            |                  |
+
+`none` means that the language has no such thing in its own library. The templates of a page (`.html`, `.jinja`, `.njk`, `.ejs` and `.hbs`) are read for HTML put in without escaping.
+
+What the rules leave out on purpose:
+
+- **Weak hashes.** `md5` and `sha1` are nearly always fine where they stand, so they would be noise.
+- **A path built over several lines.** A file path from a request is found only when the request is named in the call itself.
+- **A fixed name.** A file named by a literal is no way in.
+- **How the address is made.** A call to a fixed address and one to an address from outside look the same in the list.
 
 ## Checks of every repo
 
