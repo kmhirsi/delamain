@@ -115,7 +115,11 @@ function graphWrites(call, { agent }) {
   if (query === null || asFile) {
     throw refused('a GraphQL query is passed as text with -f query=, so that it can be read.');
   }
-  const { writes, fields } = rootFields(query.slice('query='.length));
+  const read = rootFields(query.slice('query='.length));
+  if (!read || read.operations > 1) {
+    throw refused('a GraphQL document holds one operation, written so that it can be read to its end.');
+  }
+  const { writes, fields } = read;
   if (writes && (agent || fields.length === 0 || !fields.every((field) => OWN_MUTATIONS.has(field)))) {
     throw refused(
       agent ? 'agents send no GraphQL mutation.' : `the GraphQL mutation ${fields.join(', ')} is not known.`,

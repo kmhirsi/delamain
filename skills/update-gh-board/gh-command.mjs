@@ -190,19 +190,58 @@ export function repoName(text) {
   return parts.length === 3 && ['github.com', 'www.github.com'].includes(parts[0]) ? parts.slice(1).join('/') : plain;
 }
 
-export function rootFields(query) {
-  const plain = query.replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"/gu, '""').replace(/#[^\n]*/gu, '');
-  const fields = [];
-  let braces = 0;
-  let round = 0;
-  for (const [token] of plain.matchAll(/[{}()]|\.{3}|[A-Za-z_]\w*(?:\s*:\s*[A-Za-z_]\w*)?/gu)) {
-    if (token === '(' || token === ')') {
-      round += token === '(' ? 1 : -1;
-    } else if (round === 0 && (token === '{' || token === '}')) {
-      braces += token === '{' ? 1 : -1;
-    } else if (round === 0 && braces === 1) {
-      fields.push(token.split(':').at(-1).trim());
+const TOKEN =
+  /[\s,\uFEFF]+|#[^\n\r]*|"""(?:\\"""|(?!\\?""")[\s\S])*"""|"(?!"")(?:\\.|[^"\\\n\r])*"|\.{3}|[A-Za-z_]\w*|-?\d[\w.+-]*|[{}()[\]:!$=@|&]/uy;
+const SKIPPED = /^(?:[\s,\uFEFF]|#)/u;
+const OPENS = { '{': '}', '(': ')', '[': ']' };
+const OPERATIONS = new Set(['query', 'mutation', 'subscription']);
+const NAME = /^[A-Za-z_]/u;
+
+function tokensOf(query) {
+  const found = [];
+  TOKEN.lastIndex = 0;
+  while (TOKEN.lastIndex < query.length) {
+    const token = TOKEN.exec(query)?.[0];
+    if (token === undefined) {
+      return null;
+    }
+    if (!SKIPPED.test(token)) {
+      found.push(token);
     }
   }
-  return { writes: /(?:^|[}\s])(?:mutation|subscription)\b/u.test(plain), fields };
+  return found;
+}
+
+const isField = (tokens, at) =>
+  tokens[at] === '...' || (NAME.test(tokens[at]) && !['@', '...'].includes(tokens[at - 1]) && tokens[at + 1] !== ':');
+
+export function rootFields(query) {
+  const tokens = tokensOf(query) ?? [];
+  const closes = [];
+  const kinds = [];
+  const fields = [];
+  let isOpen = false;
+  for (const [at, token] of tokens.entries()) {
+    if (closes.length === 0 && !isOpen) {
+      if (token !== '{' && token !== 'fragment' && !OPERATIONS.has(token)) {
+        return null;
+      }
+      kinds.push(token === '{' ? 'query' : token);
+      isOpen = true;
+    }
+    if (OPENS[token]) {
+      closes.push(OPENS[token]);
+    } else if (/^[})\]]$/u.test(token)) {
+      if (closes.pop() !== token) {
+        return null;
+      }
+      isOpen = closes.length > 0 || token !== '}';
+    } else if (closes.length === 1 && closes[0] === '}' && isField(tokens, at)) {
+      fields.push(token);
+    }
+  }
+  const operations = kinds.filter((kind) => kind !== 'fragment');
+  return isOpen || operations.length === 0
+    ? null
+    : { writes: operations.some((kind) => kind !== 'query'), operations: operations.length, fields };
 }
