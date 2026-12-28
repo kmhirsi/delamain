@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { find } from '../agents/agent-test-dom.mjs';
 
-const { gateBar, gateFor, renewGate, stepWorks } = await import('./plan-gate.mjs');
+const { gateBar, gateFor, planSays, renewGate, stepWorks } = await import('./plan-gate.mjs');
+const { planFacts } = await import('../../../plan/webui-plan-feed.mjs');
+const { CUT_OFF } = await import('../../../plan/plan-stations.mjs');
 
 const item = (el, name) => find(el, (one) => one.dataset.item === name);
 const settled = (id) => ({ id, question: `${id}?`, answer: 'yes', status: 'settled' });
@@ -85,6 +87,22 @@ test('a turn that failed says why and offers one press to run it again', () => {
   assert.match(priced.text, /about \$10 and 9 min last time/u);
 });
 
+test('a planner that stopped with no question open says so, and one press goes on', () => {
+  const sent = [];
+  const page = { send: (one) => sent.push(one), ask: (...change) => sent.push(change) };
+  const halted = { ...asking, state: 'asking', decisions: [settled('a')] };
+  const gate = gateFor(halted, { ui: page });
+  assert.deepEqual([gate.kind, gate.words, gate.tone, gate.text], ['go', 'Continue', 'red', 'Your answers are kept.']);
+  gate.act();
+  assert.equal(planSays(halted).state, 'fail');
+  assert.equal(gateFor(halted, { ui: page, sending: true }).kind, 'work', 'the press gives no answer');
+  const rounds = [{ kind: 'change', comment: 'Shorter', ticket: null }];
+  const lost = gateFor({ ...cut, error: CUT_OFF, rounds }, { ui: page });
+  assert.deepEqual([lost.words, lost.text], ['Continue', 'Continue sends your change again.']);
+  lost.act();
+  assert.deepEqual(sent, [{}, ['Shorter', null]]);
+});
+
 test('what does not check goes to the planner in one press, and a choice holds the approval', () => {
   const asked = [];
   const bad = { ...IMPACT, places: [{ id: 'x', ok: false, why: 'No such place.' }] };
@@ -114,6 +132,16 @@ test('looking back at a done station, the button leads back to the step the plan
   assert.match(gateFor(cut, { history: true }).lead, /history/u);
 });
 
+test('a stop before the scope: once every question is answered, the button says that the scope is next', () => {
+  const picked = [];
+  const gate = gateFor(scoped, { pick: (one) => picked.push(one) }, 'interview');
+  assert.deepEqual([gate.item, gate.words, gate.text], ['next', 'Next: the scope', 'Nothing is open.']);
+  assert.match(gate.lead, /answered\.$/u);
+  gate.act();
+  assert.deepEqual(picked, [null]);
+  assert.match(gateFor(cut, {}, 'interview').words, /^Back to /u);
+});
+
 test('the same button element takes the act of the next step', () => {
   const calls = [];
   const old = gateBar(gateFor(scoped, { approveScope: () => calls.push('scope') }));
@@ -130,4 +158,60 @@ test('a planner turn that failed is red and offers to try again; another note on
   assert.equal(failed.text, 'The answer could not be read.');
   const noted = gateFor(scoped, { note: 'Another turn runs.' });
   assert.deepEqual([noted.tone, noted.words, noted.text], ['amber', 'Approve the scope', 'Another turn runs.']);
+});
+
+const plan = (session, more = {}) => ({ ...session, id: 's', idea: 'Dark mode', ...more });
+const spoken = (session) => {
+  const { state, word, short, at } = planSays(session);
+  return [state, word, short, at];
+};
+
+test('a plan says in a few words what its foot asks, at the station where it stands', () => {
+  const choice = { ...IMPACT, decisions: [{ id: 'd', question: 'Left or right?' }] };
+  const three = { ...asking, decisions: [settled('a'), question('b'), question('c')] };
+  assert.deepEqual(spoken(asking), ['need', 'Q2 asks you', 'Q2 asks you', 1]);
+  assert.deepEqual(spoken(three), ['need', 'Q2 asks you · 2 open', 'Q2 asks you', 1]);
+  assert.deepEqual(spoken(scoped), ['need', 'Scope to approve', 'Approve the scope', 2]);
+  assert.deepEqual(spoken(ux), ['need', 'UX to approve', 'Approve UX', 3]);
+  assert.deepEqual(spoken({ ...drawn, impact: choice }), ['need', '1 look choice to make', '1 look choice', 4]);
+  assert.deepEqual(spoken(drawn), ['need', '1 drawing to approve', '1 drawing', 4]);
+  assert.deepEqual(spoken(cut), ['need', '2 tickets to create', '2 tickets', 6]);
+  assert.deepEqual(spoken({ ...signed, state: 'thinking' }), ['work', 'Cutting the tickets', 'Cutting the tickets', 6]);
+  assert.deepEqual(spoken({ ...scoped, error: 'Usage limit.' }), ['fail', 'Stopped: Usage limit.', 'Stopped', 2]);
+  assert.deepEqual(spoken({ ...signed, error: 'Usage limit.' }), ['fail', 'Stopped: Usage limit.', 'Stopped', 6]);
+});
+
+test('a press on a plan leads to the exact point that waits', () => {
+  const choice = { ...IMPACT, decisions: [{ id: 'd', question: 'Left or right?' }] };
+  assert.equal(planSays(plan(asking)).href, '#plan/s?tab=interview&at=question%3Ab');
+  assert.equal(planSays(plan({ ...drawn, impact: choice })).href, '#plan/s?tab=ui&at=decisions');
+  assert.equal(planSays(plan(drawn)).href, '#plan/s?tab=ui');
+});
+
+test('the facts that the feed carries say the same as the whole plan', () => {
+  const choice = { ...IMPACT, decisions: [{ id: 'd', question: 'Left or right?' }] };
+  const bad = { ...IMPACT, places: [{ id: 'x', ok: false, why: 'No such place.' }] };
+  const takes = [
+    { id: 'A', versions: [1] },
+    { id: 'B', versions: [2] },
+  ];
+  const two = { ...drawn, mockups: [{ screen: 'home', takes, versions: [{ version: 1 }, { version: 2 }] }] };
+  const all = [asking, scoped, approved, ux, ui, two, drawn, code, signed, cut];
+  const more = [
+    { ...ux, impact: bad },
+    { ...drawn, impact: choice },
+    { ...drawn, mockups: [{ screen: 'home', versions: [], running: true }] },
+    { ...cut, mapTickets: [{ id: 'map' }, { id: 'old', dropped: true }] },
+    { ...cut, scopeState: 'changed' },
+    { ...ux, signatures: { story: { changed: true } } },
+    { ...scoped, error: 'Usage limit.' },
+    { ...approved, impactRunning: true },
+    { ...asking, decisions: [settled('a')], state: 'asking', error: CUT_OFF },
+    { ...asking, decisions: [], state: 'asking' },
+    { ...cut, publishing: true, published: { parent: 9, created: [{ number: 10 }] } },
+    { ...cut, mockups: [{ screen: 'home', versions: [{ version: 1 }], approved: 1, checksMissing: true }] },
+  ];
+  for (const one of [...all, ...more]) {
+    assert.deepEqual(planSays(planFacts(plan(one))), planSays(plan(one)));
+  }
 });

@@ -114,8 +114,8 @@ export function briefOf(model, extra = {}) {
     ].filter(Boolean);
     return { text: `${parts.join(', and ')}. Nothing needs you right now.`, view: 'map' };
   }
-  if ((extra.drafts ?? 0) > 0 || features(model, 'planned').length > 0) {
-    return { text: 'Nothing runs. A plan is ready to go on with in Planning.', view: 'plan' };
+  if ((extra.drafts ?? 0) > 0) {
+    return null;
   }
   return { text: 'Nothing is in progress. Tell me what you want to build, or ask me where to start.', view: null };
 }

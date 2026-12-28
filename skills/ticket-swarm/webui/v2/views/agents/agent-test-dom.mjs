@@ -21,7 +21,7 @@ export class FakeEl {
   attrs = new Map();
   listeners = new Map();
   parentElement = null;
-  style = { setProperty: nothing, getPropertyValue: () => '' };
+  style = { setProperty: nothing, removeProperty: nothing, getPropertyValue: () => '' };
   dataset = new Proxy(
     {},
     {

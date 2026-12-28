@@ -4,6 +4,7 @@ import { BOX, DELEGATE_ON_PHONE, HEAD, ROW, boxOf, card, lens } from '../marks.m
 const merge = `${HEAD} button:has-text("Merge")`;
 const shipped = `.ex-past[data-n="${FEATURE}"]`;
 const CREATE = '[data-item="gate-create"]';
+const OWN = '[data-item="field:default:own"]';
 const start = `${ROW} .ex-due button`;
 
 export default {
@@ -58,7 +59,7 @@ export default {
       clip: true,
       caption: 'The agent asks what it cannot decide alone, and the Planner chat keeps the question at hand.',
       anchors: {
-        card: '.pf-questions .question >> nth=0',
+        card: '.pq-card',
         accept: '[data-accept] >> nth=0',
         track: '.pf-track',
         dock: 'aside.pf-dock',
@@ -70,36 +71,39 @@ export default {
           on: 'track',
           text: 'The steps of a plan: the questions, the scope, UX, UI, Architecture, the tickets and the build.',
         },
-        { on: 'dock', text: 'The Planner chat: the open question, and a box to answer or to ask for a change.' },
+        { on: 'dock', text: 'The one chat of the plan: the question, and a box to ask the planner about it.' },
       ],
     },
     {
       id: 'other',
       place: { id: 'other', name: 'Other answer', in: 'session' },
-      action: 'presses Other and writes an answer of their own',
+      action: 'writes an answer of their own on the card',
       trigger: '[data-item="other:default"]',
-      lands: '#plan-ask',
+      lands: OWN,
       go: async ({ tap, type }) => {
         await tap('[data-item="other:default"]');
-        await type('#plan-ask', 'Light, unless the device is dark');
+        await type(OWN, 'Light, unless the device is dark');
       },
-      settle: '#plan-ask',
+      settle: OWN,
       clip: true,
       caption: 'None of the options fits: the owner answers in their own words.',
-      anchors: { other: '[data-item="other:default"]', reply: '#plan-ask' },
+      anchors: { other: '[data-item="other:default"]', reply: OWN },
       notes: [
-        { on: 'other', text: 'Other puts the cursor in the Planner chat, on this question.' },
-        { on: 'reply', text: 'Enter sends the answer to the agent, which asks again or settles the decision.' },
+        { on: 'other', text: 'The last line of the card is the own answer. To type on the card opens it too.' },
+        {
+          on: 'reply',
+          text: 'Enter answers this question. The box under the chat is to the planner, and answers none.',
+        },
       ],
     },
     {
       id: 'draft',
       place: { id: 'draft', name: 'Draft', in: 'session' },
       action: 'thinks again, accepts the recommended answers, and approves each step up to the tickets',
-      trigger: '[data-accept]',
+      trigger: '[data-item="pick:default:0"]',
       go: async ({ page, press, scene, open }) => {
-        await page.fill('#plan-ask', '');
-        await press('[data-accept]');
+        await page.fill(OWN, '');
+        await press('[data-item="pick:default:0"]');
         await scene('draft');
         await open('plan');
         await open(`plan/${SESSION}`);

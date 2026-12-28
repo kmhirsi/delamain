@@ -216,9 +216,25 @@
 .orbit-label[data-chat] {
   flex-direction: column;
   align-items: center;
-  max-width: 7.5rem;
-  border-radius: var(--radius-control);
+  max-width: none;
+  overflow: visible;
+  padding: 0;
+  background: none;
   line-height: 1.35;
+}
+
+.orbit-label[data-chat] > * {
+  max-width: min(8.5rem, var(--room, 8.5rem));
+  overflow: hidden;
+  padding: 0 var(--space-half);
+  border-radius: var(--radius-mark);
+  background: color-mix(in srgb, var(--canvas) 82%, transparent);
+  text-overflow: ellipsis;
+  transform: translateX(var(--slide, 0));
+}
+
+.orbit-label[data-tight] {
+  visibility: hidden;
 }
 
 .orbit-label[data-chat] b {
@@ -227,10 +243,7 @@
 }
 
 .orbit-label[data-chat] span {
-  max-width: 100%;
-  overflow: hidden;
   color: var(--text);
-  text-overflow: ellipsis;
 }
 
 .orbit-win {
@@ -430,7 +443,8 @@
     border-radius: var(--radius-card) var(--radius-card) 0 0;
   }
 
-  body:has(.orbit-win:not([hidden])) :is(.orbit-ring, .orbit-peek, .pet) {
+  body:has(.orbit-win:not([hidden])) :is(.orbit-ring, .orbit-peek, .pet),
+  body:has(.ex-box:not([hidden])) :is(.orbit-ring, .orbit-fold, .pet-orb) {
     visibility: hidden;
   }
 

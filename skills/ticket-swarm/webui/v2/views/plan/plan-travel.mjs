@@ -1,5 +1,6 @@
 import { EASE, MOVE } from '../../shell/motion.mjs';
 import { STATION_IDS } from '../../../plan/plan-stations.mjs';
+import { keepOpen } from './plan-fresh.mjs';
 import { renewGate } from './plan-gate.mjs';
 import { renewTrack } from './plan-track.mjs';
 
@@ -160,6 +161,14 @@ function renewStage(view, next, [was, now]) {
   if (old.dataset.wait && old.dataset.wait === next.dataset.wait) {
     renewWait(old, next);
     return;
+  }
+  if (old.dataset.hold && old.dataset.hold === next.dataset.hold) {
+    keepOpen(old, next);
+    morph(old, next);
+    return;
+  }
+  if (old.dataset.pane === next.dataset.pane) {
+    keepOpen(old, next);
   }
   if (old.dataset.pane === next.dataset.pane || still()) {
     old.replaceWith(next);

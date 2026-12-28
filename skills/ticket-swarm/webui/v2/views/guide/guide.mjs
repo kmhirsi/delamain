@@ -1,7 +1,8 @@
 import { h, s } from '../../shell/dom.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { listenTips, marked, percent } from '../insights/viz.mjs';
-import { revealSection, sectionRail } from '../ui/ui-parts.mjs';
+import { sectionRail } from '../ui/ui-parts.mjs';
+import { revealSection } from '../ui/ui-rail.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { guideContext } from './guide-context.mjs';
 

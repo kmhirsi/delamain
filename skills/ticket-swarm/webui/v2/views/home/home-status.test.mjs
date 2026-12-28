@@ -129,8 +129,8 @@ test('the one message names the worst thing first, with its view', () => {
     text: '1 feature is being built, and 1 pull request waits for review. Nothing needs you right now.',
     view: 'map',
   });
-  assert.equal(briefOf(model({ features: [{ lane: 'planned' }] })).view, 'plan');
-  assert.equal(briefOf(model(), { drafts: 2 }).view, 'plan');
+  assert.equal(briefOf(model({ features: [{ lane: 'planned' }] })).view, null);
+  assert.equal(briefOf(model(), { drafts: 2 }), null);
   assert.deepEqual(briefOf(model(), { drafts: 0 }), {
     text: 'Nothing is in progress. Tell me what you want to build, or ask me where to start.',
     view: null,

@@ -1,6 +1,7 @@
 import { h } from '../../shell/dom.mjs';
 import { STATIONS, stationsOf, staysSame } from '../../../plan/plan-stations.mjs';
 import { glyph, ticketsState } from './plan-rail.mjs';
+import { keepOpen, viewsMenu, viewWord } from './plan-fresh.mjs';
 import { rippleOf } from './plan-ripple.mjs';
 import { asking } from './plan-session.mjs';
 
@@ -27,7 +28,8 @@ function wordOf(session, station) {
   if (station.state === 'skipped') {
     return [staysSame(session) ? 'no change' : 'no screen', false];
   }
-  return [station.result, false];
+  const view = station.state === 'done' ? null : viewWord(session, station.id);
+  return view ?? [station.result, false];
 }
 
 function refuse(box, el, tip, why) {
@@ -44,7 +46,8 @@ function refuse(box, el, tip, why) {
 }
 
 function stationButton(session, station, { box, at, shown, tip }) {
-  const [word, warn] = wordOf(session, station);
+  const [word, tone, lead] = wordOf(session, station);
+  const warn = tone === true || tone === 'amber' || tone === 'red';
   const el = h(
     'button',
     {
@@ -60,7 +63,12 @@ function stationButton(session, station, { box, at, shown, tip }) {
     },
     h('span', { class: 'pf-dot', 'aria-hidden': 'true' }, glyph('check')),
     h('b', {}, station.name),
-    h('small', { 'data-warn': warn ? 'true' : null }, word),
+    h(
+      'small',
+      { 'data-warn': warn ? 'true' : null, 'data-tone': typeof tone === 'string' ? tone : null },
+      lead ? h('span', { class: 'vf-lead' }, `${lead} `) : null,
+      word,
+    ),
   );
   el.addEventListener('click', () => {
     const now = box.stations[at];
@@ -90,7 +98,8 @@ export function trackOf(session, fx = {}, { shown = null, works = false, share =
       'data-works': works ? 'true' : null,
       style: `--now:${now / last};--next:${Math.min(1, (now + 1) / last)};--fill:${(now + share) / last}`,
     },
-    h('span', { class: 'pf-contract', 'aria-hidden': 'true' }, 'Contract'),
+    h('span', { class: 'pf-contract', 'aria-hidden': 'true' }),
+    viewsMenu(session),
     h('span', { class: 'pf-wire', 'aria-hidden': 'true' }, h('i'), h('i')),
     h('ol', {}, ...stations.map((one, at) => h('li', {}, stationButton(session, one, { box, at, shown, tip })))),
     tip,
@@ -106,4 +115,5 @@ export function renewTrack(old, next) {
     old.querySelector('.pf-tip').dataset.on = 'false';
   }
   Object.assign(box, { stations, pick });
+  keepOpen(old, next);
 }

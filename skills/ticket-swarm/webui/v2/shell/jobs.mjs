@@ -172,7 +172,7 @@ function drawBees() {
 
 function announce(list) {
   for (const job of list) {
-    if (state.running.has(job.id) && job.status !== 'running') {
+    if (state.running.has(job.id) && job.status !== 'running' && !job.plan) {
       const { head, stats, tone } = endWords(job);
       state.toast({ head, stats, tone, href: `#${job.view}` });
     }

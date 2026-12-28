@@ -361,8 +361,17 @@
 .ac-cols {
   display: grid;
   flex: 1;
-  grid-template-columns: 23rem minmax(0, 1fr);
+  grid-template-columns: clamp(20rem, var(--side, 23rem), max(20rem, 100% - 30rem)) minmax(0, 1fr);
   min-height: 0;
+}
+
+.ac-cols > .ac-talk,
+.ac-cols > .side-grip {
+  grid-area: 1 / 1;
+}
+
+.ac-cols > .ac-talk + section {
+  grid-area: 1 / 2;
 }
 
 .ac-cols > section {
@@ -534,6 +543,14 @@
 
   .ac-cols > section {
     overflow: visible;
+  }
+
+  .ac-cols > .ac-talk + section {
+    grid-area: 2 / 1;
+  }
+
+  .ac-cols > .side-grip {
+    display: none;
   }
 
   .ac-cols > .ac-talk {

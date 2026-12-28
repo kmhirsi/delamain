@@ -123,6 +123,7 @@
   font: var(--text-label) var(--mono);
 }
 
+.vf-pop > p,
 .ui-note {
   margin: var(--space-2) 0 0;
   color: var(--muted);
@@ -642,6 +643,10 @@
   margin: 0 0 var(--space-3);
 }
 
+.ui-row .human-coin {
+  position: static;
+}
+
 .ui-row .tabs {
   min-width: 16rem;
 }
@@ -932,10 +937,6 @@ details.ui-menu > div {
 
   .ui-samples > div:has(> .ui-row > .st) {
     overflow-x: auto;
-  }
-
-  .ui-row .human-coin {
-    position: static;
   }
 
   .ui-how {

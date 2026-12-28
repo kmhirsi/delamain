@@ -6,6 +6,7 @@ const dockOf = (s, fx) => planDock(s, fx).el;
 const { gateOf, subRows } = await import('./plan-rail.mjs');
 const { interviewStage } = await import('./plan-stages.mjs');
 const { answerText } = await import('./plan-session.mjs');
+const { freshDeck } = await import('./plan-ask.mjs');
 
 class El {
   constructor(tag) {
@@ -159,13 +160,14 @@ test('blockCards: on Code the file that fails names the card and its reason is t
   assert.deepEqual(blockCards(s, 'story', ['Approve it.']), [['Approve it.', null]]);
 });
 
-test('askScope: the open question is answered in the box; a part asks its planner', () => {
+test('askScope: the box asks the planner about the open question and answers none; a part asks its planner', () => {
   const s = session();
   s.decisions.push({ id: 'q', question: 'Q?', status: 'asking' });
   assert.deepEqual(askScope(s, 'interview'), {
     scope: 'Q3',
-    send: 'Answer Q3',
-    placeholder: 'Answer Q3 in your own words…',
+    about: 'q',
+    send: 'Ask the planner',
+    placeholder: 'Ask the planner, or type @ for files',
   });
   assert.deepEqual(askScope(session(), 'code'), {
     scope: 'Architecture',
@@ -180,15 +182,15 @@ test('askScope: the open question is answered in the box; a part asks its planne
   );
 });
 
-test('interviewStage: a settled question takes one line, a question that waits is dashed', () => {
+test('interviewStage: the scope takes one line for each answer, and an open question is not in it yet', () => {
   const s = session();
   s.decisions.push({ id: 'w', question: 'Unpin?', status: 'locked' });
   const lines = all(interviewStage(s, {})).filter((el) => el.tag === 'li');
   assert.deepEqual(
-    lines.map((el) => el.attrs.get('data-status')),
-    ['settled', 'settled', 'waiting'],
+    lines.map((el) => el.textContent),
+    ['Per user', 'Last run'],
   );
-  assert.match(lines[0].textContent, /Q1Where do the pins live\?Per user/);
+  assert.equal(all(lines[0])[1].attrs.get('title'), 'Where do the pins live? Click to change the answer.');
 });
 
 test('planDock: the Planner chat shows the last turns of the part over its box; Read the thread opens the History', () => {
@@ -206,21 +208,15 @@ test('planDock: the Planner chat shows the last turns of the part over its box; 
   assert.equal(dock.children[0].attrs.get('data-pet-slot'), '', 'the pet lands on the Planner head');
   assert.match(dock.textContent, /Architecture with the planner · 1 turn · \$0\.30/);
   const turns = dock.children.findIndex((el) => el.tag === 'ol');
-  const box = dock.children.findIndex((el) => el.tag === 'form');
+  const box = dock.children.findIndex((el) => el.attrs.has('data-seat'));
   assert.ok(turns >= 0 && box > turns, 'the box sits under the last turns');
   assert.match(dock.children[turns].textContent, /Estimated the impact/);
   assert.doesNotMatch(dock.children[turns].textContent, /Wrote the draft/);
-  assert.ok(item(dock.children[box], 'ask'));
   click(item(dock, 'read-thread'));
   assert.deepEqual(opened, ['history']);
   const quiet = dockOf(s, { part: 'interview' });
-  assert.match(quiet.textContent, /Questions with the planner · 0 turns/);
   assert.equal(item(quiet, 'read-thread'), undefined);
-  assert.equal(
-    quiet.children.some((el) => el.tag === 'ol'),
-    false,
-  );
-  assert.ok(item(quiet, 'ask'));
+  assert.match(quiet.textContent, /That was the last question\. The scope is written from your 2 answers/);
 });
 
 test('answerText: the screens a question settles read as their titles; other answers as they are', () => {
@@ -240,20 +236,22 @@ test('answerText: the screens a question settles read as their titles; other ans
   assert.doesNotMatch(text, /"title"/);
 });
 
-test('planFrame: Questions lists each question over the scope that grows, and its card takes the recommended answer', () => {
+test('planFrame: Questions shows the scope that grows, and one press on the card takes the recommended answer', () => {
   const s = session({ draft: null, scopeState: null });
   s.decisions.push({ id: 'last', question: 'Show the last run?', status: 'asking', recommended: 'Yes', after: [] });
-  const frame = planFrame(s, { iview: 'thread' });
+  const frame = planFrame(s, {});
   assert.equal(frame.attrs.get('data-station'), 'interview');
-  assert.match(frame.textContent, /Q1Where do the pins live\?Per user/);
-  assert.match(frame.textContent, /Show the last run\?/);
-  assert.match(frame.textContent, /Written as you answer\.Per userLast runStill to writePins/);
+  assert.match(
+    frame.textContent,
+    /Written as you answer\. Click a line to change its answer\.Per userLast runStill to writePins/,
+  );
   const station = item(frame, 'tile:interview');
   assert.equal(station.attrs.get('aria-current'), 'step');
   assert.match(station.textContent, /Questions1 open/);
   const sent = [];
-  const { card } = planDock(s, { part: 'idea', ui: { state: {}, send: (one) => sent.push(one), other() {} } });
-  assert.match(card.textContent, /Q3Show the last run\?Recommended: Yes/);
+  const ui = { state: { deck: freshDeck() }, send: (one) => sent.push(one), redraw() {} };
+  const { card } = planDock(s, { part: 'idea', ui });
+  assert.match(card.textContent, /Q3Show the last run\?1RecommendedYesBut…/);
   click(all(card).find((el) => el.tag === 'button' && el.textContent.startsWith('Accept')));
   assert.deepEqual(sent, [{ last: 'Yes' }]);
 });

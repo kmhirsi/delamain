@@ -86,12 +86,26 @@ function storyItems(impact) {
   ];
 }
 
-function uiItems(impact, screens) {
+function componentItem(one, screens) {
+  const drawing = screens.find(({ component }) => component === one.name)?.id;
+  return item('component', one, {
+    name: one.name,
+    group: 'Components',
+    ...(drawing && { drawing, at: [one.name, drawing] }),
+  });
+}
+
+function uiItems(impact, given) {
+  const screens = list(given);
+  const agreed = list(impact.components);
+  const drawnOnly = screens
+    .filter(({ component }) => component && !agreed.some(({ name }) => name === component))
+    .map(({ component, exists, note }) => ({ name: component, change: exists ? 'extend' : 'new', note }));
   return [
-    ...list(screens).map((one) =>
-      item('screen', one, { name: one.title ?? one.name ?? one.id, group: 'Screens', say: '' }),
-    ),
-    ...list(impact.components).map((one) => item('component', one, { name: one.name, group: 'Components' })),
+    ...screens
+      .filter(({ component }) => !component)
+      .map((one) => item('screen', one, { name: one.title ?? one.name ?? one.id, group: 'Screens', say: '' })),
+    ...[...agreed, ...drawnOnly].map((one) => componentItem(one, screens)),
   ];
 }
 
@@ -130,10 +144,15 @@ export function contractItems(impact, { screens = [] } = {}) {
   return { code: once(codeItems(given)), story: once(storyItems(given)), ui: once(uiItems(given, screens)) };
 }
 
+const drawingFails = ({ drawing }, verdict) => {
+  const found = drawing ? verdict?.items?.[`screen:${drawing}`] : null;
+  return found?.state === 'off' ? found : null;
+};
+
 export function withVerdict(items, verdict) {
   return Object.fromEntries(
     Object.entries(items).map(([part, own]) => {
-      const agreed = own.map((one) => ({ ...one, ...verdict?.items?.[one.key] }));
+      const agreed = own.map((one) => ({ ...one, ...verdict?.items?.[one.key], ...drawingFails(one, verdict) }));
       return [part, [...agreed, ...list(verdict?.extra).filter((one) => one.part === part)]];
     }),
   );

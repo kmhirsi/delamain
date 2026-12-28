@@ -26,14 +26,14 @@ export default {
       id: 'open',
       action: 'The owner opens the plan',
       settle: dock,
-      caption: 'The first step: one question at a time, and the scope that fills beside it.',
-      anchors: { track, card: '.pf-questions .question >> nth=0', accept: '[data-accept] >> nth=0', step, dock },
+      caption: 'The first step: one question at a time in the chat, and the scope that fills beside it.',
+      anchors: { track, card: '.pq-card', accept: '[data-accept] >> nth=0', step, dock },
       notes: [
         { on: 'track', text: 'The steps of a plan, in their order. A step opens when the one before it is approved.' },
         { on: 'card', text: 'One question with its options, and the answer the agent would pick.' },
         { on: 'accept', text: 'Y accepts the recommended answer.' },
         { on: 'step', text: 'What comes next, always in this place.' },
-        { on: 'dock', text: 'The Planner chat: the open question, and a box to answer or to ask.' },
+        { on: 'dock', text: 'The one chat of the plan: the questions, the answers, and a box to ask the planner.' },
       ],
     },
     {
@@ -63,10 +63,10 @@ export default {
         await page.unrouteAll({ behavior: 'wait' });
         await scene('round2');
       },
-      settle: '.pf-q[data-status="asking"]',
+      settle: '.pq-card',
       clip: true,
       caption: 'The answers are in the scope, and round 2 asks the next question.',
-      anchors: { settled: '[data-land] >> nth=0', card: '.pf-questions .question >> nth=0' },
+      anchors: { settled: '[data-land] >> nth=0', card: '.pq-card' },
       notes: [
         { on: 'settled', text: 'What the owner settled so far.' },
         { on: 'card', text: 'The question of round 2, with its options and the answer the agent would pick.' },
@@ -75,8 +75,13 @@ export default {
     {
       id: 'spec',
       place: { id: 'spec', name: 'Scope', in: 'session' },
-      action: 'accepts, and reads the scope',
-      ...later('scoped', '[data-accept]'),
+      action: 'accepts the last one, and goes on to the scope',
+      trigger: '[data-accept]',
+      go: async ({ press, scene, tap }) => {
+        await press('[data-accept]');
+        await scene('scoped');
+        await tap('[data-item="next"]');
+      },
       settle: '[data-item="approve-scope"]',
       clip: true,
       caption: 'The scope: what the feature does, before anything is drawn.',

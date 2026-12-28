@@ -226,7 +226,7 @@ test('a question in the History of the plan is answered in the dock and changes 
   await at('rev:1').click();
   await page.locator('.ph .pf-head [data-item="ask-open"]').click();
   await at('ask').fill('What did r1 change?');
-  await at('ask-send').click();
+  await page.locator('.plan-chat [data-planner] .talk-send').click();
   await page.locator('[data-item="questions"] [data-state="reading"]').waitFor();
   assert.match(await at('questions').textContent(), /Reading the history from r1/u);
   release();

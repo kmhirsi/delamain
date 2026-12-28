@@ -46,6 +46,7 @@ const byClass = (el, name) => all(el).filter((one) => (one.attrs.get('class') ??
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const { indexSeen, plans, removePlan, standing } = await import('./plan-index.mjs');
+const { plansNow, takePlans } = await import('../../shell/plan-feed.mjs');
 
 const settled = { id: 'one', question: 'One?', status: 'settled', answer: 'yes' };
 
@@ -212,4 +213,38 @@ test('a plan not on the board says which step comes next', () => {
   assert.equal(standing(session('s', { impact, signoff: {} })), 'Next: UX');
   assert.equal(standing(session('s', { impact, signoff: { story: true } })), 'Next: Architecture');
   assert.equal(standing(session('s', { impact })), 'Ready for the board');
+});
+
+test('a plan in planning says the words of its orb, and leaves the feed with a delete until its Undo', async () => {
+  const one = {
+    id: 'draft',
+    idea: 'Plan draft',
+    state: 'done',
+    createdAt: '2026-12-20T10:00:00Z',
+    updatedAt: '2026-12-20T10:00:00Z',
+    decisions: [{ id: 'one', question: 'One?', status: 'asking' }],
+  };
+  takePlans([one]);
+  assert.equal(standing(session('draft', { signoff: {} })), plansNow()[0].word);
+  const { ui } = uiOf();
+  removePlan(ui, session('draft'));
+  assert.deepEqual(plansNow(), []);
+  await flush();
+  byClass(body, 'toast')
+    .at(-1)
+    .children.find((el) => el.tag === 'button')
+    .on.click();
+  assert.equal(plansNow().length, 1);
+  takePlans([]);
+});
+
+test('a plan is listed by its short name, and its whole idea is the hint', () => {
+  const idea = 'The new feature, orchestrator and delamain chat boxes are not the same. Make them the same.';
+  const el = plans(uiOf().ui, [session('named', { idea, name: 'Chat boxes' }), session('older', { idea })], NOW);
+  assert.deepEqual(
+    all(el)
+      .filter((one) => one.attrs.get('title') === idea)
+      .map((one) => one.textContent),
+    ['Chat boxes', 'Orchestrator and delamain chat'],
+  );
 });

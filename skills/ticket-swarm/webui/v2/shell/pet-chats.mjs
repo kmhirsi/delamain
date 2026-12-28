@@ -23,13 +23,13 @@ export function markOf(chat, { current, seen, since }) {
   return read ? 'done' : chat.at === 'fail' ? 'fail' : 'new';
 }
 
+export const staysUp = ({ mark, updated, closed = 0 }, now = Date.now()) =>
+  mark !== 'done' || (now - updated < RECENT_MS && closed < updated);
+
 export function chatsShown(threads, { current, seen = {}, closed = {}, since = 0, now = Date.now() }) {
   return threads
     .map((chat) => ({ ...chat, mark: markOf(chat, { current, seen, since }) }))
-    .filter(
-      ({ id, mark, updated }) =>
-        id === current || mark !== 'done' || (now - updated < RECENT_MS && (closed[id] ?? 0) < updated),
-    )
+    .filter(({ id, mark, updated }) => id === current || staysUp({ mark, updated, closed: closed[id] }, now))
     .toSorted((a, b) => (a.born ?? 0) - (b.born ?? 0));
 }
 
