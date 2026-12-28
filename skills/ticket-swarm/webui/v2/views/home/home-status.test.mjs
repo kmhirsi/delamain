@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { VIEWS } from '../../shell/router.mjs';
-import { AXES, briefOf, contextLines, isFresh, tilesOf } from './home-status.mjs';
+import { AXES, briefOf, briefWords, contextLines, isFresh, tilesOf } from './home-status.mjs';
 
 const model = (over = {}) => ({
   inbox: [],
@@ -126,7 +126,7 @@ test('the one message names the worst thing first, with its view', () => {
   assert.match(briefOf(model({ inbox: [{}] })).text, /^One thing waits for you\./u);
   assert.equal(briefOf(unready).view, 'health');
   assert.deepEqual(briefOf(building), {
-    text: '1 feature is being built, and 1 pull request waits for review. Nothing needs you right now.',
+    text: '1 feature is being built, and 1 feature gets ready for your review. Nothing needs you right now.',
     view: 'map',
   });
   assert.equal(briefOf(model({ features: [{ lane: 'planned' }] })).view, 'plan');
@@ -166,4 +166,30 @@ test('a chat that asks comes first on the home page, by name, unless it is on sc
   });
   assert.equal(briefOf(m, { shown: (id) => id === 't1' }).chat, 't2');
   assert.equal(briefOf(m, { shown: () => true }).chat, undefined);
+});
+
+const said = (...features) => briefOf(model({ features }));
+
+test('the one message names the pull request that waits, and links to its feature', () => {
+  const slots = { lane: 'pr', n: 398, title: 'Name the save slots', pr: { n: 412, state: 'OPEN' } };
+  assert.deepEqual(said(slots), {
+    pull: '#412 Name the save slots',
+    hash: '#feature/398',
+    text: ' waits for your review. Nothing else needs you.',
+    view: 'map',
+  });
+  assert.equal(briefWords(said(slots)), '#412 Name the save slots waits for your review. Nothing else needs you.');
+  assert.equal(
+    said(slots, { lane: 'live' }).text,
+    ' waits for your review, and 1 feature is being built. Nothing else needs you.',
+  );
+  assert.equal(
+    said(slots, slots, { lane: 'live' }).text,
+    '2 pull requests wait for your review, and 1 feature is being built. Nothing else needs you.',
+  );
+  assert.equal(
+    said({ ...slots, landing: { state: 'run' } }).text,
+    '1 feature gets ready for your review. Nothing needs you right now.',
+  );
+  assert.equal(said({ lane: 'live' }).text, '1 feature is being built. Nothing needs you right now.');
 });
