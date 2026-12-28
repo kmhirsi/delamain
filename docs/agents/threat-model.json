@@ -112,7 +112,7 @@
         "line": 41,
         "text": "'Bash(git push:*)',"
       },
-      "why": "A push by a swarm agent or an Orchestrator is refused however it is written. An Orchestrator on Claude may push the branch of its parent. A push sent by a script, or by your own chat on Claude, still goes out. This stops a slip, not a tricked agent.",
+      "why": "A push by a swarm agent or an Orchestrator is refused in every spelling we know, hidden ones too. An Orchestrator on Claude may push the branch of its parent. A push sent by a script, or by your own chat on Claude, still goes out. This stops a slip, not a tricked agent.",
       "proof": [
         { "kind": "tested", "file": "skills/ticket-swarm/private/agent-hook.test.mjs" },
         { "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs" }
