@@ -663,7 +663,7 @@ Six rules:
 }
 ```
 
-- **States.** `open` (nothing stops it), `accepted` (the owner lives with it; `accepted` says why and `acceptedAt` since when) and `guarded` (its `guard` stops it). `proof` says how the guard was checked: `tested` (a test covers it), `attacked` (a test plays the attacker), `verified` (the owner read it) or `proven`.
+- **States.** `open` (nothing stops it), `accepted` (the owner lives with it; `accepted` says why and `acceptedAt` since when) and `guarded` (its `guard` stops it). `proof` says how the guard was checked: `tested` (a test covers it), `attacked` (a test plays the attacker), `verified` (the owner read it) or `proven`. A test counts only when it runs the line of the guard and fails without it: one that puts a stand-in in its place is no proof.
 - **Places.** `in` is the ways in, and `guard` the file that stops it. A place has a `file`, and a `line` with the `text` that stands on it, so a line that moved is found again. A file or a text that is gone is a red warning with the threat it belongs to, and a guard that is gone opens its threat again.
 - **Confirmed.** An agent can write a draft; only the owner confirms it. The box shows the draft as two lists, what we protect and from whom, to untick what does not matter; **Confirm** writes the date and a digest of the model into the file (`POST /codebase/threats/confirm`), and takes out what is unticked with its threats. A later edit of the model asks for it again; a moved line does not. The head says `draft` until then.
 - **No model.** The view says **No threat model yet** and lists what was found in the code. It never says that a repo is safe because nothing was found. A file that cannot be read is a red warning with each reason.
