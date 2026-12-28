@@ -15,6 +15,8 @@ const NPM_VALUES = new Set(['-C', '--prefix', '-w', '--workspace', '--loglevel']
 const NPM_WORDS = { t: 'test', tst: 'test', 'run-script': 'run', rum: 'run', urn: 'run' };
 const SWARMS = new Set(['swarm.mjs', 'cli.mjs', 'delamain']);
 const PARENT_BRANCH = /^(?:refs\/heads\/)?parent\/\d+$/u;
+const HIDDEN_WORD = /^[\w-]*\$[\w$(){}-]*$/u;
+const SAYS_GIT = /\b(?:git|push)\b/iu;
 const PLAIN = /^[a-z][a-z\d-]*$/iu;
 const SET_ALIAS = /^(?:\$?env:)?GIT_CONFIG_(?:KEY_\d+|PARAMETERS)=.*alias\./isu;
 export const UNREADABLE = 'git with a command that cannot be read';
@@ -43,7 +45,7 @@ function aliasOf(args, sub) {
 export function gitCall(args) {
   const [first] = positionals(args, GIT_VALUES);
   const rest = first ? args.slice(first.at + 1) : [];
-  const words = (aliasOf(args, first?.word) ?? first?.word ?? '').split(/[\s,]+/u);
+  const words = (aliasOf(args, first?.word) ?? first?.word ?? '').replaceAll('\\', '').split(/[\s,]+/u);
   return { sub: words[0] === 'send-pack' ? 'push' : words[0], raw: words[0], rest: [...words.slice(1), ...rest] };
 }
 
@@ -69,12 +71,12 @@ function hiddenCalls(args) {
 
 const piped = (tokens, at) => tokens.slice(0, at).some((token) => namesOf(token).includes('xargs'));
 
-function isUnreadable(tokens) {
+function isUnreadable(tokens, saysGit) {
   const at = programAt(tokens);
-  if (!namesOf(tokens[at] ?? '').includes('git')) {
-    return false;
-  }
   const { raw } = gitCall(tokens.slice(at + 1));
+  if (!namesOf(tokens[at] ?? '').includes('git')) {
+    return saysGit && Boolean(tokens[at]?.includes('$()')) && HIDDEN_WORD.test(raw);
+  }
   return raw === '' ? piped(tokens, at) : !PLAIN.test(raw);
 }
 
@@ -152,7 +154,8 @@ export function brokenRule(commands, entries, { orchestrator = false } = {}) {
   if (simple) {
     return simple.command;
   }
-  if (commands.some((tokens) => isUnreadable(tokens) || tokens.some((token) => SET_ALIAS.test(token)))) {
+  const saysGit = commands.some((tokens) => tokens.some((token) => SAYS_GIT.test(token)));
+  if (commands.some((tokens) => isUnreadable(tokens, saysGit) || tokens.some((token) => SET_ALIAS.test(token)))) {
     return UNREADABLE;
   }
   const lines = commands
