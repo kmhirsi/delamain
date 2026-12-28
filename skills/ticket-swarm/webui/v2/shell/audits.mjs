@@ -8,9 +8,10 @@ export function onAudits(act) {
   return () => listeners.delete(act);
 }
 
-function tell(audits) {
+function tell({ audits, scans }) {
+  const news = { ...(audits ? { audits } : {}), ...(scans ? { scans } : {}) };
   for (const act of listeners) {
-    act(audits);
+    act(news);
   }
 }
 
@@ -28,9 +29,9 @@ async function ask(path, body = null) {
 export async function refreshAudits() {
   asked += 1;
   const mine = asked;
-  const { audits } = await ask('/codebase/audits');
-  if (audits && mine === asked) {
-    tell(audits);
+  const news = await ask('/codebase/audits');
+  if (news.audits && mine === asked) {
+    tell(news);
   }
 }
 
@@ -38,7 +39,16 @@ export async function settleFinding(sent) {
   const answer = await ask('/codebase/audits/act', sent);
   if (answer.audits) {
     asked += 1;
-    tell(answer.audits);
+    tell(answer);
+  }
+  return answer;
+}
+
+export async function runScan(kind, { join = false } = {}) {
+  const answer = await ask('/codebase/scans', { kind, join });
+  if (answer.scans) {
+    asked += 1;
+    tell(answer);
   }
   return answer;
 }

@@ -613,9 +613,9 @@ function confirmed(threatModel) {
   redrawAll();
 }
 
-onAudits((audits) => {
+onAudits((news) => {
   if (read.snapshot && read.snapshot.branch === null) {
-    read.snapshot = { ...read.snapshot, audits };
+    read.snapshot = { ...read.snapshot, ...news };
     redrawAll();
   }
 });

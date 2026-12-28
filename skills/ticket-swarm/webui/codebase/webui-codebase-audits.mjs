@@ -1,27 +1,15 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
 import { AuditError, auditAt, auditedBy, diskTree, isSettling, settledBy } from '../../health/architecture-record.mjs';
 import { readAudit } from '../../mcp/audit-tool.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { readKept, writeKept } from './webui-codebase-kept.mjs';
+import { headSha, scansOf } from './webui-codebase-scans.mjs';
 
-const FOLDER = path.join('.claude', 'swarm', 'audits');
-const fileOf = (root) => path.join(root, FOLDER, 'audits.json');
+const FILE = 'audits.json';
 const isRecord = (one) => Array.isArray(one?.findings) && Array.isArray(one.last?.read);
 
-function recordsOf(root) {
-  try {
-    const records = JSON.parse(readFileSync(fileOf(root), 'utf8'));
-    return Object.fromEntries(Object.entries(records).filter(([, one]) => isRecord(one)));
-  } catch {
-    return {};
-  }
-}
+const recordsOf = (root) => Object.fromEntries(Object.entries(readKept(root, FILE)).filter(([, one]) => isRecord(one)));
 
-function keep(root, records) {
-  mkdirSync(path.join(root, FOLDER), { recursive: true });
-  writeFileSync(path.join(root, FOLDER, '.gitignore'), '*\n');
-  writeFileSync(fileOf(root), `${JSON.stringify(records, null, 2)}\n`);
-}
+const keep = (root, records) => writeKept(root, FILE, records);
 
 export function auditsOf(root) {
   const tree = diskTree(root);
@@ -69,5 +57,5 @@ export const settleFindingRoute =
 export const auditsRoute =
   ({ root }) =>
   async ({ res }) => {
-    reply(res, 200, { audits: auditsOf(root) });
+    reply(res, 200, { audits: auditsOf(root), scans: scansOf(root, { sha: await headSha(root) }) });
   };

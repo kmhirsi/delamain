@@ -16,6 +16,7 @@ import {
 import { goWith, hashWith, plural } from './codebase-head.mjs';
 import { threatDetail } from './codebase-threat-detail.mjs';
 import { act, nameOf } from './codebase-threat-kit.mjs';
+import { scanItems } from './codebase-scan-items.mjs';
 import { askDelamain, draftAsk, updateAsk } from './codebase-threat-prompt.mjs';
 import { agentButton } from '../../shell/agent-button.mjs';
 import { boxHead, foldOf, segOf } from '../../shell/canvas-kit.mjs';
@@ -351,6 +352,7 @@ function drawnItems(snapshot, model, opts) {
           threats.length === 0 ? say('No threat names it.') : null,
           ...threatGroups(threats, shown),
           goneThreats(opts.draft),
+          ...scanItems(snapshot, opts),
           ...unnamedFold(snapshot, opts),
         ]),
   ];
@@ -369,7 +371,11 @@ export function threatItems(snapshot, opts) {
     whyBroken(snapshot, model, opts),
     ...(isDrawn(model)
       ? drawnItems(snapshot, model, opts)
-      : [model.state === 'none' ? firstItems(snapshot, opts) : null, ...foundItems(snapshot, opts)]),
+      : [
+          model.state === 'none' ? firstItems(snapshot, opts) : null,
+          ...scanItems(snapshot, opts),
+          ...foundItems(snapshot, opts),
+        ]),
     other,
   ].filter(Boolean);
 }
