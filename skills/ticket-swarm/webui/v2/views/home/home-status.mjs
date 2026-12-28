@@ -91,6 +91,36 @@ export function tilesOf(model, extra = {}) {
   });
 }
 
+const isOpen = (feature) => feature.pr?.state === 'OPEN' && feature.landing?.state !== 'run';
+
+function workOf(model) {
+  const live = features(model, 'live').length;
+  const ended = features(model, 'pr');
+  const open = ended.filter(isOpen);
+  const soon = ended.length - open.length;
+  if (live + ended.length === 0) {
+    return null;
+  }
+  const parts = [
+    open.length > 1 && `${open.length} pull requests wait for your review`,
+    live > 0 && `${plural(live, 'feature is', 'features are')} being built`,
+    soon > 0 && `${plural(soon, 'feature gets', 'features get')} ready for your review`,
+  ].filter(Boolean);
+  if (open.length !== 1) {
+    const rest = open.length > 0 ? 'Nothing else needs you.' : 'Nothing needs you right now.';
+    return { text: `${parts.join(', and ')}. ${rest}`, view: 'map' };
+  }
+  const [{ n, title, pr }] = open;
+  return {
+    pull: [`#${pr.n}`, title].filter(Boolean).join(' '),
+    hash: `#feature/${n}`,
+    text: `${[' waits for your review', ...parts].join(', and ')}. Nothing else needs you.`,
+    view: 'map',
+  };
+}
+
+export const briefWords = ({ pull = '', text }) => `${pull}${text}`;
+
 export function briefOf(model, extra = {}) {
   const tiles = new Map(tilesOf(model, extra).map((t) => [t.view, t]));
   const waits = inboxCount(model);
@@ -111,14 +141,9 @@ export function briefOf(model, extra = {}) {
   if (health?.tone === 'red') {
     return { text: `This repo is not ready for agents yet. ${health.text}. Health says what to fix.`, view: 'health' };
   }
-  const live = features(model, 'live').length;
-  const review = features(model, 'pr').length;
-  if (live > 0 || review > 0) {
-    const parts = [
-      live > 0 && `${plural(live, 'feature is', 'features are')} being built`,
-      review > 0 && `${plural(review, 'pull request waits', 'pull requests wait')} for review`,
-    ].filter(Boolean);
-    return { text: `${parts.join(', and ')}. Nothing needs you right now.`, view: 'map' };
+  const work = workOf(model);
+  if (work) {
+    return work;
   }
   if ((extra.drafts ?? 0) > 0 || features(model, 'planned').length > 0) {
     return { text: 'Nothing runs. A plan is ready to go on with in Planning.', view: 'plan' };

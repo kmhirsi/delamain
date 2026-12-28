@@ -268,9 +268,10 @@ function brief(model) {
   return h(
     'p',
     { class: 'home-brief' },
+    said.pull ? h('a', { href: said.hash }, said.pull) : null,
     said.text,
-    said.view ? ' ' : null,
-    said.view ? h('a', { href: `#${said.view}` }, `Open ${AXIS_NAME.get(said.view)}`) : null,
+    said.view && !said.pull ? ' ' : null,
+    said.view && !said.pull ? h('a', { href: `#${said.view}` }, `Open ${AXIS_NAME.get(said.view)}`) : null,
   );
 }
 
