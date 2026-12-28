@@ -1408,7 +1408,7 @@ const draftsOf = (thread) =>
     .map((item) => `${item.id}:${item.state}`)
     .join(' ');
 
-const HANDED_IN = new Set(['audited', 'attacked']);
+const HANDED_IN = new Set(['audited', 'attacked', 'noted']);
 const auditsIn = (thread) =>
   (thread?.items ?? []).filter((item) => HANDED_IN.has(item.kind) && item.state === 'taken').length;
 

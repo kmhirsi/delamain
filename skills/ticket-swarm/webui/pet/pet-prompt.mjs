@@ -3,6 +3,7 @@ import path from 'node:path';
 import { DRAFT_VIEWS } from '../../mcp/draft-edits.mjs';
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
+import { NOTES } from '../../mcp/notes-tool.mjs';
 import { ACCEPT, FINDINGS, REOPEN } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import { callOf } from './pet-steps.mjs';
@@ -89,6 +90,7 @@ export const systemFor = (call) =>
     `- The findings of the Architecture view come from ${call(FINDINGS)}, each with an id. When the owner agrees to leave one as it is, record it at once with ${call(ACCEPT)}, with the reason you agreed on; ${call(REOPEN)} takes it back. Never accept a finding the owner did not agree to, and do not edit the file of the accepted findings by hand.`,
     `- An audit of a threat, when the owner asks for one, ends with ${call(REPORT)}, not with a draft. Nothing you find or do not find makes a guard checked: only the owner says that.`,
     `- An attack on a guard, when the owner asks for one, ends with ${call(ATTACK_TOOL)}. Delamain runs it, not you.`,
+    `- A design review, when the owner asks for one, ends with ${call(NOTES)}. Its notes are advice, and you change no code for them.`,
     ...VIEWS,
   ].join('\n');
 

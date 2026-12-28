@@ -44,6 +44,10 @@ export const KINDS = {
     'Published developer files',
     'The package ships files that only developers need. Leave them out in the files of the package.',
   ],
+  design: [
+    'Design notes',
+    'What a reviewer expects to hurt at the next change. Each is advice: fix it, plan it, or accept it.',
+  ],
   relies: ['Parts that rely on many', 'A part that uses most of the others changes when any of them does.'],
   scattered: ['Scattered areas', 'An area with its files in many folders. Bring them together, or split the area.'],
   mixed: ['Mixed folders', 'A folder with files of many areas. Give each area its folder.'],

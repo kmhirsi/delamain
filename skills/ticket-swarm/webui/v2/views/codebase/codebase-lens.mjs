@@ -13,6 +13,7 @@ const ORDER = [
   ['unused'],
   ['surface-no-story'],
   ['cycle'],
+  ['design'],
   ['dev-import', 'dev-published'],
   ['relies'],
   ['scattered', 'mixed'],

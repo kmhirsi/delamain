@@ -5,6 +5,7 @@ import path from 'node:path';
 import { DRAFT_VIEWS, EDITS_MAX, FILES_MAX, readDraft, TITLE_MAX } from './draft-edits.mjs';
 import { ATTACK_SPEC, ATTACK_TOOL, runReported } from './attack-tool.mjs';
 import { REPORT, REPORT_SPEC, runReport } from './audit-tool.mjs';
+import { NOTES, NOTES_SPEC, runNotes } from './notes-tool.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
@@ -100,6 +101,9 @@ function check(args, tool) {
   if (tool === REPORT) {
     return runReport(args, ROOT);
   }
+  if (tool === NOTES) {
+    return runNotes(args, ROOT);
+  }
   if (tool === ATTACK_TOOL) {
     return runReported(args, ROOT);
   }
@@ -125,6 +129,7 @@ const TOOLS = [
   },
   REPORT_SPEC,
   ATTACK_SPEC,
+  NOTES_SPEC,
   ...FINDING_SPECS,
 ];
 

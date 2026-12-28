@@ -9,6 +9,7 @@ import { attacksOf } from '../codebase/webui-codebase-attacks.mjs';
 import { checkMentions, checkPastes, checkUploads } from './pet-input.mjs';
 import { checkAttach, inRoot, petMessage, readFiles } from './pet-prompt.mjs';
 import { answerLine, petArgs, petSessions } from './pet-session.mjs';
+import { notesOf } from '../../health/index.mjs';
 
 const root = mkdtempSync(path.join(tmpdir(), 'pet-'));
 writeFileSync(path.join(root, 'a.md'), '# A');
@@ -186,6 +187,45 @@ describe('the pet session, audits', () => {
     );
     assert.match(cards[1].error, /id of a threat/u);
     assert.equal(edits, 1);
+    pet.close();
+  });
+});
+
+describe('the pet session, design notes', () => {
+  it('keeps the notes an agent hands in, says how many the code does not hold, and refuses a call with no list', async () => {
+    const made = draftRepo();
+    const { pet, id, child } = await startDrafting(made);
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__report_design_notes', input }],
+        },
+      });
+    const note = { title: 'The colour is written twice.', cost: 'One stays old.', fix: 'Share it.', smell: 'Shallow' };
+    const real = { path: 'src/app.css', line: 2, quote: '--accent: #06c;' };
+    hand('t1', {
+      notes: [
+        { ...note, places: [real] },
+        { ...note, places: [{ ...real, quote: 'gone' }] },
+      ],
+    });
+    hand('t2', {});
+    const cards = (await pet.view({ id, since: -1 })).changed
+      .map(([, item]) => item)
+      .filter((item) => item.kind === 'noted');
+    assert.deepEqual(
+      cards.map((one) => [one.state, one.found, one.dropped]),
+      [
+        ['taken', 1, 1],
+        ['failed', undefined, undefined],
+      ],
+    );
+    assert.deepEqual(
+      notesOf(made).map((one) => one.title),
+      ['The colour is written twice.'],
+    );
     pet.close();
   });
 });
@@ -673,6 +713,7 @@ describe('the pet prompt', () => {
       'mcp__swarm-home__propose',
       'mcp__swarm-home__report_audit',
       'mcp__swarm-home__report_attack',
+      'mcp__swarm-home__report_design_notes',
       'mcp__swarm-home__findings',
       'mcp__swarm-home__accept_findings',
       'mcp__swarm-home__reopen_findings',

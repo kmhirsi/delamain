@@ -89,6 +89,14 @@ void test('a draft that is over is one line: committed, discarded or replaced; o
 const attackCard = (more) =>
   auditCard({ id: 'a1', kind: 'attacked', title: 'Walks in', threat: 'x', state: 'taken', ...more });
 
+const notesCard = (more) => auditCard({ id: 'n1', kind: 'noted', state: 'taken', found: 2, dropped: 1, ...more });
+
+void test('design notes that were handed in are advice, and their card opens the findings', () => {
+  assert.match(notesCard().textContent, /2 in the findings\. They are advice, and block nothing\. 1 left out/u);
+  assert.equal(notesCard().querySelector('a').getAttribute('href'), '#codebase?look=on');
+  assert.match(notesCard({ found: 0, dropped: 0 }).textContent, /Nothing to note\./u);
+});
+
 void test('an attack that was handed in waits for the owner', () => {
   assert.match(attackCard().textContent, /Attack: Walks in.*It waits for you\. Look at it on the map/u);
   assert.equal(attackCard({ state: 'failed', error: 'It has no rule.' }).querySelector('a'), null);

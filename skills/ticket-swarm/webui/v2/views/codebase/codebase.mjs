@@ -81,6 +81,7 @@ import { contractBox, countOf } from '../contract/contract-box.mjs';
 import { pinch } from '../../shell/pinch.mjs';
 import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
 import { h, icon } from '../../shell/dom.mjs';
+import { designButton } from './codebase-design-ask.mjs';
 import { planAll } from './codebase-plan-all.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
@@ -455,7 +456,9 @@ function findingDetail(finding) {
     said ? h('p', { class: 'cb-accepted' }, said) : null,
     h('p', { class: 'cb-finding-text', title: finding.text }, finding.text),
     detailList('Names', finding.names ?? []),
-    detailList('Files', findingFiles(finding), fileLine),
+    finding.spots
+      ? detailList('Places', finding.spots, fileLine)
+      : detailList('Files', findingFiles(finding), fileLine),
     finding.accepted
       ? null
       : h(
@@ -591,6 +594,9 @@ function listItems(snapshot, place, lens) {
     found.length > 0 ? h('label', { class: 'field cb-find', 'data-size': 'small' }, filter) : null,
     body,
     found.length > 0 ? plan.el : null,
+    lens === 'structure' && (snapshot.branch ?? null) === null
+      ? h('p', { class: 'cb-plan' }, designButton(place))
+      : null,
   );
 }
 
