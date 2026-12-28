@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { isDevFile } from './architecture-dev.mjs';
+import { aside, isGenerated } from './architecture-shipped.mjs';
 import { isTestFile } from './architecture-uses.mjs';
 import { maskOf } from './code-mask.mjs';
 import { digestOf, readCache } from './read-cache.mjs';
@@ -115,18 +116,25 @@ export function waysIn(file, text) {
 
 const read = readCache();
 
-export function waysOf({ tracked, texts, files, support = [] }) {
+export function waysOf({ tracked, texts, files, support = [], drawn = false }) {
   const partOf = new Map(files.map((file) => [file.path, file.part]));
+  const product = tracked.filter(isProduct);
+  const readable = product.filter((file) => texts.has(file) && packWaysOf(file));
+  const left = aside(readable, texts);
+  const isDev = (file, part) => support.includes(part) || (left.has(file) && !(drawn && part));
   const found = [];
   const unread = new Map();
   read.begin();
-  for (const file of tracked.filter(isProduct)) {
+  for (const file of product) {
     const text = texts.get(file);
     const part = partOf.get(file) ?? null;
     if (text !== undefined && packWaysOf(file)) {
+      if (isGenerated(file, text)) {
+        continue;
+      }
       for (const { way, lines } of read.get(`${file}\n${digestOf(text)}`, () => waysIn(file, text))) {
         const { side, name, quiet } = WAYS[way];
-        const marks = { ...(quiet ? { quiet } : {}), ...(support.includes(part) ? { dev: true } : {}) };
+        const marks = { ...(quiet ? { quiet } : {}), ...(isDev(file, part) ? { dev: true } : {}) };
         found.push({ way, side, name, file, lines, part, ...marks });
       }
     } else if (part && !support.includes(part) && SOURCE.test(file) && !NOT_CODE.test(file)) {
