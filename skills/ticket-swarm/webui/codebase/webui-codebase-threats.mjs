@@ -10,11 +10,15 @@ import {
   readThreats,
 } from '../../health/architecture-record.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { hasLink } from './webui-codebase-records.mjs';
 
 function rewrite(root, now, change) {
   const file = path.join(root, THREAT_DOC);
   if (!existsSync(file)) {
     throw new ThreatError(404, `There is no ${THREAT_DOC}.`);
+  }
+  if (hasLink(root, THREAT_DOC)) {
+    throw new ThreatError(409, `${THREAT_DOC} is a link, so it is not written.`);
   }
   const at = new Date(now).toISOString().slice(0, 10);
   const text = change(readFileSync(file, 'utf8'), at);

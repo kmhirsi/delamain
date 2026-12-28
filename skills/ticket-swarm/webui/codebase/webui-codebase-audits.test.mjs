@@ -7,6 +7,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { THREAT_DOC } from '../../health/architecture-record.mjs';
 import { runReport } from '../../mcp/audit-tool.mjs';
+import { recordFile } from './webui-codebase-records.mjs';
 import { auditsOf, settleFindingRoute, takeAudit } from './webui-codebase-audits.mjs';
 import { checklistFor, checklistRoute } from './webui-codebase-checklist.mjs';
 
@@ -47,6 +48,7 @@ function folder(t) {
 
 function repoOf(t, model = JSON.stringify(MODEL)) {
   const root = folder(t);
+  mkdirSync(path.join(root, '.git'));
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   writeFileSync(path.join(root, 'door.py'), 'open_door()\n');
   writeFileSync(path.join(root, THREAT_DOC), model);
@@ -67,7 +69,7 @@ async function post(route, body, origin = 'http://127.0.0.1:4321') {
   return answer;
 }
 
-const audits = (root) => path.join(root, '.claude', 'swarm', 'audits');
+const kept = (root) => recordFile(root, 'audits.json');
 
 test('an audit is kept on this computer, in a folder git never takes, and leaves the threat model as it was', (t) => {
   const root = repoOf(t);
@@ -75,18 +77,18 @@ test('an audit is kept on this computer, in a folder git never takes, and leaves
   assert.equal(takeAudit(root, REPORT, { now: DAY }).ok, true);
   const { a } = auditsOf(root);
   assert.deepEqual([a.at, a.findings[0].title, a.findings[0].line], ['2026-12-28', 'No lock', 1]);
-  assert.equal(readFileSync(path.join(audits(root), '.gitignore'), 'utf8'), '*\n');
+  assert.ok(kept(root).startsWith(path.join(root, '.git')));
   assert.equal(readFileSync(path.join(root, THREAT_DOC), 'utf8'), before);
 });
 
 test('a refused report, a broken model and a broken store keep nothing and break nothing', (t) => {
   const root = repoOf(t);
   assert.equal(takeAudit(root, { ...REPORT, threat: 'b' }).ok, false);
-  assert.equal(existsSync(audits(root)), false);
+  assert.equal(existsSync(kept(root)), false);
   assert.match(takeAudit(repoOf(t, '{'), REPORT).error, /no docs\/agents\/threat-model\.json that can be read/u);
   takeAudit(root, REPORT);
   for (const text of ['{', '[]', 'null', '{"a": {"findings": 3}}']) {
-    writeFileSync(path.join(audits(root), 'audits.json'), text);
+    writeFileSync(kept(root), text);
     assert.deepEqual(auditsOf(root), {});
   }
 });
@@ -116,7 +118,7 @@ test('the tool tells the agent what was left out and why, and never says that a 
   assert.match(runReport({ ...REPORT, findings: [] }, root).text, /nothing was found/u);
   assert.equal(runReport({ ...REPORT, read: [] }, root).isError, true);
   assert.equal(runReport(undefined, root).isError, true);
-  assert.equal(existsSync(audits(root)), false, 'the tool itself writes nothing');
+  assert.equal(existsSync(kept(root)), false, 'the tool itself writes nothing');
 });
 
 const LIST = Buffer.from(

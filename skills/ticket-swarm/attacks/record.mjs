@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { THREAT_DOC, hashOf, parseThreats, placed } from '../health/architecture/threat-model.mjs';
 import { languageById, languageFor } from './languages.mjs';
 
@@ -5,6 +6,8 @@ export const ATTACK_FOLDER = 'docs/agents/attacks';
 const ATTACK_MAX = 200_000;
 const ATTACK_MIN = 40;
 const LINE_MAX = 400;
+
+export const digestOf = (text) => createHash('sha256').update(text).digest('hex');
 
 const fail = (error) => ({ ok: false, error });
 const oneLine = (value) => (typeof value === 'string' ? value.replaceAll(/\s+/gu, ' ').trim().slice(0, LINE_MAX) : '');
@@ -112,7 +115,9 @@ export function attackAt(record, threat, { tree, phase = null }) {
     state: phase ? 'running' : state,
     phase,
     language: spoken.name,
-    lock: record.allowed ? (spoken.unlocked ?? spoken.lock) : spoken.lock,
+    lock: record.programs ? (spoken.unlocked ?? spoken.lock) : spoken.lock,
+    programs: Boolean(record.programs),
+    ...(state === 'asks' && !phase ? { attack, hash: digestOf(attack) } : {}),
     unlocked: spoken.unlocked ?? null,
     rule,
     varies,

@@ -19,7 +19,7 @@ const BUILD_MS = 5 * 60e3;
 const MODULES = path.join(import.meta.dirname, 'node-modules.mjs');
 const TEST = 'TestDelamainAttack';
 const PASSED_ON =
-  /^(?:systemroot|windir|systemdrive|comspec|pathext|programfiles.*|programdata|commonprogram.*|number_of_processors|processor_architecture|lang|lc_all)$/iu;
+  /^(?:systemroot|windir|systemdrive|comspec|pathext|nodefaultcurrentdirectoryinexepath|programfiles.*|programdata|commonprogram.*|number_of_processors|processor_architecture|lang|lc_all)$/iu;
 
 export class AttackError extends Error {}
 
@@ -43,6 +43,14 @@ export async function filesOf(root) {
     throw new AttackError(`The project has ${files.length} files. A copy is made of at most ${FILES_MAX}.`);
   }
   return files;
+}
+
+async function linksOf(root) {
+  const { out } = await sh('git', ['ls-files', '-s', '-z'], { cwd: root });
+  return out
+    .split('\0')
+    .filter((line) => line.startsWith('120000 '))
+    .map((line) => line.slice(line.indexOf('\t') + 1));
 }
 
 async function copyOf(root, files, to) {
@@ -70,22 +78,25 @@ const real = (file) => {
   }
 };
 
-export function moduleFolders(root, files) {
+export function moduleFolders(root, files, links = []) {
   const packages = files.filter((file) => path.posix.basename(file) === 'package.json');
   const own = packages.map((file) => path.join(root, path.dirname(file)));
   const up = [];
   for (let dir = path.resolve(root); !up.includes(dir); dir = path.dirname(dir)) {
     up.push(dir);
   }
-  const found = [...own, ...up].map((dir) => path.join(dir, 'node_modules')).filter((dir) => existsSync(dir));
+  const brought = new Set(links.map((file) => path.resolve(root, file).toLowerCase()));
+  const found = [...own, ...up]
+    .map((dir) => path.join(dir, 'node_modules'))
+    .filter((dir) => existsSync(dir) && !brought.has(path.resolve(dir).toLowerCase()));
   return [...new Set(found.flatMap((dir) => [dir, real(dir)]).filter(Boolean))];
 }
 
 const under = (folder) => path.join(folder, '*');
 
-function nodeCall({ box, root, files, file, programs }) {
+function nodeCall({ box, root, files, links, file, programs }) {
   const [major] = process.versions.node.split('.').map(Number);
-  const reads = [box.code, box.tmp, box.home, ...moduleFolders(root, files)].map(under);
+  const reads = [box.code, box.tmp, box.home, ...moduleFolders(root, files, links)].map(under);
   return {
     env: { ATTACK_ROOT: root, ATTACK_COPY: box.code, ...(programs ? { PATH: process.env.PATH } : { PATH: '' }) },
     steps: [
@@ -292,9 +303,9 @@ export async function runAttack({
   seconds = SECONDS,
   base = tmpdir(),
 }) {
-  const own = await realpath(base);
+  const place = await realpath(base);
   const files = await filesOf(root);
-  const folder = await mkdtemp(path.join(own, PREFIX));
+  const folder = await mkdtemp(path.join(place, PREFIX));
   try {
     const box = await boxIn(folder);
     await copyOf(root, files, box.code);
@@ -306,7 +317,9 @@ export async function runAttack({
         await writeFile(path.join(box.code, name), text);
       }),
     );
-    const call = callOf(language.id, { box, root: real(root) ?? path.resolve(root), files, file, home, programs });
+    const links = await linksOf(root);
+    const own = { box, root: real(root) ?? path.resolve(root), files, links, file, home, programs };
+    const call = callOf(language.id, own);
     const env = envOf(box, seconds, call.env);
     const failed = await buildAll(call.build ?? [], { box, env });
     if (failed) {
@@ -316,6 +329,6 @@ export async function runAttack({
     const seen = readRun(await stepRun(call.steps[0], { box, env, timeoutMs: (seconds * 3 + 40) * 1000 }));
     return { ...seen, seconds: Math.max(1, Math.round((performance.now() - start) / 1000)) };
   } finally {
-    await clear(folder, own);
+    await clear(folder, place);
   }
 }

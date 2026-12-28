@@ -151,7 +151,6 @@ export function petSessions({
   onEdit = null,
   dir = path.join(root, '.claude', 'swarm', 'pet'),
   drafts = petDrafts({ root, dir, now }),
-  attacking = {},
 }) {
   const threads = new Map();
   const rows = new Map();
@@ -333,8 +332,7 @@ export function petSessions({
       return read.ok ? { ...read, card: { found: read.findings.length, dropped: read.dropped.length } } : read;
     },
     [ATTACK_CALL]: (t, input) => {
-      const read = takeAttack(root, input, { provider: t.settings.provider, now, changed: onEdit, ...attacking });
-      return read.ok ? { ...read, card: { asks: read.asks } } : read;
+      return takeAttack(root, input, { provider: t.settings.provider, now });
     },
   };
 

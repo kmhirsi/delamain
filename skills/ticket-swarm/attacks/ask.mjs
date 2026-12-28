@@ -48,7 +48,7 @@ function fileLines(language, threat, tree) {
 
 export function attackAsk(threat, model, { language, tree }) {
   return {
-    text: `Attack one guard, "${threat.title}": write a search for a way past it. Delamain runs it for ${SECONDS} seconds on a copy. ${language.lock}`,
+    text: `Attack one guard, "${threat.title}": write a search for a way past it. You start it, and Delamain runs it for ${SECONDS} seconds on a copy. ${language.lock}`,
     brief: [
       `You write an attack on one guard of this program, to find out whether it holds. ${DATA}`,
       '',

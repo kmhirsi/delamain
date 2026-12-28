@@ -7,6 +7,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { teamRepo, SHARED } from '../../fixtures/private-repos.mjs';
 import { enterPrivate } from '../../private/state.mjs';
+import { recordFile } from './webui-codebase-records.mjs';
 import { programAt, scan, scanRoute, scansOf } from './webui-codebase-scans.mjs';
 
 const VALUE = ['not', 'a', 'real', 'value', '4711'].join('-');
@@ -129,7 +130,7 @@ test('the value of a leaked password reaches neither the kept file nor the answe
   ]);
   assert.ok(calls[1].includes('--redact'));
   assert.ok(!JSON.stringify(answer).includes(VALUE));
-  assert.ok(!readFileSync(path.join(root, '.claude', 'swarm', 'audits', 'scans.json'), 'utf8').includes(VALUE));
+  assert.ok(!readFileSync(recordFile(root, 'scans.json'), 'utf8').includes(VALUE));
   assert.equal(git(root, 'status', '--porcelain').includes('scans.json'), false);
   git(root, 'commit', '-q', '--allow-empty', '-m', 'later');
   assert.deepEqual(scansOf(root, { sha: git(root, 'rev-parse', 'HEAD').trim() }).secrets.changed, ['HEAD']);
@@ -157,9 +158,9 @@ test('another origin and an unknown check start nothing', async (t) => {
 
 test('a kept file that is broken reads as never checked', (t) => {
   const root = repoOf(t);
-  mkdirSync(path.join(root, '.claude', 'swarm', 'audits'), { recursive: true });
+  mkdirSync(path.dirname(recordFile(root, 'scans.json')), { recursive: true });
   for (const text of ['{', '[]', 'null', '{"packages":{"packages":7}}']) {
-    writeFileSync(path.join(root, '.claude', 'swarm', 'audits', 'scans.json'), text);
+    writeFileSync(recordFile(root, 'scans.json'), text);
     assert.equal(scansOf(root).packages.at, null);
     assert.deepEqual(scansOf(root).packages.packages, []);
   }

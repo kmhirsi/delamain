@@ -422,10 +422,7 @@ const reportWords = ({ found, dropped }) =>
     .filter(Boolean)
     .join(' ');
 
-const attackWords = ({ asks }) =>
-  asks
-    ? 'It starts other programs, so it waits for you. Allow it on the map.'
-    : 'Delamain runs it on a copy of the project. The result shows on the map.';
+const attackWords = () => 'It waits for you. Look at it on the map and run it from there.';
 
 const HANDED_IN = {
   audited: { label: 'An audit', name: 'Audit', busy: 'Looking for each line in the code…', words: reportWords },
