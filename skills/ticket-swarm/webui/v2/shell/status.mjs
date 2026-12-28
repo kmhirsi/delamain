@@ -144,6 +144,13 @@ const runnerText = ({ ticket, label, gate }) =>
 const waitText = ({ ticket, ahead }) =>
   `#${ticket} ${Number.isInteger(ahead) ? `${placeText(ahead)} in the queue` : 'waits in the queue'}`;
 
+export function roomText({ status, limits, hive }) {
+  const { slots, agents } = limits ?? {};
+  return status?.live || !slots || !agents
+    ? plural(status?.free ?? hive?.free?.length ?? 0, 'free slot')
+    : `up to ${slots.now} a feature, ${agents.now} in all`;
+}
+
 export function agentsText(model) {
   const { status, hive = {} } = model;
   const runners = hive.runners ?? [];
@@ -153,7 +160,7 @@ export function agentsText(model) {
   const waiting = (model.run?.tickets ?? []).filter((T) => T.lockWait && !shownWaits.has(T.n));
   const held = new Set([...waiting.map((T) => T.n), ...shownWaits, ...shownGates]);
   const gates = gateTickets(model).filter((n) => !held.has(n));
-  const free = plural(status.free, 'free slot');
+  const free = roomText(model);
   const parts = [
     ...runners.map(runnerText),
     ...waits.map(waitText),
@@ -165,7 +172,8 @@ export function agentsText(model) {
   if (status.agents === 0 && parts.length > 0) {
     return `${parts.join(' · ')} · ${free}`;
   }
-  return [plural(status.agents, 'agent'), ...parts, free].join(' · ');
+  const count = status.agents === 0 && !status.live ? 'No agent at work' : plural(status.agents, 'agent');
+  return [count, ...parts, free].join(' · ');
 }
 
 export function statusTexts(model) {

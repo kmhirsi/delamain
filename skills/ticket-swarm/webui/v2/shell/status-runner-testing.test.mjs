@@ -141,3 +141,9 @@ test('a ticket at the code and test step is not marked testing on its node', (t)
   const node = nodeOf(t, atBuild(201));
   assert.doesNotMatch(text(node), /testing/u);
 });
+
+test('with no run at all the segment says how many agents can work, not that no slot is free', () => {
+  const idle = { ...model({ free: 0, live: false }), limits: { slots: { now: 3 }, agents: { now: 16 } } };
+  idle.status.live = 0;
+  assert.equal(statusTexts(idle).agents, 'No agent at work · up to 3 a feature, 16 in all');
+});
