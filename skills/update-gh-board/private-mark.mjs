@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { lastOf, readGh, repoName, rootFields } from './gh-command.mjs';
+import { apiPath, apiSends, graphqlText, lastOf, readGh, repoName, rootFields } from './gh-command.mjs';
 
 const MARK = ['delamain', 'private.json'];
 
-function commonDirAt(dir) {
+function gitDirAt(dir) {
   const dot = path.join(dir, '.git');
   if (!existsSync(dot)) {
     return null;
@@ -12,12 +12,30 @@ function commonDirAt(dir) {
   if (statSync(dot).isDirectory()) {
     return dot;
   }
-  const own = path.resolve(
+  return path.resolve(
     dir,
     readFileSync(dot, 'utf8')
       .replace(/^gitdir:\s*/u, '')
       .trim(),
   );
+}
+
+export function ownGitDir(root) {
+  let top = path.resolve(root);
+  for (;;) {
+    const found = gitDirAt(top);
+    if (found || path.dirname(top) === top) {
+      return { top, dir: found };
+    }
+    top = path.dirname(top);
+  }
+}
+
+function commonDirAt(dir) {
+  const own = gitDirAt(dir);
+  if (!own) {
+    return null;
+  }
   const shared = path.join(own, 'commondir');
   return existsSync(shared) ? path.resolve(own, readFileSync(shared, 'utf8').trim()) : own;
 }
@@ -108,14 +126,11 @@ function textsOf(root, { words, values }) {
 }
 
 function graphWrites(call, { agent }) {
-  const query = call.values.findLast(({ kind, value }) => kind === 'raw' && value.startsWith('query='))?.value ?? null;
-  const asFile = call.values.some(
-    ({ kind, value }) => kind === 'file' || (kind === 'typed' && /^query=|=@/u.test(value)),
-  );
-  if (query === null || asFile) {
+  const query = graphqlText(call);
+  if (query === null) {
     throw refused('a GraphQL query is passed as text with -f query=, so that it can be read.');
   }
-  const read = rootFields(query.slice('query='.length));
+  const read = rootFields(query);
   if (!read || read.operations > 1) {
     throw refused('a GraphQL document holds one operation, written so that it can be read to its end.');
   }
@@ -129,13 +144,11 @@ function graphWrites(call, { agent }) {
 }
 
 function apiWrites(call, { ticket, agent }) {
-  const where = (call.words[0] ?? '').replace(/^https:\/\/api\.github\.com/iu, '').replace(/^\/+/u, '');
+  const where = apiPath(call);
   if (where === 'graphql') {
     return graphWrites(call, { agent });
   }
-  const given = lastOf(call, 'method')?.toUpperCase();
-  const sends = call.values.some(({ kind }) => ['raw', 'typed', 'file'].includes(kind));
-  if (given ? given === 'GET' || given === 'HEAD' : !sends) {
+  if (!apiSends(call)) {
     return false;
   }
   const own = ticket && where.toLowerCase().startsWith(`repos/${ticket}/`);

@@ -177,6 +177,26 @@ export const namesGroup = (args) => GROUPS.has(args[pathOf(args)[0]]);
 
 export const lastOf = (call, name) => call.values.findLast((one) => one.name === name)?.value ?? null;
 
+export const apiPath = (call) =>
+  (call.words[0] ?? '').replace(/^https:\/\/api\.github\.com/iu, '').replace(/^\/+/u, '');
+
+export function apiSends(call) {
+  if (call.values.some(({ name, value }) => name === 'header' && /method-override/iu.test(value))) {
+    return true;
+  }
+  const given = lastOf(call, 'method')?.toUpperCase();
+  const fields = call.values.some(({ kind }) => ['raw', 'typed', 'file'].includes(kind));
+  return given ? given !== 'GET' && given !== 'HEAD' : fields;
+}
+
+export function graphqlText(call) {
+  const query = call.values.findLast(({ kind, value }) => kind === 'raw' && value.startsWith('query='))?.value ?? null;
+  const asFile = call.values.some(
+    ({ kind, value }) => kind === 'file' || (kind === 'typed' && /^query=|=@/u.test(value)),
+  );
+  return query === null || asFile ? null : query.slice('query='.length);
+}
+
 export function repoName(text) {
   const plain = String(text)
     .trim()

@@ -5,6 +5,7 @@ import { readMark, refuseSharedText } from '../../update-gh-board/private-mark.m
 import { AGENT_DENY, ORCH_DENY } from '../providers/shared.mjs';
 import { brokenRule } from './command-rules.mjs';
 import { ORCHESTRATOR, WORKER } from './guard-kinds.mjs';
+import { brokenRemoteRule } from './remote-rules.mjs';
 import { commandsOf, isHidden, namesOf, programAt } from './shell-words.mjs';
 
 const RULES = { [WORKER]: AGENT_DENY, [ORCHESTRATOR]: ORCH_DENY };
@@ -63,7 +64,8 @@ export function refusedCommand(command, { root, env = process.env, kind, shell }
   if (reason || !RULES[kind]) {
     return reason;
   }
-  const rule = brokenRule(commands, RULES[kind], { orchestrator: kind === ORCHESTRATOR });
+  const role = { orchestrator: kind === ORCHESTRATOR };
+  const rule = brokenRule(commands, RULES[kind], role) ?? brokenRemoteRule(commands, role);
   return rule && `Refused: "${rule}" is kept from agents, however it is written. Do not try it another way.`;
 }
 
