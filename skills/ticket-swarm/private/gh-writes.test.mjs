@@ -240,6 +240,24 @@ test('the board fields, the links of tickets and the board setup of Delamain sti
   assert.equal(typeof ghTracker(cfg).createIssue, 'function');
 });
 
+test('one person who owns both repos gets a board of their own, and an agent still makes none', (t) => {
+  const { mine: root } = teamRepo(t);
+  enterPrivate(root, { sharedRepo: SHARED, ticketRepo: 'acme/payments-notes' });
+  const board = ['project', 'create', '--owner', 'acme', '--title', 'notes', '--format', 'json'];
+  const sent = [];
+  const send = (args) => {
+    sent.push(args);
+    return '';
+  };
+  gh(board, { root, call: send });
+  gh(['project', 'link', '5', '--owner', 'acme', '--repo', 'acme/payments-notes'], { root, call: send });
+  assert.equal(sent.length, 2);
+  assert.throws(() => gh(['project', 'link', '5', '--owner', 'acme', '--repo', SHARED], { root, call: send }));
+  for (const args of [board, ['project', 'item-create', '5', '--owner', 'acme', '--title', 'x']]) {
+    assert.ok(refusedCommand(`gh ${args.join(' ')}`, { root, env: {} }), args.join(' '));
+  }
+});
+
 const call = () => 'sent';
 
 test('only a publish that the owner approved writes a pull request on the shared repo', (t) => {

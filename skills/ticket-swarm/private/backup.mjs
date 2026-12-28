@@ -122,6 +122,8 @@ export async function pullStore(root, alone) {
   }
 }
 
+export const askRemote = (root, url) => remote(root, ['ls-remote', '--heads', url]);
+
 export function restoreStore(root) {
   const url = readMark(root)?.storeRemote;
   if (!url) {

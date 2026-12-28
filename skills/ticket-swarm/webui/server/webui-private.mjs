@@ -7,7 +7,8 @@ import { backupState } from '../../private/backup.mjs';
 import { guardEnv, installGuards, ticketRepoOf } from '../../private/guards.mjs';
 import { coAuthorOf, keptOut, mapLag, setCoAuthor } from '../../private/status.mjs';
 import { syncAlert } from '../../private/sync.mjs';
-import { forgetClean, putBackKept } from '../setup/setup-clean.mjs';
+import { MAP_PLACEHOLDER } from '../../health/architecture/map-reader.mjs';
+import { EMPTY_GLOSSARY, forgetClean, putBackKept } from '../setup/setup-clean.mjs';
 import { guard, readBody, RefusalError, reply } from './webui-http.mjs';
 
 const REPO_NAME = /^\w[\w.-]*\/\w[\w.-]*$/u;
@@ -129,18 +130,34 @@ async function planOf(root, run, url) {
   return { plan: JSON.parse(result.out), files: setupFiles(root), others: otherAuthors(root) };
 }
 
+const STARTS = {
+  'CLAUDE.local.md': () => true,
+  'docs/MAP.md': (text) => text.includes(MAP_PLACEHOLDER),
+  'GLOSSARY.md': (text) => EMPTY_GLOSSARY.test(text),
+};
+
+const isWritten = (root, file) =>
+  Object.hasOwn(STARTS, file)
+    ? !STARTS[file](readFileSync(path.join(root, file), 'utf8'))
+    : file !== 'docs/agents/' && existsSync(path.join(root, file));
+
 export function writePrompt(root) {
   const mark = readMark(root);
-  const wanted = setupFiles(root)
-    .filter(({ kind, path: file }) => kind !== 'theirs' && file !== 'CLAUDE.md')
+  const yours = setupFiles(root).filter(({ kind, path: file }) => kind !== 'theirs' && file !== 'CLAUDE.md');
+  const written = yours.filter(({ kind, path: file }) => kind === 'private' && isWritten(root, file));
+  const wanted = yours
+    .filter((one) => !written.includes(one))
     .map(
       ({ path: file, kind }) => `- ${file}${kind === 'missing' ? ' (missing)' : ' (only the starting text so far)'}`,
     );
+  const kept =
+    written.length > 0 ? ['', `Written already, leave as they are: ${written.map((one) => one.path).join(', ')}.`] : [];
   return [
     `Write my private Delamain files for this repo. ${mark?.sharedRepo ?? 'The repo'} is shared with people who do not use Delamain: these files are mine alone and git ignores them on this machine. Never add them to git, never change a file the repo tracks, and never push.`,
     '',
     'Files to write or fill, with short, true content from reading the code:',
     ...wanted,
+    ...kept,
     '',
     'CLAUDE.local.md holds my extra instructions beside their CLAUDE.md: keep what it already says. docs/STORIES.md has one `##` per surface, one `###` per story and a numbered list of steps. docs/design/ comes from the design-spec skill, and only when the repo has a UI.',
   ].join('\n');
@@ -231,9 +248,11 @@ function yourFile(root, url) {
 
 export function privateRoutes({ root, run = runCli(root), changed = () => {} }) {
   const setup = async (body) => {
-    const done = await setUpPrivate(root, run, body);
-    changed();
-    return done;
+    try {
+      return await setUpPrivate(root, run, body);
+    } finally {
+      changed();
+    }
   };
   const acting = (work) =>
     posting(async (body) => {
