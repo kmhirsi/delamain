@@ -263,6 +263,7 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
       const spot = spots.get(id);
       seat(chip, spot);
       chip.toggleAttribute('data-tight', spot.tight);
+      chip.toggleAttribute('data-slim', laid.slim);
       chip.toggleAttribute('data-dim', now.lines && !used.has(id));
       chip.toggleAttribute('data-out', now.dropped.has(id));
       chip.setAttribute('aria-pressed', String(now.who === id));

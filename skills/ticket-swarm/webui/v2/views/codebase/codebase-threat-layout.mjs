@@ -1,11 +1,16 @@
 const CHIP = { actor: 184, asset: 156, step: 74, least: 34, tight: 58, gap: 14, badge: 10 };
+const SLIM = { below: 820, actor: 112, asset: 104, gap: 8 };
 const HEAD = 30;
 const DOCK = { width: 136, height: 34, gap: 8, pad: 10, head: 22, below: 14 };
 
-export function insetsOf({ dock }) {
+const isSlim = ({ left, right }) => right - left < SLIM.below;
+const chipOf = (room) => (isSlim(room) ? { ...CHIP, ...SLIM } : CHIP);
+
+export function insetsOf({ dock, room }) {
+  const chip = chipOf(room);
   return {
-    left: CHIP.actor + 2 * CHIP.gap,
-    right: CHIP.asset + CHIP.badge + 2 * CHIP.gap,
+    left: chip.actor + 2 * chip.gap,
+    right: chip.asset + chip.badge + 2 * chip.gap,
     bottom: dock ? DOCK.height + 2 * DOCK.pad + DOCK.head + DOCK.below : 0,
   };
 }
@@ -20,14 +25,15 @@ const headOf = (list) => (list[0] ? { x: list[0].x, y: list[0].y - (list[0].tigh
 
 export function chipSpots({ actors, assets }, room) {
   const { left, right, top, bottom } = room;
+  const chip = chipOf(room);
   const span = { top: top + HEAD, bottom: Math.max(top + HEAD + CHIP.least, bottom) };
-  const from = columnOf(actors, { x: left + CHIP.gap, width: CHIP.actor, ...span });
-  const to = columnOf(assets, { x: right - CHIP.gap - CHIP.badge - CHIP.asset, width: CHIP.asset, ...span });
-  return { from, to, heads: { from: headOf(from), to: headOf(to) } };
+  const from = columnOf(actors, { x: left + chip.gap, width: chip.actor, ...span });
+  const to = columnOf(assets, { x: right - chip.gap - chip.badge - chip.asset, width: chip.asset, ...span });
+  return { from, to, slim: isSlim(room), heads: { from: headOf(from), to: headOf(to) } };
 }
 
 export function dockSpots(files, room, page = 0) {
-  const insets = insetsOf({ dock: true });
+  const insets = insetsOf({ dock: true, room });
   const x = room.left + insets.left;
   const wide = room.right - insets.right - x;
   const fit = Math.max(1, Math.floor((wide - 2 * DOCK.pad + DOCK.gap) / (DOCK.width + DOCK.gap)));

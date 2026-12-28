@@ -32,6 +32,7 @@ test('the first draft asks for one thing in the message, and carries the ways in
 });
 
 test('a repo where nothing was found is told so, and that it proves nothing', () => {
+  assert.match(draftAsk(snapshot()).brief, /every kind of place found below[^]*Read with your file tools/u);
   assert.match(draftAsk(snapshot({ ways: null })).brief, /Nothing\. That is no proof/u);
 });
 
