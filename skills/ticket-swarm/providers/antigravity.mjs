@@ -5,6 +5,7 @@ import path from 'node:path';
 import { ASK_SERVER, ASK_SERVER_LAUNCH } from '../agent-streams/ask-server/ask-server.mjs';
 import { clip, streamEvents } from '../agent-streams/stream/stream.mjs';
 import { planArgs, preparePlan, readPlanCalls } from './antigravity-plan.mjs';
+import { remoteRules } from './antigravity-remote.mjs';
 import { AGENT_ALLOW, AGENT_DENY, ORCH_DENY, agentsJson } from './shared.mjs';
 import { onPath } from './find-bin.mjs';
 import { providerOverride } from './overrides.mjs';
@@ -120,6 +121,8 @@ function denyRules(rule) {
   return [denyRule(rule), ...wrappedRules(rule)];
 }
 
+const denyAll = (rules) => [...rules.flatMap(denyRules), ...remoteRules(COMMIT_LINE)];
+
 function allowRule(rule) {
   const cmd = bashCommand(rule);
   return cmd === null ? rule : `command(${cmd})`;
@@ -149,7 +152,7 @@ const REFUSED_RE = /Matches user-configured deny rule/u;
 export function agyPermissions(role, allow = []) {
   return {
     allow: [...AGENT_ALLOW, ...(allow ?? [])].map(allowRule),
-    deny: [...AGENT_DENY.flatMap(denyRules), ...(READ_ONLY_ROLES.has(role) ? ['write_file(*)'] : [])],
+    deny: [...denyAll(AGENT_DENY), ...(READ_ONLY_ROLES.has(role) ? ['write_file(*)'] : [])],
   };
 }
 
@@ -165,10 +168,10 @@ function permissionSettings(allow = []) {
 }
 
 export const orchDeny = () =>
-  ORCH_DENY.flatMap(denyRules).map((rule) => /^command\(regex:(?<body>.*)\)$/su.exec(rule).groups.body);
+  denyAll(ORCH_DENY).map((rule) => /^command\(regex:(?<body>.*)\)$/su.exec(rule).groups.body);
 
 function orchPermissions(allow = []) {
-  return { allow: (allow ?? []).map(allowRule), deny: ORCH_DENY.flatMap(denyRules) };
+  return { allow: (allow ?? []).map(allowRule), deny: denyAll(ORCH_DENY) };
 }
 
 function orchSettings(cfg) {
