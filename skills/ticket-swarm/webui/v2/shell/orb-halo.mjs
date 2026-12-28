@@ -3,6 +3,7 @@ import { TAU, bell, clamp, frac } from './orb-maths.mjs';
 export const HALOS = {
   open: { ink: 'blue' },
   call: { ink: 'amber', lap: 1.6 },
+  ask: { ink: 'amber', lap: 1.6, laps: 3 },
   stuck: { ink: 'amber' },
   stopped: { ink: 'grey' },
   dead: { ink: 'red' },
@@ -12,6 +13,9 @@ export const HALOS = {
 const REACH = 0.47;
 const FADE_S = 0.2;
 const FILL_PER_S = 6;
+const CALM_S = 0.4;
+
+const turnsLeft = ({ lap, laps = Infinity }, spun) => lap * laps - spun;
 
 export const haloCount = (size) => Math.round(clamp(size * 0.78, 12, 72));
 
@@ -25,11 +29,13 @@ export class Halo {
     this.k = 0;
     this.fill = 0;
     this.ink = 'blue';
+    this.spun = 0;
   }
 
   step({ halo = null, gauge = null } = {}, dt = 0, snap = false) {
     const want = HALOS[halo] ? halo : null;
     const share = clamp(Number(gauge) || 0);
+    const was = this.name;
     if (snap) {
       Object.assign(this, { name: want, k: want ? 1 : 0, fill: share });
     } else if (this.name !== want && this.k > 0) {
@@ -41,7 +47,12 @@ export class Halo {
       this.fill = Math.abs(gap) < 0.002 ? share : this.fill + gap * Math.min(1, FILL_PER_S * dt);
     }
     this.ink = share > 0 ? gaugeInk(share) : this.ink;
-    const turning = Boolean(HALOS[this.name]?.lap) && this.k > 0;
+    const kind = HALOS[this.name];
+    this.spun = this.name === was ? this.spun + dt : 0;
+    if (snap && kind?.laps) {
+      this.spun = kind.lap * kind.laps;
+    }
+    const turning = Boolean(kind?.lap) && this.k > 0 && turnsLeft(kind, this.spun) > 0;
     return turning || this.name !== want || this.k !== (want ? 1 : 0) || this.fill !== share;
   }
 
@@ -52,12 +63,13 @@ export class Halo {
     const r = dotRadius(size);
     const kind = HALOS[this.name];
     const lit = this.fill * n;
+    const light = kind?.lap ? clamp(turnsLeft(kind, this.spun) / CALM_S) : 0;
     for (let j = 0; j < n; j++) {
       const a = -Math.PI / 2 + (j / n) * TAU;
       const x = half + reach * Math.cos(a);
       const y = half + reach * Math.sin(a);
       if (kind && this.k > 0) {
-        const head = kind.lap ? bell(frac(j / n - time / kind.lap) - 0.5, 0.16) : 0;
+        const head = light > 0 ? light * bell(frac(j / n - time / kind.lap) - 0.5, 0.16) : 0;
         out.push({
           x,
           y,

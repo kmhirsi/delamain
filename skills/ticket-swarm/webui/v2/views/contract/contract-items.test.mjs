@@ -110,3 +110,25 @@ test('a thing agreed for two targets is one item: notes joined, both targets, th
   assert.deepEqual([code.length, code[0].change, code[0].tickets], [1, 'extend', ['t1', 't2']]);
   assert.deepEqual([ui.length, ui[0].change], [1, 'extend']);
 });
+
+test('a component and its drawing are one item, and a drawing that was not built as approved still fails it', () => {
+  const screens = [
+    { id: 'home', title: 'Home' },
+    { id: 'component-switch', title: 'Switch component', component: 'Switch' },
+    { id: 'component-dial', title: 'Dial component', component: 'Dial', exists: false },
+  ];
+  const items = contractItems({ components: [{ name: 'Switch', change: 'extend' }] }, { screens });
+  assert.deepEqual(
+    items.ui.map(({ key, change }) => [key, change ?? null]),
+    [
+      ['screen:home', items.ui[0].change ?? null],
+      ['component:Switch', 'extend'],
+      ['component:Dial', 'new'],
+    ],
+  );
+  const verdict = {
+    items: { 'component:Switch': { state: 'respected' }, 'screen:component-switch': { state: 'off', why: 'no knob' } },
+  };
+  const found = withVerdict(items, verdict).ui[1];
+  assert.deepEqual([found.state, found.why], ['off', 'no knob']);
+});

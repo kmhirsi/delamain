@@ -58,19 +58,23 @@ async function onPlan(t, { viewport = { width: 1440, height: 900 }, held = [], r
   const at = (name) => station(name).waitFor();
   const words = async () => (await page.locator('.pf-step').innerText()).replaceAll(/\s+/gu, ' ');
   const accept = async (question) => {
-    await page.locator('.pf-q[data-status="asking"]').filter({ hasText: question }).waitFor();
+    await page.locator('.pq-card').filter({ hasText: question }).waitFor();
     await page.locator('[data-accept]').first().click();
+  };
+  const toSpec = async () => {
+    await page.locator(`${go}[data-item="next"]`).filter({ hasText: 'Next: the scope' }).click();
+    await at('spec');
   };
   const answerAll = async () => {
     await accept('Which theme does a new user get?');
     await accept('Where does the owner switch the theme?');
     await accept('Which contrast does the dark theme keep?');
     await accept('Which screens do we draw before we build?');
-    await at('spec');
+    await toSpec();
   };
   const toScope = async () => {
     await accept('Which theme does a new user get?');
-    await at('spec');
+    await toSpec();
   };
   const press = async (item) => {
     await page.locator(`${go}[data-item="${item}"]`).click();

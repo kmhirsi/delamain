@@ -10,6 +10,7 @@ import {
   doingOf,
   familiesOf,
   foldAt,
+  labelRooms,
   lapAt,
   ORBIT,
   orbitAngles,
@@ -22,6 +23,7 @@ import {
   swingAt,
   tailOf,
   windowBeside,
+  ROW,
   WINDOW,
 } from './orbit-model.mjs';
 
@@ -376,4 +378,93 @@ test('the crew turns round its orchestrator, a lap keeps the ring', () => {
   for (const spot of turned) {
     assert.ok(about(fromOrb(spot), ORBIT.crew));
   }
+});
+
+const LONG = 136;
+const SCOPE = 98;
+
+function boxesAt(spots, size, rows) {
+  const labels = spots.map(({ x, y }) => ({ x, y, top: 42, rows }));
+  return labelRooms(labels, size).flatMap(({ hidden, rows: rooms }, i) =>
+    hidden
+      ? []
+      : rooms.map(({ room, slide }, k) => ({
+          i,
+          left: labels[i].x + ORBIT.orb / 2 + slide - room / 2,
+          right: labels[i].x + ORBIT.orb / 2 + slide + room / 2,
+          top: labels[i].y + 42 + k * ROW,
+          hits: spots.some(
+            (o, j) =>
+              j !== i &&
+              room > 0 &&
+              Math.abs(labels[i].y + 42 + k * ROW + ROW / 2 - centre(o).y) < (ROW + ORBIT.orb) / 2 &&
+              Math.abs(labels[i].x + slide - o.x) < (room + ORBIT.orb) / 2,
+          ),
+          room,
+        })),
+  );
+}
+
+const PLACES = [
+  {
+    size: screen,
+    pets: [
+      [1512, 795],
+      [1520, 56],
+      [16, 500],
+      [8, 48],
+      [700, 500],
+      [8, 920],
+    ],
+  },
+  {
+    size: { w: 390, h: 844 },
+    pets: [
+      [300, 720],
+      [8, 400],
+      [160, 300],
+      [318, 48],
+    ],
+  },
+].flatMap(({ size, pets }) => pets.map(([x, y]) => ({ size, pet: { x, y } })));
+
+test('no two labels of the ring touch, none lies on an orb, and none leaves the screen, at any point of the sweep', () => {
+  for (const { size, pet } of PLACES) {
+    for (const n of [2, 5, 7, 10]) {
+      for (let seconds = 0; seconds < 80; seconds += 0.5) {
+        const boxes = boxesAt(orbitSpots(pet, n, size, seconds), size, [SCOPE, LONG]);
+        const where = `${n} orbs at ${pet.x},${pet.y} of ${size.w}, second ${seconds}`;
+        for (const [k, a] of boxes.entries()) {
+          assert.ok(a.left >= 7.5 && a.right <= size.w - 7.5, `a label leaves the screen: ${where}`);
+          assert.ok(!a.hits, `a label lies on another orb: ${where}`);
+          for (const b of boxes.slice(k + 1).filter(({ i }) => i !== a.i)) {
+            const apart = a.right < b.left || b.right < a.left || Math.abs(a.top - b.top) >= ROW;
+            assert.ok(apart, `two labels touch: ${where}`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('in the corner of a wide screen every label shows, and what a plan asks is never cut', () => {
+  for (const n of [2, 5, 7]) {
+    for (let seconds = 0; seconds < 80; seconds += 0.5) {
+      const boxes = boxesAt(orbitSpots({ x: 1512, y: 795 }, n, screen, seconds), screen, [SCOPE, LONG]);
+      assert.equal(boxes.length, 2 * n);
+      const cut = boxes.filter(({ top, room }, k) => k % 2 === 0 && top && room < SCOPE);
+      assert.deepEqual(cut, [], `${n} orbs, second ${seconds}`);
+    }
+  }
+});
+
+test('a label with room keeps its whole width', () => {
+  const [one] = labelRooms([{ x: 500, y: 500, top: 42, rows: [SCOPE, LONG] }], screen);
+  assert.deepEqual(one, {
+    hidden: false,
+    rows: [
+      { room: SCOPE, slide: 0 },
+      { room: LONG, slide: 0 },
+    ],
+  });
 });

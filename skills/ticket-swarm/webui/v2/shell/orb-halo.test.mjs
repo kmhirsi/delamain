@@ -119,3 +119,15 @@ test('a state halo hides the gauge while it shows', () => {
   assert.equal(dots.length, haloCount(64));
   assert.ok(dots.every((dot) => dot.ink === 'blue'));
 });
+
+test('a halo that asks turns three times and then stands still, and is still at once in a still picture', () => {
+  const halo = new Halo();
+  halo.step({ halo: 'ask' }, 0.2);
+  const { lap, laps } = HALOS.ask;
+  assert.equal(laps, 3);
+  assert.equal(halo.step({ halo: 'ask' }, lap * laps - 0.4), true);
+  assert.equal(halo.step({ halo: 'ask' }, 0.5), false);
+  assert.equal(new Set(halo.dots(40, 0).map((dot) => dot.a)).size, 1);
+  const still = new Halo();
+  assert.equal(still.step({ halo: 'ask' }, 0, true), false);
+});

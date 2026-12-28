@@ -197,7 +197,7 @@ const PLAN_READ_TOOLS = ['Read', 'Grep', 'Glob', 'Bash'];
 const PLAN_ALLOWED = ['Read', 'Grep', 'Glob', 'Bash(gh issue view:*)'];
 const PLAN_DENIED = ['Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Task'];
 
-function planArgs({ sessionId, model, planTool, moreTools = [], mcpServers }) {
+function planArgs({ sessionId, model, effort, planTool, moreTools = [], mcpServers }) {
   return [
     '-p',
     ...(sessionId ? ['--resume', sessionId] : []),
@@ -206,6 +206,7 @@ function planArgs({ sessionId, model, planTool, moreTools = [], mcpServers }) {
     '--verbose',
     '--model',
     model,
+    ...(effort ? ['--effort', effort] : []),
     '--tools',
     PLAN_READ_TOOLS.join(','),
     '--allowedTools',

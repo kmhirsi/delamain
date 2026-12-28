@@ -11,6 +11,14 @@ const active = new Set();
 
 export const cascading = (id) => active.has(id);
 
+const settledSteps = (steps) =>
+  Object.fromEntries(Object.entries(steps ?? {}).map(([k, v]) => [k, v === 'done' || v === 'skipped' ? v : 'stopped']));
+
+export const cascadeNow = ({ id, cascade }) =>
+  cascade?.state === 'running' && !active.has(id)
+    ? { ...cascade, state: 'done', steps: settledSteps(cascade.steps) }
+    : (cascade ?? null);
+
 const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
 
 export function updateAsk(stale) {
@@ -139,9 +147,7 @@ export function runCascade(ctx, { id }) {
       try {
         record(ctx.home, id, (c) => ({
           state: 'done',
-          steps: Object.fromEntries(
-            Object.entries(c?.steps ?? {}).map(([k, v]) => [k, v === 'done' || v === 'skipped' ? v : 'stopped']),
-          ),
+          steps: settledSteps(c?.steps),
         }));
       } catch {}
       ctx.changed?.();

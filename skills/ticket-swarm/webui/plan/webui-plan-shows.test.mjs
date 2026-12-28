@@ -145,3 +145,11 @@ test('the contract, the tickets and the demo all say that every screen stays', (
   writeFileSync(path.join(folder, 'impact.json'), JSON.stringify(impact));
   assert.match(contractLines(readContract(clone, 7)).join('\n'), /every screen stays as it is/u);
 });
+
+test('a plan takes the short name of the first answer that has one, and keeps it', () => {
+  const { now } = planned();
+  const named = merge(now(), [{ questions: [], name: 'Chat parity' }]);
+  assert.equal(named.name, 'Chat parity');
+  assert.equal(merge(named, [{ questions: [], name: 'Other name' }]).name, 'Chat parity');
+  assert.equal(merge(now(), [{ questions: [] }]).name, undefined);
+});

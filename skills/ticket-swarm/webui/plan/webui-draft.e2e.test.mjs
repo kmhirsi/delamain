@@ -241,9 +241,12 @@ async function shownDone(url, ms = 5000) {
     let text = '';
     for await (const chunk of response.body) {
       text += decoder.decode(chunk, { stream: true });
-      const end = text.indexOf('\n\n');
-      if (end !== -1) {
-        return JSON.parse(text.slice('data: '.length, end)).health?.done;
+      const model = text
+        .split('\n\n')
+        .slice(0, -1)
+        .find((event) => event.startsWith('data: '));
+      if (model) {
+        return JSON.parse(model.slice('data: '.length)).health?.done;
       }
     }
     throw new Error('the event stream ended with no model');

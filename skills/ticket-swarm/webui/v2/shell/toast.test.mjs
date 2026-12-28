@@ -2,24 +2,8 @@ import '../../../fixtures/view-dom.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const settle = () => new Promise((resolve) => setImmediate(resolve));
-
 const silent = async () => {
   throw new TypeError('Failed to fetch');
-};
-
-const buttonOf = (el, words) => {
-  const all = (node) => [node, ...node.children.flatMap(all)];
-  return all(el).find((node) => node.tagName === 'BUTTON' && node.textContent === words);
-};
-
-const STALE = {
-  running: false,
-  report: true,
-  freshness: {
-    stamp: { at: '2026-01-05T10:00:00Z', commit: 'a'.repeat(40) },
-    places: [{ id: 'home', commits: 1, stories: ['open'], folders: ['src'], log: [{ sha: 'b', subject: 'One' }] }],
-  },
 };
 
 const ACTS = {
@@ -32,19 +16,33 @@ const ACTS = {
     const { discardRun } = await import('../views/codebase/codebase-runs.mjs');
     await discardRun('map');
   },
-  'Capture the screens': async () => {
-    const { screenNote } = await import('../views/plan/plan-fresh.mjs');
-    globalThis.fetch = async () => ({ ok: true, json: async () => STALE });
-    screenNote({}, { id: 's1', view: 'home' });
-    await settle();
-    globalThis.fetch = silent;
-    const button = buttonOf(screenNote({}, { id: 's1', view: 'home' }), 'Capture the screens');
-    for (const press of button.listeners.get('click')) {
-      press({});
-    }
-    await settle();
-  },
 };
+
+void test('a run of the map that a plan started ends without a toast: the plan says it', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { onJobs, watchJobs } = await import('./jobs.mjs');
+  const said = [];
+  const job = { id: 'a', kind: 'map', title: 'Map', view: 'codebase', startedAt: '2026-01-01T00:00:00Z' };
+  const answers = ['running', 'review'].map((status) => [
+    { ...job, status, plan: true },
+    { ...job, id: 'b', status, plan: false },
+  ]);
+  const ask = async () => ({ ok: true, json: async () => ({ jobs: answers.shift() ?? [] }) });
+  const heard = () =>
+    new Promise((resolve) => {
+      const off = onJobs(() => {
+        off();
+        resolve();
+      });
+    });
+  const first = heard();
+  watchJobs({ ask, toast: (one) => said.push(one.head) });
+  await first;
+  const second = heard();
+  t.mock.timers.tick(2000);
+  await second;
+  assert.deepEqual(said, ['Architecture map drafted']);
+});
 
 for (const [name, act] of Object.entries(ACTS)) {
   void test(`${name} says that it did not run when the PC does not answer`, async (t) => {

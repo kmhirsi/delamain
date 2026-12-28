@@ -71,7 +71,7 @@ export { optimizerRows, readEvents, openStarts } from './optimizer/optimizer-eve
 export { readLanding, writeLanding, landingFile } from './merge/landing.mjs';
 export { freshnessOf, readStamp, STAMP_FILE } from './merge/journeys-fresh.mjs';
 export { shotsDir } from './merge/branch-shots.mjs';
-export { captureRunning, markRunning, runningFile } from './merge/recapture.mjs';
+export { captureRunning, markRunning, recaptureOn, runningFile } from './merge/recapture.mjs';
 export { autoMergeOn, setAutoMerge } from './commands/automerge.mjs';
 export { probeSelectors } from './merge/ui-checks.mjs';
 export { demoDir, demoRunning, milestoneName } from './demo/demo.mjs';

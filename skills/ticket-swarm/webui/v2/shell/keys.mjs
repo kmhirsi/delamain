@@ -4,7 +4,7 @@ import { seatOf } from './seat.mjs';
 const CHORD_MS = 1500;
 const NOT_TEXT = new Set(['button', 'checkbox', 'radio', 'range', 'submit', 'reset', 'color', 'file']);
 
-const inTextField = (el) =>
+export const inTextField = (el) =>
   el instanceof HTMLElement &&
   (el.isContentEditable ||
     el.matches('textarea, select') ||

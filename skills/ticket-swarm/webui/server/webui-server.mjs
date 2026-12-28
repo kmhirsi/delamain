@@ -12,6 +12,7 @@ import { control, refreshRoute, swarmExec } from './webui-control.mjs';
 import { headOf } from '../codebase/webui-codebase.mjs';
 import { dataSource } from '../model/webui-git.mjs';
 import { importGraph, staticFiles } from './webui-static.mjs';
+import { planFeed } from '../plan/webui-plan-feed.mjs';
 import { snapshot } from '../model/webui-model.mjs';
 import { providerChecks, startGate } from '../health/webui-health.mjs';
 import { orchestrators } from '../orchestrators/webui-orch.mjs';
@@ -47,6 +48,8 @@ const FILES = {
   ],
   '/plan/webui-colour.mjs': ['plan/webui-colour.mjs', 'text/javascript; charset=utf-8'],
   '/plan/webui-ui-delta.mjs': ['plan/webui-ui-delta.mjs', 'text/javascript; charset=utf-8'],
+  '/plan/plan-name.mjs': ['plan/plan-name.mjs', 'text/javascript; charset=utf-8'],
+  '/plan/plan-answer.mjs': ['plan/plan-answer.mjs', 'text/javascript; charset=utf-8'],
   '/plan/plan-stations.mjs': ['plan/plan-stations.mjs', 'text/javascript; charset=utf-8'],
   '/runner/ladder/rubric.mjs': ['../runner/ladder/rubric.mjs', 'text/javascript; charset=utf-8'],
 };
@@ -172,6 +175,17 @@ function sendChat(orch, client) {
   }
 }
 
+function sendPlans(plans, client) {
+  if (client.chat) {
+    return;
+  }
+  const text = plans.text();
+  if (text !== client.plansSent) {
+    client.plansSent = text;
+    client.res.write(`event: plans\ndata: ${text}\n\n`);
+  }
+}
+
 function turns(orch, { clients, schedule, boards }) {
   return {
     ended: () => {
@@ -238,6 +252,7 @@ function streams(root, makeCache, orch, { clock, side, home }) {
   };
   const built = new Map();
   const send = (client, texts = buildMessages([client], build)) => {
+    sendPlans(plans, client);
     const text = texts.get(client.key);
     built.set(client.key, text);
     if (text !== client.sent) {
@@ -269,10 +284,11 @@ function streams(root, makeCache, orch, { clock, side, home }) {
     tick();
   };
   cache = makeCache(schedule);
+  const plans = planFeed({ root, home, changed: schedule });
   const add = (res, { key, chat, from }) => {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
     res.flushHeaders();
-    const client = { res, key, chat, from, sent: '', chatSent: '' };
+    const client = { res, key, chat, from, sent: '', chatSent: '', plansSent: '' };
     clients.add(client);
     res.on('close', () => {
       clients.delete(client);
@@ -293,6 +309,7 @@ function streams(root, makeCache, orch, { clock, side, home }) {
   const warm = () => {
     if (!built.has(undefined)) {
       try {
+        plans.text();
         built.set(undefined, JSON.stringify(build(undefined)));
       } catch {}
     }
@@ -306,10 +323,11 @@ function streams(root, makeCache, orch, { clock, side, home }) {
   const close = () => {
     closed = true;
     clearTimeout(timer);
+    plans.close();
   };
   const boards = () => cache.features.items() ?? [];
   const followed = turns(orch, { clients, schedule, boards });
-  return { add, warm, schedule, tick, beat, ...followed, publish, cache, close, remoteState };
+  return { add, warm, schedule, planned: plans.touch, tick, beat, ...followed, publish, cache, close, remoteState };
 }
 
 const STATIC = staticFiles(WEBUI);
@@ -538,6 +556,7 @@ async function parts(options) {
       healthNow: () => hub.cache.health.items(),
       startChecks,
       changed: hub.schedule,
+      planned: hub.planned,
       edited: () => void hub.cache.head.refresh(true),
       saved,
       runHealth,

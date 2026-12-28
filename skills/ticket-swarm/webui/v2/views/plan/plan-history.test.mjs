@@ -360,15 +360,17 @@ test('historyStage: Diff on a changed part opens what changed between the revisi
 
 test('planFrame: the ask bar of the History asks the planner about the revision compared with now', () => {
   const sent = [];
-  const fx = { history: true, histRev: 4, askSend: (...args) => sent.push(args) };
+  let box = null;
+  const talk = (to) => {
+    box = to;
+  };
+  const fx = { history: true, histRev: 4, talk, askSend: (...args) => sent.push(args) };
   const open = dockOf(session(), fx);
-  const box = item(open, 'ask');
-  assert.equal(box.attrs.get('placeholder'), 'Ask what changed between r4 and now, or what a restore would undo');
-  assert.match(open.textContent, /@ r4/u);
-  assert.equal(item(open, 'ask-send').attrs.get('aria-label'), 'Send to the planner');
-  const form = all(open).find((el) => el.tag === 'form');
-  form.on.submit({ preventDefault() {} });
-  assert.deepEqual(sent, [['history', 4, undefined]]);
+  assert.equal(box.words, 'Ask what changed between r4 and now, or what a restore would undo');
+  assert.match(open.textContent, /To the planner@ r4/u);
+  assert.equal(box.label, 'Send to the planner: r4');
+  box.send({ text: 'Why?' });
+  assert.deepEqual(sent, [['history', 4, undefined, { text: 'Why?' }]]);
   assert.match(dockOf(session(), { history: true }).textContent, /@ History/u);
 });
 

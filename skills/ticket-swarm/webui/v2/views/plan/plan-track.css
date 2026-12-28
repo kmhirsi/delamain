@@ -22,10 +22,6 @@
   border: 1px solid color-mix(in srgb, var(--blue) 18%, transparent);
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--blue) 5%, transparent);
-  padding: var(--space-half) var(--space-2);
-  color: var(--faint);
-  font-size: var(--text-label);
-  line-height: 1.4;
 }
 
 .pf-wire {
@@ -327,22 +323,6 @@
   display: none;
 }
 
-.pf-ask-stage {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 24rem);
-  gap: var(--space-5);
-  min-height: 0;
-}
-
-.pf-ask-stage:not(:has(> .pf-sheet)) {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.pf-ask-stage > .pf-thread-stage {
-  overflow: auto;
-}
-
 .pf-sheet {
   position: relative;
   box-sizing: border-box;
@@ -461,14 +441,6 @@
 
 .pf-lines[data-left] > li::before {
   background: var(--faint);
-}
-
-.pf-early > details {
-  width: 100%;
-}
-
-.pf-early summary {
-  color: var(--muted);
 }
 
 .pf-wait {
@@ -600,13 +572,20 @@
     bottom: 0;
   }
 
-  .pf-ask-stage {
-    grid-template-rows: auto 1fr;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .pf-seated[data-wait] > .pf-wait {
     top: 13rem;
+  }
+}
+
+@container pf (width <= 40rem) {
+  .pf-track :is(b, small) {
+    font-size: var(--text-label);
+  }
+}
+
+@container pf (width <= 34rem) {
+  .pf-track small:not([data-warn]) {
+    display: none;
   }
 }
 
@@ -616,12 +595,12 @@
     padding: 0 var(--space-1);
   }
 
-  .pf-wire {
-    inset: 0 var(--space-1);
+  .pf-track:has(small[data-warn]) {
+    height: 5.25rem;
   }
 
-  .pf-contract {
-    color: transparent;
+  .pf-wire {
+    inset: 0 var(--space-1);
   }
 
   .pf .pf-track li > button:not([aria-current]) :is(b, small),

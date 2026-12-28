@@ -12,6 +12,7 @@ import {
   tokenGuess,
 } from './agent-settings.mjs';
 import { teamOf } from './agents-team.mjs';
+import { sideOf } from '../../shell/side-grip.mjs';
 import { strand } from '../../shell/strand.mjs';
 import { renderMarkdown } from '../../shell/markdown.mjs';
 import { commitOffer } from '../../shell/repo-acts.mjs';
@@ -294,7 +295,7 @@ function drawAsk(c) {
   const { state, kind } = c;
   const area = talkInput({
     rows: 2,
-    placeholder: 'Ask for a change, or edit the draft on the right…',
+    placeholder: state.work ? 'Ask for a change, or edit the draft yourself…' : 'Say what the agent must do…',
     'aria-label': 'Message to the assistant',
   });
   area.value = state.message;
@@ -649,15 +650,10 @@ export function agentCanvas(kind, ctx) {
   if (ctx.target || (kind === 'agent' && ctx.from)) {
     void open(c);
   }
-  return h(
-    'div',
-    { class: 'ac', 'data-kind': kind },
-    c.head,
-    h(
-      'div',
-      { class: 'ac-cols' },
-      h('section', { class: 'ac-talk' }, talkHead({ role: 'Assistant', slot: true }), c.chat, c.ask),
-      h('section', {}, c.doc),
-    ),
-  );
+  const talk = h('section', { class: 'ac-talk' }, talkHead({ role: 'Assistant', slot: true }), c.chat, c.ask);
+  const cols = h('div', { class: 'ac-cols' }, talk, h('section', {}, c.doc));
+  const { grip, fit } = sideOf(cols, talk, { name: () => 'agents', repo: () => ctx.root, side: 'left' });
+  cols.append(grip);
+  fit();
+  return h('div', { class: 'ac', 'data-kind': kind }, c.head, cols);
 }

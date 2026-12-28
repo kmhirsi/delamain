@@ -299,11 +299,16 @@ void test(
     await page.waitForFunction(() => document.querySelector('#view').scrollTop > 200);
     await page.locator('.ui-rail a[href="#ui/assets"]').click();
     await page.waitForFunction(() => document.querySelector('.ui-rail a[aria-current]')?.hash === '#ui/assets');
+    await page.waitForFunction(() => {
+      const [view, section] = [document.querySelector('#view'), document.querySelector('#ui-assets')];
+      const from = view.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(section).scrollMarginTop);
+      return !view.matches('.view-entering') && Math.abs(section.getBoundingClientRect().top - from) < 2;
+    });
     assert.deepEqual(await current(), ['#ui/assets']);
     const kept = await page.evaluate(async () => {
+      const { render } = await import('/v2/views/ui/ui.mjs');
       const view = document.querySelector('#view');
       const before = { node: view.querySelector('.ui'), top: view.scrollTop };
-      const { render } = await import('/v2/views/ui/ui.mjs');
       render(view, {}, { view: 'ui', arg: 'assets' });
       return view.querySelector('.ui') === before.node && view.scrollTop === before.top;
     });

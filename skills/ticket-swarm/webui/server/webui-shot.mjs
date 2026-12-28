@@ -6,6 +6,9 @@ import { probePage } from './webui-probe.mjs';
 
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
 
+const NO_PLAYWRIGHT =
+  'Delamain misses its package `playwright-core`: install Delamain again (npm install -g @kmhirsi/delamain).';
+
 function rendererName() {
   const g = document.createElement('canvas').getContext('webgl2');
   const e = g?.getExtension('WEBGL_debug_renderer_info') ?? null;
@@ -68,7 +71,7 @@ export async function shootHere(url, out, { width, theme, probe }) {
   try {
     ({ chromium } = await import('playwright-core'));
   } catch {
-    throw new Error('`--shot` requires `playwright-core` to be installed (npm install -D playwright-core).');
+    throw new Error(NO_PLAYWRIGHT);
   }
   const chromePath = process.env.CHROME_PATH;
   const browser = await chromium.launch({
@@ -138,7 +141,7 @@ export async function renderFileHere(htmlPath, out, { width, theme, crop = false
   try {
     ({ chromium } = await import('playwright-core'));
   } catch {
-    throw new Error('A mockup render requires `playwright-core` to be installed (npm install -D playwright-core).');
+    throw new Error(NO_PLAYWRIGHT);
   }
   const chromePath = process.env.CHROME_PATH;
   const browser = await chromium.launch({

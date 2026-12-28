@@ -36,12 +36,14 @@ import { tunnelScene } from '../../shell/tunnel.mjs';
 import { drawUsagePanel } from '../../shell/usage-panel.mjs';
 import { APPROVAL, BASELINE, KEPT } from './ui-exceptions.mjs';
 import { MARK_FILE, construction, lockup, lockupSvg, mark } from './ui-mark.mjs';
-import { assetRow, check, revealSection, rich, rules, section, sectionRail, tile } from './ui-parts.mjs';
+import { assetRow, check, rich, rules, section, sectionRail, tile } from './ui-parts.mjs';
 import { KINDS, countsOf, handWritten, rulesOf } from './ui-ratchet.mjs';
 import { draftSlot } from './ui-draft.mjs';
 import { readScale, readTokens } from './ui-read.mjs';
+import { revealSection } from './ui-rail.mjs';
 import { isSeatOf, revealSeat, seatFeature, seatRoot, uiSeat } from './ui-seat.mjs';
 import { renderSpec } from './ui-spec.mjs';
+import { STATIONS } from '../../../plan/plan-stations.mjs';
 import { GROUPS, SCALE, SCHEMES, SURFACES, allTokens, auditOf, cssOf, hexOf, jsonOf, measure } from './ui-tokens.mjs';
 
 const RAIL = [
@@ -1239,7 +1241,7 @@ function componentsSection() {
     [
       'Orbit',
       orbitPictures(),
-      'The agents around the assistant. The orbs of the orchestrators move along a dotted track around it, and the crew of each turns on a dotted ring round its orchestrator; all of it stops while you point at it or have a window or card open, and rests under `prefers-reduced-motion`. An orchestrator is an orb with its crew in small orbs; a crew orb with an amber halo is stuck or blocked. On Plan there is no Planner orb: the assistant is the Planner, in the chat beside the draft. An amber halo that goes round says a question waits: a card beside the orb, with the answers, Open and Later. A crew orb opens a read-only card; the orb of an orchestrator opens its chat in a window with a tail that points at it.',
+      'The agents around the assistant. The orbs of the orchestrators move along a dotted track around it, and the crew of each turns on a dotted ring round its orchestrator; all of it stops while you point at it or have a window or card open, and rests under `prefers-reduced-motion`. An orchestrator is an orb with its crew in small orbs; a crew orb with an amber halo is stuck or blocked. Each plan in planning is an orb too: a dial of eight beads, one for each station, and at most four, then an orb with the number of the others; a press opens the plan at the point that waits. An amber halo that goes round says a question waits: a card beside the orb, with the answers, Open and Later. A crew orb opens a read-only card; the orb of an orchestrator opens its chat in a window with a tail that points at it.',
     ],
     [
       'Chat',
@@ -1283,6 +1285,13 @@ const ORB_ROLES = [
   ['web', 'orchestrator', 'Orchestrator: nodes, their links, and what runs along them'],
   ['sphere', 'agent', 'Delamain at work, a planner, a designer, the runner: a plain ball'],
   ['hive', 'agent', 'Delamain at rest: the brand mark in dots', 'resting'],
+  ...STATIONS.map(({ name }, station) => [
+    `dial-${station}`,
+    'plan',
+    `A plan at ${name}: one bead for each station, green behind it, blue where it stands`,
+    'resting',
+    { station, rest: true },
+  ]),
 ];
 const ORB_ACTS = [
   ['reasoning', 'Thinks, with no tool at work'],
@@ -1346,13 +1355,13 @@ const grid = (caption, heads, rows) =>
   );
 
 function orbsSection() {
-  const forms = ORB_ROLES.map(([form, role, text, act]) =>
+  const forms = ORB_ROLES.map(([form, role, text, act, more]) =>
     h(
       'tr',
       { 'data-form': form },
       h('th', { scope: 'row' }, h('code', {}, form)),
       h('td', {}, text),
-      ...MODEL_NAMES.map((model) => h('td', {}, orb({ model, role, act, size: 32 }))),
+      ...MODEL_NAMES.map((model) => h('td', {}, orb({ model, role, act, size: 32, ...more }))),
     ),
   );
   const acts = ORB_ACTS.map(([act, text, more]) =>

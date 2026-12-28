@@ -6,7 +6,7 @@ export const PHONE = ['(width < 600px)', '(width < 900px) and (not (pointer: coa
 const AT_THE_PC = new Set(['', 'localhost', '127.0.0.1', '::1', '[::1]']);
 const COVERED_PX = 120;
 const FIELD = 'input, textarea, select, [contenteditable]';
-const COMPOSER = '.ck-box, .talk-compose-box, .answer-box';
+const COMPOSER = '.ck-box, .talk-compose-box';
 const ON_IPHONE = 'On an iPhone: in Safari, tap Share, then Add to Home Screen. It then opens like an app.';
 const ON_ANDROID = 'On Android: in Chrome, open the ⋮ menu, then tap Add to Home screen. It then opens like an app.';
 

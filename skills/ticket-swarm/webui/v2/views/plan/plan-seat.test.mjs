@@ -51,5 +51,21 @@ test('from the first second the plan opens on Questions and says that the planne
 
   assert.equal(frame.dataset.part, 'interview');
   assert.match(frame.textContent, /reads the code, then asks its first questions/u);
-  assert.match(planDock(begun, {}).el.textContent, /[Tt]hinking|[Ww]orking|[Ww]riting/u);
+  assert.match(planDock(begun, {}).el.textContent, /The planner reads the code, then asks its first questions/u);
+});
+
+test('a component that was drawn again after the approval says so, and its drawing is no item of its own', () => {
+  const screens = [{ id: 'component-switch', title: 'Switch component', component: 'Switch' }];
+  const impact = { components: [{ name: 'Switch', change: 'extend' }] };
+  const signatures = { ui: { changes: [{ kind: 'mockup', key: 'component-switch' }] } };
+  const says = planItems(session({ impact, screens, signatures }), 'ui').map(({ key, why }) => [key, why]);
+
+  assert.deepEqual(says, [['component:Switch', 'Changed since you approved it']]);
+});
+
+test('a component whose approval was taken back says that you did it', () => {
+  const screens = [{ id: 'component-switch', title: 'Switch component', component: 'Switch' }];
+  const impact = { components: [{ name: 'Switch', change: 'extend' }] };
+  const signatures = { ui: { changes: [{ kind: 'mockup', key: 'component-switch', change: 'removed' }] } };
+  assert.equal(planItems(session({ impact, screens, signatures }), 'ui')[0].why, 'You took back its approval');
 });

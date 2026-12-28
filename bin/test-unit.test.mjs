@@ -369,9 +369,13 @@ END_TO_END.push(
 );
 
 const SPLIT = new Set(
-  ['health/registry/health', 'runner/merge/gates', 'webui/server/webui-fetch', 'webui/server/webui-refresh'].map(
-    (name) => `skills/ticket-swarm/${name}.e2e.test.mjs`,
-  ),
+  [
+    'health/registry/health',
+    'runner/merge/gates',
+    'webui/codebase/webui-codebase-map',
+    'webui/server/webui-fetch',
+    'webui/server/webui-refresh',
+  ].map((name) => `skills/ticket-swarm/${name}.e2e.test.mjs`),
 );
 
 void test('in this repo the slow test files are end-to-end: unit runs leave them out and `npm test` runs them', () => {

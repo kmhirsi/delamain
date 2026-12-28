@@ -27,8 +27,14 @@ test('Home gives the sentence on top and one line per status tile', () => {
   assert.equal(seen.items[1].detail, `${AXES.length} views`);
 });
 
-test('Home counts the plans being drafted in the sentence on top', () => {
-  const seen = homeContext(model(), { name: 'x', drafts: 2 });
+test('Home names each plan in planning with the words of its row, in place of a sentence on top', () => {
+  const plans = [{ name: 'Chat parity', station: 'Questions', word: 'Q16 asks you' }];
+  const seen = homeContext(model(), { name: 'x', drafts: 1, plans });
 
-  assert.match(seen.items[0].lines[0], /plan is ready/u);
+  assert.deepEqual(
+    seen.items.map((i) => i.id),
+    ['plans', 'status'],
+  );
+  assert.deepEqual(seen.items[0].lines, ['Chat parity. Questions. Q16 asks you']);
+  assert.equal(seen.items[0].detail, '1 plan');
 });

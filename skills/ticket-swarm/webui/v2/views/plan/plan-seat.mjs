@@ -3,6 +3,7 @@ import { VIEW_NAMES } from '../../shell/seat.mjs';
 import { heldFor, hostView } from '../contract/contract-host.mjs';
 import { contractItems } from '../contract/contract-items.mjs';
 import { unread } from './plan-lenses.mjs';
+import { agreedChip } from '../ui/ui-seat.mjs';
 import { asks } from './plan-pane.mjs';
 import { waitBox } from './plan-wait.mjs';
 
@@ -13,9 +14,16 @@ let drawn = 0;
 
 const list = (value) => (Array.isArray(value) ? value : []);
 
-function sinceOf(session, part, { kind, at }) {
-  const found = list(session.signatures?.[part]?.changes).find((one) => one.kind === kind && one.key === at[0]);
-  return found ? 'Changed since you approved it' : null;
+function sinceOf(session, part, { kind, at, drawing }) {
+  const found = list(session.signatures?.[part]?.changes).find(
+    (one) => (one.kind === kind && one.key === at[0]) || (drawing && one.key === drawing),
+  );
+  if (!found) {
+    return null;
+  }
+  return found.kind === 'mockup' && found.change === 'removed'
+    ? 'You took back its approval'
+    : 'Changed since you approved it';
 }
 
 export function planItems(session, part) {
@@ -39,6 +47,20 @@ function hostOf(session, part) {
   return hosts.get(key);
 }
 
+function chipOf(item) {
+  if (item.kind !== 'component') {
+    return agreedChip(item);
+  }
+  const words = `${item.name}: today and proposed`;
+  return h(
+    'button',
+    { type: 'button', class: 'ui-agreed uc-tag', 'data-uc': item.name, 'aria-label': words },
+    agreedChip({ ...item, note: null, why: null }),
+  );
+}
+
+export const seatHost = (session, part) => hosts.get(`${session.id}:${part}`) ?? null;
+
 function extrasOf(session, fx, part, sections) {
   const aim = asks(fx, part);
   const items = planItems(session, part);
@@ -60,6 +82,7 @@ function extrasOf(session, fx, part, sections) {
     onPick: (one) => aim(one ? { name: one.name, title: one.title ?? one.name } : null),
     sections: sections ?? [],
     sectionsFirst: true,
+    ...(part === 'ui' && { box: false, chipOf }),
   };
 }
 

@@ -2,7 +2,7 @@ import { SESSION } from '../demo.mjs';
 
 const QUICK = { id: 'quick', name: 'Write one ticket', in: 'plan' };
 const LOOSE = '.ex-row[data-n="0"]';
-const saved = `a[href="#plan/${SESSION}"]`;
+const saved = `a[href^="#plan/${SESSION}"]`;
 
 export default {
   id: 'plan',
@@ -115,28 +115,26 @@ export default {
       ],
     },
     {
-      id: 'tree',
-      place: { id: 'tree', name: 'Design tree', in: 'session' },
-      action: 'goes back to the Questions, as a graph',
+      id: 'answers',
+      place: { id: 'answers', name: 'Answers', in: 'session' },
+      action: 'goes back to the Questions, and opens an answer',
       trigger: '[data-item="tile:interview"]',
       go: async ({ tap }) => {
         await tap('[data-item="tile:interview"]');
-        await tap('[data-item="view:graph"]');
+        await tap('[data-item="scope:default"]');
       },
-      settle: '.tree-graph',
+      settle: '.pq-card[data-change]',
       clip: true,
-      caption: 'The design tree: each decision of the session, and its answer.',
+      caption: 'The answers of the session: any of them can change, in its place.',
       anchors: {
-        view: '[aria-label="View"]',
-        tree: '.tree-graph',
-        legend: '.tree-legend',
-        node: '[data-item="node:default"]',
+        scope: '.pq-scope',
+        card: '.pq-card',
+        keep: '[data-item="keep"]',
       },
       notes: [
-        { on: 'view', text: 'The questions as a thread, or as a graph.' },
-        { on: 'tree', text: 'The idea, and the decisions under it.' },
-        { on: 'legend', text: 'Settled, asking, locked until another closes, or a lookup of the agent.' },
-        { on: 'node', text: 'A settled decision opens again with a click.' },
+        { on: 'scope', text: 'What the answers say so far. A click on a line opens its question again.' },
+        { on: 'card', text: 'The question with the answer of today. Another choice changes it.' },
+        { on: 'keep', text: 'Leaves the answer as it is.' },
       ],
     },
     {

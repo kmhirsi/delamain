@@ -1424,6 +1424,32 @@ details[open] > summary > .ck-chev {
   transition: border-color 0.15s;
 }
 
+.ck-composer[data-unset] .ck-pick {
+  display: none;
+}
+
+.ck-composer[data-start] {
+  padding: 0;
+}
+
+.ck-composer[data-start] .ck-input {
+  min-height: 5.5rem;
+}
+
+.ck-composer[data-bare],
+.ck-composer[data-bare] :is(.ck-input, .ck-tools) {
+  padding: 0;
+}
+
+.ck-composer[data-bare] .ck-box {
+  border: 0;
+  background: none;
+}
+
+.ck-composer[data-bare] .ck-input {
+  min-height: 1.5rem;
+}
+
 .ck-composer[data-drop] .ck-box {
   border-style: dashed;
   border-color: var(--blue);
@@ -1502,6 +1528,7 @@ details[open] > summary > .ck-chev {
 .ck-tools {
   display: flex;
   align-items: center;
+  min-width: 0;
   gap: var(--space-half);
   padding: 0 var(--space-1) var(--space-1);
 }
@@ -1545,6 +1572,7 @@ details[open] > summary > .ck-chev {
 }
 
 :is(button, .button).ck-pick {
+  flex-shrink: 0;
   gap: calc(var(--space-1) + var(--space-half));
   min-width: 0;
   height: 1.5rem;
@@ -2185,6 +2213,12 @@ pre.ck-preview {
   }
 }
 
+@container chat (max-width: 20rem) {
+  :is(button, .button).ck-pick {
+    flex-shrink: 1;
+  }
+}
+
 @container chat (min-width: 46rem) {
   .talk-log {
     gap: var(--space-4);
@@ -2297,5 +2331,67 @@ pre.ck-preview {
 @media (pointer: coarse) {
   .ck-box :is(button, .button, .primary, select, summary, [role='menuitem']) {
     min-height: 2.75rem;
+  }
+}
+
+.side-grip {
+  position: relative;
+  z-index: 3;
+  width: var(--space-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.side-grip[data-side='right'] {
+  justify-self: start;
+  margin-left: calc(var(--space-1) * -1);
+}
+
+.side-grip[data-side='left'] {
+  justify-self: end;
+  margin-right: calc(var(--space-1) * -1);
+}
+
+.side-grip::after {
+  position: absolute;
+  inset: 0 calc(50% - var(--space-half) / 2);
+  background: var(--blue);
+  opacity: 0;
+  transition: opacity var(--move-quick);
+  content: '';
+}
+
+.side-grip:hover::after {
+  opacity: 1;
+}
+
+.side-grip[data-drag]::after {
+  opacity: 1;
+}
+
+.side-grip:focus-visible {
+  outline-offset: calc(var(--space-half) * -1);
+}
+
+.side-grip:focus-visible::after {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .side-grip::after {
+    opacity: 0.4;
+  }
+}
+
+.pet-panel > .side-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+@media (pointer: coarse) {
+  .side-grip {
+    width: var(--space-4);
   }
 }

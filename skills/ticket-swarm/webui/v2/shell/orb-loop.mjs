@@ -218,15 +218,20 @@ export function setOrb(canvas, look) {
     return canvas;
   }
   const act = look.act ?? entry.look.act;
-  const next = { ...entry.look, ...look, act, form: formOf(entry.role, act) };
+  const next = { ...entry.look, ...look, act, form: formOf(entry.role, act, look.station ?? entry.look.station) };
   if (orbs.has(canvas) && Object.keys(next).every((key) => next[key] === entry.look[key])) {
     return canvas;
   }
   entry.look = next;
   Object.assign(entry, { painted: false, color: null });
+  entry.still = next.rest ?? entry.still;
   entry.orb?.set(next);
+  if (entry.orb) {
+    entry.orb.motion = entry.still ? 0 : 1;
+  }
   canvas.setAttribute('data-form', next.form);
   canvas.setAttribute('data-act', next.act);
+  canvas.setAttribute('data-motion', entry.still ? 'still' : 'live');
   if (!orbs.has(canvas)) {
     orbs.set(canvas, entry);
     loop.sight?.observe(canvas);
@@ -241,7 +246,6 @@ export function orbCanvas({ role, tone, size, act, still = false, bare = false, 
   canvas.className = `orb c-${tone}${floats ? ' floats' : ''}`;
   canvas.style.width = `${size / 16}rem`;
   canvas.style.height = canvas.style.width;
-  canvas.setAttribute('data-motion', still ? 'still' : 'live');
   const kin = id ?? `${role} ${tone}`;
   entries.set(canvas, {
     canvas,

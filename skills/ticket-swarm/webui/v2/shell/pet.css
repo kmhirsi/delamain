@@ -225,7 +225,8 @@
 }
 
 .pet-panel[data-inline] .pet-grip,
-.pet-panel[data-docked] .pet-grip:not(.pet-grip-w),
+.pet-panel[data-docked] .pet-grip,
+.pet-panel:not([data-docked]) > .side-grip,
 .pet-panel[data-x='right'] :is(.pet-grip-w, .pet-grip-nw, .pet-grip-sw),
 .pet-panel[data-x='left'] :is(.pet-grip-e, .pet-grip-ne, .pet-grip-se),
 .pet-panel[data-y='up'] :is(.pet-grip-s, .pet-grip-se, .pet-grip-sw),

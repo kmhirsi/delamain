@@ -1,7 +1,52 @@
 import { h } from '../../shell/dom.mjs';
+import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 const query = (id, screen, v) =>
   `id=${encodeURIComponent(id ?? '')}&screen=${encodeURIComponent(screen)}&v=${encodeURIComponent(v)}`;
+
+const AGAIN_MS = 1200;
+
+const later = (ms) =>
+  new Promise((done) => {
+    setTimeout(done, ms);
+  });
+
+export async function pictureMade(src) {
+  const answer = await fetch(src, { cache: 'no-store' });
+  if (answer.status === 202) {
+    await later(AGAIN_MS);
+    return pictureMade(src);
+  }
+  if (!answer.ok) {
+    throw new Error(refusalWords((await answer.json()).error));
+  }
+  return `${src}&made=1`;
+}
+
+async function waitFor(img) {
+  const src = img.getAttribute('src');
+  const note = h('div', { class: 'pu-png pu-none empty', role: 'status' }, 'Making the picture…');
+  img.replaceWith(note);
+  const look = async () => {
+    const answer = await fetch(src, { cache: 'no-store' });
+    if (answer.status === 202) {
+      setTimeout(() => note.isConnected && void follow(), AGAIN_MS);
+      return;
+    }
+    if (!answer.ok) {
+      throw new Error(refusalWords((await answer.json()).error));
+    }
+    img.addEventListener('error', () => img.replaceWith(note), { once: true });
+    note.replaceWith(img);
+    note.textContent = 'The picture cannot be read. Open shows the drawing.';
+    img.src = `${src}&made=1`;
+  };
+  const follow = () =>
+    look().catch((error) => {
+      note.textContent = `No picture: ${failureOf(error)} Open shows the drawing.`;
+    });
+  await follow();
+}
 
 export function png(fx, screen, v, extra = {}) {
   const img = h('img', {
@@ -11,11 +56,7 @@ export function png(fx, screen, v, extra = {}) {
     draggable: 'false',
     ...extra,
   });
-  img.addEventListener('error', () =>
-    img.replaceWith(
-      h('div', { class: 'pu-png pu-none empty' }, 'No preview image was rendered: Open shows the mockup.'),
-    ),
-  );
+  img.addEventListener('error', () => void waitFor(img), { once: true });
   return img;
 }
 
@@ -23,7 +64,7 @@ const clamp = (n) => Math.min(100, Math.max(0, Math.round(Number(n))));
 
 const KEYS = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -25, PageUp: 25 };
 
-export function swipe(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
+export function swipeOf({ under, over, at = 50, names, set }) {
   let now = clamp(at);
   const bar = h(
     'div',
@@ -43,8 +84,8 @@ export function swipe(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
   const wrap = h(
     'div',
     { class: 'pu-swipe', 'data-item': 'swipe', style: `--at: ${now}%` },
-    png(fx, screen, a, { class: 'pu-png pu-under' }),
-    h('div', { class: 'pu-over' }, png(fx, screen, b)),
+    under,
+    h('div', { class: 'pu-over' }, over),
     bar,
   );
   const move = (to) => {
@@ -52,7 +93,7 @@ export function swipe(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
     wrap.style.setProperty('--at', `${now}%`);
     bar.setAttribute('aria-valuenow', String(now));
     bar.setAttribute('aria-valuetext', `${now}% shows ${names[0]}`);
-    fx.swipeSet?.(now);
+    set?.(now);
   };
   bar.addEventListener('keydown', (e) => {
     const step = KEYS[e.key];
@@ -70,7 +111,7 @@ export function swipe(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
     dragging = true;
     wrap.setPointerCapture?.(e.pointerId);
     move(pointAt(e));
-    bar.focus();
+    bar.focus({ preventScroll: true });
     e.preventDefault();
   });
   wrap.addEventListener('pointermove', (e) => {
@@ -86,6 +127,15 @@ export function swipe(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
   return wrap;
 }
 
+export const swipe = (fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) =>
+  swipeOf({
+    under: png(fx, screen, a, { class: 'pu-png pu-under' }),
+    over: png(fx, screen, b),
+    at,
+    names,
+    set: fx.swipeSet,
+  });
+
 export const swipeTags = (a, b) =>
   h(
     'div',
@@ -94,13 +144,12 @@ export const swipeTags = (a, b) =>
     h('span', { class: 'pu-tag', 'data-side': 'b' }, h('small', {}, 'right of the bar '), b),
   );
 
-export function overlay(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
-  const top = h('div', { class: 'pu-over' }, png(fx, screen, b));
+export function overlayOf({ under, over, at = 50, names, set }) {
   const wrap = h(
     'div',
     { class: 'pu-overlay', 'data-item': 'overlay', style: `--fade: ${clamp(at) / 100}` },
-    png(fx, screen, a, { class: 'pu-png pu-under' }),
-    top,
+    under,
+    h('div', { class: 'pu-over' }, over),
   );
   const fader = h('input', {
     type: 'range',
@@ -113,7 +162,7 @@ export function overlay(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
   fader.addEventListener('input', () => {
     const now = clamp(fader.value);
     wrap.style.setProperty('--fade', String(now / 100));
-    fx.swipeSet?.(now);
+    set?.(now);
   });
   return h(
     'div',
@@ -122,3 +171,12 @@ export function overlay(fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) {
     wrap,
   );
 }
+
+export const overlay = (fx, screen, a, b, at = 50, names = [`v${a}`, `v${b}`]) =>
+  overlayOf({
+    under: png(fx, screen, a, { class: 'pu-png pu-under' }),
+    over: png(fx, screen, b),
+    at,
+    names,
+    set: fx.swipeSet,
+  });

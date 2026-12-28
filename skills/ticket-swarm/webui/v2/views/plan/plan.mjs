@@ -6,20 +6,28 @@ import { confirmModel, modelState, revertModel } from './plan-model.mjs';
 import { pipelineUnits } from './plan-ticket.mjs';
 import { planDock, planFrame } from './plan-frame.mjs';
 import { partName } from './plan-rail.mjs';
+import { syncPeek } from './plan-peek.mjs';
 import { approvedNow, defaultShown } from './plan-takes.mjs';
-import { deal, fly, renewFrame } from './plan-travel.mjs';
+import { deal, fly, renewFrame, still } from './plan-travel.mjs';
 import { nowOf, STATION_IDS, stationFor, turnAfter } from '../../../plan/plan-stations.mjs';
 import { syncSeat } from './plan-seat.mjs';
 import { parseHash } from '../../shell/router.mjs';
-import { asking, changeTarget, focused, thinking, ticketName } from './plan-session.mjs';
-import { designTree } from './plan-tree.mjs';
+import { answerText, changeTarget, thinking, ticketName } from './plan-session.mjs';
+import { cardOf, followsOf, freshDeck, keyCard, movesOf } from './plan-ask.mjs';
+import { fieldBox, filesOf, plannerBox, seatDock, startBox, startPlanner } from './plan-box.mjs';
+import { answerKeys } from './plan-keys.mjs';
+import { inTextField } from '../../shell/keys.mjs';
+import { sideOf } from '../../shell/side-grip.mjs';
 import { planIndexContext, planSessionContext } from './plan-context.mjs';
+import { plansNow, seePlan } from '../../shell/plan-feed.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 
 const FRESH_MS = 1000;
 const POLL_MS = 1500;
 const APPROVED_MS = 520;
+const VIEWS_MS = 3000;
+const SURE_MS = 5000;
 
 const state = {
   nav: null,
@@ -32,7 +40,8 @@ const state = {
   sending: false,
   drawing: new Set(),
   starting: null,
-  idea: '',
+  idea: null,
+  chosen: {},
   reply: '',
   seeded: null,
   target: null,
@@ -52,9 +61,9 @@ const state = {
   sub: null,
   side: null,
   area: null,
-  iview: null,
   openDiff: null,
-  askText: '',
+  deck: freshDeck(),
+  asks: [],
   shown: {},
   compare: null,
   swipe: 50,
@@ -68,17 +77,20 @@ const state = {
   histData: null,
   histError: '',
   histLoading: false,
-  asked: null,
   middle: null,
   edit: null,
   note: '',
   saving: false,
+  stay: null,
   writes: 0,
   open: new Set(),
   publishing: false,
   pressing: null,
   cutting: false,
   drawingAll: false,
+  viewing: null,
+  oldSure: false,
+  sureTimer: 0,
   given: new Map(),
   posting: Promise.resolve(),
   flight: null,
@@ -92,6 +104,7 @@ const state = {
   quickWarnings: [],
   split: false,
   contract: null,
+  landed: null,
 };
 
 async function read(key) {
@@ -123,6 +136,8 @@ const waits = () =>
     state.data?.impactRunning ||
     state.data?.cascade?.state === 'running' ||
     (state.data?.decisions && thinking(state.data)) ||
+    state.asks.length > 0 ||
+    state.data?.asked?.length > 0 ||
     drawingNow(),
   );
 
@@ -130,19 +145,36 @@ export function withAnswers(session, given) {
   if (given.size === 0 || !Array.isArray(session?.decisions)) {
     return session;
   }
-  const decisions = session.decisions.map((d) =>
-    given.has(d.id) && d.status !== 'settled'
-      ? Object.assign({}, d, { status: 'settled', answer: given.get(d.id) })
-      : d,
+  const changed = session.decisions.filter(
+    (d) => d.status === 'settled' && given.has(d.id) && d.answer !== given.get(d.id),
   );
-  const left = decisions.some((d) => d.status !== 'settled');
-  return Object.assign({}, session, { decisions, error: null, state: left ? session.state : 'thinking' });
+  const again = new Set(changed.flatMap((d) => followsOf(session, d.id).map((one) => one.id)));
+  const decisions = session.decisions.map((d) => {
+    if (given.has(d.id)) {
+      const answer = given.get(d.id);
+      const moved = d.status === 'settled' && d.answer !== answer;
+      return Object.assign({}, d, { status: 'settled', answer, again: undefined, changed: moved || d.changed });
+    }
+    return again.has(d.id) ? Object.assign({}, d, { status: 'locked', answer: null, again: true }) : d;
+  });
+  const goesOn = again.size === 0 && decisions.some((d) => d.status !== 'settled');
+  return Object.assign({}, session, { decisions, error: null, state: goesOn ? session.state : 'thinking' });
 }
 
 function outdate() {
   state.writes += 1;
   state.at = 0;
 }
+
+export const staysAtQuestions = (was, next, part) =>
+  part === null &&
+  Array.isArray(was?.decisions) &&
+  Array.isArray(next?.decisions) &&
+  nowOf(was) === 'interview' &&
+  nowOf(next) === 'spec';
+
+export const staysAfterApproval = (stay, part, data) =>
+  Boolean(stay && !part && data?.decisions && nowOf(data) !== stay && stationFor(data, stay) === stay);
 
 async function load() {
   const { key, writes } = state;
@@ -166,7 +198,9 @@ async function load() {
   }
   state.at = Date.now();
   if (state.key === key) {
-    state.data = withAnswers(data, state.given);
+    const next = withAnswers(data, state.given);
+    state.part = staysAtQuestions(state.data, next, state.part) ? 'interview' : state.part;
+    state.data = next;
   }
   redraw();
 }
@@ -177,45 +211,93 @@ function redraw() {
   }
 }
 
+const viewsMove = () => ['running', 'checking'].includes(state.data?.views?.state);
+
 function schedule() {
   clearTimeout(state.poll);
-  if (waits()) {
-    state.poll = setTimeout(() => {
-      state.at = 0;
-      redraw();
-    }, POLL_MS);
+  const busy = waits();
+  if (busy || viewsMove()) {
+    state.poll = setTimeout(
+      () => {
+        state.at = 0;
+        redraw();
+      },
+      busy ? POLL_MS : VIEWS_MS,
+    );
   }
 }
 
+function sure(on) {
+  clearTimeout(state.sureTimer);
+  state.oldSure = on;
+  if (on) {
+    state.sureTimer = setTimeout(() => {
+      state.oldSure = false;
+      redraw();
+    }, SURE_MS);
+  }
+}
+
+async function viewsAct(act) {
+  const { key } = state;
+  if (state.viewing) {
+    return;
+  }
+  if (act === 'old' && !state.oldSure) {
+    sure(true);
+    redraw();
+    return;
+  }
+  sure(false);
+  Object.assign(state, { viewing: act, note: '' });
+  outdate();
+  redraw();
+  const { reply, error } = await postPlan('/plan/views', { act });
+  if (state.key !== key) {
+    return;
+  }
+  Object.assign(state, { viewing: null, note: error ?? '', data: reply ?? state.data });
+  outdate();
+  redraw();
+  schedule();
+}
+
+const saveMap = () => lensPost('/codebase/map', { mode: 'update', dryRun: false });
+
 const pressedAt = () => {
-  const here = document.activeElement?.closest?.('.pf button, .pf-compose');
-  return (here ?? document.querySelector('#view [data-accept]'))?.getBoundingClientRect() ?? null;
+  const here = document.activeElement?.closest?.('.pf button, .pq-card .choice');
+  const on = document.querySelector('#view .pq-card .choice[aria-selected="true"]');
+  return (here ?? on)?.getBoundingClientRect() ?? null;
 };
 
-const firstAnswer = (id) => (state.data?.decisions ?? []).some((d) => d.id === id && d.status === 'asking');
+const answersIt = (id) =>
+  (state.data?.decisions ?? []).some((d) => d.id === id && ['asking', 'settled'].includes(d.status));
 
-async function send(answers) {
+async function send(answers, { next = null, attached = null } = {}) {
   const { key } = state;
   if (state.sending) {
     return;
   }
   const ids = Object.keys(answers);
-  const fast = ids.length > 0 && ids.every((id) => firstAnswer(id));
+  const fast = ids.length > 0 && ids.every((id) => answersIt(id));
   if (fast) {
-    state.flight = { from: pressedAt(), words: ids.map((id) => answers[id]).join(' · ') };
+    state.flight = { from: pressedAt(), words: ids.map((id) => answerText(answers[id])).join(' · ') };
+    state.deck.landed = ids.at(-1);
     for (const id of ids) {
       state.given.set(id, answers[id]);
     }
     state.data = withAnswers(state.data, state.given);
   }
-  const quick = fast && asking(state.data).length > 0;
+  const quick = fast && !thinking(state.data);
   state.sending = !quick;
-  state.target = null;
+  state.target = next;
   outdate();
   redraw();
   schedule();
   const { given, nav } = state;
-  const posted = state.posting.then(() => nav.post('/plan/answer', { id: key, answers }));
+  const posted = state.posting.then(() =>
+    nav.post('/plan/answer', { id: key, answers, ...(attached && { attached }) }),
+  );
   state.posting = posted;
   const ok = await posted;
   for (const id of ids) {
@@ -230,7 +312,7 @@ async function send(answers) {
   return ok;
 }
 
-async function ask(comment, ticket) {
+async function ask(comment, ticket, files = {}) {
   const { key } = state;
   if (state.sending) {
     return;
@@ -238,31 +320,27 @@ async function ask(comment, ticket) {
   state.sending = true;
   redraw();
   schedule();
-  const ok = await state.nav.post('/plan/change', { id: key, comment, ticket });
+  const ok = await state.nav.post('/plan/change', { id: key, comment, ticket, ...files });
   state.sending = false;
   outdate();
   redraw();
   return ok;
 }
 
-async function question(text, rev) {
+async function question(text, { rev = null, about = null, files = {} }) {
   const { key } = state;
-  if (state.sending) {
-    return;
-  }
-  state.sending = true;
-  state.asked = { question: text, rev: rev ?? null };
+  const mine = { question: text, rev, about, attach: Object.values(files).flat() };
+  state.asks = [...state.asks, mine];
   redraw();
   schedule();
-  const ok = await state.nav.post('/plan/question', { id: key, question: text, rev: rev ?? null });
-  state.sending = false;
-  state.asked = null;
+  const ok = await state.nav.post('/plan/question', { id: key, question: text, rev, about, ...files });
+  state.asks = state.asks.filter((one) => one !== mine);
   outdate();
   redraw();
   return ok;
 }
 
-async function designer(text, screen, from = null, branch = false) {
+async function designer(text, screen, { from = null, branch = false, files = {} } = {}) {
   const { key } = state;
   if (state.sending || state.drawing.has(screen)) {
     return false;
@@ -276,7 +354,7 @@ async function designer(text, screen, from = null, branch = false) {
   schedule();
   const take = from && !branch ? takeOf(screen, from) : null;
   const where = from ? Object.assign({ from }, take ? { take } : {}) : {};
-  const ok = await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where });
+  const ok = await state.nav.post('/plan/mockup', { id: key, screen, ask: text, ...where, ...files });
   state.drawing.delete(screen);
   outdate();
   redraw();
@@ -348,7 +426,7 @@ async function press(words, run, doing = 'Approving…') {
   if (state.pressing) {
     return;
   }
-  Object.assign(state, { pressing: { words: doing }, note: '' });
+  Object.assign(state, { pressing: { words: doing }, note: '', stay: null });
   redraw();
   const { reply, error } = await run();
   if (state.key !== key) {
@@ -420,9 +498,9 @@ async function takeBack(part) {
   }
 }
 
-async function impact(wanted) {
+async function impact(wanted, files = {}) {
   state.designerText = '';
-  return lensPost('/plan/impact', { ask: wanted }, 'impacting');
+  return lensPost('/plan/impact', { ask: wanted, ...files }, 'impacting');
 }
 
 async function addScreen(screen) {
@@ -454,18 +532,18 @@ async function fix(ticket) {
   redraw();
 }
 
-async function start() {
-  const idea = state.idea.trim();
-  if (!idea || state.starting) {
-    return;
+async function start(message) {
+  if (state.starting) {
+    return false;
   }
+  const idea = message.text || 'See the attached files.';
   const starting = { idea, known: new Set((state.data?.sessions ?? []).map((s) => s.id)) };
-  state.starting = starting;
+  Object.assign(state, { starting, note: '' });
   redraw();
   schedule();
-  const ok = await state.nav.post('/plan', { idea });
+  const ok = await state.nav.post('/plan', { idea, ...filesOf(message), ...state.chosen });
   if (ok) {
-    state.idea = '';
+    state.chosen = {};
   }
   if (state.starting === starting) {
     if (ok) {
@@ -475,6 +553,26 @@ async function start() {
   }
   outdate();
   redraw();
+  return Boolean(ok);
+}
+
+let beginning = null;
+
+function startNow() {
+  beginning ??= startBox({
+    planner: () => startPlanner(state.data?.planner, state.chosen),
+    pick: (wanted) => {
+      state.chosen = { ...state.chosen, ...wanted };
+    },
+    send: start,
+    fail: failed,
+  });
+  if (state.idea !== null) {
+    beginning.box.input.value = state.idea;
+    state.idea = null;
+  }
+  beginning.draw();
+  return beginning.box.el;
 }
 
 export function accept() {
@@ -486,16 +584,6 @@ export function accept() {
   }
   choice.click();
   return true;
-}
-
-const focusReply = () => {
-  document.querySelector('#plan-reply')?.focus();
-};
-
-function answerBoxFocus(id) {
-  state.target = id;
-  redraw();
-  setTimeout(focusReply, 50);
 }
 
 async function write(run) {
@@ -637,12 +725,53 @@ function cancel() {
   redraw();
 }
 
+const fields = new Map();
+
+const fieldKey = (id, kind, at) => [state.key, id, kind, ...(kind === 'remark' ? [at] : [])].join('\n');
+
+const failed = (text) => {
+  state.note = text;
+  redraw();
+};
+
+function field(d, kind, at) {
+  const id = fieldKey(d.id, kind, at);
+  if (!fields.has(id)) {
+    const give = (message) => {
+      const now = state.data?.decisions?.find((one) => one.id === d.id);
+      const files = filesOf(message);
+      const given = Object.keys(files).length > 0 ? files : null;
+      return now ? movesOf(ui, state.data).written(now, kind, at, message, given) : false;
+    };
+    const own = kind === 'own';
+    fields.set(
+      id,
+      fieldBox({
+        item: `field:${d.id}:${kind}`,
+        label: own ? `Your answer: ${d.question}` : `Your remark on this answer: ${d.question}`,
+        words: own ? 'Your answer in your own words' : 'What should be different?',
+        send: give,
+        fail: failed,
+      }),
+    );
+  }
+  return fields.get(id);
+}
+
+function keptDraft(d, kind = null, at = null) {
+  const kinds = kind
+    ? [fieldKey(d.id, kind, at)]
+    : [...fields.keys()].filter((id) => id.startsWith(`${state.key}\n${d.id}\n`));
+  const box = kinds.map((id) => fields.get(id)).find((one) => one && !one.blank());
+  return box ? box.input.value.trim() || 'files' : '';
+}
+
 const ui = {
   state,
   send,
   ask,
   fix,
-  start,
+  start: startNow,
   publish,
   delegate,
   quick,
@@ -654,7 +783,14 @@ const ui = {
   outdate,
   mapTicket: (ticket, drop) => lensPost('/plan/map-ticket', { ticket, drop }),
   redraw,
-  other: answerBoxFocus,
+  now: () => state.data,
+  field,
+  draft: keptDraft,
+  askPlanner: () => {
+    dockNow();
+    askFocus();
+  },
+  other: () => askFocus(),
   aimTo,
   wire: (part, go) => goes.set(part, go),
 };
@@ -676,7 +812,6 @@ function mockupActions(data) {
     saving: state.saving,
     note: state.note,
     text: state.designerText,
-    tree: () => designTree(ui, data),
     select: (screen) => {
       const now = state.screen === '' ? null : (state.screen ?? data.screens?.[0]?.id ?? null);
       mine({ screen: now === screen ? '' : screen });
@@ -710,22 +845,64 @@ export function nextPart() {
   return true;
 }
 
+const CARD_GAP = 8;
+
+const lastOf = (turns) =>
+  turns?.matches('.pq-thread')
+    ? `${turns.childElementCount} ${turns.querySelector('.pq-card')?.dataset.question}`
+    : (turns?.lastElementChild?.textContent ?? null);
+
 function chatAt(host) {
   const active = document.activeElement;
   const turns = host?.querySelector('.pf-turns');
-  const mark = host?.contains(active) ? active.dataset?.item : null;
+  const kept = active?.id === 'plan-ask';
+  const mark = host?.contains(active) && !kept ? active.dataset?.item : null;
   return {
     mark,
     at: mark && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null,
     top: turns?.scrollTop ?? 0,
-    last: turns?.lastElementChild?.textContent ?? null,
+    last: lastOf(turns),
+    fresh: !turns,
   };
+}
+
+const chatSpot = { turns: null, top: 0, seen: null };
+
+function toCard(turns) {
+  const card = turns.querySelector('.pq-card');
+  const end = turns.scrollHeight - turns.clientHeight;
+  const gap = card ? card.getBoundingClientRect().top - turns.getBoundingClientRect().top + turns.scrollTop : end;
+  turns.scrollTop = Math.min(end, Math.max(0, gap - CARD_GAP));
+  chatSpot.top = turns.scrollTop;
+  if (card && end <= 0) {
+    card.scrollIntoView?.({ block: 'nearest' });
+  }
+}
+
+function followCard(turns) {
+  if (chatSpot.turns === turns || !globalThis.ResizeObserver) {
+    return;
+  }
+  chatSpot.seen ??= new ResizeObserver(() => {
+    if (chatSpot.turns.isConnected && Math.abs(chatSpot.turns.scrollTop - chatSpot.top) < 2) {
+      toCard(chatSpot.turns);
+    }
+  });
+  chatSpot.seen.disconnect();
+  chatSpot.turns = turns;
+  chatSpot.seen.observe(turns);
 }
 
 function chatBack(host, was) {
   const turns = host?.querySelector('.pf-turns');
   if (turns) {
-    turns.scrollTop = was.last === turns.lastElementChild?.textContent ? was.top : turns.scrollHeight;
+    const stays = !was.fresh && (state.deck.changing || was.last === lastOf(turns));
+    if (stays) {
+      turns.scrollTop = was.top;
+    } else {
+      toCard(turns);
+    }
+    followCard(turns);
   }
   const again = was.mark ? host.querySelector(`[data-item="${CSS.escape(was.mark)}"]`) : null;
   again?.focus({ preventScroll: true });
@@ -734,13 +911,64 @@ function chatBack(host, was) {
   }
 }
 
+const talks = new Map();
+
+const pickPlanner = async (wanted) => {
+  const { key } = state;
+  const { reply, error } = await postPlan('/plan/planner', wanted);
+  if (state.key !== key) {
+    return;
+  }
+  if (error) {
+    failed(error);
+    return;
+  }
+  state.data = withAnswers(reply, state.given);
+  outdate();
+  redraw();
+};
+
+function talkNow() {
+  const { key } = state;
+  if (!talks.has(key)) {
+    talks.set(
+      key,
+      plannerBox({
+        planner: () => state.data?.planner,
+        pick: pickPlanner,
+        fail: failed,
+      }),
+    );
+  }
+  return talks.get(key);
+}
+
+const divider = { grid: null, fit: null };
+
+function sideFor(grid, host) {
+  if (divider.grid !== grid) {
+    const { grip, fit } = sideOf(grid, host, {
+      name: () => (grid.hasAttribute('data-asks') ? 'questions' : 'plan'),
+      repo: () => state.model?.webui?.root,
+    });
+    grid.append(grip);
+    Object.assign(divider, { grid, fit });
+  }
+  divider.fit();
+}
+
+function seatChat(host, data, fx) {
+  const was = chatAt(host);
+  seatDock(host, planDock(data, fx).el, talkNow().box.el);
+  chatBack(host, was);
+  syncPeek(data, fx);
+}
+
 function dockNow() {
   const { data, key } = state;
   const host = document.querySelector('#view .plan-chat');
   if (host && key && data?.decisions) {
-    const was = chatAt(host);
-    host.replaceChildren(planDock(data, frameActions(data)).el);
-    chatBack(host, was);
+    seatChat(host, data, frameActions(data));
   }
 }
 
@@ -767,27 +995,27 @@ const aimed = (part, text) => {
   return about ? `About "${about}": ${text}` : text;
 };
 
-function askTurn(part, selected, from, text, data) {
-  const open = part === 'interview' ? focused(ui, data) : null;
+function askTurn({ part, selected, from, text, files }, data) {
+  const open = part === 'interview' ? cardOf(ui, data) : null;
   if (open) {
-    return send({ [open.id]: text });
+    return question(text, { about: open.id, files });
   }
   if (part === 'interview' || part === 'idea') {
-    return ask(text, null);
+    return ask(text, null, files);
   }
   if (part === 'history') {
-    return question(text, selected);
+    return question(text, { rev: selected ?? null, files });
   }
   if (part === 'spec') {
-    return ask(aimed('spec', text), null);
+    return ask(aimed('spec', text), null, files);
   }
   if (part === 'tickets') {
-    return ask(text, changeTarget(ui, data));
+    return ask(text, changeTarget(ui, data), files);
   }
   if (part === 'ui' && selected) {
-    return designer(text, selected, from);
+    return designer(text, selected, { from, files });
   }
-  return impact(`On the ${partName(part)} lens: ${aimed(part, text)}`);
+  return impact(`On the ${partName(part)} lens: ${aimed(part, text)}`, files);
 }
 
 function sentAbout(part, data) {
@@ -795,23 +1023,22 @@ function sentAbout(part, data) {
   return ticket ? ticketName(data, ticket) : (state.aims[part]?.name ?? null);
 }
 
-async function askSend(part, selected, from = null) {
-  const text = state.askText.trim();
-  const { data, key } = state;
-  if (!text || state.sending || state.impacting || !data) {
-    return;
+const SEE_FILES = 'See the attached files.';
+
+async function askSend(part, selected, from, message) {
+  const { data } = state;
+  const files = filesOf(message);
+  const text = message.text || SEE_FILES;
+  if (!data) {
+    return false;
   }
-  state.askText = '';
-  state.sent = { part, about: sentAbout(part, data), text };
-  const ok = await askTurn(part, selected, from, text, data);
-  state.sent = null;
+  const aside = part === 'history' || (part === 'interview' && cardOf(ui, data));
+  state.sent = aside ? state.sent : { part, about: sentAbout(part, data), text };
+  const ok = await askTurn({ part, selected, from, text, files }, data);
+  state.sent = aside ? state.sent : null;
   redraw();
   dockNow();
-  if (ok === false && state.key === key && !state.askText) {
-    state.askText = text;
-    redraw();
-    dockNow();
-  }
+  return ok !== false;
 }
 
 function scrollTo(sub) {
@@ -819,8 +1046,9 @@ function scrollTo(sub) {
     const at =
       document.querySelector(`#view [data-anchor="${sub}"]`) ??
       document.querySelector(`#view [data-screen="${sub}"]`) ??
+      document.querySelector(`#view [data-question="${sub}"]`) ??
       document.getElementById(`ui-lens-${sub}`);
-    at?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    at?.scrollIntoView?.({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
   }, 50);
 }
 
@@ -832,7 +1060,7 @@ function showPage() {
     const top = page?.getBoundingClientRect().top ?? 0;
     const low = top > globalThis.innerHeight * LOW;
     if (page && (top < 0 || low || page.closest('.ui')?.getBoundingClientRect().top > top)) {
-      page.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      page.scrollIntoView({ block: 'start' });
     }
   }, 120);
 }
@@ -863,12 +1091,18 @@ async function loadCompare() {
 }
 
 function askFocus(text = null) {
+  const { input } = talkNow().box;
+  if (text === null && input.isConnected) {
+    input.focus();
+    return;
+  }
   setTimeout(() => {
-    const box = document.querySelector('#plan-ask');
-    if (box && text !== null) {
-      box.value = text;
+    const { box } = talkNow();
+    if (text === null) {
+      box.input.focus();
+    } else {
+      box.fill(text);
     }
-    box?.focus();
   }, 50);
 }
 
@@ -897,14 +1131,13 @@ function frameActions(data) {
     ...base,
     shell: true,
     model: () => state.model,
-    ui: { ...ui, other: () => askFocus() },
+    ui,
     part: state.part,
     sub: state.sub,
     side: state.side,
     area: state.area,
-    iview: state.iview,
     openDiff: state.openDiff,
-    askText: state.askText,
+    talk: (to) => talkNow().aim(to),
     aims: state.aims,
     sent: state.sent,
     unaim,
@@ -913,6 +1146,10 @@ function frameActions(data) {
     stamped: state.pressing?.done && state.pressing.words === 'Approved' ? true : undefined,
     cutting: state.cutting,
     drawingAll: state.drawingAll,
+    viewing: state.viewing,
+    oldSure: state.oldSure,
+    viewsAct,
+    saveMap,
     approveScope,
     sayShows,
     approvePart,
@@ -932,7 +1169,7 @@ function frameActions(data) {
     histPart: state.histPart,
     histData: state.histData,
     histError: state.histError,
-    asked: state.asked,
+    asked: [...(data.asked ?? []), ...state.asks].findLast((one) => !one.about) ?? null,
     pick: (part, sub, screen) => {
       const at = screen ? { screen, compare: null, opened: null } : {};
       const picked = { part, sub: sub ?? null, openDiff: null, uiMenu: false, history: false };
@@ -943,12 +1180,8 @@ function frameActions(data) {
     },
     sideTo: (side) => mine({ side: state.side === side && side !== 'signoff' ? null : side }),
     areaTo: (area) => mine({ area }),
-    iviewTo: (iview) => mine({ iview }),
     diffTo: (openDiff) => mine({ openDiff }),
-    askType: (text) => {
-      state.askText = text;
-    },
-    askSend: (part, selected = base.selected, from = null) => askSend(part, selected, from),
+    askSend: (part, selected, from, message) => askSend(part, selected, from ?? null, message),
     restore: (body) => lensPost('/plan/restore', body),
     cascade: (yes) => lensPost('/plan/cascade', { accept: yes }),
     historyOpen: (rev = null, part = null) => {
@@ -973,6 +1206,17 @@ function frameActions(data) {
       });
       showPage();
     },
+    drawingTo: (sub, screen, station = {}) =>
+      mine({
+        ...station,
+        sub,
+        screen,
+        aims: { ...state.aims, ui: null },
+        adding: false,
+        uiMenu: false,
+        compare: null,
+        opened: null,
+      }),
     focus: (screen) => mine({ screen, uiMenu: false, compare: null, opened: null }),
     showV: (screen, v) => mine({ shown: { ...state.shown, [screen]: v }, compare: null, opened: null }),
     compareTo: (screen, a) => mine({ compare: a ? { screen, a } : null, opened: null }),
@@ -980,20 +1224,23 @@ function frameActions(data) {
       state.swipe = at;
     },
     menuTo: (uiMenu) => mine({ uiMenu }),
-    redraw: (screen, from, text) => void designer(text, screen, from),
+    redraw: (screen, from, text) => void designer(text, screen, { from }),
     askOpen: () => askFocus(),
-    approve: (screen, version) => lensPost('/plan/approve', { screen, version }),
+    approve: (screen, version) => sayApproval({ screen, version }),
+    unapprove: (screen, version) => sayApproval({ screen, version, on: false }),
     save: (screen, checks) => lensPost('/plan/checks', { screen, checks }),
     restoreVersion: (screen, v) => lensPost('/plan/mockup/restore', { screen, v }),
     branch: (screen, v) => {
-      const text = state.askText.trim();
+      const { input } = talkNow().box;
+      const text = input.value.trim();
       if (!text) {
         mine({ note: 'Say in the ask bar what the new take tries, then Branch.' });
         askFocus();
         return;
       }
-      Object.assign(state, { askText: '', note: '' });
-      void designer(text, screen, v, true);
+      input.value = '';
+      state.note = '';
+      void designer(text, screen, { from: v, branch: true });
     },
     takesView: state.takesView,
     foldMenu: state.foldMenu,
@@ -1037,7 +1284,7 @@ function frameActions(data) {
       void lensPost('/plan/mockup', { screen, takes, from }, 'sending');
     },
     prefill: (screen, text) => {
-      mine({ askText: text, screen, aims: { ...state.aims, ui: null } });
+      mine({ screen, aims: { ...state.aims, ui: null } });
       askFocus(text);
     },
     create: () => void publish(state.key),
@@ -1053,8 +1300,18 @@ function tabFrom() {
   }
 }
 
+function sayApproval(body) {
+  state.stay = state.data ? stationFor(state.data, state.part) : null;
+  return lensPost('/plan/approve', body);
+}
+
 function settlePart() {
-  const { part, data } = state;
+  const { part, data, stay } = state;
+  if (staysAfterApproval(stay, part, data)) {
+    Object.assign(state, { part: stay, stay: null });
+    tabTo();
+    return;
+  }
   if (part && data?.decisions && (part === nowOf(data) || stationFor(data, part) !== part)) {
     state.part = null;
     tabTo();
@@ -1069,16 +1326,91 @@ function tabTo() {
   }
   const [path, search = ''] = hash.split('?', 2);
   const now = new URLSearchParams(search);
-  if (now.get('tab') === part && now.has('auto') === !state.part) {
+  if (now.get('tab') === part && now.has('auto') === !state.part && !now.has('at')) {
     return;
   }
   const next = now.get('tab') === part ? now : new URLSearchParams({ tab: part });
   next.delete('auto');
+  next.delete('at');
   if (!state.part) {
     next.set('auto', 'on');
   }
   history.replaceState(null, '', `${path}?${next}`);
 }
+
+const SPOTS = {
+  question: (id) => ({ target: id }),
+  screen: (id) => ({ screen: id, compare: null, opened: null }),
+};
+
+export function spotOf(text) {
+  const [kind, ...rest] = String(text ?? '').split(':');
+  const id = rest.join(':');
+  if (kind === 'decisions') {
+    return { patch: { sub: 'decisions' }, to: 'decisions' };
+  }
+  return id && Object.hasOwn(SPOTS, kind) ? { patch: SPOTS[kind](id), to: id } : null;
+}
+
+function goToSpot({ tab, at }) {
+  const spot = spotOf(at);
+  if (spot && tab === nowOf(state.data)) {
+    Object.assign(state, spot.patch);
+    scrollTo(spot.to);
+  }
+}
+
+const asksNow = () =>
+  Boolean(state.data?.decisions) && !state.history && stationFor(state.data, state.part) === 'interview';
+
+const answerPress = answerKeys(() => {
+  const { data, key } = state;
+  return key && data?.decisions && !state.pressing ? keyCard(ui, data) : null;
+});
+
+const AWAY = 'dialog, .pet-panel, .side-grip, .ck-pop, [contenteditable]';
+
+export function answersKey(target) {
+  if (document.querySelector('#view')?.dataset.view !== 'plan' || document.querySelector('dialog[open]')) {
+    return false;
+  }
+  if (inTextField(target) || target.closest?.(AWAY)) {
+    return false;
+  }
+  return (
+    Boolean(target.closest?.('.pq-card')) ||
+    (asksNow() && (target === document.body || Boolean(target.closest?.('#view'))))
+  );
+}
+
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || !answersKey(e.target)) {
+      return;
+    }
+    const onButton = Boolean(e.target.closest?.('button, a, summary'));
+    if (answerPress(e.key, { shift: e.shiftKey, repeat: e.repeat, onButton })) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  },
+  true,
+);
+
+document.addEventListener('keydown', (e) => {
+  const at = e.key === 'Escape' && !e.defaultPrevented ? document.activeElement : null;
+  const box = at?.closest?.('.plan-chat .ck-composer');
+  if (!box) {
+    return;
+  }
+  e.preventDefault();
+  at.blur();
+  if (box.closest('.pq-field')) {
+    Object.assign(state.deck, { field: null, wants: 'card' });
+    redraw();
+  }
+});
 
 function parts() {
   const { data, key } = state;
@@ -1104,9 +1436,9 @@ function parts() {
     ? [
         h(
           'div',
-          { class: 'plan-focus plan-whole' },
+          { class: 'plan-focus plan-whole', 'data-asks': asksNow() ? '' : null },
           planFrame(data, fx),
-          h('div', { class: 'plan-chat' }, planDock(data, fx).el),
+          h('div', { class: 'plan-chat' }),
         ),
       ]
     : [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'Reading the plan session.')];
@@ -1126,12 +1458,48 @@ function land(el) {
   if (flight) {
     fly(flight.from, flight.words, el.querySelector('[data-land]'));
   }
-  const card = el.querySelector('.pf-q[data-status="asking"]');
+  const card = el.querySelector('.pq-thread .pq-card:not([data-change])');
   const asked = card ? `${state.key}:${card.dataset.question}` : null;
   if (asked && state.dealt?.startsWith(`${state.key}:`) && asked !== state.dealt) {
     deal(card);
   }
   state.dealt = asked ?? state.dealt;
+  wantNow(el);
+}
+
+function sheetBack(el, top) {
+  const sheet = el.querySelector('.pf-stage:not(.pf-gone) .pq-scope');
+  const line = sheet?.querySelector('.pf-lines > [data-now]') ?? sheet?.querySelector('[data-land]');
+  if (!line) {
+    return;
+  }
+  sheet.scrollTop = top;
+  const at = line.querySelector('[data-item]').dataset.item;
+  const moved = state.deck.line !== at;
+  state.deck.line = at;
+  const box = sheet.getBoundingClientRect();
+  const spot = line.getBoundingClientRect();
+  if (moved && (spot.top < box.top || spot.bottom > box.bottom)) {
+    const to = top + spot.top - box.top - box.height / 3;
+    sheet.scrollTo({ top: to, behavior: still() || !top ? 'auto' : 'smooth' });
+  }
+}
+
+function wantNow(el) {
+  const { wants } = state.deck;
+  state.deck.wants = null;
+  const card = wants ? el.querySelector('.pq-card') : null;
+  if (wants === 'field') {
+    const input = card?.querySelector('.pq-field .ck-input');
+    input?.focus({ preventScroll: true });
+    input?.setSelectionRange?.(input.value.length, input.value.length);
+  }
+  if (wants === 'card' && document.activeElement?.matches?.('.pq-line, .pq-change, .pq-strip > button')) {
+    document.activeElement.blur();
+  }
+  if (wants || state.deck.changing) {
+    card?.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 export function render(el, model, nav) {
@@ -1143,17 +1511,36 @@ export function render(el, model, nav) {
     Object.assign(state, { key, data: null, at: 0, reply: '', target: null, ticket: null, middle: null, whole: false });
     Object.assign(state, { screen: null, opened: null, listed: null, adding: false, designerText: '' });
     Object.assign(state, { edit: null, note: '', saving: false });
-    Object.assign(state, { part: null, sub: null, side: null, area: null, iview: null, openDiff: null, askText: '' });
+    Object.assign(state, { part: null, stay: null, sub: null, side: null, area: null, openDiff: null });
+    Object.assign(state, { deck: freshDeck(), asks: [] });
     Object.assign(state, { shown: {}, compare: null, swipe: 50, uiMenu: false });
     Object.assign(state, { takesView: null, foldMenu: false, options: null, aims: {} });
     Object.assign(state, { history: false, histRev: null, histPart: null, histData: null, histError: '' });
     state.sending = false;
     state.loading = false;
-    Object.assign(state, { impacting: false, cutting: false, drawingAll: false, pressing: null, flight: null });
+    sure(false);
+    Object.assign(state, {
+      viewing: null,
+      impacting: false,
+      cutting: false,
+      drawingAll: false,
+      pressing: null,
+      flight: null,
+    });
     Object.assign(state, { given: new Map(), posting: Promise.resolve() });
   }
   tabFrom();
   settlePart();
+  if (!asksNow()) {
+    state.deck.changing = null;
+  }
+  if (key && state.data?.decisions && state.landed !== nav.query) {
+    state.landed = nav.query;
+    goToSpot(nav.query ?? {});
+  }
+  if (key) {
+    seePlan(key);
+  }
   const session = state.data && !state.data.error ? state.data : null;
   petSees('plan', key ? planSessionContext({ session, part: state.part }) : planIndexContext(session?.sessions));
   if (!state.pressing && Date.now() - state.at >= FRESH_MS) {
@@ -1164,13 +1551,13 @@ export function render(el, model, nav) {
     state.sending,
     Boolean(state.starting),
     state.publishing,
-    [state.pressing, state.cutting, state.drawingAll],
+    [state.pressing, state.cutting, state.drawingAll, state.viewing, state.oldSure],
     key && state.data?.published ? started(state.data.published.parent) : null,
     state.quickMade,
     state.quickOpen,
     state.doneOpen,
     [...state.started],
-    key ? null : indexSeen(model),
+    key ? null : [indexSeen(model), plansNow()],
   ];
   const { id, tab, rev, error } = state.edit ?? {};
   const edits = [id, tab, rev, error, state.note, state.saving];
@@ -1183,10 +1570,11 @@ export function render(el, model, nav) {
     state.whole,
     state.middle,
     [state.mtab, state.screen, state.opened, state.listed, state.adding, state.impacting, state.lensTick],
-    [state.part, state.sub, state.side, state.area, state.iview, state.openDiff],
+    [state.part, state.sub, state.side, state.area, state.openDiff],
+    [{ ...state.deck, wants: null, line: null }, state.asks],
     [state.shown, state.compare, state.uiMenu],
     [state.takesView, state.foldMenu, state.options && { ...state.options, hints: null }],
-    [state.history, state.histRev, state.histPart, state.histData, state.histError, state.asked],
+    [state.history, state.histRev, state.histPart, state.histData, state.histError],
     edits,
     state.quickWarnings,
     state.modelState,
@@ -1197,19 +1585,28 @@ export function render(el, model, nav) {
     syncSeat();
     return;
   }
-  const was = chatAt(el.querySelector('.plan-chat'));
+  const sheetTop = el.querySelector('.pq-scope')?.scrollTop ?? 0;
   const next = h('div', { class: key ? 'plan session' : 'plan', 'data-seen': seen, 'data-key': key }, ...parts());
   const old = el.querySelector(':scope > .plan');
   if (old?.dataset.key === key && old.querySelector('.pf') && next.querySelector('.pf')) {
     renewFrame(old.querySelector('.pf'), next.querySelector('.pf'));
-    old.querySelector('.plan-chat').replaceWith(next.querySelector('.plan-chat'));
+    old.querySelector('.plan-whole').toggleAttribute('data-asks', asksNow());
     old.dataset.seen = seen;
   } else {
+    const at = document.activeElement;
     el.replaceChildren(next);
+    if (at !== document.activeElement && next.contains(at)) {
+      at.focus({ preventScroll: true });
+    }
   }
   tabTo();
+  const host = el.querySelector('.plan-chat');
+  if (host) {
+    seatChat(host, state.data, frameActions(state.data));
+    sideFor(host.parentElement, host);
+  }
+  sheetBack(el, sheetTop);
   land(el);
-  chatBack(el.querySelector('.plan-chat'), was);
   const log = el.querySelector('.focus-log');
   if (log) {
     log.scrollTop = log.scrollHeight;

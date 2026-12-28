@@ -24,7 +24,7 @@ try { structured = JSON.parse(text); } catch {}
 const usage = { input_tokens: 10, output_tokens: 5 };
 console.log(JSON.stringify({ type: 'system', subtype: 'init', model: 'standin-tiny' }));
 console.log(JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }], usage } }));
-console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: text,
+console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: text.startsWith('ERROR '), result: text,
   ...(structured ? { structured_output: structured } : {}), total_cost_usd: 0.0012, duration_ms: 5, usage }));
 `;
 
@@ -164,6 +164,13 @@ test('a changed hash runs again', async (t) => {
   assert.equal(verdict.status, 'fail');
   assert.equal(verdict.detail, 'stale section');
   assert.ok(env.cache()['doc:README.md:h2']);
+});
+
+test('a run that ends in an error says what the model said, not what the parser said', async (t) => {
+  const env = setup(t, 'ERROR Claude AI usage limit reached');
+  const { status, detail } = await run(env);
+  assert.equal(status, 'fail');
+  assert.equal(detail, 'ERROR Claude AI usage limit reached');
 });
 
 test('an invalid answer gives status fail with the parse error as the detail', async (t) => {

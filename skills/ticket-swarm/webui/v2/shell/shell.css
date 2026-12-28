@@ -346,7 +346,6 @@ pre {
 }
 
 .brand,
-.lens-fresh-acts,
 .dz-acts {
   display: flex;
   flex: none;
@@ -693,7 +692,6 @@ pre {
 
 .repo-item,
 .orch-filter,
-.tree-legend span,
 .pc-line {
   display: flex;
   align-items: center;
@@ -1433,7 +1431,6 @@ main.view-leaving {
 .pf-top,
 .pf-foot,
 .pf-history-list,
-.pf-questions,
 .pu-compare,
 .pu-takes-side,
 .pu-overlay-box {
@@ -1928,7 +1925,6 @@ svg,
 .home-passport header,
 .pipe-changes li,
 .pipe-removed,
-.tree-node b,
 .round.change,
 .mockup-versions li,
 .lens-legend li,
@@ -2518,6 +2514,7 @@ a.card[data-lit] {
   line-height: 1.2;
 }
 
+.uc-more,
 .stat > p,
 .provider-pick p,
 .question-popup .question-note,
@@ -2556,6 +2553,7 @@ a.card[data-lit] {
   box-shadow: var(--shadow-float);
 }
 
+.uc-side,
 .insights .sec,
 .commit-offer {
   display: grid;

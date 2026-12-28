@@ -178,6 +178,7 @@ export function emptyState({ view, seen, choice, model, starters = [], onStarter
 }
 
 export function chatBox(host) {
+  const without = host.without ?? new Set();
   const state = {
     menu: null,
     filter: '',
@@ -397,6 +398,7 @@ export function chatBox(host) {
       return;
     }
     if (!hasDraft()) {
+      host.blank?.();
       return;
     }
     state.queued = false;
@@ -654,7 +656,12 @@ export function chatBox(host) {
           () => void fromClipboard(),
         ),
         h('hr'),
-        optRow({ lead: tile('slash', 'grey'), title: 'Use a skill', tail: h('kbd', {}, '/') }, typedTool('slash', '/')),
+        without.has('skills')
+          ? null
+          : optRow(
+              { lead: tile('slash', 'grey'), title: 'Use a skill', tail: h('kbd', {}, '/') },
+              typedTool('slash', '/'),
+            ),
         optRow({ lead: tile('at', 'grey'), title: 'Point at a file', tail: h('kbd', {}, '@') }, typedTool('at', '@')),
         popFoot(h('span', {}, 'Or paste or drop anything here')),
       ],
@@ -729,11 +736,14 @@ export function chatBox(host) {
     const context = contextLine(host.thread()?.meta);
     const busy = host.busy();
     const own = provider?.models.find((model) => model.id === now.model)?.efforts;
-    const efforts = (own ?? provider?.efforts ?? []).map((id) => ({
-      id,
-      name: effortName(id),
-      note: EFFORT_NOTES[id] ?? '',
-    }));
+    const efforts = [
+      ...(provider?.unset ? [{ id: null, name: 'Standard', note: `${provider.name} decides.` }] : []),
+      ...(own ?? provider?.efforts ?? []).map((id) => ({
+        id,
+        name: effortName(id),
+        note: EFFORT_NOTES[id] ?? '',
+      })),
+    ];
     const modes = (provider?.modes ?? []).map((mode) => ({ id: mode.id, name: mode.name, note: mode.hint }));
     return {
       size: 'set',
@@ -756,19 +766,28 @@ export function chatBox(host) {
             popTitle(h('span', {}, 'Effort')),
             segment('Effort', efforts, now.effort, (effort) => host.pick({ effort }), busy),
             busy ? popNote('The effort changes once this answer ends.') : null,
-            popTitle(h('span', {}, 'What it may do alone')),
-            segment('What it may do alone', modes, now.mode, (mode) => host.pick({ mode })),
-            popNote(provider.modes.find((mode) => mode.id === now.mode)?.hint ?? ''),
-            h('hr'),
-            optRow(
-              {
-                lead: h('span', { class: 'ck-ico' }, ringEl(context.share)),
-                title: `Context ${pct(context.share)}`,
-                note: [costText(host.thread()?.meta?.cost), 'limits, compact'].filter(Boolean).join(' · '),
-                tail: icon('next'),
-              },
-              () => open('usage', opener),
-            ),
+            ...(modes.length > 0
+              ? [
+                  popTitle(h('span', {}, 'What it may do alone')),
+                  segment('What it may do alone', modes, now.mode, (mode) => host.pick({ mode })),
+                  popNote(provider.modes.find((mode) => mode.id === now.mode)?.hint ?? ''),
+                ]
+              : []),
+            host.about ? popNote(host.about) : null,
+            ...(without.has('usage')
+              ? []
+              : [
+                  h('hr'),
+                  optRow(
+                    {
+                      lead: h('span', { class: 'ck-ico' }, ringEl(context.share)),
+                      title: `Context ${pct(context.share)}`,
+                      note: [costText(host.thread()?.meta?.cost), 'limits, compact'].filter(Boolean).join(' · '),
+                      tail: icon('next'),
+                    },
+                    () => open('usage', opener),
+                  ),
+                ]),
           ]
         : [popNote('Reading the providers of this computer')],
     };
@@ -901,7 +920,7 @@ export function chatBox(host) {
   }
 
   function onType() {
-    const slash = slashOf(input.value);
+    const slash = without.has('skills') ? null : slashOf(input.value);
     const at = slash === null ? mentionOf(input.value) : null;
     const want = slash !== null ? 'slash' : at !== null ? 'at' : null;
     const filter = slash ?? at ?? '';
@@ -1034,7 +1053,16 @@ export function chatBox(host) {
   };
   const usageBtn = pickBtn('usage');
   const setBtn = pickBtn('set');
-  tools.append(attachTool, strip, h('span', { class: 'ck-gap' }), hint, usageBtn, setBtn, go);
+  const parts = [
+    ['attach', attachTool],
+    ['sees', strip],
+    ['gap', h('span', { class: 'ck-gap' })],
+    ['hint', hint],
+    ['usage', usageBtn],
+    ['set', setBtn],
+    ['go', go],
+  ];
+  tools.append(...parts.filter(([part]) => !without.has(part)).map(([, part]) => part));
 
   function drawStrip() {
     const rows = rowsNow();
@@ -1117,6 +1145,18 @@ export function chatBox(host) {
   }
 
   let setKey = '';
+  let setShown = '';
+
+  function freshPop(now) {
+    const shown = JSON.stringify(now);
+    const stale = shown !== setShown && state.menu === 'set' && pop !== null;
+    setShown = shown;
+    if (stale) {
+      const at = optionsIn().indexOf(document.activeElement);
+      drawPop();
+      optionsIn()[at]?.focus();
+    }
+  }
 
   function drawSet() {
     const now = host.settings();
@@ -1129,21 +1169,28 @@ export function chatBox(host) {
       return;
     }
     setKey = key;
+    freshPop(now);
     const mode = provider?.modes.find((entry) => entry.id === now.mode);
     const name = model?.name ?? capital(String(now.model ?? 'model'));
-    const effort = effortName(now.effort ?? 'medium');
+    const effort = now.effort === null ? '' : effortName(now.effort ?? 'medium');
     const alone = mode?.name ?? String(now.mode ?? '');
     const free = Boolean(mode?.free);
-    setBtn.setAttribute(
-      'aria-label',
-      `Settings of this chat: ${provider?.name ?? 'Claude Code'}, ${name}, effort ${effort}, ${alone}`,
-    );
-    setBtn.title = 'Model, effort and what it may do alone';
+    const words = [provider?.name ?? 'Claude Code', name, effort && `effort ${effort}`, alone].filter(Boolean);
+    setBtn.setAttribute('aria-label', `Settings of this chat: ${words.join(', ')}`);
+    setBtn.title = alone ? 'Model, effort and what it may do alone' : 'Model and effort';
     setBtn.replaceChildren(
-      h('span', { class: 'ck-pick-text', 'data-keep': '' }, name),
-      h('span', { class: 'ck-pick-text' }, effort),
-      h('span', { class: 'ck-pick-text', 'data-keep': free ? '' : null, 'data-tone': free ? 'amber' : null }, alone),
-      down(),
+      ...[
+        h('span', { class: 'ck-pick-text', 'data-keep': '' }, name),
+        effort ? h('span', { class: 'ck-pick-text' }, effort) : null,
+        alone
+          ? h(
+              'span',
+              { class: 'ck-pick-text', 'data-keep': free ? '' : null, 'data-tone': free ? 'amber' : null },
+              alone,
+            )
+          : null,
+        down(),
+      ].filter(Boolean),
     );
     usageBtn.hidden = context.share < CONTEXT_HIGH;
     usageBtn.setAttribute('aria-label', `Context ${pct(context.share)}${cost ? `, ${cost} so far` : ''}`);
@@ -1158,24 +1205,29 @@ export function chatBox(host) {
     const busy = host.busy();
     const stop = busy && !hasDraft();
     go.className = stop ? 'talk-send talk-stop' : 'talk-send';
-    go.setAttribute('aria-label', stop ? 'Stop' : 'Send');
-    go.title = stop ? 'Stop (Esc)' : busy ? 'Send while it works (Enter)' : 'Send (Enter)';
+    const name = host.sendName ?? 'Send';
+    go.setAttribute('aria-label', stop ? 'Stop' : name);
+    go.title = stop ? 'Stop (Esc)' : busy ? 'Send while it works (Enter)' : `${name} (Enter)`;
     go.disabled = host.sending() || (!stop && !hasDraft());
     if (go.dataset.shows !== String(stop)) {
       go.dataset.shows = String(stop);
       go.replaceChildren(icon(stop ? 'stop' : 'send'));
     }
     hint.hidden = !state.queued;
-    input.placeholder = draft.skill
-      ? 'Say what the skill should look at'
-      : busy
-        ? 'Steer it, or wait'
-        : 'Ask, or type / for skills and @ for files';
+    input.placeholder =
+      host.words?.() ??
+      (draft.skill
+        ? 'Say what the skill should look at'
+        : busy
+          ? 'Steer it, or wait'
+          : 'Ask, or type / for skills and @ for files');
     attachTool.setAttribute('aria-expanded', String(state.menu === 'attach'));
   }
 
   function draw(now = Date.now()) {
-    drawStrip();
+    if (!without.has('sees')) {
+      drawStrip();
+    }
     drawTray(now);
     drawSet();
     drawSend();
@@ -1191,6 +1243,8 @@ export function chatBox(host) {
     send,
     close,
     choice: () => choiceOf(view()),
+    queued: () => state.queued,
+    blank: () => !hasDraft(),
     fill(text, brief = null) {
       if (brief) {
         const note = plural(brief.text.split('\n').length, 'line');
