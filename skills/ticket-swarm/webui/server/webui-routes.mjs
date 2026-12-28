@@ -12,6 +12,8 @@ import { contractFileRoute, contractRoute, contractShots } from '../model/webui-
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
+import { auditsRoute, settleFindingRoute } from '../codebase/webui-codebase-audits.mjs';
+import { checklistRoute } from '../codebase/webui-codebase-checklist.mjs';
 import { actOnThreatRoute, confirmThreatsRoute } from '../codebase/webui-codebase-threats.mjs';
 import { codebaseRunsRead, codebaseRunsRoute, jobsRead, jobsStopRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
@@ -408,6 +410,8 @@ export function pageRoutes(options) {
     '/codebase/coverage': coverageRoute({ root, changed }),
     '/codebase/threats/confirm': confirmThreatsRoute({ root, changed }),
     '/codebase/threats/act': actOnThreatRoute({ root, changed }),
+    '/codebase/audits/act': settleFindingRoute({ root, changed }),
+    '/codebase/audits/checklist': checklistRoute({ home: home ?? homedir() }),
     '/design-spec': design.post,
     '/design-spec/write': design.write,
     '/passport/model': passportModelRoute({ root }),
@@ -435,6 +439,7 @@ export function pageRoutes(options) {
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root, home: home ?? homedir() }, request)),
     '/codebase': own(codebaseRoute({ root })),
+    '/codebase/audits': own(auditsRoute({ root })),
     '/codebase/changes': own(codebaseChangesRoute({ root })),
     '/codebase/runs': own(codebaseRunsRead({ root })),
     '/design-spec': own(design.read),

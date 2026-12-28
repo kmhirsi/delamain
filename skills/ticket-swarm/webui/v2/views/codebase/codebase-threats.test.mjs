@@ -5,6 +5,7 @@ import {
   codeLine,
   countWords,
   dockFiles,
+  holesOf,
   keptThreats,
   lineAt,
   pathOf,
@@ -13,6 +14,7 @@ import {
   threatLook,
   threatWorld,
   threatsOf,
+  threatModelOf,
   tintsOf,
   wayTints,
   waysFor,
@@ -203,4 +205,33 @@ test('the map of threats keeps every file block and leaves out what the other le
   );
   assert.equal(FILE.interface, true);
   assert.deepEqual(boundsOf(world), { x: 20, y: 22, width: 100, height: 198 });
+});
+
+const HOLE = { id: 'h', state: 'open', file: 'src/deep.mjs', line: 5, problem: null };
+const auditOf = (over = {}) => ({ safe: { findings: [{ ...HOLE, ...over }] } });
+const withAudit = (audits) => ({
+  threatModel: { state: 'confirmed', actors: [], assets: [], threats: [SAFE] },
+  audits,
+});
+
+test('a guarded threat reads as open while an audit found a hole nobody decided on', () => {
+  const [one] = threatModelOf(withAudit(auditOf())).threats;
+  assert.deepEqual([one.state, one.doubted, holesOf(one).length], ['open', true, 1]);
+  assert.deepEqual([...shieldsOf([one])], []);
+  assert.equal(tintsOf([one]).get('src/deep.mjs'), 'open');
+  assert.equal(lineAt([one], 'src/deep.mjs'), 5);
+});
+
+test('a finding the owner settled, or whose line is gone, gives the threat its state back', () => {
+  for (const over of [{ state: 'dismissed' }, { state: 'accepted' }, { problem: 'gone' }]) {
+    const [one] = threatModelOf(withAudit(auditOf(over))).threats;
+    assert.deepEqual([one.state, holesOf(one)], ['guarded', []]);
+  }
+});
+
+test('the model of one snapshot is the same object each time, so that a picked threat stays picked', () => {
+  const snapshot = withAudit(auditOf());
+  assert.equal(threatModelOf(snapshot), threatModelOf(snapshot));
+  assert.notEqual(threatModelOf(snapshot), threatModelOf({ ...snapshot, audits: {} }));
+  assert.equal(threatModelOf(withAudit({ gone: { findings: [] } })).threats[0], SAFE);
 });

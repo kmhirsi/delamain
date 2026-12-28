@@ -273,6 +273,10 @@ _Avoid_: Attacker, adversary, user
 What the threat model protects: your PC, your credentials, the package you publish.
 _Avoid_: Resource, target
 
+**Audit**:
+An agent's try to get past what stops one threat. Its findings are for the owner to decide on, and an audit that finds nothing proves nothing.
+_Avoid_: security review, scan
+
 **Threat**:
 One way an actor could get at an asset: open, accepted or guarded.
 _Avoid_: Vulnerability, risk, finding

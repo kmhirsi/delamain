@@ -5,6 +5,7 @@ import {
   countIn,
   countWords,
   isDraft,
+  holesOf,
   isDrawn,
   keptThreats,
   openAt,
@@ -13,7 +14,8 @@ import {
   waysFor,
 } from './codebase-threats.mjs';
 import { goWith, hashWith, plural } from './codebase-head.mjs';
-import { act, nameOf, threatDetail } from './codebase-threat-detail.mjs';
+import { threatDetail } from './codebase-threat-detail.mjs';
+import { act, nameOf } from './codebase-threat-kit.mjs';
 import { askDelamain, draftAsk, updateAsk } from './codebase-threat-prompt.mjs';
 import { agentButton } from '../../shell/agent-button.mjs';
 import { boxHead, foldOf, segOf } from '../../shell/canvas-kit.mjs';
@@ -64,6 +66,10 @@ function threatRow(threat, opts) {
   row.prepend(dot(threat.state));
   if (MARKS[marks[threat.id]]) {
     row.append(chip(MARKS[marks[threat.id]]));
+  }
+  const holes = holesOf(threat).length;
+  if (holes > 0) {
+    row.append(chip([`${holes} found`, 'red']));
   }
   row.addEventListener('pointerenter', () => point(threat.id));
   row.addEventListener('pointerleave', () => point(null));

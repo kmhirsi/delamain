@@ -74,6 +74,7 @@ import { drawPanel, panelOf } from './codebase-panel.mjs';
 import { paintWorld, tipAt } from './codebase-paint.mjs';
 import { agreedNow, branchSeen, firstLens, routeNow } from './codebase-seat.mjs';
 import { storyItems } from './codebase-stories.mjs';
+import { onAudits } from '../../shell/audits.mjs';
 import { threatStage } from './codebase-threat-stage.mjs';
 import { codeLine, isDrawn, threatModelOf } from './codebase-threats.mjs';
 import { workOf, workRow } from './codebase-work.mjs';
@@ -611,6 +612,13 @@ function confirmed(threatModel) {
   read.snapshot = { ...read.snapshot, threatModel };
   redrawAll();
 }
+
+onAudits((audits) => {
+  if (read.snapshot && read.snapshot.branch === null) {
+    read.snapshot = { ...read.snapshot, audits };
+    redrawAll();
+  }
+});
 
 function agreedOn() {
   const extras = agreedNow();

@@ -9,7 +9,32 @@ const RANK = { guarded: 0, accepted: 1, open: 2 };
 const NO_MODEL = { state: 'none', actors: [], assets: [], threats: [], problems: [], digest: null, confirmedAt: null };
 const DRAWN = new Set(['draft', 'changed', 'confirmed']);
 
-export const threatModelOf = (snapshot) => snapshot?.threatModel ?? NO_MODEL;
+const joined = new WeakMap();
+
+export const holesOf = ({ audit }) => (audit?.findings ?? []).filter((one) => one.state === 'open' && !one.problem);
+
+function audited(threat, audit) {
+  if (!audit) {
+    return threat;
+  }
+  const doubted = threat.state === 'guarded' && holesOf({ audit }).length > 0;
+  return { ...threat, audit, ...(doubted ? { state: 'open', doubted } : {}) };
+}
+
+export function threatModelOf(snapshot) {
+  const { threatModel = null, audits = null } = snapshot ?? {};
+  if (!threatModel || !audits) {
+    return threatModel ?? NO_MODEL;
+  }
+  const held = joined.get(threatModel);
+  if (held?.audits === audits) {
+    return held.model;
+  }
+  const model = { ...threatModel, threats: threatModel.threats.map((one) => audited(one, audits[one.id])) };
+  joined.set(threatModel, { audits, model });
+  return model;
+}
+
 export const isDrawn = (model) => DRAWN.has(model.state);
 export const isDraft = (model) => ['draft', 'changed'].includes(model.state);
 export const baseName = (file) => file.split('/').at(-1);
@@ -36,7 +61,7 @@ export function threatsOf(threats, { threat, who }) {
   return who ? threats.filter((one) => one.from === who.id || one.to === who.id) : threats;
 }
 
-const placesOf = (threat) => [...threat.in, threat.guard].filter(Boolean);
+const placesOf = (threat) => [...threat.in, threat.guard, ...holesOf(threat)].filter(Boolean);
 
 export const pathOf = (threat) => [
   ...new Set(
@@ -65,6 +90,8 @@ export const shieldsOf = (threats) =>
       .map((one) => [one.guard.file, one.state]),
   );
 
+export const holeFiles = (threats) => new Set(threats.flatMap((one) => holesOf(one).map(({ file }) => file)));
+
 export const openAt = (threats, id) =>
   threats.filter((one) => one.state === 'open' && (one.from === id || one.to === id)).length;
 
@@ -74,6 +101,11 @@ export function lineAt(threats, file, picked = null) {
   const first = own.find((one) => one.id === picked) ?? ranked[0];
   const lines = first ? placesOf(first).filter((place) => place.file === file) : [];
   return lines.find((place) => place.line)?.line ?? null;
+}
+
+export function waysOfThreat(snapshot, threat) {
+  const files = new Set(pathOf(threat));
+  return [...new Set((snapshot.ways?.found ?? []).filter((one) => files.has(one.file)).map((one) => one.way))];
 }
 
 function lineOfWay(snapshot, file) {

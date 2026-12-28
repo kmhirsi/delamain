@@ -1,3 +1,4 @@
+import { isClear } from './threat-acts.mjs';
 import { THREAT_DOC, digestOf, parseThreats, placed, written } from './threat-model.mjs';
 
 const ERRORS_MAX = 12;
@@ -38,6 +39,12 @@ function proofErrors(proof, where, { tree, old }) {
     : [`${where} is "tested" by ${proof.file}, which is no test. Name the test, or leave "tested" out.`];
 }
 
+function actorErrors(actor, old) {
+  return same(actor, old) || isClear(actor.holds)
+    ? []
+    : [`"${actor.id}" in "actors" needs "holds": what they already have before the attack, in a few words.`];
+}
+
 function threatErrors(threat, old, tree) {
   if (same(threat, old)) {
     return [];
@@ -72,12 +79,14 @@ export function draftThreats({ before, after }, tree) {
   const confirmed = was?.confirmed ?? null;
   if (broken.length === 0) {
     const old = byId(was?.threats ?? []);
+    const actors = byId(was?.actors ?? []);
     const empty = ['actors', 'assets', 'threats'].filter((name) => model[name].length === 0);
     broken.push(
       ...(model.confirmed && !same(model.confirmed, confirmed)
         ? ['"confirmed" is written when the owner presses Confirm: set it to null.']
         : []),
       ...empty.map((name) => `"${name}" is empty.`),
+      ...model.actors.flatMap((actor) => actorErrors(actor, actors.get(actor.id))),
       ...model.threats.flatMap((threat) => threatErrors(threat, old.get(threat.id), tree)),
     );
   }

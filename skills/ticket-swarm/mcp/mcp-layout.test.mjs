@@ -93,7 +93,7 @@ test('the home server answers show and propose, each by its own check', async ()
   const names = answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).result.tools.map(
     (t) => t.name,
   );
-  assert.deepEqual(names, ['show', 'propose', ...FINDING_TOOLS]);
+  assert.deepEqual(names, ['show', 'propose', 'report_audit', ...FINDING_TOOLS]);
   assert.equal(call('show', { view: 'codebase', why: 'The map.' }).result.isError, false);
   assert.equal(call('propose', { view: 'codebase', why: 'x' }).result.isError, true);
   const root = mkdtempSync(path.join(tmpdir(), 'home-mcp-'));

@@ -150,6 +150,44 @@ const propose = (id, to) => ({
   },
 });
 
+describe('the pet session, audits', () => {
+  it('keeps the audit an agent hands in, shows it in the chat, and says why it refuses one', async () => {
+    const made = draftRepo();
+    mkdirSync(path.join(made, 'docs', 'agents'), { recursive: true });
+    const way = { file: 'src/app.css', line: 2, text: '--accent: #06c;' };
+    const side = { id: 'x', title: 'Paints it', from: 'a', to: 'b', state: 'open', in: [way], why: 'So.' };
+    writeFileSync(
+      path.join(made, 'docs', 'agents', 'threat-model.json'),
+      JSON.stringify({ actors: [{ id: 'a', name: 'A' }], assets: [{ id: 'b', name: 'B' }], threats: [side] }),
+    );
+    let edits = 0;
+    const { pet, id, child } = await startDrafting(made, { onEdit: () => (edits += 1) });
+    const hand = (use, input) =>
+      child.feed({
+        type: 'assistant',
+        message: {
+          id: `m-${use}`,
+          content: [{ type: 'tool_use', id: use, name: 'mcp__swarm-home__report_audit', input }],
+        },
+      });
+    hand('t1', { threat: 'x', findings: [], held: [], read: ['src/app.css'] });
+    hand('t2', { threat: 'gone', findings: [], held: [], read: [] });
+    const cards = (await pet.view({ id, since: -1 })).changed
+      .map(([, item]) => item)
+      .filter((item) => item.kind === 'audited');
+    assert.deepEqual(
+      cards.map((one) => [one.state, one.title, one.found]),
+      [
+        ['taken', 'Paints it', 0],
+        ['failed', undefined, undefined],
+      ],
+    );
+    assert.match(cards[1].error, /id of a threat/u);
+    assert.equal(edits, 1);
+    pet.close();
+  });
+});
+
 describe('the pet session, drafts', () => {
   it('makes the draft the agent proposes, in the chat, and writes it only when the owner accepts', async () => {
     const made = draftRepo();
@@ -589,6 +627,7 @@ describe('the pet prompt', () => {
       'Bash(ls)',
       'mcp__swarm-home__show',
       'mcp__swarm-home__propose',
+      'mcp__swarm-home__report_audit',
       'mcp__swarm-home__findings',
       'mcp__swarm-home__accept_findings',
       'mcp__swarm-home__reopen_findings',

@@ -209,7 +209,7 @@ describe('the drafts of the chat', () => {
       why: 'No lock.',
     };
     const model = {
-      actors: [{ id: 'guest', name: 'A guest' }],
+      actors: [{ id: 'guest', name: 'A guest', holds: 'a bell to ring' }],
       assets: [
         { id: 'notes', name: 'The notes' },
         { id: 'name', name: 'Your good name' },

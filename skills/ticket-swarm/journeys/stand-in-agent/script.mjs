@@ -25,4 +25,4 @@ export function wordsOfTurn(text) {
 }
 
 export const draftFor = (words, list) =>
-  list.find((one) => typeof one?.when === 'string' && one.propose && words.includes(one.when)) ?? null;
+  list.find((one) => typeof one?.when === 'string' && (one.propose || one.report) && words.includes(one.when)) ?? null;

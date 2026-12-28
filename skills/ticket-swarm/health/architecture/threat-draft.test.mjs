@@ -26,7 +26,7 @@ const threat = (over = {}) => ({
 });
 const model = (over = {}) => ({
   confirmed: null,
-  actors: [{ id: 'guest', name: 'A guest' }],
+  actors: [{ id: 'guest', name: 'A guest', holds: 'a bell to ring' }],
   assets: [{ id: 'safe', name: 'The safe' }],
   threats: [threat()],
   ...over,
@@ -120,4 +120,11 @@ test('the changes name what is new, changed and gone', () => {
     removed: [{ id: 'old', title: 'Old' }],
   });
   assert.deepEqual(threatChanges(null, old).threats, { 'walk-in': 'new', old: 'new' });
+});
+
+test('an actor must come with what they already have, and one the owner has kept is left as it is', () => {
+  const vague = model({ actors: [{ id: 'guest', name: 'A guest', holds: 'access' }] });
+  assert.match(draft(vague).error, /"guest" in "actors" needs "holds"/u);
+  const old = model({ actors: [{ id: 'guest', name: 'A guest' }] });
+  assert.equal(draft({ ...old, threats: [threat(OPEN)] }, old).ok, true);
 });

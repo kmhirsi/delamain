@@ -1,6 +1,7 @@
 import {
   boundsOf,
   dockFiles,
+  holeFiles,
   isDraft,
   isDrawn,
   keptThreats,
@@ -10,16 +11,19 @@ import {
   threatWorld,
   threatsOf,
   tintsOf,
+  waysOfThreat,
   wayTints,
 } from './codebase-threats.mjs';
 import { insetsOf, pickedRect } from './codebase-threat-layout.mjs';
 import { threatItems } from './codebase-threat-box.mjs';
+import { askDelamain, auditAsk, isVague } from './codebase-threat-prompt.mjs';
 import { threatMap } from './codebase-threat-map.mjs';
 import { rectCamera } from './codebase-camera.mjs';
 import { goWith } from './codebase-head.mjs';
 import { h } from '../../shell/dom.mjs';
 import { doneItems } from '../../shell/draft-done.mjs';
 import { acceptedOn, actingOn, draftAct } from '../../shell/drafts.mjs';
+import { checklistOf, settleFinding } from '../../shell/audits.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
 const TOP = 16;
@@ -34,6 +38,8 @@ const kept = {
   error: null,
   asking: null,
   refused: null,
+  opened: null,
+  auditing: null,
 };
 
 function keep(model, draft) {
@@ -121,6 +127,7 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       all: keptThreats(model(), kept.dropped),
       threats,
       tints: drawn ? tintsOf(threats) : wayTints(snapshot),
+      holes: holeFiles(threats),
       dock: narrow ? [] : dock,
       picked: threat?.id ?? null,
       who: who?.id ?? null,
@@ -157,6 +164,29 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
     }
   };
 
+  const audit = async (id) => {
+    const threat = model().threats.find((one) => one.id === id);
+    if (isVague(model().actors.find((one) => one.id === threat.from))) {
+      Object.assign(kept, { asking: { id: `holds ${id}`, reason: '' }, refused: null });
+      again();
+      return;
+    }
+    kept.auditing = id;
+    again();
+    const checklist = await checklistOf(waysOfThreat(snapshot, threat));
+    kept.auditing = null;
+    again();
+    askDelamain(auditAsk(threat, model(), checklist));
+  };
+
+  const onFinding = async (act, threat, id, reason) => {
+    Object.assign(kept, { pending: true, refused: null });
+    again();
+    const { error = null } = await settleFinding({ act, threat, id, reason });
+    Object.assign(kept, { pending: false, ...(error ? { refused: { id, words: error } } : { asking: null }) });
+    again();
+  };
+
   const onThreat = async (act, id, reason) => {
     Object.assign(kept, { pending: true, refused: null });
     again();
@@ -164,6 +194,9 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       const next = await post('act', { act, id, reason, digest: model().digest });
       Object.assign(kept, { pending: false, asking: null, digest: next.digest });
       changed(next);
+      if (act === 'holds') {
+        void audit(id);
+      }
     } catch (error) {
       Object.assign(kept, { pending: false, refused: { id, words: failureOf(error) } });
       again();
@@ -188,6 +221,12 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
         again();
       },
       onThreat: (act, id, reason) => void onThreat(act, id, reason),
+      audit: (id) => void audit(id),
+      onFinding: (...sent) => void onFinding(...sent),
+      unfold: (id) => {
+        Object.assign(kept, { opened: id, asking: null, refused: null });
+        again();
+      },
       ask: (id) => {
         Object.assign(kept, { asking: id ? { id, reason: '' } : null, refused: null });
         again();
@@ -238,6 +277,8 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
         kept.error,
         kept.asking?.id,
         kept.refused,
+        kept.opened,
+        kept.auditing,
         doneKey(),
       ]),
   };

@@ -6,6 +6,7 @@ import { execFile, lensesOf, recordsAt } from '../../health/index.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
+import { auditsOf } from './webui-codebase-audits.mjs';
 import { planAt } from './webui-codebase-build.mjs';
 import { builder } from './webui-codebase-thread.mjs';
 
@@ -146,7 +147,7 @@ export function servedOf(root, snapshot, branch = null) {
   const fileStates = Object.fromEntries(
     rows.map(({ file, grade, coverage, issues, churn }) => [file, { grade, coverage, issues, churn }]),
   );
-  return { ...snapshot, branch, lenses, fileStates };
+  return { ...snapshot, branch, lenses, fileStates, audits: branch === null ? auditsOf(root) : {} };
 }
 
 export function codebaseRoute({ root, exec = execFile }) {

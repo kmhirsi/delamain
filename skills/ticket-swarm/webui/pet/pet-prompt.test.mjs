@@ -20,7 +20,7 @@ test('the show tool takes a view of the app with a reason, and nothing else; the
   const listed = answerLine(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }));
   assert.deepEqual(
     listed.result.tools.map((tool) => tool.name),
-    [TOOL, 'propose', 'findings', 'accept_findings', 'reopen_findings'],
+    [TOOL, 'propose', 'report_audit', 'findings', 'accept_findings', 'reopen_findings'],
   );
 });
 

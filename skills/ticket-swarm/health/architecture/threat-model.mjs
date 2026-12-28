@@ -13,7 +13,8 @@ const ID = /^[a-z\d]+(?:-[a-z\d]+)*$/u;
 const FIELDS = {
   model: ['confirmed', 'actors', 'assets', 'threats'],
   confirmed: ['at', 'model'],
-  side: ['id', 'name', 'does'],
+  actors: ['id', 'name', 'does', 'holds'],
+  assets: ['id', 'name', 'does'],
   threat: ['id', 'title', 'from', 'to', 'state', 'in', 'guard', 'why', 'accepted', 'acceptedAt', 'proof'],
   place: ['file', 'line', 'text'],
   proof: ['kind', 'file', 'line', 'text', 'at', 'hash'],
@@ -56,7 +57,7 @@ function idErrors(list, name) {
 function sideErrors(list, name) {
   return list.filter(isObject).flatMap((one) => {
     const where = `"${one.id}" in "${name}"`;
-    return missing(one, ['name'], where).concat(strangers(one, 'side', where));
+    return missing(one, ['name'], where).concat(strangers(one, name, where));
   });
 }
 
@@ -154,7 +155,7 @@ export function digestOf({ actors, assets, threats }) {
     guard: threat.guard ? withoutLine(threat.guard) : null,
     proof: threat.proof?.map((one) => ({ ...one, line: undefined })),
   }));
-  const sides = [actors, assets].map((list) => list.map(({ id, name, does }) => ({ id, name, does })));
+  const sides = [actors, assets].map((list) => list.map(({ id, name, does, holds }) => ({ id, name, does, holds })));
   return createHash('sha256')
     .update(JSON.stringify([...sides, said]))
     .digest('hex')
