@@ -1,0 +1,1 @@
+{{ check.name|safe }} is down

@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { FIXED, PATH, SAVED_LOGIN, SHELL_NAMED } from './ways-common.mjs';
+import { FIXED, PATH, SAVED_LOGIN, SHELL_NAMED, sqlIn } from './ways-common.mjs';
 
 const GO_PATH = /^(?:[A-Z]+ )?[/*\w.]*\//u;
 const EXEC = /"os\/exec"/u;
@@ -39,6 +39,18 @@ const WAYS_OUT = [
 ];
 
 const ANSWERS = [
+  {
+    way: 'sql',
+    test: /\.(?:Query|QueryRow|Exec|Raw|Prepare|Get|Select)(?:Context)?\s*\(/gu,
+    given: sqlIn('[^]*(?:\\bfmt\\.Sprintf\\s*\\(|["`]\\s*\\+)'),
+  },
+  { way: 'html', test: /\btemplate\.(?:HTML|HTMLAttr|JS|URL|CSS)\s*\(/gu, needs: /"html\/template"/u, skip: FIXED },
+  {
+    way: 'path',
+    test: /\bos\.(?:Open|OpenFile|Create|ReadFile|WriteFile|Remove|RemoveAll)\s*\(|\bhttp\.ServeFile\s*\(|\b(?:filepath|path)\.Join\s*\(/gu,
+    given:
+      /\br(?:eq)?\.(?:URL\.(?:Path|Query\s*\()|FormValue|PathValue|PostFormValue|Form|Header)|\bchi\.URLParam\b|\bc\.(?:Param|Query)\s*\(/u,
+  },
   { way: 'unpack', test: /\bzip\.(?:OpenReader|NewReader)\s*\(/gu, needs: /"archive\/zip"/u },
   { way: 'unpack', test: /\btar\.NewReader\s*\(/gu, needs: /"archive\/tar"/u },
   { way: 'tls', test: /\bInsecureSkipVerify\s*[:=](?!=|\s*false\b)/gu },

@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { FIXED, SAVED_LOGIN, SHELL_NAMED } from './ways-common.mjs';
+import { FIXED, SAVED_LOGIN, SHELL_NAMED, sqlIn } from './ways-common.mjs';
 
 const RUNS = /\b(?:process|argmax|async_process)::(?:Command\b|\{[^}]*\bCommand\b)/u;
 const CLAP_COMMAND = /\bclap::(?:Command\b|\{[^}]*\bCommand\b)/u;
@@ -48,6 +48,18 @@ const WAYS_OUT = [
 ];
 
 const ANSWERS = [
+  {
+    way: 'sql',
+    test: /\b(?:query\w*|execute\w*|prepare\w*|batch_execute|simple_query)(?:::<[^>]*>)?\s*\(/gu,
+    given: sqlIn('\\s*&?\\s*format!\\s*\\('),
+  },
+  { way: 'html', test: /\bPreEscaped\s*\(/gu, skip: FIXED },
+  { way: 'html', test: /(?<![\w<])Html\s*\(/gu, needs: /\baxum\b/u, given: /\bformat!/u },
+  {
+    way: 'path',
+    test: /\b(?:File|NamedFile)::(?:open|create)(?:_async)?\s*\(|\bfs::(?:read\w*|write|remove_file)\s*\(|\.(?:join|push)\s*\(/gu,
+    given: /\breq(?:uest)?\s*\.\s*(?:uri|path|match_info)\s*\(/u,
+  },
   { way: 'unpack', test: /\bZipArchive::new\s*\(/gu },
   { way: 'unpack', test: /\bArchive::new\s*\(/gu, needs: /\btar::/u },
   { way: 'tls', test: /\.danger_accept_invalid_(?:certs|hostnames)\s*\(\s*(?!false\b)/gu },

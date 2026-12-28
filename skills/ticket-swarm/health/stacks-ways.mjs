@@ -1,6 +1,7 @@
 import { LEXES } from './architecture/code-mask.mjs';
 import { C } from './ways/ways-c.mjs';
 import { GO } from './ways/ways-go.mjs';
+import { PAGE_RULES } from './ways/ways-page.mjs';
 import { PYTHON } from './ways/ways-python.mjs';
 import { RUST } from './ways/ways-rust.mjs';
 import { SCRIPT } from './ways/ways-script.mjs';
@@ -19,6 +20,9 @@ export const WAYS = {
   command: { side: 'danger', name: 'Runs other programs' },
   eval: { side: 'danger', name: 'Runs text as code' },
   load: { side: 'danger', name: 'Unpacks data into objects' },
+  sql: { side: 'danger', name: 'Builds a query from text' },
+  html: { side: 'danger', name: 'Puts text in the page as HTML' },
+  path: { side: 'danger', name: 'Takes a file path from a request' },
   unpack: { side: 'danger', name: 'Opens archives' },
   tls: { side: 'danger', name: 'Skips the certificate check' },
   memory: { side: 'danger', name: 'Unchecked memory' },
@@ -35,6 +39,12 @@ export const PACK_WAYS = {
   rust: { ...RUST, files: /\.rs$/iu },
   cpp: { ...C, files: /\.(?:c|cc|cpp|cxx|h|hh|hpp|hxx)$/iu },
   protobuf: { ...PROTO, files: /\.proto$/iu },
+};
+
+export const TEMPLATES = {
+  lex: LEXES.page,
+  files: /\.(?:html?|jinja2?|j2|twig|njk|ejs|hbs|mustache)$/iu,
+  rules: PAGE_RULES,
 };
 
 export const BUILD_FILES = [

@@ -65,6 +65,18 @@ const WAYS_OUT = [
 
 const ANSWERS = [
   {
+    way: 'sql',
+    test: /(?<![.>\w])(?:sqlite3_exec|mysql_query|mysql_real_query|PQexec|SQLExecDirect[AW]?)\s*\(/gu,
+    skip: /^[^,]*,\s*(?:\(\w+[\s*]*\)\s*)?(?:u8|L)?"/u,
+    after: DECLARED,
+  },
+  {
+    way: 'path',
+    test: /(?<![.>\w])(?:fopen|remove|unlink|opendir)\s*\(|\bstd::[io]?fstream\s+\w+\s*[({]/gu,
+    given: /\breq(?:uest)?\.(?:path|matches|get_param_value)\b|(?:->|\.)(?:request_uri|local_uri|query_string)\b/u,
+    after: DECLARED,
+  },
+  {
     way: 'unpack',
     test: /(?<![.>\w])(?:unzOpen\w*|archive_read_open\w*|mz_zip_reader_init\w*|zip_open)\s*\(/gu,
     after: DECLARED,

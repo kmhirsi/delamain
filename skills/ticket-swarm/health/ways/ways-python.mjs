@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { SAVED_LOGIN } from './ways-common.mjs';
+import { SAVED_LOGIN, sqlIn } from './ways-common.mjs';
 
 const ROUTERS = /^\s*(?:from|import)\s+(?:[\w.]+\s*,\s*)*(?:flask|fastapi|starlette|sanic|quart|bottle|litestar)\b/mu;
 const SOCKET = /^\s*(?:from|import)\s+(?:[\w.]+\s*,\s*)*socket\b/mu;
@@ -92,7 +92,29 @@ const WAYS_OUT = [
   SAVED_LOGIN,
 ];
 
+const REQUEST = /\brequest\.(?:args|form|json|files|GET|POST|values|path|query_params|path_params|match_info)\b/u;
+const BUILT_SQL = sqlIn(
+  String.raw`\s*(?:r?f(?:"""|'''|["'])[^]*\{|(?:"""[^]*?"""|'''[^]*?'''|"[^"]*"|'[^']*'|\w+)\s*(?:%|\+|\.format\b))`,
+);
+
 const ANSWERS = [
+  {
+    way: 'sql',
+    test: /\.(?:execute|executemany|executescript|raw|extra)\s*\(|(?<![.\w])text\s*\(/gu,
+    given: BUILT_SQL,
+  },
+  {
+    way: 'html',
+    test: /(?<!def )\bmark_safe\s*\(|(?<![.\w])(?:Markup|SafeString)\s*\(/gu,
+    given: /\S/u,
+    skip: FIXED_FILE,
+  },
+  { way: 'html', test: /\bautoescape\s*=\s*False\b/gu },
+  {
+    way: 'path',
+    test: /(?<![.\w])(?<!def )(?:open|send_file|FileResponse|Path)\s*\(|\bos\.(?:path\.join|remove|listdir)\s*\(/gu,
+    given: REQUEST,
+  },
   { way: 'unpack', test: /(?<!class )\bZipFile\s*\(|\btarfile\.open\s*\(/gu, skip: WRITES },
   { way: 'unpack', test: /\.extractall\s*\(|\bunpack_archive\s*\(/gu },
   { way: 'tls', test: /\bverify\s*=\s*False\b/gu, needs: /\b(?:requests|httpx|aiohttp|urllib3|session)\b/u },

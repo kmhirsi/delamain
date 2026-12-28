@@ -1,5 +1,5 @@
 import { LEXES } from '../architecture/code-mask.mjs';
-import { PATH, SAVED_LOGIN } from './ways-common.mjs';
+import { PATH, SAVED_LOGIN, sqlIn } from './ways-common.mjs';
 
 const ROUTERS =
   /['"](?:express|fastify|hono|koa-router|@koa\/router|polka|restify|@tinyhttp\/app|connect|router|h3|itty-router|elysia|find-my-way)['"]/u;
@@ -141,7 +141,26 @@ const WAYS_OUT = [
   SAVED_LOGIN,
 ];
 
+const BUILT_HTML = /^(?!\s*(?:'[^']*'|"[^"]*"|`[^`$]*`)\s*(?:[;,)}\n]|$))/u;
+
 const ANSWERS = [
+  {
+    way: 'sql',
+    test: /\.(?:query|execute|exec|raw|run|all|get|prepare|unsafe|getAll|getRow|getCol|getCell)\s*\(/gu,
+    given: sqlIn('\\s*(?:`[^`]*\\$\\{|(?:\'[^\']*\'|"[^"]*"|\\w+)\\s*\\+)'),
+  },
+  { way: 'sql', test: /\$(?:query|execute)RawUnsafe\s*\(/gu, skip: /^\s*(?:'[^']*'|"[^"]*"|`[^`$]*`)\s*(?:,|$)/u },
+  { way: 'html', test: /\bdangerouslySetInnerHTML\b/gu },
+  { way: 'html', test: /\.(?:innerHTML|outerHTML)\s*\+?=(?!=)/gu, next: BUILT_HTML },
+  { way: 'html', test: /\.insertAdjacentHTML\s*\(/gu, skip: /^[^,]*,\s*(?:'[^']*'|"[^"]*"|`[^`$]*`)\s*,?\s*$/u },
+  { way: 'html', test: /\bdocument\.write(?:ln)?\s*\(|\.createContextualFragment\s*\(/gu, skip: FIXED_FILE },
+  { way: 'html', test: /(?<=\s)v-html\s*=|\{@html\b/gu, file: /\.(?:vue|svelte)$/iu },
+  { way: 'html', test: /\bset:html\s*=/gu, file: /\.astro$/iu },
+  {
+    way: 'path',
+    test: /(?<![\w$])(?:readFile|writeFile|appendFile|unlink|rm|readdir)(?:Sync)?\s*\(|\bcreate(?:Read|Write)Stream\s*\(|\.(?:sendFile|download)\s*\(|\bpath\.(?:join|resolve)\s*\(/gu,
+    given: /\b(?:req|request|ctx|c)\.(?:params|query|body|url|path|originalUrl)\b/u,
+  },
   { way: 'unpack', test: /\bnew\s+AdmZip\s*\(/gu, given: /\S/u },
   { way: 'unpack', test: /\bunzipper\.\w+(?:\.\w+)?\s*\(|\byauzl\.\w+\s*\(|\b(?:JSZip|zip)\.loadAsync\s*\(/gu },
   { way: 'unpack', test: /(?<![.\w$])tar\.(?:x|extract|t|list)\s*\(/gu, needs: /['"]tar(?:-fs|-stream)?['"]/u },

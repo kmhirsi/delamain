@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { isProduct, packWaysOf, waysIn, waysOf } from './architecture-ways.mjs';
 import { LEXES, maskOf } from './code-mask.mjs';
 import { PACKS } from '../stacks.mjs';
-import { PACK_WAYS, WAYS } from '../stacks-ways.mjs';
+import { PACK_WAYS, TEMPLATES, WAYS } from '../stacks-ways.mjs';
 
 const FOLDER = new URL('../../fixtures/ways/', import.meta.url);
 const FIXTURES = readdirSync(FOLDER).map((name) => {
@@ -45,7 +45,7 @@ test('each standards pack has its ways, a fixture that shows them and one that m
       );
     }
   }
-  const used = new Set(Object.values(PACK_WAYS).flatMap((pack) => pack.rules.map((rule) => rule.way)));
+  const used = new Set([...Object.values(PACK_WAYS), TEMPLATES].flatMap((pack) => pack.rules.map((rule) => rule.way)));
   assert.deepEqual([...used].toSorted(), Object.keys(WAYS).toSorted());
 });
 
