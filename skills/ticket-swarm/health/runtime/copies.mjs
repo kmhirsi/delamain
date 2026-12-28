@@ -111,6 +111,17 @@ export function editedAgents(root, { pkg = PKG_ROOT } = {}) {
   return differ.filter((file) => changed.includes(file) || alone.has(file));
 }
 
+export function copiesOnDisk(root, { pkg = PKG_ROOT } = {}) {
+  const folders = COPY_FOLDERS.filter((folder) => existsSync(path.join(root, folder, 'skills', MARK)));
+  const skills = folders.flatMap((folder) => shippedSkills(pkg).map((name) => `${folder}/skills/${name}/`));
+  const agents = shippedAgents(pkg)
+    .map(agentPath)
+    .filter((file) => lstatSync(path.join(root, file), { throwIfNoEntry: false })?.isFile());
+  return [...skills, ...agents];
+}
+
+export const isShipped = (root, file, pkg = PKG_ROOT) => sameFile(path.join(root, file), sourceOf(file, pkg));
+
 export function trackedCopies(root, { pkg = PKG_ROOT } = {}) {
   const paths = COPY_FOLDERS.filter((folder) => existsSync(path.join(root, folder, 'skills', MARK))).flatMap((folder) =>
     shippedSkills(pkg).map((name) => `${folder}/skills/${name}`),

@@ -12,8 +12,10 @@ import { codebaseOf } from '../codebase/webui-codebase.mjs';
 import { mapDraft, mapRun } from '../codebase/webui-codebase-map.mjs';
 import { storiesDraft, storiesRun } from '../codebase/webui-codebase-stories.mjs';
 import { isMapSource } from '../codebase/webui-codebase-shards.mjs';
-import { UPSTREAM_ARGS, upstreamIn } from '../../private/files.mjs';
+import { DOC_PATHS, UPSTREAM_ARGS, upstreamIn } from '../../private/files.mjs';
+import { forgetIgnored } from '../../runner/interface-files.mjs';
 import { readMark } from '../../../update-gh-board/private-mark.mjs';
+import { forgetClean } from './setup-clean.mjs';
 import { keepPicture } from './setup-picture.mjs';
 import { wrongIn } from './setup-repair.mjs';
 import { rulesFound } from './setup-rules.mjs';
@@ -93,6 +95,8 @@ async function setWho({ root, run, input }) {
     const { warnings } = await setUpPrivate(root, run, input);
     return { state: 'done', result: WHO_WORDS.mine, data: { warnings } };
   }
+  forgetIgnored(root, DOC_PATHS);
+  forgetClean(root);
   await mustRun(run, putInPlace(root));
   const who = (await remoteOf(root)) ? 'team' : 'here';
   writeState(root, { who });
