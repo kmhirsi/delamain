@@ -175,7 +175,7 @@ async function defaultRef(deps, root) {
   return 'main';
 }
 
-async function commits(deps, root, parent) {
+export async function commits(deps, root, parent) {
   const branch = `parent/${parent}`;
   const head = await gitText(deps, root, 'rev-parse', `${branch}^{commit}`);
   const base = await gitText(deps, root, 'merge-base', branch, await defaultRef(deps, root));
@@ -392,13 +392,13 @@ function mustRun(command, args, { cwd, shell = false } = {}) {
   return r.stdout ?? '';
 }
 
-export async function realDeps(cfg, parent) {
+export async function realDeps(cfg, parent, { tier = PINNED, name = 'demo' } = {}) {
   const { SwarmTicket } = await import('../loop/ticket.mjs');
   const key = `p${parent}`;
   class SwarmDemo extends SwarmTicket {
     readOnly = true;
     agentTier() {
-      return { ...PINNED };
+      return { ...tier };
     }
   }
   const swarm = new SwarmDemo(cfg, key);
@@ -418,7 +418,7 @@ export async function realDeps(cfg, parent) {
       if (settings?.timeoutMin) {
         swarm.sw.agentTimeoutMin = settings.timeoutMin;
       }
-      return swarm.agent({ role, n: parent, cwd, tier: { ...PINNED }, prompt, schema, part: `demo-${milestone}` });
+      return swarm.agent({ role, n: parent, cwd, tier: { ...tier }, prompt, schema, part: `${name}-${milestone}` });
     },
     now: () => new Date(),
     log: (line) => swarm.emit(line),

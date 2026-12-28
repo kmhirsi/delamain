@@ -7,6 +7,7 @@ import { ACCEPTED_DOC, acceptIn, acceptedText, readAccepted, reopenIn } from './
 import { lensesOf } from './architecture/architecture-findings.mjs';
 import { recordArchitecture } from './architecture/architecture.mjs';
 import { checkoutOf } from './architecture/checkout.mjs';
+import { notesOf } from './architecture/design-notes.mjs';
 import { recordsAt } from './quality/quality-history.mjs';
 import { execFile } from './registry/shared.mjs';
 
@@ -45,7 +46,7 @@ function write(root, entries) {
 export async function findingsAt(root, { exec = execFile } = {}) {
   const checkout = await checkoutOf(root, undefined, exec);
   const snapshot = await recordArchitecture({ root, exec, checkout });
-  const { accepted, ...lenses } = lensesOf(snapshot, { records: recordsAt(root, snapshot) });
+  const { accepted, ...lenses } = lensesOf(snapshot, { records: recordsAt(root, snapshot), notes: notesOf(root) });
   return { open: LENSES.flatMap((lens) => lenses[lens]), accepted, note: snapshot.note };
 }
 

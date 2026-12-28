@@ -128,7 +128,7 @@ function allowRule(rule) {
   return cmd === null ? rule : `command(${cmd})`;
 }
 
-const READ_ONLY_ROLES = new Set(['swarm-reviewer', 'swarm-ui-reviewer', 'swarm-optimizer']);
+const READ_ONLY_ROLES = new Set(['swarm-reviewer', 'swarm-ui-reviewer', 'swarm-design-reviewer', 'swarm-optimizer']);
 
 function agentTools(role) {
   const writeTools = READ_ONLY_ROLES.has(role)

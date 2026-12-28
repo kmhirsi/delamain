@@ -102,6 +102,8 @@ Per ticket, per round:
 
 **Too big or too weak**: split a ticket whose agents time out or leave work undone because of its size. Do not raise its model for that. A higher model helps only when the work that was done is wrong, forgotten or poor. Unless `swarm.optimizer` is `false`, the runner does this.
 
+**Design notes**: when a run of a parent ends and a ticket landed, the `swarm-design-reviewer` agent (Tier 1) writes notes on what the feature changed, and a second one checks each. They go to `.claude/swarm/design/p<parent>.json` and show in the Architecture view as advice. They block nothing. A head that has its notes gets no second review. `swarm.designNotes: false` in `board.json` turns it off.
+
 **Optimizer**: the `swarm-optimizer` agent role writes no product code. It returns a split into sub-tickets, one new planned model, or "keep", with the reason. The runner checks the answer, applies it to the tracker and comments the reason and the numbers on the issue. An invalid answer changes nothing.
 
 - Config: the optimizer is on by default with `{ "compactions": 3, "failRounds": 3, "cost": 15 }`. Set `"swarm": { "optimizer": false }` to turn it off. An object overrides only the keys it names, e.g. `"swarm": { "optimizer": { "cost": 40 } }`; the other limits stay.
@@ -229,3 +231,4 @@ The owner can answer `NEED planned model`, `NEED unit`, `NEED permission`, `NEED
 | `DEMO error p<n> human-<n>: ...`    | The demo did not run. Fix the cause, then rerun `delamain swarm demo <n> --at human:<k>`.                                                                                                                                                                                |
 | `DEMO not started for p<n>: ...`    | The runner could not check the demo this tick. Report it if it repeats.                                                                                                                                                                                                  |
 | `FINISHED`                          | Report each ticket's result, rounds and cost.                                                                                                                                                                                                                            |
+| `DESIGN p<n> ...`                   | No action: the design notes are in the Architecture view. `DESIGN not done` or a part not read holds nothing.                                                                                                                                                            |

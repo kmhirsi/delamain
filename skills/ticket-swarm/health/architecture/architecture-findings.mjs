@@ -2,6 +2,7 @@ import { healthConfig } from '../context/context.mjs';
 import { THRESHOLDS } from '../quality/quality.mjs';
 import { refOf, splitAccepted } from './architecture-accepted.mjs';
 import { isDevFile } from './architecture-dev.mjs';
+import { noteFindings } from './design-notes.mjs';
 import { ALL_NAMES } from './architecture-uses.mjs';
 import { TEST_NAME } from './map-reader.mjs';
 
@@ -551,13 +552,14 @@ function unusedExports(snapshot) {
 
 const named = (found) => found.map((one) => Object.assign({ lens: 'structure', ref: refOf(one) }, one));
 
-export function lensesOf(snapshot, { records = [] } = {}) {
+export function lensesOf(snapshot, { records = [], notes = [] } = {}) {
+  const design = splitAccepted(noteFindings(notes, snapshot.files), snapshot.exceptions ?? []);
   const quality = splitAccepted(qualityFindings(snapshot, records), snapshot.exceptions ?? []);
   return {
-    structure: named(snapshot.findings ?? []),
+    structure: named([...(snapshot.findings ?? []), ...design.open]),
     quality: named(quality.open),
     security: named(snapshot.security ?? []),
-    accepted: named([...(snapshot.accepted ?? []), ...quality.accepted]),
+    accepted: named([...(snapshot.accepted ?? []), ...quality.accepted, ...design.accepted]),
   };
 }
 
