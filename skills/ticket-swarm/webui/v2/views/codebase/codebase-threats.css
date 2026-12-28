@@ -249,12 +249,6 @@
   margin: 0 0 var(--space-2);
 }
 
-.th-path {
-  margin: 0 0 var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
 .th-path li {
   position: relative;
   display: flex;
@@ -295,12 +289,6 @@
 
 .th-path b {
   font-weight: 600;
-}
-
-.th-side {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
 .th-side .th-title {
@@ -419,13 +407,6 @@
 
 .th-more-of .th-acts {
   margin: var(--space-2) 0;
-}
-
-.th-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-3) 0;
 }
 
 .th-group .th-row[data-out] span,
