@@ -195,12 +195,14 @@ export function auditAsk(threat, model, checklist) {
 
 export const holeSeed = (threat, hole) => ({
   file: hole.file,
-  ask: `Plan a fix for "${hole.title}", which an audit found on the threat "${threat.title}" of ${THREAT_DOC}.`,
+  ask: `Plan a fix for "${hole.title}", which an ${hole.from === 'attack' ? 'attack' : 'audit'} found on the threat "${threat.title}" of ${THREAT_DOC}.`,
   issues: [
     `Where: ${spot(hole)}: ${hole.quote}`,
     `The attack: ${hole.attack}`,
     `Why the guard does not stop it: ${hole.guard}`,
-    'First show that it is real: an agent found it, and nobody checked it.',
+    hole.from === 'attack'
+      ? `Delamain ran an attack, and it got through${hole.proof ? `: ${hole.proof}` : ''}.`
+      : 'First show that it is real: an agent found it, and nobody checked it.',
     'Done when: a test that does this attack fails without the fix.',
   ].join('\n'),
 });
@@ -213,4 +215,5 @@ export const fixSeed = (threat, model) => ({
     .join('\n'),
 });
 
-export const askDelamain = ({ text, brief }) => petPrompt(text, { name: 'What to do', text: brief });
+export const askDelamain = ({ text, brief }, { cheap = false } = {}) =>
+  petPrompt(text, { name: 'What to do', text: brief }, { cheap });

@@ -422,11 +422,22 @@ const reportWords = ({ found, dropped }) =>
     .filter(Boolean)
     .join(' ');
 
+const attackWords = ({ asks }) =>
+  asks
+    ? 'It starts other programs, so it waits for you. Allow it on the map.'
+    : 'Delamain runs it on a copy of the project. The result shows on the map.';
+
+const HANDED_IN = {
+  audited: { label: 'An audit', name: 'Audit', busy: 'Looking for each line in the code…', words: reportWords },
+  attacked: { label: 'An attack', name: 'Attack', busy: 'Checking the attack…', words: attackWords },
+};
+
 export function auditCard(item) {
-  const props = { class: 'talk-ask talk-draft', 'data-state': item.state, role: 'group', 'aria-label': 'An audit' };
-  const head = h('b', {}, icon('security'), item.title ? ` Audit: ${item.title}` : ' Audit');
+  const { label, name, busy, words } = HANDED_IN[item.kind];
+  const props = { class: 'talk-ask talk-draft', 'data-state': item.state, role: 'group', 'aria-label': label };
+  const head = h('b', {}, icon('security'), item.title ? ` ${name}: ${item.title}` : ` ${name}`);
   if (item.state === 'building') {
-    return h('div', props, head, h('p', { class: 'ck-meta' }, 'Looking for each line in the code…'));
+    return h('div', props, head, h('p', { class: 'ck-meta' }, busy));
   }
   if (item.state === 'failed') {
     return h('div', props, head, h('p', { class: 'ck-meta' }, item.error));
@@ -436,7 +447,7 @@ export function auditCard(item) {
     'div',
     props,
     head,
-    h('p', { class: 'ck-meta' }, reportWords(item)),
+    h('p', { class: 'ck-meta' }, words(item)),
     h('div', { class: 'talk-ask-row' }, h('a', { class: 'btn primary', href: target }, 'See it on the map')),
   );
 }
@@ -456,6 +467,7 @@ export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {})
     case 'proposed':
       return draftCard(item, onDraft, ctx);
     case 'audited':
+    case 'attacked':
       return auditCard(item);
     case 'note':
       return noteItem(item, ctxOf(ctx, key));

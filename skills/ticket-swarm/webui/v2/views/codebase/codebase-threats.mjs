@@ -13,6 +13,10 @@ const joined = new WeakMap();
 
 export const holesOf = ({ audit }) => (audit?.findings ?? []).filter((one) => one.state === 'open' && !one.problem);
 
+const ATTACKED = /\.(?:[cm]?[jt]s|[jt]sx|pyw?|go|rs|cc|cpp|cxx|hh|hpp|hxx|inl|c|h)$/iu;
+
+export const canAttack = ({ guard }) => Boolean(guard && !guard.problem && ATTACKED.test(guard.file));
+
 function audited(threat, audit) {
   if (!audit) {
     return threat;
@@ -21,17 +25,20 @@ function audited(threat, audit) {
   return { ...threat, audit, ...(doubted ? { state: 'open', doubted } : {}) };
 }
 
+const attacked = (threat, attack) => (attack ? { ...threat, attack } : threat);
+
 export function threatModelOf(snapshot) {
-  const { threatModel = null, audits = null } = snapshot ?? {};
-  if (!threatModel || !audits) {
+  const { threatModel = null, audits = null, attacks = null } = snapshot ?? {};
+  if (!threatModel || !(audits || attacks)) {
     return threatModel ?? NO_MODEL;
   }
   const held = joined.get(threatModel);
-  if (held?.audits === audits) {
+  if (held?.audits === audits && held.attacks === attacks) {
     return held.model;
   }
-  const model = { ...threatModel, threats: threatModel.threats.map((one) => audited(one, audits[one.id])) };
-  joined.set(threatModel, { audits, model });
+  const threats = threatModel.threats.map((one) => attacked(audited(one, audits?.[one.id]), attacks?.[one.id]));
+  const model = { ...threatModel, threats };
+  joined.set(threatModel, { audits, attacks, model });
   return model;
 }
 

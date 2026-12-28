@@ -91,6 +91,7 @@ const state = {
   docked: read('dock', false),
   settings: { ...DEFAULTS, ...read('settings', {}) },
   options: null,
+  cheap: false,
   unfolded: read('unfolded', false),
   history: false,
   threads: [],
@@ -111,7 +112,11 @@ const state = {
   replied: new Map(),
 };
 
-const settingsNow = () => ({ ...state.settings, ...state.thread?.settings });
+const cheapest = () => {
+  const model = state.cheap && !state.id ? providerOf(state.options, state.settings.provider)?.models[0]?.id : null;
+  return model ? { model } : {};
+};
+const settingsNow = () => ({ ...state.settings, ...cheapest(), ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
 const canDock = () => innerWidth >= 900 && !matchMedia(PHONE).matches;
 const isInline = () => state.view === 'home' && Boolean(state.host?.isConnected);
@@ -975,6 +980,7 @@ function arrive() {
 }
 
 function openChat(id) {
+  state.cheap = false;
   state.history = false;
   if (id !== state.id) {
     leave();
@@ -1377,6 +1383,7 @@ async function pick({ provider, ...change }) {
     await move({ provider, model: change.model });
     return;
   }
+  state.cheap = state.cheap && !change.model;
   remember(change);
   if (state.thread) {
     state.thread = { ...state.thread, settings: { ...state.thread.settings, ...change } };
@@ -1401,8 +1408,9 @@ const draftsOf = (thread) =>
     .map((item) => `${item.id}:${item.state}`)
     .join(' ');
 
+const HANDED_IN = new Set(['audited', 'attacked']);
 const auditsIn = (thread) =>
-  (thread?.items ?? []).filter((item) => item.kind === 'audited' && item.state === 'taken').length;
+  (thread?.items ?? []).filter((item) => HANDED_IN.has(item.kind) && item.state === 'taken').length;
 
 function onThread(answer) {
   const before = draftsOf(state.thread);
@@ -1524,9 +1532,11 @@ export function petAsk(text) {
   void box.send();
 }
 
-export function petDraft(text, brief = null) {
+export function petDraft(text, brief = null, { cheap = false } = {}) {
   showChat();
   openChat(null);
+  state.cheap = cheap;
+  draw();
   box.fill(text, brief);
 }
 

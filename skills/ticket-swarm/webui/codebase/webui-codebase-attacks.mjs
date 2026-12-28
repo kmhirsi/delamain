@@ -53,6 +53,12 @@ function onDisk(root, record) {
   return full && existsSync(full) ? readFileSync(full, 'utf8') : record.attack;
 }
 
+function placedHole(result, tree) {
+  const { path: file } = result.hole ?? {};
+  const isHere = typeof file === 'string' && tree.has(file);
+  return isHere ? { ...result, hole: { ...result.hole, at: { file, hash: hashOf(tree.textOf(file) ?? '') } } } : result;
+}
+
 async function settle(root, id, { record, attack, again, changed, agents, run, now }) {
   const tree = diskTree(root);
   const target = targetOf(modelIn(tree), id, tree);
@@ -88,7 +94,7 @@ async function settle(root, id, { record, attack, again, changed, agents, run, n
     sabotage: asked.sabotage,
   });
   const at = new Date(now()).toISOString().slice(0, 10);
-  const { result } = done;
+  const result = placedHole(done.result, tree);
   const next = {
     ...record,
     at,

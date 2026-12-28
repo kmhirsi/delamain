@@ -72,7 +72,7 @@ function holeRow(threat, hole, opts) {
   );
 }
 
-const holeList = (threat, holes, opts) =>
+export const holeList = (threat, holes, opts) =>
   h('ul', { class: 'th-holes' }, ...holes.map((one) => holeRow(threat, one, opts)));
 
 function staleLine({ changed }) {
@@ -113,15 +113,23 @@ function auditFolds(threat, { folds, ...opts }) {
   ];
 }
 
+const isAttack = (one) => one.from === 'attack';
+
 export function auditItems(threat, opts) {
-  const { audit } = threat;
+  const { audit, attack = null } = threat;
   if (!audit) {
     return [];
   }
-  const holes = holesOf(threat);
+  const holes = holesOf(threat).filter((one) => !(attack?.state === 'broken' && isAttack(one)));
+  const folds = auditFolds(threat, opts).filter(Boolean);
+  const own = audit.at !== null || holes.length > 0;
+  if (!own) {
+    return folds;
+  }
+  const by = audit.at !== null ? 'An audit' : 'An attack';
   const words =
     holes.length > 0
-      ? `An audit found ${plural(holes.length, 'hole')}`
+      ? `${by} found ${plural(holes.length, 'hole')}`
       : audit.found === 0
         ? 'Nothing found'
         : 'Nothing left to decide';
@@ -129,13 +137,15 @@ export function auditItems(threat, opts) {
     h(
       'div',
       { class: 'th-audit', 'data-found': String(holes.length) },
-      h('h4', {}, words, h('small', {}, `${audit.at}, ${plural(audit.read.length, 'file')} read`)),
-      holes.length > 0
-        ? h('p', { class: 'cb-say' }, 'From an agent. Nobody checked it yet.')
-        : h('p', { class: 'cb-say' }, 'That is no proof that it is safe.'),
+      h('h4', {}, words, audit.at ? h('small', {}, `${audit.at}, ${plural(audit.read.length, 'file')} read`) : null),
+      holes.length === 0
+        ? h('p', { class: 'cb-say' }, 'That is no proof that it is safe.')
+        : holes.every(isAttack)
+          ? null
+          : h('p', { class: 'cb-say' }, 'From an agent. Nobody checked it yet.'),
       staleLine(audit),
       holes.length > 0 ? holeList(threat, holes, opts) : null,
-      ...auditFolds(threat, opts),
+      ...folds,
     ),
   ];
 }

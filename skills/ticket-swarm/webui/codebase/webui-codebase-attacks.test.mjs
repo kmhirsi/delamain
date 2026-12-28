@@ -167,8 +167,8 @@ test('a break is a finding on the threat, and goes away when the attack holds ag
     input: 'a name that starts with two dots',
     leads: 'The guest is in.',
     why: 'It looks at whole names.',
-    path: GUARD,
-    quote: 'return ".." in name',
+    path: 'app/door.py',
+    quote: 'open_door()',
   };
   const { attack } = await handIn(root, stage({ real: BROKEN, repair: hole }));
   assert.deepEqual([attack.state, attack.input, attack.file], ['broken', '"..x"', FILE]);
@@ -176,10 +176,13 @@ test('a break is a finding on the threat, and goes away when the attack holds ag
   assert.deepEqual([at, read, findings.length], [null, [], 1]);
   assert.deepEqual(
     [findings[0].title, findings[0].file, findings[0].line, findings[0].state, findings[0].from],
-    ['A name with dots passes', GUARD, 2, 'open', 'attack'],
+    ['A name with dots passes', 'app/door.py', 1, 'open', 'attack'],
   );
   assert.match(findings[0].attack, /^The attacker sends: a name that starts with two dots/u);
+  writeFileSync(path.join(root, 'app', 'door.py'), 'check()\nopen_door()\n');
+  assert.deepEqual(attacksOf(root)['walk-in'].changed, ['app/door.py']);
   await actOnAttack(root, { act: 'run', threat: 'walk-in' }, stage({ real: BROKEN }));
+  assert.equal(auditsOf(root)['walk-in'].findings[0].file, GUARD);
   assert.equal(auditsOf(root)['walk-in'].findings.length, 1);
   assert.equal(auditsOf(root)['walk-in'].findings[0].line, 1);
   await actOnAttack(root, { act: 'run', threat: 'walk-in' }, stage());

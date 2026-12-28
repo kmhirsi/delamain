@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { languageFor } from '../../../../attacks/languages.mjs';
 import {
+  canAttack,
   boundsOf,
   codeLine,
   countWords,
@@ -234,4 +236,21 @@ test('the model of one snapshot is the same object each time, so that a picked t
   assert.equal(threatModelOf(snapshot), threatModelOf(snapshot));
   assert.notEqual(threatModelOf(snapshot), threatModelOf({ ...snapshot, audits: {} }));
   assert.equal(threatModelOf(withAudit({ gone: { findings: [] } })).threats[0], SAFE);
+});
+
+test('an attack belongs to its threat, and changes the model when only the attack changes', () => {
+  const snapshot = { ...withAudit(null), attacks: { safe: { state: 'held', changed: [] } } };
+  const [one] = threatModelOf(snapshot).threats;
+  assert.deepEqual([one.state, one.attack.state], ['guarded', 'held']);
+  const next = { ...snapshot, attacks: { safe: { state: 'broken', changed: [] } } };
+  assert.equal(threatModelOf(next).threats[0].attack.state, 'broken');
+});
+
+test('the button to attack shows for every language that Delamain can run, and no other', () => {
+  const names = 'a.js a.mjs a.cts a.tsx a.py a.go a.rs a.c a.h a.cc a.hpp a.inl a.rb a.java a.vue a.md a'.split(' ');
+  for (const file of names) {
+    assert.equal(canAttack({ guard: { file } }), languageFor(file) !== null, file);
+  }
+  assert.equal(canAttack({ guard: { file: 'a.js', problem: 'a.js is gone.' } }), false);
+  assert.equal(canAttack({ guard: null }), false);
 });

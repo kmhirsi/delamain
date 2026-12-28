@@ -163,6 +163,7 @@ test('what an attack printed is read strictly', () => {
   assert.equal(run('HOLDS 9\nBROKEN "a"\n'), 'broken');
   assert.equal(run('HOLDS 9\n', { timedOut: true }), 'error');
   assert.equal(readRun({ code: 1, out: 'BROKEN\n"../x"\n', err: '' }).input, '"../x"');
+  assert.equal(readRun({ code: 1, out: 'BROKEN "../x"\r\nseed 12\r\n', err: '' }).input, '"../x"');
 });
 
 test('the environment of an attack holds no password and a home of its own', () => {

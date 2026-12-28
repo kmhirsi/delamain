@@ -1,10 +1,10 @@
 import path from 'node:path';
 
 const OPEN =
-  'the attack can still read your files, start programs and use the network. Only its folder, its passwords and its time are taken care of';
+  'the attack could read your files, start programs and use the network. It gets a folder of its own, a time limit, and none of the passwords in your environment';
 
 const NODE_LOCK =
-  'It reads only this project and writes only to its own folder. It can still use the network, but holds none of your passwords.';
+  'It reads only this project, writes only to a folder of its own, and starts no program. It could use the network, but it cannot see your passwords.';
 
 const LANGUAGES = [
   {
@@ -16,7 +16,7 @@ const LANGUAGES = [
     libraries: ['fast-check', 'jsverify'],
     seeded: 'a small generator with a seed, such as mulberry32, and a loop that halves the input that broke the rule',
     lock: NODE_LOCK,
-    unlocked: 'It may start other programs, so the lock no longer holds: they can read your files and use the network.',
+    unlocked: 'The programs it starts are not locked in: they could read your files and use the network.',
     place: () => 'delamain-attack.mjs',
     write: () => [
       'It is saved as delamain-attack.mjs in the root of the project, and Node runs it as an ES module. Import the real code by its path from there, such as "./src/login.mjs".',

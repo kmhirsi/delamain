@@ -206,7 +206,11 @@ export function envOf(box, seconds, extra, given = process.env) {
   };
 }
 
-const firstIn = (text) => text.trim().slice(0, INPUT_MAX);
+const firstIn = (text) =>
+  text
+    .replaceAll(/^[ \t]*seed\b.*$/gimu, '')
+    .trim()
+    .slice(0, INPUT_MAX);
 
 export function readRun({ code, out, err, timedOut = false, flooded = false }) {
   const said = `${out}\n${err}`;
