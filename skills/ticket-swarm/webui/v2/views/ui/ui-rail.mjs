@@ -1,5 +1,4 @@
 const HIGH = 0.25;
-const SETTLE_MS = 2000;
 const BY_HAND = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 const held = new WeakMap();
 let wired = false;
@@ -30,7 +29,7 @@ export function partShown(sections, { top, bottom, atEnd = false, pin = null }) 
   return (sections.findLast((one) => one.top <= line) ?? sections[0])?.part ?? null;
 }
 
-export const settling = (pin, now, hand) => pin?.since > hand && now - pin.since < SETTLE_MS;
+export const settling = (pin, hand) => pin?.since > hand;
 
 export function pinHeld(pin, top, sections) {
   const at = sections.find(({ part }) => part === pin?.part)?.top;
@@ -85,16 +84,19 @@ function followNow() {
   due = false;
   for (const rail of document.querySelectorAll('.ui-rail')) {
     const root = rail.closest('.ui');
-    const pin = held.get(root)?.pin;
-    if (settling(pin, performance.now(), byHand)) {
-      toPart(root, pin.part, pin.since);
-      continue;
-    }
     const part = held.has(root) ? partNow(root) : null;
     if (part) {
       markPart(root, part);
     }
   }
+}
+
+function onResize([{ target }]) {
+  const pin = held.get(target)?.pin;
+  if (settling(pin, byHand)) {
+    toPart(target, pin.part, pin.since);
+  }
+  followSoon();
 }
 
 function followSoon({ target } = {}) {
@@ -140,7 +142,7 @@ export function revealSection(root, view, groups, arg) {
     wire();
   }
   if (wired && !held.has(root)) {
-    new ResizeObserver(followSoon).observe(root);
+    new ResizeObserver(onResize).observe(root);
   }
   const ids = groups.flatMap(([, links]) => links.map(([id]) => id));
   const current = ids.includes(arg) ? arg : ids[0];
