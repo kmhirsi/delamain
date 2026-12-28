@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { removeLater } from '../../fixtures/remove-later.mjs';
-import { readState } from './setup-state.mjs';
+import { readState, writeState } from './setup-state.mjs';
 import {
   ACCEPT,
   applyRules,
@@ -186,4 +186,74 @@ void test('the facts of a draft are its parts and its stories', () => {
   );
   const stories = storyFacts('# Stories\n\n## Shop\n\n### Buy a thing\n\n1. Open it. `src/shop/a.js`\n2. Pay.\n');
   assert.deepEqual([stories[0].name, stories[0].surface, stories[0].steps.length], ['Buy a thing', 'Shop', 2]);
+});
+
+const repairing = (root, parts, steps = {}) =>
+  writeState(root, { who: 'team', steps, repair: { parts, wanted: parts.map((part) => part.id) } });
+
+const wrong = (id, anew = false) => ({ id, ok: false, words: 'x', anew });
+
+void test('in a repair Health asks what to do with the copies in git, then does it', async (t) => {
+  const root = repo(t);
+  const state = repairing(root, [wrong('health')]);
+  const choice = { files: 9, changes: 3, mb: 1, old: true, version: '0.6.0', keep: 'Keep them.' };
+  const answers = (...more) => ({
+    code: 0,
+    out: JSON.stringify({
+      checks: [check('agent-cli', 'pass', '2.1.0'), check('agent-signin', 'pass', 'in'), ...more],
+    }),
+  });
+  const guide = check('claude-md', 'pass', '1 KB');
+  const asked = cli(answers(guide, check('own-copies', 'warn', '9 files', { choice })));
+  const found = await WORK.health({ root, run: asked.run, input: {}, state });
+  assert.deepEqual([found.state, found.data.copies, found.data.parts], ['review', choice, false]);
+  assert.ok(asked.calls[0].includes('own-copies'));
+  const out = cli({ code: 0, out: '', err: '' }, answers(guide));
+  const done = await WORK.health({ root, run: out.run, input: { fix: 'copies' }, state });
+  assert.deepEqual(out.calls[0], ['copies', 'out', '--root', root]);
+  assert.equal(done.state, 'done');
+  const bare = await WORK.health({ root, run: cli(answers()).run, input: {}, state });
+  assert.deepEqual([bare.state, bare.data.parts], ['review', true], 'the missing guide is offered');
+  const first = cli(answers(guide));
+  await WORK.health({ root, run: first.run, input: { fix: 'copies' }, state: null });
+  assert.equal(first.calls.length, 1, 'the first setup takes nothing out');
+});
+
+void test('in a repair the rules of the repo are kept as they are', async (t) => {
+  const board = { number: 4, swarm: { checks: ['npm test', 'npm run lint'] } };
+  const root = repo(t, { [BOARD]: JSON.stringify(board) });
+  const state = repairing(root, [wrong('rules')]);
+  const found = await WORK.rules({ root, state });
+  assert.deepEqual([found.data, found.asks], [{ rules: [], kept: 2 }, true]);
+  assert.deepEqual(await ACCEPT.rules({ root, input: { kept: true } }), { state: 'done', result: '2 rules kept' });
+  assert.deepEqual(json(root, BOARD), board);
+});
+
+void test('in a repair the board gets what it lacks, on the board it has', async (t) => {
+  const root = repo(t, { [BOARD]: JSON.stringify({ owner: 'acme', number: 4, repo: 'acme/shop' }) });
+  const state = repairing(root, [wrong('board')]);
+  const health = { checks: [check('board-config', 'fail', 'board.json lacks: fields.planned.options.tier4')] };
+  const { run, calls } = cli();
+  const done = await WORK.board({ root, run, input: { kind: 'repair' }, state, health });
+  assert.deepEqual([done.state, done.result], ['done', 'Board 4 of acme']);
+  assert.deepEqual(calls, [['board', 'init', 'acme', '4', 'acme/shop']]);
+  const bad = cli({ code: 1, out: '', err: 'missing required scopes [project]' });
+  await assert.rejects(
+    WORK.board({ root, run: bad.run, input: { kind: 'repair' }, state, health }),
+    /gh auth refresh -s project/u,
+  );
+});
+
+void test('a repair is one commit too, with the copies that were taken out', async (t) => {
+  const root = repo(t, { 'README.md': '# x\n', '.claude/skills/ticket-swarm/SKILL.md': 'old\n', 'CLAUDE.md': '# x\n' });
+  repairing(root, []);
+  git(root, 'rm', '-r', '-q', '.claude/skills');
+  write(root, { 'docs/MAP.md': '# Map\n', 'src/mine.js': 'draft\n' });
+  assert.equal((await setupChanges(root)).files, 2);
+  await saveSetup(root);
+  assert.equal(git(root, 'log', '-1', '--format=%s'), 'Repair the Delamain setup');
+  assert.deepEqual(git(root, 'show', '--name-status', '--format=', 'HEAD').split('\n'), [
+    'D\t.claude/skills/ticket-swarm/SKILL.md',
+    'A\tdocs/MAP.md',
+  ]);
 });

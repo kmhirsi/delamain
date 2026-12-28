@@ -8,6 +8,7 @@ import { renderMarkdown } from './markdown.mjs';
 import { orb } from './marks.mjs';
 import { viewName } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
+import { questionCard } from './talk-question.mjs';
 
 const ANSWERED = { yes: 'Allowed', always: 'Allowed for this chat', no: 'Refused', gone: 'Not answered' };
 const ATT_ICONS = {
@@ -188,6 +189,9 @@ function askWords({ step, title }) {
 
 export function askCard(item, onReply, given) {
   const ctx = ctxOf(given, 'ask');
+  if (item.questions) {
+    return questionCard(item, onReply, { sent: Boolean(ctx.replied?.(item.id)), keys: ctx.keys });
+  }
   const what = item.title.replace(WANTS, '');
   if (item.step && (item.state === 'yes' || item.state === 'no')) {
     return null;

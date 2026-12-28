@@ -15,6 +15,15 @@ export function setupOpen(model) {
   return model?.webui?.setup ?? null;
 }
 
+function titleOf({ fresh, repair, n, of }) {
+  if (repair) {
+    return repair.left > 0
+      ? `Setup, ${repair.left} of ${repair.total} repairs left`
+      : 'The repair of the setup ends here';
+  }
+  return fresh ? 'Set this repo up' : `Setup, step ${n} of ${of}`;
+}
+
 export function drawSetupBar(strip, model, view, { post }) {
   const setup = setupOpen(model);
   if (!setup || QUIET.has(view)) {
@@ -23,14 +32,15 @@ export function drawSetupBar(strip, model, view, { post }) {
   strip.hidden = false;
   strip.dataset.tone = setup.state === 'failed' ? 'red' : 'blue';
   strip.dataset.kind = 'setup';
-  const share = Math.round(((setup.n - 1) / setup.of) * 100);
+  const { repair } = setup;
+  const share = Math.round((repair ? 1 - repair.left / repair.total : (setup.n - 1) / setup.of) * 100);
   const hide = h('button', { type: 'button', class: 'ghost', title: 'Health still lists what is left' }, 'Hide');
   hide.addEventListener('click', () => void post('/setup', { act: 'close' }));
   strip.replaceChildren(
     h(
       'div',
       { class: 'setup-note-text' },
-      h('b', {}, setup.fresh ? 'Set this repo up' : `Setup, step ${setup.n} of ${setup.of}`),
+      h('b', {}, titleOf(setup)),
       h(
         'span',
         {},

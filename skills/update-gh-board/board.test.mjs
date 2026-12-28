@@ -271,42 +271,6 @@ function slug(name) {
   return name.toLowerCase().replace(/[^a-z0-9]+/gu, '_');
 }
 
-function extractGraphqlOptionNames(args) {
-  const joined = args.join('\n');
-  const block = /singleSelectOptions\s*:\s*\[([\s\S]*?)\]/u.exec(joined);
-  if (block) {
-    return [...block[1].matchAll(/name\s*:\s*"([^"]+)"/gu)].map((m) => m[1]);
-  }
-  const bracketNames = [];
-  for (const arg of args) {
-    const m = /\[name\]=(.+)$/u.exec(arg);
-    if (m) {
-      bracketNames.push(m[1]);
-    }
-  }
-  if (bracketNames.length > 0) {
-    return bracketNames;
-  }
-  for (const arg of args) {
-    const eq = arg.indexOf('=');
-    if (
-      eq > 0 &&
-      arg
-        .slice(eq + 1)
-        .trim()
-        .startsWith('[')
-    ) {
-      try {
-        const parsed = JSON.parse(arg.slice(eq + 1));
-        if (Array.isArray(parsed) && parsed.every((o) => typeof o?.name === 'string')) {
-          return parsed.map((o) => o.name);
-        }
-      } catch {}
-    }
-  }
-  return [];
-}
-
 function createFakeGh({
   number = 5,
   projectId = 'PVT_test_5',
@@ -387,33 +351,17 @@ function createFakeGh({
     }
 
     if (cmd === 'api' && sub === 'graphql') {
-      const statusField = state.fields.find((f) => f.name.toLowerCase() === 'status');
       const joined = args.join('\n');
+      const field = state.fields.find((f) => joined.includes(`fieldId=${f.id}`));
       if (joined.includes('updateProjectV2Field')) {
-        const names = extractGraphqlOptionNames(args);
-        const existingByLower = new Map((statusField?.options ?? []).map((o) => [o.name.toLowerCase(), o]));
-        const nextOptions = names.map((nm) => {
-          const prev = existingByLower.get(nm.toLowerCase());
-          return prev
-            ? { id: prev.id, name: nm, color: prev.color, description: prev.description }
-            : { id: `opt_${slug(nm)}`, name: nm, color: 'GRAY', description: '' };
-        });
-        if (statusField) {
-          statusField.options = nextOptions;
-        }
-        return JSON.stringify({
-          data: {
-            updateProjectV2Field: {
-              projectV2Field: statusField,
-            },
-          },
-        });
+        const kept = new Map(field.options.map((o) => [o.id, o]));
+        const sent = [...joined.matchAll(/\{(?:id:"(?<id>[^"]+)",)?name:"(?<name>[^"]+)",color:(?<color>\w+)/gu)];
+        field.options = sent.map(({ groups: { id, name, color } }) =>
+          Object.assign(kept.get(id) ?? { id: `new_${slug(name)}` }, { name, color }),
+        );
+        return JSON.stringify({ data: { updateProjectV2Field: { projectV2Field: field } } });
       }
-      return JSON.stringify({
-        data: {
-          node: statusField,
-        },
-      });
+      return JSON.stringify({ data: { node: field } });
     }
 
     throw new Error(`Unexpected gh command: ${args.join(' ')}`);
@@ -508,6 +456,16 @@ void test('init preserves existing custom Status options when adding missing can
   const optionNames = statusField.options.map((o) => o.name);
   assert.ok(optionNames.includes('Triage'), 'expected custom option "Triage" to be preserved');
   assert.ok(optionNames.includes('QA'), 'expected custom option "QA" to be preserved');
+  assert.deepEqual(
+    statusField.options.slice(0, 4).map((o) => [o.id, o.color]),
+    [
+      ['opt_triage', 'PURPLE'],
+      ['opt_in_progress', 'YELLOW'],
+      ['opt_qa', 'ORANGE'],
+      ['opt_done', 'GREEN'],
+    ],
+    'each option keeps its id, or its tickets lose their Status',
+  );
   for (const status of STATUSES) {
     assert.ok(
       optionNames.some((nm) => nm.toLowerCase() === status.toLowerCase()),
@@ -519,6 +477,31 @@ void test('init preserves existing custom Status options when adding missing can
   for (const status of STATUSES) {
     assert.ok(cfg.fields.status.options[status], `expected option id for ${status} in board.json`);
   }
+});
+
+void test('init adds the tiers that Planned model lacks, and the options it has keep their id', (t) => {
+  const root = makeTempRoot(t);
+  const fields = fullCanonicalFields();
+  fields[1].options = [
+    { id: 'opt_sonnet', name: 'Sonnet', color: 'BLUE', description: 'the old name' },
+    { id: 'opt_human', name: 'Human', color: 'RED', description: '' },
+  ];
+  const { ghExec, state } = createFakeGh({ fields });
+  const cfg = JSON.parse(readFileSync(init({ owner: 'acme', number: 5, repo: 'acme/app', root, ghExec }), 'utf8'));
+  assert.deepEqual(
+    state.fields[1].options.map((o) => o.id),
+    ['opt_sonnet', 'opt_human', 'new_tier_1', 'new_tier_2', 'new_tier_3', 'new_parent'],
+  );
+  assert.equal(cfg.fields.planned.options.Human, 'opt_human');
+  assert.equal(cfg.fields.planned.options['Tier 1'], 'new_tier_1');
+});
+
+void test('init adds no option when the ones on the board cannot be read', (t) => {
+  const root = makeTempRoot(t);
+  const { ghExec, calls } = createFakeGh();
+  const blind = (args) => (args.join(' ').includes('query=query') ? '{"data":{"node":null}}' : ghExec(args));
+  assert.throws(() => init({ owner: 'acme', number: 5, repo: 'acme/app', root, ghExec: blind }), /cannot be read/u);
+  assert.ok(!calls.some((args) => args.join(' ').includes('updateProjectV2Field')));
 });
 
 void test('init with create: true creates a project, links it to the repo, configures fields, and writes board.json', (t) => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runChecks } from '../skills/ticket-swarm/health/index.mjs';
 import { captureIn, ownRepo } from '../skills/ticket-swarm/journeys/own-repo.mjs';
+import { runCopies } from './copies.mjs';
 import { runInit } from './init.mjs';
 import { withCommand } from './on-path.mjs';
 import { runSetup } from './setup.mjs';
@@ -57,6 +58,7 @@ Usage:
   delamain design [repo]       Read a repo's design spec from its code, grade it, write docs/design
   delamain retro [range]       Run the Insights retro of 24h, 7d, 30d or all, and list its new lessons
   delamain init [options]      Install agent skills (Claude Code, Antigravity) into a repo
+  delamain copies out          Take the copies of Delamain out of the git of a repo
   delamain setup [options]     Bootstrap Delamain in a repo (init, labels, board, docs, search)
 
 Health options:
@@ -211,6 +213,8 @@ if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
   runHealth(rest);
 } else if (cmd === 'init') {
   runInit(rest);
+} else if (cmd === 'copies') {
+  runCopies(rest);
 } else if (cmd === 'setup') {
   await runSetup(rest);
 } else if (Object.hasOwn(SCRIPTS, cmd)) {

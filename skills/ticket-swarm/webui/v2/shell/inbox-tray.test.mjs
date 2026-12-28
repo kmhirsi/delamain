@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const { drawInboxTray, plainAnswers, trayNotices } = await import('./inbox-tray.mjs');
+const { onPetOpen } = await import('./pet-ask.mjs');
 const { render } = await import('../views/inbox/inbox.mjs');
 
 const answer = (label, action) => ({ letter: label.charAt(0), label, action });
@@ -27,6 +28,48 @@ void test('a clean up asks first: the tray sends none of its answers', () => {
 
 void test('an item with no answer has none in the tray', () => {
   assert.deepEqual(plainAnswers({ kind: 'question' }), []);
+});
+
+const chatItem = {
+  id: 'chat|t1|r1',
+  kind: 'chat',
+  chat: 't1',
+  key: null,
+  ticket: null,
+  title: 'Set up the repo',
+  reason: 'Keep the copies?',
+  detail: 'Keep the copies?',
+  at: '2026-12-08T10:00:00Z',
+  deadline: null,
+  answers: [{ letter: 'A', label: 'Keep', action: { id: 't1', ask: 'r1', answers: ['Keep'] } }],
+};
+
+const press = (el, label) =>
+  el
+    .all()
+    .find((c) => c.tagName === 'BUTTON' && c.textContent.startsWith(label))
+    .fire('click');
+
+void test('a chat that asks is answered from the tray and from the Inbox view, or opened', (t) => {
+  const [sent, opened] = [[], []];
+  onPetOpen(
+    (id) => opened.push(id),
+    () => false,
+  );
+  const post = (route, body) => {
+    sent.push([route, body]);
+    return Promise.resolve(true);
+  };
+  const tray = new FakeEl('div');
+  tray.hidePopover = () => {};
+  const draw = () => drawInboxTray(tray, modelOf(chatItem), { post });
+  const view = viewOf(t, chatItem);
+  draw();
+  press(tray, 'Open the chat');
+  press(tray, 'Keep');
+  press(view, 'Open the chat');
+  assert.deepEqual(sent, [['/pet/answer', { id: 't1', ask: 'r1', answers: ['Keep'] }]]);
+  assert.deepEqual(opened, ['t1', 't1']);
 });
 
 const PR_URL = 'https://github.com/owner/name/pull/1';

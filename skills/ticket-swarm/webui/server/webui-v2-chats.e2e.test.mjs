@@ -122,7 +122,7 @@ void test('chats run side by side: each is a bubble by the orb and a tab in the 
   ]);
   const bubble = (name) =>
     page.locator('.orbit-orb', { has: page.locator('.orbit-face') }).and(page.getByRole('button', { name }));
-  await bubble(/Write the config\. Needs your OK/u).waitFor();
+  await bubble(/Write the config\. Asks you/u).waitFor();
   await bubble(/Fix the lint errors\. New answer/u).click();
   await page.getByText('The answer of c.').waitFor();
   const tabs = page.locator('.pet-chat');

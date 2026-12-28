@@ -24,19 +24,6 @@ function optionIds(f, names) {
   return o;
 }
 
-function plannedIds(f) {
-  const options = f.options || [];
-  const o = {};
-  for (const nm of PLANNED) {
-    const hit = options.find((x) => x.name.toLowerCase() === nm.toLowerCase());
-    if (!hit) {
-      throw new Error(`Field "${f.name}" lacks option "${nm}". Add it in the board UI, then rerun init.`);
-    }
-    o[hit.name] = hit.id;
-  }
-  return o;
-}
-
 function optionColor(opt) {
   const upper = typeof opt.color === 'string' ? opt.color.toUpperCase() : '';
   if (VALID_COLORS.has(upper)) {
@@ -46,11 +33,15 @@ function optionColor(opt) {
   return (canonical && STATUS_COLORS[canonical]) || 'GRAY';
 }
 
-function buildStatusMutation(options) {
-  const entries = options.map(
-    (opt) =>
-      `{name:${JSON.stringify(opt.name)},color:${optionColor(opt)},description:${JSON.stringify(opt.description ?? '')}}`,
-  );
+const OPTIONS_QUERY =
+  'query($fieldId:ID!){node(id:$fieldId){... on ProjectV2SingleSelectField{options{id name color description}}}}';
+
+function buildOptionsMutation(options) {
+  const entries = options.map((opt) => {
+    const id = opt.id ? `id:${JSON.stringify(opt.id)},` : '';
+    const description = JSON.stringify(opt.description ?? '');
+    return `{${id}name:${JSON.stringify(opt.name)},color:${optionColor(opt)},description:${description}}`;
+  });
   return (
     `mutation($fieldId:ID!){updateProjectV2Field(input:{fieldId:$fieldId,singleSelectOptions:[${entries.join(',')}]})` +
     `{projectV2Field{... on ProjectV2SingleSelectField{id options{id name}}}}}`
@@ -69,19 +60,29 @@ function parseUpdatedOptions(out) {
   }
 }
 
-function ensureStatusOptions(status, exec) {
-  const existing = status.options || [];
-  const missing = STATUSES.filter((nm) => !existing.some((x) => x.name.toLowerCase() === nm.toLowerCase()));
-  if (missing.length === 0) {
-    return { updated: false, options: null };
+function optionsNow(field, exec) {
+  const out = exec(['api', 'graphql', '-f', `query=${OPTIONS_QUERY}`, '-f', `fieldId=${field.id}`]);
+  const options = JSON.parse(out)?.data?.node?.options;
+  if (!Array.isArray(options) || options.some((one) => !one.id)) {
+    throw new Error(
+      `The options of the field "${field.name}" cannot be read, so none is added: tickets could lose theirs.`,
+    );
   }
-  const merged = [
-    ...existing,
-    ...missing.map((name) => ({ name, color: STATUS_COLORS[name] ?? 'GRAY', description: '' })),
-  ];
-  const query = buildStatusMutation(merged);
-  const out = exec(['api', 'graphql', '-f', `query=${query}`, '-f', `fieldId=${status.id}`]);
-  return { updated: true, options: parseUpdatedOptions(out) };
+  return options;
+}
+
+const lacking = (options, names) =>
+  names.filter((name) => !options.some((one) => one.name.toLowerCase() === name.toLowerCase()));
+
+function ensureOptions(field, names, exec) {
+  if (lacking(field.options ?? [], names).length === 0) {
+    return field;
+  }
+  const existing = optionsNow(field, exec);
+  const merged = [...existing, ...lacking(existing, names).map((name) => ({ name }))];
+  const query = buildOptionsMutation(merged);
+  const out = exec(['api', 'graphql', '-f', `query=${query}`, '-f', `fieldId=${field.id}`]);
+  return { ...field, options: parseUpdatedOptions(out) ?? existing };
 }
 
 function createMissingFields({ owner, number }, find, exec) {
@@ -198,22 +199,14 @@ export function init({ owner, number, repo, root = repoRoot(), create = false, t
   let fields = listFields();
   const find = (name) => fields.find((f) => f.name.toLowerCase() === name.toLowerCase());
   const fieldsCreated = createMissingFields({ owner, number: projectNumber }, find, ghExec);
-  const initialStatus = find('Status');
-  if (!initialStatus) {
+  if (!find('Status')) {
     throw new Error(`Project #${projectNumber} has no "Status" field.`);
   }
-  const statusUpdate = ensureStatusOptions(initialStatus, ghExec);
-  if (fieldsCreated || statusUpdate.updated) {
+  if (fieldsCreated) {
     fields = listFields();
   }
-  let status = find('Status');
-  if (
-    statusUpdate.options &&
-    STATUSES.some((nm) => !(status.options || []).some((x) => x.name.toLowerCase() === nm.toLowerCase()))
-  ) {
-    status = { ...status, options: statusUpdate.options };
-  }
-  const planned = find('Planned model');
+  const status = ensureOptions(find('Status'), STATUSES, ghExec);
+  const planned = ensureOptions(find('Planned model'), PLANNED, ghExec);
   const p = configPath(root);
   const prev = existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {};
   const projectId =
@@ -228,7 +221,7 @@ export function init({ owner, number, repo, root = repoRoot(), create = false, t
     projectId,
     fields: {
       status: { id: status.id, options: optionIds(status, STATUSES) },
-      planned: { id: planned.id, options: plannedIds(planned) },
+      planned: { id: planned.id, options: optionIds(planned, PLANNED) },
       rounds: { id: find('Rounds').id },
       cost: { id: find('Cost').id },
     },

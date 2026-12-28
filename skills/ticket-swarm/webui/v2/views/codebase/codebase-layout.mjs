@@ -92,7 +92,7 @@ const NAME_MOST = 10 * NAME_SIZE;
 const ASPECT = { min: 1.85, max: 2.5 };
 const FLOW_STEPS = 16;
 const NOT_ON_THE_MAP = 'Not on the map';
-const CLEAR_REACH = new Set(['first', 'interface', 'declared']);
+const CLEAR_REACH = new Set(['first', 'interface', 'declared', 'through']);
 
 const headOf = (nameSize) => nameSize + NAME_ROOM;
 

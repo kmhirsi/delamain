@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { CHECKS, summarize } from '../registry.mjs';
 import { runChecks } from '../index.mjs';
+import { architectureFile, READER } from '../architecture/architecture.mjs';
 import { MAP_PLACEHOLDER } from '../architecture/map-reader.mjs';
 
 const LABELS = ['needs-triage', 'needs-info', 'ready-for-agent', 'ready-for-human', 'wontfix'];
@@ -156,6 +158,69 @@ void test('the files of each view are their own checks, with a prompt to write a
   assert.match(stories.fix.prompt, /docs\/STORIES\.md/u);
   assert.equal(views.find((c) => c.id === 'accepted-findings').run(root, {}).status, 'skip');
   assert.equal(views.find((c) => c.id === 'map-doc').run(root, {}).status, 'pass');
+});
+
+const viewCheck = (id) => CHECKS.find((one) => one.id === id);
+
+function mapRepo(t, files) {
+  const root = mkdtempSync(path.join(tmpdir(), 'health-views-'));
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  }
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  for (const args of [
+    ['init', '--quiet'],
+    ['add', '-A'],
+  ]) {
+    execFileSync('git', ['-C', root, ...args], { env });
+  }
+  return root;
+}
+
+const CODE = Object.fromEntries(['a', 'b', 'c', 'd', 'e'].map((name) => [`src/${name}.mjs`, 'export const x = 1;\n']));
+const mapWith = (paths) =>
+  `# Map\n\n## Game\n\nThe game.\n\n- **Play**: Plays. ${paths.map((one) => `\`${one}\``).join(', ')}\n`;
+
+void test('a map that Architecture cannot draw fails, one with files missing warns, a full one passes', (t) => {
+  const check = (text) => viewCheck('map-doc').run(mapRepo(t, { ...CODE, 'docs/MAP.md': text }), {});
+  const old = check('# Map\n\n| Folder | What |\n| --- | --- |\n| src | the game |\n');
+  assert.equal(old.status, 'fail');
+  assert.match(old.detail, /cannot draw: 0 of 5 files on the map/u);
+  assert.match(old.fix.prompt, /\/map-codebase/u);
+  const some = check(mapWith(['src/a.mjs', 'src/b.mjs']));
+  assert.deepEqual([some.status, some.detail], ['warn', 'docs/MAP.md: 2 of 5 files on the map']);
+  const full = check(mapWith(['src/']));
+  assert.deepEqual([full.status, full.detail], ['pass', '1 part · 5 of 5 files on the map']);
+});
+
+void test('the stories row counts the gaps of the last record of the same stories', (t) => {
+  const text = '# Stories\n\n## The game\n\n### Play\n\nPlay it.\n\n1. Start. `src/a.mjs`\n2. Move. `src/b.mjs`\n';
+  const root = mapRepo(t, { ...CODE, 'docs/STORIES.md': text });
+  const run = () => viewCheck('stories-doc').run(root, {});
+  assert.deepEqual([run().status, run().detail], ['pass', '1 story, links to the code not read yet']);
+  const record = (steps) => {
+    mkdirSync(path.join(root, '.claude', 'swarm'), { recursive: true });
+    writeFileSync(
+      architectureFile(root),
+      JSON.stringify({
+        reader: READER,
+        stories: [{ name: 'Play', steps }],
+        findings: [{ kind: 'story-step-broken' }, { kind: 'surface-no-story' }, { kind: 'cycle' }],
+      }),
+    );
+  };
+  record([{ file: 'src/a.mjs' }, { file: 'src/b.mjs' }]);
+  assert.deepEqual(
+    [run().status, run().detail],
+    ['warn', '1 story, 1 step with no link in the code, 1 surface with no story'],
+  );
+  assert.match(run().fix.prompt, /Contract:/u);
+  record([{ file: 'src/a.mjs' }]);
+  assert.deepEqual([run().status, run().detail], ['pass', '1 story, links to the code not read yet']);
+  writeFileSync(path.join(root, 'docs', 'STORIES.md'), '# Stories\n\nA player plays.\n');
+  assert.equal(run().status, 'fail');
 });
 
 void test('a missing CLAUDE.md asks an agent to write it', (t) => {

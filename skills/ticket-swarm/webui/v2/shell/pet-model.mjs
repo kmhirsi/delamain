@@ -155,10 +155,18 @@ export function costText(cost) {
 
 export const openAsk = (thread) => thread?.items?.findLast((i) => i.kind === 'ask' && i.state === 'open') ?? null;
 
+export const questionTitle = (questions) =>
+  questions.length === 1 ? questions[0].head || questions[0].text : `${questions.length} questions`;
+
+export const askLine = (ask) =>
+  ask.questions
+    ? `Asks you: ${questionTitle(ask.questions)}`
+    : `Needs your OK: ${ask.title.replace(/^It wants to /u, '')}`;
+
 export function orbStatus(thread) {
   const ask = openAsk(thread);
   if (ask) {
-    return `Needs your OK: ${ask.title.replace(/^It wants to /u, '')}`;
+    return askLine(ask);
   }
   if (!thread?.meta?.busy) {
     return '';

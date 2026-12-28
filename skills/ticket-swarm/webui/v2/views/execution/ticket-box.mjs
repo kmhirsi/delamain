@@ -1,4 +1,5 @@
 import { h } from '../../shell/dom.mjs';
+import { answerPath } from '../../shell/answer-path.mjs';
 import { foldOf } from '../../shell/canvas-kit.mjs';
 import { orb, stateMark, tierBadge, tierName } from '../../shell/marks.mjs';
 import { agentLook } from '../../shell/orb-act.mjs';
@@ -77,7 +78,7 @@ function ticketMenu(ticket, context, { post }) {
   );
 }
 
-const sendAnswer = (action, post) => post(action.parent === undefined ? '/action' : '/orch', action);
+const sendAnswer = (action, post) => post(answerPath(action), action);
 
 function answerEl({ label, action }, { post, main = false }) {
   const words = WORDS[label] ?? label.replace(ONWARD, 'On ');

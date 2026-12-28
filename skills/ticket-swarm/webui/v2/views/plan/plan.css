@@ -323,6 +323,7 @@ article > .draft-suggestion {
 }
 
 .plan-group h2,
+.talk-option-row,
 .delegate-gate li {
   display: flex;
   align-items: baseline;

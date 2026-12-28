@@ -19,11 +19,13 @@ import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
 import { listenOn, reply } from './webui-http.mjs';
-import { bindTrust, isRemote, makeTrust, remoteRefusal } from './webui-trust.mjs';
+import { bindTrust, isRemote, localPage, makeTrust, remoteRefusal } from './webui-trust.mjs';
 import { REMOTE_OFF, remoteRoutes } from './webui-remote-routes.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
 import { briefOf } from '../setup/setup-routes.mjs';
+import { repairOffer } from '../setup/setup-state.mjs';
+import { chatsWaiting } from '../pet/pet-routes.mjs';
 
 const HOST = '127.0.0.1';
 const PUSH_MS = 500;
@@ -144,10 +146,11 @@ function message({ root, cache, orch, files, clock, home, remote }, key) {
     private: privateBrief(root),
     machines: machinesBrief({ root, home }),
     choose: chooseSetup(root),
-    setup: home === root ? null : briefOf(root),
+    setup: home === root ? null : briefOf(root, health),
+    repair: home === root ? null : repairOffer(root, health),
     remote,
   };
-  return { ...model, quality: qualityRecords(root), webui };
+  return { ...model, inbox: [...chatsWaiting(root), ...(model.inbox ?? [])], quality: qualityRecords(root), webui };
 }
 
 export function buildMessages(clients, build) {
@@ -418,6 +421,11 @@ export function serveAsset(req, res, url) {
 
 function route({ hub, act, chat, remote, trust }, req, res) {
   bindTrust(req, makeTrust({ port: req.socket.localPort, remote: trust }));
+  const page = localPage(req);
+  if (page) {
+    res.writeHead(302, { location: page }).end();
+    return;
+  }
   const refusal = remoteRefusal(req);
   if (refusal) {
     reply(res, 403, { error: refusal });
@@ -527,9 +535,9 @@ async function parts(options) {
     return hub.cache.health.items();
   };
   const act = control({ root, exec, publish: hub.publish, health, start, startChecks, recheck, terminal });
-  const saved = async () => {
+  const saved = async (only) => {
     try {
-      await hub.cache.recheckHealth();
+      await hub.cache.recheckHealth(only);
     } catch (error) {
       console.error(error.message);
     }
@@ -545,6 +553,7 @@ async function parts(options) {
       exec,
       orch,
       health,
+      healthNow: () => hub.cache.health.items(),
       startChecks,
       changed: hub.schedule,
       planned: hub.planned,

@@ -8,6 +8,7 @@ import { closeMenus, iconButton, segOf } from '../../shell/canvas-kit.mjs';
 import { h, icon, menuOf } from '../../shell/dom.mjs';
 import { stateEl } from '../execution/head.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { roomText } from '../../shell/status.mjs';
 import { agentsContext } from './agents-context.mjs';
 import { tierName } from '../../shell/marks.mjs';
 import {
@@ -81,8 +82,6 @@ const providersOf = (model) => {
   return all.filter((p) => Array.isArray(p.models));
 };
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 function act(words, { mark, title = null, name = null, main = false, click }) {
   const el = h(
     'button',
@@ -94,10 +93,11 @@ function act(words, { mark, title = null, name = null, main = false, click }) {
   return el;
 }
 
-function atWork({ status, hive } = {}) {
+function atWork(model = {}) {
+  const { status } = model;
   const count = status?.agents ?? 0;
   const live = count > 0;
-  const free = plural(status?.free ?? hive?.free?.length ?? 0, 'free slot');
+  const free = roomText(model);
   return stateEl({
     tone: live ? 'blue' : 'grey',
     word: live ? `${count} at work` : 'Nobody at work',

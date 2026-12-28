@@ -195,9 +195,9 @@ for (const [asked, repoDefault] of [
 void test('runChecks with provider claude looks for the claude skills', (t) => {
   const { root } = makeRepo(t, { provider: 'standin' });
   const skills = () => runChecks({ root, only: 'webui-skills', provider: 'claude' }).checks[0];
-  assert.notEqual(skills().status, 'pass');
+  assert.doesNotMatch(skills().detail, /are from another version/u);
   installSkills(root, 'claude');
-  assert.equal(skills().status, 'pass', skills().detail);
+  assert.match(skills().detail, /^(\d+) of \1 are from another version/u, 'all are found, and they are only stand-ins');
 });
 
 async function firstModel(url) {

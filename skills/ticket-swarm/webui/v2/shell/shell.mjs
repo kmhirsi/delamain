@@ -77,6 +77,8 @@ const viewModule = (name) => import(`../views/${name}/${name}.mjs`);
 const failures = (name, n) =>
   [...state.actions.values()].filter((one) => one.action === name && one.n === n && one.done && one.code !== 0).length;
 
+const draft = (text, more) => petDraft(text, null, more);
+
 const navigation = () => ({
   ...state.route,
   go: (hash) => {
@@ -86,7 +88,7 @@ const navigation = () => ({
   jobs: { list: jobs, kick, on: onJobs, stop: stopJob },
   post,
   failures,
-  draft: (text) => petDraft(text),
+  draft,
   redraw: () => void renderView(),
 });
 
@@ -153,7 +155,7 @@ function inboxBadges(count) {
 
 function renderHealth(mark, pending) {
   const count = byId('health-count');
-  count.hidden = (!mark && !pending) || Boolean(setupOpen(state.model));
+  count.hidden = (!mark && !pending) || Boolean(setupOpen(state.model) && !setupOpen(state.model).repair);
   count.textContent = mark?.count ?? (pending ? '…' : '');
   count.dataset.tone = mark?.tone ?? '';
   const title = pending ? 'Health: not checked yet' : 'Health';
@@ -184,7 +186,7 @@ function drawSetup() {
     byId('setup-note').hidden = !drawSetupBar(byId('setup-note'), state.model, state.route.view, { post });
     return;
   }
-  drawSetupNote(byId('setup-note'), state.model, state.route.view, { draft: petDraft, changed: drawSetup });
+  drawSetupNote(byId('setup-note'), state.model, state.route.view, { draft, changed: drawSetup });
 }
 
 function renderBars() {

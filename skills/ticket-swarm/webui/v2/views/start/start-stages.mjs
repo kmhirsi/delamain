@@ -1,6 +1,16 @@
 import { h, labelled, titledList } from '../../shell/dom.mjs';
 import { mapPicture } from './start-map.mjs';
 import { acts, button, facts, heading, lead, mark, minutes, money, oops, plural } from './start-parts.mjs';
+import {
+  boardIsThere,
+  boardRepair,
+  healthRepair,
+  mapRepair,
+  restRow,
+  rulesRepair,
+  smallFacts,
+  storiesRepair,
+} from './start-repair.mjs';
 import { whoStage } from './start-who.mjs';
 
 const PARTS_SHOWN = 12;
@@ -95,13 +105,16 @@ function health(context) {
     ];
   }
   const blocked = rows.filter((row) => row.needed && !row.ok).length;
+  const repair = step.state === 'review' ? healthRepair(context) : null;
+  const title = repair ? 'What agents need has a repair' : 'Agents can work here';
   return [
-    heading(blocked > 0 ? `${plural(blocked, 'thing')} to fix before agents can work` : 'Agents can work here'),
+    heading(blocked > 0 ? `${plural(blocked, 'thing')} to fix before agents can work` : title),
     blocked > 0 ? lead('Run the command in a terminal, then check again. Nothing else waits for you.') : about,
     h('ul', { class: 'card su-rows' }, ...rows.map(healthRow)),
-    blocked > 0
+    repair,
+    blocked > 0 || repair
       ? acts(
-          button('Check again', () => send({ act: 'again', step: 'health' }), { primary: true, busy, act: 'again' }),
+          button('Check again', () => send({ act: 'again', step: 'health' }), { primary: !repair, busy, act: 'again' }),
           skipping(context, 'health', 'Go on without it'),
         )
       : null,
@@ -189,17 +202,25 @@ function map(context) {
       ),
     ];
   }
+  const repair = mapRepair(context);
   return [
-    heading('Map the code'),
+    heading(repair?.title ?? 'Map the code'),
     lead(
-      `Agents read ${files === 1 ? 'the one source file' : `all ${plural(files, 'source file')}`} and sort them into the parts of the product. Every agent that builds here later starts from this map.`,
+      repair?.words ??
+        `Agents read ${files === 1 ? 'the one source file' : `all ${plural(files, 'source file')}`} and sort them into the parts of the product. Every agent that builds here later starts from this map.`,
     ),
-    facts(about(estimates.map), `About ${money(estimates.map.usd)}`, 'Writes docs/MAP.md, after you say yes'),
+    repair?.small
+      ? smallFacts('docs/MAP.md')
+      : facts(about(estimates.map), `About ${money(estimates.map.usd)}`, 'Writes docs/MAP.md, after you say yes'),
     wrong(step, context, 'The map was not drawn'),
     step.error
       ? null
       : acts(
-          button('Draw the map', () => send({ act: 'run', step: 'map' }), { primary: true, busy, act: 'run' }),
+          button(repair?.act ?? 'Draw the map', () => send({ act: 'run', step: 'map' }), {
+            primary: true,
+            busy,
+            act: 'run',
+          }),
           skipping(context, 'map'),
         ),
     mapPicture('before', 'The files today, in folders'),
@@ -281,17 +302,25 @@ function stories(context) {
     ];
   }
   const { stories: guess } = data.estimates;
+  const repair = storiesRepair(context);
   return [
-    heading('What do people do in it?'),
+    heading(repair?.title ?? 'What do people do in it?'),
     lead(
-      'From the map, agents write each thing a person does in the app, step by step. New features are planned against these, so agents know what must keep working.',
+      repair?.words ??
+        'From the map, agents write each thing a person does in the app, step by step. New features are planned against these, so agents know what must keep working.',
     ),
-    facts(about(guess), `About ${money(guess.usd)}`, 'Writes docs/STORIES.md, after you say yes'),
+    repair?.small
+      ? smallFacts('docs/STORIES.md and docs/MAP.md')
+      : facts(about(guess), `About ${money(guess.usd)}`, 'Writes docs/STORIES.md, after you say yes'),
     wrong(step, context, 'The stories were not written'),
     step.error
       ? null
       : acts(
-          button('Write them', () => send({ act: 'run', step: 'stories' }), { primary: true, busy, act: 'run' }),
+          button(repair?.act ?? 'Write them', () => send({ act: 'run', step: 'stories' }), {
+            primary: true,
+            busy,
+            act: 'run',
+          }),
           skipping(context, 'stories'),
         ),
   ];
@@ -418,6 +447,9 @@ function rules(context) {
       wrong(step, context, 'The rules were not read'),
       step.error ? acts(skipping(context, 'rules')) : wait('Looking for the checks this repo has…'),
     ];
+  }
+  if (step.data?.kept > 0) {
+    return rulesRepair(context);
   }
   const now = rulesNow(step);
   const on = now.filter((rule) => rule.on && rule.command);
@@ -555,7 +587,11 @@ function publishForm(context) {
 function board(context) {
   const { step, data, send, busy, redraw } = context;
   if (step.state === 'running') {
-    return [heading('Making the board'), wait('Talking to GitHub. This takes under a minute.')];
+    const words = boardIsThere(context) ? 'Repairing the board' : 'Making the board';
+    return [heading(words), wait('Talking to GitHub. This takes under a minute.')];
+  }
+  if (boardIsThere(context)) {
+    return [step.error ? oops('The board was not repaired', step.error) : null, ...boardRepair(context)];
   }
   const local = data.whoWords === 'Only on this computer';
   if (local && ['new', 'link'].includes(form.board)) {
@@ -625,6 +661,15 @@ function learned({ steps }, name) {
   return known.length > 0 ? `Delamain knows ${name} now: ${known.join(', ')}. ` : `Delamain is set up in ${name}. `;
 }
 
+function repairDone({ repair }) {
+  if (!repair?.active) {
+    return 'Ready. What do you want to build?';
+  }
+  return repair.skipped === 0
+    ? 'The setup is repaired. What do you want to build?'
+    : `${plural(repair.skipped, 'repair')} left for later. What do you want to build?`;
+}
+
 function build(context) {
   const { data, plan, nav, send, busy, error } = context;
   const { failing, unsaved, spentMs, spentUsd } = data;
@@ -665,18 +710,19 @@ function build(context) {
             'p',
             {},
             h('b', {}, 'Save the setup in git first. '),
-            `Agents work from commits, so they only see what is committed: ${plural(unsaved.files, 'new file')}, on ${unsaved.branch}. Nothing is pushed.`,
+            `Agents work from commits, so they only see what is committed: ${plural(unsaved.files, data.repair?.active ? 'changed file' : 'new file')}, on ${unsaved.branch}. Nothing is pushed.`,
           ),
           button('Commit the setup', () => send({ act: 'save' }), { busy, act: 'save' }),
         )
       : null;
   return [
-    heading('Ready. What do you want to build?'),
+    heading(repairDone(data)),
     lead(
       learned(data, context.name),
       spentUsd > 0 ? `It took ${minutes(spentMs)} of work and ${money(spentUsd)}.` : null,
     ),
     save,
+    data.repair?.active ? restRow(context) : null,
     error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error) : null,
     h('div', { class: 'field su-idea' }, field, go),
     acts(
