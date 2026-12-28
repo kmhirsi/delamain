@@ -59,6 +59,11 @@ function isRateLimited(text) {
 
 const guarded = (root, settings) => JSON.stringify(withAgentGuard(root, JSON.parse(settings), WORKER));
 
+function definitionOf(roots, role) {
+  const found = roots && agentFiles(roots).size > 0 ? JSON.parse(agentsJson(roots)) : {};
+  return found[role] ? JSON.stringify({ [role]: found[role] }) : null;
+}
+
 function workerArgs(ctx = {}) {
   const {
     root,
@@ -77,7 +82,7 @@ function workerArgs(ctx = {}) {
     agentRoots = root,
   } = ctx;
   const resolvedModel = model ? mapModel(model, cfg) : undefined;
-  const agentsArg = agents ?? (agentRoots && agentFiles(agentRoots).size > 0 ? agentsJson(agentRoots) : null);
+  const agentsArg = agents ?? definitionOf(agentRoots, role);
   const settingsArg = guarded(root, settings ?? agentSettings ?? permissionSettings(allow));
   const mcp = mcpConfig ?? (root ? path.join(root, '.mcp.json') : null);
   return [
