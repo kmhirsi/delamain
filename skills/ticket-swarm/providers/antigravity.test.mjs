@@ -276,8 +276,8 @@ void test('Claude Code is unchanged: default Provider, no prepareRun, its own fl
 
 const writeRules = (role) => agyPermissions(role).deny.filter((r) => r.startsWith('write_file('));
 
-void test('the reviewer and the optimizer are denied the file-writing tool', () => {
-  for (const role of ['swarm-reviewer', 'swarm-optimizer']) {
+void test('the reviewers and the optimizer are denied the file-writing tool', () => {
+  for (const role of ['swarm-reviewer', 'swarm-design-reviewer', 'swarm-optimizer']) {
     assert.ok(writeRules(role).includes('write_file(*)'), `${role}: ${agyPermissions(role).deny.join(', ')}`);
   }
 });
