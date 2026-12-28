@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { getProvider, providerEnv, stdinLine } from '../../providers/index.mjs';
+import { pushNowhere } from '../../private/push-nowhere.mjs';
 import { sh } from '../../runner/interface-processes.mjs';
 import { recordRun } from '../../agent-streams/usage/ledger.mjs';
 import { configOf } from '../registry/shared.mjs';
@@ -133,7 +134,7 @@ async function runOnce(options) {
     cwd: root,
     input: input(text),
     timeoutMs: options.timeoutMs ?? PROBE_TIMEOUT_MS,
-    env: providerEnv(adapter, undefined),
+    env: pushNowhere(root, providerEnv(adapter, process.env)),
     onOut: options.onOut,
     signal: options.signal,
   });

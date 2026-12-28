@@ -6,6 +6,7 @@ const BASH_LITERAL = /[\s"'`$\\;|&()<>#]/u;
 const HEREDOC = /^<<(?<tab>-?)[ \t]*(?:'(?<single>[^'\n]+)'|"(?<double>[^"\n]+)"|\\?(?<plain>[\w.-]+))/u;
 const REDIRECT = /^(?:<<<|&>>?|>>|>\||>&|<&|<>|[<>])/u;
 const HERE_STRING = /^@(?<quote>['"])[ \t]*\r?\n/u;
+const CHOICE = /^\{(?<words>[\w./:-]+(?:,[\w./:-]+)+)\}(?=[\s;|&)]|$)/u;
 const EXTENSION = /\.(?:exe|cmd|bat|com|ps1)$/u;
 const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
 const POWERSHELLS = new Set(['powershell', 'pwsh']);
@@ -211,6 +212,28 @@ class Reader {
     return true;
   }
 
+  braces(char) {
+    if (this.bash) {
+      const { words } = CHOICE.exec(this.word === null && char === '{' ? this.text.slice(this.at) : '')?.groups ?? {};
+      this.command.words.push(...(words?.split(',') ?? []));
+      this.at += words ? words.length + 2 : 0;
+      return Boolean(words);
+    }
+    if (char !== '{') {
+      return false;
+    }
+    if (/[$@]$/u.test(this.word ?? '')) {
+      const end = this.text.indexOf('}', this.at);
+      this.add(this.text.slice(this.at, end < 0 ? undefined : end + 1));
+      this.at = end < 0 ? this.text.length : end + 1;
+      return true;
+    }
+    this.endCommand();
+    this.at++;
+    this.inner('}');
+    return true;
+  }
+
   operator(char) {
     this.at++;
     const piped = char === '|' && this.text[this.at] !== '|';
@@ -237,7 +260,7 @@ class Reader {
     } else if (BLANK.test(char)) {
       this.endWord();
       this.at++;
-    } else if (this.heredoc() || this.process() || this.redirect()) {
+    } else if (this.heredoc() || this.process() || this.redirect() || this.braces(char)) {
       return;
     } else if (BREAK.test(char)) {
       this.operator(char);
@@ -258,10 +281,35 @@ class Reader {
   }
 }
 
+function givenTo(rest, flag) {
+  const at = rest.findIndex((word) => flag.test(word));
+  return at < 0 ? '' : [flag.exec(rest[at]).groups.own, ...rest.slice(at + 1)].filter(Boolean).join(' ');
+}
+
+const GIVEN = {
+  env: (rest) => givenTo(rest, /^(?:-[a-z]*S|--split-string=?)(?<own>[\s\S]*)$/u),
+  npx: (rest) => givenTo(rest, /^(?:-c|--call=?)(?<own>[\s\S]*)$/u),
+  npm: (rest) => givenTo(rest, /^(?:-c|--call=?)(?<own>[\s\S]*)$/u),
+  trap: (rest) => rest.find((word) => !word.startsWith('-')) ?? '',
+  git: (rest) => {
+    const each = rest.indexOf('submodule') < 0 ? -1 : rest.indexOf('foreach');
+    return each < 0
+      ? ''
+      : rest
+          .slice(each + 1)
+          .filter((word) => word !== '--recursive')
+          .join(' ');
+  },
+};
+
 function scriptAfter(words, at) {
   const rest = words.slice(at + 1);
+  const taker = namesOf(words[at]).find((name) => Object.hasOwn(GIVEN, name));
+  if (taker) {
+    return { text: GIVEN[taker](rest) };
+  }
   if (inSet(words[at], EVALS)) {
-    return { text: rest.join(' ') };
+    return { text: rest.join(' '), reads: rest.length === 0 };
   }
   if (inSet(words[at], SHELLS)) {
     const flag = rest.findIndex((word) => /^-[a-z]*c$/iu.test(word));
@@ -286,7 +334,9 @@ function scriptsOf(command, before) {
     }
     const { text, reads, shell } = found;
     const fed =
-      command.piped && before ? [...before.words.slice(1), before.words.slice(1).join(' '), ...before.input] : [];
+      command.piped && before
+        ? [...before.words, before.words.join(' '), before.words.slice(1).join(' '), ...before.input]
+        : [];
     return [text, ...(reads ? [...command.input, ...fed] : [])].filter(Boolean).map((script) => ({ script, shell }));
   });
 }
