@@ -1,7 +1,7 @@
 import { renderDocs } from './docs.mjs';
 import { renderSetup } from './private-setup.mjs';
 import { privateHealth } from './private-health.mjs';
-import { agentButton as delamainButton } from '../../shell/agent-button.mjs';
+import { agentButton as delamainButton, setupButton } from '../../shell/agent-button.mjs';
 import { h, icon, s } from '../../shell/dom.mjs';
 import { fixLine, needsValue } from '../../../server/webui-fix.mjs';
 import { isBusy, labelOf, pendingAction, settleAction } from './health-actions.mjs';
@@ -326,8 +326,10 @@ function button(text, mark, { primary = false, big = false, click }) {
   return el;
 }
 
+const draftChat = (ready, more) => state.nav.draft?.(ready, more);
+
 const agentButton = (text, mark, prompt, { primary, big } = {}) =>
-  delamainButton(text, prompt, (ready) => state.nav.draft?.(ready), { primary, big, props: { 'data-item': mark } });
+  delamainButton(text, prompt, draftChat, { primary, big, props: { 'data-item': mark } });
 
 function copy(text) {
   void globalThis.navigator?.clipboard?.writeText(text);
@@ -884,7 +886,11 @@ function hero(health, { choose, private: mine } = {}) {
       ? h(
           'span',
           { class: 'acts' },
-          agentButton('Set up this repo', 'setup', health.setup, { primary: true, big: true }),
+          setupButton('Set up this repo', health.setup, draftChat, {
+            primary: true,
+            big: true,
+            props: { 'data-item': 'setup' },
+          }),
           button('Copy the command', 'copy-setup', { big: true, click: () => copy(command) }),
         )
       : null;

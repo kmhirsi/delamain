@@ -101,7 +101,7 @@ const SETUP = [
 
 function show(t, { checks = SETUP, harnesses = HARNESSES, warnings = [] } = {}) {
   fakeDom(t);
-  const calls = { posts: [], drafts: [], hashes: [] };
+  const calls = { posts: [], drafts: [], modes: [], hashes: [] };
   const el = new El('main');
   const model = { health: healthOf(checks, harnesses), warnings, webui: { repo: 'acme/widget' } };
   const nav = {
@@ -109,7 +109,10 @@ function show(t, { checks = SETUP, harnesses = HARNESSES, warnings = [] } = {}) 
       calls.posts.push(args);
       return Promise.resolve(true);
     },
-    draft: (text) => calls.drafts.push(text),
+    draft: (text, more) => {
+      calls.drafts.push(text);
+      calls.modes.push(more?.mode ?? null);
+    },
     go: (hash) => calls.hashes.push(hash),
     redraw: () => render(el, model, nav),
   };
@@ -166,6 +169,7 @@ void test('Set up this repo drafts a prompt in a new Delamain chat, and sends no
   assert.equal(calls.drafts[0], summarize(SETUP).setup);
   assert.match(calls.drafts[0], /^Finish the Delamain setup of this repo/u);
   assert.match(calls.drafts[0], /Swarm agents \(claude\)/u);
+  assert.deepEqual(calls.modes, ['auto'], 'its chat opens on Acts alone');
   assert.deepEqual(calls.posts, []);
   assert.ok(buttonOf(el, 'Copy the command'), 'a Copy the command button');
 });

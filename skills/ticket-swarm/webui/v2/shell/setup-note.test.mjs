@@ -1,7 +1,7 @@
 import '../views/agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SETUP_ASKS, SETUP_LATER_KEY, drawSetupNote, setupNote } from './setup-note.mjs';
+import { SETUP_ACTS, SETUP_LATER_KEY, drawSetupNote, setupNote } from './setup-note.mjs';
 
 function storage() {
   const kept = new Map();
@@ -59,22 +59,22 @@ void test('a blocking check is a loud banner on every view but Health, with no L
     drawSetupNote(strip, blocked, view, { storage: kept });
     assert.deepEqual([strip.hidden, strip.dataset.kind, strip.dataset.tone], [false, 'loud', 'red'], view);
     assert.match(strip.textContent, /1 of them blocks Start/u);
-    assert.ok(strip.textContent.includes(SETUP_ASKS));
+    assert.ok(strip.textContent.includes(SETUP_ACTS));
     assert.doesNotMatch(strip.textContent, /Later/u);
   }
   assert.equal(setupNote(blocked, 'health', kept), null);
 });
 
-void test('the button drafts the setup prompt in a new chat, and says the agent asks first', () => {
+void test('the button drafts the setup prompt in a new chat that acts alone, and says so', () => {
   const strip = document.createElement('div');
   const drafts = [];
-  drawSetupNote(strip, model(['a']), 'execution', { draft: (text) => drafts.push(text), storage: storage() });
+  drawSetupNote(strip, model(['a']), 'execution', { draft: (...sent) => drafts.push(sent), storage: storage() });
   assert.equal(strip.hidden, false);
   assert.match(strip.textContent, /1 thing left to set up/u);
-  assert.equal(strip.querySelector('span').getAttribute('title'), SETUP_ASKS);
+  assert.equal(strip.querySelector('span').getAttribute('title'), SETUP_ACTS);
   assert.ok(strip.querySelector('button').querySelector('img.dm'), 'the button carries the Delamain mark');
   press(strip, 'Let Delamain set it up');
-  assert.deepEqual(drafts, [PROMPT]);
+  assert.deepEqual(drafts, [[PROMPT, { mode: 'auto' }]]);
 });
 
 void test('Later hides the note for that repo until a check fails that did not fail then', () => {
