@@ -397,3 +397,49 @@ test('a step whose doc names the next step file is not a gap; a doc that does no
   assert.equal(silent.steps[0].broken, true);
   assert.ok(findingsAbout(snapshot.findings, 'Run with a silent doc', 'skill/other.md').length > 0);
 });
+
+const storyWorld = (paths, imports, contracts = []) => ({
+  parts: [
+    { name: 'A', interfaceFiles: [], contracts: [] },
+    { name: 'B', interfaceFiles: [], contracts },
+  ],
+  files: ['a1', 'a2', 'a3', 'b1', 'b2', 'b3', 'b4'].map((file) => ({
+    path: file,
+    part: file.startsWith('a') ? 'A' : 'B',
+  })),
+  imports: imports.map(([file, target]) => ({ file, target, names: [] })),
+  stories: [{ id: 's', name: 'S', part: 'A', steps: paths.map((file, at) => ({ n: at + 1, file })) }],
+});
+
+const reachesOf = (...world) => {
+  const { stories, findings } = checkStories(storyWorld(...world));
+  const broken = findings.filter((one) => one.kind === 'story-step-broken').length;
+  return [stories[0].steps.map((step) => step.reach).slice(1), broken];
+};
+
+test('a step is linked to any step before it, in either direction, up to four files away', () => {
+  assert.deepEqual(reachesOf(['a1', 'a1'], []), [['interface'], 0]);
+  assert.deepEqual(reachesOf(['a1', 'b1'], [['b1', 'a1']]), [['through'], 0]);
+  assert.deepEqual(
+    reachesOf(
+      ['a1', 'a2', 'b1'],
+      [
+        ['a1', 'a2'],
+        ['a1', 'b1'],
+      ],
+    ),
+    [['interface', 'through'], 0],
+  );
+  const chain = [
+    ['a1', 'a2'],
+    ['a2', 'a3'],
+    ['a3', 'b1'],
+    ['b1', 'b2'],
+    ['b2', 'b3'],
+  ];
+  assert.deepEqual(reachesOf(['a1', 'b2'], chain), [['through'], 0]);
+  assert.deepEqual(reachesOf(['a1', 'b3'], chain), [['none'], 1]);
+  const contract = { kind: 'messages', where: 'b4', for: 'A' };
+  assert.deepEqual(reachesOf(['a1', 'b4'], [], [contract]), [['declared'], 0]);
+  assert.deepEqual(reachesOf(['b4', 'a1'], [], [contract]), [['declared'], 0]);
+});

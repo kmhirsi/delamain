@@ -34,6 +34,9 @@ export function tryExec(exec, cmd, args) {
   }
 }
 
+export const trackedFiles = (root) =>
+  tryExec(execFile, 'git', ['-C', root, '-c', 'core.quotepath=off', 'ls-files']).split(/\r?\n/u).filter(Boolean);
+
 export function mainBranch(root, exec) {
   const head = tryExec(exec, 'git', ['-C', root, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD']);
   return head.replace(/^origin\//u, '') || 'main';
