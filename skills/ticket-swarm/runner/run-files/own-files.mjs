@@ -2,7 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-export const OWN_FILES = ['.claude/swarm/', '.claude/journeys/', '.claude/journeys.out'];
+export const OWN_FILES = [
+  '.claude/swarm/',
+  '.claude/journeys/',
+  '.claude/journeys.out',
+  '.claude/journeys-runs.json',
+  '.claude/design-spec-runs.json',
+];
 
 function excludeOf(root) {
   const r = spawnSync('git', ['-C', root, 'rev-parse', '--show-prefix', '--git-path', 'info/exclude'], {
