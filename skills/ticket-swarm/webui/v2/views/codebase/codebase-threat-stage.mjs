@@ -24,7 +24,7 @@ import { goWith } from './codebase-head.mjs';
 import { h } from '../../shell/dom.mjs';
 import { doneItems } from '../../shell/draft-done.mjs';
 import { acceptedOn, actingOn, draftAct } from '../../shell/drafts.mjs';
-import { checklistOf, runScan, settleFinding } from '../../shell/audits.mjs';
+import { actOnAttack, attackAskOf, checklistOf, follow, runScan, settleFinding } from '../../shell/audits.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
 const TOP = 16;
@@ -41,6 +41,7 @@ const kept = {
   refused: null,
   opened: null,
   auditing: null,
+  attacking: null,
   scanning: new Set(),
   rejoined: new Set(),
 };
@@ -184,6 +185,7 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       ? [...packages().map(packageKey), ...dockFiles(snapshot, model().threats, (file) => rects.has(file))]
       : [];
     if (on) {
+      follow(snapshot.attacks);
       rejoin();
     }
     show();
@@ -217,6 +219,25 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
     kept.auditing = null;
     again();
     askDelamain(auditAsk(threat, model(), checklist));
+  };
+
+  const attackGuard = async (id) => {
+    Object.assign(kept, { attacking: id, refused: null });
+    again();
+    const { error = null, ...ask } = await attackAskOf(id);
+    Object.assign(kept, { attacking: null, ...(error ? { refused: { id, words: error } } : {}) });
+    again();
+    if (!error) {
+      askDelamain(ask, { cheap: true });
+    }
+  };
+
+  const onAttack = async (act, threat) => {
+    Object.assign(kept, { pending: true, refused: null });
+    again();
+    const { error = null } = await actOnAttack({ act, threat });
+    Object.assign(kept, { pending: false, ...(error ? { refused: { id: `attack ${threat}`, words: error } } : {}) });
+    again();
   };
 
   const onFinding = async (act, threat, id, reason) => {
@@ -262,6 +283,8 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       },
       onThreat: (act, id, reason) => void onThreat(act, id, reason),
       audit: (id) => void audit(id),
+      attackGuard: (id) => void attackGuard(id),
+      onAttack: (...sent) => void onAttack(...sent),
       onFinding: (...sent) => void onFinding(...sent),
       unfold,
       scan: (kind) => void scan(kind),
@@ -317,6 +340,7 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
         kept.refused,
         kept.opened,
         kept.auditing,
+        kept.attacking,
         [...kept.scanning],
         doneKey(),
       ]),

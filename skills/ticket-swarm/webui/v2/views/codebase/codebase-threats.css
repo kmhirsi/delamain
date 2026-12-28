@@ -444,6 +444,20 @@
   font-weight: 400;
 }
 
+.th-audit[data-tone='red'] h4 {
+  color: var(--red);
+}
+
+.th-audit[data-tone='amber'] h4 {
+  color: var(--amber);
+}
+
+.th-told {
+  overflow: auto;
+  max-height: 12rem;
+  white-space: pre-wrap;
+}
+
 .th-hole {
   padding: var(--space-1) var(--space-2) var(--space-2);
   border-left: var(--space-half) solid var(--line);

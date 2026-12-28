@@ -1,4 +1,5 @@
-import { baseName, isDraft, outOf } from './codebase-threats.mjs';
+import { baseName, canAttack, isDraft, outOf } from './codebase-threats.mjs';
+import { attackItems } from './codebase-threat-attack.mjs';
 import { auditItems } from './codebase-threat-audit.mjs';
 import { act, nameOf, placeButton, refusalOf, wordsForm } from './codebase-threat-kit.mjs';
 import { fixSeed } from './codebase-threat-prompt.mjs';
@@ -21,21 +22,22 @@ function proofMark(name, own, open) {
   });
 }
 
+function attackProof({ attack }) {
+  const counts = attack?.state === 'held' && attack.changed.length === 0;
+  return counts ? { file: attack.file, line: null } : null;
+}
+
+function proofOf(threat, name) {
+  return name === 'Attacked'
+    ? attackProof(threat)
+    : (threat.proof.find((one) => one.name === name && holds(one)) ?? null);
+}
+
 function proofRow(threat, open) {
   if (!threat.guard && threat.proof.length === 0) {
     return null;
   }
-  return h(
-    'p',
-    { class: 'th-proofs' },
-    ...PROOFS.map((name) =>
-      proofMark(
-        name,
-        threat.proof.find((one) => one.name === name && holds(one)),
-        open,
-      ),
-    ),
-  );
+  return h('p', { class: 'th-proofs' }, ...PROOFS.map((name) => proofMark(name, proofOf(threat, name), open)));
 }
 
 function droppedLine(threat) {
@@ -81,8 +83,18 @@ function checkButton(threat, { onThreat, pending }) {
 
 function auditButton(threat, { audit, auditing }) {
   const busy = auditing === threat.id;
-  const words = busy ? 'Getting the checklist…' : threat.audit ? 'Audit again' : 'Audit this';
+  const words = busy ? 'Getting the checklist…' : threat.audit?.at ? 'Audit again' : 'Audit this';
   return agentButton(words, threat.id, audit, { props: { 'data-act': 'audit', disabled: busy } });
+}
+
+function attackButton(threat, { attackGuard, attacking }) {
+  if (!canAttack(threat)) {
+    return null;
+  }
+  const busy = attacking === threat.id || threat.attack?.state === 'running';
+  return agentButton(threat.attack ? 'Attack it again' : 'Attack this guard', threat.id, attackGuard, {
+    props: { 'data-act': 'attack', disabled: busy },
+  });
 }
 
 function questionFor(threat, opts) {
@@ -114,10 +126,10 @@ function threatActs(threat, opts) {
   }
   const audit = auditButton(threat, opts);
   if (threat.doubted) {
-    return [audit];
+    return [audit, attackButton(threat, opts)];
   }
   if (threat.state === 'guarded') {
-    return [audit, checkButton(threat, opts)];
+    return [audit, attackButton(threat, opts), checkButton(threat, opts)];
   }
   const plan = h(
     'a',
@@ -159,6 +171,6 @@ export function threatDetail(threat, opts) {
     proofRow(threat, opts.open),
     droppedLine(threat),
     ...actRows(threat, opts),
-    ...(opts.branch === null && !opts.draft ? auditItems(threat, opts) : []),
+    ...(opts.branch === null && !opts.draft ? [...attackItems(threat, opts), ...auditItems(threat, opts)] : []),
   );
 }
