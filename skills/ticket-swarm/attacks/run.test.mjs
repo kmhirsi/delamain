@@ -217,6 +217,16 @@ test('the packages of every part of the project are found', () => {
   assert.deepEqual(moduleFolders(root, ['web/package.json']).slice(0, 1), [path.join(root, 'web', 'node_modules')]);
 });
 
+test('a node_modules that git brings along as a link opens no other folder', () => {
+  const root = repo({ 'web/package.json': '{}' });
+  const outside = folder();
+  symlinkSync(outside, path.join(root, 'web', 'node_modules'), 'junction');
+  const files = ['web/package.json', 'web/node_modules'];
+  assert.ok(moduleFolders(root, files).includes(outside), 'a link of this computer is followed');
+  const found = moduleFolders(root, files, ['web/node_modules']);
+  assert.deepEqual([found.includes(outside), found.includes(path.join(root, 'web', 'node_modules'))], [false, false]);
+});
+
 test('the input that broke a guard comes without the words of the test runner', () => {
   const fromRust =
     'running 1 test\nBROKEN "/b/.."\ndelamain_attack --- FAILED\n\nfailures:\n\ntest result: FAILED. 0 passed\n';

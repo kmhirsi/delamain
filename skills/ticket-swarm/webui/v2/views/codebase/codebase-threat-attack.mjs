@@ -21,7 +21,7 @@ const PHASES = {
 };
 
 const runButton = (threat, words, { onAttack, pending }, kind = 'run') =>
-  act(words, () => onAttack(kind, threat.id), {
+  act(words, () => onAttack(kind, threat.id, kind === 'allow' ? threat.attack.hash : null), {
     disabled: pending,
     class: kind === 'allow' ? 'primary' : null,
     title: kind === 'run' ? 'Runs the kept attack. It needs an agent only when the guard changed too much.' : null,
@@ -69,11 +69,12 @@ const STATES = {
     rows: [say('Delamain closed before it was done.')],
     again: 'Run it',
   }),
-  asks: ({ unlocked }) => ({
-    title: 'The attack wants to start other programs',
+  asks: ({ lock, programs, attack }) => ({
+    title: programs ? 'The attack wants to start other programs' : 'The attack is ready',
     tone: 'amber',
-    rows: [say(unlocked)],
-    allow: 'Allow it and run',
+    rows: [say('An agent wrote it. Nothing has run yet.'), say(lock)],
+    program: attack,
+    allow: programs ? 'Allow it and run' : 'Run it',
   }),
 };
 
@@ -128,6 +129,7 @@ export function attackItems(threat, opts) {
     rows,
     again = null,
     allow = null,
+    program = null,
   } = isStale ? staleOf(attack) : STATES[attack.state](attack);
   return [
     h(
@@ -135,6 +137,13 @@ export function attackItems(threat, opts) {
       { class: 'th-audit', 'data-attack': isStale ? 'stale' : attack.state, 'data-tone': tone },
       h('h4', {}, title, h('small', {}, attack.at)),
       ...rows,
+      program
+        ? foldOf(
+            opts.folds,
+            { id: `program-${threat.id}`, mark: 'security', title: 'Read the program' },
+            h('pre', { class: 'th-told' }, program),
+          )
+        : null,
       holes.length > 0 ? holeList(threat, holes, opts) : null,
       again || allow
         ? h(

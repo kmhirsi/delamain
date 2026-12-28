@@ -105,6 +105,7 @@ const PROPOSE = 'mcp__swarm-home__propose';
 function draftRepo() {
   const made = mkdtempSync(path.join(tmpdir(), 'pet-draft-'));
   mkdirSync(path.join(made, 'src'));
+  mkdirSync(path.join(made, '.git'));
   writeFileSync(path.join(made, 'src', 'app.css'), ':root {\n  --accent: #06c;\n}\n');
   return made;
 }
@@ -190,7 +191,7 @@ describe('the pet session, audits', () => {
 });
 
 describe('the pet session, attacks', () => {
-  it('runs the attack an agent hands in, shows it in the chat, and says why it refuses one', async () => {
+  it('keeps the attack an agent hands in for the owner, runs nothing, and says why it refuses one', async () => {
     const made = draftRepo();
     mkdirSync(path.join(made, 'docs', 'agents'), { recursive: true });
     writeFileSync(path.join(made, 'lock.py'), 'def lock():\n');
@@ -204,17 +205,7 @@ describe('the pet session, attacks', () => {
         threats: [{ ...held, why: 'So.' }],
       }),
     );
-    const providers = [];
-    const attacking = {
-      run: async ({ changes }) =>
-        Object.keys(changes).length > 0 ? { state: 'broken', input: 'x', told: '' } : { state: 'held', tries: 5 },
-      agents: ({ provider }) => {
-        providers.push(provider);
-        const edit = { old: 'lock', new: 'open', what: 'It opens.' };
-        return { sabotage: async () => ({ removed: edit, weakened: edit }) };
-      },
-    };
-    const { pet, id, child } = await startDrafting(made, { attacking });
+    const { pet, id, child } = await startDrafting(made);
     const attack = 'import lock\nprint("HOLDS", 5)\nprint("BROKEN")\n';
     const hand = (use, input) =>
       child.feed({
@@ -230,14 +221,13 @@ describe('the pet session, attacks', () => {
       .map(([, item]) => item)
       .filter((item) => item.kind === 'attacked');
     assert.deepEqual(
-      cards.map((one) => [one.threat, one.state, one.title, one.asks]),
+      cards.map((one) => [one.threat, one.state, one.title]),
       [
-        ['x', 'taken', 'Walks in', false],
-        ['x', 'failed', undefined, undefined],
+        ['x', 'taken', 'Walks in'],
+        ['x', 'failed', undefined],
       ],
     );
-    await until(async () => attacksOf(made).x.state === 'held');
-    assert.deepEqual(providers, ['claude']);
+    assert.deepEqual([attacksOf(made).x.state, attacksOf(made).x.attack], ['asks', attack]);
     pet.close();
   });
 });

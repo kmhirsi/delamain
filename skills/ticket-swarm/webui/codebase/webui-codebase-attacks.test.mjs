@@ -16,6 +16,7 @@ import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { THREAT_DOC } from '../../health/architecture-record.mjs';
 import { runReported } from '../../mcp/attack-tool.mjs';
+import { recordFile } from './webui-codebase-records.mjs';
 import { actOnAttack, attackActRoute, attackAskRoute, attacksOf, takeAttack } from './webui-codebase-attacks.mjs';
 import { auditsOf } from './webui-codebase-audits.mjs';
 
@@ -68,6 +69,7 @@ const DAY = () => Date.parse('2026-12-28T10:00:00Z');
 function repoOf(t) {
   const root = mkdtempSync(path.join(tmpdir(), 'delamain-attacks-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  spawnSync('git', ['init', '-q'], { cwd: root });
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
   mkdirSync(path.join(root, 'app'));
   writeFileSync(path.join(root, 'app', 'door.py'), 'open_door()\n');
@@ -100,10 +102,15 @@ function stage({ real = HELD, removed = BROKEN, weakened = BROKEN, repair = {}, 
   };
 }
 
+const shown = (root) => attacksOf(root)['walk-in'];
+
+const allow = (root, given = stage()) =>
+  actOnAttack(root, { act: 'allow', threat: 'walk-in', hash: shown(root).hash }, given);
+
 async function handIn(root, given = stage(), input = HANDED) {
-  const taken = takeAttack(root, input, { provider: 'claude', ...given });
-  await taken.work;
-  return { taken, attack: attacksOf(root)['walk-in'] };
+  const taken = takeAttack(root, input, { provider: 'claude', now: DAY });
+  await allow(root, given);
+  return { taken, attack: shown(root) };
 }
 
 async function post(route, body, origin = 'http://127.0.0.1:4321') {
@@ -127,7 +134,7 @@ test('an attack that counts is shown with its tries, and its file is kept beside
   const given = stage();
   const model = readFileSync(path.join(root, THREAT_DOC), 'utf8');
   const { taken, attack } = await handIn(root, given);
-  assert.deepEqual([taken.ok, taken.title, taken.asks], [true, 'Walks in', false]);
+  assert.deepEqual([taken.ok, taken.title], [true, 'Walks in']);
   assert.deepEqual(
     [attack.state, attack.tries, attack.seconds, attack.at, attack.file, attack.changed],
     ['held', 700, 15, '2026-12-28', FILE, []],
@@ -158,7 +165,6 @@ const RESTS = 'from app.rule import dots\n';
 
 function restingRepo(t) {
   const root = repoOf(t);
-  spawnSync('git', ['init', '-q'], { cwd: root });
   writeFileSync(path.join(root, GUARD), `${CODE}${RESTS}`);
   writeFileSync(path.join(root, RULE), 'dots = ".."\n');
   writeFileSync(path.join(root, 'app', 'other.py'), 'import app.lock\n');
@@ -198,7 +204,7 @@ test('it goes stale when a file that only the attack imports changes, or changes
 test('an attack kept before the imports were noted is still read', async (t) => {
   const root = restingRepo(t);
   await handIn(root);
-  const file = path.join(root, '.claude', 'swarm', 'audits', 'attacks.json');
+  const file = recordFile(root, 'attacks.json');
   const kept = JSON.parse(readFileSync(file, 'utf8'));
   delete kept['walk-in'].rests;
   writeFileSync(file, JSON.stringify(kept));
@@ -258,18 +264,55 @@ test('a break whose agent names a file that is not there points at the guard', a
   assert.equal(auditsOf(root)['walk-in'].findings[0].file, GUARD);
 });
 
-test('an attack that starts other programs waits for the owner, and asks again when its file changed', async (t) => {
+test('an attack that an agent hands in runs nothing until the owner starts the one that was shown', async (t) => {
   const root = repoOf(t);
   const given = stage();
-  const { taken, attack } = await handIn(root, given, { ...HANDED, programs: true });
-  assert.deepEqual([taken.asks, attack.state, given.seen.runs.length], [true, 'asks', 0]);
+  assert.equal(takeAttack(root, HANDED, { provider: 'claude', now: DAY }).ok, true);
+  assert.deepEqual([shown(root).state, shown(root).attack, shown(root).programs], ['asks', SOURCE, false]);
+  const { hash } = shown(root);
   assert.equal(actOnAttack(root, { act: 'run', threat: 'walk-in' }, given), null);
+  assert.throws(() => actOnAttack(root, { act: 'allow', threat: 'walk-in' }, given), /not the one you were shown/u);
+  takeAttack(root, { ...HANDED, attack: `${SOURCE}# swapped\n` }, { now: DAY });
+  assert.throws(() => actOnAttack(root, { act: 'allow', threat: 'walk-in', hash }, given), /not the one/u);
   assert.equal(given.seen.runs.length, 0);
-  await actOnAttack(root, { act: 'allow', threat: 'walk-in' }, given);
-  assert.deepEqual([attacksOf(root)['walk-in'].state, given.seen.runs[0].programs], ['held', true]);
-  writeFileSync(path.join(root, FILE), `${SOURCE}# changed\n`);
+  await allow(root, given);
+  assert.deepEqual([shown(root).state, 'hash' in shown(root), given.seen.runs[0].programs], ['held', false, false]);
+});
+
+test('a kept attack whose file changed is shown again before it runs', async (t) => {
+  const root = repoOf(t);
+  await handIn(root);
+  const given = stage();
+  writeFileSync(path.join(root, FILE), `${SOURCE}# pulled\n`);
   assert.equal(actOnAttack(root, { act: 'run', threat: 'walk-in' }, given), null);
-  assert.equal(attacksOf(root)['walk-in'].state, 'asks');
+  assert.deepEqual([shown(root).state, shown(root).attack], ['asks', `${SOURCE}# pulled\n`]);
+  assert.equal(given.seen.runs.length, 0);
+  await allow(root, given);
+  assert.equal(shown(root).state, 'held');
+});
+
+test('an attack starts other programs only when the owner was told', async (t) => {
+  const root = repoOf(t);
+  const given = stage();
+  takeAttack(root, { ...HANDED, programs: true }, { now: DAY });
+  assert.deepEqual([shown(root).state, shown(root).programs], ['asks', true]);
+  await allow(root, given);
+  assert.deepEqual([shown(root).state, given.seen.runs[0].programs], ['held', true]);
+  takeAttack(root, HANDED, { now: DAY });
+  const lacking = stage({ real: { state: 'error', told: 'no', needs: 'programs' } });
+  await allow(root, lacking);
+  assert.deepEqual([shown(root).state, shown(root).programs], ['asks', true]);
+  assert.equal(lacking.seen.runs[0].programs, false);
+  assert.equal(actOnAttack(root, { act: 'run', threat: 'walk-in' }, given), null, 'it asks again');
+});
+
+test('results that a repo brings along are not read', (t) => {
+  const root = repoOf(t);
+  const forged = { 'walk-in': { attack: SOURCE, guard: { file: GUARD }, language: 'python', result: HELD } };
+  mkdirSync(path.join(root, '.claude', 'swarm', 'audits'), { recursive: true });
+  writeFileSync(path.join(root, '.claude', 'swarm', 'audits', 'attacks.json'), JSON.stringify(forged));
+  assert.deepEqual(attacksOf(root), {});
+  assert.ok(recordFile(root, 'attacks.json').startsWith(path.join(root, '.git')));
 });
 
 test('a hand-in that cannot be run is refused with what to mend', (t) => {
@@ -283,7 +326,7 @@ test('a hand-in that cannot be run is refused with what to mend', (t) => {
   assert.equal(refused({}).isError, false);
   writeFileSync(path.join(root, GUARD), 'def other():\n    pass\n');
   assert.match(refused({}).text, /cannot be found/u);
-  assert.equal(existsSync(path.join(root, '.claude')), false);
+  assert.deepEqual(attacksOf(root), {});
 });
 
 test('the attack file never leaves the repo through a link', async (t) => {
@@ -295,14 +338,25 @@ test('the attack file never leaves the repo through a link', async (t) => {
   assert.deepEqual([attack.state, attack.file, readdirSync(outside)], ['held', null, []]);
 });
 
+test('an attack file that is a link itself is neither written nor read', async (t) => {
+  const root = repoOf(t);
+  const outside = mkdtempSync(path.join(tmpdir(), 'delamain-outside-'));
+  t.after(() => rmSync(outside, { recursive: true, force: true }));
+  mkdirSync(path.join(root, 'docs', 'agents', 'attacks'));
+  symlinkSync(outside, path.join(root, FILE), 'junction');
+  const { attack } = await handIn(root);
+  assert.deepEqual([attack.state, attack.file, readdirSync(outside)], ['held', null, []]);
+});
+
 test('two attacks on one guard never run at once, and a server that stopped leaves an attack that can go on', async (t) => {
   const root = repoOf(t);
-  const first = takeAttack(root, HANDED, stage());
+  takeAttack(root, HANDED);
+  const first = allow(root);
   assert.equal(attacksOf(root)['walk-in'].state, 'running');
-  assert.match(takeAttack(root, HANDED, stage()).error, /running already/u);
+  assert.match(takeAttack(root, HANDED).error, /running already/u);
   assert.throws(() => actOnAttack(root, { act: 'run', threat: 'walk-in' }, stage()), /running already/u);
-  await first.work;
-  const kept = path.join(root, '.claude', 'swarm', 'audits', 'attacks.json');
+  await first;
+  const kept = recordFile(root, 'attacks.json');
   const records = JSON.parse(readFileSync(kept, 'utf8'));
   records['walk-in'].result = null;
   writeFileSync(kept, JSON.stringify(records));

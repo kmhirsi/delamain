@@ -2788,13 +2788,27 @@ void test('an attack goes out of date when the code of the guard changes', OPTIO
   await block.locator('[data-act="run-attack"]').waitFor();
 });
 
-void test('an attack that starts other programs waits for the owner', OPTIONS, async (t) => {
-  const { block, sent, answers } = await attackedModel(t, { ...ATTACK, state: 'asks', tries: null, file: null });
-  await block.getByText('The programs it starts are not locked in.').waitFor();
+void test('an attack waits for the owner, who can read it before it runs', OPTIONS, async (t) => {
+  const waits = { ...ATTACK, state: 'asks', tries: null, file: null, programs: false, attack: 'tryAll();', hash: 'h1' };
+  const { block, sent, answers } = await attackedModel(t, waits);
+  await block.getByText('The attack is ready').waitFor();
+  await block.getByText('Nothing has run yet.').waitFor();
+  await block.getByText('Read the program').click();
+  await block.getByText('tryAll();').waitFor();
+  assert.deepEqual(sent, [], 'nothing runs before the press');
   answers.push({ status: 409, body: { error: 'The attack changed.' } });
+  assert.equal((await block.locator('[data-act="allow-attack"]').innerText()).trim(), 'Run it');
   await block.locator('[data-act="allow-attack"]').click();
   await block.getByText('The attack changed.').waitFor();
-  assert.deepEqual(sent.at(-1), ['/codebase/attacks/act', { act: 'allow', threat: 'build' }]);
+  assert.deepEqual(sent.at(-1), ['/codebase/attacks/act', { act: 'allow', threat: 'build', hash: 'h1' }]);
+});
+
+void test('an attack that starts other programs says so before it runs', OPTIONS, async (t) => {
+  const asks = { ...ATTACK, lock: ATTACK.unlocked, state: 'asks', tries: null, file: null, programs: true, hash: 'h1' };
+  const { block } = await attackedModel(t, asks);
+  await block.getByText('The attack wants to start other programs').waitFor();
+  await block.locator('.cb-say', { hasText: 'The programs it starts are not locked in.' }).waitFor();
+  assert.equal((await block.locator('[data-act="allow-attack"]').innerText()).trim(), 'Allow it and run');
 });
 
 const NO_SCAN = {

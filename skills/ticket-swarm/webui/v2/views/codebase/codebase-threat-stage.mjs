@@ -232,10 +232,10 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
     }
   };
 
-  const onAttack = async (act, threat) => {
+  const onAttack = async (act, threat, hash) => {
     Object.assign(kept, { pending: true, refused: null });
     again();
-    const { error = null } = await actOnAttack({ act, threat });
+    const { error = null } = await actOnAttack({ act, threat, ...(hash ? { hash } : {}) });
     Object.assign(kept, { pending: false, ...(error ? { refused: { id: `attack ${threat}`, words: error } } : {}) });
     again();
   };

@@ -20,7 +20,7 @@ const LANGUAGES = [
     place: () => 'delamain-attack.mjs',
     write: () => [
       'It is saved as delamain-attack.mjs in the root of the project, and Node runs it as an ES module. Import the real code by its path from there, such as "./src/login.mjs".',
-      'It runs locked in: it reads only the project, writes only under os.tmpdir(), and starts no other program. When the guard cannot be tried without another program, set "programs" to true: the owner is then asked first.',
+      'It runs locked in: it reads only the project, writes only under os.tmpdir(), and starts no other program. When the guard cannot be tried without another program, set "programs" to true: the owner is then told.',
     ],
   },
   {
