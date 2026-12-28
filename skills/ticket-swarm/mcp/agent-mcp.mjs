@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../../update-gh-board/path-only.mjs';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { serveLines, toolServer } from './stdio-server.mjs';

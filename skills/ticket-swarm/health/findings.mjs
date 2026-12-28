@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../../update-gh-board/path-only.mjs';
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';

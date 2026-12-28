@@ -1,3 +1,4 @@
+import '../../update-gh-board/path-only.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';

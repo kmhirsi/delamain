@@ -1,3 +1,4 @@
+import '../../../update-gh-board/path-only.mjs';
 import { homedir } from 'node:os';
 import { runRetro } from './webui-retro.mjs';
 

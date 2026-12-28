@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { run } from '../../../update-gh-board/board.mjs';
+import { ownCommandEnv } from '../../../update-gh-board/path-only.mjs';
 import { StopError } from '../loop/errors.mjs';
 import { hostFreeEnv } from './hidden.mjs';
 import { RUN_ENV, killLeftovers } from '../worktrees/leftovers.mjs';
@@ -118,7 +119,7 @@ export function sh(
   const runId = cuttable ? randomUUID() : null;
   const base = env ?? hostFreeEnv(process.env);
   const childEnv = runId ? { ...base, [RUN_ENV]: runId } : base;
-  const p = spawn(cmd, args, { cwd, shell, windowsHide: true, env: childEnv });
+  const p = spawn(cmd, args, { cwd, shell, windowsHide: true, env: shell ? ownCommandEnv(childEnv) : childEnv });
   live.add(p);
   const mark = { cut: false };
   if (cuttable) {

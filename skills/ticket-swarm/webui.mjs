@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../update-gh-board/path-only.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
