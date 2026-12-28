@@ -475,6 +475,7 @@
 }
 
 .cb-fresh,
+.th-holes,
 .th-path {
   margin: 0 0 var(--space-2);
   padding: 0;

@@ -189,7 +189,7 @@
   font-weight: 400;
 }
 
-.th-group .th-row {
+:is(.th-group, .th-holes) .th-row {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -205,8 +205,8 @@
   white-space: normal;
 }
 
-.th-group .th-row:hover,
-.th-group .th-row[aria-expanded='true'] {
+:is(.th-group, .th-holes) .th-row:hover,
+:is(.th-group, .th-holes) .th-row[aria-expanded='true'] {
   background: var(--raised);
 }
 
