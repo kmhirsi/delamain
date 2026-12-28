@@ -73,6 +73,7 @@ void test('start launches the live process through the hosted spawn and puts the
   const [run] = s.runs;
   assert.deepEqual(run.argv, liveArgv({ model: 'opus', provider: 'claude' }));
   assert.equal(run.options.env.SWARM_INBOX, `${s.stream}.in.jsonl`);
+  assert.equal(run.options.env.GIT_CONFIG_COUNT, process.env.GIT_CONFIG_COUNT);
   assert.deepEqual(run.inbox(), [JSON.parse(inputLine(orchPrompt(42, 'claude')))]);
 });
 

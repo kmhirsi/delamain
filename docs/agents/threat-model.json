@@ -112,9 +112,10 @@
         "line": 41,
         "text": "'Bash(git push:*)',"
       },
-      "why": "A push by a swarm agent or an Orchestrator is refused in every spelling we know, hidden ones too. An Orchestrator on Claude may push the branch of its parent. A push sent by a script, or by your own chat on Claude, still goes out. This stops a slip, not a tricked agent.",
+      "why": "A push by a swarm agent or an Orchestrator is refused in the spellings we know, hidden ones too. For a swarm agent, git itself also refuses to push to a network address, so a push from a script fails as well. Not covered: an agent that clears those settings of git, a remote it adds itself with its own push address, a script of an Orchestrator, and your own chat on Claude. An Orchestrator on Claude may push the branch of its parent. This stops a slip, not a tricked agent.",
       "proof": [
         { "kind": "tested", "file": "skills/ticket-swarm/private/agent-hook.test.mjs" },
+        { "kind": "tested", "file": "skills/ticket-swarm/private/push-nowhere.test.mjs" },
         { "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs" }
       ]
     },

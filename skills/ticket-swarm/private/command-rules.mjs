@@ -10,6 +10,9 @@ const GIT_VALUES = new Set([
   '--super-prefix',
   '--attr-source',
 ]);
+const PART_VALUES = new Set(['-P', '--prefix', '-m', '--message', '-b', '--branch']);
+const PUSHES = new Set(['push', 'send-pack', 'http-push']);
+const COMPARES = /^-[ci]?(?:not)?(?:eq|ne|gt|ge|lt|le|like|match|contains|in|replace|split|join|is|as|and|or)$/iu;
 const GH_VALUES = new Set(['-R', '--repo', '--hostname']);
 const NPM_VALUES = new Set(['-C', '--prefix', '-w', '--workspace', '--loglevel']);
 const NPM_WORDS = { t: 'test', tst: 'test', 'run-script': 'run', rum: 'run', urn: 'run' };
@@ -42,11 +45,16 @@ function aliasOf(args, sub) {
   return value?.replace(/^!\s*(?:git\s+)?/u, '') ?? null;
 }
 
+const partOf = (args) => positionals(args, PART_VALUES)[0]?.word;
+
 export function gitCall(args) {
   const [first] = positionals(args, GIT_VALUES);
   const rest = first ? args.slice(first.at + 1) : [];
   const words = (aliasOf(args, first?.word) ?? first?.word ?? '').replaceAll('\\', '').split(/[\s,]+/u);
-  return { sub: words[0] === 'send-pack' ? 'push' : words[0], raw: words[0], rest: [...words.slice(1), ...rest] };
+  const [raw] = words;
+  const after = [...words.slice(1), ...rest];
+  const pushes = PUSHES.has(raw) || (['subtree', 'lfs'].includes(raw) && partOf(after) === 'push');
+  return { sub: pushes ? 'push' : raw, raw, rest: after };
 }
 
 const hasShort = (args, letter) => args.some((arg) => new RegExp(`^-[a-zA-Z]*${letter}`, 'u').test(arg));
@@ -61,12 +69,14 @@ function gitFlag(flag, args) {
   return flag.startsWith('--') ? hasLong(args, flag) : args.includes(flag);
 }
 
-function hiddenCalls(args) {
+function ghCall(args) {
   const words = positionals(args, GH_VALUES).map(({ word }) => word);
-  return [
-    { program: 'git', ...gitCall(args) },
-    { program: 'gh', words },
-  ];
+  const pushes = words[0] === 'repo' && words[1] === 'create' && args.some((arg) => /^--push(?:=|$)/u.test(arg));
+  return pushes ? { program: 'git', sub: 'push', raw: 'gh', rest: [] } : { program: 'gh', words };
+}
+
+function hiddenCalls(args) {
+  return COMPARES.test(args[0] ?? '') ? [] : [{ program: 'git', ...gitCall(args) }, ghCall(args)];
 }
 
 const piped = (tokens, at) => tokens.slice(0, at).some((token) => namesOf(token).includes('xargs'));
@@ -83,11 +93,11 @@ function isUnreadable(tokens, saysGit) {
 function callAt(tokens, at) {
   const args = tokens.slice(at + 1);
   for (const name of namesOf(tokens[at])) {
-    if (name === 'git' || name === 'git-push' || name === 'git-send-pack') {
+    if (name === 'git' || name.startsWith('git-')) {
       return { program: 'git', ...gitCall(name === 'git' ? args : [name.slice(4), ...args]) };
     }
     if (name === 'gh') {
-      return { program: 'gh', words: positionals(args, GH_VALUES).map(({ word }) => word) };
+      return ghCall(args);
     }
     if (name === 'npm') {
       const locked = tokens.slice(0, at).some((token) => token === 'lock');

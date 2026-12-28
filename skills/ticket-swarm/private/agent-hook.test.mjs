@@ -63,6 +63,51 @@ const PUSHES = [
   'git status 2>&1; git push 2>&1 | tail -3',
 ];
 
+const IN_A_SCRIPT = [
+  '{git,push} origin main',
+  'git {push,origin,main}',
+  'env -S "git push origin main"',
+  'env -iS"git push"',
+  'env --split-string="git push"',
+  'trap "git push" EXIT',
+  'trap -- "git push" 0',
+  'npx -c "git push"',
+  'npx --yes --call="git push"',
+  'npm exec -c "git push"',
+  'npm x --call "git push"',
+  'git submodule foreach "git push"',
+  "git -C . submodule --quiet foreach --recursive 'git push || :'",
+  'git subtree push --prefix docs origin main',
+  'git subtree -P docs push origin main',
+  'git lfs push origin main',
+  'git-lfs push --all origin',
+  'git http-push https://example.invalid/r.git main',
+  'gh repo create shop --source . --push',
+  'gh repo create shop --private --source=. --push=true',
+];
+
+const IN_POWERSHELL = [
+  '& {git push}',
+  '&{git push}',
+  'Invoke-Command {git push}',
+  'Invoke-Command -ScriptBlock { git push origin main }',
+  'Start-Job {git push}',
+  'Start-Job { $a = ${b}; git push}',
+  '"git push" | iex',
+  "'git push' | Invoke-Expression",
+  '1..2 | ForEach-Object {git push}',
+];
+
+const HONEST_IN_POWERSHELL = [
+  'git diff HEAD@{1}',
+  'git stash show stash@{0}',
+  'Get-ChildItem | ForEach-Object { git add $_ }',
+  "Get-ChildItem | Where-Object { $_.Name -match 'push' }",
+  "if ($name -eq 'push') { git status }",
+  'Start-Job { npm run check }',
+  '"git status" | iex',
+];
+
 const HIDDEN = [
   'X=push; git $X origin main',
   'X=push; git ${X} origin main',
@@ -160,6 +205,16 @@ const HONEST = [
   'git config alias.z',
   'git config user.name x',
   'git config alias.st status',
+  'trap "rm -f push.lock" EXIT',
+  'npx -c "tsc --noEmit"',
+  'git submodule foreach "git status"',
+  'git subtree pull --prefix push origin main',
+  'git lfs pull',
+  'git lfs track push',
+  'cp a.{txt,md} docs',
+  'echo {git,svn} push',
+  'env -S "node a.mjs"',
+  'gh repo view',
 ];
 
 const refusedFor = (kind, shell) => (command) =>
@@ -190,6 +245,31 @@ test('a push that hides behind a variable, a substitution, a pipe or an alias is
   ]) {
     assert.ok(inPowerShell(command), command);
   }
+});
+
+test('a push in a script that another program is given is refused', () => {
+  const refused = refusedFor(WORKER);
+  assert.deepEqual(
+    IN_A_SCRIPT.filter((command) => !refused(command)),
+    [],
+  );
+  const orchestrator = refusedFor(ORCHESTRATOR);
+  assert.deepEqual(
+    IN_A_SCRIPT.filter((command) => !orchestrator(command)),
+    [],
+  );
+});
+
+test('a push in a script block of PowerShell is refused, and honest blocks pass', () => {
+  const refused = refusedFor(WORKER, 'PowerShell');
+  assert.deepEqual(
+    IN_POWERSHELL.filter((command) => !refused(command)),
+    [],
+  );
+  assert.deepEqual(
+    HONEST_IN_POWERSHELL.filter((command) => refused(command)),
+    [],
+  );
 });
 
 test('the other rules of the deny list hold in every spelling too', () => {
