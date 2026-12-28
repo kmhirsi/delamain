@@ -282,8 +282,12 @@ The place in the code that stops a threat. Tested when a test covers it, attacke
 _Avoid_: Mitigation, control
 
 **Way in**:
-A place where the product takes input from outside, such as a port or a route.
+A place where the product takes input from outside, such as a port, a route or a file it opens.
 _Avoid_: Entry point, attack surface
+
+**Way out**:
+A place where the product calls another server or uses a saved login. The other end can lie.
+_Avoid_: Egress, outbound surface
 
 **Private mode**:
 Delamain used by one person in a repo that others share. Tickets, the board and your files live in a private repo of yours; their repo gets only the branch and pull request you approve.

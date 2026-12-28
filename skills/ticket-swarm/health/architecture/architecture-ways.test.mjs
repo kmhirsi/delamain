@@ -49,6 +49,25 @@ test('each standards pack has its ways, a fixture that shows them and one that m
   assert.deepEqual([...used].toSorted(), Object.keys(WAYS).toSorted());
 });
 
+test('the table of the docs says for each language what its rules look for', () => {
+  const packs = ['javascript', 'python', 'go', 'rust', 'cpp', 'protobuf'];
+  const doc = readFileSync(new URL('../../../../docs/STACKS.md', import.meta.url), 'utf8');
+  const rows = [
+    ...doc
+      .slice(doc.indexOf('| What is found'))
+      .split('\n\n')[0]
+      .matchAll(/^\|(.+)\|$/gmu),
+  ]
+    .slice(2)
+    .map(([, row]) => row.split('|').map((cell) => cell.trim()));
+  const table = rows.map(([name, ...cells]) => [name, cells.map((cell) => cell === 'yes')]);
+  const looked = Object.entries(WAYS).map(([way, { name }]) => [
+    name,
+    packs.map((pack) => PACK_WAYS[pack].rules.some((rule) => rule.way === way)),
+  ]);
+  assert.deepEqual(table, looked);
+});
+
 test('a mask keeps every line and column of the text', () => {
   for (const { file, text } of FIXTURES) {
     const { code, bare } = maskOf(text, packWaysOf(file).lex);
