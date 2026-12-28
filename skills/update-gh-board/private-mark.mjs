@@ -160,7 +160,14 @@ function apiWrites(call, { ticket, agent }) {
   return true;
 }
 
-function refuseTarget(call, { shared, ticket, owner, repo }) {
+function isYours(whose, { shared, ticket, owner, agent }) {
+  if (whose === '@me' || whose === owner) {
+    return true;
+  }
+  return !owner && (whose !== shared.split('/')[0] || (!agent && whose === ticket?.split('/')[0]));
+}
+
+function refuseTarget(call, { shared, ticket, owner, repo, agent }) {
   const [group] = call.name.split(' ');
   const named = lastOf(call, 'repo') ?? repo ?? null;
   const to = named && repoName(named);
@@ -171,7 +178,7 @@ function refuseTarget(call, { shared, ticket, owner, repo }) {
     );
   }
   const whose = lastOf(call, 'owner')?.toLowerCase();
-  if (whose && whose !== '@me' && (owner ? whose !== owner : whose === shared.split('/')[0])) {
+  if (whose && !isYours(whose, { shared, ticket, owner, agent })) {
     throw refused(`a project of ${whose} is not yours to write${owner ? `: use --owner ${owner}` : ''}.`);
   }
 }
@@ -215,7 +222,8 @@ export function refuseSharedText(root, args, { agent = false, approved = false, 
     throw refused(`${markFile(root)} cannot be read, so the shared repo is unknown. Set private mode up again.`);
   }
   if (kind === 'ticket') {
-    refuseTarget(call, { repo, ticket, shared: repoName(mark.sharedRepo), owner: board.owner?.toLowerCase() });
+    const owner = board.owner?.toLowerCase();
+    refuseTarget(call, { repo, ticket, shared: repoName(mark.sharedRepo), owner, agent });
   }
   if (textsOf(root, call).some((text) => namingOf(mark.sharedRepo).test(text))) {
     throw refused(
