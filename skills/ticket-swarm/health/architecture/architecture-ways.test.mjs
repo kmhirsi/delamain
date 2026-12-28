@@ -84,6 +84,9 @@ test('the ways of a repo name their part, mark the tools of the developers and s
     ['tools/make.py', 'import os\nos.system("make")\n'],
     ['loose.go', 'package main\nfunc f() { net.Listen("tcp", ":1") }\n'],
     ['src/Main.java', 'class Main {}'],
+    ['examples/hello.py', 'open(name)\n'],
+    ['scripts/make.py', 'open(name)\n'],
+    ['src/lib.min.js', 'eval(text)\n'],
     ['src/page.css', 'a {}'],
     ['src/note.md', 'Note'],
   ]);
@@ -94,8 +97,9 @@ test('the ways of a repo name their part, mark the tools of the developers and s
     { path: 'src/page.css', part: 'Server' },
     { path: 'src/note.md', part: 'Server' },
     { path: 'tools/make.py', part: 'Tools' },
+    { path: 'scripts/make.py', part: 'Server' },
   ];
-  const { found, unread } = waysOf({ tracked: [...texts.keys()], texts, files, support: ['Tools'] });
+  const { found, unread } = waysOf({ tracked: [...texts.keys()], texts, files, support: ['Tools'], drawn: true });
   assert.deepEqual(
     found.map(({ way, side, file, lines, part, dev, quiet }) => [
       way,
@@ -110,6 +114,8 @@ test('the ways of a repo name their part, mark the tools of the developers and s
       ['port', 'in', 'loose.go', [2], null, false, false],
       ['port', 'in', 'src/serve.mjs', [1, 3], 'Server', false, false],
       ['args', 'in', 'src/serve.mjs', [4], 'Server', false, false],
+      ['file', 'in', 'examples/hello.py', [1], null, true, false],
+      ['file', 'in', 'scripts/make.py', [1], 'Server', false, false],
       ['env', 'in', 'src/serve.mjs', [4], 'Server', false, true],
       ['shell', 'danger', 'tools/make.py', [2], 'Tools', true, false],
     ],

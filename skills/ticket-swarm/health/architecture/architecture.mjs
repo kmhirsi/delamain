@@ -431,7 +431,7 @@ export async function architectureOf(
       listed: listedOf(packageText),
     }),
     data: dataOf(tree, places.files),
-    ways: waysOf({ tracked, texts: tree.texts, files: places.files, support }),
+    ways: waysOf({ tracked, texts: tree.texts, files: places.files, support, drawn: mapText !== null }),
     threatModel: readThreats(threatText, { has: (file) => held.has(file), textOf: (file) => tree.texts.get(file) }),
     build: buildFilesOf(tracked),
     imports,
