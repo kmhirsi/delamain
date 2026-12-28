@@ -1,3 +1,4 @@
+import { marksAsk } from './webui-drawing-marks.mjs';
 import { formsLine } from './webui-forms.mjs';
 import { runTurn } from './webui-plan-turn.mjs';
 
@@ -23,7 +24,21 @@ const STATES =
   'title in `<b>` that names the state, then one plain line on what it shows. No two figures on the sheet share a ' +
   'title: name the variant too ("Primary, hover", not "Hover"). One state per figure, never two side by side in one.';
 
-export function designMessage({ screen, ask, spec, decisions, shot, css, errors, parent, hint, look, forms }) {
+export function designMessage({
+  screen,
+  ask,
+  spec,
+  decisions,
+  shot,
+  css,
+  errors,
+  parent,
+  hint,
+  look,
+  forms,
+  components,
+  rules,
+}) {
   const s = screen ?? {};
   const parts = s.component
     ? [
@@ -40,6 +55,7 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
           `state of it on the page, ${STATES[0].toLowerCase()}${STATES.slice(1)}`,
         `SCREEN:\n${json({ title: s.title, view: s.view, width: s.width, theme: s.theme, fixture: s.fixture, exists: s.exists })}`,
       ];
+  parts.push(marksAsk({ component: s.component, components }));
   const targets = forms ? formsLine(forms) : '';
   if (targets) {
     parts.push(targets);
@@ -77,13 +93,19 @@ export function designMessage({ screen, ask, spec, decisions, shot, css, errors,
   if (shot) {
     parts.push(`SCREENSHOT OF THE VIEW TODAY (read this image): ${shot}`);
   }
+  if (rules) {
+    parts.push(
+      `DESIGN RULES OF THE APP, read from its code just now (read this file before you draw, and use its colours, type, ` +
+        `spacing and components): ${rules}`,
+    );
+  }
   parts.push(css ? `CSS OF THE VIEW:\n${css}` : 'CSS OF THE APP: use the look of the app.');
   return parts.join('\n\n');
 }
 
-export async function designTurn({ root, spawn, cfg, provider, signal }, sessionId, input) {
+export async function designTurn({ root, spawn, cfg, provider, planned, extra, signal }, sessionId, input) {
   const turn = await runTurn(
-    { root, spawn, cfg, provider, signal, role: 'designer' },
+    { root, spawn, cfg, provider, planned, extra, signal, role: 'designer' },
     sessionId ?? null,
     designMessage(input ?? {}),
   );

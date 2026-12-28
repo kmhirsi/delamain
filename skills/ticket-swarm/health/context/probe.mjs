@@ -41,10 +41,10 @@ export function skillText(root, skill) {
   return '';
 }
 
-function probeArgs({ provider, root, model, schema, cfg }) {
+function probeArgs({ provider, root, model, effort, schema, cfg }) {
   if (provider.prepareRun) {
     return {
-      args: provider.workerArgs({ root, role: READ_ONLY_ROLE, agent: null, model, schema, cfg }),
+      args: provider.workerArgs({ root, role: READ_ONLY_ROLE, agent: null, model, effort, schema, cfg }),
       input: stdinLine,
     };
   }
@@ -53,6 +53,7 @@ function probeArgs({ provider, root, model, schema, cfg }) {
     args: provider.workerArgs({
       root,
       model,
+      effort,
       schema,
       permissionMode: 'default',
       settings,
@@ -91,6 +92,8 @@ function answerOf(stream) {
   return JSON.parse(fenced);
 }
 
+const SAID_MAX = 300;
+
 function verdictOf(r, stream, schema) {
   if (r.stopped) {
     return { status: 'fail', detail: 'The run was stopped.', findings: [] };
@@ -102,7 +105,8 @@ function verdictOf(r, stream, schema) {
   try {
     answer = answerOf(stream);
   } catch (error) {
-    return { status: 'fail', detail: error.message, findings: [] };
+    const said = stream.isError ? stream.resultText.trim().slice(0, SAID_MAX) : '';
+    return { status: 'fail', detail: said || error.message, findings: [] };
   }
   const bad = schemaError(answer, schema);
   if (bad) {
@@ -127,7 +131,7 @@ async function runOnce(options) {
   const { root, provider, prompt, skill, schema, judge, cfg = configOf(root), exec = sh } = options;
   const adapter = adapterOf(provider, cfg);
   const model = options.model ?? cheapestModel(adapter);
-  const { args, input } = probeArgs({ provider: adapter, root, model, schema, cfg });
+  const { args, input } = probeArgs({ provider: adapter, root, model, effort: options.effort, schema, cfg });
   const text = [skillText(root, skill), prompt].filter(Boolean).join('\n\n');
   const bin = adapter.findBin(cfg);
   const r = await exec(bin, args, {

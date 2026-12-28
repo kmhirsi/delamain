@@ -180,7 +180,7 @@ export function settleRuns(root, kind, outcome) {
 
 const closeStep = (one, state, at) => (one.state === 'running' ? { ...one, state, endedAt: at } : one);
 
-export function startRun(root, { kind, mode, revise = false, model, way = 'single' }) {
+export function startRun(root, { kind, mode, revise = false, model, way = 'single', plan = false }) {
   settleRuns(root, kind, revise ? 'revised' : 'discarded');
   const id = `${now().replaceAll(/[:.]/gu, '-')}-${kind}-${randomUUID().slice(0, 6)}`;
   const cfg = configOf(root);
@@ -190,6 +190,7 @@ export function startRun(root, { kind, mode, revise = false, model, way = 'singl
     mode,
     revise,
     way,
+    plan,
     title: TITLES[kind][revise ? 'revise' : mode],
     startedAt: now(),
     endedAt: null,
@@ -453,6 +454,7 @@ export function jobsOf(root, { at = Date.now() } = {}) {
         id: record.id,
         kind: record.kind,
         title: record.title,
+        plan: record.plan === true,
         view: VIEWS[record.kind] ?? 'codebase',
         model: record.model,
         status: record.status,

@@ -3,10 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { processAlive } from '../../runner/files.mjs';
 import { listFiles, readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { warnings } from './webui-draft-hints.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
 import { changeDraft, mergedDraft } from './webui-plan-edit.mjs';
+import { CUT_OFF, cutChange } from './plan-stations.mjs';
 import { PlanError } from './webui-plan-fields.mjs';
 import {
   after,
@@ -14,13 +16,17 @@ import {
   ID,
   merge,
   mergeFix,
+  plannedBy,
   readBoardConfig,
   runTurn,
+  TURN_MS,
   unitPrompt,
   withStatus,
 } from './webui-plan-turn.mjs';
 import { repoFlag, run, textRule } from '../../../update-gh-board/board.mjs';
 import { screensFor } from './webui-mockups.mjs';
+import { plannerFields } from './webui-plan-planner.mjs';
+import { inLine } from './webui-plan-queue.mjs';
 import { targetsPrompt } from './webui-forms.mjs';
 import {
   answeredWords,
@@ -51,7 +57,9 @@ const prompt = (toolName) => {
 in a page, not in this chat: ask only through the tool ${planTool}, never in text. One call is one round. Give
 each question a short stable id, the question, your recommended answer, the options, and "after": the ids of the
 decisions it depends on. Look up facts in the code yourself (Read, Grep, Glob) and give them as "lookups". Give
-"outline": the sections of the spec, each done, waiting or locked.
+"outline": the sections of the spec, each done, waiting or locked, and give each question its "section": the title of
+the section that its answer writes, word for word as in the outline. In your first call give "name" too: the short name
+of the plan, 2 to 4 words, which the owner reads in the lists of the page.
 After the call, end your turn: the answers come in the next message.
 
 The plan goes through steps, in this order, and each one opens when the owner approves the one before it: the
@@ -125,7 +133,8 @@ function fileOf(home, id) {
 function save(home, session) {
   const file = fileOf(home, session.id);
   mkdirSync(path.dirname(file), { recursive: true });
-  const next = { ...session, updatedAt: new Date().toISOString() };
+  const { turnPid = process.pid, ...rest } = session;
+  const next = { ...rest, updatedAt: new Date().toISOString(), ...(rest.state === 'thinking' && { turnPid }) };
   writeFileSync(`${file}.tmp`, `${JSON.stringify(next, null, 2)}\n`);
   renameSync(`${file}.tmp`, file);
   return next;
@@ -151,7 +160,7 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
     parts: ['ui'],
     versions: { [entry.screen]: entry.version },
   });
-  const { label: _label, cropped, look, forms, ...said } = entry;
+  const { label: _label, cropped, look, forms, uses, oldViews, ...said } = entry;
   const line = { ...said, costUsd: Number(costUsd) || 0, rev: revised.revisions.at(-1).n };
   const kept = {
     parent: entry.parent ?? null,
@@ -159,7 +168,9 @@ export function addMockupChat({ home = homedir(), id, entry, costUsd = 0 }) {
     ...(entry.take ? { take: entry.take } : {}),
     ...(cropped ? { cropped: true } : {}),
     ...(forms ? { forms } : {}),
+    ...(uses ? { uses } : {}),
     ...(look ? { look } : {}),
+    ...(oldViews ? { oldViews } : {}),
   };
   return save(home, {
     ...revised,
@@ -191,28 +202,52 @@ export function addScreen({ home = homedir(), id, screen }) {
   return save(home, { ...session, addedScreens: [...others, screen] });
 }
 
-async function turn(
-  { home, spawn },
+const MEANWHILE = ['questions', 'costUsd', 'model', 'effort', 'heldTurns', 'heldError', 'oldViews'];
+
+function withMeanwhile(home, session) {
+  const now = readJson(fileOf(home, session.id)) ?? session;
+  return { ...session, ...Object.fromEntries(MEANWHILE.map((key) => [key, now[key]])) };
+}
+
+async function turn(ctx, session, message, options) {
+  const file = fileOf(ctx.home, session.id);
+  running.add(file);
+  try {
+    return await inLine(session.id, async () => turnNow(ctx, withMeanwhile(ctx.home, session), message, options));
+  } finally {
+    running.delete(file);
+  }
+}
+
+async function turnNow(
+  { home, spawn, extra, attach },
   session,
   message,
   { keep = false, fixing, cutting = false, ask, by = 'planner', what = 'A turn', whole = false } = {},
 ) {
-  const file = fileOf(home, session.id);
   const pinned = session.provider ?? getProvider(readBoardConfig(session.root)).id;
   const { onReads, stop } = noteReads(session.root, session.id);
-  running.add(file);
   try {
     const own = (rounds) => (cutting ? rounds.map((round) => ticketsOnly(session, round)) : rounds);
     const live = (found) => {
       const base = keep ? session : { ...session, draft: null, edits: undefined };
-      save(home, merge({ ...base, provider: pinned }, own(found), keep ? { edited: editedIds(session) } : undefined));
+      const edited = keep ? { edited: editedIds(session) } : undefined;
+      save(home, withMeanwhile(home, merge({ ...base, provider: pinned }, own(found), edited)));
     };
     const {
       rounds: said,
       sessionId,
       result,
     } = await runTurn(
-      { root: session.root, spawn, provider: pinned, onReads, ...(fixing ? {} : { onRounds: live }) },
+      {
+        root: session.root,
+        spawn,
+        provider: pinned,
+        planned: plannedBy(session),
+        extra,
+        onReads,
+        ...(fixing ? {} : { onRounds: live }),
+      },
       session.claudeSession,
       message,
     );
@@ -236,12 +271,14 @@ async function turn(
     const who = provider.id === 'claude' ? 'Claude' : provider.displayName;
     const error = failed ? `${who} gave no result${detail ? `: ${String(detail).slice(0, 300)}` : ''}.` : null;
     const cost = Number(result?.total_cost_usd) || 0;
+    const kept = withMeanwhile(home, merged);
     const next = {
-      ...merged,
+      ...kept,
+      decisions: failed ? kept.decisions : told(kept.decisions),
       claudeSession: sessionId ?? session.claudeSession,
       state: failed || open ? 'asking' : 'done',
       error,
-      costUsd: (session.costUsd ?? 0) + cost,
+      costUsd: (kept.costUsd ?? 0) + cost,
       rewriting: undefined,
       cutting: undefined,
     };
@@ -250,7 +287,7 @@ async function turn(
     }
     const reply = ask && !failed ? detail : '';
     const drafted = Boolean(next.draft) && !failed && !fixing && (!keep || whole);
-    const revised = revise(next, { by, what, ask, reply, costUsd: cost, parts: ['interview'], drafted });
+    const revised = revise(next, { by, what, ask, attach, reply, costUsd: cost, parts: ['interview'], drafted });
     const n = revised.revisions.at(-1).n;
     const lastRound = revised.rounds?.at(-1);
     if (keep && lastRound?.kind === 'change' && lastRound.costUsd === undefined) {
@@ -259,7 +296,6 @@ async function turn(
     }
     return save(home, revised);
   } finally {
-    running.delete(file);
     stop();
   }
 }
@@ -325,7 +361,7 @@ function issueText(provider, root, issue) {
   }
 }
 
-function startMessage({ idea, issue, root, provider: id }) {
+function startMessage({ idea, issue, root, provider: id, ideaFiles }) {
   const provider = getProvider(readBoardConfig(root), id);
   const parts = [prompt(provider.planTool), unitPrompt(root), targetsPrompt(root), textRule(root).trim()].filter(
     Boolean,
@@ -334,25 +370,56 @@ function startMessage({ idea, issue, root, provider: id }) {
     parts.push(`Grill issue #${issue}. ${issueText(provider, root, issue)}`);
   }
   if (idea !== null) {
-    parts.push(`IDEA:\n${idea}\n`);
+    parts.push(`IDEA:\n${idea}\n${ideaFiles ?? ''}`);
   }
   return parts.join('');
 }
 
-export async function createSession({ home = homedir(), root, idea, issue, spawn = nodeSpawn }) {
-  const fields = { idea: ideaArg(idea), issue: issueArg(issue) };
+export const newPlanId = () => `${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
+
+export async function createSession({
+  home = homedir(),
+  root,
+  id = newPlanId(),
+  idea,
+  issue,
+  model,
+  effort,
+  extra,
+  attach,
+  spawn = nodeSpawn,
+}) {
+  const fields = { idea: ideaArg(idea), issue: issueArg(issue), ...(extra && { ideaFiles: extra }) };
   if (fields.idea === null && fields.issue === null) {
     throw new PlanError(400, 'Give an idea or an issue number.');
   }
-  const id = `${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
   const createdAt = new Date().toISOString();
   const base = { id, root: path.resolve(root), ...fields, createdAt, claudeSession: null, costUsd: 0, error: null };
   const provider = getProvider(readBoardConfig(base.root)).id;
-  const session = save(home, { ...base, provider, state: 'thinking', decisions: [], outline: [], scope: null });
-  return turn({ home, spawn }, session, startMessage(session), {
+  const planned = plannerFields({ root: base.root, provider }, { model, effort });
+  const start = { ...base, ...planned, provider, state: 'thinking' };
+  const session = save(home, { ...start, decisions: [], outline: [], scope: null });
+  return turn({ home, spawn, attach }, session, startMessage(session), {
     by: 'you',
     what: 'The idea, and the first read of the repo',
   });
+}
+
+const runsElsewhere = ({ turnPid, updatedAt }) =>
+  Number.isInteger(turnPid) &&
+  turnPid !== process.pid &&
+  Date.now() - Date.parse(updatedAt) < TURN_MS &&
+  processAlive(turnPid);
+
+function cutOff({ turnPid: _turnPid, cutting, rewriting: _rewriting, ...session }) {
+  if (cutting) {
+    return { ...session, state: 'done' };
+  }
+  if ((session.decisions ?? []).some((d) => d.status === 'asking' && !d.lookup)) {
+    return { ...session, state: 'asking' };
+  }
+  const whole = Boolean(session.draft);
+  return { ...session, state: whole ? 'done' : 'asking', error: whole && !cutChange(session) ? null : CUT_OFF };
 }
 
 export function loadSession({ home = homedir(), id }) {
@@ -361,10 +428,8 @@ export function loadSession({ home = homedir(), id }) {
   if (!session) {
     return null;
   }
-  if (session.state !== 'thinking' || running.has(file)) {
-    return session;
-  }
-  return session.cutting ? { ...session, state: 'done', cutting: undefined } : { ...session, state: 'asking' };
+  const runs = session.state !== 'thinking' || running.has(file) || runsElsewhere(session);
+  return runs ? session : cutOff(session);
 }
 
 export function listSessions({ home = homedir(), root } = {}) {
@@ -394,6 +459,10 @@ function moveSession(from, to, missing) {
   renameSync(from, to);
 }
 
+export function setPlanner({ home = homedir(), id, model, effort }) {
+  return patchSession({ home, id, patch: (session) => plannerFields(session, { model, effort }) });
+}
+
 export function trashSession({ home = homedir(), id }) {
   const file = fileOf(home, id);
   if (running.has(file)) {
@@ -413,7 +482,7 @@ function mustLoad(home, id) {
   if (!session) {
     throw new PlanError(404, 'No such session.');
   }
-  if (running.has(fileOf(home, id))) {
+  if (running.has(fileOf(home, id)) || session.state === 'thinking') {
     throw new PlanError(409, 'Claude writes the next round: wait for it.');
   }
   return session;
@@ -494,12 +563,14 @@ function answerMessage(pairs, opened, decisions) {
   if (opened.size > 0) {
     lines.push('', `A changed answer opened these decisions again: ${[...opened].join(', ')}. Ask them again.`);
   }
-  const settled = decisions.filter((d) => d.status === 'settled').map((d) => `- ${d.id}: ${d.answer}`);
+  const settled = decisions.filter((d) => d.status === 'settled').map((d) => `- ${d.id}: ${d.answer}${d.extra ?? ''}`);
   lines.push('', 'ALL SETTLED DECISIONS:', ...settled, '');
   return lines.join('\n');
 }
 
-export async function answer({ home = homedir(), id, answers, spawn = nodeSpawn }) {
+const told = (decisions) => decisions.map(({ extra: _extra, ...d }) => d);
+
+export async function answer({ home = homedir(), id, answers, attached = {}, spawn = nodeSpawn }) {
   const session = mustChange(home, id);
   const pairs = answerPairs(answers);
   let { decisions } = session;
@@ -509,12 +580,18 @@ export async function answer({ home = homedir(), id, answers, spawn = nodeSpawn 
     if (!d) {
       throw new PlanError(400, `No decision ${key}.`);
     }
-    if (d.answer !== null && d.answer !== text) {
+    const { extra, attach } = attached[key] ?? {};
+    const changed = d.answer !== null && (d.answer !== text || Boolean(extra));
+    if (changed) {
       for (const next of after(decisions, [key])) {
         opened.add(next);
       }
     }
-    decisions = decisions.map((x) => (x.id === key ? { ...x, answer: text } : x));
+    decisions = decisions.map((x) =>
+      x.id === key
+        ? { ...x, answer: text, extra: extra || undefined, attach, again: undefined, changed: changed || x.changed }
+        : x,
+    );
   }
   decisions = withStatus(clear(decisions, opened));
   const waiting = decisions.some((d) => d.status === 'asking');
@@ -587,7 +664,7 @@ function changeMessage(comment, ticket, draft) {
   ].join('\n');
 }
 
-export async function change({ home = homedir(), id, comment, ticket = null, spawn = nodeSpawn }) {
+export async function change({ home = homedir(), id, comment, ticket = null, extra, attach, spawn = nodeSpawn }) {
   const session = mustChange(home, id);
   const text = typeof comment === 'string' ? comment.trim() : '';
   if (!text || text.length > TEXT_MAX || text.includes('\0')) {
@@ -607,7 +684,7 @@ export async function change({ home = homedir(), id, comment, ticket = null, spa
   const next = save(home, { ...session, rounds, rewriting, state: 'thinking', error: null });
   const message = changeMessage(text, target, draft);
   const first = next.claudeSession ? message : `${startMessage(next)}\n${message}`;
-  return turn({ home, spawn }, next, first, {
+  return turn({ home, spawn, extra, attach }, next, first, {
     keep: true,
     whole: target === null,
     ask: text,

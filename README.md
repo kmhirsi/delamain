@@ -170,7 +170,7 @@ npx delamain setup
 
 </details>
 
-Optional: Chrome with `playwright-core` lets the UX view walk your app.
+Delamain uses the Chrome on your computer to walk your app for the UX view and to make the pictures of the drawings in a plan.
 
 <details>
 <summary>With Homebrew or Scoop, in place of npm</summary>

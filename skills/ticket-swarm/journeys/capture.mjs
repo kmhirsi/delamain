@@ -11,7 +11,6 @@ import { divergenceOf, divergenceWords } from './diverge.mjs';
 import { reportOf } from './interactions.mjs';
 import { CATEGORIES, absentOf, mapOf, sourcesOf } from './places.mjs';
 import { KINDS, SCHEMES, TARGETS, VARIANTS, folderOf, notesFor, stepFor } from './targets.mjs';
-import { startRemotePair } from '../fixtures/remote-pair.mjs';
 import { launcherIn } from './stand-in-agent/launcher.mjs';
 import { thin } from './reel.mjs';
 import { watchOf } from './watch.mjs';
@@ -99,6 +98,7 @@ function startWebui(root) {
 
 async function startPair({ browser, root, home, target, how, options }) {
   Object.assign(process.env, standInAgents());
+  const { startRemotePair } = await import('../fixtures/remote-pair.mjs');
   const pair = await startRemotePair({ root, dir: home, ...how });
   const through = { proxy: { server: pair.gate }, ignoreHTTPSErrors: true };
   const far = target !== TARGETS[0].id;

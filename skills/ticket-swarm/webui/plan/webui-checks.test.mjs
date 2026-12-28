@@ -14,9 +14,13 @@ import {
   RELATIONS,
   saveChecks,
   startApproval,
+  takeBackApproval,
 } from './webui-checks.mjs';
 import { saveMockup } from './webui-mockups.mjs';
-import { loadSession } from './webui-plan.mjs';
+import { signOff } from './webui-impact.mjs';
+import { loadSession, patchSession } from './webui-plan.mjs';
+import { stationsOf } from './plan-stations.mjs';
+import { revisionsFor, staleOf } from './webui-revisions.mjs';
 import { startServer } from '../server/webui-server.mjs';
 
 const tmp = () => mkdtempSync(path.join(tmpdir(), 'checks-'));
@@ -165,9 +169,9 @@ test('approve saves the checks of the version and sets the state approved', asyn
   );
   const saved = loadSession({ home, id: 's1' });
   assert.equal(saved.approved.board, 1);
-  assert.equal(saved.revisions[0].what, 'Approved board v1');
+  assert.equal(saved.revisions[0].what, 'Approved Board v1');
   const { snap: _snap, at: _at, ...rev } = saved.revisions.at(-1);
-  assert.deepEqual(rev, { n: 2, by: 'designer', what: 'Wrote the checks of board v1', parts: ['ui'], costUsd: 0.01 });
+  assert.deepEqual(rev, { n: 2, by: 'designer', what: 'Wrote the checks of Board v1', parts: ['ui'], costUsd: 0.01 });
 });
 
 test('a turn whose checks do not validate can answer once more', async () => {
@@ -255,10 +259,132 @@ test('the approval is saved before its checks are written, and a refused list ca
   assert.match(left.checksError, /refused/u);
   await approve({ ...input, spawn: fakeClaude([stream(answerOf(EXAMPLE))]) });
   assert.deepEqual(checkingOf(now(), 'board'), { checking: false, checksMissing: false, checksError: null });
-  assert.equal(now().revisions.filter((r) => r.what === 'Approved board v1').length, 1);
+  assert.equal(now().revisions.filter((r) => r.what === 'Approved Board v1').length, 1);
 });
 
 test('a session approved by an earlier version of the app has no check to wait for', () => {
   const old = { id: 'old', approved: { board: 1 }, checks: { board: EXAMPLE } };
   assert.deepEqual(checkingOf(old, 'board'), { checking: false, checksMissing: false, checksError: null });
+});
+
+async function drawnTwice() {
+  const home = tmp();
+  seed(home);
+  await saveMockup({ home, id: 's1', screen: 'board', html: HTML, render });
+  await saveMockup({ home, id: 's1', screen: 'board', html: `${HTML}<p>2</p>`, render });
+  const own = { home, root: home, id: 's1', screen: 'board' };
+  const now = () => loadSession({ home, id: 's1' });
+  const accept = (version, checks = EXAMPLE) =>
+    approve({ ...own, version, spawn: fakeClaude([stream(answerOf(checks))]) });
+  return { own, now, accept, undo: (version) => takeBackApproval({ ...own, version }) };
+}
+
+test('an approval taken back leaves the drawing to approve, keeps its checks and costs nothing', async () => {
+  const { now, accept, undo } = await drawnTwice();
+  await accept(1);
+  const { costUsd, checks } = now();
+  undo(1);
+  const after = now();
+  assert.deepEqual([after.approved, after.checked, after.costUsd], [{}, {}, costUsd]);
+  assert.deepEqual(after.checks, checks);
+  const { by, what, parts } = after.revisions.at(-1);
+  assert.deepEqual([by, what, parts], ['you', 'Took back the approval of Board v1', ['ui']]);
+  assert.throws(() => undo(1), /not the approved one/u);
+});
+
+test('an approval in place of another one gives the first back with its own checks, and once more takes that back', async () => {
+  const { own, now, accept, undo } = await drawnTwice();
+  await accept(1);
+  const edited = EXAMPLE.map((c) => Object.assign({}, c, c.id === 'look' ? { text: 'Mine' } : {}));
+  saveChecks({ ...own, checks: edited });
+  await accept(2, EXAMPLE.slice(0, 1));
+  undo(2);
+  assert.deepEqual([now().approved.board, now().checked.board], [1, 1]);
+  assert.deepEqual(now().checks.board, edited);
+  assert.match(now().revisions.at(-1).what, /v1 is the approved one again$/u);
+  undo(1);
+  assert.deepEqual(now().approved, {});
+  await accept(2);
+  undo(2);
+  assert.deepEqual(now().approved, {});
+});
+
+const IMPACT = {
+  story: { text: 'x', category: 'feature', stories: [] },
+  places: [],
+  ways: [],
+  files: [],
+  interfaces: [],
+  deps: [],
+  assets: [],
+  screens: [{ id: 'board', title: 'Board' }],
+  components: [],
+  decisions: [],
+};
+
+test('an approval taken back opens UI again and holds the stations after it, also when they were approved', async () => {
+  const { own, now, accept, undo } = await drawnTwice();
+  await accept(1);
+  const draft = { title: 'T', body: 'B', tickets: [{ id: 'T1', title: 'One', body: 'b', model: 'sonnet' }] };
+  patchSession({ ...own, patch: () => ({ impact: IMPACT, draft }), revision: { by: 'planner', what: 'x' } });
+  for (const lens of ['story', 'ui', 'code']) {
+    signOff({ ...own, lens });
+  }
+  const screens = [{ id: 'board', title: 'Board' }];
+  const states = () =>
+    Object.fromEntries(
+      stationsOf({ ...now(), ...revisionsFor(now()), screens })
+        .filter(({ id }) => ['story', 'ui', 'code', 'tickets'].includes(id))
+        .map(({ id, state }) => [id, state]),
+    );
+  assert.deepEqual(states(), { story: 'done', ui: 'done', code: 'done', tickets: 'now' });
+  undo(1);
+  assert.deepEqual(states(), { story: 'done', ui: 'now', code: 'held', tickets: 'held' });
+  assert.throws(() => signOff({ ...own, lens: 'ui' }), /Approve the mockups first: Board/u);
+  assert.equal(staleOf(now()), null);
+  await accept(1);
+  assert.deepEqual(states(), { story: 'done', ui: 'done', code: 'done', tickets: 'now' });
+  undo(1);
+  await accept(2);
+  assert.deepEqual(states(), { story: 'done', ui: 'now', code: 'held', tickets: 'held' });
+});
+
+test('an approval with no fingerprint in its sign-off opens UI again too, and none is taken back once published', async () => {
+  const { own, now, accept, undo } = await drawnTwice();
+  await accept(1);
+  patchSession({ ...own, patch: () => ({ impact: IMPACT, signoff: { story: true, ui: true } }) });
+  undo(1);
+  assert.deepEqual(now().signoff, { story: true });
+  await accept(1);
+  patchSession({ ...own, patch: () => ({ published: { parent: 7 } }) });
+  assert.throws(() => undo(1), /on the board/u);
+});
+
+test('a version approved again while its checks are written pays for them once', async () => {
+  const { own, now, undo } = await drawnTwice();
+  const first = startApproval({ ...own, version: 1, spawn: fakeClaude([stream(answerOf(EXAMPLE))]) });
+  undo(1);
+  assert.equal(checkingOf(now(), 'board').checking, false);
+  const again = startApproval({ ...own, version: 1, spawn: fakeClaude([]) });
+  await Promise.all([first.written, again.written]);
+  assert.deepEqual([now().approved.board, now().checked.board, now().checks.board.length], [1, 1, 3]);
+});
+
+test('POST /plan/approve with on false takes the approval back', async (t) => {
+  const { own, now, accept } = await drawnTwice();
+  await accept(1);
+  const server = await startServer({ home: own.home, root: own.root, port: 0, spawn: fakeClaude([]) });
+  t.after(() => server.close());
+  const { origin } = new URL(server.url);
+  const post = (body) =>
+    fetch(`${origin}/plan/approve`, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 's1', screen: 'board', on: false, ...body }),
+    });
+  assert.equal((await post({ version: 2 })).status, 409);
+  const reply = await post({ version: 1 });
+  assert.equal(reply.status, 200);
+  assert.equal((await reply.json()).session.mockups[0].approved, null);
+  assert.deepEqual(now().approved, {});
 });

@@ -31,6 +31,13 @@ const BESIDE = /\.(?:test|spec|stories)\.|(?:^|\/)(?:tests?|__tests__|fixtures|d
 
 export const SHOWS = ['same', 'changes'];
 
+export const CUT_OFF = 'The app closed during this turn.';
+
+export function cutChange({ rounds }) {
+  const last = list(rounds).at(-1);
+  return last?.kind === 'change' && last.costUsd === undefined ? last : null;
+}
+
 export const showsOf = ({ shows, draft }) => shows ?? draft?.shows ?? null;
 
 export const staysSame = (session) => showsOf(session) === 'same';

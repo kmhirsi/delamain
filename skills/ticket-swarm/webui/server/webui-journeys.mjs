@@ -10,15 +10,12 @@ import {
   runningFile,
 } from '../../runner/interface-files.mjs';
 import { git as gitIn, hiddenSpawn } from '../../runner/interface-processes.mjs';
+import { captureIn, ownRepo } from '../../journeys/own-repo.mjs';
 import { RefusalError, guard, ownHost, readBody, reply } from './webui-http.mjs';
 import { captureRuns } from './webui-journeys-run.mjs';
 import { variantGaps } from './webui-journeys-variants.mjs';
 
-const CAPTURE = path.join(import.meta.dirname, '..', '..', 'journeys', 'capture.mjs');
 const EXPLORE = path.join(import.meta.dirname, '..', '..', 'journeys', 'explore', 'explore.mjs');
-const HOME = path.resolve(import.meta.dirname, '..', '..', '..', '..');
-
-export const ownRepo = (root) => path.relative(HOME, path.resolve(root)) === '';
 
 export const JOURNEYS_DIR = '.claude/journeys';
 
@@ -51,7 +48,10 @@ export function journeyFile(root, pathname) {
 
 const running = new Map();
 
-const appGit = (...args) => gitIn(path.dirname(CAPTURE), ...args);
+const gitOf =
+  (root) =>
+  (...args) =>
+    gitIn(root, ...args);
 
 const fresh = new Map();
 
@@ -99,7 +99,7 @@ function readWalk(root) {
   }
 }
 
-export function journeyStatus(root, { git = appGit, own = ownRepo(root) } = {}) {
+export function journeyStatus(root, { git = gitOf(root), own = ownRepo(root) } = {}) {
   const report = path.resolve(root, JOURNEYS_DIR, 'index.html');
   const at = existsSync(report) ? statSync(report).mtime.toISOString() : null;
   const perf = existsSync(path.resolve(root, JOURNEYS_DIR, 'perf.json'));
@@ -123,7 +123,7 @@ export function journeyStatus(root, { git = appGit, own = ownRepo(root) } = {}) 
     freshness,
     variants,
     capture,
-    walk: readWalk(root),
+    walk: own ? null : readWalk(root),
     ...runs,
   };
 }
@@ -145,7 +145,7 @@ export function startCapture(root, spawn = hiddenSpawn, changed = () => {}, stor
   const out = openSync(path.join(root, '.claude', 'journeys.out'), 'w');
   try {
     const options = { cwd: root, detached: true, stdio: ['ignore', out, out], windowsHide: true };
-    const args = own ? [CAPTURE, ...stories] : [EXPLORE, '--repo', path.resolve(root)];
+    const args = own ? [captureIn(root), ...stories] : [EXPLORE, '--repo', path.resolve(root)];
     const child = spawn(process.execPath, args, options);
     running.set(key, { child, stories, since: new Date().toISOString() });
     if (child.pid) {
@@ -167,13 +167,7 @@ export function startCapture(root, spawn = hiddenSpawn, changed = () => {}, stor
   return true;
 }
 
-export function journeyRoutes({
-  root,
-  spawn = hiddenSpawn,
-  changed,
-  own = ownRepo(root),
-  git = own ? appGit : (...args) => gitIn(root, ...args),
-}) {
+export function journeyRoutes({ root, spawn = hiddenSpawn, changed, own = ownRepo(root), git = gitOf(root) }) {
   return (req, res, url) => {
     if (req.method === 'POST' && url.pathname === '/journeys/run') {
       (async () => {
