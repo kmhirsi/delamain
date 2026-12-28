@@ -39,6 +39,9 @@ const inWords = (check) => upper(SAID[check.id]?.({ detail: '', ...check }) || c
 
 const checksOf = (id, health) => health.checks.filter((check) => counts(check) && PART_CHECKS[id]?.includes(check.id));
 
+const UNREAD = 'GitHub did not answer, so it was not checked';
+const isUnread = (id, health) => health.checks.some((check) => check.unread && PART_CHECKS[id].includes(check.id));
+
 export const wrongIn = (id, health) => checksOf(id, health).filter((check) => check.status !== 'pass');
 
 export function partsOf(health) {
@@ -48,6 +51,9 @@ export function partsOf(health) {
     const words = [...new Set(said.map(inWords))].join(' · ');
     const ok = wrong.length === 0;
     const anew = wrong.some((check) => check.status === 'fail');
-    return Object.assign({ id, ok, words: (ok && FINE[id]) || words }, ok ? {} : { anew });
+    return Object.assign(
+      { id, ok, words: (ok && (isUnread(id, health) ? UNREAD : FINE[id])) || words },
+      ok ? {} : { anew },
+    );
   });
 }
