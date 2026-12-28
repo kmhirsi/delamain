@@ -7,6 +7,7 @@ const INKS = { open: 'red', accepted: 'amber', guarded: 'green', in: 'blue', dan
 const ORDER = ['guarded', 'accepted', 'open'];
 const LEAST = 9;
 const NAMED = { width: 26, height: 14 };
+const FULL = { loud: 0.88, out: 0.32 };
 const FRAME_MS = 40;
 const DASH = { flow: 26, picked: 17 };
 
@@ -18,12 +19,12 @@ function inksOf(canvas) {
   return { ...Object.fromEntries(names.map((name) => [name, colour(name)])), ring: colour('panel') };
 }
 
-function drawTile(ctx, r, colour) {
+function drawTile(ctx, r, { colour, full }) {
   const grow = Math.max(0, (LEAST - Math.min(r.width, r.height)) / 2);
   const big = r.width >= NAMED.width && r.height >= NAMED.height;
   ctx.setLineDash([]);
   ctx.fillStyle = colour;
-  ctx.globalAlpha = big ? 0.18 : 0.88;
+  ctx.globalAlpha = big ? 0.18 : full;
   ctx.beginPath();
   ctx.roundRect(r.x - grow, r.y - grow, r.width + 2 * grow, r.height + 2 * grow, 3);
   ctx.fill();
@@ -136,7 +137,7 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     for (const [file, state] of files) {
       const r = rectAt(file);
       if (r) {
-        one(r, inks[INKS[state]]);
+        one(r, inks[INKS[state]], state);
       }
     }
   };
@@ -150,7 +151,9 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     const ctx = canvas.getContext('2d');
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, base.clientWidth, base.clientHeight);
-    eachTile(now.tints, (r, colour) => (r.shelf ? null : drawTile(ctx, r, colour)));
+    eachTile(now.tints, (r, colour, state) =>
+      r.shelf ? null : drawTile(ctx, r, { colour, full: FULL[state] ?? FULL.loud }),
+    );
     const lines = linesNow();
     for (const line of lines) {
       drawLine(ctx, line, inks[INKS[line.state]], at);
