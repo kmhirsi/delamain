@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { pipelineSteps, probeRunner, reviewDoc } from '../../health/index.mjs';
+import { acceptRules, pipelineSteps, probeRunner, reopenRule, reviewDoc, turnOnRule } from '../../health/index.mjs';
 import { agentFileRoute } from '../agents/webui-agent-file.mjs';
 import { agentNewRoute } from '../agents/webui-agent-new.mjs';
 import { assistRoute } from '../agents/webui-assist.mjs';
@@ -317,6 +317,30 @@ async function healthAgain({ saved, changed }, { req, res }) {
   }
 }
 
+const LINT_ACTS = {
+  accept: (root, { ids, reason }) => acceptRules(root, ids, reason, new Date().toISOString().slice(0, 10)),
+  reopen: (root, { ids }) => reopenRule(root, ids[0]),
+  on: (root, { ids }) => turnOnRule(root, ids[0]),
+};
+
+async function healthLint({ root, saved, changed }, { req, res }) {
+  try {
+    guard(req);
+    const body = (await readBody(req)) ?? {};
+    const { act, ids } = body;
+    if (!Object.hasOwn(LINT_ACTS, act) || !Array.isArray(ids) || !ids.every((id) => typeof id === 'string' && id)) {
+      reply(res, 400, { error: 'Send an act (accept, reopen or on) and the ids of the rules.' });
+      return;
+    }
+    LINT_ACTS[act](root, body);
+    await saved();
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 const RUN_CHECKS = new Set(['model-check']);
 
 async function healthRun({ runHealth, changed }, { req, res }) {
@@ -496,6 +520,10 @@ export function pageRoutes(options) {
     if (req.method === 'POST' && url.pathname === '/health-again') {
       void healthAgain({ saved, changed }, { req, res });
       return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-lint') {
+      void healthLint({ root, saved, changed }, { req, res });
+      return;
     }
     if (req.method === 'POST' && url.pathname === '/health-run') {
       void healthRun(options, { req, res });
