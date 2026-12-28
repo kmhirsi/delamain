@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import '../../update-gh-board/path-only.mjs';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { DRAFT_VIEWS, EDITS_MAX, FILES_MAX, readDraft, TITLE_MAX } from './draft-edits.mjs';

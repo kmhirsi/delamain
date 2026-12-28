@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { ownCommandEnv } from '../../../update-gh-board/path-only.mjs';
 import { LOCK_TAKEN, ON_MACHINE } from '../merge/gate-progress.mjs';
 import {
   agentsAtOnce,
@@ -191,7 +192,12 @@ export async function lock(name, args, { timeoutMin = 0, ticket, by, announce = 
     process.exit(130);
   });
   const closed = Promise.withResolvers();
-  const child = spawn(cmd, { shell: true, stdio: 'inherit', windowsHide: true }).on('close', closed.resolve);
+  const child = spawn(cmd, {
+    shell: true,
+    stdio: 'inherit',
+    windowsHide: true,
+    env: ownCommandEnv(process.env),
+  }).on('close', closed.resolve);
   let timedOut = false;
   const timer =
     timeoutMin > 0
