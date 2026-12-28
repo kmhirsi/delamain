@@ -506,3 +506,16 @@
     grid-column: 2;
   }
 }
+
+.su-parts-now {
+  width: 100%;
+  text-align: start;
+}
+
+.su-lax {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}

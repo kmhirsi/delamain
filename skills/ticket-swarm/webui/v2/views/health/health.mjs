@@ -10,6 +10,8 @@ import { providerNameOf } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
+import { copiesChoice } from './copies-choice.mjs';
+import { stepsLink } from '../../shell/setup-note.mjs';
 import { lintList } from './lint-rules.mjs';
 import { healthContext, healthDocsContext } from './health-context.mjs';
 import { branchName, branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
@@ -793,60 +795,20 @@ function banners(warnings) {
   return h('ul', { class: 'health-warnings' }, ...items);
 }
 
-const number = (n) => n.toLocaleString('en-US');
-
-function choiceCard({ title, best, words, act }) {
-  const tag = best ? h('span', { class: 'tag best' }, 'Recommended') : null;
-  return h(
-    'div',
-    { class: 'pick', 'data-best': best ? '' : null },
-    h('h3', {}, title, tag),
-    h('p', {}, words),
-    h('span', { class: 'acts' }, act),
-  );
-}
-
-export function copiesChoice(checks) {
+function askCopies(checks) {
   const check = checks.find((one) => one.id === 'own-copies' && one.choice);
   if (!check || ofBranch(check)) {
     return null;
   }
-  const { files, changes, mb, old, version, keep } = check.choice;
-  const title = old
-    ? 'This repo commits its copies of Delamain, and they are from another version'
-    : 'This repo commits its copies of Delamain';
-  const update = old
-    ? `Updating them to ${version} changes ${number(changes)} of ${number(files)} files. `
-    : `They are ${number(files)} files, and each update changes many of them. `;
-  const out = {
-    title: 'Take them out of git',
-    best: true,
-    words: `Delamain uses the one copy in your home folder, updated with the app. The repo gets ${mb > 0 ? `${mb} MB` : `${number(files)} files`} smaller and the next updates change no file. People who clone the repo install Delamain themselves. The change is staged: you commit it.`,
-    act: button('Take them out', 'own-copies', {
-      primary: true,
-      click: () => void runBusy('own-copies', '/action', { action: 'health-fix', id: 'own-copies' }),
-    }),
-  };
-  const stay = {
-    title: 'Keep them in git',
-    words:
-      'Everyone who clones the repo gets them. A chat leaves the folders out of your gates first, then updates. Each update stays a big commit.',
-    act: agentButton('Leave them out of the gates', 'keep-copies', keep),
-  };
-  return h(
-    'section',
-    { class: 'loud-choice', role: 'alert', 'data-check': 'own-copies-choice' },
-    h('h2', {}, title),
-    h(
-      'p',
-      {},
-      `${update}Your gates, such as format and lint, read those files too unless they leave them out. Choose before you update, or a commit may not pass.`,
-    ),
-    h('div', { class: 'picks' }, choiceCard(out), choiceCard(stay)),
-  );
+  const out = button('Take them out', 'own-copies', {
+    primary: true,
+    click: () => void runBusy('own-copies', '/action', { action: 'health-fix', id: 'own-copies' }),
+  });
+  const keep = agentButton('Leave them out of the gates', 'keep-copies', check.choice.keep);
+  return copiesChoice(check.choice, { out, keep });
 }
 
-function hero(health, { choose, private: mine } = {}) {
+function hero(health, { choose, private: mine, repair, setup } = {}) {
   const command = mine ? `${SETUP_COMMAND} --private` : SETUP_COMMAND;
   const { done, total } = tally(health.checks, counts);
   const left = total - done;
@@ -870,9 +832,13 @@ function hero(health, { choose, private: mine } = {}) {
     );
   }
   const many = left > 3;
-  const about = many
+  const steps = repair?.left > 0 || setup?.repair;
+  let about = many
     ? 'Each one has a button that does it. Or run them all, in order, and answer the questions it asks.'
     : 'Each one has a button that fixes it.';
+  if (steps) {
+    about = 'Go through the setup again: only what is wrong is a step. Each one also has its own button.';
+  }
   const bar = h(
     'div',
     { class: 'prog', 'data-tone': tone },
@@ -882,16 +848,17 @@ function hero(health, { choose, private: mine } = {}) {
     ? h('a', { class: 'button primary big', href: '#health/private' }, 'Choose how to set up')
     : null;
   const all =
-    many && health.setup
+    (many || steps) && health.setup
       ? h(
           'span',
           { class: 'acts' },
-          setupButton('Set up this repo', health.setup, draftChat, {
-            primary: true,
+          steps ? stepsLink(true) : null,
+          setupButton(steps ? 'Let a chat do all of it' : 'Set up this repo', health.setup, draftChat, {
+            primary: !steps,
             big: true,
             props: { 'data-item': 'setup' },
           }),
-          button('Copy the command', 'copy-setup', { big: true, click: () => copy(command) }),
+          steps ? null : button('Copy the command', 'copy-setup', { big: true, click: () => copy(command) }),
         )
       : null;
   const acts = choice ? h('span', { class: 'acts' }, choice) : all;
@@ -930,7 +897,7 @@ function pageOf(model, viewed, mine) {
   return [
     banners(warnings),
     ...mine,
-    copiesChoice(health.checks),
+    askCopies(health.checks),
     hero(health, model?.webui),
     harnesses(health, model),
     testsSection(health.checks),

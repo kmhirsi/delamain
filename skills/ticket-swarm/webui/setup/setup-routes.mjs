@@ -1,12 +1,12 @@
 import { ActionError, guard, readBody, reply } from '../server/webui-http.mjs';
 import { setupEngine } from './setup-engine.mjs';
 import { pictureOf } from './setup-picture.mjs';
-import { boardsOf } from './setup-work.mjs';
+import { boardsOf, modeOf } from './setup-work.mjs';
 import { setupBrief } from './setup-state.mjs';
 
 const engines = new Map();
 
-export const briefOf = (root) => engines.get(root)?.brief() ?? setupBrief(root);
+export const briefOf = (root, health) => engines.get(root)?.brief() ?? setupBrief(root, null, health);
 
 const failed = (res, error) =>
   reply(res, error instanceof ActionError ? 400 : (error.status ?? 500), { error: error.message });
@@ -21,13 +21,13 @@ const answering =
     }
   };
 
-export function setupRoutes({ root, changed, saved, run }) {
-  const engine = setupEngine({ root, changed, saved, ...(run ? { run } : {}) });
+export function setupRoutes({ root, changed, saved, run, health }) {
+  const engine = setupEngine({ root, changed, saved, health, ...(run ? { run } : {}) });
   engines.set(root, engine);
   return {
     read: answering(engine.read),
     boards: answering(async () => boardsOf(root)),
-    draft: answering(async () => pictureOf(root)),
+    draft: answering(async () => pictureOf(root, { mode: modeOf(root, 'map') })),
     post: async (req, res) => {
       try {
         guard(req);

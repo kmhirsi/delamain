@@ -31,7 +31,10 @@ function accepting(key, ids, words, label, { button, send }) {
       void accept();
     }
   });
-  return [box, button(words, `lint:${key}`, { click: () => void accept() })];
+  return [
+    h('label', { class: 'field', 'data-size': 'small' }, box),
+    button(words, `lint:${key}`, { click: () => void accept() }),
+  ];
 }
 
 function ruleRow(one, tools) {
@@ -110,7 +113,7 @@ export function lintList(rules, tools) {
     ),
     ...groups.map(([scope, own]) => scopeGroup(scope, own, tools)),
   );
-  if (kept.shown) {
+  if (kept.shown || tools.open) {
     el.setAttribute('open', '');
   }
   el.addEventListener('toggle', () => {

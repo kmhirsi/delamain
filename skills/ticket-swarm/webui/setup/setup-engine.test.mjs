@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate as turn } from 'node:timers/promises';
 import { removeLater } from '../../fixtures/remove-later.mjs';
+import { keptDrafts } from '../codebase/webui-codebase-kept.mjs';
 import { estimates, setupEngine } from './setup-engine.mjs';
-import { readState, setupBrief, STEPS, stepsOf, writeState } from './setup-state.mjs';
+import { readState, repairOffer, setupBrief, STEPS, stepsOf, writeState } from './setup-state.mjs';
 
 function repo(t, files = { 'src/a.js': 'a\n' }) {
   const root = mkdtempSync(path.join(tmpdir(), 'setup-engine-'));
@@ -51,7 +52,8 @@ function engineOf(root, more = {}) {
   const accept = Object.fromEntries(
     ['map', 'stories', 'ui', 'rules'].map((id) => [id, did(`accept ${id}`, { state: 'done', result: `${id} kept` })]),
   );
-  return { engine: setupEngine({ root, work, accept, run: async () => ({ code: 0 }) }), ran, did };
+  const { health } = more;
+  return { engine: setupEngine({ root, work, accept, run: async () => ({ code: 0 }), health }), ran, did };
 }
 
 async function settle(engine) {
@@ -293,4 +295,133 @@ void test('Stop ends the try, and the rules not tried yet stay as they were', as
       [true, undefined, undefined],
     ],
   );
+});
+
+const REPAIR = {
+  checks: [
+    { id: 'agent-cli', status: 'pass', detail: '2.1.0' },
+    {
+      id: 'map-doc',
+      status: 'fail',
+      detail: 'docs/MAP.md is in a form Architecture cannot draw: 0 of 1 file on the map',
+    },
+    { id: 'stories-doc', status: 'warn', detail: '2 stories, 3 steps with no link in the code' },
+    { id: 'design-spec', status: 'pass', detail: 'docs/design/design-spec.json' },
+    { id: 'lint-strict', status: 'pass', detail: 'no weakened rule, warnings denied' },
+    {
+      id: 'board-config',
+      status: 'fail',
+      detail: 'board.json lacks: fields.planned.options.tier4, fields.planned.options.tier5',
+    },
+    { id: 'git-hooks', status: 'fail', detail: 'none' },
+  ],
+};
+
+const OLD = {
+  'src/a.js': 'a\n',
+  'docs/MAP.md': '# Map\n\n## Shop\n\nSells.\n',
+  'docs/agents/board.json': JSON.stringify({
+    owner: 'acme',
+    number: 4,
+    repo: 'acme/shop',
+    swarm: { checks: ['npm test'] },
+  }),
+};
+
+const live = (checks, id) => ({
+  checks: checks.map((check) => (check.id === id ? { ...check, status: 'pass' } : check)),
+});
+
+void test('a repo that was set up before is offered a repair with only what is wrong as steps', async (t) => {
+  const root = repo(t, OLD);
+  let found = null;
+  const { engine, ran } = engineOf(root, { health: () => found });
+  assert.deepEqual((await engine.read()).repair, { reading: true, left: 0, parts: [] });
+  await assert.rejects(engine.act({ act: 'repair' }), /Health is still being read/u);
+  assert.equal(readState(root), null);
+  found = REPAIR;
+  const offer = (await engine.read()).repair;
+  assert.equal(offer.left, 3);
+  assert.deepEqual(
+    offer.parts.filter((part) => !part.ok).map(({ name, words }) => [name, words]),
+    [
+      ['Architecture', 'The map is in an old form: no file is on it'],
+      ['UX', '2 stories, 3 steps with no link in the code'],
+      ['Board', 'The board lacks 2 things that Delamain needs'],
+    ],
+  );
+  const begun = await engine.act({ act: 'repair' });
+  await settle(engine);
+  assert.deepEqual(names(ran), [], 'a map costs money, so it waits for a press');
+  assert.deepEqual(
+    begun.steps.map((step) => step.state),
+    ['done', 'done', 'next', 'next', 'done', 'done', 'next', 'next'],
+  );
+  assert.deepEqual([begun.steps[begun.at].id, begun.steps[begun.at].anew, begun.repair.left], ['map', true, 3]);
+  assert.deepEqual(engine.brief().repair, { left: 3, skipped: 0, total: 3 });
+  assert.equal(engine.brief().open.length, STEPS.length, 'no view is dimmed');
+});
+
+void test('a repair counts down with what is done, skipped or right by itself, and ends clean', async (t) => {
+  const root = repo(t, OLD);
+  let found = REPAIR;
+  const { engine } = engineOf(root, { health: () => found });
+  await engine.act({ act: 'repair' });
+  await engine.act({ act: 'run', step: 'map' });
+  await settle(engine);
+  assert.deepEqual(engine.brief().repair, { left: 3, skipped: 0, total: 3 });
+  await engine.act({ act: 'accept', step: 'map' });
+  assert.deepEqual(engine.brief().repair, { left: 2, skipped: 0, total: 3 });
+  found = live(REPAIR.checks, 'stories-doc');
+  assert.deepEqual(engine.brief().repair, { left: 1, skipped: 0, total: 3 }, 'a chat repaired the stories');
+  const last = await engine.act({ act: 'skip', step: 'board' });
+  assert.equal(last.steps[last.at].id, 'build');
+  assert.deepEqual([last.repair.left, last.repair.skipped], [0, 1]);
+  await engine.act({ act: 'finish' });
+  assert.equal(engine.brief(), null);
+  assert.equal(readState(root).repair, null);
+  assert.equal((await engine.read()).repair.left, 2, 'what was skipped is offered again');
+});
+
+void test('a repair keeps a draft that was paid for when it is hidden and opened again', async (t) => {
+  const root = repo(t, OLD);
+  const { engine } = engineOf(root, { health: () => REPAIR });
+  await engine.act({ act: 'repair' });
+  keptDrafts('map').set(`${root}\nfirst`, { before: null, after: '# Map\n', diff: '', cost: 1 });
+  await engine.act({ act: 'run', step: 'map' });
+  await settle(engine);
+  await engine.act({ act: 'close' });
+  assert.equal(engine.brief(), null);
+  await engine.act({ act: 'repair' });
+  assert.equal(readState(root).steps.map.state, 'review');
+});
+
+void test('in a repair the commands of the repo stay, and open lint rules are asked even in Run them all', async (t) => {
+  const root = repo(t, OLD);
+  const rules = [{ id: 'eqeqeq', rule: 'eqeqeq', state: 'open' }];
+  const checks = [{ id: 'lint-strict', status: 'warn', detail: '1 rule is off', rules }];
+  const { engine, ran } = engineOf(root, {
+    health: () => ({ checks }),
+    work: { rules: async () => ({ state: 'review', data: { rules: [], kept: 1 }, asks: true }) },
+  });
+  await engine.act({ act: 'repair' });
+  await engine.act({ act: 'mode', mode: 'all' });
+  await settle(engine);
+  const seen = await engine.read();
+  assert.deepEqual([seen.steps[seen.at].id, seen.steps[seen.at].state], ['rules', 'review']);
+  assert.deepEqual(seen.repair.wrong[0].rules, rules);
+  await engine.act({ act: 'accept', step: 'rules' });
+  await settle(engine);
+  assert.equal(ran.at(-1)[0], 'accept rules');
+  assert.equal(ran.at(-1)[1].kept, true);
+});
+
+void test('a repo that never met Delamain, a setup still open and a recorded run have no repair', (t) => {
+  assert.equal(repairOffer(repo(t), REPAIR), null);
+  const open = repo(t, OLD);
+  writeState(open, { who: 'team' });
+  assert.equal(repairOffer(open, REPAIR), null);
+  writeState(open, { finishedAt: 'x' });
+  assert.equal(repairOffer(open, REPAIR).left, 3);
+  assert.equal(repairOffer(repo(t, { ...OLD, 'webui-data.json': '{}' }), REPAIR), null);
 });

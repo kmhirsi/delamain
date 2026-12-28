@@ -1,7 +1,7 @@
 import '../views/agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SETUP_ACTS, SETUP_LATER_KEY, drawSetupNote, setupNote } from './setup-note.mjs';
+import { SETUP_ACTS, SETUP_LATER_KEY, drawSetupNote, laterSetup, setupNote } from './setup-note.mjs';
 
 function storage() {
   const kept = new Map();
@@ -122,4 +122,46 @@ void test('in private mode the banner offers only your private files', () => {
   drawSetupNote(strip, shared, 'inbox', { storage: null });
   assert.match(strip.textContent, /Nothing is added to acme\/payments\./u);
   assert.doesNotMatch(strip.textContent, /install/u);
+});
+
+const part = (id, ok = false) => ({ id, ok, name: id, words: id });
+const repairable = (parts, more) => {
+  const made = model(['a', 'b', 'c'], more);
+  return { ...made, webui: { ...made.webui, repair: { left: parts.filter((one) => !one.ok).length, parts } } };
+};
+
+void test('a setup with wrong parts leads to its steps, and names the parts', () => {
+  const strip = document.createElement('div');
+  const parts = [part('who', true), part('map'), part('stories'), part('rules'), part('board')];
+  drawSetupNote(strip, repairable(parts), 'home', { storage: storage() });
+  assert.match(strip.textContent, /3 things left to set up/u);
+  assert.match(strip.textContent, /The map, the stories, the rules and the board need a repair\./u);
+  const link = strip.querySelector('a');
+  assert.deepEqual([link.getAttribute('href'), link.textContent], ['#start', 'Fix it step by step']);
+  assert.deepEqual(
+    [...strip.querySelectorAll('button')].map((one) => one.textContent),
+    ['Later'],
+  );
+  drawSetupNote(strip, repairable([part('map')]), 'home', { storage: storage() });
+  assert.match(strip.textContent, /The map needs a repair\./u);
+  drawSetupNote(strip, repairable([part('map')]), 'start', { storage: storage() });
+  assert.equal(strip.hidden, true, 'the page of the steps has no strip');
+});
+
+void test('while something blocks Start the steps come first and the chat second', () => {
+  const strip = document.createElement('div');
+  const drafts = [];
+  const draft = (...sent) => drafts.push(sent);
+  drawSetupNote(strip, repairable([part('board')], { blocking: 1 }), 'home', { storage: storage(), draft });
+  assert.match(strip.textContent, /1 of them blocks Start\. The board needs a repair\./u);
+  assert.ok(strip.querySelector('a.primary'));
+  press(strip, 'Let a chat do all of it');
+  assert.deepEqual(drafts, [[PROMPT, { mode: 'auto' }]]);
+});
+
+void test('Not now on the page of the steps hides the strip like Later', () => {
+  const kept = storage();
+  const now = repairable([part('map')]);
+  laterSetup(now, kept);
+  assert.equal(setupNote(now, 'home', kept), null);
 });
