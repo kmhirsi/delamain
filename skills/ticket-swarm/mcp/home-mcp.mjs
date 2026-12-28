@@ -2,6 +2,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { DRAFT_VIEWS, EDITS_MAX, FILES_MAX, readDraft, TITLE_MAX } from './draft-edits.mjs';
+import { REPORT, REPORT_SPEC, runReport } from './audit-tool.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
 
@@ -94,6 +95,9 @@ function check(args, tool) {
   if (FINDING_TOOLS.includes(tool)) {
     return runFindings(tool, args);
   }
+  if (tool === REPORT) {
+    return runReport(args, ROOT);
+  }
   return tool === PROPOSE ? checkPropose(args) : checkShow(args);
 }
 
@@ -114,6 +118,7 @@ const TOOLS = [
       )}. The draft shows in the chat with its diff and on the view; the owner accepts it, discards it or asks for a change. Each call carries the whole change against the files on disk.`,
     inputSchema: PROPOSE_SCHEMA,
   },
+  REPORT_SPEC,
   ...FINDING_SPECS,
 ];
 

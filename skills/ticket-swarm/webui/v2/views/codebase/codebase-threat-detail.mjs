@@ -1,24 +1,11 @@
 import { baseName, isDraft, outOf } from './codebase-threats.mjs';
-import { askDelamain, auditAsk, fixSeed } from './codebase-threat-prompt.mjs';
+import { auditItems } from './codebase-threat-audit.mjs';
+import { act, nameOf, placeButton, refusalOf, wordsForm } from './codebase-threat-kit.mjs';
+import { fixSeed } from './codebase-threat-prompt.mjs';
 import { agentButton } from '../../shell/agent-button.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 
 const PROOFS = ['Tested', 'Attacked', 'Verified by a person', 'Proven'];
-const REASON_MAX = 300;
-
-export function act(words, press, props = {}) {
-  const el = h('button', { type: 'button', ...props }, ...[words].flat());
-  el.addEventListener('click', press);
-  return el;
-}
-
-export const nameOf = (list, id) => {
-  const found = list.find((one) => one.id === id);
-  return found?.name ?? found?.title;
-};
-
-const placeButton = ({ file, line }, open) =>
-  act(line ? `${baseName(file)}:${line}` : baseName(file), () => open(file, line), { class: 'th-place', title: file });
 
 const checkOf = (threat) => threat.proof.find((one) => one.kind === 'verified') ?? null;
 const holds = (proof) => !proof.problem && !proof.dropped;
@@ -81,40 +68,6 @@ function leaveOut(threat, { dropped, drop }) {
   return act(out ? 'Put it back' : 'Leave it out', () => drop(id, !out), { 'data-act': 'leave-out' });
 }
 
-function reasonForm(threat, { asking, onThreat, ask, pending }) {
-  const field = h('input', {
-    name: 'reason',
-    maxlength: String(REASON_MAX),
-    required: true,
-    autocomplete: 'off',
-    'data-keep': 'threat-reason',
-  });
-  field.value = asking.reason;
-  field.addEventListener('input', () => {
-    asking.reason = field.value;
-  });
-  const form = h(
-    'form',
-    { class: 'th-reason' },
-    h('label', { class: 'field' }, 'Why can you live with it? One sentence.', field),
-    h(
-      'div',
-      { class: 'th-acts' },
-      h(
-        'button',
-        { type: 'submit', class: 'primary', disabled: pending, 'data-act': 'accept-risk' },
-        'Accept the risk',
-      ),
-      act('Cancel', () => ask(null)),
-    ),
-  );
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    onThreat('accept', threat.id, field.value);
-  });
-  return form;
-}
-
 function checkButton(threat, { onThreat, pending }) {
   const check = checkOf(threat);
   return check && holds(check)
@@ -126,12 +79,43 @@ function checkButton(threat, { onThreat, pending }) {
       });
 }
 
+function auditButton(threat, { audit, auditing }) {
+  const busy = auditing === threat.id;
+  const words = busy ? 'Getting the checklist…' : threat.audit ? 'Audit again' : 'Audit this';
+  return agentButton(words, threat.id, audit, { props: { 'data-act': 'audit', disabled: busy } });
+}
+
+function questionFor(threat, opts) {
+  const { asking, model, onThreat } = opts;
+  if (asking?.id === threat.id) {
+    return wordsForm(
+      { asks: 'Why can you live with it? One sentence.', sends: 'Accept the risk', data: 'accept-risk' },
+      opts,
+      (reason) => onThreat('accept', threat.id, reason),
+    );
+  }
+  return asking?.id === `holds ${threat.id}`
+    ? wordsForm(
+        {
+          asks: `${nameOf(model.actors, threat.from)}: what do they already have? For example: only a browser, or a login of their own.`,
+          sends: 'Save and audit',
+          data: 'say-holds',
+        },
+        opts,
+        (said) => onThreat('holds', threat.id, said),
+      )
+    : null;
+}
+
 function threatActs(threat, opts) {
   const { model, onThreat, ask, asking, pending } = opts;
   if (threat.state === 'accepted') {
     return [act('Reopen', () => onThreat('reopen', threat.id), { disabled: pending, 'data-act': 'reopen' })];
   }
-  const audit = agentButton('Audit this', auditAsk(threat, model), askDelamain, { props: { 'data-act': 'audit' } });
+  const audit = auditButton(threat, opts);
+  if (threat.doubted) {
+    return [audit];
+  }
   if (threat.state === 'guarded') {
     return [audit, checkButton(threat, opts)];
   }
@@ -150,14 +134,14 @@ function threatActs(threat, opts) {
 }
 
 function actRows(threat, opts) {
-  const { draft, branch, asking, refused, model } = opts;
+  const { draft, branch, model } = opts;
   if (draft || branch !== null) {
     return [isDraft(model) ? leaveOut(threat, opts) : null];
   }
   return [
     h('div', { class: 'th-acts' }, ...threatActs(threat, opts)),
-    asking?.id === threat.id ? reasonForm(threat, opts) : null,
-    refused?.id === threat.id ? h('p', { class: 'th-problem', role: 'alert' }, refused.words) : null,
+    questionFor(threat, opts),
+    refusalOf(threat.id, opts),
     isDraft(model) ? leaveOut(threat, opts) : null,
   ];
 }
@@ -175,5 +159,6 @@ export function threatDetail(threat, opts) {
     proofRow(threat, opts.open),
     droppedLine(threat),
     ...actRows(threat, opts),
+    ...(opts.branch === null && !opts.draft ? auditItems(threat, opts) : []),
   );
 }

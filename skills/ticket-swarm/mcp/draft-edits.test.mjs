@@ -75,7 +75,7 @@ describe('a draft read from a call', () => {
 
   it('takes a threat model whose places are in the code, on its own, also where the repo has no docs/agents', () => {
     const model = {
-      actors: [{ id: 'guest', name: 'A guest' }],
+      actors: [{ id: 'guest', name: 'A guest', holds: 'a bell to ring' }],
       assets: [{ id: 'safe', name: 'The safe' }],
       threats: [
         {

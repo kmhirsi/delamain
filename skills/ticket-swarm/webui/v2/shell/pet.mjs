@@ -22,6 +22,7 @@ import { orb } from './marks.mjs';
 import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull } from './motion.mjs';
 import { setOrb } from './orb-loop.mjs';
 import { orbitAt, orbitChats } from './orbit.mjs';
+import { refreshAudits } from './audits.mjs';
 import { onPetPrompt, onPetRect } from './pet-ask.mjs';
 import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
@@ -1400,11 +1401,18 @@ const draftsOf = (thread) =>
     .map((item) => `${item.id}:${item.state}`)
     .join(' ');
 
+const auditsIn = (thread) =>
+  (thread?.items ?? []).filter((item) => item.kind === 'audited' && item.state === 'taken').length;
+
 function onThread(answer) {
   const before = draftsOf(state.thread);
+  const audits = auditsIn(state.thread);
   state.thread = mergeThread(state.thread, answer);
   if (draftsOf(state.thread) !== before) {
     void refreshDrafts();
+  }
+  if (auditsIn(state.thread) !== audits) {
+    void refreshAudits();
   }
   if (state.pending && state.thread.items.slice(state.sentCount).some((item) => item.kind === 'you')) {
     state.pending = null;

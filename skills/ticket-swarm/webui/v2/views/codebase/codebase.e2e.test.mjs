@@ -2565,8 +2565,88 @@ void test('an open threat can be audited, planned, or accepted with a reason, an
   await box.locator('[data-act="reopen"]').click();
   await box.locator('[data-act="audit"]').click();
   assert.deepEqual(sent.at(-1), { act: 'reopen', id: 'steal', digest: 'two' });
+  await box.getByLabel(/^A website: what do they already have\?/u).fill('only a page you open');
+  const told = next({}, 'four');
+  told.threatModel.actors = [{ ...THREAT_MODEL.actors[0], holds: 'only a page you open' }, THREAT_MODEL.actors[1]];
+  answers.push({ body: told });
+  await box.locator('[data-act="say-holds"]').click();
   await askBox(page).waitFor();
+  assert.deepEqual(sent.at(-1), { act: 'holds', id: 'steal', digest: 'three', reason: 'only a page you open' });
   assert.match(await askBox(page).inputValue(), /^Audit one threat/u);
+});
+
+const AUDIT = {
+  at: '2026-12-28',
+  found: 1,
+  dropped: [{ title: 'A guess', why: 'the repo has no file x.mjs' }],
+  held: ['The host check'],
+  read: ['webui/play.mjs', 'saves/store.mjs'],
+  changed: [],
+  findings: [
+    {
+      id: 'h1',
+      title: 'Any page can ask',
+      attack: 'Sends a form.',
+      guard: 'None looks at the origin.',
+      file: 'webui/play.mjs',
+      line: 2,
+      quote: 'x',
+      severity: 'high',
+      sure: 80,
+      state: 'open',
+      problem: null,
+    },
+  ],
+};
+
+async function auditedModel(t, audit) {
+  const actors = THREAT_MODEL.actors.map((one) => ({ ...one, holds: 'only a page you open' }));
+  const body = threatBody({ ...THREAT_MODEL, actors, state: 'confirmed' }, { branch: null, audits: { build: audit } });
+  const opened = await codebase(t, { hash: `${SECURITY}&threat=build`, body });
+  const sent = [];
+  const answers = [];
+  await opened.page.route(
+    (url) => url.pathname === '/codebase/audits/act',
+    (route) => {
+      const { status = 200, body: said } = answers.shift();
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(said) });
+    },
+  );
+  return { ...opened, box: sideBox(opened.page), sent, answers };
+}
+
+void test('what an audit found is for the owner to decide, one by one', OPTIONS, async (t) => {
+  const { box, sent, answers } = await auditedModel(t, AUDIT);
+  await box.getByText('An audit found 1 hole').waitFor();
+  await box.locator('[data-threat="build"] .chip', { hasText: '1 found' }).waitFor();
+  assert.equal(await box.locator('[data-act="check"]').count(), 0, 'nobody checks a guard with an open hole');
+  await box.locator('[data-finding="h1"]').click();
+  await box.getByText('None looks at the origin.').waitFor();
+  assert.match(await box.locator('[data-act="plan-finding"]').getAttribute('href'), /^#plan\?file=webui%2Fplay\.mjs/u);
+  answers.push({ status: 409, body: { error: 'It changed.' } });
+  await box.locator('[data-act="dismiss-finding"]').click();
+  await box.getByText('It changed.').waitFor();
+  const settled = { ...AUDIT, findings: [{ ...AUDIT.findings[0], state: 'dismissed' }] };
+  answers.push({ body: { audits: { build: settled } } });
+  await box.locator('[data-act="dismiss-finding"]').click();
+  await box.getByText('Nothing left to decide').waitFor();
+  assert.deepEqual(sent.at(-1), { act: 'dismiss', threat: 'build', id: 'h1' });
+  await box.locator('[data-act="check"]').waitFor();
+  await box.getByText('You decided').click();
+  answers.push({ body: { audits: { build: AUDIT } } });
+  await box.locator('[data-act="reopen-finding"]').click();
+  await box.getByText('An audit found 1 hole').waitFor();
+});
+
+void test('an audit that found nothing never reads as safe, and says when it is out of date', OPTIONS, async (t) => {
+  const none = { ...AUDIT, found: 0, findings: [], dropped: [], changed: ['saves/store.mjs'] };
+  const { box } = await auditedModel(t, none);
+  await box.getByText('Nothing found').waitFor();
+  await box.getByText('2026-12-28, 2 files read').waitFor();
+  await box.getByText('That is no proof that it is safe.').waitFor();
+  await box.getByText('Out of date: store.mjs changed since. Audit again.').waitFor();
+  assert.equal(await box.locator('.th-audit .chip').count(), 0);
 });
 
 void test(

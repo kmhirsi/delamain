@@ -2,12 +2,19 @@ import { ThreatError, digestOf, hashOf, parseThreats, written } from './threat-m
 
 const REASON_MAX = 300;
 
+const oneLine = (value) => (typeof value === 'string' ? value.replaceAll(/\s+/gu, ' ').trim() : '');
+
+export const isClear = (holds) => {
+  const said = oneLine(holds);
+  return said.length <= REASON_MAX && said.split(' ').length > 1;
+};
+
 const bare = ({ accepted: _reason, acceptedAt: _day, ...threat }) => threat;
 const unchecked = (threat) => (threat.proof ?? []).filter((one) => one.kind !== 'verified');
 
 const ACTS = {
   accept: (threat, { reason, at }) => {
-    const said = typeof reason === 'string' ? reason.replaceAll(/\s+/gu, ' ').trim() : '';
+    const said = oneLine(reason);
     if (!said || said.length > REASON_MAX) {
       throw new ThreatError(400, `Say in one sentence, of at most ${REASON_MAX} characters, why you accept the risk.`);
     }
@@ -30,7 +37,18 @@ const ACTS = {
   uncheck: (threat) => ({ ...threat, proof: unchecked(threat) }),
 };
 
-export const isAct = (act) => Object.hasOwn(ACTS, act);
+function heldBy(model, id, reason) {
+  if (!isClear(reason)) {
+    throw new ThreatError(400, 'Say in a few words what this attacker already has before the attack.');
+  }
+  const { from } = model.threats.find((one) => one.id === id);
+  return {
+    ...model,
+    actors: model.actors.map((one) => (one.id === from ? { ...one, holds: oneLine(reason) } : one)),
+  };
+}
+
+export const isAct = (act) => act === 'holds' || Object.hasOwn(ACTS, act);
 
 export function actedText(text, { act, id, digest, ...rest }) {
   const { model, errors } = parseThreats(text);
@@ -44,7 +62,10 @@ export function actedText(text, { act, id, digest, ...rest }) {
   if (!model.threats.some((one) => one.id === id)) {
     throw new ThreatError(404, 'There is no such threat.');
   }
-  const next = { ...model, threats: model.threats.map((one) => (one.id === id ? ACTS[act](one, rest) : one)) };
+  const next =
+    act === 'holds'
+      ? heldBy(model, id, rest.reason)
+      : { ...model, threats: model.threats.map((one) => (one.id === id ? ACTS[act](one, rest) : one)) };
   const own = model.confirmed?.model === held;
   return written(own ? { ...next, confirmed: { ...model.confirmed, model: digestOf(next) } } : next);
 }

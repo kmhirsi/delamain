@@ -11,6 +11,7 @@ import { THREAT_DOC } from '../../health/architecture/threat-model.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
+import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
 import { agyChats, agySkill } from './pet-agy.mjs';
@@ -34,6 +35,7 @@ import {
   FINDING_CALLS,
   PROPOSE_TOOL,
   reduce,
+  REPORT_TOOL,
   SHOW_TOOL,
   since as changedSince,
   WRITING_CALLS,
@@ -72,7 +74,10 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     '--settings',
     JSON.stringify(
       withGuards(root, {
-        permissions: { allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, ...FINDING_CALLS], deny: [`Edit(${THREAT_DOC})`] },
+        permissions: {
+          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ...FINDING_CALLS],
+          deny: [`Edit(${THREAT_DOC})`],
+        },
       }),
     ),
     '--append-system-prompt',
@@ -281,6 +286,9 @@ export function petSessions({
       if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
         void makeDraft(t, block);
       }
+      if (block?.type === 'tool_use' && block.name === REPORT_TOOL) {
+        takeReport(t, block);
+      }
     }
     if (used.some((c) => c?.type === 'tool_use' && EDIT_TOOLS.has(c.name))) {
       t.edited = true;
@@ -314,6 +322,28 @@ export function petSessions({
       patchDraft(old.thread, old.id, { state: 'replaced' });
     }
     patchDraft(t.id, id, made.patch);
+  }
+
+  function takeReport(t, block) {
+    const id = draftId(block.id);
+    let read;
+    try {
+      read = takeAudit(root, block.input ?? {}, { now: now() });
+    } catch (error) {
+      read = { ok: false, error: error.message };
+    }
+    patchDraft(
+      t.id,
+      id,
+      read.ok
+        ? { state: 'taken', title: read.title, found: read.findings.length, dropped: read.dropped.length }
+        : { state: 'failed', error: read.error },
+    );
+    if (read.ok) {
+      try {
+        onEdit?.();
+      } catch {}
+    }
   }
 
   async function settleDraft(run, { edits = false } = {}) {

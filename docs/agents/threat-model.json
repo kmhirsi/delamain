@@ -1,13 +1,48 @@
 {
   "confirmed": null,
   "actors": [
-    { "id": "stranger", "name": "A stranger on GitHub", "does": "writes an issue" },
-    { "id": "site", "name": "A website you visit", "does": "calls your PC" },
-    { "id": "tail", "name": "Someone on your Tailscale", "does": "opens Delamain" },
-    { "id": "pkg", "name": "A package author", "does": "ships bad code" },
-    { "id": "repo", "name": "A repo you open", "does": "brings its commands" },
-    { "id": "net", "name": "Someone on the network", "does": "poses as a machine" },
-    { "id": "slip", "name": "An agent that slips", "does": "does more than asked" }
+    {
+      "id": "stranger",
+      "name": "A stranger on GitHub",
+      "does": "writes an issue",
+      "holds": "a GitHub account and no rights on this repo"
+    },
+    {
+      "id": "site",
+      "name": "A website you visit",
+      "does": "calls your PC",
+      "holds": "only a page open in your browser"
+    },
+    {
+      "id": "tail",
+      "name": "Someone on your Tailscale",
+      "does": "opens Delamain",
+      "holds": "a device in your Tailscale network"
+    },
+    {
+      "id": "pkg",
+      "name": "A package author",
+      "does": "ships bad code",
+      "holds": "the rights to publish a package Delamain installs"
+    },
+    {
+      "id": "repo",
+      "name": "A repo you open",
+      "does": "brings its commands",
+      "holds": "files in a repo you chose to open"
+    },
+    {
+      "id": "net",
+      "name": "Someone on the network",
+      "does": "poses as a machine",
+      "holds": "the same network as you, and no login"
+    },
+    {
+      "id": "slip",
+      "name": "An agent that slips",
+      "does": "does more than asked",
+      "holds": "the tools and rights you gave the agent"
+    }
   ],
   "assets": [
     { "id": "pc", "name": "Your PC" },

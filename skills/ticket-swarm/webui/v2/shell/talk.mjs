@@ -414,6 +414,33 @@ export function draftCard(item, onDraft, given) {
   );
 }
 
+const reportWords = ({ found, dropped }) =>
+  [
+    found === 0 ? 'Nothing found. That is no proof that it is safe.' : `${found} found, for you to decide on.`,
+    dropped > 0 ? `${dropped} left out: not in the code.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+export function auditCard(item) {
+  const props = { class: 'talk-ask talk-draft', 'data-state': item.state, role: 'group', 'aria-label': 'An audit' };
+  const head = h('b', {}, icon('security'), item.title ? ` Audit: ${item.title}` : ' Audit');
+  if (item.state === 'building') {
+    return h('div', props, head, h('p', { class: 'ck-meta' }, 'Looking for each line in the code…'));
+  }
+  if (item.state === 'failed') {
+    return h('div', props, head, h('p', { class: 'ck-meta' }, item.error));
+  }
+  const target = `#codebase?${new URLSearchParams({ lens: 'security', threat: item.threat })}`;
+  return h(
+    'div',
+    props,
+    head,
+    h('p', { class: 'ck-meta' }, reportWords(item)),
+    h('div', { class: 'talk-ask-row' }, h('a', { class: 'btn primary', href: target }, 'See it on the map')),
+  );
+}
+
 export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {}) {
   switch (item.kind) {
     case 'you':
@@ -428,6 +455,8 @@ export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {})
       return shownLink(item);
     case 'proposed':
       return draftCard(item, onDraft, ctx);
+    case 'audited':
+      return auditCard(item);
     case 'note':
       return noteItem(item, ctxOf(ctx, key));
     default:

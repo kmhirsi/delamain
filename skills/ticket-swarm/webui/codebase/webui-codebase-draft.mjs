@@ -145,7 +145,7 @@ export async function draftOf(root, { file, before, after, texts = { [file]: aft
   if (file === THREAT_DOC) {
     const threatModel = readThreats(after, diskTree(root));
     const changes = await changesOf(root, { file, before, after });
-    return { ...servedOf(root, { ...(await codebaseOf(root, { exec })), threatModel }), changes };
+    return { ...servedOf(root, { ...(await codebaseOf(root, { exec })), threatModel }), audits: {}, changes };
   }
   const sha = await headOf(root, exec);
   const snapshot = await commitArchitecture(root, { exec, sha, texts });

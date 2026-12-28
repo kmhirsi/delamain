@@ -73,3 +73,13 @@ test('an act that makes no sense is refused in words', () => {
   assert.throws(() => actedText('{', { act: 'check', id: 'held', digest: 'x' }), /Mend it first/u);
   assert.deepEqual(['check', 'confirm', 'toString'].map(isAct), [true, false, false]);
 });
+
+test('the owner says what an attacker already has, and the model stays confirmed', () => {
+  const said = run('holds', 'open-one', { reason: ' a login\n of their own ' });
+  assert.equal(JSON.parse(said).actors[0].holds, 'a login of their own');
+  assert.equal(read(said).state, 'confirmed');
+  for (const reason of ['', 'access', null, 'a '.repeat(200)]) {
+    assert.throws(() => run('holds', 'open-one', { reason }), { status: 400 });
+  }
+  assert.throws(() => run('holds', 'gone', { reason: 'a login' }), { status: 404 });
+});
