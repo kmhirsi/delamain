@@ -35,10 +35,10 @@ test('content that loads above a pressed section does not let go of it, a scroll
   assert.equal(pinHeld(null, 0, at(0)), false);
 });
 
-test('a pressed section is kept in place while the page settles, until the user moves it by hand', () => {
+test('a pressed section is put back when the page changes size, until the user moves it by hand', () => {
   const pin = { since: 1000 };
-  assert.equal(settling(pin, 1500, 900), true);
-  assert.equal(settling(pin, 1500, 1200), false);
-  assert.equal(settling(pin, 3500, 900), false);
-  assert.equal(settling(null, 1500, 900), false);
+  assert.equal(settling(pin, 900), true);
+  assert.equal(settling(pin, 1200), false);
+  assert.equal(settling({ since: 0 }, 0), false);
+  assert.equal(settling(null, 900), false);
 });

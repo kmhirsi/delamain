@@ -306,9 +306,9 @@ void test(
     });
     assert.deepEqual(await current(), ['#ui/assets']);
     const kept = await page.evaluate(async () => {
+      const { render } = await import('/v2/views/ui/ui.mjs');
       const view = document.querySelector('#view');
       const before = { node: view.querySelector('.ui'), top: view.scrollTop };
-      const { render } = await import('/v2/views/ui/ui.mjs');
       render(view, {}, { view: 'ui', arg: 'assets' });
       return view.querySelector('.ui') === before.node && view.scrollTop === before.top;
     });
