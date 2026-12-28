@@ -151,6 +151,7 @@ export function petSessions({
   now = Date.now,
   idleMs = IDLE_MS,
   onEdit = null,
+  onAsks = () => {},
   dir = path.join(root, '.claude', 'swarm', 'pet'),
   drafts = petDrafts({ root, dir, now }),
 }) {
@@ -276,6 +277,7 @@ export function petSessions({
         input: event.request.input ?? {},
         questions: questionsOf(event.request.tool_name, event.request.input),
         suggestions: event.request.permission_suggestions ?? [],
+        at: now(),
       });
     }
     if (event.type === 'system' && event.subtype === 'init' && Array.isArray(event.skills) && event.skills.length > 0) {
@@ -283,6 +285,9 @@ export function petSessions({
     }
     const spent = t.state.meta.cost;
     apply(t, event);
+    if (event.type === 'control_request') {
+      onAsks();
+    }
     if (event.type === 'result') {
       track(t, event, spent);
     }
@@ -410,6 +415,7 @@ export function petSessions({
       t.asks.clear();
       apply(t, { type: 'pet/exit', text });
       save(t);
+      onAsks();
     };
     child.once?.('close', () => gone(err.trim().split('\n').at(-1)?.slice(0, 300) ?? ''));
     child.once?.('error', (error) => gone(`The agent could not start: ${error.message}`));
@@ -558,6 +564,7 @@ export function petSessions({
     t.asks.delete(ask);
     DRIVE[t.settings.provider].answer(t, ask, choice, pending, answers);
     apply(t, { type: 'pet/answered', id: ask, choice, answers });
+    onAsks();
     return { ok: true };
   }
 
@@ -573,6 +580,7 @@ export function petSessions({
       }
       t.asks.clear();
       apply(t, { type: 'pet/stopped' });
+      onAsks();
     }
     return { ok: true };
   }
@@ -706,6 +714,22 @@ export function petSessions({
       .slice(0, LIST_MAX);
   }
 
+  const waiting = () =>
+    [...threads.values()].flatMap((t) =>
+      t.state.items
+        .filter((item) => item.kind === 'ask' && item.state === 'open' && t.asks.has(item.id))
+        .map(({ id, title, detail, always, questions = null }) => ({
+          chat: t.id,
+          name: t.title,
+          ask: id,
+          title,
+          detail,
+          always,
+          questions,
+          at: t.asks.get(id).at ?? now(),
+        })),
+    );
+
   function close() {
     for (const t of threads.values()) {
       clearTimeout(t.idle);
@@ -728,6 +752,7 @@ export function petSessions({
     taskOutput,
     view,
     list,
+    waiting,
     close,
     drafts: draftActs,
     dir,

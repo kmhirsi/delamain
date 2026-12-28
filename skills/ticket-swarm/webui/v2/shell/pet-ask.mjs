@@ -1,5 +1,7 @@
 let write = () => {};
 let rect = () => null;
+let open = () => {};
+let shown = () => false;
 
 export function onPetPrompt(act) {
   write = act;
@@ -12,3 +14,12 @@ export function onPetRect(read) {
 }
 
 export const petRect = () => rect();
+
+export function onPetOpen(act, shows) {
+  open = act;
+  shown = shows;
+}
+
+export const petOpen = (id) => open(id);
+
+export const petShows = (id) => shown(id);

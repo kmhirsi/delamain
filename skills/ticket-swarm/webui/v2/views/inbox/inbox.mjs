@@ -1,10 +1,12 @@
 import { permission, askPermission } from '../../shell/alarm.mjs';
+import { answerPath } from '../../shell/answer-path.mjs';
 import { h, icon } from '../../shell/dom.mjs';
 import { elapsed, ticketNode } from '../feature/node.mjs';
 import { pendingNote } from '../../shell/pending.mjs';
 import { demoBadge, demoHref } from '../execution/proof.mjs';
 import { eventTime } from '../../shell/status.mjs';
 import { ask } from '../inspector/ticket-actions.mjs';
+import { petOpen } from '../../shell/pet-ask.mjs';
 import { petSees } from '../../shell/pet-context.mjs';
 import { justSent, publishReview, reviewStamp } from './publish-review.mjs';
 import { inboxContext } from './inbox-context.mjs';
@@ -13,6 +15,7 @@ import { markRead, onRead, storedReadAt, trayNotices } from './notices.mjs';
 export const KINDS = {
   permission: { word: 'Permission', icon: 'lock', tone: 'amber' },
   question: { word: 'Question', icon: 'question', tone: 'blue' },
+  chat: { word: 'A chat asks', icon: 'question', tone: 'amber' },
   stop: { word: 'Stopped', icon: 'died', tone: 'red' },
   died: { word: 'Runner crashed', icon: 'died', tone: 'red' },
   pr: { word: 'Ready to review', icon: 'pr', tone: 'purple' },
@@ -75,7 +78,7 @@ async function send(item, action) {
   state.pending.add(item.id);
   const next = state.items[state.index + 1] ?? state.items[state.index - 1];
   open(next?.id ?? item.id);
-  const ran = await state.nav.post(action.parent === undefined ? '/action' : '/orch', action);
+  const ran = await state.nav.post(answerPath(action), action);
   if (ran) {
     setTimeout(() => {
       state.pending.delete(item.id);
@@ -158,6 +161,9 @@ function buttons(item, found) {
   if (found?.feature.n) {
     const hash = `#feature/${found.feature.n}?sel=${item.ticket}`;
     answers.push(button('O', 'Open the ticket', { click: () => state.nav.go(hash) }));
+  }
+  if (item.chat) {
+    answers.push(button('O', 'Open the chat', { click: () => petOpen(item.chat) }));
   }
   return h('div', { class: 'inbox-answers' }, ...answers);
 }

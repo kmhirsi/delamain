@@ -728,6 +728,22 @@ describe('the pet prompt', () => {
 });
 
 describe('the pet session, questions', () => {
+  it('says which chats wait for the owner, and tells at each change', async () => {
+    let told = 0;
+    const { pet, id, child } = await startDrafting(draftRepo(), { onAsks: () => (told += 1) });
+    assert.deepEqual(pet.waiting(), []);
+    const request = { subtype: 'can_use_tool', tool_name: 'Bash', input: { command: 'npm test' } };
+    child.feed({ type: 'control_request', request_id: 'r1', request });
+    await tick();
+    assert.deepEqual(
+      pet.waiting().map((one) => [one.chat, one.ask, one.questions, one.at > 0]),
+      [[id, 'r1', null, true]],
+    );
+    assert.equal(told, 1);
+    pet.answer({ id, ask: 'r1', choice: 'yes' });
+    assert.deepEqual([pet.waiting(), told], [[], 2]);
+  });
+
   it('shows a question of the agent whole, refuses a bare yes, and sends the answer back', async () => {
     const made = draftRepo();
     const { pet, id, child } = await startDrafting(made);

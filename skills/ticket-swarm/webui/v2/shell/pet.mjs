@@ -23,7 +23,7 @@ import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull }
 import { setOrb } from './orb-loop.mjs';
 import { orbitAt, orbitChats } from './orbit.mjs';
 import { refreshAudits } from './audits.mjs';
-import { onPetPrompt, onPetRect } from './pet-ask.mjs';
+import { onPetOpen, onPetPrompt, onPetRect } from './pet-ask.mjs';
 import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
@@ -1550,6 +1550,14 @@ export function petDraft(text, brief = null, { cheap = false } = {}) {
 onPetRect(() => (showing() && !isInline() && !state.docked && !panel.hidden ? panel.getBoundingClientRect() : null));
 
 onPetPrompt(petDraft);
+
+onPetOpen(
+  (id) => {
+    showChat();
+    openChat(id);
+  },
+  (id) => id === state.id && (isInline() || state.open),
+);
 
 let slotFrame = 0;
 const slotWatch = new MutationObserver(() => {

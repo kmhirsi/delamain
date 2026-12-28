@@ -387,7 +387,7 @@ export function pageRoutes(options) {
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
-  const pet = petRoutes({ root, spawn, onEdit: edited });
+  const pet = petRoutes({ root, spawn, onEdit: edited, onAsks: changed });
   const repoActs = repoActRoutes({ root, onChange: edited });
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
