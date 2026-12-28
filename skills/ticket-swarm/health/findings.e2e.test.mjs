@@ -95,3 +95,15 @@ test('an accepted import is no new problem and no fixed one, and the next import
   const { fresh } = await changesOf(root, { problems: true, since: 'branch' });
   assert.deepEqual(fresh.find((one) => one.id === RULE).pairs, [['cli/export.mjs', 'webui/play.mjs']]);
 });
+
+test('the findings can be asked for one lens, and a lens that does not exist is refused', (t) => {
+  const root = repoOf(t);
+  const rule = new RegExp(`\\[${RULE}\\]`, 'u');
+  assert.match(call('plan', root, FINDINGS, { lens: 'structure' }).text, rule);
+  const quality = call('plan', root, FINDINGS, { lens: 'quality', hints: true });
+  assert.ok(quality.ok);
+  assert.doesNotMatch(quality.text, rule);
+  const wrong = run(root, '--lens', 'walrus');
+  assert.ok(!wrong.ok);
+  assert.match(wrong.text, /There is no lens walrus\. Name one of: structure, quality, security\./u);
+});

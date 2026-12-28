@@ -17,7 +17,6 @@ import {
   ACCEPTED,
   acceptedGroup,
   acceptedLine,
-  batchSeedOf,
   filesOf as findingFiles,
   groupsOf,
   isHint,
@@ -82,6 +81,7 @@ import { contractBox, countOf } from '../contract/contract-box.mjs';
 import { pinch } from '../../shell/pinch.mjs';
 import { closeMenus, iconButton } from '../../shell/canvas-kit.mjs';
 import { h, icon } from '../../shell/dom.mjs';
+import { planAll } from './codebase-plan-all.mjs';
 import { seedIdea } from './health-quality.mjs';
 import { parseHash } from '../../shell/router.mjs';
 import { failureOf } from '../../shell/failure.mjs';
@@ -564,15 +564,11 @@ function listItems(snapshot, place, lens) {
   filter.value = list.query;
   const body = h('div', { class: 'cb-groups' });
   const scope = place ? (place.area ?? place.part) : 'the whole repo';
-  const planAll = h('a', { class: 'button cb-plan-all', 'data-act': 'plan-findings' });
+  const plan = planAll(snapshot, { place, lens, found, scope });
   list.draw = () => {
     const all = keptOf(found, list.query);
     const problems = all.filter((one) => !isHint(one));
-    const kept = problems.length > 0 ? problems : all;
-    planAll.hidden = kept.length === 0;
-    planAll.textContent = list.query ? `Plan the fix of these ${kept.length}` : `Plan the fix of all ${kept.length}`;
-    planAll.href = `#plan?${new URLSearchParams(batchSeedOf(kept, scope))}`;
-    planAll.title = 'Open a new feature with these findings written as the idea. Nothing is created until you send it.';
+    plan.draw(list.query);
     const groups = groupsOf(problems);
     const hints = groupsOf(all.filter(isHint));
     const accepted = [acceptedGroup(left, list.query)].filter((group) => group.rows.length > 0);
@@ -594,7 +590,7 @@ function listItems(snapshot, place, lens) {
     { class: 'cb-findings', role: 'group', 'aria-label': 'Findings' },
     found.length > 0 ? h('label', { class: 'field cb-find', 'data-size': 'small' }, filter) : null,
     body,
-    found.length > 0 ? h('p', { class: 'cb-plan' }, planAll) : null,
+    found.length > 0 ? plan.el : null,
   );
 }
 

@@ -2042,7 +2042,15 @@ void test('the hints are not counted as things to look at, and are under a head 
   assert.equal(await rowOf(page, 'The pair 0.').count(), 0, 'closed at first');
   await page.locator('#view .cb-group', { hasText: 'Files that change together' }).click();
   await rowOf(page, 'The pair 0.').first().waitFor();
-  assert.match(await page.locator('#view .cb-plan-all').innerText(), new RegExp(`all ${problems}$`, 'u'));
+  const plan = page.locator('#view .cb-plan');
+  const [, all] = /^Plan the fix of all (\d+)$/u.exec(await plan.locator('.cb-plan-all').innerText());
+  const sides = await plan.locator('.cb-plan-sides a').allInnerTexts();
+  assert.equal(sides[0], `Structure ${problems}`, 'the hints of the open lens are left out');
+  assert.equal(
+    sides.reduce((sum, side) => sum + Number(side.match(/\d+$/u)[0]), 0),
+    Number(all),
+    `every lens is in the count: ${sides.join(', ')}`,
+  );
 });
 
 void test(
