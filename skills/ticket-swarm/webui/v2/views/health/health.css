@@ -107,14 +107,6 @@
   font-size: var(--text-heading);
 }
 
-.loud-choice h3 {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  font-size: var(--text-body);
-}
-
 .picks {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
@@ -271,9 +263,18 @@
   align-items: stretch;
 }
 
+.health .vw > header {
+  flex-wrap: wrap;
+}
+
 .vw > header > div {
   display: grid;
+  flex: 1;
   gap: 0;
+}
+
+.health .vw > header > div {
+  min-width: 7rem;
 }
 
 .vw .ckb b {
