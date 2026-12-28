@@ -66,11 +66,11 @@ export function petRoutes({ root, spawn, sessions: given, onEdit, home }) {
     '/pet/send': (body) => sessions.send(messageOf(root, body, checkUploads(body?.uploads))),
     '/pet/preview': (body) => sessions.preview(messageOf(root, body, previewUploads(body?.uploads))),
     '/pet/answer': (body) => {
-      const choice = pick(body?.choice, ['yes', 'always', 'no']);
+      const choice = Array.isArray(body?.answers) ? 'answered' : pick(body?.choice, ['yes', 'always', 'no']);
       if (!choice || typeof body?.ask !== 'string') {
-        throw new PetError(400, 'Answer yes, always or no.');
+        throw new PetError(400, 'Answer yes, always or no, or answer the questions.');
       }
-      return sessions.answer({ id: body.id, ask: body.ask, choice });
+      return sessions.answer({ id: body.id, ask: body.ask, choice, answers: body.answers });
     },
     '/pet/stop': (body) => sessions.stop({ id: body?.id }),
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),

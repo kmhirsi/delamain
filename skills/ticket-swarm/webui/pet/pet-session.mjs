@@ -30,6 +30,7 @@ import {
   SYSTEM,
 } from './pet-prompt.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
+import { answeredInput, checkAnswers, questionsOf } from './pet-questions.mjs';
 import {
   ATTACK_CALL,
   NOTES_CALL,
@@ -88,13 +89,13 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
   ];
 }
 
-export function answerLine(id, choice, ask) {
+export function answerLine(id, choice, ask, answers = null) {
   const response =
     choice === 'no'
       ? { behavior: 'deny', message: 'The owner said no. Do not try it again; say what you would do instead.' }
       : {
           behavior: 'allow',
-          updatedInput: ask.input,
+          updatedInput: answers ? answeredInput(ask.input, ask.questions, answers) : ask.input,
           ...(choice === 'always' && ask.suggestions.length > 0 ? { updatedPermissions: ask.suggestions } : {}),
         };
   return `${JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response } })}\n`;
@@ -273,6 +274,7 @@ export function petSessions({
     if (event.type === 'control_request' && event.request?.subtype === 'can_use_tool') {
       t.asks.set(event.request_id, {
         input: event.request.input ?? {},
+        questions: questionsOf(event.request.tool_name, event.request.input),
         suggestions: event.request.permission_suggestions ?? [],
       });
     }
@@ -457,7 +459,7 @@ export function petSessions({
         t.child = null;
         child?.stdin?.end?.();
       },
-      answer: (t, ask, choice, pending) => t.child.stdin.write(answerLine(ask, choice, pending)),
+      answer: (t, ask, choice, pending, answers) => t.child.stdin.write(answerLine(ask, choice, pending, answers)),
       stopTask: (t, task) => t.child.stdin.write(controlLine({ subtype: 'stop_task', task_id: task.id })),
     },
     antigravity: agy,
@@ -543,15 +545,19 @@ export function petSessions({
     return { text, chars: text.length, parts: sizes };
   }
 
-  function answer({ id, ask, choice }) {
+  function answer({ id, ask, choice, answers: given = null }) {
     const t = need(id);
     const pending = t.asks.get(ask);
     if (!pending || !t.child) {
       throw new PetError(409, 'This question is no longer open.');
     }
+    const answers = pending.questions && choice !== 'no' ? checkAnswers(pending.questions, given) : null;
+    if (pending.questions && choice !== 'no' && !answers) {
+      throw new PetError(400, 'Answer every question first.');
+    }
     t.asks.delete(ask);
-    DRIVE[t.settings.provider].answer(t, ask, choice, pending);
-    apply(t, { type: 'pet/answered', id: ask, choice });
+    DRIVE[t.settings.provider].answer(t, ask, choice, pending, answers);
+    apply(t, { type: 'pet/answered', id: ask, choice, answers });
     return { ok: true };
   }
 

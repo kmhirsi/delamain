@@ -726,3 +726,37 @@ describe('the pet prompt', () => {
     assert.equal(line.response.response.behavior, 'deny');
   });
 });
+
+describe('the pet session, questions', () => {
+  it('shows a question of the agent whole, refuses a bare yes, and sends the answer back', async () => {
+    const made = draftRepo();
+    const { pet, id, child } = await startDrafting(made);
+    const input = {
+      questions: [{ question: 'Keep them?', header: 'Copies', options: [{ label: 'Keep' }, { label: 'Drop' }] }],
+    };
+    child.feed({
+      type: 'control_request',
+      request_id: 'r1',
+      request: { subtype: 'can_use_tool', tool_name: 'AskUserQuestion', tool_use_id: 't1', input },
+    });
+    const card = async () => (await pet.view({ id, since: -1 })).changed.at(-1)[1];
+    const open = await card();
+    assert.equal(open.detail, '');
+    assert.equal(open.title, 'It wants to ask you: Copies');
+    assert.deepEqual(
+      open.questions[0].options.map((one) => one.label),
+      ['Keep', 'Drop'],
+    );
+    assert.throws(() => pet.answer({ id, ask: 'r1', choice: 'yes' }), /Answer every question first/u);
+    pet.answer({ id, ask: 'r1', choice: 'answered', answers: ['Drop'] });
+    await tick();
+    const sent = child.written.findLast((one) => one.type === 'control_response');
+    assert.deepEqual(sent.response.response, {
+      behavior: 'allow',
+      updatedInput: { ...input, answers: { 'Keep them?': 'Drop' } },
+    });
+    const told = await card();
+    assert.deepEqual([told.state, told.answers], ['answered', ['Drop']]);
+    pet.close();
+  });
+});
