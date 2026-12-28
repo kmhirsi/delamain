@@ -8,7 +8,14 @@ const ROOT = join(import.meta.dirname, '..');
 const KIT = /\.(?:ck|kb|cl|tk|fv)-[\w-]+/gu;
 const HAS_KIT = /\.(?:ck|kb|cl|tk|fv)-[\w-]+/u;
 const KIT_SHEET = 'shell/chat.css';
-const KIT_MODULES = ['chat-box.mjs', 'chat-steps.mjs', 'code-block.mjs', 'file-viewer.mjs', 'talk.mjs'];
+const KIT_MODULES = [
+  'chat-box.mjs',
+  'chat-steps.mjs',
+  'code-block.mjs',
+  'file-viewer.mjs',
+  'talk.mjs',
+  'talk-question.mjs',
+];
 
 const sheets = readdirSync(ROOT, { recursive: true })
   .map((name) => name.replaceAll('\\', '/'))

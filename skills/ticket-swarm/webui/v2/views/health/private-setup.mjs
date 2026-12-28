@@ -1,6 +1,6 @@
 import { agentButton, delamainMark } from '../../shell/agent-button.mjs';
 import { banner } from '../../shell/banner.mjs';
-import { h } from '../../shell/dom.mjs';
+import { h, icon } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
 const TEAM_PROMPT =
@@ -69,7 +69,7 @@ const tag = (kind, words) => h('span', { class: 'chip', 'data-tone': kind }, wor
 
 function choiceScreen(nav) {
   const { plan, others } = state.data;
-  const [owner] = plan.sharedRepo.split('/');
+  const owner = plan.sharedRepo?.split('/')[0] ?? 'your account';
   const pushed = others === 1 ? '1 other person pushed' : `${others} other people pushed`;
   const mine = h(
     'section',
@@ -108,11 +108,9 @@ function choiceScreen(nav) {
     h(
       'p',
       { class: 'pv-sub' },
-      h('code', {}, plan.sharedRepo),
-      ' belongs to ',
-      h('b', {}, owner),
-      others > 0 ? `. ${pushed} to it this month.` : '.',
-      ' Nothing has been created yet.',
+      ...(plan.sharedRepo ? [h('code', {}, plan.sharedRepo), ' belongs to ', h('b', {}, owner), '. '] : []),
+      others > 0 ? `${pushed} to it this month. ` : '',
+      'Nothing has been created yet.',
     ),
     h('div', { class: 'pv-two' }, mine, team),
   ];
@@ -127,14 +125,23 @@ function nameInput(label, value, placeholder, key, redraw) {
   return input;
 }
 
-function step(n, title, about, end) {
+export function step(n, title, about, end, { ok = false } = {}) {
   return h(
     'li',
     { class: 'pv-row' },
-    h('span', { class: 'pv-step' }, String(n)),
+    h('span', { class: 'pv-step' }, ok ? icon('pass') : String(n)),
     h('div', { class: 'pv-grow' }, h('b', {}, title), h('p', {}, ...[about].flat())),
     end,
   );
+}
+
+function pushWords({ sharedRepo, canPush }) {
+  if (!sharedRepo) {
+    return 'Delamain knows it once the origin remote is a GitHub repo.';
+  }
+  return canPush
+    ? ['You can push to ', h('code', {}, sharedRepo), '.']
+    : ['You cannot push to ', h('code', {}, sharedRepo), ': name your fork.'];
 }
 
 function steps(nav) {
@@ -172,14 +179,7 @@ function steps(nav) {
       'A GitHub Project under your account.',
       h('span', { class: 'pv-field' }, h('code', {}, login), h('small', {}, 'new, private')),
     ),
-    step(
-      3,
-      'Where pull requests come from',
-      plan.canPush
-        ? ['You can push to ', h('code', {}, plan.sharedRepo), '.']
-        : ['You cannot push to ', h('code', {}, plan.sharedRepo), ': name your fork.'],
-      source,
-    ),
+    step(3, 'Where pull requests come from', pushWords(plan), source),
     step(
       4,
       'Company policy',

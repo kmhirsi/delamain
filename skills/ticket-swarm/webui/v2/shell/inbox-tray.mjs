@@ -1,6 +1,8 @@
+import { answerPath } from './answer-path.mjs';
 import { h, icon } from './dom.mjs';
 import { elapsed } from '../views/feature/node.mjs';
 import { pendingNote, sourcePending } from './pending.mjs';
+import { petOpen } from './pet-ask.mjs';
 import { demoBadge, demoHref } from '../views/execution/proof.mjs';
 import { ageOf, KINDS, place, timerText } from '../views/inbox/inbox.mjs';
 import { markRead, onRead, storedReadAt, trayNotices } from '../views/inbox/notices.mjs';
@@ -24,7 +26,7 @@ export const plainAnswers = (item) =>
 async function send(item, action, post) {
   state.pending.add(item.id);
   state.redraw();
-  const ran = await post(action.parent === undefined ? '/action' : '/orch', action);
+  const ran = await post(answerPath(action), action);
   if (ran) {
     setTimeout(() => {
       state.pending.delete(item.id);
@@ -64,6 +66,14 @@ function answers(item, tray, post) {
     const words = h('a', { class: 'button ghost', href: itemHref(item) }, 'Answer in words');
     words.addEventListener('click', () => tray.hidePopover());
     buttons.push(words);
+  }
+  if (item.kind === 'chat') {
+    const open = h('button', { type: 'button', class: 'ghost' }, 'Open the chat');
+    open.addEventListener('click', () => {
+      tray.hidePopover?.();
+      petOpen(item.chat);
+    });
+    buttons.push(open);
   }
   const badge = demoBadge(item.demo);
   return buttons.length > 0 || badge ? h('div', { class: 'inbox-answers' }, ...buttons, badge) : null;

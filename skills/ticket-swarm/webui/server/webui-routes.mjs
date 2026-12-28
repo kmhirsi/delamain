@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { pipelineSteps, probeRunner, reviewDoc } from '../../health/index.mjs';
+import { acceptRules, pipelineSteps, probeRunner, reopenRule, reviewDoc, turnOnRule } from '../../health/index.mjs';
 import { agentFileRoute } from '../agents/webui-agent-file.mjs';
 import { agentNewRoute } from '../agents/webui-agent-new.mjs';
 import { assistRoute } from '../agents/webui-assist.mjs';
@@ -317,6 +317,30 @@ async function healthAgain({ saved, changed }, { req, res }) {
   }
 }
 
+const LINT_ACTS = {
+  accept: (root, { ids, reason }) => acceptRules(root, ids, reason, new Date().toISOString().slice(0, 10)),
+  reopen: (root, { ids }) => reopenRule(root, ids[0]),
+  on: (root, { ids }) => turnOnRule(root, ids[0]),
+};
+
+async function healthLint({ root, saved, changed }, { req, res }) {
+  try {
+    guard(req);
+    const body = (await readBody(req)) ?? {};
+    const { act, ids } = body;
+    if (!Object.hasOwn(LINT_ACTS, act) || !Array.isArray(ids) || !ids.every((id) => typeof id === 'string' && id)) {
+      reply(res, 400, { error: 'Send an act (accept, reopen or on) and the ids of the rules.' });
+      return;
+    }
+    LINT_ACTS[act](root, body);
+    await saved(['lint-strict']);
+    changed();
+    reply(res, 200, { ok: true });
+  } catch (error) {
+    reply(res, error.status ?? 500, { error: error.message });
+  }
+}
+
 const RUN_CHECKS = new Set(['model-check']);
 
 async function healthRun({ runHealth, changed }, { req, res }) {
@@ -380,6 +404,7 @@ export function pageRoutes(options) {
     privateRun,
     publishing,
     boards,
+    healthNow,
   } = options;
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
@@ -387,11 +412,11 @@ export function pageRoutes(options) {
   const plans = planRoutes({ root, home, exec, spawn, changed, saved });
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
-  const pet = petRoutes({ root, spawn, onEdit: edited });
+  const pet = petRoutes({ root, spawn, onEdit: edited, onAsks: changed });
   const repoActs = repoActRoutes({ root, onChange: edited });
   const mine = privateRoutes({ root, run: privateRun, changed });
   const publish = publishRoutes({ root, publishing, changed });
-  const setup = setupRoutes({ root, changed, saved, run: privateRun });
+  const setup = setupRoutes({ root, changed, saved, run: privateRun, health: healthNow });
   const machines = machinesRoutes({ root, home: home ?? homedir(), spawn });
   const journeys = journeyRoutes({
     root,
@@ -430,6 +455,7 @@ export function pageRoutes(options) {
     ...publish.posts,
     ...machines.posts,
     '/setup': setup.post,
+    '/clean': setup.cleanPost,
     ...projectRoutes({ home: home ?? homedir() }),
     '/repos/open': openRoute({ root, home: home ?? homedir(), spawn, reach }),
     '/repos/stop': stopRoute({ root, home: home ?? homedir() }),
@@ -460,6 +486,7 @@ export function pageRoutes(options) {
     '/passport/more': own(passportMoreRoute({ root })),
     '/jobs': own(jobsRead({ root })),
     '/setup': own(setup.read),
+    '/clean': own(setup.clean),
     '/setup/draft': own(setup.draft),
     '/setup/boards': own(setup.boards),
     '/repos': own(reposRoute({ root, home: home ?? homedir() })),
@@ -495,6 +522,10 @@ export function pageRoutes(options) {
     }
     if (req.method === 'POST' && url.pathname === '/health-again') {
       void healthAgain({ saved, changed }, { req, res });
+      return true;
+    }
+    if (req.method === 'POST' && url.pathname === '/health-lint') {
+      void healthLint({ root, saved, changed }, { req, res });
       return true;
     }
     if (req.method === 'POST' && url.pathname === '/health-run') {

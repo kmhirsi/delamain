@@ -47,8 +47,8 @@ function timedCache({ read, ms, label, empty = [], done }, changed) {
 function timedCaches(source, changed, done, readHead) {
   const cache = (options) => timedCache(options, changed);
   const health = cache({ read: source.health, ms: HEALTH_MS, label: 'health checks', empty: null });
-  const recheckHealth = async () => {
-    await source.recheck?.();
+  const recheckHealth = async (only) => {
+    await source.recheck?.(only);
     await health.refresh(true);
   };
   const runHealth = async (provider, check) => {

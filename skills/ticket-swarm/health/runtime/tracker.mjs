@@ -8,6 +8,23 @@ const INIT = `node "${BOARD}" init <owner> <project-number> <owner/repo>`;
 
 const result = (status, detail, fix) => (fix ? { status, detail, fix } : { status, detail });
 
+const SILENT =
+  /rate limit|HTTP 5\d\d|unknown owner type|error connecting|dial tcp|no such host|ECONN|ETIMEDOUT|timed out|timeout/iu;
+
+function askGitHub(exec, args) {
+  try {
+    return { said: JSON.parse(exec('gh', args)) };
+  } catch (error) {
+    const words = String(error.stderr || error.message || error).trim();
+    if (!SILENT.test(words)) {
+      throw error;
+    }
+    return {
+      unread: { ...result('skip', `GitHub did not answer, so this was not checked: ${words}`), unread: true },
+    };
+  }
+}
+
 const noConfig = (root) => (existsSync(configPath(root)) ? null : result('skip', 'no board config'));
 
 function ghLogin(_root, { exec }) {
@@ -42,7 +59,11 @@ function boardConfig(root, { exec }) {
     return result('fail', `board.json lacks: ${missing.join(', ')}`, { command: INIT });
   }
   const args = ['project', 'field-list', String(cfg.number), '--owner', cfg.owner, '--format', 'json'];
-  const ids = new Set(JSON.parse(exec('gh', args)).fields.map((f) => f.id));
+  const { said, unread } = askGitHub(exec, args);
+  if (unread) {
+    return unread;
+  }
+  const ids = new Set(said.fields.map((f) => f.id));
   const gone = Object.entries(cfg.fields)
     .filter(([, field]) => !ids.has(field.id))
     .map(([key]) => key);
@@ -66,14 +87,18 @@ function triageLabels(root, { exec }) {
   }
   const { repo } = loadConfig(root);
   const args = ['label', 'list', '--repo', repo, '--limit', '500', '--json', 'name'];
-  const names = new Set(JSON.parse(exec('gh', args)).map((label) => label.name.toLowerCase()));
+  const { said, unread } = askGitHub(exec, args);
+  if (unread) {
+    return unread;
+  }
+  const names = new Set(said.map((label) => label.name.toLowerCase()));
   const wanted = triageLabelsOf(root);
   const missing = wanted.filter((label) => !names.has(label.toLowerCase()));
   if (missing.length === 0) {
     return result('pass', `${wanted.length} triage labels`);
   }
   const command = missing.map((label) => `gh label create "${label}" --repo ${repo}`).join(' && ');
-  return result('warn', `missing: ${missing.join(', ')}`, { command });
+  return { ...result('warn', `missing: ${missing.join(', ')}`, { command }), missing };
 }
 
 const check = (id, title, run) => ({ id, group: 'tracker', title, blocking: false, run });

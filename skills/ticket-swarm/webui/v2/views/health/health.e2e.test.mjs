@@ -101,7 +101,7 @@ const SETUP = [
 
 function show(t, { checks = SETUP, harnesses = HARNESSES, warnings = [] } = {}) {
   fakeDom(t);
-  const calls = { posts: [], drafts: [], hashes: [] };
+  const calls = { posts: [], drafts: [], modes: [], hashes: [] };
   const el = new El('main');
   const model = { health: healthOf(checks, harnesses), warnings, webui: { repo: 'acme/widget' } };
   const nav = {
@@ -109,7 +109,10 @@ function show(t, { checks = SETUP, harnesses = HARNESSES, warnings = [] } = {}) 
       calls.posts.push(args);
       return Promise.resolve(true);
     },
-    draft: (text) => calls.drafts.push(text),
+    draft: (text, more) => {
+      calls.drafts.push(text);
+      calls.modes.push(more?.mode ?? null);
+    },
     go: (hash) => calls.hashes.push(hash),
     redraw: () => render(el, model, nav),
   };
@@ -126,6 +129,33 @@ void test('the head names the repo and the hero counts what is set up, without o
   assert.doesNotMatch(seen(el), /score/iu);
 });
 
+void test('the hero counts as the badge does: the rows of a tool nobody asked for are left out', (t) => {
+  const rows = [check('git-hooks', 'gates', 'pass'), check('agy-agents', 'harness', 'warn', { extra: true })];
+  const { el } = show(t, { checks: rows, harnesses: [] });
+  assert.equal(classOf(el, 'meter')[0].attrs.get('aria-label'), '1 of 1 set up');
+});
+
+void test('copies of Delamain in git are a loud choice above the count: take them out, or keep them', (t) => {
+  const choice = { files: 1023, changes: 900, mb: 11, old: true, version: '0.5.0', keep: 'Keep the copies' };
+  const rows = [check('own-copies', 'swarm', 'warn', { choice, fix: { command: 'delamain copies out' } })];
+  const { el, calls } = show(t, { checks: rows, harnesses: [] });
+  assert.match(seen(el), /commits its copies of Delamain, and they are from another version/u);
+  assert.match(seen(el), /Updating them to 0\.5\.0 changes 900 of 1,023 files/u);
+  const box = classOf(el, 'loud-choice')[0];
+  buttonOf(box, 'Take them out').listeners.get('click')();
+  assert.deepEqual(calls.posts, [['/action', { action: 'health-fix', id: 'own-copies' }]]);
+  buttonOf(box, 'Leave them out of the gates').listeners.get('click')();
+  assert.deepEqual(calls.drafts, ['Keep the copies']);
+  const kept = show(t, { checks: [check('own-copies', 'swarm', 'pass')], harnesses: [] });
+  assert.equal(classOf(kept.el, 'loud-choice').length, 0);
+});
+
+void test('a part from another version of Delamain has Update', (t) => {
+  const fix = { command: 'delamain init --target claude --force' };
+  const { el } = show(t, { checks: [check('own-skills', 'gates', 'warn', { fix })], harnesses: [] });
+  assert.ok(buttonOf(el, 'Update'));
+});
+
 void test('Set up this repo drafts a prompt in a new Delamain chat, and sends nothing', (t) => {
   const { el, calls } = show(t);
   const setup = buttonOf(el, 'Set up this repo');
@@ -139,6 +169,7 @@ void test('Set up this repo drafts a prompt in a new Delamain chat, and sends no
   assert.equal(calls.drafts[0], summarize(SETUP).setup);
   assert.match(calls.drafts[0], /^Finish the Delamain setup of this repo/u);
   assert.match(calls.drafts[0], /Swarm agents \(claude\)/u);
+  assert.deepEqual(calls.modes, ['auto'], 'its chat opens on Acts alone');
   assert.deepEqual(calls.posts, []);
   assert.ok(buttonOf(el, 'Copy the command'), 'a Copy the command button');
 });
@@ -379,4 +410,38 @@ void test('the real harness checks give one tab per harness and rows in each pan
   const pane = by(el, 'data-pane', 'claude');
   assert.ok(classOf(pane, 'check').length >= 3, seen(pane));
   assert.ok(by(pane, 'data-check', 'agent-cli'));
+});
+
+const rule = (name, state, more = {}) => ({ id: `${name} off`, rule: name, level: 'off', scope: '', state, ...more });
+
+test('a lint rule that is off is accepted with a reason, or turned on, from its row', async (t) => {
+  const rules = [
+    rule('no-magic-numbers', 'accepted', { reason: 'Game numbers are the design' }),
+    rule('no-named-export', 'left', { opposite: 'no-default-export' }),
+    rule('max-statements', 'open'),
+    rule('id-length', 'open'),
+  ];
+  const { el, calls } = show(t, { checks: [check('lint-strict', 'gates', 'warn', { rules })] });
+  const list = classOf(el, 'lint-rules')[0];
+  assert.match(seen(list), /Give a reason or turn it on: 2 left/u);
+  assert.match(seen(by(list, 'data-rule', 'no-magic-numbers off')), /Game numbers are the design Accepted Take back/u);
+  assert.match(seen(by(list, 'data-rule', 'no-named-export off')), /Cannot be on with no-default-export Left out/u);
+  const own = by(list, 'data-rule', 'max-statements off');
+  await buttonOf(own, 'Accept').listeners.get('click')();
+  assert.deepEqual(calls.posts, [], 'nothing is accepted with no reason');
+  const type = (key, words) => {
+    const box = by(list, 'data-reason', key);
+    box.value = words;
+    box.listeners.get('input')();
+  };
+  type('max-statements off', 'The game loop reads better whole');
+  await buttonOf(own, 'Accept').listeners.get('click')();
+  await buttonOf(own, 'Turn it on').listeners.get('click')();
+  type('all:', 'Style only');
+  await buttonOf(list, 'Accept all 2').listeners.get('click')();
+  assert.deepEqual(calls.posts, [
+    ['/health-lint', { act: 'accept', ids: ['max-statements off'], reason: 'The game loop reads better whole' }],
+    ['/health-lint', { act: 'on', ids: ['max-statements off'] }],
+    ['/health-lint', { act: 'accept', ids: ['max-statements off', 'id-length off'], reason: 'Style only' }],
+  ]);
 });

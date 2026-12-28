@@ -203,6 +203,29 @@ button.ghost.home-pass-open::after {
   text-align: center;
 }
 
+.home-waits {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: min(44rem, 100%);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--amber) 60%, var(--line));
+  border-radius: var(--radius-node);
+  background: color-mix(in srgb, var(--amber) 10%, var(--panel));
+}
+
+.home-waits > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-waits span {
+  color: var(--muted);
+}
+
 .home-brief a {
   color: var(--blue);
 }

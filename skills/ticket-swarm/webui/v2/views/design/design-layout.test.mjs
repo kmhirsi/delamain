@@ -182,16 +182,35 @@ test('a view with many places is no long strip', () => {
   assert.ok(Math.max(rect.width / rect.height, rect.height / rect.width) <= STRIP * 1.5);
 });
 
-test('the words of a way hang on a point of its curve that no card covers', () => {
-  const layout = layoutMap(MAP);
-  const cards = [...layout.places.values()];
-  const under = (at) =>
-    cards.some(
-      (c) =>
-        Math.abs(at.x - c.x) < c.width / 2 + 70 && at.y > c.y - c.height / 2 - 42 && at.y < c.y + c.height / 2 + 22,
-    );
-  const moved = [...layout.edges.values()].filter((line) => !under(line.mid));
-  assert.ok(moved.length >= layout.edges.size / 2);
+const screen = (id) => ({ id, name: id, kind: 'dialog', size: { width: 1280, height: 800 }, spots: [] });
+
+const meet = (one, other) =>
+  one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
+
+test('the words of a way are written over the name of no place, and over no other words', () => {
+  const tabs = ['Display', 'Light', 'Detail', 'Interface'];
+  const ways = tabs.map((label) => ({
+    key: `settings>${label}`,
+    from: 'settings',
+    to: label,
+    uses: [{ story: 's', step: label, label }],
+  }));
+  const layout = layoutMap({ ...MAP, places: ['settings', ...tabs].map(screen), edges: ways });
+  const boxes = ways.map(({ key, uses }) => {
+    const { x, y } = layout.edges.get(key).mid;
+    const half = 10 + uses[0].label.length * 4;
+    return { left: x - half, right: x + half, top: y - 20, bottom: y - 4 };
+  });
+  const names = [...layout.places.values()].map(({ x, y, width, height }) => ({
+    left: x - width / 3,
+    right: x + width / 3,
+    top: y + height / 2 - BUBBLE,
+    bottom: y + height / 2,
+  }));
+  for (const [i, box] of boxes.entries()) {
+    assert.ok(!names.some((name) => meet(box, name)), `${tabs[i]} is written over a name`);
+    assert.ok(!boxes.slice(i + 1).some((other) => meet(box, other)), `${tabs[i]} is written over other words`);
+  }
 });
 
 const place = (id) => ({ id, name: id, kind: 'view', ghost: true });

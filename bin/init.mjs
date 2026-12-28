@@ -17,6 +17,7 @@ import { parseArgs } from 'node:util';
 import { findAgy as defaultFindAgy } from '../skills/ticket-swarm/providers/index.mjs';
 import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/runner/interface-commands.mjs';
 
+import { editedAgents } from '../skills/ticket-swarm/health/runtime/copies.mjs';
 import { theirFiles } from '../skills/ticket-swarm/private/files.mjs';
 import { privateState } from '../skills/ticket-swarm/private/state.mjs';
 import { hasSkills, recordUserInstall } from './user-install.mjs';
@@ -315,11 +316,19 @@ function installClaude(targetBase, values, log) {
   }
   const claudeDir = path.join(targetBase, '.claude');
   const skillsResult = installSkills(path.join(claudeDir, 'skills'), values);
-  const agentsResult = installAgentDefinitions(claudeDir, values);
+  const yours = values.global || values.link ? new Set() : new Set(editedAgents(targetBase));
+  const isYours = (dest) => yours.has(path.relative(targetBase, dest).replaceAll('\\', '/'));
+  const agentsResult = installAgentDefinitions(claudeDir, {
+    ...values,
+    keep: (dest) => isYours(dest) || Boolean(values.keep?.(dest)),
+  });
 
   log(`Target: ${claudeDir}`);
   logSkills(skillsResult, log);
   log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
+  if (yours.size > 0) {
+    log(`  kept, because you changed them: ${[...yours].join(', ')}`);
+  }
 
   if (values.global) {
     const written = [...itemsOf('.claude/skills', skillsResult), ...itemsOf('.claude/agents', agentsResult)];
@@ -362,6 +371,19 @@ function installAntigravity(targetBase, values, log, { agents }) {
   syncMcpConfig(targetBase, log);
 }
 
+const USAGE = `Usage: delamain init [options]
+
+Installs the skills and the agents of Delamain for the coding agent you use. It creates no board
+and writes no docs: delamain setup does that too.
+
+Options:
+  --global           install once in your home folder, for all your repos
+  --root <dir>       the repo to install into (default: current directory)
+  --target <name>    claude, antigravity or all (default: claude)
+  --force            replace the copies that are there already
+  --link             link to this package instead of copying (kept out of git)
+  -h, --help         print this`;
+
 export function runInit(argv = [], deps = {}) {
   const {
     hasCli: checkCli = hasCli,
@@ -381,9 +403,14 @@ export function runInit(argv = [], deps = {}) {
       link: { type: 'boolean', default: false },
       root: { type: 'string' },
       target: { type: 'string', default: 'claude' },
+      help: { type: 'boolean', short: 'h', default: false },
     },
     allowPositionals: true,
   });
+  if (values.help) {
+    log(USAGE);
+    return;
+  }
 
   const target = parseTarget(values.target);
   const targetBase = values.global ? home : path.resolve(values.root ?? process.cwd());

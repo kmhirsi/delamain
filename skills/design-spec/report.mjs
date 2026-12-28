@@ -1,4 +1,5 @@
 import { sectionsOf } from './sections.mjs';
+import { widthOf } from './stable.mjs';
 
 const ICON = { pass: '✅', warn: '⚠️', fail: '❌' };
 const STATE = {
@@ -24,10 +25,16 @@ const cell = (value) =>
   String(value ?? '')
     .replaceAll('|', '\\|')
     .replaceAll('\n', ' ');
-const table = (head, rows) =>
-  rows.length === 0
-    ? '_None._\n'
-    : `| ${head.join(' | ')} |\n| ${head.map(() => '---').join(' | ')} |\n${rows.map((r) => `| ${r.map(cell).join(' | ')} |`).join('\n')}\n`;
+function table(head, rows) {
+  if (rows.length === 0) {
+    return '_None._\n';
+  }
+  const cells = [head, ...rows].map((row) => row.map((value) => cell(value).trim()));
+  const widths = head.map((_, at) => Math.max(3, ...cells.map((row) => widthOf(row[at]))));
+  const line = (row) => `| ${row.map((text, at) => text + ' '.repeat(widths[at] - widthOf(text))).join(' | ')} |`;
+  const [first, ...others] = cells.map(line);
+  return `${[first, line(widths.map((width) => '-'.repeat(width))), ...others].join('\n')}\n`;
+}
 const code = (text) => `\`${String(text).replaceAll('`', "'")}\``;
 const more = (list, cap = SHOWN) =>
   list.length > cap ? `\n_And ${list.length - cap} more, in design-spec.json._\n` : '';
@@ -55,9 +62,8 @@ function banner(spec) {
     if (fails.length > 0) {
       lines.push(`> Failing: ${fails.map((c) => c.problem).join('; ')}.`);
     }
-    for (const step of grade.next.slice(0, 3)) {
-      lines.push(`> - ${step.text}`);
-    }
+    const steps = grade.next.slice(0, 3).map((step) => `> - ${step.text}`);
+    lines.push(...(steps.length > 0 ? ['>', ...steps] : []));
   }
   return `${lines.join('\n')}\n`;
 }
@@ -66,6 +72,7 @@ function verdict(check) {
   const lines = [
     `> [!${check.status === 'fail' ? 'CAUTION' : 'WARNING'}]`,
     `> **${check.status === 'fail' ? 'Failing' : 'Needs work'}: ${check.title[0].toLowerCase()}${check.title.slice(1)}.** ${check.summary}`,
+    ...(check.failures.length > 0 ? ['>'] : []),
     ...check.failures.slice(0, 6).map((f) => `> - ${code(f.site)}: ${f.text}`),
   ];
   if (check.next) {
@@ -411,6 +418,8 @@ function sectionOf(spec, section) {
   ].join('\n');
 }
 
+const apart = (text) => text.replaceAll(/^(>.*)\n\n(?=> \[!)/gmu, '$1\n\n<!-- -->\n\n');
+
 export function reportOf(spec) {
   const g = spec.grade;
   const sections = spec.sections ?? sectionsOf(spec);
@@ -475,5 +484,5 @@ export function reportOf(spec) {
   for (const section of sections) {
     out.push(sectionOf(spec, section));
   }
-  return `${out.filter(Boolean).join('\n')}`;
+  return apart(out.filter(Boolean).join('\n'));
 }

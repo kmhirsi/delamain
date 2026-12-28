@@ -13,7 +13,7 @@ import { runGit } from '../home/webui-projects.mjs';
 import { noteRepo } from '../home/webui-repos.mjs';
 import { startLauncher } from '../server/webui-launcher.mjs';
 import { startServer } from '../server/webui-server.mjs';
-import { readState, writeState } from './setup-state.mjs';
+import { readState, writeState, writeStep } from './setup-state.mjs';
 
 const WAIT_MS = 30e3;
 const BOARD = 'docs/agents/board.json';
@@ -61,6 +61,7 @@ function write(root, files) {
 }
 
 const git = (root, ...args) => execFileSync('git', ['-C', root, ...IDENTITY, ...args], { encoding: 'utf8' }).trim();
+const textOf = (root, file) => readFileSync(path.join(root, file), 'utf8');
 const boardIn = (root) => JSON.parse(readFileSync(path.join(root, BOARD), 'utf8'));
 
 const CHECKS = [
@@ -193,7 +194,7 @@ function shop(t, more = {}) {
     'package.json': JSON.stringify({ name: 'shop', scripts: { test: 'node ok.js', lint: 'node no.js' } }),
     'ok.js': '',
     'no.js': 'console.error("1 lint error"); process.exit(1)',
-    'src/shop/cart.js': 'export const cart = [];\n',
+    'src/shop/cart.js': "import { card } from '../pay/card.js';\nexport const cart = [card];\n",
     'src/pay/card.js': 'export const card = 1;\n',
     ...more,
   });
@@ -264,5 +265,60 @@ void test('stealth mode is chosen first, needs the tick, and is the suggestion i
   await make.click();
   await heading(page, 'Map the code');
   assert.equal(calls[1], 'setup --private --skills-home --repo me/shop-notes');
+  assert.deepEqual(errors, []);
+});
+
+const STORY = '# Stories\n\n## Shop\n\n### Buy\n\n1. Open it. `src/shop/cart.js`\n2. Pay. `src/pay/card.js`\n';
+
+void test('a repo set up long ago is repaired step by step, and a chat can do the rest', async (t) => {
+  const old = { repo: 'acme/shop', swarm: { checks: ['npm run test'] } };
+  const root = shop(t, {
+    'docs/MAP.md': '# Map\n\n## Shop\n\nSells things.\n\n## Pay\n\nTakes money.\n',
+    'docs/STORIES.md': STORY,
+    'docs/agents/board.json': JSON.stringify(old),
+    '.oxlintrc.json': JSON.stringify({ rules: { eqeqeq: 'off' } }),
+  });
+  const { url } = await serve(t, root, place(t));
+  const { page, errors } = await pageAt(t, url);
+  const strip = page.locator('#setup-note');
+  await strip.getByRole('link', { name: 'Fix it step by step' }).click();
+  await heading(page, 'of the setup need a repair');
+  assert.equal(await strip.isHidden(), true);
+  assert.match(await page.locator('[data-part=map]').textContent(), /old form: no file is on it/u);
+  assert.equal(await page.locator('[data-part=who]').getAttribute('data-state'), 'ok');
+  assert.equal(readState(root), null, 'nothing is written before a press');
+  await press(page, 'repair');
+  await heading(page, 'The map is in an old form');
+  assert.match(await page.locator('.su-lead').textContent(), /none of the 4 source files is on it/u);
+  assert.deepEqual((await side(page)).slice(0, 3), ['who: done', 'health: done', 'map: now']);
+  await page.evaluate(() => {
+    location.hash = '#home';
+  });
+  await strip.getByText(/repairs left/u).waitFor();
+  assert.equal(await page.locator('.activity a[data-shut]').count(), 0);
+  await strip.getByRole('link', { name: 'Go on' }).click();
+  keptDrafts('map').set(`${root}\nfirst`, { before: textOf(root, 'docs/MAP.md'), after: MAP, diff: '', cost: 0.5 });
+  writeStep(root, 'map', { state: 'review', data: { mode: 'first' }, costUsd: 0.5, ms: 60e3 });
+  await page.reload();
+  await heading(page, 'shop has 2 parts');
+  await press(page, 'accept');
+  await heading(page, 'Why are these lint rules off?');
+  assert.equal(textOf(root, 'docs/MAP.md'), MAP);
+  await page.locator('[data-reason]').first().fill('Null checks use ==');
+  await page.keyboard.press('Enter');
+  await heading(page, 'What must pass before a change lands?');
+  assert.match(textOf(root, 'docs/agents/accepted-lint-rules.json'), /Null checks use ==/u);
+  await press(page, 'rules-on');
+  await heading(page, 'Where should the tickets live?');
+  assert.deepEqual(boardIn(root), old, 'the commands of the repo stay');
+  await page.locator('input[value=later]').check();
+  await press(page, 'board');
+  await heading(page, 'left for later. What do you want to build?');
+  await page.getByRole('button', { name: 'Let a chat do the rest' }).click();
+  await page.getByText('Acts alone').first().waitFor();
+  assert.match(
+    await page.locator('.ck textarea, .pet textarea, [role=dialog] textarea').first().inputValue(),
+    /^Finish the Delamain setup/u,
+  );
   assert.deepEqual(errors, []);
 });

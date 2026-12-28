@@ -9,8 +9,8 @@ export function keepPicture(root, after, picture) {
   drawn.set(root, { after, picture });
 }
 
-export async function pictureOf(root, { draw = draftOf, today = codebaseOf } = {}) {
-  const draft = mapDraft(root);
+export async function pictureOf(root, { mode = 'first', draw = draftOf, today = codebaseOf } = {}) {
+  const draft = mapDraft(root, mode);
   if (!draft) {
     drawn.delete(root);
     return today(root);

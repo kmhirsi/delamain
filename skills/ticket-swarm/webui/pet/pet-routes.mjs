@@ -1,6 +1,7 @@
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { BODY_MAX, checkMentions, checkPastes, checkSkill, checkUploads, previewUploads } from './pet-input.mjs';
 import { branchFileView } from './pet-branch-file.mjs';
+import { chatItem } from './pet-inbox.mjs';
 import { fileFinder, fileView, optionsOf, rawFile, uploadFile } from './pet-look.mjs';
 import { checkAttach, checkText, PetError } from './pet-prompt.mjs';
 import { PROVIDERS } from './pet-providers.mjs';
@@ -52,25 +53,31 @@ const param = (url, name) => url.searchParams.get(name) ?? '';
 
 const failed = (res) => (error) => reply(res, error.status ?? 500, { error: error.message });
 
-export function petRoutes({ root, spawn, sessions: given, onEdit, home }) {
+const open = new Map();
+
+export const chatsWaiting = (root) => (open.get(root)?.waiting?.() ?? []).map(chatItem);
+
+export function petRoutes({ root, spawn, sessions: given, onEdit, onAsks, home }) {
   const sessions =
     given ??
     petSessions({
       root,
       ...(spawn ? { spawn } : {}),
       ...(onEdit ? { onEdit } : {}),
+      ...(onAsks ? { onAsks } : {}),
     });
+  open.set(root, sessions);
   const find = fileFinder({ root });
 
   const posts = {
     '/pet/send': (body) => sessions.send(messageOf(root, body, checkUploads(body?.uploads))),
     '/pet/preview': (body) => sessions.preview(messageOf(root, body, previewUploads(body?.uploads))),
     '/pet/answer': (body) => {
-      const choice = pick(body?.choice, ['yes', 'always', 'no']);
+      const choice = Array.isArray(body?.answers) ? 'answered' : pick(body?.choice, ['yes', 'always', 'no']);
       if (!choice || typeof body?.ask !== 'string') {
-        throw new PetError(400, 'Answer yes, always or no.');
+        throw new PetError(400, 'Answer yes, always or no, or answer the questions.');
       }
-      return sessions.answer({ id: body.id, ask: body.ask, choice });
+      return sessions.answer({ id: body.id, ask: body.ask, choice, answers: body.answers });
     },
     '/pet/stop': (body) => sessions.stop({ id: body?.id }),
     '/pet/set': (body) => sessions.set({ id: body?.id, ...defined(settingsOf(body)) }),
