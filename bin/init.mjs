@@ -17,6 +17,7 @@ import { parseArgs } from 'node:util';
 import { findAgy as defaultFindAgy } from '../skills/ticket-swarm/providers/index.mjs';
 import { findClaude as defaultFindClaude } from '../skills/ticket-swarm/runner/interface-commands.mjs';
 
+import { editedAgents } from '../skills/ticket-swarm/health/runtime/copies.mjs';
 import { theirFiles } from '../skills/ticket-swarm/private/files.mjs';
 import { privateState } from '../skills/ticket-swarm/private/state.mjs';
 import { hasSkills, recordUserInstall } from './user-install.mjs';
@@ -315,11 +316,19 @@ function installClaude(targetBase, values, log) {
   }
   const claudeDir = path.join(targetBase, '.claude');
   const skillsResult = installSkills(path.join(claudeDir, 'skills'), values);
-  const agentsResult = installAgentDefinitions(claudeDir, values);
+  const yours = values.global || values.link ? new Set() : new Set(editedAgents(targetBase));
+  const isYours = (dest) => yours.has(path.relative(targetBase, dest).replaceAll('\\', '/'));
+  const agentsResult = installAgentDefinitions(claudeDir, {
+    ...values,
+    keep: (dest) => isYours(dest) || Boolean(values.keep?.(dest)),
+  });
 
   log(`Target: ${claudeDir}`);
   logSkills(skillsResult, log);
   log(`Agents: ${agentsResult.copied} copied, ${agentsResult.linked} linked, ${agentsResult.kept} kept`);
+  if (yours.size > 0) {
+    log(`  kept, because you changed them: ${[...yours].join(', ')}`);
+  }
 
   if (values.global) {
     const written = [...itemsOf('.claude/skills', skillsResult), ...itemsOf('.claude/agents', agentsResult)];

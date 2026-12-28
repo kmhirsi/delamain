@@ -339,7 +339,6 @@ void test('the fast checks see the change after 5 minutes', async (t) => {
 });
 
 const RUNTIME_SKILLS = [
-  'ticket-swarm',
   'grilling',
   'to-spec',
   'to-tickets',

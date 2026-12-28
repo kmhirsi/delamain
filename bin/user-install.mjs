@@ -89,12 +89,35 @@ function updateItem({ item, hash, home, pkgRoot }) {
   return { state: 'updated', hash: digest(dest) };
 }
 
+const SHIPPED = [
+  ['.claude/skills', 'skills'],
+  ['.claude/agents', 'agents'],
+  ['.agents/skills', 'skills'],
+];
+
+function addShipped({ items, home, pkgRoot }) {
+  const added = {};
+  for (const [folder, from] of SHIPPED) {
+    const source = path.join(pkgRoot, from);
+    const used = Object.keys(items).some((item) => item.startsWith(`${folder}/`));
+    for (const name of used && existsSync(source) ? readdirSync(source) : []) {
+      const item = `${folder}/${name}`;
+      const dest = path.join(home, item);
+      if (!Object.hasOwn(items, item) && !existsSync(dest)) {
+        cpSync(path.join(source, name), dest, { recursive: true });
+        added[item] = digest(dest);
+      }
+    }
+  }
+  return added;
+}
+
 export function refreshUserInstall({ version, home = homedir(), pkgRoot = PKG_ROOT, log = console.log }) {
   const record = readRecord(home);
   if (!record?.items || !isNewer(version, record.version)) {
     return null;
   }
-  const items = {};
+  const items = addShipped({ items: record.items, home, pkgRoot });
   const edited = [];
   for (const [item, hash] of Object.entries(record.items)) {
     const done = updateItem({ item, hash, home, pkgRoot });
