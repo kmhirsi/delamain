@@ -5,7 +5,17 @@ import { attackAgents } from '../../attacks/agents.mjs';
 import { attackAsk } from '../../attacks/ask.mjs';
 import { checkAttack } from '../../attacks/check.mjs';
 import { homeOf } from '../../attacks/languages.mjs';
-import { attackAt, attackFile, isRecord, modelIn, readAttack, recordOf, targetOf } from '../../attacks/record.mjs';
+import { reachOf } from '../../attacks/reach.mjs';
+import {
+  attackAt,
+  attackFile,
+  isRecord,
+  modelIn,
+  readAttack,
+  recordOf,
+  restsOf,
+  targetOf,
+} from '../../attacks/record.mjs';
 import { runAttack } from '../../attacks/run.mjs';
 import { AuditError, diskTree } from '../../health/architecture-record.mjs';
 import { hashOf } from '../../health/architecture/threat-model.mjs';
@@ -76,6 +86,12 @@ async function settle(root, id, { record, attack, again, changed, agents, run, n
   }
   const { file } = threat.guard;
   const before = tree.textOf(file);
+  const home = homeOf(language, file, tree);
+  const notedFor = async (text) => {
+    const starts = [{ file }, { file: language.place({ guard: file, home }), text }];
+    return restsOf(await reachOf(root, starts, tree), file, tree);
+  };
+  await notedFor(attack);
   const asked = agents({ root, provider: record.provider, threat, model: modelIn(tree), language, tree });
   const done = await checkAttack({
     attack,
@@ -92,7 +108,7 @@ async function settle(root, id, { record, attack, again, changed, agents, run, n
         language,
         attack: source,
         guard: file,
-        home: homeOf(language, file, tree),
+        home,
         changes: text === null ? {} : { [file]: text },
         programs: record.programs && record.allowed === digestOf(source),
       }),
@@ -105,6 +121,7 @@ async function settle(root, id, { record, attack, again, changed, agents, run, n
     ...record,
     at,
     guard: { file, hash: hashOf(before) },
+    rests: await notedFor(done.attack),
     attack: done.attack,
     programs: record.programs || result.state === 'asks',
     sabotages: done.sabotages,

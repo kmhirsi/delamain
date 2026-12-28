@@ -77,12 +77,21 @@ const STATES = {
   }),
 };
 
+const NAMED = 3;
+
+function changedWords({ changed, at }) {
+  const names = changed.map(baseName);
+  const more = names.length - NAMED;
+  const listed = more > 0 ? [names.slice(0, NAMED).join(', '), `${more} more`] : names;
+  return `${listed.join(' and ')} changed since ${at}.`;
+}
+
 function staleOf(attack) {
   return {
     title: 'The attack is out of date',
     tone: 'amber',
     rows: [
-      h('p', { class: 'th-dropped' }, `${attack.changed.map(baseName).join(' and ')} changed since ${attack.at}.`),
+      h('p', { class: 'th-dropped' }, changedWords(attack)),
       say(
         attack.state === 'held' ? `Before that: ${triedWords(attack)}, nothing broke.` : 'Before that, it got through.',
       ),

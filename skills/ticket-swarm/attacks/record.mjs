@@ -78,15 +78,23 @@ export const isRecord = (one) =>
 
 const isSame = (file, hash, tree) => tree.has(file) && hashOf(tree.textOf(file) ?? '') === hash;
 
+export const restsOf = (files, guard, tree) =>
+  files.filter((file) => file !== guard).map((file) => ({ file, hash: hashOf(tree.textOf(file) ?? '') }));
+
 export function attackAt(record, threat, { tree, phase = null }) {
-  const { at, guard, language, rule, varies, misses, mends, sabotages, attack, file = null, result } = record;
+  const { at, guard, language, rule, varies, misses, mends, sabotages, attack, file = null, rests, result } = record;
   const place = result?.hole?.at;
   const faulty = typeof place?.file === 'string' ? place : null;
   const spoken = languageById(language);
+  const marks = [
+    guard,
+    ...(faulty ? [faulty] : []),
+    ...(Array.isArray(rests) ? rests : []),
+    ...(file === null ? [] : [{ file, hash: hashOf(attack) }]),
+  ];
+  const moved = threat?.guard?.file === guard.file ? [] : [guard.file];
   const changed = [
-    ...(threat?.guard?.file === guard.file && isSame(guard.file, guard.hash, tree) ? [] : [guard.file]),
-    ...(faulty === null || faulty.file === guard.file || isSame(faulty.file, faulty.hash, tree) ? [] : [faulty.file]),
-    ...(file === null || isSame(file, hashOf(attack), tree) ? [] : [file]),
+    ...new Set([...moved, ...marks.filter((one) => !isSame(one.file, one.hash, tree)).map((one) => one.file)]),
   ];
   const {
     state,
