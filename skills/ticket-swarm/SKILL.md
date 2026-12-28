@@ -20,7 +20,7 @@ delamain swarm resume <key>|--all
 delamain swarm restart <key>
 delamain swarm ask --key <key> --question <text> [--option <label>]... [--default <label>] [--timeout <min>] [--ticket <n>]
 delamain swarm allow <rule>
-delamain swarm status | gc [--dry] [--only <name>] | demo <parent> --at pr|human:<n> | human <parent> <n> --approve|--back [--note <text>] | deps | usage | peers [--json] | lock -- <cmd> | machines list|setup|add|dry-run|remove
+delamain swarm status | gc [--dry] [--only <name>] | demo <parent> --at pr|human:<n> | design <parent> | human <parent> <n> --approve|--back [--note <text>] | deps | usage | peers [--json] | lock -- <cmd> | machines list|setup|add|dry-run|remove
 ```
 
 `run` base defaults to `parent/<parent>`, which the script makes when missing from `--from`, else from the default branch it fetches from origin (never from the checkout, which can be stale); with no origin to fetch it refuses and asks for `--from`. One runner per run key: a second `run` of the same parent refuses and names the live runner (pid, command), also when both start at the same moment (`<key>.claim` makes the check and the first beat one step). No swarm step moves the local default branch: `ticket` refuses it as base and a squash onto it stops the ticket. A git call meant for a ticket worktree (`.claude/worktrees/<name>`) fails when that worktree is missing or has no `.git`, instead of acting on the main checkout. At the end of a run it removes the worktrees and branches of closed tickets. `ticket` base defaults to the current branch: confirm it with the user before the first run.
@@ -102,7 +102,7 @@ Per ticket, per round:
 
 **Too big or too weak**: split a ticket whose agents time out or leave work undone because of its size. Do not raise its model for that. A higher model helps only when the work that was done is wrong, forgotten or poor. Unless `swarm.optimizer` is `false`, the runner does this.
 
-**Design notes**: when a run of a parent ends and a ticket landed, the `swarm-design-reviewer` agent (Tier 1) writes notes on what the feature changed, and a second one checks each. They go to `.claude/swarm/design/p<parent>.json` and show in the Architecture view as advice. They block nothing. A head that has its notes gets no second review. `swarm.designNotes: false` in `board.json` turns it off.
+**Design notes**: `design <parent>` has the `swarm-design-reviewer` agent (Tier 1) write notes on what the feature changed, and a second one check each. A run of a parent whose tickets landed starts it at its end, as a process of its own: it holds back no restart and no landing. They go to `.claude/swarm/design/p<parent>.json` and show in the Architecture view as advice. They block nothing. A head that has its notes gets no second review. `swarm.designNotes: false` in `board.json` turns it off.
 
 **Optimizer**: the `swarm-optimizer` agent role writes no product code. It returns a split into sub-tickets, one new planned model, or "keep", with the reason. The runner checks the answer, applies it to the tracker and comments the reason and the numbers on the issue. An invalid answer changes nothing.
 

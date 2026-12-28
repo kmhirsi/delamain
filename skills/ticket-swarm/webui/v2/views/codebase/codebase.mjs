@@ -455,7 +455,7 @@ function findingDetail(finding) {
     { class: 'cb-finding-detail' },
     said ? h('p', { class: 'cb-accepted' }, said) : null,
     h('p', { class: 'cb-finding-text', title: finding.text }, finding.text),
-    detailList('Names', finding.names ?? []),
+    detailList(finding.kind === 'design' ? 'Kind' : 'Names', finding.names ?? []),
     finding.spots
       ? detailList('Places', finding.spots, fileLine)
       : detailList('Files', findingFiles(finding), fileLine),

@@ -7,7 +7,7 @@ import { realDeps, runDemo } from '../demo/demo.mjs';
 import { onProof, settle } from '../demo/demo-gaps.mjs';
 import { demonstratorOn } from '../demo/demo-setting.mjs';
 import { RESUMABLE, tierKey } from '../ladder/ladder.mjs';
-import { designOn, runDesign } from '../design/design.mjs';
+import { designOn, startDesign } from '../design/design.mjs';
 import { git } from '../run-files/proc.mjs';
 import { blockerElsewhere } from './blocker-code.mjs';
 import { followBase } from '../pipeline/base-defs.mjs';
@@ -78,7 +78,7 @@ export class Swarm extends SwarmTicket {
     await Promise.allSettled(demos);
     this.finish(warned);
     if (parent && !this.draining) {
-      await this.designJob(parent);
+      this.designJob(parent);
     }
   }
 
@@ -132,7 +132,7 @@ export class Swarm extends SwarmTicket {
     }
   }
 
-  async designJob(parent, run = runDesign) {
+  designJob(parent, start = startDesign) {
     const head = designOn(this.cfg) ? branchHead(this.cfg.root, parent) : null;
     const landed = Object.values(this.state.tickets).some((T) => T.phase === 'done');
     if (!head || !landed || this.state.designed === head) {
@@ -140,11 +140,7 @@ export class Swarm extends SwarmTicket {
     }
     this.state.designed = head;
     this.save();
-    try {
-      await run({ cfg: this.cfg, parent });
-    } catch (error) {
-      this.emit(`DESIGN not done for p${parent}: ${error.message}`);
-    }
+    start(this.cfg, parent);
   }
 
   async nextScan(ms, signal) {

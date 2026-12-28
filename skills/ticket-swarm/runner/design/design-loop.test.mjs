@@ -14,47 +14,28 @@ function runOf(t, { swarm = {}, phase = 'done' } = {}) {
   git('init', '-q', '-b', 'parent/7');
   const commit = () => git('commit', '-q', '--allow-empty', '-m', 'work');
   commit();
-  const said = [];
-  const run = {
-    cfg: { root, swarm },
-    state: { tickets: { 8: { phase } } },
-    save() {},
-    emit: (line) => said.push(line),
-  };
+  const run = { cfg: { root, swarm }, state: { tickets: { 8: { phase } } }, save() {} };
   const asked = [];
-  const job = (answer = () => null) =>
-    Swarm.prototype.designJob.call(run, 7, async (call) => {
-      asked.push(call.parent);
-      return answer();
-    });
-  return { asked, commit, job, said };
+  const job = () => Swarm.prototype.designJob.call(run, 7, (_cfg, parent) => asked.push(parent));
+  return { asked, commit, job };
 }
 
-test('the design of a parent is reviewed once for each head', async (t) => {
+test('the design of a parent is reviewed once for each head', (t) => {
   const { asked, commit, job } = runOf(t);
-  await job();
-  await job();
+  job();
+  job();
   assert.deepEqual(asked, [7]);
   commit();
-  await job();
+  job();
   assert.deepEqual(asked, [7, 7]);
 });
 
-test('a run that landed nothing, or whose switch is off, asks for no design review', async (t) => {
-  const runs = [{ phase: 'stopped' }, { swarm: { designNotes: false } }].map((given) => runOf(t, given));
-  await Promise.all(runs.map(({ job }) => job()));
-  assert.deepEqual(
-    runs.map(({ asked }) => asked),
-    [[], []],
-  );
-});
-
-test('a design review that fails is one line in the log and stops nothing', async (t) => {
-  const { job, said } = runOf(t);
-  await job(() => {
-    throw new Error('no plan usage left');
-  });
-  assert.deepEqual(said, ['DESIGN not done for p7: no plan usage left']);
+test('a run that landed nothing, or whose switch is off, asks for no design review', (t) => {
+  for (const given of [{ phase: 'stopped' }, { swarm: { designNotes: false } }]) {
+    const { asked, job } = runOf(t, given);
+    job();
+    assert.deepEqual(asked, []);
+  }
 });
 
 test('the design reviewer is a cheap agent that can write no file', () => {
