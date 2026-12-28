@@ -1,10 +1,14 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { namingOf, readMark, refuseSharedText } from '../../update-gh-board/private-mark.mjs';
+import { AGENT_DENY, ORCH_DENY } from '../providers/shared.mjs';
+import { brokenRule, gitCall } from './command-rules.mjs';
 import { ticketRepoOf } from './guards.mjs';
+import { ORCHESTRATOR, WORKER } from './guard-kinds.mjs';
+import { commandsOf, namesOf } from './shell-words.mjs';
 
-const PIECE = /"(?:\\.|[^"\\])*"|'[^']*'|&&|\|\||\$\(|[;|()`\n&]|[^\s;|()`&"']+|["']/gu;
-const BREAKS = new Set(['&&', '||', '$(', ';', '|', '(', ')', '`', '\n', '&']);
+const RULES = { [WORKER]: AGENT_DENY, [ORCHESTRATOR]: ORCH_DENY };
+
 const PR_WRITES = new Set(['create', 'edit', 'comment', 'merge', 'close', 'reopen', 'review', 'ready', 'lock']);
 const TICKET_WRITES = new Set(['create', 'edit', 'comment', 'close', 'reopen', 'delete', 'transfer', 'pin']);
 const OTHER_WRITES = {
@@ -13,41 +17,7 @@ const OTHER_WRITES = {
   run: new Set(['rerun', 'cancel', 'delete']),
   workflow: new Set(['run', 'disable', 'enable']),
 };
-const VALUE_FLAGS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace']);
-const SHELL_FLAG = /^-(?:l?c|command)$/iu;
 const FIELD_FLAGS = ['-f', '-F', '--field', '--raw-field', '--input'];
-
-const bare = (piece) => (/^(["'])[\s\S]*\1$/u.test(piece) ? piece.slice(1, -1) : piece);
-
-function segmentsOf(command) {
-  const segments = [[]];
-  for (const [piece] of String(command).matchAll(PIECE)) {
-    if (BREAKS.has(piece)) {
-      segments.push([]);
-    } else {
-      segments.at(-1).push(bare(piece));
-    }
-  }
-  const nested = segments.flatMap((tokens) => tokens.filter((_, at) => SHELL_FLAG.test(tokens[at - 1] ?? '')));
-  return [...segments, ...nested.filter((token) => token !== command).flatMap(segmentsOf)];
-}
-
-const programOf = (token) =>
-  path
-    .basename(token.replaceAll('\\', '/'))
-    .toLowerCase()
-    .replace(/\.exe$/u, '');
-
-function subcommandOf(args) {
-  for (let at = 0; at < args.length; at++) {
-    if (VALUE_FLAGS.has(args[at])) {
-      at++;
-    } else if (!args[at].startsWith('-')) {
-      return args[at];
-    }
-  }
-  return null;
-}
 
 const valueOf = (args, flags) => {
   const at = args.findIndex((arg) => flags.includes(arg));
@@ -111,11 +81,11 @@ function refusedSegment(tokens, context) {
   }
   for (const [at, token] of tokens.entries()) {
     const args = tokens.slice(at + 1);
-    const program = programOf(token);
-    if (program === 'git' && ['push', 'send-pack'].includes(subcommandOf(args))) {
+    const names = namesOf(token);
+    if (names.includes('git-push') || (names.includes('git') && gitCall(args).sub === 'push')) {
       return 'agents do not push: delamain swarm publish, and the owner approves it.';
     }
-    const reason = program === 'gh' ? refusedGh(args, context) : null;
+    const reason = names.includes('gh') ? refusedGh(args, context) : null;
     if (reason) {
       return reason;
     }
@@ -123,12 +93,12 @@ function refusedSegment(tokens, context) {
   return null;
 }
 
-export function refusedCommand(command, { root, env = process.env }) {
-  if (!readMark(root)) {
+function refusedInPrivate(commands, context) {
+  if (!readMark(context.root)) {
     return null;
   }
-  for (const tokens of segmentsOf(command)) {
-    const reason = refusedSegment(tokens, { root, env });
+  for (const tokens of commands) {
+    const reason = refusedSegment(tokens, context);
     if (reason) {
       return `Refused in private mode: ${reason.replace(/^Refused in private mode: /u, '')}`;
     }
@@ -136,9 +106,27 @@ export function refusedCommand(command, { root, env = process.env }) {
   return null;
 }
 
+export function refusedCommand(command, { root, env = process.env, kind, shell }) {
+  const commands = commandsOf(command, shell);
+  const reason = refusedInPrivate(commands, { root, env });
+  if (reason || !RULES[kind]) {
+    return reason;
+  }
+  const rule = brokenRule(commands, RULES[kind], { orchestrator: kind === ORCHESTRATOR });
+  return rule && `Refused: "${rule}" is kept from agents, however it is written. Do not try it another way.`;
+}
+
+function answer(text, kind) {
+  try {
+    const { cwd, tool_name: shell, tool_input: input } = JSON.parse(text);
+    return refusedCommand(input?.command ?? '', { root: cwd ?? process.cwd(), kind, shell });
+  } catch (error) {
+    return `This command could not be read, so it does not run: ${error.message}`;
+  }
+}
+
 function main() {
-  const call = JSON.parse(readFileSync(0, 'utf8'));
-  const reason = refusedCommand(call.tool_input?.command ?? '', { root: call.cwd ?? process.cwd() });
+  const reason = answer(readFileSync(0, 'utf8'), process.argv[2]);
   if (reason) {
     process.stderr.write(`${reason}\n`);
     process.exitCode = 2;

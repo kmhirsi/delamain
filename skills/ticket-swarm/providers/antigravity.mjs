@@ -52,6 +52,9 @@ function bashCommand(rule) {
 
 const LOCK_LINE = String.raw`node\s[^;&|]*swarm\.mjs"?\slock\s[^;&|]*$`;
 
+const COMMIT_LINE = String.raw`(?!git\x20commit(?:\x20+(?:[^\s;&|"'\x60$()<>]|"[^"\x60$\\]*"|'[^']*')+)+$)`;
+const honest = (cmd) => (/^(?:git|gh|npm) /u.test(cmd) ? COMMIT_LINE : '');
+
 function denyRule(rule) {
   const cmd = bashCommand(rule);
   if (cmd === null) {
@@ -59,12 +62,39 @@ function denyRule(rule) {
   }
   const re = cmd.split('*').map(escapeRe).join('.*');
   const exempt = cmd.startsWith('npm ') ? `(?!${LOCK_LINE})` : '';
-  return `command(regex:${exempt}.*${re}.*)`;
+  return `command(regex:${honest(cmd)}${exempt}.*${re}.*)`;
 }
 
 const SHELL_FORMS = ['sh -c', 'bash -c', 'bash -lc'];
 
 const wordRe = (word) => word.split('*').map(escapeRe).join('.*');
+
+const anyCase = (word) => word.replaceAll(/[a-z]/gu, (letter) => `[${letter.toUpperCase()}${letter}]`);
+const VALUE = String.raw`(?:"[^"]*"|'[^']*'|\S+)`;
+const OPTIONS = {
+  git: String.raw`(?:\s+(?:-[Cc]|--git-dir|--work-tree|--namespace|--config-env)\s+${VALUE}|\s+-\S+)*`,
+  gh: String.raw`(?:\s+(?:-R|--repo|--hostname)\s+${VALUE}|\s+-\S+)*`,
+  npm: String.raw`(?:\s+(?:-C|-w|--prefix|--workspace)\s+${VALUE}|\s+-\S+)*`,
+};
+const VERBS = { push: '(?:push|send-pack)' };
+
+const ANY = String.raw`[\s\S]*`;
+const WORDS = String.raw`(?:[^\s;&|]+\s+)*`;
+
+function spelledRules(cmd) {
+  const [program, verb, ...rest] = cmd.split(' ');
+  const options = OPTIONS[program];
+  if (!options) {
+    return [];
+  }
+  const start = String.raw`${anyCase(program)}(?:\.[Ee][Xx][Ee]|\.[Cc][Mm][Dd])?["']?${options}\s+["']?`;
+  const tail = rest.map((word) =>
+    word.startsWith('-') ? String.raw`\s+${WORDS}${escapeRe(word)}` : String.raw`${options}\s+["']?${escapeRe(word)}`,
+  );
+  const exempt = program === 'npm' ? `(?!${LOCK_LINE})` : '';
+  const body = [honest(cmd), exempt, ANY, start, VERBS[verb] ?? escapeRe(verb), ...tail, ANY];
+  return [`command(regex:${body.join('')})`];
+}
 
 function wrappedRules(rule) {
   const cmd = bashCommand(rule);
@@ -76,14 +106,14 @@ function wrappedRules(rule) {
   if (words[0] === 'git') {
     const rest = words.slice(1).join(' ');
     for (const option of ['git -C .*', 'git -c .*', 'git --.*']) {
-      rules.push(`command(regex:.*${option} ${rest}.*)`);
+      rules.push(`command(regex:${honest(cmd)}.*${option} ${rest}.*)`);
     }
   }
   const script = words.join('.+');
   for (const shell of SHELL_FORMS) {
-    rules.push(`command(regex:.*${shell} .*${script}.*)`);
+    rules.push(`command(regex:${honest(cmd)}.*${shell} .*${script}.*)`);
   }
-  return rules;
+  return [...rules, ...spelledRules(cmd)];
 }
 
 function denyRules(rule) {
