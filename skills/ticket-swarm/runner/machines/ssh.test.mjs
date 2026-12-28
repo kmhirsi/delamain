@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
-import { sshDial } from './ssh.mjs';
+import { scanKey, sshDial } from './ssh.mjs';
 import { keyFile, machinesHome } from './store.mjs';
 
 const MACHINE = { id: 'den', host: 'den.example', port: 2222, hostKey: 'AAAAC3NzaC1lZDI1NTE5AAAAIPinnedPinnedPinned' };
@@ -21,7 +21,7 @@ function homeOf(t) {
   return home;
 }
 
-function recorded(t) {
+function recorded(t, said = 'ok') {
   const real = childProcess.spawn;
   const calls = [];
   childProcess.spawn = (file, args) => {
@@ -32,7 +32,7 @@ function recorded(t) {
       stderr: new PassThrough(),
     });
     setImmediate(() => {
-      child.stdout.end('ok');
+      child.stdout.end(said);
       child.stderr.end();
       child.emit('close', 0, null);
     });
@@ -94,4 +94,36 @@ test('a command and a followed run make ssh refuse a machine whose key is not th
   for (const command of spy.calls) {
     trustsOnlyThePinnedKey(command, home);
   }
+});
+
+const REAL = `AAAAC3NzaC1lZDI1NTE5AAAAI${'R'.repeat(43)}`;
+const FALSE = `AAAAC3NzaC1lZDI1NTE5AAAAI${'F'.repeat(43)}`;
+
+async function scanned(t, said, machine = MACHINE) {
+  const { stop } = recorded(t, said);
+  try {
+    return await scanKey(machine);
+  } finally {
+    stop();
+  }
+}
+
+test('the greeting of a server supplies no key', async (t) => {
+  const greeting = `# den.example:2222 SSH-2.0-x ssh-ed25519 ${FALSE}`;
+  assert.equal(await scanned(t, `${greeting}\n`), null);
+  assert.equal(await scanned(t, `${greeting}\n[den.example]:2222 ssh-ed25519 ${REAL}\r\n`), REAL);
+  const broken = `# den.example:2222 SSH-2.0-x\r[den.example]:2222 ssh-ed25519 ${FALSE}\n`;
+  assert.equal(await scanned(t, broken), null);
+});
+
+test('only a whole key line of the machine that was asked counts', async (t) => {
+  const others = [
+    `[other.example]:2222 ssh-ed25519 ${FALSE}`,
+    `den.example ssh-rsa ${FALSE}`,
+    `[den.example]:2222 ssh-ed25519 ${FALSE.slice(0, 40)}`,
+    `[den.example]:2222 ssh-ed25519 ${FALSE} and more`,
+    `x [den.example]:2222 ssh-ed25519 ${FALSE}`,
+  ];
+  assert.equal(await scanned(t, `${others.join('\n')}\n`), null);
+  assert.equal(await scanned(t, `den.example ssh-ed25519 ${REAL}\n`, { ...MACHINE, port: 22 }), REAL);
 });
