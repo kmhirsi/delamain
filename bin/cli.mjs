@@ -208,7 +208,12 @@ if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
 } else if (cmd === 'copies') {
   runCopies(rest);
 } else if (cmd === 'setup') {
-  await runSetup(rest);
+  try {
+    await runSetup(rest);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 } else if (Object.hasOwn(SCRIPTS, cmd)) {
   forward(cmd === 'journeys' && rest.some((arg) => WALKS.test(arg)) ? EXPLORE : SCRIPTS[cmd], rest);
 } else {

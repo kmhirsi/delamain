@@ -23,12 +23,16 @@ function forgetSearchRules(root) {
   }
 }
 
-export function leavePrivate(root, env = process.env) {
+export function undoMark(root, env = process.env) {
   if (env.GH_REPO === ticketRepoOf(root)) {
     delete env.GH_REPO;
   }
   removeGuards(root);
+  rmSync(markFile(root), { force: true });
+}
+
+export function leavePrivate(root, env = process.env) {
   forgetSearchRules(root);
   forgetIgnored(root, DOC_PATHS);
-  rmSync(markFile(root), { force: true });
+  undoMark(root, env);
 }

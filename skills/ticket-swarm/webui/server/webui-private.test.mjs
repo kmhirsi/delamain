@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { chooseSetup, privateRoutes, setupFiles } from './webui-private.mjs';
+import { chooseSetup, privateRoutes, setupFiles, writePrompt } from './webui-private.mjs';
 import { enterPrivate } from '../../private/state.mjs';
 import { git, NOTES, SHARED, teamRepo, write } from '../../fixtures/private-repos.mjs';
 
@@ -97,6 +97,19 @@ test('setup runs only from the page and only once you say you are allowed', asyn
   assert.match(body.prompt, /CLAUDE\.local\.md/u);
   assert.match(body.prompt, /never/iu);
   assert.deepEqual(calls, [['setup', '--private', '--root', mine, '--skills-home', '--repo', NOTES]]);
+});
+
+test('the prompt asks only for the files that are not written yet', (t) => {
+  const { mine } = teamRepo(t);
+  enterPrivate(mine, { sharedRepo: SHARED });
+  write(mine, 'docs/MAP.md', '# Map\n\nAdd key modules and feature folders here as the codebase grows.\n');
+  write(mine, 'docs/STORIES.md', '# Stories\n\n## Shop\n');
+  assert.match(writePrompt(mine), /- docs\/MAP\.md \(only the starting text so far\)/u);
+  write(mine, 'docs/MAP.md', '# Map\n\n## Shop\n');
+  const prompt = writePrompt(mine);
+  assert.match(prompt, /Written already, leave as they are: docs\/MAP\.md, docs\/STORIES\.md\./u);
+  assert.match(prompt, /- docs\/design\/ \(missing\)/u);
+  assert.doesNotMatch(prompt, /- docs\/(?:MAP|STORIES)/u);
 });
 
 test('a setup that fails says why', async (t) => {
