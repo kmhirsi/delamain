@@ -190,6 +190,21 @@ test('a break is a finding on the threat, and goes away when the attack holds ag
   assert.equal(attacksOf(root)['walk-in'].state, 'held');
 });
 
+test('a break whose agent names a file that is not there points at the guard', async (t) => {
+  const root = repoOf(t);
+  const lost = {
+    cause: 'guard',
+    title: 'It passes',
+    input: 'dots',
+    path: 'app/gone.py',
+    quote: 'x',
+    at: '2026-12-28T01:54Z',
+  };
+  const { attack } = await handIn(root, stage({ real: BROKEN, repair: lost }));
+  assert.deepEqual([attack.state, attack.changed], ['broken', []]);
+  assert.equal(auditsOf(root)['walk-in'].findings[0].file, GUARD);
+});
+
 test('an attack that starts other programs waits for the owner, and asks again when its file changed', async (t) => {
   const root = repoOf(t);
   const given = stage();
