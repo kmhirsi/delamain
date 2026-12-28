@@ -281,8 +281,8 @@ const tallied = (check) => !check.optional && COUNTED.has(check.status);
 
 const counts = (check) => tallied(check) && !check.extra;
 
-function tally(checks) {
-  const counted = checks.filter(tallied);
+function tally(checks, which = tallied) {
+  const counted = checks.filter(which);
   return { done: counted.filter((c) => c.status === 'pass').length, total: counted.length };
 }
 
@@ -777,7 +777,7 @@ function banners(warnings) {
 
 function hero(health, { choose, private: mine } = {}) {
   const command = mine ? `${SETUP_COMMAND} --private` : SETUP_COMMAND;
-  const { done, total } = tally(health.checks);
+  const { done, total } = tally(health.checks, counts);
   const left = total - done;
   const blocking = health.checks.some((c) => c.blocking && c.status === 'fail');
   let tone = blocking ? 'red' : 'amber';

@@ -126,6 +126,12 @@ void test('the head names the repo and the hero counts what is set up, without o
   assert.doesNotMatch(seen(el), /score/iu);
 });
 
+void test('the hero counts as the badge does: the rows of a tool nobody asked for are left out', (t) => {
+  const rows = [check('git-hooks', 'gates', 'pass'), check('agy-agents', 'harness', 'warn', { extra: true })];
+  const { el } = show(t, { checks: rows, harnesses: [] });
+  assert.equal(classOf(el, 'meter')[0].attrs.get('aria-label'), '1 of 1 set up');
+});
+
 void test('Set up this repo drafts a prompt in a new Delamain chat, and sends nothing', (t) => {
   const { el, calls } = show(t);
   const setup = buttonOf(el, 'Set up this repo');
