@@ -18,7 +18,7 @@ import { orchestrators } from '../orchestrators/webui-orch.mjs';
 import { qualityRecords } from '../health/webui-quality.mjs';
 import { readyFor, sourcesOf } from './webui-ready.mjs';
 import { listenOn, reply } from './webui-http.mjs';
-import { bindTrust, isRemote, makeTrust, remoteRefusal } from './webui-trust.mjs';
+import { bindTrust, isRemote, localPage, makeTrust, remoteRefusal } from './webui-trust.mjs';
 import { REMOTE_OFF, remoteRoutes } from './webui-remote-routes.mjs';
 import { dropTrees, sweepTrees } from './webui-tree.mjs';
 import { pageRoutes } from './webui-routes.mjs';
@@ -401,6 +401,11 @@ export function serveAsset(req, res, url) {
 
 function route({ hub, act, chat, remote, trust }, req, res) {
   bindTrust(req, makeTrust({ port: req.socket.localPort, remote: trust }));
+  const page = localPage(req);
+  if (page) {
+    res.writeHead(302, { location: page }).end();
+    return;
+  }
   const refusal = remoteRefusal(req);
   if (refusal) {
     reply(res, 403, { error: refusal });

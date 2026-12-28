@@ -3,7 +3,7 @@ import { foldersRoute, openRoute, reposRoute, stopRoute } from '../home/webui-re
 import { projectRoutes } from '../home/webui-projects.mjs';
 import { listenOn, ownHost, reply } from './webui-http.mjs';
 import { serveAsset } from './webui-server.mjs';
-import { bindTrust, makeTrust, remoteRefusal } from './webui-trust.mjs';
+import { bindTrust, localPage, makeTrust, remoteRefusal } from './webui-trust.mjs';
 
 const HOST = '127.0.0.1';
 const PAGE = '/v2/shell/projects.html';
@@ -23,6 +23,11 @@ function routesOf({ home, spawn, git }) {
 
 function answer({ reads, posts }, req, res) {
   bindTrust(req, makeTrust({ port: req.socket.localPort }));
+  const page = localPage(req);
+  if (page) {
+    res.writeHead(302, { location: page }).end();
+    return;
+  }
   const refusal = remoteRefusal(req) ?? (ownHost(req) ? null : 'Only the Delamain address can read this.');
   if (refusal) {
     reply(res, 403, { error: refusal });
