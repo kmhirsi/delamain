@@ -17,13 +17,14 @@ import {
 import { insetsOf, pickedRect } from './codebase-threat-layout.mjs';
 import { threatItems } from './codebase-threat-box.mjs';
 import { askDelamain, auditAsk, isVague } from './codebase-threat-prompt.mjs';
+import { packageKey, scannedPackages } from './codebase-scans.mjs';
 import { threatMap } from './codebase-threat-map.mjs';
 import { rectCamera } from './codebase-camera.mjs';
 import { goWith } from './codebase-head.mjs';
 import { h } from '../../shell/dom.mjs';
 import { doneItems } from '../../shell/draft-done.mjs';
 import { acceptedOn, actingOn, draftAct } from '../../shell/drafts.mjs';
-import { checklistOf, settleFinding } from '../../shell/audits.mjs';
+import { checklistOf, runScan, settleFinding } from '../../shell/audits.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 
 const TOP = 16;
@@ -40,6 +41,8 @@ const kept = {
   refused: null,
   opened: null,
   auditing: null,
+  scanning: new Set(),
+  rejoined: new Set(),
 };
 
 function keep(model, draft) {
@@ -100,6 +103,10 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
   const full = () => insetsOf({ dock: dock.length > 0, room: room() });
   const insets = () => (on && !narrow ? { ...(sides() ? full() : NO_INSETS), bottom: full().bottom } : NO_INSETS);
   const space = () => ({ ...room(), top: TOP, inset: insets() });
+  const unfold = (id) => {
+    Object.assign(kept, { opened: id, asking: null, refused: null });
+    again();
+  };
   const map = threatMap({
     base,
     camera,
@@ -107,11 +114,35 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
     room: space,
     go: (id) => goWith({ who: query.who === id ? null : id, threat: null }),
     open: (file) => open(file),
+    unfold: (id) => unfold(id),
   });
 
   const live = () => {
     const threats = keptThreats(model(), kept.dropped);
     return bare() ? [] : threatsOf(threats, pickOf(model(), query));
+  };
+
+  const packages = () => (query.threat || draft ? [] : scannedPackages(snapshot));
+
+  const scan = async (kind, sent) => {
+    kept.scanning.add(kind);
+    kept.refused = null;
+    again();
+    const { error = null } = await runScan(kind, sent);
+    kept.scanning.delete(kind);
+    kept.refused = error ? { id: kind, words: error } : null;
+    again();
+  };
+
+  const rejoin = () => {
+    for (const [kind, { running }] of Object.entries(snapshot.scans ?? {})) {
+      if (!running) {
+        kept.rejoined.delete(kind);
+      } else if (!kept.scanning.has(kind) && !kept.rejoined.has(kind)) {
+        kept.rejoined.add(kind);
+        queueMicrotask(() => void scan(kind, { join: true }));
+      }
+    }
   };
 
   const show = () => {
@@ -126,7 +157,11 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       model: model(),
       all: keptThreats(model(), kept.dropped),
       threats,
-      tints: drawn ? tintsOf(threats) : wayTints(snapshot),
+      tints: new Map([
+        ...(drawn ? tintsOf(threats) : wayTints(snapshot)),
+        ...packages().map((one) => [packageKey(one), 'open']),
+      ]),
+      packages: new Map(packages().map((one) => [packageKey(one), one])),
       holes: holeFiles(threats),
       dock: narrow ? [] : dock,
       picked: threat?.id ?? null,
@@ -145,7 +180,12 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
         ? seen.parts.flatMap((part) => part.areas.flatMap((area) => area.files.map((one) => [one.path, one.rect])))
         : [],
     );
-    dock = on ? dockFiles(snapshot, model().threats, (file) => rects.has(file)) : [];
+    dock = on
+      ? [...packages().map(packageKey), ...dockFiles(snapshot, model().threats, (file) => rects.has(file))]
+      : [];
+    if (on) {
+      rejoin();
+    }
     show();
   };
 
@@ -223,10 +263,8 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
       onThreat: (act, id, reason) => void onThreat(act, id, reason),
       audit: (id) => void audit(id),
       onFinding: (...sent) => void onFinding(...sent),
-      unfold: (id) => {
-        Object.assign(kept, { opened: id, asking: null, refused: null });
-        again();
-      },
+      unfold,
+      scan: (kind) => void scan(kind),
       ask: (id) => {
         Object.assign(kept, { asking: id ? { id, reason: '' } : null, refused: null });
         again();
@@ -279,6 +317,7 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
         kept.refused,
         kept.opened,
         kept.auditing,
+        [...kept.scanning],
         doneKey(),
       ]),
   };

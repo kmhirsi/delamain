@@ -14,6 +14,7 @@ import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
 import { auditsRoute, settleFindingRoute } from '../codebase/webui-codebase-audits.mjs';
 import { checklistRoute } from '../codebase/webui-codebase-checklist.mjs';
+import { scanRoute } from '../codebase/webui-codebase-scans.mjs';
 import { actOnThreatRoute, confirmThreatsRoute } from '../codebase/webui-codebase-threats.mjs';
 import { codebaseRunsRead, codebaseRunsRoute, jobsRead, jobsStopRoute } from '../codebase/webui-codebase-runs.mjs';
 import { contextDoc, contextDocs } from '../health/webui-docs.mjs';
@@ -411,6 +412,7 @@ export function pageRoutes(options) {
     '/codebase/threats/confirm': confirmThreatsRoute({ root, changed }),
     '/codebase/threats/act': actOnThreatRoute({ root, changed }),
     '/codebase/audits/act': settleFindingRoute({ root, changed }),
+    '/codebase/scans': scanRoute({ root, changed }),
     '/codebase/audits/checklist': checklistRoute({ home: home ?? homedir() }),
     '/design-spec': design.post,
     '/design-spec/write': design.write,

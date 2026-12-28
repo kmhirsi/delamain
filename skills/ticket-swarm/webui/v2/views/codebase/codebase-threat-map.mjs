@@ -93,7 +93,7 @@ const seat = (node, { x, y, width, height }) =>
   Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: px(width), height: px(height) });
 const cut = (node, clipPath) => Object.assign(node.style, { clipPath });
 
-export function threatMap({ base, camera, rectOf, room, go, open }) {
+export function threatMap({ base, camera, rectOf, room, go, open, unfold }) {
   const canvas = h('canvas', { class: 'th-lines', 'aria-hidden': 'true' });
   const chips = h('div', { class: 'th-chips' });
   const shelf = h('span', { class: 'th-dock' });
@@ -203,8 +203,12 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
   };
 
   const tagOf = (file, kind) => {
-    const tag = h('button', { type: 'button', class: 'th-tag', 'data-kind': kind, title: file }, baseName(file));
-    tag.addEventListener('click', () => open(file));
+    const holed = now.packages.get(file);
+    const words = holed
+      ? [baseName(holed.name), `${holed.name} ${holed.version}: known holes`]
+      : [baseName(file), file];
+    const tag = h('button', { type: 'button', class: 'th-tag', 'data-kind': kind, title: words[1] }, words[0]);
+    tag.addEventListener('click', () => (holed ? unfold(file) : open(file)));
     return tag;
   };
 
@@ -237,7 +241,15 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
       place();
     });
     chips.replaceChildren(
-      ...(now.dock.length > 0 ? [h('span', { class: 'th-head th-dock-head' }, 'Build and release')] : []),
+      ...(now.dock.length > 0
+        ? [
+            h(
+              'span',
+              { class: 'th-head th-dock-head' },
+              now.packages.size > 0 ? 'Packages, build and release' : 'Build and release',
+            ),
+          ]
+        : []),
       ...(nodes.chips.size > 0 ? Object.values(nodes.heads) : []),
       ...nodes.chips.values(),
       ...nodes.tags.values(),
@@ -255,7 +267,7 @@ export function threatMap({ base, camera, rectOf, room, go, open }) {
     seat(nodes.more, dock.moreAt);
     nodes.more.hidden = dock.more.length === 0;
     nodes.more.textContent = `+${dock.more.length} more`;
-    nodes.more.title = dock.more.join('\n');
+    nodes.more.title = dock.more.map((file) => now.packages.get(file)?.name ?? file).join('\n');
   };
 
   const placeChips = (space) => {

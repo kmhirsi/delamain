@@ -2649,6 +2649,80 @@ void test('an audit that found nothing never reads as safe, and says when it is 
   assert.equal(await box.locator('.th-audit .chip').count(), 0);
 });
 
+const NO_SCAN = {
+  name: 'OSV-Scanner',
+  at: null,
+  problem: null,
+  install: null,
+  packages: [],
+  files: [],
+  changed: [],
+  isPrivate: false,
+  running: false,
+};
+const NO_LEAKS = { ...NO_SCAN, name: 'gitleaks', leaks: [] };
+
+async function scannedModel(t, scans, answer) {
+  const body = threatBody({ ...THREAT_MODEL, state: 'confirmed' }, { branch: null, scans });
+  const { page } = await codebase(t, { hash: SECURITY, body });
+  const sent = [];
+  await page.route(
+    (url) => url.pathname === '/codebase/scans',
+    (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill(answer());
+    },
+  );
+  const box = sideBox(page);
+  await box.locator('[data-scan="packages"]').waitFor();
+  return { page, box, sent };
+}
+
+void test('a check that never ran, failed or is not installed never looks clean', OPTIONS, async (t) => {
+  const missing = {
+    ...NO_SCAN,
+    at: '2026-12-28',
+    problem: 'OSV-Scanner is not installed.',
+    install: 'get osv-scanner',
+  };
+  const { box, sent } = await scannedModel(t, { packages: NO_SCAN, secrets: NO_LEAKS }, () => ({
+    json: { scans: { packages: missing, secrets: NO_LEAKS } },
+  }));
+  const packages = box.locator('[data-scan="packages"]');
+  await packages.getByText('Sends the names and versions of the packages to osv.dev.').waitFor();
+  assert.deepEqual(sent, [], 'nothing runs before the press');
+  await packages.locator('[data-act="scan-packages"]').click();
+  await packages.getByText('Not checked. OSV-Scanner is not installed.').waitFor();
+  await packages.getByText('get osv-scanner').waitFor();
+  assert.equal(await box.getByText('Nothing found').count(), 0);
+  assert.deepEqual(sent, [{ kind: 'packages', join: false }]);
+});
+
+void test('packages with known holes are on the map and in the list, with a plan to fix them', OPTIONS, async (t) => {
+  const hole = { id: 'GHSA-1', cve: 'CVE-2030-0001', severity: 'high', summary: 'Trouble', fixed: '1.2.3' };
+  const holed = { name: 'tiny-args', version: '1.2.0', file: 'yarn.lock', dev: false, fixed: '1.2.3', holes: [hole] };
+  const packages = { ...NO_SCAN, at: '2026-12-28', packages: [holed], more: 0, files: ['yarn.lock'], skipped: 0 };
+  const leak = { rule: 'some-token', file: 'src/mail.py', line: 3, commit: 'a'.repeat(40), now: true };
+  const secrets = { ...NO_LEAKS, at: '2026-12-28', leaks: [leak], more: 0 };
+  const { page, box } = await scannedModel(t, { packages, secrets }, () => ({ status: 500, json: { error: 'No.' } }));
+  await page.locator('.th-tag', { hasText: 'tiny-args' }).click();
+  await box.getByText('In yarn.lock. 1.2.3 fixes all.').waitFor();
+  assert.match(await box.locator('[data-act="plan-scan"]').getAttribute('href'), /^#plan\?file=yarn\.lock/u);
+  await box.locator('[data-found^="leak:"]').click();
+  await box.getByText('src/mail.py:3, commit aaaaaaaa').waitFor();
+  assert.equal(await box.locator('.th-hole .th-place').count(), 0, 'a leaked line is not opened on the page');
+  await box.locator('[data-act="scan-secrets"]').click();
+  await box.locator('[data-scan="secrets"]').getByText('No.').waitFor();
+});
+
+void test('a check with nothing found says that it proves nothing', OPTIONS, async (t) => {
+  const packages = { ...NO_SCAN, at: '2026-12-28', files: ['yarn.lock'], more: 0, skipped: 0, isPrivate: true };
+  const { box } = await scannedModel(t, { packages, secrets: { ...NO_LEAKS, at: '2026-12-28', more: 0 } }, () => ({}));
+  await box.getByText('Nothing found in 1 file. That is no proof that it is safe.').waitFor();
+  await box.getByText('Nothing found in the commits. That is no proof that it is safe.').waitFor();
+  await box.getByText('Private mode: looks only in the offline database on this PC.').waitFor();
+});
+
 void test(
   'the check of the owner shows as a proof, can be taken back, and says when it dropped',
   OPTIONS,

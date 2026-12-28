@@ -7,6 +7,7 @@ import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
 import { auditsOf } from './webui-codebase-audits.mjs';
+import { headSha, scansOf } from './webui-codebase-scans.mjs';
 import { planAt } from './webui-codebase-build.mjs';
 import { builder } from './webui-codebase-thread.mjs';
 
@@ -157,7 +158,8 @@ export function codebaseRoute({ root, exec = execFile }) {
       const atOnce = url?.searchParams.get('now') === '1';
       const read = atOnce ? codebaseNow(root, { exec, branch }) : codebaseOf(root, { exec, branch });
       const { snapshot, updating } = atOnce ? await read : { snapshot: await read, updating: false };
-      reply(res, 200, { ...servedOf(root, snapshot, branch), updating });
+      const scans = branch === null ? scansOf(root, { sha: await headSha(root) }) : null;
+      reply(res, 200, { ...servedOf(root, snapshot, branch), scans, updating });
     } catch (error) {
       reply(res, error.status ?? 500, { error: error.message });
     }
