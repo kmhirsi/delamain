@@ -2,8 +2,8 @@ import { h } from '../../shell/dom.mjs';
 import { stateMark } from '../../shell/marks.mjs';
 import { extrasFor, seatHash, seatOf } from '../../shell/seat.mjs';
 import { STATES, contractBox, signOf } from '../contract/contract-box.mjs';
-import { revealSection } from './ui-parts.mjs';
 import { keepPlace, notePlace, scrollHome, watchPlace } from './ui-place.mjs';
+import { revealSection } from './ui-rail.mjs';
 
 const TONES = { respected: 'green', missing: 'red', off: 'amber', extra: 'amber' };
 const SCREEN = ['data-screen="', 'data-section="', 'data-item="row:'];
@@ -28,12 +28,6 @@ export function seatRoot(attrs, id) {
   const root = h('div', { ...attrs, 'data-seat': id });
   if (id) {
     watchPlace(root);
-    root.addEventListener('click', ({ target }) => {
-      const link = target.closest?.('.ui-rail a');
-      if (link && link.getAttribute('href') === globalThis.location.hash) {
-        root.querySelector(`[id="ui-${link.dataset.part}"]`)?.scrollIntoView?.({ block: 'start' });
-      }
-    });
   }
   return root;
 }
@@ -53,7 +47,7 @@ export function featureGroups(extras) {
     return [];
   }
   const links = (extras.sections ?? []).map(({ id, name }) => [featurePart(id), name]);
-  const agreed = isFull(boxOf(extras)) ? [[BOX, 'What was agreed']] : [];
+  const agreed = extras.box !== false && isFull(boxOf(extras)) ? [[BOX, 'What was agreed']] : [];
   const all = extras.sectionsFirst ? [...links, ...agreed] : [...agreed, ...links];
   return all.length > 0 ? [['This feature', all]] : [];
 }
@@ -71,9 +65,10 @@ function sectionEl({ id, name, el }) {
 function featureEl(extras, pick) {
   const box = boxOf(extras);
   const { title, lead, held } = extras;
-  const agreed = isFull(box)
-    ? h('div', { class: 'ui-section', id: `ui-${BOX}` }, contractBox({ title, lead, held, pick, ...box }).el)
-    : null;
+  const agreed =
+    extras.box !== false && isFull(box)
+      ? h('div', { class: 'ui-section', id: `ui-${BOX}` }, contractBox({ title, lead, held, pick, ...box }).el)
+      : null;
   const sections = (extras.sections ?? []).map(sectionEl);
   return h('div', { class: 'ui-feature' }, ...(extras.sectionsFirst ? [...sections, agreed] : [agreed, ...sections]));
 }
@@ -111,11 +106,11 @@ export function agreedChip(item) {
   );
 }
 
-const ghost = (item) =>
+const ghost = (item, chip) =>
   h(
     'li',
     { 'data-agreed': item.key },
-    h('span', {}, h('b', {}, item.name), ' ', agreedChip(item)),
+    h('span', {}, h('b', {}, item.name), ' ', chip(item)),
     item.note ? h('p', {}, item.note) : null,
     h('small', {}, saysOf(item) ?? 'Not built yet'),
   );
@@ -132,7 +127,7 @@ function wipeMarks(root) {
   }
 }
 
-function paintMarks(root, items) {
+function paintMarks(root, { items = [], chipOf = agreedChip } = {}) {
   wipeMarks(root);
   for (const [kind, [part, name]] of Object.entries(PLACES)) {
     const section = root.querySelector(`[id="ui-${part}"]`);
@@ -142,9 +137,9 @@ function paintMarks(root, items) {
       const card = cards.find((one) => sameName(one.getAttribute(name), item.name));
       if (card) {
         card.setAttribute('data-agreed', item.key);
-        (card.querySelector('[data-name]') ?? card).append(' ', agreedChip(item));
+        (card.querySelector('[data-name]') ?? card).append(' ', chipOf(item));
       } else if (isNew(item)) {
-        ghosts.push(ghost(item));
+        ghosts.push(ghost(item, chipOf));
       }
     }
     if (section && ghosts.length > 0) {
@@ -226,7 +221,7 @@ export function seatFeature(root, seat, { was = root.querySelector('.ui-feature'
   drawn?.remove();
   root.dataset.key = key;
   drawRail(root, seat);
-  paintMarks(root, extras?.items ?? []);
+  paintMarks(root, extras ?? {});
   light(root, extras?.held?.at ?? null);
   settle(next);
 }

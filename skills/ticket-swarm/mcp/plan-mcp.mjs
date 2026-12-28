@@ -16,6 +16,10 @@ export const ASK_SCHEMA = {
   type: 'object',
   required: ['questions'],
   properties: {
+    name: {
+      type: 'string',
+      description: 'The short name of the plan: 2 to 4 words, such as "Cloud sessions". Give it in your first call.',
+    },
     questions: {
       type: 'array',
       items: {
@@ -27,6 +31,7 @@ export const ASK_SCHEMA = {
           recommended: { type: 'string', description: 'The answer you recommend.' },
           options: { type: 'array', items: { type: 'string' } },
           after: { ...ids, description: 'The ids of the decisions this one depends on.' },
+          section: { type: 'string', description: 'The title of the section of the outline that the answer writes.' },
         },
       },
     },

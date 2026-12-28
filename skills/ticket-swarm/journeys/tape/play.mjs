@@ -5,6 +5,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { shellTokens } from '../../webui/v2/shell/tokens.mjs';
 import { listenOn, reply } from '../../webui/server/webui-http.mjs';
+import { inPlanning, planFacts } from '../../webui/plan/webui-plan-feed.mjs';
 import { planFor } from '../../webui/v2/views/codebase/codebase-layout.mjs';
 import {
   EVENTS,
@@ -57,6 +58,19 @@ async function load(file, demo) {
 function withPlan(bytes) {
   const snapshot = JSON.parse(bytes.toString('utf8'));
   return JSON.stringify({ ...snapshot, plan: planFor(snapshot, snapshot.plan ?? null) });
+}
+
+function plansFrom({ answers }, body) {
+  const kept = new Map();
+  for (const [url, { status, body: hash }] of Object.entries(answers)) {
+    const value = status === 200 && pathOf(url) === '/plan' ? valueOf(body(hash)) : {};
+    for (const session of value.sessions ?? [value]) {
+      if (Array.isArray(session.decisions) && (kept.get(session.id)?.updatedAt ?? '') <= session.updatedAt) {
+        kept.set(session.id, session);
+      }
+    }
+  }
+  return kept.size > 0 ? Buffer.from(JSON.stringify([...kept.values()].filter(inPlanning).map(planFacts))) : null;
 }
 
 const said = (event, bytes) => `${event === 'message' ? '' : `event: ${event}\n`}data: ${bytes.toString('utf8')}\n\n`;
@@ -130,12 +144,17 @@ export async function startTape(file, { port = 0, scene, demo = false } = {}) {
   const asked = [];
 
   const push = ({ res, url }) => {
-    const { message, chat } = streamFor(now, url);
+    const { message, chat, plans } = streamFor(now, url);
     if (message) {
       res.write(said('message', body(message.body)));
     }
     if (chat) {
       res.write(said('chat', body(chat.body)));
+      return;
+    }
+    const planned = plans ? body(plans.body) : plansFrom(now, body);
+    if (planned) {
+      res.write(said('plans', planned));
     }
   };
 

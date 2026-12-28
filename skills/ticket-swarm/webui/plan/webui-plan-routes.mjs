@@ -4,9 +4,10 @@ import { homedir } from 'node:os';
 import { configOf } from '../../health/registry/shared.mjs';
 import { shotPlaceholders } from '../../health/ui-check/ui-check.mjs';
 import { knownUnits } from '../../runner/interface-files.mjs';
+import { BODY_MAX } from '../pet/pet-input.mjs';
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 import { estimate, warnings } from './webui-draft-hints.mjs';
-import { checkingOf, saveChecks, startApproval } from './webui-checks.mjs';
+import { checkingOf, saveChecks, startApproval, takeBackApproval } from './webui-checks.mjs';
 import { draftPosts, publishingNow } from './webui-draft-routes.mjs';
 import { landedOf } from '../insights/webui-insights.mjs';
 import { listLessons } from '../insights/webui-lessons.mjs';
@@ -18,6 +19,7 @@ import {
   estimateTakes,
   foldTakes,
   mockupFile,
+  mockupPicture,
   mockupsOf,
   mockupTurn,
   restoreMockup,
@@ -33,6 +35,7 @@ import {
   change,
   compareRevisions,
   createSession,
+  newPlanId,
   editDraft,
   fix,
   listSessions,
@@ -41,13 +44,28 @@ import {
   readingOf,
   reopen,
   restore,
+  setPlanner,
   trashSession,
   untrashSession,
 } from './webui-plan.mjs';
-import { cascading, declineCascade, offerCascade, renewOffer, runCascade, settleOffer } from './webui-plan-cascade.mjs';
+import {
+  cascadeNow,
+  cascading,
+  declineCascade,
+  offerCascade,
+  renewOffer,
+  runCascade,
+  settleOffer,
+} from './webui-plan-cascade.mjs';
 import { sayShows } from './webui-plan-shows.mjs';
 import { ticketsTurn } from './webui-plan-tickets.mjs';
-import { askQuestion } from './webui-plan-question.mjs';
+import { ID } from './webui-plan-turn.mjs';
+import { attachedOf } from './webui-plan-attach.mjs';
+import { plannerOf } from './webui-plan-planner.mjs';
+import { askQuestion, waitingQuestions } from './webui-plan-question.mjs';
+import { freshViews, heldTurns, viewsFor } from './webui-plan-hold.mjs';
+import { mapNow } from '../codebase/webui-codebase-map.mjs';
+import { viewsOf } from './webui-plan-views.mjs';
 import { questionsOf, revisionsFor, scopeState, signedMap, staleOf } from './webui-revisions.mjs';
 
 const shown = (session) =>
@@ -55,13 +73,14 @@ const shown = (session) =>
     ? { ...session, ...revisionsFor(session) }
     : session;
 
-function withScreens(session, home, root) {
+export function withScreens(session, home, root) {
   if (!Array.isArray(session.decisions)) {
     return session;
   }
   const shot = shotPlaceholders(configOf(root)?.swarm?.shot);
-  return {
+  const whole = {
     ...shown(session),
+    cascade: cascadeNow(session),
     impact: withTicketFiles(session.impact, session.draft?.tickets),
     screens: screensFor(session),
     mockups: mockupsOf({ home, session }).map((m) => Object.assign({}, m, checkingOf(session, m.screen))),
@@ -72,9 +91,13 @@ function withScreens(session, home, root) {
     impactRunning: impactRunning(session.id),
     impactCost: session.impact ? null : lastImpactCost(root),
     reading: readingOf(session.id),
+    asked: waitingQuestions(session.id),
+    planner: plannerOf({ ...session, root }),
     publishing: publishingNow(session.id),
     stale: staleOf(session),
   };
+  const { heldTurns: _turns, heldError: _error, oldViews: _old, ...seen } = whole;
+  return { ...seen, views: session.published ? null : viewsFor(whole, viewsOf(root)) };
 }
 
 function gateFields(session, home) {
@@ -109,6 +132,13 @@ function hintsOf(session, { root, home }) {
 const answeredOf = ({ decisions }, answers) =>
   questionsOf(decisions, Array.isArray(answers) ? answers.map((one) => one.id) : Object.keys(answers ?? {}));
 
+function idOf(body) {
+  if (typeof body?.id !== 'string' || !ID.test(body.id)) {
+    throw Object.assign(new Error('Name the session.'), { status: 400 });
+  }
+  return body.id;
+}
+
 const STILL = 'The plan is still updating: wait for the strip to finish.';
 const idle = (body) => {
   if (cascading(body?.id)) {
@@ -116,10 +146,14 @@ const idle = (body) => {
   }
 };
 
+const BIG = new Set(['/plan', '/plan/answer', '/plan/question', '/plan/change', '/plan/impact', '/plan/mockup']);
+
 async function post(req, res, run) {
   try {
     guard(req);
-    reply(res, 200, await run(await readBody(req)));
+    const { pathname } = new URL(req.url, 'http://page');
+    const body = await (BIG.has(pathname) ? readBody(req, BODY_MAX) : readBody(req));
+    reply(res, 200, await run(body));
   } catch (error) {
     const { parent, created, errors } = error;
     reply(res, error.status ?? 500, { error: error.message, parent, created, errors });
@@ -136,10 +170,10 @@ function read({ root, home }, { req, res, url }) {
     if (!id) {
       const sessions = listSessions({ home, root }).map((s) => {
         const signoff = signedMap(s);
-        const { revisions: _revisions, ...rest } = s;
+        const { revisions: _revisions, heldTurns: _turns, ...rest } = s;
         return Object.assign(rest, { signoff, scopeState: scopeState(s) }, gateFields(s, home));
       });
-      reply(res, 200, { sessions });
+      reply(res, 200, { sessions, planner: plannerOf({ root }) });
       return;
     }
     const session = loadSession({ home, id });
@@ -166,50 +200,101 @@ function compareRoute({ home }, { req, res, url }) {
   }
 }
 
+const BEGUN_MS = 60;
+
 const MOCKUP_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:";
 
-function serveMockup({ home }, { req, res, url }) {
+function servePicture({ home, render }, { res, q }) {
+  const found = mockupPicture({
+    home,
+    id: q.get('id'),
+    screen: q.get('screen'),
+    v: q.get('v'),
+    form: q.get('form') || undefined,
+    render,
+  });
+  if (!found) {
+    reply(res, 404, { error: 'No such mockup.' });
+  } else if (found.file) {
+    res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' });
+    res.end(readFileSync(found.file));
+  } else {
+    reply(res, found.making ? 202 : 500, found);
+  }
+}
+
+function serveMockup({ home, render }, { req, res, url }) {
   if (!ownHost(req)) {
     reply(res, 403, { error: 'Only the Web UI address can read a mockup.' });
     return;
   }
-  const png = url.pathname.endsWith('.png');
   try {
     const q = url.searchParams;
+    if (url.pathname.endsWith('.png')) {
+      servePicture({ home, render }, { res, q });
+      return;
+    }
     const file = mockupFile({
       home,
       id: q.get('id'),
       screen: q.get('screen'),
       v: q.get('v'),
-      kind: png ? 'png' : 'html',
-      form: q.get('form') || undefined,
     });
     if (!file) {
       reply(res, 404, { error: 'No such mockup.' });
       return;
     }
-    const headers = { 'content-type': png ? 'image/png' : 'text/html; charset=utf-8', 'cache-control': 'no-store' };
-    if (!png) {
-      headers['content-security-policy'] = MOCKUP_CSP;
-    }
-    res.writeHead(200, headers);
+    res.writeHead(200, {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'content-security-policy': MOCKUP_CSP,
+    });
     res.end(readFileSync(file));
   } catch (error) {
     reply(res, error.status ?? 500, { error: error.message });
   }
 }
 
-export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed, saved }) {
+const openPlan = (home, id) => {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw Object.assign(new Error('No such session.'), { status: 404 });
+  }
+  return session;
+};
+
+export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, changed, saved, render }) {
+  const views = viewsOf(root);
   const cascade = { home, root, spawn, changed };
+  const attached = async (body) => attachedOf({ root, home, id: idOf(body) }, body);
   const posts = {
     ...draftPosts({ root, home, exec, saved, changed }),
-    '/plan': async (body) => createSession({ home, root, idea: body?.idea, issue: body?.issue, spawn }),
+    '/plan': async (body) => {
+      const { idea, issue, model, effort } = body ?? {};
+      const id = newPlanId();
+      const files = await attachedOf({ root, home, id }, body);
+      const made = createSession({ home, root, id, idea, issue, model, effort, ...files, spawn });
+      const session = loadSession({ home, id });
+      if (session) {
+        void held.begin(session).catch(() => null);
+      }
+      return made;
+    },
+    '/plan/planner': async (body) => {
+      const session = setPlanner({ home, id: body?.id, model: body?.model, effort: body?.effort });
+      return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
+    },
     '/plan/answer': async (body) => {
       idle(body);
       if (typeof body?.reopen === 'string') {
         return reopen({ home, id: body?.id, decision: body.reopen });
       }
-      const out = await answer({ home, id: body?.id, answers: body?.answers, spawn });
+      const files = Object.entries(body?.attached ?? {}).map(async ([key, one]) => [
+        key,
+        await attachedOf({ root, home, id: idOf(body) }, one),
+      ]);
+      const given = Object.fromEntries(await Promise.all(files));
+      const out = await answer({ home, id: body?.id, answers: body?.answers, attached: given, spawn });
       if (!out.error) {
         offerCascade(cascade, { id: out.id, from: 'interview', what: answeredOf(out, body?.answers) });
       }
@@ -217,13 +302,15 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     },
     '/plan/change': async (body) => {
       idle(body);
-      await change({ home, id: body?.id, comment: body?.comment, ticket: body?.ticket ?? null, spawn });
+      const given = await attached(body);
+      await change({ home, id: body?.id, comment: body?.comment, ticket: body?.ticket ?? null, ...given, spawn });
       settleOffer(cascade, { id: body.id });
       return hintsOf(loadSession({ home, id: body.id }), { root, home });
     },
     '/plan/question': async (body) => {
       idle(body);
-      await askQuestion({ home, id: body?.id, question: body?.question, rev: body?.rev ?? null, spawn });
+      const { id, question, rev = null, about = null } = body ?? {};
+      await askQuestion({ home, id, question, rev, about, ...(await attached(body)), spawn });
       const session = loadSession({ home, id: body?.id });
       return hintsOf({ ...session, draft: mergedDraft(session) }, { root, home });
     },
@@ -263,12 +350,9 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       ),
     }),
   };
-  const mockupPosts = {
-    '/plan/mockup': async (body) => {
-      const session = loadSession({ home, id: body?.id });
-      if (!session) {
-        throw Object.assign(new Error('No such session.'), { status: 404 });
-      }
+  const turns = {
+    '/plan/mockup': async (body, given) => {
+      const session = openPlan(home, body?.id);
       const all = screensFor(session);
       const screens = body?.screen
         ? all.filter((s) => (s.name ?? s.id) === body.screen)
@@ -278,7 +362,7 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       if (body?.screen && screens.length === 0) {
         screens.push({ name: body.screen, ...body });
       }
-      const ctx = { home, root, spawn };
+      const ctx = { home, root, spawn, ...given };
       if (body?.screen && Array.isArray(body?.takes)) {
         const drawn = await drawTakes(ctx, {
           id: body.id,
@@ -307,8 +391,40 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       );
       return { mockups };
     },
+    '/plan/impact': async (body, given) => {
+      const impact = await impactTurn({ home, root, spawn, ...given }, { id: body.id, ask: body.ask });
+      offerCascade(cascade, { id: body.id, from: 'lens', what: body.ask });
+      return { impact };
+    },
+    '/plan/cascade': async (body) => {
+      const session = openPlan(home, body.id);
+      if (session.cascade?.lenses) {
+        await freshViews(cascade, session);
+      }
+      void runCascade(cascade, { id: body.id });
+      return {};
+    },
+  };
+  const held = heldTurns({ home, root, views, turns, changed });
+  const mockupPosts = {
+    '/plan/mockup': async (body) => {
+      openPlan(home, body?.id);
+      return held.run('/plan/mockup', body, await attached(body));
+    },
+    '/plan/views': async (body) => {
+      const act = ['update', 'old'].find((one) => one === body?.act);
+      if (!act) {
+        throw Object.assign(new Error('Say what to do with the views.'), { status: 400 });
+      }
+      held.act(withScreens(openPlan(home, body?.id), home, root), act);
+      return hintsOf(openPlan(home, body.id), { root, home });
+    },
   };
   mockupPosts['/plan/approve'] = async (body) => {
+    if (body?.on === false) {
+      const session = takeBackApproval({ home, id: body.id, screen: body.screen, version: body.version });
+      return { session: hintsOf(session, { root, home }) };
+    }
     const { written } = startApproval({
       home,
       root,
@@ -332,7 +448,8 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
   mockupPosts['/plan/mockup/stop'] = async (body) => stopMockup({ id: body?.id, screen: body?.screen });
   mockupPosts['/plan/cascade'] = async (body) => {
     if (body?.accept === true) {
-      void runCascade(cascade, { id: body?.id });
+      openPlan(home, body.id);
+      await held.run('/plan/cascade', { id: body.id, accept: true });
     } else {
       declineCascade({ home, id: body?.id });
     }
@@ -340,9 +457,7 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
   };
   mockupPosts['/plan/impact'] = async (body) => {
     idle(body);
-    const impact = await impactTurn({ home, root, spawn }, { id: body?.id, ask: body?.ask });
-    offerCascade(cascade, { id: body?.id, from: 'lens', what: body?.ask });
-    return { impact };
+    return held.run('/plan/impact', { ...body, id: idOf(body) }, await attached(body));
   };
   mockupPosts['/plan/scope'] = async (body) => {
     idle(body);
@@ -386,20 +501,25 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
       throw Object.assign(new Error('Name the screen with a title.'), { status: 400 });
     }
     addScreen({ home, id: body?.id, screen });
-    const mockup = await mockupTurn({ home, root, spawn }, { id: body.id, screen });
-    return { mockup, screen };
+    const { mockups, ...rest } = await held.run('/plan/mockup', { id: body.id, screen: screen.id });
+    return { mockup: mockups?.[0] ?? null, screen, ...rest };
+  };
+  const told = async (work) => {
+    const begun = setTimeout(() => changed?.(), BEGUN_MS);
+    try {
+      return await work;
+    } finally {
+      clearTimeout(begun);
+      changed?.();
+    }
   };
   return (req, res, url) => {
     if (req.method === 'POST' && Object.hasOwn(mockupPosts, url.pathname)) {
-      void post(req, res, async (body) => {
-        const out = await mockupPosts[url.pathname](body);
-        changed?.();
-        return out;
-      });
+      void post(req, res, async (body) => told(mockupPosts[url.pathname](body)));
       return true;
     }
     if (req.method === 'GET' && (url.pathname === '/plan/mockup' || url.pathname === '/plan/mockup.png')) {
-      serveMockup({ home }, { req, res, url });
+      serveMockup({ home, render }, { req, res, url });
       return true;
     }
     if (req.method === 'POST' && Object.hasOwn(reads, url.pathname)) {
@@ -408,14 +528,18 @@ export function planRoutes({ root, home = homedir(), exec, spawn = nodeSpawn, ch
     }
     if (req.method === 'POST' && Object.hasOwn(posts, url.pathname)) {
       void post(req, res, async (body) => {
-        const session = await posts[url.pathname](body);
-        changed?.();
+        const session = await told(posts[url.pathname](body));
         return shown(session);
       });
       return true;
     }
     if (req.method === 'GET' && url.pathname === '/plan/compare') {
       compareRoute({ home }, { req, res, url });
+      return true;
+    }
+    if (req.method === 'GET' && url.pathname === '/plan/views/map') {
+      const mine = ownHost(req);
+      reply(res, mine ? 200 : 403, mine ? { diff: mapNow(root).diff } : { error: 'Only the Web UI can read the map.' });
       return true;
     }
     if (req.method === 'GET' && url.pathname === '/plan') {

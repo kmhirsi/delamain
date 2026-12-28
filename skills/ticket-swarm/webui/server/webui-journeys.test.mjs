@@ -5,7 +5,8 @@ import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { journeyFile, journeyRoutes } from './webui-journeys.mjs';
+import { captureIn } from '../../journeys/own-repo.mjs';
+import { journeyFile, journeyRoutes, journeyStatus } from './webui-journeys.mjs';
 
 function repo(t, { report = true } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'journeys-'));
@@ -86,7 +87,7 @@ void test('POST /journeys/run starts one capture, and the status says it runs un
     });
   assert.equal((await post()).status, 202);
   assert.equal(spawned.length, 1);
-  assert.match(spawned[0].args[0], /capture\.mjs$/u);
+  assert.equal(spawned[0].args[0], captureIn(root), 'the capture of the repo itself, not of the installed app');
   assert.equal(spawned[0].options.cwd, root);
   const busy = await (await fetch(`${base}/journeys/status`)).json();
   assert.equal(busy.running, true);
@@ -133,7 +134,15 @@ function appGit(world) {
 void test('the status of a report with no stamp says it has none', async (t) => {
   const { base } = await serve(t, repo(t), appGit({ head: 'h1', files: [] }).git);
   const { freshness } = await (await fetch(`${base}/journeys/status`)).json();
-  assert.deepEqual(freshness, { stamp: null, head: 'h1', at: null, commitsSince: null, places: [], stale: [] });
+  assert.deepEqual(freshness, {
+    stamp: null,
+    head: 'h1',
+    at: null,
+    commitsSince: null,
+    places: [],
+    stale: [],
+    unknown: [],
+  });
 });
 
 void test('the status says which places changed since the capture, worked out again only for a new HEAD', async (t) => {
@@ -249,9 +258,16 @@ void test('in another repo, a run walks the app with the explorer, for every sto
   spawned[0].child.emit('exit', 0);
 });
 
+void test('in this repo, whose pictures come from the stories, an old walk of the explorer is not shown', (t) => {
+  const root = repo(t);
+  writeFileSync(path.join(root, '.claude', 'journeys', 'explore.json'), JSON.stringify({ ok: false, reason: 'x' }));
+  assert.equal(journeyStatus(root, { git: noGit, own: true }).walk, null);
+  assert.equal(journeyStatus(root, { git: noGit, own: false }).walk.reason, 'x');
+});
+
 void test('the status carries what the last walk of the app found', async (t) => {
   const root = repo(t);
-  const { base } = await serve(t, root);
+  const { base } = await serve(t, root, noGit, false);
   const walkFile = path.join(root, '.claude', 'journeys', 'explore.json');
   const walk = async () => (await (await fetch(`${base}/journeys/status`)).json()).walk;
   assert.equal(await walk(), null);

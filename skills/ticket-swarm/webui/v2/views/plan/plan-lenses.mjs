@@ -1,6 +1,6 @@
 import { h } from '../../shell/dom.mjs';
 import { VIEW_NAMES } from '../../shell/seat.mjs';
-import { check, tile } from '../ui/ui-parts.mjs';
+import { check } from '../ui/ui-parts.mjs';
 import { COMPONENTS, NEED } from '../ui/ui-tokens.mjs';
 import { deltaOf, selectorClasses } from '../../../plan/webui-ui-delta.mjs';
 import { skipsUx } from '../../../plan/plan-stations.mjs';
@@ -320,68 +320,6 @@ function colourTable(session, actions, screen, fixes = null, at = null) {
       h('span', { class: 'lens-num' }, `${kept.length} of the app · ${added.length} new`),
     ),
   );
-}
-
-const KINDS = [
-  ['new', 'New', 'Each one is drawn in the mockups first, then added to the components of the UI view.'],
-  ['extend', 'Extended', 'A component of the UI view that takes a new variant or state.'],
-  ['reused', 'Reused', 'As the UI view draws it.'],
-];
-
-export function componentMockup(session, name) {
-  const screen = list(session.screens).find((s) => s.component === name);
-  if (!screen) {
-    return null;
-  }
-  const mockup = list(session.mockups).find((m) => m.screen === screen.id);
-  const latest = Math.max(0, ...list(mockup?.versions).map((v) => Number(v.version) || 0));
-  if (latest === 0) {
-    return mockup?.running
-      ? { id: screen.id, state: 'drawing', text: 'mockup drawing' }
-      : { id: screen.id, state: 'to draw', text: 'mockup to draw' };
-  }
-  return mockup.approved === latest
-    ? { id: screen.id, state: 'approved', text: `mockup approved, v${latest}` }
-    : { id: screen.id, state: 'to approve', text: `mockup to approve, v${latest}` };
-}
-
-export function componentTiles(components, session = {}) {
-  if (components.length === 0) {
-    return [h('p', { class: 'empty plan-note', 'data-size': 'line' }, 'It names no component.')];
-  }
-  return KINDS.flatMap(([kind, name, line]) => {
-    const some = components.filter((c) => (CHIP[c.change] ?? 'same') === (CHIP[kind] ?? 'same'));
-    return some.length === 0
-      ? []
-      : [
-          h('h3', {}, `${name} · ${some.length}`),
-          h('p', { class: 'ui-note' }, line),
-          h(
-            'div',
-            { class: 'ui-tiles' },
-            ...some.map((c) => {
-              const drawn = componentMockup(session, c.name);
-              return tile({
-                show: h(
-                  'span',
-                  { class: 'lens-comp', 'data-ok': String(c.ok !== false) },
-                  chip(c.change),
-                  c.name,
-                  drawn
-                    ? h(
-                        'span',
-                        { class: 'lens-comp-mockup', 'data-screen': drawn.id, 'data-state': drawn.state },
-                        drawn.text,
-                      )
-                    : null,
-                ),
-                name: c.name,
-                text: [c.note, c.ok === false ? `▲ ${c.why}` : null].filter(Boolean).join(' '),
-              });
-            }),
-          ),
-        ];
-  });
 }
 
 export const decisionCard = (session, actions, d) =>

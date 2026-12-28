@@ -197,15 +197,13 @@
 .ex-head h1 > span,
 .tray-item .cut,
 .plan-session > header h1,
-.tree-node b,
-.tree-node small,
 .plan-saved li a > span:first-child,
 .pf-qtext,
 .dz-side .dz-fresh li span,
 .cb-run-one,
 .cb-run-name,
 .repo-folder-name,
-.pf-compose .pf-scope > span {
+.pf-to .pf-scope > span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -528,6 +526,7 @@
   text-align: left;
 }
 
+.uc-list,
 .home-diff,
 .findings,
 .branches ul,
@@ -549,6 +548,7 @@
 .cb-draft-gone,
 .dz-side ul,
 .dz-more ul,
+.vf-list,
 .pv-list,
 .su-side ol,
 .su-run ol,
@@ -892,12 +892,10 @@
 .chips,
 .q-answers,
 .orch-thumbs,
-.tree-choices,
 .lens-ui-rail,
 .ph-restores,
 .ui-spec-glyphs,
 .talk-ask-row,
-.pf-quick-acts,
 .orbit-peek-answers,
 .orbit-peek-acts,
 .ck-atts,

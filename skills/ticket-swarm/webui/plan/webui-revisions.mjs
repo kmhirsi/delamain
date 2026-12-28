@@ -205,7 +205,7 @@ export const REPLY_MAX = 2000;
 
 export function revise(
   session,
-  { by, what, ask, reply, costUsd = 0, parts = [], versions = {}, restored, drafted = false },
+  { by, what, ask, attach, reply, costUsd = 0, parts = [], versions = {}, restored, drafted = false, tookBack },
 ) {
   const revisions = list(session.revisions);
   const prev = revisions.at(-1)?.snap ?? {};
@@ -226,14 +226,45 @@ export function revise(
       .trim()
       .slice(0, 200),
     ...(ask ? { ask: String(ask) } : {}),
+    ...(attach?.length > 0 ? { attach } : {}),
     ...(reply ? { reply: String(reply).trim().slice(0, REPLY_MAX) } : {}),
     parts: touched,
     costUsd: Number(costUsd) || 0,
     ...(restored ? { restored } : {}),
     ...(drafted ? { drafted: true } : {}),
+    ...(tookBack ? { tookBack } : {}),
     snap: snapOf(session, { ...prev.versions, ...versions }),
   };
   return { ...session, revisions: [...revisions, revision] };
+}
+
+export function approvalBefore(session, screen) {
+  const steps = [];
+  for (const [at, { snap, tookBack }] of list(session.revisions).entries()) {
+    const version = snap?.approved?.[screen] ?? null;
+    if (version === (steps.at(-1)?.version ?? null)) {
+      continue;
+    }
+    if (tookBack === screen) {
+      steps.pop();
+    } else if (version === null) {
+      steps.length = 0;
+    } else {
+      steps.push({ version, at });
+    }
+  }
+  const [was, last] = steps.slice(-2);
+  if (!last || last.version !== session.approved?.[screen]) {
+    return null;
+  }
+  const { checks, checkDropped } = session.revisions[last.at].snap;
+  const { checked } = session.revisions[last.at - 1].snap;
+  return {
+    version: was.version,
+    checks: checks?.[screen],
+    dropped: checkDropped?.[screen],
+    checked: checked?.[screen],
+  };
 }
 
 const LENS_NAME = { story: 'UX', code: 'Architecture', ui: 'UI' };

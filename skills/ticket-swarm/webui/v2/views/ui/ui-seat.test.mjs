@@ -134,6 +134,21 @@ test('the agreed items are a list at the top of This feature, with what the host
   assert.equal(linksOf(root)[0][0], 'What was agreed');
 });
 
+const chipOf = ({ name }) => h('button', { class: 'ui-agreed', 'data-cd': name }, 'Extended');
+
+test('a host that shows its own changes has no box of agreed items, and its own chip on each card', () => {
+  const place = seatedAt(
+    '#plan/dark-mode?tab=ui',
+    extrasWith({ items: [item('component', 'Switch', 'extend')], box: false, chipOf }),
+  );
+  const root = pageOf(place);
+  seatFeature(root, place);
+
+  assert.equal(root.querySelector('.ct-box'), null);
+  assert.equal(linksOf(root)[0][0], 'Screens');
+  assert.equal(root.querySelector('.ui-agreed').getAttribute('data-cd'), 'Switch');
+});
+
 test('a component of the contract is marked on its own card, and a new one stands as a ghost', () => {
   const items = [
     item('component', 'switch', 'extend', { state: 'missing' }),

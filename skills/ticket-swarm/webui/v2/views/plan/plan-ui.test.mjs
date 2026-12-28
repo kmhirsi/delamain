@@ -14,6 +14,7 @@ const {
   unlikeBar,
   versionState,
 } = await import('./plan-ui.mjs');
+const { picturesFor } = await import('./plan-gallery.mjs');
 const { planDock } = await import('./plan-frame.mjs');
 const dockOf = (s, fx) => planDock(s, fx).el;
 const { subRows } = await import('./plan-rail.mjs');
@@ -43,6 +44,9 @@ class El {
   }
   replaceChildren(...kids) {
     this.children = kids;
+  }
+  get childNodes() {
+    return this.children;
   }
   addEventListener(name, fn) {
     this.on[name] = fn;
@@ -299,7 +303,6 @@ test('uiStage: every drawing on one page, its state and its picture, and a press
     [
       ['drawing:home', 'ready'],
       ['drawing:edit', 'done'],
-      ['drawing:card', 'blocked'],
     ],
   );
   const pictures = cards.map(
@@ -311,12 +314,10 @@ test('uiStage: every drawing on one page, its state and its picture, and a press
   assert.deepEqual(pictures, [
     '/plan/mockup.png?id=gallery&screen=home&v=3',
     '/plan/mockup.png?id=gallery&screen=edit&v=1',
-    null,
   ]);
-  click(cards[2]);
-  assert.deepEqual(opened, [['components', 'card']]);
+  click(cards[1]);
+  assert.deepEqual(opened, [['screens', 'edit']]);
   const drawing = uiStage(session(), { id: 'gallery', drawingAll: true });
-  assert.equal(item(drawing, 'drawing:card').attrs.get('data-works'), '');
   assert.equal(item(drawing, 'drawing:home').attrs.has('data-works'), false);
   const one = uiStage(session({ screens: session().screens.slice(0, 1) }), { id: 'single' });
   assert.equal(item(one, 'row:all'), undefined);
@@ -362,31 +363,39 @@ test('swipe: the bar is a slider that moves with the arrows, Page keys, Home and
   assert.deepEqual(kept.slice(-2), [25, 50]);
 });
 
-test('uiStage Components: each component has its row and its page with its version and its approval, then the checked tiles', () => {
+test('uiStage: a component has no row and no card there, and one that is compared leaves the page as it was', () => {
   const s = session({ id: 'comps' });
   s.mockups[2] = { screen: 'card', versions: versions(0, 1), approved: 1 };
-  const calls = [];
-  const fx = { id: 'comps', focusScreen: 'card', approve: (...a) => calls.push(a) };
-  const stage = uiStage(s, fx);
-  const group = all(stage).find((el) => el.tag === 'section' && el.attrs.get('aria-label') === 'Components');
-  assert.deepEqual(items(group), ['row:card']);
-  assert.equal(item(stage, 'row:card').attrs.get('aria-pressed'), 'true');
-  const page = classed(stage, 'pg-screen');
-  assert.equal(page.attrs.get('aria-label'), 'Pin card: to approve');
-  assert.match(page.textContent, /^Pin cardto approve/);
-  click(item(stage, 'approve:card:2'));
-  assert.deepEqual(calls, [['card', 2]]);
-  const older = uiStage(s, { ...fx, shown: { card: 1 } });
-  assert.equal(classed(older, 'pg-screen').attrs.get('aria-label'), 'Pin card: approved');
-  assert.equal(item(older, 'approve:card:1'), undefined);
-  const checked = uiStage(s, { ...fx, sub: 'checked' });
-  assert.equal(item(checked, 'row:checked').attrs.get('aria-pressed'), 'true');
-  const tiles = classed(checked, 'pu-checked');
-  assert.match(tiles.textContent, /PinCard/);
-  assert.match(classed(checked, 'pc-page pg').textContent, /^Components it uses/);
+  uiStage(s, { id: 'comps', sub: 'screens', focusScreen: 'edit' });
+  const stage = uiStage(s, { id: 'comps', sub: 'components', focusScreen: 'card' });
+  assert.equal(item(stage, 'row:card'), undefined);
+  assert.equal(item(stage, 'drawing:card'), undefined);
+  assert.equal(item(stage, 'row:edit').attrs.get('aria-pressed'), 'true');
 });
 
-test('uiStage Components: a cropped PNG is cut from the corner of its sheet; an older one, from the corner of the page', async () => {
+test('uiStage: a drawn screen compares with the app as it is today; one that is new does not', () => {
+  const asked = [];
+  const s = session({ id: 'today' });
+  s.screens[1] = { ...s.screens[1], exists: false };
+  const compareToday = ({ id }) => asked.push(id);
+  click(item(uiStage(s, { id: 'today', sub: 'screens', focusScreen: 'home', compareToday }), 'compare-today'));
+  assert.deepEqual(asked, ['home']);
+  assert.equal(item(uiStage(s, { id: 'today', sub: 'screens', focusScreen: 'edit' }), 'compare-today'), undefined);
+});
+
+test('uiStage: a screen says which components it uses when its drawing is marked, and nothing when it is not', () => {
+  const uses = [
+    { name: 'Pin card', change: 'new' },
+    { name: 'Buttons', change: 'same' },
+  ];
+  const s = session({ id: 'uses' });
+  s.mockups[0].versions = s.mockups[0].versions.map((one) => Object.assign({}, one, { uses }));
+  const marked = classed(uiStage(s, { id: 'uses', sub: 'screens', focusScreen: 'home' }), 'uc-on');
+  assert.equal(marked.textContent, 'Uses Pin card (new), Buttons');
+  assert.equal(classed(uiStage(s, { id: 'uses', sub: 'screens', focusScreen: 'edit' }), 'uc-on'), undefined);
+});
+
+test('picturesFor: a cropped PNG of a component is cut from the corner of its sheet; an older one, from the corner of the page', async () => {
   const sheet = { getBoundingClientRect: () => ({ left: 100, top: 60, width: 400, height: 300 }) };
   const caption = {
     textContent: 'Pin card hover',
@@ -401,28 +410,21 @@ test('uiStage Components: a cropped PNG is cut from the corner of its sheet; an 
   const doc = { querySelector: () => sheet, querySelectorAll: () => [figure], body: { children: [sheet] } };
   await loaded();
   Object.assign(shot, { width: 480, height: 400, doc, cuts: [] });
-  const s = session({ id: 'crop', mockupVersions: { card: { 2: { parent: 1, restored: false, cropped: true } } } });
-  s.mockups[2] = { screen: 'card', versions: versions(0, 1), approved: 2 };
-  const cropped = uiStage(s, { id: 'crop', focusScreen: 'card' });
+  const component = { id: 'card', title: 'Pin card', component: 'PinCard', width: 480 };
+  const newer = picturesFor('crop', component, 2, { cropped: true });
   await loaded();
-  const older = uiStage(s, { id: 'crop', focusScreen: 'card', shown: { card: 1 } });
+  const cropped = await newer;
+  const first = picturesFor('crop', component, 1);
   await loaded();
+  const older = await first;
   Object.assign(shot, { width: 1440, height: 900, doc: blank });
   assert.deepEqual(shot.cuts, [
     [36, 36, 200, 110],
     [120, 80, 200, 110],
   ]);
-  for (const stage of [cropped, older]) {
-    const picture = item(stage, 'picture:card:0');
-    assert.equal(picture.textContent, 'Pin card');
-    assert.equal(picture.attrs.get('title'), 'hover');
-    assert.equal(classed(picture, 'pg-thumb').attrs.get('style'), 'background: rgb(10 20 30)');
-    assert.match(
-      all(picture)
-        .find((el) => el.tag === 'img')
-        .attrs.get('src'),
-      /^blob:/,
-    );
+  for (const [picture] of [cropped, older]) {
+    assert.deepEqual([picture.title, picture.note, picture.ground], ['Pin card', 'hover', 'rgb(10 20 30)']);
+    assert.match(picture.src, /^blob:/);
   }
 });
 
@@ -432,7 +434,7 @@ const rest = (stage) =>
 test('uiStage Assets and Decisions: a row each under the rest of the look, each decision as its card, no row without one', () => {
   const look = (over = {}) => session({ id: 'look', ...over });
   const assets = uiStage(look(), { sub: 'assets' });
-  assert.deepEqual(rest(assets), ['row:decisions', 'row:colour', 'row:checked', 'row:assets']);
+  assert.deepEqual(rest(assets), ['row:decisions', 'row:colour', 'row:assets']);
   assert.equal(item(assets, 'row:assets').attrs.get('aria-pressed'), 'true');
   assert.equal(classed(assets, 'pu-stage').attrs.get('data-kind'), 'assets');
   assert.match(classed(assets, 'pc-page pg').textContent, /^New icons and images.*pin\.svg/);
@@ -477,13 +479,15 @@ test('screenFacts: place, size and theme, the tickets that name it, and its chec
 
 test('planFrame UI: the ask bar talks to the designer about the version shown, and sends it as from', () => {
   const sent = [];
-  const frame = dockOf(session(), { part: 'ui', focusScreen: 'home', askSend: (...a) => sent.push(a) });
-  const ask = item(frame, 'ask');
-  assert.match(ask.attrs.get('aria-label'), /Send to the designer: Home with the shelf · v3/);
-  all(frame)
-    .find((el) => el.tag === 'form')
-    .on.submit({ preventDefault() {} });
-  assert.deepEqual(sent, [['ui', 'home', 3]]);
+  let box = null;
+  const talk = (to) => {
+    box = to;
+  };
+  const frame = dockOf(session(), { part: 'ui', focusScreen: 'home', talk, askSend: (...a) => sent.push(a) });
+  assert.match(frame.textContent, /To the designer@ Home with the shelf · v3/u);
+  assert.match(box.label, /Send to the designer: Home with the shelf · v3/);
+  box.send({ text: 'Denser' });
+  assert.deepEqual(sent, [['ui', 'home', 3, { text: 'Denser' }]]);
 });
 
 const tagged = (el) => all(el).filter((one) => one.attrs.get('class') === 'pu-tag');

@@ -3,17 +3,11 @@ import { EASE } from '../../shell/motion.mjs';
 import { orb } from '../../shell/marks.mjs';
 import { NEED } from '../ui/ui-tokens.mjs';
 import { checksList, coverage } from './plan-checks.mjs';
-import { screenNote } from './plan-fresh.mjs';
-import {
-  checkComponents,
-  colourFails,
-  colourTables,
-  componentTiles,
-  decisionCard,
-  openDecisions,
-} from './plan-lenses.mjs';
+import { oldChip } from './plan-fresh.mjs';
+import { colourFails, colourTables, decisionCard, openDecisions } from './plan-lenses.mjs';
 import { frame, latestOf, screenForm, undrawnBar } from './plan-mockups.mjs';
 import { screenSection } from './plan-gallery.mjs';
+import { screenUses } from './plan-parts.mjs';
 import { glyph, kindChip, mark } from './plan-rail.mjs';
 import { heldOf, pane } from './plan-pane.mjs';
 import { png, swipe, swipeTags } from './plan-shot.mjs';
@@ -47,6 +41,9 @@ export const mockupOf = (session, id) => list(session.mockups).find((m) => m.scr
 const needs = (session, screen) => !approvedNow(mockupOf(session, screen.id));
 
 export function uiKind(session, sub) {
+  if (sub === 'today') {
+    return 'screens';
+  }
   if (UI_KINDS.some(([key]) => key === sub)) {
     return sub;
   }
@@ -73,10 +70,8 @@ const poolOf = (session, kind) =>
         ? list(session.screens)
         : [];
 
-const drawingsOf = (session) => [...viewsOf(session), ...componentsOf(session)];
-
 const showsAll = (session, { sub, focusScreen }) =>
-  drawingsOf(session).length > 1 && (sub === 'all' || (!sub && !focusScreen));
+  viewsOf(session).length > 1 && (sub === 'all' || (!sub && !focusScreen));
 
 export function uiFocus(session, fx = {}) {
   if (showsAll(session, fx)) {
@@ -466,7 +461,6 @@ function screensStage(session, fx, at) {
   return h(
     'div',
     { class: 'pu-stage', 'data-kind': 'screens', 'data-screen': screen.id },
-    screenNote(session, screen, fx.refresh),
     undrawnBar(session, views, fx),
     unlikeBar(session, fx, screen, mockup, shown),
     checksNote(fx, screen, mockup),
@@ -623,33 +617,29 @@ function drawingCard(session, fx, held, screen) {
   }
   return button(
     `drawing:${screen.id}`,
-    () => fx.rowTo?.(screen.component ? 'components' : 'screens', screen.id),
+    () => fx.rowTo?.('screens', screen.id),
     {
       class: 'pu-card',
       'data-state': state.kind,
       'data-works': works ? '' : null,
       'aria-label': `${screen.title}: ${state.word}`,
     },
-    h('span', { class: 'pu-card-shot' }, img),
+    h('span', { class: 'pu-card-shot' }, img, oldChip(mockup, v)),
     h('span', { class: 'pu-card-name' }, mark(state.kind), h('b', {}, screen.title), h('small', {}, state.word)),
   );
 }
 
 function allDrawings(session, fx, held) {
-  const cards = (pool, size) =>
-    pool.length > 0
-      ? h('div', { class: 'pu-cards', 'data-size': size }, ...pool.map((one) => drawingCard(session, fx, held, one)))
-      : null;
+  const cards = viewsOf(session).map((one) => drawingCard(session, fx, held, one));
   return h(
     'section',
     { class: 'pu-all', 'aria-label': 'All drawings' },
-    cards(viewsOf(session), 'screen'),
-    cards(componentsOf(session), 'part'),
+    h('div', { class: 'pu-cards', 'data-size': 'screen' }, ...cards),
   );
 }
 
 function allRow(session, fx, held) {
-  const pool = drawingsOf(session);
+  const pool = viewsOf(session);
   if (pool.length < 2) {
     return null;
   }
@@ -664,14 +654,13 @@ function allRow(session, fx, held) {
   };
 }
 
-const MORE = new Set(['all', 'decisions', 'colour', 'checked', 'assets']);
+const MORE = new Set(['all', 'decisions', 'colour', 'assets']);
 
 function moreRows(session, fx) {
   if (!session.impact) {
     return [];
   }
-  const { decisions, components, assets } = session.impact;
-  const checked = componentTiles(checkComponents(components), session);
+  const { decisions, assets } = session.impact;
   const open = openDecisions(session).length;
   const fails = list(session.screens).some((screen) => (colourFails(session, fx, screen) ?? 0) > 0);
   return [
@@ -694,14 +683,6 @@ function moreRows(session, fx) {
           draw: () => colourStage(session, fx),
         }
       : null,
-    checked.length > 0
-      ? {
-          key: 'checked',
-          name: 'Components it uses',
-          lead: mark('done'),
-          draw: () => h('div', { class: 'pu-checked' }, ...checked),
-        }
-      : null,
     list(assets).length > 0
       ? {
           key: 'assets',
@@ -711,6 +692,25 @@ function moreRows(session, fx) {
         }
       : null,
   ].filter(Boolean);
+}
+
+const USED = { new: ' (new)', changed: ' (changed)' };
+
+function usesLine(session, screen) {
+  const uses = screenUses(session, screen);
+  if (!uses) {
+    return null;
+  }
+  return h(
+    'p',
+    { class: 'uc-on' },
+    'Uses ',
+    ...uses.flatMap(({ name, change }, i) => [
+      i > 0 ? ', ' : null,
+      h('button', { type: 'button', class: 'uc-name', 'data-uc': name }, name),
+      USED[change] ?? null,
+    ]),
+  );
 }
 
 function screenRow(session, fx, sub, screen) {
@@ -734,8 +734,12 @@ function screenRow(session, fx, sub, screen) {
           mockup,
           v,
           state,
+          extra:
+            v > 0 && screen.exists !== false
+              ? button('compare-today', () => fx.compareToday?.(screen), { class: 'ghost' }, 'Compare with today')
+              : null,
           notes: [
-            screenNote(session, screen, fx.refresh),
+            usesLine(session, screen),
             v > 0 ? unlikeBar(session, fx, screen, mockup, v) : null,
             checksNote(fx, screen, mockup),
           ],
@@ -752,6 +756,10 @@ function screenRow(session, fx, sub, screen) {
 const pageFor = (one) => (one.screen || one.whole ? [one.draw()] : [h('h3', {}, one.name), one.draw()]);
 
 function atRow(session, fx, held, rows) {
+  const compared = componentsOf(session).some((one) => one.id === fx.focusScreen);
+  if (compared && !MORE.has(fx.sub) && rows.some((one) => one.key === held.at)) {
+    return rows.find((one) => one.key === held.at);
+  }
   const want =
     fx.compare?.screen ?? (MORE.has(fx.sub) ? fx.sub : fx.focusScreen) ?? (showsAll(session, fx) ? 'all' : null);
   if (want && want !== held.want) {
@@ -798,7 +806,6 @@ export function uiStage(session, fx = {}) {
   const groups = [
     { name: null, rows: [allRow(session, fx, held)].filter(Boolean) },
     { name: 'Screens', rows: viewsOf(session).map((one) => screenRow(session, fx, 'screens', one)) },
-    { name: 'Components', rows: componentsOf(session).map((one) => screenRow(session, fx, 'components', one)) },
     { name: 'The rest of the look', rows: moreRows(session, fx) },
   ];
   const now = atRow(

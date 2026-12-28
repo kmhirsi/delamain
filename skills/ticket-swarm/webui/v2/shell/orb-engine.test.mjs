@@ -135,3 +135,18 @@ void test('settle gives the finished picture at once: the fill, the tick, the pl
   assert.ok(orb.settle().every(({ ink }) => ink === 'green'));
   assert.ok(farthest(once, places(orb)) < 0.01);
 });
+
+const place = ({ x, y }) => Math.round((Math.atan2(-y, x) / Math.PI) * 4 + 10) % 8;
+
+void test('a plan is a dial of eight beads: green behind its station, blue on it, grey after it', () => {
+  for (let at = 0; at < 8; at++) {
+    const form = formOf('plan', 'resting', at);
+    assert.equal(form, `dial-${at}`);
+    const inks = pointsOf(form, dotCount(28))
+      .filter(({ tone }) => tone)
+      .toSorted((a, b) => place(a) - place(b))
+      .map(({ tone }) => tone);
+    const wanted = Array.from({ length: 8 }, (_, i) => (i < at ? 'green' : i === at ? 'blue' : 'grey'));
+    assert.deepEqual(inks, wanted);
+  }
+});

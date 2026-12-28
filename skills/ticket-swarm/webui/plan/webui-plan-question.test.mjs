@@ -109,3 +109,65 @@ void test('a failed question is refused, and its cost is still added', async (t)
   assert.equal(after.questions, undefined, 'no answer is kept');
   assert.ok(Math.abs(after.costUsd - (before.costUsd + 0.02)) < 1e-9);
 });
+
+const until = async (ready) => {
+  if (!ready()) {
+    await new Promise((done) => setTimeout(done, 5));
+    await until(ready);
+  }
+};
+
+void test('a question sent with the last answer waits its turn: the session of Claude resumes once at a time', async (t) => {
+  const asked = Promise.withResolvers();
+  const got = await startedPlan(t, 'question', [FIRST, { wait: asked.promise, output: ANSWER }, DRAFT], DRAFT);
+  const { server } = got;
+  const { id } = got.session;
+  const question = server.post('/plan/question', { id, question: 'What is the save file?', about: 'storage' });
+  await until(() => server.calls.length === 2);
+  const answer = server.post('/plan/answer', { id, answers: { storage: 'In the save file' } });
+  await new Promise((done) => setTimeout(done, 80));
+  assert.equal(server.calls.length, 2, 'the turn of the answer waits for the question');
+  const between = (await server.get(`/plan?id=${id}`)).body;
+  assert.equal(between.state, 'thinking', 'the answer is taken at once');
+  assert.deepEqual(between.asked, [{ question: 'What is the save file?', rev: null, about: 'storage' }]);
+  asked.resolve();
+  assert.equal((await question).status, 200);
+  assert.equal((await answer).status, 200);
+  assert.equal(server.calls.length, 3);
+  const after = (await server.get(`/plan?id=${id}`)).body;
+  assert.equal(after.questions.length, 1, 'the turn of the answer keeps the question');
+  assert.equal(after.draft.tickets.length, 2, 'the turn of the answer is in');
+  assert.ok(Math.abs(after.costUsd - 0.05) < 1e-9, 'each turn is paid once');
+  assert.deepEqual(after.asked, []);
+});
+
+void test('a question about an open question answers nothing', async (t) => {
+  const { server, session } = await startedPlan(t, 'question', [FIRST, ANSWER], DRAFT);
+  const got = await server.post('/plan/question', { id: session.id, question: 'Why there?', about: 'storage' });
+  assert.equal(got.status, 200, JSON.stringify(got.body));
+  assert.equal(got.body.decisions[0].status, 'asking');
+  assert.equal(got.body.questions[0].about, 'storage');
+  assert.ok(server.calls.at(-1).stdin.includes('asks about your question "Where does the layout live?"'));
+  assert.ok(server.calls.at(-1).stdin.includes('- storage: open'));
+});
+
+void test('a picture, a long paste and a file pointed at go to the planner with the question', async (t) => {
+  const { server, session } = await startedPlan(t, 'question', [FIRST, ANSWER], DRAFT);
+  const got = await server.post('/plan/question', {
+    id: session.id,
+    question: 'Like this?',
+    about: 'storage',
+    uploads: [{ name: 'shot.png', type: 'image/png', data: Buffer.from('picture').toString('base64') }],
+    pastes: [{ name: 'Pasted text', text: 'paste-marker' }],
+    mentions: ['README.md'],
+  });
+  assert.equal(got.status, 200, JSON.stringify(got.body));
+  const { stdin } = server.calls.at(-1);
+  assert.match(stdin, /open them from the disk\): .*swarm-plan.*shot\.png/u);
+  assert.ok(stdin.includes('paste-marker'));
+  assert.ok(stdin.includes('FILES THE OWNER POINTS AT (read them): README.md'));
+  assert.deepEqual(
+    got.body.questions[0].attach.map(({ kind }) => kind),
+    ['image', 'paste', 'mention'],
+  );
+});

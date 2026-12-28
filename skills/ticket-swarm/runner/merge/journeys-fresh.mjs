@@ -4,6 +4,11 @@ import { readJson } from '../files.mjs';
 export const JOURNEYS_DIR = path.join('.claude', 'journeys');
 export const STAMP_FILE = 'capture.json';
 
+const NO_SCREEN =
+  /(?:^|\/)(?:__tests__|\.github|\.claude|\.vscode)\/|\.(?:test|spec|e2e)\.[cm]?[jt]sx?$|(?:^|\/)(?:readme|changelog|contributing|license|claude|agents|glossary)(?:\.(?:md|txt))?$/iu;
+
+const draws = (file, folders) => !NO_SCREEN.test(file) && folders.some((folder) => file.startsWith(folder));
+
 export function readStamp(root) {
   const stamp = readJson(path.join(root, JOURNEYS_DIR, STAMP_FILE));
   return stamp?.version === 1 && stamp.stories && stamp.places ? stamp : null;
@@ -33,7 +38,7 @@ export function freshnessOf(stamp, git, head = 'HEAD') {
     sha = null;
   }
   if (!stamp) {
-    return { stamp: null, head: sha, at: null, commitsSince: null, places: [], stale: [] };
+    return { stamp: null, head: sha, at: null, commitsSince: null, places: [], stale: [], unknown: [] };
   }
   const logs = new Map();
   const logOf = (commit) => {
@@ -52,11 +57,11 @@ export function freshnessOf(stamp, git, head = 'HEAD') {
       const log = logOf(commit);
       if (!log) continue;
       known = true;
-      const touching = log.filter((one) => one.files.some((file) => folders.some((folder) => file.startsWith(folder))));
+      const touching = log.filter((one) => one.files.some((file) => draws(file, folders)));
       for (const one of touching) {
         changed.set(one.sha, {
           subject: one.subject,
-          files: one.files.filter((file) => folders.some((folder) => file.startsWith(folder))),
+          files: one.files.filter((file) => draws(file, folders)),
         });
       }
       if (touching.length > 0) {
@@ -81,5 +86,11 @@ export function freshnessOf(stamp, git, head = 'HEAD') {
     commitsSince: since ? since.length : null,
     places: places.toSorted((a, b) => (b.commits ?? -1) - (a.commits ?? -1) || a.id.localeCompare(b.id)),
     stale: [...stale].toSorted(),
+    unknown: sha
+      ? stories
+          .filter(([, { commit }]) => !logOf(commit))
+          .map(([id]) => id)
+          .toSorted()
+      : [],
   };
 }

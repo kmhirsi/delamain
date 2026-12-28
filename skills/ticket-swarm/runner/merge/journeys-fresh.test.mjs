@@ -37,6 +37,7 @@ test('a capture with no stamp says so', () => {
     commitsSince: null,
     places: [],
     stale: [],
+    unknown: [],
   });
 });
 

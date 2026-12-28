@@ -15,6 +15,7 @@ import { btn } from './code-block.mjs';
 import { PHONE } from './device.mjs';
 import { h, icon } from './dom.mjs';
 import { draggable, place, resized } from './drag.mjs';
+import { fitSide, keptSide, sideGrip } from './side-grip.mjs';
 import { actingOn, draftAct, onDrafts, refreshDrafts } from './drafts.mjs';
 import { answerOf, failureOf } from './failure.mjs';
 import { openFileViewer, openOutputViewer } from './file-viewer.mjs';
@@ -22,6 +23,7 @@ import { orb } from './marks.mjs';
 import { EASE, MOVE, TURN, clock, glideAdd, glideAt, glideDone, glideEnd, pull } from './motion.mjs';
 import { setOrb } from './orb-loop.mjs';
 import { orbitAt, orbitChats } from './orbit.mjs';
+import { takeChats } from './plan-feed.mjs';
 import { refreshAudits } from './audits.mjs';
 import { onPetOpen, onPetPrompt, onPetRect } from './pet-ask.mjs';
 import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
@@ -52,6 +54,7 @@ const KEY = 'webui.pet.';
 const DEFAULTS = { provider: 'claude', model: 'sonnet', effort: 'medium', mode: 'default' };
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const DOCK_ZONE = 24;
+const RAIL = 48;
 const TEXT_FIELDS = 'input, textarea, select, [contenteditable]';
 const ANSWER_KEYS = { y: 'yes', a: 'always', n: 'no' };
 
@@ -77,13 +80,16 @@ function keep(name, value) {
 }
 
 const viewport = () => ({ w: innerWidth, h: innerHeight });
+const liftNow = () => (matchMedia(PHONE).matches ? 160 : 120);
+const homeSpot = () => clampOrb({ x: innerWidth - 96, y: innerHeight - liftNow() }, viewport());
 const firstView = parseHash(location.hash).view;
 
 const state = {
   view: firstView,
   model: null,
-  orbAt: clampOrb(read('orb', { x: innerWidth - 96, y: innerHeight - 120 }), viewport()),
+  orbAt: clampOrb(read('orb', homeSpot()), viewport()),
   size: read('size', PANEL),
+  side: null,
   sides: null,
   lock: null,
   open: read('open', false),
@@ -121,6 +127,7 @@ const cheapest = () => {
 const opening = () => (state.mode && !state.id ? { mode: state.mode } : {});
 const settingsNow = () => ({ ...state.settings, ...cheapest(), ...opening(), ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
+const dockRoom = () => innerWidth - RAIL;
 const canDock = () => innerWidth >= 900 && !matchMedia(PHONE).matches;
 const isInline = () => state.view === 'home' && Boolean(state.host?.isConnected);
 const talking = () => Boolean(state.sending || state.pending || state.error || state.thread?.items?.length);
@@ -229,6 +236,16 @@ const panel = h(
   log,
   box.el,
   ...EDGES.map(grip),
+  sideGrip({
+    name: () => 'delamain',
+    repo: repoNow,
+    width: dockedWidth,
+    room: dockRoom,
+    set: (width) => {
+      state.side = width;
+      layout();
+    },
+  }),
 );
 box.dropOn(panel);
 const root = h('div', { class: 'pet', id: 'pet' }, orbEl, panel);
@@ -247,6 +264,14 @@ const meetEl = h(
   h('span', { class: 'pet-meet-hint' }, 'Click the orb to get started'),
 );
 meetOrb.addEventListener('click', () => meet());
+
+function repoNow() {
+  return state.options?.root ?? '';
+}
+
+function dockedWidth() {
+  return fitSide(state.side ?? keptSide(repoNow(), 'delamain') ?? state.size.w, dockRoom());
+}
 
 function grip(edge) {
   const el = h('span', { class: `pet-grip pet-grip-${edge}`, 'data-no-drag': '', 'aria-hidden': 'true' });
@@ -462,6 +487,7 @@ function placePanel() {
 }
 
 const flight = {
+  landed: false,
   seat: null,
   seated: false,
   pose: null,
@@ -664,7 +690,9 @@ function seatAt(next, still) {
   if (next === flight.seat && !flight.stay) {
     return;
   }
-  if (still) {
+  const first = next && !flight.landed;
+  flight.landed ||= Boolean(next);
+  if (still || first) {
     if (flight.seat) {
       flight.left.add(flight.seat);
     }
@@ -755,7 +783,7 @@ function layout() {
   if (docked) {
     const top = document.querySelector('.titlebar')?.getBoundingClientRect().bottom ?? 0;
     const bottom = document.querySelector('.statusbar')?.getBoundingClientRect().top ?? innerHeight;
-    const w = Math.min(state.size.w, innerWidth - 320);
+    const w = dockedWidth();
     place(panel, { top, bottom: innerHeight - bottom, w });
     place(document.documentElement, { dock: w });
   } else if (floating) {
@@ -1017,10 +1045,12 @@ function drawBubbles(chats) {
   const sig = JSON.stringify(bubbles);
   if (sig !== orbiting) {
     orbiting = sig;
-    orbitChats(bubbles, (id) => {
+    const openIt = (id) => {
       openChat(id);
       toggle(true);
-    });
+    };
+    orbitChats(bubbles, openIt);
+    takeChats(bubbles, openIt);
   }
 }
 
@@ -1498,6 +1528,7 @@ function onRoute() {
   const view = parseHash(location.hash).view;
   const changed = threadKey(view) !== threadKey(state.view);
   state.view = view;
+  flight.landed = true;
   if (changed) {
     state.history = false;
     box.close();
@@ -1567,6 +1598,10 @@ const slotWatch = new MutationObserver(() => {
     layout();
     return;
   }
+  if (!flight.landed && !isInline() && slotFace()) {
+    layout();
+    return;
+  }
   slotFrame ||= requestAnimationFrame(() => {
     slotFrame = 0;
     if (!isInline() && (flight.stay || slotFace() !== flight.seat)) {
@@ -1584,8 +1619,6 @@ function watchSlots() {
 
 const IDLE_MS = 90e3;
 let lastInput = performance.now();
-
-const homeSpot = () => clampOrb({ x: innerWidth - 96, y: innerHeight - 120 }, viewport());
 
 function goHome() {
   const idle = performance.now() - lastInput;

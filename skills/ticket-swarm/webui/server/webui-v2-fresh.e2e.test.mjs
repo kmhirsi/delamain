@@ -1,12 +1,13 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { makeArchitectureRepo } from '../../fixtures/architecture-harness.mjs';
 import { closeBrowser, launchBrowser } from '../../fixtures/browser.mjs';
 import { places as dirs } from '../../fixtures/plan-session.mjs';
 import { MAP } from '../v2/views/design/design-map.fixture.mjs';
-import { revise } from '../plan/webui-revisions.mjs';
+import { revise, scopeHash } from '../plan/webui-revisions.mjs';
 import { startServer } from './webui-server.mjs';
 
 const V2 = 'skills/ticket-swarm/webui/v2/';
@@ -527,23 +528,29 @@ test('in a plan the keys work the seated UX view: the arrows walk, 0 fits, Escap
   assert.deepEqual(errors, []);
 });
 
-test('a screen of the UI part whose view changed since the capture has a note; Draw anyway hides it for that screen', async (t) => {
-  const { root, home, server, page, errors } = await serve(t, 'fresh-ui');
-  seedSession(home, root);
-  await page.goto(`${server.url}#/plan/${ID}`);
-  await page.locator('[data-item="tile:ui"]').click();
-  const note = page.locator('.pc-page .pu-fresh');
+test('a plan whose map is behind the code waits before UX, and drawing on the old views takes two presses', async (t) => {
+  const made = makeArchitectureRepo();
+  t.after(() => made.cleanup());
+  const { home } = dirs(t, 'views-behind');
+  seedSession(home, made.root);
+  const file = path.join(home, '.claude', 'swarm-plan', `${ID}.json`);
+  const plan = { ...JSON.parse(readFileSync(file, 'utf8')), impact: undefined, signoff: undefined };
+  writeFileSync(file, JSON.stringify({ ...plan, scope: { at: 1, hash: scopeHash(plan) } }));
+  const { spawn, spawned } = fakeSpawn();
+  const server = await startServer({ root: made.root, port: 0, home, exec: async () => ({ code: 0, out: '' }), spawn });
+  t.after(() => server.close());
+  await server.loaded?.();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  t.after(() => page.close());
+  await page.goto(`${server.url}v2#plan/${ID}`);
+  const note = page.locator('[data-item="views-note"]');
   await note.waitFor();
-  assert.equal(
-    await text(note.locator('.lens-fresh-text')),
-    'Plan, the view this screen redraws, changed since the Design capture. Its shot is from 13 Dec (b044e023); ' +
-      '9 commits changed views/plan/ since. The designer starts from that shot.',
-  );
-  await note.getByRole('button', { name: 'Draw anyway' }).click();
-  await note.waitFor({ state: 'detached' });
-  await page.reload();
-  await page.locator('[data-item="tile:ui"]').click();
-  await page.locator('.pc-page > *').first().waitFor();
-  assert.equal(await page.locator('.pu-fresh').count(), 0);
-  assert.deepEqual(errors, []);
+  assert.match(await text(note), /^Nothing is drawn yet: the Architecture map is behind the code/u);
+  assert.match(await text(page.locator('.vf-menu > summary')), /behind/u);
+  assert.equal(await text(page.locator('[data-item="update-views"]')), 'Bring the Architecture map up to date');
+  const old = page.locator('[data-item="old-views"]');
+  await old.click();
+  await page.locator('[data-item="old-views"][data-sure]').waitFor();
+  assert.equal(await text(old), 'Press again: every drawing gets the mark Old views');
+  assert.equal(spawned.length, 0, 'no turn of the planner has started');
 });

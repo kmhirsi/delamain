@@ -7,11 +7,13 @@ import { swarmDirOf } from '../../agent-streams/usage/ledger.mjs';
 import { readMap, readStories, storyId } from '../../health/index.mjs';
 import { readLines } from '../../runner/interface-files.mjs';
 import { sectionOf } from './webui-draft-hints.mjs';
-import { runTurn } from './webui-plan-turn.mjs';
+import { plannedBy, runTurn } from './webui-plan-turn.mjs';
 import { addCost, loadSession, mergedDraft, noteReads, patchSession, PlanError } from './webui-plan.mjs';
 import { isSigned, oneLine, REPLY_MAX, signature, withoutOld } from './webui-revisions.mjs';
 import { screensFor } from './webui-mockups.mjs';
 import { skipsUx, staysSame } from './plan-stations.mjs';
+import { freshViews } from './webui-plan-hold.mjs';
+import { mapNow } from '../codebase/webui-codebase-map.mjs';
 
 export const LENSES = ['story', 'code', 'ui'];
 
@@ -63,7 +65,7 @@ export function repoFacts(root) {
       .filter(Boolean);
   } catch {}
   const storiesText = read('docs/STORIES.md');
-  const mapText = read('docs/MAP.md');
+  const { text: mapText, diff: mapDiff } = mapNow(root);
   let places = null;
   try {
     const maps = JSON.parse(read('.claude/journeys/map.json') ?? 'null')?.maps;
@@ -101,6 +103,7 @@ export function repoFacts(root) {
   return {
     stories: storiesText === null ? null : readStories(storiesText).surfaces,
     map: mapText === null ? null : readMap(mapText, tracked).parts,
+    mapDiff,
     places,
     variants,
     packages,
@@ -507,6 +510,7 @@ export function impactMessage({
   part = 'all',
   scope,
   settled,
+  mapDiff,
 }) {
   const parts = [
     part === 'design' ? HEAD.design : `${HEAD[part]} ${FILES_RULE}`,
@@ -539,6 +543,12 @@ export function impactMessage({
   }
   if (places?.length && !behind(part)) {
     parts.push(`PLACES OF THE APP MAP:\n${places.join('\n')}`);
+  }
+  if (mapDiff) {
+    parts.push(
+      `THE ARCHITECTURE MAP IS NEWER THAN docs/MAP.md. These lines are not saved yet. Read them over the file:\n` +
+        `\`\`\`diff\n${mapDiff}\n\`\`\``,
+    );
   }
   if (last) {
     parts.push(`YOUR LAST IMPACT:\n${json(last)}`);
@@ -710,6 +720,7 @@ export async function impactTurn(ctx, { id, ask }) {
   running.add(id);
   const { onReads, stop } = noteReads(root, id);
   try {
+    const old = await freshViews(ctx, session);
     const facts = { ...repoFacts(root), root, screens: screensFor(session, { components: false }).map((s) => s.id) };
     const base = {
       idea: session.idea ?? (session.issue ? `Issue #${session.issue}` : ''),
@@ -729,6 +740,7 @@ export async function impactTurn(ctx, { id, ask }) {
       part,
       scope: session.scope === undefined ? null : session.draft?.body,
       settled: part === 'code' ? settledDesign(session) : null,
+      mapDiff: facts.mapDiff,
     };
     const facing = behind(part) ? { ...facts, screens: null } : facts;
     const provider = ctx.provider ?? session.provider;
@@ -740,7 +752,7 @@ export async function impactTurn(ctx, { id, ask }) {
     let seen = [];
     const attempt = async (errors, again) => {
       const turn = await runTurn(
-        { root, spawn, cfg, provider, role: 'lens', onReads },
+        { root, spawn, cfg, provider, planned: plannedBy(session), extra: ctx.extra, role: 'lens', onReads },
         sessionId,
         impactMessage({ ...base, errors }),
       );
@@ -768,6 +780,7 @@ export async function impactTurn(ctx, { id, ask }) {
     const impact = {
       ...joined[part](session, checked),
       ...(part === 'still' ? { seen } : {}),
+      ...(old ? { oldViews: old } : {}),
       at: new Date().toISOString(),
       ask: base.ask,
     };
@@ -785,6 +798,7 @@ export async function impactTurn(ctx, { id, ask }) {
         by: 'planner',
         what: base.ask ? `Impact again: ${base.ask}` : didOf(part, impact),
         ask: base.ask,
+        attach: ctx.attach,
         reply,
         costUsd: cost,
         parts: lensesOf(next).filter((lens) => part === 'all' || (lens === 'code') === behind(part)),

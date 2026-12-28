@@ -89,16 +89,18 @@ function live(options) {
   return one;
 }
 
-void test('the stream gives the messages, the actions and the chat, and keeps the beat for itself', () => {
+void test('the stream gives the messages, the actions, the chat and the plans, and keeps the beat for itself', () => {
   const one = live();
   one.last().say('message', 'a');
   one.last().say('action', 'b');
   one.last().say('chat', 'c');
+  one.last().say('plans', 'd');
   one.last().say('beat', '{}');
   assert.deepEqual(one.heard, [
     ['message', 'a'],
     ['action', 'b'],
     ['chat', 'c'],
+    ['plans', 'd'],
   ]);
   assert.deepEqual(one.states, []);
 });

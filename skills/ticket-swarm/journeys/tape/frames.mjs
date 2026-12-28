@@ -76,7 +76,7 @@ function newestStream(streams) {
   const [newest] = Object.values(streams)
     .filter((stream) => stream.message)
     .toSorted((a, b) => b.message.t - a.message.t);
-  return newest ? { [EVENTS]: { message: newest.message } } : {};
+  return newest ? { [EVENTS]: { message: newest.message, plans: newest.plans } } : {};
 }
 
 const answerIn = ({ t, status, type, body }) => ({ t, status, type, body });
@@ -163,7 +163,11 @@ export function streamFor(frame, url) {
     Object.values(frame.streams)
       .filter((stream) => stream.message)
       .toSorted((a, b) => b.message.t - a.message.t)[0];
-  return { message: own.message ?? shared?.message ?? null, chat: own.chat ?? null };
+  return {
+    message: own.message ?? shared?.message ?? null,
+    chat: own.chat ?? null,
+    plans: own.plans ?? shared?.plans ?? null,
+  };
 }
 
 export function postFor(posts, { url, bytes, body, t }) {

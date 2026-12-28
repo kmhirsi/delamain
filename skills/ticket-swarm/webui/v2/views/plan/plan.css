@@ -91,6 +91,7 @@
   padding: 0 var(--space-3) var(--space-2);
 }
 
+.vf-loud > div,
 .choice-text,
 .pv-grow {
   flex: 1;
@@ -108,33 +109,11 @@
   font-size: var(--text-small);
 }
 
-.plan .answer-box {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-2) var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--canvas);
-}
-
-.plan .answer-box canvas {
-  flex: none;
-}
-
-.plan .answer-box input,
 .plan textarea:not(.talk-input) {
   border: 1px solid transparent;
   border-radius: var(--radius-control);
   color: inherit;
   font: inherit;
-}
-
-.plan .answer-box input {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-1);
-  background: none;
 }
 
 .plan .writing {
@@ -148,134 +127,6 @@
 .plan-note {
   color: var(--muted);
   font-size: var(--text-small);
-}
-
-.plan-tree {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  border-left: 1px solid var(--line);
-  background: radial-gradient(var(--line) 1px, transparent 1px) 0 0 / 1.5rem 1.5rem var(--canvas);
-}
-
-.plan .tree-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.tree-scroll {
-  flex: none;
-  padding: var(--space-1);
-  overflow-x: auto;
-}
-
-.tree-graph {
-  position: relative;
-  margin-inline: auto;
-}
-
-.tree-graph > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.tree-graph > svg path {
-  fill: none;
-  stroke: color-mix(in srgb, var(--green) 60%, transparent);
-  stroke-width: 1.5px;
-  vector-effect: non-scaling-stroke;
-}
-
-.tree-graph > svg path[data-to='locked'] {
-  stroke: var(--faint);
-  stroke-dasharray: 2 4;
-}
-
-.plan .tree-node {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: stretch;
-  gap: 0;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-node);
-  background: var(--panel);
-  color: var(--text);
-  font-size: var(--text-small);
-  text-align: left;
-}
-
-.tree-node b span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tree-node b > * {
-  min-width: 0;
-}
-
-.tree-node b > svg,
-.tree-node b > canvas {
-  flex: none;
-}
-
-.tree-node small {
-  color: var(--muted);
-  font-size: var(--text-label);
-}
-
-.plan .tree-node[data-status='settled'] {
-  border-color: color-mix(in srgb, var(--green) 60%, var(--line));
-  background: color-mix(in srgb, var(--green) 8%, var(--panel));
-}
-
-.plan button.tree-node:disabled {
-  opacity: 1;
-}
-
-.plan button.tree-node:enabled {
-  cursor: pointer;
-}
-
-.plan button.tree-node:enabled:hover {
-  border-color: var(--green);
-}
-
-.plan .tree-node[data-status='asking'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--panel));
-  --ring: color-mix(in srgb, var(--blue) 35%, transparent);
-  box-shadow: 0 0 0 var(--bar) var(--ring);
-}
-
-.plan .tree-node[data-status='locked'] {
-  border-style: dashed;
-  background: var(--canvas);
-  color: var(--muted);
-}
-
-.tree-node[data-status='settled'] svg,
-.tree-legend [data-status='settled'] svg {
-  color: var(--green);
-}
-
-.tree-node[data-status='asking'] svg,
-.tree-legend [data-status='asking'] svg {
-  color: var(--blue);
-}
-
-.plan .plan-tree > .plan-note {
-  max-width: 30rem;
-  margin-inline: auto;
-  text-align: center;
 }
 
 .plan :is(.plan-mockups, .plan-ticket) > .seg {
@@ -307,7 +158,6 @@ article > .draft-suggestion {
   overflow-wrap: anywhere;
 }
 
-.plan-tree header,
 .plan-ticket article > header {
   display: flex;
   flex-wrap: wrap;
@@ -375,12 +225,6 @@ article > .draft-suggestion {
 }
 
 .plan .options button,
-.tree-choices button {
-  height: auto;
-  min-height: 1.75rem;
-  white-space: normal;
-}
-
 .plan-index {
   max-width: 44rem;
   margin: 0 auto;
@@ -480,7 +324,6 @@ article > .draft-suggestion {
 
 .plan-group h2,
 .talk-option-row,
-.pf-quick header,
 .delegate-gate li {
   display: flex;
   align-items: baseline;
@@ -650,6 +493,7 @@ article > .draft-suggestion {
   width: fit-content;
 }
 
+.pq-early ol,
 .quick-warnings,
 .ui-draft-tokens,
 .ui-draft-files {
@@ -881,6 +725,7 @@ article > .draft-suggestion {
   min-width: 0;
 }
 
+.uc-acts,
 .pf-headbar-acts,
 .health-head .acts,
 .health .acts,
@@ -933,23 +778,6 @@ article > .draft-suggestion {
   font-size: var(--text-small);
   text-align: right;
   white-space: nowrap;
-}
-
-.lens-fresh {
-  background: color-mix(in srgb, var(--amber) 7%, var(--panel));
-}
-
-.lens-fresh-text {
-  flex: 1;
-}
-
-.lens-fresh code {
-  font-family: var(--mono);
-  font-size: var(--text-body);
-}
-
-.lens-fresh-acts button:disabled {
-  opacity: 0.55;
 }
 
 .lens-bar {
@@ -1015,20 +843,6 @@ article > .draft-suggestion {
   background: transparent;
 }
 
-.lens-comp {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-2) var(--space-2);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-node);
-  font-weight: 600;
-}
-
-.lens-comp[data-ok='false'] {
-  border-color: var(--amber);
-}
-
 .lens-decisions {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
@@ -1065,14 +879,9 @@ article > .draft-suggestion {
     height: auto;
   }
 
-  .plan-tree,
   .plan-ticket {
     border-top: 1px solid var(--line);
     border-left: 0;
-  }
-
-  .plan.session > .plan-tree {
-    padding: var(--space-4);
   }
 }
 
@@ -1083,17 +892,6 @@ article > .draft-suggestion {
   padding: 0;
   list-style: none;
   font-size: var(--text-small);
-}
-
-.lens-comp-mockup {
-  display: block;
-  margin-top: var(--space-1);
-  font-size: var(--text-label);
-  color: var(--purple);
-}
-
-.lens-comp-mockup[data-state='approved'] {
-  color: var(--green);
 }
 
 .mockup-undrawn {
@@ -1182,29 +980,10 @@ article > .draft-suggestion {
   overflow: clip;
 }
 
-.plan .focus-card header {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-3) var(--space-2);
-}
-
 .focus-card h2 {
   margin: 0;
   font-size: var(--text-title);
   line-height: 1.35;
-}
-
-.card-round,
-.card-more {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--text-small);
-}
-
-.queue-pill[aria-pressed='true'] {
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 16%, transparent);
-  color: var(--text);
 }
 
 .choices {
@@ -1232,11 +1011,6 @@ article > .draft-suggestion {
 
 .plan .choice:hover:not(:disabled) {
   border-color: var(--blue);
-}
-
-.plan .rec-choice {
-  border-color: color-mix(in srgb, var(--blue) 60%, var(--line));
-  background: color-mix(in srgb, var(--blue) 10%, var(--canvas));
 }
 
 .plan .own-choice {

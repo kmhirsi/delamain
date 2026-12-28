@@ -12,6 +12,7 @@ export function probe() {
     model: null,
   };
   window.benchState = b;
+  performance.setResourceTimingBufferSize(5000);
   const NativeSource = window.EventSource;
   window.EventSource = class extends NativeSource {
     addEventListener(type, fn, options) {

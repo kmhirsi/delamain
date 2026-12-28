@@ -1,6 +1,9 @@
 import { h } from '../../shell/dom.mjs';
 import { orb } from '../../shell/marks.mjs';
+import { oldChip, oldOf, oldWords } from './plan-fresh.mjs';
+import { undoButton } from './plan-part-view.mjs';
 import { glyph, kindChip, mark } from './plan-rail.mjs';
+import { pictureMade } from './plan-shot.mjs';
 import { openTakes, vLabel } from './plan-takes.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -113,7 +116,7 @@ async function picturesOf(id, screen, v, cropped, form) {
   const src = `/plan/mockup.png?${shot}`;
   const width = form?.width ?? screen.width ?? 1440;
   const theme = form?.theme ?? screen.theme ?? 'dark';
-  const img = h('img', { src, alt: '' });
+  const first = h('img', { src, alt: '' });
   const page = h('iframe', {
     class: 'pg-read',
     sandbox: 'allow-same-origin',
@@ -122,12 +125,19 @@ async function picturesOf(id, screen, v, cropped, form) {
     src: `/plan/mockup?${query}`,
     style: `width: ${width}px; height: ${VIEWPORT}px; color-scheme: ${theme}`,
   });
-  const both = Promise.all([loaded(img), loaded(page)]);
+  const again = async () => {
+    const img = h('img', { alt: '' });
+    const there = loaded(img);
+    img.setAttribute('src', await pictureMade(src));
+    return there;
+  };
+  const both = Promise.all([loaded(first).catch(again), loaded(page)]);
   document.body.append(page);
   try {
-    await both;
+    const [img] = await both;
     const doc = page.contentDocument;
-    const off = cropped ? boxOf(doc) : { x: 0, y: 0 };
+    const tight = cropped || (Boolean(screen.component) && img.naturalWidth !== width);
+    const off = tight ? boxOf(doc) : { x: 0, y: 0 };
     const states = named(readStates(doc));
     const right = Math.max(0, ...states.map((one) => one.x + one.width));
     const low = Math.max(0, ...states.map((one) => one.y + one.height));
@@ -161,8 +171,16 @@ function pictures(id, screen, v, cropped, form) {
   return cache.get(key);
 }
 
+export function picturesFor(id, screen, v, { cropped, forms = [] } = {}) {
+  const form = forms.find((one) => one.main) ?? forms[0] ?? null;
+  return pictures(id, screen, v, Boolean(cropped), form).wait;
+}
+
 function approveButton(fx, screen, mockup, v, done) {
-  if (mockup.approved === v || fx.published) {
+  if (mockup.approved === v) {
+    return undoButton(fx, screen, mockup, screen.title, { words: 'Undo the approval', done });
+  }
+  if (fx.published) {
     return null;
   }
   return button(
@@ -189,6 +207,7 @@ export function openViewer(fx, { screen, mockup, v, items, at, form }) {
     dialog.close?.();
     dialog.remove();
   };
+  const old = oldOf(mockup, v);
   const img = h('img', { alt: '' });
   const title = h('b', {});
   const note = h('span', { class: 'pg-viewer-note' });
@@ -237,6 +256,7 @@ export function openViewer(fx, { screen, mockup, v, items, at, form }) {
       'header',
       {},
       h('div', { class: 'pg-viewer-text' }, title, note),
+      old ? oldChip(mockup, v, `Drawn on ${oldWords(old)}`) : null,
       count,
       button('viewer-close', close, { class: 'ghost', 'aria-label': 'Close' }, '✕'),
     ),
@@ -290,7 +310,7 @@ function grid(fx, screen, mockup, v, items, form) {
   ]);
 }
 
-export function screenSection(session, fx, { screen, mockup, v, state, notes, after = [] }) {
+export function screenSection(session, fx, { screen, mockup, v, state, notes, after = [], extra = null }) {
   const versions = list(mockup.versions);
   const body = h('div', { class: 'pg-body' });
   const kept = session.mockupVersions?.[screen.id]?.[v] ?? {};
@@ -360,10 +380,12 @@ export function screenSection(session, fx, { screen, mockup, v, state, notes, af
       {},
       h('h3', {}, screen.title),
       kindChip(state.kind, mark(state.kind), state.word),
+      oldChip(mockup, v),
       switcher,
       h(
         'div',
         { class: 'pg-acts' },
+        extra,
         other
           ? button(
               'compare',
