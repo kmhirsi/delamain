@@ -52,7 +52,7 @@ const RULES = [
   '- "title": what the attacker gets done, in at most six plain words. "why": one or two short sentences on what the code does today.',
   '- "in": one to three places, in the order the attack passes them. Each has "file", "line" and "text", and "text" copies that line of the file.',
   '- "state": "guarded" when code stops it, and then "guard" names that code the same way. Else "open". Never "accepted": the owner decides that.',
-  '- "proof": only {"kind": "tested"} with the file, the line and the text of a test that fails when the guard is gone. Leave "proof" out when there is no such test.',
+  '- "proof": only {"kind": "tested"} with the file, the line and the text of a test that fails when the guard is gone. Follow its imports to the file of the guard: a test that puts a stand-in in its place is no proof. Leave "proof" out when there is no such test.',
   '- When you are not sure that a guard holds, the state is "open", and "why" says what is missing.',
 ];
 

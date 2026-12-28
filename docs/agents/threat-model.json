@@ -112,11 +112,8 @@
         "line": 41,
         "text": "'Bash(git push:*)',"
       },
-      "why": "git push is denied to every agent, reworded forms too. This stops a slip, not a tricked agent.",
-      "proof": [
-        { "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity.test.mjs" },
-        { "kind": "attacked", "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs" }
-      ]
+      "why": "git push is denied to every agent. Reworded forms are tested for Antigravity only. This stops a slip, not a tricked agent.",
+      "proof": [{ "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity.test.mjs" }]
     },
     {
       "id": "site",
@@ -174,8 +171,12 @@
       },
       "why": "A machine whose key changed is refused.",
       "proof": [
-        { "kind": "tested", "file": "skills/ticket-swarm/runner/machines/dry-run.e2e.test.mjs" },
-        { "kind": "attacked", "file": "skills/ticket-swarm/runner/machines/dry-run.e2e.test.mjs" }
+        {
+          "kind": "tested",
+          "file": "skills/ticket-swarm/runner/machines/ssh.test.mjs",
+          "line": 78,
+          "text": "test('the push of the code makes ssh refuse a machine whose key is not the pinned one', (t) => {"
+        }
       ]
     },
     {
