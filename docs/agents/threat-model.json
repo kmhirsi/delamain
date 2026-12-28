@@ -112,8 +112,11 @@
         "line": 41,
         "text": "'Bash(git push:*)',"
       },
-      "why": "git push is denied to every agent. Reworded forms are tested for Antigravity only. This stops a slip, not a tricked agent.",
-      "proof": [{ "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity.test.mjs" }]
+      "why": "A push by a swarm agent or an Orchestrator is refused however it is written. An Orchestrator on Claude may push the branch of its parent. A push sent by a script, or by your own chat on Claude, still goes out. This stops a slip, not a tricked agent.",
+      "proof": [
+        { "kind": "tested", "file": "skills/ticket-swarm/private/agent-hook.test.mjs" },
+        { "kind": "tested", "file": "skills/ticket-swarm/providers/antigravity-reworded.test.mjs" }
+      ]
     },
     {
       "id": "site",
@@ -130,7 +133,7 @@
       "why": "An action from any other page is refused.",
       "proof": [
         { "kind": "tested", "file": "skills/ticket-swarm/webui/server/webui-http.test.mjs" },
-        { "kind": "attacked", "file": "skills/ticket-swarm/webui/server/webui-remote-routes.test.mjs" }
+        { "kind": "tested", "file": "skills/ticket-swarm/webui/server/webui-remote-routes.test.mjs" }
       ]
     },
     {
@@ -152,10 +155,7 @@
         "text": "export function remoteRefusal(req) {"
       },
       "why": "Only your Tailscale login gets in.",
-      "proof": [
-        { "kind": "tested", "file": "skills/ticket-swarm/webui/server/webui-trust.test.mjs" },
-        { "kind": "attacked", "file": "skills/ticket-swarm/webui/server/webui-trust.test.mjs" }
-      ]
+      "proof": [{ "kind": "tested", "file": "skills/ticket-swarm/webui/server/webui-trust.test.mjs" }]
     },
     {
       "id": "ssh",
@@ -166,10 +166,10 @@
       "in": [{ "file": "skills/ticket-swarm/runner/machines/ssh.mjs" }],
       "guard": {
         "file": "skills/ticket-swarm/runner/machines/ssh.mjs",
-        "line": 35,
+        "line": 39,
         "text": "StrictHostKeyChecking: 'yes',"
       },
-      "why": "A machine whose key changed is refused.",
+      "why": "A machine whose key changed is refused. The first key it shows is trusted without a check.",
       "proof": [
         {
           "kind": "tested",
@@ -188,13 +188,13 @@
       "in": [{ "file": "skills/update-gh-board/github.mjs" }],
       "guard": {
         "file": "skills/update-gh-board/private-mark.mjs",
-        "line": 103,
-        "text": "export function refuseSharedText(root, args) {"
+        "line": 181,
+        "text": "export function refuseSharedText(root, args, { agent = false, approved = false, repo } = {}) {"
       },
-      "why": "In private mode, ticket text is checked before it is sent.",
+      "why": "In private mode every gh write is read before it is sent. Only known ticket writes to your private repo go out, and none may name the shared repo. A program that calls GitHub itself is not seen.",
       "proof": [
         { "kind": "tested", "file": "skills/ticket-swarm/private/state.test.mjs" },
-        { "kind": "attacked", "file": "skills/ticket-swarm/private/state.test.mjs" }
+        { "kind": "tested", "file": "skills/ticket-swarm/private/gh-writes.test.mjs" }
       ]
     }
   ]
