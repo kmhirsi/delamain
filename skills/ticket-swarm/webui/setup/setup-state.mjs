@@ -192,8 +192,8 @@ export function startRepair(root, health) {
 function repairLeft(state, steps) {
   const { wanted } = state.repair;
   const open = steps.filter((step) => step.id !== 'build' && !settled(step)).map((step) => step.id);
-  const skipped = steps.filter((step) => wanted.includes(step.id) && step.state === 'skipped').length;
-  return { left: open.length, skipped, total: new Set([...open, ...wanted]).size };
+  const skipped = steps.filter((step) => step.id !== 'build' && step.state === 'skipped').map((step) => step.id);
+  return { left: open.length, skipped: skipped.length, total: new Set([...open, ...skipped, ...wanted]).size };
 }
 
 export function setupBrief(root, running = null, health = null) {
