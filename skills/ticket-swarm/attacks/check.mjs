@@ -1,5 +1,3 @@
-import { applyEdits } from '../mcp/draft-edits.mjs';
-
 export const REPAIRS_MAX = 2;
 const SABOTAGES_MAX = 2;
 const KINDS = ['removed', 'weakened'];
@@ -38,13 +36,14 @@ async function onRealCode(attack, { run, repair, phase }, mends = []) {
   return onRealCode(answer.attack, { run, repair, phase }, [...mends, { what: mend, broke: seen.state === 'broken' }]);
 }
 
-export function sabotaged(before, one) {
+function sabotaged(one, { before, applyEdits }) {
   const isEdit = typeof one?.old === 'string' && typeof one?.new === 'string' && one.old !== '' && one.old !== one.new;
   return isEdit ? applyEdits(before, [{ old: one.old, new: one.new }]) : { ok: false, error: 'It changes nothing.' };
 }
 
-async function onSabotage(attack, sabotages, { run, before, phase }) {
-  const texts = KINDS.map((kind) => [kind, sabotaged(before, sabotages[kind])]);
+async function onSabotage(attack, sabotages, given) {
+  const { run, phase } = given;
+  const texts = KINDS.map((kind) => [kind, sabotaged(sabotages[kind], given)]);
   const bad = texts.find(([, one]) => !one.ok);
   if (bad) {
     return { unusable: `"${bad[0]}": ${bad[1].error}` };

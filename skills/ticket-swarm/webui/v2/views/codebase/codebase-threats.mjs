@@ -27,6 +27,8 @@ function audited(threat, audit) {
 
 const attacked = (threat, attack) => (attack ? { ...threat, attack } : threat);
 
+const ownOf = (all, id) => (all && Object.hasOwn(all, id) ? all[id] : null);
+
 export function threatModelOf(snapshot) {
   const { threatModel = null, audits = null, attacks = null } = snapshot ?? {};
   if (!threatModel || !(audits || attacks)) {
@@ -36,7 +38,9 @@ export function threatModelOf(snapshot) {
   if (held?.audits === audits && held.attacks === attacks) {
     return held.model;
   }
-  const threats = threatModel.threats.map((one) => attacked(audited(one, audits?.[one.id]), attacks?.[one.id]));
+  const threats = threatModel.threats.map((one) =>
+    attacked(audited(one, ownOf(audits, one.id)), ownOf(attacks, one.id)),
+  );
   const model = { ...threatModel, threats };
   joined.set(threatModel, { audits, attacks, model });
   return model;

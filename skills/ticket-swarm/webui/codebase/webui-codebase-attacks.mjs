@@ -9,6 +9,7 @@ import { attackAt, attackFile, isRecord, modelIn, readAttack, recordOf, targetOf
 import { runAttack } from '../../attacks/run.mjs';
 import { AuditError, diskTree } from '../../health/architecture-record.mjs';
 import { hashOf } from '../../health/architecture/threat-model.mjs';
+import { applyEdits } from '../../mcp/draft-edits.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { keepBreak, mendBreaks } from './webui-codebase-audits.mjs';
 import { readKept, writeKept } from './webui-codebase-kept.mjs';
@@ -76,6 +77,7 @@ async function settle(root, id, { record, attack, again, changed, agents, run, n
     attack,
     sabotages: record.sabotages,
     before,
+    applyEdits,
     phase: (name) => {
       going.set(keyOf(root, id), name);
       changed?.();

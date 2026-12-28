@@ -1,7 +1,7 @@
 import '../views/agents/agent-test-dom.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { draftCard } from './talk.mjs';
+import { auditCard, draftCard } from './talk.mjs';
 
 const FILE = {
   path: 'docs/MAP.md',
@@ -84,4 +84,17 @@ void test('a draft that is over is one line: committed, discarded or replaced; o
     line({ state: 'stale', error: 'docs/MAP.md changed on disk since the draft.' }).textContent,
     'docs/MAP.md changed on disk since the draft.',
   );
+});
+
+const attackCard = (more) =>
+  auditCard({ id: 'a1', kind: 'attacked', title: 'Walks in', threat: 'x', state: 'taken', ...more });
+
+void test('an attack that was handed in says that Delamain runs it, or that it waits for the owner', () => {
+  assert.match(
+    attackCard({ asks: false }).textContent,
+    /Attack: Walks in.*Delamain runs it on a copy of the project\./u,
+  );
+  assert.match(attackCard({ asks: true }).textContent, /it waits for you\. Allow it on the map\./u);
+  assert.equal(attackCard({ state: 'failed', error: 'It has no rule.' }).querySelector('a'), null);
+  assert.match(attackCard({ state: 'failed', error: 'It has no rule.' }).textContent, /It has no rule\./u);
 });
