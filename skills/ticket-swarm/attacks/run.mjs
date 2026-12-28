@@ -206,8 +206,11 @@ export function envOf(box, seconds, extra, given = process.env) {
   };
 }
 
+const RUNNER = /^(?:.* --- FAILED|failures:|test result:|--- FAIL:|FAIL$|[ \t]+delamain_attack_test\.go:\d+:)[\s\S]*/mu;
+
 const firstIn = (text) =>
   text
+    .replace(RUNNER, '')
     .replaceAll(/^[ \t]*seed\b.*$/gimu, '')
     .trim()
     .slice(0, INPUT_MAX);

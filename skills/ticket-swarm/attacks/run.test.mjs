@@ -216,3 +216,12 @@ test('the packages of every part of the project are found', () => {
   const root = repo({ 'web/package.json': '{}', 'web/node_modules/a/index.js': '' });
   assert.deepEqual(moduleFolders(root, ['web/package.json']).slice(0, 1), [path.join(root, 'web', 'node_modules')]);
 });
+
+test('the input that broke a guard comes without the words of the test runner', () => {
+  const fromRust =
+    'running 1 test\nBROKEN "/b/.."\ndelamain_attack --- FAILED\n\nfailures:\n\ntest result: FAILED. 0 passed\n';
+  assert.equal(readRun({ code: 101, out: fromRust, err: '' }).input, '"/b/.."');
+  const fromGo =
+    '=== RUN   TestDelamainAttack\nBROKEN "a/../b"\n    delamain_attack_test.go:40: stop\n--- FAIL: TestDelamainAttack (0.01s)\nFAIL\n';
+  assert.equal(readRun({ code: 1, out: fromGo, err: '' }).input, '"a/../b"');
+});
