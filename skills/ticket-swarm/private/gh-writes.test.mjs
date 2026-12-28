@@ -69,6 +69,9 @@ const LEAKS = [
   ['api', '--hostname', 'ghe.example.test', '-X', 'POST', `repos/${NOTES}/issues`, '-f', 'title=x'],
   ['api', 'graphql', '-f', `query=${MUTATION}`, '-f', 'b=hello'],
   ['api', 'graphql', `-fquery=${MUTATION}`],
+  ['api', 'graphql', '-f', `query=query Q{viewer{login}}\n# """\n${MUTATION}\n# """`],
+  ['api', 'graphql', '-f', `query=query Q($a:String=""" \\""" """){viewer{login}} ${MUTATION} #"""`],
+  ['api', 'graphql', '-f', 'query=query A{viewer{login}} query B{viewer{id}}'],
   ['api', 'graphql', '-F', 'query=@secret.md'],
   ['api', 'graphql', '--input', 'secret.md'],
   [
