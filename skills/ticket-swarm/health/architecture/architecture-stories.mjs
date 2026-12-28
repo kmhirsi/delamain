@@ -3,6 +3,8 @@ import { ALL_NAMES } from './architecture-uses.mjs';
 const STORIES_DOC = 'docs/STORIES.md';
 const MAP_DOC = 'docs/MAP.md';
 
+const REACH_MOST = 4;
+
 const keyOf = (from, to) => `${from}\n${to}`;
 
 function edgesOf(imports) {
@@ -12,6 +14,30 @@ function edgesOf(imports) {
     edges.set(key, [...(edges.get(key) ?? []), ...one.names]);
   }
   return edges;
+}
+
+function nextOf(imports) {
+  const next = new Map();
+  for (const { file, target } of imports) {
+    next.set(file, (next.get(file) ?? new Set()).add(target));
+  }
+  return next;
+}
+
+function reachedFrom(ctx, start) {
+  if (!ctx.reached.has(start)) {
+    const seen = new Set([start]);
+    let edge = [start];
+    for (let hop = 0; hop < REACH_MOST; hop += 1) {
+      const targets = new Set(edge.flatMap((file) => Array.from(ctx.next.get(file) ?? [])));
+      edge = [...targets].filter((file) => !seen.has(file));
+      for (const file of edge) {
+        seen.add(file);
+      }
+    }
+    ctx.reached.set(start, seen);
+  }
+  return ctx.reached.get(start);
 }
 
 const nameOf = (taken) => taken?.find((name) => name !== ALL_NAMES) ?? null;
@@ -26,6 +52,8 @@ function contextOf(snapshot) {
     parts: new Map((snapshot.parts ?? []).map((part) => [part.name, part])),
     partOf: new Map((snapshot.files ?? []).map((file) => [file.path, file.part ?? null])),
     edges: edgesOf(snapshot.imports ?? []),
+    next: nextOf(snapshot.imports ?? []),
+    reached: new Map(),
     usesPart: new Set((snapshot.uses ?? []).map((use) => keyOf(use.user, use.part))),
   };
 }
@@ -34,7 +62,7 @@ function linkOf(ctx, from, to) {
   const pa = ctx.partOf.get(from);
   const pb = ctx.partOf.get(to);
   if (pa === pb) {
-    return ctx.edges.has(keyOf(from, to)) ? { reach: 'interface', name: null } : null;
+    return from === to || ctx.edges.has(keyOf(from, to)) ? { reach: 'interface', name: null } : null;
   }
   const part = ctx.parts.get(pb);
   if ((part?.contracts ?? []).some((contract) => contract.for === pa && contractNames(contract.where, to))) {
@@ -61,6 +89,21 @@ function linkOf(ctx, from, to) {
     return { reach: 'interface', name };
   }
   return { reach: ifaces.length > 0 ? 'around' : 'none', name: null };
+}
+
+function linkBack(ctx, earlier, to) {
+  const [before, ...rest] = earlier.toReversed();
+  const own = before === undefined ? null : linkOf(ctx, before, to);
+  if (own) {
+    return own;
+  }
+  const near = before === undefined ? [] : [before, ...rest];
+  const links = near.flatMap((from) => [linkOf(ctx, from, to), linkOf(ctx, to, from)]).filter(Boolean);
+  if (links.length > 0) {
+    return { reach: links.some((link) => link.reach === 'declared') ? 'declared' : 'through', name: null };
+  }
+  const far = near.some((from) => reachedFrom(ctx, from).has(to) || reachedFrom(ctx, to).has(from));
+  return far ? { reach: 'through', name: null } : null;
 }
 
 const finding = (kind, text, places, brief = {}) => ({ kind, severity: 'warning', ...brief, text, places });
@@ -91,7 +134,11 @@ function checkStory(ctx, story, findings) {
   }
   for (let at = 1; at < steps.length; at += 1) {
     const [before, after] = [steps[at - 1], steps[at]];
-    const link = known(before.file) && known(after.file) ? linkOf(ctx, before.file, after.file) : null;
+    const earlier = steps
+      .slice(0, at)
+      .map((step) => step.file)
+      .filter(known);
+    const link = known(after.file) ? linkBack(ctx, earlier, after.file) : null;
     if (link) {
       after.reach = link.reach;
       after.name = link.name;
@@ -102,7 +149,7 @@ function checkStory(ctx, story, findings) {
         findings.push(
           finding(
             'story-step-broken',
-            `${label}, step ${before.n} (${before.file}) cannot reach step ${after.n} (${after.file}) by an import, an interface name or a declared contract.`,
+            `${label}, step ${before.n} (${before.file}) cannot reach step ${after.n} (${after.file}), and no step before it can: no import up to ${REACH_MOST} files away, no interface name and no declared contract.`,
             [before.file],
             { title: story.name, measure: `step ${before.n} cannot reach ${after.n}` },
           ),
