@@ -12,6 +12,7 @@ import { contractFileRoute, contractRoute, contractShots } from '../model/webui-
 import { codebaseMapRoute } from '../codebase/webui-codebase-map.mjs';
 import { codebaseStoriesRoute } from '../codebase/webui-codebase-stories.mjs';
 import { codebaseReviewRoute } from '../codebase/webui-codebase-review.mjs';
+import { attackActRoute, attackAskRoute, attacksOf } from '../codebase/webui-codebase-attacks.mjs';
 import { auditsRoute, settleFindingRoute } from '../codebase/webui-codebase-audits.mjs';
 import { checklistRoute } from '../codebase/webui-codebase-checklist.mjs';
 import { scanRoute } from '../codebase/webui-codebase-scans.mjs';
@@ -412,6 +413,8 @@ export function pageRoutes(options) {
     '/codebase/threats/confirm': confirmThreatsRoute({ root, changed }),
     '/codebase/threats/act': actOnThreatRoute({ root, changed }),
     '/codebase/audits/act': settleFindingRoute({ root, changed }),
+    '/codebase/attacks/ask': attackAskRoute({ root }),
+    '/codebase/attacks/act': attackActRoute({ root, changed }),
     '/codebase/scans': scanRoute({ root, changed }),
     '/codebase/audits/checklist': checklistRoute({ home: home ?? homedir() }),
     '/design-spec': design.post,
@@ -441,7 +444,7 @@ export function pageRoutes(options) {
     '/agent-file': async (request) => agentFile({ root }, request),
     '/insights': own((request) => insightsRoute({ root, home: home ?? homedir() }, request)),
     '/codebase': own(codebaseRoute({ root })),
-    '/codebase/audits': own(auditsRoute({ root })),
+    '/codebase/audits': own(auditsRoute({ root, attacks: attacksOf })),
     '/codebase/changes': own(codebaseChangesRoute({ root })),
     '/codebase/runs': own(codebaseRunsRead({ root })),
     '/design-spec': own(design.read),

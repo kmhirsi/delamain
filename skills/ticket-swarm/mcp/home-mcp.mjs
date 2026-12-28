@@ -2,6 +2,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { DRAFT_VIEWS, EDITS_MAX, FILES_MAX, readDraft, TITLE_MAX } from './draft-edits.mjs';
+import { ATTACK_SPEC, ATTACK_TOOL, runReported } from './attack-tool.mjs';
 import { REPORT, REPORT_SPEC, runReport } from './audit-tool.mjs';
 import { FINDING_SPECS, FINDING_TOOLS, runFindings } from './finding-tools.mjs';
 import { serveLines, toolServer } from './stdio-server.mjs';
@@ -98,6 +99,9 @@ function check(args, tool) {
   if (tool === REPORT) {
     return runReport(args, ROOT);
   }
+  if (tool === ATTACK_TOOL) {
+    return runReported(args, ROOT);
+  }
   return tool === PROPOSE ? checkPropose(args) : checkShow(args);
 }
 
@@ -119,6 +123,7 @@ const TOOLS = [
     inputSchema: PROPOSE_SCHEMA,
   },
   REPORT_SPEC,
+  ATTACK_SPEC,
   ...FINDING_SPECS,
 ];
 

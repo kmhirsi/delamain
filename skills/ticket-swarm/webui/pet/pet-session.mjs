@@ -11,6 +11,7 @@ import { THREAT_DOC } from '../../health/architecture/threat-model.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
 import { controlLine, findClaude, interruptLine, modeLine, modelLine } from '../../providers/claude.mjs';
+import { takeAttack } from '../codebase/webui-codebase-attacks.mjs';
 import { takeAudit } from '../codebase/webui-codebase-audits.mjs';
 import { passportOf } from '../home/webui-passport.mjs';
 import { ID, readBoardConfig } from '../plan/webui-plan-turn.mjs';
@@ -30,6 +31,7 @@ import {
 } from './pet-prompt.mjs';
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import {
+  ATTACK_CALL,
   draftId,
   emptyThread,
   FINDING_CALLS,
@@ -75,7 +77,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     JSON.stringify(
       withGuards(root, {
         permissions: {
-          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ...FINDING_CALLS],
+          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, ...FINDING_CALLS],
           deny: [`Edit(${THREAT_DOC})`],
         },
       }),
@@ -149,6 +151,7 @@ export function petSessions({
   onEdit = null,
   dir = path.join(root, '.claude', 'swarm', 'pet'),
   drafts = petDrafts({ root, dir, now }),
+  attacking = {},
 }) {
   const threads = new Map();
   const rows = new Map();
@@ -286,7 +289,7 @@ export function petSessions({
       if (block?.type === 'tool_use' && block.name === PROPOSE_TOOL) {
         void makeDraft(t, block);
       }
-      if (block?.type === 'tool_use' && block.name === REPORT_TOOL) {
+      if (block?.type === 'tool_use' && Object.hasOwn(TAKES, block.name)) {
         takeReport(t, block);
       }
     }
@@ -324,20 +327,29 @@ export function petSessions({
     patchDraft(t.id, id, made.patch);
   }
 
+  const TAKES = {
+    [REPORT_TOOL]: (_t, input) => {
+      const read = takeAudit(root, input, { now: now() });
+      return read.ok ? { ...read, card: { found: read.findings.length, dropped: read.dropped.length } } : read;
+    },
+    [ATTACK_CALL]: (t, input) => {
+      const read = takeAttack(root, input, { provider: t.settings.provider, now, changed: onEdit, ...attacking });
+      return read.ok ? { ...read, card: { asks: read.asks } } : read;
+    },
+  };
+
   function takeReport(t, block) {
     const id = draftId(block.id);
     let read;
     try {
-      read = takeAudit(root, block.input ?? {}, { now: now() });
+      read = TAKES[block.name](t, block.input ?? {});
     } catch (error) {
       read = { ok: false, error: error.message };
     }
     patchDraft(
       t.id,
       id,
-      read.ok
-        ? { state: 'taken', title: read.title, found: read.findings.length, dropped: read.dropped.length }
-        : { state: 'failed', error: read.error },
+      read.ok ? { state: 'taken', title: read.title, ...read.card } : { state: 'failed', error: read.error },
     );
     if (read.ok) {
       try {

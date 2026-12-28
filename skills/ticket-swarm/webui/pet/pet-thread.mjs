@@ -1,3 +1,4 @@
+import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
@@ -19,8 +20,13 @@ export { kindOf, shortPath, toolTitle, workSummary, WRITING_CALLS };
 export const SHOW_TOOL = callOf(TOOL);
 export const PROPOSE_TOOL = callOf(PROPOSE);
 export const REPORT_TOOL = callOf(REPORT);
+export const ATTACK_CALL = callOf(ATTACK_TOOL);
+const HANDED_IN = new Map([
+  [REPORT_TOOL, 'audited'],
+  [ATTACK_CALL, 'attacked'],
+]);
 export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
-const MADE = new Set(['proposed', 'audited']);
+const MADE = new Set(['proposed', 'audited', 'attacked']);
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;
@@ -154,10 +160,10 @@ function addTool(next, block, { root, now }) {
     });
     return;
   }
-  if (block.name === REPORT_TOOL) {
+  if (HANDED_IN.has(block.name)) {
     const { threat } = block.input ?? {};
     push(next, {
-      kind: 'audited',
+      kind: HANDED_IN.get(block.name),
       id: draftId(block.id),
       threat: clip(typeof threat === 'string' ? threat : '', 120),
       state: 'building',

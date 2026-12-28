@@ -208,7 +208,8 @@ export const hashOf = (text) =>
 const isSame = (body, hash) => typeof body === 'string' && hashOf(body) === hash;
 
 function proofAt(proof, guard, tree) {
-  const { kind, file } = proof;
+  const { file } = proof;
+  const kind = proof.kind === 'attacked' ? 'tested' : proof.kind;
   const said = { kind, name: PROOFS[kind], file, line: null, problem: null };
   if (kind !== 'verified') {
     return { ...said, ...placed(placeIn(proof), tree) };
