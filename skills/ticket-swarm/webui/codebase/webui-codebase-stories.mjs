@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { MAP_DOC } from '../../health/architecture-record.mjs';
 import { cheapestModel, cheapRun, configOf, ownSkills, skillText } from '../../health/index.mjs';
@@ -6,6 +6,7 @@ import { getProvider } from '../../providers/index.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
 import { codebaseOf } from './webui-codebase.mjs';
 import { draftOf } from './webui-codebase-draft.mjs';
+import { CONTRACTS_ASK, CONTRACTS_SCHEMA, newContracts, withContracts } from './webui-codebase-contracts.mjs';
 import { diffOf } from './webui-codebase-map.mjs';
 import { keptDrafts } from './webui-codebase-kept.mjs';
 import { joined, settleRuns, withRun } from './webui-codebase-runs.mjs';
@@ -20,7 +21,7 @@ const REMARK_MOST = 4000;
 const PLACES_MOST = 150;
 const SCHEMA = {
   type: 'object',
-  properties: { stories: { type: 'string' }, notes: { type: 'string' } },
+  properties: { stories: { type: 'string' }, notes: { type: 'string' }, contracts: CONTRACTS_SCHEMA },
   required: ['stories', 'notes'],
 };
 
@@ -63,9 +64,10 @@ export function placesOf(root) {
 }
 
 const ANSWER = [
-  `Write no file. This run writes the stories doc only, not the map doc.`,
+  `Write no file. This run writes the stories doc, and adds to the map doc only the contracts you answer with.`,
   `Answer in \`stories\` with the full new text of ${STORIES_DOC}.`,
   'Answer in `notes` with what the owner should check, in short lines: each story with no path in the code, each place of the running app that no story reaches, and each guess you made.',
+  CONTRACTS_ASK,
 ];
 
 const PLACES = 'The places a walk of the running app reached (id: name (kind, in)):';
@@ -83,7 +85,7 @@ function firstPrompt({ map, stories, places }) {
 
 function updatePrompt({ map, stories, places, gaps }) {
   return [
-    `Mode: Update. Only close the gaps listed below in ${STORIES_DOC}: add a story for each surface that has none, and fix or empty the steps that are broken.`,
+    `Mode: Update. Only close the gaps listed below in ${STORIES_DOC}: add a story for each surface that has none, and for each step that is broken name the right file, give the contract of a link that is no import, or empty it.`,
     'Keep every other story and every other line as it is, word for word.',
     ...ANSWER,
     ...listed('The gaps:', gaps),
@@ -147,7 +149,9 @@ async function ask({ root, prompt, model, run, record = quiet }) {
     'check',
     `${plural(storyCount(answer.stories), 'story', 'stories')}${notes ? ' · with notes to check' : ''}`,
   );
-  return { stories: answer.stories, notes: String(answer.notes ?? '').trim(), cost: answer.costUsd ?? 0 };
+  const isFile = (file) => typeof file === 'string' && existsSync(path.join(root, file));
+  const contracts = newContracts(textOf(root, MAP_DOC), answer.contracts, isFile);
+  return { stories: answer.stories, notes, contracts, cost: answer.costUsd ?? 0 };
 }
 
 async function propose({ root, mode, run, snapshotOf, record = quiet }) {
@@ -181,7 +185,7 @@ async function propose({ root, mode, run, snapshotOf, record = quiet }) {
   }
   const answer = await ask({ root, prompt, model, run, record });
   const after = asText(answer.stories, stories);
-  return { before: stories, after, model, notes: answer.notes, cost: answer.cost };
+  return { before: stories, after, model, notes: answer.notes, contracts: answer.contracts, cost: answer.cost };
 }
 
 async function revise({ root, kept, remark, run, record = quiet }) {
@@ -194,14 +198,31 @@ async function revise({ root, kept, remark, run, record = quiet }) {
     remark,
   });
   const answer = await ask({ root, prompt, model: kept.model, run, record });
-  return { ...kept, after: asText(answer.stories, kept.before), notes: answer.notes, cost: kept.cost + answer.cost };
+  return {
+    ...kept,
+    after: asText(answer.stories, kept.before),
+    notes: answer.notes,
+    contracts: [...(kept.contracts ?? []), ...answer.contracts],
+    cost: kept.cost + answer.cost,
+  };
 }
 
 const conflict = (message) => Object.assign(new Error(message), { status: 409 });
 
-async function shown(proposal, draw = null) {
+function mapWith(map, contracts) {
+  const fresh = newContracts(map, contracts, () => true);
+  return fresh.length > 0 ? withContracts(map, fresh) : null;
+}
+
+async function shown(root, proposal, draw = null) {
+  const map = textOf(root, MAP_DOC);
+  const linked = mapWith(map, proposal.contracts ?? []);
+  const diffs = [
+    await diffOf(proposal.before, proposal.after, STORIES_DOC),
+    linked === null ? '' : await diffOf(map, linked, MAP_DOC),
+  ];
   return {
-    diff: await diffOf(proposal.before, proposal.after, STORIES_DOC),
+    diff: diffs.filter(Boolean).join('\n'),
     cost: proposal.cost,
     notes: proposal.notes,
     ...(draw ? { draft: await draw({ file: STORIES_DOC, before: proposal.before, after: proposal.after }) } : {}),
@@ -240,7 +261,7 @@ export async function storiesRun({
         }
         proposals.set(key, proposal);
         record.step('draw');
-        return shown(proposal, draw);
+        return shown(root, proposal, draw);
       }),
     );
   }
@@ -248,10 +269,15 @@ export async function storiesRun({
     throw conflict('There is no draft to accept: run it again.');
   }
   mkdirSync(path.dirname(path.join(root, STORIES_DOC)), { recursive: true });
+  const answer = await shown(root, kept);
   writeFileSync(path.join(root, STORIES_DOC), kept.after);
+  const linked = mapWith(textOf(root, MAP_DOC), kept.contracts ?? []);
+  if (linked !== null) {
+    writeFileSync(path.join(root, MAP_DOC), linked);
+  }
   proposals.delete(key);
   settleRuns(root, 'stories', 'accepted');
-  return shown(kept);
+  return answer;
 }
 
 export function codebaseStoriesRoute({ root, run, snapshotOf, draw }) {

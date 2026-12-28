@@ -82,7 +82,9 @@ export function planPrivate(root, values, { exec }) {
   const canPush = PUSHERS.has(permission?.viewerPermission);
   const fork = values.fork ?? mark?.fork?.repo ?? null;
   const warnings =
-    canPush || fork ? [] : [`You cannot push to ${sharedRepo}. Fork it on GitHub, then give the name of your fork.`];
+    canPush || fork || !sharedRepo
+      ? []
+      : [`You cannot push to ${sharedRepo}. Fork it on GitHub, then give the name of your fork.`];
   const steps = [
     visibility ? `Use your private repo ${ticketRepo}` : `Create the private repo ${ticketRepo}`,
     `Mark this clone private: nothing reaches ${sharedRepo} without your approval`,

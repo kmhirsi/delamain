@@ -215,6 +215,26 @@ test('the skeleton puts each test in the shard of the file it tests', () => {
   assert.ok(at('test/helper.mjs') >= 0);
 });
 
+test('a map drawn again gives the top run the one there was, so its parts and words stay', async () => {
+  const prompts = [];
+  const run = ({ model, prompt }) => {
+    if (model === 'tier2') {
+      prompts.push(prompt);
+      return { title: 'Map', intro: 'All.', parts: [], outside: [] };
+    }
+    return {
+      areas: [{ part: 'App', name: 'Pause', purpose: 'Pauses.', files: [{ path: 'app/pause.js' }] }],
+      outside: [],
+    };
+  };
+  const given = { root: tmpdir(), tracked: ['app/pause.js'], run };
+  await shardMap({ ...given, known: '# Map of Shop\n\n## The till\n' });
+  await shardMap(given);
+  assert.match(prompts[0], /keep its title, its intro, its part names/u);
+  assert.ok(prompts[0].includes('## The till'));
+  assert.doesNotMatch(prompts[1], /The map this repo has now/u);
+});
+
 test('the top run folds areas it calls the same into the first, files and surface with them', () => {
   const tracked = ['app/pause.js', 'test/pause.js', 'app/ideas.js'];
   const merged = mergeShards(

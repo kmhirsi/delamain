@@ -25,7 +25,7 @@ import { setOrb } from './orb-loop.mjs';
 import { orbitAt, orbitChats } from './orbit.mjs';
 import { takeChats } from './plan-feed.mjs';
 import { refreshAudits } from './audits.mjs';
-import { onPetPrompt, onPetRect } from './pet-ask.mjs';
+import { onPetOpen, onPetPrompt, onPetRect } from './pet-ask.mjs';
 import { bubblesOf, chatRow, chatsShown } from './pet-chats.mjs';
 import { onSeen, seenOf } from './pet-context.mjs';
 import {
@@ -46,6 +46,7 @@ import {
   whenText,
 } from './pet-model.mjs';
 import { parseHash } from './router.mjs';
+import { keyedAnswer } from './talk-question.mjs';
 import { noteLine, sayBlock, setHead, talkHead, talkItem, talkLog, workingLine, youBubble } from './talk.mjs';
 import { turn } from './transition.mjs';
 
@@ -98,6 +99,7 @@ const state = {
   settings: { ...DEFAULTS, ...read('settings', {}) },
   options: null,
   cheap: false,
+  mode: null,
   unfolded: read('unfolded', false),
   history: false,
   threads: [],
@@ -122,7 +124,8 @@ const cheapest = () => {
   const model = state.cheap && !state.id ? providerOf(state.options, state.settings.provider)?.models[0]?.id : null;
   return model ? { model } : {};
 };
-const settingsNow = () => ({ ...state.settings, ...cheapest(), ...state.thread?.settings });
+const opening = () => (state.mode && !state.id ? { mode: state.mode } : {});
+const settingsNow = () => ({ ...state.settings, ...cheapest(), ...opening(), ...state.thread?.settings });
 const busy = () => Boolean(state.thread?.meta?.busy);
 const dockRoom = () => innerWidth - RAIL;
 const canDock = () => innerWidth >= 900 && !matchMedia(PHONE).matches;
@@ -437,9 +440,15 @@ panel.addEventListener('keydown', (e) => {
     }
     return;
   }
-  const choice = ANSWER_KEYS[e.key.toLowerCase()];
   const ask = openAsk(state.thread);
-  if (!choice || !ask || e.ctrlKey || e.metaKey || e.altKey || !takesKeys(e.target)) {
+  const picked = ask?.questions ? keyedAnswer(ask, e.key) : null;
+  if (picked && !e.ctrlKey && !e.metaKey && !e.altKey && takesKeys(e.target)) {
+    e.preventDefault();
+    void reply(ask.id, 'answered', [picked]);
+    return;
+  }
+  const choice = ANSWER_KEYS[e.key.toLowerCase()];
+  if (!choice || !ask || ask.questions || e.ctrlKey || e.metaKey || e.altKey || !takesKeys(e.target)) {
     return;
   }
   if (choice !== 'always' || ask.always) {
@@ -952,7 +961,7 @@ function nameRow(row, label) {
 
 function drawHead(now = activity()) {
   roleEl.textContent = ` · ${viewName(state.view)}`;
-  setHead(head, { act: now.act, status: now.act === 'need' ? 'Needs your OK' : now.text });
+  setHead(head, { act: now.act, status: now.act === 'need' ? now.text.split(':')[0] : now.text });
   const full = state.unfolded;
   nameRow(foldBtn, full ? 'Fold the steps again' : 'Show every step in full');
   if (foldBtn.dataset.shows !== String(full)) {
@@ -1008,8 +1017,7 @@ function arrive() {
 }
 
 function openChat(id) {
-  state.cheap = false;
-  state.history = false;
+  Object.assign(state, { cheap: false, mode: null, history: false });
   if (id !== state.id) {
     leave();
     setId(id);
@@ -1367,13 +1375,13 @@ async function stop() {
   }
 }
 
-async function reply(ask, choice) {
+async function reply(ask, choice, answers) {
   if (state.replied.has(ask)) {
     return;
   }
   state.replied.set(ask, choice);
   drawLog();
-  if (!told(await post('/pet/answer', { id: state.id, ask, choice }))) {
+  if (!told(await post('/pet/answer', { id: state.id, ask, choice, ...(answers ? { answers } : {}) }))) {
     state.replied.delete(ask);
     draw();
   }
@@ -1414,6 +1422,7 @@ async function pick({ provider, ...change }) {
     return;
   }
   state.cheap = state.cheap && !change.model;
+  state.mode = change.mode ? null : state.mode;
   remember(change);
   if (state.thread) {
     state.thread = { ...state.thread, settings: { ...state.thread.settings, ...change } };
@@ -1563,10 +1572,10 @@ export function petAsk(text) {
   void box.send();
 }
 
-export function petDraft(text, brief = null, { cheap = false } = {}) {
+export function petDraft(text, brief = null, { cheap = false, mode = null } = {}) {
   showChat();
   openChat(null);
-  state.cheap = cheap;
+  Object.assign(state, { cheap, mode });
   draw();
   box.fill(text, brief);
 }
@@ -1574,6 +1583,14 @@ export function petDraft(text, brief = null, { cheap = false } = {}) {
 onPetRect(() => (showing() && !isInline() && !state.docked && !panel.hidden ? panel.getBoundingClientRect() : null));
 
 onPetPrompt(petDraft);
+
+onPetOpen(
+  (id) => {
+    showChat();
+    openChat(id);
+  },
+  (id) => id === state.id && (isInline() || state.open),
+);
 
 let slotFrame = 0;
 const slotWatch = new MutationObserver(() => {

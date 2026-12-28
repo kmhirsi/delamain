@@ -225,6 +225,34 @@
   flex: 1;
 }
 
+.pv-clean .pv-two {
+  align-items: stretch;
+}
+
+.pv-clean label.pv-opt {
+  cursor: pointer;
+}
+
+.clean-back {
+  color: var(--muted);
+  justify-self: start;
+  width: fit-content;
+}
+
+.clean-name {
+  flex: none;
+  width: 12rem;
+}
+
+.health .clean-offer {
+  border-style: solid;
+  background: var(--panel);
+}
+
+.clean-offer p {
+  max-width: none;
+}
+
 @media (width < 600px),
   (width < 900px) and (not (pointer: coarse)),
   (pointer: coarse) and (max-device-width: 599px),
@@ -235,5 +263,9 @@
 
   .pv-field {
     min-width: 0;
+  }
+
+  .clean-name {
+    width: 100%;
   }
 }

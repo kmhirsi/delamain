@@ -11,6 +11,7 @@ const LOCAL = 'CLAUDE.local.md';
 const theirs = (check) => ({
   ...check,
   fix: undefined,
+  rules: undefined,
   optional: true,
   blocking: false,
   detail: `${check.detail} · theirs, not counted: a change is a pull request`,

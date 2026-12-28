@@ -1,4 +1,4 @@
-import { minutesText, openAsk, tokens as kTokens, viewName } from './pet-model.mjs';
+import { askLine, minutesText, openAsk, tokens as kTokens, viewName } from './pet-model.mjs';
 
 export const ACTS = {
   idle: { tone: 'grey', orb: 'resting', busy: false },
@@ -133,13 +133,11 @@ const PHASES = {
   compact: ['think', 'Making the chat shorter'],
 };
 
-const WANTS = /^It wants to /u;
-
 export function activityOf(thread, { sending = false } = {}) {
   const meta = thread?.meta;
   const ask = openAsk(thread);
   if (ask) {
-    return { act: 'need', text: `Needs your OK: ${ask.title.replace(WANTS, '')}` };
+    return { act: 'need', text: askLine(ask) };
   }
   if (sending) {
     return { act: 'think', text: 'Sending' };

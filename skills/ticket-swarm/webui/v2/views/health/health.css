@@ -100,6 +100,53 @@
   color: var(--muted);
 }
 
+.loud-choice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--bar) solid var(--amber);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--amber) 14%, var(--panel));
+}
+
+.loud-choice :is(h2, h3, p) {
+  margin: 0;
+}
+
+.loud-choice h2 {
+  font-size: var(--text-heading);
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.pick {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--panel);
+}
+
+.pick[data-best] {
+  border-color: var(--blue);
+}
+
+.pick p {
+  color: var(--muted);
+}
+
+:is(.health, .pick) .tag.best {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--blue) 14%, var(--panel));
+  color: var(--blue);
+}
+
 .meter {
   --tone: var(--amber);
 
@@ -226,9 +273,18 @@
   align-items: stretch;
 }
 
+.health .vw > header {
+  flex-wrap: wrap;
+}
+
 .vw > header > div {
   display: grid;
+  flex: 1;
   gap: 0;
+}
+
+.health .vw > header > div {
+  min-width: 7rem;
 }
 
 .vw .ckb b {
@@ -283,7 +339,7 @@
   text-overflow: ellipsis;
 }
 
-:is(.health, .ui-branch-row) .tag {
+:is(.health, .pick, .ui-branch-row) .tag {
   padding: 0 var(--space-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
@@ -325,6 +381,68 @@
 
 .check-findings a {
   color: var(--blue);
+}
+
+.lint-rules {
+  flex-basis: 100%;
+  min-width: 0;
+  margin-top: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.lint-rules > summary {
+  color: var(--blue);
+  cursor: pointer;
+}
+
+.lint-rules section {
+  max-height: 26rem;
+  margin-top: var(--space-2);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+}
+
+.lint-rules header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.lint-rules :is(header, li) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.lint-rules li + li {
+  border-top: 1px solid var(--line-soft);
+}
+
+.lint-rules :is(header b, code) {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lint-rules .field {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.lint-rules li span {
+  flex: 1 1 12rem;
+  color: var(--muted);
+}
+
+.lint-rules em {
+  color: var(--muted);
+  font-style: normal;
 }
 
 .tabbar {

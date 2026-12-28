@@ -207,6 +207,30 @@ void test('walkOf names each place and keeps one story per start', () => {
   );
 });
 
+const state = (index, heading, parent, label) => ({
+  index,
+  heading,
+  parent,
+  root: '/',
+  route: '/',
+  via: label ? { label } : null,
+});
+
+void test('places with the same heading are told apart by what opens them', () => {
+  const states = [
+    state(0, 'Home', null, null),
+    state(1, 'Settings', 0, 'Settings'),
+    state(2, 'Settings', 1, 'Display'),
+    state(3, 'Settings', 2, 'Light'),
+    state(4, 'Settings', 3, 'Light'),
+    state(5, 'Settings', 0, 'Settings'),
+  ];
+  assert.deepEqual(
+    walkOf({ states }).places.map((place) => place.name),
+    ['Home', 'Settings', 'Settings: Display', 'Settings: Light', 'Settings: Light (2)', 'Settings (2)'],
+  );
+});
+
 void test('mapsOf draws the way pressed between places, and the stamp lists what was reached', () => {
   const walk = walkOf(explored);
   const seen = new Map(

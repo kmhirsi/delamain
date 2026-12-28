@@ -261,7 +261,7 @@ export function withWork(snapshot, work) {
   return { ...snapshot, lenses: { ...snapshot.lenses, structure } };
 }
 
-const CLEAR_REACH = new Set(['first', 'interface', 'declared']);
+const CLEAR_REACH = new Set(['first', 'interface', 'declared', 'through']);
 const NO_FRAME = 'No frame: this step is in the plumbing, and the user never sees it.';
 const PATH_ROOM = 24;
 

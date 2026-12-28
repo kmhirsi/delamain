@@ -18,10 +18,19 @@
     const child = el.querySelector('[aria-label],[title],img[alt]');
     return child?.getAttribute('aria-label') || child?.getAttribute('title') || child?.getAttribute('alt');
   };
+  const said = (el) =>
+    [...el.childNodes]
+      .map((node) => {
+        if (node.nodeType !== Node.ELEMENT_NODE) {
+          return node.nodeType === Node.TEXT_NODE ? node.data : '';
+        }
+        return getComputedStyle(node).display === 'inline' ? said(node) : ` ${said(node)} `;
+      })
+      .join('');
   kit.words = (el) =>
     (
       el.getAttribute('aria-label') ||
-      el.textContent.trim() ||
+      said(el).trim() ||
       el.getAttribute('title') ||
       el.value ||
       kit.within(el) ||
@@ -31,8 +40,7 @@
       .trim()
       .replace(/\s+/gu, ' ')
       .slice(0, 60);
-  kit.text = (el) =>
-    (el?.getAttribute('aria-label') || el?.textContent || '').trim().replace(/\s+/gu, ' ').slice(0, 60);
+  kit.text = (el) => (el?.getAttribute('aria-label') || (el ? said(el) : '')).trim().replace(/\s+/gu, ' ').slice(0, 60);
   const visible = (selector) => [...document.querySelectorAll(selector)].filter(kit.shown);
   kit.leaves = (el) => {
     const href = el.getAttribute('href');

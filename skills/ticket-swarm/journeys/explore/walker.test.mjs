@@ -109,8 +109,7 @@ void test(
   },
 );
 
-void test('a control with no words of its own takes the label inside it', { timeout: 60e3, skip: SKIP }, async (t) => {
-  const html = '<!doctype html><ul><li role="tab"><a aria-label="Search"><i>&nbsp;</i></a></li></ul>';
+async function controlsOf(t, html) {
   const server = createServer((_, response) => response.setHeader('content-type', 'text/html').end(html));
   await new Promise((done) => {
     server.listen(0, '127.0.0.1', done);
@@ -122,7 +121,22 @@ void test('a control with no words of its own takes the label inside it', { time
   const { context, page } = await walker.open(VARIANTS[0]);
   t.after(() => context.close());
   await walker.reach(page, { route: '/', presses: [] });
-  const { controls } = await walker.look(page);
+  return (await walker.look(page)).controls;
+}
+
+void test('the words of a control are apart where the page draws them apart', SLOW, async (t) => {
+  const html =
+    '<!doctype html><button style="display:flex;text-transform:uppercase"><b>New game</b><small>Campaign</small></button><button>S<b>ave</b></button>';
+  const controls = await controlsOf(t, html);
+  assert.deepEqual(
+    controls.map((one) => one.label),
+    ['New game Campaign', 'Save'],
+  );
+});
+
+void test('a control with no words of its own takes the label inside it', { timeout: 60e3, skip: SKIP }, async (t) => {
+  const html = '<!doctype html><ul><li role="tab"><a aria-label="Search"><i>&nbsp;</i></a></li></ul>';
+  const controls = await controlsOf(t, html);
   assert.deepEqual(
     controls.map((one) => one.label),
     ['Search'],

@@ -1,5 +1,5 @@
 import { planWords } from '../../shell/plan-feed.mjs';
-import { briefOf, contextLines } from './home-status.mjs';
+import { briefOf, briefWords, contextLines } from './home-status.mjs';
 
 export function homeContext(model, { name, drafts = 0, plans = [] } = {}) {
   const extra = { drafts };
@@ -9,7 +9,15 @@ export function homeContext(model, { name, drafts = 0, plans = [] } = {}) {
     title: `Home: ${name}`,
     items: [
       ...(said
-        ? [{ id: 'brief', icon: 'need', label: 'The sentence on top', detail: 'What to do next', lines: [said.text] }]
+        ? [
+            {
+              id: 'brief',
+              icon: 'need',
+              label: 'The sentence on top',
+              detail: 'What to do next',
+              lines: [briefWords(said)],
+            },
+          ]
         : []),
       ...(plans.length > 0
         ? [

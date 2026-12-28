@@ -433,3 +433,11 @@ void test('runInit --target bogus throws an error naming the invalid target and 
     },
   );
 });
+
+void test('init --help prints its options and installs nothing', (t) => {
+  const root = makeTempDir(t);
+  const lines = [];
+  runInit(['--help', '--root', root], { ...makeDeps().deps, log: (line) => lines.push(line) });
+  assert.match(lines.join('\n'), /delamain init \[options\][\s\S]*--global[\s\S]*--force/u);
+  assert.deepEqual(readdirSync(root), []);
+});

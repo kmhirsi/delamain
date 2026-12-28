@@ -27,6 +27,9 @@ export const STATUSES = new Set(['pass', 'warn', 'fail']);
 
 export const counts = (check) => !check.optional && !check.extra && STATUSES.has(check.status);
 
+export const renewed = (checks, fresh) =>
+  checks.map((old) => fresh.find((one) => one.id === old.id && one.provider === old.provider) ?? old);
+
 export function summarize(checks) {
   const counted = checks.filter(counts);
   const left = counted.filter((c) => c.status !== 'pass');

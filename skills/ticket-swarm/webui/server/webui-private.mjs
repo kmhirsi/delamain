@@ -7,6 +7,7 @@ import { backupState } from '../../private/backup.mjs';
 import { guardEnv, installGuards, ticketRepoOf } from '../../private/guards.mjs';
 import { coAuthorOf, keptOut, mapLag, setCoAuthor } from '../../private/status.mjs';
 import { syncAlert } from '../../private/sync.mjs';
+import { forgetClean, putBackKept } from '../setup/setup-clean.mjs';
 import { guard, readBody, RefusalError, reply } from './webui-http.mjs';
 
 const REPO_NAME = /^\w[\w.-]*\/\w[\w.-]*$/u;
@@ -149,10 +150,13 @@ export async function setUpPrivate(root, run, body) {
   if (body?.allowed !== true) {
     throw new RefusalError(400, 'Say first that you may store this in your personal account.');
   }
-  const result = await run(['setup', '--private', '--root', root, '--skills-home', ...namesOf(body)]);
+  const names = namesOf(body);
+  putBackKept(root);
+  const result = await run(['setup', '--private', '--root', root, '--skills-home', ...names]);
   if (result.code !== 0) {
     throw new Error(lastWords(result));
   }
+  forgetClean(root);
   guardEnv(root);
   const warnings = result.out
     .split('\n')

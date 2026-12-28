@@ -1,3 +1,5 @@
+import { petShows } from './pet-ask.mjs';
+
 const SOUNDS = {
   needs: {
     label: 'Needs you',
@@ -87,11 +89,13 @@ function load() {
 
 let seen = load();
 
+const inSight = (item) => Boolean(item.chat) && document.visibilityState === 'visible' && petShows(item.chat);
+
 export function alarm(model) {
   const items = model.inbox ?? [];
   const ready = Boolean(model.webui?.ready);
   const known = seen ?? new Set();
-  const fresh = seen ? items.filter((i) => !known.has(i.id)) : [];
+  const fresh = seen ? items.filter((i) => !known.has(i.id) && !inSight(i)) : [];
   for (const id of known) {
     if (ready && REPEATS.test(id) && !items.some((i) => i.id === id)) {
       known.delete(id);

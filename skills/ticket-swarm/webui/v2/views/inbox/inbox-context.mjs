@@ -1,6 +1,7 @@
 const KIND_WORD = {
   permission: 'a permission',
   question: 'a question',
+  chat: 'a chat that asks',
   stop: 'a stopped ticket',
   died: 'a crashed runner',
   pr: 'a pull request to review',

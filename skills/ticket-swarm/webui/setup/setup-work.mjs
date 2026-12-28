@@ -12,11 +12,14 @@ import { codebaseOf } from '../codebase/webui-codebase.mjs';
 import { mapDraft, mapRun } from '../codebase/webui-codebase-map.mjs';
 import { storiesDraft, storiesRun } from '../codebase/webui-codebase-stories.mjs';
 import { isMapSource } from '../codebase/webui-codebase-shards.mjs';
-import { UPSTREAM_ARGS, upstreamIn } from '../../private/files.mjs';
+import { DOC_PATHS, UPSTREAM_ARGS, upstreamIn } from '../../private/files.mjs';
+import { forgetIgnored } from '../../runner/interface-files.mjs';
 import { readMark } from '../../../update-gh-board/private-mark.mjs';
+import { forgetClean } from './setup-clean.mjs';
 import { keepPicture } from './setup-picture.mjs';
+import { wrongIn } from './setup-repair.mjs';
 import { rulesFound } from './setup-rules.mjs';
-import { boardAt, BOARD_DOC, textAt, whoOf, writeState } from './setup-state.mjs';
+import { boardAt, BOARD_DOC, hasMap, isRepair, readState, textAt, WHO_WORDS, writeState } from './setup-state.mjs';
 
 const GIT_MS = 20e3;
 const GH_MS = 60e3;
@@ -78,22 +81,26 @@ export async function whoFacts(root) {
   };
 }
 
-const WHO = { mine: 'Just you', team: 'The whole team', here: 'Only on this computer' };
+const putInPlace = (root) => ['setup', '--root', root, '--local', '--no-agent', '--skills-home'];
 
-export const whoWords = (root, state) => WHO[whoOf(root, state)] ?? null;
+async function mustRun(run, args) {
+  const result = await run(args);
+  if (result.code !== 0) {
+    throw new Error(lastWords(result));
+  }
+}
 
 async function setWho({ root, run, input }) {
   if (input.who === 'mine') {
     const { warnings } = await setUpPrivate(root, run, input);
-    return { state: 'done', result: WHO.mine, data: { warnings } };
+    return { state: 'done', result: WHO_WORDS.mine, data: { warnings } };
   }
-  const result = await run(['setup', '--root', root, '--local', '--no-agent', '--skills-home']);
-  if (result.code !== 0) {
-    throw new Error(lastWords(result));
-  }
+  forgetIgnored(root, DOC_PATHS);
+  forgetClean(root);
+  await mustRun(run, putInPlace(root));
   const who = (await remoteOf(root)) ? 'team' : 'here';
   writeState(root, { who });
-  return { state: 'done', result: WHO[who] };
+  return { state: 'done', result: WHO_WORDS[who] };
 }
 
 const row = (id, name, ok, detail, fix = null, needed = true) => ({ id, name, ok, detail, fix, needed });
@@ -170,8 +177,22 @@ export function healthRows(checks) {
   ];
 }
 
-async function checkHealth({ root, run }) {
-  const only = HEALTH_IDS.flatMap((id) => ['--only', id]);
+const HEALTH_FIXES = { copies: (root) => ['copies', 'out', '--root', root], parts: putInPlace };
+
+const OFFERED = new Set(['skills', 'guide']);
+
+function healthAsks(checks, rows) {
+  const copies = checks.find((one) => one.id === 'own-copies')?.choice ?? null;
+  const parts = !copies && rows.some((one) => !one.ok && OFFERED.has(one.id));
+  return { copies, parts };
+}
+
+async function checkHealth({ root, run, input = {}, state = null }) {
+  const again = isRepair(state);
+  if (again && Object.hasOwn(HEALTH_FIXES, input.fix ?? '')) {
+    await mustRun(run, HEALTH_FIXES[input.fix](root));
+  }
+  const only = [...HEALTH_IDS, ...(again ? ['own-copies'] : [])].flatMap((id) => ['--only', id]);
   const [git, answer] = await Promise.all([gitRow(root), run(['health', '--root', root, '--json', ...only])]);
   let checks;
   try {
@@ -183,6 +204,13 @@ async function checkHealth({ root, run }) {
   const rows = [agent, git, ...rest, computerRow()];
   const blocked = rows.filter((one) => one.needed && !one.ok);
   const ok = rows.filter((one) => one.ok).length;
+  if (again) {
+    const asks = healthAsks(checks, rows);
+    if (asks.copies || asks.parts) {
+      const shown = rows.map((one) => (OFFERED.has(one.id) ? Object.assign(one, { fix: null }) : one));
+      return { state: 'review', result: 'Something to repair', data: { rows: shown, ...asks } };
+    }
+  }
   return blocked.length > 0
     ? { state: 'review', result: `${plural(blocked.length, 'thing')} to fix first`, data: { rows } }
     : { state: 'done', result: `${ok} of ${rows.length} ready`, data: { rows } };
@@ -200,24 +228,39 @@ export function mapFacts(text, tracked) {
   };
 }
 
-async function drawMap({ root }) {
+export const modeOf = (root, id) => readState(root)?.steps[id]?.data?.mode ?? 'first';
+
+const smallFix = (state, id) => {
+  const part = isRepair(state) ? state.repair.parts.find((one) => one.id === id) : null;
+  return Boolean(part && !part.ok && !part.anew);
+};
+
+async function drawMapAs(root, mode, way) {
+  const { cost, draft, nothing } = await mapRun({ root, mode, dryRun: true, way });
+  if (nothing) {
+    return null;
+  }
+  const after = mapDraft(root, mode)?.after;
+  if (draft && after) {
+    keepPicture(root, after, draft);
+  }
+  return { state: 'review', costUsd: costOf(cost), data: { mode } };
+}
+
+async function drawMap({ root, state }) {
   const files = (await trackedIn(root)).filter(isMapSource).length;
   if (files === 0) {
     return NOTHING;
   }
   const way = files > SMALL_REPO ? 'shards' : 'single';
-  const { cost, draft } = await mapRun({ root, mode: 'first', dryRun: true, way });
-  const after = mapDraft(root)?.after;
-  if (draft && after) {
-    keepPicture(root, after, draft);
-  }
-  return { state: 'review', costUsd: costOf(cost) };
+  const placed = smallFix(state, 'map') && hasMap(root) ? await drawMapAs(root, 'update', 'single') : null;
+  return placed ?? drawMapAs(root, 'first', way);
 }
 
 const mapResult = ({ parts, files }) => `${plural(parts.length, 'part')} · ${plural(files, 'file')}`;
 
 async function acceptMap({ root }) {
-  await mapRun({ root, mode: 'first', dryRun: false });
+  await mapRun({ root, mode: modeOf(root, 'map'), dryRun: false });
   codebaseOf(root).catch(() => {});
   return { state: 'done', result: mapResult(mapFacts(textAt(root, MAP_DOC), await trackedIn(root))) };
 }
@@ -233,16 +276,27 @@ export const storyFacts = (text) =>
 
 const undrawn = async () => null;
 
-async function writeStories({ root, input }) {
+async function writeStories({ root, input, state }) {
   if ((await trackedIn(root)).filter(isMapSource).length === 0) {
     return NOTHING;
   }
-  const { cost } = await storiesRun({ root, mode: 'first', dryRun: true, remark: input.remark ?? '', draw: undrawn });
-  return { state: 'review', costUsd: costOf(cost) };
+  const fresh = smallFix(state, 'stories') ? 'update' : 'first';
+  const mode = input.remark ? modeOf(root, 'stories') : fresh;
+  const { cost, nothing } = await storiesRun({
+    root,
+    mode,
+    dryRun: true,
+    remark: input.remark ?? '',
+    draw: undrawn,
+  });
+  if (nothing) {
+    return { state: 'done', result: 'Every step joins up' };
+  }
+  return { state: 'review', costUsd: costOf(cost), data: { mode } };
 }
 
 async function acceptStories({ root }) {
-  await storiesRun({ root, mode: 'first', dryRun: false });
+  await storiesRun({ root, mode: modeOf(root, 'stories'), dryRun: false });
   const stories = storyFacts(textAt(root, 'docs/STORIES.md'));
   return { state: 'done', result: plural(stories.length, 'story', 'stories') };
 }
@@ -276,7 +330,14 @@ async function saveLook({ root }) {
   return { state: 'done', result: 'Saved' };
 }
 
-const findRules = async ({ root }) => ({ state: 'review', data: { rules: rulesFound(root) } });
+const checksIn = (root) => boardAt(root)?.swarm?.checks?.length ?? 0;
+
+async function findRules({ root, state = null }) {
+  const kept = isRepair(state) ? checksIn(root) : 0;
+  return kept > 0
+    ? { state: 'review', data: { rules: [], kept }, asks: true }
+    : { state: 'review', data: { rules: rulesFound(root) } };
+}
 
 export function applyRules(root, rules) {
   const board = boardAt(root);
@@ -291,6 +352,9 @@ export function applyRules(root, rules) {
 }
 
 async function saveRules({ root, input }) {
+  if (input.kept) {
+    return { state: 'done', result: `${plural(checksIn(root), 'rule')} kept` };
+  }
   const rules = input.rules ?? [];
   writeState(root, { rules });
   applyRules(root, rules);
@@ -333,7 +397,34 @@ async function publishRepo(root, { name, open }) {
   }
 }
 
-async function makeBoard({ root, run, input, state }) {
+const LABEL_MS = 30e3;
+
+async function addLabel(root, name, repo) {
+  const made = await runFile('gh', ['label', 'create', name, '--repo', repo], { timeout: LABEL_MS });
+  if (!made.ok && !/already exists/iu.test(made.err)) {
+    throw new Error(`The label ${name} was not made: ${made.err}`);
+  }
+}
+
+async function repairBoard({ root, run, health }) {
+  const { owner, number, repo } = boardAt(root);
+  const wrong = health?.checks ? wrongIn('board', health) : [];
+  if (wrong.length === 0 || wrong.some((one) => one.id === 'board-config')) {
+    const result = await run(['board', 'init', owner, String(number), repo]);
+    if (result.code !== 0) {
+      const said = lastWords(result);
+      throw new Error(/scope/iu.test(said) ? SCOPE : said);
+    }
+  }
+  const labels = wrong.flatMap((one) => one.missing ?? []);
+  await Promise.all(labels.map((name) => addLabel(root, name, repo)));
+  return { state: 'done', result: `Board ${number} of ${owner}` };
+}
+
+async function makeBoard({ root, run, input, state, health = null }) {
+  if (input.kind === 'repair' && Number.isInteger(boardAt(root)?.number)) {
+    return repairBoard({ root, run, health });
+  }
   if (input.kind === 'publish') {
     await publishRepo(root, input);
     writeState(root, { who: 'team' });
@@ -363,12 +454,13 @@ export const ACCEPT = { map: acceptMap, stories: acceptStories, ui: saveLook, ru
 
 const SHOW = {
   map: async (root) => {
-    const text = mapDraft(root)?.after ?? textAt(root, MAP_DOC);
+    const text = mapDraft(root, modeOf(root, 'map'))?.after ?? textAt(root, MAP_DOC);
     return text ? mapFacts(text, await trackedIn(root)) : null;
   },
   stories: async (root) => {
-    const text = storiesDraft(root)?.after ?? textAt(root, 'docs/STORIES.md');
-    return text ? { stories: storyFacts(text), notes: storiesDraft(root)?.notes ?? '' } : null;
+    const draft = storiesDraft(root, modeOf(root, 'stories'));
+    const text = draft?.after ?? textAt(root, 'docs/STORIES.md');
+    return text ? { stories: storyFacts(text), notes: draft?.notes ?? '' } : null;
   },
 };
 
@@ -401,16 +493,18 @@ export async function saveSetup(root) {
     return;
   }
   const there = OWN_PATHS.filter((file) => existsSync(path.join(root, file)));
+  const before = await git(root, ['ls-tree', '--name-only', 'HEAD', '--', ...OWN_PATHS]);
+  const all = new Set([...there, ...before.out.split(/\r?\n/u).filter(Boolean)]);
+  const words = readState(root)?.repair ? 'Repair the Delamain setup' : 'Set up Delamain';
   const added = await git(root, ['add', '--', ...there]);
-  const done = added.ok
-    ? await git(root, ['commit', '-m', 'Set up Delamain', '--', ...there], { timeout: PUSH_MS })
-    : added;
+  const done = added.ok ? await git(root, ['commit', '-m', words, '--', ...all], { timeout: PUSH_MS }) : added;
   if (!done.ok) {
     throw new ActionError(done.err || done.out || 'git did not commit.');
   }
 }
 
 export const lostDraft = (root, step) =>
-  (step === 'map' && !mapDraft(root)) || (step === 'stories' && !storiesDraft(root));
+  (step === 'map' && !mapDraft(root, modeOf(root, step))) ||
+  (step === 'stories' && !storiesDraft(root, modeOf(root, step)));
 
 export const isPrivate = (root) => Boolean(readMark(root));

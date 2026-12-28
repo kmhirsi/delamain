@@ -1,7 +1,9 @@
 import { h, redrawn } from '../../shell/dom.mjs';
 import { failureOf } from '../../shell/failure.mjs';
 import { acts, button, facts, heading, lead, minutes, money, plural } from './start-parts.mjs';
+import { repairWelcome } from './start-repair.mjs';
 import { stageOf } from './start-stages.mjs';
+import { laterSetup } from '../../shell/setup-note.mjs';
 
 const POLL_MS = 1500;
 const state = {
@@ -158,22 +160,49 @@ function welcome() {
   );
 }
 
+const offered = (data) => data?.repair && !data.repair.active;
+
+function againWelcome() {
+  const { data, busy, model, nav, error } = state;
+  if (data.repair.reading) {
+    return h('section', { class: 'su-welcome' }, waiting('Reading Health…'));
+  }
+  const later = () => {
+    laterSetup(model);
+    nav.go('#home');
+  };
+  return h(
+    'section',
+    { class: 'su-welcome', 'data-again': '' },
+    h('img', { src: '/v2/shell/logos/delamain.svg', alt: '' }),
+    error ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error.words) : null,
+    ...repairWelcome({
+      data,
+      busy,
+      later,
+      start: () => void send({ act: 'repair' }),
+      prompt: model?.health?.setup,
+      draft: nav.draft,
+    }),
+  );
+}
+
 const DOTS = { done: '✓', skipped: '–', failed: '!' };
 
 function sideStep(step, n) {
   const { data } = state;
   const now = n === data.at;
   const passed = step.state === 'done' || step.state === 'skipped';
-  const guess = data.estimates[step.id];
+  const guess = data.repair?.active && !step.anew ? null : data.estimates[step.id];
   let end = '';
-  if (step.state === 'done' && step.ms) {
+  if (step.state === 'done' && step.ms >= 1000) {
     end = minutes(step.ms);
   } else if (step.state === 'review' && step.costUsd > 0) {
     end = `${minutes(step.ms)} · ${money(step.costUsd)}`;
   } else if (!passed && guess && data.files > 0) {
     end = `~ ${guess.minutes} min · ${money(guess.usd)}`;
   }
-  const words = passed && step.result ? step.result : step.what;
+  const words = passed && step.result ? step.result : (step.why ?? step.what);
   const row = h(
     'button',
     { type: 'button', disabled: !passed && !now, 'aria-current': step.id === lookedAt().id ? 'step' : null },
@@ -209,12 +238,25 @@ const modes = () =>
     modeButton('all', 'Run them all', 'Says yes for you, and stops only for the board'),
   );
 
+function repairsLeft({ left, skipped, total }) {
+  if (left > 0) {
+    return `${left} of ${plural(total, 'repair')} left`;
+  }
+  return skipped > 0 ? `${skipped} of ${plural(total, 'repair')} skipped` : 'Nothing left to repair';
+}
+
+function sideHead(data) {
+  return data.repair?.active
+    ? [h('h1', {}, 'Repair the setup'), h('p', {}, repairsLeft(data.repair))]
+    : [h('h1', {}, `Set up ${nameNow()}`), h('p', {}, `Step ${data.at + 1} of ${data.steps.length}`)];
+}
+
 function side() {
   const { data } = state;
   return h(
     'aside',
     { class: 'su-side', 'aria-label': 'Steps' },
-    h('header', {}, h('h1', {}, `Set up ${nameNow()}`), h('p', {}, `Step ${data.at + 1} of ${data.steps.length}`)),
+    h('header', {}, ...sideHead(data)),
     h('ol', {}, ...data.steps.map(sideStep)),
     h(
       'footer',
@@ -225,13 +267,18 @@ function side() {
   );
 }
 
+const waiting = (words) => h('p', { class: 'su-wait', role: 'status' }, h('span', { class: 'spinner' }), words);
+
 function contents() {
   const { data, error } = state;
   if (!data) {
     const words = error
       ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, error.words)
-      : h('p', { class: 'su-wait', role: 'status' }, h('span', { class: 'spinner' }), 'Reading the repo…');
+      : waiting('Reading the repo…');
     return [h('section', { class: 'su-welcome' }, words)];
+  }
+  if (offered(data)) {
+    return [againWelcome()];
   }
   if (!data.started && !state.welcomed) {
     return [welcome()];
@@ -245,6 +292,7 @@ function contents() {
     busy: state.busy,
     error: state.error?.words,
     nav: state.nav,
+    model: state.model,
     now: Date.now(),
     send,
     refresh,
@@ -269,8 +317,20 @@ function contents() {
 const seenNow = () => {
   const { data, about, look, welcomed, busy, error } = state;
   const tick = working() ? Math.floor(Date.now() / POLL_MS) : 0;
-  return JSON.stringify([data, about?.name, about?.about, look, welcomed, busy, error, tick]);
+  return JSON.stringify([
+    data,
+    state.model?.health?.left,
+    about?.name,
+    about?.about,
+    look,
+    welcomed,
+    busy,
+    error,
+    tick,
+  ]);
 };
+
+const isAlone = () => offered(state.data) || !(state.data?.started || state.welcomed);
 
 function draw(forced = false) {
   if (!shown()) {
@@ -285,11 +345,7 @@ function draw(forced = false) {
   const keep = root?.querySelector('.su-stage');
   const top = keep?.scrollTop ?? 0;
   const at = keep?.dataset.step;
-  const next = h(
-    'div',
-    { class: 'su', 'data-alone': state.data?.started || state.welcomed ? null : 'true' },
-    ...contents(),
-  );
+  const next = h('div', { class: 'su', 'data-alone': isAlone() ? 'true' : null }, ...contents());
   redrawn(state.el, next);
   const stage = next.querySelector('.su-stage');
   if (stage && stage.dataset.step === at) {
@@ -303,7 +359,7 @@ export function render(el, model, nav) {
     Object.assign(state, { root, data: null, about: null, look: null, welcomed: false });
   }
   Object.assign(state, { el, nav, model });
-  const told = JSON.stringify(model?.webui.setup ?? null);
+  const told = JSON.stringify([model?.webui.setup, model?.webui.repair]);
   const stale = state.told !== told || !state.data || !el.querySelector(':scope > .su');
   state.told = told;
   draw();

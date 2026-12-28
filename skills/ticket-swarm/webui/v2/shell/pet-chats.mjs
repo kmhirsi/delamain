@@ -2,7 +2,7 @@ import { btn } from './code-block.mjs';
 import { h, icon } from './dom.mjs';
 
 const RECENT_MS = 8 * 60 * 60e3;
-const WORDS = { need: 'Needs your OK', work: 'Working', fail: 'Stopped', new: 'New answer', done: 'Read' };
+const WORDS = { need: 'Asks you', work: 'Working', fail: 'Stopped', new: 'New answer', done: 'Read' };
 const ACT = { need: 'need', work: 'think', fail: 'fail', new: 'done', done: 'idle' };
 
 const LEAD = /^(?:please|can you|could you|hey|hi|ok|okay)[\s,]+/iu;

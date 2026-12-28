@@ -743,6 +743,22 @@ const CHAT_WORK = {
   ],
 };
 const CHAT_RUNNING = { title: 'Reading the Plan view', steps: [{ title: 'Read plan.mjs', state: 'run' }] };
+const CHAT_QUESTION = {
+  id: 'q1',
+  state: 'open',
+  title: 'It wants to ask you: Copies',
+  questions: [
+    {
+      text: 'The lint gate reads the copied skills. What should it do with them?',
+      head: 'Copies',
+      several: false,
+      options: [
+        { value: 'Leave them out', label: 'Leave them out', note: 'Your own code stays as strict.', best: true },
+        { value: 'Keep them in', label: 'Keep them in', note: 'The gate stays red.', best: false },
+      ],
+    },
+  ],
+};
 const CHAT_ASK = { id: 'a1', state: 'open', title: 'It wants to run npm test', detail: 'npm test', always: true };
 
 function chatPictures() {
@@ -753,6 +769,7 @@ function chatPictures() {
     workBlock(CHAT_WORK, 'done'),
     workBlock(CHAT_RUNNING, 'run'),
     askCard(CHAT_ASK),
+    askCard(CHAT_QUESTION),
     askCard({ ...CHAT_ASK, id: 'a2', state: 'yes' }),
     shownLink({ view: '#plan', why: 'the draft' }),
     noteLine('The chat stopped: the Provider is offline.', 'bad'),

@@ -12,6 +12,7 @@ import { infer } from './infer.mjs';
 import { assetsOf, partsOf } from './parts.mjs';
 import { reportOf } from './report.mjs';
 import { sectionsOf } from './sections.mjs';
+import { lineWidth, stableJson } from './stable.mjs';
 import { detectStacks } from './stacks.mjs';
 import {
   TOKEN_PATH,
@@ -261,11 +262,11 @@ function summariseParts(parts) {
   return { total: unique.length, counts, list: unique.slice(0, 300) };
 }
 
-export function writeSpec(spec, outDir) {
+export function writeSpec(spec, outDir, root = path.join(outDir, '..', '..')) {
   mkdirSync(outDir, { recursive: true });
   const json = path.join(outDir, 'design-spec.json');
   const md = path.join(outDir, 'DESIGN-REPORT.md');
-  writeFileSync(json, `${JSON.stringify(spec, null, 2)}\n`);
+  writeFileSync(json, stableJson(spec, lineWidth(root)));
   writeFileSync(md, reportOf(spec));
   return { json, md };
 }
@@ -290,7 +291,7 @@ function main(argv) {
     process.stdout.write(`${JSON.stringify(spec, null, 2)}\n`);
   } else {
     const out = value('--out') ?? path.join(path.resolve(root), 'docs', 'design');
-    const written = writeSpec(spec, out);
+    const written = writeSpec(spec, out, root);
     const g = spec.grade;
     process.stdout.write(
       `${spec.name}: ${spec.kind}, ${g.letter ?? '-'} ${g.score ?? '-'} (${g.verdict})\n${written.json}\n${written.md}\n`,
