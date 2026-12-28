@@ -1,0 +1,4 @@
+const show = (req, res) => res.sendFile(path.join(folder, req.params.name)); // way: path way: file
+const page = (req, res) => fs.readFile(req.query.file, done(res)); // way: path way: file
+const own = path.join(folder, name);
+module.exports = { own, page, show };

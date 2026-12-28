@@ -1,0 +1,11 @@
+const card = document.querySelector('.card');
+card.innerHTML = `<b>${name}</b>`; // way: html
+card.innerHTML = answer; // way: html
+card.innerHTML = '';
+card.innerHTML = "<b>Loading</b>";
+card.insertAdjacentHTML('beforeend', row); // way: html
+card.insertAdjacentHTML('beforeend', '<hr>');
+const same = card.innerHTML === text;
+const help = 'innerHTML = text';
+const page = <p dangerouslySetInnerHTML={{ __html: text }} />; // way: html
+export { help, page, same };

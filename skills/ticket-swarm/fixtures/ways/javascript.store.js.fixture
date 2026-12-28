@@ -1,0 +1,10 @@
+const rows = await db.query(`SELECT * FROM ${table} WHERE id = ?`, [id]); // way: sql
+const name = await db.get("SELECT name FROM user WHERE id = " + id); // way: sql
+const more = await db.query(sql + order); // way: sql
+const all = await db.all('SELECT * FROM user WHERE id = ?', [id]);
+const one = await db.query(`SELECT * FROM user WHERE id = $1`, [id]);
+const tagged = await prisma.$queryRaw`SELECT ${id}`;
+const raw = await prisma.$queryRawUnsafe(text); // way: sql
+const answer = await shop.get(`${url}?${query}`);
+const found = map.get(`select-${id}`);
+export { all, answer, found, more, name, one, raw, rows, tagged };

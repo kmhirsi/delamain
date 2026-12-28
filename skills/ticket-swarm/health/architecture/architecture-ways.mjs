@@ -4,14 +4,16 @@ import { isTestFile } from './architecture-uses.mjs';
 import { maskOf } from './code-mask.mjs';
 import { digestOf, readCache } from './read-cache.mjs';
 import { SOURCE, VENDORED } from '../quality/quality.mjs';
-import { BUILD_FILES, PACK_WAYS, WAYS } from '../stacks-ways.mjs';
+import { BUILD_FILES, PACK_WAYS, TEMPLATES, WAYS } from '../stacks-ways.mjs';
 
 const TEST_NAME =
   /(?:^|\/)(?:conftest\.py|tests?\.rs|test_[^/]+|[^/]+_(?:test|unittest)\.\w+|[^/]+_pb2(?:_grpc)?\.py|[^/]+\.pb\.go|[^/]+\.fixture\.\w+|[^/]+\.d\.[cm]?ts)$/iu;
 const TEST_DIR = /(?:^|\/)(?:testing|spec|benches|mocks?)\//iu;
 const NOT_CODE = /\.(?:css|scss|sass|less|html?|sql|sh|bash|zsh|ps1|psm1)$/iu;
 
-export const packWaysOf = (file) => Object.values(PACK_WAYS).find((one) => one.files.test(file)) ?? null;
+const READ = [...Object.values(PACK_WAYS), TEMPLATES];
+
+export const packWaysOf = (file) => READ.find((one) => one.files.test(file)) ?? null;
 
 export const isProduct = (file) =>
   !isTestFile(file) && !isDevFile(file) && !TEST_NAME.test(file) && !TEST_DIR.test(file) && !VENDORED.test(file);

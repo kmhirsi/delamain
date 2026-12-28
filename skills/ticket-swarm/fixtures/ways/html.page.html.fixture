@@ -1,0 +1,7 @@
+<!-- {{ note|safe }} -->
+<h1>{{ title }}</h1>
+<div>{{ body|safe }}</div> way: html
+{% autoescape off %} way: html
+<p>{{{ raw }}}</p> way: html
+<%- include('head') %>
+<%- raw %> way: html

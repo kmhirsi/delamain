@@ -11,6 +11,7 @@ export const LEXES = {
   go: { ...CLIKE, quotes: ['"', "'"], raw: '`' },
   rust: { ...CLIKE, nested: true, quotes: ['"'], open: true, rust: true },
   c: { ...CLIKE, quotes: ['"', "'"], cRaw: true },
+  page: { line: [], block: ['<!--', '-->'], quotes: [] },
   proto: { ...CLIKE, quotes: ['"', "'"] },
 };
 
