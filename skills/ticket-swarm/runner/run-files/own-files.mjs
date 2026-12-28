@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const OWN_FILES = [
@@ -36,4 +36,17 @@ export function ignoreOwnFiles(root, paths = OWN_FILES) {
     appendFileSync(where.file, `${start}${missing.join('\n')}\n`);
   }
   return missing;
+}
+
+export function forgetIgnored(root, paths) {
+  const where = excludeOf(root);
+  if (!where || !existsSync(where.file)) {
+    return;
+  }
+  const ours = new Set(paths.map((one) => `/${where.prefix}${one}`));
+  const lines = readFileSync(where.file, 'utf8').split('\n');
+  const left = lines.filter((line) => !ours.has(line.trim()));
+  if (left.length < lines.length) {
+    writeFileSync(where.file, left.join('\n'));
+  }
 }

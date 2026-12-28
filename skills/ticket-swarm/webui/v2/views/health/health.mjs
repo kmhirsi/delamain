@@ -1,4 +1,5 @@
 import { renderDocs } from './docs.mjs';
+import { cleanOffer, renderClean } from './clean-up.mjs';
 import { renderSetup } from './private-setup.mjs';
 import { privateHealth } from './private-health.mjs';
 import { agentButton as delamainButton, setupButton } from '../../shell/agent-button.mjs';
@@ -886,7 +887,7 @@ function waitWords(viewed) {
 
 const shownHealth = (model, viewed) => (viewed.checkedOut ? model?.health : state.branch.health);
 
-function pageOf(model, viewed, mine) {
+function pageOf(model, viewed, mine, clean) {
   const health = shownHealth(model, viewed);
   const warnings = model?.warnings ?? [];
   const reading = pendingNote(['stale'], model);
@@ -904,16 +905,18 @@ function pageOf(model, viewed, mine) {
     columns(groups),
     viewFiles(health.checks),
     strip(),
+    clean,
     reading,
     tidy(warnings),
   ];
 }
 
-function seenOf(model, viewed, mine) {
+function seenOf(model, viewed, mine, clean) {
   const names = [model?.defaultProvider, model?.provider, model?.providers];
   return JSON.stringify([
     viewed,
     mine,
+    clean,
     model?.webui?.choose ?? false,
     shownHealth(model, viewed) ?? null,
     state.branch.error,
@@ -955,6 +958,10 @@ export function render(el, model, nav) {
     renderSetup(el, rest, model, nav);
     return;
   }
+  if (page === 'clean') {
+    renderClean(el, model, nav);
+    return;
+  }
   if (page === 'docs') {
     petSees('health', healthDocsContext(rest));
     renderDocs(el, rest, viewed);
@@ -966,12 +973,13 @@ export function render(el, model, nav) {
     healthContext({ health: shownHealth(model, viewed), branch: viewed.name, warnings: model?.warnings ?? [] }),
   );
   const mine = privateHealth(model, nav);
-  const seen = seenOf(model, viewed, mine.stamp);
+  const clean = viewed.checkedOut ? cleanOffer(model, nav) : { node: null, stamp: null };
+  const seen = seenOf(model, viewed, mine.stamp, clean.stamp);
   if (el.querySelector(':scope > .health')?.dataset.seen === seen) {
     return;
   }
   el.replaceChildren(
     head(model),
-    h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed, mine.nodes)),
+    h('div', { class: 'health', 'data-seen': seen }, ...pageOf(model, viewed, mine.nodes, clean.node)),
   );
 }

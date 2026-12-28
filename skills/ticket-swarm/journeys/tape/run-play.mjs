@@ -127,6 +127,7 @@ export function openRun({ key, parent, state, files, docs, tickets, contract }) 
     '/pipeline': () => pipelineOf(root),
     '/machines': (query, now) => machinesModel({ root, home: root, now }),
     '/repo/commit': () => ({ files: [] }),
+    '/clean': () => ({ groups: [], done: null }),
     '/lessons': () => ({ lessons: [], retro: null, running: false }),
   };
 
