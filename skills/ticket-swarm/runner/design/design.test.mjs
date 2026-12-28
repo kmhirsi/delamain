@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { gcDemos } from '../demo/demo.mjs';
 import { DESIGN_ROLE, codeRows, designOn, judged, notesFile, runDesign } from './design.mjs';
 
 const git = (cwd, ...args) =>
@@ -93,6 +94,19 @@ test('notes that no second reviewer checked are not shown, and the log says that
   const { notes, failed } = await runDesign({ cfg: { root }, parent: 7 }, deps);
   assert.deepEqual([notes, failed, existsSync(notesFile(root, 7))], [[], 1, false]);
   assert.match(deps.lines[0], /1 of 1 parts not read: no answer$/u);
+});
+
+test('a second review of the same parent waits for nobody and touches nothing', async (t) => {
+  const root = repoOf(t);
+  const dir = path.join(root, '.tmp-demo', 'p7-design');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'demo.json'), JSON.stringify({ pid: process.pid }));
+  const deps = depsOf(answers);
+  assert.equal(await runDesign({ cfg: { root }, parent: 7 }, deps), null);
+  assert.deepEqual([deps.calls.length, deps.lines], [0, ['DESIGN of p7 runs already']]);
+  assert.match(gcDemos(root).join('\n'), /keep \.tmp-demo\/p7-design/u);
+  writeFileSync(path.join(dir, 'demo.json'), JSON.stringify({ pid: 4_000_000 }));
+  assert.match(gcDemos(root).join('\n'), /removed \.tmp-demo\/p7-design/u);
 });
 
 test('a note without a verdict is left out, and the switch is on until it is turned off', () => {

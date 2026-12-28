@@ -11,7 +11,7 @@ import { nextAttempt, proofDir, proofPrText, validateProof, writeProof } from '.
 
 export const DEMO_ROLE = 'swarm-demonstrator';
 const PINNED = { model: 'tier3', effort: 'high' };
-const MARKER = 'demo.json';
+export const MARKER = 'demo.json';
 
 export const DEMO_SCHEMA = {
   type: 'object',
@@ -361,7 +361,7 @@ export function gcDemos(root, { dry = false, pidAlive = processAlive } = {}) {
   const out = [];
   for (const name of listFiles(home)) {
     const p = path.join(home, name);
-    if (!/^p\d+-(?:pr|human-\d+)$/u.test(name) || !lstatSync(p).isDirectory() || holdsWorktree(p)) {
+    if (!/^p\d+-(?:pr|design|human-\d+)$/u.test(name) || !lstatSync(p).isDirectory() || holdsWorktree(p)) {
       continue;
     }
     if (demoRunning(readJson(path.join(p, MARKER)), pidAlive)) {

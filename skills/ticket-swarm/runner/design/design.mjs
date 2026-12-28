@@ -1,8 +1,9 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { commits, demoDir, realDeps } from '../demo/demo.mjs';
-import { TEST_FILE } from '../files.mjs';
+import { commits, demoDir, demoRunning, MARKER, realDeps } from '../demo/demo.mjs';
+import { readJson, TEST_FILE } from '../files.mjs';
 import { reviewParts } from '../merge/review.mjs';
+import { hiddenSpawn } from '../run-files/hidden.mjs';
 
 export const DESIGN_ROLE = 'swarm-design-reviewer';
 const TIER = { model: 'tier1', effort: 'medium' };
@@ -56,8 +57,12 @@ export const CHECK_SCHEMA = {
         properties: {
           n: { type: 'integer', description: 'the number of the note' },
           verdict: { type: 'string', enum: ['true', 'partly', 'false'] },
-          title: text('partly: the title with the mistake corrected, in the same plain words; else empty'),
-          cost: text('partly: the cost with the mistake corrected, in the same plain words; else empty'),
+          title: text(
+            'partly: the title with the mistake corrected, one plain sentence with no code names, paths or lines; else empty',
+          ),
+          cost: text(
+            'partly: the cost with the mistake corrected, one plain sentence with no code names, paths or lines; else empty',
+          ),
           why: text('partly or false: what the note gets wrong, with path:line'),
         },
         required: ['n', 'verdict', 'title', 'cost', 'why'],
@@ -107,7 +112,7 @@ function checkPrompt(notes) {
   return `Check the design notes below, which another reviewer wrote about the code in your folder. Give one verdict for every number.
 
 - "true": the claim and its consequence hold.
-- "partly": the main point holds, but a count, a place or the consequence is wrong. Give the title and the cost corrected.
+- "partly": the main point holds, but a count, a place or the consequence is wrong. Give the title and the cost corrected, one plain sentence each, with no code names; the proof goes in "why".
 - "false": the main point does not hold.
 
 ${notes.map(noteLines).join('\n\n')}`;
@@ -135,13 +140,20 @@ async function partNotes({ parent, base, cwd, files, at }, ask) {
   return { wrote: notes.length, notes: judged(notes, verdicts) };
 }
 
-export async function runDesign({ cfg, parent }, given = null) {
-  const deps = given ?? (await realDeps(cfg, parent, { tier: TIER, name: 'design' }));
+export async function runDesign({ cfg, parent }, deps) {
   const { base, head } = await commits(deps, cfg.root, parent);
-  const cwd = demoDir(cfg.root, parent, 'design');
+  const dir = demoDir(cfg.root, parent, 'design');
+  const marker = path.join(dir, MARKER);
+  if (demoRunning(readJson(marker))) {
+    await deps.log(`DESIGN of p${parent} runs already`);
+    return null;
+  }
+  const cwd = path.join(dir, 'head');
   const ask = (prompt, schema, milestone) =>
     deps.runAgent({ role: DESIGN_ROLE, cwd, prompt, schema, parent, milestone });
-  rmSync(cwd, { recursive: true, force: true });
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(marker, JSON.stringify({ pid: process.pid, head }));
   try {
     await deps.clone(cfg.root, cwd, head);
     const rows = codeRows(String((await deps.git(cwd, 'diff', '--numstat', '--no-renames', `${base}...HEAD`)) ?? ''));
@@ -165,6 +177,28 @@ export async function runDesign({ cfg, parent }, given = null) {
     );
     return { head, notes, wrote, failed: failed.length };
   } finally {
-    rmSync(cwd, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+export async function designCommand(cfg, [count]) {
+  const parent = Number(count);
+  if (!parent) {
+    throw new Error('design needs a parent, like: design 267');
+  }
+  const deps = await realDeps(cfg, parent, { tier: TIER, name: 'design' });
+  try {
+    await runDesign({ cfg, parent }, deps);
+  } catch (error) {
+    await deps.log(`DESIGN not done for p${parent}: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+export function startDesign(cfg, parent) {
+  const swarm = path.join(import.meta.dirname, '..', '..', 'swarm.mjs');
+  const options = { cwd: cfg.root, detached: true, stdio: 'ignore' };
+  const child = hiddenSpawn(process.execPath, [swarm, 'design', String(parent)], options);
+  child.on('error', () => {});
+  child.unref();
 }
