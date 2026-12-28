@@ -515,9 +515,9 @@ async function parts(options) {
     return hub.cache.health.items();
   };
   const act = control({ root, exec, publish: hub.publish, health, start, startChecks, recheck, terminal });
-  const saved = async () => {
+  const saved = async (only) => {
     try {
-      await hub.cache.recheckHealth();
+      await hub.cache.recheckHealth(only);
     } catch (error) {
       console.error(error.message);
     }

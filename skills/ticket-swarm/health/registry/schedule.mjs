@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { changedMs, triesFile } from '../../runner/interface-files.mjs';
 import { runChecks } from '../index.mjs';
-import { summarize } from '../registry.mjs';
+import { renewed, summarize } from '../registry.mjs';
 import { modelCheck } from '../runtime/model-check.mjs';
 import { planUsage, providerSet } from '../runtime/runtime.mjs';
 import { recordQuality } from '../quality/quality-history.mjs';
@@ -97,6 +97,9 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, built = n
     redraw();
     models.tick();
   };
+  const again = (only) => {
+    fast = renewed(fast, runChecks({ root, exec, now, only }).checks);
+  };
   const run = (provider, check) => {
     if (check === 'model-check') {
       void models.run(provider);
@@ -104,7 +107,7 @@ export function scheduleChecks({ root, exec = execAll, now = Date.now, built = n
   };
   const all = () => (fast.length > 0 ? [...fast, ...models.checks()] : []);
   const outcome = () => ({ ...summarize(all()), warnings, harnesses, usage });
-  return { tick, run, result: outcome };
+  return { tick, again, run, result: outcome };
 }
 
 export function serveChecks({ root, exec = execAll, asks = false }) {
@@ -112,13 +115,18 @@ export function serveChecks({ root, exec = execAll, asks = false }) {
   const built = asks ? server.read : null;
   const checks = scheduleChecks({ root, exec, built });
   let sent = '';
-  const step = (again) => {
-    checks.tick(again);
-    const text = JSON.stringify(checks.result());
+  let answers = 0;
+  const send = (again) => {
+    answers += again ? 1 : 0;
+    const text = JSON.stringify({ ...checks.result(), answers });
     if (again || text !== sent) {
       sent = text;
       process.stdout.write(`${text}\n`);
     }
+  };
+  const step = (again) => {
+    checks.tick(again);
+    send(again);
   };
   step(false);
   setInterval(() => step(false), TICK_MS);
@@ -126,6 +134,11 @@ export function serveChecks({ root, exec = execAll, asks = false }) {
     .on('line', (line) => {
       if (line.startsWith(`${ASKED} `)) {
         server.answer(line.slice(ASKED.length + 1));
+        return;
+      }
+      if (line.startsWith('only ')) {
+        checks.again(line.slice(5).split(','));
+        send(true);
         return;
       }
       if (line.startsWith('run ')) {

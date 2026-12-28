@@ -333,7 +333,7 @@ async function healthLint({ root, saved, changed }, { req, res }) {
       return;
     }
     LINT_ACTS[act](root, body);
-    await saved();
+    await saved(['lint-strict']);
     changed();
     reply(res, 200, { ok: true });
   } catch (error) {
@@ -523,7 +523,7 @@ export function pageRoutes(options) {
     }
     if (req.method === 'POST' && url.pathname === '/health-lint') {
       void healthLint({ root, saved, changed }, { req, res });
-      return;
+      return true;
     }
     if (req.method === 'POST' && url.pathname === '/health-run') {
       void healthRun(options, { req, res });

@@ -77,6 +77,29 @@ test('POST /health-again reads the checks again and tells the page, from the pag
   assert.deepEqual(calls, ['saved', 'changed']);
 });
 
+test('POST /health-lint saves the reason, reads one check again and answers once', async (t) => {
+  const read = [];
+  const { origin, root } = await serve(t, { saved: async (only) => read.push(only) });
+  writeFileSync(path.join(root, '.oxlintrc.json'), JSON.stringify({ rules: { eqeqeq: 'off' } }));
+  const lint = async (body) => {
+    const response = await fetch(`${origin}/health-lint`, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return [response.status, await response.json()];
+  };
+  const reasons = () => readFileSync(path.join(root, 'docs/agents/accepted-lint-rules.json'), 'utf8');
+  assert.deepEqual(await lint({ act: 'accept', ids: ['eqeqeq off'], reason: 'Null checks use ==' }), [
+    200,
+    { ok: true },
+  ]);
+  assert.match(reasons(), /Null checks use ==/u);
+  assert.deepEqual(await lint({ act: 'reopen', ids: ['eqeqeq off'] }), [200, { ok: true }]);
+  assert.deepEqual(read, [['lint-strict'], ['lint-strict']]);
+  assert.equal((await lint({ act: 'nothing', ids: ['eqeqeq off'] }))[0], 400);
+});
+
 test('close waits for a read in progress, which may run a program in the repo', async (t) => {
   const asked = Promise.withResolvers();
   const found = Promise.withResolvers();
