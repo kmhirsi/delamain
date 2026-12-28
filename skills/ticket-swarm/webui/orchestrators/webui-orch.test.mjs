@@ -7,7 +7,8 @@ import { registerStandInProvider } from '../../fixtures/stand-in-provider.mjs';
 import { ASK_SERVER, PROMPT_TOOL } from '../../agent-streams/ask-server/ask-server.mjs';
 import { orchArgv, projectDir, resumeArgv } from './webui-orch.mjs';
 import { agentBin } from './webui-procs.mjs';
-import { antigravityProvider, claudeProvider } from '../../providers/index.mjs';
+import { withAgentGuard } from '../../private/guards.mjs';
+import { antigravityProvider, claudeProvider, ORCH_DENY } from '../../providers/index.mjs';
 
 registerStandInProvider();
 
@@ -108,9 +109,17 @@ void test('agentBin resolves configured stand-in binary on a stand-in repo and C
 const ORCH_PROMPT = (parent, provider) => `/orchestrate-parent ${parent} --provider ${provider}`;
 const ASK_MCP = path.join(import.meta.dirname, '../..', 'mcp', 'ask-mcp.mjs');
 
+const DONE_BY_THE_HOOK = new Set([
+  'Bash(git push:*)',
+  'Bash(git worktree:*)',
+  'Bash(gh issue edit:*)',
+  'Bash(gh pr:*)',
+]);
+
 function claudeOrchExpected({ head, model, cfg }) {
   const allow = cfg?.swarm?.allow ?? [];
-  const settings = allow.length > 0 ? ['--settings', JSON.stringify({ permissions: { allow } })] : [];
+  const kept = ORCH_DENY.filter((entry) => !DONE_BY_THE_HOOK.has(entry));
+  const settings = withAgentGuard(null, { permissions: { allow, deny: kept } }, 'orchestrator');
   const mode = cfg?.swarm?.permissionMode ?? 'auto';
   const mcp = JSON.stringify({ mcpServers: { [ASK_SERVER]: { command: process.execPath, args: [ASK_MCP] } } });
   return [
@@ -121,7 +130,8 @@ function claudeOrchExpected({ head, model, cfg }) {
     ...(model ? ['--model', model] : []),
     '--permission-mode',
     mode,
-    ...settings,
+    '--settings',
+    JSON.stringify(settings),
     '--permission-prompt-tool',
     PROMPT_TOOL,
     '--mcp-config',
@@ -135,14 +145,14 @@ const CLAUDE_CFGS = [
 ];
 
 for (const [i, cfg] of CLAUDE_CFGS.entries()) {
-  void test(`claude orchestrator start command is unchanged (cfg ${i})`, () => {
+  void test(`claude orchestrator start command holds the deny list and the hook (cfg ${i})`, () => {
     const prompt = ORCH_PROMPT(7, 'claude');
     const expected = claudeOrchExpected({ head: ['-p', prompt], model: 'opus', cfg });
     assert.deepEqual(claudeProvider.orchArgs({ prompt, model: 'tier3', cfg }), expected);
     assert.deepEqual(orchArgv(7, 'tier3', cfg, 'claude'), expected);
   });
 
-  void test(`claude orchestrator resume command is unchanged (cfg ${i})`, () => {
+  void test(`claude orchestrator resume command holds the deny list and the hook (cfg ${i})`, () => {
     const sessionId = '0a1b2c3d-1111-4222-8333-444455556666';
     const expected = claudeOrchExpected({ head: ['-p', '--resume', sessionId, 'go on'], cfg });
     assert.deepEqual(claudeProvider.resumeArgs({ sessionId, text: 'go on', model: 'tier3', cfg }), expected);

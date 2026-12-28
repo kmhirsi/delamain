@@ -8,7 +8,9 @@ import { costOf as streamCost, readStream, readTranscript, turnState } from '../
 import { LIMIT_PROBE_ARGS, PROBE_ARGS, parseStream } from '../agent-streams/usage/usage.mjs';
 import { onPath } from './find-bin.mjs';
 import { providerOverride } from './overrides.mjs';
-import { guardSettings, withGuards } from '../private/guards.mjs';
+import { isExcused, commandOf } from '../private/command-rules.mjs';
+import { ORCHESTRATOR, WORKER } from '../private/guard-kinds.mjs';
+import { withAgentGuard } from '../private/guards.mjs';
 import { TIERS, tierKey } from '../../update-gh-board/tiers.mjs';
 import { AGENT_ALLOW, AGENT_DENY, AGENT_TOOLS, ORCH_DENY, SELF, agentsJson } from './shared.mjs';
 
@@ -55,9 +57,7 @@ function isRateLimited(text) {
   return Boolean(text) && RATE_LIMIT_RE.test(String(text));
 }
 
-function guarded(root, settings) {
-  return guardSettings(root) ? JSON.stringify(withGuards(root, JSON.parse(settings))) : settings;
-}
+const guarded = (root, settings) => JSON.stringify(withAgentGuard(root, JSON.parse(settings), WORKER));
 
 function workerArgs(ctx = {}) {
   const {
@@ -118,12 +118,12 @@ export function permissionModeOf(cfg) {
   return ORCH_MODES.includes(wanted) ? wanted : 'default';
 }
 
+const ORCH_LIST = ORCH_DENY.filter((entry) => !isExcused(commandOf(entry)));
+
 function permissionFlags(cfg) {
-  const allow = cfg?.swarm?.allow ?? [];
-  const guard = cfg?.root ? guardSettings(cfg.root) : null;
-  const own = allow.length > 0 || guard ? { permissions: { allow } } : null;
-  const settings = own ? ['--settings', JSON.stringify(guard ? withGuards(cfg.root, own) : own)] : [];
-  return ['--permission-mode', permissionModeOf(cfg), ...settings];
+  const own = { permissions: { allow: cfg?.swarm?.allow ?? [], deny: ORCH_LIST } };
+  const settings = JSON.stringify(withAgentGuard(cfg?.root, own, ORCHESTRATOR));
+  return ['--permission-mode', permissionModeOf(cfg), '--settings', settings];
 }
 
 function orchArgs({ prompt, model, cfg }) {

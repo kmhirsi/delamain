@@ -1,0 +1,297 @@
+import path from 'node:path';
+
+const BLANK = /[ \t\r]/u;
+const BREAK = /[;|&()\n]/u;
+const BASH_LITERAL = /[\s"'`$\\;|&()<>#]/u;
+const HEREDOC = /^<<(?<tab>-?)[ \t]*(?:'(?<single>[^'\n]+)'|"(?<double>[^"\n]+)"|\\?(?<plain>[\w.-]+))/u;
+const REDIRECT = /^(?:<<<|&>>?|>>|>\||>&|<&|<>|[<>])/u;
+const HERE_STRING = /^@(?<quote>['"])[ \t]*\r?\n/u;
+const EXTENSION = /\.(?:exe|cmd|bat|com|ps1)$/u;
+const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
+const POWERSHELLS = new Set(['powershell', 'pwsh']);
+const EVALS = new Set(['eval', 'iex', 'invoke-expression']);
+const DEEPEST = 12;
+
+export const POWERSHELL = 'PowerShell';
+
+const named = (text) => path.posix.basename(text).toLowerCase().replace(EXTENSION, '');
+
+export function namesOf(word) {
+  return [named(word.replaceAll('\\', '/')), named(word.replaceAll(/[\\^`]/gu, ''))];
+}
+
+export const isProgram = (word, name) => namesOf(word).includes(name);
+
+const inSet = (word, set) => namesOf(word).some((name) => set.has(name));
+
+class Reader {
+  constructor(text, shell) {
+    this.text = text;
+    this.bash = shell !== POWERSHELL;
+    this.at = 0;
+    this.commands = [];
+    this.waiting = [];
+    this.start();
+  }
+
+  start(piped = false) {
+    this.command = { words: [], input: [], piped };
+    this.word = null;
+    this.next = null;
+  }
+
+  add(text) {
+    this.word = (this.word ?? '') + text;
+  }
+
+  endWord() {
+    if (this.word === null) {
+      return;
+    }
+    if (this.next === null) {
+      this.command.words.push(this.word);
+    } else if (this.next === 'input') {
+      this.command.input.push(this.word);
+    }
+    this.word = null;
+    this.next = null;
+  }
+
+  endCommand(piped = false) {
+    this.endWord();
+    if (this.command.words.length > 0) {
+      this.commands.push(this.command);
+    }
+    this.start(piped);
+  }
+
+  inner(stop) {
+    const { command, word, next } = this;
+    this.start();
+    this.read(stop);
+    this.endCommand();
+    Object.assign(this, { command, word, next });
+  }
+
+  apart(text) {
+    const reader = new Reader(text, this.bash ? 'Bash' : POWERSHELL);
+    reader.quoted('');
+    this.commands.push(...reader.commands);
+  }
+
+  escaped() {
+    const next = this.text[this.at + 1] ?? '';
+    this.at += 2;
+    if (next === '\n') {
+      return;
+    }
+    this.add(this.bash && !BASH_LITERAL.test(next) ? `\\${next}` : next);
+  }
+
+  single() {
+    this.at++;
+    this.add('');
+    while (this.at < this.text.length) {
+      const char = this.text[this.at];
+      if (char === "'" && !this.bash && this.text[this.at + 1] === "'") {
+        this.at++;
+      } else if (char === "'") {
+        this.at++;
+        return;
+      }
+      this.add(char);
+      this.at++;
+    }
+  }
+
+  substituted() {
+    if (this.text.startsWith('$(', this.at)) {
+      this.at += 2;
+      this.inner(')');
+      return true;
+    }
+    if (this.bash && this.text[this.at] === '`') {
+      this.at++;
+      this.inner('`');
+      return true;
+    }
+    return false;
+  }
+
+  quoted(end = '"') {
+    this.add('');
+    const escape = this.bash ? '\\' : '`';
+    while (this.at < this.text.length) {
+      const char = this.text[this.at];
+      if (char === end) {
+        this.at++;
+        return;
+      }
+      if (char === escape) {
+        this.escaped();
+      } else if (!this.substituted()) {
+        this.add(char);
+        this.at++;
+      }
+    }
+  }
+
+  hereString() {
+    const open = HERE_STRING.exec(this.text.slice(this.at));
+    if (!open || this.word !== null) {
+      return false;
+    }
+    const from = this.at + open[0].length;
+    const close = this.text.indexOf(`\n${open.groups.quote}@`, from - 1);
+    const body = this.text.slice(from, close < 0 ? undefined : close);
+    this.add(body);
+    if (open.groups.quote === '"') {
+      this.apart(body);
+    }
+    this.at = close < 0 ? this.text.length : close + 3;
+    return true;
+  }
+
+  heredoc() {
+    const open = this.bash ? HEREDOC.exec(this.text.slice(this.at)) : null;
+    if (!open) {
+      return false;
+    }
+    const { tab, single, double, plain } = open.groups;
+    this.endWord();
+    this.waiting.push({ command: this.command, end: single ?? double ?? plain, tab, live: Boolean(plain) });
+    this.at += open[0].length;
+    return true;
+  }
+
+  bodies() {
+    for (const { command, end, tab, live } of this.waiting.splice(0)) {
+      const lines = this.text.slice(this.at).split('\n');
+      const last = lines.findIndex((line) => (tab ? line.trimStart() : line).trimEnd() === end);
+      const body = lines.slice(0, last < 0 ? undefined : last).join('\n');
+      command.input.push(body);
+      if (live) {
+        this.apart(body);
+      }
+      this.at = last < 0 ? this.text.length : this.at + lines.slice(0, last + 1).join('\n').length + 1;
+    }
+  }
+
+  redirect() {
+    const open = REDIRECT.exec(this.text.slice(this.at, this.at + 3));
+    if (!open) {
+      return false;
+    }
+    if (/^[\d*]+$/u.test(this.word ?? '')) {
+      this.word = null;
+    }
+    this.endWord();
+    this.next = open[0] === '<<<' ? 'input' : 'skip';
+    this.at += open[0].length;
+    return true;
+  }
+
+  process() {
+    if (!/^[<>]\(/u.test(this.text.slice(this.at, this.at + 2))) {
+      return false;
+    }
+    this.at += 2;
+    this.add('');
+    this.inner(')');
+    return true;
+  }
+
+  operator(char) {
+    this.at++;
+    const piped = char === '|' && this.text[this.at] !== '|';
+    this.endCommand(piped);
+    if (char === '\n') {
+      this.bodies();
+    } else if (char === '(') {
+      this.inner(')');
+    }
+  }
+
+  step() {
+    const char = this.text[this.at];
+    if (char === "'") {
+      this.single();
+    } else if (char === '"') {
+      this.at++;
+      this.quoted();
+    } else if (char === (this.bash ? '\\' : '`')) {
+      this.escaped();
+    } else if (char === '#' && this.word === null) {
+      const end = this.text.indexOf('\n', this.at);
+      this.at = end < 0 ? this.text.length : end;
+    } else if (BLANK.test(char)) {
+      this.endWord();
+      this.at++;
+    } else if (this.heredoc() || this.process() || this.redirect()) {
+      return;
+    } else if (BREAK.test(char)) {
+      this.operator(char);
+    } else if (!this.hereString() && !this.substituted()) {
+      this.add(char);
+      this.at++;
+    }
+  }
+
+  read(stop) {
+    while (this.at < this.text.length) {
+      if (this.text[this.at] === stop) {
+        this.at++;
+        return;
+      }
+      this.step();
+    }
+  }
+}
+
+function scriptAfter(words, at) {
+  const rest = words.slice(at + 1);
+  if (inSet(words[at], EVALS)) {
+    return { text: rest.join(' ') };
+  }
+  if (inSet(words[at], SHELLS)) {
+    const flag = rest.findIndex((word) => /^-[a-z]*c$/iu.test(word));
+    return flag >= 0 ? { text: rest[flag + 1] ?? '' } : { reads: rest.every((word) => word.startsWith('-')) };
+  }
+  if (inSet(words[at], POWERSHELLS)) {
+    const flag = rest.findIndex((word) => /^-c(?:o(?:m(?:m(?:a(?:nd?)?)?)?)?)?$/iu.test(word));
+    return { text: rest.slice(flag + 1).join(' '), shell: POWERSHELL, reads: rest.at(-1) === '-' || rest.length === 0 };
+  }
+  if (isProgram(words[at], 'cmd')) {
+    const flag = rest.findIndex((word) => /^\/{1,2}[ck]$/iu.test(word));
+    return flag >= 0 ? { text: rest.slice(flag + 1).join(' ') } : { reads: rest.length === 0 };
+  }
+  return null;
+}
+
+function scriptsOf(command, before) {
+  return command.words.flatMap((_, at) => {
+    const found = scriptAfter(command.words, at);
+    if (!found) {
+      return [];
+    }
+    const { text, reads, shell } = found;
+    const fed =
+      command.piped && before ? [...before.words.slice(1), before.words.slice(1).join(' '), ...before.input] : [];
+    return [text, ...(reads ? [...command.input, ...fed] : [])].filter(Boolean).map((script) => ({ script, shell }));
+  });
+}
+
+export function commandsOf(text, shell = 'Bash', depth = 0) {
+  if (depth > DEEPEST) {
+    throw new Error('The command is nested too deeply to be read.');
+  }
+  const reader = new Reader(String(text), shell);
+  reader.read(null);
+  reader.endCommand();
+  const { commands } = reader;
+  const nested = commands
+    .flatMap((command, at) => scriptsOf(command, commands[at - 1]))
+    .filter(({ script }) => script !== text)
+    .flatMap(({ script, shell: own }) => commandsOf(script, own ?? 'Bash', depth + 1));
+  return [...commands.map(({ words }) => words), ...nested];
+}
