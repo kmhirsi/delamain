@@ -711,7 +711,20 @@ export const TOP_SCHEMA = {
 
 const MANY_AREAS = 400;
 
-export function topPrompt(merged) {
+export const KNOWN_CHARS = 40_000;
+
+const knownMap = (known) =>
+  known
+    ? [
+        '',
+        'The map this repo has now. People know it: keep its title, its intro, its part names, their order and its words wherever they are still true for the areas above. Add a part only for areas that fit none of them.',
+        '<doc path="docs/MAP.md">',
+        known.slice(0, KNOWN_CHARS),
+        '</doc>',
+      ]
+    : [];
+
+export function topPrompt(merged, known = null) {
   const samples = merged.areas.length > MANY_AREAS ? 1 : 4;
   const areas = merged.areas.map((a) => {
     const sample = a.files.slice(0, samples).map((f) => f.path);
@@ -735,6 +748,7 @@ export function topPrompt(merged) {
     ...listed('Areas:', areas),
     '',
     ...listed('Outside, as the area runs found it:', outside),
+    ...knownMap(known),
   ].join('\n');
 }
 
@@ -780,6 +794,7 @@ export async function shardMap({
   inline = true,
   shardChars,
   rest = true,
+  known = null,
   signal,
   onStep = () => {},
 }) {
@@ -847,7 +862,7 @@ export async function shardMap({
     );
     merged = mergeShards([...answers, ...extra, restAnswer], tracked);
   }
-  const top = (await timed('top', topModel, topPrompt(merged), TOP_SCHEMA)) ?? {};
+  const top = (await timed('top', topModel, topPrompt(merged, known), TOP_SCHEMA)) ?? {};
   merged = mergeAreas(merged, top.same);
   const map = renderMap(
     {
