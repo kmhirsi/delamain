@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { backupState, backupStore, restoreStore } from '../skills/ticket-swarm/private/backup.mjs';
+import { askRemote, backupState, backupStore, restoreStore } from '../skills/ticket-swarm/private/backup.mjs';
 import { exposedFiles, gitText, theirFiles, upstreamOf } from '../skills/ticket-swarm/private/files.mjs';
 import { guardEnv, installGuards } from '../skills/ticket-swarm/private/guards.mjs';
+import { undoMark } from '../skills/ticket-swarm/private/leave.mjs';
 import { enterPrivate, privateState } from '../skills/ticket-swarm/private/state.mjs';
 import { syncDocs } from '../skills/ticket-swarm/private/sync.mjs';
 import { PROJECT_GUIDE } from './init.mjs';
@@ -109,6 +110,17 @@ function createRepo(ticketRepo, exec) {
   }
 }
 
+function reachGitHub(root, url) {
+  try {
+    askRemote(root, url);
+  } catch (error) {
+    throw new Error(
+      `git cannot reach GitHub, so nothing was created. Make "git ls-remote origin" work, then try again.\n${said(error)}`,
+      { cause: error },
+    );
+  }
+}
+
 function addFork(root, fork, urlOf) {
   if (!gitText(root, ['remote']).split('\n').includes('fork')) {
     gitText(root, ['remote', 'add', 'fork', urlOf(fork)]);
@@ -180,10 +192,27 @@ export async function runPrivateSetup(root, values, { exec, runInit, initBoard, 
   if (plan.problems.length > 0) {
     throw new Error(plan.problems.join('\n'));
   }
+  const remoteUrl = urlOf ?? urlLike(origin);
+  reachGitHub(root, remoteUrl(plan.exists ? plan.ticketRepo : plan.sharedRepo));
   if (!plan.exists) {
     createRepo(plan.ticketRepo, exec);
   }
-  const remoteUrl = urlOf ?? urlLike(origin);
+  const wasPrivate = privateState(root) !== null;
+  try {
+    return finishSetup(root, plan, { values, exec, runInit, initBoard, log, remoteUrl, home, shown });
+  } catch (error) {
+    if (wasPrivate) {
+      throw new Error(said(error), { cause: error });
+    }
+    undoMark(root);
+    throw new Error(
+      `${said(error)}\nThis clone is not in private mode yet. Try again: ${plan.ticketRepo} is used as it is.`,
+      { cause: error },
+    );
+  }
+}
+
+function finishSetup(root, plan, { values, exec, runInit, initBoard, log, remoteUrl, home, shown }) {
   const fork = plan.fork && { repo: plan.fork, remote: 'fork' };
   enterPrivate(root, {
     sharedRepo: plan.sharedRepo,
