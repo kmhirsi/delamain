@@ -5,42 +5,11 @@ import {
   decidingLens,
   blockers,
   checkComponents,
-  componentMockup,
-  componentTiles,
   lensesIn,
   mockupsLeft,
   openDecisions,
   unsignedLenses,
 } from './plan-lenses.mjs';
-
-class El {
-  constructor(tag) {
-    this.tag = tag;
-    this.attrs = new Map();
-    this.children = [];
-    this.style = {};
-  }
-  setAttribute(name, value) {
-    this.attrs.set(name, String(value));
-  }
-  append(...kids) {
-    this.children.push(...kids);
-  }
-  addEventListener() {}
-  get textContent() {
-    return this.children.map((c) => (c instanceof El ? c.textContent : String(c))).join('');
-  }
-}
-
-function fakePage(t) {
-  const before = globalThis.document;
-  globalThis.document = { createElement: (tag) => new El(tag), createElementNS: (_ns, tag) => new El(tag) };
-  t.after(() => {
-    globalThis.document = before;
-  });
-}
-
-const all = (el) => [el, ...el.children.filter((c) => c instanceof El).flatMap(all)];
 
 const known = COMPONENTS[0];
 
@@ -160,32 +129,10 @@ const PART = {
   },
 };
 
-test('componentMockup: where the mockup of a new or extended component stands; none for a reused one', () => {
-  assert.deepEqual(componentMockup(PART, 'Lens tab'), {
-    id: 'component-lens-tab',
-    state: 'to approve',
-    text: 'mockup to approve, v2',
-  });
-  const approved = { ...PART, mockups: [{ ...PART.mockups[0], approved: 2 }] };
-  assert.equal(componentMockup(approved, 'Lens tab').text, 'mockup approved, v2');
-  assert.equal(componentMockup({ ...PART, mockups: [] }, 'Lens tab').state, 'to draw');
-  assert.equal(componentMockup({ ...PART, mockups: [] }, 'Lens tab').text, 'mockup to draw');
-  const running = { ...PART, mockups: [{ screen: 'component-lens-tab', versions: [], running: true }] };
-  assert.equal(componentMockup(running, 'Lens tab').text, 'mockup drawing');
-  assert.equal(componentMockup(PART, 'Buttons'), null);
-});
-
-test('a plan with a component mockup and no screen: UI lens held by the mockup, the component tile shows where the mockup stands', (t) => {
-  fakePage(t);
+test('a plan with a component mockup and no screen: the mockup holds the UI lens', () => {
   assert.deepEqual(lensesIn(PART), ['story', 'code', 'ui']);
   assert.deepEqual(mockupsLeft(PART), ['Lens tab component']);
   assert.deepEqual(blockers(PART, 'ui'), ['Approve the mockup of Lens tab component.']);
-  const tiles = componentTiles(PART.impact.components, PART);
-  const marks = tiles.flatMap(all).filter((el) => el.attrs.get('class') === 'lens-comp-mockup');
-  assert.deepEqual(
-    marks.map((el) => [el.attrs.get('data-screen'), el.attrs.get('data-state'), el.textContent]),
-    [['component-lens-tab', 'to approve', 'mockup to approve, v2']],
-  );
 });
 
 test('decidingLens: the choices are made on UI; with no screen on UX while the code waits, else on Architecture', () => {

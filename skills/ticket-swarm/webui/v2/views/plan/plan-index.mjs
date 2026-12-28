@@ -1,4 +1,6 @@
 import { h, icon, s as svg } from '../../shell/dom.mjs';
+import { bringPlan, dropPlan, plansNow } from '../../shell/plan-feed.mjs';
+import { PLAN_ORB, planOrb } from '../../shell/plan-orbs.mjs';
 import { ago } from '../../shell/run-panel.mjs';
 import { stationsOf } from '../../../plan/plan-stations.mjs';
 import { undoToast } from '../../shell/toast.mjs';
@@ -6,7 +8,7 @@ import { planGroups, shippedParents } from './plan-groups.mjs';
 import { quickForm } from './plan-quick.mjs';
 import { gateOf } from './plan-rail.mjs';
 import { asking, label, titleOf, writing } from './plan-session.mjs';
-import { sendButton, sendOnEnter, talkComposer, talkHead, talkInput } from '../../shell/talk.mjs';
+import { talkHead } from '../../shell/talk.mjs';
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -14,7 +16,13 @@ const gone = new Set();
 
 export const indexSeen = (model) => [[...gone], shippedParents(model)];
 
+const told = ({ id }) => plansNow().find((plan) => plan.id === id) ?? null;
+
 export function standing(s) {
+  const plan = told(s);
+  if (plan) {
+    return plan.word;
+  }
   if (s.error) {
     return 'Stopped';
   }
@@ -77,6 +85,7 @@ export function removePlan(ui, s, li = null) {
   }
   const undo = (deleted) => async () => {
     gone.delete(s.id);
+    bringPlan(s.id);
     if (await deleted) {
       await nav.post('/plan/undelete', { id: s.id });
     }
@@ -84,6 +93,7 @@ export function removePlan(ui, s, li = null) {
   };
   const remove = () => {
     gone.add(s.id);
+    dropPlan(s.id);
     ui.redraw();
     const deleted = nav.post('/plan/delete', { id: s.id });
     void deleted.then((ok) => {
@@ -91,6 +101,7 @@ export function removePlan(ui, s, li = null) {
         undoToast(`Deleted “${titleOf(s)}”`, undo(deleted));
       } else {
         gone.delete(s.id);
+        bringPlan(s.id);
       }
       refresh(ui);
     });
@@ -103,6 +114,7 @@ export function removePlan(ui, s, li = null) {
 }
 
 function row(ui, s, quarters, now) {
+  const plan = told(s);
   const what = s.published ? 'Remove from the list. The tickets stay on the board' : 'Delete this draft';
   const bin = h('button', { type: 'button', class: 'plan-bin', title: what, 'aria-label': what }, icon('trash'));
   const li = h(
@@ -110,10 +122,14 @@ function row(ui, s, quarters, now) {
     { 'data-session': s.id },
     h(
       'a',
-      { href: `#plan/${s.id}` },
-      pie(quarters),
-      h('span', {}, titleOf(s)),
-      h('span', { class: 'plan-state', 'data-state': s.state }, standing(s)),
+      { href: plan?.href ?? `#plan/${s.id}` },
+      plan ? planOrb(plan, PLAN_ORB.small) : pie(quarters),
+      h('span', { title: s.idea ?? null }, titleOf(s)),
+      h(
+        'span',
+        { class: plan ? 'plan-state plan-word' : 'plan-state', 'data-state': plan?.state ?? s.state },
+        standing(s),
+      ),
       h('small', {}, ago(s.updatedAt, now)),
     ),
     bin,
@@ -160,35 +176,14 @@ export function plans(ui, sessions, now = Date.now()) {
 }
 
 function ideaBox({ state, start }) {
-  const box = talkInput({
-    id: 'plan-idea',
-    'data-item': 'idea',
-    rows: 3,
-    'aria-label': 'The idea',
-    placeholder: 'A dark mode for the app, with a switch in Settings',
-  });
-  box.value = state.idea;
-  box.addEventListener('input', () => {
-    state.idea = box.value;
-  });
-  const send = sendButton({ type: 'submit', label: 'Start planning' });
-  send.setAttribute('data-item', 'start');
-  const form = talkComposer({
-    tag: 'form',
-    input: box,
-    send,
-    before: talkHead({ role: 'Planner', slot: true }),
-    foot: h('small', {}, 'Enter to start · Shift+Enter for a new line'),
-    props: { class: 'talk-compose plan-new', 'aria-label': 'Start a plan' },
-  });
-  sendOnEnter(box, () => form.requestSubmit());
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (state.idea.trim()) {
-      void start();
-    }
-  });
-  return form;
+  return h(
+    'section',
+    { class: 'talk-compose plan-new', 'aria-label': 'Start a plan' },
+    talkHead({ role: 'Planner', slot: true }),
+    start(),
+    state.note ? h('p', { class: 'banner', 'data-tone': 'red', role: 'alert' }, state.note) : null,
+    h('div', { class: 'talk-compose-foot' }, h('small', {}, 'Enter to start · Shift+Enter for a new line')),
+  );
 }
 
 function other(ui) {

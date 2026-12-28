@@ -181,6 +181,7 @@
   display: none;
 }
 
+.vf-when,
 .mc-now small {
   white-space: nowrap;
   color: var(--muted);

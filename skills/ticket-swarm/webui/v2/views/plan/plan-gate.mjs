@@ -1,11 +1,21 @@
 import { h } from '../../shell/dom.mjs';
-import { afterOf, nowOf, stationsOf, staysSame } from '../../../plan/plan-stations.mjs';
+import {
+  CUT_OFF,
+  STATIONS,
+  STATION_IDS,
+  afterOf,
+  cutChange,
+  nowOf,
+  stationsOf,
+  staysSame,
+} from '../../../plan/plan-stations.mjs';
 import { keptMapTickets } from './plan-draft.mjs';
 import { blockers, decidingLens, impactPrice, mockupsLeft, openDecisions } from './plan-lenses.mjs';
 import { createWaits, latestOf } from './plan-mockups.mjs';
 import { glyph } from './plan-rail.mjs';
+import { viewsStep } from './plan-fresh.mjs';
 import { rippling } from './plan-ripple.mjs';
-import { asking, firstRound, thinking } from './plan-session.mjs';
+import { asking, firstRound, label, thinking } from './plan-session.mjs';
 import { approvedNow, openTakes } from './plan-takes.mjs';
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -13,23 +23,66 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const names = (all) => (all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0]);
 
 const go = (item, words, act, more) => ({ kind: 'go', item, words, act, ...more });
-const work = (words, text, share = null) => ({ kind: 'work', item: 'step-busy', words, text, share });
+const work = (words, text, share = null) => ({
+  kind: 'work',
+  item: 'step-busy',
+  words,
+  text,
+  share,
+  says: [words, words],
+});
 const wait = (words, more) => ({ kind: 'wait', item: 'step-waits', words, ...more });
 
-const retry = (session, fx) =>
-  go('retry', 'Try again', () => fx.ui?.send?.({}), { tone: 'red', lead: session.error, text: '' });
+const RESUMED = work('Going on', 'The planner picks up where it stopped.');
 
-function questions(session) {
-  const open = asking(session).length;
+function goOn(session, fx) {
+  if (fx.sending) {
+    return RESUMED;
+  }
+  const lost = cutChange(session);
+  const kept = list(session.decisions).length > 0 ? 'Your answers are kept.' : 'Your idea is kept.';
+  const resume = () => (lost ? fx.ui?.ask?.(lost.comment, lost.ticket) : fx.ui?.send?.({}));
+  return go('retry', 'Continue', resume, {
+    tone: 'red',
+    lead: session.error || 'The planner stopped with no answer.',
+    text: lost ? 'Continue sends your change again.' : kept,
+    says: [session.error ? 'Stopped: app closed' : 'Stopped: no answer', 'Stopped'],
+    stopped: true,
+  });
+}
+
+function retry(session, fx) {
+  if (session.error === CUT_OFF) {
+    return goOn(session, fx);
+  }
+  return fx.sending
+    ? RESUMED
+    : go('retry', 'Try again', () => fx.ui?.send?.({}), {
+        tone: 'red',
+        lead: session.error,
+        text: '',
+        says: [`Stopped: ${session.error}`, 'Stopped'],
+      });
+}
+
+function questions(session, fx) {
+  const all = asking(session);
+  const open = all.length;
   if (open > 0) {
+    const asks = `${label(session, all[0])} asks you`;
     return wait('Next: the scope', {
       lead: `${plural(open, 'question')} left.`,
       text: 'Each answer goes into the scope.',
+      says: [open > 1 ? `${asks} · ${open} open` : asks, asks],
+      spot: `question:${all[0].id}`,
     });
+  }
+  if (!thinking(session)) {
+    return goOn(session, fx);
   }
   return firstRound(session)
     ? work('Reading the code', 'The planner reads the code first, so it only asks what the code cannot answer.')
-    : work('Reading your answers', 'The planner reads your answers.');
+    : work('Reading your answers', 'You can leave this page: it goes on.');
 }
 
 function scope(session, fx) {
@@ -41,9 +94,11 @@ function scope(session, fx) {
         tone: 'amber',
         lead: 'The scope changed since you approved it.',
         text: 'What follows is drawn from it: read it again.',
+        says: ['Scope to approve again', 'Scope changed'],
       })
     : go('approve-scope', 'Approve the scope', () => fx.approveScope?.(), {
         lead: 'Is this the right feature?',
+        says: ['Scope to approve', 'Approve the scope'],
         text: staysSame(session)
           ? 'Nothing changes on screen, so Architecture is next.'
           : 'UX, UI and Architecture are drawn from what you approve here.',
@@ -75,6 +130,7 @@ function fails(session, fx, lens, left) {
     lead: `${plural(left.length, 'thing')} to fix before you approve ${LENS[lens].name}.`,
     text: left[0],
     off: fx.sending,
+    says: [`${plural(left.length, 'thing')} to fix in ${LENS[lens].name}`, `${left.length} to fix`],
   });
 }
 
@@ -85,6 +141,10 @@ function approve(session, lens, words, act) {
   return go(`signoff:${lens}`, changed ? `${words} again` : words, act, {
     tone: changed ? 'amber' : null,
     lead: changed ? `${LENS[lens].name} changed since you approved it.` : LENS[lens].ask,
+    says: [
+      `${LENS[lens].name} to approve${changed ? ' again' : ''}`,
+      changed ? `${LENS[lens].name} changed` : `Approve ${LENS[lens].name}`,
+    ],
   });
 }
 
@@ -95,6 +155,7 @@ function touchedGate(session, fx) {
     : go('open-ux', 'Open UX', () => fx.sayShows?.('changes'), {
         tone: 'red',
         lead: 'You approved that nothing changes on screen.',
+        says: ['The plan touches a screen: open UX', 'Open UX'],
         text: 'Open UX to approve the change, or say above that nothing changes.',
       });
 }
@@ -110,6 +171,7 @@ function lensGate(session, fx, lens) {
   if (empty) {
     return go('estimate-impact', LENS[lens].start, () => fx.impact?.(''), {
       lead: `${LENS[lens].name} is next.`,
+      says: [`${LENS[lens].name} to start`, `Start ${LENS[lens].name}`],
       text: `One planner turn, ${impactPrice(session)}.`,
       off: fx.sending,
     });
@@ -123,6 +185,8 @@ function lensGate(session, fx, lens) {
     return wait(`Approve ${LENS[lens].name}`, {
       lead: `${plural(choices.length, 'choice')} to make.`,
       text: choices[0].question,
+      says: [`${plural(choices.length, 'choice')} to make`, plural(choices.length, 'choice')],
+      spot: 'decisions',
     });
   }
   const { result } = stationsOf({ ...session, signoff: { ...session.signoff, [lens]: true } }).find(
@@ -158,13 +222,14 @@ function screensGate(session, fx) {
   if (!session.impact || thinking(session) || rippling(session)) {
     return session.impact
       ? work('Updating the plan', 'The rest of the plan follows your change.')
-      : wait('Approve UI', { lead: 'UX is first.', text: '' });
+      : wait('Approve UI', { lead: 'UX is first.', text: '', says: ['UX is first', 'UX is first'] });
   }
   const screens = list(session.screens);
   const todo = screens.filter(({ id }) => latestOf(mockupOf(session, id)) === 0);
   if (todo.length > 0) {
     return go('draw-undrawn', `Draw ${plural(todo.length, 'screen')}`, () => fx.drawUndrawn?.(), {
       lead: `${plural(todo.length, 'screen')} to draw.`,
+      says: [`${plural(todo.length, 'screen')} to draw`, `Draw ${plural(todo.length, 'screen')}`],
       text: 'The designer draws them in one style.',
       off: fx.sending,
     });
@@ -175,6 +240,8 @@ function screensGate(session, fx) {
     return go('next', 'Choose a take', () => fx.pick?.('ui', null, many.id), {
       lead: `${many.title} has ${openTakes(mockupOf(session, many.id)).length} takes.`,
       text: 'Approve the one to build.',
+      says: [`A take to choose for ${many.title}`, 'Choose a take'],
+      spot: `screen:${many.id}`,
     });
   }
   const choices = 'ui' === decidingLens(session) ? openDecisions(session) : [];
@@ -182,6 +249,8 @@ function screensGate(session, fx) {
     return go('next', 'Make the choice', () => fx.pick?.('ui', 'decisions'), {
       lead: `${plural(choices.length, 'look choice')} to make.`,
       text: choices[0].question,
+      says: [`${plural(choices.length, 'look choice')} to make`, plural(choices.length, 'look choice')],
+      spot: 'decisions',
     });
   }
   const drawings = new Set(mockupsLeft(session).map((title) => `Approve the mockup of ${title}.`));
@@ -189,10 +258,10 @@ function screensGate(session, fx) {
   if (wrong.length > 0) {
     return fails(session, fx, 'ui', wrong);
   }
+  const drawn = plural(left.length, 'drawing');
   return {
-    ...approve(session, 'ui', left.length > 0 ? `Approve ${plural(left.length, 'drawing')}` : 'Approve UI', () =>
-      fx.approveDrawings?.(),
-    ),
+    ...approve(session, 'ui', left.length > 0 ? `Approve ${drawn}` : 'Approve UI', () => fx.approveDrawings?.()),
+    ...(left.length > 0 && { says: [`${drawn} to approve`, drawn] }),
     text: 'Open one to change it. These drawings become the checks of the build.',
   };
 }
@@ -218,6 +287,7 @@ function ticketsGate(session, fx) {
     return go('gate-create', 'Create the missing tickets', () => fx.create?.(), {
       tone: 'red',
       lead: 'Some tickets are not on the board yet.',
+      says: ['Some tickets are not on the board', 'Tickets missing'],
       text: 'Only the missing ones are made.',
     });
   }
@@ -230,6 +300,7 @@ function ticketsGate(session, fx) {
     return go('cut-tickets', 'Cut the tickets', () => fx.cut?.(), {
       tone: session.error ? 'red' : null,
       lead: session.error || 'The contract is signed.',
+      says: session.error ? [`Stopped: ${session.error}`, 'Stopped'] : ['Tickets to cut', 'Cut the tickets'],
       text: session.error ? '' : 'The planner cuts it into tickets.',
       off: fx.saving,
     });
@@ -239,6 +310,7 @@ function ticketsGate(session, fx) {
     return go('next', 'Open the drawing', () => fx.pick?.('ui', null, lost.screen), {
       tone: 'red',
       lead: 'The checks of a drawing were not written.',
+      says: ['Checks of a drawing to write again', 'Checks missing'],
       text: 'Write them again there: the build is judged by them.',
     });
   }
@@ -247,12 +319,17 @@ function ticketsGate(session, fx) {
   }
   const waits = createWaits(session);
   if (waits.length > 0) {
-    return wait(`Create ${plural(total, 'ticket')}`, { lead: 'Create waits for', text: `${waits.join(', ')}.` });
+    return wait(`Create ${plural(total, 'ticket')}`, {
+      lead: 'Create waits for',
+      text: `${waits.join(', ')}.`,
+      says: [`Create waits for ${waits.join(', ')}`, 'Create waits'],
+    });
   }
   return go('gate-create', `Create ${plural(total, 'ticket')}`, () => fx.create?.(), {
     tone: session.stale ? 'red' : null,
     lead: session.stale ? 'The tickets are out of date.' : `${plural(total, 'ticket')}, one pull request to main.`,
     text: 'This writes them on GitHub. No agent starts yet.',
+    says: [`${plural(total, 'ticket')} to create`, plural(total, 'ticket')],
   });
 }
 
@@ -261,10 +338,12 @@ function buildGate(session, fx) {
   return fx.started?.(parent)
     ? go('open-execution', 'Open Execution', () => fx.openBuild?.(parent), {
         lead: `The build of #${parent} is started.`,
+        says: ['The build is started', 'Started'],
         text: 'Execution shows the same tickets, with the agents on them.',
       })
     : go('delegate', 'Start the build', () => fx.startBuild?.(parent), {
         lead: `On the board as #${parent}.`,
+        says: ['Build to start', 'Start the build'],
         text: 'Nothing runs until you start it.',
       });
 }
@@ -279,10 +358,35 @@ const GATES = {
   build: buildGate,
 };
 
+const VIEWS_SAY = {
+  behind: ['The views are behind the code', 'Views behind'],
+  failed: ['The views could not be updated', 'Views not updated'],
+  running: ['Updating the views', 'Updating the views'],
+};
+
+function viewsGate(session, fx) {
+  const { state, words, lead, share, old } = viewsStep(session, fx);
+  if (state === 'running') {
+    const text = 'Nothing to press.';
+    return { ...work(words, text, share), lead: 'The plan goes on by itself.', says: VIEWS_SAY.running, side: old };
+  }
+  return go('update-views', words, () => fx.viewsAct?.('update'), {
+    tone: state === 'failed' ? 'red' : 'amber',
+    lead,
+    text: '',
+    says: VIEWS_SAY[state],
+    stopped: state === 'failed',
+    side: old,
+  });
+}
+
 function nowGate(session, fx, now) {
   const uncut = now === 'tickets' && list(session.draft?.tickets).length === 0;
   const failed = Boolean(session.error) && !thinking(session) && !session.published;
-  return failed && !uncut ? retry(session, fx) : GATES[now](session, fx);
+  if (failed && !uncut) {
+    return retry(session, fx);
+  }
+  return session.views?.hold ? viewsGate(session, fx) : GATES[now](session, fx);
 }
 
 const KEPT = {
@@ -304,6 +408,17 @@ function lookBack(session, fx, shown) {
   if (here.state === 'held') {
     return back(() => fx.pick?.(null), { tone: 'amber', lead: `${here.name} waits.`, text: here.why });
   }
+  if (
+    shown === 'interview' &&
+    now.id === 'spec' &&
+    session.scopeState !== 'approved' &&
+    session.scopeState !== 'changed'
+  ) {
+    return go('next', 'Next: the scope', () => fx.pick?.(null), {
+      lead: `${here.result ? `All ${plural(Number.parseInt(here.result, 10), 'question')} are` : 'The questions are'} answered.`,
+      text: 'Nothing is open.',
+    });
+  }
   const after = afterOf(session, shown).map((one) => one.name);
   const change = session.published
     ? 'This is what was agreed.'
@@ -324,7 +439,8 @@ const noted = (gate, note) =>
 export function gateFor(session, fx = {}, shown = nowOf(session)) {
   const now = nowOf(session);
   const gate = fx.history || shown !== now ? lookBack(session, fx, shown) : nowGate(session, fx, now);
-  const said = fx.note ? noted(gate, fx.note) : {};
+  const note = fx.note || (TURNS.has(gate.item) && session.views?.error);
+  const said = note ? noted(gate, note) : {};
   const pressed = fx.pressing ? { kind: 'work', item: 'step-busy', act: null, share: null, ...fx.pressing } : {};
   return { ...gate, ...said, ...pressed };
 }
@@ -334,6 +450,23 @@ export const stepWorks = (session, fx = {}) => {
   return now !== 'idea' && nowGate(session, fx, now).kind === 'work';
 };
 
+const stopped = (session) => Boolean(session.error) && !thinking(session);
+
+export function planSays(session) {
+  const now = nowOf(session);
+  const { kind, says, spot = null, stopped: halted = false } = gateFor(session);
+  const state = kind === 'work' ? 'work' : halted || stopped(session) ? 'fail' : 'need';
+  const query = new URLSearchParams(spot ? { tab: now, at: spot } : { tab: now });
+  return {
+    state,
+    word: says[0],
+    short: says[1],
+    at: STATION_IDS.indexOf(now),
+    station: STATIONS[STATION_IDS.indexOf(now)].name,
+    href: `#plan/${session.id}?${query}`,
+  };
+}
+
 const acts = new WeakMap();
 
 export function renewGate(old, next) {
@@ -341,7 +474,8 @@ export function renewGate(old, next) {
 }
 
 export function gateBar(gate) {
-  const box = { act: gate.act ?? null };
+  const { side = null } = gate;
+  const box = { act: gate.act ?? null, side: side?.act ?? null };
   const press = h(
     'button',
     {
@@ -360,10 +494,24 @@ export function gateBar(gate) {
     ),
   );
   press.addEventListener('click', () => box.act?.());
+  const beside = h(
+    'button',
+    {
+      type: 'button',
+      class: side?.sure ? 'pf-beside' : 'ghost pf-beside',
+      'data-item': side?.item ?? null,
+      'data-sure': side?.sure ? 'true' : null,
+      hidden: side ? null : true,
+      disabled: side?.off ? true : null,
+    },
+    side?.words ?? '',
+  );
+  beside.addEventListener('click', () => box.side?.());
   const el = h(
     'footer',
     { class: 'pf-step', 'data-tone': gate.tone ?? null, 'aria-label': 'What comes next' },
     h('p', { role: 'status' }, h('b', {}, gate.lead ?? ''), h('span', {}, gate.lead ? ` ${gate.text}` : gate.text)),
+    beside,
     press,
   );
   acts.set(el, box);

@@ -6,6 +6,9 @@ import { AXES, briefOf, isFresh } from './home-status.mjs';
 import { inboxCount } from '../../shell/status.mjs';
 import { failureOf, refusalWords } from '../../shell/failure.mjs';
 import { branchQuery, viewedBranch } from '../../shell/branch-menu.mjs';
+import { homePlans } from './home-plans.mjs';
+import { fill } from '../../shell/plan-orbs.mjs';
+import { byNeed, plansNow, plansRead } from '../../shell/plan-feed.mjs';
 import { chip, liveTick, passportPanel, supportBadge, targetRows } from './passport-sheet.mjs';
 import { openRepoMenu } from '../../shell/repo-menu.mjs';
 
@@ -29,14 +32,13 @@ const state = {
   more: { at: null, data: null, error: null },
   sizeMode: 'code',
   head: undefined,
-  drafts: null,
-  asked: false,
   frame: null,
   open: false,
   sheet: null,
 };
 
 const redraw = () => state.nav?.redraw?.();
+const drafts = () => (plansRead() ? plansNow().length : null);
 
 async function getJson(url) {
   const response = await fetch(url);
@@ -67,18 +69,6 @@ function read(model) {
       (error) => {
         state.passportError = failureOf(error);
         redraw();
-      },
-    );
-  }
-  if (!state.asked) {
-    state.asked = true;
-    getJson('/plan').then(
-      ({ sessions = [] }) => {
-        state.drafts = sessions.filter((s) => !s.published).length;
-        redraw();
-      },
-      () => {
-        state.drafts = 0;
       },
     );
   }
@@ -243,8 +233,8 @@ function passLine() {
 const AXIS_NAME = new Map(AXES.map((a) => [a.view, a.name]));
 
 function brief(model) {
-  const said = briefOf(model, { drafts: state.drafts });
-  if (said.view === 'inbox') {
+  const said = briefOf(model, { drafts: drafts() });
+  if (!said || said.view === 'inbox') {
     return null;
   }
   return h(
@@ -371,11 +361,16 @@ export function render(el, model, nav) {
     return;
   }
   read(model);
-  const fresh = isFresh(model, { drafts: state.drafts });
-  petSees('home', homeContext(model, { name: nameOf(model), drafts: state.drafts }));
+  const fresh = isFresh(model, { drafts: drafts() });
+  petSees('home', homeContext(model, { name: nameOf(model), drafts: drafts(), plans: byNeed(plansNow()) }));
   const { top, pet, bottom, root } = frame();
   top.replaceChildren(hero(model, fresh), passLine(), brief(model) ?? '');
-  bottom.replaceChildren(starters(model, fresh));
+  const asks = starters(model, fresh);
+  const was = bottom.querySelector(':scope > .home-starters');
+  if (was) {
+    was.replaceWith(asks);
+  }
+  fill(bottom, [asks, ...homePlans()]);
   if (root.parentNode !== el) {
     el.replaceChildren(root);
   }

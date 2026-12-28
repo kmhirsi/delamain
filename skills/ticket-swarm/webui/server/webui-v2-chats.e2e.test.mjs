@@ -148,3 +148,14 @@ void test('chats run side by side: each is a bubble by the orb and a tab in the 
     ['send'],
   );
 });
+
+void test('on Home, where the orb has its seat, a live chat still shows and opens with a press', OPTIONS, async (t) => {
+  const { page } = await open(t, [chatOf('a', 'Map the codebase', 'work', 1), chatOf('c', 'Fix the lint', 'done', 3)]);
+  await page.evaluate(() => {
+    location.hash = '#home';
+  });
+  const chats = page.getByRole('region', { name: 'Live chats' });
+  await chats.getByRole('button', { name: /Map the codebase.*Working/u }).waitFor();
+  await chats.getByRole('button', { name: /Fix the lint.*New answer/u }).click();
+  await page.getByText('The answer of c.').waitFor();
+});

@@ -1,6 +1,6 @@
 import { boxBeside } from './pet-model.mjs';
 
-export const ORBIT = { r: 130, ring: 100, arc: 100, span: 200, orb: 40, crew: 36, mini: 20, fold: 24, bare: 10 };
+export const ORBIT = { r: 130, ring: 106, arc: 106, span: 200, orb: 40, crew: 36, mini: 20, fold: 24, bare: 10 };
 export const WINDOW = { w: 410, h: 610 };
 export const PEEK_W = 260;
 
@@ -79,6 +79,65 @@ export const orbitSpot = (c, { a, r }, screen) => ({
 export function orbitSpots(pet, n, screen, seconds = 0) {
   const rings = orbitPlan(pet, n, screen);
   return orbitAngles(rings, seconds).map((at) => Object.assign(orbitSpot(rings[0].c, at, screen), { ring: at.ring }));
+}
+
+export const ROW = 15;
+const ROW_GAP = 4;
+const ROW_LEAST = 32;
+
+function rowsOf({ x, y, top, rows }, i, screen) {
+  return rows.map((w, k) => {
+    const most = Math.max(EDGE + w / 2, screen.w - EDGE - w / 2);
+    return { i, k, w, room: w, at: y + top + k * ROW, c: clamp(x + ORBIT.orb / 2, EDGE + w / 2, most) };
+  });
+}
+
+function crossings(rows) {
+  const found = [];
+  for (const [n, a] of rows.entries()) {
+    for (const b of rows.slice(n + 1)) {
+      const room = Math.abs(a.c - b.c) - ROW_GAP;
+      if (a.i !== b.i && Math.abs(a.at - b.at) < ROW + 1 && (a.w + b.w) / 2 > room) {
+        found.push({ a, b, room });
+      }
+    }
+  }
+  return found;
+}
+
+function clearOfOrbs(row, labels) {
+  for (const [i, { x, y }] of labels.entries()) {
+    if (i !== row.i && row.at < y + ORBIT.orb && row.at + ROW > y) {
+      const half = Math.abs(row.c - x - ORBIT.orb / 2) - ORBIT.orb / 2 - ROW_GAP / 2;
+      row.room = Math.min(row.room, Math.max(0, 2 * half));
+    }
+  }
+}
+
+export function labelRooms(labels, screen) {
+  const rows = labels.map((label, i) => rowsOf(label, i, screen));
+  const out = new Set();
+  const crossed = crossings(rows.flat());
+  for (const { a, b, room } of crossed) {
+    if (room < ROW_LEAST && !out.has(a.i)) {
+      out.add(b.i);
+    }
+  }
+  for (const { a, b, room } of crossed) {
+    if (!out.has(a.i) && !out.has(b.i)) {
+      const [first, last] = a.k > b.k ? [b, a] : [a, b];
+      const keeps = Math.max(room, 2 * room - (first.k === last.k ? last.w : ROW_LEAST));
+      first.room = Math.min(first.room, keeps);
+      last.room = Math.min(last.room, Math.max(2 * room - Math.min(first.w, keeps), 0));
+    }
+  }
+  for (const row of rows.flat()) {
+    clearOfOrbs(row, labels);
+  }
+  return labels.map(({ x }, i) => ({
+    hidden: out.has(i),
+    rows: rows[i].map(({ room, c }) => ({ room: Math.floor(room), slide: Math.round(c - x - ORBIT.orb / 2) })),
+  }));
 }
 
 const RAIL_EASE = ORBIT.orb / 2 + 12;

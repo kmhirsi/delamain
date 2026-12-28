@@ -427,6 +427,42 @@ export const FORMS = {
   },
 };
 
+const DIAL = 8;
+const CORE = 0.5;
+const RIM = 0.93;
+const BEADS = {
+  past: { tone: 'green', w: 2.4 },
+  now: { tone: 'blue', w: 3.3 },
+  later: { tone: 'grey', w: 1.7, a: 0.75 },
+};
+
+const dialForm = (at) => ({
+  flat: true,
+  points(n) {
+    const beads = Array.from({ length: DIAL }, (_, i) => {
+      const a = -Math.PI / 2 + (i / DIAL) * TAU;
+      const bead = i < at ? BEADS.past : i === at ? BEADS.now : BEADS.later;
+      return dot(Math.cos(a) * RIM, -Math.sin(a) * RIM, 0, { hold: 1, ...bead });
+    });
+    return [...beads, ...fib(n - DIAL, CORE, { core: true, w: 0.95 })];
+  },
+  live(p, t, q) {
+    if (!p.core) {
+      return p;
+    }
+    const c = Math.cos(t * 0.9);
+    const s = Math.sin(t * 0.9);
+    q.x = p.x * c + p.z * s;
+    q.y = p.y;
+    q.z = p.z * c - p.x * s;
+    return q;
+  },
+});
+
+for (let at = 0; at < DIAL; at++) {
+  FORMS[`dial-${at}`] = dialForm(at);
+}
+
 export const ROLE_FORMS = {
   coder: 'orbits',
   tester: 'ribbon',
@@ -438,7 +474,12 @@ export const ROLE_FORMS = {
 
 const ACT_FORMS = { resting: 'hive', done: 'tick', failed: 'cross' };
 
-export const formOf = (role, act) => ACT_FORMS[act] ?? (Object.hasOwn(ROLE_FORMS, role) ? ROLE_FORMS[role] : 'sphere');
+export const formOf = (role, act, station = 0) => {
+  if (role === 'plan') {
+    return `dial-${station}`;
+  }
+  return ACT_FORMS[act] ?? (Object.hasOwn(ROLE_FORMS, role) ? ROLE_FORMS[role] : 'sphere');
+};
 
 const cache = new Map();
 

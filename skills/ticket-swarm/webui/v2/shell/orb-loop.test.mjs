@@ -138,3 +138,16 @@ void test('with reduced motion an orb is one still picture, drawn again when it 
   media.matches = false;
   end();
 });
+
+void test('an orb that rests draws no frame, and draws again when it goes to work', () => {
+  const canvas = show({ role: 'plan', act: 'resting', station: 1, rest: true });
+  play(40);
+  assert.equal(canvas.dataset.motion, 'still');
+  assert.equal(frames.length, 0);
+  setOrb(canvas, { act: 'reasoning', station: 2, rest: false });
+  play(3);
+  assert.equal(canvas.dataset.form, 'dial-2');
+  assert.equal(canvas.dataset.motion, 'live');
+  assert.ok(frames.length > 0);
+  end();
+});

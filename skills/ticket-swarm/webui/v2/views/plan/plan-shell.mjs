@@ -1,7 +1,8 @@
 import { h } from '../../shell/dom.mjs';
 import { stationsOf } from '../../../plan/plan-stations.mjs';
-import { titleOf } from './plan-session.mjs';
 import { costOf, partName } from './plan-rail.mjs';
+import { planHead } from '../../shell/plan-orbs.mjs';
+import { plannerName } from './plan-box.mjs';
 import { tierName } from '../../shell/marks.mjs';
 
 const SHORT = {
@@ -43,8 +44,12 @@ export function frameHead(session, fx, part) {
     'header',
     { class: 'pf-headbar' },
     h('a', { class: 'back', href: '#plan', title: 'All sessions', 'aria-label': 'All sessions' }, '←'),
-    h('h1', { title: titleOf(session) }, titleOf(session).split('. ')[0]),
-    h('span', { class: 'pf-cost', title: 'What planning it cost so far' }, `${tierName('tier3')} · ${costOf(session)}`),
+    planHead(session),
+    h(
+      'span',
+      { class: 'pf-cost', title: 'What planning it cost so far' },
+      `${plannerName(session.planner) ?? tierName('tier3')} · ${costOf(session)}`,
+    ),
     h(
       'div',
       { class: 'pf-headbar-acts' },

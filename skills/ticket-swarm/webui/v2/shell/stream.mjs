@@ -4,7 +4,7 @@ const FRESH_MS = 20e3;
 const OPENING_MS = 20e3;
 const ASK_MS = 5e3;
 const GAPS = [1e3, 2e3, 4e3, 8e3, 15e3];
-const CARRIED = ['message', 'action', 'chat'];
+const CARRIED = ['message', 'action', 'chat', 'plans'];
 const SIGNS = ['open', 'beat', ...CARRIED];
 const GAVE_UP = 2;
 

@@ -70,30 +70,3 @@ export function sectionRail(view, label, groups, current, hrefOf = (id) => `#${v
     ),
   );
 }
-
-function slideTo(rail, link) {
-  if (rail.dataset.at !== link.dataset.part && rail.scrollWidth > rail.clientWidth) {
-    rail.dataset.at = link.dataset.part;
-    const [box, at] = [rail, link].map((el) => el.getBoundingClientRect());
-    rail.scrollLeft += at.left + at.width / 2 - box.left - box.width / 2;
-  }
-}
-
-export function revealSection(root, view, groups, arg) {
-  const ids = groups.flatMap(([, links]) => links.map(([id]) => id));
-  const current = ids.includes(arg) ? arg : ids[0];
-  const rail = root.querySelector('.ui-rail');
-  for (const link of rail.querySelectorAll('a')) {
-    if (link.dataset.part === current) {
-      slideTo(rail, link);
-      link.setAttribute('aria-current', 'true');
-    } else {
-      link.removeAttribute('aria-current');
-    }
-  }
-  if (root.dataset.section !== (arg ?? '')) {
-    root.dataset.section = arg ?? '';
-    const target = arg ? root.querySelector(`#${view}-${current}`) : root;
-    target?.scrollIntoView?.({ block: 'start' });
-  }
-}

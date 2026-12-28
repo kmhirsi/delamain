@@ -915,11 +915,11 @@ void test('above the keyboard: the idea of a new plan, and the chat of a plan', 
   await idea.tap();
   await staysAbove(page, { idea, start: page.locator('.plan-new .talk-send') });
   await go(`#plan/${id}`);
-  const chat = page.locator('.pf-compose, .answer-box').filter({ visible: true }).last();
-  const field = chat.locator('textarea, input').first();
+  const chat = page.locator('.plan-chat').filter({ visible: true }).last();
+  const field = chat.locator('.ck-box textarea').first();
   await field.scrollIntoViewIfNeeded();
   await field.tap();
-  await staysAbove(page, { field, send: chat.getByRole('button').last() });
+  await staysAbove(page, { field, send: chat.locator('.talk-send') });
   assert.deepEqual(errors, []);
 });
 

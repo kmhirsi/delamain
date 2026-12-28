@@ -2271,9 +2271,9 @@ void test('a new reading of the contract changes the box and leaves the camera o
   await settle(page);
   const mine = await scaleOf(page);
   await page.evaluate(async () => {
-    const files = performance.getEntriesByType('resource').map(({ name }) => name);
-    const { extrasFor, setExtras } = await import(files.find((name) => name.includes('/shell/seat.mjs')));
-    const { render } = await import(files.find((name) => name.includes('/codebase/codebase.mjs')));
+    const { src } = document.querySelector('script[type="module"][src*="/shell/shell.mjs"]');
+    const { extrasFor, setExtras } = await import(new URL('seat.mjs', src).href);
+    const { render } = await import(new URL('../views/codebase/codebase.mjs', src).href);
     const now = extrasFor('codebase');
     const items = now.items.map((one) => ({ ...one, state: 'respected', why: null }));
     setExtras('codebase', { ...now, key: 'next', items });

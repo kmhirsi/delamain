@@ -20,7 +20,9 @@ import { popQuestions } from '../views/inbox/question-popup.mjs';
 import { VIEWS, parseHash } from './router.mjs';
 import { leave } from './transition.mjs';
 import { petDraft, petModel, petUpdate } from './pet.mjs';
-import { orbitRoute, orbitTakes, orbitUpdate, planner } from './orbit.mjs';
+import { orbitPlans, orbitRoute, orbitTakes, orbitUpdate } from './orbit.mjs';
+import { onPlans, takePlans } from './plan-feed.mjs';
+import { redrawHead, redrawList } from './plan-orbs.mjs';
 import { drawUsagePanel } from './usage-panel.mjs';
 import { sourceRead, viewReady } from '../../server/webui-ready.mjs';
 import {
@@ -62,6 +64,8 @@ const stream = pageStream({
       takeModel(text);
     } else if (type === 'action') {
       takeAction(JSON.parse(text));
+    } else if (type === 'plans') {
+      takePlans(JSON.parse(text));
     }
   },
   onState: lost.show,
@@ -80,7 +84,6 @@ const navigation = () => ({
   },
   inspector: byId('inspector'),
   jobs: { list: jobs, kick, on: onJobs, stop: stopJob },
-  planner,
   post,
   failures,
   draft: (text) => petDraft(text),
@@ -495,6 +498,15 @@ function takeAction(action) {
   }
 }
 
+function plansChanged() {
+  orbitPlans();
+  redrawHead();
+  redrawList();
+  if (state.model && ['home', 'plan'].includes(state.route.view)) {
+    void renderView();
+  }
+}
+
 function warm(name) {
   if (VIEWS.includes(name)) {
     void viewModule(name).catch(() => {});
@@ -519,6 +531,7 @@ function preloadViews() {
   idle(all, { timeout: 4000 });
 }
 
+onPlans(plansChanged);
 applyTheme();
 listenPresses(document);
 listenAudio();

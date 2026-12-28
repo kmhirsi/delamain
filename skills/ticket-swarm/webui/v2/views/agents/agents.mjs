@@ -268,6 +268,7 @@ function drawCanvas(el, model, { nav, deps }) {
     from: ui.assist.from,
     draft: pipelineState().draft,
     roster: model?.roster,
+    root: model?.webui?.root,
     close: done,
     kept: () => {
       void reloadAgents();

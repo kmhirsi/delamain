@@ -1,5 +1,6 @@
 import { h, icon, s } from './dom.mjs';
 import { draggable, place, resized, shift } from './drag.mjs';
+import { PHONE } from './device.mjs';
 import { orb } from './marks.mjs';
 import { EASE, FOLLOW, LEAVE, MOVE, approach, nearest, settle, swayAt } from './motion.mjs';
 import { agentLook, orchAct } from './orb-act.mjs';
@@ -22,6 +23,7 @@ import {
   doingOf,
   foldAt,
   familiesOf,
+  labelRooms,
   lapAt,
   memberHalo,
   orbitAngles,
@@ -33,6 +35,8 @@ import {
   windowBeside,
 } from './orbit-model.mjs';
 import { clampBox } from './pet-model.mjs';
+import { MOST, PHONE_MOST, byNeed, planWords, plansUp, ringOf, waitsForYou } from './plan-feed.mjs';
+import { carded, dressOrb, launch, openList, planOrb, sayWord } from './plan-orbs.mjs';
 import { modelsOf } from './provider-mark.mjs';
 import { talkHead } from './talk.mjs';
 import { lookOf } from '../views/feature/node.mjs';
@@ -42,6 +46,7 @@ const KEY = 'webui.pet.';
 const EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const STAGGER_S = 0.03;
 const CENTRE = { a: 0, r: 0 };
+const LABEL_TOP = 32;
 
 function read(name, fallback, store = localStorage) {
   try {
@@ -62,6 +67,7 @@ function keep(name, value, store = localStorage) {
 
 const viewport = () => ({ w: innerWidth, h: innerHeight });
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const narrow = matchMedia(PHONE);
 
 const state = {
   pet: null,
@@ -71,6 +77,7 @@ const state = {
   families: [],
   orchs: [],
   chats: [],
+  plans: [],
   toChat: () => {},
   spots: new Map(),
   windows: new Map(),
@@ -107,6 +114,7 @@ const parts = new Map();
 const leaving = new Map();
 
 const familyOf = (parent) => state.families.find((f) => f.parent === parent) ?? null;
+const isCalling = ({ key }) => familyOf(key)?.amber === true;
 const ringOn = () => state.shown && Boolean(state.pet);
 const pending = (f) => f.asks.filter((a) => !state.answered.has(a.id));
 const unseen = (f) => pending(f).filter((a) => !state.later.has(a.id));
@@ -181,9 +189,14 @@ function crewTurn(parent) {
 }
 
 function tapped(key) {
-  const { chat } = familyOf(key) ?? {};
+  const { chat, plan, more } = familyOf(key) ?? {};
   if (chat) {
     state.toChat(chat.id);
+  } else if (plan) {
+    launch();
+    state.nav?.go(plan.href);
+  } else if (more) {
+    openList(parts.get(key).button.el);
   } else {
     toggleWindow(key);
   }
@@ -211,6 +224,7 @@ function memberOf(parent) {
     minis: new Map(),
     left: new Map(),
     crew: [],
+    said: { key: '', widths: [] },
     moved: false,
     grown: false,
     body: atRest(),
@@ -346,11 +360,63 @@ function updateChat(part, { chat, parent }) {
   if (part.title !== title) {
     part.title = title;
     part.label.dataset.chat = '';
-    part.label.replaceChildren(h('b', {}, chat.word), h('span', {}, chat.name));
+    part.rows = [h('b', {}, chat.word), h('span', {}, chat.name)];
+    part.label.replaceChildren(...part.rows);
   }
 }
 
+function twoLines(part, word, name, tone) {
+  if (!part.word) {
+    part.word = h('b', {});
+    part.name = h('span', {});
+    part.label.dataset.chat = '';
+    part.label.dataset.plan = '';
+    part.rows = [part.word, part.name];
+    part.label.replaceChildren(...part.rows);
+  }
+  part.name.textContent = name;
+  sayWord(part.word, word, tone);
+}
+
+function updatePlan(part, { plan }) {
+  const { el, face } = part.button;
+  const was = part.plan;
+  part.plan = plan;
+  if (!was) {
+    part.orb = planOrb(plan, ORBIT.orb);
+    face.replaceChildren(part.orb);
+    el.dataset.item = `ring:${plan.id}`;
+    carded(el, () => part.plan, 'ring');
+  } else if (was.state !== plan.state || was.at !== plan.at) {
+    dressOrb(part.orb, plan, was);
+  }
+  el.setAttribute('aria-label', planWords(plan));
+  twoLines(part, plan.short, plan.name, plan.state);
+}
+
+function updateMore(part, { more }) {
+  const { el, face } = part.button;
+  const need = more.filter(waitsForYou).length;
+  const words = need > 0 ? `${need} ${need === 1 ? 'needs' : 'need'} you` : 'At work';
+  face.textContent = `+${more.length}`;
+  if (!el.hasAttribute('aria-expanded')) {
+    el.setAttribute('aria-expanded', 'false');
+    el.setAttribute('aria-haspopup', 'dialog');
+    el.dataset.item = 'ring:more';
+  }
+  el.setAttribute('aria-label', `${more.length} more ${more.length === 1 ? 'plan' : 'plans'}. ${words}`);
+  twoLines(part, words, more.length === 1 ? '1 plan' : `${more.length} plans`, need > 0 ? 'need' : 'work');
+}
+
 function updateFamily(part, f) {
+  if (f.plan) {
+    updatePlan(part, f);
+    return;
+  }
+  if (f.more) {
+    updateMore(part, f);
+    return;
+  }
   if (f.chat) {
     updateChat(part, f);
     return;
@@ -399,7 +465,7 @@ function drawFold(on) {
     return;
   }
   const n = orbs.size;
-  const some = state.chats.length > 0 ? 'chat' : 'agent';
+  const some = state.plans.length > 0 ? 'orb' : state.chats.length > 0 ? 'chat' : 'agent';
   const many = `${n} ${n === 1 ? some : `${some}s`}`;
   const calls = state.families.some((f) => f.amber || pending(f).length > 0);
   const label = state.folded ? `Show ${many}${calls ? ': one needs you' : ''}` : `Fold ${many}`;
@@ -483,10 +549,50 @@ function spotOf(body, slot, moved, dt) {
   return body.at ? ease(body, body.at, false, dt) : CENTRE;
 }
 
+function widthsOf(part) {
+  const rows = part.rows ?? [part.label];
+  const key = rows.map((row) => row.textContent).join('\n');
+  if (part.said.key !== key) {
+    for (const row of rows) {
+      row.style.removeProperty('--room');
+    }
+    const widths = rows.map((row) => Math.ceil(row.getBoundingClientRect().width));
+    part.said = { key: widths.every((w) => w > 0) ? key : '', widths, drawn: '' };
+  }
+  return part.said.widths;
+}
+
+function drawRoom({ rows, label, said }, { hidden, rows: rooms }) {
+  const drawn = JSON.stringify([hidden, rooms]);
+  if (said.drawn === drawn) {
+    return;
+  }
+  said.drawn = drawn;
+  label.toggleAttribute('data-tight', hidden);
+  for (const [i, row] of (rows ?? []).entries()) {
+    row.style.setProperty('--room', `${rooms[i].room}px`);
+    row.style.setProperty('--slide', `${rooms[i].slide}px`);
+  }
+}
+
+function placeLabels() {
+  const all = [...parts.values()].toSorted((a, b) => Number(isCalling(b)) - Number(isCalling(a)));
+  const labels = all.map((part) => ({
+    ...part.spot,
+    top: LABEL_TOP + part.span.r,
+    rows: widthsOf(part),
+  }));
+  const rooms = labelRooms(labels, viewport());
+  for (const [i, part] of all.entries()) {
+    drawRoom(part, rooms[i]);
+  }
+}
+
 function seat(part, slot, moved, dt, frame) {
   const at = spotOf(part.body, slot, moved, dt);
   const k = age(part.life, slot ? 1 : 0, dt);
-  shift(part.el, orbitSpot(frame.c, { a: at.a, r: at.r * k }, frame.screen));
+  part.spot = orbitSpot(frame.c, { a: at.a, r: at.r * k }, frame.screen);
+  shift(part.el, part.spot);
   present(part.el, part.life);
   return k;
 }
@@ -515,7 +621,9 @@ function moveRing(dt = 0) {
   age(state.rails, to ? 1 : 0, dt);
   present(tracks, state.rails);
   ring.hidden = !seen;
-  if (!seen) {
+  if (seen) {
+    placeLabels();
+  } else {
     drawTracks([]);
     purge();
   }
@@ -1007,7 +1115,7 @@ function draw() {
 }
 
 function gather() {
-  state.families = [...state.orchs, ...state.chats];
+  state.families = [...state.plans, ...state.orchs, ...state.chats];
   draw();
 }
 
@@ -1047,6 +1155,21 @@ export function orbitChats(chats, toChat) {
   gather();
 }
 
+const planFamily = (plan) => ({
+  parent: `plan:${plan.id}`,
+  plan,
+  crew: [],
+  asks: [],
+  amber: waitsForYou(plan),
+});
+
+export function orbitPlans() {
+  const { shown, rest } = ringOf(plansUp(), narrow.matches ? PHONE_MOST : MOST);
+  const more = { parent: 'plans:more', more: byNeed(rest), crew: [], asks: [], amber: rest.some(waitsForYou) };
+  state.plans = [...shown.map(planFamily), ...(rest.length > 0 ? [more] : [])];
+  gather();
+}
+
 export function orbitTakes(item) {
   const parent = Number(/^p(\d+)$/u.exec(String(item?.key ?? ''))?.[1]);
   return ringOn() && state.families.some((f) => f.parent === parent);
@@ -1069,10 +1192,9 @@ export function orbitRoute() {
   return true;
 }
 
-export const planner = { set() {}, open() {} };
-
 addEventListener('orch-window', (e) => openOrchWindow(e.detail));
 addEventListener('resize', () => placeAll());
+narrow.addEventListener('change', orbitPlans);
 addEventListener('pointerdown', (e) => {
   if (state.peek?.kind === 'crew' && !e.target.closest?.('.orbit-peek, .orbit-mini')) {
     closePeek();

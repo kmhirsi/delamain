@@ -810,7 +810,8 @@ function stage(base, laid, changed, draft = null) {
   const roomNow = () => {
     const { width, height, bottom } = size();
     const shownBox = contract?.el ?? box;
-    const left = shownBox.hidden || narrow.matches ? 0 : shownBox.offsetWidth + EDGE;
+    const over = !narrow.matches && shownBox.getBoundingClientRect().top < canvas.getBoundingClientRect().bottom;
+    const left = shownBox.hidden || !over ? 0 : shownBox.offsetWidth + EDGE;
     return { left, right: width - chatCover(width - left), bottom: height - bottom };
   };
   const framed = (make) => {

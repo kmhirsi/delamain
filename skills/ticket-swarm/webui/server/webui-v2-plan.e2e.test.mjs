@@ -326,14 +326,14 @@ const blueOutline = (card) =>
     return a > 128 && b > r + 40;
   });
 
-const TREE_HELP = /Each node is one decision/u;
+const SCOPE_HELP = /Click a line to change its answer/u;
 
-void test('with a draft, the middle column shows a ticket and not the design tree', OPTIONS, async (t) => {
+void test('with a draft, the middle column shows a ticket and not the questions', OPTIONS, async (t) => {
   const { page, middle, row, select, errors } = await open(t);
   assert.equal(await row(1).isVisible(), true, 'the ticket graph shows');
   await select(1);
   await middle.getByText('build-marker-1').waitFor();
-  assert.equal(await page.getByText(TREE_HELP).isVisible(), false);
+  assert.equal(await page.getByText(SCOPE_HELP).isVisible(), false);
   assert.deepEqual(errors, []);
 });
 
@@ -445,18 +445,18 @@ void test('a ticket without "from" shows "From the spec" empty, with no error', 
   assert.deepEqual(errors, []);
 });
 
-void test('the toggle switches between the design tree and the selected ticket', OPTIONS, async (t) => {
+void test('the track switches between the Questions and the selected ticket', OPTIONS, async (t) => {
   const { page, middle, select, errors } = await open(t);
   await select(2);
   await page.locator('[data-item="tile:interview"]').click();
-  await page.locator('[data-item="view:graph"]').click();
-  await page.getByText(TREE_HELP).waitFor();
-  assert.equal(await page.getByText('build-marker-2').isVisible(), false, 'the ticket is gone');
+  await page.getByText(SCOPE_HELP).waitFor();
+  assert.equal(await page.locator('.plan-chat .ck-composer').count(), 1, 'one chat, one box');
+  await page.getByText('build-marker-2').waitFor({ state: 'hidden' });
   await page.waitForTimeout(1500);
-  assert.equal(await page.getByText(TREE_HELP).isVisible(), true, 'the tree stays');
+  assert.equal(await page.getByText(SCOPE_HELP).isVisible(), true, 'the Questions stay');
   await page.locator('[data-item="tile:tickets"]').click();
   await middle.getByText('build-marker-2').waitFor();
-  await page.getByText(TREE_HELP).waitFor({ state: 'hidden' });
+  await page.getByText(SCOPE_HELP).waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
 });
 
@@ -1271,3 +1271,26 @@ void test('picking Default in the Brief of a ticket removes the "Unit:" line', O
   assert.ok(issue.body.includes('brief-marker') && issue.body.includes('seam-marker'), issue.body);
   assert.deepEqual(errors, []);
 });
+
+void test(
+  'Home, the ring and the foot of the stage say the same of a plan, and a removed one leaves',
+  OPTIONS,
+  async (t) => {
+    const { url, id, post } = await webui(t);
+    const { page, errors } = await visit(t, url, '#home');
+    const plan = page.getByRole('region', { name: 'Features in planning' }).locator('.plan-row');
+    await plan.filter({ hasText: 'Scope to approve' }).waitFor();
+    assert.equal(await plan.getAttribute('href'), `#plan/${id}?tab=spec`);
+    await plan.press('Enter');
+    await page.getByRole('button', { name: 'Approve the scope' }).waitFor();
+    await page.evaluate(() => {
+      location.hash = '#health';
+    });
+    const orb = page.locator(`.orbit-orb[data-key="plan:${id}"]`);
+    await orb.waitFor();
+    assert.match(await orb.getAttribute('aria-label'), /Scope\. Scope to approve$/u);
+    await post('/plan/delete', { id });
+    await orb.waitFor({ state: 'detached' });
+    assert.deepEqual(errors, []);
+  },
+);
