@@ -58,8 +58,13 @@ const isIn = (root, file) => {
   return !rel.startsWith('..') && !path.isAbsolute(rel);
 };
 
-export const programAt = (root, bin, env = process.env) =>
-  onPath(bin, { env }).find((file) => path.isAbsolute(file) && !isIn(root, file)) ?? null;
+export function programAt(root, bin, env = process.env) {
+  const dirs = String(env.PATH ?? env.Path ?? '')
+    .split(path.delimiter)
+    .map((dir) => dir.replaceAll('"', ''))
+    .filter((dir) => path.isAbsolute(dir) && !isIn(root, dir));
+  return onPath(bin, { env: { PATH: dirs.join(path.delimiter) } })[0] ?? null;
+}
 
 const isOlder = (found, least) => {
   const at = least.findIndex((part, i) => part !== found[i]);

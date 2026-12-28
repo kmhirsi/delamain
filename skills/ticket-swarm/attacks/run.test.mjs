@@ -120,7 +120,7 @@ console.log('HOLDS 3');`;
 
 test('an attack that never stops, or never stops talking, is cut off, and its folder goes away', async () => {
   const root = repo({ [GUARD]: '' });
-  const talks = await go(root, `for (;;) process.stdout.write('x'.repeat(65536));`);
+  const talks = await go(root, `(function say() { process.stdout.write('x'.repeat(65536), say); })();`);
   assert.equal(talks.state, 'error');
   assert.match(talks.told, /printed more than/u);
   assert.deepEqual(talks.left, []);
