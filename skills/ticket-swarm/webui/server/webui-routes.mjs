@@ -369,6 +369,7 @@ export function pageRoutes(options) {
     health,
     startChecks,
     changed,
+    planned = changed,
     saved,
     spawn,
     home,
@@ -384,7 +385,7 @@ export function pageRoutes(options) {
   const chat = chatRoutes(orch, changed, saved);
   const lessons = lessonRoutes({ root, home, spawn });
   const pipelines = pipelineRoutes({ root, saved });
-  const plans = planRoutes({ root, home, exec, spawn, changed, saved });
+  const plans = planRoutes({ root, home, exec, spawn, changed: planned, saved });
   const proofs = proofRoutes({ root, spawn, changed });
   const design = designSpecRoutes({ root });
   const pet = petRoutes({ root, spawn, onEdit: edited });

@@ -4,8 +4,12 @@ import path from 'node:path';
 import { designTurn, proseOf } from './webui-design-turn.mjs';
 import { lookChoices, lookKept, unlikeOf } from './webui-look.mjs';
 import { addCost, addMockupChat, loadSession, patchSession, PlanError, versionKept } from './webui-plan.mjs';
+import { componentsIn } from './webui-drawing-marks.mjs';
 import { staysSame } from './plan-stations.mjs';
-import { ID } from './webui-plan-turn.mjs';
+import { answerParts } from './plan-answer.mjs';
+import { ID, plannedBy } from './webui-plan-turn.mjs';
+import { freshViews } from './webui-plan-hold.mjs';
+import { RULES_FILE, shotOf } from './webui-plan-view-facts.mjs';
 import { renderFile } from '../server/webui-shot.mjs';
 import { FORM, formsOf } from './webui-forms.mjs';
 
@@ -60,7 +64,7 @@ export function screensOf(decisions) {
   const found = (decisions ?? []).find(
     (d) => d?.status === 'settled' && (SCREENS.test(String(d.id ?? '')) || SCREENS.test(String(d.question ?? ''))),
   );
-  return found ? entriesOf(found.answer).flatMap((e) => screenOf(e) ?? []) : [];
+  return found ? entriesOf(answerParts(found.answer).text).flatMap((e) => screenOf(e) ?? []) : [];
 }
 
 export function componentScreens(impact) {
@@ -159,6 +163,8 @@ function versionOf(session, screen, version, takes) {
     take: takeOfVersion(session, screen, version),
     label: labelOf(takes, version),
     restored: Boolean(kept?.restored),
+    uses: kept?.uses ?? null,
+    oldViews: kept?.oldViews ?? null,
     unlike: unlikeOf(session, screen, version).map((c) => c.id),
     costUsd,
   };
@@ -242,6 +248,8 @@ function versionsOf(dir) {
     }));
 }
 
+const firstLine = (error) => String(error?.message ?? error).split('\n')[0];
+
 export async function saveMockup({
   home = homedir(),
   id,
@@ -264,10 +272,16 @@ export async function saveMockup({
   const file = { version, html: path.join(dir, `v${version}.html`), png: path.join(dir, `v${version}.png`) };
   const draft = path.join(dir, `v${version}.drawing.html`);
   writeFileSync(draft, html);
+  let noPicture = null;
   try {
     await render(draft, file.png, { width, theme, crop });
+  } catch (error) {
+    noPicture = firstLine(error);
   } finally {
     renameSync(draft, file.html);
+  }
+  if (noPicture) {
+    return { ...file, noPicture, ...(crop ? { cropped: true } : {}), ...(forms.length > 1 ? { forms } : {}) };
   }
   const extra = forms.filter((f) => !f.main && FORM.test(f.id));
   const drawnForms = await Promise.all(
@@ -344,7 +358,7 @@ export function restoreMockup({ home = homedir(), id, screen, v }) {
     copyFileSync(found.png, path.join(dir, `v${version}.png`));
   }
   const take = takeOfVersion(session, screen, found.version);
-  const { cropped, look, forms } = session.mockupVersions?.[screen]?.[found.version] ?? {};
+  const { cropped, look, forms, uses, oldViews } = session.mockupVersions?.[screen]?.[found.version] ?? {};
   for (const f of forms ?? []) {
     if (FORM.test(f.id) && existsSync(formPng(dir, found.version, f.id))) {
       copyFileSync(formPng(dir, found.version, f.id), formPng(dir, version, f.id));
@@ -356,7 +370,9 @@ export function restoreMockup({ home = homedir(), id, screen, v }) {
     take,
     ...(cropped ? { cropped } : {}),
     ...(forms ? { forms } : {}),
+    ...(uses ? { uses } : {}),
     ...(look ? { look } : {}),
+    ...(oldViews ? { oldViews } : {}),
   };
   const after = takesOf(
     { ...session, mockupVersions: versionKept(session.mockupVersions, screen, version, kept) },
@@ -426,14 +442,58 @@ export function mockupFile({ home = homedir(), id, screen, v, kind = 'html', for
   return found && existsSync(found[kind]) ? found[kind] : null;
 }
 
+const making = new Map();
+let lastPicture = Promise.resolve();
+
+function pictureOf({ home, id, screen, version, form }) {
+  const session = loadSession({ home, id });
+  const known = screensFor(session).find((one) => one.id === screen);
+  const crop = Boolean(known?.component);
+  if (!form || !FORM.test(form)) {
+    return { width: known?.width ?? 1440, theme: known?.theme ?? 'dark', crop };
+  }
+  const found = (session?.mockupVersions?.[screen]?.[version]?.forms ?? []).find((f) => f.id === form && !f.main);
+  return found ? { width: found.width, theme: found.theme, crop } : null;
+}
+
+export function mockupPicture({ home = homedir(), id, screen, v, form, render = renderFile }) {
+  check(id, screen);
+  const dir = path.join(mockupsDir(home, id), screen);
+  const found = versionsOf(dir).find((x) => String(x.version) === String(v));
+  const options = found ? pictureOf({ home, id, screen, version: found.version, form }) : null;
+  if (!options) {
+    return null;
+  }
+  const file = form && FORM.test(form) ? formPng(dir, found.version, form) : found.png;
+  const job = making.get(file);
+  if (job && !job.error) {
+    return { making: true };
+  }
+  making.delete(file);
+  if (existsSync(file)) {
+    return { file };
+  }
+  if (job) {
+    return { error: job.error };
+  }
+  making.set(file, {});
+  lastPicture = lastPicture
+    .then(() => render(found.html, file, options))
+    .then(
+      () => making.delete(file),
+      (error) => making.set(file, { error: firstLine(error) }),
+    );
+  return { making: true };
+}
+
 const REFUSED = 'The answer has no html fence with a whole document.';
 
-async function drawn({ ctx, id, screen, ask, base: given, name, take, signal }) {
+async function drawn({ ctx, id, screen, ask, base: given, name, take, signal, old }) {
   const parent = given.parent?.version ?? null;
   const { home = homedir(), root, spawn, cfg, render = renderFile } = ctx;
   const session = loadSession({ home, id });
   const provider = ctx.provider ?? session.provider;
-  const run = { root, spawn, cfg, provider, signal };
+  const run = { root, spawn, cfg, provider, planned: plannedBy(session), extra: ctx.extra, signal };
   const base = { ...given, forms: formsOf({ root, css: given.css, screen, component: Boolean(screen.component) }) };
   let turn = await designTurn(run, null, { ...base, ask });
   let cost = turn.cost;
@@ -468,6 +528,7 @@ async function drawn({ ctx, id, screen, ask, base: given, name, take, signal }) 
     forms: base.forms.forms,
   });
   const now = loadSession({ home, id });
+  const uses = screen.component ? [] : componentsIn(turn.html);
   const kept = { ...now, mockupVersions: versionKept(now.mockupVersions, name, saved.version, { parent, take }) };
   const takes = takesOf(kept, name, numbersOf(home, id, name));
   addMockupChat({
@@ -482,7 +543,9 @@ async function drawn({ ctx, id, screen, ask, base: given, name, take, signal }) 
       answer: proseOf(turn.answer),
       ...(saved.cropped ? { cropped: true } : {}),
       ...(saved.forms ? { forms: saved.forms } : {}),
+      ...(uses.length > 0 ? { uses } : {}),
       ...lookKept(base.look),
+      ...(old ? { oldViews: old } : {}),
       ...(takes.length > 1 ? { label: labelOf(takes, saved.version) } : {}),
     },
     costUsd: cost,
@@ -490,12 +553,16 @@ async function drawn({ ctx, id, screen, ask, base: given, name, take, signal }) 
   return { ...saved, take, answer: turn.answer, cost };
 }
 
-const baseOf = (session, { screen, shot, css, parent, hint }) => ({
+const rulesIn = (root) => (root && existsSync(path.join(root, RULES_FILE)) ? RULES_FILE : null);
+
+const baseOf = (session, { root, screen, shot, css, parent, hint }) => ({
   screen,
   spec: session.outline,
   decisions: (session.decisions ?? []).filter((d) => d.answer !== null),
   look: lookChoices(session),
-  shot,
+  components: session.impact?.components ?? [],
+  shot: shot ?? shotOf(root ?? '', session, screen),
+  rules: rulesIn(root),
   css,
   parent,
   ...(hint ? { hint } : {}),
@@ -549,12 +616,13 @@ export async function mockupTurn(ctx, { id, screen, ask, shot, css, from, take }
   const name = screen?.name ?? screen?.id;
   check(id, name);
   const place = placeOf(home, id, session, name, { take, from });
-  const base = baseOf(session, { screen, shot, css, parent: place.parent });
-  return holding(`${id}/${name}`, async (slot) =>
-    stoppable(slot, place.take, async (signal) =>
-      drawn({ ctx, id, screen, ask, base, name, take: place.take, signal }),
-    ),
-  );
+  return holding(`${id}/${name}`, async (slot) => {
+    const old = await freshViews(ctx, session);
+    const base = baseOf(session, { root: ctx.root, screen, shot, css, parent: place.parent });
+    return stoppable(slot, place.take, async (signal) =>
+      drawn({ ctx, id, screen, ask, base, name, take: place.take, signal, old }),
+    );
+  });
 }
 
 export async function drawTakes(ctx, { id, screen, takes, from = null, ask, progress, apart = true }) {
@@ -585,6 +653,7 @@ export async function drawTakes(ctx, { id, screen, takes, from = null, ask, prog
   }));
   const several = had.length + fresh.length > 1;
   return holding(`${id}/${name}`, async (slot) => {
+    const old = await freshViews(ctx, session);
     patchSession({
       home,
       id,
@@ -596,10 +665,10 @@ export async function drawTakes(ctx, { id, screen, takes, from = null, ask, prog
       const now = loadSession({ home, id });
       const parent = start === null ? null : parentOf(home, id, name, start);
       const hint = take.hint || (apart && several ? 'A direction that differs from the other takes.' : '');
-      const base = baseOf(now, { screen, parent, hint });
+      const base = baseOf(now, { root: ctx.root, screen, parent, hint });
       try {
         const done = await stoppable(slot, take.id, async (signal) =>
-          drawn({ ctx, id, screen, ask, base, name, take: take.id, signal }),
+          drawn({ ctx, id, screen, ask, base, name, take: take.id, signal, old }),
         );
         out.push(done.stopped ? { take: take.id, stopped: true, cost: done.cost } : { take: take.id, ...done });
       } catch (error) {

@@ -115,7 +115,7 @@ function checkWords(after, tracked) {
   return gaps ? `Still: ${gaps}` : 'Every file on a part, every named file exists';
 }
 
-async function ask({ root, cfg, run, prompt, model, record }) {
+async function ask({ root, cfg, run, prompt, model, effort, provider, record }) {
   const skill = ownSkills(root).map ?? SKILL;
   if (!skillText(root, skill)) {
     throw new Error(`The skill "${skill}" has no SKILL.md.`);
@@ -126,6 +126,8 @@ async function ask({ root, cfg, run, prompt, model, record }) {
     prompt,
     skill,
     model,
+    ...(effort ? { effort } : {}),
+    ...(provider ? { provider } : {}),
     schema: SCHEMA,
     timeoutMs: TIMEOUT_MS,
     role: 'mapper',
@@ -169,22 +171,46 @@ async function shardsAnswer({ root, cfg, run, tracked, record }) {
 }
 
 async function repair(context, answer, round) {
-  const { root, cfg, run, tracked, record } = context;
+  const { root, cfg, run, tracked, record, model = 'tier1', effort, provider } = context;
   const { unmapped, gone } = gapsOf(answer.map, tracked);
   if (round >= REPAIRS || (unmapped.length === 0 && gone.length === 0)) {
     return answer;
   }
   record.step('check', `Repair ${round + 1}: ${gapWords(unmapped, gone)}`);
-  const fixed = await ask({ root, cfg, run, prompt: updatePrompt(answer.map, unmapped, gone), model: 'tier1', record });
+  const prompt = updatePrompt(answer.map, unmapped, gone);
+  const fixed = await ask({ root, cfg, run, prompt, model, effort, provider, record });
   return repair(context, { map: fixed.map, cost: answer.cost + fixed.cost }, round + 1);
 }
 
-async function propose({ root, mode, way = 'single', run, record = quiet }) {
+const hasMap = (text) => text !== null && !text.includes(MAP_PLACEHOLDER);
+
+function draftFor(root, text) {
+  const kept = mapDraft(root, 'update');
+  return kept && kept.before === text ? kept : null;
+}
+
+export async function mapGaps(root) {
+  const text = mapText(root);
+  if (!hasMap(text)) {
+    return { made: false, draft: null, unmapped: [], gone: [] };
+  }
+  const draft = draftFor(root, text);
+  return { made: true, draft, ...gapsOf(draft?.after ?? text, await trackedOf(root)) };
+}
+
+export function mapNow(root) {
+  const text = mapText(root);
+  const draft = draftFor(root, text);
+  return { text: draft?.after ?? text, diff: draft?.diff ?? null };
+}
+
+async function propose({ root, mode, way = 'single', run, by = {}, whole = false, record = quiet }) {
   record.step('read');
   const text = mapText(root);
   const tracked = await trackedOf(root);
   const cfg = configOf(root);
   record.note('read', readWords(text, tracked));
+  const { model = 'tier3', effort, provider } = by;
   let answer;
   if (mode === 'first' && way === 'shards') {
     record.step('gaps');
@@ -198,16 +224,20 @@ async function propose({ root, mode, way = 'single', run, record = quiet }) {
       if (text === null) {
         throw new Error(`There is no ${MAP_DOC} to update: write the map first.`);
       }
-      const { unmapped, gone } = gapsOf(text, tracked);
+      const base = (whole ? draftFor(root, text)?.after : null) ?? text;
+      const { unmapped, gone } = gapsOf(base, tracked);
       record.step('gaps', gapWords(unmapped, gone) || 'Every file is on a part and every named file exists');
       if (unmapped.length === 0 && gone.length === 0) {
         return null;
       }
-      prompt = updatePrompt(text, unmapped, gone);
+      prompt = updatePrompt(base, unmapped, gone);
     }
-    record.model('tier3');
+    record.model(model);
     record.step('agent');
-    answer = await ask({ root, cfg, run, prompt, model: 'tier3', record });
+    answer = await ask({ root, cfg, run, prompt, model, effort, provider, record });
+    if (whole) {
+      answer = await repair({ root, cfg, run, tracked, record, model, effort, provider }, answer, 0);
+    }
   }
   record.step('check');
   const after = text?.includes('\r\n') ? answer.map.replaceAll('\n', '\r\n') : answer.map;
@@ -225,6 +255,8 @@ export async function mapRun({
   mode,
   dryRun,
   way: asked = 'single',
+  by,
+  whole = false,
   run = cheapRun,
   draw = (drafted) => draftOf(root, drafted),
 }) {
@@ -232,10 +264,12 @@ export async function mapRun({
   if (dryRun) {
     const way = await wayFor(root, mode, asked);
     return joined(key, () =>
-      withRun(root, { kind: 'map', mode, way }, async (record) => {
-        const proposal = await propose({ root, mode, way, run, record });
+      withRun(root, { kind: 'map', mode, way, plan: whole }, async (record) => {
+        const proposal = await propose({ root, mode, way, run, by, whole, record });
         if (!proposal) {
-          proposals.delete(key);
+          if (!whole) {
+            proposals.delete(key);
+          }
           return { diff: '', cost: 0, nothing: true };
         }
         proposals.set(key, proposal);

@@ -6,11 +6,12 @@ import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
 import { getProvider, providerEnv } from '../../providers/index.mjs';
 import { readJson, knownUnits } from '../../runner/interface-files.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
+import { nameField } from './plan-name.mjs';
 import { SHOWS } from './plan-stations.mjs';
 import { recordQuietly } from '../../agent-streams/usage/ledger.mjs';
 
-const PLAN_MODEL = 'tier3';
-const TURN_MS = 30 * 60e3;
+export const PLAN_MODEL = 'tier3';
+export const TURN_MS = 30 * 60e3;
 export const ID = /^[\w-]{1,64}$/u;
 const PLAN_SERVER = path.join(import.meta.dirname, '../..', 'mcp', 'plan-mcp.mjs');
 
@@ -83,11 +84,27 @@ export function after(decisions, ids) {
   return found;
 }
 
-export const clear = (decisions, ids) => decisions.map((d) => (ids.has(d.id) ? { ...d, answer: null } : d));
+export const clear = (decisions, ids) =>
+  decisions.map((d) =>
+    ids.has(d.id)
+      ? {
+          ...d,
+          answer: null,
+          extra: undefined,
+          attach: undefined,
+          changed: undefined,
+          again: d.again || (d.answer !== null && !d.lookup) || undefined,
+        }
+      : d,
+  );
+
+const asText = (value) => (typeof value === 'string' ? value : '');
+const SECTION_MAX = 80;
 const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
 
 function decisionOf(raw, lookup, round) {
   const found = lookup && typeof raw.answer === 'string' ? raw.answer : null;
+  const section = asText(raw.section).trim().slice(0, SECTION_MAX);
   return {
     id: String(raw.id),
     question: String(raw.question ?? raw.text ?? ''),
@@ -97,11 +114,10 @@ function decisionOf(raw, lookup, round) {
     after: strings(raw.after ?? raw.parents),
     status: 'asking',
     round,
+    ...(section && { section }),
     ...(lookup && { lookup: true }),
   };
 }
-
-const asText = (value) => (typeof value === 'string' ? value : '');
 
 function draftOf(raw) {
   const list = Array.isArray(raw.tickets) ? raw.tickets : [];
@@ -197,8 +213,9 @@ export function mergeFix(session, rounds, targets) {
 
 export function merge(session, rounds, { edited } = {}) {
   const mine = new Set(edited ?? []);
-  let { decisions, outline, draft = null } = session;
+  let { decisions, outline, draft = null, name = null } = session;
   for (const round of rounds) {
+    name ??= nameField(round?.name);
     const number = Math.max(0, ...decisions.map((d) => d.round ?? 1)) + 1;
     const raws = [
       ...(Array.isArray(round?.questions) ? round.questions : []).map((q) => decisionOf(q, false, number)),
@@ -206,7 +223,11 @@ export function merge(session, rounds, { edited } = {}) {
     ].filter((d) => ID.test(d.id) && d.question);
     for (const d of raws) {
       const at = decisions.findIndex((old) => old.id === d.id);
-      decisions = at === -1 ? [...decisions, d] : decisions.with(at, d);
+      const { section, again } = decisions[at] ?? {};
+      decisions =
+        at === -1
+          ? [...decisions, d]
+          : decisions.with(at, { ...(section && { section }), ...(again && !d.lookup && { again }), ...d });
     }
     if (Array.isArray(round?.outline)) {
       ({ outline } = round);
@@ -216,7 +237,7 @@ export function merge(session, rounds, { edited } = {}) {
       draft = withSuggestions(draft, { ...said, ...draftOf(round.draft) }, mine);
     }
   }
-  return { ...session, decisions: withStatus(decisions), outline, draft };
+  return { ...session, ...(name && { name }), decisions: withStatus(decisions), outline, draft };
 }
 
 export function readStream(text, tool = TOOL) {
@@ -254,7 +275,8 @@ export function planArgv(sessionId, cfg, opts) {
   const { server, tool, more = [], command } = opts?.tool ?? planOf(opts?.root);
   return provider.planArgs({
     sessionId,
-    model: provider.mapModel(PLAN_MODEL, cfg),
+    model: provider.mapModel(opts?.model ?? PLAN_MODEL, cfg),
+    effort: opts?.effort ?? null,
     cfg,
     root: opts?.root,
     server,
@@ -278,8 +300,23 @@ function planEnv() {
   return env;
 }
 
+export const plannedBy = ({ model, effort } = {}) => ({ model: model ?? PLAN_MODEL, effort: effort ?? null });
+
 export async function runTurn(
-  { root, spawn, cfg, provider: asked, ms = TURN_MS, tool = planOf(root), signal, onRounds, onReads, role = 'planner' },
+  {
+    root,
+    spawn,
+    cfg,
+    provider: asked,
+    planned = plannedBy(),
+    extra = '',
+    ms = TURN_MS,
+    tool = planOf(root),
+    signal,
+    onRounds,
+    onReads,
+    role = 'planner',
+  },
   sessionId,
   message,
 ) {
@@ -291,12 +328,12 @@ export async function runTurn(
   } catch (error) {
     return { rounds: [], sessionId: null, result: { is_error: true, result: error.message } };
   }
-  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root, tool });
+  const argv = planArgv(sessionId, resolvedCfg, { provider: provider.id, root, tool, ...planned });
   const read = (text) =>
     provider.readPlanStream?.(text, {
       server: tool.server,
       tool: tool.tool,
-      model: PLAN_MODEL,
+      model: planned.model,
       cfg: resolvedCfg,
     }) ?? readStream(text, tool.tool);
   const env = providerEnv(provider, planEnv());
@@ -306,7 +343,7 @@ export async function runTurn(
     const resolve = (turn) => {
       if (!recorded && out) {
         recorded = true;
-        recordQuietly(root, { provider, cfg: resolvedCfg, out, role, key: 'webui', model: PLAN_MODEL });
+        recordQuietly(root, { provider, cfg: resolvedCfg, out, role, key: 'webui', model: planned.model });
       }
       settle(turn);
     };
@@ -372,7 +409,8 @@ export async function runTurn(
       resolve({ ...read(out), result: { type: 'result', is_error: true, result: error.message } });
     });
     child.stdin?.on?.('error', () => {});
-    child.stdin?.end?.(provider.planInput?.(message) ?? message);
+    const said = `${message}${extra}`;
+    child.stdin?.end?.(provider.planInput?.(said) ?? said);
   });
 }
 

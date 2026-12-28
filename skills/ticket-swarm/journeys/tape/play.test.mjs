@@ -161,6 +161,27 @@ test('the events give the model at once and again on seek, and a chat stream get
   assert.deepEqual((await all(2))[1], ['message', { scene: 2 }]);
 });
 
+test('a tape made before the feed of plans gives the plans from the pages it holds, the newest of each', async (t) => {
+  const tape = tapeOf();
+  const plan = { id: 'p', idea: 'Dark mode', state: 'asking', decisions: [], updatedAt: '2026-01-02T03:00:00.000Z' };
+  const later = { ...plan, state: 'done', updatedAt: '2026-01-02T03:01:00.000Z' };
+  const made = { ...plan, id: 'made', published: { parent: 4, complete: true } };
+  tape.bodies.list = { text: JSON.stringify({ sessions: [plan, made] }) };
+  tape.bodies.one = { text: JSON.stringify(later) };
+  const page = { t: 1, status: 200, type };
+  Object.assign(tape.scenes[0].answers, {
+    '/plan': { ...page, body: 'list' },
+    '/plan?id=p': { ...page, body: 'one' },
+  });
+  const { player } = await played(t, tape);
+  const [, [event, plans]] = await listen(t, `${player.url}events`)(2);
+  assert.equal(event, 'plans');
+  assert.deepEqual(
+    plans.map(({ id, state }) => [id, state]),
+    [['p', 'done']],
+  );
+});
+
 test('a post gives the answer recorded for its action, sends its events again, and is kept', async (t) => {
   const { player, post } = await played(t);
   const events = listen(t, `${player.url}events`);

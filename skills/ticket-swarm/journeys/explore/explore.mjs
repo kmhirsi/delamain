@@ -788,7 +788,10 @@ export async function main(argv, say = console.log) {
     ({ chromium } = await import('playwright-core'));
   } catch {
     server.stop();
-    return finish({ reason: 'The walk needs playwright-core (npm install -D playwright-core).' });
+    return finish({
+      reason:
+        'Delamain misses its package `playwright-core`: install Delamain again (npm install -g @kmhirsi/delamain).',
+    });
   }
   try {
     const seconds = 120 * (Number(values.slow ?? 1) || 1);

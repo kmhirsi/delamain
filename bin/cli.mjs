@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { runChecks } from '../skills/ticket-swarm/health/index.mjs';
+import { captureIn, ownRepo } from '../skills/ticket-swarm/journeys/own-repo.mjs';
 import { runInit } from './init.mjs';
 import { withCommand } from './on-path.mjs';
 import { runSetup } from './setup.mjs';
@@ -28,6 +29,13 @@ const SCRIPTS = {
 
 const EXPLORE = path.join(PKG_ROOT, 'skills', 'ticket-swarm', 'journeys', 'explore', 'explore.mjs');
 const WALKS = /^--(?:repo|url)(?:=|$)/u;
+
+function journeysScript(args) {
+  if (args.some((arg) => WALKS.test(arg))) {
+    return EXPLORE;
+  }
+  return ownRepo(process.cwd()) ? captureIn(process.cwd()) : SCRIPTS.journeys;
+}
 
 const ICONS = { pass: 'PASS', warn: 'WARN', fail: 'FAIL', skip: 'SKIP' };
 
@@ -206,7 +214,7 @@ if (!cmd || cmd === '--help' || cmd === '-h' || cmd === 'help') {
 } else if (cmd === 'setup') {
   await runSetup(rest);
 } else if (Object.hasOwn(SCRIPTS, cmd)) {
-  forward(cmd === 'journeys' && rest.some((arg) => WALKS.test(arg)) ? EXPLORE : SCRIPTS[cmd], rest);
+  forward(cmd === 'journeys' ? journeysScript(rest) : SCRIPTS[cmd], rest);
 } else {
   console.error(`Unknown command: ${cmd}\n`);
   printHelp();

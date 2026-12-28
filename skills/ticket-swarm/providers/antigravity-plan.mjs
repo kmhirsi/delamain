@@ -19,7 +19,7 @@ function otherServers(root, own) {
   }
 }
 
-export function planArgs({ sessionId, model, server, root }) {
+export function planArgs({ sessionId, model, effort, server, root }) {
   refuseAntigravity(root);
   const permissions = {
     allow: ['read_file(*)', `mcp(${server}/*)`],
@@ -38,6 +38,7 @@ export function planArgs({ sessionId, model, server, root }) {
     ...(sessionId ? ['--conversation', sessionId] : []),
     '--model',
     model,
+    ...(effort ? ['--effort', effort] : []),
     '--settings',
     JSON.stringify({ permissions }),
     '--disable-slash-commands',
@@ -98,6 +99,9 @@ function askInput(step, server, tool) {
     if (key in fields) {
       fields[key] = parsed(fields[key]);
     }
+  }
+  if (typeof fields.name === 'string') {
+    fields.name = parsed(fields.name) ?? fields.name;
   }
   return Array.isArray(fields.questions) ? fields : null;
 }

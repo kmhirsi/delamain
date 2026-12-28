@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { addCost, loadSession, patchSession, PlanError } from './webui-plan.mjs';
-import { mockupFile } from './webui-mockups.mjs';
-import { runTurn } from './webui-plan-turn.mjs';
+import { mockupFile, screensFor } from './webui-mockups.mjs';
+import { plannedBy, runTurn } from './webui-plan-turn.mjs';
+import { approvalBefore, withoutOld } from './webui-revisions.mjs';
 
 export const KINDS = ['present', 'absent', 'layout', 'look'];
 export const RELATIONS = ['same-row', 'above', 'inside', 'no-overflow', 'no-overlap', 'min-size'];
@@ -158,6 +159,8 @@ async function asked(ctx, sessionId, input) {
   };
 }
 
+const titleOf = (session, screen) => screensFor(session).find(({ id }) => id === screen)?.title || screen;
+
 const writing = new Map();
 const refused = new Map();
 const keyOf = (id, screen) => `${id}/${screen}`;
@@ -167,7 +170,7 @@ export function checkingOf(session, screen) {
   const approved = session.approved?.[screen] ?? null;
   const unwritten =
     approved !== null && Object.hasOwn(session.checked ?? {}, screen) && session.checked[screen] !== approved;
-  const busy = unwritten && writing.get(key) === approved;
+  const busy = unwritten && writing.get(key)?.at === approved;
   return {
     checking: busy,
     checksMissing: unwritten && !busy,
@@ -177,7 +180,8 @@ export function checkingOf(session, screen) {
 
 async function writeChecks({ home, root, id, screen, version, html, spawn, cfg }) {
   const session = loadSession({ home, id });
-  const ctx = { root: root ?? session.root, spawn, cfg, provider: session.provider ?? undefined, role: 'designer' };
+  const provider = session.provider ?? undefined;
+  const ctx = { root: root ?? session.root, spawn, cfg, provider, planned: plannedBy(session), role: 'designer' };
   const first = await asked(ctx, null, { screen, version, html, errors: [] });
   const second =
     first.errors.length > 0 ? await asked(ctx, first.sessionId, { screen, version, html, errors: first.errors }) : null;
@@ -198,7 +202,12 @@ async function writeChecks({ home, root, id, screen, version, html, spawn, cfg }
         checks: { ...s.checks, [screen]: checks },
         checkDropped: { ...s.checkDropped, [screen]: dropped },
       }),
-      revision: { by: 'designer', what: `Wrote the checks of ${screen} v${version}`, costUsd: cost, parts: ['ui'] },
+      revision: {
+        by: 'designer',
+        what: `Wrote the checks of ${titleOf(now, screen)} v${version}`,
+        costUsd: cost,
+        parts: ['ui'],
+      },
     });
   }
   return { checks, dropped };
@@ -215,32 +224,83 @@ export function startApproval({ home = homedir(), root, id, screen, version, spa
   }
   const key = keyOf(id, screen);
   const at = Number(version);
-  if (writing.get(key) === at) {
+  const again = session.approved?.[screen] === at;
+  const run = writing.get(key);
+  if (run?.at === at && again) {
     throw new PlanError(409, `The checks of ${screen} v${at} are being written.`);
   }
   const html = readFileSync(file, 'utf8');
-  const again = session.approved?.[screen] === at;
   patchSession({
     home,
     id,
     patch: (s) => ({ approved: { ...s.approved, [screen]: at }, checked: { ...s.checked, [screen]: null } }),
-    revision: again ? null : { by: 'you', what: `Approved ${screen} v${at}`, costUsd: 0, parts: ['ui'] },
+    revision: again
+      ? null
+      : { by: 'you', what: `Approved ${titleOf(session, screen)} v${at}`, costUsd: 0, parts: ['ui'] },
   });
-  writing.set(key, at);
   refused.delete(key);
-  const written = writeChecks({ home, root, id, screen, version: at, html, spawn, cfg })
+  if (run?.at === at) {
+    return { written: run.written };
+  }
+  const mine = { at };
+  writing.set(key, mine);
+  mine.written = writeChecks({ home, root, id, screen, version: at, html, spawn, cfg })
     .catch((error) => {
-      if (writing.get(key) === at) {
+      if (writing.get(key) === mine) {
         refused.set(key, error.message);
       }
       throw error;
     })
     .finally(() => {
-      if (writing.get(key) === at) {
+      if (writing.get(key) === mine) {
         writing.delete(key);
       }
     });
-  return { written };
+  return { written: mine.written };
+}
+
+const without = (map, key) => Object.fromEntries(Object.entries(map ?? {}).filter(([one]) => one !== key));
+
+const withOne = (map, key, value) => (value === undefined ? without(map, key) : { ...map, [key]: value });
+
+export function takeBackApproval({ home = homedir(), id, screen, version }) {
+  const session = loadSession({ home, id });
+  if (!session) {
+    throw new PlanError(404, 'No such session.');
+  }
+  if (session.published) {
+    throw new PlanError(409, 'The tickets are on the board: an approval can no longer be taken back.');
+  }
+  const at = Number(version);
+  if (!at || session.approved?.[screen] !== at) {
+    throw new PlanError(409, 'This version is not the approved one any more.');
+  }
+  refused.delete(keyOf(id, screen));
+  return patchSession({
+    home,
+    id,
+    patch: (s) => {
+      const signoff = withoutOld(s.signoff, ['ui']);
+      const before = approvalBefore(s, screen);
+      if (!before) {
+        return { signoff, approved: without(s.approved, screen), checked: without(s.checked, screen) };
+      }
+      return {
+        signoff,
+        approved: { ...s.approved, [screen]: before.version },
+        checked: withOne(s.checked, screen, before.checked),
+        checks: withOne(s.checks, screen, before.checks),
+        checkDropped: withOne(s.checkDropped, screen, before.dropped),
+      };
+    },
+    revision: (next) => ({
+      by: 'you',
+      what: `Took back the approval of ${titleOf(session, screen)} v${at}${next.approved[screen] ? `: v${next.approved[screen]} is the approved one again` : ''}`,
+      costUsd: 0,
+      parts: ['ui'],
+      tookBack: screen,
+    }),
+  });
 }
 
 export async function approve(input) {

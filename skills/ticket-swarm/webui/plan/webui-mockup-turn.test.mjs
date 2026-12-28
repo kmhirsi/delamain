@@ -82,3 +82,23 @@ test('a component is drawn on a tight sheet: its PNG is cropped, and its version
   restoreMockup({ home, id: 's1', screen: 'component-pin-card', v: 1 });
   assert.equal(loadSession({ home, id: 's1' }).mockupVersions['component-pin-card'][2].cropped, true);
 });
+
+test('a screen keeps the components that its drawing marks, also once restored; an unmarked one keeps none', async (t) => {
+  const home = tempDir(t, 'mockup-uses-');
+  seed(home);
+  const marked = drawn('x', 0.05).replace(
+    '<p>x</p>',
+    String.raw`<p data-component=\"Switch\" data-change=\"changed\">x</p>`,
+  );
+  const { spawn, calls } = fakeClaude([drawn('plain', 0.05), marked]);
+  const ctx = { home, root: home, spawn, render, provider: 'claude' };
+  await mockupTurn(ctx, { id: 's1', screen: SCREEN });
+  await mockupTurn(ctx, { id: 's1', screen: SCREEN, ask: 'Mark it' });
+  assert.match(calls[0].stdin, /data-component="<its name>"/u);
+  const { mockupVersions, mockupChat } = loadSession({ home, id: 's1' });
+  assert.equal(mockupVersions.board[1].uses, undefined);
+  assert.deepEqual(mockupVersions.board[2].uses, [{ name: 'Switch', change: 'changed' }]);
+  assert.ok(mockupChat.every((one) => !('uses' in one)));
+  restoreMockup({ home, id: 's1', screen: 'board', v: 2 });
+  assert.deepEqual(loadSession({ home, id: 's1' }).mockupVersions.board[3].uses, mockupVersions.board[2].uses);
+});

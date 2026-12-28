@@ -11,6 +11,7 @@ import {
   listMockups,
   mockupErrors,
   mockupFile,
+  mockupPicture,
   saveMockup,
   screensFor,
   screensOf,
@@ -80,8 +81,61 @@ test('saveMockup lists a version once its picture is made, also when the picture
   await saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: watched });
   assert.deepEqual(seen, [[[], true]]);
   assert.deepEqual(versions(), [1]);
-  await assert.rejects(saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: broken }), /no browser/u);
+  const forms = [
+    { id: 'desktop-dark', width: 1440, theme: 'dark', main: true },
+    { id: 'phone-dark', width: 390, theme: 'dark' },
+  ];
+  const saved = await saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: broken, crop: true, forms });
   assert.deepEqual(versions(), [1, 2]);
+  assert.equal(saved.version, 2, 'the drawing is kept: only its picture is missing');
+  assert.equal(saved.noPicture, 'no browser');
+  assert.deepEqual([saved.cropped, saved.forms], [true, forms], 'what the picture needs later is kept');
+});
+
+const until = async (ask) => {
+  const found = ask();
+  if (!found?.making) {
+    return found;
+  }
+  await new Promise((resolve) => setImmediate(resolve));
+  return until(ask);
+};
+
+test('mockupPicture makes a missing picture once, one at a time, from the saved drawing', async () => {
+  const home = tmp();
+  await saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: broken });
+  await saveMockup({ home, id: 's1', screen: 'map', html: GOOD, render: broken });
+  let open = 0;
+  const drawn = [];
+  const slow = async (htmlPath, pngPath, options) => {
+    open += 1;
+    assert.equal(open, 1, 'one browser at a time');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(readFileSync(htmlPath, 'utf8'), GOOD);
+    writeFileSync(pngPath, 'PNG');
+    drawn.push(options);
+    open -= 1;
+  };
+  const ask = (screen) => () => mockupPicture({ home, id: 's1', screen, v: 1, render: slow });
+  assert.deepEqual(ask('board')(), { making: true });
+  assert.deepEqual(ask('board')(), { making: true });
+  assert.deepEqual(ask('map')(), { making: true });
+  assert.equal(path.basename((await until(ask('board'))).file), 'v1.png');
+  assert.equal(path.basename((await until(ask('map'))).file), 'v1.png');
+  assert.deepEqual(drawn, [
+    { width: 1440, theme: 'dark', crop: false },
+    { width: 1440, theme: 'dark', crop: false },
+  ]);
+  assert.equal(mockupPicture({ home, id: 's1', screen: 'board', v: 9, render: slow }), null);
+  assert.equal(mockupPicture({ home, id: 's1', screen: 'board', v: 1, form: 'phone-dark', render: slow }), null);
+});
+
+test('mockupPicture says why a picture failed, and tries again the next time', async () => {
+  const home = tmp();
+  await saveMockup({ home, id: 's1', screen: 'board', html: GOOD, render: broken });
+  const ask = (draw) => () => mockupPicture({ home, id: 's1', screen: 'board', v: 1, render: draw });
+  assert.deepEqual(await until(ask(broken)), { error: 'no browser' });
+  assert.equal(path.basename((await until(ask(render))).file), 'v1.png');
 });
 
 test('saveMockup refuses HTML that loads an outside resource', async () => {
