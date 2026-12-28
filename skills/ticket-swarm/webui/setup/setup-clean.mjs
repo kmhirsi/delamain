@@ -50,7 +50,7 @@ const SETUP_FILES = [
 ];
 const STORY_DRAFTS = [`${SWARM}/discovery/stories-first.draft`, `${SWARM}/discovery/stories-update.draft`];
 const NAMES = 'delamain|ticket-swarm|update-gh-board|docs/agents/(board|issue-tracker|triage-labels|domain)\\.';
-const EMPTY_GLOSSARY =
+export const EMPTY_GLOSSARY =
   /^# Glossary\s+Canonical domain terms for this repository\.[^\n]*\s+\| Term[^\n]*\s+\|[ |-]*\s*$/u;
 const GUIDE_START = /^## (?:Agent skills|Private mode)\s*$/u;
 const OURS_IN_GUIDE = /docs\/agents\/|swarm\.mjs|delamain/iu;
