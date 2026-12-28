@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { runInit } from './init.mjs';
+import { runSetup } from './setup.mjs';
 import { recordUserInstall, refreshUserInstall } from './user-install.mjs';
 
 function tempDir(t) {
@@ -89,6 +90,20 @@ void test('setup of a repo copies nothing when the skills are installed for all 
   runInit(['--force', '--root', root], { ...deps, userSkills: true });
   assert.equal(existsSync(path.join(root, '.claude')), false);
   assert.match(logs.join('\n'), /this repo uses the ones in/u);
+});
+
+void test('with --skills-home the first setup fills the home folder, and the repo gets only docs', async (t) => {
+  const home = tempDir(t);
+  const root = tempDir(t);
+  const did = { runInit: (args, deps) => runInit(args, { ...quiet, ...deps }), exec: () => '', home, log: () => {} };
+  const kept = path.join('.claude', 'skills', 'ticket-swarm', 'SKILL.md');
+  await runSetup(['--root', root, '--local', '--no-agent', '--skills-home'], did);
+  assert.ok(existsSync(path.join(home, kept)));
+  assert.ok(existsSync(path.join(root, 'CLAUDE.md')));
+  assert.equal(existsSync(path.join(root, '.claude')), false);
+  const own = tempDir(t);
+  await runSetup(['--root', own, '--local', '--no-agent'], { ...did, home: tempDir(t) });
+  assert.ok(existsSync(path.join(own, kept)), 'without it the repo gets a copy');
 });
 
 void test('a repo that has its own copies gets them updated, and delamain init always copies', (t) => {

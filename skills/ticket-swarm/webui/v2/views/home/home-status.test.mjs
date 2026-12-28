@@ -20,12 +20,12 @@ const line = (m, view, extra) => {
   return [words, tone];
 };
 
-test('the status row has one tile per view of the app but Home, the page of one feature, the Guide and Remote control', () => {
+test('the status row has one tile per view of the app but Home, the page of one feature, the Guide, Remote control, the setup and the projects', () => {
   const shown = AXES.map((a) => a.view);
 
   assert.deepEqual(
     shown.toSorted(),
-    VIEWS.filter((v) => !['home', 'feature', 'guide', 'remote'].includes(v)).toSorted(),
+    VIEWS.filter((v) => !['home', 'feature', 'guide', 'remote', 'start', 'projects'].includes(v)).toSorted(),
   );
   assert.deepEqual(
     tilesOf(model()).map((t) => t.hash),

@@ -7,6 +7,7 @@ import { enterPrivate, privateState } from '../skills/ticket-swarm/private/state
 import { syncDocs } from '../skills/ticket-swarm/private/sync.mjs';
 import { PROJECT_GUIDE } from './init.mjs';
 import { buildMapMd, ensureTriageLabels, GLOSSARY_MD, parseGitHubRemote, readSeed, scaffoldFile } from './setup.mjs';
+import { installAtHome } from './user-install.mjs';
 
 const BOARD = 'docs/agents/board.json';
 const PUSHERS = new Set(['ADMIN', 'MAINTAIN', 'WRITE']);
@@ -81,9 +82,7 @@ export function planPrivate(root, values, { exec }) {
   const canPush = PUSHERS.has(permission?.viewerPermission);
   const fork = values.fork ?? mark?.fork?.repo ?? null;
   const warnings =
-    canPush || fork
-      ? []
-      : [`You cannot push to ${sharedRepo}: fork it (gh repo fork ${sharedRepo}) and pass --fork <owner/name>.`];
+    canPush || fork ? [] : [`You cannot push to ${sharedRepo}. Fork it on GitHub, then give the name of your fork.`];
   const steps = [
     visibility ? `Use your private repo ${ticketRepo}` : `Create the private repo ${ticketRepo}`,
     `Mark this clone private: nothing reaches ${sharedRepo} without your approval`,
@@ -171,7 +170,9 @@ export async function runPrivateSetup(root, values, { exec, runInit, initBoard, 
   const plan = planPrivate(root, values, { exec });
   const { origin, ...shown } = plan;
   if (values['dry-run']) {
-    log(values.json ? JSON.stringify(shown, null, 2) : [...plan.steps, ...plan.problems, ...plan.warnings].join('\n'));
+    const hints = plan.warnings.length > 0 ? [`gh repo fork ${plan.sharedRepo}, then --fork <owner/name>`] : [];
+    const lines = [...plan.steps, ...plan.problems, ...plan.warnings, ...hints];
+    log(values.json ? JSON.stringify(shown, null, 2) : lines.join('\n'));
     return shown;
   }
   if (plan.problems.length > 0) {
@@ -194,6 +195,9 @@ export async function runPrivateSetup(root, values, { exec, runInit, initBoard, 
   guardEnv(root);
   restoreStore(root);
   syncDocs(root);
+  if (values['skills-home']) {
+    installAtHome({ root, runInit, log, home });
+  }
   runInit(['--force', '--root', root, '--target', 'claude'], { log, nextSteps: false, userSkills: true, home });
   const warnings = [...plan.warnings];
   const [owner, repo] = plan.ticketRepo.split('/');

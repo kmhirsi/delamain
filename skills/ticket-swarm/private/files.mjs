@@ -37,15 +37,19 @@ export const gitText = (cwd, args, opts) => gitRaw(cwd, args, opts).toString('ut
 
 const listed = (cwd, args) => gitRaw(cwd, args).toString('utf8').split('\0').filter(Boolean);
 
+export const UPSTREAM_ARGS = ['for-each-ref', '--format=%(refname) %(objectname)', ...DEFAULT_REFS];
+
+export function upstreamIn(found) {
+  const commits = new Map(found.split(/\r?\n/u).map((line) => line.split(' ')));
+  return commits.get(DEFAULT_REFS.find((ref) => commits.has(ref))) ?? null;
+}
+
 export function upstreamOf(root) {
-  let found;
   try {
-    found = gitText(root, ['for-each-ref', '--format=%(refname) %(objectname)', ...DEFAULT_REFS]);
+    return upstreamIn(gitText(root, UPSTREAM_ARGS));
   } catch {
     return null;
   }
-  const commits = new Map(found.split('\n').map((line) => line.split(' ')));
-  return commits.get(DEFAULT_REFS.find((ref) => commits.has(ref))) ?? null;
 }
 
 export const isDocPath = (file) => DOC_FILES.includes(file) || DOC_DIRS.some((dir) => file.startsWith(dir));

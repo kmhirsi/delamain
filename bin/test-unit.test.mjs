@@ -365,6 +365,7 @@ END_TO_END.push(
   'skills/ticket-swarm/webui/v2/views/health/health.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/map/lanes-orch-life.e2e.test.mjs',
   'skills/ticket-swarm/webui/v2/views/ui/ui.e2e.test.mjs',
+  'skills/ticket-swarm/webui/setup/setup-walk.e2e.test.mjs',
 );
 
 const SPLIT = new Set(

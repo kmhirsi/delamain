@@ -11,6 +11,7 @@ import { openBrowser } from './webui/server/webui-open.mjs';
 import { remoteControl } from './webui/server/webui-remote.mjs';
 import { builder } from './webui/codebase/webui-codebase-thread.mjs';
 import { startServer } from './webui/server/webui-server.mjs';
+import { LAUNCHER_PORT, startLauncher } from './webui/server/webui-launcher.mjs';
 import { shoot } from './webui/server/webui-shot.mjs';
 import { findTailscale, remoteAllowed, runWith } from './webui/server/webui-tailscale.mjs';
 
@@ -21,7 +22,7 @@ const DEFAULT_PORT = 4471;
 
 const HELP = `delamain webui: local server and live page for ticket swarm runs
   --port <n>            port to listen on (default: swarm.webuiPort or ${DEFAULT_PORT})
-  --root <dir>          repository root (default: current git repo)
+  --root <dir>          repository root (default: current git repo; outside one, a page to pick a project)
   --no-open             do not open the Web UI URL in a browser
   --shot <out.png|dir>  render a screenshot and exit; a folder gets <view>-<width>-<theme>.png
   --view <name>         view hash to capture with --shot (e.g. plan); ui-check/<n> is the UI check tab of ticket <n>
@@ -71,6 +72,23 @@ function remoteOf({ root, home, url }) {
   return remoteControl({ home, root, port, find: tailscaleHere, spawn });
 }
 
+export function repoHere(read = repoRoot) {
+  try {
+    return read();
+  } catch {
+    return null;
+  }
+}
+
+async function pickProject({ port, 'no-open': quiet }) {
+  const launcher = await startLauncher({ home: homedir(), port: Number(port ?? LAUNCHER_PORT) });
+  console.log(`Delamain, pick a project: ${launcher.url}`);
+  endOnSignal(launcher);
+  if (!quiet) {
+    openBrowser(launcher.url);
+  }
+}
+
 export async function main(argv) {
   const { values } = parseArgs({
     args: argv,
@@ -90,7 +108,15 @@ export async function main(argv) {
     console.log(HELP);
     return;
   }
-  const root = path.resolve(values.root ?? repoRoot());
+  const here = values.root ?? repoHere();
+  if (here === null) {
+    if (values.shot) {
+      throw new Error('This folder is not in a git repo: give one with --root.');
+    }
+    await pickProject(values);
+    return;
+  }
+  const root = path.resolve(here);
   const home = existsSync(path.join(root, 'webui-data.json')) ? root : homedir();
   const fallback = values.shot ? 0 : configPort(root);
   const quit = values.shot

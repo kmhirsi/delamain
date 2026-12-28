@@ -16,7 +16,7 @@ import { onPath } from '../../providers/find-bin.mjs';
 import { sh } from '../../runner/run-files/proc.mjs';
 import { git } from '../model/webui-git.mjs';
 import { guard, readBody, reply } from '../server/webui-http.mjs';
-import { readKept, writeKept } from './webui-codebase-kept.mjs';
+import { readKept, writeKept } from './webui-codebase-records.mjs';
 
 const FILE = 'scans.json';
 const WAIT_MS = 5 * 60e3;

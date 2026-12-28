@@ -34,8 +34,9 @@ function printHelp() {
   console.log(`delamain v${PKG.version} — Delamain Web UI, autonomous agent swarms, health monitor & workflow toolkit
 
 Usage:
+  delamain                     Open the Web UI here, or a page to pick or start a project
   delamain demo [options]      Play a recorded run in the browser: no login, no agents, no cost
-  delamain webui [options]     Launch the Delamain Web UI (alias: ui)
+  delamain webui [options]     Launch the Delamain Web UI (alias: ui); outside a repo, pick a project
   delamain health [options]    Check repo readiness for autonomous agents
   delamain swarm <args...>     Run or manage a ticket swarm
   delamain board <args...>     Read or update the GitHub Projects board
@@ -186,7 +187,8 @@ function updateUserSkills() {
   }
 }
 
-const [cmd, ...rest] = process.argv.slice(2);
+const [asked, ...rest] = process.argv.slice(2);
+const cmd = asked ?? (process.stdout.isTTY ? 'webui' : undefined);
 
 if (UPDATES_SKILLS.has(cmd)) {
   updateUserSkills();
