@@ -94,7 +94,7 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
-  border: 2px solid var(--amber);
+  border: var(--bar) solid var(--amber);
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--amber) 14%, var(--panel));
 }
