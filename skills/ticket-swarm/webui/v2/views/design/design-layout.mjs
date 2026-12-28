@@ -63,7 +63,7 @@ function edgeOf(rect, point) {
 
 const round = (n) => Math.round(n * 10) / 10;
 
-function lineOf(card, b, start, cards = []) {
+function lineOf(card, b, start, { cards, words = 0, labels = [] }) {
   const a = start ?? card;
   const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const bend = Math.min(BEND.most, length * BEND.share);
@@ -75,29 +75,54 @@ function lineOf(card, b, start, cards = []) {
   const to = edgeOf(b, control);
   return {
     d: `M${round(from.x)},${round(from.y)} Q${round(control.x)},${round(control.y)} ${round(to.x)},${round(to.y)}`,
-    mid: labelAt(from, control, to, cards),
+    mid: labelAt([from, control, to], cards, { words, labels }),
   };
 }
 
-const LABEL = { left: 70, right: 70, top: 22, bottom: 42 };
-const LABEL_AT = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74];
+const LABEL = { half: 26, letter: 4.5, most: 130, top: 26, bottom: 6, room: 6 };
+const LABEL_AT = [0.5, 0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.26, 0.74, 0.2, 0.8, 0.14, 0.86];
+const OVER = { name: 20, label: 12, card: 1, away: 400 };
 
 const pointAt = (from, control, to, t) => ({
   x: round((1 - t) ** 2 * from.x + 2 * t * (1 - t) * control.x + t ** 2 * to.x),
   y: round((1 - t) ** 2 * from.y + 2 * t * (1 - t) * control.y + t ** 2 * to.y),
 });
 
-function labelAt(from, control, to, cards) {
-  const free = (at) =>
-    cards.every(
-      (card) =>
-        at.x + LABEL.right < card.x - card.width / 2 ||
-        at.x - LABEL.left > card.x + card.width / 2 ||
-        at.y + LABEL.bottom < card.y - card.height / 2 ||
-        at.y - LABEL.top > card.y + card.height / 2,
+const overlap = (a, b) =>
+  Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+  Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+const sidesOf = ({ x, y, width, height }) => ({
+  left: x - width / 2,
+  right: x + width / 2,
+  top: y - height / 2,
+  bottom: y + height / 2,
+});
+
+const nameSides = (card) => {
+  const sides = sidesOf(card);
+  return { ...sides, top: sides.bottom - BUBBLE };
+};
+
+function labelSides(at, words) {
+  const wide = Math.min(LABEL.most, LABEL.half + words * LABEL.letter) + LABEL.room;
+  return { left: at.x - wide, right: at.x + wide, top: at.y - LABEL.top, bottom: at.y + LABEL.bottom };
+}
+
+function labelAt(curve, cards, { words, labels }) {
+  const cost = (t) => {
+    const own = labelSides(pointAt(...curve, t), words);
+    const on = (sides, price) => overlap(own, sides) * price;
+    return (
+      Math.abs(t - 0.5) * OVER.away +
+      cards.reduce((sum, card) => sum + on(sidesOf(card), OVER.card) + on(nameSides(card), OVER.name), 0) +
+      labels.reduce((sum, one) => sum + on(one, OVER.label), 0)
     );
-  const spots = LABEL_AT.map((t) => pointAt(from, control, to, t));
-  return spots.find(free) ?? spots[0];
+  };
+  const costs = LABEL_AT.map(cost);
+  const at = pointAt(...curve, LABEL_AT[costs.indexOf(Math.min(...costs))]);
+  labels.push(labelSides(at, words));
+  return at;
 }
 
 const OF_SHELL = new Set(['command', 'panel']);
@@ -478,9 +503,10 @@ export function layoutMap(map) {
     addGhosts({ places, groups }, map, ghosts);
   }
   const layout = { places, edges: new Map(), groups: shapesOf(places, groups) };
+  const labels = [];
   for (const edge of map.edges) {
     const spot = map.places.find((place) => place.id === edge.from)?.spots?.find((one) => one.way === edge.key);
-    layout.edges.set(edge.key, lineFrom(layout, edge, spot?.box ?? null));
+    layout.edges.set(edge.key, lineFrom(layout, edge, spot?.box ?? null, labels));
   }
   return layout;
 }
@@ -495,9 +521,15 @@ export function boxRect(rect, box) {
   };
 }
 
-export function lineFrom(layout, edge, box) {
+const lettersOf = (edge) => Math.max(0, ...(edge.uses ?? []).map((use) => use.label?.length ?? 0));
+
+export function lineFrom(layout, edge, box, labels = []) {
   const from = layout.places.get(edge.from);
-  return lineOf(from, layout.places.get(edge.to), box ? boxRect(from, box) : undefined, [...layout.places.values()]);
+  return lineOf(from, layout.places.get(edge.to), box ? boxRect(from, box) : undefined, {
+    cards: [...layout.places.values()],
+    words: lettersOf(edge),
+    labels,
+  });
 }
 
 export function rectOf(layout, ids) {
