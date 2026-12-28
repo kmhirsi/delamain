@@ -52,7 +52,7 @@ function bashCommand(rule) {
 
 const LOCK_LINE = String.raw`node\s[^;&|]*swarm\.mjs"?\slock\s[^;&|]*$`;
 
-const COMMIT_LINE = String.raw`(?!git\x20commit(?:\x20+(?:[^\s;&|"'\x60$()<>]|"[^"\x60$\\]*"|'[^']*')+)+$)`;
+const COMMIT_LINE = String.raw`^(?!git\x20commit(?:\x20+(?:[^\s;&|"'\x60$()<>]|"[^"\x60$\\]*"|'[^']*')+)+$)`;
 const honest = (cmd) => (/^(?:git|gh|npm) /u.test(cmd) ? COMMIT_LINE : '');
 
 function denyRule(rule) {

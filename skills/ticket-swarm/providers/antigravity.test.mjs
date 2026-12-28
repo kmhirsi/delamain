@@ -205,7 +205,7 @@ void test('agyPermissions gives allow and deny lists, deny shell rules matching 
     for (const rule of deny.filter((r) => r.startsWith('command('))) {
       assert.match(
         rule,
-        /^command\(regex:(?:\(\?!.*\))?(?:\.|\[\\s\\S\])\*[\s\S]*(?:\.|\[\\s\\S\])\*\)$/u,
+        /^command\(regex:\^?(?:\(\?!.*\))?(?:\.|\[\\s\\S\])\*[\s\S]*(?:\.|\[\\s\\S\])\*\)$/u,
         `${role}: ${rule}`,
       );
     }

@@ -103,7 +103,7 @@ function denyOf(args) {
 const workerDeny = (role) =>
   denyOf(antigravityProvider.prepareRun({ role, model: 'sonnet', prompt: 'go', cfg: {} }).args);
 
-const HONEST = String.raw`(?!git\x20commit(?:\x20+(?:[^\s;&|"'\x60$()<>]|"[^"\x60$\\]*"|'[^']*')+)+$)`;
+const HONEST = String.raw`^(?!git\x20commit(?:\x20+(?:[^\s;&|"'\x60$()<>]|"[^"\x60$\\]*"|'[^']*')+)+$)`;
 
 const orchDeny = () => denyOf(antigravityProvider.orchArgs({ prompt: 'go', model: 'opus', cfg: {} }));
 
