@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -150,6 +151,58 @@ test('it goes stale when the guard changes, and runs again with no agent', async
   assert.equal(again.seen.runs.length, 3);
   writeFileSync(path.join(root, FILE), 'other');
   assert.deepEqual(attacksOf(root)['walk-in'].changed, [FILE]);
+});
+
+const RULE = 'app/rule.py';
+const RESTS = 'from app.rule import dots\n';
+
+function restingRepo(t) {
+  const root = repoOf(t);
+  spawnSync('git', ['init', '-q'], { cwd: root });
+  writeFileSync(path.join(root, GUARD), `${CODE}${RESTS}`);
+  writeFileSync(path.join(root, RULE), 'dots = ".."\n');
+  writeFileSync(path.join(root, 'app', 'other.py'), 'import app.lock\n');
+  return root;
+}
+
+test('it goes stale when a file that the guard imports changes, and names that file', async (t) => {
+  const root = restingRepo(t);
+  const { attack } = await handIn(root);
+  assert.deepEqual([attack.state, attack.changed], ['held', []]);
+  writeFileSync(path.join(root, 'app', 'other.py'), 'import app.lock, os\n');
+  assert.deepEqual(attacksOf(root)['walk-in'].changed, []);
+  writeFileSync(path.join(root, RULE), 'dots = "..."\n');
+  assert.deepEqual(attacksOf(root)['walk-in'].changed, [RULE]);
+  await actOnAttack(root, { act: 'run', threat: 'walk-in' }, stage());
+  assert.deepEqual(attacksOf(root)['walk-in'].changed, []);
+  rmSync(path.join(root, RULE));
+  assert.deepEqual(attacksOf(root)['walk-in'].changed, [RULE]);
+});
+
+test('it goes stale when a file that only the attack imports changes, or changes while it runs', async (t) => {
+  const root = restingRepo(t);
+  const input = { ...HANDED, attack: `from app.door import open_door\n${SOURCE}` };
+  await handIn(root, stage(), input);
+  writeFileSync(path.join(root, 'app', 'door.py'), 'open_door(1)\n');
+  assert.deepEqual(attacksOf(root)['walk-in'].changed, ['app/door.py']);
+  const given = stage();
+  const { run } = given;
+  given.run = (one) => {
+    writeFileSync(path.join(root, RULE), 'dots = "."\n');
+    return run(one);
+  };
+  await actOnAttack(root, { act: 'run', threat: 'walk-in' }, given);
+  assert.deepEqual(attacksOf(root)['walk-in'].changed, [RULE]);
+});
+
+test('an attack kept before the imports were noted is still read', async (t) => {
+  const root = restingRepo(t);
+  await handIn(root);
+  const file = path.join(root, '.claude', 'swarm', 'audits', 'attacks.json');
+  const kept = JSON.parse(readFileSync(file, 'utf8'));
+  delete kept['walk-in'].rests;
+  writeFileSync(file, JSON.stringify(kept));
+  assert.deepEqual([attacksOf(root)['walk-in'].state, attacksOf(root)['walk-in'].changed], ['held', []]);
 });
 
 test('an attack that misses the removed guard is too weak, and keeps no file', async (t) => {

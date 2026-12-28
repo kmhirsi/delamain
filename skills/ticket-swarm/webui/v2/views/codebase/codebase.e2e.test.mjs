@@ -2778,8 +2778,11 @@ void test('an attack that misses a missing guard is too weak, and never counts',
 });
 
 void test('an attack goes out of date when the code of the guard changes', OPTIONS, async (t) => {
-  const { box, block } = await attackedModel(t, { ...ATTACK, changed: ['saves/store.mjs'] });
-  await block.getByText('store.mjs changed since 2026-12-28.').waitFor();
+  const { box, block } = await attackedModel(t, {
+    ...ATTACK,
+    changed: ['saves/store.mjs', 'saves/a.mjs', 'saves/b.mjs', 'saves/c.mjs', 'saves/d.mjs'],
+  });
+  await block.getByText('store.mjs, a.mjs, b.mjs and 2 more changed since 2026-12-28.').waitFor();
   assert.equal(await block.getAttribute('data-attack'), 'stale');
   assert.equal(await box.locator('.th-proofs a, .th-proofs button', { hasText: 'Attacked' }).count(), 0);
   await block.locator('[data-act="run-attack"]').waitFor();
