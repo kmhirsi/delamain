@@ -38,14 +38,26 @@ export function kindOf(state, parent) {
   return state.expanded ? 'panel' : 'tab';
 }
 
+function namedApart(name, via, given) {
+  const label = via?.label?.trim();
+  const first = given.has(name) && label && label !== name ? `${name}: ${label}` : name;
+  let own = first;
+  for (let n = 2; given.has(own); n += 1) {
+    own = `${first} (${n})`;
+  }
+  given.add(own);
+  return own;
+}
+
 export function walkOf(explored) {
   const taken = new Set();
+  const given = new Set();
   const ids = new Map();
   const places = explored.states.map((state) => {
     const parent = explored.states[state.parent] ?? null;
     const id = slugOf(nameOf(state), taken);
     ids.set(state.index, id);
-    return { state, parent, id, name: nameOf(state), kind: kindOf(state, parent) };
+    return { state, parent, id, name: namedApart(nameOf(state), state.via, given), kind: kindOf(state, parent) };
   });
   const roots = new Map();
   for (const place of places) {
