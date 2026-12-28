@@ -14,6 +14,16 @@ test('the actors stand on the left and the assets on the right, inside the room'
   assert.ok(heads.from.y < from[0].y);
 });
 
+test('beside an open chat the two columns are slim, so the map keeps most of the room', () => {
+  const tight = { ...ROOM, right: ROOM.left + 550 };
+  const { from, to, slim } = chipSpots({ actors: people(3), assets: people(2) }, tight);
+  assert.ok(slim && !chipSpots({ actors: [], assets: [] }, ROOM).slim);
+  const { left, right } = insetsOf({ room: tight });
+  assert.ok(550 - left - right > 275);
+  assert.ok(from[0].x + from[0].width <= tight.left + left);
+  assert.ok(to[0].x >= tight.right - right);
+});
+
 test('many chips draw closer and never overlap the next one', () => {
   const { from } = chipSpots({ actors: people(16), assets: [] }, ROOM);
   assert.ok(from.every((one) => one.tight));
@@ -25,7 +35,7 @@ test('many chips draw closer and never overlap the next one', () => {
 test('the shelf keeps between the two columns and pages through what does not fit', () => {
   const files = Array.from({ length: 9 }, (_, at) => `f${at}`);
   const first = dockSpots(files, ROOM);
-  const inset = insetsOf({ dock: true });
+  const inset = insetsOf({ dock: true, room: ROOM });
   assert.ok(first.box.x >= ROOM.left + inset.left);
   assert.ok(first.box.x + first.box.width <= ROOM.right - inset.right + 1);
   assert.equal(first.spots.size + first.more.length, files.length);

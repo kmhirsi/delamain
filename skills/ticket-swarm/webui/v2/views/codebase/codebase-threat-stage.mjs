@@ -91,10 +91,8 @@ export function threatStage({ base, camera, room, open, again, changed, draft })
   const sides = () => on && !narrow && isDrawn(model());
   const modelTab = () => isDraft(model()) && kept.tab === 'model' && !query.threat && !query.who;
   const bare = () => modelTab() && !draft;
-  const insets = () =>
-    on && !narrow
-      ? { ...(sides() ? insetsOf({}) : NO_INSETS), bottom: insetsOf({ dock: dock.length > 0 }).bottom }
-      : NO_INSETS;
+  const full = () => insetsOf({ dock: dock.length > 0, room: room() });
+  const insets = () => (on && !narrow ? { ...(sides() ? full() : NO_INSETS), bottom: full().bottom } : NO_INSETS);
   const space = () => ({ ...room(), top: TOP, inset: insets() });
   const map = threatMap({
     base,

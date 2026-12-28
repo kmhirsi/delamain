@@ -52,6 +52,10 @@
 }
 
 .th-chip small {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--text-small);
 }
@@ -60,6 +64,12 @@
   padding: var(--space-half) var(--space-3);
 }
 
+.th-chip[data-slim] {
+  padding: var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.th-chip[data-slim] small,
 .th-chip[data-tight] small {
   display: none;
 }
