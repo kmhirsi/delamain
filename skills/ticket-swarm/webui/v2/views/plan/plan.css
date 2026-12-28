@@ -479,6 +479,7 @@ article > .draft-suggestion {
 }
 
 .plan-group h2,
+.talk-option-row,
 .pf-quick header,
 .delegate-gate li {
   display: flex;

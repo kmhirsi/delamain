@@ -1115,6 +1115,7 @@
   margin: 0;
 }
 
+.loud-choice h3,
 .dz-draft h3 {
   display: flex;
   flex-wrap: wrap;
