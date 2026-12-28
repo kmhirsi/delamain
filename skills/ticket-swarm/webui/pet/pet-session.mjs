@@ -6,7 +6,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { recordTurn, usageSince } from '../../agent-streams/usage/ledger.mjs';
-import { FINDINGS_COMMAND } from '../../health/index.mjs';
+import { FINDINGS_COMMAND, takeNotes } from '../../health/index.mjs';
 import { THREAT_DOC } from '../../health/architecture/threat-model.mjs';
 import { SERVER } from '../../mcp/home-mcp.mjs';
 import { findAgy } from '../../providers/antigravity.mjs';
@@ -32,6 +32,7 @@ import {
 import { modelName, normalSettings, PROVIDERS } from './pet-providers.mjs';
 import {
   ATTACK_CALL,
+  NOTES_CALL,
   draftId,
   emptyThread,
   FINDING_CALLS,
@@ -77,7 +78,7 @@ export function petArgs({ settings, session, allow = [], root = process.cwd() })
     JSON.stringify(
       withGuards(root, {
         permissions: {
-          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, ...FINDING_CALLS],
+          allow: [...allow, SHOW_TOOL, PROPOSE_TOOL, REPORT_TOOL, ATTACK_CALL, NOTES_CALL, ...FINDING_CALLS],
           deny: [`Edit(${THREAT_DOC})`],
         },
       }),
@@ -330,6 +331,10 @@ export function petSessions({
     [REPORT_TOOL]: (_t, input) => {
       const read = takeAudit(root, input, { now: now() });
       return read.ok ? { ...read, card: { found: read.findings.length, dropped: read.dropped.length } } : read;
+    },
+    [NOTES_CALL]: (_t, input) => {
+      const read = takeNotes(root, input, { now: now() });
+      return read.ok ? { ...read, card: { found: read.notes.length, dropped: read.dropped.length } } : read;
     },
     [ATTACK_CALL]: (t, input) => {
       return takeAttack(root, input, { provider: t.settings.provider, now });

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { architectureOf, readArchitecture, READER, recordArchitecture } from '../../health/architecture-record.mjs';
 import { runCoverage } from '../../health/coverage-record.mjs';
-import { execFile, lensesOf, recordsAt } from '../../health/index.mjs';
+import { execFile, lensesOf, notesOf, recordsAt } from '../../health/index.mjs';
 import { guard, reply } from '../server/webui-http.mjs';
 import { git } from '../model/webui-git.mjs';
 import { checkoutOf } from '../../health/architecture/checkout.mjs';
@@ -144,7 +144,7 @@ export function branchesRoute({ root }) {
 
 export function servedOf(root, snapshot, branch = null) {
   const records = recordsAt(root, snapshot);
-  const lenses = lensesOf(snapshot, { records });
+  const lenses = lensesOf(snapshot, { records, notes: branch === null ? notesOf(root) : [] });
   const rows = records[0]?.files ?? [];
   const fileStates = Object.fromEntries(
     rows.map(({ file, grade, coverage, issues, churn }) => [file, { grade, coverage, issues, churn }]),

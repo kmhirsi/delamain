@@ -424,22 +424,40 @@ const reportWords = ({ found, dropped }) =>
 
 const attackWords = () => 'It waits for you. Look at it on the map and run it from there.';
 
+const noteWords = ({ found, dropped }) =>
+  [
+    found === 0 ? 'Nothing to note.' : `${found} in the findings. They are advice, and block nothing.`,
+    dropped > 0 ? `${dropped} left out: not in the code.` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+const threatPlace = (item) => ({ lens: 'security', threat: item.threat });
+
 const HANDED_IN = {
   audited: { label: 'An audit', name: 'Audit', busy: 'Looking for each line in the code…', words: reportWords },
   attacked: { label: 'An attack', name: 'Attack', busy: 'Checking the attack…', words: attackWords },
+  noted: {
+    label: 'Design notes',
+    name: 'Design notes',
+    busy: 'Looking for each line in the code…',
+    words: noteWords,
+    mark: 'structure',
+    place: () => ({ look: 'on' }),
+  },
 };
 
 export function auditCard(item) {
-  const { label, name, busy, words } = HANDED_IN[item.kind];
+  const { label, name, busy, words, mark = 'security', place = threatPlace } = HANDED_IN[item.kind];
   const props = { class: 'talk-ask talk-draft', 'data-state': item.state, role: 'group', 'aria-label': label };
-  const head = h('b', {}, icon('security'), item.title ? ` ${name}: ${item.title}` : ` ${name}`);
+  const head = h('b', {}, icon(mark), item.title ? ` ${name}: ${item.title}` : ` ${name}`);
   if (item.state === 'building') {
     return h('div', props, head, h('p', { class: 'ck-meta' }, busy));
   }
   if (item.state === 'failed') {
     return h('div', props, head, h('p', { class: 'ck-meta' }, item.error));
   }
-  const target = `#codebase?${new URLSearchParams({ lens: 'security', threat: item.threat })}`;
+  const target = `#codebase?${new URLSearchParams(place(item))}`;
   return h(
     'div',
     props,
@@ -465,6 +483,7 @@ export function talkItem(item, { key, open, onReply, onDraft, ctx = open } = {})
       return draftCard(item, onDraft, ctx);
     case 'audited':
     case 'attacked':
+    case 'noted':
       return auditCard(item);
     case 'note':
       return noteItem(item, ctxOf(ctx, key));

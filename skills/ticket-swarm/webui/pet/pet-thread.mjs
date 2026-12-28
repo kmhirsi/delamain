@@ -1,6 +1,7 @@
 import { ATTACK_TOOL } from '../../mcp/attack-tool.mjs';
 import { REPORT } from '../../mcp/audit-tool.mjs';
 import { FINDING_TOOLS } from '../../mcp/finding-tools.mjs';
+import { NOTES } from '../../mcp/notes-tool.mjs';
 import { PROPOSE, TOOL } from '../../mcp/home-mcp.mjs';
 import {
   callOf,
@@ -21,12 +22,14 @@ export const SHOW_TOOL = callOf(TOOL);
 export const PROPOSE_TOOL = callOf(PROPOSE);
 export const REPORT_TOOL = callOf(REPORT);
 export const ATTACK_CALL = callOf(ATTACK_TOOL);
+export const NOTES_CALL = callOf(NOTES);
 const HANDED_IN = new Map([
   [REPORT_TOOL, 'audited'],
   [ATTACK_CALL, 'attacked'],
+  [NOTES_CALL, 'noted'],
 ]);
 export const FINDING_CALLS = FINDING_TOOLS.map((name) => callOf(name));
-const MADE = new Set(['proposed', 'audited', 'attacked']);
+const MADE = new Set(['proposed', 'audited', 'attacked', 'noted']);
 const TTL_5M = 5 * 60e3;
 const TTL_1H = 60 * 60e3;
 const THINK_MIN_MS = 400;
