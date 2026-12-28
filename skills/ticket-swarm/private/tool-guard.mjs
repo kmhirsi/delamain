@@ -3,12 +3,14 @@ import path from 'node:path';
 import { namesGroup } from '../../update-gh-board/gh-command.mjs';
 import { readMark, refuseSharedText } from '../../update-gh-board/private-mark.mjs';
 import { AGENT_DENY, ORCH_DENY } from '../providers/shared.mjs';
-import { brokenRule, gitCall } from './command-rules.mjs';
+import { brokenRule } from './command-rules.mjs';
 import { ORCHESTRATOR, WORKER } from './guard-kinds.mjs';
-import { commandsOf, namesOf } from './shell-words.mjs';
+import { commandsOf, isHidden, namesOf, programAt } from './shell-words.mjs';
 
 const RULES = { [WORKER]: AGENT_DENY, [ORCHESTRATOR]: ORCH_DENY };
 
+const PUSH = ['Bash(git push:*)'];
+const NO_PUSH = 'agents do not push: delamain swarm publish, and the owner approves it.';
 const REPO_ENV = /^(?:\$env:)?GH_(?:REPO|HOST)(?:=|$)/iu;
 
 function refusedGh(args, { root, env }) {
@@ -27,13 +29,13 @@ function refusedSegment(tokens, context) {
   if (tokens.some((token) => REPO_ENV.test(token))) {
     return 'Delamain sets which repo gh writes to, so agents leave GH_REPO and GH_HOST alone.';
   }
+  const first = programAt(tokens);
+  const hidden = isHidden(tokens[first] ?? '') ? first : null;
   for (const [at, token] of tokens.entries()) {
     const args = tokens.slice(at + 1);
     const names = namesOf(token);
-    if (names.includes('git-push') || (names.includes('git') && gitCall(args).sub === 'push')) {
-      return 'agents do not push: delamain swarm publish, and the owner approves it.';
-    }
-    const reason = names.includes('gh') && (at === 0 || namesGroup(args)) ? refusedGh(args, context) : null;
+    const isGh = names.includes('gh') ? at === 0 || namesGroup(args) : at === hidden && namesGroup(args);
+    const reason = isGh ? refusedGh(args, context) : null;
     if (reason) {
       return reason;
     }
@@ -45,8 +47,9 @@ function refusedInPrivate(commands, context) {
   if (!readMark(context.root)) {
     return null;
   }
+  const pushes = brokenRule(commands, PUSH) ? NO_PUSH : null;
   for (const tokens of commands) {
-    const reason = refusedSegment(tokens, context);
+    const reason = pushes ?? refusedSegment(tokens, context);
     if (reason) {
       return `Refused in private mode: ${reason.replace(/^Refused in private mode: /u, '')}`;
     }
