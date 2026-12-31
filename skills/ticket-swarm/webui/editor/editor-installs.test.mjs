@@ -217,6 +217,32 @@ test('a server on the PATH wins, and the one of Delamain helps when it does not 
   assert.equal((await second.ask(question)).answer.contents, 'of Delamain');
 });
 
+test('a second press starts no second install', async (t) => {
+  const { root, home, dir } = places(t);
+  const { lock, bytes } = release('1.0.0');
+  let asked = 0;
+  const source = (...all) => {
+    asked += 1;
+    return given(bytes)(...all);
+  };
+  const made = serverInstalls({ root, home, lock, source });
+  await Promise.all([made.start('python'), made.start('python')]);
+  await made.settled('python');
+  assert.deepEqual([asked, readdirSync(dir).length], [1, 1]);
+});
+
+test('a file opened from another device starts no program', async (t) => {
+  const { root, home, bin, ends } = places(t);
+  const mark = path.join(home, 'started');
+  onPath(bin, 'rust-analyzer', `require('node:fs').writeFileSync(${JSON.stringify(mark)}, 'x');`);
+  const hub = languageHub({ root, home, trusted: () => true, installs: serverInstalls({ root, home }) });
+  ends.push(() => hub.close());
+  const { status } = await hub.describe('a.rs', { probing: false });
+  assert.deepEqual([status.id, existsSync(mark)], ['rust', false]);
+  await hub.describe('a.rs');
+  assert.equal(existsSync(mark), true);
+});
+
 test('a missing toolchain is named and never installed', async (t) => {
   const { root, home } = places(t);
   const made = serverInstalls({ root, home, source: () => assert.fail('It asked the network.') });

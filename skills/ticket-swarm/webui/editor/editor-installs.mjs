@@ -271,10 +271,10 @@ export function serverInstalls({
 
   const start = async (id) => {
     const language = offered(id);
-    if (jobs.get(id)?.phase && !jobs.get(id).error) {
+    const need = await needOf(language);
+    if (jobs.has(id) && !jobs.get(id).error) {
       return;
     }
-    const need = await needOf(language);
     if (need && !need.met) {
       throw new RefusalError(409, `This needs ${need.name} first. Delamain does not install it.`);
     }

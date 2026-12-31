@@ -156,9 +156,9 @@ export function languageHub({ root, trusted, spawn, installs = NO_INSTALLS, home
     }
   };
 
-  const describe = async (file) => {
+  const describe = async (file, { probing = true } = {}) => {
     const language = languageOf(file);
-    if (!language) {
+    if (!language || !probing) {
       return { status: statusOf(file), offer: null };
     }
     await probe(language);

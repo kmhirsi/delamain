@@ -227,8 +227,9 @@ function renames(monaco, renamed) {
   };
 }
 
-const linkTo = (words, command, ...given) =>
-  `[${words}](command:${command}?${encodeURIComponent(JSON.stringify(given))})`;
+const plainWords = (words) => words.replaceAll(/[\\[\]()<>*_`~]/gu, String.raw`\$&`);
+const inAddress = (given) => encodeURIComponent(JSON.stringify(given)).replaceAll('(', '%28').replaceAll(')', '%29');
+const linkTo = (words, command, ...given) => `[${plainWords(words)}](command:${command}?${inAddress(given)})`;
 
 function placeLine(model, position, place) {
   if (!place) {
