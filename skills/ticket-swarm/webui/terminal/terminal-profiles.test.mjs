@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { findProfiles, launchOf, shellEnv } from './terminal-profiles.mjs';
+
+const ENV = {
+  SystemRoot: 'C:\\Windows',
+  SystemDrive: 'C:',
+  ProgramFiles: 'C:\\Program Files',
+  LOCALAPPDATA: 'C:\\Users\\me\\AppData\\Local',
+  ComSpec: 'C:\\Windows\\system32\\cmd.exe',
+  Path: 'D:\\Tools\\Git\\cmd;relative;C:\\bin',
+};
+const windows = (files, distros = '') =>
+  findProfiles({
+    platform: 'win32',
+    env: ENV,
+    exists: (file) => files.includes(file),
+    exec: async () => ({ stdout: distros }),
+  });
+
+test('Windows: only the shells that are there, with each WSL distribution but those of Docker', async () => {
+  const list = await windows(
+    [
+      'C:\\Program Files\\PowerShell\\7\\pwsh.exe',
+      'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+      'C:\\Windows\\system32\\cmd.exe',
+      'D:\\Tools\\Git\\bin\\bash.exe',
+      'C:\\Windows\\System32\\wsl.exe',
+    ],
+    'U\0b\0u\0n\0t\0u\0\r\n\0docker-desktop\r\nDebian\r\n$(evil)\r\n',
+  );
+  assert.deepEqual(
+    list.map(({ id, icon }) => [id, icon]),
+    [
+      ['pwsh', 'powershell'],
+      ['powershell', 'powershell'],
+      ['cmd', 'cmd'],
+      ['git-bash', 'git'],
+      ['wsl-ubuntu', 'ubuntu'],
+      ['wsl-debian', 'debian'],
+    ],
+  );
+});
+
+test('Windows without WSL never asks for its distributions', async () => {
+  const list = await windows(['C:\\Windows\\system32\\cmd.exe'], 'Ubuntu');
+  assert.deepEqual(
+    list.map(({ id }) => id),
+    ['cmd'],
+  );
+});
+
+test('elsewhere: the shell of the owner first, each kind once', async () => {
+  const files = new Set(['/bin/zsh', '/bin/bash', '/usr/bin/bash', '/usr/bin/fish']);
+  const list = await findProfiles({
+    platform: 'linux',
+    env: { SHELL: '/bin/zsh', PATH: '/usr/bin' },
+    exists: (file) => files.has(file),
+    read: () => '# shells\n/bin/sh\n/bin/bash\n/usr/bin/bash\n',
+  });
+  assert.deepEqual(
+    list.map(({ id, file }) => [id, file]),
+    [
+      ['zsh', '/bin/zsh'],
+      ['bash', '/bin/bash'],
+      ['fish', '/usr/bin/fish'],
+    ],
+  );
+});
+
+test('a shell gets the environment of the owner without that of the program that started Delamain', () => {
+  const env = shellEnv({
+    PATH: '/bin',
+    CLAUDECODE: '1',
+    CLAUDE_CODE_ENTRYPOINT: 'cli',
+    npm_config_x: '1',
+    EDITOR: 'vim',
+  });
+  assert.deepEqual(env, { PATH: '/bin', EDITOR: 'vim' });
+});
+
+test('WSL gets its folder and the files of Delamain as arguments and variables, never as shell text', () => {
+  const { args, env } = launchOf(
+    { kind: 'wsl', file: 'wsl.exe', distro: 'Ubuntu', paths: 'wsl' },
+    { secret: 'abc', cwd: 'C:\\a $(b)', history: 'C:\\h', prompt: 'delamain', env: { WSLENV: 'MINE' } },
+  );
+  assert.deepEqual(args.slice(0, 4), ['-d', 'Ubuntu', '--cd', 'C:\\a $(b)']);
+  assert.match(env.WSLENV, /^MINE:DELAMAIN_TERM_MARK:/u);
+});
