@@ -154,6 +154,9 @@ test('an agent is asked for by its name, and starts in the repo folder; no other
   const [first] = at.pty.made;
   mkdirSync(path.join(at.home, 'deep'));
   first.mark(`P;${path.join(at.home, 'deep')}`);
+  first.mark('A');
+  first.mark('B');
+  await until(() => socket.heard.some((one) => one.t === 'state' && one.terminal.cwd.endsWith('deep')));
   open({ ask: 2, agent: 'antigravity', beside: terminal.id, first: 'dir', command: 'dir' });
   await until(() => at.pty.made.length === 2);
   const [, agy] = at.pty.made;
