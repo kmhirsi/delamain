@@ -75,6 +75,7 @@ const typed = (child) => child.written.join('');
 test('In a terminal asks for the code once, then starts claude, and agy in a tab of its own', OPTIONS, async (t) => {
   const { page, pty, root, row, choose, allow, errors } = await open(t);
   await choose.click();
+  await row.locator('.plain-word').first().waitFor();
   assert.equal(await row.innerText(), 'In a terminal\nThe real claude or agy, in the panel below');
   await whole(row).click();
   await page.getByText('Allow this browser once').waitFor();
