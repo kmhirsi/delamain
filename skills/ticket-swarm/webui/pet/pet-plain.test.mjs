@@ -17,6 +17,14 @@ after(() => rmSync(top, { recursive: true, force: true }));
 
 const ATTACH = checkAttach({ view: 'Health', title: 'Health: Tests', lines: ['3 tests fail'], files: ['a.md'] });
 
+const PASSPORT = {
+  name: 'notes',
+  kind: 'app',
+  about: 'A passport',
+  targets: [],
+  madeOf: { languages: [], files: 1, licence: null },
+};
+
 let count = 0;
 function open(root = path.join(top, `r${(count += 1)}`)) {
   mkdirSync(path.join(root, 'docs', 'agents'), { recursive: true });
@@ -48,7 +56,7 @@ function open(root = path.join(top, `r${(count += 1)}`)) {
     bin: 'claude',
     agyBin: 'agy',
     home: path.join(top, 'home'),
-    passport: () => Promise.resolve({ name: 'notes', kind: 'app', about: 'A passport', targets: [], madeOf: [] }),
+    passport: () => Promise.resolve(PASSPORT),
     dir: path.join(root, 'pet'),
   });
   const send = (text, more = {}) => pet.send({ text, attach: ATTACH, ...more });
@@ -122,6 +130,7 @@ describe('a plain chat', () => {
     assert.ok(argv.includes('--append-system-prompt'));
     assert.ok(argv.includes('--mcp-config'));
     assert.ok(settingsIn(argv).permissions.allow.includes('Bash(npm test:*)'));
+    assert.match(sentBy(started[0])[0], /About: A passport/u);
     assert.match(sentBy(started[0])[0], /THE OWNER IS ON: Health: Tests/u);
   });
 });
