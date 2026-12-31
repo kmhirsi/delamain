@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   readJson,
@@ -10,6 +10,7 @@ import {
   loadPipeline,
   PIPELINE_FILE,
   validatePipeline,
+  renameRetry,
 } from '../../runner/interface-files.mjs';
 import { guard, ownHost, readBody, reply } from '../server/webui-http.mjs';
 
@@ -35,7 +36,7 @@ export function pipelineOf(root) {
 function write(file, text) {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(`${file}.tmp`, text);
-  renameSync(`${file}.tmp`, file);
+  renameRetry(`${file}.tmp`, file);
 }
 
 function save({ root, saved }, { pipeline, dryRun }) {

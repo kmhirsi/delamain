@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { renameRetry } from '../../runner/interface-files.mjs';
 import { KINDS, VARIANTS, folderOf } from '../../journeys/targets.mjs';
 
 const KEEP = 20;
@@ -306,7 +307,7 @@ function saveList(root, list) {
   const file = path.join(root, RUNS_FILE);
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(`${file}.tmp`, `${JSON.stringify(list.slice(0, KEEP), null, 2)}\n`);
-  renameSync(`${file}.tmp`, file);
+  renameRetry(`${file}.tmp`, file);
 }
 
 function outOf(root) {
