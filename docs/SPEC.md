@@ -1266,6 +1266,19 @@ The page lists the repos you opened, newest first, and has three ways in. **Open
 
 `POST /repos/new`, `/repos/clone` and `/repos/init` do the work. A folder that is not empty is never overwritten, and a clone that fails leaves nothing behind.
 
+### 5.23 Files: edit beside the map
+
+- **Where.** A click on a file of the map, a chat or a search opens it as a panel at the right of the view. The map stays, with an outline on each open file and an amber mark on an unsaved one. Panels split, move by their tabs, resize, take the full width or hide, and come back after a reload. A docked chat stands beside them.
+- **Peek and keep.** One click shows a file in a tab with a dotted name, which the next file replaces. A second click or an edit keeps it.
+- **Nothing is lost.** Unsaved text is kept in the browser until it is saved or put back. **Hide** and a reload keep it, and the status bar counts it.
+- **Save.** Ctrl+S, or **Save all**. A file that changed on disk is never written over: **Merge both**, **Compare**, **Take the disk version** or **Keep mine**. Line ends, encoding and the byte order mark stay as they are.
+- **Read-only.** A file in a worktree where an agent works, a file of an installed package and every file on a remote page say why they cannot be edited.
+- **Tools of the repo.** Lint, quick fixes and format run after **Do you trust this repo?**, asked once (ADR 0019). **Format on save** is on and **Fix lint on save** is off at first.
+- **Git.** Changed lines are marked at the line numbers; a press shows what was there, with **Put back**. **Who wrote this line** is a switch.
+- **Agent.** Ctrl+I on the selected lines asks for a change, which waits as a diff for **Accept** or **Refuse**.
+- **Keys.** As in VS Code: Ctrl+P (then `:12` or `@name`), Ctrl+Shift+F, F2, F12, Shift+F12, Ctrl+., Ctrl+\\.
+- **Pictures, a file of another branch and the changes of a chat** open in the file viewer (5.16).
+
 ## 6. Live choreography
 
 | Event                      | What the user sees                                                                                                             |
