@@ -359,10 +359,11 @@ export function runHost({
       await refreshed();
       client.send({ t: 'run-saved', app: next.id, ask });
     },
-    'run-remove': async (client, { id }) => {
+    'run-remove': async (client, { id, ask }) => {
       await Promise.all([...runs.values()].filter((run) => run.app.id === id).map(halt));
       saved.remove(id);
       await refreshed();
+      client.send({ t: 'run-removed', ask });
     },
   };
 

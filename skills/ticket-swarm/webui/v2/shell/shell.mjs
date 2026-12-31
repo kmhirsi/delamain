@@ -417,6 +417,7 @@ const running = runApp({
   say: (words, tone = 'green') => notice(words, tone, false),
   away,
 });
+terminal.start();
 
 function listenCommands() {
   const box = commandBox(() => state.model, app);

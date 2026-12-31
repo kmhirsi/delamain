@@ -174,7 +174,7 @@
   white-space: nowrap;
 }
 
-.run-act {
+.run-row > .run-act {
   flex: none;
   color: var(--tone, var(--muted));
 }

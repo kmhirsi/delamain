@@ -317,9 +317,8 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
           button(
             { class: 'ghost run-remove' },
             () => {
-              tell({ t: 'run-remove', id: old.id });
               showMenu('list');
-              askApps();
+              send({ t: 'run-remove', id: old.id }).then(askApps, (error) => say(error.message, 'red'));
             },
             'Remove',
           ),
@@ -381,8 +380,19 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
   function drawMenu() {
     menu.replaceChildren(...PAGES[state.page]());
     menu.dataset.page = state.page;
-    menu.querySelector('[data-form] input, [data-first]')?.focus();
+    (menu.querySelector('[data-form] input, [data-first]') ?? menu).focus();
   }
+  addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape' && menu.matches(':popover-open')) {
+        event.preventDefault();
+        event.stopPropagation();
+        menu.hidePopover();
+      }
+    },
+    true,
+  );
   menu.addEventListener('toggle', ({ newState }) => {
     if (newState !== 'open') {
       state.page = 'list';
@@ -431,6 +441,7 @@ export function runApp({ host, menu, wire, dock, draft, say, away }) {
       showMenu('check');
     },
     'run-saved': (message) => told(message)?.resolve(message),
+    'run-removed': (message) => told(message)?.resolve(message),
     error: (message) => told(message)?.reject(new Error(message.text)),
   };
 

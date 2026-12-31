@@ -18,6 +18,11 @@ const realOf = (folder) => {
 
 const touched = (folder) => statSync(folder, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 
+const holds = (folder, inner) => {
+  const below = path.relative(folder, inner);
+  return !below.startsWith('..') && !path.isAbsolute(below);
+};
+
 const nameOf = ({ branch, sha, folder }) => branch ?? (sha ? sha.slice(0, 8) : path.basename(folder));
 
 export function readTrees(porcelain, root) {
@@ -29,12 +34,20 @@ export function readTrees(porcelain, root) {
     const branch = valueOf('branch')?.replace(/^refs\/heads\//u, '') ?? null;
     return { folder: folder && realOf(folder), branch, sha: valueOf('HEAD'), bare: rows.includes('bare') };
   });
-  const here = blocks.find(({ folder }) => folder === own);
+  const here = blocks
+    .filter(({ folder }) => folder && holds(folder, own))
+    .toSorted((x, y) => y.folder.length - x.folder.length)
+    .at(0);
+  const below = here ? path.relative(here.folder, own) : '';
   const others = blocks
-    .filter(({ folder, bare }) => folder && folder !== own && !bare)
-    .toSorted((a, b) => touched(b.folder) - touched(a.folder))
+    .filter((one) => one.folder && one !== here && !one.bare)
+    .toSorted((x, y) => touched(y.folder) - touched(x.folder))
     .slice(0, TREES_MAX)
-    .map((one) => ({ id: digestOf(one.folder).slice(0, 12), folder: one.folder, branch: nameOf(one) }));
+    .map((one) => ({
+      id: digestOf(one.folder).slice(0, 12),
+      folder: path.join(one.folder, below),
+      branch: nameOf(one),
+    }));
   return [{ id: MAIN, folder: root, branch: here ? nameOf(here) : null }, ...others];
 }
 

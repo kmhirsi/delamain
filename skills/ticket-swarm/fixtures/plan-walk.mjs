@@ -275,7 +275,7 @@ const CHANGE = {
   set: { files: [{ path: 'src/theme-store.js', change: 'new', delta: 20, note: 'reads and writes the choice' }] },
 };
 
-export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
+export function chatAgent({ paceMs = 0, change = CHANGE, offer = null } = {}) {
   const heard = [];
   let calls = 0;
   const start = (argv) => {
@@ -306,6 +306,11 @@ export function chatAgent({ paceMs = 0, change = CHANGE } = {}) {
       if (/redraw/iu.test(words)) {
         say(chatCall(id, 'draw_screen', { screen: 'settings', ask: words }));
         done('The designer draws it now.');
+        return;
+      }
+      if (offer && /Run app button/u.test(words)) {
+        say(chatCall(id, 'offer_run_app', offer));
+        done('`package.json` starts the site with this command.');
         return;
       }
       if (/^change/iu.test(words)) {

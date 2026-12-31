@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -130,4 +130,12 @@ test('the worktrees of the repo are named by their branch, and the open folder i
       [false, 'bbbbbbbb'],
     ],
   );
+});
+
+test('a repo that is opened at a folder inside it runs the same folder of the other worktrees', (t) => {
+  const [top, other] = [folder(t), folder(t)];
+  mkdirSync(path.join(top, 'site'));
+  const text = `worktree ${top}\nHEAD aa\nbranch refs/heads/trunk\n\nworktree ${other}\nHEAD bb\nbranch refs/heads/x\n`;
+  const [mine, agent] = readTrees(text, path.join(top, 'site'));
+  assert.deepEqual([mine.branch, agent.branch, path.basename(agent.folder)], ['trunk', 'x', 'site']);
 });
