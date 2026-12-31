@@ -209,8 +209,12 @@ function drawNext() {
   if (!state.drawsNext || !state.data?.decisions || state.data.impactRunning) {
     return;
   }
+  const turn = turnAfter(state.data);
+  if (turn === 'impact') {
+    return;
+  }
   state.drawsNext = false;
-  if (turnAfter(state.data) === 'draw') {
+  if (turn === 'draw') {
     void drawUndrawn();
   }
 }
@@ -235,6 +239,14 @@ function schedule() {
       busy ? POLL_MS : VIEWS_MS,
     );
   }
+}
+
+function loadSoon() {
+  clearTimeout(state.catchUp);
+  state.catchUp = setTimeout(() => {
+    state.at = 0;
+    redraw();
+  }, FRESH_MS);
 }
 
 function sure(on) {
@@ -1501,6 +1513,7 @@ function wantNow(el) {
 }
 
 export function render(el, model, nav) {
+  const told = state.model !== model;
   state.nav = nav;
   state.model = model;
   seed(nav.query);
@@ -1544,6 +1557,8 @@ export function render(el, model, nav) {
   petSees('plan', key ? planSessionContext({ session, part: state.part }) : planIndexContext(session?.sessions));
   if (!state.pressing && Date.now() - state.at >= FRESH_MS) {
     void load();
+  } else if (told) {
+    loadSoon();
   }
   schedule();
   const busy = [

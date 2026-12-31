@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { offThread } from './off-thread.mjs';
+import { offThread, offThreadWithin } from './off-thread.mjs';
 import { probePage } from './webui-probe.mjs';
 
 const GPU = ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu-rasterization'];
@@ -38,6 +38,8 @@ export async function hasHardwareGl() {
 
 const HEIGHT = 900;
 const TALLEST = 6000;
+const PICTURE_MS = 30_000;
+const CLOSE_MS = 3000;
 
 function hiddenBelow() {
   const all = [...document.querySelectorAll('body, body *')];
@@ -111,7 +113,14 @@ export async function shootHere(url, out, { width, theme, probe }) {
 }
 
 export function renderFile(htmlPath, out, { width, theme, crop = false }) {
-  return offThread(import.meta.url, 'renderFileHere', htmlPath, out, { width, theme, crop });
+  return offThreadWithin(PICTURE_MS, import.meta.url, 'renderFileHere', htmlPath, out, { width, theme, crop });
+}
+
+export async function closeSoon(browser, ms = CLOSE_MS) {
+  const late = Promise.withResolvers();
+  const timer = setTimeout(late.resolve, ms);
+  await Promise.race([browser.close(), late.promise]);
+  clearTimeout(timer);
 }
 
 const SHEET_MARGIN = 16;
@@ -157,6 +166,6 @@ export async function renderFileHere(htmlPath, out, { width, theme, crop = false
     const clip = crop ? await page.evaluate(sheetBox, SHEET_MARGIN) : null;
     await page.screenshot({ path: out, fullPage: true, ...(clip ? { clip } : {}) });
   } finally {
-    await browser.close();
+    await closeSoon(browser);
   }
 }
